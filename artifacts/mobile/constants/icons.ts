@@ -60,6 +60,11 @@ export const CONCEPTS = {
   'lesson-flow': { icon: 'git-branch-outline', color: '#4D7C0F' },
   'prompt-slides': { icon: 'sparkles-outline', color: '#1D4ED8' },
   geogebra: { icon: 'analytics-outline', color: '#990000' },
+  /**
+   * The teaching-strategies library (`app/teaching-strategies`). Deep navy: the greens
+   * a "growth" colour wants sit within ΔE2000 7 of the audio shelf and the games hub.
+   */
+  'teaching-strategies': { icon: 'bulb-outline', color: '#1E3A8A' },
 } as const satisfies Record<string, Concept>;
 
 export type ConceptId = keyof typeof CONCEPTS;

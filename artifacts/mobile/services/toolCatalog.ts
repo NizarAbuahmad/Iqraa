@@ -217,6 +217,16 @@ const AFTER_CLASS_ALL: ToolDef[] = [
     ...look('parent-msg'),
     route: '/ai-tools/parent-message',
   },
+  // Not a generator: a library of how to teach (services/teachingStrategies.ts).
+  // Last on purpose — Today's quick tools are the first four non-prep tools, and
+  // a reading library should not push a classroom tool off that row.
+  {
+    id: 'teaching-strategies',
+    titleKey: 'toolStrategiesTitle',
+    descKey: 'toolStrategiesDesc',
+    ...look('teaching-strategies'),
+    route: '/teaching-strategies',
+  },
 ];
 
 /**
