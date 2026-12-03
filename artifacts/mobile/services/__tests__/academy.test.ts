@@ -86,7 +86,9 @@ describe('academy content', () => {
     }
   });
 
-  it('draws no tick, warning or tip with an emoji, and spells the brand «إقرأ»', () => {
+  // The Arabic brand spelling is checked for every i18n string by i18nTerminology.test.ts and by
+  // ci.yml's "Brand is «إقرأ»" step (which greps source, so the old spelling may not appear here).
+  it('draws no tick, warning or tip with an emoji, and spells the Latin name Iqrra', () => {
     const ar = getT('ar');
     const en = getT('en');
     for (const l of ACADEMY_LESSONS) {
@@ -94,8 +96,6 @@ describe('academy content', () => {
         const a = ar(key as never);
         const e = en(key as never);
         assert.doesNotMatch(a + e, /[✓✕✗⚠💡✅❌]/u, `${key} draws an emoji`);
-        // The verb «اقرأ» ("read") is ordinary copy; the quoted name is the brand, and CI fails it.
-        assert.doesNotMatch(a, /«اقرأ»/u, `${key}: the brand is «إقرأ»`);
         assert.doesNotMatch(e, /\bIqraa?\b/, `${key}: the Latin name is Iqrra`);
       }
     }
