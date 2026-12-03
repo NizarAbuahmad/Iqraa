@@ -40,7 +40,7 @@ import {
 const OFFERED_TOOLS = [
   'slides', 'lesson-plan',                                                // before
   'worksheet', 'whiteboard', 'classroom', 'game', 'activity', 'games',     // during
-  'quiz', 'evaluations', 'parent-msg',                                    // after
+  'quiz', 'evaluations', 'parent-msg', 'teaching-strategies',             // after
 ];
 
 /** Parked on 2026-08-18 and still parked — none of these may reach a menu. */

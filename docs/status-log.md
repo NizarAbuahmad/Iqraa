@@ -10,6 +10,64 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Teaching strategies library («دليل استراتيجيات التدريس») — 2026-12-03
+
+Teachers asked for a part of the app that helps them teach better (trends, tools and styles). Until now, teaching style was only a
+setting in the lesson-plan generator. Design: `docs/superpowers/specs/2026-12-03-teaching-strategies-library-design.md`.
+
+**What changed.**
+- A teacher-only library at `/teaching-strategies`, reached from a new last card on the Tools tab, with a «ما الجديد» entry that puts
+  «جديد» on the card.
+- 22 articles in four areas: teaching strategies, assessment for learning, differentiation and class management, and trends and
+  digital tools. Each article has:
+  - an Arabic and an English version,
+  - when to use it,
+  - steps,
+  - an example from a real class, most of them a Grade 10 maths or chemistry lesson named by its book title,
+  - pitfalls,
+  - time and group size,
+  - a «آخر مراجعة» date on every trend.
+- The library is in-app data (`services/teachingStrategies.ts` and `teachingStrategiesContent.ts`): no server, no database, no AI
+  cost.
+- Eleven strategies name one of the lesson-plan styles. Their page has «خطّط درسًا بهذه الاستراتيجية», which opens
+  `/ai-tools/lesson-plan?styleIdx=N` with that style picked. The generators are unchanged.
+- New concept `teaching-strategies` (navy `#1E3A8A`).
+- Usage minutes count under `tools`.
+
+**Verified.**
+- `teachingStrategies.test.ts` (26 tests, watched failing first) covers:
+  - the shipped library passing `validateStrategies`,
+  - each check catching a bad fixture,
+  - that `LESSON_STYLE_IDS` matches the `STYLE_IDS` written in `lesson-plan.tsx`,
+  - that every style is reachable,
+  - the folded Arabic search,
+  - the formula wrapping (powers written as superscripts and «(h, k)» stay one run),
+  - the Arabic minutes label («من ٥ إلى ١٠ دقائق», «من ١٥ إلى ٢٥ دقيقة»).
+- The full mobile suite (9,754 tests) and the root typecheck are green.
+- In a browser, a web build with the API stubbed in Playwright to answer as a teacher:
+  - the list and an article on a phone and on desktop, light and dark, Arabic and English,
+  - area filter,
+  - «بطاقه الخروج» finds «بطاقة الخروج»,
+  - the five-E button opens the lesson plan with «التعلم الاستقصائي» selected,
+  - a student account sent to `/teaching-strategies` lands on `/notifications`.
+- Two display bugs were found that way and fixed:
+  - «٣٠–٤٥ دقيقة» read in the wrong order, and is now «من ٣٠ إلى ٤٥ دقيقة»;
+  - an equation wrapped mid-formula, and the formula now takes no-break spaces.
+- A code review before merge led to these fixes:
+  - examples that were not Grade 10 lessons now name one, such as «حل المعادلة الأسية», «معادلة الدائرة» and «المول والكتلة المولية»;
+  - the minutes noun now follows the count;
+  - the review date shows as a day («آخر مراجعة: 3 كانون الأول 2026») rather than an ISO string;
+  - digit–dash ranges inside the articles are written in words, and the validator now rejects them;
+  - several grammar fixes;
+  - invisible direction marks that a shell edit had left in the source are gone (the source builds them from code points).
+
+**Not verified.**
+- Not opened on an Android or iOS device, and not against a real API or account.
+- The review date's digits are Latin in Arabic, as the app's other list dates are.
+- The articles were written here and not read by a Jordanian teacher or a native-speaking reviewer. The examples name lessons by
+  topic in prose and are not linked to curriculum ids.
+- Not published to the `production` OTA channel (manual, after merge).
+
 ## Exam generation warnings in Arabic — 2026-11-27
 
 The review screen printed a generated exam's warnings exactly as the API sent them, and the API wrote every one in
