@@ -496,6 +496,39 @@ const INTERVAL_STAND_IN: Record<string, string> = {
   ')': String.fromCodePoint(0xe005),
 };
 const INTERVAL_CHARS = Object.values(INTERVAL_STAND_IN).join('');
+// A vector «⟨3, 4⟩» (found 2026-11-27): «⟨» and «⟩» are not in the run class
+// and its comma cut it in two, so it was never isolated. Angle brackets are
+// never prose, so either comma is safe (saved papers carry «⟨3 ، 4⟩»), and a
+// component may be an expression — the worked solutions write «⟨4 − 1, 6 − 2⟩»
+// and «⟨1 + 3, 2 + (−1)⟩». Brackets and commas become stand-ins, as for an interval.
+// The books' text layer and math_formulas.json write the same brackets as «〈 〉»
+// (U+3008/3009): «a + b = 〈x1 +x2 , y1 +y2〉».
+const VECTOR_STAND_IN: Record<string, string> = {
+  '⟨': String.fromCodePoint(0xe007),
+  '⟩': String.fromCodePoint(0xe008),
+  '〈': String.fromCodePoint(0xe00b),
+  '〉': String.fromCodePoint(0xe00c),
+};
+const VECTOR_CHARS = Object.values(VECTOR_STAND_IN).join('');
+const VEC_COMPONENT = `[A-Za-z0-9.^√/′'¹²³⁰⁴-⁹⁺⁻ⁿ₀-₉°∞${FOREIGN_GREEK}+−×÷() -]+`;
+const VECTOR_RE = new RegExp(`[⟨〈] *${VEC_COMPONENT}(?:${COMMA} *${VEC_COMPONENT})+[⟩〉]`, 'g');
+function protectVector(m: string): string {
+  return [...m].map(c => COMMA_STAND_IN[c] ?? VECTOR_STAND_IN[c] ?? c).join('');
+}
+// The arrow over a vector's name, «AB⃗» — a combining mark, so it must ride in the
+// run with its letters or «AB» is isolated and the arrow is left behind.
+const COMBINING_ARROW = String.fromCodePoint(0x20d7);
+// Magnitude / absolute-value bars «|v|», «|x − 3|» (found 2026-11-27). «|» is
+// not in the run class, so «|v| = 5» split at each bar. But «|» is also a
+// separator — a chat's markdown table «| x | 5 |», «الصف العاشر | الرياضيات»,
+// set-builder «{x | x ≤ 3}» — so a bar joins a run only as one of a PAIR around
+// maths (`protectBars`), which becomes stand-ins like an interval's brackets.
+const BAR_STAND_IN = String.fromCodePoint(0xe00d);
+// A single «|» inside set-builder braces or a conditional probability (see
+// SET_BUILDER_RE / COND_PROB_RE).
+const SEP_STAND_IN = String.fromCodePoint(0xe00e);
+// «…» inside a roster set «{11, 13, 15, …}» (see ROSTER_RE).
+const ELLIPSIS_STAND_IN = String.fromCodePoint(0xe00f);
 const COMMA_STAND_IN: Record<string, string> = { ',': PAIR_COMMA, '،': PAIR_COMMA_AR };
 function protectPair(m: string): string {
   return [...m].map(c => COMMA_STAND_IN[c] ?? c).join('');
@@ -511,13 +544,56 @@ function hasPairComma(run: string): boolean {
 }
 function restoreStandIns(s: string): string {
   let out = s.replaceAll(BLANK, '؟');
-  for (const map of [COMMA_STAND_IN, INTERVAL_STAND_IN]) {
+  for (const map of [COMMA_STAND_IN, INTERVAL_STAND_IN, VECTOR_STAND_IN, DOT_STAND_IN]) {
     for (const [real, standIn] of Object.entries(map)) out = out.replaceAll(standIn, real);
+  }
+  out = out.replaceAll(BAR_STAND_IN, '|').replaceAll(SEP_STAND_IN, '|').replaceAll(ELLIPSIS_STAND_IN, '…');
+  return out;
+}
+const FOREIGN_CHAR = `A-Za-z0-9(){}=+\\-\\u2212./^√×÷∘′'¹²³⁰⁴-⁹⁺⁻ⁿ₀-₉<>≤≥≠≈±∞°${FOREIGN_GREEK}${BLANK}${PAIR_COMMA}${PAIR_COMMA_AR}${INTERVAL_CHARS}${VECTOR_CHARS}${COMBINING_ARROW}${BAR_STAND_IN}${SEP_STAND_IN}${ELLIPSIS_STAND_IN}`;
+const FOREIGN_END = FOREIGN_CHAR.replace('.', '');
+
+/**
+ * Pair each «|» with the next one, and keep the pair only when what lies between
+ * is maths: no Arabic letter, nothing outside the run class, not empty, at most
+ * one space against each bar («| v | = …» is how the books' text layer writes a
+ * magnitude), and balanced brackets — so «P(B|A) + |x|» does not pair the bar of
+ * «B|A» with the first bar of «|x|». A failed pair moves on to the next bar. A
+ * markdown table row (a line that starts and ends with «|») is left alone.
+ */
+const BAR_CONTENT = new RegExp(`^ ?[${FOREIGN_CHAR}](?:[${FOREIGN_CHAR} ]*[${FOREIGN_CHAR}])? ?$`);
+function balanced(s: string): boolean {
+  let depth = 0;
+  for (const c of s) {
+    if (c === '(') depth++;
+    else if (c === ')' && --depth < 0) return false;
+  }
+  return depth === 0;
+}
+function protectBars(s: string): string {
+  // A markdown row opens «| cell», «|:-:» or «|---»; «|a| · |b|» opens on a symbol.
+  const t = s.trim();
+  if (/^\|[ :-]/.test(t) && t.endsWith('|')) return s;
+  let out = '';
+  let i = 0;
+  while (i < s.length) {
+    if (s[i] === '|') {
+      const j = s.indexOf('|', i + 1);
+      const inner = j > i ? s.slice(i + 1, j) : '';
+      // Two Latin words is prose, not a magnitude: an English book's text layer
+      // reads the pronoun «I» as «|» — «Well... | had it when | went to…».
+      const words = inner.match(/[A-Za-z]{2,}/g)?.length ?? 0;
+      if (j > i && BAR_CONTENT.test(inner) && balanced(inner) && words < 2) {
+        out += BAR_STAND_IN + inner + BAR_STAND_IN;
+        i = j + 1;
+        continue;
+      }
+    }
+    out += s[i];
+    i++;
   }
   return out;
 }
-const FOREIGN_CHAR = `A-Za-z0-9(){}=+\\-\\u2212./^√×÷∘′'¹²³⁰⁴-⁹⁺⁻ⁿ₀-₉<>≤≥≠≈±∞°${FOREIGN_GREEK}${BLANK}${PAIR_COMMA}${PAIR_COMMA_AR}${INTERVAL_CHARS}`;
-const FOREIGN_END = FOREIGN_CHAR.replace('.', '');
 
 // Reaction and implication arrows. They may sit INSIDE a run but never at its
 // edge. Left out of the run, «N₂ + H₂ → NH₃» became two isolates with the arrow
@@ -533,8 +609,80 @@ const FOREIGN_ARROW = '→←↔⇒⇐⇔⇌⇄⟶⟵⟷';
 // out right to left. Never at the edge, so «الرمز ∪ يعني الاتحاد» is untouched.
 const FOREIGN_SET_OP = '∪∩∈∉';
 
+// Set-builder notation «{x | x ≤ 3}», «{x | x = 6k, k ∈ W, 0 < x < 5}» (found
+// 2026-11-27): its «|» and the commas inside split it, and bidi reordered the
+// pieces. Braces are never prose, so a «{…|…}» whose content is maths (no Arabic
+// letter, only the Arabic comma) has its separator and commas turned into
+// stand-ins. The content class leaves the braces out, so a match cannot run from
+// one set into the next.
+const SET_CONTENT = `[${FOREIGN_CHAR.replace('{}', '')}${FOREIGN_SET_OP} ,،]*`;
+const SET_BUILDER_RE = new RegExp(`[{]${SET_CONTENT}[|]${SET_CONTENT}[}]`, 'g');
+function protectSet(m: string): string {
+  return [...m].map(c => (c === '|' ? SEP_STAND_IN : COMMA_STAND_IN[c] ?? c)).join('');
+}
+// A set in roster form «{1, 2, 3}», «{…, -2, -1, 0, 1, 2, …}», «{4, 8, … , 24}»
+// (found 2026-11-27) split at every comma. Braces are never prose, so a «{…}» of
+// comma-separated maths atoms, either comma (the bank's `setStr` writes «{−2 ، 0 ،
+// 3}»), has its commas and ellipses turned into stand-ins. An element may not hold
+// a bracket, so a code template «{pt(x, y)}» never matches; a set of points is
+// already joined by PAIR_RE.
+const ROSTER_ATOM = `[+−-]? *[A-Za-z0-9.^√/′'¹²³⁰⁴-⁹⁺⁻ⁿ₀-₉°∞${FOREIGN_GREEK}…]+`;
+const ROSTER_RE = new RegExp(`[{] *${ROSTER_ATOM}(?: *[,،] *${ROSTER_ATOM})+ *[}]`, 'g');
+// A set of points with the Arabic comma between them, «{(1, 2) ، (5, 7)}» — how the
+// bank wrote a function as a relation before 2026-11-27, so saved papers carry it.
+// Runs after PAIR_RE, so each point's own comma is already a stand-in and a point
+// holds no bracket, space-free or not; no Arabic letter may appear.
+const POINT_SET_RE = /[{] *[(][^(){}؀-ۿ]*[)](?: *[,،] *[(][^(){}؀-ۿ]*[)])+ *[}]/g;
+function protectRoster(m: string): string {
+  return [...m].map(c => (c === '…' ? ELLIPSIS_STAND_IN : COMMA_STAND_IN[c] ?? c)).join('');
+}
+// Conditional probability «P(A|B)», «P(B | A)», «P(A′|B)»: a bracket holding two
+// event letters around one bar. Nothing else has that shape.
+const COND_PROB_RE = /[(] *[A-Z][′'ᶜ]? *[|] *[A-Z][′'ᶜ]? *[)]/g;
+function protectCondProb(m: string): string {
+  return m.replace('|', SEP_STAND_IN);
+}
+
+// A multiplication dot «·» / «⋅» (2026-11-27): «⟨a, b⟩ · ⟨c, d⟩», «q = m·c·ΔT» and
+// «2^x · 2^2» split at it, and bidi reordered the halves. But «·» also separates
+// words in a list — «(PDF · Word · PowerPoint · صور · نص)», «Mathematics teacher ·
+// About» — and joining those reorders the list for an Arabic reader. So a dot joins
+// a run only when it is maths: unspaced between two run characters («m·c»,
+// «2bc·cos A»), or spaced with a number, superscript, bracket or vector on one side
+// («4 · 2^x», «⟩ · ⟨»). Two words either side of « · » are left alone.
+const DOT_STAND_IN: Record<string, string> = {
+  '·': String.fromCodePoint(0xe009),
+  '⋅': String.fromCodePoint(0xe00a),
+};
+const DOT_CHARS = Object.values(DOT_STAND_IN).join('');
+const MATH_NEIGHBOUR = `0-9¹²³⁰⁴-⁹⁺⁻₀-₉°∞()^′'${INTERVAL_CHARS}${VECTOR_CHARS}${BAR_STAND_IN}`;
+const DOT_RE = new RegExp(
+  `(?<=[${FOREIGN_CHAR}])[·⋅](?=[${FOREIGN_CHAR}])` +
+    `|(?<=[${MATH_NEIGHBOUR}]) [·⋅] (?=[${FOREIGN_CHAR}])` +
+    `|(?<=[${FOREIGN_CHAR}]) [·⋅] (?=[${MATH_NEIGHBOUR}])`,
+  'g',
+);
+function protectDot(m: string): string {
+  return [...m].map(c => DOT_STAND_IN[c] ?? c).join('');
+}
+
+/**
+ * Whether a line holds an Arabic LETTER — the test for "this line reads
+ * right-to-left". Arabic-Indic digits and «؟» are Script=Arabic too, but they
+ * do not make a line Arabic prose: «(٠، ٤)» or «٢» alone is a value.
+ *
+ * The exports use it to lay a letter-free line out left-to-right. Inside a
+ * right-to-left paragraph the bidi algorithm reverses a coordinate pair —
+ * «(2, 0)» printed as «(0 ,2)», a different point from the answer key — and
+ * puts a minus on the wrong side of a number («-2» as «2-»).
+ */
+const ARABIC_LETTER_RE = /(?=\p{L})\p{Script=Arabic}/u;
+export function hasArabicLetter(line: string): boolean {
+  return ARABIC_LETTER_RE.test(line ?? '');
+}
+
 const FOREIGN_RUN_RE = new RegExp(
-  `[${FOREIGN_CHAR}](?:[${FOREIGN_CHAR}${FOREIGN_ARROW}${FOREIGN_SET_OP} ]*[${FOREIGN_END}])?`,
+  `[${FOREIGN_CHAR}](?:[${FOREIGN_CHAR}${FOREIGN_ARROW}${FOREIGN_SET_OP}${DOT_CHARS} ]*[${FOREIGN_END}])?`,
   'g',
 );
 
@@ -565,10 +713,18 @@ function worthIsolating(run: string): boolean {
 }
 
 export function isolateForeignRuns(line: string): string {
-  const out = (line ?? '')
-    .replace(BLANK_RE, BLANK)
-    .replace(INTERVAL_RE, protectInterval)
-    .replace(PAIR_RE, protectPair)
+  const out = protectBars(
+    (line ?? '')
+      .replace(BLANK_RE, BLANK)
+      .replace(VECTOR_RE, protectVector)
+      .replace(INTERVAL_RE, protectInterval)
+      .replace(PAIR_RE, protectPair)
+      .replace(SET_BUILDER_RE, protectSet)
+      .replace(ROSTER_RE, protectRoster)
+      .replace(POINT_SET_RE, protectRoster)
+      .replace(COND_PROB_RE, protectCondProb),
+  )
+    .replace(DOT_RE, protectDot)
     .replace(FOREIGN_RUN_RE, m => {
     // A run with the bank's blank in it is overridden left-to-right, not just
     // isolated: «؟» is an Arabic letter to the bidi algorithm, and inside a bare

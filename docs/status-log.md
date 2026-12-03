@@ -10,6 +10,343 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Exam generation warnings in Arabic — 2026-11-27
+
+The review screen printed a generated exam's warnings exactly as the API sent them, and the API wrote every one in
+English, so an Arabic teacher read «3 of 12 questions ask the same thing…» under an Arabic paper (noted under «Not verified» in the entry below).
+
+**What changed.** Each warning is now written in Arabic beside the English, where it is made, and every producer
+returns an Arabic list one for one with its English list: `validateGenerated` (`warningsAr`), `verifyAnswerKeys`
+(`warningsAr`) and `contradictionWarningAr`, `generateMockEvaluation` (`notesAr`, including the library pointer),
+`generateWithModel` (`notesAr`), `fitToTotal` (`noteAr`). The route's own notes moved out of `routes/evaluations.ts`
+into `modules/assessment/generationNotes.ts` (`{ en, ar }` pairs; the English is the route's, word for word). `POST
+/evaluations/:id/generate` returns `warningsAr` beside `warnings`; `warnings` is unchanged, so an installed app that
+does not know `warningsAr` keeps showing English. The app shows `warningsAr` when its language is Arabic and the two
+lists are the same length (`services/generationWarnings.ts`), on the new-exam path and on regenerate.
+
+How the Arabic is written: Arabic-Indic digits; question types by the picker's own names; an option by its abjad
+letter (أ ب ج د, as the exports letter them); competencies by `COMPETENCY_LABELS_AR`. Counts are phrased so the
+number stands on its own («أسئلة عددها ٢», «٣ من أصل ١٠ من الأسئلة») — the first draft read «٢ سؤالًا» and «٣ من ١٠
+سؤالًا», which no Arabic counting rule allows. What only a developer reads is left out of the Arabic: the
+verifier's English reasons (the questions are named by number), the model's discard reasons (the count is given),
+objective ids (the count is given).
+
+**Verified.** `warningsArabic.test.ts` (api-server) drives each producer into its warnings and asserts the Arabic
+list has the same length, Arabic letters and no English word; `generationWarnings.test.ts` (mobile) covers the
+choice and its fallbacks. Both were watched failing first. Every Arabic warning was printed and read by eye.
+
+**Not verified.** Not seen on a screen (RTL, long stems quoted inside a warning). The Arabic was written here, not
+read by a native-speaking teacher. A new warning added later in English only is caught by the test only if the test
+drives it.
+
+## Exams: the live prompt states the competency mix and marks, a teacher picks the total, options are shuffled — 2026-11-27
+
+From a review of the evaluation generator (2026-11-13): a live paper with no textbook share — every
+production paper while `BOOK_ITEMS_LIVE` is off — was told only «a balanced paper» and «marks: a positive
+number», multiple-choice options went out in the order the model wrote them, and the validator missed three
+kinds of unbalanced paper.
+
+**What changed (API).**
+- **Competency quota and fixed marks on every live paper.** `LlmGenerationRequest.quota` (per-competency
+  counts summing to `count`). The route always passes one: the book's `newByCompetency` when the book supplies
+  questions, else `allocateQuestions(modelCount, difficulty)`; the top-up gets `remainingQuota(quota, written,
+  missing)`. The prompt states the mix (only when there is no book block, which already does) and replaces
+  «marks: a positive number…» with the fixed 1/2/3/4 per competency; the parser then sets every question's marks
+  from its competency (`MARKS_BY_COMPETENCY`), so a model that leaves marks out no longer loses the question,
+  and moves the model's rubric onto those marks (the prompt also says the criteria add up to them).
+  Prompt version `exam-gen-9` (`exam-gen-9+book` with a book share). A request **without** `quota` is still
+  exam-gen-8 byte for byte — `llmGeneratorPromptPin.test.ts` is unchanged and passes.
+- **A total the paper is out of.** `evaluations.target_total_marks` (migration `0033`, one nullable `integer`
+  column — additive). `POST /evaluations` takes `targetTotalMarks` (whole number, from the question count to
+  200; 400 `target_total_marks` otherwise). Generation scales the generated questions' marks to the total minus
+  what the teacher's own kept questions carry (`fitToTotal` / `scaleMarks` in `marksTotal.ts`: whole marks, at
+  least one each, largest remainder, never a harder question below an easier one) and moves each rubric's
+  criteria and levels with it (`scaleRubric`). When it cannot (fewer marks left than questions) the generator's
+  marks are kept and a note says so; a note also says when fewer questions than asked for share the whole
+  total. The target is stored in `generationParams.targetTotalMarks`.
+- **Multiple-choice options are shuffled once, at generation** (`choiceOrder.ts`): live output in the route,
+  before the validator; offline output inside `generateMockEvaluation` on the paper's seed. Ids keep their
+  sequence and the key follows its text; a shuffled question carries `aiMetadata.choiceOrder: "shuffled"`. Left
+  in order: book items (so they match the book) and options that point at each other («جميع ما سبق», «أ و ب»,
+  «كلاهما», "all of the above").
+- **Three new validator warnings** (`validator.ts`, warnings only): a competency with **no** questions on a
+  paper of 8 or more (the old check fired only at exactly one); true/false statements where the minority side
+  is under a quarter of 4 or more; more than half of 5 or more single-answer MCQs keyed to one position —
+  counting only questions NOT shuffled (a fair shuffle of 5 puts 3 in one place ~41% of the time, measured by
+  the review at 4,000 trials a size).
+
+**What changed (app).** The new-exam screen has «العلامة الكلية» (تلقائي, 10, 20, 25, 30, 40, 50, 60, 100;
+only totals at least the question count — `services/examTotal.ts`) for a generated exam; «تلقائي» sends nothing.
+«ما الجديد» entry `exam-total-marks`.
+
+**Verified.** New tests: `examQuota`, `choiceOrder`, `paperBalance`, `marksTotal` (api-server) and
+`examTotal` (mobile), each watched failing first; a 20,000-paper random check of `scaleMarks` (sum, minimum
+one, order) found nothing. `pnpm run typecheck`, api-server build + tests and mobile tests (see the PR).
+
+**Found, not fixed.** The offline generator's seed (`generationParams.seed`) has never replayed a banked
+question: `lib/math-practice` draws with `Math.random` (`index.ts`, `formatsBank.ts`). Only the template
+questions replay.
+
+**Not verified.** No live model was run: whether gpt-5.4-mini keeps to the stated mix is unmeasured — read the
+competency split of the first few live papers. The route wiring (quota into the request, shuffle, total inside
+the write transaction) has no route-level test; the db tests were not run here. The new screen field was
+typechecked, not looked at in a browser. Generation warnings, old and new, reached an Arabic teacher in
+English — fixed in the same PR, see «Exam generation warnings in Arabic» above.
+
+## Sets in roster form read left to right in Arabic — 2026-11-27
+
+The follow-up the set-builder entry below named. A roster set `{1, 2, 3}` split at every comma, because the Latin comma
+is not in the run class, and an Arabic line reordered its elements. The bank's `setStr` writes `{−2 ، 0 ، 3}` with the
+Arabic comma, and `…` (as in `{11,13,15,…}`) was outside the class too. In Chromium, «المجموعة {1, 2, 3} …», «… {−2 ،
+0 ، 3} …» and «… {…, -2, -1, 0, 1, 2, …} …» were reversed.
+
+**Fix:**
+- **Renderer** (`services/mathRender.ts`). Braces are never prose, so:
+  - `ROSTER_RE`: a `{…}` of comma-separated maths atoms, with either comma, has its commas and ellipses turned into
+    stand-ins. An element may not hold a bracket, so a code template `{pt(x, y)}` never matches.
+  - `POINT_SET_RE`: a set of points with the Arabic comma between them, `{(1, 2) ، (5, 7)}`, is treated the same way.
+    Saved papers carry it.
+  - A set of Latin-comma points was already joined by `PAIR_RE`.
+- **Bank** (`lib/math-practice/src/grade10b.ts`): the relation helper `set` in the inverse-function family joined its
+  points with « ، », in the English prompt too. It now writes `{(1, 2), (5, 7)}`, as the points entry below decided.
+  The answer-option lists inside Arabic sentences, «… (1, 2)، (3, 4) …» in `algebra.ts`, are prose lists and keep «،».
+
+**Verified:**
+- 7 new cases in `mathRender.test.ts`.
+- All suites pass:
+  - mobile suite: 9,711 tests, 0 failures;
+  - `@workspace/math-practice`: 1,491 tests, plus its typecheck;
+  - api-server build and tests: 3,091;
+  - root typecheck.
+- Old against new over 4,246 lines of the repo's text with braces: 317 change. They are sets, plus `{0,2}`-style
+  quantifiers inside regex *source* in `appHelp.ts`, which are matching patterns and never displayed.
+- Every bank topic generated through the renderer (grades 6–10, every difficulty). All 1,622 sets in Arabic text sit
+  inside an isolate; 315 did not before this change, all in the inverse-function family.
+- **Chromium, Arabic sentences:** all four probes read left to right with the fix, and three were reversed before. The
+  fourth, a set of points, passed the crude first-versus-last check before too, but as three isolates its middle
+  point order was reversed.
+
+**Not covered:** a set-builder that holds bars, `{x | |x| < 3}`; native Android and iOS.
+
+## The Play submit workflow's open questions, answered by its runs — 2026-11-27
+
+`docs/deploying.md` («Submitting to Google Play») still listed, from before its first run, two things nobody had
+checked. Its four runs (read with the Actions API on 2026-11-27) settle one and narrow the other: the GitHub secret
+alone authenticates (`Key Source: local`, no key stored on Expo), run 1 reached Play and failed only on a version
+code already uploaded by hand, and runs 2–4 succeeded, run 4 with `send_for_review=true` (versionCode 15). Still
+unchecked: a `send_for_review=true` commit while the Console holds a listing draft. Docs only; nothing else changed.
+
+## The 15 held-back Grades 1–9 maths lessons get their ready-made sheets — 2026-11-27
+
+PR #1518 built 432 ready-made sheets for Grades 1–9. It held back 15 lessons (`HELD_BACK` in
+`artifacts/mobile/scripts/build-premade-sheets.ts`), because their sheets practised another lesson or another grade.
+All 15 now ship; the five Grade 10 entries stay held.
+
+**Generator changes** (`lib/math-practice`):
+- **New, `src/lessonFits.ts`.** Six generators, each matched on one lesson's exact title and grade. They are listed
+  first in `TOPICS`, so nothing else routes to them.
+  - g2 «الشبكات والضرب»: drawn ■ grids, rows × columns, "which multiplication sentence", and orchards.
+  - g4 «ضرب الأعداد»: 3-digit × 1-digit and 2-digit × 2-digit, as direct questions and stories.
+  - g5 «ضرب الكسور»: fraction × fraction, whole × fraction, «ما a/b من W؟», and area. The missing-factor items,
+    which need the next lesson's division, are gone.
+  - g5 «ضرب الأعداد العشرية وقسمتها»: × and ÷ by 10, 100 and 1000. A pen's price stays under a dinar.
+  - g7 «كتابة العدد النسبي بالصورة العشرية»: terminating, mixed numbers, and repeating by long division (its own
+    wording, so the sheet's repeat cap keeps the writing), plus terminating-or-repeating. Decoys are the slips:
+    digits copied (0.8 for 8/11), the fraction inverted (1.375), cut short (0.72).
+  - g9 «المدرجات التكرارية»: reading bars (total, tallest, class width, "from A up"), and frequency density both
+    ways. The lesson used to share `grouped_g9` with «الجداول التكرارية ذات الفئات».
+- **`early.ts`**, g3 «الزوايا»: no degrees, which are Grade 4. Angles are compared with a right angle, named on
+  things around the class, counted in shapes, and read on a clock by hours apart.
+- **`geometry.ts`**, `parallelogram_test` (g8): every item now states a sufficient condition and asks for x:
+  - the diagonals bisect each other (BM = MD given, AM = MC asked);
+  - one pair of sides is parallel and equal;
+  - both pairs of opposite angles are equal.
+  It used to give one condition and ask what makes ABCD a parallelogram.
+- **`topics.ts`**, `round_dec`: at Grade 4, two decimal places at most, and a table is under 4 m. Grade 5 keeps
+  thousandths.
+- **Six of the 15 needed no generator change.** Five were fixed by other PRs since the review: ×6/×9, ×7/×8,
+  zeros in the quotient, measuring angles, tenths. One was held by mistake: g9 distance, whose objectives include
+  the midpoint.
+
+**Build script.** A rebuilt sheet identical to the stored one keeps the stored one, `generatedAt` included. A
+whole-grade re-run used to rewrite all ~400 timestamps.
+
+**Verified:**
+- Every Grade 1–9 sheet was rebuilt (seeded, so reproducible). Against the previous manifest: 15 added, 35 changed,
+  0 removed, 475 in all.
+- The 35 changes:
+  - 24 are only `main`'s Latin comma in points (#1562), with the same values.
+  - 11 are bank changes merged since the last build: nine Grade 4 sheets (the G4 lesson topics), Grade 5
+    rounding (this PR's measurement range), and Grade 9 functions (comma only, in its sets).
+  - Every changed question was read and its key recomputed.
+- All 150 questions of the 15 released sheets were read, and each key was checked by hand.
+- Tests:
+  - math-practice: 1514 of 1514, including the new `heldBackLessons.test.ts`; three old tests were updated to the
+    new kinds.
+  - api-server build and test: 3089 of 3089.
+  - mobile: the whole suite, 9683 tests, 0 failures (10 skipped).
+  - Typecheck is clean, and curriculum `verify` reports 0 errors.
+  - Curriculum `test` has one failure, «R2 helpers are inert», which fails the same way on `main` in this container.
+
+**Not done / limits:**
+- g4 «قياس الزوايا ورسمها» still has 1 of 10 «زاوية على مستقيم» (angles on a line), below the 3-of-10 bar used to
+  hold a lesson.
+- The «مسألة حياتية» slot appends «اكتب الحل موضّحًا الخطوات» even to a classify question. It is generic sheet
+  assembly, not these generators.
+- The five Grade 10 entries in `HELD_BACK` are the topic detector's, and remain.
+
+## Slides PPTX and PDF exports: answer options in reading order, the app's fonts, Arabic language tag — 2026-11-27
+
+Found by exporting a 17-slide Arabic maths deck through the real `exportDeckAsPptx` and opening it in LibreOffice,
+in Chromium (the PDF's HTML) and as an upload to Google Drive (which converts it to Google Slides).
+
+**What was wrong:**
+- **Answer options read as different points (PPTX, PDF, Google Slides).** In a right-to-left paragraph the bidi
+  algorithm reversed a bare coordinate pair: `(2, 0)` printed `(0 ,2)` and `(-4, 0)` printed `(0 ,4-)`. In the PPTX a
+  table cell `-2` printed `2-`. The PDF's table was already isolated (`esc`); its options went through
+  `mathLineToHtml`, which isolates nothing.
+- **Body text was not in the app's face.** The pptxgenjs theme names Latin faces only. PowerPoint draws Arabic in
+  the complex-script face (`<a:cs>`), so every run without its own `fontFace` fell back to the theme's Arabic
+  default. Google Slides reported every body line in Arial.
+- **Every run said `lang="en-US"`**, so PowerPoint's spell-checker would treat each Arabic word as misspelt English.
+- **The correct option's letter was invisible**: «أ» in the accent colour on a nearly identical blue fill.
+
+**Fix:**
+- New `services/pptxText.ts` (pure, so `node --test` loads it) gives every text box the body face, `ar-JO`/`en-US`
+  and a direction from its own text: right-to-left with an Arabic letter (`hasArabicLetter`, now exported from
+  `mathRender.ts`), left-to-right without one, still right-aligned.
+- `exportPptx.ts`'s `addText` wrapper now runs for both languages and applies those defaults; table cells take
+  them directly. `pptxDiagram.ts` labels choose the same way. The correct option's letter is white.
+- `deckSlidesHtml.ts`: an option with no Arabic letter sits in an inline `dir="ltr"` span. An Arabic option goes
+  through `esc`, as a stem line does.
+
+**Verified:**
+- New `pptxText.test.ts` and an options case in `deckSlidesHtml.test.ts`. The mobile suite (9,692, 0 failures) and
+  the root typecheck pass.
+- Re-exported deck: every run in the XML carries a `cs` face and `lang="ar-JO"`. LibreOffice and Google Slides both
+  show `(0, -4)`, `(0, 4)`, `(-4, 0)`, `(2, 0)` and `-2` in order, with «أ» visible. The PDF shows them in order in
+  Chromium, plus «النقطة (2, 0)». An English deck renders as before.
+
+**Not verified / known limits:**
+- **Desktop PowerPoint and Keynote were not opened.** An option row is plain `algn="r"` with no `rtl="1"`, but
+  nobody has looked at it in either.
+- **Google Slides still shows body text in Arial.** The file names Almarai on every run, but Google Slides
+  substitutes it on import, while Readex Pro comes through. Changing that means choosing another body face for the
+  export.
+- In the PPTX, a coordinate pair *inside* an Arabic sentence (an option «النقطة (2, 0)») can still reverse: the fix
+  gives a whole line one direction. The PDF isolates the pair; the PPTX does not, because nobody has checked
+  PowerPoint's support for Unicode isolates.
+- Exports still print the correct option ticked and the challenge answer, by design ("the teacher's copy"). A
+  teacher who presents the file shows the answers to the class. That is a product decision this change does not
+  make.
+- The in-app presenter was not checked for the same reversal.
+
+## Set-builder notation and conditional probability read left to right in Arabic — 2026-11-27
+
+The follow-up the bars entry below named. A single `|` is a separator and never joins a run on its own. But in
+set-builder notation and in conditional probability it is maths, and both split there. `{x | x ≤ 3}` came out
+`⁦{x⁩ | ⁦x ≤ 3}⁩`, and `P(A | B)` came out in three pieces, which an Arabic line reordered. In Chromium, «مجموعة الحل هي
+{x | x ≤ 6}…», «المجال {y | y ≥ 0}…», «فما قيمة P(A | B)…» and «P(B|A) = 0.4…» were all reversed.
+
+**Fix** (`services/mathRender.ts`, renderer only). Two shapes that are never prose become stand-ins, after the
+pair and interval passes and before the bar pairing:
+- **`SET_BUILDER_RE`:** a `{…|…}` whose content is maths, with no Arabic letter apart from «،». Its separator and
+  both commas become stand-ins, so `{x | x = 6k, k ∈ W, 0 < x < 5}` and `{x | x ∈ Z، x < 4}` are whole. The content
+  class leaves out the braces, so a match cannot run from one set into the next.
+- **`COND_PROB_RE`:** `(` + an event letter (optionally `′`, `'` or `ᶜ`) + `|` + an event letter + `)`. That covers
+  `P(A|B)`, `P(B | A)` and `P(A′|B)`.
+
+**Verified:**
+- 6 new cases in `mathRender.test.ts`, including braces around Arabic and a lone separator bar left alone, and the
+  earlier `P(B|A) + |x|` case now whole. The mobile suite (9,689, 0 failures) and root typecheck pass.
+- Old against new over 5,047 lines of the repo's text that hold a bar or braces: 263 change, all set-builder or
+  conditional probability.
+- **Chromium, inside Arabic sentences:** all five probes read left to right with the fix. Four were reversed with the
+  old text. The fifth, `{x | x = 6k, k ∈ W, 0 < x < 5}`, passed the crude first-versus-last check before too, but as
+  five isolates laid out right to left its middle was scrambled.
+
+**Not covered:**
+- A set in roster form with Latin commas, `C = {11,13,15,…}`, still splits at its commas.
+- A set-builder that holds bars, `{x | |x| < 3}`.
+- Native Android and iOS. No take-screen run for this change; the Chromium check above renders the same strings
+  the screen does.
+
+## Magnitude and absolute-value bars read left to right in Arabic — 2026-11-27
+
+The follow-up the vectors entry below named. `|` was not in `isolateForeignRuns`'s run class, so a magnitude or
+absolute value split at every bar, and inside an Arabic sentence the pieces came out reversed. In Chromium, «إذا كان
+مقدار المتجه |v| = 5» showed `= 5` before `|v|`, and the same held for `|x − 3| ≤ 5`, `|−4| + |3|` and
+`(a·b)/(|a||b|)`.
+
+**Fix** (`services/mathRender.ts`, renderer only). `|` is also a separator: a chat's markdown table `| x | 5 |`,
+«الصف العاشر | الرياضيات», set-builder `{x | x ≤ 3}`, and `P(A | B)`. So it is not added to the run class. Instead
+`protectBars` pairs each bar with the next and keeps the pair, as stand-ins, only when the content between is maths:
+- no Arabic letter, and nothing outside the run class;
+- not empty, with at most one space against each bar (the books' text layer writes `| v | = √…`);
+- balanced brackets, so `P(B|A) + |x|` does not pair `B|A`'s bar with `|x|`'s;
+- fewer than two Latin words of two letters or more. An English book's text layer reads the pronoun «I» as `|`
+  («Well... | had it when | went…»).
+
+A failed pair moves on to the next bar. A markdown table row (one starting `| `, `|:` or `|-` and ending `|`) is left
+alone. A first version skipped every line that started and ended with `|`, which missed `|a| · |b|`; a test pins it.
+
+**Verified:**
+- 10 new cases in `mathRender.test.ts`. The mobile suite (9,683, 0 failures) and root typecheck pass.
+- Old against new over 5,047 lines of the repo's text that hold a bar. Of the 449 that change, every one read was
+  maths (`|w| |v| cosθ`, `W = | F | | d | cosθ`, `|A × B| = A B sin θ`, `3|2x-5|+2 = 11`). The exceptions are six
+  English OCR lines with a one-word «I»-bar pair, which become one English isolate, better than the scrambled
+  pieces they were.
+- **Chromium, Arabic sentences:** «… |v| = 5 …», «… |x − 3| ≤ 5 …», «… |−4| + |3| …» and «… (a·b)/(|a||b|) …». The
+  maths reads left to right with the fix; all four were reversed with the old text.
+- **Take screen at 390px:** a teacher-written question with those four as options, and `|v|` in the stem, shows them
+  left to right. Options with no Arabic in them already displayed left to right (`dir="auto"`), so there only
+  `|−4| + |3| = 7` had been reversed.
+
+**Not covered:** set-builder `{x | x ≤ 3}` and conditional probability `P(A | B)`, whose single `|` is not a pair;
+native Android and iOS.
+
+## Vectors, the vector arrow and the multiplication dot read left to right in Arabic — 2026-11-27
+
+The follow-up the Latin-comma entry below named. A vector `⟨3, 4⟩` was never isolated: `⟨` and `⟩` are not in
+`isolateForeignRuns`'s run class, and its comma cut it in two anyway. Two neighbours had the same problem. The
+combining arrow of `AB⃗` (U+20D7) was outside the run too, so `AB⃗ = ⟨3, 4⟩` split after `AB`. And the
+multiplication dot was outside it, so `⟨a, b⟩ · ⟨c, d⟩ = ac + bd` fell into five pieces, as did `q = m·c·ΔT`,
+`J/g·°C` and `2^x · 2^2`.
+
+**Renderer** (`services/mathRender.ts`):
+- **Vectors.** `VECTOR_RE` finds `⟨…⟩`, and the books' `〈…〉` (U+3008/3009, used in `math_formulas.json` and the
+  text layers). Components may be expressions: `⟨4 − 1, 6 − 2⟩`, `⟨1 + 3, 2 + (−1)⟩`. Brackets and commas become
+  stand-ins, as for an interval. Angle brackets are never prose, so either comma counts, which covers papers saved
+  with `⟨3 ، 4⟩`.
+- **The arrow** U+20D7 joins the run class.
+- **The dot** `·` / `⋅` joins a run only when it is maths. It joins when unspaced between run characters (`m·c`,
+  `2bc·cos A`), or spaced with a number, superscript, bracket or vector on one side (`4 · 2^x`, `⟩ · ⟨`). A first
+  version joined any interior dot, and the corpus check caught it reordering UI lists: «(PDF · Word · PowerPoint ·
+  صور · نص)» would have read «PowerPoint · Word · PDF» to an Arabic reader. Two words either side of « · » are
+  left alone, and a test pins that line.
+
+**Bank** (`lib/math-practice`): the `vec` helper and the inline `⟨k, …⟩` templates in `grade10b.ts`, 15 items in
+`MATH_BANK` and 9 worked-solution lines in `steps-math-b.ts` now write `⟨3, 4⟩`. `latinCommaPoints.test.ts` now
+also fails on a vector holding «،», and `grade10LessonsB.test.ts`'s vector parsers read the Latin form.
+
+**Verified:**
+- 10 new cases in `mathRender.test.ts`. The mobile suite (9,673, 0 failures), `@workspace/math-practice` (1,491)
+  and its typecheck, the api-server build and tests (3,089), and the root typecheck all pass.
+- Old against new over every Arabic string in the repo (95,856 lines). Every changed line was read: 42 vector, 47
+  dot and 4 arrow lines, all maths, and no word list after the fix above.
+- Through the real renderer, 13,773 vectors from the bank's items, worked solutions and generated questions all sit
+  inside an isolate.
+- **Browser, Chromium at 390px, Arabic.** A scratch copy of the e2e journey (not committed) added a teacher-written
+  question with options `⟨3, 4⟩`, `⟨3 ، 4⟩`, `AB⃗ = ⟨4 − 1, 6 − 2⟩` and `⟨1, 2⟩ · ⟨3, 4⟩ = 11`. On `/take/CODE`
+  each option's first digit is left of its last. With the old text three of the four were reversed; the `AB⃗` line
+  starts with Latin and already passed that crude check. The screenshot shows all four left to right, with the
+  arrow over `AB`.
+
+**Not covered:**
+- `|v|` and `|a||b|` magnitude bars: `|` is not in the run class, as with set-builder braces.
+- Native Android and iOS.
+- Saved papers keep whatever comma they were written with; both now display left to right.
+
 ## The question bank writes points with the Latin comma — 2026-11-27
 
 The follow-up the intervals entry below named. The bank (`lib/math-practice`) wrote every point as `(2 ، −1)`. The
@@ -177,6 +514,68 @@ other isolate here does. **Not covered:** intervals `[1, 3]` / `]1, 3[` — squa
 class, so an interval still reads reversed.
 
 
+
+
+## Whiteboard: share a board by link (2026-11-25)
+
+A saved board can now be shared the way a paper is: the link icon in the whiteboard's toolbar
+makes a `/m/CODE` link, anyone opens it without an account, and the teacher stops it from
+«موادي» like any other.
+
+- **Server.** The share route no longer refuses `type: "board"` (`routes/workspace.ts`). The public
+  read serves a board through `sharedPublicContent` (`lib/materialShare.ts`) instead of
+  `studentCopy`: the student-copy rule blanks every `answer` and drops every `solution`, which
+  would empty a board whose solved problem is what the class was shown. The owner's `formState`
+  still never leaves, and a teacher's «save a copy» makes a new `board` row without the owner's notes.
+- **App.** `BoardViewer` (`components/classroom/BoardViewer.tsx`) draws a board read only from the
+  whiteboard's own pieces (background, `SolutionBlock` fully revealed, `PenCanvas` inactive,
+  `TextLayer` mode none), validated with `parseBoard`, one page at a time. `workspace/view.tsx` renders it
+  for a shared board, exports it with `buildBoardHTML`, and a teacher's saved copy reopens in the
+  whiteboard. The whiteboard's link icon shares the SAVED board: an unsaved or edited one is told to
+  save first (the link shows the last saved version), and a board with no title yet opens the save dialog.
+- **Verified.** api-server: `sharedMaterial.db.test.ts` (board shared whole for visitor and teacher,
+  no `formState`, copy is a board, stop = 404 and a re-share is a new code, only the owner) and
+  `materialShare.test.ts` against a real database; mobile `boardShare.test.ts` (wiring read from
+  source). In Chromium: a teacher placed text, drew, added a page, saved, shared; a signed-out
+  visitor at phone width saw the text and stroke and paged to page 2; a teacher's «Save to my files»
+  opened the copy in the whiteboard.
+- **Not verified / limits.** A board's PDF from the shared page was not opened. A board edited and
+  saved after sharing changes what the existing link shows (same as a paper). No telemetry event for
+  sharing a board (the pinned list in `classUsage.ts` is unchanged).
+
+## A placed text can be moved, recoloured and resized — 2026-11-25
+
+The limit the text-tool entry named («cannot be moved, resized or recoloured after it is placed»).
+
+- **Move.** With the text tool on, drag a text: it follows the pointer (a little faded) and is dropped where it is let
+  go, as ONE undo step (`TextLayer.tsx`, `TextBox`). A touch that moves no more than 8 px is a tap, which still opens the
+  dialog. The new spot is clamped onto the page and rounded (`moveText`); an Arabic text moves by its right edge, as it
+  was placed. In erase mode a tap still removes a text; with the pen on the layer still lets every touch through.
+- **Colour and size** are chosen in the text dialog, for a new text and a placed one alike (seven colours, three sizes),
+  starting at the text's own or, for a new one, the toolbar's, and changing nothing outside that text.
+  `updateText(state, index, { text?, color?, size? })` applies any of them as one undo step; `editText` is now a
+  wrapper. A colour that is not plain hex is ignored (a bad one would make the board unsavable), a size is clamped into
+  the 8–240 range the file accepts, the direction is kept when only colour or size change, and emptying the words
+  removes the text. **The file format does not change**: a text already had `x`, `y`, `size` and `color`.
+- **A flaw found while testing it:** after editing a text, the dialog for a NEW text showed the old words for a frame,
+  because the dialog reset its words in an effect after it first painted. It now takes a fresh `key` for every text it
+  opens for (a `seq` on the draft in `whiteboard.tsx`) and has no effect at all; a test pins both.
+- No «ما الجديد» wording beyond the new entry `whiteboard-text-edit`. The dialog uses the theme's scales.
+
+Verified: `boardText.test.ts` (move: clamped, rounded, one undo step, no-ops; update: colour, size, words, direction
+kept, bad colour refused, size clamped, empty removes, only the asked-for text changes; the screen wiring read from
+source), the design-scale ratchet; `pnpm run typecheck`. In Chromium against a local API and Postgres, on desktop:
+dragging an English text by (+200, +120) moved it exactly that far with no dialog opening and it stayed after the drop;
+dragging an Arabic text left by 300 moved its right edge by 300; undo and redo of a move; a tap with no movement opening
+the dialog with the words; recolour to blue and size to large in one save (box 107×73 → 160×109), and ONE undo
+restoring both; the stored board had the new `x`, `y`, `size` and `color`; the new-text dialog opening empty after
+an edit (the flaw above, before and after).
+
+Not verified: dragging by touch on a real phone or Android (the same `PanResponder` the pen uses, but not tried), and
+a drag that starts on a text near the page edge. Known limits: a text can no longer be edited from the keyboard alone
+(it was a button; it is now a drag handle, and the tool is pointer-driven as a whole); there is no resize handle on the
+page, only the three sizes in the dialog; a text cannot be dragged off the page, only clamped at its edge.
+
 ## Admin users filters: confirmed on Android — 2026-11-24
 
 Docs only. «Admin users list: filter by channel (web / app) and by new or returning» (#1409) said its
@@ -342,6 +741,7 @@ lessons give offline questions; 111 sampled keys were read by hand, all right.
 **Not verified:** the pages beyond each range (not in the bucket); anything needing the PDFs; the pages on a phone.
 
 No «ما الجديد» entry: a record, not a change.
+
 ## Grade 3 review, the Grade 2 way: plans, activities, quick checks and live prompts for eight-year-olds — 2026-11-20
 
 The Grade 2 review (below, «Grade 2 review, the Grade 1 way… — 2026-11-15») repeated for Grade 3: 8 subjects, 254
@@ -2486,6 +2886,22 @@ and 240 s; with Cloudflare down throughout it makes five calls, waits 30, 60, 12
 the `::error::` line and exits 1; and every call has the exact arguments it had before. Red first: against the old step the
 two-503 and four-503 cases failed (one call, exit 1) and the healthy case passed. The workflow still parses and the
 step order is unchanged.
+
+**In production (checked 2026-11-27).** PR #1463 merged 2026-11-21 at 18:11 UTC. Its deploy run, #1021 (merge commit
+`6fd862c`), finished green with all six jobs run (the change touches `deploy.yml`, so «what changed» ships every surface):
+the verifier and the API reached Cloud Run and passed their post-deploy checks, migrations and the schema check passed, and
+`iqraa-web` built, published and passed «Verify the deployed bundle». The «Publish to Cloudflare Pages» step took 13 s
+(18:20:24 to 18:20:37); a retry would have added at least a 30 s wait, so it succeeded on the first attempt (inferred from
+the step timing, the log itself was not read). So the loop does not break the healthy path under the real `wrangler`. The
+deploy runs after it, #1022 to #1027, also finished green (their jobs were not opened). The merge's own OTA run, #1204,
+published to the `preview` channel only, with no new assets. A production OTA was then dispatched by hand: run #1226
+(2026-11-25, 19:20 to 19:24 UTC, commit `957a748`) published to `production`, runtime 1.6.0, android, update group
+`5f352047-1f91-4a7d-9603-dcdeffae6950`. It carries the 71 commits that had merged since the previous production OTA (run
+1213 per STATUS.md, from `fab8870`), not only this change; `app.json`'s `version` and the native surface were unchanged across
+them. My own dispatch, #1225, was cancelled before it started: the workflow's concurrency group keeps one waiting run, and
+#1226, which I did not send, took its place. **Not checked:** that a phone received that update (it needs an installed
+1.6.0 production binary opened twice), and anything merged to `main` after `957a748` is not in it. STATUS.md names a
+later production OTA, run 1230 (2026-11-26, from `3f2a969`), as the current one.
 
 **Not verified / limits.** It has not run against a real Cloudflare failure; the first outage is the first real test.
 **It covers a short outage, not a long one.** If Cloudflare was down continuously from 15:39 to 16:06 UTC (27 minutes), 7.5
