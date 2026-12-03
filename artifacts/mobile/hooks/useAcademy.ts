@@ -6,7 +6,14 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
-import { academyProgress, type AcademyActiveLesson, type AcademyDone, type AcademyProgress } from '@/services/academy';
+import {
+  academyCrossing,
+  academyProgress,
+  academyShouldMark,
+  type AcademyActiveLesson,
+  type AcademyDone,
+  type AcademyProgress,
+} from '@/services/academy';
 import { getAcademyDone, isAcademyCardOff, markAcademyDone, setAcademyCardOff } from '@/services/academyStorage';
 import {
   currentScheduledLesson,
@@ -37,8 +44,16 @@ function setSnapshot(next: Snapshot) {
   emit();
 }
 
+// The account whose first read is in flight. Every surface that mounts meanwhile waits on
+// that one read instead of resetting the snapshot and starting another.
+let readingFor: string | null = null;
+
 export type UseAcademy = {
-  /** `null` until the device store has been read. */
+  /**
+   * `null` until the device store has been read, and while it cannot be read: an
+   * unreadable store shows no progress at all (the list does not claim a finished
+   * course, and the Today card stays quiet).
+   */
   progress: AcademyProgress | null;
   isDone: (lessonId: string) => boolean;
   /** Marks a lesson done. True when this finished the whole course (the crossing, once). */
@@ -52,29 +67,33 @@ export function useAcademy(): UseAcademy {
 
   useEffect(() => {
     if (!userId) return;
-    if (snapshot.userId === userId && snapshot.done !== null) return;
+    if (snapshot.userId === userId && (snapshot.done !== null || readingFor === userId)) return;
     setSnapshot({ userId, done: null });
-    let alive = true;
+    readingFor = userId;
     void getAcademyDone(userId).then(done => {
-      if (alive && snapshot.userId === userId) setSnapshot({ userId, done });
+      if (readingFor === userId) readingFor = null;
+      // A tick made while the read was in flight has already merged the stored list
+      // (`markAcademyDone`), so the read result is older than the snapshot: drop it.
+      if (snapshot.userId === userId && snapshot.done === null) setSnapshot({ userId, done });
     });
-    return () => { alive = false; };
   }, [userId]);
 
   const done = snap.userId === userId ? snap.done : null;
-  const progress = useMemo(() => (done === null ? null : academyProgress(done)), [done]);
+  const progress = useMemo(() => (done === null || done === 'all' ? null : academyProgress(done)), [done]);
 
-  const isDone = useCallback((lessonId: string) => done === 'all' || (done?.has(lessonId) ?? false), [done]);
+  const isDone = useCallback((lessonId: string) => done !== 'all' && (done?.has(lessonId) ?? false), [done]);
 
   const markDone = useCallback(async (lessonId: string): Promise<boolean> => {
     if (!userId) return false;
     const before = snapshot.userId === userId ? snapshot.done : null;
-    // A store that could not be read is already "finished": nothing to tick, nothing to celebrate.
-    if (before === 'all' || before?.has(lessonId)) return false;
-    const wasComplete = before ? academyProgress(before).complete : false;
-    const next = await markAcademyDone(userId, lessonId, before ?? new Set());
-    setSnapshot({ userId, done: next });
-    return before !== null && !wasComplete && academyProgress(next).complete;
+    if (!academyShouldMark(before, lessonId)) return false;
+    const crossed = academyCrossing(before, lessonId);
+    // Tick at once, so a second tap while the write is in flight sees the lesson done.
+    const known = before === null || before === 'all' ? new Set<string>() : before;
+    setSnapshot({ userId, done: new Set([...known, lessonId]) });
+    const next = await markAcademyDone(userId, lessonId, known);
+    if (snapshot.userId === userId) setSnapshot({ userId, done: next });
+    return crossed;
   }, [userId]);
 
   return { progress, isDone, markDone };

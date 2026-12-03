@@ -29,13 +29,18 @@ only; pure JS, ships over the air; no server or schema change beyond one usage-a
   `useTodayLesson`'s `toolParams` memo so both use it: picker indices from `lessonPickerParams` /
   `scopePickerParams` plus `lessonId` — never a bare `topic`. The active lesson follows the tabs layout's rule
   (today's pick, else the scheduled lesson, else the assignment default).
-- Progress per account on the device (`@iqra_academy_done_v1:<id>`, `academyStorage.ts`); an unreadable store
-  reads as "all done", so the Today card never nags. A lesson is marked done by «تمّ» or by «جرّبها الآن».
+- Progress per account on the device (`@iqra_academy_done_v1:<id>`, `academyStorage.ts`). An unreadable store
+  fails closed: the Today card stays quiet, the screens show no progress (they do not claim a finished course),
+  and a tick writes nothing over a list it could not read. A lesson is marked done by «تمّ» or by «جرّبها الآن»,
+  once per tap (a second tap while saving is ignored). «جرّبها الآن» on the Today lesson pops back to the tabs
+  (`dismissTo`) rather than pushing a second Today.
 - Entry points: a teacher-only Profile row; a dismissible «الدرس التالي في الأكاديمية» card on the phone's Today
   (`components/academy/AcademyNextCard.tsx`, hidden while the tour runs, `@iqra_academy_card_off_v1:<id>`); a link
   at the top of the help centre; a `WHATS_NEW` entry `academy` (teachers, `/academy`).
 - `Celebrate` fires once, on the crossing into "all lessons done" — the sixth moment in
-  `celebrateMoments.test.ts`.
+  `celebrateMoments.test.ts` (CLAUDE.md and the celebrations spec now count six). The rule is the pure
+  `academyCrossing`, unit-tested: never before the store is read, never on an unreadable store, never for a lesson
+  already done.
 - Usage area `academy` appended in the app and the API (`usageAreas.ts` both) and named in `adminInsights.ts`.
   This one-line API change means the merge deploys the API too.
 - Analytics: `academy_lesson_opened`, `academy_try_it`, `academy_lesson_done`, `academy_card_closed` (lesson id

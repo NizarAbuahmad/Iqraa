@@ -17,10 +17,13 @@ import {
   ACADEMY_LESSONS,
   ACADEMY_TRACKS,
   academyCardOffKey,
+  academyCrossing,
   academyDoneKey,
   academyLesson,
   academyLessonsIn,
+  academyNavMode,
   academyProgress,
+  academyShouldMark,
   academyTryHref,
   nextAcademyLesson,
 } from '../academy.ts';
@@ -186,6 +189,40 @@ describe('academy progress', () => {
   });
 });
 
+describe('the Academy celebration — the crossing into "all done"', () => {
+  const ids = ACADEMY_LESSONS.map(l => l.id);
+  const last = ids[ids.length - 1];
+  const allBut = (id: string) => new Set(ids.filter(x => x !== id));
+
+  it('fires when the one lesson left is ticked — whichever lesson that is', () => {
+    assert.equal(academyCrossing(allBut(last), last), true);
+    assert.equal(academyCrossing(allBut(ids[0]), ids[0]), true);
+  });
+
+  it('does not fire for a lesson that is not the last one left', () => {
+    assert.equal(academyCrossing(new Set(), ids[0]), false);
+    const twoLeft = new Set(ids.slice(2));
+    assert.equal(academyCrossing(twoLeft, ids[0]), false);
+  });
+
+  it('does not fire again for a lesson already done, or on a finished course', () => {
+    assert.equal(academyCrossing(new Set(ids), last), false);
+    assert.equal(academyCrossing(allBut(last), ids[0]), false);
+  });
+
+  it('does not fire before the store was read, or on a store that could not be read', () => {
+    assert.equal(academyCrossing(null, last), false);
+    assert.equal(academyCrossing('all', last), false);
+  });
+
+  it('writes a tick unless the store is unreadable or the lesson is already done', () => {
+    assert.equal(academyShouldMark(null, ids[0]), true);
+    assert.equal(academyShouldMark(new Set(), ids[0]), true);
+    assert.equal(academyShouldMark(new Set([ids[0]]), ids[0]), false);
+    assert.equal(academyShouldMark('all', ids[0]), false);
+  });
+});
+
 describe('«جرّبها الآن»', () => {
   it('opens a tool on the current lesson’s own grade, subject and lesson id', () => {
     const lesson = ACADEMY_LESSONS.find(l => l.toolId === 'quiz');
@@ -213,6 +250,15 @@ describe('«جرّبها الآن»', () => {
       const tool = VISIBLE_TOOLS.find(t => t.id === l.toolId)!;
       const href = academyTryHref(l, null, 'ar');
       for (const [k, v] of Object.entries(tool.routeParams ?? {})) assert.equal(href.params[k], v, `${l.id}: ${k}`);
+    }
+  });
+
+  it('goes home by popping back to the tabs under it, and pushes everything else', () => {
+    // A push of /(tabs) mounts a second Today over the first.
+    assert.equal(academyNavMode('/(tabs)'), 'dismissTo');
+    for (const l of ACADEMY_LESSONS) {
+      const { pathname } = academyTryHref(l, null, 'ar');
+      if (pathname !== '/(tabs)') assert.equal(academyNavMode(pathname), 'push', l.id);
     }
   });
 });

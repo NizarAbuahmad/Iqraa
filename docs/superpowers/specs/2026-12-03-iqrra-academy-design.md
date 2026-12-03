@@ -66,7 +66,9 @@ Copy rules:
 Shaped like `whatsNewStorage.ts`:
 - `@iqra_academy_done_v1:<userId>` holds a JSON array of lesson ids.
 - `@iqra_academy_card_off_v1:<userId>` is set when the Today card is dismissed.
-- Reads fail **closed**: a broken store reads as "all done" and "dismissed", so nothing nags.
+- Reads fail **closed**: a broken store reads as `'all'` and "dismissed", so nothing nags. The screens then
+  show no progress at all — no ticks, no «أنهيت الأكاديمية» — and a tick writes nothing, so it cannot overwrite a
+  list it could not read.
 
 ### Screens
 
@@ -76,10 +78,13 @@ Shaped like `whatsNewStorage.ts`:
   screen uses it, and a `Band` under the status bar would bring the `useLightStatusBar` contract in for no gain.
 - `app/academy/[id].tsx`: the summary, numbered steps, and tip cards (`bulb` Ionicons). Then the video card if
   the lesson has one, «جرّبها الآن», and «تمّ، الدرس التالي». Pressing either button marks the lesson done.
-- «جرّبها الآن» takes its params from `toolParamsFor(active, topic, lang)`, a pure helper in
+- «جرّبها الآن» takes its params from `toolParamsFor(active, lang)`, a pure helper in
   `services/lessonPrep.ts` extracted from `useTodayLesson`. A tool is never opened with a bare `topic` (the
-  subject-index trap). With no current lesson, the tool opens on its own pickers.
-- Finishing the last lesson celebrates once, on the crossing (`justCompleted`). That makes a sixth moment in
+  subject-index trap). With no current lesson, the tool opens on its own pickers. Going home (`/(tabs)`) pops
+  back to the tabs with `dismissTo` (`academyNavMode`); a push would mount a second Today.
+- The two buttons act once per tap: a second tap while saving is ignored.
+- Finishing the last lesson celebrates once, on the crossing (`academyCrossing` in `services/academy.ts`,
+  decided before the write, false before the store is read). That makes a sixth moment in
   `celebrateMoments.test.ts`.
 
 ### Entry points

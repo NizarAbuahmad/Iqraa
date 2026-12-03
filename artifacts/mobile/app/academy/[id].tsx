@@ -4,7 +4,7 @@
  * «جرّبها الآن» and «تمّ» both mark the lesson done; finishing the last one
  * celebrates once (on the crossing, `useAcademy().markDone`).
  */
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -27,6 +27,7 @@ import {
   ACADEMY_TRACKS,
   academyLesson,
   academyLook,
+  academyNavMode,
   academyTryHref,
   nextAcademyLesson,
 } from '@/services/academy';
@@ -43,6 +44,9 @@ export default function AcademyLessonScreen() {
   const [celebrate, setCelebrate] = useState(false);
   // «جرّبها الآن» that finished the course waits for the celebration, then opens the tool.
   const [afterCelebrate, setAfterCelebrate] = useState<{ pathname: string; params: Record<string, string> } | null>(null);
+  // One action at a time: a second tap while «جرّبها الآن» or «تمّ» is saving does nothing.
+  const busy = useRef(false);
+  const [saving, setSaving] = useState(false);
   const align = isRTL ? 'right' : 'left';
   const row = isRTL ? 'row-reverse' : 'row';
 
@@ -72,15 +76,28 @@ export default function AcademyLessonScreen() {
     return crossed;
   };
 
-  const tryIt = async () => {
+  /** Runs one button's action; ignores taps while another is still saving. */
+  const once = (action: () => Promise<void>) => async () => {
+    if (busy.current) return;
+    busy.current = true;
+    setSaving(true);
+    try {
+      await action();
+    } finally {
+      busy.current = false;
+      setSaving(false);
+    }
+  };
+
+  const tryIt = once(async () => {
     trackEvent('academy_try_it', { id: lesson.id });
     if (!isDone(lesson.id)) trackEvent('academy_lesson_done', { id: lesson.id });
     const href = academyTryHref(lesson, active, lang as 'ar' | 'en');
     if (await finish()) setAfterCelebrate(href);
-    else router.push({ pathname: href.pathname as never, params: href.params as never });
-  };
+    else openHref(href);
+  });
 
-  const doneThenNext = async () => {
+  const doneThenNext = once(async () => {
     if (!isDone(lesson.id)) trackEvent('academy_lesson_done', { id: lesson.id });
     const doneIds = new Set(ACADEMY_LESSONS.filter(l => l.id === lesson.id || isDone(l.id)).map(l => l.id));
     const crossed = await finish();
@@ -88,10 +105,11 @@ export default function AcademyLessonScreen() {
     const next = nextAcademyLesson(lesson.id, doneIds);
     if (next) router.replace({ pathname: '/academy/[id]', params: { id: next.id } });
     else goBack();
-  };
+  });
 
   const nextAfter = nextAcademyLesson(lesson.id, new Set(ACADEMY_LESSONS.filter(l => l.id === lesson.id || isDone(l.id)).map(l => l.id)));
-  const tipIcon = readableOn(colors.primary, colors.card, 3);
+  // The bulb sits on the tip's muted row, so its contrast is measured against that row.
+  const tipIcon = readableOn(colors.primary, colors.muted, 3);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
@@ -169,12 +187,13 @@ export default function AcademyLessonScreen() {
           ) : null}
 
           <View style={styles.actions}>
-            <Button label={t('academyTryIt')} onPress={() => void tryIt()} size="lg" fullWidth />
+            <Button label={t('academyTryIt')} onPress={() => void tryIt()} size="lg" fullWidth disabled={saving || afterCelebrate !== null} />
             <Button
               label={nextAfter ? t('academyDoneNext') : t('academyDoneLast')}
               variant="secondary"
               onPress={() => void doneThenNext()}
               fullWidth
+              disabled={saving || afterCelebrate !== null}
             />
           </View>
           {progress ? (
@@ -191,13 +210,19 @@ export default function AcademyLessonScreen() {
         onDone={() => {
           setCelebrate(false);
           if (afterCelebrate) {
-            router.push({ pathname: afterCelebrate.pathname as never, params: afterCelebrate.params as never });
+            openHref(afterCelebrate);
             setAfterCelebrate(null);
           }
         }}
       />
     </View>
   );
+}
+
+/** Opens a «جرّبها الآن» target: home pops back to the tabs already under the Academy, the rest is pushed. */
+function openHref(href: { pathname: string; params: Record<string, string> }) {
+  if (academyNavMode(href.pathname) === 'dismissTo') router.dismissTo(href.pathname as never);
+  else router.push({ pathname: href.pathname as never, params: href.params as never });
 }
 
 const styles = StyleSheet.create({

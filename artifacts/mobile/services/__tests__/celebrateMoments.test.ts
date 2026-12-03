@@ -92,10 +92,11 @@ test('finishing the last Academy lesson is celebrated once, on the crossing, nev
   const calls = [...src.matchAll(/setCelebrate\(true\)/g)];
   assert.equal(calls.length, 1, 'exactly one place starts the Academy celebration');
   assert.match(src, /const crossed = await markDone\(lesson\.id\);\s*if \(crossed\) setCelebrate\(true\)/);
-  // The crossing is decided by the hook: a lesson already done, or an unread store, never crosses.
+  // The crossing is the pure `academyCrossing` (services/academy.ts, its cases in academy.test.ts),
+  // decided before the write; the hook returns exactly that.
   const hook = read('hooks', 'useAcademy.ts');
-  assert.match(hook, /if \(before === 'all' \|\| before\?\.has\(lessonId\)\) return false;/);
-  assert.match(hook, /return before !== null && !wasComplete && academyProgress\(next\)\.complete;/);
+  assert.match(hook, /const crossed = academyCrossing\(before, lessonId\);/);
+  assert.match(hook, /return crossed;/);
 });
 
 test('every screen that mounts Celebrate is one of the six moments', () => {

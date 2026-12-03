@@ -1616,7 +1616,7 @@ const translations = {
     academyClassesStep3: 'افتح الشعبة واضغط «رمز الربط» ثم «شارك الرمز»، وأرسله للطلبة وأولياء الأمور: يُنشئ كلٌّ منهم حسابه ويختار اسمه من قائمة الشعبة.',
     academyClassesStep4: 'الطالب الذي يختار اسمه برمز الشعبة ينتظر موافقتك في «طلبات الانضمام»: اضغط «موافقة» إن كان الحساب لصاحب الاسم.',
     academyClassesTip1: 'الحساب الذي أُنشئ للتو برمز الربط يأخذ اسمه من قائمتك، فالاسم وحده ليس دليلًا: تأكّد من الطالب قبل الموافقة.',
-    academyClassesTip2: 'إلى أن توافق، لا يرى الطالب شيئًا من الشعبة: لا واجباتها ولا امتحاناتها ولا محادثتها.',
+    academyClassesTip2: 'إلى أن توافق، لا يظهر في حساب الطالب شيء من الشعبة: لا واجباتها ولا محادثتها، ولا امتحاناتها في «اختباراتي». أما امتحان تنشره برابط، فيحلّه كل من معه الرابط.',
     // Source: howSaveMaterial, howFilesFind, howShareMaterial, howWorksheetAnswers, howFilesToClass, howEditWorksheet.
     academyFilesTitle: 'الحفظ و«ملفاتي» والتصدير',
     academyFilesSummary: 'احفظ ما تجهّزه في «ملفاتي» لتعود إليه، وصدّره للطباعة أو الإرسال.',
@@ -5518,7 +5518,7 @@ const translations = {
     academyClassesStep3: 'Open the class, tap "Link code", then "Share code" and send it to students and parents: each creates an account and picks their name from the class list.',
     academyClassesStep4: 'A student who picks their name with the class\'s link code waits for you in "Join requests": tap "Approve" if the account belongs to that student.',
     academyClassesTip1: 'An account just created with the link code takes its name from your list, so the name alone proves nothing: check it is the student before you approve.',
-    academyClassesTip2: 'Until you approve, the student sees nothing of the class: not its homework, its exams or its chat.',
+    academyClassesTip2: 'Until you approve, nothing of the class shows in the student\'s account: not its homework, its chat, or its exams in "My quizzes". An exam you publish with a link is open to anyone who has the link.',
     academyFilesTitle: 'Saving, My files and exporting',
     academyFilesSummary: 'Save what you prepare to My files so you can come back to it, and export it to print or send.',
     academyFilesStep1: 'Under any result, tap "Save to my files".',

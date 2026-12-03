@@ -298,3 +298,34 @@ export function academyTryHref(
   }
   return { pathname: lesson.route ?? '/(tabs)', params: {} };
 }
+
+/**
+ * How to go to a «جرّبها الآن» href. The tab navigator is always at the bottom of the
+ * stack under the Academy, so going home pops back to it (`dismissTo`); a push would
+ * mount a second Today over the first. Everything else is pushed, so back returns to
+ * the lesson.
+ */
+export function academyNavMode(pathname: string): 'dismissTo' | 'push' {
+  return pathname === '/(tabs)' ? 'dismissTo' : 'push';
+}
+
+/**
+ * Whether ticking `lessonId` should write anything: not while the store is unreadable
+ * (writing then would overwrite a list we could not read), and not for a lesson already done.
+ * `null` (not read yet) still writes — `markAcademyDone` merges with what is stored.
+ */
+export function academyShouldMark(before: AcademyDone | null, lessonId: string): boolean {
+  return before !== 'all' && !(before?.has(lessonId) ?? false);
+}
+
+/**
+ * The Academy's celebration moment: true only when ticking `lessonId` is the crossing
+ * from "not finished" into "every lesson done". Never when the store was not read yet
+ * (we cannot know it is the crossing), never on an unreadable store, never for a lesson
+ * already done, never when the course was already complete.
+ */
+export function academyCrossing(before: AcademyDone | null, lessonId: string): boolean {
+  if (before === null || before === 'all' || before.has(lessonId)) return false;
+  if (academyProgress(before).complete) return false;
+  return academyProgress(new Set([...before, lessonId])).complete;
+}
