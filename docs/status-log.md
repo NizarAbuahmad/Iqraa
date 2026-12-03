@@ -23,7 +23,7 @@ setting in the lesson-plan generator. Design: `docs/superpowers/specs/2026-12-03
   - an Arabic and an English version,
   - when to use it,
   - steps,
-  - a Grade 10 maths or chemistry example,
+  - an example from a real class, most of them a Grade 10 maths or chemistry lesson named by its book title,
   - pitfalls,
   - time and group size,
   - a «آخر مراجعة» date on every trend.
@@ -35,14 +35,15 @@ setting in the lesson-plan generator. Design: `docs/superpowers/specs/2026-12-03
 - Usage minutes count under `tools`.
 
 **Verified.**
-- `teachingStrategies.test.ts` (23 tests, watched failing first) covers:
+- `teachingStrategies.test.ts` (26 tests, watched failing first) covers:
   - the shipped library passing `validateStrategies`,
   - each check catching a bad fixture,
   - that `LESSON_STYLE_IDS` matches the `STYLE_IDS` written in `lesson-plan.tsx`,
   - that every style is reachable,
   - the folded Arabic search,
-  - the formula wrapping.
-- The full mobile suite (9,747 tests) and the root typecheck are green.
+  - the formula wrapping (powers written as superscripts and «(h, k)» stay one run),
+  - the Arabic minutes label («من ٥ إلى ١٠ دقائق», «من ١٥ إلى ٢٥ دقيقة»).
+- The full mobile suite (9,754 tests) and the root typecheck are green.
 - In a browser, a web build with the API stubbed in Playwright to answer as a teacher:
   - the list and an article on a phone and on desktop, light and dark, Arabic and English,
   - area filter,
@@ -52,9 +53,17 @@ setting in the lesson-plan generator. Design: `docs/superpowers/specs/2026-12-03
 - Two display bugs were found that way and fixed:
   - «٣٠–٤٥ دقيقة» read in the wrong order, and is now «من ٣٠ إلى ٤٥ دقيقة»;
   - an equation wrapped mid-formula, and the formula now takes no-break spaces.
+- A code review before merge led to these fixes:
+  - examples that were not Grade 10 lessons now name one, such as «حل المعادلة الأسية», «معادلة الدائرة» and «المول والكتلة المولية»;
+  - the minutes noun now follows the count;
+  - the review date shows as a day («آخر مراجعة: 3 كانون الأول 2026») rather than an ISO string;
+  - digit–dash ranges inside the articles are written in words, and the validator now rejects them;
+  - several grammar fixes;
+  - invisible direction marks that a shell edit had left in the source are gone (the source builds them from code points).
 
 **Not verified.**
 - Not opened on an Android or iOS device, and not against a real API or account.
+- The review date's digits are Latin in Arabic, as the app's other list dates are.
 - The articles were written here and not read by a Jordanian teacher or a native-speaking reviewer. The examples name lessons by
   topic in prose and are not linked to curriculum ids.
 - Not published to the `production` OTA channel (manual, after merge).

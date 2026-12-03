@@ -19,6 +19,7 @@ import { ICON, ICON_DISPLAY, conceptOf, type IconName } from '@/constants/icons'
 import { RADIUS, SPACE, TYPE } from '@/constants/theme';
 import { readableOn, textOn } from '@/services/readableColor';
 import { localizeDigits } from '@/services/whiteboardModel';
+import { formatListDate } from '@/services/evaluationRow';
 import {
   GROUP_SIZE_LABEL,
   categoryOf,
@@ -133,7 +134,8 @@ export default function TeachingStrategyScreen() {
 
           {strategy.reviewedOn ? (
             <Text style={[styles.reviewed, align, { color: colors.mutedForeground }]}>
-              {localizeDigits(t('strategiesReviewedOn', strategy.reviewedOn), lang)}
+              {/* A readable date, never a bare «٢٠٢٦-١٢-٠٣» (its digits and hyphens reorder in Arabic). Noon, so no zone moves the day. */}
+              {t('strategiesReviewedOn', formatListDate(`${strategy.reviewedOn}T12:00:00`, lang) ?? strategy.reviewedOn)}
             </Text>
           ) : null}
 

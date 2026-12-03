@@ -1,13 +1,15 @@
 /**
  * The teaching-strategies library (services/teachingStrategies.ts): the shipped
  * catalog is fit to ship, the checks that say so catch bad entries, the search
- * folds Arabic, and «خطّط درساً بهذه الاستراتيجية» opens the lesson-plan screen
+ * folds Arabic, and «خطّط درسًا بهذه الاستراتيجية» opens the lesson-plan screen
  * on the style the strategy names — by the same index the screen reads.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+
+import { getT } from '../i18n.ts';
 
 import {
   LESSON_STYLE_IDS,
@@ -119,10 +121,10 @@ test('a strategy with a style opens the lesson plan on that style, and carries n
 
 // ─── formulas inside Arabic prose ───────────────────────────────────────────
 
-const LRO = '‭';
-const PDF = '‬';
+const LRO = String.fromCodePoint(0x202d);
+const PDF = String.fromCodePoint(0x202c);
 
-const nb = (s: string) => s.replace(/ /g, ' ');
+const nb = (s: string) => s.split(' ').join(String.fromCodePoint(0xa0));
 
 test('a Latin formula in Arabic text is forced left-to-right as one run that does not wrap', () => {
   assert.equal(
@@ -133,6 +135,16 @@ test('a Latin formula in Arabic text is forced left-to-right as one run that doe
     ltrFormulas('ثم x² − x − 12 = 0 معهم', 'ar'),
     `ثم ${LRO}${nb('x² − x − 12 = 0')}${PDF} معهم`,
   );
+});
+
+test('powers written as superscripts and a coordinate pair stay whole', () => {
+  assert.equal(ltrFormulas('تحلّ 3ˣ⁺¹ = 81 معهم', 'ar'), `تحلّ ${LRO}${nb('3ˣ⁺¹ = 81')}${PDF} معهم`);
+  assert.equal(ltrFormulas('وأقرأ المركز (h, k) بإشارته', 'ar'), `وأقرأ المركز ${LRO}${nb('(h, k)')}${PDF} بإشارته`);
+});
+
+test('the validator catches an Arabic-Indic range written with a dash', () => {
+  const bad = { ...good, id: 'x-bad', steps: [...good.steps.slice(0, 2), { ar: 'جهّز ٤–٦ محطات', en: 'Set up 4–6 stations' }] };
+  assert.ok(validateStrategies([bad]).some(p => p.includes('digit–dash–digit')));
 });
 
 test('Arabic words and Arabic-Indic digits are left alone', () => {
@@ -149,7 +161,7 @@ test('every formula in the shipped Arabic examples is wrapped whole', () => {
   for (const s of STRATEGIES) {
     const out = ltrFormulas(s.example.ar, 'ar');
     // Whatever was wrapped, no "=" is left outside a run next to a Latin letter.
-    const outside = out.replace(/‭[^‬]*‬/g, '');
+    const outside = out.replace(new RegExp(`${LRO}[^${PDF}]*${PDF}`, 'g'), '');
     assert.doesNotMatch(outside, /[A-Za-z][^؀-ۿ]*=/, s.id);
   }
 });
@@ -186,4 +198,15 @@ test('the search reads the language in use', () => {
 test('strategyById finds a strategy and returns null for an unknown id', () => {
   assert.equal(strategyById('think-pair-share')?.id, 'think-pair-share');
   assert.equal(strategyById('nope'), null);
+});
+
+// ─── the minutes label ──────────────────────────────────────────────────────
+
+test('the Arabic minutes label counts properly and never puts a dash between numbers', () => {
+  const t = getT('ar');
+  assert.equal(t('strategiesMinutes', 5, 10), 'من 5 إلى 10 دقائق');
+  assert.equal(t('strategiesMinutes', 15, 25), 'من 15 إلى 25 دقيقة');
+  assert.equal(t('strategiesMinutes', 45, 45), '45 دقيقة');
+  assert.equal(t('strategiesMinutes', 3, 5), 'من 3 إلى 5 دقائق');
+  assert.equal(getT('en')('strategiesMinutes', 5, 10), '5–10 min');
 });

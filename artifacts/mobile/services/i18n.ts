@@ -1856,9 +1856,10 @@ const translations = {
     strategiesReviewedOn: (day: string) => `آخر مراجعة: ${day}`,
     strategiesMinutes: (from: number, to: number) =>
       // In words, not «١٥–٢٥»: Arabic-Indic digits round a dash reorder on web (see CLAUDE.md).
-      from === to ? `${from} دقيقة` : `من ${from} إلى ${to} دقيقة`,
+      // The noun follows the last number: «دقائق» after 3–10, «دقيقة» after 11 and up.
+      `${from === to ? from : `من ${from} إلى ${to}`} ${to >= 3 && to <= 10 ? 'دقائق' : 'دقيقة'}`,
     strategiesPlanLesson: 'خطّط درسًا بهذه الاستراتيجية',
-    strategiesPlanLessonHint: 'تفتح خطة الدرس وأسلوب التدريس مختار، واختر أنت الدرس.',
+    strategiesPlanLessonHint: 'يفتح خطة الدرس على هذا الأسلوب، وتختار أنت الدرس.',
     strategiesNotFound: 'لم نجد هذه الاستراتيجية.',
     strategiesBackToList: 'العودة إلى الدليل',
     helpVideosTitle: 'فيديوهات قصيرة',
@@ -3245,7 +3246,7 @@ const translations = {
     whatsNewG10EnglishTrackTitle: 'مسار الإنجليزي المهني كاملًا',
     whatsNewG10EnglishTrackBody: 'لكتب الإنجليزي المهنية في الصف العاشر (التجاري والزراعي والضيافة والصناعي) خيار «المسار كاملًا» في قائمة الوحدات: تُعِدّ منه اختبارًا قصيرًا أو ورقة عمل أو خطة أو عرضًا يشمل وحدات المسار كلها، بدل اختيارها وحدةً وحدة. وفي إنشاء الامتحان اختر كتاب المسار ثم «الكتاب كاملًا (كل الدروس)».',
     whatsNewTeachingStrategiesTitle: 'دليل استراتيجيات التدريس',
-    whatsNewTeachingStrategiesBody: 'في تبويب الأدوات دليل جديد يساعدك على تطوير تدريسك: أكثر من عشرين استراتيجية في التدريس والتقويم وإدارة الصف والاتجاهات الحديثة، لكل منها خطوات واضحة ومثال من الرياضيات أو الكيمياء للصف العاشر. ومن بعضها تفتح خطة درس بأسلوب التدريس المناسب مباشرة.',
+    whatsNewTeachingStrategiesBody: 'في تبويب الأدوات دليل جديد يساعدك على تطوير تدريسك: أكثر من عشرين استراتيجية في التدريس والتقويم وإدارة الصف والاتجاهات الحديثة، لكل منها خطوات واضحة ومثال من صفّ حقيقي، وأغلب الأمثلة من دروس الرياضيات والكيمياء للصف العاشر. ويفتح لك بعضها خطة درس بأسلوب التدريس المناسب مباشرة.',
     whatsNewExamTotalTitle: 'اختر العلامة الكلية للاختبار',
     whatsNewExamTotalBody: 'عند إنشاء اختبار يكتبه إقرأ، اختر «العلامة الكلية» (٢٠ أو ٤٠ أو ١٠٠ مثلًا)، فتُوزَّع العلامات على الأسئلة حسب ما يتطلبه كل سؤال. وصارت خيارات أسئلة الاختيار من متعدد تُرتَّب عشوائيًا، فلا تتجمّع الإجابة الصحيحة في موضع واحد.',
     whatsNewG10ExamTargetsTitle: 'اختبارات للتاريخ والجغرافيا والتربية الوطنية والرياضية',
@@ -6971,7 +6972,7 @@ const translations = {
     whatsNewG10EnglishTrackTitle: 'A whole vocational English track',
     whatsNewG10EnglishTrackBody: 'The Grade 10 vocational English books (commerce, agriculture, hospitality, industrial) now have «Entire … track» in the unit list: make a quiz, worksheet, plan or slides from every unit of the track at once, instead of one unit at a time. For an exam, pick the track’s book and «Entire book (all lessons)».',
     whatsNewTeachingStrategiesTitle: 'A teaching strategies guide',
-    whatsNewTeachingStrategiesBody: 'The Tools tab has a new guide to help you grow your teaching: more than twenty strategies for teaching, assessment, class management and current trends, each with clear steps and a Grade 10 maths or chemistry example. Some open a lesson plan in the matching teaching style straight away.',
+    whatsNewTeachingStrategiesBody: 'The Tools tab has a new guide to help you grow your teaching: more than twenty strategies for teaching, assessment, class management and current trends, each with clear steps and a classroom example, most of them from Grade 10 maths and chemistry lessons. Some open a lesson plan in the matching teaching style straight away.',
     whatsNewExamTotalTitle: 'Choose the total an exam is out of',
     whatsNewExamTotalBody: 'When Iqrra writes an exam, pick its «Total marks» (20, 40 or 100, say) and the marks are shared across the questions by what each one demands. Multiple-choice options are now shuffled, so the right answer no longer gathers in one position.',
     whatsNewG10ExamTargetsTitle: 'Exams for history, geography, civic and PE',

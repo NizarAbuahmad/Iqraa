@@ -49,7 +49,7 @@ export type TeachingStrategy = {
   whenToUse: Bilingual;
   /** In order; at least three. */
   steps: readonly Bilingual[];
-  /** The strategy in a Grade 10 maths or chemistry class. */
+  /** The strategy in a class: a Grade 10 maths or chemistry lesson, named by its book title, wherever one fits. */
   example: Bilingual;
   pitfalls: readonly Bilingual[];
   /** Classroom time it takes, `[from, to]` in minutes. */
@@ -118,27 +118,31 @@ export function lessonPlanRouteFor(
   return { pathname: '/ai-tools/lesson-plan', params: { styleIdx: String(LESSON_STYLE_IDS.indexOf(s.lessonStyle)) } };
 }
 
+/** Left-to-right override and its end, and the no-break space: code points, so no tool can strip them unseen. */
+const LRO = String.fromCodePoint(0x202d);
+const PDF = String.fromCodePoint(0x202c);
+const NBSP = String.fromCodePoint(0xa0);
+
 /**
- * A run of Latin maths inside Arabic prose: Latin letters, Latin digits, powers and
- * operators, starting and ending on a letter, digit, power or bracket. Spaces inside
- * are part of the run, so «x² + 5x + 6 = 0» is one run, not five.
+ * A run of Latin maths inside Arabic prose: Latin letters and digits, powers
+ * (² ³ ˣ ⁺ ⁻ …), operators and brackets, starting and ending on a letter, digit,
+ * power or bracket. Spaces and commas inside are part of the run, so
+ * «x² + 5x + 6 = 0» and «(h, k)» are one run each.
  */
-const LATIN_FORMULA = /[A-Za-z0-9²³√(][A-Za-z0-9²³√+\-−=×÷/().° ]*[A-Za-z0-9²³)°]|[A-Za-z0-9²³]/g;
+const LATIN_FORMULA =
+  /[A-Za-z0-9¹²³⁰-⁹ˣ⁺⁻√(][A-Za-z0-9¹²³⁰-⁹ˣ⁺⁻√+\-−=×÷/().,° ]*[A-Za-z0-9¹²³⁰-⁹ˣ⁺⁻)°]|[A-Za-z0-9¹²³ˣ]/g;
 
 /**
  * Arabic text with every Latin formula in it forced left-to-right (`forceLtr`'s
- * override, services/mathCalc.ts). Without it the bidi algorithm lays the pieces of
- * «تحلّ x² + 5x + 6 = 0» out around the Arabic words and the «0» lands beside «تحلّ».
- * Only Latin runs are wrapped: an override would reverse Arabic letters, and
- * Arabic-Indic digits are not in the class. Spaces inside a run become no-break
- * spaces, so an equation is never split across two lines. English text is returned
- * as it is.
- * Display only.
+ * override, services/mathCalc.ts), so the bidi algorithm cannot lay the pieces of
+ * «تحلّ x² + 5x + 6 = 0» out around the Arabic words. Only Latin runs are wrapped:
+ * an override would reverse Arabic letters, and Arabic-Indic digits are not in the
+ * class. Spaces inside a run become no-break spaces, so an equation is never split
+ * across two lines. English text is returned as it is. Display only.
  */
 export function ltrFormulas(text: string, lang: Lang): string {
   if (lang !== 'ar') return text;
-  // No-break spaces inside the run, so a line never ends in the middle of an equation.
-  return text.replace(LATIN_FORMULA, run => `‭${run.replace(/ /g, ' ')}‬`);
+  return text.replace(LATIN_FORMULA, run => LRO + run.split(' ').join(NBSP) + PDF);
 }
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -147,6 +151,8 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const OLD_QUOTED_BRAND = String.fromCodePoint(0xab, 0x627, 0x642, 0x631, 0x623, 0xbb);
 /** Ticks, crosses, warnings and tips drawn as emoji render differently on every platform. */
 const EMOJI_MARKS = /[✓✕✗⚠💡✅❌]/u;
+/** «٤–٦»: Arabic-Indic digits round a dash reorder on web; write «من ٤ إلى ٦». */
+const ARABIC_DIGIT_RANGE = /[٠-٩]\s*[–—-]\s*[٠-٩]/;
 /** «اً» (alif then fathatan). i18nTerminology.test.ts holds the app's strings to «ًا»; the articles follow. */
 const ALIF_TANWIN = String.fromCodePoint(0x627, 0x64b);
 
@@ -191,6 +197,9 @@ export function validateStrategies(catalog: readonly TeachingStrategy[]): string
         const value = text?.[lang] ?? '';
         if (!value.trim()) problems.push(`${who}: ${name} is empty (${lang})`);
         if (EMOJI_MARKS.test(value)) problems.push(`${who}: ${name} draws a tick or warning as an emoji (${lang})`);
+        if (lang === 'ar' && ARABIC_DIGIT_RANGE.test(value)) {
+          problems.push(`${who}: ${name} writes a range as digit–dash–digit, which reorders on web; write «من ٤ إلى ٦» (ar)`);
+        }
         if (lang === 'ar' && value.includes(ALIF_TANWIN)) {
           problems.push(`${who}: ${name} writes «اً»; tanwīn goes on the letter before the alif («ًا»), as i18n does`);
         }

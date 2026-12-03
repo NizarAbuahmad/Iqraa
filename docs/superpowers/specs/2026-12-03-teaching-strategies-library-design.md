@@ -34,12 +34,14 @@ styles are or how to run them in class.
 - **An article** has:
   - when to use it,
   - at least three steps,
-  - a Grade 10 maths or chemistry example,
+  - an example from a real class: a Grade 10 maths or chemistry lesson named by its book
+    title wherever one fits (most of them), otherwise a general one,
   - pitfalls,
   - time in minutes,
   - group size,
   - optionally `lessonStyle`,
-  - `reviewedOn` if it is a trend (required there), shown as «آخر مراجعة».
+  - `reviewedOn` if it is a trend (required there), shown as «آخر مراجعة» followed by the
+    day in the app's list-date format (`formatListDate`), never the raw ISO string.
 - **Screens:** `app/teaching-strategies/index.tsx` (search, area chips, cards) and
   `[id].tsx` (the article).
   - The route is teacher-only, because it is outside `NON_TEACHER_ROUTES`.
@@ -58,8 +60,10 @@ styles are or how to run them in class.
 - **Arabic display:**
   - Latin formulas inside Arabic prose are wrapped in a left-to-right override, with
     no-break spaces inside the formula (`ltrFormulas`).
-  - Minute ranges in Arabic are written in words («من ١٥ إلى ٢٥ دقيقة»), because
-    Arabic-Indic digits around a dash reorder on web.
+  - Ranges in Arabic are written in words («من ١٥ إلى ٢٥ دقيقة»), because Arabic-Indic
+    digits around a dash reorder on web. That covers the minutes label and the article
+    text, and the validator rejects digit–dash–digit in any Arabic field. The minutes
+    noun follows the count: «دقائق» for 3 to 10, otherwise «دقيقة».
   - Tanwīn is written «ًا». The validator rejects «اً».
 
 ## Out of scope for v1

@@ -3,8 +3,9 @@
  * live in services/teachingStrategies.ts; this file is only the text.
  *
  * Every entry: a stable `id` (never reused — it is the route), Arabic and English
- * for every field, at least three steps, an example from a Grade 10 maths or
- * chemistry class, and the pitfalls a teacher meets. A trend carries `reviewedOn`:
+ * for every field, at least three steps, a classroom example — from a Grade 10 maths
+ * or chemistry lesson, named by its book title (lib/curriculum/src/data), wherever
+ * one fits — and the pitfalls a teacher meets. A trend carries `reviewedOn`:
  * whoever edits one re-reads it and moves the date.
  */
 import type { TeachingStrategy } from './teachingStrategies.ts';
@@ -19,11 +20,11 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
     lessonStyle: 'direct',
     title: { ar: 'النمذجة والتدرّج: أنا أعمل، نحن نعمل، أنتم تعملون', en: 'Gradual release: I do, we do, you do' },
     summary: {
-      ar: 'تعرض المهارة أمام الطلبة خطوةً خطوة، ثم تحلّونها معًا، ثم يحلّونها وحدهم.',
+      ar: 'تعرض المهارة أمام الطلبة خطوةً خطوة، ثم تحلّها معهم، ثم يحلّونها وحدهم.',
       en: 'You model a skill step by step, solve it together with the class, then students solve on their own.',
     },
     whenToUse: {
-      ar: 'عند تقديم إجراء جديد له خطوات ثابتة، كحلّ نوع من المعادلات أو موازنة معادلة كيميائية.',
+      ar: 'عند تقديم إجراء جديد له خطوات ثابتة، كحلّ المعادلة الأسية أو موازنة معادلة كيميائية.',
       en: 'When introducing a new procedure with fixed steps, such as solving a type of equation or balancing a chemical equation.',
     },
     steps: [
@@ -33,8 +34,8 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
       { ar: 'أنت تعمل وحدك: سؤال فردي قصير تعرف منه من يحتاج إلى عودة إلى الخطوة الثانية.', en: 'You do alone: a short individual question that shows you who needs to go back to step two.' },
     ],
     example: {
-      ar: 'في حلّ المعادلة التربيعية بالتحليل: تحلّ x² + 5x + 6 = 0 أمام الصف، ثم x² − x − 12 = 0 معهم، ثم يحلّ الأزواج x² + 2x − 15 = 0، ثم يحلّ كل طالب معادلة رابعة على ورقة صغيرة.',
-      en: 'Solving quadratics by factoring: you solve x² + 5x + 6 = 0 at the board, then x² − x − 12 = 0 with the class, pairs solve x² + 2x − 15 = 0, then each student solves a fourth on a slip.',
+      ar: 'في درس «حل المعادلة الأسية»: تحلّ 2ˣ = 32 أمام الصف وتقول لماذا تكتب 32 بالأساس 2، ثم تحلّ 3ˣ⁺¹ = 81 معهم، ثم يحلّ الأزواج 5²ˣ⁻¹ = 125، ثم يحلّ كل طالب 4ˣ = 8 على ورقة صغيرة، وهي تحتاج إلى أساس مشترك لم يظهر في الأمثلة.',
+      en: 'In «solving exponential equations»: you solve 2ˣ = 32 at the board, saying why you write 32 in base 2, then 3ˣ⁺¹ = 81 with the class, pairs solve 5²ˣ⁻¹ = 125, then each student solves 4ˣ = 8 on a slip, which needs a common base the examples did not show.',
     },
     pitfalls: [
       { ar: 'القفز من «أنا أعمل» إلى «أنتم تعملون» مباشرة: المرحلة المشتركة هي التي تكشف الخطأ مبكرًا.', en: 'Jumping from "I do" straight to "you do": the shared stage is where errors surface early.' },
@@ -49,7 +50,7 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
     lessonStyle: 'collaborative',
     title: { ar: 'فكّر، زاوج، شارك', en: 'Think, pair, share' },
     summary: {
-      ar: 'يفكّر كل طالب وحده دقيقة، ثم يناقش زميله، ثم تشارك بعض الأزواج الصف.',
+      ar: 'يفكّر كل طالب وحده دقيقة، ثم يناقش زميله، ثم يعرض بعض الأزواج أفكارهم على الصف.',
       en: 'Each student thinks alone for a minute, discusses with a partner, then some pairs share with the class.',
     },
     whenToUse: {
@@ -60,7 +61,7 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
       { ar: 'اطرح سؤالًا واحدًا واضحًا واكتبه على اللوح.', en: 'Ask one clear question and write it on the board.' },
       { ar: 'فكّر: دقيقة صمت يكتب فيها كل طالب فكرته الأولى.', en: 'Think: one silent minute in which each student writes a first idea.' },
       { ar: 'زاوج: دقيقتان يقارن فيهما الطالب فكرته بفكرة زميله ويتفقان على إجابة.', en: 'Pair: two minutes to compare with a partner and agree on an answer.' },
-      { ar: 'شارك: اختر ثلاثة أزواج مختلفة الإجابات، لا المتطوّعين فقط.', en: 'Share: pick three pairs with different answers, not only volunteers.' },
+      { ar: 'شارك: يعرض بعض الأزواج أفكارهم على الصف؛ اختر ثلاثة أزواج مختلفة الإجابات، لا المتطوّعين فقط.', en: 'Share: pick three pairs with different answers, not only volunteers.' },
     ],
     example: {
       ar: 'في الكيمياء: «لماذا يوصل محلول ملح الطعام الكهرباء ولا يوصلها محلول السكر؟» يكتب كل طالب تفسيره، ثم يقارن الزوجان بين الرابطة الأيونية والتساهمية، ثم تبني الإجابة على اللوح من ردودهم.',
@@ -94,7 +95,7 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
       { ar: 'اختم باختبار قصير يغطّي الأجزاء كلها، فكل طالب مسؤول عن تعلّم زملائه.', en: 'Close with a short quiz covering every part, so each student is accountable for the others’ learning.' },
     ],
     example: {
-      ar: 'في دراسة عناصر الجدول الدوري: الخبير ١ للفلزات القلوية، و٢ للقلوية الترابية، و٣ للهالوجينات، و٤ للغازات النبيلة؛ ثم يملأ كل طالب في مجموعته جدول مقارنة بين المجموعات الأربع.',
+      ar: 'في دراسة عناصر الجدول الدوري: الخبير ١ للفلزات القلوية، والخبير ٢ للفلزات القلوية الترابية، والخبير ٣ للهالوجينات، والخبير ٤ للغازات النبيلة؛ ثم يملأ كل طالب في مجموعته جدول مقارنة بين المجموعات الأربع.',
       en: 'Studying the periodic table: expert 1 takes the alkali metals, 2 the alkaline earth metals, 3 the halogens, 4 the noble gases; back home, each student fills a comparison table of all four.',
     },
     pitfalls: [
@@ -110,7 +111,7 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
     lessonStyle: 'collaborative',
     title: { ar: 'جولة المعرض', en: 'Gallery walk' },
     summary: {
-      ar: 'تُعلَّق أعمال المجموعات أو مسائلها حول الصف، وتتنقّل المجموعات بينها تعلّق وتضيف.',
+      ar: 'تُعلَّق أعمال المجموعات أو مسائلها حول الصف، وتتنقّل المجموعات بينها تعلّق عليها وتضيف إليها.',
       en: 'Group work or problems hang around the room, and groups rotate between them, commenting and adding.',
     },
     whenToUse: {
@@ -118,14 +119,14 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
       en: 'For review before a test, to show different solutions to one problem, or when students need to move.',
     },
     steps: [
-      { ar: 'جهّز ٤–٦ محطات، في كل منها مسألة أو سؤال على ورقة كبيرة.', en: 'Prepare 4–6 stations, each with a problem or question on a large sheet.' },
+      { ar: 'جهّز من ٤ إلى ٦ محطات، في كل منها مسألة أو سؤال على ورقة كبيرة.', en: 'Prepare 4–6 stations, each with a problem or question on a large sheet.' },
       { ar: 'أعطِ كل مجموعة قلمًا بلون مختلف ليظهر من كتب ماذا.', en: 'Give each group a different-coloured pen so you can see who wrote what.' },
-      { ar: 'تقضي المجموعة ٣–٤ دقائق في كل محطة: تحلّ أو تصحّح أو تضيف إلى ما كتبه من قبلها.', en: 'Groups spend 3–4 minutes at each station: solving, correcting or adding to what earlier groups wrote.' },
+      { ar: 'تقضي المجموعة ثلاث دقائق أو أربعًا في كل محطة: تحلّ أو تصحّح أو تضيف إلى ما كتبه من قبلها.', en: 'Groups spend 3–4 minutes at each station: solving, correcting or adding to what earlier groups wrote.' },
       { ar: 'تعود كل مجموعة إلى محطتها الأولى وتلخّص ما أضافه الآخرون.', en: 'Each group returns to its first station and summarises what the others added.' },
     ],
     example: {
-      ar: 'مراجعة النسب المثلثية: محطة لإيجاد ضلع بقانون الجيوب، وأخرى لزاوية بقانون جيب التمام، وثالثة لمسألة كلامية عن ارتفاع مبنى، ورابعة فيها حلّ خاطئ عمدًا على المجموعات أن تجد خطأه.',
-      en: 'Trigonometry review: one station finds a side with the sine rule, another an angle with the cosine rule, a third is a word problem about a building’s height, and a fourth shows a deliberately wrong solution to diagnose.',
+      ar: 'مراجعة وحدة «تطبيقات المثلثات»: محطة لإيجاد ضلع بقانون الجيوب، وأخرى لزاوية بقانون جيب التمام، وثالثة لمسألة كلامية عن ارتفاع مبنى، ورابعة فيها حلّ خاطئ عمدًا على المجموعات أن تجد خطأه.',
+      en: 'Reviewing the «applications of trigonometry» unit: one station finds a side with the sine rule, another an angle with the cosine rule, a third is a word problem about a building’s height, and a fourth shows a deliberately wrong solution to diagnose.',
     },
     pitfalls: [
       { ar: 'وقت غير محدّد يجعل الجولة فوضى: استخدم مؤقّتًا ظاهرًا وإشارة واحدة للانتقال.', en: 'Open-ended time turns the walk into chaos: use a visible timer and one signal to rotate.' },
@@ -155,8 +156,8 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
       { ar: 'التقويم: سؤال أو مهمة قصيرة تقيس الفهم لا الحفظ.', en: 'Evaluate: a short question or task that measures understanding, not recall.' },
     ],
     example: {
-      ar: 'في سرعة التفاعل الكيميائي: تهيئة بسؤال «لماذا نحفظ الطعام في الثلاجة؟»، ثم استكشاف بذوبان قرص فوّار في ماء بارد وساخن، ثم تفسير العوامل المؤثرة في سرعة التفاعل، ثم توسّع بأثر مساحة السطح (قرص كامل ومطحون)، ثم تقويم بسؤال تطبيقي.',
-      en: 'Reaction rates: engage with "why do we keep food in the fridge?", explore by dissolving an effervescent tablet in cold and hot water, explain the factors affecting rate, elaborate with surface area (whole versus crushed tablet), evaluate with an applied question.',
+      ar: 'في درس «الطاقة الممتصة والطاقة المنبعثة»: تهيئة بسؤال «لماذا تبرد الكمادة الباردة حين نضغطها؟»، ثم استكشاف تذيب فيه المجموعات كلوريد الكالسيوم في ماء وكلوريد الأمونيوم في ماء آخر وتقيس درجة الحرارة قبل الإذابة وبعدها، ثم تفسير تقدّم فيه مفهومي الماصّ للحرارة والطارد لها انطلاقًا من قراءاتهم، ثم توسّع بتفسير عمل كمادة التدفئة، ثم تقويم بتصنيف تغيّرات من بيانات درجات حرارة جديدة.',
+      en: 'In «absorbed and released energy»: engage with "why does a cold pack go cold when you squeeze it?", explore as groups dissolve calcium chloride in one beaker of water and ammonium chloride in another, measuring the temperature before and after, explain by introducing endothermic and exothermic from their readings, elaborate by explaining how a hand warmer works, evaluate by classifying changes from new temperature data.',
     },
     pitfalls: [
       { ar: 'الشرح قبل الاستكشاف يحوّل الدرس إلى إلقاء مع تجربة للتأكيد فقط.', en: 'Explaining before exploring turns the lesson into a lecture with a confirming demo.' },
@@ -185,8 +186,8 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
       { ar: 'تعرض كل مجموعة حلّها ومبرّراتها، ويسأل الآخرون.', en: 'Each group presents its solution and reasoning, and the others question it.' },
     ],
     example: {
-      ar: 'في الاقترانات التربيعية: «يريد مزارع في الأغوار إحاطة قطعة مستطيلة بجانب قناة ري بسياج طوله ٦٠ مترًا. ما الأبعاد التي تعطي أكبر مساحة؟» يصل الطلبة إلى الاقتران وقيمته العظمى بأنفسهم.',
-      en: 'Quadratic functions: "A farmer in the Jordan Valley wants to fence a rectangle beside an irrigation channel with 60 m of fencing. Which dimensions give the largest area?" Students reach the function and its maximum themselves.',
+      ar: 'في وحدة المشتقات: «يريد مزارع في الأغوار إحاطة قطعة مستطيلة بجانب قناة ري بسياج طوله ٦٠ مترًا. ما الأبعاد التي تعطي أكبر مساحة؟» يكتب الطلبة اقتران المساحة بأنفسهم ثم يجدون قيمته العظمى، وهو ما يمهّد لدرس «القيم العظمى والقيم الصغرى».',
+      en: 'The derivatives unit: "A farmer in the Jordan Valley wants to fence a rectangle beside an irrigation channel with 60 m of fencing. Which dimensions give the largest area?" Students write the area function themselves and find its maximum, which leads into the «maxima and minima» lesson.',
     },
     pitfalls: [
       { ar: 'مشكلة واسعة جدًا بلا معايير نجاح؛ حدّد ما سيُقيَّم من البداية.', en: 'A problem too broad with no success criteria; state what will be assessed from the start.' },
@@ -208,14 +209,14 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
       en: 'When class time goes on explanation with none left for practice, and most students can watch a short video at home.',
     },
     steps: [
-      { ar: 'اختر أو سجّل فيديو قصيرًا (٥–٨ دقائق) يشرح فكرة واحدة.', en: 'Choose or record a short video (5–8 minutes) that explains one idea.' },
+      { ar: 'اختر أو سجّل فيديو قصيرًا، من خمس دقائق إلى ثمانٍ، يشرح فكرة واحدة.', en: 'Choose or record a short video (5–8 minutes) that explains one idea.' },
       { ar: 'أرفق سؤالين أو ثلاثة يجيب عنها الطالب بعد المشاهدة ويحضرها معه.', en: 'Attach two or three questions students answer after watching and bring to class.' },
       { ar: 'ابدأ الحصة بخمس دقائق للأسئلة عن الفيديو، ثم انتقل إلى التطبيق.', en: 'Start the lesson with five minutes of questions about the video, then move to practice.' },
       { ar: 'جهّز خطة لمن لم يشاهد: ركن يشاهد فيه الفيديو على هاتف أو جهاز المدرسة أول الحصة.', en: 'Plan for those who did not watch: a corner where they watch it on a phone or school device at the start.' },
     ],
     example: {
-      ar: 'في المتتاليات الحسابية: يشاهد الطلبة في البيت شرح الحدّ العام، وفي الحصة تحلّ المجموعات مسائل متدرّجة تنتهي بمسألة عن ادّخار مبلغ ثابت كل شهر.',
-      en: 'Arithmetic sequences: students watch the general-term explanation at home; in class, groups solve graded problems ending with one about saving a fixed amount each month.',
+      ar: 'في درس «المتتاليات»: يشاهد الطلبة في البيت شرح الحدّ العام، وفي الحصة تحلّ المجموعات مسائل متدرّجة تنتهي بمسألة عن ادّخار مبلغ ثابت كل شهر.',
+      en: 'In «sequences»: students watch the general-term explanation at home; in class, groups solve graded problems ending with one about saving a fixed amount each month.',
     },
     pitfalls: [
       { ar: 'فيديو طويل لا يُكمَل؛ الأقصر يُشاهَد أكثر.', en: 'A long video goes unfinished; shorter gets watched.' },
@@ -274,8 +275,8 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
       { ar: 'إن أخطأ أكثر من ربع الصف، توقّف وأعد الشرح بطريقة أخرى قبل أن تكمل.', en: 'If more than a quarter are wrong, stop and re-explain another way before continuing.' },
     ],
     example: {
-      ar: 'في الحسابات الكيميائية: «كم مولًا في ٣٦ غرامًا من الماء؟» يرفع الطلبة إجاباتهم؛ إن ضرب كثيرون ٣٦ في ١٨ بدل أن يقسموا فالخطأ في فهم العلاقة بين الكتلة والكتلة المولية، لا في الحساب.',
-      en: 'In stoichiometry: "How many moles are in 36 g of water?" If many boards show 36 × 18, the error is in the mass–molar-mass relationship, not the arithmetic.',
+      ar: 'في درس «المول والكتلة المولية»: «كم مولًا في ٣٦ غرامًا من الماء؟» يرفع الطلبة إجاباتهم؛ إن ضرب كثيرون ٣٦ في ١٨ بدل أن يقسموا فالخطأ في فهم العلاقة بين الكتلة والكتلة المولية، لا في الحساب.',
+      en: 'In «the mole and molar mass»: "How many moles are in 36 g of water?" If many boards show 36 × 18, the error is in the mass–molar-mass relationship, not the arithmetic.',
     },
     pitfalls: [
       { ar: 'السماح بالرفع متتابعًا يجعل المتأخرين ينسخون.', en: 'Letting boards go up one by one lets latecomers copy.' },
@@ -298,14 +299,14 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
       en: 'Every lesson; especially when the same students always answer and the rest stay silent.',
     },
     steps: [
-      { ar: 'اطرح السؤال على الصف كله أولًا، ثم انتظر بصمت ٣–٥ ثوانٍ.', en: 'Ask the whole class first, then wait silently for 3–5 seconds.' },
+      { ar: 'اطرح السؤال على الصف كله أولًا، ثم انتظر بصمت من ثلاث ثوانٍ إلى خمس.', en: 'Ask the whole class first, then wait silently for 3–5 seconds.' },
       { ar: 'اختر من يجيب بالأسماء أو بعصيّ مكتوب عليها الأسماء، لا بالأيدي.', en: 'Choose who answers by name or with name sticks, not hands.' },
       { ar: 'لا تحكم فورًا: «من يوافق؟ من يرى غير ذلك؟ لماذا؟»', en: 'Do not judge at once: "who agrees? Who sees it differently? Why?"' },
       { ar: 'نوّع مستوى الأسئلة: تذكّر، ثم تفسير، ثم «ماذا لو…؟»', en: 'Vary the level: recall, then explanation, then "what if…?"' },
     ],
     example: {
-      ar: 'بدل «ما مميّز المعادلة التربيعية؟»، اسأل: «ماذا يخبرنا المميّز إن كان سالبًا؟ ولماذا؟» ثم اسأل طالبًا ثانيًا: «هل يمكنك أن ترسم كيف يبدو المنحنى عندها؟»',
-      en: 'Instead of "what is the discriminant?", ask: "what does a negative discriminant tell us, and why?" Then a second student: "can you sketch what the graph looks like then?"',
+      ar: 'في درس «حل نظام مكوَّن من معادلة خطية ومعادلة تربيعية»: بدل «كم حلًّا لهذا النظام؟»، اسأل: «كم نقطة يمكن أن يلتقي فيها مستقيم بقطع مكافئ؟ ولماذا لا تكون ثلاثًا؟» ثم اسأل طالبًا ثانيًا: «هل يمكنك أن ترسم حالة لا يكون فيها للنظام حل؟»',
+      en: 'In «solving a system of a linear and a quadratic equation»: instead of "how many solutions does this system have?", ask: "at how many points can a line meet a parabola, and why never three?" Then a second student: "can you sketch a case where the system has no solution?"',
     },
     pitfalls: [
       { ar: 'الإجابة عن سؤالك بنفسك حين يطول الصمت؛ الصمت جزء من التفكير.', en: 'Answering your own question when the silence feels long; silence is part of thinking.' },
@@ -329,13 +330,13 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
     },
     steps: [
       { ar: 'اكتب هدف الحصة بصيغة «سأتعلّم أن…».', en: 'Write the objective as "I am learning to…".' },
-      { ar: 'أضف ٢–٣ معايير بصيغة «أنجح عندما…» يمكن رؤيتها في عمل الطالب.', en: 'Add 2–3 criteria as "I can tell I succeeded when…", visible in the student’s work.' },
+      { ar: 'أضف معيارين أو ثلاثة بصيغة «أنجح عندما…» يمكن رؤيتها في عمل الطالب.', en: 'Add 2–3 criteria as "I can tell I succeeded when…", visible in the student’s work.' },
       { ar: 'أرِهم مثالًا لعمل يحقق المعايير ومثالًا لا يحققها، واسألهم عن الفرق.', en: 'Show an example that meets the criteria and one that does not, and ask about the difference.' },
       { ar: 'اختم الحصة بالعودة إلى المعايير: أيّها حققته اليوم؟', en: 'End the lesson by returning to the criteria: which did you meet today?' },
     ],
     example: {
-      ar: '«سأتعلّم أن أجد نقطة رأس القطع المكافئ.» أنجح عندما: أكتب الاقتران بالصورة القياسية، وأحسب الإحداثي السيني بقسمة سالب ب على ضعف أ، وأعوّض لأجد الإحداثي الصادي.',
-      en: '"I am learning to find the vertex of a parabola." I succeed when: I write the function in standard form, compute x = −b/2a, and substitute to find y.',
+      ar: 'في درس «معادلة الدائرة»: «سأتعلّم أن أجد مركز الدائرة ونصف قطرها من معادلتها.» أنجح عندما: أكتب المعادلة بالصورة (x − h)² + (y − k)² = r² بإكمال المربع، وأقرأ المركز (h, k) بإشارته الصحيحة، وأجد نصف القطر بالجذر التربيعي للعدد في الطرف الأيمن.',
+      en: 'In «the equation of a circle»: "I am learning to find a circle’s centre and radius from its equation." I succeed when: I write it as (x − h)² + (y − k)² = r² by completing the square, read the centre (h, k) with the right signs, and take the square root of the right-hand side for the radius.',
     },
     pitfalls: [
       { ar: 'نسخ هدف الكتاب كما هو بلغة لا يفهمها الطلبة.', en: 'Copying the textbook objective word for word in language students do not understand.' },
@@ -364,12 +365,12 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
       { ar: 'يعدّل صاحب العمل عمله بناءً على الأمنية قبل التسليم.', en: 'The author revises using the wish before handing in.' },
     ],
     example: {
-      ar: 'في تقرير تجربة معايرة حمض وقاعدة: يراجع الزميل هل ذُكرت الأدوات، وهل الجدول مرتب بوحدات، وهل الاستنتاج مبني على النتائج، ويكتب أمنية واحدة محدّدة.',
-      en: 'For an acid–base titration report: the peer checks whether apparatus is listed, the table has units, and the conclusion follows from the results, then writes one specific wish.',
+      ar: 'في تقرير «تجربة استهلالية: الطاقة المرافقة للتفاعل»: يراجع الزميل هل ذُكرت الأدوات، وهل جدول درجات الحرارة مرتّب بوحداته، وهل الحكم بأن التفاعل ماصّ للحرارة أو طارد لها مبني على تغيّر درجة الحرارة المقيس، ويكتب أمنية واحدة محدّدة.',
+      en: 'For the «opening experiment: energy in a reaction» report: the peer checks whether apparatus is listed, the temperature table has units, and the verdict of endothermic or exothermic follows from the measured temperature change, then writes one specific wish.',
     },
     pitfalls: [
       { ar: 'تعليقات عامة مثل «جيد» أو «مرتّب»: اطلب أن تبدأ كل ملاحظة بمعيار.', en: 'Generic comments like "good" or "neat": ask that every comment starts from a criterion.' },
-      { ar: 'لا وقت للتعديل بعد المراجعة يجعلها بلا فائدة.', en: 'No time to revise after the review makes it pointless.' },
+      { ar: 'إن لم يبقَ وقت للتعديل بعد المراجعة فقدت فائدتها.', en: 'No time to revise after the review makes it pointless.' },
     ],
     minutes: [10, 15],
     groupSize: 'pairs',
@@ -395,8 +396,8 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
       { ar: 'اسمح بالانتقال بين المستويات في أثناء الحصة.', en: 'Let students move between levels during the lesson.' },
     ],
     example: {
-      ar: 'في حلّ أنظمة المعادلات الخطية: الأخضر بمعادلات معاملاتها صغيرة وخطوة أولى محلولة، والأزرق كأسئلة الكتاب، والأحمر بمسألة كلامية عن أسعار تذاكر مدينة ألعاب يكتب الطالب فيها النظام بنفسه.',
-      en: 'Solving linear systems: green has small coefficients with the first step done, blue matches the book’s exercises, red is a word problem about amusement-park ticket prices where the student writes the system.',
+      ar: 'في درس «حل نظام مكوَّن من معادلة خطية ومعادلة تربيعية»: الأخضر بنظام مثل y = x + 1 وy = x² − 1 وخطوة التعويض محلولة، والأزرق كأسئلة الكتاب، والأحمر بمسألة كلامية عن نقطة التقاء مسار كرة على شكل قطع مكافئ بمنحدر مستقيم، يكتب الطالب فيها النظام بنفسه.',
+      en: 'In «solving a system of a linear and a quadratic equation»: green has a system like y = x + 1 and y = x² − 1 with the substitution step done, blue matches the book’s exercises, red is a word problem about where a ball’s parabolic path meets a straight ramp, and the student writes the system.',
     },
     pitfalls: [
       { ar: 'مستوى «التحدي» الذي هو مجرد مسائل أكثر من النوع نفسه.', en: 'A "challenge" level that is just more of the same problems.' },
@@ -421,11 +422,11 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
     steps: [
       { ar: 'حدّد هدف المهمة: دعم مهارة؟ تبادل أفكار؟ مشروع؟', en: 'Decide the task’s purpose: building a skill? Sharing ideas? A project?' },
       { ar: 'للدعم: مجموعة صغيرة متجانسة تعمل معك ٢٠ دقيقة بينما يعمل الباقون باستقلال.', en: 'For support: a small group of similar level works with you for 20 minutes while the rest work independently.' },
-      { ar: 'للنقاش: مجموعات مختلطة من ٣–٤ بأدوار (قائد، كاتب، متحدّث، مراقب وقت).', en: 'For discussion: mixed groups of 3–4 with roles (leader, scribe, speaker, timekeeper).' },
+      { ar: 'للنقاش: مجموعات مختلطة من ثلاثة أو أربعة بأدوار (قائد، كاتب، متحدّث، مراقب وقت).', en: 'For discussion: mixed groups of 3–4 with roles (leader, scribe, speaker, timekeeper).' },
       { ar: 'غيّر المجموعات كل أسبوع أو أسبوعين، ودوِّر الأدوار.', en: 'Change groups every week or two, and rotate roles.' },
     ],
     example: {
-      ar: 'بعد بطاقات الخروج في درس الاحتمالات: من أخطأ في عدّ عناصر فضاء العينة يعمل معك على الشجرة البيانية، ومن أتقن يحلّ في مجموعات مختلطة مسائل الحوادث المستقلة.',
+      ar: 'بعد بطاقات الخروج في درس «احتمالات الحوادث المستقلة والحوادث غير المستقلة»: من أخطأ في عدّ عناصر فضاء العينة يعمل معك على الشجرة البيانية، ومن أتقن يحلّ في مجموعات مختلطة مسائل الحوادث المستقلة.',
       en: 'After exit tickets in probability: students who miscounted the sample space work with you on tree diagrams, while those who mastered it solve independent-events problems in mixed groups.',
     },
     pitfalls: [
@@ -444,18 +445,18 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
       en: 'Routines that make a class of forty work and take part as if it were smaller.',
     },
     whenToUse: {
-      ar: 'في الصفوف التي يزيد عددها على ٣٥ طالبًا، ومع ضيق المساحة وصعوبة الحركة بين المقاعد.',
+      ar: 'في الصفوف التي يزيد عدد طلبتها على ٣٥، ومع ضيق المساحة وصعوبة الحركة بين المقاعد.',
       en: 'In classes above 35 students, with little space and hard movement between desks.',
     },
     steps: [
       { ar: 'قسّم الصف إلى «مناطق» ثابتة لكل منها قائد يجمع الأوراق ويوزّعها.', en: 'Divide the room into fixed "zones", each with a leader who collects and hands out papers.' },
       { ar: 'استعمل أعمال الأزواج مع الجار بدل المجموعات التي تحتاج إلى تحريك المقاعد.', en: 'Use pair work with neighbours instead of groups that need furniture moved.' },
-      { ar: 'استبدل أسئلة الصف كله بإجابات جماعية: رفع الأصابع (١–٤) لخيارات الاختيار من متعدّد، أو السبّورات الصغيرة.', en: 'Replace whole-class questions with collective answers: fingers (1–4) for multiple choice, or mini-whiteboards.' },
+      { ar: 'استبدل أسئلة الصف كله بإجابات جماعية: رفع إصبع إلى أربعة أصابع لخيارات الاختيار من متعدّد، أو السبّورات الصغيرة.', en: 'Replace whole-class questions with collective answers: fingers (1–4) for multiple choice, or mini-whiteboards.' },
       { ar: 'صحّح عيّنة: اقرأ دفاتر منطقة واحدة كل يوم بدل كل الدفاتر مرة واحدة.', en: 'Mark a sample: read one zone’s notebooks each day instead of every notebook at once.' },
     ],
     example: {
-      ar: 'في مراجعة الروابط الكيميائية لصف من ٤٢ طالبًا: تعرض ثمانية مركّبات على اللوح، ويرفع الطلبة إصبعًا للأيونية وإصبعين للتساهمية، وتنتقل إلى الجار لشرح الحالات التي اختلف فيها الصف.',
-      en: 'Reviewing chemical bonds with 42 students: you show eight compounds, students raise one finger for ionic and two for covalent, then turn to a neighbour to explain the ones the class split on.',
+      ar: 'في مراجعة الروابط الكيميائية لصف من ٤٢ طالبًا: تعرض ثمانية مركّبات على اللوح، ويرفع الطلبة إصبعًا للأيونية وإصبعين للتساهمية، ثم يلتفت كل طالب إلى جاره ليشرح الحالات التي اختلف فيها الصف.',
+      en: 'Reviewing chemical bonds with 42 students: you show eight compounds, students raise one finger for ionic and two for covalent, then each turns to a neighbour to explain the ones the class split on.',
     },
     pitfalls: [
       { ar: 'الاعتماد على المتطوّعين في الصفوف الأمامية: من في الخلف يختفي.', en: 'Relying on volunteers in the front rows: the back of the room disappears.' },
@@ -479,7 +480,7 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
     steps: [
       { ar: '«نشاط البداية»: سؤال مراجعة على اللوح يبدأ به الطلبة فور دخولهم دون أن ينتظروك.', en: '"Do now": a review question on the board students start as they walk in, without waiting for you.' },
       { ar: 'إشارة واحدة للانتباه (يد مرفوعة أو عدّ تنازلي من خمسة) تستعملها دائمًا.', en: 'One attention signal (a raised hand or a countdown from five) you always use.' },
-      { ar: 'درّب على الروتين: نفّذوه، ثم أعيدوه أسرع، ثم امدحوا الدقة لا السرعة فقط.', en: 'Practise the routine: do it, redo it faster, then praise accuracy, not only speed.' },
+      { ar: 'درّب على الروتين: نفّذوه، ثم أعيدوه أسرع، ثم امدح الدقة لا السرعة فقط.', en: 'Practise the routine: do it, redo it faster, then praise accuracy, not only speed.' },
       { ar: 'اختم بدقيقتين ثابتتين: تلخيص، وواجب مكتوب، وترتيب.', en: 'Close with two fixed minutes: summary, homework written down, tidy up.' },
     ],
     example: {
@@ -544,8 +545,8 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
       { ar: 'علّم الطلبة استعمالًا أمينًا: الذكاء الاصطناعي يشرح ويقترح، لكن الحلّ والتفكير لهم.', en: 'Teach students honest use: AI can explain and suggest, but the solving and thinking are theirs.' },
     ],
     example: {
-      ar: 'قبل درس المتتاليات الهندسية: تُنشئ في «إقرأ» خطة درس بأسلوب الاستقصاء، ثم ورقة عمل بمستويين، ثم اختبارًا قصيرًا من خمسة أسئلة، وتراجع مفتاح الإجابة سؤالًا سؤالًا قبل أن تنشره للشعبة.',
-      en: 'Before a geometric-sequences lesson: in Iqrra you create an inquiry lesson plan, a two-level worksheet and a five-question quiz, then check the answer key question by question before publishing it to the class.',
+      ar: 'قبل درس «المتتاليات»: تُنشئ في «إقرأ» خطة درس بأسلوب الاستقصاء، ثم ورقتي عمل إحداهما أسهل من الأخرى، ثم تقييمًا قصيرًا من خمسة أسئلة، وتراجع مفتاح الإجابة سؤالًا سؤالًا قبل أن تنشره للشعبة.',
+      en: 'Before the «sequences» lesson: in Iqrra you create an inquiry lesson plan, two worksheets one easier than the other, and a five-question evaluation, then check the answer key question by question before publishing it to the class.',
     },
     pitfalls: [
       { ar: 'النشر دون مراجعة: الخطأ في مفتاح الإجابة يصل إلى أربعين طالبًا دفعة واحدة.', en: 'Publishing without checking: a wrong answer key reaches forty students at once.' },
@@ -574,8 +575,8 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
       { ar: 'اختم بنقاش قصير: ما الذي تعلّمناه من الأخطاء في اللعبة؟', en: 'Close with a short discussion: what did we learn from the mistakes in the game?' },
     ],
     example: {
-      ar: 'مراجعة القوانين المثلثية بتحدٍّ صفّي في «إقرأ»: تتنافس المجموعات في جولات، كل جولة أصعب من سابقتها، وتُحسب نقطة إضافية للمجموعة التي تشرح خطأ إجابتها الخاطئة.',
-      en: 'Reviewing the trigonometric rules with a class challenge in Iqrra: groups compete in rounds that get harder, with a bonus point for the group that explains why a wrong answer was wrong.',
+      ar: 'مراجعة قانون الجيوب وقانون جيب التمام بأداة «تحدي الصف» في «إقرأ»: تتنافس المجموعات في جولات، كل جولة أصعب من سابقتها، وتُحسب نقطة إضافية للمجموعة التي تشرح خطأ إجابتها الخاطئة.',
+      en: 'Reviewing the sine and cosine rules with Iqrra’s «Class challenge» tool: groups compete in rounds that get harder, with a bonus point for the group that explains why a wrong answer was wrong.',
     },
     pitfalls: [
       { ar: 'المنافسة الدائمة على الترتيب تحبط الطلبة الأضعف.', en: 'Constant competition on rank discourages weaker students.' },
@@ -599,13 +600,13 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
     },
     steps: [
       { ar: 'جهّز ثلاث محطات: مع المعلم (شرح مركّز)، ورقمية (تدريب أو محاكاة)، وتعاونية (مسألة مشتركة).', en: 'Set three stations: teacher-led (focused teaching), digital (practice or simulation), collaborative (a shared problem).' },
-      { ar: 'قسّم الصف إلى ثلاث مجموعات، ومدّة المحطة ١٢–١٥ دقيقة.', en: 'Split the class into three groups, 12–15 minutes per station.' },
+      { ar: 'قسّم الصف إلى ثلاث مجموعات، ومدّة المحطة من ١٢ إلى ١٥ دقيقة.', en: 'Split the class into three groups, 12–15 minutes per station.' },
       { ar: 'اجعل المحطة الرقمية مستقلة تمامًا بتعليمات مكتوبة، كي لا يقاطعك أحد.', en: 'Make the digital station fully independent with written instructions, so nobody interrupts you.' },
       { ar: 'استعمل نتائج المحطة الرقمية لتكوين مجموعات الحصة القادمة.', en: 'Use the digital station’s results to form next lesson’s groups.' },
     ],
     example: {
-      ar: 'في درس الغازات: محطة معك لقانون بويل بالأمثلة، ومحطة رقمية بمحاكاة تغيّر الضغط والحجم، ومحطة تعاونية تفسّر فيها المجموعة لماذا ينتفخ كيس البطاطا في أعالي الجبال.',
-      en: 'A gas laws lesson: a station with you on Boyle’s law with examples, a digital station with a pressure–volume simulation, and a collaborative one where the group explains why a crisp packet swells on a mountain.',
+      ar: 'في درس «المول والكتلة المولية»: محطة معك للتحويل بين الكتلة وعدد المولات بالأمثلة، ومحطة رقمية بتدريب يصحّح فورًا، ومحطة تعاونية تجيب فيها المجموعة: «أيّهما فيه ذرات أكثر: ١٢ غرامًا من الكربون أم ١٢ غرامًا من المغنيسيوم؟ ولماذا؟»',
+      en: 'In «the mole and molar mass»: a station with you converting between mass and moles with examples, a digital station with practice that marks instantly, and a collaborative one where the group answers: "which has more atoms, 12 g of carbon or 12 g of magnesium, and why?"',
     },
     pitfalls: [
       { ar: 'محطة رقمية بلا مهمة مكتوبة تتحوّل إلى تصفّح.', en: 'A digital station with no written task turns into browsing.' },
@@ -624,14 +625,14 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
       en: 'You build skills for managing emotions and working with others inside the lesson, and learning improves with them.',
     },
     whenToUse: {
-      ar: 'قبل الاختبارات وفي أوقات الضغط، ومع الطلبة الذين يقولون «أنا ما بفهم رياضيات».',
+      ar: 'قبل الاختبارات وفي أوقات الضغط، ومع الطلبة الذين يقولون «أنا لا أفهم الرياضيات».',
       en: 'Before exams and in stressful periods, and with students who say "I’m just bad at maths".',
     },
     steps: [
       { ar: 'ابدأ الحصة أحيانًا بسؤال قصير عن الحال: «من ١ إلى ٥، كيف طاقتك اليوم؟»', en: 'Sometimes open with a short check-in: "from 1 to 5, how is your energy today?"' },
       { ar: 'تحدّث عن الخطأ على أنه جزء من التعلّم، وشارك خطأً وقعت فيه أنت.', en: 'Talk about mistakes as part of learning, and share one you made yourself.' },
       { ar: 'علّم جملًا للنقاش المحترم: «أوافقك لأن…»، «أرى الأمر بطريقة أخرى…».', en: 'Teach phrases for respectful discussion: "I agree because…", "I see it another way…".' },
-      { ar: 'قبل الاختبار: دقيقة تنفّس وكتابة ما يقلق الطالب، ثم ورقة البداية.', en: 'Before a test: a minute of breathing and writing down a worry, then the paper.' },
+      { ar: 'قبل الاختبار: دقيقة تنفّس وكتابة ما يقلق الطالب، ثم يبدأ الاختبار.', en: 'Before a test: a minute of breathing and writing down a worry, then the paper.' },
     ],
     example: {
       ar: 'قبل اختبار الوحدة: يكتب الطلبة في دقيقة ما يقلقهم ثم يطوون الورقة، وتقول: «إن علقت في سؤال فانتقل إلى غيره وعد إليه»، وتبدأ ورقة الاختبار بسؤال يستطيع الجميع حلّه.',

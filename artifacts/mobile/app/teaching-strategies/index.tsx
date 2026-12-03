@@ -135,7 +135,8 @@ export default function TeachingStrategiesScreen() {
             <View style={styles.list}>
               {shown.map((s, i) => {
                 const cat = categoryOf(s.category);
-                const meta = `${cat.title[lang]} · ${localizeDigits(t('strategiesMinutes', s.minutes[0], s.minutes[1]), lang)} · ${GROUP_SIZE_LABEL[s.groupSize][lang]}`;
+                // Two short lines, so a phone never wraps one onto a leading «·».
+                const meta = `${localizeDigits(t('strategiesMinutes', s.minutes[0], s.minutes[1]), lang)} · ${GROUP_SIZE_LABEL[s.groupSize][lang]}`;
                 return (
                   <Entrance key={s.id} index={Math.min(i, 8)}>
                     <PressableScale
@@ -148,7 +149,8 @@ export default function TeachingStrategiesScreen() {
                       <View style={styles.cardText}>
                         <Text style={[styles.cardTitle, align, { color: colors.foreground }]}>{ltrFormulas(s.title[lang], lang)}</Text>
                         <Text style={[styles.cardSummary, align, { color: colors.mutedForeground }]}>{ltrFormulas(s.summary[lang], lang)}</Text>
-                        <Text style={[styles.cardMeta, align, { color: accentText }]}>{meta}</Text>
+                        <Text style={[styles.cardMeta, align, { color: accentText }]}>{cat.title[lang]}</Text>
+                        <Text style={[styles.cardMeta, align, { color: colors.mutedForeground }]}>{meta}</Text>
                       </View>
                       <Ionicons
                         name={isRTL ? 'chevron-back' : 'chevron-forward'}
