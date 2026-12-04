@@ -87,7 +87,7 @@ describeDb("the whole-student report over HTTP, against a real database", () => 
         await report(w.users.t1, w.classes.c1, archived),
       ];
       for (const r of refusals) assert.equal(r.status, 404, r.text);
-      assert.equal(new Set(refusals.map(r => r.text)).size <= 2, true, "refusals must not say which condition failed");
+      assert.equal(new Set(refusals.map(r => r.text)).size, 1, "refusals must not say which condition failed");
     });
 
     it("400 for a semester that is not 1 or 2", async () => {
@@ -144,6 +144,143 @@ describeDb("the whole-student report over HTTP, against a real database", () => 
       const first = await report(w.users.t1, w.classes.c1, s, "?semester=1");
       assert.equal(first.json.marks.percent, null, "the paper was handed in during semester 2");
       assert.equal(first.json.understanding.lessons.length, 1, "understanding is not filtered by semester");
+    });
+  });
+  describe("PUT skill rating", () => {
+    const rate = (userId: string | undefined, classId: string, studentId: string, skill: string, body: unknown) =>
+      call(on, "PUT", `/classes/${classId}/students/${studentId}/skill-ratings/${skill}`, userId, body);
+    const stored = (studentId: string, skill: string) =>
+      q<{ level: number; rated_by: string }>(
+        `SELECT level, rated_by FROM student_skill_ratings WHERE student_id = $1 AND skill = $2`,
+        [studentId, skill],
+      );
+
+    it("stores a rating, updates it in place, and a double submit leaves one row", async () => {
+      const s = await rosterRow("نور");
+      assert.equal((await rate(w.users.t1, w.classes.c1, s, "teamwork", { semester: 1, level: 3 })).status, 200);
+      assert.equal((await rate(w.users.t1, w.classes.c1, s, "teamwork", { semester: 1, level: 3 })).status, 200);
+      assert.deepEqual(await stored(s, "teamwork"), [{ level: 3, rated_by: w.users.t1 }]);
+      assert.equal((await rate(w.users.t1, w.classes.c1, s, "teamwork", { semester: 1, level: 4 })).status, 200);
+      assert.deepEqual((await stored(s, "teamwork")).map(r => r.level), [4]);
+    });
+
+    it("level null returns the cell to unrated by deleting the row, and the report then shows no rating", async () => {
+      const s = await rosterRow("ريم");
+      await rate(w.users.t1, w.classes.c1, s, "leadership", { semester: 1, level: 2 });
+      assert.equal((await rate(w.users.t1, w.classes.c1, s, "leadership", { semester: 1, level: null })).status, 200);
+      assert.deepEqual(await stored(s, "leadership"), []);
+      const r = await report(w.users.t1, w.classes.c1, s, "?semester=1");
+      assert.deepEqual(r.json.skills.ratings, {}, "a blank is unrated, never a default level");
+    });
+
+    it("keeps each semester separate", async () => {
+      const s = await rosterRow("لجين");
+      await rate(w.users.t1, w.classes.c1, s, "communication", { semester: 1, level: 1 });
+      await rate(w.users.t1, w.classes.c1, s, "communication", { semester: 2, level: 4 });
+      assert.deepEqual((await report(w.users.t1, w.classes.c1, s, "?semester=1")).json.skills.ratings, { communication: 1 });
+      assert.deepEqual((await report(w.users.t1, w.classes.c1, s, "?semester=2")).json.skills.ratings, { communication: 4 });
+    });
+
+    it("400 for a skill outside the five, a level outside 1 to 4, and a semester outside 1 or 2, storing nothing", async () => {
+      const s = await rosterRow("هبة");
+      const bad = [
+        await rate(w.users.t1, w.classes.c1, s, "swimming", { semester: 1, level: 3 }),
+        await rate(w.users.t1, w.classes.c1, s, "teamwork", { semester: 1, level: 5 }),
+        await rate(w.users.t1, w.classes.c1, s, "teamwork", { semester: 1, level: 0 }),
+        await rate(w.users.t1, w.classes.c1, s, "teamwork", { semester: 3, level: 3 }),
+        await rate(w.users.t1, w.classes.c1, s, "teamwork", { semester: 1 }),
+        await rate(w.users.t1, w.classes.c1, s, "teamwork", "3"),
+      ];
+      for (const r of bad) assert.equal(r.status, 400, r.text);
+      assert.equal((await q(`SELECT 1 FROM student_skill_ratings WHERE student_id = $1`, [s])).length, 0);
+    });
+
+    it("404 alike, and writes nothing, for another teacher, an archived class, another class's student and an archived student", async () => {
+      const s = await rosterRow("سجى");
+      const elsewhere = await rosterRow("شهد", { inClass: null });
+      const archived = await rosterRow("غدير", { archived: true });
+      const inArchivedClass = await rosterRow("ميار", { inClass: archivedClass });
+      const body = { semester: 1, level: 2 };
+      const refusals = [
+        await rate(w.users.t2, w.classes.c1, s, "teamwork", body),
+        await rate(w.users.t1, archivedClass, inArchivedClass, "teamwork", body),
+        await rate(w.users.t1, w.classes.c1, elsewhere, "teamwork", body),
+        await rate(w.users.t1, w.classes.c1, archived, "teamwork", body),
+        await rate(w.users.t1, "not-a-uuid", s, "teamwork", body),
+      ];
+      for (const r of refusals) assert.equal(r.status, 404, r.text);
+      assert.equal(new Set(refusals.map(r => r.text)).size, 1, "every refusal is the identical 404");
+      assert.equal((await q(`SELECT 1 FROM student_skill_ratings WHERE student_id = ANY($1::uuid[])`, [[s, elsewhere, archived, inArchivedClass]])).length, 0);
+    });
+
+    it("401 without a token and 403 for a parent", async () => {
+      const s = await rosterRow("إسراء");
+      assert.equal((await rate(undefined, w.classes.c1, s, "teamwork", { semester: 1, level: 2 })).status, 401);
+      assert.equal((await rate(w.users.parentA, w.classes.c1, s, "teamwork", { semester: 1, level: 2 })).status, 403);
+    });
+  });
+
+  describe("PUT report note", () => {
+    const putNote = (userId: string | undefined, classId: string, studentId: string, body: unknown) =>
+      call(on, "PUT", `/classes/${classId}/students/${studentId}/report-note`, userId, body);
+
+    it("stores the trimmed note, shows it in the report, replaces it, and clears it when empty", async () => {
+      const s = await rosterRow("تالا");
+      assert.equal((await putNote(w.users.t1, w.classes.c1, s, { semester: 1, note: "  قادت المجموعة بثقة  " })).status, 200);
+      assert.equal((await report(w.users.t1, w.classes.c1, s, "?semester=1")).json.note, "قادت المجموعة بثقة");
+      assert.equal((await report(w.users.t1, w.classes.c1, s, "?semester=2")).json.note, "", "the other semester has none");
+      await putNote(w.users.t1, w.classes.c1, s, { semester: 1, note: "ملاحظة جديدة" });
+      assert.equal((await q(`SELECT 1 FROM student_report_notes WHERE student_id = $1`, [s])).length, 1);
+      await putNote(w.users.t1, w.classes.c1, s, { semester: 1, note: "" });
+      assert.equal((await q(`SELECT 1 FROM student_report_notes WHERE student_id = $1`, [s])).length, 0);
+    });
+
+    it("accepts 600 characters and refuses 601; stores markup as plain text", async () => {
+      const s = await rosterRow("ياسمين");
+      assert.equal((await putNote(w.users.t1, w.classes.c1, s, { semester: 1, note: "ب".repeat(600) })).status, 200);
+      assert.equal((await putNote(w.users.t1, w.classes.c1, s, { semester: 1, note: "ب".repeat(601) })).status, 400);
+      await putNote(w.users.t1, w.classes.c1, s, { semester: 1, note: "<script>x</script>" });
+      assert.equal((await report(w.users.t1, w.classes.c1, s, "?semester=1")).json.note, "<script>x</script>");
+    });
+
+    it("404 alike, and writes nothing, for another teacher's class and an archived student", async () => {
+      const s = await rosterRow("ضحى");
+      const archived = await rosterRow("عبير", { archived: true });
+      const refusals = [
+        await putNote(w.users.t2, w.classes.c1, s, { semester: 1, note: "x" }),
+        await putNote(w.users.t1, w.classes.c1, archived, { semester: 1, note: "x" }),
+      ];
+      for (const r of refusals) assert.equal(r.status, 404, r.text);
+      assert.equal(new Set(refusals.map(r => r.text)).size, 1, "every refusal is the identical 404");
+      assert.equal((await q(`SELECT 1 FROM student_report_notes WHERE student_id = ANY($1::uuid[])`, [[s, archived]])).length, 0);
+    });
+  });
+
+  describe("GET skill-ratings (the class grid)", () => {
+    const grid = (userId: string | undefined, classId: string, query = "") =>
+      call(on, "GET", `/classes/${classId}/skill-ratings${query}`, userId);
+
+    it("lists the live students of the class with their ratings, and not archived or other-class students", async () => {
+      const a = await rosterRow("أمل");
+      const b = await rosterRow("بسمة");
+      const archived = await rosterRow("جود", { archived: true });
+      const elsewhere = await rosterRow("دعاء", { inClass: null });
+      await call(on, "PUT", `/classes/${w.classes.c1}/students/${a}/skill-ratings/teamwork`, w.users.t1, { semester: 1, level: 3 });
+      const r = await grid(w.users.t1, w.classes.c1, "?semester=1");
+      assert.equal(r.status, 200, r.text);
+      const ids = (r.json.students as any[]).map(s => s.studentId);
+      assert.ok(ids.includes(a) && ids.includes(b));
+      assert.ok(!ids.includes(archived) && !ids.includes(elsewhere));
+      assert.deepEqual((r.json.students as any[]).find(s => s.studentId === a).ratings, { teamwork: 3 });
+      assert.deepEqual((r.json.students as any[]).find(s => s.studentId === b).ratings, {});
+    });
+
+    it("404 for another teacher and an archived class; 400 for a bad semester; 401 without a token", async () => {
+      const refusals = [await grid(w.users.t2, w.classes.c1), await grid(w.users.t1, archivedClass)];
+      for (const r of refusals) assert.equal(r.status, 404, r.text);
+      assert.equal(new Set(refusals.map(r => r.text)).size, 1, "every refusal is the identical 404");
+      assert.equal((await grid(w.users.t1, w.classes.c1, "?semester=9")).status, 400);
+      assert.equal((await grid(undefined, w.classes.c1)).status, 401);
     });
   });
 });

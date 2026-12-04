@@ -25,7 +25,7 @@ import {
   studentSkillRatings,
   students,
 } from "@workspace/db";
-import { and, asc, eq, inArray, isNull, ne } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { isSkillKey, type Semester, type SkillKey, type SkillLevel } from "@workspace/student-report";
 import type { LevelBandInput, ObjectiveScore } from "../modules/assessment/scoring.ts";
 import type { EvidenceRow, HomeworkRow } from "./studentReport.ts";
@@ -242,4 +242,69 @@ export async function loadNote(classId: string, studentId: string, semester: Sem
     )
     .limit(1);
   return row?.note ?? "";
+}
+
+/** Rate one skill, or return it to unrated (`level: null` deletes the row). Idempotent. */
+export async function saveRating(
+  classId: string,
+  studentId: string,
+  semester: Semester,
+  skill: SkillKey,
+  level: SkillLevel | null,
+  teacherId: string,
+): Promise<void> {
+  if (level === null) {
+    await db
+      .delete(studentSkillRatings)
+      .where(
+        and(
+          eq(studentSkillRatings.classGroupId, classId),
+          eq(studentSkillRatings.studentId, studentId),
+          eq(studentSkillRatings.semester, semester),
+          eq(studentSkillRatings.skill, skill),
+        ),
+      );
+    return;
+  }
+  await db
+    .insert(studentSkillRatings)
+    .values({ studentId, classGroupId: classId, semester, skill, level, ratedBy: teacherId })
+    .onConflictDoUpdate({
+      target: [
+        studentSkillRatings.studentId,
+        studentSkillRatings.classGroupId,
+        studentSkillRatings.semester,
+        studentSkillRatings.skill,
+      ],
+      set: { level, ratedBy: teacherId, updatedAt: sql`now()` },
+    });
+}
+
+/** The semester's note; an empty note deletes it. */
+export async function saveNote(
+  classId: string,
+  studentId: string,
+  semester: Semester,
+  note: string,
+  teacherId: string,
+): Promise<void> {
+  if (note === "") {
+    await db
+      .delete(studentReportNotes)
+      .where(
+        and(
+          eq(studentReportNotes.classGroupId, classId),
+          eq(studentReportNotes.studentId, studentId),
+          eq(studentReportNotes.semester, semester),
+        ),
+      );
+    return;
+  }
+  await db
+    .insert(studentReportNotes)
+    .values({ studentId, classGroupId: classId, semester, note, updatedBy: teacherId })
+    .onConflictDoUpdate({
+      target: [studentReportNotes.studentId, studentReportNotes.classGroupId, studentReportNotes.semester],
+      set: { note, updatedBy: teacherId, updatedAt: sql`now()` },
+    });
 }

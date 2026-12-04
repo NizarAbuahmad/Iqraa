@@ -9,7 +9,14 @@
  */
 import { Router } from "express";
 import { getObjectiveById } from "@workspace/curriculum";
-import { parseSemesterParam, type StudentReport } from "@workspace/student-report";
+import {
+  isSkillKey,
+  parseNoteBody,
+  parseRatingBody,
+  parseSemesterParam,
+  type SkillGrid,
+  type StudentReport,
+} from "@workspace/student-report";
 import { authMiddleware, requireRole, TEACHER_ROLES, type AuthenticatedRequest } from "../middlewares/auth.js";
 import { requireRosterConsent } from "../lib/rosterConsent.js";
 import { findLiveClass } from "../lib/classOwnership.js";
@@ -23,6 +30,7 @@ import {
 } from "../lib/studentReport.ts";
 import {
   findClassStudent,
+  listClassStudents,
   loadDefaultBands,
   loadEvidence,
   loadHomeworkRows,
@@ -30,6 +38,8 @@ import {
   loadOverrides,
   loadRatings,
   loadSupporting,
+  saveNote,
+  saveRating,
 } from "../lib/studentReportData.ts";
 
 const router = Router();
@@ -103,6 +113,93 @@ router.get("/classes/:id/students/:studentId/report", ...guards, async (req: Aut
     res.json(body);
   } catch (err) {
     fail(res, err, "load the student report");
+  }
+});
+
+router.get("/classes/:id/skill-ratings", ...guards, async (req: AuthenticatedRequest, res) => {
+  try {
+    const classId = req.params["id"] as string;
+    const teacherId = req.user!.id;
+    const now = new Date();
+    const semester = parseSemesterParam(req.query["semester"], now);
+    if (semester === null) {
+      res.status(400).json({ error: "semester must be 1 or 2" });
+      return;
+    }
+    if (!isUuid(classId) || !(await findLiveClass(classId, teacherId))) {
+      res.status(404).json({ error: "Class not found" });
+      return;
+    }
+    const members = await listClassStudents(classId, teacherId);
+    const ids = members.map(m => m.id);
+    const [ratings, homework] = await Promise.all([loadRatings(classId, semester, ids), loadHomeworkRows(classId, ids)]);
+    const body: SkillGrid = {
+      semester,
+      students: members.map(m => ({
+        studentId: m.id,
+        displayName: m.displayName,
+        ratings: ratings.get(m.id) ?? {},
+        responsibility: responsibilityHint(homework.get(m.id) ?? [], semester, now),
+      })),
+    };
+    res.json(body);
+  } catch (err) {
+    fail(res, err, "load the skill grid");
+  }
+});
+
+/** The class and the student, or the one 404. Writes and reads use the same check. */
+async function ownedStudent(req: AuthenticatedRequest) {
+  const classId = req.params["id"] as string;
+  const studentId = req.params["studentId"] as string;
+  const teacherId = req.user!.id;
+  if (!isUuid(classId) || !isUuid(studentId)) return null;
+  if (!(await findLiveClass(classId, teacherId))) return null;
+  const student = await findClassStudent(classId, studentId, teacherId);
+  return student ? { classId, studentId, teacherId } : null;
+}
+
+router.put("/classes/:id/students/:studentId/skill-ratings/:skill", ...guards, async (req: AuthenticatedRequest, res) => {
+  try {
+    const skill = req.params["skill"];
+    const parsed = parseRatingBody(req.body);
+    // Ownership first: a bad body must not let a stranger tell a real student from a missing one.
+    const owned = await ownedStudent(req);
+    if (!owned) {
+      res.status(404).json({ error: "Student not found" });
+      return;
+    }
+    if (!isSkillKey(skill)) {
+      res.status(400).json({ error: "Unknown skill" });
+      return;
+    }
+    if (!parsed.ok) {
+      res.status(400).json({ error: parsed.error });
+      return;
+    }
+    await saveRating(owned.classId, owned.studentId, parsed.value.semester, skill, parsed.value.level, owned.teacherId);
+    res.json({ ok: true, skill, semester: parsed.value.semester, level: parsed.value.level });
+  } catch (err) {
+    fail(res, err, "save the rating");
+  }
+});
+
+router.put("/classes/:id/students/:studentId/report-note", ...guards, async (req: AuthenticatedRequest, res) => {
+  try {
+    const parsed = parseNoteBody(req.body);
+    const owned = await ownedStudent(req);
+    if (!owned) {
+      res.status(404).json({ error: "Student not found" });
+      return;
+    }
+    if (!parsed.ok) {
+      res.status(400).json({ error: parsed.error });
+      return;
+    }
+    await saveNote(owned.classId, owned.studentId, parsed.value.semester, parsed.value.note, owned.teacherId);
+    res.json({ ok: true, semester: parsed.value.semester, note: parsed.value.note });
+  } catch (err) {
+    fail(res, err, "save the note");
   }
 });
 
