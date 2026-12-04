@@ -10,6 +10,32 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Analytics on the library picks under a finished material — 2026-12-04
+
+**What changed.** The «من المكتبة لهذا الدرس» box (`LessonLibraryPicks`) and the related-tool chips under it
+(`RelatedResourcesPanel`) now send PostHog events, so the box can be judged by use:
+
+| Event | When | Props |
+| --- | --- | --- |
+| `lesson_library_shown` | once per lesson the box draws rows for, after the grade's uploads have loaded | `fromToolId`, `lessonId`, `shown`, `total`, `kinds` |
+| `lesson_library_opened` | a row tapped | `fromToolId`, `lessonId`, `kind`, `source` (`uploaded` / `premade-sheet`), `position` (from 1) |
+| `lesson_library_view_all` | «عرض الكل» tapped | `fromToolId`, `lessonId`, `total` |
+| `related_tool_opened` | a related-tool chip or «أنشئ الكل» tapped | `fromToolId`, `toolId`, `hasLesson`, `via` (`chip` / `create-all`) |
+
+`opened / shown` is the tap rate; `related_tool_opened` under the same `fromToolId` is the baseline. No titles
+are sent (an upload's title is staff free text). Names and props are built in `services/relatedMaterials.ts`
+(`RELATED_EVENTS`, `libraryShownProps`, `libraryOpenedProps`, `relatedToolOpenedProps`).
+
+**Verified.** `relatedMaterials.test.ts` (props, no title, both components send their events); mobile suite
+9864 pass / 0 fail; typecheck. In a web build with a dummy PostHog key and the PostHog host intercepted, a
+generated worksheet sent `lesson_library_shown` once (shown 4, total 6), a tapped video sent
+`lesson_library_opened` (kind video, position 1), and «عرض الكل» sent `lesson_library_view_all`.
+
+**Not verified.** `related_tool_opened` was not exercised in the browser, only by the source test. Nothing
+reaches PostHog until this is on a surface whose build sets the key (web, Android builds and OTA all do).
+Side note: `expo export` reused a cached transform and left the dummy `EXPO_PUBLIC_*` values out until run
+with `--clear`; CI builds are fresh, so this only bites a local check of an env change.
+
 ## Combined teaching styles — 2026-12-04
 
 The lesson-plan tool let a teacher pick exactly one teaching style. A teacher can now tick two, in the two ways

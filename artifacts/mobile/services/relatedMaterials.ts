@@ -9,6 +9,7 @@
  * Pure: no `react-native`, no `expo-*` — the mobile runner is bare `node --test`.
  */
 import type { ResourceItem } from './resourceCatalog.ts';
+import type { AnalyticsProps } from './analytics.ts';
 import { buildGeneratorNav, type GeneratorNav, type HomeToolId } from './homeAiTools.ts';
 import { resolveLessonPrepContext, toolParamsFor } from './lessonPrep.ts';
 
@@ -86,4 +87,55 @@ export function relatedToolNav(
       ),
     },
   };
+}
+
+/**
+ * PostHog event names for the panel. `shown` is sent once per lesson a panel
+ * draws library rows for, so `opened / shown` is the tap rate; the related-tool
+ * chips get `related_tool_opened` as the baseline to compare it with.
+ */
+export const RELATED_EVENTS = {
+  libraryShown: 'lesson_library_shown',
+  libraryOpened: 'lesson_library_opened',
+  libraryViewAll: 'lesson_library_view_all',
+  toolOpened: 'related_tool_opened',
+} as const;
+
+/** Props for `lesson_library_shown`: under which tool, for which lesson, how many rows. */
+export function libraryShownProps(
+  fromToolId: string,
+  lessonId: string,
+  picks: { shown: readonly ResourceItem[]; total: number },
+): AnalyticsProps {
+  return {
+    fromToolId,
+    lessonId,
+    shown: picks.shown.length,
+    total: picks.total,
+    kinds: [...new Set(picks.shown.map(i => i.kind))].join(','),
+  };
+}
+
+/**
+ * Props for `lesson_library_opened`. `position` counts from 1 in the order
+ * drawn; `source` says a staff upload from a ready-made sheet. No title: a
+ * title is not an id, and an upload's title is staff free text.
+ */
+export function libraryOpenedProps(
+  fromToolId: string,
+  lessonId: string,
+  item: Pick<ResourceItem, 'kind' | 'source'>,
+  position: number,
+): AnalyticsProps {
+  return { fromToolId, lessonId, kind: item.kind, source: item.source, position };
+}
+
+/** Props for `related_tool_opened`: which chip, under which tool, and whether it carried a lesson id. */
+export function relatedToolOpenedProps(
+  fromToolId: string,
+  toolId: string,
+  lessonId: string | null | undefined,
+  via: 'chip' | 'create-all',
+): AnalyticsProps {
+  return { fromToolId, toolId, hasLesson: Boolean(lessonId), via };
 }
