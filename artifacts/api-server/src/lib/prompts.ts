@@ -838,6 +838,8 @@ const ACTIVITY_FORMAT_RULES_AR: Record<string, string> = {
 ممنوع: النقاط والفائز ولوحة النتائج — التفاوض ليس لعبة. ممنوع أن يرى أي طرف بطاقة الآخر.`,
   presentation: `هذا عرض شفهي يتحدث فيه الطلبة أمام جمهور. يجب أن يتضمن: معايير عرض معلنة قبل التحضير (بداية تشدّ الانتباه، فكرة واحدة بمثال، صوت مسموع وتواصل بصري، خاتمة بجملة، الالتزام بالوقت)، محورًا مختلفًا من الدرس لكل متحدث (اذكر المحاور صراحة)، عرضًا قصيرًا من دقيقة إلى دقيقتين، بطاقة إلقاء من ثلاثة أسطر لا نصًا يُقرأ، تدريبًا ثنائيًا مع تغذية راجعة بالمعايير قبل العرض، عروضًا في دوائر صغيرة (نحو 5) يتحدث فيها كل طالب ثم بعض العروض أمام الصف كله، جمهورًا يقيّم بالمعايير ويطرح سؤالًا، ثم تأمّلًا يكتبه المتحدث عن عرضه.
 ممنوع: أن يقرأ الطالب فقرة من ورقة، وأن يُكتفى بعرض طالبين أو ثلاثة بينما يشاهد الباقون، والتقييم بالإعجاب العام بدل المعايير.`,
+  "peer-teaching": `هذا تعليم أقران في أزواج، وليس جيقسو ولا عملًا جماعيًا. يجب أن يتضمن: أزواجًا يأخذ فيها الطالب (أ) بطاقة تعليم والطالب (ب) بطاقة **مختلفة**، على كل بطاقة سؤال من الدرس مع حلّه (اكتب نص البطاقتين: السؤال والحل)، خطوة «تعلّم لتعلّم» يدرس فيها كل طالب بطاقته وحده ويكتب خطة تعليم قصيرة (الفكرة الأساسية، خطأ يحذّر منه، سؤال يتحقق به من فهم زميله) ويصحّح فيها المعلم أي فهم خاطئ قبل الشرح، جولة يعلّم فيها (أ) زميله ثم جولة يتبادلان فيها الدورين، وقاعدة معلنة: **القلم مع المتعلّم** — المعلّم الصغير يشرح ويسأل ولا يكتب الحل ولا يعطي الإجابة، ثم خطوة برهان أخيرة يحلّ فيها كل طالب وحده سؤالًا **جديدًا** يشبه ما تعلّمه من زميله (اكتب السؤالين الجديدين وإجابتيهما للمعلم)، ويصحّح كل معلّم صغير ورقة زميله أمامه.
+اجعل نجاح المتعلّم في سؤال البرهان هو تقييم من علّمه. ممنوع: أن يكون سؤال البرهان هو السؤال الذي شُرح نفسه، وأن يكتب المعلّم الصغير عن زميله، والمجموعات الأكبر من زوج.`,
 };
 
 const ACTIVITY_FORMAT_RULES_EN: Record<string, string> = {
@@ -862,6 +864,8 @@ If the activity objective contains a motion or question the teacher wrote, make 
 Forbidden: points, a winner, a scoreboard — a negotiation is not a game. Neither side may see the other's card.`,
   presentation: `This is an ORAL PRESENTATION where students speak to an audience. It must contain: presentation criteria announced before preparation (an attention-grabbing opening, one idea with an example, an audible voice and eye contact, a one-sentence close, keeping to time); a different topic from the lesson for each speaker (list the topics explicitly); a short talk of one to two minutes; a three-line cue card, not a script to read; paired rehearsal with feedback against the criteria before presenting; presentations in small circles (about 5) where every student speaks, then some talks to the whole class; an audience that scores against the criteria and asks a question; and a reflection the speaker writes on their own talk.
 Forbidden: reading a paragraph from a sheet, only two or three students presenting while the rest watch, and assessment by general approval instead of the criteria.`,
+  "peer-teaching": `This is PEER TEACHING in pairs, not a jigsaw or group work. It must contain: pairs where student A gets one teaching card and student B a **different** one, each card a question from the lesson with its solution (write both cards out: the question and the solution); a "learn it to teach it" step where each student studies their card alone and writes a short teaching plan (the key idea, a mistake to warn about, a question to check the partner understood), during which the teacher corrects any misunderstanding before it is taught; a round where A teaches B, then a round where they swap; an announced rule that **the learner holds the pen** — the student teacher explains and asks but never writes the solution or gives the answer; and a final proof step where each student solves, alone, a **new** question like the one their partner taught them (write both new questions and their answers for the teacher), and each student teacher marks their partner's answer in front of them.
+Make the learner's success on the proof question the assessment of the student who taught them. Forbidden: a proof question that is the one already taught, the student teacher writing for their partner, and groups larger than a pair.`,
 };
 
 /** The format the activity should be built as — `activityVariant` wins. */
@@ -876,6 +880,7 @@ export function activityPromptAr(b: any): string {
     individual: "فردي", group: "جماعي تعاوني", discussion: "نقاش صفي",
     "hands-on": "تطبيقي عملي", game: "لعبة تعليمية", warmup: "تهيئة واسترجاع",
     debate: "مناظرة", "role-play": "لعب أدوار وتفاوض", presentation: "عرض شفهي",
+    "peer-teaching": "تعليم الأقران",
   };
   const rule = ACTIVITY_FORMAT_RULES_AR[key] ?? ACTIVITY_FORMAT_RULES_AR.group;
   return `صمّم نشاطًا تعليميًا ${typeLabel[key] ?? key} لمادة ${b.subject} للصف ${b.grade} حول موضوع "${b.topic}".

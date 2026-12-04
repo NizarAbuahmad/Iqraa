@@ -19,6 +19,7 @@
  * | `game`       | explicit rules, rounds, scoring, a win condition            |
  * | `warmup`     | short prior-knowledge retrieval, not a compressed lesson    |
  * | `debate`, `role-play`, `presentation` | the speaking formats — see their section below |
+ * | `peer-teaching` | pairs teach each other, proved by the partner alone — see its section |
  *
  * `activityBlueprintIds` is the contract `generators.ts` and
  * `activityBlueprints.test.ts` share: every id here must produce a distinct
@@ -28,10 +29,11 @@ import type { ActivityStep } from './AIService.ts';
 import type { KBLesson } from '../knowledgeBase.ts';
 import type { Lang, PracticeWQ } from './mathPractice.ts';
 import { arMinutes } from './lessonPlanTypes.ts';
+import { sameKind, stemFrame } from '@workspace/math-practice';
 
 export const ACTIVITY_BLUEPRINT_IDS = [
   'individual', 'group', 'discussion', 'hands-on', 'game', 'warmup',
-  'debate', 'role-play', 'presentation',
+  'debate', 'role-play', 'presentation', 'peer-teaching',
 ] as const;
 
 export type ActivityBlueprintId = typeof ACTIVITY_BLUEPRINT_IDS[number];
@@ -1304,6 +1306,126 @@ function presentationEn(ctx: ActivityBlueprintContext): ActivityBlueprint {
   };
 }
 
+// ─── Peer teaching ───────────────────────────────────────────────────────────
+//
+// Added 2026-12-04. Not the jigsaw with pairs: the jigsaw pools parts into ONE
+// group answer and checks it by asking a random member to present it. Peer
+// teaching makes each student the teacher of one item for one partner, and
+// proves the teaching by the PARTNER solving a fresh item alone. The tutor's
+// result is the learner's success — that is what makes a student explain
+// rather than dictate.
+//
+// | `peer-teaching` | pairs; each learns a different card, teaches it (the learner holds the pen), swaps, then each solves a new item unaided |
+
+interface TeachCard { learn: string; key: string; check: string; checkKey: string | null }
+
+/** Two cards per pair — A's and B's — each a thing to learn and a fresh check. */
+function teachCards(ctx: ActivityBlueprintContext): [TeachCard, TeachCard] {
+  const ar = ctx.lang === 'ar';
+  const stem = (p: PracticeWQ) => p.text.split('\n\n')[0]!.trim();
+  // The tutor learns the item from its working when a person wrote and checked
+  // one, else from the answer alone — never from a derived solution.
+  const keyOf = (p: PracticeWQ) => (p.steps?.length
+    ? `${p.steps.join(ar ? ' ← ' : ' → ')}${ar ? ' — الإجابة: ' : ' — answer: '}${p.answer}`
+    : (ar ? `الإجابة: ${p.answer}` : `Answer: ${p.answer}`));
+  const teachBack = (what: string) => (ar
+    ? `اشرح ${what} بكلماتك، وأعطِ مثالًا جديدًا لم يذكره زميلك`
+    : `Explain ${what} in your own words, with a new example your partner did not use`);
+  if (ctx.practice.length >= 2) {
+    const ps = ctx.practice;
+    // The proof is only a proof when the check asks the same KIND of question
+    // as the card that was taught. The bank's draws are not in kind order (a
+    // Law of Sines batch can go side, angle, angle, side), so pair by kind,
+    // never by position; a card with no item of its kind is checked by
+    // explaining it back instead of by an unrelated question.
+    const alike = (i: number, j: number) => j < ps.length && sameKind(stemFrame(stem(ps[i]!)), stemFrame(stem(ps[j]!)));
+    const pairings: Array<[[number, number], [number, number]]> = [[[0, 2], [1, 3]], [[0, 3], [1, 2]], [[0, 1], [2, 3]]];
+    const score = ([x, y]: [[number, number], [number, number]]) => Number(alike(...x)) + Number(alike(...y));
+    const best = ps.length >= 4 ? pairings.reduce((b, o) => (score(o) > score(b) ? o : b)) : pairings[0]!;
+    const card = ([i, j]: [number, number]): TeachCard => {
+      const p = ps[i]!;
+      const c = alike(i, j) ? ps[j]! : null;
+      return {
+        learn: stem(p),
+        key: keyOf(p),
+        check: c ? stem(c) : teachBack(ar ? `طريقة حل «${stem(p)}»` : `how to solve “${stem(p)}”`),
+        checkKey: c ? c.answer : null,
+      };
+    };
+    return [card(best[0]), card(best[1])];
+  }
+  const cs = concepts(ctx, 2);
+  const a = cs[0] ?? ctx.topic;
+  const b = cs[1] ?? (ar ? `خطأ شائع في «${ctx.topic}» وكيف نتجنّبه` : `a common mistake with “${ctx.topic}” and how to avoid it`);
+  const fromBook = ar ? 'من الكتاب: التعريف، ومثال الدرس، وخطأ يقع فيه الطلبة' : 'from the textbook: the definition, the lesson’s example, and a mistake students make';
+  return [
+    { learn: ar ? `«${a}»` : `“${a}”`, key: fromBook, check: teachBack(ar ? `«${a}»` : `“${a}”`), checkKey: null },
+    { learn: ar ? `«${b}»` : `“${b}”`, key: fromBook, check: teachBack(ar ? `«${b}»` : `“${b}”`), checkKey: null },
+  ];
+}
+
+function peerTeachingAr(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const [a, b] = teachCards(ctx);
+  const mins = distributeMinutes(ctx.duration, [0.8, 1.6, 1.8, 1.8, 1.4]);
+  const keys = [a, b].filter(c => c.checkKey).map(c => c.checkKey);
+  return {
+    titleSuffix: 'تعليم الأقران',
+    groupSize: 'أزواج: كل طالب معلّم لزميله في بطاقة، ومتعلّم منه في الأخرى',
+    objective: `أن يعلّم كل طالب زميله جزءًا من ${ctx.topic} حتى يستطيع الزميل حلّ سؤال جديد عليه وحده`,
+    materials: [
+      'بطاقتا تعليم لكل زوج (أ و ب)، على كل بطاقة سؤال مع حلّه',
+      'بطاقتا تحقّق مغلقتان لكل زوج، في كل منهما مهمة جديدة من نوع ما على بطاقة التعليم، لا تُفتح إلا في الخطوة الأخيرة',
+      'قلم واحد وورقة لكل زوج',
+    ],
+    steps: steps([
+      ['الأزواج والبطاقات', `قسّم الصف أزواجًا، وأعطِ الطالب (أ) البطاقة (أ) والطالب (ب) البطاقة (ب)، ولا يرى أحد بطاقة زميله:\nأ) تعلّم لتعلّم: ${a.learn}\n(على البطاقة: ${a.key})\nب) تعلّم لتعلّم: ${b.learn}\n(على البطاقة: ${b.key})\nأعلن القاعدة من الآن: درجتك في هذا النشاط هي ما يستطيع زميلك فعله وحده في النهاية.`],
+      ['تعلّم لتعلّم', 'يدرس كل طالب بطاقته وحده، ثم يكتب خطة تعليم من ثلاثة أسطر: الفكرة الأساسية في جملة، وخطأ سيحذّر زميله منه، وسؤالًا يتأكد به أن زميله فهم. يجتمع كل أصحاب البطاقة (أ) دقيقة واحدة ليقارنوا خططهم، وكذلك أصحاب (ب). تجوّل وصحّح أي فهم خاطئ الآن، قبل أن ينتقل إلى زميل.'],
+      ['الجولة الأولى: (أ) يعلّم (ب)', 'القلم مع المتعلّم لا مع المعلّم: يشرح (أ) ويسأل، و(ب) هو من يكتب الحل خطوة خطوة. لا يكتب (أ) شيئًا ولا يعطي الإجابة؛ إن أخطأ (ب) يسأله «لماذا كتبت هذا؟» حتى يصل بنفسه. في النهاية يطرح (أ) سؤال خطته، ويجيب (ب) دون النظر إلى الورقة.'],
+      ['الجولة الثانية: (ب) يعلّم (أ)', 'تبادلا الدورين بالقواعد نفسها: يشرح (ب) بطاقته، و(أ) يمسك القلم ويكتب، ثم يجيب (أ) عن سؤال التحقق الذي أعدّه (ب).'],
+      ['البرهان: كلٌّ وحده', `افتح بطاقتي التحقق: يأخذ (ب) التحقق مما علّمه (أ)، ويأخذ (أ) التحقق مما علّمه (ب) — كلٌّ وحده، بلا كلام ولا ورقة الجولة:\nسؤال (ب): ${a.check}\nسؤال (أ): ${b.check}\nثم يصحّح كل معلّم ورقة زميله أمامه ويشرح له أي خطأ.${keys.length ? `\n(للمعلم — الإجابات: ${keys.join(' ؛ ')})` : ''}`],
+    ], mins),
+    teacherTips: [
+      'قاعدة «القلم مع المتعلّم» هي النشاط كله: إن أمسك المعلّم الصغير القلم صار يحلّ وزميله يتفرّج، ولم يتعلّم أحد.',
+      'التحقق في الخطوة الأخيرة بسؤال جديد، لا بالسؤال الذي شُرح: من حفظ خطوات زميله دون أن يفهمها يظهر هنا.',
+      'اجعل الأزواج متقاربة المستوى أو متوسطة الفارق؛ الفارق الكبير يحوّل الجولتين إلى طالب يملي وآخر ينسخ.',
+      'تدخّل في خطوة «تعلّم لتعلّم» لا في الجولتين: الخطأ الذي يُصحَّح قبل الشرح لا ينتقل إلى زميل.',
+    ],
+    differentiation: 'للمتردّدين: البطاقة الأقصر، مع بدايات جمل للمعلّم («أول شيء نفعله…»، «انتبه هنا لأن…»، «حاول أنت الآن…»). للمتقدمين: عليهم أن يعلّموا بمثال من عندهم غير الذي على البطاقة، وأن يتوقّعوا خطأً ثانيًا قد يقع فيه زميلهم.',
+    assessment: 'سؤالا التحقق في الخطوة الأخيرة: نجاح (ب) في سؤاله دليل على تعليم (أ)، والعكس. سجّل لكل زوج النتيجتين؛ الزوج الذي أخطأ فيه الطرفان يحتاج إعادة شرح منك، والذي أخطأ فيه طرف واحد يكشف أيّ البطاقتين شُرحت ضعيفًا.',
+  };
+}
+
+function peerTeachingEn(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const [a, b] = teachCards(ctx);
+  const mins = distributeMinutes(ctx.duration, [0.8, 1.6, 1.8, 1.8, 1.4]);
+  const keys = [a, b].filter(c => c.checkKey).map(c => c.checkKey);
+  return {
+    titleSuffix: 'Peer Teaching',
+    groupSize: 'Pairs: each student is the teacher of one card and the learner of the other',
+    objective: `Each student teaches a partner part of ${ctx.topic} until the partner can solve a new question on it alone`,
+    materials: [
+      'Two teaching cards per pair (A and B), each with a question and its solution',
+      'Two sealed check cards per pair, each a new task of the same kind as a teaching card, opened only in the last step',
+      'One pen and one sheet per pair',
+    ],
+    steps: steps([
+      ['Pairs and cards', `Put the class in pairs and give student A card A and student B card B; nobody sees their partner’s card:\nA) Learn it to teach it: ${a.learn}\n(On the card: ${a.key})\nB) Learn it to teach it: ${b.learn}\n(On the card: ${b.key})\nAnnounce the rule now: your score in this activity is what your partner can do alone at the end.`],
+      ['Learn it to teach it', 'Each student studies their card alone, then writes a three-line teaching plan: the key idea in one sentence, a mistake to warn their partner about, and one question to check their partner understood. Everyone holding card A meets for one minute to compare plans, and the same for card B. Circulate and correct any misunderstanding now, before it reaches a partner.'],
+      ['Round one: A teaches B', 'The learner holds the pen, not the teacher: A explains and asks, and B writes the solution step by step. A writes nothing and never gives the answer; if B goes wrong, A asks “why did you write that?” until B gets there. At the end A asks the check question from the plan, and B answers without looking at the sheet.'],
+      ['Round two: B teaches A', 'Swap roles under the same rules: B explains card B, A holds the pen and writes, then answers the check question B prepared.'],
+      ['The proof: each alone', `Open the check cards: B takes the check on what A taught, and A the check on what B taught — each alone, no talking, no round sheet:\nB’s question: ${a.check}\nA’s question: ${b.check}\nThen each teacher marks their partner’s answer in front of them and explains any mistake.${keys.length ? `\n(Teacher key: ${keys.join('; ')})` : ''}`],
+    ], mins),
+    teacherTips: [
+      '“The learner holds the pen” is the whole activity: if the student teacher holds it, they solve while their partner watches, and nobody learns.',
+      'The last step checks with a new question, not the one that was taught: a student who memorised the partner’s steps without understanding them shows up here.',
+      'Pair students of similar or moderately different levels; a large gap turns both rounds into one student dictating and the other copying.',
+      'Step in during “learn it to teach it”, not during the rounds: a mistake corrected before the teaching does not reach a partner.',
+    ],
+    differentiation: 'Support: the shorter card, with sentence starters for the teacher (“The first thing we do is…”, “Careful here because…”, “Now you try…”). Stretch: teach with an example of their own, not the one on the card, and anticipate a second mistake their partner might make.',
+    assessment: 'The two check questions in the last step: B’s success on theirs is the evidence of A’s teaching, and the other way round. Record both results per pair; a pair where both went wrong needs you to reteach, and a pair where one went wrong shows which card was taught weakly.',
+  };
+}
+
 // ─── Registry ────────────────────────────────────────────────────────────────
 
 const BUILDERS: Record<ActivityBlueprintId, Record<Lang, (ctx: ActivityBlueprintContext) => ActivityBlueprint>> = {
@@ -1316,6 +1438,7 @@ const BUILDERS: Record<ActivityBlueprintId, Record<Lang, (ctx: ActivityBlueprint
   debate: { ar: debateAr, en: debateEn },
   'role-play': { ar: rolePlayAr, en: rolePlayEn },
   presentation: { ar: presentationAr, en: presentationEn },
+  'peer-teaching': { ar: peerTeachingAr, en: peerTeachingEn },
 };
 
 export function isActivityBlueprintId(value: unknown): value is ActivityBlueprintId {

@@ -127,8 +127,10 @@ describe("review fixes (2026-11-13)", () => {
     assert.match(ar("debate"), /ركنا الرأي/);
     assert.match(ar("role-play"), /بلا بطاقات سرّية مكتوبة/);
     assert.match(ar("presentation"), /أُري وأقول/);
+    assert.match(ar("peer-teaching"), /المعلّم الصغير/);
+    assert.doesNotMatch(ar("presentation"), /المعلّم الصغير/);
     assert.doesNotMatch(ar("debate"), /أُري وأقول/);
-    for (const t of ["group", "discussion", "individual"]) assert.doesNotMatch(ar(t), /ركنا الرأي|أُري وأقول|بلا بطاقات سرّية/, t);
+    for (const t of ["group", "discussion", "individual"]) assert.doesNotMatch(ar(t), /ركنا الرأي|أُري وأقول|بلا بطاقات سرّية|المعلّم الصغير/, t);
     assert.match(activityPromptEn({ ...G1_MATH_EN, activityType: "presentation" }), /show and tell/);
     // Grade 10 keeps the full format.
     assert.doesNotMatch(activityPromptAr({ subject: "الرياضيات", grade: "الصف العاشر", topic: "قانون الجيوب", activityType: "debate" }), /ركنا الرأي/);

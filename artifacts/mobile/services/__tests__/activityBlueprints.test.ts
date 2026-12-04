@@ -18,7 +18,7 @@ import {
 } from '@/services/ai/activityBlueprints.ts';
 import type { ActivityOutput, AIRequest } from '@/services/ai/AIService.ts';
 
-const TYPES = ['individual', 'group', 'discussion', 'hands-on', 'game', 'debate', 'role-play', 'presentation'] as const;
+const TYPES = ['individual', 'group', 'discussion', 'hands-on', 'game', 'debate', 'role-play', 'presentation', 'peer-teaching'] as const;
 
 /** Lessons chosen to cover both generator paths: the concrete math bank, and
  *  the concept path a chemistry lesson takes. */
@@ -163,6 +163,38 @@ describe('each format carries the structure that defines it', () => {
     assert.equal(new Set(topics.map(l => l.slice(3))).size, 5, 'topics repeat');
   });
 
+  // Peer teaching (2026-12-04) is pinned on what makes it more than the jigsaw
+  // in pairs: different cards, the learner holds the pen, and a NEW item each
+  // solves alone as the proof.
+  it('peer-teaching: two different cards, learner holds the pen, a fresh check item each', async () => {
+    const a = await aiService.generateActivity({ ...req, activityType: 'peer-teaching' } as AIRequest);
+    const text = blob(a);
+    assert.ok(/أزواج/.test(text), 'peer teaching is in pairs');
+    assert.ok(/القلم مع المتعلّم/.test(text), 'the learner must hold the pen');
+    assert.ok(/تبادلا الدورين/.test(text), 'the two swap roles');
+    assert.ok(!/مجموعات الخبراء|كيس أرقام/.test(text), 'this is not the jigsaw');
+    const first = a.steps[0]!.description;
+    const cardA = first.match(/أ\) تعلّم لتعلّم: (.*)/)?.[1];
+    const cardB = first.match(/ب\) تعلّم لتعلّم: (.*)/)?.[1];
+    assert.ok(cardA && cardB && cardA !== cardB, `two different cards: ${first}`);
+    const proof = a.steps[4]!.description;
+    const checkB = proof.match(/سؤال \(ب\): (.*)/)?.[1];
+    const checkA = proof.match(/سؤال \(أ\): (.*)/)?.[1];
+    assert.ok(checkA && checkB, proof);
+    // The proof question is a new item, never the one that was taught.
+    assert.notEqual(checkB, cardA);
+    assert.notEqual(checkA, cardB);
+    assert.match(proof, /الإجابات:/, 'the teacher gets the check keys');
+  });
+
+  it('peer-teaching with no item bank teaches lesson concepts and checks by teach-back', async () => {
+    const a = await aiService.generateActivity({
+      ...BASE, topic: 'الروابط الأيونية', subject: 'الكيمياء', language: 'arabic', activityType: 'peer-teaching',
+    } as AIRequest);
+    assert.equal(a.steps.length, 5);
+    assert.ok(!/undefined|NaN|\$\{/.test(JSON.stringify(a)));
+  });
+
   it('debate: a teacher’s question in the objective becomes the motion', async () => {
     const q = 'هل يجب أن تكون الآلة الحاسبة مسموحة في امتحان الرياضيات؟';
     const a = await aiService.generateActivity({ ...req, activityType: 'debate', objectives: `يتناظر الطلبة: ${q}` } as AIRequest);
@@ -170,7 +202,7 @@ describe('each format carries the structure that defines it', () => {
   });
 
   it('the speaking formats work in English and for a subject with no item bank', async () => {
-    for (const activityType of ['debate', 'role-play', 'presentation']) {
+    for (const activityType of ['debate', 'role-play', 'presentation', 'peer-teaching']) {
       for (const r of [
         { ...BASE, topic: 'Law of Sines', subject: 'Mathematics', language: 'english' as const },
         { ...BASE, topic: 'الروابط الأيونية', subject: 'الكيمياء', language: 'arabic' as const },

@@ -460,6 +460,33 @@ function oneLesson(id: ActivityBlueprintId, ctx: FirstGradeActivityContext): Act
           ? 'أسجّل في قائمة الصف من وقف وتكلّم بصوت مسموع، ومن قال جملة صحيحة عن شيء من الدرس.'
           : 'I note on the class list who stood and spoke audibly, and who said a correct sentence about something from the lesson.',
       };
+    // Peer teaching (2026-12-04) at this age: a picture card instead of a
+    // written one, and the proof is the partner showing ME, not a check sheet.
+    case 'peer-teaching':
+      return {
+        titleSuffix: ar ? 'المعلّم الصغير' : 'Little teacher',
+        groupSize: ar ? 'ثنائيات، يتبادل الطفلان دور المعلّم' : 'Pairs; the two children take turns being the teacher',
+        objective: ar ? `أن يُري الطفل زميله شيئًا من «${t}» حتى يفعله الزميل بنفسه` : `Each child shows a partner something from “${t}” until the partner can do it themselves`,
+        materials: [...materials, ar ? 'بطاقتان مصوّرتان لكل ثنائي (نجمة وقمر)، على كل منهما شيء من الدرس' : 'Two picture cards per pair (a star and a moon), each showing something from the lesson'],
+        steps: mk(ar ? [
+          ['أعلّمكم أولًا', `${c.show.ar}\nثم سأُري الصف كيف يكون المعلّم الصغير: أشير وأسأل، ولا أفعل الشيء عن الطفل.`],
+          ['معلّم النجمة', 'يأخذ طفل في كل ثنائي بطاقة النجمة، ويُري زميله ما عليها ويقول له كلمتها، ثم يقول «جرّب أنت». يفعلها الزميل بيده، والمعلّم الصغير يشير ويساعد بالكلام فقط.'],
+          ['معلّم القمر', 'عند صفّارتي يتبادلان: يأخذ الطفل الآخر بطاقة القمر ويعلّم زميله بالطريقة نفسها.'],
+          ['أرني ما تعلّمت', 'أمرّ على الثنائيات وأطلب من كل طفل أن يُريني ما علّمه إياه زميله، وحده. ثم يقف ثنائيان أمام الصف، ونصفّق للمعلّم الصغير الذي نجح زميله.'],
+        ] : [
+          ['I teach you first', `${c.show.en}\nThen I will show the class what a little teacher does: I point and ask, and I do not do it for the child.`],
+          ['The star teacher', 'In each pair one child takes the star card, shows their partner what is on it and says its word, then says “You try.” The partner does it with their own hands; the little teacher only points and helps with words.'],
+          ['The moon teacher', 'At my whistle they swap: the other child takes the moon card and teaches their partner the same way.'],
+          ['Show me what you learned', 'I visit the pairs and ask each child to show me, alone, what their partner taught them. Then two pairs stand in front of the class, and we clap for the little teacher whose partner did it.'],
+        ], [3, 4, 4, 3]),
+        teacherTips: [tip(0), ar ? 'أذكّر المعلّم الصغير بقاعدة واحدة: «أشِر ولا تفعلها عنه».' : 'I remind the little teacher of one rule: “point, don’t do it for them”.'],
+        differentiation: ar
+          ? 'دعم: أعطي الطفل المتردّد البطاقة الأسهل، وأقف بجانبه في دوره معلّمًا. تحدٍّ: يعلّم الطفل المتمكّن زميله شيئين بدل شيء واحد.'
+          : 'Support: I give a hesitant child the easier card and stand next to them while they teach. Challenge: a confident child teaches their partner two things instead of one.',
+        assessment: ar
+          ? 'أسجّل في قائمة الصف من فعل الشيء وحده بعد أن علّمه زميله، ومن علّم بالإشارة والكلام دون أن يفعله عن زميله.'
+          : 'I note on the class list who could do it alone after their partner taught them, and who taught by pointing and talking without doing it for their partner.',
+      };
     case 'warmup':
     default:
       if (ctx.revision) {
