@@ -13,7 +13,7 @@ export type TapScore = {
   meanAbsErrorMs: number;
 };
 
-/** Half the gap to the nearest neighbour, never more than 150 ms: two windows never overlap. */
+/** 0.45 x the shortest gap between expected onsets, never more than 150 ms: two windows never overlap. */
 export function toleranceFor(expectedMs: readonly number[]): number {
   const sorted = [...expectedMs].sort((a, b) => a - b);
   let gap = Infinity;
@@ -59,6 +59,23 @@ export function starsFor(score: TapScore, toleranceMs: number): Stars {
 
 /** First try 3 stars, second 2, any later 1: a listen-and-choose question has no timing. */
 export const starsForAttempts = (attempts: number): Stars => (attempts <= 1 ? 3 : attempts === 2 ? 2 : 1);
+
+/** Taps this long before the first expected onset are the child tapping along with the count-in, not answering. */
+export const COUNT_IN_SLACK_MS = 200;
+
+/**
+ * Score an echo attempt. `tapsMs` are measured from the moment the count-in's
+ * playback was requested; `onsetsMs` are the phrase's own onsets (0 = its first
+ * note), which start `countInMs` later. A positive `latencyMs` means this phone's
+ * taps arrive late, so it is subtracted. Taps before the answer (minus slack) are dropped.
+ */
+export function scoreEcho(a: { onsetsMs: readonly number[]; countInMs: number; tapsMs: readonly number[]; latencyMs: number }): { score: TapScore; stars: Stars; toleranceMs: number } {
+  const expected = a.onsetsMs.map(o => a.countInMs + o);
+  const toleranceMs = toleranceFor(expected);
+  const adjusted = a.tapsMs.map(x => x - a.latencyMs).filter(x => x >= a.countInMs - COUNT_IN_SLACK_MS);
+  const score = scoreTaps(expected, adjusted, toleranceMs);
+  return { score, stars: starsFor(score, toleranceMs), toleranceMs };
+}
 
 /**
  * The median of (tap − click) over a calibration: how late this phone and this

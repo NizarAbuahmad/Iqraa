@@ -5,6 +5,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useBeatPulse } from '@/hooks/useBeatPulse';
 import { beatMs, clickPhrase } from '@/services/music/phrases';
 import { playEvents, stopClip } from '@/services/music/playClip';
+import { isUsableLatency } from '@/services/music/progress';
 import { calibrationOffset } from '@/services/music/taps';
 import { ActionButton } from './ActionButton';
 import { BeatDots } from './BeatDots';
@@ -51,8 +52,10 @@ export function CalibrateView({ onDone }: { onDone: (latencyMs: number) => void 
       busy.current = false;
       const offset = calibrationOffset(clicks.onsetsMs, taps.current);
       setStartedAt(null);
-      if (offset === null) setState('retry');
-      else onDone(Math.round(offset));
+      const ms = offset === null ? null : Math.round(offset);
+      // A negative or huge median is a stumble (tapping early, or at the wrong clicks), not this phone's latency.
+      if (ms === null || !isUsableLatency(ms)) setState('retry');
+      else onDone(ms);
     }, clicks.totalMs + 400);
   };
 

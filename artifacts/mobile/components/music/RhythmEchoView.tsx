@@ -6,15 +6,12 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useBeatPulse } from '@/hooks/useBeatPulse';
 import { beatMs, clickPhrase, rhythmPhrase } from '@/services/music/phrases';
 import { playEvents, stopClip } from '@/services/music/playClip';
-import { scoreTaps, starsFor, toleranceFor, type Stars, type TapScore } from '@/services/music/taps';
+import { scoreEcho, type Stars, type TapScore } from '@/services/music/taps';
 import { ActionButton } from './ActionButton';
 import { BarNotation } from './BarNotation';
 import { BeatDots } from './BeatDots';
 import { CalibrateView } from './CalibrateView';
 import { TapPad } from './TapPad';
-
-/** Taps this long before the first expected onset are the child tapping along with the count-in, not answering. */
-const COUNT_IN_SLACK_MS = 200;
 
 /**
  * Hear the rhythm, then tap it back after a count-in. Taps are measured from the
@@ -25,11 +22,14 @@ export function RhythmEchoView({
   activity,
   latencyMs,
   onCalibrated,
+  onRecalibrate,
   onDone,
 }: {
   activity: RhythmEchoActivity;
   latencyMs: number | undefined;
   onCalibrated: (latencyMs: number) => void;
+  /** Forget this phone's latency so the calibration step runs again (the screen owns the store). */
+  onRecalibrate: () => void;
   onDone: (stars: Stars) => void;
 }) {
   const colors = useColors();
@@ -81,11 +81,7 @@ export function RhythmEchoView({
   };
 
   const finish = () => {
-    const expected = phrase.onsetsMs.map(o => countIn.totalMs + o);
-    const tolerance = toleranceFor(expected);
-    const adjusted = taps.current.map(x => x - latencyMs).filter(x => x >= countIn.totalMs - COUNT_IN_SLACK_MS);
-    const score = scoreTaps(expected, adjusted, tolerance);
-    const stars = starsFor(score, tolerance);
+    const { score, stars } = scoreEcho({ onsetsMs: phrase.onsetsMs, countInMs: countIn.totalMs, tapsMs: taps.current, latencyMs });
     busy.current = false;
     setCapturing(false);
     setStartedAt(null);
@@ -123,6 +119,9 @@ export function RhythmEchoView({
       <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
         <ActionButton label={t('musicListen')} outline disabled={capturing || pending} onPress={() => void listen()} />
         <ActionButton label={t('musicYourTurn')} disabled={capturing || pending} onPress={() => void attempt()} />
+      </View>
+      <View style={{ alignItems: 'center' }}>
+        <ActionButton label={t('musicRecalibrate')} outline disabled={capturing || pending} onPress={onRecalibrate} />
       </View>
       {capturing ? <TapPad label={t('musicTapHere')} onTap={at => { if (startedAt !== null) taps.current.push(at - startedAt); }} /> : null}
       {noSound ? <Text style={{ color: colors.mutedForeground, textAlign: 'center' }}>{t('musicNoSound')}</Text> : null}

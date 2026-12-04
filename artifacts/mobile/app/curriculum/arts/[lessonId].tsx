@@ -23,13 +23,13 @@ export default function MusicLessonScreen() {
   const { lessonId } = useLocalSearchParams<{ lessonId: string }>();
   const colors = useColors();
   const { t, lang } = useLanguage();
-  const { progress, ready, record, setLatency } = useMusicProgress();
+  const { progress, ready, record, setLatency, clearLatency } = useMusicProgress();
   const activities = useMemo(() => activitiesForLesson(String(lessonId)), [lessonId]);
   const [index, setIndex] = useState(0);
   const [done, setDone] = useState(false);
   const kb = getLessonById(String(lessonId));
   const title = kb ? (lang === 'ar' ? kb.titleAr : kb.titleEn) : t('musicTitle');
-  const back = () => router.replace('/curriculum/arts' as never);
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/curriculum/arts' as never));
   const activity = activities[index];
   const finished = index >= activities.length;
   const onDone = (stars: Stars) => {
@@ -57,7 +57,7 @@ export default function MusicLessonScreen() {
               {activity!.kind === 'meter-id' ? <MeterIdView key={activity!.id} activity={activity!} onDone={onDone} /> : null}
               {activity!.kind === 'rhythm-read' ? <RhythmReadView key={activity!.id} activity={activity!} onDone={onDone} /> : null}
               {activity!.kind === 'rhythm-echo' ? (
-                <RhythmEchoView key={activity!.id} activity={activity!} latencyMs={progress.latencyMs} onCalibrated={setLatency} onDone={onDone} />
+                <RhythmEchoView key={activity!.id} activity={activity!} latencyMs={progress.latencyMs} onCalibrated={setLatency} onRecalibrate={clearLatency} onDone={onDone} />
               ) : null}
             </View>
             {done ? (

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { calibrationOffset, scoreTaps, starsFor, starsForAttempts, toleranceFor } from '../music/taps.ts';
+import { calibrationOffset, scoreEcho, scoreTaps, starsFor, starsForAttempts, toleranceFor } from '../music/taps.ts';
 
 test('scoreTaps: exact, early, late, extra and missed', () => {
   const expected = [0, 500, 1000, 1500];
@@ -43,4 +43,51 @@ test('calibrationOffset is the median lateness, and null when too few taps land'
   assert.equal(calibrationOffset([0, 500, 1000, 1500], [90, 610, 1100, 1590]), 95);
   assert.equal(calibrationOffset([0, 500, 1000, 1500], [90, 610]), null);
   assert.equal(calibrationOffset([0, 500, 1000, 1500], [900, 1900, 2900, 3900]), null);
+});
+
+// A bar of four quarter notes at 500 ms, after a 2000 ms count-in.
+const ECHO = { onsetsMs: [0, 500, 1000, 1500], countInMs: 2000 };
+
+test('scoreEcho: perfect taps late by the latency are corrected to full marks', () => {
+  const taps = ECHO.onsetsMs.map(o => ECHO.countInMs + o + 80);
+  const r = scoreEcho({ ...ECHO, tapsMs: taps, latencyMs: 80 });
+  assert.equal(r.score.hits, 4);
+  assert.equal(r.score.extras, 0);
+  assert.equal(r.score.meanAbsErrorMs, 0);
+  assert.equal(r.stars, 3);
+  // Without the subtraction the same taps are 80 ms off: positive latency means taps arrive late.
+  assert.equal(scoreEcho({ ...ECHO, tapsMs: taps, latencyMs: 0 }).score.meanAbsErrorMs, 80);
+});
+
+test('scoreEcho: taps along with the count-in are ignored, but not an answer just before the first onset', () => {
+  const count = [0, 500, 1000, 1500].map(x => x + 100); // all well inside the count-in
+  const answer = ECHO.onsetsMs.map(o => ECHO.countInMs + o);
+  const r = scoreEcho({ ...ECHO, tapsMs: [...count, ...answer], latencyMs: 0 });
+  assert.equal(r.score.hits, 4);
+  assert.equal(r.score.extras, 0);
+  // 200 ms of slack: a tap 150 ms early survives the filter and still hits (tolerance is 150 ms here).
+  const early = scoreEcho({ ...ECHO, tapsMs: [ECHO.countInMs - 150, 2500, 3000, 3500], latencyMs: 0 });
+  assert.equal(early.score.hits, 4);
+  // 250 ms early is dropped by the filter, so that onset is missed.
+  const tooEarly = scoreEcho({ ...ECHO, tapsMs: [ECHO.countInMs - 250, 2500, 3000, 3500], latencyMs: 0 });
+  assert.equal(tooEarly.score.hits, 3);
+  assert.equal(tooEarly.score.misses, 1);
+});
+
+test('scoreEcho: a tap outside the tolerance is a miss and an extra', () => {
+  const tolerance = toleranceFor(ECHO.onsetsMs); // 0.45 x 500 = 225, capped at 150
+  assert.equal(tolerance, 150);
+  const late = scoreEcho({ ...ECHO, tapsMs: [2000, 2500, 3000, 3500 + tolerance + 1], latencyMs: 0 });
+  assert.equal(late.score.hits, 3);
+  assert.equal(late.score.misses, 1);
+  assert.equal(late.score.extras, 1);
+  const edge = scoreEcho({ ...ECHO, tapsMs: [2000, 2500, 3000, 3500 + tolerance], latencyMs: 0 });
+  assert.equal(edge.score.hits, 4);
+});
+
+test('scoreEcho: a doubled tap counts as an extra', () => {
+  const r = scoreEcho({ ...ECHO, tapsMs: [2000, 2500, 2510, 3000, 3500], latencyMs: 0 });
+  assert.equal(r.score.hits, 4);
+  assert.equal(r.score.extras, 1);
+  assert.ok(r.stars <= 3);
 });

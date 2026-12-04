@@ -17,6 +17,11 @@ export const EMPTY_PROGRESS: MusicProgress = { stars: {} };
 
 export const musicProgressKey = (accountId: string): string => `@iqra_music_v1:${accountId}`;
 
+/** A phone's tap-vs-sound delay is a few tens of ms; past this a measurement is a stumble, not a latency. */
+export const MAX_LATENCY_MS = 300;
+
+export const isUsableLatency = (ms: number): boolean => Number.isFinite(ms) && ms >= 0 && ms <= MAX_LATENCY_MS;
+
 const isStars = (v: unknown): v is Stars => v === 0 || v === 1 || v === 2 || v === 3;
 
 export function parseProgress(raw: string | null): MusicProgress | 'unreadable' {
@@ -29,7 +34,7 @@ export function parseProgress(raw: string | null): MusicProgress | 'unreadable' 
     if (v.stars && typeof v.stars === 'object') {
       for (const [id, s] of Object.entries(v.stars)) if (isStars(s)) stars[id] = s;
     }
-    const latencyMs = typeof v.latencyMs === 'number' && Number.isFinite(v.latencyMs) ? v.latencyMs : undefined;
+    const latencyMs = typeof v.latencyMs === 'number' && isUsableLatency(v.latencyMs) ? v.latencyMs : undefined;
     return latencyMs === undefined ? { stars } : { stars, latencyMs };
   } catch {
     return 'unreadable';
@@ -42,7 +47,15 @@ export function recordStars(p: MusicProgress, activityId: string, stars: Stars):
   return { ...p, stars: { ...p.stars, [activityId]: best } };
 }
 
-export const withLatency = (p: MusicProgress, latencyMs: number): MusicProgress => ({ ...p, latencyMs });
+/** A latency outside 0..300 ms is ignored: the previous value (or none) stays. */
+export const withLatency = (p: MusicProgress, latencyMs: number): MusicProgress =>
+  isUsableLatency(latencyMs) ? { ...p, latencyMs } : p;
+
+/** Forget the measured latency so the calibration step runs again; the stars stay. */
+export function clearLatency(p: MusicProgress): MusicProgress {
+  const { latencyMs: _dropped, ...rest } = p;
+  return rest;
+}
 
 /** Stars earned out of three per activity, over the lesson's activities. */
 export function lessonStars(p: MusicProgress, activityIds: readonly string[]): { earned: number; possible: number } {
