@@ -525,7 +525,7 @@ export function LessonPrepPanel({ lessonId, accent, autoGenerate = true }: Props
       {result && !loading && (
         <>
           <FeedbackWidget materialType="lesson" toolId="lesson-plan" />
-          <RelatedResourcesPanel toolId="lesson-plan" topic={context.topic} isRTL={isRTL} />
+          <RelatedResourcesPanel toolId="lesson-plan" topic={context.topic} lessonId={context.lessonId} isRTL={isRTL} />
 
           <View style={{ gap: 10, marginTop: 4 }}>
             <ActionButton

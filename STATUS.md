@@ -67,9 +67,10 @@ Checked 2026-10-22:
   and two on 2026-11-14, submitted to Play (submit runs 2–3). Which version is on users' phones is not
   known from here: a phone still on 1.5.0 gets no OTA from `main`, whose runtime is 1.6.0 (CLAUDE.md,
   «`app.json`'s `version` is the OTA compatibility key»). OTAs reach the `production` channel only when
-  published by hand (`mobile-update.yml`, `branch=production`); the latest is from `768f3ae` (exams'
-  competency mix and chosen total, #1545), published by run 1246 on 2026-11-27 and again by run 1247 on 2026-11-28;
-  both logs read «Branch production», «Runtime version 1.6.0». `preview` is published by every merge to `main` on its own.
+  published by hand (`mobile-update.yml`, `branch=production`); the latest is from `c54bd9d` (with
+  «أكاديمية إقرأ» #1583, the font fix #1584 and the lesson's library resources #1586), published by run 1255 on
+  2026-12-04; its log reads «Branch production», «Runtime version 1.6.0». `preview` is published by every merge to
+  `main` on its own.
 - **The AI chat «اسأل إقرأ» is hidden** (`IQRA_CHAT_ENABLED = false` in
   `artifacts/mobile/services/features.ts`, #1535): on the web since deploy run 1022 and on 1.6.0 phones since
   production OTA run 1207, both 2026-11-23. `/iqra` only hosts the change-lesson sheet; the chat's API route is
@@ -96,6 +97,7 @@ Checked 2026-10-22:
 
 ## Open
 
+- 2026-11-27 — Grade 10 physics book figures have drafted explanations (S1 32, S2 64, one skipped) that show on no slide until a teacher approves them; next are the review page, the teacher's review, running `applyFigureReviews.ts`, then PR 2 with the approved notes, the PDF/PowerPoint caption fix (line break kept, taller caption boxes) and «ما الجديد» («Physics book figures can carry a teacher-approved explanation…» in the log)
 - 2026-11-13 — Grade 3: Arabic S2, maths S2 and science S2 book pages corrected (re-pointed on `main` at the images already in the bucket); no Grade 3 book text is extracted, so live generation has no book passages for Grade 3; Grade 5 social S1/S2 and Grade 8 Arabic S2 lessons whose right pages sit inside another lesson's images were withdrawn and could be re-pointed the same way («Grade 3 review…» in the log)
 - 2026-11-13 — Grade 10 checked against its books and corrected; history, civics and art text now grounds live prompts (it never did); vocational S1 added; what is left needs the PDFs or a book (PE S2, financial literacy S2, vocational S2, the «حل معادلات خاصة» figures to map and upload) and the same English word-list fix for Grade 9 («Grade 10 checked against its books, and corrected» in the log)
 - 2026-11-13 — Grade 9 checked against its books and corrected; what is left needs the PDFs (nccd.gov.jo does not answer from cloud sessions): figures for 16 books, book pages for art / vocational / history S2, two missing download links, and a page check of the 11 books with no extracted text («Grade 9 checked against its books, and corrected» in the log)

@@ -497,6 +497,38 @@ export function requiresSubmissionPatch(stored: boolean, draft: boolean): { requ
   return draft === stored ? {} : { requiresSubmission: draft };
 }
 
+/**
+ * Where the homework form's «تغذية راجعة فورية» switch starts. A new homework, or
+ * an exam the teacher just picked, starts ON: homework is practice, and the
+ * server defaults the same way (`homeworkFeedbackTarget` in the API). The exam
+ * the homework already links starts as that exam has it now — it may have been
+ * switched off on the exam screen since. An exam the list does not offer reads
+ * as off, and an edit then sends nothing unless the switch is moved.
+ */
+export function feedbackSwitchStart(
+  storedEvaluationId: string | null,
+  pickedEvaluationId: string,
+  exams: readonly { id: string; instantFeedback?: boolean }[],
+): boolean {
+  if (pickedEvaluationId !== storedEvaluationId) return true;
+  return exams.find(e => e.id === pickedEvaluationId)?.instantFeedback === true;
+}
+
+/**
+ * What a save sends for that switch. A create, or an edit that links a different
+ * exam, sends it whenever an exam is linked. An edit that keeps the exam sends it
+ * only when the switch moved from where it started, so an untouched form never
+ * overwrites what the exam screen set. No exam, nothing.
+ */
+export function instantFeedbackPatch(
+  stored: { evaluationId: string | null; instantFeedback: boolean } | null,
+  draft: { evaluationId: string | null; instantFeedback: boolean },
+): { instantFeedback?: boolean } {
+  if (!draft.evaluationId) return {};
+  if (!stored || stored.evaluationId !== draft.evaluationId) return { instantFeedback: draft.instantFeedback };
+  return draft.instantFeedback === stored.instantFeedback ? {} : { instantFeedback: draft.instantFeedback };
+}
+
 /** The whole body of `GET /classes/:id/homework`. Never throws. */
 export function normalizeTeacherList(raw: unknown): TeacherHomeworkList {
   const r = isRecord(raw) ? raw : {};

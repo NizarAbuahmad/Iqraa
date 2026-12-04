@@ -335,6 +335,26 @@ const groupLineAr = (b: GradeFields) => (GROUPED.has(activityFormat(b)) ? "\n- �
 const groupLineEn = (b: GradeFields) => (GROUPED.has(activityFormat(b)) ? "\n- Small groups (2–4) with one clear job per child." : "");
 
 /**
+ * The speaking formats (2026-12-04) as a young child does them. Their rules in
+ * `ACTIVITY_FORMAT_RULES_*` are written for a class that reads, writes and
+ * argues: drawn sides and a judging rubric, secret written role cards, a cue
+ * card and a feedback form. The offline versions are in the mobile app's
+ * `activityFirstGrade.ts`; this line tells the model the same.
+ */
+const SPEAKING_AR: Record<string, string> = {
+  debate: "\n- المناظرة في هذا الصف «ركنا الرأي»: يعرض المعلم خيارين من الدرس بصورتين، ويقف كل طفل في ركن ما يختاره، ويقول طفلان أو ثلاثة من كل ركن «أختار… لأنّ…»، ثم يسأل المعلم من غيّر ركنه. بلا قرعة ولا لجنة تحكيم ولا درجات ولا كتابة.",
+  "role-play": "\n- لعب الأدوار في هذا الصف تمثيل موقف قصير من حياة الطفل بمفردات الدرس (بائع ومشترٍ، طبيب ومريض…) في ثنائيات، والتفاوض فيه اتفاق بسيط يقوله الطفلان بصوت عالٍ (كيف نتقاسم الأشياء أو بمن نبدأ). بلا بطاقات سرّية مكتوبة ولا اتفاق مكتوب.",
+  presentation: "\n- العرض الشفهي في هذا الصف «أُري وأقول»: يرفع كل طفل شيئًا أو صورة من الدرس ويقول عنه جملة أمام مجموعته، ثم يقف بعض الأطفال أمام الصف، ويصفّق الجمهور ويسأل المعلم سؤالًا واحدًا. بلا بطاقة إلقاء مكتوبة ولا استمارة تقييم.",
+};
+const SPEAKING_EN: Record<string, string> = {
+  debate: "\n- At this age the debate is “two corners”: the teacher shows two choices from the lesson as pictures, each child stands in the corner of their choice, two or three children from each corner say “I choose… because…”, then the teacher asks who changed corners. No drawn sides, no judges, no scores, no writing.",
+  "role-play": "\n- At this age role-play is acting out a short everyday scene with the lesson's words (a seller and a buyer, a doctor and a patient…) in pairs, and the negotiation is a simple agreement the two children say aloud (how to share the things, or who goes first). No secret written cards, no written agreement.",
+  presentation: "\n- At this age the presentation is “show and tell”: each child holds up an object or picture from the lesson and says one sentence about it to their group, then a few children stand in front of the class; the audience claps and the teacher asks one question. No written cue card, no feedback form.",
+};
+const speakingLineAr = (b: GradeFields) => SPEAKING_AR[activityFormat(b)] ?? "";
+const speakingLineEn = (b: GradeFields) => SPEAKING_EN[activityFormat(b)] ?? "";
+
+/**
  * `ifLesson`: the request's grade is only what the teacher usually teaches (Prompt
  * Slides, whose description may be a parents' meeting), so the clause applies only
  * when the deck is a lesson for that class.
@@ -361,7 +381,7 @@ export function firstGradeClauseAr(b: GradeFields, use: FirstGradeUse, opts: Cla
   const grade = clauseGradeOf(b);
   if (!grade) return "";
   const subject = subjectOf(b);
-  const group = use === "activity" ? groupLineAr(b) : "";
+  const group = use === "activity" ? groupLineAr(b) + speakingLineAr(b) : "";
   const lead = opts.ifLesson ? "\nإن كان العرض درسًا أو مراجعة لطلبة هذا الصف، فالتزم بما يأتي:" : "";
   const [base, subjects, override] = CLAUSE_AR[grade];
   return `${lead}\n${base[use]}${group}${subject ? `\n${subjects[subject]}` : ""}\n${override}`;
@@ -371,7 +391,7 @@ export function firstGradeClauseEn(b: GradeFields, use: FirstGradeUse, opts: Cla
   const grade = clauseGradeOf(b);
   if (!grade) return "";
   const subject = subjectOf(b);
-  const group = use === "activity" ? groupLineEn(b) : "";
+  const group = use === "activity" ? groupLineEn(b) + speakingLineEn(b) : "";
   const lead = opts.ifLesson ? "\nIf the deck is a lesson or a review for this class, follow this:" : "";
   const [base, subjects, override] = CLAUSE_EN[grade];
   return `${lead}\n${base[use]}${group}${subject ? `\n${subjects[subject]}` : ""}\n${override}`;

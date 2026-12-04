@@ -7,23 +7,32 @@ import * as Haptics from 'expo-haptics';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
 import {
-  buildGeneratorNav,
   getRelatedToolIds,
   getToolById,
   type HomeToolId,
 } from '@/services/homeAiTools';
+import { relatedToolNav } from '@/services/relatedMaterials';
+import { LessonLibraryPicks } from './LessonLibraryPicks';
 
 type Props = {
   /** Tool that was just generated */
   toolId?: HomeToolId | string;
   topic: string;
+  /**
+   * The KB id of the lesson the material was made for. Shows the library's
+   * resources filed under it, and opens the related tools on it by id rather
+   * than re-grounding `topic`. Absent (a unit or semester paper) leaves both
+   * to the title, as before.
+   */
+  lessonId?: string | null;
   isRTL?: boolean;
 };
 
 /**
- * Post-generation recommendations — keep teachers creating related materials.
+ * Post-generation recommendations: the library's ready-made resources for the
+ * same lesson first, then the related tools to make next.
  */
-export function RelatedResourcesPanel({ toolId = 'lesson-plan', topic, isRTL }: Props) {
+export function RelatedResourcesPanel({ toolId = 'lesson-plan', topic, lessonId, isRTL }: Props) {
   const colors = useColors();
   const { t, lang, isRTL: ctxRtl } = useLanguage();
   const rtl = isRTL ?? ctxRtl;
@@ -31,7 +40,7 @@ export function RelatedResourcesPanel({ toolId = 'lesson-plan', topic, isRTL }: 
 
   const openTool = (id: HomeToolId) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    const nav = buildGeneratorNav(id, topic, lang);
+    const nav = relatedToolNav(id, topic, lang, lessonId);
     router.push({ pathname: nav.pathname as any, params: nav.params });
   };
 
@@ -61,6 +70,7 @@ export function RelatedResourcesPanel({ toolId = 'lesson-plan', topic, isRTL }: 
             : t('relatedResourcesDone')}
         </Text>
       </View>
+      <LessonLibraryPicks lessonId={lessonId} isRTL={rtl} />
       <Text
         style={[
           styles.hint,
