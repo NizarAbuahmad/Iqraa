@@ -17,6 +17,7 @@ const PROTECTED = [
   "chat_reports", "chat_threads", "class_groups", "class_memberships", "device_push_tokens",
   "evaluation_assignments", "evaluation_questions", "evaluations", "grade_overrides", "grading_jobs",
   "homework_submissions", "mastery_overrides", "parent_contacts", "recommendations", "roster_links", "roster_link_requests", "students",
+  "student_report_notes", "student_skill_ratings",
 ] as const;
 
 /** RLS on, no policy, and no grant: only the owner connection (systemDb) can read them. */
