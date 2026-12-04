@@ -11,6 +11,8 @@ import { ActionButton } from './ActionButton';
 import { BeatDots } from './BeatDots';
 
 const CHOICES = [2, 3, 4] as const;
+/** The same row for every meter, so it says nothing about the answer. */
+const NEUTRAL_DOTS = 12;
 
 /** Hear two bars with the first beat of each accented, then say how many beats a bar has. */
 export function MeterIdView({ activity, onDone }: { activity: MeterIdActivity; onDone: (stars: Stars) => void }) {
@@ -69,12 +71,13 @@ export function MeterIdView({ activity, onDone }: { activity: MeterIdActivity; o
   return (
     <View style={{ gap: 12 }}>
       <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_700Bold', fontSize: 15, textAlign: 'center' }}>{t('musicMeterPrompt')}</Text>
-      <BeatDots beats={activity.beats * 2} active={beat} group={activity.beats} />
+      {/* Until the first listen the dots are a neutral twelve: their count and grouping would give the answer away. */}
+      {heard ? <BeatDots beats={activity.beats * 2} active={beat} group={activity.beats} /> : <BeatDots beats={NEUTRAL_DOTS} active={-1} neutral />}
       <ActionButton label={t('musicListen')} disabled={pending} onPress={() => void listen()} />
       {noSound ? <Text style={{ color: colors.mutedForeground, textAlign: 'center' }}>{t('musicNoSound')}</Text> : null}
       <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
         {CHOICES.map(n => (
-          <ActionButton key={n} label={`${n} ${t('musicBeatsWord')}`} outline={!solved || n !== activity.beats} disabled={!heard || wrong.includes(n) || (solved && n !== activity.beats)} onPress={() => pick(n)} />
+          <ActionButton key={n} label={t('musicBeatsN', n)} outline={!solved || n !== activity.beats} disabled={!heard || wrong.includes(n) || (solved && n !== activity.beats)} onPress={() => pick(n)} />
         ))}
       </View>
       {wrong.length > 0 && !solved ? <Text style={{ color: colors.mutedForeground, textAlign: 'center' }}>{t('musicTryAgain')}</Text> : null}
