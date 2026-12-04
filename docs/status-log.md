@@ -54,6 +54,68 @@ exports ran the two together, and every renderer drew the explanation at photo-c
 - PowerPoint itself (LibreOffice stood in) and Google Slides.
 - The in-app presenter's side-figure note: it is typechecked only, never seen in a running app.
 
+## Activity tool: a fifth new format — think-pair-share (فكّر – زاوج – شارك) — 2026-12-04
+
+**What changed.** A tenth type, `think-pair-share`, appended to `ACTIVITY_TYPE_IDS`. The
+discussion format already USES one think-pair-share stage, around a contestable claim and two
+votes; this is the routine on its own, three times over, on questions that have answers and
+climb: a direct item, a harder item, then «لماذا؟».
+- Offline (`thinkPairShareAr/En`, `activityBlueprints.ts`): fixed pairs and three announced rules;
+  three cycles of think (silent, written before anyone talks), pair (ONE joint answer better than
+  both, with the disagreement underlined) and share (a drawn name answers for the pair, the class
+  signals with a thumb, the teacher fixes the answer before the next cycle); then each student
+  writes which answer their partner changed. The first two questions are bank items with the
+  teacher's key; the third asks why the second holds: for maths "why your first step", for
+  other subjects "why your answer", because a chemistry item is often a description with no step.
+  A subject with no bank uses its key concepts.
+- Grades 1–3: «فكّر – همس – قل» (finger on chin, whisper, a drawn name says it; two questions,
+  the second a «لماذا؟»).
+- Live: clauses in `ACTIVITY_FORMAT_RULES_AR/_EN` (forbidding a claim and votes, volunteers, and
+  talking before writing), the Arabic label, and an early-grade line in `SPEAKING_AR/_EN`.
+- Label «فكّر – زاوج – شارك» / "Think-pair-share"; «ما الجديد» entry `think-pair-share-activity`.
+
+**Verified.** Typecheck clean; api-server 3148 passed, 0 failed; mobile 9863 passed, 0 failed.
+New tests pin three cycles, write-before-talk, the joint answer, drawn names, a «لماذا» third
+cycle and no vote; the live clauses; the young-child line. Read the output for maths (Arabic and
+English), chemistry and Grade 1, and checked every key by hand (√3, 45°, 3√6, 30°; one shared pair
+in Cl₂; electron transfer metal → non-metal).
+
+**Not verified.** No live-model generation; not opened in a browser (ten chips now).
+
+## Activity tool: a fourth new format — peer teaching (تعليم الأقران) — 2026-12-04
+
+**What changed.** The Activity tool's picker has a ninth type, `peer-teaching`, appended to
+`ACTIVITY_TYPE_IDS` (positions are persisted). It is not the jigsaw in pairs: the jigsaw pools
+parts into one group answer and checks it with a random reporter; here each student teaches ONE
+card to ONE partner, and the teaching is proved by the partner solving a new item alone.
+- Offline blueprint (`peerTeachingAr/En`, `activityBlueprints.ts`): pairs; card A and card B,
+  each a bank item with its checked working when it has some, else its answer; «تعلّم لتعلّم»
+  (a three-line teaching plan, the teacher corrects misunderstandings before they are taught);
+  two rounds under «القلم مع المتعلّم» (the student teacher never writes or gives the answer);
+  then a proof step where each solves a check item alone and the student teacher marks it.
+- The check item must be the same KIND of question as the card taught (`sameKind(stemFrame…)`
+  from `lib/math-practice`). Pairing by position failed when tried: a Law of Sines batch drew
+  side, angle, angle, side, so card A (find a side) was "proved" by an angle question. A card
+  with no item of its kind (most chemistry, every subject with no bank) is checked by explaining
+  it back with a new example. The activity asks for four bank items, like the jigsaw.
+- Grades 1–3 (`activityFirstGrade.ts`): «المعلّم الصغير» — picture cards, "point, don't do it
+  for them", and each child shows the teacher alone what their partner taught.
+- Live path: `peer-teaching` clauses in `ACTIVITY_FORMAT_RULES_AR/_EN` and the Arabic type label
+  (`prompts.ts`), and an early-grade line in `SPEAKING_AR/_EN` (`firstGrade.ts`).
+- Label «تعليم الأقران» / "Peer teaching", the `activityType` union, and a «ما الجديد» entry
+  (`peer-teaching-activity`, teachers, routes to the Activity tool).
+
+**Verified.** Typecheck clean; api-server build + tests 3142 passed, 0 failed; mobile 9811 passed,
+0 failed. The distinctness test now covers nine types; new tests pin the pairs, the pen rule, two
+different cards, a check item that is never the taught one, the no-bank path, the live clauses
+and the young-child line. I read the generated text for maths (Arabic and English), chemistry
+and Grade 1, and checked every check-item key by hand (√6, 30°, 3√2, 30°).
+
+**Not verified.** No live-model generation; only the prompt text is pinned. Not opened in a
+browser (the picker is a `ChipGroup`, now nine chips). A bank item's working is shown on the
+teaching card only when a person wrote it; otherwise the card carries the answer alone, so the
+student teacher has to work out the method from the book.
+
 ## The whole-student report: the screens (PR 2 of 3) — 2026-12-04
 
 PR 2 of `docs/superpowers/specs/2026-12-04-student-report-design.md` (plan:

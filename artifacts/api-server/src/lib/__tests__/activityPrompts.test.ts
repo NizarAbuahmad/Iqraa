@@ -18,7 +18,7 @@ import assert from "node:assert/strict";
 
 import { activityPromptAr, activityPromptEn } from "../prompts.ts";
 
-const FORMATS = ["individual", "group", "discussion", "hands-on", "game", "debate", "role-play", "presentation"] as const;
+const FORMATS = ["individual", "group", "discussion", "hands-on", "game", "debate", "role-play", "presentation", "peer-teaching", "think-pair-share"] as const;
 
 const baseBody = {
   subject: "الرياضيات",
@@ -140,6 +140,20 @@ describe("each format's clause names what that format requires", () => {
     const en = activityPromptEn({ ...baseBody, activityType: "presentation" });
     for (const re of [/معايير عرض معلنة/, /محورًا مختلفًا/, /تدريبًا ثنائيًا/, /دوائر صغيرة/, /بطاقة إلقاء/]) assert.match(ar, re);
     for (const re of [/criteria announced before preparation/i, /different topic/i, /paired rehearsal/i, /small circles/i, /cue card/i]) assert.match(en, re);
+  });
+
+  it("peer-teaching demands two different cards, the learner holding the pen and a new proof question", () => {
+    const ar = activityPromptAr({ ...baseBody, activityType: "peer-teaching" });
+    const en = activityPromptEn({ ...baseBody, activityType: "peer-teaching" });
+    for (const re of [/تعليم أقران/, /مختلفة/, /القلم مع المتعلّم/, /سؤالًا \*\*جديدًا\*\*/, /ليس جيقسو/]) assert.match(ar, re);
+    for (const re of [/PEER TEACHING/, /different/, /learner holds the pen/, /\*\*new\*\* question/, /not a jigsaw/]) assert.match(en, re);
+  });
+
+  it("think-pair-share demands three rising cycles, writing before talking, a joint answer and drawn names — no vote", () => {
+    const ar = activityPromptAr({ ...baseBody, activityType: "think-pair-share" });
+    const en = activityPromptEn({ ...baseBody, activityType: "think-pair-share" });
+    for (const re of [/ثلاث دورات/, /قبل أي كلام/, /إجابة \*\*واحدة\*\*/, /يُسحب فيه اسم/, /ممنوع: الادعاء القابل للجدل والتصويت/]) assert.match(ar, re);
+    for (const re of [/THINK-PAIR-SHARE/, /three cycles/, /before anyone talks/, /\*\*one\*\* answer/, /drawn at random/, /Forbidden: a contestable claim and votes/]) assert.match(en, re);
   });
 
   it("warm-up forbids teaching the new content", () => {
