@@ -182,14 +182,20 @@ router.post("/school/:schoolId/requests/:requestId/approve", async (req: Authent
     const requestId = uuidParam(req, "requestId");
     await db.transaction(async tx => {
       await lockAsManager(tx, req, schoolId);
+      // Claim the request: a teacher who withdrew it meanwhile leaves nothing to claim.
       const [r] = await tx
-        .select({ teacherId: schoolJoinRequests.teacherId, role: users.role, current: users.schoolId })
-        .from(schoolJoinRequests)
-        .innerJoin(users, eq(users.id, schoolJoinRequests.teacherId))
+        .delete(schoolJoinRequests)
         .where(and(eq(schoolJoinRequests.id, requestId), eq(schoolJoinRequests.schoolId, schoolId)))
-        .limit(1);
+        .returning({ teacherId: schoolJoinRequests.teacherId });
       if (!r) throw new SchoolRuleError(404, "Not found");
-      if (r.role !== "teacher" || r.current) throw new SchoolRuleError(409, "This account can no longer join");
+      // Lock the teacher and re-read: someone may have moved them while we waited.
+      // A 409 rolls the transaction back, so the request survives and can be rejected.
+      const [t] = await tx
+        .select({ role: users.role, current: users.schoolId })
+        .from(users)
+        .where(eq(users.id, r.teacherId))
+        .for("update");
+      if (t?.role !== "teacher" || t.current) throw new SchoolRuleError(409, "This account can no longer join");
       await setTeacherSchool(tx, r.teacherId, schoolId);
     });
     logger.info({ actorId: req.user!.id, schoolId, requestId }, "school join approved");
@@ -253,7 +259,6 @@ router.delete("/school/:schoolId/teachers/:teacherId", async (req: Authenticated
       const [t] = await tx.select({ schoolId: users.schoolId }).from(users).where(eq(users.id, teacherId)).limit(1);
       if (t?.schoolId !== schoolId) throw new SchoolRuleError(404, "Not found");
       await setTeacherSchool(tx, teacherId, null);
-      if ((await managerCount(tx, schoolId)) < 1) throw new SchoolRuleError(409, "A school needs at least one manager");
     });
     logger.info({ actorId: req.user!.id, schoolId, teacherId }, "manager removed teacher from school");
     res.json({ ok: true });

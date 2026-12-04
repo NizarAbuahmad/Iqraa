@@ -224,4 +224,51 @@ describeDb("a manager running their school", () => {
     const others = await db.pool.query(`SELECT user_id FROM school_staff WHERE user_id = ANY($1)`, [[m, a.m]]);
     assert.equal(others.rowCount, 2, "other users' staff rows are untouched");
   });
+
+  it("a withdrawn request cannot be approved", async () => {
+    const { s, m } = await setup();
+    const t = await user();
+    const rid = await request(t, s);
+    assert.equal((await call(server, "DELETE", "/school/join", t)).status, 200);
+    const res = await call(server, "POST", `/school/${s}/requests/${rid}/approve`, m);
+    assert.equal(res.status, 404, res.text);
+    assert.equal(await schoolOf(t), null);
+  });
+
+  it("a teacher moved elsewhere while the approval waits is not pulled back", async () => {
+    const { s, m } = await setup();
+    const other = await school();
+    const t = await user();
+    const rid = await request(t, s);
+    // Someone else (the admin, say) is moving t right now and holds t's row.
+    const mover = await db.pool.connect();
+    try {
+      await mover.query("BEGIN");
+      await mover.query(`UPDATE users SET school_id = $2 WHERE id = $1`, [t, other]);
+      const pending = call(server, "POST", `/school/${s}/requests/${rid}/approve`, m);
+      // Wait until the approval is blocked on t's row, then let the move land.
+      for (let i = 0; i < 100; i++) {
+        const w = await db.pool.query(
+          `SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`,
+        );
+        if (w.rowCount) break;
+        await new Promise(r => setTimeout(r, 20));
+      }
+      await mover.query("COMMIT");
+      const res = await pending;
+      assert.equal(res.status, 409, res.text);
+      assert.equal(await schoolOf(t), other, "the move stands");
+    } finally {
+      mover.release();
+    }
+  });
+
+  it("a manager row without membership does not count as a manager", async () => {
+    const { s, m } = await setup();
+    const stray = await user();
+    // stale: a staff row for s, but stray is not a member of s
+    await db.pool.query(`INSERT INTO school_staff (school_id, user_id, role) VALUES ($1, $2, 'manager')`, [s, stray]);
+    assert.equal((await call(server, "POST", "/school/leave", m)).status, 409, "m is still the only real manager");
+    assert.equal(await schoolOf(m), s);
+  });
 });

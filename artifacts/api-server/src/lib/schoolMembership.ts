@@ -7,7 +7,7 @@
  * RLS-deferred (lib/db rlsCoverage.test.ts), like the admin school routes.
  */
 import { db, schoolJoinRequests, schoolStaff, schools, users } from "@workspace/db";
-import { and, eq, ne, sql } from "drizzle-orm";
+import { and, eq, isNull, ne, sql } from "drizzle-orm";
 import { generateSchoolCode } from "./schoolCode.ts";
 
 export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -29,12 +29,25 @@ export async function lockSchool(tx: Tx, schoolId: string): Promise<void> {
   await tx.select({ id: schools.id }).from(schools).where(eq(schools.id, schoolId)).for("update");
 }
 
+/**
+ * The one definition of a manager: a `school_staff` row whose user is a teacher
+ * who is a member of that school now. Both checks below use it.
+ */
+function managersOf(schoolId: string) {
+  return and(
+    eq(schoolStaff.schoolId, schoolId),
+    eq(users.id, schoolStaff.userId),
+    eq(users.schoolId, schoolStaff.schoolId),
+    eq(users.role, "teacher"),
+  );
+}
+
 export async function isManagerOf(userId: string, schoolId: string, q: Q = db): Promise<boolean> {
   const rows = await q
     .select({ one: sql<number>`1` })
     .from(schoolStaff)
-    .innerJoin(users, and(eq(users.id, schoolStaff.userId), eq(users.schoolId, schoolStaff.schoolId)))
-    .where(and(eq(schoolStaff.userId, userId), eq(schoolStaff.schoolId, schoolId), eq(users.role, "teacher")))
+    .innerJoin(users, managersOf(schoolId))
+    .where(eq(schoolStaff.userId, userId))
     .limit(1);
   return rows.length > 0;
 }
@@ -43,7 +56,7 @@ export async function managerCount(q: Q, schoolId: string): Promise<number> {
   const [row] = await q
     .select({ n: sql<number>`count(*)::int` })
     .from(schoolStaff)
-    .where(eq(schoolStaff.schoolId, schoolId));
+    .innerJoin(users, managersOf(schoolId));
   return row?.n ?? 0;
 }
 
@@ -61,12 +74,22 @@ export async function setTeacherSchool(tx: Tx, teacherId: string, schoolId: stri
   await tx.update(users).set({ schoolId }).where(eq(users.id, teacherId));
 }
 
-/** The school's code, made now if it has none. */
+/**
+ * The school's code, made now if it has none. Race-safe: the new code is written
+ * only where none is stored yet, and the stored code is read back — so two first
+ * reads at once both answer the one code that stuck.
+ */
 export async function ensureJoinCode(tx: Tx, schoolId: string): Promise<string> {
   const [row] = await tx.select({ code: schools.joinCode }).from(schools).where(eq(schools.id, schoolId)).limit(1);
   if (!row) throw new SchoolRuleError(404, "Not found");
   if (row.code) return row.code;
-  return rotateJoinCode(tx, schoolId);
+  await tx
+    .update(schools)
+    .set({ joinCode: generateSchoolCode(), joinCodeRotatedAt: new Date() })
+    .where(and(eq(schools.id, schoolId), isNull(schools.joinCode)));
+  const [stored] = await tx.select({ code: schools.joinCode }).from(schools).where(eq(schools.id, schoolId)).limit(1);
+  if (!stored?.code) throw new SchoolRuleError(404, "Not found");
+  return stored.code;
 }
 
 /**
