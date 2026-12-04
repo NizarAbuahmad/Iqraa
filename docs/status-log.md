@@ -10,6 +10,94 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## The music room: engine, arts corner and Grade 4-5 rhythm activities — 2026-12-04
+
+(The date is the day this was written; set it to the merge date if the PR merges later.)
+Spec: `docs/superpowers/specs/2026-12-04-music-room-design.md`; plan:
+`docs/superpowers/plans/2026-12-04-music-room-slice-1.md`.
+
+**What changed.**
+- A music engine in `artifacts/mobile/services/music/`: every phrase is rendered at run time into one 16-bit
+  mono 22050 Hz WAV (`renderWav`), played by `playClip`; tap scoring, star thresholds and a latency calibration
+  sit beside it.
+- A sixth corner, «arts» (`constants/corners.ts`, a `music` glyph, `CornerThemeProvider` in
+  `app/curriculum/arts/_layout.tsx`), with a library tile «غرفة الموسيقى» and a hub at `/curriculum/arts`.
+- 21 activities over 7 lessons: Grade 4 lessons 1-4 and 6, Grade 5 lessons 1-2. Grade 6 has no music unit.
+  Views: echo (tap a rhythm back after a count-in), read (notation, pick the matching sound), meter (beat dots
+  in groups, shown only after the first listen). The first echo opens on a calibration; «أعد ضبط الجهاز» on the
+  echo view clears the stored latency so it runs again. A latency outside 0..300 ms is refused (the calibration
+  asks to try again; a stored one outside it is dropped on read).
+- Progress (stars per activity, calibration latency) is on the device only, under `@iqra_music_v1:<accountId>`.
+- A «ما الجديد» entry, id `music-room`, dated 2026-12-04. Usage is counted under `curriculum`.
+- No schema, API or native change; pure JS, ships over the air. The throwaway audio spike
+  (`app/dev/music-spike.tsx`) is deleted. CLAUDE.md's corner-theme bullet now says six corners, and the palette
+  guard in `cornerTheme.test.ts` (and its CLAUDE.md sentence) now covers `components/music`.
+- Final-review fixes: `TapPad` sets `delayPressIn={0}` on web; the echo arithmetic is a pure, tested `scoreEcho`
+  in `services/music/taps.ts`; Arabic number agreement for «نجمة/نجوم» and the beats word (`musicBeatsN`); the
+  hub re-reads progress on focus; the lesson's back goes `router.back()` when it can.
+
+**What was verified.**
+- `pnpm run typecheck` (whole monorepo; mobile re-run after the last fix), lib/curriculum `test` (948/948) and
+  `verify` (0 errors), api-server `build` + `test` (3137/3137, 0 skipped).
+- The FULL mobile suite at e984707, run end to end: 9816 tests, 9806 pass, 0 fail, 10 skipped/todo. After the
+  final-review fixes: 9824 tests, 9814 pass, 0 fail, 10 skipped (run on the working tree, before the commits; the
+  doc-only commit changes no code).
+- Final-review fixes, by unit test (`musicTaps`, `musicProgress`, `i18n`, `cornerTheme`): the latency clamp
+  (-1, 301, NaN refused; 0 and 300 kept), `clearLatency`, `scoreEcho` (latency subtracted, count-in taps dropped,
+  a tap outside tolerance a miss, a doubled tap an extra) and the Arabic agreement («0 من 12 نجمة», «نبضتان»).
+  `designScale` is at 324 fonts / 336 radii / spacing 1369 of 1369: no new off-scale value.
+- A browser pass on the built web bundle with a stubbed Grade 4 student (no API or database), at 390x844
+  light-ar, 390x844 dark-en, 1280x800 light-en and 1280x800 dark-ar: the library tile opens the hub; grade
+  chips, real lesson titles in both languages and the stars line show (then «0 من 12 نجوم»; the agreement is fixed since); notation runs
+  left-to-right with the time signature at the left; `[half, half]` draws two hollow heads with stems; Listen
+  enables the choices, a wrong pick greys out and a right one shows «أحسنت!» and «التالي»; the meter dots
+  light in sequence in groups; the first echo opens on calibration and a stored latency skips it next time;
+  echo scored "2 of 2" for taps aligned to the count-in and "0 of 2" for none. No console errors from the room.
+- Audio on web: `renderWav()` output as a Blob URL in `new Audio(...)` in headless Chromium reached
+  `canplaythrough` with no error (3.198 s, `play()` resolved).
+
+**What was NOT verified.**
+- Native playback on Android and iOS. The spike gate (plan Task 4 Step 6) can no longer be run, because
+  `app/dev/music-spike.tsx` is deleted; the real-phone checklist (plan Task 9 Step 3) replaces it and is UNRUN
+  until the owner runs it on a phone. The checklist: (a) calibration completes; (b) a
+  rhythm-read plays, with two quarter notes clearly two notes; (c) an echo activity: tap it accurately and see
+  3 stars, then tap badly and see fewer; (d) iOS silent switch on, sound still plays; (e) start Quran audio,
+  then the music: only one plays; (f) Bluetooth earbuds: use «أعد ضبط الجهاز» to calibrate again (the action now
+  exists) and tap, and note whether stars still follow accuracy; (g) native load timing: the delay is measured once,
+  on the 4.5 s calibration clip, and may differ from the delay on the short echo clips, so compare them; (h)
+  two-finger fast tapping: `Pressable` handles one touch at a time, so alternating-finger sixteenths may lose
+  taps on web and native.
+- Tap feel and latency on a real device. A real bug was found on web: react-native-web's `Pressable` delays
+  `onPressIn` by 50 ms, so a tap that ended sooner never fired it (a zero-duration Playwright press did not
+  register, an 80 ms hold did). `TapPad` now sets `delayPressIn={0}` (react-native-web's prop; native's default
+  is already 0). It was fixed but NOT re-run on a device or in a browser after the change.
+- Notation against the book's own pages: not compared (book pictures come from the API/CDN, unreachable
+  here); judged by eye only. Eighth, sixteenth and whole screenshots were captured for someone to compare;
+  the quarter, eighth and sixteenth rests are simple strokes.
+- A teacher account was not driven (the room is the same route for a student).
+- No activity answer was checked against the book's own exercises. Tolerances (`toleranceFor`) and the
+  tempos in `activities.ts` are first guesses, to be tuned from the phone reports.
+
+**Known limits.**
+- Grade 6 has no music unit. Grades 1-3 and 7-10, staff reading, Arabic rhythm cycles, instruments and forms are
+  later slices.
+- Progress does not follow a user to a new device. An unreadable store shows 0 stars.
+- Rhythm-read has no visual twin and `BarNotation`'s `active` highlight is unused, so rhythm-read and echo are
+  listening-first: a deaf student cannot do them. Meter-id shows its beat grouping only after the first listen
+  (a neutral row of twelve dots before it, so the count gives nothing away); that is a deliberate design call,
+  flagged for the owner.
+- Lessons the spec lists for Grades 4-5 that this slice does not cover: Grade 4 u2_l5 (staff, treble clef, slice
+  3), Grade 5 u2_l3 (late accent) and Grade 5 u2_l6 (two-line reading). The hub text «الدروس المتاحة الآن للصفين
+  الرابع والخامس» means this slice's lessons, not whole grades.
+- Calibration uses six clicks (the spec said four), and progress is stored per activity without a last-played
+  date (the spec said per lesson, with a date).
+
+**A process lesson.** Earlier task reports called three mobile test failures (ariaState, and the font-size and
+radius ceilings in designScale) "pre-existing"; they were checked by stashing, which removed only uncommitted
+work. They were ours (`ActionButton`, `TapPad`, the hub), and the controller caught it from CI. Measured
+against `origin/main` the ceilings are 324 and 336 and the tests pass there; fixed in e984707. A "baseline"
+claim counts only when reproduced on `origin/main`.
+
 ## Physics book figures can carry a teacher-approved explanation (PR 1: code and drafts) — 2026-11-27
 
 A Grade 10 physics book figure on a slide is a picture with a caption. This change lets a figure carry an

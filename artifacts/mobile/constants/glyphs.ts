@@ -1,8 +1,8 @@
 /**
- * Iqraa's own icons: twenty drawings for the things a teacher meets most (the
+ * Iqraa's own icons: twenty-one drawings for the things a teacher meets most (the
  * five prep tools, homework, assessments, the class challenge, classes, the
- * library, messages, the five corners and the tab bar's Today, Ask, Tools and
- * Profile). The first sixteen were approved 2026-10-23 from the review sheet,
+ * library, messages, the five corners, the music note (the arts corner) and the
+ * tab bar's Today, Ask, Tools and Profile). The first sixteen were approved 2026-10-23 from the review sheet,
  * the tab four the same day; until then each was a stock Ionicons glyph shared
  * with every other app.
  *
@@ -160,6 +160,14 @@ export const GLYPHS = {
       { el: 'path', d: 'M7.6 10.5v3M6.1 12h3' },
       { el: 'circle', role: 'solid', cx: 15.6, cy: 11, r: 0.95 },
       { el: 'circle', role: 'solid', cx: 17.7, cy: 13.1, r: 0.95 },
+    ],
+  },
+  music: {
+    parts: [
+      { el: 'circle', role: 'tinted', cx: 6.5, cy: 17.5, r: 2.8 },
+      { el: 'circle', role: 'tinted', cx: 15.5, cy: 15.5, r: 2.8 },
+      { el: 'path', d: 'M9.3 17.5V6.2l9-2v11.3' },
+      { el: 'path', d: 'M9.3 9.6l9-2' },
     ],
   },
   today: {

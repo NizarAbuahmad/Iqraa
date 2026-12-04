@@ -16,10 +16,10 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ids = Object.keys(GLYPHS) as GlyphId[];
 const def = (id: GlyphId): GlyphDef => GLYPHS[id];
 
-test('the set is the twenty that were approved', () => {
+test('the set is the twenty that were approved, plus the music note added with the arts corner', () => {
   assert.deepEqual([...ids].sort(), [
     'activity', 'ask', 'challenge', 'classes', 'english', 'evaluations', 'games', 'homework', 'lab',
-    'lesson-plan', 'library', 'math', 'messages', 'profile', 'quiz', 'quran', 'slides', 'today', 'tools', 'worksheet',
+    'lesson-plan', 'library', 'math', 'messages', 'music', 'profile', 'quiz', 'quran', 'slides', 'today', 'tools', 'worksheet',
   ]);
   assert.equal(GLYPH_VIEWBOX, 24);
   assert.equal(GLYPH_STROKE, 1.75);
