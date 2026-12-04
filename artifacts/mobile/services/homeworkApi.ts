@@ -134,6 +134,8 @@ export interface NewHomework {
   shareToChat?: boolean;
   /** Students hand it in as a project (photos and a note) instead of ticking it. */
   requiresSubmission?: boolean;
+  /** «تغذية راجعة فورية» for the linked exam; the server defaults it ON when absent. */
+  instantFeedback?: boolean;
 }
 
 /**
@@ -149,6 +151,8 @@ export interface HomeworkPatch {
   resources?: object[];
   /** Refused with 409 `submission_locked` once any student has a tick or project work (`TeacherHomework.requiresSubmissionLocked`). */
   requiresSubmission?: boolean;
+  /** Sets the linked exam's «تغذية راجعة فورية» (`instantFeedbackPatch` says when to send it). */
+  instantFeedback?: boolean;
 }
 
 export async function listClassHomework(classId: string): Promise<TeacherHomeworkList> {
