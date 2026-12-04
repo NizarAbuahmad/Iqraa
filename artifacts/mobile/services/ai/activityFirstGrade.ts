@@ -382,6 +382,84 @@ function oneLesson(id: ActivityBlueprintId, ctx: FirstGradeActivityContext): Act
           : 'The examples the teams got wrong are the ones I go over with the class next lesson.',
       };
     }
+    // The speaking formats (2026-12-04), as a young child does them: no drawn
+    // sides or judges, no secret written cards, no cue card — the same line
+    // the live prompt carries (`SPEAKING_AR` in the API's `firstGrade.ts`).
+    case 'debate':
+      return {
+        titleSuffix: ar ? 'ركنا الرأي' : 'Two corners',
+        groupSize: ar ? 'الصف كله في ركنين من الغرفة' : 'The whole class, in two corners of the room',
+        objective: ar ? `أن يختار الطفل بين أمرين من «${t}» ويقول سببًا بجملة تبدأ بـ«لأنّ»` : `Each child chooses between two things from “${t}” and gives a reason starting “Because…”`,
+        materials: [...materials, ar ? 'صورتان كبيرتان، واحدة في كل ركن من الصف' : 'Two large pictures, one in each corner of the room'],
+        steps: mk(ar ? [
+          ['خياران', `${c.show.ar}\nثم سأعلّق صورتين من الدرس في ركنين، وأسأل: «أيّ الصورتين تختار؟ ولماذا؟»`],
+          ['اذهب إلى ركنك', 'يمشي كل طفل بهدوء إلى ركن الصورة التي يختارها. سأعدّ الأطفال في كل ركن بصوت عالٍ مع الصف.'],
+          ['أختار… لأنّ…', `أعطي الكلمة لطفلين أو ثلاثة من كل ركن بالتناوب، ويقول كل منهم «أختار… لأنّ…»، ويستمع الركن الآخر دون مقاطعة.`],
+          ['من غيّر ركنه؟', 'أسأل: «من سمع سببًا جعله يغيّر رأيه؟» ويمشي من يريد إلى الركن الآخر، ثم أشكر الركنين وأقول ما تعلّمناه بجملة يردّدها الأطفال.'],
+        ] : [
+          ['Two choices', `${c.show.en}\nThen I will hang two pictures from the lesson in two corners and ask: “Which picture do you choose, and why?”`],
+          ['Go to your corner', 'Each child walks calmly to the corner of the picture they choose. I count the children in each corner aloud with the class.'],
+          ['I choose… because…', `I give the turn to two or three children from each corner in turn; each says “I choose… because…”, and the other corner listens without interrupting.`],
+          ['Who changed corners?', 'I ask: “Who heard a reason that changed their mind?” and anyone who wants walks to the other corner; then I thank both corners and say what we learned in one sentence the children repeat.'],
+        ], [3, 2, 5, 2]),
+        teacherTips: [tip(1), ar ? 'لا يوجد ركن خاطئ: أمدح السبب الذي يقوله الطفل، لا الركن الذي اختاره.' : 'There is no wrong corner: I praise the reason a child gives, not the corner they chose.'],
+        differentiation: ar
+          ? 'دعم: أبدأ الجملة للطفل المتردّد («أختار هذه لأنّ…») ليكملها بكلمة. تحدٍّ: يعيد طفل متمكّن سبب زميله من الركن الآخر قبل أن يقول سببه.'
+          : 'Support: I start the sentence for a hesitant child (“I choose this because…”) and they finish it with a word. Challenge: a confident child repeats a reason from the other corner before giving their own.',
+        assessment: ar
+          ? 'أسجّل في قائمة الصف من قال سببًا بـ«لأنّ»، ومن غيّر ركنه بعد أن سمع زميله.'
+          : 'I note on the class list who gave a reason with “because”, and who changed corners after hearing a classmate.',
+      };
+    case 'role-play':
+      return {
+        titleSuffix: ar ? 'نمثّل ونتّفق' : 'Act it out and agree',
+        groupSize: ar ? 'ثنائيات، طفل في كل دور' : 'Pairs, one child in each role',
+        objective: ar ? `أن يمثّل الأطفال موقفًا قصيرًا بكلمات «${t}» ويتّفقوا على حل بالكلام` : `Children act out a short scene with the words of “${t}” and agree on a solution by talking`,
+        materials: [...materials, ar ? 'قبعة أو بطاقة مصوّرة لكل دور (بائع ومشترٍ)' : 'A hat or picture card for each role (seller and buyer)'],
+        steps: mk(ar ? [
+          ['أمثّل أمامكم', 'سأمثّل المشهد مع طفل أمام الصف: أنا البائع في «سوق الصف» وعندي أشياء من الدرس، والطفل مشترٍ يطلبها باسمها.'],
+          ['نمثّل في ثنائيات', `يأخذ كل ثنائي دوري البائع والمشتري، ويطلب المشتري كل شيء باسمه من الدرس، ولا يعطيه البائع إلا ما سمّاه صحيحًا. يتبادلان الدورين عند صفّارتي.`],
+          ['نتّفق', 'سأعطي كل ثنائي عددًا من الأشياء لا يكفي ليأخذ كل طفل ما يريد، ويتّفقان بالكلام: «أنا آخذ… وأنت تأخذ…»، ثم يقولان اتفاقهما لي.'],
+          ['ماذا اتفقتم؟', 'يقف ثنائيان أو ثلاثة ويقولون كيف اتفقوا، ونصفّق لكل اتفاق فيه الطرفان راضيان.'],
+        ] : [
+          ['I act it out for you', 'I will act the scene with one child in front of the class: I am the seller in the “class market” with things from the lesson, and the child is a buyer who asks for them by name.'],
+          ['We act in pairs', `Each pair takes the seller and buyer roles, and the buyer asks for each thing by its name from the lesson; the seller hands over only what was named correctly. They swap roles at my whistle.`],
+          ['We agree', 'I give each pair too few things for each child to have everything they want, and they agree by talking: “I take… and you take…”, then tell me their agreement.'],
+          ['What did you agree?', 'Two or three pairs stand and say how they agreed, and we clap for every agreement both children are happy with.'],
+        ], [3, 4, 3, 2]),
+        teacherTips: [tip(0), ar ? 'أمدح الطفل الذي يسأل زميله «ماذا تريد أنت؟» قبل أن يقرّر.' : 'I praise a child who asks their partner “What do you want?” before deciding.'],
+        differentiation: ar
+          ? 'دعم: أعطي الطفل جملة جاهزة يكرّرها («أريد… من فضلك»). تحدٍّ: يضيف الطفل المتمكّن شيئًا ثالثًا يقترحه حتى يرضى الاثنان.'
+          : 'Support: I give the child a ready sentence to repeat (“I would like… please”). Challenge: a confident child suggests a third thing so both are happy.',
+        assessment: ar
+          ? 'أمرّ على الثنائيات وأسجّل من استعمل كلمات الدرس في دوره، ومن وصل مع زميله إلى اتفاق بالكلام.'
+          : 'I visit the pairs and note who used the lesson’s words in their role, and who reached an agreement with their partner by talking.',
+      };
+    case 'presentation':
+      return {
+        titleSuffix: ar ? 'أُري وأقول' : 'Show and tell',
+        groupSize: ar ? 'مجموعات من 4، ثم بعض الأطفال أمام الصف' : 'Groups of 4, then a few children in front of the class',
+        objective: ar ? `أن يقف الطفل أمام زملائه ويُريهم شيئًا من «${t}» ويقول عنه كلمة أو جملة قصيرة` : `Each child stands in front of classmates, shows something from “${t}” and says a word or a short sentence about it`,
+        materials: [...materials, ar ? 'شيء أو صورة من الدرس لكل طفل' : 'An object or picture from the lesson for each child'],
+        steps: mk(ar ? [
+          ['أُريكم أولًا', 'سأقف أمام الصف وأرفع شيئًا من الدرس، وأقول جملة عنه وأنا أنظر إلى الأطفال وبصوت واضح: «هذا… وهو…».'],
+          ['اختر شيئك', 'يختار كل طفل شيئًا أو صورة من الدرس، ويهمس بجملته لزميله مرة واحدة ليتدرّب.'],
+          ['أُري وأقول في المجموعة', `يقف كل طفل في مجموعته بدوره، ويرفع شيئه ويقول عنه كلمة أو جملة، وتصفّق المجموعة له.`],
+          ['أمام الصف', 'يقف ثلاثة أو أربعة أطفال أمام الصف كله ويُرون أشياءهم، وأسأل كل واحد سؤالًا قصيرًا، ونصفّق لكل متحدث.'],
+        ] : [
+          ['I show you first', 'I will stand in front of the class, hold up something from the lesson and say a sentence about it, looking at the children and speaking clearly: “This is… and it…”.'],
+          ['Choose your thing', 'Each child chooses an object or picture from the lesson and whispers their sentence to a classmate once to practise.'],
+          ['Show and tell in the group', `Each child stands in turn in their group, holds up their thing and says a word or a sentence about it, and the group claps.`],
+          ['In front of the class', 'Three or four children stand in front of the whole class and show their things; I ask each a short question, and we clap for every speaker.'],
+        ], [2, 2, 5, 3]),
+        teacherTips: [tip(2), ar ? 'أذكّر المتحدث بأمرين فقط: «ارفع صوتك» و«انظر إلى أصدقائك».' : 'I remind the speaker of two things only: “speak up” and “look at your friends”.'],
+        differentiation: ar
+          ? 'دعم: يقول الطفل الخجول جملته في مجموعته فقط، ويمكنه أن يقف بجانب زميل. تحدٍّ: يقول الطفل المتمكّن جملتين ويجيب عن سؤال من زميل.'
+          : 'Support: a shy child speaks in their group only, and may stand next to a friend. Challenge: a confident child says two sentences and answers a classmate’s question.',
+        assessment: ar
+          ? 'أسجّل في قائمة الصف من وقف وتكلّم بصوت مسموع، ومن قال جملة صحيحة عن شيء من الدرس.'
+          : 'I note on the class list who stood and spoke audibly, and who said a correct sentence about something from the lesson.',
+      };
     case 'warmup':
     default:
       if (ctx.revision) {

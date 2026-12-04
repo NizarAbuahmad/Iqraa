@@ -693,6 +693,7 @@ export default function ActivityScreen() {
           materialType="activity"
           toolId="activity"
           topic={scope.topic}
+          lessonId={scope.lesson?.id}
           // Its chips open other tools with this label as a bare topic they re-ground.
           hideRelated={wideFrozen !== null}
         />

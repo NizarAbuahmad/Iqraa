@@ -18,7 +18,7 @@ import assert from "node:assert/strict";
 
 import { activityPromptAr, activityPromptEn } from "../prompts.ts";
 
-const FORMATS = ["individual", "group", "discussion", "hands-on", "game"] as const;
+const FORMATS = ["individual", "group", "discussion", "hands-on", "game", "debate", "role-play", "presentation"] as const;
 
 const baseBody = {
   subject: "الرياضيات",
@@ -32,7 +32,7 @@ describe("activity prompts differ per format", () => {
     { name: "ar", fn: activityPromptAr },
     { name: "en", fn: activityPromptEn },
   ]) {
-    it(`${build.name}: all five formats produce different prompts`, () => {
+    it(`${build.name}: every format produces a different prompt`, () => {
       const prompts = FORMATS.map(activityType => build.fn({ ...baseBody, activityType }));
       assert.equal(
         new Set(prompts).size,
@@ -119,6 +119,27 @@ describe("each format's clause names what that format requires", () => {
     const en = activityPromptEn({ ...baseBody, activityType: "game" });
     for (const re of [/قواعد/, /جولتين/, /لوحة نتائج/, /شرط فوز/]) assert.match(ar, re);
     for (const re of [/rules/i, /two rounds/i, /scoreboard/i, /win condition/i]) assert.match(en, re);
+  });
+
+  it("debate demands drawn sides, fixed turns and judging by criteria", () => {
+    const ar = activityPromptAr({ ...baseBody, activityType: "debate" });
+    const en = activityPromptEn({ ...baseBody, activityType: "debate" });
+    for (const re of [/بالقرعة/, /متحدث افتتاح/, /متحدث رد/, /لجنة تحكيم/, /يرى هذا الصف أن/, /مناظرة/]) assert.match(ar, re);
+    for (const re of [/drawing lots/i, /rebuttal/i, /judging panel/i, /This class believes that/, /Forbidden: a vote on personal opinion/]) assert.match(en, re);
+  });
+
+  it("role-play demands secret conflicting cards, an observer and a written agreement — and no winner", () => {
+    const ar = activityPromptAr({ ...baseBody, activityType: "role-play" });
+    const en = activityPromptEn({ ...baseBody, activityType: "role-play" });
+    for (const re of [/سرّيتين/, /مراقب/, /اتفاقًا مكتوبًا/, /لا تنازل بلا مقابل/, /ممنوع: النقاط والفائز/]) assert.match(ar, re);
+    for (const re of [/secret/i, /observer/i, /written, signed agreement/i, /no concession without something in return/i, /Forbidden: points, a winner/]) assert.match(en, re);
+  });
+
+  it("presentation demands criteria, a topic per speaker, rehearsal and small circles", () => {
+    const ar = activityPromptAr({ ...baseBody, activityType: "presentation" });
+    const en = activityPromptEn({ ...baseBody, activityType: "presentation" });
+    for (const re of [/معايير عرض معلنة/, /محورًا مختلفًا/, /تدريبًا ثنائيًا/, /دوائر صغيرة/, /بطاقة إلقاء/]) assert.match(ar, re);
+    for (const re of [/criteria announced before preparation/i, /different topic/i, /paired rehearsal/i, /small circles/i, /cue card/i]) assert.match(en, re);
   });
 
   it("warm-up forbids teaching the new content", () => {
