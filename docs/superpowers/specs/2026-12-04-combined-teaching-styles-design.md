@@ -169,5 +169,13 @@ named; it is not part of this change.
   (`lessonPlanRevision.ts`) have their own per-style prose and know no blend:
   they use the blend's **first** style. A known limit, recorded not fixed.
 - Pool fragmentation: 5 keys instead of 3; acceptable.
-- Not yet checked: whether the saved plan in the workspace stores the style
-  string beyond what the request carries.
+- Saved plans: the workspace's reopen path spreads the saved `formState` into
+  the route params, so `styleBlend` round-trips; an old saved plan has no
+  `styleBlend` and opens as its single style (checked in the task review).
+- Built, not as first drawn: `LessonPrepPanel` carries the same chips and
+  tapping rules (shared helper) but not the hint / sequence line, which only the
+  lesson-plan screen shows. A blend's «materials» is the union of the two styles'
+  lists deduped by exact text, so near-duplicates («الكتاب المدرسي» and
+  «الكتاب المدرسي (يُفتح بعد الاستكشاف…)») can both appear. The live clauses and
+  the offline blueprints are written separately for the same two sequences and
+  must be changed together.
