@@ -48,7 +48,7 @@ describeDb("a teacher joining and leaving a school", () => {
   });
 
   it("a code makes a request, and the request grants no membership", async () => {
-    const s = await school("ABCDEFGH");
+    await school("ABCDEFGH");
     const t = await user();
     const res = await call(server, "POST", "/school/join", t, { code: "abcd-efgh" });
     assert.equal(res.status, 201, res.text);
@@ -59,7 +59,6 @@ describeDb("a teacher joining and leaving a school", () => {
     assert.equal(me.json.school, null);
     assert.equal(me.json.pending.schoolName, "مدرسة");
     assert.deepEqual(me.json.managesSchoolIds, []);
-    void s;
   });
 
   it("asking again for the same school is not a second request", async () => {
@@ -137,6 +136,58 @@ describeDb("a teacher joining and leaving a school", () => {
     assert.equal((await call(server, "POST", "/school/leave", a)).status, 200);
     const rows = await db.pool.query(`SELECT 1 FROM school_staff WHERE user_id = $1`, [a]);
     assert.equal(rows.rowCount, 0);
+  });
+
+  it("leaving clears a pending request too", async () => {
+    const s = await school("ABCDEFH3");
+    await school("ABCDEFH4");
+    const t = await user();
+    await db.pool.query(`UPDATE users SET school_id = $2 WHERE id = $1`, [t, s]);
+    await db.pool.query(
+      `INSERT INTO school_join_requests (school_id, teacher_id) SELECT id, $1 FROM schools WHERE join_code = 'ABCDEFH4'`,
+      [t],
+    );
+    assert.equal((await call(server, "POST", "/school/leave", t)).status, 200);
+    assert.equal(await pendingCount(t), 0);
+  });
+
+  it("two managers leaving at once cannot both succeed", async () => {
+    const s = await school("ABCDEFH5");
+    const a = await user();
+    const b = await user();
+    await makeManager(a, s);
+    await makeManager(b, s);
+    const [ra, rb] = await Promise.all([
+      call(server, "POST", "/school/leave", a),
+      call(server, "POST", "/school/leave", b),
+    ]);
+    assert.deepEqual([ra.status, rb.status].sort(), [200, 409]);
+    const n = await db.pool.query(`SELECT 1 FROM school_staff WHERE school_id = $1`, [s]);
+    assert.equal(n.rowCount, 1);
+  });
+
+  it("concurrent identical join requests make one request and no 500", async () => {
+    await school("ABCDEFH6");
+    const t = await user();
+    const rs = await Promise.all([1, 2, 3].map(() => call(server, "POST", "/school/join", t, { code: "ABCDEFH6" })));
+    for (const r of rs) assert.ok(r.status === 200 || r.status === 201, r.text);
+    assert.equal(await pendingCount(t), 1);
+  });
+
+  it("leaving drops every manager row, a stale one for another school included", async () => {
+    const a = await school("ABCDEFH7");
+    const b = await school("ABCDEFH8");
+    const t = await user();
+    const keeper = await user();
+    await makeManager(keeper, a);
+    await makeManager(t, a);
+    await db.pool.query(`INSERT INTO school_staff (school_id, user_id, role) VALUES ($1, $2, 'manager')`, [b, t]);
+    await db.pool.query(`INSERT INTO school_staff (school_id, user_id, role) VALUES ($1, $2, 'manager')`, [b, keeper]);
+    assert.equal((await call(server, "POST", "/school/leave", t)).status, 200);
+    const mine = await db.pool.query(`SELECT 1 FROM school_staff WHERE user_id = $1`, [t]);
+    assert.equal(mine.rowCount, 0);
+    const theirs = await db.pool.query(`SELECT 1 FROM school_staff WHERE user_id = $1`, [keeper]);
+    assert.equal(theirs.rowCount, 2, "other users' rows are untouched");
   });
 
   it("leaving when in no school is refused", async () => {

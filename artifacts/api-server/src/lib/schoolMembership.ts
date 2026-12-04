@@ -20,6 +20,15 @@ export class SchoolRuleError extends Error {
   }
 }
 
+/**
+ * Serialise changes to one school's managers: take the school row's lock for the
+ * rest of the transaction, before counting managers. Without it two managers
+ * leaving (or being demoted) at once can both see "two left" and strand the school.
+ */
+export async function lockSchool(tx: Tx, schoolId: string): Promise<void> {
+  await tx.select({ id: schools.id }).from(schools).where(eq(schools.id, schoolId)).for("update");
+}
+
 export async function isManagerOf(userId: string, schoolId: string, q: Q = db): Promise<boolean> {
   const rows = await q
     .select({ one: sql<number>`1` })

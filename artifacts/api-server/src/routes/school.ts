@@ -12,7 +12,7 @@ import { eq } from "drizzle-orm";
 import { authMiddleware, requireRole, TEACHER_ROLES, type AuthenticatedRequest } from "../middlewares/auth.js";
 import { logger } from "../lib/logger.js";
 import { normalizeSchoolCode } from "../lib/schoolCode.js";
-import { SchoolRuleError, managerCount, setTeacherSchool, isManagerOf } from "../lib/schoolMembership.js";
+import { SchoolRuleError, lockSchool, managerCount, setTeacherSchool, isManagerOf } from "../lib/schoolMembership.js";
 
 const router = Router();
 
@@ -75,8 +75,20 @@ router.post("/school/join", async (req: AuthenticatedRequest, res) => {
         .limit(1);
       if (open && open.schoolId !== school.id) throw new SchoolRuleError(409, "Cancel your request to the other school first");
       if (open) return "same" as const;
-      await tx.insert(schoolJoinRequests).values({ schoolId: school.id, teacherId: uid });
-      return "created" as const;
+      // teacher_id is unique: a concurrent identical request inserts nothing here.
+      const inserted = await tx
+        .insert(schoolJoinRequests)
+        .values({ schoolId: school.id, teacherId: uid })
+        .onConflictDoNothing()
+        .returning({ id: schoolJoinRequests.id });
+      if (inserted.length > 0) return "created" as const;
+      const [now] = await tx
+        .select({ schoolId: schoolJoinRequests.schoolId })
+        .from(schoolJoinRequests)
+        .where(eq(schoolJoinRequests.teacherId, uid))
+        .limit(1);
+      if (now && now.schoolId !== school.id) throw new SchoolRuleError(409, "Cancel your request to the other school first");
+      return "same" as const;
     });
 
     logger.info({ actorId: uid, outcome }, "school join requested");
@@ -103,6 +115,7 @@ router.post("/school/leave", async (req: AuthenticatedRequest, res) => {
     await db.transaction(async tx => {
       const [me] = await tx.select({ schoolId: users.schoolId }).from(users).where(eq(users.id, uid)).limit(1);
       if (!me?.schoolId) throw new SchoolRuleError(409, "You are not in a school");
+      await lockSchool(tx, me.schoolId);
       if ((await isManagerOf(uid, me.schoolId, tx)) && (await managerCount(tx, me.schoolId)) <= 1) {
         throw new SchoolRuleError(409, "Name another manager before you leave");
       }
