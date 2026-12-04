@@ -105,7 +105,7 @@ describe("diagnoseObjective — a normal call", () => {
     assert.equal(q.sat, 9);
   });
 
-  it("drops an invented question id and keeps the real one without text if the model skipped it", async () => {
+  it("a reply naming only an invented question id is bad_reply", async () => {
     const t = tallyOf({ a: 2, b: 6 }, 8);
     const invented = deps({ reply: JSON.stringify({ questions: [good("invented")] }) });
     const r = await diagnoseObjective(args(t), invented);
@@ -168,5 +168,43 @@ describe("the cache", () => {
     await diagnoseObjective(args(tallyOf({ a: 2, b: 6 }, 8)), d);
     await diagnoseObjective(args(tallyOf({ a: 2, b: 6 }, 8)), d);
     assert.equal(d.calls.length, 2);
+  });
+
+  it("a changed count on an UNFLAGGED question misses the cache", async () => {
+    const cache = createDiagnoseCache();
+    const d = deps({ cache, reply: JSON.stringify({ questions: [good("q1")] }) });
+    const two = (q2: Record<string, number>) =>
+      tallyClass([question("q1"), question("q2")], [...answers("q1", { a: 2, b: 6 }), ...answers("q2", q2)], 8);
+    await diagnoseObjective(args(two({ a: 8 })), d);
+    await diagnoseObjective(args(two({ a: 7, c: 1 })), d);
+    assert.equal(d.calls.length, 2);
+  });
+
+  it("a changed stem with equal counts misses the cache", async () => {
+    const cache = createDiagnoseCache();
+    const d = deps({ cache });
+    await diagnoseObjective(args(tallyOf({ a: 2, b: 6 }, 8)), d);
+    const q: TallyQuestion = { ...question("q1"), body: { ...question("q1").body, stem: "edited stem" } };
+    await diagnoseObjective(args(tallyClass([q], answers("q1", { a: 2, b: 6 }), 8)), d);
+    assert.equal(d.calls.length, 2);
+  });
+
+  it("a primed cache does not bypass the flag", async () => {
+    const cache = createDiagnoseCache();
+    await diagnoseObjective(args(tallyOf({ a: 2, b: 6 }, 8)), deps({ cache }));
+    const r = await diagnoseObjective(args(tallyOf({ a: 2, b: 6 }, 8)), deps({ cache, enabled: () => false }));
+    assert.equal(r.status, "unavailable");
+    assert.equal(r.status === "unavailable" && r.reason, "disabled");
+    assert.ok(r.questions.every(q => !("diagnosis" in q)));
+  });
+
+  it("a hit returns a copy: mutating it does not change the cache", async () => {
+    const cache = createDiagnoseCache();
+    const d = deps({ cache });
+    await diagnoseObjective(args(tallyOf({ a: 2, b: 6 }, 8)), d);
+    const first = await diagnoseObjective(args(tallyOf({ a: 2, b: 6 }, 8)), d);
+    if (first.status === "ok") first.questions[0]!.diagnosis = null;
+    const second = await diagnoseObjective(args(tallyOf({ a: 2, b: 6 }, 8)), d);
+    assert.deepEqual(second.status === "ok" && second.questions[0]!.diagnosis, good("q1"));
   });
 });

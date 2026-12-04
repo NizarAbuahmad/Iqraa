@@ -100,12 +100,22 @@ export interface DiagnoseArgs {
   tally: ClassTally;
 }
 
-function cacheKey(args: DiagnoseArgs, flagged: readonly QuestionTally[]): string {
+/**
+ * Everything that shapes the prompt or the returned object goes in: the cached
+ * value is built over all of the objective's tallies, not only the flagged
+ * ones, so a change to any question, or to the wording sent, must miss.
+ */
+function cacheKey(args: DiagnoseArgs, tallies: readonly QuestionTally[]): string {
   const material = JSON.stringify([
     args.evaluationId,
     args.objectiveId,
     args.lang,
-    flagged.map(q => [q.questionId, q.sat, q.unanswered, q.options.map(o => [o.id, o.count])]),
+    args.objectiveTitle,
+    args.gradeId,
+    args.subjectId,
+    args.tally.classPapers,
+    args.tally.classBigEnough,
+    tallies,
   ]);
   return createHash("sha256").update(material).digest("hex");
 }
@@ -128,12 +138,12 @@ export async function diagnoseObjective(args: DiagnoseArgs, deps: DiagnoseDeps):
   const withText = (byId: Map<string, QuestionDiagnosis>): DiagnosedQuestion[] =>
     tallies.map(q => ({ ...q, diagnosis: byId.get(q.questionId) ?? null }));
 
-  const key = cacheKey(args, flagged);
+  const key = cacheKey(args, tallies);
   const hit = deps.cache?.get(key);
   if (hit) {
     return {
       status: "ok",
-      questions: hit.questions,
+      questions: structuredClone(hit.questions),
       promptVersion: DIAGNOSE_PROMPT_VERSION,
       model: hit.model,
       generatedBy: "ai",
@@ -172,7 +182,7 @@ export async function diagnoseObjective(args: DiagnoseArgs, deps: DiagnoseDeps):
   if (parsed.length === 0) return unavailable("bad_reply");
 
   const questions = withText(new Map(parsed.map(d => [d.questionId, d])));
-  deps.cache?.set(key, { questions, model: completion.model });
+  deps.cache?.set(key, { questions: structuredClone(questions), model: completion.model });
   return {
     status: "ok",
     questions,
