@@ -20,7 +20,7 @@ const PAD_R = 10;
 const H = 84;
 const LINE = 54;
 
-function Symbol({ e, cx, ink }: { e: RhythmEvent; cx: number; ink: string }) {
+function NoteSymbol({ e, cx, ink }: { e: RhythmEvent; cx: number; ink: string }) {
   if (e.rest) {
     switch (e.value) {
       case 'half':
@@ -73,7 +73,7 @@ export function BarNotation({ bar, sig, active = -1, label }: { bar: Bar; sig: T
     return (
       <React.Fragment key={i}>
         {i === active ? <Rect x={cx - 12} y={8} width={26} height={H - 16} rx={8} fill={colors.selected} /> : null}
-        <Symbol e={e} cx={cx} ink={ink} />
+        <NoteSymbol e={e} cx={cx} ink={ink} />
       </React.Fragment>
     );
   });

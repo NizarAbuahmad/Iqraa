@@ -23,18 +23,32 @@ export function CalibrateView({ onDone }: { onDone: (latencyMs: number) => void 
   const taps = useRef<number[]>([]);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const beat = useBeatPulse(startedAt, beatMs(TEMPO), CLICKS);
-  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); stopClip(); }, []);
+  const busy = useRef(false);
+  const gen = useRef(0);
+  useEffect(() => () => {
+    gen.current++;
+    busy.current = false;
+    if (timer.current) clearTimeout(timer.current);
+    stopClip();
+  }, []);
 
   const run = async () => {
+    if (busy.current) return;
+    busy.current = true;
+    const g = ++gen.current;
+    if (timer.current) clearTimeout(timer.current);
     taps.current = [];
     const t0 = await playEvents(clicks.events);
+    if (g !== gen.current) return;
     if (t0 === null) {
+      busy.current = false;
       setState('nosound');
       return;
     }
     setStartedAt(t0);
     setState('running');
     timer.current = setTimeout(() => {
+      busy.current = false;
       const offset = calibrationOffset(clicks.onsetsMs, taps.current);
       setStartedAt(null);
       if (offset === null) setState('retry');

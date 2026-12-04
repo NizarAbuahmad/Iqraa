@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import type { MeterIdActivity } from '@workspace/curriculum/music';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
 import { useBeatPulse } from '@/hooks/useBeatPulse';
 import { beatMs, meterPhrase } from '@/services/music/phrases';
-import { playEvents } from '@/services/music/playClip';
+import { playEvents, stopClip } from '@/services/music/playClip';
 import { starsForAttempts, type Stars } from '@/services/music/taps';
 import { ActionButton } from './ActionButton';
 import { BeatDots } from './BeatDots';
@@ -22,10 +22,32 @@ export function MeterIdView({ activity, onDone }: { activity: MeterIdActivity; o
   const [wrong, setWrong] = useState<number[]>([]);
   const [attempts, setAttempts] = useState(0);
   const [solved, setSolved] = useState(false);
+  const [pending, setPending] = useState(false);
+  const gen = useRef(0);
   const beat = useBeatPulse(startedAt, beatMs(activity.tempo), activity.beats * 2);
 
+  // A new activity starts clean; a play still pending for the old one is dropped.
+  useEffect(() => {
+    setStartedAt(null);
+    setHeard(false);
+    setNoSound(false);
+    setWrong([]);
+    setAttempts(0);
+    setSolved(false);
+    setPending(false);
+    return () => {
+      gen.current++;
+      stopClip();
+    };
+  }, [activity.id]);
+
   const listen = async () => {
+    if (pending) return;
+    const g = ++gen.current;
+    setPending(true);
     const t0 = await playEvents(meterPhrase(activity.beats, 2, activity.tempo).events);
+    if (g !== gen.current) return;
+    setPending(false);
     setNoSound(t0 === null);
     if (t0 !== null) {
       setHeard(true);
@@ -48,7 +70,7 @@ export function MeterIdView({ activity, onDone }: { activity: MeterIdActivity; o
     <View style={{ gap: 12 }}>
       <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_700Bold', fontSize: 15, textAlign: 'center' }}>{t('musicMeterPrompt')}</Text>
       <BeatDots beats={activity.beats * 2} active={beat} group={activity.beats} />
-      <ActionButton label={t('musicListen')} onPress={() => void listen()} />
+      <ActionButton label={t('musicListen')} disabled={pending} onPress={() => void listen()} />
       {noSound ? <Text style={{ color: colors.mutedForeground, textAlign: 'center' }}>{t('musicNoSound')}</Text> : null}
       <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
         {CHOICES.map(n => (

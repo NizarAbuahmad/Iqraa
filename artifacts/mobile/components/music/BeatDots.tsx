@@ -10,7 +10,7 @@ import { useColors } from '@/hooks/useColors';
 export function BeatDots({ beats, active, group }: { beats: number; active: number; group?: number }) {
   const colors = useColors();
   return (
-    <View style={{ flexDirection: 'row', justifyContent: 'center', paddingVertical: 8 }} accessibilityElementsHidden aria-hidden>
+    <View style={{ flexDirection: 'row', justifyContent: 'center', paddingVertical: 8, direction: 'ltr' }} accessibilityElementsHidden aria-hidden>
       {Array.from({ length: beats }, (_, i) => (
         <View
           key={i}
