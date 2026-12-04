@@ -52,6 +52,7 @@ screen was not opened in a browser. The picker is a `ChipGroup`, now with eight 
 role-play scenarios are generic (a school project, a company and an expert, a neighbourhood budget), with
 the lesson's own content held only by the agreement's condition. A subject-specific scenario bank would be
 better.
+
 ## A font nobody loads: `Almarai_700Bold` — 2026-12-04
 
 The browser check of «أكاديمية إقرأ» (below) showed its lesson titles and «أنهيت 0 من 14» in a fallback system
