@@ -1,0 +1,59 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Text, View } from 'react-native';
+import { useColors } from '@/hooks/useColors';
+import { useLanguage } from '@/context/LanguageContext';
+import { useBeatPulse } from '@/hooks/useBeatPulse';
+import { beatMs, clickPhrase } from '@/services/music/phrases';
+import { playEvents, stopClip } from '@/services/music/playClip';
+import { calibrationOffset } from '@/services/music/taps';
+import { ActionButton } from './ActionButton';
+import { BeatDots } from './BeatDots';
+import { TapPad } from './TapPad';
+
+const CLICKS = 6;
+const TEMPO = 80;
+
+/** Once per device: tap along with six clicks, so the room knows how late this phone's taps arrive against its sound. */
+export function CalibrateView({ onDone }: { onDone: (latencyMs: number) => void }) {
+  const colors = useColors();
+  const { t } = useLanguage();
+  const clicks = useMemo(() => clickPhrase(CLICKS, TEMPO), []);
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  const [state, setState] = useState<'idle' | 'running' | 'retry' | 'nosound'>('idle');
+  const taps = useRef<number[]>([]);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const beat = useBeatPulse(startedAt, beatMs(TEMPO), CLICKS);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); stopClip(); }, []);
+
+  const run = async () => {
+    taps.current = [];
+    const t0 = await playEvents(clicks.events);
+    if (t0 === null) {
+      setState('nosound');
+      return;
+    }
+    setStartedAt(t0);
+    setState('running');
+    timer.current = setTimeout(() => {
+      const offset = calibrationOffset(clicks.onsetsMs, taps.current);
+      setStartedAt(null);
+      if (offset === null) setState('retry');
+      else onDone(Math.round(offset));
+    }, clicks.totalMs + 400);
+  };
+
+  return (
+    <View style={{ gap: 12 }}>
+      <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_700Bold', fontSize: 17, textAlign: 'center' }}>{t('musicCalibrateTitle')}</Text>
+      <Text style={{ color: colors.mutedForeground, textAlign: 'center', lineHeight: 22 }}>{t('musicCalibrateBody')}</Text>
+      <BeatDots beats={CLICKS} active={beat} />
+      {state === 'running' ? (
+        <TapPad label={t('musicTapHere')} onTap={at => { if (startedAt !== null) taps.current.push(at - startedAt); }} />
+      ) : (
+        <ActionButton label={t('musicCalibrateStart')} onPress={() => void run()} />
+      )}
+      {state === 'retry' ? <Text style={{ color: colors.mutedForeground, textAlign: 'center' }}>{t('musicCalibrateRetry')}</Text> : null}
+      {state === 'nosound' ? <Text style={{ color: colors.mutedForeground, textAlign: 'center' }}>{t('musicNoSound')}</Text> : null}
+    </View>
+  );
+}
