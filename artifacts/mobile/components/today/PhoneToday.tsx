@@ -42,6 +42,7 @@ import { todayLabel } from '@/services/dateLabels';
 import { greetingKey } from '@/services/greeting';
 import { readableOn } from '@/services/readableColor';
 import { IQRA_CHAT_ENABLED } from '@/services/features';
+import { AcademyNextCard } from '@/components/academy/AcademyNextCard';
 
 const START_CLASS_COLOR = palette.live;
 const ON_NAVY = '#FFFFFF';
@@ -269,6 +270,9 @@ export function PhoneToday() {
             </Surface>
             </TourTarget>
           </Entrance>
+
+          {/* «أكاديمية إقرأ»: the next unfinished lesson, until the course is done or the card is closed. */}
+          <AcademyNextCard entranceIndex={section++} />
 
           <Entrance index={section++}>
             <View style={s.group}>
