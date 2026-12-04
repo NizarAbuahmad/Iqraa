@@ -67,10 +67,10 @@ Checked 2026-10-22:
   and two on 2026-11-14, submitted to Play (submit runs 2–3). Which version is on users' phones is not
   known from here: a phone still on 1.5.0 gets no OTA from `main`, whose runtime is 1.6.0 (CLAUDE.md,
   «`app.json`'s `version` is the OTA compatibility key»). OTAs reach the `production` channel only when
-  published by hand (`mobile-update.yml`, `branch=production`); the latest is from `2d13d09` (the
-  library-upload list of lessons with nothing in the library, #1604, after the math-practice fix #1593 and homework
-  instant feedback #1594), published by run 1265 on 2026-12-04; its log reads «Branch production», «Runtime version
-  1.6.0». `preview` is published by every merge to
+  published by hand (`mobile-update.yml`, `branch=production`); the latest is from `3b73416` (taps
+  tracked on the library picks under a finished material, #1605, after #1604, the math-practice fix #1593 and
+  homework instant feedback #1594), published by run 1267 on 2026-12-04; its log reads «Branch production», «Runtime
+  version 1.6.0». `preview` is published by every merge to
   `main` on its own.
 - **The AI chat «اسأل إقرأ» is hidden** (`IQRA_CHAT_ENABLED = false` in
   `artifacts/mobile/services/features.ts`, #1535): on the web since deploy run 1022 and on 1.6.0 phones since
