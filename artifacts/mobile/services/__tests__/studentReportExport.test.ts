@@ -164,11 +164,16 @@ describe('buildStudentReportHTML', () => {
     for (const isAr of [false, true]) {
       const h = html(report(), isAr);
       assert.ok(h.includes('<bdi>حل النظام الخطي</bdi>'), `lesson title isolated (isAr=${isAr})`);
-      assert.ok(h.includes('<div dir="auto">قادت المجموعة بثقة</div>'), `note in a dir=auto box (isAr=${isAr})`);
+      // `text-align:start`: the body sets an explicit side, so without it an Arabic note in the English
+      // report would take RTL order but still sit on the left.
+      assert.ok(
+        h.includes('<div dir="auto" style="text-align:start">قادت المجموعة بثقة</div>'),
+        `note in a dir=auto box aligned to its own start (isAr=${isAr})`,
+      );
     }
     // The Arabic report keeps the same words in the same order around them.
     const ar = html();
-    assert.ok(ar.indexOf('ملاحظة المعلّم') < ar.indexOf('<div dir="auto">قادت المجموعة بثقة'));
+    assert.ok(ar.indexOf('ملاحظة المعلّم') < ar.indexOf('<div dir="auto" style="text-align:start">قادت المجموعة بثقة'));
     assert.ok(ar.indexOf('<bdi>حل النظام الخطي</bdi>') < ar.indexOf('المهارات'));
     // Still escaped inside the isolates.
     const base = report();
@@ -177,7 +182,7 @@ describe('buildStudentReportHTML', () => {
       understanding: { lessons: [{ ...base.understanding.lessons[0], titleAr: '<u>t</u>' }] },
     }), false);
     assert.ok(esc.includes('<bdi>&lt;u&gt;t&lt;/u&gt;</bdi>'));
-    assert.ok(esc.includes('<div dir="auto">&lt;b&gt;n&lt;/b&gt;</div>'));
+    assert.ok(esc.includes('<div dir="auto" style="text-align:start">&lt;b&gt;n&lt;/b&gt;</div>'));
   });
 
   it('writes the brand as Iqrra, never Iqraa, in the footer', () => {

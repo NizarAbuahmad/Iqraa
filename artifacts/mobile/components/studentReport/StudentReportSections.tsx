@@ -59,6 +59,7 @@ import {
   responsibilityHintText,
   skillLabel,
   supportingLine,
+  withConfirmed,
   withRating,
 } from '@/services/studentReportView';
 import { createLatestGate, createSaveLanes } from '@/services/studentReportSaves';
@@ -108,6 +109,9 @@ export function StudentReportSections({
   const [exportFailed, setExportFailed] = useState(false);
   // State lands a render late; a second tap in the same frame must not print twice.
   const exportBusy = useRef(false);
+  // Bumped whenever the screen is replaced (every load) or goes away, so an
+  // export waiting on saves can tell its report is no longer the one shown.
+  const screenSeq = useRef(0);
 
   const [gate] = useState(createLatestGate);
   const [ratingLanes] = useState(() => createSaveLanes<SkillLevel | null>());
@@ -121,6 +125,7 @@ export function StudentReportSections({
 
   const load = useCallback(async () => {
     const token = gate.begin();
+    screenSeq.current += 1;
     const sem = semester;
     setLoading(true);
     setLoadFailed(false);
@@ -149,7 +154,10 @@ export function StudentReportSections({
 
   useEffect(() => {
     void load();
-    return () => gate.invalidate();
+    return () => {
+      gate.invalidate();
+      screenSeq.current += 1;
+    };
   }, [load, gate]);
 
   // Marks, ratings and the note are only shown for the semester they belong to.
@@ -203,8 +211,17 @@ export function StudentReportSections({
     exportBusy.current = true;
     setExporting(true);
     setExportFailed(false);
+    // Print what the server holds: a rating or the note still saving is waited
+    // for, and the paper takes the lanes' confirmed values, so a save that fails
+    // cannot leave the PDF disagreeing with the record.
+    const screen = screenSeq.current;
+    const shown = current;
     try {
-      await onExport(current);
+      await Promise.all([ratingLanes.settled(), noteLanes.settled()]);
+      // A load (another semester, a retry) or leaving the page replaced the
+      // screen while we waited: its lanes were reset, so print nothing.
+      if (screenSeq.current !== screen) return;
+      await onExport(withConfirmed(shown, k => ratingLanes.confirmed(k), noteLanes.confirmed(NOTE)));
     } catch {
       setExportFailed(true);
     } finally {

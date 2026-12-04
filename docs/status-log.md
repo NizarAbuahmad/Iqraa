@@ -26,9 +26,15 @@ PR 3 of `docs/superpowers/specs/2026-12-04-student-report-design.md` (plan:
   (`components/studentReport/StudentReportSections.tsx`, new `onExport` prop; the handler is in
   `app/classes/[id]/student/[studentId].tsx`). Shown only once the selected semester's report has loaded;
   busy while printing (`aria-busy`, a spinner, and a ref guard so a second tap cannot print twice); a
-  rejection shows «تعذّر تصدير التقرير. حاول مرة أخرى.» under it. It prints in the app language, with the
+  rejection shows «تعذّر تصدير التقرير. حاول مرة أخرى.» under it, cleared when another semester loads. It prints in the app language, with the
   class name, student and semester taken from the loaded report and dates through `formatListDate`. File
-  name: `exportFilename("<student> - <class> - <semester>")`, e.g. «سلمى أحمد - العاشر أ - الفصل الأول.pdf».
+  name: `exportFilename("<student> - <class> - <semester>")`, e.g. «سلمى أحمد - العاشر أ - الفصل الأول.pdf» —
+  on the web only: on Android/iOS `exportAsPDF` passes it as the share sheet's title, and the temp file
+  `printToFileAsync` writes keeps a random name.
+- The PDF prints what the server holds: the export waits for any rating or note save still in flight and
+  prints the lanes' confirmed values (`withConfirmed` in `services/studentReportView.ts`), so a save that
+  fails cannot leave the paper disagreeing with the record. If a load (another semester, a retry) or leaving
+  the page replaces the screen during that wait, nothing is printed and no error is shown.
 - The PDF prints the SAVED note. While the report-note draft differs from it, a hint sits beside the button:
   «احفظ الملاحظة أولًا لتظهر في التقرير» / "Save the note first to include it".
 - «ما الجديد»: the PDF clause is back in `whatsNewStudentReportBody`, both languages (PR 2 had taken it out).
@@ -65,11 +71,12 @@ PR 3 of `docs/superpowers/specs/2026-12-04-student-report-design.md` (plan:
 - The English report prints Arabic lesson titles: the API sends `titleAr` only.
 - The header and footer are the generic print chrome («مساعد التدريس الذكي» and a blank «المدرسة» line).
   Worth revisiting before a report is sent to parents.
-- The PDF prints the saved note only (the hint says so); a skill rating still saving prints its new,
-  optimistic level, and is rolled back on screen only if that save fails.
+- The PDF prints the saved note only (the hint says so), never an unsaved draft.
 - Ratings and notes carry no school year (inherited from PR 1): semester 1 of next year reads the same rows.
-- A note mixing scripts prints as one bidi paragraph (direction from its first letter), so «… بثقة. Uses x²
-  well.» puts the full stops where the bidi algorithm does, as on screen.
+- The note is one bidi paragraph whose direction and alignment follow its first letter (`dir="auto"` with
+  `text-align:start`, since the body sets an explicit side), so an Arabic note in the English report sits on
+  the right. A note mixing scripts («… بثقة. Uses x² well.») puts its full stops where the bidi algorithm
+  does, as on screen. The `text-align:start` change is covered by a test but was not re-rendered to a PDF.
 - Before phase 2 (sending to parents): a native speaker's read of the level wording, and the privacy-policy
   update, still stand.
 

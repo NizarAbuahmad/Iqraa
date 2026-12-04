@@ -1763,7 +1763,7 @@ export function buildStudentReportHTML(
   }).join('');
 
   const noteBlock = report.note
-    ? `<div class="callout" style="break-inside:avoid"><strong>${L('ملاحظة المعلّم', "Teacher's note")}</strong><div dir="auto">${escLines(report.note)}</div></div>`
+    ? `<div class="callout" style="break-inside:avoid"><strong>${L('ملاحظة المعلّم', "Teacher's note")}</strong><div dir="auto" style="text-align:start">${escLines(report.note)}</div></div>`
     : '';
 
   const semester = report.semester === 1 ? L('الفصل الأول', 'Semester 1') : L('الفصل الثاني', 'Semester 2');
