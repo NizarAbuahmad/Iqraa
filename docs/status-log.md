@@ -72,11 +72,18 @@ with that concept and «أخطأ 4 من 5 طلاب في هذا المفهوم ف
 
 **Not verified:** no live model call — neither the draft questions' quality nor how well the model follows the
 readiness clause is measured. Nothing but the teacher's review checks a drafted question's key (no verifier
-runs on these). Not checked in dark mode, on a desktop width, in
-English, or on Android (the sheet's inputs sit in `KeyboardSafeView`, unobserved with a real keyboard). Only the
+runs on these). Not checked on Android (the sheet's inputs sit in `KeyboardSafeView`, unobserved with a real
+keyboard), nor the sheet itself in dark mode, English or desktop width. Only the
 first five concepts of a unit are checked; the rest keep the book's order. A teacher with two sections sees one
-paper's results (the newest sent, named with its class), not each section's. The review fixes were not re-checked
-in a browser.
+paper's results (the newest sent, named with its class), not each section's.
+
+**Re-checked in a browser after the fixes (web build, local API, throwaway database):** Arabic phone width,
+light — a stem typed, the sheet cancelled and reopened keeps it, a tap on the backdrop leaves it open, five
+questions sent; five students handed in through the API and the first got `{"ready":false}` (no mark, no
+feedback); the lesson-plan line reads «اختبار الجاهزية في العاشر أ (4 كانون الأول 2026): سلّمه 5 طلبة…»; the
+exam screen shows the private note and no date card, instant-feedback, release or regenerate control, while a copy
+of the same paper with ordinary objectives shows all of them. English, desktop width, dark: the same line
+(«Readiness check in العاشر أ (4 Dec 2026)…») and the same exam screen, readable.
 
 **The teacher's alone (decided 2026-12-04).** Students sit a readiness check through its code, but it is stored
 with `instantFeedback` and `releaseResultsToStudent` off, and `/results-release` and `/instant-feedback` refuse to
