@@ -640,16 +640,18 @@ router.put(
       return;
     }
     try {
-      const [t] = await db.select({ schoolId: users.schoolId, role: users.role }).from(users).where(eq(users.id, userId)).limit(1);
-      if (!t || t.role !== "teacher" || t.schoolId !== schoolId) {
-        res.status(400).json({ error: "Put the teacher in this school first" });
-        return;
-      }
       const code = await db.transaction(async tx => {
         await lockSchool(tx, schoolId);
+        // Read after the lock: a move out of the school waits on the same lock.
+        const [t] = await tx.select({ schoolId: users.schoolId, role: users.role }).from(users).where(eq(users.id, userId)).limit(1);
+        if (!t || t.role !== "teacher" || t.schoolId !== schoolId) return null;
         await tx.insert(schoolStaff).values({ schoolId, userId, role: "manager", grantedBy: req.user!.id }).onConflictDoNothing();
         return ensureJoinCode(tx, schoolId);
       });
+      if (code === null) {
+        res.status(400).json({ error: "Put the teacher in this school first" });
+        return;
+      }
       logger.info({ actorId: req.user!.id, schoolId, userId }, "admin named school manager");
       res.json({ ok: true, code });
     } catch (err) {

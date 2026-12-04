@@ -95,4 +95,21 @@ describeDb("an admin naming school managers", () => {
     const reqs = await db.pool.query(`SELECT 1 FROM school_join_requests WHERE teacher_id = $1`, [t]);
     assert.equal(reqs.rowCount, 0);
   });
+
+  it("removing a managing teacher from their school drops their managing and their waiting request", async () => {
+    const a = await school();
+    const b = await school();
+    const t = await user();
+    await join(t, a);
+    await call(server, "PUT", `/admin/schools/${a}/managers/${t}`, admin);
+    await db.pool.query(`INSERT INTO school_join_requests (school_id, teacher_id) VALUES ($1, $2)`, [b, t]);
+    const res = await call(server, "PUT", `/admin/users/${t}/school`, admin, { schoolId: null });
+    assert.equal(res.status, 200, res.text);
+    const staff = await db.pool.query(`SELECT 1 FROM school_staff WHERE user_id = $1`, [t]);
+    assert.equal(staff.rowCount, 0);
+    const reqs = await db.pool.query(`SELECT 1 FROM school_join_requests WHERE teacher_id = $1`, [t]);
+    assert.equal(reqs.rowCount, 0);
+    const u = await db.pool.query(`SELECT school_id FROM users WHERE id = $1`, [t]);
+    assert.equal(u.rows[0].school_id, null);
+  });
 });

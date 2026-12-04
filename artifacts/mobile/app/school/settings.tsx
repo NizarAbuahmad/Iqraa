@@ -4,7 +4,7 @@
  * what (routes/school.ts answers 404 to a non-manager); this screen only shows it.
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useColors } from '@/hooks/useColors';
@@ -15,6 +15,7 @@ import {
   addManager, approveRequest, getSchoolCode, listRequests, listTeachers, rejectRequest,
   removeManager, removeTeacher, rotateSchoolCode, type JoinRequest, type SchoolTeacher,
 } from '@/services/school';
+import { schoolErrorMessage } from '@/services/schoolErrors';
 import { CONTENT_MAX_WIDTH } from '@/constants/layout';
 import { BackButton } from '@/components/ui/BackButton';
 import { SPACE, TYPE } from '@/constants/theme';
@@ -36,6 +37,7 @@ export default function SchoolSettingsScreen() {
   const [teachers, setTeachers] = useState<SchoolTeacher[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   /** Two taps for anything that cannot be undone from this screen. */
   const [confirm, setConfirm] = useState<string | null>(null);
 
@@ -47,7 +49,7 @@ export default function SchoolSettingsScreen() {
     setTeachers(t.items);
   }, [schoolId]);
 
-  useEffect(() => { void load().catch(e => setError(e instanceof Error ? e.message : String(e))); }, [load]);
+  useEffect(() => { void load().catch(e => setError(schoolErrorMessage(e, lang))); }, [load, lang]);
 
   /**
    * Runs one action then reloads. The confirmation step is cleared only on success, so a
@@ -57,13 +59,14 @@ export default function SchoolSettingsScreen() {
   const run = async (fn: () => Promise<unknown>): Promise<boolean> => {
     setBusy(true);
     setError('');
+    setNotice('');
     try {
       await fn();
       setConfirm(null);
       await load();
       return true;
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(schoolErrorMessage(e, lang));
       return false;
     } finally {
       setBusy(false);
@@ -95,12 +98,22 @@ export default function SchoolSettingsScreen() {
     );
   }
 
-  const shareCode = () =>
+  const shareCode = () => {
+    // Web without the share sheet: Share.share rejects, so copy the code instead.
+    const nav = Platform.OS === 'web' && typeof navigator !== 'undefined' ? navigator : null;
+    if (nav && typeof nav.share !== 'function') {
+      void nav.clipboard?.writeText(code).then(
+        () => setNotice(ar ? 'نُسخ الرمز' : 'Code copied'),
+        () => undefined,
+      );
+      return;
+    }
     void Share.share({
       message: ar
         ? `للانضمام إلى ${me!.school!.name} في تطبيق إقرأ: افتح «مدرستي» من الملف الشخصي وأدخل الرمز ${code}`
         : `To join ${me!.school!.name} on Iqrra: open «My school» in your profile and enter the code ${code}`,
     }).catch(() => undefined);
+  };
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
@@ -114,6 +127,7 @@ export default function SchoolSettingsScreen() {
 
         <View style={{ margin: SPACE.xl, gap: SPACE.xl }}>
           {!!error && <Text style={[body, { color: colors.destructive }]}>{error}</Text>}
+          {!!notice && <Text style={caption}>{notice}</Text>}
 
           <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, borderRadius: colors.radius }]}>
             <Text style={heading}>{ar ? 'رمز المدرسة' : 'School code'}</Text>
@@ -133,7 +147,7 @@ export default function SchoolSettingsScreen() {
             <Text style={heading}>{ar ? 'طلبات الانضمام' : 'Requests to join'}</Text>
             {requests.length === 0 ? <Text style={caption}>{ar ? 'لا توجد طلبات.' : 'No requests.'}</Text> : requests.map(r => (
               <View key={r.id} style={{ flexDirection: row, alignItems: 'center', gap: SPACE.sm, flexWrap: 'wrap' }}>
-                <Text numberOfLines={1} style={[body, { flex: 1, minWidth: 140 }]}>{nameOf(r)}{r.email ? ` · ${r.email}` : ''}</Text>
+                <Text numberOfLines={1} style={[body, { flex: 1, minWidth: 140 }]}>{nameOf(r)}{r.email && r.email !== nameOf(r) ? ` · ${r.email}` : ''}</Text>
                 {chip(ar ? 'موافقة' : 'Approve', () => void run(() => approveRequest(schoolId, r.id)), colors.primary)}
                 {chip(ar ? 'رفض' : 'Decline', () => void run(() => rejectRequest(schoolId, r.id)), colors.destructive)}
               </View>

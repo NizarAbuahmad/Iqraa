@@ -15,6 +15,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useMySchool } from '@/hooks/useMySchool';
 import { askToJoin, leaveSchool, withdrawJoin } from '@/services/school';
 import { cleanSchoolCode, isCompleteSchoolCode } from '@/services/schoolCodeInput';
+import { schoolErrorMessage } from '@/services/schoolErrors';
 import { CONTENT_MAX_WIDTH } from '@/constants/layout';
 import { BackButton } from '@/components/ui/BackButton';
 import { SPACE, TYPE } from '@/constants/theme';
@@ -48,7 +49,7 @@ export default function MySchoolScreen() {
       await reload();
       return true;
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(schoolErrorMessage(e, lang));
       return false;
     } finally {
       setBusy(false);
@@ -92,6 +93,13 @@ export default function MySchoolScreen() {
   let content: React.ReactNode;
   if (loading && !data) {
     content = <ActivityIndicator color={colors.primary} />;
+  } else if (!data && loadError) {
+    content = (
+      <>
+        <Text style={[body, { color: colors.destructive }]}>{schoolErrorMessage(loadError, lang)}</Text>
+        {button(ar ? 'إعادة المحاولة' : 'Try again', () => void reload())}
+      </>
+    );
   } else if (data?.school) {
     content = (
       <>
@@ -160,7 +168,8 @@ export default function MySchoolScreen() {
         </View>
         <View style={{ margin: 20, gap: SPACE.md }}>
           {content}
-          {!!(error || loadError) && <Text style={[body, { color: colors.destructive }]}>{error || loadError}</Text>}
+          {!!error && <Text style={[body, { color: colors.destructive }]}>{error}</Text>}
+          {!!loadError && !!data && <Text style={[body, { color: colors.destructive }]}>{schoolErrorMessage(loadError, lang)}</Text>}
         </View>
       </ScrollView>
     </View>
