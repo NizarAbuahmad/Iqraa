@@ -12,6 +12,8 @@ import assert from 'node:assert/strict';
 import { buildLessonStyleBlueprint } from '@/services/ai/lessonPlanBlueprints.ts';
 import type { LessonStyleContext } from '@/services/ai/lessonPlanTypes.ts';
 import { LESSON_BLEND_IDS, BLEND_SEQUENCE } from '@workspace/lesson-style';
+import { aiService } from '@/services/ai/generators.ts';
+import type { AIRequest, LessonPlanOutput } from '@/services/ai/AIService.ts';
 
 const KINDS = ['calc', 'science', 'recitation', 'social', 'movement', 'making'] as const;
 const PHASES = ['mainActivity', 'guidedPractice', 'independentPractice', 'assessment', 'differentiation'] as const;
@@ -107,5 +109,28 @@ describe('a blend teaches the way a teacher speaks', () => {
     const tc = buildLessonStyleBlueprint('teach-collaborate', ctxFor('ar', 'calc')).guidedPractice;
     assert.match(tc, /سأوزّع على كل مجموعة أربع بطاقات/);
     assert.match(tc, /«هل أقنعك ردّهم؟ لماذا؟»/);
+  });
+});
+
+const REQ = { topic: 'قانون الجيوب', subject: 'الرياضيات', grade: 'الصف العاشر', language: 'arabic' as const, duration: 45 };
+
+describe('a blend reaches the generator', () => {
+  it('the offline lesson plan for a blend is not the plan of any single style', async () => {
+    const plans = new Map<string, LessonPlanOutput>();
+    for (const teachingStyle of ['direct', 'inquiry', 'collaborative', 'discover-consolidate', 'teach-collaborate'] as const) {
+      plans.set(teachingStyle, await aiService.generateLessonPlan({ ...REQ, teachingStyle } as AIRequest));
+    }
+    const dc = plans.get('discover-consolidate')!;
+    const tc = plans.get('teach-collaborate')!;
+    assert.match(dc.mainActivity, /سؤال التحقيق/, 'discover-consolidate opens as inquiry');
+    assert.doesNotMatch(dc.mainActivity, /أنا أفعل/);
+    assert.match(tc.mainActivity, /أنا أفعل/, 'teach-collaborate opens as direct instruction');
+    assert.match(tc.guidedPractice, /أربع بطاقات/);
+    assert.notEqual(dc.guidedPractice, plans.get('inquiry')!.guidedPractice);
+  });
+
+  it('a grade 1 plan with a blend still builds, using the blend\'s first style', async () => {
+    const plan = await aiService.generateLessonPlan({ ...REQ, grade: 'الصف الأول', teachingStyle: 'teach-collaborate' } as AIRequest);
+    assert.ok(plan.mainActivity.length > 0);
   });
 });
