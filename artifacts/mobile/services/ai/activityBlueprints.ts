@@ -20,6 +20,7 @@
  * | `warmup`     | short prior-knowledge retrieval, not a compressed lesson    |
  * | `debate`, `role-play`, `presentation` | the speaking formats — see their section below |
  * | `peer-teaching` | pairs teach each other, proved by the partner alone — see its section |
+ * | `think-pair-share` | three think → pair → share cycles on rising questions — see its section |
  *
  * `activityBlueprintIds` is the contract `generators.ts` and
  * `activityBlueprints.test.ts` share: every id here must produce a distinct
@@ -33,7 +34,7 @@ import { sameKind, stemFrame } from '@workspace/math-practice';
 
 export const ACTIVITY_BLUEPRINT_IDS = [
   'individual', 'group', 'discussion', 'hands-on', 'game', 'warmup',
-  'debate', 'role-play', 'presentation', 'peer-teaching',
+  'debate', 'role-play', 'presentation', 'peer-teaching', 'think-pair-share',
 ] as const;
 
 export type ActivityBlueprintId = typeof ACTIVITY_BLUEPRINT_IDS[number];
@@ -1426,6 +1427,128 @@ function peerTeachingEn(ctx: ActivityBlueprintContext): ActivityBlueprint {
   };
 }
 
+// ─── Think-pair-share ────────────────────────────────────────────────────────
+//
+// Added 2026-12-04. The discussion format USES a think-pair-share stage, once,
+// around one contestable claim and two votes. This is the routine itself, run
+// three times on questions that have answers and climb (do → apply → explain
+// why): silent written thinking before anyone talks, a pair that must write
+// ONE answer better than either alone, and a share where a drawn name answers
+// for the pair, so every pair prepares to be called.
+//
+// | `think-pair-share` | three timed think → pair → share cycles on rising questions; a joint answer; random calling; no claim, no vote |
+
+/** The three cycle questions, each with the teacher's answer when one is known. */
+function tpsQuestions(ctx: ActivityBlueprintContext): Array<{ q: string; key: string | null }> {
+  const ar = ctx.lang === 'ar';
+  const stem = (p: PracticeWQ) => p.text.split('\n\n')[0]!.trim();
+  const ps = ctx.practice;
+  if (ps.length >= 2) {
+    // The third question asks WHY of the second, so the last cycle is an
+    // explanation, not a third calculation — that is the climb.
+    // A maths item is solved in steps; a chemistry item is often a description
+    // with no step to justify, so it asks why the ANSWER holds.
+    const why = ctx.math
+      ? (ar
+        ? 'لماذا كانت خطوتك الأولى في السؤال الثاني صحيحة؟ اكتب القاعدة التي تبرّرها. وما الذي كان سيتغيّر لو اختلفت المعطيات؟'
+        : 'Why was your first step on question two right? Write the rule that justifies it. What would change if the givens were different?')
+      : (ar
+        ? 'لماذا تصحّ إجابتك عن السؤال الثاني؟ اكتب المفهوم أو القاعدة من الدرس التي تبرّرها.'
+        : 'Why is your answer to question two right? Write the idea or rule from the lesson that justifies it.');
+    return [
+      { q: stem(ps[0]!), key: ps[0]!.answer },
+      { q: stem(ps[1]!), key: ps[1]!.answer },
+      { q: why, key: null },
+    ];
+  }
+  const cs = concepts(ctx, 2);
+  const a = cs[0] ?? ctx.topic;
+  const b = cs[1] ?? ctx.topic;
+  return ar
+    ? [
+        { q: `ما المقصود بـ«${a}»؟ اكتبه بجملة واحدة.`, key: null },
+        { q: `أعطِ مثالًا على «${b}» لم يرد في الكتاب.`, key: null },
+        { q: `لماذا يخطئ الطلبة عادةً في «${a}»؟ وكيف نتجنّب الخطأ؟`, key: null },
+      ]
+    : [
+        { q: `What does “${a}” mean? Write it in one sentence.`, key: null },
+        { q: `Give an example of “${b}” that is not in the textbook.`, key: null },
+        { q: `Why do students usually go wrong with “${a}”, and how do we avoid it?`, key: null },
+      ];
+}
+
+function thinkPairShareAr(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const qs = tpsQuestions(ctx);
+  const mins = distributeMinutes(ctx.duration, [0.8, 1.6, 1.6, 1.8, 0.8]);
+  const cycle = (i: number, m: number) => {
+    const think = Math.max(1, Math.round(m * 0.3));
+    const pair = Math.max(1, Math.round(m * 0.35));
+    return `السؤال ${i + 1} على السبورة:\n${qs[i]!.q}\n• فكّر (${arMinutes(think)}): صمت تام، وكل طالب يكتب إجابته على ورقته قبل أي كلام.\n• زاوج (${arMinutes(pair)}): يقرأ كلٌّ إجابته لزميله، ويكتبان معًا إجابة **واحدة** أفضل من الإجابتين، ويضعان خطًا تحت ما اختلفا فيه.\n• شارك: اسحب عود اسم؛ صاحب الاسم يجيب باسم الزوج («نحن رأينا…»)، والصف يشير بالإبهام: موافق / غير متأكد / مخالف. اسحب اسمًا ثانيًا من زوج خالف، ثم ثبّت الإجابة الصحيحة على السبورة قبل الانتقال.${qs[i]!.key ? `\n(للمعلم — الإجابة: ${qs[i]!.key})` : ''}`;
+  };
+  return {
+    titleSuffix: 'فكّر – زاوج – شارك',
+    groupSize: 'أزواج ثابتة طوال النشاط، والمشاركة أمام الصف كله',
+    objective: `أن يصوغ الطالب إجابته عن أسئلة في ${ctx.topic} وحده أولًا، ثم يحسّنها مع زميله، ويستطيع عرضها باسم الزوج إن نودي عليه`,
+    materials: [
+      'الأسئلة الثلاثة معدّة للعرض واحدًا بعد الآخر',
+      'ورقة لكل طالب مقسومة ثلاثة أجزاء: إجابتي / إجابتنا / ما تغيّر',
+      'أعواد أو بطاقات بأسماء الطلبة للسحب العشوائي',
+      'مؤقت ظاهر',
+    ],
+    steps: steps([
+      ['الأزواج والقواعد', 'ثبّت الأزواج (الجار المجاور)، ووزّع الورقة الثلاثية. أعلن القواعد الثلاث قبل السؤال الأول: لا كلام قبل أن تكتب، والإجابة المشتركة يجب أن تكون أفضل من إجابتيكما، ومن يُسحب اسمه يجيب باسم زوجه — فكل طالب يجب أن يستطيع شرح إجابة الزوج.'],
+      ['الدورة الأولى', cycle(0, mins[1]!)],
+      ['الدورة الثانية', cycle(1, mins[2]!)],
+      ['الدورة الثالثة: لماذا؟', cycle(2, mins[3]!)],
+      ['ما الذي غيّره زميلك؟', 'يكتب كل طالب وحده في الجزء الثالث من ورقته: إجابة واحدة تغيّرت بعد حديثه مع زميله، وما الذي غيّرها. اجمع الأوراق.'],
+    ], mins),
+    teacherTips: [
+      'الكتابة قبل الكلام هي ما يجعل «فكّر» تفكيرًا: بلاها يسبق الطالب الأسرع ويكتفي الآخر بالموافقة.',
+      'اسحب الأسماء دائمًا ولا تنادِ المتطوّعين؛ السحب هو ما يجعل كل زوج يستعدّ، وكل طالب يفهم إجابة زميله.',
+      'لا تنتقل إلى السؤال التالي قبل أن تثبت الإجابة الصحيحة على السبورة، فالدورة التالية تبني عليها.',
+      'التزم بالمؤقت في «فكّر» حتى لو بدا الصمت طويلًا؛ الطلبة الأبطأ يحتاجون هذه الثواني بالذات.',
+    ],
+    differentiation: 'للمتردّدين: بداية جملة مطبوعة لكل مرحلة («أظن أن… لأن…»، «اتفقنا على… واختلفنا في…»)، ويُسمح لهم بقراءة إجابة الزوج من الورقة. للمتقدمين: في «زاوج» يكتبون أيضًا إجابة خاطئة شائعة وسبب خطئها.',
+    assessment: 'الورقة الثلاثية: الجزء الأول يبيّن ما عرفه الطالب وحده، والثاني ما وصل إليه الزوج، والثالث هل استفاد من زميله. وإجابات الأسماء المسحوبة في «شارك» عيّنة عشوائية من الصف لا من المتطوّعين.',
+  };
+}
+
+function thinkPairShareEn(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const qs = tpsQuestions(ctx);
+  const mins = distributeMinutes(ctx.duration, [0.8, 1.6, 1.6, 1.8, 0.8]);
+  const cycle = (i: number, m: number) => {
+    const think = Math.max(1, Math.round(m * 0.3));
+    const pair = Math.max(1, Math.round(m * 0.35));
+    return `Question ${i + 1} on the board:\n${qs[i]!.q}\n• Think (${think} minute${think === 1 ? '' : 's'}): total silence, and every student writes an answer on their sheet before anyone talks.\n• Pair (${pair} minute${pair === 1 ? '' : 's'}): each reads their answer to their partner, they write **one** answer together that is better than both, and underline where they differed.\n• Share: draw a name stick; that student answers for the pair (“We think…”), and the class shows a thumb: agree / unsure / disagree. Draw a second name from a pair that disagreed, then fix the correct answer on the board before moving on.${qs[i]!.key ? `\n(Teacher key: ${qs[i]!.key})` : ''}`;
+  };
+  return {
+    titleSuffix: 'Think-Pair-Share',
+    groupSize: 'Fixed pairs for the whole activity, sharing with the whole class',
+    objective: `Students form an answer to questions on ${ctx.topic} alone first, improve it with a partner, and can present it for the pair if called`,
+    materials: [
+      'The three questions ready to show one after another',
+      'A sheet per student in three parts: my answer / our answer / what changed',
+      'Name sticks or cards for random calling',
+      'A visible timer',
+    ],
+    steps: steps([
+      ['Pairs and rules', 'Fix the pairs (the student next to you) and hand out the three-part sheet. Announce the three rules before the first question: no talking until you have written, the joint answer must be better than both of yours, and whoever’s name is drawn answers for their pair — so every student must be able to explain the pair’s answer.'],
+      ['Cycle one', cycle(0, mins[1]!)],
+      ['Cycle two', cycle(1, mins[2]!)],
+      ['Cycle three: why?', cycle(2, mins[3]!)],
+      ['What did your partner change?', 'Each student writes alone in the third part of the sheet: one answer that changed after talking to their partner, and what changed it. Collect the sheets.'],
+    ], mins),
+    teacherTips: [
+      'Writing before talking is what makes “think” thinking: without it the faster student goes first and the other just agrees.',
+      'Always draw names, never take volunteers; drawing is what makes every pair prepare, and every student understand their partner’s answer.',
+      'Do not move to the next question before the correct answer is on the board, since the next cycle builds on it.',
+      'Hold the timer in “think” even if the silence feels long; slower students need exactly those seconds.',
+    ],
+    differentiation: 'Support: printed sentence starters for each stage (“I think… because…”, “We agreed on… and differed on…”), and they may read the pair’s answer from the sheet. Stretch: during “pair” they also write a common wrong answer and why it is wrong.',
+    assessment: 'The three-part sheet: part one shows what the student knew alone, part two what the pair reached, part three whether they gained from their partner. The answers of drawn names in “share” are a random sample of the class, not of volunteers.',
+  };
+}
+
 // ─── Registry ────────────────────────────────────────────────────────────────
 
 const BUILDERS: Record<ActivityBlueprintId, Record<Lang, (ctx: ActivityBlueprintContext) => ActivityBlueprint>> = {
@@ -1439,6 +1562,7 @@ const BUILDERS: Record<ActivityBlueprintId, Record<Lang, (ctx: ActivityBlueprint
   'role-play': { ar: rolePlayAr, en: rolePlayEn },
   presentation: { ar: presentationAr, en: presentationEn },
   'peer-teaching': { ar: peerTeachingAr, en: peerTeachingEn },
+  'think-pair-share': { ar: thinkPairShareAr, en: thinkPairShareEn },
 };
 
 export function isActivityBlueprintId(value: unknown): value is ActivityBlueprintId {

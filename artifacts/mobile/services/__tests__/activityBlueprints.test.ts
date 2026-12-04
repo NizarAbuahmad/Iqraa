@@ -18,7 +18,7 @@ import {
 } from '@/services/ai/activityBlueprints.ts';
 import type { ActivityOutput, AIRequest } from '@/services/ai/AIService.ts';
 
-const TYPES = ['individual', 'group', 'discussion', 'hands-on', 'game', 'debate', 'role-play', 'presentation', 'peer-teaching'] as const;
+const TYPES = ['individual', 'group', 'discussion', 'hands-on', 'game', 'debate', 'role-play', 'presentation', 'peer-teaching', 'think-pair-share'] as const;
 
 /** Lessons chosen to cover both generator paths: the concrete math bank, and
  *  the concept path a chemistry lesson takes. */
@@ -195,6 +195,21 @@ describe('each format carries the structure that defines it', () => {
     assert.ok(!/undefined|NaN|\$\{/.test(JSON.stringify(a)));
   });
 
+  // Think-pair-share (2026-12-04) is pinned apart from the discussion, which
+  // has one think-pair-share stage around a claim and two votes.
+  it('think-pair-share: three cycles, write before talking, one joint answer, drawn names, no vote', async () => {
+    const a = await aiService.generateActivity({ ...req, activityType: 'think-pair-share' } as AIRequest);
+    const text = blob(a);
+    const cycles = a.steps.filter(s => /• فكّر/.test(s.description) && /• زاوج/.test(s.description) && /• شارك/.test(s.description));
+    assert.equal(cycles.length, 3, 'three think → pair → share cycles');
+    assert.ok(/يكتب إجابته على ورقته قبل أي كلام/.test(text), 'think means writing before talking');
+    assert.ok(/إجابة (\*\*)?واحدة/.test(text), 'the pair writes one joint answer');
+    assert.ok(/اسحب عود اسم/.test(text) && /باسم الزوج/.test(text), 'a drawn name answers for the pair');
+    assert.ok(/لماذا/.test(a.steps[3]!.description), 'the third cycle asks why');
+    assert.ok(!/«أوافق» \/ «لا أوافق»|تصويت/.test(text), 'no claim and no vote — that is the discussion');
+    assert.match(a.steps[1]!.description, /الإجابة:/, 'the teacher gets the key');
+  });
+
   it('debate: a teacher’s question in the objective becomes the motion', async () => {
     const q = 'هل يجب أن تكون الآلة الحاسبة مسموحة في امتحان الرياضيات؟';
     const a = await aiService.generateActivity({ ...req, activityType: 'debate', objectives: `يتناظر الطلبة: ${q}` } as AIRequest);
@@ -202,7 +217,7 @@ describe('each format carries the structure that defines it', () => {
   });
 
   it('the speaking formats work in English and for a subject with no item bank', async () => {
-    for (const activityType of ['debate', 'role-play', 'presentation', 'peer-teaching']) {
+    for (const activityType of ['debate', 'role-play', 'presentation', 'peer-teaching', 'think-pair-share']) {
       for (const r of [
         { ...BASE, topic: 'Law of Sines', subject: 'Mathematics', language: 'english' as const },
         { ...BASE, topic: 'الروابط الأيونية', subject: 'الكيمياء', language: 'arabic' as const },

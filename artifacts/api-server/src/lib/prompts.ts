@@ -840,6 +840,8 @@ const ACTIVITY_FORMAT_RULES_AR: Record<string, string> = {
 ممنوع: أن يقرأ الطالب فقرة من ورقة، وأن يُكتفى بعرض طالبين أو ثلاثة بينما يشاهد الباقون، والتقييم بالإعجاب العام بدل المعايير.`,
   "peer-teaching": `هذا تعليم أقران في أزواج، وليس جيقسو ولا عملًا جماعيًا. يجب أن يتضمن: أزواجًا يأخذ فيها الطالب (أ) بطاقة تعليم والطالب (ب) بطاقة **مختلفة**، على كل بطاقة سؤال من الدرس مع حلّه (اكتب نص البطاقتين: السؤال والحل)، خطوة «تعلّم لتعلّم» يدرس فيها كل طالب بطاقته وحده ويكتب خطة تعليم قصيرة (الفكرة الأساسية، خطأ يحذّر منه، سؤال يتحقق به من فهم زميله) ويصحّح فيها المعلم أي فهم خاطئ قبل الشرح، جولة يعلّم فيها (أ) زميله ثم جولة يتبادلان فيها الدورين، وقاعدة معلنة: **القلم مع المتعلّم** — المعلّم الصغير يشرح ويسأل ولا يكتب الحل ولا يعطي الإجابة، ثم خطوة برهان أخيرة يحلّ فيها كل طالب وحده سؤالًا **جديدًا** يشبه ما تعلّمه من زميله (اكتب السؤالين الجديدين وإجابتيهما للمعلم)، ويصحّح كل معلّم صغير ورقة زميله أمامه.
 اجعل نجاح المتعلّم في سؤال البرهان هو تقييم من علّمه. ممنوع: أن يكون سؤال البرهان هو السؤال الذي شُرح نفسه، وأن يكتب المعلّم الصغير عن زميله، والمجموعات الأكبر من زوج.`,
+  "think-pair-share": `هذا نشاط «فكّر – زاوج – شارك» قائم بذاته، وليس نقاشًا حول ادعاء. يجب أن يتضمن: أزواجًا ثابتة، وثلاث دورات على ثلاثة أسئلة من الدرس لها إجابات وتتدرّج (تطبيق مباشر، ثم تطبيق أصعب، ثم سؤال «لماذا؟» يبرّر خطوة أو مفهومًا؛ اكتب الأسئلة الثلاثة وإجاباتها للمعلم)، وفي كل دورة: «فكّر» بوقت محدد وصمت تام يكتب فيه كل طالب إجابته قبل أي كلام، ثم «زاوج» يكتب فيه الزميلان إجابة **واحدة** أفضل من إجابتيهما ويحدّدان ما اختلفا فيه، ثم «شارك» يُسحب فيه اسم عشوائيًا فيجيب صاحبه باسم الزوج ويشير الصف بموافقته، ويثبّت المعلم الإجابة الصحيحة قبل الدورة التالية، ثم خطوة أخيرة يكتب فيها كل طالب وحده إجابة تغيّرت بعد حديثه مع زميله وما الذي غيّرها.
+ممنوع: الادعاء القابل للجدل والتصويت (هذا نشاط النقاش)، ونداء المتطوّعين بدل السحب العشوائي، والكلام قبل الكتابة في «فكّر».`,
 };
 
 const ACTIVITY_FORMAT_RULES_EN: Record<string, string> = {
@@ -866,6 +868,8 @@ Forbidden: points, a winner, a scoreboard — a negotiation is not a game. Neith
 Forbidden: reading a paragraph from a sheet, only two or three students presenting while the rest watch, and assessment by general approval instead of the criteria.`,
   "peer-teaching": `This is PEER TEACHING in pairs, not a jigsaw or group work. It must contain: pairs where student A gets one teaching card and student B a **different** one, each card a question from the lesson with its solution (write both cards out: the question and the solution); a "learn it to teach it" step where each student studies their card alone and writes a short teaching plan (the key idea, a mistake to warn about, a question to check the partner understood), during which the teacher corrects any misunderstanding before it is taught; a round where A teaches B, then a round where they swap; an announced rule that **the learner holds the pen** — the student teacher explains and asks but never writes the solution or gives the answer; and a final proof step where each student solves, alone, a **new** question like the one their partner taught them (write both new questions and their answers for the teacher), and each student teacher marks their partner's answer in front of them.
 Make the learner's success on the proof question the assessment of the student who taught them. Forbidden: a proof question that is the one already taught, the student teacher writing for their partner, and groups larger than a pair.`,
+  "think-pair-share": `This is THINK-PAIR-SHARE as a routine in its own right, not a discussion of a claim. It must contain: fixed pairs; three cycles on three lesson questions that have answers and climb (direct application, then a harder application, then a "why?" question justifying a step or idea; write all three questions and their answers for the teacher); in every cycle a timed, silent "think" where each student writes an answer before anyone talks, then a "pair" where the two write **one** answer better than both and mark where they differed, then a "share" where a name is drawn at random to answer for the pair, the class signals agreement, and the teacher fixes the correct answer before the next cycle; and a final step where each student writes alone one answer that changed after talking to their partner and what changed it.
+Forbidden: a contestable claim and votes (that is the discussion format), calling volunteers instead of drawing names, and talking before writing during "think".`,
 };
 
 /** The format the activity should be built as — `activityVariant` wins. */
@@ -881,6 +885,7 @@ export function activityPromptAr(b: any): string {
     "hands-on": "تطبيقي عملي", game: "لعبة تعليمية", warmup: "تهيئة واسترجاع",
     debate: "مناظرة", "role-play": "لعب أدوار وتفاوض", presentation: "عرض شفهي",
     "peer-teaching": "تعليم الأقران",
+    "think-pair-share": "فكّر – زاوج – شارك",
   };
   const rule = ACTIVITY_FORMAT_RULES_AR[key] ?? ACTIVITY_FORMAT_RULES_AR.group;
   return `صمّم نشاطًا تعليميًا ${typeLabel[key] ?? key} لمادة ${b.subject} للصف ${b.grade} حول موضوع "${b.topic}".

@@ -487,6 +487,33 @@ function oneLesson(id: ActivityBlueprintId, ctx: FirstGradeActivityContext): Act
           ? 'أسجّل في قائمة الصف من فعل الشيء وحده بعد أن علّمه زميله، ومن علّم بالإشارة والكلام دون أن يفعله عن زميله.'
           : 'I note on the class list who could do it alone after their partner taught them, and who taught by pointing and talking without doing it for their partner.',
       };
+    // Think-pair-share (2026-12-04) at this age: thinking is silent with a
+    // signal, not written; the pair whispers; a drawn name says it aloud.
+    case 'think-pair-share':
+      return {
+        titleSuffix: ar ? 'فكّر – همس – قل' : 'Think, whisper, say',
+        groupSize: ar ? 'ثنائيات متجاورة، والمشاركة أمام الصف' : 'Pairs side by side, sharing with the class',
+        objective: ar ? `أن يفكّر الطفل وحده في سؤال عن «${t}» ثم يهمس بإجابته لزميله ثم يقولها للصف` : `Each child thinks alone about a question on “${t}”, whispers the answer to a partner, then says it to the class`,
+        materials: [...materials, ar ? 'أعواد بأسماء الأطفال، وصورة لكل سؤال' : 'Name sticks, and a picture for each question'],
+        steps: mk(ar ? [
+          ['أُريكم كيف', `${c.show.ar}\nثم سأُري الأطفال الإشارات: إصبع على الذقن «أفكّر»، وإبهام مرفوع «وجدت الإجابة».`],
+          ['السؤال الأول', 'أعرض صورة وأسأل سؤالًا واحدًا عنها. يفكّر كل طفل بصمت وإصبعه على ذقنه حتى يرفع إبهامه، ثم يهمس بإجابته في أذن زميله، ويهمس زميله بإجابته. أسحب عودين، ويقول صاحب كل اسم إجابته للصف.'],
+          ['السؤال الثاني', 'أعيد الخطوات نفسها بسؤال يبدأ بـ«لماذا؟»: يفكّر، يهمس، ثم يقول الطفل المسحوب اسمه «لأنّ…»، ونصفّق للإجابة.'],
+          ['من غيّر إجابته؟', 'أسأل: «من سمع من زميله شيئًا جعله يغيّر إجابته؟» ويقول طفلان ما سمعاه، وأعيد الإجابة الصحيحة بجملة يردّدها الصف.'],
+        ] : [
+          ['I show you how', `${c.show.en}\nThen I will show the children the signals: a finger on the chin for “I’m thinking”, and a thumb up for “I’ve got it”.`],
+          ['Question one', 'I show a picture and ask one question about it. Each child thinks silently, finger on chin, until they put a thumb up, then whispers the answer in their partner’s ear, and the partner whispers theirs. I draw two sticks, and each named child says their answer to the class.'],
+          ['Question two', 'I repeat the same steps with a question starting “Why?”: think, whisper, then the named child says “Because…”, and we clap for the answer.'],
+          ['Who changed their answer?', 'I ask: “Who heard something from their partner that changed their answer?” Two children say what they heard, and I repeat the right answer in a sentence the class repeats.'],
+        ], [2, 4, 4, 2]),
+        teacherTips: [tip(1), ar ? 'أنتظر حتى ترتفع أكثر الإبهامات قبل «همس»، ولا أقبل الإجابة بصوت عالٍ في وقت التفكير.' : 'I wait until most thumbs are up before “whisper”, and I do not accept answers called out during thinking time.'],
+        differentiation: ar
+          ? 'دعم: أُري الطفل المتردّد صورتين ليختار الإجابة منهما. تحدٍّ: يقول الطفل المتمكّن إجابة زميله ثم إجابته هو.'
+          : 'Support: I show a hesitant child two pictures to choose the answer from. Challenge: a confident child says their partner’s answer and then their own.',
+        assessment: ar
+          ? 'أسجّل في قائمة الصف من أجاب حين سُحب اسمه، ومن قال سببًا يبدأ بـ«لأنّ».'
+          : 'I note on the class list who answered when their name was drawn, and who gave a reason starting “because”.',
+      };
     case 'warmup':
     default:
       if (ctx.revision) {

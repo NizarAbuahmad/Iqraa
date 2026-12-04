@@ -306,8 +306,8 @@ sweep in your staged files.
   `.equals() → None` into `False`, so anything needing "undecidable" as a
   distinct outcome must use `_relation`, not `expr_equiv`.
 - **An activity format lives in two places and both must move.** Each of the
-  nine activity types (plus `warmup`; `debate`, `role-play`, `presentation` and
-  `peer-teaching` were added 2026-12-04) has a blueprint in
+  ten activity types (plus `warmup`; `debate`, `role-play`, `presentation`,
+  `peer-teaching` and `think-pair-share` were added 2026-12-04) has a blueprint in
   `artifacts/mobile/services/ai/activityBlueprints.ts` for the offline path and
   a structure clause in `ACTIVITY_FORMAT_RULES_AR`/`_EN`
   (`artifacts/api-server/src/lib/prompts.ts`) for the live one. Change one

@@ -13,7 +13,7 @@ import type { TranslationKey } from '@/services/i18n';
 // (`activityTypeIdx`), so inserting would reopen saved links on another type.
 export const ACTIVITY_TYPE_IDS = [
   'individual', 'group', 'discussion', 'hands-on', 'game',
-  'debate', 'role-play', 'presentation', 'peer-teaching',
+  'debate', 'role-play', 'presentation', 'peer-teaching', 'think-pair-share',
 ] as const;
 
 export type ActivityTypeId = typeof ACTIVITY_TYPE_IDS[number];
@@ -28,6 +28,7 @@ export const ACTIVITY_TYPE_LABEL_KEY: Record<ActivityTypeId, TranslationKey> = {
   'role-play': 'activityTypeRolePlay',
   presentation: 'activityTypePresentation',
   'peer-teaching': 'activityTypePeerTeaching',
+  'think-pair-share': 'activityTypeThinkPairShare',
 };
 
 /**
