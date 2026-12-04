@@ -1585,6 +1585,8 @@ const translations = {
     // «أكاديمية إقرأ» (services/academy.ts). Every «»-quoted name is the app's own string;
     // each step and tip follows the chat's checked "how do I…" answer of the same subject.
     academyTitle: 'أكاديمية إقرأ',
+    mySchoolTitle: 'مدرستي',
+    manageSchoolTitle: 'إدارة المدرسة',
     academySubtitle: 'دروس قصيرة في استخدام إقرأ: ما تفعله كل أداة، وكيف تستعملها، وكيف تحصل منها على أفضل نتيجة.',
     academyProgress: (done: number, total: number) => `أنهيت ${done} من ${total}`,
     academyMinutes: (n: number) => arCountPhrase(n, 'دقيقة', 'دقيقتان', 'دقائق'),
@@ -5507,6 +5509,8 @@ const translations = {
     faqSubtitle: 'Quick answers to everything you need day to day with Iqrra — search, or pick a topic.',
     // Iqrra Academy (services/academy.ts); sources are noted on the Arabic keys.
     academyTitle: 'Iqrra Academy',
+    mySchoolTitle: 'My school',
+    manageSchoolTitle: 'Manage school',
     academySubtitle: 'Short lessons on using Iqrra well: what each tool does, how to use it, and what makes a good result.',
     academyProgress: (done: number, total: number) => `${done} of ${total} done`,
     academyMinutes: (n: number) => `${n} min`,

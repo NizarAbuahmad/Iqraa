@@ -71,6 +71,7 @@ const TOP: Record<string, UsageArea> = {
   'm': 'workspace',
   'messaging': 'messaging',
   'school': 'school',
+  'my-school': 'school',
   'notifications': 'notifications',
   'profile': 'profile',
   'settings': 'profile',
