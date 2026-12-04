@@ -1,6 +1,6 @@
 # «اقترح طريقة تدريس» — the teaching-methods advisor — design
 
-2026-12-04. **Status: design approved by the owner in chat; this spec awaits their review. Not built yet.**
+2026-12-04. **Status: built on `claude/practical-volta-iivlxz`; reviewed; not yet used by a teacher.**
 
 ## Why
 
@@ -31,12 +31,12 @@ A card «اقترح طريقة تدريس» on the Tools tab under «قبل ال
 `/ai-tools/teaching-methods` on the current lesson (`toolParamsFor`; the lesson travels as `lessonId`, never a
 title).
 
-The screen has three controls:
+The screen shows the lesson and has two controls:
 
 | Control | Options | Component |
 | --- | --- | --- |
-| Lesson | the existing grade/subject/lesson card | `LessonCard` |
-| Goal | مفهوم جديد · تدريب وإتقان · مراجعة واسترجاع · تطبيق وحل مشكلة | `SegmentedControl` |
+| Lesson | not a picker: it arrives as `lessonId`/`topic` route params from the Tools tab, the chat menu or the lesson bar. The screen shows the title, or a note that these are general suggestions when none was carried | none |
+| Goal | مفهوم جديد · تدريب وإتقان · مراجعة واسترجاع · تطبيق وحل مشكلة | `ChipGroup` (`single`; four long labels clipped in a `SegmentedControl` at 390px) |
 | Length | 25 · 45 دقيقة | `SegmentedControl` |
 
 «اقترح» shows 1–3 cards (one at 25 minutes, 2–3 at 45). Each card has: the method's name; 3–4 lines of steps; **«لماذا تناسب هذا الدرس»** — one
@@ -123,7 +123,7 @@ keep in step** and no API change.
 
 | File | Change |
 | --- | --- |
-| `services/teachingMethods.ts` | new: library + `suggestMethods(goal, minutes, lesson)` |
+| `services/teachingMethods.ts` | new: library + `suggestMethods(goal, minutes)`, `whyLine(lessonId, lang)`, `openTarget(method, base)` |
 | `app/ai-tools/teaching-methods.tsx` | new screen, built from `components/generator/` |
 | `services/toolCatalog.ts` | a `BEFORE_CLASS` entry |
 | `constants/icons.ts` | a `CONCEPTS` entry (existing icon and drawing; a new one needs `glyphs.test.ts` handling) |
