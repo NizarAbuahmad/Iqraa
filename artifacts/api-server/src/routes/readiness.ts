@@ -192,9 +192,10 @@ router.post("/readiness", createLimiter, async (req: AuthenticatedRequest, res) 
             },
           },
           totalMarks: value.questions.length.toFixed(2),
-          // A readiness check is diagnostic: students see the right answer
-          // when they hand it in.
-          instantFeedback: true,
+          // The teacher's alone: no marks for students or parents, and
+          // `/results-release` and `/instant-feedback` refuse to turn them on.
+          instantFeedback: false,
+          releaseResultsToStudent: false,
         })
         .returning();
       await tx.insert(evaluationQuestions).values(

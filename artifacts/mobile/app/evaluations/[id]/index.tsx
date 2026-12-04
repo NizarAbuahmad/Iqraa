@@ -594,7 +594,14 @@ export default function EvaluationDetailScreen() {
 
       {/* «تغذية راجعة فورية»: any status (a draft keeps it for publishing),
           never a paper exam — nobody hands one in through the app. */}
-      {evaluation && !paperExam && (
+      {/* A readiness check's marks are the teacher's alone: no feedback or
+          release switches (the API refuses them too). */}
+      {isReadinessPaper && (
+        <Text style={{ marginHorizontal: SPACE.xl, marginTop: SPACE.sm, color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, lineHeight: 19, textAlign: align }}>
+          {t('readinessPrivateNote')}
+        </Text>
+      )}
+      {evaluation && !paperExam && !isReadinessPaper && (
         <View style={{ marginHorizontal: SPACE.xl, marginTop: SPACE.sm, gap: SPACE.sm }}>
           <Pressable
             onPress={onToggleInstant}
@@ -632,7 +639,7 @@ export default function EvaluationDetailScreen() {
         </View>
       )}
 
-      {(evaluation?.status === 'published' || evaluation?.status === 'closed') && (
+      {(evaluation?.status === 'published' || evaluation?.status === 'closed') && !isReadinessPaper && (
         <View style={{ marginHorizontal: 20, marginTop: 10, gap: 6 }}>
           <Pressable
             onPress={onToggleRelease}
@@ -665,7 +672,7 @@ export default function EvaluationDetailScreen() {
       {/* «راجع إجاباتك»: only once the exam is closed, and never for a paper
           exam — there are no questions to show. Maths gets worked steps the
           teacher prepares, and reads under each question, before showing. */}
-      {evaluation?.status === 'closed' && !paperExam && (
+      {evaluation?.status === 'closed' && !paperExam && !isReadinessPaper && (
         <View style={{ marginHorizontal: 20, marginTop: 12, gap: SPACE.sm }}>
           {evaluation.subjectId === 'mathematics' && (
             <Pressable

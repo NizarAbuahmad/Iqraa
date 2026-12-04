@@ -146,6 +146,7 @@ import {
   workedStepsSystemPrompt,
 } from "../modules/assessment/workedSteps.ts";
 import { correctAnswerText, instantFeedbackDecision, solutionsDecision } from "../modules/assessment/answerReview.ts";
+import { isReadinessPaper } from "../modules/assessment/readinessFilter.ts";
 import { announceResultsRelease } from "../lib/resultsReleaseNotify.ts";
 import { pushWithin } from "../lib/pushWithin.ts";
 import { announceExamDate, announcePaperResults } from "../lib/familyPushEvents.ts";
@@ -2134,6 +2135,13 @@ router.post("/evaluations/:id/results-release", async (req: AuthenticatedRequest
       res.status(decision.status).json({ error: decision.error, code: decision.code });
       return;
     }
+    if (isReadinessPaper(evaluation) && decision.released) {
+      res.status(409).json({
+        error: "A readiness check's results are for the teacher only.",
+        code: "readiness_results_private",
+      });
+      return;
+    }
     // A release is announced at the moment it turns on. Conditional on the
     // old value so two presses racing each other cannot both see "off" and
     // announce twice; an un-release, or a release that was already on, falls
@@ -2183,6 +2191,13 @@ router.post("/evaluations/:id/instant-feedback", async (req: AuthenticatedReques
     const decision = instantFeedbackDecision(req.body);
     if (!decision.ok) {
       res.status(decision.status).json({ error: decision.error, code: decision.code });
+      return;
+    }
+    if (isReadinessPaper(evaluation) && decision.enabled) {
+      res.status(409).json({
+        error: "A readiness check's results are for the teacher only.",
+        code: "readiness_results_private",
+      });
       return;
     }
     if (evaluation.archivedAt) {

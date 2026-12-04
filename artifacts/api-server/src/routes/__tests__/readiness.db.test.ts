@@ -118,6 +118,26 @@ describeDb("readiness check, against a real database", () => {
     const handed = await asStudent(server, token, "POST", "/take/attempt/submit");
     assert.equal(handed.status, 200, handed.text);
 
+    // The teacher's alone: no mark or per-question feedback on hand-in, not in
+    // the student's or the parent's exam list, no answer review.
+    const result = await asStudent(server, token, "GET", "/take/attempt/result");
+    assert.equal(result.status, 200, result.text);
+    assert.equal(result.json.ready, false);
+    assert.equal(result.json.feedback, undefined);
+    const own = await call(server, "GET", "/student/exams", w.users.studentA);
+    assert.equal(own.status, 200, own.text);
+    assert.ok(!(own.json.exams as { id: string }[]).some(e => e.id === id), own.text);
+    const family = await call(server, "GET", "/parent/exams", w.users.parentA);
+    assert.equal(family.status, 200, family.text);
+    assert.ok(!family.text.includes(id), family.text);
+    const review = await call(server, "GET", `/student/exams/${id}/review`, w.users.studentA);
+    assert.equal(review.status, 404, review.text);
+    for (const [path, body] of [["results-release", { released: true }], ["instant-feedback", { enabled: true }]] as const) {
+      const r = await call(server, "POST", `/evaluations/${id}/${path}`, w.users.t1, body);
+      assert.equal(r.status, 409, `${path}: ${r.text}`);
+      assert.equal(r.json.code, "readiness_results_private");
+    }
+
     const latest = await call(server, "GET", `/readiness/latest?lessonId=${LESSON}`, w.users.t1);
     assert.equal(latest.status, 200, latest.text);
     assert.equal(latest.json.latest.id, id);
