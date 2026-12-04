@@ -62,6 +62,138 @@ Design: `docs/superpowers/specs/2026-11-27-physics-figure-notes-design.md`; plan
   panel letters are off by one; `p039c-v2`'s caption and left panel are cropped; `p060-v2` shows another figure's caption;
   `p067b` and `p067c-v2` duplicate cup (أ); the axis titles of `p072-v2` and `p101b` are cropped.
 
+## Activity tool: three speaking formats — debate, role-play & negotiation, oral presentation — 2026-12-04
+
+**What changed.** The Activity tool's picker has three new types, appended after «لعبة تعليمية» (positions
+are persisted, so nothing moved): `debate` «مناظرة», `role-play` «لعب أدوار وتفاوض», `presentation`
+«عرض شفهي». Each has its own structure, in every place an activity format lives:
+- **Offline, grades 4–12** (`services/ai/activityBlueprints.ts`, Arabic and English, five steps each):
+  - debate: a motion that can be argued honestly from both sides (a question of method or value; for a
+    maths lesson, rule-first versus drawing/estimating on one of the lesson's items; a teacher's question in
+    the objective wins). Sides are drawn by lot. Each team has opening, rebuttal and closing speakers in a
+    fixed, timed order. Judges score four announced criteria and must give their reason. A step out of
+    role ends it, where each student writes the strongest argument from the other side.
+  - role-play: three scenarios that rotate on Regenerate. Each three gets two secret role cards with
+    conflicting goals, a limit and a private fact. An observer records offers and concessions, and the
+    negotiators sign a written agreement. With a bank item, the agreement must hold the item's correct
+    solution (teacher key shown); otherwise it must name and apply a lesson concept. No points and no winner.
+  - presentation: criteria are announced before preparation. Each circle of 5 gets five different topics
+    (bank items or key concepts first), a three-line cue card, paired rehearsal («نجمتان وأمنية»), talks
+    in the circle with the audience scoring the criteria, a few talks to the whole class, and a speaker's
+    reflection.
+- **Offline, grades 1–3** (`services/ai/activityFirstGrade.ts`): «ركنا الرأي» (two corners, «أختار… لأنّ…»,
+  who changed corners), «نمثّل ونتّفق» (a class-market seller and buyer who agree out loud how to share),
+  «أُري وأقول» (show and tell). No drawn sides, no judges, no written cards or forms. Before this, an unknown
+  id fell through to the warm-up for these grades.
+- **Live** (`api-server/src/lib/prompts.ts`): `ACTIVITY_FORMAT_RULES_AR/_EN` gain the three clauses, each with
+  what it requires and what it forbids. `firstGrade.ts` adds a per-format line for grades 1–3
+  (`SPEAKING_AR/_EN`) carrying the same young-child version.
+- Picker labels (`constants/activityType.ts`, `i18n.ts`), `AIRequest.activityType` and a «ما الجديد» entry
+  (`speaking-activities`, teachers, opens `/ai-tools/activity`).
+
+**Verified.** `activityBlueprints.test.ts` now runs all eight types through the "every field differs from
+every other type" check, and pins each new format's defining parts. It also checks a teacher's question
+becoming the motion, and English and no-bank subjects with no leaked template. `activityPrompts.test.ts`
+pins each clause in both languages. `firstGradePrompts.test.ts` checks that the young-child line reaches
+only its own format and never Grade 10. `activityFirstGrade.test.ts` and `revision.test.ts` iterate the new
+ids with their existing checks: nothing a six-year-old cannot do, steps sum to the duration, and review
+wording. I read the generated Arabic for a maths and a chemistry lesson and for two Grade 1 lessons.
+
+**Not verified.** No live-model generation was run for the new formats; only the prompt text is pinned. The
+screen was not opened in a browser. The picker is a `ChipGroup`, now with eight chips instead of five. The
+role-play scenarios are generic (a school project, a company and an expert, a neighbourhood budget), with
+the lesson's own content held only by the agreement's condition. A subject-specific scenario bank would be
+better.
+
+## Library resources under every finished material — 2026-12-04
+
+**What changed.**
+- The panel under a finished lesson plan, worksheet, homework, quiz or activity (and the lesson-prep
+  panel) now opens with «من المكتبة لهذا الدرس»: up to four library rows filed under the same lesson,
+  one of each kind before a second of any (`lessonLibraryPicks`, `services/relatedMaterials.ts`), and a
+  link that opens the library on that lesson. It sits above the «قد يفيدك أيضًا» tool chips.
+- Rows are joined by the lesson's KB id: staff uploads (`/library?gradeId=`) and the ready-made sheets.
+  Book QR codes are filed by book page, not by lesson, so they are not listed (the link reaches them).
+  No lesson (a unit / semester / book paper), nothing filed, or a failed load: the section draws nothing.
+- `/curriculum/resources` takes a `lessonId` param and opens on that lesson and its subject.
+- The panel's tool chips used to send a bare `topic` (CLAUDE.md «A lesson title does not identify a
+  lesson»). With a lesson id they now send `toolParamsFor` (picker positions + `lessonId`) and the
+  lesson's own title (`relatedToolNav`); without one they behave as before.
+- The four generator screens pass `scope.lesson?.id` to `GeneratorResultActions`; LessonPrepPanel passes
+  `context.lessonId`. A «ما الجديد» entry for teachers (`lesson-library-after-generate`).
+
+**Verified.** Root typecheck; mobile `pnpm test` (new `relatedMaterials.test.ts`, which also reads the
+screens to check each passes its lesson id and that the library sits above the chips). The worksheet
+result and the library it links to, on the built web bundle with a stubbed API (5 uploads + 1 ready-made
+sheet for `kbl-math-s1-nccd-u1_l1`): Arabic phone light, Arabic desktop dark, English phone light.
+
+**Not verified.** Native Android/iOS; a real API with real uploads. Only maths grades 1–10 have
+ready-made sheets, so for other subjects the section appears only where staff have uploaded something
+under the lesson. api-server and math-verifier suites not run (no change there).
+
+## A font nobody loads: `Almarai_700Bold` — 2026-12-04
+
+The browser check of «أكاديمية إقرأ» (below) showed its lesson titles and «أنهيت 0 من 14» in a fallback system
+face with serif digits. They named `fontFamily: 'Almarai_700Bold'`, which `app/_layout.tsx`'s `useFonts` never
+loads (it loads `Almarai_400Regular` and Readex Pro 500/600/700; the Quran font loads in `hooks/useQuranFont.ts`).
+A missing font fails nowhere: the platform draws the text in another face, and tests and typecheck stay green.
+
+**What changed.** All five uses now say `ReadexPro_600SemiBold`, the help centre's face for row titles: the
+Academy list (`progressText`, `lessonTitle`), the Today card (`AcademyNextCard`), and two older ones — the
+«حاول مرة أخرى» link on `register.tsx` and the title on `play/lesson/[lessonId].tsx`. A new test,
+`services/__tests__/fontFamilies.test.ts`, reads the `useFonts({...})` keys of those two files and fails on any
+`fontFamily: '<name>'` literal in `app/`, `components/`, `hooks/`, `constants/` or `services/` outside that set. It
+failed on exactly these five sites before the fix. It cannot see a font name built at run time or passed through
+a variable.
+
+**Not a bug, noted because it looked like one:** in the same check «جرّبها الآن» on a chemistry lesson opened the
+quiz on «الرياضيات». The URL was right (`subjectIdx=1`, `lessonId`); the throwaway teacher taught only Grade 10
+maths, and `scopeFromParams` moves a subject the teacher's selection hides onto one it shows, on purpose.
+
+**Verified:** the mobile suite and the root typecheck; the Academy re-screenshotted on a local web build. No
+«ما الجديد» entry: a font fix adds nothing to announce.
+
+## Science Lab: grade chips and the licensed media it was missing — 2026-11-13
+
+PR 1 of `docs/superpowers/specs/2026-11-13-lab-expansion-design.md`.
+
+**What changed.**
+- The Lab opens on the viewer's own grade (`user.gradeIds`) when that grade has items, else on all grades;
+  grade chips appear when more than one grade has items; subject chips follow the grade and fall back to
+  «كل المواد» when the picked subject has nothing there; with all grades shown, each row names its grade.
+- A grade tap resets a subject the new grade does not offer (spec §1), so a hidden pick cannot resurface
+  under «كل الصفوف».
+- 25 new `external` rows: the 8 Grade 10 earth-science images and videos and the 16 Grade 5 science images
+  that were licensed in `external_resources.json` but not listed (one Grade 5 image spans two units).
+- Five of the new rows (four CC-BY-SA resources: `commons-g5-fly-agaric`, `commons-g5-dead-sea-salt` twice,
+  `commons-g5-digestive-ar`, `commons-g5-earth-layers`) are listed in the Lab but never become deck slides:
+  `POLICY_BY_LICENSE` treats share-alike as reference-only. `labSlides.test.ts`'s credit guard now covers
+  only deckable items, and a new guard asserts a reference-only item never makes a slide.
+- None of the 16 Grade 5 images has a hosted copy (not only the share-alike ones), so their Lab cards show
+  the title, a source button and the credit, not the picture. The Grade 10 earth-science images are hosted
+  and shown; the NASA videos embed.
+- `labIntro` and the help answer `howLabAbout` no longer say the Lab is Grade 10 chemistry and physics.
+- `lab.test.ts` reads a table of catalog files with their grades instead of six Grade 10 files, checks each
+  item's grade against its lesson's, and fails when a science image or video has no lab row or a
+  simulation has one. `labLessons.test.ts` (mobile) checks the app resolves every item's lesson.
+
+**Verified.** Curriculum `test` and `verify`, mobile `pnpm test`, root typecheck; the screen in a browser
+against a throwaway Postgres with Playwright, as a Grade 5 teacher and a Grade 7-only teacher (phone/light
+and desktop/dark screenshots taken). The curriculum suite has one known environmental failure in this
+container (`r2.test.ts`: R2 is configured locally; green in CI). The math-verifier tests were not run
+locally (sympy missing; this PR does not touch the verifier). The item screens were opened
+as a Grade 5 teacher: the Grade 5 food web (`lab-ext-commons-g5-food-web`) shows its title, the source
+button, the credit and the student-book pictures, and no picture of the resource itself; the Grade 10
+basalt image (`lab-ext-commons-basalt-columbia-river`) shows the same plus an image frame fed by the signed
+URL, but in this container (no R2 reachable) the frame stays blank, so a hosted picture rendering was not
+observed here.
+
+**Not done.** Law cards, the six physics tools and the virtual-lab review screen (PRs 2–5 of the spec).
+Biology still has only four images; Grades 6–9 science have no lab rows.
+Grade 5 images are links until someone ingests them (`fetch-external.ts`, writes to R2); then
+`LabExternalCard` shows them with no code change.
+Type chips ignore the grade: Grade 5 offers «نموذج تفاعلي» and «قانون», which show the empty state.
+
 ## «أكاديمية إقرأ» — an in-app academy for teachers — 2026-12-03
 
 Teachers had help in four scattered places (the help centre, the first-run tour, «ما الجديد», the chat's
@@ -3540,6 +3672,7 @@ and slide tests (213); the full mobile suite (9,270 pass, 0 fail); typecheck. **
 the PDFs; the pages on a phone.
 
 No «ما الجديد» entry: corrections, not a feature.
+
 ## Grade 8, second pass: Arabic agreement in counting and congruence, and a clearer perpendicular item — 2026-11-14
 
 The Grade 8 audit (below, «Grade 8 audit: book pages, figures, contents and honorifics…») covered pages, figures,
