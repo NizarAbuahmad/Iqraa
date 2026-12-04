@@ -18,6 +18,7 @@
  * | `hands-on`   | measure/construct a physical artefact, then reconcile it    |
  * | `game`       | explicit rules, rounds, scoring, a win condition            |
  * | `warmup`     | short prior-knowledge retrieval, not a compressed lesson    |
+ * | `debate`, `role-play`, `presentation` | the speaking formats — see their section below |
  *
  * `activityBlueprintIds` is the contract `generators.ts` and
  * `activityBlueprints.test.ts` share: every id here must produce a distinct
@@ -30,6 +31,7 @@ import { arMinutes } from './lessonPlanTypes.ts';
 
 export const ACTIVITY_BLUEPRINT_IDS = [
   'individual', 'group', 'discussion', 'hands-on', 'game', 'warmup',
+  'debate', 'role-play', 'presentation',
 ] as const;
 
 export type ActivityBlueprintId = typeof ACTIVITY_BLUEPRINT_IDS[number];
@@ -974,6 +976,334 @@ function warmupEn(ctx: ActivityBlueprintContext): ActivityBlueprint {
   };
 }
 
+// ─── Speaking formats: debate, role-play & negotiation, presentation ─────────
+//
+// Added 2026-12-04, for the skills a teacher asked for by name: arguing a side,
+// negotiating, and speaking in front of an audience. Each is its own structure,
+// not the discussion with a new title:
+//
+// | Format         | Structure it exists to create                               |
+// | -------------- | ----------------------------------------------------------- |
+// | `debate`       | ASSIGNED sides, fixed turns (opening/rebuttal/closing), a judged rubric |
+// | `role-play`    | secret role cards with conflicting goals, a timed negotiation, a written agreement |
+// | `presentation` | a short talk each, rehearsed in pairs, delivered to an audience scoring public criteria |
+
+/**
+ * The motion a debate argues. A debate needs a statement both sides can argue
+ * honestly — a question of method or value, not a fact with one right answer,
+ * or the side assigned to the wrong answer can only lose. A teacher's own
+ * question in the objective wins, as it does for the discussion.
+ */
+function debateMotion(ctx: ActivityBlueprintContext): string {
+  const ar = ctx.lang === 'ar';
+  const q = teacherQuestion(ctx.objective);
+  if (q) return q;
+  // Rule-versus-drawing is a real choice of method for a maths problem; for a
+  // chemistry item it is not (drawing the structure IS the method), so only
+  // maths argues about an item.
+  const first = ctx.math ? item(ctx, 0) : null;
+  if (first) {
+    const stem = first.text.split('\n\n')[0]!.trim();
+    return ar
+      ? `يرى هذا الصف أن أفضل طريقة لحل «${stem}» هي تطبيق القاعدة مباشرة، لا الرسم أو التقدير أولًا.`
+      : `This class believes the best way to solve “${stem}” is to apply the rule directly, not to draw or estimate first.`;
+  }
+  const c = concepts(ctx, 1)[0] ?? ctx.topic;
+  return pick(ctx, ar
+    ? [
+        `يرى هذا الصف أن «${c}» أنفع للطالب في حياته اليومية منه في الامتحان.`,
+        `يرى هذا الصف أن تعلّم «${c}» بالتجربة والاكتشاف أفضل من تعلّمه بالشرح المباشر.`,
+        `يرى هذا الصف أن «${c}» يجب أن يتعلّمه كل الطلبة، لا المتخصصون وحدهم.`,
+      ]
+    : [
+        `This class believes “${c}” is more useful in everyday life than in the exam.`,
+        `This class believes “${c}” is better learned by experiment and discovery than by direct explanation.`,
+        `This class believes every student should learn “${c}”, not only future specialists.`,
+      ]);
+}
+
+interface Side { role: string; goal: string; limit: string; secret: string }
+interface Negotiation { setting: string; a: Side; b: Side; mustUse: string }
+
+/**
+ * Two roles whose goals conflict, and what the agreement must contain from the
+ * lesson. The conflict is what makes it a negotiation; the lesson clause is
+ * what keeps it a lesson and not a drama exercise.
+ */
+function negotiation(ctx: ActivityBlueprintContext): Negotiation {
+  const ar = ctx.lang === 'ar';
+  const t = ctx.topic;
+  const c = concepts(ctx, 3);
+  const first = item(ctx, 0);
+  const mustUse = first
+    ? (ar
+      ? `قبل التوقيع يحلّ الطرفان معًا هذا السؤال، ويُكتب حلّه في الاتفاق أولَ مهمة في المشروع؛ ولا يُقبل اتفاق حلّه خاطئ: ${first.text.split('\n\n')[0]!.trim()}\n(للمعلم — الإجابة: ${first.answer})`
+      : `Before signing, the two sides solve this question together and write the solution into the agreement as the project’s first task; an agreement with a wrong solution does not count: ${first.text.split('\n\n')[0]!.trim()}\n(Teacher key: ${first.answer})`)
+    : (ar
+      ? `يجب أن يحدّد الاتفاق ما سيطبّقه المشروع من الدرس، بذكر مفهوم واحد على الأقل بالاسم (${c.length ? c.map(x => `«${x}»`).join('، ') : `«${t}»`}) وكيف سيُستعمل.`
+      : `The agreement must say what the project applies from the lesson, naming at least one concept (${c.length ? c.map(x => `“${x}”`).join(', ') : `“${t}”`}) and how it will be used.`);
+  const scenarios: Array<Omit<Negotiation, 'mustUse'>> = ar
+    ? [
+        {
+          setting: `تريد المدرسة تنفيذ مشروع صفّي عن «${t}»، ويجب أن يتفق ممثل الطلبة والإدارة على شكله.`,
+          a: { role: 'ممثل مجلس الطلبة', goal: 'مشروع عملي خارج الصف يستغرق يومًا كاملًا', limit: 'لا تقبل أقل من حصتين متتاليتين', secret: 'تعرف أن ثلاثة معلمين مستعدون للمساعدة دون مقابل' },
+          b: { role: 'مدير المدرسة', goal: 'نشاط داخل الصف لا يتجاوز حصة واحدة', limit: 'لا تقبل أكثر من حصتين، وبشرط تقرير مكتوب', secret: 'تعرف أن المديرية ستزور المدرسة الشهر القادم وتبحث عن مشاريع تُعرض' },
+        },
+        {
+          setting: `شركة صغيرة تحتاج حلًا لمشكلة تعتمد على «${t}»، وتتفاوض مع خبير على طريقة الحل وكلفتها.`,
+          a: { role: 'مديرة الشركة', goal: 'حل سريع خلال يومين وبأقل كلفة', limit: 'لا تدفع أكثر من نصف ما يطلبه الخبير أولًا', secret: 'تعرف أن خطأً سابقًا في الحل كلّف الشركة ضعف المبلغ' },
+          b: { role: 'الخبير', goal: 'وقت كافٍ لحل دقيق لا يختصر أي خطوة', limit: 'لا تقبل حلًا يخالف ما ينص عليه الدرس', secret: 'تعرف أن لديك وقتًا فارغًا هذا الأسبوع فقط' },
+        },
+        {
+          setting: `لجنة الحي تقرّر كيف تُصرف ميزانية صغيرة على مبادرة تتعلق بـ«${t}»، وطرفان يختلفان على الأولوية.`,
+          a: { role: 'ممثلة السكان', goal: 'أن تذهب الميزانية كلها إلى ما يراه السكان يوميًا', limit: 'لا تقبل أقل من ثلثي الميزانية', secret: 'تعرف أن عشرين عائلة وقّعت عريضة تؤيد طلبك' },
+          b: { role: 'ممثل البلدية', goal: 'أن يُصرف نصف الميزانية على صيانة طويلة الأمد', limit: 'لا تقبل أقل من الثلث للصيانة', secret: 'تعرف أن جزءًا من الميزانية قد يُسحب إن لم يُتفق قبل نهاية الشهر' },
+        },
+      ]
+    : [
+        {
+          setting: `The school wants a class project on “${t}”, and the student council and the administration must agree on its shape.`,
+          a: { role: 'Student council representative', goal: 'a hands-on project outside the classroom, lasting a full day', limit: 'you will not accept less than two consecutive lessons', secret: 'you know three teachers are willing to help for free' },
+          b: { role: 'Head teacher', goal: 'an in-class activity of no more than one lesson', limit: 'you will not accept more than two lessons, and only with a written report', secret: 'you know inspectors visit next month looking for projects to showcase' },
+        },
+        {
+          setting: `A small company needs a problem solved that depends on “${t}”, and negotiates the method and the cost with an expert.`,
+          a: { role: 'Company manager', goal: 'a fast fix within two days at the lowest cost', limit: 'you will not open by offering more than half the expert’s price', secret: 'you know a past mistake on this cost the company twice the amount' },
+          b: { role: 'Expert', goal: 'enough time for an accurate solution that skips no step', limit: 'you will not accept a solution that contradicts the lesson', secret: 'you know you are only free this week' },
+        },
+        {
+          setting: `A neighbourhood committee decides how to spend a small budget on an initiative linked to “${t}”, and two sides disagree on the priority.`,
+          a: { role: 'Residents’ representative', goal: 'the whole budget spent on what residents see every day', limit: 'you will not accept less than two thirds of the budget', secret: 'you know twenty families signed a petition backing you' },
+          b: { role: 'Council representative', goal: 'half the budget spent on long-term maintenance', limit: 'you will not accept less than a third for maintenance', secret: 'you know part of the budget may be withdrawn if nothing is agreed by the end of the month' },
+        },
+      ];
+  return { ...pick(ctx, scenarios), mustUse };
+}
+
+/** One talk topic per speaker in a presentation circle — five, the circle's size. */
+function talkTopics(ctx: ActivityBlueprintContext): string[] {
+  const ar = ctx.lang === 'ar';
+  const t = ctx.topic;
+  const generic = rotate(ar
+    ? [
+        `ما هو «${t}»؟ عرّفه بكلماتك وأعطِ مثالًا واحدًا`,
+        `خطأ شائع في «${t}» وكيف نتجنّبه`,
+        `أين نرى «${t}» في الحياة خارج المدرسة؟`,
+        `خطوات حل سؤال على «${t}» كما تشرحها لزميل غاب`,
+        `لماذا نتعلّم «${t}»؟ أقنع جمهورك بسبب واحد`,
+        `قارن «${t}» بفكرة قريبة منه درستها من قبل`,
+      ]
+    : [
+        `What is “${t}”? Define it in your own words with one example`,
+        `A common mistake with “${t}” and how to avoid it`,
+        `Where do we meet “${t}” outside school?`,
+        `The steps for a question on “${t}”, as you would explain them to an absent classmate`,
+        `Why learn “${t}”? Persuade your audience with one reason`,
+        `Compare “${t}” with a nearby idea you studied before`,
+      ], variantOf(ctx));
+  const own = ctx.practice.length
+    ? ctx.practice.map(p => {
+      const stem = p.text.split('\n\n')[0]!.trim();
+      return ar
+        ? `${ctx.math ? 'اشرح كيف تُحل' : 'اشرح الإجابة عن'}: ${stem}`
+        : `${ctx.math ? 'Explain how to solve' : 'Explain the answer to'}: ${stem}`;
+    })
+    : concepts(ctx, 3).map(c => (ar ? `اشرح «${c}» لجمهور لم يسمع به، مع مثال` : `Explain “${c}” to an audience that has never heard of it, with an example`));
+  return [...own, ...generic].slice(0, 5);
+}
+
+function debateAr(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const motion = debateMotion(ctx);
+  const mins = distributeMinutes(ctx.duration, [1, 2, 3, 1.2, 1]);
+  const turn = arMinutes(Math.max(1, Math.floor(mins[2]! / 6)));
+  return {
+    titleSuffix: 'مناظرة',
+    groupSize: 'فريقان (مؤيد ومعارض) من 3–5 طلبة + لجنة تحكيم من 3 + ميقاتي، والبقية جمهور يسجّل الحجج',
+    objective: `أن يبني الطالب حجة مدعومة بدليل حول ${ctx.topic}، ويدافع عنها بالدور، ويرد على حجة الفريق الآخر لا على شخصه`,
+    materials: [
+      'موضوع المناظرة مكتوبًا على السبورة',
+      'بطاقات الأدوار: المتحدث الافتتاحي، متحدث الرد، متحدث الختام',
+      'ورقة تحضير الحجج لكل فريق (3 حجج + دليل لكل حجة + توقّع حجة الخصم)',
+      'استمارة تحكيم بالمعايير لكل محكّم',
+      'مؤقت ظاهر وجرس أو إشارة لانتهاء الوقت',
+    ],
+    steps: steps([
+      ['أعلن الموضوع ووزّع الجانبين بالقرعة', `اكتب موضوع المناظرة على السبورة:\n«${motion}»\nوزّع الجانبين **بالقرعة** — لا يختار الطالب الجانب الذي يؤيده؛ الدفاع عن رأي لا تتبنّاه هو المهارة المقصودة. عيّن في كل فريق: متحدثًا افتتاحيًا ومتحدث رد ومتحدث ختام، واختر لجنة التحكيم والميقاتي.`],
+      ['حضّروا الحجج', `يكتب كل فريق على ورقة التحضير ثلاث حجج، ولكل حجة **دليل** من الكتاب أو من مثال في الدرس، ثم أقوى حجة يتوقّعها من الفريق الآخر وكيف سيرد عليها.\nفي هذه الأثناء تقرأ لجنة التحكيم المعايير وتتفق على معنى كل درجة. ويجهّز الجمهور ورقة بعمودين: «حجج المؤيدين» و«حجج المعارضين».`],
+      ['جولة المناظرة', `بالترتيب، و${turn} تقريبًا لكل متحدث يضبطها الميقاتي:\n1) افتتاح المؤيدين، ثم افتتاح المعارضين.\n2) ردّ المعارضين، ثم ردّ المؤيدين — يبدأ الرد بإعادة صياغة حجة الخصم: «يقول الفريق الآخر إن… لكن…».\n3) ختام المعارضين، ثم ختام المؤيدين.\nقواعد معلنة: لا يتكلم أحد خارج دوره، يُرد على الحجة لا على الشخص، وتنتهي الجملة عند الجرس.`],
+      ['التحكيم', 'يمنح كل محكّم كل فريق درجة من 4 على كل معيار: قوة الحجة، الدليل، الرد على الخصم، الإلقاء (الصوت والتواصل البصري). يعلن رئيس اللجنة النتيجة **ويذكر السبب** في جملتين — لا يُعلن فائز بلا سبب.'],
+      ['اخرجوا من الأدوار', 'يكتب كل طالب، أيًّا كان جانبه: «أقوى حجة سمعتها من الجانب الآخر هي… لأن…». ثم صحّح أنت أي معلومة غير دقيقة قيلت أثناء المناظرة، واربط أقوى الحجج بما في الدرس.'],
+    ], mins),
+    teacherTips: [
+      'القرعة في توزيع الجانبين أساس النشاط: إن اختار الطلبة جوانبهم تحوّلت المناظرة إلى تأكيد آراء لا إلى بناء حجة.',
+      'امنع المقاطعة كليًا: الكلام خارج الدور يُسجَّل على الفريق في استمارة التحكيم، وهذا يكفي ليلتزم الجميع.',
+      'لا تتدخّل في المحتوى أثناء الجولة مهما سمعت من خطأ؛ دوّنه وصحّحه في الخطوة الأخيرة.',
+      'للجمهور عمل حقيقي: ورقة الحجج التي يسجّلها هي ما يمنع نصف الصف من المشاهدة فقط.',
+    ],
+    differentiation: 'للمتردّدين: دور متحدث الافتتاح، لأنه يقرأ حجة حضّرها فريقه، مع بطاقة بدايات جمل («نؤيد هذا الرأي لثلاثة أسباب…»). للمتقدمين: دور متحدث الرد، لأنه يرتجل ردًا على حجة لم يسمعها من قبل.',
+    assessment: 'استمارات التحكيم بالمعايير الأربعة لكل فريق، وورقة «أقوى حجة من الجانب الآخر» لكل طالب: من استطاع صياغة حجة خصمه بإنصاف فهم الموضوع من جهتيه. وورقة الجمهور تكشف من تابع.',
+  };
+}
+
+function debateEn(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const motion = debateMotion(ctx);
+  const mins = distributeMinutes(ctx.duration, [1, 2, 3, 1.2, 1]);
+  const turn = Math.max(1, Math.floor(mins[2]! / 6));
+  return {
+    titleSuffix: 'Debate',
+    groupSize: 'Two teams (proposition and opposition) of 3–5 + a panel of 3 judges + a timekeeper; everyone else is the audience, recording arguments',
+    objective: `Students build an evidence-backed argument about ${ctx.topic}, defend it in turn, and answer the other team’s argument rather than the person`,
+    materials: [
+      'The motion written on the board',
+      'Role cards: opening speaker, rebuttal speaker, closing speaker',
+      'An argument-planning sheet per team (3 arguments + evidence for each + the opponents’ expected argument)',
+      'A judging rubric for each judge',
+      'A visible timer and a bell or signal for time',
+    ],
+    steps: steps([
+      ['Announce the motion and draw the sides', `Write the motion on the board:\n“${motion}”\nAssign the sides **by drawing lots** — students do not choose the side they agree with; defending a view you do not hold is the skill being practised. In each team name an opening, a rebuttal and a closing speaker, and choose the judges and the timekeeper.`],
+      ['Prepare the arguments', 'Each team writes three arguments on the planning sheet, each with **evidence** from the textbook or an example from the lesson, then the strongest argument it expects from the other side and how it will answer it.\nMeanwhile the judges read the rubric and agree what each score means, and the audience sets up a sheet with two columns: “For” and “Against”.'],
+      ['The debate', `In order, about ${turn} minute${turn === 1 ? '' : 's'} per speaker, kept by the timekeeper:\n1) Proposition opening, then opposition opening.\n2) Opposition rebuttal, then proposition rebuttal — a rebuttal starts by restating the opponent’s argument: “The other team says that… but…”.\n3) Opposition closing, then proposition closing.\nAnnounced rules: nobody speaks out of turn, answer the argument not the person, and the sentence ends at the bell.`],
+      ['Judging', 'Each judge scores each team out of 4 on every criterion: strength of argument, evidence, answering the opponent, delivery (voice and eye contact). The chair announces the result **with the reason** in two sentences — no winner is announced without one.'],
+      ['Step out of role', 'Every student, whichever side they argued, writes: “The strongest argument I heard from the other side was… because…”. Then correct any inaccurate fact said during the debate, and link the strongest arguments to the lesson.'],
+    ], mins),
+    teacherTips: [
+      'Drawing lots for sides is the heart of it: if students pick their own side, the debate confirms opinions instead of building arguments.',
+      'Ban interruptions outright: speaking out of turn is marked against the team on the rubric, which is enough to keep everyone in line.',
+      'Do not step in on content during the debate however wrong something is; note it and correct it in the last step.',
+      'The audience has real work: the argument sheet they keep is what stops half the class from just watching.',
+    ],
+    differentiation: 'Support: the opening speaker role, since it delivers an argument the team prepared, with a card of sentence starters (“We support this motion for three reasons…”). Stretch: the rebuttal speaker role, since it improvises an answer to an argument it has not heard before.',
+    assessment: 'The judges’ rubrics on the four criteria for each team, and each student’s “strongest argument from the other side” slip: a student who can state the opponent’s case fairly understands the question from both ends. The audience sheets show who followed.',
+  };
+}
+
+function rolePlayAr(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const n = negotiation(ctx);
+  const mins = distributeMinutes(ctx.duration, [1.2, 1.2, 2.6, 1.2, 1.4]);
+  const card = (s: Side) => `«${s.role}» — هدفك: ${s.goal}. حدّك: ${s.limit}. معلومة لا يعرفها غيرك: ${s.secret}.`;
+  return {
+    titleSuffix: 'لعب أدوار وتفاوض',
+    groupSize: 'ثلاثيات: مفاوضان بدورين متعارضين + مراقب يسجّل التنازلات',
+    objective: `أن يتفاوض الطالب من دور محدّد للوصول إلى اتفاق مكتوب يستند إلى ${ctx.topic}، وأن يستمع إلى مصلحة الطرف الآخر قبل أن يقدّم تنازلًا`,
+    materials: [
+      'بطاقتا دور سرّيتان لكل ثلاثي (أ و ب)',
+      'ورقة مراقبة للمراقب (العروض، التنازلات، من استمع ومن قاطع)',
+      'نموذج اتفاق فارغ للتوقيع',
+      'مؤقت ظاهر',
+    ],
+    steps: steps([
+      ['الموقف وبطاقات الأدوار', `اقرأ الموقف على الصف:\n${n.setting}\nوزّع في كل ثلاثي بطاقتين **سرّيتين** لا يرى أحد بطاقة الآخر:\nأ) ${card(n.a)}\nب) ${card(n.b)}\nوالثالث مراقب لا يتكلم أثناء التفاوض.\nالشرط على السبورة: ${n.mustUse}`],
+      ['حضّر قبل أن تتكلم', 'يكتب كل مفاوض وحده: ما أريده، وأقل ما أقبل به، وسؤالًا واحدًا أكشف به ما يريده الطرف الآخر فعلًا. ويجهّز المراقب ورقته.'],
+      ['جولة التفاوض', 'قواعد معلنة: لا تنازل بلا مقابل، ولا يُقدَّم عرض قبل أن يعيد المتكلم صياغة طلب الطرف الآخر («فهمت أنك تريد… صحيح؟»). يبدأ (أ) بعرضه الأول، ويردّ (ب) بعرض مقابل، ويتبادلان العروض حتى الإشارة. يسجّل المراقب كل عرض وكل تنازل ومن قدّمه.'],
+      ['اكتبوا الاتفاق', 'يكتب المفاوضان الاتفاق ويوقّعانه، ويحقق الاتفاق الشرط المكتوب على السبورة ويذكر مفهوم الدرس الذي يطبّقه. إن لم يتفقا يكتبان «لا اتفاق» وأين توقّف التفاوض ولماذا — وهذه نتيجة مقبولة إن كانت مبرَّرة.'],
+      ['اخرجوا من الأدوار', 'يعرض مراقبان أو ثلاثة ما سجّلوه: أي تنازل فتح الطريق للاتفاق؟ ومن كشف معلومة سرّية وماذا تغيّر بعدها؟ ثم قارن الصف بين اتفاقين مختلفين، واحسم أنت أي بند خالف ما في الدرس.'],
+    ], mins),
+    teacherTips: [
+      'سرّية البطاقات هي ما يجعل التفاوض حقيقيًا: إن قرأ كل طرف بطاقة الآخر صار النشاط حسابًا لا تفاوضًا.',
+      'لا فائز في التفاوض: اتفاق يرضي الطرفين ويستند إلى الدرس أفضل من «انتصار» طرف على آخر، فلا تعلن نقاطًا.',
+      'تجوّل وأنصت دون أن تتدخل؛ إن تعطّل ثلاثي تمامًا فاسأل: «ما الذي يحتاجه الطرف الآخر فعلًا؟».',
+      'المراقب هو مصدر التقييم في الخطوة الأخيرة؛ اختر للدور طلبة يكتبون بدقة.',
+    ],
+    differentiation: 'للمتردّدين: دور المراقب في الجولة الأولى مع ورقة مراقبة مقسّمة، ثم دور مفاوض في جولة ثانية إن سمح الوقت، مع بدايات جمل («أقبل إذا…»، «ماذا لو…؟»). للمتقدمين: بطاقة بحد أضيق ومعلومة سرّية إضافية تقرّر متى يكشفها.',
+    assessment: 'الاتفاق المكتوب (هل يحقق الشرط على السبورة؟ هل يستعمل مفهوم الدرس استعمالًا صحيحًا؟) وورقة المراقب (هل أعاد المفاوض صياغة طلب الآخر قبل أن يعرض؟ هل كان كل تنازل مقابل شيء؟).',
+  };
+}
+
+function rolePlayEn(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const n = negotiation(ctx);
+  const mins = distributeMinutes(ctx.duration, [1.2, 1.2, 2.6, 1.2, 1.4]);
+  const card = (s: Side) => `“${s.role}” — your goal: ${s.goal}. Your limit: ${s.limit}. Something only you know: ${s.secret}.`;
+  return {
+    titleSuffix: 'Role-play & Negotiation',
+    groupSize: 'Threes: two negotiators in opposing roles + an observer who records concessions',
+    objective: `Students negotiate from an assigned role to a written agreement grounded in ${ctx.topic}, and listen for the other side’s interest before conceding anything`,
+    materials: [
+      'Two secret role cards per three (A and B)',
+      'An observer sheet (offers, concessions, who listened and who interrupted)',
+      'A blank agreement form to sign',
+      'A visible timer',
+    ],
+    steps: steps([
+      ['The situation and the role cards', `Read the situation to the class:\n${n.setting}\nIn each three hand out two **secret** cards — nobody sees the other’s card:\nA) ${card(n.a)}\nB) ${card(n.b)}\nThe third student observes and does not speak during the negotiation.\nThe condition on the board: ${n.mustUse}`],
+      ['Plan before you speak', 'Each negotiator writes alone: what I want, the least I will accept, and one question that would reveal what the other side really wants. The observer sets up their sheet.'],
+      ['The negotiation', 'Announced rules: no concession without something in return, and no offer until the speaker has restated the other side’s request (“So you want… is that right?”). A makes the first offer, B answers with a counter-offer, and they trade offers until the signal. The observer records every offer, every concession and who made it.'],
+      ['Write the agreement', 'The negotiators write and sign the agreement, which meets the condition on the board and names the lesson concept it applies. If they did not agree, they write “no agreement”, where it broke down and why — an acceptable outcome when it is justified.'],
+      ['Step out of role', 'Two or three observers report what they recorded: which concession opened the way to agreement? Who revealed their secret, and what changed after? Then the class compares two different agreements, and you rule on any clause that contradicts the lesson.'],
+    ], mins),
+    teacherTips: [
+      'Secret cards are what make it a real negotiation: if each side reads the other’s card, the activity becomes arithmetic, not negotiation.',
+      'There is no winner: an agreement both sides can live with and that rests on the lesson beats one side “beating” the other, so announce no points.',
+      'Circulate and listen without stepping in; if a three is completely stuck, ask: “What does the other side actually need?”.',
+      'The observer is the source of the assessment in the last step; give the role to students who write accurately.',
+    ],
+    differentiation: 'Support: the observer role in the first round with a sectioned sheet, then a negotiator in a second round if time allows, with sentence starters (“I can accept if…”, “What if…?”). Stretch: a card with a tighter limit and an extra secret they decide when to reveal.',
+    assessment: 'The written agreement (does it meet the condition on the board? does it use the lesson concept correctly?) and the observer sheet (did each negotiator restate the other’s request before making an offer? was every concession traded for something?).',
+  };
+}
+
+function presentationAr(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const topics = talkTopics(ctx);
+  const mins = distributeMinutes(ctx.duration, [1, 1.6, 1.4, 3, 1]);
+  return {
+    titleSuffix: 'عرض شفهي أمام الصف',
+    groupSize: 'دوائر عرض من 5 طلبة يتحدث فيها الجميع، ثم متحدثان أو ثلاثة أمام الصف كله',
+    objective: `أن يقدّم كل طالب عرضًا شفهيًا قصيرًا (دقيقة إلى دقيقتين) عن جزء من ${ctx.topic}: بداية تشدّ الانتباه، فكرة واحدة بمثال، وخاتمة واضحة`,
+    materials: [
+      'معايير العرض مكتوبة على السبورة قبل البدء',
+      'بطاقة إلقاء صغيرة لكل طالب (ثلاثة أسطر كحد أقصى)',
+      'بطاقة تقييم الجمهور بالمعايير',
+      'مؤقت يُرى من مكان المتحدث',
+    ],
+    steps: steps([
+      ['المعايير والمحاور', `اكتب معايير العرض على السبورة واتركها ظاهرة: (1) بداية تشدّ الانتباه — سؤال أو مثال أو رقم، (2) فكرة واحدة واضحة بمثال، (3) صوت مسموع ونظر إلى الجمهور لا إلى الورقة، (4) خاتمة بجملة واحدة، (5) الالتزام بالوقت.\nقسّم الصف إلى دوائر من 5، وأعطِ كل فرد في الدائرة محورًا مختلفًا:\n${topics.map((x, i) => `${i + 1}. ${x}`).join('\n')}`],
+      ['حضّر بطاقة الإلقاء', 'يكتب كل طالب بطاقته: ثلاثة أسطر فقط — جملة البداية، الفكرة ومثالها، جملة الختام. لا فقرات: من يقرأ فقرة لا يتحدث إلى جمهوره.'],
+      ['تدريب ثنائي', 'كل طالب يلقي عرضه على زميل واحد، والزميل يردّ بـ«نجمتين وأمنية»: شيئان أحسن فيهما وشيء واحد يحسّنه بحسب المعايير على السبورة. ثم يتبادلان. يعدّل كل طالب بطاقته.'],
+      ['العروض', 'داخل كل دائرة يقف المتحدث ويلقي عرضه بالترتيب، والأربعة الآخرون جمهور: يملؤون بطاقة التقييم بالمعايير، ويسأل واحد منهم سؤالًا واحدًا يجيب عنه المتحدث. ثم تختار كل دائرة عرضًا يُقدَّم أمام الصف كله في آخر هذه الخطوة.'],
+      ['تأمّل المتحدث', 'يكتب كل طالب على ظهر بطاقته: «أكثر ما نجح في عرضي… وما سأغيّره في المرة القادمة…» مستندًا إلى بطاقات التقييم التي تلقّاها. اجمعها.'],
+    ], mins),
+    teacherTips: [
+      'الدوائر الصغيرة تتيح لكل طالب أن يتحدث اليوم؛ عرض كل طالب أمام صف من ثلاثين يحتاج حصصًا، ويُبقي الخجول صامتًا حتى يحين دوره.',
+      'المعايير معلنة قبل التحضير لا بعده: الطالب يحضّر لما سيُقيَّم عليه.',
+      'امدح السلوك المحدّد («نظرت إلى جمهورك طوال العرض») لا العام («أحسنت»)؛ المحدّد هو ما يتكرر.',
+      'اسمح للطالب القلق أن يمسك بطاقته، وامنع قراءة نص كامل.',
+    ],
+    differentiation: 'للمتردّدين: محور فيه مثال جاهز من الكتاب، وبطاقة بدايات جمل («هل تساءلتم يومًا…؟»، «سأحدّثكم عن…»، «الخلاصة أن…»)، والإلقاء في الدائرة الصغيرة فقط. للمتقدمين: عرض بلا بطاقة، أو محور «أقنع جمهورك»، والإجابة عن سؤالين بدل سؤال.',
+    assessment: 'بطاقات تقييم الجمهور بالمعايير الخمسة (لا بالإعجاب العام)، وتأمّل المتحدث على ظهر بطاقته: هل يرى ما رآه جمهوره؟ ودقة المحتوى في كل عرض تحكم عليها أنت.',
+  };
+}
+
+function presentationEn(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const topics = talkTopics(ctx);
+  const mins = distributeMinutes(ctx.duration, [1, 1.6, 1.4, 3, 1]);
+  return {
+    titleSuffix: 'Oral Presentation',
+    groupSize: 'Presentation circles of 5 where everyone speaks, then two or three speakers to the whole class',
+    objective: `Each student gives a short oral presentation (one to two minutes) on part of ${ctx.topic}: an opening that grabs attention, one idea with an example, and a clear close`,
+    materials: [
+      'The presentation criteria written on the board before starting',
+      'A small cue card per student (three lines at most)',
+      'An audience feedback card with the criteria',
+      'A timer the speaker can see',
+    ],
+    steps: steps([
+      ['Criteria and topics', `Write the criteria on the board and leave them up: (1) an opening that grabs attention — a question, an example or a number, (2) one clear idea with an example, (3) an audible voice and eyes on the audience, not the card, (4) a one-sentence close, (5) keeping to time.\nSplit the class into circles of 5 and give each member of a circle a different topic:\n${topics.map((x, i) => `${i + 1}. ${x}`).join('\n')}`],
+      ['Prepare a cue card', 'Each student writes their card: three lines only — the opening sentence, the idea and its example, the closing sentence. No paragraphs: a student reading a paragraph is not talking to their audience.'],
+      ['Rehearse in pairs', 'Each student gives their talk to one partner, who answers with “two stars and a wish”: two things done well and one to improve, against the criteria on the board. Then they swap. Everyone revises their card.'],
+      ['The presentations', 'In each circle the speaker stands and presents, in turn, while the other four are the audience: they fill in the feedback card against the criteria, and one of them asks a single question the speaker answers. Each circle then picks one talk to give to the whole class at the end of this step.'],
+      ['Speaker reflection', 'Each student writes on the back of their card: “What worked best in my talk was… and next time I will change…”, using the feedback cards they received. Collect them.'],
+    ], mins),
+    teacherTips: [
+      'Small circles let every student speak today; presenting one by one to a class of thirty takes several lessons and leaves the shy ones silent until their turn.',
+      'Announce the criteria before preparation, not after: students prepare for what they will be assessed on.',
+      'Praise the specific behaviour (“you looked at your audience the whole time”) rather than the general (“well done”); the specific is what gets repeated.',
+      'Let an anxious student hold their card, but do not allow a full script to be read out.',
+    ],
+    differentiation: 'Support: a topic with a ready example from the textbook, a card of sentence starters (“Have you ever wondered…?”, “I am going to tell you about…”, “So the key point is…”), and speaking in the small circle only. Stretch: present without a card, or take the “persuade your audience” topic and answer two questions instead of one.',
+    assessment: 'The audience feedback cards on the five criteria (not general approval), and the speaker’s reflection on the back of their card: do they see what their audience saw? The accuracy of each talk’s content is yours to judge.',
+  };
+}
+
 // ─── Registry ────────────────────────────────────────────────────────────────
 
 const BUILDERS: Record<ActivityBlueprintId, Record<Lang, (ctx: ActivityBlueprintContext) => ActivityBlueprint>> = {
@@ -983,6 +1313,9 @@ const BUILDERS: Record<ActivityBlueprintId, Record<Lang, (ctx: ActivityBlueprint
   'hands-on': { ar: handsOnAr, en: handsOnEn },
   game: { ar: gameAr, en: gameEn },
   warmup: { ar: warmupAr, en: warmupEn },
+  debate: { ar: debateAr, en: debateEn },
+  'role-play': { ar: rolePlayAr, en: rolePlayEn },
+  presentation: { ar: presentationAr, en: presentationEn },
 };
 
 export function isActivityBlueprintId(value: unknown): value is ActivityBlueprintId {
