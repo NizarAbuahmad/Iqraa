@@ -309,10 +309,12 @@ export const ENGLISH_AGRICULTURE_S1_KB_BOOK_ID = 'kb-eng-agriculture-10-s1';
 export const ENGLISH_HOSPITALITY_S1_KB_BOOK_ID = 'kb-eng-hospitality-10-s1';
 export const ENGLISH_INDUSTRY_S1_KB_BOOK_ID = 'kb-eng-industry-10-s1';
 
-const COMMERCE_SCOPE: CurriculumIdScope = { gradeId: 'grade-10', subject: 'eng-commerce', semester: 1 };
-const AGRICULTURE_SCOPE: CurriculumIdScope = { gradeId: 'grade-10', subject: 'eng-agri', semester: 1 };
-const HOSPITALITY_SCOPE: CurriculumIdScope = { gradeId: 'grade-10', subject: 'eng-hospitality', semester: 1 };
-const INDUSTRY_SCOPE: CurriculumIdScope = { gradeId: 'grade-10', subject: 'eng-industry', semester: 1 };
+// Exported for `priorKnowledge.ts`, which keys each unit's «تعلمت سابقًا» list
+// by the same unit id these catalogs build.
+export const COMMERCE_SCOPE: CurriculumIdScope = { gradeId: 'grade-10', subject: 'eng-commerce', semester: 1 };
+export const AGRICULTURE_SCOPE: CurriculumIdScope = { gradeId: 'grade-10', subject: 'eng-agri', semester: 1 };
+export const HOSPITALITY_SCOPE: CurriculumIdScope = { gradeId: 'grade-10', subject: 'eng-hospitality', semester: 1 };
+export const INDUSTRY_SCOPE: CurriculumIdScope = { gradeId: 'grade-10', subject: 'eng-industry', semester: 1 };
 
 export function buildEnglishCommerceBrowserCatalog() {
   return buildVocationalTrackCatalog(

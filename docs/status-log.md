@@ -10,6 +10,43 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Prior-knowledge review: every book that prints it, and taught rather than named — 2026-12-04
+
+The lesson plan's and worksheet's «مراجعة المعارف السابقة» option (a 5–10 minute review of what students
+should already know, from the unit's «تعلّمت سابقًا» box) had two gaps.
+
+**A — it only worked for Grade 10 maths.** `getUnitPriorKnowledge` (`artifacts/mobile/services/kbContext.ts`)
+asked the two Grade 10 maths catalogs and nothing else, so every other book showed the option greyed out as
+"unavailable" while the data sat in its JSON. Now `lib/curriculum/src/priorKnowledge.ts` indexes all 25 data
+files whose units carry `prior_knowledge` (115 units: Grade 10 maths and chemistry, maths grades 4–9, science
+grades 7–8, Grade 7 digital skills, the four Grade 10 vocational English tracks), keyed by KB **unit** id; the
+app looks up the lesson's own `unitId` (never a title). `priorKnowledge.test.ts` scans `data/` and fails when a
+file with the box is missing from `PRIOR_KNOWLEDGE_SOURCES`; the mobile `unitPriorKnowledge.test.ts` checks that
+every indexed unit is a real KB unit and that a lesson in it gets the list. The four vocational scopes are now
+exported from `g10EnglishVocational.ts` for this. `lessonPrep.test.ts` used to pin "chemistry has no review" —
+it now pins chemistry's list and uses a physics lesson (whose book prints none) for "never fabricated".
+
+**B — the review was a list of names.** Offline it was one sentence («سأراجع هذه المفاهيم: …»); live it was
+"a paragraph". Both paths now give each concept (at most three; others get one quick oral question) the same
+three steps: **check** who has it, **re-teach** with a worked example, **confirm** with a similar question,
+then one line tying it to today's lesson. Live: `PRIOR_REVIEW_SHAPE_AR/_EN` in `prompts.ts` (quoted questions
+with their answers). Offline: `lpPriorReview` in `generators.ts`, which says what to ask *about* and never
+invents a question or an answer (tested). Plans that ask for a review are keyed with
+`PRIOR_REVIEW_CLAUSE_VERSION` (`generationKey.ts`, the Grade 1–3 clause pattern), so a pooled plan with the old
+review is not served again; no other lesson plan's pool restarts. `normalizePriorReview` (`generationShape.ts`)
+joins a list or per-concept objects the model may return into lines (the app's exports call `.trim()` on the
+field) and drops what it cannot read. The slide export prints one paragraph per line. «ما الجديد» entry
+`prior-review-routine` (teachers, `/ai-tools/lesson-plan`).
+
+**Verified:** typecheck; mobile 9,758 tests, API build + 3,143 tests, curriculum 944 tests + `verify` (0
+errors), all passing.
+
+**Not verified:** no live model call was made, so how well the model follows the new routine (and checks its
+own answers) is unmeasured; the screen was not opened in a browser. The worksheet's review questions are
+unchanged — B touched the lesson plan only. Nothing checks students before the lesson yet (the readiness quiz,
+option C, was not built). 733 of 848 units still have no `prior_knowledge` in their JSON (their books do not
+print the box, or the extraction left it empty), so the option stays unavailable for them.
+
 ## «أكاديمية إقرأ» — an in-app academy for teachers — 2026-12-03
 
 Teachers had help in four scattered places (the help centre, the first-run tour, «ما الجديد», the chat's

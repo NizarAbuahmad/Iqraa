@@ -263,6 +263,28 @@ ${LESSON_STYLE_RULES_EN[key]}`;
 const teacherVoiceAr = (b: any, hasPriorReview: boolean) => `صيغة النص — بصيغة المتكلم: المعلم هو الذي يكتب ما سيفعله في الحصة، فاكتب كل ما يفعله هو في ${hasPriorReview ? '"priorReview" و' : ""}"introduction" و"mainActivity" و"guidedPractice" و"independentPractice" و"closure" و"assessment" و"differentiation"${b.ministryRoles ? " وفي حقل \"ministryRoles\" (\"teacher\")" : ""} بضمير المتكلم وبصيغة المضارع المستقبل: «سأعرض الظاهرة دون أن أفسّرها، ثم سأسأل: «ماذا لاحظتم؟»، وسأسجّل التوقعات على السبورة»، ولا تستخدم صيغة الأمر («اعرض، اسأل، فسّر، صحّح»).
 أما ما يفعله الطلبة فاكتبه بصيغة الغائب («يكتب كل طالب…»)، وما يقوله المعلم لهم حرفيًا فضعه بين «» كما هو.`;
 
+/**
+ * What a prior-knowledge review must contain, so it can be taught and not only
+ * named. It used to ask for "a paragraph", and both paths returned a list of
+ * the concepts' names — a teacher could not tell which students lacked them,
+ * nor reteach them, from that. The offline review (`lpPriorReview` in
+ * `artifacts/mobile/services/ai/generators.ts`) follows the same three steps
+ * (check → re-teach → confirm) — change one, change the other. A change here
+ * bumps `PRIOR_REVIEW_CLAUSE_VERSION` (`generationKey.ts`), or plans pooled
+ * with the old review keep being served.
+ */
+const PRIOR_REVIEW_SHAPE_AR = `اجعل المراجعة درسًا قصيرًا يُنفَّذ، لا قائمة عناوين. لكل مفهوم (ثلاثة مفاهيم على الأكثر، هي الألزم لدرس اليوم؛ وما زاد عنها فاذكره في سطر أخير مع سؤال شفهي سريع لكل منها) اكتب بالترتيب:
+1) تحقّق: سؤال قصير أطرحه على الطلبة، بنصّه بين «» ومعه إجابته الصحيحة، لأعرف من يتقن المفهوم.
+2) إعادة شرح: شرح موجز لمن لم يُجب صحيحًا، فيه مثال محلول خطوة بخطوة.
+3) تأكيد: سؤال مشابه بأرقام أو أمثلة أخرى، بنصّه بين «» ومعه إجابته.
+ابدأ كل مفهوم برقمه في سطر جديد، واختم بجملة تربط المراجعة بدرس اليوم. تحقّق بنفسك من صحة كل إجابة وكل مثال.`;
+
+const PRIOR_REVIEW_SHAPE_EN = `Make the review a short lesson that can be taught, not a list of headings. For each concept (at most three — the ones today's lesson needs most; name any others on a last line, each with one quick oral question) write, in order:
+1) Check: a short question I ask the class, quoted exactly, with its correct answer, so I can see who has the concept.
+2) Re-teach: a brief explanation for those who missed it, with one example worked step by step.
+3) Confirm: a similar question with different numbers or examples, quoted exactly, with its answer.
+Start each concept on a new line with its number, and end with one sentence linking the review to today's lesson. Check every answer and example yourself.`;
+
 // ─── Prompt builders ─────────────────────────────────────────────────────────
 /** The subject-kind clause on its own lines, or nothing for maths and unknown subjects. */
 const kindBlockAr = (b: any) => { const c = lessonKindClauseAr(b); return c ? `\n${c}` : ""; };
@@ -281,6 +303,7 @@ ${lessonStyleClauseAr(b)}${kindBlockAr(b)}${revisionClauseAr(b, "plan")}${firstG
 ${teacherVoiceAr(b, hasPriorReview)}
 ${hasPriorReview ? `
 خصّص 5-10 دقائق في بداية الحصة لمراجعة معارف سابقة قد لا يتقنها بعض الطلبة، واكتب خطة هذه المراجعة في حقل "priorReview". هذه مراجعة تمهيدية وليست من أهداف هذا الدرس، فلا تُدرجها ضمن "objectives".
+${PRIOR_REVIEW_SHAPE_AR}
 ${priorConcepts ? `مفاهيم من المنهج يجب مراجعتها حرفيًا (لا تختلق غيرها):\n- ${priorConcepts.join("\n- ")}` : ""}
 ${priorNotes ? `ملاحظات المعلم عن موضوعات سابقة (قد تكون من دروس أو صفوف سابقة كالصف التاسع) يريد إعادة شرحها لأن بعض الطلبة لم يستوعبوها جيدًا؛ التزم بها كما هي:\n${priorNotes}` : ""}` : ""}
 
@@ -292,7 +315,7 @@ ${priorNotes ? `ملاحظات المعلم عن موضوعات سابقة (قد
   "duration": ${b.duration ?? 45},
   "objectives": ["هدف 1", "هدف 2", "هدف 3"],
   "materials": ["مادة 1", "مادة 2"],${hasPriorReview ? `
-  "priorReview": "خطة مراجعة المعارف السابقة (فقرة)",` : ""}
+  "priorReview": "مراجعة المعارف السابقة: لكل مفهوم سؤال تحقّق بإجابته، ثم إعادة شرح بمثال محلول، ثم سؤال تأكيد بإجابته — كل مفهوم في أسطر مستقلة",` : ""}
   "introduction": "نص التمهيد (3-4 جمل)",
   "mainActivity": "وصف النشاط الرئيسي (فقرة)",
   "guidedPractice": "وصف التدريب الموجّه (فقرة)",
@@ -322,6 +345,7 @@ ${b.additionalContext ? `Additional context: ${b.additionalContext}` : ""}
 ${lessonStyleClauseEn(b)}${kindBlockEn(b)}${revisionClauseEn(b, "plan")}${firstGradeClauseEn(b, "plan")}
 ${hasPriorReview ? `
 Set aside 5-10 minutes at the start of the lesson to review prior material some students may not have fully grasped, and put that review plan in a "priorReview" field. This is a warm-up review, not one of this lesson's own objectives — do not list it under "objectives".
+${PRIOR_REVIEW_SHAPE_EN}
 ${priorConcepts ? `Curriculum concepts to review verbatim (do not invent others):\n- ${priorConcepts.join("\n- ")}` : ""}
 ${priorNotes ? `Teacher's notes on prior topics (may be from earlier lessons or earlier grades, e.g. grade 9) they want re-explained because some students did not understand them well; follow these as given:\n${priorNotes}` : ""}` : ""}
 
@@ -333,7 +357,7 @@ Return JSON in this exact shape:
   "duration": ${b.duration ?? 45},
   "objectives": ["objective 1", "objective 2", "objective 3"],
   "materials": ["item 1", "item 2"],${hasPriorReview ? `
-  "priorReview": "Prior-knowledge review plan (paragraph)",` : ""}
+  "priorReview": "Prior-knowledge review: per concept a check question with its answer, a re-teach with a worked example, and a confirming question with its answer — each concept on its own lines",` : ""}
   "introduction": "Hook/intro text (3-4 sentences)",
   "mainActivity": "Main activity description (paragraph)",
   "guidedPractice": "Guided practice description (paragraph)",

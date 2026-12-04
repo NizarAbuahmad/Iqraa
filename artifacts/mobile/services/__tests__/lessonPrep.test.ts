@@ -44,6 +44,8 @@ import { buildGeneratorContext, resolveGeneratorGrounding } from '../kbContext.t
 const CHEM_LESSON_ID = 'kbl-chem-s1-nccd-u1_l1';
 /** Math G10 S1 NCCD — the main demo path. */
 const MATH_LESSON_ID = 'kbl-math-s1-nccd-u1_l1';
+/** Physics G10 S1 — its book prints no «تعلمت سابقًا» box. */
+const PHYS_LESSON_ID = 'kbl-phys-s1-nccd-u1_lab';
 
 describe('resolveLessonPrepContext', () => {
   it('takes grade, subject and duration from the lesson book', () => {
@@ -212,10 +214,22 @@ describe('buildLessonPrepRequest', () => {
     assert.equal(unticked.request.includePriorReview, undefined);
     assert.equal(unticked.request.priorKnowledge, undefined);
 
-    // Chemistry lessons are outside the two catalogs getUnitPriorKnowledge
-    // reads — ticking the box must not fabricate concepts for them.
-    const noData = buildLessonPrepRequest({
+    // Chemistry prints «تعلمت سابقًا» too. getUnitPriorKnowledge used to read
+    // the two Grade 10 maths catalogs only, so this list never arrived.
+    const chem = buildLessonPrepRequest({
       lessonId: CHEM_LESSON_ID,
+      lang: 'ar',
+      includePriorReview: true,
+    })!;
+    assert.equal(chem.request.includePriorReview, true);
+    assert.ok(
+      chem.request.priorKnowledge?.some(c => c.includes('الذرّة')),
+      'expected the chemistry unit\'s own prior-knowledge list',
+    );
+
+    // Physics prints none — ticking the box must not fabricate concepts.
+    const noData = buildLessonPrepRequest({
+      lessonId: PHYS_LESSON_ID,
       lang: 'ar',
       includePriorReview: true,
     })!;
