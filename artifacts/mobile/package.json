@@ -73,6 +73,7 @@
     "@react-navigation/elements": "^2.9.36",
     "@workspace/arabic-spelling": "workspace:*",
     "@workspace/exam-paper": "workspace:*",
+    "@workspace/student-report": "workspace:*",
     "@workspace/figure": "workspace:*",
     "@workspace/lesson-style": "workspace:*",
     "@workspace/math-practice": "workspace:*",

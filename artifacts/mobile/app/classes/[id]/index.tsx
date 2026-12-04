@@ -1,10 +1,12 @@
 /**
  * Class detail — who is in this class, and what was made for it.
  *
- * Four tabs over one class. The roster (الطلبة) is the register; materials
+ * Five tabs over one class. The roster (الطلبة) is the register; materials
  * (الموارد) is what the teacher attached from their workspace; exams
  * (الامتحانات) is what they set and are marking; homework (الواجبات) is what
- * they asked the class to do at home, and who has ticked it. Together they turn
+ * they asked the class to do at home, and who has ticked it; the skills grid
+ * (التقويم الشامل, `SkillsTab`) is where they rate the five skills per
+ * semester. Together they turn
  * a class from an address book into "what did I give صف أ, and how did they do".
  *
  * The exams tab exists because marking was only reachable through the tools
@@ -88,6 +90,7 @@ import { LibraryPickerSheet } from '@/components/classes/LibraryPickerSheet';
 import { LabPickerSheet } from '@/components/classes/LabPickerSheet';
 import { SupportGroupsSection } from '@/components/classes/SupportGroupsSection';
 import { HomeworkTab } from '@/components/classes/HomeworkTab';
+import { SkillsTab } from '@/components/classes/SkillsTab';
 import { MathPracticeSheet } from '@/components/classes/MathPracticeSheet';
 import { EditStudentSheet } from '@/components/classes/EditStudentSheet';
 import { ClaimedByLine } from '@/components/classes/ClaimedByLine';
@@ -121,7 +124,7 @@ const ACCENT_FILL = palette.hero;
 /** Centred column on desktop web; full-bleed on phones. */
 const CENTERED = { width: '100%' as const, maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' as const };
 
-type Tab = 'students' | 'materials' | 'exams' | 'homework';
+type Tab = 'students' | 'materials' | 'exams' | 'homework' | 'skills';
 
 type ClassQueryData = { group: ClassGroup; students: RosterStudent[] };
 
@@ -146,8 +149,9 @@ export default function ClassDetailScreen() {
   const { id, tab: tabParam } = useLocalSearchParams<{ id: string; tab?: string }>();
   const queryClient = useQueryClient();
 
-  // `?tab=homework` is how the class chat's homework line opens the right tab.
-  const [tab, setTab] = useState<Tab>(tabParam === 'homework' ? 'homework' : 'students');
+  // `?tab=homework` is how the class chat's homework line opens the right tab;
+  // `?tab=skills` opens «التقويم الشامل». Anything else opens the students tab.
+  const [tab, setTab] = useState<Tab>(tabParam === 'homework' || tabParam === 'skills' ? tabParam : 'students');
   const [materials, setMaterials] = useState<SavedMaterial[]>([]);
   const [error, setError] = useState('');
   const [showAdd, setShowAdd] = useState(false);
@@ -867,7 +871,7 @@ export default function ClassDetailScreen() {
           with the class name on the line below, so nothing said which class it
           would open — and a bare speech bubble does not say who you would be
           talking to. Labelled, beside the name, it reads as one phrase.
-          Deliberately not a tab: the four tabs swap what this screen shows,
+          Deliberately not a tab: the tabs swap what this screen shows,
           this leaves the screen.
         */}
         <Text style={[styles.heroTitle, { fontFamily: 'ReadexPro_700Bold', textAlign: align }]} numberOfLines={1}>
@@ -911,7 +915,7 @@ export default function ClassDetailScreen() {
             </Pressable>
           ) : null}
         </View>
-        {/* Four tabs no longer fit a phone at large font scales, so the row
+        {/* The tabs no longer fit a phone at large font scales, so the row
             scrolls (same recipe as the chip rows: the RTL minWidth keeps the
             row hugging the right edge when it is shorter than the screen). */}
         <ScrollView
@@ -924,6 +928,7 @@ export default function ClassDetailScreen() {
           {renderTab('materials', t('classTabMaterials'), countMaterials(materials.length + resources.length, lang))}
           {renderTab('exams', t('classTabExams'), t('countExams', exams.length))}
           {renderTab('homework', t('hwTeacherTab'), '')}
+          {renderTab('skills', t('reportTabTitle'), '')}
         </ScrollView>
       </View>
 
@@ -1199,6 +1204,8 @@ export default function ClassDetailScreen() {
             );
           }}
         />
+      ) : tab === 'skills' ? (
+        <SkillsTab classId={id} />
       ) : tab === 'homework' ? (
         <HomeworkTab
           classId={id}
@@ -1254,8 +1261,9 @@ export default function ClassDetailScreen() {
         />
       )}
 
-      {/* No floating + on the homework tab: HomeworkTab has its own add row. */}
-      {tab === 'homework' ? null : (
+      {/* No floating + on the homework tab (HomeworkTab has its own add row)
+          or the skills grid (nothing to add: a tap on a cell rates it). */}
+      {tab === 'homework' || tab === 'skills' ? null : (
       <Pressable
         onPress={() => {
           if (tab === 'students') setShowAdd(true);

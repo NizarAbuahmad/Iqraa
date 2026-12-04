@@ -127,6 +127,9 @@ jobs:
       - name: Test lesson-style core
         run: pnpm --filter @workspace/lesson-style run test
 
+      - name: Test student-report core
+        run: pnpm --filter @workspace/student-report run test
+
       - name: Test figure core
         run: pnpm --filter @workspace/figure run test
 
