@@ -699,6 +699,10 @@ export function LibraryScreen({ asTab = false }: { asTab?: boolean }) {
           go: () => router.push('/curriculum/quran' as never),
         }]
       : []),
+    {
+      key: 'arts', icon: 'musical-notes-outline' as const, title: t('musicTitle'), desc: t('musicEntryHint'), ...cornerTile('arts'),
+      go: () => router.push('/curriculum/arts' as never),
+    },
     ...(isStudent || isParent
       ? [{
           key: 'exams',
