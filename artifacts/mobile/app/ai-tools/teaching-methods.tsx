@@ -17,6 +17,7 @@ import { ToolHeader } from '@/components/ui/ToolHeader';
 import { Button } from '@/components/ui/Button';
 import { useSurface } from '@/components/ui/Surface';
 import { SegmentedControl } from '@/components/generator/SegmentedControl';
+import { ChipGroup } from '@/components/generator/ChipGroup';
 import { readableOn } from '@/services/readableColor';
 import { trackEvent } from '@/services/analytics';
 import {
@@ -47,7 +48,7 @@ export default function TeachingMethodsScreen() {
   const [minutesIdx, setMinutesIdx] = useState(SESSION_MINUTES.length - 1);
   const [shown, setShown] = useState<TeachingMethod[] | null>(null);
 
-  const goalLabels = METHOD_GOALS.map(g => t(GOAL_KEY[g]));
+  const goalOptions = METHOD_GOALS.map(g => ({ id: g, label: t(GOAL_KEY[g]) }));
   const minuteLabels = SESSION_MINUTES.map(m => `${m} ${t('min')}`);
 
   // Only what the caller carried: a lesson is a KB id, never re-derived from a title.
@@ -97,7 +98,15 @@ export default function TeachingMethodsScreen() {
             <Text style={[styles.note, { color: colors.mutedForeground, textAlign: align }]}>{t('tmNoLesson')}</Text>
           )}
 
-          <SegmentedControl label={t('tmGoalLabel')} options={goalLabels} index={goalIdx} onChange={setGoalIdx} accent={accent} />
+          {/* Four long labels: a segmented control clipped them on a phone; chips wrap. */}
+          <ChipGroup
+            label={t('tmGoalLabel')}
+            options={goalOptions}
+            selected={new Set<MethodGoal>([METHOD_GOALS[goalIdx]!])}
+            onToggle={id => setGoalIdx(METHOD_GOALS.indexOf(id))}
+            single
+            accent={accent}
+          />
           <SegmentedControl label={t('tmMinutesLabel')} options={minuteLabels} index={minutesIdx} onChange={setMinutesIdx} accent={accent} />
 
           <Button label={t('tmSuggest')} onPress={suggest} fill={accent} fullWidth />

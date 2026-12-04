@@ -13,6 +13,15 @@ const src = readFileSync(join(root, 'app', 'ai-tools', 'teaching-methods.tsx'), 
 
 test('a student or parent is bounced from the screen (isNonTeacherRoute lists what they MAY open)', () => {
   assert.equal(isNonTeacherRoute('/ai-tools/teaching-methods'), false);
+  // Positive control: a route that really is open to non-teachers reads true, so the false above means something.
+  assert.equal(isNonTeacherRoute('/profile'), true);
+});
+
+test('the route the catalog and the what\'s-new entry open is this screen', () => {
+  for (const f of ['toolCatalog.ts', 'whatsNew.ts']) {
+    const text = readFileSync(join(root, 'services', f), 'utf8');
+    assert.match(text, /route: '\/ai-tools\/teaching-methods'/, f);
+  }
 });
 
 test('colour comes from the theme, never the global palette or a literal', () => {
@@ -34,7 +43,9 @@ test('every tm* string the screen uses exists in Arabic and English', () => {
   }
 });
 
-test('the radio groups and the button keep a 44-point target', () => {
-  assert.match(src, /SegmentedControl/);
+test('the goal is a single-choice ChipGroup, the length a SegmentedControl, and the button keeps a 44-point target', () => {
+  assert.match(src, /<ChipGroup[\s\S]*?\bsingle\b[\s\S]*?\/>/);
+  assert.match(src, /<SegmentedControl[^>]*tmMinutesLabel/);
+  assert.doesNotMatch(src, /<SegmentedControl[^>]*tmGoalLabel/);
   assert.match(src, /minHeight: 44/);
 });
