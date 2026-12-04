@@ -777,6 +777,13 @@ router.patch("/evaluations/:id", async (req: AuthenticatedRequest, res) => {
       res.status(400).json({ error: "classGroupId, examDate or examTime is required" });
       return;
     }
+    // A readiness check is the teacher's alone (readinessFilter.ts): a date
+    // would be announced to families and shown on colleagues' calendars.
+    // Clearing one is still allowed.
+    if (isReadinessPaper(evaluation) && (req.body?.examDate != null || req.body?.examTime != null)) {
+      res.status(409).json({ error: "A readiness check has no exam date.", code: "readiness_no_exam_date" });
+      return;
+    }
 
     // The planned sitting (examDate/examTime) is independent of the class: either
     // may arrive alone. A message string thrown here is a 400, not a 500.

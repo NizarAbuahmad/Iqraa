@@ -498,8 +498,9 @@ export default function EvaluationDetailScreen() {
       )}
 
       {/* Planned sitting — what colleagues at the same school see on their
-          calendars. Not shown once closed: that exam has been sat. */}
-      {evaluation && evaluation.status !== 'closed' && (
+          calendars. Not shown once closed: that exam has been sat, nor for a
+          readiness check, whose date would be announced to families. */}
+      {evaluation && evaluation.status !== 'closed' && !isReadinessPaper && (
         <ExamDateCard evaluation={evaluation} onSaved={refetch} />
       )}
 

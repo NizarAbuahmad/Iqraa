@@ -76,16 +76,17 @@ runs on these). Not checked in dark mode, on a desktop width, in
 English, or on Android (the sheet's inputs sit in `KeyboardSafeView`, unobserved with a real keyboard). Only the
 first five concepts of a unit are checked; the rest keep the book's order. A teacher with two sections sees one
 paper's results (the newest sent, named with its class), not each section's. The review fixes were not re-checked
-in a browser. A paper with an exam date set by hand in the exam editor still sends the families' exam-date push
-(the sheet never sets one).
+in a browser.
 
 **The teacher's alone (decided 2026-12-04).** Students sit a readiness check through its code, but it is stored
 with `instantFeedback` and `releaseResultsToStudent` off, and `/results-release` and `/instant-feedback` refuse to
 turn either on (409 `readiness_results_private`), so a student sees no mark and no per-question feedback. It is
 left out of `/student/exams`, `/parent/exams`, the answer review, retakes and `/student/progress` (the lesson
 gate) by one SQL predicate, `notReadinessPaper` (`modules/assessment/readinessFilter.ts`); a new student or
-family read of evaluations needs it too. The exam screen hides the feedback, release and review controls for one
-and says why. Because it is not listed, the teacher gives the class the code (the sheet's sent message says so).
+family read of evaluations needs it too. It has no exam date either: `PATCH /evaluations/:id` refuses to set
+`examDate`/`examTime` on one (409 `readiness_no_exam_date`; clearing is allowed), since a date is pushed to
+families and shown on colleagues' calendars. The exam screen hides the date card and the feedback, release and
+review controls for one, and says why. Because it is not listed, the teacher gives the class the code (the sheet's sent message says so).
 Pinned in `readiness.db.test.ts`.
 
 ## Prior-knowledge review: every book that prints it, and taught rather than named — 2026-12-04

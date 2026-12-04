@@ -137,6 +137,14 @@ describeDb("readiness check, against a real database", () => {
       assert.equal(r.status, 409, `${path}: ${r.text}`);
       assert.equal(r.json.code, "readiness_results_private");
     }
+    // No exam date: it would be pushed to families and shown on colleagues' calendars.
+    const dated = await call(server, "PATCH", `/evaluations/${id}`, w.users.t1, { examDate: "2030-01-15" });
+    assert.equal(dated.status, 409, dated.text);
+    assert.equal(dated.json.code, "readiness_no_exam_date");
+    const timed = await call(server, "PATCH", `/evaluations/${id}`, w.users.t1, { examTime: "09:00" });
+    assert.equal(timed.status, 409, timed.text);
+    const cleared = await call(server, "PATCH", `/evaluations/${id}`, w.users.t1, { examDate: null });
+    assert.equal(cleared.status, 200, cleared.text);
 
     const latest = await call(server, "GET", `/readiness/latest?lessonId=${LESSON}`, w.users.t1);
     assert.equal(latest.status, 200, latest.text);
