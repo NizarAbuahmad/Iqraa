@@ -54,6 +54,54 @@ exports ran the two together, and every renderer drew the explanation at photo-c
 - PowerPoint itself (LibreOffice stood in) and Google Slides.
 - The in-app presenter's side-figure note: it is typechecked only, never seen in a running app.
 
+## Analytics on the library picks under a finished material — 2026-12-04
+
+**What changed.** The «من المكتبة لهذا الدرس» box (`LessonLibraryPicks`) and the related-tool chips under it
+(`RelatedResourcesPanel`) now send PostHog events, so the box can be judged by use:
+
+| Event | When | Props |
+| --- | --- | --- |
+| `lesson_library_shown` | once per lesson the box draws rows for, after the grade's uploads have loaded | `fromToolId`, `lessonId`, `shown`, `total`, `kinds` |
+| `lesson_library_opened` | a row tapped | `fromToolId`, `lessonId`, `kind`, `source` (`uploaded` / `premade-sheet`), `position` (from 1) |
+| `lesson_library_view_all` | «عرض الكل» tapped | `fromToolId`, `lessonId`, `total` |
+| `related_tool_opened` | a related-tool chip or «أنشئ الكل» tapped | `fromToolId`, `toolId`, `hasLesson`, `via` (`chip` / `create-all`) |
+
+`opened / shown` is the tap rate; `related_tool_opened` under the same `fromToolId` is the baseline. No titles
+are sent (an upload's title is staff free text). Names and props are built in `services/relatedMaterials.ts`
+(`RELATED_EVENTS`, `libraryShownProps`, `libraryOpenedProps`, `relatedToolOpenedProps`).
+
+**Verified.** `relatedMaterials.test.ts` (props, no title, both components send their events); mobile suite
+9864 pass / 0 fail; typecheck. In a web build with a dummy PostHog key and the PostHog host intercepted, a
+generated worksheet sent `lesson_library_shown` once (shown 4, total 6), a tapped video sent
+`lesson_library_opened` (kind video, position 1), and «عرض الكل» sent `lesson_library_view_all`.
+
+**Not verified.** `related_tool_opened` was not exercised in the browser, only by the source test. Nothing
+reaches PostHog until this is on a surface whose build sets the key (web, Android builds and OTA all do).
+Side note: `expo export` reused a cached transform and left the dummy `EXPO_PUBLIC_*` values out until run
+with `--clear`; CI builds are fresh, so this only bites a local check of an env change.
+
+## Library upload: which lessons have nothing in the library — 2026-12-04
+
+**What changed.** The library upload screen (`app/admin/library.tsx`, `system_admin` only) now shows, under
+the grade and subject pickers, «دروس بلا شيء في المكتبة: N من M» and a chip per such lesson, in book order.
+Tapping a chip switches the form to «درس محدد» on that lesson, so the next upload is filed where a teacher
+will see it. The count is what a teacher's «من المكتبة لهذا الدرس» (the previous entry's panel) would find:
+the same catalog (`buildResourceCatalog` — an upload with no URL counts for nothing), the frozen practice
+sheets included, joined by lesson **id**. Rows filed under the whole subject are named apart («وما رُبط بالمادة
+كلها (n) لا يظهر تحت أي درس»), because no material shows them. The counting is `services/libraryCoverage.ts`.
+
+The screen now loads with `listLibraryChecked`: `listLibrary` turned a failed load into `[]`, which here
+would have listed every lesson as empty. A failed load says so instead.
+
+**Verified.** `libraryCoverage.test.ts` (counting, subject-wide rows apart, rows of another subject or of a
+lesson the KB no longer has ignored, and the screen's use of the catalog and the checked load); mobile suite
+9815 pass / 0 fail; typecheck. In the web build with a stubbed API: grade 10 maths with uploads on two lessons
+shows 9 of 37 empty (the ready-made sheets cover the rest); a tap selects the lesson in the form; phone and
+desktop, light and dark, Arabic and English.
+
+**Not done.** Staff-only, so no «ما الجديد» entry. It covers one subject at a time; there is no grade-wide
+or all-grades report. It counts rows, not whether a lesson has a video, a sheet, etc.
+
 ## `pnpm run dev:mobile:web` crashed at load on `gcd` — fixed — 2026-12-04
 
 **Cause.** An import cycle in `lib/math-practice`: `elementary.ts → earlyDifficulty.ts → topicKit.ts →
