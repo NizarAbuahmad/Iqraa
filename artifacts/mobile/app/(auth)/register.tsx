@@ -283,7 +283,7 @@ export default function RegisterScreen() {
             <View style={[styles.errorBanner, { backgroundColor: colors.destructive + '18', borderColor: colors.destructive + '44', borderRadius: colors.radius, flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
               <Text style={[styles.errorText, { color: colors.destructive, fontFamily: 'Almarai_400Regular', textAlign: isRTL ? 'right' : 'left' }]}>{t('signupUnavailable')}</Text>
               <Pressable onPress={retryFeatures} accessibilityRole="button">
-                <Text style={{ color: colors.primary, fontFamily: 'Almarai_700Bold' }}>{t('tryAgain')}</Text>
+                <Text style={{ color: colors.primary, fontFamily: 'ReadexPro_600SemiBold' }}>{t('tryAgain')}</Text>
               </Pressable>
             </View>
           ) : null}
