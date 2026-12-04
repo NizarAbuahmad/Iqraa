@@ -105,6 +105,11 @@ test('whyLine quotes the lesson\'s own outcome, or its key concept, and never in
   // English never quotes the Arabic outcomes: it takes the English key concept.
   const en = whyLine(withObjectives!.id, 'en');
   assert.ok(en === null || withObjectives!.keyConceptsEn.some(c => c.trim() === en));
+  if (en !== null) {
+    const arabicScript = new RegExp('[' + String.fromCodePoint(0x0600) + '-' + String.fromCodePoint(0x06ff) + ']');
+    assert.ok(!withObjectives!.objectives.some(o => o.trim() === en), 'English line is an Arabic objective');
+    assert.ok(!arabicScript.test(en), 'English line contains Arabic script');
+  }
 });
 
 test('every method\'s copy exists in Arabic and English', () => {
