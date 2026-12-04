@@ -10,6 +10,28 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Library upload: which lessons have nothing in the library — 2026-12-04
+
+**What changed.** The library upload screen (`app/admin/library.tsx`, `system_admin` only) now shows, under
+the grade and subject pickers, «دروس بلا شيء في المكتبة: N من M» and a chip per such lesson, in book order.
+Tapping a chip switches the form to «درس محدد» on that lesson, so the next upload is filed where a teacher
+will see it. The count is what a teacher's «من المكتبة لهذا الدرس» (the previous entry's panel) would find:
+the same catalog (`buildResourceCatalog` — an upload with no URL counts for nothing), the frozen practice
+sheets included, joined by lesson **id**. Rows filed under the whole subject are named apart («وما رُبط بالمادة
+كلها (n) لا يظهر تحت أي درس»), because no material shows them. The counting is `services/libraryCoverage.ts`.
+
+The screen now loads with `listLibraryChecked`: `listLibrary` turned a failed load into `[]`, which here
+would have listed every lesson as empty. A failed load says so instead.
+
+**Verified.** `libraryCoverage.test.ts` (counting, subject-wide rows apart, rows of another subject or of a
+lesson the KB no longer has ignored, and the screen's use of the catalog and the checked load); mobile suite
+9815 pass / 0 fail; typecheck. In the web build with a stubbed API: grade 10 maths with uploads on two lessons
+shows 9 of 37 empty (the ready-made sheets cover the rest); a tap selects the lesson in the form; phone and
+desktop, light and dark, Arabic and English.
+
+**Not done.** Staff-only, so no «ما الجديد» entry. It covers one subject at a time; there is no grade-wide
+or all-grades report. It counts rows, not whether a lesson has a video, a sheet, etc.
+
 ## Activity tool: three speaking formats — debate, role-play & negotiation, oral presentation — 2026-12-04
 
 **What changed.** The Activity tool's picker has three new types, appended after «لعبة تعليمية» (positions
