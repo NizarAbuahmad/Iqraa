@@ -49,7 +49,7 @@ import { getMyExams, getMyGradeIds } from '@/services/studentExam';
 import { actionableCount } from '@/services/myExams';
 import { narrowSubjectsForGrade, narrowToSelection, preferredGrade, scopedSubjectIds, keepIfPresent } from '@/services/teacherCatalogFilter';
 import { listLibraryChecked, type LibraryItem } from '@/services/libraryApi';
-import { getLessonById } from '@/services/knowledgeBase';
+import { getBookForLesson, getLessonById } from '@/services/knowledgeBase';
 import { openExternal } from '@/services/externalLinks';
 import { printPremadeSheet } from '@/services/openResource';
 import { qrResourcesForGrade } from '@/services/bookQrLinks';
@@ -447,7 +447,9 @@ export function LibraryScreen({ asTab = false }: { asTab?: boolean }) {
     }, [isStudent]),
   );
   const isStaff = user?.role === 'system_admin';
-  const { gradeId } = useLocalSearchParams<{ gradeId?: string; gradeName?: string }>();
+  // `lessonId` comes from a finished material's «من المكتبة لهذا الدرس»: the
+  // library opens on that lesson (and its subject) rather than the whole grade.
+  const { gradeId, lessonId: lessonParam } = useLocalSearchParams<{ gradeId?: string; gradeName?: string; lessonId?: string }>();
   // Opened from the Tools card there is no grade param: start on the user's
   // own first grade, the same narrowing the curriculum tab does (teachers pick
   // on /setup-subjects, parents and students on /setup-grade).
@@ -481,9 +483,14 @@ export function LibraryScreen({ asTab = false }: { asTab?: boolean }) {
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isStudent, gradeId]);
-  const [pickedSubject, setSubjectId] = useState<string | null>(null);
+  const [pickedSubject, setSubjectId] = useState<string | null>(
+    () => {
+      const lesson = lessonParam ? getLessonById(lessonParam) : undefined;
+      return lesson ? getBookForLesson(lesson)?.subjectId ?? null : null;
+    },
+  );
   const [shelf, setShelf] = useState<Shelf | null>(null);
-  const [pickedLesson, setLessonId] = useState<string | null>(null);
+  const [pickedLesson, setLessonId] = useState<string | null>(lessonParam || null);
   const [query, setQuery] = useState('');
 
   const gradeInfo = getVisibleGrades().find(g => g.id === grade);

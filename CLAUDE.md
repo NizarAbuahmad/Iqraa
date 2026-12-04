@@ -306,7 +306,8 @@ sweep in your staged files.
   `.equals() → None` into `False`, so anything needing "undecidable" as a
   distinct outcome must use `_relation`, not `expr_equiv`.
 - **An activity format lives in two places and both must move.** Each of the
-  five activity types (plus `warmup`) has a blueprint in
+  eight activity types (plus `warmup`; `debate`, `role-play` and `presentation`
+  were added 2026-12-04) has a blueprint in
   `artifacts/mobile/services/ai/activityBlueprints.ts` for the offline path and
   a structure clause in `ACTIVITY_FORMAT_RULES_AR`/`_EN`
   (`artifacts/api-server/src/lib/prompts.ts`) for the live one. Change one
@@ -316,6 +317,11 @@ sweep in your staged files.
   so the tests that pin them apart (`activityBlueprints.test.ts`,
   `activityPrompts.test.ts`) assert *every field differs from every other
   type*; a new format needs its own entry in both files or they fail.
+  Grades 1–3 are a third place: `activityFirstGrade.ts` (offline; an id it does
+  not handle falls through to the warm-up) and, for formats a young class cannot
+  do as written, a line in `artifacts/api-server/src/lib/firstGrade.ts`
+  (`SPEAKING_AR`/`_EN`). The picker's ids are `ACTIVITY_TYPE_IDS`
+  (`constants/activityType.ts`) — append, never insert: positions are persisted.
 - **"Same question" is the stem, with its numbers kept (found 2026-10-15).** A
   true/false item's «الإجابة المقترحة» is not part of its question —
   `questionStemKey` strips it, or one item prints twice (once per type) and
@@ -566,6 +572,19 @@ sweep in your staged files.
   screen in a browser, not just in tests (see STATUS.md «Math Corner»).
 - **Extensionless relative imports only work through esbuild.** Anything loaded
   directly by `node --test` needs an explicit `.ts` extension.
+- **An import cycle can crash the dev bundle while the production build and every
+  test pass (found 2026-12-04).** Metro's dev runtime reads each module's exports
+  the moment it finishes (`registerExportsForReactRefresh`), getters included.
+  Inside a cycle a module can finish while the one it re-exports from is still
+  running, so a re-exported `const` is read in its temporal dead zone:
+  `elementary.ts → earlyDifficulty.ts → topicKit.ts → elementary.ts`, with
+  `topicKit.ts` re-exporting `gcd`, made `pnpm run dev:mobile:web` die at load
+  with «Cannot access 'gcd' before initialization». `build:web` has no React
+  Refresh and native ESM reads nothing eagerly, so neither saw it. Put helpers
+  several files share in a leaf that imports nothing (`lib/math-practice/src/arith.ts`),
+  never re-export from a module that imports you back.
+  `lib/math-practice/src/__tests__/devLoadOrder.test.ts` reproduces Metro's read
+  under Node, from every module as the entry; other packages have no such test.
 - **The OpenAI client throws at module scope without a key**, which makes
   importing pure helpers in the same file impossible. Import it lazily inside
   the function that calls a model.

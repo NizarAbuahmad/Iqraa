@@ -27,7 +27,7 @@ import {
   MAX_LIBRARY_FILE_BYTES,
   addLibraryLink,
   deleteLibraryItem,
-  listLibrary,
+  listLibraryChecked,
   updateLibraryItem,
   uploadLibraryFile,
   type LibraryCategory,
@@ -35,6 +35,10 @@ import {
 } from '@/services/libraryApi';
 import type { TranslationKey } from '@/services/i18n';
 import { getSubjectsForGrade, getVisibleGrades } from '@workspace/curriculum';
+import { allPremade } from '@workspace/curriculum/premade';
+import { buildResourceCatalog } from '@/services/resourceCatalog';
+import { libraryCoverage } from '@/services/libraryCoverage';
+import { SPACE, TYPE, RADIUS } from '@/constants/theme';
 import { palette } from '@/constants/colors';
 import { BackButton } from '@/components/ui/BackButton';
 
@@ -121,12 +125,30 @@ export default function LibraryAdminScreen() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [existing, setExisting] = useState<LibraryItem[]>([]);
+  /** The last load failed — the coverage list must not then call every lesson empty. */
+  const [loadFailed, setLoadFailed] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
 
   const reload = useCallback(() => {
-    void listLibrary(gradeId).then(setExisting);
+    void listLibraryChecked(gradeId).then(rows => {
+      setExisting(rows ?? []);
+      setLoadFailed(rows === null);
+    });
   }, [gradeId]);
   useEffect(reload, [reload]);
+
+  // What a teacher's «من المكتبة لهذا الدرس» would find for each lesson of the
+  // picked subject: the same catalog (a file with no URL is a dead row and
+  // counts for nothing), the ready-made sheets included, joined by lesson id.
+  const subjectLessons = useMemo(() => lessonsOf(subjectId, gradeId), [subjectId, gradeId]);
+  const coverage = useMemo(() => {
+    const catalog = buildResourceCatalog({
+      uploaded: existing,
+      premade: allPremade().filter(sheet => sheet.gradeId === gradeId),
+      qr: [],
+    });
+    return libraryCoverage(subjectLessons, catalog, subjectId);
+  }, [existing, gradeId, subjectId, subjectLessons]);
 
   // A lesson belongs to one subject; a subject list belongs to one grade. Reset
   // in the pickers' handlers, not in an effect on the ids: an effect also fired
@@ -150,6 +172,13 @@ export default function LibraryAdminScreen() {
       </View>
     );
   }
+
+  /** File the next upload under a lesson the coverage list says has nothing. */
+  const fileUnder = (lessonId: string) => {
+    setScope('lesson');
+    setLessonIdx(Math.max(0, lessons.findIndex(l => l.id === lessonId)));
+    setMessage(null);
+  };
 
   const startEdit = (item: LibraryItem) => {
     setEditing(item);
@@ -317,6 +346,41 @@ export default function LibraryAdminScreen() {
             isRTL={isRTL}
             accent={ACCENT}
           />
+          {subjectLessons.length > 0 ? (
+            <View style={[styles.coverage, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <Text style={[styles.coverageTitle, { color: colors.foreground, textAlign: align }]}>
+                {loadFailed
+                  ? t('libraryCoverageFailed')
+                  : coverage.empty.length === 0
+                    ? t('libraryCoverageAllCovered', subjectLessons.length)
+                    : t('libraryCoverageEmpty', coverage.empty.length, subjectLessons.length)}
+              </Text>
+              {!loadFailed && coverage.empty.length > 0 ? (
+                <>
+                  <Text style={[styles.hint, { color: colors.mutedForeground, textAlign: align }]}>
+                    {t('libraryCoverageHint')}
+                    {coverage.subjectWide > 0 ? ` ${t('libraryCoverageSubjectWide', coverage.subjectWide)}` : ''}
+                  </Text>
+                  <View style={[styles.coverageChips, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+                    {coverage.empty.map(lesson => (
+                      <Pressable
+                        key={lesson.id}
+                        onPress={() => fileUnder(lesson.id)}
+                        accessibilityRole="button"
+                        accessibilityLabel={t('libraryCoverageFileUnder', lesson.titleAr)}
+                        style={({ pressed }) => [
+                          styles.coverageChip,
+                          { borderColor: colors.border, backgroundColor: colors.muted, opacity: pressed ? 0.7 : 1 },
+                        ]}
+                      >
+                        <Text style={[styles.coverageChipText, { color: colors.foreground }]}>{lesson.titleAr}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                </>
+              ) : null}
+            </View>
+          ) : null}
         </>
       )}
       <Text style={label}>{t('libraryAdminScope')}</Text>
@@ -506,4 +570,9 @@ const styles = StyleSheet.create({
   saveBtn: { flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', paddingVertical: 14, marginTop: 16, marginBottom: 28 },
   sectionTitle: { fontSize: 15, fontFamily: 'ReadexPro_700Bold', marginBottom: 10 },
   row: { alignItems: 'center', gap: 10, borderWidth: 1, padding: 12, marginBottom: 8 },
+  coverage: { borderWidth: 1, borderRadius: RADIUS.md, padding: SPACE.md, gap: SPACE.sm, marginTop: SPACE.sm, marginBottom: SPACE.sm },
+  coverageTitle: { fontSize: TYPE.label, fontFamily: 'ReadexPro_600SemiBold' },
+  coverageChips: { flexWrap: 'wrap', gap: SPACE.sm },
+  coverageChip: { borderWidth: 1, borderRadius: RADIUS.md, paddingHorizontal: SPACE.md, paddingVertical: SPACE.sm, minHeight: 44, justifyContent: 'center' },
+  coverageChipText: { fontSize: TYPE.label, fontFamily: 'Almarai_400Regular' },
 });
