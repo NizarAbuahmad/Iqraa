@@ -28,6 +28,9 @@
       "path": "./lib/exam-paper"
     },
     {
+      "path": "./lib/student-report"
+    },
+    {
       "path": "./lib/figure"
     },
     {
