@@ -65,6 +65,7 @@ import { Toast } from '@/components/ui/Toast';
 import { textOn } from '@/services/readableColor';
 import { palette } from '@/constants/colors';
 import { choiceChips, choiceValue, tapChip } from '@/services/lessonStyleChoice';
+import { StyleSequenceNote } from '@/components/generator/StyleSequenceNote';
 import { LESSON_STYLE_IDS, type LessonBlendId } from '@workspace/lesson-style';
 
 /** Same ladder the lesson-plan tool offers, so a saved plan can reopen there. */
@@ -404,6 +405,7 @@ export function LessonPrepPanel({ lessonId, accent, autoGenerate = true }: Props
               />
             ))}
           </View>
+          <StyleSequenceNote choice={styleChoice} labels={styleLabels} />
 
           <Text style={[styles.fieldLabel, { color: colors.foreground, fontFamily: 'ReadexPro_500Medium', textAlign: align }]}>
             {t('adaptationsLabel')}

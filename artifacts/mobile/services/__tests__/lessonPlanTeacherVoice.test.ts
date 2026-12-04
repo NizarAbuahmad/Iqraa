@@ -19,10 +19,11 @@ import { aiService } from '../ai/generators.ts';
 import { LESSON_STYLE_IDS } from '../ai/lessonPlanBlueprints.ts';
 import { LESSON_BLEND_IDS } from '@workspace/lesson-style';
 
-const ALL_STYLES = [...LESSON_STYLE_IDS, ...LESSON_BLEND_IDS];
 import { KB_LESSONS, getBookForLesson } from '../knowledgeBase.ts';
 import type { AIRequest, LessonPlanOutput } from '../ai/AIService.ts';
 import { FIRST_PERSON, imperativesIn, norm } from './teacherVoiceCheck.ts';
+
+const ALL_STYLES = [...LESSON_STYLE_IDS, ...LESSON_BLEND_IDS];
 
 (aiService as unknown as { delay: () => Promise<void> }).delay = async () => {};
 

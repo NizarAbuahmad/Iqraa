@@ -60,6 +60,7 @@ import { lessonPlanSections, previewRows, summaryLine, type LessonPlanSection } 
 import { SegmentedControl } from '@/components/generator/SegmentedControl';
 import { ChipGroup } from '@/components/generator/ChipGroup';
 import { choiceChips, choiceValue, tapChip } from '@/services/lessonStyleChoice';
+import { StyleSequenceNote } from '@/components/generator/StyleSequenceNote';
 import { isLessonBlendId, type LessonBlendId, type LessonStyleId } from '@workspace/lesson-style';
 import { LessonCard } from '@/components/generator/LessonCard';
 import { DockedAction, DOCKED_BAR_HEIGHT } from '@/components/generator/DockedAction';
@@ -698,11 +699,7 @@ export default function LessonPlanScreen() {
         onToggle={onTapStyle}
         accent={ACCENT}
       />
-      <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, lineHeight: 20, textAlign: isRTL ? 'right' : 'left' }}>
-        {styleChips.length > 1
-          ? `${t('teachingStyleSequence')}: ${styleChips.map(id => styleLabels[STYLE_IDS.indexOf(id)]!).join(isRTL ? ' ← ' : ' → ')}`
-          : t('teachingStyleHint')}
-      </Text>
+      <StyleSequenceNote choice={styleChoice} labels={styleLabels} />
 
       {/* The three optional boxes fold away: nine fields stood between a
           teacher and the button, and most plans need none of these. Any box

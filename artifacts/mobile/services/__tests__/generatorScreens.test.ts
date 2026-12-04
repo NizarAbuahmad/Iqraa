@@ -1432,3 +1432,23 @@ test('the evaluations paper builder draws its dropdown\'s selected row as an opa
   assert.doesNotMatch(read('components', 'ui', 'PickerField.tsx'), /still passes `accent \+ '15'`/);
   assert.doesNotMatch(read('app', 'evaluations', 'new.tsx'), /ACCENT \+ '15'/);
 });
+
+test('both lesson-plan screens draw the style hint / sequence line from one shared component, and the panel shares the chip helper', () => {
+  const panel = read('components', 'ui', 'LessonPrepPanel.tsx');
+  const note = read('components', 'generator', 'StyleSequenceNote.tsx');
+  for (const [name, src] of [['lesson-plan.tsx', lessonPlan], ['LessonPrepPanel.tsx', panel]] as const) {
+    assert.match(src, /import \{ StyleSequenceNote \} from '@\/components\/generator\/StyleSequenceNote'/, `${name} does not import StyleSequenceNote`);
+    assert.match(code(src), /<StyleSequenceNote\s+choice=\{styleChoice\}\s+labels=\{styleLabels\}/, `${name} does not draw StyleSequenceNote`);
+    assert.doesNotMatch(code(src), /teachingStyleSequence|teachingStyleHint/, `${name} keeps its own copy of the hint / sequence text`);
+  }
+  assert.match(panel, /from '@\/services\/lessonStyleChoice'/);
+  assert.match(code(panel), /tapChip\(styleChoice,/);
+  assert.match(code(panel), /choiceValue\(styleChoice\)/);
+  // The one component owns the text: the hint, the sequence, and the arrow that follows the reading direction.
+  const noteCode = code(note);
+  assert.match(noteCode, /t\('teachingStyleSequence'\)/);
+  assert.match(noteCode, /t\('teachingStyleHint'\)/);
+  assert.match(noteCode, /isRTL \? ' ← ' : ' → '/);
+  assert.match(noteCode, /choiceChips\(choice\)/);
+  assert.doesNotMatch(noteCode, /\bpalette\b/);
+});

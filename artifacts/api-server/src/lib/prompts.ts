@@ -214,12 +214,12 @@ const LESSON_STYLE_RULES_AR: Record<string, string> = {
 ممنوع تمامًا: أي عبارة تمنع النقاش بين الطلبة («المناقشة بين الطلبة مؤجّلة») — فهي تناقض الأسلوب الذي بُنيت عليه الحصة.`,
   "discover-consolidate": `أسلوب مركّب: استقصاء ثم تثبيت مباشر. تسير الحصة بهذا التسلسل ولا تحيد عنه:
 - "mainActivity": استقصاء. اطرح سؤال التحقيق دون إعطاء القاعدة، ويستكشف الطلبة أمثلة أو بيانات في مجموعات صغيرة ويكتبون **تخمينهم** للقاعدة.
-- "guidedPractice": من التخمين إلى القاعدة. اضغط على التخمينات («ما دليلك؟»)، وقدّم حالة تكسر تخمينًا شائعًا، ثم اكتب الصياغة التي استقر عليها الصف وسمِّ المصطلح، ثم احلّوا معًا مثالًا واحدًا يوجّه الطلبة كل خطوة فيه.
+- "guidedPractice": من التخمين إلى القاعدة. اضغط على التخمينات («ما دليلك؟»)، وقدّم حالة تكسر تخمينًا شائعًا، ثم اكتب الصياغة التي استقر عليها الصف وسمِّ المصطلح، ثم حُلَّ مع الطلبة مثالًا واحدًا يوجّهون كل خطوة فيه.
 - "independentPractice": تدريب فردي صامت على تمارين محددة بعد أن سُمّيت القاعدة («أنت تفعل»)، دون اكتشاف جديد.
 - "assessment": بعد التسمية — صحة التطبيق وسلامة الخطوات.
 ممنوع: أن تبدأ الحصة بتعريف القاعدة أو باسم المصطلح. وممنوع ذكر بطاقات مهام أو ألواح مجموعات أو نقد متبادل بين المجموعات.`,
   "teach-collaborate": `أسلوب مركّب: شرح مباشر ثم تعلّم تعاوني. تسير الحصة بهذا التسلسل ولا تحيد عنه:
-- "mainActivity": شرح مباشر بأمثلة محلولة كاملة («أنا أفعل»)، ولا يعمل الطلبة في مجموعات بعد.
+- "mainActivity": شرح مباشر بأمثلة محلولة كاملة («أنا أفعل»)، ولا ينفّذ الطلبة المهمة التعاونية (بطاقات المهام الأربع) بعد.
 - "guidedPractice": تعلّم تعاوني في مجموعات 3-4: أربع بطاقات مهام **مختلفة** حول ما شُرح للتو، بطاقة لكل فرد، يشرح كل فرد بطاقته لمجموعته، وتكتب المجموعة إجابة واحدة كاملة على لوح، ثم تتبادل كل مجموعتين لوحيهما وتكتبان نقطة قوة وسؤالًا حقيقيًا. دورك إدارة الحوار لا تقديم الإجابة.
 - "independentPractice": مساءلة فردية **بعد** العمل الجماعي: ورقة قصيرة يجيب عنها كل طالب وحده وتغطي البطاقات الأربع كلها.
 - "assessment": يُقيَّم الفرد الذي سُحب رقمه، لا أفضل أفراد المجموعة.
@@ -247,7 +247,7 @@ Strictly forbidden: any clause banning peer discussion ("peer discussion is not 
 - "assessment": after the naming — correct application and sound steps.
 Forbidden: opening the lesson by stating the rule or naming the term. Also forbidden: task cards, group boards or group-to-group critique.`,
   "teach-collaborate": `Blended style: direct instruction, then collaborative learning. The lesson runs in this order and does not depart from it:
-- "mainActivity": direct instruction with fully worked examples ("I do"); students do not work in groups yet.
+- "mainActivity": direct instruction with fully worked examples ("I do"); students do not do the collaborative task (the four task cards) yet.
 - "guidedPractice": collaborative learning in groups of 3-4: four **different** task cards on what was just taught, one per member; each member teaches their card to the group; the group writes one complete answer on a board; then groups swap boards in pairs and write one strength and one genuine question. Your job is to run the exchange, not to supply the answer.
 - "independentPractice": Individual accountability **after** the group work: a short sheet each student answers alone, covering all four cards.
 - "assessment": grade the student whose number was drawn, not the group's strongest member.
