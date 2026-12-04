@@ -11,9 +11,13 @@ import path from 'node:path';
 
 import {
   LESSON_LIBRARY_LIMIT,
+  RELATED_EVENTS,
   lessonLibraryPicks,
   libraryLessonParams,
+  libraryOpenedProps,
+  libraryShownProps,
   relatedToolNav,
+  relatedToolOpenedProps,
 } from '../relatedMaterials.ts';
 import { buildGeneratorNav } from '../homeAiTools.ts';
 import { lessonPickerParams, resolveLessonPrepContext } from '../lessonPrep.ts';
@@ -104,6 +108,36 @@ describe('relatedToolNav', () => {
   });
 });
 
+describe('analytics props', () => {
+  it('a shown event counts rows and names the kinds once each', () => {
+    const picks = lessonLibraryPicks([row('video'), row('worksheet'), row('video')], CHEM_LESSON_ID);
+    assert.deepEqual(libraryShownProps('worksheet', CHEM_LESSON_ID, picks), {
+      fromToolId: 'worksheet',
+      lessonId: CHEM_LESSON_ID,
+      shown: 3,
+      total: 3,
+      kinds: 'video,worksheet',
+    });
+  });
+
+  it('an opened event carries kind, source and position, never a title', () => {
+    const item = row('infographic');
+    const props = libraryOpenedProps('quiz', CHEM_LESSON_ID, item, 2);
+    assert.deepEqual(props, { fromToolId: 'quiz', lessonId: CHEM_LESSON_ID, kind: 'infographic', source: 'uploaded', position: 2 });
+    assert.ok(!Object.values(props).includes(item.titleAr));
+  });
+
+  it('a related-tool event says whether the chip carried a lesson', () => {
+    assert.deepEqual(relatedToolOpenedProps('quiz', 'worksheet', CHEM_LESSON_ID, 'chip'), {
+      fromToolId: 'quiz',
+      toolId: 'worksheet',
+      hasLesson: true,
+      via: 'chip',
+    });
+    assert.equal(relatedToolOpenedProps('quiz', 'worksheet', null, 'create-all').hasLesson, false);
+  });
+});
+
 describe('every place the panel is drawn passes the lesson', () => {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
   const read = (rel: string) => readFileSync(path.join(root, rel), 'utf8');
@@ -123,6 +157,17 @@ describe('every place the panel is drawn passes the lesson', () => {
       assert.match(block, /lessonId=\{scope\.lesson\?\.id\}/);
     });
   }
+
+  it('the panel and the picks send their events', () => {
+    const panel = read('components/ui/RelatedResourcesPanel.tsx');
+    assert.match(panel, /trackEvent\(RELATED_EVENTS\.toolOpened/);
+    assert.match(panel, /<LessonLibraryPicks[^>]*fromToolId=/);
+    const picks = read('components/ui/LessonLibraryPicks.tsx');
+    for (const name of ['libraryShown', 'libraryOpened', 'libraryViewAll']) {
+      assert.match(picks, new RegExp(`trackEvent\\(RELATED_EVENTS\\.${name}`), name);
+    }
+    assert.equal(RELATED_EVENTS.libraryOpened, 'lesson_library_opened');
+  });
 
   it('the lesson-prep panel passes its lesson id', () => {
     assert.match(read('components/ui/LessonPrepPanel.tsx'), /<RelatedResourcesPanel[^>]*lessonId=\{context\.lessonId\}/);
