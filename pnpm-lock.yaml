@@ -83,6 +83,9 @@ importers:
       '@workspace/integrations-openai-ai-server':
         specifier: workspace:*
         version: link:../../lib/integrations-openai-ai-server
+      '@workspace/lesson-style':
+        specifier: workspace:*
+        version: link:../../lib/lesson-style
       '@workspace/math-practice':
         specifier: workspace:*
         version: link:../../lib/math-practice
@@ -186,6 +189,9 @@ importers:
       '@workspace/figure':
         specifier: workspace:*
         version: link:../../lib/figure
+      '@workspace/lesson-style':
+        specifier: workspace:*
+        version: link:../../lib/lesson-style
       '@workspace/math-practice':
         specifier: workspace:*
         version: link:../../lib/math-practice
@@ -497,6 +503,12 @@ importers:
       p-retry:
         specifier: ^7.1.1
         version: 7.1.1
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 25.9.5
+
+  lib/lesson-style:
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
