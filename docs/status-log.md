@@ -43,6 +43,15 @@ plan: `docs/superpowers/plans/2026-12-04-combined-teaching-styles.md`.
 against the plan and for quality; single-style output is pinned byte for byte (existing tests untouched, the
 collaborative card builder extracted without changing its text). Offline plans for both blends in Arabic were
 read end to end.
+The picker was also run in a browser (2026-12-04; API + web build on a throwaway Postgres, a fresh teacher signed up
+through the real screens, Chromium): at 400 px and 1280 px, English and Arabic (RTL), light and dark (Arabic phone).
+Join (Direct + Inquiry → «Inquiry → Direct»), replace (Collaborative while the pair is ticked → Collaborative alone)
+and re-pair (Direct → «Direct → Collaborative») all behave as specified, the hint and sequence lines, the footer
+and the desktop preview card show the same labels in the same order, and in RTL the first style sits on the right
+with `←` pointing the way it reads. A plan generated through the screen with «التعلم التعاوني» ticked on the lesson
+«تركيب الاقترانات» came out as direct main activity → four cards, board swap → individual accountability sheet.
+Not covered by that run: a real phone or Android, the discover-consolidate plan through the screen, the
+lesson-prep panel's chips, and the Arabic copy's reading by a native teacher.
 
 **Not verified / known limits.**
 - The Arabic of the two guided phases and of the live clauses was reviewed by the author against a checklist and
@@ -67,7 +76,6 @@ read end to end.
 - `lib/api-spec/openapi.yaml`, the generated `api-zod` / `api-client-react` and the Academy / help copy
   (`academyPlanStep2`, `howPlanOptions`) still list three styles; nothing on the lesson-plan path validates with them.
 - No hint on the 30-minute duration, where teach-collaborate's guided phase (four cards, board, swap, critique) is tight.
-- The picker has not been looked at in a browser (phone / desktop, light / dark, RTL) in this branch's session.
 
 ## «أكاديمية إقرأ» — an in-app academy for teachers — 2026-12-03
 
