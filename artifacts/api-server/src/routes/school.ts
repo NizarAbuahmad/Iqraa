@@ -313,7 +313,10 @@ router.get("/school/:schoolId/code", async (req: AuthenticatedRequest, res) => {
 router.post("/school/:schoolId/code", async (req: AuthenticatedRequest, res) => {
   try {
     const schoolId = await managedSchool(req);
-    const code = await db.transaction(tx => rotateJoinCode(tx, schoolId));
+    const code = await db.transaction(async tx => {
+      await lockAsManager(tx, req, schoolId);
+      return rotateJoinCode(tx, schoolId);
+    });
     logger.info({ actorId: req.user!.id, schoolId }, "school code rotated");
     res.json({ code });
   } catch (err) {

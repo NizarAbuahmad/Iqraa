@@ -100,6 +100,11 @@ describeDb("a manager running their school", () => {
     const res = await call(server, "POST", `/school/${s}/requests/${rid}/approve`, m);
     assert.equal(res.status, 409, res.text);
     assert.equal(await schoolOf(t), null);
+    const kept = await db.pool.query(`SELECT 1 FROM school_join_requests WHERE id = $1`, [rid]);
+    assert.equal(kept.rowCount, 1, "the request survives the 409");
+    assert.equal((await call(server, "POST", `/school/${s}/requests/${rid}/reject`, m)).status, 200);
+    const gone = await db.pool.query(`SELECT 1 FROM school_join_requests WHERE id = $1`, [rid]);
+    assert.equal(gone.rowCount, 0);
   });
 
   it("a manager of school A is a stranger to school B: 404 everywhere", async () => {
@@ -107,7 +112,7 @@ describeDb("a manager running their school", () => {
     const b = await setup();
     const t = await user();
     const rid = await request(t, b.s);
-    for (const [method, path] of [
+    for (const [method, path, body] of [
       ["GET", `/school/${b.s}/requests`],
       ["POST", `/school/${b.s}/requests/${rid}/approve`],
       ["POST", `/school/${b.s}/requests/${rid}/reject`],
@@ -115,8 +120,10 @@ describeDb("a manager running their school", () => {
       ["DELETE", `/school/${b.s}/teachers/${b.m}`],
       ["GET", `/school/${b.s}/code`],
       ["POST", `/school/${b.s}/code`],
+      ["POST", `/school/${b.s}/managers`, { userId: b.m }],
+      ["DELETE", `/school/${b.s}/managers/${b.m}`],
     ] as const) {
-      const res = await call(server, method, path, a.m);
+      const res = await call(server, method, path, a.m, body);
       assert.equal(res.status, 404, `${method} ${path}: ${res.text}`);
     }
     assert.equal(await schoolOf(t), null);
@@ -201,6 +208,7 @@ describeDb("a manager running their school", () => {
     assert.equal((await call(server, "POST", "/school/join", t, { code: before })).status, 404);
     assert.equal((await call(server, "POST", "/school/join", t, { code: rotated.json.code })).status, 201);
   });
+
   it("approving a teacher who holds a stale staff row elsewhere clears it and leaves others alone", async () => {
     const { s: sB, m } = await setup();
     const a = await setup(); // school A with its own manager
