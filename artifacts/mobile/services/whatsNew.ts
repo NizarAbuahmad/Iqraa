@@ -48,6 +48,14 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     route: '/classes',
   },
   {
+    id: 'speaking-activities',
+    date: '2026-12-04',
+    roles: ['teacher'],
+    titleKey: 'whatsNewSpeakingActivitiesTitle',
+    bodyKey: 'whatsNewSpeakingActivitiesBody',
+    route: '/ai-tools/activity',
+  },
+  {
     id: 'lesson-library-after-generate',
     date: '2026-12-04',
     roles: ['teacher'],
