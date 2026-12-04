@@ -124,6 +124,7 @@ import { tallyClass } from "../modules/assessment/distractors";
 import { loadDistractorSource } from "../modules/assessment/distractorData";
 import { createDiagnoseCache, diagnoseObjective } from "../modules/assessment/diagnose";
 import { diagnoseReply } from "../modules/assessment/diagnoseReply";
+import { safeDistractors } from "../modules/assessment/distractorSafe";
 import { groundingForObjectives } from "../lib/grounding.ts";
 import { claimGeneration, releaseBeforeResponding } from "../lib/generationClaim.ts";
 import { completeAi } from "../lib/aiComplete.ts";
@@ -2779,11 +2780,13 @@ router.get("/evaluations/:id/insights", async (req: AuthenticatedRequest, res) =
 
     // The free half of answer diagnosis: counts only, no model. `aiAvailable`
     // lets the screen offer the button only where pressing it can work.
-    const source = await loadDistractorSource(evaluation.id);
-    const distractors = {
-      ...tallyClass(source.questions, source.answers, source.classPapers),
-      aiAvailable: isDiagnoseEnabled() && isAiLiveModeOn(),
-    };
+    // Guarded on its own: a failure here must not turn the insights into a 500.
+    const distractors = await safeDistractors(
+      evaluation.id,
+      loadDistractorSource,
+      () => isDiagnoseEnabled() && isAiLiveModeOn(),
+      (fields, msg) => logger.error(fields, msg),
+    );
 
     res.json({
       insights: {
