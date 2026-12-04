@@ -139,6 +139,33 @@ describe("understandingForLessons: evidence rules", () => {
     assert.equal(lessons[0].objectives.length, 2);
   });
 
+  it("«دروس أخرى» keeps every uncatalogued objective across papers, each at its latest score", () => {
+    const rows = [
+      row({ evaluationId: "a", submittedAt: new Date("2026-10-10T09:00:00Z"), objectiveScores: [obj("x1", 1, 4, 2), obj("x2", 2, 4, 2)] }),
+      row({ evaluationId: "b", submittedAt: new Date("2026-11-20T09:00:00Z"), objectiveScores: [obj("x2", 4, 4, 2), obj("x3", 4, 4, 2)] }),
+    ];
+    const lessons = understandingForLessons(rows, describeObjective, new Set(), bands, noSupport);
+    assert.equal(lessons.length, 1);
+    const other = lessons[0];
+    assert.equal(other.lessonId, null);
+    const byId = Object.fromEntries(other.objectives.map(o => [o.objectiveId, o]));
+    assert.deepEqual(Object.keys(byId).sort(), ["x1", "x2", "x3"], "the older paper's x1 is not dropped");
+    assert.equal(byId["x2"].earned, 4, "x2 takes its latest score");
+    assert.equal(other.questionCount, 6);
+    assert.equal(other.percent, 75); // (1 + 4 + 4) / 12
+    assert.equal(other.lastAt, "2026-11-20T09:00:00.000Z");
+  });
+
+  it("papers with the same timestamp resolve the same way whatever order they arrive in", () => {
+    const at = new Date("2026-11-20T09:00:00Z");
+    const a = row({ evaluationId: "a", submittedAt: at, objectiveScores: [obj("o1", 1, 4, 4)] });
+    const b = row({ evaluationId: "b", submittedAt: at, objectiveScores: [obj("o1", 4, 4, 4)] });
+    const one = understandingForLessons([a, b], describeObjective, new Set(), bands, noSupport);
+    const two = understandingForLessons([b, a], describeObjective, new Set(), bands, noSupport);
+    assert.deepEqual(one, two);
+    assert.equal(one[0].percent, 100, "the tie breaks on the evaluation id, so «b» is the later one");
+  });
+
   it("an attempt with no timestamp cannot be placed and is skipped", () => {
     const lessons = understandingForLessons(
       [row({ submittedAt: null, gradedAt: null, objectiveScores: [obj("o1", 4, 4, 4)] })], describeObjective, new Set(), bands, noSupport,
@@ -230,11 +257,25 @@ describe("responsibilityHint", () => {
       ],
       1,
       now,
+      true,
     );
-    assert.deepEqual(hint, { due: 3, onTime: 1, late: 1, missing: 1 });
+    assert.deepEqual(hint, { trackable: true, due: 3, onTime: 1, late: 1, missing: 1 });
   });
 
   it("is all zeros when no homework has fallen due", () => {
-    assert.deepEqual(responsibilityHint([], 1, now), { due: 0, onTime: 0, late: 0, missing: 0 });
+    assert.deepEqual(responsibilityHint([], 1, now, true), { trackable: true, due: 0, onTime: 0, late: 0, missing: 0 });
+  });
+
+  it("is all zeros, never late or missing, for a roster row with no student account to tick it", () => {
+    const hint = responsibilityHint(
+      [
+        { dueAt: due("2026-10-08"), doneAt: new Date("2026-10-09T10:00:00Z") },
+        { dueAt: due("2026-10-15"), doneAt: null },
+      ],
+      1,
+      now,
+      false,
+    );
+    assert.deepEqual(hint, { trackable: false, due: 0, onTime: 0, late: 0, missing: 0 });
   });
 });

@@ -54,6 +54,15 @@ const round2 = (n: number): number => Math.round(n * 100) / 100;
 /** When a sitting happened. A row with neither timestamp cannot be placed in time. */
 export const evidenceAt = (r: EvidenceRow): Date | null => r.submittedAt ?? r.gradedAt;
 
+/**
+ * Oldest first; equal instants break on the evaluation id (code points, not
+ * locale), so two papers stamped alike resolve the same way whatever order the
+ * database returned them in.
+ */
+const byEvidenceAt = (a: EvidenceRow, b: EvidenceRow): number =>
+  (evidenceAt(a) as Date).getTime() - (evidenceAt(b) as Date).getTime() ||
+  (a.evaluationId < b.evaluationId ? -1 : a.evaluationId > b.evaluationId ? 1 : 0);
+
 const OTHER_LESSONS_AR = "دروس أخرى";
 const OTHER_KEY = "__other__";
 
@@ -92,9 +101,9 @@ export function marksForSemester(
   });
 
   return {
-    exams: counted
+    exams: [...counted]
+      .sort((a, b) => byEvidenceAt(b, a)) // newest first
       .map(r => ({ r, at: evidenceAt(r) as Date }))
-      .sort((a, b) => b.at.getTime() - a.at.getTime())
       .map(({ r, at }) => ({
         evaluationId: r.evaluationId,
         title: r.title,
@@ -132,11 +141,13 @@ export function understandingForLessons(
   supporting: ReadonlyMap<string, { practiceAttempts: number; gameAttempts: number }>,
 ): ReportLesson[] {
   // Oldest first, so a later paper overwrites an earlier one lesson by lesson.
-  const usable = rows
-    .filter(r => !r.isProvisional && evidenceAt(r) !== null)
-    .sort((a, b) => (evidenceAt(a) as Date).getTime() - (evidenceAt(b) as Date).getTime());
+  const usable = rows.filter(r => !r.isProvisional && evidenceAt(r) !== null).sort(byEvidenceAt);
 
   const latest = new Map<string, LessonGroup>();
+  // «دروس أخرى» is not one lesson, so no paper replaces it wholesale: each
+  // uncatalogued objective keeps its own latest score, and the group is rebuilt
+  // from all of them (an older paper's objective is never dropped).
+  const otherLatest = new Map<string, { at: Date; objective: ReportObjective }>();
   for (const r of usable) {
     const at = evidenceAt(r) as Date;
     const groups = new Map<string, LessonGroup>();
@@ -166,7 +177,22 @@ export function understandingForLessons(
       });
       groups.set(key, g);
     }
-    for (const [key, g] of groups) latest.set(key, g);
+    for (const [key, g] of groups) {
+      if (key === OTHER_KEY) for (const o of g.objectives) otherLatest.set(o.objectiveId, { at, objective: o });
+      else latest.set(key, g);
+    }
+  }
+  if (otherLatest.size > 0) {
+    const entries = [...otherLatest.values()];
+    latest.set(OTHER_KEY, {
+      at: entries.reduce((m, e) => (e.at.getTime() > m.getTime() ? e.at : m), entries[0].at),
+      lessonId: null,
+      titleAr: OTHER_LESSONS_AR,
+      earned: entries.reduce((s, e) => s + e.objective.earned, 0),
+      total: entries.reduce((s, e) => s + e.objective.total, 0),
+      questionCount: entries.reduce((s, e) => s + e.objective.questionCount, 0),
+      objectives: entries.map(e => e.objective),
+    });
   }
 
   return [...latest.values()]
@@ -194,11 +220,18 @@ export function understandingForLessons(
 
 // ── The responsibility hint (beside a teacher's rating, never setting it) ────
 
+/**
+ * `trackable`: the roster row has a student account (a `self` link). Only such
+ * an account can tick homework off (lib/homeworkDone.ts), so without one every
+ * count is zero — an item nobody is able to mark done is never late or missing.
+ */
 export function responsibilityHint(
   rows: readonly HomeworkRow[],
   semester: Semester,
   now: Date,
+  trackable: boolean,
 ): ResponsibilityHint {
+  if (!trackable) return { trackable: false, due: 0, onTime: 0, late: 0, missing: 0 };
   let due = 0;
   let onTime = 0;
   let late = 0;
@@ -210,5 +243,5 @@ export function responsibilityHint(
     if (r.doneAt.getTime() <= r.dueAt.getTime()) onTime += 1;
     else late += 1;
   }
-  return { due, onTime, late, missing: due - onTime - late };
+  return { trackable: true, due, onTime, late, missing: due - onTime - late };
 }

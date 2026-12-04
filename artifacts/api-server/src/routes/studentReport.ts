@@ -22,6 +22,7 @@ import { requireRosterConsent } from "../lib/rosterConsent.js";
 import { findLiveClass } from "../lib/classOwnership.js";
 import { isUuid } from "../lib/classResource.ts";
 import { logger } from "../lib/logger.js";
+import { studentIdsWithSelfAccount } from "../lib/familyAccess.ts";
 import {
   marksForSemester,
   responsibilityHint,
@@ -88,7 +89,7 @@ router.get("/classes/:id/students/:studentId/report", ...guards, async (req: Aut
       return;
     }
 
-    const [evidence, overrides, supporting, bands, homeworkByStudent, ratingsByStudent, note] = await Promise.all([
+    const [evidence, overrides, supporting, bands, homeworkByStudent, ratingsByStudent, note, withAccount] = await Promise.all([
       loadEvidence(classId, studentId),
       loadOverrides(studentId, teacherId),
       loadSupporting(studentId),
@@ -96,6 +97,7 @@ router.get("/classes/:id/students/:studentId/report", ...guards, async (req: Aut
       loadHomeworkRows(classId, [studentId]),
       loadRatings(classId, semester, [studentId]),
       loadNote(classId, studentId, semester),
+      studentIdsWithSelfAccount([studentId]),
     ]);
 
     const body: StudentReport = {
@@ -106,7 +108,12 @@ router.get("/classes/:id/students/:studentId/report", ...guards, async (req: Aut
       understanding: { lessons: understandingForLessons(evidence, describeObjective, overrides, bands, supporting) },
       skills: {
         ratings: ratingsByStudent.get(studentId) ?? {},
-        responsibility: responsibilityHint(homeworkByStudent.get(studentId) ?? [], semester, now),
+        responsibility: responsibilityHint(
+          homeworkByStudent.get(studentId) ?? [],
+          semester,
+          now,
+          withAccount.has(studentId),
+        ),
       },
       note,
     };
@@ -132,14 +139,19 @@ router.get("/classes/:id/skill-ratings", ...guards, async (req: AuthenticatedReq
     }
     const members = await listClassStudents(classId, teacherId);
     const ids = members.map(m => m.id);
-    const [ratings, homework] = await Promise.all([loadRatings(classId, semester, ids), loadHomeworkRows(classId, ids)]);
+    const [ratings, homework, withAccount] = await Promise.all([
+      loadRatings(classId, semester, ids),
+      loadHomeworkRows(classId, ids),
+      // Only a row with a student account can tick homework: the rest are never late or missing.
+      studentIdsWithSelfAccount(ids),
+    ]);
     const body: SkillGrid = {
       semester,
       students: members.map(m => ({
         studentId: m.id,
         displayName: m.displayName,
         ratings: ratings.get(m.id) ?? {},
-        responsibility: responsibilityHint(homework.get(m.id) ?? [], semester, now),
+        responsibility: responsibilityHint(homework.get(m.id) ?? [], semester, now, withAccount.has(m.id)),
       })),
     };
     res.json(body);
@@ -163,7 +175,8 @@ router.put("/classes/:id/students/:studentId/skill-ratings/:skill", ...guards, a
   try {
     const skill = req.params["skill"];
     const parsed = parseRatingBody(req.body);
-    // Ownership first: a bad body must not let a stranger tell a real student from a missing one.
+    // Ownership is checked before the body only so every route answers a stranger the same way (404 first);
+    // validating the body depends on nothing the resource holds, so either order would leak nothing.
     const owned = await ownedStudent(req);
     if (!owned) {
       res.status(404).json({ error: "Student not found" });

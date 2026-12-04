@@ -138,7 +138,16 @@ export function parseNoteBody(body: unknown): Parsed<{ semester: Semester; note:
 /** The default level scale's four keys, spelled as `LevelKey` in `@workspace/db`. */
 export type LevelName = 'beginner' | 'developing' | 'proficient' | 'advanced';
 
+/**
+ * Homework done on time, late or not at all, beside the teacher's own
+ * responsibility rating (never setting it). Only a roster row with a student
+ * account (a `self` link) can tick homework off, so for any other row
+ * `trackable` is false and every count is zero: an item nobody is able to mark
+ * done must never be called late or missing.
+ */
 export interface ResponsibilityHint {
+  /** The row has a student account that can tick homework; false means the counts say nothing. */
+  trackable: boolean;
   /** Homework already due in the semester. */
   due: number;
   onTime: number;

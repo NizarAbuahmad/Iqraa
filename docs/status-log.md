@@ -17,40 +17,64 @@ PR 1 of `docs/superpowers/specs/2026-12-04-student-report-design.md` (plan:
 «ما الجديد» entry: there is no screen yet.
 
 **What changed.**
-- A new package, `lib/student-report` (`@workspace/student-report`): the pure computation of a student's
-  marks, understanding and responsibility, shared so the screens in PR 2 can reuse it.
+- A new package, `lib/student-report` (`@workspace/student-report`): what the API and the app must agree
+  on — the five skills and four levels with their labels, the semester rule (`semesterOf`, on the Amman
+  calendar day), the request-body parsers and the response types. It computes nothing about a student.
+- The computation itself is pure and lives in the API, `artifacts/api-server/src/lib/studentReport.ts`
+  (marks by semester, understanding per lesson from the latest evidence, the responsibility hint);
+  `lib/studentReportData.ts` beside it only fetches rows.
 - Two tables, `student_report_notes` and `student_skill_ratings` (migration `0034_bent_hellcat`), each with
   owner-only row-level security; both are classified in `rlsCoverage.test.ts`.
-- Four teacher routes: `GET /classes/:id/students/:studentId/report`, `GET` of the class skill-ratings
-  grid, `PUT` of one skill rating (a teacher's override of the evidence-derived level) and `PUT` of the
-  report note.
+- Four teacher routes: `GET /classes/:id/students/:studentId/report`, `GET /classes/:id/skill-ratings`
+  (the class grid), `PUT` of one skill rating and `PUT` of the report note. A rating is the teacher's own
+  judgment of a skill; nothing derives a skill level from evidence, so it overrides nothing.
+- The responsibility hint (homework on time, late, missing) carries `trackable`. Only a roster row with a
+  student account (a `self` link) can tick homework off, so for any other row `trackable` is false and every
+  count is zero — an item nobody is able to mark done is never called late or missing (CLAUDE.md's homework
+  rule). Report and grid both read it from `studentIdsWithSelfAccount`.
+- «دروس أخرى» (objectives the catalog has no lesson for) keeps each objective at its own latest score across
+  papers; a newer paper no longer replaces the group wholesale. Papers with the same timestamp break the tie
+  on the evaluation id, so the result does not depend on the order rows arrive in.
+- CI: a «Test student-report core» step runs `pnpm --filter @workspace/student-report run test`.
+- `rlsDiff.test.ts` now also reads the report (teacher A, and teacher B's refusal) and the grid, and its write
+  journey rates a skill and writes a note before the student is removed from the class; its fingerprint
+  counts both new tables.
 
 **Verified (run for real in this container, 2026-12-04).**
 - `pnpm run typecheck`: clean, exit 0 (libs `tsc --build`, then api-server, mobile and scripts).
-- `pnpm --filter @workspace/student-report test`: 13 of 13 pass.
+- `pnpm --filter @workspace/student-report test`: 13 of 13 pass. These now run in CI too.
+- `artifacts/api-server/src/lib/__tests__/studentReport.test.ts` alone: 23 of 23 pass.
 - `pnpm --filter @workspace/db run generate` with a dummy `DATABASE_URL` in the command environment only:
   «No schema changes, nothing to migrate», and it sees both new tables.
-- `artifacts/api-server`: `pnpm build` exit 0, then `pnpm test`: 3158 tests, 3158 pass, 0 fail.
-- `artifacts/mobile` `pnpm test`: 9797 tests, 9787 pass, 0 fail, 10 skipped.
+- `artifacts/api-server`: `pnpm build` exit 0, then `pnpm test`: 3161 tests, 3161 pass, 0 fail.
+- `lib/db` `pnpm test`: 16 of 16 pass, the RLS suites among them skipped for want of a database.
+- `artifacts/mobile` `pnpm test`: 9797 tests, 9787 pass, 0 fail, 10 skipped (before the fix wave; the fix
+  wave touched no mobile file).
 - `lib/curriculum` `test`: 938 of 938 pass.
 - `git diff --stat origin/main..HEAD` has no `Bin N -> M bytes` line. (The local `origin/main` is behind:
   the range also lists the earlier Science Lab commits already on this branch's base.)
 
-**Not verified here.** There is no Postgres in this container, so every DB-backed test was skipped with
-the «set TEST_DATABASE_URL» pointer: `studentReport.db.test.ts` (the routes against a real database),
-`rlsCoverage.test.ts` and `rlsDiff.test.ts` in `lib/db`, and the migration applying to an empty database.
-They run in CI only; treat the PR as unproven on those until `typecheck + tests` is green. The math-verifier
-tests were not run (the change does not touch it). No screen exists, so nothing was checked in a browser.
+**Not verified here.** There is no Postgres in this container, so every DB-backed test was skipped:
+`studentReport.db.test.ts` (the routes against a real database, including the `trackable` assertions on the
+report and the grid) skips without `TEST_DATABASE_URL`; `rlsCoverage.test.ts` and `rlsDiff.test.ts` in
+`lib/db` skip without `RLS_TEST_DATABASE_URL` — so rlsDiff's new reads and write steps have never run; nor
+has the migration applying to an empty database. They run in CI only; treat the PR as unproven on those
+until `typecheck + tests` is green. The math-verifier tests were not run (the change does not touch it). No
+screen exists, so nothing was checked in a browser.
 
 **Known limits.**
 - No screen yet; PR 2 builds them. The report is teacher-only: a parent or student cannot open it.
 - An override on a lesson with no exam evidence is stored but not listed in the report, which starts from
   the lessons the exams touched.
-- Semester marks are summed without per-paper demotion: a paper that would be demoted elsewhere still
-  counts in full here.
-- `GET .../record` was deliberately not refactored onto the new package; the two computations can drift.
+- Semester marks are summed without per-paper demotion caps (plan decision 1): a paper that would be
+  demoted elsewhere still counts in full here. The per-exam list beneath shows what the sum rests on.
+- `GET .../record` was deliberately not refactored onto the new code; the two computations can drift.
 - Levels use the current default scale, not the scale snapshotted on each attempt.
-- `semesterOf` looks at the month only, so a class that spans several school years mixes them.
+- `semesterOf` looks at the month only, so a class that spans several school years mixes them. The same goes
+  for ratings and notes, which are keyed by semester with no year: next year's semester 1 overwrites this
+  year's in the same class.
+- Homework due before a student joined the class still counts as due for them (and so as missing if they
+  have an account and never ticked it): the hint does not know the join date.
 - The report is per roster row, not per person: a child with rows in two classes has two reports.
 - `loadSupporting` is not scoped to the class, so it reads that student's supporting rows across classes.
 

@@ -108,7 +108,7 @@ describeDb("the whole-student report over HTTP, against a real database", () => 
       assert.deepEqual(r.json.marks.exams, []);
       assert.deepEqual(r.json.understanding.lessons, []);
       assert.deepEqual(r.json.skills.ratings, {});
-      assert.deepEqual(r.json.skills.responsibility, { due: 0, onTime: 0, late: 0, missing: 0 });
+      assert.deepEqual(r.json.skills.responsibility, { trackable: false, due: 0, onTime: 0, late: 0, missing: 0 });
       assert.equal(r.json.note, "");
     });
 
@@ -189,7 +189,7 @@ describeDb("the whole-student report over HTTP, against a real database", () => 
         await rate(w.users.t1, w.classes.c1, s, "teamwork", { semester: 1, level: 0 }),
         await rate(w.users.t1, w.classes.c1, s, "teamwork", { semester: 3, level: 3 }),
         await rate(w.users.t1, w.classes.c1, s, "teamwork", { semester: 1 }),
-        await rate(w.users.t1, w.classes.c1, s, "teamwork", "3"),
+        await rate(w.users.t1, w.classes.c1, s, "teamwork", { semester: 1, level: "3" }),
       ];
       for (const r of bad) assert.equal(r.status, 400, r.text);
       assert.equal((await q(`SELECT 1 FROM student_skill_ratings WHERE student_id = $1`, [s])).length, 0);
@@ -235,6 +235,15 @@ describeDb("the whole-student report over HTTP, against a real database", () => 
       assert.equal((await q(`SELECT 1 FROM student_report_notes WHERE student_id = $1`, [s])).length, 0);
     });
 
+    it("a whitespace-only note clears it, as an empty one does", async () => {
+      const s = await rosterRow("رهف");
+      await putNote(w.users.t1, w.classes.c1, s, { semester: 1, note: "ملاحظة" });
+      const r = await putNote(w.users.t1, w.classes.c1, s, { semester: 1, note: "   " });
+      assert.equal(r.status, 200, r.text);
+      assert.equal((await q(`SELECT 1 FROM student_report_notes WHERE student_id = $1`, [s])).length, 0);
+      assert.equal((await report(w.users.t1, w.classes.c1, s, "?semester=1")).json.note, "");
+    });
+
     it("accepts 600 characters and refuses 601; stores markup as plain text", async () => {
       const s = await rosterRow("ياسمين");
       assert.equal((await putNote(w.users.t1, w.classes.c1, s, { semester: 1, note: "ب".repeat(600) })).status, 200);
@@ -273,6 +282,36 @@ describeDb("the whole-student report over HTTP, against a real database", () => 
       assert.ok(!ids.includes(archived) && !ids.includes(elsewhere));
       assert.deepEqual((r.json.students as any[]).find(s => s.studentId === a).ratings, { teamwork: 3 });
       assert.deepEqual((r.json.students as any[]).find(s => s.studentId === b).ratings, {});
+    });
+
+    it("counts homework only for a row with a student account; the rest are trackable: false and all zeros, in the report and the grid", async () => {
+      // A class of its own, so no other test's homework lands in these counts.
+      const cls = (
+        await q<{ id: string }>(
+          `INSERT INTO class_groups (teacher_id, name, subject_id, subject_ids)
+           VALUES ($1, 'responsibility', 'mathematics', '["mathematics"]'::jsonb) RETURNING id`,
+          [w.users.t1],
+        )
+      )[0].id;
+      const withAccount = await rosterRow("سارة", { inClass: cls });
+      const noAccount = await rosterRow("مريم", { inClass: cls });
+      await q(`INSERT INTO roster_links (student_id, user_id, relation) VALUES ($1, $2, 'self')`, [withAccount, w.users.studentA]);
+      // Due (and past) in semester 1 on the Amman calendar; nobody ticked it.
+      await q(`INSERT INTO homework (teacher_id, class_group_id, title, due_at) VALUES ($1, $2, 'تمارين', '2026-10-15T20:59:59.999Z')`, [
+        w.users.t1,
+        cls,
+      ]);
+
+      const tracked = { trackable: true, due: 1, onTime: 0, late: 0, missing: 1 };
+      const untracked = { trackable: false, due: 0, onTime: 0, late: 0, missing: 0 };
+      assert.deepEqual((await report(w.users.t1, cls, withAccount, "?semester=1")).json.skills.responsibility, tracked);
+      assert.deepEqual((await report(w.users.t1, cls, noAccount, "?semester=1")).json.skills.responsibility, untracked);
+
+      const r = await grid(w.users.t1, cls, "?semester=1");
+      assert.equal(r.status, 200, r.text);
+      const by = Object.fromEntries((r.json.students as any[]).map(s => [s.studentId, s.responsibility]));
+      assert.deepEqual(by[withAccount], tracked);
+      assert.deepEqual(by[noAccount], untracked, "an item nobody can tick is never missing");
     });
 
     it("404 for another teacher and an archived class; 400 for a bad semester; 401 without a token", async () => {
