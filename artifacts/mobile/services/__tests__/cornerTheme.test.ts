@@ -28,8 +28,8 @@ const blendWhite = (alpha: number, bg: string) => {
   return '#' + ch.map((c) => c.toString(16).padStart(2, '0')).join('').toUpperCase();
 };
 
-test('five corners, in library order', () => {
-  assert.deepEqual([...CORNER_IDS], ['math', 'english', 'lab', 'quran', 'play']);
+test('six corners, in library order', () => {
+  assert.deepEqual([...CORNER_IDS], ['math', 'english', 'lab', 'quran', 'play', 'skills']);
   for (const id of CORNER_IDS) assert.equal(CORNERS[id].id, id);
 });
 
