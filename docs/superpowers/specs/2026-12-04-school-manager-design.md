@@ -65,7 +65,10 @@ regenerate the code; the old one stops working at once. No timed expiry.
 | `created_at` | |
 | PK | (`school_id`, `user_id`) |
 
-A user may manage several schools. The first manager of a school is named by a
+The table allows a user to manage several schools, but **in v1 a manager must be
+a member of the school they manage** (`users.school_id`), so they manage one;
+moving or removing a teacher from a school drops their manager row for it. The
+first manager of a school is named by a
 `system_admin`; a manager may add or remove other managers of **their own**
 school, but not remove the last one (a school always keeps one manager, or the
 platform admin must act).
@@ -237,7 +240,9 @@ Four PRs, each usable on its own:
 1. **Schema and joining** — migrations; school code; join requests; `school_staff`;
    admin «تعيين مديرًا»; teacher join/leave screens; manager settings screen.
 2. **Follow-up** — `schoolOversight` (counts, classes, published list);
-   `/school`, `/school/activity`, `/school/teacher/[id]`; the Today card.
+   `/school`, `/school/activity`, `/school/teacher/[id]`; the Today card; the
+   join-request push to managers (moved here from PR 1, so the push and the card
+   that shows what waits land together).
 3. **Reviews** — «أرسل للمدير», snapshots and sanitisers, inbox, review screen,
    comments, approval, notifications, the teacher's «ملاحظات المدير», «ما الجديد».
 4. **Learning** — the manager tour, the guide.
