@@ -84,6 +84,11 @@ export interface CreateInput {
   resources: unknown[];
   /** Students hand in a project (photos and a note) instead of just ticking it off. */
   requiresSubmission: boolean;
+  /**
+   * «تغذية راجعة فورية» for the linked exam; null when the client did not say,
+   * which `homeworkFeedbackTarget` reads as ON (an app from before the switch).
+   */
+  instantFeedback: boolean | null;
 }
 export interface PatchInput {
   title?: string;
@@ -92,6 +97,8 @@ export interface PatchInput {
   evaluationId?: string | null;
   resources?: unknown[];
   requiresSubmission?: boolean;
+  /** Not a homework column: applied to the linked exam (`homeworkFeedbackTarget`). */
+  instantFeedback?: boolean;
 }
 /** `code` is a machine-readable reason a client can branch on; absent for the ordinary field errors. */
 type Parsed<T> = { ok: true; value: T } | { ok: false; error: string; code?: string };
@@ -133,6 +140,35 @@ function parseResources(v: unknown): Parsed<unknown[]> {
 function parseRequiresSubmission(v: unknown): Parsed<boolean> {
   return typeof v === "boolean" ? { ok: true, value: v } : { ok: false, error: "requiresSubmission must be true or false" };
 }
+function parseInstantFeedback(v: unknown): Parsed<boolean> {
+  return typeof v === "boolean" ? { ok: true, value: v } : { ok: false, error: "instantFeedback must be true or false" };
+}
+
+/**
+ * Which exam's «تغذية راجعة فورية» a homework write sets, and to what — or
+ * null for none. Homework is practice, so an exam linked to one gets the
+ * feedback ON unless the teacher's switch said otherwise (the owner's decision,
+ * 2026-12-04). `existingEvaluationId` is the stored link (null on a create).
+ *
+ * - A newly linked exam (create, or a PATCH that changes the exam) gets the
+ *   switch's value, ON when absent.
+ * - An edit that keeps the exam sets it only when the switch is sent: older apps
+ *   resend the same exam on every edit, and that must not turn the feedback back
+ *   on after the teacher switched it off on the exam screen.
+ * - Detaching the exam, or a homework with none, sets nothing: the exam's own
+ *   setting is the exam screen's business.
+ */
+export function homeworkFeedbackTarget(
+  existingEvaluationId: string | null,
+  input: { evaluationId?: string | null; instantFeedback?: boolean | null },
+): { evaluationId: string; enabled: boolean } | null {
+  const linked = input.evaluationId === undefined ? existingEvaluationId : input.evaluationId;
+  if (!linked) return null;
+  const isNew = linked !== existingEvaluationId;
+  const said = input.instantFeedback ?? undefined;
+  if (isNew) return { evaluationId: linked, enabled: said ?? true };
+  return said === undefined ? null : { evaluationId: linked, enabled: said };
+}
 
 export function parseCreate(body: unknown, now: Date = new Date()): Parsed<CreateInput> {
   const b = record(body);
@@ -151,6 +187,8 @@ export function parseCreate(body: unknown, now: Date = new Date()): Parsed<Creat
   if (!resources.ok) return resources;
   const requiresSubmission = b["requiresSubmission"] === undefined ? ({ ok: true, value: false } as const) : parseRequiresSubmission(b["requiresSubmission"]);
   if (!requiresSubmission.ok) return requiresSubmission;
+  const instantFeedback = b["instantFeedback"] === undefined ? ({ ok: true, value: null } as const) : parseInstantFeedback(b["instantFeedback"]);
+  if (!instantFeedback.ok) return instantFeedback;
   return {
     ok: true,
     value: {
@@ -161,6 +199,7 @@ export function parseCreate(body: unknown, now: Date = new Date()): Parsed<Creat
       evaluationId: evaluationId.value,
       resources: resources.value,
       requiresSubmission: requiresSubmission.value,
+      instantFeedback: instantFeedback.value,
     },
   };
 }
@@ -208,6 +247,11 @@ export function parsePatch(body: unknown, now: Date = new Date(), existing?: { d
     const r = parseRequiresSubmission(b["requiresSubmission"]);
     if (!r.ok) return r;
     out.requiresSubmission = r.value;
+  }
+  if (b["instantFeedback"] !== undefined) {
+    const r = parseInstantFeedback(b["instantFeedback"]);
+    if (!r.ok) return r;
+    out.instantFeedback = r.value;
   }
   if (Object.keys(out).length === 0) return { ok: false, error: "Nothing to change" };
   return { ok: true, value: out };
