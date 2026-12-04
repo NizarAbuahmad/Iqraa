@@ -50,7 +50,37 @@ describe('figure captions in the PDF export', () => {
     }]), true);
     assert.match(rule(html, '.deck-media-caption'), /white-space:\s*pre-line/);
     const markup = html.slice(html.lastIndexOf('</style>'));
-    assert.match(markup, /class="deck-media-caption">[^<]*\n[^<]*كتاب الطالب/, 'the newline reaches the markup');
+    // The note is its own block, so the citation starts a line of its own.
+    assert.match(markup, /class="deck-media-caption"><span class="deck-fig-note">[^<]+<\/span>كتاب الطالب/);
+    assert.match(rule(html, '.deck-fig-note'), /display:\s*block/);
+  });
+
+  it('draws the note at reading size and leaves the citation small', () => {
+    const html = buildDeckSlidesHTML(deck([{
+      slideNumber: 1, type: 'media', title: 'من كتاب الطالب', content: CAPTION,
+      mediaKind: 'image', mediaUrl: 'https://img.example/p022.png', mediaCaption: CAPTION, durationSeconds: 0,
+    }, {
+      slideNumber: 2, type: 'intro', title: 'القاعدة', content: '• المحصلة هي مجموع المتجهات',
+      sideImageUrl: 'https://img.example/p022.png', sideImageCaption: CAPTION, durationSeconds: 0,
+    }]), true);
+    const px = (decl: string) => Number(/font-size:\s*(\d+)px/.exec(decl)?.[1] ?? 0);
+    const note = rule(html, '.deck-fig-note');
+    assert.ok(px(note) >= 16, `the note reads from the back of a room (got ${px(note)}px)`);
+    assert.ok(px(note) > px(rule(html, '.deck-media-caption')), 'the note is larger than the citation under a figure slide');
+    assert.ok(px(rule(html, '.split-fig .deck-fig-note')) > px(rule(html, '.split-fig figcaption')), 'and beside a slide');
+    const markup = html.slice(html.lastIndexOf('</style>'));
+    assert.equal((markup.match(/class="deck-fig-note">متجهان مرسومان/g) ?? []).length, 2, 'both captions carry the note in its own element');
+  });
+
+  it('a caption with no note is drawn exactly as before — no note element', () => {
+    const bare = 'كتاب الطالب · الفصل الأول · صفحة ٢٢';
+    const html = buildDeckSlidesHTML(deck([{
+      slideNumber: 1, type: 'media', title: 'من كتاب الطالب', content: bare,
+      mediaKind: 'image', mediaUrl: 'https://img.example/p022.png', mediaCaption: bare, durationSeconds: 0,
+    }]), true);
+    const markup = html.slice(html.lastIndexOf('</style>'));
+    assert.doesNotMatch(markup, /deck-fig-note/);
+    assert.match(markup, /class="deck-media-caption">كتاب الطالب · الفصل الأول · صفحة ٢٢<\/div>/);
   });
 
   it('a figure beside a slide keeps it too', () => {
@@ -60,6 +90,6 @@ describe('figure captions in the PDF export', () => {
     }]), true);
     assert.match(rule(html, '.split-fig figcaption'), /white-space:\s*pre-line/);
     const markup = html.slice(html.lastIndexOf('</style>'));
-    assert.match(markup, /<figcaption>[^<]*\n[^<]*كتاب الطالب/, 'the newline reaches the markup');
+    assert.match(markup, /<figcaption><span class="deck-fig-note">[^<]+<\/span>كتاب الطالب/);
   });
 });

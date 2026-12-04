@@ -62,6 +62,7 @@ import { ImageViewerModal } from '@/components/ui/ImageViewer';
 import { PEN_COLORS, PenCanvas, PenPalette, type Stroke } from '@/components/classroom/PenLayer';
 import { bindOperators, hasRenderableMath, isolateForeignRuns } from '@/services/mathRender';
 import { creditSegments, type PhotoCredit } from '@/services/photoCredit';
+import { splitFigureCaption } from '@/services/figureCaption';
 import { pacedBeats, pacedNext, revealThreshold } from '@/services/pacedReveal';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { goBack } from '@/services/navigation';
@@ -1349,9 +1350,16 @@ function SlideView({ slide, isRTL, onZoomSide }: { slide: ActivitySlide; isRTL: 
               accessibilityLabel={slide.sideImageCaption}
             />
           </Pressable>
+          {/* An approved figure note reads at body size above the small citation
+              (splitFigureCaption); a caption with no note is drawn as before. */}
+          {!!slide.sideImageCaption && splitFigureCaption(slide.sideImageCaption).note && (
+            <Text style={[slideStyles.splitNote, { fontFamily: 'Almarai_400Regular' }]}>
+              {isolateForeignRuns(splitFigureCaption(slide.sideImageCaption).note!)}
+            </Text>
+          )}
           {!!slide.sideImageCaption && (
             <CreditCaption
-              caption={slide.sideImageCaption}
+              caption={splitFigureCaption(slide.sideImageCaption).citation}
               credit={slide.sideImageCredit}
               style={[slideStyles.splitCaption, { fontFamily: 'Almarai_400Regular' }]}
             />
@@ -2510,6 +2518,7 @@ const makeSlideStyles = (T: DeckTheme) => StyleSheet.create({
   splitFig: { flex: 0.8, alignItems: 'center', gap: 8 },
   splitImg: { width: '100%', height: 340, borderRadius: 12 },
   splitCaption: { fontSize: 13, color: '#7C6A65', textAlign: 'center' },
+  splitNote: { fontSize: TYPE.title, lineHeight: 30, color: T.text, textAlign: 'center', marginBottom: SPACE.xs },
   bodyLine: { fontSize: 21, color: T.text, lineHeight: 36 },
   // Addressed to the teacher, not the class: smaller and muted, so from the
   // back of the room it reads as chrome rather than as part of the lesson.
