@@ -10,6 +10,74 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Answer diagnosis — which wrong answer the class chose, and how to reteach it — 2026-12-04
+
+A teacher who has marked a class's exam already saw *which* objective failed. They did not see *why*. Under each gap
+in the results screen there is now a «تفاصيل الأخطاء» area: for a multiple-choice or true/false question where one
+wrong option stood out, the **count** of students who chose it (computed by code), and, on a tap, an **AI-written
+suggestion** of the misconception behind it, a different way to reteach it and one check question. Spec:
+`docs/superpowers/specs/2026-12-04-answer-diagnosis-design.md`; plan: `docs/superpowers/plans/2026-12-04-answer-diagnosis.md`.
+No migration, no `deploy.yml` change. **The AI part ships off** (`DIAGNOSE_ENABLED` unset); the counts are live as
+soon as the API and the app are deployed.
+
+**What changed.**
+- `modules/assessment/distractors.ts` — the tally. Single-answer `multiple_choice` and `true_false` only. A question is
+  a *pattern* when its top wrong option was chosen by at least 3 students, at least 25% of those who sat it, in a class
+  with at least 8 finished papers; at most 3 flagged questions per objective. Unanswered is counted apart from wrong;
+  an option id no longer in the list goes to `other`. The module never receives a student id or name.
+- `lib/diagnosePrompts.ts` — the prompt (`diagnose-1`, English with a `lang` argument), JSON extraction and a parser
+  that drops any question id that was not sent, duplicates and empty fields. sha256 pin on the system prompt.
+- `lib/diagnoseBudget.ts` + `lib/siteAskBudget.ts` — `DIAGNOSE_ENABLED` (on only for exactly `"true"`, read per request)
+  and `DIAGNOSE_BUDGET_USD_DAILY` (default 1, 0 switches the AI part off), counted from the AI usage ledger by `kind`
+  (`readKindSpendLast24hUsd`; the site assistant's reader now calls it, same values). Fails closed when the ledger
+  is unreadable. Plain env, set by hand on the service; neither is in `deploy.yml`.
+- `modules/assessment/diagnose.ts` — gates in order (too few papers, no pattern, flag, live AI, cache, daily cap, model),
+  a 10-minute in-memory cache keyed on everything that shapes the prompt and the output, and a merge that attaches AI
+  text by `questionId` onto the code-built counts. Never throws; a failure becomes a reason.
+- `routes/evaluations.ts` — `GET /evaluations/:id/insights` gains `distractors` (computed in `safeDistractors`, so a
+  failure there cannot break the existing response); new `POST /evaluations/:id/diagnose`, teacher-only and owner-only,
+  answering through `modules/assessment/diagnoseReply.ts`, which builds the body field by field so the error cause
+  and the model's raw text are logged and never sent.
+- Mobile: types and `diagnoseObjective` in `services/evaluations.ts`; the pure view-model `services/answerDiagnosis.ts`
+  (bars, the "N من M" sentence, the small-class state, error and reason keys); `components/results/GapDiagnosis.tsx`
+  wired into the gaps panel of `app/evaluations/[id]/results.tsx`; strings in both languages; a «ما الجديد» entry
+  (`answer-diagnosis`, dated 2026-12-04, which says only what the counts do — re-date it if the merge is another day).
+
+**Where the plan departed from the spec (all four were disclosed in the plan).** The prompt lives in its own module,
+not `prompts.ts`; the free tally rides on the insights route instead of its own call; the daily cap fails closed; and
+there is **no «بلّغ عن مشكلة» link** on the diagnosis card, because that flow reports a pooled artifact by id and a
+diagnosis is neither stored nor pooled. During review: the cache key was widened (it first hashed only the flagged
+questions, so a changed count on an unflagged one served stale numbers) and a refused diagnosis now tells the teacher
+why (a daily-cap message, otherwise «تعذّر التشخيص الآن»).
+
+**Verified.** Each of the seven code tasks had its own spec-and-quality review, and the whole branch had a final
+review; every Important finding was fixed and re-reviewed. Run on the branch head `63d3439`: root `pnpm run typecheck`
+exit 0; api-server `pnpm build` then `pnpm test` 3193 pass, 0 fail (no test database in that run, so the `*.db.test.ts`
+files were not exercised there); mobile `pnpm test` 9767 tests, 9757 pass, 0 fail, 10 skipped (the `knowledgeBase`
+`it.skip`s gated on `INVESTOR_MVP_CURRICULUM`, unrelated). With a local Postgres, the implementer ran `diagnose.db.test.ts`
+(5/5) and the full api-server suite (3798 pass, 0 fail) at `6d1b99c`, which includes `mountOrder`. After the last
+fix commit `a54cc67` the implementer's mobile run was 9760 pass, 0 fail, 10 skipped.
+
+**Not verified.**
+- **A live model's Arabic.** No key was available, so no misconception, reteach or check question was read. The
+  tests cannot show that the AI's Arabic is right. **Keep `DIAGNOSE_ENABLED` off** until someone has run the prompt on
+  5–6 real Grade 10 maths and chemistry questions with believable tallies and read every output.
+- **The screen in a browser** (phone and desktop, light and dark, RTL, maths options, bar fill direction). Nothing
+  was seen by eye.
+- `diagnose.db.test.ts` after the final commit (only its wording changed), `lib/curriculum` test and `verify`, the
+  math-verifier test and the e2e smoke test were not run by me; none of them is touched by this change.
+
+**The two env vars.** `DIAGNOSE_ENABLED=true` turns the AI part on; `DIAGNOSE_BUDGET_USD_DAILY` caps its spend
+(default 1). Set them on `iqraa-api` with `gcloud run services update --update-env-vars`, after the Arabic has been
+read. With the flag unset the card still shows the counts and no button.
+
+**Known limits.** Only single-answer multiple choice and true/false are diagnosed (no written, numeric or multi-select
+questions). A class under 8 finished papers gets the counts and no diagnosis. The AI's explanation is a suggestion
+and nothing in it is checked against the book; the card says so. Diagnoses are not stored, so a teacher revisiting a
+changed tally pays for a new call (the 10-minute cache covers a quick second tap). A teacher's edit to a question's
+options after students sat it can leave old answers under an id that no longer matches; those fall into `other` and
+are not diagnosed. The worksheet and warm-up buttons stay where the gaps panel already has them, not beside the card.
+
 ## «أكاديمية إقرأ» — an in-app academy for teachers — 2026-12-03
 
 Teachers had help in four scattered places (the help centre, the first-run tour, «ما الجديد», the chat's
