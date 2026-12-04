@@ -40,6 +40,41 @@ its own hoisted functions and re-exports nothing from `index.ts`, so the dev exp
 unfinished binding, and the test passes with it. Other packages were not checked for the same pattern;
 the test covers `lib/math-practice` only.
 
+## Homework turns on instant feedback for the exam it links — 2026-12-04
+
+The follow-up named after «Instant feedback: students see their mark and mistakes as soon as they hand in»: only
+worksheets sent to a class started with «تغذية راجعة فورية» on, so an exam attached to a homework did not show
+students their mistakes unless the teacher found the switch on the exam screen. The owner chose (2026-12-04): ON by
+default for homework, with a switch in the homework form.
+
+- **Form.** Picking an exam in the homework form shows «تغذية راجعة فورية للطلبة», ON for a newly picked exam; for
+  the exam the homework already links it starts as that exam has it now (`feedbackSwitchStart`). A save sends it on a
+  create, on an edit that links a different exam, or when the switch moved — never on an untouched edit
+  (`instantFeedbackPatch`), so a homework edit cannot undo what the teacher set on the exam screen since.
+- **API.** `POST /homework` and `PATCH /homework/:id` take `instantFeedback` (boolean). `homeworkFeedbackTarget`
+  (`modules/homework/rules.ts`) decides: a newly linked exam gets the value, **ON when absent** (an app from before
+  the switch); an edit that keeps the exam sets it only when sent (older apps resend the same exam on every edit);
+  detaching, or no exam, sets nothing. It is applied after the homework is written, to the teacher's own exam
+  still on their list, and a failure is logged, never failing the save.
+- **One write for the switch.** `lib/instantFeedback.ts` (`applyInstantFeedback`) is now what both
+  `/evaluations/:id/instant-feedback` and the homework routes call: on a published or closed exam, turning it on also
+  releases the results (conditional update, the announcement awaited with `pushWithin`); off leaves the release.
+- Retakes stay refused while it is on (`retakeDecision`, unchanged). Existing homework is untouched until edited.
+- «ما الجديد»: `homework-instant-feedback` (teachers).
+
+Verified: `rules.test.ts` (parsing, and every case of `homeworkFeedbackTarget`), mobile `homework.test.ts`
+(`feedbackSwitchStart`, `instantFeedbackPatch`), `homeworkTabProject.test.ts`, `i18nTerminology.test.ts`,
+`whatsNew.test.ts`; `instantFeedback.db.test.ts` over HTTP against Postgres (a new homework's exam is switched on and
+its results released; the switch off keeps it off; an edit resending the same exam leaves it; the switch alone turns
+it on; no exam touches none; a bad value is a 400); api-server `pnpm test` with the database (3749 pass); mobile
+`pnpm test` (the two failures it found — a source-reading window and «طلاب» — fixed and those suites rerun);
+`pnpm run typecheck`; the `teacher-to-student` journey. In Chromium, with a throwaway script not committed: a new
+teacher publishes an exam to a class, opens the class's homework tab, picks the exam (the switch appears ON),
+saves, and the exam's row reads `instant_feedback = true`, `release_results_to_student = true`; the form read in
+English on desktop and in Arabic at 390 px.
+
+Not verified: a real phone; dark mode; the edit path in a browser (only in the database test).
+
 ## Activity tool: three speaking formats — debate, role-play & negotiation, oral presentation — 2026-12-04
 
 **What changed.** The Activity tool's picker has three new types, appended after «لعبة تعليمية» (positions
@@ -83,6 +118,7 @@ role-play scenarios are generic (a school project, a company and an expert, a ne
 the lesson's own content held only by the agreement's condition. A subject-specific scenario bank would be
 better.
 
+
 ## Library resources under every finished material — 2026-12-04
 
 **What changed.**
@@ -109,6 +145,7 @@ sheet for `kbl-math-s1-nccd-u1_l1`): Arabic phone light, Arabic desktop dark, En
 ready-made sheets, so for other subjects the section appears only where staff have uploaded something
 under the lesson. api-server and math-verifier suites not run (no change there).
 
+
 ## A font nobody loads: `Almarai_700Bold` — 2026-12-04
 
 The browser check of «أكاديمية إقرأ» (below) showed its lesson titles and «أنهيت 0 من 14» in a fallback system
@@ -130,6 +167,7 @@ maths, and `scopeFromParams` moves a subject the teacher's selection hides onto 
 
 **Verified:** the mobile suite and the root typecheck; the Academy re-screenshotted on a local web build. No
 «ما الجديد» entry: a font fix adds nothing to announce.
+
 
 ## Science Lab: grade chips and the licensed media it was missing — 2026-11-13
 
