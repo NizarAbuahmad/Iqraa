@@ -45,8 +45,8 @@ guide). Design: `docs/superpowers/specs/2026-12-04-school-manager-design.md`; pl
 - DB suites against Postgres 16: `schoolMembership.db.test.ts`, `schoolManager.db.test.ts`,
   `adminSchoolManagers.db.test.ts` and `mountOrder.test.ts` (`/school/me` is 401, an unowned `/school-…` path 404),
   including two managers leaving at once (one 200, one 409) and three identical joins at once (one row).
-- Whole suites: root `pnpm run typecheck` clean; api-server `pnpm build` then `pnpm test` 3,793 pass, 0 fail;
-  mobile `pnpm test` 9,869 pass, 0 fail, 10 skipped. New mobile tests: `schoolCodeInput`, `schoolErrors`, and
+- Whole suites: root `pnpm run typecheck` clean; api-server `pnpm build` then `pnpm test` 3,837 pass, 0 fail;
+  mobile `pnpm test` 9,905 pass, 0 fail, 10 skipped (after merging `main`); `lib/db` RLS suite 76 pass. New mobile tests: `schoolCodeInput`, `schoolErrors`, and
   `routeGating` / `usageAreas` / `statusBar` entries for the two new screens.
 - In a browser (web build against a local API and a throwaway database): a teacher's wrong code (Arabic error), a code
   typed «nr sch-٢٣٤» accepted, waiting in light and dark; the manager's screen on phone (light, dark) and desktop, and
