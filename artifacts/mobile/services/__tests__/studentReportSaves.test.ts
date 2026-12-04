@@ -125,6 +125,55 @@ describe('createSaveLanes', () => {
     await tick();
     assert.equal(done, true);
   });
+
+  it('keeps a lane ordered across resets: a semester flip-flop mid-save cannot reorder two PUTs', async () => {
+    // The class grid keys a cell by semester, student and skill. Tap in semester
+    // 1, switch to 2 and back before the save answers, then tap the same cell.
+    const lanes = createSaveLanes<number | null>();
+    const key = '1:s1:teamwork';
+    lanes.reset([[key, null]]);
+    const log: string[] = [];
+    const a = deferred(log, 'a');
+    const b = deferred(log, 'b');
+    const pa = lanes.save(key, 1, a.send);
+    lanes.reset(); // semester 2 loads
+    lanes.reset(); // back to semester 1 before the save answered
+    let reloaded = false;
+    const reload = lanes.settled().then(() => {
+      reloaded = true;
+      lanes.reset([[key, 1]]); // the reload reads the first save back
+    });
+    await tick();
+    assert.equal(reloaded, false, 'the reload waits for the save in flight');
+    a.ok();
+    assert.deepEqual(await pa, { kind: 'stale' });
+    await reload;
+    const pb = lanes.save(key, 2, b.send);
+    await tick();
+    assert.deepEqual(log, ['start a', 'start b']);
+    b.fail();
+    // The newest tap failed: back to what the reload confirmed, not to unrated.
+    assert.deepEqual(await pb, { kind: 'failed', confirmed: 1 });
+  });
+
+  it('holds a tap made during the reload behind the save from before it', async () => {
+    const lanes = createSaveLanes<number | null>();
+    const key = '1:s1:teamwork';
+    lanes.reset([[key, null]]);
+    const log: string[] = [];
+    const a = deferred(log, 'a');
+    const b = deferred(log, 'b');
+    void lanes.save(key, 1, a.send);
+    lanes.reset();
+    void lanes.save(key, 2, b.send);
+    await tick();
+    assert.deepEqual(log, ['start a'], 'the chain survived the reset');
+    a.ok();
+    await tick();
+    await tick();
+    assert.deepEqual(log, ['start a', 'start b']);
+    b.ok();
+  });
 });
 
 describe('createLatestGate', () => {

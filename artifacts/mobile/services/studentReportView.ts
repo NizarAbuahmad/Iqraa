@@ -36,7 +36,7 @@ export function levelFillOpacity(level: SkillLevel | null): number {
   return level === null ? 0 : [0.16, 0.34, 0.58, 0.9][level - 1];
 }
 
-/** «٨/٩ واجبات في وقتها». Empty when nothing has fallen due, so no hint is drawn. */
+/** «الواجبات في وقتها: ٨ من ٩». Empty when nothing has fallen due, so no hint is drawn. */
 export function responsibilityHintText(h: ResponsibilityHint, isAr: boolean): string {
   // No student account can tick this child's homework: say so, never count it as missing.
   if (!h.trackable) {
@@ -45,9 +45,10 @@ export function responsibilityHintText(h: ResponsibilityHint, isAr: boolean): st
       : 'Homework cannot be tracked: no student account is linked';
   }
   if (h.due === 0) return '';
+  // Words between the numbers, never a slash: under bidi «٨/٩» can print as «٩/٨».
   return isAr
-    ? `${num(h.onTime, true)}/${num(h.due, true)} واجبات في وقتها`
-    : `${h.onTime}/${h.due} homework on time`;
+    ? `الواجبات في وقتها: ${num(h.onTime, true)} من ${num(h.due, true)}`
+    : `Homework on time: ${h.onTime} of ${h.due}`;
 }
 
 /** «٣ أسئلة · آخر محاولة ٢٠ نوفمبر ٢٠٢٦». `dateLabel` formats the ISO day for the reader's locale. */

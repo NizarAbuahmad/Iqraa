@@ -149,7 +149,8 @@ export default function ClassDetailScreen() {
   const { id, tab: tabParam } = useLocalSearchParams<{ id: string; tab?: string }>();
   const queryClient = useQueryClient();
 
-  // `?tab=homework` is how the class chat's homework line opens the right tab.
+  // `?tab=homework` is how the class chat's homework line opens the right tab;
+  // `?tab=skills` opens «التقويم الشامل». Anything else opens the students tab.
   const [tab, setTab] = useState<Tab>(tabParam === 'homework' || tabParam === 'skills' ? tabParam : 'students');
   const [materials, setMaterials] = useState<SavedMaterial[]>([]);
   const [error, setError] = useState('');

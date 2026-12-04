@@ -14,7 +14,12 @@
  * one control go out in tap order and only the newest one's failure rolls the
  * control back; a load only lands if it is still the newest, and it waits for
  * saves in flight so it reads them back. Changing the semester reloads marks,
- * ratings and the note; the understanding lens stays on screen meanwhile.
+ * ratings and the note; the understanding lens stays on screen meanwhile. An
+ * unsaved note draft is kept per semester, so switching back restores it.
+ *
+ * The note here is the REPORT's note, one per semester, labelled «ملاحظة المعلّم
+ * في التقرير» so it is not mistaken for the record's own «ملاحظة المعلم» lower on
+ * the same page (a different field that stays with the student all year).
  *
  * Colours come from `useColors()` (never `palette`); the semester choice is a
  * radio group (`aria-checked`). The note box sits in the page's ScrollView: the
@@ -98,6 +103,10 @@ export function StudentReportSections({
   const [noteLanes] = useState(() => createSaveLanes<string>());
   const onReportRef = useRef(onReport);
   onReportRef.current = onReport;
+  // Unsaved note text per semester, so flipping semesters and back restores what
+  // was typed. Cleared for a semester once its note saves; a new student is a
+  // new mount (the page keys this component), so it starts empty.
+  const drafts = useRef(new Map<Semester, string>());
 
   const load = useCallback(async () => {
     const token = gate.begin();
@@ -118,7 +127,7 @@ export function StudentReportSections({
       ratingLanes.reset(SKILL_KEYS.map(k => [k, r.skills.ratings[k] ?? null] as [string, SkillLevel | null]));
       noteLanes.reset([[NOTE, r.note]]);
       setReport(r);
-      setNote(r.note);
+      setNote(drafts.current.get(sem) ?? r.note);
     } catch {
       if (gate.isCurrent(token)) setLoadFailed(true);
     } finally {
@@ -168,6 +177,7 @@ export function StudentReportSections({
       setSavingNote(false);
       if (out.kind === 'saved') {
         setReport(r => (r && r.semester === sem ? { ...r, note: stored } : r));
+        if (drafts.current.get(sem) === draft) drafts.current.delete(sem);
         // Keep what the teacher typed since; otherwise settle on what was stored.
         setNote(cur => (cur === draft ? stored : cur));
       } else if (out.kind === 'failed') {
@@ -424,10 +434,12 @@ export function StudentReportSections({
           <Text style={[styles.label, { color: colors.foreground, textAlign: align, marginTop: SPACE.sm }]}>
             {t('reportNoteLabel')}
           </Text>
+          <Text style={[styles.hint, { color: colors.mutedForeground, textAlign: align }]}>{t('reportNoteHint')}</Text>
           <TextInput
             value={note}
             onChangeText={v => {
               setNote(v);
+              drafts.current.set(semester, v);
               if (saveError === 'note') setSaveError(null);
             }}
             multiline

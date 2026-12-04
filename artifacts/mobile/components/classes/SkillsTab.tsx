@@ -13,10 +13,15 @@
  * unfilled and says «لم يُقيَّم بعد», never a default level. Colours come from
  * `useColors()`, never from `palette` (CLAUDE.md, corners).
  *
- * Saves to one cell go out in tap order (a per-cell chain), so the last tap is
- * the one the server keeps; only the newest tap's failure rolls the cell back.
+ * Ordering lives in `services/studentReportSaves.ts` (tested there), shared with
+ * the student page: saves to one cell go out in tap order, so the last tap is
+ * the one the server keeps; only the newest tap's failure rolls the cell back,
+ * to what the server last confirmed. A cell's lane is keyed by semester too and
+ * is never dropped, so flipping semesters mid-save cannot reorder two PUTs; a
+ * load waits for saves in flight (so it reads them back) and only the newest
+ * load lands. The semester pair and the skill filter are radio groups.
  */
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -43,11 +48,12 @@ import {
   skillLabel,
   withRating,
 } from '@/services/studentReportView';
+import { createLatestGate, createSaveLanes } from '@/services/studentReportSaves';
 import { textOn, tintOver } from '@/services/readableColor';
 
 const TARGET = 44;
 
-const cellKey = (studentId: string, skill: SkillKey) => `${studentId}:${skill}`;
+const cellKey = (semester: Semester, studentId: string, skill: SkillKey) => `${semester}:${studentId}:${skill}`;
 
 export function SkillsTab({ classId }: { classId: string }) {
   const colors = useColors();
@@ -59,65 +65,59 @@ export function SkillsTab({ classId }: { classId: string }) {
   const [grid, setGrid] = useState<SkillGrid | null>(null);
   const [failed, setFailed] = useState<'load' | 'save' | null>(null);
 
-  // What the server last confirmed per cell, the newest tap per cell, and the
-  // save chain per cell. All reset when the grid (semester) is reloaded.
-  const confirmed = useRef(new Map<string, SkillLevel | null>());
-  const latest = useRef(new Map<string, number>());
-  const chain = useRef(new Map<string, Promise<void>>());
-  const loadToken = useRef(0);
-  const semesterRef = useRef(semester);
-  semesterRef.current = semester;
+  // One lane per (semester, student, skill), kept for the life of the tab: a
+  // reload never drops a chain, so a save still in flight orders the next one.
+  const [gate] = useState(createLatestGate);
+  const [lanes] = useState(() => createSaveLanes<SkillLevel | null>());
 
   const load = useCallback(async () => {
-    const token = ++loadToken.current;
+    const token = gate.begin();
+    const sem = semester;
     setFailed(null);
+    // Saves still in flight belong to the screen being replaced: they finish,
+    // never write into this one, and the load waits so it reads them back.
+    lanes.reset();
+    await lanes.settled();
+    if (!gate.isCurrent(token)) return;
     try {
-      const g = await getSkillGrid(classId, semester);
-      if (token !== loadToken.current) return; // a newer load (another semester) won
-      confirmed.current = new Map();
-      latest.current = new Map();
-      chain.current = new Map();
-      for (const s of g.students) for (const k of SKILL_KEYS) confirmed.current.set(cellKey(s.studentId, k), s.ratings[k] ?? null);
-      setGrid(g);
+      const g = await getSkillGrid(classId, sem);
+      if (!gate.isCurrent(token)) return; // a newer load (another semester) won
+      const initial: Array<[string, SkillLevel | null]> = [];
+      for (const s of g.students) for (const k of SKILL_KEYS) initial.push([cellKey(sem, s.studentId, k), s.ratings[k] ?? null]);
+      lanes.reset(initial);
+      setGrid({ ...g, semester: sem });
     } catch {
-      if (token === loadToken.current) setFailed('load');
+      if (gate.isCurrent(token)) setFailed('load');
     }
-  }, [classId, semester]);
+  }, [classId, semester, gate, lanes]);
 
   useEffect(() => {
     setGrid(null);
     void load();
-  }, [load]);
+    return () => gate.invalidate();
+  }, [load, gate]);
 
-  const setCell = (studentId: string, skill: SkillKey, level: SkillLevel | null) =>
-    setGrid(g => g && {
+  // A grid is only shown (and tappable) for the semester it was loaded for.
+  const shown = grid && grid.semester === semester ? grid : null;
+
+  const setCell = (sem: Semester, studentId: string, skill: SkillKey, level: SkillLevel | null) =>
+    setGrid(g => g && g.semester === sem ? {
       ...g,
       students: g.students.map(s => (s.studentId === studentId ? { ...s, ratings: withRating(s.ratings, skill, level) } : s)),
-    });
+    } : g);
 
   const tap = (studentId: string, skill: SkillKey, current: SkillLevel | null) => {
+    if (!shown) return;
+    const sem = shown.semester;
     const next = nextSkillLevel(current);
-    const key = cellKey(studentId, skill);
-    const sem = semester;
-    const seq = (latest.current.get(key) ?? 0) + 1;
-    latest.current.set(key, seq);
-    const cellConfirmed = confirmed.current;
     setFailed(null);
-    // Optimistic: the cell moves now; a failed save puts it back.
-    setCell(studentId, skill, next);
-    const prev = chain.current.get(key) ?? Promise.resolve();
-    const run = prev.then(async () => {
-      try {
-        await putSkillRating(classId, studentId, skill, sem, next);
-        cellConfirmed.set(key, next);
-      } catch {
-        // Only the newest tap decides what the cell shows, and only while this semester is on screen.
-        if (latest.current.get(key) !== seq || semesterRef.current !== sem || confirmed.current !== cellConfirmed) return;
-        setCell(studentId, skill, cellConfirmed.get(key) ?? null);
-        setFailed('save');
-      }
+    // Optimistic: the cell moves now; only the newest tap's failure puts it back.
+    setCell(sem, studentId, skill, next);
+    void lanes.save(cellKey(sem, studentId, skill), next, () => putSkillRating(classId, studentId, skill, sem, next)).then(out => {
+      if (out.kind !== 'failed') return;
+      setCell(sem, studentId, skill, out.confirmed ?? null);
+      setFailed('save');
     });
-    chain.current.set(key, run);
   };
 
   const skills: readonly SkillKey[] = only ? [only] : SKILL_KEYS;
@@ -127,9 +127,11 @@ export function SkillsTab({ classId }: { classId: string }) {
   const chip = (key: string, label: string, selected: boolean, onPress: () => void) => (
     <Pressable
       key={key}
-      accessibilityRole="button"
-      aria-selected={selected}
-      onPress={onPress}
+      accessibilityRole="radio"
+      aria-checked={selected}
+      onPress={() => {
+        if (!selected) onPress();
+      }}
       style={({ pressed }) => [
         styles.chip,
         {
@@ -157,7 +159,11 @@ export function SkillsTab({ classId }: { classId: string }) {
       contentContainerStyle={[styles.content, styles.centered]}
       showsVerticalScrollIndicator={false}
     >
-      <View style={[styles.bar, { flexDirection: row }]}>
+      <View
+        accessibilityRole="radiogroup"
+        accessibilityLabel={t('reportSemesterLabel')}
+        style={[styles.bar, { flexDirection: row }]}
+      >
         {([1, 2] as const).map(s => chip(`sem-${s}`, t(s === 1 ? 'reportSemester1' : 'reportSemester2'), semester === s, () => setSemester(s)))}
       </View>
 
@@ -165,10 +171,16 @@ export function SkillsTab({ classId }: { classId: string }) {
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={[{ flexDirection: row, gap: SPACE.sm, paddingBottom: SPACE.md }, isRTL && { minWidth: '100%' }]}
+        contentContainerStyle={[{ paddingBottom: SPACE.md }, isRTL && { minWidth: '100%' }]}
       >
-        {chip('all', t('reportAllSkills'), only === null, () => setOnly(null))}
-        {SKILL_KEYS.map(k => chip(k, skillLabel(k, isAr), only === k, () => setOnly(k)))}
+        <View
+          accessibilityRole="radiogroup"
+          accessibilityLabel={t('reportRateOneSkill')}
+          style={[{ flexDirection: row, gap: SPACE.sm }, isRTL && { minWidth: '100%' }]}
+        >
+          {chip('all', t('reportAllSkills'), only === null, () => setOnly(null))}
+          {SKILL_KEYS.map(k => chip(k, skillLabel(k, isAr), only === k, () => setOnly(k)))}
+        </View>
       </ScrollView>
 
       {failed === 'load' ? <LoadError message={t('reportLoadFailed')} onRetry={() => void load()} /> : null}
@@ -181,13 +193,13 @@ export function SkillsTab({ classId }: { classId: string }) {
           </Pressable>
         </View>
       ) : null}
-      {!grid && failed !== 'load' ? <ActivityIndicator color={colors.primary} style={{ marginTop: SPACE.xl }} /> : null}
+      {!shown && failed !== 'load' ? <ActivityIndicator color={colors.primary} style={{ marginTop: SPACE.xl }} /> : null}
 
-      {grid && grid.students.length === 0 ? (
+      {shown && shown.students.length === 0 ? (
         <Text style={[styles.body, { color: colors.mutedForeground, textAlign: 'center', marginTop: SPACE.xl }]}>{t('noStudentsYet')}</Text>
       ) : null}
 
-      {grid?.students.map(s => (
+      {shown?.students.map(s => (
         <View key={s.studentId} style={[surface, styles.student]}>
           <Text style={[styles.name, { color: colors.foreground, textAlign: align }]} numberOfLines={1}>
             {s.displayName}
@@ -202,7 +214,7 @@ export function SkillsTab({ classId }: { classId: string }) {
               <View key={k} style={{ gap: SPACE.xs }}>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`${s.displayName}، ${skillLabel(k, isAr)}: ${words}`}
+                  accessibilityLabel={`${s.displayName}${isAr ? '، ' : ', '}${skillLabel(k, isAr)}: ${words}`}
                   onPress={() => tap(s.studentId, k, level)}
                   style={({ pressed }) => [
                     styles.cell,

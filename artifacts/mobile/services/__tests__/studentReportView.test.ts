@@ -47,8 +47,15 @@ describe('responsibilityHintText', () => {
 
   it('says how many were handed in on time out of those due, in Arabic digits for Arabic', () => {
     const h = { trackable: true, due: 9, onTime: 8, late: 1, missing: 0 };
-    assert.equal(responsibilityHintText(h, true), '٨/٩ واجبات في وقتها');
-    assert.equal(responsibilityHintText(h, false), '8/9 homework on time');
+    assert.equal(responsibilityHintText(h, true), 'الواجبات في وقتها: ٨ من ٩');
+    assert.equal(responsibilityHintText(h, false), 'Homework on time: 8 of 9');
+  });
+
+  it('puts words between the numbers, never a slash the bidi algorithm can reorder', () => {
+    const h = { trackable: true, due: 12, onTime: 3, late: 4, missing: 5 };
+    assert.ok(!responsibilityHintText(h, true).includes('/'));
+    assert.ok(!responsibilityHintText(h, false).includes('/'));
+    assert.match(responsibilityHintText(h, true), /٣ من ١٢/);
   });
 });
 
