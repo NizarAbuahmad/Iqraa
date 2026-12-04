@@ -411,6 +411,16 @@ export default function ProfileScreen() {
             />
           )}
           <SettingRow icon="settings-outline" label={t('settings')} onPress={() => router.push('/settings')} isRTL={isRTL} colors={colors} />
+          {/* «أكاديمية إقرأ» is a teachers' course; /academy is teacher-only (services/routeGating.ts). */}
+          {isTeacherRole(user?.role) ? (
+            <SettingRow
+              icon="school-outline"
+              label={t('academyTitle')}
+              onPress={() => router.push('/academy' as any)}
+              isRTL={isRTL}
+              colors={colors}
+            />
+          ) : null}
           <SettingRow
             icon="help-circle-outline"
             label={t('faqTitle')}

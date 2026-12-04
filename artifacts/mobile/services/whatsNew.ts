@@ -40,6 +40,30 @@ const ALL_ROLES: readonly TourRole[] = ['teacher', 'student', 'parent'];
 /** Newest first. Append above the top entry; never edit an `id` that has shipped. */
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: 'lab-grades-and-media',
+    date: '2026-12-04',
+    roles: ['teacher', 'student'],
+    titleKey: 'whatsNewLabGradesTitle',
+    bodyKey: 'whatsNewLabGradesBody',
+    route: '/curriculum/lab',
+  },
+  {
+    id: 'academy',
+    date: '2026-12-03',
+    roles: ['teacher'],
+    titleKey: 'whatsNewAcademyTitle',
+    bodyKey: 'whatsNewAcademyBody',
+    route: '/academy',
+  },
+  {
+    id: 'exam-total-marks',
+    date: '2026-11-27',
+    roles: ['teacher'],
+    titleKey: 'whatsNewExamTotalTitle',
+    bodyKey: 'whatsNewExamTotalBody',
+    route: '/evaluations',
+  },
+  {
     id: 'instant-feedback-teacher',
     date: '2026-11-26',
     roles: ['teacher'],
@@ -54,6 +78,22 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     titleKey: 'whatsNewInstantFeedbackStudentTitle',
     bodyKey: 'whatsNewInstantFeedbackStudentBody',
     route: '/my-exams',
+  },
+  {
+    id: 'board-share-link',
+    date: '2026-11-25',
+    roles: ['teacher'],
+    titleKey: 'whatsNewBoardShareTitle',
+    bodyKey: 'whatsNewBoardShareBody',
+    route: '/ai-tools/whiteboard',
+  },
+  {
+    id: 'whiteboard-text-edit',
+    date: '2026-11-25',
+    roles: ['teacher'],
+    titleKey: 'whatsNewBoardTextEditTitle',
+    bodyKey: 'whatsNewBoardTextEditBody',
+    route: '/ai-tools/whiteboard',
   },
   {
     id: 'whiteboard-text',
