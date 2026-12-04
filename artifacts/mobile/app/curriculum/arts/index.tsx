@@ -4,9 +4,9 @@
  * gating change: `/curriculum` is already on the non-teacher allowlist and
  * matches by prefix (routeGating.test.ts).
  */
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { MUSIC_LESSONS, type MusicLesson } from '@workspace/curriculum/music';
@@ -75,7 +75,9 @@ export default function MusicRoomScreen() {
   const colors = useColors();
   const { t, lang, isRTL } = useLanguage();
   const { user } = useAuth();
-  const { progress, ready } = useMusicProgress();
+  const { progress, ready, reload } = useMusicProgress();
+  // Coming back from a lesson re-reads the store, or the hub would keep showing the stars it had on first mount.
+  useFocusEffect(useCallback(() => { void reload(); }, [reload]));
   const mine = GRADE_IDS.find(id => user?.gradeIds?.includes(id));
   const [picked, setPicked] = useState<string | null>(null);
   const gradeId = picked ?? mine ?? GRADE_IDS[0]!;
