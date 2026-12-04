@@ -74,8 +74,8 @@ container, so the screens have never rendered against real data. A human must ch
 - Lesson titles are Arabic even in the English UI (the catalog has no English titles).
 - On a dead network a semester switch can wait up to ~15 s per queued save (the fetch timeout), because a
   load waits for saves in flight so it can read them back.
-- The «ما الجديد» body (written in Task 8) promises a PDF export, which arrives only in PR 3; if PR 2
-  ships alone, that sentence is ahead of the app.
+- The «ما الجديد» body no longer mentions a PDF export (it arrives only in PR 3); PR 3 restores that clause
+  in `whatsNewStudentReportBody` when the button ships.
 
 ## The whole-student report: the API (PR 1 of 3) — 2026-12-04
 
