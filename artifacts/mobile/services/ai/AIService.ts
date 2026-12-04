@@ -140,7 +140,7 @@ export interface AIRequest {
   // Quiz extras
   totalMarks?: number;
   // Activity extras
-  activityType?: 'individual' | 'group' | 'discussion' | 'hands-on' | 'game';
+  activityType?: 'individual' | 'group' | 'discussion' | 'hands-on' | 'game' | 'debate' | 'role-play' | 'presentation';
   /**
    * Which slot in the lesson this activity fills.
    *

@@ -18,7 +18,7 @@ import {
 } from '@/services/ai/activityBlueprints.ts';
 import type { ActivityOutput, AIRequest } from '@/services/ai/AIService.ts';
 
-const TYPES = ['individual', 'group', 'discussion', 'hands-on', 'game'] as const;
+const TYPES = ['individual', 'group', 'discussion', 'hands-on', 'game', 'debate', 'role-play', 'presentation'] as const;
 
 /** Lessons chosen to cover both generator paths: the concrete math bank, and
  *  the concept path a chemistry lesson takes. */
@@ -124,6 +124,64 @@ describe('each format carries the structure that defines it', () => {
     assert.ok(/الجولة الأولى/.test(text) && /الجولة الثانية/.test(text), 'a game needs more than one round');
     assert.ok(/لوحة النتائج|النقاط/.test(text), 'a game needs scoring');
     assert.ok(/الفائز|فوز/.test(text), 'a game needs a win condition');
+  });
+
+  // The speaking formats (2026-12-04). Each is pinned on what makes it more
+  // than the discussion with a new title.
+  it('debate: sides drawn by lot, fixed turns, judges on criteria — not a vote', async () => {
+    const a = await aiService.generateActivity({ ...req, activityType: 'debate' } as AIRequest);
+    const text = blob(a);
+    assert.ok(/بالقرعة/.test(text), 'sides must be assigned, not chosen');
+    assert.ok(/افتتاح/.test(text) && /ردّ/.test(text) && /ختام/.test(text), 'expected opening, rebuttal and closing turns');
+    assert.ok(/تحكيم/.test(text) && /معيار|معايير/.test(text), 'expected judging against criteria');
+    assert.ok(/دليل/.test(text), 'arguments need evidence');
+    assert.ok(!/«أوافق» \/ «لا أوافق»/.test(text), 'a debate is not the discussion’s agree/disagree vote');
+  });
+
+  it('role-play: secret conflicting role cards, an observer, a written agreement, no winner', async () => {
+    const a = await aiService.generateActivity({ ...req, activityType: 'role-play' } as AIRequest);
+    const text = blob(a);
+    assert.ok(/سرّي/.test(text), 'the role cards must be secret');
+    assert.ok(/حدّك/.test(text) && /هدفك/.test(text), 'each card needs a goal and a limit');
+    assert.ok(/مراقب/.test(text), 'expected an observer');
+    assert.ok(/اتفاق/.test(text) && /يوقّع/.test(text), 'expected a signed agreement');
+    assert.ok(/تنازل/.test(text), 'expected concessions to be tracked');
+    assert.ok(!/لوحة النتائج|الفريق الفائز/.test(text), 'a negotiation has no scoreboard or winning team');
+  });
+
+  it('presentation: criteria first, a topic per speaker, rehearsal, everyone speaks', async () => {
+    const a = await aiService.generateActivity({ ...req, activityType: 'presentation' } as AIRequest);
+    const text = blob(a);
+    assert.ok(/معايير/.test(text), 'expected announced criteria');
+    assert.ok(/بطاقة إلقاء/.test(text), 'expected a cue card rather than a script');
+    assert.ok(/تدريب ثنائي/.test(text), 'expected paired rehearsal');
+    assert.ok(/دوائر/.test(text), 'expected small circles so every student speaks');
+    assert.ok(/تأمّل/.test(text), 'expected a speaker reflection');
+    // Each member of a circle gets a different topic, numbered 1–5.
+    const topics = a.steps[0]!.description.split('\n').filter(l => /^\d\. /.test(l));
+    assert.equal(topics.length, 5, `expected five numbered topics, got ${topics.length}`);
+    assert.equal(new Set(topics.map(l => l.slice(3))).size, 5, 'topics repeat');
+  });
+
+  it('debate: a teacher’s question in the objective becomes the motion', async () => {
+    const q = 'هل يجب أن تكون الآلة الحاسبة مسموحة في امتحان الرياضيات؟';
+    const a = await aiService.generateActivity({ ...req, activityType: 'debate', objectives: `يتناظر الطلبة: ${q}` } as AIRequest);
+    assert.ok(a.steps[0]!.description.includes(q), a.steps[0]!.description);
+  });
+
+  it('the speaking formats work in English and for a subject with no item bank', async () => {
+    for (const activityType of ['debate', 'role-play', 'presentation']) {
+      for (const r of [
+        { ...BASE, topic: 'Law of Sines', subject: 'Mathematics', language: 'english' as const },
+        { ...BASE, topic: 'الروابط الأيونية', subject: 'الكيمياء', language: 'arabic' as const },
+      ]) {
+        const a = await aiService.generateActivity({ ...r, activityType } as AIRequest);
+        const text = JSON.stringify(a);
+        assert.equal(a.activityType, activityType);
+        assert.ok(!/undefined|NaN|\$\{/.test(text), `${activityType}/${r.language}: a template leaked`);
+        assert.equal(a.steps.length, 5, `${activityType}: five steps`);
+      }
+    }
   });
 });
 
