@@ -8,11 +8,11 @@
  */
 import { Router } from "express";
 import { db, schoolJoinRequests, schoolStaff, schools, users } from "@workspace/db";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { authMiddleware, requireRole, TEACHER_ROLES, type AuthenticatedRequest } from "../middlewares/auth.js";
 import { logger } from "../lib/logger.js";
 import { normalizeSchoolCode } from "../lib/schoolCode.js";
-import { SchoolRuleError, lockSchool, managerCount, setTeacherSchool, isManagerOf } from "../lib/schoolMembership.js";
+import { SchoolRuleError, type Tx, ensureJoinCode, lockSchool, managerCount, rotateJoinCode, setTeacherSchool, isManagerOf } from "../lib/schoolMembership.js";
 
 const router = Router();
 
@@ -125,6 +125,199 @@ router.post("/school/leave", async (req: AuthenticatedRequest, res) => {
     res.json({ ok: true });
   } catch (err) {
     refuse(res, err, "school leave failed");
+  }
+});
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function uuidParam(req: AuthenticatedRequest, name: string): string {
+  const v = req.params[name] as string;
+  if (!UUID.test(v)) throw new SchoolRuleError(404, "Not found");
+  return v;
+}
+
+/** The school in the path, if the caller manages it now; otherwise a 404 SchoolRuleError. */
+async function managedSchool(req: AuthenticatedRequest): Promise<string> {
+  const schoolId = uuidParam(req, "schoolId");
+  if (!(await isManagerOf(req.user!.id, schoolId))) throw new SchoolRuleError(404, "Not found");
+  return schoolId;
+}
+
+/**
+ * Inside a write transaction: lock the school, then re-check the caller still
+ * manages it (they may have been removed while this call waited for the lock).
+ */
+async function lockAsManager(tx: Tx, req: AuthenticatedRequest, schoolId: string): Promise<void> {
+  await lockSchool(tx, schoolId);
+  if (!(await isManagerOf(req.user!.id, schoolId, tx))) throw new SchoolRuleError(404, "Not found");
+}
+
+/** GET /school/:schoolId/requests — teachers waiting to join, oldest first. */
+router.get("/school/:schoolId/requests", async (req: AuthenticatedRequest, res) => {
+  try {
+    const schoolId = await managedSchool(req);
+    const items = await db
+      .select({
+        id: schoolJoinRequests.id,
+        teacherId: schoolJoinRequests.teacherId,
+        firstName: users.firstName,
+        lastName: users.lastName,
+        email: users.email,
+        createdAt: schoolJoinRequests.createdAt,
+      })
+      .from(schoolJoinRequests)
+      .innerJoin(users, eq(users.id, schoolJoinRequests.teacherId))
+      .where(eq(schoolJoinRequests.schoolId, schoolId))
+      .orderBy(schoolJoinRequests.createdAt);
+    res.json({ items });
+  } catch (err) {
+    refuse(res, err, "school requests list failed");
+  }
+});
+
+/** POST /school/:schoolId/requests/:requestId/approve */
+router.post("/school/:schoolId/requests/:requestId/approve", async (req: AuthenticatedRequest, res) => {
+  try {
+    const schoolId = await managedSchool(req);
+    const requestId = uuidParam(req, "requestId");
+    await db.transaction(async tx => {
+      await lockAsManager(tx, req, schoolId);
+      const [r] = await tx
+        .select({ teacherId: schoolJoinRequests.teacherId, role: users.role, current: users.schoolId })
+        .from(schoolJoinRequests)
+        .innerJoin(users, eq(users.id, schoolJoinRequests.teacherId))
+        .where(and(eq(schoolJoinRequests.id, requestId), eq(schoolJoinRequests.schoolId, schoolId)))
+        .limit(1);
+      if (!r) throw new SchoolRuleError(404, "Not found");
+      if (r.role !== "teacher" || r.current) throw new SchoolRuleError(409, "This account can no longer join");
+      await setTeacherSchool(tx, r.teacherId, schoolId);
+    });
+    logger.info({ actorId: req.user!.id, schoolId, requestId }, "school join approved");
+    res.json({ ok: true });
+  } catch (err) {
+    refuse(res, err, "school join approve failed");
+  }
+});
+
+/** POST /school/:schoolId/requests/:requestId/reject */
+router.post("/school/:schoolId/requests/:requestId/reject", async (req: AuthenticatedRequest, res) => {
+  try {
+    const schoolId = await managedSchool(req);
+    const requestId = uuidParam(req, "requestId");
+    const gone = await db
+      .delete(schoolJoinRequests)
+      .where(and(eq(schoolJoinRequests.id, requestId), eq(schoolJoinRequests.schoolId, schoolId)))
+      .returning({ id: schoolJoinRequests.id });
+    if (gone.length === 0) throw new SchoolRuleError(404, "Not found");
+    logger.info({ actorId: req.user!.id, schoolId, requestId }, "school join rejected");
+    res.json({ ok: true });
+  } catch (err) {
+    refuse(res, err, "school join reject failed");
+  }
+});
+
+/** GET /school/:schoolId/teachers — the school's teachers, and who manages. */
+router.get("/school/:schoolId/teachers", async (req: AuthenticatedRequest, res) => {
+  try {
+    const schoolId = await managedSchool(req);
+    const [school] = await db.select({ id: schools.id, name: schools.name }).from(schools).where(eq(schools.id, schoolId)).limit(1);
+    const rows = await db
+      .select({
+        id: users.id,
+        firstName: users.firstName,
+        lastName: users.lastName,
+        email: users.email,
+        staffUser: schoolStaff.userId,
+      })
+      .from(users)
+      .leftJoin(schoolStaff, and(eq(schoolStaff.userId, users.id), eq(schoolStaff.schoolId, schoolId)))
+      .where(eq(users.schoolId, schoolId))
+      .orderBy(users.firstName, users.lastName);
+    res.json({
+      school,
+      items: rows.map(({ staffUser, ...r }) => ({ ...r, isManager: staffUser !== null })),
+    });
+  } catch (err) {
+    refuse(res, err, "school teachers list failed");
+  }
+});
+
+/** DELETE /school/:schoolId/teachers/:teacherId — remove a teacher (yourself: leave instead). */
+router.delete("/school/:schoolId/teachers/:teacherId", async (req: AuthenticatedRequest, res) => {
+  try {
+    const schoolId = await managedSchool(req);
+    const teacherId = uuidParam(req, "teacherId");
+    if (teacherId === req.user!.id) throw new SchoolRuleError(400, "To leave the school, use leave");
+    await db.transaction(async tx => {
+      await lockAsManager(tx, req, schoolId);
+      const [t] = await tx.select({ schoolId: users.schoolId }).from(users).where(eq(users.id, teacherId)).limit(1);
+      if (t?.schoolId !== schoolId) throw new SchoolRuleError(404, "Not found");
+      await setTeacherSchool(tx, teacherId, null);
+      if ((await managerCount(tx, schoolId)) < 1) throw new SchoolRuleError(409, "A school needs at least one manager");
+    });
+    logger.info({ actorId: req.user!.id, schoolId, teacherId }, "manager removed teacher from school");
+    res.json({ ok: true });
+  } catch (err) {
+    refuse(res, err, "school remove teacher failed");
+  }
+});
+
+/** POST /school/:schoolId/managers { userId } — name a member a co-manager. */
+router.post("/school/:schoolId/managers", async (req: AuthenticatedRequest, res) => {
+  try {
+    const schoolId = await managedSchool(req);
+    const userId = (req.body as { userId?: unknown } | undefined)?.userId;
+    if (typeof userId !== "string" || !UUID.test(userId)) throw new SchoolRuleError(400, "userId is required");
+    await db.transaction(async tx => {
+      await lockAsManager(tx, req, schoolId);
+      const [t] = await tx.select({ schoolId: users.schoolId, role: users.role }).from(users).where(eq(users.id, userId)).limit(1);
+      if (t?.schoolId !== schoolId || t.role !== "teacher") throw new SchoolRuleError(404, "Not found");
+      await tx.insert(schoolStaff).values({ schoolId, userId, role: "manager", grantedBy: req.user!.id }).onConflictDoNothing();
+    });
+    logger.info({ actorId: req.user!.id, schoolId, userId }, "manager named co-manager");
+    res.json({ ok: true });
+  } catch (err) {
+    refuse(res, err, "school add manager failed");
+  }
+});
+
+/** DELETE /school/:schoolId/managers/:userId — end someone's managing (never the last). */
+router.delete("/school/:schoolId/managers/:userId", async (req: AuthenticatedRequest, res) => {
+  try {
+    const schoolId = await managedSchool(req);
+    const userId = uuidParam(req, "userId");
+    await db.transaction(async tx => {
+      await lockAsManager(tx, req, schoolId);
+      if (!(await isManagerOf(userId, schoolId, tx))) throw new SchoolRuleError(404, "Not found");
+      if ((await managerCount(tx, schoolId)) <= 1) throw new SchoolRuleError(409, "A school needs at least one manager");
+      await tx.delete(schoolStaff).where(and(eq(schoolStaff.schoolId, schoolId), eq(schoolStaff.userId, userId)));
+    });
+    logger.info({ actorId: req.user!.id, schoolId, userId }, "manager removed co-manager");
+    res.json({ ok: true });
+  } catch (err) {
+    refuse(res, err, "school remove manager failed");
+  }
+});
+
+/** GET /school/:schoolId/code — the code to share (made now if missing). */
+router.get("/school/:schoolId/code", async (req: AuthenticatedRequest, res) => {
+  try {
+    const schoolId = await managedSchool(req);
+    res.json({ code: await db.transaction(tx => ensureJoinCode(tx, schoolId)) });
+  } catch (err) {
+    refuse(res, err, "school code read failed");
+  }
+});
+
+/** POST /school/:schoolId/code — a new code; the old one stops working at once. */
+router.post("/school/:schoolId/code", async (req: AuthenticatedRequest, res) => {
+  try {
+    const schoolId = await managedSchool(req);
+    const code = await db.transaction(tx => rotateJoinCode(tx, schoolId));
+    logger.info({ actorId: req.user!.id, schoolId }, "school code rotated");
+    res.json({ code });
+  } catch (err) {
+    refuse(res, err, "school code rotate failed");
   }
 });
 
