@@ -54,6 +54,141 @@ exports ran the two together, and every renderer drew the explanation at photo-c
 - PowerPoint itself (LibreOffice stood in) and Google Slides.
 - The in-app presenter's side-figure note: it is typechecked only, never seen in a running app.
 
+## The whole-student report: the screens (PR 2 of 3) — 2026-12-04
+
+PR 2 of `docs/superpowers/specs/2026-12-04-student-report-design.md` (plan:
+`docs/superpowers/plans/2026-12-04-student-report.md`), on top of PR 1's API. Teacher-only.
+
+**What changed.**
+- A fifth class tab, «التقويم الشامل» / "Whole learner" (`components/classes/SkillsTab.tsx`, opened by
+  `?tab=skills` too): each student's card lists the five skills; a tap cycles a cell unrated → 1 → 2 → 3 →
+  4 → unrated and saves at once. «قيّم مهارة واحدة» narrows every card to one skill. A cell's fill is the
+  primary colour at a level-dependent strength (never amber), its text is judged against that fill
+  (`textOn`), and its words always name the level; unrated is dashed and says «لم يُقيَّم بعد». No overall or
+  average number anywhere. The responsibility cell carries the homework hint («الواجبات في وقتها: ٨ من ٩»),
+  or a neutral line when no student account can tick homework (`trackable: false`).
+- The student page (`app/classes/[id]/student/[studentId].tsx`) gains the report's three lenses
+  (`components/studentReport/StudentReportSections.tsx`), side by side and never merged: التحصيل (marks,
+  level in words, competency strip, the papers counted, provisional papers held back — per semester),
+  الإتقان (per lesson from the latest evidence, «أدلة غير كافية» rather than a level, a teacher override
+  shown with what the evidence says beside it; not per semester, so it stays while another semester
+  loads) and المهارات (the same rating cells as the grid, plus a per-semester report note with a counter).
+- Save ordering is one pure helper, `services/studentReportSaves.ts` (`createSaveLanes`,
+  `createLatestGate`), used by both screens: saves to one control go out in tap order, only the newest
+  save's failure rolls the control back — to what the server last confirmed — a load waits for saves in
+  flight and only the newest load lands. The grid keys a cell's lane by semester and never drops a lane on
+  reload, so flipping semesters mid-save cannot reorder two PUTs or leave a stale cell.
+- Wording and numbers in `services/studentReportView.ts` (latin until display; «من»/"of" between numbers,
+  never a slash); API calls in `services/studentReport.ts`; strings in both blocks of `services/i18n.ts`;
+  `LEVEL_LABEL` exported from `services/exportText.ts`.
+- Single-select groups (both semester pairs, the grid's skill filter) are radio groups (`role="radio"` +
+  `aria-checked`). Colours from `useColors()` only, cards from `useSurface()`, icons on the `ICON` scale.
+- «ما الجديد»: entry `student-report` (2026-12-04, teachers, route `/classes`).
+
+**Verified (run for real in this container, 2026-12-04).**
+- `pnpm run typecheck`: clean (libs `tsc --build`, then api-server, mobile and scripts).
+- Focused mobile tests (`studentReportSaves`, `studentReportView`, `ariaState`, `cornerTheme`,
+  `designScale`, `iconSystem`, `statusBar`, `typeScale`, `i18n`, `i18nTerminology`, `whatsNew`): 149 of
+  149 pass. `studentReportSaves.test.ts` includes the semester flip-flop: a lane stays ordered across two
+  resets and a reload waits for the save in flight.
+- `artifacts/mobile` `pnpm test` (with the fix wave and the «ما الجديد» entry): 9820 tests, 9810 pass,
+  0 fail, 10 skipped, exit 0.
+- Not run for this PR: api-server, `lib/db`, `lib/curriculum`, math-verifier (no file of theirs changed).
+
+**Not verified.** Nothing was opened in a browser or on a device: there is no API or database in this
+container, so the screens have never rendered against real data. A human must check, before merge:
+- RTL at phone width, light and dark, on both screens; the fifth class tab reachable on a narrow phone.
+- Contrast of the skill-cell fills at levels 1–4 in dark mode (the text is computed with `textOn`, but the
+  look has not been seen).
+- The rating cycle, and that a rating survives a reload; rollback with the API stopped (the cell returns to
+  the confirmed value and the alert shows); switching semester, including mid-save.
+- The report note: save, trimming, clearing with an empty note, the counter's Arabic digits, the per-semester
+  draft surviving a semester switch; Android keyboard over the note box (no `KeyboardAvoidingView` is added;
+  the root Stack's `KeyboardSafeView` should lift it).
+- The untrackable-homework line on a student with no account.
+
+**Known limits and decisions.**
+- Two notes on one page: the record's own «ملاحظة المعلم» (stays with the student) and the report's
+  per-semester note, now labelled «ملاحظة المعلّم في التقرير» / "Note on the report" with its own hint, save
+  and failure text so they are not confused.
+- The sections mount only inside the student page's loaded-record block: if the record fails to load, the
+  report is not shown either.
+- `onReport` passes the report with the SAVED note, never an unsaved draft, so PR 3's PDF will not include
+  text the teacher typed but did not save.
+- Lesson titles are Arabic even in the English UI (the catalog has no English titles).
+- On a dead network a semester switch can wait up to ~15 s per queued save (the fetch timeout), because a
+  load waits for saves in flight so it can read them back.
+- The «ما الجديد» body no longer mentions a PDF export (it arrives only in PR 3); PR 3 restores that clause
+  in `whatsNewStudentReportBody` when the button ships.
+
+## The whole-student report: the API (PR 1 of 3) — 2026-12-04
+
+PR 1 of `docs/superpowers/specs/2026-12-04-student-report-design.md` (plan:
+`docs/superpowers/plans/2026-12-04-student-report.md`). Nothing a user can see changes, so no
+«ما الجديد» entry: there is no screen yet.
+
+**What changed.**
+- A new package, `lib/student-report` (`@workspace/student-report`): what the API and the app must agree
+  on — the five skills and four levels with their labels, the semester rule (`semesterOf`, on the Amman
+  calendar day), the request-body parsers and the response types. It computes nothing about a student.
+- The computation itself is pure and lives in the API, `artifacts/api-server/src/lib/studentReport.ts`
+  (marks by semester, understanding per lesson from the latest evidence, the responsibility hint);
+  `lib/studentReportData.ts` beside it only fetches rows.
+- Two tables, `student_report_notes` and `student_skill_ratings` (migration `0034_bent_hellcat`), each with
+  owner-only row-level security; both are classified in `rlsCoverage.test.ts`.
+- Four teacher routes: `GET /classes/:id/students/:studentId/report`, `GET /classes/:id/skill-ratings`
+  (the class grid), `PUT` of one skill rating and `PUT` of the report note. A rating is the teacher's own
+  judgment of a skill; nothing derives a skill level from evidence, so it overrides nothing.
+- The responsibility hint (homework on time, late, missing) carries `trackable`. Only a roster row with a
+  student account (a `self` link) can tick homework off, so for any other row `trackable` is false and every
+  count is zero — an item nobody is able to mark done is never called late or missing (CLAUDE.md's homework
+  rule). Report and grid both read it from `studentIdsWithSelfAccount`.
+- «دروس أخرى» (objectives the catalog has no lesson for) keeps each objective at its own latest score across
+  papers; a newer paper no longer replaces the group wholesale. Papers with the same timestamp break the tie
+  on the evaluation id, so the result does not depend on the order rows arrive in.
+- CI: a «Test student-report core» step runs `pnpm --filter @workspace/student-report run test`.
+- `rlsDiff.test.ts` now also reads the report (teacher A, and teacher B's refusal) and the grid, and its write
+  journey rates a skill and writes a note before the student is removed from the class; its fingerprint
+  counts both new tables.
+
+**Verified (run for real in this container, 2026-12-04).**
+- `pnpm run typecheck`: clean, exit 0 (libs `tsc --build`, then api-server, mobile and scripts).
+- `pnpm --filter @workspace/student-report test`: 13 of 13 pass. These now run in CI too.
+- `artifacts/api-server/src/lib/__tests__/studentReport.test.ts` alone: 23 of 23 pass.
+- `pnpm --filter @workspace/db run generate` with a dummy `DATABASE_URL` in the command environment only:
+  «No schema changes, nothing to migrate», and it sees both new tables.
+- `artifacts/api-server`: `pnpm build` exit 0, then `pnpm test`: 3161 tests, 3161 pass, 0 fail.
+- `lib/db` `pnpm test`: 16 of 16 pass, the RLS suites among them skipped for want of a database.
+- `artifacts/mobile` `pnpm test`: 9797 tests, 9787 pass, 0 fail, 10 skipped (before the fix wave; the fix
+  wave touched no mobile file).
+- `lib/curriculum` `test`: 938 of 938 pass.
+- `git diff --stat origin/main..HEAD` has no `Bin N -> M bytes` line. (The local `origin/main` is behind:
+  the range also lists the earlier Science Lab commits already on this branch's base.)
+
+**Not verified here.** There is no Postgres in this container, so every DB-backed test was skipped:
+`studentReport.db.test.ts` (the routes against a real database, including the `trackable` assertions on the
+report and the grid) skips without `TEST_DATABASE_URL`; `rlsCoverage.test.ts` and `rlsDiff.test.ts` in
+`lib/db` skip without `RLS_TEST_DATABASE_URL` — so rlsDiff's new reads and write steps have never run; nor
+has the migration applying to an empty database. They run in CI only; treat the PR as unproven on those
+until `typecheck + tests` is green. The math-verifier tests were not run (the change does not touch it). No
+screen exists, so nothing was checked in a browser.
+
+**Known limits.**
+- No screen yet; PR 2 builds them. The report is teacher-only: a parent or student cannot open it.
+- An override on a lesson with no exam evidence is stored but not listed in the report, which starts from
+  the lessons the exams touched.
+- Semester marks are summed without per-paper demotion caps (plan decision 1): a paper that would be
+  demoted elsewhere still counts in full here. The per-exam list beneath shows what the sum rests on.
+- `GET .../record` was deliberately not refactored onto the new code; the two computations can drift.
+- Levels use the current default scale, not the scale snapshotted on each attempt.
+- `semesterOf` looks at the month only, so a class that spans several school years mixes them. The same goes
+  for ratings and notes, which are keyed by semester with no year: next year's semester 1 overwrites this
+  year's in the same class.
+- Homework due before a student joined the class still counts as due for them (and so as missing if they
+  have an account and never ticked it): the hint does not know the join date.
+- The report is per roster row, not per person: a child with rows in two classes has two reports.
+- `loadSupporting` is not scoped to the class, so it reads that student's supporting rows across classes.
+
 ## Analytics on the library picks under a finished material — 2026-12-04
 
 **What changed.** The «من المكتبة لهذا الدرس» box (`LessonLibraryPicks`) and the related-tool chips under it
