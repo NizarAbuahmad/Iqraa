@@ -160,6 +160,26 @@ describe('buildStudentReportHTML', () => {
     assert.ok(html().includes('<html lang="ar" dir="rtl">'));
   });
 
+  it('isolates the Arabic lesson title and lets the note take its own direction, in both languages', () => {
+    for (const isAr of [false, true]) {
+      const h = html(report(), isAr);
+      assert.ok(h.includes('<bdi>حل النظام الخطي</bdi>'), `lesson title isolated (isAr=${isAr})`);
+      assert.ok(h.includes('<div dir="auto">قادت المجموعة بثقة</div>'), `note in a dir=auto box (isAr=${isAr})`);
+    }
+    // The Arabic report keeps the same words in the same order around them.
+    const ar = html();
+    assert.ok(ar.indexOf('ملاحظة المعلّم') < ar.indexOf('<div dir="auto">قادت المجموعة بثقة'));
+    assert.ok(ar.indexOf('<bdi>حل النظام الخطي</bdi>') < ar.indexOf('المهارات'));
+    // Still escaped inside the isolates.
+    const base = report();
+    const esc = html(report({
+      note: '<b>n</b>',
+      understanding: { lessons: [{ ...base.understanding.lessons[0], titleAr: '<u>t</u>' }] },
+    }), false);
+    assert.ok(esc.includes('<bdi>&lt;u&gt;t&lt;/u&gt;</bdi>'));
+    assert.ok(esc.includes('<div dir="auto">&lt;b&gt;n&lt;/b&gt;</div>'));
+  });
+
   it('writes the brand as Iqrra, never Iqraa, in the footer', () => {
     const h = html(report(), false);
     assert.ok(!/Iqraa/.test(h));

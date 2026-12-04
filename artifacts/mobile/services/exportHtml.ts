@@ -1747,7 +1747,9 @@ export function buildStudentReportHTML(
           ? `${L('تجاوز المعلّم', 'Teacher override')}<div class="doc-meta" style="margin-bottom:0">${esc(L('ما تقوله الأدلة: ', 'Evidence says: ') + (l.computedLevelKey ? levelWord(l.computedLevelKey) : L('أدلة غير كافية', 'Not enough evidence')))}</div>`
           : esc(l.state === 'insufficient' ? L('أدلة غير كافية', 'Not enough evidence') : levelWord(l.levelKey));
       const evidence = [lessonEvidenceLine(l, isAr, dateLabel), supportingLine(l.supporting, isAr)].filter(Boolean).join(' · ');
-      return `<tr ${rowStyle}><td>${esc(l.titleAr)}<div class="doc-meta" style="margin-bottom:0">${esc(evidence)}</div></td><td class="marks-score">${state}</td></tr>`;
+      // The API sends only the Arabic title, so an English (LTR) report holds an
+      // Arabic run here: isolate it so it cannot reorder what sits beside it.
+      return `<tr ${rowStyle}><td><bdi>${esc(l.titleAr)}</bdi><div class="doc-meta" style="margin-bottom:0">${esc(evidence)}</div></td><td class="marks-score">${state}</td></tr>`;
     })
     .join('');
   const lessonsBlock =
@@ -1761,7 +1763,7 @@ export function buildStudentReportHTML(
   }).join('');
 
   const noteBlock = report.note
-    ? `<div class="callout" style="break-inside:avoid"><strong>${L('ملاحظة المعلّم', "Teacher's note")}</strong><br>${escLines(report.note)}</div>`
+    ? `<div class="callout" style="break-inside:avoid"><strong>${L('ملاحظة المعلّم', "Teacher's note")}</strong><div dir="auto">${escLines(report.note)}</div></div>`
     : '';
 
   const semester = report.semester === 1 ? L('الفصل الأول', 'Semester 1') : L('الفصل الثاني', 'Semester 2');
