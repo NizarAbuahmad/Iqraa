@@ -10,6 +10,37 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Science Lab: physics formula cards for Grades 9 and 10 — 2026-12-04
+
+PR 2 of `docs/superpowers/specs/2026-11-13-lab-expansion-design.md`.
+
+**What changed.**
+- Nine `law` cards: Grade 9 — work (`WF = F d`), power (`P = WF ÷ Δt`), the lever (`F1 d1 = F2 d2 ,  MA = d2 ÷ d1`),
+  fluid pressure (`P = P0 + ρ h g`), refractive index (`n = c ÷ v`), the law of refraction (`n1 sin θ1 = n2 sin θ2`),
+  the critical angle (`sin θc = n2 ÷ n1`); Grade 10 — buoyant force (`FB = ρf Vf g`) and horizontal range
+  (`R = T × v0 cos θ`). Each formula is in the book's notation (PDF pages listed in spec §3); each card's Arabic is the
+  lesson's own vocabulary, checked by `lab.test.ts`, and each renders as a deck slide (`labSlides.test.ts`).
+- Grade 9 joins the Lab: its grade chip appears, and a Grade 9 teacher opens on it.
+- Type chips follow the grade and subject (`labKindIds`), so Grade 9 and Grade 5 no longer offer types they have none of.
+- Spec correction: `g` is whatever the tool's own book uses in that lesson (Grade 10 projectile: 9.8 m/s²), not
+  10 m/s² everywhere.
+- A «ما الجديد» entry, `lab-physics-laws`, dated 2026-12-04, above `lab-grades-and-media`.
+
+**Verified.** Root typecheck clean; curriculum `test` 938 tests, 937 pass, 1 fail — `r2.test.ts` «R2 helpers are inert,
+not broken, when unconfigured», which fails only because R2 is configured in this container (green in CI) — and
+`verify` 0 errors; mobile `pnpm test` 9822 tests, 9812 pass, 0 fail, 10 skipped (`whatsNew.test.ts` 32/32); api-server
+build + test 3137 tests, all pass; math-verifier not run: sympy missing in this container. Browser (Task 2, on the
+built web bundle, because the dev bundle crashes at load with a `gcd` TDZ in `lib/math-practice`, untouched by this
+change; the teacher's two grades were set directly in the database, since the setup screen saved only Grade 9): a
+Grade 9+10 teacher opens on Grade 10; Grade 9 shows 7 formula cards with only «قانون» offered; picking «قانون» under
+Grade 10 then tapping Grade 5 resets the type; `law-snell` and `law-lever` read correctly (LTR formula, units, Arabic
+terms, book figures).
+
+**Not done.** The six physics tools and the virtual-lab review screen (PRs 3–5). The refractive-index card writes
+the speed as `v`; the Grade 9 text layer shows `ν` — to be confirmed against the printed page by a physics teacher.
+Grade 5 images are still links until ingested. In the Arabic UI the quantity names on a card's item screen are
+English (`nameEn` only); an Arabic name field would be a later change.
+
 ## Science Lab: grade chips and the licensed media it was missing — 2026-11-13
 
 PR 1 of `docs/superpowers/specs/2026-11-13-lab-expansion-design.md`.
