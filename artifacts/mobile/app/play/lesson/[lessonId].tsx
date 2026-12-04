@@ -132,7 +132,7 @@ export default function LessonGamesScreen() {
             <Text style={{ color: colors.mutedForeground, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.caption, textAlign: 'center' }}>
               {t('lessonGameMeaningPrompt')}
             </Text>
-            <Text style={{ color: colors.foreground, fontFamily: 'Almarai_700Bold', fontSize: TYPE.bodyLg, lineHeight: 28, textAlign: 'center' }}>
+            <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.bodyLg, lineHeight: 28, textAlign: 'center' }}>
               {q.definition}
             </Text>
             <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.micro, textAlign: 'center' }}>
