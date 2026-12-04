@@ -1,8 +1,9 @@
-// Each of the five moments mounts the shared Celebrate overlay
+// Each of the six moments mounts the shared Celebrate overlay
 // (docs/superpowers/specs/2026-10-22-celebrations-design.md; the fifth, a
-// homework project handed in on time, since 2026-10-30). The firing rules
+// homework project handed in on time, since 2026-10-30; the sixth, the last
+// Academy lesson finished, since 2026-12-03). The firing rules
 // are pinned in celebration.test.ts and homeworkProject.test.ts; these pin
-// that each screen uses them. A sixth moment needs a test here, and every
+// that each screen uses them. A seventh moment needs a test here, and every
 // screen that mounts Celebrate must be one of the listed moments.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -84,7 +85,21 @@ test('a homework project handed in on time is celebrated, after the server accep
   assert.doesNotMatch(src.slice(src.indexOf('} catch (e) {', fire), src.indexOf('} finally {', fire)), /setCelebrate\(true\)/);
 });
 
-test('every screen that mounts Celebrate is one of the five moments', () => {
+test('finishing the last Academy lesson is celebrated once, on the crossing, never on opening a finished course', () => {
+  const src = read('app', 'academy', '[id].tsx');
+  assert.match(src, /<Celebrate\b/);
+  assert.match(src, /academyCelebrate/);
+  const calls = [...src.matchAll(/setCelebrate\(true\)/g)];
+  assert.equal(calls.length, 1, 'exactly one place starts the Academy celebration');
+  assert.match(src, /const crossed = await markDone\(lesson\.id\);\s*if \(crossed\) setCelebrate\(true\)/);
+  // The crossing is the pure `academyCrossing` (services/academy.ts, its cases in academy.test.ts),
+  // decided before the write; the hook returns exactly that.
+  const hook = read('hooks', 'useAcademy.ts');
+  assert.match(hook, /const crossed = academyCrossing\(before, lessonId\);/);
+  assert.match(hook, /return crossed;/);
+});
+
+test('every screen that mounts Celebrate is one of the six moments', () => {
   const MOMENTS = [
     'app/take/[code].tsx',
     'components/publicGames/GameShell.tsx',
@@ -92,6 +107,8 @@ test('every screen that mounts Celebrate is one of the five moments', () => {
     'app/(tabs)/index.tsx',
     'components/today/PhoneToday.tsx',
     'app/homework-project/[id].tsx',
+    // The sixth (2026-12-03): the last lesson of «أكاديمية إقرأ».
+    'app/academy/[id].tsx',
   ];
   const mounts: string[] = [];
   const walk = (dir: string) => {

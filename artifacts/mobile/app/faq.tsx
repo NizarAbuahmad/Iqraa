@@ -33,6 +33,7 @@ import * as Haptics from 'expo-haptics';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
 import { HelpVideoShelf } from '@/components/help/HelpVideoShelf';
+import { isTeacherRole, useAuth } from '@/context/AuthContext';
 import { goBack } from '@/services/navigation';
 import { IQRA_CHAT_ENABLED } from '@/services/features';
 import {
@@ -64,6 +65,7 @@ export default function FaqScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { t, isRTL } = useLanguage();
+  const { user } = useAuth();
   // The first question is open on arrival, so the screen shows an answer rather
   // than a list of closed rows that all look like buttons.
   const [open, setOpen] = useState<string | null>('faqQ1');
@@ -235,6 +237,18 @@ export default function FaqScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.column}>
+          {/* A teacher new to the app is better served by the course than by a list of answers. */}
+          {isTeacherRole(user?.role) ? (
+            <Pressable
+              onPress={() => router.push('/academy' as never)}
+              accessibilityRole="link"
+              style={[styles.academyLink, { flexDirection: rowDir, backgroundColor: colors.card, borderColor: colors.border }]}
+            >
+              <Ionicons name="school-outline" size={20} color={colors.primary} />
+              <Text style={[styles.academyLinkText, { color: colors.foreground, textAlign: align }]}>{t('academyHelpLink')}</Text>
+              <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={16} color={colors.mutedForeground} />
+            </Pressable>
+          ) : null}
           <HelpVideoShelf query={query} />
           <View
             style={[
@@ -435,6 +449,8 @@ const styles = StyleSheet.create({
   body: { padding: 16 },
   // Matches the chat column so the page does not sprawl on a desktop browser.
   column: { width: '100%', maxWidth: 760, alignSelf: 'center' },
+  academyLink: { alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 16, paddingHorizontal: 16, minHeight: 52, marginBottom: 16 },
+  academyLinkText: { flex: 1, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 },
 
   search: {
     alignItems: 'center',
