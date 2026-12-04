@@ -13,7 +13,8 @@ import { buildLessonStyleBlueprint } from '@/services/ai/lessonPlanBlueprints.ts
 import type { LessonStyleContext } from '@/services/ai/lessonPlanTypes.ts';
 import { LESSON_BLEND_IDS, BLEND_SEQUENCE } from '@workspace/lesson-style';
 import { buildRevisionPlan } from '@/services/ai/lessonPlanRevision.ts';
-import { revisionPhrase, revisionUnits, type ScopeSelection } from '@/services/revisionScope.ts';
+import { revisionPhrase, revisionUnits } from '@/services/revisionScope.ts';
+import type { ScopeSelection } from '@/services/scopeSelection.ts';
 import { KB_LESSONS, getBookForLesson } from '@/services/knowledgeBase.ts';
 import { aiService } from '@/services/ai/generators.ts';
 import type { AIRequest, LessonPlanOutput } from '@/services/ai/AIService.ts';
