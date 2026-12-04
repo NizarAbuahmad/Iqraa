@@ -74,11 +74,18 @@ export function StudentReportSections({
   classId,
   studentId,
   onReport,
+  onExport,
 }: {
   classId: string;
   studentId: string;
-  /** The report on screen, or null while it loads or failed (PR 3's PDF button). */
+  /** The report on screen, or null while it loads or failed. */
   onReport?: (report: StudentReport | null, semester: Semester) => void;
+  /**
+   * Prints the report on screen as a PDF. The button shows only once the
+   * selected semester's report has loaded; it prints the SAVED note, so an
+   * unsaved draft gets a hint beside it. A rejection shows an error here.
+   */
+  onExport?: (report: StudentReport) => Promise<void>;
 }) {
   const colors = useColors();
   const surface = useSurface();
@@ -97,6 +104,10 @@ export function StudentReportSections({
   const [note, setNote] = useState('');
   const [savingNote, setSavingNote] = useState(false);
   const [openLesson, setOpenLesson] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [exportFailed, setExportFailed] = useState(false);
+  // State lands a render late; a second tap in the same frame must not print twice.
+  const exportBusy = useRef(false);
 
   const [gate] = useState(createLatestGate);
   const [ratingLanes] = useState(() => createSaveLanes<SkillLevel | null>());
@@ -114,6 +125,7 @@ export function StudentReportSections({
     setLoading(true);
     setLoadFailed(false);
     setSaveError(null);
+    setExportFailed(false);
     setSavingNote(false);
     // Saves still in flight belong to the screen being replaced: they finish,
     // but never write into this one; and the load reads them back.
@@ -186,6 +198,21 @@ export function StudentReportSections({
     });
   };
 
+  const exportPdf = async () => {
+    if (!current || !onExport || exportBusy.current) return;
+    exportBusy.current = true;
+    setExporting(true);
+    setExportFailed(false);
+    try {
+      await onExport(current);
+    } catch {
+      setExportFailed(true);
+    } finally {
+      exportBusy.current = false;
+      setExporting(false);
+    }
+  };
+
   const levelWord = (k: LevelName | null) => (k ? LEVEL_LABEL[k][isAr ? 'ar' : 'en'] : '—');
   const dateLabel = (iso: string) => formatListDate(iso, isAr ? 'ar' : 'en') ?? iso.slice(0, 10);
   const competencyLabel = (key: string) =>
@@ -245,6 +272,41 @@ export function StudentReportSections({
           );
         })}
       </View>
+
+      {current && onExport ? (
+        <View style={{ gap: SPACE.xs }}>
+          <View style={[styles.line, { flexDirection: row }]}>
+            <PressableScale
+              onPress={() => void exportPdf()}
+              disabled={exporting}
+              accessibilityRole="button"
+              aria-disabled={exporting}
+              aria-busy={exporting}
+              style={[styles.save, styles.exportButton, { flexDirection: row, backgroundColor: colors.primary, opacity: exporting ? 0.6 : 1 }]}
+            >
+              {exporting ? (
+                <ActivityIndicator size="small" color={colors.primaryForeground} />
+              ) : (
+                <Ionicons name="document-outline" size={ICON.md} color={colors.primaryForeground} />
+              )}
+              <Text style={{ color: colors.primaryForeground, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.label }}>
+                {t('reportExportPdf')}
+              </Text>
+            </PressableScale>
+            {noteChanged ? (
+              <Text style={[styles.hint, { color: colors.mutedForeground, flex: 1, textAlign: align }]}>
+                {t('reportExportNoteUnsaved')}
+              </Text>
+            ) : null}
+          </View>
+          {exportFailed ? (
+            <View accessibilityRole="alert" style={[styles.line, { flexDirection: row }]}>
+              <Ionicons name="alert-circle" size={ICON.md} color={colors.destructive} />
+              <Text style={[styles.body, { color: colors.destructive, flex: 1, textAlign: align }]}>{t('reportExportFailed')}</Text>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
 
       {loadFailed ? <LoadError message={t('reportLoadFailed')} onRetry={() => void load()} /> : null}
       {saveError ? (
@@ -522,4 +584,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  exportButton: { gap: SPACE.sm },
 });
