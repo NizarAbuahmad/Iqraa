@@ -21,10 +21,13 @@ math answer keys (`artifacts/math-verifier`), RTL/Arabic-first UX.
 
 Checked 2026-10-22:
 
-- **API** `iqraa-api` (Cloud Run, europe-west1, project `iqraa-auth-507315`): commit `e5d65ee` (the
-  math-practice import-cycle fix, #1593, on top of homework instant feedback, #1594), deployed by Deploy run 1064
-  on 2026-12-04, whose «Verify the deployed commit» step passed. Not read from `/api/healthz/version` by hand (the
-  host was not reachable from the session that wrote this); the revision name and the traffic split were not read.
+- **API** `iqraa-api` (Cloud Run, europe-west1, project `iqraa-auth-507315`): commit `700cef6` (student
+  report, API part, #1597), deployed by Deploy run 1068 on 2026-12-04, whose «Verify the deployed commit» step
+  passed. Not read from `/api/healthz/version` by hand (the host was not reachable from the session that wrote
+  this); the revision name and the traffic split were not read. **The same run's web job failed** («Pages only
+  supports files up to 25 MiB in size», five attempts): the site stays on the previous commit, and every later
+  web deploy will fail the same way until the main web JS bundle shrinks (it was 24.7 MiB in a local build hours
+  before).
 - **Site assistant «اسأل إقرأ»** (checked 2026-10-26 by command): `POST /api/site/ask` is live
   and the widget is on `www.iqrra.com` (`Site_Iqra`). The three starter questions are answered from
   fixed answers (`source: "curated"`); anything else goes to the AI path, capped by
