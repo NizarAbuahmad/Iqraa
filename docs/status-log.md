@@ -62,6 +62,56 @@ Design: `docs/superpowers/specs/2026-11-27-physics-figure-notes-design.md`; plan
   panel letters are off by one; `p039c-v2`'s caption and left panel are cropped; `p060-v2` shows another figure's caption;
   `p067b` and `p067c-v2` duplicate cup (أ); the axis titles of `p072-v2` and `p101b` are cropped.
 
+## «أكاديمية إقرأ» — an in-app academy for teachers — 2026-12-03
+
+Teachers had help in four scattered places (the help centre, the first-run tour, «ما الجديد», the chat's
+"how do I…" answers), none of which teaches the tools as a course. The Academy is that course: 14 short lessons in
+five tracks (ابدأ هنا · حضّر درسك · قيّم طلبتك · تواصل مع الطلبة والأهل · استخدم إقرأ بذكاء), each a summary,
+3–5 steps, 1–3 tips and a «جرّبها الآن» button that opens the real tool on the teacher's current lesson. Teachers
+only; pure JS, ships over the air; no server or schema change beyond one usage-area name. Spec:
+`docs/superpowers/specs/2026-12-03-iqrra-academy-design.md`.
+
+**What changed.**
+- Content model `services/academy.ts` (lesson ids are progress and analytics keys — never rename one); strings
+  in `i18n.ts`, both languages. Each Arabic lesson block names the chat `how*` answers or CLAUDE.md section it
+  follows, and every «»-quoted label is the app's own string.
+- Screens `app/academy/index.tsx` (tracks, progress bar, ticks) and `app/academy/[id].tsx` (lesson page).
+  `/academy` is not in `NON_TEACHER_ROUTES`, so students and parents are bounced like any teacher route.
+- «جرّبها الآن» opens a tool with `toolParamsFor` (new, `services/lessonPrep.ts`), lifted out of
+  `useTodayLesson`'s `toolParams` memo so both use it: picker indices from `lessonPickerParams` /
+  `scopePickerParams` plus `lessonId` — never a bare `topic`. The active lesson follows the tabs layout's rule
+  (today's pick, else the scheduled lesson, else the assignment default).
+- Progress per account on the device (`@iqra_academy_done_v1:<id>`, `academyStorage.ts`). An unreadable store
+  fails closed: the Today card stays quiet, the screens show no progress (they do not claim a finished course),
+  and a tick writes nothing over a list it could not read. A lesson is marked done by «تمّ» or by «جرّبها الآن»,
+  once per tap (a second tap while saving is ignored). «جرّبها الآن» on the Today lesson pops back to the tabs
+  (`dismissTo`) rather than pushing a second Today.
+- Entry points: a teacher-only Profile row; a dismissible «الدرس التالي في الأكاديمية» card on the phone's Today
+  (`components/academy/AcademyNextCard.tsx`, hidden while the tour runs, `@iqra_academy_card_off_v1:<id>`); a link
+  at the top of the help centre; a `WHATS_NEW` entry `academy` (teachers, `/academy`).
+- `Celebrate` fires once, on the crossing into "all lessons done" — the sixth moment in
+  `celebrateMoments.test.ts` (CLAUDE.md and the celebrations spec now count six). The rule is the pure
+  `academyCrossing`, unit-tested: never before the store is read, never on an unreadable store, never for a lesson
+  already done.
+- Usage area `academy` appended in the app and the API (`usageAreas.ts` both) and named in `adminInsights.ts`.
+  This one-line API change means the merge deploys the API too.
+- Analytics: `academy_lesson_opened`, `academy_try_it`, `academy_lesson_done`, `academy_card_closed` (lesson id
+  only); a video opened from a lesson is `help_video_opened` with `surface: 'academy'`.
+
+**Verified.** `academy.test.ts` pins: unique ids, every track filled and in order, 3–5 steps / 1–3 tips, every key
+in both languages and used once, no emoji, no quoted «اقرأ» or Latin "Iqraa", one look (`concept` xor `icon`) with
+a tool lesson in its tool's colour, one target (`toolId` xor `route`), every tool visible in the catalog, every
+route a real screen, every `videoId` in `HELP_VIDEOS`, progress and next-lesson edge cases, `academyTryHref`
+carrying `lessonId` and indices, `/academy` teacher-only, and that Profile and Today mount the entry points.
+Root typecheck; API build + 3137 tests; the mobile suite. The Arabic copy went through a native-copy review pass
+(calques, two grammar slips, a "two minutes" claim the 2–3-minute lessons did not keep).
+
+**Not verified.** Not opened in a browser or on a phone in this change (layout, RTL, dark mode, the celebration,
+«جرّبها الآن» landing on a chemistry lesson's own grade and subject). The lesson copy follows the app's checked
+help answers but was not read by a teacher against every screen; when a screen's label changes, the Academy's
+quote of it does not fail any test. The desktop workspace has no Academy card (Profile and the help centre reach
+it). The video shelf is still empty, so no lesson shows a video yet.
+
 ## Exam generation warnings in Arabic — 2026-11-27
 
 The review screen printed a generated exam's warnings exactly as the API sent them, and the API wrote every one in

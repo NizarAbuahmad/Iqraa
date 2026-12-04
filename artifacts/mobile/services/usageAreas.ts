@@ -45,6 +45,8 @@ export const USAGE_AREAS = [
   // Split out of `classroom` on 2026-11-20. Minutes before that day are still under
   // `classroom`, which is why the list is appended to and `classroom` is not renamed.
   'whiteboard',
+  // «أكاديمية إقرأ» (app/academy), since 2026-12-03.
+  'academy',
 ] as const;
 
 export type UsageArea = (typeof USAGE_AREAS)[number];
@@ -83,6 +85,7 @@ const TOP: Record<string, UsageArea> = {
   'add-email': 'profile',
   'delete-account': 'profile',
   'admin': 'admin',
+  'academy': 'academy',
 };
 
 const GENERATORS: Record<string, UsageArea> = {

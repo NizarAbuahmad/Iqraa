@@ -153,6 +153,25 @@ export function scopePickerParams(
 }
 
 /**
+ * Route params that open a generator on Today's lesson: its picker positions,
+ * its title, and its id (a title does not identify a lesson — Slides reads the
+ * id). Today's prep board and quick tools send these, and so does the Academy's
+ * «جرّبها الآن», so a tool opened from either is on the same lesson.
+ *
+ * `null`, or a lesson with neither a known id nor a known grade/subject, sends
+ * only what it has; with no lesson at all the screen keeps its own pickers.
+ */
+export function toolParamsFor(
+  active: { topic: string; lessonId: string | null; gradeId?: string | null; subjectId?: string | null } | null,
+  lang: 'ar' | 'en',
+): Record<string, string> {
+  if (!active) return {};
+  const idx = lessonPickerParams(active.lessonId, lang) ?? scopePickerParams(active.gradeId, active.subjectId);
+  const lessonId: Record<string, string> = idx && active.lessonId ? { lessonId: active.lessonId } : {};
+  return { ...(active.topic ? { topic: active.topic } : {}), ...(idx ?? {}), ...lessonId };
+}
+
+/**
  * Route params that open a generator on the teacher's current lesson — the
  * tools tab's prefill.
  *
