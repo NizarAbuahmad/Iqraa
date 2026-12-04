@@ -17,6 +17,9 @@ import assert from 'node:assert/strict';
 
 import { aiService } from '../ai/generators.ts';
 import { LESSON_STYLE_IDS } from '../ai/lessonPlanBlueprints.ts';
+import { LESSON_BLEND_IDS } from '@workspace/lesson-style';
+
+const ALL_STYLES = [...LESSON_STYLE_IDS, ...LESSON_BLEND_IDS];
 import { KB_LESSONS, getBookForLesson } from '../knowledgeBase.ts';
 import type { AIRequest, LessonPlanOutput } from '../ai/AIService.ts';
 import { FIRST_PERSON, imperativesIn, norm } from './teacherVoiceCheck.ts';
@@ -77,7 +80,7 @@ describe('the teacher column is in the teacher’s first-person voice', () => {
   });
 
   for (const l of lessons) {
-    for (const style of LESSON_STYLE_IDS) {
+    for (const style of ALL_STYLES) {
       it(`${l.subjectId} · ${style}`, async () => {
         // The intro and closure are drawn with `pick()`, so draw several.
         for (let i = 0; i < 6; i++) assertTeacherVoice(await planFor(l, style), `${l.subjectId}/${style}`);
@@ -87,7 +90,7 @@ describe('the teacher column is in the teacher’s first-person voice', () => {
 
   it('a document-grounded plan is in the same voice', async () => {
     const l = lessons[0];
-    for (const style of LESSON_STYLE_IDS) {
+    for (const style of ALL_STYLES) {
       assertTeacherVoice(await planFor(l, style, { additionalContext: DOC_BLOCK }), `doc/${style}`);
     }
   });

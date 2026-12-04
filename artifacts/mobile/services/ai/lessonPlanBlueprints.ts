@@ -37,12 +37,8 @@ import {
 } from './lessonPlanTypes.ts';
 import { arPrefixed } from './lessonPlanKinds.ts';
 
-export const LESSON_STYLE_IDS = ['direct', 'inquiry', 'collaborative'] as const;
-export type LessonStyleId = typeof LESSON_STYLE_IDS[number];
-
-export function isLessonStyleId(v: unknown): v is LessonStyleId {
-  return typeof v === 'string' && (LESSON_STYLE_IDS as readonly string[]).includes(v);
-}
+import { BLEND_SEQUENCE, isLessonBlendId, isLessonStyleId, type LessonBlendId, type LessonStyleId } from '@workspace/lesson-style';
+export { LESSON_STYLE_IDS, isLessonStyleId, type LessonStyleId } from '@workspace/lesson-style';
 
 export type { LessonDocContext, LessonStyleBlueprint, LessonStyleContext } from './lessonPlanTypes.ts';
 export { lessonKindFor } from './lessonPlanKinds.ts';
@@ -109,11 +105,16 @@ function inquiryAr(ctx: LessonStyleContext): LessonStyleBlueprint {
   };
 }
 
-function collaborativeAr(ctx: LessonStyleContext): LessonStyleBlueprint {
+/** The four task cards of a collaborative activity — one per member of a group of four. */
+function collabCardsAr(ctx: LessonStyleContext): string {
   const cs = concepts(ctx, 4);
-  const cards = cs.length >= 2
+  return cs.length >= 2
     ? cs.map((c, i) => `   بطاقة ${i + 1}: «${c}»`).join('\n')
     : `   بطاقة 1: تعريف ${ctx.topic} بمثال\n   بطاقة 2: خطوات التطبيق\n   بطاقة 3: خطأ شائع وكيف نتجنّبه\n   بطاقة 4: ربط الموضوع بموقف حياتي`;
+}
+
+function collaborativeAr(ctx: LessonStyleContext): LessonStyleBlueprint {
+  const cards = collabCardsAr(ctx);
   return {
     materials: ['بطاقات مهمة مختلفة لكل مجموعة (مرقّمة 1–4)', 'لوح إجابة واحد لكل مجموعة', 'أقلام ملوّنة وشريط لاصق', 'كيس أرقام للمساءلة العشوائية', 'ورقة تقييم فردية قصيرة'],
     mainActivity: `(${phaseMinutes(ctx, 0.3)}) – تعلّم تعاوني (مجموعات 3-4)${fromDoc(ctx)}:\n\n1. سأوزّع على كل مجموعة أربع بطاقات مهمة **مختلفة**، بطاقة لكل فرد:\n${cards}\n2. يتقن كل فرد بطاقته ثم يشرحها لمجموعته (90 ثانية لكل فرد).\n3. تكتب المجموعة إجابة واحدة كاملة على اللوح — ولن أقبل إجابة ينقصها جزء.\n4. تعرض مجموعتان أو ثلاث، وسألخّص وأصحّح.`,
@@ -153,11 +154,15 @@ function inquiryEn(ctx: LessonStyleContext): LessonStyleBlueprint {
   };
 }
 
-function collaborativeEn(ctx: LessonStyleContext): LessonStyleBlueprint {
+function collabCardsEn(ctx: LessonStyleContext): string {
   const cs = concepts(ctx, 4);
-  const cards = cs.length >= 2
+  return cs.length >= 2
     ? cs.map((c, i) => `   Card ${i + 1}: "${c}"`).join('\n')
     : `   Card 1: define ${ctx.topic} with an example\n   Card 2: the steps to apply it\n   Card 3: a common error and how to avoid it\n   Card 4: link it to a real situation`;
+}
+
+function collaborativeEn(ctx: LessonStyleContext): LessonStyleBlueprint {
+  const cards = collabCardsEn(ctx);
   return {
     materials: ['Four different task cards per group (numbered 1–4)', 'One answer board per group', 'Coloured markers and tape', 'Number draw for random accountability', 'Short individual assessment sheet'],
     mainActivity: `(${phaseMinutes(ctx, 0.3)}) – Collaborative learning, groups of 3-4${fromDoc(ctx)}:\n\n1. Each group takes four **different** task cards, one per member:\n${cards}\n2. Each member masters their card, then teaches it to the group (90 seconds each).\n3. The group writes one complete answer on its board — an answer missing a part is not accepted.\n4. Two or three groups present; the teacher summarises and corrects.`,
@@ -166,6 +171,52 @@ function collaborativeEn(ctx: LessonStyleContext): LessonStyleBlueprint {
     assessment: `Grade the group on the sheet of the student whose number was drawn, not on its strongest member.\nFormative: scan the boards for a card that is consistently weak — that is the one to re-teach to the whole class.\nParticipation note: record who taught and who only listened, and act on it in the next card allocation.`,
     differentiation: `Hand out the cards deliberately, not at random: the shortest card to a student who needs support — they still own a real part their group depends on.\nStretch: the card requiring two concepts to be linked, or writing an exam question covering all four cards at once.\nThe principle: interdependence means every member holds an indispensable part — not one working while three watch.`,
   };
+}
+
+// ─── Blends ──────────────────────────────────────────────────────────────────
+
+/** «From conjecture to rule»: the teacher consolidates what the groups explored, then a shared example. */
+function discoverConsolidateGuided(ctx: LessonStyleContext): string {
+  const minutes = phaseMinutes(ctx, 0.22);
+  if (ctx.lang === 'ar') {
+    return `(${minutes}) – من التخمين إلى القاعدة:\n\n• سأعرض تخمينات المجموعات جنبًا إلى جنب وأسأل: «ما الذي يتفق فيه تخمينان؟ وأين يختلفان؟»\n• وسأقدّم حالة واحدة مصمّمة لتكسر تخمينًا شائعًا، وأدع المجموعة تعدّله بنفسها.\n• بعد أن يستقر الصف على صياغة، سأكتبها على السبورة وأسمّيها بالمصطلح (${term(ctx)}) — فالتسمية تأتي بعد الاستكشاف لا قبله.\n• ثم نحلّ معًا مثالًا واحدًا بهذه الصياغة، والطلبة يوجّهون كل خطوة: «ماذا نفعل أولًا؟ ولماذا هذه الخطوة صحيحة؟»\n• وسأصحّح المفاهيم الخاطئة فور ظهورها.`;
+  }
+  return `(${minutes}) – From conjecture to rule:\n\n• Post the groups' conjectures side by side and ask: "What do two of these agree on? Where do they differ?"\n• Offer one case built to break a common conjecture, and let the group revise it themselves.\n• Once the class settles on a wording, write it up and attach the formal term (${term(ctx)}) — naming comes after the exploring, not before.\n• Work one shared example with that wording, students directing each step: "What do we do first? Why is that step legal?"\n• Correct misconceptions the moment they surface.`;
+}
+
+/** Groups work on what was just taught, then critique each other's boards. */
+function teachCollaborateGuided(ctx: LessonStyleContext): string {
+  const minutes = phaseMinutes(ctx, 0.22);
+  if (ctx.lang === 'ar') {
+    return `(${minutes}) – تعلّم تعاوني بعد الشرح (مجموعات 3-4):\n\n1. سأوزّع على كل مجموعة أربع بطاقات مهمة **مختلفة** حول ما شرحناه للتو، بطاقة لكل فرد:\n${collabCardsAr(ctx)}\n2. يتقن كل فرد بطاقته ثم يشرحها لمجموعته (60 ثانية لكل فرد).\n3. تكتب المجموعة إجابة واحدة كاملة على اللوح — ولن أقبل إجابة ينقصها جزء.\n4. تتبادل كل مجموعتين لوحيهما وتكتبان على ورقة منفصلة: نقطة قوية واحدة، وسؤالًا واحدًا حقيقيًا، وتردّ كل مجموعة على سؤال الأخرى أمام الصف.\n5. دوري هنا إدارة الحوار لا تقديم الإجابة، وسأسأل: «هل أقنعك ردّهم؟ لماذا؟»`;
+  }
+  return `(${minutes}) – Collaborative learning after the explanation (groups of 3-4):\n\n1. Give each group four **different** task cards on what was just taught, one per member:\n${collabCardsEn(ctx)}\n2. Each member masters their card, then teaches it to the group (60 seconds each).\n3. The group writes one complete answer on its board — an answer missing a part is not accepted.\n4. Groups swap boards in pairs and write on a separate sheet one genuine strength and one genuine question; each group answers the other's question in front of the class.\n5. Your job here is to run the exchange, not to supply the answer: "Did their reply convince you? Why?"`;
+}
+
+const unique = (xs: string[]): string[] => [...new Set(xs)];
+
+/**
+ * A blend runs one style, then the other. Main activity is the first style's;
+ * independent practice, assessment and differentiation are the second's (the
+ * style that owns the independent phase owns how it is judged); the guided
+ * phase is written for the blend, because it is where the hand-over happens.
+ *
+ * Built from variant 0 on purpose: variant 1 of collaborative is «one rich
+ * task, fixed roles», which has no four cards for this blend to lean on.
+ */
+function blend(id: LessonBlendId, ctx: LessonStyleContext): LessonStyleBlueprint {
+  const base: LessonStyleContext = { ...ctx, variant: 0 };
+  const [first, second] = BLEND_SEQUENCE[id];
+  const a = buildLessonStyleBlueprint(first, base);
+  const b = buildLessonStyleBlueprint(second, base);
+  return forKind({
+    materials: unique([...a.materials, ...b.materials]),
+    mainActivity: a.mainActivity,
+    guidedPractice: id === 'discover-consolidate' ? discoverConsolidateGuided(base) : teachCollaborateGuided(base),
+    independentPractice: b.independentPractice,
+    assessment: b.assessment,
+    differentiation: b.differentiation,
+  }, ctx);
 }
 
 // ─── Registry ────────────────────────────────────────────────────────────────
@@ -183,7 +234,7 @@ const VARIANT_1: Record<Lang, Record<LessonStyleId, (ctx: LessonStyleContext) =>
 };
 
 /**
- * Phases for one teaching style.
+ * Phases for one teaching style, or for one of the two blends.
  *
  * Unknown styles fall back to `direct` rather than throwing — with live AI a
  * request can name a style the picker never offered, and direct instruction is
@@ -193,6 +244,7 @@ export function buildLessonStyleBlueprint(
   style: string,
   ctx: LessonStyleContext,
 ): LessonStyleBlueprint {
+  if (isLessonBlendId(style)) return blend(style, ctx);
   const key: LessonStyleId = isLessonStyleId(style) ? style : 'direct';
   // The alternative wording a regenerate may ask for, in either language.
   // Variant 0 (what every first generation gets) never reaches it.
