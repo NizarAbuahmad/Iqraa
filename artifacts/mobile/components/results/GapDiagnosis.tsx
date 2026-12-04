@@ -48,8 +48,19 @@ export function GapDiagnosis({
 
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [errorKey, setErrorKey] = useState<'aiQuotaSpent' | 'diagFailed' | null>(null);
-  const [result, setResult] = useState<DiagnosisResult | null>(null);
+  // Kept with the tally signature it was made from: an AI card or error is
+  // dropped the moment this objective's counts change (a re-marked paper).
+  const sig = JSON.stringify(
+    (tallies ?? []).map(q => [q.questionId, q.sat, q.unanswered, q.options.map(o => o.count)]),
+  );
+  const [made, setMade] = useState<{
+    sig: string;
+    result: DiagnosisResult | null;
+    errorKey: 'aiQuotaSpent' | 'diagFailed' | null;
+  } | null>(null);
+  const fresh = made && made.sig === sig ? made : null;
+  const result = fresh?.result ?? null;
+  const errorKey = fresh?.errorKey ?? null;
 
   if (state === 'hidden' || !tallies) return null;
 
@@ -60,15 +71,14 @@ export function GapDiagnosis({
 
   const run = async () => {
     setBusy(true);
-    setErrorKey(null);
+    setMade(null);
+    const startedSig = sig;
     try {
       const out = await diagnoseObjective(evaluationId, objectiveId, lang === 'en' ? 'en' : 'ar');
-      setResult(out);
-      if (out.status === 'unavailable' && (out.reason === 'failed' || out.reason === 'bad_reply')) {
-        setErrorKey('diagFailed');
-      }
+      const failed = out.status === 'unavailable' && (out.reason === 'failed' || out.reason === 'bad_reply');
+      setMade({ sig: startedSig, result: out, errorKey: failed ? 'diagFailed' : null });
     } catch (err) {
-      setErrorKey(diagnosisErrorKey(err));
+      setMade({ sig: startedSig, result: null, errorKey: diagnosisErrorKey(err) });
     } finally {
       setBusy(false);
     }
@@ -134,7 +144,7 @@ export function GapDiagnosis({
                         {b.count}
                       </Text>
                     </View>
-                    <View style={{ height: 6, borderRadius: RADIUS.xs, backgroundColor: colors.muted, overflow: 'hidden' }}>
+                    <View style={{ flexDirection: rowDir, height: 6, borderRadius: RADIUS.xs, backgroundColor: colors.muted, overflow: 'hidden' }}>
                       <View
                         style={{
                           height: '100%',
@@ -208,6 +218,9 @@ export function GapDiagnosis({
               onPress={() => { void run(); }}
               disabled={busy}
               accessibilityRole="button"
+              accessibilityLabel={t('diagButton')}
+              aria-busy={busy}
+              aria-disabled={busy}
               style={{
                 alignSelf: 'flex-start',
                 flexDirection: rowDir,
