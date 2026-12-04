@@ -1,0 +1,148 @@
+{
+  "routines": [
+    {
+      "id": "find-ai-mistake",
+      "skill": "check-ai",
+      "minutes": 10,
+      "group": "pairs",
+      "titleAr": "اكتشف خطأ الذكاء الاصطناعي",
+      "titleEn": "Find the AI's mistake",
+      "purposeAr": "يقرأ الطلاب حلًّا مرتّبًا يبدو واثقًا، فيجدون فيه الخطأ الوحيد ويصححونه.",
+      "purposeEn": "Students read a neat, confident-looking solution, find its one mistake and fix it.",
+      "whyNowAr": "الذكاء الاصطناعي يكتب حلولًا مرتّبة وواثقة حتى حين تكون خاطئة. الطالب الذي يتحقق من كل خطوة لا تخدعه الثقة.",
+      "whyNowEn": "AI writes neat, confident solutions even when they are wrong. A student who checks every step is not fooled by confidence.",
+      "stepsAr": [
+        "سأعرض المسألة والحل على اللوح، وأقرأ المسألة مع الطلاب.",
+        "سأطلب من كل زوج أن يفحص الخطوات واحدة واحدة، ويضع إشارة عند الخطوة الخاطئة.",
+        "سأسأل زوجين أو ثلاثة: أيّ خطوة؟ ولماذا؟",
+        "سأُظهر الإجابة، ثم نصحح الخطوة معًا ونكمل الحل."
+      ],
+      "stepsEn": [
+        "I will put the problem and solution on the board and read the problem with the class.",
+        "I will ask each pair to check the steps one by one and mark the wrong step.",
+        "I will ask two or three pairs: which step, and why?",
+        "I will show the answer, then we fix the step together and finish the solution."
+      ],
+      "sayAr": [
+        "«هذا الحل مكتوب بأسلوب يشبه الذكاء الاصطناعي، وفيه خطأ واحد فقط. من يجده أولًا؟»",
+        "«لا تكتفِ بأن الحل مرتّب: تحقّق من كل خطوة بنفسك.»"
+      ],
+      "sayEn": [
+        "“This solution is written the way an AI writes, and it has exactly one mistake. Who finds it first?”",
+        "“Neat is not the same as right: check every step yourself.”"
+      ],
+      "levelsAr": [
+        "يشعر أن في الحل خطأً لكنه لا يحدد مكانه.",
+        "يحدد الخطوة الخاطئة لكنه لا يشرح السبب.",
+        "يحدد الخطوة، ويشرح السبب، ويكتب التصحيح، ويتحقق من الجواب النهائي."
+      ],
+      "levelsEn": [
+        "Senses something is wrong but cannot say where.",
+        "Finds the wrong step but cannot explain why.",
+        "Finds the step, explains why, writes the fix and checks the final answer."
+      ],
+      "examples": [
+        {
+          "lessonId": "kbl-math-s1-nccd-u1_l4",
+          "subjectId": "mathematics",
+          "promptAr": "حلّ المعادلة: 2^(x+1) = 32",
+          "promptEn": "Solve: 2^(x+1) = 32",
+          "aiSolution": {
+            "stepsAr": [
+              "نكتب 32 قوةً للأساس 2: 32 = 2^5",
+              "إذن: 2^(x+1) = 2^5",
+              "الأساسان متساويان، فالأسّان متساويان: x + 1 = 5",
+              "إذن: x = 6"
+            ],
+            "stepsEn": [
+              "Write 32 as a power of 2: 32 = 2^5",
+              "So: 2^(x+1) = 2^5",
+              "Equal bases, so equal exponents: x + 1 = 5",
+              "So: x = 6"
+            ],
+            "wrongStep": 3,
+            "fixAr": "x = 5 - 1 = 4",
+            "fixEn": "x = 5 - 1 = 4"
+          },
+          "answerAr": "الخطأ في الخطوة 4: من x + 1 = 5 نطرح 1 من الطرفين، لكن الحل أضاف 1. الصحيح x = 4، والتحقق: 2^(4+1) = 2^5 = 32.",
+          "answerEn": "The mistake is in step 4: from x + 1 = 5 we subtract 1 from both sides, but the solution added 1. The answer is x = 4. Check: 2^(4+1) = 2^5 = 32."
+        },
+        {
+          "lessonId": "kbl-math-s2-nccd-u6_l2",
+          "subjectId": "mathematics",
+          "promptAr": "إذا كان f(x) = x^3 - 4x فجد f'(2)",
+          "promptEn": "If f(x) = x^3 - 4x, find f'(2)",
+          "aiSolution": {
+            "stepsAr": [
+              "نشتق: f'(x) = 3x^2 - 4",
+              "نعوّض x = 2: f'(2) = 3(2)^2 - 4",
+              "نحسب: f'(2) = 36 - 4",
+              "إذن: f'(2) = 32"
+            ],
+            "stepsEn": [
+              "Differentiate: f'(x) = 3x^2 - 4",
+              "Substitute x = 2: f'(2) = 3(2)^2 - 4",
+              "Work it out: f'(2) = 36 - 4",
+              "So: f'(2) = 32"
+            ],
+            "wrongStep": 2,
+            "fixAr": "f'(2) = 3(4) - 4 = 12 - 4",
+            "fixEn": "f'(2) = 3(4) - 4 = 12 - 4"
+          },
+          "answerAr": "الخطأ في الخطوة 3: رُبِّع حاصل ضرب 3 في 2 بدل تربيع 2 وحده. الأسّ يُحسب قبل الضرب: 3(2)^2 = 3 × 4 = 12. والخطوة 4 خاطئة لأنها بُنيت على الخطوة 3. الجواب الصحيح f'(2) = 8.",
+          "answerEn": "The mistake is in step 3: it squared 3 × 2 instead of squaring 2 alone. Powers come before multiplication: 3(2)^2 = 3 × 4 = 12. Step 4 is wrong because it builds on step 3. The answer is f'(2) = 8."
+        },
+        {
+          "lessonId": "kbl-chem-s2-nccd-u4_l2",
+          "subjectId": "chemistry",
+          "promptAr": "كم مولًا في 36 غ من الماء H2O؟ (الكتل الذرية: H = 1 ، O = 16)",
+          "promptEn": "How many moles are in 36 g of water, H2O? (Atomic masses: H = 1, O = 16)",
+          "aiSolution": {
+            "stepsAr": [
+              "الكتل الذرية: H = 1 و O = 16",
+              "الكتلة المولية للماء: 1 + 16 = 17 غ/مول",
+              "عدد المولات = الكتلة ÷ الكتلة المولية = 36 ÷ 17",
+              "إذن عدد المولات ≈ 2.1 مول"
+            ],
+            "stepsEn": [
+              "Atomic masses: H = 1 and O = 16",
+              "Molar mass of water: 1 + 16 = 17 g/mol",
+              "Moles = mass ÷ molar mass = 36 ÷ 17",
+              "So moles ≈ 2.1 mol"
+            ],
+            "wrongStep": 1,
+            "fixAr": "الكتلة المولية للماء: 2 × 1 + 16 = 18 غ/مول",
+            "fixEn": "Molar mass of water: 2 × 1 + 16 = 18 g/mol"
+          },
+          "answerAr": "الخطأ في الخطوة 2: في جزيء الماء ذرّتا هيدروجين لا ذرة واحدة. الكتلة المولية 18 غ/مول، وعدد المولات = 36 ÷ 18 = 2 مول.",
+          "answerEn": "The mistake is in step 2: a water molecule has two hydrogen atoms, not one. The molar mass is 18 g/mol, so moles = 36 ÷ 18 = 2 mol."
+        },
+        {
+          "lessonId": "kbl-chem-s2-nccd-u4_l1",
+          "subjectId": "chemistry",
+          "promptAr": "وازن المعادلة: H2 + O2 → H2O",
+          "promptEn": "Balance the equation: H2 + O2 → H2O",
+          "aiSolution": {
+            "stepsAr": [
+              "نعدّ ذرات الأكسجين: 2 في المتفاعلات و1 في النواتج",
+              "نضع 2 أمام الماء: H2 + O2 → 2H2O",
+              "الآن عدد ذرات الأكسجين 2 في الطرفين",
+              "إذن المعادلة موزونة: H2 + O2 → 2H2O"
+            ],
+            "stepsEn": [
+              "Count oxygen atoms: 2 in the reactants, 1 in the products",
+              "Put 2 in front of water: H2 + O2 → 2H2O",
+              "Now there are 2 oxygen atoms on each side",
+              "So the equation is balanced: H2 + O2 → 2H2O"
+            ],
+            "wrongStep": 3,
+            "fixAr": "نضع 2 أمام الهيدروجين: 2H2 + O2 → 2H2O",
+            "fixEn": "Put 2 in front of hydrogen: 2H2 + O2 → 2H2O"
+          },
+          "answerAr": "الخطأ في الخطوة 4: الأكسجين موزون، لكن الهيدروجين ليس كذلك: ذرتان في المتفاعلات و4 ذرات في النواتج. المعادلة الموزونة: 2H2 + O2 → 2H2O.",
+          "answerEn": "The mistake is in step 4: oxygen balances, but hydrogen does not: 2 atoms in the reactants and 4 in the products. The balanced equation is 2H2 + O2 → 2H2O."
+        }
+      ]
+    }
+  ]
+}
