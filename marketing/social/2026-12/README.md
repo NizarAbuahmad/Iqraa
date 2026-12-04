@@ -93,27 +93,27 @@ Ids match the files in `out/` and the copy in [`captions.md`](./captions.md).
 | Day | Date | Post | Format | Feature shown | Status |
 | --- | --- | --- | --- | --- | --- |
 | **Week 1 — «مراجعة بلا سهر»** | | | | | |
-| Tue | 1 Dec | **R1** ورقة مراجعة جاهزة… مع مفتاح الإجابات | Reel 20 s | Library: ready maths sheets Gr. 1–9 | recording |
+| Tue | 1 Dec | **R1** ورقة مراجعة جاهزة… مع مفتاح الإجابات | Reel 20 s | Library: ready maths sheets Gr. 1–9 | ready |
 | Wed | 2 Dec | **C1** خطة مراجعة في أسبوعين | Carousel ×7 | Review method; each step has a tool | ready |
-| Thu | 3 Dec | **R2** اختبار قصير بنسختين | Reel 25 s | Quiz generator + student/teacher copy | recording |
+| Thu | 3 Dec | **R2** اختبار قصير بنسختين | Reel 25 s | Quiz generator + student/teacher copy | ready |
 | Sat | 5 Dec | **S1** «شو أكثر إشي بوخذ وقتك؟» | Static + story poll | Engagement | ready |
 | **Week 2 — «آخر أسبوع قبل الامتحانات»** | | | | | |
-| Sun | 6 Dec | **R3** يعرف أخطاءه فور التسليم | Reel 25 s | Instant feedback | recording |
+| Sun | 6 Dec | **R3** يعرف أخطاءه فور التسليم | Reel 25 s | Instant feedback | ready |
 | Tue | 8 Dec | **C2** ٥ أخطاء في أسئلة الامتحان | Carousel ×7 | Evaluations built on the lesson's outcomes | ready |
-| Thu | 10 Dec | **R4** أرسلها لزملائك برابط | Reel 20 s | Share any material by link | recording |
+| Thu | 10 Dec | **R4** أرسلها لزملائك برابط | Reel 20 s | Share any material by link | ready |
 | Sat | 12 Dec | **S2** الامتحانات تبدأ الثلاثاء — قائمة المعلم | Static | Checklist | ready |
 | **Week 3 — «أسبوع الامتحانات + يوم العربية»** | | | | | |
 | Mon | 14 Dec | **S3** إلى المعلم ليلة الامتحان | Quote card | Brand love | ready |
-| Wed | 16 Dec | **R5** حلّ المسألة على السبورة… وأرسلها للطلبة | Reel 25 s | Whiteboard + share link | recording |
+| Wed | 16 Dec | **R5** حلّ المسألة على السبورة… وأرسلها للطلبة | Reel 25 s | Whiteboard + share link | ready |
 | Fri | 18 Dec | **C3** يوم اللغة العربية: ٧ أخطاء إملائية شائعة | Carousel ×9 | «عربي أولًا» + spelling game | ready |
-| Fri | 18 Dec | **R6** لعبة «كيف تُكتب؟» | Reel 20 s | Spelling game (free, no account) | recording |
+| Fri | 18 Dec | **R6** لعبة «كيف تُكتب؟» | Reel 20 s | Spelling game (free, no account) | ready |
 | **Week 4 — «تصحيح أسرع، واستراحة»** | | | | | |
 | Mon | 21 Dec | **C4** ١٢٠ ورقة للتصحيح؟ | Carousel ×7 | Auto-marking, class scan, results board | ready |
-| Wed | 23 Dec | **R7** ألعاب للعطلة — مجانية وبلا حساب | Reel 20 s | `/play` hub | recording |
+| Wed | 23 Dec | **R7** ألعاب للعطلة — مجانية وبلا حساب | Reel 20 s | `/play` hub | ready |
 | Fri | 25 Dec | **S4** ميلاد مجيد | Static | Greeting | ready |
 | **Week 5 — «إقرأ في 2026»** | | | | | |
 | Mon | 28 Dec | **C5** إقرأ في 2026 | Carousel ×8 | Year recap | ready |
-| Wed | 30 Dec | **R8** قرارات المعلم لـ 2027 | Text reel 15 s | Brand | rendered here |
+| Wed | 30 Dec | **R8** قرارات المعلم لـ 2027 | Text reel 15 s | Brand | ready |
 | Thu | 31 Dec | **S5** أهلًا 2027 — الفصل الثاني نحضّره معك | Static | Semester 2 teaser (24 Jan) | ready |
 | **Reactive** | rain/snow day | **S6** عطلة؟ العبوا وتعلّموا | Static + story | `/play` | ready |
 
