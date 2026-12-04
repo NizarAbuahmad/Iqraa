@@ -46,6 +46,8 @@ const FILES = [
   { file: 'iqra_curriculum_g10_bio_sem2.json', gradeId: 'grade-10', subject: 'biology', semester: 2 },
   { file: 'iqra_curriculum_g10_earth_sem1.json', gradeId: 'grade-10', subject: 'earth-science', semester: 1 },
   { file: 'iqra_curriculum_g10_earth_sem2.json', gradeId: 'grade-10', subject: 'earth-science', semester: 2 },
+  { file: 'iqra_curriculum_g9_phys_sem1.json', gradeId: 'grade-9', subject: 'phys', semester: 1 },
+  { file: 'iqra_curriculum_g9_phys_sem2.json', gradeId: 'grade-9', subject: 'phys', semester: 2 },
   { file: 'iqra_curriculum_g5_science_sem1.json', gradeId: 'grade-5', subject: 'science', semester: 1 },
   { file: 'iqra_curriculum_g5_science_sem2.json', gradeId: 'grade-5', subject: 'science', semester: 2 },
 ] as const;
