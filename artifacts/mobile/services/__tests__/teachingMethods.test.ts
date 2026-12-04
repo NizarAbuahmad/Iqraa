@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  LESSON_STYLE_IDS, METHOD_GOALS, SESSION_MINUTES, TEACHING_METHODS, openTarget, suggestMethods, whyLine,
+  LESSON_STYLE_IDS, METHOD_GOALS, SESSION_MINUTES, TEACHING_METHODS, lessonIdFor, openTarget, suggestMethods, whyLine,
 } from '../teachingMethods.ts';
 import { ACTIVITY_TYPE_IDS } from '../../constants/activityType.ts';
 import { KB_LESSONS } from '../knowledgeBase.ts';
@@ -122,4 +122,15 @@ test('every method\'s copy exists in Arabic and English', () => {
       }
     }
   }
+});
+
+test('lessonIdFor: a carried id wins, a stored pick is used only for the same topic, else nothing', () => {
+  const pick = { topic: 'درس أ', lessonId: 'kb-1' };
+  assert.equal(lessonIdFor('kb-9', pick, 'درس أ'), 'kb-9');
+  assert.equal(lessonIdFor('kb-9', null, undefined), 'kb-9');
+  assert.equal(lessonIdFor(undefined, pick, 'درس أ'), 'kb-1');
+  assert.equal(lessonIdFor(undefined, pick, 'درس ب'), undefined);
+  assert.equal(lessonIdFor(undefined, pick, undefined), undefined);
+  assert.equal(lessonIdFor(undefined, null, 'درس أ'), undefined);
+  assert.equal(lessonIdFor(undefined, { topic: 'درس أ', lessonId: null }, 'درس أ'), undefined);
 });

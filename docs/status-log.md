@@ -26,12 +26,15 @@ PR #1587 (draft).
   `verifiedOn`. `suggestMethods(goal, minutes)`, `whyLine(lessonId, lang)`, `openTarget(method, base)`.
   Sessions are 25 or 45 minutes: 25 returns only direct instruction, 45 returns two or three.
 - Screen `app/ai-tools/teaching-methods.tsx`. The lesson is not picked on the screen: it arrives as
-  `lessonId`/`topic` route params (Tools tab, chat menu, lesson bar) and the screen shows the title, or says the
+  route params from the Tools tab (`topic` and picker positions, which carry no `lessonId`), so the screen reads the
+  id from the stored lesson pick, only when that pick's topic is the topic carried (`lessonIdFor`, unit-tested),
+  and passes it on to the generators, which read `lessonId` the same way. It shows the title, or says the
   suggestions are general when none came. The goal is a single-choice `ChipGroup` (default «مفهوم جديد»), the
   length a `SegmentedControl` (default 45). The «ابنِ الحصة بهذه الطريقة» button goes through `openTarget`, with
   the activity position derived from `ACTIVITY_TYPE_IDS` and the lesson style from the lesson-plan screen's own
   list. Teacher-only (not in `NON_TEACHER_ROUTES`).
-- Tool card on the Tools tab under «قبل الحصة» and in the chat "+" menu (`toolCatalog.ts`), a `CONCEPTS` entry
+- Tool card on the Tools tab under «قبل الحصة» (`toolCatalog.ts`; it is not in the chat "+" menu, which lists five
+  tools, and nothing on the lesson bar routes to it), a `CONCEPTS` entry
   (`bulb-outline`, #312E81), and a «ما الجديد» entry `teaching-methods` (teachers, dated 2026-12-04, `toolId` so
   the card wears «جديد»). Arabic and English strings in `i18n.ts`; the Arabic went through a copy-review pass
   (one calque fixed).
@@ -52,14 +55,18 @@ PR #1587 (draft).
   `e2e/serve.mjs`, driven by Playwright (chromium) as a fake teacher with every `/api` call stubbed, and the
   route opened directly. Default «مفهوم جديد» and 45 minutes gave 3 cards; 25 minutes gave 1; the source line
   rendered left-to-right; the jigsaw button opened the activity with «جماعي» selected; the direct-instruction
-  button opened the lesson plan with «التعليم المباشر» selected; with a real lesson id, «لماذا تناسب هذا الدرس»
-  quoted that lesson's first outcome. At 390px the four goal labels clipped in the `SegmentedControl`
+  button opened the lesson plan with «التعليم المباشر» selected; with a real lesson id, «لماذا تناسب هذا الدرس» (since relabelled
+  «من نتاجات الدرس», because the line is the lesson's own first outcome and is the same on every card)
+  quoted that lesson's first outcome, seen with a hand-made `lessonId` URL. At 390px the four goal labels clipped in the `SegmentedControl`
   («تطبيق وحل ...»); moving the goal to `ChipGroup` fixed it, and all four chips were seen complete on two rows
   at 390px, Arabic and English, light mode.
 
 **Not verified.**
-- No real sign-in and no real API: not reached through the Tools tab, the chat menu or the lesson bar, and the
-  generators it opens were not run against a real API.
+- No real sign-in and no real API: not reached through the Tools tab, and the generators it opens were not run
+  against a real API. Not in the chat menu and not reached from the lesson bar (there is no route to it there).
+- The outcome line depends on the stored lesson pick matching the topic the Tools tab carries; that path
+  (`loadLessonPick` then `lessonIdFor`) is unit-tested but was not seen in the browser, where the line was seen
+  only with a hand-made `lessonId` URL. A class context's `classId` is not forwarded.
 - Dark mode and desktop were not re-shot after the `ChipGroup` change (they were rendered, with 3 cards, before
   it, and only one of those shots was looked at by eye). The mobile suite was run on the final head.
 - No teacher has used it. The fit scores are our judgement, not a measurement.
@@ -87,6 +94,9 @@ at 25 minutes is explained.
 lesson cannot be picked inside the screen. Out-of-classroom forms (flipped, field, project-based) are not
 covered: they need a new activity format, which lives in two places. Three methods are a narrow library, and
 there is no method for 10-15 minute sessions. Nothing is stored (no favourites, no "which method I used").
+The guided-inquiry source (Kirschner, Sweller & Clark 2006) argues FOR guidance, so its card shows a citation that
+reads as against unguided discovery. The «ما الجديد» date 2026-12-04 must be moved to the real merge day if the
+merge slips (never the entry's id).
 
 ## «أكاديمية إقرأ» — an in-app academy for teachers — 2026-12-03
 

@@ -7,7 +7,7 @@
 Iqrra already builds lessons around proven methods (three teaching styles in the lesson plan, five activity
 types plus a warm-up, exit tickets, worked examples). But the **teacher picks** the style or type, and nothing
 says *why* one fits a lesson better than another, or where the method comes from. A teacher who does not know
-jigsaw from think-pair-share has no way to choose well, and never sees the evidence behind a method.
+jigsaw from guided inquiry has no way to choose well, and never sees the evidence behind a method.
 
 This tool recommends 1–3 methods for a lesson and a session goal, says why, names the source, and opens the
 existing generator already set to that method.
@@ -27,20 +27,23 @@ existing generator already set to that method.
 
 ## What the teacher sees
 
-A card «اقترح طريقة تدريس» on the Tools tab under «قبل الحصة» and in the chat "+" menu, opening
-`/ai-tools/teaching-methods` on the current lesson (`toolParamsFor`; the lesson travels as `lessonId`, never a
-title).
+A card «اقترح طريقة تدريس» on the Tools tab under «قبل الحصة», and the «ما الجديد» entry, opening
+`/ai-tools/teaching-methods`. It is not in the chat "+" menu (`CHAT_MENU_TOOLS` lists five tools only) and
+nothing on the lesson bar or Today routes to it. The Tools tab hands over `pickPrefillParams` (`topic`,
+`gradeIdx`, `subjectIdx`, no `lessonId`), so the screen takes the lesson id from the stored lesson pick, and only
+when that pick's topic is the topic carried (`lessonIdFor`; otherwise no id and no «من نتاجات الدرس» line). A
+class context's `classId` is not forwarded.
 
 The screen shows the lesson and has two controls:
 
 | Control | Options | Component |
 | --- | --- | --- |
-| Lesson | not a picker: it arrives as `lessonId`/`topic` route params from the Tools tab, the chat menu or the lesson bar. The screen shows the title, or a note that these are general suggestions when none was carried | none |
+| Lesson | not a picker: it arrives as `topic`/picker-index route params from the Tools tab (and `lessonId` when a caller sends one). The screen shows the title, or a note that these are general suggestions when none was carried | none |
 | Goal | مفهوم جديد · تدريب وإتقان · مراجعة واسترجاع · تطبيق وحل مشكلة | `ChipGroup` (`single`; four long labels clipped in a `SegmentedControl` at 390px) |
 | Length | 25 · 45 دقيقة | `SegmentedControl` |
 
-«اقترح» shows 1–3 cards (one at 25 minutes, 2–3 at 45). Each card has: the method's name; 3–4 lines of steps; **«لماذا تناسب هذا الدرس»** — one
-line quoting an official outcome (`objectives`) of the chosen lesson, or the lesson's own key concept when it has
+«اقترح» shows 1–3 cards (one at 25 minutes, 2–3 at 45). Each card has: the method's name; 3–4 lines of steps; **«من نتاجات الدرس»** — one
+line (the same on every card) quoting an official outcome (`objectives`) of the chosen lesson, or the lesson's own key concept when it has
 no outcomes; **«متى لا تناسب»**; the **source** (author, year); and **«ابنِ الحصة بهذه الطريقة»**.
 
 ## The library
@@ -50,12 +53,12 @@ loads it). An entry:
 
 ```ts
 {
-  id, nameAr, nameEn,
-  stepsKey, whenNotKey,                    // i18n keys: copy lives in i18n.ts like every other string
+  id,
+  nameKey, stepsKey, whenNotKey,           // i18n keys: copy lives in i18n.ts like every other string
   fit: { newConcept, practice, review, apply }, // 0–3 each
   minMinutes,                              // 20 | 35
   source: { cite, verifiedOn },            // both required
-  opens: { tool: 'lesson-plan', teachingStyle } | { tool: 'activity', activityType } | { tool: 'worksheet' },
+  opens: { tool: 'lesson-plan', style } | { tool: 'activity', activityType },
 }
 ```
 
@@ -71,8 +74,8 @@ Direct instruction's fit is newConcept 3, practice 1, review 1, apply 1: Rosensh
 and independent practice, so `apply` is 1, not 0. As everywhere in this library, the fit scores are our
 judgement, not a measurement.
 
-`opens.teachingStyle` and `opens.activityType` are typed from `AIService.ts` and `ACTIVITY_TYPE_IDS`, so a
-renamed id fails the typecheck.
+`opens.activityType` is typed from `ACTIVITY_TYPE_IDS`, so a renamed id fails the typecheck. `opens.style` is
+typed from a local `LESSON_STYLE_IDS` that a source-reading test pins to the lesson-plan screen's own list.
 
 ### Selection rule
 
@@ -115,21 +118,22 @@ Copy says only what the source supports: «توصي به دراسة …», never
 ## "Build the lesson" button
 
 It opens the existing screen with the style or type preselected and the lesson carried by id: the lesson plan
-with `teachingStyle`, the activity with `activityTypeIdx` (the position in `ACTIVITY_TYPE_IDS`, computed from the
-id, never hand-typed), the worksheet with the lesson. No new generator format, so there is **no second place to
+with `styleIdx`, the activity with `activityTypeIdx` (the position in `ACTIVITY_TYPE_IDS`, computed from the
+id, never hand-typed). No method opens a worksheet. No new generator format, so there is **no second place to
 keep in step** and no API change.
 
 ## Files
 
 | File | Change |
 | --- | --- |
-| `services/teachingMethods.ts` | new: library + `suggestMethods(goal, minutes)`, `whyLine(lessonId, lang)`, `openTarget(method, base)` |
+| `services/teachingMethods.ts` | new: library + `suggestMethods(goal, minutes)`, `whyLine(lessonId, lang)`, `lessonIdFor(carried, pick, topic)`, `openTarget(method, base)` |
 | `app/ai-tools/teaching-methods.tsx` | new screen, built from `components/generator/` |
 | `services/toolCatalog.ts` | a `BEFORE_CLASS` entry |
+| `app/_layout.tsx` | the `Stack.Screen` for the route |
 | `constants/icons.ts` | a `CONCEPTS` entry (existing icon and drawing; a new one needs `glyphs.test.ts` handling) |
 | `services/i18n.ts` | Arabic and English keys |
 | `services/whatsNew.ts` | an entry naming `toolId`, dated the day it merges |
-| `services/__tests__/teachingMethods.test.ts` | new |
+| `services/__tests__/teachingMethods.test.ts`, `teachingMethodsScreen.test.ts` | new |
 
 ## Tests
 
@@ -137,8 +141,9 @@ keep in step** and no API change.
 - Every goal × length (8 combinations) returns 1–3 methods: 25 minutes returns exactly direct instruction and
   never jigsaw or guided inquiry; 45 minutes returns 2–3.
 - The same input returns the same list.
-- Every `opens` names a real teaching style, activity type or worksheet; the activity position is derived from
+- Every `opens` names a real teaching style or activity type; the activity position is derived from
   `ACTIVITY_TYPE_IDS`.
+- `lessonIdFor`: a carried id wins; a stored pick is used only for the same topic; otherwise nothing.
 - The "why" line uses only text from the lesson's own `objectives` or `keyConceptsAr`, never a string made up.
 - Existing guards still pass: `generatorScreens`, `iconSystem`, `cornerTheme`, `whatsNew`, `tourTargets`.
 - Arabic copy is read by hand before the PR (`arabic-copy-reviewer`), as the repo requires.

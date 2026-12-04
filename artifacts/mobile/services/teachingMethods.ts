@@ -92,6 +92,22 @@ export function suggestMethods(goal: MethodGoal, minutes: number): TeachingMetho
 }
 
 /**
+ * Which lesson id the screen may trust. A carried `lessonId` wins. Otherwise (the Tools tab hands over a
+ * topic and picker indices but no id) the stored lesson pick's id is used ONLY when its topic is the very
+ * topic carried: an id that was stored, never one re-derived from a title, and no id at all (so no
+ * why-line) when they differ or there is no pick.
+ */
+export function lessonIdFor(
+  carriedId: string | undefined,
+  pick: { topic?: string; lessonId?: string | null } | null | undefined,
+  topic: string | undefined,
+): string | undefined {
+  if (carriedId) return carriedId;
+  if (pick?.lessonId && topic && pick.topic === topic) return pick.lessonId;
+  return undefined;
+}
+
+/**
  * One line of the lesson's own text to say why a method suits it: in Arabic the first non-empty official
  * outcome (`objectives` are the Arabic NCCD outcomes), else the first key concept; in English the first key
  * concept (the outcomes have no English text). Null with no lesson, an unknown lesson, or a lesson with

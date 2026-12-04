@@ -4,7 +4,7 @@
  * Nothing here calls a model; the lesson arrives as `lessonId`/`topic` route params like every generator's.
  * Design: docs/superpowers/specs/2026-12-04-teaching-methods-advisor-design.md.
  */
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -20,8 +20,9 @@ import { SegmentedControl } from '@/components/generator/SegmentedControl';
 import { ChipGroup } from '@/components/generator/ChipGroup';
 import { readableOn } from '@/services/readableColor';
 import { trackEvent } from '@/services/analytics';
+import { loadLessonPick, type HomeLessonPick } from '@/services/lessonContext';
 import {
-  METHOD_GOALS, SESSION_MINUTES, openTarget, suggestMethods, whyLine,
+  METHOD_GOALS, SESSION_MINUTES, lessonIdFor, openTarget, suggestMethods, whyLine,
   type MethodGoal, type TeachingMethod,
 } from '@/services/teachingMethods';
 
@@ -57,6 +58,18 @@ export default function TeachingMethodsScreen() {
     const v = params[k];
     if (typeof v === 'string' && v) base[k] = v;
   }
+  // The Tools tab carries a topic and picker positions but no lesson id; read the id the teacher's stored pick
+  // holds, and only when that pick is this topic (lessonIdFor fails closed).
+  const [pick, setPick] = useState<HomeLessonPick | null>(null);
+  useEffect(() => {
+    if (params.lessonId) return;
+    let live = true;
+    loadLessonPick().then(p => { if (live) setPick(p); });
+    return () => { live = false; };
+  }, [params.lessonId]);
+  const lessonId = lessonIdFor(base.lessonId, pick, base.topic);
+  // The generators read `lessonId` the same way (carriedLessonTopic), so the resolved id goes on to them.
+  if (lessonId) base.lessonId = lessonId;
   const why = whyLine(base.lessonId, lang === 'en' ? 'en' : 'ar');
 
   const suggest = () => {
