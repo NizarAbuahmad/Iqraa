@@ -16,6 +16,7 @@ import homeworkRouter from "./homework";
 import teachingPlansRouter from "./teachingPlans";
 import scheduleRouter from "./schedule";
 import examCalendarRouter from "./examCalendar";
+import schoolRouter from "./school";
 import evaluationsRouter from "./evaluations";
 import attemptsRouter from "./attempts";
 import guardianConsentRouter from "./guardianConsent";
@@ -110,6 +111,7 @@ router.use(homeworkRouter);
 router.use(teachingPlansRouter);
 router.use(scheduleRouter);
 router.use(examCalendarRouter);
+router.use(schoolRouter);
 router.use(evaluationsRouter);
 router.use(attemptsRouter);
 // The student exam link — deliberately public, and the only unauthenticated

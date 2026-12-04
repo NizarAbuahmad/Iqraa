@@ -334,6 +334,10 @@ describe("API mount order", { skip: built ? false : "run `pnpm build` first" }, 
       body: "{}",
     });
     assert.equal(assign.status, 401, "assigning a school must require a token");
+    const mySchool = await fetch(`${base}/school/me`);
+    assert.equal(mySchool.status, 401, "a teacher's school must require a token");
+    const notSchool = await fetch(`${base}/school-nothing-lives-here`);
+    assert.equal(notSchool.status, 404, "the /school guard must not swallow other paths");
     const unowned = await fetch(`${base}/exam-calendar-nothing-lives-here`);
     assert.equal(unowned.status, 404);
   });
