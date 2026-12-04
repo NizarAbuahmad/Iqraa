@@ -1,7 +1,8 @@
 /**
  * What this guards: the diagnose route is a teacher's, owned-or-404, and it
  * makes no model call when it has no business making one — and the free tally
- * rides on the insights route without the answer key or any student.
+ * rides on the insights route (with `isKey` on each option, a teacher-only
+ * route) and carries no student name.
  */
 import { after, before, it } from "node:test";
 import assert from "node:assert/strict";
@@ -75,7 +76,7 @@ describeDb("answer diagnosis over HTTP, against a real database", () => {
     assert.equal(r.json.cause, undefined);
   });
 
-  it("the insights route carries the tally, with no key, no name, and the AI marked unavailable", async () => {
+  it("the insights route carries the tally, with no student name, and the AI marked unavailable", async () => {
     const r = await call(on, "GET", `/evaluations/${examId}/insights`, w.users.t1);
     assert.equal(r.status, 200, on.logs().slice(-1500));
     assert.equal(r.json.distractors.aiAvailable, false);

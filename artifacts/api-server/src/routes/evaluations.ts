@@ -2859,7 +2859,10 @@ router.post("/evaluations/:id/diagnose", async (req: AuthenticatedRequest, res) 
         evaluationId: evaluation.id,
         objectiveId,
         lang,
-        objectiveTitle: found?.descriptionAr || found?.description || "",
+        objectiveTitle:
+          (lang === "en"
+            ? found?.description || found?.descriptionAr
+            : found?.descriptionAr || found?.description) || "",
         gradeId: evaluation.gradeId,
         subjectId: evaluation.subjectId,
         tally,

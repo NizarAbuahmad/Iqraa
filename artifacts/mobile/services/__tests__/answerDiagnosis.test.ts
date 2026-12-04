@@ -5,7 +5,7 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { barsFor, diagnosisErrorKey, objectiveState, shortStem, topSentence } from '../answerDiagnosis.ts';
+import { barsFor, diagnosisErrorKey, diagnosisReasonKey, objectiveState, shortStem, topSentence } from '../answerDiagnosis.ts';
 import type { QuestionTally } from '../evaluations.ts';
 
 const q = (over: Partial<QuestionTally> = {}): QuestionTally => ({
@@ -87,5 +87,35 @@ describe('diagnosisErrorKey', () => {
     assert.equal(diagnosisErrorKey({ code: 'user_quota_exceeded' }), 'aiQuotaSpent');
     assert.equal(diagnosisErrorKey(new Error('x')), 'diagFailed');
     assert.equal(diagnosisErrorKey(null), 'diagFailed');
+  });
+});
+
+describe('diagnosisReasonKey', () => {
+  it('has its own message for the daily cap, none for no_pattern, and the generic one for every other reason', () => {
+    assert.equal(diagnosisReasonKey('daily_cap'), 'diagDailyCap');
+    assert.equal(diagnosisReasonKey('no_pattern'), null);
+    for (const r of ['disabled', 'live_ai_off', 'too_few_papers', 'failed', 'bad_reply', 'something_new', undefined]) {
+      assert.equal(diagnosisReasonKey(r), 'diagFailed', String(r));
+    }
+  });
+});
+
+describe('true/false labels', () => {
+  const tf = q({
+    type: 'true_false',
+    options: [
+      { id: 'true', text: 'صح', count: 3, isKey: true },
+      { id: 'false', text: 'خطأ', count: 5, isKey: false },
+    ],
+    topDistractor: { id: 'false', text: 'خطأ', count: 5, isKey: false },
+    sat: 8,
+  });
+  const en = { true: 'True', false: 'False' };
+  it('labels the bars and the sentence by option id with the app words', () => {
+    assert.deepEqual(barsFor(tf, en).map(b => b.text), ['True', 'False']);
+    assert.deepEqual(topSentence(tf, en), { key: 'diagTopSentenceTf', args: ['5', '8', 'False', 'True'] });
+  });
+  it('leaves multiple-choice text alone even when labels are given', () => {
+    assert.deepEqual(barsFor(q(), en).map(b => b.text), ['x = 2', 'x = 3', 'x = 4']);
   });
 });

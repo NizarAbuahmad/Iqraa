@@ -19,10 +19,18 @@ export type OptionBar = {
   widthPct: number;
 };
 
-export function barsFor(q: QuestionTally): OptionBar[] {
+/** The app's own words for a true/false question's two options (the API sends Arabic صح/خطأ). */
+export type TfLabels = { true: string; false: string };
+
+function optionText(q: QuestionTally, o: { id: string; text: string }, tf?: TfLabels): string {
+  if (q.type === 'true_false' && tf && (o.id === 'true' || o.id === 'false')) return tf[o.id];
+  return o.text;
+}
+
+export function barsFor(q: QuestionTally, tf?: TfLabels): OptionBar[] {
   return q.options.map(o => ({
     id: o.id,
-    text: o.text,
+    text: optionText(q, o, tf),
     count: o.count,
     isKey: o.isKey,
     isTop: q.topDistractor?.id === o.id,
@@ -33,12 +41,14 @@ export function barsFor(q: QuestionTally): OptionBar[] {
 /** The i18n key and its arguments for the one-line summary, or null with no wrong choice. */
 export function topSentence(
   q: QuestionTally,
+  tf?: TfLabels,
 ): { key: 'diagTopSentence' | 'diagTopSentenceTf'; args: string[] } | null {
   const top = q.topDistractor;
   if (!top) return null;
-  const base = [String(top.count), String(q.sat), top.text];
+  const base = [String(top.count), String(q.sat), optionText(q, top, tf)];
   if (q.type === 'true_false') {
-    const key = q.options.find(o => o.isKey)?.text ?? '';
+    const keyOpt = q.options.find(o => o.isKey);
+    const key = keyOpt ? optionText(q, keyOpt, tf) : '';
     return { key: 'diagTopSentenceTf', args: [...base, key] };
   }
   return { key: 'diagTopSentence', args: base };
@@ -68,4 +78,16 @@ export function shortStem(stem: string, max = 90): string {
 export function diagnosisErrorKey(err: unknown): 'aiQuotaSpent' | 'diagFailed' {
   const code = (err as { code?: unknown } | null)?.code;
   return code === 'budget_exceeded' || code === 'user_quota_exceeded' ? 'aiQuotaSpent' : 'diagFailed';
+}
+
+/**
+ * What to tell the teacher when the route answers 200 + `unavailable`. The tally
+ * is already on screen, so `no_pattern` needs no message; a spent daily cap has
+ * its own wording (not the monthly one); anything else, including a reason this
+ * build does not know, is the generic try-again.
+ */
+export function diagnosisReasonKey(reason: string | undefined): 'diagDailyCap' | 'diagFailed' | null {
+  if (reason === 'no_pattern') return null;
+  if (reason === 'daily_cap') return 'diagDailyCap';
+  return 'diagFailed';
 }

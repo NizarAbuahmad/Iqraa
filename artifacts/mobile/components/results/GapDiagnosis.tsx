@@ -22,6 +22,7 @@ import {
 import {
   barsFor,
   diagnosisErrorKey,
+  diagnosisReasonKey,
   objectiveState,
   shortStem,
   topSentence,
@@ -42,6 +43,7 @@ export function GapDiagnosis({
   const { t, isRTL, lang } = useLanguage();
   const align = isRTL ? 'right' : 'left';
   const rowDir = isRTL ? 'row-reverse' : 'row';
+  const tf = { true: t('practiceTrue'), false: t('practiceFalse') };
 
   const tallies = distractors?.byObjective[objectiveId];
   const state = objectiveState(tallies, distractors?.classBigEnough ?? false);
@@ -56,7 +58,7 @@ export function GapDiagnosis({
   const [made, setMade] = useState<{
     sig: string;
     result: DiagnosisResult | null;
-    errorKey: 'aiQuotaSpent' | 'diagFailed' | null;
+    errorKey: 'aiQuotaSpent' | 'diagFailed' | 'diagDailyCap' | null;
   } | null>(null);
   const fresh = made && made.sig === sig ? made : null;
   const result = fresh?.result ?? null;
@@ -75,8 +77,8 @@ export function GapDiagnosis({
     const startedSig = sig;
     try {
       const out = await diagnoseObjective(evaluationId, objectiveId, lang === 'en' ? 'en' : 'ar');
-      const failed = out.status === 'unavailable' && (out.reason === 'failed' || out.reason === 'bad_reply');
-      setMade({ sig: startedSig, result: out, errorKey: failed ? 'diagFailed' : null });
+      const key = out.status === 'unavailable' ? diagnosisReasonKey(out.reason) : null;
+      setMade({ sig: startedSig, result: out, errorKey: key });
     } catch (err) {
       setMade({ sig: startedSig, result: null, errorKey: diagnosisErrorKey(err) });
     } finally {
@@ -111,7 +113,7 @@ export function GapDiagnosis({
           {shown.filter(q => q.candidate).map(q => {
             // The sentence's option text and key are raw option text (may hold
             // maths): isolate them left-to-right before they are interpolated.
-            const raw = topSentence(q);
+            const raw = topSentence(q, tf);
             const sentence = raw
               ? {
                   key: raw.key,
@@ -125,7 +127,7 @@ export function GapDiagnosis({
                   {displayLtr(shortStem(q.stem))}
                 </Text>
 
-                {barsFor(q).map(b => (
+                {barsFor(q, tf).map(b => (
                   <View key={b.id} style={{ gap: SPACE.xxs }}>
                     <View style={{ flexDirection: rowDir, justifyContent: 'space-between', gap: SPACE.sm }}>
                       <Text
