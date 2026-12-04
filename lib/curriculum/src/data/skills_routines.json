@@ -143,6 +143,658 @@
           "answerEn": "The mistake is in step 4: oxygen balances, but hydrogen does not: 2 atoms in the reactants and 4 in the products. The balanced equation is 2H2 + O2 → 2H2O."
         }
       ]
+    },
+    {
+      "id": "does-it-make-sense",
+      "skill": "check-ai",
+      "minutes": 8,
+      "group": "individual",
+      "titleAr": "هل الجواب معقول؟",
+      "titleEn": "Does the answer make sense?",
+      "purposeAr": "يقدّر الطلاب الجواب قبل الحساب، ليحكموا هل جواب الذكاء الاصطناعي معقول.",
+      "purposeEn": "Students estimate before calculating, to judge whether an AI's answer makes sense.",
+      "whyNowAr": "الجواب الدقيق المظهر قد يكون خاطئًا بلا أي إشارة. تقدير سريع للحجم والوحدة يكشف كثيرًا من الأخطاء في ثوانٍ.",
+      "whyNowEn": "An answer can look precise and still be wrong, with no warning. A quick estimate of size and unit catches many mistakes in seconds.",
+      "stepsAr": [
+        "سأعرض السؤال وجواب الذكاء الاصطناعي دون الحل.",
+        "سأمنح الطلاب دقيقة ليقدّروا الجواب بلا آلة حاسبة: أكبر أم أصغر؟ وبأي وحدة؟",
+        "سأسأل: هل الجواب المعروض معقول؟ ولماذا؟",
+        "سأُظهر الإجابة، ونقارن التقدير بالحساب الصحيح."
+      ],
+      "stepsEn": [
+        "I will show the question and the AI's answer, without the working.",
+        "I will give students a minute to estimate without a calculator: bigger or smaller, and in what unit?",
+        "I will ask: does the answer shown make sense, and why?",
+        "I will show the answer, and we compare the estimate with the correct calculation."
+      ],
+      "sayAr": [
+        "«قبل أن تحسب: كم تتوقع الجواب تقريبًا؟»",
+        "«الجواب الذي يبدو دقيقًا ليس بالضرورة صحيحًا.»"
+      ],
+      "sayEn": [
+        "“Before you calculate: roughly what do you expect?”",
+        "“An answer that looks precise is not necessarily right.”"
+      ],
+      "levelsAr": [
+        "يقبل الجواب لأنه مكتوب بثقة.",
+        "يشك في الجواب لكنه لا يعطي سببًا عدديًا.",
+        "يقدّر حدًّا للجواب، ويبيّن به أن الجواب المعروض غير ممكن."
+      ],
+      "levelsEn": [
+        "Accepts the answer because it is stated confidently.",
+        "Doubts the answer but gives no numerical reason.",
+        "Estimates a bound and uses it to show the answer shown is impossible."
+      ],
+      "examples": [
+        {
+          "lessonId": "kbl-math-s1-nccd-u4_l4",
+          "subjectId": "mathematics",
+          "promptAr": "مثلث فيه ضلعان طولاهما 6 سم و8 سم، والزاوية بينهما 30°. قال الذكاء الاصطناعي إن مساحته 48 سم². هل هذا معقول؟",
+          "promptEn": "A triangle has two sides of 6 cm and 8 cm with a 30° angle between them. An AI said its area is 48 cm². Does that make sense?",
+          "answerAr": "غير معقول. أكبر مساحة ممكنة لضلعين طولاهما 6 و8 تكون حين تكون الزاوية بينهما قائمة: (1/2) × 6 × 8 = 24 سم². المساحة الصحيحة: (1/2) × 6 × 8 × sin 30° = 12 سم².",
+          "answerEn": "No. The largest possible area for sides 6 and 8 is when the angle between them is a right angle: (1/2) × 6 × 8 = 24 cm². The correct area is (1/2) × 6 × 8 × sin 30° = 12 cm²."
+        },
+        {
+          "lessonId": "kbl-chem-s2-nccd-u4_l2",
+          "subjectId": "chemistry",
+          "promptAr": "الكتلة المولية لكلوريد الصوديوم NaCl تساوي 58.5 غ/مول. قال الذكاء الاصطناعي إن كتلة 0.5 مول منه تساوي 117 غ. هل هذا معقول؟",
+          "promptEn": "The molar mass of sodium chloride, NaCl, is 58.5 g/mol. An AI said 0.5 mol of it has a mass of 117 g. Does that make sense?",
+          "answerAr": "غير معقول. نصف مول كتلته أقل من كتلة مول كامل (58.5 غ). الصحيح: 0.5 × 58.5 = 29.25 غ. الجواب المعروض ضرب في 2 بدل أن يضرب في 0.5.",
+          "answerEn": "No. Half a mole must weigh less than a whole mole (58.5 g). The correct mass is 0.5 × 58.5 = 29.25 g. The answer shown multiplied by 2 instead of by 0.5."
+        }
+      ]
+    },
+    {
+      "id": "vague-to-clear",
+      "skill": "ask-well",
+      "minutes": 10,
+      "group": "pairs",
+      "titleAr": "من سؤال غامض إلى سؤال واضح",
+      "titleEn": "From a vague question to a clear one",
+      "purposeAr": "يحوّل الطلاب سؤالًا غامضًا إلى سؤال واضح يحدد المستوى والمطلوب وشكل الإجابة.",
+      "purposeEn": "Students turn a vague question into a clear one that states the level, the exact task and the form of answer.",
+      "whyNowAr": "جودة ما تحصل عليه من الذكاء الاصطناعي، أو من معلم، تبدأ بجودة سؤالك. السؤال الواضح يوفر الوقت ويقلل الإجابات الخاطئة.",
+      "whyNowEn": "What you get from an AI, or from a teacher, starts with how well you ask. A clear question saves time and gets fewer wrong answers.",
+      "stepsAr": [
+        "سأعرض السؤال الغامض.",
+        "سأطلب من كل زوج أن يسأل: ما الذي ينقص هذا السؤال؟ المستوى؟ المطلوب بدقة؟ شكل الإجابة؟",
+        "سيعيد كل زوج كتابة السؤال في سطرين.",
+        "سأعرض سؤالين أو ثلاثة من الطلاب، ثم أُظهر النموذج ونقارن."
+      ],
+      "stepsEn": [
+        "I will show the vague question.",
+        "I will ask each pair: what is this question missing? The level? The exact task? The form of the answer?",
+        "Each pair will rewrite the question in two lines.",
+        "I will show two or three of the students' questions, then the model one, and we compare."
+      ],
+      "sayAr": [
+        "«تخيّل أن من يقرأ سؤالك لا يعرف شيئًا عنك ولا عن درسك. ماذا يحتاج أن يعرف؟»",
+        "«اطلب ما يساعدك على التعلم، لا الجواب الجاهز فقط.»"
+      ],
+      "sayEn": [
+        "“Imagine whoever reads your question knows nothing about you or your lesson. What do they need to know?”",
+        "“Ask for what helps you learn, not just a ready-made answer.”"
+      ],
+      "levelsAr": [
+        "يضيف كلمات لكن السؤال يبقى عامًا.",
+        "يحدد المطلوب لكنه ينسى المستوى أو شكل الإجابة.",
+        "يذكر المستوى والمطلوب بدقة وشكل الإجابة، ويطلب خطوات أو تدريبًا لا الجواب وحده."
+      ],
+      "levelsEn": [
+        "Adds words, but the question stays general.",
+        "States the task but forgets the level or the form of answer.",
+        "States the level, the exact task and the form of answer, and asks for steps or practice, not just the answer."
+      ],
+      "examples": [
+        {
+          "lessonId": "kbl-math-s1-nccd-u4_l3",
+          "subjectId": "mathematics",
+          "promptAr": "السؤال الغامض: «اشرح لي قانون جيب التمام.»",
+          "promptEn": "The vague question: “Explain the law of cosines.”",
+          "answerAr": "نموذج: «أنا طالب في الصف العاشر. اشرح لي متى أستخدم قانون جيب التمام لإيجاد ضلع في مثلث أعرف فيه ضلعين والزاوية بينهما، بمثال محلول خطوة بخطوة، ثم أعطني مسألة مشابهة أحلها بنفسي دون أن تعطيني حلها.»",
+          "answerEn": "Model: “I am a grade 10 student. Explain when I use the law of cosines to find a side of a triangle when I know two sides and the angle between them, with one example worked step by step. Then give me a similar problem to solve myself, without its solution.”"
+        },
+        {
+          "lessonId": "kbl-chem-s2-nccd-u5_l1",
+          "subjectId": "chemistry",
+          "promptAr": "السؤال الغامض: «ما هو التفاعل الماص؟»",
+          "promptEn": "The vague question: “What is an endothermic reaction?”",
+          "answerAr": "نموذج: «أنا طالب في الصف العاشر أدرس تغيرات الطاقة في التفاعلات الكيميائية. ما الفرق بين التفاعل الماص للحرارة والتفاعل الطارد لها؟ أعطني مثالًا من الحياة اليومية لكل منهما، وسؤالين أختبر بهما فهمي.»",
+          "answerEn": "Model: “I am a grade 10 student learning about energy changes in chemical reactions. What is the difference between an endothermic and an exothermic reaction? Give me an everyday example of each, and two questions to test my understanding.”"
+        }
+      ]
+    },
+    {
+      "id": "five-questions",
+      "skill": "ask-well",
+      "minutes": 10,
+      "group": "groups",
+      "titleAr": "اسأل خمسة أسئلة",
+      "titleEn": "Ask five questions",
+      "purposeAr": "يطرح الطلاب خمسة أسئلة مختلفة عن موقف قبل أن يبحثوا عن أي جواب.",
+      "purposeEn": "Students ask five different questions about a situation before looking for any answer.",
+      "whyNowAr": "حين يصبح الجواب متاحًا بضغطة زر، تصبح المهارة النادرة أن تعرف ماذا تسأل. السؤال الجيد يقود التعلم.",
+      "whyNowEn": "When any answer is one tap away, the rare skill is knowing what to ask. A good question drives learning.",
+      "stepsAr": [
+        "سأعرض الموقف دون شرح.",
+        "ستكتب كل مجموعة خمسة أسئلة مختلفة خلال ثلاث دقائق، دون أن تجيب عنها.",
+        "ستختار كل مجموعة أقوى سؤال لديها وتشرح لماذا اختارته.",
+        "سأُظهر أمثلة على أسئلة قوية، ونقرر معًا أيّ سؤال نبحث عنه أولًا."
+      ],
+      "stepsEn": [
+        "I will show the situation without explaining it.",
+        "Each group will write five different questions in three minutes, without answering them.",
+        "Each group will pick its strongest question and say why.",
+        "I will show examples of strong questions, and we decide together which one to look into first."
+      ],
+      "sayAr": [
+        "«لا نجيب الآن، نسأل فقط. كل سؤال مقبول.»",
+        "«أيّ سؤال لو عرفنا جوابه لفهمنا الموقف أكثر؟»"
+      ],
+      "sayEn": [
+        "“We are not answering now, only asking. Every question counts.”",
+        "“Which question, if we knew its answer, would help us understand most?”"
+      ],
+      "levelsAr": [
+        "يكتب أسئلة عن الحقائق فقط: ما؟ كم؟",
+        "يكتب أسئلة متنوعة لكنه لا يميّز أقواها.",
+        "يكتب أسئلة سببية وتنبؤية (لماذا؟ ماذا لو؟) ويبرر اختيار أقواها."
+      ],
+      "levelsEn": [
+        "Asks only factual questions: what? how many?",
+        "Asks varied questions but cannot tell which is strongest.",
+        "Asks why and what-if questions, and justifies choosing the strongest."
+      ],
+      "examples": [
+        {
+          "lessonId": "kbl-math-s2-nccd-u8_l1",
+          "subjectId": "mathematics",
+          "promptAr": "لوحة انتشار تربط عدد ساعات الدراسة بعلامة الاختبار لعشرين طالبًا. النقاط تتجه إلى الأعلى عمومًا، وفيها طالب درس ساعة واحدة وحصل على علامة عالية.",
+          "promptEn": "A scatter plot links hours of study to test marks for twenty students. The points generally rise, and one student studied for one hour and got a high mark.",
+          "answerAr": "أمثلة على أسئلة قوية: هل تعني العلاقة أن الدراسة هي سبب ارتفاع العلامة؟ ما الذي يفسر الطالب الذي درس قليلًا وحصل على علامة عالية؟ هل تستمر العلاقة لو درس طالب 10 ساعات يوميًا؟ كيف جُمعت البيانات؟ هل عشرون طالبًا عدد كافٍ لنستنتج؟",
+          "answerEn": "Strong questions, for example: does the pattern mean studying causes higher marks? What explains the student who studied little and scored high? Would the pattern hold if someone studied 10 hours a day? How was the data collected? Are twenty students enough to conclude anything?"
+        },
+        {
+          "lessonId": "kbl-chem-s2-nccd-u5_l1",
+          "subjectId": "chemistry",
+          "promptAr": "عند الضغط على كيس الكمادة الباردة الفورية يبرد الكيس خلال ثوانٍ، مع أنه لم يوضع في ثلاجة.",
+          "promptEn": "When you squeeze an instant cold pack, it turns cold within seconds, though it was never in a fridge.",
+          "answerAr": "أمثلة على أسئلة قوية: إلى أين تذهب الحرارة؟ ما المادة داخل الكيس؟ هل هذا تغير ماص أم طارد للحرارة، وكيف نعرف؟ ماذا يحدث لو استُخدم ماء أسخن؟ هل يمكن صنع كيس يسخن بالطريقة نفسها؟",
+          "answerEn": "Strong questions, for example: where does the heat go? What is inside the pack? Is this endothermic or exothermic, and how do we know? What happens with warmer water? Could a pack heat up the same way?"
+        }
+      ]
+    },
+    {
+      "id": "help-or-replace",
+      "skill": "honest-ai",
+      "minutes": 10,
+      "group": "groups",
+      "titleAr": "ساعدني أم أدّى عنّي؟",
+      "titleEn": "Did it help me, or do it for me?",
+      "purposeAr": "يفرّق الطلاب بين استخدام للذكاء الاصطناعي يساعدهم على التعلم، واستخدام يؤدي العمل نيابة عنهم.",
+      "purposeEn": "Students tell apart AI use that helps them learn from AI use that does the work for them.",
+      "whyNowAr": "الأداة نفسها قد تبني فهمك أو تُفرغه. السؤال المهم ليس: هل استخدمتها؟ بل: ماذا تعلّمت أنت؟",
+      "whyNowEn": "The same tool can build your understanding or hollow it out. The question is not whether you used it, but what you learned.",
+      "stepsAr": [
+        "سأعرض الموقفين.",
+        "ستقرر كل مجموعة لكل موقف: ساعده أم أدّى عنه؟ وتكتب سببًا واحدًا.",
+        "سأطلب من المجموعات أن تقترح طريقة تحوّل الموقف الذي أدّى العمل إلى موقف يساعد على التعلم.",
+        "سأُظهر الإجابة، ونتفق على قاعدة للصف."
+      ],
+      "stepsEn": [
+        "I will show the two situations.",
+        "Each group will decide for each one: did it help, or do the work? And write one reason.",
+        "I will ask groups to suggest how the situation where the AI did the work could become one that helps learning.",
+        "I will show the answer, and we agree a rule for the class."
+      ],
+      "sayAr": [
+        "«اسأل نفسك: لو أُغلق الجهاز الآن، هل أستطيع أن أفعلها وحدي؟»"
+      ],
+      "sayEn": [
+        "“Ask yourself: if the device switched off now, could I do this on my own?”"
+      ],
+      "levelsAr": [
+        "يحكم على الموقف دون سبب.",
+        "يحكم ويذكر سببًا عامًا مثل «هذا غش».",
+        "يحكم، ويشرح أثر الموقف على التعلم، ويقترح استخدامًا أفضل."
+      ],
+      "levelsEn": [
+        "Judges the situation without a reason.",
+        "Judges and gives a general reason, such as “that's cheating”.",
+        "Judges, explains the effect on learning, and suggests a better use."
+      ],
+      "examples": [
+        {
+          "lessonId": "kbl-math-s2-nccd-u5_l2",
+          "subjectId": "mathematics",
+          "promptAr": "الموقف الأول: صوّر سامي واجب قسمة كثيرات الحدود كاملًا، وطلب من الذكاء الاصطناعي حلّه، ونسخ الحل.\nالموقف الثاني: لم تفهم ليلى خطوة في القسمة الطويلة، فطلبت شرح تلك الخطوة وحدها، ثم حلّت بقية الأسئلة بنفسها.",
+          "promptEn": "Situation 1: Sami photographed his whole polynomial-division homework, asked an AI to solve it, and copied the solution.\nSituation 2: Layla did not understand one step of long division, asked for that step alone to be explained, then solved the rest herself.",
+          "answerAr": "الأول أدّى عنه: سلّم سامي حلًّا لا يستطيع إعادته، ولن يعرف أين يخطئ في الاختبار. الثاني ساعدها: سدّت ليلى فجوة واحدة وتدربت بنفسها. الأفضل لسامي: أن يحل أولًا، ثم يطلب من الأداة فحص حلّه أو شرح الخطوة التي علق فيها.",
+          "answerEn": "The first did the work for him: Sami handed in a solution he cannot redo, and will not know where he goes wrong in the test. The second helped her: Layla filled one gap and practised herself. Better for Sami: solve first, then ask the tool to check his work or explain the step he got stuck on."
+        },
+        {
+          "lessonId": "kbl-chem-s1-nccd-u3_l1",
+          "subjectId": "chemistry",
+          "promptAr": "الموقف الأول: طلبت رنا من الذكاء الاصطناعي أن يكتب تقرير تجربة الروابط الكيميائية كاملًا.\nالموقف الثاني: طلب عمر من الذكاء الاصطناعي أن يطرح عليه أسئلة عن الرابطة الأيونية والتساهمية قبل الاختبار، وأجاب عنها بنفسه.",
+          "promptEn": "Situation 1: Rana asked an AI to write her whole lab report on chemical bonds.\nSituation 2: Omar asked an AI to quiz him on ionic and covalent bonds before the test, and answered the questions himself.",
+          "answerAr": "الأول أدّى عنها: التقرير يصف تجربة لم تكتب رنا ملاحظاتها بنفسها، وقد يحتوي معلومات لم تتحقق منها. الثاني ساعده: استخدم عمر الأداة مدرّبًا يختبره. الأفضل لرنا: أن تكتب ملاحظاتها ونتائجها بنفسها، ثم تطلب ملاحظات على وضوح التقرير.",
+          "answerEn": "The first did the work for her: the report describes an experiment whose observations Rana did not write, and may contain facts she never checked. The second helped him: Omar used the tool as a coach that tests him. Better for Rana: write her own observations and results, then ask for feedback on how clear the report is."
+        }
+      ]
+    },
+    {
+      "id": "share-and-cite",
+      "skill": "honest-ai",
+      "minutes": 8,
+      "group": "class",
+      "titleAr": "ماذا أشارك وكيف أذكر؟",
+      "titleEn": "What do I share, and how do I say I used AI?",
+      "purposeAr": "يتعلم الطلاب ما يصح مشاركته مع أداة ذكاء اصطناعي، وكيف يذكرون أنهم استخدموها.",
+      "purposeEn": "Students learn what is safe to share with an AI tool, and how to say they used one.",
+      "whyNowAr": "ما تكتبه لأداة ذكاء اصطناعي قد يُحفظ ويُستخدم. والأمانة في ذكر المساعدة جزء من الأمانة العلمية.",
+      "whyNowEn": "What you type into an AI tool may be stored and used. Being honest about help you had is part of academic honesty.",
+      "stepsAr": [
+        "سأعرض الموقف والخيارات.",
+        "سيصوّت الطلاب على كل خيار: أشاركه أم لا؟",
+        "سنناقش الخيارات التي اختلف عليها الطلاب.",
+        "سأُظهر الإجابة، ونكتب معًا جملة نموذجية نذكر بها استخدام الأداة."
+      ],
+      "stepsEn": [
+        "I will show the situation and the options.",
+        "Students will vote on each option: share it or not?",
+        "We will discuss the options the class disagreed on.",
+        "I will show the answer, and we write together a model sentence for saying we used the tool."
+      ],
+      "sayAr": [
+        "«قبل أن تكتب لأي أداة: هل يمانع صاحب هذه المعلومة أن يراها غريب؟»",
+        "«اذكر ما ساعدتك فيه الأداة، كما تذكر الكتاب الذي رجعت إليه.»"
+      ],
+      "sayEn": [
+        "“Before you type into any tool: would the owner of this information mind a stranger seeing it?”",
+        "“Say what the tool helped you with, as you would name a book you used.”"
+      ],
+      "levelsAr": [
+        "يشارك كل شيء أو يرفض كل شيء.",
+        "يميّز المعلومات الشخصية الواضحة، لكنه لا يعرف كيف يذكر الاستخدام.",
+        "يشارك المسألة وحدها، ويكتب جملة واضحة تذكر ما ساعدته فيه الأداة."
+      ],
+      "levelsEn": [
+        "Shares everything, or refuses everything.",
+        "Spots obvious personal information but does not know how to state the use.",
+        "Shares only the problem, and writes a clear sentence saying what the tool helped with."
+      ],
+      "examples": [
+        {
+          "lessonId": "kbl-math-s2-nccd-u8_l4",
+          "subjectId": "mathematics",
+          "promptAr": "تريد هبة أن تسأل أداة ذكاء اصطناعي عن مسألة احتمالات في واجبها. أيّ هذه تشاركه؟\nاسمها الكامل واسم مدرستها\nنص المسألة\nصورة لوجهها مع الدفتر\nكلمة مرور منصة المدرسة",
+          "promptEn": "Hiba wants to ask an AI tool about a probability problem in her homework. Which of these should she share?\nHer full name and school\nThe text of the problem\nA photo of her face with her notebook\nHer school platform password",
+          "answerAr": "تشارك نص المسألة فقط. الاسم والمدرسة والصورة وكلمة المرور معلومات شخصية لا تحتاجها الأداة. وتكتب في واجبها مثلًا: «استعنت بأداة ذكاء اصطناعي لفهم الفرق بين الحوادث المتنافية وغير المتنافية، وحللت المسائل بنفسي.»",
+          "answerEn": "Only the text of the problem. Her name, school, photo and password are personal and the tool does not need them. In her homework she writes, for example: “I used an AI tool to understand the difference between mutually exclusive and non-exclusive events, and solved the problems myself.”"
+        },
+        {
+          "lessonId": "kbl-chem-s1-nccd-u1_l1",
+          "subjectId": "chemistry",
+          "promptAr": "يكتب يوسف تقريرًا عن نموذج بور لذرة الهيدروجين، واستخدم أداة ذكاء اصطناعي لتلخيص فكرة مستويات الطاقة. ماذا يفعل قبل أن يسلّم التقرير؟",
+          "promptEn": "Yousef is writing a report on the Bohr model of the hydrogen atom, and used an AI tool to summarise the idea of energy levels. What should he do before handing it in?",
+          "answerAr": "يتحقق من كل معلومة أخذها من الأداة بمقارنتها بكتاب الكيمياء، لأن الأداة قد تخطئ بثقة. ويكتب في التقرير: «استعنت بأداة ذكاء اصطناعي لتلخيص فكرة مستويات الطاقة، وتحققت من المعلومات من كتاب الكيمياء.»",
+          "answerEn": "Check every fact he took from the tool against the chemistry textbook, because the tool can be confidently wrong. And write in the report: “I used an AI tool to summarise the idea of energy levels, and checked the information against the chemistry textbook.”"
+        }
+      ]
+    },
+    {
+      "id": "odd-one-out",
+      "skill": "critical",
+      "minutes": 8,
+      "group": "pairs",
+      "titleAr": "أيّها لا ينتمي؟",
+      "titleEn": "Which one doesn't belong?",
+      "purposeAr": "يقارن الطلاب أربعة عناصر ويختارون أحدها مختلفًا، ثم يدافعون عن اختيارهم بمعيار واضح.",
+      "purposeEn": "Students compare four items, pick the odd one out, and defend the choice with a clear criterion.",
+      "whyNowAr": "الذكاء الاصطناعي يعطي جوابًا واحدًا عادةً. التفكير الناقد أن ترى أكثر من زاوية، وأن تبرر حكمك بمعيار.",
+      "whyNowEn": "An AI usually gives one answer. Critical thinking means seeing more than one angle and backing your judgement with a criterion.",
+      "stepsAr": [
+        "سأعرض العناصر الأربعة.",
+        "سيختار كل زوج عنصرًا لا ينتمي، ويكتب السبب في جملة.",
+        "سأجمع الاختيارات المختلفة على اللوح، ونسأل: هل كل سبب صحيح؟",
+        "سأُظهر الإجابة، وأؤكد أن أكثر من جواب يمكن الدفاع عنه."
+      ],
+      "stepsEn": [
+        "I will show the four items.",
+        "Each pair will pick the one that doesn't belong and write the reason in one sentence.",
+        "I will collect the different choices on the board, and we ask: is each reason right?",
+        "I will show the answer, and stress that more than one answer can be defended."
+      ],
+      "sayAr": [
+        "«لا يوجد جواب واحد صحيح. المهم: ما معيارك؟»",
+        "«من وجد سببًا لعنصر غير الذي اختاره أغلبنا؟»"
+      ],
+      "sayEn": [
+        "“There is no single right answer. What matters is your criterion.”",
+        "“Who found a reason for a different item from the one most of us chose?”"
+      ],
+      "levelsAr": [
+        "يختار عنصرًا دون سبب.",
+        "يختار ويذكر سببًا سطحيًا، مثل «شكله مختلف».",
+        "يختار بمعيار من الدرس، ويجد معيارًا ثانيًا لعنصر آخر."
+      ],
+      "levelsEn": [
+        "Picks an item without a reason.",
+        "Picks and gives a surface reason, such as “it looks different”.",
+        "Picks by a criterion from the lesson, and finds a second criterion for another item."
+      ],
+      "examples": [
+        {
+          "lessonId": "kbl-math-s2-nccd-u5_l1",
+          "subjectId": "mathematics",
+          "promptAr": "أيّها لا ينتمي؟\nf(x) = x^2 + 3x\ng(x) = 2x^3 - 1\nh(x) = √x + 1\nk(x) = 5",
+          "promptEn": "Which one doesn't belong?\nf(x) = x^2 + 3x\ng(x) = 2x^3 - 1\nh(x) = √x + 1\nk(x) = 5",
+          "answerAr": "h(x) لا ينتمي لأنه ليس كثير حدود: أسّ x فيه كسري (1/2). ويمكن الدفاع عن k(x): هو الوحيد الثابت، ودرجته صفر. ويمكن الدفاع عن g(x): هو الوحيد من الدرجة الثالثة.",
+          "answerEn": "h(x) doesn't belong because it is not a polynomial: its power of x is a fraction (1/2). k(x) can be defended too: it is the only constant, of degree zero. So can g(x): it is the only one of degree three."
+        },
+        {
+          "lessonId": "kbl-chem-s1-nccd-u3_l1",
+          "subjectId": "chemistry",
+          "promptAr": "أيّها لا ينتمي؟\nNaCl\nMgO\nH2O\nKBr",
+          "promptEn": "Which one doesn't belong?\nNaCl\nMgO\nH2O\nKBr",
+          "answerAr": "H2O لا ينتمي لأن روابطه تساهمية، والبقية مركبات أيونية. ويمكن الدفاع عن MgO: هو الوحيد الذي شحنة أيوناته ثنائية (Mg²⁺ و O²⁻).",
+          "answerEn": "H2O doesn't belong because its bonds are covalent; the others are ionic compounds. MgO can be defended too: it is the only one whose ions carry a charge of 2 (Mg²⁺ and O²⁻)."
+        }
+      ]
+    },
+    {
+      "id": "claim-evidence",
+      "skill": "critical",
+      "minutes": 12,
+      "group": "pairs",
+      "titleAr": "ادّعاء ودليل وتفسير",
+      "titleEn": "Claim, evidence, reasoning",
+      "purposeAr": "يحكم الطلاب على ادعاء بالدليل والتفسير، لا بالانطباع.",
+      "purposeEn": "Students judge a claim by evidence and reasoning, not by impression.",
+      "whyNowAr": "الذكاء الاصطناعي والإنترنت مليئان بادعاءات تبدو مقنعة. التفكير الناقد أن تسأل: ما الدليل؟ وهل يدعم الادعاء فعلًا؟",
+      "whyNowEn": "AI and the internet are full of claims that sound convincing. Critical thinking asks: what is the evidence, and does it really support the claim?",
+      "stepsAr": [
+        "سأعرض الادعاء وأسأل: من يوافق؟ ومن يخالف؟",
+        "سيكتب كل زوج: حكمنا، ودليلنا من الدرس، وتفسيرنا لكيف يدعم الدليل الحكم.",
+        "سيعرض زوجان رأيين مختلفين.",
+        "سأُظهر الإجابة ونقارن الأدلة."
+      ],
+      "stepsEn": [
+        "I will show the claim and ask: who agrees, who disagrees?",
+        "Each pair will write: our judgement, our evidence from the lesson, and our reasoning for how the evidence supports it.",
+        "Two pairs with different views will present.",
+        "I will show the answer and we compare the evidence."
+      ],
+      "sayAr": [
+        "«عبارة ‹أشعر أنه صحيح› ليست دليلًا. ما الذي في الدرس يثبت ذلك؟»"
+      ],
+      "sayEn": [
+        "“‘I feel it's right’ is not evidence. What in the lesson shows it?”"
+      ],
+      "levelsAr": [
+        "يحكم دون دليل.",
+        "يحكم ويذكر دليلًا، لكنه لا يربطه بالحكم.",
+        "يحكم، ويذكر دليلًا صحيحًا، ويشرح كيف يدعم الدليل الحكم."
+      ],
+      "levelsEn": [
+        "Judges without evidence.",
+        "Judges and gives evidence, but does not link it to the judgement.",
+        "Judges, gives correct evidence, and explains how it supports the judgement."
+      ],
+      "examples": [
+        {
+          "lessonId": "kbl-math-s2-nccd-u8_l5",
+          "subjectId": "mathematics",
+          "promptAr": "الادعاء: «رُميت قطعة نقد منتظمة فظهر الشعار 5 مرات متتالية، إذن ظهور الكتابة في الرمية السادسة أرجح.»",
+          "promptEn": "The claim: “A fair coin came up heads 5 times in a row, so tails is more likely on the sixth toss.”",
+          "answerAr": "الادعاء خاطئ. الدليل: رميات قطعة النقد حوادث مستقلة، فنتيجة رمية لا تتأثر بما قبلها. التفسير: احتمال ظهور الكتابة في الرمية السادسة يبقى 1/2 مهما كانت النتائج السابقة.",
+          "answerEn": "The claim is false. Evidence: coin tosses are independent events, so one toss is not affected by those before it. Reasoning: the probability of tails on the sixth toss stays 1/2, whatever came before."
+        },
+        {
+          "lessonId": "kbl-chem-s1-nccd-u2_l2",
+          "subjectId": "chemistry",
+          "promptAr": "الادعاء: «يزداد نصف القطر الذري كلما اتجهنا يمينًا في الدورة الواحدة، لأن عدد الإلكترونات يزداد.»",
+          "promptEn": "The claim: “Atomic radius increases as we move right across a period, because the number of electrons increases.”",
+          "answerAr": "الادعاء خاطئ. الدليل: يقل نصف القطر الذري عبر الدورة من اليسار إلى اليمين. التفسير: تُضاف الإلكترونات إلى المستوى الرئيس نفسه، بينما تزداد الشحنة الموجبة للنواة، فتجذب الإلكترونات أكثر ويصغر حجم الذرة.",
+          "answerEn": "The claim is false. Evidence: atomic radius decreases across a period from left to right. Reasoning: the electrons are added to the same main energy level while the nuclear charge grows, so the electrons are pulled in harder and the atom gets smaller."
+        }
+      ]
+    },
+    {
+      "id": "answer-to-question",
+      "skill": "creative",
+      "minutes": 10,
+      "group": "individual",
+      "titleAr": "أعطيتك الجواب، اكتب السؤال",
+      "titleEn": "Here's the answer: write the question",
+      "purposeAr": "يُعطى الطلاب جوابًا، ويؤلفون أكبر عدد من الأسئلة المختلفة التي جوابها هذا الجواب.",
+      "purposeEn": "Students are given an answer and write as many different questions as they can that lead to it.",
+      "whyNowAr": "حين يستطيع الذكاء الاصطناعي حل أي سؤال، تصبح القدرة على تأليف أسئلة جديدة مهارة إبداعية نادرة.",
+      "whyNowEn": "When an AI can solve any question, being able to invent new questions becomes a rare creative skill.",
+      "stepsAr": [
+        "سأعرض الجواب.",
+        "سيكتب كل طالب خلال أربع دقائق أكبر عدد ممكن من الأسئلة التي جوابها هذا الجواب.",
+        "سيتبادل الطلاب الأسئلة، ويتحقق كل منهم من أسئلة زميله.",
+        "سأُظهر أمثلة، وأسأل: أيّ سؤال هو الأغرب والأصح في الوقت نفسه؟"
+      ],
+      "stepsEn": [
+        "I will show the answer.",
+        "Each student will write, in four minutes, as many questions as they can whose answer this is.",
+        "Students will swap and check each other's questions.",
+        "I will show examples, and ask: which question is the most unusual and still correct?"
+      ],
+      "sayAr": [
+        "«كلما كان سؤالك أبعد عن المألوف وبقي صحيحًا، كان أفضل.»"
+      ],
+      "sayEn": [
+        "“The further your question is from the usual, while still correct, the better.”"
+      ],
+      "levelsAr": [
+        "يكتب سؤالًا أو سؤالين متشابهين.",
+        "يكتب أسئلة صحيحة من نوع واحد.",
+        "يكتب أسئلة صحيحة متنوعة، بعضها من دروس أو مواقف حياتية مختلفة."
+      ],
+      "levelsEn": [
+        "Writes one or two similar questions.",
+        "Writes correct questions, all of one kind.",
+        "Writes varied correct questions, some from other lessons or from everyday life."
+      ],
+      "examples": [
+        {
+          "lessonId": "kbl-math-s1-nccd-u3_l1",
+          "subjectId": "mathematics",
+          "promptAr": "الجواب: 0.5",
+          "promptEn": "The answer: 0.5",
+          "answerAr": "أمثلة: ما قيمة sin 30°؟ ما قيمة cos 60°؟ ما احتمال ظهور الشعار عند رمي قطعة نقد منتظمة؟ ما حل المعادلة 4x - 2 = 0؟ ما ميل المستقيم المار بالنقطتين (0, 0) و(2, 1)؟",
+          "answerEn": "For example: what is sin 30°? What is cos 60°? What is the probability of heads on a fair coin? What solves 4x - 2 = 0? What is the slope of the line through (0, 0) and (2, 1)?"
+        },
+        {
+          "lessonId": "kbl-chem-s2-nccd-u4_l2",
+          "subjectId": "chemistry",
+          "promptAr": "الجواب: 2 مول",
+          "promptEn": "The answer: 2 mol",
+          "answerAr": "أمثلة: كم مولًا في 36 غ من الماء H2O؟ كم مولًا من ذرات الهيدروجين في مول واحد من H2O؟ كم مولًا من H2 تلزم لتكوين 2 مول من H2O في التفاعل 2H2 + O2 → 2H2O؟ كم مولًا في 88 غ من CO2، إذا كانت كتلته المولية 44 غ/مول؟",
+          "answerEn": "For example: how many moles are in 36 g of water, H2O? How many moles of hydrogen atoms are in one mole of H2O? How many moles of H2 make 2 mol of H2O in 2H2 + O2 → 2H2O? How many moles are in 88 g of CO2, whose molar mass is 44 g/mol?"
+        }
+      ]
+    },
+    {
+      "id": "change-one-thing",
+      "skill": "creative",
+      "minutes": 12,
+      "group": "groups",
+      "titleAr": "غيّر شيئًا واحدًا",
+      "titleEn": "Change one thing",
+      "purposeAr": "يغيّر الطلاب شرطًا واحدًا في مسألة محلولة، ويتنبؤون بأثره قبل أن يحسبوا.",
+      "purposeEn": "Students change one condition in a solved problem and predict its effect before calculating.",
+      "whyNowAr": "الإبداع في العلوم يبدأ بسؤال «ماذا لو؟». تغيير شرط واحد يكشف لماذا يعمل الحل، لا كيف يُحسب فقط.",
+      "whyNowEn": "Creativity in science starts with “what if?”. Changing one condition shows why a solution works, not only how to compute it.",
+      "stepsAr": [
+        "سأعرض المسألة وحلها.",
+        "ستقترح كل مجموعة تغييرًا واحدًا في المسألة، وتتنبأ: هل يكبر الجواب أم يصغر؟ ولماذا؟",
+        "ستحسب كل مجموعة جواب المسألة الجديدة وتقارنه بتنبئها.",
+        "سأُظهر الإجابة لتغيير واحد مقترح، ونناقش أيّ التغييرات كان أكثر إثارة."
+      ],
+      "stepsEn": [
+        "I will show the problem and its solution.",
+        "Each group will propose one change and predict: will the answer grow or shrink, and why?",
+        "Each group will work out the new answer and compare it with its prediction.",
+        "I will show the answer for one suggested change, and we discuss which changes were most interesting."
+      ],
+      "sayAr": [
+        "«ماذا لو؟ غيّر شيئًا واحدًا فقط، وتنبأ قبل أن تحسب.»"
+      ],
+      "sayEn": [
+        "“What if? Change just one thing, and predict before you calculate.”"
+      ],
+      "levelsAr": [
+        "يغيّر رقمًا دون أن يتنبأ.",
+        "يتنبأ ويحسب، لكنه لا يفسر الفرق.",
+        "يختار تغييرًا يغيّر فكرة الحل، ويتنبأ ويحسب ويفسر الفرق."
+      ],
+      "levelsEn": [
+        "Changes a number without predicting.",
+        "Predicts and calculates, but does not explain the difference.",
+        "Chooses a change that changes the idea of the solution, predicts, calculates and explains the difference."
+      ],
+      "examples": [
+        {
+          "lessonId": "kbl-math-s2-nccd-u6_l3",
+          "subjectId": "mathematics",
+          "promptAr": "مع مزارع 40 م من السياج ليحيط حقلًا مستطيلًا. أكبر مساحة ممكنة 100 م²، حين يكون الحقل مربعًا طول ضلعه 10 م.\nغيّر شيئًا واحدًا: ماذا لو كان أحد أضلاع الحقل جدارًا لا يحتاج سياجًا؟",
+          "promptEn": "A farmer has 40 m of fencing for a rectangular field. The largest area is 100 m², when the field is a 10 m square.\nChange one thing: what if one side of the field is a wall that needs no fence?",
+          "answerAr": "إذا كان العرض x فالطول 40 - 2x، والمساحة A = x(40 - 2x). أكبر قيمة عند x = 10، فالأبعاد 10 م × 20 م والمساحة 200 م²، أي ضعف المساحة السابقة. لم يعد المربع هو الأفضل، لأن الجدار وفّر ضلعًا كاملًا.",
+          "answerEn": "If the width is x, the length is 40 - 2x and the area is A = x(40 - 2x). It is largest at x = 10, so the field is 10 m × 20 m with area 200 m², double the old area. The square is no longer best, because the wall saves a whole side."
+        },
+        {
+          "lessonId": "kbl-chem-s2-nccd-u4_l3",
+          "subjectId": "chemistry",
+          "promptAr": "في التفاعل 2H2 + O2 → 2H2O: من 4 مول H2 مع كمية وافرة من O2 ينتج 4 مول H2O.\nغيّر شيئًا واحدًا: ماذا لو توافر 1 مول فقط من O2؟",
+          "promptEn": "In 2H2 + O2 → 2H2O: 4 mol of H2 with plenty of O2 makes 4 mol of H2O.\nChange one thing: what if only 1 mol of O2 is available?",
+          "answerAr": "يصبح O2 هو المادة المحددة: 1 مول O2 يتفاعل مع 2 مول H2 فقط، وينتج 2 مول H2O، ويبقى 2 مول H2 دون تفاعل. كشف التغيير أن كمية الناتج تحددها المادة التي تنفد أولًا.",
+          "answerEn": "O2 becomes the limiting reactant: 1 mol of O2 reacts with only 2 mol of H2 and makes 2 mol of H2O, leaving 2 mol of H2 unreacted. The change shows that the amount of product is set by whichever reactant runs out first."
+        }
+      ]
+    },
+    {
+      "id": "explain-younger",
+      "skill": "communicate",
+      "minutes": 10,
+      "group": "pairs",
+      "titleAr": "اشرحها لطالب أصغر في دقيقة",
+      "titleEn": "Explain it to a younger student in a minute",
+      "purposeAr": "يشرح الطالب فكرة من الدرس لطالب أصغر خلال دقيقة، ويقيّم زميله وضوح الشرح.",
+      "purposeEn": "A student explains an idea from the lesson to a younger student in one minute, and a partner judges how clear it was.",
+      "whyNowAr": "يستطيع الذكاء الاصطناعي أن يشرح، لكن أن تشرح أنت بكلماتك يثبت أنك فهمت، ويبني مهارة التواصل التي يحتاجها كل عمل.",
+      "whyNowEn": "An AI can explain, but explaining in your own words proves you understood, and builds the communication every job needs.",
+      "stepsAr": [
+        "سأعرض الفكرة المطلوب شرحها.",
+        "سيحضّر كل طالب شرحًا مدته دقيقة واحدة، بلا مصطلحات صعبة، ومع مثال من الحياة.",
+        "سيشرح كل طالب لزميله خلال دقيقة، ثم يقول الزميل: ما الذي فهمته؟ وما الذي لم يتضح؟",
+        "سأطلب من طالبين أن يشرحا للصف، ثم أُظهر النموذج."
+      ],
+      "stepsEn": [
+        "I will show the idea to be explained.",
+        "Each student will prepare a one-minute explanation, with no hard terms and one everyday example.",
+        "Each student explains to a partner in a minute; the partner then says what they understood and what was unclear.",
+        "I will ask two students to explain to the class, then show the model."
+      ],
+      "sayAr": [
+        "«تخيّل أنك تشرح لأخيك في الصف السادس: لا مصطلحات، ومثال واحد من الحياة.»",
+        "«أيها المستمع: أعد الفكرة بكلماتك. إن لم تستطع، فالشرح يحتاج تعديلًا.»"
+      ],
+      "sayEn": [
+        "“Imagine explaining to your brother in grade 6: no jargon, one everyday example.”",
+        "“Listener: say the idea back in your own words. If you can't, the explanation needs work.”"
+      ],
+      "levelsAr": [
+        "يكرر تعريف الكتاب بمصطلحاته.",
+        "يبسّط الفكرة لكن دون مثال، أو يتجاوز الدقيقة.",
+        "يشرح بوضوح في دقيقة، بمثال من الحياة، ويستطيع المستمع إعادة الفكرة."
+      ],
+      "levelsEn": [
+        "Repeats the textbook definition in its own terms.",
+        "Simplifies but gives no example, or runs over the minute.",
+        "Explains clearly in a minute with an everyday example, and the listener can say it back."
+      ],
+      "examples": [
+        {
+          "lessonId": "kbl-math-s2-nccd-u6_l1",
+          "subjectId": "mathematics",
+          "promptAr": "اشرح لطالب في الصف السادس: ماذا يعني ميل المنحنى عند نقطة؟",
+          "promptEn": "Explain to a grade 6 student: what does the slope of a curve at a point mean?",
+          "answerAr": "نموذج: «تخيّل أنك تمشي على طريق جبلي. في بعض الأماكن يكون الطريق شديد الصعود، وفي أماكن أخرى شبه مستوٍ. ميل المنحنى عند نقطة هو مقدار صعود الطريق في المكان الذي تقف فيه بالضبط، لا في الطريق كله.»",
+          "answerEn": "Model: “Imagine walking on a mountain road. In some places it climbs steeply, in others it is almost flat. The slope of the curve at a point is how steep the road is exactly where you are standing, not along the whole road.”"
+        },
+        {
+          "lessonId": "kbl-chem-s1-nccd-u1_l1",
+          "subjectId": "chemistry",
+          "promptAr": "اشرح لطالب في الصف السادس: لماذا يعطي كل عنصر عند تسخينه ضوءًا بألوان خاصة به؟",
+          "promptEn": "Explain to a grade 6 student: why does each element give off light in its own colours when heated?",
+          "answerAr": "نموذج: «الإلكترونات في الذرة تقف على درجات سلّم محددة. حين نسخّن الذرة تقفز الإلكترونات إلى درجات أعلى، ثم تعود وتطلق ضوءًا. المسافات بين الدرجات تختلف من عنصر لآخر، لذلك يطلق كل عنصر ألوانًا خاصة به، كأنها بصمته.»",
+          "answerEn": "Model: “Electrons in an atom stand on the steps of a ladder. Heat the atom and they jump to higher steps, then drop back and give off light. The gaps between steps differ from element to element, so each element gives off its own colours, like a fingerprint.”"
+        }
+      ]
+    },
+    {
+      "id": "think-pair-share",
+      "skill": "communicate",
+      "minutes": 12,
+      "group": "pairs",
+      "titleAr": "فكّر، ناقش، شارك",
+      "titleEn": "Think, pair, share",
+      "purposeAr": "يفكر الطلاب في سؤال وحدهم، ثم يتناقشون في أزواج بأدوار محددة، ثم يشاركون الصف.",
+      "purposeEn": "Students think about a question alone, discuss it in pairs with set roles, then share with the class.",
+      "whyNowAr": "العمل مع الآخرين والاختلاف معهم باحترام مهارتان لا يستطيع الذكاء الاصطناعي أن يؤديهما عنك، ويطلبهما كل مكان عمل.",
+      "whyNowEn": "Working with others and disagreeing respectfully are skills an AI cannot do for you, and every workplace asks for them.",
+      "stepsAr": [
+        "سأعرض السؤال، وأمنح دقيقة تفكير فردي صامت.",
+        "سيتناقش كل زوج دقيقتين: أحدهما يشرح والآخر يسأل «كيف عرفت؟»، ثم يتبادلان الدورين.",
+        "سيتفق كل زوج على جواب واحد، أو يسجل نقطة الخلاف بينهما.",
+        "سأطلب من أزواج مختلفة أن تشارك، ثم أُظهر الإجابة."
+      ],
+      "stepsEn": [
+        "I will show the question and give one minute of silent thinking.",
+        "Each pair discusses for two minutes: one explains, the other asks “how do you know?”, then they swap.",
+        "Each pair agrees one answer, or writes down where they disagree.",
+        "I will ask different pairs to share, then show the answer."
+      ],
+      "sayAr": [
+        "«اختلف مع الفكرة لا مع الشخص: ‹أرى الأمر بطريقة أخرى لأن…›»",
+        "«اسأل زميلك: كيف عرفت؟»"
+      ],
+      "sayEn": [
+        "“Disagree with the idea, not the person: ‘I see it differently because…’”",
+        "“Ask your partner: how do you know?”"
+      ],
+      "levelsAr": [
+        "يشارك رأيه ولا يستمع لزميله.",
+        "يستمع ويسأل، لكنه لا يعدّل رأيه ولا يبرره.",
+        "يستمع ويسأل ويبرر، ويعدّل رأيه أو يدافع عنه بدليل، ويعرض جواب الزوج بوضوح."
+      ],
+      "levelsEn": [
+        "Shares a view but does not listen.",
+        "Listens and asks, but neither changes nor justifies the view.",
+        "Listens, asks and justifies; changes or defends the view with evidence; presents the pair's answer clearly."
+      ],
+      "examples": [
+        {
+          "lessonId": "kbl-math-s2-nccd-u7_l2",
+          "subjectId": "mathematics",
+          "promptAr": "هل يمكن أن يكون ناتج جمع متجهين غير صفريين صفرًا؟ متى؟",
+          "promptEn": "Can two non-zero vectors add up to zero? When?",
+          "answerAr": "نعم، حين يتساوى المتجهان في المقدار ويتعاكسان في الاتجاه، مثل u = ⟨3, -2⟩ و v = ⟨-3, 2⟩، فيكون u + v = ⟨0, 0⟩.",
+          "answerEn": "Yes, when they have equal magnitude and opposite directions, such as u = ⟨3, -2⟩ and v = ⟨-3, 2⟩, so u + v = ⟨0, 0⟩."
+        },
+        {
+          "lessonId": "kbl-chem-s2-nccd-u5_l2",
+          "subjectId": "chemistry",
+          "promptAr": "لماذا نشعر بالبرودة حين نخرج من البحر، حتى في يوم حار؟",
+          "promptEn": "Why do we feel cold when we come out of the sea, even on a hot day?",
+          "answerAr": "لأن الماء على الجلد يتبخر، والتبخر يمتص الطاقة الحرارية من الجلد، فتنخفض حرارته ونشعر بالبرودة. التبخر تحوّل ماص للطاقة.",
+          "answerEn": "Because the water on the skin evaporates, and evaporation absorbs heat energy from the skin, so it cools and we feel cold. Evaporation absorbs energy."
+        }
+      ]
     }
   ]
 }

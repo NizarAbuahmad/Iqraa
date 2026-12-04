@@ -162,6 +162,23 @@ describe('the shipped routines', () => {
     assert.equal(SKILL_ROUTINES[0]?.id, FIND_AI_MISTAKE_ID);
     assert.equal(getSkillRoutine(FIND_AI_MISTAKE_ID)?.examples.length, 4);
   });
+
+  it('ship exactly these ids, in shelf order (an id is a URL: never rename one)', () => {
+    assert.deepEqual(SKILL_ROUTINES.map(r => r.id), [
+      'find-ai-mistake', 'does-it-make-sense',
+      'vague-to-clear', 'five-questions',
+      'help-or-replace', 'share-and-cite',
+      'odd-one-out', 'claim-evidence',
+      'answer-to-question', 'change-one-thing',
+      'explain-younger', 'think-pair-share',
+    ]);
+  });
+
+  it('give every skill at least two routines', () => {
+    for (const skill of SKILL_IDS) {
+      assert.ok(SKILL_ROUTINES.filter(r => r.skill === skill).length >= 2, `${skill} has fewer than two routines`);
+    }
+  });
 });
 
 describe('lookups', () => {
