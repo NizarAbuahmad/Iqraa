@@ -33,6 +33,8 @@ import {
   projectSubmittedText,
   deleteConfirmKey,
   requiresSubmissionPatch,
+  feedbackSwitchStart,
+  instantFeedbackPatch,
   isSwitchLockedError,
   type FamilyHomework,
 } from '../homework.ts';
@@ -739,4 +741,29 @@ test('isSwitchLockedError recognises the 409 submission_locked refusal and nothi
   assert.equal(isSwitchLockedError(new Error('x')), false);
   assert.equal(isSwitchLockedError(null), false);
   assert.equal(isSwitchLockedError('submission_locked'), false);
+});
+
+test('the homework form starts the instant-feedback switch ON for a new exam, and as the exam has it otherwise', () => {
+  // New homework, or a newly picked exam: ON (homework is practice).
+  assert.equal(feedbackSwitchStart(null, 'e1', []), true);
+  assert.equal(feedbackSwitchStart('e1', 'e2', [{ id: 'e2', instantFeedback: false }]), true);
+  // The exam the homework already links: whatever that exam has now.
+  assert.equal(feedbackSwitchStart('e1', 'e1', [{ id: 'e1', instantFeedback: false }]), false);
+  assert.equal(feedbackSwitchStart('e1', 'e1', [{ id: 'e1', instantFeedback: true }]), true);
+  // Linked exam not in the list (archived, closed): unknown, so the switch starts off and sends nothing unless moved.
+  assert.equal(feedbackSwitchStart('e1', 'e1', []), false);
+});
+
+test('a homework save sends the instant-feedback switch only when it means something', () => {
+  // Create: always, when an exam is linked.
+  assert.deepEqual(instantFeedbackPatch(null, { evaluationId: 'e1', instantFeedback: true }), { instantFeedback: true });
+  assert.deepEqual(instantFeedbackPatch(null, { evaluationId: 'e1', instantFeedback: false }), { instantFeedback: false });
+  assert.deepEqual(instantFeedbackPatch(null, { evaluationId: null, instantFeedback: true }), {});
+  // Edit, a different exam: always (the server would default it ON otherwise).
+  assert.deepEqual(instantFeedbackPatch({ evaluationId: 'e1', instantFeedback: false }, { evaluationId: 'e2', instantFeedback: false }), { instantFeedback: false });
+  // Edit, same exam: only when the switch moved, or a save would overwrite what the exam screen set since.
+  assert.deepEqual(instantFeedbackPatch({ evaluationId: 'e1', instantFeedback: false }, { evaluationId: 'e1', instantFeedback: false }), {});
+  assert.deepEqual(instantFeedbackPatch({ evaluationId: 'e1', instantFeedback: false }, { evaluationId: 'e1', instantFeedback: true }), { instantFeedback: true });
+  // Edit, exam detached: nothing.
+  assert.deepEqual(instantFeedbackPatch({ evaluationId: 'e1', instantFeedback: true }, { evaluationId: null, instantFeedback: true }), {});
 });

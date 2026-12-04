@@ -831,6 +831,13 @@ const ACTIVITY_FORMAT_RULES_AR: Record<string, string> = {
 واختم بخطوة مراجعة للسؤال الذي أخطأت فيه أكثر الفرق — بلا هذه الخطوة تبقى المتعة وتضيع الفائدة.`,
   warmup: `هذه تهيئة قصيرة في بداية الحصة، لا نسخة مصغّرة من نشاط الحصة. ثلاث خطوات فقط: استرجاع من الذاكرة للمعرفة **السابقة** والدفاتر مغلقة، سؤال تحقّق واحد، ثم جملة تربط ما استُرجع بهدف حصة اليوم.
 ممنوع: شرح المحتوى الجديد، المجموعات، العروض، بطاقات الخروج.`,
+  debate: `هذه مناظرة رسمية، وليست نقاشًا صفيًا مفتوحًا. يجب أن تتضمن: موضوع مناظرة واحدًا مصاغًا جملةً تقريرية تبدأ بـ«يرى هذا الصف أن…» يمكن الدفاع عن جانبيه بصدق (مسألة طريقة أو قيمة، لا حقيقة لها إجابة واحدة)، فريقين مؤيدًا ومعارضًا **يُوزَّعان بالقرعة** لا باختيار الطلبة، أدوارًا داخل كل فريق (متحدث افتتاح، متحدث رد، متحدث ختام)، وقتًا لتحضير ثلاث حجج لكل منها دليل من الكتاب أو الدرس، جولة بترتيب ثابت ووقت محدد لكل متحدث (افتتاح، ثم ردّ يبدأ بإعادة صياغة حجة الخصم، ثم ختام)، لجنة تحكيم تمنح درجات على معايير معلنة (قوة الحجة، الدليل، الرد على الخصم، الإلقاء) وتعلن السبب، ثم خطوة خروج من الأدوار يكتب فيها كل طالب أقوى حجة سمعها من الجانب الآخر ويصحّح فيها المعلم أي معلومة خاطئة.
+للجمهور عمل محدد (تسجيل حجج الجانبين). ممنوع: التصويت على الرأي الشخصي بدل التحكيم بالمعايير، المقاطعة، الرد على الشخص بدل الحجة.
+إن كان في هدف النشاط موضوع أو سؤال كتبه المعلم، فاجعله هو موضوع المناظرة بنصّه.`,
+  "role-play": `هذا لعب أدوار وتفاوض. يجب أن يتضمن: موقفًا واقعيًا مرتبطًا بموضوع الدرس، وبطاقتَي دور **سرّيتين** متعارضتين في الهدف، في كل منهما هدف وحدّ أدنى لا يُتنازل عنه ومعلومة لا يعرفها الطرف الآخر (اكتب نص البطاقتين كاملًا)، ثلاثيات من مفاوضَين ومراقب يسجّل العروض والتنازلات، خطوة تحضير فردية قبل الكلام، جولة تفاوض محددة الوقت بقواعد معلنة (لا تنازل بلا مقابل، وإعادة صياغة طلب الطرف الآخر قبل تقديم أي عرض)، اتفاقًا مكتوبًا موقّعًا يطبّق مفهومًا من الدرس بالاسم تطبيقًا صحيحًا (أو «لا اتفاق» مع السبب)، ثم خطوة خروج من الأدوار يعرض فيها المراقبون ما سجّلوه ويحسم المعلم أي بند يخالف الدرس.
+ممنوع: النقاط والفائز ولوحة النتائج — التفاوض ليس لعبة. ممنوع أن يرى أي طرف بطاقة الآخر.`,
+  presentation: `هذا عرض شفهي يتحدث فيه الطلبة أمام جمهور. يجب أن يتضمن: معايير عرض معلنة قبل التحضير (بداية تشدّ الانتباه، فكرة واحدة بمثال، صوت مسموع وتواصل بصري، خاتمة بجملة، الالتزام بالوقت)، محورًا مختلفًا من الدرس لكل متحدث (اذكر المحاور صراحة)، عرضًا قصيرًا من دقيقة إلى دقيقتين، بطاقة إلقاء من ثلاثة أسطر لا نصًا يُقرأ، تدريبًا ثنائيًا مع تغذية راجعة بالمعايير قبل العرض، عروضًا في دوائر صغيرة (نحو 5) يتحدث فيها كل طالب ثم بعض العروض أمام الصف كله، جمهورًا يقيّم بالمعايير ويطرح سؤالًا، ثم تأمّلًا يكتبه المتحدث عن عرضه.
+ممنوع: أن يقرأ الطالب فقرة من ورقة، وأن يُكتفى بعرض طالبين أو ثلاثة بينما يشاهد الباقون، والتقييم بالإعجاب العام بدل المعايير.`,
 };
 
 const ACTIVITY_FORMAT_RULES_EN: Record<string, string> = {
@@ -848,6 +855,13 @@ The materials list must be real equipment that suits the subject (card stock, sc
 Close with a review of the question most teams got wrong — without it the fun stays and the learning does not.`,
   warmup: `This is a short lesson-opening WARM-UP, not a miniature version of the lesson activity. Exactly three steps: retrieval of **prior** knowledge from memory with notebooks closed; one quick check question; and a sentence bridging what was retrieved to today's objective.
 Forbidden: teaching the new content, groups, presentations, exit tickets.`,
+  debate: `This is a formal DEBATE, not an open class discussion. It must contain: one motion written as an assertion starting "This class believes that…" that can be argued honestly from both sides (a question of method or value, not a fact with a single right answer); a proposition and an opposition team **assigned by drawing lots**, not by students' choice; roles inside each team (opening, rebuttal and closing speaker); preparation time for three arguments, each backed by evidence from the textbook or the lesson; a round in a fixed order with a set time per speaker (openings, then rebuttals that begin by restating the opponent's argument, then closings); a judging panel that scores announced criteria (strength of argument, evidence, answering the opponent, delivery) and gives its reason; and a step-out-of-role where every student writes the strongest argument they heard from the other side and the teacher corrects any inaccurate fact.
+The audience has a defined job (recording both sides' arguments). Forbidden: a vote on personal opinion instead of judging by criteria, interruptions, attacking the person instead of the argument.
+If the activity objective contains a motion or question the teacher wrote, make it the motion, word for word.`,
+  "role-play": `This is a ROLE-PLAY NEGOTIATION. It must contain: a realistic situation linked to the lesson topic; two **secret** role cards with conflicting goals, each with a goal, a limit that will not be conceded and one piece of information the other side does not know (write both cards out in full); groups of three — two negotiators and an observer who records offers and concessions; individual planning before anyone speaks; a timed negotiation with announced rules (no concession without something in return, and restate the other side's request before making any offer); a written, signed agreement that names and correctly applies a concept from the lesson (or "no agreement" with the reason); and a step-out-of-role where observers report what they recorded and the teacher rules on any clause that contradicts the lesson.
+Forbidden: points, a winner, a scoreboard — a negotiation is not a game. Neither side may see the other's card.`,
+  presentation: `This is an ORAL PRESENTATION where students speak to an audience. It must contain: presentation criteria announced before preparation (an attention-grabbing opening, one idea with an example, an audible voice and eye contact, a one-sentence close, keeping to time); a different topic from the lesson for each speaker (list the topics explicitly); a short talk of one to two minutes; a three-line cue card, not a script to read; paired rehearsal with feedback against the criteria before presenting; presentations in small circles (about 5) where every student speaks, then some talks to the whole class; an audience that scores against the criteria and asks a question; and a reflection the speaker writes on their own talk.
+Forbidden: reading a paragraph from a sheet, only two or three students presenting while the rest watch, and assessment by general approval instead of the criteria.`,
 };
 
 /** The format the activity should be built as — `activityVariant` wins. */
@@ -861,6 +875,7 @@ export function activityPromptAr(b: any): string {
   const typeLabel: Record<string, string> = {
     individual: "فردي", group: "جماعي تعاوني", discussion: "نقاش صفي",
     "hands-on": "تطبيقي عملي", game: "لعبة تعليمية", warmup: "تهيئة واسترجاع",
+    debate: "مناظرة", "role-play": "لعب أدوار وتفاوض", presentation: "عرض شفهي",
   };
   const rule = ACTIVITY_FORMAT_RULES_AR[key] ?? ACTIVITY_FORMAT_RULES_AR.group;
   return `صمّم نشاطًا تعليميًا ${typeLabel[key] ?? key} لمادة ${b.subject} للصف ${b.grade} حول موضوع "${b.topic}".
