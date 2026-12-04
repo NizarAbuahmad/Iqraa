@@ -48,6 +48,14 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     route: '/ai-tools/lesson-plan',
   },
   {
+    id: 'lab-grades-and-media',
+    date: '2026-12-04',
+    roles: ['teacher', 'student'],
+    titleKey: 'whatsNewLabGradesTitle',
+    bodyKey: 'whatsNewLabGradesBody',
+    route: '/curriculum/lab',
+  },
+  {
     id: 'academy',
     date: '2026-12-03',
     roles: ['teacher'],
