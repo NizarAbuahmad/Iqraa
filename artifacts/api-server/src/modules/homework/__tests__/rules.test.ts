@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   dueDateToDueAt, dueAtToDueDate, homeworkState, familyCutoff,
   parseCreate, parsePatch, TITLE_MAX, INSTRUCTIONS_MAX, RESOURCES_MAX,
+  homeworkFeedbackTarget,
 } from "../rules.ts";
 
 const CLASS = "11111111-1111-4111-8111-111111111111";
@@ -209,5 +210,49 @@ describe("requiresSubmission", () => {
     const title = parsePatch({ title: "عنوان جديد" }, NOW);
     assert.ok(title.ok);
     assert.equal("requiresSubmission" in title.value, false);
+  });
+});
+
+describe("instant feedback on a homework's exam («تغذية راجعة فورية»)", () => {
+  const create = (extra: Record<string, unknown>) =>
+    parseCreate({ classGroupId: CLASS, title: "واجب", dueDate: "2026-10-14", ...extra }, NOW);
+  const OTHER = "33333333-3333-4333-8333-333333333333";
+
+  it("reads the switch, and refuses anything but true or false", () => {
+    const on = create({ evaluationId: EXAM, instantFeedback: false });
+    assert.ok(on.ok && on.value.instantFeedback === false);
+    const unset = create({ evaluationId: EXAM });
+    assert.ok(unset.ok && unset.value.instantFeedback === null, "absent stays absent, for the route to default");
+    assert.equal(create({ evaluationId: EXAM, instantFeedback: "yes" }).ok, false);
+    const patch = parsePatch({ instantFeedback: true }, NOW);
+    assert.ok(patch.ok && patch.value.instantFeedback === true, "the switch alone is a change");
+    assert.equal(parsePatch({ instantFeedback: 1 }, NOW).ok, false);
+  });
+
+  it("turns it on for an exam a new homework links, unless the teacher said no", () => {
+    assert.deepEqual(homeworkFeedbackTarget(null, { evaluationId: EXAM, instantFeedback: null }), { evaluationId: EXAM, enabled: true });
+    assert.deepEqual(homeworkFeedbackTarget(null, { evaluationId: EXAM, instantFeedback: false }), { evaluationId: EXAM, enabled: false });
+    assert.equal(homeworkFeedbackTarget(null, { evaluationId: null, instantFeedback: true }), null, "no exam, nothing to set");
+  });
+
+  it("on an edit, a newly linked exam gets it on by default", () => {
+    assert.deepEqual(homeworkFeedbackTarget(EXAM, { evaluationId: OTHER }), { evaluationId: OTHER, enabled: true });
+    assert.deepEqual(homeworkFeedbackTarget(null, { evaluationId: OTHER }), { evaluationId: OTHER, enabled: true });
+    assert.deepEqual(homeworkFeedbackTarget(EXAM, { evaluationId: OTHER, instantFeedback: false }), { evaluationId: OTHER, enabled: false });
+  });
+
+  it("an edit that keeps the exam changes nothing unless the switch is sent", () => {
+    // Every older app resends the same exam on every edit; that must not turn
+    // the feedback back on after a teacher switched it off on the exam screen.
+    assert.equal(homeworkFeedbackTarget(EXAM, { evaluationId: EXAM }), null);
+    assert.equal(homeworkFeedbackTarget(EXAM, {}), null, "an edit of other fields");
+    assert.deepEqual(homeworkFeedbackTarget(EXAM, { instantFeedback: false }), { evaluationId: EXAM, enabled: false });
+    assert.deepEqual(homeworkFeedbackTarget(EXAM, { evaluationId: EXAM, instantFeedback: true }), { evaluationId: EXAM, enabled: true });
+  });
+
+  it("detaching the exam leaves the exam's own setting alone", () => {
+    assert.equal(homeworkFeedbackTarget(EXAM, { evaluationId: null }), null);
+    assert.equal(homeworkFeedbackTarget(EXAM, { evaluationId: null, instantFeedback: true }), null);
+    assert.equal(homeworkFeedbackTarget(null, { instantFeedback: true }), null, "a homework with no exam");
   });
 });
