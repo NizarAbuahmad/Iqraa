@@ -12,6 +12,9 @@ import assert from 'node:assert/strict';
 import { buildLessonStyleBlueprint } from '@/services/ai/lessonPlanBlueprints.ts';
 import type { LessonStyleContext } from '@/services/ai/lessonPlanTypes.ts';
 import { LESSON_BLEND_IDS, BLEND_SEQUENCE } from '@workspace/lesson-style';
+import { buildRevisionPlan } from '@/services/ai/lessonPlanRevision.ts';
+import { revisionPhrase, revisionUnits, type ScopeSelection } from '@/services/revisionScope.ts';
+import { KB_LESSONS, getBookForLesson } from '@/services/knowledgeBase.ts';
 import { aiService } from '@/services/ai/generators.ts';
 import type { AIRequest, LessonPlanOutput } from '@/services/ai/AIService.ts';
 
@@ -112,6 +115,7 @@ describe('a blend teaches the way a teacher speaks', () => {
   });
 });
 
+const sem1: ScopeSelection = { kind: 'semester', gradeId: 'grade-10', subjectId: 'mathematics', semester: 1 };
 const REQ = { topic: 'قانون الجيوب', subject: 'الرياضيات', grade: 'الصف العاشر', language: 'arabic' as const, duration: 45 };
 
 describe('a blend reaches the generator', () => {
@@ -129,8 +133,24 @@ describe('a blend reaches the generator', () => {
     assert.notEqual(dc.guidedPractice, plans.get('inquiry')!.guidedPractice);
   });
 
-  it('a grade 1 plan with a blend still builds, using the blend\'s first style', async () => {
-    const plan = await aiService.generateLessonPlan({ ...REQ, grade: 'الصف الأول', teachingStyle: 'teach-collaborate' } as AIRequest);
-    assert.ok(plan.mainActivity.length > 0);
+  it('a grade 1 plan with a blend is the plan of the blend\'s first style', async () => {
+    const lesson = KB_LESSONS.find(l => getBookForLesson(l)?.gradeId === 'grade-1')!;
+    const book = getBookForLesson(lesson)!;
+    const plan = (teachingStyle: string) => aiService.generateLessonPlan({
+      grade: book.gradeId, subject: book.subjectId, topic: lesson.titleAr, lessonId: lesson.id,
+      language: 'arabic', duration: 45, teachingStyle,
+    } as AIRequest);
+    const [blend, inquiry, direct] = [await plan('discover-consolidate'), await plan('inquiry'), await plan('direct')];
+    assert.deepEqual(blend, inquiry);
+    assert.notDeepEqual(blend, direct);
+  });
+
+  it('a revision plan with a blend is the revision plan of the blend\'s first style', () => {
+    for (const lang of ['ar', 'en'] as const) {
+      const at = (style: string) => buildRevisionPlan({ units: revisionUnits(sem1, lang), phrase: revisionPhrase(sem1, lang), lang, style, duration: 45 });
+      assert.deepEqual(at('discover-consolidate'), at('inquiry'), lang);
+      assert.notDeepEqual(at('discover-consolidate'), at('direct'), lang);
+      assert.deepEqual(at('teach-collaborate'), at('direct'), lang);
+    }
   });
 });
