@@ -32,7 +32,8 @@ Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
 **Not verified / limits:**
 - Tests check the content's shape, not whether the maths and chemistry are right. Every answer was worked by hand, and the owner reviews the Arabic and the subject content before merge.
-- The browser look was one scripted pass in headless Chromium on a Linux container, not on a device. Not looked at: the Previous button, routines other than `find-ai-mistake`'s present mode, the prep-panel collapse, Arabic on a phone in dark mode and English on desktop for the routine screen (the shelf was covered in all combinations; the routine screen in the three listed above). Not run on Android or iOS, or in Safari.
+- The browser look was one scripted pass in headless Chromium on a Linux container, not on a device. The present mode of `find-ai-mistake` was looked at in desktop-light-ar, phone-dark-en and phone-light-ar (the shelf was covered in all combinations). Not looked at: the other routines' present mode, the routine screen in desktop-en and phone-dark-ar, the Previous button, and the prep-panel collapse. Not run on Android or iOS, or in Safari.
+- In Arabic answer prose, punctuation next to a Western digit lands on the wrong side on the board: «الخطوة 3:» shows as «الخطوة :3», and a full stop after a number misplaces too. The maths reads in order. Fixing it is left for the owner's content pass (for example, ordinal words such as «الخطوة الثالثة»).
 - Playwright's screenshots were taken at 1x; the mixed Arabic-and-maths lines (a Latin run inside an Arabic sentence) read correctly in the DOM and in the 2x zoom, but bidi punctuation placement (a colon after an Arabic word, a full stop after a formula) was only eyeballed.
 - No AI, no API and no student progress.
 - The route is reachable by any role, but the tile shows only for teachers.
