@@ -10,11 +10,11 @@ export function ActionButton({ label, onPress, outline, disabled }: { label: str
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
-      accessibilityState={{ disabled: !!disabled }}
+      aria-disabled={!!disabled}
       style={{
         minHeight: 48,
         paddingHorizontal: 20,
-        borderRadius: 14,
+        borderRadius: 16,
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: outline ? 'transparent' : colors.primary,

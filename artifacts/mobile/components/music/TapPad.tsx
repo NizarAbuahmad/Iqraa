@@ -13,7 +13,7 @@ export function TapPad({ label, onTap, disabled }: { label: string; onTap: (at: 
       accessibilityLabel={label}
       style={({ pressed }) => ({
         minHeight: 120,
-        borderRadius: 20,
+        borderRadius: 24,
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: pressed ? colors.selected : colors.secondary,
@@ -22,7 +22,7 @@ export function TapPad({ label, onTap, disabled }: { label: string; onTap: (at: 
         opacity: disabled ? 0.5 : 1,
       })}
     >
-      <Text style={{ color: colors.primary, fontFamily: 'ReadexPro_700Bold', fontSize: 18 }}>{label}</Text>
+      <Text style={{ color: colors.primary, fontFamily: 'ReadexPro_700Bold', fontSize: 17 }}>{label}</Text>
     </Pressable>
   );
 }

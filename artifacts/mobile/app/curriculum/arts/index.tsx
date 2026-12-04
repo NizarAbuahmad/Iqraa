@@ -34,7 +34,7 @@ function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () 
         onPress();
       }}
       accessibilityRole="button"
-      accessibilityState={{ selected: on }}
+      aria-selected={on}
       style={[styles.chip, { backgroundColor: on ? colors.primary : colors.muted }]}
     >
       <Text style={{ color: on ? colors.primaryForeground : colors.foreground, fontFamily: 'ReadexPro_500Medium', fontSize: 13 }}>{label}</Text>
