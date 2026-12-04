@@ -414,6 +414,16 @@ describe("API mount order", { skip: built ? false : "run `pnpm build` first" }, 
     assert.equal(res.status, 401, "a student's record must require a token");
   });
 
+  it("guards the whole-student report", async () => {
+    // routes/studentReport.ts carries its own guards per route (it is mounted at
+    // the root, so a bare `router.use` there would guard every later router).
+    // Like the record, it also sits under the roster's guarded prefix, so this
+    // passes before the route exists; a 404 would mean that prefix was lost.
+    const id = "00000000-0000-0000-0000-000000000000";
+    const res = await fetch(`${base}/classes/${id}/students/${id}/report`);
+    assert.equal(res.status, 401, "a student's report must require a token");
+  });
+
   it("guards the class mark book", async () => {
     // Writes marks for a whole class; it must never answer without a teacher
     // token. This pins the `/evaluations` prefix guard, not the route itself:

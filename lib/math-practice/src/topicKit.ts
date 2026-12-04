@@ -4,7 +4,7 @@
  * wrong-option builders (which never offer a second right answer).
  */
 import type { DiffTier } from './index.ts';
-import { gcd, int, type Rng } from './elementary.ts';
+import { gcd, int, type Rng } from './arith.ts';
 export { gcd, int, type Rng };
 
 /** `word`: a word-problem slot is asking — a generator that writes stories returns one. */

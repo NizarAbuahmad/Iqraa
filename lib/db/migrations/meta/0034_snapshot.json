@@ -1,5 +1,5 @@
 {
-  "id": "1eaf49dd-2617-46d7-bc18-cf8619a94ea3",
+  "id": "177180d2-1fad-46f3-91f8-8c17db086fd8",
   "prevId": "1c270b59-4036-4960-ad01-7246af75333f",
   "version": "7",
   "dialect": "postgresql",
@@ -117,32 +117,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
-        },
-        "join_code": {
-          "name": "join_code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "join_code_rotated_at": {
-          "name": "join_code_rotated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "schools_join_code_unique": {
-          "name": "schools_join_code_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "join_code"
-          ]
-        }
-      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -785,211 +765,6 @@
           ]
         }
       },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.school_join_requests": {
-      "name": "school_join_requests",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "school_id": {
-          "name": "school_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "teacher_id": {
-          "name": "teacher_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "school_join_requests_school_idx": {
-          "name": "school_join_requests_school_idx",
-          "columns": [
-            {
-              "expression": "school_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "school_join_requests_school_id_schools_id_fk": {
-          "name": "school_join_requests_school_id_schools_id_fk",
-          "tableFrom": "school_join_requests",
-          "tableTo": "schools",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "school_join_requests_teacher_id_users_id_fk": {
-          "name": "school_join_requests_teacher_id_users_id_fk",
-          "tableFrom": "school_join_requests",
-          "tableTo": "users",
-          "columnsFrom": [
-            "teacher_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "school_join_requests_teacher_unique": {
-          "name": "school_join_requests_teacher_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "teacher_id"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.school_staff": {
-      "name": "school_staff",
-      "schema": "",
-      "columns": {
-        "school_id": {
-          "name": "school_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "role": {
-          "name": "role",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'manager'"
-        },
-        "subject_ids": {
-          "name": "subject_ids",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "granted_by": {
-          "name": "granted_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "school_staff_user_idx": {
-          "name": "school_staff_user_idx",
-          "columns": [
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "school_staff_school_id_schools_id_fk": {
-          "name": "school_staff_school_id_schools_id_fk",
-          "tableFrom": "school_staff",
-          "tableTo": "schools",
-          "columnsFrom": [
-            "school_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "school_staff_user_id_users_id_fk": {
-          "name": "school_staff_user_id_users_id_fk",
-          "tableFrom": "school_staff",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "school_staff_granted_by_users_id_fk": {
-          "name": "school_staff_granted_by_users_id_fk",
-          "tableFrom": "school_staff",
-          "tableTo": "users",
-          "columnsFrom": [
-            "granted_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "school_staff_school_id_user_id_pk": {
-          "name": "school_staff_school_id_user_id_pk",
-          "columns": [
-            "school_id",
-            "user_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -7616,6 +7391,277 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.student_report_notes": {
+      "name": "student_report_notes",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "student_id": {
+          "name": "student_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "class_group_id": {
+          "name": "class_group_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "semester": {
+          "name": "semester",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "student_report_notes_student_id_students_id_fk": {
+          "name": "student_report_notes_student_id_students_id_fk",
+          "tableFrom": "student_report_notes",
+          "tableTo": "students",
+          "columnsFrom": [
+            "student_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "student_report_notes_class_group_id_class_groups_id_fk": {
+          "name": "student_report_notes_class_group_id_class_groups_id_fk",
+          "tableFrom": "student_report_notes",
+          "tableTo": "class_groups",
+          "columnsFrom": [
+            "class_group_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "student_report_notes_updated_by_users_id_fk": {
+          "name": "student_report_notes_updated_by_users_id_fk",
+          "tableFrom": "student_report_notes",
+          "tableTo": "users",
+          "columnsFrom": [
+            "updated_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "student_report_notes_unique": {
+          "name": "student_report_notes_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "student_id",
+            "class_group_id",
+            "semester"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "student_report_notes_semester_range": {
+          "name": "student_report_notes_semester_range",
+          "value": "\"student_report_notes\".\"semester\" in (1, 2)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.student_skill_ratings": {
+      "name": "student_skill_ratings",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "student_id": {
+          "name": "student_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "class_group_id": {
+          "name": "class_group_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "semester": {
+          "name": "semester",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "skill": {
+          "name": "skill",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "level": {
+          "name": "level",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rated_by": {
+          "name": "rated_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "student_skill_ratings_class_semester_idx": {
+          "name": "student_skill_ratings_class_semester_idx",
+          "columns": [
+            {
+              "expression": "class_group_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "semester",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "student_skill_ratings_student_id_students_id_fk": {
+          "name": "student_skill_ratings_student_id_students_id_fk",
+          "tableFrom": "student_skill_ratings",
+          "tableTo": "students",
+          "columnsFrom": [
+            "student_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "student_skill_ratings_class_group_id_class_groups_id_fk": {
+          "name": "student_skill_ratings_class_group_id_class_groups_id_fk",
+          "tableFrom": "student_skill_ratings",
+          "tableTo": "class_groups",
+          "columnsFrom": [
+            "class_group_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "student_skill_ratings_rated_by_users_id_fk": {
+          "name": "student_skill_ratings_rated_by_users_id_fk",
+          "tableFrom": "student_skill_ratings",
+          "tableTo": "users",
+          "columnsFrom": [
+            "rated_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "student_skill_ratings_unique": {
+          "name": "student_skill_ratings_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "student_id",
+            "class_group_id",
+            "semester",
+            "skill"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "student_skill_ratings_level_range": {
+          "name": "student_skill_ratings_level_range",
+          "value": "\"student_skill_ratings\".\"level\" between 1 and 4"
+        },
+        "student_skill_ratings_semester_range": {
+          "name": "student_skill_ratings_semester_range",
+          "value": "\"student_skill_ratings\".\"semester\" in (1, 2)"
+        }
+      },
       "isRLSEnabled": false
     }
   },
