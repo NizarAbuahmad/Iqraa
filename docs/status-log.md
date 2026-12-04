@@ -45,6 +45,29 @@ English on desktop and in Arabic at 390 px.
 
 Not verified: a real phone; dark mode; the edit path in a browser (only in the database test).
 
+## A font nobody loads: `Almarai_700Bold` — 2026-12-04
+
+The browser check of «أكاديمية إقرأ» (below) showed its lesson titles and «أنهيت 0 من 14» in a fallback system
+face with serif digits. They named `fontFamily: 'Almarai_700Bold'`, which `app/_layout.tsx`'s `useFonts` never
+loads (it loads `Almarai_400Regular` and Readex Pro 500/600/700; the Quran font loads in `hooks/useQuranFont.ts`).
+A missing font fails nowhere: the platform draws the text in another face, and tests and typecheck stay green.
+
+**What changed.** All five uses now say `ReadexPro_600SemiBold`, the help centre's face for row titles: the
+Academy list (`progressText`, `lessonTitle`), the Today card (`AcademyNextCard`), and two older ones — the
+«حاول مرة أخرى» link on `register.tsx` and the title on `play/lesson/[lessonId].tsx`. A new test,
+`services/__tests__/fontFamilies.test.ts`, reads the `useFonts({...})` keys of those two files and fails on any
+`fontFamily: '<name>'` literal in `app/`, `components/`, `hooks/`, `constants/` or `services/` outside that set. It
+failed on exactly these five sites before the fix. It cannot see a font name built at run time or passed through
+a variable.
+
+**Not a bug, noted because it looked like one:** in the same check «جرّبها الآن» on a chemistry lesson opened the
+quiz on «الرياضيات». The URL was right (`subjectIdx=1`, `lessonId`); the throwaway teacher taught only Grade 10
+maths, and `scopeFromParams` moves a subject the teacher's selection hides onto one it shows, on purpose.
+
+**Verified:** the mobile suite and the root typecheck; the Academy re-screenshotted on a local web build. No
+«ما الجديد» entry: a font fix adds nothing to announce.
+
+
 ## Science Lab: grade chips and the licensed media it was missing — 2026-11-13
 
 PR 1 of `docs/superpowers/specs/2026-11-13-lab-expansion-design.md`.
