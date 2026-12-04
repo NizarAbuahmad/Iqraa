@@ -128,3 +128,32 @@ describe("lesson plan prompts — the teacher's voice", () => {
     assert.match(p, /"teacher": "[^"]*سأ/);
   });
 });
+
+// The review used to be asked for as "a paragraph", and came back as a list of
+// the concepts' names. It is now a taught routine per concept, matching the
+// offline `lpPriorReview` (mobile `services/ai/generators.ts`).
+describe("lessonPlanPrompt — the review is a taught routine", () => {
+  const req = { ...BASE, includePriorReview: true, priorKnowledge: ["حل معادلات خطية"] };
+
+  it("asks, in Arabic, for check → re-teach → confirm with answers, at most three concepts", () => {
+    const p = lessonPlanPromptAr(req);
+    assert.match(p, /1\) تحقّق:[^\n]*إجابته/);
+    assert.match(p, /2\) إعادة شرح:[^\n]*مثال محلول/);
+    assert.match(p, /3\) تأكيد:[^\n]*إجابته/);
+    assert.match(p, /ثلاثة مفاهيم على الأكثر/);
+    assert.ok(!/"priorReview": "[^"]*\(فقرة\)/.test(p), "the JSON shape must not ask for a paragraph");
+  });
+
+  it("asks the same in English", () => {
+    const p = lessonPlanPromptEn(req);
+    assert.match(p, /1\) Check:[^\n]*answer/);
+    assert.match(p, /2\) Re-teach:[^\n]*worked step by step/);
+    assert.match(p, /3\) Confirm:[^\n]*answer/);
+    assert.ok(!/"priorReview": "[^"]*\(paragraph\)/.test(p));
+  });
+
+  it("adds the routine only when a review was asked for", () => {
+    assert.ok(!lessonPlanPromptAr(BASE).includes("إعادة شرح"));
+    assert.ok(!lessonPlanPromptEn(BASE).includes("Re-teach"));
+  });
+});

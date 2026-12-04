@@ -514,21 +514,65 @@ function lpHomework(topic: string, lang: Lang, kind: LessonKind = 'calc'): strin
  * concepts (only when `includePriorReview` + a non-empty `priorKnowledge`)
  * and/or the teacher's own free-text notes on topics to re-explain.
  * `undefined` when neither input is present, so callers can omit the field.
+ *
+ * Each concept gets the same three steps as the live prompt
+ * (`PRIOR_REVIEW_SHAPE_AR` in `artifacts/api-server/src/lib/prompts.ts`):
+ * check who has it, re-teach those who do not, confirm. It used to be one
+ * sentence naming the concepts, which a teacher cannot teach from. Offline
+ * there is no model to write the questions, so the steps say what to ask
+ * ABOUT, never a made-up question or answer. At most three concepts get the
+ * routine (5–10 minutes holds no more); the rest get one quick oral question.
  */
-function lpPriorReview(priorConcepts: string[], notes: string, lang: Lang): string | undefined {
-  const hasConcepts = priorConcepts.length > 0;
+export const PRIOR_REVIEW_ROUTINE_MAX = 3;
+
+export function lpPriorReview(
+  priorConcepts: string[],
+  notes: string,
+  lang: Lang,
+  topic = '',
+): string | undefined {
+  const concepts = priorConcepts.map(c => c.trim()).filter(Boolean);
   const hasNotes = notes.trim().length > 0;
-  if (!hasConcepts && !hasNotes) return undefined;
+  if (concepts.length === 0 && !hasNotes) return undefined;
+  const taught = concepts.slice(0, PRIOR_REVIEW_ROUTINE_MAX);
+  const oral = concepts.slice(PRIOR_REVIEW_ROUTINE_MAX);
+  const today = topic.trim();
+
   if (lang === 'ar') {
-    const parts = ['سأخصّص 5-10 دقائق في بداية الحصة لمراجعة سريعة قبل الانتقال إلى الدرس الجديد.'];
-    if (hasConcepts) parts.push(`وسأراجع هذه المفاهيم من المنهاج: ${priorConcepts.join('، ')}.`);
-    if (hasNotes) parts.push(`بحسب ملاحظات المعلم: ${notes.trim()}`);
-    return parts.join(' ');
+    const lines = ['سأخصّص 5-10 دقائق في بداية الحصة لمراجعة ما يحتاجه الطلبة قبل الدرس الجديد، وسأمرّ بكل مفهوم في ثلاث خطوات: تحقّق، ثم إعادة شرح لمن يحتاج، ثم تأكيد.'];
+    taught.forEach((c, i) => {
+      lines.push(
+        '',
+        `${i + 1}) «${c}»`,
+        '• تحقّق (دقيقة): سأكتب على السبورة سؤالًا قصيرًا واحدًا عن هذا المفهوم من الصف السابق، ويجيب كل طالب على ورقته ويرفعها، فأعرف من يتقنه.',
+        '• إعادة شرح (2-3 دقائق، إن أخطأ عدد من الطلبة): سأحلّ مثالًا واحدًا خطوة بخطوة على السبورة، وأسأل بعد كل خطوة: «لماذا فعلنا ذلك؟»',
+        '• تأكيد (دقيقة): سأعطي سؤالًا مشابهًا بأرقام أو أمثلة أخرى، يحلّه الطلبة في أزواج، وأتابع من أخطأ في التحقّق.',
+      );
+    });
+    if (oral.length > 0) {
+      lines.push('', `وسأطرح سؤالًا شفهيًا سريعًا عن كل من: ${oral.map(c => `«${c}»`).join('، ')}.`);
+    }
+    if (hasNotes) lines.push('', `بحسب ملاحظات المعلم: ${notes.trim()}`);
+    if (today) lines.push('', `ثم سأربط المراجعة بالدرس الجديد: «سنحتاج ما راجعناه الآن في درس اليوم: ${today}».`);
+    return lines.join('\n');
   }
-  const parts = ['Set aside 5-10 minutes at the start of the lesson for a quick review before moving to new material.'];
-  if (hasConcepts) parts.push(`Review these curriculum concepts: ${priorConcepts.join(', ')}.`);
-  if (hasNotes) parts.push(`Per the teacher's notes: ${notes.trim()}`);
-  return parts.join(' ');
+
+  const lines = ['I will spend 5-10 minutes at the start of the lesson reviewing what students need before the new material, taking each concept in three steps: check, re-teach those who need it, then confirm.'];
+  taught.forEach((c, i) => {
+    lines.push(
+      '',
+      `${i + 1}) “${c}”`,
+      '• Check (1 min): I will write one short question on this concept from the previous grade on the board; every student answers on paper and holds it up, so I can see who has it.',
+      '• Re-teach (2-3 min, if several students miss it): I will work one example step by step on the board, asking after each step: “Why did we do that?”',
+      '• Confirm (1 min): I will give a similar question with different numbers or examples for students to solve in pairs, and follow up with those who missed the check.',
+    );
+  });
+  if (oral.length > 0) {
+    lines.push('', `I will also ask one quick oral question on each of: ${oral.map(c => `“${c}”`).join(', ')}.`);
+  }
+  if (hasNotes) lines.push('', `Per the teacher's notes: ${notes.trim()}`);
+  if (today) lines.push('', `Then I will link the review to the new lesson: “We will need what we just reviewed in today's lesson: ${today}.”`);
+  return lines.join('\n');
 }
 
 // ─── Key-term definitions ─────────────────────────────────────────────────────
@@ -1362,7 +1406,7 @@ export class MockAIService extends AIService {
     const docObjectives = lpObjectivesFromDocs(topic, docs, lang);
 
     const priorConcepts = req.includePriorReview && req.priorKnowledge?.length ? req.priorKnowledge : [];
-    const priorReview = lpPriorReview(priorConcepts, req.priorTopicsNotes ?? '', lang);
+    const priorReview = lpPriorReview(priorConcepts, req.priorTopicsNotes ?? '', lang, topic);
 
     // The teaching style shapes the whole lesson, not just `mainActivity`, and
     // it does so on BOTH paths. The document-grounded branch below used to
