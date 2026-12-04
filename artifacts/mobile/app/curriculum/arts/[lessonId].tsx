@@ -4,7 +4,7 @@
  * retry never replaces it. «التالي» appears only after the activity is done.
  */
 import React, { useMemo, useState } from 'react';
-import { Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { activitiesForLesson } from '@workspace/curriculum/music';
@@ -42,10 +42,12 @@ export default function MusicLessonScreen() {
       <View style={{ padding: 16, gap: 16 }}>
         {activities.length === 0 ? (
           <Text style={{ color: colors.mutedForeground, textAlign: 'center' }}>{t('musicEmpty')}</Text>
-        ) : !ready ? null : finished ? (
-          <View style={{ gap: 14, alignItems: 'center' }}>
+        ) : !ready ? (
+          <ActivityIndicator color={colors.primary} />
+        ) : finished ? (
+          <View style={{ gap: 16, alignItems: 'center' }}>
             <Ionicons name="checkmark-circle" size={48} color={colors.primary} />
-            <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_700Bold', fontSize: 18 }}>{t('musicLessonDone')}</Text>
+            <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_700Bold', fontSize: 17 }}>{t('musicLessonDone')}</Text>
             <ActionButton label={t('musicBackToLessons')} onPress={back} />
           </View>
         ) : (

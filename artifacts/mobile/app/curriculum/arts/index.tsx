@@ -34,7 +34,7 @@ function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () 
         onPress();
       }}
       accessibilityRole="button"
-      aria-selected={on}
+      accessibilityState={{ selected: on }}
       style={[styles.chip, { backgroundColor: on ? colors.primary : colors.muted }]}
     >
       <Text style={{ color: on ? colors.primaryForeground : colors.foreground, fontFamily: 'ReadexPro_500Medium', fontSize: 13 }}>{label}</Text>
@@ -81,7 +81,7 @@ export default function MusicRoomScreen() {
   const gradeId = picked ?? mine ?? GRADE_IDS[0]!;
   const gradeName = (id: string) => {
     const g = VISIBLE_GRADES.find(x => x.id === id);
-    return g ? (lang === 'ar' ? g.nameAr : g.name) : id;
+    return g ? (lang === 'ar' ? g.nameAr : g.name) : t('grade');
   };
   const shown = MUSIC_LESSONS.filter(l => l.gradeId === gradeId);
 
@@ -107,7 +107,7 @@ export default function MusicRoomScreen() {
 
 const styles = StyleSheet.create({
   chips: { flexWrap: 'wrap', gap: 8, paddingHorizontal: 16, paddingTop: 12 },
-  chip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999 },
+  chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999 },
   row: { flexGrow: 1, alignItems: 'center', gap: 12, padding: 12 },
   icon: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
 });
