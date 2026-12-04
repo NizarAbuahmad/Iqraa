@@ -285,6 +285,59 @@ const PRIOR_REVIEW_SHAPE_EN = `Make the review a short lesson that can be taught
 3) Confirm: a similar question with different numbers or examples, quoted exactly, with its answer.
 Start each concept on a new line with its number, and end with one sentence linking the review to today's lesson. Check every answer and example yourself.`;
 
+/**
+ * At or below this share of the class missing a concept on the readiness
+ * check, the concept gets only a quick oral question. The mobile side's
+ * `READINESS_WELL_KNOWN_SHARE` (`services/readinessOrder.ts`) must agree —
+ * `prompts.test.ts` reads it.
+ */
+export const READINESS_WELL_KNOWN_SHARE = 0.15;
+
+type ReadinessRow = { text: string; missed: number; answered: number };
+
+/**
+ * The class's readiness results from `b.priorReadiness`, kept only for
+ * concepts this request reviews and only when the counts make sense. Null when
+ * nothing usable is left — then the prompt is exactly what it was before.
+ */
+export function readinessRows(b: any, priorConcepts: readonly string[] | null): { studentCount: number; rows: ReadinessRow[] } | null {
+  const r = b?.priorReadiness;
+  if (!priorConcepts || !r || typeof r !== "object" || !Array.isArray(r.concepts)) return null;
+  const studentCount = Number(r.studentCount);
+  if (!Number.isInteger(studentCount) || studentCount <= 0) return null;
+  const known = new Set(priorConcepts.map(c => String(c).trim()));
+  const rows: ReadinessRow[] = [];
+  for (const c of r.concepts as unknown[]) {
+    const o = c as Record<string, unknown>;
+    const text = typeof o?.text === "string" ? o.text.trim() : "";
+    const missed = Number(o?.missed);
+    const answered = Number(o?.answered);
+    if (!known.has(text) || !Number.isInteger(missed) || !Number.isInteger(answered)) continue;
+    if (answered <= 0 || missed < 0 || missed > answered || answered > studentCount) continue;
+    rows.push({ text, missed, answered });
+  }
+  rows.sort((x, y) => y.missed / y.answered - x.missed / x.answered);
+  return rows.length > 0 ? { studentCount, rows } : null;
+}
+
+function readinessClauseAr(b: any, priorConcepts: readonly string[] | null): string {
+  const r = readinessRows(b, priorConcepts);
+  if (!r) return "";
+  return `
+نتائج اختبار الجاهزية الذي قدّمه الصف قبل الدرس (${r.studentCount} من الطلبة):
+${r.rows.map(x => `- «${x.text}»: أخطأ ${x.missed} من ${x.answered}`).join("\n")}
+رتّب المراجعة بحسب هذه النتائج: ابدأ بالمفهوم الذي أخطأ فيه أكبر نسبة من الطلبة، واذكر العدد في أول سطر المفهوم بنصّه (مثل «أخطأ 14 من 22 طالبًا في هذا المفهوم في اختبار الجاهزية»). المفهوم الذي أخطأ فيه ${Math.round(READINESS_WELL_KNOWN_SHARE * 100)}% من الطلبة أو أقل أتقنه معظم الصف: لا تعطه الخطوات الثلاث، بل سؤالًا شفهيًا سريعًا واحدًا في السطر الأخير. لا تذكر نتيجة لمفهوم لم يرد هنا.`;
+}
+
+function readinessClauseEn(b: any, priorConcepts: readonly string[] | null): string {
+  const r = readinessRows(b, priorConcepts);
+  if (!r) return "";
+  return `
+Results of the readiness check the class took before the lesson (${r.studentCount} students):
+${r.rows.map(x => `- "${x.text}": ${x.missed} of ${x.answered} missed it`).join("\n")}
+Order the review by these results: start with the concept the largest share of students missed, and state the count on that concept's first line (e.g. "14 of 22 students missed this on the readiness check"). A concept ${Math.round(READINESS_WELL_KNOWN_SHARE * 100)}% or fewer missed is one most of the class knows: give it no three-step routine, only one quick oral question on the last line. Give no result for a concept not listed here.`;
+}
+
 // ─── Prompt builders ─────────────────────────────────────────────────────────
 /** The subject-kind clause on its own lines, or nothing for maths and unknown subjects. */
 const kindBlockAr = (b: any) => { const c = lessonKindClauseAr(b); return c ? `\n${c}` : ""; };
@@ -304,7 +357,7 @@ ${teacherVoiceAr(b, hasPriorReview)}
 ${hasPriorReview ? `
 خصّص 5-10 دقائق في بداية الحصة لمراجعة معارف سابقة قد لا يتقنها بعض الطلبة، واكتب خطة هذه المراجعة في حقل "priorReview". هذه مراجعة تمهيدية وليست من أهداف هذا الدرس، فلا تُدرجها ضمن "objectives".
 ${PRIOR_REVIEW_SHAPE_AR}
-${priorConcepts ? `مفاهيم من المنهج يجب مراجعتها حرفيًا (لا تختلق غيرها):\n- ${priorConcepts.join("\n- ")}` : ""}
+${priorConcepts ? `مفاهيم من المنهج يجب مراجعتها حرفيًا (لا تختلق غيرها):\n- ${priorConcepts.join("\n- ")}` : ""}${readinessClauseAr(b, priorConcepts)}
 ${priorNotes ? `ملاحظات المعلم عن موضوعات سابقة (قد تكون من دروس أو صفوف سابقة كالصف التاسع) يريد إعادة شرحها لأن بعض الطلبة لم يستوعبوها جيدًا؛ التزم بها كما هي:\n${priorNotes}` : ""}` : ""}
 
 أعد JSON بالشكل الآتي (بالعربية):
@@ -346,7 +399,7 @@ ${lessonStyleClauseEn(b)}${kindBlockEn(b)}${revisionClauseEn(b, "plan")}${firstG
 ${hasPriorReview ? `
 Set aside 5-10 minutes at the start of the lesson to review prior material some students may not have fully grasped, and put that review plan in a "priorReview" field. This is a warm-up review, not one of this lesson's own objectives — do not list it under "objectives".
 ${PRIOR_REVIEW_SHAPE_EN}
-${priorConcepts ? `Curriculum concepts to review verbatim (do not invent others):\n- ${priorConcepts.join("\n- ")}` : ""}
+${priorConcepts ? `Curriculum concepts to review verbatim (do not invent others):\n- ${priorConcepts.join("\n- ")}` : ""}${readinessClauseEn(b, priorConcepts)}
 ${priorNotes ? `Teacher's notes on prior topics (may be from earlier lessons or earlier grades, e.g. grade 9) they want re-explained because some students did not understand them well; follow these as given:\n${priorNotes}` : ""}` : ""}
 
 Return JSON in this exact shape:

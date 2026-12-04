@@ -377,3 +377,17 @@ describe("the prior-review clause in the cache key", () => {
     assert.equal(coarse("worksheet", withReview), coarse("worksheet", plain));
   });
 });
+
+// Two classes' readiness results ask for two differently ordered and counted
+// reviews, so they must not share a pooled plan; a plan with none keeps its key.
+describe("readiness results in the strict key", () => {
+  const withReview = { topic: "الذرة", grade: "العاشر", subject: "Chemistry", includePriorReview: true, priorKnowledge: ["أ", "ب"] };
+  const strict = (body: Record<string, unknown>) => generationKeys("lesson-plan", "m", body).strictKey;
+  const readiness = (missed: number) => ({ studentCount: 22, concepts: [{ text: "أ", missed, answered: 22 }] });
+
+  it("separates different results, and leaves a request without them alone", () => {
+    assert.notEqual(strict({ ...withReview, priorReadiness: readiness(14) }), strict({ ...withReview, priorReadiness: readiness(2) }));
+    assert.notEqual(strict({ ...withReview, priorReadiness: readiness(14) }), strict(withReview));
+    assert.equal(strict({ ...withReview, priorReadiness: undefined }), strict(withReview));
+  });
+});

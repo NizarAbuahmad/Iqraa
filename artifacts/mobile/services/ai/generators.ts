@@ -40,6 +40,7 @@ import { QUIZ_TYPE_ORDER } from '../quizPaper.ts';
 import { splitFormatTypes, fitFormats, formatPoints, worksheetTotal, buildFormatSet, formatsHaveNoLesson } from './worksheetFormats.ts';
 import { MISSTEPS, ORDER_SAFE, currentSession, type FormatKind } from '@workspace/math-practice';
 import { ScopeDrawer } from './scopeDraw.ts';
+import { isWellKnown, orderByReadiness, type PriorReadiness } from '../readinessOrder.ts';
 import { planCoverage, type CoverageLesson } from '../coveragePlan.ts';
 import {
   drawAcrossUnits, revisionActivityLesson, revisionLessonsByUnit,
@@ -525,32 +526,54 @@ function lpHomework(topic: string, lang: Lang, kind: LessonKind = 'calc'): strin
  */
 export const PRIOR_REVIEW_ROUTINE_MAX = 3;
 
+/** The noun after a count of students: «طالب»، «طالبَين»، «طلاب» (3–10)، «طالبًا» (11+). */
+function studentsNounAr(n: number): string {
+  if (n === 1) return 'طالب';
+  if (n === 2) return 'طالبَين';
+  const lastTwo = n % 100;
+  return lastTwo >= 3 && lastTwo <= 10 ? 'طلاب' : 'طالبًا';
+}
+
 export function lpPriorReview(
   priorConcepts: string[],
   notes: string,
   lang: Lang,
   topic = '',
+  /**
+   * The class's readiness-check results (`AIRequest.priorReadiness`). With
+   * them, the concepts most of the class missed take the routine first and are
+   * named with the count («أخطأ 14 من 22 طالبًا…»); concepts nearly everyone
+   * knew (`isWellKnown`) drop to the quick oral question.
+   */
+  readiness?: PriorReadiness,
 ): string | undefined {
-  const concepts = priorConcepts.map(c => c.trim()).filter(Boolean);
+  const ordered = orderByReadiness(priorConcepts.map(c => c.trim()).filter(Boolean), readiness);
   const hasNotes = notes.trim().length > 0;
-  if (concepts.length === 0 && !hasNotes) return undefined;
-  const taught = concepts.slice(0, PRIOR_REVIEW_ROUTINE_MAX);
-  const oral = concepts.slice(PRIOR_REVIEW_ROUTINE_MAX);
+  if (ordered.length === 0 && !hasNotes) return undefined;
+  const needsWork = ordered.filter(c => !c.result || !isWellKnown(c.result));
+  const known = ordered.filter(c => c.result && isWellKnown(c.result));
+  const taught = needsWork.slice(0, PRIOR_REVIEW_ROUTINE_MAX);
+  const oral = [...needsWork.slice(PRIOR_REVIEW_ROUTINE_MAX), ...known];
   const today = topic.trim();
+  const countAr = (r: { missed: number; answered: number }) =>
+    `أخطأ ${r.missed} من ${r.answered} ${studentsNounAr(r.answered)} في هذا المفهوم في اختبار الجاهزية`;
+  const countEn = (r: { missed: number; answered: number }) =>
+    `${r.missed} of ${r.answered} students missed this on the readiness check`;
 
   if (lang === 'ar') {
     const lines = ['سأخصّص 5-10 دقائق في بداية الحصة لمراجعة ما يحتاجه الطلبة قبل الدرس الجديد، وسأمرّ بكل مفهوم في ثلاث خطوات: تحقّق، ثم إعادة شرح لمن يحتاج، ثم تأكيد.'];
-    taught.forEach((c, i) => {
+    if (readiness) lines.push(`رتّبت المفاهيم بحسب نتائج اختبار الجاهزية (${readiness.studentCount} ${studentsNounAr(readiness.studentCount)}): ما أخطأ فيه أكثر الصف أولًا.`);
+    taught.forEach(({ text: c, result }, i) => {
       lines.push(
         '',
-        `${i + 1}) «${c}»`,
+        `${i + 1}) «${c}»${result ? ` — ${countAr(result)}.` : ''}`,
         '• تحقّق (دقيقة): سأكتب على السبورة سؤالًا قصيرًا واحدًا عن هذا المفهوم من الصف السابق، ويجيب كل طالب على ورقته ويرفعها، فأعرف من يتقنه.',
         '• إعادة شرح (2-3 دقائق، إن أخطأ عدد من الطلبة): سأحلّ مثالًا واحدًا خطوة بخطوة على السبورة، وأسأل بعد كل خطوة: «لماذا فعلنا ذلك؟»',
         '• تأكيد (دقيقة): سأعطي سؤالًا مشابهًا بأرقام أو أمثلة أخرى، يحلّه الطلبة في أزواج، وأتابع من أخطأ في التحقّق.',
       );
     });
     if (oral.length > 0) {
-      lines.push('', `وسأطرح سؤالًا شفهيًا سريعًا عن كل من: ${oral.map(c => `«${c}»`).join('، ')}.`);
+      lines.push('', `وسأطرح سؤالًا شفهيًا سريعًا عن كل من: ${oral.map(({ text: c, result }) => `«${c}»${result && isWellKnown(result) ? ` (أتقنه معظم الصف: أخطأ ${result.missed} من ${result.answered})` : ''}`).join('، ')}.`);
     }
     if (hasNotes) lines.push('', `بحسب ملاحظات المعلم: ${notes.trim()}`);
     if (today) lines.push('', `ثم سأربط المراجعة بالدرس الجديد: «سنحتاج ما راجعناه الآن في درس اليوم: ${today}».`);
@@ -558,17 +581,18 @@ export function lpPriorReview(
   }
 
   const lines = ['I will spend 5-10 minutes at the start of the lesson reviewing what students need before the new material, taking each concept in three steps: check, re-teach those who need it, then confirm.'];
-  taught.forEach((c, i) => {
+  if (readiness) lines.push(`Concepts are ordered by the readiness check (${readiness.studentCount} students): what most of the class missed comes first.`);
+  taught.forEach(({ text: c, result }, i) => {
     lines.push(
       '',
-      `${i + 1}) “${c}”`,
+      `${i + 1}) “${c}”${result ? ` — ${countEn(result)}.` : ''}`,
       '• Check (1 min): I will write one short question on this concept from the previous grade on the board; every student answers on paper and holds it up, so I can see who has it.',
       '• Re-teach (2-3 min, if several students miss it): I will work one example step by step on the board, asking after each step: “Why did we do that?”',
       '• Confirm (1 min): I will give a similar question with different numbers or examples for students to solve in pairs, and follow up with those who missed the check.',
     );
   });
   if (oral.length > 0) {
-    lines.push('', `I will also ask one quick oral question on each of: ${oral.map(c => `“${c}”`).join(', ')}.`);
+    lines.push('', `I will also ask one quick oral question on each of: ${oral.map(({ text: c, result }) => `“${c}”${result && isWellKnown(result) ? ` (most of the class knew it: ${result.missed} of ${result.answered} missed)` : ''}`).join(', ')}.`);
   }
   if (hasNotes) lines.push('', `Per the teacher's notes: ${notes.trim()}`);
   if (today) lines.push('', `Then I will link the review to the new lesson: “We will need what we just reviewed in today's lesson: ${today}.”`);
@@ -1406,7 +1430,7 @@ export class MockAIService extends AIService {
     const docObjectives = lpObjectivesFromDocs(topic, docs, lang);
 
     const priorConcepts = req.includePriorReview && req.priorKnowledge?.length ? req.priorKnowledge : [];
-    const priorReview = lpPriorReview(priorConcepts, req.priorTopicsNotes ?? '', lang, topic);
+    const priorReview = lpPriorReview(priorConcepts, req.priorTopicsNotes ?? '', lang, topic, req.priorReadiness);
 
     // The teaching style shapes the whole lesson, not just `mainActivity`, and
     // it does so on BOTH paths. The document-grounded branch below used to

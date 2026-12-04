@@ -117,6 +117,9 @@ const STRICT_ONLY_FIELDS = [
   "includePriorReview",
   "priorKnowledge",
   "priorTopicsNotes",
+  // A class's readiness-check counts reorder and name the review
+  // (`readinessClauseAr` in prompts.ts); absent on every other request.
+  "priorReadiness",
   "ministryRoles",
   "homework",
   // The classroom builder's prompt changes on it (board → "printed handouts,

@@ -10,6 +10,64 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Readiness check: ask the class before the lesson, and start the review with what they missed — 2026-12-04
+
+Option C of the prior-knowledge work (same PR as the entry below). On the lesson-plan screen, under
+«تضمين مراجعة للمعارف السابقة من المنهاج», a teacher taps «أرسل اختبار جاهزية للصف»: one auto-marked
+multiple-choice question per prior concept of the lesson's unit (the first five of its «تعلّمت سابقًا»), sent to a
+class they pick. When the class has handed it in, the next plan made with the review ticked starts with what most
+students missed and says so («أخطأ 14 من 22 طالبًا في هذا المفهوم في اختبار الجاهزية»); a concept 15% or fewer
+missed gets only a quick oral question.
+
+**How it is stored.** A readiness check is an ordinary evaluation (draft, then published by the app with the
+existing `POST /evaluations/:id/publish`, so share codes, expiry, audience and the `/take/CODE` flow are the exams'
+own) with `generationParams.readiness = { lessonId, unitId, concepts }`. Its questions are tagged with
+`prior:<unitKbId>:<index>` objective ids (`priorObjectiveId` in `lib/curriculum/src/priorKnowledge.ts`), **never**
+one of the lesson's own objectives: these concepts come from earlier grades, and the class insights would
+otherwise report «weak on objective X» before X was taught. `aggregateClass` ranks them like any objective; with
+one question per concept, `studentsBelowGap` is exactly "got it wrong". No schema change.
+
+**Routes** (`artifacts/api-server/src/routes/readiness.ts`, logic in `modules/assessment/readiness.ts`, mounted
+with a path-scoped teacher guard): `GET /readiness/concepts?lessonId=`, `POST /readiness/draft` (the model writes
+the questions; nothing stored; `live_mode_off`/quota/budget refusals like the scan routes, own 10/min limiter),
+`POST /readiness` (refuses another teacher's class, a concept from another unit, a repeated concept, a question
+without four different options and one key), `GET /readiness/latest?lessonId=` (newest non-archived paper of
+this teacher for the lesson, results from finished attempts only, most missed first). A model item the parser
+cannot pin to exactly one of four different options is dropped from the draft, never repaired; the teacher
+writes that one. With live AI off the sheet says so and the teacher writes all of them in the same boxes.
+`evaluation_questions.source` says who wrote each: `ai`, `ai_edited` (the teacher changed it) or `teacher`.
+
+**Titles.** `prior:` ids used to reach the exam insights panel, the class mastery rollup and a student's
+recommendations with an empty title. `lib/objectiveTitles.ts` now titles curriculum objectives and prior concepts
+alike, in those three places. The student record and the support groups (`roster.ts`) still skip a `prior:` id,
+as they skip any id that is not a curriculum objective.
+
+**Into the plan, two paths.** The app reads `GET /readiness/latest` for the picked lesson and sends
+`priorReadiness: { studentCount, concepts: [{ text, missed, answered }] }` (filtered to this lesson's own concepts,
+`priorReadinessFor` in `services/readinessOrder.ts`) with `priorKnowledge` reordered missed-first. Live:
+`readinessClauseAr/_En` in `prompts.ts` lists the counts and the ordering rule; a request without usable results
+is byte for byte the prompt it was (tested), and `priorReadiness` is in `STRICT_ONLY_FIELDS`, so two classes'
+results never share a pooled plan and no existing key moves. Offline: `lpPriorReview` takes the same results and
+writes the count on each taught concept and «أتقنه معظم الصف» on the oral ones. The 15% threshold lives in both
+(`READINESS_WELL_KNOWN_SHARE`); `prompts.test.ts` reads the app's file and fails if they differ. The screen says
+under the option what state the check is in (results in / sent, nothing marked yet / saved but not published).
+«ما الجديد» entry `readiness-check` (teachers, `/ai-tools/lesson-plan`).
+
+**Verified:** typecheck; API build + 3,768 tests including the DB-backed ones against a local Postgres
+(`readiness.db.test.ts`: create, refuse, publish, a student hands it in through `/take/CODE`, `latest` names the
+concept missed, insights titled); mobile 9,820; curriculum 947 + `verify`. In a browser (web build, local API,
+throwaway database, Arabic, phone width): the button and sheet render RTL; with live AI off the sheet offers
+blank boxes; five questions typed and sent; five students answered through the API (4 of 5 wrong on one
+concept); reopening the screen shows «سلّم اختبارَ الجاهزية 5 طلاب…», and the offline plan's review opens
+with that concept and «أخطأ 4 من 5 طلاب في هذا المفهوم في اختبار الجاهزية».
+
+**Not verified:** no live model call — neither the draft questions' quality nor how well the model follows the
+readiness clause is measured. Nothing but the teacher's review checks a drafted question's key (no verifier
+runs on these). Not checked in dark mode, on a desktop width, in
+English, or on Android (the sheet's inputs sit in `KeyboardSafeView`, unobserved with a real keyboard). Only the
+first five concepts of a unit are checked; the rest keep the book's order. The check reads the teacher's newest
+paper for the lesson whichever class sat it, so a teacher with two sections sees the newest one's results.
+
 ## Prior-knowledge review: every book that prints it, and taught rather than named — 2026-12-04
 
 The lesson plan's and worksheet's «مراجعة المعارف السابقة» option (a 5–10 minute review of what students
@@ -43,8 +101,7 @@ errors), all passing.
 
 **Not verified:** no live model call was made, so how well the model follows the new routine (and checks its
 own answers) is unmeasured; the screen was not opened in a browser. The worksheet's review questions are
-unchanged — B touched the lesson plan only. Nothing checks students before the lesson yet (the readiness quiz,
-option C, was not built). 733 of 848 units still have no `prior_knowledge` in their JSON (their books do not
+unchanged — B touched the lesson plan only. (Option C, the readiness check, is the entry above.) 733 of 848 units still have no `prior_knowledge` in their JSON (their books do not
 print the box, or the extraction left it empty), so the option stays unavailable for them.
 
 ## Science Lab: grade chips and the licensed media it was missing — 2026-11-13
