@@ -1585,8 +1585,6 @@ const translations = {
     // «أكاديمية إقرأ» (services/academy.ts). Every «»-quoted name is the app's own string;
     // each step and tip follows the chat's checked "how do I…" answer of the same subject.
     academyTitle: 'أكاديمية إقرأ',
-    mySchoolTitle: 'مدرستي',
-    manageSchoolTitle: 'إدارة المدرسة',
     academySubtitle: 'دروس قصيرة في استخدام إقرأ: ما تفعله كل أداة، وكيف تستعملها، وكيف تحصل منها على أفضل نتيجة.',
     academyProgress: (done: number, total: number) => `أنهيت ${done} من ${total}`,
     academyMinutes: (n: number) => arCountPhrase(n, 'دقيقة', 'دقيقتان', 'دقائق'),
@@ -1741,6 +1739,8 @@ const translations = {
     academyGamesStep3: 'وللعب على الأجهزة: اعرض شرائح درسك، واضغط «العب أسئلة العرض كتحدي بين الفرق» ثم «العب مباشرة على الأجهزة». يدخل الطلبة بـ«رمز اللعبة» دون حساب.',
     academyGamesTip1: '«ألعاب إقرأ» مجانية وتُفتح من رابط دون تسجيل، منها ركن الإنجليزية ورموز العناصر وعواصم العالم وتحدّيات جدول الضرب.',
     academyGamesTip2: 'تتّسع اللعبة المباشرة لمئة لاعب، وأسئلتها من 3 إلى 30.',
+    mySchoolTitle: 'مدرستي',
+    manageSchoolTitle: 'إدارة المدرسة',
     suggestFeature: 'اقترح ميزة',
     followUs: 'تابعنا',
     suggestFeatureSubtitle: 'ما الذي ينقص «إقرأ» في عملك اليومي؟ اكتب فكرتك وسنراجعها.',
@@ -5509,8 +5509,6 @@ const translations = {
     faqSubtitle: 'Quick answers to everything you need day to day with Iqrra — search, or pick a topic.',
     // Iqrra Academy (services/academy.ts); sources are noted on the Arabic keys.
     academyTitle: 'Iqrra Academy',
-    mySchoolTitle: 'My school',
-    manageSchoolTitle: 'Manage school',
     academySubtitle: 'Short lessons on using Iqrra well: what each tool does, how to use it, and what makes a good result.',
     academyProgress: (done: number, total: number) => `${done} of ${total} done`,
     academyMinutes: (n: number) => `${n} min`,
@@ -5645,6 +5643,8 @@ const translations = {
     academyGamesStep3: 'To play on devices: present your lesson slides, tap "Play this deck\'s questions as a team challenge", then "Play live on devices". Students join with the "Game code", no account needed.',
     academyGamesTip1: '"Iqrra Games" are free and open from a link without signing in, including the English corner, element symbols, world capitals and times-table drills.',
     academyGamesTip2: 'A live game holds up to 100 players, with 3 to 30 questions.',
+    mySchoolTitle: 'My school',
+    manageSchoolTitle: 'Manage school',
     suggestFeature: 'Suggest a feature',
     followUs: 'Follow us',
     suggestFeatureSubtitle: "What's missing from Iqrra in your day-to-day work? Tell us your idea and we'll review it.",

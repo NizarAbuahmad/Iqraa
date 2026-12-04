@@ -18,9 +18,14 @@ import {
 import { schoolErrorMessage } from '@/services/schoolErrors';
 import { CONTENT_MAX_WIDTH } from '@/constants/layout';
 import { BackButton } from '@/components/ui/BackButton';
+import { Band } from '@/components/ui/Band';
+import { useLightStatusBar } from '@/hooks/useLightStatusBar';
 import { SPACE, TYPE } from '@/constants/theme';
 
-const nameOf = (p: { firstName: string; lastName: string; email: string | null }) =>
+/** Text on the brand band: `hero` stays deep in both schemes, so white reads on it. */
+const ON_BAND = '#FFFFFF';
+
+const nameOf =(p: { firstName: string; lastName: string; email: string | null }) =>
   `${p.firstName} ${p.lastName}`.trim() || p.email || '';
 
 export default function SchoolSettingsScreen() {
@@ -28,9 +33,11 @@ export default function SchoolSettingsScreen() {
   const insets = useSafeAreaInsets();
   const { isRTL, lang } = useLanguage();
   const ar = lang === 'ar';
-  const { data: me, loading: meLoading } = useMySchool();
+  const { data: me, loading: meLoading, error: meError, reload: reloadMe } = useMySchool();
   const { user } = useAuth();
   const schoolId = me?.school && me.managesSchoolIds.includes(me.school.id) ? me.school.id : null;
+  // The band is drawn only once there is a school to manage; the plain states have a light top.
+  useLightStatusBar(!!schoolId);
 
   const [code, setCode] = useState('');
   const [requests, setRequests] = useState<JoinRequest[]>([]);
@@ -84,11 +91,30 @@ export default function SchoolSettingsScreen() {
       <Text style={{ color, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.label }}>{label}</Text>
     </Pressable>
   );
+  /** A list as one card, its rows parted by hairlines, so neighbouring rows never run together. */
+  const listCard = (rows: React.ReactNode[]) => (
+    <View style={[styles.list, { backgroundColor: colors.card, borderColor: colors.border, borderRadius: colors.radius }]}>{rows}</View>
+  );
+  const listRow = (i: number) => [styles.listRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }];
   const twoTap = (key: string, label: string, sure: string, action: () => Promise<unknown>) =>
     confirm === key ? chip(sure, () => void run(action), colors.destructive) : chip(label, () => setConfirm(key), colors.destructive);
 
   if (meLoading && !me) {
     return <View style={[styles.center, { backgroundColor: colors.background }]}><ActivityIndicator color={colors.primary} /></View>;
+  }
+  if (!me && meError) {
+    // Could not tell whether this account manages a school: say so, never "not a manager".
+    return (
+      <View style={[styles.center, { backgroundColor: colors.background, gap: SPACE.md }]}>
+        <Text style={[body, { color: colors.destructive, textAlign: 'center' }]}>{schoolErrorMessage(meError, lang)}</Text>
+        <Pressable accessibilityRole="button" onPress={() => void reloadMe()}
+          style={[styles.chip, { borderRadius: colors.radius, borderColor: colors.primary }]}>
+          <Text style={{ color: colors.primary, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.label }}>
+            {ar ? 'إعادة المحاولة' : 'Try again'}
+          </Text>
+        </Pressable>
+      </View>
+    );
   }
   if (!schoolId) {
     return (
@@ -111,21 +137,24 @@ export default function SchoolSettingsScreen() {
     void Share.share({
       message: ar
         ? `للانضمام إلى ${me!.school!.name} في تطبيق إقرأ: افتح «مدرستي» من الملف الشخصي وأدخل الرمز ${code}`
-        : `To join ${me!.school!.name} on Iqrra: open «My school» in your profile and enter the code ${code}`,
+        : `To join ${me!.school!.name} on Iqrra: open "My school" in your profile and enter the code ${code}`,
     }).catch(() => undefined);
   };
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <ScrollView contentContainerStyle={{ paddingBottom: SPACE.hero, width: '100%', maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' }}>
-        <View style={{ paddingTop: insets.top + SPACE.xl, paddingHorizontal: SPACE.xl, paddingBottom: SPACE.xl, backgroundColor: colors.primary }}>
-          <BackButton color={colors.primaryForeground} style={{ alignSelf: isRTL ? 'flex-end' : 'flex-start', marginBottom: SPACE.sm }} />
-          <Text style={{ color: colors.primaryForeground, fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.title, textAlign: align }}>
-            {me!.school!.name}
-          </Text>
-        </View>
+      <ScrollView contentContainerStyle={{ paddingBottom: SPACE.hero }}>
+        {/* The band spans the window; its text and the page below keep the content width. */}
+        <Band color={colors.hero} motif="leaf" style={{ paddingTop: insets.top + SPACE.xl, paddingHorizontal: SPACE.xl, paddingBottom: SPACE.xl }}>
+          <View style={styles.column}>
+            <BackButton color={ON_BAND} style={{ alignSelf: isRTL ? 'flex-end' : 'flex-start', marginBottom: SPACE.sm }} />
+            <Text style={{ color: ON_BAND, fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.title, textAlign: align }}>
+              {me!.school!.name}
+            </Text>
+          </View>
+        </Band>
 
-        <View style={{ margin: SPACE.xl, gap: SPACE.xl }}>
+        <View style={[styles.column, { padding: SPACE.xl, gap: SPACE.xl }]}>
           {!!error && <Text style={[body, { color: colors.destructive }]}>{error}</Text>}
           {!!notice && <Text style={caption}>{notice}</Text>}
 
@@ -145,19 +174,19 @@ export default function SchoolSettingsScreen() {
 
           <View style={{ gap: SPACE.md }}>
             <Text style={heading}>{ar ? 'طلبات الانضمام' : 'Requests to join'}</Text>
-            {requests.length === 0 ? <Text style={caption}>{ar ? 'لا توجد طلبات.' : 'No requests.'}</Text> : requests.map(r => (
-              <View key={r.id} style={{ flexDirection: row, alignItems: 'center', gap: SPACE.sm, flexWrap: 'wrap' }}>
+            {requests.length === 0 ? <Text style={caption}>{ar ? 'لا توجد طلبات.' : 'No requests.'}</Text> : listCard(requests.map((r, i) => (
+              <View key={r.id} style={[listRow(i), { flexDirection: row, alignItems: 'center', gap: SPACE.sm, flexWrap: 'wrap' }]}>
                 <Text numberOfLines={1} style={[body, { flex: 1, minWidth: 140 }]}>{nameOf(r)}{r.email && r.email !== nameOf(r) ? ` · ${r.email}` : ''}</Text>
                 {chip(ar ? 'موافقة' : 'Approve', () => void run(() => approveRequest(schoolId, r.id)), colors.primary)}
                 {chip(ar ? 'رفض' : 'Decline', () => void run(() => rejectRequest(schoolId, r.id)), colors.destructive)}
               </View>
-            ))}
+            )))}
           </View>
 
           <View style={{ gap: SPACE.md }}>
             <Text style={heading}>{ar ? 'المعلمون' : 'Teachers'}</Text>
-            {teachers.map(t => (
-              <View key={t.id} style={{ gap: SPACE.sm }}>
+            {listCard(teachers.map((t, i) => (
+              <View key={t.id} style={[listRow(i), { gap: SPACE.sm }]}>
                 <View style={{ flexDirection: row, alignItems: 'center', gap: SPACE.sm }}>
                   <Text numberOfLines={1} style={[body, { flex: 1 }]}>{nameOf(t)}</Text>
                   {t.isManager && <Text style={caption}>{ar ? 'مدير' : 'Manager'}</Text>}
@@ -174,7 +203,7 @@ export default function SchoolSettingsScreen() {
                   </View>
                 )}
               </View>
-            ))}
+            )))}
           </View>
         </View>
       </ScrollView>
@@ -185,6 +214,9 @@ export default function SchoolSettingsScreen() {
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: SPACE.page },
   card: { padding: SPACE.lg, borderWidth: 1, gap: SPACE.md },
+  column: { width: '100%', maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' },
+  list: { borderWidth: 1 },
+  listRow: { paddingHorizontal: SPACE.lg, paddingVertical: SPACE.md },
   chip: { paddingHorizontal: SPACE.lg, paddingVertical: SPACE.sm, borderWidth: 1.5, minHeight: 44, justifyContent: 'center' },
   code: { fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.display, letterSpacing: 6, textAlign: 'center' },
 });

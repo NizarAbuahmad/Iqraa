@@ -189,7 +189,9 @@ loses everything immediately.
    paper preview, lesson plan, worksheet); the comment thread; «اعتماد». If the
    original changed after the copy: banner «عدّل المعلم هذه المادة بعد هذه النسخة»,
    and an approved item reads «اعتُمدت نسخة سابقة».
-6. **`/school/settings`** — the code (show, share to WhatsApp, regenerate), the
+6. **`/school-settings`** (built in PR 1; not `/school/settings`, because `/school`
+   is the students' and parents' «المدرسة» prefix in `services/routeGating.ts`, so
+   anything under it counts as a non-teacher route) — the code (show, share to WhatsApp, regenerate), the
    managers (add/remove), remove a teacher (confirmation says what they lose).
 
 **Entry**: a Today card shown only to managers and only when something waits

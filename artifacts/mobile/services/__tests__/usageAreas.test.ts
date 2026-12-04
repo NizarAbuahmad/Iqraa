@@ -58,6 +58,9 @@ describe('usage areas', () => {
       ['/workspace', 'workspace'],
       ['/messaging/thread/9', 'messaging'],
       ['/school', 'school'],
+      // A teacher's own school screens are account settings, not the students' «المدرسة» tab.
+      ['/my-school', 'profile'],
+      ['/school-settings', 'profile'],
       ['/notifications', 'notifications'],
       ['/profile', 'profile'],
       ['/settings', 'profile'],

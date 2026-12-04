@@ -23,7 +23,7 @@ import { ICON } from '@/constants/icons';
 
 const SEES_AR = 'سيرى مدير المدرسة: عدد ما تنشره من امتحانات وواجبات، والمواد التي وصلت لطلابك، وما ترسله له للمراجعة.';
 const NOT_AR = 'لن يرى: أسماء طلابك أو علاماتهم، ولا مسوداتك.';
-const SEES_EN = 'Your headmaster will see: how many exams and homework you publish, the materials that reached your students, and what you send for review.';
+const SEES_EN = 'Your school manager will see: how many exams and homework you publish, the materials that reached your students, and what you send for review.';
 const NOT_EN = "They won't see: your students' names or marks, or your drafts.";
 
 export default function MySchoolScreen() {
@@ -106,7 +106,7 @@ export default function MySchoolScreen() {
         <Text style={[body, { fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.bodyLg }]}>{data.school.name}</Text>
         {disclosure}
         {data.managesSchoolIds.includes(data.school.id) &&
-          button(ar ? 'إدارة المدرسة' : 'Manage school', () => router.push('/school/settings' as any))}
+          button(ar ? 'إدارة المدرسة' : 'Manage school', () => router.push('/school-settings' as any))}
         {confirmLeave ? (
           <>
             <Text style={caption}>
@@ -130,7 +130,7 @@ export default function MySchoolScreen() {
     content = (
       <>
         <Text style={[body, { fontFamily: 'ReadexPro_600SemiBold' }]}>{data.pending.schoolName}</Text>
-        <Text style={body}>{ar ? 'بانتظار موافقة المدير.' : 'Waiting for the headmaster to approve.'}</Text>
+        <Text style={body}>{ar ? 'بانتظار موافقة المدير.' : 'Waiting for the school manager to approve.'}</Text>
         {disclosure}
         {button(ar ? 'إلغاء الطلب' : 'Cancel request', () => void run(withdrawJoin), { danger: true })}
       </>
@@ -139,7 +139,7 @@ export default function MySchoolScreen() {
     content = (
       <>
         <Text style={body}>
-          {ar ? 'اطلب رمز المدرسة من مديرك، ثم أدخله هنا.' : 'Ask your headmaster for the school code, then enter it here.'}
+          {ar ? 'اطلب رمز المدرسة من مديرك، ثم أدخله هنا.' : 'Ask your school manager for the school code, then enter it here.'}
         </Text>
         {disclosure}
         <TextInput
