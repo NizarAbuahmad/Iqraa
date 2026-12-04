@@ -75,6 +75,29 @@ export function supportingLine(s: { practiceAttempts: number; gameAttempts: numb
   return parts.join(' · ');
 }
 
+/** At most one decimal place, so a half mark reads «١٧٫٥», never «١٧٫٤٩٩٩». */
+const roundForDisplay = (n: number) => String(Math.round(n * 10) / 10);
+
+/** «٩٠٪» / "90%". The API's percentages are latin numbers; they turn Arabic only here. */
+export function percentText(p: number, isAr: boolean): string {
+  const v = roundForDisplay(p);
+  return isAr ? `${toArabicDigits(v)}٪` : `${v}%`;
+}
+
+/** «١٨ من ٢٠ · ٩٠٪»: words between the numbers, so no slash is left to the bidi algorithm. */
+export function marksLine(m: { earned: number; total: number; percent: number }, isAr: boolean): string {
+  const earned = roundForDisplay(m.earned);
+  const total = roundForDisplay(m.total);
+  return isAr
+    ? `${toArabicDigits(earned)} من ${toArabicDigits(total)} · ${percentText(m.percent, true)}`
+    : `${earned} of ${total} · ${percentText(m.percent, false)}`;
+}
+
+/** «١٢٠ من ٦٠٠ حرف» under the note box. */
+export function noteCounter(length: number, max: number, isAr: boolean): string {
+  return isAr ? `${num(length, true)} من ${num(max, true)} حرف` : `${length} of ${max} characters`;
+}
+
 /** Ratings with one skill set or cleared, as a new object (the optimistic update). */
 export function withRating(ratings: Ratings, skill: SkillKey, level: SkillLevel | null): Ratings {
   const next = { ...ratings };

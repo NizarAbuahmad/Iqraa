@@ -5,6 +5,9 @@ import {
   cellLabel,
   levelFillOpacity,
   lessonEvidenceLine,
+  marksLine,
+  noteCounter,
+  percentText,
   responsibilityHintText,
   skillLabel,
   supportingLine,
@@ -100,5 +103,19 @@ describe('withRating (the optimistic update)', () => {
     assert.deepEqual(before, { teamwork: 2 });
     assert.deepEqual(withRating(set, 'teamwork', null), { leadership: 3 });
     assert.deepEqual(withRating(set, 'teamwork', 4), { teamwork: 4, leadership: 3 });
+  });
+});
+
+describe('numbers on the report', () => {
+  it('turn Arabic only at display time, with at most one decimal', () => {
+    assert.equal(percentText(90, true), '٩٠٪');
+    assert.equal(percentText(66.666, false), '66.7%');
+    assert.equal(marksLine({ earned: 17.5, total: 20, percent: 87.5 }, true), '١٧٫٥ من ٢٠ · ٨٧٫٥٪');
+    assert.equal(marksLine({ earned: 18, total: 20, percent: 90 }, false), '18 of 20 · 90%');
+  });
+
+  it('count the note in words, never with a slash', () => {
+    assert.equal(noteCounter(120, 600, true), '١٢٠ من ٦٠٠ حرف');
+    assert.equal(noteCounter(0, 600, false), '0 of 600 characters');
   });
 });
