@@ -40,6 +40,8 @@ export const USAGE_AREAS = [
   "other",
   // Split out of the classroom area on 2026-11-20; earlier minutes stay under that one.
   "whiteboard",
+  // The teachers' Academy (app/academy), since 2026-12-03.
+  "academy",
 ] as const;
 
 export type UsageArea = (typeof USAGE_AREAS)[number];

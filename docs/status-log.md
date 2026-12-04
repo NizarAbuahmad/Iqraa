@@ -10,6 +10,223 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Science Lab: grade chips and the licensed media it was missing — 2026-11-13
+
+PR 1 of `docs/superpowers/specs/2026-11-13-lab-expansion-design.md`.
+
+**What changed.**
+- The Lab opens on the viewer's own grade (`user.gradeIds`) when that grade has items, else on all grades;
+  grade chips appear when more than one grade has items; subject chips follow the grade and fall back to
+  «كل المواد» when the picked subject has nothing there; with all grades shown, each row names its grade.
+- A grade tap resets a subject the new grade does not offer (spec §1), so a hidden pick cannot resurface
+  under «كل الصفوف».
+- 25 new `external` rows: the 8 Grade 10 earth-science images and videos and the 16 Grade 5 science images
+  that were licensed in `external_resources.json` but not listed (one Grade 5 image spans two units).
+- Five of the new rows (four CC-BY-SA resources: `commons-g5-fly-agaric`, `commons-g5-dead-sea-salt` twice,
+  `commons-g5-digestive-ar`, `commons-g5-earth-layers`) are listed in the Lab but never become deck slides:
+  `POLICY_BY_LICENSE` treats share-alike as reference-only. `labSlides.test.ts`'s credit guard now covers
+  only deckable items, and a new guard asserts a reference-only item never makes a slide.
+- None of the 16 Grade 5 images has a hosted copy (not only the share-alike ones), so their Lab cards show
+  the title, a source button and the credit, not the picture. The Grade 10 earth-science images are hosted
+  and shown; the NASA videos embed.
+- `labIntro` and the help answer `howLabAbout` no longer say the Lab is Grade 10 chemistry and physics.
+- `lab.test.ts` reads a table of catalog files with their grades instead of six Grade 10 files, checks each
+  item's grade against its lesson's, and fails when a science image or video has no lab row or a
+  simulation has one. `labLessons.test.ts` (mobile) checks the app resolves every item's lesson.
+
+**Verified.** Curriculum `test` and `verify`, mobile `pnpm test`, root typecheck; the screen in a browser
+against a throwaway Postgres with Playwright, as a Grade 5 teacher and a Grade 7-only teacher (phone/light
+and desktop/dark screenshots taken). The curriculum suite has one known environmental failure in this
+container (`r2.test.ts`: R2 is configured locally; green in CI). The math-verifier tests were not run
+locally (sympy missing; this PR does not touch the verifier). The item screens were opened
+as a Grade 5 teacher: the Grade 5 food web (`lab-ext-commons-g5-food-web`) shows its title, the source
+button, the credit and the student-book pictures, and no picture of the resource itself; the Grade 10
+basalt image (`lab-ext-commons-basalt-columbia-river`) shows the same plus an image frame fed by the signed
+URL, but in this container (no R2 reachable) the frame stays blank, so a hosted picture rendering was not
+observed here.
+
+**Not done.** Law cards, the six physics tools and the virtual-lab review screen (PRs 2–5 of the spec).
+Biology still has only four images; Grades 6–9 science have no lab rows.
+Grade 5 images are links until someone ingests them (`fetch-external.ts`, writes to R2); then
+`LabExternalCard` shows them with no code change.
+Type chips ignore the grade: Grade 5 offers «نموذج تفاعلي» and «قانون», which show the empty state.
+
+## «أكاديمية إقرأ» — an in-app academy for teachers — 2026-12-03
+
+Teachers had help in four scattered places (the help centre, the first-run tour, «ما الجديد», the chat's
+"how do I…" answers), none of which teaches the tools as a course. The Academy is that course: 14 short lessons in
+five tracks (ابدأ هنا · حضّر درسك · قيّم طلبتك · تواصل مع الطلبة والأهل · استخدم إقرأ بذكاء), each a summary,
+3–5 steps, 1–3 tips and a «جرّبها الآن» button that opens the real tool on the teacher's current lesson. Teachers
+only; pure JS, ships over the air; no server or schema change beyond one usage-area name. Spec:
+`docs/superpowers/specs/2026-12-03-iqrra-academy-design.md`.
+
+**What changed.**
+- Content model `services/academy.ts` (lesson ids are progress and analytics keys — never rename one); strings
+  in `i18n.ts`, both languages. Each Arabic lesson block names the chat `how*` answers or CLAUDE.md section it
+  follows, and every «»-quoted label is the app's own string.
+- Screens `app/academy/index.tsx` (tracks, progress bar, ticks) and `app/academy/[id].tsx` (lesson page).
+  `/academy` is not in `NON_TEACHER_ROUTES`, so students and parents are bounced like any teacher route.
+- «جرّبها الآن» opens a tool with `toolParamsFor` (new, `services/lessonPrep.ts`), lifted out of
+  `useTodayLesson`'s `toolParams` memo so both use it: picker indices from `lessonPickerParams` /
+  `scopePickerParams` plus `lessonId` — never a bare `topic`. The active lesson follows the tabs layout's rule
+  (today's pick, else the scheduled lesson, else the assignment default).
+- Progress per account on the device (`@iqra_academy_done_v1:<id>`, `academyStorage.ts`). An unreadable store
+  fails closed: the Today card stays quiet, the screens show no progress (they do not claim a finished course),
+  and a tick writes nothing over a list it could not read. A lesson is marked done by «تمّ» or by «جرّبها الآن»,
+  once per tap (a second tap while saving is ignored). «جرّبها الآن» on the Today lesson pops back to the tabs
+  (`dismissTo`) rather than pushing a second Today.
+- Entry points: a teacher-only Profile row; a dismissible «الدرس التالي في الأكاديمية» card on the phone's Today
+  (`components/academy/AcademyNextCard.tsx`, hidden while the tour runs, `@iqra_academy_card_off_v1:<id>`); a link
+  at the top of the help centre; a `WHATS_NEW` entry `academy` (teachers, `/academy`).
+- `Celebrate` fires once, on the crossing into "all lessons done" — the sixth moment in
+  `celebrateMoments.test.ts` (CLAUDE.md and the celebrations spec now count six). The rule is the pure
+  `academyCrossing`, unit-tested: never before the store is read, never on an unreadable store, never for a lesson
+  already done.
+- Usage area `academy` appended in the app and the API (`usageAreas.ts` both) and named in `adminInsights.ts`.
+  This one-line API change means the merge deploys the API too.
+- Analytics: `academy_lesson_opened`, `academy_try_it`, `academy_lesson_done`, `academy_card_closed` (lesson id
+  only); a video opened from a lesson is `help_video_opened` with `surface: 'academy'`.
+
+**Verified.** `academy.test.ts` pins: unique ids, every track filled and in order, 3–5 steps / 1–3 tips, every key
+in both languages and used once, no emoji, no quoted «اقرأ» or Latin "Iqraa", one look (`concept` xor `icon`) with
+a tool lesson in its tool's colour, one target (`toolId` xor `route`), every tool visible in the catalog, every
+route a real screen, every `videoId` in `HELP_VIDEOS`, progress and next-lesson edge cases, `academyTryHref`
+carrying `lessonId` and indices, `/academy` teacher-only, and that Profile and Today mount the entry points.
+Root typecheck; API build + 3137 tests; the mobile suite. The Arabic copy went through a native-copy review pass
+(calques, two grammar slips, a "two minutes" claim the 2–3-minute lessons did not keep).
+
+**Not verified.** Not opened in a browser or on a phone in this change (layout, RTL, dark mode, the celebration,
+«جرّبها الآن» landing on a chemistry lesson's own grade and subject). The lesson copy follows the app's checked
+help answers but was not read by a teacher against every screen; when a screen's label changes, the Academy's
+quote of it does not fail any test. The desktop workspace has no Academy card (Profile and the help centre reach
+it). The video shelf is still empty, so no lesson shows a video yet.
+
+## Exam generation warnings in Arabic — 2026-11-27
+
+The review screen printed a generated exam's warnings exactly as the API sent them, and the API wrote every one in
+English, so an Arabic teacher read «3 of 12 questions ask the same thing…» under an Arabic paper (noted under «Not verified» in the entry below).
+
+**What changed.** Each warning is now written in Arabic beside the English, where it is made, and every producer
+returns an Arabic list one for one with its English list: `validateGenerated` (`warningsAr`), `verifyAnswerKeys`
+(`warningsAr`) and `contradictionWarningAr`, `generateMockEvaluation` (`notesAr`, including the library pointer),
+`generateWithModel` (`notesAr`), `fitToTotal` (`noteAr`). The route's own notes moved out of `routes/evaluations.ts`
+into `modules/assessment/generationNotes.ts` (`{ en, ar }` pairs; the English is the route's, word for word). `POST
+/evaluations/:id/generate` returns `warningsAr` beside `warnings`; `warnings` is unchanged, so an installed app that
+does not know `warningsAr` keeps showing English. The app shows `warningsAr` when its language is Arabic and the two
+lists are the same length (`services/generationWarnings.ts`), on the new-exam path and on regenerate.
+
+How the Arabic is written: Arabic-Indic digits; question types by the picker's own names; an option by its abjad
+letter (أ ب ج د, as the exports letter them); competencies by `COMPETENCY_LABELS_AR`. Counts are phrased so the
+number stands on its own («أسئلة عددها ٢», «٣ من أصل ١٠ من الأسئلة») — the first draft read «٢ سؤالًا» and «٣ من ١٠
+سؤالًا», which no Arabic counting rule allows. What only a developer reads is left out of the Arabic: the
+verifier's English reasons (the questions are named by number), the model's discard reasons (the count is given),
+objective ids (the count is given).
+
+**Verified.** `warningsArabic.test.ts` (api-server) drives each producer into its warnings and asserts the Arabic
+list has the same length, Arabic letters and no English word; `generationWarnings.test.ts` (mobile) covers the
+choice and its fallbacks. Both were watched failing first. Every Arabic warning was printed and read by eye.
+
+**Not verified.** Not seen on a screen (RTL, long stems quoted inside a warning). The Arabic was written here, not
+read by a native-speaking teacher. A new warning added later in English only is caught by the test only if the test
+drives it.
+
+## Exams: the live prompt states the competency mix and marks, a teacher picks the total, options are shuffled — 2026-11-27
+
+From a review of the evaluation generator (2026-11-13): a live paper with no textbook share — every
+production paper while `BOOK_ITEMS_LIVE` is off — was told only «a balanced paper» and «marks: a positive
+number», multiple-choice options went out in the order the model wrote them, and the validator missed three
+kinds of unbalanced paper.
+
+**What changed (API).**
+- **Competency quota and fixed marks on every live paper.** `LlmGenerationRequest.quota` (per-competency
+  counts summing to `count`). The route always passes one: the book's `newByCompetency` when the book supplies
+  questions, else `allocateQuestions(modelCount, difficulty)`; the top-up gets `remainingQuota(quota, written,
+  missing)`. The prompt states the mix (only when there is no book block, which already does) and replaces
+  «marks: a positive number…» with the fixed 1/2/3/4 per competency; the parser then sets every question's marks
+  from its competency (`MARKS_BY_COMPETENCY`), so a model that leaves marks out no longer loses the question,
+  and moves the model's rubric onto those marks (the prompt also says the criteria add up to them).
+  Prompt version `exam-gen-9` (`exam-gen-9+book` with a book share). A request **without** `quota` is still
+  exam-gen-8 byte for byte — `llmGeneratorPromptPin.test.ts` is unchanged and passes.
+- **A total the paper is out of.** `evaluations.target_total_marks` (migration `0033`, one nullable `integer`
+  column — additive). `POST /evaluations` takes `targetTotalMarks` (whole number, from the question count to
+  200; 400 `target_total_marks` otherwise). Generation scales the generated questions' marks to the total minus
+  what the teacher's own kept questions carry (`fitToTotal` / `scaleMarks` in `marksTotal.ts`: whole marks, at
+  least one each, largest remainder, never a harder question below an easier one) and moves each rubric's
+  criteria and levels with it (`scaleRubric`). When it cannot (fewer marks left than questions) the generator's
+  marks are kept and a note says so; a note also says when fewer questions than asked for share the whole
+  total. The target is stored in `generationParams.targetTotalMarks`.
+- **Multiple-choice options are shuffled once, at generation** (`choiceOrder.ts`): live output in the route,
+  before the validator; offline output inside `generateMockEvaluation` on the paper's seed. Ids keep their
+  sequence and the key follows its text; a shuffled question carries `aiMetadata.choiceOrder: "shuffled"`. Left
+  in order: book items (so they match the book) and options that point at each other («جميع ما سبق», «أ و ب»,
+  «كلاهما», "all of the above").
+- **Three new validator warnings** (`validator.ts`, warnings only): a competency with **no** questions on a
+  paper of 8 or more (the old check fired only at exactly one); true/false statements where the minority side
+  is under a quarter of 4 or more; more than half of 5 or more single-answer MCQs keyed to one position —
+  counting only questions NOT shuffled (a fair shuffle of 5 puts 3 in one place ~41% of the time, measured by
+  the review at 4,000 trials a size).
+
+**What changed (app).** The new-exam screen has «العلامة الكلية» (تلقائي, 10, 20, 25, 30, 40, 50, 60, 100;
+only totals at least the question count — `services/examTotal.ts`) for a generated exam; «تلقائي» sends nothing.
+«ما الجديد» entry `exam-total-marks`.
+
+**Verified.** New tests: `examQuota`, `choiceOrder`, `paperBalance`, `marksTotal` (api-server) and
+`examTotal` (mobile), each watched failing first; a 20,000-paper random check of `scaleMarks` (sum, minimum
+one, order) found nothing. `pnpm run typecheck`, api-server build + tests and mobile tests (see the PR).
+
+**Found, not fixed.** The offline generator's seed (`generationParams.seed`) has never replayed a banked
+question: `lib/math-practice` draws with `Math.random` (`index.ts`, `formatsBank.ts`). Only the template
+questions replay.
+
+**Not verified.** No live model was run: whether gpt-5.4-mini keeps to the stated mix is unmeasured — read the
+competency split of the first few live papers. The route wiring (quota into the request, shuffle, total inside
+the write transaction) has no route-level test; the db tests were not run here. The new screen field was
+typechecked, not looked at in a browser. Generation warnings, old and new, reached an Arabic teacher in
+English — fixed in the same PR, see «Exam generation warnings in Arabic» above.
+
+## Sets in roster form read left to right in Arabic — 2026-11-27
+
+The follow-up the set-builder entry below named. A roster set `{1, 2, 3}` split at every comma, because the Latin comma
+is not in the run class, and an Arabic line reordered its elements. The bank's `setStr` writes `{−2 ، 0 ، 3}` with the
+Arabic comma, and `…` (as in `{11,13,15,…}`) was outside the class too. In Chromium, «المجموعة {1, 2, 3} …», «… {−2 ،
+0 ، 3} …» and «… {…, -2, -1, 0, 1, 2, …} …» were reversed.
+
+**Fix:**
+- **Renderer** (`services/mathRender.ts`). Braces are never prose, so:
+  - `ROSTER_RE`: a `{…}` of comma-separated maths atoms, with either comma, has its commas and ellipses turned into
+    stand-ins. An element may not hold a bracket, so a code template `{pt(x, y)}` never matches.
+  - `POINT_SET_RE`: a set of points with the Arabic comma between them, `{(1, 2) ، (5, 7)}`, is treated the same way.
+    Saved papers carry it.
+  - A set of Latin-comma points was already joined by `PAIR_RE`.
+- **Bank** (`lib/math-practice/src/grade10b.ts`): the relation helper `set` in the inverse-function family joined its
+  points with « ، », in the English prompt too. It now writes `{(1, 2), (5, 7)}`, as the points entry below decided.
+  The answer-option lists inside Arabic sentences, «… (1, 2)، (3, 4) …» in `algebra.ts`, are prose lists and keep «،».
+
+**Verified:**
+- 7 new cases in `mathRender.test.ts`.
+- All suites pass:
+  - mobile suite: 9,711 tests, 0 failures;
+  - `@workspace/math-practice`: 1,491 tests, plus its typecheck;
+  - api-server build and tests: 3,091;
+  - root typecheck.
+- Old against new over 4,246 lines of the repo's text with braces: 317 change. They are sets, plus `{0,2}`-style
+  quantifiers inside regex *source* in `appHelp.ts`, which are matching patterns and never displayed.
+- Every bank topic generated through the renderer (grades 6–10, every difficulty). All 1,622 sets in Arabic text sit
+  inside an isolate; 315 did not before this change, all in the inverse-function family.
+- **Chromium, Arabic sentences:** all four probes read left to right with the fix, and three were reversed before. The
+  fourth, a set of points, passed the crude first-versus-last check before too, but as three isolates its middle
+  point order was reversed.
+
+**Not covered:** a set-builder that holds bars, `{x | |x| < 3}`; native Android and iOS.
+
+## The Play submit workflow's open questions, answered by its runs — 2026-11-27
+
+`docs/deploying.md` («Submitting to Google Play») still listed, from before its first run, two things nobody had
+checked. Its four runs (read with the Actions API on 2026-11-27) settle one and narrow the other: the GitHub secret
+alone authenticates (`Key Source: local`, no key stored on Expo), run 1 reached Play and failed only on a version
+code already uploaded by hand, and runs 2–4 succeeded, run 4 with `send_for_review=true` (versionCode 15). Still
+unchecked: a `send_for_review=true` commit while the Console holds a listing draft. Docs only; nothing else changed.
+
 ## The 15 held-back Grades 1–9 maths lessons get their ready-made sheets — 2026-11-27
 
 PR #1518 built 432 ready-made sheets for Grades 1–9. It held back 15 lessons (`HELD_BACK` in
@@ -615,6 +832,7 @@ lessons give offline questions; 111 sampled keys were read by hand, all right.
 **Not verified:** the pages beyond each range (not in the bucket); anything needing the PDFs; the pages on a phone.
 
 No «ما الجديد» entry: a record, not a change.
+
 ## Grade 3 review, the Grade 2 way: plans, activities, quick checks and live prompts for eight-year-olds — 2026-11-20
 
 The Grade 2 review (below, «Grade 2 review, the Grade 1 way… — 2026-11-15») repeated for Grade 3: 8 subjects, 254
@@ -3311,6 +3529,7 @@ and slide tests (213); the full mobile suite (9,270 pass, 0 fail); typecheck. **
 the PDFs; the pages on a phone.
 
 No «ما الجديد» entry: corrections, not a feature.
+
 ## Grade 8, second pass: Arabic agreement in counting and congruence, and a clearer perpendicular item — 2026-11-14
 
 The Grade 8 audit (below, «Grade 8 audit: book pages, figures, contents and honorifics…») covered pages, figures,
