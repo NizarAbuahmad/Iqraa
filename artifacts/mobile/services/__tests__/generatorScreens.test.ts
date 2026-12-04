@@ -612,9 +612,13 @@ test('the lesson plan carries the lesson by id, and keeps its state names, route
   assert.match(lessonPlanCode, /\.\.\.scopeFormState\(wideFrozen, 'balanced'\),/);
 });
 
-test('duration and teaching style are segmented controls over the same arrays and indices', () => {
+test('duration is a segmented control and teaching style a chip choice, over the same arrays and indices', () => {
   assert.match(lessonPlanCode, /<SegmentedControl label=\{t\('durationLabel'\)\} options=\{durationLabels\} index=\{durationIdx\} onChange=\{setDurationIdx\}/);
-  assert.match(lessonPlanCode, /<SegmentedControl label=\{t\('teachingStyleLabel'\)\} options=\{styleLabels\} index=\{styleIdx\} onChange=\{setStyleIdx\}/);
+  // Three labels and up to two ticked: a multi-select over the same ids in the same order, not a segmented control.
+  assert.match(lessonPlanCode, /<ChipGroup\s+label=\{t\('teachingStyleLabel'\)\}\s+options=\{STYLE_IDS\.map\(\(id, i\) => \(\{ id, label: styleLabels\[i\]! \}\)\)\}/);
+  assert.match(lessonPlanCode, /min=\{1\}\s+onToggle=\{onTapStyle\}/);
+  assert.match(lessonPlanCode, /const \[blend, setBlend\] = useState<LessonBlendId \| null>\(isLessonBlendId\(params\.styleBlend\)/);
+  assert.match(lessonPlanCode, /styleBlend: blend \?\? '',/);
   assert.match(lessonPlanCode, /const durationLabels = DURATION_VALUES\.map\(d => `\$\{d\} \$\{t\('min'\)\}`\);/);
   assert.match(lessonPlanCode, /const styleLabels = \[t\('teachingStyleDirect'\), t\('teachingStyleInquiry'\), t\('teachingStyleCollaborative'\)\];/);
   assert.doesNotMatch(lessonPlanCode, /<PickerField\b[^>]*label=\{t\('(durationLabel|teachingStyleLabel)'\)\}/, 'no dropdown for a short list');
@@ -752,7 +756,7 @@ test('the lesson plan preview draws one skeleton row per section, with the revie
   assert.match(lessonPlanCode, /const planSections = lessonPlanSections\(withPriorReview\);/);
   assert.match(lessonPlanCode, /const withPriorReview = !wideScope\.isWide && \(\(includePriorReview && priorReviewAvailable\) \|\| priorTopicsNotes\.trim\(\)\.length > 0\);/);
   assert.match(lessonPlanCode, /previewRows\(planSections, planSections\.length, planSections\.length\)/);
-  assert.match(lessonPlanCode, /summaryLine\(\{ minutes: DURATION_VALUES\[durationIdx\], sections: planSections\.length, level: styleLabels\[styleIdx\] \}, uiLang\)/);
+  assert.match(lessonPlanCode, /summaryLine\(\{ minutes: DURATION_VALUES\[durationIdx\], sections: planSections\.length, level: styleSummary \}, uiLang\)/);
   assert.match(lessonPlanCode, /nameLine=\{false\}/);
   // The titles are the plan's own headings: in the language the plan will be written in, not the interface's.
   assert.match(lessonPlanCode, /const previewT = getT\(lang\);/);
