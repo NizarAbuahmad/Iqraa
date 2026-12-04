@@ -669,10 +669,10 @@
         {
           "lessonId": "kbl-chem-s2-nccd-u4_l3",
           "subjectId": "chemistry",
-          "promptAr": "في التفاعل 2H2 + O2 → 2H2O: من 4 مول H2 مع كمية وافرة من O2 ينتج 4 مول H2O.\nغيّر شيئًا واحدًا: ماذا لو توافر 1 مول فقط من O2؟",
-          "promptEn": "In 2H2 + O2 → 2H2O: 4 mol of H2 with plenty of O2 makes 4 mol of H2O.\nChange one thing: what if only 1 mol of O2 is available?",
-          "answerAr": "يصبح O2 هو المادة المحددة: 1 مول O2 يتفاعل مع 2 مول H2 فقط، وينتج 2 مول H2O، ويبقى 2 مول H2 دون تفاعل. كشف التغيير أن كمية الناتج تحددها المادة التي تنفد أولًا.",
-          "answerEn": "O2 becomes the limiting reactant: 1 mol of O2 reacts with only 2 mol of H2 and makes 2 mol of H2O, leaving 2 mol of H2 unreacted. The change shows that the amount of product is set by whichever reactant runs out first."
+          "promptAr": "في التفاعل 2H2 + O2 → 2H2O بدأنا بـ 4 غ من H2 وكمية وافرة من O2. المردود المتوقع 36 غ من الماء، والمردود الفعلي 27 غ، فالمردود المئوي 75% من المتوقع.\nغيّر شيئًا واحدًا: ماذا لو بدأنا بـ 8 غ من H2، وبقي المردود المئوي كما هو؟",
+          "promptEn": "In 2H2 + O2 → 2H2O we start with 4 g of H2 and plenty of O2. The predicted yield is 36 g of water and the actual yield is 27 g, so the percentage yield is 75%.\nChange one thing: what if we start with 8 g of H2 and the percentage yield stays the same?",
+          "answerAr": "يتضاعف المردود المتوقع: 8 غ من H2 تساوي 4 مول، وتنتج 4 مول من الماء، أي 4 × 18 = 72 غ. والمردود الفعلي 75% من 72 غ، أي 54 غ. تضاعفت الكتلتان، أما المردود المئوي فلم يتغير لأنه نسبة بين المردود الفعلي والمردود المتوقع.",
+          "answerEn": "The predicted yield doubles: 8 g of H2 is 4 mol, which makes 4 mol of water, or 4 × 18 = 72 g. The actual yield is 75% of 72 g, which is 54 g. Both masses double, but the percentage yield does not change, because it is a ratio of the actual yield to the predicted yield."
         }
       ]
     },
