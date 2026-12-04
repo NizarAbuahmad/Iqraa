@@ -75,20 +75,23 @@ each blend, no reused field may mention something the blend never creates
 
 ## Data
 
-- New `teachingStyles: LessonStyleId[]` on the request: one style, or one of the
-  two supported pairs, in either order. The blend is identified by the pair, not
-  by click order. An unsupported pair or three styles is a 400: the UI never
-  sends it, so silently falling back would hide a bug. An empty or absent value
-  falls back to `teachingStyle`, then `direct`.
-- `teachingStyle` stays for older clients and equals the first style of the
-  blend's sequence (inquiry, or direct). An older server therefore serves the
-  single style, not a broken plan.
+- **A blend is a new value of the existing `teachingStyle` string**:
+  `discover-consolidate` (inquiry, then direct) and `teach-collaborate` (direct,
+  then collaborative). There is no `teachingStyles` array. `teachingStyle` is
+  already in the pool's strict key, already carried by every caller, and already
+  falls back to `direct` wherever it is unknown, so a blend needs no new field.
+  The cost: an older server or app serves `direct` for a blend it does not know,
+  and there is no 400 for an unsupported pair (the UI cannot send one, and an
+  unknown style falling back to `direct` is the repo's existing, pinned
+  behaviour).
 - One style: output byte-for-byte identical to today, pinned like
   `llmGeneratorPromptPin.test.ts`, so pooled artifacts stay valid.
-- Pool key (`generationKey.ts`, `STRICT_ONLY_FIELDS`): a blend adds one
-  canonical value; a single style adds nothing.
-- Picker state: `styleIdx` stays; a new `styleSet` form/route param carries the
-  second style. Positions are appended, never inserted.
+- Pool key (`generationKey.ts`, `STRICT_ONLY_FIELDS`): nothing to add; a blend
+  id is a distinct `teachingStyle` value, and a test pins that no blend shares a
+  key with a single style.
+- Picker state: `styleIdx` stays (for a blend, the first style's index, so every
+  old route URL and saved plan opens as before); a new `styleBlend` form/route
+  param carries the blend id.
 - No schema change: `lib/db/src/schema` has no teaching-style column (checked).
   No native change, so no `app.json` `version` bump.
 
@@ -114,21 +117,25 @@ drift; tests assert by reference that both import the same object.
 ## UI
 
 `SegmentedControl` becomes a multi-select `ChipGroup` in `lesson-plan.tsx`;
-`LessonPrepPanel` gets the same. At least one chip stays selected; a chip that
-would make an unsupported pair is not selectable and says why. Under the chips,
-a line shows the actual sequence, e.g. «استقصائي ← مباشر», so the teacher sees
-what the lesson will be. `summaryLine` and the footer list the selected labels.
-The plan must confirm the existing `ChipGroup` supports a disabled chip; if it
-does not, that is a small addition to the component, not a new one.
+`LessonPrepPanel` gets the same. At least one chip stays selected. A chip that
+pairs with the single ticked one joins it; **a chip that does not pair replaces
+the selection**. (Disabling it would be a dead end: with only «استقصائي»
+ticked, which cannot be cleared, «تعاوني» would be unreachable.) One ticked chip
+shows a hint naming the two pairs that combine. With two ticked, a line shows
+the actual sequence, e.g. «استقصائي ← مباشر», so the teacher sees what the
+lesson will be. `summaryLine` and the footer list the selected labels. The
+tapping rules live in the shared lib (`toggleChip`) and a small helper the two
+screens share, so they cannot drift.
 
 ## Tests
 
-- `blendKey` and the supported pairs; app and API import the same object.
+- The supported pairs and the chip-tapping rules (`teachingStyleOf`,
+  `toggleChip`); app and API import the same lib.
 - Offline: both blends × ar/en through the existing style checks
   (`lessonPlanStyle`, `lessonPlanTeacherVoice`), plus the dependency guard.
 - Live prompt: clause for each blend; single style unchanged (pin).
-- API validation: unsupported pair and three styles are 400; fallback chain.
-- Pool key: a blend never hits a single-style artifact; order-independent.
+- An unknown style still falls back to `direct` (the existing test stays).
+- Pool key: a blend never shares a key with a single style.
 - `generatorScreens.test.ts` pins `SegmentedControl … onChange={setStyleIdx}`
   (line 617), the `durationIdx, styleIdx, …` list (609) and
   `level: styleLabels[styleIdx]` (755): update them deliberately.
@@ -141,10 +148,11 @@ A user-visible change, so a «ما الجديد» entry in `WHATS_NEW`
 `toolId`. Merging deploys the API and the web bundle; the OTA goes to `preview`
 on its own and to `production` by hand.
 
-Add the blend key to the existing generation analytics so blend use, and
-regenerate or «بلّغ عن مشكلة» rates per blend, can be read. That is the signal
-for whether to build inquiry + collaborative later. The plan must name the event
-it extends.
+Measuring blend use (and regenerate or «بلّغ عن مشكلة» rates per blend) would be
+the signal for whether to build inquiry + collaborative later. There is no
+existing lesson-plan generation analytics event to extend (searched
+`services/` and `app/`), so this is a separate follow-up that needs an event
+named; it is not part of this change.
 
 ## Risks and open items
 
@@ -153,8 +161,13 @@ it extends.
   shortest.
 - The blends' Arabic wording needs review before merge (the repo has an
   Arabic copy reviewer skill).
-- Single styles have a second wording variant (`lessonPlanVariantsAr/En`); the
-  plan must decide whether blends ship with one variant or two.
+- Single styles have a second wording variant (`lessonPlanVariantsAr/En`).
+  Collaborative's variant 1 is «one rich task, fixed roles», with no four cards
+  for a blend to rely on, so **a blend always builds from variant 0**: a
+  regenerate redraws only the style-blind sections.
+- Grade 1–3 plans (`firstGradePlan`) and wide-scope revision plans
+  (`lessonPlanRevision.ts`) have their own per-style prose and know no blend:
+  they use the blend's **first** style. A known limit, recorded not fixed.
 - Pool fragmentation: 5 keys instead of 3; acceptable.
 - Not yet checked: whether the saved plan in the workspace stores the style
   string beyond what the request carries.
