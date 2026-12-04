@@ -60,6 +60,12 @@ export interface GeneratorResultActionsProps {
   toolId: string;
   topic: string;
   /**
+   * The KB id of the lesson this material is for, when it is one lesson. The
+   * related panel lists the library's resources filed under it and opens the
+   * next tool on it by id. Leave it out for a unit / semester / book paper.
+   */
+  lessonId?: string | null;
+  /**
    * Leave out the «create a related material» panel. Its chips open another
    * tool with `topic` as a bare lesson title that the receiving screen
    * re-grounds, which is wrong for a paper whose `topic` is only a label
@@ -84,6 +90,7 @@ export function GeneratorResultActions({
   materialType,
   toolId,
   topic,
+  lessonId,
   hideRelated = false,
   marginTop = 4,
 }: GeneratorResultActionsProps) {
@@ -245,7 +252,7 @@ export function GeneratorResultActions({
       />
 
       <FeedbackWidget materialType={materialType} toolId={toolId} />
-      {hideRelated ? null : <RelatedResourcesPanel toolId={toolId} topic={topic} isRTL={isRTL} />}
+      {hideRelated ? null : <RelatedResourcesPanel toolId={toolId} topic={topic} lessonId={lessonId} isRTL={isRTL} />}
     </>
   );
 }
