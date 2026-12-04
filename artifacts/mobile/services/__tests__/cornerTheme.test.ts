@@ -139,6 +139,7 @@ test('corner code never imports the global palette', () => {
     join(root, 'components', 'quran'),
     join(root, 'components', 'englishHub'),
     join(root, 'components', 'publicGames'),
+    join(root, 'components', 'music'),
     join(root, 'components', 'corners'),
   ];
   for (const d of dirs) {
