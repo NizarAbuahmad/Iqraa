@@ -305,6 +305,10 @@ const translations = {
     relatedResourcesDone: 'تم تجهيز المادة.',
     relatedResourcesHint: 'قد يفيدك أيضًا:',
     relatedCreateAll: '✨ أنشئ الكل',
+    lessonLibraryTitle: 'من المكتبة لهذا الدرس',
+    /** `more` is how many rows the lesson has when some are not shown, else 0. */
+    lessonLibraryViewAll: (more: number) =>
+      more > 0 ? `عرض الكل في المكتبة · ${arCountPhrase(more, 'مورد', 'موردان', 'موارد')}` : 'افتح الدرس في المكتبة',
 
     // Curriculum — top level
     curriculumTitle: 'المنهاج',
@@ -3418,6 +3422,8 @@ const translations = {
     whatsNewG10VocationalBody: 'صار منهاج التربية المهنية للصف العاشر (الفصل الأول) في «إقرأ»: أربع وحدات وتسعة دروس من كتاب الطالب، تُعِدّ منها خطة الدرس والنشاط.',
     whatsNewFollowUsTitle: 'تابع «إقرأ»',
     whatsNewFollowUsBody: 'تجد في أسفل صفحة «حسابي» روابط حسابات «إقرأ» على إنستغرام وفيسبوك ويوتيوب ولينكدإن: شروح قصيرة، وأفكار للحصة، وأخبار ما يُضاف إلى التطبيق.',
+    whatsNewLessonLibraryTitle: 'موارد المكتبة بعد كل مادة',
+    whatsNewLessonLibraryBody: 'حين تُعدّ خطة درس أو ورقة عمل أو اختبارًا أو نشاطًا، نعرض لك تحته ما في المكتبة لنفس الدرس من فيديوهات وإنفوجرافيك وأوراق جاهزة، مع رابط يفتح الدرس في المكتبة.',
     whatsNewLabGradesTitle: 'المختبر يفتح على صفّك',
     whatsNewLabGradesBody: 'أصبح «المختبر» في المكتبة يفتح على صفّك، ويمكنك عرض كل الصفوف بلمسة. وأضفنا إليه صورًا وفيديوهات لعلوم الأرض للصف العاشر، وروابط لصور دروس العلوم للصف الخامس.',
     whatsNewDrawnFiguresTitle: 'رسوم بيانية ومتجهات في أسئلة الاختبار',
@@ -4275,6 +4281,9 @@ const translations = {
     relatedResourcesDone: 'Created successfully.',
     relatedResourcesHint: 'You may also need:',
     relatedCreateAll: '✨ Create all',
+    lessonLibraryTitle: 'From the library for this lesson',
+    lessonLibraryViewAll: (more: number) =>
+      more > 0 ? `View all ${more} in the library` : 'Open this lesson in the library',
 
     curriculumTitle: 'Curriculum',
     jordanCurriculum: 'Jordanian Curriculum',
@@ -7264,6 +7273,8 @@ const translations = {
     whatsNewG10VocationalBody: 'Grade 10 Vocational Education (semester 1) is now in Iqrra: four units and nine lessons from the student book, ready for lesson plans and activities.',
     whatsNewFollowUsTitle: 'Follow Iqrra',
     whatsNewFollowUsBody: 'At the bottom of your Profile page you will find Iqrra on Instagram, Facebook, YouTube and LinkedIn: short how-tos, lesson ideas and news of what is coming to the app.',
+    whatsNewLessonLibraryTitle: 'Library resources under every material',
+    whatsNewLessonLibraryBody: 'When you make a lesson plan, worksheet, quiz or activity, we now show what the library has for the same lesson underneath it (videos, infographics, ready-made sheets), with a link that opens the lesson in the library.',
     whatsNewLabGradesTitle: 'The Lab opens on your grade',
     whatsNewLabGradesBody: 'The Science Lab in the Library now opens on your grade, and one tap shows every grade. It also has new earth-science photos and videos for Grade 10, and links to pictures for Grade 5 science lessons.',
     whatsNewDrawnFiguresTitle: 'Graphs and vectors in exam questions',
