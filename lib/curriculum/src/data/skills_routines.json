@@ -64,7 +64,7 @@
             "fixAr": "x = 5 - 1 = 4",
             "fixEn": "x = 5 - 1 = 4"
           },
-          "answerAr": "الخطأ في الخطوة 4: من x + 1 = 5 نطرح 1 من الطرفين، لكن الحل أضاف 1. الصحيح x = 4، والتحقق: 2^(4+1) = 2^5 = 32.",
+          "answerAr": "الخطأ في الخطوة الرابعة: من x + 1 = 5 نطرح 1 من الطرفين، لكن الحل أضاف 1. الصحيح x = 4، والتحقق: 2^(4+1) = 2^5 = 32.",
           "answerEn": "The mistake is in step 4: from x + 1 = 5 we subtract 1 from both sides, but the solution added 1. The answer is x = 4. Check: 2^(4+1) = 2^5 = 32."
         },
         {
@@ -89,7 +89,7 @@
             "fixAr": "f'(2) = 3(4) - 4 = 12 - 4",
             "fixEn": "f'(2) = 3(4) - 4 = 12 - 4"
           },
-          "answerAr": "الخطأ في الخطوة 3: رُبِّع حاصل ضرب 3 في 2 بدل تربيع 2 وحده. الأسّ يُحسب قبل الضرب: 3(2)^2 = 3 × 4 = 12. والخطوة 4 خاطئة لأنها بُنيت على الخطوة 3. الجواب الصحيح f'(2) = 8.",
+          "answerAr": "الخطأ في الخطوة الثالثة: رُبِّع حاصل ضرب 3 في 2 بدل تربيع 2 وحده. الأسّ يُحسب قبل الضرب: 3(2)^2 = 3 × 4 = 12. والخطوة الرابعة خاطئة لأنها بُنيت على الخطوة الثالثة. الجواب الصحيح f'(2) = 8.",
           "answerEn": "The mistake is in step 3: it squared 3 × 2 instead of squaring 2 alone. Powers come before multiplication: 3(2)^2 = 3 × 4 = 12. Step 4 is wrong because it builds on step 3. The answer is f'(2) = 8."
         },
         {
@@ -114,7 +114,7 @@
             "fixAr": "الكتلة المولية للماء: 2 × 1 + 16 = 18 غ/مول",
             "fixEn": "Molar mass of water: 2 × 1 + 16 = 18 g/mol"
           },
-          "answerAr": "الخطأ في الخطوة 2: في جزيء الماء ذرّتا هيدروجين لا ذرة واحدة. الكتلة المولية 18 غ/مول، وعدد المولات = 36 ÷ 18 = 2 مول.",
+          "answerAr": "الخطأ في الخطوة الثانية: في جزيء الماء ذرّتا هيدروجين لا ذرة واحدة. الكتلة المولية 18 غ/مول، وعدد المولات = 36 ÷ 18 = 2 مول.",
           "answerEn": "The mistake is in step 2: a water molecule has two hydrogen atoms, not one. The molar mass is 18 g/mol, so moles = 36 ÷ 18 = 2 mol."
         },
         {
@@ -139,7 +139,7 @@
             "fixAr": "نضع 2 أمام الهيدروجين: 2H2 + O2 → 2H2O",
             "fixEn": "Put 2 in front of hydrogen: 2H2 + O2 → 2H2O"
           },
-          "answerAr": "الخطأ في الخطوة 4: الأكسجين موزون، لكن الهيدروجين ليس كذلك: ذرتان في المتفاعلات و4 ذرات في النواتج. المعادلة الموزونة: 2H2 + O2 → 2H2O.",
+          "answerAr": "الخطأ في الخطوة الرابعة: الأكسجين موزون، لكن الهيدروجين ليس كذلك: ذرتان في المتفاعلات و4 ذرات في النواتج. المعادلة الموزونة: 2H2 + O2 → 2H2O.",
           "answerEn": "The mistake is in step 4: oxygen balances, but hydrogen does not: 2 atoms in the reactants and 4 in the products. The balanced equation is 2H2 + O2 → 2H2O."
         }
       ]
@@ -756,7 +756,7 @@
       "stepsEn": [
         "I will show the question and give one minute of silent thinking.",
         "Each pair will discuss for two minutes: one explains, the other asks “how do you know?”, then they swap.",
-        "Each pair will agree on one answer, or writes down where they disagree.",
+        "Each pair will agree on one answer, or will write down where they disagree.",
         "I will ask different pairs to share, then show the answer."
       ],
       "sayAr": [
