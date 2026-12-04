@@ -14,7 +14,7 @@
  * Logic lives in `modules/assessment/readiness.ts`.
  */
 import { Router, type Response } from "express";
-import { db, attemptResults, attempts, evaluationQuestions, evaluations, levelScales } from "@workspace/db";
+import { db, attemptResults, attempts, classGroups, evaluationQuestions, evaluations, levelScales } from "@workspace/db";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { authMiddleware, requireRole, TEACHER_ROLES, type AuthenticatedRequest } from "../middlewares/auth.js";
 import { createRateLimiter } from "../lib/rateLimit";
@@ -119,7 +119,15 @@ router.post("/readiness/draft", draftLimiter, async (req: AuthenticatedRequest, 
   }
 });
 
-router.post("/readiness", async (req: AuthenticatedRequest, res) => {
+// It writes an exam and its questions; the draft route has its own ceiling.
+const createLimiter = createRateLimiter({
+  windowMs: 60_000,
+  max: 20,
+  name: "readiness-create",
+  key: req => (req as AuthenticatedRequest).user?.id ?? req.ip ?? "unknown",
+});
+
+router.post("/readiness", createLimiter, async (req: AuthenticatedRequest, res) => {
   try {
     const parsed = parseReadinessCreate(req.body);
     if (!parsed.ok) {
@@ -175,7 +183,12 @@ router.post("/readiness", async (req: AuthenticatedRequest, res) => {
             readiness: {
               lessonId: scope.lessonId,
               unitId: scope.unitId,
-              concepts: value.questions.map(q => q.objectiveId),
+              // Texts kept with the ids: a `prior:` id is a position in the book's
+              // list, and results must stay with the concept the class was asked.
+              concepts: value.questions.map(q => ({
+                objectiveId: q.objectiveId,
+                text: scope.concepts.find(c => c.objectiveId === q.objectiveId)?.text ?? "",
+              })),
             },
           },
           totalMarks: value.questions.length.toFixed(2),
@@ -223,9 +236,12 @@ router.get("/readiness/latest", async (req: AuthenticatedRequest, res) => {
         status: evaluations.status,
         shareCode: evaluations.shareCode,
         classGroupId: evaluations.classGroupId,
+        className: sql<string | null>`coalesce(nullif(${classGroups.nameAr}, ''), ${classGroups.name})`,
         createdAt: evaluations.createdAt,
+        generationParams: evaluations.generationParams,
       })
       .from(evaluations)
+      .leftJoin(classGroups, eq(classGroups.id, evaluations.classGroupId))
       .where(
         and(
           eq(evaluations.teacherId, req.user!.id),
@@ -233,7 +249,9 @@ router.get("/readiness/latest", async (req: AuthenticatedRequest, res) => {
           sql`${evaluations.generationParams} -> 'readiness' ->> 'lessonId' = ${lessonId}`,
         ),
       )
-      .orderBy(desc(evaluations.createdAt))
+      // A paper students could sit beats a newer unpublished draft (one whose
+      // publish failed), which would otherwise hide results that exist.
+      .orderBy(sql`(${evaluations.status} = 'draft')`, desc(evaluations.createdAt))
       .limit(1);
     if (!evaluation) {
       res.json({ latest: null });
@@ -254,12 +272,14 @@ router.get("/readiness/latest", async (req: AuthenticatedRequest, res) => {
         .filter(a => a.objectiveScores.length > 0),
     );
     const insights = aggregateClass(marked);
+    const { generationParams, ...paper } = evaluation;
+    const readiness = (generationParams as { readiness?: { concepts?: unknown } } | null)?.readiness;
     res.json({
       latest: {
-        ...evaluation,
+        ...paper,
         createdAt: evaluation.createdAt.toISOString(),
         studentCount: insights.studentCount,
-        concepts: readinessResults(insights.objectiveScores),
+        concepts: readinessResults(insights.objectiveScores, Array.isArray(readiness?.concepts) ? readiness.concepts : []),
       },
     });
   } catch (err) {

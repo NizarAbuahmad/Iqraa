@@ -145,3 +145,25 @@ describe("readinessResults", () => {
     assert.equal(out[0]!.text, getPriorKnowledgeForUnit(CHEM_UNIT)[1]);
   });
 });
+
+describe("readinessResults with the texts the paper was sent with", () => {
+  it("names a concept by its stored text, not by today's list position", () => {
+    const a = priorObjectiveId(CHEM_UNIT, 0);
+    const out = readinessResults(
+      [{ objectiveId: a, studentsBelowGap: 3, studentCount: 10 }],
+      [{ objectiveId: a, text: "النص كما أُرسل" }, null, { objectiveId: 5 }],
+    );
+    assert.equal(out[0]!.text, "النص كما أُرسل");
+  });
+});
+
+describe("an English lesson's paper", () => {
+  it("is titled in English even from an Arabic screen", () => {
+    const lesson = "kbl-eng-commerce-s1-nccd-u1_l1";
+    const s = readinessScope(lesson);
+    if (!s) return; // no English unit with a prior list under this id: nothing to pin
+    const r = parseReadinessCreate({ lessonId: lesson, classGroupId: "c", language: "ar", questions: [good(s.concepts[0]!.objectiveId)] });
+    assert.ok(r.ok);
+    assert.ok(r.value.title.startsWith("Readiness check:"));
+  });
+});

@@ -69,6 +69,7 @@ import { useSurface } from '@/components/ui/Surface';
 import { ReadinessSheet } from '@/components/ui/ReadinessSheet';
 import { getLatestReadiness, type ReadinessLatest } from '@/services/readiness';
 import { priorReadinessFor } from '@/services/readinessOrder';
+import { formatListDate } from '@/services/evaluationRow';
 
 /**
  * The lesson plan's own colour, from the concept list the Tools tab and the prep
@@ -291,7 +292,7 @@ export default function LessonPlanScreen() {
   }, [user, priorLessonId, priorReviewAvailable, readinessTick]);
   const priorReadiness = priorReadinessFor(readinessLatest, priorKnowledge);
   const readinessLine = priorReadiness
-    ? t('readinessResultsLine', priorReadiness.studentCount)
+    ? t('readinessResultsLine', priorReadiness.studentCount, readinessLatest?.className ?? '', formatListDate(readinessLatest?.createdAt, uiLang) ?? '')
     : readinessLatest?.status === 'published' && readinessLatest.shareCode
       ? t('readinessWaitingLine', readinessLatest.shareCode)
       : readinessLatest?.status === 'draft'

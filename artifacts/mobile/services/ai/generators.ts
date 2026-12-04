@@ -526,12 +526,19 @@ function lpHomework(topic: string, lang: Lang, kind: LessonKind = 'calc'): strin
  */
 export const PRIOR_REVIEW_ROUTINE_MAX = 3;
 
-/** The noun after a count of students: «طالب»، «طالبَين»، «طلاب» (3–10)، «طالبًا» (11+). */
-function studentsNounAr(n: number): string {
-  if (n === 1) return 'طالب';
-  if (n === 2) return 'طالبَين';
+/**
+ * A count of students as Arabic writes it. `afterMin` is the phrase after «من»
+ * (genitive dual «طالبَين»); otherwise nominative («طالبان»). 3–10 take the
+ * plural, 11–99 the accusative singular, and 100, 101, 102… the genitive
+ * singular («100 طالب»).
+ */
+function studentsAr(n: number, afterMin = false): string {
+  if (n === 1) return 'طالب واحد';
+  if (n === 2) return afterMin ? 'طالبَين' : 'طالبان';
   const lastTwo = n % 100;
-  return lastTwo >= 3 && lastTwo <= 10 ? 'طلاب' : 'طالبًا';
+  if (lastTwo >= 3 && lastTwo <= 10) return `${n} طلاب`;
+  if (n >= 100 && lastTwo <= 2) return `${n} طالب`;
+  return `${n} طالبًا`;
 }
 
 export function lpPriorReview(
@@ -556,13 +563,13 @@ export function lpPriorReview(
   const oral = [...needsWork.slice(PRIOR_REVIEW_ROUTINE_MAX), ...known];
   const today = topic.trim();
   const countAr = (r: { missed: number; answered: number }) =>
-    `أخطأ ${r.missed} من ${r.answered} ${studentsNounAr(r.answered)} في هذا المفهوم في اختبار الجاهزية`;
+    `أخطأ ${r.missed} من ${studentsAr(r.answered, true)} في هذا المفهوم في اختبار الجاهزية`;
   const countEn = (r: { missed: number; answered: number }) =>
-    `${r.missed} of ${r.answered} students missed this on the readiness check`;
+    `${r.missed} of ${r.answered} ${r.answered === 1 ? 'student' : 'students'} missed this on the readiness check`;
 
   if (lang === 'ar') {
     const lines = ['سأخصّص 5-10 دقائق في بداية الحصة لمراجعة ما يحتاجه الطلبة قبل الدرس الجديد، وسأمرّ بكل مفهوم في ثلاث خطوات: تحقّق، ثم إعادة شرح لمن يحتاج، ثم تأكيد.'];
-    if (readiness) lines.push(`رتّبت المفاهيم بحسب نتائج اختبار الجاهزية (${readiness.studentCount} ${studentsNounAr(readiness.studentCount)}): ما أخطأ فيه أكثر الصف أولًا.`);
+    if (readiness) lines.push(`رتّبت المفاهيم بحسب نتائج اختبار الجاهزية (${studentsAr(readiness.studentCount)}): ما أخطأ فيه أكثر الصف أولًا.`);
     taught.forEach(({ text: c, result }, i) => {
       lines.push(
         '',
@@ -581,7 +588,7 @@ export function lpPriorReview(
   }
 
   const lines = ['I will spend 5-10 minutes at the start of the lesson reviewing what students need before the new material, taking each concept in three steps: check, re-teach those who need it, then confirm.'];
-  if (readiness) lines.push(`Concepts are ordered by the readiness check (${readiness.studentCount} students): what most of the class missed comes first.`);
+  if (readiness) lines.push(`Concepts are ordered by the readiness check (${readiness.studentCount} ${readiness.studentCount === 1 ? 'student' : 'students'}): what most of the class missed comes first.`);
   taught.forEach(({ text: c, result }, i) => {
     lines.push(
       '',

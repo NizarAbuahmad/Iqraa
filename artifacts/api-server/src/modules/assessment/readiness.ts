@@ -201,9 +201,12 @@ export function parseReadinessCreate(
     }
     questions.push(q);
   }
+  // An English lesson's paper is in English whatever the UI language (the route
+  // stores `language: "en"` for it), so its title is too.
+  const titleLang = scope.subjectId === "english" ? "en" : language;
   const title =
     text(b["title"]) ??
-    (language === "en" ? `Readiness check: ${scope.lessonTitle}` : `اختبار جاهزية: ${scope.lessonTitle}`);
+    (titleLang === "en" ? `Readiness check: ${scope.lessonTitle}` : `اختبار جاهزية: ${scope.lessonTitle}`);
   return { ok: true, value: { lessonId, classGroupId, title, language, questions }, scope };
 }
 
@@ -236,12 +239,27 @@ export interface ReadinessConceptResult {
  */
 export function readinessResults(
   objectiveScores: readonly { objectiveId: string; studentsBelowGap: number; studentCount: number }[],
+  /**
+   * The concept texts the paper was sent with (`generationParams.readiness.concepts`).
+   * They win over today's curriculum: a `prior:` id names a POSITION in the book's
+   * list, so an edit to the data would otherwise file stored results under
+   * another concept. Papers stored before the texts were kept fall back to the
+   * curriculum lookup.
+   */
+  storedConcepts: readonly unknown[] = [],
 ): ReadinessConceptResult[] {
+  const stored = new Map<string, string>();
+  for (const c of storedConcepts) {
+    const o = c as { objectiveId?: unknown; text?: unknown } | null;
+    if (o && typeof o.objectiveId === "string" && typeof o.text === "string" && o.text.trim()) {
+      stored.set(o.objectiveId, o.text);
+    }
+  }
   return objectiveScores
     .flatMap(o => {
-      const concept = resolvePriorObjective(o.objectiveId);
-      return concept
-        ? [{ objectiveId: o.objectiveId, text: concept.text, missed: o.studentsBelowGap, answered: o.studentCount }]
+      const text = stored.get(o.objectiveId) ?? resolvePriorObjective(o.objectiveId)?.text;
+      return text
+        ? [{ objectiveId: o.objectiveId, text, missed: o.studentsBelowGap, answered: o.studentCount }]
         : [];
     })
     .sort((a, b) => b.missed / Math.max(1, b.answered) - a.missed / Math.max(1, a.answered));

@@ -30,6 +30,7 @@ import {
   blankReadinessQuestion,
   editedReadinessQuestion,
   readinessQuestionReady,
+  READINESS_MAX_TEXT,
 } from '@/services/readinessQuestions';
 import { listClasses, type ClassGroup } from '@/services/roster';
 import { classesForSend } from '@/services/worksheetAssignment';
@@ -69,6 +70,11 @@ export function ReadinessSheet({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [sentCode, setSentCode] = useState('');
+  /**
+   * The paper saved by a send whose publish then failed. A retry publishes this
+   * one instead of saving another, or every retry left a draft exam behind.
+   */
+  const [savedId, setSavedId] = useState<string | null>(null);
 
   /** Blank boxes for every concept the draft did not cover, in the concepts' order. */
   const withBlanks = (list: ReadinessConcept[], drafted: ReadinessQuestion[]) =>
@@ -97,11 +103,18 @@ export function ReadinessSheet({
     }
   }, [lessonId, language]);
 
+  // A new lesson starts a new paper; closing and reopening the sheet keeps the
+  // teacher's edits (and does not ask the model again).
+  useEffect(() => {
+    setQuestions([]);
+    setSavedId(null);
+    setSentCode('');
+    setDraft('idle');
+  }, [lessonId]);
+
   useEffect(() => {
     if (!visible) return;
     setError('');
-    setSentCode('');
-    setQuestions([]);
     let alive = true;
     listClasses()
       .then(list => {
@@ -111,29 +124,45 @@ export function ReadinessSheet({
         setClassId(ordered.length === 1 ? ordered[0]!.id : null);
       })
       .catch(() => { if (alive) { setClasses([]); setError(t('sendToClassLoadFailed')); } });
-    void write();
     return () => { alive = false; };
-  }, [visible, gradeId, subjectId, write, t]);
+  }, [visible, gradeId, subjectId, t]);
 
-  const edit = (i: number, patch: Partial<ReadinessQuestion>) =>
-    setQuestions(prev => prev.map((q, j) => (j === i ? editedReadinessQuestion(q, patch) : q)));
-  const remove = (i: number) => setQuestions(prev => prev.filter((_, j) => j !== i));
+  // Draft once per paper: when the sheet first opens, and again after a send.
+  useEffect(() => {
+    if (!visible) return;
+    if (sentCode) { setSentCode(''); setSavedId(null); setQuestions([]); void write(); return; }
+    if (draft === 'idle') void write();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible]);
+
+  // Once saved (publish pending a retry), the stored questions are what will go out.
+  const edit = (i: number, patch: Partial<ReadinessQuestion>) => {
+    if (!savedId) setQuestions(prev => prev.map((q, j) => (j === i ? editedReadinessQuestion(q, patch) : q)));
+  };
+  const remove = (i: number) => { if (!savedId) setQuestions(prev => prev.filter((_, j) => j !== i)); };
 
   const allReady = questions.length > 0 && questions.every(readinessQuestionReady);
-  const canSend = !!classId && allReady && !sending && !sentCode;
+  // Once saved, the paper's class is fixed: a retry only publishes it.
+  const canSend = (!!classId || !!savedId) && allReady && !sending && !sentCode;
 
   const send = async () => {
     if (!canSend) return;
     setSending(true);
     setError('');
     try {
-      const evaluation = await createReadiness({
-        lessonId,
-        classGroupId: classId!,
-        language,
-        questions: questions.map(q => ({ ...q, stem: q.stem.trim(), options: q.options.map(o => o.trim()) })),
-      });
-      const published = await publishEvaluation(evaluation.id);
+      let id = savedId;
+      if (!id) {
+        const evaluation = await createReadiness({
+          lessonId,
+          classGroupId: classId!,
+          language,
+          questions: questions.map(q => ({ ...q, stem: q.stem.trim(), options: q.options.map(o => o.trim()) })),
+        });
+        id = evaluation.id;
+        setSavedId(id);
+      }
+      const published = await publishEvaluation(id);
+      setSavedId(null);
       setSentCode(published.shareCode ?? '');
       onSent();
     } catch (err) {
@@ -154,8 +183,9 @@ export function ReadinessSheet({
   return (
     <Modal transparent visible={visible} animationType="slide" onRequestClose={onClose}>
       <KeyboardSafeView>
-        <Pressable style={styles.overlay} onPress={onClose}>
-          <View style={[styles.sheet, { backgroundColor: colors.card, borderTopColor: colors.border }]} onStartShouldSetResponder={() => true}>
+        {/* The backdrop does not close: a stray tap would hide five typed questions. Cancel does (and keeps them). */}
+        <View style={styles.overlay}>
+          <View style={[styles.sheet, { backgroundColor: colors.card, borderTopColor: colors.border }]}>
             <View style={[styles.handle, { backgroundColor: colors.border }]} />
             <Text style={[styles.title, { color: colors.foreground, textAlign: align }]}>{t('readinessTitle')}</Text>
             <ScrollView contentContainerStyle={{ gap: SPACE.sm, paddingBottom: SPACE.sm }} keyboardShouldPersistTaps="handled">
@@ -202,6 +232,8 @@ export function ReadinessSheet({
                         placeholderTextColor={colors.mutedForeground}
                         value={q.stem}
                         onChangeText={stem => edit(i, { stem })}
+                        maxLength={READINESS_MAX_TEXT}
+                        editable={!savedId}
                         multiline
                         style={inputStyle}
                       />
@@ -226,6 +258,8 @@ export function ReadinessSheet({
                             placeholderTextColor={colors.mutedForeground}
                             value={o}
                             onChangeText={text => edit(i, { options: q.options.map((x, k) => (k === j ? text : x)) })}
+                            maxLength={READINESS_MAX_TEXT}
+                            editable={!savedId}
                             style={[inputStyle, { flex: 1 }]}
                           />
                         </View>
@@ -253,7 +287,7 @@ export function ReadinessSheet({
               <Text style={[styles.sendText, { color: colors.foreground }]}>{sentCode ? t('close') : t('cancel')}</Text>
             </Pressable>
           </View>
-        </Pressable>
+        </View>
       </KeyboardSafeView>
     </Modal>
   );

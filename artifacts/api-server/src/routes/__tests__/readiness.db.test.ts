@@ -132,6 +132,25 @@ describeDb("readiness check, against a real database", () => {
     assert.equal(insights.status, 200, insights.text);
     for (const o of insights.json.insights.objectiveScores) assert.ok(o.titleAr, o.objectiveId);
 
+    // The paper keeps the text each concept was asked with, and names its class.
+    const params = await db.pool.query<{ generation_params: { readiness: { concepts: { objectiveId: string; text: string }[] } } }>(
+      `SELECT generation_params FROM evaluations WHERE id = $1`, [id]);
+    assert.ok(params.rows[0]!.generation_params.readiness.concepts.every(c => c.text.length > 0));
+    assert.ok(latest.json.latest.className, latest.text);
+
+    // A newer draft (a send whose publish failed) does not hide the published results.
+    const draft = await call(server, "POST", "/readiness", w.users.t1, {
+      lessonId: LESSON, classGroupId: w.classes.c1, questions: [question(0)],
+    });
+    assert.equal(draft.status, 201, draft.text);
+    const still = await call(server, "GET", `/readiness/latest?lessonId=${LESSON}`, w.users.t1);
+    assert.equal(still.json.latest.id, id);
+
+    // The exam editor's "regenerate" gets a clear refusal, not "objectives no longer exist".
+    const regen = await call(server, "POST", `/evaluations/${draft.json.evaluation.id}/generate`, w.users.t1);
+    assert.equal(regen.status, 409, regen.text);
+    assert.equal(regen.json.code, "readiness_not_generated");
+
     // Another teacher sees none of it.
     const other = await call(server, "GET", `/readiness/latest?lessonId=${LESSON}`, w.users.t2);
     assert.equal(other.json.latest, null);

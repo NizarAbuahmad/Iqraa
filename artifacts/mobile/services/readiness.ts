@@ -35,6 +35,8 @@ export interface ReadinessLatest {
   status: string;
   shareCode: string | null;
   classGroupId: string | null;
+  /** The class it was sent to, for the line on the lesson-plan screen. */
+  className: string | null;
   createdAt: string;
   studentCount: number;
   concepts: ReadinessConceptResult[];

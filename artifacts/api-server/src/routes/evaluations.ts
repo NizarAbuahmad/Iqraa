@@ -879,6 +879,16 @@ router.post("/evaluations/:id/generate", aiLimiter, async (req: AuthenticatedReq
       assessmentTypes: gradeTypes.length > 0 ? gradeTypes : [...FIRST_GRADE_DEFAULT_TYPES] as QuestionType[],
     };
 
+    // A readiness check (`routes/readiness.ts`) is on earlier grades' concepts, which
+    // are not curriculum objectives: there is nothing to generate from, and saying
+    // "no longer exist in the curriculum" would be wrong.
+    if ((stored.generationParams as Record<string, unknown> | null)?.["readiness"]) {
+      res.status(409).json({
+        error: "A readiness check's questions are edited by the teacher, not generated",
+        code: "readiness_not_generated",
+      });
+      return;
+    }
     const { found: objectives, missing } = resolveObjectiveIds(evaluation.objectiveIds);
     if (objectives.length === 0) {
       res.status(400).json({

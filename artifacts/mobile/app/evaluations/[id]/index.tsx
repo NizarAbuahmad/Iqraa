@@ -6,6 +6,7 @@
  * server refuses question writes then, since students may be sitting it.
  */
 import React, { useState } from 'react';
+import { isReadinessObjectives } from '@/services/readinessQuestions';
 import { arMarksPhrase, enMarksPhrase } from '@/services/arCount';
 import { examBlockMarks, examBlocks } from '@/services/examBlocks';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -135,6 +136,7 @@ export default function EvaluationDetailScreen() {
     enabled: !!id,
   });
   const evaluation = data?.evaluation ?? null;
+  const isReadinessPaper = !!evaluation && isReadinessObjectives(evaluation.objectiveIds);
   const questions = data?.questions ?? [];
   const paperExam = isPaperExam(questions);
   const quickPaper = isQuickPaperExam(questions);
@@ -924,6 +926,9 @@ export default function EvaluationDetailScreen() {
               </Text>
             )}
           </Pressable>
+          {/* A readiness check's questions are on earlier grades' concepts (`prior:` ids), which
+              the generator cannot write for: the teacher edits them instead. */}
+          {isReadinessPaper ? null : (
           <Pressable
             onPress={onRegenerate}
             disabled={!!busy}
@@ -940,6 +945,7 @@ export default function EvaluationDetailScreen() {
               </>
             )}
           </Pressable>
+          )}
           <Pressable
             onPress={() => setEditing('new')}
             disabled={!!busy}

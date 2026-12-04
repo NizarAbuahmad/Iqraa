@@ -30,6 +30,8 @@ export function readinessQuestionReady(q: ReadinessQuestion): boolean {
   const opts = q.options.map(o => o.trim());
   return (
     q.stem.trim().length > 0 &&
+    q.stem.trim().length <= READINESS_MAX_TEXT &&
+    opts.every(o => o.length <= READINESS_MAX_TEXT) &&
     opts.length === 4 &&
     opts.every(Boolean) &&
     new Set(opts.map(o => o.toLowerCase())).size === 4 &&
@@ -46,3 +48,11 @@ export function readinessQuestionReady(q: ReadinessQuestion): boolean {
 export function editedReadinessQuestion(q: ReadinessQuestion, patch: Partial<ReadinessQuestion>): ReadinessQuestion {
   return { ...q, ...patch, source: q.source === 'ai' || q.source === 'ai_edited' ? 'ai_edited' : 'teacher' };
 }
+
+/** A readiness check's paper: every objective is a prior concept (`prior:` id), so the generator cannot write for it. */
+export function isReadinessObjectives(objectiveIds: readonly string[]): boolean {
+  return objectiveIds.length > 0 && objectiveIds.every(id => id.startsWith('prior:'));
+}
+
+/** The server's limit on a stem or an option (`MAX_TEXT` in the API's `readiness.ts`). */
+export const READINESS_MAX_TEXT = 500;

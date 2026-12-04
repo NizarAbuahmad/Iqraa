@@ -23,6 +23,8 @@ import { getLessonById } from '../knowledgeBase.ts';
 import {
   blankReadinessQuestion,
   editedReadinessQuestion,
+  isReadinessObjectives,
+  READINESS_MAX_TEXT,
   readinessQuestionReady,
 } from '../readinessQuestions.ts';
 
@@ -83,9 +85,17 @@ describe('lpPriorReview with readiness results', () => {
     assert.ok(!lpPriorReview(CONCEPTS, '', 'ar', 'نظرية بور')!.includes('اختبار الجاهزية'));
   });
 
-  it('agrees the noun with small counts', () => {
-    const small = lpPriorReview(['أ'], '', 'ar', '', { studentCount: 5, concepts: [{ text: 'أ', missed: 3, answered: 5 }] })!;
-    assert.ok(small.includes('أخطأ 3 من 5 طلاب'), small);
+  it('agrees the noun with the count', () => {
+    // Everyone missed it, so the concept is in the routine with its count.
+    const say = (n: number) =>
+      lpPriorReview(['أ'], '', 'ar', '', { studentCount: n, concepts: [{ text: 'أ', missed: n, answered: n }] })!;
+    assert.ok(say(5).includes('أخطأ 5 من 5 طلاب'));
+    assert.ok(say(2).includes('أخطأ 2 من طالبَين'));
+    assert.ok(say(2).includes('(طالبان)'));
+    assert.ok(say(1).includes('أخطأ 1 من طالب واحد'));
+    assert.ok(say(22).includes('من 22 طالبًا'));
+    assert.ok(say(100).includes('من 100 طالب '));
+    assert.ok(say(103).includes('من 103 طلاب'));
   });
 
   it('says the same in English', () => {
@@ -138,5 +148,15 @@ describe('the readiness sheet\'s questions', () => {
     const ai = { objectiveId: 'x', stem: 'س', options: ['1', '2', '3', '4'], correctIndex: 0, source: 'ai' as const };
     assert.equal(editedReadinessQuestion(ai, { stem: 'ص' }).source, 'ai_edited');
     assert.equal(editedReadinessQuestion(blankReadinessQuestion('x'), { stem: 'ص' }).source, 'teacher');
+  });
+});
+
+describe('a readiness paper in the exam editor', () => {
+  it('is recognised by its prior: objectives, and the sheet keeps to the server limit', () => {
+    assert.equal(isReadinessObjectives(['prior:kbu-chem-s1-nccd-u1:0']), true);
+    assert.equal(isReadinessObjectives(['prior:x:0', 'o-nccd-s1-u2_l1-0']), false);
+    assert.equal(isReadinessObjectives([]), false);
+    const q = { objectiveId: 'x', stem: 'س', options: ['1', '2', '3', '4'], correctIndex: 0 };
+    assert.equal(readinessQuestionReady({ ...q, options: ['1', '2', '3', 'x'.repeat(READINESS_MAX_TEXT + 1)] }), false);
   });
 });
