@@ -13,7 +13,7 @@ import * as Haptics from 'expo-haptics';
 import { LAB_ITEMS, filterLabItems, type LabItem, type LabItemKind } from '@workspace/curriculum/lab';
 import { SUBJECTS, getVisibleGrades } from '@workspace/curriculum';
 import { useAuth } from '@/context/AuthContext';
-import { initialLabGrade, keepLabSubject, labGradeIds, labSubjectIds } from '@/services/labFilters';
+import { initialLabGrade, keepLabKind, keepLabSubject, labGradeIds, labKindIds, labSubjectIds } from '@/services/labFilters';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
 import { getLessonById } from '@/services/knowledgeBase';
@@ -33,7 +33,6 @@ const KIND_LABEL: Record<LabItemKind, TranslationKey> = {
 // The manifest is static, so the chip sets are module constants.
 const VISIBLE_GRADES = getVisibleGrades();
 const LAB_GRADE_IDS = labGradeIds(LAB_ITEMS, VISIBLE_GRADES.map(g => g.id));
-const KINDS = [...new Set(LAB_ITEMS.map(i => i.kind))] as LabItemKind[];
 
 const KIND_ICON: Record<LabItemKind, React.ComponentProps<typeof Ionicons>['name']> = {
   interactive: 'flask-outline',
@@ -139,15 +138,23 @@ export default function LabShelfScreen() {
   const [pickedGrade, setPickedGrade] = useState<string | null | undefined>(undefined);
   const gradeId = pickedGrade === undefined ? initialLabGrade(LAB_GRADE_IDS, user?.gradeIds) : pickedGrade;
   const [pickedSubject, setSubjectId] = useState<string | null>(null);
-  const [kind, setKind] = useState<LabItemKind | null>(null);
+  const [pickedKind, setKind] = useState<LabItemKind | null>(null);
 
   const subjectIds = labSubjectIds(LAB_ITEMS, gradeId);
   const subjectId = keepLabSubject(pickedSubject, subjectIds);
-  // A grade change resets a subject the new grade does not offer (spec §1), so a
-  // pick hidden under one grade cannot resurface under «كل الصفوف».
+  const kindIds = labKindIds(LAB_ITEMS, gradeId, subjectId);
+  const kind = keepLabKind(pickedKind, kindIds);
+  // A grade or subject change resets a subject or type the new choice does not
+  // offer (spec §1), so a pick hidden under one choice cannot resurface later.
   const pickGrade = (id: string | null) => {
+    const nextSubject = keepLabSubject(subjectId, labSubjectIds(LAB_ITEMS, id));
     setPickedGrade(id);
-    setSubjectId(keepLabSubject(subjectId, labSubjectIds(LAB_ITEMS, id)));
+    setSubjectId(nextSubject);
+    setKind(keepLabKind(kind, labKindIds(LAB_ITEMS, id, nextSubject)));
+  };
+  const pickSubject = (id: string | null) => {
+    setSubjectId(id);
+    setKind(keepLabKind(kind, labKindIds(LAB_ITEMS, gradeId, id)));
   };
   const shown = filterLabItems({
     gradeId: gradeId ?? undefined,
@@ -176,14 +183,14 @@ export default function LabShelfScreen() {
         </View>
       ) : null}
       <View style={[styles.chips, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-        <Chip colors={colors} label={t('labAllSubjects')} on={subjectId === null} onPress={() => setSubjectId(null)} />
+        <Chip colors={colors} label={t('labAllSubjects')} on={subjectId === null} onPress={() => pickSubject(null)} />
         {subjectIds.map(id => (
-          <Chip colors={colors} key={id} label={subjectName(id)} on={subjectId === id} onPress={() => setSubjectId(id)} />
+          <Chip colors={colors} key={id} label={subjectName(id)} on={subjectId === id} onPress={() => pickSubject(id)} />
         ))}
       </View>
       <View style={[styles.chips, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
         <Chip colors={colors} label={t('labAllKinds')} on={kind === null} onPress={() => setKind(null)} />
-        {KINDS.map(k => (
+        {kindIds.map(k => (
           <Chip colors={colors} key={k} label={t(KIND_LABEL[k])} on={kind === k} onPress={() => setKind(k)} />
         ))}
       </View>

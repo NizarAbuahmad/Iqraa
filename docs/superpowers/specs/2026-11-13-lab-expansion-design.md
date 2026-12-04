@@ -67,6 +67,7 @@ After PR 1 that is Grades 10 and 5; Grade 9 joins with PR 2's law cards.
 - Subject chips show only subjects that have items **in the selected grade**.
   If a grade change leaves the picked subject with nothing, the subject resets
   to «الكل».
+- Type chips (`labKindIds`) show only types that have items in the selected grade and subject, and reset the same way when a grade or subject change leaves the picked type with nothing. (Added in PR 2: Grade 9 has only formula cards.)
 - With «كل الصفوف» selected, each row's meta line adds the grade name
   («الصف التاسع · قانون · انكسار الضوء»); with one grade selected it does not.
 - `filterLabItems` already takes `gradeId`; no library change is needed for the
