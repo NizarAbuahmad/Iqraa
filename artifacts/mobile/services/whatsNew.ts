@@ -48,6 +48,14 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     route: '/ai-tools/activity',
   },
   {
+    id: 'homework-instant-feedback',
+    date: '2026-12-04',
+    roles: ['teacher'],
+    titleKey: 'whatsNewHomeworkFeedbackTitle',
+    bodyKey: 'whatsNewHomeworkFeedbackBody',
+    route: '/classes',
+  },
+  {
     id: 'speaking-activities',
     date: '2026-12-04',
     roles: ['teacher'],
