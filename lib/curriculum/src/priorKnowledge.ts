@@ -115,6 +115,43 @@ export function getPriorKnowledgeForUnit(unitKbIdValue: string | null | undefine
   return [...(index.get(unitKbIdValue) ?? [])];
 }
 
+/**
+ * An id for one prior-knowledge concept, used as a readiness-check question's
+ * `objectiveId` (`evaluation_questions.objective_id`, free text).
+ *
+ * The concepts are not curriculum objectives — they come from earlier grades —
+ * so tagging a readiness question with one of the lesson's own objectives would
+ * report "the class is weak on objective X" before X was taught. A `prior:` id
+ * keeps them apart and still lets the class-results code (`aggregateClass`)
+ * rank concepts by what the class missed. `resolvePriorObjective` turns it back
+ * into the concept's text for display.
+ */
+export const PRIOR_OBJECTIVE_PREFIX = 'prior:';
+
+export function priorObjectiveId(unitKbIdValue: string, index: number): string {
+  return `${PRIOR_OBJECTIVE_PREFIX}${unitKbIdValue}:${index}`;
+}
+
+export function isPriorObjectiveId(id: string): boolean {
+  return id.startsWith(PRIOR_OBJECTIVE_PREFIX);
+}
+
+/** The unit, index and concept text a `prior:` id names, or null if it names none. */
+export function resolvePriorObjective(
+  id: string,
+): { unitId: string; index: number; text: string } | null {
+  if (!isPriorObjectiveId(id)) return null;
+  const rest = id.slice(PRIOR_OBJECTIVE_PREFIX.length);
+  const cut = rest.lastIndexOf(':');
+  if (cut <= 0) return null;
+  const unitId = rest.slice(0, cut);
+  const indexText = rest.slice(cut + 1);
+  if (!/^\d+$/.test(indexText)) return null;
+  const index = Number(indexText);
+  const text = getPriorKnowledgeForUnit(unitId)[index];
+  return text ? { unitId, index, text } : null;
+}
+
 /** Every unit id that has a list — for tests. */
 export function unitsWithPriorKnowledge(): string[] {
   index ??= buildIndex();

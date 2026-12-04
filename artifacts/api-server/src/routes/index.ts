@@ -17,6 +17,7 @@ import teachingPlansRouter from "./teachingPlans";
 import scheduleRouter from "./schedule";
 import examCalendarRouter from "./examCalendar";
 import evaluationsRouter from "./evaluations";
+import readinessRouter from "./readiness";
 import attemptsRouter from "./attempts";
 import guardianConsentRouter from "./guardianConsent";
 import emailPreferencesRouter from "./emailPreferences";
@@ -111,6 +112,8 @@ router.use(teachingPlansRouter);
 router.use(scheduleRouter);
 router.use(examCalendarRouter);
 router.use(evaluationsRouter);
+// The readiness check (/readiness/*): guarded inside, path-scoped.
+router.use(readinessRouter);
 router.use(attemptsRouter);
 // The student exam link — deliberately public, and the only unauthenticated
 // write surface in the API. It carries its own rate limiter and its own

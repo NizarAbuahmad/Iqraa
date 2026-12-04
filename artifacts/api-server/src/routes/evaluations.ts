@@ -120,6 +120,7 @@ import { groundingForObjectives } from "../lib/grounding.ts";
 import { claimGeneration, releaseBeforeResponding } from "../lib/generationClaim.ts";
 import { completeAi } from "../lib/aiComplete.ts";
 import { recommendationsFor } from "../modules/assessment/recommend";
+import { objectiveTitles } from "../lib/objectiveTitles.ts";
 import {
   buildScanPrompt,
   parseNameRead,
@@ -2758,27 +2759,17 @@ router.get("/evaluations/:id/insights", async (req: AuthenticatedRequest, res) =
     // report a partial denominator as a class percentage.
     const insights = aggregateClass(finishedAttempts(marked));
 
-    const { found } = resolveObjectiveIds(insights.objectiveScores.map(o => o.objectiveId));
-    const byId = new Map(found.map(o => [o.id, o]));
-    const nextSteps = recommendationsFor(insights, id => {
-      const objective = byId.get(id);
-      if (!objective) return undefined;
-      return {
-        title: objective.description ?? "",
-        titleAr: objective.descriptionAr || objective.description || "",
-      };
-    });
+    // Curriculum objectives and a readiness check's `prior:` concepts alike.
+    const byId = objectiveTitles(insights.objectiveScores.map(o => o.objectiveId));
+    const nextSteps = recommendationsFor(insights, id => byId.get(id));
 
     res.json({
       insights: {
         ...insights,
         objectiveScores: insights.objectiveScores.map(o => ({
           ...o,
-          title: byId.get(o.objectiveId)?.description ?? "",
-          titleAr:
-            byId.get(o.objectiveId)?.descriptionAr ||
-            byId.get(o.objectiveId)?.description ||
-            "",
+          title: byId.get(o.objectiveId)?.title ?? "",
+          titleAr: byId.get(o.objectiveId)?.titleAr ?? "",
         })),
       },
       // Computed per request, not stored: `recommendations` is keyed by

@@ -13,6 +13,9 @@ import { fileURLToPath } from 'node:url';
 import {
   PRIOR_KNOWLEDGE_SOURCES,
   getPriorKnowledgeForUnit,
+  isPriorObjectiveId,
+  priorObjectiveId,
+  resolvePriorObjective,
   unitsWithPriorKnowledge,
 } from '../priorKnowledge.ts';
 
@@ -71,5 +74,28 @@ describe('getPriorKnowledgeForUnit', () => {
     const a = getPriorKnowledgeForUnit('kbu-chem-s1-nccd-u1');
     a.push('x');
     assert.ok(!getPriorKnowledgeForUnit('kbu-chem-s1-nccd-u1').includes('x'));
+  });
+});
+
+describe('prior-concept objective ids', () => {
+  it('round-trips a concept through its id', () => {
+    const id = priorObjectiveId('kbu-chem-s1-nccd-u1', 0);
+    assert.equal(id, 'prior:kbu-chem-s1-nccd-u1:0');
+    assert.ok(isPriorObjectiveId(id));
+    const r = resolvePriorObjective(id);
+    assert.deepEqual(r, {
+      unitId: 'kbu-chem-s1-nccd-u1',
+      index: 0,
+      text: getPriorKnowledgeForUnit('kbu-chem-s1-nccd-u1')[0],
+    });
+  });
+
+  it('refuses ids that name no concept', () => {
+    assert.equal(resolvePriorObjective('o-nccd-s1-u2_l1-0'), null);
+    assert.equal(resolvePriorObjective('prior:kbu-chem-s1-nccd-u1:99'), null);
+    assert.equal(resolvePriorObjective('prior:kbu-chem-s1-nccd-u1:x'), null);
+    assert.equal(resolvePriorObjective('prior:no-unit:0'), null);
+    assert.equal(resolvePriorObjective('prior:'), null);
+    assert.equal(isPriorObjectiveId('o-nccd-s1-u2_l1-0'), false);
   });
 });
