@@ -824,7 +824,7 @@ html[dir="rtl"] .deck-flow-arrow svg { transform:scaleX(-1); }
 .split-text { flex:1 1 55%; min-width:0; display:flex; flex-direction:column; gap:10px; }
 .split-fig { flex:0 1 42%; margin:0; display:flex; flex-direction:column; align-items:center; gap:8px; }
 .split-fig img { max-width:100%; max-height:120mm; object-fit:contain; border-radius:10px; }
-.split-fig figcaption { font-size:12px; color:#6b7280; text-align:center; }
+.split-fig figcaption { font-size:12px; color:#6b7280; text-align:center; white-space:pre-line; }
 .deck-body-center { align-items:center; justify-content:center; text-align:center; }
 /* A text-only slide with room to spare: --fit is set inline by fitBodyPx and the
    block is centred in the body instead of hugging the header. */
@@ -865,7 +865,7 @@ html[dir="rtl"] .deck-flow-arrow svg { transform:scaleX(-1); }
 .deck-graph-note { font-size:11px; color:${T.muted}; max-width:420px; line-height:1.7; }
 .deck-body-media { gap:16px; }
 .deck-media-img { max-width:80%; max-height:130mm; object-fit:cover; border-radius:12px; box-shadow:0 8px 24px rgba(34,48,60,0.18); }
-.deck-media-caption { font-size:11px; color:${T.muted}; }
+.deck-media-caption { font-size:11px; color:${T.muted}; white-space:pre-line; }
 .deck-video-title { font-size:15px; color:${T.text}; max-width:520px; line-height:1.6; margin-bottom:20px; }
 .deck-video-link { display:inline-block; border:1.5px solid; border-radius:10px; padding:10px 22px; font-size:15px; font-weight:700; text-decoration:none; }
 .deck-video-url { font-size:10px; color:${T.muted}; margin-top:14px; word-break:break-all; max-width:420px; }

@@ -92,9 +92,13 @@ async function addSideImage(
   const y = 1.35;
   s.addImage({ data: dataUrl, x, y, w, h, sizing: { type: 'contain', w, h } });
   if (slide.sideImageCaption) {
+    // Tall enough for a figure note above its book citation (bookFigureNotes.ts
+    // puts them on separate lines): the side column is under 3 inches wide, so
+    // a 140-character note wraps to three lines before the citation. Top-
+    // aligned, so a one-line caption still sits right under the picture.
     s.addText(captionRuns(slide.sideImageCaption, slide.sideImageCredit), {
-      x, y: y + h + 0.1, w, h: 0.35,
-      align: 'center', fontSize: 10, color: mutedHex,
+      x, y: y + h + 0.1, w, h: 0.95,
+      align: 'center', valign: 'top', fit: 'shrink', fontSize: 10, color: mutedHex,
     });
   }
 }
@@ -699,8 +703,10 @@ export async function exportDeckAsPptx(
         });
       }
       if (slide.mediaCaption) {
+        // Room for a figure note's lines above its citation; see addSideImage.
+        // Top-aligned so a one-line caption keeps its place under the image.
         s.addText(slide.mediaCaption, {
-          x: 0.8, y: 4.75, w: 8.4, h: 0.4, align: 'center', fontSize: 10, color: P.muted,
+          x: 0.8, y: 4.68, w: 8.4, h: 0.78, align: 'center', valign: 'top', fit: 'shrink', fontSize: 10, color: P.muted,
         });
       }
       continue;

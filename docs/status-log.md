@@ -10,6 +10,40 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## A figure's caption keeps its line breaks in the PDF and PowerPoint exports — 2026-12-04
+
+The renderer half of PR 2 of the physics figure notes, shipped ahead of the teacher's review. An approved
+note puts its explanation, a line break, then the book citation into a figure's caption (entry below). The
+presenter showed the two lines; the exports did not.
+
+**What changed.**
+- **PDF / HTML (`deckSlidesHtml.ts`):** `.deck-media-caption` and `.split-fig figcaption` take
+  `white-space: pre-line`, so the newline is kept instead of collapsing to a space.
+- **PowerPoint (`exportPptx.ts`):** the caption box under a figure slide's image grows from 0.4" to 0.78", and
+  the one under a side picture from 0.35" to 0.95". Both are top-aligned with `fit: 'shrink'`. The side column
+  is under 3" wide, so a 140-character Arabic note wraps to three lines before its citation.
+- **Not user-visible yet:** no note is approved, so every figure caption is still the bare citation. A
+  one-line caption in PowerPoint now sits about 0.07" higher, because the box is top-aligned where it was
+  centred. No «ما الجديد».
+
+**Verified.**
+- `figureCaptionExport.test.ts` (2 tests) fails without the CSS change and passes with it.
+- Typecheck is clean, and the mobile suite passes.
+- By eye, with every drafted note stood in as approved, for:
+  - lesson decks of u1_l2 (Arabic and English), u2_l3, u4_l1 and u4_l3;
+  - the S1 unit 1 revision deck in both languages.
+
+  Each was exported to the PDF deck (Chromium) and to .pptx, rendered through LibreOffice. On both standalone
+  figure slides and side figures, the explanation and the citation sit on separate lines inside their box.
+  No Grade 10 physics lesson has a rule slide, so the physics side figures are the revision deck's.
+
+**Not verified.**
+- PowerPoint itself (LibreOffice stood in) and Google Slides.
+- The in-app presenter.
+- Physics caption text is 11–12 px grey in the PDF and 10 pt in PowerPoint, the size of a photo credit. Now
+  that it carries an explanation, a larger size may read better from the back of a room; left for the teacher's
+  judgement.
+
 ## Physics book figures can carry a teacher-approved explanation (PR 1: code and drafts) — 2026-11-27
 
 A Grade 10 physics book figure on a slide is a picture with a caption. This change lets a figure carry an
