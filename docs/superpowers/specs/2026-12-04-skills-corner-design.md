@@ -1,6 +1,6 @@
 # «ركن المهارات» — the Skills Corner (skills for the age of AI) — design
 
-2026-12-04. **Status: approved by the owner in chat; spec awaiting the owner's review. Not built yet.**
+2026-12-04. **Status: approved by the owner; built on claude/cool-volta-quy3s2.**
 
 ## Why
 
@@ -118,9 +118,7 @@ Full screen for the projector, like Lab present mode (`app/curriculum/lab/[itemI
   real output from a real AI model. It never shows «تم التحقق» and has no `check` or `verified` field: per
   CLAUDE.md, `verified` means the verifier confirmed it, and nothing here goes through the verifier.
 - **Maths display.** Maths is stored in latin (`x`, Western digits) and converted to «س» and Arabic digits
-  only at display time. Steps with operators are drawn through `forceLtr` / `displayLtr` / `entriesToSegments`
-  (`services/mathCalc.ts`), because Arabic-Indic digits next to operators come out scrambled on web. Check this
-  in a browser, not only in tests.
+  only at display time. Steps and answers are drawn with `MathParagraph` (`components/ui/MathParagraph.tsx`), which worksheets and slides already use, so maths reads the same as everywhere else. Counters and minutes take Arabic digits through `toArabicDigits`.
 
 ## Architecture
 
@@ -168,7 +166,6 @@ export interface SkillExample {
 Exports:
 - `SKILL_ROUTINES`, the list, in shelf order
 - `getSkillRoutine(id)`
-- `resolveSkillParam(param)`: untrusted URL input to a routine, or `undefined`
 - `filterSkillRoutines({ skill, subjectId })`
 
 They are exported from the package as `@workspace/curriculum/skills`, as `lab` is.
@@ -198,7 +195,7 @@ They are exported from the package as `@workspace/curriculum/skills`, as `lab` i
 | `app/curriculum/skills/index.tsx` | the shelf: chips, `CornerGrid`, cards (`useSurface`, `PressableScale`) |
 | `app/curriculum/skills/[routineId].tsx` | present mode: prep panel, board view, show answer, share |
 | `components/skills/AiSolutionCard.tsx` | the numbered steps; marks the wrong step and shows the fix after «أظهر الإجابة» |
-| `services/skillsLinks.ts` | `skillsRoutinePath(id)`, `skillsShareUrl(id)`, mirroring `services/labLinks.ts` |
+| `services/skillsLinks.ts` | `skillsRoutinePath(id)`, `skillsShareUrl(id)` and `resolveSkillParam(param)` (untrusted URL input to a routine, or `null`, like `resolveLabParam`), mirroring `services/labLinks.ts` |
 
 **UI strings** (titles, chips, buttons, the empty and not-found lines, the honesty label) are `skills*` keys in
 `services/i18n.ts`. The routine text itself lives in the JSON.
@@ -225,7 +222,7 @@ It needs no `toolId`: this is a corner, not a tool in `toolCatalog.ts`.
 - `aiSolution` appears on every `find-ai-mistake` example and on no other routine.
   `wrongStep` is in range, and `fixAr`/`fixEn` are non-empty and differ from the wrong step.
 - No text contains «تم التحقق», and no object carries a `check` or `verified` key.
-- `resolveSkillParam` returns `undefined` for unknown, empty and malicious input.
+- `resolveSkillParam` (in `services/skillsLinks.ts`) returns `null` for unknown, empty and malicious input.
 
 **New: `artifacts/mobile/services/__tests__/skillsLinks.test.ts`**
 - The path and share URL shapes, and that every shipped routine's path resolves back.
