@@ -25,16 +25,21 @@ PR 2 of `docs/superpowers/specs/2026-11-13-lab-expansion-design.md`.
 - Spec correction: `g` is whatever the tool's own book uses in that lesson (Grade 10 projectile: 9.8 m/s²), not
   10 m/s² everywhere.
 - A «ما الجديد» entry, `lab-physics-laws`, dated 2026-12-04, above `lab-grades-and-media`.
+- The item screen draws each equation of a multi-equation card on its own line (`lawEquations` in `lib/curriculum/src/lab.ts`,
+  which also feeds the deck's `lawFormulaLines`), so the lever no longer wraps mid-equation; this also fixes
+  `law-vector-resultant`, whose three equations were joined the same way.
 
 **Verified.** Root typecheck clean; curriculum `test` 938 tests, 937 pass, 1 fail — `r2.test.ts` «R2 helpers are inert,
 not broken, when unconfigured», which fails only because R2 is configured in this container (green in CI) — and
 `verify` 0 errors; mobile `pnpm test` 9822 tests, 9812 pass, 0 fail, 10 skipped (`whatsNew.test.ts` 32/32); api-server
-build + test 3137 tests, all pass; math-verifier not run: sympy missing in this container. Browser (Task 2, on the
-built web bundle, because the dev bundle crashes at load with a `gcd` TDZ in `lib/math-practice`, untouched by this
+build + test 3137 tests, all pass; math-verifier not run: sympy missing in this container. Browser, on the
+built web bundle (because the dev bundle crashes at load with a `gcd` TDZ in `lib/math-practice`, untouched by this
 change; the teacher's two grades were set directly in the database, since the setup screen saved only Grade 9): a
 Grade 9+10 teacher opens on Grade 10; Grade 9 shows 7 formula cards with only «قانون» offered; picking «قانون» under
 Grade 10 then tapping Grade 5 resets the type; `law-snell` and `law-lever` read correctly (LTR formula, units, Arabic
-terms, book figures).
+terms, book figures). That first pass showed the lever's formula wrapping mid-equation on a phone; after the
+`lawEquations` fix its two equations sit on separate lines, re-checked in the browser on a 390 px dark viewport, as does
+`law-vector-resultant` (three lines).
 
 **Not done.** The six physics tools and the virtual-lab review screen (PRs 3–5). The refractive-index card writes
 the speed as `v`; the Grade 9 text layer shows `ν` — to be confirmed against the printed page by a physics teacher.

@@ -30,7 +30,8 @@ const KIND_LABEL: Record<LabItemKind, TranslationKey> = {
   external: 'labKindExternal',
 };
 
-// The manifest is static, so the chip sets are module constants.
+// The manifest is static, so the grade chips are module constants; the subject
+// and type chips depend on the picked grade and subject and are computed per render.
 const VISIBLE_GRADES = getVisibleGrades();
 const LAB_GRADE_IDS = labGradeIds(LAB_ITEMS, VISIBLE_GRADES.map(g => g.id));
 
