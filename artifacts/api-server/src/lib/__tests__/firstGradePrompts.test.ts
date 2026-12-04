@@ -120,6 +120,20 @@ describe("review fixes (2026-11-13)", () => {
     assert.doesNotMatch(activityPromptEn({ ...G1_MATH_EN, activityType: "individual" }), /Small groups \(2–4\)/);
   });
 
+  // The speaking formats (2026-12-04) are written for a class that argues and
+  // writes; a young class gets its own version of each, and only of its own format.
+  it("a Grade 1 speaking format gets the young-child version of that format alone", () => {
+    const ar = (activityType: string) => activityPromptAr({ ...G1_ARABIC, activityType });
+    assert.match(ar("debate"), /ركنا الرأي/);
+    assert.match(ar("role-play"), /بلا بطاقات سرّية مكتوبة/);
+    assert.match(ar("presentation"), /أُري وأقول/);
+    assert.doesNotMatch(ar("debate"), /أُري وأقول/);
+    for (const t of ["group", "discussion", "individual"]) assert.doesNotMatch(ar(t), /ركنا الرأي|أُري وأقول|بلا بطاقات سرّية/, t);
+    assert.match(activityPromptEn({ ...G1_MATH_EN, activityType: "presentation" }), /show and tell/);
+    // Grade 10 keeps the full format.
+    assert.doesNotMatch(activityPromptAr({ subject: "الرياضيات", grade: "الصف العاشر", topic: "قانون الجيوب", activityType: "debate" }), /ركنا الرأي/);
+  });
+
   it("a Grade 1 maths worksheet asks for no worked example; Grade 10 still does", () => {
     const g1 = { ...G1_MATH_EN, subject: "الرياضيات", grade: "الصف الأول", questionTypes: ["short_answer"] };
     assert.doesNotMatch(worksheetPromptAr(g1), /workedExample/);

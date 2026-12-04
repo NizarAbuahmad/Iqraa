@@ -40,6 +40,49 @@ its own hoisted functions and re-exports nothing from `index.ts`, so the dev exp
 unfinished binding, and the test passes with it. Other packages were not checked for the same pattern;
 the test covers `lib/math-practice` only.
 
+## Activity tool: three speaking formats — debate, role-play & negotiation, oral presentation — 2026-12-04
+
+**What changed.** The Activity tool's picker has three new types, appended after «لعبة تعليمية» (positions
+are persisted, so nothing moved): `debate` «مناظرة», `role-play` «لعب أدوار وتفاوض», `presentation`
+«عرض شفهي». Each has its own structure, in every place an activity format lives:
+- **Offline, grades 4–12** (`services/ai/activityBlueprints.ts`, Arabic and English, five steps each):
+  - debate: a motion that can be argued honestly from both sides (a question of method or value; for a
+    maths lesson, rule-first versus drawing/estimating on one of the lesson's items; a teacher's question in
+    the objective wins). Sides are drawn by lot. Each team has opening, rebuttal and closing speakers in a
+    fixed, timed order. Judges score four announced criteria and must give their reason. A step out of
+    role ends it, where each student writes the strongest argument from the other side.
+  - role-play: three scenarios that rotate on Regenerate. Each three gets two secret role cards with
+    conflicting goals, a limit and a private fact. An observer records offers and concessions, and the
+    negotiators sign a written agreement. With a bank item, the agreement must hold the item's correct
+    solution (teacher key shown); otherwise it must name and apply a lesson concept. No points and no winner.
+  - presentation: criteria are announced before preparation. Each circle of 5 gets five different topics
+    (bank items or key concepts first), a three-line cue card, paired rehearsal («نجمتان وأمنية»), talks
+    in the circle with the audience scoring the criteria, a few talks to the whole class, and a speaker's
+    reflection.
+- **Offline, grades 1–3** (`services/ai/activityFirstGrade.ts`): «ركنا الرأي» (two corners, «أختار… لأنّ…»,
+  who changed corners), «نمثّل ونتّفق» (a class-market seller and buyer who agree out loud how to share),
+  «أُري وأقول» (show and tell). No drawn sides, no judges, no written cards or forms. Before this, an unknown
+  id fell through to the warm-up for these grades.
+- **Live** (`api-server/src/lib/prompts.ts`): `ACTIVITY_FORMAT_RULES_AR/_EN` gain the three clauses, each with
+  what it requires and what it forbids. `firstGrade.ts` adds a per-format line for grades 1–3
+  (`SPEAKING_AR/_EN`) carrying the same young-child version.
+- Picker labels (`constants/activityType.ts`, `i18n.ts`), `AIRequest.activityType` and a «ما الجديد» entry
+  (`speaking-activities`, teachers, opens `/ai-tools/activity`).
+
+**Verified.** `activityBlueprints.test.ts` now runs all eight types through the "every field differs from
+every other type" check, and pins each new format's defining parts. It also checks a teacher's question
+becoming the motion, and English and no-bank subjects with no leaked template. `activityPrompts.test.ts`
+pins each clause in both languages. `firstGradePrompts.test.ts` checks that the young-child line reaches
+only its own format and never Grade 10. `activityFirstGrade.test.ts` and `revision.test.ts` iterate the new
+ids with their existing checks: nothing a six-year-old cannot do, steps sum to the duration, and review
+wording. I read the generated Arabic for a maths and a chemistry lesson and for two Grade 1 lessons.
+
+**Not verified.** No live-model generation was run for the new formats; only the prompt text is pinned. The
+screen was not opened in a browser. The picker is a `ChipGroup`, now with eight chips instead of five. The
+role-play scenarios are generic (a school project, a company and an expert, a neighbourhood budget), with
+the lesson's own content held only by the agreement's condition. A subject-specific scenario bank would be
+better.
+
 ## Library resources under every finished material — 2026-12-04
 
 **What changed.**

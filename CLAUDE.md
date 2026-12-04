@@ -306,7 +306,8 @@ sweep in your staged files.
   `.equals() → None` into `False`, so anything needing "undecidable" as a
   distinct outcome must use `_relation`, not `expr_equiv`.
 - **An activity format lives in two places and both must move.** Each of the
-  five activity types (plus `warmup`) has a blueprint in
+  eight activity types (plus `warmup`; `debate`, `role-play` and `presentation`
+  were added 2026-12-04) has a blueprint in
   `artifacts/mobile/services/ai/activityBlueprints.ts` for the offline path and
   a structure clause in `ACTIVITY_FORMAT_RULES_AR`/`_EN`
   (`artifacts/api-server/src/lib/prompts.ts`) for the live one. Change one
@@ -316,6 +317,11 @@ sweep in your staged files.
   so the tests that pin them apart (`activityBlueprints.test.ts`,
   `activityPrompts.test.ts`) assert *every field differs from every other
   type*; a new format needs its own entry in both files or they fail.
+  Grades 1–3 are a third place: `activityFirstGrade.ts` (offline; an id it does
+  not handle falls through to the warm-up) and, for formats a young class cannot
+  do as written, a line in `artifacts/api-server/src/lib/firstGrade.ts`
+  (`SPEAKING_AR`/`_EN`). The picker's ids are `ACTIVITY_TYPE_IDS`
+  (`constants/activityType.ts`) — append, never insert: positions are persisted.
 - **"Same question" is the stem, with its numbers kept (found 2026-10-15).** A
   true/false item's «الإجابة المقترحة» is not part of its question —
   `questionStemKey` strips it, or one item prints twice (once per type) and
