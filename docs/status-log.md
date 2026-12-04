@@ -10,6 +10,58 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## School managers, part 1: a school code, join requests, and the manager's settings — 2026-12-04
+
+The first of four PRs that let a school's headmaster follow and review teachers' work. This one only builds
+**joining**: a school has a code, a teacher asks to join with it, and the school's manager approves. Nothing about a
+teacher's work is visible to anyone yet (PR 2 adds the activity overview, PR 3 reviews and «معتمد», PR 4 the tour and
+guide). Design: `docs/superpowers/specs/2026-12-04-school-manager-design.md`; plan:
+`docs/superpowers/plans/2026-12-04-school-manager-pr1-joining.md`.
+
+**What was built**
+- Schema (migration `0034`, additive): `schools.join_code` (unique, nullable) and `join_code_rotated_at`;
+  `school_staff` (a manager is a *teacher* with a row here — `role` `manager`, `subject_ids` kept for later subject
+  coordinators); `school_join_requests` (one pending request per teacher, unique `teacher_id`). Both tables are
+  `DEFERRED` in `rlsCoverage.test.ts` and granted to `iqraa_app` in the migration; nothing uses `systemDb`.
+- A waiting request is a row, never a status column, as with roster link requests. `users.school_id` is still the one
+  membership, and `setTeacherSchool` (`lib/schoolMembership.ts`) is its only writer: it drops staff rows for other
+  schools and the pending request in the same transaction.
+- Teacher routes (`routes/school.ts`, guard scoped to `/school`): `GET /school/me`, `POST|DELETE /school/join`,
+  `POST /school/leave`.
+- Manager routes, every one **404 unless the caller manages that school**: requests (list, approve, reject),
+  teachers (list, remove), managers (add, remove), code (show, rotate). A school always keeps a manager: leaving,
+  demoting and removing are refused (409) for the last one, under a row lock on the school (`lockSchool`) so two at
+  once cannot both pass. Approve claims the request row first, so a teacher who withdrew is not joined anyway.
+- Platform admin (`system_admin` only): `PUT|DELETE /admin/schools/:schoolId/managers/:userId`; `GET /admin/schools`
+  lists each school's managers. Only the platform admin may remove the last manager — it is the recovery path.
+  **`school_admin` remains unassigned and reaches none of this** (it reads platform-wide admin data).
+- App: «مدرستي» (`app/my-school.tsx`) — join with the code (Arabic-Indic digits, spaces and dashes are cleaned),
+  wait, withdraw, leave — with the disclosure of what the manager will and will not see; «إدارة المدرسة» for
+  managers (share or rotate the code, approve or decline, remove teachers, name co-managers); «تعيين مديرًا» /
+  «إلغاء الإدارة» on the admin's schools screen. Profile shows «مدرستي» to teachers and «إدارة المدرسة» to managers.
+  The API's English refusals are shown in Arabic (`services/schoolErrors.ts`).
+
+**What was verified**
+- DB suites against Postgres 16: `schoolMembership.db.test.ts`, `schoolManager.db.test.ts`,
+  `adminSchoolManagers.db.test.ts` and `mountOrder.test.ts` (`/school/me` is 401, an unowned `/school-…` path 404),
+  including two managers leaving at once (one 200, one 409) and three identical joins at once (one row).
+- Whole suites: root `pnpm run typecheck` clean; api-server `pnpm build` then `pnpm test` 3,793 pass, 0 fail;
+  mobile `pnpm test` 9,869 pass, 0 fail, 10 skipped. New mobile tests: `schoolCodeInput`, `schoolErrors`, and
+  `routeGating` / `usageAreas` / `statusBar` entries for the two new screens.
+- In a browser (web build against a local API and a throwaway database): a teacher's wrong code (Arabic error), a code
+  typed «nr sch-٢٣٤» accepted, waiting in light and dark; the manager's screen on phone (light, dark) and desktop, and
+  in English; approving the request and the teacher then shown as a member; the admin naming and removing a manager;
+  both Profile rows. The manager's screen is at `/school-settings`, not under `/school`, because `/school` is the
+  students' and parents' «المدرسة» prefix in `routeGating.ts`.
+
+**What was not**
+- No production school has a manager until a platform admin names one, so no teacher can join yet — and there is no
+  «ما الجديد» entry: the feature is announced with reviews in PR 3.
+- The manager is not told of a new request (the push comes in PR 2) — they see it when they open the screen.
+- Not checked on an Android device. The web share falls back to copying the code when the browser has no share sheet.
+- No rate limit on `POST /school/join`: a code is one of 31⁸ and every request still waits for a manager.
+- The admin screen still shows the API's English refusals, like its existing messages.
+
 ## Physics book figures can carry a teacher-approved explanation (PR 1: code and drafts) — 2026-11-27
 
 A Grade 10 physics book figure on a slide is a picture with a caption. This change lets a figure carry an
