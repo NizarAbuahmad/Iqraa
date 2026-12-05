@@ -36,7 +36,6 @@ import {
   buildLessonPrepRequest,
   lessonPrepPickerIndices,
   resolveLessonPrepContext,
-  type TeachingStyle,
 } from '@/services/lessonPrep';
 import { attachToClasses, saveItem, updateItem } from '@/services/workspace';
 import { useFavorite } from '@/hooks/useFavorite';
@@ -65,10 +64,13 @@ import { ShortPaperNotice } from '@/components/ui/ShortPaperNotice';
 import { Toast } from '@/components/ui/Toast';
 import { textOn } from '@/services/readableColor';
 import { palette } from '@/constants/colors';
+import { choiceChips, choiceValue, tapChip } from '@/services/lessonStyleChoice';
+import { StyleSequenceNote } from '@/components/generator/StyleSequenceNote';
+import { LESSON_STYLE_IDS, type LessonBlendId } from '@workspace/lesson-style';
 
 /** Same ladder the lesson-plan tool offers, so a saved plan can reopen there. */
 const DURATION_VALUES = [30, 45, 60, 90];
-const STYLE_IDS: TeachingStyle[] = ['direct', 'inquiry', 'collaborative'];
+const STYLE_IDS = LESSON_STYLE_IDS;
 
 /** Nearest standard slot, for handing a curriculum duration to the tool form. */
 function nearestDurationIdx(duration: number): number {
@@ -101,6 +103,8 @@ export function LessonPrepPanel({ lessonId, accent, autoGenerate = true }: Props
 
   const [duration, setDuration] = useState<number>(context?.duration ?? 45);
   const [styleIdx, setStyleIdx] = useState(0);
+  const [blend, setBlend] = useState<LessonBlendId | null>(null);
+  const styleChoice = { styleIdx, blend };
   const [adaptations, setAdaptations] = useState('');
   const [priorTopicsNotes, setPriorTopicsNotes] = useState('');
   const [includePriorReview, setIncludePriorReview] = useState(false);
@@ -143,7 +147,7 @@ export function LessonPrepPanel({ lessonId, accent, autoGenerate = true }: Props
       lessonId,
       lang: lang as 'ar' | 'en',
       duration,
-      teachingStyle: STYLE_IDS[styleIdx],
+      teachingStyle: choiceValue(styleChoice),
       adaptations,
       priorTopicsNotes,
       includePriorReview,
@@ -215,6 +219,7 @@ export function LessonPrepPanel({ lessonId, accent, autoGenerate = true }: Props
       durationIdx: nearestDurationIdx(duration),
       duration,
       styleIdx,
+      styleBlend: blend ?? '',
       objectives: context.objectives,
       adaptations,
       priorTopicsNotes,
@@ -314,6 +319,7 @@ export function LessonPrepPanel({ lessonId, accent, autoGenerate = true }: Props
         subjectIdx: String(subjectIdx),
         durationIdx: String(nearestDurationIdx(duration)),
         styleIdx: String(styleIdx),
+        styleBlend: blend ?? '',
         objectives: context.objectives,
         adaptations,
         priorTopicsNotes,
@@ -392,13 +398,14 @@ export function LessonPrepPanel({ lessonId, accent, autoGenerate = true }: Props
               <Chip
                 key={label}
                 label={label}
-                selected={i === styleIdx}
+                selected={choiceChips(styleChoice).includes(STYLE_IDS[i]!)}
                 accent={accent}
                 colors={colors}
-                onPress={() => setStyleIdx(i)}
+                onPress={() => { const next = tapChip(styleChoice, STYLE_IDS[i]!); setStyleIdx(next.styleIdx); setBlend(next.blend); }}
               />
             ))}
           </View>
+          <StyleSequenceNote choice={styleChoice} labels={styleLabels} />
 
           <Text style={[styles.fieldLabel, { color: colors.foreground, fontFamily: 'ReadexPro_500Medium', textAlign: align }]}>
             {t('adaptationsLabel')}

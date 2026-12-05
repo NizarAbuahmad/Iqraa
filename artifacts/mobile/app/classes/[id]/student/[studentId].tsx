@@ -17,6 +17,10 @@ import {
 } from '@/services/studentRecord';
 import { BackButton } from '@/components/ui/BackButton';
 import { StudentReportSections } from '@/components/studentReport/StudentReportSections';
+import type { StudentReport } from '@workspace/student-report';
+import { buildStudentReportHTML } from '@/services/exportHtml';
+import { exportAsPDF } from '@/services/share';
+import { exportFilename } from '@/services/exportFilename';
 
 const ACCENT = palette.primary;
 const ACCENT_FILL = palette.hero;
@@ -132,6 +136,20 @@ export default function StudentRecordScreen() {
     }
   };
 
+  // The report carries its own class name and semester, so the PDF never mixes
+  // this page's record with another load. Rejections surface in the section.
+  const exportReport = async (r: StudentReport) => {
+    const isAr = lang === 'ar';
+    const html = buildStudentReportHTML(
+      r,
+      { className: r.className },
+      isAr,
+      iso => formatListDate(iso, isAr ? 'ar' : 'en') ?? iso.slice(0, 10),
+    );
+    const semester = t(r.semester === 1 ? 'reportSemester1' : 'reportSemester2');
+    await exportAsPDF(html, exportFilename(`${r.student.displayName} - ${r.className} - ${semester}`, '', 'student-report'));
+  };
+
   const sectionStyle: TextStyle[] = [styles.section, { color: colors.foreground, textAlign: align }];
 
   const focus = data ? focusObjectives(data.objectives) : null;
@@ -173,7 +191,7 @@ export default function StudentRecordScreen() {
           </View>
 
           {/* The report's three lenses come first: marks, understanding, skills. Keyed so another student starts clean. */}
-          <StudentReportSections key={`${id}:${studentId}`} classId={id} studentId={studentId} />
+          <StudentReportSections key={`${id}:${studentId}`} classId={id} studentId={studentId} onExport={exportReport} />
 
           {data.objectives.length === 0 ? (
             <Text style={[styles.empty, { color: colors.mutedForeground, textAlign: align }]}>{t('studentRecordEmpty')}</Text>

@@ -35,7 +35,7 @@ PR #1587 (draft).
   list. Teacher-only (not in `NON_TEACHER_ROUTES`).
 - Tool card on the Tools tab under «قبل الحصة» (`toolCatalog.ts`; it is not in the chat "+" menu, which lists five
   tools, and nothing on the lesson bar routes to it), a `CONCEPTS` entry
-  (`bulb-outline`, #312E81), and a «ما الجديد» entry `teaching-methods` (teachers, dated 2026-12-04, `toolId` so
+  (`bulb-outline`, #312E81), and a «ما الجديد» entry `teaching-methods` (teachers, dated 2026-12-05, `toolId` so
   the card wears «جديد»). Arabic and English strings in `i18n.ts`; the Arabic went through a copy-review pass
   (one calque fixed).
 
@@ -95,8 +95,220 @@ lesson cannot be picked inside the screen. Out-of-classroom forms (flipped, fiel
 covered: they need a new activity format, which lives in two places. Three methods are a narrow library, and
 there is no method for 10-15 minute sessions. Nothing is stored (no favourites, no "which method I used").
 The guided-inquiry source (Kirschner, Sweller & Clark 2006) argues FOR guidance, so its card shows a citation that
-reads as against unguided discovery. The «ما الجديد» date 2026-12-04 must be moved to the real merge day if the
-merge slips (never the entry's id).
+reads as against unguided discovery. The «ما الجديد» date is 2026-12-05 (moved from 12-04 when `main`
+gained 12-05 entries; `whatsNew.test.ts` needs the list newest first) and must be moved again to the real merge day
+if the merge slips (never the entry's id).
+
+## «ركن المهارات» — the Skills Corner (2026-12-04)
+
+**What:** a sixth library corner, for teachers (`/curriculum/skills`). It holds 12 fixed thinking routines across six skills for the age of AI: check the AI, ask well, use AI honestly, critical thinking, creative thinking, communication & collaboration. Each routine has a prep panel, at least one Grade 10 maths and one chemistry example, and an answer hidden until shown. The lead routine, «اكتشف خطأ الذكاء الاصطناعي», shows a practice solution with one planted mistake, labelled as Iqrra's practice text and never «تم التحقق». Spec: `docs/superpowers/specs/2026-12-04-skills-corner-design.md`; plan: `docs/superpowers/plans/2026-12-04-skills-corner.md`.
+
+**Where:** `lib/curriculum/src/skills.ts` + its routines JSON; `app/curriculum/skills/`; `components/skills/AiSolutionCard.tsx`; `services/skillsLinks.ts`, `skillsLabels.ts`; a `skills` row in `constants/corners.ts` (deep blue, `nodes` motif, a new `skills` drawing).
+
+**Deviations from the spec and plan:**
+- Maths is drawn with `MathParagraph`, not `forceLtr` / `displayLtr` / `entriesToSegments`; the spec now says so.
+- `resolveSkillParam` lives in `services/skillsLinks.ts` and returns `null` (like `resolveLabParam`), not in `lib/curriculum` returning `undefined`; the spec now says so.
+- Font sizes and spacing were snapped to the repo's design scale (the `designScale.test.ts` ratchet); the plan's literal numbers were off-scale.
+- `as const` was added on `textAlign` values for typing.
+- The «ما الجديد» entry (`skills-corner`) is dated `2026-12-05`, a placeholder: **re-date it to the day this merges** (a later date stays hidden until it comes).
+
+**Verified (2026-12-04, on this branch):**
+- `pnpm run typecheck`: clean.
+- `lib/curriculum`: `pnpm test` 953/953, which includes `skills.test.ts` (structure, lessons resolve in their own subject, one wrong step per practice solution, no verification claim); `pnpm run verify` exit 0 (0 errors).
+- `artifacts/mobile`: `pnpm test` 9757 pass, 0 fail, 10 skipped. This includes `skillsLinks.test.ts` and the corner, glyph, icon, design-scale and «ما الجديد» tests.
+- `artifacts/api-server`: `pnpm build`, then `pnpm test` 3137/3137.
+- In a real browser (Playwright Chromium against the built web bundle, a local throwaway Postgres and the built API, signed in through the real sign-up screen as a throwaway teacher): the «ركن المهارات» tile shows in the teacher's library (Arabic and English, desktop). The shelf renders at 390x844 and 1280x800, light and dark, Arabic and English (8 screenshots): deep-blue band with the nodes pattern, 12 cards. The skill and subject chips filter (all 12 cards, then 2 under «تحقّق من الذكاء الاصطناعي», and 2 again with Chemistry added). `/curriculum/skills/find-ai-mistake` was opened on examples 1-4 with the answer hidden and shown (desktop Arabic light, phone English dark, phone Arabic light): the answer is hidden until the button is pressed, the wrong step is outlined red with «هنا الخطأ» and the fix under it, and Next resets the answer to hidden. Maths reads in order, not reversed, in Arabic and English: `2^(x+1) = 2^5` and `f'(2) = 36 - 4` / `f'(x) = 3x^2 - 4` (checked in the DOM text and in a 2x zoom of the Arabic screen). `/curriculum/skills/nope` shows «لم نجد هذا النشاط…». A signed-in student account (Grade 10) has no skills tile in its library; the route itself still opens for them by URL, as designed.
+
+**Not verified / limits:**
+- Tests check the content's shape, not whether the maths and chemistry are right. Every answer was worked by hand, and the owner reviews the Arabic and the subject content before merge.
+- The browser look was one scripted pass in headless Chromium on a Linux container, not on a device. The present mode of `find-ai-mistake` was looked at in desktop-light-ar, phone-dark-en and phone-light-ar (the shelf was covered in all combinations). Not looked at: the other routines' present mode, the routine screen in desktop-en and phone-dark-ar, the Previous button, and the prep-panel collapse. Not run on Android or iOS, or in Safari.
+- In Arabic answer prose, punctuation next to a Western digit lands on the wrong side on the board («الخطوة 3:» showed as «الخطوة :3»). The answers now name steps with ordinal words («الخطوة الثالثة»), so that case is gone; a full stop right after a number or equation (e.g. «= 12.») can still sit on the wrong side. The maths reads in order. Not re-checked in a browser after the wording change.
+- Playwright's screenshots were taken at 1x; the mixed Arabic-and-maths lines (a Latin run inside an Arabic sentence) read correctly in the DOM and in the 2x zoom, but bidi punctuation placement (a colon after an Arabic word, a full stop after a formula) was only eyeballed.
+- No AI, no API and no student progress.
+- The route is reachable by any role, but the tile shows only for teachers.
+
+## Web bundle back under Cloudflare Pages' 25 MiB — 2026-12-05
+
+**Why.** The `iqraa-web` job of Deploy runs 1068 (#1597) and 1069 failed five times each with «Pages
+only supports files up to 25 MiB in size», so `app.iqrra.com` stayed on the commit before #1597 while the
+API moved on. Measured: the entry bundle (`_expo/static/js/web/entry-*.js`) was **25.05 MiB** (26,275,568
+bytes) on `main` at `5941d25`; no other file in `dist/` is over 1.3 MiB.
+
+**Root cause.** Expo emits one entry bundle, and `lib/curriculum/src/data/premade_worksheets.json` (the
+ready-made sheets, **3.25 MiB** as one module, the largest single module in it) was imported statically by
+`premade.ts`, which six screens read. Next largest, for scale: `services/i18n.ts` 1.0 MiB and
+`services/appHelp.ts` 0.8 MiB (source, counted from the source map), `g10_sources.json` 0.6 MiB, the
+glossary, book-lesson map and book-pages JSON 0.2–0.3 MiB each. No single other module is worth the risk of
+making async.
+
+**What changed.**
+- `premade.ts` reaches the JSON with `import('./premadeData.ts')` (a one-line module that holds the static
+  JSON import; Metro rejects the `with { type: 'json' }` argument on a dynamic import, Node needs it).
+  Metro splits it into its own 3.25 MiB chunk on web; on native it stays in the bundle. New
+  `loadPremade()` / `premadeLoaded()`; `allPremade()`, `premadeForLesson()`, `premadeForGradeSubject()` stay
+  synchronous but **throw before the load**, never return `[]` — an empty library looks like a working
+  screen with nothing in it.
+- Callers: `services/usePremadeReady.ts` (hook + `premadeOrEmpty`) for the four catalog builders
+  (`LessonLibraryPicks`, `LibraryPickerSheet`, admin `library.tsx`, `curriculum/resources.tsx`: the
+  catalog rebuilds when the chunk arrives; if it never does the sheets are simply absent, as a failed
+  upload load already shows sheets without uploads). `printPremadeSheet` and `workspace/view.tsx` await
+  `loadPremade()`; a failed chunk shows the same «not found» as an unknown id.
+- Guard: `artifacts/mobile/scripts/check-web-bundle-size.mjs` fails when any file in `dist/` is over 23 MiB.
+  It runs in `e2e.yml` right after `build:web` (every PR, a required check) and in `deploy.yml` before the
+  upload, so the failure is explained once instead of five wrangler retries.
+
+**Result (local build, same command as Deploy but `DEMO_MODE=true`).** Entry 25.05 → **21.81 MiB**; new
+`premadeData-*.js` chunk 3.25 MiB. The guard passes at 23 and fails at 20 (checked).
+
+**Verified.** `pnpm run typecheck`; `lib/curriculum` tests (939 pass; a test pins that `premade.ts` has no
+static import of the data); mobile `pnpm test` (the `libraryCoverage` source check now expects
+`premadeOrEmpty(premadeReady, allPremade)`). A built web app served statically loads to onboarding with no
+page errors and fetches the `premadeData` chunk.
+
+**Not verified.** The Playwright e2e smoke test was not run (it needs a throwaway Postgres); nobody opened
+the library screens signed in, so the first-paint flash (catalog without sheets for an instant on a cold
+open) and the three screens' behaviour with the chunk are read from code and unit tests only. The real
+Deploy has not run: the first merge to `main` shows whether Pages accepts it.
+
+**Known limits.** Headroom is 3.2 MiB under Pages' limit and 1.2 MiB under the guard — the aim of ≤ 20 MiB
+was not reached without making `i18n.ts` / `appHelp.ts` / the curriculum JSON async, which touches far more
+callers. The next PR that adds ~1 MiB of eager data trips the guard; lazy-load it the same way.
+## The whole-student report: the PDF (PR 3 of 3) — 2026-12-04
+
+PR 3 of `docs/superpowers/specs/2026-12-04-student-report-design.md` (plan:
+`docs/superpowers/plans/2026-12-04-student-report.md`), on top of PRs 1 and 2. Teacher-only.
+
+**What changed.**
+- `buildStudentReportHTML(report, { className }, isAr, dateLabel, style?)` in
+  `artifacts/mobile/services/exportHtml.ts`: the three lenses in order (التحصيل, الإتقان, المهارات), every
+  skill row printed with «لم يُقيَّم بعد» when unrated, «غير كافٍ» / «أدلة غير كافية» instead of 0%, a teacher
+  override printed with what the evidence says, marks as «١٤ من ٢٠ · ٧٠٪» (never a slash), no overall
+  number, every name and the note escaped, no `row-reverse`. The Arabic lesson title is wrapped in `<bdi>`
+  and the note text sits in a `dir="auto"` box, so an English (LTR) report does not reorder around them.
+- «تصدير PDF» / "Export PDF" on the student page, under the semester chips
+  (`components/studentReport/StudentReportSections.tsx`, new `onExport` prop; the handler is in
+  `app/classes/[id]/student/[studentId].tsx`). Shown only once the selected semester's report has loaded;
+  busy while printing (`aria-busy`, a spinner, and a ref guard so a second tap cannot print twice); a
+  rejection shows «تعذّر تصدير التقرير. حاول مرة أخرى.» under it, cleared when another semester loads. It prints in the app language, with the
+  class name, student and semester taken from the loaded report and dates through `formatListDate`. File
+  name: `exportFilename("<student> - <class> - <semester>")`, e.g. «سلمى أحمد - العاشر أ - الفصل الأول.pdf» —
+  on the web only: on Android/iOS `exportAsPDF` passes it as the share sheet's title, and the temp file
+  `printToFileAsync` writes keeps a random name.
+- The PDF prints what the server holds: the export waits for any rating or note save still in flight and
+  prints the lanes' confirmed values (`withConfirmed` in `services/studentReportView.ts`), so a save that
+  fails cannot leave the paper disagreeing with the record. If a load (another semester, a retry) or leaving
+  the page replaces the screen during that wait, nothing is printed and no error is shown.
+- The PDF prints the SAVED note. While the report-note draft differs from it, a hint sits beside the button:
+  «احفظ الملاحظة أولًا لتظهر في التقرير» / "Save the note first to include it".
+- «ما الجديد»: the PDF clause is back in `whatsNewStudentReportBody`, both languages (PR 2 had taken it out).
+
+**Verified (run for real in this container, 2026-12-04).**
+- `pnpm run typecheck`: clean (libs, api-server, mobile, scripts).
+- Focused mobile tests (`studentReportExport`, `studentReportView`, `whatsNew`, `i18n`, `i18nTerminology`,
+  `ariaState`, `cornerTheme`, `designScale`, `iconSystem`, `statusBar`, `typeScale`, `tourTargets`,
+  `generatorScreens`): 268 of 268 pass. `i18nTerminology` caught «أولاً» in the first draft of the hint; it
+  says «أولًا».
+- `artifacts/mobile` `pnpm test`: 9909 tests, 9899 pass, 0 fail, 10 skipped, exit 0.
+- Not run for this PR: api-server tests, `lib/db`, `lib/curriculum`, math-verifier (no file of theirs
+  changed; the api-server was built and started only to serve the browser check below).
+- The builder (Task 12) was rendered to A4 PDFs in Chromium and the pages were looked at: Arabic, English,
+  and the ink-saving style.
+- The button, in `pnpm run dev:mobile:web` (Chrome via Playwright, 420 px wide) against a local API
+  (`AI_LIVE_MODE=false`) and a throwaway Postgres with a class, a student, one rated skill and a saved note:
+  the button shows under the chips in Arabic (RTL, light) and English (LTR, dark); typing into the note shows
+  the hint; a tap downloads one PDF named «سلمى أحمد - العاشر أ - الفصل الأول.pdf» (English: «… - Semester
+  1.pdf»), `aria-busy` is `true` while it prints and a second tap in that time downloads nothing. Both PDFs
+  were opened (rendered to PNG) and read: the three lenses in order, «لم يُقيَّم بعد» on the four unrated
+  skills, «متمكّن» on the rated one, the untrackable-homework line, and the SAVED note without the unsaved
+  draft text; one A4 page, nothing cut off.
+
+**Not verified.**
+- Marks, lessons and a teacher override in a real exported PDF: the local student had no marked papers, so
+  those sections printed their empty lines (they are covered by `studentReportExport.test.ts` and by the
+  Task 12 Chromium renders of fixture data, not by a live report).
+- The failure message (no export was made to fail), and the print-dialog fallback when direct capture throws.
+- Android and iOS: `Print.printToFileAsync` and the share sheet were not run; nothing on a device.
+- Safari / iOS web (`navigator.share` path in `saveBlob`).
+
+**Known limits.**
+- The English report prints Arabic lesson titles: the API sends `titleAr` only.
+- The header and footer are the generic print chrome («مساعد التدريس الذكي» and a blank «المدرسة» line).
+  Worth revisiting before a report is sent to parents.
+- The PDF prints the saved note only (the hint says so), never an unsaved draft.
+- Ratings and notes carry no school year (inherited from PR 1): semester 1 of next year reads the same rows.
+- The note is one bidi paragraph whose direction and alignment follow its first letter (`dir="auto"` with
+  `text-align:start`, since the body sets an explicit side), so an Arabic note in the English report sits on
+  the right. A note mixing scripts («… بثقة. Uses x² well.») puts its full stops where the bidi algorithm
+  does, as on screen. The `text-align:start` change is covered by a test but was not re-rendered to a PDF.
+- Before phase 2 (sending to parents): a native speaker's read of the level wording, and the privacy-policy
+  update, still stand.
+
+## Combined teaching styles — 2026-12-04
+
+The lesson-plan tool let a teacher pick exactly one teaching style. A teacher can now tick two, in the two ways
+that hold together as one lesson: **inquiry → direct** (`discover-consolidate`: groups conjecture, then the teacher
+names the rule and a shared example follows) and **direct → collaborative** (`teach-collaborate`: the I-do
+explanation, then four task cards on what was just taught, then an individual accountability sheet). Other pairs
+and all three are not offered. Spec: `docs/superpowers/specs/2026-12-04-combined-teaching-styles-design.md`;
+plan: `docs/superpowers/plans/2026-12-04-combined-teaching-styles.md`.
+
+**What changed.**
+- A blend is a new value of the existing `teachingStyle` string, not a new field. `lib/lesson-style` (new,
+  `@workspace/lesson-style`, own CI step) owns the ids, the two sequences and the chip rules (`toggleChip`,
+  `chipsOf`, `firstStyleOf`); app and API both import it. An older app or server that does not know a blend id
+  serves `direct`; there is no 400 for an unsupported pair (the UI cannot send one).
+- Offline (`lessonPlanBlueprints.ts`): a blend takes the first style's main activity, the second style's
+  independent / assessment / differentiation, a deduped union of materials, and one **hand-written guided phase**.
+  Always built from variant 0 (collaborative's variant 1 has no four cards to lean on). `lessonPlanBlend.test.ts`
+  has a dependency guard: no reused field may mention what the blend never creates.
+- Live (`prompts.ts`): one hand-written clause per blend in `LESSON_STYLE_RULES_AR/EN`, `lessonStyleKey` accepts
+  blends; the pool key already carried `teachingStyle`, so a blend is a distinct key (5 keys instead of 3).
+- The Ministry form's learner column takes the first style's stages 0–1 and the second's 2–3.
+- Grade 1–3 plans and wide-scope revision plans read a blend as its **first** style.
+- Picker (`lesson-plan.tsx`, `LessonPrepPanel.tsx`): the style control is a multi-select chip group via the shared
+  `services/lessonStyleChoice.ts`. A chip that pairs with the single ticked one joins it; one that does not
+  **replaces** it (disabling would be a dead end); at least one stays ticked. `styleIdx` is unchanged (the first
+  chip), `styleBlend` is a new route / formState param, so every old URL and saved plan opens as before.
+- «ما الجديد» entry `blended-teaching-styles` (dated 2026-12-05, the day it merged).
+
+**Verified.** `pnpm run typecheck` clean; `lesson-style` 12/12, `exam-paper`, api-server `build` + `test`
+3144/3144; mobile suite run per task (9833 pass, 0 fail) and at the end of the branch. Every task was reviewed
+against the plan and for quality; single-style output is pinned byte for byte (existing tests untouched, the
+collaborative card builder extracted without changing its text). Offline plans for both blends in Arabic were
+read end to end.
+The picker was also run in a browser (2026-12-04; API + web build on a throwaway Postgres, a fresh teacher signed up
+through the real screens, Chromium): at 400 px and 1280 px, English and Arabic (RTL), light and dark (Arabic phone).
+Join (Direct + Inquiry → «Inquiry → Direct»), replace (Collaborative while the pair is ticked → Collaborative alone)
+and re-pair (Direct → «Direct → Collaborative») all behave as specified, the hint and sequence lines, the footer
+and the desktop preview card show the same labels in the same order, and in RTL the first style sits on the right
+with `←` pointing the way it reads. A plan generated through the screen with «التعلم التعاوني» ticked on the lesson
+«تركيب الاقترانات» came out as direct main activity → four cards, board swap → individual accountability sheet.
+Not covered by that run: a real phone or Android, the discover-consolidate plan through the screen, the
+lesson-prep panel's chips, and the Arabic copy's reading by a native teacher.
+
+**Not verified / known limits.**
+- The Arabic of the two guided phases and of the live clauses was reviewed by the author against a checklist and
+  **still needs a native teacher's read**.
+- Both blends are time-heavy for a 45-minute period (main + guided + independent ≈ 32 minutes before intro and
+  closure); the time-share test only compares the guided phase with collaborative's.
+- A blend's wording does not vary on regenerate (variant 0 only). Grade 1–3 and revision plans use the first style.
+- «Materials» is deduped by exact text, so «الكتاب المدرسي» and its parenthesised variant can both appear in a
+  discover-consolidate plan.
+- `LessonPrepPanel` has the chips but not the hint / sequence line, and no test pins it to `tapChip`.
+- Live and offline prose are separate and must be edited together; no test compares them.
+- `lib/api-zod` / `openapi.yaml` still list three `teachingStyle` values; nothing validates with them today.
+- Blend use is not measured (no lesson-plan analytics event exists to extend).
+- **Live vs offline for grade 1–3 and revision plans:** offline reads a blend as its first style, but the live
+  prompt still prints the full blend clause next to the first-grade / revision clause, so a live grade-1
+  teach-collaborate plan can carry the four cards and a board swap that the offline one does not.
+- discover-consolidate offline: the conjectures are shown side by side twice (end of the inquiry main activity and
+  start of the guided phase), and the reused direct assessment still says «مرحلة «نحن نفعل»» while the guided
+  phase is titled «من التخمين إلى القاعدة».
+- An API revision older than this change reads a blend id as `direct` and the pool would store that plan under
+  the blend's key; this needs a `preview` OTA to land before the Cloud Run revision switches (or an API rollback).
+- `lib/api-spec/openapi.yaml`, the generated `api-zod` / `api-client-react` and the Academy / help copy
+  (`academyPlanStep2`, `howPlanOptions`) still list three styles; nothing on the lesson-plan path validates with them.
+- No hint on the 30-minute duration, where teach-collaborate's guided phase (four cards, board, swap, critique) is tight.
 
 ## Activity tool: a fifth new format — think-pair-share (فكّر – زاوج – شارك) — 2026-12-04
 

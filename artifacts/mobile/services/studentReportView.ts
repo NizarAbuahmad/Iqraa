@@ -6,6 +6,7 @@
  * display time (CLAUDE.md): the API sends plain numbers.
  */
 import {
+  SKILL_KEYS,
   SKILL_LABELS,
   SKILL_LEVEL_LABELS,
   UNRATED_LABEL,
@@ -105,4 +106,21 @@ export function withRating(ratings: Ratings, skill: SkillKey, level: SkillLevel 
   if (level === null) delete next[skill];
   else next[skill] = level;
   return next;
+}
+
+/**
+ * The report as the server holds it, for the PDF: the ratings and the note are
+ * what the server last confirmed, never an optimistic value still saving (which
+ * could fail and leave the paper disagreeing with the record). A skill with no
+ * confirmed value (`null` or `undefined`) is printed unrated. A copy: the screen's
+ * report is untouched.
+ */
+export function withConfirmed<R extends { skills: { ratings: Ratings }; note: string }>(
+  report: R,
+  confirmedRating: (skill: SkillKey) => SkillLevel | null | undefined,
+  confirmedNote: string | undefined,
+): R {
+  let ratings: Ratings = {};
+  for (const k of SKILL_KEYS) ratings = withRating(ratings, k, confirmedRating(k) ?? null);
+  return { ...report, skills: { ...report.skills, ratings }, note: confirmedNote ?? report.note };
 }

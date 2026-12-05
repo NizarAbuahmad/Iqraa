@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { allPremade } from '@workspace/curriculum/premade';
+import { usePremadeReady, premadeOrEmpty } from '@/services/usePremadeReady';
 import { ICON } from '@/constants/icons';
 import { RADIUS, SPACE, TYPE } from '@/constants/theme';
 import { RESOURCE_KIND_ICON, RESOURCE_KIND_LABEL } from '@/constants/resourceKind';
@@ -66,20 +67,21 @@ export function LessonLibraryPicks({
     return () => { live = false; };
   }, [gradeId]);
 
+  const premadeReady = usePremadeReady();
   const picks = useMemo(() => {
     if (!gradeId || !lessonId) return { shown: [] as ResourceItem[], total: 0 };
     const catalog = buildResourceCatalog({
       uploaded: uploaded?.gradeId === gradeId ? uploaded.rows : [],
-      premade: allPremade().filter(sheet => sheet.gradeId === gradeId),
+      premade: premadeOrEmpty(premadeReady, allPremade).filter(sheet => sheet.gradeId === gradeId),
       qr: [],
     });
     return lessonLibraryPicks(catalog, lessonId);
-  }, [gradeId, lessonId, uploaded]);
+  }, [gradeId, lessonId, uploaded, premadeReady]);
 
   // Once per lesson drawn, and only once its uploads have loaded: an early
   // event on the sheets alone would undercount `shown` for that lesson.
   const reported = useRef<string | null>(null);
-  const loaded = uploaded?.gradeId === gradeId;
+  const loaded = uploaded?.gradeId === gradeId && premadeReady;
   useEffect(() => {
     if (!lessonId || !loaded || picks.shown.length === 0 || reported.current === lessonId) return;
     reported.current = lessonId;

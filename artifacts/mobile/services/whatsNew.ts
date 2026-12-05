@@ -41,12 +41,29 @@ const ALL_ROLES: readonly TourRole[] = ['teacher', 'student', 'parent'];
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
     id: 'teaching-methods',
-    date: '2026-12-04',
+    date: '2026-12-05',
     roles: ['teacher'],
     titleKey: 'whatsNewTeachingMethodsTitle',
     bodyKey: 'whatsNewTeachingMethodsBody',
     route: '/ai-tools/teaching-methods',
     toolId: 'teaching-methods',
+  },
+  {
+    id: 'skills-corner',
+    date: '2026-12-05',
+    roles: ['teacher'],
+    titleKey: 'whatsNewSkillsTitle',
+    bodyKey: 'whatsNewSkillsBody',
+    route: '/curriculum/skills',
+  },
+  {
+    id: 'blended-teaching-styles',
+    // The Amman day this merges. Edit it if the merge is on another day; a later day stays hidden until it comes.
+    date: '2026-12-05',
+    roles: ['teacher'],
+    titleKey: 'whatsNewBlendedStylesTitle',
+    bodyKey: 'whatsNewBlendedStylesBody',
+    route: '/ai-tools/lesson-plan',
   },
   {
     id: 'think-pair-share-activity',
