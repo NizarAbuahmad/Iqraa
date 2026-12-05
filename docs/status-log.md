@@ -20,6 +20,22 @@ Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
 **Not verified:** a live-model run of the new clause (`AI_LIVE_MODE`), and a look at the screen in a browser. Not shipped: draft PR, no OTA.
 
+## Library upload: a grade-wide coverage summary — 2026-12-05
+
+**What changed.** Below the per-subject «دروس بلا شيء في المكتبة» box on the library upload screen
+(`app/admin/library.tsx`, `system_admin` only) there is now one row per subject of the picked grade — «N من M
+بلا شيء», or «مكتمل (M)» — worst first. Tapping a row picks that subject, so staff can go from "where are the
+gaps in this grade" straight to that subject's empty lessons. It counts from the same catalog as the per-subject
+box (uploads, ready-made sheets, joined by lesson id); `gradeCoverage` in `services/libraryCoverage.ts`. It is
+hidden when the library failed to load, for the same reason as the per-subject box.
+
+**Verified.** `libraryCoverage.test.ts` (per-subject counts, worst first, no-lesson subject dropped, order kept
+on ties); mobile suite 9899 pass / 0 fail; typecheck. Web build with a stubbed API, phone and desktop, light
+and dark, Arabic and English: grade 10 lists 12 subjects (English 100 of 100 empty, Arabic 50 of 50, …).
+
+**Not done.** One grade at a time — there is no all-grades view. It counts lessons with nothing filed, not
+how well each is covered. Staff-only, so no «ما الجديد» entry.
+
 ## «ركن المهارات» — the Skills Corner (2026-12-04)
 
 **What:** a sixth library corner, for teachers (`/curriculum/skills`). It holds 12 fixed thinking routines across six skills for the age of AI: check the AI, ask well, use AI honestly, critical thinking, creative thinking, communication & collaboration. Each routine has a prep panel, at least one Grade 10 maths and one chemistry example, and an answer hidden until shown. The lead routine, «اكتشف خطأ الذكاء الاصطناعي», shows a practice solution with one planted mistake, labelled as Iqrra's practice text and never «تم التحقق». Spec: `docs/superpowers/specs/2026-12-04-skills-corner-design.md`; plan: `docs/superpowers/plans/2026-12-04-skills-corner.md`.
