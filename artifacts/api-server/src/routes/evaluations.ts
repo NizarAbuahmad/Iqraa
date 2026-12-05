@@ -52,7 +52,6 @@ import {
   inAudience,
   MAX_AUDIENCE,
 } from "../modules/assessment/audience.ts";
-import { isUuid } from "../lib/classResource.ts";
 import {
   assignedStudentsByEvaluation,
   evaluationAudience,

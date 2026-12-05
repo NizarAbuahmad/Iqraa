@@ -174,7 +174,7 @@ export default function StudentRecordScreen() {
           </View>
 
           {data.objectives.length === 0 ? (
-            <View style={{ gap: 10 }}>
+            <View style={{ gap: 8 }}>
               <Text style={[styles.empty, { color: colors.mutedForeground, textAlign: align }]}>{t('studentRecordEmpty')}</Text>
               <View style={[styles.actions, { flexDirection: row }]}>
                 <Pill label={t('studentRecordQuickCheck')} onPress={() => go('recheck', { pathname: '/evaluations/mini', params: { classId: id } })} />

@@ -249,7 +249,7 @@ export default function MiniEvalScreen() {
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.background }}
-      contentContainerStyle={{ paddingBottom: 60 }}
+      contentContainerStyle={{ paddingBottom: 48 }}
     >
       <View style={[styles.header, { backgroundColor: ACCENT_FILL, paddingTop: insets.top + 12 }]}>
         <BackButton color="#fff" style={{ alignSelf: isRTL ? 'flex-end' : 'flex-start' }} />
@@ -263,7 +263,7 @@ export default function MiniEvalScreen() {
 
       {error ? (
         <View style={[styles.errorBox, { borderColor: colors.destructive, flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-          <Ionicons name="alert-circle-outline" size={18} color={colors.destructive} />
+          <Ionicons name="alert-circle-outline" size={16} color={colors.destructive} />
           <Text style={{ color: colors.destructive, fontFamily: 'Almarai_400Regular', flex: 1, textAlign: align }}>
             {error}
           </Text>
@@ -362,7 +362,7 @@ export default function MiniEvalScreen() {
               return (
                 <View key={g.lessonId} style={{ gap: 8 }}>
                   {i === 0 || lessonGroups[i - 1]!.unitId !== g.unitId ? (
-                    <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 13, lineHeight: 20, textAlign: align, marginTop: 10 }}>
+                    <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 13, lineHeight: 20, textAlign: align, marginTop: 8 }}>
                       {(lang === 'ar' ? g.unitNameAr : g.unitName) || g.unitName}
                     </Text>
                   ) : null}
@@ -379,13 +379,13 @@ export default function MiniEvalScreen() {
                         backgroundColor: selected ? palette.selected : colors.card,
                         flexDirection: isRTL ? 'row-reverse' : 'row',
                         alignItems: 'center',
-                        gap: 10,
+                        gap: 8,
                       },
                     ]}
                   >
                     <Ionicons
                       name={selected ? 'radio-button-on' : 'radio-button-off'}
-                      size={18}
+                      size={16}
                       color={selected ? ACCENT : colors.mutedForeground}
                     />
                     <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_500Medium', fontSize: 15, lineHeight: 24, flex: 1, textAlign: align }}>
@@ -421,7 +421,7 @@ export default function MiniEvalScreen() {
             {working ? (
               <ActivityIndicator color="#fff" size="small" />
             ) : (
-              <Ionicons name="flash-outline" size={18} color="#fff" />
+              <Ionicons name="flash-outline" size={16} color="#fff" />
             )}
             <Text style={{ color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>
               {working ? t('miniEvalGenerating') : t('miniEvalGenerate')}
@@ -437,7 +437,7 @@ export default function MiniEvalScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { paddingHorizontal: 20, paddingBottom: 14, gap: 6 },
+  header: { paddingHorizontal: 20, paddingBottom: 16, gap: 8 },
   headerTitle: { color: '#fff', fontSize: 20 },
   headerSub: { color: '#fff', opacity: 0.9, fontSize: 15, lineHeight: 24 },
   errorBox: {
@@ -454,8 +454,8 @@ const styles = StyleSheet.create({
   empty: { padding: 20, fontSize: 15, lineHeight: 24 },
   row: { borderWidth: 1, borderRadius: 12, padding: 12 },
   cta: {
-    borderRadius: 14,
-    paddingVertical: 14,
+    borderRadius: 12,
+    paddingVertical: 12,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,

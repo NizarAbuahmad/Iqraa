@@ -1228,7 +1228,7 @@ export default function ClassDetailScreen() {
                     borderColor: ACCENT,
                     flexDirection: isRTL ? 'row-reverse' : 'row',
                     alignItems: 'center',
-                    gap: 10,
+                    gap: 8,
                   },
                 ]}
               >
