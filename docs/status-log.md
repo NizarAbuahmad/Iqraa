@@ -62,8 +62,13 @@ fix commit `a54cc67` the implementer's mobile run was 9760 pass, 0 fail, 10 skip
 - **A live model's Arabic.** No key was available, so no misconception, reteach or check question was read. The
   tests cannot show that the AI's Arabic is right. **Keep `DIAGNOSE_ENABLED` off** until someone has run the prompt on
   5–6 real Grade 10 maths and chemistry questions with believable tallies and read every output.
-- **The screen in a browser** (phone and desktop, light and dark, RTL, maths options, bar fill direction). Nothing
-  was seen by eye.
+- **The AI card seen with a real model.** The screen was checked in Chromium (react-native-web) against a throwaway
+  Postgres and the built API, with a 12-paper class and a 5-paper class: tally bars, RTL fill direction, maths and
+  true/false options, the small-class line, dark mode, English, no console errors. The AI card, the button, the loading,
+  daily-cap, 429 and 500 states were seen only with **faked** replies (Playwright), so the AI text in those shots is
+  placeholder. Not tried: Android or native, more than 12 papers or 4 objectives. Seen and fixed: the most-chosen wrong
+  option relied on colour alone, so it now carries a «الأكثر اختيارًا» / "Most chosen" text marker. Seen and left: on
+  desktop width the tally stretches the full container.
 - `diagnose.db.test.ts` after the final commit (only its wording changed), `lib/curriculum` test and `verify`, the
   math-verifier test and the e2e smoke test were not run by me; none of them is touched by this change.
 

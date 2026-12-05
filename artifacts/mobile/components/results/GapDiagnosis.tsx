@@ -141,6 +141,7 @@ export function GapDiagnosis({
                       >
                         {displayLtr(b.text)}
                         {b.isKey ? `  ·  ${t('diagKeyMark')}` : ''}
+                        {b.isTop && !b.isKey ? `  ·  ${t('diagTopMark')}` : ''}
                       </Text>
                       <Text style={{ color: colors.mutedForeground, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.micro }}>
                         {b.count}

@@ -3149,6 +3149,7 @@ const translations = {
     diagTopSentenceTf: (n: string, sat: string, chosen: string, key: string) =>
       `${n} من ${sat} اختاروا «${chosen}» والإجابة الصحيحة «${key}»`,
     diagKeyMark: 'الإجابة الصحيحة',
+    diagTopMark: 'الأكثر اختيارًا',
     diagUnanswered: (n: string) => `بلا إجابة: ${n}`,
     diagSmallClass: 'عدد الأوراق قليل لاعتبار هذا نمطًا',
     diagButton: 'شخّص الأخطاء',
@@ -7018,6 +7019,7 @@ const translations = {
     diagTopSentenceTf: (n: string, sat: string, chosen: string, key: string) =>
       `${n} of ${sat} chose "${chosen}" where the answer is "${key}"`,
     diagKeyMark: 'Correct answer',
+    diagTopMark: 'Most chosen',
     diagUnanswered: (n: string) => `${n} left it blank`,
     diagSmallClass: 'Too few papers to call this a pattern',
     diagButton: 'Diagnose the mistakes',
