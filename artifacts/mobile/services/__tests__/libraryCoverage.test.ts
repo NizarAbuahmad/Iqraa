@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
-import { libraryCoverage } from '../libraryCoverage.ts';
+import { gradeCoverage, libraryCoverage } from '../libraryCoverage.ts';
 
 const L1 = { id: 'l1', titleAr: 'أ' };
 const L2 = { id: 'l2', titleAr: 'ب' };
@@ -56,6 +56,30 @@ describe('libraryCoverage', () => {
   });
 });
 
+describe('gradeCoverage', () => {
+  const SUBJECTS = [
+    { subjectId: 'math', lessons: [L1, L2, L3] },
+    { subjectId: 'chem', lessons: [{ id: 'c1' }, { id: 'c2' }] },
+    { subjectId: 'none', lessons: [] },
+  ];
+
+  it('counts empty lessons per subject, worst first, and drops a subject with no lessons', () => {
+    const rows = gradeCoverage(SUBJECTS, [{ lessonId: 'l1', subjectId: 'math' }]);
+    assert.deepEqual(rows, [
+      { subjectId: 'math', total: 3, empty: 2 },
+      { subjectId: 'chem', total: 2, empty: 2 },
+    ]);
+  });
+
+  it('keeps the given order on a tie and puts a fully covered subject last', () => {
+    const rows = gradeCoverage(SUBJECTS, [
+      { lessonId: 'c1', subjectId: 'chem' },
+      { lessonId: 'c2', subjectId: 'chem' },
+    ]);
+    assert.deepEqual(rows.map(r => [r.subjectId, r.empty]), [['math', 3], ['chem', 0]]);
+  });
+});
+
 describe('the library upload screen shows the list', () => {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
   const src = readFileSync(path.join(root, 'app/admin/library.tsx'), 'utf8');
@@ -64,6 +88,10 @@ describe('the library upload screen shows the list', () => {
     assert.match(src, /libraryCoverage\(/);
     assert.match(src, /buildResourceCatalog\(/);
     assert.match(src, /allPremade\(\)/);
+  });
+
+  it('shows the grade summary from the same catalog', () => {
+    assert.match(src, /gradeCoverage\(/);
   });
 
   it('does not call a failed load «nothing filed»', () => {

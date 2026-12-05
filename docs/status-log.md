@@ -10,6 +10,22 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Library upload: a grade-wide coverage summary — 2026-12-05
+
+**What changed.** Below the per-subject «دروس بلا شيء في المكتبة» box on the library upload screen
+(`app/admin/library.tsx`, `system_admin` only) there is now one row per subject of the picked grade — «N من M
+بلا شيء», or «مكتمل (M)» — worst first. Tapping a row picks that subject, so staff can go from "where are the
+gaps in this grade" straight to that subject's empty lessons. It counts from the same catalog as the per-subject
+box (uploads, ready-made sheets, joined by lesson id); `gradeCoverage` in `services/libraryCoverage.ts`. It is
+hidden when the library failed to load, for the same reason as the per-subject box.
+
+**Verified.** `libraryCoverage.test.ts` (per-subject counts, worst first, no-lesson subject dropped, order kept
+on ties); mobile suite 9899 pass / 0 fail; typecheck. Web build with a stubbed API, phone and desktop, light
+and dark, Arabic and English: grade 10 lists 12 subjects (English 100 of 100 empty, Arabic 50 of 50, …).
+
+**Not done.** One grade at a time — there is no all-grades view. It counts lessons with nothing filed, not
+how well each is covered. Staff-only, so no «ما الجديد» entry.
+
 ## Activity tool: a fifth new format — think-pair-share (فكّر – زاوج – شارك) — 2026-12-04
 
 **What changed.** A tenth type, `think-pair-share`, appended to `ACTIVITY_TYPE_IDS`. The
