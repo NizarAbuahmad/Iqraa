@@ -10,6 +10,42 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Grade 1–3 maths: counting wording in the live prompts — 2026-12-05
+
+**Why.** A teacher review of Grade 1, 2, 3, 4 and 7 maths (1,435 cells: lesson plan, worksheet, quiz,
+slides and class activity per lesson; 77% «ممتاز بلا اخطاء», no wrong answers reported) flagged Grade 1
+unit 1 lesson 3 («تمثيل الأعداد ضمن منزلتين»): the worksheet asked «كم آحادًا في عشرة واحدة؟» and the
+quiz stated «عَشَرَةٌ واحِدَةٌ تُساوي عَشَرَةَ آحادٍ», both confusing for a child. Neither string is in the
+repo, so the live model wrote them. The offline bank was fixed for the same slip
+(`earlyG1Ops.test.ts`, «counted nouns read right»).
+
+**What changed.** The Grade 1–3 maths line of the early-grade clause (`firstGrade.ts`, `MATH_WORDING_AR`
+/ `_EN`) now says: after «كم» a singular accusative noun, never a plural; «عشرة واحدة» / «عشرتان», never
+«1 عشرات»; ask about places as the bank and the book do («ما رقم الآحاد في العدد 34؟», «3 عشرات و 4 آحاد:
+ما العدد؟»), numbers in digits; one ten is 10 ones shown with rods and cubes, not an abstract sentence. The
+English line carries it too, because an Arabic evaluation is written from the English clause
+(`buildGenerationPrompt`). Pools: a new key field, `earlyMathWording` (`EARLY_MATH_WORDING_VERSION`,
+`hasEarlyMathWording`), restarts only Grade 1–3 maths pools; Arabic, English, science and other grades keep
+their keys (pinned against keys recorded before the change).
+
+**Verified.** `firstGradePrompts.test.ts` (the rule in all six uses for grades 1–3 in both languages; in the
+live quiz, worksheet and lesson-explanation prompts; absent for Arabic, science, Grade 4 and Grade 10; which
+keys move). API build + suite 3183 pass / 0 fail; monorepo typecheck.
+
+**Not verified.** No live generation was run: whether the model now follows the rule is unmeasured.
+
+**Not done, from the same review.**
+- Grade 1 «التقدير» (unit 2 lesson 6) slides were reported empty, leaning on an outside video. Not reproduced:
+  built offline from the book, it is as thin as «ترتيب الأعداد» (title, outcomes, summary), which the
+  reviewer rated excellent, so the difference is in the live, pooled teaching section or plan for that
+  lesson. Its title is unique in the KB. Needs the stored `lesson-teaching` artifact for
+  `kbl-g1-math-s1-nccd-u2_l6` or a fresh generation.
+- The review's main finding is pictures (number line with arrows, ten frame, fact triangle, hundred chart,
+  shapes, fractions, clock, coins, graphs). Grades 1, 2, 3 and 7 maths have no book figures mapped.
+  Grade 4 has figures for 14 of its 16 flagged lessons (none for «المحيط» and «المساحة»), but a deck shows
+  them as separate «من كتاب الطالب» slides and a paper as a panel or appendix; no generated question or
+  explanation slide carries one unless the teacher attaches it by hand.
+
 ## Sixth activity format: press conference «مؤتمر صحفي» (2026-12-05)
 
 **What:** `press-conference` joins the activity picker (appended; positions are persisted). Groups of about five: two experts, each mastering a different lesson card (`teachCards()`), and three reporters who write a three-rung question ladder (check a fact, ask for understanding, a follow-up that starts from what the expert said). Two rounds, one per expert; reporters write a three-line news report that the expert signs or corrects; the close picks the best follow-up question. It trains asking and listening, which none of the other five speaking formats do. A Socratic seminar was rejected because «نقاش صفي» already covers it.

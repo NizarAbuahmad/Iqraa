@@ -17,7 +17,7 @@ import {
   activityPromptAr, activityPromptEn, lessonPlanPromptAr, lessonPlanPromptEn,
   quizPromptAr, quizPromptEn, worksheetPromptAr, worksheetPromptEn,
 } from "../prompts.ts";
-import { firstGradeClauseAr, isFirstGrade } from "../firstGrade.ts";
+import { firstGradeClauseAr, firstGradeClauseEn, isFirstGrade } from "../firstGrade.ts";
 import { generationKeys } from "../generationKey.ts";
 import { lessonTeachingPromptAr, lessonTeachingPromptEn } from "../lessonTeachingPrompt.ts";
 import { promptSlidesPromptAr, promptSlidesPromptEn } from "../promptSlidesPrompt.ts";
@@ -220,5 +220,58 @@ describe("the Grade 1 clause in the remaining live prompts", () => {
     assert.match(evaluation("grade-1"), /a short one-step story/);
     assert.doesNotMatch(evaluation("grade-1"), /Weight towards application and analysis/);
     assert.match(evaluation("grade-10"), /Weight towards application and analysis/);
+  });
+});
+
+// The 2026-12 teacher review of Grade 1 maths: the live worksheet asked «كم آحادًا في عشرة
+// واحدة؟» (a plural after «كم», and «عشرة» meaning both the number and the place) and the quiz
+// stated «عَشَرَةٌ واحِدَةٌ تُساوي عَشَرَةَ آحادٍ». The offline bank was fixed for the same slip
+// (`earlyG1Ops.test.ts`, «counted nouns read right»); the model is told the bank's phrasing.
+describe("maths wording a child can read (2026-12-05)", () => {
+  const RULE_AR = /بعد «كم» يأتي المعدود مفردًا منصوبًا/;
+  const RULE_EN = /after «كم» the counted noun is singular/;
+  const math = (grade: string) => ({ grade, subject: "الرياضيات", topic: "الآحاد والعشرات" });
+
+  it("is in the Grade 1, 2 and 3 maths clause, in every use and both languages", () => {
+    for (const grade of ["الصف الأول", "الصف الثاني", "الصف الثالث"]) {
+      for (const use of ["plan", "paper", "activity", "classroom", "explain", "visual"] as const) {
+        const ar = firstGradeClauseAr(math(grade), use);
+        assert.match(ar, RULE_AR, `${grade} ${use}`);
+        assert.match(ar, /«كم آحادًا؟» خطأ/, `${grade} ${use}`);
+        assert.match(ar, /ما رقم الآحاد في العدد 34؟/, `${grade} ${use}`);
+        // an Arabic evaluation is written from the English clause (`buildGenerationPrompt`)
+        assert.match(firstGradeClauseEn(math(grade), use), RULE_EN, `${grade} ${use}`);
+      }
+    }
+  });
+
+  it("reaches the live quiz, worksheet and lesson explanation", () => {
+    const g1 = { ...G1_MATH_EN, grade: "الصف الأول", subject: "Mathematics", topic: "الآحاد والعشرات" };
+    assert.match(quizPromptAr(g1), RULE_AR);
+    assert.match(worksheetPromptAr({ ...g1, questionTypes: ["short_answer"] }), RULE_AR);
+    assert.match(lessonTeachingPromptAr(g1), RULE_AR);
+  });
+
+  it("stays out of other subjects and other grades", () => {
+    assert.doesNotMatch(firstGradeClauseAr(G1_ARABIC, "paper"), RULE_AR);
+    assert.doesNotMatch(firstGradeClauseAr({ ...math("الصف الأول"), subject: "العلوم" }, "paper"), RULE_AR);
+    assert.doesNotMatch(quizPromptAr({ ...G1_MATH_EN, grade: "الصف الرابع", subject: "Mathematics" }), RULE_AR);
+    assert.doesNotMatch(quizPromptAr({ ...G1_MATH_EN, grade: "الصف العاشر", subject: "Mathematics" }), RULE_AR);
+  });
+
+  it("restarts only the Grade 1–3 maths pools", () => {
+    const base = { language: "arabic", contextSource: "curriculum" };
+    const g1math = { ...base, grade: "الصف الأول", subject: "Mathematics", topic: "التقدير", lessonId: "kbl-g1-math-s1-nccd-u2_l6" };
+    const g1mathEn = { ...g1math, language: "english", grade: "Grade 1", topic: "Estimation" };
+    const g1arabic = { ...base, grade: "الصف الأول", subject: "اللغة العربية", topic: "حرف الباء (ب)", lessonId: "kbl-g1-arabic-s1-nccd-u1_l6" };
+    const g4math = { ...base, grade: "الصف الرابع", subject: "Mathematics", topic: "التماثل", lessonId: "kbl-g4-math-s1-nccd-u5_l4" };
+    // Keys as they were before this rule.
+    assert.notEqual(generationKeys("worksheet", "m", g1math).strictKey, "17f8c407ba951bf6", "a Grade 1 maths worksheet still reads the old pool");
+    assert.notEqual(generationKeys("lesson-teaching", "m", g1math).strictKey, "953da7a7e3232010", "a Grade 1 maths explanation still reads the old pool");
+    assert.notEqual(generationKeys("worksheet", "m", g1mathEn).strictKey, "8955e953a098411c");
+    assert.equal(generationKeys("worksheet", "m", g1arabic).strictKey, "4d3a2ef3a1d1b17d", "a Grade 1 Arabic key moved");
+    assert.equal(generationKeys("lesson-teaching", "m", g1arabic).strictKey, "566605e305cdcad3", "a Grade 1 Arabic key moved");
+    assert.equal(generationKeys("worksheet", "m", g4math).strictKey, "ff62b8da8956c2e7", "a Grade 4 key moved");
+    assert.equal(generationKeys("lesson-teaching", "m", g4math).strictKey, "17650bf179c8ca4d", "a Grade 4 key moved");
   });
 });
