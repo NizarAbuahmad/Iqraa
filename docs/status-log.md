@@ -10,6 +10,52 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Grade 1–3 maths: counting wording in the live prompts — 2026-12-10
+
+**Why.** A teacher review of Grade 1, 2, 3, 4 and 7 maths (1,435 cells: lesson plan, worksheet, quiz,
+slides and class activity per lesson; 77% «ممتاز بلا اخطاء», no wrong answers reported) flagged Grade 1
+unit 1 lesson 3 («تمثيل الأعداد ضمن منزلتين»): the worksheet asked «كم آحادًا في عشرة واحدة؟» and the
+quiz stated «عَشَرَةٌ واحِدَةٌ تُساوي عَشَرَةَ آحادٍ», both confusing for a child. Neither string is in the
+repo, so the live model wrote them. The offline bank was fixed for the same slip
+(`earlyG1Ops.test.ts`, «counted nouns read right»).
+
+**What changed.** The Grade 1–3 maths line of the early-grade clause (`firstGrade.ts`, `MATH_WORDING_AR`
+/ `_EN`) now says: after «كم» a singular accusative noun, never a plural; «عشرة واحدة» / «عشرتان», never
+«1 عشرات»; ask about places as the bank and the book do («ما رقم الآحاد في العدد 34؟», «3 عشرات و 4 آحاد:
+ما العدد؟»), numbers in digits; one ten is 10 ones shown with rods and cubes, not an abstract sentence. The
+English line carries it too, because an Arabic evaluation is written from the English clause
+(`buildGenerationPrompt`). Pools: a new key field, `earlyMathWording` (`EARLY_MATH_WORDING_VERSION`,
+`hasEarlyMathWording`), restarts only Grade 1–3 maths pools; Arabic, English, science and other grades keep
+their keys (pinned against keys recorded before the change).
+
+**Where it came from.** Written 2026-12-05 as #1616's first commit (`36c586c9`), then left behind when
+that branch grew into the early-figures work. Phase 5 of the figures port
+(`docs/superpowers/plans/2026-12-09-early-figures-port.md`) rescued it onto its own branch off `main`,
+unchanged but for two merges: the import line in `generationKey.ts` (now also imports
+`slideFigureKindsFor`) and the log.
+
+**Verified.** `firstGradePrompts.test.ts` (the rule in all six uses for grades 1–3 in both languages; in the
+live quiz, worksheet and lesson-explanation prompts; absent for Arabic, science, Grade 4 and Grade 10; which
+keys move). On `main` the data-lesson pin `chartFlagOffPins.test.ts` also moves, on purpose: 40 of its 110
+hashes, all of them Grade 1–3 (4 lessons × 10), none of Grades 4–9. Those 40 were re-captured and the file
+header says so. Monorepo typecheck clean; API build + suite 3619 pass.
+
+**Not verified.** No live generation was run: whether the model now follows the rule is unmeasured.
+
+**Not done, from the same review.**
+- Grade 1 «التقدير» (unit 2 lesson 6) slides were reported empty, leaning on an outside video. Not reproduced:
+  built offline from the book, it is as thin as «ترتيب الأعداد» (title, outcomes, summary), which the
+  reviewer rated excellent, so the difference is in the live, pooled teaching section or plan for that
+  lesson. Its title is unique in the KB. Needs the stored `lesson-teaching` artifact for
+  `kbl-g1-math-s1-nccd-u2_l6` or a fresh generation.
+- The review's main finding is pictures (number line with arrows, ten frame, fact triangle, hundred chart,
+  shapes, fractions, clock, coins, graphs). Since this entry was first written the built-in drawings for
+  Grades 1–3 landed (hundred chart, fact triangle, slides, answer view; behind `QUESTION_FIGURES_LIVE`,
+  off by default); clock, coins and fractions did not. Grades 1, 2, 3 and 7 maths have no book figures mapped.
+  Grade 4 has figures for 14 of its 16 flagged lessons (none for «المحيط» and «المساحة»), but a deck shows
+  them as separate «من كتاب الطالب» slides and a paper as a panel or appendix; no generated question or
+  explanation slide carries one unless the teacher attaches it by hand.
+
 ## «مسارك» — a student path for Grades 5–10 — 2026-12-10
 
 **What changed.** Step 5 of the redesign roadmap (spec: `docs/superpowers/specs/2026-12-10-student-path-design.md`, plan: `docs/superpowers/plans/2026-12-10-student-path.md`). A student in Grades 5–10 sees, on «المدرسة», a card «مسارك» that names the lesson the unit is waiting on (the lead lesson, or the unit's title when there is none) and «أنجزت N من M»; the card does not list lessons. The full ordered list of the unit's lessons, each marked done / next / waiting / locked / open, is on the screen the card opens, with a subject switcher. One new read-only API route; no table, no schema change, no migration.
@@ -1845,6 +1891,7 @@ the print dialog); Android; the live `app.iqrra.com` (not loaded from here).
 **Verified:** typecheck; mobile `activityBlueprints` and `whatsNew` tests; API `activityPrompts`, `revision`, `firstGradePrompts` tests (every format still differs from every other; new tests pin the ladder, both expert rounds, the signed report and the forbidden tail).
 
 **Not verified:** a live-model run of the new clause (`AI_LIVE_MODE`), and a look at the screen in a browser. Not shipped: draft PR, no OTA.
+
 
 ## Library upload: a grade-wide coverage summary — 2026-12-05
 
