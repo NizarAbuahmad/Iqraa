@@ -22,6 +22,7 @@
     "./elements": "./src/elements.ts",
     "./practice": "./src/practice.ts",
     "./premade": "./src/premade.ts",
+    "./premade-index": "./src/premadeIndex.ts",
     "./vocabulary": "./src/vocabulary.ts",
     "./englishHub": "./src/englishHub.ts",
     "./englishAudioPlan": "./src/englishAudioPlan.ts",

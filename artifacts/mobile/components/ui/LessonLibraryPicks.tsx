@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { allPremade } from '@workspace/curriculum/premade';
+import { premadeIndex } from '@workspace/curriculum/premade-index';
 import { ICON } from '@/constants/icons';
 import { RADIUS, SPACE, TYPE } from '@/constants/theme';
 import { RESOURCE_KIND_ICON, RESOURCE_KIND_LABEL } from '@/constants/resourceKind';
@@ -70,7 +70,7 @@ export function LessonLibraryPicks({
     if (!gradeId || !lessonId) return { shown: [] as ResourceItem[], total: 0 };
     const catalog = buildResourceCatalog({
       uploaded: uploaded?.gradeId === gradeId ? uploaded.rows : [],
-      premade: allPremade().filter(sheet => sheet.gradeId === gradeId),
+      premade: premadeIndex().filter(sheet => sheet.gradeId === gradeId),
       qr: [],
     });
     return lessonLibraryPicks(catalog, lessonId);

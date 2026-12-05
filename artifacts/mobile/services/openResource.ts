@@ -9,12 +9,12 @@
  * a PDF to print instead — the Library screen's rule, and its code.
  */
 import { router } from 'expo-router';
-import { allPremade } from '@workspace/curriculum/premade';
 import { getSubjectsForGrade, getVisibleGrades } from '@workspace/curriculum';
 import { readPrintStyle } from '@/hooks/usePrintStyle';
 import { openTargetFor } from './classResources';
 import type { HomeworkGameResource, HomeworkMaterialResource } from './homework';
 import { openExternal } from './externalLinks';
+import { loadPremadeSheet } from './premadeContent';
 import { buildWorksheetHTML, exportAsPDF } from './share';
 
 export function openResource(
@@ -63,7 +63,9 @@ export function openResource(
  * No export menu on this path, so it prints in the style last picked in one.
  */
 export async function printPremadeSheet(sheetId: string, title: string, isAr: boolean): Promise<void> {
-  const sheet = allPremade().find(s => s.id === sheetId);
+  // The sheets load on first use (`premadeContent.ts`). A chunk that could not
+  // be fetched prints nothing, as a sheet the manifest lacks always has.
+  const sheet = await loadPremadeSheet(sheetId).catch(() => undefined);
   if (!sheet) return;
   const grade = getVisibleGrades().find(g => g.id === sheet.gradeId);
   const subject = getSubjectsForGrade(sheet.gradeId).find(s => s.id === sheet.subjectId);
