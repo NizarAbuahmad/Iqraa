@@ -10,6 +10,74 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## School managers, part 2: follow-up, the Today card and the join-request push — 2026-12-05
+
+The second of four PRs that let a school's headmaster follow teachers' work (design:
+`docs/superpowers/specs/2026-12-04-school-manager-design.md`; plan:
+`docs/superpowers/plans/2026-12-05-school-manager-pr2-followup.md`). A manager now sees what each teacher put in front
+of students; the manager hears of a new join request. Reviews, «أرسل للمدير», comments and «معتمد» are PR 3; the tour
+and guide are PR 4. **No migration.**
+
+**What was built**
+- `lib/schoolOversight.ts` — every read that crosses teachers, through `systemDb` (`evaluations` and `class_groups`
+  are RLS-protected, so plain `db` would come back quietly short). Each export takes the caller first and answers
+  `null` (the route turns it into **404**, never 403) unless the caller manages that school *now* and the teacher is a
+  member *now* with role `teacher`. Routes in `routes/school.ts`: `GET /school/:id/activity?period=` and
+  `GET /school/:id/teachers/:teacherId?period=` (`week|month|semester`; a stranger gets 404 even with a bad period).
+  Periods (`lib/schoolPeriod.ts`) run from the Sunday / the 1st / 1 Sep or 1 Feb, Amman time, until now.
+- Counts per teacher: exams published or closed (by latest `published_at`), homework posted, materials shared
+  (`share_code` set, by `shared_at`), class resources, teaching plans (counted, never listed), minutes (a total).
+  The teacher screen also lists what reached students (newest 50, **not** filtered by period), and the teacher's
+  classes with grade and subjects.
+- `GET /school/me` gains `waiting: { joinRequests } | null` (null for non-managers).
+- Push: a new join request (the 201, never the 200 for the same pick) notifies the school's current managers —
+  at most once per school per 10 minutes, silent at night, awaited with `pushWithin` before answering
+  (`lib/schoolJoinNotify.ts`, copied from `joinRequestNotify.ts`). The app opens `/manage-school` from it.
+- App: `/manage-school` (join requests with approve/decline, each teacher's week), `/manage-school/activity`
+  (period switcher), `/manage-school/teacher/[id]`; a Today card «مدرستي: طلب انضمام» **only when something waits**
+  (phone: after the lesson-prep board; desktop: above it), and a desktop sidebar row «إدارة المدرسة» with a count badge.
+  Profile «إدارة المدرسة» and «مدرستي» now open `/manage-school`; settings are reached from there.
+- **The screens are not under `/school`**: that path is the students' and parents' «المدرسة» tab and is on
+  `NON_TEACHER_ROUTES` — the same trap PR 1 hit with `/school-settings`.
+- **Two `systemDb` entries**, not the spec's one: `lib/schoolOversight.ts` (the reads) and `lib/schoolJoinNotify.ts`
+  (the managers' push tokens belong to other users and `device_push_tokens` is protected).
+
+**What was verified**
+- `pnpm run typecheck` clean; api-server `pnpm build && pnpm test` 3873 pass, 0 skipped (local Postgres 16);
+  mobile `pnpm test` 10025 tests, 10015 pass, 10 skipped, 0 fail. New suites: `schoolPeriod`, `schoolOversight.db`
+  (privacy: the test plants a student name, a mark, a draft, a private material and every kind of code and asserts on
+  the serialised body for all three periods, with RLS on and off), `schoolJoinPush.db`, `schoolJoinText`,
+  `schoolFollowUp`, plus `systemDbFiles` (both entries pinned) and `mountOrder`.
+- Every task was reviewed (spec and quality) and the whole branch once more; fixes from those reviews are in the
+  history (un-exported helpers, 404 before the period is parsed, a burst of join requests, a stale sidebar badge,
+  loading/error states with a way back).
+- In a browser (web build, local API, throwaway database), Arabic UI: the manager's overview, activity and teacher
+  screens on phone (light, dark) and desktop; the Today card on phone and desktop; the sidebar badge; approving a
+  request clears the request, the card and the teacher joins the list.
+
+**What was not**
+- Not checked on an Android device; not in English or LTR; the sidebar row's active highlight never shows (the
+  sidebar is mounted only by the tabs layout and `/manage-school` is outside it, so a desktop manager on those
+  screens sees no sidebar).
+- No «ما الجديد» entry, by ruling: only managers see anything, each is named by the platform admin, and teachers are
+  told of the feature with reviews in PR 3.
+- **The 10-minute window can be bypassed** by one teacher who withdraws and re-requests in a loop (the count sees only
+  rows that still exist). `lib/joinRequestNotify.ts` has the same hole; closing it needs a stored last-push time, i.e.
+  a migration. The burst test (three teachers at once, one push) also passes on the old logic — the race it guards
+  could not be reproduced.
+- **A teacher's email does reach a manager** through PR 1's routes (`GET /school/:id/requests` and `/teachers`, and
+  the request row falls back to the email when the name is blank). The "never an email" rule holds for the two new
+  routes only.
+- A homework or class-resource row takes its subject from the class's single legacy `subject_id`, so a maths +
+  chemistry class can label a chemistry homework «الرياضيات». Archived exams still count and are listed, archived
+  homework is left out. Dates in "what reached students" carry no year. Class names ignore the UI language.
+- No index on `class_resources.teacher_id` or `saved_materials.user_id`: those two counts scan the table (fine at a
+  school's size; revisit if it is slow).
+- `/school/me` is read on every focus of Today for every teacher (desktop twice); a teacher with no school gets null.
+- The activity screen's teacher cards are not tappable (the overview's are); published items are not tappable until
+  PR 3 (opening one is what freezes a copy).
+- Parked review nits are in the SDD ledger of the session, not here.
+
 ## School managers, part 1: a school code, join requests, and the manager's settings — 2026-12-04
 
 The first of four PRs that let a school's headmaster follow and review teachers' work. This one only builds
