@@ -58,3 +58,34 @@ export function libraryCoverage<L extends CoverageLesson>(
   const rows = lessons.map(lesson => ({ lesson, count: counts.get(lesson.id) ?? 0 }));
   return { rows, empty: rows.filter(r => r.count === 0).map(r => r.lesson), subjectWide };
 }
+
+export interface SubjectCoverage {
+  subjectId: string;
+  /** Lessons of the subject. */
+  total: number;
+  /** Lessons with nothing filed under them. */
+  empty: number;
+}
+
+/**
+ * One line per subject of a grade, for the staff summary: how many of its
+ * lessons have nothing in the library. `items` is the grade's whole catalog;
+ * a subject with no lessons is left out, since there is nothing to fill. Worst
+ * first (most empty lessons), ties in the order given, so the list opens on
+ * where an upload reaches the most lessons.
+ */
+export function gradeCoverage<L extends CoverageLesson>(
+  subjects: ReadonlyArray<{ subjectId: string; lessons: readonly L[] }>,
+  items: ReadonlyArray<{ lessonId?: string | null; subjectId?: string | null }>,
+): SubjectCoverage[] {
+  return subjects
+    .filter(s => s.lessons.length > 0)
+    .map((s, order) => ({
+      order,
+      subjectId: s.subjectId,
+      total: s.lessons.length,
+      empty: libraryCoverage(s.lessons, items, s.subjectId).empty.length,
+    }))
+    .sort((a, b) => b.empty - a.empty || a.order - b.order)
+    .map(({ subjectId, total, empty }) => ({ subjectId, total, empty }));
+}
