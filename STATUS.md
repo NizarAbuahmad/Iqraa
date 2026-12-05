@@ -21,10 +21,13 @@ math answer keys (`artifacts/math-verifier`), RTL/Arabic-first UX.
 
 Checked 2026-10-22:
 
-- **API** `iqraa-api` (Cloud Run, europe-west1, project `iqraa-auth-507315`): commit `3f2a969` (instant
-  feedback, #1558, with migration `0032`), deployed by Deploy run 1039 on 2026-11-26, whose «Verify the deployed
-  commit» step passed. Not read from `/api/healthz/version` by hand this time (the host was not reachable from the
-  session that wrote this); the revision name and the traffic split were not read.
+- **API** `iqraa-api` (Cloud Run, europe-west1, project `iqraa-auth-507315`): commit `1f4dac8` (peer teaching
+  and think-pair-share activities, #1599), deployed by Deploy run 1069 on 2026-12-04, whose «Verify the deployed
+  commit» step passed. Not read from `/api/healthz/version` by hand (the host was not reachable from the session
+  that wrote this); the revision name and the traffic split were not read. **The web is NOT deploying:** the
+  `iqraa-web` job of runs 1068 (#1597) and 1069 failed («Pages only supports files up to 25 MiB in size», five
+  attempts each), so `app.iqrra.com` stays on the commit before #1597 while the API moves on. Every web deploy
+  fails the same way until the main web JS bundle shrinks (24.7 MiB in a local build hours before #1597).
 - **Site assistant «اسأل إقرأ»** (checked 2026-10-26 by command): `POST /api/site/ask` is live
   and the widget is on `www.iqrra.com` (`Site_Iqra`). The three starter questions are answered from
   fixed answers (`source: "curated"`); anything else goes to the AI path, capped by
@@ -67,9 +70,10 @@ Checked 2026-10-22:
   and two on 2026-11-14, submitted to Play (submit runs 2–3). Which version is on users' phones is not
   known from here: a phone still on 1.5.0 gets no OTA from `main`, whose runtime is 1.6.0 (CLAUDE.md,
   «`app.json`'s `version` is the OTA compatibility key»). OTAs reach the `production` channel only when
-  published by hand (`mobile-update.yml`, `branch=production`); the latest is from `c54bd9d` (with
-  «أكاديمية إقرأ» #1583, the font fix #1584 and the lesson's library resources #1586), published by run 1255 on
-  2026-12-04; its log reads «Branch production», «Runtime version 1.6.0». `preview` is published by every merge to
+  published by hand (`mobile-update.yml`, `branch=production`); the latest is from `3b73416` (taps
+  tracked on the library picks under a finished material, #1605, after #1604, the math-practice fix #1593 and
+  homework instant feedback #1594), published by run 1267 on 2026-12-04; its log reads «Branch production», «Runtime
+  version 1.6.0». `preview` is published by every merge to
   `main` on its own.
 - **The AI chat «اسأل إقرأ» is hidden** (`IQRA_CHAT_ENABLED = false` in
   `artifacts/mobile/services/features.ts`, #1535): on the web since deploy run 1022 and on 1.6.0 phones since
