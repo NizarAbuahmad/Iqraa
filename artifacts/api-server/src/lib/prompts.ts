@@ -15,6 +15,7 @@
 import {
   lessonKindClauseAr, lessonKindClauseEn, usesWorkedExample, worksheetKindRuleAr, worksheetKindRuleEn,
 } from "./lessonKinds.ts";
+import { isLessonBlendId } from "@workspace/lesson-style";
 import { QUIZ_TYPE_ORDER, type QuizType } from "./generationShape.ts";
 import { coverageClauseAr, coverageClauseEn } from "./coverage.ts";
 import { revisionClauseAr, revisionClauseEn } from "./revision.ts";
@@ -211,6 +212,18 @@ const LESSON_STYLE_RULES_AR: Record<string, string> = {
 - "guidedPractice": نقد متبادل بين المجموعات (تبادل الألواح، نقطة قوة وسؤال حقيقي، ثم ردّ أمام الصف) — لا حل نموذجي من المعلم.
 - "independentPractice": مساءلة فردية **بعد** العمل الجماعي: ورقة قصيرة يجيب عنها كل طالب وحده وتغطي البطاقات الأربع كلها.
 ممنوع تمامًا: أي عبارة تمنع النقاش بين الطلبة («المناقشة بين الطلبة مؤجّلة») — فهي تناقض الأسلوب الذي بُنيت عليه الحصة.`,
+  "discover-consolidate": `أسلوب مركّب: استقصاء ثم تثبيت مباشر. تسير الحصة بهذا التسلسل ولا تحيد عنه:
+- "mainActivity": استقصاء. اطرح سؤال التحقيق دون إعطاء القاعدة، ويستكشف الطلبة أمثلة أو بيانات في مجموعات صغيرة ويكتبون **تخمينهم** للقاعدة.
+- "guidedPractice": من التخمين إلى القاعدة. اضغط على التخمينات («ما دليلك؟»)، وقدّم حالة تكسر تخمينًا شائعًا، ثم اكتب الصياغة التي استقر عليها الصف وسمِّ المصطلح، ثم حُلَّ مع الطلبة مثالًا واحدًا يوجّهون كل خطوة فيه.
+- "independentPractice": تدريب فردي صامت على تمارين محددة بعد أن سُمّيت القاعدة («أنت تفعل»)، دون اكتشاف جديد.
+- "assessment": بعد التسمية — صحة التطبيق وسلامة الخطوات.
+ممنوع: أن تبدأ الحصة بتعريف القاعدة أو باسم المصطلح. وممنوع ذكر بطاقات مهام أو ألواح مجموعات أو نقد متبادل بين المجموعات.`,
+  "teach-collaborate": `أسلوب مركّب: شرح مباشر ثم تعلّم تعاوني. تسير الحصة بهذا التسلسل ولا تحيد عنه:
+- "mainActivity": شرح مباشر بأمثلة محلولة كاملة («أنا أفعل»)، ولا ينفّذ الطلبة المهمة التعاونية (بطاقات المهام الأربع) بعد.
+- "guidedPractice": تعلّم تعاوني في مجموعات 3-4: أربع بطاقات مهام **مختلفة** حول ما شُرح للتو، بطاقة لكل فرد، يشرح كل فرد بطاقته لمجموعته، وتكتب المجموعة إجابة واحدة كاملة على لوح، ثم تتبادل كل مجموعتين لوحيهما وتكتبان نقطة قوة وسؤالًا حقيقيًا. دورك إدارة الحوار لا تقديم الإجابة.
+- "independentPractice": مساءلة فردية **بعد** العمل الجماعي: ورقة قصيرة يجيب عنها كل طالب وحده وتغطي البطاقات الأربع كلها.
+- "assessment": يُقيَّم الفرد الذي سُحب رقمه، لا أفضل أفراد المجموعة.
+ممنوع: أي عبارة تمنع النقاش بين الطلبة في "guidedPractice"، وممنوع إخفاء القاعدة عنهم — القاعدة تُشرح أولًا في هذا الأسلوب.`,
 };
 
 const LESSON_STYLE_RULES_EN: Record<string, string> = {
@@ -227,16 +240,31 @@ Forbidden: opening the lesson by stating the rule or naming the term.`,
 - "guidedPractice": group-to-group critique (swap boards, one genuine strength and one genuine question, then answer in front of the class) — not a teacher-modelled solution.
 - "independentPractice": individual accountability AFTER the group work: a short sheet each student answers alone covering all four cards.
 Strictly forbidden: any clause banning peer discussion ("peer discussion is not permitted") — it contradicts the style the lesson was built on.`,
+  "discover-consolidate": `Blended style: inquiry, then direct consolidation. The lesson runs in this order and does not depart from it:
+- "mainActivity": inquiry. Pose the investigation question WITHOUT giving the rule; students explore examples or data in small groups and write their **conjecture** of the rule.
+- "guidedPractice": from conjecture to rule. Press on the conjectures ("What is your evidence?"), offer a case built to break a common one, then write up the wording the class settled on and name the term, then work one shared example with students directing each step.
+- "independentPractice": silent individual practice on assigned exercises after the rule has been named ("you do"), with no new discovery.
+- "assessment": after the naming — correct application and sound steps.
+Forbidden: opening the lesson by stating the rule or naming the term. Also forbidden: task cards, group boards or group-to-group critique.`,
+  "teach-collaborate": `Blended style: direct instruction, then collaborative learning. The lesson runs in this order and does not depart from it:
+- "mainActivity": direct instruction with fully worked examples ("I do"); students do not do the collaborative task (the four task cards) yet.
+- "guidedPractice": collaborative learning in groups of 3-4: four **different** task cards on what was just taught, one per member; each member teaches their card to the group; the group writes one complete answer on a board; then groups swap boards in pairs and write one strength and one genuine question. Your job is to run the exchange, not to supply the answer.
+- "independentPractice": Individual accountability **after** the group work: a short sheet each student answers alone, covering all four cards.
+- "assessment": grade the student whose number was drawn, not the group's strongest member.
+Forbidden: any phrase that bans discussion between students in "guidedPractice", and hiding the rule from them — in this style the rule is taught first.`,
 };
 
 function lessonStyleKey(b: any): string {
   const st = b.teachingStyle;
-  return st === "inquiry" || st === "collaborative" ? st : "direct";
+  return st === "inquiry" || st === "collaborative" || isLessonBlendId(st) ? st : "direct";
 }
 
 export function lessonStyleClauseAr(b: any): string {
   const key = lessonStyleKey(b);
-  const label: Record<string, string> = { direct: "مباشر", inquiry: "استقصائي", collaborative: "تعاوني" };
+  const label: Record<string, string> = {
+    direct: "مباشر", inquiry: "استقصائي", collaborative: "تعاوني",
+    "discover-consolidate": "استقصاء ثم تثبيت مباشر", "teach-collaborate": "شرح مباشر ثم تعلّم تعاوني",
+  };
   return `أسلوب التدريس: ${label[key]}
 بنية هذا الأسلوب — التزم بها في كل حقول الخطة، لا في "mainActivity" وحده:
 ${LESSON_STYLE_RULES_AR[key]}`;
@@ -244,7 +272,8 @@ ${LESSON_STYLE_RULES_AR[key]}`;
 
 export function lessonStyleClauseEn(b: any): string {
   const key = lessonStyleKey(b);
-  return `Teaching style: ${key}
+  const name = isLessonBlendId(key) ? { "discover-consolidate": "inquiry, then direct consolidation", "teach-collaborate": "direct instruction, then collaborative learning" }[key] : key;
+  return `Teaching style: ${name}
 The structure this style requires — follow it across EVERY field of the plan, not just "mainActivity":
 ${LESSON_STYLE_RULES_EN[key]}`;
 }

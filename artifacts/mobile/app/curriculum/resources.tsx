@@ -62,7 +62,8 @@ import {
   type ResourceItem,
   type Shelf,
 } from '@/services/resourceCatalog';
-import { allPremade } from '@workspace/curriculum/premade';
+import { allPremade, premadeLoaded } from '@workspace/curriculum/premade';
+import { usePremadeReady, premadeOrEmpty } from '@/services/usePremadeReady';
 import { getSubjectsForGrade, getVisibleGrades } from '@workspace/curriculum';
 import { ENGLISH_HUB_GRADES } from '@workspace/curriculum/englishHub';
 import type { TranslationKey } from '@/services/i18n';
@@ -108,6 +109,7 @@ const BRAND_TILE = {
 /** The frozen sheets by id, built once: every printable row looks its sheet up. */
 let premadeById: Map<string, ReturnType<typeof allPremade>[number]> | null = null;
 function premadeSheet(id: string) {
+  if (!premadeLoaded()) return undefined;
   premadeById ??= new Map(allPremade().map(sheet => [sheet.id, sheet]));
   return premadeById.get(id);
 }
@@ -542,14 +544,15 @@ export function LibraryScreen({ asTab = false }: { asTab?: boolean }) {
   const uploadsFailed = !haveUploads && failedGrade === grade;
   const uploadsLoading = !haveUploads && !uploadsFailed;
 
+  const premadeReady = usePremadeReady();
   const allItems = useMemo(
     () =>
       buildResourceCatalog({
         uploaded: uploadedRows,
-        premade: allPremade().filter(sheet => sheet.gradeId === grade),
+        premade: premadeOrEmpty(premadeReady, allPremade).filter(sheet => sheet.gradeId === grade),
         qr: qrResourcesForGrade(grade),
       }),
-    [grade, uploadedRows],
+    [grade, uploadedRows, premadeReady],
   );
 
   const inGrade = useMemo(() => filterResources(allItems, { gradeId: grade }), [allItems, grade]);
@@ -704,6 +707,14 @@ export function LibraryScreen({ asTab = false }: { asTab?: boolean }) {
       ? [{
           key: 'quran', icon: 'book-outline' as const, title: t('quranTitle'), desc: t('quranEntryHint'), ...cornerTile('quran'),
           go: () => router.push('/curriculum/quran' as never),
+        }]
+      : []),
+    // «ركن المهارات»: routines a teacher runs in class, so the tile is a teacher's.
+    // The route itself is open to every role by the /curriculum prefix (nothing in it is private).
+    ...(isTeacher
+      ? [{
+          key: 'skills', icon: 'bulb-outline' as const, title: t('skillsTitle'), desc: t('skillsEntryHint'), ...cornerTile('skills'),
+          go: () => router.push('/curriculum/skills' as never),
         }]
       : []),
     ...(isStudent || isParent
