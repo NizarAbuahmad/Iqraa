@@ -10,6 +10,76 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## The whole-student report: the PDF (PR 3 of 3) — 2026-12-04
+
+PR 3 of `docs/superpowers/specs/2026-12-04-student-report-design.md` (plan:
+`docs/superpowers/plans/2026-12-04-student-report.md`), on top of PRs 1 and 2. Teacher-only.
+
+**What changed.**
+- `buildStudentReportHTML(report, { className }, isAr, dateLabel, style?)` in
+  `artifacts/mobile/services/exportHtml.ts`: the three lenses in order (التحصيل, الإتقان, المهارات), every
+  skill row printed with «لم يُقيَّم بعد» when unrated, «غير كافٍ» / «أدلة غير كافية» instead of 0%, a teacher
+  override printed with what the evidence says, marks as «١٤ من ٢٠ · ٧٠٪» (never a slash), no overall
+  number, every name and the note escaped, no `row-reverse`. The Arabic lesson title is wrapped in `<bdi>`
+  and the note text sits in a `dir="auto"` box, so an English (LTR) report does not reorder around them.
+- «تصدير PDF» / "Export PDF" on the student page, under the semester chips
+  (`components/studentReport/StudentReportSections.tsx`, new `onExport` prop; the handler is in
+  `app/classes/[id]/student/[studentId].tsx`). Shown only once the selected semester's report has loaded;
+  busy while printing (`aria-busy`, a spinner, and a ref guard so a second tap cannot print twice); a
+  rejection shows «تعذّر تصدير التقرير. حاول مرة أخرى.» under it, cleared when another semester loads. It prints in the app language, with the
+  class name, student and semester taken from the loaded report and dates through `formatListDate`. File
+  name: `exportFilename("<student> - <class> - <semester>")`, e.g. «سلمى أحمد - العاشر أ - الفصل الأول.pdf» —
+  on the web only: on Android/iOS `exportAsPDF` passes it as the share sheet's title, and the temp file
+  `printToFileAsync` writes keeps a random name.
+- The PDF prints what the server holds: the export waits for any rating or note save still in flight and
+  prints the lanes' confirmed values (`withConfirmed` in `services/studentReportView.ts`), so a save that
+  fails cannot leave the paper disagreeing with the record. If a load (another semester, a retry) or leaving
+  the page replaces the screen during that wait, nothing is printed and no error is shown.
+- The PDF prints the SAVED note. While the report-note draft differs from it, a hint sits beside the button:
+  «احفظ الملاحظة أولًا لتظهر في التقرير» / "Save the note first to include it".
+- «ما الجديد»: the PDF clause is back in `whatsNewStudentReportBody`, both languages (PR 2 had taken it out).
+
+**Verified (run for real in this container, 2026-12-04).**
+- `pnpm run typecheck`: clean (libs, api-server, mobile, scripts).
+- Focused mobile tests (`studentReportExport`, `studentReportView`, `whatsNew`, `i18n`, `i18nTerminology`,
+  `ariaState`, `cornerTheme`, `designScale`, `iconSystem`, `statusBar`, `typeScale`, `tourTargets`,
+  `generatorScreens`): 268 of 268 pass. `i18nTerminology` caught «أولاً» in the first draft of the hint; it
+  says «أولًا».
+- `artifacts/mobile` `pnpm test`: 9909 tests, 9899 pass, 0 fail, 10 skipped, exit 0.
+- Not run for this PR: api-server tests, `lib/db`, `lib/curriculum`, math-verifier (no file of theirs
+  changed; the api-server was built and started only to serve the browser check below).
+- The builder (Task 12) was rendered to A4 PDFs in Chromium and the pages were looked at: Arabic, English,
+  and the ink-saving style.
+- The button, in `pnpm run dev:mobile:web` (Chrome via Playwright, 420 px wide) against a local API
+  (`AI_LIVE_MODE=false`) and a throwaway Postgres with a class, a student, one rated skill and a saved note:
+  the button shows under the chips in Arabic (RTL, light) and English (LTR, dark); typing into the note shows
+  the hint; a tap downloads one PDF named «سلمى أحمد - العاشر أ - الفصل الأول.pdf» (English: «… - Semester
+  1.pdf»), `aria-busy` is `true` while it prints and a second tap in that time downloads nothing. Both PDFs
+  were opened (rendered to PNG) and read: the three lenses in order, «لم يُقيَّم بعد» on the four unrated
+  skills, «متمكّن» on the rated one, the untrackable-homework line, and the SAVED note without the unsaved
+  draft text; one A4 page, nothing cut off.
+
+**Not verified.**
+- Marks, lessons and a teacher override in a real exported PDF: the local student had no marked papers, so
+  those sections printed their empty lines (they are covered by `studentReportExport.test.ts` and by the
+  Task 12 Chromium renders of fixture data, not by a live report).
+- The failure message (no export was made to fail), and the print-dialog fallback when direct capture throws.
+- Android and iOS: `Print.printToFileAsync` and the share sheet were not run; nothing on a device.
+- Safari / iOS web (`navigator.share` path in `saveBlob`).
+
+**Known limits.**
+- The English report prints Arabic lesson titles: the API sends `titleAr` only.
+- The header and footer are the generic print chrome («مساعد التدريس الذكي» and a blank «المدرسة» line).
+  Worth revisiting before a report is sent to parents.
+- The PDF prints the saved note only (the hint says so), never an unsaved draft.
+- Ratings and notes carry no school year (inherited from PR 1): semester 1 of next year reads the same rows.
+- The note is one bidi paragraph whose direction and alignment follow its first letter (`dir="auto"` with
+  `text-align:start`, since the body sets an explicit side), so an Arabic note in the English report sits on
+  the right. A note mixing scripts («… بثقة. Uses x² well.») puts its full stops where the bidi algorithm
+  does, as on screen. The `text-align:start` change is covered by a test but was not re-rendered to a PDF.
+- Before phase 2 (sending to parents): a native speaker's read of the level wording, and the privacy-policy
+  update, still stand.
+
 ## Combined teaching styles — 2026-12-04
 
 The lesson-plan tool let a teacher pick exactly one teaching style. A teacher can now tick two, in the two ways
