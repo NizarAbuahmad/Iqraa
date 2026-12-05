@@ -10,6 +10,52 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Web bundle back under Cloudflare Pages' 25 MiB — 2026-12-05
+
+**Why.** The `iqraa-web` job of Deploy runs 1068 (#1597) and 1069 failed five times each with «Pages
+only supports files up to 25 MiB in size», so `app.iqrra.com` stayed on the commit before #1597 while the
+API moved on. Measured: the entry bundle (`_expo/static/js/web/entry-*.js`) was **25.05 MiB** (26,275,568
+bytes) on `main` at `5941d25`; no other file in `dist/` is over 1.3 MiB.
+
+**Root cause.** Expo emits one entry bundle, and `lib/curriculum/src/data/premade_worksheets.json` (the
+ready-made sheets, **3.25 MiB** as one module, the largest single module in it) was imported statically by
+`premade.ts`, which six screens read. Next largest, for scale: `services/i18n.ts` 1.0 MiB and
+`services/appHelp.ts` 0.8 MiB (source, counted from the source map), `g10_sources.json` 0.6 MiB, the
+glossary, book-lesson map and book-pages JSON 0.2–0.3 MiB each. No single other module is worth the risk of
+making async.
+
+**What changed.**
+- `premade.ts` reaches the JSON with `import('./premadeData.ts')` (a one-line module that holds the static
+  JSON import; Metro rejects the `with { type: 'json' }` argument on a dynamic import, Node needs it).
+  Metro splits it into its own 3.25 MiB chunk on web; on native it stays in the bundle. New
+  `loadPremade()` / `premadeLoaded()`; `allPremade()`, `premadeForLesson()`, `premadeForGradeSubject()` stay
+  synchronous but **throw before the load**, never return `[]` — an empty library looks like a working
+  screen with nothing in it.
+- Callers: `services/usePremadeReady.ts` (hook + `premadeOrEmpty`) for the four catalog builders
+  (`LessonLibraryPicks`, `LibraryPickerSheet`, admin `library.tsx`, `curriculum/resources.tsx`: the
+  catalog rebuilds when the chunk arrives; if it never does the sheets are simply absent, as a failed
+  upload load already shows sheets without uploads). `printPremadeSheet` and `workspace/view.tsx` await
+  `loadPremade()`; a failed chunk shows the same «not found» as an unknown id.
+- Guard: `artifacts/mobile/scripts/check-web-bundle-size.mjs` fails when any file in `dist/` is over 23 MiB.
+  It runs in `e2e.yml` right after `build:web` (every PR, a required check) and in `deploy.yml` before the
+  upload, so the failure is explained once instead of five wrangler retries.
+
+**Result (local build, same command as Deploy but `DEMO_MODE=true`).** Entry 25.05 → **21.81 MiB**; new
+`premadeData-*.js` chunk 3.25 MiB. The guard passes at 23 and fails at 20 (checked).
+
+**Verified.** `pnpm run typecheck`; `lib/curriculum` tests (939 pass; a test pins that `premade.ts` has no
+static import of the data); mobile `pnpm test` (the `libraryCoverage` source check now expects
+`premadeOrEmpty(premadeReady, allPremade)`). A built web app served statically loads to onboarding with no
+page errors and fetches the `premadeData` chunk.
+
+**Not verified.** The Playwright e2e smoke test was not run (it needs a throwaway Postgres); nobody opened
+the library screens signed in, so the first-paint flash (catalog without sheets for an instant on a cold
+open) and the three screens' behaviour with the chunk are read from code and unit tests only. The real
+Deploy has not run: the first merge to `main` shows whether Pages accepts it.
+
+**Known limits.** Headroom is 3.2 MiB under Pages' limit and 1.2 MiB under the guard — the aim of ≤ 20 MiB
+was not reached without making `i18n.ts` / `appHelp.ts` / the curriculum JSON async, which touches far more
+callers. The next PR that adds ~1 MiB of eager data trips the guard; lazy-load it the same way.
 ## The whole-student report: the PDF (PR 3 of 3) — 2026-12-04
 
 PR 3 of `docs/superpowers/specs/2026-12-04-student-report-design.md` (plan:
