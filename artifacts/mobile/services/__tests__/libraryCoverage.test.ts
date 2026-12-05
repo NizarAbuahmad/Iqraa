@@ -63,7 +63,7 @@ describe('the library upload screen shows the list', () => {
   it('counts from the same catalog a teacher sees, sheets included', () => {
     assert.match(src, /libraryCoverage\(/);
     assert.match(src, /buildResourceCatalog\(/);
-    assert.match(src, /allPremade\(\)/);
+    assert.match(src, /premadeIndex\(\)/);
   });
 
   it('does not call a failed load «nothing filed»', () => {

@@ -24,6 +24,11 @@
  *
  *   import { premadeForLesson } from '@workspace/curriculum/premade';
  *
+ * …but not from app code, for a value: that puts ~3.4 MB in the web entry
+ * file, which Cloudflare Pages caps at 25 MiB. The app lists sheets from
+ * `premadeIndex.ts` and loads one with `loadPremadeSheet` (a dynamic import of
+ * this module). Scripts and tests may import it directly.
+ *
  * `PremadeWorksheetContent` mirrors `WorksheetOutput`
  * (`artifacts/mobile/services/ai/AIService.ts`) structurally, because `lib/`
  * may not import from `artifacts/`. That duplication is load-bearing — the

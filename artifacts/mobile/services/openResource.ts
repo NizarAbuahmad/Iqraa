@@ -9,7 +9,7 @@
  * a PDF to print instead — the Library screen's rule, and its code.
  */
 import { router } from 'expo-router';
-import { allPremade } from '@workspace/curriculum/premade';
+import { loadPremadeSheet } from '@workspace/curriculum/premade-index';
 import { getSubjectsForGrade, getVisibleGrades } from '@workspace/curriculum';
 import { readPrintStyle } from '@/hooks/usePrintStyle';
 import { openTargetFor } from './classResources';
@@ -63,7 +63,7 @@ export function openResource(
  * No export menu on this path, so it prints in the style last picked in one.
  */
 export async function printPremadeSheet(sheetId: string, title: string, isAr: boolean): Promise<void> {
-  const sheet = allPremade().find(s => s.id === sheetId);
+  const sheet = await loadPremadeSheet(sheetId);
   if (!sheet) return;
   const grade = getVisibleGrades().find(g => g.id === sheet.gradeId);
   const subject = getSubjectsForGrade(sheet.gradeId).find(s => s.id === sheet.subjectId);

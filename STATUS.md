@@ -26,8 +26,10 @@ Checked 2026-10-22:
   commit» step passed. Not read from `/api/healthz/version` by hand (the host was not reachable from the session
   that wrote this); the revision name and the traffic split were not read. **The web is NOT deploying:** the
   `iqraa-web` job of runs 1068 (#1597) and 1069 failed («Pages only supports files up to 25 MiB in size», five
-  attempts each), so `app.iqrra.com` stays on the commit before #1597 while the API moves on. Every web deploy
-  fails the same way until the main web JS bundle shrinks (24.7 MiB in a local build hours before #1597).
+  attempts each), so `app.iqrra.com` stays on the commit before #1597 while the API moves on. The entry file was
+  26.3 MB (25.06 MiB). The fix moves the pre-made sheets' questions (3.4 MB) into a chunk loaded on demand
+  («Web bundle back under Cloudflare's 25 MiB» in the log): 22.0 MiB in a local build on 2026-12-05. Whether
+  the web deployed again is the `iqraa-web` job of that merge's Deploy run — read it, do not assume it.
 - **Site assistant «اسأل إقرأ»** (checked 2026-10-26 by command): `POST /api/site/ask` is live
   and the widget is on `www.iqrra.com` (`Site_Iqra`). The three starter questions are answered from
   fixed answers (`source: "curated"`); anything else goes to the AI path, capped by

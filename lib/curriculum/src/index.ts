@@ -31,4 +31,5 @@ export * from './bookFigureBase.ts';
 // import '@workspace/curriculum/passages'.
 // `premade.ts` is NOT re-exported either, for the same reason: it holds whole
 // worksheets, not metadata about them, and grows a sheet at a time with the
-// curriculum. The resources tab imports '@workspace/curriculum/premade'.
+// curriculum. The app lists sheets from '@workspace/curriculum/premade-index'
+// and loads one's questions lazily from there (loadPremadeSheet).

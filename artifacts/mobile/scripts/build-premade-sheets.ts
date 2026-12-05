@@ -70,6 +70,7 @@ import type {
   PremadeLevel,
   PremadeWorksheet,
 } from '@workspace/curriculum/premade';
+import { summarizePremade } from '@workspace/curriculum/premade-index';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const WORKSPACE_ROOT = join(HERE, '../../..');
@@ -77,6 +78,8 @@ const MANIFEST_PATH = join(
   WORKSPACE_ROOT,
   'lib/curriculum/src/data/premade_worksheets.json',
 );
+// What the library screens list, without the questions (see premadeIndex.ts).
+const INDEX_PATH = join(WORKSPACE_ROOT, 'lib/curriculum/src/data/premade_index.json');
 
 const LEVELS: readonly PremadeLevel[] = ['easy', 'medium', 'hard'];
 
@@ -335,6 +338,7 @@ function writeManifest(manifest: Manifest, produced: PremadeWorksheet[]): void {
     .filter(sheet => !HELD_BACK[sheet.lessonId])
     .sort((a, b) => a.id.localeCompare(b.id));
   writeFileSync(MANIFEST_PATH, `${JSON.stringify({ ...manifest, sheets }, null, 2)}\n`, 'utf8');
+  writeFileSync(INDEX_PATH, `${JSON.stringify({ sheets: sheets.map(summarizePremade) }, null, 2)}\n`, 'utf8');
 }
 
 async function main(): Promise<void> {
