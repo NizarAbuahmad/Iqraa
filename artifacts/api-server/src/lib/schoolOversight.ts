@@ -5,8 +5,9 @@
  * NOW (and, per teacher, the teacher is a member NOW). Nothing is cached: a teacher who
  * leaves or a manager who is removed stops at once.
  *
- * What it returns: counts and dates; titles of what reached students; the teacher's
- * classes without their students. Never a student, a mark, a draft, a share or join
+ * What it returns: counts per teacher, and the teacher's classes' grades and subjects
+ * without their students. (Later follow-up reads in this file may add titles and dates
+ * of what reached students.) Never a student, a mark, a draft, a share or join
  * code, or an email (§2's table) — routes/__tests__/schoolOversight.db.test.ts asserts
  * on the serialised body. "Reached students": an exam published or closed (never a
  * draft); a homework not archived; a saved material while its share link is live; a
@@ -48,7 +49,7 @@ const count = () => sql<number>`count(*)::int`;
 const PUBLISHED = ["published", "closed"] as const;
 
 /** The school's teachers now (role teacher, users.school_id), by name, with who manages. */
-export async function teachersOf(schoolId: string) {
+async function teachersOf(schoolId: string) {
   const rows = await db
     .select({ id: users.id, firstName: users.firstName, lastName: users.lastName, staff: schoolStaff.userId })
     .from(users)
@@ -59,7 +60,7 @@ export async function teachersOf(schoolId: string) {
 }
 
 /** Live classes of these teachers: name, grade, subjects — never students or the class code. */
-export async function liveClassesOf(ids: string[]) {
+async function liveClassesOf(ids: string[]) {
   if (ids.length === 0) return [];
   const rows = await db
     .select({
@@ -76,7 +77,7 @@ export async function liveClassesOf(ids: string[]) {
 }
 
 /** What each teacher put in front of students since the window's start. */
-export async function countsFor(ids: string[], win: PeriodWindow): Promise<Map<string, ActivityCounts>> {
+async function countsFor(ids: string[], win: PeriodWindow): Promise<Map<string, ActivityCounts>> {
   const out = new Map(ids.map(id => [id, zero()]));
   if (ids.length === 0) return out;
   const [exams, hw, shared, resources, plans, minutes] = await Promise.all([

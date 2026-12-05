@@ -143,6 +143,18 @@ describeDb("a manager follows up their school's teachers", () => {
     assert.equal((await activity(co, sA)).status, 404);
   });
 
+  it("answers a non-manager 404 even for a bad period", async () => {
+    assert.equal((await activity(tA, sA, "year")).status, 404);
+    assert.equal((await activity(mA, sB, "year")).status, 404);
+  });
+
+  it("leaves out a school member who is not a teacher", async () => {
+    const parent = await user("Gamal", "parent");
+    await member(parent, sA);
+    assert.ok(!(await activity(mA, sA)).json.teachers.some((t: { id: string }) => t.id === parent));
+    await member(parent, null);
+  });
+
   it("refuses an unknown period", async () => {
     const res = await activity(mA, sA, "year");
     assert.equal(res.status, 400, res.text);

@@ -260,6 +260,8 @@ function windowOf(req: AuthenticatedRequest): PeriodWindow {
 router.get("/school/:schoolId/activity", async (req: AuthenticatedRequest, res) => {
   try {
     const schoolId = uuidParam(req, "schoolId");
+    // A stranger gets 404 whatever they send: manager check before the period is parsed.
+    if (!(await isManagerOf(req.user!.id, schoolId))) throw new SchoolRuleError(404, "Not found");
     const activity = await schoolActivity(req.user!.id, schoolId, windowOf(req));
     if (!activity) throw new SchoolRuleError(404, "Not found");
     res.json(activity);
