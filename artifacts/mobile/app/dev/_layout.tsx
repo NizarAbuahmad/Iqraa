@@ -6,6 +6,7 @@ export default function DevLayout() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="cqv/index" />
       <Stack.Screen name="cqv/[lessonId]" />
+      <Stack.Screen name="figure-notes-preview" />
     </Stack>
   );
 }
