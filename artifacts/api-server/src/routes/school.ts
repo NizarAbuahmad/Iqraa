@@ -8,7 +8,7 @@
  */
 import { Router } from "express";
 import { db, schoolJoinRequests, schoolStaff, schools, users } from "@workspace/db";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { authMiddleware, requireRole, TEACHER_ROLES, type AuthenticatedRequest } from "../middlewares/auth.js";
 import { logger } from "../lib/logger.js";
 import { normalizeSchoolCode } from "../lib/schoolCode.js";
@@ -50,7 +50,17 @@ router.get("/school/me", async (req: AuthenticatedRequest, res) => {
       ? await db.select({ id: schools.id, name: schools.name }).from(schools).where(eq(schools.id, me.schoolId)).limit(1)
       : [];
     const staff = await db.select({ schoolId: schoolStaff.schoolId }).from(schoolStaff).where(eq(schoolStaff.userId, uid));
-    res.json({ school: school ?? null, pending: await pendingOf(uid), managesSchoolIds: staff.map(s => s.schoolId) });
+    // What waits for a manager — join requests now; reviews come with PR 3. Null for everyone else.
+    const managesNow = school ? await isManagerOf(uid, school.id) : false;
+    const [w] = managesNow
+      ? await db.select({ n: sql<number>`count(*)::int` }).from(schoolJoinRequests).where(eq(schoolJoinRequests.schoolId, school!.id))
+      : [];
+    res.json({
+      school: school ?? null,
+      pending: await pendingOf(uid),
+      managesSchoolIds: staff.map(s => s.schoolId),
+      waiting: managesNow ? { joinRequests: w?.n ?? 0 } : null,
+    });
   } catch (err) {
     refuse(res, err, "school me failed");
   }

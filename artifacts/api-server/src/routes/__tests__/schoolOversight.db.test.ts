@@ -237,4 +237,15 @@ describeDb("a manager follows up their school's teachers", () => {
       await enforcing.stop();
     }
   });
+  it("/school/me tells a manager what is waiting, and nobody else", async () => {
+    const asker = await user("Hiba");
+    await q(`INSERT INTO school_join_requests (school_id, teacher_id) VALUES ($1, $2)`, [sA, asker]);
+    const mine = await call(server, "GET", "/school/me", mA);
+    assert.equal(mine.status, 200, mine.text);
+    assert.deepEqual(mine.json.waiting, { joinRequests: 1 });
+    assert.equal((await call(server, "GET", "/school/me", tA)).json.waiting, null);
+    assert.equal((await call(server, "GET", "/school/me", asker)).json.waiting, null);
+    await q(`DELETE FROM school_join_requests WHERE teacher_id = $1`, [asker]);
+    assert.deepEqual((await call(server, "GET", "/school/me", mA)).json.waiting, { joinRequests: 0 });
+  });
 });
