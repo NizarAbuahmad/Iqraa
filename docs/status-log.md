@@ -10,6 +10,94 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## «اقترح طريقة تدريس» — teaching-methods advisor — 2026-12-04
+
+A teacher picks a lesson plan's style or an activity's type, but nothing said why one fits a lesson better than
+another, or where the method comes from. «اقترح طريقة تدريس» takes a session goal and a length and shows one to
+three methods from a fixed, reviewed library: the steps, when it does not fit, one line quoting the lesson's own
+outcome, the source, and a button that opens the real generator with that method preselected. No model call, no
+API, no schema change: mobile only. Spec: `docs/superpowers/specs/2026-12-04-teaching-methods-advisor-design.md`.
+PR #1587 (draft).
+
+**What changed.**
+- Library `services/teachingMethods.ts` (pure, no `react-native`): three methods in tie-break order, direct
+  instruction (20 min, opens the lesson plan with `direct`), jigsaw (35 min, the activity as `group`), guided
+  inquiry (35 min, the lesson plan with `inquiry`). Each has fit scores for the four goals, a `source.cite` and
+  `verifiedOn`. `suggestMethods(goal, minutes)`, `whyLine(lessonId, lang)`, `openTarget(method, base)`.
+  Sessions are 25 or 45 minutes: 25 returns only direct instruction, 45 returns two or three.
+- Screen `app/ai-tools/teaching-methods.tsx`. The lesson is not picked on the screen: it arrives as
+  route params from the Tools tab (`topic` and picker positions, which carry no `lessonId`), so the screen reads the
+  id from the stored lesson pick, only when that pick's topic is the topic carried (`lessonIdFor`, unit-tested),
+  and passes it on to the generators, which read `lessonId` the same way. It shows the title, or says the
+  suggestions are general when none came. The goal is a single-choice `ChipGroup` (default «مفهوم جديد»), the
+  length a `SegmentedControl` (default 45). The «ابنِ الحصة بهذه الطريقة» button goes through `openTarget`, with
+  the activity position derived from `ACTIVITY_TYPE_IDS` and the lesson style from the lesson-plan screen's own
+  list. Teacher-only (not in `NON_TEACHER_ROUTES`).
+- Tool card on the Tools tab under «قبل الحصة» (`toolCatalog.ts`; it is not in the chat "+" menu, which lists five
+  tools, and nothing on the lesson bar routes to it), a `CONCEPTS` entry
+  (`bulb-outline`, #312E81), and a «ما الجديد» entry `teaching-methods` (teachers, dated 2026-12-04, `toolId` so
+  the card wears «جديد»). Arabic and English strings in `i18n.ts`; the Arabic went through a copy-review pass
+  (one calque fixed).
+
+**Verified.**
+- `teachingMethods.test.ts` (11) and `teachingMethodsScreen.test.ts` (6) pass. They pin: source and date on
+  every method; library order; all 8 goal x length combinations return one to three methods (45 min two or
+  three; 25 min exactly direct instruction); no method in a session shorter than it needs; same input, same
+  list; every `opens` names a real style or activity type by index into the real list; `whyLine` quotes the
+  lesson's own outcome or key concept and never invents one; copy in both languages; the screen's controls,
+  44-point button, theme colours and `tm*` keys; a student or parent is bounced from the route; the catalog and
+  the «ما الجديد» entry open this route.
+- CI-equivalent suites at the branch head: root `pnpm run typecheck` clean; mobile `pnpm test` 9776 tests, 9766
+  pass, 0 fail, 10 skipped; api-server `pnpm build` then `pnpm test` 3137 pass, 0 fail; lib/curriculum `test`
+  937 pass, 0 fail and `verify` 0 errors; math-verifier `test_equations.py` 124/124 (run in a throwaway venv
+  from `requirements.txt`). The API, curriculum and verifier are untouched by this change.
+- Browser pass, exactly as it happened: the web bundle built with `EXPO_PUBLIC_DEMO_MODE=true`, served by
+  `e2e/serve.mjs`, driven by Playwright (chromium) as a fake teacher with every `/api` call stubbed, and the
+  route opened directly. Default «مفهوم جديد» and 45 minutes gave 3 cards; 25 minutes gave 1; the source line
+  rendered left-to-right; the jigsaw button opened the activity with «جماعي» selected; the direct-instruction
+  button opened the lesson plan with «التعليم المباشر» selected; with a real lesson id, «لماذا تناسب هذا الدرس» (since relabelled
+  «من نتاجات الدرس», because the line is the lesson's own first outcome and is the same on every card)
+  quoted that lesson's first outcome, seen with a hand-made `lessonId` URL. At 390px the four goal labels clipped in the `SegmentedControl`
+  («تطبيق وحل ...»); moving the goal to `ChipGroup` fixed it, and all four chips were seen complete on two rows
+  at 390px, Arabic and English, light mode.
+
+**Not verified.**
+- No real sign-in and no real API: not reached through the Tools tab, and the generators it opens were not run
+  against a real API. Not in the chat menu and not reached from the lesson bar (there is no route to it there).
+- The outcome line depends on the stored lesson pick matching the topic the Tools tab carries; that path
+  (`loadLessonPick` then `lessonIdFor`) is unit-tested but was not seen in the browser, where the line was seen
+  only with a hand-made `lessonId` URL. A class context's `classId` is not forwarded.
+- Dark mode and desktop were not re-shot after the `ChipGroup` change (they were rendered, with 3 cards, before
+  it, and only one of those shots was looked at by eye). The mobile suite was run on the final head.
+- No teacher has used it. The fit scores are our judgement, not a measurement.
+
+**Sources.** Three were confirmed on 2026-12-04 and are the library. Direct instruction: Rosenshine,
+"Principles of Instruction", *American Educator*, Spring 2012 (publisher page and full text at aft.org).
+Jigsaw: Aronson et al., *The Jigsaw Classroom*, Sage, 1978, seen only as an Open Library catalogue record, so it
+supports naming the method and citing the book, not any claim about outcomes; the co-authors are not named
+because the catalogue does not name them. Guided inquiry: Kirschner, Sweller & Clark, "Why Minimal Guidance
+during Instruction Does Not Work", *Educational Psychologist*, 2006 (ERIC EJ736299); it supports guidance only,
+never unguided discovery. Three were cut: worked example (Sweller & Cooper 1985) and retrieval practice
+(Dunlosky et al. 2013), whose publisher pages answered 403 and have no ERIC record from this environment, and
+think-pair-share (Lyman 1981), with no primary record found. The owner chose to ship the three-method library
+rather than keep hunting; the cut methods return when their sources are verified.
+
+**Rulings taken during the build.** Sessions are 25 and 45 minutes only (no verified method fits 15). Direct
+instruction's `apply` fit is 1, not 0, because Rosenshine's principles include guided and independent practice,
+so a 25-minute apply session still returns it. The concept colour is #312E81: the planned purple failed the
+dark-card distance check and the other fallbacks failed `iconSystem` or collided with the lesson-game "spot"
+accent. The tool was not added to `appHelp` keywords (no registry lists every tool, and `lesson-flow` is absent
+too), so app help cannot find it by keyword. `tmCaveat` says a shorter session fits fewer methods, so one card
+at 25 minutes is explained.
+
+**Known limits.** It recommends by goal and length only and does not know the class (said on the screen). The
+lesson cannot be picked inside the screen. Out-of-classroom forms (flipped, field, project-based) are not
+covered: they need a new activity format, which lives in two places. Three methods are a narrow library, and
+there is no method for 10-15 minute sessions. Nothing is stored (no favourites, no "which method I used").
+The guided-inquiry source (Kirschner, Sweller & Clark 2006) argues FOR guidance, so its card shows a citation that
+reads as against unguided discovery. The «ما الجديد» date 2026-12-04 must be moved to the real merge day if the
+merge slips (never the entry's id).
+
 ## Activity tool: a fifth new format — think-pair-share (فكّر – زاوج – شارك) — 2026-12-04
 
 **What changed.** A tenth type, `think-pair-share`, appended to `ACTIVITY_TYPE_IDS`. The

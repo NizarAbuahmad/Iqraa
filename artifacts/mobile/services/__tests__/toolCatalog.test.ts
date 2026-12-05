@@ -38,7 +38,7 @@ import {
 } from '../toolCatalog.ts';
 
 const OFFERED_TOOLS = [
-  'slides', 'lesson-plan',                                                // before
+  'slides', 'lesson-plan', 'teaching-methods',                              // before
   'worksheet', 'whiteboard', 'classroom', 'game', 'activity', 'games',     // during
   'quiz', 'evaluations', 'parent-msg',                                    // after
 ];
