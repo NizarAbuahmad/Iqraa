@@ -8,7 +8,8 @@ import { ActivityIndicator, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
-import { approveRequest, getSchoolActivity, listRequests, rejectRequest, type JoinRequest, type SchoolActivity } from '@/services/school';
+import { useQueryClient } from '@tanstack/react-query';
+import { MY_SCHOOL_QUERY_KEY, approveRequest, getSchoolActivity, listRequests, rejectRequest, type JoinRequest, type SchoolActivity } from '@/services/school';
 import { activityLine, isIdle } from '@/services/schoolFollowUp';
 import { schoolErrorMessage } from '@/services/schoolErrors';
 import { PressableScale } from '@/components/ui/PressableScale';
@@ -39,12 +40,13 @@ function Overview({ schoolId }: { schoolId: string }) {
   const refresh = useCallback(() => load().catch(e => setLoadError(schoolErrorMessage(e, lang))), [load, lang]);
   useFocusEffect(useCallback(() => { void refresh(); }, [refresh]));
 
+  const queryClient = useQueryClient();
   const act = async (fn: () => Promise<unknown>) => {
     if (inFlight.current) return;
     inFlight.current = true;
     setBusy(true);
     setError('');
-    try { await fn(); } catch (e) { setError(schoolErrorMessage(e, lang)); }
+    try { await fn(); void queryClient.invalidateQueries({ queryKey: MY_SCHOOL_QUERY_KEY }); } catch (e) { setError(schoolErrorMessage(e, lang)); }
     finally { await refresh(); inFlight.current = false; setBusy(false); }
   };
   const nameOf = (p: { firstName: string; lastName: string }) => `${p.firstName} ${p.lastName}`.trim();
