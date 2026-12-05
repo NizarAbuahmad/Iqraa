@@ -140,7 +140,7 @@ export interface AIRequest {
   // Quiz extras
   totalMarks?: number;
   // Activity extras
-  activityType?: 'individual' | 'group' | 'discussion' | 'hands-on' | 'game' | 'debate' | 'role-play' | 'presentation' | 'peer-teaching' | 'think-pair-share';
+  activityType?: 'individual' | 'group' | 'discussion' | 'hands-on' | 'game' | 'debate' | 'role-play' | 'presentation' | 'peer-teaching' | 'think-pair-share' | 'press-conference';
   /**
    * Which slot in the lesson this activity fills.
    *

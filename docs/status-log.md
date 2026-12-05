@@ -10,6 +10,16 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Sixth activity format: press conference «مؤتمر صحفي» (2026-12-05)
+
+**What:** `press-conference` joins the activity picker (appended; positions are persisted). Groups of about five: two experts, each mastering a different lesson card (`teachCards()`), and three reporters who write a three-rung question ladder (check a fact, ask for understanding, a follow-up that starts from what the expert said). Two rounds, one per expert; reporters write a three-line news report that the expert signs or corrects; the close picks the best follow-up question. It trains asking and listening, which none of the other five speaking formats do. A Socratic seminar was rejected because «نقاش صفي» already covers it.
+
+**Where (all the places a format lives):** offline blueprint (`activityBlueprints.ts`), Grades 1–3 «ضيف الصف» (`activityFirstGrade.ts`), live rules AR/EN plus the Arabic label (`prompts.ts`), early-grade line (`firstGrade.ts`), picker id and label key, the `activityType` union, i18n, and a «ما الجديد» entry (`press-conference-activity`, dated 2026-12-05: **re-date it to the merge day**).
+
+**Verified:** typecheck; mobile `activityBlueprints` and `whatsNew` tests; API `activityPrompts`, `revision`, `firstGradePrompts` tests (every format still differs from every other; new tests pin the ladder, both expert rounds, the signed report and the forbidden tail).
+
+**Not verified:** a live-model run of the new clause (`AI_LIVE_MODE`), and a look at the screen in a browser. Not shipped: draft PR, no OTA.
+
 ## Library upload: a grade-wide coverage summary — 2026-12-05
 
 **What changed.** Below the per-subject «دروس بلا شيء في المكتبة» box on the library upload screen
