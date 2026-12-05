@@ -460,6 +460,60 @@ function oneLesson(id: ActivityBlueprintId, ctx: FirstGradeActivityContext): Act
           ? 'أسجّل في قائمة الصف من وقف وتكلّم بصوت مسموع، ومن قال جملة صحيحة عن شيء من الدرس.'
           : 'I note on the class list who stood and spoke audibly, and who said a correct sentence about something from the lesson.',
       };
+    // Peer teaching (2026-12-04) at this age: a picture card instead of a
+    // written one, and the proof is the partner showing ME, not a check sheet.
+    case 'peer-teaching':
+      return {
+        titleSuffix: ar ? 'المعلّم الصغير' : 'Little teacher',
+        groupSize: ar ? 'ثنائيات، يتبادل الطفلان دور المعلّم' : 'Pairs; the two children take turns being the teacher',
+        objective: ar ? `أن يُري الطفل زميله شيئًا من «${t}» حتى يفعله الزميل بنفسه` : `Each child shows a partner something from “${t}” until the partner can do it themselves`,
+        materials: [...materials, ar ? 'بطاقتان مصوّرتان لكل ثنائي (نجمة وقمر)، على كل منهما شيء من الدرس' : 'Two picture cards per pair (a star and a moon), each showing something from the lesson'],
+        steps: mk(ar ? [
+          ['أعلّمكم أولًا', `${c.show.ar}\nثم سأُري الصف كيف يكون المعلّم الصغير: أشير وأسأل، ولا أفعل الشيء عن الطفل.`],
+          ['معلّم النجمة', 'يأخذ طفل في كل ثنائي بطاقة النجمة، ويُري زميله ما عليها ويقول له كلمتها، ثم يقول «جرّب أنت». يفعلها الزميل بيده، والمعلّم الصغير يشير ويساعد بالكلام فقط.'],
+          ['معلّم القمر', 'عند صفّارتي يتبادلان: يأخذ الطفل الآخر بطاقة القمر ويعلّم زميله بالطريقة نفسها.'],
+          ['أرني ما تعلّمت', 'أمرّ على الثنائيات وأطلب من كل طفل أن يُريني ما علّمه إياه زميله، وحده. ثم يقف ثنائيان أمام الصف، ونصفّق للمعلّم الصغير الذي نجح زميله.'],
+        ] : [
+          ['I teach you first', `${c.show.en}\nThen I will show the class what a little teacher does: I point and ask, and I do not do it for the child.`],
+          ['The star teacher', 'In each pair one child takes the star card, shows their partner what is on it and says its word, then says “You try.” The partner does it with their own hands; the little teacher only points and helps with words.'],
+          ['The moon teacher', 'At my whistle they swap: the other child takes the moon card and teaches their partner the same way.'],
+          ['Show me what you learned', 'I visit the pairs and ask each child to show me, alone, what their partner taught them. Then two pairs stand in front of the class, and we clap for the little teacher whose partner did it.'],
+        ], [3, 4, 4, 3]),
+        teacherTips: [tip(0), ar ? 'أذكّر المعلّم الصغير بقاعدة واحدة: «أشِر ولا تفعلها عنه».' : 'I remind the little teacher of one rule: “point, don’t do it for them”.'],
+        differentiation: ar
+          ? 'دعم: أعطي الطفل المتردّد البطاقة الأسهل، وأقف بجانبه في دوره معلّمًا. تحدٍّ: يعلّم الطفل المتمكّن زميله شيئين بدل شيء واحد.'
+          : 'Support: I give a hesitant child the easier card and stand next to them while they teach. Challenge: a confident child teaches their partner two things instead of one.',
+        assessment: ar
+          ? 'أسجّل في قائمة الصف من فعل الشيء وحده بعد أن علّمه زميله، ومن علّم بالإشارة والكلام دون أن يفعله عن زميله.'
+          : 'I note on the class list who could do it alone after their partner taught them, and who taught by pointing and talking without doing it for their partner.',
+      };
+    // Think-pair-share (2026-12-04) at this age: thinking is silent with a
+    // signal, not written; the pair whispers; a drawn name says it aloud.
+    case 'think-pair-share':
+      return {
+        titleSuffix: ar ? 'فكّر – همس – قل' : 'Think, whisper, say',
+        groupSize: ar ? 'ثنائيات متجاورة، والمشاركة أمام الصف' : 'Pairs side by side, sharing with the class',
+        objective: ar ? `أن يفكّر الطفل وحده في سؤال عن «${t}» ثم يهمس بإجابته لزميله ثم يقولها للصف` : `Each child thinks alone about a question on “${t}”, whispers the answer to a partner, then says it to the class`,
+        materials: [...materials, ar ? 'أعواد بأسماء الأطفال، وصورة لكل سؤال' : 'Name sticks, and a picture for each question'],
+        steps: mk(ar ? [
+          ['أُريكم كيف', `${c.show.ar}\nثم سأُري الأطفال الإشارات: إصبع على الذقن «أفكّر»، وإبهام مرفوع «وجدت الإجابة».`],
+          ['السؤال الأول', 'أعرض صورة وأسأل سؤالًا واحدًا عنها. يفكّر كل طفل بصمت وإصبعه على ذقنه حتى يرفع إبهامه، ثم يهمس بإجابته في أذن زميله، ويهمس زميله بإجابته. أسحب عودين، ويقول صاحب كل اسم إجابته للصف.'],
+          ['السؤال الثاني', 'أعيد الخطوات نفسها بسؤال يبدأ بـ«لماذا؟»: يفكّر، يهمس، ثم يقول الطفل المسحوب اسمه «لأنّ…»، ونصفّق للإجابة.'],
+          ['من غيّر إجابته؟', 'أسأل: «من سمع من زميله شيئًا جعله يغيّر إجابته؟» ويقول طفلان ما سمعاه، وأعيد الإجابة الصحيحة بجملة يردّدها الصف.'],
+        ] : [
+          ['I show you how', `${c.show.en}\nThen I will show the children the signals: a finger on the chin for “I’m thinking”, and a thumb up for “I’ve got it”.`],
+          ['Question one', 'I show a picture and ask one question about it. Each child thinks silently, finger on chin, until they put a thumb up, then whispers the answer in their partner’s ear, and the partner whispers theirs. I draw two sticks, and each named child says their answer to the class.'],
+          ['Question two', 'I repeat the same steps with a question starting “Why?”: think, whisper, then the named child says “Because…”, and we clap for the answer.'],
+          ['Who changed their answer?', 'I ask: “Who heard something from their partner that changed their answer?” Two children say what they heard, and I repeat the right answer in a sentence the class repeats.'],
+        ], [2, 4, 4, 2]),
+        teacherTips: [tip(1), ar ? 'أنتظر حتى ترتفع أكثر الإبهامات قبل «همس»، ولا أقبل الإجابة بصوت عالٍ في وقت التفكير.' : 'I wait until most thumbs are up before “whisper”, and I do not accept answers called out during thinking time.'],
+        differentiation: ar
+          ? 'دعم: أُري الطفل المتردّد صورتين ليختار الإجابة منهما. تحدٍّ: يقول الطفل المتمكّن إجابة زميله ثم إجابته هو.'
+          : 'Support: I show a hesitant child two pictures to choose the answer from. Challenge: a confident child says their partner’s answer and then their own.',
+        assessment: ar
+          ? 'أسجّل في قائمة الصف من أجاب حين سُحب اسمه، ومن قال سببًا يبدأ بـ«لأنّ».'
+          : 'I note on the class list who answered when their name was drawn, and who gave a reason starting “because”.',
+      };
     case 'warmup':
     default:
       if (ctx.revision) {
