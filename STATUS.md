@@ -21,13 +21,14 @@ math answer keys (`artifacts/math-verifier`), RTL/Arabic-first UX.
 
 Checked 2026-10-22:
 
-- **API** `iqraa-api` (Cloud Run, europe-west1, project `iqraa-auth-507315`): commit `1f4dac8` (peer teaching
-  and think-pair-share activities, #1599), deployed by Deploy run 1069 on 2026-12-04, whose «Verify the deployed
-  commit» step passed. Not read from `/api/healthz/version` by hand (the host was not reachable from the session
-  that wrote this); the revision name and the traffic split were not read. **The web is NOT deploying:** the
-  `iqraa-web` job of runs 1068 (#1597) and 1069 failed («Pages only supports files up to 25 MiB in size», five
-  attempts each), so `app.iqrra.com` stays on the commit before #1597 while the API moves on. Every web deploy
-  fails the same way until the main web JS bundle shrinks (24.7 MiB in a local build hours before #1597).
+- **API** `iqraa-api` and **web** `iqraa-web` (Cloud Run, europe-west1, project `iqraa-auth-507315`; Cloudflare
+  Pages): commit `3c47a55` (#1609, web bundle under the Pages limit), deployed by Deploy run 1073 on 2026-12-05,
+  in which every job, `iqraa-api` and `iqraa-web` included, finished green. Not read from `/api/healthz/version`
+  by hand, `app.iqrra.com` was not loaded to see the served commit, and the revision name and traffic split were
+  not read. The web had stopped deploying: runs 1068 (#1597) and 1069 failed («Pages only supports files up to
+  25 MiB in size»), so the web sat on the commit before #1597. #1609 split the ready-made sheets out of the
+  entry bundle (25.05 → 21.8 MiB) and `scripts/check-web-bundle-size.mjs` now fails a PR whose build has a file
+  over 23 MiB. Headroom is about 1.2 MiB under that guard; lazy-load the next large data module.
 - **Site assistant «اسأل إقرأ»** (checked 2026-10-26 by command): `POST /api/site/ask` is live
   and the widget is on `www.iqrra.com` (`Site_Iqra`). The three starter questions are answered from
   fixed answers (`source: "curated"`); anything else goes to the AI path, capped by
