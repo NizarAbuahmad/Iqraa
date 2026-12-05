@@ -10,6 +10,135 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Combined teaching styles — 2026-12-04
+
+The lesson-plan tool let a teacher pick exactly one teaching style. A teacher can now tick two, in the two ways
+that hold together as one lesson: **inquiry → direct** (`discover-consolidate`: groups conjecture, then the teacher
+names the rule and a shared example follows) and **direct → collaborative** (`teach-collaborate`: the I-do
+explanation, then four task cards on what was just taught, then an individual accountability sheet). Other pairs
+and all three are not offered. Spec: `docs/superpowers/specs/2026-12-04-combined-teaching-styles-design.md`;
+plan: `docs/superpowers/plans/2026-12-04-combined-teaching-styles.md`.
+
+**What changed.**
+- A blend is a new value of the existing `teachingStyle` string, not a new field. `lib/lesson-style` (new,
+  `@workspace/lesson-style`, own CI step) owns the ids, the two sequences and the chip rules (`toggleChip`,
+  `chipsOf`, `firstStyleOf`); app and API both import it. An older app or server that does not know a blend id
+  serves `direct`; there is no 400 for an unsupported pair (the UI cannot send one).
+- Offline (`lessonPlanBlueprints.ts`): a blend takes the first style's main activity, the second style's
+  independent / assessment / differentiation, a deduped union of materials, and one **hand-written guided phase**.
+  Always built from variant 0 (collaborative's variant 1 has no four cards to lean on). `lessonPlanBlend.test.ts`
+  has a dependency guard: no reused field may mention what the blend never creates.
+- Live (`prompts.ts`): one hand-written clause per blend in `LESSON_STYLE_RULES_AR/EN`, `lessonStyleKey` accepts
+  blends; the pool key already carried `teachingStyle`, so a blend is a distinct key (5 keys instead of 3).
+- The Ministry form's learner column takes the first style's stages 0–1 and the second's 2–3.
+- Grade 1–3 plans and wide-scope revision plans read a blend as its **first** style.
+- Picker (`lesson-plan.tsx`, `LessonPrepPanel.tsx`): the style control is a multi-select chip group via the shared
+  `services/lessonStyleChoice.ts`. A chip that pairs with the single ticked one joins it; one that does not
+  **replaces** it (disabling would be a dead end); at least one stays ticked. `styleIdx` is unchanged (the first
+  chip), `styleBlend` is a new route / formState param, so every old URL and saved plan opens as before.
+- «ما الجديد» entry `blended-teaching-styles` (dated 2026-12-05, the day it merged).
+
+**Verified.** `pnpm run typecheck` clean; `lesson-style` 12/12, `exam-paper`, api-server `build` + `test`
+3144/3144; mobile suite run per task (9833 pass, 0 fail) and at the end of the branch. Every task was reviewed
+against the plan and for quality; single-style output is pinned byte for byte (existing tests untouched, the
+collaborative card builder extracted without changing its text). Offline plans for both blends in Arabic were
+read end to end.
+The picker was also run in a browser (2026-12-04; API + web build on a throwaway Postgres, a fresh teacher signed up
+through the real screens, Chromium): at 400 px and 1280 px, English and Arabic (RTL), light and dark (Arabic phone).
+Join (Direct + Inquiry → «Inquiry → Direct»), replace (Collaborative while the pair is ticked → Collaborative alone)
+and re-pair (Direct → «Direct → Collaborative») all behave as specified, the hint and sequence lines, the footer
+and the desktop preview card show the same labels in the same order, and in RTL the first style sits on the right
+with `←` pointing the way it reads. A plan generated through the screen with «التعلم التعاوني» ticked on the lesson
+«تركيب الاقترانات» came out as direct main activity → four cards, board swap → individual accountability sheet.
+Not covered by that run: a real phone or Android, the discover-consolidate plan through the screen, the
+lesson-prep panel's chips, and the Arabic copy's reading by a native teacher.
+
+**Not verified / known limits.**
+- The Arabic of the two guided phases and of the live clauses was reviewed by the author against a checklist and
+  **still needs a native teacher's read**.
+- Both blends are time-heavy for a 45-minute period (main + guided + independent ≈ 32 minutes before intro and
+  closure); the time-share test only compares the guided phase with collaborative's.
+- A blend's wording does not vary on regenerate (variant 0 only). Grade 1–3 and revision plans use the first style.
+- «Materials» is deduped by exact text, so «الكتاب المدرسي» and its parenthesised variant can both appear in a
+  discover-consolidate plan.
+- `LessonPrepPanel` has the chips but not the hint / sequence line, and no test pins it to `tapChip`.
+- Live and offline prose are separate and must be edited together; no test compares them.
+- `lib/api-zod` / `openapi.yaml` still list three `teachingStyle` values; nothing validates with them today.
+- Blend use is not measured (no lesson-plan analytics event exists to extend).
+- **Live vs offline for grade 1–3 and revision plans:** offline reads a blend as its first style, but the live
+  prompt still prints the full blend clause next to the first-grade / revision clause, so a live grade-1
+  teach-collaborate plan can carry the four cards and a board swap that the offline one does not.
+- discover-consolidate offline: the conjectures are shown side by side twice (end of the inquiry main activity and
+  start of the guided phase), and the reused direct assessment still says «مرحلة «نحن نفعل»» while the guided
+  phase is titled «من التخمين إلى القاعدة».
+- An API revision older than this change reads a blend id as `direct` and the pool would store that plan under
+  the blend's key; this needs a `preview` OTA to land before the Cloud Run revision switches (or an API rollback).
+- `lib/api-spec/openapi.yaml`, the generated `api-zod` / `api-client-react` and the Academy / help copy
+  (`academyPlanStep2`, `howPlanOptions`) still list three styles; nothing on the lesson-plan path validates with them.
+- No hint on the 30-minute duration, where teach-collaborate's guided phase (four cards, board, swap, critique) is tight.
+
+## Activity tool: a fifth new format — think-pair-share (فكّر – زاوج – شارك) — 2026-12-04
+
+**What changed.** A tenth type, `think-pair-share`, appended to `ACTIVITY_TYPE_IDS`. The
+discussion format already USES one think-pair-share stage, around a contestable claim and two
+votes; this is the routine on its own, three times over, on questions that have answers and
+climb: a direct item, a harder item, then «لماذا؟».
+- Offline (`thinkPairShareAr/En`, `activityBlueprints.ts`): fixed pairs and three announced rules;
+  three cycles of think (silent, written before anyone talks), pair (ONE joint answer better than
+  both, with the disagreement underlined) and share (a drawn name answers for the pair, the class
+  signals with a thumb, the teacher fixes the answer before the next cycle); then each student
+  writes which answer their partner changed. The first two questions are bank items with the
+  teacher's key; the third asks why the second holds: for maths "why your first step", for
+  other subjects "why your answer", because a chemistry item is often a description with no step.
+  A subject with no bank uses its key concepts.
+- Grades 1–3: «فكّر – همس – قل» (finger on chin, whisper, a drawn name says it; two questions,
+  the second a «لماذا؟»).
+- Live: clauses in `ACTIVITY_FORMAT_RULES_AR/_EN` (forbidding a claim and votes, volunteers, and
+  talking before writing), the Arabic label, and an early-grade line in `SPEAKING_AR/_EN`.
+- Label «فكّر – زاوج – شارك» / "Think-pair-share"; «ما الجديد» entry `think-pair-share-activity`.
+
+**Verified.** Typecheck clean; api-server 3148 passed, 0 failed; mobile 9863 passed, 0 failed.
+New tests pin three cycles, write-before-talk, the joint answer, drawn names, a «لماذا» third
+cycle and no vote; the live clauses; the young-child line. Read the output for maths (Arabic and
+English), chemistry and Grade 1, and checked every key by hand (√3, 45°, 3√6, 30°; one shared pair
+in Cl₂; electron transfer metal → non-metal).
+
+**Not verified.** No live-model generation; not opened in a browser (ten chips now).
+
+## Activity tool: a fourth new format — peer teaching (تعليم الأقران) — 2026-12-04
+
+**What changed.** The Activity tool's picker has a ninth type, `peer-teaching`, appended to
+`ACTIVITY_TYPE_IDS` (positions are persisted). It is not the jigsaw in pairs: the jigsaw pools
+parts into one group answer and checks it with a random reporter; here each student teaches ONE
+card to ONE partner, and the teaching is proved by the partner solving a new item alone.
+- Offline blueprint (`peerTeachingAr/En`, `activityBlueprints.ts`): pairs; card A and card B,
+  each a bank item with its checked working when it has some, else its answer; «تعلّم لتعلّم»
+  (a three-line teaching plan, the teacher corrects misunderstandings before they are taught);
+  two rounds under «القلم مع المتعلّم» (the student teacher never writes or gives the answer);
+  then a proof step where each solves a check item alone and the student teacher marks it.
+- The check item must be the same KIND of question as the card taught (`sameKind(stemFrame…)`
+  from `lib/math-practice`). Pairing by position failed when tried: a Law of Sines batch drew
+  side, angle, angle, side, so card A (find a side) was "proved" by an angle question. A card
+  with no item of its kind (most chemistry, every subject with no bank) is checked by explaining
+  it back with a new example. The activity asks for four bank items, like the jigsaw.
+- Grades 1–3 (`activityFirstGrade.ts`): «المعلّم الصغير» — picture cards, "point, don't do it
+  for them", and each child shows the teacher alone what their partner taught.
+- Live path: `peer-teaching` clauses in `ACTIVITY_FORMAT_RULES_AR/_EN` and the Arabic type label
+  (`prompts.ts`), and an early-grade line in `SPEAKING_AR/_EN` (`firstGrade.ts`).
+- Label «تعليم الأقران» / "Peer teaching", the `activityType` union, and a «ما الجديد» entry
+  (`peer-teaching-activity`, teachers, routes to the Activity tool).
+
+**Verified.** Typecheck clean; api-server build + tests 3142 passed, 0 failed; mobile 9811 passed,
+0 failed. The distinctness test now covers nine types; new tests pin the pairs, the pen rule, two
+different cards, a check item that is never the taught one, the no-bank path, the live clauses
+and the young-child line. I read the generated text for maths (Arabic and English), chemistry
+and Grade 1, and checked every check-item key by hand (√6, 30°, 3√2, 30°).
+
+**Not verified.** No live-model generation; only the prompt text is pinned. Not opened in a
+browser (the picker is a `ChipGroup`, now nine chips). A bank item's working is shown on the
+teaching card only when a person wrote it; otherwise the card carries the answer alone, so the
+student teacher has to work out the method from the book.
+
 ## The whole-student report: the screens (PR 2 of 3) — 2026-12-04
 
 PR 2 of `docs/superpowers/specs/2026-12-04-student-report-design.md` (plan:
@@ -170,73 +299,6 @@ generated worksheet sent `lesson_library_shown` once (shown 4, total 6), a tappe
 reaches PostHog until this is on a surface whose build sets the key (web, Android builds and OTA all do).
 Side note: `expo export` reused a cached transform and left the dummy `EXPO_PUBLIC_*` values out until run
 with `--clear`; CI builds are fresh, so this only bites a local check of an env change.
-
-## Combined teaching styles — 2026-12-04
-
-The lesson-plan tool let a teacher pick exactly one teaching style. A teacher can now tick two, in the two ways
-that hold together as one lesson: **inquiry → direct** (`discover-consolidate`: groups conjecture, then the teacher
-names the rule and a shared example follows) and **direct → collaborative** (`teach-collaborate`: the I-do
-explanation, then four task cards on what was just taught, then an individual accountability sheet). Other pairs
-and all three are not offered. Spec: `docs/superpowers/specs/2026-12-04-combined-teaching-styles-design.md`;
-plan: `docs/superpowers/plans/2026-12-04-combined-teaching-styles.md`.
-
-**What changed.**
-- A blend is a new value of the existing `teachingStyle` string, not a new field. `lib/lesson-style` (new,
-  `@workspace/lesson-style`, own CI step) owns the ids, the two sequences and the chip rules (`toggleChip`,
-  `chipsOf`, `firstStyleOf`); app and API both import it. An older app or server that does not know a blend id
-  serves `direct`; there is no 400 for an unsupported pair (the UI cannot send one).
-- Offline (`lessonPlanBlueprints.ts`): a blend takes the first style's main activity, the second style's
-  independent / assessment / differentiation, a deduped union of materials, and one **hand-written guided phase**.
-  Always built from variant 0 (collaborative's variant 1 has no four cards to lean on). `lessonPlanBlend.test.ts`
-  has a dependency guard: no reused field may mention what the blend never creates.
-- Live (`prompts.ts`): one hand-written clause per blend in `LESSON_STYLE_RULES_AR/EN`, `lessonStyleKey` accepts
-  blends; the pool key already carried `teachingStyle`, so a blend is a distinct key (5 keys instead of 3).
-- The Ministry form's learner column takes the first style's stages 0–1 and the second's 2–3.
-- Grade 1–3 plans and wide-scope revision plans read a blend as its **first** style.
-- Picker (`lesson-plan.tsx`, `LessonPrepPanel.tsx`): the style control is a multi-select chip group via the shared
-  `services/lessonStyleChoice.ts`. A chip that pairs with the single ticked one joins it; one that does not
-  **replaces** it (disabling would be a dead end); at least one stays ticked. `styleIdx` is unchanged (the first
-  chip), `styleBlend` is a new route / formState param, so every old URL and saved plan opens as before.
-- «ما الجديد» entry `blended-teaching-styles` (2026-12-04 — edit the date if it merges later).
-
-**Verified.** `pnpm run typecheck` clean; `lesson-style` 12/12, `exam-paper`, api-server `build` + `test`
-3144/3144; mobile suite run per task (9833 pass, 0 fail) and at the end of the branch. Every task was reviewed
-against the plan and for quality; single-style output is pinned byte for byte (existing tests untouched, the
-collaborative card builder extracted without changing its text). Offline plans for both blends in Arabic were
-read end to end.
-The picker was also run in a browser (2026-12-04; API + web build on a throwaway Postgres, a fresh teacher signed up
-through the real screens, Chromium): at 400 px and 1280 px, English and Arabic (RTL), light and dark (Arabic phone).
-Join (Direct + Inquiry → «Inquiry → Direct»), replace (Collaborative while the pair is ticked → Collaborative alone)
-and re-pair (Direct → «Direct → Collaborative») all behave as specified, the hint and sequence lines, the footer
-and the desktop preview card show the same labels in the same order, and in RTL the first style sits on the right
-with `←` pointing the way it reads. A plan generated through the screen with «التعلم التعاوني» ticked on the lesson
-«تركيب الاقترانات» came out as direct main activity → four cards, board swap → individual accountability sheet.
-Not covered by that run: a real phone or Android, the discover-consolidate plan through the screen, the
-lesson-prep panel's chips, and the Arabic copy's reading by a native teacher.
-
-**Not verified / known limits.**
-- The Arabic of the two guided phases and of the live clauses was reviewed by the author against a checklist and
-  **still needs a native teacher's read**.
-- Both blends are time-heavy for a 45-minute period (main + guided + independent ≈ 32 minutes before intro and
-  closure); the time-share test only compares the guided phase with collaborative's.
-- A blend's wording does not vary on regenerate (variant 0 only). Grade 1–3 and revision plans use the first style.
-- «Materials» is deduped by exact text, so «الكتاب المدرسي» and its parenthesised variant can both appear in a
-  discover-consolidate plan.
-- `LessonPrepPanel` has the chips but not the hint / sequence line, and no test pins it to `tapChip`.
-- Live and offline prose are separate and must be edited together; no test compares them.
-- `lib/api-zod` / `openapi.yaml` still list three `teachingStyle` values; nothing validates with them today.
-- Blend use is not measured (no lesson-plan analytics event exists to extend).
-- **Live vs offline for grade 1–3 and revision plans:** offline reads a blend as its first style, but the live
-  prompt still prints the full blend clause next to the first-grade / revision clause, so a live grade-1
-  teach-collaborate plan can carry the four cards and a board swap that the offline one does not.
-- discover-consolidate offline: the conjectures are shown side by side twice (end of the inquiry main activity and
-  start of the guided phase), and the reused direct assessment still says «مرحلة «نحن نفعل»» while the guided
-  phase is titled «من التخمين إلى القاعدة».
-- An API revision older than this change reads a blend id as `direct` and the pool would store that plan under
-  the blend's key; this needs a `preview` OTA to land before the Cloud Run revision switches (or an API rollback).
-- `lib/api-spec/openapi.yaml`, the generated `api-zod` / `api-client-react` and the Academy / help copy
-  (`academyPlanStep2`, `howPlanOptions`) still list three styles; nothing on the lesson-plan path validates with them.
-- No hint on the 30-minute duration, where teach-collaborate's guided phase (four cards, board, swap, critique) is tight.
 
 ## Library upload: which lessons have nothing in the library — 2026-12-04
 

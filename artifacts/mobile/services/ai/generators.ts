@@ -1104,9 +1104,10 @@ export function buildOfflineActivity(req: AIRequest, variant = 0, probe?: Revisi
   const duration = req.duration ?? (isWarmup ? 8 : 30);
   const math = isMathContext(topic, kb, req.subject);
   // A warm-up poses one item; the main activity needs three (worked
-  // example, faded item, unaided item / game rounds) and the jigsaw four,
-  // one per member of a home group.
-  const wantItems = isWarmup ? 1 : actType === 'group' ? 4 : 3;
+  // example, faded item, unaided item / game rounds), the jigsaw four, one
+  // per member of a home group, and peer teaching four: a card to teach and a
+  // fresh check item for each of the pair.
+  const wantItems = isWarmup ? 1 : actType === 'group' || actType === 'peer-teaching' ? 4 : 3;
   // A revision's items, and its terms, start one unit after the one its lead
   // concept and outcome come from (the blueprint rotates those by `variant`).
   // That way even the one-item warm-up touches two units, and each Regenerate
