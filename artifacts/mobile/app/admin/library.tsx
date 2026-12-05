@@ -36,6 +36,7 @@ import {
 import type { TranslationKey } from '@/services/i18n';
 import { getSubjectsForGrade, getVisibleGrades } from '@workspace/curriculum';
 import { allPremade } from '@workspace/curriculum/premade';
+import { usePremadeReady, premadeOrEmpty } from '@/services/usePremadeReady';
 import { buildResourceCatalog } from '@/services/resourceCatalog';
 import { libraryCoverage } from '@/services/libraryCoverage';
 import { SPACE, TYPE, RADIUS } from '@/constants/theme';
@@ -141,14 +142,15 @@ export default function LibraryAdminScreen() {
   // picked subject: the same catalog (a file with no URL is a dead row and
   // counts for nothing), the ready-made sheets included, joined by lesson id.
   const subjectLessons = useMemo(() => lessonsOf(subjectId, gradeId), [subjectId, gradeId]);
+  const premadeReady = usePremadeReady();
   const coverage = useMemo(() => {
     const catalog = buildResourceCatalog({
       uploaded: existing,
-      premade: allPremade().filter(sheet => sheet.gradeId === gradeId),
+      premade: premadeOrEmpty(premadeReady, allPremade).filter(sheet => sheet.gradeId === gradeId),
       qr: [],
     });
     return libraryCoverage(subjectLessons, catalog, subjectId);
-  }, [existing, gradeId, subjectId, subjectLessons]);
+  }, [existing, gradeId, subjectId, subjectLessons, premadeReady]);
 
   // A lesson belongs to one subject; a subject list belongs to one grade. Reset
   // in the pickers' handlers, not in an effect on the ids: an effect also fired
