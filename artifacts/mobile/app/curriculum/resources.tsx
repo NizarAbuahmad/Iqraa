@@ -709,6 +709,14 @@ export function LibraryScreen({ asTab = false }: { asTab?: boolean }) {
           go: () => router.push('/curriculum/quran' as never),
         }]
       : []),
+    // «ركن المهارات»: routines a teacher runs in class, so the tile is a teacher's.
+    // The route itself is open to every role by the /curriculum prefix (nothing in it is private).
+    ...(isTeacher
+      ? [{
+          key: 'skills', icon: 'bulb-outline' as const, title: t('skillsTitle'), desc: t('skillsEntryHint'), ...cornerTile('skills'),
+          go: () => router.push('/curriculum/skills' as never),
+        }]
+      : []),
     ...(isStudent || isParent
       ? [{
           key: 'exams',
