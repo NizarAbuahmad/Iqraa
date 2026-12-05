@@ -18,7 +18,7 @@ import {
 } from '@/services/ai/activityBlueprints.ts';
 import type { ActivityOutput, AIRequest } from '@/services/ai/AIService.ts';
 
-const TYPES = ['individual', 'group', 'discussion', 'hands-on', 'game', 'debate', 'role-play', 'presentation', 'peer-teaching', 'think-pair-share'] as const;
+const TYPES = ['individual', 'group', 'discussion', 'hands-on', 'game', 'debate', 'role-play', 'presentation', 'peer-teaching', 'think-pair-share', 'press-conference'] as const;
 
 /** Lessons chosen to cover both generator paths: the concrete math bank, and
  *  the concept path a chemistry lesson takes. */
@@ -210,6 +210,28 @@ describe('each format carries the structure that defines it', () => {
     assert.match(a.steps[1]!.description, /الإجابة:/, 'the teacher gets the key');
   });
 
+  // Press conference (2026-12-05) is pinned apart from the presentation (the
+  // expert never gives a talk) and peer teaching (the audience writes a report).
+  it('press-conference: a question ladder, follow-ups from the answer, two expert rounds, a signed report', async () => {
+    const a = await aiService.generateActivity({ ...req, activityType: 'press-conference' } as AIRequest);
+    const text = blob(a);
+    assert.equal(a.steps.length, 5);
+    assert.ok(/\(1\)/.test(a.steps[0]!.description) && /\(2\)/.test(a.steps[0]!.description) && /\(3\)/.test(a.steps[0]!.description), 'a three-rung ladder');
+    assert.ok(/سؤال متابعة يبدأ من كلام الخبير/.test(a.steps[0]!.description), 'the third rung starts from what the expert said');
+    assert.ok(/الخبير \(أ\)/.test(a.steps[2]!.description) && /الخبير \(ب\)/.test(a.steps[2]!.description), 'both experts get a round');
+    assert.ok(/ولا يقرأ بطاقته/.test(text), 'the expert answers in their own words');
+    assert.ok(/يوقّع/.test(a.steps[3]!.description), 'the expert signs the report');
+    assert.match(a.steps[1]!.description, /الإجابة:/, 'the teacher gets the key to both cards');
+    assert.ok(!/تصويت|الفائز|نقاط/.test(text), 'no vote, winner or points');
+  });
+
+  it('press-conference: the two expert cards are different items', async () => {
+    const a = await aiService.generateActivity({ ...req, activityType: 'press-conference' } as AIRequest);
+    const m = /بطاقة الخبير \(أ\): ([^]*?)\. بطاقة الخبير \(ب\): ([^]*?)\.\)/.exec(a.steps[1]!.description);
+    assert.ok(m, 'both keys are printed');
+    assert.notEqual(m![1], m![2]);
+  });
+
   it('debate: a teacher’s question in the objective becomes the motion', async () => {
     const q = 'هل يجب أن تكون الآلة الحاسبة مسموحة في امتحان الرياضيات؟';
     const a = await aiService.generateActivity({ ...req, activityType: 'debate', objectives: `يتناظر الطلبة: ${q}` } as AIRequest);
@@ -217,7 +239,7 @@ describe('each format carries the structure that defines it', () => {
   });
 
   it('the speaking formats work in English and for a subject with no item bank', async () => {
-    for (const activityType of ['debate', 'role-play', 'presentation', 'peer-teaching', 'think-pair-share']) {
+    for (const activityType of ['debate', 'role-play', 'presentation', 'peer-teaching', 'think-pair-share', 'press-conference']) {
       for (const r of [
         { ...BASE, topic: 'Law of Sines', subject: 'Mathematics', language: 'english' as const },
         { ...BASE, topic: 'الروابط الأيونية', subject: 'الكيمياء', language: 'arabic' as const },
