@@ -16,12 +16,12 @@ import { useAuth } from '@/context/AuthContext';
 import { apiJson } from '@/services/apiClient';
 import { CONTENT_MAX_WIDTH } from '@/constants/layout';
 import { BackButton } from '@/components/ui/BackButton';
-import { TYPE } from '@/constants/theme';
+import { SPACE, TYPE } from '@/constants/theme';
 
 const ACCENT = '#4F46E5';
 const SCHOOL_ASSIGNERS = ['system_admin'];
 
-type SchoolRow = { id: string; name: string; teacherCount: number };
+type SchoolRow = { id: string; name: string; teacherCount: number; managers: { id: string; firstName: string; lastName: string }[] };
 type TeacherRow = { id: string; firstName: string; lastName: string; email: string | null; schoolId: string | null; schoolName: string | null };
 
 const nameOf = (t: TeacherRow) => `${t.firstName} ${t.lastName}`.trim() || t.email || t.id;
@@ -134,6 +134,12 @@ export default function AdminSchoolsScreen() {
       await Promise.all([loadSchools(), openId ? loadMembers(openId) : Promise.resolve()]);
     });
 
+  const setManager = (schoolId: string, teacher: TeacherRow, on: boolean) =>
+    run(async () => {
+      await apiJson(`/admin/schools/${schoolId}/managers/${teacher.id}`, { method: on ? 'PUT' : 'DELETE' });
+      await loadSchools();
+    });
+
   if (authLoading) {
     return <View style={[styles.center, { backgroundColor: colors.background }]}><ActivityIndicator color={ACCENT} /></View>;
   }
@@ -148,7 +154,7 @@ export default function AdminSchoolsScreen() {
   const align = isRTL ? 'right' : 'left';
   const row = isRTL ? 'row-reverse' : 'row';
   const caption = { color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, textAlign: align } as const;
-  const chipText = (color: string) => ({ color, fontFamily: 'ReadexPro_600SemiBold', fontSize: 13 }) as const;
+  const chipText = (color: string) => ({ color, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption }) as const;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
@@ -162,7 +168,9 @@ export default function AdminSchoolsScreen() {
 
         <View style={{ margin: 20, gap: 12 }}>
           <Text style={caption}>
-            {ar ? 'يرى معلمو المدرسة الواحدة مواعيد امتحانات بعضهم.' : "Teachers in one school can see each other's exam dates."}
+            {ar
+              ? 'يرى معلمو المدرسة الواحدة مواعيد امتحانات بعضهم. مدير المدرسة يوافق على انضمام المعلمين برمز المدرسة.'
+              : "Teachers in one school see each other's exam dates. The school's manager approves teachers who join with the school code."}
           </Text>
           <View style={{ flexDirection: row, gap: 8, alignItems: 'center' }}>
             <TextInput
@@ -187,10 +195,13 @@ export default function AdminSchoolsScreen() {
             <Text style={caption}>{ar ? 'لا توجد مدارس بعد.' : 'No schools yet.'}</Text>
           ) : schools.map(sc => (
             <View key={sc.id} style={[styles.card, { backgroundColor: colors.card, borderColor: openId === sc.id ? ACCENT : colors.border, borderRadius: colors.radius }]}>
-              <Pressable onPress={() => open(sc.id)} style={{ flexDirection: row, alignItems: 'center', gap: 8 }}>
-                <Text style={{ flex: 1, color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 14, textAlign: align }}>{sc.name}</Text>
+              <Pressable onPress={() => open(sc.id)} style={{ flexDirection: row, alignItems: 'center', gap: SPACE.sm }}>
+                <Text style={{ flex: 1, color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.label, textAlign: align }}>{sc.name}</Text>
                 <Text style={caption}>{ar ? `${sc.teacherCount} معلم` : `${sc.teacherCount} teachers`}</Text>
               </Pressable>
+              {sc.managers.length > 0 && (
+                <Text style={caption}>{(ar ? 'المدير: ' : 'Manager: ') + sc.managers.map(x => `${x.firstName} ${x.lastName}`.trim()).join('، ')}</Text>
+              )}
 
               {openId === sc.id && (
                 <View style={{ gap: 8 }}>
@@ -199,6 +210,15 @@ export default function AdminSchoolsScreen() {
                       <Text numberOfLines={1} style={{ flex: 1, color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 13, textAlign: align }}>
                         {nameOf(m)}{m.email ? ` · ${m.email}` : ''}
                       </Text>
+                      {sc.managers.some(x => x.id === m.id) ? (
+                        <Pressable disabled={busy} onPress={() => void setManager(sc.id, m, false)} style={[styles.chip, { borderRadius: colors.radius, borderColor: colors.destructive }]}>
+                          <Text style={chipText(colors.destructive)}>{ar ? 'إلغاء الإدارة' : 'Unmake manager'}</Text>
+                        </Pressable>
+                      ) : (
+                        <Pressable disabled={busy} onPress={() => void setManager(sc.id, m, true)} style={[styles.chip, { borderRadius: colors.radius, borderColor: ACCENT }]}>
+                          <Text style={chipText(ACCENT)}>{ar ? 'تعيين مديرًا' : 'Make manager'}</Text>
+                        </Pressable>
+                      )}
                       <Pressable disabled={busy} onPress={() => void assign(m, null)} style={[styles.chip, { borderRadius: colors.radius, borderColor: colors.destructive }]}>
                         <Text style={chipText(colors.destructive)}>{ar ? 'إزالة' : 'Remove'}</Text>
                       </Pressable>

@@ -8,6 +8,7 @@ import * as Haptics from 'expo-haptics';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
 import { isTeacherRole, useAuth } from '@/context/AuthContext';
+import { useMySchool } from '@/hooks/useMySchool';
 import { confirm } from '@/services/confirm';
 import { pickAvatarPhoto } from '@/services/avatarPick';
 import { Toast } from '@/components/ui/Toast';
@@ -61,6 +62,9 @@ export default function ProfileScreen() {
   const surface = useSurface();
   const { t, isRTL, lang } = useLanguage();
   const { user, logout, uploadAvatar, removeAvatar } = useAuth();
+  const isPlainTeacher = user?.role === 'teacher';
+  const { data: mySchool } = useMySchool(isPlainTeacher);
+  const managesSchool = !!mySchool?.school && mySchool.managesSchoolIds.includes(mySchool.school.id);
   const { canReplay, replay } = useReplayTour();
   const [avatarBusy, setAvatarBusy] = useState(false);
   const [toastMsg, setToastMsg] = useState('');
@@ -417,6 +421,24 @@ export default function ProfileScreen() {
               icon="school-outline"
               label={t('academyTitle')}
               onPress={() => router.push('/academy' as any)}
+              isRTL={isRTL}
+              colors={colors}
+            />
+          ) : null}
+          {isPlainTeacher ? (
+            <SettingRow
+              icon="business-outline"
+              label={t('mySchoolTitle')}
+              onPress={() => router.push('/my-school' as any)}
+              isRTL={isRTL}
+              colors={colors}
+            />
+          ) : null}
+          {managesSchool ? (
+            <SettingRow
+              icon="people-outline"
+              label={t('manageSchoolTitle')}
+              onPress={() => router.push('/school-settings' as any)}
               isRTL={isRTL}
               colors={colors}
             />

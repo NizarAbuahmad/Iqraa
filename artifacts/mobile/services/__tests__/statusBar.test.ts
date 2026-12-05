@@ -55,6 +55,7 @@ test('every dark top under the status bar asks for light icons', () => {
     ['components', 'publicGames', 'GameShell.tsx'],
     ['components', 'today', 'PhoneToday.tsx'],
     ['app', 'curriculum', 'resources.tsx'],
+    ['app', 'school-settings.tsx'],
   ]) {
     assert.match(read(...parts), /useLightStatusBar\(/, `${parts.join('/')} draws a dark band under the status bar`);
   }
