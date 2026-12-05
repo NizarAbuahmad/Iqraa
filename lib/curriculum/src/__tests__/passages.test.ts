@@ -257,6 +257,32 @@ describe('passagesForUnit for one lesson', () => {
     assert.ok(pageIn(ps, 'g4-islamic-s1-student-book', 58, 62));
   });
 
+  it("puts an Arabic lesson's own student-book pages first (recorded range)", () => {
+    // Grade 10 Arabic «أستمع بانتباه وتركيز», pp. 8-10. Term overlap alone ranked
+    // the teacher's guide above it: 4 of 50 lessons got their own page (2026-12-05).
+    const ps = passagesForUnit({ unitId: 'kbu-arabic-s1-nccd-u1', lessonId: 'kbl-arabic-s1-nccd-u1_l1', quotableOnly: true });
+    assert.equal(ps[0]!.sourceId, 'arabic-s1-student-book');
+    assert.ok(ps[0]!.page >= 8 && ps[0]!.page <= 10);
+  });
+
+  it("puts an Islamic lesson's own pages first and leaves room for the rest", () => {
+    // pp. 6-11 of the student book; pinned pages never fill the whole limit.
+    const unitId = 'kbu-islamic-s1-nccd-u1';
+    const lessonId = 'kbl-islamic-s1-nccd-u1_l1';
+    const ps = passagesForUnit({ unitId, lessonId, quotableOnly: true });
+    assert.ok(ps.slice(0, 2).every(p => p.sourceId === 'islamic-s1-student-book' && p.page >= 6 && p.page <= 11));
+    const one = passagesForUnit({ unitId, lessonId, quotableOnly: true, limit: 1 });
+    assert.equal(one.length, 1);
+    assert.ok(one[0]!.page >= 6 && one[0]!.page <= 11);
+    const keys = ps.map(p => `${p.sourceId}:${p.page}`);
+    assert.equal(new Set(keys).size, keys.length, 'a pinned page is not listed twice');
+  });
+
+  it('without a lesson the ranking is the term score alone', () => {
+    const ps = passagesForUnit({ unitId: 'kbu-islamic-s1-nccd-u1', quotableOnly: true });
+    assert.deepEqual(ps.map(p => p.score), [...ps.map(p => p.score)].sort((a, b) => b - a));
+  });
+
   it('falls back to the title when the lesson id is not in the unit', () => {
     const viaTitle = passagesForUnit({ unitId: G4_DIV, terms: ['تقدير ناتج القسمة'], quotableOnly: true });
     const legacyId = passagesForUnit({ unitId: G4_DIV, terms: ['تقدير ناتج القسمة'], lessonId: 'kbl-chem-1-1', quotableOnly: true });

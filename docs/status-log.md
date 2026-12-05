@@ -10,6 +10,43 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## A lesson's own book pages come first in retrieval — 2026-12-05
+
+**Why.** A whole-app check of `main` (3b7341601) measured whether `passagesForUnit({lessonId, quotableOnly})`
+returns the lesson's OWN student-book page in its top 4. It did for 485 of 2,091 lessons with a recorded
+page range (23%). Science, civics, geography, history and PE were at 100%; Grade 10 Arabic was 4 of 50,
+Grade 10 Islamic 1 of 50, Grade 9 Arabic 1 of 47, and Grade 10 maths 36%. The misses were the right book and
+the wrong page: the teacher's guide, or the book's contents page (p. 7). The pages are extracted and readable;
+lexical overlap simply ranks the guide above them. Same cause as the Grade 4 report «السلام الملكي».
+
+**What changed.** `passagesForUnit` now pins the lesson's recorded pages first
+(`knowledge-base/book-page-links.json`, verified against the live books on 2026-10-01, PDF page = printed page).
+- `lib/curriculum/src/data/lesson-pages.json` is a derived copy (`[sourceId, start, end]` per lesson, 2,091
+  lessons), because the package's `rootDir` cannot import the knowledge-base file and the API bundle ships only
+  what is imported. `pnpm --filter @workspace/curriculum run build-lesson-pages` rewrites it;
+  `lessonPages.test.ts` fails when it drifts from the links file.
+- The pin applies only with a lesson (`lessonId`, or a title that resolves to one) and only when the range's text
+  carries the lesson's title words (two of them, or the one it has). Where a book's text layer is scrambled or
+  its numbering differs, nothing is pinned and ranking is exactly what it was.
+- Up to `min(3, max(1, limit − 1))` pages of the range, the ones with most title words, go first; the rest of the
+  `limit` is the old ranking, deduplicated. Pinned pages keep their real term score.
+
+**Verified.** Same measure, same 2,091 lessons: own page in the top 4 for **762** (36%), up from 485. Grade 10
+Arabic 49/50, Grade 10 Islamic 49/50, Grade 10 maths 33/33, Grade 9 Arabic 45/47, Grade 9 Islamic 42/42.
+`passages.test.ts` + `lessonPages.test.ts` 36/36; curriculum `verify` 0 errors; `tsc` clean; api-server build and
+the grounding tests (`grounding`, `chatPrompts`, `groundingCheck`, `mountOrder`) 118/118. The curriculum suite's
+15 other failures are the Windows-only «committed file equals generated file» checks (CRLF); run on Linux CI.
+
+**Not done / limits.**
+- Still low where the evidence gate refused or there is no text: Grade 4 Arabic 23/50, Grade 6 Arabic 10/50 (text
+  layer or numbering does not carry the titles), Grade 5/6 social, Grade 6 vocational. Lessons with no extracted
+  student-book text at all (Grades 1–3, 7, 8, Grade 10 English, Grade 9 civics/geography/history/PE/English) are
+  unchanged — the fix there is extraction, not ranking.
+- Server-side retrieval only: no app change, so no «ما الجديد» entry. It changes which pages go into prompts for
+  Arabic/Islamic/maths lessons, so generated material for those lessons will read differently; no live model
+  call was made to compare output.
+- Pooled grounding (`pooledGrounding`, no lesson) is untouched.
+
 ## The whole-student report: the PDF (PR 3 of 3) — 2026-12-04
 
 PR 3 of `docs/superpowers/specs/2026-12-04-student-report-design.md` (plan:

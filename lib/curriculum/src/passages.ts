@@ -41,6 +41,7 @@ import { normalizeArabic } from './arabic.ts';
 import { bankTagsForUnit, itemsForUnitTags, usePolicy, type BankUsePolicy } from './bank.ts';
 import { getObjectivesForUnit } from './objectives.ts';
 import { LESSONS, UNITS } from './catalog.ts';
+import { lessonPageRange } from './lessonPages.ts';
 import type { CurriculumSource, SourceAuthority } from './sources.ts';
 
 const extractedDir = path.join(
@@ -393,6 +394,13 @@ export function passagesForUnit(query: PassageQuery): Passage[] {
     if (r) variants.set(t, r);
   }
 
+  // The lesson's own recorded book pages (knowledge-base/book-page-links.json),
+  // pinned first below. Term overlap alone ranks the teacher's guide and the
+  // contents page above the lesson in the Arabic and Islamic books.
+  const range = lesson ? lessonPageRange(lesson.id) : null;
+  const titleTerms = lesson ? [...new Set(queryTerms([lesson.titleAr], 3))] : [];
+  const pinned: Passage[] = [];
+
   const scored: Passage[] = [];
   for (const source of sources) {
     const policy = usePolicy(source);
@@ -403,11 +411,10 @@ export function passagesForUnit(query: PassageQuery): Passage[] {
     for (const [t, r] of variants) {
       if (!pages.some(p => p.search.includes(t))) reversedLamAlef.set(t, r);
     }
-    for (const page of pages) {
-      if (fallback && !pageBelongsToUnit(fallback, unitId, source.id, page)) continue;
-      // Longer terms are rarer and so more informative: «المماس» locating a page
-      // means more than «الشكل» does. Length is a cheap stand-in for IDF over a
-      // corpus this small.
+    // Longer terms are rarer and so more informative: «المماس» locating a page
+    // means more than «الشكل» does. Length is a cheap stand-in for IDF over a
+    // corpus this small.
+    const scorePage = (page: { search: string }) => {
       let score = 0;
       let matched = 0;
       for (const term of terms) {
@@ -417,6 +424,42 @@ export function passagesForUnit(query: PassageQuery): Passage[] {
           matched += 1;
         }
       }
+      return { score, matched };
+    };
+    if (range && source.id === range.sourceId && titleTerms.length) {
+      const inRange = pages.filter(p => p.page >= range.startPage && p.page <= range.endPage);
+      const has = (p: { search: string }, t: string) => {
+        const r = reversedLamAlef.get(t);
+        return p.search.includes(t) || (r !== undefined && p.search.includes(r));
+      };
+      const hits = (p: { search: string }) => titleTerms.filter(t => has(p, t)).length;
+      // Evidence that the recorded numbers are right for this extraction: the
+      // range's text must carry the lesson's title words. Where a book's text
+      // layer is scrambled or its numbering differs, nothing is pinned and
+      // ranking is exactly what it was.
+      const found = titleTerms.filter(t => inRange.some(p => has(p, t))).length;
+      if (found >= Math.min(2, titleTerms.length)) {
+        const best = inRange
+          .map(p => ({ p, h: hits(p) }))
+          .filter(x => x.h > 0)
+          .sort((a, b) => b.h - a.h || a.p.page - b.p.page)
+          .slice(0, Math.min(3, Math.max(1, limit - 1)));
+        for (const { p } of best) {
+          pinned.push({
+            sourceId: source.id,
+            page: p.page,
+            text: repairExtractionArtifacts(p.raw),
+            // Its real term score, so a pooled re-rank across units stays honest.
+            score: scorePage(p).score,
+            usePolicy: policy,
+            authority: source.authority,
+          });
+        }
+      }
+    }
+    for (const page of pages) {
+      if (fallback && !pageBelongsToUnit(fallback, unitId, source.id, page)) continue;
+      const { score, matched } = scorePage(page);
       // One incidental term is noise. Two is a page about the topic.
       if (matched < 2) continue;
       scored.push({
@@ -437,9 +480,10 @@ export function passagesForUnit(query: PassageQuery): Passage[] {
     }
   }
 
-  return scored
-    .sort((a, b) => b.score - a.score || a.sourceId.localeCompare(b.sourceId) || a.page - b.page)
-    .slice(0, limit);
+  const rest = scored
+    .filter(s => !pinned.some(p => p.sourceId === s.sourceId && p.page === s.page))
+    .sort((a, b) => b.score - a.score || a.sourceId.localeCompare(b.sourceId) || a.page - b.page);
+  return [...pinned, ...rest].slice(0, limit);
 }
 
 /**
