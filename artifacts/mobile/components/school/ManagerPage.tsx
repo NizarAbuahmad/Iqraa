@@ -12,6 +12,7 @@ import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
 import { useMySchool } from '@/hooks/useMySchool';
 import { useLightStatusBar } from '@/hooks/useLightStatusBar';
+import { readableOn } from '@/services/readableColor';
 import { schoolErrorMessage } from '@/services/schoolErrors';
 import { activityLine, isIdle, type ActivityCounts } from '@/services/schoolFollowUp';
 import { Band } from '@/components/ui/Band';
@@ -39,7 +40,7 @@ export function Chip({ label, onPress, color, disabled }: { label: string; onPre
   return (
     <Pressable accessibilityRole="button" aria-disabled={!!disabled} disabled={disabled} onPress={onPress}
       style={[styles.chip, { borderRadius: colors.radius, borderColor: color, opacity: disabled ? 0.5 : 1 }]}>
-      <Text style={{ color, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.label }}>{label}</Text>
+      <Text style={{ color: readableOn(color, colors.card), fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.label }}>{label}</Text>
     </Pressable>
   );
 }
@@ -88,12 +89,14 @@ export function ManagerPage({ title, children }: { title?: string; children: (sc
   // The band is drawn only once there is a school to show; the plain states have a light top.
   useLightStatusBar(!!school);
 
+  const back = <BackButton color={colors.foreground} style={[styles.plainBack, { top: insets.top + SPACE.sm }, isRTL ? { right: SPACE.md } : { left: SPACE.md }]} />;
   if (loading && !me) {
-    return <View style={[styles.center, { backgroundColor: colors.background }]}><ActivityIndicator color={colors.primary} /></View>;
+    return <View style={[styles.center, { backgroundColor: colors.background }]}>{back}<ActivityIndicator color={colors.primary} /></View>;
   }
   if (!me && error) {
     return (
       <View style={[styles.center, { backgroundColor: colors.background, gap: SPACE.md }]}>
+        {back}
         <Text style={[body, { color: colors.destructive, textAlign: 'center' }]}>{schoolErrorMessage(error, lang)}</Text>
         <Chip label={ar ? 'إعادة المحاولة' : 'Try again'} onPress={() => void reload()} color={colors.primary} />
       </View>
@@ -102,6 +105,7 @@ export function ManagerPage({ title, children }: { title?: string; children: (sc
   if (!school) {
     return (
       <View style={[styles.center, { backgroundColor: colors.background }]}>
+        {back}
         <Text style={body}>{ar ? 'هذه الصفحة لمدير المدرسة فقط' : 'This page is for the school manager only'}</Text>
       </View>
     );
@@ -126,6 +130,7 @@ export function ManagerPage({ title, children }: { title?: string; children: (sc
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: SPACE.page },
   column: { width: '100%', maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' },
+  plainBack: { position: 'absolute' },
   list: { borderWidth: 1 },
   listRow: { paddingHorizontal: SPACE.lg, paddingVertical: SPACE.md },
   chip: { paddingHorizontal: SPACE.lg, paddingVertical: SPACE.sm, borderWidth: 1.5, minHeight: 44, justifyContent: 'center' },

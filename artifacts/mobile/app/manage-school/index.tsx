@@ -3,8 +3,8 @@
  * join requests with approve/reject (hidden when none), and a row per teacher with this
  * week's one-line summary, sorted by name. «بانتظار المراجعة» arrives with PR 3.
  */
-import React, { useCallback, useState } from 'react';
-import { Text, View } from 'react-native';
+import React, { useCallback, useRef, useState } from 'react';
+import { ActivityIndicator, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
@@ -27,18 +27,25 @@ function Overview({ schoolId }: { schoolId: string }) {
   const [activity, setActivity] = useState<SchoolActivity | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [loadError, setLoadError] = useState('');
+  const inFlight = useRef(false);
 
   const load = useCallback(async () => {
+    setLoadError('');
     const [r, a] = await Promise.all([listRequests(schoolId), getSchoolActivity(schoolId, 'week')]);
     setRequests(r.items);
     setActivity(a);
   }, [schoolId]);
-  useFocusEffect(useCallback(() => { void load().catch(e => setError(schoolErrorMessage(e, lang))); }, [load, lang]));
+  const refresh = useCallback(() => load().catch(e => setLoadError(schoolErrorMessage(e, lang))), [load, lang]);
+  useFocusEffect(useCallback(() => { void refresh(); }, [refresh]));
 
   const act = async (fn: () => Promise<unknown>) => {
+    if (inFlight.current) return;
+    inFlight.current = true;
     setBusy(true);
     setError('');
-    try { await fn(); await load(); } catch (e) { setError(schoolErrorMessage(e, lang)); } finally { setBusy(false); }
+    try { await fn(); } catch (e) { setError(schoolErrorMessage(e, lang)); }
+    finally { await refresh(); inFlight.current = false; setBusy(false); }
   };
   const nameOf = (p: { firstName: string; lastName: string }) => `${p.firstName} ${p.lastName}`.trim();
   const chevron = <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={ICON.md} color={colors.mutedForeground} />;
@@ -46,6 +53,12 @@ function Overview({ schoolId }: { schoolId: string }) {
   return (
     <>
       {!!error && <Text style={[body, { color: colors.destructive }]}>{error}</Text>}
+      {!!loadError && (
+        <View style={{ gap: SPACE.sm, alignItems: 'flex-start' }}>
+          <Text style={[body, { color: colors.destructive }]}>{loadError}</Text>
+          <Chip label={ar ? 'إعادة المحاولة' : 'Try again'} color={colors.primary} onPress={() => void refresh()} />
+        </View>
+      )}
       {requests.length > 0 && (
         <View style={{ gap: SPACE.md }}>
           <Text style={heading}>{ar ? 'طلبات الانضمام' : 'Requests to join'}</Text>
@@ -63,13 +76,15 @@ function Overview({ schoolId }: { schoolId: string }) {
           <Text style={heading}>{ar ? 'المعلمون · هذا الأسبوع' : 'Teachers · this week'}</Text>
           <Chip label={ar ? 'المتابعة' : 'Follow-up'} color={colors.primary} onPress={() => router.push('/manage-school/activity' as never)} />
         </View>
-        {activity && (
+        {!activity && !loadError && <ActivityIndicator color={colors.primary} />}
+        {activity && activity.teachers.length === 0 && <Text style={caption}>{ar ? 'لا يوجد معلمون بعد.' : 'No teachers yet.'}</Text>}
+        {activity && activity.teachers.length > 0 && (
           <ListCard rows={activity.teachers.map(t => (
-            <PressableScale key={t.id} accessibilityLabel={nameOf(t)}
+            <PressableScale key={t.id} accessibilityLabel={`${nameOf(t)}. ${activityLine(t.counts, lang)}`}
               onPress={() => router.push({ pathname: '/manage-school/teacher/[id]', params: { id: t.id } } as never)}
               style={{ flexDirection: row, alignItems: 'center', gap: SPACE.sm, minHeight: 44 }}>
               <View style={{ flex: 1, gap: SPACE.xxs }}>
-                <Text numberOfLines={1} style={body}>{nameOf(t)}{t.isManager ? (ar ? ' · مدير' : ' · Manager') : ''}</Text>
+                <Text style={body}>{nameOf(t)}{t.isManager ? (ar ? ' · مدير' : ' · Manager') : ''}</Text>
                 <Text style={isIdle(t.counts) ? caption : [caption, { color: colors.foreground }]}>{activityLine(t.counts, lang)}</Text>
               </View>
               {chevron}
