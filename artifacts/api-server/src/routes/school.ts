@@ -12,6 +12,8 @@ import { and, eq } from "drizzle-orm";
 import { authMiddleware, requireRole, TEACHER_ROLES, type AuthenticatedRequest } from "../middlewares/auth.js";
 import { logger } from "../lib/logger.js";
 import { normalizeSchoolCode } from "../lib/schoolCode.js";
+import { parsePeriod, periodWindow, type PeriodWindow } from "../lib/schoolPeriod.js";
+import { schoolActivity } from "../lib/schoolOversight.js";
 import { SchoolRuleError, type Tx, ensureJoinCode, lockSchool, managerCount, rotateJoinCode, setTeacherSchool, isManagerOf } from "../lib/schoolMembership.js";
 
 const router = Router();
@@ -245,6 +247,24 @@ router.get("/school/:schoolId/teachers", async (req: AuthenticatedRequest, res) 
     });
   } catch (err) {
     refuse(res, err, "school teachers list failed");
+  }
+});
+
+function windowOf(req: AuthenticatedRequest): PeriodWindow {
+  const period = parsePeriod(req.query["period"]);
+  if (!period) throw new SchoolRuleError(400, "period must be week, month or semester");
+  return periodWindow(period);
+}
+
+/** GET /school/:schoolId/activity?period= — per teacher, what reached students: counts only (lib/schoolOversight.ts). */
+router.get("/school/:schoolId/activity", async (req: AuthenticatedRequest, res) => {
+  try {
+    const schoolId = uuidParam(req, "schoolId");
+    const activity = await schoolActivity(req.user!.id, schoolId, windowOf(req));
+    if (!activity) throw new SchoolRuleError(404, "Not found");
+    res.json(activity);
+  } catch (err) {
+    refuse(res, err, "school activity failed");
   }
 });
 
