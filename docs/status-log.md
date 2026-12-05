@@ -47,6 +47,340 @@ the grounding tests (`grounding`, `chatPrompts`, `groundingCheck`, `mountOrder`)
   call was made to compare output.
 - Pooled grounding (`pooledGrounding`, no lesson) is untouched.
 
+## The whole-student report: the PDF (PR 3 of 3) — 2026-12-04
+
+PR 3 of `docs/superpowers/specs/2026-12-04-student-report-design.md` (plan:
+`docs/superpowers/plans/2026-12-04-student-report.md`), on top of PRs 1 and 2. Teacher-only.
+
+**What changed.**
+- `buildStudentReportHTML(report, { className }, isAr, dateLabel, style?)` in
+  `artifacts/mobile/services/exportHtml.ts`: the three lenses in order (التحصيل, الإتقان, المهارات), every
+  skill row printed with «لم يُقيَّم بعد» when unrated, «غير كافٍ» / «أدلة غير كافية» instead of 0%, a teacher
+  override printed with what the evidence says, marks as «١٤ من ٢٠ · ٧٠٪» (never a slash), no overall
+  number, every name and the note escaped, no `row-reverse`. The Arabic lesson title is wrapped in `<bdi>`
+  and the note text sits in a `dir="auto"` box, so an English (LTR) report does not reorder around them.
+- «تصدير PDF» / "Export PDF" on the student page, under the semester chips
+  (`components/studentReport/StudentReportSections.tsx`, new `onExport` prop; the handler is in
+  `app/classes/[id]/student/[studentId].tsx`). Shown only once the selected semester's report has loaded;
+  busy while printing (`aria-busy`, a spinner, and a ref guard so a second tap cannot print twice); a
+  rejection shows «تعذّر تصدير التقرير. حاول مرة أخرى.» under it, cleared when another semester loads. It prints in the app language, with the
+  class name, student and semester taken from the loaded report and dates through `formatListDate`. File
+  name: `exportFilename("<student> - <class> - <semester>")`, e.g. «سلمى أحمد - العاشر أ - الفصل الأول.pdf» —
+  on the web only: on Android/iOS `exportAsPDF` passes it as the share sheet's title, and the temp file
+  `printToFileAsync` writes keeps a random name.
+- The PDF prints what the server holds: the export waits for any rating or note save still in flight and
+  prints the lanes' confirmed values (`withConfirmed` in `services/studentReportView.ts`), so a save that
+  fails cannot leave the paper disagreeing with the record. If a load (another semester, a retry) or leaving
+  the page replaces the screen during that wait, nothing is printed and no error is shown.
+- The PDF prints the SAVED note. While the report-note draft differs from it, a hint sits beside the button:
+  «احفظ الملاحظة أولًا لتظهر في التقرير» / "Save the note first to include it".
+- «ما الجديد»: the PDF clause is back in `whatsNewStudentReportBody`, both languages (PR 2 had taken it out).
+
+**Verified (run for real in this container, 2026-12-04).**
+- `pnpm run typecheck`: clean (libs, api-server, mobile, scripts).
+- Focused mobile tests (`studentReportExport`, `studentReportView`, `whatsNew`, `i18n`, `i18nTerminology`,
+  `ariaState`, `cornerTheme`, `designScale`, `iconSystem`, `statusBar`, `typeScale`, `tourTargets`,
+  `generatorScreens`): 268 of 268 pass. `i18nTerminology` caught «أولاً» in the first draft of the hint; it
+  says «أولًا».
+- `artifacts/mobile` `pnpm test`: 9909 tests, 9899 pass, 0 fail, 10 skipped, exit 0.
+- Not run for this PR: api-server tests, `lib/db`, `lib/curriculum`, math-verifier (no file of theirs
+  changed; the api-server was built and started only to serve the browser check below).
+- The builder (Task 12) was rendered to A4 PDFs in Chromium and the pages were looked at: Arabic, English,
+  and the ink-saving style.
+- The button, in `pnpm run dev:mobile:web` (Chrome via Playwright, 420 px wide) against a local API
+  (`AI_LIVE_MODE=false`) and a throwaway Postgres with a class, a student, one rated skill and a saved note:
+  the button shows under the chips in Arabic (RTL, light) and English (LTR, dark); typing into the note shows
+  the hint; a tap downloads one PDF named «سلمى أحمد - العاشر أ - الفصل الأول.pdf» (English: «… - Semester
+  1.pdf»), `aria-busy` is `true` while it prints and a second tap in that time downloads nothing. Both PDFs
+  were opened (rendered to PNG) and read: the three lenses in order, «لم يُقيَّم بعد» on the four unrated
+  skills, «متمكّن» on the rated one, the untrackable-homework line, and the SAVED note without the unsaved
+  draft text; one A4 page, nothing cut off.
+
+**Not verified.**
+- Marks, lessons and a teacher override in a real exported PDF: the local student had no marked papers, so
+  those sections printed their empty lines (they are covered by `studentReportExport.test.ts` and by the
+  Task 12 Chromium renders of fixture data, not by a live report).
+- The failure message (no export was made to fail), and the print-dialog fallback when direct capture throws.
+- Android and iOS: `Print.printToFileAsync` and the share sheet were not run; nothing on a device.
+- Safari / iOS web (`navigator.share` path in `saveBlob`).
+
+**Known limits.**
+- The English report prints Arabic lesson titles: the API sends `titleAr` only.
+- The header and footer are the generic print chrome («مساعد التدريس الذكي» and a blank «المدرسة» line).
+  Worth revisiting before a report is sent to parents.
+- The PDF prints the saved note only (the hint says so), never an unsaved draft.
+- Ratings and notes carry no school year (inherited from PR 1): semester 1 of next year reads the same rows.
+- The note is one bidi paragraph whose direction and alignment follow its first letter (`dir="auto"` with
+  `text-align:start`, since the body sets an explicit side), so an Arabic note in the English report sits on
+  the right. A note mixing scripts («… بثقة. Uses x² well.») puts its full stops where the bidi algorithm
+  does, as on screen. The `text-align:start` change is covered by a test but was not re-rendered to a PDF.
+- Before phase 2 (sending to parents): a native speaker's read of the level wording, and the privacy-policy
+  update, still stand.
+
+## Combined teaching styles — 2026-12-04
+
+The lesson-plan tool let a teacher pick exactly one teaching style. A teacher can now tick two, in the two ways
+that hold together as one lesson: **inquiry → direct** (`discover-consolidate`: groups conjecture, then the teacher
+names the rule and a shared example follows) and **direct → collaborative** (`teach-collaborate`: the I-do
+explanation, then four task cards on what was just taught, then an individual accountability sheet). Other pairs
+and all three are not offered. Spec: `docs/superpowers/specs/2026-12-04-combined-teaching-styles-design.md`;
+plan: `docs/superpowers/plans/2026-12-04-combined-teaching-styles.md`.
+
+**What changed.**
+- A blend is a new value of the existing `teachingStyle` string, not a new field. `lib/lesson-style` (new,
+  `@workspace/lesson-style`, own CI step) owns the ids, the two sequences and the chip rules (`toggleChip`,
+  `chipsOf`, `firstStyleOf`); app and API both import it. An older app or server that does not know a blend id
+  serves `direct`; there is no 400 for an unsupported pair (the UI cannot send one).
+- Offline (`lessonPlanBlueprints.ts`): a blend takes the first style's main activity, the second style's
+  independent / assessment / differentiation, a deduped union of materials, and one **hand-written guided phase**.
+  Always built from variant 0 (collaborative's variant 1 has no four cards to lean on). `lessonPlanBlend.test.ts`
+  has a dependency guard: no reused field may mention what the blend never creates.
+- Live (`prompts.ts`): one hand-written clause per blend in `LESSON_STYLE_RULES_AR/EN`, `lessonStyleKey` accepts
+  blends; the pool key already carried `teachingStyle`, so a blend is a distinct key (5 keys instead of 3).
+- The Ministry form's learner column takes the first style's stages 0–1 and the second's 2–3.
+- Grade 1–3 plans and wide-scope revision plans read a blend as its **first** style.
+- Picker (`lesson-plan.tsx`, `LessonPrepPanel.tsx`): the style control is a multi-select chip group via the shared
+  `services/lessonStyleChoice.ts`. A chip that pairs with the single ticked one joins it; one that does not
+  **replaces** it (disabling would be a dead end); at least one stays ticked. `styleIdx` is unchanged (the first
+  chip), `styleBlend` is a new route / formState param, so every old URL and saved plan opens as before.
+- «ما الجديد» entry `blended-teaching-styles` (dated 2026-12-05, the day it merged).
+
+**Verified.** `pnpm run typecheck` clean; `lesson-style` 12/12, `exam-paper`, api-server `build` + `test`
+3144/3144; mobile suite run per task (9833 pass, 0 fail) and at the end of the branch. Every task was reviewed
+against the plan and for quality; single-style output is pinned byte for byte (existing tests untouched, the
+collaborative card builder extracted without changing its text). Offline plans for both blends in Arabic were
+read end to end.
+The picker was also run in a browser (2026-12-04; API + web build on a throwaway Postgres, a fresh teacher signed up
+through the real screens, Chromium): at 400 px and 1280 px, English and Arabic (RTL), light and dark (Arabic phone).
+Join (Direct + Inquiry → «Inquiry → Direct»), replace (Collaborative while the pair is ticked → Collaborative alone)
+and re-pair (Direct → «Direct → Collaborative») all behave as specified, the hint and sequence lines, the footer
+and the desktop preview card show the same labels in the same order, and in RTL the first style sits on the right
+with `←` pointing the way it reads. A plan generated through the screen with «التعلم التعاوني» ticked on the lesson
+«تركيب الاقترانات» came out as direct main activity → four cards, board swap → individual accountability sheet.
+Not covered by that run: a real phone or Android, the discover-consolidate plan through the screen, the
+lesson-prep panel's chips, and the Arabic copy's reading by a native teacher.
+
+**Not verified / known limits.**
+- The Arabic of the two guided phases and of the live clauses was reviewed by the author against a checklist and
+  **still needs a native teacher's read**.
+- Both blends are time-heavy for a 45-minute period (main + guided + independent ≈ 32 minutes before intro and
+  closure); the time-share test only compares the guided phase with collaborative's.
+- A blend's wording does not vary on regenerate (variant 0 only). Grade 1–3 and revision plans use the first style.
+- «Materials» is deduped by exact text, so «الكتاب المدرسي» and its parenthesised variant can both appear in a
+  discover-consolidate plan.
+- `LessonPrepPanel` has the chips but not the hint / sequence line, and no test pins it to `tapChip`.
+- Live and offline prose are separate and must be edited together; no test compares them.
+- `lib/api-zod` / `openapi.yaml` still list three `teachingStyle` values; nothing validates with them today.
+- Blend use is not measured (no lesson-plan analytics event exists to extend).
+- **Live vs offline for grade 1–3 and revision plans:** offline reads a blend as its first style, but the live
+  prompt still prints the full blend clause next to the first-grade / revision clause, so a live grade-1
+  teach-collaborate plan can carry the four cards and a board swap that the offline one does not.
+- discover-consolidate offline: the conjectures are shown side by side twice (end of the inquiry main activity and
+  start of the guided phase), and the reused direct assessment still says «مرحلة «نحن نفعل»» while the guided
+  phase is titled «من التخمين إلى القاعدة».
+- An API revision older than this change reads a blend id as `direct` and the pool would store that plan under
+  the blend's key; this needs a `preview` OTA to land before the Cloud Run revision switches (or an API rollback).
+- `lib/api-spec/openapi.yaml`, the generated `api-zod` / `api-client-react` and the Academy / help copy
+  (`academyPlanStep2`, `howPlanOptions`) still list three styles; nothing on the lesson-plan path validates with them.
+- No hint on the 30-minute duration, where teach-collaborate's guided phase (four cards, board, swap, critique) is tight.
+
+## Activity tool: a fifth new format — think-pair-share (فكّر – زاوج – شارك) — 2026-12-04
+
+**What changed.** A tenth type, `think-pair-share`, appended to `ACTIVITY_TYPE_IDS`. The
+discussion format already USES one think-pair-share stage, around a contestable claim and two
+votes; this is the routine on its own, three times over, on questions that have answers and
+climb: a direct item, a harder item, then «لماذا؟».
+- Offline (`thinkPairShareAr/En`, `activityBlueprints.ts`): fixed pairs and three announced rules;
+  three cycles of think (silent, written before anyone talks), pair (ONE joint answer better than
+  both, with the disagreement underlined) and share (a drawn name answers for the pair, the class
+  signals with a thumb, the teacher fixes the answer before the next cycle); then each student
+  writes which answer their partner changed. The first two questions are bank items with the
+  teacher's key; the third asks why the second holds: for maths "why your first step", for
+  other subjects "why your answer", because a chemistry item is often a description with no step.
+  A subject with no bank uses its key concepts.
+- Grades 1–3: «فكّر – همس – قل» (finger on chin, whisper, a drawn name says it; two questions,
+  the second a «لماذا؟»).
+- Live: clauses in `ACTIVITY_FORMAT_RULES_AR/_EN` (forbidding a claim and votes, volunteers, and
+  talking before writing), the Arabic label, and an early-grade line in `SPEAKING_AR/_EN`.
+- Label «فكّر – زاوج – شارك» / "Think-pair-share"; «ما الجديد» entry `think-pair-share-activity`.
+
+**Verified.** Typecheck clean; api-server 3148 passed, 0 failed; mobile 9863 passed, 0 failed.
+New tests pin three cycles, write-before-talk, the joint answer, drawn names, a «لماذا» third
+cycle and no vote; the live clauses; the young-child line. Read the output for maths (Arabic and
+English), chemistry and Grade 1, and checked every key by hand (√3, 45°, 3√6, 30°; one shared pair
+in Cl₂; electron transfer metal → non-metal).
+
+**Not verified.** No live-model generation; not opened in a browser (ten chips now).
+
+## Activity tool: a fourth new format — peer teaching (تعليم الأقران) — 2026-12-04
+
+**What changed.** The Activity tool's picker has a ninth type, `peer-teaching`, appended to
+`ACTIVITY_TYPE_IDS` (positions are persisted). It is not the jigsaw in pairs: the jigsaw pools
+parts into one group answer and checks it with a random reporter; here each student teaches ONE
+card to ONE partner, and the teaching is proved by the partner solving a new item alone.
+- Offline blueprint (`peerTeachingAr/En`, `activityBlueprints.ts`): pairs; card A and card B,
+  each a bank item with its checked working when it has some, else its answer; «تعلّم لتعلّم»
+  (a three-line teaching plan, the teacher corrects misunderstandings before they are taught);
+  two rounds under «القلم مع المتعلّم» (the student teacher never writes or gives the answer);
+  then a proof step where each solves a check item alone and the student teacher marks it.
+- The check item must be the same KIND of question as the card taught (`sameKind(stemFrame…)`
+  from `lib/math-practice`). Pairing by position failed when tried: a Law of Sines batch drew
+  side, angle, angle, side, so card A (find a side) was "proved" by an angle question. A card
+  with no item of its kind (most chemistry, every subject with no bank) is checked by explaining
+  it back with a new example. The activity asks for four bank items, like the jigsaw.
+- Grades 1–3 (`activityFirstGrade.ts`): «المعلّم الصغير» — picture cards, "point, don't do it
+  for them", and each child shows the teacher alone what their partner taught.
+- Live path: `peer-teaching` clauses in `ACTIVITY_FORMAT_RULES_AR/_EN` and the Arabic type label
+  (`prompts.ts`), and an early-grade line in `SPEAKING_AR/_EN` (`firstGrade.ts`).
+- Label «تعليم الأقران» / "Peer teaching", the `activityType` union, and a «ما الجديد» entry
+  (`peer-teaching-activity`, teachers, routes to the Activity tool).
+
+**Verified.** Typecheck clean; api-server build + tests 3142 passed, 0 failed; mobile 9811 passed,
+0 failed. The distinctness test now covers nine types; new tests pin the pairs, the pen rule, two
+different cards, a check item that is never the taught one, the no-bank path, the live clauses
+and the young-child line. I read the generated text for maths (Arabic and English), chemistry
+and Grade 1, and checked every check-item key by hand (√6, 30°, 3√2, 30°).
+
+**Not verified.** No live-model generation; only the prompt text is pinned. Not opened in a
+browser (the picker is a `ChipGroup`, now nine chips). A bank item's working is shown on the
+teaching card only when a person wrote it; otherwise the card carries the answer alone, so the
+student teacher has to work out the method from the book.
+
+## The whole-student report: the screens (PR 2 of 3) — 2026-12-04
+
+PR 2 of `docs/superpowers/specs/2026-12-04-student-report-design.md` (plan:
+`docs/superpowers/plans/2026-12-04-student-report.md`), on top of PR 1's API. Teacher-only.
+
+**What changed.**
+- A fifth class tab, «التقويم الشامل» / "Whole learner" (`components/classes/SkillsTab.tsx`, opened by
+  `?tab=skills` too): each student's card lists the five skills; a tap cycles a cell unrated → 1 → 2 → 3 →
+  4 → unrated and saves at once. «قيّم مهارة واحدة» narrows every card to one skill. A cell's fill is the
+  primary colour at a level-dependent strength (never amber), its text is judged against that fill
+  (`textOn`), and its words always name the level; unrated is dashed and says «لم يُقيَّم بعد». No overall or
+  average number anywhere. The responsibility cell carries the homework hint («الواجبات في وقتها: ٨ من ٩»),
+  or a neutral line when no student account can tick homework (`trackable: false`).
+- The student page (`app/classes/[id]/student/[studentId].tsx`) gains the report's three lenses
+  (`components/studentReport/StudentReportSections.tsx`), side by side and never merged: التحصيل (marks,
+  level in words, competency strip, the papers counted, provisional papers held back — per semester),
+  الإتقان (per lesson from the latest evidence, «أدلة غير كافية» rather than a level, a teacher override
+  shown with what the evidence says beside it; not per semester, so it stays while another semester
+  loads) and المهارات (the same rating cells as the grid, plus a per-semester report note with a counter).
+- Save ordering is one pure helper, `services/studentReportSaves.ts` (`createSaveLanes`,
+  `createLatestGate`), used by both screens: saves to one control go out in tap order, only the newest
+  save's failure rolls the control back — to what the server last confirmed — a load waits for saves in
+  flight and only the newest load lands. The grid keys a cell's lane by semester and never drops a lane on
+  reload, so flipping semesters mid-save cannot reorder two PUTs or leave a stale cell.
+- Wording and numbers in `services/studentReportView.ts` (latin until display; «من»/"of" between numbers,
+  never a slash); API calls in `services/studentReport.ts`; strings in both blocks of `services/i18n.ts`;
+  `LEVEL_LABEL` exported from `services/exportText.ts`.
+- Single-select groups (both semester pairs, the grid's skill filter) are radio groups (`role="radio"` +
+  `aria-checked`). Colours from `useColors()` only, cards from `useSurface()`, icons on the `ICON` scale.
+- «ما الجديد»: entry `student-report` (2026-12-04, teachers, route `/classes`).
+
+**Verified (run for real in this container, 2026-12-04).**
+- `pnpm run typecheck`: clean (libs `tsc --build`, then api-server, mobile and scripts).
+- Focused mobile tests (`studentReportSaves`, `studentReportView`, `ariaState`, `cornerTheme`,
+  `designScale`, `iconSystem`, `statusBar`, `typeScale`, `i18n`, `i18nTerminology`, `whatsNew`): 149 of
+  149 pass. `studentReportSaves.test.ts` includes the semester flip-flop: a lane stays ordered across two
+  resets and a reload waits for the save in flight.
+- `artifacts/mobile` `pnpm test` (with the fix wave and the «ما الجديد» entry): 9820 tests, 9810 pass,
+  0 fail, 10 skipped, exit 0.
+- Not run for this PR: api-server, `lib/db`, `lib/curriculum`, math-verifier (no file of theirs changed).
+
+**Not verified.** Nothing was opened in a browser or on a device: there is no API or database in this
+container, so the screens have never rendered against real data. A human must check, before merge:
+- RTL at phone width, light and dark, on both screens; the fifth class tab reachable on a narrow phone.
+- Contrast of the skill-cell fills at levels 1–4 in dark mode (the text is computed with `textOn`, but the
+  look has not been seen).
+- The rating cycle, and that a rating survives a reload; rollback with the API stopped (the cell returns to
+  the confirmed value and the alert shows); switching semester, including mid-save.
+- The report note: save, trimming, clearing with an empty note, the counter's Arabic digits, the per-semester
+  draft surviving a semester switch; Android keyboard over the note box (no `KeyboardAvoidingView` is added;
+  the root Stack's `KeyboardSafeView` should lift it).
+- The untrackable-homework line on a student with no account.
+
+**Known limits and decisions.**
+- Two notes on one page: the record's own «ملاحظة المعلم» (stays with the student) and the report's
+  per-semester note, now labelled «ملاحظة المعلّم في التقرير» / "Note on the report" with its own hint, save
+  and failure text so they are not confused.
+- The sections mount only inside the student page's loaded-record block: if the record fails to load, the
+  report is not shown either.
+- `onReport` passes the report with the SAVED note, never an unsaved draft, so PR 3's PDF will not include
+  text the teacher typed but did not save.
+- Lesson titles are Arabic even in the English UI (the catalog has no English titles).
+- On a dead network a semester switch can wait up to ~15 s per queued save (the fetch timeout), because a
+  load waits for saves in flight so it can read them back.
+- The «ما الجديد» body no longer mentions a PDF export (it arrives only in PR 3); PR 3 restores that clause
+  in `whatsNewStudentReportBody` when the button ships.
+
+## The whole-student report: the API (PR 1 of 3) — 2026-12-04
+
+PR 1 of `docs/superpowers/specs/2026-12-04-student-report-design.md` (plan:
+`docs/superpowers/plans/2026-12-04-student-report.md`). Nothing a user can see changes, so no
+«ما الجديد» entry: there is no screen yet.
+
+**What changed.**
+- A new package, `lib/student-report` (`@workspace/student-report`): what the API and the app must agree
+  on — the five skills and four levels with their labels, the semester rule (`semesterOf`, on the Amman
+  calendar day), the request-body parsers and the response types. It computes nothing about a student.
+- The computation itself is pure and lives in the API, `artifacts/api-server/src/lib/studentReport.ts`
+  (marks by semester, understanding per lesson from the latest evidence, the responsibility hint);
+  `lib/studentReportData.ts` beside it only fetches rows.
+- Two tables, `student_report_notes` and `student_skill_ratings` (migration `0034_bent_hellcat`), each with
+  owner-only row-level security; both are classified in `rlsCoverage.test.ts`.
+- Four teacher routes: `GET /classes/:id/students/:studentId/report`, `GET /classes/:id/skill-ratings`
+  (the class grid), `PUT` of one skill rating and `PUT` of the report note. A rating is the teacher's own
+  judgment of a skill; nothing derives a skill level from evidence, so it overrides nothing.
+- The responsibility hint (homework on time, late, missing) carries `trackable`. Only a roster row with a
+  student account (a `self` link) can tick homework off, so for any other row `trackable` is false and every
+  count is zero — an item nobody is able to mark done is never called late or missing (CLAUDE.md's homework
+  rule). Report and grid both read it from `studentIdsWithSelfAccount`.
+- «دروس أخرى» (objectives the catalog has no lesson for) keeps each objective at its own latest score across
+  papers; a newer paper no longer replaces the group wholesale. Papers with the same timestamp break the tie
+  on the evaluation id, so the result does not depend on the order rows arrive in.
+- CI: a «Test student-report core» step runs `pnpm --filter @workspace/student-report run test`.
+- `rlsDiff.test.ts` now also reads the report (teacher A, and teacher B's refusal) and the grid, and its write
+  journey rates a skill and writes a note before the student is removed from the class; its fingerprint
+  counts both new tables.
+
+**Verified (run for real in this container, 2026-12-04).**
+- `pnpm run typecheck`: clean, exit 0 (libs `tsc --build`, then api-server, mobile and scripts).
+- `pnpm --filter @workspace/student-report test`: 13 of 13 pass. These now run in CI too.
+- `artifacts/api-server/src/lib/__tests__/studentReport.test.ts` alone: 23 of 23 pass.
+- `pnpm --filter @workspace/db run generate` with a dummy `DATABASE_URL` in the command environment only:
+  «No schema changes, nothing to migrate», and it sees both new tables.
+- `artifacts/api-server`: `pnpm build` exit 0, then `pnpm test`: 3161 tests, 3161 pass, 0 fail.
+- `lib/db` `pnpm test`: 16 of 16 pass, the RLS suites among them skipped for want of a database.
+- `artifacts/mobile` `pnpm test`: 9797 tests, 9787 pass, 0 fail, 10 skipped (before the fix wave; the fix
+  wave touched no mobile file).
+- `lib/curriculum` `test`: 938 of 938 pass.
+- `git diff --stat origin/main..HEAD` has no `Bin N -> M bytes` line. (The local `origin/main` is behind:
+  the range also lists the earlier Science Lab commits already on this branch's base.)
+
+**Not verified here.** There is no Postgres in this container, so every DB-backed test was skipped:
+`studentReport.db.test.ts` (the routes against a real database, including the `trackable` assertions on the
+report and the grid) skips without `TEST_DATABASE_URL`; `rlsCoverage.test.ts` and `rlsDiff.test.ts` in
+`lib/db` skip without `RLS_TEST_DATABASE_URL` — so rlsDiff's new reads and write steps have never run; nor
+has the migration applying to an empty database. They run in CI only; treat the PR as unproven on those
+until `typecheck + tests` is green. The math-verifier tests were not run (the change does not touch it). No
+screen exists, so nothing was checked in a browser.
+
+**Known limits.**
+- No screen yet; PR 2 builds them. The report is teacher-only: a parent or student cannot open it.
+- An override on a lesson with no exam evidence is stored but not listed in the report, which starts from
+  the lessons the exams touched.
+- Semester marks are summed without per-paper demotion caps (plan decision 1): a paper that would be
+  demoted elsewhere still counts in full here. The per-exam list beneath shows what the sum rests on.
+- `GET .../record` was deliberately not refactored onto the new code; the two computations can drift.
+- Levels use the current default scale, not the scale snapshotted on each attempt.
+- `semesterOf` looks at the month only, so a class that spans several school years mixes them. The same goes
+  for ratings and notes, which are keyed by semester with no year: next year's semester 1 overwrites this
+  year's in the same class.
+- Homework due before a student joined the class still counts as due for them (and so as missing if they
+  have an account and never ticked it): the hint does not know the join date.
+- The report is per roster row, not per person: a child with rows in two classes has two reports.
+- `loadSupporting` is not scoped to the class, so it reads that student's supporting rows across classes.
+
 ## Analytics on the library picks under a finished material — 2026-12-04
 
 **What changed.** The «من المكتبة لهذا الدرس» box (`LessonLibraryPicks`) and the related-tool chips under it

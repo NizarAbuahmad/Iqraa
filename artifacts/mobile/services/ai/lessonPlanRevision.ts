@@ -23,6 +23,7 @@
  * Free of react-native so `node --test` can load it.
  */
 import type { AIRequest, LessonPlanOutput } from './AIService.ts';
+import { firstStyleOf } from '@workspace/lesson-style';
 import { arMinutes } from './lessonPlanTypes.ts';
 import { englishOnly } from '../englishText.ts';
 import { WRITING_LIMIT, type EarlyGrade } from './lessonPlanFirstGrade.ts';
@@ -58,7 +59,8 @@ export const ROUND_MARK_AR = 'الجولة';
 export const ROUND_MARK_EN = 'Round';
 
 function styleOf(style: string): RevisionStyle {
-  return style === 'inquiry' || style === 'collaborative' ? style : 'direct';
+  // A revision plan knows only the three single styles: a blend is read as its first.
+  return firstStyleOf(style);
 }
 
 /** «وحدة واحدة» / «وحدتان» / «3 وحدات» / «11 وحدةً». */
