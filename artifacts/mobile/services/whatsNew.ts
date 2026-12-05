@@ -48,6 +48,15 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     route: '/curriculum/skills',
   },
   {
+    id: 'blended-teaching-styles',
+    // The Amman day this merges. Edit it if the merge is on another day; a later day stays hidden until it comes.
+    date: '2026-12-05',
+    roles: ['teacher'],
+    titleKey: 'whatsNewBlendedStylesTitle',
+    bodyKey: 'whatsNewBlendedStylesBody',
+    route: '/ai-tools/lesson-plan',
+  },
+  {
     id: 'think-pair-share-activity',
     date: '2026-12-04',
     roles: ['teacher'],
