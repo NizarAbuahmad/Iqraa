@@ -10,6 +10,57 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## The group check and the quick evaluation are back — 2026-12-05
+
+**Why.** The owner said on 2026-12-05 that removing them (2026-10-13 and 2026-10-14) was a mistake, and asked for
+them back. The log entries that recorded the removals say what went, not why.
+
+**What changed.** Two reverts, in order, on top of `main` at #1605:
+
+- Revert of #1055 («Remove the group-check write side»): `PUT /evaluations/:id/audience` with
+  `audienceRequestDecision`, `MAX_AUDIENCE` and `replaceEvaluationAudience`; the mobile `setEvaluationAudience`;
+  the support group's `draftCheck` and its «أكمل التحقق» button; their tests and strings.
+- Revert of #1037 («Remove the quick evaluation feature»): the `/evaluations/mini` screen, `services/miniEval.ts`,
+  the support group's «تحقق للمجموعة» entry, **and** the «تقييم سريع» card on the class exams tab and the quick
+  re-check on the student record. Those two went out in the same commit, so they come back with it. Hiding either is
+  a small follow-up if the owner wants only the group check.
+
+**Two things the plain revert did not do on its own.**
+
+- `groupObjectivesByLesson` had moved to `services/objectiveLessons.ts` and the exam builder (and the «الكتاب كاملًا»
+  work, 7ffb2a268) now uses it. The revert would have put a second copy back in `miniEval.ts`; `miniEval.ts` now
+  re-exports the one in `objectiveLessons.ts`, so there is one definition and the exam builder is untouched.
+- `routes/evaluations.ts` imported `isUuid` twice after the revert (main had added the import since); one removed.
+
+**Kept as it was.** The audience reads (`evaluationAudience`, `inAudience`, `examVisibleTo`, `classChangeAllowed`)
+and the `evaluation_assignments` table never left, so no schema change and no migration. Existing audience rows
+behave as before.
+
+**Verified.** Typecheck of `artifacts/api-server` and `artifacts/mobile`, each run on its own (the whole-repo
+`pnpm run typecheck` runs three `tsc` at once and ran out of memory on this machine). The mobile tests that cover
+the touched code: `miniEval`, `supportGroups`, `studentRecord`, `objectiveLessons`, `evaluationWholeBook`, `i18n`,
+`i18nTerminology`: 66 pass, 0 fail.
+
+The first full mobile run (9,894 tests) had 20 failures. Four were this change's: the restored screens added 3
+icons at size 18, one off-scale corner radius and ten off-grid spacing values, which `designScale.test.ts` and
+`iconSystem.test.ts` count. They now sit on the scales (18 → 16, 14 → 12 or 16, 10 → 8, 6 → 8, 60 → 48: a pixel
+or two on the restored screens) and those two files pass except for the three below. The other failures are in
+files this change does not touch and read as Windows-checkout artefacts (the worktree has CRLF line endings, so
+tests that compare generated text or match source with `\n` fail; the emoji allow-list test looks files up with a
+forward-slash path): `jordanMapData`, the slides preview, `TopicSelector` / the book picker, the homework
+submissions screens, and three in `iconSystem` (`BoardToolbar`, the emoji scan, the allow-list). **Not
+confirmed against an unmodified `main` on this machine, and the full suite was not re-run after the scale fixes.**
+
+The api-server suite, run before `main` was merged in (so it covers the restored `mountOrder` case and the audience
+tests): 3,159 tests, 3,158 pass. The one failure, `aiComplete.test.ts` «lists every direct caller», is the Windows
+path separator (`routes\generate.ts` against `routes/generate.ts`, identical counts), not this change. After merging
+34 newer commits of `main`, both packages typecheck again (the shared libraries had to be rebuilt first); the API
+and mobile suites were **not** re-run on the merged tree.
+
+**Not verified.** No screen was opened in a browser or on a phone. The restored `PUT /evaluations/:id/audience` was
+not exercised against a real database. The quick check's live-model path was not run. No «ما الجديد» entry: these
+return features users had before, rather than adding one.
+
 ## The whole-student report: the PDF (PR 3 of 3) — 2026-12-04
 
 PR 3 of `docs/superpowers/specs/2026-12-04-student-report-design.md` (plan:
