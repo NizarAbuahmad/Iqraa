@@ -13,7 +13,7 @@ import { authMiddleware, requireRole, TEACHER_ROLES, type AuthenticatedRequest }
 import { logger } from "../lib/logger.js";
 import { normalizeSchoolCode } from "../lib/schoolCode.js";
 import { parsePeriod, periodWindow, type PeriodWindow } from "../lib/schoolPeriod.js";
-import { schoolActivity } from "../lib/schoolOversight.js";
+import { schoolActivity, teacherOverview } from "../lib/schoolOversight.js";
 import { SchoolRuleError, type Tx, ensureJoinCode, lockSchool, managerCount, rotateJoinCode, setTeacherSchool, isManagerOf } from "../lib/schoolMembership.js";
 
 const router = Router();
@@ -267,6 +267,21 @@ router.get("/school/:schoolId/activity", async (req: AuthenticatedRequest, res) 
     res.json(activity);
   } catch (err) {
     refuse(res, err, "school activity failed");
+  }
+});
+
+/** GET /school/:schoolId/teachers/:teacherId?period= — one teacher: counts, classes (no students), what reached students. */
+router.get("/school/:schoolId/teachers/:teacherId", async (req: AuthenticatedRequest, res) => {
+  try {
+    const schoolId = uuidParam(req, "schoolId");
+    const teacherId = uuidParam(req, "teacherId");
+    // A stranger gets 404 whatever they send: manager check before the period is parsed.
+    if (!(await isManagerOf(req.user!.id, schoolId))) throw new SchoolRuleError(404, "Not found");
+    const overview = await teacherOverview(req.user!.id, schoolId, teacherId, windowOf(req));
+    if (!overview) throw new SchoolRuleError(404, "Not found");
+    res.json(overview);
+  } catch (err) {
+    refuse(res, err, "school teacher overview failed");
   }
 });
 

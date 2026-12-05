@@ -21,7 +21,7 @@ import {
   systemDb as db,
   classGroups, classResources, evaluations, homework, savedMaterials, schoolStaff, teachingPlans, usageMinutes, users,
 } from "@workspace/db";
-import { and, asc, eq, gte, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { isManagerOf } from "./schoolMembership.ts";
 import type { PeriodWindow } from "./schoolPeriod.ts";
 
@@ -133,5 +133,72 @@ export async function schoolActivity(callerId: string, schoolId: string, win: Pe
         counts: counts.get(t.id) ?? zero(),
       };
     }),
+  };
+}
+
+export type PublishedKind = "exam" | "homework" | "material" | "resource";
+export interface PublishedItem {
+  kind: PublishedKind;
+  id: string;
+  title: string;
+  at: string;
+  gradeId: string | null;
+  subjectId: string | null;
+  className: string | null;
+}
+export const PUBLISHED_LIMIT = 50;
+
+const label = (k: { name: string; nameAr: string }) => k.nameAr.trim() || k.name;
+
+/** What reached this teacher's students, newest first. Titles and dates only — never the content, codes or who answered. */
+async function publishedBy(teacherId: string): Promise<PublishedItem[]> {
+  const klass = { className: classGroups.name, classNameAr: classGroups.nameAr, gradeId: classGroups.gradeId, subjectId: classGroups.subjectId };
+  const [exams, hw, shared, resources] = await Promise.all([
+    db.select({ id: evaluations.id, title: evaluations.title, titleAr: evaluations.titleAr, gradeId: evaluations.gradeId, subjectId: evaluations.subjectId, at: evaluations.publishedAt })
+      .from(evaluations)
+      .where(and(eq(evaluations.teacherId, teacherId), inArray(evaluations.status, [...PUBLISHED]), isNotNull(evaluations.publishedAt)))
+      .orderBy(desc(evaluations.publishedAt)).limit(PUBLISHED_LIMIT),
+    db.select({ id: homework.id, title: homework.title, at: homework.createdAt, ...klass })
+      .from(homework).innerJoin(classGroups, eq(classGroups.id, homework.classGroupId))
+      .where(and(eq(homework.teacherId, teacherId), isNull(homework.archivedAt), isNull(classGroups.archivedAt)))
+      .orderBy(desc(homework.createdAt)).limit(PUBLISHED_LIMIT),
+    db.select({ id: savedMaterials.id, title: savedMaterials.title, at: savedMaterials.sharedAt })
+      .from(savedMaterials)
+      .where(and(eq(savedMaterials.userId, teacherId), isNotNull(savedMaterials.shareCode), isNotNull(savedMaterials.sharedAt)))
+      .orderBy(desc(savedMaterials.sharedAt)).limit(PUBLISHED_LIMIT),
+    db.select({ id: classResources.id, title: classResources.title, at: classResources.createdAt, ...klass })
+      .from(classResources).innerJoin(classGroups, eq(classGroups.id, classResources.classGroupId))
+      .where(and(eq(classResources.teacherId, teacherId), isNull(classGroups.archivedAt)))
+      .orderBy(desc(classResources.createdAt)).limit(PUBLISHED_LIMIT),
+  ]);
+  const fromClass = (r: { className: string; classNameAr: string; gradeId: string; subjectId: string }) => ({
+    gradeId: r.gradeId || null, subjectId: r.subjectId || null, className: label({ name: r.className, nameAr: r.classNameAr }),
+  });
+  const items: PublishedItem[] = [
+    ...exams.map(e => ({ kind: "exam" as const, id: e.id, title: e.titleAr.trim() || e.title, at: e.at!.toISOString(), gradeId: e.gradeId || null, subjectId: e.subjectId || null, className: null })),
+    ...hw.map(h => ({ kind: "homework" as const, id: h.id, title: h.title, at: h.at.toISOString(), ...fromClass(h) })),
+    ...shared.map(m => ({ kind: "material" as const, id: m.id, title: m.title, at: m.at!.toISOString(), gradeId: null, subjectId: null, className: null })),
+    ...resources.map(r => ({ kind: "resource" as const, id: r.id, title: r.title, at: r.at.toISOString(), ...fromClass(r) })),
+  ];
+  return items.sort((a, b) => b.at.localeCompare(a.at)).slice(0, PUBLISHED_LIMIT);
+}
+
+/** /school/:id/teachers/:teacherId — null unless the caller manages the school now and the teacher is in it now. */
+export async function teacherOverview(callerId: string, schoolId: string, teacherId: string, win: PeriodWindow) {
+  if (!(await isManagerOf(callerId, schoolId))) return null;
+  const [teacher] = await db
+    .select({ id: users.id, firstName: users.firstName, lastName: users.lastName })
+    .from(users)
+    .where(and(eq(users.id, teacherId), eq(users.schoolId, schoolId), eq(users.role, "teacher")))
+    .limit(1);
+  if (!teacher) return null;
+  const [counts, classes, published] = await Promise.all([countsFor([teacher.id], win), liveClassesOf([teacher.id]), publishedBy(teacher.id)]);
+  return {
+    teacher,
+    period: win.period,
+    fromDay: win.fromDay,
+    counts: counts.get(teacher.id) ?? zero(),
+    classes: classes.map(({ teacherId: _t, ...k }) => k),
+    published,
   };
 }

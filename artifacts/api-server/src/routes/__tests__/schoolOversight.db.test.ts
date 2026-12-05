@@ -161,6 +161,47 @@ describeDb("a manager follows up their school's teachers", () => {
     assert.equal(res.json.error, "period must be week, month or semester");
   });
 
+  const overview = (as: string, s: string, t: string) => call(server, "GET", `/school/${s}/teachers/${t}?period=week`, as);
+
+  it("shows one teacher: counts, classes without students, and what reached students — no draft", async () => {
+    const res = await overview(mA, sA, tA);
+    assert.equal(res.status, 200, res.text);
+    assert.deepEqual(res.json.teacher, { id: tA, firstName: "Basma", lastName: "T" });
+    assert.equal(res.json.counts.examsPublished, 1);
+    assert.equal(res.json.classes.length, 1);
+    assert.deepEqual(Object.keys(res.json.classes[0]).sort(), ["gradeId", "id", "name", "nameAr", "subjectIds"]);
+    const kinds = res.json.published.map((p: { kind: string }) => p.kind).sort();
+    assert.deepEqual(kinds, ["exam", "exam", "homework", "material", "resource"]);
+    assert.equal(res.json.published.at(-1).title, "اختبار العام الماضي", "newest first; the old exam is listed though not counted");
+    const titles = res.json.published.map((p: { title: string }) => p.title);
+    assert.ok(titles.includes("اختبار الوحدة") && titles.includes("ورقة عمل مشاركة"));
+    assertPrivate(res.text);
+  });
+
+  it("answers 404 for a teacher of another school, by either path, and for one who left", async () => {
+    assert.equal((await overview(mA, sA, tB)).status, 404);
+    assert.equal((await overview(mA, sB, tB)).status, 404);
+    assert.equal((await overview(tA, sA, tA)).status, 404, "a teacher cannot read themselves through the manager route");
+    const leaver = await user("Ghada");
+    await member(leaver, sA);
+    assert.equal((await overview(mA, sA, leaver)).status, 200);
+    await member(leaver, null);
+    assert.equal((await overview(mA, sA, leaver)).status, 404);
+  });
+
+  it("gives the same teacher with row-level security enforced", async () => {
+    const enforcing = await startServer({ databaseUrl: db.url, env: { RLS_ENFORCE: "on" } });
+    try {
+      const onRls = await call(enforcing, "GET", `/school/${sA}/teachers/${tA}?period=semester`, mA);
+      const plain = await call(server, "GET", `/school/${sA}/teachers/${tA}?period=semester`, mA);
+      assert.equal(onRls.status, 200, onRls.text);
+      assert.deepEqual(onRls.json, plain.json);
+      assert.equal(onRls.json.published.length, 5);
+    } finally {
+      await enforcing.stop();
+    }
+  });
+
   it("answers the same with row-level security enforced", async () => {
     const enforcing = await startServer({ databaseUrl: db.url, env: { RLS_ENFORCE: "on" } });
     try {
