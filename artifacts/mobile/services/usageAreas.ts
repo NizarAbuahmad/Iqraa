@@ -75,6 +75,8 @@ const TOP: Record<string, UsageArea> = {
   // settings — not the students' «المدرسة» tab, which is `school`.
   'my-school': 'profile',
   'school-settings': 'profile',
+  // The manager's follow-up screens (app/manage-school) — account side, like school-settings.
+  'manage-school': 'profile',
   'notifications': 'notifications',
   'profile': 'profile',
   'settings': 'profile',

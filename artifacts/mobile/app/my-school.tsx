@@ -106,7 +106,7 @@ export default function MySchoolScreen() {
         <Text style={[body, { fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.bodyLg }]}>{data.school.name}</Text>
         {disclosure}
         {data.managesSchoolIds.includes(data.school.id) &&
-          button(ar ? 'إدارة المدرسة' : 'Manage school', () => router.push('/school-settings' as any))}
+          button(ar ? 'إدارة المدرسة' : 'Manage school', () => router.push('/manage-school' as any))}
         {confirmLeave ? (
           <>
             <Text style={caption}>

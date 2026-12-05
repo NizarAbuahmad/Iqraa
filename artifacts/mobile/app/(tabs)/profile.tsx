@@ -438,7 +438,7 @@ export default function ProfileScreen() {
             <SettingRow
               icon="people-outline"
               label={t('manageSchoolTitle')}
-              onPress={() => router.push('/school-settings' as any)}
+              onPress={() => router.push('/manage-school' as any)}
               isRTL={isRTL}
               colors={colors}
             />

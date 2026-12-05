@@ -244,6 +244,7 @@ describe('isNonTeacherRoute', () => {
     // prefix, so it counted as a non-teacher route.
     assert.equal(isNonTeacherRoute('/school-settings'), false);
     assert.equal(isNonTeacherRoute('/my-school'), false);
+    assert.equal(isNonTeacherRoute('/manage-school'), false);
   });
 
   it('fails closed on no path', () => {

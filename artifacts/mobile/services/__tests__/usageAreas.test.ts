@@ -61,6 +61,8 @@ describe('usage areas', () => {
       // A teacher's own school screens are account settings, not the students' «المدرسة» tab.
       ['/my-school', 'profile'],
       ['/school-settings', 'profile'],
+      ['/manage-school', 'profile'],
+      ['/manage-school/teacher/abc', 'profile'],
       ['/notifications', 'notifications'],
       ['/profile', 'profile'],
       ['/settings', 'profile'],
