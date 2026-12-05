@@ -10,6 +10,34 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## «ركن المهارات» — the Skills Corner (2026-12-04)
+
+**What:** a sixth library corner, for teachers (`/curriculum/skills`). It holds 12 fixed thinking routines across six skills for the age of AI: check the AI, ask well, use AI honestly, critical thinking, creative thinking, communication & collaboration. Each routine has a prep panel, at least one Grade 10 maths and one chemistry example, and an answer hidden until shown. The lead routine, «اكتشف خطأ الذكاء الاصطناعي», shows a practice solution with one planted mistake, labelled as Iqrra's practice text and never «تم التحقق». Spec: `docs/superpowers/specs/2026-12-04-skills-corner-design.md`; plan: `docs/superpowers/plans/2026-12-04-skills-corner.md`.
+
+**Where:** `lib/curriculum/src/skills.ts` + its routines JSON; `app/curriculum/skills/`; `components/skills/AiSolutionCard.tsx`; `services/skillsLinks.ts`, `skillsLabels.ts`; a `skills` row in `constants/corners.ts` (deep blue, `nodes` motif, a new `skills` drawing).
+
+**Deviations from the spec and plan:**
+- Maths is drawn with `MathParagraph`, not `forceLtr` / `displayLtr` / `entriesToSegments`; the spec now says so.
+- `resolveSkillParam` lives in `services/skillsLinks.ts` and returns `null` (like `resolveLabParam`), not in `lib/curriculum` returning `undefined`; the spec now says so.
+- Font sizes and spacing were snapped to the repo's design scale (the `designScale.test.ts` ratchet); the plan's literal numbers were off-scale.
+- `as const` was added on `textAlign` values for typing.
+- The «ما الجديد» entry (`skills-corner`) is dated `2026-12-05`, a placeholder: **re-date it to the day this merges** (a later date stays hidden until it comes).
+
+**Verified (2026-12-04, on this branch):**
+- `pnpm run typecheck`: clean.
+- `lib/curriculum`: `pnpm test` 953/953, which includes `skills.test.ts` (structure, lessons resolve in their own subject, one wrong step per practice solution, no verification claim); `pnpm run verify` exit 0 (0 errors).
+- `artifacts/mobile`: `pnpm test` 9757 pass, 0 fail, 10 skipped. This includes `skillsLinks.test.ts` and the corner, glyph, icon, design-scale and «ما الجديد» tests.
+- `artifacts/api-server`: `pnpm build`, then `pnpm test` 3137/3137.
+- In a real browser (Playwright Chromium against the built web bundle, a local throwaway Postgres and the built API, signed in through the real sign-up screen as a throwaway teacher): the «ركن المهارات» tile shows in the teacher's library (Arabic and English, desktop). The shelf renders at 390x844 and 1280x800, light and dark, Arabic and English (8 screenshots): deep-blue band with the nodes pattern, 12 cards. The skill and subject chips filter (all 12 cards, then 2 under «تحقّق من الذكاء الاصطناعي», and 2 again with Chemistry added). `/curriculum/skills/find-ai-mistake` was opened on examples 1-4 with the answer hidden and shown (desktop Arabic light, phone English dark, phone Arabic light): the answer is hidden until the button is pressed, the wrong step is outlined red with «هنا الخطأ» and the fix under it, and Next resets the answer to hidden. Maths reads in order, not reversed, in Arabic and English: `2^(x+1) = 2^5` and `f'(2) = 36 - 4` / `f'(x) = 3x^2 - 4` (checked in the DOM text and in a 2x zoom of the Arabic screen). `/curriculum/skills/nope` shows «لم نجد هذا النشاط…». A signed-in student account (Grade 10) has no skills tile in its library; the route itself still opens for them by URL, as designed.
+
+**Not verified / limits:**
+- Tests check the content's shape, not whether the maths and chemistry are right. Every answer was worked by hand, and the owner reviews the Arabic and the subject content before merge.
+- The browser look was one scripted pass in headless Chromium on a Linux container, not on a device. The present mode of `find-ai-mistake` was looked at in desktop-light-ar, phone-dark-en and phone-light-ar (the shelf was covered in all combinations). Not looked at: the other routines' present mode, the routine screen in desktop-en and phone-dark-ar, the Previous button, and the prep-panel collapse. Not run on Android or iOS, or in Safari.
+- In Arabic answer prose, punctuation next to a Western digit lands on the wrong side on the board («الخطوة 3:» showed as «الخطوة :3»). The answers now name steps with ordinal words («الخطوة الثالثة»), so that case is gone; a full stop right after a number or equation (e.g. «= 12.») can still sit on the wrong side. The maths reads in order. Not re-checked in a browser after the wording change.
+- Playwright's screenshots were taken at 1x; the mixed Arabic-and-maths lines (a Latin run inside an Arabic sentence) read correctly in the DOM and in the 2x zoom, but bidi punctuation placement (a colon after an Arabic word, a full stop after a formula) was only eyeballed.
+- No AI, no API and no student progress.
+- The route is reachable by any role, but the tile shows only for teachers.
+
 ## Activity tool: a fifth new format — think-pair-share (فكّر – زاوج – شارك) — 2026-12-04
 
 **What changed.** A tenth type, `think-pair-share`, appended to `ACTIVITY_TYPE_IDS`. The
