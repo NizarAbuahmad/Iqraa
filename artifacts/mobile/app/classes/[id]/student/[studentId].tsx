@@ -16,6 +16,7 @@ import {
   sittingsLine, worksheetAction, type StudentRecordObjective,
 } from '@/services/studentRecord';
 import { BackButton } from '@/components/ui/BackButton';
+import { StudentReportSections } from '@/components/studentReport/StudentReportSections';
 
 const ACCENT = palette.primary;
 const ACCENT_FILL = palette.hero;
@@ -170,6 +171,9 @@ export default function StudentRecordScreen() {
               onPress={() => go('parent', { pathname: '/ai-tools/parent-message', params: { studentId: data.student.id, studentName: data.student.displayName } })}
             />
           </View>
+
+          {/* The report's three lenses come first: marks, understanding, skills. Keyed so another student starts clean. */}
+          <StudentReportSections key={`${id}:${studentId}`} classId={id} studentId={studentId} />
 
           {data.objectives.length === 0 ? (
             <Text style={[styles.empty, { color: colors.mutedForeground, textAlign: align }]}>{t('studentRecordEmpty')}</Text>

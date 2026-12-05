@@ -21,6 +21,7 @@
     "@workspace/curriculum": "workspace:*",
     "@workspace/db": "workspace:*",
     "@workspace/exam-paper": "workspace:*",
+    "@workspace/student-report": "workspace:*",
     "@workspace/figure": "workspace:*",
     "@workspace/integrations-openai-ai-server": "workspace:*",
     "@workspace/math-practice": "workspace:*",

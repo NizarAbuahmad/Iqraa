@@ -335,7 +335,7 @@ const groupLineAr = (b: GradeFields) => (GROUPED.has(activityFormat(b)) ? "\n- �
 const groupLineEn = (b: GradeFields) => (GROUPED.has(activityFormat(b)) ? "\n- Small groups (2–4) with one clear job per child." : "");
 
 /**
- * The speaking formats (2026-12-04) as a young child does them. Their rules in
+ * The speaking formats and peer teaching (2026-12-04) as a young child does them. Their rules in
  * `ACTIVITY_FORMAT_RULES_*` are written for a class that reads, writes and
  * argues: drawn sides and a judging rubric, secret written role cards, a cue
  * card and a feedback form. The offline versions are in the mobile app's
@@ -345,11 +345,15 @@ const SPEAKING_AR: Record<string, string> = {
   debate: "\n- المناظرة في هذا الصف «ركنا الرأي»: يعرض المعلم خيارين من الدرس بصورتين، ويقف كل طفل في ركن ما يختاره، ويقول طفلان أو ثلاثة من كل ركن «أختار… لأنّ…»، ثم يسأل المعلم من غيّر ركنه. بلا قرعة ولا لجنة تحكيم ولا درجات ولا كتابة.",
   "role-play": "\n- لعب الأدوار في هذا الصف تمثيل موقف قصير من حياة الطفل بمفردات الدرس (بائع ومشترٍ، طبيب ومريض…) في ثنائيات، والتفاوض فيه اتفاق بسيط يقوله الطفلان بصوت عالٍ (كيف نتقاسم الأشياء أو بمن نبدأ). بلا بطاقات سرّية مكتوبة ولا اتفاق مكتوب.",
   presentation: "\n- العرض الشفهي في هذا الصف «أُري وأقول»: يرفع كل طفل شيئًا أو صورة من الدرس ويقول عنه جملة أمام مجموعته، ثم يقف بعض الأطفال أمام الصف، ويصفّق الجمهور ويسأل المعلم سؤالًا واحدًا. بلا بطاقة إلقاء مكتوبة ولا استمارة تقييم.",
+  "peer-teaching": "\n- تعليم الأقران في هذا الصف «المعلّم الصغير»: ثنائيات، يأخذ كل طفل بطاقة مصوّرة مختلفة من الدرس، ويُري زميله ما عليها ويقول «جرّب أنت»، فيفعلها الزميل بيده والمعلّم الصغير يشير ولا يفعلها عنه، ثم يتبادلان، ويطلب المعلم من كل طفل أن يُريه وحده ما تعلّمه. بلا خطة تعليم مكتوبة ولا ورقة تحقّق.",
+  "think-pair-share": "\n- «فكّر – زاوج – شارك» في هذا الصف «فكّر – همس – قل»: يفكّر الطفل بصمت وإصبعه على ذقنه ويرفع إبهامه حين يجد الإجابة، ثم يهمس بها لزميله، ثم يُسحب اسم فيقولها للصف؛ سؤالان فقط، والثاني «لماذا؟» يُجاب بـ«لأنّ…». بلا كتابة ولا ورقة.",
 };
 const SPEAKING_EN: Record<string, string> = {
   debate: "\n- At this age the debate is “two corners”: the teacher shows two choices from the lesson as pictures, each child stands in the corner of their choice, two or three children from each corner say “I choose… because…”, then the teacher asks who changed corners. No drawn sides, no judges, no scores, no writing.",
   "role-play": "\n- At this age role-play is acting out a short everyday scene with the lesson's words (a seller and a buyer, a doctor and a patient…) in pairs, and the negotiation is a simple agreement the two children say aloud (how to share the things, or who goes first). No secret written cards, no written agreement.",
   presentation: "\n- At this age the presentation is “show and tell”: each child holds up an object or picture from the lesson and says one sentence about it to their group, then a few children stand in front of the class; the audience claps and the teacher asks one question. No written cue card, no feedback form.",
+  "peer-teaching": "\n- At this age peer teaching is “little teacher”: pairs, each child takes a different picture card from the lesson, shows their partner what is on it and says “You try”, the partner does it with their own hands while the little teacher points rather than doing it for them, then they swap, and the teacher asks each child to show, alone, what they learned. No written teaching plan, no check sheet.",
+  "think-pair-share": "\n- At this age think-pair-share is “think, whisper, say”: each child thinks silently with a finger on the chin and puts a thumb up when they have an answer, whispers it to a partner, then a drawn name says it to the class; two questions only, the second a “why?” answered with “Because…”. No writing, no sheet.",
 };
 const speakingLineAr = (b: GradeFields) => SPEAKING_AR[activityFormat(b)] ?? "";
 const speakingLineEn = (b: GradeFields) => SPEAKING_EN[activityFormat(b)] ?? "";
