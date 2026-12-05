@@ -70,6 +70,7 @@ import type {
   PremadeLevel,
   PremadeWorksheet,
 } from '@workspace/curriculum/premade';
+import { summarizePremade } from '@workspace/curriculum/premade-index';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const WORKSPACE_ROOT = join(HERE, '../../..');
@@ -77,6 +78,14 @@ const MANIFEST_PATH = join(
   WORKSPACE_ROOT,
   'lib/curriculum/src/data/premade_worksheets.json',
 );
+/**
+ * The lists' summary of the manifest (`@workspace/curriculum/premade-index`),
+ * rewritten with it every time so the two cannot drift. The app bundles this
+ * one and loads the manifest only when a sheet is opened.
+ */
+const INDEX_PATH = join(WORKSPACE_ROOT, 'lib/curriculum/src/data/premade_index.json');
+const INDEX_NOTE =
+  'Written by artifacts/mobile/scripts/build-premade-sheets.ts from premade_worksheets.json (summarizePremade). Do not edit by hand.';
 
 const LEVELS: readonly PremadeLevel[] = ['easy', 'medium', 'hard'];
 
@@ -335,6 +344,8 @@ function writeManifest(manifest: Manifest, produced: PremadeWorksheet[]): void {
     .filter(sheet => !HELD_BACK[sheet.lessonId])
     .sort((a, b) => a.id.localeCompare(b.id));
   writeFileSync(MANIFEST_PATH, `${JSON.stringify({ ...manifest, sheets }, null, 2)}\n`, 'utf8');
+  const index = { note: INDEX_NOTE, sheets: sheets.map(summarizePremade) };
+  writeFileSync(INDEX_PATH, `${JSON.stringify(index, null, 2)}\n`, 'utf8');
 }
 
 async function main(): Promise<void> {

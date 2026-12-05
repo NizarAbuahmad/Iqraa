@@ -10,6 +10,55 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## The web entry bundle back under Cloudflare's 25 MiB — 2026-12-05
+
+**The failure.** Every `iqraa-web` deploy from Deploy 1068 (#1597, 2026-12-04) failed at upload:
+«Pages only supports files up to 25 MiB in size — `_expo/static/js/web/entry-….js` is 25.1 MiB», five
+attempts per run (1068, 1069, 1072). The API kept deploying; `app.iqrra.com` stayed on the commit before
+#1597. Nothing caught it earlier: the limit is only enforced by Cloudflare, after the merge, and a local
+build two days before measured 24.7 MiB. The bundle had been creeping toward the line for a while; #1597
+was simply the PR that crossed it.
+
+**Where the 25 MiB went** (local `expo export --platform web --source-maps` on `96130d8`, 26,295,694 bytes,
+the same 25.08 MiB as CI). JSON modules carry no source map, so they were found by content:
+`lib/curriculum/src/data/premade_worksheets.json` alone was **3.25 MiB** — every pre-made sheet, whole, from
+six static imports of `@workspace/curriculum/premade`. Next: `services/i18n.ts` 1.0 MiB,
+`services/appHelp.ts` 0.82 MiB, `g10_sources.json` 0.62 MiB, then nothing over 0.3 MiB. Lists of sheets
+(the library, the lesson's library picks, the class library picker, the admin shelf) only draw a row —
+title, lesson, grade, subject, «N أسئلة» — so they never needed the content.
+
+**What changed.**
+- `lib/curriculum/src/premadeIndex.ts` (`@workspace/curriculum/premade-index`): `PremadeSheetSummary`
+  (id, lessonId, gradeId, subjectId, level, titleAr, titleEn, questionCount), `premadeIndex()` and
+  `summarizePremade(sheet)`, over a new `data/premade_index.json` (~120 KB of JSON, 475 sheets).
+  `scripts/build-premade-sheets.ts` writes it with the manifest, from `summarizePremade`, every time;
+  `premadeIndex.test.ts` fails if the two disagree.
+- `artifacts/mobile/services/premadeContent.ts`: `loadPremadeSheet(id)`, the only way the app reaches the
+  manifest — through `import()`, which Metro splits into its own `premade-*.js` chunk (3.25 MiB), fetched
+  the first time a sheet is opened or printed. A chunk that cannot be fetched is not remembered (the next
+  call tries again); the viewer and the print path treat it as «not found», as they already did for an
+  unknown id.
+- The five list sites read `premadeIndex()`; `resourceCatalog`'s input is `PremadeSheetSummary`;
+  `/workspace/view?premade=` and `printPremadeSheet` load the content.
+- `premadeContent.test.ts` fails any static import (or `require`) of `@workspace/curriculum/premade` in
+  `app/`, `components/`, `services/`, `constants/`, `hooks/` or `contexts/` (tests excepted). Checked by
+  planting one in `LessonLibraryPicks.tsx`: it named the file and failed.
+- `scripts/check-bundle-size.mjs`, run by `build:web`: fails the build if any file in `dist/` is over
+  25 MiB and warns over 23 MiB (GitHub annotations in Actions). E2E builds the web app on every PR and is a
+  required check, so the PR that crosses the line fails instead of the deploy after it.
+
+**Verified.** Web entry 25.08 → **21.99 MiB** (23,062,464 bytes) on the same tree, the sheets in
+`premade-3ead58bb….js`; the size check exits 1 on the old build and 0 on the new one. In Chromium against a
+local API (a throwaway Playwright spec, not committed): a new teacher's Grade 10 maths library lists 28
+sheets with «10 questions · answer key included», no `premade-*.js` request; opening
+`/workspace/view?premade=pw-kbl-math-s1-nccd-u1_l1-medium` fetches the chunk and renders the sheet.
+`pnpm run typecheck`; mobile tests (10,012); curriculum tests and `verify`.
+
+**Not verified / limits.** Not checked on Android: there `import()` is resolved inside the one bundle (as
+`docx` and `pptxgenjs` already are), so nothing is fetched, but no device ran it. The headroom is about
+3 MiB; `i18n.ts` and `appHelp.ts` (1.8 MiB together) are the next candidates if it shrinks again. The web
+deploy itself is only proven by the first Deploy run after this merges.
+
 ## The whole-student report: the PDF (PR 3 of 3) — 2026-12-04
 
 PR 3 of `docs/superpowers/specs/2026-12-04-student-report-design.md` (plan:

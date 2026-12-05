@@ -1,0 +1,4755 @@
+{
+  "note": "Written by artifacts/mobile/scripts/build-premade-sheets.ts from premade_worksheets.json (summarizePremade). Do not edit by hand.",
+  "sheets": [
+    {
+      "id": "pw-kbl-g1-math-s1-nccd-u0_l1-medium",
+      "lessonId": "kbl-g1-math-s1-nccd-u0_l1",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْمَوْقِعُ وَالِاتِّجاهُ",
+      "titleEn": "Position and Direction",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s1-nccd-u0_l2-medium",
+      "lessonId": "kbl-g1-math-s1-nccd-u0_l2",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْأَعْدادُ: 1 ,2 ,3",
+      "titleEn": "Numbers: 1, 2, 3",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s1-nccd-u0_l3-medium",
+      "lessonId": "kbl-g1-math-s1-nccd-u0_l3",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْعَدَدانِ: 4 ,5",
+      "titleEn": "Numbers: 4, 5",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s1-nccd-u0_l4-medium",
+      "lessonId": "kbl-g1-math-s1-nccd-u0_l4",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْعَدَدُ صِفْرٌ",
+      "titleEn": "The Number Zero",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s1-nccd-u0_l5-medium",
+      "lessonId": "kbl-g1-math-s1-nccd-u0_l5",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْأَعْدادُ: 6 ,7 ,8",
+      "titleEn": "Numbers: 6, 7, 8",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s1-nccd-u0_l6-medium",
+      "lessonId": "kbl-g1-math-s1-nccd-u0_l6",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْعَدَدانِ: 9 ,10",
+      "titleEn": "Numbers: 9, 10",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s1-nccd-u0_l7-medium",
+      "lessonId": "kbl-g1-math-s1-nccd-u0_l7",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْعَدُّ التَّرْتيبِيُّ",
+      "titleEn": "Ordinal Counting",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s1-nccd-u1_l1-medium",
+      "lessonId": "kbl-g1-math-s1-nccd-u1_l1",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْعَشَراتُ",
+      "titleEn": "Tens",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s1-nccd-u1_l2-medium",
+      "lessonId": "kbl-g1-math-s1-nccd-u1_l2",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْآحادُ وَالْعَشَراتُ",
+      "titleEn": "Ones and Tens",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s1-nccd-u1_l3-medium",
+      "lessonId": "kbl-g1-math-s1-nccd-u1_l3",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تَمْثيلُ الْأَعْدادِ ضِمْنَ مَنْزِلَتَيْنِ",
+      "titleEn": "Representing Two-Digit Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s1-nccd-u1_l4-medium",
+      "lessonId": "kbl-g1-math-s1-nccd-u1_l4",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْقيمَةُ الْمَنْزِلِيَّةُ",
+      "titleEn": "Place Value",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s1-nccd-u1_l5-medium",
+      "lessonId": "kbl-g1-math-s1-nccd-u1_l5",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "قِراءَةُ الْأَعْدادِ وَكِتابَتُها",
+      "titleEn": "Reading and Writing Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s1-nccd-u1_l6-medium",
+      "lessonId": "kbl-g1-math-s1-nccd-u1_l6",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْأَعْدادُ الزَّوْجِيَّةُ وَالْأَعْدادُ الْفَرْدِيَّةُ",
+      "titleEn": "Even and Odd Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s1-nccd-u1_l7-medium",
+      "lessonId": "kbl-g1-math-s1-nccd-u1_l7",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "لَوْحَةُ الْأَعْدادِ",
+      "titleEn": "Hundred Chart",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s1-nccd-u2_l1-medium",
+      "lessonId": "kbl-g1-math-s1-nccd-u2_l1",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْعَدُّ تَصاعُدِيًّا وَتَنازُلِيًّا",
+      "titleEn": "Counting Up and Down",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s1-nccd-u2_l2-medium",
+      "lessonId": "kbl-g1-math-s1-nccd-u2_l2",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْعَدُّ الْقَفْزِيُّ",
+      "titleEn": "Skip Counting",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s1-nccd-u2_l3-medium",
+      "lessonId": "kbl-g1-math-s1-nccd-u2_l3",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْعَدَدُ السّابِقُ وَالْعَدَدُ التّالي",
+      "titleEn": "Before and After Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s1-nccd-u2_l4-medium",
+      "lessonId": "kbl-g1-math-s1-nccd-u2_l4",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "مُقارَنَةُ الْأَعْدادِ",
+      "titleEn": "Comparing Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s1-nccd-u2_l5-medium",
+      "lessonId": "kbl-g1-math-s1-nccd-u2_l5",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تَرْتيبُ الْأَعْدادِ",
+      "titleEn": "Ordering Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s1-nccd-u2_l6-medium",
+      "lessonId": "kbl-g1-math-s1-nccd-u2_l6",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "التَّقْديرُ",
+      "titleEn": "Estimation",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s1-nccd-u3_l1-medium",
+      "lessonId": "kbl-g1-math-s1-nccd-u3_l1",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْجَمْعُ بِاسْتِعْمالِ خَطِّ الْأَعْدادِ",
+      "titleEn": "Addition Using a Number Line",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s1-nccd-u3_l2-medium",
+      "lessonId": "kbl-g1-math-s1-nccd-u3_l2",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الضِّعْفُ",
+      "titleEn": "Doubles",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s1-nccd-u3_l3-medium",
+      "lessonId": "kbl-g1-math-s1-nccd-u3_l3",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الضِّعْفُ مُضافًا إِلَيْهِ 1",
+      "titleEn": "Doubles Plus 1",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s1-nccd-u3_l4-medium",
+      "lessonId": "kbl-g1-math-s1-nccd-u3_l4",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "مُكَوِّناتُ الْعَدَدِ 10",
+      "titleEn": "Number Bonds to 10",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s1-nccd-u3_l5-medium",
+      "lessonId": "kbl-g1-math-s1-nccd-u3_l5",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْجَمْعُ بِالْإِكْمالِ إِلى الْعَشَرَةِ",
+      "titleEn": "Addition by Making Ten",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s1-nccd-u3_l6-medium",
+      "lessonId": "kbl-g1-math-s1-nccd-u3_l6",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "خَصائِصُ عَمَلِيَّةِ الْجَمْعِ",
+      "titleEn": "Properties of Addition",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s1-nccd-u3_l7-medium",
+      "lessonId": "kbl-g1-math-s1-nccd-u3_l7",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "جَمْعُ ثَلاثَةِ أَعْدادٍ",
+      "titleEn": "Adding Three Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s1-nccd-u4_l1-medium",
+      "lessonId": "kbl-g1-math-s1-nccd-u4_l1",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الطَّرْحُ بِاسْتِعْمالِ خَطِّ الْأَعْدادِ",
+      "titleEn": "Subtraction Using a Number Line",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s1-nccd-u4_l2-medium",
+      "lessonId": "kbl-g1-math-s1-nccd-u4_l2",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الطَّرْحُ بِاسْتِعْمالِ الضِّعْفِ",
+      "titleEn": "Subtraction Using Doubles",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s1-nccd-u4_l3-medium",
+      "lessonId": "kbl-g1-math-s1-nccd-u4_l3",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الطَّرْحُ بِإيجادِ عَشَرَةٍ",
+      "titleEn": "Subtraction by Making Ten",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s1-nccd-u4_l4-medium",
+      "lessonId": "kbl-g1-math-s1-nccd-u4_l4",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْحَقائِقُ الْمُتَرابِطَةُ",
+      "titleEn": "Related Facts",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s1-nccd-u4_l5-medium",
+      "lessonId": "kbl-g1-math-s1-nccd-u4_l5",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْعَدَدُ الْمَفْقودُ",
+      "titleEn": "Missing Number",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s1-nccd-u5_l1-medium",
+      "lessonId": "kbl-g1-math-s1-nccd-u5_l1",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "التَّصْنيفُ وَفْقَ خاصِّيَّةٍ واحِدَةٍ",
+      "titleEn": "Sorting by One Attribute",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s1-nccd-u5_l2-medium",
+      "lessonId": "kbl-g1-math-s1-nccd-u5_l2",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "التَّصْنيفُ وَفْقَ أَكْثَرَ مِنْ خاصِّيَّةٍ",
+      "titleEn": "Sorting by More Than One Attribute",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s1-nccd-u5_l3-medium",
+      "lessonId": "kbl-g1-math-s1-nccd-u5_l3",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "جَداوِلُ الْبَياناتِ",
+      "titleEn": "Data Tables",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s1-nccd-u5_l4-medium",
+      "lessonId": "kbl-g1-math-s1-nccd-u5_l4",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تَمْثيلُ الْبَياناتِ بِالصُّوَرِ",
+      "titleEn": "Pictographs",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s1-nccd-u5_l5-medium",
+      "lessonId": "kbl-g1-math-s1-nccd-u5_l5",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تَفْسيرُ بَياناتٍ مُمَثَّلَةٍ بِالصُّوَرِ",
+      "titleEn": "Interpreting Pictographs",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s2-nccd-u10_l1-medium",
+      "lessonId": "kbl-g1-math-s2-nccd-u10_l1",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "أَيّامُ الْأُسْبوعِ",
+      "titleEn": "Days of the Week",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s2-nccd-u10_l2-medium",
+      "lessonId": "kbl-g1-math-s2-nccd-u10_l2",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تَرْتيبُ الْأَعْمالِ الْيَوْمِيَّةِ",
+      "titleEn": "Sequencing Daily Activities",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s2-nccd-u10_l3-medium",
+      "lessonId": "kbl-g1-math-s2-nccd-u10_l3",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْوَقْتُ بِالسّاعاتِ الْكامِلَةِ",
+      "titleEn": "Time to the Hour",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s2-nccd-u10_l4-medium",
+      "lessonId": "kbl-g1-math-s2-nccd-u10_l4",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْوَقْتُ بِنِصْفِ السّاعَةِ",
+      "titleEn": "Time to the Half Hour",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s2-nccd-u10_l5-medium",
+      "lessonId": "kbl-g1-math-s2-nccd-u10_l5",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْقِطَعُ النَّقْدِيَّةُ",
+      "titleEn": "Coins",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s2-nccd-u10_l6-medium",
+      "lessonId": "kbl-g1-math-s2-nccd-u10_l6",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْقِطَعُ النَّقْدِيَّةُ الْمُتَساوِيَةُ",
+      "titleEn": "Equivalent Amounts of Money",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s2-nccd-u10_l7-medium",
+      "lessonId": "kbl-g1-math-s2-nccd-u10_l7",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "اسْتِعْمالُ الْقِطَعِ النَّقْدِيَّةِ",
+      "titleEn": "Using Coins",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s2-nccd-u11_l1-medium",
+      "lessonId": "kbl-g1-math-s2-nccd-u11_l1",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "مُقارَنَةُ الْأَطْوالِ وَتَرْتيبُها",
+      "titleEn": "Comparing and Ordering Lengths",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s2-nccd-u11_l2-medium",
+      "lessonId": "kbl-g1-math-s2-nccd-u11_l2",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "وَحَداتُ الطّولِ غَيْرُ الْقِياسِيَّةِ",
+      "titleEn": "Non-Standard Units of Length",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s2-nccd-u11_l3-medium",
+      "lessonId": "kbl-g1-math-s2-nccd-u11_l3",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "مُقارَنَةُ الْكُتَلِ وَتَرْتيبُها",
+      "titleEn": "Comparing and Ordering Mass",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s2-nccd-u11_l4-medium",
+      "lessonId": "kbl-g1-math-s2-nccd-u11_l4",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "وَحَداتُ الْكُتْلَةِ غَيْرُ الْقِياسِيَّةِ",
+      "titleEn": "Non-Standard Units of Mass",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s2-nccd-u11_l5-medium",
+      "lessonId": "kbl-g1-math-s2-nccd-u11_l5",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "مُقارَنَةُ السَّعاتِ وَتَرْتيبُها",
+      "titleEn": "Comparing and Ordering Capacity",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s2-nccd-u11_l6-medium",
+      "lessonId": "kbl-g1-math-s2-nccd-u11_l6",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "وَحَداتُ السَّعَةِ غَيْرُ الْقِياسِيَّةِ",
+      "titleEn": "Non-Standard Units of Capacity",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s2-nccd-u6_l1-medium",
+      "lessonId": "kbl-g1-math-s2-nccd-u6_l1",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "جَمْعُ الْعَشَراتِ",
+      "titleEn": "Adding Tens",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s2-nccd-u6_l2-medium",
+      "lessonId": "kbl-g1-math-s2-nccd-u6_l2",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْجَمْعُ الذِّهْنِيُّ",
+      "titleEn": "Mental Addition",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s2-nccd-u6_l3-medium",
+      "lessonId": "kbl-g1-math-s2-nccd-u6_l3",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "جَمْعُ عَدَدَيْنِ مِنْ مَنْزِلَتَيْنِ",
+      "titleEn": "Adding Two 2-Digit Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s2-nccd-u6_l4-medium",
+      "lessonId": "kbl-g1-math-s2-nccd-u6_l4",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "خُطَّةُ حَلِّ الْمَسْأَلَةِ: التَّخْمينُ وَالتَّحَقُّقُ",
+      "titleEn": "Problem-Solving Plan: Guess and Check",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s2-nccd-u7_l1-medium",
+      "lessonId": "kbl-g1-math-s2-nccd-u7_l1",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "طَرْحُ الْعَشَراتِ",
+      "titleEn": "Subtracting Tens",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s2-nccd-u7_l2-medium",
+      "lessonId": "kbl-g1-math-s2-nccd-u7_l2",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الطَّرْحُ الذِّهْنِيُّ",
+      "titleEn": "Mental Subtraction",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s2-nccd-u7_l3-medium",
+      "lessonId": "kbl-g1-math-s2-nccd-u7_l3",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "طَرْحُ عَدَدَيْنِ مِنْ مَنْزِلَتَيْنِ",
+      "titleEn": "Subtracting Two 2-Digit Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s2-nccd-u7_l4-medium",
+      "lessonId": "kbl-g1-math-s2-nccd-u7_l4",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "مَهارَةُ حَلِّ الْمَسْأَلَةِ: اخْتِيارُ الْعَمَلِيَّةِ",
+      "titleEn": "Problem-Solving Skill: Choosing the Operation",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s2-nccd-u8_l1-medium",
+      "lessonId": "kbl-g1-math-s2-nccd-u8_l1",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْمُجَسَّماتُ",
+      "titleEn": "Solid Figures",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s2-nccd-u8_l2-medium",
+      "lessonId": "kbl-g1-math-s2-nccd-u8_l2",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْأَشْكالُ الْمُسْتَوِيَةُ",
+      "titleEn": "Plane Figures",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s2-nccd-u8_l3-medium",
+      "lessonId": "kbl-g1-math-s2-nccd-u8_l3",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "أَضْلاعُ الْأَشْكالِ الْمُسْتَوِيَةِ وَرُؤوسُها",
+      "titleEn": "Sides and Vertices of Plane Figures",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s2-nccd-u8_l4-medium",
+      "lessonId": "kbl-g1-math-s2-nccd-u8_l4",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْأَنْماطُ الْهَنْدَسِيَّةُ",
+      "titleEn": "Geometric Patterns",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s2-nccd-u9_l1-medium",
+      "lessonId": "kbl-g1-math-s2-nccd-u9_l1",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْأَجْزاءُ الْمُتَطابِقَةُ",
+      "titleEn": "Equal Parts",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s2-nccd-u9_l2-medium",
+      "lessonId": "kbl-g1-math-s2-nccd-u9_l2",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "النِّصْفُ",
+      "titleEn": "Half",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s2-nccd-u9_l3-medium",
+      "lessonId": "kbl-g1-math-s2-nccd-u9_l3",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الرُّبْعُ",
+      "titleEn": "Quarter",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g1-math-s2-nccd-u9_l4-medium",
+      "lessonId": "kbl-g1-math-s2-nccd-u9_l4",
+      "gradeId": "grade-1",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْكَسْرُ كَجُزْءٍ مِنْ مَجْموعَةٍ",
+      "titleEn": "Fraction as Part of a Set",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s1-nccd-u1_l1-medium",
+      "lessonId": "kbl-g2-math-s1-nccd-u1_l1",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْمِئاتُ",
+      "titleEn": "Hundreds",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s1-nccd-u1_l2-medium",
+      "lessonId": "kbl-g2-math-s1-nccd-u1_l2",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْأَعْدادُ ضِمْنَ ثَلاثِ مَنازِلَ",
+      "titleEn": "Numbers within Three Places",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s1-nccd-u1_l3-medium",
+      "lessonId": "kbl-g2-math-s1-nccd-u1_l3",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْقيمَةُ الْمَنْزِلِيَة",
+      "titleEn": "Place Value",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s1-nccd-u1_l4-medium",
+      "lessonId": "kbl-g2-math-s1-nccd-u1_l4",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "قِراءَةُ الْأَعْدادِ وَكِتابَتُها",
+      "titleEn": "Reading and Writing Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s1-nccd-u2_l1-medium",
+      "lessonId": "kbl-g2-math-s1-nccd-u2_l1",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْعَدُّ بِالْواحِداتِ وَالْعَشَراتِ وَالْمِئاتِ",
+      "titleEn": "Counting by Ones, Tens and Hundreds",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s1-nccd-u2_l2-medium",
+      "lessonId": "kbl-g2-math-s1-nccd-u2_l2",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْأَعْدادُ الزَّوْجِيَّةُ وَالْأَعْدادُ الْفَرْدِيَّةُ",
+      "titleEn": "Even and Odd Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s1-nccd-u2_l3-medium",
+      "lessonId": "kbl-g2-math-s1-nccd-u2_l3",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْعَدَدُ السّابِقُ وَالْعَدَدُ التّالي",
+      "titleEn": "Number Before and Number After",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s1-nccd-u2_l4-medium",
+      "lessonId": "kbl-g2-math-s1-nccd-u2_l4",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "مُقارَنَةُ الْأَعْدادِ",
+      "titleEn": "Comparing Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s1-nccd-u2_l5-medium",
+      "lessonId": "kbl-g2-math-s1-nccd-u2_l5",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تَرْتيبُ الْأَعْدادِ",
+      "titleEn": "Ordering Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s1-nccd-u2_l6-medium",
+      "lessonId": "kbl-g2-math-s1-nccd-u2_l6",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تَمْثيلُ الْأَعْدادِ عَلى خَطِّ الْأَعْدادِ",
+      "titleEn": "Representing Numbers on a Number Line",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s1-nccd-u2_l7-medium",
+      "lessonId": "kbl-g2-math-s1-nccd-u2_l7",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تَقْريبُ الْأَعْدادِ",
+      "titleEn": "Rounding Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s1-nccd-u3_l1-medium",
+      "lessonId": "kbl-g2-math-s1-nccd-u3_l1",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "جَمْعُ مُضاعَفاتِ الْعَشَرَةِ وَالْمِئَةِ ذِهْنِيًّا",
+      "titleEn": "Adding Multiples of Ten and a Hundred Mentally",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s1-nccd-u3_l2-medium",
+      "lessonId": "kbl-g2-math-s1-nccd-u3_l2",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تَقْديرُ ناتِجِ الْجَمْعِ",
+      "titleEn": "Estimating Sums",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s1-nccd-u3_l3-medium",
+      "lessonId": "kbl-g2-math-s1-nccd-u3_l3",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْجَمْعُ",
+      "titleEn": "Addition",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s1-nccd-u3_l4-medium",
+      "lessonId": "kbl-g2-math-s1-nccd-u3_l4",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْجَمْعُ مَعَ إِعادَةِ التَّجْميعِ (1)",
+      "titleEn": "Addition with Regrouping (1)",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s1-nccd-u3_l5-medium",
+      "lessonId": "kbl-g2-math-s1-nccd-u3_l5",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْجَمْعُ مَعَ إِعادَةِ التَّجْميعِ (2)",
+      "titleEn": "Addition with Regrouping (2)",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s1-nccd-u3_l6-medium",
+      "lessonId": "kbl-g2-math-s1-nccd-u3_l6",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "خَصائِصُ الْجَمْعِ",
+      "titleEn": "Properties of Addition",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s1-nccd-u3_l7-medium",
+      "lessonId": "kbl-g2-math-s1-nccd-u3_l7",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "خُطَّةُ حَلِّ الْمَسْأَلَةِ: التَّخْمينُ وَالتَّحَقُّقُ",
+      "titleEn": "Problem-Solving Plan: Guess and Check",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s1-nccd-u4_l1-medium",
+      "lessonId": "kbl-g2-math-s1-nccd-u4_l1",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "طَرْحُ مُضاعَفاتِ الْعَشَرَةِ وَالْمِئَةِ ذِهْنِيًّا",
+      "titleEn": "Subtracting Multiples of Ten and a Hundred Mentally",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s1-nccd-u4_l2-medium",
+      "lessonId": "kbl-g2-math-s1-nccd-u4_l2",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تَقْديرُ ناتِجِ الطَّرْحِ",
+      "titleEn": "Estimating Differences",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s1-nccd-u4_l3-medium",
+      "lessonId": "kbl-g2-math-s1-nccd-u4_l3",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الطَّرْحُ",
+      "titleEn": "Subtraction",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s1-nccd-u4_l4-medium",
+      "lessonId": "kbl-g2-math-s1-nccd-u4_l4",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الطَّرْحُ مَعَ إِعادَةِ التَّجْميعِ (1)",
+      "titleEn": "Subtraction with Regrouping (1)",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s1-nccd-u4_l5-medium",
+      "lessonId": "kbl-g2-math-s1-nccd-u4_l5",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الطَّرْحُ مَعَ إِعادَةِ التَّجْميعِ (2)",
+      "titleEn": "Subtraction with Regrouping (2)",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s1-nccd-u4_l6-medium",
+      "lessonId": "kbl-g2-math-s1-nccd-u4_l6",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الطَّرْحُ مَعَ وُجودِ أَصْفارٍ",
+      "titleEn": "Subtraction with Zeros",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s1-nccd-u4_l7-medium",
+      "lessonId": "kbl-g2-math-s1-nccd-u4_l7",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "خُطَّةُ حَلِّ الْمَسْأَلَةِ: الْحَلُّ بِأَكْثَرَ مِنْ خُطْوَةٍ",
+      "titleEn": "Problem-Solving Plan: Solve in More Than One Step",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s1-nccd-u5_l1-medium",
+      "lessonId": "kbl-g2-math-s1-nccd-u5_l1",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تَمْثيلُ الْبَياناتِ بِالصُّوَرِ",
+      "titleEn": "Representing Data with Pictures",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s1-nccd-u5_l2-medium",
+      "lessonId": "kbl-g2-math-s1-nccd-u5_l2",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تَفْسيرُ الْبَياناتِ الْمُمَثَّلَةِ بِالصُّوَرِ",
+      "titleEn": "Interpreting Data Represented with Pictures",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s1-nccd-u5_l3-medium",
+      "lessonId": "kbl-g2-math-s1-nccd-u5_l3",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "جَمْعُ الْبَياناتِ وَتَنْظيمُها",
+      "titleEn": "Collecting and Organizing Data",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s1-nccd-u5_l4-medium",
+      "lessonId": "kbl-g2-math-s1-nccd-u5_l4",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تَفْسيرُ الْبَياناتِ الْمُمَثَّلَةِ بِجَدْوَلِ الْإِشاراتِ",
+      "titleEn": "Interpreting Data Represented in a Tally Chart",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s2-nccd-u10_l1-medium",
+      "lessonId": "kbl-g2-math-s2-nccd-u10_l1",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "السَّنْتيمِتْر",
+      "titleEn": "Centimeter",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s2-nccd-u10_l2-medium",
+      "lessonId": "kbl-g2-math-s2-nccd-u10_l2",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْمِتْر",
+      "titleEn": "Meter",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s2-nccd-u10_l3-medium",
+      "lessonId": "kbl-g2-math-s2-nccd-u10_l3",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْغِرامُ وَالْكيلوغِرام",
+      "titleEn": "Gram and Kilogram",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s2-nccd-u10_l4-medium",
+      "lessonId": "kbl-g2-math-s2-nccd-u10_l4",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "اللِّتْرُ وَالْمِلّيلِتْر",
+      "titleEn": "Liter and Milliliter",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s2-nccd-u6_l1-medium",
+      "lessonId": "kbl-g2-math-s2-nccd-u6_l1",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْمَجْموعاتُ الْمُتَساوِيَة",
+      "titleEn": "Equal Groups",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s2-nccd-u6_l2-medium",
+      "lessonId": "kbl-g2-math-s2-nccd-u6_l2",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الضَّرْبُ كَجَمْعٍ مُتَكَرِّر",
+      "titleEn": "Multiplication as Repeated Addition",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s2-nccd-u6_l3-medium",
+      "lessonId": "kbl-g2-math-s2-nccd-u6_l3",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الشَّبَكاتُ وَالضَّرْبُ",
+      "titleEn": "Arrays and Multiplication",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s2-nccd-u6_l4-medium",
+      "lessonId": "kbl-g2-math-s2-nccd-u6_l4",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الضَّرْبُ في 2",
+      "titleEn": "Multiplying by 2",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s2-nccd-u6_l5-medium",
+      "lessonId": "kbl-g2-math-s2-nccd-u6_l5",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الضَّرْبُ في 5",
+      "titleEn": "Multiplying by 5",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s2-nccd-u6_l6-medium",
+      "lessonId": "kbl-g2-math-s2-nccd-u6_l6",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الضَّرْبُ في 3",
+      "titleEn": "Multiplying by 3",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s2-nccd-u6_l7-medium",
+      "lessonId": "kbl-g2-math-s2-nccd-u6_l7",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الضَّرْبُ في 4",
+      "titleEn": "Multiplying by 4",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s2-nccd-u6_l8-medium",
+      "lessonId": "kbl-g2-math-s2-nccd-u6_l8",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "خُطَّةُ حَلِّ الْمَسْأَلَةِ: الْبَحْثُ عَنْ نَمَطٍ",
+      "titleEn": "Problem-Solving Plan: Find a Pattern",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s2-nccd-u7_l1-medium",
+      "lessonId": "kbl-g2-math-s2-nccd-u7_l1",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تَكْوينُ الْمَجْموعاتِ الْمُتَساوِيَة",
+      "titleEn": "Forming Equal Groups",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s2-nccd-u7_l2-medium",
+      "lessonId": "kbl-g2-math-s2-nccd-u7_l2",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْقِسْمَةُ كَطَرْحٍ مُتَكَرِّر",
+      "titleEn": "Division as Repeated Subtraction",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s2-nccd-u7_l3-medium",
+      "lessonId": "kbl-g2-math-s2-nccd-u7_l3",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْعَلاقَةُ بَيْنَ الْقِسْمَةِ وَالضَّرْبِ",
+      "titleEn": "The Relationship between Division and Multiplication",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s2-nccd-u7_l4-medium",
+      "lessonId": "kbl-g2-math-s2-nccd-u7_l4",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْقِسْمَةُ عَلى 2",
+      "titleEn": "Dividing by 2",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s2-nccd-u7_l5-medium",
+      "lessonId": "kbl-g2-math-s2-nccd-u7_l5",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْقِسْمَةُ عَلى 5",
+      "titleEn": "Dividing by 5",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s2-nccd-u7_l6-medium",
+      "lessonId": "kbl-g2-math-s2-nccd-u7_l6",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْقِسْمَةُ عَلى 3",
+      "titleEn": "Dividing by 3",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s2-nccd-u7_l7-medium",
+      "lessonId": "kbl-g2-math-s2-nccd-u7_l7",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْقِسْمَةُ عَلى 4",
+      "titleEn": "Dividing by 4",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s2-nccd-u7_l8-medium",
+      "lessonId": "kbl-g2-math-s2-nccd-u7_l8",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "مَهارَةُ حَلِّ الْمَسْأَلَةِ: اخْتِيارُ الْعَمَلِيَّة",
+      "titleEn": "Problem-Solving Skill: Choose the Operation",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s2-nccd-u8_l1-medium",
+      "lessonId": "kbl-g2-math-s2-nccd-u8_l1",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "كَسْرُ الْوَحْدَة",
+      "titleEn": "Unit Fraction",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s2-nccd-u8_l2-medium",
+      "lessonId": "kbl-g2-math-s2-nccd-u8_l2",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "كَسْرُ الْوَحْدَةِ كَجُزْءٍ مِنْ مَجْموعَة",
+      "titleEn": "Unit Fraction as Part of a Set",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s2-nccd-u8_l3-medium",
+      "lessonId": "kbl-g2-math-s2-nccd-u8_l3",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْمُجَسَّمات",
+      "titleEn": "Solid Figures",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s2-nccd-u8_l4-medium",
+      "lessonId": "kbl-g2-math-s2-nccd-u8_l4",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْأَحْرُفُ وَالْأَوْجُهُ وَالرُّؤوس",
+      "titleEn": "Edges, Faces and Vertices",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s2-nccd-u8_l5-medium",
+      "lessonId": "kbl-g2-math-s2-nccd-u8_l5",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْأَشْكالُ الْمُسْتَوِيَة",
+      "titleEn": "Plane Figures",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s2-nccd-u8_l6-medium",
+      "lessonId": "kbl-g2-math-s2-nccd-u8_l6",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْأَضْلاعُ وَالرُّؤوس",
+      "titleEn": "Sides and Vertices",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s2-nccd-u8_l7-medium",
+      "lessonId": "kbl-g2-math-s2-nccd-u8_l7",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْأَنْماطُ الْهَنْدَسِيَّة",
+      "titleEn": "Geometric Patterns",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s2-nccd-u9_l1-medium",
+      "lessonId": "kbl-g2-math-s2-nccd-u9_l1",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "أَشْهُرُ السَّنَة",
+      "titleEn": "Months of the Year",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s2-nccd-u9_l2-medium",
+      "lessonId": "kbl-g2-math-s2-nccd-u9_l2",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْوَقْتُ لِأَقْرَبِ 5 دَقائِق",
+      "titleEn": "Time to the Nearest 5 Minutes",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s2-nccd-u9_l3-medium",
+      "lessonId": "kbl-g2-math-s2-nccd-u9_l3",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْوَقْتُ لِأَقْرَبِ رُبُعِ ساعَة",
+      "titleEn": "Time to the Nearest Quarter Hour",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s2-nccd-u9_l4-medium",
+      "lessonId": "kbl-g2-math-s2-nccd-u9_l4",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الدّينار",
+      "titleEn": "The Dinar",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g2-math-s2-nccd-u9_l5-medium",
+      "lessonId": "kbl-g2-math-s2-nccd-u9_l5",
+      "gradeId": "grade-2",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "فِئاتُ النُّقودِ الْوَرَقِيَّة",
+      "titleEn": "Paper Money Denominations",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s1-nccd-u1_l1-medium",
+      "lessonId": "kbl-g3-math-s1-nccd-u1_l1",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الأُلوفُ",
+      "titleEn": "Thousands",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s1-nccd-u1_l2-medium",
+      "lessonId": "kbl-g3-math-s1-nccd-u1_l2",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "القيمَةُ المَنْزِلِيَّةُ ضِمْنَ الأُلوفِ",
+      "titleEn": "Place Value within Thousands",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s1-nccd-u1_l3-medium",
+      "lessonId": "kbl-g3-math-s1-nccd-u1_l3",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "مُقارَنَةُ الأَعْدادِ",
+      "titleEn": "Comparing Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s1-nccd-u1_l4-medium",
+      "lessonId": "kbl-g3-math-s1-nccd-u1_l4",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تَرْتيبُ الأَعْدادِ",
+      "titleEn": "Ordering Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s1-nccd-u1_l5-medium",
+      "lessonId": "kbl-g3-math-s1-nccd-u1_l5",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تَقْريبُ الأَعْدادِ",
+      "titleEn": "Rounding Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s1-nccd-u1_l6-medium",
+      "lessonId": "kbl-g3-math-s1-nccd-u1_l6",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "العَدُّ القَفْزِيُّ",
+      "titleEn": "Skip Counting",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s1-nccd-u1_l7-medium",
+      "lessonId": "kbl-g3-math-s1-nccd-u1_l7",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الأَرْقامُ الهِنْدِيَّةُ",
+      "titleEn": "Hindi Numerals",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s1-nccd-u2_l1-medium",
+      "lessonId": "kbl-g3-math-s1-nccd-u2_l1",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "جَمْعُ مُضاعَفاتِ 10 وَ100 وَ1000",
+      "titleEn": "Adding Multiples of 10, 100, and 1000",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s1-nccd-u2_l2-medium",
+      "lessonId": "kbl-g3-math-s1-nccd-u2_l2",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تَقْديرُ ناتِجِ الجَمْعِ",
+      "titleEn": "Estimating Sums",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s1-nccd-u2_l3-medium",
+      "lessonId": "kbl-g3-math-s1-nccd-u2_l3",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الجَمْعُ مَعَ إِعادَةِ التَّجْميعِ 1",
+      "titleEn": "Addition with Regrouping 1",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s1-nccd-u2_l4-medium",
+      "lessonId": "kbl-g3-math-s1-nccd-u2_l4",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الجَمْعُ مَعَ إِعادَةِ التَّجْميعِ 2",
+      "titleEn": "Addition with Regrouping 2",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s1-nccd-u3_l1-medium",
+      "lessonId": "kbl-g3-math-s1-nccd-u3_l1",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "طَرْحُ مُضاعَفاتِ 10 وَ100 وَ1000",
+      "titleEn": "Subtracting Multiples of 10, 100, and 1000",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s1-nccd-u3_l2-medium",
+      "lessonId": "kbl-g3-math-s1-nccd-u3_l2",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تَقْديرُ ناتِجِ الطَّرْحِ",
+      "titleEn": "Estimating Differences",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s1-nccd-u3_l3-medium",
+      "lessonId": "kbl-g3-math-s1-nccd-u3_l3",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الطَّرْحُ مَعَ إِعادَةِ التَّجْميعِ",
+      "titleEn": "Subtraction with Regrouping",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s1-nccd-u3_l4-medium",
+      "lessonId": "kbl-g3-math-s1-nccd-u3_l4",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الطَّرْحُ مَعَ وُجودِ أَصْفارٍ",
+      "titleEn": "Subtraction with Zeros",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s1-nccd-u4_l1-medium",
+      "lessonId": "kbl-g3-math-s1-nccd-u4_l1",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الضَّرْبُ في 2",
+      "titleEn": "Multiplying by 2",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s1-nccd-u4_l2-medium",
+      "lessonId": "kbl-g3-math-s1-nccd-u4_l2",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الضَّرْبُ في 5",
+      "titleEn": "Multiplying by 5",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s1-nccd-u4_l3-medium",
+      "lessonId": "kbl-g3-math-s1-nccd-u4_l3",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الضَّرْبُ في 10",
+      "titleEn": "Multiplying by 10",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s1-nccd-u4_l4-medium",
+      "lessonId": "kbl-g3-math-s1-nccd-u4_l4",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الضَّرْبُ في 3",
+      "titleEn": "Multiplying by 3",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s1-nccd-u4_l5-medium",
+      "lessonId": "kbl-g3-math-s1-nccd-u4_l5",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "المُضاعَفَةُ",
+      "titleEn": "Doubling",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s1-nccd-u4_l6-medium",
+      "lessonId": "kbl-g3-math-s1-nccd-u4_l6",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الضَّرْبُ في 4",
+      "titleEn": "Multiplying by 4",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s1-nccd-u4_l7-medium",
+      "lessonId": "kbl-g3-math-s1-nccd-u4_l7",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الضَّرْبُ في 6 وَ9",
+      "titleEn": "Multiplying by 6 and 9",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s1-nccd-u4_l8-medium",
+      "lessonId": "kbl-g3-math-s1-nccd-u4_l8",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الضَّرْبُ في 7 وَ8",
+      "titleEn": "Multiplying by 7 and 8",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s1-nccd-u4_l9-medium",
+      "lessonId": "kbl-g3-math-s1-nccd-u4_l9",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "خَواصُّ الضَّرْبِ",
+      "titleEn": "Properties of Multiplication",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s1-nccd-u5_l1-medium",
+      "lessonId": "kbl-g3-math-s1-nccd-u5_l1",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "مَفْهومُ القِسْمَةِ",
+      "titleEn": "The Meaning of Division",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s1-nccd-u5_l2-medium",
+      "lessonId": "kbl-g3-math-s1-nccd-u5_l2",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "عَلاقَةُ القِسْمَةِ بِالضَّرْبِ",
+      "titleEn": "The Relationship between Division and Multiplication",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s1-nccd-u5_l3-medium",
+      "lessonId": "kbl-g3-math-s1-nccd-u5_l3",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الحَقائِقُ المُتَرابِطَةُ",
+      "titleEn": "Related Facts",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s1-nccd-u5_l4-medium",
+      "lessonId": "kbl-g3-math-s1-nccd-u5_l4",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "خَواصُّ القِسْمَةِ",
+      "titleEn": "Properties of Division",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s1-nccd-u5_l5-medium",
+      "lessonId": "kbl-g3-math-s1-nccd-u5_l5",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الباقي",
+      "titleEn": "Remainder",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s1-nccd-u6_l1-medium",
+      "lessonId": "kbl-g3-math-s1-nccd-u6_l1",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "النُّقْطَةُ وَالمُسْتَقيمُ وَالشُّعاعُ",
+      "titleEn": "Point, Line, and Ray",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s1-nccd-u6_l2-medium",
+      "lessonId": "kbl-g3-math-s1-nccd-u6_l2",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الزَّوايا",
+      "titleEn": "Angles",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s1-nccd-u6_l3-medium",
+      "lessonId": "kbl-g3-math-s1-nccd-u6_l3",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "مُسْتَقيماتٌ خاصَّةٌ",
+      "titleEn": "Special Lines",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s2-nccd-u10_l1-medium",
+      "lessonId": "kbl-g3-math-s2-nccd-u10_l1",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الوَقْتُ بِالدَّقائِقِ",
+      "titleEn": "Time in Minutes",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s2-nccd-u10_l2-medium",
+      "lessonId": "kbl-g3-math-s2-nccd-u10_l2",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "قِراءَةُ الوَقْتِ بِاسْتِعْمالِ (وَ، إِلّا)",
+      "titleEn": "Reading Time Using \"Past\" and \"To\"",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s2-nccd-u10_l3-medium",
+      "lessonId": "kbl-g3-math-s2-nccd-u10_l3",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "قَبْلَ الظُّهْرِ، بَعْدَ الظُّهْرِ",
+      "titleEn": "A.M. and P.M.",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s2-nccd-u10_l4-medium",
+      "lessonId": "kbl-g3-math-s2-nccd-u10_l4",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الفَتَراتُ الزَّمَنِيَّةُ (1)",
+      "titleEn": "Elapsed Time (1)",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s2-nccd-u10_l5-medium",
+      "lessonId": "kbl-g3-math-s2-nccd-u10_l5",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الفَتَراتُ الزَّمَنِيَّةُ (2)",
+      "titleEn": "Elapsed Time (2)",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s2-nccd-u10_l6-medium",
+      "lessonId": "kbl-g3-math-s2-nccd-u10_l6",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "التَّقْويمُ",
+      "titleEn": "The Calendar",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s2-nccd-u11_l1-medium",
+      "lessonId": "kbl-g3-math-s2-nccd-u11_l1",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "المِتْرُ وَالسَّنْتيمِتْرُ",
+      "titleEn": "Meter and Centimeter",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s2-nccd-u11_l2-medium",
+      "lessonId": "kbl-g3-math-s2-nccd-u11_l2",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الكيلومِتْرُ",
+      "titleEn": "Kilometer",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s2-nccd-u11_l3-medium",
+      "lessonId": "kbl-g3-math-s2-nccd-u11_l3",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الغِرامُ وَالكيلوغِرامُ",
+      "titleEn": "Gram and Kilogram",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s2-nccd-u11_l4-medium",
+      "lessonId": "kbl-g3-math-s2-nccd-u11_l4",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "اللِّتْرُ وَالمِلّيلِتْرُ",
+      "titleEn": "Liter and Milliliter",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s2-nccd-u11_l5-medium",
+      "lessonId": "kbl-g3-math-s2-nccd-u11_l5",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "المُحيطُ",
+      "titleEn": "Perimeter",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s2-nccd-u11_l6-medium",
+      "lessonId": "kbl-g3-math-s2-nccd-u11_l6",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "المِساحَةُ",
+      "titleEn": "Area",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s2-nccd-u11_l7-medium",
+      "lessonId": "kbl-g3-math-s2-nccd-u11_l7",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "مِساحَةُ المُسْتَطيلِ",
+      "titleEn": "Area of a Rectangle",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s2-nccd-u12_l1-medium",
+      "lessonId": "kbl-g3-math-s2-nccd-u12_l1",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "أَشْكالُ ڤِن",
+      "titleEn": "Venn Diagrams",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s2-nccd-u12_l2-medium",
+      "lessonId": "kbl-g3-math-s2-nccd-u12_l2",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الجَدْوَلُ ذو الاتِّجاهَيْنِ",
+      "titleEn": "Two-Way Table",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s2-nccd-u12_l3-medium",
+      "lessonId": "kbl-g3-math-s2-nccd-u12_l3",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تَمْثيلُ البَياناتِ بِالأَعْمِدَةِ",
+      "titleEn": "Representing Data with Bar Graphs",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s2-nccd-u12_l4-medium",
+      "lessonId": "kbl-g3-math-s2-nccd-u12_l4",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تَفْسيرُ البَياناتِ المُمَثَّلَةِ بِالأَعْمِدَةِ",
+      "titleEn": "Interpreting Bar Graph Data",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s2-nccd-u12_l5-medium",
+      "lessonId": "kbl-g3-math-s2-nccd-u12_l5",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "أَكيدٌ، مُمْكِنٌ، مُسْتَحيلٌ",
+      "titleEn": "Certain, Possible, Impossible",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s2-nccd-u7_l1-medium",
+      "lessonId": "kbl-g3-math-s2-nccd-u7_l1",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الضَّرْبُ في مُضاعَفاتِ العَدَدِ 10",
+      "titleEn": "Multiplying Multiples of 10",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s2-nccd-u7_l2-medium",
+      "lessonId": "kbl-g3-math-s2-nccd-u7_l2",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تَقْديرُ ناتِجِ الضَّرْبِ",
+      "titleEn": "Estimating Products",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s2-nccd-u7_l3-medium",
+      "lessonId": "kbl-g3-math-s2-nccd-u7_l3",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الضَّرْبُ بِاسْتِعْمالِ خاصِّيَّةِ التَّوْزيعِ",
+      "titleEn": "Multiplying Using the Distributive Property",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s2-nccd-u7_l4-medium",
+      "lessonId": "kbl-g3-math-s2-nccd-u7_l4",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الضَّرْبُ مِنْ دونِ إِعادَةِ التَّجْميعِ",
+      "titleEn": "Multiplying without Regrouping",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s2-nccd-u7_l5-medium",
+      "lessonId": "kbl-g3-math-s2-nccd-u7_l5",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الضَّرْبُ مَعَ إِعادَةِ التَّجْميعِ",
+      "titleEn": "Multiplying with Regrouping",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s2-nccd-u7_l6-medium",
+      "lessonId": "kbl-g3-math-s2-nccd-u7_l6",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "خُطَّةُ حَلِّ المَسْأَلَةِ: التَّخْمينُ وَالتَّحَقُّقُ",
+      "titleEn": "Problem-Solving Strategy: Guess and Check",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s2-nccd-u8_l1-medium",
+      "lessonId": "kbl-g3-math-s2-nccd-u8_l1",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "قِسْمَةُ مُضاعَفاتِ العَدَدِ 10",
+      "titleEn": "Dividing Multiples of 10",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s2-nccd-u8_l2-medium",
+      "lessonId": "kbl-g3-math-s2-nccd-u8_l2",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تَقْديرُ ناتِجِ القِسْمَةِ",
+      "titleEn": "Estimating Quotients",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s2-nccd-u8_l3-medium",
+      "lessonId": "kbl-g3-math-s2-nccd-u8_l3",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "القِسْمَةُ مِنْ دونِ باقٍ (النّاتِجُ مِنْ رَقْمَيْنِ)",
+      "titleEn": "Division without Remainder (Two-Digit Quotient)",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s2-nccd-u8_l4-medium",
+      "lessonId": "kbl-g3-math-s2-nccd-u8_l4",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "القِسْمَةُ مَعَ باقٍ (النّاتِجُ مِنْ رَقْمَيْنِ)",
+      "titleEn": "Division with Remainder (Two-Digit Quotient)",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s2-nccd-u8_l5-medium",
+      "lessonId": "kbl-g3-math-s2-nccd-u8_l5",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "القِسْمَةُ مَعَ باقٍ (النّاتِجُ مِنْ رَقْمٍ واحِدٍ)",
+      "titleEn": "Division with Remainder (One-Digit Quotient)",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s2-nccd-u8_l6-medium",
+      "lessonId": "kbl-g3-math-s2-nccd-u8_l6",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "مَهارَةُ حَلِّ المَسْأَلَةِ: اسْتِعْمالُ الخُطُواتِ الأَرْبَعِ",
+      "titleEn": "Problem-Solving Skill: Using the Four Steps",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s2-nccd-u9_l1-medium",
+      "lessonId": "kbl-g3-math-s2-nccd-u9_l1",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الكَسْرُ كَجُزْءٍ مِنْ كُلٍّ",
+      "titleEn": "Fraction as Part of a Whole",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s2-nccd-u9_l2-medium",
+      "lessonId": "kbl-g3-math-s2-nccd-u9_l2",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الكَسْرُ كَجُزْءٍ مِنْ مَجْموعَةٍ",
+      "titleEn": "Fraction as Part of a Set",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s2-nccd-u9_l3-medium",
+      "lessonId": "kbl-g3-math-s2-nccd-u9_l3",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الكُسورُ المُساوِيَةُ لِلْواحِدِ",
+      "titleEn": "Fractions Equal to One",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s2-nccd-u9_l4-medium",
+      "lessonId": "kbl-g3-math-s2-nccd-u9_l4",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الكُسورُ عَلى خَطِّ الأَعْدادِ",
+      "titleEn": "Fractions on a Number Line",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s2-nccd-u9_l5-medium",
+      "lessonId": "kbl-g3-math-s2-nccd-u9_l5",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الكُسورُ المُتَكافِئَةُ",
+      "titleEn": "Equivalent Fractions",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s2-nccd-u9_l6-medium",
+      "lessonId": "kbl-g3-math-s2-nccd-u9_l6",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "مُقارَنَةُ الكُسورِ",
+      "titleEn": "Comparing Fractions",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s2-nccd-u9_l7-medium",
+      "lessonId": "kbl-g3-math-s2-nccd-u9_l7",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تَرْتيبُ الكُسورِ",
+      "titleEn": "Ordering Fractions",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g3-math-s2-nccd-u9_l8-medium",
+      "lessonId": "kbl-g3-math-s2-nccd-u9_l8",
+      "gradeId": "grade-3",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الكُسورُ وَالقِسْمَةُ",
+      "titleEn": "Fractions and Division",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s1-nccd-u1_l1-medium",
+      "lessonId": "kbl-g4-math-s1-nccd-u1_l1",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "القِيمَةُ المَنْزِلِيَّةُ ضِمْنَ مِئاتِ الأُلوفِ",
+      "titleEn": "Place Value within Hundred Thousands",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s1-nccd-u1_l2-medium",
+      "lessonId": "kbl-g4-math-s1-nccd-u1_l2",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "مُقارَنَةُ الأَعْدادِ وَتَرْتيبُها",
+      "titleEn": "Comparing and Ordering Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s1-nccd-u1_l3-medium",
+      "lessonId": "kbl-g4-math-s1-nccd-u1_l3",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تَقْريبُ الأَعْدادِ",
+      "titleEn": "Rounding Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s1-nccd-u1_l4-medium",
+      "lessonId": "kbl-g4-math-s1-nccd-u1_l4",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تَقْديرُ المَجْموعِ وَالفَرْقِ",
+      "titleEn": "Estimating Sums and Differences",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s1-nccd-u1_l5-medium",
+      "lessonId": "kbl-g4-math-s1-nccd-u1_l5",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "جَمْعُ الأَعْدادِ",
+      "titleEn": "Adding Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s1-nccd-u1_l6-medium",
+      "lessonId": "kbl-g4-math-s1-nccd-u1_l6",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "طَرْحُ الأَعْدادِ",
+      "titleEn": "Subtracting Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s1-nccd-u2_l1-medium",
+      "lessonId": "kbl-g4-math-s1-nccd-u2_l1",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الضَّرْبُ في مُضاعَفاتِ 10, 100, 1000",
+      "titleEn": "Multiplying by Multiples of 10, 100, 1000",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s1-nccd-u2_l2-medium",
+      "lessonId": "kbl-g4-math-s1-nccd-u2_l2",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تَقْديرُ نَواتِجِ الضَّرْبِ",
+      "titleEn": "Estimating Products",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s1-nccd-u2_l3-medium",
+      "lessonId": "kbl-g4-math-s1-nccd-u2_l3",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "ضَرْبُ الأَعْدادِ",
+      "titleEn": "Multiplying Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s1-nccd-u2_l4-medium",
+      "lessonId": "kbl-g4-math-s1-nccd-u2_l4",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "خُطَّةُ حَلِّ المَسْأَلَةِ: الحَلُّ بِأَكْثَرَ مِنْ خُطْوَةٍ",
+      "titleEn": "Problem-Solving Plan: Multi-Step Solutions",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s1-nccd-u3_l1-medium",
+      "lessonId": "kbl-g4-math-s1-nccd-u3_l1",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "قِسْمَةُ مُضاعَفاتِ 10, 100, 1000",
+      "titleEn": "Dividing Multiples of 10, 100, 1000",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s1-nccd-u3_l2-medium",
+      "lessonId": "kbl-g4-math-s1-nccd-u3_l2",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تَقْديرُ ناتِجِ القِسْمَةِ",
+      "titleEn": "Estimating Quotients",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s1-nccd-u3_l3-medium",
+      "lessonId": "kbl-g4-math-s1-nccd-u3_l3",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "قِسْمَةُ الأَعْدادِ",
+      "titleEn": "Dividing Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s1-nccd-u3_l4-medium",
+      "lessonId": "kbl-g4-math-s1-nccd-u3_l4",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "القِسْمَةُ مَعَ وُجودِ أَصْفارٍ في النّاتِجِ",
+      "titleEn": "Division with Zeros in the Quotient",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s1-nccd-u3_l5-medium",
+      "lessonId": "kbl-g4-math-s1-nccd-u3_l5",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "أَوْلَوِيّاتُ العَمَلِيّاتِ الحِسابِيَّةِ",
+      "titleEn": "Order of Operations",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s1-nccd-u4_l1-medium",
+      "lessonId": "kbl-g4-math-s1-nccd-u4_l1",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "قابِلِيَّةُ القِسْمَةِ عَلى 2, 3, 5, 10",
+      "titleEn": "Divisibility by 2, 3, 5, 10",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s1-nccd-u4_l2-medium",
+      "lessonId": "kbl-g4-math-s1-nccd-u4_l2",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "العَوامِلُ",
+      "titleEn": "Factors",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s1-nccd-u4_l3-medium",
+      "lessonId": "kbl-g4-math-s1-nccd-u4_l3",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الأَعْدادُ الأَوَّلِيَّةُ، وَالأَعْدادُ غَيْرُ الأَوَّلِيَّةِ",
+      "titleEn": "Prime and Non-Prime Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s1-nccd-u5_l1-medium",
+      "lessonId": "kbl-g4-math-s1-nccd-u5_l1",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الخُطوطُ، وَالأَشِعَّةُ، وَالزَّوايا",
+      "titleEn": "Lines, Rays, and Angles",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s1-nccd-u5_l2-medium",
+      "lessonId": "kbl-g4-math-s1-nccd-u5_l2",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "قِياسُ الزَّوايا وَرَسْمُها",
+      "titleEn": "Measuring and Drawing Angles",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s1-nccd-u5_l3-medium",
+      "lessonId": "kbl-g4-math-s1-nccd-u5_l3",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "المُسْتَقيماتُ المُتَوازِيَةُ وَالمُتَقاطِعَةُ",
+      "titleEn": "Parallel and Intersecting Lines",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s1-nccd-u5_l4-medium",
+      "lessonId": "kbl-g4-math-s1-nccd-u5_l4",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "التَّماثُلُ",
+      "titleEn": "Symmetry",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s1-nccd-u5_l5-medium",
+      "lessonId": "kbl-g4-math-s1-nccd-u5_l5",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الانْعِكاسُ",
+      "titleEn": "Reflection",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s2-nccd-u10_l1-medium",
+      "lessonId": "kbl-g4-math-s2-nccd-u10_l1",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تَمْثيلُ البَياناتِ بِالنِّقاطِ",
+      "titleEn": "Dot Plots",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s2-nccd-u10_l2-medium",
+      "lessonId": "kbl-g4-math-s2-nccd-u10_l2",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تَمْثيلُ البَياناتِ بِالأَعْمِدَةِ",
+      "titleEn": "Bar Graphs",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s2-nccd-u10_l3-medium",
+      "lessonId": "kbl-g4-math-s2-nccd-u10_l3",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تَمْثيلُ البَياناتِ بِأَشْكالِ ڤِن",
+      "titleEn": "Venn Diagrams",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s2-nccd-u10_l4-medium",
+      "lessonId": "kbl-g4-math-s2-nccd-u10_l4",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "التَّجْرِبَةُ العَشْوائِيَّةُ وَأَنْواعُ الحَوادِثِ",
+      "titleEn": "Random Experiments and Event Types",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s2-nccd-u10_l5-medium",
+      "lessonId": "kbl-g4-math-s2-nccd-u10_l5",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "خُطَّةُ حَلِّ المَسْأَلَةِ: اسْتِعْمالُ شَكْلِ ڤِن",
+      "titleEn": "Problem-Solving: Using a Venn Diagram",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s2-nccd-u6_l1-medium",
+      "lessonId": "kbl-g4-math-s2-nccd-u6_l1",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الكُسورُ المُتَكافِئَةُ",
+      "titleEn": "Equivalent Fractions",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s2-nccd-u6_l2-medium",
+      "lessonId": "kbl-g4-math-s2-nccd-u6_l2",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "جَمْعُ الكُسورِ المُتَشابِهَةِ وَطَرْحُها",
+      "titleEn": "Adding and Subtracting Like Fractions",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s2-nccd-u6_l3-medium",
+      "lessonId": "kbl-g4-math-s2-nccd-u6_l3",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الأَعْدادُ الكَسْرِيَّةُ وَالكُسورُ غَيْرُ الفِعْلِيَّةِ",
+      "titleEn": "Mixed Numbers and Improper Fractions",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s2-nccd-u6_l4-medium",
+      "lessonId": "kbl-g4-math-s2-nccd-u6_l4",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "مُقارَنَةُ الكُسورِ وَالأَعْدادِ الكَسْرِيَّةِ وَتَرْتيبُها",
+      "titleEn": "Comparing and Ordering Fractions and Mixed Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s2-nccd-u7_l1-medium",
+      "lessonId": "kbl-g4-math-s2-nccd-u7_l1",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "أَجْزاءُ العَشَرَةِ",
+      "titleEn": "Tenths",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s2-nccd-u7_l2-medium",
+      "lessonId": "kbl-g4-math-s2-nccd-u7_l2",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "أَجْزاءُ المِئَةِ",
+      "titleEn": "Hundredths",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s2-nccd-u7_l3-medium",
+      "lessonId": "kbl-g4-math-s2-nccd-u7_l3",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الأَعْدادُ العَشْرِيَّةُ",
+      "titleEn": "Decimal Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s2-nccd-u7_l4-medium",
+      "lessonId": "kbl-g4-math-s2-nccd-u7_l4",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "التَّحْويلُ بَيْنَ الكُسورِ وَالأَعْدادِ العَشْرِيَّةِ",
+      "titleEn": "Converting between Fractions and Decimals",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s2-nccd-u7_l5-medium",
+      "lessonId": "kbl-g4-math-s2-nccd-u7_l5",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الأَعْدادُ العَشْرِيَّةُ وَالنُّقودُ",
+      "titleEn": "Decimals and Money",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s2-nccd-u7_l6-medium",
+      "lessonId": "kbl-g4-math-s2-nccd-u7_l6",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "مُقارَنَةُ الأَعْدادِ العَشْرِيَّةِ وَتَرْتيبُها",
+      "titleEn": "Comparing and Ordering Decimals",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s2-nccd-u7_l7-medium",
+      "lessonId": "kbl-g4-math-s2-nccd-u7_l7",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تَقْريبُ الأَعْدادِ العَشْرِيَّةِ",
+      "titleEn": "Rounding Decimals",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s2-nccd-u8_l1-medium",
+      "lessonId": "kbl-g4-math-s2-nccd-u8_l1",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الأَنْماطُ",
+      "titleEn": "Patterns",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s2-nccd-u8_l2-medium",
+      "lessonId": "kbl-g4-math-s2-nccd-u8_l2",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "جَداوِلُ المُدْخَلاتِ وَالمُخْرَجاتِ",
+      "titleEn": "Input/Output Tables",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s2-nccd-u8_l3-medium",
+      "lessonId": "kbl-g4-math-s2-nccd-u8_l3",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الأَنْماطُ الهَنْدَسِيَّةُ",
+      "titleEn": "Geometric Patterns",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s2-nccd-u8_l4-medium",
+      "lessonId": "kbl-g4-math-s2-nccd-u8_l4",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "المَقاديرُ وَالمُتَغَيِّراتُ",
+      "titleEn": "Expressions and Variables",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s2-nccd-u8_l5-medium",
+      "lessonId": "kbl-g4-math-s2-nccd-u8_l5",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "المُعادَلاتُ",
+      "titleEn": "Equations",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s2-nccd-u9_l1-medium",
+      "lessonId": "kbl-g4-math-s2-nccd-u9_l1",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "وَحَداتُ قِياسِ الطّولِ",
+      "titleEn": "Units of Length",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s2-nccd-u9_l2-medium",
+      "lessonId": "kbl-g4-math-s2-nccd-u9_l2",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "وَحَداتُ قِياسِ الكُتْلَةِ",
+      "titleEn": "Units of Mass",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s2-nccd-u9_l3-medium",
+      "lessonId": "kbl-g4-math-s2-nccd-u9_l3",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "وَحَداتُ قِياسِ السَّعَةِ",
+      "titleEn": "Units of Capacity",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s2-nccd-u9_l4-medium",
+      "lessonId": "kbl-g4-math-s2-nccd-u9_l4",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الزَّمَنُ",
+      "titleEn": "Time",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s2-nccd-u9_l5-medium",
+      "lessonId": "kbl-g4-math-s2-nccd-u9_l5",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "المُحيطُ",
+      "titleEn": "Perimeter",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g4-math-s2-nccd-u9_l6-medium",
+      "lessonId": "kbl-g4-math-s2-nccd-u9_l6",
+      "gradeId": "grade-4",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "المِساحَةُ",
+      "titleEn": "Area",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s1-nccd-u1_l1-medium",
+      "lessonId": "kbl-g5-math-s1-nccd-u1_l1",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "القِيمَةُ المَنْزِلِيَّةُ ضِمْنَ المَلايينِ",
+      "titleEn": "Place Value within Millions",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s1-nccd-u1_l2-medium",
+      "lessonId": "kbl-g5-math-s1-nccd-u1_l2",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "مُقارَنَةُ الأَعْدادِ وَتَرْتيبُها",
+      "titleEn": "Comparing and Ordering Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s1-nccd-u1_l3-medium",
+      "lessonId": "kbl-g5-math-s1-nccd-u1_l3",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "جَمْعُ الأَعْدادِ الكُلِّيَّةِ وَطَرْحُها",
+      "titleEn": "Adding and Subtracting Whole Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s1-nccd-u1_l4-medium",
+      "lessonId": "kbl-g5-math-s1-nccd-u1_l4",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الأَعْدادُ السّالِبَةُ",
+      "titleEn": "Negative Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s1-nccd-u1_l5-medium",
+      "lessonId": "kbl-g5-math-s1-nccd-u1_l5",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "خُطَّةُ حَلِّ المَسْأَلَةِ: أُنْشِئُ جَدْوَلًا",
+      "titleEn": "Problem-Solving Plan: Make a Table",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s1-nccd-u2_l1-medium",
+      "lessonId": "kbl-g5-math-s1-nccd-u2_l1",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الضَّرْبُ الذِّهْنِيُّ",
+      "titleEn": "Mental Multiplication",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s1-nccd-u2_l2-medium",
+      "lessonId": "kbl-g5-math-s1-nccd-u2_l2",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تَقْديرُ نَواتِجِ الضَّرْبِ",
+      "titleEn": "Estimating Products",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s1-nccd-u2_l3-medium",
+      "lessonId": "kbl-g5-math-s1-nccd-u2_l3",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "ضَرْبُ الأَعْدادِ",
+      "titleEn": "Multiplying Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s1-nccd-u2_l4-medium",
+      "lessonId": "kbl-g5-math-s1-nccd-u2_l4",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تَقْديرُ ناتِجِ القِسْمَةِ",
+      "titleEn": "Estimating Quotients",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s1-nccd-u2_l5-medium",
+      "lessonId": "kbl-g5-math-s1-nccd-u2_l5",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "قِسْمَةُ الأَعْدادِ",
+      "titleEn": "Dividing Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s1-nccd-u3_l1-medium",
+      "lessonId": "kbl-g5-math-s1-nccd-u3_l1",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "قابِلِيَّةُ القِسْمَةِ عَلى 4, 6, 9",
+      "titleEn": "Divisibility by 4, 6, 9",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s1-nccd-u3_l2-medium",
+      "lessonId": "kbl-g5-math-s1-nccd-u3_l2",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تَحْليلُ العَدَدِ إِلى عَوامِلِهِ الأَوَّلِيَّةِ",
+      "titleEn": "Prime Factorization",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s1-nccd-u3_l3-medium",
+      "lessonId": "kbl-g5-math-s1-nccd-u3_l3",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "العامِلُ المُشْتَرَكُ الأَكْبَرُ",
+      "titleEn": "Greatest Common Factor",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s1-nccd-u3_l4-medium",
+      "lessonId": "kbl-g5-math-s1-nccd-u3_l4",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "المُضاعَفُ المُشْتَرَكُ الأَصْغَرُ",
+      "titleEn": "Least Common Multiple",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s1-nccd-u3_l5-medium",
+      "lessonId": "kbl-g5-math-s1-nccd-u3_l5",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "مُرَبَّعُ العَدَدِ وَالجَذْرُ التَّرْبيعِيُّ",
+      "titleEn": "Square Numbers and Square Roots",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s1-nccd-u4_l1-medium",
+      "lessonId": "kbl-g5-math-s1-nccd-u4_l1",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الأَعْدادُ الكَسْرِيَّةُ",
+      "titleEn": "Fractional Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s1-nccd-u4_l2-medium",
+      "lessonId": "kbl-g5-math-s1-nccd-u4_l2",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "مُقارَنَةُ الكُسورِ وَالأَعْدادِ الكَسْرِيَّةِ وَتَرْتيبُها",
+      "titleEn": "Comparing and Ordering Fractions and Mixed Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s1-nccd-u4_l3-medium",
+      "lessonId": "kbl-g5-math-s1-nccd-u4_l3",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "جَمْعُ الكُسورِ",
+      "titleEn": "Adding Fractions",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s1-nccd-u4_l4-medium",
+      "lessonId": "kbl-g5-math-s1-nccd-u4_l4",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "طَرْحُ الكُسورِ",
+      "titleEn": "Subtracting Fractions",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s1-nccd-u4_l5-medium",
+      "lessonId": "kbl-g5-math-s1-nccd-u4_l5",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "ضَرْبُ الكُسورِ",
+      "titleEn": "Multiplying Fractions",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s1-nccd-u4_l6-medium",
+      "lessonId": "kbl-g5-math-s1-nccd-u4_l6",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "قِسْمَةُ الكُسورِ",
+      "titleEn": "Dividing Fractions",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s1-nccd-u5_l1-medium",
+      "lessonId": "kbl-g5-math-s1-nccd-u5_l1",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "السُّؤالُ الإِحْصائِيُّ",
+      "titleEn": "The Statistical Question",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s1-nccd-u5_l2-medium",
+      "lessonId": "kbl-g5-math-s1-nccd-u5_l2",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "المُسْتَوى الإِحْداثِيُّ",
+      "titleEn": "The Coordinate Plane",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s1-nccd-u5_l3-medium",
+      "lessonId": "kbl-g5-math-s1-nccd-u5_l3",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "التَّمْثيلُ بِالخُطوطِ",
+      "titleEn": "Line Graphs",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s1-nccd-u5_l4-medium",
+      "lessonId": "kbl-g5-math-s1-nccd-u5_l4",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "التَّمْثيلُ بِالأَعْمِدَةِ المُزْدَوَجَةِ",
+      "titleEn": "Double Bar Graphs",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s2-nccd-u10_l1-medium",
+      "lessonId": "kbl-g5-math-s2-nccd-u10_l1",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْوَسَطُ الْحِسابِيُّ",
+      "titleEn": "The Mean",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s2-nccd-u10_l2-medium",
+      "lessonId": "kbl-g5-math-s2-nccd-u10_l2",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْوَسيطُ وَالْمِنْوالُ",
+      "titleEn": "The Median and Mode",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s2-nccd-u10_l3-medium",
+      "lessonId": "kbl-g5-math-s2-nccd-u10_l3",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْمَدى",
+      "titleEn": "The Range",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s2-nccd-u10_l4-medium",
+      "lessonId": "kbl-g5-math-s2-nccd-u10_l4",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "فُرَصُ الْحُدوثِ",
+      "titleEn": "Chances of Occurrence",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s2-nccd-u6_l1-medium",
+      "lessonId": "kbl-g5-math-s2-nccd-u6_l1",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "أَجْزاءُ الأَلْفِ",
+      "titleEn": "Thousandths",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s2-nccd-u6_l2-medium",
+      "lessonId": "kbl-g5-math-s2-nccd-u6_l2",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "التَّحْويلُ بَيْنَ الكُسورِ وَالأَعْدادِ الْعَشْرِيَّةِ",
+      "titleEn": "Converting between Fractions and Decimal Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s2-nccd-u6_l3-medium",
+      "lessonId": "kbl-g5-math-s2-nccd-u6_l3",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "مُقارَنَةُ الأَعْدادِ الْعَشْرِيَّةِ وَتَرْتيبُها",
+      "titleEn": "Comparing and Ordering Decimal Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s2-nccd-u6_l4-medium",
+      "lessonId": "kbl-g5-math-s2-nccd-u6_l4",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تَقْريبُ الأَعْدادِ الْعَشْرِيَّةِ",
+      "titleEn": "Rounding Decimal Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s2-nccd-u6_l5-medium",
+      "lessonId": "kbl-g5-math-s2-nccd-u6_l5",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تَقْديرُ نَواتِجِ جَمْعِ الأَعْدادِ الْعَشْرِيَّةِ وَطَرْحِها",
+      "titleEn": "Estimating Sums and Differences of Decimal Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s2-nccd-u6_l6-medium",
+      "lessonId": "kbl-g5-math-s2-nccd-u6_l6",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "جَمْعُ الأَعْدادِ الْعَشْرِيَّةِ وَطَرْحُها",
+      "titleEn": "Adding and Subtracting Decimal Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s2-nccd-u6_l7-medium",
+      "lessonId": "kbl-g5-math-s2-nccd-u6_l7",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "ضَرْبُ الأَعْدادِ الْعَشْرِيَّةِ وَقِسْمَتُها",
+      "titleEn": "Multiplying and Dividing Decimal Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s2-nccd-u6_l8-medium",
+      "lessonId": "kbl-g5-math-s2-nccd-u6_l8",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "النِّسْبَةُ الْمِئَوِيَّةُ",
+      "titleEn": "Percentage",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s2-nccd-u7_l1-medium",
+      "lessonId": "kbl-g5-math-s2-nccd-u7_l1",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "إيجادُ قيمَةِ الْمِقْدارِ الْجَبْرِيِّ",
+      "titleEn": "Finding the Value of an Algebraic Expression",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s2-nccd-u7_l2-medium",
+      "lessonId": "kbl-g5-math-s2-nccd-u7_l2",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "مُعادَلاتُ الْجَمْعِ وَالطَّرْحِ",
+      "titleEn": "Addition and Subtraction Equations",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s2-nccd-u7_l3-medium",
+      "lessonId": "kbl-g5-math-s2-nccd-u7_l3",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "مُعادَلاتُ الضَّرْبِ وَالْقِسْمَةِ",
+      "titleEn": "Multiplication and Division Equations",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s2-nccd-u7_l4-medium",
+      "lessonId": "kbl-g5-math-s2-nccd-u7_l4",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "خُطَّةُ حَلِّ الْمَسْأَلَةِ (أَرْسُمُ نَموذَجًا)",
+      "titleEn": "Problem-Solving Plan: Draw a Model",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s2-nccd-u8_l1-medium",
+      "lessonId": "kbl-g5-math-s2-nccd-u8_l1",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "مَجْموعُ الزَّوايا عَلى مُسْتَقيمٍ وَحَوْلَ نُقْطَةٍ",
+      "titleEn": "Sum of Angles on a Line and Around a Point",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s2-nccd-u8_l2-medium",
+      "lessonId": "kbl-g5-math-s2-nccd-u8_l2",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْمُضَلَّعاتُ",
+      "titleEn": "Polygons",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s2-nccd-u8_l3-medium",
+      "lessonId": "kbl-g5-math-s2-nccd-u8_l3",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تَصْنيفُ الْمُثَلَّثاتِ حَسْبَ أَطْوالِ أَضْلاعِها",
+      "titleEn": "Classifying Triangles by Side Lengths",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s2-nccd-u8_l4-medium",
+      "lessonId": "kbl-g5-math-s2-nccd-u8_l4",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تَصْنيفُ الْمُثَلَّثاتِ حَسْبَ قِياساتِ زَواياها",
+      "titleEn": "Classifying Triangles by Angle Measures",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s2-nccd-u8_l5-medium",
+      "lessonId": "kbl-g5-math-s2-nccd-u8_l5",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تَصْنيفُ الأَشْكالِ الرُّباعِيَّةِ",
+      "titleEn": "Classifying Quadrilaterals",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s2-nccd-u8_l6-medium",
+      "lessonId": "kbl-g5-math-s2-nccd-u8_l6",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الِانْسِحابُ",
+      "titleEn": "Translation",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s2-nccd-u8_l7-medium",
+      "lessonId": "kbl-g5-math-s2-nccd-u8_l7",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الْمَنْشورُ وَالْهَرَمُ",
+      "titleEn": "Prisms and Pyramids",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s2-nccd-u9_l1-medium",
+      "lessonId": "kbl-g5-math-s2-nccd-u9_l1",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "وَحْداتُ قِياسِ الْكُتْلَةِ",
+      "titleEn": "Units of Mass Measurement",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s2-nccd-u9_l2-medium",
+      "lessonId": "kbl-g5-math-s2-nccd-u9_l2",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "وَحْداتُ قِياسِ السَّعَةِ وَالطّولِ",
+      "titleEn": "Units of Capacity and Length Measurement",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s2-nccd-u9_l3-medium",
+      "lessonId": "kbl-g5-math-s2-nccd-u9_l3",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الزَّمَنُ",
+      "titleEn": "Time",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g5-math-s2-nccd-u9_l4-medium",
+      "lessonId": "kbl-g5-math-s2-nccd-u9_l4",
+      "gradeId": "grade-5",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "مُحيطُ الشَّكْلِ الْمُرَكَّبِ وَمِساحَتُهُ",
+      "titleEn": "Perimeter and Area of a Compound Shape",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g6-math-s1-nccd-u1_l1-medium",
+      "lessonId": "kbl-g6-math-s1-nccd-u1_l1",
+      "gradeId": "grade-6",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الأَعْدادُ الصَّحيحَةُ وَالقيمَةُ المُطْلَقَةُ",
+      "titleEn": "Integers and Absolute Value",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g6-math-s1-nccd-u1_l2-medium",
+      "lessonId": "kbl-g6-math-s1-nccd-u1_l2",
+      "gradeId": "grade-6",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "مُقارَنَةُ الأَعْدادِ الصَّحيحَةِ وَتَرْتيبُها",
+      "titleEn": "Comparing and Ordering Integers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g6-math-s1-nccd-u1_l3-medium",
+      "lessonId": "kbl-g6-math-s1-nccd-u1_l3",
+      "gradeId": "grade-6",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "جَمْعُ الأَعْدادِ الصَّحيحَةِ",
+      "titleEn": "Adding Integers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g6-math-s1-nccd-u1_l4-medium",
+      "lessonId": "kbl-g6-math-s1-nccd-u1_l4",
+      "gradeId": "grade-6",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "طَرْحُ الأَعْدادِ الصَّحيحَةِ",
+      "titleEn": "Subtracting Integers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g6-math-s1-nccd-u1_l5-medium",
+      "lessonId": "kbl-g6-math-s1-nccd-u1_l5",
+      "gradeId": "grade-6",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "ضَرْبُ الأَعْدادِ الصَّحيحَةِ وَقِسْمَتُها",
+      "titleEn": "Multiplying and Dividing Integers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g6-math-s1-nccd-u2_l1-medium",
+      "lessonId": "kbl-g6-math-s1-nccd-u2_l1",
+      "gradeId": "grade-6",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "جَمْعُ الكُسورِ وَطَرْحُها",
+      "titleEn": "Adding and Subtracting Fractions",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g6-math-s1-nccd-u2_l2-medium",
+      "lessonId": "kbl-g6-math-s1-nccd-u2_l2",
+      "gradeId": "grade-6",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "جَمْعُ الأَعْدادِ الكَسْرِيَّةِ وَطَرْحُها",
+      "titleEn": "Adding and Subtracting Mixed Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g6-math-s1-nccd-u2_l3-medium",
+      "lessonId": "kbl-g6-math-s1-nccd-u2_l3",
+      "gradeId": "grade-6",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "ضَرْبُ الأَعْدادِ الكَسْرِيَّةِ",
+      "titleEn": "Multiplying Mixed Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g6-math-s1-nccd-u2_l4-medium",
+      "lessonId": "kbl-g6-math-s1-nccd-u2_l4",
+      "gradeId": "grade-6",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "قِسْمَةُ الأَعْدادِ الكَسْرِيَّةِ",
+      "titleEn": "Dividing Mixed Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g6-math-s1-nccd-u3_l1-medium",
+      "lessonId": "kbl-g6-math-s1-nccd-u3_l1",
+      "gradeId": "grade-6",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "ضَرْبُ الأَعْدادِ العَشْرِيَّةِ",
+      "titleEn": "Multiplying Decimal Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g6-math-s1-nccd-u3_l2-medium",
+      "lessonId": "kbl-g6-math-s1-nccd-u3_l2",
+      "gradeId": "grade-6",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "قِسْمَةُ الأَعْدادِ العَشْرِيَّةِ",
+      "titleEn": "Dividing Decimal Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g6-math-s1-nccd-u3_l3-medium",
+      "lessonId": "kbl-g6-math-s1-nccd-u3_l3",
+      "gradeId": "grade-6",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "القِياسُ: تَطْبيقاتُ العَمَلِيّاتِ عَلى الأَعْدادِ العَشْرِيَّةِ",
+      "titleEn": "Measurement: Applications of Operations on Decimals",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g6-math-s1-nccd-u3_l4-medium",
+      "lessonId": "kbl-g6-math-s1-nccd-u3_l4",
+      "gradeId": "grade-6",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "خُطَّةُ حَلِّ المَسْأَلَةِ: حَلُّ مَسْأَلَةٍ أَبْسَطَ",
+      "titleEn": "Problem-Solving Plan: Solve a Simpler Problem",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g6-math-s1-nccd-u4_l1-medium",
+      "lessonId": "kbl-g6-math-s1-nccd-u4_l1",
+      "gradeId": "grade-6",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "المُسْتَوى الإِحْداثِيُّ",
+      "titleEn": "The Coordinate Plane",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g6-math-s1-nccd-u4_l2-medium",
+      "lessonId": "kbl-g6-math-s1-nccd-u4_l2",
+      "gradeId": "grade-6",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الانْسِحابُ في المُسْتَوى الإِحْداثِيِّ",
+      "titleEn": "Translation in the Coordinate Plane",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g6-math-s1-nccd-u4_l3-medium",
+      "lessonId": "kbl-g6-math-s1-nccd-u4_l3",
+      "gradeId": "grade-6",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الانْعِكاسُ في المُسْتَوى الإِحْداثِيِّ",
+      "titleEn": "Reflection in the Coordinate Plane",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g6-math-s1-nccd-u4_l4-medium",
+      "lessonId": "kbl-g6-math-s1-nccd-u4_l4",
+      "gradeId": "grade-6",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الدّائِرَةُ وَأَجْزاؤُها",
+      "titleEn": "The Circle and Its Parts",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g6-math-s1-nccd-u4_l5-medium",
+      "lessonId": "kbl-g6-math-s1-nccd-u4_l5",
+      "gradeId": "grade-6",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "إِنْشاءاتٌ هَنْدَسِيَّةٌ",
+      "titleEn": "Geometric Constructions",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g6-math-s2-nccd-u5_l1-medium",
+      "lessonId": "kbl-g6-math-s2-nccd-u5_l1",
+      "gradeId": "grade-6",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "القُوى وَالأُسُسُ",
+      "titleEn": "Powers and Exponents",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g6-math-s2-nccd-u5_l2-medium",
+      "lessonId": "kbl-g6-math-s2-nccd-u5_l2",
+      "gradeId": "grade-6",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الجَذْرُ التَّرْبيعيُّ وَالجَذْرُ التَّكْعيبيُّ",
+      "titleEn": "Square Root and Cube Root",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g6-math-s2-nccd-u5_l3-medium",
+      "lessonId": "kbl-g6-math-s2-nccd-u5_l3",
+      "gradeId": "grade-6",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "أَوْلَوِيّاتُ العَمَلِيّاتِ الحِسابِيَّةِ",
+      "titleEn": "Order of Operations",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g6-math-s2-nccd-u5_l4-medium",
+      "lessonId": "kbl-g6-math-s2-nccd-u5_l4",
+      "gradeId": "grade-6",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الخَصائِصُ الجَبْرِيَّةُ",
+      "titleEn": "Algebraic Properties",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g6-math-s2-nccd-u5_l5-medium",
+      "lessonId": "kbl-g6-math-s2-nccd-u5_l5",
+      "gradeId": "grade-6",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "المُعادَلاتُ",
+      "titleEn": "Equations",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g6-math-s2-nccd-u5_l6-medium",
+      "lessonId": "kbl-g6-math-s2-nccd-u5_l6",
+      "gradeId": "grade-6",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "المُتَتالِياتُ",
+      "titleEn": "Sequences",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g6-math-s2-nccd-u6_l1-medium",
+      "lessonId": "kbl-g6-math-s2-nccd-u6_l1",
+      "gradeId": "grade-6",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "النِّسْبَةُ",
+      "titleEn": "Ratio",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g6-math-s2-nccd-u6_l2-medium",
+      "lessonId": "kbl-g6-math-s2-nccd-u6_l2",
+      "gradeId": "grade-6",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "النِّسَبُ المُتَكافِئَةُ",
+      "titleEn": "Equivalent Ratios",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g6-math-s2-nccd-u6_l3-medium",
+      "lessonId": "kbl-g6-math-s2-nccd-u6_l3",
+      "gradeId": "grade-6",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "النِّسْبَةُ المِئَويَّةُ وَالكُسورُ العادِيَّةُ",
+      "titleEn": "Percentage and Common Fractions",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g6-math-s2-nccd-u6_l4-medium",
+      "lessonId": "kbl-g6-math-s2-nccd-u6_l4",
+      "gradeId": "grade-6",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "النِّسْبَةُ المِئَويَّةُ وَالكُسورُ العَشْرِيَّةُ",
+      "titleEn": "Percentage and Decimal Fractions",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g6-math-s2-nccd-u6_l5-medium",
+      "lessonId": "kbl-g6-math-s2-nccd-u6_l5",
+      "gradeId": "grade-6",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "النِّسْبَةُ المِئَويَّةُ مِنْ عَدَدٍ",
+      "titleEn": "Percentage of a Number",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g6-math-s2-nccd-u7_l1-medium",
+      "lessonId": "kbl-g6-math-s2-nccd-u7_l1",
+      "gradeId": "grade-6",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الأَشْكالُ الرُّباعِيَّةُ",
+      "titleEn": "Quadrilaterals",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g6-math-s2-nccd-u7_l2-medium",
+      "lessonId": "kbl-g6-math-s2-nccd-u7_l2",
+      "gradeId": "grade-6",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "مِساحَةُ مُتَوازي الأَضْلاعِ",
+      "titleEn": "Area of a Parallelogram",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g6-math-s2-nccd-u7_l3-medium",
+      "lessonId": "kbl-g6-math-s2-nccd-u7_l3",
+      "gradeId": "grade-6",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "مِساحَةُ المُثَلَّثِ",
+      "titleEn": "Area of a Triangle",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g6-math-s2-nccd-u7_l4-medium",
+      "lessonId": "kbl-g6-math-s2-nccd-u7_l4",
+      "gradeId": "grade-6",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "مِساحَةُ شِبْهِ المُنْحَرِفِ",
+      "titleEn": "Area of a Trapezoid",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g6-math-s2-nccd-u7_l5-medium",
+      "lessonId": "kbl-g6-math-s2-nccd-u7_l5",
+      "gradeId": "grade-6",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "حَجْمُ المَنْشورِ الرُّباعِيِّ وَمِساحَةُ سَطْحِهِ",
+      "titleEn": "Volume of a Rectangular Prism and its Surface Area",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g6-math-s2-nccd-u8_l1-medium",
+      "lessonId": "kbl-g6-math-s2-nccd-u8_l1",
+      "gradeId": "grade-6",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "جَمْعُ البَياناتِ",
+      "titleEn": "Collecting Data",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g6-math-s2-nccd-u8_l2-medium",
+      "lessonId": "kbl-g6-math-s2-nccd-u8_l2",
+      "gradeId": "grade-6",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الجَداوِلُ التَّكْرارِيَّةُ",
+      "titleEn": "Frequency Tables",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g6-math-s2-nccd-u8_l3-medium",
+      "lessonId": "kbl-g6-math-s2-nccd-u8_l3",
+      "gradeId": "grade-6",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الجَداوِلُ وَالمُخَطَّطاتُ التَّكْرارِيَّةُ ذاتُ الفِئاتِ",
+      "titleEn": "Frequency Tables and Diagrams with Class Intervals",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g6-math-s2-nccd-u8_l4-medium",
+      "lessonId": "kbl-g6-math-s2-nccd-u8_l4",
+      "gradeId": "grade-6",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "القِطاعاتُ الدّائِرِيَّةُ",
+      "titleEn": "Pie Charts",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g6-math-s2-nccd-u8_l5-medium",
+      "lessonId": "kbl-g6-math-s2-nccd-u8_l5",
+      "gradeId": "grade-6",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الاحْتِمالاتُ",
+      "titleEn": "Probability",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g7-math-s1-nccd-u1_l1-medium",
+      "lessonId": "kbl-g7-math-s1-nccd-u1_l1",
+      "gradeId": "grade-7",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "العدد النسبي",
+      "titleEn": "Rational Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g7-math-s1-nccd-u1_l2-medium",
+      "lessonId": "kbl-g7-math-s1-nccd-u1_l2",
+      "gradeId": "grade-7",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "كتابة العدد النسبي بالصورة العشرية",
+      "titleEn": "Writing a Rational Number in Decimal Form",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g7-math-s1-nccd-u1_l3-medium",
+      "lessonId": "kbl-g7-math-s1-nccd-u1_l3",
+      "gradeId": "grade-7",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "مقارنة الأعداد النسبية وترتيبها",
+      "titleEn": "Comparing and Ordering Rational Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g7-math-s1-nccd-u1_l4-medium",
+      "lessonId": "kbl-g7-math-s1-nccd-u1_l4",
+      "gradeId": "grade-7",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "جمع الأعداد النسبية وطرحها",
+      "titleEn": "Adding and Subtracting Rational Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g7-math-s1-nccd-u1_l5-medium",
+      "lessonId": "kbl-g7-math-s1-nccd-u1_l5",
+      "gradeId": "grade-7",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "ضرب الأعداد النسبية وقسمتها",
+      "titleEn": "Multiplying and Dividing Rational Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g7-math-s1-nccd-u1_l6-medium",
+      "lessonId": "kbl-g7-math-s1-nccd-u1_l6",
+      "gradeId": "grade-7",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "خطة حل المسألة: الحل العكسي",
+      "titleEn": "Problem-Solving Strategy: Work Backward",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g7-math-s1-nccd-u2_l1-medium",
+      "lessonId": "kbl-g7-math-s1-nccd-u2_l1",
+      "gradeId": "grade-7",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "قوانين الأسس الصحيحة",
+      "titleEn": "Laws of Integer Exponents",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g7-math-s1-nccd-u2_l2-medium",
+      "lessonId": "kbl-g7-math-s1-nccd-u2_l2",
+      "gradeId": "grade-7",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "أولويات العمليات الحسابية",
+      "titleEn": "Order of Operations",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g7-math-s1-nccd-u2_l3-medium",
+      "lessonId": "kbl-g7-math-s1-nccd-u2_l3",
+      "gradeId": "grade-7",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الحدود والمقادير الجبرية",
+      "titleEn": "Terms and Algebraic Expressions",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g7-math-s1-nccd-u2_l4-medium",
+      "lessonId": "kbl-g7-math-s1-nccd-u2_l4",
+      "gradeId": "grade-7",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "جمع المقادير الجبرية وطرحها",
+      "titleEn": "Adding and Subtracting Algebraic Expressions",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g7-math-s1-nccd-u2_l5-medium",
+      "lessonId": "kbl-g7-math-s1-nccd-u2_l5",
+      "gradeId": "grade-7",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "ضرب المقادير الجبرية",
+      "titleEn": "Multiplying Algebraic Expressions",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g7-math-s1-nccd-u2_l6-medium",
+      "lessonId": "kbl-g7-math-s1-nccd-u2_l6",
+      "gradeId": "grade-7",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "حالات خاصة من ضرب المقادير الجبرية",
+      "titleEn": "Special Cases of Multiplying Algebraic Expressions",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g7-math-s1-nccd-u3_l1-medium",
+      "lessonId": "kbl-g7-math-s1-nccd-u3_l1",
+      "gradeId": "grade-7",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "حل المعادلات",
+      "titleEn": "Solving Equations",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g7-math-s1-nccd-u3_l2-medium",
+      "lessonId": "kbl-g7-math-s1-nccd-u3_l2",
+      "gradeId": "grade-7",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الكسور العشرية الدورية",
+      "titleEn": "Repeating Decimals",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g7-math-s1-nccd-u3_l3-medium",
+      "lessonId": "kbl-g7-math-s1-nccd-u3_l3",
+      "gradeId": "grade-7",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "المتتاليات",
+      "titleEn": "Sequences",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g7-math-s1-nccd-u4_l1-medium",
+      "lessonId": "kbl-g7-math-s1-nccd-u4_l1",
+      "gradeId": "grade-7",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "العلاقات بين الزوايا",
+      "titleEn": "Relationships Between Angles",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g7-math-s1-nccd-u4_l2-medium",
+      "lessonId": "kbl-g7-math-s1-nccd-u4_l2",
+      "gradeId": "grade-7",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "المستقيمات المتوازية والقاطع",
+      "titleEn": "Parallel Lines and a Transversal",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g7-math-s1-nccd-u4_l3-medium",
+      "lessonId": "kbl-g7-math-s1-nccd-u4_l3",
+      "gradeId": "grade-7",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "زوايا المثلث",
+      "titleEn": "Angles of a Triangle",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g7-math-s1-nccd-u4_l4-medium",
+      "lessonId": "kbl-g7-math-s1-nccd-u4_l4",
+      "gradeId": "grade-7",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "زوايا المضلع",
+      "titleEn": "Angles of a Polygon",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g7-math-s1-nccd-u4_l5-medium",
+      "lessonId": "kbl-g7-math-s1-nccd-u4_l5",
+      "gradeId": "grade-7",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الدوران",
+      "titleEn": "Rotation",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g7-math-s2-nccd-u5_l1-medium",
+      "lessonId": "kbl-g7-math-s2-nccd-u5_l1",
+      "gradeId": "grade-7",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "معدل الوحدة",
+      "titleEn": "Unit Rate",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g7-math-s2-nccd-u5_l2-medium",
+      "lessonId": "kbl-g7-math-s2-nccd-u5_l2",
+      "gradeId": "grade-7",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "التناسب",
+      "titleEn": "Proportion",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g7-math-s2-nccd-u5_l3-medium",
+      "lessonId": "kbl-g7-math-s2-nccd-u5_l3",
+      "gradeId": "grade-7",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "العلاقات التناسبية",
+      "titleEn": "Proportional Relationships",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g7-math-s2-nccd-u5_l4-medium",
+      "lessonId": "kbl-g7-math-s2-nccd-u5_l4",
+      "gradeId": "grade-7",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "التغيّر الطردي",
+      "titleEn": "Direct Variation",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g7-math-s2-nccd-u5_l5-medium",
+      "lessonId": "kbl-g7-math-s2-nccd-u5_l5",
+      "gradeId": "grade-7",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "التغيّر العكسي",
+      "titleEn": "Inverse Variation",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g7-math-s2-nccd-u5_l6-medium",
+      "lessonId": "kbl-g7-math-s2-nccd-u5_l6",
+      "gradeId": "grade-7",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "التقسيم التناسبي",
+      "titleEn": "Proportional Division",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g7-math-s2-nccd-u5_l7-medium",
+      "lessonId": "kbl-g7-math-s2-nccd-u5_l7",
+      "gradeId": "grade-7",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تطبيقات مالية",
+      "titleEn": "Financial Applications",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g7-math-s2-nccd-u6_l1-medium",
+      "lessonId": "kbl-g7-math-s2-nccd-u6_l1",
+      "gradeId": "grade-7",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "التطابق",
+      "titleEn": "Congruence",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g7-math-s2-nccd-u6_l2-medium",
+      "lessonId": "kbl-g7-math-s2-nccd-u6_l2",
+      "gradeId": "grade-7",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "مقياس الرسم",
+      "titleEn": "Scale Drawings",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g7-math-s2-nccd-u6_l3-medium",
+      "lessonId": "kbl-g7-math-s2-nccd-u6_l3",
+      "gradeId": "grade-7",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "التشابه",
+      "titleEn": "Similarity",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g7-math-s2-nccd-u6_l4-medium",
+      "lessonId": "kbl-g7-math-s2-nccd-u6_l4",
+      "gradeId": "grade-7",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "التكبير",
+      "titleEn": "Enlargement",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g7-math-s2-nccd-u6_l5-medium",
+      "lessonId": "kbl-g7-math-s2-nccd-u6_l5",
+      "gradeId": "grade-7",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "خطة حل المسألة: الرسم",
+      "titleEn": "Problem-Solving Strategy: Draw a Diagram",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g7-math-s2-nccd-u7_l1-medium",
+      "lessonId": "kbl-g7-math-s2-nccd-u7_l1",
+      "gradeId": "grade-7",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "محيط الدائرة",
+      "titleEn": "Circumference of a Circle",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g7-math-s2-nccd-u7_l2-medium",
+      "lessonId": "kbl-g7-math-s2-nccd-u7_l2",
+      "gradeId": "grade-7",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "مساحة الدائرة",
+      "titleEn": "Area of a Circle",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g7-math-s2-nccd-u7_l3-medium",
+      "lessonId": "kbl-g7-math-s2-nccd-u7_l3",
+      "gradeId": "grade-7",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "حجم المنشور والأسطوانة",
+      "titleEn": "Volume of a Prism and a Cylinder",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g7-math-s2-nccd-u7_l4-medium",
+      "lessonId": "kbl-g7-math-s2-nccd-u7_l4",
+      "gradeId": "grade-7",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "حجم الهرم والمخروط",
+      "titleEn": "Volume of a Pyramid and a Cone",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g7-math-s2-nccd-u7_l5-medium",
+      "lessonId": "kbl-g7-math-s2-nccd-u7_l5",
+      "gradeId": "grade-7",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "مساحة سطح المنشور والأسطوانة",
+      "titleEn": "Surface Area of a Prism and a Cylinder",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g7-math-s2-nccd-u7_l6-medium",
+      "lessonId": "kbl-g7-math-s2-nccd-u7_l6",
+      "gradeId": "grade-7",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "مساحة سطح الهرم والمخروط",
+      "titleEn": "Surface Area of a Pyramid and a Cone",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g7-math-s2-nccd-u8_l1-medium",
+      "lessonId": "kbl-g7-math-s2-nccd-u8_l1",
+      "gradeId": "grade-7",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الوسط الحسابي",
+      "titleEn": "The Mean",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g7-math-s2-nccd-u8_l2-medium",
+      "lessonId": "kbl-g7-math-s2-nccd-u8_l2",
+      "gradeId": "grade-7",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الوسيط، والمنوال، والمدى",
+      "titleEn": "Median, Mode, and Range",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g7-math-s2-nccd-u8_l3-medium",
+      "lessonId": "kbl-g7-math-s2-nccd-u8_l3",
+      "gradeId": "grade-7",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "التمثيل بالساق والورقة",
+      "titleEn": "Stem-and-Leaf Plots",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g7-math-s2-nccd-u8_l4-medium",
+      "lessonId": "kbl-g7-math-s2-nccd-u8_l4",
+      "gradeId": "grade-7",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الاحتمالات",
+      "titleEn": "Probability",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g7-math-s2-nccd-u8_l5-medium",
+      "lessonId": "kbl-g7-math-s2-nccd-u8_l5",
+      "gradeId": "grade-7",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الاحتمال التجريبي",
+      "titleEn": "Experimental Probability",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g8-math-s1-nccd-u1_l1-medium",
+      "lessonId": "kbl-g8-math-s1-nccd-u1_l1",
+      "gradeId": "grade-8",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الجذور التربيعية",
+      "titleEn": "Square Roots",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g8-math-s1-nccd-u1_l2-medium",
+      "lessonId": "kbl-g8-math-s1-nccd-u1_l2",
+      "gradeId": "grade-8",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الجذور الصماء",
+      "titleEn": "Irrational Roots",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g8-math-s1-nccd-u1_l3-medium",
+      "lessonId": "kbl-g8-math-s1-nccd-u1_l3",
+      "gradeId": "grade-8",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "نظرية فيثاغورس",
+      "titleEn": "The Pythagorean Theorem",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g8-math-s1-nccd-u1_l4-medium",
+      "lessonId": "kbl-g8-math-s1-nccd-u1_l4",
+      "gradeId": "grade-8",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الأعداد الحقيقية",
+      "titleEn": "Real Numbers",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g8-math-s1-nccd-u1_l5-medium",
+      "lessonId": "kbl-g8-math-s1-nccd-u1_l5",
+      "gradeId": "grade-8",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "النسبة المئوية",
+      "titleEn": "Percent",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g8-math-s1-nccd-u2_l1-medium",
+      "lessonId": "kbl-g8-math-s1-nccd-u2_l1",
+      "gradeId": "grade-8",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "التحليل بإخراج العامل المشترك الأكبر",
+      "titleEn": "Factoring Out the Greatest Common Factor",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g8-math-s1-nccd-u2_l2-medium",
+      "lessonId": "kbl-g8-math-s1-nccd-u2_l2",
+      "gradeId": "grade-8",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تحليل ثلاثيات الحدود x²+bx+c",
+      "titleEn": "Factoring Trinomials x²+bx+c",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g8-math-s1-nccd-u2_l3-medium",
+      "lessonId": "kbl-g8-math-s1-nccd-u2_l3",
+      "gradeId": "grade-8",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تحليل ثلاثيات الحدود ax²+bx+c",
+      "titleEn": "Factoring Trinomials ax²+bx+c",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g8-math-s1-nccd-u2_l4-medium",
+      "lessonId": "kbl-g8-math-s1-nccd-u2_l4",
+      "gradeId": "grade-8",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "حالات خاصة من التحليل",
+      "titleEn": "Special Cases of Factoring",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g8-math-s1-nccd-u3_l1-medium",
+      "lessonId": "kbl-g8-math-s1-nccd-u3_l1",
+      "gradeId": "grade-8",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "المعادلة الخطية بالصورة القياسية",
+      "titleEn": "Linear Equations in Standard Form",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g8-math-s1-nccd-u3_l2-medium",
+      "lessonId": "kbl-g8-math-s1-nccd-u3_l2",
+      "gradeId": "grade-8",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "ميل المستقيم",
+      "titleEn": "Slope of a Line",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g8-math-s1-nccd-u3_l3-medium",
+      "lessonId": "kbl-g8-math-s1-nccd-u3_l3",
+      "gradeId": "grade-8",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "معادلة المستقيم بصيغة الميل والمقطع",
+      "titleEn": "Equation of a Line in Slope-Intercept Form",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g8-math-s1-nccd-u3_l4-medium",
+      "lessonId": "kbl-g8-math-s1-nccd-u3_l4",
+      "gradeId": "grade-8",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "معادلة المستقيم بصيغة الميل ونقطة",
+      "titleEn": "Equation of a Line in Point-Slope Form",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g8-math-s1-nccd-u3_l5-medium",
+      "lessonId": "kbl-g8-math-s1-nccd-u3_l5",
+      "gradeId": "grade-8",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "المستقيمات المتوازية والمتعامدة",
+      "titleEn": "Parallel and Perpendicular Lines",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g8-math-s1-nccd-u4_l1-medium",
+      "lessonId": "kbl-g8-math-s1-nccd-u4_l1",
+      "gradeId": "grade-8",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تطابق المثلثات (SSS, SAS, HL)",
+      "titleEn": "Congruent Triangles (SSS, SAS, HL)",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g8-math-s1-nccd-u4_l2-medium",
+      "lessonId": "kbl-g8-math-s1-nccd-u4_l2",
+      "gradeId": "grade-8",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تطابق المثلثات (ASA, AAS)",
+      "titleEn": "Congruent Triangles (ASA, AAS)",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g8-math-s1-nccd-u4_l3-medium",
+      "lessonId": "kbl-g8-math-s1-nccd-u4_l3",
+      "gradeId": "grade-8",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "المثلثات المتطابقة الضلعين والمثلثات المتطابقة الأضلاع",
+      "titleEn": "Isosceles and Equilateral Triangles",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g8-math-s2-nccd-u5_l1-medium",
+      "lessonId": "kbl-g8-math-s2-nccd-u5_l1",
+      "gradeId": "grade-8",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "كتابة المتباينات وتمثيلها",
+      "titleEn": "Writing and Graphing Inequalities",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g8-math-s2-nccd-u5_l2-medium",
+      "lessonId": "kbl-g8-math-s2-nccd-u5_l2",
+      "gradeId": "grade-8",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "حلّ المتباينات بالجمع والطرح",
+      "titleEn": "Solving Inequalities by Addition and Subtraction",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g8-math-s2-nccd-u5_l3-medium",
+      "lessonId": "kbl-g8-math-s2-nccd-u5_l3",
+      "gradeId": "grade-8",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "حلّ المتباينات بالضرب والقسمة",
+      "titleEn": "Solving Inequalities by Multiplication and Division",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g8-math-s2-nccd-u5_l4-medium",
+      "lessonId": "kbl-g8-math-s2-nccd-u5_l4",
+      "gradeId": "grade-8",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "حلّ المتباينات متعددة الخطوات",
+      "titleEn": "Solving Multi-Step Inequalities",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g8-math-s2-nccd-u6_l1-medium",
+      "lessonId": "kbl-g8-math-s2-nccd-u6_l1",
+      "gradeId": "grade-8",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "حلّ نظام من معادلتين خطّيّتين بيانيًّا",
+      "titleEn": "Solving a System of Two Linear Equations by Graphing",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g8-math-s2-nccd-u6_l2-medium",
+      "lessonId": "kbl-g8-math-s2-nccd-u6_l2",
+      "gradeId": "grade-8",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "حلّ نظام من معادلتين خطّيّتين بالتعويض",
+      "titleEn": "Solving a System of Two Linear Equations by Substitution",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g8-math-s2-nccd-u6_l3-medium",
+      "lessonId": "kbl-g8-math-s2-nccd-u6_l3",
+      "gradeId": "grade-8",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "حلّ نظام من معادلتين خطّيّتين بالحذف",
+      "titleEn": "Solving a System of Two Linear Equations by Elimination",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g8-math-s2-nccd-u7_l1-medium",
+      "lessonId": "kbl-g8-math-s2-nccd-u7_l1",
+      "gradeId": "grade-8",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "إثبات توازي المستقيمات وتعامدها",
+      "titleEn": "Proving Lines Parallel and Perpendicular",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g8-math-s2-nccd-u7_l2-medium",
+      "lessonId": "kbl-g8-math-s2-nccd-u7_l2",
+      "gradeId": "grade-8",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "متوازي الأضلاع",
+      "titleEn": "Parallelograms",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g8-math-s2-nccd-u7_l3-medium",
+      "lessonId": "kbl-g8-math-s2-nccd-u7_l3",
+      "gradeId": "grade-8",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تمييز متوازي الأضلاع",
+      "titleEn": "Identifying Parallelograms",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g8-math-s2-nccd-u7_l4-medium",
+      "lessonId": "kbl-g8-math-s2-nccd-u7_l4",
+      "gradeId": "grade-8",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "حالات خاصّة من متوازي الأضلاع",
+      "titleEn": "Special Parallelograms",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g8-math-s2-nccd-u7_l5-medium",
+      "lessonId": "kbl-g8-math-s2-nccd-u7_l5",
+      "gradeId": "grade-8",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تشابه المثلثات",
+      "titleEn": "Similar Triangles",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g8-math-s2-nccd-u7_l6-medium",
+      "lessonId": "kbl-g8-math-s2-nccd-u7_l6",
+      "gradeId": "grade-8",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "التمدّد",
+      "titleEn": "Dilations",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g8-math-s2-nccd-u8_l1-medium",
+      "lessonId": "kbl-g8-math-s2-nccd-u8_l1",
+      "gradeId": "grade-8",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "رسم الأشكال ثلاثيّة الأبعاد",
+      "titleEn": "Drawing Three-Dimensional Shapes",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g8-math-s2-nccd-u8_l2-medium",
+      "lessonId": "kbl-g8-math-s2-nccd-u8_l2",
+      "gradeId": "grade-8",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "المقاطع والمجسّمات الدّورانيّة",
+      "titleEn": "Cross-Sections and Solids of Revolution",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g8-math-s2-nccd-u8_l3-medium",
+      "lessonId": "kbl-g8-math-s2-nccd-u8_l3",
+      "gradeId": "grade-8",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "حجم الكرة ومساحة سطحها",
+      "titleEn": "Volume and Surface Area of a Sphere",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g8-math-s2-nccd-u9_l1-medium",
+      "lessonId": "kbl-g8-math-s2-nccd-u9_l1",
+      "gradeId": "grade-8",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الرُّبَيعيّات",
+      "titleEn": "Quartiles",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g8-math-s2-nccd-u9_l2-medium",
+      "lessonId": "kbl-g8-math-s2-nccd-u9_l2",
+      "gradeId": "grade-8",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "اختيار التمثيل الأنسب",
+      "titleEn": "Choosing the Best Representation",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g8-math-s2-nccd-u9_l3-medium",
+      "lessonId": "kbl-g8-math-s2-nccd-u9_l3",
+      "gradeId": "grade-8",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "عدّ النَّواتج",
+      "titleEn": "Counting Outcomes",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g8-math-s2-nccd-u9_l4-medium",
+      "lessonId": "kbl-g8-math-s2-nccd-u9_l4",
+      "gradeId": "grade-8",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "احتمال الحوادث المركَّبة",
+      "titleEn": "Probability of Compound Events",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g9-math-s1-nccd-u1_l1-medium",
+      "lessonId": "kbl-g9-math-s1-nccd-u1_l1",
+      "gradeId": "grade-9",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "المجموعات والفترات",
+      "titleEn": "Sets and Intervals",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g9-math-s1-nccd-u1_l2-medium",
+      "lessonId": "kbl-g9-math-s1-nccd-u1_l2",
+      "gradeId": "grade-9",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "حل المتباينات المركبة",
+      "titleEn": "Solving Compound Inequalities",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g9-math-s1-nccd-u1_l3-medium",
+      "lessonId": "kbl-g9-math-s1-nccd-u1_l3",
+      "gradeId": "grade-9",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تمثيل المتباينات الخطية بمتغيرين بيانيًا",
+      "titleEn": "Graphing Linear Inequalities in Two Variables",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g9-math-s1-nccd-u2_l1-medium",
+      "lessonId": "kbl-g9-math-s1-nccd-u2_l1",
+      "gradeId": "grade-9",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الاقترانات",
+      "titleEn": "Functions",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g9-math-s1-nccd-u2_l2-medium",
+      "lessonId": "kbl-g9-math-s1-nccd-u2_l2",
+      "gradeId": "grade-9",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تفسير التمثيلات البيانية",
+      "titleEn": "Interpreting Graphs",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g9-math-s1-nccd-u2_l3-medium",
+      "lessonId": "kbl-g9-math-s1-nccd-u2_l3",
+      "gradeId": "grade-9",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الاقتران التربيعي",
+      "titleEn": "The Quadratic Function",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g9-math-s1-nccd-u2_l4-medium",
+      "lessonId": "kbl-g9-math-s1-nccd-u2_l4",
+      "gradeId": "grade-9",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "التحويلات الهندسية للاقترانات التربيعية",
+      "titleEn": "Transformations of Quadratic Functions",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g9-math-s1-nccd-u3_l1-medium",
+      "lessonId": "kbl-g9-math-s1-nccd-u3_l1",
+      "gradeId": "grade-9",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "حل المعادلات التربيعية بيانيًا",
+      "titleEn": "Solving Quadratic Equations by Graphing",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g9-math-s1-nccd-u3_l2-medium",
+      "lessonId": "kbl-g9-math-s1-nccd-u3_l2",
+      "gradeId": "grade-9",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "حل المعادلات التربيعية بالتحليل",
+      "titleEn": "Solving Quadratic Equations by Factoring",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g9-math-s1-nccd-u3_l3-medium",
+      "lessonId": "kbl-g9-math-s1-nccd-u3_l3",
+      "gradeId": "grade-9",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "حل المعادلات التربيعية بإكمال المربع",
+      "titleEn": "Solving Quadratic Equations by Completing the Square",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g9-math-s1-nccd-u3_l4-medium",
+      "lessonId": "kbl-g9-math-s1-nccd-u3_l4",
+      "gradeId": "grade-9",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "حل المعادلات التربيعية باستعمال القانون العام",
+      "titleEn": "Solving Quadratic Equations Using the Quadratic Formula",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g9-math-s1-nccd-u4_l1-medium",
+      "lessonId": "kbl-g9-math-s1-nccd-u4_l1",
+      "gradeId": "grade-9",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "المسافة في المستوى الإحداثي",
+      "titleEn": "Distance in the Coordinate Plane",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g9-math-s1-nccd-u4_l2-medium",
+      "lessonId": "kbl-g9-math-s1-nccd-u4_l2",
+      "gradeId": "grade-9",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "البعد بين نقطة ومستقيم",
+      "titleEn": "Distance Between a Point and a Line",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g9-math-s2-nccd-u5_l1-medium",
+      "lessonId": "kbl-g9-math-s2-nccd-u5_l1",
+      "gradeId": "grade-9",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الأجزاء المتناسبة في المثلثات",
+      "titleEn": "Proportional Parts in Triangles",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g9-math-s2-nccd-u5_l2-medium",
+      "lessonId": "kbl-g9-math-s2-nccd-u5_l2",
+      "gradeId": "grade-9",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "منصفات في المثلث",
+      "titleEn": "Bisectors in a Triangle",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g9-math-s2-nccd-u5_l3-medium",
+      "lessonId": "kbl-g9-math-s2-nccd-u5_l3",
+      "gradeId": "grade-9",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "القطع المتوسطة والارتفاعات في المثلث",
+      "titleEn": "Medians and Altitudes in a Triangle",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g9-math-s2-nccd-u5_l4-medium",
+      "lessonId": "kbl-g9-math-s2-nccd-u5_l4",
+      "gradeId": "grade-9",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "النسب المثلثية",
+      "titleEn": "Trigonometric Ratios",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g9-math-s2-nccd-u5_l5-medium",
+      "lessonId": "kbl-g9-math-s2-nccd-u5_l5",
+      "gradeId": "grade-9",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تطبيقات النسب المثلثية",
+      "titleEn": "Applications of Trigonometric Ratios",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g9-math-s2-nccd-u6_l1-medium",
+      "lessonId": "kbl-g9-math-s2-nccd-u6_l1",
+      "gradeId": "grade-9",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تبسيط المقادير الأسية",
+      "titleEn": "Simplifying Exponential Expressions",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g9-math-s2-nccd-u6_l2-medium",
+      "lessonId": "kbl-g9-math-s2-nccd-u6_l2",
+      "gradeId": "grade-9",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "العمليات على المقادير الجذرية",
+      "titleEn": "Operations on Radical Expressions",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g9-math-s2-nccd-u6_l3-medium",
+      "lessonId": "kbl-g9-math-s2-nccd-u6_l3",
+      "gradeId": "grade-9",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "حل المعادلات الجذرية",
+      "titleEn": "Solving Radical Equations",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g9-math-s2-nccd-u7_l1-medium",
+      "lessonId": "kbl-g9-math-s2-nccd-u7_l1",
+      "gradeId": "grade-9",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "ضرب المقادير الجبرية النسبية وقسمتها",
+      "titleEn": "Multiplying and Dividing Rational Algebraic Expressions",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g9-math-s2-nccd-u7_l2-medium",
+      "lessonId": "kbl-g9-math-s2-nccd-u7_l2",
+      "gradeId": "grade-9",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "جمع المقادير الجبرية النسبية وطرحها",
+      "titleEn": "Adding and Subtracting Rational Algebraic Expressions",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g9-math-s2-nccd-u7_l3-medium",
+      "lessonId": "kbl-g9-math-s2-nccd-u7_l3",
+      "gradeId": "grade-9",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "حل المعادلات النسبية",
+      "titleEn": "Solving Rational Equations",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g9-math-s2-nccd-u8_l1-medium",
+      "lessonId": "kbl-g9-math-s2-nccd-u8_l1",
+      "gradeId": "grade-9",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "مقاييس التشتت",
+      "titleEn": "Measures of Dispersion",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g9-math-s2-nccd-u8_l2-medium",
+      "lessonId": "kbl-g9-math-s2-nccd-u8_l2",
+      "gradeId": "grade-9",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الجداول التكرارية ذات الفئات",
+      "titleEn": "Grouped Frequency Tables",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g9-math-s2-nccd-u8_l3-medium",
+      "lessonId": "kbl-g9-math-s2-nccd-u8_l3",
+      "gradeId": "grade-9",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "المدرجات التكرارية",
+      "titleEn": "Histograms",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g9-math-s2-nccd-u8_l4-medium",
+      "lessonId": "kbl-g9-math-s2-nccd-u8_l4",
+      "gradeId": "grade-9",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الاحتمالات وأشكال ڤن",
+      "titleEn": "Probability and Venn Diagrams",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-g9-math-s2-nccd-u8_l5-medium",
+      "lessonId": "kbl-g9-math-s2-nccd-u8_l5",
+      "gradeId": "grade-9",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الاحتمال الهندسي",
+      "titleEn": "Geometric Probability",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-math-s1-nccd-u1_l1-medium",
+      "lessonId": "kbl-math-s1-nccd-u1_l1",
+      "gradeId": "grade-10",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "حل نظام مكوَّن من معادلة خطية ومعادلة تربيعية",
+      "titleEn": "حل نظام مكوَّن من معادلة خطية ومعادلة تربيعية",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-math-s1-nccd-u1_l2-medium",
+      "lessonId": "kbl-math-s1-nccd-u1_l2",
+      "gradeId": "grade-10",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "حل نظام مكوَّن من معادلتين تربيعيتين",
+      "titleEn": "حل نظام مكوَّن من معادلتين تربيعيتين",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-math-s1-nccd-u1_l3-medium",
+      "lessonId": "kbl-math-s1-nccd-u1_l3",
+      "gradeId": "grade-10",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تبسيط المقادير الأسية",
+      "titleEn": "تبسيط المقادير الأسية",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-math-s1-nccd-u1_l4-medium",
+      "lessonId": "kbl-math-s1-nccd-u1_l4",
+      "gradeId": "grade-10",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "حل المعادلة الأسية",
+      "titleEn": "حل المعادلة الأسية",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-math-s1-nccd-u2_l1-medium",
+      "lessonId": "kbl-math-s1-nccd-u2_l1",
+      "gradeId": "grade-10",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "أوتار الدائرة وأقطارها ومماساتها",
+      "titleEn": "أوتار الدائرة وأقطارها ومماساتها",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-math-s1-nccd-u2_l2-medium",
+      "lessonId": "kbl-math-s1-nccd-u2_l2",
+      "gradeId": "grade-10",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الأقواس والقطاعات الدائرية",
+      "titleEn": "الأقواس والقطاعات الدائرية",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-math-s1-nccd-u2_l3-medium",
+      "lessonId": "kbl-math-s1-nccd-u2_l3",
+      "gradeId": "grade-10",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الزوايا في الدائرة",
+      "titleEn": "الزوايا في الدائرة",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-math-s1-nccd-u2_l4-medium",
+      "lessonId": "kbl-math-s1-nccd-u2_l4",
+      "gradeId": "grade-10",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "معادلة الدائرة",
+      "titleEn": "معادلة الدائرة",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-math-s1-nccd-u3_l2-medium",
+      "lessonId": "kbl-math-s1-nccd-u3_l2",
+      "gradeId": "grade-10",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "النسب المثلثية للزوايا ضمن الدورة الواحدة",
+      "titleEn": "النسب المثلثية للزوايا ضمن الدورة الواحدة",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-math-s1-nccd-u3_l3-medium",
+      "lessonId": "kbl-math-s1-nccd-u3_l3",
+      "gradeId": "grade-10",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تمثيل الاقترانات المثلثية",
+      "titleEn": "تمثيل الاقترانات المثلثية",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-math-s1-nccd-u3_l4-medium",
+      "lessonId": "kbl-math-s1-nccd-u3_l4",
+      "gradeId": "grade-10",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "حل المعادلات المثلثية",
+      "titleEn": "حل المعادلات المثلثية",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-math-s1-nccd-u4_l1-medium",
+      "lessonId": "kbl-math-s1-nccd-u4_l1",
+      "gradeId": "grade-10",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الاتجاه من الشمال (Bearing)",
+      "titleEn": "الاتجاه من الشمال (Bearing)",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-math-s1-nccd-u4_l2-medium",
+      "lessonId": "kbl-math-s1-nccd-u4_l2",
+      "gradeId": "grade-10",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "قانون الجيوب",
+      "titleEn": "قانون الجيوب",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-math-s1-nccd-u4_l3-medium",
+      "lessonId": "kbl-math-s1-nccd-u4_l3",
+      "gradeId": "grade-10",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "قانون جيب التمام",
+      "titleEn": "قانون جيب التمام",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-math-s1-nccd-u4_l4-medium",
+      "lessonId": "kbl-math-s1-nccd-u4_l4",
+      "gradeId": "grade-10",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "استعمال جيب الزاوية لإيجاد مساحة المثلث",
+      "titleEn": "استعمال جيب الزاوية لإيجاد مساحة المثلث",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-math-s1-nccd-u4_l5-medium",
+      "lessonId": "kbl-math-s1-nccd-u4_l5",
+      "gradeId": "grade-10",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "حل مسائل ثلاثية الأبعاد",
+      "titleEn": "حل مسائل ثلاثية الأبعاد",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-math-s2-nccd-u5_l1-medium",
+      "lessonId": "kbl-math-s2-nccd-u5_l1",
+      "gradeId": "grade-10",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "اقترانات كثيرات الحدود",
+      "titleEn": "اقترانات كثيرات الحدود",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-math-s2-nccd-u5_l2-medium",
+      "lessonId": "kbl-math-s2-nccd-u5_l2",
+      "gradeId": "grade-10",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "قسمة كثيرات الحدود والاقترانات النسبية",
+      "titleEn": "قسمة كثيرات الحدود والاقترانات النسبية",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-math-s2-nccd-u5_l3-medium",
+      "lessonId": "kbl-math-s2-nccd-u5_l3",
+      "gradeId": "grade-10",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "تركيب الاقترانات",
+      "titleEn": "تركيب الاقترانات",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-math-s2-nccd-u5_l4-medium",
+      "lessonId": "kbl-math-s2-nccd-u5_l4",
+      "gradeId": "grade-10",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الاقتران العكسي",
+      "titleEn": "الاقتران العكسي",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-math-s2-nccd-u6_l2-medium",
+      "lessonId": "kbl-math-s2-nccd-u6_l2",
+      "gradeId": "grade-10",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الاشتقاق",
+      "titleEn": "الاشتقاق",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-math-s2-nccd-u6_l3-medium",
+      "lessonId": "kbl-math-s2-nccd-u6_l3",
+      "gradeId": "grade-10",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "القيم العظمى والقيم الصغرى",
+      "titleEn": "القيم العظمى والقيم الصغرى",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-math-s2-nccd-u7_l1-medium",
+      "lessonId": "kbl-math-s2-nccd-u7_l1",
+      "gradeId": "grade-10",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "المتجهات في المستوى الإحداثي",
+      "titleEn": "المتجهات في المستوى الإحداثي",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-math-s2-nccd-u7_l3-medium",
+      "lessonId": "kbl-math-s2-nccd-u7_l3",
+      "gradeId": "grade-10",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "الضرب القياسي",
+      "titleEn": "الضرب القياسي",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-math-s2-nccd-u8_l2-medium",
+      "lessonId": "kbl-math-s2-nccd-u8_l2",
+      "gradeId": "grade-10",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "المنحنى التكراري التراكمي",
+      "titleEn": "المنحنى التكراري التراكمي",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-math-s2-nccd-u8_l3-medium",
+      "lessonId": "kbl-math-s2-nccd-u8_l3",
+      "gradeId": "grade-10",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "مقاييس التشتت للجداول التكرارية ذات الفئات",
+      "titleEn": "مقاييس التشتت للجداول التكرارية ذات الفئات",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-math-s2-nccd-u8_l4-medium",
+      "lessonId": "kbl-math-s2-nccd-u8_l4",
+      "gradeId": "grade-10",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "احتمالات الحوادث المتنافية",
+      "titleEn": "احتمالات الحوادث المتنافية",
+      "questionCount": 10
+    },
+    {
+      "id": "pw-kbl-math-s2-nccd-u8_l5-medium",
+      "lessonId": "kbl-math-s2-nccd-u8_l5",
+      "gradeId": "grade-10",
+      "subjectId": "mathematics",
+      "level": "medium",
+      "titleAr": "احتمالات الحوادث المستقلة والحوادث غير المستقلة",
+      "titleEn": "احتمالات الحوادث المستقلة والحوادث غير المستقلة",
+      "questionCount": 10
+    }
+  ]
+}

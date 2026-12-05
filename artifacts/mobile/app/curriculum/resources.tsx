@@ -62,7 +62,7 @@ import {
   type ResourceItem,
   type Shelf,
 } from '@/services/resourceCatalog';
-import { allPremade } from '@workspace/curriculum/premade';
+import { premadeIndex } from '@workspace/curriculum/premade-index';
 import { getSubjectsForGrade, getVisibleGrades } from '@workspace/curriculum';
 import { ENGLISH_HUB_GRADES } from '@workspace/curriculum/englishHub';
 import type { TranslationKey } from '@/services/i18n';
@@ -105,10 +105,14 @@ const BRAND_TILE = {
   motifOpacity: BRAND_MOTIF_OPACITY,
 };
 
-/** The frozen sheets by id, built once: every printable row looks its sheet up. */
-let premadeById: Map<string, ReturnType<typeof allPremade>[number]> | null = null;
+/**
+ * The frozen sheets' summaries by id, built once: every printable row looks its
+ * sheet up. Summaries, not sheets — the content loads only when one is opened
+ * (`services/premadeContent.ts`).
+ */
+let premadeById: Map<string, ReturnType<typeof premadeIndex>[number]> | null = null;
 function premadeSheet(id: string) {
-  premadeById ??= new Map(allPremade().map(sheet => [sheet.id, sheet]));
+  premadeById ??= new Map(premadeIndex().map(sheet => [sheet.id, sheet]));
   return premadeById.get(id);
 }
 
@@ -210,7 +214,7 @@ function ResourceRow({
         : String(item.page);
   const printable = item.actions.includes('print');
   const sheet = printable ? premadeSheet(item.nativeId) : undefined;
-  const questionCount = sheet?.content.sections.reduce((n, s) => n + s.questions.length, 0) ?? 0;
+  const questionCount = sheet?.questionCount ?? 0;
   // A sheet's note says what a teacher gets before printing; a title alone
   // does not tell «12 questions with a key» from «a blank page».
   const note = item.description ?? (sheet ? t('premadeSheetMeta', questionCount) : null);
@@ -546,7 +550,7 @@ export function LibraryScreen({ asTab = false }: { asTab?: boolean }) {
     () =>
       buildResourceCatalog({
         uploaded: uploadedRows,
-        premade: allPremade().filter(sheet => sheet.gradeId === grade),
+        premade: premadeIndex().filter(sheet => sheet.gradeId === grade),
         qr: qrResourcesForGrade(grade),
       }),
     [grade, uploadedRows],
