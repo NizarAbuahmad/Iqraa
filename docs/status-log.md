@@ -51,8 +51,13 @@ forward-slash path): `jordanMapData`, the slides preview, `TopicSelector` / the 
 submissions screens, and three in `iconSystem` (`BoardToolbar`, the emoji scan, the allow-list). **Not
 confirmed against an unmodified `main` on this machine, and the full suite was not re-run after the scale fixes.**
 
-**Not verified.** The api-server test suite had not finished when this was written (the API built; its tests were
-still running), so the restored `mountOrder` case and the audience tests rely on CI. No screen was opened in a browser or on a phone. The restored `PUT /evaluations/:id/audience` was
+The api-server suite, run before `main` was merged in (so it covers the restored `mountOrder` case and the audience
+tests): 3,159 tests, 3,158 pass. The one failure, `aiComplete.test.ts` «lists every direct caller», is the Windows
+path separator (`routes\generate.ts` against `routes/generate.ts`, identical counts), not this change. After merging
+34 newer commits of `main`, both packages typecheck again (the shared libraries had to be rebuilt first); the API
+and mobile suites were **not** re-run on the merged tree.
+
+**Not verified.** No screen was opened in a browser or on a phone. The restored `PUT /evaluations/:id/audience` was
 not exercised against a real database. The quick check's live-model path was not run. No «ما الجديد» entry: these
 return features users had before, rather than adding one.
 
