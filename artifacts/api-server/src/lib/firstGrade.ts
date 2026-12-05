@@ -320,6 +320,25 @@ const THIRD_SUBJECT_EN: Record<"arabic" | "english" | "mathematics", string> = {
   mathematics: `- Grade 3 mathematics: numbers within the lesson's range (never above 9999), adding and subtracting within four places, multiplication and division facts to 10, multiplying and dividing a two- or three-digit number by a one-digit number when the lesson teaches it, and simple fractions (part of a whole or of a set); no decimals or negative numbers.`,
 };
 
+/**
+ * How a Grade 1–3 maths text counts (2026-12-05), appended to each grade's maths line.
+ *
+ * The teacher review of Grade 1 maths found the live worksheet asking «كم آحادًا في
+ * عشرة واحدة؟» — a plural after «كم», with «عشرة» as both the number and the place — and
+ * the quiz stating «عَشَرَةٌ واحِدَةٌ تُساوي عَشَرَةَ آحادٍ»; a six-year-old cannot parse
+ * either. The offline bank was fixed for the same slip and asks as the book does
+ * (`lib/math-practice/src/early.ts`, `tensOnes`), so the model is shown that phrasing.
+ * The English line carries it too: an Arabic evaluation is written from the English
+ * clause (`buildGenerationPrompt`). Keyed by `EARLY_MATH_WORDING_VERSION`.
+ */
+const MATH_WORDING_AR = `- صياغة العدّ: بعد «كم» يأتي المعدود مفردًا منصوبًا («كم عشرةً في العدد 34؟»، «كم مكعبًا؟»)، لا جمعًا («كم آحادًا؟» خطأ)، ومع 1 و2 قل «عشرة واحدة» و«عشرتان» لا «1 عشرات». واسأل عن المنازل كما في الكتاب: «ما رقم الآحاد في العدد 34؟»، «3 عشرات و 4 آحاد: ما العدد؟»، واكتب الأعداد بالأرقام لتبقى «عشرة» اسمًا للمنزلة. وأظهر أن العشرة الواحدة 10 آحاد بالمجسّمات («عمود العشرات فيه 10 مكعبات آحاد»)، لا بجملة مجرّدة مثل «عشرةٌ واحدةٌ تساوي عشرةَ آحادٍ».`;
+const MATH_WORDING_EN = `- If the text is in Arabic, count the way the book does: after «كم» the counted noun is singular and accusative («كم عشرةً في العدد 34؟», «كم مكعبًا؟»), never plural («كم آحادًا؟» is wrong), and with 1 or 2 say «عشرة واحدة» or «عشرتان», never «1 عشرات». Ask about places as the book does («ما رقم الآحاد في العدد 34؟», «3 عشرات و 4 آحاد: ما العدد؟») and write numbers in digits so «عشرة» names only the place. Show that one ten is 10 ones with rods and cubes («عمود العشرات فيه 10 مكعبات آحاد»), never with an abstract sentence such as «عشرةٌ واحدةٌ تساوي عشرةَ آحادٍ».`;
+
+/** A Grade 1–3 maths request, whose clause carries `MATH_WORDING_*` (and whose pool is keyed by it). */
+export function hasEarlyMathWording(b: GradeFields): boolean {
+  return clauseGradeOf(b) !== null && subjectOf(b) === "mathematics";
+}
+
 /** An activity's format, as the prompt reads it (`activityFormatKey` in prompts.ts). */
 function activityFormat(b: GradeFields & { activityType?: unknown; activityVariant?: unknown }): string {
   return b.activityVariant === "warmup" ? "warmup" : typeof b.activityType === "string" ? b.activityType : "group";
@@ -388,7 +407,8 @@ export function firstGradeClauseAr(b: GradeFields, use: FirstGradeUse, opts: Cla
   const group = use === "activity" ? groupLineAr(b) + speakingLineAr(b) : "";
   const lead = opts.ifLesson ? "\nإن كان العرض درسًا أو مراجعة لطلبة هذا الصف، فالتزم بما يأتي:" : "";
   const [base, subjects, override] = CLAUSE_AR[grade];
-  return `${lead}\n${base[use]}${group}${subject ? `\n${subjects[subject]}` : ""}\n${override}`;
+  const wording = subject === "mathematics" ? `\n${MATH_WORDING_AR}` : "";
+  return `${lead}\n${base[use]}${group}${subject ? `\n${subjects[subject]}` : ""}${wording}\n${override}`;
 }
 
 export function firstGradeClauseEn(b: GradeFields, use: FirstGradeUse, opts: ClauseOptions = {}): string {
@@ -398,7 +418,8 @@ export function firstGradeClauseEn(b: GradeFields, use: FirstGradeUse, opts: Cla
   const group = use === "activity" ? groupLineEn(b) + speakingLineEn(b) : "";
   const lead = opts.ifLesson ? "\nIf the deck is a lesson or a review for this class, follow this:" : "";
   const [base, subjects, override] = CLAUSE_EN[grade];
-  return `${lead}\n${base[use]}${group}${subject ? `\n${subjects[subject]}` : ""}\n${override}`;
+  const wording = subject === "mathematics" ? `\n${MATH_WORDING_EN}` : "";
+  return `${lead}\n${base[use]}${group}${subject ? `\n${subjects[subject]}` : ""}${wording}\n${override}`;
 }
 
 /**
