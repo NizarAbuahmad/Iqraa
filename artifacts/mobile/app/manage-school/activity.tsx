@@ -23,7 +23,7 @@ export default function SchoolActivityScreen() {
 
 function Activity({ schoolId }: { schoolId: string }) {
   const colors = useColors();
-  const { ar, lang, body, caption } = useManagerText();
+  const { ar, lang, row, body, caption } = useManagerText();
   const [periodIdx, setPeriodIdx] = useState(0);
   const [data, setData] = useState<SchoolActivity | null>(null);
   const [error, setError] = useState('');
@@ -61,7 +61,10 @@ function Activity({ schoolId }: { schoolId: string }) {
         const scope = [...t.subjectIds.map(s => subjectLabel(s, lang)), ...t.gradeIds.map(g => gradeLabel(g, lang))].filter(Boolean).join(' · ');
         return (
           <Surface key={t.id} style={{ padding: SPACE.lg, gap: SPACE.sm }}>
-            <Text style={[body, { fontFamily: 'ReadexPro_600SemiBold' }]}>{nameOf(t)}{t.isManager ? (ar ? ' · مدير' : ' · Manager') : ''}</Text>
+            <View style={{ flexDirection: row, alignItems: 'center', gap: SPACE.sm, flexWrap: 'wrap' }}>
+              <Text style={[body, { fontFamily: 'ReadexPro_600SemiBold' }]}>{nameOf(t)}</Text>
+              {t.isManager && <Text style={caption}>{ar ? 'مدير' : 'Manager'}</Text>}
+            </View>
             {!!scope && <Text style={caption}>{scope}</Text>}
             <CountsBlock counts={t.counts} />
           </Surface>

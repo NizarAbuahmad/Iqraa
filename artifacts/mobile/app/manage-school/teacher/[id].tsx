@@ -16,12 +16,13 @@ import { SegmentedControl } from '@/components/generator/SegmentedControl';
 import { Chip, CountsBlock, ListCard, ManagerPage, useManagerText } from '@/components/school/ManagerPage';
 import { SPACE } from '@/constants/theme';
 
-const KIND_AR: Record<PublishedItem['kind'], string> = { exam: 'امتحان', homework: 'واجب', material: 'مادة مشاركة', resource: 'مورد للصف' };
+const KIND_AR: Record<PublishedItem['kind'], string> = { exam: 'امتحان', homework: 'واجب', material: 'مادة مشاركة مع الطلاب', resource: 'مورد للصف' };
 const KIND_EN: Record<PublishedItem['kind'], string> = { exam: 'Exam', homework: 'Homework', material: 'Shared material', resource: 'Class resource' };
 
 export default function SchoolTeacherScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  return <ManagerPage>{school => <Teacher schoolId={school.id} teacherId={String(id)} />}</ManagerPage>;
+  const { id } = useLocalSearchParams<{ id: string | string[] }>();
+  const teacherId = (Array.isArray(id) ? id[0] : id) ?? '';
+  return <ManagerPage>{school => <Teacher schoolId={school.id} teacherId={teacherId} />}</ManagerPage>;
 }
 
 function Teacher({ schoolId, teacherId }: { schoolId: string; teacherId: string }) {
@@ -36,9 +37,10 @@ function Teacher({ schoolId, teacherId }: { schoolId: string; teacherId: string 
   const load = useCallback(() => {
     const mine = ++seq.current;
     setError('');
+    if (!teacherId) { setError(schoolErrorMessage({ status: 404, message: 'Not found' }, lang)); return; }
     getTeacherOverview(schoolId, teacherId, period).then(
       d => { if (mine === seq.current) setData(d); },
-      e => { if (mine === seq.current) setError(schoolErrorMessage(e, lang)); },
+      e => { if (mine === seq.current) { setData(null); setError(schoolErrorMessage(e, lang)); } },
     );
   }, [schoolId, teacherId, period, lang]);
   useFocusEffect(useCallback(() => { load(); return () => { seq.current++; }; }, [load]));
@@ -56,7 +58,7 @@ function Teacher({ schoolId, teacherId }: { schoolId: string; teacherId: string 
     );
   }
   if (!data) return <ActivityIndicator color={colors.primary} />;
-  const fresh = data.period === period;
+  const fresh = data.period === period && data.teacher.id === teacherId;
   return (
     <>
       <Text accessibilityRole="header" style={heading}>{nameOf(data.teacher)}</Text>
@@ -76,7 +78,7 @@ function Teacher({ schoolId, teacherId }: { schoolId: string; teacherId: string 
             const name = (ar && k.nameAr.trim()) || k.name;
             const detail = [gradeLabel(k.gradeId, lang), ...k.subjectIds.map(s => subjectLabel(s, lang))].filter(Boolean).join(' · ');
             return (
-              <View key={k.id} accessible accessibilityLabel={`${name}. ${detail}`} style={{ gap: SPACE.xxs }}>
+              <View key={k.id} accessible accessibilityLabel={detail ? `${name}. ${detail}` : name} style={{ gap: SPACE.xxs }}>
                 <Text style={body}>{name}</Text>
                 {!!detail && <Text style={caption}>{detail}</Text>}
               </View>
@@ -86,6 +88,7 @@ function Teacher({ schoolId, teacherId }: { schoolId: string; teacherId: string 
       </View>
       <View style={{ gap: SPACE.md }}>
         <Text style={heading}>{ar ? 'ما وصل إلى الطلاب' : 'What reached students'}</Text>
+        <Text style={caption}>{ar ? 'آخر ما وصل إلى الطلاب (لا يتأثر باختيار الفترة)' : 'Latest to reach students (not affected by the period)'}</Text>
         {data.published.length === 0 ? <Text style={caption}>{ar ? 'لا شيء بعد.' : 'Nothing yet.'}</Text> : (
           <ListCard rows={data.published.map(p => {
             const detail = [(ar ? KIND_AR : KIND_EN)[p.kind], p.className, p.subjectId ? subjectLabel(p.subjectId, lang) : ''].filter(Boolean).join(' · ');
