@@ -15,7 +15,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { allPremade } from '@workspace/curriculum/premade';
+import { premadeIndex } from '@workspace/curriculum/premade-index';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
 import { RESOURCE_KIND_ICON, RESOURCE_KIND_LABEL } from '@/constants/resourceKind';
@@ -135,7 +135,7 @@ export function LibraryPickerSheet({
   const items = useMemo(() => {
     const all = buildResourceCatalog({
       uploaded,
-      premade: allPremade().filter(sheet => sheet.gradeId === group.gradeId),
+      premade: premadeIndex().filter(sheet => sheet.gradeId === group.gradeId),
       qr: qrResourcesForGrade(group.gradeId),
     });
     const scoped = filterResources(all, {

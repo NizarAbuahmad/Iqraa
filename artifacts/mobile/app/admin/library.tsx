@@ -35,7 +35,7 @@ import {
 } from '@/services/libraryApi';
 import type { TranslationKey } from '@/services/i18n';
 import { getSubjectsForGrade, getVisibleGrades } from '@workspace/curriculum';
-import { allPremade } from '@workspace/curriculum/premade';
+import { premadeIndex } from '@workspace/curriculum/premade-index';
 import { buildResourceCatalog } from '@/services/resourceCatalog';
 import { libraryCoverage } from '@/services/libraryCoverage';
 import { SPACE, TYPE, RADIUS } from '@/constants/theme';
@@ -144,7 +144,7 @@ export default function LibraryAdminScreen() {
   const coverage = useMemo(() => {
     const catalog = buildResourceCatalog({
       uploaded: existing,
-      premade: allPremade().filter(sheet => sheet.gradeId === gradeId),
+      premade: premadeIndex().filter(sheet => sheet.gradeId === gradeId),
       qr: [],
     });
     return libraryCoverage(subjectLessons, catalog, subjectId);

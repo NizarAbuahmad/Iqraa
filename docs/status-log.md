@@ -10,6 +10,65 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Web bundle back under Cloudflare's 25 MiB: the pre-made sheets load on demand — 2026-12-05
+
+**Why.** Cloudflare Pages refuses any file over 25 MiB, and the web app's single entry file had reached 26.3 MB
+(25.06 MiB, built from `5941d25`). Every web deploy since #1597 failed in the `iqraa-web` job with «Pages only
+supports files up to 25 MiB in size», five attempts each, so `app.iqrra.com` stayed behind the API (runs 1068,
+1069). Its growth was gradual (26.2 MB for #1597), so no single change caused it.
+
+**What was in it.** Attributed from a source-map build: about 14 MB of the 26.3 MB is JSON data modules, which
+have no source mappings. The biggest is `lib/curriculum/src/data/premade_worksheets.json`, the 475 pre-made
+sheets with every question and key: **3.4 MB** in the bundle. Six app files imported it statically (`allPremade`),
+though four of them (the Library screen, the class library picker, the lesson's library picks, the admin library
+coverage) only list sheets.
+
+**What changed.**
+- `lib/curriculum/src/premadeIndex.ts` (subpath `@workspace/curriculum/premade-index`) holds what a listing
+  needs: id, lesson, grade, subject, level, titles, `generatedAt`, and `questionCount`. It reads
+  `data/premade_index.json` (187 KB on disk), which `scripts/build-premade-sheets.ts` now writes next to the
+  manifest from `summarizePremade`.
+- `loadPremadeSheet(id)` gets one full sheet with a dynamic `import()` of `premade.ts`. Metro puts that in a chunk
+  of its own on web (`premade-*.js`, 3.4 MB), as it already does for jspdf and pptxgen.
+- The viewer (`app/workspace/view.tsx`, `?premade=`) and the print path (`printPremadeSheet` in
+  `services/openResource.ts`) load the sheet that way. The viewer drops a reply a later run has overtaken, as
+  its share-code branch does. A failed chunk load shows the existing "no content" state, as an unknown id
+  always did.
+- The four listing screens and `resourceCatalog.ts` take `PremadeSheetSummary`. The Library row's
+  «N questions» note reads `questionCount` instead of counting sections.
+
+**Result.** Entry file 23,060,729 bytes (22.0 MiB), down from 26,275,676: about 3 MiB of headroom under the cap,
+which the bundle will eat again as it grows. The next thing to move is the same kind of data: the Grade 10
+source registry (0.65 MB), the glossary (0.32 MB), the book-pages note (0.26 MB), the Quran text (0.23 MB) and
+the English word lists (0.23 MB).
+
+**Pinned.**
+- `lib/curriculum/src/__tests__/premadeIndex.test.ts`: the index equals `allPremade().map(summarizePremade)`,
+  in order; it holds no `content`; `loadPremadeSheet` finds a sheet and returns `undefined` for an unknown id.
+- `artifacts/mobile/services/__tests__/premadeBundle.test.ts`: no file under `app/`, `components/`,
+  `services/`, `hooks/`, `constants/` or `context/` imports `@workspace/curriculum/premade` for a value (`import type` is
+  allowed, being erased). The regex was checked against a one-line import, a multi-line one, a type-only one
+  and the index's own subpath.
+
+**Verified.**
+- `pnpm run typecheck` 0; api-server 3172 pass / 0 fail; mobile 9897 / 0; curriculum 941 / 0; `verify` 0 errors.
+- In a browser, against a local Postgres and the built API and web bundle (the e2e setup), with a throwaway spec
+  that was not committed:
+  - a new teacher signed up, and `premade-*.js` was not fetched;
+  - `/workspace/view?premade=pw-kbl-math-s1-nccd-u1_l1-medium` fetched it and rendered the sheet's title and
+    questions;
+  - `/curriculum/resources` listed Grade 10's 28 worksheets.
+- The three committed e2e specs passed on the same build.
+
+**Not verified.**
+- The Android app, where Metro still inlines a dynamic import into the one bundle, so nothing changes in size.
+  The async path does run there; no device was tried.
+- That Cloudflare accepts the new build: that is the `iqraa-web` job of this merge's Deploy run.
+
+**Trap found on the way.** A local `expo export` after one without `EXPO_PUBLIC_API_BASE_URL` reused Metro's
+cache: the same entry hash, and no API address inlined. The page then said «Couldn't reach the server». Pass
+`--clear` when an `EXPO_PUBLIC_*` changes between local builds.
+
 ## The whole-student report: the PDF (PR 3 of 3) — 2026-12-04
 
 PR 3 of `docs/superpowers/specs/2026-12-04-student-report-design.md` (plan:

@@ -16,7 +16,7 @@
  * `node --test` with no React Native transform.
  */
 import { normalizeArabic } from '@workspace/curriculum/blooms';
-import type { PremadeWorksheet } from '@workspace/curriculum/premade';
+import type { PremadeSheetSummary } from '@workspace/curriculum/premade-index';
 import type { QrResourceBook } from './bookQrLinks.ts';
 import type { LibraryCategory, LibraryItem } from './libraryApi.ts';
 
@@ -71,7 +71,7 @@ export interface ResourceItem {
 
 export interface ResourceCatalogInput {
   uploaded: LibraryItem[];
-  premade: PremadeWorksheet[];
+  premade: PremadeSheetSummary[];
   qr: QrResourceBook[];
 }
 
@@ -120,7 +120,7 @@ function fromUploaded(item: LibraryItem): ResourceItem | null {
   };
 }
 
-function fromPremade(sheet: PremadeWorksheet): ResourceItem {
+function fromPremade(sheet: PremadeSheetSummary): ResourceItem {
   return {
     key: `premade-sheet:${sheet.id}`,
     source: 'premade-sheet',

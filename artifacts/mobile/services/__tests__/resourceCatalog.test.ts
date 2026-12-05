@@ -51,11 +51,8 @@ const input: ResourceCatalogInput = {
       level: 'medium',
       titleAr: 'حل نظام',
       titleEn: 'Solving a system',
-      content: { title: 'ورقة عمل', instructions: '', sections: [], answerKey: [] },
-      keyVerification: [],
       generatedAt: '2026-09-15T00:00:00.000Z',
-      promptVersion: 'v1',
-      model: 'test',
+      questionCount: 0,
     },
   ],
   qr: [

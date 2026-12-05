@@ -57,7 +57,7 @@ import { worksheetExports } from '@/services/worksheetExport';
 import { goBack } from '@/services/navigation';
 import { palette } from '@/constants/colors';
 import { RADIUS, SPACE } from '@/constants/theme';
-import { allPremade } from '@workspace/curriculum/premade';
+import { loadPremadeSheet } from '@workspace/curriculum/premade-index';
 import { GRADES, SUBJECTS } from '@workspace/curriculum';
 import { BackButton } from '@/components/ui/BackButton';
 import { BoardViewer } from '@/components/classroom/BoardViewer';
@@ -108,23 +108,31 @@ export default function WorkspaceViewScreen() {
 
   useEffect(() => {
     if (premade) {
-      const sheet = allPremade().find(s => s.id === premade);
-      const subject = SUBJECTS.find(s => s.id === sheet?.subjectId);
-      const grade = GRADES.find(g => g.id === sheet?.gradeId);
-      setItem(sheet ? {
-        id: sheet.id,
-        type: 'worksheet',
-        title: lang === 'ar' ? sheet.titleAr : sheet.titleEn,
-        subject: (lang === 'ar' ? subject?.nameAr : subject?.name) ?? '',
-        grade: (lang === 'ar' ? grade?.nameAr : grade?.name) ?? '',
-        topic: sheet.titleAr,
-        language: 'ar',
-        savedAt: sheet.generatedAt,
-        isFavorite: false,
-        content: JSON.stringify(sheet.content),
-        formState: {},
-      } : null);
-      setLoading(false);
+      // The sheets' questions are a chunk of their own on web (see
+      // premadeIndex.ts); drop a reply a later run has overtaken.
+      let live = true;
+      loadPremadeSheet(premade)
+        .catch(() => undefined)
+        .then(sheet => {
+          if (!live) return;
+          const subject = SUBJECTS.find(s => s.id === sheet?.subjectId);
+          const grade = GRADES.find(g => g.id === sheet?.gradeId);
+          setItem(sheet ? {
+            id: sheet.id,
+            type: 'worksheet',
+            title: lang === 'ar' ? sheet.titleAr : sheet.titleEn,
+            subject: (lang === 'ar' ? subject?.nameAr : subject?.name) ?? '',
+            grade: (lang === 'ar' ? grade?.nameAr : grade?.name) ?? '',
+            topic: sheet.titleAr,
+            language: 'ar',
+            savedAt: sheet.generatedAt,
+            isFavorite: false,
+            content: JSON.stringify(sheet.content),
+            formState: {},
+          } : null);
+          setLoading(false);
+        });
+      return () => { live = false; };
     } else if (code) {
       // Wait for the session: on a cold load the screen mounts before auth has
       // read it, and asking now would fetch the public copy for a teacher.
