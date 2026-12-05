@@ -41,6 +41,7 @@ const ALLOWED: Record<string, string> = {
   "lib/homeworkSubmissionSweep.ts": "the scheduled orphan sweep has no user and reads every submission row and every archived homework — rows a teacher's identity cannot see (drafts) and homework of other teachers",
   "lib/joinRequestNotify.ts": "the joining student's request pushes the class's teacher — the class row and the device tokens are the teacher's, which the student cannot see",
   "lib/schoolOversight.ts": "a school manager reads the counts, classes and published work of the teachers of the school they manage now — other teachers' rows (evaluations, class_groups are protected); every export checks membership first",
+  "lib/schoolJoinNotify.ts": "the teacher asking to join a school pushes that school's managers — the managers' device tokens are theirs, which the teacher cannot see",
   "lib/adminNotify.ts": "notifies every system admin from a public, unauthenticated request",
   "lib/emailSuppression.ts": "the unsubscribe link has no user, and a mail is checked against the list on behalf of whoever caused it (a child's sign-up mails their parent); the table has no app-role grant",
   "modules/assessment/attemptGrading.ts": "server-side grading writes the grade tables, which only a teacher's identity may write directly",

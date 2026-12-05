@@ -11,6 +11,8 @@ import { db, schoolJoinRequests, schoolStaff, schools, users } from "@workspace/
 import { and, eq, sql } from "drizzle-orm";
 import { authMiddleware, requireRole, TEACHER_ROLES, type AuthenticatedRequest } from "../middlewares/auth.js";
 import { logger } from "../lib/logger.js";
+import { pushWithin } from "../lib/pushWithin.js";
+import { notifyManagersOfJoinRequest } from "../lib/schoolJoinNotify.js";
 import { normalizeSchoolCode } from "../lib/schoolCode.js";
 import { parsePeriod, periodWindow, type PeriodWindow } from "../lib/schoolPeriod.js";
 import { schoolActivity, teacherOverview } from "../lib/schoolOversight.js";
@@ -74,7 +76,7 @@ router.post("/school/join", async (req: AuthenticatedRequest, res) => {
     if (!code) throw new SchoolRuleError(400, "That is not a school code");
     const uid = req.user!.id;
 
-    const outcome = await db.transaction(async tx => {
+    const result = await db.transaction(async tx => {
       const [school] = await tx.select({ id: schools.id }).from(schools).where(eq(schools.joinCode, code)).limit(1);
       if (!school) throw new SchoolRuleError(404, "No school has this code");
       const [me] = await tx.select({ schoolId: users.schoolId }).from(users).where(eq(users.id, uid)).limit(1);
@@ -86,24 +88,29 @@ router.post("/school/join", async (req: AuthenticatedRequest, res) => {
         .where(eq(schoolJoinRequests.teacherId, uid))
         .limit(1);
       if (open && open.schoolId !== school.id) throw new SchoolRuleError(409, "Cancel your request to the other school first");
-      if (open) return "same" as const;
+      if (open) return { outcome: "same" as const, schoolId: school.id };
       // teacher_id is unique: a concurrent identical request inserts nothing here.
       const inserted = await tx
         .insert(schoolJoinRequests)
         .values({ schoolId: school.id, teacherId: uid })
         .onConflictDoNothing()
         .returning({ id: schoolJoinRequests.id });
-      if (inserted.length > 0) return "created" as const;
+      if (inserted.length > 0) return { outcome: "created" as const, schoolId: school.id };
       const [now] = await tx
         .select({ schoolId: schoolJoinRequests.schoolId })
         .from(schoolJoinRequests)
         .where(eq(schoolJoinRequests.teacherId, uid))
         .limit(1);
       if (now && now.schoolId !== school.id) throw new SchoolRuleError(409, "Cancel your request to the other school first");
-      return "same" as const;
+      return { outcome: "same" as const, schoolId: school.id };
     });
 
+    const { outcome, schoolId } = result;
     logger.info({ actorId: uid, outcome }, "school join requested");
+    // Only a NEW request is news; awaited before answering (Cloud Run throttles after res.json).
+    if (outcome === "created") {
+      await pushWithin("school join request", () => notifyManagersOfJoinRequest({ schoolId, teacherId: uid }));
+    }
     res.status(outcome === "created" ? 201 : 200).json({ pending: await pendingOf(uid) });
   } catch (err) {
     refuse(res, err, "school join failed");

@@ -60,6 +60,12 @@ export async function managerCount(q: Q, schoolId: string): Promise<number> {
   return row?.n ?? 0;
 }
 
+/** Every manager of the school now (the same definition as isManagerOf). */
+export async function managerIds(schoolId: string, q: Q = db): Promise<string[]> {
+  const rows = await q.select({ id: schoolStaff.userId }).from(schoolStaff).innerJoin(users, managersOf(schoolId));
+  return rows.map(r => r.id);
+}
+
 /**
  * Put a teacher in `schoolId`, or in no school (null). Whoever does it — the
  * teacher leaving, a manager approving or removing, the platform admin moving —
