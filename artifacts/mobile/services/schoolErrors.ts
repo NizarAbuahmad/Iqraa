@@ -23,6 +23,7 @@ const KNOWN_AR: Record<string, string> = {
   '400|To leave the school, use leave': 'للمغادرة استخدم «مغادرة المدرسة».',
   '409|A school needs at least one manager': 'لا يمكن أن تبقى المدرسة بلا مدير. عيّن مديرًا آخر أولًا.',
   '400|userId is required': 'تعذّر تحديد المعلم.',
+  '400|period must be week, month or semester': 'تعذّر قراءة الفترة المختارة.',
   '500|Something went wrong': 'تعذّر إتمام العملية. حاول مرة أخرى.',
 };
 

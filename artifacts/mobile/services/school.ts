@@ -1,7 +1,9 @@
 /** The app's calls to /school (api-server routes/school.ts). */
 import { apiJson } from '@/services/apiClient';
+import type { ActivityCounts, SchoolPeriod, SchoolWaiting } from '@/services/schoolFollowUp';
 
 export type MySchool = {
+  waiting?: SchoolWaiting | null;
   school: { id: string; name: string } | null;
   pending: { schoolName: string; createdAt: string } | null;
   managesSchoolIds: string[];
@@ -29,3 +31,28 @@ export const removeManager = (schoolId: string, userId: string) =>
   apiJson<{ ok: true }>(`/school/${schoolId}/managers/${userId}`, { method: 'DELETE' });
 export const getSchoolCode = (schoolId: string) => apiJson<{ code: string }>(`/school/${schoolId}/code`);
 export const rotateSchoolCode = (schoolId: string) => apiJson<{ code: string }>(`/school/${schoolId}/code`, post());
+
+/** The sidebar row reads /school/me through react-query (it is not inside a screen). */
+export const MY_SCHOOL_QUERY_KEY = ['school', 'me'] as const;
+
+export type TeacherActivity = {
+  id: string; firstName: string; lastName: string; isManager: boolean;
+  gradeIds: string[]; subjectIds: string[]; counts: ActivityCounts;
+};
+export type SchoolActivity = { period: SchoolPeriod; fromDay: string; teachers: TeacherActivity[] };
+export type PublishedItem = {
+  kind: 'exam' | 'homework' | 'material' | 'resource';
+  id: string; title: string; at: string;
+  gradeId: string | null; subjectId: string | null; className: string | null;
+};
+export type TeacherOverview = {
+  teacher: { id: string; firstName: string; lastName: string };
+  period: SchoolPeriod; fromDay: string; counts: ActivityCounts;
+  classes: { id: string; name: string; nameAr: string; gradeId: string; subjectIds: string[] }[];
+  published: PublishedItem[];
+};
+
+export const getSchoolActivity = (schoolId: string, period: SchoolPeriod) =>
+  apiJson<SchoolActivity>(`/school/${schoolId}/activity?period=${period}`);
+export const getTeacherOverview = (schoolId: string, teacherId: string, period: SchoolPeriod) =>
+  apiJson<TeacherOverview>(`/school/${schoolId}/teachers/${teacherId}?period=${period}`);

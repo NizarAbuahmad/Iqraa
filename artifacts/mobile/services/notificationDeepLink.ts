@@ -17,6 +17,8 @@ export function threadIdFromNotificationData(data: unknown): string | null {
  */
 const SCREEN_ROUTES: Record<string, string> = {
   'artifact-reports': '/admin/artifact-reports',
+  // A teacher asked to join the school this account manages (api-server lib/schoolJoinNotify.ts).
+  'school-join-requests': '/manage-school',
   // Someone joined the waitlist on iqrra.com (lib/adminNotify.ts).
   'admin-signups': '/admin/signups',
   // A teacher released an exam's results (lib/resultsReleaseNotify.ts).
