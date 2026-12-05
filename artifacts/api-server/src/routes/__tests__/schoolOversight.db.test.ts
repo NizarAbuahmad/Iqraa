@@ -189,6 +189,29 @@ describeDb("a manager follows up their school's teachers", () => {
     assert.equal((await overview(mA, sA, leaver)).status, 404);
   });
 
+  it("lists no archived homework and no material whose share link was switched off; items carry exactly the expected keys", async () => {
+    const t = await user("Hala");
+    await member(t, sA);
+    const { klass } = await world(t, "H");
+    await q(`INSERT INTO homework (teacher_id, class_group_id, title, due_at, archived_at) VALUES ($1, $2, 'واجب مؤرشف', now() + interval '2 days', now())`, [t, klass]);
+    await q(`INSERT INTO saved_materials (user_id, type, title, share_code, shared_at) VALUES ($1, 'worksheet', 'مادة أُلغيت مشاركتها', NULL, now())`, [t]);
+    const res = await overview(mA, sA, t);
+    assert.equal(res.status, 200, res.text);
+    const titles = res.json.published.map((p: { title: string }) => p.title);
+    assert.ok(!titles.includes("واجب مؤرشف"), "archived homework is not listed");
+    assert.ok(!titles.includes("مادة أُلغيت مشاركتها"), "a material with no live share link is not listed");
+    assert.equal(res.json.published.length, 5);
+    for (const item of res.json.published) {
+      assert.deepEqual(Object.keys(item).sort(), ["at", "className", "gradeId", "id", "kind", "subjectId", "title"]);
+    }
+    await member(t, null);
+  });
+
+  it("answers a non-manager 404 on the teacher route even for a bad period", async () => {
+    assert.equal((await call(server, "GET", `/school/${sA}/teachers/${tA}?period=year`, tA)).status, 404);
+    assert.equal((await call(server, "GET", `/school/${sB}/teachers/${tB}?period=year`, mA)).status, 404);
+  });
+
   it("gives the same teacher with row-level security enforced", async () => {
     const enforcing = await startServer({ databaseUrl: db.url, env: { RLS_ENFORCE: "on" } });
     try {

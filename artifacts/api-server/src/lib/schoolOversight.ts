@@ -5,10 +5,10 @@
  * NOW (and, per teacher, the teacher is a member NOW). Nothing is cached: a teacher who
  * leaves or a manager who is removed stops at once.
  *
- * What it returns: counts per teacher, and the teacher's classes' grades and subjects
- * without their students. (Later follow-up reads in this file may add titles and dates
- * of what reached students.) Never a student, a mark, a draft, a share or join
- * code, or an email (§2's table) — routes/__tests__/schoolOversight.db.test.ts asserts
+ * What it returns: counts per teacher; the teacher's classes' grades and subjects
+ * without their students; and, for one teacher, the titles and dates of what reached
+ * students (teacherOverview's `published`, at most 50, all time). Never a student, a
+ * mark, a draft, a share or join code, or an email (§2's table) — routes/__tests__/schoolOversight.db.test.ts asserts
  * on the serialised body. "Reached students": an exam published or closed (never a
  * draft); a homework not archived; a saved material while its share link is live; a
  * Library item added to a class. Teaching plans are counted (§3.2), never listed.
@@ -160,7 +160,7 @@ async function publishedBy(teacherId: string): Promise<PublishedItem[]> {
       .orderBy(desc(evaluations.publishedAt)).limit(PUBLISHED_LIMIT),
     db.select({ id: homework.id, title: homework.title, at: homework.createdAt, ...klass })
       .from(homework).innerJoin(classGroups, eq(classGroups.id, homework.classGroupId))
-      .where(and(eq(homework.teacherId, teacherId), isNull(homework.archivedAt), isNull(classGroups.archivedAt)))
+      .where(and(eq(homework.teacherId, teacherId), isNull(homework.archivedAt)))
       .orderBy(desc(homework.createdAt)).limit(PUBLISHED_LIMIT),
     db.select({ id: savedMaterials.id, title: savedMaterials.title, at: savedMaterials.sharedAt })
       .from(savedMaterials)
@@ -168,7 +168,7 @@ async function publishedBy(teacherId: string): Promise<PublishedItem[]> {
       .orderBy(desc(savedMaterials.sharedAt)).limit(PUBLISHED_LIMIT),
     db.select({ id: classResources.id, title: classResources.title, at: classResources.createdAt, ...klass })
       .from(classResources).innerJoin(classGroups, eq(classGroups.id, classResources.classGroupId))
-      .where(and(eq(classResources.teacherId, teacherId), isNull(classGroups.archivedAt)))
+      .where(eq(classResources.teacherId, teacherId))
       .orderBy(desc(classResources.createdAt)).limit(PUBLISHED_LIMIT),
   ]);
   const fromClass = (r: { className: string; classNameAr: string; gradeId: string; subjectId: string }) => ({
@@ -180,7 +180,7 @@ async function publishedBy(teacherId: string): Promise<PublishedItem[]> {
     ...shared.map(m => ({ kind: "material" as const, id: m.id, title: m.title, at: m.at!.toISOString(), gradeId: null, subjectId: null, className: null })),
     ...resources.map(r => ({ kind: "resource" as const, id: r.id, title: r.title, at: r.at.toISOString(), ...fromClass(r) })),
   ];
-  return items.sort((a, b) => b.at.localeCompare(a.at)).slice(0, PUBLISHED_LIMIT);
+  return items.sort((a, b) => b.at.localeCompare(a.at) || a.id.localeCompare(b.id)).slice(0, PUBLISHED_LIMIT);
 }
 
 /** /school/:id/teachers/:teacherId — null unless the caller manages the school now and the teacher is in it now. */
