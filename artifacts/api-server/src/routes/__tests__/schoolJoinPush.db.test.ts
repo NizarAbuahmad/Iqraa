@@ -101,11 +101,21 @@ describeDb("a school's managers hear of a new request to join", () => {
     assert.match(stub.messages()[0].body, /«First T»/);
   });
 
+  it("a simultaneous burst still rings exactly once (nobody is left unrung)", async () => {
+    await age();
+    const tokens = await Promise.all(["B1", "B2", "B3"].map(n => user(n)));
+    const results = await Promise.all(tokens.map(t => call(server, "POST", "/school/join", t, { code: CODE })));
+    for (const r of results) assert.equal(r.status, 201, r.text);
+    await stub.settle(300);
+    assert.equal(stub.messages().length, 3, "one push, to each of the managers' three devices");
+  });
+
   it("answers 201 even when the push service fails", async () => {
     await age();
     stub.failNext(500);
     const res = await ask("Failing");
     assert.equal(res.status, 201, res.text);
+    assert.equal((await stub.settle(200)).length, 0, "nothing recorded from the failed call");
   });
 
   it("no longer rings a manager who left", async () => {
