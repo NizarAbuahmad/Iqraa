@@ -37,7 +37,7 @@ import type { TranslationKey } from '@/services/i18n';
 import { getSubjectsForGrade, getVisibleGrades } from '@workspace/curriculum';
 import { allPremade } from '@workspace/curriculum/premade';
 import { buildResourceCatalog } from '@/services/resourceCatalog';
-import { libraryCoverage } from '@/services/libraryCoverage';
+import { gradeCoverage, libraryCoverage } from '@/services/libraryCoverage';
 import { SPACE, TYPE, RADIUS } from '@/constants/theme';
 import { palette } from '@/constants/colors';
 import { BackButton } from '@/components/ui/BackButton';
@@ -141,14 +141,24 @@ export default function LibraryAdminScreen() {
   // picked subject: the same catalog (a file with no URL is a dead row and
   // counts for nothing), the ready-made sheets included, joined by lesson id.
   const subjectLessons = useMemo(() => lessonsOf(subjectId, gradeId), [subjectId, gradeId]);
-  const coverage = useMemo(() => {
-    const catalog = buildResourceCatalog({
-      uploaded: existing,
-      premade: allPremade().filter(sheet => sheet.gradeId === gradeId),
-      qr: [],
-    });
-    return libraryCoverage(subjectLessons, catalog, subjectId);
-  }, [existing, gradeId, subjectId, subjectLessons]);
+  const catalog = useMemo(
+    () =>
+      buildResourceCatalog({
+        uploaded: existing,
+        premade: allPremade().filter(sheet => sheet.gradeId === gradeId),
+        qr: [],
+      }),
+    [existing, gradeId],
+  );
+  const coverage = useMemo(
+    () => libraryCoverage(subjectLessons, catalog, subjectId),
+    [catalog, subjectId, subjectLessons],
+  );
+  // The whole grade at a glance: every subject, worst first.
+  const gradeRows = useMemo(
+    () => gradeCoverage(subjects.map(s => ({ subjectId: s.id, lessons: lessonsOf(s.id, gradeId) })), catalog),
+    [catalog, subjects, gradeId],
+  );
 
   // A lesson belongs to one subject; a subject list belongs to one grade. Reset
   // in the pickers' handlers, not in an effect on the ids: an effect also fired
@@ -381,6 +391,40 @@ export default function LibraryAdminScreen() {
               ) : null}
             </View>
           ) : null}
+          {!loadFailed && gradeRows.length > 1 ? (
+            <View style={[styles.coverage, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <Text style={[styles.coverageTitle, { color: colors.foreground, textAlign: align }]}>
+                {t('libraryCoverageGradeTitle')}
+              </Text>
+              {gradeRows.map(row => {
+                const subject = subjects.find(s => s.id === row.subjectId);
+                const name = subject ? (lang === 'ar' ? subject.nameAr : subject.name) : row.subjectId;
+                const selected = row.subjectId === subjectId;
+                return (
+                  <Pressable
+                    key={row.subjectId}
+                    onPress={() => pickSubject(Math.max(0, subjects.findIndex(s => s.id === row.subjectId)))}
+                    accessibilityRole="button"
+                    aria-selected={selected}
+                    style={({ pressed }) => [
+                      styles.gradeRow,
+                      {
+                        flexDirection: isRTL ? 'row-reverse' : 'row',
+                        borderColor: selected ? ACCENT : colors.border,
+                        backgroundColor: colors.muted,
+                        opacity: pressed ? 0.7 : 1,
+                      },
+                    ]}
+                  >
+                    <Text style={[styles.coverageChipText, { color: colors.foreground, flex: 1, textAlign: align }]}>{name}</Text>
+                    <Text style={[styles.coverageTitle, { color: row.empty === 0 ? colors.mutedForeground : colors.foreground }]}>
+                      {row.empty === 0 ? t('libraryCoverageRowDone', row.total) : t('libraryCoverageRow', row.empty, row.total)}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ) : null}
         </>
       )}
       <Text style={label}>{t('libraryAdminScope')}</Text>
@@ -572,6 +616,7 @@ const styles = StyleSheet.create({
   row: { alignItems: 'center', gap: 10, borderWidth: 1, padding: 12, marginBottom: 8 },
   coverage: { borderWidth: 1, borderRadius: RADIUS.md, padding: SPACE.md, gap: SPACE.sm, marginTop: SPACE.sm, marginBottom: SPACE.sm },
   coverageTitle: { fontSize: TYPE.label, fontFamily: 'ReadexPro_600SemiBold' },
+  gradeRow: { alignItems: 'center', gap: SPACE.md, borderWidth: 1, borderRadius: RADIUS.md, paddingHorizontal: SPACE.md, minHeight: 44 },
   coverageChips: { flexWrap: 'wrap', gap: SPACE.sm },
   coverageChip: { borderWidth: 1, borderRadius: RADIUS.md, paddingHorizontal: SPACE.md, paddingVertical: SPACE.sm, minHeight: 44, justifyContent: 'center' },
   coverageChipText: { fontSize: TYPE.label, fontFamily: 'Almarai_400Regular' },
