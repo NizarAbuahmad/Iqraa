@@ -59,6 +59,7 @@ import {
   responsibilityHintText,
   skillLabel,
   supportingLine,
+  withConfirmed,
   withRating,
 } from '@/services/studentReportView';
 import { createLatestGate, createSaveLanes } from '@/services/studentReportSaves';
@@ -74,11 +75,18 @@ export function StudentReportSections({
   classId,
   studentId,
   onReport,
+  onExport,
 }: {
   classId: string;
   studentId: string;
-  /** The report on screen, or null while it loads or failed (PR 3's PDF button). */
+  /** The report on screen, or null while it loads or failed. */
   onReport?: (report: StudentReport | null, semester: Semester) => void;
+  /**
+   * Prints the report on screen as a PDF. The button shows only once the
+   * selected semester's report has loaded; it prints the SAVED note, so an
+   * unsaved draft gets a hint beside it. A rejection shows an error here.
+   */
+  onExport?: (report: StudentReport) => Promise<void>;
 }) {
   const colors = useColors();
   const surface = useSurface();
@@ -97,6 +105,13 @@ export function StudentReportSections({
   const [note, setNote] = useState('');
   const [savingNote, setSavingNote] = useState(false);
   const [openLesson, setOpenLesson] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [exportFailed, setExportFailed] = useState(false);
+  // State lands a render late; a second tap in the same frame must not print twice.
+  const exportBusy = useRef(false);
+  // Bumped whenever the screen is replaced (every load) or goes away, so an
+  // export waiting on saves can tell its report is no longer the one shown.
+  const screenSeq = useRef(0);
 
   const [gate] = useState(createLatestGate);
   const [ratingLanes] = useState(() => createSaveLanes<SkillLevel | null>());
@@ -110,10 +125,12 @@ export function StudentReportSections({
 
   const load = useCallback(async () => {
     const token = gate.begin();
+    screenSeq.current += 1;
     const sem = semester;
     setLoading(true);
     setLoadFailed(false);
     setSaveError(null);
+    setExportFailed(false);
     setSavingNote(false);
     // Saves still in flight belong to the screen being replaced: they finish,
     // but never write into this one; and the load reads them back.
@@ -137,7 +154,10 @@ export function StudentReportSections({
 
   useEffect(() => {
     void load();
-    return () => gate.invalidate();
+    return () => {
+      gate.invalidate();
+      screenSeq.current += 1;
+    };
   }, [load, gate]);
 
   // Marks, ratings and the note are only shown for the semester they belong to.
@@ -184,6 +204,30 @@ export function StudentReportSections({
         setSaveError('note'); // the draft stays, so nothing typed is lost
       }
     });
+  };
+
+  const exportPdf = async () => {
+    if (!current || !onExport || exportBusy.current) return;
+    exportBusy.current = true;
+    setExporting(true);
+    setExportFailed(false);
+    // Print what the server holds: a rating or the note still saving is waited
+    // for, and the paper takes the lanes' confirmed values, so a save that fails
+    // cannot leave the PDF disagreeing with the record.
+    const screen = screenSeq.current;
+    const shown = current;
+    try {
+      await Promise.all([ratingLanes.settled(), noteLanes.settled()]);
+      // A load (another semester, a retry) or leaving the page replaced the
+      // screen while we waited: its lanes were reset, so print nothing.
+      if (screenSeq.current !== screen) return;
+      await onExport(withConfirmed(shown, k => ratingLanes.confirmed(k), noteLanes.confirmed(NOTE)));
+    } catch {
+      setExportFailed(true);
+    } finally {
+      exportBusy.current = false;
+      setExporting(false);
+    }
   };
 
   const levelWord = (k: LevelName | null) => (k ? LEVEL_LABEL[k][isAr ? 'ar' : 'en'] : '—');
@@ -245,6 +289,41 @@ export function StudentReportSections({
           );
         })}
       </View>
+
+      {current && onExport ? (
+        <View style={{ gap: SPACE.xs }}>
+          <View style={[styles.line, { flexDirection: row }]}>
+            <PressableScale
+              onPress={() => void exportPdf()}
+              disabled={exporting}
+              accessibilityRole="button"
+              aria-disabled={exporting}
+              aria-busy={exporting}
+              style={[styles.save, styles.exportButton, { flexDirection: row, backgroundColor: colors.primary, opacity: exporting ? 0.6 : 1 }]}
+            >
+              {exporting ? (
+                <ActivityIndicator size="small" color={colors.primaryForeground} />
+              ) : (
+                <Ionicons name="document-outline" size={ICON.md} color={colors.primaryForeground} />
+              )}
+              <Text style={{ color: colors.primaryForeground, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.label }}>
+                {t('reportExportPdf')}
+              </Text>
+            </PressableScale>
+            {noteChanged ? (
+              <Text style={[styles.hint, { color: colors.mutedForeground, flex: 1, textAlign: align }]}>
+                {t('reportExportNoteUnsaved')}
+              </Text>
+            ) : null}
+          </View>
+          {exportFailed ? (
+            <View accessibilityRole="alert" style={[styles.line, { flexDirection: row }]}>
+              <Ionicons name="alert-circle" size={ICON.md} color={colors.destructive} />
+              <Text style={[styles.body, { color: colors.destructive, flex: 1, textAlign: align }]}>{t('reportExportFailed')}</Text>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
 
       {loadFailed ? <LoadError message={t('reportLoadFailed')} onRetry={() => void load()} /> : null}
       {saveError ? (
@@ -522,4 +601,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  exportButton: { gap: SPACE.sm },
 });

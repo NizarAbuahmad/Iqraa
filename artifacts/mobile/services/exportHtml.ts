@@ -35,6 +35,18 @@ import { printStyleCss, type PrintStyle } from './printStyle.ts';
 import { FORMAT_CSS, formatBodyHTML, formatKeyExtraHTML } from './formatPrintHtml.ts';
 import { blankLine, hasOwnBlanks, optionColumns, unattachedFigures, worksheetInstructions, worksheetPointsTotal } from './worksheetPaper.ts';
 import { displayObjective } from './objectiveDisplay.ts';
+import { COMPETENCY_LABELS, SKILL_KEYS, type LevelName, type StudentReport } from '@workspace/student-report';
+import { LEVEL_LABEL } from './exportText.ts';
+import { toArabicDigits } from './labFormat.ts';
+import {
+  cellLabel,
+  lessonEvidenceLine,
+  marksLine,
+  percentText,
+  responsibilityHintText,
+  skillLabel,
+  supportingLine,
+} from './studentReportView.ts';
 import type {
   ActivityOutput,
   LessonFlowOutput,
@@ -1663,4 +1675,108 @@ export function buildLessonFlowHTML(
 </div>
 </body>
 </html>`;
+}
+
+/**
+ * One student's whole-student report on A4: marks, understanding per lesson and
+ * the five teacher-rated skills, as three separate sections in that order, then
+ * the teacher's note. Pure string building (see the header note); the share
+ * sheet is `exportAsPDF`.
+ *
+ * Rules a parent reading a printout depends on:
+ * - the three lenses stay apart: nothing here adds them up, averages them or
+ *   turns a skill rating into a number;
+ * - an unrated skill prints «لم يُقيَّم بعد» and its row is never dropped, so
+ *   "not rated" cannot be read as "left out";
+ * - a competency or lesson without enough evidence says so instead of showing
+ *   0%, and a teacher override still prints what the evidence computed;
+ * - numbers go Arabic only here, with words between them (`marksLine`), never a
+ *   slash the bidi algorithm can flip;
+ * - every name, title and the teacher's note go through `esc`.
+ */
+export function buildStudentReportHTML(
+  report: StudentReport,
+  meta: { className: string },
+  isAr: boolean,
+  dateLabel: (iso: string) => string,
+  style: PrintStyle = 'colour',
+): string {
+  const L = (ar: string, en: string) => (isAr ? ar : en);
+  const lang = isAr ? 'ar' : 'en';
+  const levelWord = (k: LevelName | null) => (k ? LEVEL_LABEL[k][lang] : '—');
+  const { marks, understanding, skills } = report;
+  // A full-width table for the long lists; `.marks-table` alone is 65% wide.
+  const wide = 'style="width:100%"';
+  // A long lesson list may run onto a second page; a single row never splits.
+  const rowStyle = 'style="break-inside:avoid;page-break-inside:avoid"';
+
+  const competencyRows = marks.competencies
+    .map(c => {
+      const name = COMPETENCY_LABELS[c.key as keyof typeof COMPETENCY_LABELS]?.[lang] ?? c.key;
+      const value = c.percent === null ? L('غير كافٍ', 'Not enough evidence') : percentText(c.percent, isAr);
+      return `<tr><td>${esc(name)}</td><td class="marks-score">${esc(value)}</td></tr>`;
+    })
+    .join('');
+
+  const heldBack =
+    marks.heldBackProvisional > 0
+      ? `<div class="doc-meta">${esc(L(
+          `أوراق مؤقتة لم تُحتسب بعد: ${toArabicDigits(String(marks.heldBackProvisional))}`,
+          `Provisional papers not counted yet: ${marks.heldBackProvisional}`,
+        ))}</div>`
+      : '';
+
+  const examList =
+    marks.exams.length > 0
+      ? `<div class="doc-meta">${marks.exams
+          .map(e => `<bdi>${esc(e.title)}</bdi> (${esc(marksLine(e, isAr))})`)
+          .join(' • ')}</div>`
+      : '';
+
+  const marksBlock =
+    marks.percent === null
+      ? `<p>${L('لا أوراق مصحّحة في هذا الفصل بعد.', 'No marked papers this semester yet.')}</p>${heldBack}`
+      : `<div class="callout"><strong>${esc(marksLine({ earned: marks.earned, total: marks.total, percent: marks.percent }, isAr))} · ${esc(levelWord(marks.levelKey))}</strong></div>
+    <div class="marks-wrap"><table class="marks-table"><thead><tr><th>${L('الكفاية', 'Competency')}</th><th>${L('النسبة', 'Score')}</th></tr></thead><tbody>${competencyRows}</tbody></table></div>
+    ${examList}${heldBack}`;
+
+  const lessonRows = understanding.lessons
+    .map(l => {
+      const state =
+        l.state === 'override'
+          ? `${L('تجاوز المعلّم', 'Teacher override')}<div class="doc-meta" style="margin-bottom:0">${esc(L('ما تقوله الأدلة: ', 'Evidence says: ') + (l.computedLevelKey ? levelWord(l.computedLevelKey) : L('أدلة غير كافية', 'Not enough evidence')))}</div>`
+          : esc(l.state === 'insufficient' ? L('أدلة غير كافية', 'Not enough evidence') : levelWord(l.levelKey));
+      const evidence = [lessonEvidenceLine(l, isAr, dateLabel), supportingLine(l.supporting, isAr)].filter(Boolean).join(' · ');
+      // The API sends only the Arabic title, so an English (LTR) report holds an
+      // Arabic run here: isolate it so it cannot reorder what sits beside it.
+      return `<tr ${rowStyle}><td><bdi>${esc(l.titleAr)}</bdi><div class="doc-meta" style="margin-bottom:0">${esc(evidence)}</div></td><td class="marks-score">${state}</td></tr>`;
+    })
+    .join('');
+  const lessonsBlock =
+    understanding.lessons.length === 0
+      ? `<p>${L('تظهر الدروس هنا حين تُصحَّح أوراق الطالب.', "Lessons appear here once the student's papers are marked.")}</p>`
+      : `<div style="margin-bottom:16px"><table class="marks-table" ${wide}><thead><tr><th>${L('الدرس', 'Lesson')}</th><th>${L('المستوى', 'Level')}</th></tr></thead><tbody>${lessonRows}</tbody></table></div>`;
+
+  const skillRows = SKILL_KEYS.map(k => {
+    const hint = k === 'responsibility' ? responsibilityHintText(skills.responsibility, isAr) : '';
+    return `<tr ${rowStyle}><td>${esc(skillLabel(k, isAr))}${hint ? `<div class="doc-meta" style="margin-bottom:0">${esc(hint)}</div>` : ''}</td><td class="marks-score">${esc(cellLabel(skills.ratings[k] ?? null, isAr))}</td></tr>`;
+  }).join('');
+
+  const noteBlock = report.note
+    ? `<div class="callout" style="break-inside:avoid"><strong>${L('ملاحظة المعلّم', "Teacher's note")}</strong><div dir="auto" style="text-align:start">${escLines(report.note)}</div></div>`
+    : '';
+
+  const semester = report.semester === 1 ? L('الفصل الأول', 'Semester 1') : L('الفصل الثاني', 'Semester 2');
+  const content = `
+    <div class="doc-title">${esc(report.student.displayName)}</div>
+    <div class="doc-meta">${L('التقرير الشامل', 'Student report')} • <bdi>${esc(meta.className)}</bdi> • ${semester}</div>
+    <div class="section-title">${L('التحصيل', 'Marks')}</div>
+    ${marksBlock}
+    <div class="section-title">${L('الإتقان', 'Understanding')}</div>
+    ${lessonsBlock}
+    <div class="section-title" style="break-after:avoid">${L('المهارات', 'Skills')}</div>
+    <div class="marks-wrap"><table class="marks-table" ${wide}><thead><tr><th>${L('المهارة', 'Skill')}</th><th>${L('تقدير المعلّم', "Teacher's rating")}</th></tr></thead><tbody>${skillRows}</tbody></table></div>
+    ${noteBlock}
+  `;
+  return htmlBase(content, isAr, `${L('التقرير الشامل', 'Student report')}: ${report.student.displayName}`, 'lesson', style);
 }

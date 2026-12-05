@@ -1,4 +1,5 @@
 import { plainActivity } from './activityText.ts';
+import { firstStyleOf } from '@workspace/lesson-style';
 import { AIService, isRevisionRequest } from './AIService.ts';
 import type {
   ActivityOutput, ActivityStep, AIRequest,
@@ -1392,7 +1393,8 @@ export class MockAIService extends AIService {
     // modelling step, its objectives when it states them.
     const earlyDoc = docs.present ? earlyGradeOf(null, req.grade) : null;
     if (earlyDoc) {
-      const g1 = firstGradePlan({ topic, kb: null, lang, kind, style, duration: dur, variant, customObjectives: req.objectives, grade: earlyDoc });
+      // Grade 1–3 plans carry their own per-style prose and know no blend: a blend is read as its first style.
+      const g1 = firstGradePlan({ topic, kb: null, lang, kind, style: firstStyleOf(style), duration: dur, variant, customObjectives: req.objectives, grade: earlyDoc });
       const ar = lang === 'ar';
       return {
         title: ar ? `${topic} – خطة درس` : `${topic} – Lesson Plan`,
@@ -1473,7 +1475,7 @@ export class MockAIService extends AIService {
     // Grades 2 and 3 use the same plans, each with its own content and writing (`EarlyGrade`).
     const earlyPlan = earlyGradeOf(kb, req.grade);
     if (earlyPlan) {
-      const g1 = firstGradePlan({ topic, kb, lang, kind, style, duration: dur, variant, customObjectives: req.objectives, grade: earlyPlan });
+      const g1 = firstGradePlan({ topic, kb, lang, kind, style: firstStyleOf(style), duration: dur, variant, customObjectives: req.objectives, grade: earlyPlan });
       return {
         title: lang === 'ar' ? `${topic} – خطة درس` : `${topic} – Lesson Plan`,
         grade: req.grade, subject: req.subject, duration: dur,

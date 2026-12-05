@@ -36,7 +36,9 @@ import {
   resolveGeneratorGrounding,
 } from './kbContext.ts';
 
-export type TeachingStyle = 'direct' | 'inquiry' | 'collaborative';
+import type { TeachingStyleValue } from '@workspace/lesson-style';
+/** What a lesson-plan request's `teachingStyle` may hold: a style, or one of the two blends. */
+export type TeachingStyle = TeachingStyleValue;
 
 /** Everything the generators need about a lesson, resolved from its id. */
 export type LessonPrepContext = {
