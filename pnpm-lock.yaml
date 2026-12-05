@@ -83,12 +83,18 @@ importers:
       '@workspace/integrations-openai-ai-server':
         specifier: workspace:*
         version: link:../../lib/integrations-openai-ai-server
+      '@workspace/lesson-style':
+        specifier: workspace:*
+        version: link:../../lib/lesson-style
       '@workspace/math-practice':
         specifier: workspace:*
         version: link:../../lib/math-practice
       '@workspace/math-verify':
         specifier: workspace:*
         version: link:../../lib/math-verify
+      '@workspace/student-report':
+        specifier: workspace:*
+        version: link:../../lib/student-report
       bcryptjs:
         specifier: ^3.0.3
         version: 3.0.3
@@ -186,9 +192,15 @@ importers:
       '@workspace/figure':
         specifier: workspace:*
         version: link:../../lib/figure
+      '@workspace/lesson-style':
+        specifier: workspace:*
+        version: link:../../lib/lesson-style
       '@workspace/math-practice':
         specifier: workspace:*
         version: link:../../lib/math-practice
+      '@workspace/student-report':
+        specifier: workspace:*
+        version: link:../../lib/student-report
       docx:
         specifier: ^9.7.1
         version: 9.7.1
@@ -502,6 +514,12 @@ importers:
         specifier: 'catalog:'
         version: 25.9.5
 
+  lib/lesson-style:
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 25.9.5
+
   lib/math-practice:
     devDependencies:
       '@types/node':
@@ -509,6 +527,12 @@ importers:
         version: 25.9.5
 
   lib/math-verify:
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 25.9.5
+
+  lib/student-report:
     devDependencies:
       '@types/node':
         specifier: 'catalog:'

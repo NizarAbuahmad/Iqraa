@@ -15,6 +15,7 @@
 import {
   lessonKindClauseAr, lessonKindClauseEn, usesWorkedExample, worksheetKindRuleAr, worksheetKindRuleEn,
 } from "./lessonKinds.ts";
+import { isLessonBlendId } from "@workspace/lesson-style";
 import { QUIZ_TYPE_ORDER, type QuizType } from "./generationShape.ts";
 import { coverageClauseAr, coverageClauseEn } from "./coverage.ts";
 import { revisionClauseAr, revisionClauseEn } from "./revision.ts";
@@ -211,6 +212,18 @@ const LESSON_STYLE_RULES_AR: Record<string, string> = {
 - "guidedPractice": نقد متبادل بين المجموعات (تبادل الألواح، نقطة قوة وسؤال حقيقي، ثم ردّ أمام الصف) — لا حل نموذجي من المعلم.
 - "independentPractice": مساءلة فردية **بعد** العمل الجماعي: ورقة قصيرة يجيب عنها كل طالب وحده وتغطي البطاقات الأربع كلها.
 ممنوع تمامًا: أي عبارة تمنع النقاش بين الطلبة («المناقشة بين الطلبة مؤجّلة») — فهي تناقض الأسلوب الذي بُنيت عليه الحصة.`,
+  "discover-consolidate": `أسلوب مركّب: استقصاء ثم تثبيت مباشر. تسير الحصة بهذا التسلسل ولا تحيد عنه:
+- "mainActivity": استقصاء. اطرح سؤال التحقيق دون إعطاء القاعدة، ويستكشف الطلبة أمثلة أو بيانات في مجموعات صغيرة ويكتبون **تخمينهم** للقاعدة.
+- "guidedPractice": من التخمين إلى القاعدة. اضغط على التخمينات («ما دليلك؟»)، وقدّم حالة تكسر تخمينًا شائعًا، ثم اكتب الصياغة التي استقر عليها الصف وسمِّ المصطلح، ثم حُلَّ مع الطلبة مثالًا واحدًا يوجّهون كل خطوة فيه.
+- "independentPractice": تدريب فردي صامت على تمارين محددة بعد أن سُمّيت القاعدة («أنت تفعل»)، دون اكتشاف جديد.
+- "assessment": بعد التسمية — صحة التطبيق وسلامة الخطوات.
+ممنوع: أن تبدأ الحصة بتعريف القاعدة أو باسم المصطلح. وممنوع ذكر بطاقات مهام أو ألواح مجموعات أو نقد متبادل بين المجموعات.`,
+  "teach-collaborate": `أسلوب مركّب: شرح مباشر ثم تعلّم تعاوني. تسير الحصة بهذا التسلسل ولا تحيد عنه:
+- "mainActivity": شرح مباشر بأمثلة محلولة كاملة («أنا أفعل»)، ولا ينفّذ الطلبة المهمة التعاونية (بطاقات المهام الأربع) بعد.
+- "guidedPractice": تعلّم تعاوني في مجموعات 3-4: أربع بطاقات مهام **مختلفة** حول ما شُرح للتو، بطاقة لكل فرد، يشرح كل فرد بطاقته لمجموعته، وتكتب المجموعة إجابة واحدة كاملة على لوح، ثم تتبادل كل مجموعتين لوحيهما وتكتبان نقطة قوة وسؤالًا حقيقيًا. دورك إدارة الحوار لا تقديم الإجابة.
+- "independentPractice": مساءلة فردية **بعد** العمل الجماعي: ورقة قصيرة يجيب عنها كل طالب وحده وتغطي البطاقات الأربع كلها.
+- "assessment": يُقيَّم الفرد الذي سُحب رقمه، لا أفضل أفراد المجموعة.
+ممنوع: أي عبارة تمنع النقاش بين الطلبة في "guidedPractice"، وممنوع إخفاء القاعدة عنهم — القاعدة تُشرح أولًا في هذا الأسلوب.`,
 };
 
 const LESSON_STYLE_RULES_EN: Record<string, string> = {
@@ -227,16 +240,31 @@ Forbidden: opening the lesson by stating the rule or naming the term.`,
 - "guidedPractice": group-to-group critique (swap boards, one genuine strength and one genuine question, then answer in front of the class) — not a teacher-modelled solution.
 - "independentPractice": individual accountability AFTER the group work: a short sheet each student answers alone covering all four cards.
 Strictly forbidden: any clause banning peer discussion ("peer discussion is not permitted") — it contradicts the style the lesson was built on.`,
+  "discover-consolidate": `Blended style: inquiry, then direct consolidation. The lesson runs in this order and does not depart from it:
+- "mainActivity": inquiry. Pose the investigation question WITHOUT giving the rule; students explore examples or data in small groups and write their **conjecture** of the rule.
+- "guidedPractice": from conjecture to rule. Press on the conjectures ("What is your evidence?"), offer a case built to break a common one, then write up the wording the class settled on and name the term, then work one shared example with students directing each step.
+- "independentPractice": silent individual practice on assigned exercises after the rule has been named ("you do"), with no new discovery.
+- "assessment": after the naming — correct application and sound steps.
+Forbidden: opening the lesson by stating the rule or naming the term. Also forbidden: task cards, group boards or group-to-group critique.`,
+  "teach-collaborate": `Blended style: direct instruction, then collaborative learning. The lesson runs in this order and does not depart from it:
+- "mainActivity": direct instruction with fully worked examples ("I do"); students do not do the collaborative task (the four task cards) yet.
+- "guidedPractice": collaborative learning in groups of 3-4: four **different** task cards on what was just taught, one per member; each member teaches their card to the group; the group writes one complete answer on a board; then groups swap boards in pairs and write one strength and one genuine question. Your job is to run the exchange, not to supply the answer.
+- "independentPractice": Individual accountability **after** the group work: a short sheet each student answers alone, covering all four cards.
+- "assessment": grade the student whose number was drawn, not the group's strongest member.
+Forbidden: any phrase that bans discussion between students in "guidedPractice", and hiding the rule from them — in this style the rule is taught first.`,
 };
 
 function lessonStyleKey(b: any): string {
   const st = b.teachingStyle;
-  return st === "inquiry" || st === "collaborative" ? st : "direct";
+  return st === "inquiry" || st === "collaborative" || isLessonBlendId(st) ? st : "direct";
 }
 
 export function lessonStyleClauseAr(b: any): string {
   const key = lessonStyleKey(b);
-  const label: Record<string, string> = { direct: "مباشر", inquiry: "استقصائي", collaborative: "تعاوني" };
+  const label: Record<string, string> = {
+    direct: "مباشر", inquiry: "استقصائي", collaborative: "تعاوني",
+    "discover-consolidate": "استقصاء ثم تثبيت مباشر", "teach-collaborate": "شرح مباشر ثم تعلّم تعاوني",
+  };
   return `أسلوب التدريس: ${label[key]}
 بنية هذا الأسلوب — التزم بها في كل حقول الخطة، لا في "mainActivity" وحده:
 ${LESSON_STYLE_RULES_AR[key]}`;
@@ -244,7 +272,8 @@ ${LESSON_STYLE_RULES_AR[key]}`;
 
 export function lessonStyleClauseEn(b: any): string {
   const key = lessonStyleKey(b);
-  return `Teaching style: ${key}
+  const name = isLessonBlendId(key) ? { "discover-consolidate": "inquiry, then direct consolidation", "teach-collaborate": "direct instruction, then collaborative learning" }[key] : key;
+  return `Teaching style: ${name}
 The structure this style requires — follow it across EVERY field of the plan, not just "mainActivity":
 ${LESSON_STYLE_RULES_EN[key]}`;
 }
@@ -838,6 +867,10 @@ const ACTIVITY_FORMAT_RULES_AR: Record<string, string> = {
 ممنوع: النقاط والفائز ولوحة النتائج — التفاوض ليس لعبة. ممنوع أن يرى أي طرف بطاقة الآخر.`,
   presentation: `هذا عرض شفهي يتحدث فيه الطلبة أمام جمهور. يجب أن يتضمن: معايير عرض معلنة قبل التحضير (بداية تشدّ الانتباه، فكرة واحدة بمثال، صوت مسموع وتواصل بصري، خاتمة بجملة، الالتزام بالوقت)، محورًا مختلفًا من الدرس لكل متحدث (اذكر المحاور صراحة)، عرضًا قصيرًا من دقيقة إلى دقيقتين، بطاقة إلقاء من ثلاثة أسطر لا نصًا يُقرأ، تدريبًا ثنائيًا مع تغذية راجعة بالمعايير قبل العرض، عروضًا في دوائر صغيرة (نحو 5) يتحدث فيها كل طالب ثم بعض العروض أمام الصف كله، جمهورًا يقيّم بالمعايير ويطرح سؤالًا، ثم تأمّلًا يكتبه المتحدث عن عرضه.
 ممنوع: أن يقرأ الطالب فقرة من ورقة، وأن يُكتفى بعرض طالبين أو ثلاثة بينما يشاهد الباقون، والتقييم بالإعجاب العام بدل المعايير.`,
+  "peer-teaching": `هذا تعليم أقران في أزواج، وليس جيقسو ولا عملًا جماعيًا. يجب أن يتضمن: أزواجًا يأخذ فيها الطالب (أ) بطاقة تعليم والطالب (ب) بطاقة **مختلفة**، على كل بطاقة سؤال من الدرس مع حلّه (اكتب نص البطاقتين: السؤال والحل)، خطوة «تعلّم لتعلّم» يدرس فيها كل طالب بطاقته وحده ويكتب خطة تعليم قصيرة (الفكرة الأساسية، خطأ يحذّر منه، سؤال يتحقق به من فهم زميله) ويصحّح فيها المعلم أي فهم خاطئ قبل الشرح، جولة يعلّم فيها (أ) زميله ثم جولة يتبادلان فيها الدورين، وقاعدة معلنة: **القلم مع المتعلّم** — المعلّم الصغير يشرح ويسأل ولا يكتب الحل ولا يعطي الإجابة، ثم خطوة برهان أخيرة يحلّ فيها كل طالب وحده سؤالًا **جديدًا** يشبه ما تعلّمه من زميله (اكتب السؤالين الجديدين وإجابتيهما للمعلم)، ويصحّح كل معلّم صغير ورقة زميله أمامه.
+اجعل نجاح المتعلّم في سؤال البرهان هو تقييم من علّمه. ممنوع: أن يكون سؤال البرهان هو السؤال الذي شُرح نفسه، وأن يكتب المعلّم الصغير عن زميله، والمجموعات الأكبر من زوج.`,
+  "think-pair-share": `هذا نشاط «فكّر – زاوج – شارك» قائم بذاته، وليس نقاشًا حول ادعاء. يجب أن يتضمن: أزواجًا ثابتة، وثلاث دورات على ثلاثة أسئلة من الدرس لها إجابات وتتدرّج (تطبيق مباشر، ثم تطبيق أصعب، ثم سؤال «لماذا؟» يبرّر خطوة أو مفهومًا؛ اكتب الأسئلة الثلاثة وإجاباتها للمعلم)، وفي كل دورة: «فكّر» بوقت محدد وصمت تام يكتب فيه كل طالب إجابته قبل أي كلام، ثم «زاوج» يكتب فيه الزميلان إجابة **واحدة** أفضل من إجابتيهما ويحدّدان ما اختلفا فيه، ثم «شارك» يُسحب فيه اسم عشوائيًا فيجيب صاحبه باسم الزوج ويشير الصف بموافقته، ويثبّت المعلم الإجابة الصحيحة قبل الدورة التالية، ثم خطوة أخيرة يكتب فيها كل طالب وحده إجابة تغيّرت بعد حديثه مع زميله وما الذي غيّرها.
+ممنوع: الادعاء القابل للجدل والتصويت (هذا نشاط النقاش)، ونداء المتطوّعين بدل السحب العشوائي، والكلام قبل الكتابة في «فكّر».`,
 };
 
 const ACTIVITY_FORMAT_RULES_EN: Record<string, string> = {
@@ -862,6 +895,10 @@ If the activity objective contains a motion or question the teacher wrote, make 
 Forbidden: points, a winner, a scoreboard — a negotiation is not a game. Neither side may see the other's card.`,
   presentation: `This is an ORAL PRESENTATION where students speak to an audience. It must contain: presentation criteria announced before preparation (an attention-grabbing opening, one idea with an example, an audible voice and eye contact, a one-sentence close, keeping to time); a different topic from the lesson for each speaker (list the topics explicitly); a short talk of one to two minutes; a three-line cue card, not a script to read; paired rehearsal with feedback against the criteria before presenting; presentations in small circles (about 5) where every student speaks, then some talks to the whole class; an audience that scores against the criteria and asks a question; and a reflection the speaker writes on their own talk.
 Forbidden: reading a paragraph from a sheet, only two or three students presenting while the rest watch, and assessment by general approval instead of the criteria.`,
+  "peer-teaching": `This is PEER TEACHING in pairs, not a jigsaw or group work. It must contain: pairs where student A gets one teaching card and student B a **different** one, each card a question from the lesson with its solution (write both cards out: the question and the solution); a "learn it to teach it" step where each student studies their card alone and writes a short teaching plan (the key idea, a mistake to warn about, a question to check the partner understood), during which the teacher corrects any misunderstanding before it is taught; a round where A teaches B, then a round where they swap; an announced rule that **the learner holds the pen** — the student teacher explains and asks but never writes the solution or gives the answer; and a final proof step where each student solves, alone, a **new** question like the one their partner taught them (write both new questions and their answers for the teacher), and each student teacher marks their partner's answer in front of them.
+Make the learner's success on the proof question the assessment of the student who taught them. Forbidden: a proof question that is the one already taught, the student teacher writing for their partner, and groups larger than a pair.`,
+  "think-pair-share": `This is THINK-PAIR-SHARE as a routine in its own right, not a discussion of a claim. It must contain: fixed pairs; three cycles on three lesson questions that have answers and climb (direct application, then a harder application, then a "why?" question justifying a step or idea; write all three questions and their answers for the teacher); in every cycle a timed, silent "think" where each student writes an answer before anyone talks, then a "pair" where the two write **one** answer better than both and mark where they differed, then a "share" where a name is drawn at random to answer for the pair, the class signals agreement, and the teacher fixes the correct answer before the next cycle; and a final step where each student writes alone one answer that changed after talking to their partner and what changed it.
+Forbidden: a contestable claim and votes (that is the discussion format), calling volunteers instead of drawing names, and talking before writing during "think".`,
 };
 
 /** The format the activity should be built as — `activityVariant` wins. */
@@ -876,6 +913,8 @@ export function activityPromptAr(b: any): string {
     individual: "فردي", group: "جماعي تعاوني", discussion: "نقاش صفي",
     "hands-on": "تطبيقي عملي", game: "لعبة تعليمية", warmup: "تهيئة واسترجاع",
     debate: "مناظرة", "role-play": "لعب أدوار وتفاوض", presentation: "عرض شفهي",
+    "peer-teaching": "تعليم الأقران",
+    "think-pair-share": "فكّر – زاوج – شارك",
   };
   const rule = ACTIVITY_FORMAT_RULES_AR[key] ?? ACTIVITY_FORMAT_RULES_AR.group;
   return `صمّم نشاطًا تعليميًا ${typeLabel[key] ?? key} لمادة ${b.subject} للصف ${b.grade} حول موضوع "${b.topic}".
