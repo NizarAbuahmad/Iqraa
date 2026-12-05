@@ -111,7 +111,7 @@ export interface AIRequest {
    *  server does not serve them again. */
   excludeVariantIds?: string[];
   // Lesson plan extras
-  teachingStyle?: 'direct' | 'inquiry' | 'collaborative';
+  teachingStyle?: TeachingStyleValue;
   objectives?: string;
   /**
    * Free-text notes on prior topics the teacher wants re-explained in class —
@@ -826,6 +826,7 @@ export interface GenerateOptions {
 export type { InfographicOutput } from './infographic.ts';
 import type { InfographicOutput } from './infographic.ts';
 import type { FormatKind } from '@workspace/math-practice';
+import type { TeachingStyleValue } from '@workspace/lesson-style';
 import type { PhotoCredit } from '../photoCredit.ts';
 
 export abstract class AIService {
