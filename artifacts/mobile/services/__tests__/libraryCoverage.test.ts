@@ -87,7 +87,8 @@ describe('the library upload screen shows the list', () => {
   it('counts from the same catalog a teacher sees, sheets included', () => {
     assert.match(src, /libraryCoverage\(/);
     assert.match(src, /buildResourceCatalog\(/);
-    assert.match(src, /allPremade\(\)/);
+    // The sheets are a lazy chunk: read through premadeOrEmpty, once ready.
+    assert.match(src, /premadeOrEmpty\(premadeReady, allPremade\)/);
   });
 
   it('shows the grade summary from the same catalog', () => {

@@ -36,6 +36,7 @@ import {
 import type { TranslationKey } from '@/services/i18n';
 import { getSubjectsForGrade, getVisibleGrades } from '@workspace/curriculum';
 import { allPremade } from '@workspace/curriculum/premade';
+import { usePremadeReady, premadeOrEmpty } from '@/services/usePremadeReady';
 import { buildResourceCatalog } from '@/services/resourceCatalog';
 import { gradeCoverage, libraryCoverage } from '@/services/libraryCoverage';
 import { SPACE, TYPE, RADIUS } from '@/constants/theme';
@@ -141,14 +142,15 @@ export default function LibraryAdminScreen() {
   // picked subject: the same catalog (a file with no URL is a dead row and
   // counts for nothing), the ready-made sheets included, joined by lesson id.
   const subjectLessons = useMemo(() => lessonsOf(subjectId, gradeId), [subjectId, gradeId]);
+  const premadeReady = usePremadeReady();
   const catalog = useMemo(
     () =>
       buildResourceCatalog({
         uploaded: existing,
-        premade: allPremade().filter(sheet => sheet.gradeId === gradeId),
+        premade: premadeOrEmpty(premadeReady, allPremade).filter(sheet => sheet.gradeId === gradeId),
         qr: [],
       }),
-    [existing, gradeId],
+    [existing, gradeId, premadeReady],
   );
   const coverage = useMemo(
     () => libraryCoverage(subjectLessons, catalog, subjectId),

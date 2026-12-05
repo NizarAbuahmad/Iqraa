@@ -1,5 +1,5 @@
 // Iqraa's own icons (constants/glyphs.ts), approved 2026-10-23 from the review
-// sheet (sixteen), and the tab bar's four the same day. These pin the drawings to the approved style and make sure each one is
+// sheet (sixteen), and the tab bar's four the same day; the twenty-first (the Skills Corner's) was added 2026-12-04. These pin the drawings to the approved style and make sure each one is
 // actually drawn where its concept appears, rather than sitting in a table.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -16,10 +16,10 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ids = Object.keys(GLYPHS) as GlyphId[];
 const def = (id: GlyphId): GlyphDef => GLYPHS[id];
 
-test('the set is the twenty that were approved', () => {
+test('the set is the twenty-one that were approved', () => {
   assert.deepEqual([...ids].sort(), [
     'activity', 'ask', 'challenge', 'classes', 'english', 'evaluations', 'games', 'homework', 'lab',
-    'lesson-plan', 'library', 'math', 'messages', 'profile', 'quiz', 'quran', 'slides', 'today', 'tools', 'worksheet',
+    'lesson-plan', 'library', 'math', 'messages', 'profile', 'quiz', 'quran', 'skills', 'slides', 'today', 'tools', 'worksheet',
   ]);
   assert.equal(GLYPH_VIEWBOX, 24);
   assert.equal(GLYPH_STROKE, 1.75);
