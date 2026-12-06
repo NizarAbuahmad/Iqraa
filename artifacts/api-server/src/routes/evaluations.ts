@@ -95,6 +95,16 @@ import { parseWorksheetRequest } from "../modules/assessment/worksheetRequest.ts
 import { isPaperQuestion, parsePaperRows } from "../modules/assessment/paperExam";
 import { partitionForRegeneration } from "../modules/assessment/regeneration";
 import { aggregateClass, finishedAttempts } from "../modules/assessment/classInsights";
+import { compareRetest } from "../modules/assessment/retestComparison.ts";
+import {
+  RETEST_DEFAULT_COUNT,
+  RETEST_MAX_COUNT,
+  RETEST_TITLE_AR,
+  RETEST_TITLE_EN,
+  chooseRetestObjectives,
+  retestTypes,
+  sameObjectives,
+} from "../modules/assessment/retestPlan.ts";
 import { generateShareCode } from "../modules/assessment/studentView";
 import {
   generateWithModel,
@@ -268,6 +278,36 @@ async function liveQuestions(evaluationId: string) {
       ),
     )
     .orderBy(asc(evaluationQuestions.orderIndex));
+}
+
+/**
+ * The questions of the paper a re-check follows, for its avoid list. Scoped to the
+ * same teacher: `retest_of_id` is only ever written by `POST /evaluations/:id/retest`,
+ * which checks ownership, but a read of someone else's paper must never depend on that.
+ */
+async function retestSourceQuestions(sourceId: string, teacherId: string) {
+  const source = await ownedEvaluation(sourceId, teacherId);
+  return source ? liveQuestions(source.id) : [];
+}
+
+/** Every attempt on an evaluation that carries marks, with the flag that says whether marking is finished. */
+async function markedAttemptRows(evaluationId: string) {
+  const rows = await db
+    .select({
+      studentId: attempts.studentId,
+      objectiveScores: attemptResults.objectiveScores,
+      isProvisional: attemptResults.isProvisional,
+    })
+    .from(attemptResults)
+    .innerJoin(attempts, eq(attempts.id, attemptResults.attemptId))
+    .where(eq(attempts.evaluationId, evaluationId));
+  return rows
+    .map(r => ({
+      studentId: r.studentId,
+      objectiveScores: (r.objectiveScores as ObjectiveScore[]) ?? [],
+      isProvisional: r.isProvisional === true,
+    }))
+    .filter(a => a.objectiveScores.length > 0);
 }
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -962,7 +1002,15 @@ router.post("/evaluations/:id/generate", aiLimiter, async (req: AuthenticatedReq
       // count, same difficulty), which is exactly what produced "regenerate
       // returns the same questions reworded" elsewhere in this codebase. Only
       // the stems are sent; see `lib/variation.ts`.
-      const previousQuestions = await liveQuestions(evaluation.id);
+      // A re-check also avoids the paper it follows: the students just sat those
+      // items, and a fresh draft holds no questions of its own to avoid. Its book
+      // items are avoided the same way, through `previousQuestions` below.
+      const previousQuestions = [
+        ...(await liveQuestions(evaluation.id)),
+        ...(evaluation.retestOfId
+          ? await retestSourceQuestions(evaluation.retestOfId, req.user!.id)
+          : []),
+      ];
       const avoid = signatureLines(
         previousQuestions.map(q => ({ text: questionStem(q.body as Record<string, unknown>) })),
       );
@@ -2720,21 +2768,7 @@ router.get("/evaluations/:id/insights", async (req: AuthenticatedRequest, res) =
       return;
     }
 
-    const rows = await db
-      .select({
-        objectiveScores: attemptResults.objectiveScores,
-        isProvisional: attemptResults.isProvisional,
-      })
-      .from(attemptResults)
-      .innerJoin(attempts, eq(attempts.id, attemptResults.attemptId))
-      .where(eq(attempts.evaluationId, evaluation.id));
-
-    const marked = rows
-      .map(r => ({
-        objectiveScores: (r.objectiveScores as ObjectiveScore[]) ?? [],
-        isProvisional: r.isProvisional === true,
-      }))
-      .filter(a => a.objectiveScores.length > 0);
+    const marked = await markedAttemptRows(evaluation.id);
 
     // Only papers the teacher has finished marking. A provisional result is
     // scored over the questions the machine could mark, so folding it in would
@@ -2752,7 +2786,39 @@ router.get("/evaluations/:id/insights", async (req: AuthenticatedRequest, res) =
       };
     });
 
+    // A re-check also says how the class did on what it re-checked, against the
+    // paper it follows. Same teacher only; a source that is gone (deleted, or not
+    // theirs) simply leaves the block out.
+    let retest: Record<string, unknown> | undefined;
+    if (evaluation.retestOfId) {
+      const source = await ownedEvaluation(evaluation.retestOfId, req.user!.id);
+      if (source) {
+        const comparison = compareRetest(
+          await markedAttemptRows(source.id),
+          marked,
+          evaluation.objectiveIds,
+        );
+        retest = {
+          sourceId: source.id,
+          sourceTitle: source.title,
+          sourceTitleAr: source.titleAr,
+          audience: "class",
+          ...comparison,
+          objectives: comparison.objectives.map(c => ({
+            ...c,
+            title: byId.get(c.objectiveId)?.description ?? getObjectiveById(c.objectiveId)?.description ?? "",
+            titleAr:
+              byId.get(c.objectiveId)?.descriptionAr
+              || getObjectiveById(c.objectiveId)?.descriptionAr
+              || getObjectiveById(c.objectiveId)?.description
+              || "",
+          })),
+        };
+      }
+    }
+
     res.json({
+      ...(retest ? { retest } : {}),
       insights: {
         ...insights,
         objectiveScores: insights.objectiveScores.map(o => ({
@@ -2777,6 +2843,126 @@ router.get("/evaluations/:id/insights", async (req: AuthenticatedRequest, res) =
   } catch (err) {
     logger.error({ err }, "class insights failed");
     res.status(500).json({ error: "Failed to load class insights" });
+  }
+});
+
+/**
+ * «اختبار قصير للتحقق»: a draft evaluation that re-checks what a class missed on
+ * this one. Closes the loop `recommend.ts` leaves open with its `reassess` step —
+ * the gap gets taught and, until now, nothing checked whether the teaching worked.
+ *
+ * It creates the draft and nothing else. The app then calls `/generate` (which can
+ * outlast its 45 s timeout, and which a failed attempt leaves retryable), the
+ * teacher reads the questions, and publishes through the ordinary path. Nothing is
+ * published, shared or sent from here.
+ *
+ * The audience is the whole class: no `evaluation_assignments` rows are written.
+ * Only students below the line is a separate, later step (it needs a writer for
+ * those rows, which this route deliberately does not bring back).
+ *
+ * Idempotent: a draft re-check of this paper for the same objectives is returned
+ * instead of a second one, so a double tap makes one paper. The source row is
+ * locked for the check-and-insert, or two taps could both find nothing.
+ */
+router.post("/evaluations/:id/retest", async (req: AuthenticatedRequest, res) => {
+  try {
+    const source = await ownedEvaluation(req.params["id"] as string, req.user!.id);
+    if (!source || source.archivedAt) {
+      res.status(404).json({ error: "Evaluation not found" });
+      return;
+    }
+    if (source.status === "draft") {
+      res.status(409).json({
+        error: "Only an exam students have sat can be re-checked",
+        code: "source_not_sat",
+      });
+      return;
+    }
+
+    const audience = req.body?.audience ?? "class";
+    if (audience !== "class") {
+      res.status(400).json({ error: "audience must be \"class\"", code: "audience_not_supported" });
+      return;
+    }
+
+    const rawCount = req.body?.count;
+    const count = rawCount === undefined || rawCount === null ? RETEST_DEFAULT_COUNT : Number(rawCount);
+    if (!Number.isInteger(count) || count < 1 || count > RETEST_MAX_COUNT) {
+      res.status(400).json({ error: `Question count must be between 1 and ${RETEST_MAX_COUNT}` });
+      return;
+    }
+
+    const requested: string[] | undefined = Array.isArray(req.body?.objectiveIds)
+      ? req.body.objectiveIds.filter((id: unknown): id is string => typeof id === "string")
+      : undefined;
+
+    // The class's gaps, from papers the teacher has finished marking — the figures
+    // the teacher is looking at when they tap the button.
+    const insights = aggregateClass(finishedAttempts(await markedAttemptRows(source.id)));
+    if (insights.studentCount === 0) {
+      res.status(409).json({ error: "No marked papers to re-check yet", code: "no_marked_papers" });
+      return;
+    }
+    const chosen = chooseRetestObjectives(insights.gaps, source.objectiveIds, requested);
+    if (!chosen.ok) {
+      res.status(chosen.code === "no_gaps" ? 409 : 400).json({ error: chosen.error, code: chosen.code });
+      return;
+    }
+
+    const types = retestTypes(source.gradeId);
+    if (types.length === 0) {
+      res.status(409).json({ error: "No self-marking question type fits this grade", code: "no_self_marking_types" });
+      return;
+    }
+
+    const result = await db.transaction(async tx => {
+      await tx.select({ id: evaluations.id }).from(evaluations).where(eq(evaluations.id, source.id)).for("update");
+
+      const drafts = await tx
+        .select()
+        .from(evaluations)
+        .where(
+          and(
+            eq(evaluations.retestOfId, source.id),
+            eq(evaluations.teacherId, req.user!.id),
+            eq(evaluations.status, "draft"),
+            isNull(evaluations.archivedAt),
+          ),
+        );
+      const existing = drafts.find(d => sameObjectives(d.objectiveIds, chosen.objectiveIds));
+      if (existing) return { evaluation: existing, created: false };
+
+      const [row] = await tx
+        .insert(evaluations)
+        .values({
+          teacherId: req.user!.id,
+          title: source.title ? `${RETEST_TITLE_EN} — ${source.title}` : RETEST_TITLE_EN,
+          titleAr: source.titleAr ? `${RETEST_TITLE_AR} — ${source.titleAr}` : RETEST_TITLE_AR,
+          classGroupId: source.classGroupId,
+          gradeId: source.gradeId,
+          subjectId: source.subjectId,
+          bookId: source.bookId,
+          unitId: source.unitId,
+          lessonId: source.lessonId,
+          objectiveIds: chosen.objectiveIds,
+          // Same difficulty for every re-check, so a result is not decided by an easier paper.
+          difficulty: "standard",
+          targetQuestionCount: count,
+          assessmentTypes: types,
+          language: source.language,
+          levelScaleId: source.levelScaleId,
+          // The point of a re-check is to know straight away; also switches results on at publish.
+          instantFeedback: true,
+          retestOfId: source.id,
+        })
+        .returning();
+      return { evaluation: row, created: true };
+    });
+
+    res.status(result.created ? 201 : 200).json({ evaluation: result.evaluation, created: result.created });
+  } catch (err) {
+    logger.error({ err }, "create retest failed");
+    res.status(500).json({ error: "Failed to create the re-check" });
   }
 });
 
