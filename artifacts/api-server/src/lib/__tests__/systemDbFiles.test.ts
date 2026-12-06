@@ -42,6 +42,7 @@ const ALLOWED: Record<string, string> = {
   "lib/joinRequestNotify.ts": "the joining student's request pushes the class's teacher — the class row and the device tokens are the teacher's, which the student cannot see",
   "lib/schoolOversight.ts": "a school manager reads the counts, classes and published work of the teachers of the school they manage now — other teachers' rows (evaluations, class_groups are protected); every export checks membership first",
   "lib/schoolJoinNotify.ts": "the teacher asking to join a school pushes that school's managers — the managers' device tokens are theirs, which the teacher cannot see",
+  "lib/schoolReviewNotify.ts": "a teacher sending work to the school's manager pushes the managers, and a manager's note pushes the teacher — the recipients' device tokens are theirs, which the sender cannot see",
   "lib/reviewSources.ts": "a school review copies a teacher's own exam, homework, material, resource or plan, and checks if it changed — the originals are other users' rows, which row-level security hides; callers decide membership first",
   "lib/adminNotify.ts": "notifies every system admin from a public, unauthenticated request",
   "lib/emailSuppression.ts": "the unsubscribe link has no user, and a mail is checked against the list on behalf of whoever caused it (a child's sign-up mails their parent); the table has no app-role grant",

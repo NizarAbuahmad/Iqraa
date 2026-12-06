@@ -19,6 +19,10 @@ const SCREEN_ROUTES: Record<string, string> = {
   'artifact-reports': '/admin/artifact-reports',
   // A teacher asked to join the school this account manages (api-server lib/schoolJoinNotify.ts).
   'school-join-requests': '/manage-school',
+  // A teacher sent work to the school's manager (api-server lib/schoolReviewNotify.ts).
+  'school-reviews': '/manage-school/reviews',
+  // The school's manager wrote on, or approved, a teacher's work.
+  'manager-notes': '/manager-notes',
   // Someone joined the waitlist on iqrra.com (lib/adminNotify.ts).
   'admin-signups': '/admin/signups',
   // A teacher released an exam's results (lib/resultsReleaseNotify.ts).

@@ -15,7 +15,8 @@ import { pushWithin } from "../lib/pushWithin.js";
 import { notifyManagersOfJoinRequest } from "../lib/schoolJoinNotify.js";
 import { normalizeSchoolCode } from "../lib/schoolCode.js";
 import { parsePeriod, periodWindow, type PeriodWindow } from "../lib/schoolPeriod.js";
-import { addComment, approve, getReview, listForSchool, listMine, openForReview, parseReviewStatus, sendForReview } from "../lib/schoolReviews.js";
+import { addComment, approve, getReview, listForSchool, listMine, openForReview, parseReviewStatus, pendingCount, sendForReview } from "../lib/schoolReviews.js";
+import { notifyManagersOfReview, notifyTeacherOfFeedback } from "../lib/schoolReviewNotify.js";
 import { schoolActivity, teacherOverview } from "../lib/schoolOversight.js";
 import { SchoolRuleError, type Tx, ensureJoinCode, lockSchool, managerCount, rotateJoinCode, setTeacherSchool, isManagerOf } from "../lib/schoolMembership.js";
 
@@ -53,7 +54,7 @@ router.get("/school/me", async (req: AuthenticatedRequest, res) => {
       ? await db.select({ id: schools.id, name: schools.name }).from(schools).where(eq(schools.id, me.schoolId)).limit(1)
       : [];
     const staff = await db.select({ schoolId: schoolStaff.schoolId }).from(schoolStaff).where(eq(schoolStaff.userId, uid));
-    // What waits for a manager — join requests now; reviews come with PR 3. Null for everyone else.
+    // What waits for a manager — join requests, and teacher-sent reviews nobody has touched. Null for everyone else.
     const managesNow = school ? await isManagerOf(uid, school.id) : false;
     const [w] = managesNow
       ? await db.select({ n: sql<number>`count(*)::int` }).from(schoolJoinRequests).where(eq(schoolJoinRequests.schoolId, school!.id))
@@ -62,7 +63,7 @@ router.get("/school/me", async (req: AuthenticatedRequest, res) => {
       school: school ?? null,
       pending: await pendingOf(uid),
       managesSchoolIds: staff.map(s => s.schoolId),
-      waiting: managesNow ? { joinRequests: w?.n ?? 0 } : null,
+      waiting: managesNow ? { joinRequests: w?.n ?? 0, pendingReviews: await pendingCount(school!.id) } : null,
     });
   } catch (err) {
     refuse(res, err, "school me failed");
@@ -74,6 +75,7 @@ router.post("/school/reviews", async (req: AuthenticatedRequest, res) => {
   try {
     const b = (req.body ?? {}) as Record<string, unknown>;
     const out = await sendForReview(req.user!.id, { kind: b["kind"], sourceId: b["sourceId"], note: b["note"] });
+    if (out.created) await pushWithin("school review push", () => notifyManagersOfReview({ reviewId: out.review.id }));
     res.status(out.created ? 201 : 200).json(out);
   } catch (err) {
     refuse(res, err, "send for review failed");
@@ -105,6 +107,7 @@ router.post("/school/reviews/:id/comments", async (req: AuthenticatedRequest, re
   try {
     const out = await addComment(req.user!.id, uuidParam(req, "id"), (req.body as { body?: unknown } | undefined)?.body);
     if (!out) throw new SchoolRuleError(404, "Not found");
+    if (out.side === "manager") await pushWithin("school review feedback push", () => notifyTeacherOfFeedback({ reviewId: out.review.id, kind: "comment" }));
     res.status(201).json({ comment: out.comment, review: out.review });
   } catch (err) {
     refuse(res, err, "review comment failed");
@@ -143,6 +146,7 @@ router.post("/school/reviews/:id/approve", async (req: AuthenticatedRequest, res
   try {
     const out = await approve(req.user!.id, uuidParam(req, "id"));
     if (!out) throw new SchoolRuleError(404, "Not found");
+    if (out.changed) await pushWithin("school review feedback push", () => notifyTeacherOfFeedback({ reviewId: out.review.id, kind: "approved" }));
     res.json({ review: out.review });
   } catch (err) {
     refuse(res, err, "approve review failed");
