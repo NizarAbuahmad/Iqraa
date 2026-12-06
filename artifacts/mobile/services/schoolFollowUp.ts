@@ -70,3 +70,9 @@ export function schoolWaitingLine(w: SchoolWaiting | null | undefined, lang: 'ar
     : [reviews > 0 ? `${reviews} to review` : '', requests > 0 ? `${requests} ${requests === 1 ? 'request' : 'requests'} to join` : ''];
   return `${lang === 'ar' ? 'مدرستي' : 'My school'}: ${parts.filter(Boolean).join(' · ')}`;
 }
+
+/** The sidebar badge: what waits on the manager, join requests and reviews together. */
+export function schoolWaitingTotal(w: SchoolWaiting | null | undefined): number {
+  const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0);
+  return n(w?.joinRequests) + n(w?.pendingReviews);
+}

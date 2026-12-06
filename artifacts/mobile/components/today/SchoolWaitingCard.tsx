@@ -1,7 +1,7 @@
 /**
  * Today's «مدرستي» card for a school's manager — only while something waits for them
- * (spec 2026-12-04-school-manager-design.md §3 "Entry"). In PR 2 that is join requests;
- * PR 3 adds reviews to the same line (services/schoolFollowUp.ts). A teacher who does
+ * (spec 2026-12-04-school-manager-design.md §3 "Entry"). It waits on join requests and
+ * on reviews, one line for both (services/schoolFollowUp.ts). A teacher who does
  * not manage, or a manager with nothing waiting, sees nothing. Shared by the phone's
  * Today (PhoneToday) and the desktop workspace; it reads /school/me itself.
  */

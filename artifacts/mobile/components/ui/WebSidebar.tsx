@@ -11,7 +11,7 @@ import { useTourTarget } from '@/components/tour/TourTarget';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/context/AuthContext';
 import { getMySchool, MY_SCHOOL_QUERY_KEY } from '@/services/school';
-import { schoolWaitingLine } from '@/services/schoolFollowUp';
+import { schoolWaitingLine, schoolWaitingTotal } from '@/services/schoolFollowUp';
 import { ICON } from '@/constants/icons';
 import { isTabActive, tabHref } from '@/services/tabRoute';
 import type { TabEntry } from '@/app/(tabs)/_layout';
@@ -70,7 +70,7 @@ function ManageSchoolLink({ active }: { active: boolean }) {
   const { user } = useAuth();
   const { data } = useQuery({ queryKey: MY_SCHOOL_QUERY_KEY, queryFn: getMySchool, enabled: user?.role === 'teacher', staleTime: 60_000, refetchOnMount: 'always' });
   if (!data?.school || !data.managesSchoolIds.includes(data.school.id)) return null;
-  const waiting = data.waiting?.joinRequests ?? 0;
+  const waiting = schoolWaitingTotal(data.waiting);
   const waitingLine = schoolWaitingLine(data.waiting, lang === 'ar' ? 'ar' : 'en');
   return (
     <Pressable onPress={() => router.push('/manage-school' as never)} accessibilityRole="link" accessibilityLabel={waitingLine ? `${t('manageSchoolTitle')} — ${waitingLine}` : t('manageSchoolTitle')}

@@ -1,19 +1,24 @@
 /**
  * One teacher, as their school's manager sees them (spec 2026-12-04-school-manager-design.md
- * §3.3): counts, classes (no students), and the live list of what reached students. The
- * rows do not open yet — opening freezes a copy for a review, which is PR 3.
+ * §3.3): counts, classes (no students), the live list of what reached students, and this
+ * teacher's reviews. A published row opens a frozen copy for review (openPublished); the
+ * reviews list is history, not a ranking.
  */
 import React, { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
-import { getTeacherOverview, type PublishedItem, type TeacherOverview } from '@/services/school';
+import { getTeacherOverview, listSchoolReviews, openPublished, type PublishedItem, type ReviewStatus, type ReviewSummary, type TeacherOverview } from '@/services/school';
+import { reviewKindLabel, reviewKindOfPublished, reviewStatusLabel } from '@/services/schoolReviewView';
 import { SCHOOL_PERIODS, periodLabel } from '@/services/schoolFollowUp';
 import { schoolErrorMessage } from '@/services/schoolErrors';
 import { gradeLabel, subjectLabel } from '@/services/classSubjects';
 import { dateLocale } from '@/services/dateLabels';
 import { SegmentedControl } from '@/components/generator/SegmentedControl';
 import { Chip, CountsBlock, ListCard, ManagerPage, useManagerText } from '@/components/school/ManagerPage';
+import { PressableScale } from '@/components/ui/PressableScale';
+import { ICON } from '@/constants/icons';
 import { SPACE } from '@/constants/theme';
 
 const KIND_AR: Record<PublishedItem['kind'], string> = { exam: 'امتحان', homework: 'واجب', material: 'مادة مشاركة مع الطلاب', resource: 'مورد للصف' };
@@ -27,12 +32,48 @@ export default function SchoolTeacherScreen() {
 
 function Teacher({ schoolId, teacherId }: { schoolId: string; teacherId: string }) {
   const colors = useColors();
-  const { ar, lang, row, body, caption, heading } = useManagerText();
+  const { ar, lang, isRTL, row, body, caption, heading } = useManagerText();
   const [periodIdx, setPeriodIdx] = useState(0);
   const [data, setData] = useState<TeacherOverview | null>(null);
   const [error, setError] = useState('');
+  const [reviews, setReviews] = useState<ReviewSummary[] | null>(null);
+  const [reviewsError, setReviewsError] = useState('');
+  const [openError, setOpenError] = useState('');
+  const opening = useRef(false);
   const period = SCHOOL_PERIODS[periodIdx]!;
   const seq = useRef(0);
+  const reviewSeq = useRef(0);
+
+  // This teacher's reviews, every status, newest first; filtered here because the list
+  // endpoint has no teacher filter.
+  const loadReviews = useCallback(() => {
+    const mine = ++reviewSeq.current;
+    setReviewsError('');
+    const statuses: ReviewStatus[] = ['pending', 'commented', 'approved'];
+    Promise.all(statuses.map(s => listSchoolReviews(schoolId, s))).then(
+      all => {
+        if (mine !== reviewSeq.current) return;
+        const list = all.flatMap(r => r.items).filter(r => r.teacherId === teacherId);
+        list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+        setReviews(list);
+      },
+      e => { if (mine === reviewSeq.current) setReviewsError(schoolErrorMessage(e, lang)); },
+    );
+  }, [schoolId, teacherId, lang]);
+
+  const openItem = async (p: PublishedItem) => {
+    if (opening.current) return;
+    opening.current = true;
+    setOpenError('');
+    try {
+      const r = await openPublished(schoolId, teacherId, reviewKindOfPublished(p.kind), p.id);
+      router.push(`/manage-school/reviews/${r.review.id}` as never);
+    } catch (e) {
+      setOpenError(schoolErrorMessage(e, lang));
+    } finally {
+      opening.current = false;
+    }
+  };
 
   const load = useCallback(() => {
     const mine = ++seq.current;
@@ -44,6 +85,7 @@ function Teacher({ schoolId, teacherId }: { schoolId: string; teacherId: string 
     );
   }, [schoolId, teacherId, period, lang]);
   useFocusEffect(useCallback(() => { load(); return () => { seq.current++; }; }, [load]));
+  useFocusEffect(useCallback(() => { loadReviews(); return () => { reviewSeq.current++; }; }, [loadReviews]));
 
   const day = (iso: string) => new Date(iso).toLocaleDateString(dateLocale(lang), { day: 'numeric', month: 'long', timeZone: 'Asia/Amman' });
   const nameOf = (t: { firstName: string; lastName: string }) => `${t.firstName} ${t.lastName}`.trim();
@@ -89,18 +131,49 @@ function Teacher({ schoolId, teacherId }: { schoolId: string; teacherId: string 
       <View style={{ gap: SPACE.md }}>
         <Text style={heading}>{ar ? 'ما وصل إلى الطلاب' : 'What reached students'}</Text>
         <Text style={caption}>{ar ? 'آخر ما وصل إلى الطلاب (لا يتأثر باختيار الفترة)' : 'Latest to reach students (not affected by the period)'}</Text>
+        {!!openError && <Text accessibilityRole="alert" style={[body, { color: colors.destructive }]}>{openError}</Text>}
         {data.published.length === 0 ? <Text style={caption}>{ar ? 'لا شيء بعد.' : 'Nothing yet.'}</Text> : (
           <ListCard rows={data.published.map(p => {
             const detail = [(ar ? KIND_AR : KIND_EN)[p.kind], p.className, p.subjectId ? subjectLabel(p.subjectId, lang) : ''].filter(Boolean).join(' · ');
             return (
-              <View key={`${p.kind}:${p.id}`} accessible accessibilityLabel={`${p.title}. ${detail}. ${day(p.at)}`}
-                style={{ flexDirection: row, gap: SPACE.sm, alignItems: 'center' }}>
+              <PressableScale key={`${p.kind}:${p.id}`} accessibilityRole="button"
+                accessibilityLabel={`${p.title}. ${detail}. ${day(p.at)}. ${ar ? 'اضغط لعرض النسخة' : 'Tap to view the copy'}`}
+                onPress={() => { void openItem(p); }}
+                style={{ flexDirection: row, gap: SPACE.sm, alignItems: 'center', minHeight: 44 }}>
                 <View style={{ flex: 1, gap: SPACE.xxs }}>
                   <Text numberOfLines={2} style={body}>{p.title}</Text>
                   <Text style={caption}>{detail}</Text>
                 </View>
                 <Text style={caption}>{day(p.at)}</Text>
-              </View>
+                <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={ICON.md} color={colors.mutedForeground} />
+              </PressableScale>
+            );
+          })} />
+        )}
+      </View>
+      <View style={{ gap: SPACE.md }}>
+        <Text style={heading}>{ar ? 'المراجعات' : 'Reviews'}</Text>
+        {!!reviewsError && (
+          <View style={{ gap: SPACE.sm, alignItems: 'flex-start' }}>
+            <Text style={[body, { color: colors.destructive }]}>{reviewsError}</Text>
+            <Chip label={ar ? 'إعادة المحاولة' : 'Try again'} color={colors.primary} onPress={loadReviews} />
+          </View>
+        )}
+        {!reviews && !reviewsError && <ActivityIndicator color={colors.primary} />}
+        {reviews && reviews.length === 0 && <Text style={caption}>{ar ? 'لا مراجعات بعد.' : 'No reviews yet.'}</Text>}
+        {reviews && reviews.length > 0 && (
+          <ListCard rows={reviews.map(r => {
+            const line = [reviewKindLabel(r.sourceKind, lang), reviewStatusLabel(r.status, lang), day(r.createdAt)].join(' · ');
+            return (
+              <PressableScale key={r.id} accessibilityRole="button" accessibilityLabel={`${r.title}. ${line}`}
+                onPress={() => router.push(`/manage-school/reviews/${r.id}` as never)}
+                style={{ flexDirection: row, gap: SPACE.sm, alignItems: 'center', minHeight: 44 }}>
+                <View style={{ flex: 1, gap: SPACE.xxs }}>
+                  <Text numberOfLines={2} style={body}>{r.title}</Text>
+                  <Text style={caption}>{line}</Text>
+                </View>
+                <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={ICON.md} color={colors.mutedForeground} />
+              </PressableScale>
             );
           })} />
         )}

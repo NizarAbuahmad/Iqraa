@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { activityLine, isIdle, periodLabel, schoolWaitingLine, type ActivityCounts } from '../schoolFollowUp.ts';
+import { activityLine, isIdle, periodLabel, schoolWaitingLine, schoolWaitingTotal, type ActivityCounts } from '../schoolFollowUp.ts';
 
 const c = (p: Partial<ActivityCounts>): ActivityCounts => ({
   examsPublished: 0, homeworkPosted: 0, materialsShared: 0, classResources: 0, teachingPlans: 0, minutes: 0, ...p,
@@ -48,4 +48,13 @@ it('schoolWaitingLine names reviews, requests, both, or nothing', () => {
   assert.equal(schoolWaitingLine({ joinRequests: 0, pendingReviews: 2 }, 'en'), 'My school: 2 to review');
   assert.equal(schoolWaitingLine({ joinRequests: 1, pendingReviews: 2 }, 'en'), 'My school: 2 to review · 1 request to join');
   assert.equal(schoolWaitingLine({ joinRequests: 0, pendingReviews: 0 }, 'en'), null);
+});
+
+it('schoolWaitingTotal adds requests and reviews and tolerates missing data', () => {
+  assert.equal(schoolWaitingTotal(null), 0);
+  assert.equal(schoolWaitingTotal(undefined), 0);
+  assert.equal(schoolWaitingTotal({ joinRequests: 2, pendingReviews: 3 }), 5);
+  assert.equal(schoolWaitingTotal({ joinRequests: 0, pendingReviews: 4 }), 4);
+  assert.equal(schoolWaitingTotal({ joinRequests: 2 } as never), 2);
+  assert.equal(schoolWaitingTotal({} as never), 0);
 });
