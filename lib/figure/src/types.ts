@@ -17,5 +17,27 @@ export type VectorsFigure = {
   components?: boolean;
 };
 
+/** A figure drawn on the coordinate plane — the ones `layoutFigure` lays out. */
+export type CoordinateFigure = FunctionGraph | VectorsFigure;
+
+/**
+ * An arc between two adjacent rays, counter-clockwise from `from` to `to` (indices into `rays`).
+ * Exactly one mark: a given measure («٣٠°»), a linear expression in x («(3x+5)°»),
+ * an unknown (printed only as its letter or «؟») or the right-angle square.
+ */
+export type AngleArc = { from: number; to: number; given?: number; expr?: string; unknown?: string; right?: true };
+
+/**
+ * Rays from one vertex, drawn to scale. `deg` is a direction in whole degrees counter-clockwise from the
+ * right (0–359); two opposite rays are a straight line. The picture is to scale, so a measure can be
+ * approximated by eye or protractor — the gate stops it being *printed*, not being measured.
+ */
+export type AnglesFigure = {
+  kind: 'angles';
+  vertex?: string;
+  rays: { deg: number; label?: string }[];
+  arcs: AngleArc[];
+};
+
 /** Open on purpose: `resolveFigure` returns null for a kind this build does not know. */
-export type Figure = FunctionGraph | VectorsFigure;
+export type Figure = CoordinateFigure | AnglesFigure;

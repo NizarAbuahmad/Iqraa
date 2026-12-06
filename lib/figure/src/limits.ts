@@ -1,0 +1,28 @@
+export const FIGURE_LIMITS = {
+  maxFunctions: 3,
+  maxExprChars: 60,
+  maxPoints: 4,
+  maxVectors: 5,
+  maxXWidth: 40,
+  maxXAbs: 50,
+  maxYHeight: 200,
+  maxYAbs: 1000,
+  maxCoord: 12,
+  maxBytes: 1500,
+  samples: 200,
+  minFiniteShare: 0.8,
+  /** Narrower than this a domain has no readable grid and no visible curve. */
+  minXWidth: 0.5,
+  minYHeight: 0.1,
+  /** A sample this large cannot be laid out or labelled; the figure is refused. */
+  maxSampleAbs: 1e9,
+  /** Angles: rays from one vertex. */
+  minRays: 2,
+  maxRays: 4,
+  maxArcs: 4,
+  /** Closer than this two rays and the arc between them have no readable room for a letter. */
+  minRaySep: 15,
+  /** An expression `ax+b`: the coefficient and the constant. */
+  maxCoefficient: 9,
+  maxConstant: 180,
+} as const;
