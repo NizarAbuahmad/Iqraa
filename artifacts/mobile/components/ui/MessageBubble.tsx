@@ -24,6 +24,7 @@ interface Colors {
   card: string;
   cardForeground: string;
   border: string;
+  controlBorder: string;
   mutedForeground: string;
   secondary: string;
 }
@@ -105,7 +106,7 @@ function ReactionChips({
             styles.chip,
             {
               backgroundColor: r.mine ? colors.secondary : colors.card,
-              borderColor: r.mine ? colors.primary : colors.border,
+              borderColor: r.mine ? colors.primary : colors.controlBorder,
             },
           ]}
         >

@@ -85,7 +85,7 @@ function Segmented<T extends string>({ options, value, onChange, colors, isRTL }
             onPress={() => { onChange(o.value); Haptics.selectionAsync(); }}
             style={[styles.pill, {
               backgroundColor: active ? ACCENT : colors.card,
-              borderColor: active ? ACCENT : colors.border,
+              borderColor: active ? ACCENT : colors.controlBorder,
               borderRadius: colors.radius,
             }]}
           >
@@ -603,7 +603,7 @@ export default function ParentMessageScreen() {
                     onPress={() => { setKind(k); Haptics.selectionAsync(); }}
                     style={[styles.pill, {
                       backgroundColor: active ? ACCENT : colors.card,
-                      borderColor: active ? ACCENT : colors.border,
+                      borderColor: active ? ACCENT : colors.controlBorder,
                       borderRadius: colors.radius,
                       flexDirection: isRTL ? 'row-reverse' : 'row',
                     }]}
@@ -649,7 +649,7 @@ export default function ParentMessageScreen() {
                       aria-checked={active}
                       style={[styles.pill, {
                         backgroundColor: active ? ACCENT : colors.card,
-                        borderColor: active ? ACCENT : colors.border,
+                        borderColor: active ? ACCENT : colors.controlBorder,
                         borderRadius: colors.radius,
                       }]}
                     >

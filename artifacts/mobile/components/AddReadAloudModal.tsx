@@ -206,7 +206,7 @@ export function AddReadAloudModal({
                       style={[
                         styles.choice,
                         {
-                          borderColor: objectiveId === id ? ACCENT : colors.border,
+                          borderColor: objectiveId === id ? ACCENT : colors.controlBorder,
                           backgroundColor: objectiveId === id ? palette.selected : colors.card,
                           flexDirection: isRTL ? 'row-reverse' : 'row',
                         },
@@ -241,7 +241,7 @@ export function AddReadAloudModal({
                     style={[
                       styles.choice,
                       {
-                        borderColor: competency === c.key ? ACCENT : colors.border,
+                        borderColor: competency === c.key ? ACCENT : colors.controlBorder,
                         backgroundColor: competency === c.key ? palette.selected : colors.card,
                         flexDirection: isRTL ? 'row-reverse' : 'row',
                       },

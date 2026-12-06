@@ -303,7 +303,7 @@ export default function SchoolScreen() {
                   }}
                   style={[
                     styles.chip,
-                    { backgroundColor: on ? ACCENT : colors.card, borderColor: on ? ACCENT : colors.border },
+                    { backgroundColor: on ? ACCENT : colors.card, borderColor: on ? ACCENT : colors.controlBorder },
                   ]}
                 >
                   <Text style={{ color: on ? '#fff' : colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 14 }}>
@@ -469,7 +469,7 @@ export default function SchoolScreen() {
           {child?.schedule.days.map(day => (
             <View
               key={day.dayOfWeek}
-              style={[styles.dayCard, { backgroundColor: colors.card, borderColor: day.dayOfWeek === today ? ACCENT : colors.border, borderRadius: colors.radius }]}
+              style={[styles.dayCard, { backgroundColor: colors.card, borderColor: day.dayOfWeek === today ? ACCENT : colors.controlBorder, borderRadius: colors.radius }]}
             >
               <View style={{ flexDirection: rowDir, alignItems: 'center', gap: 8 }}>
                 <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.bodyLg, textAlign: align }}>

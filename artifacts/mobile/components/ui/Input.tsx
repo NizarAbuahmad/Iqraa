@@ -22,7 +22,7 @@ export function Input({
   const colors = useColors();
   const [focused, setFocused] = useState(false);
 
-  const borderColor = error ? colors.destructive : focused ? colors.primary : colors.border;
+  const borderColor = error ? colors.destructive : focused ? colors.primary : colors.controlBorder;
 
   return (
     <View style={styles.container}>

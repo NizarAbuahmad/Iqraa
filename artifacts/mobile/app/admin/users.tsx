@@ -221,7 +221,7 @@ export default function AdminUsersScreen() {
             />
             <Pressable
               onPress={() => setOnlySuspended(v => !v)}
-              style={[styles.chip, { borderRadius: colors.radius, backgroundColor: onlySuspended ? ACCENT : colors.card, borderColor: onlySuspended ? ACCENT : colors.border }]}
+              style={[styles.chip, { borderRadius: colors.radius, backgroundColor: onlySuspended ? ACCENT : colors.card, borderColor: onlySuspended ? ACCENT : colors.controlBorder }]}
             >
               <Text style={{ color: onlySuspended ? '#fff' : colors.mutedForeground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 13 }}>
                 {ar ? 'المحظورون فقط' : 'Blocked only'}
