@@ -21,16 +21,17 @@ math answer keys (`artifacts/math-verifier`), RTL/Arabic-first UX.
 
 Checked 2026-10-22:
 
-- **Web** `iqraa-web` (Cloudflare Pages): commit `039689f` (#1623, design-token fixes), deployed by Deploy run
-  1083 on 2026-12-06. **API** `iqraa-api` (Cloud Run, europe-west1, project `iqraa-auth-507315`): commit
-  `6262c84` (#1619, the gallery-walk activity), Deploy run 1079 on 2026-12-06. Runs 1080–1083 shipped the web
-  only, and the verifier last shipped in 1073 (`3c47a55`, #1609). Read from the runs' job lists; not read from
+- **Web** `iqraa-web` (Cloudflare Pages): commit `7130952` (#1625, the Iqrra palette), deployed by Deploy run
+  1084 on 2026-12-06; run 1085 (`3c58c58`, #1627) was queued when this was written. **API** `iqraa-api`
+  (Cloud Run, europe-west1, project `iqraa-auth-507315`): commit `6262c84` (#1619, the gallery-walk activity),
+  Deploy run 1079 on 2026-12-06. Runs 1080–1084 shipped the web only, and the verifier last shipped in 1073
+  (`3c47a55`, #1609). The web changes several times a day; the Deploy workflow's run list is the live answer. Read from the runs' job lists; not read from
   `/api/healthz/version` by hand, `app.iqrra.com` was not loaded to see the served commit, and the revision
   name and traffic split were not read. The web had stopped deploying: runs 1068 (#1597) and 1069 failed
   («Pages only supports files up to 25 MiB in size»). #1609 split the ready-made sheets out of the entry
   bundle (25.05 → 21.8 MiB), and `scripts/check-web-bundle-size.mjs` now fails a PR whose build has a file
   over 23 MiB. #1620 keeps the web export's Arabic as UTF-8 instead of `\u06xx` escapes (`metro.config.js`):
-  the entry went from 21.99 to 14.99 MiB in run 1080 and was 15.00 MiB in run 1083 («The web bundle keeps
+  the entry went from 21.99 to 14.99 MiB in run 1080 and was 15.00 MiB in run 1084 («The web bundle keeps
   Arabic as UTF-8» in the log).
 - **Site assistant «اسأل إقرأ»** (checked 2026-10-26 by command): `POST /api/site/ask` is live
   and the widget is on `www.iqrra.com` (`Site_Iqra`). The three starter questions are answered from
