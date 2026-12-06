@@ -18,7 +18,7 @@ import assert from "node:assert/strict";
 
 import { activityPromptAr, activityPromptEn } from "../prompts.ts";
 
-const FORMATS = ["individual", "group", "discussion", "hands-on", "game", "debate", "role-play", "presentation", "peer-teaching", "think-pair-share"] as const;
+const FORMATS = ["individual", "group", "discussion", "hands-on", "game", "debate", "role-play", "presentation", "peer-teaching", "think-pair-share", "press-conference"] as const;
 
 const baseBody = {
   subject: "الرياضيات",
@@ -154,6 +154,13 @@ describe("each format's clause names what that format requires", () => {
     const en = activityPromptEn({ ...baseBody, activityType: "think-pair-share" });
     for (const re of [/ثلاث دورات/, /قبل أي كلام/, /إجابة \*\*واحدة\*\*/, /يُسحب فيه اسم/, /ممنوع: الادعاء القابل للجدل والتصويت/]) assert.match(ar, re);
     for (const re of [/THINK-PAIR-SHARE/, /three cycles/, /before anyone talks/, /\*\*one\*\* answer/, /drawn at random/, /Forbidden: a contestable claim and votes/]) assert.match(en, re);
+  });
+
+  it("press-conference demands two experts, a three-rung ladder with a follow-up from the answer, and a report the expert signs", () => {
+    const ar = activityPromptAr({ ...baseBody, activityType: "press-conference" });
+    const en = activityPromptEn({ ...baseBody, activityType: "press-conference" });
+    for (const re of [/مؤتمر صحفي/, /خبيران وثلاثة صحفيين/, /سؤال \*\*متابعة\*\*/, /ولا يقرأ بطاقته/, /يوقّعه الخبير/, /ممنوع: أن يلقي الخبير كلمة متصلة/]) assert.match(ar, re);
+    for (const re of [/PRESS CONFERENCE/, /two experts and three reporters/, /\*\*follow-up\*\*/, /does not read the card/, /the expert signs/, /Forbidden: the expert giving a continuous talk/]) assert.match(en, re);
   });
 
   it("warm-up forbids teaching the new content", () => {
