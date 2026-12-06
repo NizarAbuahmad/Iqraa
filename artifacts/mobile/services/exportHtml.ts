@@ -29,6 +29,8 @@ import { dateLocale } from './dateLabels.ts';
 import { quizBlockPoints, quizBlocks, quizInstructions, quizMarkRows, quizMarksTotal, quizStudentFields, quizTypeLabel } from './quizPaper.ts';
 import { isolateForeignRuns, normalizeExponents } from './mathRender.ts';
 import { esc, escAttr, escLines } from './htmlEscape.ts';
+import { figureSvg, type FigureMode } from '@workspace/figure';
+import { questionFigureOf } from './questionFigure.ts';
 import { PDF_LOCKUP_WIDTH, brandLockupSvg } from './brandLockup.ts';
 import { labQrSvg } from './labQr.ts';
 import { printStyleCss, type PrintStyle } from './printStyle.ts';
@@ -215,6 +217,9 @@ function htmlBase(
     .q-fig { margin: 6px 0 4px; text-align: center; break-inside: avoid; }
     .q-fig img { max-width: 75%; max-height: 62mm; object-fit: contain; }
     .q-fig figcaption { font-size: 10.5px; color: #6b7280; margin-top: 3px; }
+    /* A built-in drawing: one unbreakable block, never wider than the card. */
+    .q-vis { margin: 6px 0 4px; text-align: center; break-inside: avoid; }
+    .q-vis svg { max-width: 70%; height: auto; }
     /* A numbered blank in a half-solved question, ruled across the card. */
     .q-blank { display: flex; flex-direction: row; gap: 6px; align-items: flex-end; height: 24px; }
     .q-option {
@@ -549,6 +554,19 @@ function questionFigureHTML(figure: WorksheetOutput['sections'][number]['questio
 }
 
 /**
+ * The built-in drawing a question carries (`visual`: number line, ten frame,
+ * hundred chart, fact triangle), as inline SVG. The paper a child sits prints the
+ * `'question'` view, which leaves the blank empty; only the teacher's key prints the
+ * `'answer'` view. The visual is gated again here: the exports read the stored
+ * question, so a stored one that no longer passes prints nothing rather than a guess.
+ */
+function questionVisualHTML(visual: unknown, mode: FigureMode, isAr: boolean): string {
+  const figure = questionFigureOf(visual);
+  if (!figure) return '';
+  return `<div class="q-vis">${figureSvg(figure, { lang: isAr ? 'ar' : 'en', mode, width: 360 })}</div>`;
+}
+
+/**
  * A worksheet question's text, its blank lines drawn as full-width lines to
  * write on. «3) __________» is ten underscores — too short for one step of
  * working on paper. The newline on either side of a blank goes with it: the
@@ -609,7 +627,7 @@ export function buildWorksheetHTML(
       const room = fmt || q.options || hasOwnBlanks(text) ? '' : `<div class="q-lines">${ANSWER_RULES.map(() => '<div class="q-rule"></div>').join('')}</div>`;
       const html = `<div class="q-card">`
         + `<div class="q-head"><span class="q-num">${qNum}</span><span class="q-text q-break">${questionBodyHTML(text)}</span></div>`
-        + `${questionFigureHTML(q.figure)}${fmt ? formatBodyHTML(fmt, isAr) : options}${room}`
+        + `${questionFigureHTML(q.figure)}${questionVisualHTML(q.visual, 'question', isAr)}${fmt ? formatBodyHTML(fmt, isAr) : options}${room}`
         + `<div class="q-pts">${L(arCountPhrase(q.points, 'نقطة', 'نقطتان', 'نقاط'), `${q.points} pts`)}</div>`
         + `</div>`;
       qNum++;
@@ -622,7 +640,9 @@ export function buildWorksheetHTML(
   const flat = ws.sections.flatMap(sec => sec.questions);
   const akRows = includeAnswers
     ? ws.answerKey?.map(item => {
-      const extra = formatKeyExtraHTML(flat[item.num - 1]?.format ?? null, isAr);
+      // The answer view of a built-in drawing rides with the graph a format draws, in the key only.
+      const extra = formatKeyExtraHTML(flat[item.num - 1]?.format ?? null, isAr)
+        + questionVisualHTML(flat[item.num - 1]?.visual, 'answer', isAr);
       // A row carrying a drawn graph is one unbreakable block, so the web PDF
       // never cuts the graph across two pages.
       const row = extra ? 'answer-row ak-graph' : 'answer-row';
@@ -748,7 +768,7 @@ export function buildQuizHTML(
         <span class="q-text">${esc(q.text)}</span>
         <span class="q-type">${typeLabel(q.type)}</span>
       </div>
-      ${options}${room}
+      ${questionVisualHTML(q.visual, 'question', isAr)}${options}${room}
       <div class="q-pts">${L(arCountPhrase(q.points, 'نقطة', 'نقطتان', 'نقاط'), `${q.points} pts`)}</div>
     </div>`;
     }).join('');
@@ -762,7 +782,10 @@ export function buildQuizHTML(
   // cutting it off by hand.
   const akRows = quiz.questions.map((q, i) => {
     const { letter, text } = labelAnswerParts(q.options, q.correctAnswer, isAr);
-    return `<div class="answer-row"><span class="answer-num">${i + 1}.</span><span>${letter ? `${letter} ` : ''}${esc(text)}</span></div>`;
+    const drawn = questionVisualHTML(q.visual, 'answer', isAr);
+    return drawn
+      ? `<div class="answer-row ak-graph"><span class="answer-num">${i + 1}.</span><div class="answer-body"><span>${letter ? `${letter} ` : ''}${esc(text)}</span>${drawn}</div></div>`
+      : `<div class="answer-row"><span class="answer-num">${i + 1}.</span><span>${letter ? `${letter} ` : ''}${esc(text)}</span></div>`;
   }).join('');
   const answerKey = includeAnswers
     ? `<div class="key-page"><div class="answer-key"><div class="section-title">${L('مفتاح الإجابات', 'Answer Key')}</div>${akRows}</div></div>`
@@ -1209,7 +1232,7 @@ export function buildWorksheetSlidesHTML(
         : q.options
           ? `<div class="q-opts">${q.options.map((o, oi) => `<div class="q-opt">${e(labelOptionLine(o, oi, isAr))}</div>`).join('')}</div>`
           : '';
-      const html = `<div class="q-card"><span class="q-num">${qCounter}.</span> <span class="q-text q-break">${e(printableQuestionText(fmt ? fmt.stem : q.text))}</span>${questionFigureHTML(q.figure)}${opts}<span class="q-pts">${L(arCountPhrase(q.points, 'نقطة', 'نقطتان', 'نقاط'), `${q.points} pts`)}</span></div>`;
+      const html = `<div class="q-card"><span class="q-num">${qCounter}.</span> <span class="q-text q-break">${e(printableQuestionText(fmt ? fmt.stem : q.text))}</span>${questionFigureHTML(q.figure)}${questionVisualHTML(q.visual, 'question', isAr)}${opts}<span class="q-pts">${L(arCountPhrase(q.points, 'نقطة', 'نقطتان', 'نقاط'), `${q.points} pts`)}</span></div>`;
       qCounter++;
       return html;
     }).join('');
@@ -1227,7 +1250,8 @@ export function buildWorksheetSlidesHTML(
   // the drawn curve is only ever built here, and only when answers are shown.
   const flat = ws.sections.flatMap(sec => sec.questions);
   const akRow = (item: { num: number; answer: string; solution?: string[] }) => {
-    const extra = formatKeyExtraHTML(flat[item.num - 1]?.format ?? null, isAr);
+    const extra = formatKeyExtraHTML(flat[item.num - 1]?.format ?? null, isAr)
+      + questionVisualHTML(flat[item.num - 1]?.visual, 'answer', isAr);
     // The working, as print renders it: an order's steps, a spot-the-error's
     // reason and corrected solution.
     const working = item.solution?.length
@@ -1288,6 +1312,8 @@ body { font-family: ${isAr ? "'Arial','Tahoma',sans-serif" : "'Helvetica Neue','
 .q-fig { width:100%; margin:4px 0; text-align:center; }
 .q-fig img { max-height:70mm; max-width:60%; object-fit:contain; }
 .q-fig figcaption { font-size:9px; color:#6b7280; }
+.q-vis { width:100%; margin:4px 0; text-align:center; }
+.q-vis svg { max-width:50%; height:auto; }
 .q-pts { font-size:10px; color:#9ca3af; margin-${isAr ? 'right' : 'left'}:auto; }
 .ak-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:8px; }
 .ak-row { display:flex; gap:6px; align-items:baseline; background:#FBF6EC; border:1px solid ${ACCENT}22; border-radius:6px; padding:6px 10px; font-size:11.5px; }

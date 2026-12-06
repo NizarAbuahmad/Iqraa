@@ -16,7 +16,7 @@
  * node:test cannot parse. Everything here only imports other pure modules,
  * so it's directly testable.
  */
-import { visualForSlide, visualToSvg } from './deckVisuals.ts';
+import { figureViewFor, visualForSlide, visualToSvg } from './deckVisuals.ts';
 import { isBulletLine, looksLikeEquation, splitEmoji, stripBullet, workingSteps } from './deckText.ts';
 import { asPhotoHero, resolveSlideLayout } from './slideLayout.ts';
 import { deckIconSvg, iconForGlyph, isSectionIconName, type DeckIconName } from './deckIcons.ts';
@@ -303,7 +303,11 @@ export function buildDeckSlidesHTML(deck: ClassroomActivity, isAr: boolean): str
   const slidePlot = (slide: ActivitySlide, answerShown = false) => {
     if (slide.visualOnReveal && !answerShown) return '';
     const visual = visualForSlide(slide);
-    const svg = visual ? visualToSvg(visual, 640, 320) : '';
+    // A built-in figure (number line, ten frame…) has two views: a slide that asks shows the
+    // question view, and the answer view appears only inside the printed answer.
+    const svg = visual
+      ? visualToSvg(visual, 640, 320, { mode: figureViewFor(slide, answerShown), lang: isAr ? 'ar' : 'en' })
+      : '';
     return svg ? `<div class="deck-plot">${svg}</div>` : '';
   };
 
@@ -354,7 +358,7 @@ export function buildDeckSlidesHTML(deck: ClassroomActivity, isAr: boolean): str
           <div class="deck-answer" style="border-color:${accent}44">
             <div class="deck-answer-label" style="color:${accent}">${L('الإجابة', 'Answer')}</div>
             ${deckAnswerBody(slide.answer, accent)}
-            ${slide.visualOnReveal ? slidePlot(slide, true) : ''}
+            ${slide.visualOnReveal || visualForSlide(slide)?.kind === 'figure' ? slidePlot(slide, true) : ''}
             ${verifiedBadge}
           </div>` : ''}
       </div>

@@ -45,10 +45,32 @@ export type VisualBlock =
       categories: string[];
       values: number[];
       caption?: string;
+    }
+  | {
+      /**
+       * A built-in drawing (number line, ten frame, hundred chart, fact
+       * triangle, or a graph/vectors figure). The renderer picks the view:
+       * a slide that asks shows the question view until its answer is shown
+       * (`figureViewFor`), so the figure never gives the answer away.
+       */
+      kind: 'figure';
+      figure: Figure;
+      caption?: string;
     };
 
 /** Kinds this build can draw. Renderers check this before drawing. */
-export const KNOWN_VISUAL_KINDS = ['plot', 'chart'] as const;
+export const KNOWN_VISUAL_KINDS = ['plot', 'chart', 'figure'] as const;
+
+/**
+ * The view of a `figure` visual on a slide. A question or challenge slide asks
+ * something, so it draws the question view until its answer is on the page;
+ * every other slide teaches and draws the whole figure. One rule, shared by the
+ * presenter, the PDF and the PowerPoint.
+ */
+export function figureViewFor(slide: { type?: string | undefined }, answerShown: boolean): FigureMode {
+  const asks = slide.type === 'question' || slide.type === 'challenge';
+  return asks && !answerShown ? 'question' : 'answer';
+}
 
 export function isRenderableVisual(v: VisualBlock | undefined): v is VisualBlock {
   return !!v && (KNOWN_VISUAL_KINDS as readonly string[]).includes(v.kind);
@@ -56,7 +78,7 @@ export function isRenderableVisual(v: VisualBlock | undefined): v is VisualBlock
 
 // ─── Expression sampling ─────────────────────────────────────────────────────
 
-import { compileExpression, type CompiledExpression } from '@workspace/figure';
+import { compileExpression, figureSvg, type CompiledExpression, type Figure, type FigureMode } from '@workspace/figure';
 export { compileExpression, type CompiledExpression };
 
 export type SampleOptions = {
@@ -446,8 +468,14 @@ function chartSvg(block: Extract<VisualBlock, { kind: 'chart' }>, width: number,
  * silently omits a future block rather than throwing on a deck it did not
  * expect. That degradation is the contract that keeps the union open.
  */
-export function visualToSvg(block: VisualBlock, width = 640, height = 340): string {
+export function visualToSvg(
+  block: VisualBlock,
+  width = 640,
+  height = 340,
+  opts: { mode?: FigureMode; lang?: 'ar' | 'en' } = {},
+): string {
   if (!isRenderableVisual(block)) return '';
+  if (block.kind === 'figure') return figureSvg(block.figure, { mode: opts.mode ?? 'question', lang: opts.lang ?? 'ar', width, height });
   const open = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="100%" role="img">`;
 
   if (block.kind === 'chart') {

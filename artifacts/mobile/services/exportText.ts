@@ -11,6 +11,8 @@ import { labelAnswer, labelOptionLine } from './optionLabels.ts';
 import { arCountPhrase } from './arCount.ts';
 import { quizBlockPoints, quizBlocks, quizStudentFields } from './quizPaper.ts';
 import { worksheetInstructions } from './worksheetPaper.ts';
+import { figureAltText, type FigureMode } from '@workspace/figure';
+import { questionFigureOf } from './questionFigure.ts';
 import { keyWorkingNote, workingProvenance } from './worksheetWorking.ts';
 import type {
   ActivityOutput,
@@ -76,6 +78,17 @@ export function formatLessonPlanText(
   return lines.join('\n');
 }
 
+/**
+ * The built-in drawing a question carries, said in words: text and Word cannot hold
+ * the picture, so each gets a «الشكل: …» line. The question's line comes from the
+ * question view and never names what the child is asked for; only the teacher's key
+ * line comes from the answer view.
+ */
+function figureLine(visual: unknown, mode: FigureMode, isAr: boolean): string | null {
+  const figure = questionFigureOf(visual);
+  return figure ? `   [${isAr ? 'الشكل' : 'Figure'}: ${figureAltText(figure, isAr ? 'ar' : 'en', mode)}]` : null;
+}
+
 export function formatWorksheetText(
   ws: WorksheetOutput,
   title: string,
@@ -121,6 +134,8 @@ export function formatWorksheetText(
       lines.push(`\n${qNum}. ${q.text} (${isAr ? arCountPhrase(q.points, 'نقطة', 'نقطتان', 'نقاط') : `${q.points} pts`})`);
       // Text cannot carry the picture; say which figure, so it can be found.
       if (q.figure) lines.push(`   [${isAr ? 'الشكل' : 'Figure'}: ${q.figure.caption}]`);
+      const drawn = figureLine(q.visual, 'question', isAr);
+      if (drawn) lines.push(drawn);
       q.options?.forEach(o => lines.push(`   ○ ${o}`));
       qNum++;
     });
@@ -134,6 +149,8 @@ export function formatWorksheetText(
     if (workingProvenance(ws).unreviewedKeyLines > 0) lines.push(`⚠ ${keyWorkingNote(isAr)}`);
     ws.answerKey.forEach(item => {
       lines.push(`${item.num}. ${item.answer}`);
+      const drawn = figureLine(ws.sections.flatMap(sec => sec.questions)[item.num - 1]?.visual, 'answer', isAr);
+      if (drawn) lines.push(drawn);
       item.solution?.forEach((step, i) => lines.push(`   ${i + 1}) ${step}`));
     });
   }
@@ -164,6 +181,8 @@ export function formatQuizText(
 ${block.heading} (${isAr ? arCountPhrase(pts, 'علامة', 'علامتان', 'علامات') : `${pts} marks`})`);
     block.questions.forEach((q, bi) => {
       lines.push(`${block.start + bi + 1}. ${q.text} (${isAr ? arCountPhrase(q.points, 'نقطة', 'نقطتان', 'نقاط') : `${q.points} pts`})`);
+      const drawn = figureLine(q.visual, 'question', isAr);
+      if (drawn) lines.push(drawn);
       q.options?.forEach((opt, oi) => lines.push(`   ${labelOptionLine(opt, oi, isAr)}`));
     });
   });
@@ -173,6 +192,8 @@ ${block.heading} (${isAr ? arCountPhrase(pts, 'علامة', 'علامتان', '�
     lines.push(isAr ? 'مفتاح الإجابات' : 'ANSWER KEY');
     quiz.questions.forEach((q, i) => {
       lines.push(`${i + 1}. ${labelAnswer(q.options, q.correctAnswer, isAr)}${q.explanation ? ` — ${q.explanation}` : ''}`);
+      const drawn = figureLine(q.visual, 'answer', isAr);
+      if (drawn) lines.push(drawn);
     });
   }
 

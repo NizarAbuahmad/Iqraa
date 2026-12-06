@@ -20,7 +20,9 @@ import { Platform } from 'react-native';
 import * as Sharing from 'expo-sharing';
 import { File, Paths } from 'expo-file-system';
 
-import { visualForExport, visualForSlide, type VisualBlock } from './deckVisuals.ts';
+import { figureViewFor, visualForExport, visualForSlide, type VisualBlock } from './deckVisuals.ts';
+import { drawPptxEarlyFigure } from './pptxEarlyFigure.ts';
+import { isEarlyFigure } from '@workspace/figure';
 import { isBulletLine, looksLikeEquation, stripBullet, workingSteps } from './deckText.ts';
 import { asPhotoHero, resolveSlideLayout } from './slideLayout.ts';
 import { diagramGeometry, isDiagram } from './diagramGeometry.ts';
@@ -204,6 +206,8 @@ function addPlotChart(
 ): void {
   // A check may carry a data chart rather than a curve («according to the
   // chart…»); it sits in the same box above the options.
+  // A figure is not a chart; it is drawn by `addFigure`, never here.
+  if (plot.kind === 'figure') return;
   if (plot.kind === 'chart') {
     s.addChart(plot.chartType === 'pie' ? 'pie' : 'bar', [{ name: '', labels: plot.categories, values: plot.values }], {
       ...box, showLegend: plot.chartType === 'pie', legendPos: 'r', showValue: plot.chartType !== 'pie',
@@ -696,6 +700,23 @@ export async function exportDeckAsPptx(
       || (isCheck && slideVisual?.kind === 'chart' && slideVisual.categories.length)
       ? slideVisual
       : null;
+    // A built-in drawing (number line, ten frame, hundred chart, fact triangle). The teacher's
+    // copy prints a challenge's answer, so that slide draws the answer view; a question slide
+    // asks, and keeps the question view (its answer is marked on the option row).
+    const slideFigure = slideVisual?.kind === 'figure' && isEarlyFigure(slideVisual.figure)
+      ? { figure: slideVisual.figure, mode: figureViewFor(slide, slide.type === 'challenge' && !!slide.answer) }
+      : null;
+    const addFigure = (box: { x: number; y: number; w: number; h: number }) => {
+      if (slideFigure) drawPptxEarlyFigure(s, slideFigure.figure, { ...box, mode: slideFigure.mode, lang: isAr ? 'ar' : 'en', font: HEAD_FONT });
+    };
+    if (!isCheck && slideFigure) {
+      const [context] = slide.content.split('\n\n');
+      if (context) {
+        s.addText(pptxLine(context, false), { x: 0.8, y: 1.1, w: 8.4, h: 0.8, align: 'center', valign: 'middle', fontSize: 15, color: P.text });
+      }
+      addFigure({ x: 1.4, y: 2.0, w: 7.2, h: 3.0 });
+      continue;
+    }
     if (!isCheck && slideVisual?.kind === 'chart' && slideVisual.categories.length) {
       const [context] = slide.content.split('\n\n');
       if (context) {
@@ -817,17 +838,18 @@ export async function exportDeckAsPptx(
       // is part of the question, so a layout that pushed the answer card off
       // the bottom edge would be no better than not drawing it at all.
       s.addText(pptxLine(slide.content, true), {
-        x: 0.6, y: slidePlot ? 1.05 : 1.2, w: 8.8, h: slidePlot ? 0.75 : 1.0,
+        x: 0.6, y: slidePlot || slideFigure ? 1.05 : 1.2, w: 8.8, h: slidePlot || slideFigure ? 0.75 : 1.0,
         align: 'center', valign: 'middle',
-        fontSize: slidePlot ? 18 : 22, color: P.text, bold: true,
+        fontSize: slidePlot || slideFigure ? 18 : 22, color: P.text, bold: true,
       });
       if (slidePlot) addPlotChart(s, slidePlot, { x: 2.4, y: 1.85, w: 5.2, h: 1.7 });
-      const answerTop = slidePlot ? 3.65 : 2.4;
+      if (slideFigure) addFigure({ x: 2.4, y: 1.85, w: 5.2, h: 1.7 });
+      const answerTop = slidePlot || slideFigure ? 3.65 : 2.4;
       if (slide.answer) {
         // The book's working-then-result chain, one numbered line per step
         // with the result beneath — see `workingSteps`. Not under a plot: the
         // card has no height to give once the curve has taken its share.
-        const working = slidePlot ? null : workingSteps(slide.answer);
+        const working = slidePlot || slideFigure ? null : workingSteps(slide.answer);
         const stepsH = working ? working.steps.length * 0.3 : 0;
         // Bottom of the result line; the card and the verified rows hang off it.
         const lineBottom = answerTop + 0.9 + stepsH;
@@ -878,16 +900,17 @@ export async function exportDeckAsPptx(
       const options = slide.options ?? [];
       const letters = isAr ? ['أ', 'ب', 'ج', 'د', 'هـ'] : ['A', 'B', 'C', 'D', 'E'];
       s.addText(pptxLine(slide.content, true), {
-        x: 0.6, y: slidePlot ? 1.0 : 1.1, w: 8.8, h: slidePlot ? 0.7 : 0.9,
+        x: 0.6, y: slidePlot || slideFigure ? 1.0 : 1.1, w: 8.8, h: slidePlot || slideFigure ? 0.7 : 0.9,
         align: 'center', valign: 'middle',
-        fontSize: slidePlot ? 17 : 20, color: P.text, bold: true,
+        fontSize: slidePlot || slideFigure ? 17 : 20, color: P.text, bold: true,
       });
       if (slidePlot) addPlotChart(s, slidePlot, { x: 2.6, y: 1.65, w: 4.8, h: 1.5 });
+      if (slideFigure) addFigure({ x: 2.6, y: 1.65, w: 4.8, h: 1.5 });
       // Option rows shrink to make room for the curve. Five short rows still
       // clear the bottom edge; four is the usual case.
-      const rowH = slidePlot ? (options.length > 4 ? 0.36 : 0.44) : 0.62;
-      const rowGap = slidePlot ? 0.07 : 0.12;
-      const top = slidePlot ? 3.3 : 2.15;
+      const rowH = slidePlot || slideFigure ? (options.length > 4 ? 0.36 : 0.44) : 0.62;
+      const rowGap = slidePlot || slideFigure ? 0.07 : 0.12;
+      const top = slidePlot || slideFigure ? 3.3 : 2.15;
       options.forEach((opt, i) => {
         const correct = i === slide.correctIndex;
         const y = top + i * (rowH + rowGap);

@@ -37,7 +37,7 @@ import {
 import { openExternal } from '@/services/externalLinks';
 import Svg, { Circle, Ellipse, G, Line, Path, Polygon, Polyline, Rect, Text as SvgText } from 'react-native-svg';
 import { DECK_ICON_SHAPES, iconForGlyph, isSectionIconName, type DeckIconName } from '@/services/deckIcons';
-import { chartGeometry, plotGeometry, seriesColor, visualForSlide } from '@/services/deckVisuals';
+import { chartGeometry, figureViewFor, plotGeometry, seriesColor, visualForSlide } from '@/services/deckVisuals';
 // Shared with both exports so the projected slide and the exported one cannot
 // disagree about what a bullet, an equation or a section glyph is.
 import { answerLines, isBulletLine, looksLikeEquation, splitEmoji, stripBullet, workingSteps } from '@/services/deckText';
@@ -58,6 +58,7 @@ import { toArabicDigits } from '@/services/labFormat';
 import { playGameCue, type GameCue } from '@/services/gameSounds';
 import { MathText } from '@/components/classroom/MathText';
 import { VerifiedBadge } from '@/components/classroom/VerifiedBadge';
+import { FigureView } from '@/components/ui/FigureView';
 import { ImageViewerModal } from '@/components/ui/ImageViewer';
 import { PEN_COLORS, PenCanvas, PenPalette, type Stroke } from '@/components/classroom/PenLayer';
 import { bindOperators, hasRenderableMath, isolateForeignRuns } from '@/services/mathRender';
@@ -104,11 +105,21 @@ async function openExternalMedia(url: string): Promise<void> {
 // ─── Visual block (plot / chart) ──────────────────────────────────────────────
 // Draws the same spec the PDF and PPTX draw, via react-native-svg, so the three
 // surfaces cannot drift into showing different pictures of the same data.
-function VisualView({ slide }: { slide: ActivitySlide }) {
+function VisualView({ slide, answerShown = false, rtl = true }: { slide: ActivitySlide; answerShown?: boolean; rtl?: boolean }) {
   const T = useContext(ThemeContext);
   const { styles } = sheetsFor(T);
   const visual = visualForSlide(slide);
   if (!visual) return null;
+
+  if (visual.kind === 'figure') {
+    // A slide that asks shows the question view until its answer is on the screen; a slide that teaches shows
+    // the whole figure. `figureViewFor` is the one rule, shared with the PDF and the PowerPoint.
+    return (
+      <View style={styles.visualWrap}>
+        <FigureView figure={visual.figure} lang={rtl ? 'ar' : 'en'} mode={figureViewFor(slide, answerShown)} />
+      </View>
+    );
+  }
 
   const W = 640;
   const H = 320;
@@ -2011,7 +2022,7 @@ export default function PresentationScreen() {
           {/* An explicit visual — a finance chart, a stats bar. Graph slides are
               excluded because GraphView draws the same VisualView itself, under
               the command pills; rendering it here too would double the plot. */}
-          {slide.type !== 'graph' && (!slide.visualOnReveal || answerVisible) && <VisualView slide={slide} />}
+          {slide.type !== 'graph' && (!slide.visualOnReveal || answerVisible) && <VisualView slide={slide} answerShown={answerVisible} rtl={slideRTL} />}
           {slide.type === 'media' && (
             <MediaView slide={slide} isRTL={isRTL} t={t} zoomed={zoomed} setZoomed={setZoomed} />
           )}
