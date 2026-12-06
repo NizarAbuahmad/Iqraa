@@ -152,7 +152,7 @@ export function LessonResources({ topic, onChange }: Props) {
           <Pressable
             onPress={() => { void add(); }}
             disabled={!url.trim()}
-            style={[styles.addBtn, { borderColor: url.trim() ? TEAL : colors.border, borderRadius: colors.radius, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+            style={[styles.addBtn, { borderColor: url.trim() ? TEAL : colors.controlBorder, borderRadius: colors.radius, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
             accessibilityRole="button"
           >
             <Ionicons name="add" size={16} color={url.trim() ? TEAL : colors.mutedForeground} />

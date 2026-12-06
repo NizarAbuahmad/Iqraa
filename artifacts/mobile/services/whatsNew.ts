@@ -41,12 +41,28 @@ const ALL_ROLES: readonly TourRole[] = ['teacher', 'student', 'parent'];
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
     id: 'teaching-methods',
-    date: '2026-12-05',
+    date: '2026-12-06',
     roles: ['teacher'],
     titleKey: 'whatsNewTeachingMethodsTitle',
     bodyKey: 'whatsNewTeachingMethodsBody',
     route: '/ai-tools/teaching-methods',
     toolId: 'teaching-methods',
+  },
+  {
+    id: 'whiteboard-select',
+    date: '2026-12-06',
+    roles: ['teacher'],
+    titleKey: 'whatsNewBoardSelectTitle',
+    bodyKey: 'whatsNewBoardSelectBody',
+    route: '/ai-tools/whiteboard',
+  },
+  {
+    id: 'gallery-walk-activity',
+    date: '2026-12-06',
+    roles: ['teacher'],
+    titleKey: 'whatsNewGalleryWalkTitle',
+    bodyKey: 'whatsNewGalleryWalkBody',
+    route: '/ai-tools/activity',
   },
   {
     id: 'press-conference-activity',
@@ -136,6 +152,14 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     titleKey: 'whatsNewAcademyTitle',
     bodyKey: 'whatsNewAcademyBody',
     route: '/academy',
+  },
+  {
+    id: 'whiteboard-shapes',
+    date: '2026-11-27',
+    roles: ['teacher'],
+    titleKey: 'whatsNewBoardShapesTitle',
+    bodyKey: 'whatsNewBoardShapesBody',
+    route: '/ai-tools/whiteboard',
   },
   {
     id: 'exam-total-marks',
