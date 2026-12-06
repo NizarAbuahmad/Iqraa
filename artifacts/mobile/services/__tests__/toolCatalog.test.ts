@@ -133,13 +133,15 @@ describe('toolCatalog — the chat "+" menu', () => {
   // from a button that reads as "add something to this message". It now lists
   // only what the chat answers itself; everything else lives on the Tools tab.
   it('lists only tools the chat can carry out itself, in workflow order', () => {
-    assert.deepEqual(CHAT_MENU_TOOLS.map(t => t.id), ['lesson-plan', 'worksheet', 'activity', 'quiz']);
+    assert.deepEqual(CHAT_MENU_TOOLS.map(t => t.id), ['lesson-plan', 'teaching-methods', 'worksheet', 'activity', 'quiz']);
   });
 
   it('never lists a tool that just navigates away', () => {
+    // The one exception is an explicit `chatMenu` opt-in (the teaching-methods advisor).
     for (const tool of CHAT_MENU_TOOLS) {
-      assert.ok(CHAT_NATIVE_TOOLS[tool.id], `${tool.id} is on the "+" menu but chat cannot run it`);
+      assert.ok(CHAT_NATIVE_TOOLS[tool.id] || tool.chatMenu, `${tool.id} is on the "+" menu but chat cannot run it`);
     }
+    assert.deepEqual(CHAT_MENU_TOOLS.filter(t => !CHAT_NATIVE_TOOLS[t.id]).map(t => t.id), ['teaching-methods']);
     const ids = new Set(CHAT_MENU_TOOLS.map(t => t.id));
     for (const id of ['library', 'slides', 'classroom', 'game', 'games', 'evaluations', 'parent-msg']) {
       assert.ok(!ids.has(id), `${id} leaves the chat and does not belong on the "+" menu`);

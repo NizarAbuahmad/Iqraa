@@ -47,6 +47,12 @@ export interface ToolDef {
   /** What the Tools-tab card says when it differs from the tool's own name. */
   tabTitleKey?: string;
   tabDescKey?: string;
+  /**
+   * On the chat "+" menu although chat cannot run it inline (2026-12-06): the
+   * tool opens its own screen carrying the lesson on the card. An explicit
+   * opt-in, because the menu otherwise lists only what the chat answers itself.
+   */
+  chatMenu?: boolean;
 }
 
 export type WorkflowSection = {
@@ -100,6 +106,7 @@ const BEFORE_CLASS_ALL: ToolDef[] = [
     descKey: 'toolTeachingMethodsDesc',
     ...look('teaching-methods'),
     route: '/ai-tools/teaching-methods',
+    chatMenu: true,
   },
   // Generates the whole lesson journey in one pass, so it belongs with prep
   // rather than in a drawer of leftovers.
@@ -283,4 +290,4 @@ export const CHAT_NATIVE_TOOLS: Record<
  * that opens another screen (slides, the class hub, the library, evaluations…)
  * lives on the Tools tab and the lesson card instead.
  */
-export const CHAT_MENU_TOOLS: ToolDef[] = ALL_TOOLS.filter(t => CHAT_NATIVE_TOOLS[t.id]);
+export const CHAT_MENU_TOOLS: ToolDef[] = ALL_TOOLS.filter(t => CHAT_NATIVE_TOOLS[t.id] || t.chatMenu);
