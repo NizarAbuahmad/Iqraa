@@ -10,6 +10,58 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Angle drawings in worksheets and quizzes: slice 1a of question figures (2026-12-06)
+
+**What:** Grade 7 «العلاقات بين الزوايا» worksheets and quizzes now carry a drawing of the angles: a new `angles` figure kind in `lib/figure` (gate, layout, SVG, alt text), drawn on screen by `DrawingView` / `DrawnFigure` and in print as an SVG. A question's givens are in the picture (a measure on an arc, or an expression such as «٢س+٨»), the unknown is a letter on an arc and never a number, and the stem prints none of it («في الشكل المجاور…»). Spec: `docs/superpowers/specs/2026-12-06-question-figures-design.md`; plan: `docs/superpowers/plans/2026-12-06-question-figures-slice-1a.md`.
+- **Bank:** the bank item carries `visual`; six figure kinds (angles on a line, vertical, adjacent, a right angle split, and find-x on a line or on vertical angles) in `lib/math-practice/src/anglesFigure.ts`, `computed`, never `verified`, no `check`.
+- **Opt-in per request:** only the worksheet and quiz screens send `figures: true`; every other consumer of the generators stays figure-less (see the limits).
+- **Edits and exports:** editing a question's text, an option or the answer drops its drawing; print (worksheet, quiz), text export, the viewers, the worksheet handout slides, the Word quiz (alt line), the class decks (alt line) and the send-to-students payload carry or describe it. On the server the live path (prompt clause, gate, pool key, exam body via `fromWorksheet` → `body.visual`) is opt-in by the same flag.
+- **«ما الجديد»:** entry `question-figures-angles` (teacher, route `/ai-tools/worksheet`), dated 2026-12-06.
+
+**Found by looking, fixed (two commits):** (1) a worksheet handout slide is a fixed page with `overflow: hidden`, and a 42 mm drawing takes a third of its body: **16 of 20** ten-question angle worksheets lost their last question off the bottom of a slide. `planQuestionSlides` (`services/exportHtml.ts`) now continues a section that holds drawings on the next slide, by an estimated height; a section with no drawing is one slide as before; after the fix 0 of 40 mixed 10- and 20-question papers clip a card. (2) In an Arabic paper the figure draws the unknown as «س» while the stem asked «ما قيمة x؟»: the stems now say «ما قيمة س؟» (English stays x).
+
+**Verified:**
+- Commands: `pnpm run typecheck` (exit 0); `lib/figure` 169 tests; `lib/math-practice` 1561; `artifacts/api-server` `pnpm build` then 3199; `artifacts/mobile` 10117 (10107 pass, 10 skipped, 0 fail); `lib/curriculum` 955 tests and `pnpm run verify` (exit 0); `artifacts/math-verifier` `python -X utf8 test_equations.py` 124/124 (sympy was installed for the run); `build:web` (DEMO) 15.02 MiB entry, bundle check ok (limit 23).
+- **In a browser** (`pnpm run dev:mobile:web`, DEMO, Playwright, `deviceScaleFactor: 2`, a fake teacher session): worksheet phone 390 in Arabic/RTL light and dark, English/LTR light, desktop 1280 in Arabic light and English dark, and the quiz in Arabic. The drawing sits under its question and above its options; the Arabic measure reads «٥٤°» (digits then the degree sign); no letter sits on a ray or arc; dark shows white rays and a red arc; the unknown is «س» (x in English). Print: the worksheet HTML to a PDF with `page.pdf` (the drawing sits between the stem and the answer rules; page 1 ends early because a card does not split across pages); the slide handout rendered to a PDF and measured for clipping.
+- **Read the questions** (`node --experimental-strip-types` over the real offline generators with `figures: true`): 3 worksheets and 1 quiz read one by one (about 20 figured questions), then about 560 more figured questions (40 worksheets, 20 quizzes, Arabic) through the same independent check, which recomputes each unknown arc from the ray degrees (never through `arcSpan`), checks each drawn given against its arc, solves both expressions for x and demands they agree, and checks a true/false key against the proposed answer: **0 mismatches**. Ten of them:
+
+| # | Stem (Arabic, abridged) | Drawn (ray degrees) | Given | Unknown, computed from the drawing | Printed key |
+|---|---|---|---|---|---|
+| 1 | A, O, C on a line; angle BOC | A0 B144 C180 | AOB 144° | BOC = 36° | 36° |
+| 2 | AC and BD cross; angle BOC | A30 B171 C210 D351 | AOB 141° | BOC = 39° | 39° |
+| 3 | AC and BD cross; angle COD | A11 B71 C191 D251 | AOB 60° | COD = 60° | 60° |
+| 4 | AOC right; angle BOC | A0 B41 C90 | AOB 41°, square | BOC = 49° | 49° |
+| 5 | A, O, C on a line; value of س | A0 B125 C180 | (4x+17)° = 125°, (x+28)° = 55° | x = 27 | 27 |
+| 6 | AC and BD cross; value of س | A27 B67 C207 D247 | (3x+1)° = 40°, (2x+14)° = 40° | x = 13 | 13 |
+| 7 | A, O, C on a line; value of س (quiz, multiple choice) | A0 B58 C180 | (2x+6)° = 58°, (3x+44)° = 122° | x = 26 | 26 |
+| 8 | AC and BD cross; angle BOC (quiz, multiple choice) | A8 B162 C188 D342 | AOB 154° | BOC = 26° | 26° |
+| 9 | AOC right; angle BOC (quiz, short answer) | A0 B40 C90 | AOB 40°, square | BOC = 50° | 50° |
+| 10 | AC and BD cross; angle COD; proposed 113° (quiz, true/false) | A33 B100 C213 D280 | AOB 67° | COD = 67°, not 113° | خطأ |
+
+The stems are six, one per figure kind (line, cross-BOC, cross-COD, right, x on a line, x on vertical angles), grammatical and what a Grade 7 teacher would write; a stem never states a number.
+
+**Not verified:**
+- The live model path was never exercised against a real model: only the prompts, the gate and the pool key are tested.
+- The Python verifier needed `pip install sympy` in this container before it would run.
+- No screenshot was taken of the class-deck or Word-quiz alt lines, of a figured paper on Android, of the printed key page (it has no figure, see below), or of the app's own export button: print was checked by printing the same HTML builders to a PDF.
+- English worksheets were looked at in the browser, but the English path was not part of the keys check (offline generation for this lesson in English throws `NoQuestionBankError` when called from a script with Arabic subject names; the app, which passes English names, generates fine).
+
+**Known limits:**
+- A figure is **drawn to scale**, so an unknown angle can be approximated by measuring with a protractor; that is a property of the drawing, not a leak the gate can close.
+- The figure payload holds ray directions in degrees, so a student whose device reads the stored exam JSON can read the unknown. The gate stops the *printed* giveaway; it does not hide the number from someone who inspects the payload. (Exams already carry `body.visual` with the same property for function graphs.)
+- The answer key (page 2 of the print) does **not** repeat the figure in 1a; the spec's "key prints the same figure" lands with `draw` in 1b, where it matters.
+- `figureAnswerAgrees` is a narrow guard (an answer that is a bare number unrelated to the figure), not a proof the live model's drawing is right.
+- Figures are opt-in per request: only the worksheet and quiz screens ask for them; game, chat artifacts, lesson-flow, activities, quick-check, revision, exercises and homework stay words-only, because they rebuild questions from text, options and answer.
+- Editing any option (even a wrong one) drops the drawing while the stem still says «في الشكل المجاور»: the spec's rule, kept.
+- Slide handouts embed the SVG, but the Word quiz export and the class-deck builders print the drawing as words (`[رسم: …]`) until the slides spec.
+- `figureAnswerAgrees` is a loose guard for bare-number keys, so true/false claims are checked by recomputing the key from the drawing in tests.
+- A figure question's stem is constant per kind (six stems): the figure carries the numbers, which is why dedupe keys include the figure.
+- The live model path was never exercised against a real model (only prompts, gating and the pool key are tested).
+- Figure-bearing answer keys do not print the finished figure: slice 1b.
+- Handout slides: a worksheet section with drawings now continues on the next slide (above); the quiz handout, which groups three questions per slide, did not clip in the one paper looked at, but its fit was not measured as widely.
+
+**Seen, left (polish, not wrong):** on screen a short-answer figure question shows its «الإجابة: ____» lines above the drawing, because the editable text holds those lines (print strips them and rules the answer space below the drawing). The drawing's frame has empty space below straight-line and right-angle figures (the vertex is centred in the box and all rays point up). The figure draws Arabic-Indic digits («٥٤°») beside Western digits in the stem and options («54°»).
+
 ## Iqrra design tokens: review fixes and the TypeScript mirror (2026-12-06)
 
 **What:** the design handoff (`iqrra-tokens.css`, M3 base, Arabic-first) is now in the repo at `docs/design/iqrra-tokens.css` with seven fixes from review, and mirrored in `artifacts/mobile/constants/iqrraTokens.ts`. **Nothing imports the TS file, so nothing changes on screen.** No user-visible change, so no «ما الجديد» entry.
