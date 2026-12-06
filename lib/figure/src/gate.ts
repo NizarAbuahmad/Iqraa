@@ -8,7 +8,7 @@
  * prime), which is what stops a drawing giving a question's answer away.
  */
 import { compileExpression } from './expression.ts';
-import type { Figure, FunctionGraph, VectorsFigure } from './types.ts';
+import type { FactTriangle, Figure, FunctionGraph, HundredChart, NumberLine, PlaneFigure, TenFrame, VectorsFigure } from './types.ts';
 
 export const FIGURE_LIMITS = {
   maxFunctions: 3,
@@ -28,6 +28,18 @@ export const FIGURE_LIMITS = {
   minYHeight: 0.1,
   /** A sample this large cannot be laid out or labelled; the figure is refused. */
   maxSampleAbs: 1e9,
+  /** Early grades. A line shows 6–21 ticks at a step of 1, 2, 5 or 10, up to 100. */
+  lineSteps: [1, 2, 5, 10],
+  lineMinTicks: 6,
+  lineMaxTicks: 21,
+  lineMaxJumps: 10,
+  lineMaxValue: 100,
+  frameMaxFrames: 2,
+  chartMaxRows: 10,
+  chartMaxHidden: 10,
+  chartMaxShaded: 20,
+  chartMaxArrows: 6,
+  triangleMax: 144,
 } as const;
 
 const L = FIGURE_LIMITS;
@@ -164,12 +176,116 @@ function resolveVectors(raw: Rec): VectorsFigure | null {
   return { kind: 'vectors', vectors, ...(components === true ? { components: true } : {}) };
 }
 
-export function resolveFigure(raw: unknown): Figure | null {
+/** `question`: a student's paper (a fact triangle must hide a corner). `teaching`: explanations and worked examples. */
+export type EarlyRole = 'question' | 'teaching';
+
+const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v);
+
+/** An optional list of distinct integers that each pass `ok`; null when anything is off. */
+function intList(v: unknown, max: number, ok: (n: number) => boolean): number[] | null {
+  if (v === undefined) return [];
+  if (!Array.isArray(v) || v.length > max) return null;
+  const out: number[] = [];
+  for (const x of v) {
+    if (!isInt(x) || !ok(x) || out.includes(x)) return null;
+    out.push(x);
+  }
+  return out;
+}
+
+function resolveNumberLine(raw: Rec): NumberLine | null {
+  const { from, to, step } = raw;
+  if (!isInt(from) || !isInt(to) || !isInt(step)) return null;
+  if (!(L.lineSteps as readonly number[]).includes(step)) return null;
+  if (from < 0 || to > L.lineMaxValue || to <= from || (to - from) % step !== 0) return null;
+  const ticks = (to - from) / step + 1;
+  if (ticks < L.lineMinTicks || ticks > L.lineMaxTicks) return null;
+  const onLine = (v: number) => v >= from && v <= to && (v - from) % step === 0;
+  let start: number | undefined;
+  if (raw['start'] !== undefined) {
+    if (!isInt(raw['start']) || !onLine(raw['start'])) return null;
+    start = raw['start'];
+  }
+  const jumps: { from: number; by: number }[] = [];
+  if (raw['jumps'] !== undefined) {
+    const list = raw['jumps'];
+    if (!Array.isArray(list) || list.length > L.lineMaxJumps) return null;
+    let at = start;
+    for (const j of list) {
+      if (!isRec(j) || !isInt(j['from']) || !isInt(j['by']) || j['by'] === 0) return null;
+      const land = j['from'] + j['by'];
+      if (!onLine(j['from']) || !onLine(land)) return null;
+      if (at !== undefined && j['from'] !== at) return null;
+      jumps.push({ from: j['from'], by: j['by'] });
+      at = land;
+    }
+  }
+  if (start === undefined && jumps.length > 0) start = jumps[0]!.from;
+  return { kind: 'number-line', from, to, step, ...(start !== undefined ? { start } : {}), ...(jumps.length > 0 ? { jumps } : {}) };
+}
+
+function resolveTenFrame(raw: Rec): TenFrame | null {
+  const list = raw['frames'];
+  if (!Array.isArray(list) || list.length < 1 || list.length > L.frameMaxFrames) return null;
+  const frames: TenFrame['frames'] = [];
+  for (const f of list) {
+    if (!isRec(f) || !isInt(f['filled']) || !isInt(f['added'])) return null;
+    if (f['filled'] < 0 || f['added'] < 0 || f['filled'] + f['added'] > 10) return null;
+    frames.push({ filled: f['filled'], added: f['added'] });
+  }
+  return { kind: 'ten-frame', frames };
+}
+
+function resolveHundredChart(raw: Rec): HundredChart | null {
+  const { startRow, rows } = raw;
+  if (!isInt(startRow) || !isInt(rows) || startRow < 0 || rows < 1 || startRow + rows > L.chartMaxRows) return null;
+  const lo = startRow * 10 + 1;
+  const hi = (startRow + rows) * 10;
+  const inWindow = (n: number) => n >= lo && n <= hi;
+  const hidden = intList(raw['hidden'], L.chartMaxHidden, inWindow);
+  const shaded = intList(raw['shaded'], L.chartMaxShaded, inWindow);
+  if (!hidden || !shaded) return null;
+  const arrows: HundredChart['arrows'] = [];
+  if (raw['arrows'] !== undefined) {
+    const list = raw['arrows'];
+    if (!Array.isArray(list) || list.length > L.chartMaxArrows) return null;
+    for (const a of list) {
+      if (!isRec(a) || !isInt(a['from']) || !isInt(a['by'])) return null;
+      if (![1, -1, 10, -10].includes(a['by']) || !inWindow(a['from']) || !inWindow(a['from'] + a['by'])) return null;
+      arrows.push({ from: a['from'], by: a['by'] });
+    }
+  }
+  return { kind: 'hundred-chart', startRow, rows, hidden, shaded, arrows };
+}
+
+function resolveFactTriangle(raw: Rec, role: EarlyRole): FactTriangle | null {
+  const { top, left, right } = raw;
+  if (!isInt(top) || !isInt(left) || !isInt(right)) return null;
+  if ([top, left, right].some(v => v < 0 || v > L.triangleMax)) return null;
+  const op = raw['op'] === undefined || raw['op'] === 'add' ? 'add' : raw['op'] === 'mul' ? 'mul' : null;
+  if (!op) return null;
+  if (op === 'add' ? top !== left + right : left < 1 || right < 1 || top !== left * right) return null;
+  const hidden = raw['hidden'];
+  if (hidden !== undefined && hidden !== 'top' && hidden !== 'left' && hidden !== 'right') return null;
+  if (role === 'question' && hidden === undefined) return null;
+  return { kind: 'fact-triangle', top, left, right, op, ...(hidden ? { hidden } : {}) };
+}
+
+export function resolveFigure(raw: unknown): PlaneFigure | null;
+export function resolveFigure(raw: unknown, opts: { early: EarlyRole }): Figure | null;
+export function resolveFigure(raw: unknown, opts?: { early?: EarlyRole }): Figure | null {
   try {
     if (!isRec(raw)) return null;
-    const out = raw['kind'] === 'function-graph' ? resolveGraph(raw)
-      : raw['kind'] === 'vectors' ? resolveVectors(raw)
-        : null;
+    const kind = raw['kind'];
+    const early = opts?.early;
+    const out: Figure | null = kind === 'function-graph' ? resolveGraph(raw)
+      : kind === 'vectors' ? resolveVectors(raw)
+        : !early ? null
+          : kind === 'number-line' ? resolveNumberLine(raw)
+            : kind === 'ten-frame' ? resolveTenFrame(raw)
+              : kind === 'hundred-chart' ? resolveHundredChart(raw)
+                : kind === 'fact-triangle' ? resolveFactTriangle(raw, early)
+                  : null;
     if (!out) return null;
     return JSON.stringify(out).length <= L.maxBytes ? out : null;
   } catch {

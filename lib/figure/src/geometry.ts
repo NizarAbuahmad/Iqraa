@@ -4,7 +4,7 @@
  * export draw the same picture.
  */
 import { compileExpression } from './expression.ts';
-import type { Figure, FunctionGraph, VectorsFigure } from './types.ts';
+import type { FunctionGraph, PlaneFigure, VectorsFigure } from './types.ts';
 import { toPx, type Viewport } from './viewport.ts';
 
 export type Pt = { x: number; y: number };
@@ -287,6 +287,6 @@ function layoutVectors(fig: VectorsFigure, box: Box): FigureLayout {
   return { viewport, curves: [], points: [], arrows, components };
 }
 
-export function layoutFigure(figure: Figure, box: Box): FigureLayout {
+export function layoutFigure(figure: PlaneFigure, box: Box): FigureLayout {
   return figure.kind === 'function-graph' ? layoutGraph(figure, box) : layoutVectors(figure, box);
 }
