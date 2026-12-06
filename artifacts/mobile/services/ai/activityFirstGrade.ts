@@ -570,6 +570,36 @@ Then I hang the pictures and say: “We will walk together and visit each pictur
           ? 'أسجّل في قائمة الصف من قال «يعجبني…» عن جزء محدّد من الصورة، ومن سأل سؤالًا عن شيء في الصورة.'
           : 'I note on the class list who said “I like…” about a specific part of the picture, and who asked a question about something in it.',
       };
+    // Fishbowl (2026-12-06) at this age: a few children talk about a picture in
+    // the middle with a talking object, the rest watch and listen; nothing is
+    // written and nobody tallies.
+    case 'fishbowl':
+      return {
+        titleSuffix: ar ? 'حلقة الاستماع' : 'Listening circle',
+        groupSize: ar ? 'حلقة صغيرة في الوسط وحلقة كبيرة حولها' : 'A small circle in the middle and a big circle around it',
+        objective: ar ? `أن يتحدّث الطفل عن «${t}» وهو يمسك أداة الكلام، وأن يستمع لزميله ثم يقول «سمعتُ زميلي يقول…»` : `Each child talks about “${t}” while holding the talking object, and listens to a classmate and then says “I heard my friend say…”`,
+        materials: [...materials, ar ? 'صورة كبيرة من الدرس، ولعبة صغيرة «أداة الكلام»، وإشارة «أذن الاستماع» من الورق' : 'A large picture from the lesson, a small toy as the talking object, and a paper “listening ear” sign'],
+        steps: mk(ar ? [
+          ['حلقتان وأداة الكلام', `${c.show.ar}
+ثم أجلس أربعة أطفال في حلقة صغيرة في الوسط والباقين حولهم، وأُري الصورة وأقول: «من يمسك اللعبة يتكلم، ومن لا يمسكها يستمع بأذنه».`],
+          ['الحلقة الصغيرة تتحدّث', 'أُمرّر اللعبة في الحلقة الصغيرة، فيقول كل طفل جملة واحدة عما يراه في الصورة. يستمع الأطفال حولهم برفع «أذن الاستماع»، وأردّد كل جملة بصوت عالٍ.'],
+          ['سمعتُ زميلي يقول', 'أختار طفلًا من الحلقة الكبيرة لكل طفل في الوسط، فيقول: «سمعتُ زميلي يقول…» ثم يكرّر جملته. يصفّق الجميع لمن سمع جملة زميله كما قيلت.'],
+          ['نتبادل الأماكن', 'يجلس الأطفال الذين كانوا حولنا في الوسط، ويتبادلون الأدوار مع صورة أخرى ولعبة مرة ثانية.'],
+        ] : [
+          ['Two circles and the talking object', `${c.show.en}
+Then I sit four children in a small circle in the middle and the rest around them, and show the picture and say: “Whoever holds the toy talks, and whoever does not hold it listens with their ears.”`],
+          ['The small circle talks', 'I pass the toy round the small circle and each child says one sentence about what they see in the picture. The children around hold up the “listening ear” sign, and I repeat each sentence aloud.'],
+          ['I heard my friend say', 'I choose a child from the big circle for each child in the middle, and they say: “I heard my friend say…” and repeat the sentence. Everyone claps for a child who heard a friend’s sentence as it was said.'],
+          ['We swap places', 'The children who were around us sit in the middle, and swap roles with another picture and the toy once more.'],
+        ], [3, 4, 4, 3]),
+        teacherTips: [tip(1), ar ? 'أُبقي الجملة الواحدة قصيرة؛ فالطفل الصغير لا يكرّر ما سمعه إن طالت الجملة.' : 'I keep each sentence short; a young child cannot repeat what they heard if the sentence is long.'],
+        differentiation: ar
+          ? 'دعم: أبدأ الجملة للطفل المتردّد («أرى في الصورة…») وهو يكملها. تحدٍّ: يكرّر الطفل المتمكّن جملتين لزميلين مختلفين بالترتيب.'
+          : 'Support: I start the sentence for a hesitant child (“I see in the picture…”) and they finish it. Challenge: a confident child repeats two sentences from two different friends in order.',
+        assessment: ar
+          ? 'أسجّل في قائمة الصف من تكلّم جملة واضحة حين أمسك اللعبة، ومن كرّر جملة زميله كما قيلت.'
+          : 'I note on the class list who spoke a clear sentence when holding the toy, and who repeated a friend’s sentence as it was said.',
+      };
     case 'warmup':
     default:
       if (ctx.revision) {
