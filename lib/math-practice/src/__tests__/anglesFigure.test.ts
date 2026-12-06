@@ -29,6 +29,21 @@ describe('anglesFigureDraft', () => {
     }
   });
 
+  it('a question about x names the letter its Arabic figure prints (س), and the English one x', () => {
+    // The figure draws the unknown as «س» in an Arabic paper, so an Arabic stem asking «ما قيمة x؟» next to it
+    // would name a letter that is not on the page (found by looking at the printed worksheet, 2026-12-06).
+    let asked = 0;
+    for (const d of drafts) {
+      const fig = d.visual as AnglesFigure;
+      if (!fig.arcs.some(a => a.expr !== undefined)) continue;
+      asked++;
+      assert.match(d.ar, /ما قيمة س؟/, d.ar);
+      assert.doesNotMatch(d.ar, /\bx\b/, d.ar);
+      assert.match(d.en, /value of x\?/, d.en);
+    }
+    assert.ok(asked > 50, `x questions drawn: ${asked}`);
+  });
+
   it('the answer is recomputed from the figure, separately from the generator', () => {
     for (const d of drafts) {
       const fig = d.visual as AnglesFigure;

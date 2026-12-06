@@ -119,7 +119,7 @@ export function anglesFigureDraft(rng: Rng, diff: D): Draft {
         eq: `xline ${a},${b1},${c},${b2}`,
         answer: String(x),
         wrongs: num(x, [x + 5, x - 5, Math.round(180 / (a + c)), 180 - b1 - b2, x + 10]),
-        ar: 'في الشكل المجاور، النقاط A و O و C على استقامة واحدة. ما قيمة x؟',
+        ar: 'في الشكل المجاور، النقاط A و O و C على استقامة واحدة. ما قيمة س؟',
         en: 'In the figure, points A, O and C lie on one straight line. What is the value of x?',
         visual: onLine(s1, [{ from: 0, to: 1, expr: lin(a, b1) }, { from: 1, to: 2, expr: lin(c, b2) }]),
       };
@@ -140,7 +140,7 @@ export function anglesFigureDraft(rng: Rng, diff: D): Draft {
       eq: `xvert ${a},${b1},${c},${b2}`,
       answer: String(x),
       wrongs: num(x, [x + 4, x - 4, s - b1, Math.round((s + b2) / (a + c)), x + 10]),
-      ar: 'في الشكل المجاور، المستقيمان AC و BD يتقاطعان في النقطة O. ما قيمة x؟',
+      ar: 'في الشكل المجاور، المستقيمان AC و BD يتقاطعان في النقطة O. ما قيمة س؟',
       en: 'In the figure, lines AC and BD cross at O. What is the value of x?',
       visual: crossing(int(rng, 8, 40), s, [{ from: 0, to: 1, expr: lin(a, b1) }, { from: 2, to: 3, expr: lin(c, b2) }]),
     };
