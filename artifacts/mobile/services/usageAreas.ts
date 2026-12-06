@@ -79,6 +79,8 @@ const TOP: Record<string, UsageArea> = {
   'manage-school': 'profile',
   // The teacher's side of reviews (app/manager-notes) — account side too.
   'manager-notes': 'profile',
+  // The school manager's guide (app/manager-guide) — help for the account side, like faq.
+  'manager-guide': 'profile',
   'notifications': 'notifications',
   'profile': 'profile',
   'settings': 'profile',

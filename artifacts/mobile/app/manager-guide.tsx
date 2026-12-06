@@ -13,6 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
 import { CONTENT_MAX_WIDTH } from '@/constants/layout';
+import { SPACE, TYPE } from '@/constants/theme';
 import { MANAGER_GUIDE, MANAGER_GUIDE_INTRO, MANAGER_GUIDE_TITLE } from '@/services/managerGuide';
 
 export default function ManagerGuideScreen() {
@@ -48,7 +49,7 @@ export default function ManagerGuideScreen() {
       </View>
 
       <ScrollView
-        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 20, paddingBottom: 60, alignItems: 'center' }}
+        contentContainerStyle={{ paddingHorizontal: SPACE.xl, paddingTop: SPACE.xl, paddingBottom: SPACE.page + SPACE.xl, alignItems: 'center' }}
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.capped}>
@@ -80,12 +81,12 @@ export default function ManagerGuideScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { paddingHorizontal: 20, paddingBottom: 16, borderBottomWidth: StyleSheet.hairlineWidth, alignItems: 'center' },
+  header: { paddingHorizontal: SPACE.xl, paddingBottom: SPACE.lg, borderBottomWidth: StyleSheet.hairlineWidth, alignItems: 'center' },
   capped: { width: '100%', maxWidth: CONTENT_MAX_WIDTH },
-  backBtn: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
-  title: { fontSize: 22 },
-  intro: { fontSize: 15, lineHeight: 26 },
-  section: { marginTop: 26 },
-  heading: { fontSize: 16, marginBottom: 10 },
-  paragraph: { fontSize: 15, lineHeight: 27, marginBottom: 10 },
+  backBtn: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', marginBottom: SPACE.xs },
+  title: { fontSize: TYPE.title },
+  intro: { fontSize: TYPE.body, lineHeight: 26 },
+  section: { marginTop: SPACE.xxl + SPACE.xxs },
+  heading: { fontSize: TYPE.bodyLg, marginBottom: SPACE.sm + SPACE.xxs },
+  paragraph: { fontSize: TYPE.body, lineHeight: 27, marginBottom: SPACE.sm + SPACE.xxs },
 });
