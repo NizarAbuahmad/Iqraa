@@ -68,7 +68,7 @@ export function CalendarPicker({ visible, value, min, max, clearable, ar, isRTL,
         justifyContent: 'center',
         borderRadius: colors.radius,
         borderWidth: 1,
-        borderColor: tone === 'primary' ? ACCENT : colors.border,
+        borderColor: tone === 'primary' ? ACCENT : colors.controlBorder,
         opacity: disabled ? 0.35 : pressed ? 0.7 : 1,
       })}
     >

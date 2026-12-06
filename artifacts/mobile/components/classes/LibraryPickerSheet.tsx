@@ -16,6 +16,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { allPremade } from '@workspace/curriculum/premade';
+import { usePremadeReady, premadeOrEmpty } from '@/services/usePremadeReady';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
 import { RESOURCE_KIND_ICON, RESOURCE_KIND_LABEL } from '@/constants/resourceKind';
@@ -132,10 +133,11 @@ export function LibraryPickerSheet({
     };
   }, [visible, group.gradeId]);
 
+  const premadeReady = usePremadeReady();
   const items = useMemo(() => {
     const all = buildResourceCatalog({
       uploaded,
-      premade: allPremade().filter(sheet => sheet.gradeId === group.gradeId),
+      premade: premadeOrEmpty(premadeReady, allPremade).filter(sheet => sheet.gradeId === group.gradeId),
       qr: qrResourcesForGrade(group.gradeId),
     });
     const scoped = filterResources(all, {
@@ -145,7 +147,7 @@ export function LibraryPickerSheet({
     return groupIntoShelves(scoped).flatMap(shelf => shelf.items);
     // The array is rebuilt each render by the caller; its contents are the key.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [uploaded, group.gradeId, group.subjectIds.join(',')]);
+  }, [uploaded, premadeReady, group.gradeId, group.subjectIds.join(',')]);
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>

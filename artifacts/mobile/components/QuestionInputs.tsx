@@ -81,7 +81,7 @@ export function MatchingInput({
               </Text>
               <Pressable
                 onPress={() => setOpenFor(openFor === l.id ? null : l.id)}
-                style={[styles.matchPicker, { borderColor: chosen ? ACCENT : colors.border, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+                style={[styles.matchPicker, { borderColor: chosen ? ACCENT : colors.controlBorder, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
               >
                 <Text style={{ color: chosen ? ACCENT : colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 13, lineHeight: 21 }}>
                   {chosenText ? isolateForeignRuns(chosenText) : t('matchingPickPlaceholder')}
@@ -387,7 +387,7 @@ export function DictationInput({
                   {
                     // Selected, never correct. There is no correctness to show
                     // a student mid-exam.
-                    borderColor: on ? ACCENT : colors.border,
+                    borderColor: on ? ACCENT : colors.controlBorder,
                     backgroundColor: on ? palette.selected : 'transparent',
                   },
                 ]}

@@ -18,6 +18,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  loadPremade,
   allPremade,
   premadeForLesson,
   premadeForGradeSubject,
@@ -25,6 +26,9 @@ import {
   VERIFICATION_SOURCES,
   type PremadeWorksheet,
 } from '../premade.ts';
+
+// The manifest is a lazy `import()` (premade.ts): load it before any reader.
+await loadPremade();
 
 describe('the pre-made sheet manifest', () => {
   it('carries a KB lesson id, never a title', () => {
@@ -108,5 +112,14 @@ describe('the accessors', () => {
       assert.equal(sheet.gradeId, 'grade-10');
       assert.equal(sheet.subjectId, 'mathematics');
     }
+  });
+});
+
+describe('the manifest is not in the web entry bundle', () => {
+  it('is reached by import(), never a static import', async () => {
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync(new URL('../premade.ts', import.meta.url), 'utf8');
+    assert.doesNotMatch(src, /^import\s.*premade(Data|_worksheets)/m);
+    assert.match(src, /import\(\s*'\.\/premadeData\.ts'\s*\)/);
   });
 });

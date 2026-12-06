@@ -15,13 +15,15 @@
  * tell students to work alone, the same self-contradiction
  * `lessonPlanBlueprints.ts` exists to prevent.
  *
- * Pure, no imports: loadable by `node --test`.
+ * Pure; its one import is a pure workspace library, so `node --test` loads it.
  */
+
+import { chipsOf } from '@workspace/lesson-style';
 
 export interface LearnerRoleContext {
   /** The language the plan's teacher column is written in. */
   lang: 'ar' | 'en';
-  /** `direct` | `inquiry` | `collaborative`; anything else reads as `direct`. */
+  /** `direct` | `inquiry` | `collaborative`, or one of the two blends; anything else reads as `direct`. */
   style?: string;
   /** The lesson's title, named in the explain stage. */
   topic?: string;
@@ -74,10 +76,19 @@ const EN = (topic: string): Record<Style, Roles> => ({
   ],
 });
 
-/** The learner's role for each of the form's four stages, in form order. */
+/**
+ * The learner's role for each of the form's four stages, in form order.
+ *
+ * A blend runs one style and then the other, and the four stages are in order,
+ * so it takes its first style's engage and explain stages and its second style's
+ * extend and consolidate stages.
+ */
 export function learnerRoles(ctx: LearnerRoleContext): string[] {
-  const style: Style = ctx.style === 'inquiry' || ctx.style === 'collaborative' ? ctx.style : 'direct';
   const topic = ctx.topic?.trim() || (ctx.lang === 'ar' ? 'الدرس' : 'the lesson');
   const table = ctx.lang === 'ar' ? AR(topic) : EN(topic);
-  return [...table[style]];
+  const chips = chipsOf(ctx.style);
+  const first = chips[0]!;
+  const second = chips[1];
+  if (second === undefined) return [...table[first]];
+  return [table[first][0], table[first][1], table[second][2], table[second][3]];
 }

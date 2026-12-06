@@ -8,13 +8,18 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CORNERS, CORNER_IDS, type CornerId } from '../../constants/corners.ts';
+import { IQRRA_ROLES } from '../../constants/iqrraTokens.ts';
 import { contrast } from '../readableColor.ts';
 import { bandGradient } from '../band.ts';
 
-// The global palette's fixed surfaces and text, copied from constants/colors.ts
-// (which cannot be imported here: it reads Appearance from react-native).
-const LIGHT = { page: '#F6F5F1', card: '#FFFFFF', foreground: '#0B1B33', muted: '#5C6675' };
-const DARK = { page: '#0A1628', card: '#111F36', foreground: '#E8EEF4', muted: '#9AA9BC' };
+// The global palette's fixed surfaces and text. constants/colors.ts cannot be imported here (it reads
+// Appearance from react-native), but it takes these from the Iqrra tokens through iqrraPalette, so the
+// tokens are the source: page ← background, card ← surfaceLow, foreground ← onBackground, muted ← onSurfaceVariant.
+// These were hand-copied hexes of the old palette until 2026-12-06, and kept passing against surfaces
+// the app no longer painted.
+const fromTokens = (r: typeof IQRRA_ROLES.light) => ({ page: r.background, card: r.surfaceLow, foreground: r.onBackground, muted: r.onSurfaceVariant });
+const LIGHT = fromTokens(IQRRA_ROLES.light);
+const DARK = fromTokens(IQRRA_ROLES.dark);
 const WHITE = '#FFFFFF';
 const AA = 4.5;
 
@@ -28,8 +33,8 @@ const blendWhite = (alpha: number, bg: string) => {
   return '#' + ch.map((c) => c.toString(16).padStart(2, '0')).join('').toUpperCase();
 };
 
-test('five corners, in library order', () => {
-  assert.deepEqual([...CORNER_IDS], ['math', 'english', 'lab', 'quran', 'play']);
+test('six corners, in library order', () => {
+  assert.deepEqual([...CORNER_IDS], ['math', 'english', 'lab', 'quran', 'play', 'skills']);
   for (const id of CORNER_IDS) assert.equal(CORNERS[id].id, id);
 });
 
@@ -139,6 +144,7 @@ test('corner code never imports the global palette', () => {
     join(root, 'components', 'quran'),
     join(root, 'components', 'englishHub'),
     join(root, 'components', 'publicGames'),
+    join(root, 'components', 'skills'),
     join(root, 'components', 'corners'),
   ];
   for (const d of dirs) {
@@ -160,7 +166,7 @@ test('the library tiles take each corner its own colour and pattern', () => {
   assert.match(src, /<LibraryTile\b/, 'the front-row tiles are not LibraryTile');
   assert.match(src, /cornerLook\(id\)/, 'cornerTile does not read the corner look');
   assert.match(src, /CORNERS\[id\]\.motif\b/, 'cornerTile does not take the corner motif');
-  for (const id of ['english', 'lab', 'math', 'quran'] as const) {
+  for (const id of ['english', 'lab', 'math', 'quran', 'skills'] as const) {
     assert.match(src, new RegExp(`cornerTile\\('${id}'\\)`), `${id} tile does not wear its corner`);
   }
   // The flat teal icon tint is gone: the curriculum and «my exams» tiles wear the brand look (BRAND_TILE).

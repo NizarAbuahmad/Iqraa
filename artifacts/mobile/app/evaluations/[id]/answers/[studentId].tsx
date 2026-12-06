@@ -904,7 +904,7 @@ function MultipleChoiceInput({
             <Pressable
               key={o.id}
               onPress={() => toggle(o.id)}
-              style={[styles.optRow, { borderColor: selected ? ACCENT : colors.border, backgroundColor: selected ? palette.selected : 'transparent', flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+              style={[styles.optRow, { borderColor: selected ? ACCENT : colors.controlBorder, backgroundColor: selected ? palette.selected : 'transparent', flexDirection: isRTL ? 'row-reverse' : 'row' }]}
             >
               <Ionicons name={selected ? (multi ? 'checkbox' : 'radio-button-on') : (multi ? 'square-outline' : 'radio-button-off')} size={20} color={selected ? ACCENT : colors.mutedForeground} />
               <Text
@@ -955,7 +955,7 @@ function TrueFalseInput({
             <Pressable
               key={String(opt.v)}
               onPress={() => onChange({ value: opt.v })}
-              style={[styles.tfBtn, { borderColor: selected ? ACCENT : colors.border, backgroundColor: selected ? ACCENT : 'transparent' }]}
+              style={[styles.tfBtn, { borderColor: selected ? ACCENT : colors.controlBorder, backgroundColor: selected ? ACCENT : 'transparent' }]}
             >
               <Text style={{ color: selected ? palette.primaryForeground : colors.foreground, fontFamily: 'ReadexPro_500Medium', fontSize: 14 }}>{t(opt.key)}</Text>
             </Pressable>

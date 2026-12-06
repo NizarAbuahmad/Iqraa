@@ -158,7 +158,7 @@ export default function SetupGradeScreen() {
                 onPress={() => toggle(g.id)}
                 accessibilityRole={isStudent ? 'radio' : 'checkbox'}
                 aria-checked={on}
-                style={[styles.chip, { backgroundColor: on ? colors.primary : colors.muted, borderColor: on ? colors.primary : colors.border }]}
+                style={[styles.chip, { backgroundColor: on ? colors.primary : colors.muted, borderColor: on ? colors.primary : colors.controlBorder }]}
               >
                 <Text
                   numberOfLines={1}

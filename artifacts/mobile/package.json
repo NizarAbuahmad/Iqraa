@@ -10,7 +10,7 @@
     "serve": "node server/serve.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "cqv:scaffold": "node ./scripts/cqv-scaffold.mjs",
-    "test": "node --import ./scripts/registerTestAlias.mjs --experimental-strip-types --test \"services/__tests__/**/*.test.ts\"",
+    "test": "node --import ./scripts/registerTestAlias.mjs --import ./scripts/preloadAppHelp.mjs --experimental-strip-types --test \"services/__tests__/**/*.test.ts\"",
     "pregenerate": "node --import ./scripts/registerTestAlias.mjs --experimental-strip-types scripts/pregenerate.ts",
     "premade:build": "node --import ./scripts/registerTestAlias.mjs --experimental-strip-types scripts/build-premade-sheets.ts",
     "build:web": "expo export --platform web && node ./scripts/inject-pwa.mjs"
@@ -73,7 +73,9 @@
     "@react-navigation/elements": "^2.9.36",
     "@workspace/arabic-spelling": "workspace:*",
     "@workspace/exam-paper": "workspace:*",
+    "@workspace/student-report": "workspace:*",
     "@workspace/figure": "workspace:*",
+    "@workspace/lesson-style": "workspace:*",
     "@workspace/math-practice": "workspace:*",
     "docx": "^9.7.1",
     "expo-audio": "~1.1.1",

@@ -158,6 +158,8 @@ export function ClassPickerSheet({
               renderItem={({ item }) => {
                 const current = item.id === selectedClassId;
                 const on = selected.includes(item.id);
+                // The row wears the selected fill in either mode; text on that fill is never muted.
+                const filled = multiple ? on : current;
                 return (
                 <Pressable
                   onPress={() => {
@@ -175,7 +177,7 @@ export function ClassPickerSheet({
                   style={[
                     styles.row,
                     {
-                      borderColor: (multiple ? on : current) ? ACCENT : colors.border,
+                      borderColor: (multiple ? on : current) ? ACCENT : colors.controlBorder,
                       backgroundColor: (multiple ? on : current) ? palette.selected : 'transparent',
                       flexDirection: isRTL ? 'row-reverse' : 'row',
                     },
@@ -202,7 +204,7 @@ export function ClassPickerSheet({
                     </Text>
                     <Text
                       style={{
-                        color: current ? ACCENT : colors.mutedForeground,
+                        color: current ? ACCENT : filled ? colors.foreground : colors.mutedForeground,
                         fontFamily: 'Almarai_400Regular',
                         fontSize: 13, lineHeight: 21,
                         textAlign: align,

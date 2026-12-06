@@ -156,6 +156,7 @@ import {
 import { correctAnswerText, instantFeedbackDecision, solutionsDecision } from "../modules/assessment/answerReview.ts";
 import { announceResultsRelease } from "../lib/resultsReleaseNotify.ts";
 import { pushWithin } from "../lib/pushWithin.ts";
+import { applyInstantFeedback } from "../lib/instantFeedback.ts";
 import { announceExamDate, announcePaperResults } from "../lib/familyPushEvents.ts";
 import { isUniqueViolation } from "../lib/pgErrors.ts";
 import { examDateNotice, publishNotice } from "../modules/notifications/examDateNotice.ts";
@@ -2187,25 +2188,7 @@ router.post("/evaluations/:id/instant-feedback", async (req: AuthenticatedReques
       res.status(409).json({ error: "This evaluation was removed from your list", code: "archived" });
       return;
     }
-    const live = evaluation.status === "published" || evaluation.status === "closed";
-    const [turnedOn] =
-      decision.enabled && live
-        ? await db
-            .update(evaluations)
-            .set({ instantFeedback: true, releaseResultsToStudent: true, updatedAt: new Date() })
-            .where(and(eq(evaluations.id, evaluation.id), eq(evaluations.releaseResultsToStudent, false)))
-            .returning()
-        : [];
-    const [updated] = turnedOn
-      ? [turnedOn]
-      : await db
-          .update(evaluations)
-          .set({ instantFeedback: decision.enabled, updatedAt: new Date() })
-          .where(eq(evaluations.id, evaluation.id))
-          .returning();
-    // Before answering, not after: work after `res.json` may never run on Cloud
-    // Run (CLAUDE.md, «Work after `res.json`…»). Capped and never throws.
-    if (turnedOn) await pushWithin("instant feedback released results", () => announceResultsRelease(turnedOn));
+    const updated = await applyInstantFeedback(evaluation, decision.enabled);
     res.json({ evaluation: updated });
   } catch (err) {
     logger.error({ err }, "instant feedback toggle failed");
