@@ -18,6 +18,7 @@ import { cleanSchoolCode, isCompleteSchoolCode } from '@/services/schoolCodeInpu
 import { schoolErrorMessage } from '@/services/schoolErrors';
 import { CONTENT_MAX_WIDTH } from '@/constants/layout';
 import { BackButton } from '@/components/ui/BackButton';
+import { PressableScale } from '@/components/ui/PressableScale';
 import { SPACE, TYPE } from '@/constants/theme';
 import { ICON } from '@/constants/icons';
 
@@ -105,6 +106,16 @@ export default function MySchoolScreen() {
       <>
         <Text style={[body, { fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.bodyLg }]}>{data.school.name}</Text>
         {disclosure}
+        {/* No unread count: there is no device-local «seen» marker for reviews, and a server one needs a migration. */}
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityLabel={ar ? 'ملاحظات المدير' : 'Manager notes'}
+          onPress={() => router.push('/manager-notes' as any)}
+          style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, borderRadius: colors.radius, flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', minHeight: 44 }]}
+        >
+          <Text style={[body, { flex: 1 }]}>{ar ? 'ملاحظات المدير' : 'Manager notes'}</Text>
+          <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={ICON.md} color={colors.mutedForeground} />
+        </PressableScale>
         {data.managesSchoolIds.includes(data.school.id) &&
           button(ar ? 'إدارة المدرسة' : 'Manage school', () => router.push('/manage-school' as any))}
         {confirmLeave ? (

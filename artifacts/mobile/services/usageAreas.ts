@@ -77,6 +77,8 @@ const TOP: Record<string, UsageArea> = {
   'school-settings': 'profile',
   // The manager's follow-up screens (app/manage-school) — account side, like school-settings.
   'manage-school': 'profile',
+  // The teacher's side of reviews (app/manager-notes) — account side too.
+  'manager-notes': 'profile',
   'notifications': 'notifications',
   'profile': 'profile',
   'settings': 'profile',
