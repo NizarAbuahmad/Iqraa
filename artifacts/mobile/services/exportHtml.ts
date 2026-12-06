@@ -1364,16 +1364,18 @@ const KEY_LINE = 17;
  */
 const SLIDE_BUDGET = 640;
 
-function slideCost(q: WorksheetOutput['sections'][number]['questions'][number]): number {
+type SlideQuestion = { text: string; options?: readonly unknown[]; format?: { stem: string } | null; visual?: unknown };
+
+function slideCost(q: SlideQuestion): number {
   const stem = printableQuestionText(q.format ? q.format.stem : q.text);
   const lines = stem.split('\n').reduce((n, line) => n + Math.max(1, Math.ceil(line.length / 110)), 0);
   return 25 + 18 * lines + (q.options?.length || q.format ? 45 : 0) + (resolveFigure(q.visual) ? 197 : 0);
 }
 
-export function planQuestionSlides(questions: WorksheetOutput['sections'][number]['questions']): WorksheetOutput['sections'][number]['questions'][] {
+export function planQuestionSlides<Q extends SlideQuestion>(questions: Q[]): Q[][] {
   if (!questions.some(q => resolveFigure(q.visual))) return [questions];
-  const pages: WorksheetOutput['sections'][number]['questions'][] = [];
-  let page: WorksheetOutput['sections'][number]['questions'] = [];
+  const pages: Q[][] = [];
+  let page: Q[] = [];
   let used = 0;
   for (const q of questions) {
     const cost = slideCost(q);
@@ -1454,7 +1456,9 @@ export function buildQuizSlidesHTML(
 
   // title + groups + the answer key (teacher's copy only) + the optional
   // book-figures slide
-  const TOTAL = 1 + questionGroups.length + (includeAnswers ? 1 : 0) + (figures.length ? 1 : 0);
+  // A group of three stays one slide unless its drawings would not fit (the worksheet handout's planner).
+  const groupPages = questionGroups.map(group => planQuestionSlides(group));
+  const TOTAL = 1 + groupPages.reduce((n, pages) => n + pages.length, 0) + (includeAnswers ? 1 : 0) + (figures.length ? 1 : 0);
   let slideNum = 1;
 
   const footer = (num: number) => `
@@ -1481,8 +1485,10 @@ export function buildQuizSlidesHTML(
     ${footer(slideNum++)}</div>`;
 
   // Question group slides
-  const qSlides = questionGroups.map((group, gi) => {
-    const startIdx = gi * GROUP_SIZE;
+  let quizQ = 0;
+  const qSlides = groupPages.flatMap(pages => pages.map(group => {
+    const startIdx = quizQ;
+    quizQ += group.length;
     const questionsHtml = group.map((q, qi) => {
       const idx = startIdx + qi + 1;
       const opts = q.options
@@ -1504,7 +1510,7 @@ export function buildQuizSlidesHTML(
       ${header(L(`الأسئلة ${startIdx + 1}–${startIdx + group.length}`, `Questions ${startIdx + 1}–${startIdx + group.length}`))}
       <div class="slide-body">${questionsHtml}</div>
       ${footer(slideNum++)}</div>`;
-  });
+  }));
 
   // Answer key slide
   const akSlide = includeAnswers ? `<div class="slide">

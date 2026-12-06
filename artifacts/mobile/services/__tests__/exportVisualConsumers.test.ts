@@ -113,6 +113,40 @@ describe('the handout slides draw it', () => {
     const total = (html.match(/<span>\d+ \/ (\d+)<\/span>/) ?? [])[1];
     assert.equal(html.split('class="slide-footer"').length - 1, Number(total), 'the «n / total» footers agree with the slides drawn');
   });
+  it('quiz slides: a group of three whose drawings would not fit continues on the next slide; every question appears once', () => {
+    const q = (visual: boolean, i: number) => ({
+      id: `q${i}`, type: 'multiple_choice', text: `${STEM} ${i}`, options: OPTIONS, correctAnswer: '130', points: 2, explanation: '',
+      ...(visual ? { visual: FIG } : {}),
+    });
+    const z = quiz(true);
+    z.questions = [q(true, 1), q(true, 2), q(true, 3), q(true, 4), q(true, 5), q(false, 6), q(true, 7)] as never;
+    const html = buildQuizSlidesHTML(z, 'اختبار', meta, true, [], true);
+    const slides = html.split('<div class="slide">').slice(1).filter(s => s.includes('class="q-card"'));
+    assert.ok(slides.length > 3, `question slides: ${slides.length} (three per slide would be 3)`);
+    for (const s of slides) assert.ok((s.match(/class="q-visual"/g) ?? []).length <= 2, 'at most two drawings on one slide');
+    assert.deepEqual([...html.matchAll(/<span class="q-num">(\d+)<\/span>/g)].map(m => m[1]), ['1', '2', '3', '4', '5', '6', '7']);
+    // The header range names the questions the slide holds, and the «n / total» footers agree with the slides drawn.
+    const ranges = slides.map(s => (s.match(/class="slide-eyebrow">([^<]*)</) ?? [])[1]);
+    let next = 1;
+    slides.forEach((s, i) => {
+      const n = (s.match(/class="q-card"/g) ?? []).length;
+      assert.equal(ranges[i], n === 1 ? `الأسئلة ${next}–${next}` : `الأسئلة ${next}–${next + n - 1}`);
+      next += n;
+    });
+    const total = (html.match(/<span>\d+ \/ (\d+)<\/span>/) ?? [])[1];
+    assert.equal(html.split('class="slide-footer"').length - 1, Number(total));
+  });
+  it('a quiz with no drawing keeps its groups of three, as before', () => {
+    const z = quiz(false);
+    z.questions = Array.from({ length: 7 }, (_, i) => ({
+      id: `q${i}`, type: 'multiple_choice', text: `${STEM} ${i}`, options: OPTIONS, correctAnswer: '130', points: 2, explanation: '',
+    })) as never;
+    const html = buildQuizSlidesHTML(z, 'اختبار', meta, true, [], true);
+    const slides = html.split('<div class="slide">').slice(1).filter(s => s.includes('class="q-card"'));
+    assert.deepEqual(slides.map(s => (s.match(/class="q-card"/g) ?? []).length), [3, 3, 1]);
+    assert.deepEqual(slides.map(s => (s.match(/class="slide-eyebrow">([^<]*)</) ?? [])[1]), ['الأسئلة 1–3', 'الأسئلة 4–6', 'الأسئلة 7–7']);
+    assert.equal(html.split('class="slide-footer"').length - 1, 1 + 3 + 1);
+  });
   it('a section with no drawing stays one slide however long, as before', () => {
     const ws = worksheet(false);
     ws.sections[0]!.questions = Array.from({ length: 9 }, (_, i) => ({ text: `${STEM} ${i}`, options: OPTIONS, points: 2 })) as never;

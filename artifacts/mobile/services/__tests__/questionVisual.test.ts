@@ -81,18 +81,16 @@ describe('a generated worksheet on «العلاقات بين الزوايا»', 
   });
 
   it('keeps figure questions that share a stem: the figure is what tells them apart', async () => {
-    // Five stems cover every figure kind, so a paper longer than that has to repeat a stem to hold more
+    // Six stems cover every figure kind, so a paper longer than that has to repeat a stem to hold more
     // than a handful of figures. Dedupe by the stem's words alone would refuse every one after the first.
     let figuredMost = 0;
     for (let i = 0; i < 8; i++) {
       const ws = await generateAnglesWorksheet(30, ['multiple_choice']);
       const figs = ws.sections.flatMap(s => s.questions).filter(q => q.visual);
-      const stems = new Set(figs.map(q => q.text));
       figuredMost = Math.max(figuredMost, figs.length);
       // Two questions with the same words and the same drawing are the same question.
       const whole = figs.map(q => `${q.text}|${JSON.stringify(q.visual)}`);
       assert.equal(new Set(whole).size, whole.length, 'a figure question was printed twice');
-      assert.ok(stems.size <= figs.length);
     }
     assert.ok(figuredMost > 6, `at most ${figuredMost} figures on a 30-question paper: same-stem figures are being refused`);
   });
