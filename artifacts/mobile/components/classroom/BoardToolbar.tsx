@@ -29,6 +29,8 @@ export type BoardToolbarLabels = {
   shapeKinds: Record<ShapeKind, string>;
   /** The select tool's button: pick a drawn stroke, move it, resize it by a corner. */
   select: string;
+  /** The graph button: opens the equation dialog. */
+  graph: string;
   undo: string;
   redo: string;
   clear: string;
@@ -69,7 +71,7 @@ export function BoardToolbar({
   onPrevPage, onNextPage, onAddPage, onDeletePage,
   onSave, canSave, saveDirty, saveBusy,
   onExport, canExport, exportBusy, onShare, onShareImage,
-  onSolve, canSolve, solution,
+  onSolve, canSolve, onGraph, solution,
 }: {
   isRTL: boolean;
   topInset: number;
@@ -118,6 +120,8 @@ export function BoardToolbar({
   exportBusy: boolean;
   onSolve: () => void;
   canSolve: boolean;
+  /** Opens the equation dialog. */
+  onGraph: () => void;
   /** Present only when the current page has a solution. */
   /** `counter` is "2/5", digits already localised. */
   solution: null | { shown: number; total: number; counter: string; onNext: () => void; onHideAll: () => void; onDelete: () => void };
@@ -278,6 +282,14 @@ export function BoardToolbar({
             style={{ opacity: canSolve ? 1 : 0.35 }}
           >
             <Ionicons name="calculator-outline" size={20} color={DECK_MUTED} />
+          </Pressable>
+          <Pressable
+            onPress={onGraph}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel={labels.graph}
+          >
+            <Ionicons name="trending-up-outline" size={20} color={DECK_MUTED} />
           </Pressable>
           <Pressable
             onPress={onSave}
