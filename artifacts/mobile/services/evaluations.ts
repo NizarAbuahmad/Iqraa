@@ -8,6 +8,7 @@
  */
 import { apiFetch } from './apiClient.ts';
 import { PAPER_TOTALS_CHUNK, type PaperTotalResult } from './paperMarks.ts';
+import type { RetestBlock } from './retestLoop.ts';
 
 /**
  * Mirrors `QuestionType` in `lib/db/src/schema/evaluations.ts`.
@@ -38,6 +39,8 @@ export interface Evaluation {
   id: string;
   /** The class the teacher attached this exam to, or null. */
   classGroupId?: string | null;
+  /** Set when this is a re-check («اختبار قصير للتحقق»): the exam it follows. Absent from an older server. */
+  retestOfId?: string | null;
   /**
    * When the sitting is planned, "YYYY-MM-DD", or null/absent if never dated.
    * Returned by `GET /evaluations/:id` and the PATCH, not by the LIST endpoint.
@@ -277,6 +280,25 @@ export async function getEvaluation(
 ): Promise<{ evaluation: Evaluation; questions: EvaluationQuestion[]; audience: string[] | null }> {
   const res = await apiFetch(`/evaluations/${id}`);
   return readJson(res, 'Loading evaluation');
+}
+
+/**
+ * Make a draft «اختبار قصير للتحقق» that re-checks what the class missed on a sat
+ * exam (`POST /evaluations/:id/retest`). It makes the draft only: the caller then
+ * generates its questions and the teacher reads them before anything is published.
+ * A draft already made for the same objectives comes back instead of a second one
+ * (`created: false`). Refusals arrive as `EvaluationError` with a `code`
+ * (`retestFailureKey` names the line for it).
+ */
+export async function createRetest(
+  evaluationId: string,
+  input: { objectiveIds?: string[]; count?: number } = {},
+): Promise<{ evaluation: Evaluation; created: boolean }> {
+  const res = await apiFetch(`/evaluations/${evaluationId}/retest`, {
+    method: 'POST',
+    body: JSON.stringify({ audience: 'class', ...input }),
+  });
+  return readJson(res, 'Creating the re-check');
 }
 
 export async function generateEvaluation(id: string): Promise<GenerateResult> {
@@ -573,6 +595,8 @@ export async function getClassInsights(evaluationId: string): Promise<{
   insights: ClassInsights;
   recommendations: Recommendation[];
   scope: { gradeId: string; subjectId: string; bookId: string };
+  /** Only on a re-check: how the class did on it against the exam it follows. */
+  retest?: RetestBlock;
 }> {
   const res = await apiFetch(`/evaluations/${evaluationId}/insights`);
   return readJson(res, 'Loading class insights');

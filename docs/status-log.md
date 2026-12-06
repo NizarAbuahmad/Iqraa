@@ -10,7 +10,7 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
-## The re-check loop, part 1: the server makes a re-check draft and compares it — 2026-12-06
+## The re-check loop: the server makes a re-check draft and compares it, the app offers it — 2026-12-06
 
 **What changed.** `POST /evaluations/:id/retest` makes a **draft** evaluation that re-checks what a class missed on
 a sat exam — the step `recommend.ts` has long described as `reassess` and nothing acted on. It is an ordinary
@@ -59,11 +59,35 @@ CI's `typecheck + tests` is its first run, so read that job, not only its colour
 live server, and the live avoid list was not run against a real model: `generate` was not exercised for a re-check
 (the mock path cannot write a self-marking type). The first live re-check must be read by eye, answer keys included.
 
-**Not done yet** (the rest of `docs/superpowers/specs/2026-12-05-gap-retest-loop-design.md`, which is not in this PR):
-the app — the button on the class gaps, the sheet, the
-draft screen's date nudge, `WHATS_NEW`; the «below the line» audience writer (the group check itself is back in
-#1611 and the writer belongs after it); PostHog events. No «ما الجديد» entry here: nothing a user can see changes
-until the app part lands. The Arabic title «اختبار قصير للتحقق» is a placeholder for a native speaker to settle.
+**The app (part 2, same PR).** On a sat exam's results screen the class-gaps panel gets «اختبار قصير للتحقق»
+(`ClassGaps`, after the reteach buttons — the order is teach, then check), shown when the class is under 60% on at
+least one objective. It opens `RetestSheet`: the gaps under the line (the worst three ticked, at most three, untickable),
+«the whole class will sit this», and a tick-box that pre-fills the sitting date three days out. «Make the draft» runs
+`POST …/retest` → `POST …/generate` → (if ticked) `PATCH` the date, then opens the draft on the ordinary exam screen,
+where the teacher reads the questions and publishes by the existing path. A second tap returns the same draft and
+writes questions only if it has none, so a failed or timed-out generate is retryable. On the re-check's **own** results
+screen `RetestCard` shows each objective's before and after in whole points («قبل» / «بعد» and improved / about the
+same / dropped), how many are still under the line, and says it is *an indication, not a controlled test*; below five
+students who sat both it prints only the head-count. The button comes back there only while someone is still under the
+line **and** the exam it follows is not itself a re-check (the chain stops at two). Pure rules live in
+`services/retestLoop.ts` (20 tests in `retestLoop.test.ts`). `WHATS_NEW` entry `quick-recheck`, dated 2026-12-06 —
+**edit the date to the day it merges.**
+
+- **The suggested date announces itself on publish.** A dated draft tells families nothing (`examDateNotice`), but
+  publishing a dated draft does, so the pre-filled date is an announcement the moment the teacher publishes without
+  changing it. The sheet says so in its own words under the tick-box; it is on by default and a failed date write never
+  fails the re-check.
+
+**Verified (app).** Mobile typecheck clean; `retestLoop.test.ts` 20/20; the full mobile suite — see the PR for the
+count and the Windows-only failures that were failing before this branch.
+
+**Not verified (app).** The screens have not been looked at in a browser or on a device (phone, desktop, light/dark,
+RTL), and the three calls have not run against a live API. The Arabic strings (title, hint, the card's wording) are
+mine, not a native speaker's.
+
+**Not done yet** (the rest of `docs/superpowers/specs/2026-12-05-gap-retest-loop-design.md`): the «below the line»
+audience writer (the group check itself is back in #1611 and the writer belongs after it); PostHog events
+(`retest_created`, `retest_published`, `retest_compared`); a native-speaker pass on the Arabic title and card wording.
 
 ## Sixth activity format: press conference «مؤتمر صحفي» (2026-12-05)
 
