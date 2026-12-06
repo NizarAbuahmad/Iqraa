@@ -319,6 +319,12 @@ export interface WorksheetQuestion {
   figure?: QuestionFigure;
   /** A structured format (spec 2026-10-11). `text` is still the whole question in plain text. */
   format?: WorksheetQuestionFormat;
+  /**
+   * A built-in drawing (number line, ten frame, hundred chart, fact triangle)
+   * the model or the offline bank wrote for this question. Gated on arrival and
+   * again where it is drawn; dropped when the question is edited.
+   */
+  visual?: Figure;
 }
 
 /** A book figure as a question carries it — the same shape as `BookFigureRef`. */
@@ -372,6 +378,12 @@ export interface QuizQuestion {
   lessonId?: string;
   /** The model's raw lesson code (`L3`). Mapped to `lessonId` on arrival and then removed. */
   lesson?: string;
+  /**
+   * A built-in drawing (number line, ten frame, hundred chart, fact triangle)
+   * the model or the offline bank wrote for this question. Gated on arrival and
+   * again where it is drawn; dropped when the question is edited.
+   */
+  visual?: Figure;
 }
 
 export interface ActivityStep {
@@ -825,6 +837,7 @@ export interface GenerateOptions {
 
 export type { InfographicOutput } from './infographic.ts';
 import type { InfographicOutput } from './infographic.ts';
+import type { Figure } from '@workspace/figure';
 import type { FormatKind } from '@workspace/math-practice';
 import type { TeachingStyleValue } from '@workspace/lesson-style';
 import type { PhotoCredit } from '../photoCredit.ts';
