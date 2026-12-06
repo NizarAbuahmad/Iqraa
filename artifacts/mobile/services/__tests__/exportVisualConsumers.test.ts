@@ -98,6 +98,27 @@ describe('the handout slides draw it', () => {
       assert.match(html, /\.q-visual svg\s*\{[^}]*max-height:\s*\d+mm/);
     }
   });
+  it('a section whose drawings would not fit one slide continues on the next: no question is dropped or cut', () => {
+    // Five questions, four with a drawing: one slide held three (driven 2026-12-06: the last was cut off).
+    const ws = worksheet(true);
+    const q = (visual: boolean, i: number) => ({ text: `${STEM} ${i}`, options: OPTIONS, points: 2, ...(visual ? { visual: FIG } : {}) });
+    ws.sections[0]!.questions = [q(true, 1), q(true, 2), q(true, 3), q(true, 4), q(false, 5)] as never;
+    ws.answerKey = [1, 2, 3, 4, 5].map(num => ({ num, answer: '130' }));
+    const html = buildWorksheetSlidesHTML(ws, 'ورقة', meta, true, [], false);
+    const slides = html.split('<div class="slide').slice(1).filter(s => s.includes('class="q-card"'));
+    assert.ok(slides.length >= 2, `section slides: ${slides.length}`);
+    for (const s of slides) assert.ok((s.match(/class="q-visual"/g) ?? []).length <= 2, 'at most two 42 mm drawings on one slide');
+    // Every question appears exactly once, in order, and the footers count the extra slide.
+    assert.deepEqual([...html.matchAll(/<span class="q-num">(\d+)\.<\/span>/g)].map(m => m[1]), ['1', '2', '3', '4', '5']);
+    const total = (html.match(/<span>\d+ \/ (\d+)<\/span>/) ?? [])[1];
+    assert.equal(html.split('class="slide-footer"').length - 1, Number(total), 'the «n / total» footers agree with the slides drawn');
+  });
+  it('a section with no drawing stays one slide however long, as before', () => {
+    const ws = worksheet(false);
+    ws.sections[0]!.questions = Array.from({ length: 9 }, (_, i) => ({ text: `${STEM} ${i}`, options: OPTIONS, points: 2 })) as never;
+    const html = buildWorksheetSlidesHTML(ws, 'ورقة', meta, true, [], false);
+    assert.equal(html.split('<div class="slide').slice(1).filter(s => s.includes('class="q-card"')).length, 1);
+  });
 });
 
 describe('what cannot draw it says it in words', () => {

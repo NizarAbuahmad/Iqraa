@@ -1157,7 +1157,9 @@ export function buildWorksheetSlidesHTML(
   const hasInstructions = !!ws.instructions;
   const showAnswerKey = includeAnswers && !!ws.answerKey && ws.answerKey.length > 0;
   const keyPages = showAnswerKey ? planKeySlides(ws) : [];
-  const TOTAL = 1 + (hasInstructions ? 1 : 0) + (ws.workedExample ? 1 : 0) + ws.sections.length
+  // A section is one slide unless a drawing in it would push its last question off the page.
+  const sectionPages = ws.sections.map(sec => planQuestionSlides(sec.questions));
+  const TOTAL = 1 + (hasInstructions ? 1 : 0) + (ws.workedExample ? 1 : 0) + sectionPages.reduce((n, pages) => n + pages.length, 0)
     + keyPages.length + (figures.length ? 1 : 0);
 
   const footer = (num: number) => `
@@ -1210,10 +1212,10 @@ export function buildWorksheetSlidesHTML(
     </div>
     ${footer(slideNum++)}</div>` : '';
 
-  // One slide per section
+  // One slide per section (more only when its drawings would not fit one)
   let qCounter = 1;
-  const sectionSlides = ws.sections.map(sec => {
-    const questionsHtml = sec.questions.map(q => {
+  const sectionSlides = ws.sections.flatMap((sec, si) => sectionPages[si]!.map(pageQuestions => {
+    const questionsHtml = pageQuestions.map(q => {
       // As on paper: a structured format prints its stem and its own empty
       // body (never `pairs`, `order`, `fix`, `why` or a curve), and its options
       // are not drawn.
@@ -1235,7 +1237,7 @@ export function buildWorksheetSlidesHTML(
       </div>
       ${footer(slideNum++)}</div>`;
     return slide;
-  });
+  }));
 
   // Answer key slide. Key rows map to questions by flat position, as on paper;
   // the drawn curve is only ever built here, and only when answers are shown.
@@ -1350,6 +1352,42 @@ ${figuresSlideHTML(figures, isAr, header, footer(TOTAL))}
 const KEY_BUDGET = 620;
 const KEY_COLS = 6;
 const KEY_LINE = 17;
+
+/**
+ * A handout slide is a fixed page with `overflow: hidden`, and a question's drawing (42 mm) takes about
+ * a third of its body: a section of five questions with four drawings used to lose its last question off
+ * the bottom with nothing to say so (16 of 20 ten-question angle worksheets, driven 2026-12-06). Costs
+ * are CSS pixels measured on the rendered slide: a card's frame 25 and 18 per line of its stem, its
+ * options 45, a drawing 197, against a body of about 660. A section with no drawing is one slide whatever
+ * its length, as it always was; a question that alone exceeds the budget still gets a slide of its own,
+ * never dropped.
+ */
+const SLIDE_BUDGET = 640;
+
+function slideCost(q: WorksheetOutput['sections'][number]['questions'][number]): number {
+  const stem = printableQuestionText(q.format ? q.format.stem : q.text);
+  const lines = stem.split('\n').reduce((n, line) => n + Math.max(1, Math.ceil(line.length / 110)), 0);
+  return 25 + 18 * lines + (q.options?.length || q.format ? 45 : 0) + (resolveFigure(q.visual) ? 197 : 0);
+}
+
+export function planQuestionSlides(questions: WorksheetOutput['sections'][number]['questions']): WorksheetOutput['sections'][number]['questions'][] {
+  if (!questions.some(q => resolveFigure(q.visual))) return [questions];
+  const pages: WorksheetOutput['sections'][number]['questions'][] = [];
+  let page: WorksheetOutput['sections'][number]['questions'] = [];
+  let used = 0;
+  for (const q of questions) {
+    const cost = slideCost(q);
+    if (page.length && used + cost > SLIDE_BUDGET) {
+      pages.push(page);
+      page = [];
+      used = 0;
+    }
+    page.push(q);
+    used += cost;
+  }
+  if (page.length) pages.push(page);
+  return pages;
+}
 
 export function planKeySlides(ws: WorksheetOutput): WorksheetOutput['answerKey'][] {
   const flat = ws.sections.flatMap(sec => sec.questions);
