@@ -319,6 +319,12 @@ export interface WorksheetQuestion {
   figure?: QuestionFigure;
   /** A structured format (spec 2026-10-11). `text` is still the whole question in plain text. */
   format?: WorksheetQuestionFormat;
+  /**
+   * A drawing the question is about (angles today). Not the book picture a teacher attaches
+   * (`figure`): this one is built from the same numbers as the answer, gated by `resolveFigure`
+   * wherever it is stored or read, and dropped when the question's text, options or key is edited.
+   */
+  visual?: Figure;
 }
 
 /** A book figure as a question carries it — the same shape as `BookFigureRef`. */
@@ -372,6 +378,8 @@ export interface QuizQuestion {
   lessonId?: string;
   /** The model's raw lesson code (`L3`). Mapped to `lessonId` on arrival and then removed. */
   lesson?: string;
+  /** See `WorksheetQuestion.visual`. */
+  visual?: Figure;
 }
 
 export interface ActivityStep {
@@ -826,6 +834,7 @@ export interface GenerateOptions {
 export type { InfographicOutput } from './infographic.ts';
 import type { InfographicOutput } from './infographic.ts';
 import type { FormatKind } from '@workspace/math-practice';
+import type { Figure } from '@workspace/figure';
 import type { TeachingStyleValue } from '@workspace/lesson-style';
 import type { PhotoCredit } from '../photoCredit.ts';
 

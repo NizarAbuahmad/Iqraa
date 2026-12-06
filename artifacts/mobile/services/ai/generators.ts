@@ -1,5 +1,6 @@
 import { plainActivity } from './activityText.ts';
 import { firstStyleOf } from '@workspace/lesson-style';
+import type { Figure } from '@workspace/figure';
 import { AIService, isRevisionRequest } from './AIService.ts';
 import type {
   ActivityOutput, ActivityStep, AIRequest,
@@ -85,9 +86,22 @@ interface WQ {
   fromBank?: true;
   /** The KB lesson this question was written for — set on a wide-scope paper. */
   lessonId?: string;
+  /** A drawing the question is about, from a bank item that carries one (see `WorksheetQuestion.visual`). */
+  visual?: Figure;
 }
-/** Carries a bank item's mark onto a quiz question, which copies fields one by one. */
-const bankMark = (q: WQ): { fromBank?: true } => (q.fromBank ? { fromBank: true } : {});
+/** Carries a bank item's mark — and its drawing — onto a quiz question, which copies fields one by one. */
+const bankMark = (q: WQ): { fromBank?: true; visual?: Figure } => ({
+  ...(q.fromBank ? { fromBank: true as const } : {}),
+  ...(q.visual ? { visual: q.visual } : {}),
+});
+/**
+ * Two questions are the same question when they ask the same thing of the same numbers. A question
+ * with a drawing keeps its numbers in the drawing, and its stem is one of a handful («في الشكل
+ * المجاور، … ما قياس BOC؟»), so the stem alone would call every second one a repeat: the dedupe
+ * below would refuse them, burn the bank looking for another and cut the paper short.
+ */
+const questionKey = (q: { text: string; visual?: Figure }): string =>
+  q.visual ? `${questionStemKey(q.text)}\u0000${JSON.stringify(q.visual)}` : questionStemKey(q.text);
 /** A question as stored on the paper: the working belongs to the key, not the student's copy. */
 const withoutSteps = ({ steps: _steps, ...rest }: WQ): WQ => rest;
 
@@ -239,12 +253,18 @@ function tryMathPractice(
    * verbatim on the same printed page. See `takeFromBank`.
    */
   allowRepeat: boolean = true,
+  /**
+   * Whether the caller keeps a question whole, `visual` included, and draws it: only the worksheet
+   * and quiz question slots do. Off, a lesson's own generator never returns a question about a
+   * figure — see `MathItemOptions` (lib/math-practice).
+   */
+  figures: boolean = false,
 ): WQ | null {
   const tier: DiffTier = diff === 'easy' || diff === 'hard' ? diff : 'medium';
   const item = isChemContext(topic, kb, subject)
     ? takeConcreteChem(type, topic, kb, tier, lang, points, undefined, allowRepeat)
     : isMathContext(topic, kb, subject)
-      ? takeConcreteMath(type, topic, kb, tier, lang, points, undefined, allowRepeat)
+      ? takeConcreteMath(type, topic, kb, tier, lang, points, undefined, allowRepeat, figures ? { figures: true } : {})
       : null;
   return item ? { ...item, fromBank: true } : null;
 }
@@ -575,9 +595,9 @@ function tfPts(_diff: string) { return 2; }
 
 // ─── Arabic question factories — one question per call, random phrasing ───────
 
-function makeMCQ_ar(topic: string, kb: KBLesson | null, diff: string, subject?: string, allowRepeat: boolean = true): WQ {
+function makeMCQ_ar(topic: string, kb: KBLesson | null, diff: string, subject?: string, allowRepeat: boolean = true, figures: boolean = false): WQ {
   const pts = mcPts(diff);
-  const math = takeFromBankOrStop('multiple_choice', topic, kb, diff, 'ar', pts, subject, allowRepeat);
+  const math = takeFromBankOrStop('multiple_choice', topic, kb, diff, 'ar', pts, subject, allowRepeat, figures);
   if (math) return math;
   const t0 = kb?.keyTerms?.filter(t => t.ar?.trim())[0];
   const t1 = kb?.keyTerms?.filter(t => t.ar?.trim())[1];
@@ -598,9 +618,9 @@ function makeMCQ_ar(topic: string, kb: KBLesson | null, diff: string, subject?: 
   return pickTiered(templates, diff)();
 }
 
-function makeSAQ_ar(topic: string, kb: KBLesson | null, diff: string, subject?: string, allowRepeat: boolean = true): WQ {
+function makeSAQ_ar(topic: string, kb: KBLesson | null, diff: string, subject?: string, allowRepeat: boolean = true, figures: boolean = false): WQ {
   const pts = saPts(diff);
-  const math = takeFromBankOrStop('short_answer', topic, kb, diff, 'ar', pts, subject, allowRepeat);
+  const math = takeFromBankOrStop('short_answer', topic, kb, diff, 'ar', pts, subject, allowRepeat, figures);
   if (math) return math;
   const t0 = kb?.keyTerms?.filter(t => t.ar?.trim())[0];
   const t1 = kb?.keyTerms?.filter(t => t.ar?.trim())[1];
@@ -618,9 +638,9 @@ function makeSAQ_ar(topic: string, kb: KBLesson | null, diff: string, subject?: 
   return pickTiered(templates, diff)();
 }
 
-function makeFBQ_ar(topic: string, kb: KBLesson | null, diff: string, subject?: string, allowRepeat: boolean = true): WQ {
+function makeFBQ_ar(topic: string, kb: KBLesson | null, diff: string, subject?: string, allowRepeat: boolean = true, figures: boolean = false): WQ {
   const pts = fbPts(diff);
-  const math = takeFromBankOrStop('fill_blank', topic, kb, diff, 'ar', pts, subject, allowRepeat);
+  const math = takeFromBankOrStop('fill_blank', topic, kb, diff, 'ar', pts, subject, allowRepeat, figures);
   if (math) return math;
   const t0 = kb?.keyTerms?.filter(t => t.ar?.trim())[0];
   const t1 = kb?.keyTerms?.filter(t => t.ar?.trim())[1];
@@ -636,9 +656,9 @@ function makeFBQ_ar(topic: string, kb: KBLesson | null, diff: string, subject?: 
   return pickTiered(templates, diff)();
 }
 
-function makeTFQ_ar(topic: string, kb: KBLesson | null, diff: string, subject?: string, allowRepeat: boolean = true): WQ {
+function makeTFQ_ar(topic: string, kb: KBLesson | null, diff: string, subject?: string, allowRepeat: boolean = true, figures: boolean = false): WQ {
   const pts = tfPts(diff);
-  const math = takeFromBankOrStop('true_false', topic, kb, diff, 'ar', pts, subject, allowRepeat);
+  const math = takeFromBankOrStop('true_false', topic, kb, diff, 'ar', pts, subject, allowRepeat, figures);
   if (math) return math;
   const c0 = kb?.keyConceptsAr?.[0]?.trim() || topic;
   const c1 = kb?.keyConceptsAr?.[1]?.trim() || `تطبيق ${topic}`;
@@ -655,9 +675,9 @@ function makeTFQ_ar(topic: string, kb: KBLesson | null, diff: string, subject?: 
 }
 
 /** Real-life word problem aligned with "حل مسائل حياتية" curriculum phrasing. */
-function makeWPQ_ar(topic: string, kb: KBLesson | null, diff: string, subject?: string, allowRepeat: boolean = true): WQ {
+function makeWPQ_ar(topic: string, kb: KBLesson | null, diff: string, subject?: string, allowRepeat: boolean = true, figures: boolean = false): WQ {
   const pts = saPts(diff);
-  const math = takeFromBankOrStop('word_problem', topic, kb, diff, 'ar', pts, subject, allowRepeat);
+  const math = takeFromBankOrStop('word_problem', topic, kb, diff, 'ar', pts, subject, allowRepeat, figures);
   if (math) return math;
   const c0 = kb?.keyConceptsAr?.[0]?.trim() || topic;
   const obj = kb?.objectives?.find(o => /حياتي|مسألة|نمذج/.test(o));
@@ -693,9 +713,9 @@ function makePriorReviewQ_ar(concept: string): WQ {
 
 // ─── English question factories ───────────────────────────────────────────────
 
-function makeMCQ_en(topic: string, kb: KBLesson | null, diff: string, subject?: string, allowRepeat: boolean = true): WQ {
+function makeMCQ_en(topic: string, kb: KBLesson | null, diff: string, subject?: string, allowRepeat: boolean = true, figures: boolean = false): WQ {
   const pts = mcPts(diff);
-  const math = takeFromBankOrStop('multiple_choice', topic, kb, diff, 'en', pts, subject, allowRepeat);
+  const math = takeFromBankOrStop('multiple_choice', topic, kb, diff, 'en', pts, subject, allowRepeat, figures);
   if (math) return math;
   const t0 = kb?.keyTerms?.filter(t => t.en?.trim())[0];
   const t1 = kb?.keyTerms?.filter(t => t.en?.trim())[1];
@@ -715,9 +735,9 @@ function makeMCQ_en(topic: string, kb: KBLesson | null, diff: string, subject?: 
   return pickTiered(templates, diff)();
 }
 
-function makeSAQ_en(topic: string, kb: KBLesson | null, diff: string, subject?: string, allowRepeat: boolean = true): WQ {
+function makeSAQ_en(topic: string, kb: KBLesson | null, diff: string, subject?: string, allowRepeat: boolean = true, figures: boolean = false): WQ {
   const pts = saPts(diff);
-  const math = takeFromBankOrStop('short_answer', topic, kb, diff, 'en', pts, subject, allowRepeat);
+  const math = takeFromBankOrStop('short_answer', topic, kb, diff, 'en', pts, subject, allowRepeat, figures);
   if (math) return math;
   const t0 = kb?.keyTerms?.filter(t => t.en?.trim())[0];
   const t1 = kb?.keyTerms?.filter(t => t.en?.trim())[1];
@@ -735,9 +755,9 @@ function makeSAQ_en(topic: string, kb: KBLesson | null, diff: string, subject?: 
   return pickTiered(templates, diff)();
 }
 
-function makeFBQ_en(topic: string, kb: KBLesson | null, diff: string, subject?: string, allowRepeat: boolean = true): WQ {
+function makeFBQ_en(topic: string, kb: KBLesson | null, diff: string, subject?: string, allowRepeat: boolean = true, figures: boolean = false): WQ {
   const pts = fbPts(diff);
-  const math = takeFromBankOrStop('fill_blank', topic, kb, diff, 'en', pts, subject, allowRepeat);
+  const math = takeFromBankOrStop('fill_blank', topic, kb, diff, 'en', pts, subject, allowRepeat, figures);
   if (math) return math;
   const t0 = kb?.keyTerms?.filter(t => t.en?.trim())[0];
   const t1 = kb?.keyTerms?.filter(t => t.en?.trim())[1];
@@ -753,9 +773,9 @@ function makeFBQ_en(topic: string, kb: KBLesson | null, diff: string, subject?: 
   return pickTiered(templates, diff)();
 }
 
-function makeTFQ_en(topic: string, kb: KBLesson | null, diff: string, subject?: string, allowRepeat: boolean = true): WQ {
+function makeTFQ_en(topic: string, kb: KBLesson | null, diff: string, subject?: string, allowRepeat: boolean = true, figures: boolean = false): WQ {
   const pts = tfPts(diff);
-  const math = takeFromBankOrStop('true_false', topic, kb, diff, 'en', pts, subject, allowRepeat);
+  const math = takeFromBankOrStop('true_false', topic, kb, diff, 'en', pts, subject, allowRepeat, figures);
   if (math) return math;
   const c0 = kb?.keyConceptsEn?.[0]?.trim() || topic;
   const c1 = kb?.keyConceptsEn?.[1]?.trim() || `application of ${topic}`;
@@ -772,9 +792,9 @@ function makeTFQ_en(topic: string, kb: KBLesson | null, diff: string, subject?: 
 }
 
 /** Real-life word problem aligned with curriculum "solve real-life problems" outcomes. */
-function makeWPQ_en(topic: string, kb: KBLesson | null, diff: string, subject?: string, allowRepeat: boolean = true): WQ {
+function makeWPQ_en(topic: string, kb: KBLesson | null, diff: string, subject?: string, allowRepeat: boolean = true, figures: boolean = false): WQ {
   const pts = saPts(diff);
-  const math = takeFromBankOrStop('word_problem', topic, kb, diff, 'en', pts, subject, allowRepeat);
+  const math = takeFromBankOrStop('word_problem', topic, kb, diff, 'en', pts, subject, allowRepeat, figures);
   if (math) return math;
   const c0 = kb?.keyConceptsEn?.[0]?.trim() || topic;
   const templates: TieredTemplate[] = [
@@ -843,38 +863,38 @@ function sectionTitleEn(type: QType, pts: number): string {
 // 100% for the small families (trig_apps, functions, vectors), worst case three
 // distinct questions out of six. The same measurement gave worksheets 0 in 1,530.
 function makeQuizMCQ_ar(topic: string, kb: KBLesson | null, pts: number, id: string, subject?: string, diff: DiffTier = 'medium'): QuizQuestion {
-  const q = makeMCQ_ar(topic, kb, diff, subject, false);
+  const q = makeMCQ_ar(topic, kb, diff, subject, false, true);
   return { id, type: 'multiple_choice', text: q.text, options: q.options, correctAnswer: q.answer, points: pts, explanation: `${q.answer} — راجع ${kb?.titleAr ?? topic} في الكتاب المدرسي.`, ...bankMark(q) };
 }
 function makeQuizMCQ_en(topic: string, kb: KBLesson | null, pts: number, id: string, subject?: string, diff: DiffTier = 'medium'): QuizQuestion {
-  const q = makeMCQ_en(topic, kb, diff, subject, false);
+  const q = makeMCQ_en(topic, kb, diff, subject, false, true);
   return { id, type: 'multiple_choice', text: q.text, options: q.options, correctAnswer: q.answer, points: pts, explanation: `${q.answer} — See ${kb?.titleEn ?? topic} in the textbook.`, ...bankMark(q) };
 }
 
 function makeQuizTF_ar(topic: string, kb: KBLesson | null, pts: number, id: string, subject?: string, diff: DiffTier = 'medium'): QuizQuestion {
-  const q = makeTFQ_ar(topic, kb, diff, subject, false);
+  const q = makeTFQ_ar(topic, kb, diff, subject, false, true);
   return { id, type: 'true_false', text: q.text, options: ['صح', 'خطأ'], correctAnswer: q.answer, points: pts, explanation: `الإجابة "${q.answer}" — ${q.text}`, ...bankMark(q) };
 }
 function makeQuizTF_en(topic: string, kb: KBLesson | null, pts: number, id: string, subject?: string, diff: DiffTier = 'medium'): QuizQuestion {
-  const q = makeTFQ_en(topic, kb, diff, subject, false);
+  const q = makeTFQ_en(topic, kb, diff, subject, false, true);
   return { id, type: 'true_false', text: q.text, options: ['True', 'False'], correctAnswer: q.answer, points: pts, explanation: `The answer is "${q.answer}" — ${q.text}`, ...bankMark(q) };
 }
 
 function makeQuizFB_ar(topic: string, kb: KBLesson | null, pts: number, id: string, subject?: string, diff: DiffTier = 'medium'): QuizQuestion {
-  const q = makeFBQ_ar(topic, kb, diff, subject, false);
+  const q = makeFBQ_ar(topic, kb, diff, subject, false, true);
   return { id, type: 'fill_blank', text: q.text, correctAnswer: q.answer, points: pts, explanation: `الإجابة: ${q.answer}`, ...bankMark(q) };
 }
 function makeQuizFB_en(topic: string, kb: KBLesson | null, pts: number, id: string, subject?: string, diff: DiffTier = 'medium'): QuizQuestion {
-  const q = makeFBQ_en(topic, kb, diff, subject, false);
+  const q = makeFBQ_en(topic, kb, diff, subject, false, true);
   return { id, type: 'fill_blank', text: q.text, correctAnswer: q.answer, points: pts, explanation: `Answer: ${q.answer}`, ...bankMark(q) };
 }
 
 function makeQuizSA_ar(topic: string, kb: KBLesson | null, pts: number, id: string, subject?: string, diff: DiffTier = 'medium'): QuizQuestion {
-  const q = makeSAQ_ar(topic, kb, diff, subject, false);
+  const q = makeSAQ_ar(topic, kb, diff, subject, false, true);
   return { id, type: 'short_answer', text: q.text, correctAnswer: q.answer, points: pts, explanation: `إجابة كاملة: ${q.answer}`, ...bankMark(q) };
 }
 function makeQuizSA_en(topic: string, kb: KBLesson | null, pts: number, id: string, subject?: string, diff: DiffTier = 'medium'): QuizQuestion {
-  const q = makeSAQ_en(topic, kb, diff, subject, false);
+  const q = makeSAQ_en(topic, kb, diff, subject, false, true);
   return { id, type: 'short_answer', text: q.text, correctAnswer: q.answer, points: pts, explanation: `Full answer: ${q.answer}`, ...bankMark(q) };
 }
 
@@ -1288,20 +1308,23 @@ async function freshOnRegenerate<T>(
  * factories fall through to their own topic-templated question (or, under
  * `bankOnly`, stop) instead of repeating a bank item verbatim. Shared by the
  * worksheet and the homework so the two cannot disagree on what a type means.
+ *
+ * `figures`: only the worksheet asks for questions about a drawing. Homework shares this factory
+ * and keeps it off — its screen is not one that has been shown to draw them.
  */
-function makeWorksheetQ(type: QType, lang: Lang, topic: string, kb: KBLesson | null, diff: DiffTier, subject?: string): WQ {
+function makeWorksheetQ(type: QType, lang: Lang, topic: string, kb: KBLesson | null, diff: DiffTier, subject?: string, figures: boolean = false): WQ {
   if (lang === 'ar') {
-    if (type === 'multiple_choice') return makeMCQ_ar(topic, kb, diff, subject, false);
-    if (type === 'short_answer') return makeSAQ_ar(topic, kb, diff, subject, false);
-    if (type === 'fill_blank') return makeFBQ_ar(topic, kb, diff, subject, false);
-    if (type === 'word_problem') return makeWPQ_ar(topic, kb, diff, subject, false);
-    return makeTFQ_ar(topic, kb, diff, subject, false);
+    if (type === 'multiple_choice') return makeMCQ_ar(topic, kb, diff, subject, false, figures);
+    if (type === 'short_answer') return makeSAQ_ar(topic, kb, diff, subject, false, figures);
+    if (type === 'fill_blank') return makeFBQ_ar(topic, kb, diff, subject, false, figures);
+    if (type === 'word_problem') return makeWPQ_ar(topic, kb, diff, subject, false, figures);
+    return makeTFQ_ar(topic, kb, diff, subject, false, figures);
   }
-  if (type === 'multiple_choice') return makeMCQ_en(topic, kb, diff, subject, false);
-  if (type === 'short_answer') return makeSAQ_en(topic, kb, diff, subject, false);
-  if (type === 'fill_blank') return makeFBQ_en(topic, kb, diff, subject, false);
-  if (type === 'word_problem') return makeWPQ_en(topic, kb, diff, subject, false);
-  return makeTFQ_en(topic, kb, diff, subject, false);
+  if (type === 'multiple_choice') return makeMCQ_en(topic, kb, diff, subject, false, figures);
+  if (type === 'short_answer') return makeSAQ_en(topic, kb, diff, subject, false, figures);
+  if (type === 'fill_blank') return makeFBQ_en(topic, kb, diff, subject, false, figures);
+  if (type === 'word_problem') return makeWPQ_en(topic, kb, diff, subject, false, figures);
+  return makeTFQ_en(topic, kb, diff, subject, false, figures);
 }
 
 /**
@@ -1312,7 +1335,7 @@ function makeWorksheetQ(type: QType, lang: Lang, topic: string, kb: KBLesson | n
 function worksheetStems(w: WorksheetOutput): string[] {
   return [
     ...(w.workedExample ? [questionStemKey(w.workedExample.problem)] : []),
-    ...w.sections.flatMap(sec => sec.questions.map(q => questionStemKey(q.text))),
+    ...w.sections.flatMap(sec => sec.questions.map(questionKey)),
   ];
 }
 
@@ -1691,8 +1714,10 @@ export class MockAIService extends AIService {
     // to their own topic-templated question instead of repeating a bank item
     // verbatim under a different question type. See `takeFromBank`.
     const makeGenericQ = (type: QType, diff: DiffTier, atSlot: number): WQ => {
-      if (!wide) return makeWorksheetQ(type, lang, topic, kb, diff, req.subject);
-      const { value, lesson } = wide.drawer.draw(atSlot, type, l => makeWorksheetQ(type, lang, l.topic, l.kb, diff, req.subject));
+      // This paper keeps each question whole and draws its `visual`, so it is the one caller of
+      // the worksheet factory that asks for questions about a figure.
+      if (!wide) return makeWorksheetQ(type, lang, topic, kb, diff, req.subject, true);
+      const { value, lesson } = wide.drawer.draw(atSlot, type, l => makeWorksheetQ(type, lang, l.topic, l.kb, diff, req.subject, true));
       return { ...value, lessonId: lesson.id };
     };
 
@@ -1703,7 +1728,7 @@ export class MockAIService extends AIService {
       slot += 1;
       for (let attempt = 0; attempt < 12; attempt++) {
         const q = makeGenericQ(type, diff, atSlot);
-        const key = questionStemKey(q.text);
+        const key = questionKey(q);
         if (!usedStems.has(key)) {
           usedStems.add(key);
           return q;
@@ -1715,7 +1740,7 @@ export class MockAIService extends AIService {
       // worksheet three times (2026-11-13).
       if (bankOnly) throw new BankSpentError();
       const fallback = makeGenericQ(type, diff, atSlot);
-      usedStems.add(questionStemKey(fallback.text));
+      usedStems.add(questionKey(fallback));
       return fallback;
     };
 
@@ -1903,7 +1928,7 @@ export class MockAIService extends AIService {
 
   async generateQuiz(req: AIRequest): Promise<QuizOutput> {
     await this.delay();
-    return freshOnRegenerate('quiz', req, () => this.quizOnce(req), quiz => quiz.questions.map(q => questionStemKey(q.text)));
+    return freshOnRegenerate('quiz', req, () => this.quizOnce(req), quiz => quiz.questions.map(questionKey));
   }
 
   private async quizOnce(req: AIRequest): Promise<QuizOutput> {
@@ -1950,7 +1975,7 @@ export class MockAIService extends AIService {
     const pushUnique = (factory: () => QuizQuestion): QuizQuestion => {
       for (let attempt = 0; attempt < 12; attempt++) {
         const q = factory();
-        const key = questionStemKey(q.text);
+        const key = questionKey(q);
         if (!usedStems.has(key)) {
           usedStems.add(key);
           return q;
@@ -1958,7 +1983,7 @@ export class MockAIService extends AIService {
       }
       if (bankOnly) throw new BankSpentError();
       const q = factory();
-      usedStems.add(questionStemKey(q.text));
+      usedStems.add(questionKey(q));
       return q;
     };
 
