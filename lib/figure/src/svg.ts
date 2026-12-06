@@ -14,6 +14,7 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 const n = (v: number) => v.toFixed(1);
 
 export function figureSvg(figure: Figure, opts: { lang?: 'ar' | 'en'; width?: number; height?: number } = {}): string {
+  if (figure.kind !== 'function-graph' && figure.kind !== 'vectors') return ''; // early kinds: Task 4
   const w = opts.width ?? 480;
   const h = opts.height ?? 320;
   const lang = opts.lang ?? 'en';

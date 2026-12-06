@@ -8,6 +8,7 @@ const pt = (p: [number, number]) => `(${p[0]}, ${p[1]})`;
 
 /** A text alternative generated from the spec, for screen readers. */
 export function figureAltText(figure: Figure, lang: 'ar' | 'en'): string {
+  if (figure.kind !== 'function-graph' && figure.kind !== 'vectors') return ''; // early kinds: Task 4
   if (figure.kind === 'function-graph') {
     const list = figure.functions.map(f => `${f.label ? `${f.label}: ` : ''}${show(f.expr, lang)}`).join(lang === 'ar' ? '، ' : ', ');
     return lang === 'ar' ? `رسم بياني للاقتران: ${list}` : `Graph of: ${list}`;

@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { layoutFigure, placeLabel, type Pt } from '../geometry.ts';
 import { resolveFigure } from '../gate.ts';
-import type { Figure } from '../types.ts';
+import type { PlaneFigure } from '../types.ts';
 import { bounds, gridTicks, toPx, toWorld } from '../viewport.ts';
 
 const BOX = { w: 400, h: 300 };
@@ -51,9 +51,9 @@ describe('layoutFigure: function-graph', () => {
     // The gate now refuses such a figure, so it is built by hand: the geometry's
     // own defensive drop is what is tested here.
     const base = { kind: 'function-graph', functions: [{ expr: 'x^2' }], x: [-3, 3], y: [-1, 3] };
-    const off = layoutFigure({ ...base, points: [{ at: 3, label: 'A', on: 0 }] } as Figure, BOX);
+    const off = layoutFigure({ ...base, points: [{ at: 3, label: 'A', on: 0 }] } as PlaneFigure, BOX);
     assert.equal(off.points.length, 0);
-    const mixed = layoutFigure({ ...base, points: [{ at: 3, label: 'A', on: 0 }, { at: 1, label: 'B', on: 0 }] } as Figure, BOX);
+    const mixed = layoutFigure({ ...base, points: [{ at: 3, label: 'A', on: 0 }, { at: 1, label: 'B', on: 0 }] } as PlaneFigure, BOX);
     assert.equal(mixed.points.length, 1);
     assert.equal(mixed.points[0]!.label, 'B');
   });

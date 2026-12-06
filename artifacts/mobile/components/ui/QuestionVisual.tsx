@@ -4,10 +4,10 @@
  * teacher's screen reads the stored body directly.
  */
 import React from 'react';
-import { resolveFigure, type Figure } from '@workspace/figure';
+import { resolveFigure, type PlaneFigure } from '@workspace/figure';
 import { FigureView } from './FigureView';
 
-export function questionVisualOf(body: Record<string, unknown>): Figure | null {
+export function questionVisualOf(body: Record<string, unknown>): PlaneFigure | null {
   return resolveFigure(body['visual']);
 }
 
