@@ -84,14 +84,21 @@ export function outlineOf(value: unknown, max = 400, lang: Lang = 'ar'): { depth
   return out.slice(0, max);
 }
 
+// Keyed on the real values (lib/db evaluations.ts QuestionType / Difficulty); wording matches the app's own type/difficulty labels.
 const TYPE_LABEL: Record<string, { ar: string; en: string }> = {
-  mcq: { ar: 'اختيار من متعدد', en: 'Multiple choice' },
-  true_false: { ar: 'صح/خطأ', en: 'True/false' },
+  multiple_choice: { ar: 'اختيار متعدد', en: 'Multiple choice' },
+  true_false: { ar: 'صح / خطأ', en: 'True / false' },
+  matching: { ar: 'توصيل', en: 'Matching' },
+  fill_blank: { ar: 'إكمال الفراغات', en: 'Fill in the blank' },
   short_answer: { ar: 'إجابة قصيرة', en: 'Short answer' },
-  essay: { ar: 'مقالي', en: 'Essay' },
+  open_ended: { ar: 'سؤال مفتوح', en: 'Open-ended' },
+  problem_solving: { ar: 'حل مسألة', en: 'Problem solving' },
+  practical_task: { ar: 'مهمة عملية', en: 'Practical task' },
+  read_aloud: { ar: 'قراءة جهرية', en: 'Read aloud' },
+  dictation: { ar: 'إملاء', en: 'Dictation' },
 };
 const DIFF_LABEL: Record<string, { ar: string; en: string }> = {
-  easy: { ar: 'سهل', en: 'Easy' }, medium: { ar: 'متوسط', en: 'Medium' }, hard: { ar: 'صعب', en: 'Hard' },
+  basic: { ar: 'أساسي', en: 'Basic' }, standard: { ar: 'متوسط', en: 'Standard' }, advanced: { ar: 'متقدّم', en: 'Advanced' },
 };
 
 /** Marks arrive as a number or a numeric string ('20.00'); show '20' or '2.5'. Null when absent or not a number. */

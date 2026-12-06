@@ -9,7 +9,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
 import { useQueryClient } from '@tanstack/react-query';
-import { MY_SCHOOL_QUERY_KEY, approveRequest, getSchoolActivity, listRequests, listSchoolReviews, rejectRequest, type JoinRequest, type SchoolActivity } from '@/services/school';
+import { MY_SCHOOL_QUERY_KEY, approveRequest, getMySchool, getSchoolActivity, listRequests, listSchoolReviews, rejectRequest, type JoinRequest, type SchoolActivity } from '@/services/school';
 import { activityLine, isIdle } from '@/services/schoolFollowUp';
 import { schoolErrorMessage } from '@/services/schoolErrors';
 import { PressableScale } from '@/components/ui/PressableScale';
@@ -34,10 +34,11 @@ function Overview({ schoolId }: { schoolId: string }) {
 
   const load = useCallback(async () => {
     setLoadError('');
-    const [r, a, p] = await Promise.all([listRequests(schoolId), getSchoolActivity(schoolId, 'week'), listSchoolReviews(schoolId, 'pending').then(x => x.items.length, () => null)]);
+    const [r, a, w, p] = await Promise.all([listRequests(schoolId), getSchoolActivity(schoolId, 'week'), getMySchool().then(x => x.waiting?.pendingReviews ?? null, () => null), listSchoolReviews(schoolId, 'pending').then(x => x.items.length, () => null)]);
     setRequests(r.items);
     setActivity(a);
-    setPendingReviews(p);
+    // /school/me counts only what this manager can still act on (and is not capped at 200); the list length is the fallback.
+    setPendingReviews(w ?? p);
   }, [schoolId]);
   const refresh = useCallback(() => load().catch(e => setLoadError(schoolErrorMessage(e, lang))), [load, lang]);
   useFocusEffect(useCallback(() => { void refresh(); }, [refresh]));

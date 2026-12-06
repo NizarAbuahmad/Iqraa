@@ -12,6 +12,7 @@ import { useMySchool } from '@/hooks/useMySchool';
 import { useMyReviews } from '@/hooks/useMyReviews';
 import { reviewKindLabel, reviewStatusLabel } from '@/services/schoolReviewView';
 import { dateLocale } from '@/services/dateLabels';
+import { arCountPhrase } from '@/services/arCount';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { Chip, ListCard, useManagerText } from '@/components/school/ManagerPage';
 import { TeacherNotesPage } from '@/components/school/TeacherNotesPage';
@@ -48,7 +49,7 @@ export default function ManagerNotesScreen() {
       {sorted.length > 0 && (
         <ListCard rows={sorted.map(r => {
           const line = [reviewKindLabel(r.sourceKind, lang), reviewStatusLabel(r.status, lang), day(r.createdAt)].join(' · ')
-            + (r.commentCount > 0 ? (ar ? ` · ${r.commentCount} ملاحظات` : ` · ${r.commentCount} notes`) : '');
+            + (r.commentCount > 0 ? (ar ? ` · ${arCountPhrase(r.commentCount, 'ملاحظة', 'ملاحظتان', 'ملاحظات')}` : ` · ${r.commentCount} ${r.commentCount === 1 ? 'note' : 'notes'}`) : '');
           return (
             <PressableScale key={r.id} accessibilityLabel={`${r.title}. ${line}`}
               onPress={() => router.push(`/manager-notes/${r.id}` as never)}

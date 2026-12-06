@@ -79,14 +79,16 @@ describe('outlineOf booleans', () => {
 
 describe('exam header and question meta', () => {
   it('reads marks, time and difficulty, and is empty without them', () => {
-    assert.equal(examHeaderLine({ totalMarks: 20, timeLimitMin: 45, difficulty: 'hard' }, 'en'), 'Total: 20 · Time: 45 min · Hard');
+    assert.equal(examHeaderLine({ totalMarks: 20, timeLimitMin: 45, difficulty: 'advanced' }, 'en'), 'Total: 20 · Time: 45 min · Advanced');
     assert.equal(examHeaderLine({ totalMarks: '20.00', timeLimitMin: null }, 'ar'), 'المجموع: 20');
     assert.equal(examHeaderLine({ totalMarks: 20, timeLimitMin: null }, 'ar'), 'المجموع: 20');
     assert.equal(examHeaderLine({ totalMarks: '', timeLimitMin: 30 }, 'en'), 'Time: 30 min');
     assert.equal(examHeaderLine({}, 'ar'), '');
   });
   it('names a question type and difficulty', () => {
-    assert.equal(questionMetaLine({ type: 'mcq', difficulty: 'easy' }, 'en'), 'Multiple choice · Easy');
+    assert.equal(questionMetaLine({ type: 'multiple_choice', difficulty: 'basic' }, 'en'), 'Multiple choice · Basic');
+    assert.equal(questionMetaLine({ type: 'open_ended', difficulty: 'standard' }, 'ar'), 'سؤال مفتوح · متوسط');
+    assert.equal(questionMetaLine({ type: 'mcq', difficulty: 'easy' }, 'en'), 'mcq · easy');
     assert.equal(questionMetaLine({}, 'ar'), '');
   });
 });

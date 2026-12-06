@@ -10,6 +10,7 @@ import { listSchoolReviews, type ReviewStatus, type ReviewSummary } from '@/serv
 import { schoolErrorMessage } from '@/services/schoolErrors';
 import { reviewKindLabel, reviewStatusLabel } from '@/services/schoolReviewView';
 import { dateLocale } from '@/services/dateLabels';
+import { arCountPhrase } from '@/services/arCount';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { SegmentedControl } from '@/components/generator/SegmentedControl';
 import { Chip, ListCard, ManagerPage, useManagerText } from '@/components/school/ManagerPage';
@@ -66,7 +67,7 @@ function Inbox({ schoolId }: { schoolId: string }) {
         <ListCard rows={fresh.map(r => {
           const line = [reviewKindLabel(r.sourceKind, lang), r.teacherName, day(r.createdAt)].filter(Boolean).join(' · ')
             + (r.formerTeacher ? (ar ? ' · معلم سابق' : ' · Former teacher') : '')
-            + (r.commentCount > 0 ? (ar ? ` · ${r.commentCount} ملاحظات` : ` · ${r.commentCount} notes`) : '');
+            + (r.commentCount > 0 ? (ar ? ` · ${arCountPhrase(r.commentCount, 'ملاحظة', 'ملاحظتان', 'ملاحظات')}` : ` · ${r.commentCount} ${r.commentCount === 1 ? 'note' : 'notes'}`) : '');
           return (
             <PressableScale key={r.id} accessibilityLabel={`${r.title}. ${line}`}
               onPress={() => router.push(`/manage-school/reviews/${r.id}` as never)}
