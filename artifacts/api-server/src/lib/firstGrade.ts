@@ -451,3 +451,15 @@ export const FIRST_GRADE_EVALUATION_DIFFICULTY_EN: Readonly<Record<string, strin
   standard: FIRST_GRADE_DIFFICULTY_EN.medium!,
   advanced: FIRST_GRADE_DIFFICULTY_EN.hard!,
 };
+
+/** The kinds whose prompt may ask the model for a built-in drawing (number line, ten frame, hundred chart, fact triangle). */
+export const EARLY_FIGURE_KINDS: ReadonlySet<string> = new Set(["worksheet", "homework", "quiz", "prompt-slides", "lesson-teaching"]);
+
+/**
+ * Grade 1–3 maths, in a kind whose prompt offers the built-in drawings. The same
+ * test as the early-maths clause (`clauseGradeOf` and the maths subject), so a
+ * request that was never told about figures never gets one stored.
+ */
+export function usesEarlyFigures(kind: string, b: Record<string, unknown>): boolean {
+  return EARLY_FIGURE_KINDS.has(kind) && clauseGradeOf(b as GradeFields) !== null && subjectOf(b as GradeFields) === "mathematics";
+}
