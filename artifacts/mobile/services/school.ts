@@ -56,3 +56,29 @@ export const getSchoolActivity = (schoolId: string, period: SchoolPeriod) =>
   apiJson<SchoolActivity>(`/school/${schoolId}/activity?period=${period}`);
 export const getTeacherOverview = (schoolId: string, teacherId: string, period: SchoolPeriod) =>
   apiJson<TeacherOverview>(`/school/${schoolId}/teachers/${teacherId}?period=${period}`);
+
+export type ReviewKind = 'evaluation' | 'homework' | 'saved_material' | 'class_resource' | 'teaching_plan';
+export type ReviewStatus = 'pending' | 'commented' | 'approved';
+export type ReviewSummary = {
+  id: string; sourceKind: ReviewKind; sourceId: string; title: string; gradeId: string; subjectId: string;
+  origin: 'teacher_sent' | 'manager_opened'; status: ReviewStatus; teacherNote: string;
+  teacherId: string | null; teacherName: string; formerTeacher: boolean;
+  createdAt: string; sourceUpdatedAt: string; approvedAt: string | null; commentCount: number;
+};
+export type ReviewComment = { id: string; side: 'teacher' | 'manager'; authorName: string; body: string; createdAt: string };
+export type ReviewDetail = ReviewSummary & {
+  snapshot: Record<string, unknown>; comments: ReviewComment[]; stale: boolean | null;
+  viewer: 'manager' | 'teacher'; canComment: boolean; canApprove: boolean;
+};
+
+export const sendForReviewApi = (kind: ReviewKind, sourceId: string, note?: string) =>
+  apiJson<{ review: ReviewSummary; created: boolean }>('/school/reviews', post({ kind, sourceId, note: note ?? '' }));
+export const getMyReviews = () => apiJson<{ items: ReviewSummary[] }>('/school/reviews/mine');
+export const getReview = (id: string) => apiJson<ReviewDetail>(`/school/reviews/${id}`);
+export const commentOnReview = (id: string, body: string) =>
+  apiJson<{ review: ReviewSummary; comment: ReviewComment }>(`/school/reviews/${id}/comments`, post({ body }));
+export const approveReview = (id: string) => apiJson<{ review: ReviewSummary }>(`/school/reviews/${id}/approve`, post());
+export const listSchoolReviews = (schoolId: string, status: ReviewStatus) =>
+  apiJson<{ status: ReviewStatus; items: ReviewSummary[] }>(`/school/${schoolId}/reviews?status=${status}`);
+export const openPublished = (schoolId: string, teacherId: string, kind: ReviewKind, sourceId: string) =>
+  apiJson<{ review: ReviewSummary; created: boolean }>(`/school/${schoolId}/teachers/${teacherId}/reviews`, post({ kind, sourceId }));

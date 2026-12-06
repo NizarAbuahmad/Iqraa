@@ -18,9 +18,10 @@ export interface ActivityCounts {
   minutes: number;
 }
 
-/** What waits for a manager (GET /school/me `waiting`). PR 3 adds reviews. */
+/** What waits for a manager (GET /school/me `waiting`). */
 export interface SchoolWaiting {
   joinRequests: number;
+  pendingReviews: number;
 }
 
 export function periodLabel(p: SchoolPeriod, lang: 'ar' | 'en'): string {
@@ -61,9 +62,11 @@ export function activityLine(c: ActivityCounts, lang: 'ar' | 'en'): string {
 
 /** Today's «مدرستي» line, or null when nothing waits (the card then hides). */
 export function schoolWaitingLine(w: SchoolWaiting | null | undefined, lang: 'ar' | 'en'): string | null {
-  const n = w?.joinRequests ?? 0;
-  if (n <= 0) return null;
-  return lang === 'ar'
-    ? `مدرستي: ${arCountPhrase(n, 'طلب انضمام', 'طلبا انضمام', 'طلبات انضمام')}`
-    : `My school: ${n} ${n === 1 ? 'request' : 'requests'} to join`;
+  const reviews = w?.pendingReviews ?? 0;
+  const requests = w?.joinRequests ?? 0;
+  if (reviews <= 0 && requests <= 0) return null;
+  const parts = lang === 'ar'
+    ? [reviews > 0 ? `${reviews} بانتظار المراجعة` : '', requests > 0 ? arCountPhrase(requests, 'طلب انضمام', 'طلبا انضمام', 'طلبات انضمام') : '']
+    : [reviews > 0 ? `${reviews} to review` : '', requests > 0 ? `${requests} ${requests === 1 ? 'request' : 'requests'} to join` : ''];
+  return `${lang === 'ar' ? 'مدرستي' : 'My school'}: ${parts.filter(Boolean).join(' · ')}`;
 }

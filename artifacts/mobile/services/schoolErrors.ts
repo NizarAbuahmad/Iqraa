@@ -24,6 +24,13 @@ const KNOWN_AR: Record<string, string> = {
   '409|A school needs at least one manager': 'لا يمكن أن تبقى المدرسة بلا مدير. عيّن مديرًا آخر أولًا.',
   '400|userId is required': 'تعذّر تحديد المعلم.',
   '400|period must be week, month or semester': 'تعذّر قراءة الفترة المختارة.',
+  '400|kind and sourceId are required': 'تعذّر تحديد المادة المطلوب إرسالها.',
+  '400|Write a comment of up to 2000 characters': 'اكتب ملاحظة من حرف إلى 2000 حرف.',
+  '400|Write a note of up to 1000 characters': 'اكتب ملاحظة لا تتجاوز 1000 حرف.',
+  '400|status must be pending, commented or approved': 'تعذّر قراءة التبويب المختار.',
+  '422|This item is too large to send': 'هذه المادة كبيرة جدًا للإرسال.',
+  '409|This review is closed': 'أُغلقت هذه المراجعة: لم يعد المعلم في المدرسة.',
+  '403|You cannot approve your own work': 'لا يمكنك اعتماد عملك بنفسك.',
   '500|Something went wrong': 'تعذّر إتمام العملية. حاول مرة أخرى.',
 };
 

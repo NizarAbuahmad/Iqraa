@@ -1,0 +1,63 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { badgeFor, outlineOf, reviewKindLabel, reviewKindOfPublished, reviewStatusLabel, staleLine, SEND_NOTICE_AR } from '../schoolReviewView.ts';
+
+const rev = (o: Partial<{ sourceKind: string; sourceId: string; status: string; sourceUpdatedAt: string; createdAt: string }>) =>
+  ({ sourceKind: 'saved_material', sourceId: 'm1', status: 'approved', sourceUpdatedAt: '2026-12-01T10:00:00.000Z', createdAt: '2026-12-01T11:00:00.000Z', ...o }) as never;
+
+describe('labels', () => {
+  it('names every kind and status in Arabic and English', () => {
+    for (const k of ['evaluation', 'homework', 'saved_material', 'class_resource', 'teaching_plan'] as const) {
+      assert.ok(reviewKindLabel(k, 'ar').length > 0);
+      assert.ok(reviewKindLabel(k, 'en').length > 0);
+    }
+    assert.equal(reviewStatusLabel('approved', 'ar'), 'معتمد');
+    assert.equal(reviewStatusLabel('pending', 'ar'), 'بانتظار المراجعة');
+    assert.equal(reviewStatusLabel('commented', 'ar'), 'عليها ملاحظات');
+  });
+  it('maps a published item to the kind a review takes', () => {
+    assert.equal(reviewKindOfPublished('exam'), 'evaluation');
+    assert.equal(reviewKindOfPublished('material'), 'saved_material');
+    assert.equal(reviewKindOfPublished('resource'), 'class_resource');
+    assert.equal(reviewKindOfPublished('homework'), 'homework');
+  });
+  it('keeps the confirmation the spec words', () => assert.equal(SEND_NOTICE_AR, 'ستبقى نسخة لدى المدرسة'));
+});
+
+describe('staleLine', () => {
+  it('says nothing when it is current or cannot be told', () => {
+    assert.equal(staleLine({ stale: false, status: 'approved' }, 'ar'), null);
+    assert.equal(staleLine({ stale: null, status: 'pending' }, 'ar'), null);
+  });
+  it('an approved copy that changed reads as an earlier version; any other as edited since', () => {
+    assert.equal(staleLine({ stale: true, status: 'approved' }, 'ar'), 'اعتُمدت نسخة سابقة');
+    assert.equal(staleLine({ stale: true, status: 'pending' }, 'ar'), 'عدّل المعلم هذه المادة بعد هذه النسخة');
+  });
+});
+
+describe('badgeFor', () => {
+  it('shows «approved» for the newest approved review of that item', () => {
+    assert.equal(badgeFor([rev({})], 'saved_material', 'm1', '2026-12-01T10:00:00.000Z'), 'approved');
+  });
+  it('shows «previous» when the item changed since the approved copy', () => {
+    assert.equal(badgeFor([rev({})], 'saved_material', 'm1', '2026-12-03T10:00:00.000Z'), 'previous');
+  });
+  it('shows nothing for another item, a pending review, or an unapproved newer one', () => {
+    assert.equal(badgeFor([rev({})], 'saved_material', 'other'), null);
+    assert.equal(badgeFor([rev({ status: 'pending' })], 'saved_material', 'm1'), null);
+    assert.equal(badgeFor([rev({}), rev({ status: 'pending', createdAt: '2026-12-02T00:00:00.000Z' })], 'saved_material', 'm1', '2026-12-01T10:00:00.000Z'), 'approved');
+  });
+});
+
+describe('outlineOf', () => {
+  it('flattens strings and numbers with depth, skipping ids and empty values', () => {
+    const lines = outlineOf({ title: 'درس', id: 'abc', sections: [{ heading: 'مقدمة', items: ['أ', 'ب'], empty: '' }], marks: 2 });
+    assert.deepEqual(lines.map(l => l.text), ['درس', 'مقدمة', 'أ', 'ب', '2']);
+    assert.ok(lines.find(l => l.text === 'أ')!.depth > lines.find(l => l.text === 'درس')!.depth);
+  });
+  it('stops at the cap', () => assert.equal(outlineOf(Array.from({ length: 1000 }, (_, i) => `s${i}`), 50).length, 50));
+  it('copes with null and primitives', () => {
+    assert.deepEqual(outlineOf(null), []);
+    assert.deepEqual(outlineOf('نص').map(l => l.text), ['نص']);
+  });
+});

@@ -31,13 +31,21 @@ describe('the Today card line', () => {
   it('is nothing when nothing waits', () => {
     assert.equal(schoolWaitingLine(null, 'ar'), null);
     assert.equal(schoolWaitingLine(undefined, 'ar'), null);
-    assert.equal(schoolWaitingLine({ joinRequests: 0 }, 'ar'), null);
+    assert.equal(schoolWaitingLine({ joinRequests: 0, pendingReviews: 0 }, 'ar'), null);
   });
   it('counts the join requests', () => {
-    assert.equal(schoolWaitingLine({ joinRequests: 1 }, 'ar'), 'مدرستي: طلب انضمام');
-    assert.equal(schoolWaitingLine({ joinRequests: 2 }, 'ar'), 'مدرستي: طلبا انضمام');
-    assert.equal(schoolWaitingLine({ joinRequests: 3 }, 'ar'), 'مدرستي: 3 طلبات انضمام');
-    assert.equal(schoolWaitingLine({ joinRequests: 1 }, 'en'), 'My school: 1 request to join');
-    assert.equal(schoolWaitingLine({ joinRequests: 4 }, 'en'), 'My school: 4 requests to join');
+    assert.equal(schoolWaitingLine({ joinRequests: 1, pendingReviews: 0 }, 'ar'), 'مدرستي: طلب انضمام');
+    assert.equal(schoolWaitingLine({ joinRequests: 2, pendingReviews: 0 }, 'ar'), 'مدرستي: طلبا انضمام');
+    assert.equal(schoolWaitingLine({ joinRequests: 3, pendingReviews: 0 }, 'ar'), 'مدرستي: 3 طلبات انضمام');
+    assert.equal(schoolWaitingLine({ joinRequests: 1, pendingReviews: 0 }, 'en'), 'My school: 1 request to join');
+    assert.equal(schoolWaitingLine({ joinRequests: 4, pendingReviews: 0 }, 'en'), 'My school: 4 requests to join');
   });
+});
+
+it('schoolWaitingLine names reviews, requests, both, or nothing', () => {
+  assert.equal(schoolWaitingLine({ joinRequests: 0, pendingReviews: 3 }, 'ar'), 'مدرستي: 3 بانتظار المراجعة');
+  assert.equal(schoolWaitingLine({ joinRequests: 2, pendingReviews: 3 }, 'ar'), 'مدرستي: 3 بانتظار المراجعة · طلبا انضمام');
+  assert.equal(schoolWaitingLine({ joinRequests: 0, pendingReviews: 2 }, 'en'), 'My school: 2 to review');
+  assert.equal(schoolWaitingLine({ joinRequests: 1, pendingReviews: 2 }, 'en'), 'My school: 2 to review · 1 request to join');
+  assert.equal(schoolWaitingLine({ joinRequests: 0, pendingReviews: 0 }, 'en'), null);
 });
