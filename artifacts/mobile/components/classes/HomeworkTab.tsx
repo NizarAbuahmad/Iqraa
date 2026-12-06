@@ -577,7 +577,7 @@ export function HomeworkTab({
                           aria-selected={on}
                           style={[
                             styles.chip,
-                            { borderColor: on ? ACCENT : colors.border, backgroundColor: on ? ACCENT + '16' : colors.card },
+                            { borderColor: on ? ACCENT : colors.controlBorder, backgroundColor: on ? ACCENT + '16' : colors.card },
                           ]}
                         >
                           <Text
@@ -639,7 +639,7 @@ export function HomeworkTab({
                           styles.pick,
                           {
                             flexDirection: rowDir,
-                            borderColor: on ? ACCENT : colors.border,
+                            borderColor: on ? ACCENT : colors.controlBorder,
                             backgroundColor: on ? ACCENT + '16' : colors.card,
                           },
                         ]}

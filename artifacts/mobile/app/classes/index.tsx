@@ -101,7 +101,7 @@ function ChipRow({ label, options, selectedIds, onSelect, isRTL, lang, colors }:
                 paddingVertical: 7,
                 borderRadius: 18,
                 borderWidth: 1.5,
-                borderColor: active ? ACCENT : colors.border,
+                borderColor: active ? ACCENT : colors.controlBorder,
                 backgroundColor: active ? palette.selected : colors.card,
               }}
             >

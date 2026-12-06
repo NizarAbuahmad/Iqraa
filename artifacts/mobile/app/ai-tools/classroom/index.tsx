@@ -101,7 +101,7 @@ export default function ClassroomHubScreen() {
               <Pressable
                 key={f.key}
                 onPress={() => { setFilter(f.key); Haptics.selectionAsync(); }}
-                style={[styles.chip, { backgroundColor: active ? ACCENT : colors.muted, borderColor: active ? ACCENT : colors.border }]}
+                style={[styles.chip, { backgroundColor: active ? ACCENT : colors.muted, borderColor: active ? ACCENT : colors.controlBorder }]}
               >
                 <Text style={[styles.chipText, { color: active ? palette.primaryForeground : colors.mutedForeground, fontFamily: active ? 'ReadexPro_600SemiBold' : 'Almarai_400Regular' }]}>
                   {t(f.labelKey as any)}

@@ -115,7 +115,7 @@ export function RosterCodeClaimForm({
                   style={[
                     styles.nameChip,
                     {
-                      borderColor: picked ? colors.primary : colors.border,
+                      borderColor: picked ? colors.primary : colors.controlBorder,
                       backgroundColor: picked ? colors.selected : 'transparent',
                       opacity: blocked ? 0.45 : 1,
                     },
@@ -128,7 +128,7 @@ export function RosterCodeClaimForm({
                     </Text>
                   </View>
                   {blocked ? (
-                    <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 10, lineHeight: 16 }}>
+                    <Text style={{ color: picked ? colors.foreground : colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 10, lineHeight: 16 }}>
                       {t('joinNameTaken')}
                     </Text>
                   ) : null}
