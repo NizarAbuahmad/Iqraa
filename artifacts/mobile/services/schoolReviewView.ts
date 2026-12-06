@@ -94,10 +94,17 @@ const DIFF_LABEL: Record<string, { ar: string; en: string }> = {
   easy: { ar: 'سهل', en: 'Easy' }, medium: { ar: 'متوسط', en: 'Medium' }, hard: { ar: 'صعب', en: 'Hard' },
 };
 
+/** Marks arrive as a number or a numeric string ('20.00'); show '20' or '2.5'. Null when absent or not a number. */
+export function formatMarks(v: unknown): string | null {
+  const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN;
+  return Number.isFinite(n) ? String(n) : null;
+}
+
 /** The one-line header of a frozen exam: total marks and time, when present. Empty when neither is. */
 export function examHeaderLine(snap: Record<string, unknown>, lang: Lang): string {
   const parts: string[] = [];
-  if (typeof snap.totalMarks === 'number') parts.push(lang === 'ar' ? `المجموع: ${snap.totalMarks}` : `Total: ${snap.totalMarks}`);
+  const total = formatMarks(snap.totalMarks);
+  if (total !== null) parts.push(lang === 'ar' ? `المجموع: ${total}` : `Total: ${total}`);
   if (typeof snap.timeLimitMin === 'number') parts.push(lang === 'ar' ? `الزمن: ${snap.timeLimitMin} دقيقة` : `Time: ${snap.timeLimitMin} min`);
   if (typeof snap.difficulty === 'string' && snap.difficulty) parts.push(DIFF_LABEL[snap.difficulty]?.[lang] ?? snap.difficulty);
   return parts.join(' · ');

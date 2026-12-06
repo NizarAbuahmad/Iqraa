@@ -8,7 +8,7 @@ import React from 'react';
 import { Text, View } from 'react-native';
 import { useColors } from '@/hooks/useColors';
 import { useManagerText } from '@/components/school/ManagerPage';
-import { examHeaderLine, outlineOf, questionMetaLine } from '@/services/schoolReviewView';
+import { examHeaderLine, formatMarks, outlineOf, questionMetaLine } from '@/services/schoolReviewView';
 import type { ReviewKind } from '@/services/school';
 import { SPACE } from '@/constants/theme';
 
@@ -29,14 +29,14 @@ export function SnapshotView({ snapshot, kind }: { snapshot: Record<string, unkn
   const colors = useColors();
   const { ar, lang, caption, heading } = useManagerText();
   if (kind === 'evaluation' && Array.isArray(snapshot.questions)) {
-    const qs = snapshot.questions as { body: unknown; expectedAnswer: unknown; marks?: string; rubric?: unknown; workedSteps?: unknown; type?: string; difficulty?: string }[];
+    const qs = snapshot.questions as { body: unknown; expectedAnswer: unknown; marks?: string | number; rubric?: unknown; workedSteps?: unknown; type?: string; difficulty?: string }[];
     const header = examHeaderLine(snapshot, lang);
     return (
       <View style={{ gap: SPACE.lg }}>
         {!!header && <Text style={caption}>{header}</Text>}
         {qs.map((q, i) => (
           <View key={i} style={{ gap: SPACE.sm, padding: SPACE.md, borderWidth: 1, borderColor: colors.border, borderRadius: colors.radius, backgroundColor: colors.card }}>
-            <Text style={heading}>{ar ? `السؤال ${i + 1}` : `Question ${i + 1}`}{q.marks ? `  (${q.marks})` : ''}</Text>
+            <Text style={heading}>{ar ? `السؤال ${i + 1}` : `Question ${i + 1}`}{formatMarks(q.marks) !== null ? `  (${formatMarks(q.marks)})` : ''}</Text>
             {!!questionMetaLine(q as Record<string, unknown>, lang) && <Text style={caption}>{questionMetaLine(q as Record<string, unknown>, lang)}</Text>}
             <Outline value={q.body} />
             <Text style={[caption, { marginTop: SPACE.xs }]}>{ar ? 'الإجابة' : 'Answer'}</Text>

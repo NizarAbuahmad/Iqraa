@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { badgeFor, examHeaderLine, outlineOf, questionMetaLine, reviewKindLabel, reviewKindOfPublished, reviewStatusLabel, staleLine, SEND_NOTICE_AR } from '../schoolReviewView.ts';
+import { badgeFor, examHeaderLine, formatMarks, outlineOf, questionMetaLine, reviewKindLabel, reviewKindOfPublished, reviewStatusLabel, staleLine, SEND_NOTICE_AR } from '../schoolReviewView.ts';
 
 const rev = (o: Partial<{ sourceKind: string; sourceId: string; status: string; sourceUpdatedAt: string; createdAt: string }>) =>
   ({ sourceKind: 'saved_material', sourceId: 'm1', status: 'approved', sourceUpdatedAt: '2026-12-01T10:00:00.000Z', createdAt: '2026-12-01T11:00:00.000Z', ...o }) as never;
@@ -80,11 +80,23 @@ describe('outlineOf booleans', () => {
 describe('exam header and question meta', () => {
   it('reads marks, time and difficulty, and is empty without them', () => {
     assert.equal(examHeaderLine({ totalMarks: 20, timeLimitMin: 45, difficulty: 'hard' }, 'en'), 'Total: 20 · Time: 45 min · Hard');
+    assert.equal(examHeaderLine({ totalMarks: '20.00', timeLimitMin: null }, 'ar'), 'المجموع: 20');
     assert.equal(examHeaderLine({ totalMarks: 20, timeLimitMin: null }, 'ar'), 'المجموع: 20');
+    assert.equal(examHeaderLine({ totalMarks: '', timeLimitMin: 30 }, 'en'), 'Time: 30 min');
     assert.equal(examHeaderLine({}, 'ar'), '');
   });
   it('names a question type and difficulty', () => {
     assert.equal(questionMetaLine({ type: 'mcq', difficulty: 'easy' }, 'en'), 'Multiple choice · Easy');
     assert.equal(questionMetaLine({}, 'ar'), '');
+  });
+});
+
+describe('formatMarks', () => {
+  it('trims numeric strings and rejects junk', () => {
+    assert.equal(formatMarks('2.50'), '2.5');
+    assert.equal(formatMarks('3.00'), '3');
+    assert.equal(formatMarks(4), '4');
+    assert.equal(formatMarks('abc'), null);
+    assert.equal(formatMarks(undefined), null);
   });
 });
