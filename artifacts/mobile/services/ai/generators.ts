@@ -1,4 +1,5 @@
 import { plainActivity } from './activityText.ts';
+import { firstStyleOf } from '@workspace/lesson-style';
 import { AIService, isRevisionRequest } from './AIService.ts';
 import type {
   ActivityOutput, ActivityStep, AIRequest,
@@ -1103,9 +1104,10 @@ export function buildOfflineActivity(req: AIRequest, variant = 0, probe?: Revisi
   const duration = req.duration ?? (isWarmup ? 8 : 30);
   const math = isMathContext(topic, kb, req.subject);
   // A warm-up poses one item; the main activity needs three (worked
-  // example, faded item, unaided item / game rounds) and the jigsaw four,
-  // one per member of a home group.
-  const wantItems = isWarmup ? 1 : actType === 'group' ? 4 : 3;
+  // example, faded item, unaided item / game rounds), the jigsaw four, one
+  // per member of a home group, and peer teaching four: a card to teach and a
+  // fresh check item for each of the pair.
+  const wantItems = isWarmup ? 1 : actType === 'group' || actType === 'peer-teaching' ? 4 : 3;
   // A revision's items, and its terms, start one unit after the one its lead
   // concept and outcome come from (the blueprint rotates those by `variant`).
   // That way even the one-item warm-up touches two units, and each Regenerate
@@ -1391,7 +1393,8 @@ export class MockAIService extends AIService {
     // modelling step, its objectives when it states them.
     const earlyDoc = docs.present ? earlyGradeOf(null, req.grade) : null;
     if (earlyDoc) {
-      const g1 = firstGradePlan({ topic, kb: null, lang, kind, style, duration: dur, variant, customObjectives: req.objectives, grade: earlyDoc });
+      // Grade 1–3 plans carry their own per-style prose and know no blend: a blend is read as its first style.
+      const g1 = firstGradePlan({ topic, kb: null, lang, kind, style: firstStyleOf(style), duration: dur, variant, customObjectives: req.objectives, grade: earlyDoc });
       const ar = lang === 'ar';
       return {
         title: ar ? `${topic} – خطة درس` : `${topic} – Lesson Plan`,
@@ -1472,7 +1475,7 @@ export class MockAIService extends AIService {
     // Grades 2 and 3 use the same plans, each with its own content and writing (`EarlyGrade`).
     const earlyPlan = earlyGradeOf(kb, req.grade);
     if (earlyPlan) {
-      const g1 = firstGradePlan({ topic, kb, lang, kind, style, duration: dur, variant, customObjectives: req.objectives, grade: earlyPlan });
+      const g1 = firstGradePlan({ topic, kb, lang, kind, style: firstStyleOf(style), duration: dur, variant, customObjectives: req.objectives, grade: earlyPlan });
       return {
         title: lang === 'ar' ? `${topic} – خطة درس` : `${topic} – Lesson Plan`,
         grade: req.grade, subject: req.subject, duration: dur,

@@ -306,7 +306,9 @@ sweep in your staged files.
   `.equals() → None` into `False`, so anything needing "undecidable" as a
   distinct outcome must use `_relation`, not `expr_equiv`.
 - **An activity format lives in two places and both must move.** Each of the
-  five activity types (plus `warmup`) has a blueprint in
+  twelve activity types (plus `warmup`; `debate`, `role-play`, `presentation`,
+  `peer-teaching` and `think-pair-share` were added 2026-12-04, `press-conference`
+  2026-12-05, `gallery-walk` 2026-12-06) has a blueprint in
   `artifacts/mobile/services/ai/activityBlueprints.ts` for the offline path and
   a structure clause in `ACTIVITY_FORMAT_RULES_AR`/`_EN`
   (`artifacts/api-server/src/lib/prompts.ts`) for the live one. Change one
@@ -316,6 +318,11 @@ sweep in your staged files.
   so the tests that pin them apart (`activityBlueprints.test.ts`,
   `activityPrompts.test.ts`) assert *every field differs from every other
   type*; a new format needs its own entry in both files or they fail.
+  Grades 1–3 are a third place: `activityFirstGrade.ts` (offline; an id it does
+  not handle falls through to the warm-up) and, for formats a young class cannot
+  do as written, a line in `artifacts/api-server/src/lib/firstGrade.ts`
+  (`SPEAKING_AR`/`_EN`). The picker's ids are `ACTIVITY_TYPE_IDS`
+  (`constants/activityType.ts`) — append, never insert: positions are persisted.
 - **"Same question" is the stem, with its numbers kept (found 2026-10-15).** A
   true/false item's «الإجابة المقترحة» is not part of its question —
   `questionStemKey` strips it, or one item prints twice (once per type) and
@@ -566,6 +573,27 @@ sweep in your staged files.
   screen in a browser, not just in tests (see STATUS.md «Math Corner»).
 - **Extensionless relative imports only work through esbuild.** Anything loaded
   directly by `node --test` needs an explicit `.ts` extension.
+- **An import cycle can crash the dev bundle while the production build and every
+  test pass (found 2026-12-04).** Metro's dev runtime reads each module's exports
+  the moment it finishes (`registerExportsForReactRefresh`), getters included.
+  Inside a cycle a module can finish while the one it re-exports from is still
+  running, so a re-exported `const` is read in its temporal dead zone:
+  `elementary.ts → earlyDifficulty.ts → topicKit.ts → elementary.ts`, with
+  `topicKit.ts` re-exporting `gcd`, made `pnpm run dev:mobile:web` die at load
+  with «Cannot access 'gcd' before initialization». `build:web` has no React
+  Refresh and native ESM reads nothing eagerly, so neither saw it. Put helpers
+  several files share in a leaf that imports nothing (`lib/math-practice/src/arith.ts`),
+  never re-export from a module that imports you back.
+  `lib/math-practice/src/__tests__/devLoadOrder.test.ts` reproduces Metro's read
+  under Node, from every module as the entry; other packages have no such test.
+- **The web entry bundle has a hard ceiling (found 2026-12-05).** Cloudflare Pages
+  refuses any one file over 25 MiB, and says so only at upload, after the merge: from
+  #1597 every web deploy failed while the API kept shipping. A JSON or data module the
+  app imports statically lands in `entry-*.js`, so whole content (sheets, corpora)
+  belongs behind `import()`. The ready-made sheets are the worked example
+  (`loadPremade` in `lib/curriculum/src/premade.ts`, `usePremadeReady`; #1609).
+  `scripts/check-web-bundle-size.mjs` fails a PR's web build over 23 MiB (E2E) and
+  checks again in `deploy.yml`. The entry was 21.99 MiB on 2026-12-06.
 - **The OpenAI client throws at module scope without a key**, which makes
   importing pure helpers in the same file impossible. Import it lazily inside
   the function that calls a model.
@@ -684,7 +712,7 @@ sweep in your staged files.
   someone else's. `services/classScanSave.ts` is the worked example.
 - **A corner's colour lives in one table (since 2026-10-21).** `constants/corners.ts`
   holds each corner's tokens; `CornerThemeProvider` (mounted only by the
-  `_layout.tsx` of a corner directory — all five: math, lab, quran, english, play) puts them in context and `useColors()`
+  `_layout.tsx` of a corner directory — all six: math, lab, quran, english, play, skills) puts them in context and `useColors()`
   spreads them over the palette, so a shared button or chip inside a corner is
   that corner's colour with no edit. Corner code must take
   colours from `useColors()`, never from the global `palette`, whether read at
@@ -695,7 +723,7 @@ sweep in your staged files.
   `backgroundColor` style, which leaves the variant's label on it (navy on every
   game accent in dark mode); `gameAccents.test.ts` fails the style form.
   `cornerTheme.test.ts` fails any file in a wired corner (or
-  `components/{math,lab,quran,corners,englishHub,publicGames}`) that imports `palette`, and any
+  `components/{math,lab,quran,corners,englishHub,publicGames,skills}`) that imports `palette`, and any
   `_layout.tsx` outside a corner directory that mounts `CornerThemeProvider`.
   The library (`/curriculum/resources`) is deliberately **not** a corner — its
   tiles borrow each corner's colour, its own chrome is brand teal.
@@ -728,15 +756,18 @@ sweep in your staged files.
   `services/subjectTheme.ts`): a corner subject borrows its corner, any other its
   catalog colour deepened for white text; each prep row has its own hue
   (`PREP_ROWS[].color`).
-  Progress is celebrated by `Celebrate` (`components/ui/Celebrate.tsx`) at five
+  Progress is celebrated by `Celebrate` (`components/ui/Celebrate.tsx`) at six
   moments only — exam handed in, game over, last homework ticked, prep checklist
-  all ready, a homework project handed in on time (since 2026-10-30). The exam fires on a successful hand-in the student made (never the
+  all ready, a homework project handed in on time (since 2026-10-30), and the last
+  «أكاديمية إقرأ» lesson finished (since 2026-12-03; the crossing is
+  `academyCrossing` in `services/academy.ts`, decided before the write, never on an
+  unread or unreadable store). The exam fires on a successful hand-in the student made (never the
   forced one when time runs out or the exam closes); the project fires only on
   its first hand-in made on that screen, and never for a late one or a second
   hand-in (`celebratesHandIn` in `services/homeworkProject.ts`); the other three fire only
   on the crossing into done (`justCompleted` / `prepCrossing` in
   `services/celebration.ts`), never on opening a screen that is already done.
-  `celebrateMoments.test.ts` lists the five; a sixth needs an entry there.
+  `celebrateMoments.test.ts` lists the six; a seventh needs an entry there.
   A load that failed or fell back to the device list is never the baseline:
   `getItems` does not reject, so the prep board reads `getAllItemsChecked()` and
   drops its baseline on a degraded read, or the next good read at 5 of 5 would
@@ -767,7 +798,7 @@ sweep in your staged files.
   the tool glyph. **Not tested, only convention:** outline for actions and filled
   for status, and which rows use `IconTile`.
   **Iqraa draws its own icons for the main concepts (since 2026-10-23).**
-  `constants/glyphs.ts` holds twenty approved drawings (24 grid, 1.75 stroke,
+  `constants/glyphs.ts` holds twenty-one approved drawings (24 grid, 1.75 stroke,
   outline + 18% tint), drawn by `Glyph` / `ConceptIcon` (`components/ui/Glyph.tsx`,
   react-native-svg). The tab bar and the desktop sidebar draw their tabs with
   `tabIcon(name)` in `app/(tabs)/_layout.tsx`: outline when idle, tinted when

@@ -31,7 +31,7 @@ import {
   wasSetupNudgeDismissed,
 } from '@/services/lessonContext';
 import { getPickerGrades, getPickerSubjects } from '@/services/curriculumData';
-import { lessonPickerParams, resolveLessonPrepContext, scopePickerParams } from '@/services/lessonPrep';
+import { resolveLessonPrepContext, toolParamsFor } from '@/services/lessonPrep';
 import { defaultLessonIdFor } from '@/services/lessonCopilot';
 import { buildClassDeck } from '@/services/startClass';
 import { startClassFailure } from '@/services/ai/aiProvenance';
@@ -278,14 +278,17 @@ export function useTodayLesson(source: 'workspace' | 'today_phone'): TodayLesson
    * own book; `scopePickerParams` is the fallback when the pick carries ids
    * but no lesson.
    */
-  const toolParams = useMemo((): Record<string, string> => {
-    const idx =
-      lessonPickerParams(active?.lessonId, lang as 'ar' | 'en') ??
-      scopePickerParams(active?.gradeId, active?.subjectId);
-    // The lesson id too: a title does not identify a lesson (Slides reads it).
-    const lessonId: Record<string, string> = idx && active?.lessonId ? { lessonId: active.lessonId } : {};
-    return { ...(topic ? { topic } : {}), ...(idx ?? {}), ...lessonId };
-  }, [active?.lessonId, active?.gradeId, active?.subjectId, topic, lang]);
+  // The lesson id too: a title does not identify a lesson (Slides reads it). Shared with
+  // the Academy's «جرّبها الآن» through `toolParamsFor`.
+  const toolParams = useMemo(
+    (): Record<string, string> =>
+      toolParamsFor(
+        active ? { topic, lessonId: active.lessonId, gradeId: active.gradeId, subjectId: active.subjectId } : null,
+        lang as 'ar' | 'en',
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `active` is rebuilt every render; its fields are the inputs
+    [active?.lessonId, active?.gradeId, active?.subjectId, topic, lang],
+  );
 
   const openLessonPicker = useCallback(() => {
     // `returnTo`: the picker lives in the chat tab, which is not in the phone

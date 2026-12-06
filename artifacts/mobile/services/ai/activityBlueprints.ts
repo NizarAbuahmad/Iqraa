@@ -18,6 +18,9 @@
  * | `hands-on`   | measure/construct a physical artefact, then reconcile it    |
  * | `game`       | explicit rules, rounds, scoring, a win condition            |
  * | `warmup`     | short prior-knowledge retrieval, not a compressed lesson    |
+ * | `debate`, `role-play`, `presentation` | the speaking formats — see their section below |
+ * | `peer-teaching` | pairs teach each other, proved by the partner alone — see its section |
+ * | `think-pair-share` | three think → pair → share cycles on rising questions — see its section |
  *
  * `activityBlueprintIds` is the contract `generators.ts` and
  * `activityBlueprints.test.ts` share: every id here must produce a distinct
@@ -27,9 +30,12 @@ import type { ActivityStep } from './AIService.ts';
 import type { KBLesson } from '../knowledgeBase.ts';
 import type { Lang, PracticeWQ } from './mathPractice.ts';
 import { arMinutes } from './lessonPlanTypes.ts';
+import { sameKind, stemFrame } from '@workspace/math-practice';
 
 export const ACTIVITY_BLUEPRINT_IDS = [
   'individual', 'group', 'discussion', 'hands-on', 'game', 'warmup',
+  'debate', 'role-play', 'presentation', 'peer-teaching', 'think-pair-share',
+  'press-conference', 'gallery-walk',
 ] as const;
 
 export type ActivityBlueprintId = typeof ACTIVITY_BLUEPRINT_IDS[number];
@@ -974,7 +980,723 @@ function warmupEn(ctx: ActivityBlueprintContext): ActivityBlueprint {
   };
 }
 
+// ─── Speaking formats: debate, role-play & negotiation, presentation ─────────
+//
+// Added 2026-12-04, for the skills a teacher asked for by name: arguing a side,
+// negotiating, and speaking in front of an audience. Each is its own structure,
+// not the discussion with a new title:
+//
+// | Format         | Structure it exists to create                               |
+// | -------------- | ----------------------------------------------------------- |
+// | `debate`       | ASSIGNED sides, fixed turns (opening/rebuttal/closing), a judged rubric |
+// | `role-play`    | secret role cards with conflicting goals, a timed negotiation, a written agreement |
+// | `presentation` | a short talk each, rehearsed in pairs, delivered to an audience scoring public criteria |
+
+/**
+ * The motion a debate argues. A debate needs a statement both sides can argue
+ * honestly — a question of method or value, not a fact with one right answer,
+ * or the side assigned to the wrong answer can only lose. A teacher's own
+ * question in the objective wins, as it does for the discussion.
+ */
+function debateMotion(ctx: ActivityBlueprintContext): string {
+  const ar = ctx.lang === 'ar';
+  const q = teacherQuestion(ctx.objective);
+  if (q) return q;
+  // Rule-versus-drawing is a real choice of method for a maths problem; for a
+  // chemistry item it is not (drawing the structure IS the method), so only
+  // maths argues about an item.
+  const first = ctx.math ? item(ctx, 0) : null;
+  if (first) {
+    const stem = first.text.split('\n\n')[0]!.trim();
+    return ar
+      ? `يرى هذا الصف أن أفضل طريقة لحل «${stem}» هي تطبيق القاعدة مباشرة، لا الرسم أو التقدير أولًا.`
+      : `This class believes the best way to solve “${stem}” is to apply the rule directly, not to draw or estimate first.`;
+  }
+  const c = concepts(ctx, 1)[0] ?? ctx.topic;
+  return pick(ctx, ar
+    ? [
+        `يرى هذا الصف أن «${c}» أنفع للطالب في حياته اليومية منه في الامتحان.`,
+        `يرى هذا الصف أن تعلّم «${c}» بالتجربة والاكتشاف أفضل من تعلّمه بالشرح المباشر.`,
+        `يرى هذا الصف أن «${c}» يجب أن يتعلّمه كل الطلبة، لا المتخصصون وحدهم.`,
+      ]
+    : [
+        `This class believes “${c}” is more useful in everyday life than in the exam.`,
+        `This class believes “${c}” is better learned by experiment and discovery than by direct explanation.`,
+        `This class believes every student should learn “${c}”, not only future specialists.`,
+      ]);
+}
+
+interface Side { role: string; goal: string; limit: string; secret: string }
+interface Negotiation { setting: string; a: Side; b: Side; mustUse: string }
+
+/**
+ * Two roles whose goals conflict, and what the agreement must contain from the
+ * lesson. The conflict is what makes it a negotiation; the lesson clause is
+ * what keeps it a lesson and not a drama exercise.
+ */
+function negotiation(ctx: ActivityBlueprintContext): Negotiation {
+  const ar = ctx.lang === 'ar';
+  const t = ctx.topic;
+  const c = concepts(ctx, 3);
+  const first = item(ctx, 0);
+  const mustUse = first
+    ? (ar
+      ? `قبل التوقيع يحلّ الطرفان معًا هذا السؤال، ويُكتب حلّه في الاتفاق أولَ مهمة في المشروع؛ ولا يُقبل اتفاق حلّه خاطئ: ${first.text.split('\n\n')[0]!.trim()}\n(للمعلم — الإجابة: ${first.answer})`
+      : `Before signing, the two sides solve this question together and write the solution into the agreement as the project’s first task; an agreement with a wrong solution does not count: ${first.text.split('\n\n')[0]!.trim()}\n(Teacher key: ${first.answer})`)
+    : (ar
+      ? `يجب أن يحدّد الاتفاق ما سيطبّقه المشروع من الدرس، بذكر مفهوم واحد على الأقل بالاسم (${c.length ? c.map(x => `«${x}»`).join('، ') : `«${t}»`}) وكيف سيُستعمل.`
+      : `The agreement must say what the project applies from the lesson, naming at least one concept (${c.length ? c.map(x => `“${x}”`).join(', ') : `“${t}”`}) and how it will be used.`);
+  const scenarios: Array<Omit<Negotiation, 'mustUse'>> = ar
+    ? [
+        {
+          setting: `تريد المدرسة تنفيذ مشروع صفّي عن «${t}»، ويجب أن يتفق ممثل الطلبة والإدارة على شكله.`,
+          a: { role: 'ممثل مجلس الطلبة', goal: 'مشروع عملي خارج الصف يستغرق يومًا كاملًا', limit: 'لا تقبل أقل من حصتين متتاليتين', secret: 'تعرف أن ثلاثة معلمين مستعدون للمساعدة دون مقابل' },
+          b: { role: 'مدير المدرسة', goal: 'نشاط داخل الصف لا يتجاوز حصة واحدة', limit: 'لا تقبل أكثر من حصتين، وبشرط تقرير مكتوب', secret: 'تعرف أن المديرية ستزور المدرسة الشهر القادم وتبحث عن مشاريع تُعرض' },
+        },
+        {
+          setting: `شركة صغيرة تحتاج حلًا لمشكلة تعتمد على «${t}»، وتتفاوض مع خبير على طريقة الحل وكلفتها.`,
+          a: { role: 'مديرة الشركة', goal: 'حل سريع خلال يومين وبأقل كلفة', limit: 'لا تدفع أكثر من نصف ما يطلبه الخبير أولًا', secret: 'تعرف أن خطأً سابقًا في الحل كلّف الشركة ضعف المبلغ' },
+          b: { role: 'الخبير', goal: 'وقت كافٍ لحل دقيق لا يختصر أي خطوة', limit: 'لا تقبل حلًا يخالف ما ينص عليه الدرس', secret: 'تعرف أن لديك وقتًا فارغًا هذا الأسبوع فقط' },
+        },
+        {
+          setting: `لجنة الحي تقرّر كيف تُصرف ميزانية صغيرة على مبادرة تتعلق بـ«${t}»، وطرفان يختلفان على الأولوية.`,
+          a: { role: 'ممثلة السكان', goal: 'أن تذهب الميزانية كلها إلى ما يراه السكان يوميًا', limit: 'لا تقبل أقل من ثلثي الميزانية', secret: 'تعرف أن عشرين عائلة وقّعت عريضة تؤيد طلبك' },
+          b: { role: 'ممثل البلدية', goal: 'أن يُصرف نصف الميزانية على صيانة طويلة الأمد', limit: 'لا تقبل أقل من الثلث للصيانة', secret: 'تعرف أن جزءًا من الميزانية قد يُسحب إن لم يُتفق قبل نهاية الشهر' },
+        },
+      ]
+    : [
+        {
+          setting: `The school wants a class project on “${t}”, and the student council and the administration must agree on its shape.`,
+          a: { role: 'Student council representative', goal: 'a hands-on project outside the classroom, lasting a full day', limit: 'you will not accept less than two consecutive lessons', secret: 'you know three teachers are willing to help for free' },
+          b: { role: 'Head teacher', goal: 'an in-class activity of no more than one lesson', limit: 'you will not accept more than two lessons, and only with a written report', secret: 'you know inspectors visit next month looking for projects to showcase' },
+        },
+        {
+          setting: `A small company needs a problem solved that depends on “${t}”, and negotiates the method and the cost with an expert.`,
+          a: { role: 'Company manager', goal: 'a fast fix within two days at the lowest cost', limit: 'you will not open by offering more than half the expert’s price', secret: 'you know a past mistake on this cost the company twice the amount' },
+          b: { role: 'Expert', goal: 'enough time for an accurate solution that skips no step', limit: 'you will not accept a solution that contradicts the lesson', secret: 'you know you are only free this week' },
+        },
+        {
+          setting: `A neighbourhood committee decides how to spend a small budget on an initiative linked to “${t}”, and two sides disagree on the priority.`,
+          a: { role: 'Residents’ representative', goal: 'the whole budget spent on what residents see every day', limit: 'you will not accept less than two thirds of the budget', secret: 'you know twenty families signed a petition backing you' },
+          b: { role: 'Council representative', goal: 'half the budget spent on long-term maintenance', limit: 'you will not accept less than a third for maintenance', secret: 'you know part of the budget may be withdrawn if nothing is agreed by the end of the month' },
+        },
+      ];
+  return { ...pick(ctx, scenarios), mustUse };
+}
+
+/** One talk topic per speaker in a presentation circle — five, the circle's size. */
+function talkTopics(ctx: ActivityBlueprintContext): string[] {
+  const ar = ctx.lang === 'ar';
+  const t = ctx.topic;
+  const generic = rotate(ar
+    ? [
+        `ما هو «${t}»؟ عرّفه بكلماتك وأعطِ مثالًا واحدًا`,
+        `خطأ شائع في «${t}» وكيف نتجنّبه`,
+        `أين نرى «${t}» في الحياة خارج المدرسة؟`,
+        `خطوات حل سؤال على «${t}» كما تشرحها لزميل غاب`,
+        `لماذا نتعلّم «${t}»؟ أقنع جمهورك بسبب واحد`,
+        `قارن «${t}» بفكرة قريبة منه درستها من قبل`,
+      ]
+    : [
+        `What is “${t}”? Define it in your own words with one example`,
+        `A common mistake with “${t}” and how to avoid it`,
+        `Where do we meet “${t}” outside school?`,
+        `The steps for a question on “${t}”, as you would explain them to an absent classmate`,
+        `Why learn “${t}”? Persuade your audience with one reason`,
+        `Compare “${t}” with a nearby idea you studied before`,
+      ], variantOf(ctx));
+  const own = ctx.practice.length
+    ? ctx.practice.map(p => {
+      const stem = p.text.split('\n\n')[0]!.trim();
+      return ar
+        ? `${ctx.math ? 'اشرح كيف تُحل' : 'اشرح الإجابة عن'}: ${stem}`
+        : `${ctx.math ? 'Explain how to solve' : 'Explain the answer to'}: ${stem}`;
+    })
+    : concepts(ctx, 3).map(c => (ar ? `اشرح «${c}» لجمهور لم يسمع به، مع مثال` : `Explain “${c}” to an audience that has never heard of it, with an example`));
+  return [...own, ...generic].slice(0, 5);
+}
+
+function debateAr(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const motion = debateMotion(ctx);
+  const mins = distributeMinutes(ctx.duration, [1, 2, 3, 1.2, 1]);
+  const turn = arMinutes(Math.max(1, Math.floor(mins[2]! / 6)));
+  return {
+    titleSuffix: 'مناظرة',
+    groupSize: 'فريقان (مؤيد ومعارض) من 3–5 طلبة + لجنة تحكيم من 3 + ميقاتي، والبقية جمهور يسجّل الحجج',
+    objective: `أن يبني الطالب حجة مدعومة بدليل حول ${ctx.topic}، ويدافع عنها بالدور، ويرد على حجة الفريق الآخر لا على شخصه`,
+    materials: [
+      'موضوع المناظرة مكتوبًا على السبورة',
+      'بطاقات الأدوار: المتحدث الافتتاحي، متحدث الرد، متحدث الختام',
+      'ورقة تحضير الحجج لكل فريق (3 حجج + دليل لكل حجة + توقّع حجة الخصم)',
+      'استمارة تحكيم بالمعايير لكل محكّم',
+      'مؤقت ظاهر وجرس أو إشارة لانتهاء الوقت',
+    ],
+    steps: steps([
+      ['أعلن الموضوع ووزّع الجانبين بالقرعة', `اكتب موضوع المناظرة على السبورة:\n«${motion}»\nوزّع الجانبين **بالقرعة** — لا يختار الطالب الجانب الذي يؤيده؛ الدفاع عن رأي لا تتبنّاه هو المهارة المقصودة. عيّن في كل فريق: متحدثًا افتتاحيًا ومتحدث رد ومتحدث ختام، واختر لجنة التحكيم والميقاتي.`],
+      ['حضّروا الحجج', `يكتب كل فريق على ورقة التحضير ثلاث حجج، ولكل حجة **دليل** من الكتاب أو من مثال في الدرس، ثم أقوى حجة يتوقّعها من الفريق الآخر وكيف سيرد عليها.\nفي هذه الأثناء تقرأ لجنة التحكيم المعايير وتتفق على معنى كل درجة. ويجهّز الجمهور ورقة بعمودين: «حجج المؤيدين» و«حجج المعارضين».`],
+      ['جولة المناظرة', `بالترتيب، و${turn} تقريبًا لكل متحدث يضبطها الميقاتي:\n1) افتتاح المؤيدين، ثم افتتاح المعارضين.\n2) ردّ المعارضين، ثم ردّ المؤيدين — يبدأ الرد بإعادة صياغة حجة الخصم: «يقول الفريق الآخر إن… لكن…».\n3) ختام المعارضين، ثم ختام المؤيدين.\nقواعد معلنة: لا يتكلم أحد خارج دوره، يُرد على الحجة لا على الشخص، وتنتهي الجملة عند الجرس.`],
+      ['التحكيم', 'يمنح كل محكّم كل فريق درجة من 4 على كل معيار: قوة الحجة، الدليل، الرد على الخصم، الإلقاء (الصوت والتواصل البصري). يعلن رئيس اللجنة النتيجة **ويذكر السبب** في جملتين — لا يُعلن فائز بلا سبب.'],
+      ['اخرجوا من الأدوار', 'يكتب كل طالب، أيًّا كان جانبه: «أقوى حجة سمعتها من الجانب الآخر هي… لأن…». ثم صحّح أنت أي معلومة غير دقيقة قيلت أثناء المناظرة، واربط أقوى الحجج بما في الدرس.'],
+    ], mins),
+    teacherTips: [
+      'القرعة في توزيع الجانبين أساس النشاط: إن اختار الطلبة جوانبهم تحوّلت المناظرة إلى تأكيد آراء لا إلى بناء حجة.',
+      'امنع المقاطعة كليًا: الكلام خارج الدور يُسجَّل على الفريق في استمارة التحكيم، وهذا يكفي ليلتزم الجميع.',
+      'لا تتدخّل في المحتوى أثناء الجولة مهما سمعت من خطأ؛ دوّنه وصحّحه في الخطوة الأخيرة.',
+      'للجمهور عمل حقيقي: ورقة الحجج التي يسجّلها هي ما يمنع نصف الصف من المشاهدة فقط.',
+    ],
+    differentiation: 'للمتردّدين: دور متحدث الافتتاح، لأنه يقرأ حجة حضّرها فريقه، مع بطاقة بدايات جمل («نؤيد هذا الرأي لثلاثة أسباب…»). للمتقدمين: دور متحدث الرد، لأنه يرتجل ردًا على حجة لم يسمعها من قبل.',
+    assessment: 'استمارات التحكيم بالمعايير الأربعة لكل فريق، وورقة «أقوى حجة من الجانب الآخر» لكل طالب: من استطاع صياغة حجة خصمه بإنصاف فهم الموضوع من جهتيه. وورقة الجمهور تكشف من تابع.',
+  };
+}
+
+function debateEn(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const motion = debateMotion(ctx);
+  const mins = distributeMinutes(ctx.duration, [1, 2, 3, 1.2, 1]);
+  const turn = Math.max(1, Math.floor(mins[2]! / 6));
+  return {
+    titleSuffix: 'Debate',
+    groupSize: 'Two teams (proposition and opposition) of 3–5 + a panel of 3 judges + a timekeeper; everyone else is the audience, recording arguments',
+    objective: `Students build an evidence-backed argument about ${ctx.topic}, defend it in turn, and answer the other team’s argument rather than the person`,
+    materials: [
+      'The motion written on the board',
+      'Role cards: opening speaker, rebuttal speaker, closing speaker',
+      'An argument-planning sheet per team (3 arguments + evidence for each + the opponents’ expected argument)',
+      'A judging rubric for each judge',
+      'A visible timer and a bell or signal for time',
+    ],
+    steps: steps([
+      ['Announce the motion and draw the sides', `Write the motion on the board:\n“${motion}”\nAssign the sides **by drawing lots** — students do not choose the side they agree with; defending a view you do not hold is the skill being practised. In each team name an opening, a rebuttal and a closing speaker, and choose the judges and the timekeeper.`],
+      ['Prepare the arguments', 'Each team writes three arguments on the planning sheet, each with **evidence** from the textbook or an example from the lesson, then the strongest argument it expects from the other side and how it will answer it.\nMeanwhile the judges read the rubric and agree what each score means, and the audience sets up a sheet with two columns: “For” and “Against”.'],
+      ['The debate', `In order, about ${turn} minute${turn === 1 ? '' : 's'} per speaker, kept by the timekeeper:\n1) Proposition opening, then opposition opening.\n2) Opposition rebuttal, then proposition rebuttal — a rebuttal starts by restating the opponent’s argument: “The other team says that… but…”.\n3) Opposition closing, then proposition closing.\nAnnounced rules: nobody speaks out of turn, answer the argument not the person, and the sentence ends at the bell.`],
+      ['Judging', 'Each judge scores each team out of 4 on every criterion: strength of argument, evidence, answering the opponent, delivery (voice and eye contact). The chair announces the result **with the reason** in two sentences — no winner is announced without one.'],
+      ['Step out of role', 'Every student, whichever side they argued, writes: “The strongest argument I heard from the other side was… because…”. Then correct any inaccurate fact said during the debate, and link the strongest arguments to the lesson.'],
+    ], mins),
+    teacherTips: [
+      'Drawing lots for sides is the heart of it: if students pick their own side, the debate confirms opinions instead of building arguments.',
+      'Ban interruptions outright: speaking out of turn is marked against the team on the rubric, which is enough to keep everyone in line.',
+      'Do not step in on content during the debate however wrong something is; note it and correct it in the last step.',
+      'The audience has real work: the argument sheet they keep is what stops half the class from just watching.',
+    ],
+    differentiation: 'Support: the opening speaker role, since it delivers an argument the team prepared, with a card of sentence starters (“We support this motion for three reasons…”). Stretch: the rebuttal speaker role, since it improvises an answer to an argument it has not heard before.',
+    assessment: 'The judges’ rubrics on the four criteria for each team, and each student’s “strongest argument from the other side” slip: a student who can state the opponent’s case fairly understands the question from both ends. The audience sheets show who followed.',
+  };
+}
+
+function rolePlayAr(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const n = negotiation(ctx);
+  const mins = distributeMinutes(ctx.duration, [1.2, 1.2, 2.6, 1.2, 1.4]);
+  const card = (s: Side) => `«${s.role}» — هدفك: ${s.goal}. حدّك: ${s.limit}. معلومة لا يعرفها غيرك: ${s.secret}.`;
+  return {
+    titleSuffix: 'لعب أدوار وتفاوض',
+    groupSize: 'ثلاثيات: مفاوضان بدورين متعارضين + مراقب يسجّل التنازلات',
+    objective: `أن يتفاوض الطالب من دور محدّد للوصول إلى اتفاق مكتوب يستند إلى ${ctx.topic}، وأن يستمع إلى مصلحة الطرف الآخر قبل أن يقدّم تنازلًا`,
+    materials: [
+      'بطاقتا دور سرّيتان لكل ثلاثي (أ و ب)',
+      'ورقة مراقبة للمراقب (العروض، التنازلات، من استمع ومن قاطع)',
+      'نموذج اتفاق فارغ للتوقيع',
+      'مؤقت ظاهر',
+    ],
+    steps: steps([
+      ['الموقف وبطاقات الأدوار', `اقرأ الموقف على الصف:\n${n.setting}\nوزّع في كل ثلاثي بطاقتين **سرّيتين** لا يرى أحد بطاقة الآخر:\nأ) ${card(n.a)}\nب) ${card(n.b)}\nوالثالث مراقب لا يتكلم أثناء التفاوض.\nالشرط على السبورة: ${n.mustUse}`],
+      ['حضّر قبل أن تتكلم', 'يكتب كل مفاوض وحده: ما أريده، وأقل ما أقبل به، وسؤالًا واحدًا أكشف به ما يريده الطرف الآخر فعلًا. ويجهّز المراقب ورقته.'],
+      ['جولة التفاوض', 'قواعد معلنة: لا تنازل بلا مقابل، ولا يُقدَّم عرض قبل أن يعيد المتكلم صياغة طلب الطرف الآخر («فهمت أنك تريد… صحيح؟»). يبدأ (أ) بعرضه الأول، ويردّ (ب) بعرض مقابل، ويتبادلان العروض حتى الإشارة. يسجّل المراقب كل عرض وكل تنازل ومن قدّمه.'],
+      ['اكتبوا الاتفاق', 'يكتب المفاوضان الاتفاق ويوقّعانه، ويحقق الاتفاق الشرط المكتوب على السبورة ويذكر مفهوم الدرس الذي يطبّقه. إن لم يتفقا يكتبان «لا اتفاق» وأين توقّف التفاوض ولماذا — وهذه نتيجة مقبولة إن كانت مبرَّرة.'],
+      ['اخرجوا من الأدوار', 'يعرض مراقبان أو ثلاثة ما سجّلوه: أي تنازل فتح الطريق للاتفاق؟ ومن كشف معلومة سرّية وماذا تغيّر بعدها؟ ثم قارن الصف بين اتفاقين مختلفين، واحسم أنت أي بند خالف ما في الدرس.'],
+    ], mins),
+    teacherTips: [
+      'سرّية البطاقات هي ما يجعل التفاوض حقيقيًا: إن قرأ كل طرف بطاقة الآخر صار النشاط حسابًا لا تفاوضًا.',
+      'لا فائز في التفاوض: اتفاق يرضي الطرفين ويستند إلى الدرس أفضل من «انتصار» طرف على آخر، فلا تعلن نقاطًا.',
+      'تجوّل وأنصت دون أن تتدخل؛ إن تعطّل ثلاثي تمامًا فاسأل: «ما الذي يحتاجه الطرف الآخر فعلًا؟».',
+      'المراقب هو مصدر التقييم في الخطوة الأخيرة؛ اختر للدور طلبة يكتبون بدقة.',
+    ],
+    differentiation: 'للمتردّدين: دور المراقب في الجولة الأولى مع ورقة مراقبة مقسّمة، ثم دور مفاوض في جولة ثانية إن سمح الوقت، مع بدايات جمل («أقبل إذا…»، «ماذا لو…؟»). للمتقدمين: بطاقة بحد أضيق ومعلومة سرّية إضافية تقرّر متى يكشفها.',
+    assessment: 'الاتفاق المكتوب (هل يحقق الشرط على السبورة؟ هل يستعمل مفهوم الدرس استعمالًا صحيحًا؟) وورقة المراقب (هل أعاد المفاوض صياغة طلب الآخر قبل أن يعرض؟ هل كان كل تنازل مقابل شيء؟).',
+  };
+}
+
+function rolePlayEn(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const n = negotiation(ctx);
+  const mins = distributeMinutes(ctx.duration, [1.2, 1.2, 2.6, 1.2, 1.4]);
+  const card = (s: Side) => `“${s.role}” — your goal: ${s.goal}. Your limit: ${s.limit}. Something only you know: ${s.secret}.`;
+  return {
+    titleSuffix: 'Role-play & Negotiation',
+    groupSize: 'Threes: two negotiators in opposing roles + an observer who records concessions',
+    objective: `Students negotiate from an assigned role to a written agreement grounded in ${ctx.topic}, and listen for the other side’s interest before conceding anything`,
+    materials: [
+      'Two secret role cards per three (A and B)',
+      'An observer sheet (offers, concessions, who listened and who interrupted)',
+      'A blank agreement form to sign',
+      'A visible timer',
+    ],
+    steps: steps([
+      ['The situation and the role cards', `Read the situation to the class:\n${n.setting}\nIn each three hand out two **secret** cards — nobody sees the other’s card:\nA) ${card(n.a)}\nB) ${card(n.b)}\nThe third student observes and does not speak during the negotiation.\nThe condition on the board: ${n.mustUse}`],
+      ['Plan before you speak', 'Each negotiator writes alone: what I want, the least I will accept, and one question that would reveal what the other side really wants. The observer sets up their sheet.'],
+      ['The negotiation', 'Announced rules: no concession without something in return, and no offer until the speaker has restated the other side’s request (“So you want… is that right?”). A makes the first offer, B answers with a counter-offer, and they trade offers until the signal. The observer records every offer, every concession and who made it.'],
+      ['Write the agreement', 'The negotiators write and sign the agreement, which meets the condition on the board and names the lesson concept it applies. If they did not agree, they write “no agreement”, where it broke down and why — an acceptable outcome when it is justified.'],
+      ['Step out of role', 'Two or three observers report what they recorded: which concession opened the way to agreement? Who revealed their secret, and what changed after? Then the class compares two different agreements, and you rule on any clause that contradicts the lesson.'],
+    ], mins),
+    teacherTips: [
+      'Secret cards are what make it a real negotiation: if each side reads the other’s card, the activity becomes arithmetic, not negotiation.',
+      'There is no winner: an agreement both sides can live with and that rests on the lesson beats one side “beating” the other, so announce no points.',
+      'Circulate and listen without stepping in; if a three is completely stuck, ask: “What does the other side actually need?”.',
+      'The observer is the source of the assessment in the last step; give the role to students who write accurately.',
+    ],
+    differentiation: 'Support: the observer role in the first round with a sectioned sheet, then a negotiator in a second round if time allows, with sentence starters (“I can accept if…”, “What if…?”). Stretch: a card with a tighter limit and an extra secret they decide when to reveal.',
+    assessment: 'The written agreement (does it meet the condition on the board? does it use the lesson concept correctly?) and the observer sheet (did each negotiator restate the other’s request before making an offer? was every concession traded for something?).',
+  };
+}
+
+function presentationAr(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const topics = talkTopics(ctx);
+  const mins = distributeMinutes(ctx.duration, [1, 1.6, 1.4, 3, 1]);
+  return {
+    titleSuffix: 'عرض شفهي أمام الصف',
+    groupSize: 'دوائر عرض من 5 طلبة يتحدث فيها الجميع، ثم متحدثان أو ثلاثة أمام الصف كله',
+    objective: `أن يقدّم كل طالب عرضًا شفهيًا قصيرًا (دقيقة إلى دقيقتين) عن جزء من ${ctx.topic}: بداية تشدّ الانتباه، فكرة واحدة بمثال، وخاتمة واضحة`,
+    materials: [
+      'معايير العرض مكتوبة على السبورة قبل البدء',
+      'بطاقة إلقاء صغيرة لكل طالب (ثلاثة أسطر كحد أقصى)',
+      'بطاقة تقييم الجمهور بالمعايير',
+      'مؤقت يُرى من مكان المتحدث',
+    ],
+    steps: steps([
+      ['المعايير والمحاور', `اكتب معايير العرض على السبورة واتركها ظاهرة: (1) بداية تشدّ الانتباه — سؤال أو مثال أو رقم، (2) فكرة واحدة واضحة بمثال، (3) صوت مسموع ونظر إلى الجمهور لا إلى الورقة، (4) خاتمة بجملة واحدة، (5) الالتزام بالوقت.\nقسّم الصف إلى دوائر من 5، وأعطِ كل فرد في الدائرة محورًا مختلفًا:\n${topics.map((x, i) => `${i + 1}. ${x}`).join('\n')}`],
+      ['حضّر بطاقة الإلقاء', 'يكتب كل طالب بطاقته: ثلاثة أسطر فقط — جملة البداية، الفكرة ومثالها، جملة الختام. لا فقرات: من يقرأ فقرة لا يتحدث إلى جمهوره.'],
+      ['تدريب ثنائي', 'كل طالب يلقي عرضه على زميل واحد، والزميل يردّ بـ«نجمتين وأمنية»: شيئان أحسن فيهما وشيء واحد يحسّنه بحسب المعايير على السبورة. ثم يتبادلان. يعدّل كل طالب بطاقته.'],
+      ['العروض', 'داخل كل دائرة يقف المتحدث ويلقي عرضه بالترتيب، والأربعة الآخرون جمهور: يملؤون بطاقة التقييم بالمعايير، ويسأل واحد منهم سؤالًا واحدًا يجيب عنه المتحدث. ثم تختار كل دائرة عرضًا يُقدَّم أمام الصف كله في آخر هذه الخطوة.'],
+      ['تأمّل المتحدث', 'يكتب كل طالب على ظهر بطاقته: «أكثر ما نجح في عرضي… وما سأغيّره في المرة القادمة…» مستندًا إلى بطاقات التقييم التي تلقّاها. اجمعها.'],
+    ], mins),
+    teacherTips: [
+      'الدوائر الصغيرة تتيح لكل طالب أن يتحدث اليوم؛ عرض كل طالب أمام صف من ثلاثين يحتاج حصصًا، ويُبقي الخجول صامتًا حتى يحين دوره.',
+      'المعايير معلنة قبل التحضير لا بعده: الطالب يحضّر لما سيُقيَّم عليه.',
+      'امدح السلوك المحدّد («نظرت إلى جمهورك طوال العرض») لا العام («أحسنت»)؛ المحدّد هو ما يتكرر.',
+      'اسمح للطالب القلق أن يمسك بطاقته، وامنع قراءة نص كامل.',
+    ],
+    differentiation: 'للمتردّدين: محور فيه مثال جاهز من الكتاب، وبطاقة بدايات جمل («هل تساءلتم يومًا…؟»، «سأحدّثكم عن…»، «الخلاصة أن…»)، والإلقاء في الدائرة الصغيرة فقط. للمتقدمين: عرض بلا بطاقة، أو محور «أقنع جمهورك»، والإجابة عن سؤالين بدل سؤال.',
+    assessment: 'بطاقات تقييم الجمهور بالمعايير الخمسة (لا بالإعجاب العام)، وتأمّل المتحدث على ظهر بطاقته: هل يرى ما رآه جمهوره؟ ودقة المحتوى في كل عرض تحكم عليها أنت.',
+  };
+}
+
+function presentationEn(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const topics = talkTopics(ctx);
+  const mins = distributeMinutes(ctx.duration, [1, 1.6, 1.4, 3, 1]);
+  return {
+    titleSuffix: 'Oral Presentation',
+    groupSize: 'Presentation circles of 5 where everyone speaks, then two or three speakers to the whole class',
+    objective: `Each student gives a short oral presentation (one to two minutes) on part of ${ctx.topic}: an opening that grabs attention, one idea with an example, and a clear close`,
+    materials: [
+      'The presentation criteria written on the board before starting',
+      'A small cue card per student (three lines at most)',
+      'An audience feedback card with the criteria',
+      'A timer the speaker can see',
+    ],
+    steps: steps([
+      ['Criteria and topics', `Write the criteria on the board and leave them up: (1) an opening that grabs attention — a question, an example or a number, (2) one clear idea with an example, (3) an audible voice and eyes on the audience, not the card, (4) a one-sentence close, (5) keeping to time.\nSplit the class into circles of 5 and give each member of a circle a different topic:\n${topics.map((x, i) => `${i + 1}. ${x}`).join('\n')}`],
+      ['Prepare a cue card', 'Each student writes their card: three lines only — the opening sentence, the idea and its example, the closing sentence. No paragraphs: a student reading a paragraph is not talking to their audience.'],
+      ['Rehearse in pairs', 'Each student gives their talk to one partner, who answers with “two stars and a wish”: two things done well and one to improve, against the criteria on the board. Then they swap. Everyone revises their card.'],
+      ['The presentations', 'In each circle the speaker stands and presents, in turn, while the other four are the audience: they fill in the feedback card against the criteria, and one of them asks a single question the speaker answers. Each circle then picks one talk to give to the whole class at the end of this step.'],
+      ['Speaker reflection', 'Each student writes on the back of their card: “What worked best in my talk was… and next time I will change…”, using the feedback cards they received. Collect them.'],
+    ], mins),
+    teacherTips: [
+      'Small circles let every student speak today; presenting one by one to a class of thirty takes several lessons and leaves the shy ones silent until their turn.',
+      'Announce the criteria before preparation, not after: students prepare for what they will be assessed on.',
+      'Praise the specific behaviour (“you looked at your audience the whole time”) rather than the general (“well done”); the specific is what gets repeated.',
+      'Let an anxious student hold their card, but do not allow a full script to be read out.',
+    ],
+    differentiation: 'Support: a topic with a ready example from the textbook, a card of sentence starters (“Have you ever wondered…?”, “I am going to tell you about…”, “So the key point is…”), and speaking in the small circle only. Stretch: present without a card, or take the “persuade your audience” topic and answer two questions instead of one.',
+    assessment: 'The audience feedback cards on the five criteria (not general approval), and the speaker’s reflection on the back of their card: do they see what their audience saw? The accuracy of each talk’s content is yours to judge.',
+  };
+}
+
+// ─── Peer teaching ───────────────────────────────────────────────────────────
+//
+// Added 2026-12-04. Not the jigsaw with pairs: the jigsaw pools parts into ONE
+// group answer and checks it by asking a random member to present it. Peer
+// teaching makes each student the teacher of one item for one partner, and
+// proves the teaching by the PARTNER solving a fresh item alone. The tutor's
+// result is the learner's success — that is what makes a student explain
+// rather than dictate.
+//
+// | `peer-teaching` | pairs; each learns a different card, teaches it (the learner holds the pen), swaps, then each solves a new item unaided |
+
+interface TeachCard { learn: string; key: string; check: string; checkKey: string | null }
+
+/** Two cards per pair — A's and B's — each a thing to learn and a fresh check. */
+function teachCards(ctx: ActivityBlueprintContext): [TeachCard, TeachCard] {
+  const ar = ctx.lang === 'ar';
+  const stem = (p: PracticeWQ) => p.text.split('\n\n')[0]!.trim();
+  // The tutor learns the item from its working when a person wrote and checked
+  // one, else from the answer alone — never from a derived solution.
+  const keyOf = (p: PracticeWQ) => (p.steps?.length
+    ? `${p.steps.join(ar ? ' ← ' : ' → ')}${ar ? ' — الإجابة: ' : ' — answer: '}${p.answer}`
+    : (ar ? `الإجابة: ${p.answer}` : `Answer: ${p.answer}`));
+  const teachBack = (what: string) => (ar
+    ? `اشرح ${what} بكلماتك، وأعطِ مثالًا جديدًا لم يذكره زميلك`
+    : `Explain ${what} in your own words, with a new example your partner did not use`);
+  if (ctx.practice.length >= 2) {
+    const ps = ctx.practice;
+    // The proof is only a proof when the check asks the same KIND of question
+    // as the card that was taught. The bank's draws are not in kind order (a
+    // Law of Sines batch can go side, angle, angle, side), so pair by kind,
+    // never by position; a card with no item of its kind is checked by
+    // explaining it back instead of by an unrelated question.
+    const alike = (i: number, j: number) => j < ps.length && sameKind(stemFrame(stem(ps[i]!)), stemFrame(stem(ps[j]!)));
+    const pairings: Array<[[number, number], [number, number]]> = [[[0, 2], [1, 3]], [[0, 3], [1, 2]], [[0, 1], [2, 3]]];
+    const score = ([x, y]: [[number, number], [number, number]]) => Number(alike(...x)) + Number(alike(...y));
+    const best = ps.length >= 4 ? pairings.reduce((b, o) => (score(o) > score(b) ? o : b)) : pairings[0]!;
+    const card = ([i, j]: [number, number]): TeachCard => {
+      const p = ps[i]!;
+      const c = alike(i, j) ? ps[j]! : null;
+      return {
+        learn: stem(p),
+        key: keyOf(p),
+        check: c ? stem(c) : teachBack(ar ? `طريقة حل «${stem(p)}»` : `how to solve “${stem(p)}”`),
+        checkKey: c ? c.answer : null,
+      };
+    };
+    return [card(best[0]), card(best[1])];
+  }
+  const cs = concepts(ctx, 2);
+  const a = cs[0] ?? ctx.topic;
+  const b = cs[1] ?? (ar ? `خطأ شائع في «${ctx.topic}» وكيف نتجنّبه` : `a common mistake with “${ctx.topic}” and how to avoid it`);
+  const fromBook = ar ? 'من الكتاب: التعريف، ومثال الدرس، وخطأ يقع فيه الطلبة' : 'from the textbook: the definition, the lesson’s example, and a mistake students make';
+  return [
+    { learn: ar ? `«${a}»` : `“${a}”`, key: fromBook, check: teachBack(ar ? `«${a}»` : `“${a}”`), checkKey: null },
+    { learn: ar ? `«${b}»` : `“${b}”`, key: fromBook, check: teachBack(ar ? `«${b}»` : `“${b}”`), checkKey: null },
+  ];
+}
+
+function peerTeachingAr(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const [a, b] = teachCards(ctx);
+  const mins = distributeMinutes(ctx.duration, [0.8, 1.6, 1.8, 1.8, 1.4]);
+  const keys = [a, b].filter(c => c.checkKey).map(c => c.checkKey);
+  return {
+    titleSuffix: 'تعليم الأقران',
+    groupSize: 'أزواج: كل طالب معلّم لزميله في بطاقة، ومتعلّم منه في الأخرى',
+    objective: `أن يعلّم كل طالب زميله جزءًا من ${ctx.topic} حتى يستطيع الزميل حلّ سؤال جديد عليه وحده`,
+    materials: [
+      'بطاقتا تعليم لكل زوج (أ و ب)، على كل بطاقة سؤال مع حلّه',
+      'بطاقتا تحقّق مغلقتان لكل زوج، في كل منهما مهمة جديدة من نوع ما على بطاقة التعليم، لا تُفتح إلا في الخطوة الأخيرة',
+      'قلم واحد وورقة لكل زوج',
+    ],
+    steps: steps([
+      ['الأزواج والبطاقات', `قسّم الصف أزواجًا، وأعطِ الطالب (أ) البطاقة (أ) والطالب (ب) البطاقة (ب)، ولا يرى أحد بطاقة زميله:\nأ) تعلّم لتعلّم: ${a.learn}\n(على البطاقة: ${a.key})\nب) تعلّم لتعلّم: ${b.learn}\n(على البطاقة: ${b.key})\nأعلن القاعدة من الآن: درجتك في هذا النشاط هي ما يستطيع زميلك فعله وحده في النهاية.`],
+      ['تعلّم لتعلّم', 'يدرس كل طالب بطاقته وحده، ثم يكتب خطة تعليم من ثلاثة أسطر: الفكرة الأساسية في جملة، وخطأ سيحذّر زميله منه، وسؤالًا يتأكد به أن زميله فهم. يجتمع كل أصحاب البطاقة (أ) دقيقة واحدة ليقارنوا خططهم، وكذلك أصحاب (ب). تجوّل وصحّح أي فهم خاطئ الآن، قبل أن ينتقل إلى زميل.'],
+      ['الجولة الأولى: (أ) يعلّم (ب)', 'القلم مع المتعلّم لا مع المعلّم: يشرح (أ) ويسأل، و(ب) هو من يكتب الحل خطوة خطوة. لا يكتب (أ) شيئًا ولا يعطي الإجابة؛ إن أخطأ (ب) يسأله «لماذا كتبت هذا؟» حتى يصل بنفسه. في النهاية يطرح (أ) سؤال خطته، ويجيب (ب) دون النظر إلى الورقة.'],
+      ['الجولة الثانية: (ب) يعلّم (أ)', 'تبادلا الدورين بالقواعد نفسها: يشرح (ب) بطاقته، و(أ) يمسك القلم ويكتب، ثم يجيب (أ) عن سؤال التحقق الذي أعدّه (ب).'],
+      ['البرهان: كلٌّ وحده', `افتح بطاقتي التحقق: يأخذ (ب) التحقق مما علّمه (أ)، ويأخذ (أ) التحقق مما علّمه (ب) — كلٌّ وحده، بلا كلام ولا ورقة الجولة:\nسؤال (ب): ${a.check}\nسؤال (أ): ${b.check}\nثم يصحّح كل معلّم ورقة زميله أمامه ويشرح له أي خطأ.${keys.length ? `\n(للمعلم — الإجابات: ${keys.join(' ؛ ')})` : ''}`],
+    ], mins),
+    teacherTips: [
+      'قاعدة «القلم مع المتعلّم» هي النشاط كله: إن أمسك المعلّم الصغير القلم صار يحلّ وزميله يتفرّج، ولم يتعلّم أحد.',
+      'التحقق في الخطوة الأخيرة بسؤال جديد، لا بالسؤال الذي شُرح: من حفظ خطوات زميله دون أن يفهمها يظهر هنا.',
+      'اجعل الأزواج متقاربة المستوى أو متوسطة الفارق؛ الفارق الكبير يحوّل الجولتين إلى طالب يملي وآخر ينسخ.',
+      'تدخّل في خطوة «تعلّم لتعلّم» لا في الجولتين: الخطأ الذي يُصحَّح قبل الشرح لا ينتقل إلى زميل.',
+    ],
+    differentiation: 'للمتردّدين: البطاقة الأقصر، مع بدايات جمل للمعلّم («أول شيء نفعله…»، «انتبه هنا لأن…»، «حاول أنت الآن…»). للمتقدمين: عليهم أن يعلّموا بمثال من عندهم غير الذي على البطاقة، وأن يتوقّعوا خطأً ثانيًا قد يقع فيه زميلهم.',
+    assessment: 'سؤالا التحقق في الخطوة الأخيرة: نجاح (ب) في سؤاله دليل على تعليم (أ)، والعكس. سجّل لكل زوج النتيجتين؛ الزوج الذي أخطأ فيه الطرفان يحتاج إعادة شرح منك، والذي أخطأ فيه طرف واحد يكشف أيّ البطاقتين شُرحت ضعيفًا.',
+  };
+}
+
+function peerTeachingEn(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const [a, b] = teachCards(ctx);
+  const mins = distributeMinutes(ctx.duration, [0.8, 1.6, 1.8, 1.8, 1.4]);
+  const keys = [a, b].filter(c => c.checkKey).map(c => c.checkKey);
+  return {
+    titleSuffix: 'Peer Teaching',
+    groupSize: 'Pairs: each student is the teacher of one card and the learner of the other',
+    objective: `Each student teaches a partner part of ${ctx.topic} until the partner can solve a new question on it alone`,
+    materials: [
+      'Two teaching cards per pair (A and B), each with a question and its solution',
+      'Two sealed check cards per pair, each a new task of the same kind as a teaching card, opened only in the last step',
+      'One pen and one sheet per pair',
+    ],
+    steps: steps([
+      ['Pairs and cards', `Put the class in pairs and give student A card A and student B card B; nobody sees their partner’s card:\nA) Learn it to teach it: ${a.learn}\n(On the card: ${a.key})\nB) Learn it to teach it: ${b.learn}\n(On the card: ${b.key})\nAnnounce the rule now: your score in this activity is what your partner can do alone at the end.`],
+      ['Learn it to teach it', 'Each student studies their card alone, then writes a three-line teaching plan: the key idea in one sentence, a mistake to warn their partner about, and one question to check their partner understood. Everyone holding card A meets for one minute to compare plans, and the same for card B. Circulate and correct any misunderstanding now, before it reaches a partner.'],
+      ['Round one: A teaches B', 'The learner holds the pen, not the teacher: A explains and asks, and B writes the solution step by step. A writes nothing and never gives the answer; if B goes wrong, A asks “why did you write that?” until B gets there. At the end A asks the check question from the plan, and B answers without looking at the sheet.'],
+      ['Round two: B teaches A', 'Swap roles under the same rules: B explains card B, A holds the pen and writes, then answers the check question B prepared.'],
+      ['The proof: each alone', `Open the check cards: B takes the check on what A taught, and A the check on what B taught — each alone, no talking, no round sheet:\nB’s question: ${a.check}\nA’s question: ${b.check}\nThen each teacher marks their partner’s answer in front of them and explains any mistake.${keys.length ? `\n(Teacher key: ${keys.join('; ')})` : ''}`],
+    ], mins),
+    teacherTips: [
+      '“The learner holds the pen” is the whole activity: if the student teacher holds it, they solve while their partner watches, and nobody learns.',
+      'The last step checks with a new question, not the one that was taught: a student who memorised the partner’s steps without understanding them shows up here.',
+      'Pair students of similar or moderately different levels; a large gap turns both rounds into one student dictating and the other copying.',
+      'Step in during “learn it to teach it”, not during the rounds: a mistake corrected before the teaching does not reach a partner.',
+    ],
+    differentiation: 'Support: the shorter card, with sentence starters for the teacher (“The first thing we do is…”, “Careful here because…”, “Now you try…”). Stretch: teach with an example of their own, not the one on the card, and anticipate a second mistake their partner might make.',
+    assessment: 'The two check questions in the last step: B’s success on theirs is the evidence of A’s teaching, and the other way round. Record both results per pair; a pair where both went wrong needs you to reteach, and a pair where one went wrong shows which card was taught weakly.',
+  };
+}
+
+// ─── Think-pair-share ────────────────────────────────────────────────────────
+//
+// Added 2026-12-04. The discussion format USES a think-pair-share stage, once,
+// around one contestable claim and two votes. This is the routine itself, run
+// three times on questions that have answers and climb (do → apply → explain
+// why): silent written thinking before anyone talks, a pair that must write
+// ONE answer better than either alone, and a share where a drawn name answers
+// for the pair, so every pair prepares to be called.
+//
+// | `think-pair-share` | three timed think → pair → share cycles on rising questions; a joint answer; random calling; no claim, no vote |
+
+/** The three cycle questions, each with the teacher's answer when one is known. */
+function tpsQuestions(ctx: ActivityBlueprintContext): Array<{ q: string; key: string | null }> {
+  const ar = ctx.lang === 'ar';
+  const stem = (p: PracticeWQ) => p.text.split('\n\n')[0]!.trim();
+  const ps = ctx.practice;
+  if (ps.length >= 2) {
+    // The third question asks WHY of the second, so the last cycle is an
+    // explanation, not a third calculation — that is the climb.
+    // A maths item is solved in steps; a chemistry item is often a description
+    // with no step to justify, so it asks why the ANSWER holds.
+    const why = ctx.math
+      ? (ar
+        ? 'لماذا كانت خطوتك الأولى في السؤال الثاني صحيحة؟ اكتب القاعدة التي تبرّرها. وما الذي كان سيتغيّر لو اختلفت المعطيات؟'
+        : 'Why was your first step on question two right? Write the rule that justifies it. What would change if the givens were different?')
+      : (ar
+        ? 'لماذا تصحّ إجابتك عن السؤال الثاني؟ اكتب المفهوم أو القاعدة من الدرس التي تبرّرها.'
+        : 'Why is your answer to question two right? Write the idea or rule from the lesson that justifies it.');
+    return [
+      { q: stem(ps[0]!), key: ps[0]!.answer },
+      { q: stem(ps[1]!), key: ps[1]!.answer },
+      { q: why, key: null },
+    ];
+  }
+  const cs = concepts(ctx, 2);
+  const a = cs[0] ?? ctx.topic;
+  const b = cs[1] ?? ctx.topic;
+  return ar
+    ? [
+        { q: `ما المقصود بـ«${a}»؟ اكتبه بجملة واحدة.`, key: null },
+        { q: `أعطِ مثالًا على «${b}» لم يرد في الكتاب.`, key: null },
+        { q: `لماذا يخطئ الطلبة عادةً في «${a}»؟ وكيف نتجنّب الخطأ؟`, key: null },
+      ]
+    : [
+        { q: `What does “${a}” mean? Write it in one sentence.`, key: null },
+        { q: `Give an example of “${b}” that is not in the textbook.`, key: null },
+        { q: `Why do students usually go wrong with “${a}”, and how do we avoid it?`, key: null },
+      ];
+}
+
+function thinkPairShareAr(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const qs = tpsQuestions(ctx);
+  const mins = distributeMinutes(ctx.duration, [0.8, 1.6, 1.6, 1.8, 0.8]);
+  const cycle = (i: number, m: number) => {
+    const think = Math.max(1, Math.round(m * 0.3));
+    const pair = Math.max(1, Math.round(m * 0.35));
+    return `السؤال ${i + 1} على السبورة:\n${qs[i]!.q}\n• فكّر (${arMinutes(think)}): صمت تام، وكل طالب يكتب إجابته على ورقته قبل أي كلام.\n• زاوج (${arMinutes(pair)}): يقرأ كلٌّ إجابته لزميله، ويكتبان معًا إجابة **واحدة** أفضل من الإجابتين، ويضعان خطًا تحت ما اختلفا فيه.\n• شارك: اسحب عود اسم؛ صاحب الاسم يجيب باسم الزوج («نحن رأينا…»)، والصف يشير بالإبهام: موافق / غير متأكد / مخالف. اسحب اسمًا ثانيًا من زوج خالف، ثم ثبّت الإجابة الصحيحة على السبورة قبل الانتقال.${qs[i]!.key ? `\n(للمعلم — الإجابة: ${qs[i]!.key})` : ''}`;
+  };
+  return {
+    titleSuffix: 'فكّر – زاوج – شارك',
+    groupSize: 'أزواج ثابتة طوال النشاط، والمشاركة أمام الصف كله',
+    objective: `أن يصوغ الطالب إجابته عن أسئلة في ${ctx.topic} وحده أولًا، ثم يحسّنها مع زميله، ويستطيع عرضها باسم الزوج إن نودي عليه`,
+    materials: [
+      'الأسئلة الثلاثة معدّة للعرض واحدًا بعد الآخر',
+      'ورقة لكل طالب مقسومة ثلاثة أجزاء: إجابتي / إجابتنا / ما تغيّر',
+      'أعواد أو بطاقات بأسماء الطلبة للسحب العشوائي',
+      'مؤقت ظاهر',
+    ],
+    steps: steps([
+      ['الأزواج والقواعد', 'ثبّت الأزواج (الجار المجاور)، ووزّع الورقة الثلاثية. أعلن القواعد الثلاث قبل السؤال الأول: لا كلام قبل أن تكتب، والإجابة المشتركة يجب أن تكون أفضل من إجابتيكما، ومن يُسحب اسمه يجيب باسم زوجه — فكل طالب يجب أن يستطيع شرح إجابة الزوج.'],
+      ['الدورة الأولى', cycle(0, mins[1]!)],
+      ['الدورة الثانية', cycle(1, mins[2]!)],
+      ['الدورة الثالثة: لماذا؟', cycle(2, mins[3]!)],
+      ['ما الذي غيّره زميلك؟', 'يكتب كل طالب وحده في الجزء الثالث من ورقته: إجابة واحدة تغيّرت بعد حديثه مع زميله، وما الذي غيّرها. اجمع الأوراق.'],
+    ], mins),
+    teacherTips: [
+      'الكتابة قبل الكلام هي ما يجعل «فكّر» تفكيرًا: بلاها يسبق الطالب الأسرع ويكتفي الآخر بالموافقة.',
+      'اسحب الأسماء دائمًا ولا تنادِ المتطوّعين؛ السحب هو ما يجعل كل زوج يستعدّ، وكل طالب يفهم إجابة زميله.',
+      'لا تنتقل إلى السؤال التالي قبل أن تثبت الإجابة الصحيحة على السبورة، فالدورة التالية تبني عليها.',
+      'التزم بالمؤقت في «فكّر» حتى لو بدا الصمت طويلًا؛ الطلبة الأبطأ يحتاجون هذه الثواني بالذات.',
+    ],
+    differentiation: 'للمتردّدين: بداية جملة مطبوعة لكل مرحلة («أظن أن… لأن…»، «اتفقنا على… واختلفنا في…»)، ويُسمح لهم بقراءة إجابة الزوج من الورقة. للمتقدمين: في «زاوج» يكتبون أيضًا إجابة خاطئة شائعة وسبب خطئها.',
+    assessment: 'الورقة الثلاثية: الجزء الأول يبيّن ما عرفه الطالب وحده، والثاني ما وصل إليه الزوج، والثالث هل استفاد من زميله. وإجابات الأسماء المسحوبة في «شارك» عيّنة عشوائية من الصف لا من المتطوّعين.',
+  };
+}
+
+function thinkPairShareEn(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const qs = tpsQuestions(ctx);
+  const mins = distributeMinutes(ctx.duration, [0.8, 1.6, 1.6, 1.8, 0.8]);
+  const cycle = (i: number, m: number) => {
+    const think = Math.max(1, Math.round(m * 0.3));
+    const pair = Math.max(1, Math.round(m * 0.35));
+    return `Question ${i + 1} on the board:\n${qs[i]!.q}\n• Think (${think} minute${think === 1 ? '' : 's'}): total silence, and every student writes an answer on their sheet before anyone talks.\n• Pair (${pair} minute${pair === 1 ? '' : 's'}): each reads their answer to their partner, they write **one** answer together that is better than both, and underline where they differed.\n• Share: draw a name stick; that student answers for the pair (“We think…”), and the class shows a thumb: agree / unsure / disagree. Draw a second name from a pair that disagreed, then fix the correct answer on the board before moving on.${qs[i]!.key ? `\n(Teacher key: ${qs[i]!.key})` : ''}`;
+  };
+  return {
+    titleSuffix: 'Think-Pair-Share',
+    groupSize: 'Fixed pairs for the whole activity, sharing with the whole class',
+    objective: `Students form an answer to questions on ${ctx.topic} alone first, improve it with a partner, and can present it for the pair if called`,
+    materials: [
+      'The three questions ready to show one after another',
+      'A sheet per student in three parts: my answer / our answer / what changed',
+      'Name sticks or cards for random calling',
+      'A visible timer',
+    ],
+    steps: steps([
+      ['Pairs and rules', 'Fix the pairs (the student next to you) and hand out the three-part sheet. Announce the three rules before the first question: no talking until you have written, the joint answer must be better than both of yours, and whoever’s name is drawn answers for their pair — so every student must be able to explain the pair’s answer.'],
+      ['Cycle one', cycle(0, mins[1]!)],
+      ['Cycle two', cycle(1, mins[2]!)],
+      ['Cycle three: why?', cycle(2, mins[3]!)],
+      ['What did your partner change?', 'Each student writes alone in the third part of the sheet: one answer that changed after talking to their partner, and what changed it. Collect the sheets.'],
+    ], mins),
+    teacherTips: [
+      'Writing before talking is what makes “think” thinking: without it the faster student goes first and the other just agrees.',
+      'Always draw names, never take volunteers; drawing is what makes every pair prepare, and every student understand their partner’s answer.',
+      'Do not move to the next question before the correct answer is on the board, since the next cycle builds on it.',
+      'Hold the timer in “think” even if the silence feels long; slower students need exactly those seconds.',
+    ],
+    differentiation: 'Support: printed sentence starters for each stage (“I think… because…”, “We agreed on… and differed on…”), and they may read the pair’s answer from the sheet. Stretch: during “pair” they also write a common wrong answer and why it is wrong.',
+    assessment: 'The three-part sheet: part one shows what the student knew alone, part two what the pair reached, part three whether they gained from their partner. The answers of drawn names in “share” are a random sample of the class, not of volunteers.',
+  };
+}
+
 // ─── Registry ────────────────────────────────────────────────────────────────
+
+// ─── Press conference ────────────────────────────────────────────────────────
+//
+// Added 2026-12-05. The question-asking format. Not a presentation (the expert
+// never gives a talk: the reporters' questions drive every word they say), not
+// the debate (nobody takes a side) and not peer teaching (the audience is a
+// group of reporters, and what they hand in is a written report, not a solved
+// item). The skill it trains is the one the others do not: asking a question,
+// listening to the answer, and asking again FROM it.
+//
+// | `press-conference` | groups of ~5: two experts, each on a different card, and reporters who write a three-rung question ladder, ask in turn, then write a short news report the expert checks |
+
+function pressConferenceAr(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const [a, b] = teachCards(ctx);
+  const mins = distributeMinutes(ctx.duration, [0.8, 1.4, 3.2, 1.5, 1.1]);
+  return {
+    titleSuffix: 'مؤتمر صحفي',
+    groupSize: 'مجموعات من 5 طلبة: خبيران وثلاثة صحفيين',
+    objective: `أن يطرح الطالب أسئلة تتدرّج من التحقّق إلى الفهم إلى المتابعة، وأن يستمع لإجابة زميله ويبني سؤاله التالي عليها، ثم يكتب خبرًا قصيرًا دقيقًا عن ${ctx.topic}`,
+    materials: [
+      'بطاقتان للخبيرين، على كل بطاقة سؤال من الدرس مع حلّه',
+      'سلّم الأسئلة الثلاثة مكتوبًا على السبورة',
+      'ورقة لكل صحفي: ثلاثة أسئلة، ثم ثلاثة أسطر ملاحظات، ثم الخبر',
+      'مؤقت وقلم «ميكروفون» يمرَّر بين المتحدثين',
+    ],
+    steps: steps([
+      ['الأدوار وسلّم الأسئلة', `قسّم الصف إلى مجموعات من 5: خبيران (أ) و(ب) وثلاثة صحفيين. اكتب سلّم الأسئلة على السبورة:\n(1) سؤال يتحقّق من معلومة: «هل…؟»، «كم…؟»، «ما…؟»\n(2) سؤال يطلب الفهم: «كيف…؟»، «لماذا…؟»\n(3) سؤال متابعة يبدأ من كلام الخبير: «ذكرتَ أنّ… فماذا لو…؟»\nمثّل مع طالب سؤالًا من الدرجة الثالثة ليرى كيف يُبنى على الجواب، لا على ما كتبه الصحفي مسبقًا.\nأعلن مجال كل خبير: الخبير (أ) في «${a.learn}»، والخبير (ب) في «${b.learn}».`],
+      ['الخبيران يستعدّان والصحفيون يكتبون', `الخبير (أ) يدرس بطاقته وحده، والخبير (ب) بطاقته، ويستعدّ كل منهما ليجيب بكلماته لا بقراءة البطاقة. الصحفيون لا يرون البطاقتين: يكتب كل صحفي ثلاثة أسئلة لكل خبير بحسب السلّم (واحد من كل درجة، ويترك مكان المتابعة فارغًا لأنها تُكتب أثناء الاستماع).\n(للمعلم — بطاقة الخبير (أ): ${a.key}. بطاقة الخبير (ب): ${b.key}.)`],
+      ['المؤتمر الصحفي', 'الجولة الأولى: الخبير (أ) أمام صحفيّي مجموعته. يسأل كل صحفي بالتناوب سؤاله من الدرجة (1) ثم (2)، ثم يسأل سؤال متابعة يبدأ من جملة قالها الخبير. يسجّل في ورقته ثلاثة أسطر مما سمع. الجولة الثانية: الخبير (ب) بالطريقة نفسها.\nقواعد معلنة: الخبير يجيب بكلماته ولا يقرأ بطاقته؛ وإن لم يعرف يقول «لا أعرف بعد» ولا يخمّن؛ ولا يُكرَّر سؤال سبق طرحه؛ ولا يجيب الخبير بنعم أو لا فقط.'],
+      ['الخبر', 'يكتب كل صحفي خبرًا من ثلاثة أسطر: عنوان من جملة، وما قاله الخبير مع معلومة واحدة محدّدة، وسؤال بقي بلا جواب. يعطي الخبر لخبيره فيقرأه ويوقّع: «دقيق» أو يصحّح معلومة واحدة بقلم مختلف. وأنت تراجع الأخبار التي صحّحها الخبراء أولًا.'],
+      ['أفضل سؤال متابعة', 'تختار كل مجموعة أفضل سؤال متابعة سمعته، فيقرؤه صاحبه مع الجملة التي بُني عليها. اكتب بعضها على السبورة، واذكر لماذا كان جيدًا: لأنه لا يُسأل إلا بعد سماع الجواب. ثم ثبّت الإجابة الصحيحة للبطاقتين.'],
+    ], mins),
+    teacherTips: [
+      'مهارة هذا النشاط هي سؤال المتابعة. مثّل أنت واحدًا قبل البدء؛ فمن لم يرَ كيف يُبنى السؤال على الجواب يكتب ثلاثة أسئلة مستقلة ويقرؤها.',
+      'ليس عرضًا: الخبير لا يلقي كلمة، بل يجيب عن سؤال واحد كل مرة، وهذا ما يجعله أسهل على الطالب الخجول من العرض الشفهي.',
+      'اختر الخبيرين ممن يفهمون البطاقة، وبدّل الأدوار في الحصة القادمة حتى يمرّ كل طالب بالدورين.',
+      'مراجعة الخبير للخبر تعني أن الخبير يعرف ما قاله، فإن وقّع على خبر فيه خطأ فاسأله عن الجواب الصحيح.',
+    ],
+    differentiation: 'للمتردّدين: بطاقة بدايات أسئلة («كيف…؟»، «لماذا…؟»، «ذكرتَ أنّ…»)، وللخبير بطاقة فيها الخطوة الأولى من الحل مكتوبة. للمتقدمين: سؤال متابعة «متشكّك» يعترض على الجواب أو يطلب مثالًا مضادًّا، وخبر بأربعة أسطر يقارن فيه بين إجابتي الخبيرين.',
+    assessment: 'أوراق الصحفيين: هل في كل ورقة سؤال من كل درجة، وهل يبدأ سؤال المتابعة فعلًا من جملة قالها الخبير؟ والأخبار الموقّعة: دقة المعلومة التي وثّقها الخبير. وإجابات الخبيرين بكلماتهما لا بالقراءة، وتحكم أنت على صحتها بمفتاح البطاقتين.',
+  };
+}
+
+function pressConferenceEn(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const [a, b] = teachCards(ctx);
+  const mins = distributeMinutes(ctx.duration, [0.8, 1.4, 3.2, 1.5, 1.1]);
+  return {
+    titleSuffix: 'Press Conference',
+    groupSize: 'Groups of 5: two experts and three reporters',
+    objective: `Each student asks questions that climb from checking, to understanding, to following up; listens to a classmate’s answer and builds the next question on it; then writes a short, accurate news report on ${ctx.topic}`,
+    materials: [
+      'Two expert cards, each a question from the lesson with its solution',
+      'The three-rung question ladder written on the board',
+      'A sheet per reporter: three questions, then three lines of notes, then the report',
+      'A timer, and a “microphone” pen passed between speakers',
+    ],
+    steps: steps([
+      ['Roles and the question ladder', `Split the class into groups of 5: two experts, (A) and (B), and three reporters. Write the question ladder on the board:\n(1) a question that checks a fact: “Is…?”, “How many…?”, “What is…?”\n(2) a question that asks for understanding: “How…?”, “Why…?”\n(3) a follow-up that starts from what the expert said: “You said… so what if…?”\nAct out a rung-three question with one student so they see it is built on the answer, not on what the reporter wrote beforehand.\nAnnounce each expert’s beat: Expert (A) on “${a.learn}”, Expert (B) on “${b.learn}”.`],
+      ['Experts prepare, reporters write', `Expert (A) studies their card alone, and Expert (B) theirs; each prepares to answer in their own words, not by reading the card. The reporters do not see the cards: each reporter writes three questions for each expert following the ladder (one of each rung, leaving the follow-up blank because it is written while listening).\n(For the teacher — Expert (A)’s card: ${a.key}. Expert (B)’s card: ${b.key}.)`],
+      ['The press conference', 'Round one: Expert (A) faces their group’s reporters. Each reporter in turn asks their rung-1 then rung-2 question, then a follow-up that starts from a sentence the expert said. They note three lines of what they heard. Round two: Expert (B), the same way.\nAnnounced rules: the expert answers in their own words and does not read the card; if they do not know they say “I don’t know yet” and do not guess; a question already asked is not repeated; and the expert does not answer with only yes or no.'],
+      ['The report', 'Each reporter writes a three-line report: a one-sentence headline, what the expert said with one specific fact, and one question that is still unanswered. They hand it to their expert, who reads it and signs “accurate”, or corrects one fact in a different pen. You check the reports the experts corrected first.'],
+      ['The best follow-up', 'Each group picks the best follow-up question it heard, and its asker reads it with the sentence it was built on. Put some on the board and say why they were good: they could only be asked after hearing the answer. Then confirm the correct answer to both cards.'],
+    ], mins),
+    teacherTips: [
+      'The skill here is the follow-up. Model one yourself before starting; a student who has not seen a question built on an answer writes three separate questions and reads them out.',
+      'It is not a presentation: the expert gives no speech but answers one question at a time, which makes it easier than an oral presentation for a shy student.',
+      'Choose experts who understand the card, and swap roles next lesson so everyone does both.',
+      'The expert checking the report means the expert knows what they said; if they sign a report with a mistake in it, ask them the correct answer.',
+    ],
+    differentiation: 'Support: a card of question starters (“How…?”, “Why…?”, “You said…”), and for the expert a card with the first step of the solution written in. Stretch: a sceptical follow-up that challenges the answer or asks for a counter-example, and a four-line report that compares the two experts’ answers.',
+    assessment: 'The reporters’ sheets: is there a question of every rung, and does the follow-up really start from a sentence the expert said? The signed reports: the accuracy of the fact the expert vouched for. The experts’ answers in their own words rather than read out, which you judge against the key to the two cards.',
+  };
+}
+
+// ─── Gallery walk ────────────────────────────────────────────────────────────
+//
+// Added 2026-12-06. The feedback format. Not peer teaching (nobody teaches a
+// partner one to one and nobody is tested on a fresh item), not the jigsaw
+// (the parts are not pooled) and not the press conference (the audience does
+// not interview an expert). What it trains is the thing none of the others do:
+// reading a classmate's working line by line, saying what is clear and asking
+// what is not, in a form that is specific rather than «أحسنت».
+//
+// | `gallery-walk` | pairs; each pair solves one card on a poster and circles the step they expect others to get wrong; one of the pair hosts it while the other visits another poster and leaves a star (a clear step, and why) and a question (a step they do not see the reason for); then they swap, and each pair fixes one thing |
+
+function galleryWalkAr(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const [a, b] = teachCards(ctx);
+  const mins = distributeMinutes(ctx.duration, [0.8, 1.8, 3.2, 1.3, 0.9]);
+  return {
+    titleSuffix: 'جولة المعرض',
+    groupSize: 'أزواج، لكل زوج ملصق يقف عنده أحدهما ويزور الآخر ملصقًا غيره',
+    objective: `أن يقرأ الطالب حلّ زميله في ${ctx.topic} خطوة خطوة، فيقول أي خطوة واضحة ولماذا، ويسأل عن خطوة لم يفهم سببها، ثم يعدّل حلّه بناءً على ما سمعه`,
+    materials: [
+      'ورقة كبيرة (ملصق) وقلم عريض لكل زوج',
+      'بطاقتان للسؤالين (أ) و(ب) من الدرس',
+      'ورقتان لاصقتان لكل زائر في كل محطة: واحدة لـ«نجمة» وواحدة لـ«سؤال»',
+      'مؤقت، وقلم بلون مختلف لتعديل الملصق في النهاية',
+    ],
+    steps: steps([
+      ['الأزواج والملصقات وقاعدة التعليق', `قسّم الصف أزواجًا، وأعطِ كل زوج ملصقًا وبطاقة، بالتناوب بين (أ) و(ب) حتى يتجاور زوجان مختلفا البطاقة:\nبطاقة (أ): ${a.learn}\nبطاقة (ب): ${b.learn}\nأعلن قاعدة التعليق قبل أي عمل: يترك الزائر ملاحظتين فقط. «نجمة» لخطوة واضحة مع سبب وضوحها. «سؤال» عن خطوة لم يفهم لماذا حدثت. ولا يكتب «صح» أو «خطأ» ولا «أحسنتم» وحدها.`],
+      ['ملصق لكل زوج', `يحلّ كل زوج سؤال بطاقته على الملصق بخط يُقرأ من مترين: كل خطوة في سطر، وبجانبها سبب الخطوة. ثم يضع الزوج دائرة حول الخطوة التي يتوقّع أن يخطئ فيها زملاؤهم، ويعلّق الملصق في محطته.\n(للمعلم — بطاقة (أ): ${a.key}. بطاقة (ب): ${b.key}.) مرّ على الملصقات واسأل أصحاب أي ملصق فيه خطأ سؤالًا لا يعطيهم الجواب.`],
+      ['الجولة', 'جولتان، مدة كل منهما بحسب المؤقت. في الجولة الأولى يبقى أحد الزوج مضيفًا عند ملصقه، ويذهب الآخر إلى ملصق زوج غير زوجه. يقرأ الزائر الحل سطرًا سطرًا ويترك نجمة وسؤالًا، ويقول السؤال بصوته. لا يشرح المضيف إلا إذا سُئل، ولا يغيّر الملصق أثناء الزيارة، وإن لم يعرف جوابًا يقول «لا أعرف بعد» ويسجّل السؤال. في الجولة الثانية يتبادل الزوجان الدورين وتنتقل الزيارة إلى ملصق ثالث.'],
+      ['العودة إلى ملصقنا', 'يعود الزوجان إلى ملصقهما فيقرآن الملاحظات معًا ويفرزانها: سؤال أجبنا عنه، وسؤال كشف خطأً عندنا. يعدّل الزوج ملصقه في خطوة واحدة على الأقل بقلم بلون مختلف، ويكتب جملة: «غيّرنا… لأنّ زميلنا سأل…».'],
+      ['سؤال المعرض', 'اجمع الأسئلة وانظر أيّها تكرّر. اقرأ بصوت عالٍ السؤال الأكثر تكرارًا ودع صاحب الملصق يجيب. ثم اذكر الإجابة الصحيحة للبطاقتين، وبيّن أي نجمة كانت محددة وأيّها كانت عامة.'],
+    ], mins),
+    teacherTips: [
+      'قاعدة «نجمة بسبب وسؤال عن سبب» هي النشاط كله: نجمة بلا سبب هي «أحسنت»، وسؤال عن شيء لا يخص الحل لا يفيد صاحب الملصق. اكتب مثالًا لكل منهما على السبورة قبل البدء.',
+      'الدائرة حول الخطوة المتوقّع خطؤها تجعل صاحب الملصق يفكّر في أخطاء غيره قبل أن يُسأل، وتعطي الزائر مكانًا يبدأ منه.',
+      'اجعل المضيف صامتًا ما لم يُسأل؛ المضيف الذي يشرح كل شيء يمنع الزائر من أن يقرأ الحل.',
+      'لا تصحّح الملصقات أثناء الجولة: الخطأ الذي يكتشفه زميل أقوى أثرًا مما تقوله أنت، وأنت تعلّق في النهاية.',
+    ],
+    differentiation: 'للمتردّدين: بطاقة بدايات (نجمة: «الخطوة … واضحة لأنّ…»، سؤال: «لماذا … في الخطوة …؟»)، وسؤال مقروء بصوت المعلم إن لزم. للمتقدمين: ملصق بسؤال واحد، ويضيف الزائر ملاحظة ثالثة: طريقة أخرى للحل، أو حالة قد لا يصحّ فيها الحل.',
+    assessment: 'الملصقات بعد التعديل: هل خطوة واحدة على الأقل تغيّرت بسبب سؤال، وهل جملة «غيّرنا…» تذكر السؤال؟ والملاحظات اللاصقة: هل لكل نجمة سبب، وهل كل سؤال عن خطوة محددة؟ وصحة حلّ كل ملصق تحكم عليها أنت بمفتاح البطاقتين.',
+  };
+}
+
+function galleryWalkEn(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const [a, b] = teachCards(ctx);
+  const mins = distributeMinutes(ctx.duration, [0.8, 1.8, 3.2, 1.3, 0.9]);
+  return {
+    titleSuffix: 'Gallery Walk',
+    groupSize: 'Pairs, each with a poster that one of them hosts while the other visits someone else’s',
+    objective: `Each student reads a classmate’s working on ${ctx.topic} line by line, says which step is clear and why, asks about a step whose reason they cannot see, and then changes their own working in response`,
+    materials: [
+      'A large sheet (poster) and a thick marker per pair',
+      'Cards for questions (A) and (B) from the lesson',
+      'Two sticky notes per visitor at each station: one for a “star” and one for a “question”',
+      'A timer, and a pen of another colour for changing the poster at the end',
+    ],
+    steps: steps([
+      ['Pairs, posters and the comment rule', `Split the class into pairs and give each pair a poster and a card, alternating (A) and (B) so that two pairs with different cards sit next to each other:\nCard (A): ${a.learn}\nCard (B): ${b.learn}\nAnnounce the comment rule before any work: a visitor leaves exactly two notes. A “star” for a clear step, with the reason it is clear. A “question” about a step whose reason they cannot see. No “right” or “wrong”, and no “well done” on its own.`],
+      ['A poster per pair', `Each pair solves its card on the poster in writing readable from two metres: one step per line with the reason for the step beside it. Then the pair circles the step they expect classmates to get wrong, and hangs the poster at its station.\n(For the teacher — Card (A): ${a.key}. Card (B): ${b.key}.) Walk past the posters and ask the authors of any poster with a mistake a question that does not give the answer away.`],
+      ['The walk', 'Two rounds, each as long as the timer says. In round one one of each pair stays as host at their poster and the other goes to the poster of a different pair. The visitor reads the working line by line, leaves a star and a question, and says the question aloud. The host explains only when asked, does not change the poster during the visit, and if they cannot answer says “I don’t know yet” and notes the question. In round two the pair swap roles and the visit moves to a third poster.'],
+      ['Back at our poster', 'Each pair returns to its poster, reads the notes together and sorts them: a question we answered, and a question that exposed a mistake of ours. The pair changes at least one step on the poster in a pen of another colour and writes one sentence: “We changed… because our classmate asked…”.'],
+      ['The question of the exhibition', 'Gather the questions and see which came up most. Read the most repeated one aloud and let the poster’s authors answer it. Then give the correct answer to both cards and point out which stars were specific and which were general.'],
+    ], mins),
+    teacherTips: [
+      'The rule “a star with a reason and a question about a reason” is the whole activity: a star with no reason is “well done”, and a question about something that is not in the working helps nobody. Write an example of each on the board before you start.',
+      'The circle round the step they expect to be got wrong makes the authors think about others’ mistakes before being asked, and gives the visitor somewhere to start.',
+      'Keep the host silent unless asked; a host who explains everything stops the visitor reading the working.',
+      'Do not correct posters during the walk: a mistake a classmate finds hits harder than one you point out, and you comment at the end.',
+    ],
+    differentiation: 'Support: a card of starters (star: “Step … is clear because…”, question: “Why … in step …?”), and the question read aloud by you if needed. Stretch: a poster for one question only, and the visitor adds a third note: another way to solve it, or a case where the working might not hold.',
+    assessment: 'The posters after the change: has at least one step changed because of a question, and does the “We changed…” sentence name the question? The sticky notes: does every star have a reason and every question name a specific step? Whether each poster’s working is right you judge against the key to the two cards.',
+  };
+}
 
 const BUILDERS: Record<ActivityBlueprintId, Record<Lang, (ctx: ActivityBlueprintContext) => ActivityBlueprint>> = {
   individual: { ar: individualAr, en: individualEn },
@@ -983,6 +1705,13 @@ const BUILDERS: Record<ActivityBlueprintId, Record<Lang, (ctx: ActivityBlueprint
   'hands-on': { ar: handsOnAr, en: handsOnEn },
   game: { ar: gameAr, en: gameEn },
   warmup: { ar: warmupAr, en: warmupEn },
+  debate: { ar: debateAr, en: debateEn },
+  'role-play': { ar: rolePlayAr, en: rolePlayEn },
+  presentation: { ar: presentationAr, en: presentationEn },
+  'peer-teaching': { ar: peerTeachingAr, en: peerTeachingEn },
+  'think-pair-share': { ar: thinkPairShareAr, en: thinkPairShareEn },
+  'press-conference': { ar: pressConferenceAr, en: pressConferenceEn },
+  'gallery-walk': { ar: galleryWalkAr, en: galleryWalkEn },
 };
 
 export function isActivityBlueprintId(value: unknown): value is ActivityBlueprintId {

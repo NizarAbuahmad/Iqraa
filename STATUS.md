@@ -21,10 +21,16 @@ math answer keys (`artifacts/math-verifier`), RTL/Arabic-first UX.
 
 Checked 2026-10-22:
 
-- **API** `iqraa-api` (Cloud Run, europe-west1, project `iqraa-auth-507315`): commit `3f2a969` (instant
-  feedback, #1558, with migration `0032`), deployed by Deploy run 1039 on 2026-11-26, whose «Verify the deployed
-  commit» step passed. Not read from `/api/healthz/version` by hand this time (the host was not reachable from the
-  session that wrote this); the revision name and the traffic split were not read.
+- **API** `iqraa-api` and **web** `iqraa-web` (Cloud Run, europe-west1, project `iqraa-auth-507315`; Cloudflare
+  Pages): commit `8d0a540` (#1614, the press-conference activity), deployed by Deploy run 1076 on 2026-12-05,
+  whose `iqraa-api` and `iqraa-web` jobs finished green (the verifier last shipped in 1073, `3c47a55`, #1609).
+  Not read from `/api/healthz/version`
+  by hand, `app.iqrra.com` was not loaded to see the served commit, and the revision name and traffic split were
+  not read. The web had stopped deploying: runs 1068 (#1597) and 1069 failed («Pages only supports files up to
+  25 MiB in size»), so the web sat on the commit before #1597. #1609 split the ready-made sheets out of the
+  entry bundle (25.05 → 21.8 MiB) and `scripts/check-web-bundle-size.mjs` now fails a PR whose build has a file
+  over 23 MiB. The entry was 21.99 MiB on `8d0a540` (local build, 2026-12-06), so about 1 MiB under that guard:
+  lazy-load the next large data module («The ready-made sheets, signed in, after #1609» in the log).
 - **Site assistant «اسأل إقرأ»** (checked 2026-10-26 by command): `POST /api/site/ask` is live
   and the widget is on `www.iqrra.com` (`Site_Iqra`). The three starter questions are answered from
   fixed answers (`source: "curated"`); anything else goes to the AI path, capped by
@@ -67,9 +73,11 @@ Checked 2026-10-22:
   and two on 2026-11-14, submitted to Play (submit runs 2–3). Which version is on users' phones is not
   known from here: a phone still on 1.5.0 gets no OTA from `main`, whose runtime is 1.6.0 (CLAUDE.md,
   «`app.json`'s `version` is the OTA compatibility key»). OTAs reach the `production` channel only when
-  published by hand (`mobile-update.yml`, `branch=production`); the latest is from `3f2a969` (run 1230,
-  2026-11-26, instant feedback, #1558, its «Publish update» step passed). `preview` got the same commit from
-  run 1229.
+  published by hand (`mobile-update.yml`, `branch=production`); the latest is from `3b73416` (taps
+  tracked on the library picks under a finished material, #1605, after #1604, the math-practice fix #1593 and
+  homework instant feedback #1594), published by run 1267 on 2026-12-04; its log reads «Branch production», «Runtime
+  version 1.6.0». `preview` is published by every merge to
+  `main` on its own.
 - **The AI chat «اسأل إقرأ» is hidden** (`IQRA_CHAT_ENABLED = false` in
   `artifacts/mobile/services/features.ts`, #1535): on the web since deploy run 1022 and on 1.6.0 phones since
   production OTA run 1207, both 2026-11-23. `/iqra` only hosts the change-lesson sheet; the chat's API route is
@@ -96,6 +104,7 @@ Checked 2026-10-22:
 
 ## Open
 
+- 2026-11-27 — Grade 10 physics book figures have drafted explanations (S1 32, S2 64, one skipped) that show on no slide until a teacher approves them; next are the review page, the teacher's review, running `applyFigureReviews.ts`, then PR 2 with the approved notes, the PDF/PowerPoint caption fix (line break kept, taller caption boxes) and «ما الجديد» («Physics book figures can carry a teacher-approved explanation…» in the log)
 - 2026-11-13 — Grade 3: Arabic S2, maths S2 and science S2 book pages corrected (re-pointed on `main` at the images already in the bucket); no Grade 3 book text is extracted, so live generation has no book passages for Grade 3; Grade 5 social S1/S2 and Grade 8 Arabic S2 lessons whose right pages sit inside another lesson's images were withdrawn and could be re-pointed the same way («Grade 3 review…» in the log)
 - 2026-11-13 — Grade 10 checked against its books and corrected; history, civics and art text now grounds live prompts (it never did); vocational S1 added; what is left needs the PDFs or a book (PE S2, financial literacy S2, vocational S2, the «حل معادلات خاصة» figures to map and upload) and the same English word-list fix for Grade 9 («Grade 10 checked against its books, and corrected» in the log)
 - 2026-11-13 — Grade 9 checked against its books and corrected; what is left needs the PDFs (nccd.gov.jo does not answer from cloud sessions): figures for 16 books, book pages for art / vocational / history S2, two missing download links, and a page check of the 11 books with no extracted text («Grade 9 checked against its books, and corrected» in the log)

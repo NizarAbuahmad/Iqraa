@@ -124,4 +124,22 @@ const MOTIFS: Record<MotifId, (id: string) => React.ReactNode> = {
       <Rect width="100%" height="100%" fill={`url(#${id})`} />
     </>
   ),
+  // Ideas joined up: dots linked by lines, for the Skills Corner.
+  nodes: id => (
+    <>
+      <Defs>
+        <Pattern id={id} width={96} height={96} patternUnits="userSpaceOnUse">
+          <Path d="M12 18L46 34L30 70L76 58L84 20Z M46 34L76 58" fill="none" stroke="#fff" strokeWidth={1.2} />
+          <G fill="#fff">
+            <Circle cx={12} cy={18} r={3} />
+            <Circle cx={46} cy={34} r={3.5} />
+            <Circle cx={30} cy={70} r={3} />
+            <Circle cx={76} cy={58} r={3.5} />
+            <Circle cx={84} cy={20} r={2.5} />
+          </G>
+        </Pattern>
+      </Defs>
+      <Rect width="100%" height="100%" fill={`url(#${id})`} />
+    </>
+  ),
 };

@@ -49,7 +49,7 @@ import { getMyExams, getMyGradeIds } from '@/services/studentExam';
 import { actionableCount } from '@/services/myExams';
 import { narrowSubjectsForGrade, narrowToSelection, preferredGrade, scopedSubjectIds, keepIfPresent } from '@/services/teacherCatalogFilter';
 import { listLibraryChecked, type LibraryItem } from '@/services/libraryApi';
-import { getLessonById } from '@/services/knowledgeBase';
+import { getBookForLesson, getLessonById } from '@/services/knowledgeBase';
 import { openExternal } from '@/services/externalLinks';
 import { printPremadeSheet } from '@/services/openResource';
 import { qrResourcesForGrade } from '@/services/bookQrLinks';
@@ -62,7 +62,8 @@ import {
   type ResourceItem,
   type Shelf,
 } from '@/services/resourceCatalog';
-import { allPremade } from '@workspace/curriculum/premade';
+import { allPremade, premadeLoaded } from '@workspace/curriculum/premade';
+import { usePremadeReady, premadeOrEmpty } from '@/services/usePremadeReady';
 import { getSubjectsForGrade, getVisibleGrades } from '@workspace/curriculum';
 import { ENGLISH_HUB_GRADES } from '@workspace/curriculum/englishHub';
 import type { TranslationKey } from '@/services/i18n';
@@ -108,6 +109,7 @@ const BRAND_TILE = {
 /** The frozen sheets by id, built once: every printable row looks its sheet up. */
 let premadeById: Map<string, ReturnType<typeof allPremade>[number]> | null = null;
 function premadeSheet(id: string) {
+  if (!premadeLoaded()) return undefined;
   premadeById ??= new Map(allPremade().map(sheet => [sheet.id, sheet]));
   return premadeById.get(id);
 }
@@ -447,7 +449,9 @@ export function LibraryScreen({ asTab = false }: { asTab?: boolean }) {
     }, [isStudent]),
   );
   const isStaff = user?.role === 'system_admin';
-  const { gradeId } = useLocalSearchParams<{ gradeId?: string; gradeName?: string }>();
+  // `lessonId` comes from a finished material's «من المكتبة لهذا الدرس»: the
+  // library opens on that lesson (and its subject) rather than the whole grade.
+  const { gradeId, lessonId: lessonParam } = useLocalSearchParams<{ gradeId?: string; gradeName?: string; lessonId?: string }>();
   // Opened from the Tools card there is no grade param: start on the user's
   // own first grade, the same narrowing the curriculum tab does (teachers pick
   // on /setup-subjects, parents and students on /setup-grade).
@@ -481,9 +485,14 @@ export function LibraryScreen({ asTab = false }: { asTab?: boolean }) {
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isStudent, gradeId]);
-  const [pickedSubject, setSubjectId] = useState<string | null>(null);
+  const [pickedSubject, setSubjectId] = useState<string | null>(
+    () => {
+      const lesson = lessonParam ? getLessonById(lessonParam) : undefined;
+      return lesson ? getBookForLesson(lesson)?.subjectId ?? null : null;
+    },
+  );
   const [shelf, setShelf] = useState<Shelf | null>(null);
-  const [pickedLesson, setLessonId] = useState<string | null>(null);
+  const [pickedLesson, setLessonId] = useState<string | null>(lessonParam || null);
   const [query, setQuery] = useState('');
 
   const gradeInfo = getVisibleGrades().find(g => g.id === grade);
@@ -535,14 +544,15 @@ export function LibraryScreen({ asTab = false }: { asTab?: boolean }) {
   const uploadsFailed = !haveUploads && failedGrade === grade;
   const uploadsLoading = !haveUploads && !uploadsFailed;
 
+  const premadeReady = usePremadeReady();
   const allItems = useMemo(
     () =>
       buildResourceCatalog({
         uploaded: uploadedRows,
-        premade: allPremade().filter(sheet => sheet.gradeId === grade),
+        premade: premadeOrEmpty(premadeReady, allPremade).filter(sheet => sheet.gradeId === grade),
         qr: qrResourcesForGrade(grade),
       }),
-    [grade, uploadedRows],
+    [grade, uploadedRows, premadeReady],
   );
 
   const inGrade = useMemo(() => filterResources(allItems, { gradeId: grade }), [allItems, grade]);
@@ -697,6 +707,14 @@ export function LibraryScreen({ asTab = false }: { asTab?: boolean }) {
       ? [{
           key: 'quran', icon: 'book-outline' as const, title: t('quranTitle'), desc: t('quranEntryHint'), ...cornerTile('quran'),
           go: () => router.push('/curriculum/quran' as never),
+        }]
+      : []),
+    // «ركن المهارات»: routines a teacher runs in class, so the tile is a teacher's.
+    // The route itself is open to every role by the /curriculum prefix (nothing in it is private).
+    ...(isTeacher
+      ? [{
+          key: 'skills', icon: 'bulb-outline' as const, title: t('skillsTitle'), desc: t('skillsEntryHint'), ...cornerTile('skills'),
+          go: () => router.push('/curriculum/skills' as never),
         }]
       : []),
     ...(isStudent || isParent
