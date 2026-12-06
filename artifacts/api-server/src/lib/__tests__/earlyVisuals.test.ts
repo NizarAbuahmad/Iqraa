@@ -8,8 +8,8 @@ import { usesEarlyFigures } from "../firstGrade.ts";
 const LINE = { kind: "number-line", from: 0, to: 20, step: 1, start: 5, jumps: [{ from: 5, by: 3 }] };
 const BAD = { ...LINE, to: 400 };
 
-const quiz = (qs: unknown[]) => ({ title: "q", duration: 5, totalPoints: qs.length, questions: qs });
-const q = (text: string, visual?: unknown) => ({ type: "short_answer", text, correctAnswer: "8", points: 1, explanation: "e", ...(visual !== undefined ? { visual } : {}) });
+const quiz = (qs: Record<string, unknown>[]) => ({ title: "q", duration: 5, totalPoints: qs.length, questions: qs });
+const q = (text: string, visual?: unknown): Record<string, unknown> => ({ type: "short_answer", text, correctAnswer: "8", points: 1, explanation: "e", ...(visual !== undefined ? { visual } : {}) });
 
 describe("pointsAtFigure", () => {
   it("catches a question that leans on a picture it does not carry", () => {
