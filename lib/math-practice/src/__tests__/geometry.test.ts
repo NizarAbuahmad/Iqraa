@@ -6,6 +6,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
+import { figureAnswerAgrees, resolveFigure } from '@workspace/figure';
 import { TOPICS, makeTopicItem, topicFor } from '../topics.ts';
 import { GEOMETRY_TOPICS } from '../geometry.ts';
 import { mathBankCovers, type ConcreteItem, type DiffTier } from '../index.ts';
@@ -347,6 +348,7 @@ describe('geometry generators: answers recomputed from the stem', () => {
     }
     assert.equal(symKinds.size, 3, `symmetry_lines kinds drawn: ${[...symKinds]}`);
     for (const item of draws('angle_relations')) {
+      if (item.visual) { saw('angle_relations', 'figure'); continue; }
       const n = nums(item.promptAr!), p = item.promptAr!;
       if (has(p, 'الفرق بين قياسيهما')) {
         // big + small = total and big − small = d
@@ -410,8 +412,18 @@ describe('geometry generators: answers recomputed from the stem', () => {
       else if (has(item.promptAr!, 'كل زاوية داخلية')) assert.equal(dg(item.answer), ((n! - 2) * 180) / n!);
       else assert.equal(dg(item.answer), (n! - 2) * 180);
     }
-    const want = { angle_kind: 4, triangle_sides: 4, triangle_angles: 4, angles_line_point: 4, angle_relations: 4, parallel_transversal: 4 };
+    const want = { angle_kind: 4, triangle_sides: 4, triangle_angles: 4, angles_line_point: 4, angle_relations: 5, parallel_transversal: 4 };
     for (const [id, k] of Object.entries(want)) assert.equal(kinds[id]?.size, k, `${id} kinds drawn: ${[...(kinds[id] ?? [])]}`);
+  });
+
+  it('«العلاقات بين الزوايا» draws figure questions, every figure gated and its key matching it', () => {
+    const figs = draws('angle_relations').filter(i => i.visual);
+    assert.ok(figs.length > 60, `figure items: ${figs.length}`);
+    for (const item of figs) {
+      assert.deepEqual(resolveFigure(item.visual), item.visual, item.promptAr);
+      assert.equal(figureAnswerAgrees(item.visual!, item.answer), true, item.promptAr);
+      assert.ok(!('check' in item), 'a computed item never carries a check');
+    }
   });
 
   it('Grade 6 «الأشكال الرباعية» asks the 360° angle sum, not only names (Grade 6 audit, 2026-11-14)', () => {

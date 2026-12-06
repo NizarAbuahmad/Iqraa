@@ -9,6 +9,7 @@
  * Lengths are in cm and areas in cm² throughout, written into the stem, so an
  * answer is a bare number (or «Nπ» when the lesson works in terms of π).
  */
+import { anglesFigureDraft } from './anglesFigure.ts';
 import { gcd, int, nz, pick, sfrac, signed, tamyiz, tier, wrongsFrom, type Draft, type Rng, type Topic } from './topicKit.ts';
 
 type D = 'easy' | 'medium' | 'hard';
@@ -706,6 +707,8 @@ const symmetry = T('symmetry_lines', /^التماثل$/, [4, 4], ({ rng }) => {
 });
 
 const complement = T('angle_relations', /^العلاقات بين الزوايا$/, [7, 7], ({ rng, diff }) => {
+  // Half the draws are about a figure: the givens are in the drawing and the unknown is a letter on it.
+  if (rng() < (diff === 'easy' ? 0.4 : 0.5)) return anglesFigureDraft(rng, diff);
   // 0–2 the other angle of a pair, 3–4 x from a pair in x; 5 the larger of a pair from the difference between them, 6 the supplement of a complement (two steps).
   const k = pick(rng, diff === 'easy' ? [0, 1, 2, 5, 6] : [0, 1, 2, 3, 4, 5, 6]);
   if (k === 5) {
