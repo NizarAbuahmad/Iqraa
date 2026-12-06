@@ -40,6 +40,14 @@ const ALL_ROLES: readonly TourRole[] = ['teacher', 'student', 'parent'];
 /** Newest first. Append above the top entry; never edit an `id` that has shipped. */
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: 'whiteboard-select',
+    date: '2026-12-06',
+    roles: ['teacher'],
+    titleKey: 'whatsNewBoardSelectTitle',
+    bodyKey: 'whatsNewBoardSelectBody',
+    route: '/ai-tools/whiteboard',
+  },
+  {
     id: 'gallery-walk-activity',
     date: '2026-12-06',
     roles: ['teacher'],
@@ -135,6 +143,14 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     titleKey: 'whatsNewAcademyTitle',
     bodyKey: 'whatsNewAcademyBody',
     route: '/academy',
+  },
+  {
+    id: 'whiteboard-shapes',
+    date: '2026-11-27',
+    roles: ['teacher'],
+    titleKey: 'whatsNewBoardShapesTitle',
+    bodyKey: 'whatsNewBoardShapesBody',
+    route: '/ai-tools/whiteboard',
   },
   {
     id: 'exam-total-marks',

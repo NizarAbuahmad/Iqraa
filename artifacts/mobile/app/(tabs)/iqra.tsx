@@ -624,7 +624,7 @@ function ContextBanner({
                         backgroundColor: draftGradeId === g.id ? colors.primary : colors.muted,
                         borderRadius: 16,
                         borderWidth: 1.5,
-                        borderColor: draftGradeId === g.id ? colors.primary : colors.border,
+                        borderColor: draftGradeId === g.id ? colors.primary : colors.controlBorder,
                       }]}
                     >
                       <Text style={[ctxStyles.subjText, {
@@ -654,7 +654,7 @@ function ContextBanner({
                     backgroundColor: draftSubjIdx === i ? colors.primary : colors.muted,
                     borderRadius: 16,
                     borderWidth: 1.5,
-                    borderColor: draftSubjIdx === i ? colors.primary : colors.border,
+                    borderColor: draftSubjIdx === i ? colors.primary : colors.controlBorder,
                   }]}
                 >
                   <Text style={[ctxStyles.subjText, {

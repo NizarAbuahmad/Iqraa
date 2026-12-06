@@ -671,7 +671,7 @@ export default function TakeExamScreen() {
                   onPress={() => { setIndex(i); setPhase('answering'); }}
                   style={[
                     styles.reviewDot,
-                    { borderColor: done ? ACCENT : colors.border, backgroundColor: done ? ACCENT + '18' : 'transparent' },
+                    { borderColor: done ? ACCENT : colors.controlBorder, backgroundColor: done ? ACCENT + '18' : 'transparent' },
                   ]}
                 >
                   <Text style={{ color: done ? ACCENT : colors.mutedForeground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 14 }}>
@@ -907,7 +907,7 @@ function QuestionCard({
                   styles.option,
                   {
                     // Selected, never correct. There is no correctness to show.
-                    borderColor: on ? ACCENT : colors.border,
+                    borderColor: on ? ACCENT : colors.controlBorder,
                     backgroundColor: on ? palette.selected : 'transparent',
                     flexDirection: isRTL ? 'row-reverse' : 'row',
                   },
@@ -944,7 +944,7 @@ function QuestionCard({
               <Pressable
                 key={String(opt.v)}
                 onPress={() => onAnswer({ value: opt.v })}
-                style={[styles.tf, { borderColor: on ? ACCENT : colors.border, backgroundColor: on ? ACCENT : 'transparent' }]}
+                style={[styles.tf, { borderColor: on ? ACCENT : colors.controlBorder, backgroundColor: on ? ACCENT : 'transparent' }]}
               >
                 <Text style={{ color: on ? palette.primaryForeground : colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>
                   {t(opt.key)}

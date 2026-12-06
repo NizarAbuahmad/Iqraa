@@ -56,7 +56,7 @@ export default function NotFoundScreen() {
                 {
                   flexDirection: rowDir,
                   backgroundColor: d.primary ? colors.primary : colors.card,
-                  borderColor: d.primary ? colors.primary : colors.border,
+                  borderColor: d.primary ? colors.primary : colors.controlBorder,
                   opacity: pressed ? 0.88 : 1,
                 },
               ]}

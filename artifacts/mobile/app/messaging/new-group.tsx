@@ -84,7 +84,7 @@ export default function NewGroupScreen() {
                   onPress={() => { setMode(m); setError(''); setDone(''); }}
                   accessibilityRole="tab"
                   aria-selected={on}
-                  style={[styles.modeChip, { backgroundColor: on ? colors.primary : colors.card, borderColor: on ? colors.primary : colors.border }]}
+                  style={[styles.modeChip, { backgroundColor: on ? colors.primary : colors.card, borderColor: on ? colors.primary : colors.controlBorder }]}
                 >
                   <Text style={{ fontSize: 13, fontFamily: 'ReadexPro_600SemiBold', color: on ? colors.primaryForeground : colors.mutedForeground }}>
                     {t(m === 'broadcast' ? 'messagingModeBroadcast' : 'messagingModeGroup')}

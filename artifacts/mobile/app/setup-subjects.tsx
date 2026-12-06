@@ -91,7 +91,7 @@ function Chip({ label, selected, onPress, colors, accent, oneLine }: {
         styles.chip,
         {
           backgroundColor: selected ? accent : colors.muted,
-          borderColor: selected ? accent : colors.border,
+          borderColor: selected ? accent : colors.controlBorder,
         },
       ]}
     >
