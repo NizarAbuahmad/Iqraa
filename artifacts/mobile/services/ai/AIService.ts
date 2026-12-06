@@ -103,6 +103,13 @@ export interface AIRequest {
    * back as the same paper reworded, which is the one thing the button is for.
    */
   regenerate?: boolean;
+  /**
+   * Ask for questions that carry a drawing (`WorksheetQuestion.visual` / `QuizQuestion.visual`,
+   * Grade 7 «العلاقات بين الزوايا» today). Default off: the caller renders `visual` and stores it;
+   * leave off anywhere a question is rebuilt from text, options and answer, which would print
+   * «في الشكل المجاور» with no figure. Read by the offline worksheet and quiz generators only.
+   */
+  figures?: boolean;
   /** Question stems and headings already on screen, so a regeneration does not
    *  repeat them. Sent by the screen because it is the only party that knows
    *  what the teacher is actually looking at. */

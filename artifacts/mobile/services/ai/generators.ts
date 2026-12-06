@@ -862,39 +862,39 @@ function sectionTitleEn(type: QType, pts: number): string {
 // a repeated stem (measured across every maths/chemistry lesson, 3 runs each) —
 // 100% for the small families (trig_apps, functions, vectors), worst case three
 // distinct questions out of six. The same measurement gave worksheets 0 in 1,530.
-function makeQuizMCQ_ar(topic: string, kb: KBLesson | null, pts: number, id: string, subject?: string, diff: DiffTier = 'medium'): QuizQuestion {
-  const q = makeMCQ_ar(topic, kb, diff, subject, false, true);
+function makeQuizMCQ_ar(topic: string, kb: KBLesson | null, pts: number, id: string, subject?: string, diff: DiffTier = 'medium', figures: boolean = false): QuizQuestion {
+  const q = makeMCQ_ar(topic, kb, diff, subject, false, figures);
   return { id, type: 'multiple_choice', text: q.text, options: q.options, correctAnswer: q.answer, points: pts, explanation: `${q.answer} — راجع ${kb?.titleAr ?? topic} في الكتاب المدرسي.`, ...bankMark(q) };
 }
-function makeQuizMCQ_en(topic: string, kb: KBLesson | null, pts: number, id: string, subject?: string, diff: DiffTier = 'medium'): QuizQuestion {
-  const q = makeMCQ_en(topic, kb, diff, subject, false, true);
+function makeQuizMCQ_en(topic: string, kb: KBLesson | null, pts: number, id: string, subject?: string, diff: DiffTier = 'medium', figures: boolean = false): QuizQuestion {
+  const q = makeMCQ_en(topic, kb, diff, subject, false, figures);
   return { id, type: 'multiple_choice', text: q.text, options: q.options, correctAnswer: q.answer, points: pts, explanation: `${q.answer} — See ${kb?.titleEn ?? topic} in the textbook.`, ...bankMark(q) };
 }
 
-function makeQuizTF_ar(topic: string, kb: KBLesson | null, pts: number, id: string, subject?: string, diff: DiffTier = 'medium'): QuizQuestion {
-  const q = makeTFQ_ar(topic, kb, diff, subject, false, true);
+function makeQuizTF_ar(topic: string, kb: KBLesson | null, pts: number, id: string, subject?: string, diff: DiffTier = 'medium', figures: boolean = false): QuizQuestion {
+  const q = makeTFQ_ar(topic, kb, diff, subject, false, figures);
   return { id, type: 'true_false', text: q.text, options: ['صح', 'خطأ'], correctAnswer: q.answer, points: pts, explanation: `الإجابة "${q.answer}" — ${q.text}`, ...bankMark(q) };
 }
-function makeQuizTF_en(topic: string, kb: KBLesson | null, pts: number, id: string, subject?: string, diff: DiffTier = 'medium'): QuizQuestion {
-  const q = makeTFQ_en(topic, kb, diff, subject, false, true);
+function makeQuizTF_en(topic: string, kb: KBLesson | null, pts: number, id: string, subject?: string, diff: DiffTier = 'medium', figures: boolean = false): QuizQuestion {
+  const q = makeTFQ_en(topic, kb, diff, subject, false, figures);
   return { id, type: 'true_false', text: q.text, options: ['True', 'False'], correctAnswer: q.answer, points: pts, explanation: `The answer is "${q.answer}" — ${q.text}`, ...bankMark(q) };
 }
 
-function makeQuizFB_ar(topic: string, kb: KBLesson | null, pts: number, id: string, subject?: string, diff: DiffTier = 'medium'): QuizQuestion {
-  const q = makeFBQ_ar(topic, kb, diff, subject, false, true);
+function makeQuizFB_ar(topic: string, kb: KBLesson | null, pts: number, id: string, subject?: string, diff: DiffTier = 'medium', figures: boolean = false): QuizQuestion {
+  const q = makeFBQ_ar(topic, kb, diff, subject, false, figures);
   return { id, type: 'fill_blank', text: q.text, correctAnswer: q.answer, points: pts, explanation: `الإجابة: ${q.answer}`, ...bankMark(q) };
 }
-function makeQuizFB_en(topic: string, kb: KBLesson | null, pts: number, id: string, subject?: string, diff: DiffTier = 'medium'): QuizQuestion {
-  const q = makeFBQ_en(topic, kb, diff, subject, false, true);
+function makeQuizFB_en(topic: string, kb: KBLesson | null, pts: number, id: string, subject?: string, diff: DiffTier = 'medium', figures: boolean = false): QuizQuestion {
+  const q = makeFBQ_en(topic, kb, diff, subject, false, figures);
   return { id, type: 'fill_blank', text: q.text, correctAnswer: q.answer, points: pts, explanation: `Answer: ${q.answer}`, ...bankMark(q) };
 }
 
-function makeQuizSA_ar(topic: string, kb: KBLesson | null, pts: number, id: string, subject?: string, diff: DiffTier = 'medium'): QuizQuestion {
-  const q = makeSAQ_ar(topic, kb, diff, subject, false, true);
+function makeQuizSA_ar(topic: string, kb: KBLesson | null, pts: number, id: string, subject?: string, diff: DiffTier = 'medium', figures: boolean = false): QuizQuestion {
+  const q = makeSAQ_ar(topic, kb, diff, subject, false, figures);
   return { id, type: 'short_answer', text: q.text, correctAnswer: q.answer, points: pts, explanation: `إجابة كاملة: ${q.answer}`, ...bankMark(q) };
 }
-function makeQuizSA_en(topic: string, kb: KBLesson | null, pts: number, id: string, subject?: string, diff: DiffTier = 'medium'): QuizQuestion {
-  const q = makeSAQ_en(topic, kb, diff, subject, false, true);
+function makeQuizSA_en(topic: string, kb: KBLesson | null, pts: number, id: string, subject?: string, diff: DiffTier = 'medium', figures: boolean = false): QuizQuestion {
+  const q = makeSAQ_en(topic, kb, diff, subject, false, figures);
   return { id, type: 'short_answer', text: q.text, correctAnswer: q.answer, points: pts, explanation: `Full answer: ${q.answer}`, ...bankMark(q) };
 }
 
@@ -1309,8 +1309,7 @@ async function freshOnRegenerate<T>(
  * `bankOnly`, stop) instead of repeating a bank item verbatim. Shared by the
  * worksheet and the homework so the two cannot disagree on what a type means.
  *
- * `figures`: only the worksheet asks for questions about a drawing. Homework shares this factory
- * and keeps it off — its screen is not one that has been shown to draw them.
+ * `figures`: the worksheet passes `req.figures`. Homework shares this factory and never asks.
  */
 function makeWorksheetQ(type: QType, lang: Lang, topic: string, kb: KBLesson | null, diff: DiffTier, subject?: string, figures: boolean = false): WQ {
   if (lang === 'ar') {
@@ -1714,10 +1713,11 @@ export class MockAIService extends AIService {
     // to their own topic-templated question instead of repeating a bank item
     // verbatim under a different question type. See `takeFromBank`.
     const makeGenericQ = (type: QType, diff: DiffTier, atSlot: number): WQ => {
-      // This paper keeps each question whole and draws its `visual`, so it is the one caller of
-      // the worksheet factory that asks for questions about a figure.
-      if (!wide) return makeWorksheetQ(type, lang, topic, kb, diff, req.subject, true);
-      const { value, lesson } = wide.drawer.draw(atSlot, type, l => makeWorksheetQ(type, lang, l.topic, l.kb, diff, req.subject, true));
+      // Questions about a drawing only for a caller that says it draws and stores `visual`
+      // (`AIRequest.figures`); the worksheet's other callers rebuild questions from their text.
+      const figures = req.figures === true;
+      if (!wide) return makeWorksheetQ(type, lang, topic, kb, diff, req.subject, figures);
+      const { value, lesson } = wide.drawer.draw(atSlot, type, l => makeWorksheetQ(type, lang, l.topic, l.kb, diff, req.subject, figures));
       return { ...value, lessonId: lesson.id };
     };
 
@@ -1935,6 +1935,8 @@ export class MockAIService extends AIService {
     beginMathPracticeSession();
     const lang: Lang = req.language === 'arabic' ? 'ar' : 'en';
     const types: QType[] = (req.questionTypes as QType[]) ?? ['multiple_choice', 'true_false', 'short_answer'];
+    // Questions about a drawing only for a caller that says it draws and stores `visual`.
+    const figures = req.figures === true;
     // Teacher-picked count, cycled evenly across the selected types; marks
     // distributed evenly. Falls back to 2-per-type for callers (e.g. the
     // classroom mini-quiz) that don't send numQuestions.
@@ -2017,15 +2019,15 @@ export class MockAIService extends AIService {
           return value;
         };
         if (lang === 'ar') {
-          if (type === 'multiple_choice') questions.push(draw((tp, k) => makeQuizMCQ_ar(tp, k, pts, id, req.subject, tier)));
-          else if (type === 'true_false') questions.push(draw((tp, k) => makeQuizTF_ar(tp, k, pts, id, req.subject, tier)));
-          else if (type === 'fill_blank') questions.push(draw((tp, k) => makeQuizFB_ar(tp, k, pts, id, req.subject, tier)));
-          else questions.push(draw((tp, k) => makeQuizSA_ar(tp, k, pts, id, req.subject, tier)));
+          if (type === 'multiple_choice') questions.push(draw((tp, k) => makeQuizMCQ_ar(tp, k, pts, id, req.subject, tier, figures)));
+          else if (type === 'true_false') questions.push(draw((tp, k) => makeQuizTF_ar(tp, k, pts, id, req.subject, tier, figures)));
+          else if (type === 'fill_blank') questions.push(draw((tp, k) => makeQuizFB_ar(tp, k, pts, id, req.subject, tier, figures)));
+          else questions.push(draw((tp, k) => makeQuizSA_ar(tp, k, pts, id, req.subject, tier, figures)));
         } else {
-          if (type === 'multiple_choice') questions.push(draw((tp, k) => makeQuizMCQ_en(tp, k, pts, id, req.subject, tier)));
-          else if (type === 'true_false') questions.push(draw((tp, k) => makeQuizTF_en(tp, k, pts, id, req.subject, tier)));
-          else if (type === 'fill_blank') questions.push(draw((tp, k) => makeQuizFB_en(tp, k, pts, id, req.subject, tier)));
-          else questions.push(draw((tp, k) => makeQuizSA_en(tp, k, pts, id, req.subject, tier)));
+          if (type === 'multiple_choice') questions.push(draw((tp, k) => makeQuizMCQ_en(tp, k, pts, id, req.subject, tier, figures)));
+          else if (type === 'true_false') questions.push(draw((tp, k) => makeQuizTF_en(tp, k, pts, id, req.subject, tier, figures)));
+          else if (type === 'fill_blank') questions.push(draw((tp, k) => makeQuizFB_en(tp, k, pts, id, req.subject, tier, figures)));
+          else questions.push(draw((tp, k) => makeQuizSA_en(tp, k, pts, id, req.subject, tier, figures)));
         }
         made.set(type, (made.get(type) ?? 0) + 1);
       } catch (e) {

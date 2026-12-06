@@ -23,12 +23,14 @@ const service = new MockAIService();
 
 const ANGLES = { topic: 'العلاقات بين الزوايا', subject: 'الرياضيات', grade: 'الصف السابع' };
 
-const generateAnglesWorksheet = (n: number, questionTypes?: string[]): Promise<WorksheetOutput> =>
-  service.generateWorksheet({ ...ANGLES, language: 'arabic', difficulty: 'medium', numQuestions: n, ...(questionTypes ? { questionTypes } : {}) } as AIRequest);
+// `figures: true` is what the worksheet and quiz screens set (they draw and store `visual`); every other
+// caller of the generators leaves it off.
+const generateAnglesWorksheet = (n: number, questionTypes?: string[], figures: boolean = true): Promise<WorksheetOutput> =>
+  service.generateWorksheet({ ...ANGLES, language: 'arabic', difficulty: 'medium', numQuestions: n, ...(figures ? { figures: true } : {}), ...(questionTypes ? { questionTypes } : {}) } as AIRequest);
 
-const generateAnglesQuiz = (n: number, questionTypes: string[] = ['multiple_choice', 'true_false', 'short_answer']): Promise<QuizOutput> =>
+const generateAnglesQuiz = (n: number, questionTypes: string[] = ['multiple_choice', 'true_false', 'short_answer'], figures: boolean = true): Promise<QuizOutput> =>
   service.generateQuiz({
-    ...ANGLES, language: 'arabic', totalMarks: 20, duration: 20, difficulty: 'medium', numQuestions: n, questionTypes,
+    ...ANGLES, language: 'arabic', totalMarks: 20, duration: 20, difficulty: 'medium', numQuestions: n, questionTypes, ...(figures ? { figures: true } : {}),
   } as AIRequest);
 
 /**
@@ -176,6 +178,27 @@ describe('figures are opt-in: every other consumer stays figure-less', () => {
       if (q?.visual) figured++;
     }
     assert.ok(figured > 40, `only ${figured}/200 carried a figure when asked`);
+  });
+
+  it('generateWorksheet without `figures` in the request carries no figure', async () => {
+    for (let i = 0; i < 12; i++) {
+      const ws = await generateAnglesWorksheet(20, ['multiple_choice', 'true_false', 'short_answer'], false);
+      for (const q of ws.sections.flatMap(s => s.questions)) {
+        assert.ok(!('visual' in q), q.text);
+        noFigure(q.text);
+      }
+    }
+  });
+
+  it('generateQuiz without `figures` in the request carries no figure', async () => {
+    for (let i = 0; i < 12; i++) {
+      const quiz = await generateAnglesQuiz(20, ['multiple_choice', 'true_false', 'short_answer'], false);
+      assert.equal(quiz.questions.length, 20);
+      for (const q of quiz.questions) {
+        assert.ok(!('visual' in q), q.text);
+        noFigure(q.text);
+      }
+    }
   });
 
   it('a generated homework (same question factory as the worksheet) carries no figure either', async () => {
