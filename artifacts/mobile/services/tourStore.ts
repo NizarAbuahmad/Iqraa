@@ -124,12 +124,13 @@ export function reportStepShown(): void {
   const { id } = current.steps[current.index];
   if (lastShown === id) return;
   lastShown = id;
-  track('tour_step', { step: id, index: current.index });
+  track('tour_step', { step: id, index: current.index, ...(current.kind === 'manager' ? { kind: 'manager' } : {}) });
 }
 
 function finish(kind: 'completed' | 'skipped', from: TourState): void {
-  if (kind === 'completed') track('tour_completed', { steps: from.steps.length });
-  else track('tour_skipped', { atStep: from.steps[from.index].id, index: from.index });
+  const tag: Record<string, string> = from.kind === 'manager' ? { kind: 'manager' } : {};
+  if (kind === 'completed') track('tour_completed', { steps: from.steps.length, ...tag });
+  else track('tour_skipped', { atStep: from.steps[from.index].id, index: from.index, ...tag });
   lastShown = null;
   set(null);
 }

@@ -262,7 +262,7 @@ export function managerStepsFor(): TourStep[] {
   ];
 }
 
-export type ManagerTourBlocker = 'loading' | 'no-user' | 'not-manager' | 'unread' | 'done' | 'suppressed' | 'route';
+export type ManagerTourBlocker = 'loading' | 'no-user' | 'not-manager' | 'unread' | 'done' | 'suppressed' | 'route' | 'unready';
 
 export function managerTourBlocker(i: {
   isLoading: boolean;
@@ -273,6 +273,8 @@ export function managerTourBlocker(i: {
   done: boolean | null;
   /** The device-wide switch, `null` until read. */
   suppressed: boolean | null;
+  /** The overview has loaded (or failed to): its teacher rows are what the teachers step points at, so starting earlier drops that step. */
+  ready: boolean;
 }): ManagerTourBlocker | null {
   if (i.isLoading) return 'loading';
   if (!i.hasUser) return 'no-user';
@@ -281,5 +283,6 @@ export function managerTourBlocker(i: {
   if (i.done) return 'done';
   if (i.suppressed) return 'suppressed';
   if (!isManagerTourRoute(i.pathname)) return 'route';
+  if (!i.ready) return 'unready';
   return null;
 }

@@ -10,9 +10,10 @@ import { STABLE_MS, useTourLayout } from '@/hooks/useTour';
 /**
  * The manager's tour on /manage-school: starts once per account per device when the
  * screen has held still, and a replay on demand (which ignores the flag and the
- * device switch). Marked done when it STARTS, as the first-run tour is.
+ * device switch). Neither starts until `ready` (the overview's data is in, or its
+ * load failed): the teachers step needs the rows. Marked done when it STARTS, as the first-run tour is.
  */
-export function useManagerTour(isManager: boolean): { replay: () => void } {
+export function useManagerTour(isManager: boolean, ready: boolean): { replay: () => void } {
   const { user, isLoading } = useAuth();
   const pathname = usePathname();
   const layout = useTourLayout();
@@ -33,7 +34,7 @@ export function useManagerTour(isManager: boolean): { replay: () => void } {
     return () => { alive = false; };
   }, []);
 
-  const blocker = managerTourBlocker({ isLoading, hasUser: !!userId, isManager, pathname, done, suppressed });
+  const blocker = managerTourBlocker({ isLoading, hasUser: !!userId, isManager, pathname, done, suppressed, ready });
   useEffect(() => {
     if (blocker !== null || !userId) return;
     const timer = setTimeout(() => {
@@ -45,7 +46,9 @@ export function useManagerTour(isManager: boolean): { replay: () => void } {
   }, [blocker, userId, layout]);
 
   const replay = useCallback(() => {
+    // Until the overview has loaded its teacher rows, the tour would drop that step.
+    if (!ready) return;
     beginTour({ kind: 'manager', role: 'teacher', layout, source: 'replay', isAvailable: hasTarget });
-  }, [layout]);
+  }, [layout, ready]);
   return { replay };
 }

@@ -30,7 +30,6 @@ function Overview({ schoolId }: { schoolId: string }) {
   const { t: tr } = useLanguage();
   // The tour rings the four targets below; `ManagerPage` renders this only for a manager.
   const reveal = useManagerReveal();
-  const { replay } = useManagerTour(true);
   const [requests, setRequests] = useState<JoinRequest[]>([]);
   const [activity, setActivity] = useState<SchoolActivity | null>(null);
   const [pendingReviews, setPendingReviews] = useState<number | null>(null);
@@ -38,6 +37,7 @@ function Overview({ schoolId }: { schoolId: string }) {
   const [error, setError] = useState('');
   const [loadError, setLoadError] = useState('');
   const inFlight = useRef(false);
+  const { replay } = useManagerTour(true, activity !== null || !!loadError);
 
   const load = useCallback(async () => {
     setLoadError('');

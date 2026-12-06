@@ -275,7 +275,7 @@ test('the manager tour runs on exactly /manage-school', () => {
 });
 
 test('the manager tour starts only for a manager who has not seen it, on its own screen', () => {
-  const ready = { isLoading: false, hasUser: true, isManager: true, pathname: '/manage-school', done: false, suppressed: false };
+  const ready = { isLoading: false, hasUser: true, isManager: true, pathname: '/manage-school', done: false, suppressed: false, ready: true };
   assert.equal(managerTourBlocker(ready), null);
   assert.equal(managerTourBlocker({ ...ready, isLoading: true }), 'loading');
   assert.equal(managerTourBlocker({ ...ready, hasUser: false }), 'no-user');
@@ -285,10 +285,5 @@ test('the manager tour starts only for a manager who has not seen it, on its own
   assert.equal(managerTourBlocker({ ...ready, done: true }), 'done');
   assert.equal(managerTourBlocker({ ...ready, suppressed: true }), 'suppressed');
   assert.equal(managerTourBlocker({ ...ready, pathname: '/manage-school/reviews' }), 'route');
-});
-
-test('the manager tour has no age gate: an old account that becomes a manager still gets it', () => {
-  // Nothing in the input says when the account was made, by design.
-  const old = { isLoading: false, hasUser: true, isManager: true, pathname: '/manage-school', done: false, suppressed: false };
-  assert.equal(managerTourBlocker(old), null);
+  assert.equal(managerTourBlocker({ ...ready, ready: false }), 'unready');
 });

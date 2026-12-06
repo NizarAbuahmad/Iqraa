@@ -22,8 +22,11 @@ guide, «دليل مدير المدرسة», that works signed out. **No migrati
   welcome card plus four pointing steps on `/manage-school` (`manage-reviews`, `manage-teachers`, `manage-follow-up`,
   `manage-settings`, registered by the overview with `TourTarget`). Its own per-account flag on the device
   (`@iqra_tour_manager_done_v1:<id>`), set when it starts; no age gate (`TOUR_SINCE` does not apply: an old account
-  that becomes a manager still gets it). `useManagerTour(true)` (`hooks/useManagerTour.ts`) autostarts it once the
-  screen has held still and exposes the replay. `TourHost` ends a manager tour when the path leaves `/manage-school`
+  that becomes a manager still gets it). `useManagerTour(true, ready)` (`hooks/useManagerTour.ts`) autostarts it once the
+  screen has held still **and the overview's data is in (or its load failed)**, and exposes the replay (a no-op until
+  `ready`). Before `ready` existed a slow activity load meant the teachers step was dropped up front
+  (`managerTourBlocker` now has an `'unready'` blocker). Every manager-tour analytics event (`tour_started`,
+  `tour_replayed`, `tour_step`, `tour_completed`, `tour_skipped`) carries `kind: 'manager'`; home tours' payloads are unchanged. `TourHost` ends a manager tour when the path leaves `/manage-school`
   and does not end it on a breakpoint change (its steps are on screen, not in the tab bar or sidebar).
   `ManagerPage` provides a scroll-reveal so a target below the fold is brought into view before it is rung.
   A step whose target is not mounted (a school with no teachers) is dropped up front.

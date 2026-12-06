@@ -64,6 +64,8 @@ test("the guide opens signed out; a manager replays the tour and reaches the gui
     await page.goto("/manage-school");
     const replay = page.getByRole("button", { name: "Quick tour", exact: true });
     await expect(replay).toBeVisible();
+    // The tour's teachers step points at the teacher rows, which arrive after the page: wait for the manager's own row.
+    await expect(page.getByText("· Manager")).toBeVisible();
     await replay.click();
     await expect(tour.getByText("Welcome, school manager", { exact: true })).toBeVisible();
     // Bounded: the manager's tour is five steps; ten means Next never reaches Done.

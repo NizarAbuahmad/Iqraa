@@ -19,13 +19,17 @@ describe('the school manager’s guide', () => {
     assert.ok(MANAGER_GUIDE_TITLE.ar && MANAGER_GUIDE_TITLE.en && MANAGER_GUIDE_INTRO.ar && MANAGER_GUIDE_INTRO.en);
   });
 
-  // A real string in the screen's code: the label sits between quote marks on a line that is not a comment.
-  const printed = (src: string, text: string) =>
-    src.split('\n').some(line => {
+  // A real string in the screen's code: on a line that is not a comment, the label FILLS a quoted string
+  // (or a segment of one: after " · " or before ":"), so «Approve» does not pass on «Approved».
+  const printed = (src: string, text: string) => {
+    const esc = text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(`(?:['"\`]|\\s·\\s)${esc}(?:['"\`]|:|\\s·\\s)`);
+    return src.split('\n').some(line => {
       const t = line.trim();
       if (t.startsWith('//') || t.startsWith('*') || t.startsWith('/*')) return false;
-      return new RegExp(`['"\`][^'"\`\\n]*${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[^'"\`\\n]*['"\`]`).test(line);
+      return re.test(line);
     });
+  };
 
   it('every button or screen label it names is printed, in Arabic and English, by the screen that owns it', () => {
     const gone = GUIDE_LABELS.filter(({ label, en, file }) => {
@@ -58,7 +62,7 @@ describe('the school manager’s guide', () => {
     assert.ok(/ولا يرتّب التطبيق المعلمين ولا يقارن بينهم/.test(MANAGER_GUIDE_INTRO.ar));
     assert.ok(/nothing ranks one teacher against another/.test(MANAGER_GUIDE_INTRO.en));
     const rest = (l: 'ar' | 'en') => MANAGER_GUIDE.map(s => s.body[l].join(' ')).join(' ');
-    assert.ok(!/ترتيب|ترتّب|ترتّب|مقارنة|يقارن|المتصدر/.test(rest('ar')));
+    assert.ok(!/ترتيب|ترتّب|مقارنة|يقارن|المتصدر/.test(rest('ar')));
     assert.ok(!/rank|leaderboard|compar|best teacher/i.test(rest('en')));
     assert.ok(!/ranks|rank/i.test(MANAGER_GUIDE_INTRO.en.replace('nothing ranks one teacher against another', '')));
   });

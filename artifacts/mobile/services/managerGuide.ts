@@ -35,12 +35,12 @@ export const MANAGER_GUIDE: GuideSection[] = [
     title: { ar: 'ماذا ترى وماذا لا ترى', en: 'What you can and cannot see' },
     body: {
       ar: [
-        'ترى لكل معلم، في أسبوع أو شهر أو فصل، أعداد ما وصل إلى طلبته: امتحانات نُشرت، وواجبات أُرسلت، ومواد شاركها، وخطط تدريس، إضافة إلى دقائق استخدامه التطبيق.',
+        'ترى لكل معلم، في أسبوع أو شهر أو فصل، أعداد ما وصل إلى طلبته: امتحانات نُشرت، وواجبات أُرسلت، ومواد شاركها، إضافة إلى عدد خطط التدريس التي أعدّها ودقائق استخدامه التطبيق.',
         'ترى كذلك قائمة بما وصل إلى الطلبة، وتفتح أي عمل منشور لتقرأ نسخة منه.',
         'لا ترى مسودات المعلم ولا موادّه الخاصة، ولا تظهر لك خطط التدريس إلا ما أرسله إليك، ولا أي بيانات عن الطلبة أو علاماتهم.',
       ],
       en: [
-        'For each teacher, over a week, a month or a semester, you see counts of the exams published, homework sent, materials shared and teaching plans that reached their students, as well as the minutes they used the app.',
+        'For each teacher, over a week, a month or a semester, you see counts of the exams published, homework sent and materials shared that reached their students, as well as the number of teaching plans they prepared and the minutes they used the app.',
         'You also see a list of what reached students, and you can open any published work to read a copy of it.',
         'You never see a teacher’s drafts or private materials, and no teaching plan unless the teacher sent it to you, and you never see any student data or marks.',
       ],
