@@ -5,7 +5,8 @@
  */
 import { figureAltText } from './alt.ts';
 import { layoutFigure, type Pt } from './geometry.ts';
-import type { Figure } from './types.ts';
+import { earlySize, isEarlyFigure, layoutEarly, type FigureMode, type Prim, type Role } from './early.ts';
+import type { EarlyFigure, Figure } from './types.ts';
 import { gridTicks, toPx } from './viewport.ts';
 
 const COLORS = ['#2563EB', '#DC2626', '#15803D'];
@@ -13,8 +14,44 @@ const COLORS = ['#2563EB', '#DC2626', '#15803D'];
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const n = (v: number) => v.toFixed(1);
 
-export function figureSvg(figure: Figure, opts: { lang?: 'ar' | 'en'; width?: number; height?: number } = {}): string {
-  if (figure.kind !== 'function-graph' && figure.kind !== 'vectors') return ''; // early kinds: Task 4
+const EARLY_COLORS: Record<Role, string> = {
+  ink: '#111827', muted: '#6b7280', grid: '#d1d5db', accent: '#2563EB', answer: '#15803D',
+  tint: '#dbeafe', dot: '#2563EB', added: '#DC2626', empty: '#f9fafb',
+};
+
+type SvgOpts = { lang?: 'ar' | 'en'; width?: number; height?: number; mode?: FigureMode };
+
+function earlySvg(figure: EarlyFigure, opts: SvgOpts): string {
+  const lang = opts.lang ?? 'en';
+  const mode = opts.mode ?? 'question';
+  const auto = earlySize(figure, opts.width ?? 420);
+  const w = opts.width ?? auto.w;
+  const h = opts.height ?? auto.h;
+  const c = (r: Role | undefined) => (r ? EARLY_COLORS[r] : 'none');
+  const body = layoutEarly(figure, { w, h }, mode, lang).map((p: Prim) => {
+    if (p.t === 'line') return `<line x1="${n(p.x1)}" y1="${n(p.y1)}" x2="${n(p.x2)}" y2="${n(p.y2)}" stroke="${c(p.role)}" stroke-width="1.5"/>`;
+    if (p.t === 'rect') return `<rect x="${n(p.x)}" y="${n(p.y)}" width="${n(p.w)}" height="${n(p.h)}" fill="${c(p.fill)}" stroke="${c(p.stroke)}" stroke-width="1.5"${p.dashed ? ' stroke-dasharray="4 3"' : ''}/>`;
+    if (p.t === 'circle') return `<circle cx="${n(p.cx)}" cy="${n(p.cy)}" r="${n(p.r)}" fill="${c(p.fill)}" stroke="${c(p.stroke)}" stroke-width="1.5"/>`;
+    if (p.t === 'path') return `<path d="${p.d}" fill="${c(p.fill)}" stroke="${c(p.stroke)}" stroke-width="2"/>`;
+    // Every label here is digits and + − ×. react-native-web and browsers put dir="auto" on text, and
+    // Arabic-Indic digits next to an operator then scramble («+٣» prints «٣+»); an LTR override keeps
+    // the order we wrote. Nothing here is Arabic letters, so the override cannot reverse any.
+    return `<text x="${n(p.x)}" y="${n(p.y)}" fill="${c(p.role)}" font-size="${p.size}" font-family="sans-serif" text-anchor="${p.anchor}" direction="ltr" unicode-bidi="bidi-override">${esc(p.s)}</text>`;
+  });
+  return [
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" overflow="hidden" role="img" aria-label="${esc(figureAltText(figure, lang, mode))}">`,
+    `<rect width="${w}" height="${h}" fill="#ffffff"/>`,
+    ...body,
+    '</svg>',
+  ].join('');
+}
+
+/**
+ * `mode` only matters for the early kinds and defaults to the safe one: a caller
+ * that forgets the view cannot put an answer on a student's page.
+ */
+export function figureSvg(figure: Figure, opts: SvgOpts = {}): string {
+  if (isEarlyFigure(figure)) return earlySvg(figure, opts);
   const w = opts.width ?? 480;
   const h = opts.height ?? 320;
   const lang = opts.lang ?? 'en';

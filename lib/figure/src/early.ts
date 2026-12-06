@@ -67,7 +67,9 @@ function numberLine(fig: NumberLine, box: Box, mode: FigureMode, lang: Lang): Pr
   for (let v = fig.from; v <= fig.to; v += fig.step) {
     out.push({ t: 'line', x1: px(v), y1: y - 5, x2: px(v), y2: y + 5, role: 'ink' });
     if (landing === v && mode === 'question') {
-      out.push({ t: 'rect', x: px(v) - 10, y: y + 9, w: 20, h: 18, stroke: 'accent' });
+      // Never wider than the gap to the next tick, or it covers a neighbour's number on a dense line.
+      const bw = Math.min(20, ((box.w - 2 * m) / (ticks - 1)) * 0.9);
+      out.push({ t: 'rect', x: px(v) - bw / 2, y: y + 9, w: bw, h: 18, stroke: 'accent' });
     } else {
       out.push({ t: 'text', x: px(v), y: y + 22, s: showNum(v, lang), size, anchor: 'middle', role: landing === v ? 'answer' : 'ink' });
     }
@@ -162,7 +164,8 @@ function factTriangle(fig: FactTriangle, box: Box, mode: FigureMode, lang: Lang)
       out.push({ t: 'text', x: p.x, y: p.y + 6, s: showNum(value, lang), size: 18, anchor: 'middle', role: hide ? 'answer' : 'ink' });
     }
   }
-  out.push({ t: 'text', x: box.w / 2, y: left.y + 7, s: fig.op === 'mul' ? '×' : '+', size: 22, anchor: 'middle', role: 'muted' });
+  // Above the base line, not on it: the line runs through both bottom boxes and would strike the sign out.
+  out.push({ t: 'text', x: box.w / 2, y: left.y - 8, s: fig.op === 'mul' ? '×' : '+', size: 22, anchor: 'middle', role: 'muted' });
   return out;
 }
 
@@ -184,4 +187,52 @@ export function earlySize(figure: EarlyFigure, width: number): Box {
     case 'hundred-chart': return { w, h: figure.rows * ((w - 20) / 10) * 0.8 + 20 };
     case 'fact-triangle': return { w, h: Math.max(150, w * 0.62) };
   }
+}
+
+const jumpsAr = (n: number) => (n === 1 ? 'قفزة واحدة' : n === 2 ? 'قفزتان' : n <= 10 ? `${showNum(n, 'ar')} قفزات` : `${showNum(n, 'ar')} قفزة`);
+
+/**
+ * The text alternative, for screen readers and for the Word/PDF fallback line.
+ * Per view, like the drawing: the question text never names a blanked number.
+ */
+export function earlyAltText(f: EarlyFigure, lang: Lang, mode: FigureMode): string {
+  const ar = lang === 'ar';
+  const n = (v: number) => showNum(v, lang);
+  const sep = ar ? '، ' : ', ';
+  if (f.kind === 'number-line') {
+    const landing = lineLanding(f);
+    const parts = [ar ? `خط أعداد من ${n(f.from)} إلى ${n(f.to)}` : `Number line from ${n(f.from)} to ${n(f.to)}`];
+    if (f.step !== 1) parts.push(ar ? `بخطوة ${n(f.step)}` : `in steps of ${n(f.step)}`);
+    if (f.start !== undefined) parts.push(ar ? `يبدأ عند ${n(f.start)}` : `starting at ${n(f.start)}`);
+    if (f.jumps?.length) {
+      const list = f.jumps.map(j => `${j.by > 0 ? '+' : MINUS}${n(Math.abs(j.by))}`).join(' ');
+      parts.push(ar ? `وعليه ${jumpsAr(f.jumps.length)} (${list})` : `with ${f.jumps.length} jump${f.jumps.length === 1 ? '' : 's'} (${list})`);
+      if (mode === 'answer' && landing !== null) parts.push(ar ? `وتنتهي عند ${n(landing)}` : `landing on ${n(landing)}`);
+    }
+    return parts.join(sep);
+  }
+  if (f.kind === 'ten-frame') {
+    const body = f.frames
+      .map(fr => {
+        const count = mode === 'answer' ? fr.filled + fr.added : fr.filled;
+        return ar ? `${n(count)} من ${n(10)} خانات ملوّنة` : `${n(count)} of ${n(10)} cells filled`;
+      })
+      .join(sep);
+    return `${ar ? 'إطار العشرة' : 'Ten frame'}: ${body}`;
+  }
+  if (f.kind === 'hundred-chart') {
+    const lo = f.startRow * 10 + 1;
+    const hi = (f.startRow + f.rows) * 10;
+    const blanks = [...new Set([...f.hidden, ...f.arrows.map(a => a.from + a.by)])].sort((a, b) => a - b);
+    const head = ar ? `لوحة أعداد من ${n(lo)} إلى ${n(hi)}` : `Number chart from ${n(lo)} to ${n(hi)}`;
+    if (blanks.length === 0) return head;
+    return mode === 'answer'
+      ? `${head}${sep}${ar ? 'الخانات الناقصة' : 'missing cells'}: ${blanks.map(n).join(sep)}`
+      : `${head}${sep}${ar ? `فيها ${n(blanks.length)} من الخانات الفارغة` : `with ${n(blanks.length)} blank cell${blanks.length === 1 ? '' : 's'}`}`;
+  }
+  const names = ar ? { top: 'العليا', left: 'اليسرى', right: 'اليمنى' } : { top: 'top', left: 'left', right: 'right' };
+  const shown = (['top', 'left', 'right'] as const).filter(c => f.hidden !== c || mode === 'answer');
+  const list = shown.map(c => `${n(f[c])} ${ar ? `في الزاوية ${names[c]}` : `in the ${names[c]} corner`}`).join(sep);
+  const empty = f.hidden && mode === 'question' ? (ar ? `${sep}والزاوية ${names[f.hidden]} فارغة` : `${sep}the ${names[f.hidden]} corner is empty`) : '';
+  return `${ar ? 'مثلث العلاقات' : 'Fact triangle'}: ${list}${empty}`;
 }

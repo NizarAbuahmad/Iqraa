@@ -1,3 +1,4 @@
+import { earlyAltText, isEarlyFigure, type FigureMode } from './early.ts';
 import type { Figure } from './types.ts';
 
 /** Maths is Latin `x` everywhere; «س» appears only when it is shown in Arabic. */
@@ -7,8 +8,8 @@ const show = (expr: string, lang: 'ar' | 'en'): string =>
 const pt = (p: [number, number]) => `(${p[0]}, ${p[1]})`;
 
 /** A text alternative generated from the spec, for screen readers. */
-export function figureAltText(figure: Figure, lang: 'ar' | 'en'): string {
-  if (figure.kind !== 'function-graph' && figure.kind !== 'vectors') return ''; // early kinds: Task 4
+export function figureAltText(figure: Figure, lang: 'ar' | 'en', mode: FigureMode = 'question'): string {
+  if (isEarlyFigure(figure)) return earlyAltText(figure, lang, mode);
   if (figure.kind === 'function-graph') {
     const list = figure.functions.map(f => `${f.label ? `${f.label}: ` : ''}${show(f.expr, lang)}`).join(lang === 'ar' ? '، ' : ', ');
     return lang === 'ar' ? `رسم بياني للاقتران: ${list}` : `Graph of: ${list}`;
