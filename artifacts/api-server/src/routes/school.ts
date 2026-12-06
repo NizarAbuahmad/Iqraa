@@ -15,6 +15,7 @@ import { pushWithin } from "../lib/pushWithin.js";
 import { notifyManagersOfJoinRequest } from "../lib/schoolJoinNotify.js";
 import { normalizeSchoolCode } from "../lib/schoolCode.js";
 import { parsePeriod, periodWindow, type PeriodWindow } from "../lib/schoolPeriod.js";
+import { addComment, getReview, listMine, sendForReview } from "../lib/schoolReviews.js";
 import { schoolActivity, teacherOverview } from "../lib/schoolOversight.js";
 import { SchoolRuleError, type Tx, ensureJoinCode, lockSchool, managerCount, rotateJoinCode, setTeacherSchool, isManagerOf } from "../lib/schoolMembership.js";
 
@@ -65,6 +66,48 @@ router.get("/school/me", async (req: AuthenticatedRequest, res) => {
     });
   } catch (err) {
     refuse(res, err, "school me failed");
+  }
+});
+
+/** POST /school/reviews { kind, sourceId, note? } — send one of my own items to my school's manager. */
+router.post("/school/reviews", async (req: AuthenticatedRequest, res) => {
+  try {
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    const out = await sendForReview(req.user!.id, { kind: b["kind"], sourceId: b["sourceId"], note: b["note"] });
+    res.status(out.created ? 201 : 200).json(out);
+  } catch (err) {
+    refuse(res, err, "send for review failed");
+  }
+});
+
+/** GET /school/reviews/mine — the reviews of what I sent or a manager opened of mine. */
+router.get("/school/reviews/mine", async (req: AuthenticatedRequest, res) => {
+  try {
+    res.json({ items: await listMine(req.user!.id) });
+  } catch (err) {
+    refuse(res, err, "my reviews failed");
+  }
+});
+
+/** GET /school/reviews/:id — a review: its copy and comments. A manager of its school or its teacher; anyone else 404. */
+router.get("/school/reviews/:id", async (req: AuthenticatedRequest, res) => {
+  try {
+    const detail = await getReview(req.user!.id, uuidParam(req, "id"));
+    if (!detail) throw new SchoolRuleError(404, "Not found");
+    res.json(detail);
+  } catch (err) {
+    refuse(res, err, "get review failed");
+  }
+});
+
+/** POST /school/reviews/:id/comments { body } — the teacher or a manager of the school writes on it. */
+router.post("/school/reviews/:id/comments", async (req: AuthenticatedRequest, res) => {
+  try {
+    const out = await addComment(req.user!.id, uuidParam(req, "id"), (req.body as { body?: unknown } | undefined)?.body);
+    if (!out) throw new SchoolRuleError(404, "Not found");
+    res.status(201).json({ comment: out.comment, review: out.review });
+  } catch (err) {
+    refuse(res, err, "review comment failed");
   }
 });
 
