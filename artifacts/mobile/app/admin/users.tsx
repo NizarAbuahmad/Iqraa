@@ -80,7 +80,7 @@ function Pill({ label, color, solid, icon, radius }: { label: string; color: str
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius, borderWidth: 1, borderColor: color, backgroundColor: solid ? color : `${color}1F` }}>
       <Ionicons name={icon} size={14} color={fg} />
-      <Text style={{ color: fg, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.micro, lineHeight: 18 }}>{label}</Text>
+      <Text style={{ color: fg, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.dense, lineHeight: 18 }}>{label}</Text>
     </View>
   );
 }
