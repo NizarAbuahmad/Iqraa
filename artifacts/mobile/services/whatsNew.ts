@@ -137,6 +137,14 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     route: '/academy',
   },
   {
+    id: 'whiteboard-shapes',
+    date: '2026-11-27',
+    roles: ['teacher'],
+    titleKey: 'whatsNewBoardShapesTitle',
+    bodyKey: 'whatsNewBoardShapesBody',
+    route: '/ai-tools/whiteboard',
+  },
+  {
     id: 'exam-total-marks',
     date: '2026-11-27',
     roles: ['teacher'],
