@@ -10,6 +10,60 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## School managers, part 4: the manager tour and the guide — 2026-12-06
+
+The last of four PRs (design: `docs/superpowers/specs/2026-12-04-school-manager-design.md` §5; plan:
+`docs/superpowers/plans/2026-12-06-school-manager-pr4-learning.md`). A school manager is walked through the manager
+overview the first time they open it, can replay that walk-through, and can read — or be sent — a short Arabic
+guide, «دليل مدير المدرسة», that works signed out. **No migration, no API change, no new `systemDb` entry.**
+
+**What was built**
+- A second *kind* of tour (`TourKind = 'home' | 'manager'`, `services/tour.ts`, `tourStore.ts`). The manager tour is a
+  welcome card plus four pointing steps on `/manage-school` (`manage-reviews`, `manage-teachers`, `manage-follow-up`,
+  `manage-settings`, registered by the overview with `TourTarget`). Its own per-account flag on the device
+  (`@iqra_tour_manager_done_v1:<id>`), set when it starts; no age gate (`TOUR_SINCE` does not apply: an old account
+  that becomes a manager still gets it). `useManagerTour(true)` (`hooks/useManagerTour.ts`) autostarts it once the
+  screen has held still and exposes the replay. `TourHost` ends a manager tour when the path leaves `/manage-school`
+  and does not end it on a breakpoint change (its steps are on screen, not in the tab bar or sidebar).
+  `ManagerPage` provides a scroll-reveal so a target below the fold is brought into view before it is rung.
+  A step whose target is not mounted (a school with no teachers) is dropped up front.
+- «جولة سريعة» (replay) and «دليل مدير المدرسة» chips on the manager overview. The replay ignores both the done flag
+  and the device-wide `@iqra_tour_off_v1`.
+- The guide: `services/managerGuide.ts` (four topics: the code, what you can and cannot see, reviewing and approving,
+  when a teacher leaves; Arabic and English) drawn by the public screen `app/manager-guide.tsx`, `/manager-guide`
+  added to `PUBLIC_ROUTES`. It calls no API. `managerGuide.test.ts` ties every button label the guide names
+  (Arabic and English) to a quoted string on a non-comment line of the screen that owns it, so a renamed button fails
+  the test instead of leaving the guide describing one that is gone.
+
+**Rulings that deviate from the spec**
+- The spec says the tour runs on `/school`, which is the students' tab; it runs on `/manage-school`. The Today card
+  cannot be rung from there, so the welcome card names it in words.
+- The guide is its own public route, not a `/legal` document and not under `/manage-school`.
+- **No «ما الجديد» entry:** only managers see the tour and the guide; PR 3's entry (`school-review`) already told every
+  teacher about the feature.
+- The flag is written before `beginTour`, so a manager whose tour could not start (another tour running, targets not
+  yet registered) misses the automatic one; the replay chip recovers it. Same trade as the first-run tour.
+
+**What was verified**
+- Typecheck clean; mobile and api-server suites and `lib/curriculum` — see the PR body for counts.
+- Writing the guide found three claims the product did not support, all fixed in the copy: the settings page cannot
+  *add* a manager, only make an existing teacher in the school one («تعيين مديرًا»); a leaving teacher's review also
+  takes no approval; rotating the code takes a second tap.
+- Browser (Chrome, Arabic, throwaway database): the tour starts about 0.8 s after the overview holds still, rings all
+  five steps, the last chip is scrolled into view, does not restart after a reload, restarts from «جولة سريعة»; a
+  school with no teachers gets four steps. `/manager-guide` renders signed out on phone and desktop, light and dark,
+  with no `/api` request. `e2e/tests/school-manager-learning.spec.ts` passes, with `tour.spec.ts` and
+  `school-review.spec.ts`.
+
+**Not verified / known limits**
+- Android and iOS devices; English (LTR); phone in dark mode and desktop in light mode for the tour (the guide page
+  was checked in all four).
+- On a phone with many teachers the ringed teachers list is taller than the screen, so the tour card covers its top
+  rows. `REVEAL_SETTLE_MS` (60 ms) may be short on a slow native device (a brief mis-ring).
+- A signed-out reader on a cold load has no Back or home affordance on the guide (as `/legal`).
+- The e2e cannot see the autostart (the device switch suppresses it); the done-flag rule rests on `tour.test.ts`.
+- PR 3's known limits stay open — see «School managers, part 3» below.
+
 ## School managers, part 3: send to the manager, comments and «معتمد» — 2026-12-06
 
 The third of four PRs (design: `docs/superpowers/specs/2026-12-04-school-manager-design.md`; plan:
