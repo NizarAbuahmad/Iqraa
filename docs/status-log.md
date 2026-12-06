@@ -271,6 +271,159 @@ guide). Design: `docs/superpowers/specs/2026-12-04-school-manager-design.md`; pl
 - The admin screen still shows the API's English refusals, like its existing messages.
 
 
+## Whiteboard: graph an equation (2026-12-06)
+
+**What:** a graph button in the whiteboard bar (trending-up icon, label «رسم دالة» / "Graph an equation") opens a one-line dialog. `y = x² − 4`, `f(x) = sin x`, a bare expression, or `x = 3` (Arabic `س`/`ص` too) is drawn on the page in the current pen colour and width. It reuses the Math Corner grapher's `parseCurveInput`, `compile`, `curveSegments` and `verticalLine`; `services/boardGraph.ts` maps the page's axes onto a grapher `Viewport` (40 px per unit, origin where `axesGeometry` puts it), clips each piece to the page, and returns ordinary `Stroke`s. So undo, the eraser, the select tool, the saved file, the PDF, the page image and a shared board need no change, and **no board-file version moved**. A curve is one `commitStrokes` call, so one undo step however many pieces it breaks into (`1/x`, `tan x`). A blank or grid page is switched to Axes when a curve is drawn (that switch is not an undo step). Refused input (empty, implicit like `x²+y²=25`, bad vertical, syntax errors, a curve with nothing on the page) shows the grapher's own message in the dialog and draws nothing.
+
+**Choices to know:** angles are **radians** on the board (the grapher defaults to degrees): over a 32-unit-wide page `sin x` in degrees is a flat line. The dialog says so. No roots, extrema or trace labels in v1. Arabic function names such as «ق(س)» are not accepted (the grapher's parser does not take them); the Arabic hint no longer promises them.
+
+**Verified:** typecheck; the full mobile suite (one ratchet, `designScale` spacing, caught the dialog's off-scale padding and was fixed); `boardGraph.test.ts` (the viewport lands on the page's axes, `y = x² − 4` passes through the vertex and both roots, nothing stored off the page, `1/x` splits at the pole, `x = 3` is the page's height, the accepted forms, every refusal by name) and `boardGraphWiring.test.ts`. In Chromium (Playwright, built web bundle): drew `y = x² − 4` on a fresh page, it crossed the x-axis at ±2 with the vertex at (0, −4) and the page switched to Axes; `x^2 + y^2 = 25` showed the grapher's implicit-equation message and drew nothing; one Undo removed a whole `sin(x)` curve.
+
+**Not verified:** phone touch, dark mode, RTL layout of the dialog, a live Android build. The OTA reaches a binary with the same `app.json` `version`; no native module was added.
+## Answer diagnosis — which wrong answer the class chose, and how to reteach it — 2026-12-06
+
+A teacher who has marked a class's exam already saw *which* objective failed. They did not see *why*. Under each gap
+in the results screen there is now a «تفاصيل الأخطاء» area: for a multiple-choice or true/false question where one
+wrong option stood out, the **count** of students who chose it (computed by code), and, on a tap, an **AI-written
+suggestion** of the misconception behind it, a different way to reteach it and one check question. Spec:
+`docs/superpowers/specs/2026-12-04-answer-diagnosis-design.md`; plan: `docs/superpowers/plans/2026-12-04-answer-diagnosis.md`.
+No migration, no `deploy.yml` change. **The AI part ships off** (`DIAGNOSE_ENABLED` unset); the counts are live as
+soon as the API and the app are deployed.
+
+**What changed.**
+- `modules/assessment/distractors.ts` — the tally. Single-answer `multiple_choice` and `true_false` only. A question is
+  a *pattern* when its top wrong option was chosen by at least 3 students, at least 25% of those who sat it, in a class
+  with at least 8 finished papers; at most 3 flagged questions per objective. Unanswered is counted apart from wrong;
+  an option id no longer in the list goes to `other`. The module never receives a student id or name.
+- `lib/diagnosePrompts.ts` — the prompt (`diagnose-1`, English with a `lang` argument), JSON extraction and a parser
+  that drops any question id that was not sent, duplicates and empty fields. sha256 pin on the system prompt.
+- `lib/diagnoseBudget.ts` + `lib/siteAskBudget.ts` — `DIAGNOSE_ENABLED` (on only for exactly `"true"`, read per request)
+  and `DIAGNOSE_BUDGET_USD_DAILY` (default 1, 0 switches the AI part off), counted from the AI usage ledger by `kind`
+  (`readKindSpendLast24hUsd`; the site assistant's reader now calls it, same values). Fails closed when the ledger
+  is unreadable. Plain env, set by hand on the service; neither is in `deploy.yml`.
+- `modules/assessment/diagnose.ts` — gates in order (too few papers, no pattern, flag, live AI, cache, daily cap, model),
+  a 10-minute in-memory cache keyed on everything that shapes the prompt and the output, and a merge that attaches AI
+  text by `questionId` onto the code-built counts. Never throws; a failure becomes a reason.
+- `routes/evaluations.ts` — `GET /evaluations/:id/insights` gains `distractors` (computed in `safeDistractors`, so a
+  failure there cannot break the existing response); new `POST /evaluations/:id/diagnose`, teacher-only and owner-only,
+  answering through `modules/assessment/diagnoseReply.ts`, which builds the body field by field so the error cause
+  and the model's raw text are logged and never sent.
+- Mobile: types and `diagnoseObjective` in `services/evaluations.ts`; the pure view-model `services/answerDiagnosis.ts`
+  (bars, the "N من M" sentence, the small-class state, error and reason keys); `components/results/GapDiagnosis.tsx`
+  wired into the gaps panel of `app/evaluations/[id]/results.tsx`; strings in both languages; a «ما الجديد» entry
+  (`answer-diagnosis`, dated 2026-12-04, which says only what the counts do — re-date it if the merge is another day).
+
+**Where the plan departed from the spec (all four were disclosed in the plan).** The prompt lives in its own module,
+not `prompts.ts`; the free tally rides on the insights route instead of its own call; the daily cap fails closed; and
+there is **no «بلّغ عن مشكلة» link** on the diagnosis card, because that flow reports a pooled artifact by id and a
+diagnosis is neither stored nor pooled. During review: the cache key was widened (it first hashed only the flagged
+questions, so a changed count on an unflagged one served stale numbers) and a refused diagnosis now tells the teacher
+why (a daily-cap message, otherwise «تعذّر التشخيص الآن»).
+
+**Verified.** Each of the seven code tasks had its own spec-and-quality review, and the whole branch had a final
+review; every Important finding was fixed and re-reviewed. Run on the branch head `63d3439`: root `pnpm run typecheck`
+exit 0; api-server `pnpm build` then `pnpm test` 3193 pass, 0 fail (no test database in that run, so the `*.db.test.ts`
+files were not exercised there); mobile `pnpm test` 9767 tests, 9757 pass, 0 fail, 10 skipped (the `knowledgeBase`
+`it.skip`s gated on `INVESTOR_MVP_CURRICULUM`, unrelated). With a local Postgres, the implementer ran `diagnose.db.test.ts`
+(5/5) and the full api-server suite (3798 pass, 0 fail) at `6d1b99c`, which includes `mountOrder`. After the last
+fix commit `a54cc67` the implementer's mobile run was 9760 pass, 0 fail, 10 skipped.
+
+**Not verified.**
+- **A live model's Arabic.** No key was available, so no misconception, reteach or check question was read. The
+  tests cannot show that the AI's Arabic is right. **Keep `DIAGNOSE_ENABLED` off** until someone has run the prompt on
+  5–6 real Grade 10 maths and chemistry questions with believable tallies and read every output.
+- **The AI card seen with a real model.** The screen was checked in Chromium (react-native-web) against a throwaway
+  Postgres and the built API, with a 12-paper class and a 5-paper class: tally bars, RTL fill direction, maths and
+  true/false options, the small-class line, dark mode, English, no console errors. The AI card, the button, the loading,
+  daily-cap, 429 and 500 states were seen only with **faked** replies (Playwright), so the AI text in those shots is
+  placeholder. Not tried: Android or native, more than 12 papers or 4 objectives. Seen and fixed: the most-chosen wrong
+  option relied on colour alone, so it now carries a «الأكثر اختيارًا» / "Most chosen" text marker. Seen and left: on
+  desktop width the tally stretches the full container.
+- `diagnose.db.test.ts` after the final commit (only its wording changed), `lib/curriculum` test and `verify`, the
+  math-verifier test and the e2e smoke test were not run by me; none of them is touched by this change.
+
+**The two env vars.** `DIAGNOSE_ENABLED=true` turns the AI part on; `DIAGNOSE_BUDGET_USD_DAILY` caps its spend
+(default 1). Set them on `iqraa-api` with `gcloud run services update --update-env-vars`, after the Arabic has been
+read. With the flag unset the card still shows the counts and no button.
+
+**Known limits.** Only single-answer multiple choice and true/false are diagnosed (no written, numeric or multi-select
+questions). A class under 8 finished papers gets the counts and no diagnosis. The AI's explanation is a suggestion
+and nothing in it is checked against the book; the card says so. Diagnoses are not stored, so a teacher revisiting a
+changed tally pays for a new call (the 10-minute cache covers a quick second tap). A teacher's edit to a question's
+options after students sat it can leave old answers under an id that no longer matches; those fall into `other` and
+are not diagnosed. The worksheet and warm-up buttons stay where the gaps panel already has them, not beside the card.
+
+## Eighth activity format: fishbowl «حلقة الحوض» (2026-12-06)
+
+**What:** `fishbowl` joins the activity picker (appended; positions are persisted). Fishbowls of 8–10: an inner circle of four plus an empty chair solves a lesson card by talking alone (a talking object, nobody speaks twice before everyone has once), and writes one agreed solution; each observer in the outer circle follows ONE speaker and tallies three listening moves on a card (restated in their own words, asked «لماذا/كيف», built on a classmate's idea). The circles swap for the second card, then each observer tells their speaker the counts, one time they helped the talk, and one move to try, with no «أحسنت». It trains listening and building on someone's idea, which the other seven formats assume. It is not the discussion (no contestable claim, no vote: the card has a right answer) and not think-pair-share (nobody writes before talking). Grades 1–3 get «حلقة الاستماع»: a talking toy, one spoken sentence each, then «سمعتُ زميلي يقول…»; nothing written or tallied.
+
+**Where (all the places a format lives):** `ACTIVITY_BLUEPRINT_IDS` and the blueprint (`activityBlueprints.ts`), Grades 1–3 (`activityFirstGrade.ts`), live rules AR/EN plus label (`prompts.ts`), early-grade line (`firstGrade.ts`), `ACTIVITY_TYPE_IDS` and its label key, the `activityType` union, i18n, and a «ما الجديد» entry (`fishbowl-activity`, dated 2026-12-06: **re-date it to the merge day**).
+
+**Verified:** typecheck; the full mobile suite and the full API suite after `pnpm build`; new tests pin the three moves, the empty chair, the talking object, the swapped circles, the feedback step and the forbidden tail, and that every format still differs from every other.
+
+**Not verified:** a live-model run of the new clause (`AI_LIVE_MODE`), the answer keys printed for the two cards against the bank (read from `teachCards`, as in the formats before it), and a look at the screen in a browser. Not shipped: draft PR, no OTA.
+
+## appHelp's anchored rules load lazily (2026-12-06)
+
+**What.** The ~230 KB table of anchored «how do I…» regexes (`RULE_PLACES`)
+moved from `services/appHelp.ts` to `services/appHelpRules.ts`, fetched with
+`import()` (its own chunk on web, bundled on native — the `premadeData`
+precedent). `appHelp.ts` keeps the keyword search, `APP_PLACES` and every
+predicate. The shared `AR_INTENT` string lives in `appHelpShared.ts` so the two
+files never import each other (Metro dev-bundle cycle trap).
+
+**Contract.** The matchers stay sync, so the chat awaits `loadAppHelp()` before
+`classifyChatIntent` (`app/(tabs)/iqra.tsx`). Before it resolves the rules are
+absent and a question falls back to keyword search; a failed fetch is swallowed
+so chat never blocks. `pnpm test` preloads them (`scripts/preloadAppHelp.mjs`):
+without it 810 of `appHelp.test.ts` fail. Any new caller of
+`classifyChatIntent`/`isAppHelpQuery` must await `loadAppHelp()` first.
+
+**Verified.** Mobile suite 10012 pass / 0 fail. `build:web`: entry bundle
+22,255,362 B (21.22 MiB) from 21.96 MiB, new `appHelpRules` chunk 0.32 MiB;
+`check-web-bundle-size.mjs dist 23` ok.
+
+**Not verified.** The chat's app-help flow in a browser. `i18n.ts` was
+deliberately not split. No «ما الجديد» entry: nothing user-visible changes.
+
+## The app adopts the Iqrra palette (2026-12-06)
+
+**What:** `constants/colors.ts` now builds both schemes through `iqrraPalette` (`constants/iqrraTokens.ts`), so every `palette.X` and `colors.X` read repaints from the design tokens: tonal cards (`surfaceLow`), a green-grey page, the Material primary/selected/secondary/destructive roles. `brand`, `hero`, `ink`, `accent`, `live` and `info` are still decided in `colors.ts` and pass through. The old values left in `legacy` for the replaced keys are dead; edit the tokens file, not them.
+
+**Two border roles, not one.** `border` stays the faint hairline (now `surfaceVariant`, about 1.2:1 like before): it is on ~674 card and divider edges in 202 files. The first mapping, `outlineVariant` (2:1), would have made all of them roughly 1.7x heavier, and was dropped. The new `controlBorder` (`outline`, at least 3:1, WCAG 1.4.11) is the edge of a control. Moved to it: 93 `selected ? ACCENT : colors.border` edges in 61 files, and the shared `ChipGroup`, `Input`, `SegmentedControl`, `Stepper` and `LessonCard`. Not moved, on purpose: error/warning/success edges (a state, not a control), disabled edges, `Button`'s secondary variant (its fill is the boundary), card and divider hairlines. The 93 were changed by a script that spliced one exact substring on the matched line; every changed line pairs with an identical removed line after the rename, no NUL bytes, no `Bin` in `git diff --numstat`.
+
+**Rule enforced:** text on a selected row, chip or tab is `foreground`, `primary` or `selectedForeground(scheme)`, never `mutedForeground` (3.36:1 in dark). The audit of every file that reads `selected` found three real violations, not the ~17 the handoff review guessed: `LiveBits` rank number, `ClassPickerSheet` row subtitle, `RosterCodeClaimForm` "name taken" caption. All three fixed.
+
+**Tests that were quietly lying.** `cornerTheme`, `readableColor`, `subjectTheme` and `iconSystem` held hand-copied hexes of the old palette (`#FFFFFF`/`#111F36` cards, `#5C6675` muted) and kept passing against surfaces the app no longer paints. `iconSystem` even asserted that `colors.ts` still contained `card: '#111F36'`, which stayed true only because of the dead `legacy` value. They now read `IQRRA_ROLES`; `DARK_CARD` in `materialKindData.ts` is read from the tokens instead of typed. On the real surfaces every corner and subject colour still passes. Five components that typed their own narrow `colors` prop (`MessageBubble`, `PickerField`, `PillSelector`, `FigurePickerSheet`, `SendWorksheetSheet`) needed `controlBorder` added; typecheck found them, grep had not.
+
+**Verified:** `pnpm run typecheck` clean; mobile suite 10075 passed, 0 failed, 10 skipped (`iqrraTokens` now 34 tests: border stays under 1.6:1 on background/card/muted/input, `controlBorder` at least 3:1 on the same, card is `surfaceLow`, the shared controls use `controlBorder`); web build ok and `check-web-bundle-size` ok. Looked at, phone and desktop, light and dark, on the built web bundle with the repo's stubbed screens harness (`e2e/screens.mjs`): Today, Tools, Classes, the quiz generator. Chips, fields and the segmented control have visible edges; card hairlines are still faint; selected states read; dark surfaces are the tonal ones. Screenshots are not committed (public repo, binary weight).
+
+**Not verified:** the live game's host and player screens (not in the harness's route list; `LiveBits` is typechecked and its one caption changed). Android and iOS devices: only the web build was seen. api-server and curriculum suites were not run (nothing there changed). No «ما الجديد» entry: nothing new to learn or open, only a colour refresh of existing screens.
+
+**Still open from the handoff review:** display-math Latin `x` vs `س`; the Today tab missing from the handoff's nav; IBM Plex Sans Arabic not loaded (the app ships Almarai and Readex Pro, and a low-end Android test comes first); touch target 48 in the handoff vs 44 pinned in `generatorScreens.test.ts`; the Arabic brand spelled «اقرأ» in the handoff markdown (the brand is «إقرأ»).
+
+## Whiteboard: select, move and resize drawn ink (2026-12-06)
+
+- **What.** A select tool in the whiteboard bar (the four-arrow icon, «تحديد وتحريك»). Tap a stroke or shape and a dashed frame with four corner handles appears; drag the stroke to move it, drag a corner to stretch it (free, not proportional: a circle can become an ellipse; the line width does not change). A tap on empty page deselects. One edit is one undo step, committed on release like moving a text. A moved stroke is kept on the page, an edit smaller than ~1.5 px is a tap.
+- **How.** Pure maths in `services/boardTransform.ts` (`strokeBox`, `moveStroke`, `scaleStroke`, `resizeBox`, `clampMove`, `handleAt`, `hitStrokeIndex`) on the stored unit (fractions of the canvas width); `PenCanvas` got a `select` mode next to pen, erase and shape. **No format change:** the result is an ordinary stroke, so undo, the eraser, the saved file, the PDF, a shared board and the page image need nothing. The selection is an index and is dropped on any list that this canvas did not commit itself (undo, clear, another page, another tool).
+- **Limits.** Ink only: text keeps its own move and edit in the text tool. One stroke at a time (no box-select), and a hand-drawn scribble stretches like a shape does. Picking a colour or width while selecting goes back to the pen and does not recolour the selection.
+- **Verified.** `boardTransform.test.ts` (move, scale, flat lines, corners, clamping to the page, a box already off the page), `boardSelect.test.ts` (toolbar ↔ screen ↔ canvas wiring, labels in both languages); in Chromium (throwaway spec, not committed): drew a rectangle, selected it (frame and handles drawn), moved it exactly 120 × 60 px with its size unchanged, resized it by the bottom-right handle with the top-left corner fixed, undid both edits back to the drawn box, and a tap on empty page left one stroke. **Not verified:** touch gestures on a real phone (a handle's 22 px reach on a small screen), dark mode, RTL.
+
+
+## Iqrra design tokens: review fixes and the TypeScript mirror (2026-12-06)
+
+**What:** the design handoff (`iqrra-tokens.css`, M3 base, Arabic-first) is now in the repo at `docs/design/iqrra-tokens.css` with seven fixes from review, and mirrored in `artifacts/mobile/constants/iqrraTokens.ts`. **Nothing imports the TS file, so nothing changes on screen.** No user-visible change, so no «ما الجديد» entry.
+
+**Fixes:** (1) chip/input borders use `--iqr-outline` (≥3:1; `outline-variant` was 2:1, WCAG 1.4.11) and `outline-variant` is dividers only; (2) dark `on-success` was inherited white on `#81C784` (~2:1), now dark; (3) added `on-success-container`, `on-warning`, `on-warning-container` in both schemes (success text on its container was 3.8:1); (4) dark `tertiary-container` was the light `#B6E7FE`, a bright block on near-black, now a dark container; (5) light `error-container` is a pale tint (was saturated salmon) and dark `on-error-container` lifted 4.55 → 6.4:1; (6) removed the 12px label token (rules say never below 14px); (7) `.katex-display` no longer overrides KaTeX's own centring.
+
+**The TS mirror:** `IQRRA_ROLES` (both schemes), `sectionColors`, `iqrraPalette(scheme, base)` (maps the Material roles onto today's `Palette` keys and passes through `accent`, `brand`, `hero`, `ink`, `live`, `info`, which have no Material equivalent), `controlBorder`, type scale, radii, spacing, touch target, motion (`motionDuration` honours reduced motion). To adopt: `palette = iqrraPalette(scheme, colors[scheme])` in `colors.ts`, in its own PR with screenshots, because the whole app repaints at once.
+
+**Verified:** `services/__tests__/iqrraTokens.test.ts` (29 tests): the CSS and TS agree on every colour, every `on-*` pair ≥4.5:1 in both schemes, outline ≥3:1 on every surface, focus ring ≥3:1 on every section container, the seven fixes pinned, the mapping keeps the keys it does not own, every foreground/background pair the app uses reads after the mapping. The new files typecheck under `strict` + `noUncheckedIndexedAccess` against a stub of `colors.ts`. `fontFamilies`, `designScale`, `cornerTheme`, `gameAccents`, `generatorScreens`, `celebrateMoments` and `readableColor` still pass.
+
+**Not verified:** the full monorepo `pnpm run typecheck` and full mobile suite (this container had no `node_modules`; `iconSystem` and `glyphs` fail here on a missing `@workspace/curriculum`, identically with and without these files). Nothing was looked at in a browser or on a device. The tokens have not been seen on a real screen.
+
+**Rule, decided (option 3):** text on a selected row, chip or tab is `foreground`, `primary` or `selectedForeground(scheme)` (the Material `on-primary-container`), **never `mutedForeground`**. Why: in dark, `mutedForeground` on `selected` is **3.36:1** after the mapping (today's palette: 4.78:1), because Material's secondary text on `primary-container` fails AA. The rule test checks the three allowed colours read in both schemes; a second test pins the 3.36 as the reason and says when the rule may be relaxed. **Not done, and the adoption PR's job:** roughly 17 screens read both `selected` and `mutedForeground` (file-level overlap, not confirmed row by row) and must be audited and moved to the allowed colours before `iqrraPalette` is switched on. Also open: touch target is 48 in the handoff and 44 in `generatorScreens.test.ts`; IBM Plex Sans Arabic is not loaded (the app ships Almarai and Readex Pro) and wants a check on the pilot schools' low-end Androids first.
+
 ## A figure's note reads at body size in the presenter, PDF and PowerPoint — 2026-12-04
 
 The renderer half of PR 2 of the physics figure notes, shipped ahead of the teacher's review. An approved

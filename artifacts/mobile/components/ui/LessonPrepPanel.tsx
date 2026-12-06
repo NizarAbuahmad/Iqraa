@@ -626,7 +626,7 @@ function Chip({ label, selected, accent, colors, onPress }: {
         styles.chip,
         {
           backgroundColor: selected ? accent + '18' : colors.background,
-          borderColor: selected ? accent : colors.border,
+          borderColor: selected ? accent : colors.controlBorder,
         },
       ]}
     >
@@ -651,7 +651,7 @@ function CheckboxRow({ label, checked, onToggle, accent, colors, isRTL, disabled
       disabled={disabled}
       style={[styles.checkRow, { flexDirection: isRTL ? 'row-reverse' : 'row', opacity: disabled ? 0.6 : 1 }]}
     >
-      <View style={[styles.checkbox, { borderColor: checked ? accent : colors.border, backgroundColor: checked ? accent : 'transparent' }]}>
+      <View style={[styles.checkbox, { borderColor: checked ? accent : colors.controlBorder, backgroundColor: checked ? accent : 'transparent' }]}>
         {checked && <Ionicons name="checkmark" size={14} color="#fff" />}
       </View>
       <Text style={[{ color: disabled ? colors.mutedForeground : colors.foreground, fontFamily: checked ? 'ReadexPro_500Medium' : 'Almarai_400Regular', fontSize: 13, flex: 1, textAlign: isRTL ? 'right' : 'left' }]}>{label}</Text>

@@ -170,7 +170,7 @@ function LessonDateRow({ title, periods, date, onChangeDate, isRTL, colors, peri
           paddingHorizontal: 8,
           borderRadius: 10,
           borderWidth: 1.5,
-          borderColor: scheduled ? ACCENT : colors.border,
+          borderColor: scheduled ? ACCENT : colors.controlBorder,
           color: colors.foreground,
           fontFamily: 'Almarai_400Regular',
           fontSize: 15,
@@ -202,7 +202,7 @@ function WeekdayToggle({ selected, onToggle, isRTL, colors, t }: {
               paddingVertical: 6,
               borderRadius: 14,
               borderWidth: 1.5,
-              borderColor: active ? ACCENT : colors.border,
+              borderColor: active ? ACCENT : colors.controlBorder,
               backgroundColor: active ? palette.selected : colors.card,
             }}
           >
@@ -881,7 +881,7 @@ export default function TeachingPlansScreen() {
                             paddingVertical: 7,
                             borderRadius: 18,
                             borderWidth: 1.5,
-                            borderColor: active ? ACCENT : colors.border,
+                            borderColor: active ? ACCENT : colors.controlBorder,
                             backgroundColor: active ? palette.selected : colors.card,
                           }}
                         >
@@ -911,7 +911,7 @@ export default function TeachingPlansScreen() {
                                 paddingVertical: 7,
                                 borderRadius: 18,
                                 borderWidth: 1.5,
-                                borderColor: active ? ACCENT : colors.border,
+                                borderColor: active ? ACCENT : colors.controlBorder,
                                 backgroundColor: active ? ACCENT + '16' : colors.card,
                               }}
                             >

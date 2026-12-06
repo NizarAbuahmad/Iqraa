@@ -338,7 +338,7 @@ export default function NotificationsScreen() {
                 onPress={() => setFilter(f)}
                 accessibilityRole="tab"
                 aria-selected={active}
-                style={[styles.filterChip, { backgroundColor: active ? colors.primary : colors.card, borderColor: active ? colors.primary : colors.border }]}
+                style={[styles.filterChip, { backgroundColor: active ? colors.primary : colors.card, borderColor: active ? colors.primary : colors.controlBorder }]}
               >
                 <Text style={{ fontSize: 13, fontFamily: 'ReadexPro_600SemiBold', color: active ? colors.primaryForeground : colors.mutedForeground }}>
                   {filterLabel[f]}

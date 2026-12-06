@@ -26,7 +26,7 @@ type Props = {
   lessonId?: string;
   language: 'ar' | 'en';
   accent: string;
-  colors: { card: string; border: string; muted: string; foreground: string; mutedForeground: string; destructive?: string };
+  colors: { card: string; border: string; controlBorder: string; muted: string; foreground: string; mutedForeground: string; destructive?: string };
   onClose: () => void;
   onSent: (evaluationId: string, autoMarked: number, teacherMarked: number) => void;
 };
@@ -84,7 +84,7 @@ export function SendWorksheetSheet({ visible, worksheet, lessonId, language, acc
     }
   };
 
-  const choice = (on: boolean) => [styles.choice, { borderColor: on ? accent : colors.border, borderWidth: on ? 2 : 1, flexDirection: row }];
+  const choice = (on: boolean) => [styles.choice, { borderColor: on ? accent : colors.controlBorder, borderWidth: on ? 2 : 1, flexDirection: row }];
 
   return (
     <Modal transparent visible={visible} animationType="slide" onRequestClose={onClose}>
