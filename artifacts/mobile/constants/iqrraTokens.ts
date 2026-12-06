@@ -5,14 +5,10 @@
 // app (React Native + the web build). `iqrraTokens.test.ts` fails the build if
 // the two disagree on a single colour, so edit BOTH or neither.
 //
-// THIS FILE CHANGES NOTHING ON SCREEN BY ITSELF. Nothing imports it yet.
-// `constants/colors.ts` is still the palette every screen reads. To adopt the
-// new tokens, opt in at one seam:
-//
-//     export const palette = iqrraPalette(scheme, colors[scheme]);   // colors.ts
-//
-// …and expect the whole app to repaint at once (see the migration note in
-// docs/status-log.md). Do that in its own PR, with screenshots.
+// ADOPTED 2026-12-06 (docs/status-log.md «The app adopts the Iqrra palette»):
+// `constants/colors.ts` builds both schemes with `iqrraPalette`, so every
+// `palette.X` / `colors.X` the app reads comes from here. Change a colour in
+// the CSS and in this file together, and `iqrraTokens.test.ts` measures it.
 //
 // It must stay importable by `node --test`: no `react-native`, no `expo-*`.
 // `Palette` below is a TYPE import, erased at runtime.
@@ -111,8 +107,8 @@ export function sectionColors(id: SectionId, scheme: IqrraScheme): { accent: str
  * `foreground`, `primary` or `selectedForeground(scheme)`, NEVER `mutedForeground`.
  * In dark, Material's secondary text on `primary-container` is 3.36:1 (today's
  * palette has 4.78:1), so a caption on a selected row must use one of those
- * three. Adopting this mapping means auditing the ~17 screens that read both
- * `selected` and `mutedForeground`; that audit belongs to the adoption PR.
+ * three. The adoption audited every file that reads `selected`: three captions
+ * broke the rule and were fixed (LiveBits, ClassPickerSheet, RosterCodeClaimForm).
  * `iqrraTokens.test.ts` measures every foreground/background pair the app uses
  * against the result, in both schemes.
  */
