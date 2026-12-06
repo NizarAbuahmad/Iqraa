@@ -26,6 +26,14 @@ Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
 **Still open from the handoff review:** display-math Latin `x` vs `س`; the Today tab missing from the handoff's nav; IBM Plex Sans Arabic not loaded (the app ships Almarai and Readex Pro, and a low-end Android test comes first); touch target 48 in the handoff vs 44 pinned in `generatorScreens.test.ts`; the Arabic brand spelled «اقرأ» in the handoff markdown (the brand is «إقرأ»).
 
+## Whiteboard: select, move and resize drawn ink (2026-12-06)
+
+- **What.** A select tool in the whiteboard bar (the four-arrow icon, «تحديد وتحريك»). Tap a stroke or shape and a dashed frame with four corner handles appears; drag the stroke to move it, drag a corner to stretch it (free, not proportional: a circle can become an ellipse; the line width does not change). A tap on empty page deselects. One edit is one undo step, committed on release like moving a text. A moved stroke is kept on the page, an edit smaller than ~1.5 px is a tap.
+- **How.** Pure maths in `services/boardTransform.ts` (`strokeBox`, `moveStroke`, `scaleStroke`, `resizeBox`, `clampMove`, `handleAt`, `hitStrokeIndex`) on the stored unit (fractions of the canvas width); `PenCanvas` got a `select` mode next to pen, erase and shape. **No format change:** the result is an ordinary stroke, so undo, the eraser, the saved file, the PDF, a shared board and the page image need nothing. The selection is an index and is dropped on any list that this canvas did not commit itself (undo, clear, another page, another tool).
+- **Limits.** Ink only: text keeps its own move and edit in the text tool. One stroke at a time (no box-select), and a hand-drawn scribble stretches like a shape does. Picking a colour or width while selecting goes back to the pen and does not recolour the selection.
+- **Verified.** `boardTransform.test.ts` (move, scale, flat lines, corners, clamping to the page, a box already off the page), `boardSelect.test.ts` (toolbar ↔ screen ↔ canvas wiring, labels in both languages); in Chromium (throwaway spec, not committed): drew a rectangle, selected it (frame and handles drawn), moved it exactly 120 × 60 px with its size unchanged, resized it by the bottom-right handle with the top-left corner fixed, undid both edits back to the drawn box, and a tap on empty page left one stroke. **Not verified:** touch gestures on a real phone (a handle's 22 px reach on a small screen), dark mode, RTL.
+
+
 ## Iqrra design tokens: review fixes and the TypeScript mirror (2026-12-06)
 
 **What:** the design handoff (`iqrra-tokens.css`, M3 base, Arabic-first) is now in the repo at `docs/design/iqrra-tokens.css` with seven fixes from review, and mirrored in `artifacts/mobile/constants/iqrraTokens.ts`. **Nothing imports the TS file, so nothing changes on screen.** No user-visible change, so no «ما الجديد» entry.
