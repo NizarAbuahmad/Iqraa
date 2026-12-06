@@ -11,6 +11,7 @@ export * from "./messages";
 export * from "./schools";
 export * from "./users";
 export * from "./schoolStaff";
+export * from "./schoolReviews";
 export * from "./savedMaterials";
 
 // Student level evaluation — see docs/student-evaluation-module-plan.md
