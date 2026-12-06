@@ -19,6 +19,30 @@ Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 **Verified:** typecheck; the full mobile suite and the full API suite after `pnpm build`; new tests pin the three moves, the empty chair, the talking object, the swapped circles, the feedback step and the forbidden tail, and that every format still differs from every other.
 
 **Not verified:** a live-model run of the new clause (`AI_LIVE_MODE`), the answer keys printed for the two cards against the bank (read from `teachCards`, as in the formats before it), and a look at the screen in a browser. Not shipped: draft PR, no OTA.
+
+## appHelp's anchored rules load lazily (2026-12-06)
+
+**What.** The ~230 KB table of anchored «how do I…» regexes (`RULE_PLACES`)
+moved from `services/appHelp.ts` to `services/appHelpRules.ts`, fetched with
+`import()` (its own chunk on web, bundled on native — the `premadeData`
+precedent). `appHelp.ts` keeps the keyword search, `APP_PLACES` and every
+predicate. The shared `AR_INTENT` string lives in `appHelpShared.ts` so the two
+files never import each other (Metro dev-bundle cycle trap).
+
+**Contract.** The matchers stay sync, so the chat awaits `loadAppHelp()` before
+`classifyChatIntent` (`app/(tabs)/iqra.tsx`). Before it resolves the rules are
+absent and a question falls back to keyword search; a failed fetch is swallowed
+so chat never blocks. `pnpm test` preloads them (`scripts/preloadAppHelp.mjs`):
+without it 810 of `appHelp.test.ts` fail. Any new caller of
+`classifyChatIntent`/`isAppHelpQuery` must await `loadAppHelp()` first.
+
+**Verified.** Mobile suite 10012 pass / 0 fail. `build:web`: entry bundle
+22,255,362 B (21.22 MiB) from 21.96 MiB, new `appHelpRules` chunk 0.32 MiB;
+`check-web-bundle-size.mjs dist 23` ok.
+
+**Not verified.** The chat's app-help flow in a browser. `i18n.ts` was
+deliberately not split. No «ما الجديد» entry: nothing user-visible changes.
+
 ## The app adopts the Iqrra palette (2026-12-06)
 
 **What:** `constants/colors.ts` now builds both schemes through `iqrraPalette` (`constants/iqrraTokens.ts`), so every `palette.X` and `colors.X` read repaints from the design tokens: tonal cards (`surfaceLow`), a green-grey page, the Material primary/selected/secondary/destructive roles. `brand`, `hero`, `ink`, `accent`, `live` and `info` are still decided in `colors.ts` and pass through. The old values left in `legacy` for the replaced keys are dead; edit the tokens file, not them.
