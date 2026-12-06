@@ -4,13 +4,14 @@
  * wrong-option builders (which never offer a second right answer).
  */
 import type { DiffTier } from './index.ts';
+import type { Figure } from '@workspace/figure';
 import { gcd, int, type Rng } from './arith.ts';
 export { gcd, int, type Rng };
 
 /** `word`: a word-problem slot is asking — a generator that writes stories returns one. */
 export interface Ctx { rng: Rng; diff: DiffTier; grade: number; word?: boolean }
 /** `word`: the stem is a real story, so it can fill a word-problem slot as it is. */
-export interface Draft { eq: string; answer: string; wrongs: string[]; ar: string; en: string; word?: boolean }
+export interface Draft { eq: string; answer: string; wrongs: string[]; ar: string; en: string; word?: boolean; /** A drawing the question is about; the stem says «في الشكل المجاور» and the numbers live in it. */ visual?: Figure }
 export interface Topic {
   id: string;
   /** Tested against the folded title (see `fold`). */

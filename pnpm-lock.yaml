@@ -521,6 +521,10 @@ importers:
         version: 25.9.5
 
   lib/math-practice:
+    dependencies:
+      '@workspace/figure':
+        specifier: workspace:*
+        version: link:../figure
     devDependencies:
       '@types/node':
         specifier: 'catalog:'

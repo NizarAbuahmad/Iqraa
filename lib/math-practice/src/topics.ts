@@ -2728,6 +2728,9 @@ export function topicFor(title: string, grade: number): Topic | null {
  * numbers from the lesson's range and mostly ignored `diff`, so an easy and a
  * hard paper drew the same questions (Grade 1–4 sweep, 2026-11-13).
  */
+/** A figure is part of the question: one sentence over two figures is two questions. */
+const figureKey = (d: Draft): string => (d.visual ? `|${JSON.stringify(d.visual)}` : '');
+
 export function makeTopicItem(topic: Topic, grade: number, diff: DiffTier, used: Set<string>, rng: Rng = Math.random, opts: { word?: boolean } = {}): ConcreteItem {
   const served = servedFrames(used);
   let d: Draft | null = null;
@@ -2743,7 +2746,7 @@ export function makeTopicItem(topic: Topic, grade: number, diff: DiffTier, used:
   const enough = () => fresh >= draws && (!byDifficulty || least.length >= EARLY_CHOICE);
   for (let attempt = 0; attempt < 6 * draws && !enough(); attempt++) {
     d = topic.make({ rng, diff, grade, ...(opts.word ? { word: true } : {}) });
-    if (used.has(`stem:${d.ar}`)) continue;
+    if (used.has(`stem:${d.ar}${figureKey(d)}`)) continue;
     fresh += 1;
     const n = spreadScore(stemFrame(d.ar), served);
     if (n < bestServed) {
@@ -2756,7 +2759,7 @@ export function makeTopicItem(topic: Topic, grade: number, diff: DiffTier, used:
     if (n === 0 && !byDifficulty) break;
   }
   d = byDifficulty && least.length > 0 ? pickByDifficulty(least, diff, rng, x => x) : best ?? d;
-  used.add(`stem:${d!.ar}`);
+  used.add(`stem:${d!.ar}${figureKey(d!)}`);
   used.add(`ask:${d!.ar}`);
   const wrongs = d!.wrongs.filter(w => w !== d!.answer).slice(0, 3);
   return {
@@ -2764,5 +2767,6 @@ export function makeTopicItem(topic: Topic, grade: number, diff: DiffTier, used:
     family: 'topic', diff, eq: d!.eq, answer: d!.answer, wrongs,
     promptAr: d!.ar, promptEn: d!.en,
     ...(d!.word ? { kind: 'word' as const, wordAr: d!.ar, wordEn: d!.en } : {}),
+    ...(d!.visual ? { visual: d!.visual } : {}),
   };
 }

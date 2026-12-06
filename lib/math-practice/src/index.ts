@@ -23,6 +23,7 @@
  * either side importing the other, and nothing here can quietly start
  * depending on a field the API server has no way to supply.
  */
+import type { Figure } from '@workspace/figure';
 import { CHEM_BANK, detectChemFamily, type ChemFamily } from './chemistry.ts';
 import { subjectIdFromName } from './subjects.ts';
 import { stepsFor } from './steps.ts';
@@ -76,6 +77,8 @@ export interface PracticeWQ {
    * derived solution.
    */
   steps?: string[];
+  /** A drawing the question is about (`@workspace/figure`); present only where the bank built it from the same numbers as the answer. */
+  visual?: Figure;
 }
 
 /**
@@ -124,6 +127,8 @@ export interface ConcreteItem {
   /** Optional stem overrides */
   promptAr?: string;
   promptEn?: string;
+  /** A drawing the question is about; copied onto the `PracticeWQ` by `takeFromBank`. */
+  visual?: Figure;
 }
 
 // ─── Session dedupe (one generation pass) ────────────────────────────────────
@@ -782,7 +787,7 @@ function takeFromBank(
   used.add(`ask:${askOf(item, lang)}`);
   const formatted = formatItem(item, lang, type);
   const working = stepsFor(item.id);
-  return { ...formatted, ...(working ? { steps: [...working[lang]] } : {}), points };
+  return { ...formatted, ...(working ? { steps: [...working[lang]] } : {}), ...(item.visual ? { visual: item.visual } : {}), points };
 }
 
 /**
