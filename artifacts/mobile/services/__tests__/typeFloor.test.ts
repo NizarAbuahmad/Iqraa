@@ -26,7 +26,9 @@ const FILES = ['app', 'components']
 /**
  * Literal `fontSize` values under 14 in app/ and components/. This only falls: each migration PR
  * (Today and tabs, generators, Classes and exams, the rest) moves its area's literals to
- * TYPE.caption or TYPE.dense and lowers this number in the same PR.
+ * TYPE.caption or TYPE.dense and lowers this number in the same PR. The ratchet counts only
+ * `fontSize: N` object literals, not JSX props such as `fontSize={13}` (SVG diagram text, e.g.
+ * components/ui/FigureView.tsx), which the spec leaves out of scope.
  */
 const UNDER_14_CEILING = 759;
 
@@ -62,6 +64,8 @@ test('a style with a font size and a line height keeps the line height readable'
   const bad: string[] = [];
   for (const { path, src } of FILES) {
     // The innermost { … } is one style: it holds one text's fontSize and lineHeight, even over several lines.
+    // Style objects that contain a nested `{}` or a `${}` template literal are skipped, so a violation written
+    // that way passes silently; a depth-aware scan on 2026-12-06 found none in the tree.
     for (const obj of src.matchAll(/\{[^{}]*\}/g)) {
       const size = obj[0].match(/fontSize: ?(?:(\d+)\b|TYPE\.(\w+))/);
       const line = obj[0].match(/lineHeight: ?(\d+)\b/);

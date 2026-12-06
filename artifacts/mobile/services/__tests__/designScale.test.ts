@@ -30,7 +30,7 @@ function* tsx(dir: string): Generator<string> {
 const sources = ['app', 'components'].flatMap(d => [...tsx(join(root, d))]).map(f => readFileSync(f, 'utf8'));
 
 // 11 and 13 left TYPE in the 14 px floor change (docs/superpowers/specs/2026-12-06-type-floor-design.md).
-// ~626 literals still use them; typeFloor.test.ts ratchets those down, so they must not also count as
+// 604 literals still use them; typeFloor.test.ts ratchets those down, so they must not also count as
 // "off the scale" here, or this ceiling would jump overnight.
 const LEGACY_SIZES = [11, 13];
 const typeSteps = new Set<number>([...Object.values(TYPE), ...LEGACY_SIZES]);
