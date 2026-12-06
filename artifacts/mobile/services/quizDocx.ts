@@ -20,6 +20,7 @@ import { arCountPhrase } from './arCount.ts';
 import { wordLockupHeader } from './brandLockup.ts';
 import { isolateForeignRuns, normalizeExponents } from './mathRender.ts';
 import { labelAnswerParts, labelOption } from './optionLabels.ts';
+import { visualAltLine } from './visualAlt.ts';
 import { quizBlockPoints, quizBlocks, quizInstructions, quizMarkRows, quizMarksTotal, quizStudentFields } from './quizPaper.ts';
 
 /** The marks table's header grey. */
@@ -167,7 +168,9 @@ export function buildQuizDocx(
         : q.type === 'fill_blank'
           ? []
           : [0, 1, 2].map(() => para('_'.repeat(70), { color: '9CA3AF', after: 120 }));
-      return [stem, ...body];
+      // Word cannot carry the drawing here: say it in words, so the stem is not orphaned.
+      const drawn = visualAltLine(q.visual, isAr);
+      return [stem, ...(drawn ? [para(text(drawn), { indent: 360, after: 60 })] : []), ...body];
     })];
   });
 

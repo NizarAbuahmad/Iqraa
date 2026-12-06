@@ -60,6 +60,7 @@ import { RADIUS, SPACE } from '@/constants/theme';
 import { allPremade, loadPremade } from '@workspace/curriculum/premade';
 import { GRADES, SUBJECTS } from '@workspace/curriculum';
 import { BackButton } from '@/components/ui/BackButton';
+import { DrawnFigure } from '@/components/ui/QuestionVisual';
 import { BoardViewer } from '@/components/classroom/BoardViewer';
 import { buildBoardHTML } from '@/services/boardExportHtml';
 
@@ -821,6 +822,7 @@ function WorksheetView({ ws, lessonId, colors, isRTL, t, accent }: {
                     <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 11, textAlign: 'center' }}>{q.figure.caption}</Text>
                   </View>
                 ) : null}
+                {q.visual ? <DrawnFigure figure={q.visual} lang={isRTL ? 'ar' : 'en'} /> : null}
                 {q.options?.map(o => (
                   <View key={o} style={[{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8, marginTop: 6 }]}>
                     <View style={{ width: 14, height: 14, borderRadius: 7, borderWidth: 1.5, borderColor: colors.border, flexShrink: 0 }} />
@@ -892,6 +894,7 @@ function QuizView({ quiz, colors, isRTL, t, accent, lang }: {
             <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 11, lineHeight: 18 }}>{q.points} {t('pts')}</Text>
           </View>
           <Text style={[{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, marginBottom: 10, textAlign: isRTL ? 'right' : 'left' }]}>{q.text}</Text>
+          {q.visual ? <DrawnFigure figure={q.visual} lang={lang === 'en' ? 'en' : 'ar'} /> : null}
           {q.options?.map((opt, oi) => (
             <View key={oi} style={[{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8, padding: 10, marginBottom: 6, backgroundColor: colors.muted, borderRadius: 8 }]}>
               <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, width: 20 }}>{optionLetter(oi, lang === 'ar')}.</Text>

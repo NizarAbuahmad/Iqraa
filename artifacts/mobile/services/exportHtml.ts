@@ -1223,7 +1223,7 @@ export function buildWorksheetSlidesHTML(
         : q.options
           ? `<div class="q-opts">${q.options.map((o, oi) => `<div class="q-opt">${e(labelOptionLine(o, oi, isAr))}</div>`).join('')}</div>`
           : '';
-      const html = `<div class="q-card"><span class="q-num">${qCounter}.</span> <span class="q-text q-break">${e(printableQuestionText(fmt ? fmt.stem : q.text))}</span>${questionFigureHTML(q.figure)}${opts}<span class="q-pts">${L(arCountPhrase(q.points, 'نقطة', 'نقطتان', 'نقاط'), `${q.points} pts`)}</span></div>`;
+      const html = `<div class="q-card"><span class="q-num">${qCounter}.</span> <span class="q-text q-break">${e(printableQuestionText(fmt ? fmt.stem : q.text))}</span>${questionFigureHTML(q.figure)}${questionVisualHTML(q.visual, isAr)}${opts}<span class="q-pts">${L(arCountPhrase(q.points, 'نقطة', 'نقطتان', 'نقاط'), `${q.points} pts`)}</span></div>`;
       qCounter++;
       return html;
     }).join('');
@@ -1302,6 +1302,8 @@ body { font-family: ${isAr ? "'Arial','Tahoma',sans-serif" : "'Helvetica Neue','
 .q-fig { width:100%; margin:4px 0; text-align:center; }
 .q-fig img { max-height:70mm; max-width:60%; object-fit:contain; }
 .q-fig figcaption { font-size:9px; color:#6b7280; }
+.q-visual { width:100%; margin:4px 0; text-align:center; }
+.q-visual svg { max-height:42mm; max-width:60%; width:auto; height:auto; }
 .q-pts { font-size:10px; color:#9ca3af; margin-${isAr ? 'right' : 'left'}:auto; }
 .ak-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:8px; }
 .ak-row { display:flex; gap:6px; align-items:baseline; background:#FBF6EC; border:1px solid ${ACCENT}22; border-radius:6px; padding:6px 10px; font-size:11.5px; }
@@ -1455,6 +1457,7 @@ export function buildQuizSlidesHTML(
           <span class="q-pts">${L(arCountPhrase(q.points, 'نقطة', 'نقطتان', 'نقاط'), `${q.points} pts`)}</span>
         </div>
         <div class="q-text">${e(q.text)}</div>
+        ${questionVisualHTML(q.visual, isAr)}
         ${opts}
       </div>`;
     }).join('');
@@ -1504,6 +1507,8 @@ body { font-family: ${isAr ? "'Arial','Tahoma',sans-serif" : "'Helvetica Neue','
 .q-text { font-size:12px; color:#111827; line-height:1.5; }
 .q-opts { display:grid; grid-template-columns:1fr 1fr; gap:4px; margin-top:6px; padding-${isAr ? 'right' : 'left'}:12px; font-size:10.5px; color:#6b7280; }
 .q-opt { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.q-visual { margin:4px 0; text-align:center; }
+.q-visual svg { max-height:34mm; max-width:60%; width:auto; height:auto; }
 .ak-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px; }
 .ak-row { display:flex; gap:6px; align-items:baseline; background:#FCF1F4; border:1px solid ${ACCENT}33; border-radius:6px; padding:6px 10px; font-size:11.5px; }
 .ak-num { font-weight:700; color:${ACCENT}; flex-shrink:0; }

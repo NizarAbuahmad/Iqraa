@@ -9,6 +9,7 @@
  * Pure: loaded by `node --test`.
  */
 import { getObjectivesForLesson, type CurriculumObjective } from '@workspace/curriculum';
+import type { Figure } from '@workspace/figure';
 
 import type { WorksheetOutput, WorksheetQuestionFormat } from './ai/AIService.ts';
 
@@ -46,6 +47,12 @@ export interface WorksheetSendBody {
       options?: string[];
       points: number;
       figure?: { uri: string; caption: string };
+      /**
+       * The drawing the question was made with (an angles figure). Carried as stored: the server
+       * rebuilds it field by field through the figure gate and drops a malformed one, so the stem
+       * keeps its text either way.
+       */
+      visual?: Figure;
       /** Carried whole: the server rebuilds it field by field and falls back to `text` if it is malformed. */
       format?: WorksheetQuestionFormat;
     }[];
@@ -67,6 +74,7 @@ export function worksheetSendPayload(ws: WorksheetOutput): WorksheetSendBody {
         ...(q.options?.length ? { options: q.options } : {}),
         points: q.points,
         ...(q.figure ? { figure: { uri: q.figure.uri, caption: q.figure.caption } } : {}),
+        ...(q.visual ? { visual: q.visual } : {}),
         ...(q.format ? { format: q.format } : {}),
       })),
     })),
