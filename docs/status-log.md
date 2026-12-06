@@ -54,6 +54,41 @@ exports ran the two together, and every renderer drew the explanation at photo-c
 - PowerPoint itself (LibreOffice stood in) and Google Slides.
 - The in-app presenter's side-figure note: it is typechecked only, never seen in a running app.
 
+## The web bundle keeps Arabic as UTF-8 (2026-12-06)
+
+**Why.** After #1609 the web entry bundle was 21.99 MiB, about 1 MiB under the 23 MiB guard
+(`check-web-bundle-size.mjs`) and 3 MiB under Cloudflare Pages' 25 MiB per-file ceiling. The plan was to
+lazy-load `services/i18n.ts` and `services/appHelp.ts`. Measuring first showed a bigger cause: Metro's minifier
+defaults to `ascii_only: true`, so every Arabic letter in the bundle was written as a six-byte `\u06xx` escape
+instead of its two UTF-8 bytes. There were 1,812,714 of them in the entry, about 7 MiB.
+
+**What changed.**
+- `artifacts/mobile/metro.config.js` sets `ascii_only: false` when the command line says `--platform web`
+  (or `-p web`), which is how `build:web` runs. The native bundles are built exactly as before.
+- `scripts/check-web-bundle-size.mjs` also fails a build with more than 10,000 `\u06xx` escapes in any `.js`
+  file, so losing the setting shows up in the PR's E2E job instead of as a silent 7 MiB.
+- STATUS and CLAUDE.md now give the new size.
+
+The i18n and appHelp lazy-loading was not done. i18n is read synchronously by 78 files, and appHelp's
+keywords are needed to route a chat message. With 8 MiB of headroom it is no longer needed.
+
+**Verified (local `build:web` on `23fb8b0` + this change):**
+- Entry 14.98 MiB (was 21.99); the sheets' chunk 1.79 MiB (was 3.25).
+- 64 escapes remain in the entry. They are regex patterns whose source spells them as escapes (character
+  ranges such as `[ً-ٟ]`).
+- Without `--platform web` (for example `--platform android`), the config still says `ascii_only: true`.
+- The guard passes this build and fails the previous one, naming both files.
+- The built app, served by a static server that sends `.js` as `application/javascript` with **no** charset
+  (the worst case), opens in Chromium on the Arabic onboarding page. The Arabic is readable with no mojibake,
+  and there are no page errors (the console holds only the expected localhost-API warnings).
+- The page declares `<meta charset="utf-8">`, and a classic script with no charset in its response is
+  decoded with the document's encoding.
+
+**Not verified.**
+- The live `app.iqrra.com` after deploy, including which `Content-Type` Pages sends for `.js`.
+- Safari and Firefox.
+- A signed-in walk through the app on this build; the PR's E2E journey (English UI) runs on it.
+
 ## Seventh activity format: gallery walk «جولة المعرض» (2026-12-06)
 
 **What:** `gallery-walk` joins the activity picker (appended; positions are persisted). Pairs solve one lesson card on a poster (a step per line, its reason beside it) and circle the step they expect others to get wrong. In two timed rounds one of each pair hosts the poster while the other visits a different pair's and leaves a «نجمة» (a clear step, with the reason it is clear) and a «سؤال» (a step whose reason they cannot see), saying the question aloud; the host explains only when asked. Back at their own poster the pair changes at least one step in another colour and writes «غيّرنا… لأنّ زميلنا سأل…». It trains reading someone's working and giving specific feedback, which none of the other formats do. Grades 1–3 get «جولة الصور»: spoken «يعجبني…» / «أتساءل…» at big pictures, nothing written.
