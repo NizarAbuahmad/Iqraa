@@ -1,7 +1,7 @@
 /**
  * «إدارة المدرسة» — the manager's overview (spec 2026-12-04-school-manager-design.md §3.1):
  * join requests with approve/reject (hidden when none), and a row per teacher with this
- * week's one-line summary, sorted by name. «بانتظار المراجعة» arrives with PR 3.
+ * week's one-line summary, sorted by name. Above them, the review inbox row «بانتظار المراجعة» with its count.
  */
 import React, { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
@@ -9,7 +9,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
 import { useQueryClient } from '@tanstack/react-query';
-import { MY_SCHOOL_QUERY_KEY, approveRequest, getSchoolActivity, listRequests, rejectRequest, type JoinRequest, type SchoolActivity } from '@/services/school';
+import { MY_SCHOOL_QUERY_KEY, approveRequest, getSchoolActivity, listRequests, listSchoolReviews, rejectRequest, type JoinRequest, type SchoolActivity } from '@/services/school';
 import { activityLine, isIdle } from '@/services/schoolFollowUp';
 import { schoolErrorMessage } from '@/services/schoolErrors';
 import { PressableScale } from '@/components/ui/PressableScale';
@@ -26,6 +26,7 @@ function Overview({ schoolId }: { schoolId: string }) {
   const { ar, lang, isRTL, row, body, caption, heading } = useManagerText();
   const [requests, setRequests] = useState<JoinRequest[]>([]);
   const [activity, setActivity] = useState<SchoolActivity | null>(null);
+  const [pendingReviews, setPendingReviews] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [loadError, setLoadError] = useState('');
@@ -33,9 +34,10 @@ function Overview({ schoolId }: { schoolId: string }) {
 
   const load = useCallback(async () => {
     setLoadError('');
-    const [r, a] = await Promise.all([listRequests(schoolId), getSchoolActivity(schoolId, 'week')]);
+    const [r, a, p] = await Promise.all([listRequests(schoolId), getSchoolActivity(schoolId, 'week'), listSchoolReviews(schoolId, 'pending')]);
     setRequests(r.items);
     setActivity(a);
+    setPendingReviews(p.items.length);
   }, [schoolId]);
   const refresh = useCallback(() => load().catch(e => setLoadError(schoolErrorMessage(e, lang))), [load, lang]);
   useFocusEffect(useCallback(() => { void refresh(); }, [refresh]));
@@ -61,6 +63,15 @@ function Overview({ schoolId }: { schoolId: string }) {
           <Chip label={ar ? 'إعادة المحاولة' : 'Try again'} color={colors.primary} onPress={() => void refresh()} />
         </View>
       )}
+      <ListCard rows={[
+        <PressableScale key="reviews" accessibilityLabel={`${ar ? 'بانتظار المراجعة' : 'Waiting for review'}${pendingReviews === null ? '' : `: ${pendingReviews}`}`}
+          onPress={() => router.push('/manage-school/reviews' as never)}
+          style={{ flexDirection: row, alignItems: 'center', gap: SPACE.sm, minHeight: 44 }}>
+          <Text style={[body, { flex: 1 }]}>{ar ? 'بانتظار المراجعة' : 'Waiting for review'}</Text>
+          {pendingReviews !== null && <Text style={body}>{pendingReviews}</Text>}
+          {chevron}
+        </PressableScale>,
+      ]} />
       {requests.length > 0 && (
         <View style={{ gap: SPACE.md }}>
           <Text style={heading}>{ar ? 'طلبات الانضمام' : 'Requests to join'}</Text>

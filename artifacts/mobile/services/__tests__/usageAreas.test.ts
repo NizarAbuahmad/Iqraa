@@ -63,6 +63,8 @@ describe('usage areas', () => {
       ['/school-settings', 'profile'],
       ['/manage-school', 'profile'],
       ['/manage-school/teacher/abc', 'profile'],
+      ['/manage-school/reviews', 'profile'],
+      ['/manage-school/reviews/abc', 'profile'],
       ['/notifications', 'notifications'],
       ['/profile', 'profile'],
       ['/settings', 'profile'],
