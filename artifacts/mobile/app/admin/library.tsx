@@ -412,7 +412,7 @@ export default function LibraryAdminScreen() {
                       styles.gradeRow,
                       {
                         flexDirection: isRTL ? 'row-reverse' : 'row',
-                        borderColor: selected ? ACCENT : colors.border,
+                        borderColor: selected ? ACCENT : colors.controlBorder,
                         backgroundColor: colors.muted,
                         opacity: pressed ? 0.7 : 1,
                       },

@@ -85,7 +85,7 @@ export function MaterialCanvas({
                 {
                   flexDirection: rowDir,
                   backgroundColor: action.primary ? colors.primary : colors.card,
-                  borderColor: action.primary ? colors.primary : colors.border,
+                  borderColor: action.primary ? colors.primary : colors.controlBorder,
                   opacity: action.disabled ? 0.5 : pressed ? 0.85 : 1,
                 },
               ]}

@@ -600,6 +600,7 @@ export default function WhiteboardScreen() {
           strokeScale={stage.scale > 0 ? stage.scale : 1}
           erase={tool === 'erase'}
           shape={tool === 'shape' ? shapeKind : null}
+          select={tool === 'select'}
           active={!loading && tool !== 'text'}
           onChange={next => {
             if (firstInk(drawnReported.current, next.length > 0)) {
@@ -680,6 +681,7 @@ export default function WhiteboardScreen() {
           eraser: t('boardEraser'),
           text: t('boardTextTool'),
           shapes: t('boardShapesTool'),
+          select: t('boardSelectTool'),
           shapeKinds: { line: t('boardShapeLine'), arrow: t('boardShapeArrow'), rect: t('boardShapeRect'), ellipse: t('boardShapeEllipse') },
           undo: t('penUndo'),
           redo: t('penRedo'),
