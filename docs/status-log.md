@@ -23,10 +23,20 @@ automatic collection (first open, sessions, app updates) is all this turns on.
 own `build.gradle` brings the Firebase BoM and `firebase-analytics`. `google-services.json` is committed in
 `artifacts/mobile/`: package `com.iqra.teachingassistant`, Firebase project `iqraa-95dd1`.
 
+**The advertising ID is switched off, two ways.** The app shows no ads and serves teachers and students, and the
+privacy policy says usage data is not used for advertising, but the Firebase Analytics SDK reads Android's
+advertising ID (and its manifest asks for the `AD_ID` permission) unless told not to. (1) New
+`artifacts/mobile/firebase.json` sets `google_analytics_adid_collection_enabled: false`; the analytics module's
+Gradle script finds it by walking up from `android/`. (2) `app.json` `android.blockedPermissions` lists
+`com.google.android.gms.permission.AD_ID`, so the merged manifest does not declare it. In Play Console the
+Advertising ID declaration is therefore «No», and Data safety must not list the advertising ID as collected.
+The website's Google Analytics is separate: check in Analytics that Google signals and ad personalization are off.
+
 **Verified:** `pnpm install --frozen-lockfile` accepts the hand-edited lockfile (the local pnpm rewrote ~1,700
 unrelated lines, so only the analytics and `superstruct` entries were kept). `expo prebuild --platform android`
 generated a project with `com.google.gms.google-services` applied and `app/google-services.json` carrying the
-right package name.
+right package name, and its `AndroidManifest.xml` holds `AD_ID` with `tools:node="remove"`. Not checked: the
+`firebase.json` flag at Gradle time (no Gradle run here), and the merged manifest of a real build.
 
 **Not verified:** no Gradle compile (this container has no Android SDK and `dl.google.com` is blocked), no EAS
 build, and no event reaching Analytics. The Analytics property still has to be linked to the Firebase project
