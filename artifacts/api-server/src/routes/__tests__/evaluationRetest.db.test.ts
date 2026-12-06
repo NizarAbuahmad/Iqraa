@@ -67,34 +67,37 @@ describeDb("re-checking a sat exam, against a real database", () => {
     assert.equal(r.status, 201, r.text);
     return r.json.evaluation.id;
   };
+  /** One finished, marked sitting per student. */
+  const sit = async (evaluationId: string, students: string[], scores: ReturnType<typeof score>[]) => {
+    for (const student of students) {
+      const attempt = await db.pool.query<{ id: string }>(
+        `INSERT INTO attempts (evaluation_id, student_id, source, status, started_at, submitted_at)
+         VALUES ($1, $2, 'student_link', 'graded', now(), now()) RETURNING id`,
+        [evaluationId, student],
+      );
+      await db.pool.query(
+        `INSERT INTO attempt_results (attempt_id, earned_marks, total_marks, percent, level_key, is_provisional, objective_scores)
+         VALUES ($1, '16.00', '30.00', '53.33', 'beginner', false, $2::jsonb)`,
+        [attempt.rows[0]!.id, JSON.stringify(scores)],
+      );
+    }
+  };
+  const FIVE = () => [w.students.sA1, w.students.sA2, w.students.aA, w.students.aArch, w.students.nB1];
   /** Sat, in class c1, and marked: o0 and o1 badly, o2 well. */
-  const markedExam = async (): Promise<string> => {
+  const markedExam = async (students = [w.students.sA1, w.students.aA]): Promise<string> => {
     const id = await makeExam();
     await db.pool.query(
       `UPDATE evaluations SET status = 'published', class_group_id = $2, published_at = now() WHERE id = $1`,
       [id, w.classes.c1],
     );
-    for (const student of [w.students.sA1, w.students.aA]) {
-      const attempt = await db.pool.query<{ id: string }>(
-        `INSERT INTO attempts (evaluation_id, student_id, source, status, started_at, submitted_at)
-         VALUES ($1, $2, 'student_link', 'graded', now(), now()) RETURNING id`,
-        [id, student],
-      );
-      await db.pool.query(
-        `INSERT INTO attempt_results (attempt_id, earned_marks, total_marks, percent, level_key, is_provisional, objective_scores)
-         VALUES ($1, '16.00', '30.00', '53.33', 'beginner', false, $2::jsonb)`,
-        [
-          attempt.rows[0]!.id,
-          JSON.stringify([
-            score(objectiveIds[0]!, 2, 10),
-            score(objectiveIds[1]!, 5, 10),
-            score(objectiveIds[2]!, 9, 10),
-          ]),
-        ],
-      );
-    }
+    await sit(id, students, [
+      score(objectiveIds[0]!, 2, 10),
+      score(objectiveIds[1]!, 5, 10),
+      score(objectiveIds[2]!, 9, 10),
+    ]);
     return id;
   };
+  const insights = (id: string, teacher = w.users.t1) => call(server, "GET", `/evaluations/${id}/insights`, teacher);
   const retest = (id: string, body: unknown = {}, teacher = w.users.t1) =>
     call(server, "POST", `/evaluations/${id}/retest`, teacher, body);
 
@@ -190,6 +193,43 @@ describeDb("re-checking a sat exam, against a real database", () => {
     const res = await retest(await markedExam(), { audience: "below_line" });
     assert.equal(res.status, 400, res.text);
     assert.equal(res.json.code, "audience_not_supported");
+  });
+
+  it("an ordinary exam's insights carry no retest block", async () => {
+    const res = await insights(await markedExam());
+    assert.equal(res.status, 200, res.text);
+    assert.equal(res.json.retest, undefined);
+  });
+
+  it("shows before and after once enough students sat both papers", async () => {
+    const source = await markedExam(FIVE());
+    const made = await retest(source, { objectiveIds: [objectiveIds[0]] });
+    const id = made.json.evaluation.id;
+    // The re-check is sat by the same five, and every one of them improved on o0.
+    await sit(id, FIVE(), [score(objectiveIds[0]!, 8, 10)]);
+    const res = await insights(id);
+    assert.equal(res.status, 200, res.text);
+    const r = res.json.retest;
+    assert.equal(r.sourceId, source);
+    assert.equal(r.audience, "class");
+    assert.equal(r.paired, 5);
+    assert.equal(r.tooFew, false);
+    assert.equal(r.objectives.length, 1);
+    assert.deepEqual(
+      [r.objectives[0].objectiveId, r.objectives[0].before, r.objectives[0].after, r.objectives[0].delta],
+      [objectiveIds[0], 20, 80, 60],
+    );
+    assert.equal(r.stillBelow, 0);
+  });
+
+  it("says too few rather than showing a figure for a small class", async () => {
+    const source = await markedExam();
+    const id = (await retest(source)).json.evaluation.id;
+    await sit(id, [w.students.sA1, w.students.aA], [score(objectiveIds[0]!, 8, 10)]);
+    const r = (await insights(id)).json.retest;
+    assert.equal(r.tooFew, true);
+    assert.equal(r.paired, 2);
+    assert.deepEqual(r.objectives, []);
   });
 
   it("keeps the retest when its source is deleted from the list's point of view: the link is only a pointer", async () => {

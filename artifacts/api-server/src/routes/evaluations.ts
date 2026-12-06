@@ -95,6 +95,7 @@ import { parseWorksheetRequest } from "../modules/assessment/worksheetRequest.ts
 import { isPaperQuestion, parsePaperRows } from "../modules/assessment/paperExam";
 import { partitionForRegeneration } from "../modules/assessment/regeneration";
 import { aggregateClass, finishedAttempts } from "../modules/assessment/classInsights";
+import { compareRetest } from "../modules/assessment/retestComparison.ts";
 import {
   RETEST_DEFAULT_COUNT,
   RETEST_MAX_COUNT,
@@ -293,6 +294,7 @@ async function retestSourceQuestions(sourceId: string, teacherId: string) {
 async function markedAttemptRows(evaluationId: string) {
   const rows = await db
     .select({
+      studentId: attempts.studentId,
       objectiveScores: attemptResults.objectiveScores,
       isProvisional: attemptResults.isProvisional,
     })
@@ -301,6 +303,7 @@ async function markedAttemptRows(evaluationId: string) {
     .where(eq(attempts.evaluationId, evaluationId));
   return rows
     .map(r => ({
+      studentId: r.studentId,
       objectiveScores: (r.objectiveScores as ObjectiveScore[]) ?? [],
       isProvisional: r.isProvisional === true,
     }))
@@ -2783,7 +2786,39 @@ router.get("/evaluations/:id/insights", async (req: AuthenticatedRequest, res) =
       };
     });
 
+    // A re-check also says how the class did on what it re-checked, against the
+    // paper it follows. Same teacher only; a source that is gone (deleted, or not
+    // theirs) simply leaves the block out.
+    let retest: Record<string, unknown> | undefined;
+    if (evaluation.retestOfId) {
+      const source = await ownedEvaluation(evaluation.retestOfId, req.user!.id);
+      if (source) {
+        const comparison = compareRetest(
+          await markedAttemptRows(source.id),
+          marked,
+          evaluation.objectiveIds,
+        );
+        retest = {
+          sourceId: source.id,
+          sourceTitle: source.title,
+          sourceTitleAr: source.titleAr,
+          audience: "class",
+          ...comparison,
+          objectives: comparison.objectives.map(c => ({
+            ...c,
+            title: byId.get(c.objectiveId)?.description ?? getObjectiveById(c.objectiveId)?.description ?? "",
+            titleAr:
+              byId.get(c.objectiveId)?.descriptionAr
+              || getObjectiveById(c.objectiveId)?.descriptionAr
+              || getObjectiveById(c.objectiveId)?.description
+              || "",
+          })),
+        };
+      }
+    }
+
     res.json({
+      ...(retest ? { retest } : {}),
       insights: {
         ...insights,
         objectiveScores: insights.objectiveScores.map(o => ({

@@ -10,7 +10,7 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
-## The re-check loop, part 1: the server makes a re-check draft — 2026-12-06
+## The re-check loop, part 1: the server makes a re-check draft and compares it — 2026-12-06
 
 **What changed.** `POST /evaluations/:id/retest` makes a **draft** evaluation that re-checks what a class missed on
 a sat exam — the step `recommend.ts` has long described as `reassess` and nothing acted on. It is an ordinary
@@ -36,18 +36,31 @@ mastery gate are the code that already exists. Nothing is published, shared or s
   own, so without this the live generator would happily re-draw the items the students had just sat. The existing
   overlap check (`OVERLAP_REJECT_ABOVE`, one retry) then runs against that list.
 
-**Verified.** `retestPlan.test.ts` (pure: types, objective choice and its refusals, same-objectives). API typecheck
-and build; the API suite, 3,189 of 3,190 — the one failure is `aiComplete.test.ts` «lists every direct caller», a
-Windows path-separator mismatch (`routes\generate.ts`), counts identical.
+**Before and after.** `GET /evaluations/:id/insights` on a re-check also returns a `retest` block (absent on an
+ordinary exam, and when the source is gone or not the caller's): `sourceId`, `sourceTitle`, `audience: "class"`,
+`paired`, `tooFew`, `objectives[{objectiveId, title, titleAr, before, after, delta, belowBefore, belowAfter,
+students}]` and `stillBelow`. It is `compareRetest` (`modules/assessment/retestComparison.ts`, pure): only students
+with a **finished** sitting on **both** papers (a paper still being marked, or one with no student, never pairs);
+each objective is marks-weighted over those students, counted only where both papers tested it; **below 5 paired
+students it returns the head-count and no figures** (`tooFew`) rather than noise. `stillBelow` counts a student once
+however many objectives they are under 60% on. The wording that goes with it must say *indicative*: different
+questions, not a controlled test.
+
+**Verified.** `retestPlan.test.ts` (pure: types, objective choice and its refusals, same-objectives) and
+`retestComparison.test.ts` (pure, 9: paired-only, finished-only, marks-weighted against a mean of percentages,
+one-paper objectives dropped, minimum, worse-than-before). API typecheck and build; the API suite, 3,198 of 3,199 —
+the one failure is `aiComplete.test.ts` «lists every direct caller», a Windows path-separator mismatch
+(`routes\generate.ts`), counts identical.
 
 **Not verified.** `evaluationRetest.db.test.ts` (owner scope, the refusals, the double tap, no audience rows, the
-survive-the-source's-deletion link) needs Postgres and **has not run on any machine yet**; this machine has none.
+survive-the-source's-deletion link, and the insights block with five paired students and with two) needs Postgres and
+**has not run on any machine yet**; this machine has none.
 CI's `typecheck + tests` is its first run, so read that job, not only its colour. The route was not called against a
 live server, and the live avoid list was not run against a real model: `generate` was not exercised for a re-check
 (the mock path cannot write a self-marking type). The first live re-check must be read by eye, answer keys included.
 
 **Not done yet** (the rest of `docs/superpowers/specs/2026-12-05-gap-retest-loop-design.md`, which is not in this PR):
-the before/after block on `GET /evaluations/:id/insights`; the app — the button on the class gaps, the sheet, the
+the app — the button on the class gaps, the sheet, the
 draft screen's date nudge, `WHATS_NEW`; the «below the line» audience writer (the group check itself is back in
 #1611 and the writer belongs after it); PostHog events. No «ما الجديد» entry here: nothing a user can see changes
 until the app part lands. The Arabic title «اختبار قصير للتحقق» is a placeholder for a native speaker to settle.
