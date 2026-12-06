@@ -63,10 +63,14 @@ import type { TranslationKey } from '@/services/i18n';
 import { useViewportWidth } from '@/hooks/useViewportWidth';
 import { CONTENT_MAX_WIDTH, DESKTOP_BREAKPOINT } from '@/constants/layout';
 import { palette } from '@/constants/colors';
+import { useMySchool } from '@/hooks/useMySchool';
+import { useMyReviews } from '@/hooks/useMyReviews';
+import { ReviewBadge } from '@/components/school/ReviewBadge';
 import { LoadError } from '@/components/ui/LoadError';
 import { dateLocale } from '@/services/dateLabels';
 import { Button } from '@/components/ui/Button';
 import { BackButton } from '@/components/ui/BackButton';
+import { SendToManager } from '@/components/school/SendToManager';
 import { EmptyState } from '@/components/ui/EmptyState';
 
 const ACCENT = palette.primary;
@@ -253,6 +257,8 @@ export default function TeachingPlansScreen() {
   const insets = useSafeAreaInsets();
   const { t, isRTL, lang } = useLanguage();
   const { user } = useAuth();
+  const { data: mySchool } = useMySchool(user?.role === 'teacher');
+  const { reviews: myReviews } = useMyReviews(user?.role === 'teacher' && !!mySchool?.school);
   const queryClient = useQueryClient();
 
   const [error, setError] = useState('');
@@ -725,6 +731,8 @@ export default function TeachingPlansScreen() {
                 <Text style={[styles.cardTitle, { color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', textAlign: align }]}>
                   {item.title}
                 </Text>
+                {/* A plan row has only createdAt, not a version: only «معتمد» shows here. */}
+                <ReviewBadge kind="teaching_plan" sourceId={item.id} reviews={myReviews} />
                 {(() => {
                   // Grade and subject now come from the class; a plan made
                   // before the anchor existed still shows the text it was
@@ -1086,6 +1094,10 @@ export default function TeachingPlansScreen() {
                   {error}
                 </Text>
               </View>
+            ) : null}
+            {/* The saved plan, by its row id; unsaved edits in this form are not part of what is sent. */}
+            {editingId ? (
+              <SendToManager kind="teaching_plan" sourceId={editingId} title={form.title || (plans.find(p => p.id === editingId)?.title ?? '')} />
             ) : null}
             <View style={styles.modalActions}>
               <Pressable onPress={() => setShowForm(false)} style={styles.modalBtn}>

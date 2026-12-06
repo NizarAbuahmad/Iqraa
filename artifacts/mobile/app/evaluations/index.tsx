@@ -20,6 +20,10 @@ import { EvaluationError, listEvaluations, type Evaluation } from '@/services/ev
 import { bookLabel, formatListDate } from '@/services/evaluationRow';
 import type { TranslationKey } from '@/services/i18n';
 import { palette } from '@/constants/colors';
+import { useAuth } from '@/context/AuthContext';
+import { useMySchool } from '@/hooks/useMySchool';
+import { useMyReviews } from '@/hooks/useMyReviews';
+import { ReviewBadge } from '@/components/school/ReviewBadge';
 import { LoadError } from '@/components/ui/LoadError';
 import { Button } from '@/components/ui/Button';
 import { BackButton } from '@/components/ui/BackButton';
@@ -47,6 +51,9 @@ const STATUS_COLOR: Record<Evaluation['status'], string> = {
 
 export default function EvaluationsScreen() {
   const colors = useColors();
+  const { user: authUser } = useAuth();
+  const { data: mySchool } = useMySchool(authUser?.role === 'teacher');
+  const { reviews: myReviews } = useMyReviews(authUser?.role === 'teacher' && !!mySchool?.school);
   const insets = useSafeAreaInsets();
   const { t, isRTL, lang } = useLanguage();
   const align = isRTL ? 'right' : 'left';
@@ -173,6 +180,8 @@ export default function EvaluationsScreen() {
                     </Text>
                   </View>
                 </View>
+                {/* No updatedAt on a list row: only «معتمد» shows here, never «نسخة سابقة». */}
+                <ReviewBadge kind="evaluation" sourceId={item.id} reviews={myReviews} />
                 {/* What the row was missing: which exam this actually is.
                     Book and date both come back on every list row and were
                     simply not rendered, which is how seven exams came to look
