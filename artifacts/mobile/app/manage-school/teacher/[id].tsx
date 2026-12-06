@@ -4,13 +4,13 @@
  * teacher's reviews. A published row opens a frozen copy for review (openPublished); the
  * reviews list is history, not a ranking.
  */
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
 import { getTeacherOverview, listSchoolReviews, openPublished, type PublishedItem, type ReviewStatus, type ReviewSummary, type TeacherOverview } from '@/services/school';
-import { reviewKindLabel, reviewKindOfPublished, reviewStatusLabel } from '@/services/schoolReviewView';
+import { reviewKindLabel, reviewKindOfPublished, reviewListMayBeIncomplete, reviewStatusLabel } from '@/services/schoolReviewView';
 import { SCHOOL_PERIODS, periodLabel } from '@/services/schoolFollowUp';
 import { schoolErrorMessage } from '@/services/schoolErrors';
 import { gradeLabel, subjectLabel } from '@/services/classSubjects';
@@ -39,13 +39,20 @@ function Teacher({ schoolId, teacherId }: { schoolId: string; teacherId: string 
   const [reviews, setReviews] = useState<ReviewSummary[] | null>(null);
   const [reviewsError, setReviewsError] = useState('');
   const [openError, setOpenError] = useState('');
+  const [openingKey, setOpeningKey] = useState('');
+  const [mayBeIncomplete, setMayBeIncomplete] = useState(false);
   const opening = useRef(false);
   const period = SCHOOL_PERIODS[periodIdx]!;
   const seq = useRef(0);
   const reviewSeq = useRef(0);
 
   // This teacher's reviews, every status, newest first; filtered here because the list
-  // endpoint has no teacher filter.
+  // endpoint has no teacher filter. Two limits, both accepted: (a) each list is capped at
+  // 200 server-side (LIST_LIMIT in api lib/schoolReviews.ts) BEFORE this client filter, so
+  // a busy school can hide old rows (the note under the list says so); (b) a manager_opened
+  // review that is still pending is in none of the three lists until someone comments or
+  // approves it. The manager is taken to its screen on opening, so that is fine.
+  useEffect(() => { setReviews(null); setMayBeIncomplete(false); }, [teacherId]);
   const loadReviews = useCallback(() => {
     const mine = ++reviewSeq.current;
     setReviewsError('');
@@ -53,6 +60,7 @@ function Teacher({ schoolId, teacherId }: { schoolId: string; teacherId: string 
     Promise.all(statuses.map(s => listSchoolReviews(schoolId, s))).then(
       all => {
         if (mine !== reviewSeq.current) return;
+        setMayBeIncomplete(reviewListMayBeIncomplete(all.map(r => r.items.length)));
         const list = all.flatMap(r => r.items).filter(r => r.teacherId === teacherId);
         list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
         setReviews(list);
@@ -65,6 +73,7 @@ function Teacher({ schoolId, teacherId }: { schoolId: string; teacherId: string 
     if (opening.current) return;
     opening.current = true;
     setOpenError('');
+    setOpeningKey(`${p.kind}:${p.id}`);
     try {
       const r = await openPublished(schoolId, teacherId, reviewKindOfPublished(p.kind), p.id);
       router.push(`/manage-school/reviews/${r.review.id}` as never);
@@ -72,12 +81,14 @@ function Teacher({ schoolId, teacherId }: { schoolId: string; teacherId: string 
       setOpenError(schoolErrorMessage(e, lang));
     } finally {
       opening.current = false;
+      setOpeningKey('');
     }
   };
 
   const load = useCallback(() => {
     const mine = ++seq.current;
     setError('');
+    setOpenError('');
     if (!teacherId) { setError(schoolErrorMessage({ status: 404, message: 'Not found' }, lang)); return; }
     getTeacherOverview(schoolId, teacherId, period).then(
       d => { if (mine === seq.current) setData(d); },
@@ -137,9 +148,10 @@ function Teacher({ schoolId, teacherId }: { schoolId: string; teacherId: string 
             const detail = [(ar ? KIND_AR : KIND_EN)[p.kind], p.className, p.subjectId ? subjectLabel(p.subjectId, lang) : ''].filter(Boolean).join(' · ');
             return (
               <PressableScale key={`${p.kind}:${p.id}`} accessibilityRole="button"
+                aria-busy={openingKey === `${p.kind}:${p.id}`} disabled={!!openingKey}
                 accessibilityLabel={`${p.title}. ${detail}. ${day(p.at)}. ${ar ? 'اضغط لعرض النسخة' : 'Tap to view the copy'}`}
                 onPress={() => { void openItem(p); }}
-                style={{ flexDirection: row, gap: SPACE.sm, alignItems: 'center', minHeight: 44 }}>
+                style={{ flexDirection: row, gap: SPACE.sm, alignItems: 'center', minHeight: 44, opacity: openingKey === `${p.kind}:${p.id}` ? 0.5 : 1 }}>
                 <View style={{ flex: 1, gap: SPACE.xxs }}>
                   <Text numberOfLines={2} style={body}>{p.title}</Text>
                   <Text style={caption}>{detail}</Text>
@@ -177,6 +189,7 @@ function Teacher({ schoolId, teacherId }: { schoolId: string; teacherId: string 
             );
           })} />
         )}
+        {mayBeIncomplete && <Text style={caption}>{ar ? 'قد لا تظهر كل المراجعات القديمة.' : 'Older reviews may not all be shown.'}</Text>}
       </View>
     </>
   );

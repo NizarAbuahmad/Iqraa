@@ -100,3 +100,13 @@ describe('formatMarks', () => {
     assert.equal(formatMarks(undefined), null);
   });
 });
+
+import { reviewListMayBeIncomplete, REVIEW_LIST_LIMIT } from '../schoolReviewView.ts';
+describe('reviewListMayBeIncomplete', () => {
+  it('is true only when a list reached the server cap', () => {
+    assert.equal(REVIEW_LIST_LIMIT, 200);
+    assert.equal(reviewListMayBeIncomplete([]), false);
+    assert.equal(reviewListMayBeIncomplete([199, 0, 3]), false);
+    assert.equal(reviewListMayBeIncomplete([3, 200, 0]), true);
+  });
+});

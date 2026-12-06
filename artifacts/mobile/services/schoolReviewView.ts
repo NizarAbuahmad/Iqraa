@@ -117,3 +117,9 @@ export function questionMetaLine(q: Record<string, unknown>, lang: Lang): string
   if (typeof q.difficulty === 'string' && q.difficulty) parts.push(DIFF_LABEL[q.difficulty]?.[lang] ?? q.difficulty);
   return parts.join(' · ');
 }
+
+/** The server caps each school review list at this many rows (LIST_LIMIT, api lib/schoolReviews.ts). */
+export const REVIEW_LIST_LIMIT = 200;
+
+/** True when any list came back full, so rows beyond the cap may be missing. */
+export const reviewListMayBeIncomplete = (counts: number[]): boolean => counts.some(n => n >= REVIEW_LIST_LIMIT);
