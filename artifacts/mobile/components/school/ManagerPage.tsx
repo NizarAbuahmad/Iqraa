@@ -5,8 +5,9 @@
  * server is the judge (routes/school.ts answers 404); this only draws. Also the small
  * pieces the three screens share.
  */
-import React from 'react';
+import React, { createContext, useCallback, useContext, useRef } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import type { RevealFn } from '@/components/tour/TourTarget';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
@@ -22,6 +23,22 @@ import { SPACE, TYPE } from '@/constants/theme';
 
 /** Text on the brand band: `hero` stays deep in both schemes. */
 const ON_BAND = '#FFFFFF';
+
+/** How long a reveal waits for `measureLayout` to answer before giving up (as `measureInWindow`). */
+const REVEAL_TIMEOUT_MS = 500;
+/** One frame for the scroll to land before the overlay measures. */
+const REVEAL_SETTLE_MS = 60;
+
+const noReveal: RevealFn = () => {};
+const ManagerRevealContext = createContext<RevealFn>(noReveal);
+
+/**
+ * Scrolls the manager page so a tour target is on screen before the overlay measures it.
+ * Outside a `ManagerPage` it does nothing.
+ */
+export function useManagerReveal(): RevealFn {
+  return useContext(ManagerRevealContext);
+}
 
 export function useManagerText() {
   const colors = useColors();
@@ -89,6 +106,27 @@ export function ManagerPage({ title, children }: { title?: string; children: (sc
   // The band is drawn only once there is a school to show; the plain states have a light top.
   useLightStatusBar(!!school);
 
+  const scrollRef = useRef<ScrollView>(null);
+  const contentRef = useRef<View>(null);
+  const reveal = useCallback<RevealFn>(node => new Promise<void>(resolve => {
+    const content = contentRef.current;
+    if (!node || !content) return resolve();
+    let settled = false;
+    const finish = () => { if (!settled) { settled = true; clearTimeout(guard); resolve(); } };
+    // A node that is not mounted under the content never calls back: give up without scrolling.
+    const guard = setTimeout(finish, REVEAL_TIMEOUT_MS);
+    try {
+      node.measureLayout(content, (_x, y) => {
+        if (settled) return;
+        scrollRef.current?.scrollTo({ y: Math.max(0, y - SPACE.xl), animated: false });
+        clearTimeout(guard);
+        setTimeout(finish, REVEAL_SETTLE_MS);
+      }, finish);
+    } catch {
+      finish();
+    }
+  }), []);
+
   const back = <BackButton color={colors.foreground} style={[styles.plainBack, { top: insets.top + SPACE.sm }, isRTL ? { right: SPACE.md } : { left: SPACE.md }]} />;
   if (loading && !me) {
     return <View style={[styles.center, { backgroundColor: colors.background }]}>{back}<ActivityIndicator color={colors.primary} /></View>;
@@ -113,15 +151,20 @@ export function ManagerPage({ title, children }: { title?: string; children: (sc
   const align = isRTL ? 'right' : 'left';
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <ScrollView contentContainerStyle={{ paddingBottom: SPACE.hero }}>
-        <Band color={colors.hero} motif="leaf" style={{ paddingTop: insets.top + SPACE.xl, paddingHorizontal: SPACE.xl, paddingBottom: SPACE.xl }}>
-          <View style={styles.column}>
-            <BackButton color={ON_BAND} style={{ alignSelf: isRTL ? 'flex-end' : 'flex-start', marginBottom: SPACE.sm }} />
-            <Text style={{ color: ON_BAND, fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.title, textAlign: align }}>{title ?? school.name}</Text>
-            {title ? <Text style={{ color: 'rgba(255,255,255,0.78)', fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, textAlign: align }}>{school.name}</Text> : null}
+      <ScrollView ref={scrollRef} contentContainerStyle={{ paddingBottom: SPACE.hero }}>
+        {/* The reveal measures a target against this view, so it is the scroll offset's frame. */}
+        <View ref={contentRef} collapsable={false}>
+          <Band color={colors.hero} motif="leaf" style={{ paddingTop: insets.top + SPACE.xl, paddingHorizontal: SPACE.xl, paddingBottom: SPACE.xl }}>
+            <View style={styles.column}>
+              <BackButton color={ON_BAND} style={{ alignSelf: isRTL ? 'flex-end' : 'flex-start', marginBottom: SPACE.sm }} />
+              <Text style={{ color: ON_BAND, fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.title, textAlign: align }}>{title ?? school.name}</Text>
+              {title ? <Text style={{ color: 'rgba(255,255,255,0.78)', fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, textAlign: align }}>{school.name}</Text> : null}
+            </View>
+          </Band>
+          <View style={[styles.column, { padding: SPACE.xl, gap: SPACE.xl }]}>
+            <ManagerRevealContext.Provider value={reveal}>{children(school)}</ManagerRevealContext.Provider>
           </View>
-        </Band>
-        <View style={[styles.column, { padding: SPACE.xl, gap: SPACE.xl }]}>{children(school)}</View>
+        </View>
       </ScrollView>
     </View>
   );

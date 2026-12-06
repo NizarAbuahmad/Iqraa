@@ -13,7 +13,10 @@ import { MY_SCHOOL_QUERY_KEY, approveRequest, getMySchool, getSchoolActivity, li
 import { activityLine, isIdle } from '@/services/schoolFollowUp';
 import { schoolErrorMessage } from '@/services/schoolErrors';
 import { PressableScale } from '@/components/ui/PressableScale';
-import { Chip, ListCard, ManagerPage, useManagerText } from '@/components/school/ManagerPage';
+import { Chip, ListCard, ManagerPage, useManagerReveal, useManagerText } from '@/components/school/ManagerPage';
+import { TourTarget } from '@/components/tour/TourTarget';
+import { useLanguage } from '@/context/LanguageContext';
+import { useManagerTour } from '@/hooks/useManagerTour';
 import { ICON } from '@/constants/icons';
 import { SPACE } from '@/constants/theme';
 
@@ -24,6 +27,10 @@ export default function ManageSchoolScreen() {
 function Overview({ schoolId }: { schoolId: string }) {
   const colors = useColors();
   const { ar, lang, isRTL, row, body, caption, heading } = useManagerText();
+  const { t: tr } = useLanguage();
+  // The tour rings the four targets below; `ManagerPage` renders this only for a manager.
+  const reveal = useManagerReveal();
+  const { replay } = useManagerTour(true);
   const [requests, setRequests] = useState<JoinRequest[]>([]);
   const [activity, setActivity] = useState<SchoolActivity | null>(null);
   const [pendingReviews, setPendingReviews] = useState<number | null>(null);
@@ -64,15 +71,24 @@ function Overview({ schoolId }: { schoolId: string }) {
           <Chip label={ar ? 'إعادة المحاولة' : 'Try again'} color={colors.primary} onPress={() => void refresh()} />
         </View>
       )}
-      <ListCard rows={[
-        <PressableScale key="reviews" accessibilityLabel={`${ar ? 'بانتظار المراجعة' : 'Waiting for review'}${pendingReviews === null ? '' : `: ${pendingReviews}`}`}
-          onPress={() => router.push('/manage-school/reviews' as never)}
-          style={{ flexDirection: row, alignItems: 'center', gap: SPACE.sm, minHeight: 44 }}>
-          <Text style={[body, { flex: 1 }]}>{ar ? 'بانتظار المراجعة' : 'Waiting for review'}</Text>
-          {pendingReviews !== null && <Text style={body}>{pendingReviews}</Text>}
-          {chevron}
-        </PressableScale>,
-      ]} />
+      <View style={{ gap: SPACE.sm }}>
+        <TourTarget id="manage-reviews" reveal={reveal}>
+          <ListCard rows={[
+            <PressableScale key="reviews" accessibilityLabel={`${ar ? 'بانتظار المراجعة' : 'Waiting for review'}${pendingReviews === null ? '' : `: ${pendingReviews}`}`}
+              onPress={() => router.push('/manage-school/reviews' as never)}
+              style={{ flexDirection: row, alignItems: 'center', gap: SPACE.sm, minHeight: 44 }}>
+              <Text style={[body, { flex: 1 }]}>{ar ? 'بانتظار المراجعة' : 'Waiting for review'}</Text>
+              {pendingReviews !== null && <Text style={body}>{pendingReviews}</Text>}
+              {chevron}
+            </PressableScale>,
+          ]} />
+        </TourTarget>
+        <View style={{ flexDirection: row, flexWrap: 'wrap', gap: SPACE.sm }}>
+          <Chip label={tr('tourManagerReplay')} color={colors.primary} onPress={replay} />
+          <Chip label={ar ? 'دليل مدير المدرسة' : 'School manager’s guide'} color={colors.primary}
+            onPress={() => router.push('/manager-guide' as never)} />
+        </View>
+      </View>
       {requests.length > 0 && (
         <View style={{ gap: SPACE.md }}>
           <Text style={heading}>{ar ? 'طلبات الانضمام' : 'Requests to join'}</Text>
@@ -88,26 +104,32 @@ function Overview({ schoolId }: { schoolId: string }) {
       <View style={{ gap: SPACE.md }}>
         <View style={{ flexDirection: row, alignItems: 'center', justifyContent: 'space-between' }}>
           <Text style={heading}>{ar ? 'المعلمون · هذا الأسبوع' : 'Teachers · this week'}</Text>
-          <Chip label={ar ? 'المتابعة' : 'Follow-up'} color={colors.primary} onPress={() => router.push('/manage-school/activity' as never)} />
+          <TourTarget id="manage-follow-up" reveal={reveal}>
+            <Chip label={ar ? 'المتابعة' : 'Follow-up'} color={colors.primary} onPress={() => router.push('/manage-school/activity' as never)} />
+          </TourTarget>
         </View>
         {!activity && !loadError && <ActivityIndicator color={colors.primary} />}
         {activity && activity.teachers.length === 0 && <Text style={caption}>{ar ? 'لا يوجد معلمون بعد.' : 'No teachers yet.'}</Text>}
         {activity && activity.teachers.length > 0 && (
-          <ListCard rows={activity.teachers.map(t => (
-            <PressableScale key={t.id} accessibilityLabel={`${nameOf(t)}. ${activityLine(t.counts, lang)}`}
-              onPress={() => router.push({ pathname: '/manage-school/teacher/[id]', params: { id: t.id } } as never)}
-              style={{ flexDirection: row, alignItems: 'center', gap: SPACE.sm, minHeight: 44 }}>
-              <View style={{ flex: 1, gap: SPACE.xxs }}>
-                <Text style={body}>{nameOf(t)}{t.isManager ? (ar ? ' · مدير' : ' · Manager') : ''}</Text>
-                <Text style={isIdle(t.counts) ? caption : [caption, { color: colors.foreground }]}>{activityLine(t.counts, lang)}</Text>
-              </View>
-              {chevron}
-            </PressableScale>
-          ))} />
+          <TourTarget id="manage-teachers" reveal={reveal}>
+            <ListCard rows={activity.teachers.map(t => (
+              <PressableScale key={t.id} accessibilityLabel={`${nameOf(t)}. ${activityLine(t.counts, lang)}`}
+                onPress={() => router.push({ pathname: '/manage-school/teacher/[id]', params: { id: t.id } } as never)}
+                style={{ flexDirection: row, alignItems: 'center', gap: SPACE.sm, minHeight: 44 }}>
+                <View style={{ flex: 1, gap: SPACE.xxs }}>
+                  <Text style={body}>{nameOf(t)}{t.isManager ? (ar ? ' · مدير' : ' · Manager') : ''}</Text>
+                  <Text style={isIdle(t.counts) ? caption : [caption, { color: colors.foreground }]}>{activityLine(t.counts, lang)}</Text>
+                </View>
+                {chevron}
+              </PressableScale>
+            ))} />
+          </TourTarget>
         )}
       </View>
-      <Chip label={ar ? 'الرمز والمديرون والمعلمون' : 'Code, managers and teachers'} color={colors.primary}
-        onPress={() => router.push('/school-settings' as never)} />
+      <TourTarget id="manage-settings" reveal={reveal}>
+        <Chip label={ar ? 'الرمز والمديرون والمعلمون' : 'Code, managers and teachers'} color={colors.primary}
+          onPress={() => router.push('/school-settings' as never)} />
+      </TourTarget>
     </>
   );
 }
