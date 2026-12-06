@@ -10,6 +10,89 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## School managers, part 3: send to the manager, comments and «معتمد» — 2026-12-06
+
+The third of four PRs (design: `docs/superpowers/specs/2026-12-04-school-manager-design.md`; plan:
+`docs/superpowers/plans/2026-12-05-school-manager-pr3-reviews.md`). A teacher in a school can send a saved item to
+the manager; the manager reads a frozen copy, comments and approves it; the teacher sees the comments and «معتمد».
+The tour and guide are PR 4. **One additive migration** (`0036`, two tables).
+
+**What was built**
+- `material_reviews` and `review_comments` (migration `0036_sleepy_surge.sql`, both DEFERRED in `rlsCoverage` with
+  hand-appended `GRANT … TO iqraa_app`). A review stores a sanitised snapshot taken at send time, never the live row.
+- `lib/reviewSnapshot.ts` — one builder per kind (exam, homework, saved material, class resource, teaching plan).
+  Keys are normalised and a forbidden set (student names, marks, attempts, every kind of code, `shareCode`, owner
+  notes) is scrubbed, not rejected; a snapshot over 1 MiB is refused. Teaching-plan `notes` are dropped.
+- `lib/reviewSources.ts` (`systemDb`) loads a source as the owner or as a manager (a manager reads only what reached
+  students: a published exam, homework, a shared material, a class resource, and a teaching plan **only if the teacher
+  sent it**) and computes the version (`updated_at`; for an exam, the later of it and its newest question).
+  `lib/schoolReviews.ts` (plain `db`) sends, lists, reads, comments and approves.
+- Routes in `routes/school.ts`: `POST /school/reviews` (201 new, 200 the same version again, no second push),
+  `GET /school/reviews/mine`, `GET /school/reviews/:id`, `POST /school/reviews/:id/comments`,
+  `GET /school/:schoolId/reviews?status=`, `POST /school/:schoolId/teachers/:teacherId/reviews` (open published work),
+  `POST /school/reviews/:id/approve`. A stranger gets **404**, never 403; the one 403 is a manager approving their own
+  work; a review whose teacher is no longer in its school is closed and takes no comment or approval (409).
+- Send is serialised per (user, item) by an advisory lock; approve is one conditional UPDATE (concurrent approvals
+  cannot both report a change). Pushes are awaited with `pushWithin` before the response: managers hear of a new
+  teacher-sent review (one per school per 10 minutes, silent at night, never the sender), the teacher on every manager
+  comment and on approval. `GET /school/me` gains `waiting.pendingReviews`: teacher-sent, pending, and still open
+  (teacher still a member), excluding the viewer's own sent work.
+- **Two new `systemDb` entries**: `lib/reviewSources.ts` (reads another teacher's rows) and `lib/schoolReviewNotify.ts`
+  (managers' push tokens belong to other users).
+- App: «أرسل للمدير» (`SendToManager`) in the four generator screens through `GeneratorResultActions`, the workspace
+  view, a published/closed exam and the teaching-plan editor; manager side `/manage-school/reviews` (three tabs) and
+  `/manage-school/reviews/[id]` (frozen copy, comments, «اعتماد», the stale banner); published items on a teacher's
+  page open a review; a «المراجعات» section there; teacher side `/manager-notes` («ملاحظات المدير») with the «معتمد»
+  badge on the workspace, exams and teaching-plan lists; a sidebar/Today count that includes reviews; a «ما الجديد»
+  entry (`school-review`).
+
+**What was verified**
+- `pnpm run typecheck` clean. api-server `pnpm build && pnpm test`: 3924 pass, 0 fail, 0 skipped. Mobile `pnpm test`:
+  10058 tests, 10048 pass, 0 fail, 10 skipped (the same 10 as before this PR — conditional `premadeSheets` skips).
+  `lib/db` tests: 76 pass on a freshly migrated database. `lib/curriculum` tests: 955 pass.
+- Playwright (`e2e/tests/school-review.spec.ts`, throwaway database): a teacher joins with the code, the manager
+  approves, the teacher sends a lesson plan, the manager approves it, the teacher sees «Approved». `tour`,
+  `teacher-to-student` and `share-link` still pass. The spec needs a Chromium the repo config does not name; run in
+  the build container with a temporary config pointing at its binary.
+- Every task had a spec-and-quality review, and the whole branch a final review (two Important findings fixed: a
+  waiting count that could never clear, and exam type/difficulty labels keyed on values the schema never uses).
+
+**What was not**
+- No browser check beyond the e2e journey: RTL, dark mode, phone vs desktop layout of the new screens, Android and
+  English/LTR are unchecked. The send sheet nested in the teaching-plans edit modal (a `Modal` inside a `Modal`) is
+  untested on iOS.
+- `artifacts/math-verifier` tests were not run (the build container has no `sympy`); the PR does not touch it.
+  `lib/curriculum` `verify` printed its content-gap summary and was not judged here.
+- The shared local `postgres` database is inconsistent (35 migrations recorded, 0035's tables present) and fails the
+  `lib/db` RLS suites; use a fresh database.
+
+**Known limits**
+- **A teacher-sent review is a copy at send time.** If the teacher edits the item afterwards the review is stale
+  («اعتُمدت نسخة سابقة» on the thread screen) — but the **list rows** (workspace, exams, teaching plans) show «معتمد»
+  with no «نسخة سابقة» state, because those lists carry no `updatedAt` comparable to the server's version. Fix:
+  expose `updatedAt` in the three list serializers and pass it to `badgeFor`.
+- The generator screens send the **saved** row: after a regenerate or an edit that is not saved, the sheet still
+  sends the saved copy, with no warning (a reopened saved item reports the same state, so a warning would be false).
+- A manager opening the same published item twice at once can make two identical copies (`openForReview` has no lock;
+  send does). A still-pending `manager_opened` review is not on the teacher's page until someone comments or approves.
+- The teacher page's «المراجعات» is built from three school-wide lists capped at 200 each; a note says so when one is
+  full. Fix: a `teacherId` filter on the list endpoint.
+- The 10-minute review push window counts rows that exist, as the join push does (a manager's own send also starts the
+  window). A push opens the list, not the review.
+- Values inside free-form content are not scanned (a `/take/CODE` pasted into homework text would travel); `scrubKeys`
+  catches keys only. Booleans and bare ids in the outline views for homework, class resources and teaching plans read
+  roughly; the exam view is the only one with a typed layout.
+- `review_comments.side` is an addition to the spec's columns. A published item is frozen the moment a manager opens
+  it (the spec froze on the first note or approval). The exam screen offers «أرسل للمدير» only for a published or
+  closed exam (a draft is sendable through the API), and `slides.tsx` has no button (it does not use
+  `GeneratorResultActions`).
+- No unread count on «ملاحظات المدير» (no server-side «seen» marker without another migration). A review whose
+  teacher account is deleted keeps its snapshot with `teacher_id` null. Each «أرسل للمدير» button makes its own
+  `/school/me` read.
+- Carried over from PR 1 and 2, still open: the join-push window bypass, a teacher's email reaching managers, the
+  multi-subject homework label, archived exams counting, the undated published list, the sidebar highlight, the
+  missing indexes.
+
 ## School managers, part 2: follow-up, the Today card and the join-request push — 2026-12-05
 
 The second of four PRs that let a school's headmaster follow teachers' work (design:
