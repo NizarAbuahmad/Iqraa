@@ -10,7 +10,6 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
-<<<<<<< HEAD
 
 ## appHelp's anchored rules load lazily (2026-12-06)
 
@@ -34,7 +33,6 @@ without it 810 of `appHelp.test.ts` fail. Any new caller of
 
 **Not verified.** The chat's app-help flow in a browser. `i18n.ts` was
 deliberately not split. No «ما الجديد» entry: nothing user-visible changes.
-=======
 ## The ready-made sheets, signed in, after #1609 (2026-12-06)
 
 Docs only, plus a browser check of what #1609 («Web bundle: lazy-load ready-made sheets…») listed as not
@@ -57,7 +55,6 @@ CLAUDE.md gains the 25 MiB pitfall under «Things that have bitten before».
 **Not verified.** The lesson's library picks (`LessonLibraryPicks`) and the class library picker
 (`LibraryPickerSheet`), which read the same `usePremadeReady`; printing a sheet as a parent or student (opens
 the print dialog); Android; the live `app.iqrra.com` (not loaded from here).
->>>>>>> origin/main
 
 ## Sixth activity format: press conference «مؤتمر صحفي» (2026-12-05)
 
