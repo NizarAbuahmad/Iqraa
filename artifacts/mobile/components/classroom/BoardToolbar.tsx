@@ -15,8 +15,8 @@ const SHAPE_ICON: Record<ShapeKind, keyof typeof Ionicons.glyphMap> = {
   ellipse: 'ellipse-outline',
 };
 
-/** What a touch on the page does: draw, erase (ink and texts), or place and edit typed text. */
-export type BoardTool = 'pen' | 'erase' | 'text' | 'shape';
+/** What a touch on the page does: draw, erase (ink and texts), place and edit typed text, draw a shape, or select ink to move and resize it. */
+export type BoardTool = 'pen' | 'erase' | 'text' | 'shape' | 'select';
 
 export type BoardToolbarLabels = {
   close: string;
@@ -27,6 +27,8 @@ export type BoardToolbarLabels = {
   /** The shapes tool's button, and one name per `SHAPE_KINDS` entry. */
   shapes: string;
   shapeKinds: Record<ShapeKind, string>;
+  /** The select tool's button: pick a drawn stroke, move it, resize it by a corner. */
+  select: string;
   undo: string;
   redo: string;
   clear: string;
@@ -152,13 +154,13 @@ export function BoardToolbar({
           {BOARD_PEN_COLORS.map((c, i) => (
             <Pressable
               key={c}
-              // A colour is for the pen or for text; picking one while erasing goes back to the pen.
-              onPress={() => { onColor(c); if (tool === 'erase') onTool('pen'); }}
+              // A colour is for the pen or for text; picking one while erasing or selecting goes back to the pen.
+              onPress={() => { onColor(c); if (tool === 'erase' || tool === 'select') onTool('pen'); }}
               hitSlop={6}
               accessibilityRole="button"
               accessibilityLabel={labels.colors[i]}
-              aria-selected={tool !== 'erase' && c === color}
-              style={[styles.swatch, { backgroundColor: c }, tool !== 'erase' && c === color && styles.swatchOn]}
+              aria-selected={tool !== 'erase' && tool !== 'select' && c === color}
+              style={[styles.swatch, { backgroundColor: c }, tool !== 'erase' && tool !== 'select' && c === color && styles.swatchOn]}
             />
           ))}
         </View>
@@ -189,6 +191,9 @@ export function BoardToolbar({
           </Pressable>
           <Pressable onPress={() => onTool('shape')} hitSlop={6} accessibilityRole="button" accessibilityLabel={labels.shapes} aria-selected={tool === 'shape'}>
             <Ionicons name={tool === 'shape' ? 'shapes' : 'shapes-outline'} size={20} color={tool === 'shape' ? DECK_ACCENT : DECK_MUTED} />
+          </Pressable>
+          <Pressable onPress={() => onTool('select')} hitSlop={6} accessibilityRole="button" accessibilityLabel={labels.select} aria-selected={tool === 'select'}>
+            <Ionicons name={tool === 'select' ? 'move' : 'move-outline'} size={20} color={tool === 'select' ? DECK_ACCENT : DECK_MUTED} />
           </Pressable>
         </View>
         {tool === 'shape' ? (
