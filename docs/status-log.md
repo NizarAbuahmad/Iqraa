@@ -33,6 +33,7 @@ without it 810 of `appHelp.test.ts` fail. Any new caller of
 
 **Not verified.** The chat's app-help flow in a browser. `i18n.ts` was
 deliberately not split. No «ما الجديد» entry: nothing user-visible changes.
+
 ## The ready-made sheets, signed in, after #1609 (2026-12-06)
 
 Docs only, plus a browser check of what #1609 («Web bundle: lazy-load ready-made sheets…») listed as not
