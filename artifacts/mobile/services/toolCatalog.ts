@@ -94,6 +94,13 @@ const BEFORE_CLASS_ALL: ToolDef[] = [
     ...look('lesson-plan'),
     route: '/ai-tools/lesson-plan',
   },
+  {
+    id: 'teaching-methods',
+    titleKey: 'toolTeachingMethodsTitle',
+    descKey: 'toolTeachingMethodsDesc',
+    ...look('teaching-methods'),
+    route: '/ai-tools/teaching-methods',
+  },
   // Generates the whole lesson journey in one pass, so it belongs with prep
   // rather than in a drawer of leftovers.
   {
