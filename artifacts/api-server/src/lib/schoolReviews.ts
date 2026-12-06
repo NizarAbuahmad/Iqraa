@@ -94,20 +94,24 @@ export async function sendForReview(userId: string, input: { kind: unknown; sour
   if (!me?.schoolId) throw new SchoolRuleError(409, "You are not in a school");
   const src = await loadSource(kind, sourceId, { as: "owner", userId });
   if (!src) throw new SchoolRuleError(404, "Not found");
+  const schoolId = me.schoolId;
 
-  const [latest] = await db.select().from(materialReviews).where(and(
-    eq(materialReviews.schoolId, me.schoolId), eq(materialReviews.teacherId, userId),
-    eq(materialReviews.sourceKind, kind), eq(materialReviews.sourceId, sourceId), eq(materialReviews.origin, "teacher_sent"),
-  )).orderBy(desc(materialReviews.createdAt)).limit(1);
-  if (latest && latest.sourceUpdatedAt.getTime() === src.version.getTime()) {
-    return { review: summaryOf((await one(latest.id))!), created: false };
-  }
-  const snapshot = await build(src);
-  const [row] = await db.insert(materialReviews).values({
-    schoolId: me.schoolId, teacherId: userId, sourceKind: kind, sourceId, sourceUpdatedAt: src.version, snapshot,
-    title: src.title, gradeId: src.gradeId, subjectId: src.subjectId, origin: "teacher_sent", teacherNote: note,
-  }).returning({ id: materialReviews.id });
-  return { review: summaryOf((await one(row!.id))!), created: true };
+  // Check-then-insert under one lock per (teacher, item): a double-tap cannot make two same-version reviews.
+  const out = await db.transaction(async tx => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${userId + sourceId}))`);
+    const [latest] = await tx.select().from(materialReviews).where(and(
+      eq(materialReviews.schoolId, schoolId), eq(materialReviews.teacherId, userId),
+      eq(materialReviews.sourceKind, kind), eq(materialReviews.sourceId, sourceId), eq(materialReviews.origin, "teacher_sent"),
+    )).orderBy(desc(materialReviews.createdAt)).limit(1);
+    if (latest && latest.sourceUpdatedAt.getTime() === src.version.getTime()) return { id: latest.id, created: false };
+    const snapshot = await build(src);
+    const [row] = await tx.insert(materialReviews).values({
+      schoolId, teacherId: userId, sourceKind: kind, sourceId, sourceUpdatedAt: src.version, snapshot,
+      title: src.title, gradeId: src.gradeId, subjectId: src.subjectId, origin: "teacher_sent", teacherNote: note,
+    }).returning({ id: materialReviews.id });
+    return { id: row!.id, created: true };
+  });
+  return { review: summaryOf((await one(out.id))!), created: out.created };
 }
 
 export async function listMine(userId: string): Promise<ReviewSummary[]> {
@@ -173,4 +177,56 @@ export async function addComment(userId: string, reviewId: string, body: unknown
     review: summaryOf((await one(reviewId))!),
     side,
   };
+}
+
+export const REVIEW_STATUSES = ["pending", "commented", "approved"] as const;
+export function parseReviewStatus(v: unknown): ReviewStatus | null {
+  return typeof v === "string" && (REVIEW_STATUSES as readonly string[]).includes(v) ? (v as ReviewStatus) : null;
+}
+
+/** What waits for a manager: teacher-sent, untouched. A manager-opened copy nobody acted on is not waiting (ruling 2). */
+const waiting = (schoolId: string) => and(eq(materialReviews.schoolId, schoolId), eq(materialReviews.status, "pending"), eq(materialReviews.origin, "teacher_sent"));
+
+export async function listForSchool(schoolId: string, status: ReviewStatus): Promise<ReviewSummary[]> {
+  const where = status === "pending" ? waiting(schoolId) : and(eq(materialReviews.schoolId, schoolId), eq(materialReviews.status, status));
+  return (await summaries(where)).map(summaryOf);
+}
+
+export async function pendingCount(schoolId: string): Promise<number> {
+  const [{ n } = { n: 0 }] = await db.select({ n: sql<number>`count(*)::int` }).from(materialReviews).where(waiting(schoolId));
+  return n;
+}
+
+/** A manager opens something that reached students: take the copy, or reuse the newest one if the original has not changed. */
+export async function openForReview(managerId: string, schoolId: string, teacherId: string, input: { kind: unknown; sourceId: unknown }): Promise<{ review: ReviewSummary; created: boolean }> {
+  if (!(await isManagerOf(managerId, schoolId))) throw new SchoolRuleError(404, "Not found");
+  const { kind, sourceId } = parseSource(input.kind, input.sourceId);
+  // The teacher must be a teacher-member of this school NOW, or this is a stranger's work.
+  const [t] = await db.select({ id: users.id }).from(users).where(and(eq(users.id, teacherId), eq(users.schoolId, schoolId), eq(users.role, "teacher"))).limit(1);
+  if (!t) throw new SchoolRuleError(404, "Not found");
+  const src = await loadSource(kind, sourceId, { as: "manager", teacherId });
+  if (!src) throw new SchoolRuleError(404, "Not found");
+  const [newest] = await db.select().from(materialReviews).where(and(
+    eq(materialReviews.schoolId, schoolId), eq(materialReviews.sourceKind, kind), eq(materialReviews.sourceId, sourceId),
+  )).orderBy(desc(materialReviews.createdAt)).limit(1);
+  if (newest && newest.sourceUpdatedAt.getTime() === src.version.getTime()) {
+    return { review: summaryOf((await one(newest.id))!), created: false };
+  }
+  const snapshot = await build(src);
+  const [row] = await db.insert(materialReviews).values({
+    schoolId, teacherId, sourceKind: kind, sourceId, sourceUpdatedAt: src.version, snapshot,
+    title: src.title, gradeId: src.gradeId, subjectId: src.subjectId, origin: "manager_opened",
+  }).returning({ id: materialReviews.id });
+  return { review: summaryOf((await one(row!.id))!), created: true };
+}
+
+/** A manager approves a review. `changed` is false when it already was (no push then). */
+export async function approve(managerId: string, reviewId: string): Promise<{ review: ReviewSummary; changed: boolean } | null> {
+  const ref = await reviewFor(managerId, reviewId);
+  if (!ref || ref.viewer !== "manager") return null;
+  if (ref.row.teacherId === managerId) throw new SchoolRuleError(403, "You cannot approve your own work");
+  if (!(await isOpen(ref.row))) throw new SchoolRuleError(409, "This review is closed");
+  if (ref.row.status === "approved") return { review: summaryOf((await one(reviewId))!), changed: false };
+  await db.update(materialReviews).set({ status: "approved", approvedBy: managerId, approvedAt: new Date() }).where(eq(materialReviews.id, reviewId));
+  return { review: summaryOf((await one(reviewId))!), changed: true };
 }

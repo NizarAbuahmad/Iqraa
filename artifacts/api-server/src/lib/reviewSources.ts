@@ -32,6 +32,8 @@ export interface LoadedSource {
   gradeId: string;
   subjectId: string;
   version: Date;
+  /** The evaluation row, carried so loadSource reads the questions of the very row it vetted. */
+  row?: typeof evaluations.$inferSelect;
   snapshot: () => Record<string, unknown>;
 }
 
@@ -47,13 +49,14 @@ async function read(kind: ReviewSourceKind, id: string, f: Filter): Promise<Load
         eq(evaluations.id, id),
         f ? eq(evaluations.teacherId, f.owner) : undefined,
         f && !f.reached ? isNull(evaluations.archivedAt) : undefined,
-        f?.reached ? inArray(evaluations.status, ["published", "closed"]) : undefined,
+        f?.reached ? and(inArray(evaluations.status, ["published", "closed"]), isNotNull(evaluations.publishedAt)) : undefined,
       )).limit(1);
       if (!ev) return null;
       const [{ newest } = { newest: null }] = await db.select({ newest: max(evaluationQuestions.updatedAt) }).from(evaluationQuestions).where(eq(evaluationQuestions.evaluationId, id));
       return {
         teacherId: ev.teacherId, title: ev.titleAr.trim() || ev.title, gradeId: ev.gradeId, subjectId: ev.subjectId,
         version: later(ev.updatedAt, newest),
+        row: ev,
         snapshot: () => ({}), // replaced by loadSource, which reads the questions; versionOf never builds a copy
       };
     }
@@ -96,10 +99,11 @@ export async function loadSource(kind: ReviewSourceKind, id: string, as: LoadAs)
   const src = await read(kind, id, filterOf(as));
   if (!src || kind !== "evaluation") return src;
   // An exam's copy needs its questions; read them only when a copy is really being taken.
-  const [ev] = await db.select().from(evaluations).where(eq(evaluations.id, id)).limit(1);
+  const ev = src.row;
+  if (!ev) return null;
   const questions = await db.select().from(evaluationQuestions)
     .where(and(eq(evaluationQuestions.evaluationId, id), isNull(evaluationQuestions.deletedAt))).orderBy(asc(evaluationQuestions.orderIndex));
-  return { ...src, snapshot: () => evaluationSnapshot(ev!, questions) };
+  return { ...src, snapshot: () => evaluationSnapshot(ev, questions) };
 }
 
 /** The original's current version, or null when it is gone. No ownership check: the caller has already decided the teacher is a member. */

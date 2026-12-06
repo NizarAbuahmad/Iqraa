@@ -15,7 +15,7 @@ import { pushWithin } from "../lib/pushWithin.js";
 import { notifyManagersOfJoinRequest } from "../lib/schoolJoinNotify.js";
 import { normalizeSchoolCode } from "../lib/schoolCode.js";
 import { parsePeriod, periodWindow, type PeriodWindow } from "../lib/schoolPeriod.js";
-import { addComment, getReview, listMine, sendForReview } from "../lib/schoolReviews.js";
+import { addComment, approve, getReview, listForSchool, listMine, openForReview, parseReviewStatus, sendForReview } from "../lib/schoolReviews.js";
 import { schoolActivity, teacherOverview } from "../lib/schoolOversight.js";
 import { SchoolRuleError, type Tx, ensureJoinCode, lockSchool, managerCount, rotateJoinCode, setTeacherSchool, isManagerOf } from "../lib/schoolMembership.js";
 
@@ -108,6 +108,44 @@ router.post("/school/reviews/:id/comments", async (req: AuthenticatedRequest, re
     res.status(201).json({ comment: out.comment, review: out.review });
   } catch (err) {
     refuse(res, err, "review comment failed");
+  }
+});
+
+/** GET /school/:schoolId/reviews?status= — the inbox: pending (teacher-sent, untouched), commented, approved. */
+router.get("/school/:schoolId/reviews", async (req: AuthenticatedRequest, res) => {
+  try {
+    const schoolId = uuidParam(req, "schoolId");
+    // A stranger gets 404 whatever they send: manager check before the status is parsed.
+    if (!(await isManagerOf(req.user!.id, schoolId))) throw new SchoolRuleError(404, "Not found");
+    const status = parseReviewStatus(req.query["status"] ?? "pending");
+    if (!status) throw new SchoolRuleError(400, "status must be pending, commented or approved");
+    res.json({ status, items: await listForSchool(schoolId, status) });
+  } catch (err) {
+    refuse(res, err, "school reviews failed");
+  }
+});
+
+/** POST /school/:schoolId/teachers/:teacherId/reviews { kind, sourceId } — open something that reached students; takes (or reuses) the copy. */
+router.post("/school/:schoolId/teachers/:teacherId/reviews", async (req: AuthenticatedRequest, res) => {
+  try {
+    const schoolId = uuidParam(req, "schoolId");
+    const teacherId = uuidParam(req, "teacherId");
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    const out = await openForReview(req.user!.id, schoolId, teacherId, { kind: b["kind"], sourceId: b["sourceId"] });
+    res.status(out.created ? 201 : 200).json(out);
+  } catch (err) {
+    refuse(res, err, "open for review failed");
+  }
+});
+
+/** POST /school/reviews/:id/approve — «معتمد». A manager of the review's school, not for their own work. */
+router.post("/school/reviews/:id/approve", async (req: AuthenticatedRequest, res) => {
+  try {
+    const out = await approve(req.user!.id, uuidParam(req, "id"));
+    if (!out) throw new SchoolRuleError(404, "Not found");
+    res.json({ review: out.review });
+  } catch (err) {
+    refuse(res, err, "approve review failed");
   }
 });
 
