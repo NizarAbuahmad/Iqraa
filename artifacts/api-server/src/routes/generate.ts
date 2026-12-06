@@ -287,7 +287,13 @@ async function completeOnce(args: {
     // Optional teaching extras (a worksheet's worked example and key working)
     // are dropped when malformed rather than failing the generation or being
     // stored — see `sanitizeWorksheetExtras`.
-    return { parsed: sanitizeWorksheetExtras(args.kind, parsed), usage: completion.usage, durationMs };
+    // A drawing is kept only for a request that asked for figures (`figures: true`),
+    // and only as the gate rebuilds it — see `sanitizeWorksheetExtras`.
+    return {
+      parsed: sanitizeWorksheetExtras(args.kind, parsed, { figures: args.body?.figures === true }),
+      usage: completion.usage,
+      durationMs,
+    };
   } catch (err) {
     recordUsage(completion.usage, args.model, { ...args.detail, artifactId: null, durationMs });
     throw err;

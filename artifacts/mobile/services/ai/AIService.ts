@@ -107,7 +107,9 @@ export interface AIRequest {
    * Ask for questions that carry a drawing (`WorksheetQuestion.visual` / `QuizQuestion.visual`,
    * Grade 7 «العلاقات بين الزوايا» today). Default off: the caller renders `visual` and stores it;
    * leave off anywhere a question is rebuilt from text, options and answer, which would print
-   * «في الشكل المجاور» with no figure. Read by the offline worksheet and quiz generators only.
+   * «في الشكل المجاور» with no figure. Read by the offline worksheet and quiz generators, and sent
+   * whole to `/generate/worksheet|quiz`, where it makes a maths prompt describe the drawing format,
+   * lets the question's `visual` through the server's gate, and is part of the pool key.
    */
   figures?: boolean;
   /** Question stems and headings already on screen, so a regeneration does not

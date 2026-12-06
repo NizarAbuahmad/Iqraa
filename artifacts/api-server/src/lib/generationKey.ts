@@ -33,6 +33,8 @@ export const FIRST_GRADE_KINDS: ReadonlySet<string> = new Set([
   // the clause reached these the same day, in a second change
   "lesson-teaching", "prompt-slides", "classroom-activity", "infographic",
 ]);
+/** The kinds whose prompt may carry the drawing format (`figures: true`), and so whose key says so. */
+const FIGURE_KINDS: ReadonlySet<string> = new Set(["worksheet", "homework", "quiz"]);
 export const FIRST_GRADE_CLAUSE_VERSION = "2026-11-13";
 /** The date the Grade 2 clause entered the same kinds (`isSecondGrade`): a Grade 2 request of them is keyed with it. */
 export const SECOND_GRADE_CLAUSE_VERSION = "2026-11-15";
@@ -267,6 +269,11 @@ export function generationKeys(
     thirdGrade: FIRST_GRADE_KINDS.has(kind) && isThirdGrade(body) ? THIRD_GRADE_CLAUSE_VERSION : undefined,
     // Only on a grade 2–4 worksheet, homework or quiz: its level wording is its own (`earlyGrade.ts`).
     earlyDifficulty: EARLY_DIFFICULTY_KINDS.has(kind) && earlyGradeOf(body) ? EARLY_DIFFICULTY_VERSION : undefined,
+    // Only on a worksheet, homework or quiz that asked for figures (`figures: true`): its prompt carries
+    // the drawing format and its questions may carry a `visual`. A figure-bearing artifact must never be
+    // served to a request that did not ask for figures (its consumers would drop the drawing and print a
+    // stem that leans on it), nor a plain one to a request that did. Absent otherwise, so no existing key changes.
+    figures: FIGURE_KINDS.has(kind) && body.figures === true ? true : undefined,
   };
 
   const strict: Record<string, unknown> = { ...shared };
