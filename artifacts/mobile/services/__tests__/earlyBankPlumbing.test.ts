@@ -8,7 +8,7 @@ const ok = (raw: unknown) => resolveFigure(raw, { early: 'question' });
 describe('bank figure builders all pass the gate', () => {
   it('number line: window 0..10 or 0..20, forwards and backwards', () => {
     assert.deepEqual(lineVisual(2, 3), { kind: 'number-line', from: 0, to: 10, step: 1, start: 2, jumps: [{ from: 2, by: 3 }] });
-    assert.equal((lineVisual(12, 5) as { to: number }).to, 20);
+    assert.equal((lineVisual(12, 5) as unknown as { to: number }).to, 20);
     for (const [s, b] of [[2, 3], [7, 3], [12, 8], [19, -8], [6, -3], [10, -5]] as const) assert.ok(ok(lineVisual(s, b)), `${s}${b}`);
   });
   it('plain line marks a point with no jump', () => {

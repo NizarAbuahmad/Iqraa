@@ -12,6 +12,8 @@ import type { KBLesson } from '../knowledgeBase.ts';
 import { buildInfographicFromLesson, type InfographicOutput } from './infographic.ts';
 import { getBookForLesson, getLessonById, getUnitForLesson, resolveGroundedKbLesson } from '../knowledgeBase.ts';
 import { figuresForLesson } from '../bookFigures.ts';
+import { questionFigureOf } from '../questionFigure.ts';
+import type { Figure } from '@workspace/figure';
 import {
   parseDocumentGrounding,
   type DocumentGrounding,
@@ -85,9 +87,14 @@ interface WQ {
   fromBank?: true;
   /** The KB lesson this question was written for — set on a wide-scope paper. */
   lessonId?: string;
+  /** A built-in drawing the bank wrote (plain data), already through the gate by `tryMathPractice`. */
+  visual?: Figure;
 }
-/** Carries a bank item's mark onto a quiz question, which copies fields one by one. */
-const bankMark = (q: WQ): { fromBank?: true } => (q.fromBank ? { fromBank: true } : {});
+/** Carries a bank item's mark, and its drawing, onto a quiz question, which copies fields one by one. */
+const bankMark = (q: WQ): { fromBank?: true; visual?: Figure } => ({
+  ...(q.fromBank ? { fromBank: true as const } : {}),
+  ...(q.visual ? { visual: q.visual } : {}),
+});
 /** A question as stored on the paper: the working belongs to the key, not the student's copy. */
 const withoutSteps = ({ steps: _steps, ...rest }: WQ): WQ => rest;
 
@@ -246,7 +253,12 @@ function tryMathPractice(
     : isMathContext(topic, kb, subject)
       ? takeConcreteMath(type, topic, kb, tier, lang, points, undefined, allowRepeat)
       : null;
-  return item ? { ...item, fromBank: true } : null;
+  if (!item) return null;
+  // The bank writes a drawing as plain data; it is gated here, so what travels on is a Figure
+  // that passed `resolveFigure` or nothing, and every screen and export can trust it.
+  const { visual: rawVisual, ...rest } = item;
+  const visual = questionFigureOf(rawVisual);
+  return { ...rest, fromBank: true, ...(visual ? { visual } : {}) };
 }
 
 /**
