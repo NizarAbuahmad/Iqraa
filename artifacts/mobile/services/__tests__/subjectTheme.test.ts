@@ -9,6 +9,12 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SUBJECTS } from '@workspace/curriculum';
 import { CORNERS } from '../../constants/corners.ts';
+import { IQRRA_ROLES } from '../../constants/iqrraTokens.ts';
+
+// palette.card and palette.background in each scheme, from the tokens colors.ts maps them from
+// (card ← surfaceLow, background ← background). Not hand-copied hexes: those went stale on 2026-12-06.
+const CARDS = [IQRRA_ROLES.light.surfaceLow, IQRRA_ROLES.dark.surfaceLow];
+const GROUNDS = [IQRRA_ROLES.light.background, IQRRA_ROLES.dark.background];
 import { contrast } from '../readableColor.ts';
 import { subjectTheme, subjectChipColor, BRAND_BAND } from '../subjectTheme.ts';
 
@@ -39,7 +45,7 @@ test('the subjects a teacher switches between most do not share a band', () => {
 
 test('a class chip colour reads as text on the light and the dark card', () => {
   for (const s of SUBJECTS) {
-    for (const card of ['#FFFFFF', '#111F36']) {
+    for (const card of CARDS) {
       const c = subjectChipColor(s.id, card);
       assert.ok(contrast(c, card) >= 4.5, `${s.id} on ${card}: ${c} is ${contrast(c, card).toFixed(2)}:1`);
     }
@@ -52,7 +58,7 @@ test('a class chip colour reads as text on the light and the dark card', () => {
 // given — so the surface at each call site is pinned, not just the helper.
 test('a subject colour reads on the page ground in both themes (the chat heading)', () => {
   for (const s of SUBJECTS) {
-    for (const ground of ['#F6F5F1', '#0A1628']) {
+    for (const ground of GROUNDS) {
       const c = subjectChipColor(s.id, ground);
       assert.ok(contrast(c, ground) >= 4.5, `${s.id} on ${ground}: ${c} is ${contrast(c, ground).toFixed(2)}:1`);
     }

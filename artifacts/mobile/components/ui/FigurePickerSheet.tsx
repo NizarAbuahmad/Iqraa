@@ -22,7 +22,7 @@ type Props = {
   onClose: () => void;
   isRTL: boolean;
   accent: string;
-  colors: { card: string; border: string; muted: string; foreground: string; mutedForeground: string };
+  colors: { card: string; border: string; controlBorder: string; muted: string; foreground: string; mutedForeground: string };
   labels: { title: string; note: string; none: string; cancel: string };
 };
 
@@ -52,7 +52,7 @@ export function FigurePickerSheet({ visible, figures, current, onPick, onClose, 
                   aria-selected={on}
                   accessibilityLabel={f.caption}
                   onPress={() => onPick(f)}
-                  style={[styles.card, { borderColor: on ? accent : colors.border, backgroundColor: colors.muted, borderWidth: on ? 2 : StyleSheet.hairlineWidth }]}
+                  style={[styles.card, { borderColor: on ? accent : colors.controlBorder, backgroundColor: colors.muted, borderWidth: on ? 2 : StyleSheet.hairlineWidth }]}
                 >
                   <Image source={{ uri: f.uri }} style={styles.image} contentFit="contain" />
                   <Text style={[styles.caption, { color: colors.mutedForeground, fontFamily: 'Almarai_400Regular' }]}>
