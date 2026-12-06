@@ -586,6 +586,14 @@ sweep in your staged files.
   never re-export from a module that imports you back.
   `lib/math-practice/src/__tests__/devLoadOrder.test.ts` reproduces Metro's read
   under Node, from every module as the entry; other packages have no such test.
+- **The web entry bundle has a hard ceiling (found 2026-12-05).** Cloudflare Pages
+  refuses any one file over 25 MiB, and says so only at upload, after the merge: from
+  #1597 every web deploy failed while the API kept shipping. A JSON or data module the
+  app imports statically lands in `entry-*.js`, so whole content (sheets, corpora)
+  belongs behind `import()`. The ready-made sheets are the worked example
+  (`loadPremade` in `lib/curriculum/src/premade.ts`, `usePremadeReady`; #1609).
+  `scripts/check-web-bundle-size.mjs` fails a PR's web build over 23 MiB (E2E) and
+  checks again in `deploy.yml`. The entry was 21.99 MiB on 2026-12-06.
 - **The OpenAI client throws at module scope without a key**, which makes
   importing pure helpers in the same file impossible. Import it lazily inside
   the function that calls a model.
