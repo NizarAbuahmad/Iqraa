@@ -8,7 +8,7 @@
  */
 import { db, materialReviews, reviewComments, users } from "@workspace/db";
 import type { MaterialReviewRow, ReviewOrigin, ReviewSide, ReviewSourceKind, ReviewStatus } from "@workspace/db";
-import { and, asc, desc, eq, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, ne, sql, type SQL } from "drizzle-orm";
 import { SchoolRuleError, isManagerOf } from "./schoolMembership.ts";
 import { SnapshotError } from "./reviewSnapshot.ts";
 import { isSourceKind, loadSource, versionOf } from "./reviewSources.ts";
@@ -226,7 +226,8 @@ export async function approve(managerId: string, reviewId: string): Promise<{ re
   if (!ref || ref.viewer !== "manager") return null;
   if (ref.row.teacherId === managerId) throw new SchoolRuleError(403, "You cannot approve your own work");
   if (!(await isOpen(ref.row))) throw new SchoolRuleError(409, "This review is closed");
-  if (ref.row.status === "approved") return { review: summaryOf((await one(reviewId))!), changed: false };
-  await db.update(materialReviews).set({ status: "approved", approvedBy: managerId, approvedAt: new Date() }).where(eq(materialReviews.id, reviewId));
-  return { review: summaryOf((await one(reviewId))!), changed: true };
+  // One conditional write decides who approved: a concurrent second approval matches no row and changes nothing.
+  const won = await db.update(materialReviews).set({ status: "approved", approvedBy: managerId, approvedAt: new Date() })
+    .where(and(eq(materialReviews.id, reviewId), ne(materialReviews.status, "approved"))).returning({ id: materialReviews.id });
+  return { review: summaryOf((await one(reviewId))!), changed: won.length > 0 };
 }

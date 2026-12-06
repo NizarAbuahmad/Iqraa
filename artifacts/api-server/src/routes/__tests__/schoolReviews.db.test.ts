@@ -305,6 +305,17 @@ describeDb("a manager reviews, comments and approves", () => {
     assert.equal((await detail(mA, mine.json.review.id)).json.canApprove, false);
   });
 
+  it("two concurrent approvals leave one approver and one time, and both answer 200 with it", async () => {
+    // `changed` is not in the HTTP body, so the deterministic check is that the loser did not overwrite the winner's row.
+    const co = await user("Hadi"); await manager(co, sA);
+    const id = (await send(tA, { kind: "homework", sourceId: await newHomework("واجب اعتماد متزامن") })).json.review.id as string;
+    const both = await Promise.all([approveIt(mA, id), approveIt(co, id)]);
+    assert.deepEqual(both.map(r => r.status), [200, 200]);
+    const row = (await q(`SELECT approved_by, approved_at FROM material_reviews WHERE id = $1`, [id]))[0];
+    for (const r of both) assert.equal(r.json.review.approvedAt, row.approved_at.toISOString(), "both see the winner's time");
+    assert.ok([mA, co].includes(row.approved_by));
+  });
+
   it("the copy never carries a student, a mark, a share code or an email, in any manager response", async () => {
     const bodies: string[] = [];
     const ids: string[] = [];
