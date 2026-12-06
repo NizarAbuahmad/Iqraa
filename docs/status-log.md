@@ -10,6 +10,41 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## The web bundle keeps Arabic as UTF-8 (2026-12-06)
+
+**Why.** After #1609 the web entry bundle was 21.99 MiB, about 1 MiB under the 23 MiB guard
+(`check-web-bundle-size.mjs`) and 3 MiB under Cloudflare Pages' 25 MiB per-file ceiling. The plan was to
+lazy-load `services/i18n.ts` and `services/appHelp.ts`. Measuring first showed a bigger cause: Metro's minifier
+defaults to `ascii_only: true`, so every Arabic letter in the bundle was written as a six-byte `\u06xx` escape
+instead of its two UTF-8 bytes. There were 1,812,714 of them in the entry, about 7 MiB.
+
+**What changed.**
+- `artifacts/mobile/metro.config.js` sets `ascii_only: false` when the command line says `--platform web`
+  (or `-p web`), which is how `build:web` runs. The native bundles are built exactly as before.
+- `scripts/check-web-bundle-size.mjs` also fails a build with more than 10,000 `\u06xx` escapes in any `.js`
+  file, so losing the setting shows up in the PR's E2E job instead of as a silent 7 MiB.
+- STATUS and CLAUDE.md now give the new size.
+
+The i18n and appHelp lazy-loading was not done. i18n is read synchronously by 78 files, and appHelp's
+keywords are needed to route a chat message. With 8 MiB of headroom it is no longer needed.
+
+**Verified (local `build:web` on `23fb8b0` + this change):**
+- Entry 14.98 MiB (was 21.99); the sheets' chunk 1.79 MiB (was 3.25).
+- 64 escapes remain in the entry. They are regex patterns whose source spells them as escapes (character
+  ranges such as `[ً-ٟ]`).
+- Without `--platform web` (for example `--platform android`), the config still says `ascii_only: true`.
+- The guard passes this build and fails the previous one, naming both files.
+- The built app, served by a static server that sends `.js` as `application/javascript` with **no** charset
+  (the worst case), opens in Chromium on the Arabic onboarding page. The Arabic is readable with no mojibake,
+  and there are no page errors (the console holds only the expected localhost-API warnings).
+- The page declares `<meta charset="utf-8">`, and a classic script with no charset in its response is
+  decoded with the document's encoding.
+
+**Not verified.**
+- The live `app.iqrra.com` after deploy, including which `Content-Type` Pages sends for `.js`.
+- Safari and Firefox.
+- A signed-in walk through the app on this build; the PR's E2E journey (English UI) runs on it.
+
 ## The ready-made sheets, signed in, after #1609 (2026-12-06)
 
 Docs only, plus a browser check of what #1609 («Web bundle: lazy-load ready-made sheets…») listed as not
