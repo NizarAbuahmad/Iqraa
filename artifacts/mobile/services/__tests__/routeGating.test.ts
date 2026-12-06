@@ -421,6 +421,15 @@ describe('/guardian is a public route', () => {
   });
 });
 
+describe('/manager-guide is a public route', () => {
+  it('is public, and a route that merely starts with the same letters is not', () => {
+    assert.equal(isPublicRoute('/manager-guide'), true);
+    assert.equal(isPublicRoute('/manager-guide/'), true);
+    assert.equal(isPublicRoute('/manager-guidebook'), false);
+    assert.equal(isPublicRoute('/manage-school'), false);
+  });
+});
+
 describe('/guardian-waiting is a non-teacher route', () => {
   it('lets a held student stay on the waiting screen', () => {
     assert.equal(isNonTeacherRoute('/guardian-waiting'), true);
