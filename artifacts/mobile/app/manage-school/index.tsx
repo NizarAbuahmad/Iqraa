@@ -34,10 +34,10 @@ function Overview({ schoolId }: { schoolId: string }) {
 
   const load = useCallback(async () => {
     setLoadError('');
-    const [r, a, p] = await Promise.all([listRequests(schoolId), getSchoolActivity(schoolId, 'week'), listSchoolReviews(schoolId, 'pending')]);
+    const [r, a, p] = await Promise.all([listRequests(schoolId), getSchoolActivity(schoolId, 'week'), listSchoolReviews(schoolId, 'pending').then(x => x.items.length, () => null)]);
     setRequests(r.items);
     setActivity(a);
-    setPendingReviews(p.items.length);
+    setPendingReviews(p);
   }, [schoolId]);
   const refresh = useCallback(() => load().catch(e => setLoadError(schoolErrorMessage(e, lang))), [load, lang]);
   useFocusEffect(useCallback(() => { void refresh(); }, [refresh]));

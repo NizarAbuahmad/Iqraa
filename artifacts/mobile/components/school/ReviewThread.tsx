@@ -29,6 +29,9 @@ export function ReviewThread({ reviewId }: { reviewId: string }) {
   const inFlight = useRef(false);
   const seq = useRef(0);
 
+  const prevId = useRef(reviewId);
+  if (prevId.current !== reviewId) { prevId.current = reviewId; seq.current++; setDetail(null); setLoadError(''); }
+
   const load = useCallback(async () => {
     const mine = ++seq.current;
     try {
@@ -142,6 +145,12 @@ export function ReviewThread({ reviewId }: { reviewId: string }) {
         </View>
       )}
       {!!error && <Text accessibilityRole="alert" style={[body, { color: colors.destructive }]}>{error}</Text>}
+      {!!loadError && (
+        <View style={{ gap: SPACE.sm, alignItems: 'flex-start' }}>
+          <Text accessibilityRole="alert" style={[body, { color: colors.destructive }]}>{loadError}</Text>
+          <Chip label={ar ? 'إعادة المحاولة' : 'Try again'} color={colors.primary} onPress={() => void load()} />
+        </View>
+      )}
     </>
   );
 }

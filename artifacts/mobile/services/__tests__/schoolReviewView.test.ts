@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { badgeFor, outlineOf, reviewKindLabel, reviewKindOfPublished, reviewStatusLabel, staleLine, SEND_NOTICE_AR } from '../schoolReviewView.ts';
+import { badgeFor, examHeaderLine, outlineOf, questionMetaLine, reviewKindLabel, reviewKindOfPublished, reviewStatusLabel, staleLine, SEND_NOTICE_AR } from '../schoolReviewView.ts';
 
 const rev = (o: Partial<{ sourceKind: string; sourceId: string; status: string; sourceUpdatedAt: string; createdAt: string }>) =>
   ({ sourceKind: 'saved_material', sourceId: 'm1', status: 'approved', sourceUpdatedAt: '2026-12-01T10:00:00.000Z', createdAt: '2026-12-01T11:00:00.000Z', ...o }) as never;
@@ -66,5 +66,25 @@ describe('outlineOf', () => {
   it('copes with null and primitives', () => {
     assert.deepEqual(outlineOf(null), []);
     assert.deepEqual(outlineOf('نص').map(l => l.text), ['نص']);
+  });
+});
+
+describe('outlineOf booleans', () => {
+  it('shows a boolean as yes/no with its label, and still hides share links', () => {
+    const t = outlineOf({ requiresSubmission: true, other: false, url: 'https://x' }, 400, 'ar').map(l => l.text);
+    assert.deepEqual(t, ['يتطلب تسليمًا: نعم', 'other: لا']);
+    assert.deepEqual(outlineOf({ requiresSubmission: false }, 400, 'en').map(l => l.text), ['Requires submission: No']);
+  });
+});
+
+describe('exam header and question meta', () => {
+  it('reads marks, time and difficulty, and is empty without them', () => {
+    assert.equal(examHeaderLine({ totalMarks: 20, timeLimitMin: 45, difficulty: 'hard' }, 'en'), 'Total: 20 · Time: 45 min · Hard');
+    assert.equal(examHeaderLine({ totalMarks: 20, timeLimitMin: null }, 'ar'), 'المجموع: 20');
+    assert.equal(examHeaderLine({}, 'ar'), '');
+  });
+  it('names a question type and difficulty', () => {
+    assert.equal(questionMetaLine({ type: 'mcq', difficulty: 'easy' }, 'en'), 'Multiple choice · Easy');
+    assert.equal(questionMetaLine({}, 'ar'), '');
   });
 });

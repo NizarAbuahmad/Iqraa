@@ -55,10 +55,14 @@ export function badgeFor(reviews: ReviewSummary[], kind: ReviewKind, sourceId: s
   return 'approved';
 }
 
+const yesNo = (b: boolean, lang: Lang): string => (b ? (lang === 'ar' ? 'نعم' : 'Yes') : (lang === 'ar' ? 'لا' : 'No'));
+const BOOL_KEYS: Record<string, { ar: string; en: string }> = { requiresSubmission: { ar: 'يتطلب تسليمًا', en: 'Requires submission' } };
+const boolKeyLabel = (k: string, lang: Lang): string => BOOL_KEYS[k]?.[lang] ?? k;
+
 const SKIP_KEYS = new Set(['id', 'kind', 'lessonId', 'orderIndex', 'url', 'thumbnailUrl']);
 
 /** A frozen copy as indented lines of text: values only, no keys, so it reads in any language. */
-export function outlineOf(value: unknown, max = 400): { depth: number; text: string }[] {
+export function outlineOf(value: unknown, max = 400, lang: Lang = 'ar'): { depth: number; text: string }[] {
   const out: { depth: number; text: string }[] = [];
   const walk = (v: unknown, depth: number): void => {
     if (out.length >= max) return;
@@ -69,9 +73,40 @@ export function outlineOf(value: unknown, max = 400): { depth: number; text: str
     } else if (Array.isArray(v)) {
       for (const x of v) walk(x, depth + (typeof x === 'object' && x !== null ? 0 : 1));
     } else if (typeof v === 'object' && v !== null) {
-      for (const [k, x] of Object.entries(v)) if (!SKIP_KEYS.has(k)) walk(x, depth + (typeof x === 'string' || typeof x === 'number' ? 0 : 1));
+      for (const [k, x] of Object.entries(v)) {
+        if (SKIP_KEYS.has(k)) continue;
+        if (typeof x === 'boolean') { out.push({ depth, text: `${boolKeyLabel(k, lang)}: ${yesNo(x, lang)}` }); continue; }
+        walk(x, depth + (typeof x === 'string' || typeof x === 'number' ? 0 : 1));
+      }
     }
   };
   walk(value, 0);
   return out.slice(0, max);
+}
+
+const TYPE_LABEL: Record<string, { ar: string; en: string }> = {
+  mcq: { ar: 'اختيار من متعدد', en: 'Multiple choice' },
+  true_false: { ar: 'صح/خطأ', en: 'True/false' },
+  short_answer: { ar: 'إجابة قصيرة', en: 'Short answer' },
+  essay: { ar: 'مقالي', en: 'Essay' },
+};
+const DIFF_LABEL: Record<string, { ar: string; en: string }> = {
+  easy: { ar: 'سهل', en: 'Easy' }, medium: { ar: 'متوسط', en: 'Medium' }, hard: { ar: 'صعب', en: 'Hard' },
+};
+
+/** The one-line header of a frozen exam: total marks and time, when present. Empty when neither is. */
+export function examHeaderLine(snap: Record<string, unknown>, lang: Lang): string {
+  const parts: string[] = [];
+  if (typeof snap.totalMarks === 'number') parts.push(lang === 'ar' ? `المجموع: ${snap.totalMarks}` : `Total: ${snap.totalMarks}`);
+  if (typeof snap.timeLimitMin === 'number') parts.push(lang === 'ar' ? `الزمن: ${snap.timeLimitMin} دقيقة` : `Time: ${snap.timeLimitMin} min`);
+  if (typeof snap.difficulty === 'string' && snap.difficulty) parts.push(DIFF_LABEL[snap.difficulty]?.[lang] ?? snap.difficulty);
+  return parts.join(' · ');
+}
+
+/** A question's type, difficulty and marks as one caption line. */
+export function questionMetaLine(q: Record<string, unknown>, lang: Lang): string {
+  const parts: string[] = [];
+  if (typeof q.type === 'string' && q.type) parts.push(TYPE_LABEL[q.type]?.[lang] ?? q.type);
+  if (typeof q.difficulty === 'string' && q.difficulty) parts.push(DIFF_LABEL[q.difficulty]?.[lang] ?? q.difficulty);
+  return parts.join(' · ');
 }
