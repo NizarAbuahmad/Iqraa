@@ -10,6 +10,20 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Iqrra design tokens: review fixes and the TypeScript mirror (2026-12-06)
+
+**What:** the design handoff (`iqrra-tokens.css`, M3 base, Arabic-first) is now in the repo at `docs/design/iqrra-tokens.css` with seven fixes from review, and mirrored in `artifacts/mobile/constants/iqrraTokens.ts`. **Nothing imports the TS file, so nothing changes on screen.** No user-visible change, so no «ما الجديد» entry.
+
+**Fixes:** (1) chip/input borders use `--iqr-outline` (≥3:1; `outline-variant` was 2:1, WCAG 1.4.11) and `outline-variant` is dividers only; (2) dark `on-success` was inherited white on `#81C784` (~2:1), now dark; (3) added `on-success-container`, `on-warning`, `on-warning-container` in both schemes (success text on its container was 3.8:1); (4) dark `tertiary-container` was the light `#B6E7FE`, a bright block on near-black, now a dark container; (5) light `error-container` is a pale tint (was saturated salmon) and dark `on-error-container` lifted 4.55 → 6.4:1; (6) removed the 12px label token (rules say never below 14px); (7) `.katex-display` no longer overrides KaTeX's own centring.
+
+**The TS mirror:** `IQRRA_ROLES` (both schemes), `sectionColors`, `iqrraPalette(scheme, base)` (maps the Material roles onto today's `Palette` keys and passes through `accent`, `brand`, `hero`, `ink`, `live`, `info`, which have no Material equivalent), `controlBorder`, type scale, radii, spacing, touch target, motion (`motionDuration` honours reduced motion). To adopt: `palette = iqrraPalette(scheme, colors[scheme])` in `colors.ts`, in its own PR with screenshots, because the whole app repaints at once.
+
+**Verified:** `services/__tests__/iqrraTokens.test.ts` (29 tests): the CSS and TS agree on every colour, every `on-*` pair ≥4.5:1 in both schemes, outline ≥3:1 on every surface, focus ring ≥3:1 on every section container, the seven fixes pinned, the mapping keeps the keys it does not own, every foreground/background pair the app uses reads after the mapping. The new files typecheck under `strict` + `noUncheckedIndexedAccess` against a stub of `colors.ts`. `fontFamilies`, `designScale`, `cornerTheme`, `gameAccents`, `generatorScreens`, `celebrateMoments` and `readableColor` still pass.
+
+**Not verified:** the full monorepo `pnpm run typecheck` and full mobile suite (this container had no `node_modules`; `iconSystem` and `glyphs` fail here on a missing `@workspace/curriculum`, identically with and without these files). Nothing was looked at in a browser or on a device. The tokens have not been seen on a real screen.
+
+**Rule, decided (option 3):** text on a selected row, chip or tab is `foreground`, `primary` or `selectedForeground(scheme)` (the Material `on-primary-container`), **never `mutedForeground`**. Why: in dark, `mutedForeground` on `selected` is **3.36:1** after the mapping (today's palette: 4.78:1), because Material's secondary text on `primary-container` fails AA. The rule test checks the three allowed colours read in both schemes; a second test pins the 3.36 as the reason and says when the rule may be relaxed. **Not done, and the adoption PR's job:** roughly 17 screens read both `selected` and `mutedForeground` (file-level overlap, not confirmed row by row) and must be audited and moved to the allowed colours before `iqrraPalette` is switched on. Also open: touch target is 48 in the handoff and 44 in `generatorScreens.test.ts`; IBM Plex Sans Arabic is not loaded (the app ships Almarai and Readex Pro) and wants a check on the pilot schools' low-end Androids first.
+
 ## A figure's note reads at body size in the presenter, PDF and PowerPoint — 2026-12-04
 
 The renderer half of PR 2 of the physics figure notes, shipped ahead of the teacher's review. An approved
