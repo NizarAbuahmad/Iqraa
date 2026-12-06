@@ -14,7 +14,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   IQRRA_ROLES, IQRRA_TYPE, IQRRA_RADIUS, IQRRA_SPACE, IQRRA_TOUCH_TARGET, IQRRA_MOTION,
-  iqrraPalette, motionDuration, sectionColors, SECTION_IDS, type IqrraScheme,
+  iqrraPalette, motionDuration, sectionColors, selectedForeground, SECTION_IDS, type IqrraScheme,
 } from '../../constants/iqrraTokens.ts';
 import { contrast } from '../readableColor.ts';
 
@@ -196,7 +196,7 @@ for (const scheme of SCHEMES) {
       ['primaryForeground', 'primary'], ['secondaryForeground', 'secondary'],
       ['mutedForeground', 'background'], ['mutedForeground', 'card'], ['mutedForeground', 'muted'],
       ['primary', 'background'], ['primary', 'card'], ['primary', 'selected'], ['foreground', 'selected'],
-      // muted text on a selected row: fine in light, a KNOWN LIMIT in dark (own test below).
+      // muted text on a selected row: fine in light; in dark it is barred by the RULE test below.
       ...(scheme === 'light' ? [['mutedForeground', 'selected'] as [string, string]] : []),
       ['destructiveForeground', 'destructive'], ['destructive', 'background'], ['destructive', 'card'],
       ['success', 'background'], ['success', 'card'], ['warning', 'background'], ['warning', 'card'],
@@ -206,21 +206,29 @@ for (const scheme of SCHEMES) {
   });
 }
 
-// KNOWN LIMIT, found by the test above: in dark, Material's secondary text
-// (onSurfaceVariant #A2ADAB) on primaryContainer (#265B55) is 3.36:1. Today's app
-// has muted text on selected rows (4.78:1 in colors.ts), and ~17 screens read both
-// `selected` and `mutedForeground`, so adopting the mapping as-is would regress
-// them. This pins the number so the decision cannot be forgotten, and so that
-// whoever resolves it (a darker dark `selected`, a lighter dark onSurfaceVariant,
-// or a rule that a selected row uses onPrimaryContainer) must come here and
-// promote the pair into the list above.
-test('KNOWN LIMIT: dark muted text on a selected row is below AA until a decision is made', () => {
+// RULE (decided 2026-12-06, option 3): text on a selected row, chip or tab is
+// `foreground`, `primary` or `selectedForeground()`, never `mutedForeground`.
+// Why: in dark, Material's secondary text (onSurfaceVariant #A2ADAB) on
+// primaryContainer (#265B55) is 3.36:1, while today's palette has 4.78:1. The
+// ~17 screens that read both `selected` and `mutedForeground` must be audited
+// when the mapping is adopted; that is the adoption PR's job, not this one's.
+test('RULE: a selected row\'s text uses foreground, primary or selectedForeground — all read in both schemes', () => {
+  for (const scheme of SCHEMES) {
+    const p = iqrraPalette(scheme, BASE as never) as Record<string, string>;
+    atLeast(AA, selectedForeground(scheme), p.selected!, `${scheme} selectedForeground/selected`);
+    atLeast(AA, p.foreground!, p.selected!, `${scheme} foreground/selected`);
+    atLeast(AA, p.primary!, p.selected!, `${scheme} primary/selected`);
+  }
+  assert.equal(selectedForeground('dark'), IQRRA_ROLES.dark.onPrimaryContainer);
+});
+
+test('RULE rationale: dark muted text on a selected row is below AA, which is why the rule exists', () => {
   const d = IQRRA_ROLES.dark;
   const ratio = contrast(d.onSurfaceVariant, d.primaryContainer);
-  assert.ok(ratio < AA && ratio >= UI, `now ${ratio.toFixed(2)}:1 — if this passes AA, move ['mutedForeground','selected'] into the all-schemes list`);
-  // The pairs a selected row SHOULD use are fine:
-  atLeast(AA, d.onPrimaryContainer, d.primaryContainer, 'dark onPrimaryContainer/primaryContainer');
-  atLeast(AA, d.onSurface, d.primaryContainer, 'dark onSurface/primaryContainer');
+  // If this ever reaches AA (a lighter onSurfaceVariant, a darker primaryContainer) the rule is no longer
+  // forced: move ['mutedForeground','selected'] into the all-schemes pair list and relax the rule.
+  assert.ok(ratio < AA, `dark muted-on-selected is now ${ratio.toFixed(2)}:1 — the rule may be relaxed`);
+  assert.ok(ratio >= UI, `dark muted-on-selected fell to ${ratio.toFixed(2)}:1`);
 });
 
 // ── Shape, space, motion, targets ────────────────────────────────────────────

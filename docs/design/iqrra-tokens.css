@@ -17,9 +17,9 @@
    5. --iqr-error-container is a pale tint, not a saturated salmon; the dark
       on-error-container is lifted from 4.55:1 to 6.4:1.
    6. Removed the 12px label token — the rules say never below 14px.
-   KNOWN LIMIT (open decision): in dark, --iqr-on-surface-variant on
-   --iqr-primary-container is 3.36:1. Text on a selected chip/row must be
-   --iqr-on-primary-container (or --iqr-on-surface), never secondary text.
+   RULE (decided): in dark, --iqr-on-surface-variant on --iqr-primary-container
+   is 3.36:1. Text on a selected chip/row/tab is --iqr-on-primary-container
+   (or --iqr-on-surface / --iqr-primary), never secondary text.
    7. .katex-display no longer overrides text-align (KaTeX centres display math).
    ========================================================================== */
 

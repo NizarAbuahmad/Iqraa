@@ -105,9 +105,12 @@ export function sectionColors(id: SectionId, scheme: IqrraScheme): { accent: str
  *   secondary  ← secondaryContainer (the app's `secondary` is a pale tint, not M3's solid secondary)
  *   muted/input← surfaceContainer
  *
- * KNOWN LIMIT: in dark, `mutedForeground` on `selected` is 3.36:1 (the app's
- * current palette has 4.78:1). Text on a selected row should be `foreground` or
- * `primary` until this is decided; the test pins it.
+ * RULE (decided 2026-12-06): text on a `selected` row, chip or tab is
+ * `foreground`, `primary` or `selectedForeground(scheme)`, NEVER `mutedForeground`.
+ * In dark, Material's secondary text on `primary-container` is 3.36:1 (today's
+ * palette has 4.78:1), so a caption on a selected row must use one of those
+ * three. Adopting this mapping means auditing the ~17 screens that read both
+ * `selected` and `mutedForeground`; that audit belongs to the adoption PR.
  * `iqrraTokens.test.ts` measures every foreground/background pair the app uses
  * against the result, in both schemes.
  */
@@ -136,6 +139,13 @@ export function iqrraPalette(scheme: IqrraScheme, base: Palette): Palette {
     warning: r.warning,
   };
 }
+
+/**
+ * Text and icons on a selected row, chip or tab (`palette.selected`). Use this,
+ * `foreground` or `primary` — never `mutedForeground`, which falls to 3.36:1 on
+ * the dark selected fill. It is the Material pair for that fill, so it always reads.
+ */
+export const selectedForeground = (scheme: IqrraScheme): string => IQRRA_ROLES[scheme].onPrimaryContainer;
 
 /**
  * The edge of a chip, input or any bordered control: ≥ 3:1 on every surface
