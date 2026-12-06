@@ -514,6 +514,33 @@ function oneLesson(id: ActivityBlueprintId, ctx: FirstGradeActivityContext): Act
           ? 'أسجّل في قائمة الصف من أجاب حين سُحب اسمه، ومن قال سببًا يبدأ بـ«لأنّ».'
           : 'I note on the class list who answered when their name was drawn, and who gave a reason starting “because”.',
       };
+    // Press conference (2026-12-05) at this age: the guest is an object the
+    // class asks about, one spoken question at a time; nothing is written.
+    case 'press-conference':
+      return {
+        titleSuffix: ar ? 'ضيف الصف' : 'Guest of the class',
+        groupSize: ar ? 'الصف كله في حلقة، ثم ثنائيات' : 'The whole class in a circle, then pairs',
+        objective: ar ? `أن يسأل الطفل سؤالًا عن «${t}» ويستمع للجواب ثم يسأل سؤالًا ثانيًا عنه` : `Each child asks a question about “${t}”, listens to the answer, then asks a second question about it`,
+        materials: [...materials, ar ? 'صورة أو شيء من الدرس يكون «الضيف»، ولعبة صغيرة تُمرَّر مثل الميكروفون' : 'A picture or object from the lesson to be the “guest”, and a small toy passed round as a microphone'],
+        steps: mk(ar ? [
+          ['أُقدّم لكم الضيف', `${c.show.ar}\nثم أُري الصف الضيف وأقول: «هذا ضيفنا. سنسأله ونستمع لجوابه». أُري كيف نسأل: «ماذا…؟» «أين…؟» «لماذا…؟».`],
+          ['نسأل الضيف', 'أُمرّر «الميكروفون» وأجيب أنا باسم الضيف بجملة قصيرة. يسأل كل طفل سؤالًا واحدًا يبدأ بـ«ماذا» أو «أين» أو «لماذا»، ويستمع الجميع لجوابي.'],
+          ['سؤال ثانٍ من الجواب', 'أقول: «الضيف قال…». ثم أسأل: «ما الذي تريدون أن تعرفوه بعد؟» فيسأل طفلان سؤالًا يبدأ من الجواب: «وهل…؟».'],
+          ['أنا الضيف والصحفي', 'في ثنائيات، يرفع أحد الطفلين الصورة ويكون الضيف، ويسأله الآخر سؤالًا ثم سؤالًا ثانيًا من جوابه، ثم يتبادلان. أمرّ عليهم وأصفّق لمن سأل سؤالًا من الجواب.'],
+        ] : [
+          ['I introduce the guest', `${c.show.en}\nThen I show the class the guest and say: “This is our guest. We will ask it questions and listen to its answers.” I show how we ask: “What…?” “Where…?” “Why…?”.`],
+          ['We ask the guest', 'I pass the “microphone” and answer for the guest in one short sentence. Each child asks one question starting “what”, “where” or “why”, and everyone listens to my answer.'],
+          ['A second question from the answer', 'I say: “The guest said…”. Then I ask: “What else do you want to know?” and two children ask a question that starts from the answer: “And does…?”.'],
+          ['I am the guest, you are the reporter', 'In pairs, one child holds up the picture and is the guest, and the other asks one question and then a second one from the answer, then they swap. I visit them and clap for a child who asked a question from the answer.'],
+        ], [3, 4, 3, 4]),
+        teacherTips: [tip(1), ar ? 'أكرّر جواب الضيف بصوت واضح قبل السؤال الثاني؛ فالطفل لا يبني سؤالًا على جواب لم يسمعه.' : 'I repeat the guest’s answer clearly before the second question; a child cannot build a question on an answer they did not hear.'],
+        differentiation: ar
+          ? 'دعم: أبدأ الجملة للطفل المتردّد («ماذا يأكل…؟»)، ويكملها هو. تحدٍّ: يسأل الطفل المتمكّن ثلاثة أسئلة، وكل سؤال يبدأ من الجواب السابق.'
+          : 'Support: I start the sentence for a hesitant child (“What does… eat?”) and they finish it. Challenge: a confident child asks three questions, each starting from the previous answer.',
+        assessment: ar
+          ? 'أسجّل في قائمة الصف من سأل سؤالًا يبدأ بـ«ماذا» أو «أين» أو «لماذا»، ومن سأل سؤالًا ثانيًا بدأ من الجواب.'
+          : 'I note on the class list who asked a question starting “what”, “where” or “why”, and who asked a second question that started from the answer.',
+      };
     case 'warmup':
     default:
       if (ctx.revision) {

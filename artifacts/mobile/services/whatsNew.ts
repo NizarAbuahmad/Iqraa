@@ -49,6 +49,14 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     toolId: 'teaching-methods',
   },
   {
+    id: 'press-conference-activity',
+    date: '2026-12-05',
+    roles: ['teacher'],
+    titleKey: 'whatsNewPressConferenceTitle',
+    bodyKey: 'whatsNewPressConferenceBody',
+    route: '/ai-tools/activity',
+  },
+  {
     id: 'skills-corner',
     date: '2026-12-05',
     roles: ['teacher'],
