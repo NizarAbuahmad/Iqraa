@@ -49,6 +49,14 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     toolId: 'teaching-methods',
   },
   {
+    id: 'fishbowl-activity',
+    date: '2026-12-06',
+    roles: ['teacher'],
+    titleKey: 'whatsNewFishbowlTitle',
+    bodyKey: 'whatsNewFishbowlBody',
+    route: '/ai-tools/activity',
+  },
+  {
     id: 'whiteboard-select',
     date: '2026-12-06',
     roles: ['teacher'],
