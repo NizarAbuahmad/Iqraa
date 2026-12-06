@@ -11,6 +11,7 @@ import {
   responsibilityHintText,
   skillLabel,
   supportingLine,
+  withConfirmed,
   withRating,
 } from '../studentReportView.ts';
 import type { ReportLesson } from '@workspace/student-report';
@@ -110,6 +111,31 @@ describe('withRating (the optimistic update)', () => {
     assert.deepEqual(before, { teamwork: 2 });
     assert.deepEqual(withRating(set, 'teamwork', null), { leadership: 3 });
     assert.deepEqual(withRating(set, 'teamwork', 4), { teamwork: 4, leadership: 3 });
+  });
+});
+
+describe('withConfirmed (what the PDF prints)', () => {
+  it('prints the confirmed ratings and note, never the optimistic ones, on a copy', () => {
+    const report = {
+      skills: { ratings: { teamwork: 4 as const, leadership: 2 as const }, responsibility: 'kept' },
+      note: 'saved',
+      other: 1,
+    };
+    const confirmed: Record<string, 1 | 2 | 3 | 4 | null | undefined> = { teamwork: 3, leadership: null, communication: 1 };
+    const out = withConfirmed(report, k => confirmed[k], 'from the lane');
+    // teamwork: the optimistic 4 failed, the server holds 3; leadership: the server holds none.
+    assert.deepEqual(out.skills.ratings, { teamwork: 3, communication: 1 });
+    assert.equal(out.note, 'from the lane');
+    assert.equal(out.skills.responsibility, 'kept');
+    assert.equal(out.other, 1);
+    assert.deepEqual(report.skills.ratings, { teamwork: 4, leadership: 2 }, 'the screen keeps its own report');
+    assert.equal(report.note, 'saved');
+  });
+
+  it('keeps the report note when the lane has nothing confirmed', () => {
+    const out = withConfirmed({ skills: { ratings: {} }, note: 'n' }, () => undefined, undefined);
+    assert.equal(out.note, 'n');
+    assert.deepEqual(out.skills.ratings, {});
   });
 });
 

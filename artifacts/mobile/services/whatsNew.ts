@@ -40,6 +40,39 @@ const ALL_ROLES: readonly TourRole[] = ['teacher', 'student', 'parent'];
 /** Newest first. Append above the top entry; never edit an `id` that has shipped. */
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: 'gallery-walk-activity',
+    date: '2026-12-06',
+    roles: ['teacher'],
+    titleKey: 'whatsNewGalleryWalkTitle',
+    bodyKey: 'whatsNewGalleryWalkBody',
+    route: '/ai-tools/activity',
+  },
+  {
+    id: 'press-conference-activity',
+    date: '2026-12-05',
+    roles: ['teacher'],
+    titleKey: 'whatsNewPressConferenceTitle',
+    bodyKey: 'whatsNewPressConferenceBody',
+    route: '/ai-tools/activity',
+  },
+  {
+    id: 'skills-corner',
+    date: '2026-12-05',
+    roles: ['teacher'],
+    titleKey: 'whatsNewSkillsTitle',
+    bodyKey: 'whatsNewSkillsBody',
+    route: '/curriculum/skills',
+  },
+  {
+    id: 'blended-teaching-styles',
+    // The Amman day this merges. Edit it if the merge is on another day; a later day stays hidden until it comes.
+    date: '2026-12-05',
+    roles: ['teacher'],
+    titleKey: 'whatsNewBlendedStylesTitle',
+    bodyKey: 'whatsNewBlendedStylesBody',
+    route: '/ai-tools/lesson-plan',
+  },
+  {
     id: 'think-pair-share-activity',
     date: '2026-12-04',
     roles: ['teacher'],

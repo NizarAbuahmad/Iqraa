@@ -35,6 +35,7 @@ import { sameKind, stemFrame } from '@workspace/math-practice';
 export const ACTIVITY_BLUEPRINT_IDS = [
   'individual', 'group', 'discussion', 'hands-on', 'game', 'warmup',
   'debate', 'role-play', 'presentation', 'peer-teaching', 'think-pair-share',
+  'press-conference', 'gallery-walk',
 ] as const;
 
 export type ActivityBlueprintId = typeof ACTIVITY_BLUEPRINT_IDS[number];
@@ -1551,6 +1552,152 @@ function thinkPairShareEn(ctx: ActivityBlueprintContext): ActivityBlueprint {
 
 // ─── Registry ────────────────────────────────────────────────────────────────
 
+// ─── Press conference ────────────────────────────────────────────────────────
+//
+// Added 2026-12-05. The question-asking format. Not a presentation (the expert
+// never gives a talk: the reporters' questions drive every word they say), not
+// the debate (nobody takes a side) and not peer teaching (the audience is a
+// group of reporters, and what they hand in is a written report, not a solved
+// item). The skill it trains is the one the others do not: asking a question,
+// listening to the answer, and asking again FROM it.
+//
+// | `press-conference` | groups of ~5: two experts, each on a different card, and reporters who write a three-rung question ladder, ask in turn, then write a short news report the expert checks |
+
+function pressConferenceAr(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const [a, b] = teachCards(ctx);
+  const mins = distributeMinutes(ctx.duration, [0.8, 1.4, 3.2, 1.5, 1.1]);
+  return {
+    titleSuffix: 'مؤتمر صحفي',
+    groupSize: 'مجموعات من 5 طلبة: خبيران وثلاثة صحفيين',
+    objective: `أن يطرح الطالب أسئلة تتدرّج من التحقّق إلى الفهم إلى المتابعة، وأن يستمع لإجابة زميله ويبني سؤاله التالي عليها، ثم يكتب خبرًا قصيرًا دقيقًا عن ${ctx.topic}`,
+    materials: [
+      'بطاقتان للخبيرين، على كل بطاقة سؤال من الدرس مع حلّه',
+      'سلّم الأسئلة الثلاثة مكتوبًا على السبورة',
+      'ورقة لكل صحفي: ثلاثة أسئلة، ثم ثلاثة أسطر ملاحظات، ثم الخبر',
+      'مؤقت وقلم «ميكروفون» يمرَّر بين المتحدثين',
+    ],
+    steps: steps([
+      ['الأدوار وسلّم الأسئلة', `قسّم الصف إلى مجموعات من 5: خبيران (أ) و(ب) وثلاثة صحفيين. اكتب سلّم الأسئلة على السبورة:\n(1) سؤال يتحقّق من معلومة: «هل…؟»، «كم…؟»، «ما…؟»\n(2) سؤال يطلب الفهم: «كيف…؟»، «لماذا…؟»\n(3) سؤال متابعة يبدأ من كلام الخبير: «ذكرتَ أنّ… فماذا لو…؟»\nمثّل مع طالب سؤالًا من الدرجة الثالثة ليرى كيف يُبنى على الجواب، لا على ما كتبه الصحفي مسبقًا.\nأعلن مجال كل خبير: الخبير (أ) في «${a.learn}»، والخبير (ب) في «${b.learn}».`],
+      ['الخبيران يستعدّان والصحفيون يكتبون', `الخبير (أ) يدرس بطاقته وحده، والخبير (ب) بطاقته، ويستعدّ كل منهما ليجيب بكلماته لا بقراءة البطاقة. الصحفيون لا يرون البطاقتين: يكتب كل صحفي ثلاثة أسئلة لكل خبير بحسب السلّم (واحد من كل درجة، ويترك مكان المتابعة فارغًا لأنها تُكتب أثناء الاستماع).\n(للمعلم — بطاقة الخبير (أ): ${a.key}. بطاقة الخبير (ب): ${b.key}.)`],
+      ['المؤتمر الصحفي', 'الجولة الأولى: الخبير (أ) أمام صحفيّي مجموعته. يسأل كل صحفي بالتناوب سؤاله من الدرجة (1) ثم (2)، ثم يسأل سؤال متابعة يبدأ من جملة قالها الخبير. يسجّل في ورقته ثلاثة أسطر مما سمع. الجولة الثانية: الخبير (ب) بالطريقة نفسها.\nقواعد معلنة: الخبير يجيب بكلماته ولا يقرأ بطاقته؛ وإن لم يعرف يقول «لا أعرف بعد» ولا يخمّن؛ ولا يُكرَّر سؤال سبق طرحه؛ ولا يجيب الخبير بنعم أو لا فقط.'],
+      ['الخبر', 'يكتب كل صحفي خبرًا من ثلاثة أسطر: عنوان من جملة، وما قاله الخبير مع معلومة واحدة محدّدة، وسؤال بقي بلا جواب. يعطي الخبر لخبيره فيقرأه ويوقّع: «دقيق» أو يصحّح معلومة واحدة بقلم مختلف. وأنت تراجع الأخبار التي صحّحها الخبراء أولًا.'],
+      ['أفضل سؤال متابعة', 'تختار كل مجموعة أفضل سؤال متابعة سمعته، فيقرؤه صاحبه مع الجملة التي بُني عليها. اكتب بعضها على السبورة، واذكر لماذا كان جيدًا: لأنه لا يُسأل إلا بعد سماع الجواب. ثم ثبّت الإجابة الصحيحة للبطاقتين.'],
+    ], mins),
+    teacherTips: [
+      'مهارة هذا النشاط هي سؤال المتابعة. مثّل أنت واحدًا قبل البدء؛ فمن لم يرَ كيف يُبنى السؤال على الجواب يكتب ثلاثة أسئلة مستقلة ويقرؤها.',
+      'ليس عرضًا: الخبير لا يلقي كلمة، بل يجيب عن سؤال واحد كل مرة، وهذا ما يجعله أسهل على الطالب الخجول من العرض الشفهي.',
+      'اختر الخبيرين ممن يفهمون البطاقة، وبدّل الأدوار في الحصة القادمة حتى يمرّ كل طالب بالدورين.',
+      'مراجعة الخبير للخبر تعني أن الخبير يعرف ما قاله، فإن وقّع على خبر فيه خطأ فاسأله عن الجواب الصحيح.',
+    ],
+    differentiation: 'للمتردّدين: بطاقة بدايات أسئلة («كيف…؟»، «لماذا…؟»، «ذكرتَ أنّ…»)، وللخبير بطاقة فيها الخطوة الأولى من الحل مكتوبة. للمتقدمين: سؤال متابعة «متشكّك» يعترض على الجواب أو يطلب مثالًا مضادًّا، وخبر بأربعة أسطر يقارن فيه بين إجابتي الخبيرين.',
+    assessment: 'أوراق الصحفيين: هل في كل ورقة سؤال من كل درجة، وهل يبدأ سؤال المتابعة فعلًا من جملة قالها الخبير؟ والأخبار الموقّعة: دقة المعلومة التي وثّقها الخبير. وإجابات الخبيرين بكلماتهما لا بالقراءة، وتحكم أنت على صحتها بمفتاح البطاقتين.',
+  };
+}
+
+function pressConferenceEn(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const [a, b] = teachCards(ctx);
+  const mins = distributeMinutes(ctx.duration, [0.8, 1.4, 3.2, 1.5, 1.1]);
+  return {
+    titleSuffix: 'Press Conference',
+    groupSize: 'Groups of 5: two experts and three reporters',
+    objective: `Each student asks questions that climb from checking, to understanding, to following up; listens to a classmate’s answer and builds the next question on it; then writes a short, accurate news report on ${ctx.topic}`,
+    materials: [
+      'Two expert cards, each a question from the lesson with its solution',
+      'The three-rung question ladder written on the board',
+      'A sheet per reporter: three questions, then three lines of notes, then the report',
+      'A timer, and a “microphone” pen passed between speakers',
+    ],
+    steps: steps([
+      ['Roles and the question ladder', `Split the class into groups of 5: two experts, (A) and (B), and three reporters. Write the question ladder on the board:\n(1) a question that checks a fact: “Is…?”, “How many…?”, “What is…?”\n(2) a question that asks for understanding: “How…?”, “Why…?”\n(3) a follow-up that starts from what the expert said: “You said… so what if…?”\nAct out a rung-three question with one student so they see it is built on the answer, not on what the reporter wrote beforehand.\nAnnounce each expert’s beat: Expert (A) on “${a.learn}”, Expert (B) on “${b.learn}”.`],
+      ['Experts prepare, reporters write', `Expert (A) studies their card alone, and Expert (B) theirs; each prepares to answer in their own words, not by reading the card. The reporters do not see the cards: each reporter writes three questions for each expert following the ladder (one of each rung, leaving the follow-up blank because it is written while listening).\n(For the teacher — Expert (A)’s card: ${a.key}. Expert (B)’s card: ${b.key}.)`],
+      ['The press conference', 'Round one: Expert (A) faces their group’s reporters. Each reporter in turn asks their rung-1 then rung-2 question, then a follow-up that starts from a sentence the expert said. They note three lines of what they heard. Round two: Expert (B), the same way.\nAnnounced rules: the expert answers in their own words and does not read the card; if they do not know they say “I don’t know yet” and do not guess; a question already asked is not repeated; and the expert does not answer with only yes or no.'],
+      ['The report', 'Each reporter writes a three-line report: a one-sentence headline, what the expert said with one specific fact, and one question that is still unanswered. They hand it to their expert, who reads it and signs “accurate”, or corrects one fact in a different pen. You check the reports the experts corrected first.'],
+      ['The best follow-up', 'Each group picks the best follow-up question it heard, and its asker reads it with the sentence it was built on. Put some on the board and say why they were good: they could only be asked after hearing the answer. Then confirm the correct answer to both cards.'],
+    ], mins),
+    teacherTips: [
+      'The skill here is the follow-up. Model one yourself before starting; a student who has not seen a question built on an answer writes three separate questions and reads them out.',
+      'It is not a presentation: the expert gives no speech but answers one question at a time, which makes it easier than an oral presentation for a shy student.',
+      'Choose experts who understand the card, and swap roles next lesson so everyone does both.',
+      'The expert checking the report means the expert knows what they said; if they sign a report with a mistake in it, ask them the correct answer.',
+    ],
+    differentiation: 'Support: a card of question starters (“How…?”, “Why…?”, “You said…”), and for the expert a card with the first step of the solution written in. Stretch: a sceptical follow-up that challenges the answer or asks for a counter-example, and a four-line report that compares the two experts’ answers.',
+    assessment: 'The reporters’ sheets: is there a question of every rung, and does the follow-up really start from a sentence the expert said? The signed reports: the accuracy of the fact the expert vouched for. The experts’ answers in their own words rather than read out, which you judge against the key to the two cards.',
+  };
+}
+
+// ─── Gallery walk ────────────────────────────────────────────────────────────
+//
+// Added 2026-12-06. The feedback format. Not peer teaching (nobody teaches a
+// partner one to one and nobody is tested on a fresh item), not the jigsaw
+// (the parts are not pooled) and not the press conference (the audience does
+// not interview an expert). What it trains is the thing none of the others do:
+// reading a classmate's working line by line, saying what is clear and asking
+// what is not, in a form that is specific rather than «أحسنت».
+//
+// | `gallery-walk` | pairs; each pair solves one card on a poster and circles the step they expect others to get wrong; one of the pair hosts it while the other visits another poster and leaves a star (a clear step, and why) and a question (a step they do not see the reason for); then they swap, and each pair fixes one thing |
+
+function galleryWalkAr(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const [a, b] = teachCards(ctx);
+  const mins = distributeMinutes(ctx.duration, [0.8, 1.8, 3.2, 1.3, 0.9]);
+  return {
+    titleSuffix: 'جولة المعرض',
+    groupSize: 'أزواج، لكل زوج ملصق يقف عنده أحدهما ويزور الآخر ملصقًا غيره',
+    objective: `أن يقرأ الطالب حلّ زميله في ${ctx.topic} خطوة خطوة، فيقول أي خطوة واضحة ولماذا، ويسأل عن خطوة لم يفهم سببها، ثم يعدّل حلّه بناءً على ما سمعه`,
+    materials: [
+      'ورقة كبيرة (ملصق) وقلم عريض لكل زوج',
+      'بطاقتان للسؤالين (أ) و(ب) من الدرس',
+      'ورقتان لاصقتان لكل زائر في كل محطة: واحدة لـ«نجمة» وواحدة لـ«سؤال»',
+      'مؤقت، وقلم بلون مختلف لتعديل الملصق في النهاية',
+    ],
+    steps: steps([
+      ['الأزواج والملصقات وقاعدة التعليق', `قسّم الصف أزواجًا، وأعطِ كل زوج ملصقًا وبطاقة، بالتناوب بين (أ) و(ب) حتى يتجاور زوجان مختلفا البطاقة:\nبطاقة (أ): ${a.learn}\nبطاقة (ب): ${b.learn}\nأعلن قاعدة التعليق قبل أي عمل: يترك الزائر ملاحظتين فقط. «نجمة» لخطوة واضحة مع سبب وضوحها. «سؤال» عن خطوة لم يفهم لماذا حدثت. ولا يكتب «صح» أو «خطأ» ولا «أحسنتم» وحدها.`],
+      ['ملصق لكل زوج', `يحلّ كل زوج سؤال بطاقته على الملصق بخط يُقرأ من مترين: كل خطوة في سطر، وبجانبها سبب الخطوة. ثم يضع الزوج دائرة حول الخطوة التي يتوقّع أن يخطئ فيها زملاؤهم، ويعلّق الملصق في محطته.\n(للمعلم — بطاقة (أ): ${a.key}. بطاقة (ب): ${b.key}.) مرّ على الملصقات واسأل أصحاب أي ملصق فيه خطأ سؤالًا لا يعطيهم الجواب.`],
+      ['الجولة', 'جولتان، مدة كل منهما بحسب المؤقت. في الجولة الأولى يبقى أحد الزوج مضيفًا عند ملصقه، ويذهب الآخر إلى ملصق زوج غير زوجه. يقرأ الزائر الحل سطرًا سطرًا ويترك نجمة وسؤالًا، ويقول السؤال بصوته. لا يشرح المضيف إلا إذا سُئل، ولا يغيّر الملصق أثناء الزيارة، وإن لم يعرف جوابًا يقول «لا أعرف بعد» ويسجّل السؤال. في الجولة الثانية يتبادل الزوجان الدورين وتنتقل الزيارة إلى ملصق ثالث.'],
+      ['العودة إلى ملصقنا', 'يعود الزوجان إلى ملصقهما فيقرآن الملاحظات معًا ويفرزانها: سؤال أجبنا عنه، وسؤال كشف خطأً عندنا. يعدّل الزوج ملصقه في خطوة واحدة على الأقل بقلم بلون مختلف، ويكتب جملة: «غيّرنا… لأنّ زميلنا سأل…».'],
+      ['سؤال المعرض', 'اجمع الأسئلة وانظر أيّها تكرّر. اقرأ بصوت عالٍ السؤال الأكثر تكرارًا ودع صاحب الملصق يجيب. ثم اذكر الإجابة الصحيحة للبطاقتين، وبيّن أي نجمة كانت محددة وأيّها كانت عامة.'],
+    ], mins),
+    teacherTips: [
+      'قاعدة «نجمة بسبب وسؤال عن سبب» هي النشاط كله: نجمة بلا سبب هي «أحسنت»، وسؤال عن شيء لا يخص الحل لا يفيد صاحب الملصق. اكتب مثالًا لكل منهما على السبورة قبل البدء.',
+      'الدائرة حول الخطوة المتوقّع خطؤها تجعل صاحب الملصق يفكّر في أخطاء غيره قبل أن يُسأل، وتعطي الزائر مكانًا يبدأ منه.',
+      'اجعل المضيف صامتًا ما لم يُسأل؛ المضيف الذي يشرح كل شيء يمنع الزائر من أن يقرأ الحل.',
+      'لا تصحّح الملصقات أثناء الجولة: الخطأ الذي يكتشفه زميل أقوى أثرًا مما تقوله أنت، وأنت تعلّق في النهاية.',
+    ],
+    differentiation: 'للمتردّدين: بطاقة بدايات (نجمة: «الخطوة … واضحة لأنّ…»، سؤال: «لماذا … في الخطوة …؟»)، وسؤال مقروء بصوت المعلم إن لزم. للمتقدمين: ملصق بسؤال واحد، ويضيف الزائر ملاحظة ثالثة: طريقة أخرى للحل، أو حالة قد لا يصحّ فيها الحل.',
+    assessment: 'الملصقات بعد التعديل: هل خطوة واحدة على الأقل تغيّرت بسبب سؤال، وهل جملة «غيّرنا…» تذكر السؤال؟ والملاحظات اللاصقة: هل لكل نجمة سبب، وهل كل سؤال عن خطوة محددة؟ وصحة حلّ كل ملصق تحكم عليها أنت بمفتاح البطاقتين.',
+  };
+}
+
+function galleryWalkEn(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const [a, b] = teachCards(ctx);
+  const mins = distributeMinutes(ctx.duration, [0.8, 1.8, 3.2, 1.3, 0.9]);
+  return {
+    titleSuffix: 'Gallery Walk',
+    groupSize: 'Pairs, each with a poster that one of them hosts while the other visits someone else’s',
+    objective: `Each student reads a classmate’s working on ${ctx.topic} line by line, says which step is clear and why, asks about a step whose reason they cannot see, and then changes their own working in response`,
+    materials: [
+      'A large sheet (poster) and a thick marker per pair',
+      'Cards for questions (A) and (B) from the lesson',
+      'Two sticky notes per visitor at each station: one for a “star” and one for a “question”',
+      'A timer, and a pen of another colour for changing the poster at the end',
+    ],
+    steps: steps([
+      ['Pairs, posters and the comment rule', `Split the class into pairs and give each pair a poster and a card, alternating (A) and (B) so that two pairs with different cards sit next to each other:\nCard (A): ${a.learn}\nCard (B): ${b.learn}\nAnnounce the comment rule before any work: a visitor leaves exactly two notes. A “star” for a clear step, with the reason it is clear. A “question” about a step whose reason they cannot see. No “right” or “wrong”, and no “well done” on its own.`],
+      ['A poster per pair', `Each pair solves its card on the poster in writing readable from two metres: one step per line with the reason for the step beside it. Then the pair circles the step they expect classmates to get wrong, and hangs the poster at its station.\n(For the teacher — Card (A): ${a.key}. Card (B): ${b.key}.) Walk past the posters and ask the authors of any poster with a mistake a question that does not give the answer away.`],
+      ['The walk', 'Two rounds, each as long as the timer says. In round one one of each pair stays as host at their poster and the other goes to the poster of a different pair. The visitor reads the working line by line, leaves a star and a question, and says the question aloud. The host explains only when asked, does not change the poster during the visit, and if they cannot answer says “I don’t know yet” and notes the question. In round two the pair swap roles and the visit moves to a third poster.'],
+      ['Back at our poster', 'Each pair returns to its poster, reads the notes together and sorts them: a question we answered, and a question that exposed a mistake of ours. The pair changes at least one step on the poster in a pen of another colour and writes one sentence: “We changed… because our classmate asked…”.'],
+      ['The question of the exhibition', 'Gather the questions and see which came up most. Read the most repeated one aloud and let the poster’s authors answer it. Then give the correct answer to both cards and point out which stars were specific and which were general.'],
+    ], mins),
+    teacherTips: [
+      'The rule “a star with a reason and a question about a reason” is the whole activity: a star with no reason is “well done”, and a question about something that is not in the working helps nobody. Write an example of each on the board before you start.',
+      'The circle round the step they expect to be got wrong makes the authors think about others’ mistakes before being asked, and gives the visitor somewhere to start.',
+      'Keep the host silent unless asked; a host who explains everything stops the visitor reading the working.',
+      'Do not correct posters during the walk: a mistake a classmate finds hits harder than one you point out, and you comment at the end.',
+    ],
+    differentiation: 'Support: a card of starters (star: “Step … is clear because…”, question: “Why … in step …?”), and the question read aloud by you if needed. Stretch: a poster for one question only, and the visitor adds a third note: another way to solve it, or a case where the working might not hold.',
+    assessment: 'The posters after the change: has at least one step changed because of a question, and does the “We changed…” sentence name the question? The sticky notes: does every star have a reason and every question name a specific step? Whether each poster’s working is right you judge against the key to the two cards.',
+  };
+}
+
 const BUILDERS: Record<ActivityBlueprintId, Record<Lang, (ctx: ActivityBlueprintContext) => ActivityBlueprint>> = {
   individual: { ar: individualAr, en: individualEn },
   group: { ar: groupAr, en: groupEn },
@@ -1563,6 +1710,8 @@ const BUILDERS: Record<ActivityBlueprintId, Record<Lang, (ctx: ActivityBlueprint
   presentation: { ar: presentationAr, en: presentationEn },
   'peer-teaching': { ar: peerTeachingAr, en: peerTeachingEn },
   'think-pair-share': { ar: thinkPairShareAr, en: thinkPairShareEn },
+  'press-conference': { ar: pressConferenceAr, en: pressConferenceEn },
+  'gallery-walk': { ar: galleryWalkAr, en: galleryWalkEn },
 };
 
 export function isActivityBlueprintId(value: unknown): value is ActivityBlueprintId {
