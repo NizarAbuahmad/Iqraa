@@ -14,7 +14,9 @@ import {
   startTour,
   stepBack,
   stepForward,
+  managerStepsFor,
   stepsFor,
+  type TourKind,
   type TourLayout,
   type TourRole,
   type TourState,
@@ -89,6 +91,7 @@ export function isReplayPending(): boolean {
  * and a tour with nothing left to point at is not started.
  */
 export function beginTour(opts: {
+  kind?: TourKind;
   role: TourRole;
   layout: TourLayout;
   source: 'auto' | 'replay';
@@ -96,14 +99,18 @@ export function beginTour(opts: {
 }): void {
   clearReplayRequest();
   if (current) return;
-  const all = stepsFor(opts.role, opts.layout);
+  const all = opts.kind === 'manager' ? managerStepsFor() : stepsFor(opts.role, opts.layout);
   const { isAvailable } = opts;
   const steps = isAvailable ? all.filter(s => s.targetId === null || isAvailable(s.targetId)) : all;
   if (isAvailable && !steps.some(s => s.targetId !== null)) return;
-  const state = startTour(steps);
+  const state = startTour(steps, opts.kind ?? 'home');
   if (!state) return;
   lastShown = null;
-  track(opts.source === 'auto' ? 'tour_started' : 'tour_replayed', { role: opts.role, layout: opts.layout });
+  track(opts.source === 'auto' ? 'tour_started' : 'tour_replayed', {
+    role: opts.role,
+    layout: opts.layout,
+    ...(opts.kind === 'manager' ? { kind: 'manager' } : {}),
+  });
   set(state);
 }
 
