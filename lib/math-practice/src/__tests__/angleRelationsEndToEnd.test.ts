@@ -28,7 +28,7 @@ function draws(type: QType, lang: 'ar' | 'en', kb: KBLesson | null = null): Prac
   const out: PracticeWQ[] = [];
   for (let i = 0; i < DRAWS; i++) {
     const topic = kb ? 'درس الزوايا' : LESSON;
-    const r = takeElementaryMath(type, topic, kb, 7, TIERS[i % 3]!, lang, 1, new Set());
+    const r = takeElementaryMath(type, topic, kb, 7, TIERS[i % 3]!, lang, 1, new Set(), { figures: true });
     assert.ok(r, `${type}/${lang}: the lesson must be served`);
     out.push(r);
   }
@@ -60,7 +60,7 @@ function check(type: QType, lang: 'ar' | 'en', r: PracticeWQ) {
   }
 }
 
-describe('«العلاقات بين الزوايا» grade 7, through takeElementaryMath', () => {
+describe('«العلاقات بين الزوايا» grade 7, through takeElementaryMath with figures on', () => {
   for (const lang of ['ar', 'en'] as const) {
     for (const type of TYPES) {
       it(`${type} (${lang}): a good share carries a figure that passes the gate and matches its key`, () => {
@@ -91,6 +91,23 @@ describe('«العلاقات بين الزوايا» grade 7, through takeElemen
   });
 
   it('the Grade 10 bank path does not serve this lesson, so no figure can arrive by another route unforwarded', () => {
-    assert.equal(takeConcreteMath('multiple_choice', LESSON, null, 'easy', 'ar', 1, new Set()), null);
+    assert.equal(takeConcreteMath('multiple_choice', LESSON, null, 'easy', 'ar', 1, new Set(), true, { figures: true }), null);
   });
+});
+
+describe('«العلاقات بين الزوايا» grade 7: figures are opt-in', () => {
+  // Most callers rebuild a question from text/options/answer and drop `visual`; a stem that says
+  // «في الشكل المجاور» with no figure is unanswerable. Until a caller asks for figures, it gets none.
+  for (const lang of ['ar', 'en'] as const) {
+    for (const type of TYPES) {
+      it(`${type} (${lang}): with no options argument no result carries a figure or points at one`, () => {
+        for (let i = 0; i < DRAWS; i++) {
+          const r = takeElementaryMath(type, LESSON, null, 7, TIERS[i % 3]!, lang, 1, new Set());
+          assert.ok(r, 'served');
+          assert.ok(!('visual' in r), `visual on a default draw: ${r.text}`);
+          assert.doesNotMatch(r.text, /الشكل المجاور|in the figure/i, r.text);
+        }
+      });
+    }
+  }
 });

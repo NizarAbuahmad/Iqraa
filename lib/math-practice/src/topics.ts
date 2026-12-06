@@ -2731,7 +2731,7 @@ const figureKey = (d: Draft): string => (d.visual ? `|${JSON.stringify(d.visual)
  * numbers from the lesson's range and mostly ignored `diff`, so an easy and a
  * hard paper drew the same questions (Grade 1–4 sweep, 2026-11-13).
  */
-export function makeTopicItem(topic: Topic, grade: number, diff: DiffTier, used: Set<string>, rng: Rng = Math.random, opts: { word?: boolean } = {}): ConcreteItem {
+export function makeTopicItem(topic: Topic, grade: number, diff: DiffTier, used: Set<string>, rng: Rng = Math.random, opts: { word?: boolean; figures?: boolean } = {}): ConcreteItem {
   const served = servedFrames(used);
   let d: Draft | null = null;
   let best: Draft | null = null;
@@ -2745,7 +2745,7 @@ export function makeTopicItem(topic: Topic, grade: number, diff: DiffTier, used:
   // `EARLY_CHOICE`, so a later item of a paper is chosen by difficulty too.
   const enough = () => fresh >= draws && (!byDifficulty || least.length >= EARLY_CHOICE);
   for (let attempt = 0; attempt < 6 * draws && !enough(); attempt++) {
-    d = topic.make({ rng, diff, grade, ...(opts.word ? { word: true } : {}) });
+    d = topic.make({ rng, diff, grade, ...(opts.word ? { word: true } : {}), ...(opts.figures ? { figures: true } : {}) });
     if (used.has(`stem:${d.ar}${figureKey(d)}`)) continue;
     fresh += 1;
     const n = spreadScore(stemFrame(d.ar), served);

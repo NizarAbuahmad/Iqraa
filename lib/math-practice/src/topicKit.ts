@@ -9,7 +9,12 @@ import { gcd, int, type Rng } from './arith.ts';
 export { gcd, int, type Rng };
 
 /** `word`: a word-problem slot is asking — a generator that writes stories returns one. */
-export interface Ctx { rng: Rng; diff: DiffTier; grade: number; word?: boolean }
+/**
+ * `figures`: the caller can show a drawing, so a generator may return a draft with a `visual`. Absent
+ * means false: most callers rebuild a question from its text and options and drop the drawing, and a
+ * stem that says «في الشكل المجاور» with no figure is unanswerable.
+ */
+export interface Ctx { rng: Rng; diff: DiffTier; grade: number; word?: boolean; figures?: boolean }
 /** `word`: the stem is a real story, so it can fill a word-problem slot as it is. */
 export interface Draft { eq: string; answer: string; wrongs: string[]; ar: string; en: string; word?: boolean; /** A drawing the question is about; the stem says «في الشكل المجاور» and the numbers live in it. */ visual?: Figure }
 export interface Topic {

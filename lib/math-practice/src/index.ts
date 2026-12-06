@@ -798,6 +798,15 @@ function takeFromBank(
 }
 
 /**
+ * Options for the take* paths that reach a lesson's own generator.
+ *
+ * `figures`: the caller draws `PracticeWQ.visual` next to the question, so a generator may return a
+ * figure-bearing item (stem «في الشكل المجاور…», numbers in the drawing). Off unless asked: a caller that
+ * rebuilds a question from `text`/`options`/`answer` would print that stem with no figure.
+ */
+export interface MathItemOptions { figures?: boolean }
+
+/**
  * Take one unused concrete math item for this session.
  * Prefers matching family + difficulty; falls back within family then to algebra.
  */
@@ -821,11 +830,13 @@ export function takeConcreteMath(
   session?: Set<string>,
   /** See `takeFromBank` — false for the worksheet path, true everywhere else. */
   allowRepeat: boolean = true,
+  /** See `MathItemOptions`. */
+  opts: MathItemOptions = {},
 ): PracticeWQ | null {
   // The thin Grade 10 lessons are served by their own generator, ahead of the
   // family they share with a sibling lesson (`G10_LESSON_FIRST`). A generator
   // never runs dry, so `allowRepeat` has nothing to decide for them.
-  const own = takeG10LessonMath(type, topic, kb, diff, lang, points, session);
+  const own = takeG10LessonMath(type, topic, kb, diff, lang, points, session, opts);
   if (own) return own;
   const family = matchMathFamily(topic, kb);
   if (!family) return null;
@@ -857,10 +868,11 @@ export function takeG10LessonMath(
   lang: Lang,
   points: number,
   session?: Set<string>,
+  opts: MathItemOptions = {},
 ): PracticeWQ | null {
   const gen = g10LessonFirst(topic, kb);
   if (!gen) return null;
-  return { ...formatItem(makeTopicItem(gen, 10, diff, session ?? usedIds), lang, type), points };
+  return { ...formatItem(makeTopicItem(gen, 10, diff, session ?? usedIds, Math.random, opts.figures ? { figures: true } : {}), lang, type), points };
 }
 
 /**
@@ -879,6 +891,7 @@ export function takeElementaryMath(
   lang: Lang,
   points: number,
   session?: Set<string>,
+  opts: MathItemOptions = {},
 ): PracticeWQ | null {
   const title = lessonTitleBlob(topic, kb);
   // A lesson with a generator of its own gets it before the grade's generic
@@ -897,7 +910,7 @@ export function takeElementaryMath(
   // A word-problem slot asks the generator for a story (`Ctx.word`); one that
   // writes them returns one, rather than a bare «60 + ___ = 80» with «اكتب الحل
   // موضّحًا الخطوات» under it. Generators without stories ignore the flag.
-  const item = makeTopicItem(gen, grade, diff, session ?? usedIds, Math.random, { word: type === 'word_problem' });
+  const item = makeTopicItem(gen, grade, diff, session ?? usedIds, Math.random, { word: type === 'word_problem', ...(opts.figures ? { figures: true } : {}) });
   return { ...formatItem(item, lang, type), points };
 }
 

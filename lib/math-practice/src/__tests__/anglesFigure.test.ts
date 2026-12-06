@@ -48,7 +48,7 @@ describe('anglesFigureDraft', () => {
     }
   });
 
-  it('the answer is never among the numbers printed in the figure’s givens, and never a wrong option', () => {
+  it('no wrong option equals the answer, and the options are distinct', () => {
     for (const d of drafts) {
       assert.ok(!d.wrongs.includes(d.answer), d.ar);
       assert.equal(new Set(d.wrongs).size, d.wrongs.length, d.ar);

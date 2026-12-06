@@ -13,7 +13,7 @@ import { anglesFigureDraft } from './anglesFigure.ts';
 import { gcd, int, nz, pick, sfrac, signed, tamyiz, tier, wrongsFrom, type Draft, type Rng, type Topic } from './topicKit.ts';
 
 type D = 'easy' | 'medium' | 'hard';
-type Gen = (c: { rng: Rng; diff: D; grade: number }) => Draft;
+type Gen = (c: { rng: Rng; diff: D; grade: number; figures?: boolean }) => Draft;
 const T = (id: string, match: RegExp, grades: [number, number], make: Gen): Topic => ({ id, match, grades, make });
 
 const shuffle = <X,>(rng: Rng, xs: X[]) => {
@@ -706,9 +706,10 @@ const symmetry = T('symmetry_lines', /^التماثل$/, [4, 4], ({ rng }) => {
   return { eq: ar, answer: String(k), wrongs: pos(k, [k + 1, k - 1, 2 * k, k + 2, 4]), ar: `كم محور تماثل في ${ar}؟`, en: `How many lines of symmetry does a ${en} have?` };
 });
 
-const complement = T('angle_relations', /^العلاقات بين الزوايا$/, [7, 7], ({ rng, diff }) => {
-  // Half the draws are about a figure: the givens are in the drawing and the unknown is a letter on it.
-  if (rng() < (diff === 'easy' ? 0.4 : 0.5)) return anglesFigureDraft(rng, diff);
+const complement = T('angle_relations', /^العلاقات بين الزوايا$/, [7, 7], ({ rng, diff, figures }) => {
+  // For a caller that can show one, about half the draws are about a figure: the givens are in the drawing and
+  // the unknown is a letter on it. Off by default, and `rng` is not touched then, so a default draw is what it was.
+  if (figures && rng() < (diff === 'easy' ? 0.4 : 0.5)) return anglesFigureDraft(rng, diff);
   // 0–2 the other angle of a pair, 3–4 x from a pair in x; 5 the larger of a pair from the difference between them, 6 the supplement of a complement (two steps).
   const k = pick(rng, diff === 'easy' ? [0, 1, 2, 5, 6] : [0, 1, 2, 3, 4, 5, 6]);
   if (k === 5) {
@@ -727,7 +728,7 @@ const complement = T('angle_relations', /^العلاقات بين الزوايا
   const c1 = int(rng, 1, 15), total = k === 3 ? 90 : 180;
   // (p x + c1) + (q x + c2) = total, c2 chosen so x is the solution
   const c2 = total - (p + q) * x - c1;
-  if (c2 <= 0) return complement.make({ rng, diff, grade: 7 });
+  if (c2 <= 0) return complement.make({ rng, diff, grade: 7, ...(figures ? { figures: true } : {}) });
   const kind = k === 3 ? ['متتامتين', 'complementary'] : ['متكاملتين', 'supplementary'];
   const A = `${p === 1 ? '' : p}x + ${c1}`, B = `${q === 1 ? '' : q}x + ${c2}`;
   return { eq: `${A}, ${B}`, answer: String(x), wrongs: pos(x, [total - c1 - c2, x + 5, x - 5, Math.round(total / (p + q))]), ar: `قياسا زاويتين ${kind[0]} هما (${A})° و (${B})°. ما قيمة x؟`, en: `Two ${kind[1]} angles measure (${A})° and (${B})°. What is x?` };
