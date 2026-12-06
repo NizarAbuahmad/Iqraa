@@ -48,12 +48,28 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     route: '/ai-tools/activity',
   },
   {
+    id: 'answer-diagnosis',
+    date: '2026-12-06',
+    roles: ['teacher'],
+    titleKey: 'whatsNewDiagnoseTitle',
+    bodyKey: 'whatsNewDiagnoseBody',
+    route: '/evaluations',
+  },
+  {
     id: 'fishbowl-activity',
     date: '2026-12-06',
     roles: ['teacher'],
     titleKey: 'whatsNewFishbowlTitle',
     bodyKey: 'whatsNewFishbowlBody',
     route: '/ai-tools/activity',
+  },
+  {
+    id: 'whiteboard-graph',
+    date: '2026-12-06',
+    roles: ['teacher'],
+    titleKey: 'whatsNewBoardGraphTitle',
+    bodyKey: 'whatsNewBoardGraphBody',
+    route: '/ai-tools/whiteboard',
   },
   {
     id: 'whiteboard-select',

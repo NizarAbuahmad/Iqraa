@@ -112,10 +112,19 @@ import {
   assertLiveModeEnabled,
   assertUserQuotaAvailable,
   getGenerationModel,
+  getPricing,
   isAiLiveModeOn,
   recordUsage,
 } from "../lib/aiBudget.ts";
 import { extractJSON } from "../lib/generationShape.ts";
+import { DIAGNOSE_KIND, createDiagnoseSpendGate, isDiagnoseEnabled } from "../lib/diagnoseBudget.ts";
+import { DIAGNOSE_PROMPT_VERSION } from "../lib/diagnosePrompts.ts";
+import { estimateCostUsd } from "../lib/siteAskBudget.ts";
+import { tallyClass } from "../modules/assessment/distractors";
+import { loadDistractorSource } from "../modules/assessment/distractorData";
+import { createDiagnoseCache, diagnoseObjective } from "../modules/assessment/diagnose";
+import { diagnoseReply } from "../modules/assessment/diagnoseReply";
+import { safeDistractors } from "../modules/assessment/distractorSafe";
 import { groundingForObjectives } from "../lib/grounding.ts";
 import { claimGeneration, releaseBeforeResponding } from "../lib/generationClaim.ts";
 import { completeAi } from "../lib/aiComplete.ts";
@@ -2752,6 +2761,16 @@ router.get("/evaluations/:id/insights", async (req: AuthenticatedRequest, res) =
       };
     });
 
+    // The free half of answer diagnosis: counts only, no model. `aiAvailable`
+    // lets the screen offer the button only where pressing it can work.
+    // Guarded on its own: a failure here must not turn the insights into a 500.
+    const distractors = await safeDistractors(
+      evaluation.id,
+      loadDistractorSource,
+      () => isDiagnoseEnabled() && isAiLiveModeOn(),
+      (fields, msg) => logger.error(fields, msg),
+    );
+
     res.json({
       insights: {
         ...insights,
@@ -2773,10 +2792,101 @@ router.get("/evaluations/:id/insights", async (req: AuthenticatedRequest, res) =
         subjectId: evaluation.subjectId,
         bookId: evaluation.bookId,
       },
+      distractors,
     });
   } catch (err) {
     logger.error({ err }, "class insights failed");
     res.status(500).json({ error: "Failed to load class insights" });
+  }
+});
+
+const diagnoseCache = createDiagnoseCache();
+const diagnoseGate = createDiagnoseSpendGate();
+
+/**
+ * Why did the class choose that wrong answer, and how could it be reteached?
+ *
+ * One objective, on a teacher's tap. The counts come from code (the same tally
+ * the insights route returns) and are never taken from the model; the model
+ * only explains the pattern. With the flag off, live AI off, a daily cap
+ * reached, a small class or no pattern, nothing is sent to a model and the
+ * answer says why. The reply never carries mock text.
+ *
+ * Teacher-only like everything under /evaluations (router.use above), and
+ * owned-or-404.
+ */
+router.post("/evaluations/:id/diagnose", async (req: AuthenticatedRequest, res) => {
+  try {
+    const evaluation = await ownedEvaluation(req.params["id"] as string, req.user!.id);
+    if (!evaluation) {
+      res.status(404).json({ error: "Evaluation not found" });
+      return;
+    }
+    const objectiveId = trimmed(req.body?.objectiveId);
+    if (!objectiveId) {
+      res.status(400).json({ error: "objectiveId is required" });
+      return;
+    }
+    const lang = req.body?.lang === "en" ? "en" : "ar";
+
+    const source = await loadDistractorSource(evaluation.id);
+    if (!source.questions.some(q => q.objectiveId === objectiveId)) {
+      res.status(404).json({ error: "Objective not in this evaluation" });
+      return;
+    }
+    const tally = tallyClass(source.questions, source.answers, source.classPapers);
+    const found = resolveObjectiveIds([objectiveId]).found[0];
+
+    const result = await diagnoseObjective(
+      {
+        evaluationId: evaluation.id,
+        objectiveId,
+        lang,
+        objectiveTitle:
+          (lang === "en"
+            ? found?.description || found?.descriptionAr
+            : found?.descriptionAr || found?.description) || "",
+        gradeId: evaluation.gradeId,
+        subjectId: evaluation.subjectId,
+        tally,
+      },
+      {
+        enabled: isDiagnoseEnabled,
+        liveOn: isAiLiveModeOn,
+        capOpen: () => diagnoseGate.isOpen(),
+        cache: diagnoseCache,
+        complete: async messages => {
+          assertBudgetAvailable();
+          await assertUserQuotaAvailable(req.user!.id);
+          const startedAt = Date.now();
+          const completion = await completeAi({
+            model: getGenerationModel(),
+            maxTokens: 2500,
+            messages: [
+              { role: "system", content: messages.system },
+              { role: "user", content: messages.user },
+            ],
+          });
+          recordUsage(completion.usage, completion.model, {
+            kind: DIAGNOSE_KIND,
+            promptVersion: DIAGNOSE_PROMPT_VERSION,
+            userId: req.user!.id,
+            durationMs: Date.now() - startedAt,
+          });
+          diagnoseGate.add(estimateCostUsd(completion.usage, getPricing(completion.model)));
+          return { text: completion.text, model: completion.model };
+        },
+      },
+    );
+
+    // The result's `cause` is for the log only; `diagnoseReply` builds the
+    // body field by field and the result is never spread into it.
+    const reply = diagnoseReply(result);
+    if (reply.logCause !== undefined) logger.error({ err: reply.logCause }, "diagnose failed");
+    res.status(reply.httpStatus).json(reply.body);
+  } catch (err) {
+    logger.error({ err }, "diagnose failed");
+    res.status(500).json({ error: "Failed to diagnose" });
   }
 });
 
