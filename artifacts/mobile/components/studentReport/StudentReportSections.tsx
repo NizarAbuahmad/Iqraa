@@ -273,7 +273,7 @@ export function StudentReportSections({
               }}
               style={[
                 styles.chip,
-                { borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primary : 'transparent' },
+                { borderColor: on ? colors.primary : colors.controlBorder, backgroundColor: on ? colors.primary : 'transparent' },
               ]}
             >
               <Text

@@ -94,7 +94,7 @@ export function MathFormulaSheet() {
                 styles.chip,
                 {
                   backgroundColor: selected ? colors.primary : colors.card,
-                  borderColor: selected ? colors.primary : colors.border,
+                  borderColor: selected ? colors.primary : colors.controlBorder,
                   opacity: pressed ? 0.8 : 1,
                 },
               ]}

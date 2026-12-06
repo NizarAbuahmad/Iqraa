@@ -256,7 +256,7 @@ export default function FaqScreen() {
               {
                 flexDirection: rowDir,
                 backgroundColor: colors.card,
-                borderColor: focused ? colors.primary : colors.border,
+                borderColor: focused ? colors.primary : colors.controlBorder,
               },
             ]}
           >
@@ -343,7 +343,7 @@ export default function FaqScreen() {
                     {
                       flexDirection: rowDir,
                       backgroundColor: selected ? colors.primary : colors.card,
-                      borderColor: selected ? colors.primary : colors.border,
+                      borderColor: selected ? colors.primary : colors.controlBorder,
                       opacity: pressed ? 0.75 : 1,
                     },
                   ]}

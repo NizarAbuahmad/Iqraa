@@ -794,7 +794,7 @@ export default function ClassDetailScreen() {
               paddingVertical: 6,
               borderRadius: 16,
               borderWidth: 1.5,
-              borderColor: active ? ACCENT : colors.border,
+              borderColor: active ? ACCENT : colors.controlBorder,
               backgroundColor: active ? ACCENT + '16' : colors.card,
             }}
           >
@@ -1408,7 +1408,7 @@ export default function ClassDetailScreen() {
                           paddingVertical: 7,
                           borderRadius: 18,
                           borderWidth: 1.5,
-                          borderColor: active ? ACCENT : colors.border,
+                          borderColor: active ? ACCENT : colors.controlBorder,
                           backgroundColor: active ? palette.selected : colors.card,
                         }}
                       >
