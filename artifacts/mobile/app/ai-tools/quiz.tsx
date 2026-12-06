@@ -47,6 +47,7 @@ import { readIndexParam } from '@/services/materialParams';
 import { GroundingNotice } from '@/components/ui/GroundingNotice';
 import { BookFiguresPanel } from '@/components/ui/BookFiguresPanel';
 import { EditableText } from '@/components/ui/Editable';
+import { DrawnFigure } from '@/components/ui/QuestionVisual';
 import { confirm } from '@/services/confirm';
 import {
   applyOptionEdit,
@@ -484,6 +485,10 @@ export default function QuizScreen() {
         // Last: the wide scope's digest replaces the lesson-derived context, and
         // its explicit-undefined lessonId / unitId clear the single-lesson fields.
         ...(wide ? wide.fields : {}),
+        // This screen draws and stores a question's `visual` (and an edit drops it), so it asks for
+        // figure questions. Not in `buildQuizRequest`: `scripts/pregenerate.ts` shares that and
+        // renders nothing.
+        figures: true,
       }, { signal: controller.signal });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       // Options are lettered by the renderer, once, in the display language.
@@ -953,6 +958,8 @@ export default function QuizScreen() {
                     edited={editedQuestions.has(q.id)}
                   />
                 </View>
+
+                {q.visual ? <DrawnFigure figure={q.visual} lang={outLang === 'en' ? 'en' : 'ar'} /> : null}
 
                 {q.options?.map((opt, oi) => {
                   const marker = optionMarkerState(showAnswers, opt, q.correctAnswer);

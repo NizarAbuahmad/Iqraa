@@ -432,8 +432,10 @@ test('homework still shares the screen: the concept, title, subtitle and button 
   assert.match(worksheetCode, /subtitle=\{isHomework \? t\('homeworkSubtitle'\) : t\('worksheetSubtitle'\)\}/);
   assert.match(worksheetCode, /t\(isHomework \? 'genHomeworkBtn' : 'createWorksheetBtn'\)/);
   assert.match(worksheetCode, /t\(isHomework \? 'genPreviewHomeworkNote' : 'genPreviewWorksheetNote'\)/);
-  assert.match(worksheetCode, /generateHomework\(req/);
-  assert.match(worksheetCode, /generateWorksheet\(req/);
+  // Homework rebuilds a question from its text, options and answer, so it is never asked for figures;
+  // the worksheet draws and stores a question's `visual`, so it is.
+  assert.match(worksheetCode, /generateHomework\(req,/);
+  assert.match(worksheetCode, /generateWorksheet\(\{ \.\.\.req, figures: true \}/);
 });
 
 test('the worksheet wears its concept colour (the homework its own), and not the global palette, in the form', () => {

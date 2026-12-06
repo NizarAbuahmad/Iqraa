@@ -20,6 +20,7 @@ import type {
 } from './ai/AIService.ts';
 import type { AttemptResult, CompetencyKey, LevelKey } from './evaluations.ts';
 import { displayObjective } from './objectiveDisplay.ts';
+import { figureAltText, resolveFigure } from '@workspace/figure';
 
 export function formatLessonPlanText(
   plan: LessonPlanOutput,
@@ -121,6 +122,8 @@ export function formatWorksheetText(
       lines.push(`\n${qNum}. ${q.text} (${isAr ? arCountPhrase(q.points, 'نقطة', 'نقطتان', 'نقاط') : `${q.points} pts`})`);
       // Text cannot carry the picture; say which figure, so it can be found.
       if (q.figure) lines.push(`   [${isAr ? 'الشكل' : 'Figure'}: ${q.figure.caption}]`);
+      const drawn = resolveFigure(q.visual);
+      if (drawn) lines.push(`   [${isAr ? 'رسم' : 'Drawing'}: ${figureAltText(drawn, isAr ? 'ar' : 'en')}]`);
       q.options?.forEach(o => lines.push(`   ○ ${o}`));
       qNum++;
     });
@@ -164,6 +167,8 @@ export function formatQuizText(
 ${block.heading} (${isAr ? arCountPhrase(pts, 'علامة', 'علامتان', 'علامات') : `${pts} marks`})`);
     block.questions.forEach((q, bi) => {
       lines.push(`${block.start + bi + 1}. ${q.text} (${isAr ? arCountPhrase(q.points, 'نقطة', 'نقطتان', 'نقاط') : `${q.points} pts`})`);
+      const drawn = resolveFigure(q.visual);
+      if (drawn) lines.push(`   [${isAr ? 'رسم' : 'Drawing'}: ${figureAltText(drawn, isAr ? 'ar' : 'en')}]`);
       q.options?.forEach((opt, oi) => lines.push(`   ${labelOptionLine(opt, oi, isAr)}`));
     });
   });

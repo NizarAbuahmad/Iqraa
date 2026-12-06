@@ -28,6 +28,7 @@ import { CONCEPTS } from '../constants/icons.ts';
 import { dateLocale } from './dateLabels.ts';
 import { quizBlockPoints, quizBlocks, quizInstructions, quizMarkRows, quizMarksTotal, quizStudentFields, quizTypeLabel } from './quizPaper.ts';
 import { isolateForeignRuns, normalizeExponents } from './mathRender.ts';
+import { figureSvg, resolveFigure } from '@workspace/figure';
 import { esc, escAttr, escLines } from './htmlEscape.ts';
 import { PDF_LOCKUP_WIDTH, brandLockupSvg } from './brandLockup.ts';
 import { labQrSvg } from './labQr.ts';
@@ -215,6 +216,9 @@ function htmlBase(
     .q-fig { margin: 6px 0 4px; text-align: center; break-inside: avoid; }
     .q-fig img { max-width: 75%; max-height: 62mm; object-fit: contain; }
     .q-fig figcaption { font-size: 10.5px; color: #6b7280; margin-top: 3px; }
+    /* A drawing the question carries (an angles figure): inline SVG, scaled to its box. */
+    .q-visual { margin: 8px 0; text-align: center; break-inside: avoid; }
+    .q-visual svg { max-width: 100%; height: auto; }
     /* A numbered blank in a half-solved question, ruled across the card. */
     .q-blank { display: flex; flex-direction: row; gap: 6px; align-items: flex-end; height: 24px; }
     .q-option {
@@ -549,6 +553,15 @@ function questionFigureHTML(figure: WorksheetOutput['sections'][number]['questio
 }
 
 /**
+ * A drawing a question carries, as a standalone SVG: gated again here, because a saved paper is read
+ * directly. The size is a print size; the SVG scales with its box (`.q-visual svg`).
+ */
+export function questionVisualHTML(visual: unknown, isAr: boolean): string {
+  const figure = resolveFigure(visual);
+  return figure ? `<div class="q-visual">${figureSvg(figure, { lang: isAr ? 'ar' : 'en', width: 300, height: 200 })}</div>` : '';
+}
+
+/**
  * A worksheet question's text, its blank lines drawn as full-width lines to
  * write on. «3) __________» is ten underscores — too short for one step of
  * working on paper. The newline on either side of a blank goes with it: the
@@ -609,7 +622,7 @@ export function buildWorksheetHTML(
       const room = fmt || q.options || hasOwnBlanks(text) ? '' : `<div class="q-lines">${ANSWER_RULES.map(() => '<div class="q-rule"></div>').join('')}</div>`;
       const html = `<div class="q-card">`
         + `<div class="q-head"><span class="q-num">${qNum}</span><span class="q-text q-break">${questionBodyHTML(text)}</span></div>`
-        + `${questionFigureHTML(q.figure)}${fmt ? formatBodyHTML(fmt, isAr) : options}${room}`
+        + `${questionFigureHTML(q.figure)}${questionVisualHTML(q.visual, isAr)}${fmt ? formatBodyHTML(fmt, isAr) : options}${room}`
         + `<div class="q-pts">${L(arCountPhrase(q.points, 'نقطة', 'نقطتان', 'نقاط'), `${q.points} pts`)}</div>`
         + `</div>`;
       qNum++;
@@ -748,6 +761,7 @@ export function buildQuizHTML(
         <span class="q-text">${esc(q.text)}</span>
         <span class="q-type">${typeLabel(q.type)}</span>
       </div>
+      ${questionVisualHTML(q.visual, isAr)}
       ${options}${room}
       <div class="q-pts">${L(arCountPhrase(q.points, 'نقطة', 'نقطتان', 'نقاط'), `${q.points} pts`)}</div>
     </div>`;
