@@ -15,12 +15,13 @@
 import React, { useId, useMemo, useState } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
 import Svg, { ClipPath, Circle, Defs, G, Line, Polygon, Polyline, Rect, Text as SvgText } from 'react-native-svg';
-import { figureAltText, layoutFigure, type Figure } from '@workspace/figure';
+import { figureAltText, layoutFigure, type CoordinateFigure, type Figure } from '@workspace/figure';
 import { gridTicks, toPx } from '@workspace/figure/viewport';
 import { PlaneGrid } from '@/components/math/PlaneGrid';
 import { TYPE } from '@/constants/theme';
 import { useColors } from '@/hooks/useColors';
 import { readableOn } from '@/services/readableColor';
+import { DrawingView } from './DrawingView';
 
 const SERIES = ['#2563EB', '#DC2626', '#15803D'];
 const HEIGHT = 240;
@@ -29,7 +30,7 @@ const BORDER = 1;
 /** A wider figure only shrinks the vectors on a desktop (the plane is equal-aspect), so it stops growing here. */
 const MAX_WIDTH = 520;
 
-export function FigureView({ figure, lang }: { figure: Figure; lang: 'ar' | 'en' }) {
+function CoordinateFigureView({ figure, lang }: { figure: CoordinateFigure; lang: 'ar' | 'en' }) {
   const colors = useColors();
   const [width, setWidth] = useState(0);
   // Several figures can share a screen, so the clip id must be unique per instance.
@@ -116,4 +117,9 @@ export function FigureView({ figure, lang }: { figure: Figure; lang: 'ar' | 'en'
       ) : null}
     </View>
   );
+}
+
+/** Draws any `Figure`. Two components rather than an early return inside one, so each one's hooks stay unconditional. */
+export function FigureView({ figure, lang }: { figure: Figure; lang: 'ar' | 'en' }) {
+  return figure.kind === 'angles' ? <DrawingView figure={figure} lang={lang} /> : <CoordinateFigureView figure={figure} lang={lang} />;
 }
