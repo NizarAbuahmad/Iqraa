@@ -2764,5 +2764,6 @@ export function makeTopicItem(topic: Topic, grade: number, diff: DiffTier, used:
     family: 'topic', diff, eq: d!.eq, answer: d!.answer, wrongs,
     promptAr: d!.ar, promptEn: d!.en,
     ...(d!.word ? { kind: 'word' as const, wordAr: d!.ar, wordEn: d!.en } : {}),
+    ...(d!.visual ? { visual: d!.visual } : {}),
   };
 }
