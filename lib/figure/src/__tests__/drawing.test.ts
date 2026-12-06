@@ -13,7 +13,7 @@ const BOXES = [{ w: 480, h: 320 }, { w: 300, h: 200 }, { w: 220, h: 220 }, { w: 
 
 const texts = (d: Drawing) => d.prims.flatMap(p => (p.t === 'text' ? [p] : []));
 const rayLines = (d: Drawing) => d.prims.flatMap(p => (p.t === 'line' ? [[p.a, p.b]] : []));
-const half = (s: string) => Math.max(10, s.replace(/[⁦⁩]/g, '').length * 8 + 4) / 2;
+const half = (s: string) => Math.max(10, s.replace(/[\u2066\u2067\u2069]/g, '').length * 8 + 4) / 2;
 
 describe('layoutAngles', () => {
   for (const [name, fig] of Object.entries(ALL)) {
@@ -67,7 +67,7 @@ describe('layoutAngles', () => {
   });
 
   it('prints an expression as (3x+5)° — x becomes س in Arabic, nothing is evaluated', () => {
-    const ar = texts(layoutAngles(EXPR, { w: 480, h: 320 }, 'ar')).map(t => t.s.replace(/[⁦⁩]/g, ''));
+    const ar = texts(layoutAngles(EXPR, { w: 480, h: 320 }, 'ar')).map(t => t.s.replace(/[\u2066\u2067\u2069]/g, ''));
     assert.ok(ar.includes('(٣س+٥)°'), ar.join('|'));
     const en = texts(layoutAngles(EXPR, { w: 480, h: 320 }, 'en')).map(t => t.s);
     assert.ok(en.includes('(3x+5)°'), en.join('|'));
@@ -82,16 +82,17 @@ describe('layoutAngles', () => {
         const all = texts(layoutAngles(fig, { w: 480, h: 320 }, lang)).map(t => t.s).join(' ');
         for (const s of unknownSpans) {
           if (givenSpans.has(s)) continue; // a vertical pair prints the equal given; that is the question
-          assert.ok(!all.includes(String(s)) && !all.includes(mathText(`${s}`, 'ar').replace(/[⁦⁩]/g, '')), `${lang}: ${s} in «${all}»`);
+          assert.ok(!all.includes(String(s)) && !all.includes(mathText(`${s}`, 'ar').replace(/[\u2066\u2067\u2069]/g, '')), `${lang}: ${s} in «${all}»`);
         }
       }
     }
   });
 
-  it('mathText isolates Arabic digits left-to-right, and leaves English alone', () => {
+  it('mathText isolates digit-only Arabic left-to-right, an expression with س right-to-left, and leaves English alone', () => {
     assert.equal(mathText('50°', 'en'), '50°');
-    assert.equal(mathText('50°', 'ar'), '⁦٥٠°⁩');
-    assert.equal(mathText('(3x+5)°', 'ar'), '⁦(٣س+٥)°⁩');
+    assert.equal(mathText('50°', 'ar'), '\u2066٥٠°\u2069');
+    assert.equal(mathText('(3x+5)°', 'ar'), '\u2067(٣س+٥)°\u2069');
+    assert.equal(mathText('(x+115)°', 'ar'), '\u2067(س+١١٥)°\u2069');
   });
 });
 

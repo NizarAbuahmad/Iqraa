@@ -26,12 +26,14 @@ const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 export function mathText(s: string, lang: 'ar' | 'en'): string {
   if (lang !== 'ar') return s;
   const t = s.replace(/(?<![A-Za-z])x(?![A-Za-z])/g, 'س').replace(/[0-9]/g, d => ARABIC_DIGITS[Number(d)]!);
-  return `⁦${t}⁩`;
+  // A run holding «س» is Arabic text: an RTL isolate mirrors its parentheses and puts «°» at the left end,
+  // so «(٣س+٥)°» reads right to left as written. A digits-only run keeps the LTR isolate.
+  return t.includes('س') ? `\u2067${t}\u2069` : `\u2066${t}\u2069`;
 }
 
 const rad = (d: number) => (d * Math.PI) / 180;
 const f1 = (v: number) => Math.round(v * 10) / 10;
-const widthOf = (s: string) => Math.max(10, s.replace(/[⁦⁩]/g, '').length * 8 + 4);
+const widthOf = (s: string) => Math.max(10, s.replace(/[\u2066\u2067\u2069]/g, '').length * 8 + 4);
 
 type Placed = { c: Pt; w: number };
 
