@@ -8,9 +8,10 @@ import { getMyReviews, type ReviewSummary } from '@/services/school';
  * they never call the endpoint. A refocus refetches quietly and keeps the old list; a
  * failed read keeps what was there (the badge simply does not appear, never a wrong one).
  */
-export function useMyReviews(enabled: boolean): { reviews: ReviewSummary[]; loading: boolean; reload: () => Promise<void> } {
+export function useMyReviews(enabled: boolean): { reviews: ReviewSummary[]; loading: boolean; error: boolean; reload: () => Promise<void> } {
   const [items, setItems] = useState<ReviewSummary[] | null>(null);
   const [loading, setLoading] = useState(enabled);
+  const [error, setError] = useState(false);
   const hasData = useRef(false);
   const alive = useRef(true);
 
@@ -27,13 +28,15 @@ export function useMyReviews(enabled: boolean): { reviews: ReviewSummary[]; load
       if (!alive.current) return;
       hasData.current = true;
       setItems(next.items);
+      setError(false);
     } catch {
-      // keep the old list
+      // Keep the old list; `error` is set only while nothing has loaded yet.
+      if (alive.current && !hasData.current) setError(true);
     } finally {
       if (alive.current) setLoading(false);
     }
   }, [enabled]);
 
   useFocusEffect(useCallback(() => { void reload(); }, [reload]));
-  return { reviews: enabled ? items ?? [] : [], loading, reload };
+  return { reviews: enabled ? items ?? [] : [], loading, error, reload };
 }
