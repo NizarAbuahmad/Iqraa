@@ -15,9 +15,10 @@
 import React, { useId, useMemo, useState } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
 import Svg, { ClipPath, Circle, Defs, G, Line, Polygon, Polyline, Rect, Text as SvgText } from 'react-native-svg';
-import { figureAltText, layoutFigure, type PlaneFigure } from '@workspace/figure';
+import { figureAltText, isEarlyFigure, layoutFigure, type Figure, type FigureMode, type PlaneFigure } from '@workspace/figure';
 import { gridTicks, toPx } from '@workspace/figure/viewport';
 import { PlaneGrid } from '@/components/math/PlaneGrid';
+import { EarlyFigureView } from './EarlyFigureView';
 import { TYPE } from '@/constants/theme';
 import { useColors } from '@/hooks/useColors';
 import { readableOn } from '@/services/readableColor';
@@ -29,7 +30,7 @@ const BORDER = 1;
 /** A wider figure only shrinks the vectors on a desktop (the plane is equal-aspect), so it stops growing here. */
 const MAX_WIDTH = 520;
 
-export function FigureView({ figure, lang }: { figure: PlaneFigure; lang: 'ar' | 'en' }) {
+function PlaneFigureView({ figure, lang }: { figure: PlaneFigure; lang: 'ar' | 'en' }) {
   const colors = useColors();
   const [width, setWidth] = useState(0);
   // Several figures can share a screen, so the clip id must be unique per instance.
@@ -116,4 +117,13 @@ export function FigureView({ figure, lang }: { figure: PlaneFigure; lang: 'ar' |
       ) : null}
     </View>
   );
+}
+
+/**
+ * Any figure. `mode` only matters for the early kinds (number line, ten frame,
+ * hundred chart, fact triangle): the question view blanks what a child is asked
+ * for. Graphs and vectors ignore it.
+ */
+export function FigureView({ figure, lang, mode = 'question' }: { figure: Figure; lang: 'ar' | 'en'; mode?: FigureMode }) {
+  return isEarlyFigure(figure) ? <EarlyFigureView figure={figure} lang={lang} mode={mode} /> : <PlaneFigureView figure={figure} lang={lang} />;
 }

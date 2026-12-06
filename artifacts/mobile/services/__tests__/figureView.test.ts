@@ -72,5 +72,6 @@ test('both exam screens draw a question’s drawing, and the take screen skips t
 test('the student lesson screen draws a card’s drawing', () => {
   const src = read('../../app/curriculum/lesson-explanation.tsx');
   assert.match(src, /import \{ FigureView \} from '@\/components\/ui\/FigureView'/);
-  assert.equal((src.match(/<FigureView figure=\{c\.visual\} lang=\{lang\} \/>/g) ?? []).length, 2);
+  // An explanation shows the worked figure complete: the answer view of an early figure.
+  assert.equal((src.match(/<FigureView figure=\{c\.visual\} lang=\{lang\} mode="answer" \/>/g) ?? []).length, 2);
 });

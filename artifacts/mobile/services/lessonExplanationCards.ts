@@ -9,14 +9,14 @@
  * an empty card; an artifact with nothing usable yields no cards and the
  * screen says so.
  */
-import { resolveFigure, type PlaneFigure } from '@workspace/figure';
+import { resolveFigure, type Figure } from '@workspace/figure';
 import type { ActivitySlide, LessonTeachingOutput } from './ai/AIService.ts';
 import { payloadLines, usableConceptShape } from './slideLayout.ts';
 
 export type ExplanationCard =
   | { kind: 'hook'; text: string }
-  | { kind: 'concept'; title: string; points: string[]; misconception?: string; visual?: PlaneFigure }
-  | { kind: 'example'; problem: string; steps: string[]; answer: string; visual?: PlaneFigure }
+  | { kind: 'concept'; title: string; points: string[]; misconception?: string; visual?: Figure }
+  | { kind: 'example'; problem: string; steps: string[]; answer: string; visual?: Figure }
   | { kind: 'practice'; problem: string; hint?: string; answer?: string };
 
 const clean = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
@@ -65,9 +65,9 @@ export function stripMarker(text: string): string {
 }
 
 /** Cards are built in render with no boundary above them, so a hostile stored value must not throw. */
-function drawing(raw: unknown): { visual: PlaneFigure } | Record<string, never> {
+function drawing(raw: unknown): { visual: Figure } | Record<string, never> {
   try {
-    const visual = resolveFigure(raw);
+    const visual = resolveFigure(raw, { early: 'teaching' });
     return visual ? { visual } : {};
   } catch {
     return {};

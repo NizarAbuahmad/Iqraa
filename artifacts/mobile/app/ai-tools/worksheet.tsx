@@ -62,6 +62,8 @@ import { AiFallbackNotice } from '@/components/ui/AiFallbackNotice';
 import { isolateForeignRuns, prettifySymPy } from '@/services/mathRender';
 import { buildWorksheetHTML, buildWorksheetSlidesHTML, formatWorksheetText } from '@/services/share';
 import { EditableText } from '@/components/ui/Editable';
+import { FigureView } from '@/components/ui/FigureView';
+import { figureMode, questionFigureOf } from '@/services/questionFigure';
 import { MathParagraph } from '@/components/ui/MathParagraph';
 import { optionLetter } from '@/services/optionLabels';
 import { confirm } from '@/services/confirm';
@@ -1240,6 +1242,7 @@ export default function WorksheetScreen() {
                       placeholder={t('editPlaceholder')}
                       edited={editedFlatIndexes.has(flatIndex)}
                     />
+                    {questionFigureOf(q.visual) ? <FigureView figure={questionFigureOf(q.visual)!} lang={outRTL ? 'ar' : 'en'} mode={figureMode({ isKey: showAnswers })} /> : null}
                     {q.figure ? (
                       <Pressable
                         onPress={() => setFigurePickFor({ si, qi: i })}
