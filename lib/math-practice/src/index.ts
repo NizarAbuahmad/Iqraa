@@ -597,7 +597,14 @@ export function itemStem(item: ConcreteItem, isAr: boolean): string {
     : (isAr ? `أوجد ناتج: ${item.eq}` : `Evaluate: ${item.eq}`);
 }
 
-function formatItem(item: ConcreteItem, lang: Lang, type: QType): { text: string; options?: string[]; answer: string } {
+/** What a slot prints for an item. `visual` rides along so every take* path forwards the figure from this one place. */
+type FormattedItem = { text: string; options?: string[]; answer: string; visual?: Figure };
+
+function formatItem(item: ConcreteItem, lang: Lang, type: QType): FormattedItem {
+  return { ...formatBody(item, lang, type), ...(item.visual ? { visual: item.visual } : {}) };
+}
+
+function formatBody(item: ConcreteItem, lang: Lang, type: QType): { text: string; options?: string[]; answer: string } {
   const isAr = lang === 'ar';
   const stem = itemStem(item, isAr);
 
@@ -675,7 +682,7 @@ function formatItem(item: ConcreteItem, lang: Lang, type: QType): { text: string
  * One bank item as a question of the given type, exactly as a worksheet or quiz
  * receives it. Exported for the tests that pin what a slot prints.
  */
-export function formatConcreteItem(item: ConcreteItem, lang: Lang, type: QType): { text: string; options?: string[]; answer: string } {
+export function formatConcreteItem(item: ConcreteItem, lang: Lang, type: QType): FormattedItem {
   return formatItem(item, lang, type);
 }
 
@@ -787,7 +794,7 @@ function takeFromBank(
   used.add(`ask:${askOf(item, lang)}`);
   const formatted = formatItem(item, lang, type);
   const working = stepsFor(item.id);
-  return { ...formatted, ...(working ? { steps: [...working[lang]] } : {}), ...(item.visual ? { visual: item.visual } : {}), points };
+  return { ...formatted, ...(working ? { steps: [...working[lang]] } : {}), points };
 }
 
 /**

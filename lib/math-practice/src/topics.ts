@@ -2705,6 +2705,9 @@ export function topicFor(title: string, grade: number): Topic | null {
 }
 
 
+/** A figure is part of the question: one sentence over two figures is two questions. */
+const figureKey = (d: Draft): string => (d.visual ? `|${JSON.stringify(d.visual)}` : '');
+
 /**
  * A fresh item for a lesson `topicFor` matched; a draw that repeats a stem this
  * pass is retried.
@@ -2728,9 +2731,6 @@ export function topicFor(title: string, grade: number): Topic | null {
  * numbers from the lesson's range and mostly ignored `diff`, so an easy and a
  * hard paper drew the same questions (Grade 1–4 sweep, 2026-11-13).
  */
-/** A figure is part of the question: one sentence over two figures is two questions. */
-const figureKey = (d: Draft): string => (d.visual ? `|${JSON.stringify(d.visual)}` : '');
-
 export function makeTopicItem(topic: Topic, grade: number, diff: DiffTier, used: Set<string>, rng: Rng = Math.random, opts: { word?: boolean } = {}): ConcreteItem {
   const served = servedFrames(used);
   let d: Draft | null = null;
