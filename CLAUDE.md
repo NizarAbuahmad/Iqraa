@@ -593,7 +593,10 @@ sweep in your staged files.
   belongs behind `import()`. The ready-made sheets are the worked example
   (`loadPremade` in `lib/curriculum/src/premade.ts`, `usePremadeReady`; #1609).
   `scripts/check-web-bundle-size.mjs` fails a PR's web build over 23 MiB (E2E) and
-  checks again in `deploy.yml`. The entry was 21.99 MiB on 2026-12-06.
+  checks again in `deploy.yml`. The web export writes Arabic as UTF-8, not as
+  six-byte `\u06xx` escapes (`ascii_only: false`, web only, in `metro.config.js`):
+  that took the entry from 21.99 to 14.98 MiB on 2026-12-06, and the same script
+  fails a build whose JavaScript holds more than 10,000 such escapes.
 - **The OpenAI client throws at module scope without a key**, which makes
   importing pure helpers in the same file impossible. Import it lazily inside
   the function that calls a model.
