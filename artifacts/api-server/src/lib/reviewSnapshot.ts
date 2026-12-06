@@ -20,14 +20,31 @@ export class SnapshotError extends Error {
   }
 }
 
-/** Keys that identify a student, a code, or an account — whatever else a content blob contains. */
-const FORBIDDEN =
-  /^(share_?code|share_?code_?expires_?at|join_?code|login_?code|student_?ids?|students|roster|audience|attempts?|attempt_?ids?|completions?|submissions?|email|password|password_?hash|class_?group_?id|teacher_?id|user_?id)$/i;
+/**
+ * Keys that identify a student, a code, or an account — whatever else a content blob contains.
+ * A key is normalised first (lower-cased, spaces, `_` and `-` removed), so `Share Code`,
+ * `share-code` and `ShareCode` are one key. Matched exactly against the set below, or by
+ * containing one of the four identifying words. Deliberately NO blanket `student`, `answers`
+ * or `score` token: lesson-plan content legitimately has keys like `studentActivities`.
+ */
+const FORBIDDEN_EXACT = new Set([
+  "sharecode", "sharecodes", "sharecodeexpiresat", "joincode", "joincodes", "logincode", "logincodehash",
+  "studentid", "studentids", "studentname", "studentemail", "students", "roster", "audience",
+  "attempt", "attempts", "attemptid", "attemptids", "completion", "completions", "submission", "submissions",
+  "email", "emails", "parentemail", "teacheremail", "password", "passwordhash",
+  "classgroupid", "classgroupids", "classid", "userid", "userids", "teacherid", "teacherids",
+]);
+const FORBIDDEN_CONTAINS = ["email", "password", "sharecode", "joincode", "logincode"];
+
+export function isForbiddenKey(key: string): boolean {
+  const n = key.toLowerCase().replace(/[\s_-]/g, "");
+  return FORBIDDEN_EXACT.has(n) || FORBIDDEN_CONTAINS.some(w => n.includes(w));
+}
 
 export function scrubKeys(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(scrubKeys);
   if (typeof value === "object" && value !== null) {
-    return Object.fromEntries(Object.entries(value).filter(([k]) => !FORBIDDEN.test(k)).map(([k, v]) => [k, scrubKeys(v)]));
+    return Object.fromEntries(Object.entries(value).filter(([k]) => !isForbiddenKey(k)).map(([k, v]) => [k, scrubKeys(v)]));
   }
   return value;
 }
@@ -39,7 +56,7 @@ export function assertSafe(value: unknown, path = "$"): void {
   }
   if (typeof value === "object" && value !== null) {
     for (const [k, v] of Object.entries(value)) {
-      if (FORBIDDEN.test(k)) throw new SnapshotError("forbidden", `snapshot carries «${k}» at ${path}`);
+      if (isForbiddenKey(k)) throw new SnapshotError("forbidden", `snapshot carries «${k}» at ${path}`);
       assertSafe(v, `${path}.${k}`);
     }
   }
@@ -130,7 +147,7 @@ export function savedMaterialSnapshot(m: SavedMaterialInput): Record<string, unk
     topic: m.topic,
     language: m.language,
     content: scrubKeys(redactOwnerNotes(m.content, m.formState)),
-    formState: copyableFormState(m.formState),
+    formState: scrubKeys(copyableFormState(m.formState)),
   });
 }
 

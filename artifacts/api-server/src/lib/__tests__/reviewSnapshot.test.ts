@@ -95,3 +95,66 @@ describe("classResourceSnapshot and teachingPlanSnapshot", () => {
     assert.deepEqual(s.entries, [{ lessonId: "l1", date: "2026-12-10" }]);
   });
 });
+
+describe("leak hardening: varied key spellings, nesting and arrays of arrays", () => {
+  const PLANTED_KEYS = ["email", "joinCode", "Share Code", "share-code", "studentEmail", "login_code_hash", "classGroupIds", "ShareCode"];
+  const PLANTED = ["JOINCODE-2", "a@example.test", "student-uuid-3", "class-uuid-4", "SHARECODE-1", "طالبة_سرية"];
+  /** Each planted key carries a leak value, at the top of a blob, inside an object and inside arrays of arrays. */
+  const contaminate = (leaks: string[]) => {
+    const out: Record<string, unknown> = { prompt: "سؤال عادي" };
+    PLANTED_KEYS.forEach((k, i) => { out[k] = leaks[i % leaks.length]; });
+    out.nested = Object.fromEntries(PLANTED_KEYS.map((k, i) => [k, leaks[i % leaks.length]]));
+    out.grid = [[{ ...Object.fromEntries(PLANTED_KEYS.map((k, i) => [k, leaks[i % leaks.length]])) }], ["plain"]];
+    return out;
+  };
+
+  it("evaluation: planted leaks under varied keys in body, expectedAnswer and rubric are gone", () => {
+    const ev = { title: "Quiz", titleAr: "", gradeId: "g", subjectId: "s", difficulty: "standard", language: "ar", totalMarks: "1.00", timeLimitMin: null, targetQuestionCount: 1 };
+    const q = { orderIndex: 0, type: "short_answer", marks: "1.00", competencyKey: "k", skill: null, difficulty: "standard", workedSteps: null,
+      body: contaminate(PLANTED), expectedAnswer: contaminate(PLANTED), rubric: contaminate(PLANTED) };
+    const s = evaluationSnapshot(ev, [q]);
+    const out = text(s);
+    for (const leak of PLANTED) assert.ok(!out.includes(leak), `leaked ${leak}`);
+    for (const k of PLANTED_KEYS) assert.ok(!out.includes(`"${k}"`), `kept key ${k}`);
+  });
+
+  it("saved material: planted leaks in content and in formState are gone, picker state survives", () => {
+    const s = savedMaterialSnapshot({
+      type: "worksheet", title: "ورقة", subject: "Mathematics", grade: "10", topic: "t", language: "ar",
+      content: contaminate(PLANTED),
+      formState: { gradeIdx: 2, "Share Code": "SHARECODE-1", "share-code": "JOINCODE-2", studentEmail: "a@example.test", ShareCode: "SHARECODE-1" },
+    });
+    const out = text(s);
+    for (const leak of PLANTED) assert.ok(!out.includes(leak), `leaked ${leak}`);
+    assert.deepEqual(s.formState, { gradeIdx: 2 });
+  });
+
+  it("keeps studentActivities: a lesson-plan key is not a student identifier", () => {
+    const s = savedMaterialSnapshot({
+      type: "lesson", title: "خطة", subject: "Mathematics", grade: "10", topic: "t", language: "ar",
+      content: { studentActivities: "نشاط جماعي", score: 3 }, formState: {},
+    });
+    assert.deepEqual(s.content, { studentActivities: "نشاط جماعي", score: 3 });
+  });
+
+  it("matches keys case-insensitively and across separators", () => {
+    assert.throws(() => assertSafe({ x: { ShareCode: "1" } }), (e: unknown) => e instanceof SnapshotError && e.code === "forbidden");
+    assert.throws(() => assertSafe({ x: { "Login-Code": "1" } }), (e: unknown) => e instanceof SnapshotError && e.code === "forbidden");
+    assert.throws(() => assertSafe({ x: { "parent email": "1" } }), (e: unknown) => e instanceof SnapshotError && e.code === "forbidden");
+    assert.deepEqual(scrubKeys({ "Share Code": "a", "JOIN_CODE": "b", keep: "c" }), { keep: "c" });
+  });
+
+  it("homework: a non-object resource is skipped, a library resource keeps exactly its public shape", () => {
+    const s = homeworkSnapshot({
+      title: "واجب", instructions: "", dueAt: new Date("2026-12-10T10:00:00.000Z"), requiresSubmission: false,
+      resources: [
+        "just a string",
+        null,
+        42,
+        { kind: "library", source: "yt", nativeId: "secret-native", title: "فيديو", mediaKind: "video", url: "https://x.test/v", thumbnailUrl: null, classGroupId: "class-uuid-4" },
+      ],
+    });
+    assert.deepEqual(s.resources, [{ kind: "library", source: "yt", title: "فيديو", mediaKind: "video", url: "https://x.test/v", thumbnailUrl: null }]);
+    assert.ok(!text(s).includes("class-uuid-4"));
+  });
+});
