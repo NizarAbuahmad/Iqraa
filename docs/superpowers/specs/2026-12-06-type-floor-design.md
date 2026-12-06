@@ -10,8 +10,9 @@ The handoff says nothing the app draws is smaller than 14 px, and Arabic body te
 
 - **800** literal `fontSize` values under 14 in **158 of 273** files: 13 px ×502, 12 px ×149, 11 px ×124, 10 px ×22, 9 px ×3.
 - **239** more through tokens: `TYPE.caption` (13) ×216, `TYPE.micro` (11) ×23.
-- **561** styles write a `fontSize` and a `lineHeight` literal on the same line; **254** of them are under 14 px. Only **2** are under 1.35×: `app/ai-tools/classroom/presentation.tsx:2459` (96 px on 120) and `components/lab/LabVectorAddition.tsx:167` (24 px on 28). So line heights are mostly generous already; the risk is the moment a 13 becomes a 14 under an 18 px line.
-- `designScale.test.ts` already ratchets font sizes *off the `TYPE` scale* (ceiling 324). Dropping 11 and 13 from `TYPE` would turn ~626 literals "off-scale" at once (the test would read about 825 by a similar count), so the scale test needs 11 and 13 named as legacy sizes, and a separate count does the ratcheting for the floor.
+- **692** style objects (the innermost `{ … }`) set both a `fontSize` and a `lineHeight` literal. Under the banded rule below, **10** fall short once `caption` is 14 and `micro` is `dense` 12: 6 because of the token change (a 14 px caption on an 18 px line, a 12 px note on 16) and 4 that already did (`app/(tabs)/school.tsx:591` 20 on 26, `components/generator/DockedAction.tsx:144-145` 17 on 22 and 14 on 18, `components/lab/LabVectorAddition.tsx:167` 24 on 28). None of the 10 sits in a fixed-height container. So line heights are mostly generous already; the risk is the moment a 13 becomes a 14 under an 18 px line.
+- **The committed ratchet counts 759** literal sizes under 14, not 800: it counts `.tsx` in `app/` and `components/` with the same pattern as `designScale.test.ts` (`fontSize: ?\d+`, skipping `dev/`); the 800 above is a looser grep.
+- `designScale.test.ts` already ratchets font sizes *off the `TYPE` scale* (ceiling 324, exactly today's count). Dropping 11 and 13 from `TYPE` would turn 626 literals "off-scale" at once (about 825 by a similar count), so the scale test names 11 and 13 as legacy sizes. With 12 now a step, its count falls from 324 to **191**, and the ceiling is lowered to match.
 
 These numbers come from throwaway scripts, not a committed tool; the committed ratchet test (below) re-derives them.
 
@@ -26,9 +27,10 @@ These numbers come from throwaway scripts, not a committed tool; the committed r
 - `constants/theme.ts`: `TYPE.caption` 13 → **14**; `TYPE.micro` (11) is replaced by **`TYPE.dense` (12)** and its 23 uses renamed. `TYPE.label` stays 14, so caption and label share a size and differ by weight and colour, as `bodySm` and `labelLg` do in the handoff.
 - `designScale.test.ts`: `LEGACY_SIZES = {11, 13}` counted as on-scale so the existing ceiling (324) does not move.
 - New `services/__tests__/typeFloor.test.ts`:
-  - **Floor ratchet:** the number of literal `fontSize` under 14 in `app/` and `components/` `.tsx` may only fall. The ceiling starts at today's 800 (the foundation PR sets it to the exact figure it measures) and each migration PR lowers it. It fails with the list of files that grew.
-  - **Line-height ratio:** for every style with a `fontSize` and a `lineHeight` on the same line (resolving `TYPE.*` to its value), `lineHeight / fontSize` is at least **1.35** below 48 px and at least **1.2** from 48 px up. The 24/28 label in `LabVectorAddition.tsx` is fixed to 34; the 96/120 display number passes under the larger-size rule.
-  - `TYPE` has no step under 12 and `TYPE.dense` is 12.
+  - **Floor ratchet:** the number of literal `fontSize` under 14 in `app/` and `components/` `.tsx` may only fall. The ceiling starts at 759 and each migration PR lowers it. It fails with the files that hold them.
+  - **Line-height ratio:** for every style object with a `fontSize` and a `lineHeight` literal (resolving `TYPE.*` to its value), `lineHeight / fontSize` is at least **1.35** below 24 px, **1.25** from 24 to 47 px and **1.2** from 48 px up. The bands follow the handoff, which sets headings near 1.3 and body at 1.6; a flat 1.35 would have forced the 32 px calculator display (40 px line) to move. The 10 sites above are raised to about 1.4× (caption and label 20, `dense` 17, title 28, bodyLg 24, the 24 px label 32).
+  - `TYPE` has no step under 12, `TYPE.dense` is 12, `TYPE.caption` is 14 and there is no `TYPE.micro`.
+- **The rename reaches more than text.** `TYPE.micro` also sizes SVG axis labels (`FigureView`, `PlaneGrid`) and feeds layout math (`PlaneGrid`'s tick threshold, `SolutionBlock`'s minimum font), and `planeGrid.test.ts` pins the name. They move to `dense` (12) with the rename; that is the one place the floor touches diagram labels, and they are the "axis" kind Decision 1 already exempts.
 - **What the foundation PR changes on screen:** the 239 token sites each move up by 1 px (`caption` 13 → 14, `micro` 11 → `dense` 12). That is small but real: it gets before/after screenshots of Today, a generator, Classes and the chat, light and dark, and an overflow look at any fixed-height row among them.
 
 ## Migration PRs (one per area, in this order)
@@ -49,7 +51,7 @@ Per PR, for the area's files only:
 
 - The font family (IBM Plex Sans Arabic needs a low-end Android test first) and the *sizes above 14*: the handoff's body is 16 and bodyLg 18, the app's are 15 and 17. Left alone until someone decides they should move; this design only sets the floor.
 - Shape, touch targets, section colours and motion: their own pieces.
-- Text inside images, SVG diagrams and exported documents (worksheet PDFs, slides): they have their own sizing and are not the app's chrome.
+- Text inside images and exported documents (worksheet PDFs, slides), and SVG diagrams other than the axis labels that already use `TYPE.micro`: they have their own sizing and are not the app's chrome.
 - «ما الجديد»: none, for any of these PRs; a larger caption is not something a teacher needs to learn. No `app.json` version bump: JS and styling only.
 
 ## Risks
