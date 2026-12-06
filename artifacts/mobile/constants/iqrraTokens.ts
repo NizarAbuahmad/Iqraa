@@ -5,14 +5,10 @@
 // app (React Native + the web build). `iqrraTokens.test.ts` fails the build if
 // the two disagree on a single colour, so edit BOTH or neither.
 //
-// THIS FILE CHANGES NOTHING ON SCREEN BY ITSELF. Nothing imports it yet.
-// `constants/colors.ts` is still the palette every screen reads. To adopt the
-// new tokens, opt in at one seam:
-//
-//     export const palette = iqrraPalette(scheme, colors[scheme]);   // colors.ts
-//
-// …and expect the whole app to repaint at once (see the migration note in
-// docs/status-log.md). Do that in its own PR, with screenshots.
+// ADOPTED 2026-12-06 (docs/status-log.md «The app adopts the Iqrra palette»):
+// `constants/colors.ts` builds both schemes with `iqrraPalette`, so every
+// `palette.X` / `colors.X` the app reads comes from here. Change a colour in
+// the CSS and in this file together, and `iqrraTokens.test.ts` measures it.
 //
 // It must stay importable by `node --test`: no `react-native`, no `expo-*`.
 // `Palette` below is a TYPE import, erased at runtime.
@@ -100,7 +96,9 @@ export function sectionColors(id: SectionId, scheme: IqrraScheme): { accent: str
  *
  * Choices worth knowing:
  *   card       ← surfaceLow       (tonal elevation: a card is a step off the page, not white)
- *   border     ← outlineVariant   (a divider; a control's edge is `controlBorder` below)
+ *   border     ← surfaceVariant   (a card or divider hairline, ~1.2:1 like today's; 674 uses in 202
+ *                                  files, so it must stay faint. outlineVariant at 2:1 looked ~1.7× heavier)
+ *   controlBorder ← outline       (a chip's / input's / option row's edge, ≥ 3:1; WCAG 1.4.11)
  *   selected   ← primaryContainer (a chosen row/chip/tab)
  *   secondary  ← secondaryContainer (the app's `secondary` is a pale tint, not M3's solid secondary)
  *   muted/input← surfaceContainer
@@ -109,8 +107,8 @@ export function sectionColors(id: SectionId, scheme: IqrraScheme): { accent: str
  * `foreground`, `primary` or `selectedForeground(scheme)`, NEVER `mutedForeground`.
  * In dark, Material's secondary text on `primary-container` is 3.36:1 (today's
  * palette has 4.78:1), so a caption on a selected row must use one of those
- * three. Adopting this mapping means auditing the ~17 screens that read both
- * `selected` and `mutedForeground`; that audit belongs to the adoption PR.
+ * three. The adoption audited every file that reads `selected`: three captions
+ * broke the rule and were fixed (LiveBits, ClassPickerSheet, RosterCodeClaimForm).
  * `iqrraTokens.test.ts` measures every foreground/background pair the app uses
  * against the result, in both schemes.
  */
@@ -133,7 +131,8 @@ export function iqrraPalette(scheme: IqrraScheme, base: Palette): Palette {
     mutedForeground: r.onSurfaceVariant,
     destructive: r.error,
     destructiveForeground: r.onError,
-    border: r.outlineVariant,
+    border: r.surfaceVariant,
+    controlBorder: r.outline,
     input: r.surfaceContainer,
     success: r.success,
     warning: r.warning,

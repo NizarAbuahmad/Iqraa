@@ -525,7 +525,7 @@ export default function PromptSlidesScreen() {
                           accessibilityRole="radio"
                           aria-selected={on}
                           style={[styles.answerChip, {
-                            borderColor: on ? ACCENT : colors.border,
+                            borderColor: on ? ACCENT : colors.controlBorder,
                             backgroundColor: on ? ACCENT : 'transparent',
                             borderRadius: 999,
                           }]}

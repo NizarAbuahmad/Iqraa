@@ -413,7 +413,7 @@ export function TopicSelector({
             onPress={() => { setLessonOpen(o => !o); setUnitOpen(false); }}
             style={[s.pickerBtn, {
               backgroundColor: colors.card,
-              borderColor: lessonOpen ? accent : colors.border,
+              borderColor: lessonOpen ? accent : colors.controlBorder,
               borderRadius: colors.radius,
               flexDirection: isRTL ? 'row-reverse' : 'row',
             }]}
