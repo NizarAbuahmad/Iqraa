@@ -21,7 +21,7 @@ import { coverageClauseAr, coverageClauseEn } from "./coverage.ts";
 import { revisionClauseAr, revisionClauseEn } from "./revision.ts";
 import { FIRST_GRADE_DIFFICULTY_AR, FIRST_GRADE_DIFFICULTY_EN, firstGradeClauseAr, firstGradeClauseEn, isFirstGrade } from "./firstGrade.ts";
 import { earlyDifficultyAr, earlyDifficultyEn, earlyGradeOf } from "./earlyGrade.ts";
-import { anglesFormatAr, anglesFormatEn } from "./figurePrompt.ts";
+import { anglesFormatAr, anglesFormatEn, wantsAnglesFigures } from "./figurePrompt.ts";
 
 /** «السؤال الأول» … — how a ministry paper numbers its question blocks. */
 const ORDINAL_AR = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس"];
@@ -463,18 +463,6 @@ function worksheetModelTypes(raw: unknown): string[] {
   if (types.length === 0) types.push("short_answer");
   return types;
 }
-
-/** Maths requests only: the drawing clause is for questions about a figure, so no other subject is told of it. */
-const isMathsRequest = (b: { subject?: unknown }): boolean => /math|رياضيات/i.test(String(b.subject ?? ""));
-
-/**
- * The angles drawing is opt-in: the app sends `figures: true` (a worksheet or quiz screen whose
- * consumers draw it) and only then is a maths prompt told of the format. Without the flag the
- * prompt is byte for byte what it was, and `sanitizeWorksheetExtras` strips any drawing the model
- * volunteers, so a game, a chat or a lesson flow never receives a figure it would drop.
- */
-const wantsAnglesFigures = (b: { subject?: unknown; figures?: unknown }): boolean =>
-  isMathsRequest(b) && b.figures === true;
 
 export function worksheetPromptAr(b: any): string {
   const n = b.numQuestions ?? 8;

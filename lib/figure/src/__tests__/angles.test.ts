@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { FIGURE_LIMITS, arcSpan, figureAnswerAgrees, parseLinear, resolveFigure, type AnglesFigure } from '../index.ts';
+import { FIGURE_LIMITS, arcSpan, figureAnswerAgrees, figureLeaksAnswer, parseLinear, resolveFigure, type AnglesFigure } from '../index.ts';
 
 /** Two lines crossing: A–C and B–D. Spans: A→B 100, B→C 80 (unknown), C→D 100, D→A 80. */
 export const CROSS = {
@@ -72,6 +72,9 @@ describe('angles gate: the unknown never prints its value', () => {
   bad('an unknown that also carries an expr', f => { f.arcs[1].expr = 'x+80'; });
   bad('an unknown named like a ray', f => { f.arcs[1].unknown = 'A'; });
   bad('an unknown named like the vertex', f => { f.arcs[1].unknown = 'O'; });
+  bad('an unknown that is a label with a digit', f => { f.arcs[1].unknown = 'a9'; });
+  bad('an unknown of two letters', f => { f.arcs[1].unknown = 'ab'; });
+  bad('an unknown with a prime', f => { f.arcs[1].unknown = "x'"; });
   bad('an arc with no mark at all', f => { delete f.arcs[1].unknown; });
 });
 
@@ -140,5 +143,42 @@ describe('figureAnswerAgrees', () => {
   });
   it('other kinds always pass', () => {
     assert.equal(figureAnswerAgrees(fig({ kind: 'vectors', vectors: [{ from: [0, 0], to: [1, 1] }] }), '999'), true);
+  });
+});
+
+describe('angles gate: an unknown is one letter or "?", each letter once', () => {
+  const two = (a: string, b: string) => ({
+    kind: 'angles', vertex: 'O',
+    rays: [{ deg: 0, label: 'A' }, { deg: 60, label: 'B' }, { deg: 120, label: 'C' }, { deg: 180, label: 'D' }],
+    arcs: [{ from: 0, to: 1, unknown: a }, { from: 1, to: 2, unknown: b }],
+  });
+  it('two unknown arcs may not share a letter', () => {
+    assert.equal(resolveFigure(two('x', 'x')), null);
+    assert.equal(resolveFigure(two('س', 'س')), null);
+  });
+  it('different single letters (Latin or Arabic) pass', () => {
+    assert.ok(resolveFigure(two('x', 'y')));
+    assert.ok(resolveFigure(two('س', 'ص')));
+  });
+});
+
+describe('figureLeaksAnswer', () => {
+  const ALL_GIVEN = { kind: 'angles', rays: [{ deg: 0 }, { deg: 50 }, { deg: 180 }], arcs: [{ from: 0, to: 1, given: 50 }, { from: 1, to: 2, given: 130 }] };
+  const VERTICAL = { kind: 'angles', rays: [{ deg: 30 }, { deg: 110 }, { deg: 210 }, { deg: 290 }], arcs: [{ from: 0, to: 1, given: 80 }, { from: 2, to: 3, unknown: 'x' }] };
+  const fig = (f: object) => resolveFigure(f)!;
+  it('a key equal to a printed measure, with no unknown or expr arc producing it, leaks', () => {
+    assert.equal(figureLeaksAnswer(fig(ALL_GIVEN), '130'), true);
+    assert.equal(figureLeaksAnswer(fig(ALL_GIVEN), '١٣٠°'), true);
+  });
+  it('vertical angles do not: the unknown arc is that measure', () => {
+    assert.equal(figureLeaksAnswer(fig(VERTICAL), '80'), false);
+  });
+  it('the ordinary figures, words, other numbers and other kinds do not', () => {
+    assert.equal(figureLeaksAnswer(fig(STRAIGHT), '130'), false);
+    // 50 is printed and the unknown is 130: the key would be a printed measure, which is not the unknown's
+    assert.equal(figureLeaksAnswer(fig(STRAIGHT), '50'), true);
+    assert.equal(figureLeaksAnswer(fig(ALL_GIVEN), 'words'), false);
+    assert.equal(figureLeaksAnswer(fig(ALL_GIVEN), '180'), false);
+    assert.equal(figureLeaksAnswer(fig({ kind: 'vectors', vectors: [{ from: [0, 0], to: [1, 1] }] }), '1'), false);
   });
 });

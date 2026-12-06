@@ -34,6 +34,30 @@ export function figureFormatAr(): string {
   ].join("\n");
 }
 
+/**
+ * Off unless exactly "true", like `BOOK_ITEMS_LIVE`, and read per request. Live angle drawings have not
+ * been compared with a real model's output, and a figure-bearing paper must not enter the shared pool
+ * until a teacher has reviewed a sample, so merging changes nothing in production until it is set.
+ */
+export function isQuestionFiguresLiveOn(): boolean {
+  return process.env["QUESTION_FIGURES_LIVE"] === "true";
+}
+
+/**
+ * Does this worksheet / homework / quiz request take the angles drawing? ONE predicate for the three
+ * places that must agree: the prompt clause, the pool key and the `visual` gate (`sanitizeWorksheetExtras`).
+ * All of: the env flag is on, the request is maths, it carries `figures === true` (strictly boolean, set
+ * by the screens that draw it) and its topic is about angles (a game, a chat or a fractions paper never
+ * gets a drawing, and its key and prompt are untouched). With the flag off, which is the default, every
+ * request's prompt, key and stored output is exactly what it was before the feature.
+ */
+export function wantsAnglesFigures(b: { subject?: unknown; topic?: unknown; figures?: unknown } | null | undefined): boolean {
+  if (!b || b.figures !== true || !isQuestionFiguresLiveOn()) return false;
+  if (!/math|رياضيات/i.test(String(b.subject ?? ""))) return false;
+  // «زاوية / زاويتان» and the plural «الزوايا» (the lesson is «العلاقات بين الزوايا»).
+  return /زاو|زوا|angle/i.test(String(b.topic ?? ""));
+}
+
 export const ANGLES_EXAMPLES = [
   '{"kind":"angles","vertex":"O","rays":[{"deg":0,"label":"A"},{"deg":50,"label":"B"},{"deg":180,"label":"C"}],"arcs":[{"from":0,"to":1,"given":50},{"from":1,"to":2,"unknown":"x"}]}',
   '{"kind":"angles","vertex":"O","rays":[{"deg":20,"label":"A"},{"deg":130,"label":"B"},{"deg":200,"label":"C"},{"deg":310,"label":"D"}],"arcs":[{"from":0,"to":1,"given":110},{"from":1,"to":2,"unknown":"x"}]}',

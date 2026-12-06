@@ -2,26 +2,42 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { generationKeys } from "../generationKey.ts";
 
-const base = { subject: "رياضيات", grade: "7", topic: "العلاقات بين الزوايا", language: "arabic" };
+const angles = { subject: "رياضيات", grade: "7", topic: "العلاقات بين الزوايا", language: "arabic" };
 const k = (kind: string, body: Record<string, unknown>) => generationKeys(kind, "gpt-5.4-mini", body);
+const withFlag = <T>(value: string | undefined, fn: () => T): T => {
+  const before = process.env["QUESTION_FIGURES_LIVE"];
+  if (value === undefined) delete process.env["QUESTION_FIGURES_LIVE"]; else process.env["QUESTION_FIGURES_LIVE"] = value;
+  try { return fn(); } finally { if (before === undefined) delete process.env["QUESTION_FIGURES_LIVE"]; else process.env["QUESTION_FIGURES_LIVE"] = before; }
+};
+const KINDS = ["worksheet", "homework", "quiz"];
 
-describe("a figure-bearing paper has its own pool key", () => {
-  it("the key is unchanged when the flag is absent, false or not literally true", () => {
-    for (const kind of ["worksheet", "homework", "quiz"]) {
-      const plain = k(kind, base);
-      for (const figures of [false, undefined, "true", 1, null]) {
-        assert.deepEqual(k(kind, { ...base, figures }), plain, `${kind} ${String(figures)}`);
+describe("a figure-bearing paper has its own pool key, only when live figures are on and apply", () => {
+  it("flag OFF: every key is what it was, even for a maths angles request with figures: true", () => {
+    withFlag(undefined, () => {
+      for (const kind of KINDS) assert.deepEqual(k(kind, { ...angles, figures: true }), k(kind, angles), kind);
+    });
+  });
+  it("flag ON, maths, angles topic, figures true: both keys differ from the plain one", () => {
+    withFlag("true", () => {
+      for (const kind of KINDS) {
+        const on = k(kind, { ...angles, figures: true });
+        assert.notEqual(on.strictKey, k(kind, angles).strictKey, kind);
+        assert.notEqual(on.coarseKey, k(kind, angles).coarseKey, kind);
       }
-    }
+    });
   });
-  it("the key differs when figures is true", () => {
-    for (const kind of ["worksheet", "homework", "quiz"]) {
-      const on = k(kind, { ...base, figures: true });
-      assert.notEqual(on.strictKey, k(kind, base).strictKey, kind);
-      assert.notEqual(on.coarseKey, k(kind, base).coarseKey, kind);
-    }
+  it("flag ON but non-maths, a non-angle topic, or figures not literally true: unchanged", () => {
+    withFlag("true", () => {
+      for (const kind of KINDS) {
+        const chem = { subject: "الكيمياء", grade: "10", topic: "الزوايا", language: "arabic" };
+        assert.deepEqual(k(kind, { ...chem, figures: true }), k(kind, chem), `${kind} non-maths`);
+        const frac = { ...angles, topic: "الكسور" };
+        assert.deepEqual(k(kind, { ...frac, figures: true }), k(kind, frac), `${kind} fractions`);
+        for (const figures of [false, undefined, "true", 1, null]) assert.deepEqual(k(kind, { ...angles, figures }), k(kind, angles), `${kind} ${String(figures)}`);
+      }
+    });
   });
-  it("other kinds ignore the flag (their prompts never carry a drawing)", () => {
-    assert.deepEqual(k("lesson-plan", { ...base, figures: true }), k("lesson-plan", base));
+  it("other kinds ignore the flag", () => {
+    withFlag("true", () => assert.deepEqual(k("lesson-plan", { ...angles, figures: true }), k("lesson-plan", angles)));
   });
 });

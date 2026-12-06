@@ -18,6 +18,7 @@ import { createHash } from "node:crypto";
 
 import { parseCoverage } from "./coverage.ts";
 import { isFirstGrade, isSecondGrade, isThirdGrade } from "./firstGrade.ts";
+import { wantsAnglesFigures } from "./figurePrompt.ts";
 import { EARLY_DIFFICULTY_KINDS, EARLY_DIFFICULTY_VERSION, earlyGradeOf } from "./earlyGrade.ts";
 
 /**
@@ -269,11 +270,13 @@ export function generationKeys(
     thirdGrade: FIRST_GRADE_KINDS.has(kind) && isThirdGrade(body) ? THIRD_GRADE_CLAUSE_VERSION : undefined,
     // Only on a grade 2–4 worksheet, homework or quiz: its level wording is its own (`earlyGrade.ts`).
     earlyDifficulty: EARLY_DIFFICULTY_KINDS.has(kind) && earlyGradeOf(body) ? EARLY_DIFFICULTY_VERSION : undefined,
-    // Only on a worksheet, homework or quiz that asked for figures (`figures: true`): its prompt carries
-    // the drawing format and its questions may carry a `visual`. A figure-bearing artifact must never be
-    // served to a request that did not ask for figures (its consumers would drop the drawing and print a
-    // stem that leans on it), nor a plain one to a request that did. Absent otherwise, so no existing key changes.
-    figures: FIGURE_KINDS.has(kind) && body.figures === true ? true : undefined,
+    // Only on a worksheet, homework or quiz that takes the angles drawing (`wantsAnglesFigures`: the live-figures
+    // env flag on, maths, an angles topic, `figures: true`): its prompt carries the drawing format and its
+    // questions may carry a `visual`. A figure-bearing artifact must never be served to a request that did not
+    // ask for figures (its consumers would drop the drawing and print a stem that leans on it), nor a plain one
+    // to a request that did. Absent otherwise, so with the flag off (the default) no key changes, whatever
+    // the request carries, and no existing or pregenerated pool is orphaned.
+    figures: FIGURE_KINDS.has(kind) && wantsAnglesFigures(body) ? true : undefined,
   };
 
   const strict: Record<string, unknown> = { ...shared };

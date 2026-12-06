@@ -28,7 +28,7 @@
  */
 
 import { stemFrame } from "@workspace/math-practice";
-import { figureAnswerAgrees, resolveFigure } from "@workspace/figure";
+import { figureAnswerAgrees, figureLeaksAnswer, resolveFigure } from "@workspace/figure";
 import { QUIZ_TYPE_ORDER, hasSentence, sameAsk, type QuizType } from "@workspace/exam-paper";
 
 export type GenerationKind =
@@ -609,7 +609,9 @@ function gatedVisual(q: unknown, answer: unknown, allowed: boolean): unknown {
   if (!allowed) return rest;
   const figure = resolveFigure(visual);
   if (!figure) return rest;
-  if (typeof answer === "string" && !figureAnswerAgrees(figure, answer)) return rest;
+  // A JSON-number key (`40`) is judged like its string; anything else (words, absent) cannot be judged.
+  const key = typeof answer === "number" && Number.isFinite(answer) ? String(answer) : answer;
+  if (typeof key === "string" && (!figureAnswerAgrees(figure, key) || figureLeaksAnswer(figure, key))) return rest;
   return { ...rest, visual: figure };
 }
 

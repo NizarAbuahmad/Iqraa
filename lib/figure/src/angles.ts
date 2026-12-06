@@ -6,6 +6,8 @@ import { FIGURE_LIMITS as L } from './limits.ts';
 import { isLabel, isNum, isRec, type Rec } from './labels.ts';
 import type { AngleArc, AnglesFigure, Figure } from './types.ts';
 
+/** The letters a label may use (`LABEL`), one of them: the name of an unknown arc. */
+const UNKNOWN_LETTER = /^[A-Za-zء-غف-ي]$/u;
 const LINEAR = /^([1-9])?x(?:([+-])([0-9]{1,3}))?$/;
 
 /** `3x+5` → { a: 3, b: 5 }. Only the forms a Grade 7 book prints: `x`, `2x`, `x-10`, `3x+5`. */
@@ -102,8 +104,10 @@ export function resolveAngles(raw: Rec): AnglesFigure | null {
     } else {
       const u = a['unknown'];
       const unknown = u === '؟' ? '?' : u;
-      // A letter or a question mark — never a digit, never a name another part of the figure carries.
-      if (unknown !== '?' && (!isLabel(unknown) || names.has(unknown))) return null;
+      // One letter or a question mark — never a digit or a longer label, never a name another part of the
+      // figure carries, and each letter names one arc (two arcs called x would be one unknown twice).
+      if (unknown !== '?' && (typeof unknown !== 'string' || !UNKNOWN_LETTER.test(unknown) || names.has(unknown))) return null;
+      if (unknown !== '?') names.add(unknown as string);
       arcs.push({ from, to, unknown: unknown as string });
     }
   }
@@ -145,4 +149,24 @@ export function figureAnswerAgrees(figure: Figure, answer: string): boolean {
     if (lin) ok.add((arcSpan(degs, a) - lin.b) / lin.a);
   }
   return ok.has(n);
+}
+
+/**
+ * A bare-number key that is a measure the figure PRINTS, when no unknown or expression arc produces it, is the
+ * answer on the page: the student reads it off instead of working it out (every arc given and nothing to solve).
+ * Vertical angles are the counter-case that stays: there the unknown arc spans that very measure.
+ */
+export function figureLeaksAnswer(figure: Figure, answer: string): boolean {
+  if (figure.kind !== 'angles') return false;
+  const n = numberIn(answer);
+  if (n === null) return false;
+  const degs = figure.rays.map(r => r.deg);
+  if (!figure.arcs.some(a => a.given === n)) return false;
+  const produced = figure.arcs.some(a => {
+    if (a.unknown === undefined && a.expr === undefined) return false;
+    const span = arcSpan(degs, a);
+    const lin = a.expr ? parseLinear(a.expr) : null;
+    return span === n || (lin !== null && (span - lin.b) / lin.a === n);
+  });
+  return !produced;
 }

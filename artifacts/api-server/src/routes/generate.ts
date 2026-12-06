@@ -66,6 +66,7 @@ import { withProviderFallback } from "../lib/providerFallback.ts";
 import { completeAi } from "../lib/aiComplete.ts";
 import { normalizeEscapeCodes } from "../lib/escapeCodes.ts";
 import { withGrounding, type Grounding } from "../lib/grounding.ts";
+import { wantsAnglesFigures } from "../lib/figurePrompt.ts";
 import { PROMPT_VERSION, generationKeys, hasBookFigures, normalizeText, promptVersionFor, scopeKeyOf } from "../lib/generationKey.ts";
 import {
   noteServed,
@@ -287,10 +288,11 @@ async function completeOnce(args: {
     // Optional teaching extras (a worksheet's worked example and key working)
     // are dropped when malformed rather than failing the generation or being
     // stored — see `sanitizeWorksheetExtras`.
-    // A drawing is kept only for a request that asked for figures (`figures: true`),
-    // and only as the gate rebuilds it — see `sanitizeWorksheetExtras`.
+    // A drawing is kept only for a request that takes the angles drawing (the same predicate as the
+    // prompt clause and the pool key: live figures on, maths, an angles topic, `figures: true`), and
+    // only as the gate rebuilds it — see `sanitizeWorksheetExtras`.
     return {
-      parsed: sanitizeWorksheetExtras(args.kind, parsed, { figures: args.body?.figures === true }),
+      parsed: sanitizeWorksheetExtras(args.kind, parsed, { figures: wantsAnglesFigures(args.body) }),
       usage: completion.usage,
       durationMs,
     };
