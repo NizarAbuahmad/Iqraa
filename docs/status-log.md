@@ -89,6 +89,74 @@ mine, not a native speaker's.
 audience writer (the group check itself is back in #1611 and the writer belongs after it); PostHog events
 (`retest_created`, `retest_published`, `retest_compared`); a native-speaker pass on the Arabic title and card wording.
 
+## The web bundle keeps Arabic as UTF-8 (2026-12-06)
+
+**Why.** After #1609 the web entry bundle was 21.99 MiB, about 1 MiB under the 23 MiB guard
+(`check-web-bundle-size.mjs`) and 3 MiB under Cloudflare Pages' 25 MiB per-file ceiling. The plan was to
+lazy-load `services/i18n.ts` and `services/appHelp.ts`. Measuring first showed a bigger cause: Metro's minifier
+defaults to `ascii_only: true`, so every Arabic letter in the bundle was written as a six-byte `\u06xx` escape
+instead of its two UTF-8 bytes. There were 1,812,714 of them in the entry, about 7 MiB.
+
+**What changed.**
+- `artifacts/mobile/metro.config.js` sets `ascii_only: false` when the command line says `--platform web`
+  (or `-p web`), which is how `build:web` runs. The native bundles are built exactly as before.
+- `scripts/check-web-bundle-size.mjs` also fails a build with more than 10,000 `\u06xx` escapes in any `.js`
+  file, so losing the setting shows up in the PR's E2E job instead of as a silent 7 MiB.
+- STATUS and CLAUDE.md now give the new size.
+
+The i18n and appHelp lazy-loading was not done. i18n is read synchronously by 78 files, and appHelp's
+keywords are needed to route a chat message. With 8 MiB of headroom it is no longer needed.
+
+**Verified (local `build:web` on `23fb8b0` + this change):**
+- Entry 14.98 MiB (was 21.99); the sheets' chunk 1.79 MiB (was 3.25).
+- 64 escapes remain in the entry. They are regex patterns whose source spells them as escapes (character
+  ranges such as `[ً-ٟ]`).
+- Without `--platform web` (for example `--platform android`), the config still says `ascii_only: true`.
+- The guard passes this build and fails the previous one, naming both files.
+- The built app, served by a static server that sends `.js` as `application/javascript` with **no** charset
+  (the worst case), opens in Chromium on the Arabic onboarding page. The Arabic is readable with no mojibake,
+  and there are no page errors (the console holds only the expected localhost-API warnings).
+- The page declares `<meta charset="utf-8">`, and a classic script with no charset in its response is
+  decoded with the document's encoding.
+
+**Not verified.**
+- The live `app.iqrra.com` after deploy, including which `Content-Type` Pages sends for `.js`.
+- Safari and Firefox.
+- A signed-in walk through the app on this build; the PR's E2E journey (English UI) runs on it.
+
+## Seventh activity format: gallery walk «جولة المعرض» (2026-12-06)
+
+**What:** `gallery-walk` joins the activity picker (appended; positions are persisted). Pairs solve one lesson card on a poster (a step per line, its reason beside it) and circle the step they expect others to get wrong. In two timed rounds one of each pair hosts the poster while the other visits a different pair's and leaves a «نجمة» (a clear step, with the reason it is clear) and a «سؤال» (a step whose reason they cannot see), saying the question aloud; the host explains only when asked. Back at their own poster the pair changes at least one step in another colour and writes «غيّرنا… لأنّ زميلنا سأل…». It trains reading someone's working and giving specific feedback, which none of the other formats do. Grades 1–3 get «جولة الصور»: spoken «يعجبني…» / «أتساءل…» at big pictures, nothing written.
+
+**Where (all the places a format lives):** `ACTIVITY_BLUEPRINT_IDS` and the blueprint (`activityBlueprints.ts`), Grades 1–3 (`activityFirstGrade.ts`), live rules AR/EN plus label (`prompts.ts`), early-grade line (`firstGrade.ts`), `ACTIVITY_TYPE_IDS` and its label key, the `activityType` union, i18n, and a «ما الجديد» entry (`gallery-walk-activity`, dated 2026-12-06: **re-date it to the merge day**).
+
+**Verified:** typecheck; the full mobile suite (10,014) and the full API suite after `pnpm build` (3,181); new tests pin the comment rule, the circled step, the swapped rounds, the changed poster and the forbidden tail, and that every format still differs from every other.
+
+**Not verified:** a live-model run of the new clause (`AI_LIVE_MODE`), the answer key printed for the two cards against the bank (read from `teachCards`, as in peer teaching and the press conference), and a look at the screen in a browser. Not shipped: draft PR, no OTA.
+
+## The ready-made sheets, signed in, after #1609 (2026-12-06)
+
+Docs only, plus a browser check of what #1609 («Web bundle: lazy-load ready-made sheets…») listed as not
+verified. A second fix for the same failure (#1613, a small summary index for lists and the content behind
+`import()`) was closed unmerged: #1609 had merged first and Deploy 1073 shipped the web.
+
+**Verified, on `8d0a540`** (a local `build:web` against a local API and Postgres, driven by a throwaway
+Playwright spec, not committed): a newly signed-up teacher (Grade 10 maths) loads Today without fetching the
+sheets' chunk (`premadeData-….js`); the Library (`/curriculum/resources`) fetches it and lists the sheets with
+«10 questions · answer key included»; tapping one opens `/workspace/view?premade=…` with the whole sheet; and
+a cold load straight into `/workspace/view?premade=pw-kbl-math-s1-nccd-u1_l1-medium` shows it too. No page
+errors; the console held only the localhost-API warning and outside fetches the sandbox blocks.
+
+**Sizes.** Entry `entry-….js` 23,057,629 bytes (21.99 MiB), chunk 3,404,908 bytes. #1609 measured 21.81 MiB;
+#1591 and #1614 added about 0.2 MiB since. `check-web-bundle-size.mjs` fails at 23 MiB, so about 1 MiB is left.
+
+**What changed.** STATUS «Production right now» names Deploy 1076 (`8d0a540`) and the 1 MiB headroom;
+CLAUDE.md gains the 25 MiB pitfall under «Things that have bitten before».
+
+**Not verified.** The lesson's library picks (`LessonLibraryPicks`) and the class library picker
+(`LibraryPickerSheet`), which read the same `usePremadeReady`; printing a sheet as a parent or student (opens
+the print dialog); Android; the live `app.iqrra.com` (not loaded from here).
+
 ## Sixth activity format: press conference «مؤتمر صحفي» (2026-12-05)
 
 **What:** `press-conference` joins the activity picker (appended; positions are persisted). Groups of about five: two experts, each mastering a different lesson card (`teachCards()`), and three reporters who write a three-rung question ladder (check a fact, ask for understanding, a follow-up that starts from what the expert said). Two rounds, one per expert; reporters write a three-line news report that the expert signs or corrects; the close picks the best follow-up question. It trains asking and listening, which none of the other five speaking formats do. A Socratic seminar was rejected because «نقاش صفي» already covers it.
@@ -872,6 +940,23 @@ Root typecheck; API build + 3137 tests; the mobile suite. The Arabic copy went t
 help answers but was not read by a teacher against every screen; when a screen's label changes, the Academy's
 quote of it does not fail any test. The desktop workspace has no Academy card (Profile and the help centre reach
 it). The video shelf is still empty, so no lesson shows a video yet.
+
+## Whiteboard: shapes, and a page as an image (2026-11-27)
+
+- **Shapes.** A shapes tool in the whiteboard toolbar (line, arrow, rectangle, ellipse): drag to size it, the
+  toolbar's colour and width apply. A shape is not a new object. `services/boardShapes.ts` turns it into an
+  ordinary stroke (a polyline in the stored unit), so undo, the eraser, the saved file (no version bump), the
+  PDF and a shared board all handle it, and an older app opens such a board as plain ink. The price: a drawn
+  shape cannot be resized, only erased and redrawn; selecting ink is the feature that would change that. A tap
+  with no drag draws nothing (`isShapeBigEnough`).
+- **A page as an image.** `buildBoardPageSVG` (shared drawing with the PDF, `pageInnerSVG`) → `boardImage.ts`
+  → PNG, shared through the browser's share sheet when it can share files, otherwise downloaded. **Web only,
+  on purpose:** a native screenshot needs a native module (a new build, not an OTA). On Android the PDF
+  button already opens the share sheet with the PDF, which is how a board reaches WhatsApp there.
+- **Verified.** Unit tests for the geometry, the stroke format, the page SVG and the wiring; in Chromium: drew
+  one of each shape, a tap drew nothing, undo and the eraser removed a shape, the downloaded PNG showed all of
+  it plus mixed Arabic/Latin text. **Not verified:** the share-sheet path of the image (needs a phone browser),
+  anything on a real Android device.
 
 ## Exam generation warnings in Arabic — 2026-11-27
 

@@ -306,9 +306,9 @@ sweep in your staged files.
   `.equals() → None` into `False`, so anything needing "undecidable" as a
   distinct outcome must use `_relation`, not `expr_equiv`.
 - **An activity format lives in two places and both must move.** Each of the
-  eleven activity types (plus `warmup`; `debate`, `role-play`, `presentation`,
+  twelve activity types (plus `warmup`; `debate`, `role-play`, `presentation`,
   `peer-teaching` and `think-pair-share` were added 2026-12-04, `press-conference`
-  2026-12-05) has a blueprint in
+  2026-12-05, `gallery-walk` 2026-12-06) has a blueprint in
   `artifacts/mobile/services/ai/activityBlueprints.ts` for the offline path and
   a structure clause in `ACTIVITY_FORMAT_RULES_AR`/`_EN`
   (`artifacts/api-server/src/lib/prompts.ts`) for the live one. Change one
@@ -586,6 +586,17 @@ sweep in your staged files.
   never re-export from a module that imports you back.
   `lib/math-practice/src/__tests__/devLoadOrder.test.ts` reproduces Metro's read
   under Node, from every module as the entry; other packages have no such test.
+- **The web entry bundle has a hard ceiling (found 2026-12-05).** Cloudflare Pages
+  refuses any one file over 25 MiB, and says so only at upload, after the merge: from
+  #1597 every web deploy failed while the API kept shipping. A JSON or data module the
+  app imports statically lands in `entry-*.js`, so whole content (sheets, corpora)
+  belongs behind `import()`. The ready-made sheets are the worked example
+  (`loadPremade` in `lib/curriculum/src/premade.ts`, `usePremadeReady`; #1609).
+  `scripts/check-web-bundle-size.mjs` fails a PR's web build over 23 MiB (E2E) and
+  checks again in `deploy.yml`. The web export writes Arabic as UTF-8, not as
+  six-byte `\u06xx` escapes (`ascii_only: false`, web only, in `metro.config.js`):
+  that took the entry from 21.99 to 14.98 MiB on 2026-12-06, and the same script
+  fails a build whose JavaScript holds more than 10,000 such escapes.
 - **The OpenAI client throws at module scope without a key**, which makes
   importing pure helpers in the same file impossible. Import it lazily inside
   the function that calls a model.

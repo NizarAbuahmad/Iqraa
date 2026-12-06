@@ -35,7 +35,7 @@ import { sameKind, stemFrame } from '@workspace/math-practice';
 export const ACTIVITY_BLUEPRINT_IDS = [
   'individual', 'group', 'discussion', 'hands-on', 'game', 'warmup',
   'debate', 'role-play', 'presentation', 'peer-teaching', 'think-pair-share',
-  'press-conference',
+  'press-conference', 'gallery-walk',
 ] as const;
 
 export type ActivityBlueprintId = typeof ACTIVITY_BLUEPRINT_IDS[number];
@@ -1625,6 +1625,79 @@ function pressConferenceEn(ctx: ActivityBlueprintContext): ActivityBlueprint {
   };
 }
 
+// ─── Gallery walk ────────────────────────────────────────────────────────────
+//
+// Added 2026-12-06. The feedback format. Not peer teaching (nobody teaches a
+// partner one to one and nobody is tested on a fresh item), not the jigsaw
+// (the parts are not pooled) and not the press conference (the audience does
+// not interview an expert). What it trains is the thing none of the others do:
+// reading a classmate's working line by line, saying what is clear and asking
+// what is not, in a form that is specific rather than «أحسنت».
+//
+// | `gallery-walk` | pairs; each pair solves one card on a poster and circles the step they expect others to get wrong; one of the pair hosts it while the other visits another poster and leaves a star (a clear step, and why) and a question (a step they do not see the reason for); then they swap, and each pair fixes one thing |
+
+function galleryWalkAr(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const [a, b] = teachCards(ctx);
+  const mins = distributeMinutes(ctx.duration, [0.8, 1.8, 3.2, 1.3, 0.9]);
+  return {
+    titleSuffix: 'جولة المعرض',
+    groupSize: 'أزواج، لكل زوج ملصق يقف عنده أحدهما ويزور الآخر ملصقًا غيره',
+    objective: `أن يقرأ الطالب حلّ زميله في ${ctx.topic} خطوة خطوة، فيقول أي خطوة واضحة ولماذا، ويسأل عن خطوة لم يفهم سببها، ثم يعدّل حلّه بناءً على ما سمعه`,
+    materials: [
+      'ورقة كبيرة (ملصق) وقلم عريض لكل زوج',
+      'بطاقتان للسؤالين (أ) و(ب) من الدرس',
+      'ورقتان لاصقتان لكل زائر في كل محطة: واحدة لـ«نجمة» وواحدة لـ«سؤال»',
+      'مؤقت، وقلم بلون مختلف لتعديل الملصق في النهاية',
+    ],
+    steps: steps([
+      ['الأزواج والملصقات وقاعدة التعليق', `قسّم الصف أزواجًا، وأعطِ كل زوج ملصقًا وبطاقة، بالتناوب بين (أ) و(ب) حتى يتجاور زوجان مختلفا البطاقة:\nبطاقة (أ): ${a.learn}\nبطاقة (ب): ${b.learn}\nأعلن قاعدة التعليق قبل أي عمل: يترك الزائر ملاحظتين فقط. «نجمة» لخطوة واضحة مع سبب وضوحها. «سؤال» عن خطوة لم يفهم لماذا حدثت. ولا يكتب «صح» أو «خطأ» ولا «أحسنتم» وحدها.`],
+      ['ملصق لكل زوج', `يحلّ كل زوج سؤال بطاقته على الملصق بخط يُقرأ من مترين: كل خطوة في سطر، وبجانبها سبب الخطوة. ثم يضع الزوج دائرة حول الخطوة التي يتوقّع أن يخطئ فيها زملاؤهم، ويعلّق الملصق في محطته.\n(للمعلم — بطاقة (أ): ${a.key}. بطاقة (ب): ${b.key}.) مرّ على الملصقات واسأل أصحاب أي ملصق فيه خطأ سؤالًا لا يعطيهم الجواب.`],
+      ['الجولة', 'جولتان، مدة كل منهما بحسب المؤقت. في الجولة الأولى يبقى أحد الزوج مضيفًا عند ملصقه، ويذهب الآخر إلى ملصق زوج غير زوجه. يقرأ الزائر الحل سطرًا سطرًا ويترك نجمة وسؤالًا، ويقول السؤال بصوته. لا يشرح المضيف إلا إذا سُئل، ولا يغيّر الملصق أثناء الزيارة، وإن لم يعرف جوابًا يقول «لا أعرف بعد» ويسجّل السؤال. في الجولة الثانية يتبادل الزوجان الدورين وتنتقل الزيارة إلى ملصق ثالث.'],
+      ['العودة إلى ملصقنا', 'يعود الزوجان إلى ملصقهما فيقرآن الملاحظات معًا ويفرزانها: سؤال أجبنا عنه، وسؤال كشف خطأً عندنا. يعدّل الزوج ملصقه في خطوة واحدة على الأقل بقلم بلون مختلف، ويكتب جملة: «غيّرنا… لأنّ زميلنا سأل…».'],
+      ['سؤال المعرض', 'اجمع الأسئلة وانظر أيّها تكرّر. اقرأ بصوت عالٍ السؤال الأكثر تكرارًا ودع صاحب الملصق يجيب. ثم اذكر الإجابة الصحيحة للبطاقتين، وبيّن أي نجمة كانت محددة وأيّها كانت عامة.'],
+    ], mins),
+    teacherTips: [
+      'قاعدة «نجمة بسبب وسؤال عن سبب» هي النشاط كله: نجمة بلا سبب هي «أحسنت»، وسؤال عن شيء لا يخص الحل لا يفيد صاحب الملصق. اكتب مثالًا لكل منهما على السبورة قبل البدء.',
+      'الدائرة حول الخطوة المتوقّع خطؤها تجعل صاحب الملصق يفكّر في أخطاء غيره قبل أن يُسأل، وتعطي الزائر مكانًا يبدأ منه.',
+      'اجعل المضيف صامتًا ما لم يُسأل؛ المضيف الذي يشرح كل شيء يمنع الزائر من أن يقرأ الحل.',
+      'لا تصحّح الملصقات أثناء الجولة: الخطأ الذي يكتشفه زميل أقوى أثرًا مما تقوله أنت، وأنت تعلّق في النهاية.',
+    ],
+    differentiation: 'للمتردّدين: بطاقة بدايات (نجمة: «الخطوة … واضحة لأنّ…»، سؤال: «لماذا … في الخطوة …؟»)، وسؤال مقروء بصوت المعلم إن لزم. للمتقدمين: ملصق بسؤال واحد، ويضيف الزائر ملاحظة ثالثة: طريقة أخرى للحل، أو حالة قد لا يصحّ فيها الحل.',
+    assessment: 'الملصقات بعد التعديل: هل خطوة واحدة على الأقل تغيّرت بسبب سؤال، وهل جملة «غيّرنا…» تذكر السؤال؟ والملاحظات اللاصقة: هل لكل نجمة سبب، وهل كل سؤال عن خطوة محددة؟ وصحة حلّ كل ملصق تحكم عليها أنت بمفتاح البطاقتين.',
+  };
+}
+
+function galleryWalkEn(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const [a, b] = teachCards(ctx);
+  const mins = distributeMinutes(ctx.duration, [0.8, 1.8, 3.2, 1.3, 0.9]);
+  return {
+    titleSuffix: 'Gallery Walk',
+    groupSize: 'Pairs, each with a poster that one of them hosts while the other visits someone else’s',
+    objective: `Each student reads a classmate’s working on ${ctx.topic} line by line, says which step is clear and why, asks about a step whose reason they cannot see, and then changes their own working in response`,
+    materials: [
+      'A large sheet (poster) and a thick marker per pair',
+      'Cards for questions (A) and (B) from the lesson',
+      'Two sticky notes per visitor at each station: one for a “star” and one for a “question”',
+      'A timer, and a pen of another colour for changing the poster at the end',
+    ],
+    steps: steps([
+      ['Pairs, posters and the comment rule', `Split the class into pairs and give each pair a poster and a card, alternating (A) and (B) so that two pairs with different cards sit next to each other:\nCard (A): ${a.learn}\nCard (B): ${b.learn}\nAnnounce the comment rule before any work: a visitor leaves exactly two notes. A “star” for a clear step, with the reason it is clear. A “question” about a step whose reason they cannot see. No “right” or “wrong”, and no “well done” on its own.`],
+      ['A poster per pair', `Each pair solves its card on the poster in writing readable from two metres: one step per line with the reason for the step beside it. Then the pair circles the step they expect classmates to get wrong, and hangs the poster at its station.\n(For the teacher — Card (A): ${a.key}. Card (B): ${b.key}.) Walk past the posters and ask the authors of any poster with a mistake a question that does not give the answer away.`],
+      ['The walk', 'Two rounds, each as long as the timer says. In round one one of each pair stays as host at their poster and the other goes to the poster of a different pair. The visitor reads the working line by line, leaves a star and a question, and says the question aloud. The host explains only when asked, does not change the poster during the visit, and if they cannot answer says “I don’t know yet” and notes the question. In round two the pair swap roles and the visit moves to a third poster.'],
+      ['Back at our poster', 'Each pair returns to its poster, reads the notes together and sorts them: a question we answered, and a question that exposed a mistake of ours. The pair changes at least one step on the poster in a pen of another colour and writes one sentence: “We changed… because our classmate asked…”.'],
+      ['The question of the exhibition', 'Gather the questions and see which came up most. Read the most repeated one aloud and let the poster’s authors answer it. Then give the correct answer to both cards and point out which stars were specific and which were general.'],
+    ], mins),
+    teacherTips: [
+      'The rule “a star with a reason and a question about a reason” is the whole activity: a star with no reason is “well done”, and a question about something that is not in the working helps nobody. Write an example of each on the board before you start.',
+      'The circle round the step they expect to be got wrong makes the authors think about others’ mistakes before being asked, and gives the visitor somewhere to start.',
+      'Keep the host silent unless asked; a host who explains everything stops the visitor reading the working.',
+      'Do not correct posters during the walk: a mistake a classmate finds hits harder than one you point out, and you comment at the end.',
+    ],
+    differentiation: 'Support: a card of starters (star: “Step … is clear because…”, question: “Why … in step …?”), and the question read aloud by you if needed. Stretch: a poster for one question only, and the visitor adds a third note: another way to solve it, or a case where the working might not hold.',
+    assessment: 'The posters after the change: has at least one step changed because of a question, and does the “We changed…” sentence name the question? The sticky notes: does every star have a reason and every question name a specific step? Whether each poster’s working is right you judge against the key to the two cards.',
+  };
+}
+
 const BUILDERS: Record<ActivityBlueprintId, Record<Lang, (ctx: ActivityBlueprintContext) => ActivityBlueprint>> = {
   individual: { ar: individualAr, en: individualEn },
   group: { ar: groupAr, en: groupEn },
@@ -1638,6 +1711,7 @@ const BUILDERS: Record<ActivityBlueprintId, Record<Lang, (ctx: ActivityBlueprint
   'peer-teaching': { ar: peerTeachingAr, en: peerTeachingEn },
   'think-pair-share': { ar: thinkPairShareAr, en: thinkPairShareEn },
   'press-conference': { ar: pressConferenceAr, en: pressConferenceEn },
+  'gallery-walk': { ar: galleryWalkAr, en: galleryWalkEn },
 };
 
 export function isActivityBlueprintId(value: unknown): value is ActivityBlueprintId {

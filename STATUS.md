@@ -22,13 +22,15 @@ math answer keys (`artifacts/math-verifier`), RTL/Arabic-first UX.
 Checked 2026-10-22:
 
 - **API** `iqraa-api` and **web** `iqraa-web` (Cloud Run, europe-west1, project `iqraa-auth-507315`; Cloudflare
-  Pages): commit `3c47a55` (#1609, web bundle under the Pages limit), deployed by Deploy run 1073 on 2026-12-05,
-  in which every job, `iqraa-api` and `iqraa-web` included, finished green. Not read from `/api/healthz/version`
+  Pages): commit `8d0a540` (#1614, the press-conference activity), deployed by Deploy run 1076 on 2026-12-05,
+  whose `iqraa-api` and `iqraa-web` jobs finished green (the verifier last shipped in 1073, `3c47a55`, #1609).
+  Not read from `/api/healthz/version`
   by hand, `app.iqrra.com` was not loaded to see the served commit, and the revision name and traffic split were
   not read. The web had stopped deploying: runs 1068 (#1597) and 1069 failed («Pages only supports files up to
   25 MiB in size»), so the web sat on the commit before #1597. #1609 split the ready-made sheets out of the
   entry bundle (25.05 → 21.8 MiB) and `scripts/check-web-bundle-size.mjs` now fails a PR whose build has a file
-  over 23 MiB. Headroom is about 1.2 MiB under that guard; lazy-load the next large data module.
+  over 23 MiB. The web export now keeps Arabic as UTF-8 instead of `\u06xx` escapes (`metro.config.js`), which
+  took the entry from 21.99 to 14.98 MiB in a local build («The web bundle keeps Arabic as UTF-8» in the log).
 - **Site assistant «اسأل إقرأ»** (checked 2026-10-26 by command): `POST /api/site/ask` is live
   and the widget is on `www.iqrra.com` (`Site_Iqra`). The three starter questions are answered from
   fixed answers (`source: "curated"`); anything else goes to the AI path, capped by
