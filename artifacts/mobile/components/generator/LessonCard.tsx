@@ -77,7 +77,7 @@ export function LessonCard({ gradeLabel, subjectLabel, subjectId, topic, grounde
           <PressableScale
             onPress={onToggle}
             aria-expanded={open}
-            style={[styles.button, { borderColor: colors.border }]}
+            style={[styles.button, { borderColor: colors.controlBorder }]}
           >
             <Text style={[styles.buttonText, { color: colors.foreground }]}>{t(open ? 'genLessonDone' : 'changeLesson')}</Text>
           </PressableScale>

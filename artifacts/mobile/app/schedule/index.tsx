@@ -100,7 +100,7 @@ function Chip({ label, active, onPress, icon, colors }: {
       style={{
         flexDirection: 'row', alignItems: 'center', gap: 6,
         paddingHorizontal: 12, paddingVertical: 7, borderRadius: 18, borderWidth: 1.5,
-        borderColor: active ? ACCENT : colors.border,
+        borderColor: active ? ACCENT : colors.controlBorder,
         backgroundColor: active ? palette.selected : colors.card,
       }}
     >
@@ -621,7 +621,7 @@ function DayView({ day, setDay, weekdays, today, periods, slots, labelFor, multi
               style={{
                 flexDirection: row, alignItems: 'stretch', gap: 12, padding: 12, borderRadius: 14,
                 borderWidth: live ? 2 : 1,
-                borderColor: live ? ACCENT : colors.border,
+                borderColor: live ? ACCENT : colors.controlBorder,
                 backgroundColor: colors.card,
               }}
             >
@@ -701,7 +701,7 @@ function CardsView({ periods, weekdays, today, slotAt, labelFor, onCell, isRTL, 
                     onPress={() => onCell(d, p.periodNumber)}
                     style={{
                       width: 116, minHeight: 80, padding: 10, borderRadius: 12, borderWidth: 1.5, gap: 6,
-                      borderColor: className ? ACCENT : colors.border,
+                      borderColor: className ? ACCENT : colors.controlBorder,
                       backgroundColor: className ? ACCENT + '12' : colors.card,
                       alignItems: 'center',
                     }}

@@ -186,7 +186,7 @@ export default function AdminSchoolsScreen() {
           {loading ? <ActivityIndicator color={ACCENT} /> : schools.length === 0 ? (
             <Text style={caption}>{ar ? 'لا توجد مدارس بعد.' : 'No schools yet.'}</Text>
           ) : schools.map(sc => (
-            <View key={sc.id} style={[styles.card, { backgroundColor: colors.card, borderColor: openId === sc.id ? ACCENT : colors.border, borderRadius: colors.radius }]}>
+            <View key={sc.id} style={[styles.card, { backgroundColor: colors.card, borderColor: openId === sc.id ? ACCENT : colors.controlBorder, borderRadius: colors.radius }]}>
               <Pressable onPress={() => open(sc.id)} style={{ flexDirection: row, alignItems: 'center', gap: 8 }}>
                 <Text style={{ flex: 1, color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 14, textAlign: align }}>{sc.name}</Text>
                 <Text style={caption}>{ar ? `${sc.teacherCount} معلم` : `${sc.teacherCount} teachers`}</Text>

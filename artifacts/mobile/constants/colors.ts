@@ -1,25 +1,28 @@
 import { Appearance } from 'react-native';
+import { iqrraPalette } from './iqrraTokens.ts';
 
 // ─── IQRA Palette ─────────────────────────────────────────────────────────────
 //
-//  Brand Teal    #00A99D  — the logo colour. Decorative only: it is 2.9:1 on
-//                           white, so text or a white label on it fails WCAG AA.
-//  Primary Teal  #006D65  — the same hue, deepened until teal text stays
-//                           ≥ 4.5:1 on white, on paper, and on the teal tints
-//                           chips and selected rows sit on (#007C74 was 4.3
-//                           on those). Every button, link and active state.
-//  Midnight Ink  #0B1B33  — body text and dark surfaces.
-//  Paper         #F6F5F1  — warm page background; cards sit on it in white.
+//  Since 2026-12-06 the Material roles come from the Iqrra design tokens
+//  (docs/design/iqrra-tokens.css, constants/iqrraTokens.ts): `legacy` below keeps
+//  only what the handoff does not cover, and `iqrraPalette` overwrites the rest
+//  (background, foreground, card, primary, secondary, selected, muted,
+//  destructive, border, controlBorder, input, success, warning, text, tint).
+//  The values left in `legacy` for those keys are dead: edit the tokens file, and
+//  `iqrraTokens.test.ts` measures every pair.
 //
-//  Every text/background pair below is ≥ 4.5:1 — check a new one before
-//  adding it (muted-on-paper is the pair that failed before, at 4.08).
+//  Still decided here, and passed through untouched:
+//    brand  #00A99D — the logo colour. Decorative only: 2.9:1 on white.
+//    hero / ink     — solid header bands that carry white text.
+//    accent         — Soft Aqua, AI element highlights, never text.
+//    live           — the one warm accent: «ابدأ الحصة», the class happening now.
+//    info
 //
-//  Dark mode splits the teal in two: `primary` is light (#2DD4BF, navy text on
-//  it) for buttons and links, `hero` stays deep for solid header bands that
-//  carry white text. No single teal is ≥ 4.5:1 both under white text and on
-//  the navy page.
+//  Rules that hold for every pair: text on a selected fill is `foreground`,
+//  `primary` or `selectedForeground()`, never `mutedForeground` (3.36:1 in dark);
+//  a control's edge is `controlBorder` (≥ 3:1), `border` is only a hairline.
 
-const colors = {
+const legacy = {
   light: {
     text:                '#0B1B33',
     tint:                '#006D65',
@@ -43,6 +46,7 @@ const colors = {
     destructive:         '#C4281C',
     destructiveForeground: '#FFFFFF',
     border:              '#E6E3DB',
+    controlBorder:       '#E6E3DB',   // overwritten by iqrraPalette
     input:               '#F2F0EB',
     success:             '#067647',
     warning:             '#B54708',
@@ -71,6 +75,7 @@ const colors = {
     destructive:         '#F87171',
     destructiveForeground: '#2A0A0A',
     border:              '#1F3050',
+    controlBorder:       '#1F3050',   // overwritten by iqrraPalette
     input:               '#16243B',
     success:             '#34D399',
     warning:             '#FBBF24',
@@ -79,7 +84,15 @@ const colors = {
   radius: 12,
 };
 
-export type Palette = typeof colors.light;
+// `Palette` comes from `legacy`, not from `colors`: `colors` is built by a function
+// that returns a `Palette`, so deriving it from `colors` would be a circular type.
+export type Palette = typeof legacy.light;
+
+const colors = {
+  light: iqrraPalette('light', legacy.light),
+  dark: iqrraPalette('dark', legacy.dark),
+  radius: legacy.radius,
+};
 
 /**
  * The scheme, read once at startup.

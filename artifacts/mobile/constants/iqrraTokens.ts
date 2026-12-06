@@ -100,7 +100,9 @@ export function sectionColors(id: SectionId, scheme: IqrraScheme): { accent: str
  *
  * Choices worth knowing:
  *   card       ← surfaceLow       (tonal elevation: a card is a step off the page, not white)
- *   border     ← outlineVariant   (a divider; a control's edge is `controlBorder` below)
+ *   border     ← surfaceVariant   (a card or divider hairline, ~1.2:1 like today's; 674 uses in 202
+ *                                  files, so it must stay faint. outlineVariant at 2:1 looked ~1.7× heavier)
+ *   controlBorder ← outline       (a chip's / input's / option row's edge, ≥ 3:1; WCAG 1.4.11)
  *   selected   ← primaryContainer (a chosen row/chip/tab)
  *   secondary  ← secondaryContainer (the app's `secondary` is a pale tint, not M3's solid secondary)
  *   muted/input← surfaceContainer
@@ -133,7 +135,8 @@ export function iqrraPalette(scheme: IqrraScheme, base: Palette): Palette {
     mutedForeground: r.onSurfaceVariant,
     destructive: r.error,
     destructiveForeground: r.onError,
-    border: r.outlineVariant,
+    border: r.surfaceVariant,
+    controlBorder: r.outline,
     input: r.surfaceContainer,
     success: r.success,
     warning: r.warning,
