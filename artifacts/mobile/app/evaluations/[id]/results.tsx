@@ -34,6 +34,7 @@ import {
   setMasteryUnlock,
   type AttemptListRow,
   type AttemptStatus,
+  type ClassDistractors,
   type ClassInsights,
   type Evaluation,
   type LevelKey,
@@ -52,6 +53,7 @@ import type { TranslationKey } from '@/services/i18n';
 import { palette } from '@/constants/colors';
 import { ACTIVITY_TYPE_IDS } from '@/constants/activityType';
 import { BackButton } from '@/components/ui/BackButton';
+import { GapDiagnosis } from '@/components/results/GapDiagnosis';
 
 const ACCENT = palette.primary;
 /** Solid fills carry white text: `hero` stays deep enough for that in dark mode. */
@@ -107,6 +109,7 @@ type EvaluationResultsData = {
   insights: ClassInsights;
   nextSteps: Recommendation[];
   scope: { gradeId: string; subjectId: string; bookId: string };
+  distractors: ClassDistractors | undefined;
 };
 
 export default function ResultsDashboardScreen() {
@@ -136,6 +139,7 @@ export default function ResultsDashboardScreen() {
         insights: classView.insights,
         nextSteps: classView.recommendations,
         scope: classView.scope,
+        distractors: classView.distractors,
       };
     },
     enabled: !!id,
@@ -263,6 +267,8 @@ export default function ResultsDashboardScreen() {
                   align={align}
                   lang={lang}
                   t={t}
+                  evaluationId={id as string}
+                  distractors={data?.distractors}
                 />
               )}
             </View>
@@ -362,8 +368,10 @@ const MAX_CLASS_GAPS = 4;
  * conversations — and showing only the first would hide which one it is.
  */
 function ClassGaps({
-  insights, recommendations, scope, colors, isRTL, align, lang, t,
+  insights, recommendations, scope, colors, isRTL, align, lang, t, evaluationId, distractors,
 }: {
+  evaluationId: string;
+  distractors: ClassDistractors | undefined;
   insights: ClassInsights;
   recommendations: Recommendation[];
   scope: { gradeId: string; subjectId: string } | null;
@@ -453,6 +461,11 @@ function ClassGaps({
             <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 13, lineHeight: 21, textAlign: align }}>
               {title}
             </Text>
+            <GapDiagnosis
+              evaluationId={evaluationId}
+              objectiveId={o.objectiveId}
+              distractors={distractors}
+            />
           </View>
         );
       })}
