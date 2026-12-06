@@ -5,5 +5,6 @@ export * from './gate.ts';
 export * from './angles.ts';
 export * from './labels.ts';
 export * from './geometry.ts';
+export * from './drawing.ts';
 export * from './alt.ts';
 export * from './svg.ts';

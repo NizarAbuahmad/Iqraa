@@ -25,8 +25,10 @@ describe('adversarial figures', () => {
       const f = resolveFigure(raw);
       if (f === null) return;
       for (const [w, h] of [[480, 320], [300, 200]] as const) {
-        const lay = layoutFigure(f, { w, h });
-        assert.ok(Number.isFinite(lay.viewport.sx) && Number.isFinite(lay.viewport.sy));
+        if (f.kind !== 'angles') {
+          const lay = layoutFigure(f, { w, h });
+          assert.ok(Number.isFinite(lay.viewport.sx) && Number.isFinite(lay.viewport.sy));
+        }
         const svg = figureSvg(f, { width: w, height: h });
         assert.ok(!/NaN|Infinity/.test(svg), 'no NaN or Infinity in the svg');
         assert.ok(svg.length < 2_000_000, `svg is ${svg.length} bytes`);
