@@ -56,6 +56,14 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     route: '/ai-tools/activity',
   },
   {
+    id: 'whiteboard-graph',
+    date: '2026-12-06',
+    roles: ['teacher'],
+    titleKey: 'whatsNewBoardGraphTitle',
+    bodyKey: 'whatsNewBoardGraphBody',
+    route: '/ai-tools/whiteboard',
+  },
+  {
     id: 'whiteboard-select',
     date: '2026-12-06',
     roles: ['teacher'],
