@@ -241,7 +241,7 @@ export default function AdminUsersScreen() {
             ))}
           </View>
           <DateRange value={range} onChange={setRange} ar={ar} isRTL={isRTL} colors={colors} />
-          <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, lineHeight: 18, textAlign: align }}>
+          <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, lineHeight: 20, textAlign: align }}>
             {cohort === 'returning'
               ? (ar ? 'عائدون: حساباتهم أقدم من هذه الفترة، وعادوا خلالها — سجّلوا الدخول، أو أنشؤوا محتوى بالذكاء الاصطناعي، أو حفظوا مادة.' : 'Returning: accounts made before this period that came back during it — signed in, generated with AI, or saved a material.')
               : cohort === 'new'
@@ -286,7 +286,7 @@ export default function AdminUsersScreen() {
                       )}
                     </View>
                     {u.role === 'teacher' && (
-                      <Text numberOfLines={1} style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, lineHeight: 18, textAlign: align }}>
+                      <Text numberOfLines={1} style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, lineHeight: 20, textAlign: align }}>
                         {ar ? 'المدرسة' : 'School'}: {u.schoolName ?? (ar ? 'غير مرتبط' : 'not linked')}
                       </Text>
                     )}

@@ -115,5 +115,5 @@ function Legend({ color, label, isRTL, colors }: { color: string; label: string;
 const styles = StyleSheet.create({
   card: { padding: 14, borderWidth: 1, gap: 8 },
   axis: { fontFamily: 'Almarai_400Regular', fontSize: TYPE.dense },
-  note: { fontFamily: 'Almarai_400Regular', fontSize: TYPE.dense, lineHeight: 16 },
+  note: { fontFamily: 'Almarai_400Regular', fontSize: TYPE.dense, lineHeight: 17 },
 });

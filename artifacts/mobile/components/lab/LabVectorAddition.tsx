@@ -164,6 +164,6 @@ const styles = StyleSheet.create({
   control: { borderWidth: 1, borderRadius: 14, padding: 12, gap: 8 },
   stepper: { alignItems: 'center', gap: 10 },
   stepBtn: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  stepText: { fontSize: 24, lineHeight: 28 },
+  stepText: { fontSize: 24, lineHeight: 32 },
   result: { borderWidth: 2, borderRadius: 14, padding: 14, gap: 4 },
 });
