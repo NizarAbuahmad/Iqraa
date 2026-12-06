@@ -3472,7 +3472,7 @@ const translations = {
     tourManagerFollowUpTitle: 'المتابعة',
     tourManagerFollowUpBody: 'الأسبوع أو الشهر أو الفصل: أعداد الامتحانات والواجبات والمواد لكل معلم. أعداد فقط، بلا ترتيب ولا مقارنة.',
     tourManagerSettingsTitle: 'رمز المدرسة',
-    tourManagerSettingsBody: 'من هنا ترسل رمز المدرسة إلى المعلمين، وتبدّله، وتضيف مديرًا آخر، وتزيل معلمًا.',
+    tourManagerSettingsBody: 'من هنا ترسل رمز المدرسة إلى المعلمين، وتبدّله، وتعيّن أحد معلمي مدرستك مديرًا آخر، وتزيل معلمًا.',
     tourManagerReplay: 'جولة سريعة',
 
     // «ما الجديد» — services/whatsNew.ts
@@ -7447,7 +7447,7 @@ const translations = {
     tourManagerFollowUpTitle: 'Follow-up',
     tourManagerFollowUpBody: 'The week, the month or the semester: counts of exams, homework and materials per teacher. Counts only, no ranking, no comparison.',
     tourManagerSettingsTitle: 'The school code',
-    tourManagerSettingsBody: 'From here you send the school code to teachers, change it, add another manager and remove a teacher.',
+    tourManagerSettingsBody: 'From here you send the school code to teachers, change it, make one of your teachers a manager as well, and remove a teacher.',
     tourManagerReplay: 'Quick tour',
 
     // "What's new" — services/whatsNew.ts

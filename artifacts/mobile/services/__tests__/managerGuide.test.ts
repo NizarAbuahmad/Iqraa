@@ -19,19 +19,32 @@ describe('the school manager’s guide', () => {
     assert.ok(MANAGER_GUIDE_TITLE.ar && MANAGER_GUIDE_TITLE.en && MANAGER_GUIDE_INTRO.ar && MANAGER_GUIDE_INTRO.en);
   });
 
-  it('every button or screen label it names still exists in the screen that owns it', () => {
-    const gone = GUIDE_LABELS.filter(({ label, file }) => !readFileSync(join(root, file), 'utf8').includes(label));
+  // A real string in the screen's code: the label sits between quote marks on a line that is not a comment.
+  const printed = (src: string, text: string) =>
+    src.split('\n').some(line => {
+      const t = line.trim();
+      if (t.startsWith('//') || t.startsWith('*') || t.startsWith('/*')) return false;
+      return new RegExp(`['"\`][^'"\`\\n]*${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[^'"\`\\n]*['"\`]`).test(line);
+    });
+
+  it('every button or screen label it names is printed, in Arabic and English, by the screen that owns it', () => {
+    const gone = GUIDE_LABELS.filter(({ label, en, file }) => {
+      const src = readFileSync(join(root, file), 'utf8');
+      return !printed(src, label) || !printed(src, en);
+    });
     assert.deepEqual(gone, []);
   });
 
-  it('every label it names is actually used in its Arabic text', () => {
-    const all = MANAGER_GUIDE.map(s => s.body.ar.join('\n')).join('\n');
-    const unused = GUIDE_LABELS.filter(({ label }) => !all.includes(label));
-    assert.deepEqual(unused, []);
+  it('the Arabic guide quotes every label in «», and the English guide in “”', () => {
+    const ar = MANAGER_GUIDE.map(s => s.body.ar.join('\n')).join('\n');
+    const en = MANAGER_GUIDE.map(s => s.body.en.join('\n')).join('\n');
+    assert.deepEqual(GUIDE_LABELS.filter(({ label }) => !ar.includes(`«${label}»`)), []);
+    assert.deepEqual(GUIDE_LABELS.filter(({ en: e }) => !en.includes(`“${e}”`)), []);
   });
 
   it('uses the brand spelling «إقرأ» and never the retired «اقرأ» as a name', () => {
     const text = JSON.stringify([MANAGER_GUIDE, MANAGER_GUIDE_TITLE, MANAGER_GUIDE_INTRO]);
+    assert.ok(MANAGER_GUIDE_INTRO.ar.includes('«إقرأ»'));
     assert.ok(!text.includes('«اقرأ»'));
     assert.ok(!/\bIqraa?\b/.test(text.replace(/Iqrra/g, '')));
   });
@@ -41,11 +54,12 @@ describe('the school manager’s guide', () => {
     assert.ok(!text.includes('طلاب'));
   });
 
-  it('promises nothing the product does not do: no ranking, no scores, no students', () => {
-    const en = MANAGER_GUIDE.map(s => s.body.en.join(' ')).join(' ').toLowerCase();
-    for (const bad of ['rank', 'leaderboard', 'score each teacher', 'student names']) {
-      // The guide may say it does NOT do these; a bare mention in a negative sentence is fine.
-      if (en.includes(bad)) assert.match(en, new RegExp(`(never|no|not|cannot|can't)[^.]*${bad}`), bad);
-    }
+  it('claims no ranking or comparison except to deny it', () => {
+    assert.ok(/ولا يرتّب التطبيق المعلمين ولا يقارن بينهم/.test(MANAGER_GUIDE_INTRO.ar));
+    assert.ok(/nothing ranks one teacher against another/.test(MANAGER_GUIDE_INTRO.en));
+    const rest = (l: 'ar' | 'en') => MANAGER_GUIDE.map(s => s.body[l].join(' ')).join(' ');
+    assert.ok(!/ترتيب|ترتّب|ترتّب|مقارنة|يقارن|المتصدر/.test(rest('ar')));
+    assert.ok(!/rank|leaderboard|compar|best teacher/i.test(rest('en')));
+    assert.ok(!/ranks|rank/i.test(MANAGER_GUIDE_INTRO.en.replace('nothing ranks one teacher against another', '')));
   });
 });
