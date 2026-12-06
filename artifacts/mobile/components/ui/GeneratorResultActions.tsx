@@ -29,6 +29,7 @@ import { FeedbackWidget } from './FeedbackWidget';
 import { RelatedResourcesPanel } from './RelatedResourcesPanel';
 import { textOn } from '@/services/readableColor';
 import { palette } from '@/constants/colors';
+import { SendToManager } from '@/components/school/SendToManager';
 
 export type SaveState = 'save' | 'saved' | 'updated';
 
@@ -59,6 +60,8 @@ export interface GeneratorResultActionsProps {
   /** toolCatalog id, e.g. 'lesson-plan', 'worksheet', 'quiz', 'activity'. */
   toolId: string;
   topic: string;
+  /** The saved material's title for «أرسل للمدير»; the button shows only once it is saved and this is set. */
+  title?: string;
   /**
    * The KB id of the lesson this material is for, when it is one lesson. The
    * related panel lists the library's resources filed under it and opens the
@@ -90,6 +93,7 @@ export function GeneratorResultActions({
   materialType,
   toolId,
   topic,
+  title,
   lessonId,
   hideRelated = false,
   marginTop = 4,
@@ -210,6 +214,8 @@ export function GeneratorResultActions({
           <Ionicons name="share-outline" size={16} color={colors.mutedForeground} />
           <Text style={[styles.actionText, { color: colors.mutedForeground, fontFamily: 'ReadexPro_600SemiBold' }]}>{t('exportBtn')}</Text>
         </Pressable>
+
+        {savedId && title ? <SendToManager kind="saved_material" sourceId={savedId} title={title} /> : null}
 
         <Pressable
           onPress={onRegenerate}

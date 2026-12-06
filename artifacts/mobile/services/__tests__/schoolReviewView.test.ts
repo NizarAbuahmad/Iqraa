@@ -21,6 +21,13 @@ describe('labels', () => {
     assert.equal(reviewKindOfPublished('resource'), 'class_resource');
     assert.equal(reviewKindOfPublished('homework'), 'homework');
   });
+  it('does not throw on a kind or status from a newer server', () => {
+    assert.ok(reviewKindLabel('future_kind' as never, 'ar').length > 0);
+    assert.ok(reviewKindLabel('future_kind' as never, 'en').length > 0);
+    assert.ok(reviewStatusLabel('future_status' as never, 'ar').length > 0);
+    assert.ok(reviewStatusLabel('future_status' as never, 'en').length > 0);
+    assert.ok(reviewKindOfPublished('future' as never).length > 0);
+  });
   it('keeps the confirmation the spec words', () => assert.equal(SEND_NOTICE_AR, 'ستبقى نسخة لدى المدرسة'));
 });
 

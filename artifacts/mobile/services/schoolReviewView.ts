@@ -10,6 +10,7 @@ type Lang = 'ar' | 'en';
 export const SEND_NOTICE_AR = 'ستبقى نسخة لدى المدرسة';
 export const SEND_NOTICE_EN = 'The school will keep a copy';
 
+const KIND_UNKNOWN = { ar: 'عنصر', en: 'Item' };
 const KIND: Record<ReviewKind, { ar: string; en: string }> = {
   evaluation: { ar: 'امتحان', en: 'Exam' },
   homework: { ar: 'واجب', en: 'Homework' },
@@ -17,18 +18,20 @@ const KIND: Record<ReviewKind, { ar: string; en: string }> = {
   class_resource: { ar: 'مورد صف', en: 'Class resource' },
   teaching_plan: { ar: 'خطة تدريس', en: 'Teaching plan' },
 };
-export const reviewKindLabel = (k: ReviewKind, lang: Lang): string => KIND[k][lang];
+export const reviewKindLabel = (k: ReviewKind, lang: Lang): string => (KIND[k] ?? KIND_UNKNOWN)[lang];
 
+const STATUS_UNKNOWN = { ar: 'غير معروف', en: 'Unknown' };
 const STATUS: Record<ReviewStatus, { ar: string; en: string }> = {
   pending: { ar: 'بانتظار المراجعة', en: 'Waiting for review' },
   commented: { ar: 'عليها ملاحظات', en: 'Has notes' },
   approved: { ar: 'معتمد', en: 'Approved' },
 };
-export const reviewStatusLabel = (s: ReviewStatus, lang: Lang): string => STATUS[s][lang];
+export const reviewStatusLabel = (s: ReviewStatus, lang: Lang): string => (STATUS[s] ?? STATUS_UNKNOWN)[lang];
 
 /** The follow-up list says «exam / material / resource»; a review takes the source table's kind. */
 export function reviewKindOfPublished(kind: PublishedItem['kind']): ReviewKind {
-  return { exam: 'evaluation', homework: 'homework', material: 'saved_material', resource: 'class_resource' }[kind] as ReviewKind;
+  // An unknown kind (a newer server) falls back to the most general one rather than undefined.
+  return ({ exam: 'evaluation', homework: 'homework', material: 'saved_material', resource: 'class_resource' } as Record<string, ReviewKind>)[kind] ?? 'saved_material';
 }
 
 /** The banner on a review whose original changed after the copy (spec §3.5). Null when it is current or cannot be told. */

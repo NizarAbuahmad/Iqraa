@@ -43,6 +43,7 @@ import { BookFiguresPanel } from '@/components/ui/BookFiguresPanel';
 import { resolveGeneratorGrounding } from '@/services/kbContext';
 import { isWideScopeFormState } from '@/services/materialLessonId';
 import { ExportMenu } from '@/components/ui/ExportMenu';
+import { SendToManager } from '@/components/school/SendToManager';
 import { Toast } from '@/components/ui/Toast';
 import {
   buildActivityHTML, buildLessonFlowHTML, buildLessonPlanHTML,
@@ -407,6 +408,7 @@ export default function WorkspaceViewScreen() {
           <Ionicons name="share-outline" size={16} color={colors.mutedForeground} />
           <Text style={[{ color: colors.mutedForeground, fontFamily: 'ReadexPro_500Medium', fontSize: 13 }]}>{t('exportBtn')}</Text>
         </Pressable>
+        {!guest && !premade && item.id ? <SendToManager kind="saved_material" sourceId={item.id} title={item.title} /> : null}
         {kind === 'worksheet' && content && !guest && (
           <Pressable
             onPress={() => setShowSend(true)}
