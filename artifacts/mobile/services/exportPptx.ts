@@ -29,6 +29,7 @@ import { slideTeacherNotesText } from './deckNotes.ts';
 import { textDefaults, withTextDefaults } from './pptxText.ts';
 import { saveBlob } from './webSave.ts';
 import { creditSegments, type PhotoCredit } from './photoCredit.ts';
+import { splitFigureCaption } from './figureCaption.ts';
 import type { ActivitySlide, ClassroomActivity } from '@/services/ai/AIService';
 import { mathLineToUnicode, prettifySymPy } from '@/services/mathRender';
 import { trackEvent } from '@/services/analytics';
@@ -85,6 +86,7 @@ async function addSideImage(
   x: number,
   w: number,
   mutedHex: string,
+  textHex: string,
 ): Promise<void> {
   const dataUrl = await fetchAsDataUrl(slide.sideImageUrl!);
   if (!dataUrl) return;
@@ -92,9 +94,13 @@ async function addSideImage(
   const y = 1.35;
   s.addImage({ data: dataUrl, x, y, w, h, sizing: { type: 'contain', w, h } });
   if (slide.sideImageCaption) {
-    s.addText(captionRuns(slide.sideImageCaption, slide.sideImageCredit), {
-      x, y: y + h + 0.1, w, h: 0.35,
-      align: 'center', fontSize: 10, color: mutedHex,
+    // Tall enough for a figure note above its book citation (bookFigureNotes.ts):
+    // the side column is under 3 inches wide, so a 140-character note at 12 pt
+    // wraps to four or five lines before the citation. Top-aligned, so a
+    // one-line caption still sits right under the picture.
+    s.addText(figureCaptionRuns(slide.sideImageCaption, slide.sideImageCredit, 12, textHex), {
+      x, y: y + h + 0.1, w, h: 1.15,
+      align: 'center', valign: 'top', fit: 'shrink', fontSize: 10, color: mutedHex,
     });
   }
 }
@@ -137,6 +143,27 @@ function captionRuns(caption: string, credit?: PhotoCredit): Parameters<PptxSlid
   const segs = creditSegments(caption, credit);
   if (!segs) return caption;
   return segs.map(s => (s.url ? { text: s.text, options: { hyperlink: { url: s.url } } } : { text: s.text }));
+}
+
+/**
+ * A figure's caption as PowerPoint runs: an approved note (`splitFigureCaption`)
+ * at `noteSize` in the slide's text colour, then the citation on its own line
+ * at the box's small caption size. A caption with no note is `captionRuns`
+ * exactly, so photo credits and bare citations are unchanged.
+ */
+function figureCaptionRuns(
+  caption: string,
+  credit: PhotoCredit | undefined,
+  noteSize: number,
+  noteHex: string,
+): Parameters<PptxSlide['addText']>[0] {
+  const { note, citation } = splitFigureCaption(caption);
+  if (!note) return captionRuns(caption, credit);
+  const cite = captionRuns(citation, credit);
+  return [
+    { text: note, options: { fontSize: noteSize, color: noteHex, breakLine: true } },
+    ...(typeof cite === 'string' ? [{ text: cite }] : cite),
+  ];
 }
 
 /**
@@ -699,8 +726,10 @@ export async function exportDeckAsPptx(
         });
       }
       if (slide.mediaCaption) {
-        s.addText(slide.mediaCaption, {
-          x: 0.8, y: 4.75, w: 8.4, h: 0.4, align: 'center', fontSize: 10, color: P.muted,
+        // Room for a figure note (14 pt, up to two lines) above its citation;
+        // see addSideImage. Top-aligned so a one-line caption keeps its place.
+        s.addText(figureCaptionRuns(slide.mediaCaption, undefined, 14, P.text), {
+          x: 0.8, y: 4.66, w: 8.4, h: 0.88, align: 'center', valign: 'top', fit: 'shrink', fontSize: 10, color: P.muted,
         });
       }
       continue;
@@ -950,7 +979,7 @@ export async function exportDeckAsPptx(
         })),
         { x: textX0, y: 1.15, w: 8.4 * COL, h: 4.0, align: rtlAlign, valign: 'top' },
       );
-      if (hasSide) await addSideImage(s, slide, sideX, sideW, P.muted);
+      if (hasSide) await addSideImage(s, slide, sideX, sideW, P.muted, P.text);
       continue;
     }
 
@@ -993,7 +1022,7 @@ export async function exportDeckAsPptx(
       }
       y += h + GAP;
     }
-    if (hasSide) await addSideImage(s, slide, sideX, sideW, P.muted);
+    if (hasSide) await addSideImage(s, slide, sideX, sideW, P.muted, P.text);
   }
 
   const outFilename = `${filename}.pptx`;

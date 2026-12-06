@@ -24,6 +24,85 @@ Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
 **Known limit, needs a decision:** in dark, `mutedForeground` on `selected` is **3.36:1** after the mapping (today's palette: 4.78:1). Material's secondary text on `primary-container` fails AA. Roughly 17 screens read both `selected` and `mutedForeground`. Options: a darker dark `selected`, a lighter dark `on-surface-variant`, or a rule that text on a selected row is `foreground`/`primary`. The test pins the number (`KNOWN LIMIT`) so it cannot be forgotten. Also open: touch target is 48 in the handoff and 44 in `generatorScreens.test.ts`; IBM Plex Sans Arabic is not loaded (the app ships Almarai and Readex Pro) and wants a check on the pilot schools' low-end Androids first.
 
+## A figure's note reads at body size in the presenter, PDF and PowerPoint — 2026-12-04
+
+The renderer half of PR 2 of the physics figure notes, shipped ahead of the teacher's review. An approved
+note puts its explanation, a line break, then the book citation into a figure's caption (entry below). The
+exports ran the two together, and every renderer drew the explanation at photo-credit size (11–13 px grey).
+
+**What changed.**
+- **One split:** `splitFigureCaption` (`services/figureCaption.ts`) cuts a caption at its last line break into
+  the note and the citation. A caption with no line break (a bare citation, a photo credit) has no note, and
+  every renderer draws it exactly as before.
+- **PDF / HTML (`deckSlidesHtml.ts`):** the note is its own block (`.deck-fig-note`) in the slide's text
+  colour, 20 px under a figure slide and 17 px beside a slide. The citation keeps the small caption style.
+  `.deck-media-caption` and `.split-fig figcaption` also take `white-space: pre-line`.
+- **PowerPoint (`exportPptx.ts`):** the note is its own run in the slide's text colour, 14 pt under a figure
+  slide and 12 pt beside one. The citation stays 10 pt grey on the next line.
+  - The caption box under a figure slide grows from 0.4" to 0.88", and the one under a side picture from
+    0.35" to 1.15".
+  - Both boxes are top-aligned with `fit: 'shrink'`.
+- **Presenter (`presentation.tsx`):** a side figure's note is `TYPE.title` (20) body-coloured text above the
+  13 px citation. A figure slide of its own already showed the note as body text, from `content`.
+- **Not user-visible yet:** no note is approved, so every figure caption is still the bare citation. A
+  one-line caption in PowerPoint now sits about 0.09" higher, because the box is top-aligned where it was
+  centred. No «ما الجديد».
+
+**Verified.**
+- `figureCaption.test.ts` (4 tests) pins the split.
+- `figureCaptionExport.test.ts` (5 tests) pins three things:
+  - the note's own block, larger than the citation, under a figure slide and beside one;
+  - an unchanged caption when there is no note;
+  - the `pre-line` rules.
+- Typecheck is clean, and the mobile suite passes.
+- By eye, with every drafted note stood in as approved, for:
+  - lesson decks of u1_l2 (Arabic and English), u2_l3, u4_l1 and u4_l3;
+  - the S1 unit 1 revision deck in both languages.
+
+  Each was exported to the PDF deck (Chromium) and to .pptx, rendered through LibreOffice. On both standalone
+  figure slides and side figures, the note reads at body size with the citation small beneath it, inside
+  its box. Arabic side notes run to four lines and still fit.
+  No Grade 10 physics lesson has a rule slide, so the physics side figures are the revision deck's.
+
+**Not verified.**
+- PowerPoint itself (LibreOffice stood in) and Google Slides.
+- The in-app presenter's side-figure note: it is typechecked only, never seen in a running app.
+
+## The web bundle keeps Arabic as UTF-8 (2026-12-06)
+
+**Why.** After #1609 the web entry bundle was 21.99 MiB, about 1 MiB under the 23 MiB guard
+(`check-web-bundle-size.mjs`) and 3 MiB under Cloudflare Pages' 25 MiB per-file ceiling. The plan was to
+lazy-load `services/i18n.ts` and `services/appHelp.ts`. Measuring first showed a bigger cause: Metro's minifier
+defaults to `ascii_only: true`, so every Arabic letter in the bundle was written as a six-byte `\u06xx` escape
+instead of its two UTF-8 bytes. There were 1,812,714 of them in the entry, about 7 MiB.
+
+**What changed.**
+- `artifacts/mobile/metro.config.js` sets `ascii_only: false` when the command line says `--platform web`
+  (or `-p web`), which is how `build:web` runs. The native bundles are built exactly as before.
+- `scripts/check-web-bundle-size.mjs` also fails a build with more than 10,000 `\u06xx` escapes in any `.js`
+  file, so losing the setting shows up in the PR's E2E job instead of as a silent 7 MiB.
+- STATUS and CLAUDE.md now give the new size.
+
+The i18n and appHelp lazy-loading was not done. i18n is read synchronously by 78 files, and appHelp's
+keywords are needed to route a chat message. With 8 MiB of headroom it is no longer needed.
+
+**Verified (local `build:web` on `23fb8b0` + this change):**
+- Entry 14.98 MiB (was 21.99); the sheets' chunk 1.79 MiB (was 3.25).
+- 64 escapes remain in the entry. They are regex patterns whose source spells them as escapes (character
+  ranges such as `[ً-ٟ]`).
+- Without `--platform web` (for example `--platform android`), the config still says `ascii_only: true`.
+- The guard passes this build and fails the previous one, naming both files.
+- The built app, served by a static server that sends `.js` as `application/javascript` with **no** charset
+  (the worst case), opens in Chromium on the Arabic onboarding page. The Arabic is readable with no mojibake,
+  and there are no page errors (the console holds only the expected localhost-API warnings).
+- The page declares `<meta charset="utf-8">`, and a classic script with no charset in its response is
+  decoded with the document's encoding.
+
+**Not verified.**
+- The live `app.iqrra.com` after deploy, including which `Content-Type` Pages sends for `.js`.
+- Safari and Firefox.
+- A signed-in walk through the app on this build; the PR's E2E journey (English UI) runs on it.
+
 ## Seventh activity format: gallery walk «جولة المعرض» (2026-12-06)
 
 **What:** `gallery-walk` joins the activity picker (appended; positions are persisted). Pairs solve one lesson card on a poster (a step per line, its reason beside it) and circle the step they expect others to get wrong. In two timed rounds one of each pair hosts the poster while the other visits a different pair's and leaves a «نجمة» (a clear step, with the reason it is clear) and a «سؤال» (a step whose reason they cannot see), saying the question aloud; the host explains only when asked. Back at their own poster the pair changes at least one step in another colour and writes «غيّرنا… لأنّ زميلنا سأل…». It trains reading someone's working and giving specific feedback, which none of the other formats do. Grades 1–3 get «جولة الصور»: spoken «يعجبني…» / «أتساءل…» at big pictures, nothing written.
@@ -840,6 +919,23 @@ Root typecheck; API build + 3137 tests; the mobile suite. The Arabic copy went t
 help answers but was not read by a teacher against every screen; when a screen's label changes, the Academy's
 quote of it does not fail any test. The desktop workspace has no Academy card (Profile and the help centre reach
 it). The video shelf is still empty, so no lesson shows a video yet.
+
+## Whiteboard: shapes, and a page as an image (2026-11-27)
+
+- **Shapes.** A shapes tool in the whiteboard toolbar (line, arrow, rectangle, ellipse): drag to size it, the
+  toolbar's colour and width apply. A shape is not a new object. `services/boardShapes.ts` turns it into an
+  ordinary stroke (a polyline in the stored unit), so undo, the eraser, the saved file (no version bump), the
+  PDF and a shared board all handle it, and an older app opens such a board as plain ink. The price: a drawn
+  shape cannot be resized, only erased and redrawn; selecting ink is the feature that would change that. A tap
+  with no drag draws nothing (`isShapeBigEnough`).
+- **A page as an image.** `buildBoardPageSVG` (shared drawing with the PDF, `pageInnerSVG`) → `boardImage.ts`
+  → PNG, shared through the browser's share sheet when it can share files, otherwise downloaded. **Web only,
+  on purpose:** a native screenshot needs a native module (a new build, not an OTA). On Android the PDF
+  button already opens the share sheet with the PDF, which is how a board reaches WhatsApp there.
+- **Verified.** Unit tests for the geometry, the stroke format, the page SVG and the wiring; in Chromium: drew
+  one of each shape, a tap drew nothing, undo and the eraser removed a shape, the downloaded PNG showed all of
+  it plus mixed Arabic/Latin text. **Not verified:** the share-sheet path of the image (needs a phone browser),
+  anything on a real Android device.
 
 ## Exam generation warnings in Arabic — 2026-11-27
 
