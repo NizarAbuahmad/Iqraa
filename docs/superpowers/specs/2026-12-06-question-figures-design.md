@@ -153,13 +153,17 @@ Four vertical slices, each one a PR that works end to end: figure kind → gate 
 → screen → print/PDF → key → «ما الجديد» entry. This is deliberate: the teacher can review each kind in the
 app before the next one is built, and a slice that turns out wrong costs one PR, not four.
 
-1. **Angles and lines** (`angles`, the Grade 7 lesson, the `draw` format and the shared plumbing: `visual` on
-   worksheet and quiz questions, exports, edit-drops-drawing, re-gating on read).
+1a. **Angles in worksheets and quizzes** (`angles`, the Grade 7 lesson and the shared plumbing: `visual`
+   on worksheet and quiz questions, print and text exports, edit-drops-drawing, gating on store and on
+   read). The answer key does not repeat the figure yet.
+1b. **«ارسم»** (the `draw` format, the chip enabled by `pickForFormat`, the finished figure printed in the
+   key). Split from 1a because it touches the format machinery on both sides (offline blueprint and live
+   prompt) and would double a PR whose drawing the teacher should review first.
 2. **Plane and solid shapes** (`shape`).
 3. **Number line and counters** (`number-line`, `counters`; Grades 1–2).
 4. **Data charts** (`chart`).
 
-Slice 1 carries the cross-cutting work, so slices 2–4 are each "a kind, a family, a prompt clause, a test".
+Slices 1a and 1b carry the cross-cutting work, so slices 2–4 are each "a kind, a family, a prompt clause, a test".
 
 ## Risks and open points
 
