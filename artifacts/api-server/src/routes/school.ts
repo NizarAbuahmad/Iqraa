@@ -63,7 +63,7 @@ router.get("/school/me", async (req: AuthenticatedRequest, res) => {
       school: school ?? null,
       pending: await pendingOf(uid),
       managesSchoolIds: staff.map(s => s.schoolId),
-      waiting: managesNow ? { joinRequests: w?.n ?? 0, pendingReviews: await pendingCount(school!.id) } : null,
+      waiting: managesNow ? { joinRequests: w?.n ?? 0, pendingReviews: await pendingCount(school!.id, uid) } : null,
     });
   } catch (err) {
     refuse(res, err, "school me failed");

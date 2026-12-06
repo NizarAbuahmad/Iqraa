@@ -142,4 +142,45 @@ describeDb("school review pushes and the waiting count", () => {
     assert.equal((await waiting()).pendingReviews, 1);
     assert.equal((await call(server, "GET", "/school/me", t1)).json.waiting, null);
   });
+  it("the waiting count leaves out reviews a manager cannot act on: a teacher who left, and the viewer's own send", async () => {
+    await q(`DELETE FROM review_comments`);
+    await q(`DELETE FROM material_reviews`);
+    const m2 = await user("Second");
+    await member(m2, s);
+    await q(`INSERT INTO school_staff (school_id, user_id, role) VALUES ($1, $2, 'manager')`, [s, m2]);
+    const waitingFor = async (who: string) => (await call(server, "GET", "/school/me", who)).json.waiting.pendingReviews as number;
+    try {
+      await send(t1, await plan(t1, "ستغادر"));
+      await send(t2, await plan(t2, "باقية"));
+      const mine = (await send(m, await plan(m, "عملي"))).json.review.id as string;
+      // The manager's own send counts for the other manager, not for its author (cannot approve own work).
+      assert.equal(await waitingFor(m), 2);
+      assert.equal(await waitingFor(m2), 3);
+      // A teacher who left: the review is closed (409 on comment/approve), so it is not waiting.
+      await q(`UPDATE users SET school_id = NULL WHERE id = $1`, [t1]);
+      assert.equal(await waitingFor(m), 1);
+      assert.equal(await waitingFor(m2), 2);
+      // The pending TAB still lists the closed review (tagged as a former teacher): the two differ on purpose.
+      const tab = (await call(server, "GET", `/school/${s}/reviews?status=pending`, m)).json.items as Array<{ formerTeacher: boolean }>;
+      assert.equal(tab.length, 3);
+      assert.equal(tab.filter(x => x.formerTeacher).length, 1);
+      assert.equal((await call(server, "POST", `/school/reviews/${mine}/approve`, m)).status, 403);
+    } finally {
+      await member(t1, s);
+      await q(`DELETE FROM school_staff WHERE user_id = $1`, [m2]);
+    }
+  });
+
+  it("a manager's comment on their own sent work is a teacher-side reply: status stays, nobody is pushed", async () => {
+    await q(`DELETE FROM review_comments`);
+    await q(`DELETE FROM material_reviews`);
+    await age();
+    const r = (await send(m, await plan(m, "ذاتي"))).json.review.id as string;
+    stub.clear();
+    const c = await call(server, "POST", `/school/reviews/${r}/comments`, m, { body: "إضافة مني" });
+    assert.equal(c.status, 201, c.text);
+    assert.equal(c.json.comment.side, "teacher");
+    assert.equal(c.json.review.status, "pending");
+    assert.deepEqual(await stub.settle(200), []);
+  });
 });

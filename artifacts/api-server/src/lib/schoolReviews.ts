@@ -119,12 +119,13 @@ export async function listMine(userId: string): Promise<ReviewSummary[]> {
 }
 
 /** A review, if the caller is a manager of its school now or its own teacher; otherwise null (the route's 404). */
-async function reviewFor(userId: string, reviewId: string): Promise<{ row: MaterialReviewRow; viewer: "manager" | "teacher" } | null> {
+async function reviewFor(userId: string, reviewId: string): Promise<{ row: MaterialReviewRow; viewer: "manager" | "teacher"; own: boolean } | null> {
   if (!UUID.test(reviewId)) return null;
   const [row] = await db.select().from(materialReviews).where(eq(materialReviews.id, reviewId)).limit(1);
   if (!row) return null;
-  if (await isManagerOf(userId, row.schoolId)) return { row, viewer: "manager" };
-  if (row.teacherId === userId) return { row, viewer: "teacher" };
+  const own = row.teacherId === userId;
+  if (await isManagerOf(userId, row.schoolId)) return { row, viewer: "manager", own };
+  if (own) return { row, viewer: "teacher", own };
   return null;
 }
 
@@ -166,7 +167,8 @@ export async function addComment(userId: string, reviewId: string, body: unknown
   const ref = await reviewFor(userId, reviewId);
   if (!ref) return null;
   if (!(await isOpen(ref.row))) throw new SchoolRuleError(409, "This review is closed");
-  const side: ReviewSide = ref.viewer;
+  // A teacher's own reply is a teacher-side comment even when they also manage the school: it never changes status and never pushes the sender.
+  const side: ReviewSide = ref.own ? "teacher" : ref.viewer;
   const [c] = await db.insert(reviewComments).values({ reviewId, authorId: userId, side, body: text }).returning();
   if (side === "manager" && ref.row.status === "pending") {
     await db.update(materialReviews).set({ status: "commented" }).where(and(eq(materialReviews.id, reviewId), eq(materialReviews.status, "pending")));
@@ -192,8 +194,16 @@ export async function listForSchool(schoolId: string, status: ReviewStatus): Pro
   return (await summaries(where)).map(summaryOf);
 }
 
-export async function pendingCount(schoolId: string): Promise<number> {
-  const [{ n } = { n: 0 }] = await db.select({ n: sql<number>`count(*)::int` }).from(materialReviews).where(waiting(schoolId));
+/**
+ * The badge count is deliberately NOT the pending tab's length. The tab (`listForSchool`) shows every
+ * pending teacher-sent review, a closed one included, tagged «معلم سابق». The count is what THIS manager
+ * can still act on: a review whose teacher left the school (or whose account is gone) answers 409 «closed»
+ * to comment and approve, and the viewer's own sent work answers 403 to approve — so neither is counted.
+ */
+export async function pendingCount(schoolId: string, viewerId: string): Promise<number> {
+  const [{ n } = { n: 0 }] = await db.select({ n: sql<number>`count(*)::int` }).from(materialReviews)
+    .innerJoin(users, and(eq(users.id, materialReviews.teacherId), eq(users.schoolId, materialReviews.schoolId)))
+    .where(and(waiting(schoolId), ne(materialReviews.teacherId, viewerId)));
   return n;
 }
 

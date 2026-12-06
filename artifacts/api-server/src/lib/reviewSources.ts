@@ -32,17 +32,17 @@ export interface LoadedSource {
   gradeId: string;
   subjectId: string;
   version: Date;
-  /** The evaluation row, carried so loadSource reads the questions of the very row it vetted. */
-  row?: typeof evaluations.$inferSelect;
   snapshot: () => Record<string, unknown>;
 }
+/** Internal: an evaluation read also carries its row, so loadSource reads the questions of the very row it vetted. It never leaves this module. */
+type Read = LoadedSource & { row?: typeof evaluations.$inferSelect };
 
 /** Who must own the row, and whether it must also have reached students. `null` = no check (versionOf). */
 type Filter = { owner: string; reached: boolean } | null;
 const filterOf = (as: LoadAs): Filter => (as.as === "owner" ? { owner: as.userId, reached: false } : { owner: as.teacherId, reached: true });
 const later = (a: Date, b: Date | null | undefined) => (b && b.getTime() > a.getTime() ? b : a);
 
-async function read(kind: ReviewSourceKind, id: string, f: Filter): Promise<LoadedSource | null> {
+async function read(kind: ReviewSourceKind, id: string, f: Filter): Promise<Read | null> {
   switch (kind) {
     case "evaluation": {
       const [ev] = await db.select().from(evaluations).where(and(
@@ -97,13 +97,14 @@ async function read(kind: ReviewSourceKind, id: string, f: Filter): Promise<Load
 
 export async function loadSource(kind: ReviewSourceKind, id: string, as: LoadAs): Promise<LoadedSource | null> {
   const src = await read(kind, id, filterOf(as));
-  if (!src || kind !== "evaluation") return src;
+  if (!src) return null;
+  const { row: ev, ...out } = src; // the raw row (share code and all) stays inside this module
+  if (kind !== "evaluation") return out;
   // An exam's copy needs its questions; read them only when a copy is really being taken.
-  const ev = src.row;
   if (!ev) return null;
   const questions = await db.select().from(evaluationQuestions)
     .where(and(eq(evaluationQuestions.evaluationId, id), isNull(evaluationQuestions.deletedAt))).orderBy(asc(evaluationQuestions.orderIndex));
-  return { ...src, snapshot: () => evaluationSnapshot(ev, questions) };
+  return { ...out, snapshot: () => evaluationSnapshot(ev, questions) };
 }
 
 /** The original's current version, or null when it is gone. No ownership check: the caller has already decided the teacher is a member. */
