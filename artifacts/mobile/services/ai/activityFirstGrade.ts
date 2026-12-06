@@ -541,6 +541,35 @@ function oneLesson(id: ActivityBlueprintId, ctx: FirstGradeActivityContext): Act
           ? 'أسجّل في قائمة الصف من سأل سؤالًا يبدأ بـ«ماذا» أو «أين» أو «لماذا»، ومن سأل سؤالًا ثانيًا بدأ من الجواب.'
           : 'I note on the class list who asked a question starting “what”, “where” or “why”, and who asked a second question that started from the answer.',
       };
+    // Gallery walk (2026-12-06) at this age: big pictures on the walls, a walk in
+    // pairs, one spoken «I like…» and one «I wonder…» at each; nothing is written.
+    case 'gallery-walk':
+      return {
+        titleSuffix: ar ? 'جولة الصور' : 'Picture walk',
+        groupSize: ar ? 'ثنائيات تتجوّل بين الصور' : 'Pairs walking between pictures',
+        objective: ar ? `أن يقول الطفل ما يعجبه في صورة عن «${t}» وما يتساءل عنه، ويستمع لزميله` : `Each child says what they like in a picture about “${t}” and what they wonder about it, and listens to their partner`,
+        materials: [...materials, ar ? 'ثلاث صور كبيرة من الدرس معلّقة في زوايا الغرفة، وملصقات دائرية' : 'Three large pictures from the lesson on the walls in different corners, and round stickers'],
+        steps: mk(ar ? [
+          ['الصور على الجدران', `${c.show.ar}
+ثم أعلّق الصور وأقول: «سنمشي معًا ونزور كل صورة». أُري كيف نقول: «يعجبني…» و«أتساءل…».`],
+          ['نمشي في ثنائيات', 'عند إشارتي «ننتقل» يمشي كل ثنائي إلى صورة. يشير الطفل الأول إلى ما يعجبه ويقول «يعجبني…»، ويقول الثاني «أتساءل…» عن شيء في الصورة. يضع كل منهما ملصقًا دائريًا على الجزء الذي تحدّث عنه.'],
+          ['ننتقل مرة ثانية', 'أقول «ننتقل» فيذهب كل ثنائي إلى صورة أخرى ويتبادل الطفلان الجملتين، ثم أمرّ عليهم وأردّد جملة جميلة سمعتها بصوت عالٍ.'],
+          ['نعود إلى الحلقة', 'نعود إلى الحلقة، ويقول ثلاثة أطفال أو أربعة: «سألتُ… وقال لي زميلي…». أختار سؤالًا تساءل عنه الأطفال وأجيب عنه أمامهم.'],
+        ] : [
+          ['Pictures on the walls', `${c.show.en}
+Then I hang the pictures and say: “We will walk together and visit each picture.” I show how we say: “I like…” and “I wonder…”.`],
+          ['We walk in pairs', 'When I say “let us move”, each pair walks to a picture. The first child points to what they like and says “I like…”, and the second says “I wonder…” about something in the picture. Each puts a round sticker on the part they talked about.'],
+          ['We move again', 'I say “let us move” and each pair goes to a different picture and the two children swap sentences; I visit them and say aloud a lovely sentence I heard.'],
+          ['Back in the circle', 'We return to the circle, and three or four children say: “I wondered… and my partner told me…”. I choose a question the children wondered about and answer it in front of them.'],
+        ], [3, 4, 3, 4]),
+        teacherTips: [tip(1), ar ? 'أضع الصور على ارتفاع نظر الطفل، وأبعدها عن بعضها حتى لا يتزاحم الأطفال عند صورة واحدة.' : 'I hang the pictures at a child’s eye level and far apart, so the children do not crowd at one picture.'],
+        differentiation: ar
+          ? 'دعم: أبدأ الجملة للطفل المتردّد («يعجبني اللون…») وهو يكملها. تحدٍّ: يزور الطفل المتمكّن صورة ثالثة ويقول جملتين عن صورة زميله.'
+          : 'Support: I start the sentence for a hesitant child (“I like the colour…”) and they finish it. Challenge: a confident child visits a third picture and says two sentences about a classmate’s picture.',
+        assessment: ar
+          ? 'أسجّل في قائمة الصف من قال «يعجبني…» عن جزء محدّد من الصورة، ومن سأل سؤالًا عن شيء في الصورة.'
+          : 'I note on the class list who said “I like…” about a specific part of the picture, and who asked a question about something in it.',
+      };
     case 'warmup':
     default:
       if (ctx.revision) {
