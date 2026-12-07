@@ -21,6 +21,7 @@
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { pickDraw } from '@workspace/math-practice';
 
 import {
   assembleDeckSlides,
@@ -573,5 +574,33 @@ describe('buildDeckFromWorksheet — a draw question', () => {
     assert.equal(q!.teacher?.expectedAnswer, 'OB يصنع 70° مع OA');
     assert.equal(JSON.stringify(deck).includes('ZQ'), false, 'the finished figure never reaches a slide');
     assert.equal(JSON.stringify(deck).includes('finished'), false);
+  });
+});
+
+describe('buildDeckFromWorksheet — a vertical draw question', () => {
+  // The slide is the bare stem, so the stem itself must hold the given angle: the figure is on paper only.
+  it('its question slide holds the angle θ, in either language', () => {
+    for (const lang of ['ar', 'en'] as const) {
+      let found = 0;
+      for (let seed = 1; seed <= 200 && found < 3; seed++) {
+        // mulberry32: a seeded, well-mixed stream (a bare LCG's first draws are all small, and pick() reads them)
+        let a = seed * 2654435761;
+        const rng = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+        const p = pickDraw('العلاقات بين الزوايا', null, lang, new Set(), rng);
+        if (!p || p.draw !== 'vertical') continue;
+        found++;
+        const theta = p.blank.arcs[0]!.given!;
+        const ws = {
+          title: 'ورقة', instructions: '',
+          sections: [{ type: 'graph', title: 'ارسم', questions: [{ text: p.problem, points: 3, fromBank: true, format: { kind: 'draw', stem: p.problem, blank: p.blank, finished: p.finished } }] }],
+          answerKey: [{ num: 1, answer: p.answer }],
+        } as unknown as Parameters<typeof buildDeckFromWorksheet>[0];
+        const deck = buildDeckFromWorksheet(ws, 'العلاقات بين الزوايا', lang === 'ar');
+        const q = deck.slides.find(sl => sl.type === 'challenge');
+        assert.ok(q, 'a question slide');
+        assert.ok(String(q!.content).includes(`${theta}°`), `slide text holds ${theta}°: ${q!.content}`);
+      }
+      assert.ok(found >= 1, `a vertical draw was found (${lang})`);
+    }
   });
 });

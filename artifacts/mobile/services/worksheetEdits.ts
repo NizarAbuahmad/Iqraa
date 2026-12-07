@@ -85,10 +85,21 @@ const withoutSolution = ({ solution: _solution, ...rest }: FlatItem): FlatItem =
 const withoutFormat = ({ format: _format, ...rest }: WorksheetQuestion): WorksheetQuestion => rest;
 
 /**
- * A draw question's two figures (the blank and the finished one) are made for one stem and one key; any edit of
+ * A draw question's two figures (the blank and the finished one) are made for one stem and one key; an edit of
  * its options drops them with the format. Other formats keep theirs on an option edit, as they always did.
  */
 const withoutDrawFormat = (q: WorksheetQuestion): WorksheetQuestion => (q.format?.kind === 'draw' ? withoutFormat(q) : q);
+
+/**
+ * A draw question after its key was retyped: the key's figure (`finished`) was made for the replaced text and
+ * goes, but the stem and the blank are untouched by an answer edit and stay true, so the question remains a
+ * paper-only draw question. Any other question is returned as it was.
+ */
+const withoutDrawKeyFigure = (q: WorksheetQuestion): WorksheetQuestion => {
+  if (q.format?.kind !== 'draw') return q;
+  const { finished: _finished, ...rest } = q.format;
+  return { ...q, format: rest };
+};
 
 /** The same question without its drawing: a drawing made for one wording and one key may not fit an edited one. */
 const withoutVisual = ({ visual: _visual, ...rest }: WorksheetQuestion): WorksheetQuestion => rest;
@@ -142,8 +153,9 @@ export function applyWorksheetOptionEdit(
  * answer, so a kept format would auto-mark students against the key the
  * teacher just corrected. The question stays, as plain text. The coordinate
  * graph keeps its format: its equations are the stem's, and its key IS the
- * answer. A draw question's two figures were made for the key just replaced, so
- * they go with it. A drawing
+ * answer. A draw question keeps its stem and blank and stays paper-only (a
+ * dropped format would let it be sent to the class as unanswerable text); only
+ * the key's figure goes, it was made for the key just replaced. A drawing
  * (`visual`) is dropped too: it was made for the key that was just replaced.
  */
 export function applyWorksheetAnswerEdit(
@@ -154,7 +166,7 @@ export function applyWorksheetAnswerEdit(
 ): WorksheetOutput {
   const flat = flatten(ws).map(f =>
     f.sectionIndex === sectionIndex && f.questionIndex === questionIndex
-      ? { ...withoutSolution(f), question: withoutVisual(f.question.format?.kind === 'graph' ? f.question : withoutFormat(f.question)), answer: next }
+      ? { ...withoutSolution(f), question: withoutVisual(f.question.format?.kind === 'graph' ? f.question : f.question.format?.kind === 'draw' ? withoutDrawKeyFigure(f.question) : withoutFormat(f.question)), answer: next }
       : f,
   );
   return rebuild(ws, flat);

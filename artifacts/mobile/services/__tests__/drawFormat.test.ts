@@ -10,6 +10,7 @@ import { buildFormatQuestion } from '../ai/worksheetFormats.ts';
 import { formatBodyHTML, formatKeyExtraHTML } from '../formatPrintHtml.ts';
 import { buildWorksheetHTML, buildWorksheetSlidesHTML, planKeySlides, planQuestionSlides } from '../exportHtml.ts';
 import { formatWorksheetText } from '../exportText.ts';
+import { paperOnlyCount, worksheetSendPayload } from '../worksheetAssignment.ts';
 import { applyWorksheetAnswerEdit, applyWorksheetOptionEdit, applyWorksheetQuestionEdit } from '../worksheetEdits.ts';
 import type { WorksheetOutput, WorksheetQuestionFormat } from '../ai/AIService.ts';
 
@@ -202,18 +203,50 @@ describe('the text export', () => {
   });
 });
 
-describe('edits drop the format and its two figures', () => {
+describe('edits: a text edit drops the format; a key edit keeps the question paper-only', () => {
   const q = (ws: WorksheetOutput) => ws.sections[0]!.questions[0]!;
-  it('a new answer', () => {
+  const fmt = (ws: WorksheetOutput) => q(ws).format as { kind: string; stem: string; blank: Figure; finished?: Figure } | undefined;
+
+  it('a new answer keeps the draw format (stem and blank), drops only the key figure, and stays paper-only', () => {
     const next = applyWorksheetAnswerEdit(sheet(), 0, 0, 'جواب آخر');
-    assert.equal(q(next).format, undefined);
+    assert.equal(fmt(next)?.kind, 'draw');
+    assert.equal(fmt(next)?.stem, DRAW.stem);
+    assert.deepEqual(fmt(next)?.blank, BLANK);
+    assert.equal('finished' in fmt(next)!, false, 'the key figure was made for the replaced key');
     assert.equal(q(next).text, DRAW.stem);
     assert.equal(next.answerKey![0]!.answer, 'جواب آخر');
+    assert.equal(paperOnlyCount(next), 1, 'still paper-only');
+    const json = JSON.stringify(worksheetSendPayload(next));
+    assert.equal(json.includes(DRAW.stem), false, 'the question is not sent to the class');
+    assert.equal(json.includes('جواب آخر'), false);
   });
-  it('new text', () => {
+
+  it('after a key edit the student paper still shows the blank, and the key shows the new text and no figure', () => {
+    const next = applyWorksheetAnswerEdit(sheet(), 0, 0, 'جواب آخر');
+    const off = buildWorksheetHTML(next, 'ورقة', meta, true, [], false);
+    assert.match(off, /<svg/, 'the blank is printed');
+    const on = buildWorksheetHTML(next, 'ورقة', meta, true, [], true);
+    assert.match(on, /جواب آخر/);
+    assert.ok(!on.includes('ZQ'));
+    const keyAt = on.indexOf('<div class="answer-row');
+    assert.ok(keyAt > 0);
+    assert.ok(!on.slice(keyAt).includes('<svg'), 'no figure in the key rows');
+  });
+
+  it('a draw format without a finished figure prints no key figure and does not throw', () => {
+    const { finished: _f, ...bare } = DRAW as Extract<WorksheetQuestionFormat, { kind: 'draw' }>;
+    let h = 'x';
+    assert.doesNotThrow(() => { h = formatKeyExtraHTML(bare as WorksheetQuestionFormat, true); });
+    assert.equal(h, '');
+    assert.match(formatBodyHTML(bare as WorksheetQuestionFormat, true), /<svg/);
+    assert.doesNotThrow(() => planKeySlides(applyWorksheetAnswerEdit(sheet(), 0, 0, 'جواب آخر')));
+  });
+
+  it('new text drops the whole format: the teacher rewrote the question and it is theirs', () => {
     const next = applyWorksheetQuestionEdit(sheet(), 0, 0, { text: 'سؤال جديد' });
     assert.equal(q(next).format, undefined);
     assert.equal(q(next).text, 'سؤال جديد');
+    assert.equal(paperOnlyCount(next), 0);
   });
   it('a points-only edit keeps it', () => {
     assert.equal(q(applyWorksheetQuestionEdit(sheet(), 0, 0, { points: 5 })).format?.kind, 'draw');

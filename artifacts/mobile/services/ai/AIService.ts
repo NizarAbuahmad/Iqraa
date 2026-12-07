@@ -305,9 +305,11 @@ export type WorksheetQuestionFormat =
   /**
    * ارسم on paper (spec 2026-12-06, slice 1b). `blank` is what the student is given (one ray, no arc —
    * read only through `resolveFigure(…, { allowBlank: true })`); `finished` is the key's drawing and an
-   * ANSWER: it never reaches the student's paper, the send payload or a homework copy.
+   * ANSWER: it never reaches the student's paper, the send payload or a homework copy. It is optional because
+   * a teacher who retypes the key drops it (the figure was made for the replaced key) while the question stays
+   * a paper-only draw question.
    */
-  | { kind: 'draw'; stem: string; blank: Figure; finished: Figure };
+  | { kind: 'draw'; stem: string; blank: Figure; finished?: Figure };
 
 export interface WorksheetQuestion {
   text: string;

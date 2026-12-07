@@ -77,9 +77,12 @@ describe('pickDraw: the three draws', () => {
         assert.equal(lastNumber(p.answer), bOc, p.answer);
         assert.equal(p.finished.arcs[1]!.given, bOc);
       } else {
-        // The given is in the figure only; the stem prints no measure.
-        assert.equal(stem, null, p.problem);
+        // The stem prints the given θ (a slide is the bare stem and must be answerable); the blank prints it as
+        // its arc too, so nothing new is given away, and the answer is that same number.
         const given = arcSpan(degsOf(p.blank), p.blank.arcs[0]!);
+        assert.equal(Number(stem![1]), given, p.problem);
+        assert.equal((p.problem.match(/\d+/g) ?? []).length, 1, `the stem holds exactly one number: ${p.problem}`);
+        assert.match(p.problem, /AOB/);
         assert.equal(p.blank.arcs[0]!.given, given);
         const cOd = arcSpan(degsOf(p.finished), { from: 2, to: 3 });
         assert.equal(cOd, given);

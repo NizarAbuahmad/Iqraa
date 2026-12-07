@@ -101,13 +101,14 @@ export function pickDraw(
       };
     }
 
-    // vertical: the given is in the figure; the stem names the two rays to draw
+    // vertical: the stem gives θ (a slide, or any reading of the bare stem, must be answerable) and names the
+    // two rays to draw. θ is also the blank's printed arc, so printing it gives nothing away.
     const alpha = 10 * int(rng, 0, 17);
     return {
       draw,
       problem: ar
-        ? 'ارسم الشعاع OC امتدادًا للشعاع AO، والشعاع OD امتدادًا للشعاع BO، ثم أوجد قياس الزاوية COD.'
-        : 'Draw ray OC as an extension of ray AO, and ray OD as an extension of ray BO, then find the measure of angle COD.',
+        ? `الزاوية AOB قياسها ${theta}°. ارسم الشعاع OC امتدادًا للشعاع AO، والشعاع OD امتدادًا للشعاع BO، ثم أوجد قياس الزاوية COD.`
+        : `Angle AOB measures ${theta}°. Draw ray OC as the extension of AO and ray OD as the extension of BO, then find the measure of angle COD.`,
       blank: {
         kind: 'angles', vertex: 'O',
         rays: [{ deg: alpha, label: 'A' }, { deg: alpha + theta, label: 'B' }],
