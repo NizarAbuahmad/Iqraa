@@ -28,12 +28,12 @@ import { CONCEPTS } from '../constants/icons.ts';
 import { dateLocale } from './dateLabels.ts';
 import { quizBlockPoints, quizBlocks, quizInstructions, quizMarkRows, quizMarksTotal, quizStudentFields, quizTypeLabel } from './quizPaper.ts';
 import { isolateForeignRuns, normalizeExponents } from './mathRender.ts';
-import { figureSvg, resolveFigure } from '@workspace/figure';
+import { resolveFigure } from '@workspace/figure';
 import { esc, escAttr, escLines } from './htmlEscape.ts';
 import { PDF_LOCKUP_WIDTH, brandLockupSvg } from './brandLockup.ts';
 import { labQrSvg } from './labQr.ts';
 import { printStyleCss, type PrintStyle } from './printStyle.ts';
-import { FORMAT_CSS, formatBodyHTML, formatKeyExtraHTML } from './formatPrintHtml.ts';
+import { FORMAT_CSS, figureBoxHTML, formatBodyHTML, formatKeyExtraHTML } from './formatPrintHtml.ts';
 import { blankLine, hasOwnBlanks, optionColumns, unattachedFigures, worksheetInstructions, worksheetPointsTotal } from './worksheetPaper.ts';
 import { displayObjective } from './objectiveDisplay.ts';
 import { COMPETENCY_LABELS, SKILL_KEYS, type LevelName, type StudentReport } from '@workspace/student-report';
@@ -558,7 +558,7 @@ function questionFigureHTML(figure: WorksheetOutput['sections'][number]['questio
  */
 export function questionVisualHTML(visual: unknown, isAr: boolean): string {
   const figure = resolveFigure(visual);
-  return figure ? `<div class="q-visual">${figureSvg(figure, { lang: isAr ? 'ar' : 'en', width: 300, height: 200 })}</div>` : '';
+  return figure ? figureBoxHTML(figure, isAr) : '';
 }
 
 /**
@@ -1364,16 +1364,19 @@ const KEY_LINE = 17;
  */
 const SLIDE_BUDGET = 640;
 
-type SlideQuestion = { text: string; options?: readonly unknown[]; format?: { stem: string } | null; visual?: unknown };
+type SlideQuestion = { text: string; options?: readonly unknown[]; format?: { kind?: string; stem: string } | null; visual?: unknown };
+
+/** Does the card hold a drawing: a question's `visual`, or a draw format's blank (its own SVG, same size)? */
+const holdsDrawing = (q: SlideQuestion): boolean => q.format?.kind === 'draw' || !!resolveFigure(q.visual);
 
 function slideCost(q: SlideQuestion): number {
   const stem = printableQuestionText(q.format ? q.format.stem : q.text);
   const lines = stem.split('\n').reduce((n, line) => n + Math.max(1, Math.ceil(line.length / 110)), 0);
-  return 25 + 18 * lines + (q.options?.length || q.format ? 45 : 0) + (resolveFigure(q.visual) ? 197 : 0);
+  return 25 + 18 * lines + (q.options?.length || q.format ? 45 : 0) + (holdsDrawing(q) ? 197 : 0);
 }
 
 export function planQuestionSlides<Q extends SlideQuestion>(questions: Q[]): Q[][] {
-  if (!questions.some(q => resolveFigure(q.visual))) return [questions];
+  if (!questions.some(holdsDrawing)) return [questions];
   const pages: Q[][] = [];
   let page: Q[] = [];
   let used = 0;
@@ -1398,7 +1401,9 @@ export function planKeySlides(ws: WorksheetOutput): WorksheetOutput['answerKey']
   let used = 0;
   let compactRun = 0; // plain rows on the current, unfinished grid line
   for (const item of ws.answerKey ?? []) {
-    const graph = flat[item.num - 1]?.format?.kind === 'graph';
+    // A draw's finished figure is a drawing on the key slide, as tall as a graph.
+    const kind = flat[item.num - 1]?.format?.kind;
+    const graph = kind === 'graph' || kind === 'draw';
     const lines = (item.solution?.length ?? 0) + item.answer.split('\n').length - 1;
     const wide = graph || lines > 0;
     const cost = wide

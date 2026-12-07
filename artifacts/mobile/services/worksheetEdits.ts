@@ -84,6 +84,12 @@ const withoutSolution = ({ solution: _solution, ...rest }: FlatItem): FlatItem =
  */
 const withoutFormat = ({ format: _format, ...rest }: WorksheetQuestion): WorksheetQuestion => rest;
 
+/**
+ * A draw question's two figures (the blank and the finished one) are made for one stem and one key; any edit of
+ * its options drops them with the format. Other formats keep theirs on an option edit, as they always did.
+ */
+const withoutDrawFormat = (q: WorksheetQuestion): WorksheetQuestion => (q.format?.kind === 'draw' ? withoutFormat(q) : q);
+
 /** The same question without its drawing: a drawing made for one wording and one key may not fit an edited one. */
 const withoutVisual = ({ visual: _visual, ...rest }: WorksheetQuestion): WorksheetQuestion => rest;
 
@@ -122,7 +128,7 @@ export function applyWorksheetOptionEdit(
     if (f.sectionIndex !== sectionIndex || f.questionIndex !== questionIndex) return f;
     const options = (f.question.options ?? []).map((o, i) => (i === optionIndex ? next : o));
     const wasCorrect = (f.question.options ?? [])[optionIndex] === f.answer;
-    return { ...withoutSolution(f), question: { ...withoutVisual(f.question), options }, answer: wasCorrect ? next : f.answer };
+    return { ...withoutSolution(f), question: { ...withoutVisual(withoutDrawFormat(f.question)), options }, answer: wasCorrect ? next : f.answer };
   });
   return rebuild(ws, flat);
 }
@@ -134,8 +140,10 @@ export function applyWorksheetOptionEdit(
  * Drops the question's format as a reworded question does: صِل، رتّب and
  * أين الخطأ؟ convert from `format` (pairs, order, wrongStep), not from the
  * answer, so a kept format would auto-mark students against the key the
- * teacher just corrected. The question stays, as plain text. ارسم keeps its
- * format: its equations are the stem's, and its key IS the answer. A drawing
+ * teacher just corrected. The question stays, as plain text. The coordinate
+ * graph keeps its format: its equations are the stem's, and its key IS the
+ * answer. A draw question's two figures were made for the key just replaced, so
+ * they go with it. A drawing
  * (`visual`) is dropped too: it was made for the key that was just replaced.
  */
 export function applyWorksheetAnswerEdit(

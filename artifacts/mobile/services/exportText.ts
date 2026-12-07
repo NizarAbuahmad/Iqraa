@@ -20,7 +20,7 @@ import type {
 } from './ai/AIService.ts';
 import type { AttemptResult, CompetencyKey, LevelKey } from './evaluations.ts';
 import { displayObjective } from './objectiveDisplay.ts';
-import { visualAltLine } from './visualAlt.ts';
+import { drawBlankAltLine, visualAltLine } from './visualAlt.ts';
 
 export function formatLessonPlanText(
   plan: LessonPlanOutput,
@@ -122,7 +122,7 @@ export function formatWorksheetText(
       lines.push(`\n${qNum}. ${q.text} (${isAr ? arCountPhrase(q.points, 'نقطة', 'نقطتان', 'نقاط') : `${q.points} pts`})`);
       // Text cannot carry the picture; say which figure, so it can be found.
       if (q.figure) lines.push(`   [${isAr ? 'الشكل' : 'Figure'}: ${q.figure.caption}]`);
-      const drawn = visualAltLine(q.visual, isAr);
+      const drawn = visualAltLine(q.visual, isAr) || drawBlankAltLine(q.format, isAr);
       if (drawn) lines.push(`   ${drawn}`);
       q.options?.forEach(o => lines.push(`   ○ ${o}`));
       qNum++;

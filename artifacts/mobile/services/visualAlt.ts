@@ -8,6 +8,7 @@
  * fails the gate gives no line (a saved paper is read directly, so it is gated again here).
  */
 import { figureAltText, resolveFigure } from '@workspace/figure';
+import type { WorksheetQuestionFormat } from './ai/AIService.ts';
 
 /** `[رسم: …]` / `[Drawing: …]`, or '' when the question carries no gated drawing. */
 export function visualAltLine(visual: unknown, isAr: boolean): string {
@@ -19,4 +20,15 @@ export function visualAltLine(visual: unknown, isAr: boolean): string {
 export function withVisualAlt(text: string, visual: unknown, isAr: boolean): string {
   const line = visualAltLine(visual, isAr);
   return line ? `${text}\n${line}` : text;
+}
+
+/**
+ * A draw question's BLANK (one ray, no arc) in words, for the exports that cannot draw it. The blank is read
+ * with the explicit opt-in; the finished figure is an answer and is never put into words here. '' for any other
+ * format, or a blank that fails the gate.
+ */
+export function drawBlankAltLine(format: WorksheetQuestionFormat | null | undefined, isAr: boolean): string {
+  if (format?.kind !== 'draw') return '';
+  const figure = resolveFigure(format.blank, { allowBlank: true });
+  return figure ? `[${isAr ? 'رسم' : 'Drawing'}: ${figureAltText(figure, isAr ? 'ar' : 'en')}]` : '';
 }

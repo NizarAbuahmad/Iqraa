@@ -301,7 +301,13 @@ export type WorksheetQuestionFormat =
   | { kind: 'match'; stem: string; left: string[]; right: string[]; pairs: number[] }
   | { kind: 'order'; stem: string; steps: string[]; order: number[] }
   | { kind: 'spot_error'; stem: string; steps: string[]; wrongStep: number; fix: string; why: string }
-  | { kind: 'graph'; stem: string; exprs: string[]; window: { xMin: number; xMax: number; yMin: number; yMax: number } };
+  | { kind: 'graph'; stem: string; exprs: string[]; window: { xMin: number; xMax: number; yMin: number; yMax: number } }
+  /**
+   * ارسم on paper (spec 2026-12-06, slice 1b). `blank` is what the student is given (one ray, no arc —
+   * read only through `resolveFigure(…, { allowBlank: true })`); `finished` is the key's drawing and an
+   * ANSWER: it never reaches the student's paper, the send payload or a homework copy.
+   */
+  | { kind: 'draw'; stem: string; blank: Figure; finished: Figure };
 
 export interface WorksheetQuestion {
   text: string;
