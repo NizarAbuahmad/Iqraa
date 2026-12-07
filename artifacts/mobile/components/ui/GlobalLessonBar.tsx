@@ -8,7 +8,7 @@
  * control, or at all.
  */
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { getPickerGrades, getPickerSubjects } from '@/services/curriculumData';
 import type { HomeLessonPick } from '@/services/lessonContext';
@@ -41,9 +41,16 @@ type Props = {
   trailing?: React.ReactNode;
 };
 
+/** Below this window width the bar has no room for its decorative icon (390 px phones are narrow). */
+const NARROW_BAR_WIDTH = 430;
+
 export function GlobalLessonBar({ layout, pick, lang, isRTL, colors, topInset = 0, t, onPress, trailing }: Props) {
   const isAr = lang === 'ar';
-  const grade = pick?.gradeId ? getPickerGrades().find(g => g.id === pick.gradeId) : undefined;
+  // On a phone the 14 px labels leave the subject/grade line no room next to
+  // the decorative cap bubble, so a narrow bar drops the bubble, not the text.
+  const { width } = useWindowDimensions();
+  const narrow = width < NARROW_BAR_WIDTH;
+  const grade =pick?.gradeId ? getPickerGrades().find(g => g.id === pick.gradeId) : undefined;
   const subject = pick?.subjectId ? getPickerSubjects().find(s => s.id === pick.subjectId) : undefined;
   const gradeLabel = grade ? (isAr ? grade.nameAr : grade.name) : '';
   const subjectLabel = subject ? (isAr ? subject.nameAr : subject.name) : '';
@@ -118,9 +125,11 @@ export function GlobalLessonBar({ layout, pick, lang, isRTL, colors, topInset = 
         accessibilityRole="button"
         accessibilityLabel={t('changeLesson')}
       >
-        <View style={[styles.iconBubble, { backgroundColor: colors.secondary }]}>
-          <Ionicons name="school-outline" size={16} color={colors.primary} />
-        </View>
+        {narrow ? null : (
+          <View style={[styles.iconBubble, { backgroundColor: colors.secondary }]}>
+            <Ionicons name="school-outline" size={16} color={colors.primary} />
+          </View>
+        )}
         <View style={{ flex: 1 }}>
           <Text numberOfLines={1} style={[styles.meta, { color: colors.mutedForeground, textAlign: align }]}>
             {[subjectLabel, gradeLabel].filter(Boolean).join(' • ') || t('jordanCurriculum')}
