@@ -70,8 +70,8 @@ screen `RetestCard` shows each objective's before and after in whole points («�
 same / dropped), how many are still under the line, and says it is *an indication, not a controlled test*; below five
 students who sat both it prints only the head-count. The button comes back there only while someone is still under the
 line **and** the exam it follows is not itself a re-check (the chain stops at two). Pure rules live in
-`services/retestLoop.ts` (20 tests in `retestLoop.test.ts`). `WHATS_NEW` entry `quick-recheck`, dated 2026-12-06 —
-**edit the date to the day it merges.**
+`services/retestLoop.ts` (20 tests in `retestLoop.test.ts`). `WHATS_NEW` entry `quick-recheck`, dated 2026-12-07 —
+**edit the date to the day it merges, if that is not 2026-12-07.**
 
 - **The suggested date announces itself on publish.** A dated draft tells families nothing (`examDateNotice`), but
   publishing a dated draft does, so the pre-filled date is an announcement the moment the teacher publishes without
@@ -88,6 +88,16 @@ mine, not a native speaker's.
 **Not done yet** (the rest of `docs/superpowers/specs/2026-12-05-gap-retest-loop-design.md`): the «below the line»
 audience writer (the group check itself is back in #1611 and the writer belongs after it); PostHog events
 (`retest_created`, `retest_published`, `retest_compared`); a native-speaker pass on the Arabic title and card wording.
+
+## Ninth activity format: numbered heads together «الرؤوس المرقمة» (2026-12-06)
+
+**What:** `numbered-heads` joins the activity picker (appended; positions are persisted). Groups of four, each member a number 1–4: the group solves a lesson card until EVERY member can explain it, each says the solution to the neighbour step by step with the reason, then a number is drawn at random (without looking) and that member stands and explains to the class in full sentences, giving the reason after each step, while their own group stays silent; another group may ask them one «لماذا/كيف». Round two uses the second card and a different number. The teacher fixes the answer last and asks what the group did so the called member could explain. It trains accountability: no spokesperson to hide behind, so the group works hardest on its weakest member. It is not think-pair-share (nobody writes alone first), not the fishbowl (no observers) and not peer teaching. The `group` format has one random-number step; this one is the whole lesson. Grades 1–3 get «من يحمل الرقم؟»: groups of three, one whispered sentence said together twice, then the child whose number is drawn says it aloud; nothing written, no «أخطأت».
+
+**Where (all the places a format lives):** `ACTIVITY_BLUEPRINT_IDS` and the blueprint (`activityBlueprints.ts`), Grades 1–3 (`activityFirstGrade.ts`), live rules AR/EN plus label (`prompts.ts`), early-grade line (`firstGrade.ts`), `ACTIVITY_TYPE_IDS` and its label key, the `activityType` union, i18n, and a «ما الجديد» entry (`numbered-heads-activity`, dated 2026-12-07, the merge day).
+
+**Verified:** typecheck; the full mobile suite and the full API suite after `pnpm build`; new tests pin the numbers, the random draw, the silent group, the reason after each step, the new number in round two and the forbidden tail, and that every format still differs from every other.
+
+**Not verified:** a live-model run of the new clause (`AI_LIVE_MODE`), the answer keys printed for the two cards against the bank (read from `teachCards`, as in the formats before it), and a look at the screen in a browser.
 
 ## The type floor 1/4: Today and the tabs (2026-12-07)
 

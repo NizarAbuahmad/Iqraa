@@ -42,11 +42,19 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
     id: 'quick-recheck',
     // The Amman day this merges. Edit it if the merge is on another day; a later day stays hidden until it comes.
-    date: '2026-12-06',
+    date: '2026-12-07',
     roles: ['teacher'],
     titleKey: 'whatsNewRetestTitle',
     bodyKey: 'whatsNewRetestBody',
     route: '/evaluations',
+  },
+  {
+    id: 'numbered-heads-activity',
+    date: '2026-12-07',
+    roles: ['teacher'],
+    titleKey: 'whatsNewNumberedHeadsTitle',
+    bodyKey: 'whatsNewNumberedHeadsBody',
+    route: '/ai-tools/activity',
   },
   {
     id: 'answer-diagnosis',
