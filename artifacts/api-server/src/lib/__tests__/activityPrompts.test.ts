@@ -18,7 +18,7 @@ import assert from "node:assert/strict";
 
 import { activityPromptAr, activityPromptEn } from "../prompts.ts";
 
-const FORMATS = ["individual", "group", "discussion", "hands-on", "game", "debate", "role-play", "presentation", "peer-teaching", "think-pair-share", "press-conference", "gallery-walk", "fishbowl"] as const;
+const FORMATS = ["individual", "group", "discussion", "hands-on", "game", "debate", "role-play", "presentation", "peer-teaching", "think-pair-share", "press-conference", "gallery-walk", "fishbowl", "numbered-heads"] as const;
 
 const baseBody = {
   subject: "الرياضيات",
@@ -175,6 +175,13 @@ describe("each format's clause names what that format requires", () => {
     const en = activityPromptEn({ ...baseBody, activityType: "fishbowl" });
     for (const re of [/حلقة حوض/, /كرسي فارغ/, /أداة الكلام/, /تتبادل الدائرتان المكانين/, /ما رأيته منك/, /ممنوع: ادعاء قابل للجدل والتصويت/]) assert.match(ar, re);
     for (const re of [/FISHBOWL/, /empty chair/, /talking object/, /circles swapping places/, /what I saw you do/, /Forbidden: a contestable claim and votes/]) assert.match(en, re);
+  });
+
+  it("numbered heads demands numbered members, a random draw, a silent group, reasons after each step and no teacher-picked number", () => {
+    const ar = activityPromptAr({ ...baseBody, activityType: "numbered-heads" });
+    const en = activityPromptEn({ ...baseBody, activityType: "numbered-heads" });
+    for (const re of [/الرؤوس المرقمة/, /سيُسحب رقم عشوائيًا/, /السبب بعد كل خطوة/, /رقم مختلف عن الأول/, /ممنوع: أن يختار المعلم الرقم بنفسه/]) assert.match(ar, re);
+    for (const re of [/NUMBERED HEADS TOGETHER/, /drawn at random/, /the reason after each step/, /different number from the first/, /Forbidden: the teacher choosing the number/]) assert.match(en, re);
   });
 
   it("warm-up forbids teaching the new content", () => {
