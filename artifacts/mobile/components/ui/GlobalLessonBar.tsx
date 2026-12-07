@@ -8,12 +8,13 @@
  * control, or at all.
  */
 import React from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { getPickerGrades, getPickerSubjects } from '@/services/curriculumData';
 import type { HomeLessonPick } from '@/services/lessonContext';
 import type { TranslationKey } from '@/services/i18n';
 import { TYPE } from '@/constants/theme';
+import { useViewportWidth } from '@/hooks/useViewportWidth';
 
 type Colors = {
   background: string;
@@ -48,7 +49,7 @@ export function GlobalLessonBar({ layout, pick, lang, isRTL, colors, topInset = 
   const isAr = lang === 'ar';
   // On a phone the 14 px labels leave the subject/grade line no room next to
   // the decorative cap bubble, so a narrow bar drops the bubble, not the text.
-  const { width } = useWindowDimensions();
+  const width = useViewportWidth();
   const narrow = width < NARROW_BAR_WIDTH;
   const grade = pick?.gradeId ? getPickerGrades().find(g => g.id === pick.gradeId) : undefined;
   const subject = pick?.subjectId ? getPickerSubjects().find(s => s.id === pick.subjectId) : undefined;

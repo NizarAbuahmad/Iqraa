@@ -411,7 +411,7 @@ const styles = StyleSheet.create({
   cta: { alignItems: 'center', gap: 3 },
   ctaMake: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 6 },
   skip: { width: 36, height: 36, borderRadius: 18, marginHorizontal: 2, alignItems: 'center', justifyContent: 'center' },
-  skipWide: { width: 'auto', height: undefined, minHeight: 30, borderRadius: 15, paddingHorizontal: 6, gap: 3 },
+  skipWide: { width: 'auto', height: 'auto', minHeight: 30, borderRadius: 15, paddingHorizontal: 6, gap: 3 },
   skipText: { fontSize: TYPE.caption, fontFamily: 'ReadexPro_600SemiBold' },
   dim: { opacity: 0.5 },
   copies: { width: undefined, paddingHorizontal: 9, gap: 3 },
