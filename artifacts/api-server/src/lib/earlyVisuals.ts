@@ -78,8 +78,38 @@ export function gateQuestionVisuals(kind: "worksheet" | "homework" | "quiz", par
 /** A slide's `visual` that is one of the four early kinds: gated, or undefined. */
 export function gateSlideFigure(raw: unknown, slideType: unknown): unknown {
   const role = slideType === "question" || slideType === "challenge" ? "question" : "teaching";
-  return resolveFigure(raw, { early: role }) ?? undefined;
+  const bare = isRec(raw) && raw.kind === "figure" ? raw.figure : raw;
+  return resolveFigure(bare, { early: role }) ?? undefined;
 }
 
 export const EARLY_FIGURE_KIND_NAMES = ["number-line", "ten-frame", "hundred-chart", "fact-triangle"] as const;
-export const isEarlyVisualKind = (raw: unknown): boolean => isRec(raw) && (EARLY_FIGURE_KIND_NAMES as readonly string[]).includes(String(raw.kind));
+export const isEarlyVisualKind = (raw: unknown): boolean => {
+  if (!isRec(raw)) return false;
+  // A figure may arrive bare or already wrapped as the app stores it.
+  const inner = raw.kind === "figure" && isRec(raw.figure) ? raw.figure : raw;
+  return (EARLY_FIGURE_KIND_NAMES as readonly string[]).includes(String(inner.kind));
+};
+
+/**
+ * A lesson explanation's concepts and worked example may carry a drawing. The graphs and vectors
+ * are checked when the student's screen draws them; a built-in drawing is also checked here, before
+ * the explanation is pooled, and is stripped on a request that was not offered them. The worked
+ * example's slide asks first and reveals after, so it is gated as a question figure.
+ */
+export function gateTeachingVisuals<T>(parsed: T, early: boolean): T {
+  if (!isRec(parsed)) return parsed;
+  const gate = (raw: unknown, role: "question" | "teaching"): Rec | null => {
+    if (!isRec(raw) || !isRec(raw.visual) || !isEarlyVisualKind(raw.visual)) return null;
+    const copy: Rec = { ...raw };
+    const bare = raw.visual.kind === "figure" ? raw.visual.figure : raw.visual;
+    const figure = early ? resolveFigure(bare, { early: role }) : null;
+    if (figure) copy.visual = { kind: "figure", figure };
+    else delete copy.visual;
+    return copy;
+  };
+  const out: Rec = { ...parsed };
+  if (Array.isArray(out.concepts)) out.concepts = out.concepts.map(c => gate(c, "teaching") ?? c);
+  const worked = gate(out.workedExample, "question");
+  if (worked) out.workedExample = worked;
+  return out as T;
+}

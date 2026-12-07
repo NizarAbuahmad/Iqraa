@@ -6,6 +6,8 @@ import { buildDeckSlidesHTML } from '../deckSlidesHtml.ts';
 import { drawPptxEarlyFigure, parsePath } from '../pptxEarlyFigure.ts';
 import { figureViewFor, isRenderableVisual, visualToSvg, KNOWN_VISUAL_KINDS } from '../deckVisuals.ts';
 import { resolveFigure } from '@workspace/figure';
+import { polishDeck } from '../promptSlidesPolish.ts';
+import type { ClassroomActivity } from '../ai/AIService.ts';
 
 const LINE = { kind: 'number-line', from: 0, to: 20, step: 1, start: 5, jumps: [{ from: 5, by: 3 }] };
 const text = (svg: string) => [...svg.matchAll(/>([^<]+)<\/text>/g)].map(m => m[1]);
@@ -134,5 +136,19 @@ describe('PowerPoint painter', () => {
     assert.equal(q.pts.length, 2);
     assert.deepEqual(q.pts[1]!.q, { x1: 30, y1: 0 });
     assert.equal(parsePath('M 0 0 L 4 0 L 2 3 Z').closed, true);
+  });
+});
+
+describe('polishDeck keeps a server-shaped figure slide', () => {
+  const line = { kind: 'number-line', from: 0, to: 20, step: 1, start: 5, jumps: [{ from: 5, by: 3 }] };
+  const deckOf = (slide: Record<string, unknown>) => ({ title: 'd', slides: [
+    { title: 'عنوان', content: 'مقدمة', type: 'intro' },
+    { title: 'ش', content: 'اقفز ثلاث قفزات من ٥.', type: 'content', ...slide },
+  ] }) as unknown as ClassroomActivity;
+  it('draws {kind:"figure"} and drops a bare figure or a refused one', () => {
+    const kept = polishDeck(deckOf({ visual: { kind: 'figure', figure: line } })).slides[1]!;
+    assert.equal((kept.visual as { kind?: string } | undefined)?.kind, 'figure');
+    assert.equal(polishDeck(deckOf({ visual: line })).slides[1]!.visual, undefined);
+    assert.equal(polishDeck(deckOf({ visual: { kind: 'figure', figure: { ...line, to: 400 } } })).slides[1]!.visual, undefined);
   });
 });

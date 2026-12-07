@@ -107,6 +107,7 @@ import {
 } from "../lib/generationShape.ts";
 import { checkDeck } from "../lib/deckChecks.ts";
 import { usesEarlyFigures } from "../lib/firstGrade.ts";
+import { gateTeachingVisuals } from "../lib/earlyVisuals.ts";
 import { deckEngagement } from "../lib/deckEngagement.ts";
 import { SOLUTION_LIMITS, cleanSolutionText } from "@workspace/math-verify";
 import { relateAnswerKey } from "../lib/mathVerifierClient.ts";
@@ -289,7 +290,9 @@ async function completeOnce(args: {
     // are dropped when malformed rather than failing the generation or being
     // stored — see `sanitizeWorksheetExtras`.
     return {
-      parsed: sanitizeWorksheetExtras(args.kind, parsed, { earlyFigures: usesEarlyFigures(args.kind, args.body ?? {}) }),
+      parsed: args.kind === "lesson-teaching"
+        ? gateTeachingVisuals(parsed, usesEarlyFigures(args.kind, args.body ?? {}))
+        : sanitizeWorksheetExtras(args.kind, parsed, { earlyFigures: usesEarlyFigures(args.kind, args.body ?? {}) }),
       usage: completion.usage,
       durationMs,
     };

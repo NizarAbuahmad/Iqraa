@@ -228,11 +228,11 @@ export function earlyAltText(f: EarlyFigure, lang: Lang, mode: FigureMode): stri
     if (blanks.length === 0) return head;
     return mode === 'answer'
       ? `${head}${sep}${ar ? 'الخانات الناقصة' : 'missing cells'}: ${blanks.map(n).join(sep)}`
-      : `${head}${sep}${ar ? `فيها ${n(blanks.length)} من الخانات الفارغة` : `with ${n(blanks.length)} blank cell${blanks.length === 1 ? '' : 's'}`}`;
+      : `${head}${sep}${ar ? `فيها ${blanks.length === 1 ? 'خانة فارغة واحدة' : blanks.length === 2 ? 'خانتان فارغتان' : `${n(blanks.length)} خانات فارغة`}` : `with ${n(blanks.length)} blank cell${blanks.length === 1 ? '' : 's'}`}`;
   }
   const names = ar ? { top: 'العليا', left: 'اليسرى', right: 'اليمنى' } : { top: 'top', left: 'left', right: 'right' };
   const shown = (['top', 'left', 'right'] as const).filter(c => f.hidden !== c || mode === 'answer');
   const list = shown.map(c => `${n(f[c])} ${ar ? `في الزاوية ${names[c]}` : `in the ${names[c]} corner`}`).join(sep);
   const empty = f.hidden && mode === 'question' ? (ar ? `${sep}والزاوية ${names[f.hidden]} فارغة` : `${sep}the ${names[f.hidden]} corner is empty`) : '';
-  return `${ar ? 'مثلث العلاقات' : 'Fact triangle'}: ${list}${empty}`;
+  return `${ar ? 'مثلث الحقائق' : 'Fact triangle'}: ${list}${empty}`;
 }

@@ -143,7 +143,8 @@ export function sanitizeDeckStructure(activity: unknown, opts: { earlyFigures?: 
         : undefined;
       delete slide.visualOnReveal;
       if (figure) {
-        slide.visual = figure;
+        // The app draws a slide figure as `{ kind: 'figure', figure }`; a bare figure is dropped on arrival.
+        slide.visual = { kind: "figure", figure };
         figures += 1;
       } else {
         delete slide.visual;

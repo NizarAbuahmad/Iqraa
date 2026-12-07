@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { gateQuestionVisuals, pointsAtFigure } from "../earlyVisuals.ts";
+import { gateQuestionVisuals, gateTeachingVisuals, pointsAtFigure } from "../earlyVisuals.ts";
 import { sanitizeWorksheetExtras } from "../generationShape.ts";
 import { sanitizeDeckStructure } from "../promptSlidesPrompt.ts";
 import { usesEarlyFigures } from "../firstGrade.ts";
@@ -71,8 +71,10 @@ describe("sanitizeWorksheetExtras", () => {
 describe("sanitizeDeckStructure: figures", () => {
   const deck = (slide: Record<string, unknown>) => ({ slides: [{ title: "t", content: "c", type: "content", ...slide }] });
   it("keeps a gated figure when early, and drops it when not", () => {
-    const kept = sanitizeDeckStructure(deck({ visual: LINE }), { earlyFigures: true }) as { slides: { visual?: { kind: string } }[] };
-    assert.equal(kept.slides[0]!.visual?.kind, "number-line");
+    const kept = sanitizeDeckStructure(deck({ visual: LINE }), { earlyFigures: true }) as { slides: { visual?: { kind: string; figure?: { kind: string } } }[] };
+    // Stored the way the app draws it: wrapped, not bare.
+    assert.equal(kept.slides[0]!.visual?.kind, "figure");
+    assert.equal(kept.slides[0]!.visual?.figure?.kind, "number-line");
     const dropped = sanitizeDeckStructure(deck({ visual: LINE }), {}) as { slides: { visual?: unknown }[] };
     assert.equal(dropped.slides[0]!.visual, undefined);
   });
@@ -129,5 +131,32 @@ describe("sanitizeWorksheetExtras: does not mutate its input", () => {
     sanitizeWorksheetExtras("quiz", parsed, { earlyFigures: true });
     assert.equal(parsed.questions.length, 2);
     assert.ok("visual" in parsed.questions[0]!);
+  });
+});
+
+describe("gateTeachingVisuals", () => {
+  const lesson = (v: unknown, w?: unknown) => ({ concepts: [{ title: "c", visual: v }], workedExample: { problem: "p", ...(w !== undefined ? { visual: w } : {}) } });
+  it("keeps a gated drawing, wrapped the way the app stores it, when early", () => {
+    const out = gateTeachingVisuals(lesson(LINE, LINE), true) as { concepts: { visual: { kind: string } }[]; workedExample: { visual: { kind: string } } };
+    assert.equal(out.concepts[0]!.visual.kind, "figure");
+    assert.equal(out.workedExample.visual.kind, "figure");
+  });
+  it("strips a built-in drawing on a request that was not offered them, and one that fails the gate", () => {
+    const off = gateTeachingVisuals(lesson(LINE), false) as { concepts: Record<string, unknown>[] };
+    assert.equal("visual" in off.concepts[0]!, false);
+    const bad = gateTeachingVisuals(lesson({ ...LINE, to: 400 }), true) as { concepts: Record<string, unknown>[] };
+    assert.equal("visual" in bad.concepts[0]!, false);
+  });
+  it("a worked example's fact triangle must hide a corner (it is attempt-then-reveal)", () => {
+    const tri = { kind: "fact-triangle", top: 9, left: 4, right: 5, op: "add" };
+    const out = gateTeachingVisuals(lesson(undefined, tri), true) as { workedExample: Record<string, unknown> };
+    assert.equal("visual" in out.workedExample, false);
+  });
+  it("leaves a graph alone and does not mutate its input", () => {
+    const graph = { kind: "function-graph", functions: [{ expr: "x" }] };
+    const input = lesson(graph, LINE);
+    const out = gateTeachingVisuals(input, false) as { concepts: { visual: unknown }[] };
+    assert.deepEqual(out.concepts[0]!.visual, graph);
+    assert.ok((input.workedExample as Record<string, unknown>).visual);
   });
 });

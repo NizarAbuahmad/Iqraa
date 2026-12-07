@@ -130,3 +130,19 @@ describe('optionMarkerState', () => {
     assert.equal(optionMarkerState(true, 'x = 4', 'x = 3'), 'unselected');
   });
 });
+
+describe('applyQuestionEdit: a built-in drawing follows its answer', () => {
+  const fig = { kind: 'figure', figure: { kind: 'number-line', from: 0, to: 20, step: 1, start: 5, jumps: [{ from: 5, by: 3 }] } };
+  const quizWith = (): QuizOutput => ({
+    title: 't', duration: 5, totalPoints: 1,
+    questions: [{ type: 'short_answer', text: 'q', correctAnswer: '8', points: 1, explanation: 'e', visual: fig } as unknown as QuizQuestion],
+  });
+  it('keeps it when only the points change', () => {
+    assert.ok((applyQuestionEdit(quizWith(), 0, { points: 2 }).questions[0] as { visual?: unknown }).visual);
+  });
+  it('drops it when the text, the correct answer or the options change', () => {
+    for (const patch of [{ text: 'new' }, { correctAnswer: '9' }, { options: ['a', 'b'] }]) {
+      assert.equal('visual' in applyQuestionEdit(quizWith(), 0, patch as Partial<QuizQuestion>).questions[0]!, false, JSON.stringify(patch));
+    }
+  });
+});

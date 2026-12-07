@@ -84,7 +84,7 @@ export function formatLessonPlanText(
  * question view and never names what the child is asked for; only the teacher's key
  * line comes from the answer view.
  */
-function figureLine(visual: unknown, mode: FigureMode, isAr: boolean): string | null {
+export function figureLine(visual: unknown, mode: FigureMode, isAr: boolean): string | null {
   const figure = questionFigureOf(visual);
   return figure ? `   [${isAr ? 'الشكل' : 'Figure'}: ${figureAltText(figure, isAr ? 'ar' : 'en', mode)}]` : null;
 }

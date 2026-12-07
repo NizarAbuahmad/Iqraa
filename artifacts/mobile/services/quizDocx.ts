@@ -17,6 +17,7 @@ import type * as Docx from 'docx';
 
 import type { QuizOutput } from './ai/AIService.ts';
 import { arCountPhrase } from './arCount.ts';
+import { figureLine } from './exportText.ts';
 import { wordLockupHeader } from './brandLockup.ts';
 import { isolateForeignRuns, normalizeExponents } from './mathRender.ts';
 import { labelAnswerParts, labelOption } from './optionLabels.ts';
@@ -167,7 +168,9 @@ export function buildQuizDocx(
         : q.type === 'fill_blank'
           ? []
           : [0, 1, 2].map(() => para('_'.repeat(70), { color: '9CA3AF', after: 120 }));
-      return [stem, ...body];
+      // Word cannot hold the drawing: the question's «الشكل: …» line is its question view.
+      const drawn = figureLine(q.visual, 'question', isAr)?.trim();
+      return [stem, ...(drawn ? [para(text(drawn), { indent: 360, after: 60 })] : []), ...body];
     })];
   });
 
@@ -175,8 +178,13 @@ export function buildQuizDocx(
   const key = includeAnswers
     ? [
       heading(L('مفتاح الإجابات', 'Answer Key'), { pageBreak: true }),
-      ...quiz.questions.map((q, i) =>
-        para(`${i + 1}. ${answerLine(q.options, q.correctAnswer)}${q.explanation ? ` — ${text(q.explanation)}` : ''}`, { after: 60 })),
+      ...quiz.questions.flatMap((q, i) => {
+        const drawn = figureLine(q.visual, 'answer', isAr)?.trim();
+        return [
+          para(`${i + 1}. ${answerLine(q.options, q.correctAnswer)}${q.explanation ? ` — ${text(q.explanation)}` : ''}`, { after: 60 }),
+          ...(drawn ? [para(text(drawn), { indent: 360, after: 60 })] : []),
+        ];
+      }),
     ]
     : [];
 

@@ -94,3 +94,20 @@ describe('buildQuizDocx', () => {
     assert.ok(!xml.includes('<w:bidiVisual/>'));
   });
 });
+
+describe('buildQuizDocx: a built-in drawing', () => {
+  const withFigure = (): QuizOutput => ({
+    duration: 10, totalPoints: 1,
+    questions: [{
+      id: 'q1', type: 'short_answer', text: 'اقفز ثلاث قفزات من ٥ على خط الأعداد.', correctAnswer: '8', points: 1, explanation: '',
+      visual: { kind: 'number-line', from: 0, to: 20, step: 1, start: 5, jumps: [{ from: 5, by: 3 }] },
+    }],
+  }) as unknown as QuizOutput;
+  it('prints a «الشكل» line under the question and another in the key, and never the key line on the paper', async () => {
+    const paper = await xmlOf(withFigure(), true, false);
+    const key = await xmlOf(withFigure(), true, true);
+    assert.ok(paper.includes('الشكل'));
+    assert.equal((paper.match(/الشكل:/g) ?? []).length, 1);
+    assert.equal((key.match(/الشكل:/g) ?? []).length, 2);
+  });
+});

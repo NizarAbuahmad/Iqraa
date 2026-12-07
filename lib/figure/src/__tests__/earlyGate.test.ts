@@ -94,3 +94,20 @@ describe('resolveFigure: fact-triangle', () => {
     assert.notEqual(resolveFigure(open, T), null);
   });
 });
+
+describe('resolveFigure: a key the gate does not know refuses the figure whole', () => {
+  it('a misspelt «hidden» cannot slip a blank cell through as an unblanked chart', () => {
+    assert.equal(resolveFigure({ kind: 'hundred-chart', startRow: 2, rows: 1, hide: [27] }, Q), null);
+    assert.ok(resolveFigure({ kind: 'hundred-chart', startRow: 2, rows: 1, hidden: [27] }, Q));
+  });
+  it('refuses an extra key on each kind and on their entries', () => {
+    for (const raw of [
+      { kind: 'number-line', from: 0, to: 10, step: 1, answer: 8 },
+      { kind: 'number-line', from: 0, to: 10, step: 1, start: 2, jumps: [{ from: 2, by: 3, label: 'x' }] },
+      { kind: 'ten-frame', frames: [{ filled: 3, added: 0, total: 10 }] },
+      { kind: 'ten-frame', frames: [{ filled: 3, added: 0 }], title: 'x' },
+      { kind: 'hundred-chart', startRow: 0, rows: 1, arrows: [{ from: 1, by: 1, label: 'x' }] },
+      { kind: 'fact-triangle', top: 9, left: 4, right: 5, hidden: 'top', missing: 'top' },
+    ]) assert.equal(resolveFigure(raw, T), null, JSON.stringify(raw));
+  });
+});

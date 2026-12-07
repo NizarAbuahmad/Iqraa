@@ -16,7 +16,8 @@ export const plainLineVisual = (from: number, to: number, mark: number): RawVisu
   kind: 'number-line', from, to, step: 1, start: mark,
 });
 
-export const frameVisual = (filled: number): RawVisual => ({ kind: 'ten-frame', frames: [{ filled, added: 0 }] });
+/** `filled` dots shown; the rest of the ten are the child's answer, drawn only in the key's view. */
+export const frameVisual = (filled: number): RawVisual => ({ kind: 'ten-frame', frames: [{ filled, added: 10 - filled }] });
 
 export const chartMoveVisual = (n: number, by: 1 | -1 | 10 | -10): RawVisual => {
   const rowOf = (v: number) => Math.floor((v - 1) / 10);

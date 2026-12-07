@@ -181,6 +181,9 @@ export type EarlyRole = 'question' | 'teaching';
 
 const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v);
 
+/** A figure with a key the gate does not know is refused whole: «hide» for «hidden» would otherwise print the answer. */
+const onlyKeys = (r: Rec, keys: readonly string[]): boolean => Object.keys(r).every(k => keys.includes(k));
+
 /** An optional list of distinct integers that each pass `ok`; null when anything is off. */
 function intList(v: unknown, max: number, ok: (n: number) => boolean): number[] | null {
   if (v === undefined) return [];
@@ -194,6 +197,7 @@ function intList(v: unknown, max: number, ok: (n: number) => boolean): number[] 
 }
 
 function resolveNumberLine(raw: Rec): NumberLine | null {
+  if (!onlyKeys(raw, ['kind', 'from', 'to', 'step', 'start', 'jumps'])) return null;
   const { from, to, step } = raw;
   if (!isInt(from) || !isInt(to) || !isInt(step)) return null;
   if (!(L.lineSteps as readonly number[]).includes(step)) return null;
@@ -212,7 +216,7 @@ function resolveNumberLine(raw: Rec): NumberLine | null {
     if (!Array.isArray(list) || list.length > L.lineMaxJumps) return null;
     let at = start;
     for (const j of list) {
-      if (!isRec(j) || !isInt(j['from']) || !isInt(j['by']) || j['by'] === 0) return null;
+      if (!isRec(j) || !onlyKeys(j, ['from', 'by']) || !isInt(j['from']) || !isInt(j['by']) || j['by'] === 0) return null;
       const land = j['from'] + j['by'];
       if (!onLine(j['from']) || !onLine(land)) return null;
       if (at !== undefined && j['from'] !== at) return null;
@@ -225,11 +229,12 @@ function resolveNumberLine(raw: Rec): NumberLine | null {
 }
 
 function resolveTenFrame(raw: Rec): TenFrame | null {
+  if (!onlyKeys(raw, ['kind', 'frames'])) return null;
   const list = raw['frames'];
   if (!Array.isArray(list) || list.length < 1 || list.length > L.frameMaxFrames) return null;
   const frames: TenFrame['frames'] = [];
   for (const f of list) {
-    if (!isRec(f) || !isInt(f['filled']) || !isInt(f['added'])) return null;
+    if (!isRec(f) || !onlyKeys(f, ['filled', 'added']) || !isInt(f['filled']) || !isInt(f['added'])) return null;
     if (f['filled'] < 0 || f['added'] < 0 || f['filled'] + f['added'] > 10) return null;
     frames.push({ filled: f['filled'], added: f['added'] });
   }
@@ -237,6 +242,7 @@ function resolveTenFrame(raw: Rec): TenFrame | null {
 }
 
 function resolveHundredChart(raw: Rec): HundredChart | null {
+  if (!onlyKeys(raw, ['kind', 'startRow', 'rows', 'hidden', 'shaded', 'arrows'])) return null;
   const { startRow, rows } = raw;
   if (!isInt(startRow) || !isInt(rows) || startRow < 0 || rows < 1 || startRow + rows > L.chartMaxRows) return null;
   const lo = startRow * 10 + 1;
@@ -250,7 +256,7 @@ function resolveHundredChart(raw: Rec): HundredChart | null {
     const list = raw['arrows'];
     if (!Array.isArray(list) || list.length > L.chartMaxArrows) return null;
     for (const a of list) {
-      if (!isRec(a) || !isInt(a['from']) || !isInt(a['by'])) return null;
+      if (!isRec(a) || !onlyKeys(a, ['from', 'by']) || !isInt(a['from']) || !isInt(a['by'])) return null;
       if (![1, -1, 10, -10].includes(a['by']) || !inWindow(a['from']) || !inWindow(a['from'] + a['by'])) return null;
       arrows.push({ from: a['from'], by: a['by'] });
     }
@@ -259,6 +265,7 @@ function resolveHundredChart(raw: Rec): HundredChart | null {
 }
 
 function resolveFactTriangle(raw: Rec, role: EarlyRole): FactTriangle | null {
+  if (!onlyKeys(raw, ['kind', 'top', 'left', 'right', 'op', 'hidden'])) return null;
   const { top, left, right } = raw;
   if (!isInt(top) || !isInt(left) || !isInt(right)) return null;
   if ([top, left, right].some(v => v < 0 || v > L.triangleMax)) return null;

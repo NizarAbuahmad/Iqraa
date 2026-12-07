@@ -59,7 +59,7 @@ export function applyQuestionEdit(
   index: number,
   patch: Partial<QuizQuestion>,
 ): QuizOutput {
-  const questions = quiz.questions.map((q, i) => (i === index ? { ...('text' in patch ? withoutVisual(q) : q), ...patch } : q));
+  const questions = quiz.questions.map((q, i) => (i === index ? { ...('text' in patch || 'correctAnswer' in patch || 'options' in patch ? withoutVisual(q) : q), ...patch } : q));
   return { ...quiz, questions, totalPoints: totalPointsOf(questions) };
 }
 
