@@ -92,6 +92,8 @@ export function layoutAngles(fig: AnglesFigure, box: Box, lang: 'ar' | 'en'): Dr
   const lines: Pt[][] = [];
   const placed: Placed[] = [];
 
+  // A blank (one ray, no arc) marks its vertex so the student sees where to draw from.
+  if (fig.arcs.length === 0) prims.push({ t: 'dot', at: { x: f1(o.x), y: f1(o.y) }, r: 3, tone: 'ink' });
   for (const ray of fig.rays) {
     const end = at(ray.deg, R);
     prims.push({ t: 'line', a: o, b: end, tone: 'ink' });

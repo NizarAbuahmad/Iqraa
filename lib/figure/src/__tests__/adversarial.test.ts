@@ -36,3 +36,21 @@ describe('adversarial figures', () => {
     });
   }
 });
+
+describe('blank angles figures are never accepted by default', () => {
+  it('200 random objects near the blank shape: none resolves without the option', () => {
+    let seed = 12345;
+    const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+    const pick = <T,>(xs: T[]): T => xs[Math.floor(rnd() * xs.length)]!;
+    for (let i = 0; i < 200; i++) {
+      const n = Math.floor(rnd() * 2);
+      const x = {
+        kind: 'angles',
+        vertex: pick(['O', 'P', undefined, 'AB', '']),
+        rays: Array.from({ length: n }, () => ({ deg: pick([0, 90, 359, 360, -1, 0.5, 45]), label: pick(['A', 'B', undefined, 'AB', 'O']) })),
+        arcs: [],
+      };
+      assert.equal(resolveFigure(x), null, JSON.stringify(x));
+    }
+  });
+});

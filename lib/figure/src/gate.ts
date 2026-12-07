@@ -135,12 +135,13 @@ function resolveVectors(raw: Rec): VectorsFigure | null {
   return { kind: 'vectors', vectors, ...(components === true ? { components: true } : {}) };
 }
 
-export function resolveFigure(raw: unknown): Figure | null {
+/** `allowBlank` admits the one-ray angles blank (see `isBlankAngles`); without it such a figure is refused, as ever. */
+export function resolveFigure(raw: unknown, opts?: { allowBlank?: boolean }): Figure | null {
   try {
     if (!isRec(raw)) return null;
     const out = raw['kind'] === 'function-graph' ? resolveGraph(raw)
       : raw['kind'] === 'vectors' ? resolveVectors(raw)
-        : raw['kind'] === 'angles' ? resolveAngles(raw)
+        : raw['kind'] === 'angles' ? resolveAngles(raw, opts)
           : null;
     if (!out) return null;
     return JSON.stringify(out).length <= L.maxBytes ? out : null;

@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { FIGURE_LIMITS, arcSpan, figureAnswerAgrees, figureLeaksAnswer, parseLinear, resolveFigure, type AnglesFigure } from '../index.ts';
+import { FIGURE_LIMITS, arcSpan, figureAnswerAgrees, figureLeaksAnswer, isBlankAngles, parseLinear, resolveFigure, type AnglesFigure } from '../index.ts';
 
 /** Two lines crossing: A–C and B–D. Spans: A→B 100, B→C 80 (unknown), C→D 100, D→A 80. */
 export const CROSS = {
@@ -180,5 +180,29 @@ describe('figureLeaksAnswer', () => {
     assert.equal(figureLeaksAnswer(fig(ALL_GIVEN), 'words'), false);
     assert.equal(figureLeaksAnswer(fig(ALL_GIVEN), '180'), false);
     assert.equal(figureLeaksAnswer(fig({ kind: 'vectors', vectors: [{ from: [0, 0], to: [1, 1] }] }), '1'), false);
+  });
+});
+
+const BLANK = { kind: 'angles', vertex: 'O', rays: [{ deg: 0, label: 'A' }], arcs: [] } as const;
+
+describe('blank angles figure (opt-in)', () => {
+  it('is refused by default and accepted with allowBlank', () => {
+    assert.equal(resolveFigure(BLANK), null);
+    assert.deepEqual(resolveFigure(BLANK, { allowBlank: true }), BLANK);
+  });
+  it('accepts only the exact blank shape under the option', () => {
+    const o = { allowBlank: true };
+    assert.equal(resolveFigure({ ...BLANK, rays: [] }, o), null); // no ray
+    assert.equal(resolveFigure({ ...BLANK, rays: [{ deg: 0 }, { deg: 90 }] }, o), null); // two rays, no arc: not a blank
+    assert.equal(resolveFigure({ ...BLANK, arcs: [{ from: 0, to: 0, given: 30 }] }, o), null);
+    assert.equal(resolveFigure({ ...BLANK, rays: [{ deg: 360 }] }, o), null);
+    assert.equal(resolveFigure({ ...BLANK, rays: [{ deg: 0, label: 'AB' }] }, o), null);
+  });
+  it('does not loosen a normal figure: zero arcs with two rays stays refused under the option', () => {
+    assert.equal(resolveFigure({ ...STRAIGHT, arcs: [] }, { allowBlank: true }), null);
+  });
+  it('isBlankAngles tells them apart', () => {
+    assert.equal(isBlankAngles(resolveFigure(BLANK, { allowBlank: true })!), true);
+    assert.equal(isBlankAngles(resolveFigure(STRAIGHT)!), false);
   });
 });

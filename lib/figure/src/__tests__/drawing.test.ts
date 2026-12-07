@@ -139,3 +139,29 @@ describe('figureSvg for angles', () => {
     assert.ok(!/<text[^>]*>[^<]*[<>&"][^<]*<\/text>/.test(svg.replace(/&amp;|&lt;|&gt;|&quot;/g, '')));
   });
 });
+
+describe('a blank angles figure', () => {
+  const BLANK = resolveFigure({ kind: 'angles', vertex: 'O', rays: [{ deg: 0, label: 'A' }], arcs: [] }, { allowBlank: true }) as AnglesFigure;
+  for (const lang of ['ar', 'en'] as const) {
+    for (const box of BOXES) {
+      it(`${lang} ${box.w}×${box.h}: one ray with its label, no arc, everything finite and inside the viewport`, () => {
+        const d = layoutAngles(BLANK, box, lang);
+        assert.equal(d.prims.filter(p => p.t === 'line').length, 1);
+        assert.equal(d.prims.filter(p => p.t === 'path').length, 0);
+        assert.ok(d.prims.some(p => p.t === 'dot'), 'the vertex is marked');
+        assert.ok(texts(d).some(t => t.s === 'A') && texts(d).some(t => t.s === 'O'));
+        for (const p of d.prims) {
+          const pts = p.t === 'line' ? [p.a, p.b] : p.t === 'text' || p.t === 'dot' ? [p.at] : [];
+          for (const q of pts) {
+            assert.ok(Number.isFinite(q.x) && Number.isFinite(q.y));
+            assert.ok(q.x >= 0 && q.x <= box.w && q.y >= 0 && q.y <= box.h, `${JSON.stringify(q)} outside`);
+          }
+        }
+      });
+    }
+  }
+  it('draws as an svg without NaN', () => {
+    const svg = figureSvg(BLANK, { width: 300, height: 200, lang: 'en' });
+    assert.ok(svg.startsWith('<svg') && !/NaN|Infinity/.test(svg));
+  });
+});

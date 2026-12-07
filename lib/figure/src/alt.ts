@@ -14,6 +14,10 @@ export function figureAltText(figure: Figure, lang: 'ar' | 'en'): string {
       return lang === 'ar' ? (l ? `الشعاع ${l}` : `الشعاع ${i + 1}`) : l ? `ray ${l}` : `ray ${i + 1}`;
     };
     const where = figure.vertex ?? (lang === 'ar' ? 'نقطة' : 'a point');
+    if (figure.arcs.length === 0) {
+      // A blank: the vertex and its one ray, nothing measured.
+      return lang === 'ar' ? `رأس زاوية ${figure.vertex ?? ''} ويخرج منه ${name(0)}`.replace('  ', ' ') : `Angle vertex ${figure.vertex ?? ''} with ${name(0)} drawn from it`.replace('  ', ' ');
+    }
     const parts = figure.arcs.map(a => {
       const between = lang === 'ar' ? `الزاوية بين ${name(a.from)} و${name(a.to)}` : `the angle between ${name(a.from)} and ${name(a.to)}`;
       if (a.right) return lang === 'ar' ? `${between} قائمة` : `${between} is a right angle`;

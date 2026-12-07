@@ -20,3 +20,14 @@ describe('figureAltText', () => {
     assert.ok(figureAltText(v, 'en').includes('(1, 1)'));
   });
 });
+
+describe('figureAltText for a blank angles figure', () => {
+  const blank = resolveFigure({ kind: 'angles', vertex: 'O', rays: [{ deg: 0, label: 'A' }], arcs: [] }, { allowBlank: true })!;
+  it('names the vertex and the ray and says nothing about a measure', () => {
+    const ar = figureAltText(blank, 'ar');
+    const en = figureAltText(blank, 'en');
+    assert.ok(ar.includes('O') && ar.includes('A'), ar);
+    assert.ok(en.includes('O') && en.includes('ray A'), en);
+    for (const t of [ar, en]) assert.ok(!/\d|°|measure|قياس/.test(t), t);
+  });
+});

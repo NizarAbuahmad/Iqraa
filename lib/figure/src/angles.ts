@@ -25,13 +25,17 @@ export const arcSpan = (degs: number[], arc: { from: number; to: number }): numb
 
 const isIndex = (v: unknown, n: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v < n;
 
-export function resolveAngles(raw: Rec): AnglesFigure | null {
+/** A blank: the vertex and exactly one ray, no arc — the starting point of a «ارسم» question, never a finished figure. */
+export const isBlankAngles = (f: Figure): boolean => f.kind === 'angles' && f.rays.length === 1 && f.arcs.length === 0;
+
+export function resolveAngles(raw: Rec, opts?: { allowBlank?: boolean }): AnglesFigure | null {
   const vertex = raw['vertex'];
   if (vertex !== undefined && !isLabel(vertex)) return null;
   const names = new Set<string>(typeof vertex === 'string' ? [vertex] : []);
 
   const rl = raw['rays'];
-  if (!Array.isArray(rl) || rl.length < L.minRays || rl.length > L.maxRays) return null;
+  const blank = opts?.allowBlank === true && Array.isArray(rl) && rl.length === 1 && Array.isArray(raw['arcs']) && raw['arcs'].length === 0;
+  if (!Array.isArray(rl) || (!blank && rl.length < L.minRays) || rl.length > L.maxRays) return null;
   const rays: AnglesFigure['rays'] = [];
   for (const r of rl) {
     if (!isRec(r)) return null;
@@ -55,6 +59,9 @@ export function resolveAngles(raw: Rec): AnglesFigure | null {
   }
 
   const al = raw['arcs'];
+  // A blank is stricter than a normal figure: its one ray is named by a single letter (the brief's own test refuses «AB»).
+  if (blank && rays[0]!.label !== undefined && !UNKNOWN_LETTER.test(rays[0]!.label)) return null;
+  if (blank) return { kind: 'angles', ...(typeof vertex === 'string' ? { vertex } : {}), rays, arcs: [] };
   if (!Array.isArray(al) || al.length < 1 || al.length > L.maxArcs) return null;
   const arcs: AngleArc[] = [];
   const seen = new Set<string>();
