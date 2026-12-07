@@ -6,7 +6,7 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-06-type-floor-design.md` ("Migration PRs", item 2). The foundation shipped in NizarAbuahmad/Iqraa#1630, migration 1 (Today and the tabs) in #1633; this plan follows the same rules.
 
-## Scope (measured 2026-12-07 on `main` 05209fce: 707 literals under 14 in all; 80 of them here)
+## Scope (measured 2026-12-07 on `main` 05209fce: 707 literals under 14 in all; 82 of them here, the table's sum)
 
 All paths under `artifacts/mobile/`. Count of `fontSize: N` literals with N < 14:
 
@@ -58,14 +58,14 @@ The set is the five screens plus every component they import directly (`from '@/
 
 ---
 
-### Task 1: Migrate the 80 literals and lower the ratchet
+### Task 1: Migrate the 82 literals and lower the ratchet
 
 **Files:** the 26 files in the table with a count above 0; `services/__tests__/typeFloor.test.ts` (ceiling only).
 
 - [ ] **Step 1: List every site.** For each file: `grep -nE 'fontSize: ?([0-9]|1[0-3])\b' <file>` and read the surrounding style. Write a table (file:line, current size, what the text is, chosen token, why) into the report file.
 - [ ] **Step 2: Edit each site** with the Edit tool. Include enough context for a unique match.
 - [ ] **Step 3: Fix line heights.** Run `node --test services/__tests__/typeFloor.test.ts`; the line-height test lists any style now under its minimum. Raise each, after looking at its container. Then grep the edited files for `fontSize={` and for a `lineHeight` beside a `${`.
-- [ ] **Step 4: Lower the ceiling.** Count what is left with the regex in `typeFloor.test.ts` (`fontSize: ?(\d+)\b`, values < 14, `app/` and `components/` `.tsx`, skipping `dev/`) and set `UNDER_14_CEILING` to exactly that (expected 707 − 80 = 627; if it differs, report why). Do not set it higher than the count.
+- [ ] **Step 4: Lower the ceiling.** Count what is left with the regex in `typeFloor.test.ts` (`fontSize: ?(\d+)\b`, values < 14, `app/` and `components/` `.tsx`, skipping `dev/`) and set `UNDER_14_CEILING` to exactly that (expected 707 − 82 = 625; if it differs, report why). Do not set it higher than the count.
 - [ ] **Step 5: Verify.** From `artifacts/mobile`: `node --test services/__tests__/typeFloor.test.ts services/__tests__/designScale.test.ts services/__tests__/typeScale.test.ts services/__tests__/generatorScreens.test.ts` (fail 0); from the repo root `pnpm run typecheck` (exit 0).
 - [ ] **Step 6: Commit** the files + the test, named paths only: `Type floor 2/4: the generator screens move to caption 14 / dense 12`.
 
