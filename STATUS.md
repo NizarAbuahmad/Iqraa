@@ -68,10 +68,13 @@ Checked 2026-10-22:
   call failed while the app showed sample content (see «OpenAI credit ran out» in the log).
 - **Credentials:** 11 are Secret Manager references, 18 are plain config. Rotation:
   [`docs/deploying.md`](./docs/deploying.md), «Rotating a secret».
-- **Mobile:** `app.json` version `1.7.0` on the `claude/magical-clarke-kgplo6` branch (bumped 2026-12-06 for
-  `@react-native-firebase/analytics`'s native module, «Firebase Analytics in the Android app» in the log);
-  **no 1.7.0 build exists yet**, and `main` stays `1.6.0` until that PR merges. Before that, `1.6.0` (bumped
-  2026-10-29 for PostHog session replay's native module). **Latest production build (2026-11-21): 1.6.0, versionCode 15**, EAS build
+- **Mobile:** `app.json` version `1.7.0` (bumped 2026-12-06 for `@react-native-firebase/analytics`'s native
+  module, «Firebase Analytics in the Android app» in the log), so `main`'s OTA runtime is `1.7.0` and a phone
+  on a 1.6.0 binary gets no OTA from `main` until it installs 1.7.0. **Latest production build (2026-12-07):
+  1.7.0, versionCode 16**, EAS build `1445a28c-d36c-4a21-8172-e852f2932740`, from the PR branch at `48ff63a`
+  (Mobile Android build run 12, success); **not sent to Google Play yet** (no Mobile Android submit run).
+  Before that, `1.6.0` (bumped
+  2026-10-29 for PostHog session replay's native module). **Previous production build (2026-11-21): 1.6.0, versionCode 15**, EAS build
   `735f7858-a355-486c-be10-5c4bf999b62c`, from `main` at `de31781` (Mobile Android build run 11), **sent
   to Google Play for review** (Mobile Android submit run 4, «send for review», success). Google's review
   outcome and the rollout were not checked. Earlier 1.6.0 production builds: versionCode 12 (2026-11-13)

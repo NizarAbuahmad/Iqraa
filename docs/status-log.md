@@ -38,12 +38,26 @@ generated a project with `com.google.gms.google-services` applied and `app/googl
 right package name, and its `AndroidManifest.xml` holds `AD_ID` with `tools:node="remove"`. Not checked: the
 `firebase.json` flag at Gradle time (no Gradle run here), and the merged manifest of a real build.
 
-**Not verified:** no Gradle compile (this container has no Android SDK and `dl.google.com` is blocked), no EAS
-build, and no event reaching Analytics. The Analytics property still has to be linked to the Firebase project
+**Built (2026-12-07):** Mobile Android build run 12 (production profile, from this branch at `48ff63a`) finished:
+version `1.7.0`, versionCode `16`, EAS build `1445a28c-d36c-4a21-8172-e852f2932740`, an app bundle. So the app
+compiles with Analytics and the advertising-ID changes. It was **not** sent to Google Play (no Mobile Android
+submit run), and the built manifest was not inspected.
+
+**Not verified:** the merged manifest of that build (that `AD_ID` is really absent), and no event reaching Analytics. The Analytics property still has to be linked to the Firebase project
 in the console (Project settings → Integrations → Google Analytics), by hand.
 
 **Consequence:** once this merges, `main`'s runtime version is `1.7.0`, so phones still on a 1.6.0 binary get no
 OTA from `main` until they update to a 1.7.0 build.
+
+## Ninth activity format: numbered heads together «الرؤوس المرقمة» (2026-12-06)
+
+**What:** `numbered-heads` joins the activity picker (appended; positions are persisted). Groups of four, each member a number 1–4: the group solves a lesson card until EVERY member can explain it, each says the solution to the neighbour step by step with the reason, then a number is drawn at random (without looking) and that member stands and explains to the class in full sentences, giving the reason after each step, while their own group stays silent; another group may ask them one «لماذا/كيف». Round two uses the second card and a different number. The teacher fixes the answer last and asks what the group did so the called member could explain. It trains accountability: no spokesperson to hide behind, so the group works hardest on its weakest member. It is not think-pair-share (nobody writes alone first), not the fishbowl (no observers) and not peer teaching. The `group` format has one random-number step; this one is the whole lesson. Grades 1–3 get «من يحمل الرقم؟»: groups of three, one whispered sentence said together twice, then the child whose number is drawn says it aloud; nothing written, no «أخطأت».
+
+**Where (all the places a format lives):** `ACTIVITY_BLUEPRINT_IDS` and the blueprint (`activityBlueprints.ts`), Grades 1–3 (`activityFirstGrade.ts`), live rules AR/EN plus label (`prompts.ts`), early-grade line (`firstGrade.ts`), `ACTIVITY_TYPE_IDS` and its label key, the `activityType` union, i18n, and a «ما الجديد» entry (`numbered-heads-activity`, dated 2026-12-07, the merge day).
+
+**Verified:** typecheck; the full mobile suite and the full API suite after `pnpm build`; new tests pin the numbers, the random draw, the silent group, the reason after each step, the new number in round two and the forbidden tail, and that every format still differs from every other.
+
+**Not verified:** a live-model run of the new clause (`AI_LIVE_MODE`), the answer keys printed for the two cards against the bank (read from `teachCards`, as in the formats before it), and a look at the screen in a browser.
 
 ## The type floor 1/4: Today and the tabs (2026-12-07)
 
