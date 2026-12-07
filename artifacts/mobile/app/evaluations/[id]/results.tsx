@@ -34,6 +34,7 @@ import {
   setMasteryUnlock,
   type AttemptListRow,
   type AttemptStatus,
+  type ClassDistractors,
   type ClassInsights,
   type Evaluation,
   type LevelKey,
@@ -56,6 +57,7 @@ import { BackButton } from '@/components/ui/BackButton';
 import { RetestCard } from '@/components/evaluations/RetestCard';
 import { RetestSheet } from '@/components/evaluations/RetestSheet';
 import { offersRetest, retestCandidates, type RetestBlock } from '@/services/retestLoop';
+import { GapDiagnosis } from '@/components/results/GapDiagnosis';
 
 const ACCENT = palette.primary;
 /** Solid fills carry white text: `hero` stays deep enough for that in dark mode. */
@@ -113,6 +115,7 @@ type EvaluationResultsData = {
   scope: { gradeId: string; subjectId: string; bookId: string };
   /** Only on a re-check: before/after against the exam it follows. */
   retest: RetestBlock | null;
+  distractors: ClassDistractors | undefined;
 };
 
 export default function ResultsDashboardScreen() {
@@ -143,6 +146,7 @@ export default function ResultsDashboardScreen() {
         nextSteps: classView.recommendations,
         scope: classView.scope,
         retest: classView.retest ?? null,
+        distractors: classView.distractors,
       };
     },
     enabled: !!id,
@@ -294,6 +298,8 @@ export default function ResultsDashboardScreen() {
                   align={align}
                   lang={lang}
                   t={t}
+                  evaluationId={id as string}
+                  distractors={data?.distractors}
                 />
               )}
             </View>
@@ -401,8 +407,10 @@ const MAX_CLASS_GAPS = 4;
  * conversations — and showing only the first would hide which one it is.
  */
 function ClassGaps({
-  insights, recommendations, scope, onRetest, colors, isRTL, align, lang, t,
+  insights, recommendations, scope, onRetest, colors, isRTL, align, lang, t, evaluationId, distractors,
 }: {
+  evaluationId: string;
+  distractors: ClassDistractors | undefined;
   insights: ClassInsights;
   recommendations: Recommendation[];
   scope: { gradeId: string; subjectId: string } | null;
@@ -494,6 +502,11 @@ function ClassGaps({
             <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 13, lineHeight: 21, textAlign: align }}>
               {title}
             </Text>
+            <GapDiagnosis
+              evaluationId={evaluationId}
+              objectiveId={o.objectiveId}
+              distractors={distractors}
+            />
           </View>
         );
       })}

@@ -171,7 +171,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   rowTitle: { fontSize: TYPE.label, fontFamily: 'ReadexPro_500Medium' },
-  rowKind: { fontSize: TYPE.micro, fontFamily: 'Almarai_400Regular', marginTop: SPACE.xxs },
+  rowKind: { fontSize: TYPE.dense, fontFamily: 'Almarai_400Regular', marginTop: SPACE.xxs },
   all: { alignItems: 'center', justifyContent: 'center', minHeight: 44, paddingVertical: SPACE.xs },
   allText: { fontSize: TYPE.label, fontFamily: 'ReadexPro_600SemiBold' },
 });

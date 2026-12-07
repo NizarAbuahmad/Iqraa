@@ -92,7 +92,7 @@ export function FilterChip({ label, active, onPress, colors }: { label: string; 
       onPress={onPress}
       style={[styles.chip, {
         backgroundColor: active ? ACCENT : colors.card,
-        borderColor: active ? ACCENT : colors.border,
+        borderColor: active ? ACCENT : colors.controlBorder,
         borderRadius: colors.radius,
       }]}
     >

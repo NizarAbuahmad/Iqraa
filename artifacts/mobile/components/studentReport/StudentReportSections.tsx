@@ -273,7 +273,7 @@ export function StudentReportSections({
               }}
               style={[
                 styles.chip,
-                { borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primary : 'transparent' },
+                { borderColor: on ? colors.primary : colors.controlBorder, backgroundColor: on ? colors.primary : 'transparent' },
               ]}
             >
               <Text
@@ -576,7 +576,7 @@ const styles = StyleSheet.create({
   lesson: { gap: SPACE.xs, paddingVertical: SPACE.xs },
   label: { fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.caption },
   body: { fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption },
-  hint: { fontFamily: 'Almarai_400Regular', fontSize: TYPE.micro },
+  hint: { fontFamily: 'Almarai_400Regular', fontSize: TYPE.dense },
   cell: {
     minHeight: TARGET,
     borderWidth: 1,

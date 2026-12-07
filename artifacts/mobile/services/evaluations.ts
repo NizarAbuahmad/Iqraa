@@ -597,9 +597,87 @@ export async function getClassInsights(evaluationId: string): Promise<{
   scope: { gradeId: string; subjectId: string; bookId: string };
   /** Only on a re-check: how the class did on it against the exam it follows. */
   retest?: RetestBlock;
+  /** Absent from an API that predates answer diagnosis. */
+  distractors?: ClassDistractors;
 }> {
   const res = await apiFetch(`/evaluations/${evaluationId}/insights`);
   return readJson(res, 'Loading class insights');
+}
+
+/**
+ * Answer diagnosis. The tally is counted by the API from the students' own
+ * answers; `aiAvailable` says whether pressing «شخّص الأخطاء» can work (the
+ * switch is on and live AI is on).
+ */
+export type OptionTally = { id: string; text: string; count: number; isKey: boolean };
+
+export type QuestionTally = {
+  questionId: string;
+  objectiveId: string;
+  type: 'multiple_choice' | 'true_false';
+  stem: string;
+  sat: number;
+  unanswered: number;
+  correct: number;
+  other: number;
+  options: OptionTally[];
+  topDistractor: OptionTally | null;
+  candidate: boolean;
+  pattern: boolean;
+};
+
+export type ClassDistractors = {
+  classPapers: number;
+  classBigEnough: boolean;
+  aiAvailable: boolean;
+  byObjective: Record<string, QuestionTally[]>;
+};
+
+export type DiagnosisQuestionText = {
+  questionId: string;
+  misconception: string;
+  reteach: string;
+  checkQuestion: string;
+};
+
+export type DiagnosedQuestion = QuestionTally & { diagnosis: DiagnosisQuestionText | null };
+
+export type DiagnosisReason =
+  | 'too_few_papers'
+  | 'no_pattern'
+  | 'disabled'
+  | 'live_ai_off'
+  | 'daily_cap'
+  | 'failed'
+  | 'bad_reply';
+
+export type DiagnosisResult =
+  | {
+      status: 'ok';
+      questions: DiagnosedQuestion[];
+      promptVersion: string;
+      model: string;
+      generatedBy: 'ai';
+      cached: boolean;
+    }
+  | { status: 'unavailable'; reason: DiagnosisReason; questions: QuestionTally[] };
+
+/**
+ * One objective's AI suggestion. A model call, so the longer timeout; a 429 with
+ * `budget_exceeded` / `user_quota_exceeded` throws `EvaluationError` and
+ * `diagnosisErrorKey` (services/answerDiagnosis.ts) names the copy for it.
+ */
+export async function diagnoseObjective(
+  evaluationId: string,
+  objectiveId: string,
+  lang: 'ar' | 'en',
+): Promise<DiagnosisResult> {
+  const res = await apiFetch(`/evaluations/${evaluationId}/diagnose`, {
+    method: 'POST',
+    body: JSON.stringify({ objectiveId, lang }),
+    timeoutMs: 60_000,
+  });
+  return readJson<DiagnosisResult>(res, 'Diagnosing the answers');
 }
 
 export async function listAttempts(evaluationId: string): Promise<AttemptListRow[]> {

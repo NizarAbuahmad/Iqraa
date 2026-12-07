@@ -102,7 +102,7 @@ export function MathDrillGame({ initial }: { initial: DrillConfig }) {
                       onPress={() => { setCopied(false); setConfig(c => ({ ...c, max: m })); }}
                       accessibilityRole="radio"
                       aria-selected={on}
-                      style={[styles.pill, { backgroundColor: on ? ACCENT : colors.card, borderColor: on ? ACCENT : colors.border }]}
+                      style={[styles.pill, { backgroundColor: on ? ACCENT : colors.card, borderColor: on ? ACCENT : colors.controlBorder }]}
                     >
                       <Text style={[styles.chipText, { color: on ? '#fff' : colors.foreground }]}>{m}</Text>
                     </Pressable>
@@ -124,7 +124,7 @@ export function MathDrillGame({ initial }: { initial: DrillConfig }) {
                       onPress={() => toggleTable(n)}
                       accessibilityRole="checkbox"
                       aria-checked={on}
-                      style={[styles.chip, { backgroundColor: on ? ACCENT : colors.card, borderColor: on ? ACCENT : colors.border }]}
+                      style={[styles.chip, { backgroundColor: on ? ACCENT : colors.card, borderColor: on ? ACCENT : colors.controlBorder }]}
                     >
                       <Text style={[styles.chipText, { color: on ? '#fff' : colors.foreground, writingDirection: 'ltr' }]}>
                         {DRILL_SYMBOL[config.op]}{n}
@@ -146,7 +146,7 @@ export function MathDrillGame({ initial }: { initial: DrillConfig }) {
                   onPress={() => { setCopied(false); setConfig(c => ({ ...c, seconds: s })); }}
                   accessibilityRole="radio"
                   aria-selected={on}
-                  style={[styles.pill, { backgroundColor: on ? ACCENT : colors.card, borderColor: on ? ACCENT : colors.border }]}
+                  style={[styles.pill, { backgroundColor: on ? ACCENT : colors.card, borderColor: on ? ACCENT : colors.controlBorder }]}
                 >
                   <Text style={[styles.chipText, { color: on ? '#fff' : colors.foreground }]}>{t('playDrillSecs', s)}</Text>
                 </Pressable>
