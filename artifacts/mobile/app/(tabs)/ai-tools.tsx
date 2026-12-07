@@ -12,7 +12,7 @@ import { DEMO_MODE } from '@/services/ai/demoMode';
 import { AiSourceBadge } from '@/components/ui/AiSourceBadge';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { useSurface } from '@/components/ui/Surface';
-import { SPACE } from '@/constants/theme';
+import { SPACE, TYPE } from '@/constants/theme';
 import { openGeogebraGraphing } from '@/services/geogebra';
 import { trackEvent } from '@/services/analytics';
 import { pickPrefillParams } from '@/services/lessonPrep';
@@ -199,11 +199,11 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: 20, paddingBottom: 20, borderBottomWidth: 1 },
   title: { fontSize: 28, marginBottom: 8 },
   aiBadge: { alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 5, marginBottom: 10 },
-  aiBadgeText: { fontSize: 12 },
+  aiBadgeText: { fontSize: TYPE.dense },
   subtitle: { fontSize: 15, lineHeight: 23 },
   section: { paddingTop: 8 },
   sectionTitle: {
-    fontSize: 12,
+    fontSize: TYPE.caption,
     textTransform: 'uppercase',
     marginBottom: 10,
     paddingHorizontal: 20,
@@ -225,8 +225,8 @@ const styles = StyleSheet.create({
   gridTitleRow: { alignItems: 'center', justifyContent: 'center', gap: 8, flexWrap: 'wrap' },
   cardTitle: { fontSize: 15 },
   badge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 },
-  badgeText: { fontSize: 10 },
-  cardDesc: { fontSize: 13, lineHeight: 18 },
+  badgeText: { fontSize: TYPE.dense },
+  cardDesc: { fontSize: TYPE.caption, lineHeight: 20 },
   note: { alignItems: 'flex-start', gap: 8, padding: 14, marginBottom: 20 },
-  noteText: { flex: 1, fontSize: 13, lineHeight: 18 },
+  noteText: { flex: 1, fontSize: TYPE.caption, lineHeight: 20 },
 });

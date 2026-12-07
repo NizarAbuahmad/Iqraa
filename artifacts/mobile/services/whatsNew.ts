@@ -41,7 +41,7 @@ const ALL_ROLES: readonly TourRole[] = ['teacher', 'student', 'parent'];
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
     id: 'numbered-heads-activity',
-    date: '2026-12-06',
+    date: '2026-12-07',
     roles: ['teacher'],
     titleKey: 'whatsNewNumberedHeadsTitle',
     bodyKey: 'whatsNewNumberedHeadsBody',
