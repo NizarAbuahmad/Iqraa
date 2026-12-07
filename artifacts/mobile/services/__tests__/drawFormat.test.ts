@@ -47,7 +47,8 @@ describe('buildFormatQuestion: the draw pick', () => {
       assert.equal(f.kind, 'draw');
       kinds.add(f.kind);
       assert.equal(r.section.type, 'graph');
-      assert.equal(r.section.title, i % 2 ? 'Draw the graph' : 'ارسم');
+      // English: «Draw the graph» would head a question that asks for an angle, not a graph.
+      assert.equal(r.section.title, i % 2 ? 'Draw' : 'ارسم');
       assert.equal(f.stem, q.text);
       assert.ok(resolveFigure(f.blank, { allowBlank: true }), 'the blank passes the gate with allowBlank');
       if (f.blank.kind === 'angles' && f.blank.rays.length === 1) assert.equal(resolveFigure(f.blank), null, 'a one-ray blank only with it');
@@ -64,6 +65,7 @@ describe('buildFormatQuestion: the draw pick', () => {
   it('a Grade 10 graph lesson still builds the coordinate graph', () => {
     const f = buildFormatQuestion('graph', ctx(G10_GRAPH))!.section.questions[0]!.format!;
     assert.equal(f.kind, 'graph');
+    assert.equal(buildFormatQuestion('graph', ctx(G10_GRAPH, 'en'))!.section.title, 'Draw the graph', 'the graph keeps its title');
   });
 });
 

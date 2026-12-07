@@ -211,7 +211,8 @@ export function buildFormatQuestion(
   return {
     section: {
       type: kind,
-      title: formatSectionTitle(kind, lang),
+      // «ارسم» fits both a graph and a drawing; the English «Draw the graph» does not sit over «Draw angle AOB…».
+      title: format.kind === 'draw' && lang === 'en' ? 'Draw' : formatSectionTitle(kind, lang),
       questions: [{ text, points, fromBank: true, format }],
     },
     key,
