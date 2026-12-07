@@ -135,7 +135,7 @@ export default function LessonGamesScreen() {
             <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.bodyLg, lineHeight: 28, textAlign: 'center' }}>
               {q.definition}
             </Text>
-            <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.micro, textAlign: 'center' }}>
+            <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.dense, textAlign: 'center' }}>
               {t(q.source === 'book-glossary' ? 'lessonGameMeaningSource' : 'lessonGameMeaningDraftSource')}
             </Text>
           </View>

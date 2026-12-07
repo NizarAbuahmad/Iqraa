@@ -14,7 +14,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { RADIUS, SPACE, TYPE } from '../../constants/theme.ts';
 
-const CEILING = { fontSize: 324, borderRadius: 336, spacing: 1369, shadowColor: 8 };
+const CEILING = { fontSize: 191, borderRadius: 336, spacing: 1369, shadowColor: 8 };
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -29,7 +29,11 @@ function* tsx(dir: string): Generator<string> {
 
 const sources = ['app', 'components'].flatMap(d => [...tsx(join(root, d))]).map(f => readFileSync(f, 'utf8'));
 
-const typeSteps = new Set<number>(Object.values(TYPE));
+// 11 and 13 left TYPE in the 14 px floor change (docs/superpowers/specs/2026-12-06-type-floor-design.md).
+// 604 literals still use them; typeFloor.test.ts ratchets those down, so they must not also count as
+// "off the scale" here, or this ceiling would jump overnight.
+const LEGACY_SIZES = [11, 13];
+const typeSteps = new Set<number>([...Object.values(TYPE), ...LEGACY_SIZES]);
 const radiusSteps = new Set<number>([0, ...Object.values(RADIUS)]);
 const spaceSteps = new Set<number>([0, ...Object.values(SPACE)]);
 

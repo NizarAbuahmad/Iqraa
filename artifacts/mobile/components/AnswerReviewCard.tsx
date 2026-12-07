@@ -58,7 +58,7 @@ export function AnswerReviewCard({ item }: { item: ExamReviewItem }) {
     <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, borderRadius: colors.radius }]}>
       <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8 }}>
         <View style={[styles.num, { backgroundColor: ACCENT }]}>
-          <Text style={{ color: '#fff', fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.micro }}>{item.number}</Text>
+          <Text style={{ color: '#fff', fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.dense }}>{item.number}</Text>
         </View>
         <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 4 }}>
           <Ionicons name={verdict.icon} size={ICON.md} color={verdictColor} />

@@ -733,7 +733,7 @@ function GrowthSection({ metrics, onSaved, isRTL, ar, colors }: {
                 {last ? last.value.toLocaleString() : '—'}
               </Text>
               <Spark points={sparkPoints(hist, period, today)} color={ACCENT} />
-              <Text style={{ color: delta == null ? colors.mutedForeground : delta >= 0 ? palette.success : colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: TYPE.micro, lineHeight: 18, textAlign: isRTL ? 'right' : 'left' }}>
+              <Text style={{ color: delta == null ? colors.mutedForeground : delta >= 0 ? palette.success : colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: TYPE.dense, lineHeight: 18, textAlign: isRTL ? 'right' : 'left' }}>
                 {!last
                   ? (ar ? 'لم يُسجَّل بعد' : 'Not recorded yet')
                   : stale
@@ -743,7 +743,7 @@ function GrowthSection({ metrics, onSaved, isRTL, ar, colors }: {
                       : (ar ? 'لا يوجد ما يُقارَن به بعد' : 'Nothing to compare with yet')}
               </Text>
               {!!last && (
-                <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.micro, lineHeight: 18, textAlign: isRTL ? 'right' : 'left' }}>
+                <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.dense, lineHeight: 18, textAlign: isRTL ? 'right' : 'left' }}>
                   {ar ? 'آخر إدخال' : 'Last entry'} {isolateLtr(last.date)}
                 </Text>
               )}
@@ -756,7 +756,7 @@ function GrowthSection({ metrics, onSaved, isRTL, ar, colors }: {
         const m = METRICS.find(x => x.key === openKey);
         if (!m) {
           return (
-            <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.micro, marginTop: 8, textAlign: isRTL ? 'right' : 'left' }}>
+            <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.dense, marginTop: 8, textAlign: isRTL ? 'right' : 'left' }}>
               {ar ? 'اضغط على بطاقة لرؤية الأرقام المسجَّلة خلفها' : 'Tap a card to see the numbers recorded behind it'}
             </Text>
           );

@@ -97,7 +97,7 @@ export function GapDiagnosis({
         style={{ flexDirection: rowDir, alignItems: 'center', gap: SPACE.xs, minHeight: 44 }}
       >
         <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color={colors.primary} />
-        <Text style={{ color: colors.primary, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.micro }}>
+        <Text style={{ color: colors.primary, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.dense }}>
           {t('diagTitle')}
         </Text>
       </Pressable>
@@ -105,7 +105,7 @@ export function GapDiagnosis({
       {open ? (
         <View style={{ gap: SPACE.md }}>
           {state === 'small_class' ? (
-            <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.micro, lineHeight: 18, textAlign: align }}>
+            <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.dense, lineHeight: 18, textAlign: align }}>
               {t('diagSmallClass')}
             </Text>
           ) : null}
@@ -135,7 +135,7 @@ export function GapDiagnosis({
                           flexShrink: 1,
                           color: b.isTop ? colors.destructive : colors.foreground,
                           fontFamily: b.isKey || b.isTop ? 'ReadexPro_600SemiBold' : 'Almarai_400Regular',
-                          fontSize: TYPE.micro,
+                          fontSize: TYPE.dense,
                           textAlign: align,
                         }}
                       >
@@ -143,7 +143,7 @@ export function GapDiagnosis({
                         {b.isKey ? `  ·  ${t('diagKeyMark')}` : ''}
                         {b.isTop && !b.isKey ? `  ·  ${t('diagTopMark')}` : ''}
                       </Text>
-                      <Text style={{ color: colors.mutedForeground, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.micro }}>
+                      <Text style={{ color: colors.mutedForeground, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.dense }}>
                         {b.count}
                       </Text>
                     </View>
@@ -161,7 +161,7 @@ export function GapDiagnosis({
                 ))}
 
                 {sentence ? (
-                  <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.micro, textAlign: align }}>
+                  <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.dense, textAlign: align }}>
                     {t(sentence.key, ...sentence.args)}
                     {q.unanswered > 0 ? `  ·  ${t('diagUnanswered', String(q.unanswered))}` : ''}
                   </Text>
@@ -180,7 +180,7 @@ export function GapDiagnosis({
                   >
                     <View style={{ flexDirection: rowDir, alignItems: 'center', gap: SPACE.xs }}>
                       <Ionicons name="sparkles-outline" size={16} color={colors.mutedForeground} />
-                      <Text style={{ color: colors.mutedForeground, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.micro }}>
+                      <Text style={{ color: colors.mutedForeground, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.dense }}>
                         {t('diagSuggestionTag')}
                       </Text>
                     </View>
@@ -190,7 +190,7 @@ export function GapDiagnosis({
                       ['diagCheckQuestion', text.checkQuestion],
                     ] as const).map(([labelKey, body]) => (
                       <View key={labelKey} style={{ gap: SPACE.xxs }}>
-                        <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.micro, textAlign: align }}>
+                        <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.dense, textAlign: align }}>
                           {t(labelKey)}
                         </Text>
                         <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, lineHeight: 21, textAlign: align }}>
@@ -205,13 +205,13 @@ export function GapDiagnosis({
           })}
 
           {result?.status === 'unavailable' && result.reason === 'no_pattern' ? (
-            <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.micro, lineHeight: 18, textAlign: align }}>
+            <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.dense, lineHeight: 18, textAlign: align }}>
               {t('diagNoPattern')}
             </Text>
           ) : null}
 
           {errorKey ? (
-            <Text style={{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: TYPE.micro, lineHeight: 18, textAlign: align }}>
+            <Text style={{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: TYPE.dense, lineHeight: 18, textAlign: align }}>
               {t(errorKey)}
             </Text>
           ) : null}
@@ -240,7 +240,7 @@ export function GapDiagnosis({
               {busy
                 ? <ActivityIndicator size="small" color={colors.primary} />
                 : <Ionicons name="sparkles-outline" size={16} color={colors.primary} />}
-              <Text style={{ color: colors.primary, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.micro }}>
+              <Text style={{ color: colors.primary, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.dense }}>
                 {busy ? t('diagWorking') : t('diagButton')}
               </Text>
             </Pressable>
