@@ -45,6 +45,9 @@ const ROUTES = [
   ['classes', '/classes'],
   ['quiz-tool', '/ai-tools/quiz'],
   ['slides-tool', '/ai-tools/slides'],
+  ['worksheet-tool', '/ai-tools/worksheet'],
+  ['plan-tool', '/ai-tools/lesson-plan'],
+  ['activity-tool', '/ai-tools/activity'],
 ];
 // ONLY=library,profile shoots a subset. REDUCED=1 emulates prefers-reduced-motion
 // and shoots as soon as the splash is gone: with reduced motion nothing may still
