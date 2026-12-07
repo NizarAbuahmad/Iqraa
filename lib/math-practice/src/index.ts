@@ -42,6 +42,8 @@ export { MISSTEPS, misstepsFor } from './missteps.ts';
 export { ORDER_SAFE } from './orderSafe.ts';
 export { pickForFormat, formatSupported } from './formatsBank.ts';
 export type { FormatKind, MatchPick, OrderPick, SpotErrorPick, GraphPick } from './formatsBank.ts';
+export { drawAnglesLesson, pickDraw } from './drawBank.ts';
+export type { DrawPick, DrawKind } from './drawBank.ts';
 export type { Misstep } from './missteps.ts';
 export { detectElementaryOp, elementaryOpsForTitle } from './elementary.ts';
 export { topicFor } from './topics.ts';
