@@ -50,7 +50,7 @@ export function GlobalLessonBar({ layout, pick, lang, isRTL, colors, topInset = 
   // the decorative cap bubble, so a narrow bar drops the bubble, not the text.
   const { width } = useWindowDimensions();
   const narrow = width < NARROW_BAR_WIDTH;
-  const grade =pick?.gradeId ? getPickerGrades().find(g => g.id === pick.gradeId) : undefined;
+  const grade = pick?.gradeId ? getPickerGrades().find(g => g.id === pick.gradeId) : undefined;
   const subject = pick?.subjectId ? getPickerSubjects().find(s => s.id === pick.subjectId) : undefined;
   const gradeLabel = grade ? (isAr ? grade.nameAr : grade.name) : '';
   const subjectLabel = subject ? (isAr ? subject.nameAr : subject.name) : '';
