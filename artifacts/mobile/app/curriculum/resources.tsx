@@ -78,6 +78,7 @@ import { readableOn, textOn } from '@/services/readableColor';
 import { BackButton } from '@/components/ui/BackButton';
 import { Band, BRAND_MOTIF_OPACITY } from '@/components/ui/Band';
 import { LibraryTile, type TileLook } from '@/components/library/LibraryTile';
+import { TYPE } from '@/constants/theme';
 
 type Cols = 1 | 2 | 3;
 
@@ -1180,7 +1181,7 @@ const styles = StyleSheet.create({
   shelfHeader: { alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingHorizontal: 20, flexWrap: 'wrap' },
   shelfTitleRow: { alignItems: 'center', gap: 8 },
   sectionTitle: { fontSize: 17, paddingHorizontal: 20 },
-  countText: { fontSize: 13 },
+  countText: { fontSize: TYPE.dense },
   rows: { gap: 10, paddingHorizontal: 20 },
   rowsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   row: { alignItems: 'center', gap: 12, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 12 },
@@ -1194,7 +1195,7 @@ const styles = StyleSheet.create({
   playBadgeLarge: { width: 48, height: 48, borderRadius: 24 },
   playBadgeSmall: { width: 30, height: 30, borderRadius: 15 },
   subjectChip: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, flexShrink: 1 },
-  subjectText: { fontSize: 13 },
+  subjectText: { fontSize: TYPE.caption },
   actionLink: { alignItems: 'center', gap: 6 },
   actionLinkText: { fontSize: 14 },
   thumb: { width: 64, height: 48, borderRadius: 6, flexShrink: 0 },
@@ -1206,11 +1207,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
   },
-  actionText: { fontSize: 13 },
+  actionText: { fontSize: TYPE.caption },
   rowTitle: { fontSize: 16, lineHeight: 25 },
   bookHeadline: { alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   pagePill: { paddingHorizontal: 10, paddingVertical: 2, borderRadius: 999 },
-  pageText: { fontSize: 13 },
+  pageText: { fontSize: TYPE.dense },
   rowNote: { fontSize: 14, lineHeight: 22, marginTop: 2 },
   empty: { alignItems: 'center', gap: 10, paddingTop: 48, paddingHorizontal: 40 },
   notice: { alignItems: 'center', gap: 10, marginHorizontal: 20, marginTop: 12, paddingHorizontal: 14, paddingVertical: 10 },

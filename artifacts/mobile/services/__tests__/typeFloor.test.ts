@@ -30,7 +30,7 @@ const FILES = ['app', 'components']
  * `fontSize: N` object literals, not JSX props such as `fontSize={13}` (SVG diagram text, e.g.
  * components/ui/FigureView.tsx), which the spec leaves out of scope.
  */
-const UNDER_14_CEILING = 759;
+const UNDER_14_CEILING = 707;
 
 test('TYPE: caption is 14, dense is 12, nothing is smaller and there is no micro', () => {
   assert.equal(TYPE.caption, 14);

@@ -13,6 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { getPickerGrades, getPickerSubjects } from '@/services/curriculumData';
 import type { HomeLessonPick } from '@/services/lessonContext';
 import type { TranslationKey } from '@/services/i18n';
+import { TYPE } from '@/constants/theme';
 
 type Colors = {
   background: string;
@@ -164,9 +165,9 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   cardHeader: { alignItems: 'center', gap: 6 },
-  cardLabel: { fontFamily: 'ReadexPro_600SemiBold', fontSize: 11 },
+  cardLabel: { fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption },
   cardTopic: { fontFamily: 'ReadexPro_700Bold', fontSize: 15, lineHeight: 22 },
-  meta: { fontFamily: 'Almarai_400Regular', fontSize: 11, lineHeight: 18 },
+  meta: { fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, lineHeight: 20 },
   changeBtn: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -177,5 +178,5 @@ const styles = StyleSheet.create({
     flexShrink: 0,
     marginTop: 2,
   },
-  changeBtnText: { fontFamily: 'ReadexPro_600SemiBold', fontSize: 12 },
+  changeBtnText: { fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption },
 });

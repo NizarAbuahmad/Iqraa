@@ -21,6 +21,7 @@ import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
 import { buildCommands, filterCommands, type Command, type NavEntry } from '@/services/commandPalette';
 import { isTourActive } from '@/services/tourStore';
+import { TYPE } from '@/constants/theme';
 
 const CARD_WIDTH = 620;
 
@@ -262,13 +263,13 @@ const styles = StyleSheet.create({
   },
   inputRow: { alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1 },
   input: { flex: 1, fontSize: 15, fontFamily: 'Almarai_400Regular', outlineStyle: 'none' as never },
-  section: { fontSize: 11, fontFamily: 'ReadexPro_600SemiBold', paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 },
+  section: { fontSize: TYPE.caption, fontFamily: 'ReadexPro_600SemiBold', paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 },
   row: { alignItems: 'center', gap: 11, paddingHorizontal: 16, paddingVertical: 10 },
   rowLabel: { fontSize: 14, fontFamily: 'ReadexPro_600SemiBold' },
-  rowHint: { fontSize: 13, lineHeight: 21, fontFamily: 'Almarai_400Regular', marginTop: 1 },
+  rowHint: { fontSize: TYPE.caption, lineHeight: 21, fontFamily: 'Almarai_400Regular', marginTop: 1 },
   empty: { fontSize: 15, lineHeight: 24, fontFamily: 'Almarai_400Regular', padding: 24 },
   footer: { alignItems: 'center', gap: 7, paddingHorizontal: 16, paddingVertical: 10, borderTopWidth: 1 },
-  footText: { fontSize: 11, lineHeight: 18, fontFamily: 'Almarai_400Regular', marginInlineEnd: 8 },
+  footText: { fontSize: TYPE.caption, lineHeight: 20, fontFamily: 'Almarai_400Regular', marginInlineEnd: 8 },
   kbd: { borderWidth: 1, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
-  kbdText: { fontSize: 11, lineHeight: 18, fontFamily: 'Almarai_400Regular' },
+  kbdText: { fontSize: TYPE.dense, lineHeight: 18, fontFamily: 'Almarai_400Regular' },
 });

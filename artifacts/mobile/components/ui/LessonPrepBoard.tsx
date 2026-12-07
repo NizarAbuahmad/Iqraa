@@ -19,6 +19,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { ConceptIcon } from './Glyph';
 import { missingPrepView, prepSummary, savedAgo, type PrepRow } from '@/services/lessonBoard';
 import { readableOn, textOn } from '@/services/readableColor';
+import { TYPE } from '@/constants/theme';
 
 type Colors = {
   card: string;
@@ -380,7 +381,7 @@ export function LessonPrepBoard({
 const styles = StyleSheet.create({
   head: { alignItems: 'baseline', justifyContent: 'space-between' },
   headTitle: { fontSize: 15, fontFamily: 'ReadexPro_600SemiBold' },
-  headCount: { fontSize: 13, fontFamily: 'ReadexPro_600SemiBold' },
+  headCount: { fontSize: TYPE.caption, fontFamily: 'ReadexPro_600SemiBold' },
   track: { height: 6, borderRadius: 3, overflow: 'hidden' },
   fill: { position: 'absolute', top: 0, bottom: 0, borderRadius: 3 },
   frame: { alignItems: 'center', borderWidth: 1, borderRadius: 14, overflow: 'hidden' },
@@ -410,12 +411,12 @@ const styles = StyleSheet.create({
   cta: { alignItems: 'center', gap: 3 },
   ctaMake: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
   skip: { width: 36, height: 36, borderRadius: 18, marginHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
-  skipWide: { width: 'auto', height: 30, borderRadius: 15, paddingHorizontal: 9, gap: 4 },
-  skipText: { fontSize: 12, fontFamily: 'ReadexPro_600SemiBold' },
+  skipWide: { width: 'auto', height: undefined, minHeight: 30, borderRadius: 15, paddingHorizontal: 9, gap: 4 },
+  skipText: { fontSize: TYPE.caption, fontFamily: 'ReadexPro_600SemiBold' },
   dim: { opacity: 0.5 },
   copies: { width: undefined, paddingHorizontal: 9, gap: 3 },
-  copiesText: { fontSize: 13, fontFamily: 'ReadexPro_600SemiBold' },
-  ctaText: { fontSize: 13, fontFamily: 'ReadexPro_600SemiBold' },
+  copiesText: { fontSize: TYPE.dense, fontFamily: 'ReadexPro_600SemiBold' },
+  ctaText: { fontSize: TYPE.caption, fontFamily: 'ReadexPro_600SemiBold' },
   foldHead: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 12, paddingTop: 10, paddingBottom: 12, gap: 8 },
   foldHeadRow: { alignItems: 'center' },
   foldCount: { alignItems: 'center', gap: 4 },

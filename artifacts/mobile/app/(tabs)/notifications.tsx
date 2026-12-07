@@ -36,6 +36,7 @@ import { confirm } from '@/services/confirm';
 import { Avatar } from '@/components/ui/Avatar';
 import { LoadError } from '@/components/ui/LoadError';
 import { relativeTime } from '@/services/relativeTime';
+import { TYPE } from '@/constants/theme';
 
 interface Contact {
   userId: string;
@@ -210,7 +211,7 @@ export default function NotificationsScreen() {
             {startingUserId === item.userId ? (
               <ActivityIndicator color={colors.primaryForeground} size="small" />
             ) : (
-              <Text style={{ color: colors.primaryForeground, fontFamily: 'ReadexPro_500Medium', fontSize: 13 }}>
+              <Text style={{ color: colors.primaryForeground, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.caption }}>
                 {t('messagingStartConversation')}
               </Text>
             )}
@@ -340,7 +341,7 @@ export default function NotificationsScreen() {
                 aria-selected={active}
                 style={[styles.filterChip, { backgroundColor: active ? colors.primary : colors.card, borderColor: active ? colors.primary : colors.controlBorder }]}
               >
-                <Text style={{ fontSize: 13, fontFamily: 'ReadexPro_600SemiBold', color: active ? colors.primaryForeground : colors.mutedForeground }}>
+                <Text style={{ fontSize: TYPE.caption, fontFamily: 'ReadexPro_600SemiBold', color: active ? colors.primaryForeground : colors.mutedForeground }}>
                   {filterLabel[f]}
                 </Text>
               </Pressable>
@@ -406,7 +407,7 @@ export default function NotificationsScreen() {
                       {name}
                     </Text>
                     {ts ? (
-                      <Text style={{ fontSize: 11, color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', marginStart: 6 }}>
+                      <Text style={{ fontSize: TYPE.caption, color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', marginStart: 6 }}>
                         {ts}
                       </Text>
                     ) : null}
@@ -436,7 +437,7 @@ export default function NotificationsScreen() {
                 </View>
                 {item.unreadCount > 0 && (
                   <View style={[styles.badge, { backgroundColor: colors.primary }]}>
-                    <Text style={{ color: '#fff', fontSize: 11, fontFamily: 'ReadexPro_600SemiBold', lineHeight: 16 }}>
+                    <Text style={{ color: '#fff', fontSize: TYPE.dense, fontFamily: 'ReadexPro_600SemiBold', lineHeight: 17 }}>
                       {item.unreadCount > 9 ? '9+' : String(item.unreadCount)}
                     </Text>
                   </View>
@@ -491,14 +492,14 @@ const styles = StyleSheet.create({
   unreadCount: { fontSize: 15, lineHeight: 24, marginTop: 2 },
   headerAction: { alignItems: 'center', gap: 4 },
   headerActionPrimary: { alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20 },
-  headerActionText: { fontSize: 13, fontFamily: 'ReadexPro_600SemiBold' },
+  headerActionText: { fontSize: TYPE.caption, fontFamily: 'ReadexPro_600SemiBold' },
   filterRow: { gap: 8, paddingHorizontal: 16, paddingTop: 12 },
   filterChip: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 16, borderWidth: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   threadCard: { padding: 14, gap: 12, borderWidth: 1, alignItems: 'center' },
   groupIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   threadName: { fontSize: 15, marginBottom: 3 },
-  threadRole: { fontSize: 13, marginBottom: 2 },
+  threadRole: { fontSize: TYPE.caption, marginBottom: 2 },
   threadPreview: { fontSize: 15, lineHeight: 24 },
   badge: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   empty: { alignItems: 'center', paddingTop: 60, paddingBottom: 24, paddingHorizontal: 32, gap: 8 },
