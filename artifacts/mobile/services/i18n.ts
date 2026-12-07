@@ -8,6 +8,7 @@ import { arCountPhrase, arMarksPhrase, arQuestionsPhrase, enMarksPhrase } from '
 import { formatMarks } from './studentAnswers.ts';
 import { NOTE_MAX, PHOTOS_MAX } from './homeworkSubmission.ts';
 import { arJoinRequestsLine, enJoinRequestsLine } from './linkRequests.ts';
+import { arPaperOnlyLine, enPaperOnlyLine } from './paperOnlyNote.ts';
 
 export type Lang = 'ar' | 'en';
 
@@ -1059,6 +1060,8 @@ const translations = {
     sendToClassClass: 'الصف',
     sendToClassObjective: 'الهدف الذي تتدرّب عليه الورقة',
     sendToClassWorkedExampleNote: 'المثال المحلول لا يُرسَل؛ هو للدراسة على الورقة المطبوعة.',
+    // A drawing question is answered on paper; the count is Latin digits, the verb agrees (paperOnlyNote.ts).
+    sendToClassPaperOnly: (n: number) => arPaperOnlyLine(n),
     sendToClassNoLesson: 'اختر درسًا من المنهاج لإرسال الورقة إلى صف.',
     sendToClassNoClasses: 'لا صفوف لديك بعد. أنشئ صفًا أولًا.',
     sendToClassSend: 'أرسل',
@@ -5101,6 +5104,7 @@ const translations = {
     sendToClassClass: 'Class',
     sendToClassObjective: 'The objective it practises',
     sendToClassWorkedExampleNote: 'The worked example is not sent; it is for study on the printed sheet.',
+    sendToClassPaperOnly: (n: number) => enPaperOnlyLine(n),
     sendToClassNoLesson: 'Pick a curriculum lesson to send this sheet to a class.',
     sendToClassNoClasses: 'You have no classes yet. Create one first.',
     sendToClassSend: 'Send',

@@ -540,3 +540,38 @@ describe('buildGameDeckFromSlides', () => {
     assert.equal(canPlayAsGame(null), false);
   });
 });
+
+describe('buildDeckFromWorksheet — a draw question', () => {
+  // `ZQ` only the finished figure has: no slide may carry it, the reveal speaks the key's text.
+  const FINISHED = {
+    kind: 'angles' as const, vertex: 'O',
+    rays: [{ deg: 0, label: 'A' }, { deg: 70, label: 'B' }, { deg: 180, label: 'ZQ' }],
+    arcs: [{ from: 0, to: 1, given: 70 }, { from: 1, to: 2, given: 110 }],
+  };
+  const STEM = 'ارسم الزاوية AOB التي قياسها 70°.';
+  const DRAWING = {
+    title: 'ورقة', instructions: '',
+    sections: [{
+      type: 'graph', title: 'ارسم',
+      questions: [{
+        text: STEM, points: 3, fromBank: true,
+        format: { kind: 'draw' as const, stem: STEM, blank: { kind: 'angles' as const, vertex: 'O', rays: [{ deg: 0, label: 'A' }], arcs: [] }, finished: FINISHED },
+      }],
+    }],
+    answerKey: [{ num: 1, answer: 'OB يصنع 70° مع OA' }],
+  } as unknown as Parameters<typeof buildDeckFromWorksheet>[0];
+
+  it('is the stem on a question slide, the key text as its reveal answer, and no slide holds the finished figure', () => {
+    const deck = buildDeckFromWorksheet(DRAWING, 'العلاقات بين الزوايا', true);
+    const q = deck.slides.find(s => s.title === 'سؤال 1');
+    assert.ok(q, 'a question slide');
+    assert.equal(q!.content, STEM);
+    assert.equal(q!.answer, 'OB يصنع 70° مع OA');
+    assert.equal(q!.visual, undefined, 'the drawing is not a slide visual');
+    // A deck's reveal is the slide's `answer`, shown by the presenter only on reveal; it speaks the key's text.
+    assert.equal(q!.type, 'challenge');
+    assert.equal(q!.teacher?.expectedAnswer, 'OB يصنع 70° مع OA');
+    assert.equal(JSON.stringify(deck).includes('ZQ'), false, 'the finished figure never reaches a slide');
+    assert.equal(JSON.stringify(deck).includes('finished'), false);
+  });
+});
