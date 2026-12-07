@@ -450,7 +450,7 @@ export default function SchoolScreen() {
                 {error}
               </Text>
               <Pressable onPress={() => void load()} hitSlop={8} accessibilityRole="button">
-                <Text style={{ color: colors.destructive, fontFamily: 'ReadexPro_600SemiBold', fontSize: 13, textDecorationLine: 'underline' }}>
+                <Text style={{ color: colors.destructive, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption, textDecorationLine: 'underline' }}>
                   {t('retry')}
                 </Text>
               </Pressable>
@@ -538,7 +538,7 @@ function PeriodRow({
           {subject ?? t('schoolPeriodN', period.periodNumber)}
         </Text>
         {meta ? (
-          <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 13, lineHeight: 21, textAlign: align }}>
+          <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, lineHeight: 21, textAlign: align }}>
             {meta}
           </Text>
         ) : null}
@@ -588,8 +588,8 @@ function UpcomingExamRow({
     >
       {/* A calendar tile: the day number and the month are the first thing a parent looks for. */}
       <View style={[styles.dayTile, { backgroundColor: tileColor + '1A' }]}>
-        <Text style={{ color: tileText, fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.title, lineHeight: 26 }}>{parts?.day ?? ''}</Text>
-        <Text style={{ color: tileText, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.micro, textAlign: 'center' }}>{parts?.month ?? ''}</Text>
+        <Text style={{ color: tileText, fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.title, lineHeight: 28 }}>{parts?.day ?? ''}</Text>
+        <Text style={{ color: tileText, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.dense, textAlign: 'center' }}>{parts?.month ?? ''}</Text>
       </View>
       <View style={{ flex: 1, gap: SPACE.xs }}>
         {showSubject ? (

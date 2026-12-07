@@ -160,7 +160,7 @@ import { todayISO } from '@/services/planEntries';
 import { listClasses, type ClassGroup } from '@/services/roster';
 import { classNameFor } from '@/services/materialClass';
 import { periodClassLabel } from '@/services/classSubjects';
-import { answerAppHelp } from '@/services/appHelp';
+import { answerAppHelp, loadAppHelp } from '@/services/appHelp';
 import { TOOL_ASK_TARGETS, toolAskFromQuery, toolAskReply } from '@/services/chatToolAsk';
 import { isInfographicAsk } from '@/services/ai/infographic';
 import { topicFromQuery } from '@/services/ai/artifactTopic';
@@ -2195,6 +2195,10 @@ function IqraChatScreen() {
       const openLessonId = pinnedLessonId
         ?? (memory.lessonPin !== 'none' ? memory.activeLessonId : null);
       const openLesson = openLessonId ? getLessonById(openLessonId) : null;
+      // The app-help rules are a lazily loaded chunk; the router reads them
+      // synchronously, so wait for them before routing (instant after the first
+      // message). A failed fetch must not block the chat: it routes without them.
+      await loadAppHelp().catch(() => undefined);
       const route = classifyChatIntent(q, lang as 'ar' | 'en', answersChat, user?.firstName, {
         activeLessonTitle: openLesson ? (lang === 'ar' ? openLesson.titleAr : openLesson.titleEn) : null,
       });

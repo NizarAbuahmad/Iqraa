@@ -18,7 +18,7 @@ import {
 } from '@/services/ai/activityBlueprints.ts';
 import type { ActivityOutput, AIRequest } from '@/services/ai/AIService.ts';
 
-const TYPES = ['individual', 'group', 'discussion', 'hands-on', 'game', 'debate', 'role-play', 'presentation', 'peer-teaching', 'think-pair-share', 'press-conference', 'gallery-walk'] as const;
+const TYPES = ['individual', 'group', 'discussion', 'hands-on', 'game', 'debate', 'role-play', 'presentation', 'peer-teaching', 'think-pair-share', 'press-conference', 'gallery-walk', 'fishbowl'] as const;
 
 /** Lessons chosen to cover both generator paths: the concrete math bank, and
  *  the concept path a chemistry lesson takes. */
@@ -241,6 +241,31 @@ describe('each format carries the structure that defines it', () => {
     assert.ok(!/تصويت|الفائز|نقاط/.test(text), 'no vote, winner or points');
   });
 
+  // Fishbowl (2026-12-06) is pinned apart from the discussion (no claim, no
+  // vote: the inner circle solves a card with a right answer) and the other
+  // group formats (half the class watches one speaker each and tallies).
+  it('fishbowl: three listening moves, an empty chair, a talking object, swapped circles, feedback with evidence', async () => {
+    const a = await aiService.generateActivity({ ...req, activityType: 'fishbowl' } as AIRequest);
+    const text = blob(a);
+    assert.equal(a.steps.length, 5);
+    for (const move of ['«أعاد»', '«سأل»', '«بنى»']) assert.ok(a.steps[0]!.description.includes(move), move);
+    assert.match(a.steps[0]!.description, /كرسي/);
+    assert.match(a.steps[0]!.description, /أداة الكلام/);
+    assert.match(a.steps[1]!.description, /يعدّ/, 'the observer tallies');
+    assert.match(a.steps[2]!.description, /تبادل الدائرتان/);
+    assert.match(a.steps[3]!.description, /ثلاثة أشياء/);
+    assert.match(text, /الإجابة:/, 'the teacher gets the key to both cards');
+    assert.ok(!/تصويت|الفائز|نقاط/.test(text), 'no vote, winner or points');
+  });
+
+  it('fishbowl: the two cards are different items', async () => {
+    const a = await aiService.generateActivity({ ...req, activityType: 'fishbowl' } as AIRequest);
+    const m = /الإجابة: ([^]*?)\.\)/.exec(a.steps[1]!.description);
+    const n = /الإجابة: ([^]*?)\.\)/.exec(a.steps[2]!.description);
+    assert.ok(m && n, 'both keys are printed');
+    assert.notEqual(a.steps[1]!.description.split('\n')[1], a.steps[2]!.description.split('\n')[1], 'a different question each round');
+  });
+
   it('gallery-walk: the two cards are different items', async () => {
     const a = await aiService.generateActivity({ ...req, activityType: 'gallery-walk' } as AIRequest);
     const m = /بطاقة \(أ\): ([^]*?)\nبطاقة \(ب\): ([^]*?)\n/.exec(a.steps[0]!.description);
@@ -262,7 +287,7 @@ describe('each format carries the structure that defines it', () => {
   });
 
   it('the speaking formats work in English and for a subject with no item bank', async () => {
-    for (const activityType of ['debate', 'role-play', 'presentation', 'peer-teaching', 'think-pair-share', 'press-conference', 'gallery-walk']) {
+    for (const activityType of ['debate', 'role-play', 'presentation', 'peer-teaching', 'think-pair-share', 'press-conference', 'gallery-walk', 'fishbowl']) {
       for (const r of [
         { ...BASE, topic: 'Law of Sines', subject: 'Mathematics', language: 'english' as const },
         { ...BASE, topic: 'الروابط الأيونية', subject: 'الكيمياء', language: 'arabic' as const },

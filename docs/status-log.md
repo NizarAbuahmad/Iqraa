@@ -45,6 +45,147 @@ in the console (Project settings → Integrations → Google Analytics), by hand
 **Consequence:** once this merges, `main`'s runtime version is `1.7.0`, so phones still on a 1.6.0 binary get no
 OTA from `main` until they update to a 1.7.0 build.
 
+## The type floor 1/4: Today and the tabs (2026-12-07)
+
+**What:** the first of the four migrations onto the 14 px floor (plan: `docs/superpowers/plans/2026-12-07-type-floor-today-and-tabs.md`). 52 literal `fontSize` values under 14 became tokens in 14 files: 41 `TYPE.caption` (text a teacher reads: labels, button and link labels, sentences, row text, the tab bar's labels) and 11 `TYPE.dense` (counters and badges: the unread and sidebar count circles, the bell badge, the AI source badge, the AI and tool-card badges, the role badge, the resources count and page pills, the prep board's copies count, the command palette's key caps). Files: `app/(tabs)/{_layout,ai-tools,index,notifications,profile,school}.tsx`, `app/curriculum/resources.tsx`, and `components/ui/{AiSourceBadge,CommandPalette,GlobalLessonBar,LessonPrepBoard,LoadError,NotificationBell,WebSidebar}.tsx`. One container grew with its text: the prep board's wide skip pill went from `height: 30` to `height: 'auto', minHeight: 30`. The base `skip` style sets `height: 36`; a first draft cleared it with `height: undefined`, but react-native-web's `StyleSheet.create` drops undefined values, so on web the pill stayed 36 high (measured in the built bundle at 390 px: 36 px tall, radius 15), and `'auto'` (valid on web and native) clears it: measured 30 px tall after the change. Nine `lineHeight`s were raised to keep the ratio (badges 14-16 to 17; the 18-line descriptions and meta lines to 20). `app/(tabs)/iqra.tsx` was deliberately left for the last migration. Three dense sites went from 13 to 12 (`countText` and `pageText` in `app/curriculum/resources.tsx`, `copiesText` in `LessonPrepBoard`): 1 px smaller, which the spec allows for counters and pills. Three calls were close and went to caption: the period line in Today's pill, the profile subject/grade chips and the resource card's subject chip (names the teacher reads, not a count or a status); two went to dense: the prep board's copies count and the key caps. A second commit takes back the width the larger labels cost on a 390 px phone (see «Found in the screens» below): `GlobalLessonBar` hides its cap bubble on a narrow window and `LessonPrepBoard` trims gaps and the create and skip pills' padding.
+
+**Measured:** the ratchet ceiling in `typeFloor.test.ts` goes 759 to 707. Counted again here with a scratch script using the test's own pattern (`fontSize: ?(\d+)\b`, value under 14, `.tsx` under `app/` and `components/`, skipping `dev/`): 707.
+
+**Verified:** `pnpm run typecheck` exit 0. The full mobile suite (`cd artifacts/mobile && pnpm test`) exit 0: tests 10128, suites 1665, pass 10118, fail 0, cancelled 0, skipped 10. `build:web` exit 0 and `check-web-bundle-size: ok` (entry 14.61 MiB). All three were run again after the width fix (suite counts identical; typeFloor, designScale, typeScale, todayLook and glyphs, the tests that read the two files, pass). Screens: the harness (`e2e/serve.mjs` + `screens.mjs`, fake teacher, `/api` stubbed, built web bundle, 390 px phone and 1366 px desktop) shot today, tools, library and profile, light and dark, Arabic and English, after the change against the same shots taken on `main` before it: all 32 pairs differ in bytes, in the first build and again after the fix (text sizes moved everywhere). The what-they-showed sentence below is from the first build (5ce2137e); the fix pass follows in «Found in the screens». Opened before and after: light phone today, dark phone today, light desktop today, light phone tools, light phone library and light phone profile (Arabic), and light phone today and tools (English). What they showed: the tab bar's five labels went from 11 to 14 px and fit in Arabic and English without wrapping, truncating or clipping; the bar did not grow (icons did not move) and the labels moved about 2 px down; English «Messages» is the tightest label. The Today header pill (demo mode), the prep board's skip and create buttons, the lesson bar's change button, the tools tab's «جديد» badge and the library and profile chips all grew with their text and kept their shape. The bell's count badge was not on screen (no unread in the stubbed data), so it was not seen. The desktop today shot is clean (sidebar, band, prep board, banner).
+
+**Found in the screens, and fixed (second commit):** on a 390 px phone the larger button labels squeezed two text columns that are cut to one line. (1) The lesson bar (`GlobalLessonBar`, bar layout; it shows on every tab that has one, the shots show it on tools and profile, not on Today or the library) read «الرياضيات • الصف الع…» (was complete), in English «Mathematics • …» with the Arabic topic cut. (2) Today's first prep row read «خطة الدر…», and in English the status «Not created yet» was cut to «Not created y…» in rows 2 to 4. Letting the text wrap (`numberOfLines` 2) was tried and shot: it gave the bar and the first prep row two to four short lines, worse than the cut, so it was reverted. What was changed instead, text still 14 everywhere: `GlobalLessonBar` drops its decorative cap bubble when the window is narrower than 430 px (read with the shared `useViewportWidth`; the desktop sidebar card is unchanged); `LessonPrepBoard` rows take `gap` 12 and 10 to 8, the «أنشئ»/Create pill `paddingHorizontal` 12 to 9, the skip pill `paddingHorizontal` 9 to 6, `gap` 4 to 3, the skip button `marginHorizontal` 6 to 2 and its `hitSlop` 6 to 8 (the pill measures 30 px high in the browser, so with `hitSlop` 8 above and below the touch height is 46 pt by arithmetic; the touch area itself was not measured, and the web ignores `hitSlop`). These `LessonPrepBoard` changes are not phone-only: the `row` and `rowCompact` gaps and the skip `hitSlop` apply on the desktop and wide layout too, and the «نسخ» copies pill (`copies`) spreads the `skip` style, so its `marginHorizontal` went 6 to 2 as well (the copies pill was not on screen in the harness and was not seen). After it, at 390 px, light and Arabic, opened: the bar reads «الرياضيات • الصف العاشر» and «تركيب الاقترانات» in full on tools and profile (the two shots where the bar is rendered); the prep titles «خطة الدرس», «ورقة عمل», «اختبار قصير», «عرض الحصة» and every «لم تُنشأ بعد» are whole on light phone today, and in dark phone today too (opened after the fix); English light phone today shows «Lesson plan», «Worksheet», «Quiz», «Class slides» and «Not created yet» in all four visible rows, and English tools shows «Mathematics • Grade 10» and the Arabic topic in full. The only «…» left on those screens are the tools tab's two-line card descriptions, which end in an ellipsis by design and did before. Light desktop today (Arabic): prep rows and sidebar clean; the skip pill now sits about 9 px from the row's left border, tighter than before but not touching. Not re-opened after the fix: dark tools, library and profile, English dark, and the English library and profile.
+
+**Not verified:** the bell's count badge got wider (10 to 12 px, bold, `lineHeight` 14 to 17) and was never seen with a count in it; the dark tools, library and profile shots and every English shot other than light phone today and tools were not opened (hashes differ, not looked at); the desktop sidebar's count badge, the command palette and the bell's count badge are not reachable by the harness (they need a signed-in session with unread messages and a keyboard open); any native device or emulator; Android system font scale; the native tab bar's default height with 14 px labels; the chat screens; the notifications tab's list rows and the school tab (not part of the harness's four screens); phone windows between 390 and 430 px wide other than the 390 px the harness uses, and windows narrower than 390 px (a 360 px phone has less room again and was not shot).
+
+**What is next:** 2/4 the generator screens, 3/4 Classes, exams, homework and marks, 4/4 the rest, with `iqra.tsx` in it; each lowers `UNDER_14_CEILING` as it goes. The narrow-phone truncations above are worth settling before 2/4 repeats the pattern on denser screens.
+
+## The type floor: caption 14, dense 12 (2026-12-06)
+
+**What:** the foundation of the 14 px type floor (spec: `docs/superpowers/specs/2026-12-06-type-floor-design.md`). In `constants/theme.ts`, `TYPE.caption` goes from 13 to 14 and `TYPE.micro` is renamed `TYPE.dense` at 12, so nothing in the scale is smaller than 12 and there is no «micro» left to reach for. The 19 `.tsx` files that used `TYPE.micro` now say `TYPE.dense` (commit 95732c26; with `constants/theme.ts`, `designScale.test.ts` and `planeGrid.test.ts` that commit touches 22 files). Ten style objects whose `lineHeight` would have been too tight for the larger size had it raised (commit 451d82ed: `school.tsx`, `admin/insights.tsx`, `admin/users.tsx`, `ExamStatusChip`, `DailyActivityChart`, `DockedAction`, `LabVectorAddition`, `MessageBubble`). Three guards, all in `services/__tests__/typeFloor.test.ts`: the shape of `TYPE` (caption 14, dense 12, no `micro`, nothing under 12); a ratchet that the count of literal `fontSize` values under 14 never grows; and a line-height-to-size ratio check on style objects. Separately, `designScale.test.ts`'s off-scale `fontSize` ceiling was lowered (324 to 191), with 11 and 13 counted as legacy sizes there so the two tests do not both count the same literals. JS and styling only: no «ما الجديد» entry and no `app.json` version bump.
+
+**Measured** (re-measured on 451d82ed, whose source the docs-only commits after it do not change): 759 literal `fontSize` values under 14 in `app/` and `components/` (a throwaway script with the same regex as `typeFloor.test.ts`), equal to the ratchet ceiling of 759, which the later migration PRs lower. The `designScale.test.ts` off-scale `fontSize` count is 191 (read by setting its ceiling to 0 for one run, `191 font sizes are off TYPE ... (ceiling 0)`, then restoring 191; `git diff` on that file was empty afterwards). 324 is the ceiling that file carried before this change, not a count measured now.
+
+**Verified:** `pnpm run typecheck` exit 0. The full mobile suite (`cd artifacts/mobile && pnpm test`) exit 0: tests 10104, suites 1658, pass 10094, fail 0, cancelled 0, skipped 10; `typeFloor.test.ts` run alone: 3 tests, 3 pass. `build:web` (with `EXPO_PUBLIC_API_BASE_URL=http://localhost:8099/api EXPO_PUBLIC_DEMO_MODE=true`) exit 0, and `node scripts/check-web-bundle-size.mjs` printed `check-web-bundle-size: ok`. Screens pass (`e2e/screens.mjs`, `ONLY=today,tools,classes,quiz-tool`, Arabic UI, phone and desktop, light and dark: 16 shots) compared with the same 16 taken before the change: 6 pairs differ at the file-hash level (Today on phone, light and dark; quiz-tool on phone and on desktop, light and dark) and 10 are byte-identical (tools and classes in every theme and size, desktop Today in both themes). Looked at, before and after: light and dark phone Today, light phone quiz-tool, light desktop quiz-tool, and after-only for dark phone classes and light desktop Today. Seen: on phone Today the header pill «وضع العرض · محتوى تجريبي» and the lesson subtitle line grew and the pill widened to fit, with no wrap; the «جاهزية الدرس» rows have no wrap and unchanged heights, the same positions as before; «أضف الجدول» got a little wider with no clip. On the quiz tool the grey summary line under the tab control and «اختر الدرس ليصبح الزر جاهزًا.» are visibly larger and fit on one line; the form rows moved down a few pixels and nothing is cut. On desktop the quiz-tool paper preview chips and captions grew and fit their pills. The dark phone classes shot and the light desktop Today shot are identical to before; on those two shots no text that was visibly small appeared, so no change is plausible, but I did not check which tokens those screens use, and I looked at no other identical shot. The 6 differing pairs show the harness is not stale.
+
+**Not verified:** the dark phone quiz-tool and dark desktop quiz-tool shots (their hashes differ from before; not opened), and these shots, identical bytes to before, not opened: the tools tab (all four theme and size variants), light phone classes (only the dark phone classes shot was seen), desktop classes (light and dark) and dark desktop Today. The English UI (`UI_LANG=en`) was not looked at, and a 14 px caption in English is its own check. Reduced motion (`REDUCED=1`) was not looked at. Native devices (iOS, Android) were not run; nor was an Android font scale above 1.0, where a 14 px caption becomes larger still. Every other screen in the app was not looked at: the rename and the ten line heights together touch about two dozen files across the admin screens, the school tab, answer review, the exam status chip, the generator `DockedAction` / `LessonCard` / `PaperPreview`, the math, lab and classroom sheets, the student report and message bubble, and only the screens above were seen. The new line-height test only checks style objects without nested braces or template literals; a reviewer's depth-aware scan found 0 violations in the tree today, so a future style written with a template literal or a nested object would slip past it.
+
+**What is next:** the four migration PRs that take the 759 literals under 14 up to the floor, in the spec's order, each lowering the ratchet ceiling in `typeFloor.test.ts` as it goes.
+
+## Whiteboard: graph an equation (2026-12-06)
+
+**What:** a graph button in the whiteboard bar (trending-up icon, label «رسم دالة» / "Graph an equation") opens a one-line dialog. `y = x² − 4`, `f(x) = sin x`, a bare expression, or `x = 3` (Arabic `س`/`ص` too) is drawn on the page in the current pen colour and width. It reuses the Math Corner grapher's `parseCurveInput`, `compile`, `curveSegments` and `verticalLine`; `services/boardGraph.ts` maps the page's axes onto a grapher `Viewport` (40 px per unit, origin where `axesGeometry` puts it), clips each piece to the page, and returns ordinary `Stroke`s. So undo, the eraser, the select tool, the saved file, the PDF, the page image and a shared board need no change, and **no board-file version moved**. A curve is one `commitStrokes` call, so one undo step however many pieces it breaks into (`1/x`, `tan x`). A blank or grid page is switched to Axes when a curve is drawn (that switch is not an undo step). Refused input (empty, implicit like `x²+y²=25`, bad vertical, syntax errors, a curve with nothing on the page) shows the grapher's own message in the dialog and draws nothing.
+
+**Choices to know:** angles are **radians** on the board (the grapher defaults to degrees): over a 32-unit-wide page `sin x` in degrees is a flat line. The dialog says so. No roots, extrema or trace labels in v1. Arabic function names such as «ق(س)» are not accepted (the grapher's parser does not take them); the Arabic hint no longer promises them.
+
+**Verified:** typecheck; the full mobile suite (one ratchet, `designScale` spacing, caught the dialog's off-scale padding and was fixed); `boardGraph.test.ts` (the viewport lands on the page's axes, `y = x² − 4` passes through the vertex and both roots, nothing stored off the page, `1/x` splits at the pole, `x = 3` is the page's height, the accepted forms, every refusal by name) and `boardGraphWiring.test.ts`. In Chromium (Playwright, built web bundle): drew `y = x² − 4` on a fresh page, it crossed the x-axis at ±2 with the vertex at (0, −4) and the page switched to Axes; `x^2 + y^2 = 25` showed the grapher's implicit-equation message and drew nothing; one Undo removed a whole `sin(x)` curve.
+
+**Not verified:** phone touch, dark mode, RTL layout of the dialog, a live Android build. The OTA reaches a binary with the same `app.json` `version`; no native module was added.
+## Answer diagnosis — which wrong answer the class chose, and how to reteach it — 2026-12-06
+
+A teacher who has marked a class's exam already saw *which* objective failed. They did not see *why*. Under each gap
+in the results screen there is now a «تفاصيل الأخطاء» area: for a multiple-choice or true/false question where one
+wrong option stood out, the **count** of students who chose it (computed by code), and, on a tap, an **AI-written
+suggestion** of the misconception behind it, a different way to reteach it and one check question. Spec:
+`docs/superpowers/specs/2026-12-04-answer-diagnosis-design.md`; plan: `docs/superpowers/plans/2026-12-04-answer-diagnosis.md`.
+No migration, no `deploy.yml` change. **The AI part ships off** (`DIAGNOSE_ENABLED` unset); the counts are live as
+soon as the API and the app are deployed.
+
+**What changed.**
+- `modules/assessment/distractors.ts` — the tally. Single-answer `multiple_choice` and `true_false` only. A question is
+  a *pattern* when its top wrong option was chosen by at least 3 students, at least 25% of those who sat it, in a class
+  with at least 8 finished papers; at most 3 flagged questions per objective. Unanswered is counted apart from wrong;
+  an option id no longer in the list goes to `other`. The module never receives a student id or name.
+- `lib/diagnosePrompts.ts` — the prompt (`diagnose-1`, English with a `lang` argument), JSON extraction and a parser
+  that drops any question id that was not sent, duplicates and empty fields. sha256 pin on the system prompt.
+- `lib/diagnoseBudget.ts` + `lib/siteAskBudget.ts` — `DIAGNOSE_ENABLED` (on only for exactly `"true"`, read per request)
+  and `DIAGNOSE_BUDGET_USD_DAILY` (default 1, 0 switches the AI part off), counted from the AI usage ledger by `kind`
+  (`readKindSpendLast24hUsd`; the site assistant's reader now calls it, same values). Fails closed when the ledger
+  is unreadable. Plain env, set by hand on the service; neither is in `deploy.yml`.
+- `modules/assessment/diagnose.ts` — gates in order (too few papers, no pattern, flag, live AI, cache, daily cap, model),
+  a 10-minute in-memory cache keyed on everything that shapes the prompt and the output, and a merge that attaches AI
+  text by `questionId` onto the code-built counts. Never throws; a failure becomes a reason.
+- `routes/evaluations.ts` — `GET /evaluations/:id/insights` gains `distractors` (computed in `safeDistractors`, so a
+  failure there cannot break the existing response); new `POST /evaluations/:id/diagnose`, teacher-only and owner-only,
+  answering through `modules/assessment/diagnoseReply.ts`, which builds the body field by field so the error cause
+  and the model's raw text are logged and never sent.
+- Mobile: types and `diagnoseObjective` in `services/evaluations.ts`; the pure view-model `services/answerDiagnosis.ts`
+  (bars, the "N من M" sentence, the small-class state, error and reason keys); `components/results/GapDiagnosis.tsx`
+  wired into the gaps panel of `app/evaluations/[id]/results.tsx`; strings in both languages; a «ما الجديد» entry
+  (`answer-diagnosis`, dated 2026-12-04, which says only what the counts do — re-date it if the merge is another day).
+
+**Where the plan departed from the spec (all four were disclosed in the plan).** The prompt lives in its own module,
+not `prompts.ts`; the free tally rides on the insights route instead of its own call; the daily cap fails closed; and
+there is **no «بلّغ عن مشكلة» link** on the diagnosis card, because that flow reports a pooled artifact by id and a
+diagnosis is neither stored nor pooled. During review: the cache key was widened (it first hashed only the flagged
+questions, so a changed count on an unflagged one served stale numbers) and a refused diagnosis now tells the teacher
+why (a daily-cap message, otherwise «تعذّر التشخيص الآن»).
+
+**Verified.** Each of the seven code tasks had its own spec-and-quality review, and the whole branch had a final
+review; every Important finding was fixed and re-reviewed. Run on the branch head `63d3439`: root `pnpm run typecheck`
+exit 0; api-server `pnpm build` then `pnpm test` 3193 pass, 0 fail (no test database in that run, so the `*.db.test.ts`
+files were not exercised there); mobile `pnpm test` 9767 tests, 9757 pass, 0 fail, 10 skipped (the `knowledgeBase`
+`it.skip`s gated on `INVESTOR_MVP_CURRICULUM`, unrelated). With a local Postgres, the implementer ran `diagnose.db.test.ts`
+(5/5) and the full api-server suite (3798 pass, 0 fail) at `6d1b99c`, which includes `mountOrder`. After the last
+fix commit `a54cc67` the implementer's mobile run was 9760 pass, 0 fail, 10 skipped.
+
+**Not verified.**
+- **A live model's Arabic.** No key was available, so no misconception, reteach or check question was read. The
+  tests cannot show that the AI's Arabic is right. **Keep `DIAGNOSE_ENABLED` off** until someone has run the prompt on
+  5–6 real Grade 10 maths and chemistry questions with believable tallies and read every output.
+- **The AI card seen with a real model.** The screen was checked in Chromium (react-native-web) against a throwaway
+  Postgres and the built API, with a 12-paper class and a 5-paper class: tally bars, RTL fill direction, maths and
+  true/false options, the small-class line, dark mode, English, no console errors. The AI card, the button, the loading,
+  daily-cap, 429 and 500 states were seen only with **faked** replies (Playwright), so the AI text in those shots is
+  placeholder. Not tried: Android or native, more than 12 papers or 4 objectives. Seen and fixed: the most-chosen wrong
+  option relied on colour alone, so it now carries a «الأكثر اختيارًا» / "Most chosen" text marker. Seen and left: on
+  desktop width the tally stretches the full container.
+- `diagnose.db.test.ts` after the final commit (only its wording changed), `lib/curriculum` test and `verify`, the
+  math-verifier test and the e2e smoke test were not run by me; none of them is touched by this change.
+
+**The two env vars.** `DIAGNOSE_ENABLED=true` turns the AI part on; `DIAGNOSE_BUDGET_USD_DAILY` caps its spend
+(default 1). Set them on `iqraa-api` with `gcloud run services update --update-env-vars`, after the Arabic has been
+read. With the flag unset the card still shows the counts and no button.
+
+**Known limits.** Only single-answer multiple choice and true/false are diagnosed (no written, numeric or multi-select
+questions). A class under 8 finished papers gets the counts and no diagnosis. The AI's explanation is a suggestion
+and nothing in it is checked against the book; the card says so. Diagnoses are not stored, so a teacher revisiting a
+changed tally pays for a new call (the 10-minute cache covers a quick second tap). A teacher's edit to a question's
+options after students sat it can leave old answers under an id that no longer matches; those fall into `other` and
+are not diagnosed. The worksheet and warm-up buttons stay where the gaps panel already has them, not beside the card.
+
+## Eighth activity format: fishbowl «حلقة الحوض» (2026-12-06)
+
+**What:** `fishbowl` joins the activity picker (appended; positions are persisted). Fishbowls of 8–10: an inner circle of four plus an empty chair solves a lesson card by talking alone (a talking object, nobody speaks twice before everyone has once), and writes one agreed solution; each observer in the outer circle follows ONE speaker and tallies three listening moves on a card (restated in their own words, asked «لماذا/كيف», built on a classmate's idea). The circles swap for the second card, then each observer tells their speaker the counts, one time they helped the talk, and one move to try, with no «أحسنت». It trains listening and building on someone's idea, which the other seven formats assume. It is not the discussion (no contestable claim, no vote: the card has a right answer) and not think-pair-share (nobody writes before talking). Grades 1–3 get «حلقة الاستماع»: a talking toy, one spoken sentence each, then «سمعتُ زميلي يقول…»; nothing written or tallied.
+
+**Where (all the places a format lives):** `ACTIVITY_BLUEPRINT_IDS` and the blueprint (`activityBlueprints.ts`), Grades 1–3 (`activityFirstGrade.ts`), live rules AR/EN plus label (`prompts.ts`), early-grade line (`firstGrade.ts`), `ACTIVITY_TYPE_IDS` and its label key, the `activityType` union, i18n, and a «ما الجديد» entry (`fishbowl-activity`, dated 2026-12-06: **re-date it to the merge day**).
+
+**Verified:** typecheck; the full mobile suite and the full API suite after `pnpm build`; new tests pin the three moves, the empty chair, the talking object, the swapped circles, the feedback step and the forbidden tail, and that every format still differs from every other.
+
+**Not verified:** a live-model run of the new clause (`AI_LIVE_MODE`), the answer keys printed for the two cards against the bank (read from `teachCards`, as in the formats before it), and a look at the screen in a browser. Not shipped: draft PR, no OTA.
+
+## appHelp's anchored rules load lazily (2026-12-06)
+
+**What.** The ~230 KB table of anchored «how do I…» regexes (`RULE_PLACES`)
+moved from `services/appHelp.ts` to `services/appHelpRules.ts`, fetched with
+`import()` (its own chunk on web, bundled on native — the `premadeData`
+precedent). `appHelp.ts` keeps the keyword search, `APP_PLACES` and every
+predicate. The shared `AR_INTENT` string lives in `appHelpShared.ts` so the two
+files never import each other (Metro dev-bundle cycle trap).
+
+**Contract.** The matchers stay sync, so the chat awaits `loadAppHelp()` before
+`classifyChatIntent` (`app/(tabs)/iqra.tsx`). Before it resolves the rules are
+absent and a question falls back to keyword search; a failed fetch is swallowed
+so chat never blocks. `pnpm test` preloads them (`scripts/preloadAppHelp.mjs`):
+without it 810 of `appHelp.test.ts` fail. Any new caller of
+`classifyChatIntent`/`isAppHelpQuery` must await `loadAppHelp()` first.
+
+**Verified.** Mobile suite 10012 pass / 0 fail. `build:web`: entry bundle
+22,255,362 B (21.22 MiB) from 21.96 MiB, new `appHelpRules` chunk 0.32 MiB;
+`check-web-bundle-size.mjs dist 23` ok.
+
+**Not verified.** The chat's app-help flow in a browser. `i18n.ts` was
+deliberately not split. No «ما الجديد» entry: nothing user-visible changes.
+
 ## The app adopts the Iqrra palette (2026-12-06)
 
 **What:** `constants/colors.ts` now builds both schemes through `iqrraPalette` (`constants/iqrraTokens.ts`), so every `palette.X` and `colors.X` read repaints from the design tokens: tonal cards (`surfaceLow`), a green-grey page, the Material primary/selected/secondary/destructive roles. `brand`, `hero`, `ink`, `accent`, `live` and `info` are still decided in `colors.ts` and pass through. The old values left in `legacy` for the replaced keys are dead; edit the tokens file, not them.
@@ -60,6 +201,14 @@ OTA from `main` until they update to a 1.7.0 build.
 **Not verified:** the live game's host and player screens (not in the harness's route list; `LiveBits` is typechecked and its one caption changed). Android and iOS devices: only the web build was seen. api-server and curriculum suites were not run (nothing there changed). No «ما الجديد» entry: nothing new to learn or open, only a colour refresh of existing screens.
 
 **Still open from the handoff review:** display-math Latin `x` vs `س`; the Today tab missing from the handoff's nav; IBM Plex Sans Arabic not loaded (the app ships Almarai and Readex Pro, and a low-end Android test comes first); touch target 48 in the handoff vs 44 pinned in `generatorScreens.test.ts`; the Arabic brand spelled «اقرأ» in the handoff markdown (the brand is «إقرأ»).
+
+## Whiteboard: select, move and resize drawn ink (2026-12-06)
+
+- **What.** A select tool in the whiteboard bar (the four-arrow icon, «تحديد وتحريك»). Tap a stroke or shape and a dashed frame with four corner handles appears; drag the stroke to move it, drag a corner to stretch it (free, not proportional: a circle can become an ellipse; the line width does not change). A tap on empty page deselects. One edit is one undo step, committed on release like moving a text. A moved stroke is kept on the page, an edit smaller than ~1.5 px is a tap.
+- **How.** Pure maths in `services/boardTransform.ts` (`strokeBox`, `moveStroke`, `scaleStroke`, `resizeBox`, `clampMove`, `handleAt`, `hitStrokeIndex`) on the stored unit (fractions of the canvas width); `PenCanvas` got a `select` mode next to pen, erase and shape. **No format change:** the result is an ordinary stroke, so undo, the eraser, the saved file, the PDF, a shared board and the page image need nothing. The selection is an index and is dropped on any list that this canvas did not commit itself (undo, clear, another page, another tool).
+- **Limits.** Ink only: text keeps its own move and edit in the text tool. One stroke at a time (no box-select), and a hand-drawn scribble stretches like a shape does. Picking a colour or width while selecting goes back to the pen and does not recolour the selection.
+- **Verified.** `boardTransform.test.ts` (move, scale, flat lines, corners, clamping to the page, a box already off the page), `boardSelect.test.ts` (toolbar ↔ screen ↔ canvas wiring, labels in both languages); in Chromium (throwaway spec, not committed): drew a rectangle, selected it (frame and handles drawn), moved it exactly 120 × 60 px with its size unchanged, resized it by the bottom-right handle with the top-left corner fixed, undid both edits back to the drawn box, and a tap on empty page left one stroke. **Not verified:** touch gestures on a real phone (a handle's 22 px reach on a small screen), dark mode, RTL.
+
 
 ## Iqrra design tokens: review fixes and the TypeScript mirror (2026-12-06)
 
