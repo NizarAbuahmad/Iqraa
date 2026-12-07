@@ -450,7 +450,7 @@ export default function SchoolScreen() {
                 {error}
               </Text>
               <Pressable onPress={() => void load()} hitSlop={8} accessibilityRole="button">
-                <Text style={{ color: colors.destructive, fontFamily: 'ReadexPro_600SemiBold', fontSize: 13, textDecorationLine: 'underline' }}>
+                <Text style={{ color: colors.destructive, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption, textDecorationLine: 'underline' }}>
                   {t('retry')}
                 </Text>
               </Pressable>
@@ -538,7 +538,7 @@ function PeriodRow({
           {subject ?? t('schoolPeriodN', period.periodNumber)}
         </Text>
         {meta ? (
-          <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 13, lineHeight: 21, textAlign: align }}>
+          <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, lineHeight: 21, textAlign: align }}>
             {meta}
           </Text>
         ) : null}

@@ -30,6 +30,7 @@ import { todayISO } from '@/services/planEntries';
 import { defaultLessonIdFor } from '@/services/lessonCopilot';
 import { lessonPickerParams, resolveLessonPrepContext, scopePickerParams } from '@/services/lessonPrep';
 import { showLessonBar, tabVisible, type TabName } from '@/services/tabVisibility';
+import { TYPE } from '@/constants/theme';
 
 /**
  * Ionicons name per tab, for surfaces that need the name rather than the
@@ -268,7 +269,7 @@ function ClassicTabLayout() {
               style={[StyleSheet.absoluteFill, { backgroundColor: colors.card }]}
             />
           ) : null,
-        tabBarLabelStyle: { fontFamily: 'ReadexPro_600SemiBold', fontSize: 11 },
+        tabBarLabelStyle: { fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption },
       }}
     >
       {/*
