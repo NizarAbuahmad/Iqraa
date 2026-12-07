@@ -18,6 +18,7 @@ import type { WorksheetOutput } from '@/services/ai/AIService';
 import { createEvaluationFromWorksheet, EvaluationError } from '@/services/evaluations';
 import { listClasses, type ClassGroup } from '@/services/roster';
 import { classesForSend, lessonObjectivesForSend, worksheetSendPayload } from '@/services/worksheetAssignment';
+import { TYPE } from '@/constants/theme';
 
 type Props = {
   visible: boolean;
@@ -145,8 +146,8 @@ const styles = StyleSheet.create({
   sheet: { maxHeight: '88%', borderTopLeftRadius: 24, borderTopRightRadius: 24, borderTopWidth: 1, padding: 20, paddingBottom: 32 },
   handle: { width: 40, height: 4, borderRadius: 4, alignSelf: 'center', marginBottom: 16 },
   title: { fontSize: 17, marginBottom: 12 },
-  label: { fontSize: 13, fontFamily: 'ReadexPro_500Medium', marginTop: 8 },
-  note: { fontSize: 13, lineHeight: 20, fontFamily: 'Almarai_400Regular' },
+  label: { fontSize: TYPE.caption, fontFamily: 'ReadexPro_500Medium', marginTop: 8 },
+  note: { fontSize: TYPE.caption, lineHeight: 20, fontFamily: 'Almarai_400Regular' },
   choice: { alignItems: 'center', gap: 8, padding: 12, borderRadius: 12 },
   choiceText: { flex: 1, fontSize: 14, lineHeight: 20, fontFamily: 'Almarai_400Regular' },
   send: { marginTop: 12, padding: 12, alignItems: 'center', borderRadius: 12 },

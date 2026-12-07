@@ -14,6 +14,7 @@ import type { QuizCopy } from '@/services/quizExport';
 import { PRINT_STYLES, type PrintStyle } from '@/services/printStyle';
 import type { TranslationKey } from '@/services/i18n';
 import { palette } from '@/constants/colors';
+import { TYPE } from '@/constants/theme';
 
 interface ExportOption {
   id: string;
@@ -293,11 +294,11 @@ const styles = StyleSheet.create({
     alignSelf: 'center', marginBottom: 16,
   },
   title: { fontSize: 16, marginBottom: 12 },
-  note: { fontSize: 13, lineHeight: 21, marginTop: -8, marginBottom: 8 },
+  note: { fontSize: TYPE.caption, lineHeight: 21, marginTop: -8, marginBottom: 8 },
   copyRow: { borderRadius: 10, padding: 3, gap: 3, marginBottom: 8 },
   copyOption: { flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 8, borderWidth: 1, borderColor: 'transparent' },
   copyLabel: { fontSize: 14 },
-  groupLabel: { fontSize: 13, marginBottom: 8 },
+  groupLabel: { fontSize: TYPE.caption, marginBottom: 8 },
   row: {
     alignItems: 'center', gap: 14,
     paddingVertical: 14, borderBottomWidth: 1,
@@ -307,7 +308,7 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center', flexShrink: 0,
   },
   rowLabel: { fontSize: 15 },
-  rowSub: { fontSize: 13, lineHeight: 21 },
+  rowSub: { fontSize: TYPE.caption, lineHeight: 21 },
   cancelBtn: { marginTop: 12, padding: 14, alignItems: 'center' },
   cancelText: { fontSize: 15 },
 });
