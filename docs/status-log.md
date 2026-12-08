@@ -140,7 +140,6 @@ finding 4, «أَرْفَع», which is fine in context because the lesson and t
 - Tuning margins: adjust the numbers in `services/music/contrast.ts` (`CONTRAST_POLE_PHRASES`) if the phone check says a
   pair is too close or too harsh; `musicContrast.test.ts` pins the minimum margins and will say if a change goes
   below them.
-- Set the «ما الجديد» date of `music-room-grade1` to the merge date if the PR merges later.
 
 ## The music room: engine, arts corner and Grade 4-5 rhythm activities — 2026-12-04
 
