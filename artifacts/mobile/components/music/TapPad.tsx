@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, Text } from 'react-native';
 import { useColors } from '@/hooks/useColors';
+import { TYPE } from '@/constants/theme';
 
 // react-native-web's Pressable takes `delayPressIn`; React Native's typings do not list it (native ignores it).
 const WEB_NO_PRESS_DELAY = { delayPressIn: 0 } as object;
@@ -27,7 +28,7 @@ export function TapPad({ label, onTap, disabled }: { label: string; onTap: (at: 
         opacity: disabled ? 0.5 : 1,
       })}
     >
-      <Text style={{ color: colors.primary, fontFamily: 'ReadexPro_700Bold', fontSize: 17 }}>{label}</Text>
+      <Text style={{ color: colors.primary, fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.bodyLg }}>{label}</Text>
     </Pressable>
   );
 }

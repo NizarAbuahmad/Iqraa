@@ -17,17 +17,18 @@ import { WhatsNewHost } from '@/components/whatsNew/WhatsNewHost';
  * happened to pick, at that fallback's own weight. Bold headings were not
  * reliably bold, and three users on three platforms saw three typefaces.
  *
- * Almarai carries body copy; Readex Pro carries every heavier weight, which is where
- * headings, titles, buttons and labels live. Both cover Latin and digits too,
- * so English terms and numerals stay in one family rather than switching
- * mid-sentence.
+ * IBM Plex Sans Arabic (since 2026-12-08, the Iqrra design handoff) carries every
+ * weight: 400 for body copy, 500–700 for headings, titles, buttons and labels. It
+ * covers Latin and digits too, so English terms and numerals stay in one family
+ * rather than switching mid-sentence. Before it, Almarai carried body copy and
+ * Readex Pro the heavier weights; their names survive as the registered keys.
  */
-import { Almarai_400Regular } from '@expo-google-fonts/almarai';
 import {
-  ReadexPro_500Medium,
-  ReadexPro_600SemiBold,
-  ReadexPro_700Bold,
-} from '@expo-google-fonts/readex-pro';
+  IBMPlexSansArabic_400Regular,
+  IBMPlexSansArabic_500Medium,
+  IBMPlexSansArabic_600SemiBold,
+  IBMPlexSansArabic_700Bold,
+} from '@expo-google-fonts/ibm-plex-sans-arabic';
 import { useFonts } from 'expo-font';
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, usePathname } from 'expo-router';
@@ -286,10 +287,14 @@ function RootLayoutNav() {
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
-    Almarai_400Regular,
-    ReadexPro_500Medium,
-    ReadexPro_600SemiBold,
-    ReadexPro_700Bold,
+    // IBM Plex Sans Arabic (Iqrra design handoff). The four keys are the LEGACY family
+    // names ~2,650 `fontFamily` literals already use (Almarai body, Readex Pro for every
+    // heavier weight); they now name the Plex weights. Renaming them is a mechanical
+    // diff for no visible gain — `fontFamilies.test.ts` guards that each literal is loaded.
+    Almarai_400Regular: IBMPlexSansArabic_400Regular,
+    ReadexPro_500Medium: IBMPlexSansArabic_500Medium,
+    ReadexPro_600SemiBold: IBMPlexSansArabic_600SemiBold,
+    ReadexPro_700Bold: IBMPlexSansArabic_700Bold,
     // Vector icons must be explicitly loaded — Ionicons font powers all
     // non-iOS tab bar icons and in-app icons on Android / web.
     ...Ionicons.font,

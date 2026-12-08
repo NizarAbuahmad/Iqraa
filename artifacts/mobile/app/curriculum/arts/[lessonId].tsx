@@ -19,6 +19,7 @@ import { MeterIdView } from '@/components/music/MeterIdView';
 import { RhythmEchoView } from '@/components/music/RhythmEchoView';
 import { RhythmReadView } from '@/components/music/RhythmReadView';
 import { SoundContrastView } from '@/components/music/SoundContrastView';
+import { TYPE } from '@/constants/theme';
 
 export default function MusicLessonScreen() {
   const { lessonId } = useLocalSearchParams<{ lessonId: string }>();
@@ -48,12 +49,12 @@ export default function MusicLessonScreen() {
         ) : finished ? (
           <View style={{ gap: 16, alignItems: 'center' }}>
             <Ionicons name="checkmark-circle" size={48} color={colors.primary} />
-            <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_700Bold', fontSize: 17 }}>{t('musicLessonDone')}</Text>
+            <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.bodyLg }}>{t('musicLessonDone')}</Text>
             <ActionButton label={t('musicBackToLessons')} onPress={back} />
           </View>
         ) : (
           <>
-            <Text style={{ color: colors.mutedForeground, textAlign: 'center', fontSize: 11 }}>{t('musicActivityN', index + 1, activities.length)}</Text>
+            <Text style={{ color: colors.mutedForeground, textAlign: 'center', fontSize: TYPE.caption }}>{t('musicActivityN', index + 1, activities.length)}</Text>
             <View key={activity!.id}>
               {activity!.kind === 'meter-id' ? <MeterIdView key={activity!.id} activity={activity!} onDone={onDone} /> : null}
               {activity!.kind === 'rhythm-read' ? <RhythmReadView key={activity!.id} activity={activity!} onDone={onDone} /> : null}

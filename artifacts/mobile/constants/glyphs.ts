@@ -1,7 +1,7 @@
 /**
  * Iqraa's own icons: twenty-one drawings for the things a teacher meets most (the
  * five prep tools, homework, assessments, the class challenge, classes, the
- * library, messages, the five corners, the music note (the arts corner) and the
+ * library, messages, the seven corners, the music note (the arts corner) and the
  * tab bar's Today, Ask, Tools and Profile). The first sixteen were approved 2026-10-23 from the review sheet,
  * the tab four the same day; until then each was a stock Ionicons glyph shared
  * with every other app.
@@ -160,6 +160,17 @@ export const GLYPHS = {
       { el: 'path', d: 'M7.6 10.5v3M6.1 12h3' },
       { el: 'circle', role: 'solid', cx: 15.6, cy: 11, r: 0.95 },
       { el: 'circle', role: 'solid', cx: 17.7, cy: 13.1, r: 0.95 },
+    ],
+  },
+  // A lightbulb holding three linked ideas — the Skills Corner (2026-12-04).
+  skills: {
+    parts: [
+      { el: 'path', role: 'tinted', d: 'M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z' },
+      { el: 'path', d: 'M9.5 19h5M10.5 21.5h3' },
+      { el: 'path', d: 'M10 8.5l2 3.2 2-3.2' },
+      { el: 'circle', role: 'solid', cx: 10, cy: 8.5, r: 0.9 },
+      { el: 'circle', role: 'solid', cx: 14, cy: 8.5, r: 0.9 },
+      { el: 'circle', role: 'solid', cx: 12, cy: 11.7, r: 0.9 },
     ],
   },
   music: {

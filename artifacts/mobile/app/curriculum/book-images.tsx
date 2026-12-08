@@ -10,6 +10,7 @@
  * folder with no pictures is not shown. What a lesson's folder holds is
  * exactly what its slides and exports show (`bookFigureRefsForLesson`).
  */
+import { TYPE } from '@/constants/theme';
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
@@ -178,7 +179,7 @@ const styles = StyleSheet.create({
   body: { padding: 20, paddingBottom: 48, gap: 12, width: '100%', maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' },
   heading: { fontSize: 14, marginTop: 8 },
   folder: { alignItems: 'center', gap: 12, padding: 16, borderWidth: 1, minHeight: 64 },
-  folderName: { fontSize: 17, lineHeight: 25 },
+  folderName: { fontSize: TYPE.bodyLg, lineHeight: 25 },
   folderMeta: { fontSize: 13, lineHeight: 20 },
   grid: { flexWrap: 'wrap', gap: GAP },
   cell: { borderWidth: 1, padding: 8, alignItems: 'center', gap: 8 },
@@ -186,5 +187,5 @@ const styles = StyleSheet.create({
   image: { width: '100%', height: 140 },
   caption: { fontSize: 13, lineHeight: 18, textAlign: 'center' },
   empty: { alignItems: 'center', gap: 8, paddingTop: 48, paddingHorizontal: 40 },
-  emptyText: { fontSize: 15, textAlign: 'center', lineHeight: 23 },
+  emptyText: { fontSize: TYPE.body, textAlign: 'center', lineHeight: 23 },
 });

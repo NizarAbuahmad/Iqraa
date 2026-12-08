@@ -1,3 +1,4 @@
+import { TYPE } from '@/constants/theme';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -11,7 +12,8 @@ import {
   getToolById,
   type HomeToolId,
 } from '@/services/homeAiTools';
-import { relatedToolNav } from '@/services/relatedMaterials';
+import { RELATED_EVENTS, relatedToolNav, relatedToolOpenedProps } from '@/services/relatedMaterials';
+import { trackEvent } from '@/services/analytics';
 import { LessonLibraryPicks } from './LessonLibraryPicks';
 
 type Props = {
@@ -38,8 +40,9 @@ export function RelatedResourcesPanel({ toolId = 'lesson-plan', topic, lessonId,
   const rtl = isRTL ?? ctxRtl;
   const related = getRelatedToolIds(toolId);
 
-  const openTool = (id: HomeToolId) => {
+  const openTool = (id: HomeToolId, via: 'chip' | 'create-all' = 'chip') => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    trackEvent(RELATED_EVENTS.toolOpened, relatedToolOpenedProps(String(toolId), id, lessonId, via));
     const nav = relatedToolNav(id, topic, lang, lessonId);
     router.push({ pathname: nav.pathname as any, params: nav.params });
   };
@@ -47,7 +50,7 @@ export function RelatedResourcesPanel({ toolId = 'lesson-plan', topic, lessonId,
   const createAll = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     if (related.length === 0) return;
-    openTool(related[0]);
+    openTool(related[0], 'create-all');
   };
 
   return (
@@ -70,7 +73,7 @@ export function RelatedResourcesPanel({ toolId = 'lesson-plan', topic, lessonId,
             : t('relatedResourcesDone')}
         </Text>
       </View>
-      <LessonLibraryPicks lessonId={lessonId} isRTL={rtl} />
+      <LessonLibraryPicks lessonId={lessonId} fromToolId={String(toolId)} isRTL={rtl} />
       <Text
         style={[
           styles.hint,
@@ -134,8 +137,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     gap: 10,
   },
-  done: { fontSize: 15 },
-  hint: { fontSize: 15, lineHeight: 22, marginBottom: 2 },
+  done: { fontSize: TYPE.body },
+  hint: { fontSize: TYPE.body, lineHeight: 22, marginBottom: 2 },
   grid: { flexWrap: 'wrap', gap: 8 },
   chip: {
     paddingHorizontal: 12,

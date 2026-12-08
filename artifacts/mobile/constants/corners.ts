@@ -15,8 +15,8 @@
  * (#5C6675) on the chip, which fails before the primary does.
  */
 import type { GlyphId } from './glyphs.ts';
-export type CornerId = 'math' | 'english' | 'lab' | 'quran' | 'play' | 'arts';
-export type MotifId = 'grid' | 'bubbles' | 'hex' | 'stars' | 'confetti' | 'leaf' | 'staff';
+export type CornerId = 'math' | 'english' | 'lab' | 'quran' | 'play' | 'skills' | 'arts';
+export type MotifId = 'grid' | 'bubbles' | 'hex' | 'stars' | 'confetti' | 'leaf' | 'nodes' | 'staff';
 
 export type CornerTokens = {
   /** The band; white text on it. */
@@ -82,6 +82,13 @@ export const CORNERS: Record<CornerId, Corner> = {
     light: light('#BE185D', '#BE185D', '#FAEFF4', '#F6DFE8'),
     dark: dark('#9D174D', '#F9A8D4', '#331222', '#4A1A33'),
   },
+  // Spec: docs/superpowers/specs/2026-12-04-skills-corner-design.md — deep blue,
+  // apart from brand teal, from amber («now») and from the other corners' hues.
+  skills: {
+    id: 'skills', route: '/curriculum/skills', icon: 'bulb-outline', drawing: 'skills', motif: 'nodes', motifOpacity: 0.14, glyph: '؟',
+    light: light('#1E3A8A', '#1D4ED8', '#EFF4FC', '#E1EAFA'),
+    dark: dark('#1E3A8A', '#93C5FD', '#14244A', '#1E3366'),
+  },
   // The creative-arts subject's own catalog colour (#A21CAF), deepened for white text. The music room is its
   // first room (docs/superpowers/specs/2026-12-04-music-room-design.md); every pair is measured by cornerTheme.test.ts.
   arts: {
@@ -92,4 +99,4 @@ export const CORNERS: Record<CornerId, Corner> = {
 };
 
 /** Library tile order. Append, never insert (see CLAUDE.md on picker order). */
-export const CORNER_IDS = ['math', 'english', 'lab', 'quran', 'play', 'arts'] as const satisfies readonly CornerId[];
+export const CORNER_IDS = ['math', 'english', 'lab', 'quran', 'play', 'skills', 'arts'] as const satisfies readonly CornerId[];

@@ -12,6 +12,7 @@ import curriculumRouter from "./curriculum";
 import bankRouter from "./bank";
 import siteAskRouter from "./siteAsk";
 import rosterRouter from "./roster";
+import studentReportRouter from "./studentReport";
 import homeworkRouter from "./homework";
 import teachingPlansRouter from "./teachingPlans";
 import scheduleRouter from "./schedule";
@@ -104,6 +105,8 @@ router.use(bankRouter);
 // inside the router. Path-prefixed, never bare — it is a public router.
 router.use("/site/ask", siteAskRouter);
 router.use(rosterRouter);
+// The whole-student report: path-scoped routes under /classes, each with its own guards.
+router.use(studentReportRouter);
 // Teacher homework: /homework is guarded inside the router (path-scoped); the class read
 // carries its own guards on the route.
 router.use(homeworkRouter);

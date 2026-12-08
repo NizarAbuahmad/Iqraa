@@ -18,7 +18,7 @@ import assert from "node:assert/strict";
 
 import { activityPromptAr, activityPromptEn } from "../prompts.ts";
 
-const FORMATS = ["individual", "group", "discussion", "hands-on", "game", "debate", "role-play", "presentation"] as const;
+const FORMATS = ["individual", "group", "discussion", "hands-on", "game", "debate", "role-play", "presentation", "peer-teaching", "think-pair-share", "press-conference", "gallery-walk", "fishbowl", "numbered-heads", "reciprocal"] as const;
 
 const baseBody = {
   subject: "الرياضيات",
@@ -140,6 +140,55 @@ describe("each format's clause names what that format requires", () => {
     const en = activityPromptEn({ ...baseBody, activityType: "presentation" });
     for (const re of [/معايير عرض معلنة/, /محورًا مختلفًا/, /تدريبًا ثنائيًا/, /دوائر صغيرة/, /بطاقة إلقاء/]) assert.match(ar, re);
     for (const re of [/criteria announced before preparation/i, /different topic/i, /paired rehearsal/i, /small circles/i, /cue card/i]) assert.match(en, re);
+  });
+
+  it("peer-teaching demands two different cards, the learner holding the pen and a new proof question", () => {
+    const ar = activityPromptAr({ ...baseBody, activityType: "peer-teaching" });
+    const en = activityPromptEn({ ...baseBody, activityType: "peer-teaching" });
+    for (const re of [/تعليم أقران/, /مختلفة/, /القلم مع المتعلّم/, /سؤالًا \*\*جديدًا\*\*/, /ليس جيقسو/]) assert.match(ar, re);
+    for (const re of [/PEER TEACHING/, /different/, /learner holds the pen/, /\*\*new\*\* question/, /not a jigsaw/]) assert.match(en, re);
+  });
+
+  it("think-pair-share demands three rising cycles, writing before talking, a joint answer and drawn names — no vote", () => {
+    const ar = activityPromptAr({ ...baseBody, activityType: "think-pair-share" });
+    const en = activityPromptEn({ ...baseBody, activityType: "think-pair-share" });
+    for (const re of [/ثلاث دورات/, /قبل أي كلام/, /إجابة \*\*واحدة\*\*/, /يُسحب فيه اسم/, /ممنوع: الادعاء القابل للجدل والتصويت/]) assert.match(ar, re);
+    for (const re of [/THINK-PAIR-SHARE/, /three cycles/, /before anyone talks/, /\*\*one\*\* answer/, /drawn at random/, /Forbidden: a contestable claim and votes/]) assert.match(en, re);
+  });
+
+  it("press-conference demands two experts, a three-rung ladder with a follow-up from the answer, and a report the expert signs", () => {
+    const ar = activityPromptAr({ ...baseBody, activityType: "press-conference" });
+    const en = activityPromptEn({ ...baseBody, activityType: "press-conference" });
+    for (const re of [/مؤتمر صحفي/, /خبيران وثلاثة صحفيين/, /سؤال \*\*متابعة\*\*/, /ولا يقرأ بطاقته/, /يوقّعه الخبير/, /ممنوع: أن يلقي الخبير كلمة متصلة/]) assert.match(ar, re);
+    for (const re of [/PRESS CONFERENCE/, /two experts and three reporters/, /\*\*follow-up\*\*/, /does not read the card/, /the expert signs/, /Forbidden: the expert giving a continuous talk/]) assert.match(en, re);
+  });
+
+  it("gallery-walk demands a comment rule, a circled step, two rounds with a silent host, and a poster the pair changes", () => {
+    const ar = activityPromptAr({ ...baseBody, activityType: "gallery-walk" });
+    const en = activityPromptEn({ ...baseBody, activityType: "gallery-walk" });
+    for (const re of [/جولة معرض/, /«نجمة» لخطوة واضحة/, /دائرة حول الخطوة/, /مضيفًا/, /غيّرنا… لأنّ زميلنا سأل/, /ممنوع: أن يصحّح المعلم الملصقات/]) assert.match(ar, re);
+    for (const re of [/GALLERY WALK/, /a "star" for a clear step/, /circles the step they expect/, /host/, /We changed… because our classmate asked/, /Forbidden: the teacher correcting posters/]) assert.match(en, re);
+  });
+
+  it("fishbowl demands an empty chair, three tallied listening moves, a talking object, swapped circles and feedback with no verdict", () => {
+    const ar = activityPromptAr({ ...baseBody, activityType: "fishbowl" });
+    const en = activityPromptEn({ ...baseBody, activityType: "fishbowl" });
+    for (const re of [/حلقة حوض/, /كرسي فارغ/, /أداة الكلام/, /تتبادل الدائرتان المكانين/, /ما رأيته منك/, /ممنوع: ادعاء قابل للجدل والتصويت/]) assert.match(ar, re);
+    for (const re of [/FISHBOWL/, /empty chair/, /talking object/, /circles swapping places/, /what I saw you do/, /Forbidden: a contestable claim and votes/]) assert.match(en, re);
+  });
+
+  it("numbered heads demands numbered members, a random draw, a silent group, reasons after each step and no teacher-picked number", () => {
+    const ar = activityPromptAr({ ...baseBody, activityType: "numbered-heads" });
+    const en = activityPromptEn({ ...baseBody, activityType: "numbered-heads" });
+    for (const re of [/الرؤوس المرقمة/, /سيُسحب رقم عشوائيًا/, /السبب بعد كل خطوة/, /رقم مختلف عن الأول/, /ممنوع: أن يختار المعلم الرقم بنفسه/]) assert.match(ar, re);
+    for (const re of [/NUMBERED HEADS TOGETHER/, /drawn at random/, /the reason after each step/, /different number from the first/, /Forbidden: the teacher choosing the number/]) assert.match(en, re);
+  });
+
+  it("reciprocal demands four roles that all speak before anyone calculates, a prediction checked against the answer and a rotation", () => {
+    const ar = activityPromptAr({ ...baseBody, activityType: "reciprocal" });
+    const en = activityPromptEn({ ...baseBody, activityType: "reciprocal" });
+    for (const re of [/التدريس التبادلي/, /الملخِّص/, /المتنبِّئ/, /ولا يكتب قبل أن يتكلم الأربعة/, /ينتقل كل طالب إلى الدور التالي/, /ممنوع: أن يحسب أحد أو يكتب قبل/]) assert.match(ar, re);
+    for (const re of [/RECIPROCAL TEACHING/, /Summariser/, /Predictor/, /until all four have spoken/, /moves to the next role/, /Forbidden: calculating or writing before all four roles/]) assert.match(en, re);
   });
 
   it("warm-up forbids teaching the new content", () => {

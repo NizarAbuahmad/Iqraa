@@ -12,6 +12,7 @@ import { BarNotation } from './BarNotation';
 import { BeatDots } from './BeatDots';
 import { CalibrateView } from './CalibrateView';
 import { TapPad } from './TapPad';
+import { TYPE } from '@/constants/theme';
 
 /**
  * Hear the rhythm, then tap it back after a count-in. Taps are measured from the
@@ -113,7 +114,7 @@ export function RhythmEchoView({
 
   return (
     <View style={{ gap: 12 }}>
-      <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_700Bold', fontSize: 15, textAlign: 'center' }}>{t('musicEchoPrompt')}</Text>
+      <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.body, textAlign: 'center' }}>{t('musicEchoPrompt')}</Text>
       <BarNotation bar={activity.bar} sig={activity.sig} label={t('musicRhythmImage')} />
       <BeatDots beats={capturing ? beats * 2 : beats} active={beat} group={beats} />
       <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>

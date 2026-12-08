@@ -8,6 +8,7 @@ import { playEvents, stopClip } from '@/services/music/playClip';
 import { starsForAttempts, type Stars } from '@/services/music/taps';
 import { ActionButton } from './ActionButton';
 import { BarNotation } from './BarNotation';
+import { TYPE } from '@/constants/theme';
 
 /** Hear a bar, then pick which of the written bars it was. The order is shuffled on every open: the data keeps the answer wherever the author put it. */
 export function RhythmReadView({ activity, onDone }: { activity: RhythmReadActivity; onDone: (stars: Stars) => void }) {
@@ -68,7 +69,7 @@ export function RhythmReadView({ activity, onDone }: { activity: RhythmReadActiv
 
   return (
     <View style={{ gap: 12 }}>
-      <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_700Bold', fontSize: 15, textAlign: 'center' }}>{t('musicReadPrompt')}</Text>
+      <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.body, textAlign: 'center' }}>{t('musicReadPrompt')}</Text>
       <ActionButton label={t('musicListen')} disabled={pending} onPress={() => void listen()} />
       {noSound ? <Text style={{ color: colors.mutedForeground, textAlign: 'center' }}>{t('musicNoSound')}</Text> : null}
       <View style={{ gap: 8 }}>

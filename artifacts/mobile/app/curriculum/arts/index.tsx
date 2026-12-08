@@ -21,6 +21,7 @@ import { CornerFrame } from '@/components/corners/CornerFrame';
 import { CornerGrid } from '@/components/corners/CornerGrid';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { useSurface } from '@/components/ui/Surface';
+import { TYPE } from '@/constants/theme';
 
 const gradeNumber = (id: string) => Number(id.replace('grade-', ''));
 const GRADE_IDS = [...new Set(MUSIC_LESSONS.map(l => l.gradeId))].sort((a, b) => gradeNumber(a) - gradeNumber(b));
@@ -38,7 +39,7 @@ function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () 
       aria-selected={on}
       style={[styles.chip, { backgroundColor: on ? colors.primary : colors.muted }]}
     >
-      <Text style={{ color: on ? colors.primaryForeground : colors.foreground, fontFamily: 'ReadexPro_500Medium', fontSize: 13 }}>{label}</Text>
+      <Text style={{ color: on ? colors.primaryForeground : colors.foreground, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.caption }}>{label}</Text>
     </Pressable>
   );
 }
@@ -62,8 +63,8 @@ function LessonRow({ lesson, earned, possible }: { lesson: MusicLesson; earned: 
         <Ionicons name="musical-notes-outline" size={24} color={colors.primary} />
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_700Bold', fontSize: 15, textAlign: isRTL ? 'right' : 'left' }}>{title}</Text>
-        <Text style={{ color: colors.mutedForeground, fontSize: 11, marginTop: 2, textAlign: isRTL ? 'right' : 'left' }}>
+        <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.body, textAlign: isRTL ? 'right' : 'left' }}>{title}</Text>
+        <Text style={{ color: colors.mutedForeground, fontSize: TYPE.caption, marginTop: 2, textAlign: isRTL ? 'right' : 'left' }}>
           {t('musicLessonStars', earned, possible)}
         </Text>
       </View>
@@ -95,7 +96,7 @@ export default function MusicRoomScreen() {
           <Chip key={id} label={gradeName(id)} on={gradeId === id} onPress={() => setPicked(id)} />
         ))}
       </View>
-      <Text style={{ color: colors.mutedForeground, fontSize: 11, paddingHorizontal: 16, paddingTop: 8, textAlign: isRTL ? 'right' : 'left' }}>
+      <Text style={{ color: colors.mutedForeground, fontSize: TYPE.caption, paddingHorizontal: 16, paddingTop: 8, textAlign: isRTL ? 'right' : 'left' }}>
         {t('musicGradesNote')}
       </Text>
       <CornerGrid>

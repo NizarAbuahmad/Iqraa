@@ -146,7 +146,7 @@ describe("revisionClauseAr / revisionClauseEn", () => {
 
 describe("the clause is the ONLY difference a scope makes to a prompt", () => {
   const STYLES = ["direct", "inquiry", "collaborative"];
-  const FORMATS = ["individual", "group", "discussion", "hands-on", "game", "debate", "role-play", "presentation"];
+  const FORMATS = ["individual", "group", "discussion", "hands-on", "game", "debate", "role-play", "presentation", "peer-teaching", "think-pair-share", "press-conference", "gallery-walk", "fishbowl", "numbered-heads", "reciprocal"];
 
   it("lesson plan, every style, with and without the extras on the clause's line", () => {
     for (const [p, clause] of [[lessonPlanPromptAr, revisionClauseAr], [lessonPlanPromptEn, revisionClauseEn]] as const) {

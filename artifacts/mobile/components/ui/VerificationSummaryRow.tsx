@@ -14,6 +14,7 @@ import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
 import { verificationLines, type VerificationSummary } from '@/services/quizVerification';
 import { palette } from '@/constants/colors';
+import { TYPE } from '@/constants/theme';
 
 const PROVED = palette.success;
 
@@ -49,5 +50,5 @@ export function VerificationSummaryRow({ summary }: { summary: VerificationSumma
 const styles = StyleSheet.create({
   wrap: { gap: 8, marginTop: 4, marginBottom: 12 },
   row: { alignItems: 'center', gap: 8 },
-  text: { fontFamily: 'ReadexPro_600SemiBold', fontSize: 12, flex: 1 },
+  text: { fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption, flex: 1 },
 });

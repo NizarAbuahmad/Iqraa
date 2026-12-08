@@ -10,6 +10,7 @@ import { calibrationOffset } from '@/services/music/taps';
 import { ActionButton } from './ActionButton';
 import { BeatDots } from './BeatDots';
 import { TapPad } from './TapPad';
+import { TYPE } from '@/constants/theme';
 
 const CLICKS = 6;
 const TEMPO = 80;
@@ -61,7 +62,7 @@ export function CalibrateView({ onDone }: { onDone: (latencyMs: number) => void 
 
   return (
     <View style={{ gap: 12 }}>
-      <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_700Bold', fontSize: 17, textAlign: 'center' }}>{t('musicCalibrateTitle')}</Text>
+      <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.bodyLg, textAlign: 'center' }}>{t('musicCalibrateTitle')}</Text>
       <Text style={{ color: colors.mutedForeground, textAlign: 'center', lineHeight: 22 }}>{t('musicCalibrateBody')}</Text>
       <BeatDots beats={CLICKS} active={beat} />
       {state === 'running' ? (

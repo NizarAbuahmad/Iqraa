@@ -14,6 +14,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CONCEPTS, ICON, ICON_DISPLAY, type ConceptId } from '../../constants/icons.ts';
+import { IQRRA_ROLES } from '../../constants/iqrraTokens.ts';
 import { ALL_TOOLS, TAB_TOOLS } from '../toolCatalog.ts';
 import { PREP_ROWS } from '../lessonBoard.ts';
 import { contrast, readableOn } from '../readableColor.ts';
@@ -128,7 +129,7 @@ test('CIEDE2000 matches the published reference pairs', () => {
 
 // The Tools tab's own concepts: the ones a teacher sees side by side as a grid of tiles.
 const TAB_CONCEPTS = [...new Set(TAB_TOOLS.map(t => CONCEPT_OF_TOOL[t.id] ?? t.id))] as ConceptId[];
-const DARK_CARD = '#111F36'; // palette.card in dark mode
+const DARK_CARD = IQRRA_ROLES.dark.surfaceLow; // palette.card in dark mode (iqrraPalette maps card ← surfaceLow)
 
 // ΔE2000 ≥ 8 on the light card and again after `readableOn` has lifted each colour for the dark card. 10 would be
 // the target, but the prep board's own hues (lesson-plan #4338CA, quiz #7C3AED) are 9.4 apart (8.5 on dark) and
@@ -255,7 +256,7 @@ test('every allow-listed emoji file still holds one (so the list cannot rot)', (
 // ---------------------------------------------------------------- glyphs on the card
 
 // A concept colour is picked to carry white text, which is the opposite surface from the dark card: a raw `#4338CA`
-// glyph is 2.0:1 on `#111F36`. Every screen that draws a tool's glyph lifts it with readableOn(…, colors.card, 3).
+// glyph is about 2:1 on the dark card. Every screen that draws a tool's glyph lifts it with readableOn(…, colors.card, 3).
 const TOOL_GLYPH_FILES = [
   'app/(tabs)/ai-tools.tsx',
   'app/(tabs)/index.tsx',
@@ -342,10 +343,11 @@ test('a material that is a teaching concept takes icon and colour from CONCEPTS'
   assert.equal(MATERIAL_ICON.activity, CONCEPTS.activity.icon);
 });
 
-test('the material tables hold no colour literal but the dark card', () => {
-  assert.deepEqual(hexLiterals(read('constants/materialKindData.ts')).sort(), ['#111F36']);
+test('the material tables hold no colour literal; the dark card is read from the tokens', () => {
+  assert.deepEqual(hexLiterals(read('constants/materialKindData.ts')), [], 'the dark card used to be typed here and went stale when the palette moved');
   assert.deepEqual(hexLiterals(read('constants/materialKind.ts')), [], 'materialKind.ts re-exports the data; it holds no colour');
-  assert.match(read('constants/colors.ts'), /card:\s*'#111F36'/, 'palette.card in dark mode moved: update DARK_CARD in materialKindData.ts');
+  // colors.ts must build the dark palette from the tokens, or DARK_CARD (the tokens' surface-low) is not palette.card.
+  assert.match(read('constants/colors.ts'), /dark:\s*iqrraPalette\('dark'/, 'palette.card in dark mode no longer comes from iqrraPalette');
   assert.equal(MATERIAL_DARK_CARD, DARK_CARD);
 });
 

@@ -1,9 +1,10 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { allPremade } from '@workspace/curriculum/premade';
+import { usePremadeReady, premadeOrEmpty } from '@/services/usePremadeReady';
 import { ICON } from '@/constants/icons';
 import { RADIUS, SPACE, TYPE } from '@/constants/theme';
 import { RESOURCE_KIND_ICON, RESOURCE_KIND_LABEL } from '@/constants/resourceKind';
@@ -15,7 +16,14 @@ import { IconTile } from '@/components/ui/IconTile';
 import { listLibraryChecked, type LibraryItem } from '@/services/libraryApi';
 import { buildResourceCatalog, shelfOf, type ResourceItem } from '@/services/resourceCatalog';
 import { resolveLessonPrepContext } from '@/services/lessonPrep';
-import { lessonLibraryPicks, libraryLessonParams } from '@/services/relatedMaterials';
+import {
+  RELATED_EVENTS,
+  lessonLibraryPicks,
+  libraryLessonParams,
+  libraryOpenedProps,
+  libraryShownProps,
+} from '@/services/relatedMaterials';
+import { trackEvent } from '@/services/analytics';
 import { openExternal } from '@/services/externalLinks';
 import { printPremadeSheet } from '@/services/openResource';
 
@@ -29,7 +37,16 @@ import { printPremadeSheet } from '@/services/openResource';
  * load fails: this is a suggestion, and an empty or broken box under a
  * finished worksheet would only be in the way.
  */
-export function LessonLibraryPicks({ lessonId, isRTL }: { lessonId?: string | null; isRTL: boolean }) {
+export function LessonLibraryPicks({
+  lessonId,
+  fromToolId,
+  isRTL,
+}: {
+  lessonId?: string | null;
+  /** The tool whose result this sits under — for the analytics events only. */
+  fromToolId: string;
+  isRTL: boolean;
+}) {
   const colors = useColors();
   const { t, lang } = useLanguage();
   const { user } = useAuth();
@@ -50,15 +67,26 @@ export function LessonLibraryPicks({ lessonId, isRTL }: { lessonId?: string | nu
     return () => { live = false; };
   }, [gradeId]);
 
+  const premadeReady = usePremadeReady();
   const picks = useMemo(() => {
     if (!gradeId || !lessonId) return { shown: [] as ResourceItem[], total: 0 };
     const catalog = buildResourceCatalog({
       uploaded: uploaded?.gradeId === gradeId ? uploaded.rows : [],
-      premade: allPremade().filter(sheet => sheet.gradeId === gradeId),
+      premade: premadeOrEmpty(premadeReady, allPremade).filter(sheet => sheet.gradeId === gradeId),
       qr: [],
     });
     return lessonLibraryPicks(catalog, lessonId);
-  }, [gradeId, lessonId, uploaded]);
+  }, [gradeId, lessonId, uploaded, premadeReady]);
+
+  // Once per lesson drawn, and only once its uploads have loaded: an early
+  // event on the sheets alone would undercount `shown` for that lesson.
+  const reported = useRef<string | null>(null);
+  const loaded = uploaded?.gradeId === gradeId && premadeReady;
+  useEffect(() => {
+    if (!lessonId || !loaded || picks.shown.length === 0 || reported.current === lessonId) return;
+    reported.current = lessonId;
+    trackEvent(RELATED_EVENTS.libraryShown, libraryShownProps(fromToolId, lessonId, picks));
+  }, [lessonId, loaded, picks, fromToolId]);
 
   if (!gradeId || !lessonId || picks.shown.length === 0) return null;
 
@@ -66,8 +94,9 @@ export function LessonLibraryPicks({ lessonId, isRTL }: { lessonId?: string | nu
   const align = isRTL ? 'right' : 'left';
   const canViewSheet = isTeacherRole(user?.role);
 
-  const openItem = (item: ResourceItem) => {
+  const openItem = (item: ResourceItem, position: number) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    trackEvent(RELATED_EVENTS.libraryOpened, libraryOpenedProps(fromToolId, lessonId, item, position));
     const title = isAr ? item.titleAr : item.titleEn;
     if (item.url) void openExternal(item.url);
     else if (item.actions.includes('print')) {
@@ -79,6 +108,7 @@ export function LessonLibraryPicks({ lessonId, isRTL }: { lessonId?: string | nu
 
   const openLibrary = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    trackEvent(RELATED_EVENTS.libraryViewAll, { fromToolId, lessonId, total: picks.total });
     router.push({ pathname: '/curriculum/resources' as never, params: libraryLessonParams(lessonId, gradeId) });
   };
 
@@ -90,13 +120,13 @@ export function LessonLibraryPicks({ lessonId, isRTL }: { lessonId?: string | nu
           {t('lessonLibraryTitle')}
         </Text>
       </View>
-      {picks.shown.map(item => {
+      {picks.shown.map((item, index) => {
         const shelf = shelfOf(item);
         const tint = shelf ? SHELF_COLOR[shelf] : colors.primary;
         return (
           <Pressable
             key={item.key}
-            onPress={() => openItem(item)}
+            onPress={() => openItem(item, index + 1)}
             accessibilityRole="button"
             accessibilityLabel={`${t(RESOURCE_KIND_LABEL[item.kind])} — ${isAr ? item.titleAr : item.titleEn}`}
             style={({ pressed }) => [
@@ -141,7 +171,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   rowTitle: { fontSize: TYPE.label, fontFamily: 'ReadexPro_500Medium' },
-  rowKind: { fontSize: TYPE.micro, fontFamily: 'Almarai_400Regular', marginTop: SPACE.xxs },
+  rowKind: { fontSize: TYPE.dense, fontFamily: 'Almarai_400Regular', marginTop: SPACE.xxs },
   all: { alignItems: 'center', justifyContent: 'center', minHeight: 44, paddingVertical: SPACE.xs },
   allText: { fontSize: TYPE.label, fontFamily: 'ReadexPro_600SemiBold' },
 });

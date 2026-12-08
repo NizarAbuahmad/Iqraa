@@ -9,6 +9,7 @@ import { playEvents, stopClip } from '@/services/music/playClip';
 import { starsForAttempts, type Stars } from '@/services/music/taps';
 import { ActionButton } from './ActionButton';
 import { BeatDots } from './BeatDots';
+import { TYPE } from '@/constants/theme';
 
 const CHOICES = [2, 3, 4] as const;
 /** The same row for every meter, so it says nothing about the answer. */
@@ -70,7 +71,7 @@ export function MeterIdView({ activity, onDone }: { activity: MeterIdActivity; o
 
   return (
     <View style={{ gap: 12 }}>
-      <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_700Bold', fontSize: 15, textAlign: 'center' }}>{t('musicMeterPrompt')}</Text>
+      <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.body, textAlign: 'center' }}>{t('musicMeterPrompt')}</Text>
       {/* Until the first listen the dots are a neutral twelve: their count and grouping would give the answer away. */}
       {heard ? <BeatDots beats={activity.beats * 2} active={beat} group={activity.beats} /> : <BeatDots beats={NEUTRAL_DOTS} active={-1} neutral />}
       <ActionButton label={t('musicListen')} disabled={pending} onPress={() => void listen()} />

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, Text } from 'react-native';
 import { useColors } from '@/hooks/useColors';
+import { TYPE } from '@/constants/theme';
 
 /** The room's one button: a 44-point target in the corner's colour, filled or outlined. */
 export function ActionButton({ label, onPress, outline, disabled }: { label: string; onPress: () => void; outline?: boolean; disabled?: boolean }) {
@@ -23,7 +24,7 @@ export function ActionButton({ label, onPress, outline, disabled }: { label: str
         opacity: disabled ? 0.45 : 1,
       }}
     >
-      <Text style={{ color: outline ? colors.primary : colors.primaryForeground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>{label}</Text>
+      <Text style={{ color: outline ? colors.primary : colors.primaryForeground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>{label}</Text>
     </Pressable>
   );
 }

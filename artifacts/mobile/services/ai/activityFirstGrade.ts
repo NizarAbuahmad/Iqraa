@@ -460,6 +460,207 @@ function oneLesson(id: ActivityBlueprintId, ctx: FirstGradeActivityContext): Act
           ? 'أسجّل في قائمة الصف من وقف وتكلّم بصوت مسموع، ومن قال جملة صحيحة عن شيء من الدرس.'
           : 'I note on the class list who stood and spoke audibly, and who said a correct sentence about something from the lesson.',
       };
+    // Peer teaching (2026-12-04) at this age: a picture card instead of a
+    // written one, and the proof is the partner showing ME, not a check sheet.
+    case 'peer-teaching':
+      return {
+        titleSuffix: ar ? 'المعلّم الصغير' : 'Little teacher',
+        groupSize: ar ? 'ثنائيات، يتبادل الطفلان دور المعلّم' : 'Pairs; the two children take turns being the teacher',
+        objective: ar ? `أن يُري الطفل زميله شيئًا من «${t}» حتى يفعله الزميل بنفسه` : `Each child shows a partner something from “${t}” until the partner can do it themselves`,
+        materials: [...materials, ar ? 'بطاقتان مصوّرتان لكل ثنائي (نجمة وقمر)، على كل منهما شيء من الدرس' : 'Two picture cards per pair (a star and a moon), each showing something from the lesson'],
+        steps: mk(ar ? [
+          ['أعلّمكم أولًا', `${c.show.ar}\nثم سأُري الصف كيف يكون المعلّم الصغير: أشير وأسأل، ولا أفعل الشيء عن الطفل.`],
+          ['معلّم النجمة', 'يأخذ طفل في كل ثنائي بطاقة النجمة، ويُري زميله ما عليها ويقول له كلمتها، ثم يقول «جرّب أنت». يفعلها الزميل بيده، والمعلّم الصغير يشير ويساعد بالكلام فقط.'],
+          ['معلّم القمر', 'عند صفّارتي يتبادلان: يأخذ الطفل الآخر بطاقة القمر ويعلّم زميله بالطريقة نفسها.'],
+          ['أرني ما تعلّمت', 'أمرّ على الثنائيات وأطلب من كل طفل أن يُريني ما علّمه إياه زميله، وحده. ثم يقف ثنائيان أمام الصف، ونصفّق للمعلّم الصغير الذي نجح زميله.'],
+        ] : [
+          ['I teach you first', `${c.show.en}\nThen I will show the class what a little teacher does: I point and ask, and I do not do it for the child.`],
+          ['The star teacher', 'In each pair one child takes the star card, shows their partner what is on it and says its word, then says “You try.” The partner does it with their own hands; the little teacher only points and helps with words.'],
+          ['The moon teacher', 'At my whistle they swap: the other child takes the moon card and teaches their partner the same way.'],
+          ['Show me what you learned', 'I visit the pairs and ask each child to show me, alone, what their partner taught them. Then two pairs stand in front of the class, and we clap for the little teacher whose partner did it.'],
+        ], [3, 4, 4, 3]),
+        teacherTips: [tip(0), ar ? 'أذكّر المعلّم الصغير بقاعدة واحدة: «أشِر ولا تفعلها عنه».' : 'I remind the little teacher of one rule: “point, don’t do it for them”.'],
+        differentiation: ar
+          ? 'دعم: أعطي الطفل المتردّد البطاقة الأسهل، وأقف بجانبه في دوره معلّمًا. تحدٍّ: يعلّم الطفل المتمكّن زميله شيئين بدل شيء واحد.'
+          : 'Support: I give a hesitant child the easier card and stand next to them while they teach. Challenge: a confident child teaches their partner two things instead of one.',
+        assessment: ar
+          ? 'أسجّل في قائمة الصف من فعل الشيء وحده بعد أن علّمه زميله، ومن علّم بالإشارة والكلام دون أن يفعله عن زميله.'
+          : 'I note on the class list who could do it alone after their partner taught them, and who taught by pointing and talking without doing it for their partner.',
+      };
+    // Think-pair-share (2026-12-04) at this age: thinking is silent with a
+    // signal, not written; the pair whispers; a drawn name says it aloud.
+    case 'think-pair-share':
+      return {
+        titleSuffix: ar ? 'فكّر – همس – قل' : 'Think, whisper, say',
+        groupSize: ar ? 'ثنائيات متجاورة، والمشاركة أمام الصف' : 'Pairs side by side, sharing with the class',
+        objective: ar ? `أن يفكّر الطفل وحده في سؤال عن «${t}» ثم يهمس بإجابته لزميله ثم يقولها للصف` : `Each child thinks alone about a question on “${t}”, whispers the answer to a partner, then says it to the class`,
+        materials: [...materials, ar ? 'أعواد بأسماء الأطفال، وصورة لكل سؤال' : 'Name sticks, and a picture for each question'],
+        steps: mk(ar ? [
+          ['أُريكم كيف', `${c.show.ar}\nثم سأُري الأطفال الإشارات: إصبع على الذقن «أفكّر»، وإبهام مرفوع «وجدت الإجابة».`],
+          ['السؤال الأول', 'أعرض صورة وأسأل سؤالًا واحدًا عنها. يفكّر كل طفل بصمت وإصبعه على ذقنه حتى يرفع إبهامه، ثم يهمس بإجابته في أذن زميله، ويهمس زميله بإجابته. أسحب عودين، ويقول صاحب كل اسم إجابته للصف.'],
+          ['السؤال الثاني', 'أعيد الخطوات نفسها بسؤال يبدأ بـ«لماذا؟»: يفكّر، يهمس، ثم يقول الطفل المسحوب اسمه «لأنّ…»، ونصفّق للإجابة.'],
+          ['من غيّر إجابته؟', 'أسأل: «من سمع من زميله شيئًا جعله يغيّر إجابته؟» ويقول طفلان ما سمعاه، وأعيد الإجابة الصحيحة بجملة يردّدها الصف.'],
+        ] : [
+          ['I show you how', `${c.show.en}\nThen I will show the children the signals: a finger on the chin for “I’m thinking”, and a thumb up for “I’ve got it”.`],
+          ['Question one', 'I show a picture and ask one question about it. Each child thinks silently, finger on chin, until they put a thumb up, then whispers the answer in their partner’s ear, and the partner whispers theirs. I draw two sticks, and each named child says their answer to the class.'],
+          ['Question two', 'I repeat the same steps with a question starting “Why?”: think, whisper, then the named child says “Because…”, and we clap for the answer.'],
+          ['Who changed their answer?', 'I ask: “Who heard something from their partner that changed their answer?” Two children say what they heard, and I repeat the right answer in a sentence the class repeats.'],
+        ], [2, 4, 4, 2]),
+        teacherTips: [tip(1), ar ? 'أنتظر حتى ترتفع أكثر الإبهامات قبل «همس»، ولا أقبل الإجابة بصوت عالٍ في وقت التفكير.' : 'I wait until most thumbs are up before “whisper”, and I do not accept answers called out during thinking time.'],
+        differentiation: ar
+          ? 'دعم: أُري الطفل المتردّد صورتين ليختار الإجابة منهما. تحدٍّ: يقول الطفل المتمكّن إجابة زميله ثم إجابته هو.'
+          : 'Support: I show a hesitant child two pictures to choose the answer from. Challenge: a confident child says their partner’s answer and then their own.',
+        assessment: ar
+          ? 'أسجّل في قائمة الصف من أجاب حين سُحب اسمه، ومن قال سببًا يبدأ بـ«لأنّ».'
+          : 'I note on the class list who answered when their name was drawn, and who gave a reason starting “because”.',
+      };
+    // Press conference (2026-12-05) at this age: the guest is an object the
+    // class asks about, one spoken question at a time; nothing is written.
+    case 'press-conference':
+      return {
+        titleSuffix: ar ? 'ضيف الصف' : 'Guest of the class',
+        groupSize: ar ? 'الصف كله في حلقة، ثم ثنائيات' : 'The whole class in a circle, then pairs',
+        objective: ar ? `أن يسأل الطفل سؤالًا عن «${t}» ويستمع للجواب ثم يسأل سؤالًا ثانيًا عنه` : `Each child asks a question about “${t}”, listens to the answer, then asks a second question about it`,
+        materials: [...materials, ar ? 'صورة أو شيء من الدرس يكون «الضيف»، ولعبة صغيرة تُمرَّر مثل الميكروفون' : 'A picture or object from the lesson to be the “guest”, and a small toy passed round as a microphone'],
+        steps: mk(ar ? [
+          ['أُقدّم لكم الضيف', `${c.show.ar}\nثم أُري الصف الضيف وأقول: «هذا ضيفنا. سنسأله ونستمع لجوابه». أُري كيف نسأل: «ماذا…؟» «أين…؟» «لماذا…؟».`],
+          ['نسأل الضيف', 'أُمرّر «الميكروفون» وأجيب أنا باسم الضيف بجملة قصيرة. يسأل كل طفل سؤالًا واحدًا يبدأ بـ«ماذا» أو «أين» أو «لماذا»، ويستمع الجميع لجوابي.'],
+          ['سؤال ثانٍ من الجواب', 'أقول: «الضيف قال…». ثم أسأل: «ما الذي تريدون أن تعرفوه بعد؟» فيسأل طفلان سؤالًا يبدأ من الجواب: «وهل…؟».'],
+          ['أنا الضيف والصحفي', 'في ثنائيات، يرفع أحد الطفلين الصورة ويكون الضيف، ويسأله الآخر سؤالًا ثم سؤالًا ثانيًا من جوابه، ثم يتبادلان. أمرّ عليهم وأصفّق لمن سأل سؤالًا من الجواب.'],
+        ] : [
+          ['I introduce the guest', `${c.show.en}\nThen I show the class the guest and say: “This is our guest. We will ask it questions and listen to its answers.” I show how we ask: “What…?” “Where…?” “Why…?”.`],
+          ['We ask the guest', 'I pass the “microphone” and answer for the guest in one short sentence. Each child asks one question starting “what”, “where” or “why”, and everyone listens to my answer.'],
+          ['A second question from the answer', 'I say: “The guest said…”. Then I ask: “What else do you want to know?” and two children ask a question that starts from the answer: “And does…?”.'],
+          ['I am the guest, you are the reporter', 'In pairs, one child holds up the picture and is the guest, and the other asks one question and then a second one from the answer, then they swap. I visit them and clap for a child who asked a question from the answer.'],
+        ], [3, 4, 3, 4]),
+        teacherTips: [tip(1), ar ? 'أكرّر جواب الضيف بصوت واضح قبل السؤال الثاني؛ فالطفل لا يبني سؤالًا على جواب لم يسمعه.' : 'I repeat the guest’s answer clearly before the second question; a child cannot build a question on an answer they did not hear.'],
+        differentiation: ar
+          ? 'دعم: أبدأ الجملة للطفل المتردّد («ماذا يأكل…؟»)، ويكملها هو. تحدٍّ: يسأل الطفل المتمكّن ثلاثة أسئلة، وكل سؤال يبدأ من الجواب السابق.'
+          : 'Support: I start the sentence for a hesitant child (“What does… eat?”) and they finish it. Challenge: a confident child asks three questions, each starting from the previous answer.',
+        assessment: ar
+          ? 'أسجّل في قائمة الصف من سأل سؤالًا يبدأ بـ«ماذا» أو «أين» أو «لماذا»، ومن سأل سؤالًا ثانيًا بدأ من الجواب.'
+          : 'I note on the class list who asked a question starting “what”, “where” or “why”, and who asked a second question that started from the answer.',
+      };
+    // Gallery walk (2026-12-06) at this age: big pictures on the walls, a walk in
+    // pairs, one spoken «I like…» and one «I wonder…» at each; nothing is written.
+    case 'gallery-walk':
+      return {
+        titleSuffix: ar ? 'جولة الصور' : 'Picture walk',
+        groupSize: ar ? 'ثنائيات تتجوّل بين الصور' : 'Pairs walking between pictures',
+        objective: ar ? `أن يقول الطفل ما يعجبه في صورة عن «${t}» وما يتساءل عنه، ويستمع لزميله` : `Each child says what they like in a picture about “${t}” and what they wonder about it, and listens to their partner`,
+        materials: [...materials, ar ? 'ثلاث صور كبيرة من الدرس معلّقة في زوايا الغرفة، وملصقات دائرية' : 'Three large pictures from the lesson on the walls in different corners, and round stickers'],
+        steps: mk(ar ? [
+          ['الصور على الجدران', `${c.show.ar}
+ثم أعلّق الصور وأقول: «سنمشي معًا ونزور كل صورة». أُري كيف نقول: «يعجبني…» و«أتساءل…».`],
+          ['نمشي في ثنائيات', 'عند إشارتي «ننتقل» يمشي كل ثنائي إلى صورة. يشير الطفل الأول إلى ما يعجبه ويقول «يعجبني…»، ويقول الثاني «أتساءل…» عن شيء في الصورة. يضع كل منهما ملصقًا دائريًا على الجزء الذي تحدّث عنه.'],
+          ['ننتقل مرة ثانية', 'أقول «ننتقل» فيذهب كل ثنائي إلى صورة أخرى ويتبادل الطفلان الجملتين، ثم أمرّ عليهم وأردّد جملة جميلة سمعتها بصوت عالٍ.'],
+          ['نعود إلى الحلقة', 'نعود إلى الحلقة، ويقول ثلاثة أطفال أو أربعة: «سألتُ… وقال لي زميلي…». أختار سؤالًا تساءل عنه الأطفال وأجيب عنه أمامهم.'],
+        ] : [
+          ['Pictures on the walls', `${c.show.en}
+Then I hang the pictures and say: “We will walk together and visit each picture.” I show how we say: “I like…” and “I wonder…”.`],
+          ['We walk in pairs', 'When I say “let us move”, each pair walks to a picture. The first child points to what they like and says “I like…”, and the second says “I wonder…” about something in the picture. Each puts a round sticker on the part they talked about.'],
+          ['We move again', 'I say “let us move” and each pair goes to a different picture and the two children swap sentences; I visit them and say aloud a lovely sentence I heard.'],
+          ['Back in the circle', 'We return to the circle, and three or four children say: “I wondered… and my partner told me…”. I choose a question the children wondered about and answer it in front of them.'],
+        ], [3, 4, 3, 4]),
+        teacherTips: [tip(1), ar ? 'أضع الصور على ارتفاع نظر الطفل، وأبعدها عن بعضها حتى لا يتزاحم الأطفال عند صورة واحدة.' : 'I hang the pictures at a child’s eye level and far apart, so the children do not crowd at one picture.'],
+        differentiation: ar
+          ? 'دعم: أبدأ الجملة للطفل المتردّد («يعجبني اللون…») وهو يكملها. تحدٍّ: يزور الطفل المتمكّن صورة ثالثة ويقول جملتين عن صورة زميله.'
+          : 'Support: I start the sentence for a hesitant child (“I like the colour…”) and they finish it. Challenge: a confident child visits a third picture and says two sentences about a classmate’s picture.',
+        assessment: ar
+          ? 'أسجّل في قائمة الصف من قال «يعجبني…» عن جزء محدّد من الصورة، ومن سأل سؤالًا عن شيء في الصورة.'
+          : 'I note on the class list who said “I like…” about a specific part of the picture, and who asked a question about something in it.',
+      };
+    // Fishbowl (2026-12-06) at this age: a few children talk about a picture in
+    // the middle with a talking object, the rest watch and listen; nothing is
+    // written and nobody tallies.
+    case 'fishbowl':
+      return {
+        titleSuffix: ar ? 'حلقة الاستماع' : 'Listening circle',
+        groupSize: ar ? 'حلقة صغيرة في الوسط وحلقة كبيرة حولها' : 'A small circle in the middle and a big circle around it',
+        objective: ar ? `أن يتحدّث الطفل عن «${t}» وهو يمسك أداة الكلام، وأن يستمع لزميله ثم يقول «سمعتُ زميلي يقول…»` : `Each child talks about “${t}” while holding the talking object, and listens to a classmate and then says “I heard my friend say…”`,
+        materials: [...materials, ar ? 'صورة كبيرة من الدرس، ولعبة صغيرة «أداة الكلام»، وإشارة «أذن الاستماع» من الورق' : 'A large picture from the lesson, a small toy as the talking object, and a paper “listening ear” sign'],
+        steps: mk(ar ? [
+          ['حلقتان وأداة الكلام', `${c.show.ar}
+ثم أجلس أربعة أطفال في حلقة صغيرة في الوسط والباقين حولهم، وأُري الصورة وأقول: «من يمسك اللعبة يتكلم، ومن لا يمسكها يستمع بأذنه».`],
+          ['الحلقة الصغيرة تتحدّث', 'أُمرّر اللعبة في الحلقة الصغيرة، فيقول كل طفل جملة واحدة عما يراه في الصورة. يستمع الأطفال حولهم برفع «أذن الاستماع»، وأردّد كل جملة بصوت عالٍ.'],
+          ['سمعتُ زميلي يقول', 'أختار طفلًا من الحلقة الكبيرة لكل طفل في الوسط، فيقول: «سمعتُ زميلي يقول…» ثم يكرّر جملته. يصفّق الجميع لمن سمع جملة زميله كما قيلت.'],
+          ['نتبادل الأماكن', 'يجلس الأطفال الذين كانوا حولنا في الوسط، ويتبادلون الأدوار مع صورة أخرى ولعبة مرة ثانية.'],
+        ] : [
+          ['Two circles and the talking object', `${c.show.en}
+Then I sit four children in a small circle in the middle and the rest around them, and show the picture and say: “Whoever holds the toy talks, and whoever does not hold it listens with their ears.”`],
+          ['The small circle talks', 'I pass the toy round the small circle and each child says one sentence about what they see in the picture. The children around hold up the “listening ear” sign, and I repeat each sentence aloud.'],
+          ['I heard my friend say', 'I choose a child from the big circle for each child in the middle, and they say: “I heard my friend say…” and repeat the sentence. Everyone claps for a child who heard a friend’s sentence as it was said.'],
+          ['We swap places', 'The children who were around us sit in the middle, and swap roles with another picture and the toy once more.'],
+        ], [3, 4, 4, 3]),
+        teacherTips: [tip(1), ar ? 'أُبقي الجملة الواحدة قصيرة؛ فالطفل الصغير لا يكرّر ما سمعه إن طالت الجملة.' : 'I keep each sentence short; a young child cannot repeat what they heard if the sentence is long.'],
+        differentiation: ar
+          ? 'دعم: أبدأ الجملة للطفل المتردّد («أرى في الصورة…») وهو يكملها. تحدٍّ: يكرّر الطفل المتمكّن جملتين لزميلين مختلفين بالترتيب.'
+          : 'Support: I start the sentence for a hesitant child (“I see in the picture…”) and they finish it. Challenge: a confident child repeats two sentences from two different friends in order.',
+        assessment: ar
+          ? 'أسجّل في قائمة الصف من تكلّم جملة واضحة حين أمسك اللعبة، ومن كرّر جملة زميله كما قيلت.'
+          : 'I note on the class list who spoke a clear sentence when holding the toy, and who repeated a friend’s sentence as it was said.',
+      };
+    // Numbered heads together (2026-12-06) at this age: three children round one
+    // picture each hold a number; the group whispers one sentence, then the
+    // teacher draws a number and that child says the group's sentence aloud.
+    // Nothing is written and nobody is scored.
+    case 'numbered-heads':
+      return {
+        titleSuffix: ar ? 'من يحمل الرقم؟' : 'Who has the number?',
+        groupSize: ar ? 'مجموعات من ثلاثة أطفال، لكل طفل رقم من 1 إلى 3' : 'Groups of three children, each with a number from 1 to 3',
+        objective: ar ? `أن يقول الطفل جملة عن «${t}» مع مجموعته، وأن يقولها وحده حين يُنادى رقمه` : `Each child says a sentence about “${t}” with their group, and says it alone when their number is called`,
+        materials: [...materials, ar ? 'صورة من الدرس لكل مجموعة، وبطاقات أرقام من 1 إلى 3 في كيس، وبطاقة رقم لكل طفل' : 'A picture from the lesson for each group, number cards 1 to 3 in a bag, and a number card for each child'],
+        steps: mk(ar ? [
+          ['الأرقام', `${c.show.ar}
+ثم أجلس الأطفال في مجموعات من ثلاثة حول صورة، وأعطي كل طفل بطاقة رقمه، وأقول: «سأسحب رقمًا من الكيس، ومن يحمل هذا الرقم يقول جملتنا للصف».`],
+          ['نهمس معًا', 'تهمس كل مجموعة بجملة واحدة عما ترى في الصورة، ويقولها الأطفال الثلاثة معًا بصوت منخفض مرتين حتى يحفظها كل واحد منهم. أمرّ بين المجموعات وأردّد الجملة معهم.'],
+          ['من يحمل الرقم؟', 'أسحب رقمًا من الكيس وأقول: «الرقم …». يقف صاحب هذا الرقم في كل مجموعة، ويقول جملة مجموعته بصوت عالٍ. يصفّق الجميع، وتبتسم مجموعته ولا أقول لأي طفل إنه أخطأ.'],
+          ['نختار صورة أخرى', 'أعطي كل مجموعة صورة جديدة، ونكرّر مع رقم جديد غير الرقم الأول.'],
+        ] : [
+          ['The numbers', `${c.show.en}
+Then I sit the children in groups of three round a picture, give each child their number card, and say: “I will draw a number from the bag, and whoever has that number says our sentence to the class.”`],
+          ['We whisper together', 'Each group whispers one sentence about what they see in the picture, and the three children say it together quietly twice so that each of them remembers it. I walk between the groups and say the sentence with them.'],
+          ['Who has the number?', 'I draw a number from the bag and say: “Number …”. The child with that number stands in every group and says their group’s sentence aloud. Everyone claps, their group smiles, and I never tell a child they got it wrong.'],
+          ['Another picture', 'I give each group a new picture, and we repeat with a new number different from the first.'],
+        ], [3, 4, 4, 3]),
+        teacherTips: [tip(1), ar ? 'أسحب الرقم دون أن أنظر؛ فلا يعرف الأطفال من سيُنادى، فيحرص كل طفل على أن يحفظ الجملة.' : 'I draw the number without looking, so the children cannot tell who will be called, and each makes sure to remember the sentence.'],
+        differentiation: ar
+          ? 'دعم: أبدأ الجملة للطفل المتردّد («أرى في الصورة…») وهو يكملها. تحدٍّ: يقول الطفل المتمكّن جملة مجموعته ثم جملة أخرى من عنده.'
+          : 'Support: I start the sentence for a hesitant child (“I see in the picture…”) and they finish it. Challenge: a confident child says the group’s sentence and then another of their own.',
+        assessment: ar
+          ? 'أسجّل في قائمة الصف من قال جملة مجموعته كاملة حين نُودي رقمه، ومن احتاج أن أبدأ له الجملة.'
+          : 'I note on the class list who said their group’s whole sentence when their number was called, and who needed me to start it for them.',
+      };
+    // Reciprocal teaching (2026-12-08) at this age: three children round a
+    // picture each hold a role card (eye, question mark, arrow) and say one
+    // thing each, in turn; the roles move one place. Nothing is written.
+    case 'reciprocal':
+      return {
+        titleSuffix: ar ? 'أرى وأسأل وأتوقّع' : 'I see, I ask, I guess',
+        groupSize: ar ? 'مجموعات من ثلاثة أطفال، لكل طفل بطاقة' : 'Groups of three children, each with a card',
+        objective: ar ? `أن يقول الطفل عن صورة في «${t}» ما يراه، وسؤالًا واحدًا، وما يظنّ أنه سيحدث بعد ذلك` : `Each child says what they see in a picture about “${t}”, one question, and what they think will happen next`,
+        materials: [...materials, ar ? 'صورة من الدرس لكل مجموعة، وثلاث بطاقات: «عين» و«علامة سؤال» و«سهم»' : 'A picture from the lesson for each group, and three cards: an “eye”, a “question mark” and an “arrow”'],
+        steps: mk(ar ? [
+          ['ثلاث بطاقات', `${c.show.ar}
+ثم أجلس الأطفال في مجموعات من ثلاثة حول صورة، وأعطي كل طفل بطاقة، وأقول: «العين تقول ما ترى، وعلامة السؤال تسأل سؤالًا، والسهم يقول ما سيحدث بعد ذلك».`],
+          ['كلٌّ بدوره', 'يقول الطفل صاحب «العين» جملة عمّا يراه في الصورة، ثم يسأل صاحب «علامة السؤال» سؤالًا واحدًا عنها، ثم يقول صاحب «السهم» ما يظنّ أنه سيحدث بعد ذلك. أمرّ بين المجموعات وأردّد الجمل معهم.'],
+          ['نتبادل البطاقات', 'يمرّر كل طفل بطاقته إلى الطفل الذي بجانبه، ونكرّر مع الصورة نفسها، فيقول كل واحد شيئًا جديدًا بدوره الجديد.'],
+          ['صورة جديدة', 'أعطي كل مجموعة صورة أخرى، ونكرّر مرة أخيرة. أقول لهم في النهاية ما حدث فعلًا في الصورة، ويصفّق الجميع لمن ظنّ ظنًّا قريبًا ولمن سأل سؤالًا جميلًا.'],
+        ] : [
+          ['Three cards', `${c.show.en}
+Then I sit the children in groups of three round a picture, give each child a card, and say: “The eye says what it sees, the question mark asks a question, and the arrow says what will happen next.”`],
+          ['Each in turn', 'The child with the “eye” says a sentence about what they see in the picture, then the child with the “question mark” asks one question about it, then the child with the “arrow” says what they think will happen next. I walk between the groups and say the sentences with them.'],
+          ['We swap cards', 'Each child passes their card to the child beside them, and we repeat with the same picture, so each says something new in their new role.'],
+          ['A new picture', 'I give each group another picture and we repeat one last time. At the end I tell them what really happened in the picture, and everyone claps for a close guess and for a lovely question.'],
+        ], [3, 4, 4, 3]),
+        teacherTips: [tip(1), ar ? 'أُبقي كل جملة قصيرة، وأقبل أي ظنّ؛ فالطفل الصغير يتعلّم أن يظنّ قبل أن يعرف.' : 'I keep each sentence short and accept any guess; a young child is learning to guess before they know.'],
+        differentiation: ar
+          ? 'دعم: أبدأ الجملة للطفل المتردّد («أرى في الصورة…» أو «أظنّ أن…») وهو يكملها. تحدٍّ: يقول الطفل المتمكّن ظنّه ثم يقول لماذا ظنّ ذلك.'
+          : 'Support: I start the sentence for a hesitant child (“I see in the picture…” or “I think that…”) and they finish it. Challenge: a confident child says their guess and then why they guessed it.',
+        assessment: ar
+          ? 'أسجّل في قائمة الصف من قال جملة واضحة عمّا يرى، ومن سأل سؤالًا عن الصورة، ومن ظنّ ظنًّا يرتبط بالصورة.'
+          : 'I note on the class list who said a clear sentence about what they see, who asked a question about the picture, and who made a guess that fits the picture.',
+      };
     case 'warmup':
     default:
       if (ctx.revision) {
