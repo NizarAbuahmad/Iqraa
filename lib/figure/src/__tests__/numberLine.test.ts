@@ -192,8 +192,38 @@ describe('lineAnswerAgrees', () => {
   it('words cannot be judged and pass', () => {
     for (const a of ['الجواب أحد عشر', 'eleven', '']) assert.equal(lineAnswerAgrees(add, a), true, a);
   });
-  it('a line with no unknown agrees with anything', () => {
-    for (const a of ['40', '3', '5', 'x', 'كلام', '٧']) assert.equal(lineAnswerAgrees(count, a), true, a);
+  it('a line with jumps and no unknown: a bare number must be a quantity the line itself produces', () => {
+    // 4 → 9 in five unit jumps on a line of 0–20: the points, the chain's ends, the length, the count and the net.
+    for (const a of ['4', '9', '5', '1', '5.0', '٥', 'x = 5', '20']) assert.equal(lineAnswerAgrees(count, a), true, a);
+    // a wrong key for «how many jumps / where do they end» drops the drawing
+    for (const a of ['6', '7', '8', '40', '3', '0', '19', 'x = 6']) assert.equal(lineAnswerAgrees(count, a), false, a);
+    assert.equal(figureAnswerAgrees(count, '6'), false, 'reached through the whole gate');
+    assert.equal(figureAnswerAgrees(count, '5'), true);
+  });
+  it('a jump chain 4 → 9 with only the start given: the wrong key «6» does not keep its drawing', () => {
+    const f = resolveNumberLine({ kind: 'number-line', from: 0, to: 20, step: 1, labels: 'ends', points: [{ at: 4, show: 'given' }], jumps: [{ from: 4, to: 5 }, { from: 5, to: 6 }, { from: 6, to: 7 }, { from: 7, to: 8 }, { from: 8, to: 9 }] })!;
+    assert.equal(lineAnswerAgrees(f, '6'), false);
+    for (const a of ['9', '5', '4', '1']) assert.equal(lineAnswerAgrees(f, a), true, a);
+    const one = resolveNumberLine({ kind: 'number-line', from: 0, to: 20, step: 1, labels: 'ends', points: [{ at: 4, show: 'given' }], jumps: [{ from: 4, to: 9 }] })!;
+    assert.equal(lineAnswerAgrees(one, '6'), false);
+    for (const a of ['9', '5', '4', '1']) assert.equal(lineAnswerAgrees(one, a), true, a);
+  });
+  it('a line with jumps and no unknown: the chain’s length, a jump’s length (in units) and the intervals', () => {
+    const f = resolveNumberLine({ kind: 'number-line', from: 0, to: 100, step: 10, labels: 'ends', jumps: [{ from: 10, to: 30 }, { from: 30, to: 50 }] })!;
+    for (const a of ['10', '50', '20', '40', '2']) assert.equal(lineAnswerAgrees(f, a), true, a);
+    for (const a of ['4', '30']) assert.equal(lineAnswerAgrees(f, a), false, a);
+    assert.equal(lineAnswerAgrees(f, '60'), false);
+    const down = resolveNumberLine({ kind: 'number-line', from: 0, to: 50, step: 5, labels: 'ends', jumps: [{ from: 40, to: 30 }, { from: 30, to: 20 }] })!;
+    for (const a of ['40', '20', '10', '2']) assert.equal(lineAnswerAgrees(down, a), true, a);
+    for (const a of ['30', '25']) assert.equal(lineAnswerAgrees(down, a), false, a);
+  });
+  it('a line of given points only: a point or the intervals', () => {
+    const f = resolveNumberLine({ kind: 'number-line', from: 980, to: 1000, step: 1, labels: 'none', points: [{ at: 990, show: 'given' }] })!;
+    assert.equal(lineAnswerAgrees(f, '990'), true);
+    assert.equal(lineAnswerAgrees(f, '991'), false);
+  });
+  it('words and an equation with two «=» still cannot be judged, with or without an unknown', () => {
+    for (const a of ['كلام', 'x', '', 'a = b = 12']) assert.equal(lineAnswerAgrees(count, a), true, a);
   });
   it('an equation key is judged by its right-hand side', () => {
     for (const k of ['x = 11', '? = 11', 'ن = ١١']) assert.equal(lineAnswerAgrees(add, k), true, k);
@@ -226,11 +256,23 @@ describe('lineLeaksAnswer', () => {
   it('words never leak', () => {
     for (const k of ['عشرون', 'twenty', '']) assert.equal(lineLeaksAnswer(count, k), false, k);
   });
-  it('a line with labels none prints only its given points', () => {
+  it('a line with labels none still prints its range (the alt text opens with it) and its given points', () => {
     const f = resolveNumberLine({ ...clone(LINE_COUNT_JUMPS), labels: 'none' })!;
-    assert.equal(lineLeaksAnswer(f, '20'), false);
-    assert.equal(lineLeaksAnswer(f, '0'), false);
+    assert.equal(lineLeaksAnswer(f, '20'), true);
+    assert.equal(lineLeaksAnswer(f, '0'), true);
     assert.equal(lineLeaksAnswer(f, '4'), true);
+    assert.equal(lineLeaksAnswer(f, '5'), false, 'the jump count');
+    assert.equal(lineLeaksAnswer(f, '13'), false);
+  });
+  it('labels none, one given start and jumps 4 → 10: the key «10» is on the page through the alt text', () => {
+    const f = resolveNumberLine({
+      kind: 'number-line', from: 0, to: 10, step: 1, labels: 'none', points: [{ at: 4, show: 'given' }],
+      jumps: [{ from: 4, to: 5 }, { from: 5, to: 6 }, { from: 6, to: 7 }, { from: 7, to: 8 }, { from: 8, to: 9 }, { from: 9, to: 10 }],
+    })!;
+    assert.equal(lineAnswerAgrees(f, '10'), true, 'the landing is a quantity the line produces');
+    assert.equal(lineLeaksAnswer(f, '10'), true);
+    assert.equal(figureLeaksAnswer(f, '10'), true);
+    for (const lang of ['ar', 'en'] as const) assert.ok(figureAltText(f, lang).includes(lang === 'ar' ? '١٠' : '10'));
   });
   it('a line with every tick labelled prints every tick', () => {
     const f = resolveNumberLine({ ...clone(LINE_COUNT_JUMPS), labels: 'every' })!;

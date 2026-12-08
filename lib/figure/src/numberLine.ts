@@ -108,25 +108,44 @@ function produced(f: NumberLineFigure): Set<number> {
 }
 
 /**
+ * Every quantity a line with NO unknown point produces: the points' values, where the chain of jumps starts and
+ * where it ends, how long a jump is (in units), how many jumps there are, the whole chain's length, and how many
+ * intervals the line has. A «how many jumps» or «where do they end» question's key is one of these; anything else
+ * disagrees with the drawing. A stop between two jumps is deliberately not one: in a chain of unit jumps every
+ * number between the ends would be, and a wrong key would keep its picture.
+ */
+function determined(f: NumberLineFigure): Set<number> {
+  const out = produced(f);
+  for (const p of f.points ?? []) out.add(p.at);
+  if (f.jumps) { out.add(f.jumps[0]!.from); out.add(f.jumps[f.jumps.length - 1]!.to); }
+  out.add((f.to - f.from) / f.step);
+  return out;
+}
+
+/**
  * Does a bare-number answer key fit the drawing? Narrow on purpose: an answer in words cannot be judged and
- * passes, and a line with no unknown point has nothing a number could disagree with. With an unknown, the
- * number must be one the line determines: the unknown's value, the number of jumps, a jump's length or the
- * chain's net, or the value of a point on it.
+ * passes. With an unknown point, the number must be one the line determines: the unknown's value, the number of
+ * jumps, a jump's length or the chain's net, or the value of a point on it. Without one (jumps or points only),
+ * it must be a quantity the line itself produces (`determined`), or the drawing is dropped: a wrong key for «how
+ * many jumps» must not keep its picture.
  */
 export function lineAnswerAgrees(f: NumberLineFigure, answer: string): boolean {
-  if (!f.points?.some(p => p.show === 'unknown')) return true;
   const n = answerNumber(answer);
   if (n === null) return true;
+  if (!f.points?.some(p => p.show === 'unknown')) return !(f.points || f.jumps) || determined(f).has(n);
   const ok = produced(f);
   for (const p of f.points ?? []) ok.add(p.at);
   return ok.has(n);
 }
 
-/** The numbers the line PRINTS: the end labels (every tick's, for `every`) and each given point. An unknown point's value is never one. */
+/**
+ * The numbers the line PRINTS: its two ends always (a `none` line has no tick labels, but the alt text, the svg's
+ * aria-label and the text export open with «from X to Y»), every tick's for `every`, and each given point. An
+ * unknown point's value is never one.
+ */
 function printed(f: NumberLineFigure): Set<number> {
-  const out = new Set<number>();
+  const out = new Set<number>([f.from, f.to]);
   if (f.labels === 'every') for (let v = f.from; v <= f.to; v += f.step) out.add(v);
-  else if (f.labels === 'ends') { out.add(f.from); out.add(f.to); }
   for (const p of f.points ?? []) if (p.show === 'given') out.add(p.at);
   return out;
 }
