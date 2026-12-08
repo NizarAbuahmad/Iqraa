@@ -53,7 +53,7 @@ adapted to `WorksheetInput` and goes through the same function:
 | `multiple_choice`, 3–10 options, key matching one | `multiple_choice`, auto-marked, counted by the distractor tally | the worksheet rule |
 | `fill_blank` whose text carries a blank marker (a run of 3+ underscores) | `short_answer`, teacher-marked | the worksheet converter appends its own «الإجابة: {{1}}» box, so an inline `____` would show the student two blanks. `BLANK_LINE` only catches a line that is *only* a blank, not a blank inside a sentence like «س + ٣ = ____», so the adapter marks such a question itself |
 | `fill_blank` with no blank marker and a plain-number key | `fill_blank`, auto-marked | the worksheet rule |
-| `short_answer`, or anything that matches no rule | `short_answer`, teacher-marked, key + explanation as the model answer | a wrong automatic mark is worse than a question waiting for a person |
+| `short_answer`, or anything that matches no rule | `short_answer`, teacher-marked, key + explanation as the model answer — **except** a `short_answer` whose key is a plain number and which has no options, which `convertWorksheet` marks automatically as a `fill_blank`, exactly as it does on a worksheet | a wrong automatic mark is worse than a question waiting for a person; the adapter reuses the worksheet's rules rather than adding a second set |
 | any question with no key | the whole send is refused (400 `missingKey`) | inventing a key is the one thing worse than asking |
 
 The one change to the shared converter is additive: `WorksheetInput` questions gain an optional

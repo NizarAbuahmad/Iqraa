@@ -28,10 +28,11 @@ typed in TypeScript only, so `"quiz"` joining the union moved no schema.
   `instantFeedback: true`. The reply is `{ evaluation, autoMarked, teacherMarked }`.
 - `modules/assessment/fromQuiz.ts`, the adapter. It resolves a bare-letter multiple-choice key («ب», `b`) to the option
   only when no option's text already matches the key, marks a fill-in whose text carries an inline blank (a run of 3+
-  underscores) teacher-marked, sends `short_answer` and anything that matches no rule teacher-marked with the key and
-  the explanation as the model answer, and refuses the whole send (400 `missingKey`) when any question has no key. It
-  then goes through the existing `convertWorksheet`, so the fail-closed rules for what is marked automatically are not
-  copied.
+  underscores) teacher-marked, and refuses the whole send (400 `missingKey`) when any question has no key. It then goes
+  through the existing `convertWorksheet`, so the fail-closed rules for what is marked automatically are not copied:
+  a `short_answer` (and anything matching no rule) lands teacher-marked, with the key and the explanation as the model
+  answer, **unless its key is a plain number with no options, which `convertWorksheet` marks automatically as a
+  fill-in exactly as it does on a worksheet** (the adapter does not force `teacherMarked` on a `short_answer`).
 - `teacherMarked` — one additive field on `WorksheetInput` questions in `modules/assessment/fromWorksheet.ts`. When set,
   `convertWorksheet` emits a `short_answer` (a practical task for Grade 1) whatever the key looks like. A worksheet never
   sets it, so its output is unchanged.
@@ -68,7 +69,8 @@ typed in TypeScript only, so `"quiz"` joining the union moved no schema.
   is per question, so lifting that later is a UI and mapping change, not a schema one.
 - A fill-in with an inline blank is teacher-marked, because the worksheet converter appends its own answer box and the
   student would otherwise see two blanks.
-- Written answers (`short_answer`, teacher-marked fill-ins) are not in the answer tally; only single-answer multiple
+- A `short_answer` whose key is a plain number is auto-marked as a fill-in (the worksheet rule); every other written
+  answer and teacher-marked fill-in is marked by a person. Written answers (`short_answer`, teacher-marked fill-ins) are not in the answer tally; only single-answer multiple
   choice and true/false are counted.
 - The quiz screen's «تم التحقق» badges are per question and live on the phone; none of that is sent, and the server
   stores no `verified` claim from the client.
