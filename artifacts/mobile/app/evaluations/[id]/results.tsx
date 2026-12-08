@@ -51,8 +51,12 @@ import { remoteAIService as aiService } from '@/services/ai/RemoteAIService';
 import { saveItem } from '@/services/workspace';
 import type { TranslationKey } from '@/services/i18n';
 import { palette } from '@/constants/colors';
+import { TYPE } from '@/constants/theme';
 import { ACTIVITY_TYPE_IDS } from '@/constants/activityType';
 import { BackButton } from '@/components/ui/BackButton';
+import { RetestCard } from '@/components/evaluations/RetestCard';
+import { RetestSheet } from '@/components/evaluations/RetestSheet';
+import { offersRetest, retestCandidates, type RetestBlock } from '@/services/retestLoop';
 import { GapDiagnosis } from '@/components/results/GapDiagnosis';
 
 const ACCENT = palette.primary;
@@ -109,6 +113,8 @@ type EvaluationResultsData = {
   insights: ClassInsights;
   nextSteps: Recommendation[];
   scope: { gradeId: string; subjectId: string; bookId: string };
+  /** Only on a re-check: before/after against the exam it follows. */
+  retest: RetestBlock | null;
   distractors: ClassDistractors | undefined;
 };
 
@@ -139,12 +145,23 @@ export default function ResultsDashboardScreen() {
         insights: classView.insights,
         nextSteps: classView.recommendations,
         scope: classView.scope,
+        retest: classView.retest ?? null,
         distractors: classView.distractors,
       };
     },
     enabled: !!id,
     staleTime: EVALUATION_RESULTS_STALE_MS,
   });
+  // A re-check offers another only if the paper it follows is not itself a re-check
+  // (the chain stops at two). That is one more read, and only on a re-check's screen.
+  const sourceId = data?.retest?.sourceId;
+  const { data: sourceData } = useQuery({
+    queryKey: ['evaluation', sourceId ?? ''],
+    queryFn: () => getEvaluation(sourceId as string),
+    enabled: !!sourceId,
+    staleTime: EVALUATION_RESULTS_STALE_MS,
+  });
+  const [retestOpen, setRetestOpen] = useState(false);
   const [unlockBusy, setUnlockBusy] = useState<string | null>(null);
   /** The student whose last unlock attempt failed, so the message sits on their row. */
   const [unlockFailedFor, setUnlockFailedFor] = useState<string | null>(null);
@@ -257,11 +274,25 @@ export default function ResultsDashboardScreen() {
                 </View>
               )}
 
+              {data?.retest ? <View style={{ marginTop: 16 }}><RetestCard block={data.retest} /></View> : null}
+
               {insights && insights.objectiveScores.length > 0 && (
                 <ClassGaps
                   insights={insights}
                   recommendations={nextSteps}
                   scope={scope}
+                  onRetest={
+                    evaluation &&
+                    offersRetest({
+                      status: evaluation.status,
+                      candidateCount: retestCandidates([...insights.objectiveScores]).length,
+                      isRetest: !!evaluation.retestOfId,
+                      sourceIsRetest: sourceData ? !!sourceData.evaluation.retestOfId : null,
+                      stillBelow: data?.retest && !data.retest.tooFew ? data.retest.stillBelow : null,
+                    })
+                      ? () => setRetestOpen(true)
+                      : null
+                  }
                   colors={colors}
                   isRTL={isRTL}
                   align={align}
@@ -351,6 +382,14 @@ export default function ResultsDashboardScreen() {
           </View>
         )}
       />
+      {insights ? (
+        <RetestSheet
+          visible={retestOpen}
+          onClose={() => setRetestOpen(false)}
+          evaluationId={id as string}
+          scores={insights.objectiveScores}
+        />
+      ) : null}
     </View>
   );
 }
@@ -368,13 +407,15 @@ const MAX_CLASS_GAPS = 4;
  * conversations — and showing only the first would hide which one it is.
  */
 function ClassGaps({
-  insights, recommendations, scope, colors, isRTL, align, lang, t, evaluationId, distractors,
+  insights, recommendations, scope, onRetest, colors, isRTL, align, lang, t, evaluationId, distractors,
 }: {
   evaluationId: string;
   distractors: ClassDistractors | undefined;
   insights: ClassInsights;
   recommendations: Recommendation[];
   scope: { gradeId: string; subjectId: string } | null;
+  /** Opens the re-check sheet; null where a re-check is not offered (see `offersRetest`). */
+  onRetest: (() => void) | null;
   colors: ReturnType<typeof useColors>;
   isRTL: boolean;
   align: 'left' | 'right';
@@ -506,6 +547,25 @@ function ClassGaps({
         <Text style={{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: 11, lineHeight: 18, textAlign: align }}>
           {warmError}
         </Text>
+      ) : null}
+
+      {/* Last, after the reteach buttons: the order is teach, then check. */}
+      {onRetest ? (
+        <>
+          <Pressable
+            onPress={onRetest}
+            accessibilityRole="button"
+            style={[styles.classGapBtn, { borderColor: ACCENT, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+          >
+            <Ionicons name="checkmark-done-outline" size={14} color={ACCENT} />
+            <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.caption }}>
+              {t('retestBtn')}
+            </Text>
+          </Pressable>
+          <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 11, lineHeight: 18, textAlign: align }}>
+            {t('retestHint')}
+          </Text>
+        </>
       ) : null}
     </View>
   );

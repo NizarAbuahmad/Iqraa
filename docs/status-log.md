@@ -10,6 +10,85 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## The re-check loop: the server makes a re-check draft and compares it, the app offers it — 2026-12-06
+
+**What changed.** `POST /evaluations/:id/retest` makes a **draft** evaluation that re-checks what a class missed on
+a sat exam — the step `recommend.ts` has long described as `reassess` and nothing acted on. It is an ordinary
+evaluation that remembers its source (`evaluations.retest_of_id`, migration `0035`, additive: one nullable column,
+an index, a `SET NULL` foreign key), so publish, the share code, instant feedback, marking, insights and the
+mastery gate are the code that already exists. Nothing is published, shared or sent from the route.
+
+- **Who and when.** The owner only (another teacher gets 404, as everywhere). The source must have been sat
+  (`published` or `closed`; a draft is `409 source_not_sat`) and have at least one **finished** marked paper
+  (`409 no_marked_papers`), counted the way the class-gaps panel counts them (`finishedAttempts`).
+- **Which objectives.** By default the class's top gaps, **at most three** (`chooseRetestObjectives`, the same cap
+  as `recommend.ts`); the teacher may name them, but each must be one the source tested (`400 unknown_objective`).
+  No gaps is `409 no_gaps`.
+- **What it asks.** Six questions by default (1–20), `standard` difficulty, `instantFeedback` on, and only the
+  types that mark themselves — multiple choice, true/false, fill in the blank, matching — read from the type
+  registry's `defaultGradingMode` rather than assumed, then narrowed for Grade 1 by `evaluationTypesForGrade`.
+- **Audience.** The whole class: no `evaluation_assignments` row is written. `audience: "below_line"` is refused
+  (`400 audience_not_supported`) — it needs a writer for those rows, which this PR does not bring back; see below.
+- **Idempotent.** A draft re-check of the same source for the same objectives is returned (200) instead of a second
+  one (201). The check and the insert run behind a row lock on the source, so two taps arriving together make one.
+- **Generation.** `POST /evaluations/:id/generate` on a re-check adds the **source paper's** questions to its avoid
+  list (their stems, and their book item ids through `previousBookItemIds`). A fresh draft holds no questions of its
+  own, so without this the live generator would happily re-draw the items the students had just sat. The existing
+  overlap check (`OVERLAP_REJECT_ABOVE`, one retry) then runs against that list.
+
+**Before and after.** `GET /evaluations/:id/insights` on a re-check also returns a `retest` block (absent on an
+ordinary exam, and when the source is gone or not the caller's): `sourceId`, `sourceTitle`, `audience: "class"`,
+`paired`, `tooFew`, `objectives[{objectiveId, title, titleAr, before, after, delta, belowBefore, belowAfter,
+students}]` and `stillBelow`. It is `compareRetest` (`modules/assessment/retestComparison.ts`, pure): only students
+with a **finished** sitting on **both** papers (a paper still being marked, or one with no student, never pairs);
+each objective is marks-weighted over those students, counted only where both papers tested it; **below 5 paired
+students it returns the head-count and no figures** (`tooFew`) rather than noise. `stillBelow` counts a student once
+however many objectives they are under 60% on. The wording that goes with it must say *indicative*: different
+questions, not a controlled test.
+
+**Verified.** `retestPlan.test.ts` (pure: types, objective choice and its refusals, same-objectives) and
+`retestComparison.test.ts` (pure, 9: paired-only, finished-only, marks-weighted against a mean of percentages,
+one-paper objectives dropped, minimum, worse-than-before). API typecheck and build; the API suite, 3,198 of 3,199 —
+the one failure is `aiComplete.test.ts` «lists every direct caller», a Windows path-separator mismatch
+(`routes\generate.ts`), counts identical.
+
+**Not verified.** `evaluationRetest.db.test.ts` (owner scope, the refusals, the double tap, no audience rows, the
+survive-the-source's-deletion link, and the insights block with five paired students and with two) needs Postgres and
+**has not run on any machine yet**; this machine has none.
+CI's `typecheck + tests` is its first run, so read that job, not only its colour. The route was not called against a
+live server, and the live avoid list was not run against a real model: `generate` was not exercised for a re-check
+(the mock path cannot write a self-marking type). The first live re-check must be read by eye, answer keys included.
+
+**The app (part 2, same PR).** On a sat exam's results screen the class-gaps panel gets «اختبار قصير للتحقق»
+(`ClassGaps`, after the reteach buttons — the order is teach, then check), shown when the class is under 60% on at
+least one objective. It opens `RetestSheet`: the gaps under the line (the worst three ticked, at most three, untickable),
+«the whole class will sit this», and a tick-box that pre-fills the sitting date three days out. «Make the draft» runs
+`POST …/retest` → `POST …/generate` → (if ticked) `PATCH` the date, then opens the draft on the ordinary exam screen,
+where the teacher reads the questions and publishes by the existing path. A second tap returns the same draft and
+writes questions only if it has none, so a failed or timed-out generate is retryable. On the re-check's **own** results
+screen `RetestCard` shows each objective's before and after in whole points («قبل» / «بعد» and improved / about the
+same / dropped), how many are still under the line, and says it is *an indication, not a controlled test*; below five
+students who sat both it prints only the head-count. The button comes back there only while someone is still under the
+line **and** the exam it follows is not itself a re-check (the chain stops at two). Pure rules live in
+`services/retestLoop.ts` (20 tests in `retestLoop.test.ts`). `WHATS_NEW` entry `quick-recheck`, dated 2026-12-07 —
+**edit the date to the day it merges, if that is not 2026-12-07.**
+
+- **The suggested date announces itself on publish.** A dated draft tells families nothing (`examDateNotice`), but
+  publishing a dated draft does, so the pre-filled date is an announcement the moment the teacher publishes without
+  changing it. The sheet says so in its own words under the tick-box; it is on by default and a failed date write never
+  fails the re-check.
+
+**Verified (app).** Mobile typecheck clean; `retestLoop.test.ts` 20/20; the full mobile suite — see the PR for the
+count and the Windows-only failures that were failing before this branch.
+
+**Not verified (app).** The screens have not been looked at in a browser or on a device (phone, desktop, light/dark,
+RTL), and the three calls have not run against a live API. The Arabic strings (title, hint, the card's wording) are
+mine, not a native speaker's.
+
+**Not done yet** (the rest of `docs/superpowers/specs/2026-12-05-gap-retest-loop-design.md`): the «below the line»
+audience writer (the group check itself is back in #1611 and the writer belongs after it); PostHog events
+(`retest_created`, `retest_published`, `retest_compared`); a native-speaker pass on the Arabic title and card wording.
+
 ## Firebase Analytics in the Android app (2026-12-06)
 
 **What:** `@react-native-firebase/analytics` `26.4.0` is added to `artifacts/mobile` (pinned exact, not `^`:

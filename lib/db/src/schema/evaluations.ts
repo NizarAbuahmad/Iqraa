@@ -17,6 +17,7 @@ import {
   numeric,
   jsonb,
   index,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
@@ -225,10 +226,20 @@ export const evaluations = pgTable(
      * dead, so a crashed instance cannot lock an exam for good.
      */
     generatingSince: timestamp("generating_since", { withTimezone: true }),
+    /**
+     * The exam this one re-checks, when a teacher made it from the class's gaps on
+     * that exam («اختبار قصير للتحقق»). Otherwise an ordinary evaluation: publish,
+     * marking, insights and the gate all treat it as one. `SET NULL`, so deleting
+     * the source never takes the retest with it.
+     */
+    retestOfId: uuid("retest_of_id").references((): AnyPgColumn => evaluations.id, {
+      onDelete: "set null",
+    }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },
   t => [
+    index("evaluations_retest_of_idx").on(t.retestOfId),
     index("evaluations_teacher_idx").on(t.teacherId),
     index("evaluations_status_idx").on(t.status),
     index("evaluations_exam_date_idx").on(t.examDate),
