@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { figureSvg } from '../svg.ts';
 import { resolveFigure } from '../gate.ts';
+import { COUNTERS_FRAME, COUNTERS_TAKEN, COUNTERS_TENS, COUNTERS_TWO } from './countersGen.ts';
 import { LINE_COUNT_JUMPS, LINE_JUMP_ADD } from './lineGen.ts';
 
 describe('figureSvg', () => {
@@ -71,5 +72,30 @@ describe('figureSvg for a number line', () => {
     const svg = figureSvg(resolveFigure(LINE_COUNT_JUMPS)!, { lang: 'en' });
     assert.equal((svg.match(/<circle /g) ?? []).length, 2);
     assert.ok(!svg.includes('>?<'));
+  });
+});
+
+describe('figureSvg for counters', () => {
+  it('prints nothing: no <text> element, whatever the figure or language, and an alt text that states no count', () => {
+    for (const fx of [COUNTERS_TENS, COUNTERS_FRAME, COUNTERS_TAKEN, COUNTERS_TWO]) {
+      for (const lang of ['ar', 'en'] as const) {
+        const svg = figureSvg(resolveFigure(fx)!, { lang, width: 400, height: 200 });
+        assert.ok(svg.startsWith('<svg ') && svg.endsWith('</svg>'));
+        assert.ok(!svg.includes('<text'), svg);
+        assert.ok(!/NaN|Infinity/.test(svg));
+        assert.ok(/aria-label="[^"]+"/.test(svg));
+        assert.ok(!/aria-label="[^"]*[0-9٠-٩]/.test(svg), 'no digit in the alt');
+      }
+    }
+  });
+  it('draws the units: 34 is three rods and four cubes; six filled of a ten-frame is ten cells and six dots; 15 crossed 6 is 15 dots and 12 lines', () => {
+    const t = figureSvg(resolveFigure(COUNTERS_TENS)!, { lang: 'en' });
+    assert.equal((t.match(/<path /g) ?? []).length, 7);
+    const f = figureSvg(resolveFigure(COUNTERS_FRAME)!, { lang: 'ar' });
+    assert.equal((f.match(/<path /g) ?? []).length, 10);
+    assert.equal((f.match(/<circle /g) ?? []).length, 6);
+    const g = figureSvg(resolveFigure(COUNTERS_TAKEN)!, { lang: 'en' });
+    assert.equal((g.match(/<circle /g) ?? []).length, 15);
+    assert.equal((g.match(/<line /g) ?? []).length, 12);
   });
 });

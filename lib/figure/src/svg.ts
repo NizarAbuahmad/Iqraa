@@ -4,6 +4,7 @@
  * before approving an explanation, and any later HTML/PDF export.
  */
 import { figureAltText } from './alt.ts';
+import { layoutCounters } from './countersLayout.ts';
 import { drawingSvg, layoutAngles } from './drawing.ts';
 import { layoutFigure, type Pt } from './geometry.ts';
 import { layoutNumberLine } from './numberLineLayout.ts';
@@ -23,6 +24,7 @@ export function figureSvg(figure: Figure, opts: { lang?: 'ar' | 'en'; width?: nu
   if (figure.kind === 'angles') return drawingSvg(layoutAngles(figure, { w, h }, lang), figureAltText(figure, lang));
   if (figure.kind === 'shape') return drawingSvg(layoutShape(figure, { w, h }, lang), figureAltText(figure, lang));
   if (figure.kind === 'number-line') return drawingSvg(layoutNumberLine(figure, { w, h }, lang), figureAltText(figure, lang));
+  if (figure.kind === 'counters') return drawingSvg(layoutCounters(figure, { w, h }, lang), figureAltText(figure, lang));
   const lay = layoutFigure(figure, { w, h });
   const vp = lay.viewport;
   const { xs, ys } = gridTicks(vp);

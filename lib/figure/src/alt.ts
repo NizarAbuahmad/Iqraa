@@ -1,4 +1,4 @@
-import type { Figure, Len, NumberLineFigure, ShapeFigure } from './types.ts';
+import type { CountersFigure, Figure, Len, NumberLineFigure, ShapeFigure } from './types.ts';
 
 /** Maths is Latin `x` everywhere; «س» appears only when it is shown in Arabic. */
 const show = (expr: string, lang: 'ar' | 'en'): string =>
@@ -67,10 +67,26 @@ function numberLineAlt(f: NumberLineFigure, lang: 'ar' | 'en'): string {
   return ar ? `${head}، عليه ${parts.join('، و')}` : `${head}, with ${parts.slice(0, -1).join(', ')}${parts.length > 1 ? ', and ' : ''}${parts[parts.length - 1]}`;
 }
 
+const COUNTER_SHAPE = { circle: { ar: 'الدوائر', en: 'circles' }, square: { ar: 'المربعات', en: 'squares' }, star: { ar: 'النجوم', en: 'stars' } } as const;
+/**
+ * A counters figure's alt names what is drawn and NEVER how many: the count is the question's data (for «how many?»
+ * it is the answer). So no digit and no number word, and nothing whose grammar changes with the count: one plural
+ * for one rod or nine, «مجموعات» for one group or four, and «some … may be crossed out» whether or not any is. The
+ * cost is that a reader who cannot see the figure needs the question read aloud.
+ */
+function countersAlt(f: CountersFigure, lang: 'ar' | 'en'): string {
+  const ar = lang === 'ar';
+  if (f.mode === 'base-ten') return ar ? 'عدد ممثل بأعمدة العشرات ومكعبات الآحاد' : 'Number shown with rods for tens and cubes for ones';
+  if (f.mode === 'ten-frame') return ar ? 'إطار عدّ من خانات ممتلئة أو فارغة' : 'Counting frame of cells, filled or empty';
+  const shape = COUNTER_SHAPE[f.shape][lang];
+  return ar ? `مجموعات من ${shape}، وقد يُشطب بعضها` : `Groups of ${shape}, some of which may be crossed out`;
+}
+
 /** A text alternative generated from the spec, for screen readers. */
 export function figureAltText(figure: Figure, lang: 'ar' | 'en'): string {
   if (figure.kind === 'shape') return shapeAlt(figure, lang);
   if (figure.kind === 'number-line') return numberLineAlt(figure, lang);
+  if (figure.kind === 'counters') return countersAlt(figure, lang);
   if (figure.kind === 'angles') {
     const name = (i: number) => {
       const l = figure.rays[i]?.label;

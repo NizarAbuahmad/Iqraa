@@ -37,4 +37,12 @@ export const FIGURE_LIMITS = {
   maxLinePoints: 3,
   maxLineJumps: 10,
   lineLabels: ['ends', 'every', 'none'],
+  /** Counters: tens rods and ones cubes are single digits, a frame holds 10 cells, a figure has at most 4 groups and 20 objects. */
+  maxCounterDigit: 9,
+  counterFrames: [1, 2],
+  frameCells: 10,
+  maxGroups: 4,
+  maxGroupN: 20,
+  maxGroupTotal: 20,
+  counterShapes: ['circle', 'square', 'star'],
 } as const;

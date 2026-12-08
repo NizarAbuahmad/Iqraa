@@ -5,7 +5,7 @@
 import React, { useMemo, useState } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
-import { figureAltText, layoutAngles, layoutNumberLine, layoutShape, type AnglesFigure, type NumberLineFigure, type ShapeFigure, type Tone } from '@workspace/figure';
+import { figureAltText, layoutAngles, layoutCounters, layoutNumberLine, layoutShape, type AnglesFigure, type CountersFigure, type NumberLineFigure, type ShapeFigure, type Tone } from '@workspace/figure';
 import { useColors } from '@/hooks/useColors';
 import { readableOn } from '@/services/readableColor';
 
@@ -13,13 +13,13 @@ const HEIGHT = 240;
 const BORDER = 1;
 const MAX_WIDTH = 520;
 
-export function DrawingView({ figure, lang }: { figure: AnglesFigure | ShapeFigure | NumberLineFigure; lang: 'ar' | 'en' }) {
+export function DrawingView({ figure, lang }: { figure: AnglesFigure | ShapeFigure | NumberLineFigure | CountersFigure; lang: 'ar' | 'en' }) {
   const colors = useColors();
   const [width, setWidth] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setWidth(Math.round(e.nativeEvent.layout.width));
   const W = Math.max(0, width - 2 * BORDER);
   const H = HEIGHT - 2 * BORDER;
-  const drawing = useMemo(() => (W > 0 ? (figure.kind === 'shape' ? layoutShape(figure, { w: W, h: H }, lang) : figure.kind === 'number-line' ? layoutNumberLine(figure, { w: W, h: H }, lang) : layoutAngles(figure, { w: W, h: H }, lang)) : null), [figure, W, H, lang]);
+  const drawing = useMemo(() => (W > 0 ? (figure.kind === 'shape' ? layoutShape(figure, { w: W, h: H }, lang) : figure.kind === 'number-line' ? layoutNumberLine(figure, { w: W, h: H }, lang) : figure.kind === 'counters' ? layoutCounters(figure, { w: W, h: H }, lang) : layoutAngles(figure, { w: W, h: H }, lang)) : null), [figure, W, H, lang]);
   const tone = useMemo<Record<Tone, string>>(() => ({
     ink: colors.foreground,
     muted: colors.mutedForeground,

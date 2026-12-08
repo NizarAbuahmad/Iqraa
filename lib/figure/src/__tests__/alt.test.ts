@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { figureAltText } from '../alt.ts';
 import { resolveFigure } from '../gate.ts';
+import { COUNTERS_FRAME, COUNTERS_TAKEN, COUNTERS_TENS, COUNTERS_TWO } from './countersGen.ts';
 import { LINE_COUNT_JUMPS, LINE_JUMP_ADD, LINE_JUMP_SUB, LINE_POINT, randomLine } from './lineGen.ts';
 
 const g = resolveFigure({ kind: 'function-graph', functions: [{ expr: 'x^2 - 4', label: 'f' }, { expr: 'sin(x)' }], x: [-3, 3] })!;
@@ -114,5 +115,23 @@ describe('figureAltText for a number line', () => {
         if (f.kind === 'number-line' && f.jumps) assert.ok(/قفزات|jumps/.test(t), t);
       }
     }
+  });
+});
+
+describe('figureAltText for counters', () => {
+  const [tens, frame, taken, two] = [COUNTERS_TENS, COUNTERS_FRAME, COUNTERS_TAKEN, COUNTERS_TWO].map(f => resolveFigure(f)!);
+  it('names what is drawn and never how many: no digit in any language', () => {
+    for (const f of [tens, frame, taken, two]) {
+      for (const lang of ['ar', 'en'] as const) assert.ok(!/[0-9٠-٩]/.test(figureAltText(f, lang)), figureAltText(f, lang));
+    }
+  });
+  it('says rods for tens and cubes for ones, a counting frame, and groups of circles or squares', () => {
+    assert.equal(figureAltText(tens, 'en'), 'Number shown with rods for tens and cubes for ones');
+    assert.equal(figureAltText(tens, 'ar'), 'عدد ممثل بأعمدة العشرات ومكعبات الآحاد');
+    assert.equal(figureAltText(frame, 'en'), 'Counting frame of cells, filled or empty');
+    assert.equal(figureAltText(frame, 'ar'), 'إطار عدّ من خانات ممتلئة أو فارغة');
+    assert.equal(figureAltText(taken, 'en'), 'Groups of circles, some of which may be crossed out');
+    assert.equal(figureAltText(taken, 'ar'), 'مجموعات من الدوائر، وقد يُشطب بعضها');
+    assert.equal(figureAltText(two, 'en'), 'Groups of squares, some of which may be crossed out');
   });
 });

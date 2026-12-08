@@ -8,6 +8,8 @@ import { layoutShape } from '../shapeLayout.ts';
 import { RECT, TRI, RT, CIRCLE } from './shapeGen.ts';
 import { LINE_COUNT_JUMPS, LINE_JUMP_ADD, LINE_JUMP_SUB, LINE_POINT } from './lineGen.ts';
 import { layoutNumberLine } from '../numberLineLayout.ts';
+import { layoutCounters } from '../countersLayout.ts';
+import { COUNTERS_FRAME, COUNTERS_TAKEN, COUNTERS_TENS, COUNTERS_TWO } from './countersGen.ts';
 
 // Figures the first gate accepted and every renderer then hung or threw on.
 // Either the gate refuses them now, or they lay out and draw with finite numbers.
@@ -122,6 +124,40 @@ describe('mutated near-valid number lines', () => {
       assert.equal(f.kind, 'number-line');
       for (const lang of ['ar', 'en'] as const) {
         assert.doesNotThrow(() => layoutNumberLine(f, { w: 300, h: 160 }, lang));
+        assert.ok(figureAltText(f, lang).length > 0);
+      }
+    }
+    assert.ok(accepted < 150, `${accepted} accepted`);
+  });
+});
+
+describe('mutated near-valid counters', () => {
+  it('200 mutations never throw, and what resolves resolves to itself and lays out', () => {
+    let seed = 9137;
+    const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+    const pick = <T,>(xs: T[]): T => xs[Math.floor(rnd() * xs.length)]!;
+    const junk: unknown[] = [0, 1, 9, 10, 20, 21, 2.5, NaN, Infinity, -1, -0, '8', null, undefined, true, [], {}, 'x', '٣', { n: 3 }, { n: 3, crossed: 9 }, { n: 0 }, '__proto__', 'groups'];
+    const bases = [COUNTERS_TENS, COUNTERS_FRAME, COUNTERS_TAKEN, COUNTERS_TWO];
+    let accepted = 0;
+    for (let i = 0; i < 200; i++) {
+      const x = JSON.parse(JSON.stringify(pick(bases))) as Record<string, unknown>;
+      const k = pick(Object.keys(x));
+      const how = Math.floor(rnd() * 5);
+      if (how === 0) x[k] = pick(junk);
+      else if (how === 1) delete x[k];
+      else if (how === 2) x[pick(['extra', '__proto__', 'tens', 'ones', 'filled', 'frames', 'shape', 'groups'])] = pick(junk);
+      else if (how === 3 && Array.isArray(x[k]) && (x[k] as unknown[]).length > 0) (x[k] as unknown[])[0] = pick(junk);
+      else if (how === 3 && typeof x[k] === 'object' && x[k] !== null) (x[k] as Record<string, unknown>)[pick(['n', 'crossed'])] = pick(junk);
+      else x[k] = pick(['base-ten', 'ten-frame', 'groups', 'circle', 'star', 'counters']);
+      let r: ReturnType<typeof resolveFigure> = null;
+      assert.doesNotThrow(() => { r = resolveFigure(x); }, JSON.stringify(x));
+      if (r === null) continue;
+      accepted++;
+      assert.deepEqual(resolveFigure(r), r, JSON.stringify(x));
+      const f = r as Parameters<typeof layoutCounters>[0];
+      assert.equal(f.kind, 'counters');
+      for (const lang of ['ar', 'en'] as const) {
+        assert.doesNotThrow(() => layoutCounters(f, { w: 300, h: 160 }, lang));
         assert.ok(figureAltText(f, lang).length > 0);
       }
     }
