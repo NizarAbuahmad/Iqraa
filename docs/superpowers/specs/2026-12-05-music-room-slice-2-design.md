@@ -73,18 +73,20 @@ at least its margin; every activity's `answer` matches its `ask`; ids unique and
 - Two large **neutral** cards (one dot and two dots, in the corner's colours), each with a speaker button under it.
   A card must show nothing that depends on which pole it plays, or the child could answer without listening.
   Tapping a speaker plays only that sound (`playEvents`, which already stops the previous clip); tapping the card
-  answers, and only once both sounds have been heard.
+  answers, and only once both speakers have been played (a muted device counts as played: the clip's start was reported).
 - The ask carries the pictogram of the pole asked (the big speaker for «أقوى»), plus the one vowelled word. After the
   answer, each card reveals its own pole's pictogram, which is where the picture teaches the contrast.
 - **Worked example first.** When a lesson opens, the first activity is preceded by an example: the same two cards,
   asked for the opposite pole, played in turn with the correct card highlighted and no words. «ابدأ» then starts the
   real activity.
 - A wrong answer replays both sounds in order with the cards highlighted in turn; there is no failure state.
-  Stars are for first-try accuracy: 3 first try, 2 second, 1 for finishing. Best-only, as slice 1.
+  With two cards a wrong pick disables that card, so the second pick is always right: a finished activity earns 3
+  (first try) or 2 (second), and «2» means "finished". One star is unreachable in this view (the shared
+  `starsForAttempts` keeps its 1 for the other views). Best-only, as slice 1.
 - Pictograms are `react-native-svg` shapes in `components/music/ContrastPictogram.tsx`, one per pole (for example
   three arcs vs one for loud/soft; a thin vs a thick bar for رفيع/غليظ, the book's own words), coloured from
   `useColors()`. They are drawn by us; they are not the book's art.
-- `useReduceMotion()` stops the highlight pulse. Cards carry `aria-label` and `aria-pressed` state per `ariaState`.
+- `useReduceMotion()` stops the highlight pulse. Cards carry `accessibilityLabel` and `aria-disabled` per `ariaState`, not `aria-pressed` (wrong for a one-shot answer button; a deliberate deviation).
 - Runner (`app/curriculum/arts/[lessonId].tsx`) gains one branch for the new kind and stays the only caller of
   `record`. Hub: Grade 1 appears as a group of six lessons; the plan checks how the hub groups by grade today.
 

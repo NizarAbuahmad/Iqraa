@@ -12,8 +12,7 @@ Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
 ## The music room: Grade 1 sound-contrast activities — 2026-12-05
 
-(The date is the day this was written; set it to the merge date if the PR merges later. The «ما الجديد» entry
-`music-room-grade1` carries the same date; a date in the past shows at once, a later one stays hidden until it comes.)
+(The date is the day this was written; set it to the merge date if the PR merges later.)
 Spec: `docs/superpowers/specs/2026-12-05-music-room-slice-2-design.md`. Builds on the slice-1 entry below.
 
 **What changed.**
@@ -32,9 +31,12 @@ Spec: `docs/superpowers/specs/2026-12-05-music-room-slice-2-design.md`. Builds o
   four notes down. These are first guesses; see the limits.
 - `components/music/SoundContrastView.tsx` plus `ContrastPictogram.tsx` (react-native-svg, our own drawings, colours
   from `useColors()`). Two large cards that stay **neutral until a correct answer** (one dot and two dots), each with
-  a speaker button under it that plays only that sound. A card answers only after both sounds were heard (an early
+  a speaker button under it that plays only that sound. A card answers only after both speakers have been played (a muted device counts as played: the clip's start
+  was reported; an early
   press shows «استمع إلى الصوتين أولًا»). A wrong pick replays both sounds with the cards lit in turn; no failure
-  state. Stars are first-try accuracy: 3 first try, 2 second, 1 for finishing; best-only, as slice 1. After the right
+  state. With two cards a wrong pick disables that card, so the second pick is
+  always right: a finished activity earns 3 (first try) or 2 (second), and «2» means "finished". One star is
+  unreachable in this view (the shared `starsForAttempts` keeps its 1 for the other views). Best-only, as slice 1. After the right
   answer each card shows the pictogram of its own pole; that is where the picture teaches the contrast.
 - A worked example opens every lesson (the runner passes `demo` for the first activity): the same two cards, the
   opposite pole asked, played in turn with the correct card lit, then «هيا نبدأ».
@@ -42,20 +44,29 @@ Spec: `docs/superpowers/specs/2026-12-05-music-room-slice-2-design.md`. Builds o
   grade chips numerically and shows Grade 1 as six lessons. **The hub's default grade for an account with no music
   grade is now Grade 1** (it was the first entry of the old list, Grade 4); a Grade 4 or 5 account still opens its own.
   The hub's grades note now names Grades 1, 4 and 5.
-- 20 ar/en strings (twelve `musicAsk*`, `musicDemoWatch`, `musicDemoStart`, `musicHearBoth`, `musicContrastIntro`,
-  `whatsNewMusicG1Title/Body`, a new `musicGradesNote`). A «ما الجديد» entry, id `music-room-grade1`, dated 2026-12-05.
+- 18 new ar/en keys: the twelve `musicAsk*`, `musicDemoWatch`, `musicDemoStart`, `musicHearBoth`, `musicCardN`,
+  `musicHearCardN`, `musicContrastIntro`. `musicGradesNote` (from slice 1) was changed, not added, to name Grades 1, 4
+  and 5. There is no second «ما الجديد» entry: the one entry, `music-room` (id and date unchanged, covered by the
+  slice-1 entry), now covers both slices, and its body `whatsNewMusicBody` (ar and en, changed) names Grades 1, 4 and 5
+  and the Grade 1 listening lessons.
+- The cards carry `accessibilityLabel` plus `aria-disabled`, not the `aria-pressed` the spec mentions: `aria-pressed`
+  is wrong for a one-shot answer button (a deliberate deviation).
+- The final review found that the lit highlight lasted each card's own phrase, so on a muted phone the slow or long
+  card stayed lit longer and gave the answer away. Fixed in the final wave: `contrastLitMs` (`services/music/contrast.ts`)
+  is the longer of the two phrases, and both cards stay lit for it whatever they play (`musicContrast.test.ts`).
 - No schema, API or native change; pure JS, ships over the air, no `app.json` `version` bump.
 
 **What was verified.**
-- `pnpm run typecheck`: exit 0 (api-server, mobile, scripts), re-run for this write-up.
+- `pnpm run typecheck`: exit 0 (api-server, mobile, scripts), re-run after the final fix wave.
 - lib/curriculum `test`: 951 tests, 951 pass, 0 fail, 0 skipped; `verify`: 0 errors, 2400 gaps (existing content).
-- `musicContrast.test.ts` (9 tests, one file under `registerTestAlias.mjs`): 9 pass, 0 fail. It checks that each
+- `musicContrast.test.ts` (11 tests, one file under `registerTestAlias.mjs`): 11 pass, 0 fail. It checks that each
   contrast's two phrases differ in exactly one property by at least its margin, that the soft pole renders quieter,
-  and that `contrastCards` puts the asked pole on the answer card.
+  that `contrastCards` puts the asked pole on the answer card, and that `contrastLitMs` is the longer phrase and does
+  not depend on which pole a card plays.
 - api-server `build` then `test`: 3146 tests, 3146 pass, 0 fail, 0 skipped.
-- The FULL mobile suite, run by the Task 5 implementer (not re-run for this entry): 9906 tests, 9896 pass, 0 fail,
-  10 skipped. The guard tests (`cornerTheme`, `iconSystem`, `ariaState`, `designScale`, `statusBar`, `i18n`) were run one
-  file at a time by the Task 3 and 4 implementers with no ceiling raised.
+- The FULL mobile suite, re-run after the final fix wave: 9908 tests, 9898 pass, 0 fail, 10 skipped. The guard tests
+  (`cornerTheme`, `iconSystem`, `ariaState`, `designScale`, `whatsNew`, `i18n`) were also run one file at a time, all
+  passing, with no ceiling raised. `pnpm run typecheck` exit 0; lib/curriculum `test` 951 of 951 (re-run).
 - Browser passes on the **built web bundle** (`EXPO_PUBLIC_DEMO_MODE=true`, no API or database, not `dev:mobile:web`),
   Playwright with Chromium. View pass (Task 4, through a throwaway route that is deleted and not committed): 390x800
   light-ar (loudness), 390x800 dark-en (tempo), 1280x800 light-en (direction), 1280x800 dark-ar (regularity), each run
@@ -94,22 +105,25 @@ Spec: `docs/superpowers/specs/2026-12-05-music-room-slice-2-design.md`. Builds o
 - No print-only path for deaf students. These activities are listening-first and the intro line says so; a child who
   cannot hear the sounds can see the pictograms and the lit example but cannot answer. Slice 4 is the place for it.
 
-**Arabic wording.** The twelve asks and the new Grade 1 strings went through the Arabic copy reviewer; the strings are
-unchanged and the controller decides. It found the asks natural and correct as modern standard Arabic for a
-Jordanian primary class (no translationese, no spelling errors) and flagged these, all minor:
-- `whatsNewMusicG1Body` mixes registers: «صار فيها دروس» is colloquial inside a standard-Arabic sentence while
-  the title is vowelled and formal. Suggested: «أصبح في غرفة الموسيقى دروس للصف الأول: استمع إلى صوتين، ثم اختر
-  الأقوى أو الأسرع أو الأطول أو الأرفع.»
-- `musicAskSteady` / `musicAskUnsteady` (مُنْتَظِم / غَيْرُ مُنْتَظِم) are the book's words but abstract for a
-  six-year-old; the picture and the example carry them. Optional alternative: «أَيُّهُما إيقاعُهُ ثابِت؟» (not
-  recommended if the lesson teaches the book's word).
-- Diacritics are uneven: `musicDemoWatch` «شاهِد» has no sukun where `musicHearBoth` «اِسْتَمِعْ» has one, and
-  `musicContrastIntro` vowels «الأَنْشِطَةُ» with a case ending while the other strings do not. Suggested: pick one
-  convention (vowel the short strings fully, drop case endings).
-- `musicAskHigh` «أَرْفَع» can also read as «more distinguished» outside the lesson; fine here because the lesson and
-  the picture fix the sense (thin).
-- Left alone: `musicAskSoft` «أَضْعَف» (not «أَخْفَض», which is ambiguous with pitch), `musicDemoStart`,
-  `musicGradesNote`, the title.
+**Arabic wording.** The twelve asks and the new Grade 1 strings went through the Arabic copy reviewer. It found the asks
+natural and correct modern standard Arabic for a Jordanian primary class (no translationese, no spelling errors) and
+flagged four minor points. After the review we changed:
+- The colloquial «صار فيها» (finding 1) is gone with the what's-new rewrite: the Grade 1 what's-new strings were
+  dropped and `whatsNewMusicBody` was rewritten in standard Arabic.
+- `musicDemoWatch` now reads «شاهِدْ مِثالًا» (sukun, like `musicHearBoth`).
+- `musicContrastIntro` drops the case ending: «الأَنْشِطَة».
+We kept: finding 2, «مُنْتَظِم» / «غَيْرُ مُنْتَظِم» are the book's own words, carried by the picture and the example; and
+finding 4, «أَرْفَع», which is fine in context because the lesson and the picture fix the sense (thin).
+`musicCardN` / `musicHearCardN` stay unvowelled.
+
+**Known limits found in the final review, not fixed.**
+- The soft pole (gain 0.2 at 262 Hz) may be inaudible on a phone speaker in a noisy room, and phone speakers roll off
+  below about 500 Hz, so the loudness contrast might need a higher pitch or a gain nearer 0.25-1.0 after trying it on
+  devices.
+- The `Unsteady` pictogram differs from `Steady` by one gap only (18/28/18/18 against 18 each).
+- The hub's subtitle and entry hint (`musicIntro`, `musicEntryHint`) still describe rhythm only.
+- After a correct answer the pictograms are `aria-hidden` and the labels stay «الصوت الأول/الثاني», so a screen reader is
+  never told which sound was which.
 
 **Known limits.**
 - Progress is on the device only, as in slice 1; no teacher or parent sees these stars.
