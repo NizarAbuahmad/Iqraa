@@ -158,6 +158,12 @@ describe('shapeAnswerAgrees', () => {
     assert.equal(shapeAnswerAgrees(rt, '10'), true);
     assert.equal(shapeAnswerAgrees(rt, '14'), false);
   });
+  it('an equation key is judged by its right-hand side: any letter, with or without a unit', () => {
+    const rt = resolveShape(RT)!; // unknown c = 10
+    for (const k of ['c = 12', 'x = 12', 'AB = 12 cm', 'الوتر = ١٢ سم']) assert.equal(shapeAnswerAgrees(rt, k), false, k);
+    for (const k of ['c = 10', 'x = 10 cm', 'c=10', 'الوتر = ١٠ سم']) assert.equal(shapeAnswerAgrees(rt, k), true, k);
+    assert.equal(shapeAnswerAgrees(rt, 'a = b = 12'), true, 'more than one «=» cannot be judged');
+  });
   it('is reached through figureAnswerAgrees, and angles are unchanged', () => {
     assert.equal(figureAnswerAgrees(tri, '6'), true);
     assert.equal(figureAnswerAgrees(tri, '7'), false);
@@ -187,6 +193,27 @@ describe('shapeLeaksAnswer', () => {
     const f = resolveShape({ ...RECT, h: { value: 5, show: 'none' } })!;
     assert.equal(shapeLeaksAnswer(f, '5'), false);
     assert.equal(shapeLeaksAnswer(f, '8'), true);
+  });
+  it('a key written as an equation or with a unit is read by what follows the «=»', () => {
+    const all = resolveShape({ ...RT, c: { value: 10, show: 'given' } })!; // 6, 8, 10 all printed
+    for (const k of ['10', '10 cm', '١٠ سم', 'c = 10 cm', 'AB = 10', 'الوتر = ١٠ سم', 'c=10']) assert.equal(shapeLeaksAnswer(all, k), true, k);
+    assert.equal(shapeLeaksAnswer(all, '10 cm²'), true, 'the number is read through the squared unit');
+    for (const k of ['x = 12 cm', 'A = 24 سم²', '24 cm^2']) assert.equal(shapeLeaksAnswer(all, k), false, k);
+    assert.equal(shapeLeaksAnswer(all, 'a = 6 = 6'), false, 'more than one «=» is not judged');
+  });
+  it('a unit squared is read as the number, as the unit alone is', () => {
+    const f = resolveShape({ ...RECT, h: { value: 5, show: 'unknown', letter: 'x' } })!;
+    assert.equal(shapeAnswerAgrees(f, '5 cm²'), true);
+    assert.equal(shapeAnswerAgrees(f, '٦ سم²'), false);
+  });
+  it('only a rectangle may have its unknown excuse a printed given (the square); a triangle that prints 8 and asks for 8 leaks', () => {
+    const square = resolveShape({ ...RECT, w: { value: 8, show: 'given' }, h: { value: 8, show: 'unknown', letter: 'x' } })!;
+    assert.equal(shapeLeaksAnswer(square, '8'), false);
+    const tri8 = resolveShape({ ...TRI, base: { value: 8, show: 'given' }, height: { value: 8, show: 'unknown', letter: 'x' } })!;
+    assert.equal(shapeLeaksAnswer(tri8, '8'), true);
+    assert.equal(shapeLeaksAnswer(tri8, 'x = 8 cm'), true);
+    const rt = resolveShape({ kind: 'shape', shape: 'right-triangle', unit: 'cm', a: { value: 6, show: 'given' }, b: { value: 8, show: 'given' }, c: { value: 10, show: 'unknown', letter: 'x' } })!;
+    assert.equal(shapeLeaksAnswer(rt, '10'), false);
   });
   it('words are never a leak', () => {
     assert.equal(shapeLeaksAnswer(rect, 'ثمانية'), false);

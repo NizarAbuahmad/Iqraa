@@ -129,8 +129,13 @@ export function shapeLens(f: ShapeFigure): Len[] {
   }
 }
 
-/** «6», «٦ سم», «x = 6 cm» → 6; words → null. A unit after the number is tolerated, as «°» is for angles. */
-const answerNumber = (answer: string): number | null => numberIn(answer.replace(/\s*(?:سم|م|cm|m)\.?\s*$/i, ''));
+/** A key with exactly one «=» («c = 10 cm», «AB = 10», «الوتر = ١٠ سم») is judged by what follows it; anything else is left whole. */
+const rhs = (a: string): string => {
+  const p = a.split('=');
+  return p.length === 2 ? p[1]! : a;
+};
+/** «6», «٦ سم», «x = 6 cm», «c = 10», «24 cm²» → the number; words → null. A unit after the number is tolerated, as «°» is for angles. */
+const answerNumber = (answer: string): number | null => numberIn(rhs(answer).replace(/\s*(?:سم|م|cm|m)(?:²|\^2)?\.?\s*$/i, ''));
 
 /**
  * Does a bare-number answer key fit the drawing? Narrow on purpose: an answer in words cannot be judged
@@ -146,13 +151,14 @@ export function shapeAnswerAgrees(f: ShapeFigure, answer: string): boolean {
 
 /**
  * A bare-number key equal to a length the figure PRINTS, when nothing in it produces that number, is the
- * answer on the page: the student reads it off instead of working it out. An unknown whose value is that
- * number is the counter-case that stays (a square: the printed side and the unknown side agree).
+ * answer on the page: the student reads it off instead of working it out. A rectangle's unknown side whose
+ * value is that number is the counter-case that stays (a square: the printed side and the unknown side agree);
+ * nowhere else is the unknown's value an excuse (a triangle of base 8 and an unknown height 8 prints its key).
  */
 export function shapeLeaksAnswer(f: ShapeFigure, answer: string): boolean {
   const n = answerNumber(answer);
   if (n === null) return false;
   const lens = shapeLens(f);
   if (!lens.some(l => l.show === 'given' && l.value === n)) return false;
-  return !lens.some(l => l.show === 'unknown' && l.value === n);
+  return !(f.shape === 'rectangle' && lens.some(l => l.show === 'unknown' && l.value === n));
 }
