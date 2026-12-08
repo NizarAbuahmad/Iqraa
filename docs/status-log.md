@@ -21,7 +21,8 @@ Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
   and `DIAGNOSE_ENABLED` shipped off, so most teachers will not see it today.
 - **`whiteboard`** («السبورة», track `smart`, after `games`, concept `whiteboard`, «جرّبها الآن»
   opens the tool): opening the board, pen, eraser, text, shapes and backgrounds, «رسم دالة» from
-  #1631, saving, and sharing. The tips say a curve is ordinary ink that one undo removes, angles
+  #1631 with its key-point checkbox and the selection bar from #1634, saving, and sharing. The tips
+  say a curve is ordinary ink that one undo removes, angles
   are radians, implicit equations and «ق(س)» are refused, and the share link shows the last saved
   version. No equation is written out in the Arabic copy: Arabic-Indic digits beside operators
   scramble on web.
@@ -44,6 +45,19 @@ mobile suite and `pnpm run typecheck`.
 
 **Not verified:** the two lessons in a browser or on a phone. The Arabic copy has not been read by a
 native reviewer.
+
+## Whiteboard: selection actions, page copy and reorder, graph key points (2026-12-07)
+
+**What:** three small editing gaps closed, no storage or file-format change (no board-file version moved).
+1. **Selection bar.** With the select tool and a drawing picked, a bar under the top bar offers duplicate, delete and a colour per `BOARD_PEN_COLORS`. The canvas keeps the pick, so `PenCanvas` is now a `forwardRef` with a `PenCanvasHandle` (`recolor`, `duplicate`, `remove`) and an `onSelect` callback; the screen shows the bar only while something is picked. A recolour keeps the pick, a duplicate picks the copy (nudged 0.03 down-right, kept on the page by `clampMove`), a delete clears it. Each is one history step. Pure helpers: `removeStrokeAt`, `recolorStrokeAt`, `duplicateStrokeAt` in `boardTransform.ts`.
+2. **Pages.** Duplicate-page and move-earlier/later buttons in the page group (`duplicatePage`, `movePage` in `whiteboardModel.ts`). A copy keeps paper, ink, texts and solution but starts with **no undo history**, so undo on the copy cannot reach into the original's past. The moved page stays current.
+3. **Graph key points.** A checkbox in the graph dialog marks where `y = f(x)` meets the x-axis, the y-axis and its turning points, each only if on the page, as a dot plus a `(x, y)` label. Dots that land within a dot of each other are one (the vertex of x² − 4 is also its y-intercept). The curve, dots and labels are ONE history step through the new `commitInk(state, strokes, texts)`. Labels past the page's text limit are dropped, the curve is not.
+
+**Choices to know:** coordinate labels use Latin digits in both languages (the axis numbers on the page are localised at display; a stored text is not). A label can overlap the curve it names. The selection bar's copy icon and the page-copy icon are the same glyph in different groups.
+
+**Verified:** typecheck; the full mobile suite; new tests `boardSelectActions.test.ts`, `boardPages.test.ts`, additions to `boardGraph.test.ts` and `boardGraphWiring.test.ts`. In Chromium (Playwright, built web bundle): drew a rectangle, selected it, the bar appeared; duplicate put a copy offset and picked; the blue swatch recoloured it and it stayed picked; delete removed it and the bar went; page copy and move changed `1 / 1` → `2 / 2` → `1 / 2`; `y = x² − 4` with the checkbox drew dots and `(-2, 0)`, `(2, 0)`, `(0, -4)`, and one Undo removed curve, dots and labels together.
+
+**Not verified:** phone touch (the bar's 24 px swatches and 20 px icons have 4–6 px hit slop, below the 44 pt target the generator screens hold to), dark mode, RTL layout of the bar and the new page buttons, a live Android build.
 
 ## Firebase Analytics in the Android app (2026-12-06)
 

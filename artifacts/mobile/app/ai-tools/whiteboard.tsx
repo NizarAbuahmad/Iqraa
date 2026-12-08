@@ -8,7 +8,8 @@ import { goBack } from '@/services/navigation';
 import { DECK_ACCENT, DECK_BG, DECK_CARD_BG } from '@/services/deckTheme';
 import { getItem, saveItem, updateItem } from '@/services/workspace';
 import { boardFileOf, boardFileVersionOf, docOfFile, isBoardDirty, parseBoard, serializeBoard } from '@/services/boardFile';
-import { PenCanvas } from '@/components/classroom/PenLayer';
+import { PenCanvas, type PenCanvasHandle } from '@/components/classroom/PenLayer';
+import { SelectionBar } from '@/components/classroom/SelectionBar';
 import { BOARD_PEN_COLORS, BOARD_PEN_LABEL_KEYS } from '@/services/penColors';
 import { boardScope } from '@/services/boardScope';
 import { BoardBackground } from '@/components/classroom/BoardBackground';
@@ -51,7 +52,10 @@ import {
   canRedo,
   canUndo,
   clearBoard,
+  commitInk,
   commitStrokes,
+  duplicatePage,
+  movePage,
   currentPage,
   docHasInk,
   docHasSolution,
@@ -132,6 +136,9 @@ export default function WhiteboardScreen() {
   const [askTitle, setAskTitle] = useState(false);
   const [askSolve, setAskSolve] = useState(false);
   const [askGraph, setAskGraph] = useState(false);
+  // The select tool's pick, told to us by the canvas, and the handle its selection bar acts through.
+  const penRef = useRef<PenCanvasHandle>(null);
+  const [pickedIndex, setPickedIndex] = useState<number | null>(null);
   const [graphError, setGraphError] = useState<string | null>(null);
   const [solveBusy, setSolveBusy] = useState(false);
   const [solveError, setSolveError] = useState<string | null>(null);
@@ -346,17 +353,22 @@ export default function WhiteboardScreen() {
 
   // One curve is ONE history step, however many pieces it breaks into. The page's axes are what it is
   // drawn against, so a blank or grid page is switched to them.
-  const onGraph = useCallback((equation: string) => {
-    const r = graphStrokes(equation, { color, width });
+  const onGraph = useCallback((equation: string, mark: boolean) => {
+    const r = graphStrokes(equation, { color, width }, { mark });
     if (!r.ok) {
       setGraphError(t(graphErrorKey(r.reason)));
       return;
     }
-    setDoc(d => updateCurrent(d, p => ({
-      ...p,
-      background: 'axes',
-      board: commitStrokes(p.board, [...p.board.strokes, ...r.strokes]),
-    })));
+    // The curve, its dots and their labels are one history step. Labels that would pass the page's text limit are dropped.
+    setDoc(d => updateCurrent(d, p => {
+      const room = Math.max(0, MAX_TEXTS_PER_PAGE - p.board.texts.length);
+      const labels = r.texts.slice(0, room);
+      return {
+        ...p,
+        background: 'axes',
+        board: commitInk(p.board, [...p.board.strokes, ...r.strokes], labels.length > 0 ? [...p.board.texts, ...labels] : p.board.texts),
+      };
+    }));
     setAskGraph(false);
     setGraphError(null);
     setTool('pen');
@@ -619,6 +631,8 @@ export default function WhiteboardScreen() {
             middle page keeps `current` unchanged, so no remount — the canvas
             just receives the next page's strokes. */}
         <PenCanvas
+          ref={penRef}
+          onSelect={setPickedIndex}
           key={doc.current}
           strokes={page.board.strokes}
           color={color}
@@ -652,6 +666,17 @@ export default function WhiteboardScreen() {
           </View>
         )}
       </View>
+      {tool === 'select' && pickedIndex !== null && page.board.strokes[pickedIndex] ? (
+        <SelectionBar
+          isRTL={isRTL}
+          top={insets.top + 64}
+          color={page.board.strokes[pickedIndex]!.color}
+          onColor={c => penRef.current?.recolor(c)}
+          onDuplicate={() => penRef.current?.duplicate()}
+          onRemove={() => penRef.current?.remove()}
+          labels={{ duplicate: t('boardSelDuplicate'), remove: t('boardSelRemove'), colors: BOARD_PEN_LABEL_KEYS.map(k => t(k)) }}
+        />
+      ) : null}
       <BoardToolbar
         isRTL={isRTL}
         topInset={insets.top}
@@ -682,6 +707,11 @@ export default function WhiteboardScreen() {
         onNextPage={() => setDoc(d => goToPage(d, d.current + 1))}
         onAddPage={() => setDoc(d => addPage(d))}
         onDeletePage={onDeletePage}
+        canDuplicatePage={doc.pages.length < MAX_PAGES}
+        onDuplicatePage={() => setDoc(d => duplicatePage(d))}
+        canMovePageEarlier={doc.current > 0}
+        canMovePageLater={doc.current < doc.pages.length - 1}
+        onMovePage={by => setDoc(d => movePage(d, by))}
         onSave={onSave}
         canSave={!loading && dirty}
         saveDirty={dirty}
@@ -722,6 +752,9 @@ export default function WhiteboardScreen() {
           nextPage: t('boardNextPage'),
           addPage: t('boardAddPage'),
           deletePage: t('boardDeletePage'),
+          duplicatePage: t('boardDuplicatePage'),
+          movePageEarlier: t('boardMovePageEarlier'),
+          movePageLater: t('boardMovePageLater'),
           save: t('boardSave'),
           exportPdf: t('boardExportPdf'),
           shareLink: t('boardShareLink'),
@@ -777,7 +810,7 @@ export default function WhiteboardScreen() {
         error={graphError}
         labels={{
           title: t('boardGraphTitle'), fieldLabel: t('boardGraphField'), placeholder: t('boardGraphPlaceholder'),
-          submit: t('boardGraphSubmit'), cancel: t('cancel'), hint: t('boardGraphHint'),
+          submit: t('boardGraphSubmit'), cancel: t('cancel'), hint: t('boardGraphHint'), mark: t('boardGraphMark'),
         }}
         onSubmit={onGraph}
         onCancel={() => { setAskGraph(false); setGraphError(null); }}
