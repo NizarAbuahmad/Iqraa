@@ -43,19 +43,50 @@ export function isQuestionFiguresLiveOn(): boolean {
   return process.env["QUESTION_FIGURES_LIVE"] === "true";
 }
 
+export type FigureKind = "angles" | "shape";
+type FigureBody = { subject?: unknown; topic?: unknown; figures?: unknown } | null | undefined;
+
+// «زاوية / زاويتان» and the plural «الزوايا» (the lesson is «العلاقات بين الزوايا»). The English "angle" must
+// not be the tail of "triangle" or "rectangle", which are shape topics, so a letter before it rules it out.
+const ANGLES_TOPIC = /زاو|زوا|(?<![a-z])angle/i;
+const SHAPE_TOPIC = /مستطيل|مربع|مثلث|دائرة|دائره|محيط|مساحة|مساحه|فيثاغورس|rectangle|triangle|circle|perimeter|area|pythagor/i;
+
 /**
- * Does this worksheet / homework / quiz request take the angles drawing? ONE predicate for the three
+ * Which drawings does this worksheet / homework / quiz request take? ONE predicate for the three
  * places that must agree: the prompt clause, the pool key and the `visual` gate (`sanitizeWorksheetExtras`).
- * All of: the env flag is on, the request is maths, it carries `figures === true` (strictly boolean, set
- * by the screens that draw it) and its topic is about angles (a game, a chat or a fractions paper never
- * gets a drawing, and its key and prompt are untouched). With the flag off, which is the default, every
- * request's prompt, key and stored output is exactly what it was before the feature.
+ * Empty unless all of: the env flag is on, the request is maths, and it carries `figures === true`
+ * (strictly boolean, set by the screens that draw it). Then by topic: angles for an angles topic, shape for a
+ * plane-shape topic (a topic that is both gets both, a game, a chat or a fractions paper gets none, and its key
+ * and prompt are untouched). With the flag off, which is the default, every request's prompt, key and stored
+ * output is exactly what it was before the feature.
  */
-export function wantsAnglesFigures(b: { subject?: unknown; topic?: unknown; figures?: unknown } | null | undefined): boolean {
-  if (!b || b.figures !== true || !isQuestionFiguresLiveOn()) return false;
-  if (!/math|رياضيات/i.test(String(b.subject ?? ""))) return false;
-  // «زاوية / زاويتان» and the plural «الزوايا» (the lesson is «العلاقات بين الزوايا»).
-  return /زاو|زوا|angle/i.test(String(b.topic ?? ""));
+export function figureKindsFor(b: FigureBody): FigureKind[] {
+  if (!b || b.figures !== true || !isQuestionFiguresLiveOn()) return [];
+  if (!/math|رياضيات/i.test(String(b.subject ?? ""))) return [];
+  const topic = String(b.topic ?? "");
+  const kinds: FigureKind[] = [];
+  if (ANGLES_TOPIC.test(topic)) kinds.push("angles");
+  if (SHAPE_TOPIC.test(topic)) kinds.push("shape");
+  return kinds;
+}
+
+/** Does this request take any drawing at all? */
+export const wantsFigures = (b: FigureBody): boolean => figureKindsFor(b).length > 0;
+
+/** Does this request take the angles drawing? Kept for slice 1a's call sites and tests, which mean angles. */
+export const wantsAnglesFigures = (b: FigureBody): boolean => figureKindsFor(b).includes("angles");
+
+/**
+ * The drawing clauses of a request's prompt, each led by a newline, in a fixed order (angles, then shape):
+ * empty when it takes none, so a request with no drawing is byte for byte what it was.
+ */
+export function figureClausesAr(b: FigureBody): string {
+  const kinds = figureKindsFor(b);
+  return (kinds.includes("angles") ? `\n${anglesFormatAr()}` : "") + (kinds.includes("shape") ? `\n${shapeFormatAr()}` : "");
+}
+export function figureClausesEn(b: FigureBody): string {
+  const kinds = figureKindsFor(b);
+  return (kinds.includes("angles") ? `\n${anglesFormatEn()}` : "") + (kinds.includes("shape") ? `\n${shapeFormatEn()}` : "");
 }
 
 export const ANGLES_EXAMPLES = [
@@ -85,5 +116,44 @@ export function anglesFormatAr(): string {
     'الوسم من 1 إلى 3 أحرف ويجوز أن يليها رقم واحد أو شرطة عليا (A، B، O، C1)، ولا يُستعمل وسم مرتين.',
     'أمثلة:',
     ...ANGLES_EXAMPLES,
+  ].join('\n');
+}
+
+export const SHAPE_EXAMPLES = [
+  '{"kind":"shape","shape":"rectangle","unit":"cm","w":{"value":8,"show":"given"},"h":{"value":5,"show":"given"},"vertices":["A","B","C","D"]}',
+  '{"kind":"shape","shape":"triangle","unit":"cm","base":{"value":10,"show":"given"},"height":{"value":6,"show":"given"},"foot":40}',
+  '{"kind":"shape","shape":"right-triangle","unit":"cm","a":{"value":6,"show":"given"},"b":{"value":8,"show":"given"},"c":{"value":10,"show":"unknown","letter":"x"}}',
+  '{"kind":"shape","shape":"circle","unit":"m","measure":"radius","len":{"value":7,"show":"given"},"center":"O"}',
+];
+
+const UNITS = L.shapeUnits.map(u => `"${u}"`).join(" | ");
+
+export function shapeFormatEn(): string {
+  return [
+    'A question about a rectangle, a triangle, a right triangle (Pythagoras) or a circle may carry ONE drawing, as "visual" on that question (never inside its text, never naming a textbook figure). A drawing outside these limits is dropped whole and the text stands alone:',
+    `- {"kind":"shape","shape": "rectangle" | "triangle" | "right-triangle" | "circle","unit": ${UNITS}, ...}. Every length is {"value","show", optional "letter"}: "value" is a whole number 1 to ${L.maxShapeLen} and sizes the drawing, which is to scale; "show" is "given" (the drawing prints the value), "unknown" (it prints only the letter, never the value; "letter" is then required and is one Latin letter or "?") or "none" (nothing is printed). Only an "unknown" has a "letter". At most one length is "unknown" and at least one is "given".`,
+    `- "rectangle": "w" (along the bottom) and "h" (up the side); the longer is at most ${L.maxShapeRatio} times the shorter; optional "vertices": 4 distinct labels, counter-clockwise from the bottom left.`,
+    `- "triangle": "base" and "height" (the height is dashed from the apex with a right-angle mark); the longer is at most ${L.maxShapeRatio} times the shorter; optional "foot": a whole number 0 to ${L.maxFoot}, the percentage along the base where the height lands (default 50); optional "vertices": 3 distinct labels (bottom left, bottom right, apex).`,
+    `- "right-triangle": legs "a" (horizontal) and "b" (vertical) with the right angle at the bottom left, and the hypotenuse "c"; a*a + b*b must equal c*c exactly (a Pythagorean triple such as 3-4-5, 6-8-10, 5-12-13) and the longer leg is at most ${L.maxShapeRatio} times the shorter; optional "vertices": 3 distinct labels (right angle, bottom right, top).`,
+    `- "circle": "measure" is "radius" or "diameter", "len" is that length (always "given"); optional "center": a label.`,
+    'A label is 1 to 3 letters, optionally followed by one digit or a prime (A, B, O, C1), never reused, and never the letter of the unknown.',
+    'The drawing is shown to the student and must not give the answer away. The number you want them to find is either the length you mark "unknown" or something computed from the given lengths (an area, a perimeter, a circumference); never put the unknown\'s value in the question stem or in any label. Your answer key must be that number: the unknown\'s own value when there is an unknown, and otherwise a computed number that is not one of the printed lengths. The stem must still say everything the question needs, so the drawing only illustrates.',
+    'Examples:',
+    ...SHAPE_EXAMPLES,
+  ].join('\n');
+}
+
+export function shapeFormatAr(): string {
+  return [
+    'يجوز أن يحمل سؤالٌ عن مستطيل أو مثلث أو مثلث قائم الزاوية (فيثاغورس) أو دائرة رسمًا واحدًا في الحقل "visual" لذلك السؤال (لا داخل نصه، ولا يشير إلى شكل في الكتاب). والرسم الذي يتجاوز هذه الحدود يُحذف كاملًا فيبقى النص وحده:',
+    `- {"kind":"shape","shape": "rectangle" | "triangle" | "right-triangle" | "circle","unit": ${UNITS}, ...}. كل طول هو {"value","show", و"letter" اختياري}: "value" عدد صحيح من 1 إلى ${L.maxShapeLen} ويحدد حجم الرسم لأنه بمقياس؛ و"show" إما "given" (يكتب الرسم القيمة) أو "unknown" (يكتب الحرف فقط ولا يكتب القيمة أبدًا؛ ويلزم عندئذ "letter" وهو حرف لاتيني واحد أو "?") أو "none" (لا يكتب شيئًا). الطول "unknown" وحده له "letter". طول واحد على الأكثر "unknown" وطول واحد على الأقل "given".`,
+    `- "rectangle": "w" (على القاعدة) و"h" (الضلع الرأسي)؛ وأكبرهما لا يزيد على ${L.maxShapeRatio} أمثال أصغرهما؛ و"vertices" اختياري: 4 أوسمة مختلفة عكس عقارب الساعة ابتداءً من أسفل اليسار.`,
+    `- "triangle": "base" و"height" (يُرسم الارتفاع متقطعًا من الرأس بعلامة زاوية قائمة)؛ وأكبرهما لا يزيد على ${L.maxShapeRatio} أمثال أصغرهما؛ و"foot" اختياري: عدد صحيح من 0 إلى ${L.maxFoot} هو النسبة المئوية على القاعدة التي يقع عندها الارتفاع (الافتراضي 50)؛ و"vertices" اختياري: 3 أوسمة مختلفة (أسفل اليسار، أسفل اليمين، الرأس).`,
+    `- "right-triangle": الضلعان القائمان "a" (أفقي) و"b" (رأسي) والزاوية القائمة أسفل اليسار، والوتر "c"؛ ويجب أن يكون a*a + b*b = c*c تمامًا (ثلاثية فيثاغورسية مثل 3-4-5 و6-8-10 و5-12-13) وأكبر الضلعين القائمين لا يزيد على ${L.maxShapeRatio} أمثال أصغرهما؛ و"vertices" اختياري: 3 أوسمة مختلفة (الزاوية القائمة، أسفل اليمين، الأعلى).`,
+    '- "circle": "measure" هو "radius" أو "diameter"، و"len" ذلك الطول (دائمًا "given")؛ و"center" اختياري: وسم.',
+    'الوسم من 1 إلى 3 أحرف ويجوز أن يليها رقم واحد أو شرطة عليا (A، B، O، C1)، ولا يُستعمل وسم مرتين، ولا يكون حرف المجهول.',
+    'الرسم يُعرض على الطالب ويجب ألّا يكشف الإجابة. والعدد المطلوب هو إما الطول الذي تعلّمه "unknown" أو ناتج يُحسب من الأطوال المعطاة (مساحة أو محيط)؛ فلا تكتب قيمة المجهول في نص السؤال ولا في أي وسم. ويجب أن يكون مفتاح الإجابة هذا العدد: قيمة المجهول نفسها إن وُجد مجهول، وإلا فعددًا محسوبًا ليس أحد الأطوال المكتوبة على الرسم. ويجب أن يذكر نص السؤال كل ما يلزم لحله فيكون الرسم للتوضيح فقط. واكتب في الحقل "letter" الحرف x ويُرسم «س»؛ وفي نص السؤال اكتب «س» حيث يرسم الشكل المجهول.',
+    'أمثلة:',
+    ...SHAPE_EXAMPLES,
   ].join('\n');
 }

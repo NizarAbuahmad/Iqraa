@@ -62,6 +62,55 @@ describe("sanitizeWorksheetExtras when no figure was asked for", () => {
   });
 });
 
+describe("a shape drawing goes through the same gate", () => {
+  const TRI = { kind: "shape", shape: "triangle", unit: "cm", base: { value: 10, show: "given" }, height: { value: 6, show: "unknown", letter: "x" } };
+  const RECT = { kind: "shape", shape: "rectangle", unit: "cm", w: { value: 8, show: "given" }, h: { value: 5, show: "given" } };
+  const CIRCLE = { kind: "shape", shape: "circle", unit: "cm", measure: "radius", len: { value: 7, show: "given" } };
+  const shapeKept = (kind: "worksheet" | "quiz", f: unknown, answer: unknown, opts?: { figures?: boolean }) => {
+    const out: any = kind === "worksheet"
+      ? sanitizeWorksheetExtras("worksheet", { sections: [{ questions: [{ text: "q", points: 1, visual: f }] }], answerKey: [{ num: 1, answer }] }, opts)
+      : sanitizeWorksheetExtras("quiz", { questions: [{ id: "1", type: "short_answer", text: "q", correctAnswer: answer, points: 1, visual: f }] }, opts);
+    const q = kind === "worksheet" ? out.sections[0].questions[0] : out.questions[0];
+    assert.equal(q.text, "q");
+    return "visual" in q ? q.visual : undefined;
+  };
+  it("keeps a good shape as the gate rebuilt it, in a worksheet and a quiz", () => {
+    assert.deepEqual(shapeKept("worksheet", TRI, "6", ON), TRI);
+    assert.deepEqual(shapeKept("quiz", TRI, "6", ON), TRI);
+    // The shape gate fails whole and never repairs: an unknown key is not trimmed, the drawing goes.
+    assert.equal(shapeKept("quiz", { ...TRI, note: "x = 6" }, "6", ON), undefined);
+    assert.deepEqual(shapeKept("worksheet", RECT, "40", ON), RECT);
+    assert.deepEqual(shapeKept("worksheet", CIRCLE, "154", ON), CIRCLE);
+  });
+  it("drops a shape whose key disagrees with the unknown, keeping the question", () => {
+    assert.equal(shapeKept("worksheet", TRI, "7", ON), undefined);
+    assert.equal(shapeKept("quiz", TRI, "7", ON), undefined);
+  });
+  it("drops a shape whose key is a length it prints and nothing produces", () => {
+    assert.equal(shapeKept("worksheet", RECT, "8", ON), undefined);
+    assert.equal(shapeKept("quiz", RECT, "5", ON), undefined);
+    assert.equal(shapeKept("worksheet", CIRCLE, "7", ON), undefined);
+  });
+  it("a key in words cannot be judged and passes", () => {
+    assert.deepEqual(shapeKept("worksheet", RECT, "المساحة أربعون", ON), RECT);
+  });
+  it("a JSON-number key is checked like its string", () => {
+    assert.deepEqual(shapeKept("worksheet", TRI, 6, ON), TRI);
+    assert.equal(shapeKept("worksheet", TRI, 7, ON), undefined);
+    assert.equal(shapeKept("worksheet", RECT, 8, ON), undefined);
+    assert.deepEqual(shapeKept("quiz", RECT, 40, ON), RECT);
+    assert.equal(shapeKept("quiz", RECT, 8, ON), undefined);
+  });
+  it("a hostile shape is dropped whole; with no figures requested every shape is stripped", () => {
+    assert.equal(shapeKept("worksheet", { ...RECT, w: { value: 8, show: "given", letter: "x" } }, "40", ON), undefined);
+    assert.equal(shapeKept("worksheet", { ...RECT, w: { value: 1, show: "given" }, h: { value: 50, show: "given" } }, "50", ON), undefined);
+    for (const opts of [undefined, {}, { figures: false }]) {
+      assert.equal(shapeKept("worksheet", RECT, "40", opts), undefined);
+      assert.equal(shapeKept("quiz", TRI, "6", opts), undefined);
+    }
+  });
+});
+
 describe("the gate's answer-key rules", () => {
   // Every arc printed: nothing to solve, so a key equal to a printed measure is the answer on the page.
   const ALL_GIVEN = { kind: "angles", vertex: "O", rays: [{ deg: 0, label: "A" }, { deg: 50, label: "B" }, { deg: 180, label: "C" }], arcs: [{ from: 0, to: 1, given: 50 }, { from: 1, to: 2, given: 130 }] };

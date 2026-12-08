@@ -37,6 +37,22 @@ describe("a figure-bearing paper has its own pool key, only when live figures ar
       }
     });
   });
+  it("a shape topic follows the same rules: its own key only with the flag, maths and figures true", () => {
+    const shape = { subject: "رياضيات", grade: "6", topic: "مساحة المثلث", language: "arabic" };
+    withFlag(undefined, () => {
+      for (const kind of KINDS) assert.deepEqual(k(kind, { ...shape, figures: true }), k(kind, shape), `${kind} flag off`);
+    });
+    withFlag("true", () => {
+      for (const kind of KINDS) {
+        const on = k(kind, { ...shape, figures: true });
+        assert.notEqual(on.strictKey, k(kind, shape).strictKey, kind);
+        assert.notEqual(on.coarseKey, k(kind, shape).coarseKey, kind);
+        for (const figures of [false, undefined, "true", 1, null]) assert.deepEqual(k(kind, { ...shape, figures }), k(kind, shape), `${kind} ${String(figures)}`);
+        const chem = { ...shape, subject: "الكيمياء" };
+        assert.deepEqual(k(kind, { ...chem, figures: true }), k(kind, chem), `${kind} non-maths`);
+      }
+    });
+  });
   it("other kinds ignore the flag", () => {
     withFlag("true", () => assert.deepEqual(k("lesson-plan", { ...angles, figures: true }), k("lesson-plan", angles)));
   });

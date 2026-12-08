@@ -66,6 +66,16 @@ describe("a question's drawing", () => {
     assert.deepEqual(out.visualsDropped, []);
   });
 
+  it("a shape drawing passes through the same gate (any kind resolveFigure knows)", () => {
+    const shape = { kind: "shape", shape: "rectangle", unit: "cm", w: { value: 8, show: "given" }, h: { value: 5, show: "given" } };
+    const out = parseGeneratedQuestions(mcq({ visual: { ...shape, junk: 1 } }), req("mathematics"), META);
+    // An unknown key on a shape fails whole (the shape gate never repairs): the question stays, the drawing goes.
+    assert.equal("visual" in out.questions[0]!.body, false);
+    const ok = parseGeneratedQuestions(mcq({ visual: shape }), req("mathematics"), META);
+    assert.deepEqual(ok.questions[0]!.body["visual"], shape);
+    assert.deepEqual(ok.visualsDropped, []);
+  });
+
   it("is dropped, with a reason, when the gate refuses it — the question stays", () => {
     const out = parseGeneratedQuestions(mcq({ visual: { kind: "pie" } }), req("mathematics"), META);
     assert.equal(out.questions.length, 1);
