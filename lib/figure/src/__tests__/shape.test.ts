@@ -71,6 +71,11 @@ describe('resolveShape: refuses', () => {
   bad('a vertex that is the unknown letter in another case', { ...clone(TRI), vertices: ['A', 'X', 'C'] });
   bad('a vertex that is not a label', withRect({ vertices: ['A', 'B', 'C', '12'] }));
   bad('vertices that are not an array', withRect({ vertices: 'ABCD' }));
+  // A label's digit would be printed beside the figure: an unknown of 5 would be on the page as «C5».
+  bad('a vertex with a digit (C5) beside an unknown of 5', { ...clone(TRI), height: { value: 5, show: 'unknown', letter: 'x' }, vertices: ['A', 'B', 'C5'] });
+  bad('a vertex with a digit', withRect({ vertices: ['A', 'B', 'C', 'D1'] }));
+  bad('a vertex with an Arabic-Indic digit', { ...clone(RT), vertices: ['A', 'B', 'C٥'] });
+  bad('a centre with a digit (O5)', { ...clone(CIRCLE), center: 'O5' });
   bad('a centre that is not a label', { ...clone(CIRCLE), center: '5' });
   bad('a centre on a rectangle', withRect({ center: 'O' }));
   bad('a circle with a measure of anything else', { ...clone(CIRCLE), measure: 'chord' });

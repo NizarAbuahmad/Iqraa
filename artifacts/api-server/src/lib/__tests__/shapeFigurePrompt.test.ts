@@ -41,6 +41,14 @@ describe("the shape format the model is told", () => {
       for (const u of L.shapeUnits) assert.ok(text.includes(`"${u}"`), u);
     }
   });
+  it("never offers a label with a digit (the gate refuses one: it would print beside the figure), in either language", () => {
+    for (const t of [shapeFormatEn(), shapeFormatAr()]) {
+      assert.ok(!/\bC1\b|one digit|رقم واحد/.test(t), t);
+      assert.ok(/A, B, O|A، B، O/.test(t));
+    }
+    assert.match(shapeFormatEn(), /never a digit/);
+    assert.match(shapeFormatAr(), /لا يحتوي رقمًا/);
+  });
   it("carries the rules that keep the drawing from answering the question", () => {
     const en = shapeFormatEn();
     assert.match(en, /one drawing/i);

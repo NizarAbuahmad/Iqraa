@@ -36,6 +36,8 @@ function resolveLen(raw: unknown): Len | null {
   return letter === undefined ? { value, show } : null;
 }
 
+const DIGIT = /[0-9٠-٩]/;
+
 const ratioOk = (a: number, b: number): boolean => Math.max(a, b) / Math.min(a, b) <= L.maxShapeRatio;
 
 /** The one letter the unknown length goes by (case-insensitive), or null when there is none. */
@@ -46,6 +48,8 @@ function resolveVertices(raw: unknown, n: number, unknown: string | null): strin
   const out: string[] = [];
   for (const v of raw) {
     if (!isLabel(v) || out.includes(v)) return null;
+    // A label with a digit («C5») prints that digit beside the figure: an unknown whose value is 5 would be on the page.
+    if (DIGIT.test(v)) return null;
     // A vertex called x beside a side called x is two things with one name.
     if (unknown !== null && v.toLowerCase() === unknown) return null;
     out.push(v);
@@ -111,7 +115,7 @@ export function resolveShape(raw: Rec): ShapeFigure | null {
   const ls = lens('len');
   if (!ls) return null;
   const center = raw['center'];
-  if (center !== undefined && !isLabel(center)) return null;
+  if (center !== undefined && (!isLabel(center) || DIGIT.test(center))) return null;
   return { kind: 'shape', shape: 'circle', unit: u, measure, len: ls[0]!, ...(center !== undefined ? { center } : {}) };
 }
 
