@@ -149,13 +149,22 @@ describe('shapeFigureDraft', () => {
         assert.equal(unknown, undefined, `${family} has no unknown`);
         continue;
       }
+      if (family === 'rect_missing') {
+        // The drawing says «؟» and the stem asks for «the unknown side», not for a letter.
+        assert.equal(unknown?.letter, '?', d.en);
+        assert.match(d.ar, /ما طول الضلع المجهول؟$/, d.ar);
+        assert.match(d.en, /What is the length of the unknown side\?$/, d.en);
+        assert.doesNotMatch(d.ar, /قيمة س/, d.ar);
+        assert.doesNotMatch(d.en, /\bx\b/, d.en);
+        continue;
+      }
       asked++;
       assert.equal(unknown?.letter, 'x', d.en);
       assert.match(d.ar, /ما قيمة س؟$/, d.ar);
       assert.doesNotMatch(d.ar, /\bx\b/, d.ar);
       assert.match(d.en, /(What is x\?|Find x\.)$/, d.en);
     }
-    assert.ok(asked > 1000, `x questions: ${asked}`);
+    assert.ok(asked > 800, `x questions: ${asked}`);
   });
 
   it('the stems are the ones the brief wrote', () => {
@@ -168,8 +177,8 @@ describe('shapeFigureDraft', () => {
     assert.equal(one('pythagoras_hyp').en, 'Find x.');
     assert.equal(one('circle_circumference').ar, 'ما محيط الدائرة في الشكل؟ (اترك الإجابة بدلالة π)');
     assert.equal(one('circle_area').ar, 'ما مساحة الدائرة في الشكل؟ (اترك الإجابة بدلالة π)');
-    assert.match(one('rect_missing').ar, /^محيط المستطيل في الشكل \d+ سم\. ما قيمة س؟$/);
-    assert.match(one('rect_missing').en, /^The perimeter of the rectangle in the figure is \d+ cm\. What is x\?$/);
+    assert.match(one('rect_missing').ar, /^محيط المستطيل في الشكل \d+ سم\. ما طول الضلع المجهول؟$/);
+    assert.match(one('rect_missing').en, /^The perimeter of the rectangle in the figure is \d+ cm\. What is the length of the unknown side\?$/);
   });
 
   it('the Pythagoras figures use the template’s own triples, with the unknown where the family says', () => {

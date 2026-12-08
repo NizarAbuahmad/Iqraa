@@ -38,7 +38,7 @@ export const SHAPE_FIGURE_P = 0.4;
 
 const span = (diff: D, a: number, b: number, c: number) => (diff === 'easy' ? a : diff === 'medium' ? b : c);
 const given = (value: number): Len => ({ value, show: 'given' });
-const unknown = (value: number): Len => ({ value, show: 'unknown', letter: 'x' });
+const unknown = (value: number, letter = 'x'): Len => ({ value, show: 'unknown', letter });
 /** The gate refuses a rectangle or triangle whose long side is more than six times its short one. */
 const MAX_RATIO = 6;
 
@@ -102,9 +102,10 @@ export function shapeFigureDraft(rng: Rng, diff: D, family: ShapeFamily, opts: S
         eq: `shape missing ${w}, ${h}`,
         answer: String(h),
         wrongs: pos(h, [P - w, P / 2 + w, P - 2 * w, h + w]),
-        ar: `محيط المستطيل في الشكل ${P} سم. ما قيمة س؟`,
-        en: `The perimeter of the rectangle in the figure is ${P} cm. What is x?`,
-        visual: rect(given(w), unknown(h)),
+        // The side is «؟» in the drawing, so the stem asks for «the unknown side» rather than naming a letter.
+        ar: `محيط المستطيل في الشكل ${P} سم. ما طول الضلع المجهول؟`,
+        en: `The perimeter of the rectangle in the figure is ${P} cm. What is the length of the unknown side?`,
+        visual: rect(given(w), unknown(h, '?')),
       };
     }
     case 'triangle_area': {
