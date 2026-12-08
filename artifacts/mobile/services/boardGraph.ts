@@ -12,7 +12,7 @@
 import { compile, type MathFailure } from './mathExpr.ts';
 import { curveSegments, findExtrema, findRoots, parseCurveInput, verticalLine } from './mathGraph.ts';
 import { bounds, toPx, type Viewport } from './mathViewport.ts';
-import { BOARD_STEP, CANVAS_H, CANVAS_W, makeText, textExtent, type Stroke, type TextItem } from './whiteboardModel.ts';
+import { BOARD_STEP, CANVAS_H, CANVAS_W, localizeDigits, makeText, textExtent, type Stroke, type TextItem } from './whiteboardModel.ts';
 
 export type BoardGraphFailure = MathFailure | 'implicit-unsupported' | 'bad-vertical' | 'nothing-visible';
 
@@ -150,6 +150,16 @@ export function placeLabel(at: Pt, w: number, h: number, curve: readonly Pt[], o
   return best;
 }
 
+/**
+ * «(−2, 0)» as the board writes it: Latin digits, and in Arabic the digits, decimal mark and comma the axes
+ * beside it use («(-٢، ٠)»). A minus stays the ASCII one the axes print. The label has no letters, so it
+ * reads left to right in either language and its digits do not reorder.
+ */
+export function pointLabel(x: number, y: number, lang?: string): string {
+  const plain = `(${fmt(x)}, ${fmt(y)})`;
+  return lang === 'ar' ? localizeDigits(plain, 'ar').replace(/\./g, '٫').replace(/, /g, '، ') : plain;
+}
+
 const dot = (c: Pt, color: string, width: number): Stroke =>
   toStroke(
     Array.from({ length: 9 }, (_, i) => {
@@ -188,7 +198,7 @@ function keyPoints(f: (x: number) => number, vp: Viewport): { x: number; y: numb
  * Input the grapher refuses is refused by the same reason, and a curve with nothing on the page
  * (`y = 100`) is `nothing-visible` rather than an empty success.
  */
-export function graphStrokes(src: string, pen: { color: string; width: number }, opts: { mark?: boolean } = {}): BoardGraphResult {
+export function graphStrokes(src: string, pen: { color: string; width: number }, opts: { mark?: boolean; lang?: string } = {}): BoardGraphResult {
   const input = parseCurveInput(src);
   if (!input.ok) return { ok: false, reason: input.reason };
   const vp = pageViewport();
@@ -211,7 +221,7 @@ export function graphStrokes(src: string, pen: { color: string; width: number },
     const placed: Rect[] = [];
     for (const p of points) {
       strokes.push(dot(p.px, pen.color, pen.width));
-      const t = makeText(0, 0, `(${fmt(p.x)}, ${fmt(p.y)})`, pen.color, LABEL_SIZE);
+      const t = makeText(0, 0, pointLabel(p.x, p.y, opts.lang), pen.color, LABEL_SIZE);
       if (!t) continue;
       const e = textExtent(t);
       const at = placeLabel(p.px, e.maxX - e.minX, e.maxY - e.minY, curve, points.filter(q => q !== p).map(q => q.px), placed);
