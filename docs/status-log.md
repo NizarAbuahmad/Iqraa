@@ -10,6 +10,60 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## «أكاديمية إقرأ»: two new lessons, and the activity lesson names the new formats — 2026-12-08
+
+**What:** three things merged after the Academy (#1583) that its lessons did not teach.
+- **`mistakes`** («أين أخطأت الشعبة», track `assess`, after `results`): the answer diagnosis from #1595.
+  It covers where «تفاصيل الأخطاء» sits under «ما لم تتقنه الشعبة», what the bars and the
+  sentence say, the pattern rule (3 students, a quarter of those who sat the question, 8 papers;
+  `distractors.ts`), and that it counts single-answer multiple-choice and true/false questions only.
+  «شخّص الأخطاء» is described as "if you see the button". It renders only while `aiAvailable`,
+  and `DIAGNOSE_ENABLED` shipped off, so most teachers will not see it today.
+- **`whiteboard`** («السبورة», track `smart`, after `games`, concept `whiteboard`, «جرّبها الآن»
+  opens the tool): opening the board, pen, eraser, text, shapes and backgrounds, «رسم دالة» from
+  #1631 with its key-point checkbox and the selection bar from #1634, saving, and sharing. The tips
+  say a curve is ordinary ink that one undo removes, angles
+  are radians, implicit equations and «ق(س)» are refused, and the share link shows the last saved
+  version. No equation is written out in the Arabic copy: Arabic-Indic digits beside operators
+  scramble on web.
+- **`activity`**: its summary and step 2 listed six of the fifteen formats. They now name examples
+  from both ends of the list and say the list is longer. Tip 1 now contrasts «حلقة الحوض» with
+  «الرؤوس المرقمة», as their blueprints run them.
+
+Every quoted label is the app's current string, and every claim was read from the code named in
+the source comment above each lesson's keys.
+
+**What a teacher sees:** the course goes from 14 lessons to 16. A teacher who had finished it sees
+Today's "next lesson" card again (unless they closed it), pointing at `mistakes`. Finishing the two
+new lessons crosses into "all done" a second time, so «Celebrate» fires again. No lesson id changed,
+so every tick a device remembers still holds. There is no «ما الجديد» entry: both features were
+announced on 2026-12-06, and the new lessons surface on the card.
+
+**Verified:** `academy.test.ts` (keys in both languages, a tool or a real screen, the concept
+matching the tool), `i18nTerminology.test.ts`, which caught the verb «اقرأ» (now «اقرَأ»), the full
+mobile suite and `pnpm run typecheck`.
+
+**Not verified:** the two lessons in a browser or on a phone. The Arabic copy has not been read by a
+native reviewer.
+
+## Whiteboard: select texts with the drawing, graph labels clear of the curve (2026-12-08)
+
+**What changed.** The Select tool's pick is now `{strokes, texts}` (`services/boardInk.ts`): the rubber-band, a tap, move, resize, copy, recolour and delete all take typed text along with the ink, as one history step (`commitInk`). A text has no measured size, so its box is an estimate (`textExtent` in `whiteboardModel.ts`, 0.48 em per character, 1.3 line height; an Arabic text hangs from its right edge). A resize scales a text's size by the smaller of the two box factors. While a picked text is dragged, `PenCanvas` reports the texts as they would be (`onTextPreview`) and the screen hands them to `TextLayer`. A copy that would pass `MAX_TEXTS_PER_PAGE` copies the strokes and as many texts as fit.
+
+Graph key-point labels (`placeLabel` in `boardGraph.ts`) are placed at the first of 16 spots around their dot (8 close, 8 further out) that is on the page and touches no curve, other dot or earlier label; if none is free, the spot with fewest curve points under it.
+
+**Verified.** Mobile suite 10165 tests, 0 failures; `pnpm run typecheck` clean; unit tests in `boardInk.test.ts` and `boardGraph.test.ts`. Chromium: a graph with its key points, a band over curve and labels, group move, recolour, copy, delete and undo; a shape plus a typed text, band, resize by the corner handle. That run found two bugs, both fixed in `TextLayer.tsx`: dragging over text selected the page's words (`userSelect: none` on web), and a mouse released over a text never reached the select tool, so the band stayed on screen (a text is a touch target only in erase mode).
+
+**Limits.** Boxes of texts are estimates, so a frame can be a little wider or narrower than the words. A busy curve (`sin x`, `x^3 - 3x`) cannot always have clear labels; the tests only require they cover less of it than the old fixed corner did. Labels still use Latin digits. Not checked on a real phone or in Arabic RTL.
+
+## Whiteboard: multi-select and finger-sized controls (2026-12-08)
+
+**What changed.** The Select tool now takes a rubber-band: drag on empty page and every drawing the box touches is picked; tap empty page clears. The group moves, resizes (one frame around the union), copies, recolours and deletes together. Pure helpers live in `services/boardTransform.ts` (`strokesInBox`, `selectionBox`, `removeStrokesAt`, `recolorStrokesAt`, `duplicateStrokesAt`); each edit is one history step. The selection bar, page buttons (copy, move earlier/later, add, delete) and the graph button and symbol keys are now 44pt targets.
+
+**Verified.** Mobile suite 10150 tests, 0 failures; `pnpm run typecheck` clean; Chromium run: band over two of three shapes, tap-empty clears, group move, recolour, copy, delete, phone-width layout.
+
+**Not verified / limits.** Touch on a real phone; RTL (the Arabic-locale run did not switch language, so not checked); dark mode (the board is a light paper). Graph labels (texts) are not part of the selection, only strokes. The 44pt change covers the new controls, not the older bottom-toolbar icons.
+
 ## The type floor 2/4: the generator screens (2026-12-07)
 
 **What:** the second of the four migrations onto the 14 px floor (plan: `docs/superpowers/plans/2026-12-07-type-floor-generators.md`). 82 literal `fontSize` values under 14 became tokens in 26 files: 74 `TYPE.caption` and 8 `TYPE.dense`, plus two more in `components/slides/deckStyles.ts` (see below). Scope is the five screens the spec names (`app/ai-tools/{quiz,worksheet,lesson-plan,activity,slides}.tsx`; lesson-plan had none) and every component they import directly that held a literal under 14: `components/slides/{SlideEditModal,DeckActions,DeckOutline}.tsx` and `components/ui/{LessonAttachments,GenerationStatus,LessonResources,ExportMenu,BookFiguresPanel,TopicSelector,SendWorksheetSheet,ReportProblemSheet,GroundingNotice,FigurePickerSheet,VerificationSummaryRow,ToolHeader,StrandedSelectionNote,ShortPaperNotice,PickerField,LessonPlanView,LessonLabItems,FeedbackWidget,CoverageNotice}.tsx`. `components/generator/*` was already at 0. Imports of imports were not followed, and the other `app/ai-tools/*` screens (lesson-flow, parent-message, prompt-slides, game, classroom, whiteboard) were not touched: they go with the last PR. The 8 dense sites are counters and badges: the quiz's question-number circle, type badge and meta pills (minutes, points, question count), the activity's step-number circle, the slide outline's number circle and per-slide timer, and the count badges on the lesson attachments and resources panels. Everything a teacher reads as a label or a sentence is caption, including three close calls: the activity's meta pills (group size, duration, type name: words, not counters, so caption while the quiz's are dense), the tool header's eyebrow, and the worksheet's «pts» unit word beside a 14 px number. Seven `lineHeight`s were raised (the 18-line sentences to 20). Containers that had to take the bigger text: the activity's meta row now wraps (`flexWrap: 'wrap'`) and its pills' horizontal padding goes 10 to 8; the worksheet's option label column goes 16 to 20 and the answer-key number column 22 to 24 so «10.» fits at 14 px. A second commit changed `components/slides/deckStyles.ts` (`modalLabel` 12 and `modalHint` 11 with a 17 line, both to caption, the hint's line to 20): it is a `.ts` file, so neither the ratchet nor the plan's table sees it, and it styles the labels beside the slide editor's new 14 px buttons. It is the only `.ts` under `app/`, `components/`, `constants/`, `services/` or `hooks/` with a style literal under 14 in this area; `services/exportPptx.ts` also has some and is not a screen style, so it was left. The plan's own table summed to 82 and its text said 80, so its figures were corrected to 82 and 625.

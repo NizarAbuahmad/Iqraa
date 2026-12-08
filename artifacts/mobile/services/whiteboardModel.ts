@@ -461,6 +461,21 @@ export function cleanText(raw: string): string {
 
 export const textLines = (text: string): string[] => text.split('\n');
 
+/** Average glyph advance as a fraction of the font size (Almarai, digits and letters): the page has no text measurer, so boxes are estimated. */
+export const TEXT_ADVANCE = 0.48;
+
+/**
+ * The box a text occupies, in canvas units, estimated from its longest line (nothing here can measure a font).
+ * An Arabic item hangs from its right edge, an English one from its left, as `TextLayer` draws it.
+ */
+export function textExtent(t: TextItem): { minX: number; minY: number; maxX: number; maxY: number } {
+  const longest = Math.max(1, ...textLines(t.text).map(l => [...l].length));
+  const w = longest * t.size * TEXT_ADVANCE;
+  const h = textLines(t.text).length * t.size * TEXT_LINE_HEIGHT;
+  const minX = t.rtl ? t.x - w : t.x;
+  return { minX, minY: t.y, maxX: minX + w, maxY: t.y + h };
+}
+
 const round1 = (n: number): number => Math.round(n * 10) / 10;
 
 /**
