@@ -162,7 +162,7 @@ export class EvaluationError extends Error {
   }
 }
 
-async function readJson<T>(res: Response, action: string): Promise<T> {
+export async function readJson<T>(res: Response, action: string): Promise<T> {
   if (!res.ok) {
     let detail = '';
     let code = '';

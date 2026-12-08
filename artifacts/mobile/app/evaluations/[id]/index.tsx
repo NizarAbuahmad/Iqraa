@@ -6,6 +6,7 @@
  * server refuses question writes then, since students may be sitting it.
  */
 import React, { useState } from 'react';
+import { isReadinessObjectives } from '@/services/readinessQuestions';
 import { arMarksPhrase, enMarksPhrase } from '@/services/arCount';
 import { examBlockMarks, examBlocks } from '@/services/examBlocks';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -136,6 +137,7 @@ export default function EvaluationDetailScreen() {
     enabled: !!id,
   });
   const evaluation = data?.evaluation ?? null;
+  const isReadinessPaper = !!evaluation && isReadinessObjectives(evaluation.objectiveIds);
   const questions = data?.questions ?? [];
   const paperExam = isPaperExam(questions);
   const quickPaper = isQuickPaperExam(questions);
@@ -497,8 +499,9 @@ export default function EvaluationDetailScreen() {
       )}
 
       {/* Planned sitting — what colleagues at the same school see on their
-          calendars. Not shown once closed: that exam has been sat. */}
-      {evaluation && evaluation.status !== 'closed' && (
+          calendars. Not shown once closed: that exam has been sat, nor for a
+          readiness check, whose date would be announced to families. */}
+      {evaluation && evaluation.status !== 'closed' && !isReadinessPaper && (
         <ExamDateCard evaluation={evaluation} onSaved={refetch} />
       )}
 
@@ -593,7 +596,14 @@ export default function EvaluationDetailScreen() {
 
       {/* «تغذية راجعة فورية»: any status (a draft keeps it for publishing),
           never a paper exam — nobody hands one in through the app. */}
-      {evaluation && !paperExam && (
+      {/* A readiness check's marks are the teacher's alone: no feedback or
+          release switches (the API refuses them too). */}
+      {isReadinessPaper && (
+        <Text style={{ marginHorizontal: SPACE.xl, marginTop: SPACE.sm, color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, lineHeight: 19, textAlign: align }}>
+          {t('readinessPrivateNote')}
+        </Text>
+      )}
+      {evaluation && !paperExam && !isReadinessPaper && (
         <View style={{ marginHorizontal: SPACE.xl, marginTop: SPACE.sm, gap: SPACE.sm }}>
           <Pressable
             onPress={onToggleInstant}
@@ -631,7 +641,7 @@ export default function EvaluationDetailScreen() {
         </View>
       )}
 
-      {(evaluation?.status === 'published' || evaluation?.status === 'closed') && (
+      {(evaluation?.status === 'published' || evaluation?.status === 'closed') && !isReadinessPaper && (
         <View style={{ marginHorizontal: 20, marginTop: 10, gap: 6 }}>
           <Pressable
             onPress={onToggleRelease}
@@ -665,7 +675,7 @@ export default function EvaluationDetailScreen() {
       {/* «راجع إجاباتك»: only once the exam is closed, and never for a paper
           exam — there are no questions to show. Maths gets worked steps the
           teacher prepares, and reads under each question, before showing. */}
-      {evaluation?.status === 'closed' && !paperExam && (
+      {evaluation?.status === 'closed' && !paperExam && !isReadinessPaper && (
         <View style={{ marginHorizontal: 20, marginTop: 12, gap: SPACE.sm }}>
           {evaluation.subjectId === 'mathematics' && (
             <Pressable
@@ -926,6 +936,9 @@ export default function EvaluationDetailScreen() {
               </Text>
             )}
           </Pressable>
+          {/* A readiness check's questions are on earlier grades' concepts (`prior:` ids), which
+              the generator cannot write for: the teacher edits them instead. */}
+          {isReadinessPaper ? null : (
           <Pressable
             onPress={onRegenerate}
             disabled={!!busy}
@@ -942,6 +955,7 @@ export default function EvaluationDetailScreen() {
               </>
             )}
           </Pressable>
+          )}
           <Pressable
             onPress={() => setEditing('new')}
             disabled={!!busy}

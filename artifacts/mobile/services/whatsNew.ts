@@ -49,6 +49,22 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     route: '/ai-tools/quiz',
   },
   {
+    id: 'readiness-check',
+    date: '2026-12-08',
+    roles: ['teacher'],
+    titleKey: 'whatsNewReadinessTitle',
+    bodyKey: 'whatsNewReadinessBody',
+    route: '/ai-tools/lesson-plan',
+  },
+  {
+    id: 'prior-review-routine',
+    date: '2026-12-08',
+    roles: ['teacher'],
+    titleKey: 'whatsNewPriorReviewTitle',
+    bodyKey: 'whatsNewPriorReviewBody',
+    route: '/ai-tools/lesson-plan',
+  },
+  {
     id: 'whiteboard-arabic-graph',
     date: '2026-12-08',
     roles: ['teacher'],

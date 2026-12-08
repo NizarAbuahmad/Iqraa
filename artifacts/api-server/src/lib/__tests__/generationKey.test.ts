@@ -14,7 +14,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { generationKeys, normalizeText, PROMPT_VERSION, promptVersionFor } from "../generationKey.ts";
+import { asksForPriorReview, generationKeys, normalizeText, PRIOR_REVIEW_CLAUSE_VERSION, PROMPT_VERSION, promptVersionFor } from "../generationKey.ts";
 
 const base = { subject: "رياضيات", grade: "10", topic: "كثيرات الحدود", language: "arabic" };
 const keys = (body: Record<string, unknown>) => generationKeys("worksheet", "gpt-5.4-mini", body);
@@ -338,6 +338,57 @@ describe("prompt version per kind", () => {
     const global = generationKeys("lesson-teaching", "m", body, PROMPT_VERSION);
     assert.notEqual(own.strictKey, global.strictKey);
     assert.deepEqual(generationKeys("worksheet", "m", body), generationKeys("worksheet", "m", body, PROMPT_VERSION));
+  });
+});
+
+// A lesson plan pooled with the old one-line review must not be served now
+// that the review is a taught routine — but no other plan's pool restarts.
+describe("the prior-review clause in the cache key", () => {
+  const plain = { topic: "المعادلات التربيعية", grade: "العاشر", subject: "Mathematics" };
+  const withReview = { ...plain, includePriorReview: true, priorKnowledge: ["حل معادلات خطية"] };
+
+  // The coarse key leaves `includePriorReview`, `priorKnowledge` and
+  // `priorTopicsNotes` out (they are strict-only), so only the stamp can move it.
+  const coarse = (kind: string, body: Record<string, unknown>) => generationKeys(kind, "m", body).coarseKey;
+
+  it("asks the prompt's own question: concepts ticked, or notes typed", () => {
+    assert.equal(asksForPriorReview(withReview), true);
+    assert.equal(asksForPriorReview({ ...plain, priorTopicsNotes: "راجع الصف التاسع" }), true);
+    assert.equal(asksForPriorReview(plain), false);
+    assert.equal(asksForPriorReview({ ...plain, includePriorReview: true, priorKnowledge: [] }), false);
+    assert.equal(asksForPriorReview({ ...plain, priorKnowledge: ["حل معادلات خطية"] }), false);
+    assert.equal(asksForPriorReview({ ...plain, priorTopicsNotes: "   " }), false);
+    assert.match(PRIOR_REVIEW_CLAUSE_VERSION, /^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it("stamps a lesson plan that asks for a review", () => {
+    assert.notEqual(coarse("lesson-plan", withReview), coarse("lesson-plan", plain));
+    assert.notEqual(
+      coarse("lesson-plan", { ...plain, priorTopicsNotes: "راجع الصف التاسع" }),
+      coarse("lesson-plan", plain),
+    );
+  });
+
+  it("does not stamp a plan without one, nor a worksheet (whose prompt did not change)", () => {
+    assert.equal(
+      coarse("lesson-plan", { ...plain, includePriorReview: true, priorKnowledge: [] }),
+      coarse("lesson-plan", plain),
+    );
+    assert.equal(coarse("worksheet", withReview), coarse("worksheet", plain));
+  });
+});
+
+// Two classes' readiness results ask for two differently ordered and counted
+// reviews, so they must not share a pooled plan; a plan with none keeps its key.
+describe("readiness results in the strict key", () => {
+  const withReview = { topic: "الذرة", grade: "العاشر", subject: "Chemistry", includePriorReview: true, priorKnowledge: ["أ", "ب"] };
+  const strict = (body: Record<string, unknown>) => generationKeys("lesson-plan", "m", body).strictKey;
+  const readiness = (missed: number) => ({ studentCount: 22, concepts: [{ text: "أ", missed, answered: 22 }] });
+
+  it("separates different results, and leaves a request without them alone", () => {
+    assert.notEqual(strict({ ...withReview, priorReadiness: readiness(14) }), strict({ ...withReview, priorReadiness: readiness(2) }));
+    assert.notEqual(strict({ ...withReview, priorReadiness: readiness(14) }), strict(withReview));
+    assert.equal(strict({ ...withReview, priorReadiness: undefined }), strict(withReview));
   });
 });
 
