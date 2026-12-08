@@ -162,10 +162,15 @@ export function layoutAngles(fig: AnglesFigure, box: Box, lang: 'ar' | 'en'): Dr
 const TONE: Record<Tone, string> = { ink: '#1f2937', accent: '#DC2626', muted: '#6b7280', mark: '#2563EB' };
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-/** A `Drawing` as one standalone SVG string, for the exports (no React). */
-export function drawingSvg(d: Drawing, alt: string): string {
+/**
+ * A `Drawing` as one standalone SVG string, for the exports (no React). `ltr` writes `direction="ltr"` on the root: a
+ * browser reads `text-anchor` start / end through the inherited direction, so inside an Arabic page (`dir="rtl"`) an
+ * end-anchored label would hang to the right of its x. A layout that anchors a label to one side of a point (the chart's
+ * scale numbers and stems) is drawn for left to right, so it says so.
+ */
+export function drawingSvg(d: Drawing, alt: string, ltr = false): string {
   const out: string[] = [];
-  out.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${d.w} ${d.h}" width="${d.w}" height="${d.h}" role="img" aria-label="${esc(alt)}">`);
+  out.push(`<svg xmlns="http://www.w3.org/2000/svg"${ltr ? ' direction="ltr"' : ''} viewBox="0 0 ${d.w} ${d.h}" width="${d.w}" height="${d.h}" role="img" aria-label="${esc(alt)}">`);
   out.push(`<rect width="${d.w}" height="${d.h}" fill="#ffffff"/>`);
   for (const p of d.prims) {
     if (p.t === 'line') {

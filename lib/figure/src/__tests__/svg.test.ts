@@ -134,6 +134,22 @@ describe('figureSvg for a chart', () => {
     assert.ok(textsOf(ar).includes('الساق') && textsOf(ar).includes('الورقة'));
     assert.ok(!textsOf(ar).some(t => /[0-9]/.test(t)));
   });
+  it('a chart svg is drawn left to right whatever the page around it says: its end- and start-anchored labels sit on the side the layout chose', () => {
+    // Found by looking at an Arabic print (`dir="rtl"` on the page): Chrome reads `text-anchor` start/end through the
+    // inherited direction, so every bar-scale number and every stem sat on the wrong side of its x, on top of the axis.
+    // A figure is never mirrored, so the root says so.
+    for (const fx of [BAR_FRUIT, BAR_SPARSE, PICTO_PETS, PICTO_TWO, DOT_QUIZ, DOT_SPARSE, STEM_AGES, STEM_EMPTY_ROW]) {
+      for (const lang of ['ar', 'en'] as const) {
+        const svg = figureSvg(resolveFigure(fx)!, { lang, width: 400, height: 240 });
+        const root = /^<svg [^>]*>/.exec(svg)![0];
+        assert.ok(/ direction="ltr"/.test(root), root);
+      }
+    }
+    // the reason: bar scales and stems are end-anchored, a stem-and-leaf header start-anchored
+    const bar = figureSvg(resolveFigure(BAR_FRUIT)!, { lang: 'ar', width: 400, height: 240 });
+    const stem = figureSvg(resolveFigure(STEM_AGES)!, { lang: 'ar', width: 400, height: 240 });
+    assert.ok(/text-anchor="end"/.test(bar) && /text-anchor="end"/.test(stem) && /text-anchor="start"/.test(stem));
+  });
   it('random dot and stem plots: finite svgs in both languages', () => {
     for (let seed = 1; seed <= 80; seed++) {
       for (const f of [randomDot(seed), randomStem(seed)]) {

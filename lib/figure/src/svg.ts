@@ -26,7 +26,7 @@ export function figureSvg(figure: Figure, opts: { lang?: 'ar' | 'en'; width?: nu
   if (figure.kind === 'shape') return drawingSvg(layoutShape(figure, { w, h }, lang), figureAltText(figure, lang));
   if (figure.kind === 'number-line') return drawingSvg(layoutNumberLine(figure, { w, h }, lang), figureAltText(figure, lang));
   if (figure.kind === 'counters') return drawingSvg(layoutCounters(figure, { w, h }, lang), figureAltText(figure, lang));
-  if (figure.kind === 'chart') return drawingSvg(layoutChart(figure, { w, h }, lang), figureAltText(figure, lang));
+  if (figure.kind === 'chart') return drawingSvg(layoutChart(figure, { w, h }, lang), figureAltText(figure, lang), true);
   const lay = layoutFigure(figure, { w, h });
   const vp = lay.viewport;
   const { xs, ys } = gridTicks(vp);
