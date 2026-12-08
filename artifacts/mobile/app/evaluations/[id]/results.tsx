@@ -18,6 +18,7 @@
  * counting it here read 100%/`proficient` off a paper with six answers still
  * unmarked. Those are counted and named on their own line instead.
  */
+import { TYPE } from '@/constants/theme';
 import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
@@ -213,7 +214,7 @@ export default function ResultsDashboardScreen() {
             <View style={[styles.summaryCard, { backgroundColor: colors.card, borderColor: colors.border, marginBottom: 16 }]}>
               <View style={[styles.summaryTop, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
                 <View style={{ alignItems: isRTL ? 'flex-end' : 'flex-start' }}>
-                  <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24 }}>
+                  <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24 }}>
                     {t('gradedCountLabel', gradedCount, attempts.length)}
                   </Text>
                   {/* Named rather than folded in: these papers carry a result
@@ -294,7 +295,7 @@ export default function ResultsDashboardScreen() {
             style={[styles.row, { backgroundColor: colors.card, borderColor: colors.border, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
           >
             <View style={{ flex: 1 }}>
-              <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15, textAlign: align }}>
+              <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body, textAlign: align }}>
                 {item.studentName}
               </Text>
               {item.result && Number(item.result.totalMarks) > 0 && (
@@ -515,7 +516,7 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   header: { paddingHorizontal: 20, paddingBottom: 14, gap: 8 },
   headerTitle: { fontSize: 22, color: '#fff' },
-  headerSub: { fontSize: 15, lineHeight: 24 },
+  headerSub: { fontSize: TYPE.body, lineHeight: 24 },
   errorBox: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 12, borderWidth: 1 },
   summaryCard: { borderWidth: 1, borderRadius: 14, padding: 16 },
   summaryTop: { alignItems: 'center' },
@@ -528,6 +529,6 @@ const styles = StyleSheet.create({
   unlockBtn: { alignSelf: 'center', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 8 },
   statusPill: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 20 },
   empty: { alignItems: 'center', gap: 10, paddingTop: 80 },
-  emptyTitle: { fontSize: 17 },
-  emptyText: { fontSize: 15, maxWidth: 280, lineHeight: 21 },
+  emptyTitle: { fontSize: TYPE.bodyLg },
+  emptyText: { fontSize: TYPE.body, maxWidth: 280, lineHeight: 24 },
 });

@@ -525,7 +525,7 @@ const styles = StyleSheet.create({
   infoRow: { alignItems: 'center', padding: 14, gap: 12 },
   infoIcon: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   infoLabel: { fontSize: TYPE.caption, lineHeight: 20, marginBottom: 2, fontFamily: 'Almarai_400Regular' },
-  infoValue: { fontSize: 15, lineHeight: 24, fontFamily: 'Almarai_400Regular' },
+  infoValue: { fontSize: TYPE.body, lineHeight: 24, fontFamily: 'Almarai_400Regular' },
   divider: { height: 1, marginHorizontal: 14 },
   tagSection: { padding: 14, gap: 8 },
   tagLabel: { fontSize: TYPE.caption },
@@ -533,7 +533,7 @@ const styles = StyleSheet.create({
   tag: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
   tagText: { fontSize: TYPE.caption },
   settingRow: { alignItems: 'center', paddingVertical: 12, paddingHorizontal: 16, gap: 12 },
-  settingLabel: { fontSize: 15 },
+  settingLabel: { fontSize: TYPE.body },
   socialRow: { flexWrap: 'wrap', gap: 10 },
   // 48 > the 44-point minimum target.
   socialButton: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },

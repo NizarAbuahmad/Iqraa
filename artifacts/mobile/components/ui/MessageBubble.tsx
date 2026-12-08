@@ -195,6 +195,6 @@ const styles = StyleSheet.create({
   action: { alignItems: 'center', gap: 4, marginTop: 8, paddingTop: 8, borderTopWidth: StyleSheet.hairlineWidth, minHeight: 32 },
   actionText: { fontSize: TYPE.caption, lineHeight: 20, fontFamily: 'ReadexPro_600SemiBold' },
   attachment: { width: 200, height: 200, borderRadius: 12, marginBottom: 6 },
-  text: { fontSize: 15, lineHeight: 24, fontFamily: 'Almarai_400Regular' },
+  text: { fontSize: TYPE.body, lineHeight: 24, fontFamily: 'Almarai_400Regular' },
   timestamp: { fontSize: 10, lineHeight: 16, marginTop: 6, fontFamily: 'Almarai_400Regular' },
 });

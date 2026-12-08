@@ -1,3 +1,4 @@
+import { TYPE } from '@/constants/theme';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -136,8 +137,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     gap: 10,
   },
-  done: { fontSize: 15 },
-  hint: { fontSize: 15, lineHeight: 22, marginBottom: 2 },
+  done: { fontSize: TYPE.body },
+  hint: { fontSize: TYPE.body, lineHeight: 22, marginBottom: 2 },
   grid: { flexWrap: 'wrap', gap: 8 },
   chip: {
     paddingHorizontal: 12,

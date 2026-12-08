@@ -504,7 +504,7 @@ export default function SchoolScreen() {
           ]}
         >
           <Ionicons name="document-text-outline" size={20} color={ACCENT} />
-          <Text style={{ flex: 1, color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15, textAlign: align }}>
+          <Text style={{ flex: 1, color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body, textAlign: align }}>
             {t(isParent ? 'childResultsTitle' : 'myExamsTitle')}
           </Text>
           <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={20} color={colors.mutedForeground} />
@@ -534,7 +534,7 @@ function PeriodRow({
         <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_700Bold', fontSize: 14 }}>{period.periodNumber}</Text>
       </View>
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15, textAlign: align }}>
+        <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body, textAlign: align }}>
           {subject ?? t('schoolPeriodN', period.periodNumber)}
         </Text>
         {meta ? (
@@ -825,9 +825,9 @@ function HomeworkRow({
 const styles = StyleSheet.create({
   header: { paddingHorizontal: 20, paddingBottom: 16, borderBottomWidth: StyleSheet.hairlineWidth },
   title: { fontSize: TYPE.title },
-  desc: { fontSize: 15, lineHeight: 24, marginTop: 4 },
+  desc: { fontSize: TYPE.body, lineHeight: 24, marginTop: 4 },
   errorBanner: { alignItems: 'center', gap: 8, padding: 12, borderWidth: 1 },
-  errorText: { flex: 1, fontSize: 15, lineHeight: 24 },
+  errorText: { flex: 1, fontSize: TYPE.body, lineHeight: 24 },
   chip: { borderWidth: 1, borderRadius: 999, paddingHorizontal: SPACE.lg, paddingVertical: 8 },
   dayCard: { borderWidth: 1, padding: SPACE.lg },
   todayChip: { borderRadius: 999, paddingHorizontal: SPACE.md, paddingVertical: 2 },

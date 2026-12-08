@@ -48,6 +48,13 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     route: '/ai-tools/whiteboard',
   },
   {
+    id: 'iqrra-new-look',
+    date: '2026-12-08',
+    roles: ['teacher', 'student', 'parent'],
+    titleKey: 'whatsNewNewLookTitle',
+    bodyKey: 'whatsNewNewLookBody',
+  },
+  {
     id: 'whiteboard-select-texts',
     date: '2026-12-08',
     roles: ['teacher'],

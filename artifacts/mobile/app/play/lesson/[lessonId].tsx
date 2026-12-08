@@ -147,7 +147,7 @@ export default function LessonGamesScreen() {
   return (
     <CornerFrame title={t('lessonGamesTitle')} subtitle={title}>
       {games.length === 0 ? (
-        <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 15, textAlign: 'center', padding: 24 }}>
+        <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, textAlign: 'center', padding: 24 }}>
           {t('lessonGamesNone')}
         </Text>
       ) : (

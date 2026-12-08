@@ -3,6 +3,7 @@
  * them. The server derives the groups (api-server supportGroups.ts); this only
  * renders cards and routes the three actions.
  */
+import { TYPE } from '@/constants/theme';
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -45,7 +46,7 @@ export function SupportGroupsSection({
 
   return (
     <View style={{ gap: 12 }}>
-      <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 17, textAlign: align }}>
+      <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.bodyLg, textAlign: align }}>
         {t('supportGroupsTitle')}
       </Text>
       <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 13, lineHeight: 19, textAlign: align }}>
@@ -56,7 +57,7 @@ export function SupportGroupsSection({
         const checkDate = g.latestCheck ? formatListDate(g.latestCheck.createdAt, lang) : '';
         return (
           <View key={g.objectiveId} style={[styles.card, { borderColor: colors.border, backgroundColor: colors.card }]}>
-            <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_500Medium', fontSize: 15, textAlign: align }}>{g.titleAr}</Text>
+            <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.body, textAlign: align }}>{g.titleAr}</Text>
             {g.lessonTitleAr ? (
               <Text style={[styles.meta, { color: colors.mutedForeground, textAlign: align }]}>{g.lessonTitleAr}</Text>
             ) : null}

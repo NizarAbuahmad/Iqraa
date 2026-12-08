@@ -1,3 +1,4 @@
+import { TYPE } from '@/constants/theme';
 import React from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -210,9 +211,9 @@ const styles = StyleSheet.create({
   hero: { paddingHorizontal: 20, paddingBottom: 14 },
   backBtn: { width: 40, height: 40, justifyContent: 'center' },
   heroContent: { gap: 4 },
-  heroGrade: { fontSize: 15, lineHeight: 24 },
+  heroGrade: { fontSize: TYPE.body, lineHeight: 24 },
   heroTitle: { fontSize: 28 },
-  heroSub: { fontSize: 15, lineHeight: 24, marginTop: 6 },
+  heroSub: { fontSize: TYPE.body, lineHeight: 24, marginTop: 6 },
   semesterCard: { alignItems: 'center', padding: 18, borderWidth: 1, gap: 14 },
   semesterBadge: {
     width: 48,
@@ -223,8 +224,8 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   semesterBadgeText: { fontSize: 20, color: '#fff' },
-  semesterTitle: { fontSize: 17, marginBottom: 4 },
-  semesterMeta: { fontSize: 15, lineHeight: 24 },
+  semesterTitle: { fontSize: TYPE.bodyLg, marginBottom: 4 },
+  semesterMeta: { fontSize: TYPE.body, lineHeight: 24 },
   downloadRow: { gap: 8, flexWrap: 'wrap' },
   downloadChip: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
@@ -235,5 +236,5 @@ const styles = StyleSheet.create({
   downloadNote: { fontSize: 11, lineHeight: 18, paddingHorizontal: 2 },
   empty: { alignItems: 'center', paddingTop: 60, gap: 10 },
   emptyTitle: { fontSize: 18 },
-  emptyText: { fontSize: 15, lineHeight: 24 },
+  emptyText: { fontSize: TYPE.body, lineHeight: 24 },
 });
