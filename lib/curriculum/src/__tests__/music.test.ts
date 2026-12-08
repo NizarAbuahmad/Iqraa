@@ -5,10 +5,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MUSIC_ACTIVITIES, MUSIC_LESSONS, barFits, soundKey, sounded, activitiesForLesson } from '../music/index.ts';
+import { findG1CreativeArtsLessonByKbId } from '../catalogs/g1CreativeArts.ts';
 import { findG4CreativeArtsLessonByKbId } from '../catalogs/g4CreativeArts.ts';
 import { findG5CreativeArtsLessonByKbId } from '../catalogs/g5CreativeArts.ts';
 
-const FIND = { 'grade-4': findG4CreativeArtsLessonByKbId, 'grade-5': findG5CreativeArtsLessonByKbId } as const;
+const FIND = { 'grade-1': findG1CreativeArtsLessonByKbId, 'grade-4': findG4CreativeArtsLessonByKbId, 'grade-5': findG5CreativeArtsLessonByKbId } as const;
 
 test('activity ids are unique and carry their grade and lesson', () => {
   const seen = new Set<string>();
@@ -35,7 +36,10 @@ test('every lesson with activities has at least two', () => {
 });
 
 test('tempo is slow enough for a child to tap', () => {
-  for (const a of MUSIC_ACTIVITIES) assert.ok(a.tempo >= 60 && a.tempo <= 100, `${a.id}: tempo ${a.tempo}`);
+  for (const a of MUSIC_ACTIVITIES) {
+    if (a.kind === 'sound-contrast') continue; // nothing is tapped
+    assert.ok(a.tempo >= 60 && a.tempo <= 100, `${a.id}: tempo ${a.tempo}`);
+  }
 });
 
 test('every written bar adds up to its time signature', () => {
@@ -67,4 +71,40 @@ test('a meter-id is for two, three or four beats', () => {
 test('activitiesForLesson returns a lesson in list order', () => {
   const lesson = MUSIC_LESSONS[1]!;
   assert.deepEqual(activitiesForLesson(lesson.lessonId).map(a => a.id), lesson.activityIds);
+});
+
+import { CONTRAST_POLES } from '../music/index.ts';
+
+const CONTRAST = MUSIC_ACTIVITIES.filter(a => a.kind === 'sound-contrast');
+const G1_CONTRAST_LESSONS = ['u2_l4', 'u2_l5', 'u2_l6', 'u2_l7', 'u2_l8', 'u2_l9'].map(l => `kbl-g1-arts-s1-nccd-${l}`);
+
+test('Grade 1 has four sound-contrast activities for each of the six contrast lessons', () => {
+  assert.equal(CONTRAST.length, 24);
+  for (const lessonId of G1_CONTRAST_LESSONS) {
+    assert.equal(CONTRAST.filter(a => a.lessonId === lessonId).length, 4, lessonId);
+  }
+});
+
+test('each contrast lesson teaches one contrast, asks both poles twice, and uses both card positions', () => {
+  for (const lessonId of G1_CONTRAST_LESSONS) {
+    const own = CONTRAST.filter(a => a.lessonId === lessonId);
+    assert.equal(new Set(own.map(a => a.kind === 'sound-contrast' && a.contrast)).size, 1, `${lessonId}: more than one contrast`);
+    const asks = own.map(a => a.kind === 'sound-contrast' && a.ask);
+    assert.equal(asks.filter(x => x === 0).length, 2, `${lessonId}: pole 0 not asked twice`);
+    assert.equal(asks.filter(x => x === 1).length, 2, `${lessonId}: pole 1 not asked twice`);
+    const answers = own.map(a => a.kind === 'sound-contrast' && a.answer);
+    assert.ok(answers.includes(0) && answers.includes(1), `${lessonId}: the right card is always the same one`);
+    for (let i = 2; i < answers.length; i++) {
+      assert.ok(!(answers[i] === answers[i - 1] && answers[i] === answers[i - 2]), `${lessonId}: the right card is the same three times running`);
+    }
+  }
+});
+
+test('every contrast names two poles and its ask/answer are 0 or 1', () => {
+  for (const a of CONTRAST) {
+    if (a.kind !== 'sound-contrast') continue;
+    assert.equal(CONTRAST_POLES[a.contrast].length, 2, a.id);
+    assert.ok(a.ask === 0 || a.ask === 1, `${a.id}: ask`);
+    assert.ok(a.answer === 0 || a.answer === 1, `${a.id}: answer`);
+  }
 });
