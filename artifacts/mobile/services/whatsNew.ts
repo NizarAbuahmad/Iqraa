@@ -40,6 +40,14 @@ const ALL_ROLES: readonly TourRole[] = ['teacher', 'student', 'parent'];
 /** Newest first. Append above the top entry; never edit an `id` that has shipped. */
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: 'whiteboard-arabic-graph',
+    date: '2026-12-08',
+    roles: ['teacher'],
+    titleKey: 'whatsNewBoardArabicTitle',
+    bodyKey: 'whatsNewBoardArabicBody',
+    route: '/ai-tools/whiteboard',
+  },
+  {
     id: 'whiteboard-select-texts',
     date: '2026-12-08',
     roles: ['teacher'],

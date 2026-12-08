@@ -358,7 +358,7 @@ export default function WhiteboardScreen() {
   // One curve is ONE history step, however many pieces it breaks into. The page's axes are what it is
   // drawn against, so a blank or grid page is switched to them.
   const onGraph = useCallback((equation: string, mark: boolean) => {
-    const r = graphStrokes(equation, { color, width }, { mark });
+    const r = graphStrokes(equation, { color, width }, { mark, lang });
     if (!r.ok) {
       setGraphError(t(graphErrorKey(r.reason)));
       return;
