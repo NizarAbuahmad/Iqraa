@@ -10,6 +10,8 @@
  * answer is a bare number (or «Nπ» when the lesson works in terms of π).
  */
 import { anglesFigureDraft } from './anglesFigure.ts';
+import { CHART_FIGURE_P } from './chartFigure.ts';
+import { SURVEY_TOTALS, chartMoreDraft } from './chartFigureMore.ts';
 import { PI, PYTH_TRIPLES, SHAPE_FIGURE_P, piOpts, pos, shapeFigureDraft } from './shapesFigure.ts';
 import { gcd, int, nz, pick, sfrac, signed, tamyiz, tier, wrongsFrom, type Draft, type Rng, type Topic } from './topicKit.ts';
 
@@ -313,12 +315,13 @@ const constructions = T('constructions', /^انشاءات هندسيه$/, [6, 6]
 });
 
 const SECTOR_ANGLES = [30, 45, 60, 72, 90, 120, 180, 240, 270];
-/** Survey sizes whose name agrees as «N طالبًا» (last two digits 11–99). */
-const SURVEY_TOTALS = [36, 60, 72, 120, 180, 240, 360];
-const sector = T('sector_fraction', /^القطاعات الدائريه$/, [6, 6], ({ rng }) => {
+// `SURVEY_TOTALS` (survey sizes whose name agrees as «N طالبًا») lives in `chartFigureMore.ts`, which the pie figure shares.
+const sector = T('sector_fraction', /^القطاعات الدائريه$/, [6, 6], ({ rng, diff, figures }) => {
   const a = pick(rng, SECTOR_ANGLES);
   // 0 angle → fraction, 1 fraction → angle; reading a pie chart: 2 a count from an angle, 3 an angle from a count, 4 the missing sector.
   const k = pick(rng, [0, 1, 2, 3, 4]);
+  // with a drawing the pie is the question: kinds 2 and 4 (the angle → fraction kinds and kind 3 stay words). `figures` off draws nothing here.
+  if ((k === 2 || k === 4) && figures && rng() < CHART_FIGURE_P) return chartMoreDraft(rng, diff, k === 2 ? 'pie_count' : 'pie_missing', { grade: 6 });
   if (k === 2 || k === 3) {
     const N = pick(rng, SURVEY_TOTALS.filter(t => (t * a) % 360 === 0));
     const c = (N * a) / 360;

@@ -3,8 +3,12 @@ import assert from 'node:assert/strict';
 import { chartAnswerAgrees, figureAnswerAgrees, figureLeaksAnswer, resolveFigure, type ChartFigure } from '@workspace/figure';
 import { CHART_FIGURE_P } from '../chartFigure.ts';
 import { MORE_FAMILIES, chartMoreDraft, readDataMoreFamilies, type MoreFamily } from '../chartFigureMore.ts';
+import { SURVEY_TOTALS } from '../chartFigureMore.ts';
 import { STATS_TOPICS } from '../stats.ts';
 import { G5_TOPICS } from '../g5.ts';
+import { GEOMETRY_TOPICS } from '../geometry.ts';
+import { G8_TOPICS } from '../g8.ts';
+import { LESSON_FIT_TOPICS } from '../lessonFits.ts';
 import { topicFor } from '../topics.ts';
 import { TIERS, seeded } from './chartMoreGolden.ts';
 import type { Draft } from '../topicKit.ts';
@@ -12,14 +16,25 @@ import type { Draft } from '../topicKit.ts';
 type Tally = Extract<ChartFigure, { mode: 'tally' }>;
 type Line = Extract<ChartFigure, { mode: 'line' }>;
 type Dbar = Extract<ChartFigure, { mode: 'double-bar' }>;
+type Pie = Extract<ChartFigure, { mode: 'pie' }>;
+type Hist = Extract<ChartFigure, { mode: 'histogram' }>;
+type Box = Extract<ChartFigure, { mode: 'box' }>;
 
 const N = 200;
-/** The grade each family serves: the tally lesson is Grade 2's, the line graph and the double bar graph are Grade 5's. */
+/** The grade each family serves: the tally lesson is Grade 2's, the line graph and the double bar graph are Grade 5's, the pie Grade 6's, the box plot Grade 8's, the histogram Grade 9's. */
 const GRADES: Record<MoreFamily, number> = {
   tally_count: 2, tally_diff: 2, tally_most: 2,
   line_value: 5, line_extreme: 5, line_rise: 5, line_diff: 5,
   dbar_total: 5, dbar_gap: 5, dbar_widest: 5, dbar_lead: 5,
+  pie_missing: 6, pie_count: 6,
+  box_range: 8, box_iqr: 8, box_median: 8,
+  hist_total: 9, hist_tallest: 9, hist_from: 9, hist_width: 9,
 };
+/** The mode a family draws. */
+const modeOf = (family: MoreFamily) => family.startsWith('tally') ? 'tally' : family.startsWith('line') ? 'line' : family.startsWith('dbar') ? 'double-bar' : family.startsWith('pie') ? 'pie' : family.startsWith('box') ? 'box' : 'histogram';
+/** A key that is a number: «12», or a degree pie's «60°». */
+const NUMERIC = /^\d+°?$/;
+const numOf = (s: string) => Number(s.replace('°', ''));
 const draws = (family: MoreFamily, n = N) =>
   Array.from({ length: n }, (_, i) => chartMoreDraft(seeded(i * 104729 + 5 + GRADES[family]), TIERS[i % 3]!, family, { grade: GRADES[family] }));
 const CASES: Array<{ family: MoreFamily; d: Draft; diff: (typeof TIERS)[number] }> = MORE_FAMILIES.flatMap(family =>
@@ -32,7 +47,7 @@ const MARKS = /[★●○☆■□▲✓✗|]/u;
 /** Where a name first appears in the stem, in stem order. */
 const namesIn = (stem: string, names: string[]) => names.filter(n => stem.includes(n)).sort((a, b) => stem.indexOf(a) - stem.indexOf(b));
 const wantsMost = (ar: string) => /الأكثر|أكبر عدد|أعلى|الأكبر/.test(ar);
-const MEANINGFUL = /^[\d.]+$/;
+const MEANINGFUL = /^[\d.]+°?$/;
 
 /** The numbers a figure holds that a stem must not state, as the stem-leak test sees them. Every mode is handled; an unknown one THROWS, so the test can never pass without looking. */
 function figureNumbers(f: ChartFigure): Set<number> {
@@ -147,13 +162,54 @@ function recompute(family: MoreFamily, d: Draft): string {
       assert.equal(leads.length, 1, 'exactly one category where the first series named is ahead');
       return leads[0]!.name;
     }
+    case 'pie_missing': {
+      const f = fig<Pie>(d);
+      assert.equal(f.unit, 'degree');
+      assert.notEqual(f.unknown, undefined);
+      const hit = namesIn(stem, f.items.map(i => i.name));
+      assert.deepEqual(hit, [f.items[f.unknown!]!.name], stem);
+      return `${360 - sum(f.items.filter((_, i) => i !== f.unknown).map(i => i.value))}°`;
+    }
+    case 'pie_count': {
+      const f = fig<Pie>(d);
+      assert.equal(f.unknown, undefined, 'every sector is labelled');
+      const hit = namesIn(stem, f.items.map(i => i.name));
+      assert.equal(hit.length, 1, stem);
+      return String((f.items.find(i => i.name === hit[0])!.value * f.total!) / 360);
+    }
+    case 'box_range': case 'box_iqr': case 'box_median': {
+      const f = fig<Box>(d);
+      if (/المدى الربيعي/.test(stem)) return String(f.q3 - f.q1);
+      if (/المدى/.test(stem)) return String(f.max - f.min);
+      assert.match(stem, /الوسيط/);
+      return String(f.median);
+    }
+    case 'hist_total': return String(sum(fig<Hist>(d).counts));
+    case 'hist_tallest': {
+      const f = fig<Hist>(d);
+      const top = Math.max(...f.counts);
+      assert.equal(f.counts.filter(c => c === top).length, 1, 'the tallest bar is one bar');
+      const i = f.counts.indexOf(top);
+      return `${f.from + i * f.width}–${f.from + (i + 1) * f.width - 1}`;
+    }
+    case 'hist_from': {
+      const f = fig<Hist>(d);
+      const m = digitRuns(stem);
+      assert.equal(m.length, 1, stem);
+      const i = (m[0]! - f.from) / f.width;
+      assert.ok(Number.isInteger(i) && i >= 1 && i < f.counts.length, `${m[0]} is a class lower bound`);
+      return String(/فأكثر/.test(stem) ? sum(f.counts.slice(i)) : sum(f.counts.slice(0, i)));
+    }
+    case 'hist_width': return String(fig<Hist>(d).width);
   }
 }
 
 describe('chartMoreDraft', () => {
   it('draws every family', () => {
     assert.deepEqual([...MORE_FAMILIES].sort(), [
-      'dbar_gap', 'dbar_lead', 'dbar_total', 'dbar_widest', 'line_diff', 'line_extreme', 'line_rise', 'line_value', 'tally_count', 'tally_diff', 'tally_most',
+      'box_iqr', 'box_median', 'box_range', 'dbar_gap', 'dbar_lead', 'dbar_total', 'dbar_widest',
+      'hist_from', 'hist_tallest', 'hist_total', 'hist_width', 'line_diff', 'line_extreme', 'line_rise', 'line_value',
+      'pie_count', 'pie_missing', 'tally_count', 'tally_diff', 'tally_most',
     ]);
     assert.equal(CHART_FIGURE_P, 0.4);
   });
@@ -164,8 +220,7 @@ describe('chartMoreDraft', () => {
 
   it('each family draws its own mode', () => {
     for (const { family, d } of CASES) {
-      const mode = family.startsWith('tally') ? 'tally' : family.startsWith('line') ? 'line' : 'double-bar';
-      assert.equal((d.visual as ChartFigure).mode, mode, family);
+      assert.equal((d.visual as ChartFigure).mode, modeOf(family), family);
     }
   });
 
@@ -182,7 +237,7 @@ describe('chartMoreDraft', () => {
       assert.equal(figureAnswerAgrees(fig(d), d.answer), true);
       assert.equal(figureLeaksAnswer(fig(d), d.answer), false);
     }
-    assert.ok(numeric > 1000, String(numeric));
+    assert.ok(numeric > 2000, String(numeric));
   });
 
   it('exactly one option is the key: three distinct wrong ones, none equal in value', () => {
@@ -190,7 +245,7 @@ describe('chartMoreDraft', () => {
       assert.equal(d.wrongs.length, 3, `${family}: ${d.en}`);
       assert.ok(!d.wrongs.includes(d.answer));
       assert.equal(new Set([d.answer, ...d.wrongs]).size, 4, `${family}: options are distinct`);
-      if (MEANINGFUL.test(d.answer)) for (const w of d.wrongs) assert.notEqual(Number(w), Number(d.answer));
+      if (MEANINGFUL.test(d.answer)) for (const w of d.wrongs) assert.notEqual(numOf(w), numOf(d.answer));
     }
   });
 
@@ -216,9 +271,19 @@ describe('chartMoreDraft', () => {
     }
   });
 
-  it('the stem states no number at all, and so none the figure draws; no typed mark, list or leaf string', () => {
+  it('the stem states no number at all (but the threshold a «from … up» question names, a class bound the drawing prints), and so none the figure plots; no typed mark, list or leaf string', () => {
     for (const { family, d } of CASES) {
       const f = fig(d);
+      if (family === 'hist_from') {
+        // the one number: where to start counting, an axis label (a class lower bound), not a count
+        const h = fig<Hist>(d);
+        for (const text of [d.ar, d.en]) {
+          const m = digitRuns(text);
+          assert.equal(m.length, 1, text);
+          assert.ok(h.counts.some((_, i) => i >= 1 && h.from + i * h.width === m[0]), `${text}: a class lower bound`);
+        }
+        continue;
+      }
       for (const text of [d.ar, d.en]) assert.deepEqual(digitRuns(text), [], `${family}: ${text}`);
       for (const x of digitRuns(d.ar + ' ' + d.en)) assert.ok(!figureNumbers(f).has(x), `${family}: ${x}`);
       for (const text of [d.ar, d.en, ...d.wrongs, d.answer]) assert.ok(!MARKS.test(text), text);
@@ -325,6 +390,157 @@ describe('chartMoreDraft', () => {
   });
 });
 
+describe('the pie, box plot and histogram families (Grades 6, 8 and 9)', () => {
+  const of = (...families: MoreFamily[]) => CASES.filter(c => families.includes(c.family));
+  const shown = (f: Pie) => f.items.filter((_, i) => i !== f.unknown).map(i => i.value);
+
+  it('a pie: the labelled shares plus the unknown sum to the whole, in degrees, to 5 each, and sectors are not tiny', () => {
+    for (const { d } of of('pie_missing', 'pie_count')) {
+      const f = fig<Pie>(d);
+      assert.equal(f.unit, 'degree');
+      assert.equal(sum(f.items.map(i => i.value)), 360);
+      assert.ok(f.items.every(i => i.value % 5 === 0 && i.value >= 30 && i.name.length <= 10), JSON.stringify(f));
+      assert.ok(f.items.length >= 3 && f.items.length <= 5);
+      assert.equal(new Set(f.items.map(i => i.name)).size, f.items.length);
+    }
+  });
+
+  it('pie_missing: exactly one sector is «؟», the key is its angle, and the key never equals a printed share (the leak guard)', () => {
+    for (const { d } of of('pie_missing')) {
+      const f = fig<Pie>(d);
+      assert.ok(f.unknown !== undefined && f.unknown >= 0 && f.unknown < f.items.length);
+      assert.equal(f.total, undefined);
+      assert.equal(d.answer, `${f.items[f.unknown!]!.value}°`);
+      assert.ok(!shown(f).includes(numOf(d.answer)), `the key ${d.answer} is a printed share: ${JSON.stringify(f)}`);
+      assert.equal(figureLeaksAnswer(f, d.answer), false);
+      assert.equal(figureAnswerAgrees(f, d.answer), true);
+      // the stem says one sector is unmarked, and names it
+      assert.match(d.ar, /«؟»/);
+    }
+  });
+
+  it('pie_missing: the unknown sector is not always the last, and the sectors count follows the tier', () => {
+    const at = new Set(of('pie_missing').map(c => fig<Pie>(c.d).unknown));
+    assert.ok(at.size >= 3, [...at].join());
+    for (const { d, diff } of of('pie_missing')) assert.equal(fig<Pie>(d).items.length, diff === 'easy' ? 3 : diff === 'medium' ? 4 : 5);
+  });
+
+  it('pie_count: the printed total makes every sector\'s count a whole number (the template\'s own survey sizes), every sector is labelled, and the key is never a printed share', () => {
+    const totals = new Set<number>();
+    for (const { d } of of('pie_count')) {
+      const f = fig<Pie>(d);
+      assert.ok(f.total !== undefined && SURVEY_TOTALS.includes(f.total) && f.total !== 360, String(f.total));
+      totals.add(f.total!);
+      for (const i of f.items) assert.equal((i.value * f.total!) % 360, 0, `${i.value} of ${f.total}`);
+      assert.ok(!shown(f).includes(numOf(d.answer)), `the key ${d.answer} is a printed share`);
+      assert.equal(figureLeaksAnswer(f, d.answer), false);
+      assert.equal(figureAnswerAgrees(f, d.answer), true);
+      assert.match(d.ar, /المجموع/);
+    }
+    assert.ok(totals.size >= 4, [...totals].join());
+  });
+
+  it('a pie key that is a printed share is a leak, and the unknown\'s own value is not (the guard the gate gives)', () => {
+    const f = fig<Pie>(of('pie_missing')[0]!.d);
+    assert.equal(figureLeaksAnswer(f, `${shown(f)[0]}°`), true);
+    assert.equal(figureLeaksAnswer(f, `${f.items[f.unknown!]!.value}°`), false);
+  });
+
+  it('a pie key spelled with a percent sign or a fraction would fail closed: the keys here are degrees or bare counts', () => {
+    for (const { d } of of('pie_missing', 'pie_count')) assert.match(d.answer, NUMERIC);
+    for (const { d } of of('pie_missing')) assert.match(d.answer, /^\d+°$/);
+    for (const { d } of of('pie_count')) assert.match(d.answer, /^\d+$/);
+  });
+
+  it('a box plot: the tick rule holds, the five marks are strictly increasing, and the stem states no mark', () => {
+    for (const { d } of of('box_range', 'box_iqr', 'box_median')) {
+      const f = fig<Box>(d);
+      assert.ok([1, 2, 5, 10].includes(f.tick));
+      assert.ok((f.to - f.from) / f.tick <= 12 && f.from % f.tick === 0 && f.to % f.tick === 0);
+      const m = [f.min, f.q1, f.median, f.q3, f.max];
+      assert.ok(m.every(v => v % f.tick === 0 && v >= f.from && v <= f.to));
+      assert.ok(m.every((v, i) => i === 0 || v > m[i - 1]!), JSON.stringify(f));
+      assert.deepEqual(digitRuns(d.ar), []);
+      assert.deepEqual(digitRuns(d.en), []);
+    }
+  });
+
+  it('a box plot asks the range, the interquartile range or the median, each in its own family, and the answer agrees with the gate', () => {
+    for (const { family, d } of of('box_range', 'box_iqr', 'box_median')) {
+      const f = fig<Box>(d);
+      const want = family === 'box_range' ? f.max - f.min : family === 'box_iqr' ? f.q3 - f.q1 : f.median;
+      assert.equal(d.answer, String(want));
+      assert.equal(chartAnswerAgrees(f, d.answer), true);
+      if (family === 'box_iqr') assert.match(d.ar, /المدى الربيعي/);
+      if (family === 'box_range') assert.ok(/المدى/.test(d.ar) && !/المدى الربيعي/.test(d.ar));
+      if (family === 'box_median') assert.match(d.ar, /الوسيط/);
+    }
+  });
+
+  it('a histogram: classes are from + i × width, the scale is the step, and the counts are drawn to it', () => {
+    for (const { d } of of('hist_total', 'hist_tallest', 'hist_from', 'hist_width')) {
+      const f = fig<Hist>(d);
+      assert.ok(f.width === 5 || f.width === 10);
+      assert.ok(f.counts.every(c => c % f.step === 0 && c >= f.step) && Math.max(...f.counts) / f.step <= 9);
+      assert.equal(f.counts.filter(c => c === Math.max(...f.counts)).length, 1, 'one tallest bar');
+      assert.ok(f.from % f.width === 0 && f.from + f.counts.length * f.width <= 1000);
+    }
+  });
+
+  it('hist_tallest: every option is a class written exactly as the drawing labels it, and they are four different classes', () => {
+    for (const { d } of of('hist_tallest')) {
+      const f = fig<Hist>(d);
+      const labels = f.counts.map((_, i) => `${f.from + i * f.width}–${f.from + (i + 1) * f.width - 1}`);
+      const opts = [d.answer, ...d.wrongs];
+      assert.equal(new Set(opts).size, 4);
+      for (const o of opts) assert.ok(labels.includes(o), `${o} is not a drawn label: ${labels}`);
+    }
+  });
+
+  it('hist_from: the key counts the drawn bars from (or below) the named class, and the other counts are among the options\' slips', () => {
+    let up = 0, below = 0;
+    for (const { d } of of('hist_from')) {
+      const f = fig<Hist>(d);
+      const m = digitRuns(d.ar)[0]!;
+      const i = (m - f.from) / f.width;
+      const isUp = /فأكثر/.test(d.ar);
+      isUp ? up++ : below++;
+      assert.equal(d.answer, String(isUp ? sum(f.counts.slice(i)) : sum(f.counts.slice(0, i))));
+      assert.equal(chartAnswerAgrees(f, d.answer), true);
+      // the English says the same thing
+      assert.match(d.en, isUp ? /from \d+ up/ : /below \d+/);
+    }
+    assert.ok(up > 20 && below > 20, `${up} up, ${below} below`);
+  });
+
+  it('hist_width: the key is the class width and is not any drawn count (it cannot be read as a bar height)', () => {
+    for (const { d } of of('hist_width')) {
+      const f = fig<Hist>(d);
+      assert.equal(d.answer, String(f.width));
+      assert.ok(!f.counts.includes(f.width), `${f.width} is also a count: ${f.counts}`);
+      assert.equal(chartAnswerAgrees(f, d.answer), true);
+    }
+  });
+
+  it('hist_total: the key is the sum of the bars, which the gate determines', () => {
+    for (const { d } of of('hist_total')) {
+      const f = fig<Hist>(d);
+      assert.equal(d.answer, String(sum(f.counts)));
+      assert.equal(chartAnswerAgrees(f, d.answer), true);
+    }
+  });
+
+  it('tiers: a histogram has 4, 5 or 6 classes and a coarser scale as it gets harder; a box plot a finer or wider axis', () => {
+    for (const { d, diff } of of('hist_total')) assert.equal(fig<Hist>(d).counts.length, diff === 'easy' ? 4 : diff === 'medium' ? 5 : 6);
+    const steps = (tier: string) => new Set(of('hist_total').filter(c => c.diff === tier).map(c => fig<Hist>(c.d).step));
+    assert.deepEqual([...steps('easy')].sort(), [1]);
+    assert.ok(steps('hard').has(5));
+    const ticks = (tier: string) => new Set(of('box_iqr').filter(c => c.diff === tier).map(c => fig<Box>(c.d).tick));
+    assert.deepEqual([...ticks('easy')], [10]);
+    assert.ok(ticks('hard').size >= 2);
+  });
+});
+
 describe('what the options give away', () => {
   const many = (family: MoreFamily, n = 3000) =>
     Array.from({ length: n }, (_, i) => chartMoreDraft(seeded(i * 31 + 1), TIERS[i % 3]!, family, { grade: GRADES[family] }));
@@ -343,7 +559,7 @@ describe('what the options give away', () => {
     for (const family of MORE_FAMILIES) {
       for (const d of many(family, 600)) {
         if (!MEANINGFUL.test(d.answer)) continue;
-        for (const w of [d.answer, ...d.wrongs]) assert.match(w, /^\d+$/, `${family}: ${d.wrongs}`);
+        for (const w of [d.answer, ...d.wrongs]) assert.match(w, NUMERIC, `${family}: ${d.wrongs}`);
       }
     }
   });
@@ -352,15 +568,15 @@ describe('what the options give away', () => {
     for (const family of MORE_FAMILIES) {
       const ds = many(family, 1500).filter(d => MEANINGFUL.test(d.answer));
       if (ds.length === 0) continue;
-      const top = ds.filter(d => [...d.wrongs].every(w => Number(w) < Number(d.answer))).length;
-      const bottom = ds.filter(d => [...d.wrongs].every(w => Number(w) > Number(d.answer))).length;
+      const top = ds.filter(d => [...d.wrongs].every(w => numOf(w) < numOf(d.answer))).length;
+      const bottom = ds.filter(d => [...d.wrongs].every(w => numOf(w) > numOf(d.answer))).length;
       assert.ok(top < ds.length * 0.6 && bottom < ds.length * 0.6, `${family}: key biggest ${top}, smallest ${bottom} of ${ds.length}`);
     }
   });
 });
 
 describe('the hooks', () => {
-  const find = (id: string) => [...STATS_TOPICS, ...G5_TOPICS].find(x => x.id === id)!;
+  const find = (id: string) => [...STATS_TOPICS, ...G5_TOPICS, ...GEOMETRY_TOPICS, ...G8_TOPICS, ...LESSON_FIT_TOPICS].find(x => x.id === id)!;
   const make = (id: string, grade: number, diff: (typeof TIERS)[number], seed: number, figures: boolean) =>
     find(id).make({ rng: seeded(seed * 7919 + 11), diff, grade, ...(figures ? { figures: true } : {}) });
   const familiesOf = (id: string, grade: number) => {
@@ -376,16 +592,64 @@ describe('the hooks', () => {
     assert.equal(topicFor('تفسير البيانات الممثلة بجدول الإشارات', 2)?.id, 'read_data_tally_g2');
     assert.equal(topicFor('التمثيل بالخطوط', 5)?.id, 'line_graph_g5');
     assert.equal(topicFor('التمثيل بالأعمدة المزدوجة', 5)?.id, 'double_bar_g5');
+    assert.equal(topicFor('القطاعات الدائرية', 6)?.id, 'sector_fraction');
+    assert.equal(topicFor('الربيعيات', 8)?.id, 'g8_quartiles');
+    assert.equal(topicFor('المدرجات التكرارية', 9)?.id, 'histogram_g9');
   });
 
   it('with figures on, a hooked template sometimes draws a chart question and every family it serves turns up', () => {
     assert.deepEqual(familiesOf('read_data_tally_g2', 2), ['tally_count', 'tally_diff', 'tally_most']);
     assert.deepEqual(familiesOf('line_graph_g5', 5), ['line_diff', 'line_extreme', 'line_rise', 'line_value']);
     assert.deepEqual(familiesOf('double_bar_g5', 5), ['dbar_gap', 'dbar_lead', 'dbar_total', 'dbar_widest']);
+    assert.deepEqual(familiesOf('sector_fraction', 6), ['pie_count', 'pie_missing']);
+    assert.deepEqual(familiesOf('g8_quartiles', 8), ['box_iqr', 'box_median', 'box_range']);
+    assert.deepEqual(familiesOf('histogram_g9', 9), ['hist_from', 'hist_tallest', 'hist_total', 'hist_width']);
+  });
+
+  it('the pie hooks kind 2 (a count from an angle) and kind 4 (the missing sector) only: the angle and fraction kinds stay words', () => {
+    // the draws that stay words are the template's own: «count», «angle», «third», degrees and fractions
+    let words = 0;
+    for (let s = 0; s < 1500; s++) {
+      const d = make('sector_fraction', 6, TIERS[s % 3]!, s, true);
+      if (d.visual?.kind === 'chart') continue;
+      assert.equal(d.visual, undefined);
+      words++;
+    }
+    assert.ok(words > 900, String(words));
+    // kind 0, 1 and 3 never draw: of the figure-off draws that begin as those kinds, none ever has a figure with figures on
+    for (let s = 0; s < 1500; s++) {
+      const d = make('sector_fraction', 6, TIERS[s % 3]!, s, true);
+      if (/^(\d+°|\d+\/\d+|angle )/.test(d.eq)) assert.equal(d.visual, undefined, d.eq);
+    }
+  });
+
+  it('the box plot hooks kind 4 (a five-number summary) only, and with figures on the constant «50%» question is never asked', () => {
+    let boxes = 0;
+    for (let s = 0; s < 1500; s++) {
+      const d = make('g8_quartiles', 8, TIERS[s % 3]!, s, true);
+      assert.ok(!/^box share /.test(d.eq) && d.answer !== '50%', d.eq);
+      if (d.visual?.kind === 'chart') { boxes++; assert.match(d.eq, /^chart box_(range|iqr|median) /); }
+      else assert.equal(d.visual, undefined);
+    }
+    assert.ok(boxes > 40, String(boxes));
+    // a figures-off draw can still be the share question (the golden pins those draws, so the pool is not changed there)
+    let share = 0;
+    for (let s = 0; s < 1500; s++) if (/^box share /.test(make('g8_quartiles', 8, TIERS[s % 3]!, s, false).eq)) share++;
+    assert.ok(share > 0, 'the share kind is still drawn with figures off');
+  });
+
+  it('the histogram hooks kinds 0 to 3: the unequal-class density kind (4) stays words', () => {
+    let density = 0;
+    for (let s = 0; s < 1500; s++) {
+      const d = make('histogram_g9', 9, TIERS[s % 3]!, s, true);
+      if (/^(density|freq) /.test(d.eq)) { density++; assert.equal(d.visual, undefined, d.eq); }
+    }
+    assert.ok(density > 200, String(density));
   });
 
   it('a hooked figure draw is the family\'s own draft (key, options and figure agree) and the share is about the constant', () => {
-    for (const [id, grade, lo, hi] of [['line_graph_g5', 5, 330, 470], ['double_bar_g5', 5, 330, 470], ['read_data_tally_g2', 2, 60, 150]] as const) {
+    // sector kinds 2 and 4 are 2 of 5 and histogram kinds 0 to 3 are 4 of 7 (the draw's own weights), each hooked at the constant
+    for (const [id, grade, lo, hi] of [['line_graph_g5', 5, 330, 470], ['double_bar_g5', 5, 330, 470], ['read_data_tally_g2', 2, 60, 150], ['sector_fraction', 6, 110, 220], ['g8_quartiles', 8, 40, 160], ['histogram_g9', 9, 150, 300]] as const) {
       let seen = 0;
       const total = 1000;
       for (let s = 0; s < total; s++) {
@@ -409,17 +673,17 @@ describe('the hooks', () => {
   });
 
   it('with figures off the draw has no figure (the golden test proves it is byte for byte what it was)', () => {
-    for (const [id, grade] of [['read_data_tally_g2', 2], ['line_graph_g5', 5], ['double_bar_g5', 5]] as const) {
+    for (const [id, grade] of [['read_data_tally_g2', 2], ['line_graph_g5', 5], ['double_bar_g5', 5], ['sector_fraction', 6], ['g8_quartiles', 8], ['histogram_g9', 9]] as const) {
       for (let s = 0; s < 100; s++) assert.equal(make(id, grade, TIERS[s % 3]!, s, false).visual, undefined, id);
     }
   });
 
   it('a template that is not hooked never draws a chart', () => {
-    const hooked = new Set(['line_graph_g5', 'double_bar_g5']);
-    for (const t of G5_TOPICS) {
+    const hooked = new Set(['line_graph_g5', 'double_bar_g5', 'sector_fraction', 'g8_quartiles', 'histogram_g9']);
+    for (const t of [...G5_TOPICS, ...GEOMETRY_TOPICS, ...G8_TOPICS, ...LESSON_FIT_TOPICS]) {
       if (hooked.has(t.id)) continue;
       for (let s = 0; s < 20; s++) {
-        const d = t.make({ rng: seeded(s + 1), diff: TIERS[s % 3]!, grade: 5, figures: true });
+        const d = t.make({ rng: seeded(s + 1), diff: TIERS[s % 3]!, grade: t.grades[0], figures: true });
         assert.notEqual(d.visual?.kind, 'chart', t.id);
       }
     }

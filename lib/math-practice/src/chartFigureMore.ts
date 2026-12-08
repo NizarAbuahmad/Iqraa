@@ -18,11 +18,18 @@
  * (groups counted, not the strokes they stand for), a gridline too many or too few, the pair in the wrong direction. The
  * answer is never `verified` and carries no `check`: nothing has checked it (CLAUDE.md, *Things that have bitten before*).
  *
- * Imports are leaves only (`chartFigure.ts`, `topicKit`, `@workspace/figure` types): `stats.ts` and `g5.ts` import this file.
+ * Slice 4b task 4 adds three more lessons: a pie chart (Grade 6, «القطاعات الدائرية»: the missing sector, and a sector's count from
+ * its angle and the printed total), a box plot (Grade 8, «الربيعيات»: the range, the interquartile range, the median, read against the
+ * axis) and a histogram (Grade 9, «المدرجات التكرارية»: the total, the tallest class, the count from or below a class, the width). The
+ * same rules, and the pie's own: it prints the share of every sector but at most one (the textbook's pie IS its labels), so a key is
+ * never allowed to equal a printed share, and a count asked from a printed total is a whole number for every sector.
+ *
+ * Imports are leaves only (`chartFigure.ts`, `topicKit`, `@workspace/figure` types): `stats.ts`, `g5.ts`, `geometry.ts`, `g8.ts` and
+ * `lessonFits.ts` import this file.
  */
 import type { ChartFigure } from '@workspace/figure';
 import { AS_DRAWN, byNearness, distinct, ints, label, nameWrongs, shuffle, sum } from './chartFigure.ts';
-import { int, pick, type Draft, type Rng } from './topicKit.ts';
+import { gcd, int, pick, wrongsFrom, type Draft, type Rng } from './topicKit.ts';
 
 type D = 'easy' | 'medium' | 'hard';
 
@@ -30,6 +37,9 @@ export const MORE_FAMILIES = [
   'tally_count', 'tally_diff', 'tally_most',
   'line_value', 'line_extreme', 'line_rise', 'line_diff',
   'dbar_total', 'dbar_gap', 'dbar_widest', 'dbar_lead',
+  'pie_missing', 'pie_count',
+  'box_range', 'box_iqr', 'box_median',
+  'hist_total', 'hist_tallest', 'hist_from', 'hist_width',
 ] as const;
 export type MoreFamily = (typeof MORE_FAMILIES)[number];
 
@@ -47,6 +57,9 @@ export interface ChartMoreOptions {
 export function readDataMoreFamilies(grade: number, kind: number): readonly MoreFamily[] {
   return grade === 2 && kind === 11 ? ['tally_diff', 'tally_count', 'tally_most'] : [];
 }
+
+/** Survey sizes whose name agrees as «N طالبًا» (last two digits 11–99): the Grade 6 pie template's (`sector_fraction`, `geometry.ts`) and the printed total of `pie_count`. */
+export const SURVEY_TOTALS = [36, 60, 72, 120, 180, 240, 360];
 
 /** «How many more» has no «0» option: nobody asks it of two rows that are level. */
 const positive = (xs: number[]) => xs.filter(x => x > 0);
@@ -458,6 +471,237 @@ function dbarDraft(rng: Rng, diff: D, family: DbarFamily): Draft {
   }
 }
 
+// ─── pie charts (Grade 6) ────────────────────────────────────────────────────
+
+type PieFamily = 'pie_missing' | 'pie_count';
+interface PieStory {
+  /** Names are letters and spaces only, at most 10 characters (the pie's limit). */
+  names: Array<[string, string]>;
+  topicAr: string; topicEn: string;
+}
+const PIE_STORIES: PieStory[] = [
+  { topicAr: 'الرياضة المفضلة لدى طلاب المدرسة', topicEn: 'the favourite sport of the pupils of a school',
+    names: [['كرة القدم', 'football'], ['كرة السلة', 'basketball'], ['السباحة', 'swimming'], ['الجري', 'running'], ['التنس', 'tennis'], ['الجمباز', 'gymnastics']] },
+  { topicAr: 'المادة المفضلة لدى طلاب الصف', topicEn: 'the favourite subject of the pupils of a class',
+    names: [['العلوم', 'science'], ['الحاسوب', 'computing'], ['التاريخ', 'history'], ['الفنون', 'art'], ['الموسيقى', 'music'], ['الجغرافيا', 'geography']] },
+  { topicAr: 'الهواية المفضلة لدى طلاب المدرسة', topicEn: 'the favourite hobby of the pupils of a school',
+    names: [['القراءة', 'reading'], ['الرسم', 'drawing'], ['الرياضة', 'sport'], ['الطبخ', 'cooking'], ['التصوير', 'photography'], ['الموسيقى', 'music']] },
+];
+
+/**
+ * `k` angles, multiples of `g`, each at least `minShare` and 360 in all. Stars and bars: `k - 1` distinct cut points in
+ * `1..R + k - 1` split the spare units (`R`) among the sectors.
+ */
+function pieShares(rng: Rng, k: number, g: number, minShare: number): number[] {
+  const base = Math.ceil(minShare / g);
+  const spare = 360 / g - k * base;
+  if (spare < 0) throw new Error('pieShares: no room');
+  const cuts = [0, ...distinct(rng, k - 1, 1, spare + k - 1).sort((a, b) => a - b), spare + k];
+  return cuts.slice(1).map((c, i) => (base + (c - cuts[i]! - 1)) * g);
+}
+const lcm = (a: number, b: number) => (a / gcd(a, b)) * b;
+/** An angle option: «N°», never a printed share (a wrong option equal to one on the page would mark the key as the only one that is not). */
+const degs = (key: number, cands: number[], printed: number[]) =>
+  wrongsFrom(`${key}°`, cands.filter(c => Number.isInteger(c) && c > 0 && c < 360 && !printed.includes(c)).map(c => `${c}°`), k => `${key + 5 * Math.abs(k)}°`);
+
+function pieDraft(rng: Rng, diff: D, family: PieFamily): Draft {
+  const story = pick(rng, PIE_STORIES);
+  const k = diff === 'easy' ? 3 : diff === 'medium' ? 4 : 5;
+  const intro = { ar: `يبيّن التمثيل بالقطاعات الدائرية المجاور نتائج استطلاع عن ${story.topicAr}.`, en: `The pie chart shows the results of a survey about ${story.topicEn}.` };
+  const chosen = shuffle(rng, story.names).slice(0, k);
+  const names = chosen.map(c => c[0]);
+  if (family === 'pie_missing') {
+    for (let tries = 0; tries < 1000; tries++) {
+      const shares = pieShares(rng, k, 10, 30);
+      // all different, so that no printed share is the key
+      if (new Set(shares).size !== k) continue;
+      const u = int(rng, 0, k - 1);
+      const key = shares[u]!;
+      const printed = shares.filter((_, i) => i !== u);
+      const S = sum(printed);
+      const visual: ChartFigure = { kind: 'chart', mode: 'pie', unit: 'degree', items: chosen.map((c, i) => ({ name: c[0], value: shares[i]! })), unknown: u };
+      return {
+        eq: eqOf(family, shares, u),
+        answer: `${key}°`,
+        // slips: the printed angles added (the 360 forgotten), a step off either way, the semicircle's 180 for the whole, the whole less one angle (not all)
+        wrongs: degs(key, [S, key - 10, key + 10, 180 - S, 360 - printed[0]!, key + 20, key - 20], printed),
+        ar: `${intro.ar} كُتبت زاوية كل قطاع على الشكل ما عدا قطاع ${names[u]} الذي وُضع عليه الرمز «؟». ما قياس زاويته؟`,
+        en: `${intro.en} The angle of every sector is written on the chart except the sector for ${label(chosen[u]!)}, which is marked «?». What is its angle?`,
+        visual,
+      };
+    }
+    throw new Error('pieDraft: no angles found');
+  }
+  // pie_count: a survey of N pupils; every sector's count N × angle / 360 is a whole number, whichever sector is asked
+  for (let tries = 0; tries < 1000; tries++) {
+    const total = pick(rng, SURVEY_TOTALS.filter(t => t !== 360));
+    const g = lcm(5, 360 / gcd(360, total));
+    const shares = pieShares(rng, k, g, 30);
+    const u = int(rng, 0, k - 1);
+    const key = (shares[u]! * total) / 360;
+    // a count that is also a printed angle would be read off the page
+    if (shares.includes(key)) continue;
+    const counts = shares.map(v => (v * total) / 360);
+    const visual: ChartFigure = { kind: 'chart', mode: 'pie', unit: 'degree', items: chosen.map((c, i) => ({ name: c[0], value: shares[i]! })), total };
+    return {
+      eq: eqOf(family, shares, total, u),
+      answer: String(key),
+      // slips: another sector read instead (the nearest count first), the rest of the survey, the angle itself, a pupil off
+      wrongs: ints(key, (() => { const near = byNearness(counts, u).map(j => counts[j]!); return [near[0]!, key + 1, near[1]!, key - 1, ...near.slice(2), total - key, shares[u]!]; })()),
+      ar: `${intro.ar} المجموع المكتوب أسفل الشكل هو عدد الطلاب الذين شاركوا في الاستطلاع. كم طالبًا اختاروا ${names[u]}؟`,
+      en: `${intro.en} The total written under the chart is the number of pupils who took part. How many pupils chose ${label(chosen[u]!)}?`,
+      visual,
+    };
+  }
+  throw new Error('pieDraft: no survey found');
+}
+
+// ─── box plots (Grade 8) ─────────────────────────────────────────────────────
+
+type BoxFamily = 'box_range' | 'box_iqr' | 'box_median';
+const BOX_STORIES: Array<{ ar: string; en: string }> = [
+  { ar: 'علامات طلاب صف في اختبار', en: 'the marks of a class in a test' },
+  { ar: 'أطوال نباتات بالسنتيمتر', en: 'the heights of plants in centimetres' },
+  { ar: 'الزمن الذي استغرقه طلاب في حل واجب بالدقائق', en: 'the minutes pupils took to do a piece of homework' },
+];
+
+/**
+ * Five strictly increasing marks that are multiples of the axis `tick`, on an axis whose ends are ticks and that has at most
+ * 12 intervals (and ends at 100 or below): a mark is read against the gridlines, so each has one. An easy plot has a coarse
+ * tick and short gaps, a hard one a fine tick.
+ */
+function boxMarks(rng: Rng, diff: D) {
+  const tick = diff === 'easy' ? 10 : diff === 'medium' ? 5 : pick(rng, [2, 5]);
+  const maxGap = diff === 'medium' ? 4 : 3;
+  for (let tries = 0; tries < 2000; tries++) {
+    const gaps = Array.from({ length: 4 }, () => int(rng, 1, maxGap));
+    const lead = int(rng, 0, 1), tail = int(rng, 0, 1);
+    const intervals = sum(gaps) + lead + tail;
+    if (intervals > 12) continue;
+    const from = tick * int(rng, 0, diff === 'easy' ? 2 : 6);
+    const to = from + intervals * tick;
+    if (to > 100) continue;
+    const marks = [from + lead * tick];
+    for (const g of gaps) marks.push(marks[marks.length - 1]! + g * tick);
+    return { tick, from, to, marks };
+  }
+  throw new Error('boxMarks: no marks found');
+}
+
+function boxDraft(rng: Rng, diff: D, family: BoxFamily): Draft {
+  const { tick, from, to, marks } = boxMarks(rng, diff);
+  const [lo, q1, med, q3, hi] = marks as [number, number, number, number, number];
+  const story = pick(rng, BOX_STORIES);
+  const visual: ChartFigure = { kind: 'chart', mode: 'box', from, to, tick, min: lo, q1, median: med, q3, max: hi };
+  const intro = { ar: `يبيّن الصندوق ذو العارضتين المجاور ${story.ar}.`, en: `The box plot shows ${story.en}.` };
+  if (family === 'box_median') {
+    return {
+      eq: eqOf(family, marks, from, to, tick),
+      answer: String(med),
+      // slips: a quartile, the middle of the two ends, the next tick either side
+      wrongs: ints(med, [q1, q3, (lo + hi) / 2, med - tick, med + tick]),
+      ar: `${intro.ar} ما الوسيط؟`,
+      en: `${intro.en} What is the median?`,
+      visual,
+    };
+  }
+  const iqr = family === 'box_iqr';
+  const key = iqr ? q3 - q1 : hi - lo;
+  return {
+    eq: eqOf(family, marks, from, to, tick),
+    answer: String(key),
+    // slips (the template's): the other spread, the half-box, a mark read as the spread
+    wrongs: ints(key, iqr ? [hi - lo, q3 - med, q3, med - q1, hi - q3 + (q1 - lo), key + tick, key - tick] : [q3 - q1, hi, hi - med, key + tick, key - tick, hi - q3, q1 - lo]),
+    ar: `${intro.ar} ما ${iqr ? 'المدى الربيعي' : 'المدى'}؟`,
+    en: `${intro.en} What is the ${iqr ? 'interquartile range' : 'range'}?`,
+    visual,
+  };
+}
+
+// ─── histograms (Grade 9) ────────────────────────────────────────────────────
+
+type HistFamily = 'hist_total' | 'hist_tallest' | 'hist_from' | 'hist_width';
+/** What a histogram counts: the template's own three (`histogram_g9`, `lessonFits.ts`). */
+const HIST_CTX: Array<{ what: string; noun: string; whatEn: string }> = [
+  { what: 'أطوال نباتات بالسنتيمتر', noun: 'النباتات', whatEn: 'plant heights in cm' },
+  { what: 'أزمنة جري طلاب بالثانية', noun: 'الطلاب', whatEn: "pupils' running times in seconds" },
+  { what: 'كتل طرود بالكيلوغرام', noun: 'الطرود', whatEn: 'parcel masses in kg' },
+];
+
+function histDraft(rng: Rng, diff: D, family: HistFamily): Draft {
+  const ctx = pick(rng, HIST_CTX);
+  const w = pick(rng, [5, 10]), s0 = w * int(rng, 0, 3);
+  const n = diff === 'easy' ? 4 : diff === 'medium' ? 5 : 6;
+  // the scale a bar is read against: one per gridline when easy, then every 2 and every 5
+  const step = diff === 'easy' ? 1 : diff === 'medium' ? 2 : 5;
+  let counts: number[] = [];
+  for (let tries = 0; tries < 5000; tries++) {
+    // 2..9 steps tall: the scale has at most ten gridlines
+    const c = Array.from({ length: n }, () => int(rng, 2, 9) * step);
+    const top = Math.max(...c);
+    if (c.filter(x => x === top).length !== 1) continue;
+    // the class width is not a bar's height, so it cannot be read as one
+    if (family === 'hist_width' && c.includes(w)) continue;
+    counts = c;
+    break;
+  }
+  if (counts.length === 0) throw new Error('histDraft: no counts found');
+  const starts = counts.map((_, i) => s0 + i * w);
+  const classLabel = (a: number) => `${a}–${a + w - 1}`;
+  const visual: ChartFigure = { kind: 'chart', mode: 'histogram', step, from: s0, width: w, counts };
+  const total = sum(counts), top = Math.max(...counts);
+  const head = { ar: `يبيّن المدرج التكراري المجاور ${ctx.what}.`, en: `The histogram shows ${ctx.whatEn}.` };
+  switch (family) {
+    case 'hist_total':
+      return {
+        eq: eqOf(family, step, w, s0, counts),
+        answer: String(total),
+        // slips: a bar left out, the tallest bar alone, a class width added, a bar for every class as tall as the tallest
+        wrongs: ints(total, [total - counts[0]!, top, total + w, n * top, total + step, total - step]),
+        ar: `${head.ar} ما عدد ${ctx.noun} الكلي؟`,
+        en: `${head.en} How many are there in all?`,
+        visual,
+      };
+    case 'hist_tallest': {
+      const at = counts.indexOf(top);
+      const key = classLabel(starts[at]!);
+      return {
+        eq: eqOf(family, step, w, s0, counts),
+        answer: key,
+        // the other classes, the nearest bar first
+        wrongs: byNearness(counts, at).slice(0, 3).map(j => classLabel(starts[j]!)),
+        ar: `${head.ar} ما الفئة التي يمثلها أطول عمود؟`,
+        en: `${head.en} Which class has the tallest bar?${AS_DRAWN}`,
+        visual,
+      };
+    }
+    case 'hist_from': {
+      // how many in the classes from a mark upward, or below one: the mark is a class's lower bound, a label on the drawing
+      const i = int(rng, 1, n - 1), up = rng() < 0.5;
+      const key = up ? sum(counts.slice(i)) : sum(counts.slice(0, i));
+      return {
+        eq: eqOf(family, step, w, s0, counts, i, up ? 'up' : 'below'),
+        answer: String(key),
+        // slips: the other side, the class itself counted twice or left out, every class
+        wrongs: ints(key, [total - key, key + counts[i]!, key - counts[i - 1]!, total, key + step, key - step]),
+        ar: up ? `${head.ar} ما عدد ${ctx.noun} في الفئات من ${starts[i]} فأكثر؟` : `${head.ar} ما عدد ${ctx.noun} في الفئات الأقل من ${starts[i]}؟`,
+        en: `${head.en} How many are in the classes ${up ? `from ${starts[i]} up` : `below ${starts[i]}`}?`,
+        visual,
+      };
+    }
+    default: // hist_width
+      return {
+        eq: eqOf(family, step, w, s0, counts),
+        answer: String(w),
+        // slips: a label read as a width (the last bound, the gap between bounds off by one), twice the width
+        wrongs: ints(w, [w - 1, w + 1, w * 2, s0 + w]),
+        ar: `${head.ar} ما طول كل فئة؟`,
+        en: `${head.en} What is the width of each class?`,
+        visual,
+      };
+  }
+}
+
 /**
  * A figure question for `family`, from one parameter set. `diff` varies the sizes inside the gate's limits: an easy tally
  * has three rows of small counts and a hard one five rows and a long row; a line graph has four, five or six points; a double
@@ -468,5 +712,8 @@ export function chartMoreDraft(rng: Rng, diff: D, family: MoreFamily, _opts: Cha
     case 'tally_count': case 'tally_diff': case 'tally_most': return tallyDraft(rng, diff, family);
     case 'line_value': case 'line_extreme': case 'line_rise': case 'line_diff': return lineDraft(rng, diff, family);
     case 'dbar_total': case 'dbar_gap': case 'dbar_widest': case 'dbar_lead': return dbarDraft(rng, diff, family);
+    case 'pie_missing': case 'pie_count': return pieDraft(rng, diff, family);
+    case 'box_range': case 'box_iqr': case 'box_median': return boxDraft(rng, diff, family);
+    case 'hist_total': case 'hist_tallest': case 'hist_from': case 'hist_width': return histDraft(rng, diff, family);
   }
 }
