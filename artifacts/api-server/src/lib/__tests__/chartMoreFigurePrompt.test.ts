@@ -525,7 +525,7 @@ describe("the four prompts and the topic's clause", () => {
 
 describe("sanitize: a figure of each new mode goes through the same gate and the key check", () => {
   const FIG = (m: MoreChartMode) => JSON.parse(MORE_CHART_EXAMPLES[m]);
-  const kept = (kind: "worksheet" | "quiz", f: unknown, answer: unknown, opts?: { figures?: boolean }) => {
+  const kept = (kind: "worksheet" | "quiz", f: unknown, answer: unknown, opts?: { figures?: boolean; chartModes?: readonly string[] }) => {
     const out: any = kind === "worksheet"
       ? sanitizeWorksheetExtras("worksheet", { sections: [{ questions: [{ text: "q", points: 1, visual: f }] }], answerKey: [{ num: 1, answer }] }, opts)
       : sanitizeWorksheetExtras("quiz", { questions: [{ id: "1", type: "short_answer", text: "q", correctAnswer: answer, points: 1, visual: f }] }, opts);
