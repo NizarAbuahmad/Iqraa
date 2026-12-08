@@ -124,3 +124,32 @@ export function handleAt(box: Box, x: number, y: number, reach: number): Handle 
   }
   return best;
 }
+
+/** How far a duplicate sits from its original, in stored units (about 38 px on a 1280 page). */
+export const DUPLICATE_OFFSET = 0.03;
+
+/** The list without the stroke at `index`. A bad index gives the same list back. */
+export function removeStrokeAt(strokes: readonly Stroke[], index: number): Stroke[] | readonly Stroke[] {
+  if (!Number.isInteger(index) || index < 0 || index >= strokes.length) return strokes;
+  return strokes.filter((_, i) => i !== index);
+}
+
+/** The list with the stroke at `index` in `color`. Already that colour, or a bad index, gives the same list back. */
+export function recolorStrokeAt(strokes: readonly Stroke[], index: number, color: string): Stroke[] | readonly Stroke[] {
+  const s = strokes[index];
+  if (!s || s.color === color) return strokes;
+  return strokes.map((x, i) => (i === index ? { ...x, color } : x));
+}
+
+/**
+ * The list with a copy of the stroke at `index` appended on top, nudged down and to the right so it
+ * can be told from the original, and kept on the page. A bad index gives the same list back.
+ */
+export function duplicateStrokeAt(strokes: readonly Stroke[], index: number): Stroke[] | readonly Stroke[] {
+  const s = strokes[index];
+  const box = s ? strokeBox(s) : null;
+  if (!s || !box) return strokes;
+  const { dx, dy } = clampMove(box, DUPLICATE_OFFSET, DUPLICATE_OFFSET);
+  // Against a page edge there may be no room to move; the copy then lands on the original, which is still a copy.
+  return [...strokes, moveStroke(s, dx, dy)];
+}

@@ -45,6 +45,9 @@ export type BoardToolbarLabels = {
   nextPage: string;
   addPage: string;
   deletePage: string;
+  duplicatePage: string;
+  movePageEarlier: string;
+  movePageLater: string;
   save: string;
   exportPdf: string;
   shareLink: string;
@@ -69,6 +72,7 @@ export function BoardToolbar({
   background, onBackground, onClose, labels,
   pageLabel, canPrevPage, canNextPage, canAddPage, canDeletePage,
   onPrevPage, onNextPage, onAddPage, onDeletePage,
+  canDuplicatePage, onDuplicatePage, canMovePageEarlier, canMovePageLater, onMovePage,
   onSave, canSave, saveDirty, saveBusy,
   onExport, canExport, exportBusy, onShare, onShareImage,
   onSolve, canSolve, onGraph, solution,
@@ -105,6 +109,13 @@ export function BoardToolbar({
   onNextPage: () => void;
   onAddPage: () => void;
   onDeletePage: () => void;
+  /** A copy of this page right after it. */
+  canDuplicatePage: boolean;
+  onDuplicatePage: () => void;
+  /** Move this page one place earlier (−1) or later (+1) in the board. */
+  canMovePageEarlier: boolean;
+  canMovePageLater: boolean;
+  onMovePage: (by: -1 | 1) => void;
   onSave: () => void;
   /** Enabled only when there is something to save. */
   canSave: boolean;
@@ -240,6 +251,15 @@ export function BoardToolbar({
           </Pressable>
           <Pressable onPress={onDeletePage} disabled={!canDeletePage} hitSlop={6} accessibilityRole="button" accessibilityLabel={labels.deletePage} style={{ opacity: canDeletePage ? 1 : 0.35 }}>
             <Ionicons name="remove-circle-outline" size={24} color={DECK_MUTED} />
+          </Pressable>
+          <Pressable onPress={onDuplicatePage} disabled={!canDuplicatePage} hitSlop={6} accessibilityRole="button" accessibilityLabel={labels.duplicatePage} style={{ opacity: canDuplicatePage ? 1 : 0.35 }}>
+            <Ionicons name="copy-outline" size={20} color={DECK_MUTED} />
+          </Pressable>
+          <Pressable onPress={() => onMovePage(-1)} disabled={!canMovePageEarlier} hitSlop={6} accessibilityRole="button" accessibilityLabel={labels.movePageEarlier} style={{ opacity: canMovePageEarlier ? 1 : 0.35 }}>
+            <Ionicons name={isRTL ? 'arrow-forward-circle-outline' : 'arrow-back-circle-outline'} size={20} color={DECK_MUTED} />
+          </Pressable>
+          <Pressable onPress={() => onMovePage(1)} disabled={!canMovePageLater} hitSlop={6} accessibilityRole="button" accessibilityLabel={labels.movePageLater} style={{ opacity: canMovePageLater ? 1 : 0.35 }}>
+            <Ionicons name={isRTL ? 'arrow-back-circle-outline' : 'arrow-forward-circle-outline'} size={20} color={DECK_MUTED} />
           </Pressable>
         </View>
         {solution ? (
