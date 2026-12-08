@@ -558,6 +558,25 @@ function readNumber(t: string): number | null {
   return Number(`${m[1] || '0'}.${m[3] || '0'}`);
 }
 
+/** «140–149», «140-149», «١٤٠–١٤٩», spaces around the dash allowed: two runs of digits and one dash. Only a hyphen or an en dash is a class label; an em dash or a minus sign makes the key range-shaped and refused. */
+const CLASS_RANGE = /^\s*([0-9٠-٩]+)\s*([-–—−])\s*([0-9٠-٩]+)\s*$/;
+/**
+ * A histogram's «which class?» key is the class's own label, `lo–hi` with `lo = from + i·width` and `hi = lo + width − 1`
+ * (final review I1: the offline `hist_tallest` family keys it so, and a number-only key that is not one number used to fail closed
+ * and drop the drawing, leaving the stem with no data). `true` when the key is exactly one class label, `false` when it looks like a
+ * range and is not one (wrong bounds, a tail, a width-1 «7–7», which the drawing prints as «7»), `null` when it is not range-shaped
+ * at all (the other rules judge it). A class label is the reading, never a leak.
+ */
+function classLabelKey(f: HistChart, t: string): boolean | null {
+  const m = CLASS_RANGE.exec(t);
+  if (!m) return null;
+  const digits = (s: string) => Number(s.replace(/[٠-٩]/g, d => String(ARABIC_DIGITS.indexOf(d))));
+  const lo = digits(m[1]!), hi = digits(m[3]!);
+  if ((m[2] !== '-' && m[2] !== '–') || f.width < 2 || hi !== lo + f.width - 1) return false;
+  const i = (lo - f.from) / f.width;
+  return Number.isInteger(i) && i >= 0 && i < f.counts.length;
+}
+
 /**
  * Does a bare-number answer key fit the chart? Narrow on purpose: an answer in words (or with more than one «=») cannot
  * be judged and passes. A number must be one the data determines (see `barDetermined`, `pictoDetermined`, `dotDetermined`,
@@ -568,6 +587,10 @@ export function chartAnswerAgrees(f: ChartFigure, answer: string): boolean {
   const t = rhs(answer);
   if (NEGATIVE_ZERO.test(t) || NON_FINITE.test(t)) return false;
   const mode: string = f.mode;
+  if (mode === 'histogram') {
+    const label = classLabelKey(f as HistChart, t);
+    if (label !== null) return label;
+  }
   const determined = mode === 'bar' ? barDetermined(f as BarChart)
     : mode === 'picto' ? pictoDetermined(f as PictoChart)
     : mode === 'dot' ? dotDetermined(f as DotChart)

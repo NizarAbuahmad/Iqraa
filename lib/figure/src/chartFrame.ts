@@ -1,8 +1,9 @@
 /**
  * What the charts that draw on a scale share: the text-width model, the fit loop (`bestFit`), and the frame of a bar chart
  * (`scaleFrame`: gridlines, scale numbers, names under equal slots) with its column (`columnPath`). `chartLayout.ts` draws the
- * first seven modes with it and `chartLayout2.ts` the histogram, the pie and the box plot; neither imports the other, so there
- * is no cycle. Not re-exported from the package: these are the layout's internals.
+ * first seven modes with it and imports `chartLayout2.ts`, which draws the histogram, the pie and the box plot; `chartLayout2.ts`
+ * imports only this file and `drawing.ts`, never `chartLayout.ts`, so the graph is a chain with no cycle. Not re-exported from
+ * the package: these are the layout's internals.
  */
 import { mathText, type Drawing, type Prim } from './drawing.ts';
 import type { Box } from './geometry.ts';

@@ -1355,6 +1355,31 @@ describe('chartAnswerAgrees: pie, histogram and box', () => {
     for (const a of ['10', '30', '60', '100', '90', '70', '40', '0', '5']) assert.equal(chartAnswerAgrees(f, a), true, a);
     for (const a of ['80', '110', '120', '15', '35']) assert.equal(chartAnswerAgrees(f, a), false, a);
   });
+  it('histogram: a key that is exactly one class label «lo–hi» agrees, whatever the dash, digits and spaces; any other range fails closed (final review I1)', () => {
+    const f = fig(HIST_HEIGHTS); // from 140, width 10, five classes: 140–149 … 180–189
+    for (let i = 0; i < 5; i++) {
+      const lo = 140 + 10 * i, hi = lo + 9;
+      for (const a of [`${lo}–${hi}`, `${lo}-${hi}`, `${lo} – ${hi}`, ` ${lo}-${hi} `, latinToArabic(`${lo}–${hi}`), latinToArabic(`${lo}-${hi}`), `x = ${lo}–${hi}`]) {
+        assert.equal(chartAnswerAgrees(f, a), true, a);
+        assert.equal(chartLeaksAnswer(f, a), false, `a class label is the reading, not a leak: ${a}`);
+        assert.equal(figureAnswerAgrees(f, a), true, a);
+      }
+    }
+    for (const a of ['141–150', '140–150', '140–148', '139–148', '150–149', '140–140', '135–144', '190–199', '130–139', '140–189', '140—149', '140−149', '140–149–159', '140–', '–149', '140–٢٠٠']) {
+      assert.equal(chartAnswerAgrees(f, a), false, a);
+    }
+    assert.equal(chartAnswerAgrees(f, 'من 140 إلى 149'), true, 'a range in words is not judged and keeps the drawing, as before');
+    // the same rule with a width that is not 10, and a class that starts at 0
+    const g = fig(histOf(2, 0, 5, 4, 8, 6)); // 0–4, 5–9, 10–14
+    for (const a of ['0–4', '5-9', '10–14']) assert.equal(chartAnswerAgrees(g, a), true, a);
+    for (const a of ['0–5', '5–10', '15–19', '0–14', '1–4']) assert.equal(chartAnswerAgrees(g, a), false, a);
+    // a width-1 class is one number: «7–7» is no label (the drawing prints «7»), and the bare number is judged as before
+    const h = fig(histOf(1, 7, 1, 3, 5));
+    assert.equal(chartAnswerAgrees(h, '7–7'), false);
+  });
+  it('other modes are unchanged by the class-label rule: a range-looking key still fails closed there', () => {
+    for (const fx of [BOX_MARKS, PIE_SPORTS, LINE_TEMP, TALLY_CARS, DBAR_SPORTS]) assert.equal(chartAnswerAgrees(fig(fx), '5–9'), false, JSON.stringify(fx).slice(0, 30));
+  });
   it('box: BOX_MARKS (5 15 25 35 45 on 0..50 by 5) agrees with the five marks, the range 40, the IQR 20, the half-spreads, the 11 ticks, the differences and sums', () => {
     const f = fig(BOX_MARKS);
     for (const a of ['5', '15', '25', '35', '45', '40', '20', '10', '30', '11', '50', '60', '70', '80']) assert.equal(chartAnswerAgrees(f, a), true, a);

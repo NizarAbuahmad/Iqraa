@@ -321,33 +321,46 @@ describe('figureAltText for pie charts, histograms and box plots', () => {
   };
   const [sports, degrees, two, heights, edge, marks, narrow] = [PIE_SPORTS, PIE_DEGREES, PIE_TWO, HIST_HEIGHTS, HIST_EDGE, BOX_MARKS, BOX_NARROW].map(f => resolveFigure(f)!);
 
-  it('a pie says what it is, names the sectors, says which is unknown, and carries no number at all', () => {
+  it('a pie says what it is, names the sectors, says which is unknown, and states a printed total (a given) and no other number', () => {
     assert.equal(figureAltText(sports, 'en'), 'Pie chart of the sectors: كرة, سباحة, جري, تنس. The unknown sector is جري');
     assert.equal(figureAltText(sports, 'ar'), 'مخطط دائري للقطاعات: كرة، سباحة، جري، تنس. القطاع المجهول: جري');
-    assert.equal(figureAltText(degrees, 'en'), 'Pie chart of the sectors: Maths, Science, Art, Music, Sport. The unknown sector is Art');
+    assert.equal(figureAltText(degrees, 'en'), 'Pie chart of the sectors: Maths, Science, Art, Music, Sport. The unknown sector is Art. Total 72');
+    assert.equal(figureAltText(degrees, 'ar'), 'مخطط دائري للقطاعات: Maths، Science، Art، Music، Sport. القطاع المجهول: Art. المجموع ٧٢');
     assert.equal(figureAltText(two, 'en'), 'Pie chart of the sectors: نعم, لا');
     assert.equal(figureAltText(two, 'ar'), 'مخطط دائري للقطاعات: نعم، لا');
-    for (const f of [sports, degrees, two]) for (const lang of ['ar', 'en'] as const) assert.deepEqual(digits(figureAltText(f, lang)), []);
+    assert.deepEqual(digits(figureAltText(sports, 'ar')), []);
+    assert.deepEqual(digits(figureAltText(sports, 'en')), []);
+    assert.deepEqual(digits(figureAltText(degrees, 'ar')), [72]);
+    assert.deepEqual(digits(figureAltText(degrees, 'en')), [72]);
   });
-  it('a pie’s alt never prints a share, a total or a number word — across 300 random pies, in both languages', () => {
+  it('a pie’s alt states only the printed total — never a share, a count or a number word — across 300 random pies, in both languages', () => {
+    let withTotal = 0;
     for (let seed = 1; seed <= 300; seed++) {
       const f = randomPie(seed);
       for (const lang of ['ar', 'en'] as const) {
         const alt = figureAltText(f, lang);
-        assert.deepEqual(digits(alt), [], `${lang}: «${alt}» for ${JSON.stringify(f)}`);
+        assert.deepEqual(digits(alt), f.total === undefined ? [] : [f.total], `${lang}: «${alt}» for ${JSON.stringify(f)}`);
         assert.equal(countWord(alt, lang), null, `${lang}: «${alt}»`);
         assert.ok(f.items.every(i => alt.includes(i.name)));
         assert.ok(!/[%٪°]/.test(alt));
         assert.equal(alt.includes(lang === 'ar' ? 'المجهول' : 'unknown'), f.unknown !== undefined);
-        if (f.unknown !== undefined) assert.ok(alt.endsWith(f.items[f.unknown]!.name));
+        assert.equal(alt.includes(lang === 'ar' ? 'المجموع' : 'Total'), f.total !== undefined);
+        if (f.unknown !== undefined) assert.ok(alt.includes(`${lang === 'ar' ? 'القطاع المجهول: ' : 'The unknown sector is '}${f.items[f.unknown]!.name}`));
+        // the digit script of the language: Arabic-Indic in Arabic, Latin in English
+        if (f.total !== undefined) assert.ok(lang === 'ar' ? /[٠-٩]/.test(alt) && !/[0-9]/.test(alt) : /[0-9]/.test(alt) && !/[٠-٩]/.test(alt), `${lang}: «${alt}»`);
+        if (f.total !== undefined) withTotal++;
       }
     }
+    assert.ok(withTotal > 20, 'the draws include pies with a total');
   });
-  it('a pie’s alt does not change with its shares or its total, only with its names and which sector is unknown', () => {
+  it('a pie’s alt does not change with its shares, only with its names, which sector is unknown and its total', () => {
     const a = resolveFigure({ ...PIE_SPORTS, items: PIE_SPORTS.items.map((i, k) => ({ ...i, value: [10, 20, 30, 40][k]! })) })!;
-    const b = resolveFigure({ ...PIE_SPORTS, total: 80 })!;
     const c = resolveFigure({ ...PIE_SPORTS, unit: 'degree', items: PIE_SPORTS.items.map((i, k) => ({ ...i, value: [180, 90, 60, 30][k]! })) })!;
-    for (const lang of ['ar', 'en'] as const) for (const g of [a, b, c]) assert.equal(figureAltText(g, lang), figureAltText(sports, lang));
+    const b = resolveFigure({ ...PIE_SPORTS, total: 80 })!;
+    for (const lang of ['ar', 'en'] as const) {
+      for (const g of [a, c]) assert.equal(figureAltText(g, lang), figureAltText(sports, lang));
+      assert.equal(figureAltText(b, lang), `${figureAltText(sports, lang)}. ${lang === 'ar' ? 'المجموع ٨٠' : 'Total 80'}`);
+    }
   });
   it('a histogram says what it is and states the axis it spans and the vertical scale — and those are the only numbers', () => {
     assert.equal(figureAltText(heights, 'en'), 'Histogram of the classes from 140 to 189. The vertical scale goes up in steps of 5');

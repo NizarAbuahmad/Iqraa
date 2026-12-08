@@ -89,7 +89,7 @@ const CHART_SYMBOL = { star: { ar: 'نجمة', en: 'star' }, circle: { ar: 'دا
  * scale is its step and a picture graph's key is what one symbol stands for, a dot plot's is its axis range and a
  * stem-and-leaf plot's the number of stems, and nothing else carries a digit. A tally chart has no scale and so no digit at
  * all; a line graph states its step like a bar chart and a double bar graph its step and its legend (the two series names).
- * A pie carries no digit either (its names and which sector is unknown), a histogram its span and step, a box plot its tick.
+ * A pie states its names, which sector is unknown and the total its caption prints (a given), never a share; a histogram its span and step, a box plot its tick.
  * The cost is that a reader who cannot see the figure needs the question read aloud.
  */
 function chartAlt(f: ChartFigure, lang: 'ar' | 'en'): string {
@@ -108,12 +108,15 @@ function chartAlt(f: ChartFigure, lang: 'ar' | 'en'): string {
   }
   if (f.mode === 'box') return ar ? `مخطط الصندوق والعارضتين على محور تدريجه ${num(f.tick, lang)}` : `Box-and-whisker plot on an axis marked in steps of ${f.tick}`;
   const names = f.items.map(i => i.name).join(ar ? '، ' : ', ');
-  // A pie names its sectors and which one is unknown; it states no share, no total and no count (a share is the answer to «what is it?»).
+  // A pie names its sectors, which one is unknown, and its printed total (a given the caption prints: «المجموع ٧٢», not an answer); it
+  // states no share and no count (a share is the answer to «what is it?»).
   if (f.mode === 'pie') {
     const unknown = f.unknown === undefined ? null : f.items[f.unknown]?.name;
     const head = ar ? `مخطط دائري للقطاعات: ${names}` : `Pie chart of the sectors: ${names}`;
-    if (!unknown) return head;
-    return ar ? `${head}. القطاع المجهول: ${unknown}` : `${head}. The unknown sector is ${unknown}`;
+    const parts = [head];
+    if (unknown) parts.push(ar ? `القطاع المجهول: ${unknown}` : `The unknown sector is ${unknown}`);
+    if (f.total !== undefined) parts.push(ar ? `المجموع ${num(f.total, lang)}` : `Total ${f.total}`);
+    return parts.join('. ');
   }
   if (f.mode === 'tally') return ar ? `تمثيل بجدول الإشارات للفئات: ${names}` : `Tally chart of the categories: ${names}`;
   if (f.mode === 'line') return ar ? `تمثيل بالخطوط للفئات: ${names}. تدريج الخط ${num(f.step, lang)}` : `Line graph of the categories: ${names}. The scale goes up in steps of ${num(f.step, lang)}`;
