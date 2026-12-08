@@ -179,6 +179,15 @@ describe("the clause lists only the modes its topic needs (R-J)", () => {
 });
 
 describe("every worked example is one the gate returns unchanged", () => {
+  it("the copies above are lib/figure's own fixtures (a computed path keeps tsc from pulling that package's source into this one's rootDir)", async () => {
+    const path = fileURLToPath(new URL("../../../../../lib/figure/src/__tests__/chartGen.ts", import.meta.url));
+    const lib: Record<string, unknown> = await import(path);
+    const copies: Record<string, unknown> = { TALLY_CARS, LINE_TEMP, DBAR_SPORTS, PIE_SPORTS, PIE_DEGREES, PIE_TWO, HIST_HEIGHTS, BOX_MARKS };
+    for (const [name, copy] of Object.entries(copies)) {
+      assert.ok(name in lib, `${name} no longer exists in lib/figure's chartGen.ts: update this copy`);
+      assert.deepEqual(copy, lib[name], `${name} differs from lib/figure's fixture: update this copy`);
+    }
+  });
   it("one per mode, and each is the library's own fixture", () => {
     const fixtures: Record<MoreChartMode, unknown> = { tally: TALLY_CARS, line: LINE_TEMP, "double-bar": DBAR_SPORTS, pie: PIE_SPORTS, histogram: HIST_HEIGHTS, box: BOX_MARKS };
     assert.deepEqual(Object.keys(MORE_CHART_EXAMPLES).sort(), [...MORE_CHART_MODES].sort());
@@ -350,6 +359,14 @@ describe("what a clause tells the model, in both languages", () => {
     assert.match(chartMoreFormatAr(["box"]), /لا يكتب قيمة على علاماته الخمس، فلا يذكر نص السؤال أي علامة/);
     assert.match(chartMoreFormatAr(["box"]), /ولا قيمة على أي من العلامات الخمس|ولا يكتب قيمة على أي من العلامات الخمس/);
     assert.ok(!chartMoreFormatEn(["pie"]).includes("five marks"));
+  });
+  it("the Arabic clause sets every Latin token off (guillemets or parentheses) and quotes the series placeholders in the JSON shape", () => {
+    const box = chartMoreFormatAr(["box"]);
+    for (const t of ["«median - min»", "«max - median»", "«q1 - min»", "«max - q3»", "«max - min»", "«q3 - q1»", "«min <= q1 <= median <= q3 <= max»", "«min < max»", "«from < to»"]) assert.ok(box.includes(t), t);
+    assert.doesNotMatch(box, /[،و]\s*(?:median|max|q1|q3|min)\b/, "no Latin token glued after a waw or a comma");
+    const hist = chartMoreFormatAr(["histogram"]);
+    for (const t of ["«from + i * width»", "«from + (i + 1) * width - 1»", "«from + classes * width»"]) assert.ok(hist.includes(t), t);
+    assert.ok(chartMoreFormatAr(["double-bar"]).includes('"series":["الأول","الثاني"]'));
   });
   it("an English paper keeps English words in the question text; names may be Arabic or Latin as the lesson is", () => {
     assert.match(chartMoreFormatEn(["line"]), /English paper/);
