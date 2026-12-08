@@ -6,7 +6,9 @@
  * same position in the random stream, because everything drawn after it on a paper depends on it. This builds
  * one hash per (template, grade, difficulty, word) over 200 seeds of `{ item, next rng value }`. The fixture
  * `fixtures/earlyGolden.json` was generated from the unmodified `early.ts`, before any hook was added (twice,
- * and the two runs were byte-identical).
+ * and the two runs were byte-identical). The three `tens_ones_a` entries (built by the same hooked `tensOnes`
+ * factory as `_b` and `_c`) were added afterwards, recorded the same way from a worktree of the recording commit
+ * `cb350805`, never from hooked code; the other 39 entries are untouched.
  */
 import { createHash } from 'node:crypto';
 import { EARLY_TOPICS } from '../early.ts';
@@ -22,6 +24,7 @@ export const HOOKED: Array<{ id: string; grades: number[]; word?: boolean }> = [
   { id: 'skip_g1', grades: [1] },
   { id: 'skip_g2', grades: [2] },
   { id: 'skip_g3', grades: [3] },
+  { id: 'tens_ones_a', grades: [1] },
   { id: 'tens_ones_b', grades: [1] },
   { id: 'tens_ones_c', grades: [1] },
   { id: 'make_ten', grades: [1] },

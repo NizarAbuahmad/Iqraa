@@ -82,7 +82,8 @@ const POINT_EN = 'What number is the point marked ? on the number line?';
 /**
  * Options for a line marked in tens: the candidates the child could plausibly pick, never an end label (printed
  * on the page) and never off the tick grid by anything but a half tick or a digit slip. When the candidates run
- * out the fill walks the ticks themselves, so every option is one the child could read off the line.
+ * out the fill walks the ticks themselves. Not every option is a tick the child could read off the line (a half
+ * step and a digit swap are offered too): they are acceptable wrong answers, not readings of the drawing.
  */
 function gridWrongs(ans: number, cands: number[], step: number, ends: number[]): string[] {
   const ok = (v: number) => Number.isInteger(v) && v >= 0 && !ends.includes(v);
