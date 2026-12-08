@@ -498,6 +498,12 @@ function keyAnswerHTML(answer: string): string {
   return isNumericOnlyOption(answer) ? `<bdi dir="ltr">${esc(answer)}</bdi>` : escLines(answer);
 }
 
+/** A slide's option line: the letter and the text as one isolated line, or, for a bare number or range, the text in its own left-to-right isolate. */
+function slideOptionHTML(text: string, index: number, isAr: boolean): string {
+  const { letter, text: body } = labelOption(text, index, isAr);
+  return isNumericOnlyOption(body) ? `${esc(letter)} ${optionTextHTML(body)}` : esc(labelOptionLine(text, index, isAr));
+}
+
 function optionRowHTML(text: string, index: number, isAr: boolean): string {
   const { letter, text: body } = labelOption(text, index, isAr);
   return `<div class="q-option"><span>${esc(letter)}</span> <span>${optionTextHTML(body)}</span></div>`;
@@ -1237,7 +1243,7 @@ export function buildWorksheetSlidesHTML(
       const opts = fmt
         ? formatBodyHTML(fmt, isAr)
         : q.options
-          ? `<div class="q-opts">${q.options.map((o, oi) => `<div class="q-opt">${e(labelOptionLine(o, oi, isAr))}</div>`).join('')}</div>`
+          ? `<div class="q-opts">${q.options.map((o, oi) => `<div class="q-opt">${slideOptionHTML(o, oi, isAr)}</div>`).join('')}</div>`
           : '';
       const html = `<div class="q-card"><span class="q-num">${qCounter}.</span> <span class="q-text q-break">${e(printableQuestionText(fmt ? fmt.stem : q.text))}</span>${questionFigureHTML(q.figure)}${questionVisualHTML(q.visual, isAr)}${opts}<span class="q-pts">${L(arCountPhrase(q.points, 'نقطة', 'نقطتان', 'نقاط'), `${q.points} pts`)}</span></div>`;
       qCounter++;
@@ -1511,7 +1517,7 @@ export function buildQuizSlidesHTML(
     const questionsHtml = group.map((q, qi) => {
       const idx = startIdx + qi + 1;
       const opts = q.options
-        ? `<div class="q-opts">${q.options.map((o, oi) => `<div class="q-opt">${e(labelOptionLine(o, oi, isAr))}</div>`).join('')}</div>`
+        ? `<div class="q-opts">${q.options.map((o, oi) => `<div class="q-opt">${slideOptionHTML(o, oi, isAr)}</div>`).join('')}</div>`
         : '';
       return `<div class="q-card">
         <div class="q-top">

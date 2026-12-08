@@ -10,7 +10,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import * as docx from 'docx';
 
-import { buildQuizHTML, buildWorksheetHTML } from '../exportHtml.ts';
+import { buildQuizHTML, buildQuizSlidesHTML, buildWorksheetHTML } from '../exportHtml.ts';
 import { quizExports } from '../quizExport.ts';
 import { isNumericOnlyOption } from '../optionLabels.ts';
 import type { QuizOutput, WorksheetOutput } from '../ai/AIService.ts';
@@ -88,6 +88,15 @@ describe('a numeric-only option in an Arabic paper', () => {
     assert.ok(html.includes(`<bdi dir="ltr">${range('15', '19')}</bdi>`), 'worksheet key is not isolated');
     const word = { ...ws, answerKey: [{ num: 1, answer: 'خمسة عشر' }] } as unknown as WorksheetOutput;
     assert.ok(!buildWorksheetHTML(word, 'ورقة', meta, true, [], true).includes('<bdi dir="ltr">خمسة'));
+  });
+});
+
+describe('the handout slides', () => {
+  it('isolate a class-label option on the question slide, and leave a word option as it was', () => {
+    const html = buildQuizSlidesHTML(quiz(), 'اختبار', meta, true, [], true);
+    assert.ok(html.includes(`<div class="q-opt">ب. <bdi dir="ltr">${range('15', '19')}</bdi></div>`), 'slide option is not isolated');
+    assert.ok(html.includes('<div class="q-opt">ب. الثاني</div>'), 'the word option line is as it was');
+    assert.ok(!html.includes('<bdi dir="ltr">الثاني'), 'a word option was wrapped');
   });
 });
 
