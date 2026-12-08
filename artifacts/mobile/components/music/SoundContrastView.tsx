@@ -6,7 +6,7 @@ import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { RADIUS, SPACE, TYPE } from '@/constants/theme';
-import { contrastCards } from '@/services/music/contrast';
+import { contrastCards, contrastLitMs } from '@/services/music/contrast';
 import { playEvents, stopClip } from '@/services/music/playClip';
 import { starsForAttempts, type Stars } from '@/services/music/taps';
 import { ActionButton } from './ActionButton';
@@ -37,6 +37,7 @@ export function SoundContrastView({ activity, demo, onDone }: { activity: SoundC
   const [busy, setBusy] = useState(false);
   const gen = useRef(0);
   const cards = contrastCards(activity);
+  const litMs = contrastLitMs(activity);
   const showDemo = demo && !demoDone;
   // The demo asks the opposite pole of the same two cards, so it can never be the question the child then answers.
   const shown = showDemo ? { ...activity, ask: flip(activity.ask), answer: flip(activity.answer) } : activity;
@@ -69,7 +70,7 @@ export function SoundContrastView({ activity, demo, onDone }: { activity: SoundC
       }
       setNoSound(false);
       setLit(i);
-      await sleep(cards[i].totalMs + GAP_MS);
+      await sleep(litMs + GAP_MS);
       if (g !== gen.current) return false;
       setLit(null);
     }
@@ -78,7 +79,6 @@ export function SoundContrastView({ activity, demo, onDone }: { activity: SoundC
 
   const hear = async (i: 0 | 1) => {
     const g = ++gen.current;
-    setBusy(false);
     const t0 = await playEvents(cards[i].events);
     if (g !== gen.current) return;
     setNoSound(t0 === null);
@@ -86,7 +86,7 @@ export function SoundContrastView({ activity, demo, onDone }: { activity: SoundC
     setHeard(h => (i === 0 ? [true, h[1]] : [h[0], true]));
     setEarly(false);
     setLit(i);
-    await sleep(cards[i].totalMs);
+    await sleep(litMs);
     if (g !== gen.current) return;
     setLit(null);
   };

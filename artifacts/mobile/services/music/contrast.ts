@@ -44,4 +44,14 @@ export function contrastCards(a: SoundContrastActivity): readonly [Phrase, Phras
   return a.answer === 0 ? [asked, other] : [other, asked];
 }
 
+/**
+ * How long a card stays lit once it is played. The two poles of a contrast differ in length (slow against fast, long
+ * against short), so lighting each card for its own sound would show a muted child which card is the slow or long one.
+ * Both cards are lit for the longer of the two, which depends on the contrast alone.
+ */
+export function contrastLitMs(a: SoundContrastActivity): number {
+  const [p0, p1] = CONTRAST_POLE_PHRASES[a.contrast];
+  return Math.max(p0.totalMs, p1.totalMs);
+}
+
 export { CONTRAST_POLES };

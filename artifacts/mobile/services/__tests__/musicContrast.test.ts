@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CONTRAST_POLES, MUSIC_ACTIVITIES, type Contrast } from '@workspace/curriculum/music';
-import { CONTRAST_POLE_PHRASES, contrastCards } from '../music/contrast.ts';
+import { CONTRAST_POLE_PHRASES, contrastCards, contrastLitMs } from '../music/contrast.ts';
 import { renderPhrase } from '../music/synth.ts';
 
 const CONTRASTS = Object.keys(CONTRAST_POLES) as Contrast[];
@@ -77,5 +77,26 @@ test('contrastCards puts the asked pole on the answer card, for every activity',
     const cards = contrastCards(a);
     assert.equal(cards[a.answer], CONTRAST_POLE_PHRASES[a.contrast][a.ask], a.id);
     assert.equal(cards[a.answer === 0 ? 1 : 0], CONTRAST_POLE_PHRASES[a.contrast][a.ask === 0 ? 1 : 0], a.id);
+  }
+});
+
+test('contrastLitMs is the longer of the two phrases of the activity', () => {
+  for (const a of MUSIC_ACTIVITIES) {
+    if (a.kind !== 'sound-contrast') continue;
+    const [x, y] = contrastCards(a);
+    assert.equal(contrastLitMs(a), Math.max(x.totalMs, y.totalMs), a.id);
+  }
+});
+
+test('the lit duration depends only on the contrast, never on which pole a card plays', () => {
+  for (const a of MUSIC_ACTIVITIES) {
+    if (a.kind !== 'sound-contrast') continue;
+    const [p0, p1] = CONTRAST_POLE_PHRASES[a.contrast];
+    const expected = Math.max(p0.totalMs, p1.totalMs);
+    for (const ask of [0, 1] as const) {
+      for (const answer of [0, 1] as const) {
+        assert.equal(contrastLitMs({ ...a, ask, answer }), expected, `${a.id} ask ${ask} answer ${answer}`);
+      }
+    }
   }
 });
