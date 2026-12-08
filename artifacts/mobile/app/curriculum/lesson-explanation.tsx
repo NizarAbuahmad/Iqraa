@@ -176,7 +176,7 @@ export default function LessonExplanationScreen() {
           <View key={i} style={card}>
             <Text style={[styles.cardTitle, align, { color: colors.foreground, fontFamily: 'ReadexPro_700Bold' }]}>{c.title}</Text>
             {c.points.map((p, j) => <Text key={j} style={body}>{p}</Text>)}
-            {c.visual ? <FigureView figure={c.visual} lang={lang} /> : null}
+            {c.visual ? <FigureView figure={c.visual} lang={lang} mode="answer" /> : null}
             {c.misconception ? (
               <View style={[styles.revealed, { backgroundColor: colors.muted, borderRadius: colors.radius }]}>
                 <Text style={[styles.cardLabel, align, { color: colors.mutedForeground, fontFamily: 'ReadexPro_500Medium' }]}>{t('lessonExplainCommonMistake')}</Text>
@@ -191,7 +191,7 @@ export default function LessonExplanationScreen() {
             {heading(t('lessonExplainExample'))}
             <Text style={[body, dir, styles.strong]}>{isolateForeignRuns(c.problem)}</Text>
             {c.steps.map((s, j) => <Text key={j} style={[body, dir]}>{`${j + 1}. `}{isolateForeignRuns(s)}</Text>)}
-            {c.visual ? <FigureView figure={c.visual} lang={lang} /> : null}
+            {c.visual ? <FigureView figure={c.visual} lang={lang} mode="answer" /> : null}
             {c.answer ? <Text style={[body, dir, styles.strong, { color: accent }]}>{`${t('lessonExplainAnswer')}: ${isolate(c.answer)}`}</Text> : null}
           </View>
         );

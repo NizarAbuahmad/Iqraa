@@ -28,6 +28,7 @@
  */
 
 import { firstGradeClauseAr, firstGradeClauseEn } from "./firstGrade.ts";
+import { gateSlideFigure, isEarlyVisualKind } from "./earlyVisuals.ts";
 
 /** Hard ceiling on slide count — also enforced server-side after parsing. */
 export const MAX_PROMPT_SLIDES = 20;
@@ -71,6 +72,8 @@ const LAYOUT_SLIDE_TYPES = ["intro", "summary", "reveal"];
 /** Charts the prompt asks for at most; the server keeps three before it cuts. */
 export const MAX_PROMPT_SLIDE_CHARTS = 2;
 const MAX_CHARTS_KEPT = 3;
+/** Built-in drawings (number line, ten frame…) kept per deck. */
+const MAX_FIGURES_KEPT = 4;
 const MAX_CHART_ITEMS = 8;
 
 const ARABIC_DIGITS = "٠١٢٣٤٥٦٧٨٩";
@@ -99,8 +102,8 @@ function cleanChart(raw: unknown): Record<string, unknown> | null {
 }
 
 /**
- * Keeps the structural fields a model added to its slides — `icon` and a chart
- * `visual` — only where this app can draw them.
+ * Keeps the structural fields a model added to its slides — `icon`, a chart
+ * `visual` and, for Grade 1–3 maths, a built-in drawing — only where this app can draw them.
  *
  * Both are optional extras, so a bad one is deleted, never a reason to refuse a
  * paid deck: an icon outside the table, a chart with ragged arrays or a
@@ -108,11 +111,12 @@ function cleanChart(raw: unknown): Record<string, unknown> | null {
  * More than three charts is cut to the first three — the prompt asks for two,
  * and a deck of charts is not the deck that was asked for.
  */
-export function sanitizeDeckStructure(activity: unknown): unknown {
+export function sanitizeDeckStructure(activity: unknown, opts: { earlyFigures?: boolean } = {}): unknown {
   if (activity === null || typeof activity !== "object" || Array.isArray(activity)) return activity;
   const deck = activity as Record<string, unknown>;
   if (!Array.isArray(deck.slides)) return activity;
   let charts = 0;
+  let figures = 0;
   const slides = deck.slides.map(raw => {
     if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return raw;
     const slide = { ...(raw as Record<string, unknown>) };
@@ -129,7 +133,23 @@ export function sanitizeDeckStructure(activity: unknown): unknown {
       delete slide.layout;
     }
     if (slide.icon !== undefined && !(DECK_ICON_NAMES as readonly string[]).includes(slide.icon as string)) delete slide.icon;
-    if (slide.visual !== undefined) {
+    if (slide.visual !== undefined && isEarlyVisualKind(slide.visual)) {
+      // A built-in drawing: kept only on a request that was offered them, whole and
+      // through the shared gate, and not under a layout that fills the screen. A slide that
+      // asks gets the question role (a fact triangle must hide a corner). `visualOnReveal` is
+      // for a curve that IS the answer; a figure has two views instead, so it never hides one.
+      const figure = opts.earlyFigures === true && !slide.layout && figures < MAX_FIGURES_KEPT
+        ? gateSlideFigure(slide.visual, slide.type)
+        : undefined;
+      delete slide.visualOnReveal;
+      if (figure) {
+        // The app draws a slide figure as `{ kind: 'figure', figure }`; a bare figure is dropped on arrival.
+        slide.visual = { kind: "figure", figure };
+        figures += 1;
+      } else {
+        delete slide.visual;
+      }
+    } else if (slide.visual !== undefined) {
       const chart = slide.layout ? null : cleanChart(slide.visual);
       if (chart && charts < MAX_CHARTS_KEPT) {
         slide.visual = chart;

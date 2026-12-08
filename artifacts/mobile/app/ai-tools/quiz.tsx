@@ -47,6 +47,8 @@ import { readIndexParam } from '@/services/materialParams';
 import { GroundingNotice } from '@/components/ui/GroundingNotice';
 import { BookFiguresPanel } from '@/components/ui/BookFiguresPanel';
 import { EditableText } from '@/components/ui/Editable';
+import { FigureView } from '@/components/ui/FigureView';
+import { figureMode, questionFigureOf } from '@/services/questionFigure';
 import { confirm } from '@/services/confirm';
 import {
   applyOptionEdit,
@@ -953,6 +955,7 @@ export default function QuizScreen() {
                     edited={editedQuestions.has(q.id)}
                   />
                 </View>
+                {questionFigureOf(q.visual) ? <FigureView figure={questionFigureOf(q.visual)!} lang={outRTL ? 'ar' : 'en'} mode={figureMode({ isKey: showAnswers })} /> : null}
 
                 {q.options?.map((opt, oi) => {
                   const marker = optionMarkerState(showAnswers, opt, q.correctAnswer);

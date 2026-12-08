@@ -29,6 +29,7 @@
 
 import { stemFrame } from "@workspace/math-practice";
 import { QUIZ_TYPE_ORDER, hasSentence, sameAsk, type QuizType } from "@workspace/exam-paper";
+import { gateQuestionVisuals } from "./earlyVisuals.ts";
 
 export type GenerationKind =
   | "lesson-plan"
@@ -612,7 +613,7 @@ const isLines = (v: unknown, min: number): v is string[] =>
  * not get it stored. Also removes `fromBank` from every worksheet, homework and
  * quiz question — see the comment inside.
  */
-export function sanitizeWorksheetExtras<T>(kind: GenerationKind, parsed: T): T {
+export function sanitizeWorksheetExtras<T>(kind: GenerationKind, parsed: T, opts: { earlyFigures?: boolean } = {}): T {
   if (kind !== "worksheet" && kind !== "homework" && kind !== "quiz") return parsed;
   if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) return parsed;
   const out: Record<string, unknown> = { ...(parsed as Record<string, unknown>) };
@@ -628,17 +629,33 @@ export function sanitizeWorksheetExtras<T>(kind: GenerationKind, parsed: T): T {
           return rest;
         })
       : qs;
+  // A drawing the model attached to a question is kept only if the shared gate accepts it
+  // (`gateQuestionVisuals`), and only for a request whose prompt offered drawings. The gate
+  // mutates the questions it is given, and `parsed` is the caller's, so it works on copies.
+  const copyRec = (v: unknown): unknown => (v !== null && typeof v === "object" && !Array.isArray(v) ? { ...(v as Record<string, unknown>) } : v);
   if (kind === "quiz") {
-    if ("questions" in out) out.questions = unmarked(out.questions);
+    if ("questions" in out) {
+      out.questions = unmarked(out.questions);
+      if (Array.isArray(out.questions)) out.questions = out.questions.map(copyRec);
+    }
+    gateQuestionVisuals("quiz", out, opts.earlyFigures === true);
     return out as T;
   }
   if (Array.isArray(out.sections)) {
     out.sections = out.sections.map(sec =>
       sec !== null && typeof sec === "object" && !Array.isArray(sec) && "questions" in sec
-        ? { ...(sec as Record<string, unknown>), questions: unmarked((sec as Record<string, unknown>).questions) }
+        ? {
+            ...(sec as Record<string, unknown>),
+            questions: (() => {
+              const qs = unmarked((sec as Record<string, unknown>).questions);
+              return Array.isArray(qs) ? qs.map(copyRec) : qs;
+            })(),
+          }
         : sec,
     );
   }
+  if (Array.isArray(out.answerKey)) out.answerKey = out.answerKey.map(copyRec);
+  gateQuestionVisuals(kind, out, opts.earlyFigures === true);
 
   if ("workedExample" in out) {
     const ex = out.workedExample as Record<string, unknown> | null;

@@ -302,11 +302,20 @@ describe('counting and place value: answers recomputed', () => {
         list.filter(v => v !== Number(item.answer)).forEach(v => assert.ok(dist(v) > dist(Number(item.answer)), p));
         continue;
       }
+      if (has(p, 'يقع بين')) {
+        // a dot on a drawn line between two tens: the nearer one, with the line's own ends as the options
+        near.add('line');
+        const [n, lo, hi] = nums(p), a = Number(item.answer);
+        assert.equal(hi, lo! + 10, p); assert.ok(n! > lo! && n! < hi!, p); assert.notEqual(n! % 10, 5, p);
+        assert.equal(a, n! - lo! < hi! - n! ? lo : hi, p);
+        assert.equal((item.visual as { start: number }).start, n, 'the dot sits at the number');
+        continue;
+      }
       near.add('tens');
       const n = nums(p)[0]!, a = Number(item.answer);
       assert.ok(a % 10 === 0 && Math.abs(n - a) < 5, `${n} → ${a}`);
     }
-    assert.equal(near.size, 3);
+    assert.equal(near.size, 4);
   });
 });
 
@@ -379,12 +388,19 @@ describe('early arithmetic: answers recomputed', () => {
       const kinds = new Set<string>(), mul = id === 'related_g3';
       for (const item of draws(id)) {
         const p = item.promptAr!, n = nums(p), a = Number(item.answer);
-        if (has(p, 'مثلث الحقائق')) { kinds.add('triangle'); assert.equal(mul ? n[0]! * n[1]! : n[0]! + n[1]!, n[2]); assert.equal(n[3], n[2]); assert.equal(a, mul ? n[3]! / n[4]! : n[3]! - n[4]!); }
+        if (has(p, 'الزاوية')) {
+          // the drawn fact triangle: two bottom corners given and the top asked, or the top and one bottom given
+          kinds.add('corner');
+          assert.ok(item.visual, p);
+          if (has(p, 'ما العدد في الزاوية العليا')) assert.equal(a, mul ? n[0]! * n[1]! : n[0]! + n[1]!, p);
+          else { assert.ok(has(p, 'الزاوية الأخرى'), p); assert.equal(a, mul ? n[0]! / n[1]! : n[0]! - n[1]!, p); }
+        }
+        else if (has(p, 'مثلث الحقائق')) { kinds.add('triangle'); assert.equal(mul ? n[0]! * n[1]! : n[0]! + n[1]!, n[2]); assert.equal(n[3], n[2]); assert.equal(a, mul ? n[3]! / n[4]! : n[3]! - n[4]!); }
         else if (has(p, 'العدد المفقود')) { kinds.add('missing'); assert.equal(mul ? a * n[0]! : n[0]! - a, n[1], p); }
         else if (has(p, 'فإن') && has(p, mul ? '× ' : '+ ') && p.indexOf(mul ? '×' : '+') < p.indexOf('فإن')) { kinds.add('if1'); assert.equal((mul ? n[0]! * n[1]! : n[0]! + n[1]!), n[2]); assert.equal(a, n[1]); }
         else { kinds.add('if2'); assert.equal(a, mul ? n[1]! * n[2]! : n[1]! + n[2]!); }
       }
-      assert.equal(kinds.size, 4, `${id}: ${[...kinds]}`);
+      assert.equal(kinds.size, 5, `${id}: ${[...kinds]}`);
     }
     const missing = new Set<string>();
     for (const item of draws('missing_number')) {

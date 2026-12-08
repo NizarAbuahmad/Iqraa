@@ -67,7 +67,7 @@ export function stripMarker(text: string): string {
 /** Cards are built in render with no boundary above them, so a hostile stored value must not throw. */
 function drawing(raw: unknown): { visual: Figure } | Record<string, never> {
   try {
-    const visual = resolveFigure(raw);
+    const visual = resolveFigure(raw, { early: 'teaching' });
     return visual ? { visual } : {};
   } catch {
     return {};

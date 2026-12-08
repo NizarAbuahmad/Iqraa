@@ -135,7 +135,7 @@ export function SkillsTab({ classId }: { classId: string }) {
       style={({ pressed }) => [
         styles.chip,
         {
-          borderColor: selected ? colors.primary : colors.border,
+          borderColor: selected ? colors.primary : colors.controlBorder,
           backgroundColor: selected ? colors.primary : 'transparent',
           opacity: pressed ? 0.8 : 1,
         },

@@ -106,6 +106,8 @@ import {
   type GenerationKind,
 } from "../lib/generationShape.ts";
 import { checkDeck } from "../lib/deckChecks.ts";
+import { usesEarlyFigures } from "../lib/firstGrade.ts";
+import { gateTeachingVisuals } from "../lib/earlyVisuals.ts";
 import { deckEngagement } from "../lib/deckEngagement.ts";
 import { SOLUTION_LIMITS, cleanSolutionText } from "@workspace/math-verify";
 import { relateAnswerKey } from "../lib/mathVerifierClient.ts";
@@ -287,7 +289,13 @@ async function completeOnce(args: {
     // Optional teaching extras (a worksheet's worked example and key working)
     // are dropped when malformed rather than failing the generation or being
     // stored — see `sanitizeWorksheetExtras`.
-    return { parsed: sanitizeWorksheetExtras(args.kind, parsed), usage: completion.usage, durationMs };
+    return {
+      parsed: args.kind === "lesson-teaching"
+        ? gateTeachingVisuals(parsed, usesEarlyFigures(args.kind, args.body ?? {}))
+        : sanitizeWorksheetExtras(args.kind, parsed, { earlyFigures: usesEarlyFigures(args.kind, args.body ?? {}) }),
+      usage: completion.usage,
+      durationMs,
+    };
   } catch (err) {
     recordUsage(completion.usage, args.model, { ...args.detail, artifactId: null, durationMs });
     throw err;
@@ -1044,7 +1052,9 @@ generateRouter.post('/generate/prompt-slides', async (req: AuthenticatedRequest,
     });
     // `icon` and a chart `visual` are optional extras the model chose: keep the
     // ones this app can draw and delete the rest, before anything reads the deck.
-    const finalized = sanitizeDeckStructure(await finalizePromptSlides(result.content, req.user?.id));
+    const finalized = sanitizeDeckStructure(await finalizePromptSlides(result.content, req.user?.id), {
+      earlyFigures: usesEarlyFigures("prompt-slides", body),
+    });
     // Quality bars we will not refuse a paid deck over, but do want to see —
     // a run of these in the logs means the prompt needs another pass.
     const shortfalls = deckShortfalls(finalized);

@@ -11,6 +11,7 @@
  */
 import { gcd, int, numWrongs, pick, tamyiz, wrongsFrom, type Draft, type Rng, type Topic } from './topicKit.ts';
 import { fmtDec } from './elementary.ts';
+import { chartMoveVisual, frameVisual, lineVisual, plainLineVisual, triangleVisual } from './earlyVisuals.ts';
 
 type D = 'easy' | 'medium' | 'hard';
 type Gen = (c: { rng: Rng; diff: D; grade: number; word?: boolean }) => Draft;
@@ -248,11 +249,11 @@ const numberChart = T('number_chart', /^لوحه الاعداد$/, [1, 1], ({ rn
     const ans = Math.floor((n - 1) / 10) * 10 + 1;
     return { eq: `${n}`, answer: String(ans), wrongs: ints(ans, [Math.floor(n / 10) * 10, ans + 10, ans - 10, ans + 9, n - 1]), ar: `الصف الأول في لوحة الأعداد يبدأ بالعدد 1 وينتهي بالعدد 10، والصف الثاني يبدأ بالعدد 11. بأي عدد يبدأ الصف الذي فيه العدد ${n}؟`, en: `On a number chart the first row starts at 1 and ends at 10, and the second row starts at 11. Which number starts the row that ${n} is in?` };
   }
-  if (k === 0) { const n = int(rng, 1, 90); return { eq: `${n}`, answer: String(n + 10), wrongs: ints(n + 10, [n + 1, n - 10, n + 9, n + 11]), ar: `في لوحة الأعداد (كل صف فيه 10 أعداد) ما العدد الذي يقع تحت العدد ${n} مباشرة؟`, en: `On a number chart with 10 numbers in each row, which number is directly below ${n}?` }; }
-  if (k === 1) { const n = int(rng, 11, 100); return { eq: `${n}`, answer: String(n - 10), wrongs: ints(n - 10, [n - 1, n + 10, n - 9, n - 11]), ar: `في لوحة الأعداد (كل صف فيه 10 أعداد) ما العدد الذي يقع فوق العدد ${n} مباشرة؟`, en: `On a number chart with 10 numbers in each row, which number is directly above ${n}?` }; }
-  if (k === 2) { let n = int(rng, 1, 99); if (n % 10 === 0) n -= 1; return { eq: `${n}`, answer: String(n + 1), wrongs: ints(n + 1, [n - 1, n + 10, n + 2, n - 10]), ar: `في لوحة الأعداد، ما العدد الذي يزيد على العدد ${n} بـ 1؟`, en: `On the number chart, which number is 1 more than ${n}?` }; }
+  if (k === 0) { const n = int(rng, 1, 90); return { eq: `${n}`, answer: String(n + 10), wrongs: ints(n + 10, [n + 1, n - 10, n + 9, n + 11]), ar: `في لوحة الأعداد (كل صف فيه 10 أعداد) ما العدد الذي يقع تحت العدد ${n} مباشرة؟`, en: `On a number chart with 10 numbers in each row, which number is directly below ${n}?`, visual: chartMoveVisual(n, 10) }; }
+  if (k === 1) { const n = int(rng, 11, 100); return { eq: `${n}`, answer: String(n - 10), wrongs: ints(n - 10, [n - 1, n + 10, n - 9, n - 11]), ar: `في لوحة الأعداد (كل صف فيه 10 أعداد) ما العدد الذي يقع فوق العدد ${n} مباشرة؟`, en: `On a number chart with 10 numbers in each row, which number is directly above ${n}?`, visual: chartMoveVisual(n, -10) }; }
+  if (k === 2) { let n = int(rng, 1, 99); if (n % 10 === 0) n -= 1; return { eq: `${n}`, answer: String(n + 1), wrongs: ints(n + 1, [n - 1, n + 10, n + 2, n - 10]), ar: `في لوحة الأعداد، ما العدد الذي يزيد على العدد ${n} بـ 1؟`, en: `On the number chart, which number is 1 more than ${n}?`, visual: chartMoveVisual(n, 1) }; }
   let n = int(rng, 2, 100); if (n % 10 === 1) n += 1;
-  return { eq: `${n}`, answer: String(n - 1), wrongs: ints(n - 1, [n + 1, n - 10, n - 2, n + 10]), ar: `في لوحة الأعداد، ما العدد الذي يقل عن العدد ${n} بـ 1؟`, en: `On the number chart, which number is 1 less than ${n}?` };
+  return { eq: `${n}`, answer: String(n - 1), wrongs: ints(n - 1, [n + 1, n - 10, n - 2, n + 10]), ar: `في لوحة الأعداد، ما العدد الذي يقل عن العدد ${n} بـ 1؟`, en: `On the number chart, which number is 1 less than ${n}?`, visual: chartMoveVisual(n, -1) };
 });
 
 const countUpDown = T('count_up_down', /^العد تصاعديا وتنازليا$/, [1, 1], ({ rng }) => {
@@ -306,7 +307,13 @@ const beforeAfter = (id: string, match: RegExp, grade: number) => T(id, match, [
 });
 
 const nearestTen = T('nearest_ten_g1', /^التقدير$/, [1, 1], ({ rng }) => {
-  const k = pick(rng, [0, 1, 2]);
+  const k = pick(rng, [0, 1, 2, 3]);
+  if (k === 3) {
+    // a dot on a line between two tens: which ten is it nearer to? (the line shows where it sits; the child judges)
+    let n = int(rng, 11, 49); if (n % 10 === 0 || n % 10 === 5) n += 1;
+    const t = Math.floor(n / 10) * 10, near = Math.round(n / 10) * 10;
+    return { eq: `${n}`, answer: String(near), wrongs: ints(near, [near === t ? t + 10 : t, t - 10, t + 20]), ar: `العدد ${n} يقع بين ${t} و ${t + 10}. إلى أيّ منهما هو أقرب؟`, en: `${n} lies between ${t} and ${t + 10}. Which one is it nearer to?`, visual: plainLineVisual(t, t + 10, n) };
+  }
   if (k === 1) {
     // which two tens does n sit between?
     let n = int(rng, 11, 49); if (n % 10 === 0) n += 1;
@@ -333,10 +340,10 @@ const numberLineAdd = (id: string, match: RegExp, add: boolean) => T(id, match, 
   const a = add ? int(rng, 1, 12) : int(rng, 6, 19), b = add ? int(rng, 3, Math.min(8, 20 - a)) : int(rng, 3, Math.min(8, a - 1));
   const r = add ? a + b : a - b, side = add ? 'اليمين' : 'اليسار', sideEn = add ? 'right' : 'left';
   const k = pick(rng, [0, 1, 2, 3]);
-  if (k === 1) return { eq: `${a}, ${b}`, answer: String(r), wrongs: ints(r, [add ? a - b : a + b, r + 1, r - 1, a]), ar: `استعمل خط الأعداد لإيجاد ${a} ${add ? '+' : '−'} ${b} = ___`, en: `Use the number line to find ${a} ${add ? '+' : '−'} ${b} = ___` };
+  if (k === 1) return { eq: `${a}, ${b}`, answer: String(r), wrongs: ints(r, [add ? a - b : a + b, r + 1, r - 1, a]), ar: `استعمل خط الأعداد لإيجاد ${a} ${add ? '+' : '−'} ${b} = ___`, en: `Use the number line to find ${a} ${add ? '+' : '−'} ${b} = ___`, visual: lineVisual(a, add ? b : -b) };
   if (k === 2) return { eq: `${a}, ${r}`, answer: String(b), wrongs: ints(b, [b + 1, b - 1, r, a + r]), ar: `على خط الأعداد، كم قفزة إلى ${side} تلزم للانتقال من ${a} إلى ${r} (قفزة واحدة لكل وحدة)؟`, en: `On the number line, how many one-unit jumps to the ${sideEn} take you from ${a} to ${r}?` };
   if (k === 3) return { eq: `${b}, ${r}`, answer: String(a), wrongs: ints(a, [add ? r + b : r - b, a + 1, a - 1, r]), ar: `قفزت سلمى على خط الأعداد ${b} قفزات إلى ${side} (قفزة واحدة لكل وحدة) فوصلت إلى العدد ${r}. من أي عدد بدأت؟`, en: `Salma took ${b} one-unit jumps to the ${sideEn} on the number line and reached ${r}. Which number did she start from?` };
-  return { eq: `${a}, ${b}`, answer: String(r), wrongs: ints(r, [add ? a - b : a + b, r + 1, r - 1, a]), ar: `ابدأ من العدد ${a} على خط الأعداد، ثم اقفز ${b} قفزات إلى ${add ? 'اليمين' : 'اليسار'} (قفزة واحدة لكل وحدة). عند أي عدد تصل؟`, en: `Start at ${a} on the number line and take ${b} jumps to the ${add ? 'right' : 'left'} (one unit per jump). Which number do you reach?` };
+  return { eq: `${a}, ${b}`, answer: String(r), wrongs: ints(r, [add ? a - b : a + b, r + 1, r - 1, a]), ar: `ابدأ من العدد ${a} على خط الأعداد، ثم اقفز ${b} قفزات إلى ${add ? 'اليمين' : 'اليسار'} (قفزة واحدة لكل وحدة). عند أي عدد تصل؟`, en: `Start at ${a} on the number line and take ${b} jumps to the ${add ? 'right' : 'left'} (one unit per jump). Which number do you reach?`, visual: lineVisual(a, add ? b : -b) };
 });
 
 const doubles = (id: string, match: RegExp, plusOne: boolean) => T(id, match, [1, 1], ({ rng }) => {
@@ -365,7 +372,13 @@ const doubling = T('doubling_g3', /^المضاعفه$/, [3, 3], ({ rng, diff }) 
 });
 
 const makeTen = T('make_ten', /^مكونات العدد 10$/, [1, 1], ({ rng }) => {
-  const a = int(rng, 1, 9), k = pick(rng, [0, 1, 2, 3, 4]);
+  const a = int(rng, 1, 9), k = pick(rng, [0, 1, 2, 3, 4, 5]);
+  if (k === 5) {
+    // a ten frame with m dots in it: how many more fill the frame?
+    // 3 to 9, so «${m} خانات» is always the plural
+    const m = int(rng, 3, 9);
+    return { eq: `${m}`, answer: String(10 - m), wrongs: ints(10 - m, [m, 10, 10 - m + 1, 10 - m - 1]), ar: `في إطار العشرة 10 خانات، ملأنا ${m} خانات منها بنقاط. كم نقطة تلزم لنملأ الإطار كله؟`, en: `A ten frame has 10 cells and ${m} of them are filled with dots. How many more dots fill the frame?`, visual: frameVisual(m) };
+  }
   if (k === 3) { const m = int(rng, 3, 9); return { eq: `${m}`, answer: String(10 - m), wrongs: ints(10 - m, [m, 10, 10 - m + 1, 10 - m - 1]), ar: `مع ليلى ${m} كرات حمراء. كم كرة زرقاء تلزمها ليصبح معها 10 كرات؟`, en: `Layla has ${m} red balls. How many blue balls does she need to have 10 balls?` }; }
   if (k === 4) return { eq: `${a}`, answer: String(10 - a), wrongs: ints(10 - a, [a, 10 + a, 10 - a + 1, 10 - a - 1]), ar: `ما العدد الذي إذا جمعته مع ${a} كان الناتج 10؟`, en: `Which number added to ${a} makes 10?` };
   if (k === 0) return { eq: `${a}`, answer: String(10 - a), wrongs: ints(10 - a, [a, 10 + a, 10 - a + 1, 10 - a - 1]), ar: `${a} + ___ = 10`, en: `${a} + ___ = 10` };
@@ -393,11 +406,24 @@ const addProps = (id: string, match: RegExp, grade: number) => T(id, match, [gra
 
 const relatedFacts = (id: string, grade: number) => T(id, /^الحقائق المترابطه$/, [grade, grade], ({ rng }) => {
   if (grade === 1) {
-    const a = int(rng, 2, 9), b = int(rng, 2, 9), s = a + b, k = pick(rng, [0, 1, 2, 3]);
+    const a = int(rng, 2, 9), b = int(rng, 2, 9), s = a + b, k = pick(rng, [0, 1, 2, 3, 4]);
+    if (k === 4) {
+      // the fact triangle: add the two bottom corners, or take one from the top
+      const hide = pick(rng, ['top', 'left'] as const);
+      return hide === 'top'
+        ? { eq: `${a}, ${b}, ${s}`, answer: String(s), wrongs: ints(s, [a, b, s + 1, s - 1]), ar: `في مثلث الحقائق، العددان في الزاويتين السفليتين ${a} و ${b}. ما العدد في الزاوية العليا؟`, en: `In a fact triangle the two bottom corners hold ${a} and ${b}. What number is in the top corner?`, visual: triangleVisual(s, a, b, 'top') }
+        : { eq: `${s}, ${b}`, answer: String(a), wrongs: ints(a, [b, s, a + 1, a - 1]), ar: `في مثلث الحقائق، العدد في الزاوية العليا ${s} وفي إحدى الزاويتين السفليتين ${b}. ما العدد في الزاوية الأخرى؟`, en: `In a fact triangle the top corner holds ${s} and one bottom corner holds ${b}. What number is in the other bottom corner?`, visual: triangleVisual(s, a, b, 'left') };
+    }
     if (k === 2) return { eq: `${a}, ${b}, ${s}`, answer: String(a), wrongs: ints(a, [b, s, a + 1, a - 1]), ar: `مثلث الحقائق فيه الأعداد ${a} و ${b} و ${s}. ما ناتج ${s} − ${b}؟`, en: `A fact triangle holds ${a}, ${b} and ${s}. What is ${s} − ${b}?` };
     if (k === 3) return { eq: `${s}, ${a}`, answer: String(b), wrongs: ints(b, [a, s, b + 1, b - 1]), ar: `ما العدد المفقود في حقيقة الطرح: ${s} − ___ = ${a}؟`, en: `What is the missing number in the subtraction fact ${s} − ___ = ${a}?` };
     return k === 0 ? { eq: `${a}, ${b}, ${s}`, answer: String(b), wrongs: ints(b, [a, s, b + 1, b - 1]), ar: `إذا كان ${a} + ${b} = ${s} فإن ${s} − ${a} = ___`, en: `If ${a} + ${b} = ${s} then ${s} − ${a} = ___` } : { eq: `${s}, ${a}, ${b}`, answer: String(s), wrongs: ints(s, [a, b, s + 1, s - 1]), ar: `إذا كان ${s} − ${a} = ${b} فإن ${b} + ${a} = ___`, en: `If ${s} − ${a} = ${b} then ${b} + ${a} = ___` }; }
-  const a = int(rng, 2, 9), b = int(rng, 2, 9), p = a * b, k = pick(rng, [0, 1, 2, 3]);
+  const a = int(rng, 2, 9), b = int(rng, 2, 9), p = a * b, k = pick(rng, [0, 1, 2, 3, 4]);
+  if (k === 4) {
+    const hide = pick(rng, ['top', 'left'] as const);
+    return hide === 'top'
+      ? { eq: `${a}, ${b}, ${p}`, answer: String(p), wrongs: ints(p, [a + b, a, b, p + a]), ar: `في مثلث الحقائق للضرب، العددان في الزاويتين السفليتين ${a} و ${b}. ما العدد في الزاوية العليا؟`, en: `In a multiplication fact triangle the bottom corners hold ${a} and ${b}. What number is in the top corner?`, visual: triangleVisual(p, a, b, 'top', 'mul') }
+      : { eq: `${p}, ${b}`, answer: String(a), wrongs: ints(a, [b, p, a + 1, p - b]), ar: `في مثلث الحقائق للضرب، العدد في الزاوية العليا ${p} وفي إحدى الزاويتين السفليتين ${b}. ما العدد في الزاوية الأخرى؟`, en: `In a multiplication fact triangle the top corner holds ${p} and one bottom corner holds ${b}. What number is in the other bottom corner?`, visual: triangleVisual(p, a, b, 'left', 'mul') };
+  }
   if (k === 2) return { eq: `${a}, ${b}, ${p}`, answer: String(a), wrongs: ints(a, [b, p, a + 1, a - 1]), ar: `مثلث الحقائق فيه الأعداد ${a} و ${b} و ${p}. ما ناتج ${p} ÷ ${b}؟`, en: `A fact triangle holds ${a}, ${b} and ${p}. What is ${p} ÷ ${b}?` };
   if (k === 3) return { eq: `${b}, ${p}`, answer: String(a), wrongs: ints(a, [b, p, a + 1, p - b]), ar: `ما العدد المفقود في حقيقة الضرب: ___ × ${b} = ${p}؟`, en: `What is the missing number in the multiplication fact ___ × ${b} = ${p}?` };
   return k === 0 ? { eq: `${a}, ${b}, ${p}`, answer: String(b), wrongs: ints(b, [a, p, b + 1, b - 1]), ar: `إذا كان ${a} × ${b} = ${p} فإن ${p} ÷ ${a} = ___`, en: `If ${a} × ${b} = ${p} then ${p} ÷ ${a} = ___` } : { eq: `${p}, ${a}, ${b}`, answer: String(p), wrongs: ints(p, [a + b, a, b, p + a]), ar: `إذا كان ${p} ÷ ${a} = ${b} فإن ${b} × ${a} = ___`, en: `If ${p} ÷ ${a} = ${b} then ${b} × ${a} = ___` };

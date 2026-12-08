@@ -62,6 +62,8 @@ import { AiFallbackNotice } from '@/components/ui/AiFallbackNotice';
 import { isolateForeignRuns, prettifySymPy } from '@/services/mathRender';
 import { buildWorksheetHTML, buildWorksheetSlidesHTML, formatWorksheetText } from '@/services/share';
 import { EditableText } from '@/components/ui/Editable';
+import { FigureView } from '@/components/ui/FigureView';
+import { figureMode, questionFigureOf } from '@/services/questionFigure';
 import { MathParagraph } from '@/components/ui/MathParagraph';
 import { optionLetter } from '@/services/optionLabels';
 import { confirm } from '@/services/confirm';
@@ -1240,6 +1242,7 @@ export default function WorksheetScreen() {
                       placeholder={t('editPlaceholder')}
                       edited={editedFlatIndexes.has(flatIndex)}
                     />
+                    {questionFigureOf(q.visual) ? <FigureView figure={questionFigureOf(q.visual)!} lang={outRTL ? 'ar' : 'en'} mode={figureMode({ isKey: showAnswers })} /> : null}
                     {q.figure ? (
                       <Pressable
                         onPress={() => setFigurePickFor({ si, qi: i })}
@@ -1503,7 +1506,7 @@ function CheckboxRow({ label, checked, onToggle, accent, colors, isRTL, disabled
       disabled={disabled}
       style={[styles.checkRow, { flexDirection: isRTL ? 'row-reverse' : 'row', opacity: disabled ? disabledOpacity : 1 }]}
     >
-      <View style={[styles.checkbox, { borderColor: checked ? accent : colors.border, backgroundColor: checked ? accent : 'transparent' }]}>
+      <View style={[styles.checkbox, { borderColor: checked ? accent : colors.controlBorder, backgroundColor: checked ? accent : 'transparent' }]}>
         {checked && <Ionicons name="checkmark" size={ICON.sm} color={textOn(accent)} />}
       </View>
       <Text style={[{ color: disabled ? colors.mutedForeground : colors.foreground, fontFamily: checked ? 'ReadexPro_500Medium' : 'Almarai_400Regular', fontSize: TYPE.label, flex: 1, textAlign: isRTL ? 'right' : 'left' }]}>{label}</Text>

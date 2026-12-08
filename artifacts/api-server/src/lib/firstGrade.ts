@@ -367,6 +367,7 @@ const SPEAKING_AR: Record<string, string> = {
   "peer-teaching": "\n- تعليم الأقران في هذا الصف «المعلّم الصغير»: ثنائيات، يأخذ كل طفل بطاقة مصوّرة مختلفة من الدرس، ويُري زميله ما عليها ويقول «جرّب أنت»، فيفعلها الزميل بيده والمعلّم الصغير يشير ولا يفعلها عنه، ثم يتبادلان، ويطلب المعلم من كل طفل أن يُريه وحده ما تعلّمه. بلا خطة تعليم مكتوبة ولا ورقة تحقّق.",
   "think-pair-share": "\n- «فكّر – زاوج – شارك» في هذا الصف «فكّر – همس – قل»: يفكّر الطفل بصمت وإصبعه على ذقنه ويرفع إبهامه حين يجد الإجابة، ثم يهمس بها لزميله، ثم يُسحب اسم فيقولها للصف؛ سؤالان فقط، والثاني «لماذا؟» يُجاب بـ«لأنّ…». بلا كتابة ولا ورقة.",
   "press-conference": "\n- المؤتمر الصحفي في هذا الصف «ضيف الصف»: صورة أو شيء من الدرس يكون الضيف، وتُمرَّر لعبة مثل الميكروفون، ويسأل كل طفل سؤالًا واحدًا يبدأ بـ«ماذا» أو «أين» أو «لماذا» ويجيب المعلم باسم الضيف، ثم يسأل طفلان سؤالًا ثانيًا يبدأ من الجواب، ثم ثنائيات يكون فيها أحد الطفلين الضيف والآخر الصحفي. بلا أسئلة مكتوبة ولا خبر مكتوب ولا توقيع.",
+  "gallery-walk": "\n- جولة المعرض في هذا الصف «جولة الصور»: ثلاث صور كبيرة من الدرس معلّقة على ارتفاع نظر الطفل، وتمشي الثنائيات من صورة إلى صورة عند إشارة المعلم؛ عند كل صورة يقول الطفل الأول «يعجبني…» عن جزء منها ويقول الثاني «أتساءل…»، ويضع كل منهما ملصقًا دائريًا على الجزء الذي تحدّث عنه، ثم حلقة يُجيب فيها المعلم عن سؤال واحد. بلا ملصقات مكتوبة ولا أوراق لاصقة ولا كتابة.",
 };
 const SPEAKING_EN: Record<string, string> = {
   debate: "\n- At this age the debate is “two corners”: the teacher shows two choices from the lesson as pictures, each child stands in the corner of their choice, two or three children from each corner say “I choose… because…”, then the teacher asks who changed corners. No drawn sides, no judges, no scores, no writing.",
@@ -375,6 +376,7 @@ const SPEAKING_EN: Record<string, string> = {
   "peer-teaching": "\n- At this age peer teaching is “little teacher”: pairs, each child takes a different picture card from the lesson, shows their partner what is on it and says “You try”, the partner does it with their own hands while the little teacher points rather than doing it for them, then they swap, and the teacher asks each child to show, alone, what they learned. No written teaching plan, no check sheet.",
   "think-pair-share": "\n- At this age think-pair-share is “think, whisper, say”: each child thinks silently with a finger on the chin and puts a thumb up when they have an answer, whispers it to a partner, then a drawn name says it to the class; two questions only, the second a “why?” answered with “Because…”. No writing, no sheet.",
   "press-conference": "\n- At this age the press conference is “guest of the class”: a picture or object from the lesson is the guest and a toy is passed round as a microphone, each child asks one question starting “what”, “where” or “why” and the teacher answers for the guest, then two children ask a second question that starts from the answer, then pairs where one child is the guest and the other the reporter. No written questions, no written report, no signing.",
+  "gallery-walk": "\n- At this age the gallery walk is a “picture walk”: three large pictures from the lesson hung at a child’s eye level, and pairs walk from picture to picture on the teacher’s signal; at each the first child says “I like…” about a part of it and the second says “I wonder…”, each puts a round sticker on the part they talked about, then a circle where the teacher answers one question. No written notes, no sticky notes, no writing.",
 };
 const speakingLineAr = (b: GradeFields) => SPEAKING_AR[activityFormat(b)] ?? "";
 const speakingLineEn = (b: GradeFields) => SPEAKING_EN[activityFormat(b)] ?? "";
@@ -470,3 +472,15 @@ export const FIRST_GRADE_EVALUATION_DIFFICULTY_EN: Readonly<Record<string, strin
   standard: FIRST_GRADE_DIFFICULTY_EN.medium!,
   advanced: FIRST_GRADE_DIFFICULTY_EN.hard!,
 };
+
+/** The kinds whose prompt may ask the model for a built-in drawing (number line, ten frame, hundred chart, fact triangle). */
+export const EARLY_FIGURE_KINDS: ReadonlySet<string> = new Set(["worksheet", "homework", "quiz", "prompt-slides", "lesson-teaching"]);
+
+/**
+ * Grade 1–3 maths, in a kind whose prompt offers the built-in drawings. The same
+ * test as the early-maths clause (`clauseGradeOf` and the maths subject), so a
+ * request that was never told about figures never gets one stored.
+ */
+export function usesEarlyFigures(kind: string, b: Record<string, unknown>): boolean {
+  return EARLY_FIGURE_KINDS.has(kind) && clauseGradeOf(b as GradeFields) !== null && subjectOf(b as GradeFields) === "mathematics";
+}

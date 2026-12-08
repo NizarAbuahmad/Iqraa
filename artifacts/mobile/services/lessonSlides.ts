@@ -35,6 +35,7 @@ import { iconForTopic, isSectionIconName } from './deckIcons.ts';
 import { englishOnly } from './englishText.ts';
 import { isSpotTheMistake } from './spotTheMistake.ts';
 import { realAnswer } from './lessonExplanationCards.ts';
+import { resolveFigure, type Figure } from '@workspace/figure';
 
 /**
  * `slide` drawn in `shape` when the gate accepts its data, else exactly as it
@@ -174,7 +175,8 @@ const PHOTO_QUERY = /^[\x20-\x7E]{3,60}$/;
  * `isSectionIconName`, `usableChartVisual`). One bad extra is dropped alone; the
  * points always stay as the slide's words, so a refused shape is a list.
  * A chart and a shape never share a slide (the shape fills it), and a photo goes
- * only where neither is.
+ * only where neither is. A drawing (a number line, a ten frame, a graph…) goes
+ * where neither a shape nor a chart is, and it too keeps the photo off the slide.
  */
 function conceptExtras(raw: unknown, title: string, points: string[]): Partial<ActivitySlide> {
   const c = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
@@ -186,6 +188,13 @@ function conceptExtras(raw: unknown, title: string, points: string[]): Partial<A
     const chart = usableChartVisual(c.chart);
     if (chart) out.visual = chart;
   }
+  // An explanation teaches, so the figure is the whole drawing (the 'teaching' role).
+  // A graph or vectors on a concept become a figure block too, so the deck draws them
+  // like every other figure instead of ignoring them.
+  if (!out.layout && !out.visual) {
+    const figure = resolveFigure(c.visual, { early: 'teaching' });
+    if (figure) out.visual = { kind: 'figure', figure };
+  }
   const photo = typeof c.photo === 'string' ? c.photo.trim() : '';
   if (!out.layout && !out.visual && PHOTO_QUERY.test(photo)) out.mediaPrompt = photo;
   return out;
@@ -195,7 +204,7 @@ function conceptExtras(raw: unknown, title: string, points: string[]): Partial<A
 export interface UsableTeaching {
   hook: { question: string; teacherNote: string } | null;
   concepts: { title: string; points: string[]; teacherNote: string; misconception: string; extras: Partial<ActivitySlide> }[];
-  workedExample: { problem: string; steps: string[]; answer: string } | null;
+  workedExample: { problem: string; steps: string[]; answer: string; visual?: Figure } | null;
   practice: { problem: string; hint: string; answer: string } | null;
   mistake: { claim: string; hint: string; answer: string } | null;
 }
@@ -238,6 +247,10 @@ export function usableTeaching(raw: LessonTeachingOutput | null | undefined): Us
   const squashedAnswer = answer.replace(/\s+/g, '');
   const answerShown = squashedAnswer.length >= 3
     && problem.replace(/\s+/g, '').includes(squashedAnswer);
+  // The example is shown as an attempt first (a challenge slide draws the question view
+  // until the reveal), so its figure is gated as a question: a fact triangle must hide
+  // the corner the class is asked for, and a number line's landing stays blank.
+  const exampleFigure = resolveFigure(raw?.workedExample?.visual, { early: 'question' });
   const practiceProblem = str(raw?.practice?.problem);
   // A wrong solution with no correction is a slide that teaches the mistake.
   const mistakeClaim = str(raw?.mistake?.claim);
@@ -246,7 +259,7 @@ export function usableTeaching(raw: LessonTeachingOutput | null | undefined): Us
     hook: hookQ ? { question: hookQ, teacherNote: str(raw?.hook?.teacherNote) } : null,
     concepts,
     workedExample: problem && answer && steps.length > 0 && !answerShown
-      ? { problem, steps, answer }
+      ? { problem, steps, answer, ...(exampleFigure ? { visual: exampleFigure } : {}) }
       : null,
     practice: practiceProblem
       ? { problem: practiceProblem, hint: str(raw?.practice?.hint), answer: realAnswer(raw?.practice?.answer) }
@@ -1008,6 +1021,7 @@ export function buildLessonDeck(
       type: 'challenge',
       title: L('مثال 1', 'Example 1'),
       content: generatedExample.problem,
+      ...(generatedExample.visual ? { visual: { kind: 'figure' as const, figure: generatedExample.visual } } : {}),
       durationSeconds: EXAMPLE_THINK_SECONDS,
       answer: generatedExample.answer,
       teacher: {
