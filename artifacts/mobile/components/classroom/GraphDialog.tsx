@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
   },
   symbols: { flexWrap: 'wrap', gap: SPACE.sm },
   symbol: {
-    minWidth: 40, height: 36, paddingHorizontal: SPACE.md, alignItems: 'center', justifyContent: 'center',
+    minWidth: 44, height: 44, paddingHorizontal: SPACE.md, alignItems: 'center', justifyContent: 'center',
     borderRadius: RADIUS.md, borderWidth: 1, borderColor: DECK_BORDER, backgroundColor: DECK_CARD_BG,
   },
   symbolText: { fontSize: TYPE.bodyLg, color: DECK_TEXT },

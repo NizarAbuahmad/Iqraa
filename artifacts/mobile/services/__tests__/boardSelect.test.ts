@@ -32,7 +32,7 @@ test('the canvas edits through the pure transform and commits one history step',
   assert.match(pen, /clampMove\(/);
   assert.match(pen, /resizeBox\(/);
   // One onChange per edit, from release, and only when the list did not change under the gesture.
-  assert.match(pen, /current === base\.current && current\[at\] === edit\.stroke/);
+  assert.match(pen, /current === base\.current && edit\.at\.every\(\(i, k\) => current\[i\] === edit\.strokes\[k\]\)/);
 });
 
 test('the label exists in Arabic and English', () => {
