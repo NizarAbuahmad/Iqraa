@@ -32,7 +32,7 @@ const Long = ({ ink, fill }: P) => <Rect x={8} y={40} width={84} height={20} rx=
 const Short = ({ ink, fill }: P) => <Rect x={36} y={40} width={28} height={20} rx={10} fill={fill} stroke={ink} strokeWidth={3} />;
 const Dots = ({ xs, fill, ink }: P & { xs: readonly number[] }) => (<G>{xs.map(x => <Circle key={x} cx={x} cy={50} r={7} fill={fill} stroke={ink} strokeWidth={2} />)}</G>);
 const Steady = (p: P) => <Dots {...p} xs={[14, 32, 50, 68, 86]} />;
-const Unsteady = (p: P) => <Dots {...p} xs={[10, 20, 56, 66, 90]} />;
+const Unsteady = (p: P) => <Dots {...p} xs={[10, 28, 56, 74, 92]} />;
 const Thin = ({ ink, fill }: P) => <Rect x={47} y={10} width={6} height={80} rx={3} fill={fill} stroke={ink} strokeWidth={2} />;
 const Thick = ({ ink, fill }: P) => <Rect x={36} y={10} width={28} height={80} rx={8} fill={fill} stroke={ink} strokeWidth={3} />;
 const Up = ({ ink }: P) => (<G><Path d="M12 82 H34 V64 H56 V46 H78 V28" stroke={ink} {...S} /><Path d="M68 38 L78 26 L88 38" stroke={ink} {...S} /></G>);
