@@ -107,8 +107,11 @@ describe("the chart drawings follow the same key rule (figures: true iff wantsFi
           const chem = { ...b, subject: "الكيمياء" };
           assert.deepEqual(k(kind, { ...chem, figures: true }), k(kind, chem), `${kind} non-maths`);
         }
-        const double = { ...bar, grade: "الصف الخامس", topic: "التمثيل بالأعمدة المزدوجة" };
-        assert.deepEqual(k(kind, { ...double, figures: true }), k(kind, double), `${kind} double bar`);
+        // a lesson no template draws keeps the plain key (the double bar graph has its own key since slice 4b, below)
+        const cumulative = { ...bar, grade: "الصف العاشر", topic: "المنحنى التكراري التراكمي" };
+        assert.deepEqual(k(kind, { ...cumulative, figures: true }), k(kind, cumulative), `${kind} cumulative frequency`);
+        const scatter = { ...bar, grade: "الصف العاشر", topic: "أشكال الانتشار" };
+        assert.deepEqual(k(kind, { ...scatter, figures: true }), k(kind, scatter), `${kind} scatter`);
         const decimal = { ...stem, topic: "كتابة العدد النسبي بالصورة العشرية" };
         assert.deepEqual(k(kind, { ...decimal, figures: true }), k(kind, decimal), `${kind} بالصورة`);
       }
@@ -125,6 +128,45 @@ describe("the chart drawings follow the same key rule (figures: true iff wantsFi
       // what the keys stand for: the picture-graph topic takes the chart alone, and a topic that is both takes both
       assert.deepEqual(figureKindsFor({ ...picto, figures: true }), ["chart"]);
       assert.deepEqual(figureKindsFor({ ...picto, topic: "الجمع والتمثيل بالصور", figures: true }), ["counters", "chart"]);
+    });
+  });
+});
+
+describe("the slice 4b chart lessons follow the same key rule, and a mode is not a key of its own", () => {
+  const LESSONS = [
+    { grade: "الصف الثاني", topic: "تفسير البيانات الممثلة بجدول الإشارات" },
+    { grade: "الصف الخامس", topic: "التمثيل بالخطوط" },
+    { grade: "الصف الخامس", topic: "التمثيل بالأعمدة المزدوجة" },
+    { grade: "الصف السادس", topic: "القطاعات الدائرية" },
+    { grade: "الصف الثامن", topic: "الربيعيات" },
+    { grade: "الصف التاسع", topic: "المدرجات التكرارية" },
+  ].map(b => ({ subject: "رياضيات", language: "arabic", ...b }));
+  it("flag OFF: every key is what it was", () => {
+    withFlag(undefined, () => {
+      for (const kind of KINDS) for (const b of LESSONS) assert.deepEqual(k(kind, { ...b, figures: true }), k(kind, b), `${kind} ${b.topic}`);
+    });
+  });
+  it("flag ON: its own key; non-maths or figures not literally true: unchanged; a lesson with no chart: unchanged", () => {
+    withFlag("true", () => {
+      for (const kind of KINDS) {
+        for (const b of LESSONS) {
+          const on = k(kind, { ...b, figures: true });
+          assert.notEqual(on.strictKey, k(kind, b).strictKey, `${kind} ${b.topic}`);
+          assert.notEqual(on.coarseKey, k(kind, b).coarseKey, `${kind} ${b.topic}`);
+          for (const figures of [false, undefined, "true", 1, null]) assert.deepEqual(k(kind, { ...b, figures }), k(kind, b), `${kind} ${String(figures)}`);
+          const chem = { ...b, subject: "الكيمياء" };
+          assert.deepEqual(k(kind, { ...chem, figures: true }), k(kind, chem), `${kind} non-maths`);
+        }
+        const arcs = { subject: "رياضيات", language: "arabic", grade: "الصف العاشر", topic: "الأقواس والقطاعات الدائرية" };
+        assert.deepEqual(k(kind, { ...arcs, figures: true }), k(kind, arcs), `${kind} arcs and sectors`);
+        const bits = { ...LESSONS[0]!, topic: "المنحنى التكراري التراكمي" };
+        assert.deepEqual(k(kind, { ...bits, figures: true }), k(kind, bits), `${kind} cumulative`);
+      }
+    });
+  });
+  it("the key says «figures», not which mode: every chart lesson shares the one flag, differing only through its topic", () => {
+    withFlag("true", () => {
+      for (const b of LESSONS) assert.deepEqual(figureKindsFor({ ...b, figures: true }), ["chart"], b.topic);
     });
   });
 });

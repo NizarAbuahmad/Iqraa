@@ -46,6 +46,18 @@ describe("every real maths lesson title: its drawing kinds are pinned", () => {
       for (const [g, t] of titles) assert.deepEqual(kinds(g, t), FIXTURE[`${g}|${t}`] ?? [], `${g}|${t}`);
     });
   });
+  it("slice 4b: the six data lessons are pinned as chart; the ones no template draws are pinned as no chart", () => {
+    const plain = new Map(realTitles().map(([g, t]) => [`${g}|${t.replace(TASHKEEL, "")}`, `${g}|${t}`]));
+    for (const key of ["2|تفسير البيانات الممثلة بجدول الإشارات", "5|التمثيل بالخطوط", "5|التمثيل بالأعمدة المزدوجة", "6|القطاعات الدائرية", "8|الربيعيات", "9|المدرجات التكرارية"]) {
+      assert.deepEqual(FIXTURE[plain.get(key) ?? "missing"], ["chart"], key);
+    }
+    for (const key of ["10|المنحنى التكراري التراكمي", "10|الأقواس والقطاعات الدائرية", "10|أشكال الانتشار", "9|الجداول التكرارية ذات الفئات", "6|الجداول والمخططات التكرارية ذات الفئات", "6|الجداول التكرارية"]) {
+      assert.ok(plain.has(key), `${key} is a real title`);
+      assert.ok(!(FIXTURE[plain.get(key)!] ?? []).includes("chart"), key);
+    }
+    // the chart lessons are exactly slice 4's nine (`figureTopicHarakat.test.ts`) and these six, no others
+    assert.equal(Object.values(FIXTURE).filter(k => k.includes("chart")).length, 9 + 6);
+  });
   it("its plain spelling (harakat stripped) gets the same kinds as the vowelled title", () => {
     withFlag(() => {
       for (const [g, t] of realTitles()) assert.deepEqual(kinds(g, t.replace(TASHKEEL, "")), kinds(g, t), `${g}|${t}`);

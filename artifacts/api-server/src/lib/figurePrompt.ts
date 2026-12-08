@@ -5,6 +5,7 @@
  */
 import { FIGURE_LIMITS as L } from "@workspace/figure";
 import { isFirstGrade, isSecondGrade } from "./firstGrade.ts";
+import { chartMoreFormatAr, chartMoreFormatEn, moreChartModesIn } from "./chartMorePrompt.ts";
 
 const EXAMPLES = [
   '{"kind":"function-graph","functions":[{"expr":"x^2 - 4","label":"f"}],"x":[-3,3],"points":[{"at":1,"label":"A"}]}',
@@ -72,8 +73,9 @@ const COUNTERS_TOPIC = /العشرات|الآحاد|الاحاد|القيمة ا
 const NOT_COUNTERS_TOPIC = /تقدير|أصفار|اصفار|[إا]عادة التجميع|الواحدات والعشرات والمئات/i;
 // The data lessons that are drawn as a bar graph, a picture graph, a dot plot or a stem-and-leaf plot, any grade. «بالصور» is
 // «with pictures»: «بالصورة» (in the form of: «بالصورة العشرية», «بالصورة القياسية») is not, hence the lookahead. The other charts
-// (double bar, line graph, histogram, sector, scatter, box plot) are other drawings, and a single-series chart would contradict
-// their lesson, so they take none.
+// (double bar, line graph, histogram, sector, box plot) are other drawings with a clause of their own (`chartMorePrompt.ts`): a
+// single-series bar clause would contradict their lesson, so NOT_CHART_TOPIC keeps THIS four-mode clause off them. Scatter plots
+// are in neither: no lesson of Grades 1-10 draws one, and nothing serves it.
 // «الأعمدة» alone is not a chart («الجمع بالأعمدة» is column addition): it must follow the word that makes it a data lesson, with or without the
 // hamza. «data … with pictures» is the English Grade 2 pair («Representing Data with Pictures», «Interpreting Data Represented with Pictures»).
 const CHART_TOPIC = /(?:تمثيل|التمثيل|الممثلة).*(?:الأعمدة|الاعمدة)|بالصور(?!ة)|الممثلة بالصور|بالنقاط|الساق والورقة|bar (graph|chart)|pictograph|picture graph|data .*with pictures|dot plot|stem.and.leaf/i;
@@ -95,8 +97,10 @@ const TASHKEEL = /[\u064B-\u065F\u0670\u0640]/g;
  * (`isFirstGrade` / `isSecondGrade`: name, `gradeId`, lesson or unit id) gets neither. A topic that names the
  * number line (جمع على خط الأعداد) takes the line alone: its «الجمع» is not a request for counters.
  *
- * A chart is for a data lesson of any grade (and a request without a grade): bar graph, picture graph, dot plot or
- * stem-and-leaf plot, never the other charts. A topic that is a chart AND names counters words (الجمع والتمثيل بالصور) takes both.
+ * A chart is for a data lesson of any grade (and a request without a grade): bar graph, picture graph, dot plot, stem-and-leaf plot,
+ * and (slice 4b) tally chart, line graph, double bar graph, pie chart, quartiles (box plot) and histogram, each named by its own
+ * lesson title (`chartMorePrompt.ts`); never a lesson no template draws (cumulative frequency, scatter, class-interval tables).
+ * A topic that is a chart AND names counters words (الجمع والتمثيل بالصور) takes both.
  */
 export function figureKindsFor(b: FigureBody): FigureKind[] {
   if (!b || b.figures !== true || !isQuestionFiguresLiveOn()) return [];
@@ -112,8 +116,33 @@ export function figureKindsFor(b: FigureBody): FigureKind[] {
     else if (COUNTERS_TOPIC.test(topic) && !NOT_COUNTERS_TOPIC.test(topic)) kinds.push("counters");
   }
   // Charts are named by their lesson, not by an age: no grade gate (a Grade 1 picture graph and a Grade 7 stem-and-leaf plot alike).
-  if (CHART_TOPIC.test(topic) && !NOT_CHART_TOPIC.test(topic)) kinds.push("chart");
+  if (isLegacyChartTopic(topic) || moreChartModesIn(topic).length > 0) kinds.push("chart");
   return kinds;
+}
+
+const isLegacyChartTopic = (folded: string): boolean => CHART_TOPIC.test(folded) && !NOT_CHART_TOPIC.test(folded);
+const foldTopic = (topic: unknown): string => String(topic ?? "").replace(TASHKEEL, "");
+
+/**
+ * The chart modes a topic's lesson draws, in the order its clause lists them: slice 4's four (bar, picto, dot, stem-leaf) when the
+ * topic is one of those lessons, then the tally, line, double-bar, pie, histogram and box modes of slice 4b for the lesson that
+ * names each. The clause lists ONLY these, so a Grade 5 line-graph request is not offered a pie chart it would misuse.
+ */
+export function chartModesFor(topic: unknown): string[] {
+  const folded = foldTopic(topic);
+  return [...(isLegacyChartTopic(folded) ? ["bar", "picto", "dot", "stem-leaf"] : []), ...moreChartModesIn(folded)];
+}
+
+/**
+ * The chart clause of a topic. A topic of slice 4's lessons gets `chartFormatAr/En` byte for byte; the new lessons get the clause of
+ * just their modes; a topic that is both (not a real lesson title) gets the four-mode clause and then the other.
+ */
+export function chartClauseFor(topic: unknown, lang: "ar" | "en"): string {
+  const folded = foldTopic(topic);
+  const more = moreChartModesIn(folded);
+  const legacy = isLegacyChartTopic(folded) ? (lang === "ar" ? chartFormatAr() : chartFormatEn()) : "";
+  const added = more.length > 0 ? (lang === "ar" ? chartMoreFormatAr(more) : chartMoreFormatEn(more)) : "";
+  return legacy && added ? `${legacy}\n${added}` : legacy || added;
 }
 
 /** Does this request take any drawing at all? */
@@ -133,7 +162,7 @@ export function figureClausesAr(b: FigureBody): string {
     (kinds.includes("shape") ? `\n${shapeFormatAr()}` : "") +
     (kinds.includes("number-line") ? `\n${lineFormatAr()}` : "") +
     (kinds.includes("counters") ? `\n${countersFormatAr()}` : "") +
-    (kinds.includes("chart") ? `\n${chartFormatAr()}` : "")
+    (kinds.includes("chart") ? `\n${chartClauseFor(b?.topic, "ar")}` : "")
   );
 }
 export function figureClausesEn(b: FigureBody): string {
@@ -143,7 +172,7 @@ export function figureClausesEn(b: FigureBody): string {
     (kinds.includes("shape") ? `\n${shapeFormatEn()}` : "") +
     (kinds.includes("number-line") ? `\n${lineFormatEn()}` : "") +
     (kinds.includes("counters") ? `\n${countersFormatEn()}` : "") +
-    (kinds.includes("chart") ? `\n${chartFormatEn()}` : "")
+    (kinds.includes("chart") ? `\n${chartClauseFor(b?.topic, "en")}` : "")
   );
 }
 

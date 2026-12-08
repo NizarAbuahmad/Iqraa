@@ -94,6 +94,13 @@ describe("a question's drawing", () => {
       { kind: "chart", mode: "picto", symbol: "star", each: 2, items: [{ name: "قطط", n: 4 }, { name: "كلاب", n: 3 }] },
       { kind: "chart", mode: "dot", from: 4, to: 10, counts: [1, 0, 3, 3, 4, 2, 1] },
       { kind: "chart", mode: "stem-leaf", rows: [{ stem: 1, leaves: [2, 5] }, { stem: 2, leaves: [0, 3] }] },
+      // slice 4b: the six modes that follow the data lessons of Grades 2, 5, 6, 8 and 9
+      { kind: "chart", mode: "tally", items: [{ name: "حمراء", n: 7 }, { name: "زرقاء", n: 12 }] },
+      { kind: "chart", mode: "line", step: 5, items: [{ name: "الأحد", value: 10 }, { name: "الاثنين", value: 15 }, { name: "الثلاثاء", value: 25 }] },
+      { kind: "chart", mode: "double-bar", step: 5, series: ["أولاد", "بنات"], items: [{ name: "كرة", a: 20, b: 10 }, { name: "سباحة", a: 15, b: 25 }] },
+      { kind: "chart", mode: "pie", unit: "percent", items: [{ name: "كرة", value: 60 }, { name: "سباحة", value: 40 }], unknown: 1 },
+      { kind: "chart", mode: "histogram", step: 5, from: 140, width: 10, counts: [5, 15, 30, 20, 10] },
+      { kind: "chart", mode: "box", from: 0, to: 50, tick: 5, min: 5, q1: 15, median: 25, q3: 35, max: 45 },
     ];
     for (const visual of charts) {
       const out = parseGeneratedQuestions(mcq({ visual }), req("mathematics"), META);

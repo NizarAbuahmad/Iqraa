@@ -6,6 +6,7 @@ import {
   CHART_EXAMPLES,
   chartFormatAr,
   chartFormatEn,
+  chartModesFor,
   COUNTERS_EXAMPLES,
   countersFormatAr,
   countersFormatEn,
@@ -81,8 +82,23 @@ describe("the chart format the model is told", () => {
       chartDotAxisMax: 101, chartDotSpanMin: 2, chartDotSpanMax: 13, chartDotCount: 9, chartDotTotal: 41,
       chartStemMin: 3, chartStemMax: 9, chartStemValueMax: 98, chartLeafMax: 8, chartLeavesPerRow: 11, chartLeafTotal: 42,
     };
-    const all = Object.keys(L).filter(k => k.startsWith("chart"));
+    // The limits of slice 4b's six modes are printed by THEIR clause (`chartMoreFigurePrompt.test.ts` classifies each one) and by none of this one:
+    // a four-mode topic's clause must not move when a pie chart's limit does.
+    const MORE = /^chart(Tally|Line|Dbar|Pie|Hist|Box)/;
+    const all = Object.keys(L).filter(k => k.startsWith("chart") && !MORE.test(k));
     for (const name of all) assert.ok(name in printed, `${name} is a chart limit: print it in the clause and list it here`);
+    for (const name of Object.keys(L).filter(k => MORE.test(k))) {
+      const before = limits[name];
+      const en = chartFormatEn();
+      const ar = chartFormatAr();
+      try {
+        limits[name] = typeof before === "number" ? before + 7 : [...(before as number[]), 500];
+        assert.equal(chartFormatEn(), en, `${name} is not in the four-mode English clause`);
+        assert.equal(chartFormatAr(), ar, `${name} is not in the four-mode Arabic clause`);
+      } finally {
+        limits[name] = before;
+      }
+    }
     for (const [name, changed] of Object.entries(printed)) {
       const before = limits[name];
       const en = chartFormatEn();
@@ -265,15 +281,22 @@ describe("figureKindsFor: the chart kind", () => {
     withFlag("true", () => {
       assert.deepEqual(figureKindsFor(body("الصف الأول", "تَمْثيلُ الْبَياناتِ بِالصُّوَرِ")), ["chart"]);
       assert.deepEqual(figureKindsFor(body("الصف الثالث", "تَمْثيلُ البَياناتِ بِالأَعْمِدَةِ")), ["chart"]);
-      assert.deepEqual(figureKindsFor(body("الصف الخامس", "التَّمْثيلُ بِالأَعْمِدَةِ الْمُزْدَوَجَةِ")), []);
+      // the double bar graph has a clause of its own now (slice 4b), not this one
+      assert.deepEqual(figureKindsFor(body("الصف الخامس", "التَّمْثيلُ بِالأَعْمِدَةِ الْمُزْدَوَجَةِ")), ["chart"]);
+      assert.deepEqual(chartModesFor("التَّمْثيلُ بِالأَعْمِدَةِ الْمُزْدَوَجَةِ"), ["double-bar"]);
     });
   });
-  it("other charts are other drawings: double bar, line graph, histogram, sector, scatter, box plot get none", () => {
+  it("other charts are other drawings: double bar, line graph, histogram, pie and box plot take the clause of their own mode (slice 4b), never the four-mode one", () => {
     withFlag("true", () => {
-      for (const t of [
-        "التمثيل بالأعمدة المزدوجة", "التمثيل بالخطوط", "المدرج التكراري", "القطاعات الدائرية", "التمثيل بالقطاعات الدائرية", "مخطط الانتشار",
-        "التمثيل بالصندوق", "Double Bar Graphs", "Line Graphs", "Histogram", "Pie Charts", "Scatter plot", "Box plot", "تمثيل البيانات بالأعمدة والخطوط",
-      ]) assert.deepEqual(figureKindsFor(body("الصف الخامس", t)), [], t);
+      for (const t of ["التمثيل بالأعمدة المزدوجة", "التمثيل بالخطوط", "المدرج التكراري", "القطاعات الدائرية", "Double Bar Graphs", "Line Graphs", "Histogram", "Pie Charts", "Box plot"]) {
+        assert.deepEqual(figureKindsFor(body("الصف الخامس", t)), ["chart"], t);
+        for (const old of ["bar", "picto", "dot", "stem-leaf"]) assert.ok(!chartModesFor(t).includes(old), `${t} ${old}`);
+      }
+    });
+  });
+  it("what no template draws stays words: scatter, a box named only as a shape, a bar and line mixed topic, a pie as a part of a word", () => {
+    withFlag("true", () => {
+      for (const t of ["مخطط الانتشار", "التمثيل بالصندوق", "Scatter plot", "تمثيل البيانات بالأعمدة والخطوط", "التمثيل بالقطاعات الدائرية"]) assert.deepEqual(figureKindsFor(body("الصف الخامس", t)), [], t);
     });
   });
   it("«بالصورة» (in the form of) is not «بالصور» (with pictures): G7 and G8 lessons that end in بالصورة get nothing", () => {
@@ -289,14 +312,16 @@ describe("figureKindsFor: the chart kind", () => {
       for (const t of ["Representing Data with Pictures", "Interpreting Data Represented with Pictures", "Pictographs", "Interpreting Pictographs", "Bar Graphs", "Dot Plots", "Stem-and-Leaf Plots", "Reading a bar graph: a piece of data"]) {
         assert.deepEqual(figureKindsFor(body("Grade 2", t, { subject: "Mathematics" })), ["chart"], t);
       }
-      for (const t of ["Pie Charts", "Reading a pie chart", "Pie graph"]) assert.deepEqual(figureKindsFor(body("Grade 6", t, { subject: "Mathematics" })), [], t);
+      // a real pie chart is the sector lesson's, with a clause of its own (slice 4b)
+      for (const t of ["Pie Charts", "Reading a pie chart", "Pie graph"]) assert.deepEqual(chartModesFor(t), ["pie"], t);
       assert.deepEqual(figureKindsFor(body("Grade 2", "Telling Stories with Data", { subject: "Mathematics" })), [], "«data» alone names no chart");
     });
   });
   it("«الاعمدة» without the hamza is the bar graph too; the bare word of an unrelated lesson is not", () => {
     withFlag("true", () => {
       for (const t of ["تمثيل البيانات بالاعمدة", "تفسير البيانات الممثلة بالاعمدة", "تمثيل البيانات بالأعمدة", "تفسير البيانات الممثلة بالأعمدة"]) assert.deepEqual(figureKindsFor(body("الصف الثالث", t)), ["chart"], t);
-      for (const t of ["الجمع بالأعمدة", "الطرح بالأعمدة", "جمع الأعداد بالأعمدة", "التمثيل بالاعمدة المزدوجة"]) assert.deepEqual(figureKindsFor(body("الصف الثالث", t)), [], t);
+      for (const t of ["الجمع بالأعمدة", "الطرح بالأعمدة", "جمع الأعداد بالأعمدة"]) assert.deepEqual(figureKindsFor(body("الصف الثالث", t)), [], t);
+      assert.deepEqual(chartModesFor("التمثيل بالاعمدة المزدوجة"), ["double-bar"], "the double bar lesson, without the hamza, is a double bar graph and not the single-series clause");
     });
   });
   it("every Grade 1-7 maths title in the curriculum that names a drawable chart gets chart; the rest of the data titles get none", () => {
@@ -306,12 +331,14 @@ describe("figureKindsFor: the chart kind", () => {
         ["الصف الثاني", "تَمْثيلُ الْبَياناتِ بِالصُّوَرِ"], ["الصف الثاني", "تَفْسيرُ الْبَياناتِ الْمُمَثَّلَةِ بِالصُّوَرِ"],
         ["الصف الثالث", "تَمْثيلُ البَياناتِ بِالأَعْمِدَةِ"], ["الصف الثالث", "تَفْسيرُ البَياناتِ المُمَثَّلَةِ بِالأَعْمِدَةِ"],
         ["الصف الرابع", "تَمْثيلُ البَياناتِ بِالنِّقاطِ"], ["الصف الرابع", "تَمْثيلُ البَياناتِ بِالأَعْمِدَةِ"], ["السابع", "التمثيل بالساق والورقة"],
+        // slice 4b: the lessons that follow, each with a clause of its own
+        ["الصف الثاني", "تَفْسيرُ الْبَياناتِ الْمُمَثَّلَةِ بِجَدْوَلِ الْإِشاراتِ"], ["الصف الخامس", "التَّمْثيلُ بِالخُطوطِ"], ["السادس", "القِطاعاتُ الدّائِرِيَّةُ"],
       ];
       for (const [g, t] of yes) assert.deepEqual(figureKindsFor(body(g, t)), ["chart"], t);
       const no: [string, string][] = [
-        ["الصف الأول", "جَداوِلُ الْبَياناتِ"], ["الصف الثاني", "جَمْعُ الْبَياناتِ وَتَنْظيمُها"], ["الصف الثاني", "تَفْسيرُ الْبَياناتِ الْمُمَثَّلَةِ بِجَدْوَلِ الْإِشاراتِ"],
-        ["الصف الثالث", "الجَدْوَلُ ذو الاتِّجاهَيْنِ"], ["الصف الخامس", "التَّمْثيلُ بِالخُطوطِ"], ["الصف الخامس", "الْوَسَطُ الْحِسابِيُّ"],
-        ["السادس", "القِطاعاتُ الدّائِرِيَّةُ"], ["السادس", "الجَداوِلُ التَّكْرارِيَّةُ"], ["السابع", "الوسيط، والمنوال، والمدى"],
+        ["الصف الأول", "جَداوِلُ الْبَياناتِ"], ["الصف الثاني", "جَمْعُ الْبَياناتِ وَتَنْظيمُها"],
+        ["الصف الثالث", "الجَدْوَلُ ذو الاتِّجاهَيْنِ"], ["الصف الخامس", "الْوَسَطُ الْحِسابِيُّ"],
+        ["السادس", "الجَداوِلُ التَّكْرارِيَّةُ"], ["السابع", "الوسيط، والمنوال، والمدى"],
       ];
       for (const [g, t] of no) assert.deepEqual(figureKindsFor(body(g, t)), [], t);
     });
@@ -371,7 +398,7 @@ describe("the four prompts and the chart clause", () => {
   });
   it("flag ON, a topic that is not a chart or an excluded chart: identical to off", () => {
     withFlag("true", () => {
-      for (const t of ["التمثيل بالأعمدة المزدوجة", "التمثيل بالخطوط", "الكسور"]) {
+      for (const t of ["المنحنى التكراري التراكمي", "مخطط الانتشار", "الكسور"]) {
         for (const f of [worksheetPromptAr, quizPromptAr]) assert.equal(f({ ...ar("الصف الخامس", t), figures: true }), f(ar("الصف الخامس", t)), `${f.name} ${t}`);
       }
       for (const f of [worksheetPromptAr, quizPromptAr]) assert.equal(f({ ...ar("الصف الثالث", G3_BAR) }), f(ar("الصف الثالث", G3_BAR)), "figures not requested");
@@ -480,7 +507,7 @@ describe("sanitize: a chart goes through the same gate and the key check", () =>
     const protoOwn = JSON.parse(`{"__proto__":{"x":1},"kind":"chart","mode":"dot","from":0,"to":3,"counts":[1,2,0,1]}`);
     assert.ok(Object.prototype.hasOwnProperty.call(protoOwn, "__proto__"), "the test figure has an own __proto__");
     const hostile = [
-      protoOwn, { ...BAR, mode: "line" }, { ...BAR, step: 3 }, { ...BAR, items: [{ name: "a1", value: 2 }, { name: "b", value: 4 }] },
+      protoOwn, { ...BAR, mode: "scatter" }, { ...BAR, mode: "cumulative" }, { ...BAR, step: 3 }, { ...BAR, items: [{ name: "a1", value: 2 }, { name: "b", value: 4 }] },
       { ...BAR, items: [{ name: "تفاح", value: 3 }, { name: "موز", value: 4 }] }, { ...BAR, items: [{ name: "تفاح", value: 2 }, { name: "تفاح", value: 4 }] },
       { ...PICTO, each: 3 }, { ...PICTO, items: [{ name: "قطط", n: 11 }, { name: "كلاب", n: 1 }] },
       { ...DOT, from: -1 }, { ...DOT, counts: [1, 2] }, { ...DOT, from: 0, to: 99 },
