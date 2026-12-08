@@ -15,6 +15,7 @@ import { useStudentAccountsEnabled } from '@/services/features';
 import { getLinkRequestSummary } from '@/services/roster';
 import { linkRequestSummaryQueryKey } from '@/services/rosterQueryKeys';
 import { linkRequestRows } from '@/services/linkRequests';
+import { TYPE } from '@/constants/theme';
 
 const PANEL_WIDTH = 360;
 /** How often a teacher's bell re-asks for waiting join requests. A minute: a request is not a chat message. */
@@ -240,7 +241,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  badgeText: { color: '#fff', fontSize: 10, fontFamily: 'ReadexPro_700Bold', lineHeight: 14 },
+  badgeText: { color: '#fff', fontSize: TYPE.dense, fontFamily: 'ReadexPro_700Bold', lineHeight: 17 },
   panel: {
     position: 'absolute',
     borderWidth: 1,
@@ -254,15 +255,15 @@ const styles = StyleSheet.create({
   },
   header: { justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 14, paddingBottom: 8, gap: 8 },
   title: { fontSize: 16, fontFamily: 'ReadexPro_600SemiBold' },
-  markAll: { fontSize: 13, fontFamily: 'ReadexPro_600SemiBold' },
-  markError: { fontSize: 12, fontFamily: 'Almarai_400Regular', paddingHorizontal: 14, paddingBottom: 6 },
+  markAll: { fontSize: TYPE.caption, fontFamily: 'ReadexPro_600SemiBold' },
+  markError: { fontSize: TYPE.caption, fontFamily: 'Almarai_400Regular', paddingHorizontal: 14, paddingBottom: 6 },
   empty: { fontSize: 14, fontFamily: 'Almarai_400Regular', textAlign: 'center', paddingVertical: 20, paddingHorizontal: 14 },
   item: { alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 10 },
   joinRow: { borderBottomWidth: StyleSheet.hairlineWidth },
   groupIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   name: { flex: 1, fontSize: 14, fontFamily: 'ReadexPro_600SemiBold' },
-  time: { fontSize: 11, fontFamily: 'Almarai_400Regular', marginStart: 6 },
-  preview: { fontSize: 13, fontFamily: 'Almarai_400Regular', marginTop: 2 },
+  time: { fontSize: TYPE.caption, fontFamily: 'Almarai_400Regular', marginStart: 6 },
+  preview: { fontSize: TYPE.caption, fontFamily: 'Almarai_400Regular', marginTop: 2 },
   count: { minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
   footer: { borderTopWidth: 1, paddingVertical: 12, alignItems: 'center' },
   footerText: { fontSize: 14, fontFamily: 'ReadexPro_600SemiBold' },

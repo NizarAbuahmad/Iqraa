@@ -141,6 +141,6 @@ const styles = StyleSheet.create({
   primaryBeside: { flex: 3 },
   secondary: { flex: 2, paddingHorizontal: SPACE.sm },
   // Two lines at most: beside a secondary the primary has 3/5 of the row, and the English labels wrap.
-  label: { fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.bodyLg, lineHeight: 22, textAlign: 'center', flexShrink: 1 },
-  secondaryLabel: { fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.label, lineHeight: 18, textAlign: 'center' },
+  label: { fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.bodyLg, lineHeight: 26, textAlign: 'center', flexShrink: 1 },
+  secondaryLabel: { fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.label, lineHeight: 20, textAlign: 'center' },
 });

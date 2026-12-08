@@ -20,7 +20,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useColors } from '@/hooks/useColors';
 import { Button } from '@/components/ui/Button';
 import { useLastGeneration } from '@/components/ui/AiSourceBadge';
-import { SPACE } from '@/constants/theme';
+import { SPACE, TYPE } from '@/constants/theme';
 
 type Props = {
   /** The generation kinds this screen makes. */
@@ -80,6 +80,6 @@ const styles = StyleSheet.create({
     gap: SPACE.sm,
     alignItems: 'flex-start',
   },
-  title: { fontSize: 15, lineHeight: 22 },
+  title: { fontSize: TYPE.body, lineHeight: 22 },
   body: { fontSize: 14, lineHeight: 22 },
 });

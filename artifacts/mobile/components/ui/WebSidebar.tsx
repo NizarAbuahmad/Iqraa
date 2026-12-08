@@ -10,6 +10,7 @@ import { IqraaMark } from '@/components/ui/IqraaMark';
 import { useTourTarget } from '@/components/tour/TourTarget';
 import { isTabActive, tabHref } from '@/services/tabRoute';
 import type { TabEntry } from '@/app/(tabs)/_layout';
+import { TYPE } from '@/constants/theme';
 
 const SIDEBAR_WIDTH = 240;
 
@@ -174,9 +175,9 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   label: {
-    fontSize: 15,
+    fontSize: TYPE.body,
     flex: 1,
   },
   badge: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
-  badgeText: { color: '#fff', fontSize: 11, fontFamily: 'ReadexPro_700Bold', lineHeight: 15 },
+  badgeText: { color: '#fff', fontSize: TYPE.dense, fontFamily: 'ReadexPro_700Bold', lineHeight: 17 },
 });

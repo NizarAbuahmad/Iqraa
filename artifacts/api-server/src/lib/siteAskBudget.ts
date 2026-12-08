@@ -51,7 +51,7 @@ export function getSiteAskDailyCapUsd(raw: string | undefined): number {
 }
 
 /** Null — not 0 — when it cannot be read. */
-export async function readSiteAskSpendLast24hUsd(now: Date = new Date()): Promise<number | null> {
+export async function readKindSpendLast24hUsd(kind: string, now: Date = new Date()): Promise<number | null> {
   try {
     const { db, aiGenerations } = await import("@workspace/db");
     const { and, eq, gte, sql } = await import("drizzle-orm");
@@ -59,13 +59,18 @@ export async function readSiteAskSpendLast24hUsd(now: Date = new Date()): Promis
     const rows = await db
       .select({ total: sql<string>`coalesce(sum(${aiGenerations.costUsd}), 0)` })
       .from(aiGenerations)
-      .where(and(eq(aiGenerations.kind, SITE_ASK_KIND), gte(aiGenerations.createdAt, since)));
+      .where(and(eq(aiGenerations.kind, kind), gte(aiGenerations.createdAt, since)));
     const total = Number(rows[0]?.total ?? 0);
     return Number.isFinite(total) ? total : null;
   } catch (err) {
-    logger.warn({ err }, "site-ask: spend could not be read — the bot answers with the fixed message");
+    logger.warn({ err, kind }, "ai spend could not be read — the capped feature refuses until it can be");
     return null;
   }
+}
+
+/** The site assistant's own spend, as before. */
+export function readSiteAskSpendLast24hUsd(now: Date = new Date()): Promise<number | null> {
+  return readKindSpendLast24hUsd(SITE_ASK_KIND, now);
 }
 
 /**

@@ -1,3 +1,4 @@
+import { TYPE } from '@/constants/theme';
 import React, { useState } from 'react';
 import {
   Platform, Pressable, ScrollView,
@@ -540,10 +541,10 @@ const styles = StyleSheet.create({
   topRow: { alignItems: 'center', justifyContent: 'flex-start', marginBottom: 20 },
   back: { width: 40 },
   heading: { fontSize: 26, marginBottom: 6 },
-  sub: { fontSize: 15, lineHeight: 24, marginBottom: 24 },
+  sub: { fontSize: TYPE.body, lineHeight: 24, marginBottom: 24 },
   card: { padding: 24, borderWidth: 1, marginBottom: 24, gap: 16 },
   errorBanner: { alignItems: 'center', gap: 8, padding: 12, borderWidth: 1 },
-  errorText: { flex: 1, fontSize: 15, lineHeight: 24 },
+  errorText: { flex: 1, fontSize: TYPE.body, lineHeight: 24 },
   dividerRow: { alignItems: 'center', gap: 10, marginVertical: 2 },
   dividerLine: { flex: 1, height: 1 },
   dividerText: { fontSize: 13, lineHeight: 21 },

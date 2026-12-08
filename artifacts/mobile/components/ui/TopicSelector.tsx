@@ -21,6 +21,7 @@ import {
   type KBUnit,
 } from '@/services/knowledgeBase';
 import { DEMO_MODE } from '@/services/ai/demoMode';
+import { TYPE } from '@/constants/theme';
 import {
   availableKinds, groupUnitsForPicker, scopeLabel, semestersAvailable,
   type ScopeKind, type ScopeSelection, type Semester,
@@ -478,7 +479,7 @@ function SemesterSectionHeader({ label, colors, isRTL }: {
       <Text style={{
         color: colors.mutedForeground,
         fontFamily: 'ReadexPro_600SemiBold',
-        fontSize: 12,
+        fontSize: TYPE.caption,
         textAlign: isRTL ? 'right' : 'left',
       }}>
         {label}
@@ -518,10 +519,10 @@ function DropdownItem({ label, icon, selected, onPress, accent, colors, isRTL }:
 }
 
 const s = StyleSheet.create({
-  label:      { fontSize: 13, marginBottom: 6 },
+  label:      { fontSize: TYPE.caption, marginBottom: 6 },
   inputBox:   { borderWidth: 1.5, padding: 14, marginBottom: 16 },
-  textInput:  { fontSize: 15, padding: 0, minHeight: 44 },
+  textInput:  { fontSize: TYPE.body, padding: 0, minHeight: 44 },
   pickerBtn:  { alignItems: 'center', borderWidth: 1.5, paddingHorizontal: 14, paddingVertical: 13, marginBottom: 8 },
-  pickerText: { flex: 1, fontSize: 15 },
+  pickerText: { flex: 1, fontSize: TYPE.body },
   dropdown:   { borderWidth: 1, marginBottom: 12, overflow: 'hidden' },
 });

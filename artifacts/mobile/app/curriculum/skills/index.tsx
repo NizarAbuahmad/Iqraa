@@ -6,6 +6,7 @@
  * The library shows its tile to teachers; the route is open to every role by
  * the `/curriculum` prefix, and nothing in a routine is private.
  */
+import { TYPE } from '@/constants/theme';
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -119,7 +120,7 @@ const styles = StyleSheet.create({
   chip: { paddingHorizontal: 16, minHeight: 44, justifyContent: 'center', borderRadius: 999 },
   card: { flexGrow: 1, alignItems: 'center', gap: 12, padding: 16 },
   icon: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 15 },
+  title: { fontSize: TYPE.body },
   meta: { fontSize: 13, marginTop: 2 },
   purpose: { fontSize: 13, marginTop: 4 },
   empty: { textAlign: 'center', padding: 32 },

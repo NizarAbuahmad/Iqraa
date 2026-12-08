@@ -29,10 +29,12 @@ test('the screen tells the canvas when the select tool is on, and leaves text to
 
 test('the canvas edits through the pure transform and commits one history step', () => {
   assert.match(pen, /from '@\/services\/boardTransform'/);
+  assert.match(pen, /from '@\/services\/boardInk'/);
   assert.match(pen, /clampMove\(/);
   assert.match(pen, /resizeBox\(/);
-  // One onChange per edit, from release, and only when the list did not change under the gesture.
-  assert.match(pen, /current === base\.current && current\[at\] === edit\.stroke/);
+  // One commit per edit, from release, and only when neither list changed under the gesture.
+  assert.match(pen, /curStrokes === base\.current/);
+  assert.match(pen, /curTexts === baseTexts\.current/);
 });
 
 test('the label exists in Arabic and English', () => {

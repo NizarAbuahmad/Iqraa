@@ -1,3 +1,4 @@
+import { TYPE } from '@/constants/theme';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextStyle } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -278,7 +279,7 @@ const styles = StyleSheet.create({
   headerSub: { color: '#fff', opacity: 0.9, fontSize: 14, fontFamily: 'Almarai_400Regular' },
   section: { fontSize: 16, fontFamily: 'ReadexPro_600SemiBold' },
   card: { borderWidth: 1, borderRadius: 12, padding: 14, gap: 6 },
-  cardTitle: { fontSize: 15, fontFamily: 'ReadexPro_500Medium' },
+  cardTitle: { fontSize: TYPE.body, fontFamily: 'ReadexPro_500Medium' },
   meta: { fontSize: 13, fontFamily: 'Almarai_400Regular' },
   barTrack: { height: 6, borderRadius: 3, overflow: 'hidden' },
   barFill: { height: 6, borderRadius: 3 },

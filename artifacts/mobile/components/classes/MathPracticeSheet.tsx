@@ -156,7 +156,7 @@ export function MathPracticeSheet({
                 <Text numberOfLines={2} style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, textAlign: align }}>
                   {lessonTitle(r.lessonId)}
                 </Text>
-                <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.micro, textAlign: align }}>
+                <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.dense, textAlign: align }}>
                   {digits(t('hwGameAttempts', r.attempts))}
                 </Text>
               </View>

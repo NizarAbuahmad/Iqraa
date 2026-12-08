@@ -5,6 +5,7 @@
  * change: `/curriculum` is already on the non-teacher allowlist and matches by
  * prefix (pinned in routeGating.test.ts). Tapping an item opens present mode.
  */
+import { TYPE } from '@/constants/theme';
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -221,7 +222,7 @@ const styles = StyleSheet.create({
     padding: 14,
   },
   icon: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  rowTitle: { fontSize: 15 },
+  rowTitle: { fontSize: TYPE.body },
   rowMeta: { fontSize: 12, marginTop: 2 },
   empty: { textAlign: 'center', padding: 32 },
 });

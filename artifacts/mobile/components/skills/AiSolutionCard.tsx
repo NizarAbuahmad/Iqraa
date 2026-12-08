@@ -3,6 +3,7 @@
  * steps, labelled honestly as Iqrra's practice text. Once the answer is shown,
  * the wrong step is marked and the fix sits under it. Never shows «تم التحقق».
  */
+import { TYPE } from '@/constants/theme';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -19,7 +20,7 @@ export function AiSolutionCard({ solution, revealed }: { solution: AiSolution; r
   const steps = ar ? solution.stepsAr : solution.stepsEn;
   const row = { flexDirection: isRTL ? 'row-reverse' : 'row' } as const;
   const align = isRTL ? ('right' as const) : ('left' as const);
-  const body = { fontSize: 17, color: colors.foreground, fontFamily: 'Almarai_400Regular', textAlign: align } as const;
+  const body = { fontSize: TYPE.bodyLg, color: colors.foreground, fontFamily: 'Almarai_400Regular', textAlign: align } as const;
 
   return (
     <View style={[styles.box, { borderColor: colors.border, backgroundColor: colors.muted }]}>
@@ -61,7 +62,7 @@ const styles = StyleSheet.create({
   box: { borderWidth: 1, borderRadius: 16, padding: 16, gap: 8 },
   label: { alignItems: 'center', gap: 8 },
   step: { alignItems: 'flex-start', gap: 8, padding: 8, borderRadius: 8, borderWidth: 2, borderColor: 'transparent' },
-  num: { fontSize: 15, minWidth: 24, textAlign: 'center' },
+  num: { fontSize: TYPE.body, minWidth: 24, textAlign: 'center' },
   note: { alignItems: 'center', gap: 8, paddingHorizontal: 8 },
   fix: { alignItems: 'flex-start', gap: 8, paddingHorizontal: 8, paddingTop: 4 },
 });
