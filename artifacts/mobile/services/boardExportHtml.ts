@@ -18,6 +18,7 @@
  */
 import type { BoardSolution } from '@workspace/math-verify';
 import { parseBoard, type BoardFilePage, type BoardFileText } from './boardFile.ts';
+import { ltrNumberLine } from './mathCalc.ts';
 import { DECK_ACCENT, DECK_BORDER, DECK_MUTED, DECK_TEXT } from './deckTheme.ts';
 import { isolateForeignRuns, mathLineToUnicode } from './mathRender.ts';
 import { scaleInkPoints } from './penInk.ts';
@@ -79,7 +80,8 @@ function textsSVG(texts: readonly BoardFileText[]): string {
         .split('\n')
         .map((lineText, i) => {
           if (lineText.trim() === '') return '';
-          const shown = t.rtl ? isolateForeignRuns(lineText) : lineText;
+          // A left-to-right line of Arabic-Indic digits and signs («(-٢، ٠)») is laid out backwards unless forced (`ltrNumberLine`).
+          const shown = t.rtl ? isolateForeignRuns(lineText) : ltrNumberLine(lineText);
           const y = t.y + t.size * (1 + i * TEXT_LINE_HEIGHT);
           return `<text x="${num(t.x)}" y="${num(y)}" font-size="${num(t.size)}" fill="${t.color}" direction="${t.rtl ? 'rtl' : 'ltr'}" text-anchor="start" xml:space="preserve">${escapeHtml(shown)}</text>`;
         })
