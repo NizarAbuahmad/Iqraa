@@ -17,7 +17,7 @@ import { studentVisual } from '../../../api-server/src/modules/assessment/questi
 
 import { buildQuizHTML, buildQuizSlidesHTML, buildWorksheetHTML, buildWorksheetSlidesHTML, planQuestionSlides, questionVisualHTML } from '../exportHtml.ts';
 import { formatQuizText, formatWorksheetText } from '../exportText.ts';
-import { buildDeckFromQuiz, buildDeckFromWorksheet } from '../classDeck.ts';
+import { buildDeckFromQuiz, buildDeckFromWorksheet, buildGameDeckFromQuiz } from '../classDeck.ts';
 import { visualAltLine } from '../visualAlt.ts';
 import { worksheetSendPayload } from '../worksheetAssignment.ts';
 import { applyWorksheetAnswerEdit, applyWorksheetOptionEdit, applyWorksheetQuestionEdit } from '../worksheetEdits.ts';
@@ -29,12 +29,14 @@ const STEM_AR = 'في الشكل المجاور، جد قيمة س.';
 const STEM_EN = 'In the figure, find the value of x.';
 const OPTIONS = ['أ) 4', 'ب) 7', 'ج) 12', 'د) 20'];
 
-/** name, raw figure, the unknown's value (null when it has none) */
-const FIXTURES: { name: string; raw: unknown; unknown: number | null }[] = [
-  { name: 'rectangle', raw: RECT, unknown: null },
-  { name: 'triangle', raw: TRI, unknown: 6 },
-  { name: 'right-triangle', raw: RT, unknown: 10 },
-  { name: 'circle', raw: CIRCLE, unknown: null },
+/** name, raw figure, the GIVEN lengths it prints, the unknown's value (null when it has none) */
+const RECT_UNKNOWN_H = { kind: 'shape', shape: 'rectangle', unit: 'cm', w: { value: 8, show: 'given' }, h: { value: 5, show: 'unknown', letter: 'x' } };
+const FIXTURES: { name: string; raw: unknown; given: number[]; unknown: number | null }[] = [
+  { name: 'rectangle', raw: RECT, given: [8, 5], unknown: null },
+  { name: 'rectangle, height unknown', raw: RECT_UNKNOWN_H, given: [8], unknown: 5 },
+  { name: 'triangle', raw: TRI, given: [10], unknown: 6 },
+  { name: 'right-triangle', raw: RT, given: [6, 8], unknown: 10 },
+  { name: 'circle', raw: CIRCLE, given: [7], unknown: null },
 ];
 const figureOf = (raw: unknown): Figure => resolveFigure(raw)!;
 
@@ -66,6 +68,7 @@ const drawings = (html: string): string[] => [...html.matchAll(/<div class="q-vi
 const svgTexts = (html: string): string[] => drawings(html).flatMap(d => [...d.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(t => t[1]!.replace(BIDI, '')));
 const ariaLabels = (html: string): string[] => drawings(html).map(d => (d.match(/<svg[^>]*aria-label="([^"]*)"/) ?? [])[1]!);
 const numbersIn = (s: string): string[] => s.match(/[0-9٠-٩]+/g) ?? [];
+const toArabicDigits = (n: number) => String(n).replace(/[0-9]/g, d => String.fromCharCode(0x0660 + Number(d)));
 const toLatin = (s: string) => s.replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660));
 
 describe('every shape fixture prints on a worksheet and a quiz', () => {
@@ -91,10 +94,15 @@ describe('every shape fixture prints on a worksheet and a quiz', () => {
               assert.match(all, /سم/, `${kind}: Arabic unit`);
               assert.ok(!/[0-9]/.test(all), `${kind}: no Latin digit in the Arabic svg text: ${all}`);
               assert.ok(!/\bcm\b|\bm\b/.test(all) && !/[xX]/.test(all), `${kind}: no Latin unit or x`);
-              if (numbersIn(all).length) assert.match(all, /[٠-٩]/);
+              // Exactly the given lengths, in Arabic-Indic digits: the unknown's value is not among them.
+              assert.deepEqual(numbersIn(all).map(toLatin).sort(), fx.given.map(String).sort(), `${kind}: printed numbers: ${all}`);
+              for (const g of fx.given) assert.ok(texts.some(t => t.includes(`${toArabicDigits(g)} سم`)), `${kind}: ${g} as «${toArabicDigits(g)} سم»: ${all}`);
             } else {
               assert.match(all, /\bm\b|\bcm\b/, `${kind}: Latin unit`);
               assert.ok(!/[٠-٩]/.test(all) && !/[؀-ۿ]/.test(all), `${kind}: no Arabic in the English svg text: ${all}`);
+              // Exactly the given lengths, in Latin digits.
+              assert.deepEqual(numbersIn(all).sort(), fx.given.map(String).sort(), `${kind}: printed numbers: ${all}`);
+              for (const g of fx.given) assert.ok(texts.some(t => t.includes(`${g} cm`)), `${kind}: ${g} as «${g} cm»: ${all}`);
             }
             if (fx.unknown !== null) {
               // The unknown prints as a letter and its value appears in no text node and not in the alt text.
@@ -125,6 +133,7 @@ describe('every shape fixture prints on a worksheet and a quiz', () => {
     for (const isAr of [true, false]) {
       const texts = svgTexts(questionVisualHTML(fig, isAr));
       assert.equal(texts.length, 1, `only the given length is printed: ${texts.join('|')}`);
+      assert.deepEqual(numbersIn(texts.join(' ')), [isAr ? '٨' : '8'], 'the given length is printed, in the paper\'s digits');
       assert.ok(!numbersIn(texts.join(' ')).map(toLatin).includes('5'));
     }
   });
@@ -142,15 +151,17 @@ describe('the text export names a shape in words and never states the unknown', 
         const fig = figureOf(fx.raw);
         const alt = figureAltText(fig, isAr ? 'ar' : 'en');
         assert.equal(visualAltLine(fig, isAr), `[${isAr ? 'رسم' : 'Drawing'}: ${alt}]`);
-        const ws = formatWorksheetText(worksheet(fig, isAr), 'ورقة', meta, isAr, false);
-        const qz = formatQuizText(quiz(fig, isAr), 'اختبار', meta, isAr, false);
+        for (const answers of [false, true]) {
+        const ws = formatWorksheetText(worksheet(fig, isAr), 'ورقة', meta, isAr, answers);
+        const qz = formatQuizText(quiz(fig, isAr), 'اختبار', meta, isAr, answers);
         for (const out of [ws, qz]) {
-          assert.equal(count(out, alt), 1);
+          assert.equal(count(out, alt), 1, `answers ${answers ? 'on' : 'off'}`);
           const lines = out.split('\n');
           const stemAt = lines.findIndex(l => l.includes(isAr ? STEM_AR : STEM_EN));
           const altAt = lines.findIndex(l => l.includes(alt));
           assert.equal(altAt, stemAt + 1, 'the alt line sits directly under the stem');
           if (fx.unknown !== null) assert.ok(!numbersIn(lines[altAt]!).map(toLatin).includes(String(fx.unknown)), lines[altAt]);
+        }
         }
       });
     }
@@ -180,6 +191,14 @@ describe('the class decks carry the alt line on the question slide', () => {
       const line = `${STEM_AR}\n[رسم: ${figureAltText(fig, 'ar')}]`;
       assert.equal(slideOf(buildDeckFromQuiz(quiz(fig), 'درس', true)).content, line);
       assert.equal(slideOf(buildDeckFromWorksheet(worksheet(fig), 'درس', true)).content, line);
+      // A deck always holds its key (the correct option, revealed by the presenter): the content line is the same with it present.
+      const fromQuiz = slideOf(buildDeckFromQuiz(quiz(fig), 'درس', true));
+      assert.equal(fromQuiz.content, line);
+      assert.ok(!(fromQuiz.content ?? '').includes('ب) 7'), 'the key is not in the content line');
+      const game = buildGameDeckFromQuiz(quiz(fig), 'درس', true, { teamCount: 2 });
+      assert.ok(game.slides.some(s => (s.content ?? '').includes(line)), 'the game deck carries it too');
+      const gameEn = buildGameDeckFromQuiz(quiz(fig, false), 'Lesson', false, { teamCount: 2 });
+      assert.ok(gameEn.slides.some(s => (s.content ?? '').includes(`[Drawing: ${figureAltText(fig, 'en')}]`)));
       const en = slideOf(buildDeckFromQuiz(quiz(fig, false), 'Lesson', false)).content!;
       assert.equal(en, `${STEM_EN}\n[Drawing: ${figureAltText(fig, 'en')}]`);
       if (fx.unknown !== null) assert.ok(!numbersIn(en.split('\n')[1]!).map(toLatin).includes(String(fx.unknown)));
@@ -188,6 +207,8 @@ describe('the class decks carry the alt line on the question slide', () => {
 });
 
 describe('a corrupted shape renders nothing and never throws', () => {
+  // `QuestionVisual.tsx` imports react-native and cannot load under node, so its `questionVisualOf` is not called here:
+  // this exercises `resolveFigure`, the gate that helper wraps (`resolveFigure(body.visual)`), plus the print and text paths.
   const BAD = [
     { ...(RECT as object), w: { value: 0, show: 'given' } },
     { ...(TRI as object), height: { value: 6, show: 'unknown' } }, // unknown without a letter
