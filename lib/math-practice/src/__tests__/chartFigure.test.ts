@@ -34,13 +34,29 @@ const MARKS = /[★●○☆■□▲✓✗]/u;
 const namesIn = (stem: string, names: string[]) => names.filter(n => stem.includes(n)).sort((a, b) => stem.indexOf(a) - stem.indexOf(b));
 const wantsMost = (ar: string) => /الأكثر|أكبر عدد/.test(ar);
 
-/** The numbers a figure holds that a stem must not state, as the stem-leak test sees them. */
+/**
+ * The numbers a figure holds that a stem must not state, as the stem-leak test sees them. Every mode of the figure has a
+ * branch (slice 4b added six), and a mode with none THROWS, so a stem-leak test can never pass vacuously by seeing an
+ * empty set (the typechecker also fails an unhandled mode: `unhandled` is `never`).
+ */
 function figureNumbers(f: ChartFigure): Set<number> {
-  if (f.mode === 'bar') return new Set([...f.items.map(i => i.value), f.items.length]);
-  if (f.mode === 'picto') return new Set([...f.items.map(i => i.n), ...f.items.map(i => i.n * f.each), f.items.length]);
-  if (f.mode === 'dot') return new Set([...f.counts, f.counts.length, ...f.counts.flatMap((c, i) => (c > 0 ? [f.from + i] : []))]);
-  if (f.mode !== 'stem-leaf') return new Set<number>(); // tally, line and double-bar have no template yet (slice 4b task 2+)
-  return new Set([...f.rows.flatMap(r => r.leaves.map(l => 10 * r.stem + l)), ...f.rows.flatMap(r => r.leaves), ...f.rows.map(r => r.leaves.length), f.rows.length]);
+  switch (f.mode) {
+    case 'bar': return new Set([...f.items.map(i => i.value), f.items.length]);
+    case 'picto': return new Set([...f.items.map(i => i.n), ...f.items.map(i => i.n * f.each), f.items.length]);
+    case 'dot': return new Set([...f.counts, f.counts.length, ...f.counts.flatMap((c, i) => (c > 0 ? [f.from + i] : []))]);
+    case 'stem-leaf':
+      return new Set([...f.rows.flatMap(r => r.leaves.map(l => 10 * r.stem + l)), ...f.rows.flatMap(r => r.leaves), ...f.rows.map(r => r.leaves.length), f.rows.length]);
+    case 'tally': return new Set([...f.items.map(i => i.n), sum(f.items.map(i => i.n)), f.items.length]);
+    case 'line': return new Set([...f.items.map(i => i.value), f.items.length]);
+    case 'double-bar': return new Set([...f.items.flatMap(i => [i.a, i.b, i.a + i.b, Math.abs(i.a - i.b)]), f.items.length]);
+    case 'pie': return new Set([...f.items.map(i => i.value), f.items.length, ...(f.total === undefined ? [] : [f.total])]);
+    case 'histogram': return new Set([...f.counts, f.counts.length, f.width]);
+    case 'box': return new Set([f.min, f.q1, f.median, f.q3, f.max]);
+    default: {
+      const unhandled: never = f;
+      throw new Error(`figureNumbers: no branch for ${JSON.stringify(unhandled)}`);
+    }
+  }
 }
 
 /** The answer, worked out again from the figure's own numbers and the stem (never from the generator's variables). */
@@ -429,7 +445,8 @@ describe('the hooks', () => {
   });
 
   it('a template that is not hooked never draws a chart, and a hooked kind that stays words stays words', () => {
-    const hooked = new Set(['picto_read_g1', 'picto_make_g1', 'read_data_g12', 'read_data_g34', 'dot_plot_g4', 'stem_leaf']);
+    // `read_data_tally_g2` is the same factory, hooked for its kind 11 by slice 4b (`chartFigureMore.test.ts`)
+    const hooked = new Set(['picto_read_g1', 'picto_make_g1', 'read_data_g12', 'read_data_g34', 'read_data_tally_g2', 'dot_plot_g4', 'stem_leaf']);
     for (const t of ALL) {
       if (hooked.has(t.id)) continue;
       for (let s = 0; s < 20; s++) {

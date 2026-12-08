@@ -102,31 +102,31 @@ const SUBJECTS: Subject[] = [
 ];
 
 /** Where the key is a category name: «as written in the figure», because the figure holds one set of names. */
-const AS_DRAWN = ' (answer as written in the figure)';
+export const AS_DRAWN = ' (answer as written in the figure)';
 /** An English name with its drawn label. */
-const label = (n: [string, string]) => `${n[1]} («${n[0]}»)`;
+export const label = (n: [string, string]) => `${n[1]} («${n[0]}»)`;
 
 // ─── small helpers ───────────────────────────────────────────────────────────
 
-const shuffle = <X,>(rng: Rng, xs: readonly X[]): X[] => {
+export const shuffle = <X,>(rng: Rng, xs: readonly X[]): X[] => {
   const out = [...xs];
   for (let i = out.length - 1; i > 0; i--) { const j = int(rng, 0, i); [out[i], out[j]] = [out[j]!, out[i]!]; }
   return out;
 };
 /** `k` distinct integers from `lo..hi`, in random order. */
-const distinct = (rng: Rng, k: number, lo: number, hi: number): number[] =>
+export const distinct = (rng: Rng, k: number, lo: number, hi: number): number[] =>
   shuffle(rng, Array.from({ length: hi - lo + 1 }, (_, i) => lo + i)).slice(0, k);
-const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
-const ints = (ans: number, cands: number[]) => numWrongs(ans, cands.filter(Number.isInteger));
+export const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+export const ints = (ans: number, cands: number[]) => numWrongs(ans, cands.filter(Number.isInteger));
 const n1 = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
 /** Three wrong names: the figure's other categories first (those with the nearest value first), then names the context has that the figure has not. */
-function nameWrongs(key: string, nearest: string[], pool: string[]): string[] {
+export function nameWrongs(key: string, nearest: string[], pool: string[]): string[] {
   const out: string[] = [];
   for (const s of [...nearest, ...pool]) if (s !== key && !out.includes(s)) out.push(s);
   return out.slice(0, 3);
 }
 /** The other entries of `xs` in order of how near their value is to `at`'s (ties: the lower position first). */
-const byNearness = (values: number[], at: number): number[] =>
+export const byNearness = (values: number[], at: number): number[] =>
   values.map((v, i) => i).filter(i => i !== at).sort((a, b) => Math.abs(values[a]! - values[at]!) - Math.abs(values[b]! - values[at]!) || a - b);
 
 const eqOf = (family: ChartFamily, ...parts: Array<number | string | number[]>) => `chart ${family} ${parts.map(p => (Array.isArray(p) ? p.join(',') : String(p))).join(' ')}`;

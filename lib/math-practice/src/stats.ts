@@ -5,7 +5,7 @@
  * a list or a small table, so every stem is self-contained — except when the
  * caller can show a drawing (`Ctx.figures`): the Grade 1–4 picture, bar and dot
  * lessons and Grade 7's stem-and-leaf lesson then sometimes ask about a chart
- * (`chartFigure.ts`). Each hook is the first statement of its template, or, in
+ * (`chartFigure.ts`), and so does Grade 2's tally comparison (`chartFigureMore.ts`). Each hook is the first statement of its template, or, in
  * the multi-kind `readData`, comes after the kind is chosen and draws nothing
  * unless figures are on, so a draw without figures is untouched
  * (`chartGolden.test.ts`).
@@ -15,6 +15,7 @@
  */
 import { gcd, int, numWrongs, pick, sfrac, signed, tamyiz, tier, wrongsFrom, type Draft, type Rng, type Topic } from './topicKit.ts';
 import { CHART_FIGURE_P, chartFigureDraft, readDataChartFamilies } from './chartFigure.ts';
+import { chartMoreDraft, readDataMoreFamilies } from './chartFigureMore.ts';
 
 type D = 'easy' | 'medium' | 'hard';
 type Gen = (c: { rng: Rng; diff: D; grade: number; figures?: boolean }) => Draft;
@@ -510,6 +511,10 @@ const readData = (id: string, match: RegExp, grades: [number, number], pool?: nu
   // `figures &&` short-circuits first, so a draw without figures consumes exactly the random numbers it always did.
   const fams = figures ? readDataChartFamilies(grade, q) : [];
   if (fams.length > 0 && rng() < CHART_FIGURE_P) return chartFigureDraft(rng, diff, pick(rng, fams), { grade });
+  // Slice 4b: the Grade 2 tally comparison (kind 11) may become a drawing of the tally. The two lookups name disjoint
+  // kinds, so at most one of them is ever non-empty and a draw without figures still consumes nothing here.
+  const tally = figures ? readDataMoreFamilies(grade, q) : [];
+  if (tally.length > 0 && rng() < CHART_FIGURE_P) return chartMoreDraft(rng, diff, pick(rng, tally), { grade });
   if (q === 10) { // organise into a tally: how many full bundles of five a count takes
     let v = 0;
     do v = int(rng, 7, 24); while (v % 5 === 0);
