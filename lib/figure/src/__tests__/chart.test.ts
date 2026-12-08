@@ -544,6 +544,25 @@ describe('chartAnswerAgrees: dot plots and stem-and-leaf plots', () => {
     assert.equal(chartAnswerAgrees(figs[0]!, ' 9 '), true);
     assert.equal(chartAnswerAgrees(figs[0]!, '+4'), true);
   });
+  it('a fraction, a percent, a hex or an exponent spelling is a number the reader cannot read, so it never agrees (fail closed), whatever the chart', () => {
+    // 6 / 10 / 4 on a bar: «13/2», «7/2» «3 1/2» are 6.5 / 3.5, «0x6» is 6, «1e1» is 10, «7%» is 7 - none is read, none keeps the drawing.
+    const f = fig({ kind: 'chart', mode: 'bar', step: 2, items: [{ name: 'أ', value: 6 }, { name: 'ب', value: 10 }, { name: 'ج', value: 4 }] });
+    const g = fig({ kind: 'chart', mode: 'stem-leaf', rows: [{ stem: 1, leaves: [0, 5] }, { stem: 2, leaves: [3, 7] }] }); // 10 15 23 27: the median is 19
+    for (const a of ['13/2', '7/2', '3 1/2', '7%', '0x6', '1e1', '37/2', '35/2', '٣٧/٢', '٧٪', '7 %', '0X6', '1E1', '1e+1', '-1e1', '6/1', '+6/1']) {
+      for (const c of [f, g]) {
+        assert.equal(chartAnswerAgrees(c, a), false, a);
+        assert.equal(chartAnswerAgrees(c, `x = ${a}`), false, `x = ${a}`);
+      }
+    }
+    // a plain decimal, in either script, is read as before
+    assert.equal(chartAnswerAgrees(f, '6'), true);
+    assert.equal(chartAnswerAgrees(f, '٦'), true);
+    assert.equal(chartAnswerAgrees(fig(STEM_AGES), '٢٣٫٥'), true);
+    assert.equal(chartAnswerAgrees(fig(STEM_AGES), '23.5'), true);
+    // and a word is still not judged
+    assert.equal(chartAnswerAgrees(f, 'six'), true);
+    assert.equal(chartAnswerAgrees(f, 'a/b'), true);
+  });
   it('a key with letters or words stays unjudged exactly as before, even when it contains digits and separators', () => {
     for (const f of [BAR_FRUIT, PICTO_PETS, DOT_QUIZ, STEM_AGES]) {
       for (const a of ['x = 4 or 5', '12 apples', 'الإجابة سبعة', '4, 5 apples', 'a = 99 = 5', '٣ و٤', '4 و 5', '≈ 4', '4 cm', '23.5 cm', 'x = y = 999', '= = 4', '', '   ', '.', ',', '٫', '+', '-']) {

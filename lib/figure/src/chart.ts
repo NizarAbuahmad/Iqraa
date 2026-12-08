@@ -262,8 +262,14 @@ function stemDetermined(f: StemChart): Set<number> {
 }
 
 const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
-/** A key made only of digits, separators (`. , ٫ ، ٬`), signs, degree marks and whitespace: it IS a number, or it is a mess, never words. */
-const NUMERIC_ONLY = /^[0-9.,٫،٬+\-−–\s°]*$/;
+/**
+ * A key made only of digits, separators (`. , ٫ ، ٬`), signs, degree marks, whitespace, a slash and a percent sign: it IS a number, or
+ * it is a mess, never words. A fraction («13/2», «3 1/2») and a percent («7%», «٧٪») are in it on purpose and read as `NaN`
+ * (see `readNumber`): they are not read, and a key that is not read must not keep the drawing.
+ */
+const NUMERIC_ONLY = /^[0-9.,٫،٬+\-−–\s°\/%٪]*$/;
+/** «0x6», «1e1», «-1E+1»: spellings a programmer reads as a number and a teacher never writes as an answer. Never read, never agree. */
+const HEX_OR_EXPONENT = /^[+\-−–]?\s*(?:0[xX][0-9a-fA-F]+|\d+(?:\.\d*)?[eE][+\-−–]?\d+)$/;
 const DECIMAL = /^\+?(\d*)(?:([.,٫])(\d*))?$/;
 /**
  * The number a key is, `null` when it is words (not judged), and `NaN` when it is made of numbers but cannot be read as ONE
@@ -277,11 +283,14 @@ const DECIMAL = /^\+?(\d*)(?:([.,٫])(\d*))?$/;
  *  - the Arabic comma «،» and the Arabic thousands separator «٬» (list and grouping marks, never decimals);
  *  - a comma followed by exactly three digits («1,000», «1,500», «12,345»): a thousands spelling, and nothing a chart
  *    determines is that large;
- *  - two separators («12,5,3», «1.2.3»), any minus sign (a count, a value or a difference is never negative) and a lone sign.
+ *  - two separators («12,5,3», «1.2.3»), any minus sign (a count, a value or a difference is never negative) and a lone sign;
+ *  - a fraction or a percent («13/2», «3 1/2», «7%»): no fraction is read, so none can be judged, and one is never kept on trust;
+ *  - a hexadecimal or exponent spelling («0x6», «1e1»).
  * A key with any letter, word or other symbol («12 apples», «الإجابة سبعة», «≈ 4», «x = 4 or 5») is still not judged.
  */
 function readNumber(t: string): number | null {
   const latin = t.replace(/[٠-٩]/g, d => String(ARABIC_DIGITS.indexOf(d)));
+  if (HEX_OR_EXPONENT.test(latin.trim())) return NaN;
   if (!NUMERIC_ONLY.test(latin) || !/\d/.test(latin)) return numberIn(t);
   const s = latin.replace(/°/g, '').trim();
   if (/\s/.test(s)) return NaN;
