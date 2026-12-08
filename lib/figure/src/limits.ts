@@ -89,4 +89,22 @@ export const FIGURE_LIMITS = {
   chartDbarMax: 4,
   chartDbarNameMax: 8,
   chartDbarSeriesMax: 10,
+  /** Pie charts: 2-6 sectors (names of at most 10 letters), a share is a whole percent (1-99, summing to 100) or whole degrees (multiples of 5 in 5-355, summing to 360), at most one unknown, an optional printed total of 1-1000. */
+  chartPieMin: 2,
+  chartPieMax: 6,
+  chartPieNameMax: 10,
+  chartPiePercent: 100,
+  chartPieDegrees: 360,
+  chartPieDegreeStep: 5,
+  chartPieTotalMax: 1000,
+  /** Histograms: 2-8 classes starting at `from` (0-900) of `width` (1-100) and ending at or below 999; counts and the scale follow the bar chart's (0-100, `chartSteps`, at most `chartMaxIntervals - 1` steps up to the tallest). */
+  chartHistMin: 2,
+  chartHistMax: 8,
+  chartHistFromMax: 900,
+  chartHistWidthMax: 100,
+  chartHistEnd: 1000,
+  /** Box plots: an axis of integers 0-200 labelled at every tick (1, 2, 5 or 10), at most 12 intervals; the five marks are multiples of the tick. */
+  chartBoxAxisMax: 200,
+  chartBoxTicks: [1, 2, 5, 10],
+  chartBoxMaxIntervals: 12,
 } as const;

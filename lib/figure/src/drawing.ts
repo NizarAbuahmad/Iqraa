@@ -32,6 +32,19 @@ export function mathText(s: string, lang: 'ar' | 'en'): string {
   return /[ء-ي]/.test(t) ? `\u2067${t}\u2069` : `\u2066${t}\u2069`;
 }
 
+/**
+ * A range of two whole numbers, «a–b» (a histogram's class label). In English it is the plain text. In Arabic it is NOT `mathText`:
+ * Arabic-Indic digits are bidi type AN, so «٣٠–٣٩» inside a left-to-right ISOLATE (what `mathText` writes) is laid out as «٣٩–٣٠», the
+ * upper bound first (the operator between two AN runs takes the right-to-left direction; CLAUDE.md, *Arabic-Indic digits next to
+ * operators*). A left-to-right OVERRIDE (U+202D … U+202C) puts every character in order, and is safe here because the run holds only
+ * digits and the dash, never an Arabic letter (an override would reverse letters). One text, no second prim. `lo == hi` is one number.
+ */
+export function rangeText(lo: number, hi: number, lang: 'ar' | 'en'): string {
+  const one = (v: number) => (lang === 'ar' ? String(v).replace(/[0-9]/g, d => ARABIC_DIGITS[Number(d)]!) : String(v));
+  if (lo === hi) return mathText(String(lo), lang);
+  return lang === 'ar' ? `\u202D${one(lo)}\u2013${one(hi)}\u202C` : `${lo}\u2013${hi}`;
+}
+
 const rad = (d: number) => (d * Math.PI) / 180;
 const f1 = (v: number) => Math.round(v * 10) / 10;
 const widthOf = (s: string) => Math.max(10, s.replace(/[\u2066\u2067\u2069]/g, '').length * 8 + 4);

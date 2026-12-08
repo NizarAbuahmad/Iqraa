@@ -89,6 +89,7 @@ const CHART_SYMBOL = { star: { ar: 'نجمة', en: 'star' }, circle: { ar: 'دا
  * scale is its step and a picture graph's key is what one symbol stands for, a dot plot's is its axis range and a
  * stem-and-leaf plot's the number of stems, and nothing else carries a digit. A tally chart has no scale and so no digit at
  * all; a line graph states its step like a bar chart and a double bar graph its step and its legend (the two series names).
+ * A pie carries no digit either (its names and which sector is unknown), a histogram its span and step, a box plot its tick.
  * The cost is that a reader who cannot see the figure needs the question read aloud.
  */
 function chartAlt(f: ChartFigure, lang: 'ar' | 'en'): string {
@@ -97,7 +98,23 @@ function chartAlt(f: ChartFigure, lang: 'ar' | 'en'): string {
   // does; neither says a dot count, a leaf, or a datum.
   if (f.mode === 'dot') return ar ? `مخطط نقاط على خط أعداد من ${num(f.from, lang)} إلى ${num(f.to, lang)}` : `Dot plot on a number line from ${f.from} to ${f.to}`;
   if (f.mode === 'stem-leaf') return ar ? `مخطط الساق والورقة؛ عدد السيقان ${num(f.rows.length, lang)}` : `Stem-and-leaf plot; the number of stems is ${f.rows.length}`;
+  // A histogram states the span of its classes (from the first lower bound to the last upper one) and its vertical scale, never a count,
+  // the number of classes or their width; a box plot states only how its axis is marked, never its ends (an end can be a mark).
+  if (f.mode === 'histogram') {
+    const last = f.from + f.counts.length * f.width - 1;
+    return ar
+      ? `مدرج تكراري للفئات من ${num(f.from, lang)} إلى ${num(last, lang)}. تدريج المحور الرأسي ${num(f.step, lang)}`
+      : `Histogram of the classes from ${f.from} to ${last}. The vertical scale goes up in steps of ${f.step}`;
+  }
+  if (f.mode === 'box') return ar ? `مخطط الصندوق والعارضتين على محور تدريجه ${num(f.tick, lang)}` : `Box-and-whisker plot on an axis marked in steps of ${f.tick}`;
   const names = f.items.map(i => i.name).join(ar ? '، ' : ', ');
+  // A pie names its sectors and which one is unknown; it states no share, no total and no count (a share is the answer to «what is it?»).
+  if (f.mode === 'pie') {
+    const unknown = f.unknown === undefined ? null : f.items[f.unknown]?.name;
+    const head = ar ? `مخطط دائري للقطاعات: ${names}` : `Pie chart of the sectors: ${names}`;
+    if (!unknown) return head;
+    return ar ? `${head}. القطاع المجهول: ${unknown}` : `${head}. The unknown sector is ${unknown}`;
+  }
   if (f.mode === 'tally') return ar ? `تمثيل بجدول الإشارات للفئات: ${names}` : `Tally chart of the categories: ${names}`;
   if (f.mode === 'line') return ar ? `تمثيل بالخطوط للفئات: ${names}. تدريج الخط ${num(f.step, lang)}` : `Line graph of the categories: ${names}. The scale goes up in steps of ${num(f.step, lang)}`;
   if (f.mode === 'double-bar') {

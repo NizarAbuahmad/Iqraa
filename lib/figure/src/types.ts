@@ -115,7 +115,13 @@ export type ChartFigure =
   /** 3-6 points (names <= 8) joined by a line, left to right in item order; values integers 0-100, each a multiple of `step`, max / step <= 9, not all equal. Prints the scale and no value on a point. */
   | { kind: 'chart'; mode: 'line'; step: number; items: { name: ChartName; value: number }[] }
   /** 2-4 categories (names <= 8) of two columns each, drawn in the order `series[0]` then `series[1]` (a legend; the second series is hatched); a, b integers 0-100, multiples of `step`, max / step <= 9, not all zero, not equal in every category. Prints the scale and no value on a column. */
-  | { kind: 'chart'; mode: 'double-bar'; step: number; series: [ChartName, ChartName]; items: { name: ChartName; a: number; b: number }[] };
+  | { kind: 'chart'; mode: 'double-bar'; step: number; series: [ChartName, ChartName]; items: { name: ChartName; a: number; b: number }[] }
+  /** 2-6 sectors (names <= 10), drawn from 12 o'clock clockwise, each to scale. `percent`: integers 1-99 summing to 100; `degree`: multiples of 5 in 5-355 summing to 360. Every sector prints its share EXCEPT `unknown` (an index, at most one), which prints «؟» (its value stays here, printed nowhere). `total` (an integer 1-1000) is a printed caption «المجموع: N», a given. */
+  | { kind: 'chart'; mode: 'pie'; unit: 'percent' | 'degree'; items: { name: ChartName; value: number }[]; unknown?: number; total?: number }
+  /** 2-8 classes, class i is [from + i * width, from + (i + 1) * width - 1], bars touching; `from` 0-900, `width` 1-100, `from + classes * width <= 1000`; counts integers 0-100, multiples of `step`, max / step <= 9, not all zero. Prints the scale and the class labels and no count on a bar. */
+  | { kind: 'chart'; mode: 'histogram'; step: number; from: number; width: number; counts: number[] }
+  /** A box-and-whisker plot on an axis `from`..`to` (integers 0-200, `to` > `from`) with a label at every `tick` (1, 2, 5 or 10; at most 12 intervals); min <= q1 <= median <= q3 <= max integers inside the axis, each a multiple of `tick`, min < max. Prints the axis and no value on the five marks. */
+  | { kind: 'chart'; mode: 'box'; from: number; to: number; tick: number; min: number; q1: number; median: number; q3: number; max: number };
 
 /** Open on purpose: `resolveFigure` returns null for a kind this build does not know. */
 export type Figure = CoordinateFigure | AnglesFigure | ShapeFigure | NumberLineFigure | CountersFigure | ChartFigure;

@@ -8,7 +8,9 @@
  * name is letters and single spaces only (no digit, operator or punctuation) and is distinct within its chart.
  *
  * A chart has no unknown (every question reads, compares or computes from it), so it has no leak guard:
- * `chartLeaksAnswer` is always false. Nothing printed is a datum.
+ * `chartLeaksAnswer` is false. Nothing printed is a datum. THE ONE EXCEPTION is the pie: the textbook's pie prints the share
+ * on every sector (a pie with no labels cannot be read to a number), so every sector but at most one carries its share, and a
+ * key equal to a printed share is read off the page: `chartLeaksAnswer` is true for it and the caller drops the drawing.
  *
  * `dot` and `stem-leaf` are the two charts where the DATA is the drawing (dots over their values, leaves beside their
  * stems), so the key of a question about them is by definition read off it; what they print is the axis, or the stems and
@@ -17,7 +19,10 @@
  * `tally`, `line` and `double-bar` follow the same rule: a tally chart prints no number at all (the strokes are the count),
  * a line graph and a double bar graph print their scale and never a value on a point or a column.
  *
- * Modes: `bar`, `picto`, `dot`, `stem-leaf`, `tally`, `line` and `double-bar`; any other mode is refused by `resolveChart`
+ * `pie`, `histogram` and `box` follow the same rule apart from the pie's shares: a histogram prints its scale and its class
+ * labels (never a count on a bar), a box plot its axis (never a value on the five marks: a mark is read against the axis).
+ *
+ * Modes: `bar`, `picto`, `dot`, `stem-leaf`, `tally`, `line`, `double-bar`, `pie`, `histogram` and `box`; any other mode is refused by `resolveChart`
  * and judged false by `chartAnswerAgrees`: fail closed, never half-handled. Both functions switch on `mode`, so a new mode
  * is one new branch in each.
  */
@@ -33,6 +38,9 @@ type StemChart = Extract<ChartFigure, { mode: 'stem-leaf' }>;
 type TallyChart = Extract<ChartFigure, { mode: 'tally' }>;
 type LineChart = Extract<ChartFigure, { mode: 'line' }>;
 type DbarChart = Extract<ChartFigure, { mode: 'double-bar' }>;
+type PieChart = Extract<ChartFigure, { mode: 'pie' }>;
+type HistChart = Extract<ChartFigure, { mode: 'histogram' }>;
+type BoxChart = Extract<ChartFigure, { mode: 'box' }>;
 
 const BAR_KEYS = new Set(['kind', 'mode', 'step', 'items']);
 const BAR_ITEM_KEYS = new Set(['name', 'value']);
@@ -45,6 +53,9 @@ const TALLY_KEYS = new Set(['kind', 'mode', 'items']);
 const LINE_KEYS = BAR_KEYS;
 const DBAR_KEYS = new Set(['kind', 'mode', 'step', 'series', 'items']);
 const DBAR_ITEM_KEYS = new Set(['name', 'a', 'b']);
+const PIE_KEYS = new Set(['kind', 'mode', 'unit', 'items', 'unknown', 'total']);
+const HIST_KEYS = new Set(['kind', 'mode', 'step', 'from', 'width', 'counts']);
+const BOX_KEYS = new Set(['kind', 'mode', 'from', 'to', 'tick', 'min', 'q1', 'median', 'q3', 'max']);
 
 // `-0` is refused: it compares equal to 0 but is not `Object.is`-equal, so a figure holding it would not survive a JSON round trip unchanged.
 const isInt = (v: unknown): v is number => isNum(v) && Number.isInteger(v) && !Object.is(v, -0);
@@ -232,6 +243,76 @@ function resolveDbar(raw: Rec): DbarChart | null {
   return { kind: 'chart', mode: 'double-bar', step, series: [first, second], items };
 }
 
+function resolvePie(raw: Rec): PieChart | null {
+  if (!onlyKeys(raw, PIE_KEYS)) return null;
+  const unit = raw['unit'];
+  if (unit !== 'percent' && unit !== 'degree') return null;
+  const list = readItems(raw['items'], L.chartPieMin, L.chartPieMax, L.chartPieNameMax, BAR_ITEM_KEYS);
+  if (!list) return null;
+  const whole = unit === 'percent' ? L.chartPiePercent : L.chartPieDegrees;
+  const grain = unit === 'percent' ? 1 : L.chartPieDegreeStep;
+  const items: PieChart['items'] = [];
+  let sum = 0;
+  for (const it of list) {
+    const value = it['value'];
+    // A sector is at least one grain and leaves room for the others; a share is a whole percent or a multiple of 5 degrees.
+    if (!isInt(value) || value < grain || value >= whole || value % grain !== 0) return null;
+    sum += value;
+    items.push({ name: it['name'] as ChartName, value });
+  }
+  if (sum !== whole) return null;
+  // At most one sector's label is «؟», named by its index (an array or a second key is not one index). An absent key and
+  // `undefined` are the same thing; anything else that is not an index is refused.
+  const unknown = raw['unknown'];
+  const total = raw['total'];
+  if (unknown !== undefined && (!isInt(unknown) || unknown >= items.length)) return null;
+  if (unknown !== undefined && unknown < 0) return null;
+  if (total !== undefined && (!isInt(total) || total < 1 || total > L.chartPieTotalMax)) return null;
+  return { kind: 'chart', mode: 'pie', unit, items, ...(unknown !== undefined ? { unknown: unknown as number } : {}), ...(total !== undefined ? { total: total as number } : {}) };
+}
+
+function resolveHist(raw: Rec): HistChart | null {
+  if (!onlyKeys(raw, HIST_KEYS)) return null;
+  const step = readStep(raw['step']);
+  if (step === null) return null;
+  const from = raw['from'];
+  const width = raw['width'];
+  if (!isInt(from) || from < 0 || from > L.chartHistFromMax || !isInt(width) || width < 1 || width > L.chartHistWidthMax) return null;
+  const list = raw['counts'];
+  if (!Array.isArray(list) || list.length < L.chartHistMin || list.length > L.chartHistMax) return null;
+  if (from + list.length * width > L.chartHistEnd) return null;
+  const counts: number[] = [];
+  let top = 0;
+  for (const v of list) {
+    if (!isStepped(v, step)) return null;
+    top = Math.max(top, v);
+    counts.push(v);
+  }
+  if (top === 0 || !scaleFits(top, step)) return null;
+  return { kind: 'chart', mode: 'histogram', step, from, width, counts };
+}
+
+function resolveBox(raw: Rec): BoxChart | null {
+  if (!onlyKeys(raw, BOX_KEYS)) return null;
+  const tick = raw['tick'];
+  if (!isInt(tick) || !oneOf(L.chartBoxTicks, tick)) return null;
+  const from = raw['from'];
+  const to = raw['to'];
+  if (!isInt(from) || !isInt(to) || from < 0 || to > L.chartBoxAxisMax || to <= from) return null;
+  // The ticks are the labelled multiples of `tick` from `from` to `to`, so both ends are on one and the axis has a whole number of them.
+  if (from % tick !== 0 || to % tick !== 0 || (to - from) / tick > L.chartBoxMaxIntervals) return null;
+  const marks: number[] = [];
+  for (const k of ['min', 'q1', 'median', 'q3', 'max']) {
+    const v = raw[k];
+    // On the axis and on a tick: a mark is read against the axis, so it must have a gridline to be read against.
+    if (!isInt(v) || v < from || v > to || v % tick !== 0) return null;
+    if (marks.length > 0 && v < marks[marks.length - 1]!) return null;
+    marks.push(v);
+  }
+  if (marks[0] === marks[4]) return null;
+  return { kind: 'chart', mode: 'box', from, to, tick, min: marks[0]!, q1: marks[1]!, median: marks[2]!, q3: marks[3]!, max: marks[4]! };
+}
+
 export function resolveChart(raw: unknown): ChartFigure | null {
   if (!isRec(raw) || raw['kind'] !== 'chart') return null;
   const mode = raw['mode'];
@@ -242,6 +323,9 @@ export function resolveChart(raw: unknown): ChartFigure | null {
   if (mode === 'tally') return resolveTally(raw);
   if (mode === 'line') return resolveLine(raw);
   if (mode === 'double-bar') return resolveDbar(raw);
+  if (mode === 'pie') return resolvePie(raw);
+  if (mode === 'histogram') return resolveHist(raw);
+  if (mode === 'box') return resolveBox(raw);
   // Any other mode is not a chart this build knows.
   return null;
 }
@@ -390,6 +474,51 @@ function dbarDetermined(f: DbarChart): Set<number> {
   return ok;
 }
 
+/**
+ * A pie: the missing sector (the whole less the shares shown), the number of sectors, each printed share, the differences and sums of
+ * any two printed shares, and, when a total is printed, the count each sector stands for — only when that is a whole number
+ * (`value × total / whole`). A printed share is determined (it is on the page) and a key equal to one is a LEAK (`chartLeaksAnswer`).
+ */
+function pieShown(f: PieChart): number[] {
+  return f.items.filter((_, i) => i !== f.unknown).map(i => i.value);
+}
+function pieDetermined(f: PieChart): Set<number> {
+  const whole = f.unit === 'percent' ? L.chartPiePercent : L.chartPieDegrees;
+  const shown = pieShown(f);
+  const ok = new Set<number>(shown);
+  ok.add(f.items.length);
+  pairs(shown, ok);
+  if (f.unknown !== undefined) ok.add(whole - sums(shown));
+  if (f.total !== undefined) for (const i of f.items) if ((i.value * f.total) % whole === 0) ok.add((i.value * f.total) / whole);
+  return ok;
+}
+
+/**
+ * A histogram: each count, the total, the extremes and range of the counts, the number of classes, the class width, the running sum of
+ * counts from the first class up to class i and from class i up, and the differences and sums of any two counts. The `step` is a scale
+ * (like the picture graph's key it is printed), and a class bound is a label: neither is a quantity the data determines.
+ */
+function histDetermined(f: HistChart): Set<number> {
+  const c = f.counts;
+  const ok = new Set<number>(c);
+  const hi = Math.max(...c);
+  const lo = Math.min(...c);
+  ok.add(sums(c)).add(hi).add(lo).add(hi - lo).add(c.length).add(f.width);
+  for (let i = 0; i < c.length; i++) ok.add(sums(c.slice(0, i + 1))).add(sums(c.slice(i)));
+  pairs(c, ok);
+  return ok;
+}
+
+/** A box plot: each of the five marks, the range, the IQR, the four spreads between marks, the number of labelled ticks, and the differences and sums of any two marks. */
+function boxDetermined(f: BoxChart): Set<number> {
+  const m = [f.min, f.q1, f.median, f.q3, f.max];
+  const ok = new Set<number>(m);
+  ok.add(f.max - f.min).add(f.q3 - f.q1).add(f.median - f.min).add(f.max - f.median).add(f.q1 - f.min).add(f.max - f.q3);
+  ok.add((f.to - f.from) / f.tick + 1);
+  pairs(m, ok);
+  return ok;
+}
+
 const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 /**
  * A key made only of digits, separators (`. , ٫ ، ٬`), signs, degree marks, whitespace, a slash and a percent sign: it IS a number, or
@@ -446,6 +575,9 @@ export function chartAnswerAgrees(f: ChartFigure, answer: string): boolean {
     : mode === 'tally' ? tallyDetermined(f as TallyChart)
     : mode === 'line' ? lineDetermined(f as LineChart)
     : mode === 'double-bar' ? dbarDetermined(f as DbarChart)
+    : mode === 'pie' ? pieDetermined(f as PieChart)
+    : mode === 'histogram' ? histDetermined(f as HistChart)
+    : mode === 'box' ? boxDetermined(f as BoxChart)
     : null;
   if (determined === null) return false;
   const n = readNumber(t);
@@ -454,9 +586,17 @@ export function chartAnswerAgrees(f: ChartFigure, answer: string): boolean {
 }
 
 /**
- * Always false. A chart prints a scale (a number the data is read against) and never a datum as a label, so there is no
+ * A chart prints a scale (a number the data is read against) and never a datum as a label, so for every mode but one there is no
  * printed number a key could be: reading a column against the scale or counting symbols is the question, not a leak.
+ *
+ * THE PIE is the exception: it prints the share on every sector but at most one, so a key equal to a printed share is read straight
+ * off the page, and a key equal to the unknown's own value is not (unless another printed share happens to be the same number, which
+ * is then on the page too). A key that is not one plain number (words, a fraction, a percent, a list, `-0`) is not a printed share.
  */
-export function chartLeaksAnswer(_f: ChartFigure, _answer: string): boolean {
-  return false;
+export function chartLeaksAnswer(f: ChartFigure, answer: string): boolean {
+  if (f.mode !== 'pie') return false;
+  const t = rhs(answer);
+  if (NEGATIVE_ZERO.test(t) || NON_FINITE.test(t)) return false;
+  const n = readNumber(t);
+  return n !== null && Number.isFinite(n) && pieShown(f).includes(n);
 }

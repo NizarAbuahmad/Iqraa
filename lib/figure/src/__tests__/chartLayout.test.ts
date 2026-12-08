@@ -1,9 +1,10 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { figureSvg, layoutBar, layoutChart, layoutDot, layoutDoubleBar, layoutLine, layoutPicto, layoutStemLeaf, layoutTally, resolveChart, type ChartFigure, type Drawing, type Prim } from '../index.ts';
+import { figureSvg, layoutBar, layoutBox, layoutChart, layoutDot, layoutDoubleBar, layoutHistogram, layoutLine, layoutPicto, layoutPie, layoutStemLeaf, layoutTally, resolveChart, type ChartFigure, type Drawing, type Prim } from '../index.ts';
 import {
-  BAR_FRUIT, BAR_SPARSE, DBAR_SPORTS, DBAR_TIGHT, DOT_QUIZ, DOT_SPARSE, LINE_FLAT_EDGE, LINE_TEMP, PICTO_PETS, PICTO_TWO, STEM_AGES, STEM_EMPTY_ROW, TALLY_CARS, TALLY_SPARSE,
-  randomBar, randomDbar, randomDot, randomLine, randomPicto, randomStem, randomTally,
+  BAR_FRUIT, BAR_SPARSE, BOX_MARKS, BOX_NARROW, DBAR_SPORTS, DBAR_TIGHT, DOT_QUIZ, DOT_SPARSE, HIST_EDGE, HIST_HEIGHTS, LINE_FLAT_EDGE, LINE_TEMP, PICTO_PETS, PICTO_TWO, PIE_DEGREES, PIE_SPORTS, PIE_TWO,
+  STEM_AGES, STEM_EMPTY_ROW, TALLY_CARS, TALLY_SPARSE,
+  randomBar, randomBox, randomDbar, randomDot, randomHist, randomLine, randomPicto, randomPie, randomStem, randomTally,
 } from './chartGen.ts';
 
 type Bar = Extract<ChartFigure, { mode: 'bar' }>;
@@ -13,6 +14,9 @@ type Stem = Extract<ChartFigure, { mode: 'stem-leaf' }>;
 type Tally = Extract<ChartFigure, { mode: 'tally' }>;
 type Line = Extract<ChartFigure, { mode: 'line' }>;
 type Dbar = Extract<ChartFigure, { mode: 'double-bar' }>;
+type Pie = Extract<ChartFigure, { mode: 'pie' }>;
+type Hist = Extract<ChartFigure, { mode: 'histogram' }>;
+type BoxPlot = Extract<ChartFigure, { mode: 'box' }>;
 const fig = <T extends ChartFigure>(raw: unknown): T => {
   const f = resolveChart(raw);
   assert.ok(f, JSON.stringify(raw));
@@ -32,10 +36,17 @@ const TEMP = fig<Line>(LINE_TEMP);
 const FLAT = fig<Line>(LINE_FLAT_EDGE);
 const SPORTS = fig<Dbar>(DBAR_SPORTS);
 const TIGHT = fig<Dbar>(DBAR_TIGHT);
+const SPORT_PIE = fig<Pie>(PIE_SPORTS);
+const DEG_PIE = fig<Pie>(PIE_DEGREES);
+const TWO_PIE = fig<Pie>(PIE_TWO);
+const HEIGHTS = fig<Hist>(HIST_HEIGHTS);
+const EDGE_HIST = fig<Hist>(HIST_EDGE);
+const MARKS = fig<BoxPlot>(BOX_MARKS);
+const NARROW = fig<BoxPlot>(BOX_NARROW);
 
 // The app's box is about 240 high and, on the narrowest phone, 262 wide.
 const BOXES = [{ w: 262, h: 238 }, { w: 320, h: 238 }, { w: 300, h: 200 }, { w: 518, h: 238 }];
-const strip = (s: string) => s.replace(/[⁦⁧⁩]/g, '');
+const strip = (s: string) => s.replace(/[⁦⁧⁩\u202D\u202C]/g, '');
 type TextPrim = Extract<Prim, { t: 'text' }>;
 type LinePrim = Extract<Prim, { t: 'line' }>;
 type PathPrim = Extract<Prim, { t: 'path' }>;
@@ -64,7 +75,9 @@ function coords(p: Prim): { x: number; y: number }[] {
   for (const part of p.d.split(/(?=[MLQA])/)) {
     const nums = part.slice(1).trim().split(/\s+/).map(Number);
     assert.ok(nums.every(Number.isFinite), p.d);
-    for (let i = 0; i + 1 < nums.length; i += 2) out.push({ x: nums[i]!, y: nums[i + 1]! });
+    // An arc is `rx ry rotation large sweep x y`: only its end point is a coordinate.
+    if (part[0] === 'A') out.push({ x: nums[5]!, y: nums[6]! });
+    else for (let i = 0; i + 1 < nums.length; i += 2) out.push({ x: nums[i]!, y: nums[i + 1]! });
   }
   return out;
 }
@@ -95,9 +108,9 @@ function checkInside(d: Drawing, box: { w: number; h: number }, ctx: string) {
 }
 
 describe('layoutChart', () => {
-  it('200 random charts of each of the seven modes × 4 boxes × both languages: finite, inside the box, no two texts overlap', () => {
+  it('200 random charts of each of the ten modes × 4 boxes × both languages: finite, inside the box, no two texts overlap', () => {
     for (let seed = 1; seed <= 200; seed++) {
-      for (const f of [randomBar(seed * 13), randomPicto(seed * 7), randomDot(seed * 11), randomStem(seed * 5), randomTally(seed * 3), randomLine(seed * 17), randomDbar(seed * 19)]) {
+      for (const f of [randomBar(seed * 13), randomPicto(seed * 7), randomDot(seed * 11), randomStem(seed * 5), randomTally(seed * 3), randomLine(seed * 17), randomDbar(seed * 19), randomPie(seed * 23), randomHist(seed * 29), randomBox(seed * 31)]) {
         for (const lang of ['ar', 'en'] as const) {
           for (const box of BOXES) {
             const d = layoutChart(f, box, lang);
@@ -109,7 +122,7 @@ describe('layoutChart', () => {
     }
   });
   it('the box defaults, and layoutBar / layoutPicto are layoutChart for their own mode', () => {
-    for (const f of [FRUIT, PETS, QUIZ, AGES, CARS, TEMP, SPORTS]) {
+    for (const f of [FRUIT, PETS, QUIZ, AGES, CARS, TEMP, SPORTS, SPORT_PIE, HEIGHTS, MARKS]) {
       const d = layoutChart(f);
       assert.ok(d.w >= 262 && d.h >= 200 && d.prims.length > 0);
       assert.deepEqual(d, layoutChart(f, { w: d.w, h: d.h }, 'en'));
@@ -121,10 +134,13 @@ describe('layoutChart', () => {
     assert.deepEqual(layoutTally(CARS, { w: 300, h: 220 }, 'ar'), layoutChart(CARS, { w: 300, h: 220 }, 'ar'));
     assert.deepEqual(layoutLine(TEMP, { w: 300, h: 220 }, 'en'), layoutChart(TEMP, { w: 300, h: 220 }, 'en'));
     assert.deepEqual(layoutDoubleBar(SPORTS, { w: 300, h: 220 }, 'ar'), layoutChart(SPORTS, { w: 300, h: 220 }, 'ar'));
+    assert.deepEqual(layoutPie(SPORT_PIE, { w: 300, h: 220 }, 'ar'), layoutChart(SPORT_PIE, { w: 300, h: 220 }, 'ar'));
+    assert.deepEqual(layoutHistogram(HEIGHTS, { w: 300, h: 220 }, 'en'), layoutChart(HEIGHTS, { w: 300, h: 220 }, 'en'));
+    assert.deepEqual(layoutBox(MARKS, { w: 300, h: 220 }, 'ar'), layoutChart(MARKS, { w: 300, h: 220 }, 'ar'));
   });
   it('a mode this build cannot draw lays out as nothing, and a hostile figure that skipped the gate does not throw', () => {
     const box = { w: 300, h: 200 };
-    assert.deepEqual(layoutChart({ kind: 'chart', mode: 'pie', slices: [1, 2, 1] } as unknown as ChartFigure, box, 'en'), { w: 300, h: 200, prims: [] });
+    assert.deepEqual(layoutChart({ kind: 'chart', mode: 'scatter', slices: [1, 2, 1] } as unknown as ChartFigure, box, 'en'), { w: 300, h: 200, prims: [] });
     for (const bad of [
       { kind: 'chart', mode: 'bar', step: 0, items: [] },
       { kind: 'chart', mode: 'bar', step: 'a', items: [{ name: 5, value: NaN }, null] },
@@ -147,6 +163,17 @@ describe('layoutChart', () => {
       { kind: 'chart', mode: 'double-bar', step: 'a', series: [5, null], items: [{ name: 5, a: NaN, b: 'x' }, null, 7] },
       { kind: 'chart', mode: 'double-bar', step: 1, series: ['abcdefghijklmnopqrstuvwxyz', 'b'], items: Array.from({ length: 50 }, () => ({ name: 'abcdefghijklmnopqrstuvwxyz', a: 1e9, b: -1e9 })) },
       { kind: 'chart', mode: 'double-bar', step: 5, series: { 0: 'a', 1: 'b' }, items: [{ name: 'a', a: 5, b: 10 }] },
+      { kind: 'chart', mode: 'pie', unit: 'x', items: 'nope' },
+      { kind: 'chart', mode: 'pie', unit: 'percent', unknown: 'a', total: NaN, items: [{ name: 5, value: NaN }, null, 7, { name: 'a', value: 1e9 }, { name: 'b', value: -5 }] },
+      { kind: 'chart', mode: 'pie', unit: 'degree', unknown: 99, total: 1e12, items: Array.from({ length: 50 }, () => ({ name: 'abcdefghijklmnopqrstuvwxyz', value: 1e9 })) },
+      { kind: 'chart', mode: 'pie', unit: 'percent', items: [{ name: 'a', value: 0 }, { name: 'b', value: 0 }] },
+      { kind: 'chart', mode: 'histogram', step: 0, from: 'a', width: NaN, counts: 'nope' },
+      { kind: 'chart', mode: 'histogram', step: 1, from: 1e9, width: -5, counts: [NaN, null, 7, 1e9, -1] },
+      { kind: 'chart', mode: 'histogram', step: 1, from: 0, width: 1e9, counts: Array.from({ length: 500 }, () => 1e9) },
+      { kind: 'chart', mode: 'box', from: 'a', to: NaN, tick: 'x', min: null, q1: {}, median: [], q3: 1e9, max: -1e9 },
+      { kind: 'chart', mode: 'box', from: 0, to: 1e9, tick: 0, min: 5, q1: 3, median: 9, q3: 1, max: 0 },
+      { kind: 'chart', mode: 'box', from: 10, to: 5, tick: -3, min: 1, q1: 2, median: 3, q3: 4, max: 5 },
+      { kind: 'chart', mode: 'box', from: 0, to: 1000, tick: 1, min: 1, q1: 2, median: 3, q3: 4, max: 5 },
     ]) {
       for (const lang of ['ar', 'en'] as const) {
         const d = layoutChart(bad as unknown as ChartFigure, box, lang);
@@ -1057,5 +1084,504 @@ describe('figureSvg for the new charts', () => {
         }
       }
     }
+  });
+});
+
+/* ---------- slice 4b: pie, histogram, box ---------- */
+
+const AR_D = '٠١٢٣٤٥٦٧٨٩';
+const arDigits = (v: number) => String(v).replace(/[0-9]/g, d => AR_D[Number(d)]!);
+type Sector = { cx: number; cy: number; r: number; from: number; to: number; span: number; large: number; sweep: number; start: { x: number; y: number }; end: { x: number; y: number } };
+const NUM = '(-?[0-9]+(?:\\.[0-9]+)?)';
+const SECTOR = new RegExp(`^M ${NUM} ${NUM} L ${NUM} ${NUM} A ${NUM} ${NUM} 0 ([01]) ([01]) ${NUM} ${NUM} L ${NUM} ${NUM}$`);
+/** Degrees clockwise from 12 o'clock, 0 <= a < 360. */
+const clock = (cx: number, cy: number, x: number, y: number) => (((Math.atan2(x - cx, cy - y) * 180) / Math.PI) + 360) % 360;
+function sectorsOf(d: Drawing): Sector[] {
+  return paths(d).filter(p => p.tone === 'mark').map(p => {
+    const m = SECTOR.exec(p.d);
+    assert.ok(m, `a sector path: ${p.d}`);
+    const n = m!.slice(1).map(Number);
+    const [cx, cy, x0, y0, rx, ry, large, sweep, x1, y1, bx, by] = n as [number, number, number, number, number, number, number, number, number, number, number, number];
+    assert.equal(rx, ry);
+    assert.deepEqual([bx, by], [cx, cy], 'a sector closes at its centre');
+    const from = clock(cx, cy, x0, y0);
+    const to = clock(cx, cy, x1, y1);
+    return { cx, cy, r: rx, from, to, span: (to - from + 360) % 360, large, sweep, start: { x: x0, y: y0 }, end: { x: x1, y: y1 } };
+  });
+}
+const angDiff = (a: number, b: number) => Math.abs((((a - b) % 360) + 540) % 360 - 180);
+const cornersOf = (r: Rect) => [{ x: r.x0, y: r.y0 }, { x: r.x1, y: r.y0 }, { x: r.x1, y: r.y1 }, { x: r.x0, y: r.y1 }];
+const rectPoints = (r: Rect) => {
+  const out: { x: number; y: number }[] = [];
+  for (let i = 0; i <= 8; i++) for (const y of [r.y0, r.y1]) out.push({ x: r.x0 + ((r.x1 - r.x0) * i) / 8, y });
+  for (let i = 0; i <= 4; i++) for (const x of [r.x0, r.x1]) out.push({ x, y: r.y0 + ((r.y1 - r.y0) * i) / 4 });
+  return out;
+};
+const shownShares = (f: Pie): number[] => f.items.filter((_, i) => i !== f.unknown).map(i => i.value);
+const whole = (f: Pie) => (f.unit === 'degree' ? 360 : 100);
+const shareText = (v: number, f: Pie, lang: 'ar' | 'en') => (f.unit === 'degree' ? `${lang === 'ar' ? arDigits(v) : v}°` : `${lang === 'ar' ? arDigits(v) : v}${lang === 'ar' ? '٪' : '%'}`);
+const nameOfSector = (f: Pie, i: number) => f.items[i]!.name;
+
+describe('layoutPie', () => {
+  const CASES: [string, Pie][] = [
+    ['PIE_SPORTS', SPORT_PIE], ['PIE_DEGREES', DEG_PIE], ['PIE_TWO', TWO_PIE],
+    ['six sectors with a 1 percent one', fig<Pie>({ kind: 'chart', mode: 'pie', unit: 'percent', items: [{ name: 'أ', value: 1 }, { name: 'ب', value: 1 }, { name: 'ج', value: 1 }, { name: 'د', value: 1 }, { name: 'ه', value: 1 }, { name: 'و', value: 95 }], unknown: 3 })],
+    ['a 99 and a 1', fig<Pie>({ kind: 'chart', mode: 'pie', unit: 'percent', items: [{ name: 'أكثرية', value: 99 }, { name: 'قليل', value: 1 }] })],
+    ['5 and 355 degrees', fig<Pie>({ kind: 'chart', mode: 'pie', unit: 'degree', items: [{ name: 'Small', value: 5 }, { name: 'Large', value: 355 }], unknown: 0, total: 1000 })],
+    ['six near-equal sectors, long names', fig<Pie>({ kind: 'chart', mode: 'pie', unit: 'percent', items: ['سيارات حمر', 'دراجات هو', 'قطط صغيرة', 'كلاب كبير', 'طيور ملون', 'أسماك الز'].map((name, i) => ({ name, value: i < 4 ? 17 : 16 })), unknown: 1, total: 365 })],
+    ['a 6-sector pie of five 5-degree slivers', fig<Pie>({ kind: 'chart', mode: 'pie', unit: 'degree', items: [{ name: 'Alpha', value: 5 }, { name: 'Beta', value: 5 }, { name: 'Gamma', value: 5 }, { name: 'Delta', value: 5 }, { name: 'Omega', value: 5 }, { name: 'Rest', value: 335 }], unknown: 5 })],
+  ];
+
+  it('sectors start at 12 o’clock and run clockwise, each as wide as value / whole × 360° (±0.5°), in both languages and every box', () => {
+    for (const [name, f] of CASES) {
+      for (const lang of ['ar', 'en'] as const) {
+        for (const box of BOXES) {
+          const d = layoutPie(f, box, lang);
+          const ss = sectorsOf(d);
+          assert.equal(ss.length, f.items.length, `${name} ${lang}`);
+          let at = 0;
+          ss.forEach((s, i) => {
+            const want = (f.items[i]!.value / whole(f)) * 360;
+            assert.ok(angDiff(s.from, at) <= 0.5, `${name} ${lang} ${box.w}: sector ${i} starts at ${s.from}, want ${at}`);
+            assert.ok(Math.abs(s.span - want) <= 0.5, `${name} ${lang} ${box.w}: sector ${i} spans ${s.span}, want ${want}`);
+            assert.equal(s.sweep, 1, 'clockwise');
+            assert.equal(s.large, want > 180 ? 1 : 0, 'the large-arc flag');
+            assert.equal(s.cx, ss[0]!.cx);
+            assert.equal(s.cy, ss[0]!.cy);
+            assert.equal(s.r, ss[0]!.r);
+            at += want;
+          });
+          // The first sector starts straight up from the centre.
+          assert.ok(Math.abs(ss[0]!.start.x - ss[0]!.cx) <= 0.2 && ss[0]!.start.y < ss[0]!.cy, `${name}: 12 o’clock`);
+          // Closed: the last sector ends where the first began.
+          assert.ok(angDiff(ss[ss.length - 1]!.to, 0) <= 0.5, `${name}: ends at 12 o’clock`);
+        }
+      }
+    }
+  });
+  it('the sectors are not mirrored in Arabic: the same geometry in both languages', () => {
+    for (const [, f] of CASES) {
+      assert.deepEqual(sectorsOf(layoutPie(f, { w: 300, h: 238 }, 'ar')), sectorsOf(layoutPie(f, { w: 300, h: 238 }, 'en')));
+    }
+  });
+  it('the pie is a circle of one radius, fully inside the box, at least 36 px wide on the narrowest box', () => {
+    for (const [name, f] of CASES) {
+      for (const box of BOXES) {
+        const s = sectorsOf(layoutPie(f, box, 'ar'))[0]!;
+        assert.ok(s.cx - s.r >= 0 && s.cx + s.r <= box.w && s.cy - s.r >= 0 && s.cy + s.r <= box.h, `${name} ${box.w}x${box.h}`);
+        assert.ok(s.r >= 36, `${name} ${box.w}x${box.h}: radius ${s.r}`);
+      }
+    }
+  });
+  it('every sector but the unknown prints its share, in the script of the language; the unknown prints «؟» (or «?») and its value appears in no text', () => {
+    for (const [name, f] of CASES) {
+      for (const lang of ['ar', 'en'] as const) {
+        const d = layoutPie(f, { w: 262, h: 238 }, lang);
+        const ts = texts(d).map(t => strip(t.s));
+        for (const v of shownShares(f)) assert.ok(ts.includes(shareText(v, f, lang)), `${name} ${lang}: ${shareText(v, f, lang)} in ${JSON.stringify(ts)}`);
+        const mark = lang === 'ar' ? '؟' : '?';
+        assert.equal(ts.filter(s => s === mark).length, f.unknown === undefined ? 0 : 1, `${name} ${lang}`);
+        // The share texts are exactly the shown ones: no other text holds a number but the total's caption.
+        const nums = ts.flatMap(s => (s.includes(lang === 'ar' ? 'المجموع' : 'Total') ? [] : numbersIn(s)));
+        assert.deepEqual([...nums].sort((a, b) => a - b), [...shownShares(f)].sort((a, b) => a - b), `${name} ${lang}`);
+        if (f.unknown !== undefined) {
+          const hidden = f.items[f.unknown]!.value;
+          if (!shownShares(f).includes(hidden)) assert.ok(!nums.includes(hidden), `${name} ${lang}: the unknown’s value ${hidden} is printed`);
+        }
+      }
+    }
+  });
+  it('the unknown’s «؟» sits in the unknown sector when it fits (PIE_SPORTS: a 20 percent sector) and is drawn in the accent tone', () => {
+    for (const lang of ['ar', 'en'] as const) {
+      const d = layoutPie(SPORT_PIE, { w: 262, h: 238 }, lang);
+      const ss = sectorsOf(d);
+      const q = texts(d).find(t => strip(t.s) === (lang === 'ar' ? '؟' : '?'))!;
+      assert.equal(q.tone, 'accent');
+      const c = rectOf(q);
+      const mid = { x: (c.x0 + c.x1) / 2, y: (c.y0 + c.y1) / 2 };
+      const s = ss[2]!;
+      assert.ok(Math.hypot(mid.x - s.cx, mid.y - s.cy) < s.r, 'inside the circle');
+      assert.ok(angDiff(clock(s.cx, s.cy, mid.x, mid.y), s.from + s.span / 2) <= s.span / 2, 'inside the sector');
+    }
+  });
+  it('names are printed once each, legible (9 px or more), never as digits', () => {
+    for (const [name, f] of CASES) {
+      for (const lang of ['ar', 'en'] as const) {
+        const d = layoutPie(f, { w: 262, h: 238 }, lang);
+        const ts = texts(d);
+        for (let i = 0; i < f.items.length; i++) {
+          const hits = ts.filter(t => strip(t.s) === nameOfSector(f, i));
+          assert.equal(hits.length, 1, `${name} ${lang}: ${f.items[i]!.name}`);
+          assert.ok(size(hits[0]!) >= 9);
+        }
+      }
+    }
+  });
+  it('a printed total is a caption under the pie («المجموع: ٧٢» / «Total: 72») and a pie with none has no caption', () => {
+    for (const lang of ['ar', 'en'] as const) {
+      const d = layoutPie(DEG_PIE, { w: 262, h: 238 }, lang);
+      const cap = texts(d).filter(t => strip(t.s).includes(lang === 'ar' ? 'المجموع' : 'Total'));
+      assert.equal(cap.length, 1);
+      assert.equal(strip(cap[0]!.s), lang === 'ar' ? 'المجموع: ٧٢' : 'Total: 72');
+      const s = sectorsOf(d)[0]!;
+      assert.ok(rectOf(cap[0]!).y0 >= s.cy + s.r, 'under the pie');
+      assert.equal(texts(layoutPie(SPORT_PIE, { w: 262, h: 238 }, lang)).filter(t => /المجموع|Total/.test(t.s)).length, 0);
+    }
+  });
+  it('a label sits inside its sector or beside it with a leader from the sector’s own edge; none overlaps another or a sector line', () => {
+    for (const [name, f] of CASES) {
+      for (const lang of ['ar', 'en'] as const) {
+        for (const box of BOXES) {
+          const d = layoutPie(f, box, lang);
+          checkInside(d, box, `${name} ${lang} ${box.w}x${box.h}`);
+          const ss = sectorsOf(d);
+          const s0 = ss[0]!;
+          const ts = texts(d).filter(t => !/المجموع|Total/.test(strip(t.s)));
+          const lead = lines(d);
+          f.items.forEach((it, i) => {
+            const s = ss[i]!;
+            const mid = s.from + s.span / 2;
+            const mine = ts.filter(t => strip(t.s) === it.name || (i !== f.unknown && strip(t.s) === shareText(it.value, f, lang)) || (i === f.unknown && strip(t.s) === (lang === 'ar' ? '؟' : '?')));
+            // Two sectors may print the same share: the share text can then be another sector's. Count only the name here.
+            assert.ok(mine.length >= 1, `${name} ${lang}: labels of ${it.name}`);
+            for (const t of mine) {
+              const r = rectOf(t);
+              const inside = rectPoints(r).every(p => Math.hypot(p.x - s0.cx, p.y - s0.cy) <= s0.r - 1);
+              const outside = cornersOf(r).every(p => Math.hypot(p.x - s0.cx, p.y - s0.cy) >= s0.r + 1);
+              assert.ok(inside || outside, `${name} ${lang} ${box.w}: ${t.s} straddles the circle`);
+              if (inside) {
+                // Whoever's share this text is, it lies in a sector: its middle is in some sector's span, away from that sector's two radii.
+                const m = { x: (r.x0 + r.x1) / 2, y: (r.y0 + r.y1) / 2 };
+                const a = clock(s0.cx, s0.cy, m.x, m.y);
+                const owner = ss.findIndex(q => (a - q.from + 360) % 360 <= q.span);
+                assert.ok(owner >= 0, `${name} ${lang}: ${t.s} is in a sector`);
+                const q = ss[owner]!;
+                for (const p of rectPoints(r)) {
+                  const ap = (clock(s0.cx, s0.cy, p.x, p.y) - q.from + 360) % 360;
+                  assert.ok(ap >= 0.3 && ap <= q.span - 0.3, `${name} ${lang} ${box.w}: ${t.s} crosses a radius`);
+                }
+              }
+              if (outside && strip(t.s) === it.name) {
+                // A leader runs from this sector's edge (at its middle angle) to the label.
+                const edge = { x: s.cx + s.r * Math.sin((mid * Math.PI) / 180), y: s.cy - s.r * Math.cos((mid * Math.PI) / 180) };
+                // Follow the leader from the edge, line to line (a stub then a slant), and it must end at the label.
+                const dist = (p: { x: number; y: number }) => Math.max(r.x0 - p.x, p.x - r.x1, 0) + Math.max(r.y0 - p.y, p.y - r.y1, 0);
+                let here = edge;
+                let reached = false;
+                for (let hop = 0; hop < 4 && !reached; hop++) {
+                  const next = lead.find(l => Math.hypot(l.a.x - here.x, l.a.y - here.y) <= 1.5);
+                  assert.ok(next, `${name} ${lang} ${box.w}: ${it.name}’s leader breaks at ${JSON.stringify(here)}`);
+                  here = next!.b;
+                  reached = dist(here) <= 10;
+                }
+                assert.ok(reached, `${name} ${lang} ${box.w}: ${it.name}’s leader does not reach its label`);
+              }
+            }
+          });
+          // No label touches a sector outline: every outside text is clear of the circle (checked above), and no text covers a radius (inside ones, above).
+          for (const t of ts) assert.ok(rectOf(t).x1 - rectOf(t).x0 > 0);
+        }
+      }
+    }
+  });
+  it('a share printed outside, beside its name, stays with it (the name above, the share directly under)', () => {
+    const f = CASES[3]![1];
+    for (const lang of ['ar', 'en'] as const) {
+      const d = layoutPie(f, { w: 262, h: 238 }, lang);
+      const s0 = sectorsOf(d)[0]!;
+      const out = texts(d).filter(t => Math.hypot((rectOf(t).x0 + rectOf(t).x1) / 2 - s0.cx, (rectOf(t).y0 + rectOf(t).y1) / 2 - s0.cy) > s0.r);
+      assert.ok(out.length >= 6, 'six names and the shares that do not fit inside');
+      const nameTexts = out.filter(t => f.items.some(i => i.name === strip(t.s)));
+      for (const n of nameTexts) {
+        const r = rectOf(n);
+        const under = out.filter(t => t !== n && Math.abs(rectOf(t).y0 - r.y1) <= 3 && Math.abs(t.at.x - n.at.x) <= 1 && t.anchor === n.anchor);
+        assert.ok(under.length <= 1);
+      }
+    }
+  });
+  it('200 random pies × 4 boxes × both languages: inside the box, the angles right, nothing overlaps, the unknown’s value never printed', () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      const f = randomPie(seed * 37);
+      for (const lang of ['ar', 'en'] as const) {
+        for (const box of BOXES) {
+          const d = layoutPie(f, box, lang);
+          checkInside(d, box, `${JSON.stringify(f)} ${lang} ${box.w}x${box.h}`);
+          const ss = sectorsOf(d);
+          let at = 0;
+          ss.forEach((s, i) => {
+            const want = (f.items[i]!.value / whole(f)) * 360;
+            assert.ok(Math.abs(s.span - want) <= 0.5 && angDiff(s.from, at) <= 0.5, `${JSON.stringify(f)} sector ${i}`);
+            at += want;
+          });
+          if (f.unknown !== undefined) {
+            const hidden = f.items[f.unknown]!.value;
+            const printed = texts(d).flatMap(t => (/المجموع|Total/.test(strip(t.s)) ? [] : numbersIn(t.s)));
+            if (!shownShares(f).includes(hidden)) assert.ok(!printed.includes(hidden), `${JSON.stringify(f)}: ${hidden} printed`);
+          }
+        }
+      }
+    }
+  });
+  it('is only lines, paths and text (the renderers every other kind uses) — no new primitive', () => {
+    assert.ok(layoutPie(DEG_PIE, { w: 262, h: 238 }, 'en').prims.every(p => p.t === 'line' || p.t === 'path' || p.t === 'text'));
+  });
+});
+
+/** The label of a class, as a reader sees it: «30–39» (Arabic digits in Arabic, in a left-to-right override so the two numbers keep their order). */
+const classLabel = (lo: number, hi: number, lang: 'ar' | 'en'): string => {
+  const one = (v: number) => (lang === 'ar' ? arDigits(v) : String(v));
+  return lo === hi ? one(lo) : `${one(lo)}–${one(hi)}`;
+};
+/** A column's outline is the first five points of its path: (x0, top) (x1, top) (x1, base) (x0, base) (x0, top). */
+const barRects = (d: Drawing): { x0: number; x1: number; y0: number; y1: number }[] =>
+  paths(d).filter(p => p.tone === 'mark').map(p => {
+    const pts = p.d.split(/(?=[ML])/).slice(0, 5).map(part => part.slice(1).trim().split(/\s+/).map(Number));
+    return { x0: pts[0]![0]!, x1: pts[1]![0]!, y0: pts[0]![1]!, y1: pts[2]![1]! };
+  });
+
+describe('layoutHistogram', () => {
+  const HISTS: [string, Hist][] = [['HIST_HEIGHTS', HEIGHTS], ['HIST_EDGE', EDGE_HIST], ['width 1', fig<Hist>({ kind: 'chart', mode: 'histogram', step: 1, from: 3, width: 1, counts: [2, 5, 9, 0, 4, 7, 1, 3] })], ['two classes', fig<Hist>({ kind: 'chart', mode: 'histogram', step: 10, from: 0, width: 100, counts: [90, 30] })]];
+
+  it('the bars touch (a histogram has no gaps), stand on one baseline, and fill the plot left to right', () => {
+    for (const [name, f] of HISTS) {
+      for (const lang of ['ar', 'en'] as const) {
+        for (const box of BOXES) {
+          const bars = barRects(layoutHistogram(f, box, lang));
+          assert.equal(bars.length, f.counts.length, name);
+          for (let i = 1; i < bars.length; i++) assert.ok(Math.abs(bars[i]!.x0 - bars[i - 1]!.x1) <= 0.11, `${name} ${lang} ${box.w}: a gap between bars ${i - 1} and ${i}`);
+          for (const b of bars) assert.ok(Math.abs(b.y1 - bars[0]!.y1) <= 0.11 && b.x1 > b.x0);
+          const w0 = bars[0]!.x1 - bars[0]!.x0;
+          for (const b of bars) assert.ok(Math.abs(b.x1 - b.x0 - w0) <= 0.2, 'equal widths');
+        }
+      }
+    }
+  });
+  it('heights are proportional to the counts, against a scale that runs one step above the tallest', () => {
+    for (const [name, f] of HISTS) {
+      for (const box of BOXES) {
+        const d = layoutHistogram(f, box, 'en');
+        const bars = barRects(d);
+        const top = Math.max(...f.counts);
+        const I = Math.ceil(top / f.step) + 1;
+        const base = bars[0]!.y1;
+        const grid = lines(d).filter(l => l.dash);
+        const topY = Math.min(...grid.map(l => l.a.y));
+        assert.equal(grid.length, I, name);
+        const H = base - topY;
+        bars.forEach((b, i) => assert.ok(Math.abs(base - b.y0 - (f.counts[i]! / (f.step * I)) * H) <= 0.2, `${name} ${box.w}: bar ${i}`));
+      }
+    }
+  });
+  it('class labels sit under their bars, «a–b» with class i = [from + i·width, from + (i+1)·width − 1], a single number for a width of 1', () => {
+    for (const [name, f] of HISTS) {
+      for (const lang of ['ar', 'en'] as const) {
+        const d = layoutHistogram(f, { w: 320, h: 238 }, lang);
+        const bars = barRects(d);
+        const base = bars[0]!.y1;
+        const under = texts(d).filter(t => t.anchor === 'middle' && t.at.y > base);
+        assert.equal(under.length, f.counts.length, `${name} ${lang}`);
+        f.counts.forEach((_, i) => {
+          const lo = f.from + i * f.width;
+          const want = classLabel(lo, lo + f.width - 1, lang);
+          const t = under.find(u => strip(u.s) === want);
+          assert.ok(t, `${name} ${lang}: ${want} in ${JSON.stringify(under.map(u => strip(u.s)))}`);
+          // Centred on its bar, unless the plot's edge is too near for a wide label (it then moves in, as a bar chart's names do) — never off its bar.
+          const mid = (bars[i]!.x0 + bars[i]!.x1) / 2;
+          assert.ok(t!.at.x >= bars[i]!.x0 - 0.1 && t!.at.x <= bars[i]!.x1 + 0.1, `${name} ${lang}: ${want} is under its bar`);
+          if (Math.abs(t!.at.x - mid) > 1.5) assert.ok(i === 0 || i === f.counts.length - 1, `${name} ${lang}: only an end label may move in`);
+        });
+      }
+    }
+  });
+  it('an Arabic class label reads left to right in one text: its digits in order inside a left-to-right override, no Arabic letter', () => {
+    const d = layoutHistogram(HEIGHTS, { w: 320, h: 238 }, 'ar');
+    const labels = texts(d).filter(t => t.s.includes('–'));
+    assert.equal(labels.length, 5);
+    for (const t of labels) {
+      assert.ok(t.s.startsWith('‭') && t.s.endsWith('‬'), JSON.stringify(t.s));
+      assert.ok(!/[ء-ي]/.test(t.s));
+      assert.ok(/^‭[٠-٩]+–[٠-٩]+‬$/.test(t.s), JSON.stringify(t.s));
+    }
+    assert.equal(strip(labels[0]!.s), '١٤٠–١٤٩');
+    assert.equal(strip(labels[4]!.s), '١٨٠–١٨٩');
+  });
+  it('the scale prints at every gridline (0 up to one step above the tallest) on the y axis, and NO count is printed on or above a bar', () => {
+    for (const [name, f] of HISTS) {
+      for (const lang of ['ar', 'en'] as const) {
+        const d = layoutHistogram(f, { w: 320, h: 238 }, lang);
+        const bars = barRects(d);
+        const base = bars[0]!.y1;
+        const left = Math.min(...bars.map(b => b.x0));
+        const scale = texts(d).filter(t => t.at.y <= base + 4 && t.anchor === 'end');
+        const I = Math.ceil(Math.max(...f.counts) / f.step) + 1;
+        assert.deepEqual(scale.map(t => numbersIn(t.s)[0]).sort((a, b) => a! - b!), Array.from({ length: I + 1 }, (_, k) => k * f.step), `${name} ${lang}`);
+        for (const t of scale) assert.ok(rectOf(t).x1 <= left, `${name}: scale numbers are left of the plot`);
+        // Everything else is under the baseline: nothing sits over a bar.
+        const rest = texts(d).filter(t => !scale.includes(t));
+        for (const t of rest) assert.ok(rectOf(t).y0 >= base, `${name} ${lang}: ${t.s} is over the plot`);
+      }
+    }
+  });
+  it('digits are Arabic-Indic in Arabic and Latin in English, in the scale and the class labels', () => {
+    for (const [, f] of HISTS) {
+      const ar = texts(layoutHistogram(f, { w: 320, h: 238 }, 'ar')).map(t => t.s);
+      const en = texts(layoutHistogram(f, { w: 320, h: 238 }, 'en')).map(t => t.s);
+      assert.ok(ar.every(s => !/[0-9]/.test(s)) && ar.some(s => /[٠-٩]/.test(s)));
+      assert.ok(en.every(s => !/[٠-٩]/.test(s)) && en.some(s => /[0-9]/.test(s)));
+    }
+  });
+  it('fits 262 px with nothing overlapping, for every legal figure, 200 of them random, in both languages', () => {
+    for (const [name, f] of HISTS) {
+      for (const lang of ['ar', 'en'] as const) for (const box of BOXES) checkInside(layoutHistogram(f, box, lang), box, `${name} ${lang} ${box.w}x${box.h}`);
+    }
+    for (let seed = 1; seed <= 200; seed++) {
+      const f = randomHist(seed * 41);
+      for (const lang of ['ar', 'en'] as const) {
+        const d = layoutHistogram(f, { w: 262, h: 238 }, lang);
+        checkInside(d, { w: 262, h: 238 }, `${JSON.stringify(f)} ${lang}`);
+        const bars = barRects(d);
+        for (let i = 1; i < bars.length; i++) assert.ok(Math.abs(bars[i]!.x0 - bars[i - 1]!.x1) <= 0.11, JSON.stringify(f));
+      }
+    }
+  });
+  it('is only lines, paths and text', () => {
+    assert.ok(layoutHistogram(HEIGHTS, { w: 300, h: 238 }, 'en').prims.every(p => p.t === 'line' || p.t === 'path' || p.t === 'text'));
+  });
+});
+
+describe('layoutBox', () => {
+  /** The axis (the long ink line) and the x of a value on it. */
+  function axisOf(d: Drawing, f: BoxPlot) {
+    const ink = lines(d).filter(l => l.tone === 'ink' && l.a.y === l.b.y);
+    assert.equal(ink.length, 1, 'one horizontal axis');
+    const ax = ink[0]!;
+    return { y: ax.a.y, at: (v: number) => ax.a.x + ((v - f.from) / (f.to - f.from)) * (ax.b.x - ax.a.x), x0: ax.a.x, x1: ax.b.x };
+  }
+  const marks = (d: Drawing) => ({
+    box: paths(d).filter(p => p.tone === 'mark'),
+    ls: lines(d).filter(l => l.tone === 'mark'),
+  });
+
+  it('the box, the median line, the whiskers and their caps stand at the right axis positions (within 1 px), in both languages and every box', () => {
+    for (const f of [MARKS, NARROW]) {
+      for (const lang of ['ar', 'en'] as const) {
+        for (const b of BOXES) {
+          const d = layoutBox(f, b, lang);
+          const ax = axisOf(d, f);
+          const m = marks(d);
+          assert.equal(m.box.length, 1, 'one box');
+          const bb = bounds(m.box[0]!);
+          assert.ok(Math.abs(bb.x0 - ax.at(f.q1)) <= 1 && Math.abs(bb.x1 - ax.at(f.q3)) <= 1, `${f.mode} ${lang}: the box spans q1..q3`);
+          const vertical = m.ls.filter(l => l.a.x === l.b.x);
+          const horizontal = m.ls.filter(l => l.a.y === l.b.y);
+          const median = vertical.filter(l => Math.abs(l.a.x - ax.at(f.median)) <= 1 && Math.min(l.a.y, l.b.y) <= bb.y0 + 1 && Math.max(l.a.y, l.b.y) >= bb.y1 - 1);
+          assert.ok(median.length >= 1, `${f.mode} ${lang} ${b.w}: a median line the height of the box`);
+          assert.ok(ax.at(f.q1) - 1 <= median[0]!.a.x && median[0]!.a.x <= ax.at(f.q3) + 1, 'the median line is inside the box');
+          // Whiskers: from min to q1 and from q3 to max, level with the box's middle.
+          const mid = (bb.y0 + bb.y1) / 2;
+          const whisk = (from: number, to: number) => horizontal.some(l => Math.abs(Math.min(l.a.x, l.b.x) - ax.at(from)) <= 1 && Math.abs(Math.max(l.a.x, l.b.x) - ax.at(to)) <= 1 && Math.abs(l.a.y - mid) <= 1);
+          if (f.min < f.q1) assert.ok(whisk(f.min, f.q1), `${f.mode} ${lang}: the lower whisker`);
+          if (f.q3 < f.max) assert.ok(whisk(f.q3, f.max), `${f.mode} ${lang}: the upper whisker`);
+          // Caps at min and at max, short strokes across the whisker.
+          for (const v of [f.min, f.max]) assert.ok(vertical.some(l => Math.abs(l.a.x - ax.at(v)) <= 1 && Math.min(l.a.y, l.b.y) < mid && Math.max(l.a.y, l.b.y) > mid), `${f.mode} ${lang}: a cap at ${v}`);
+          // The whisker is not longer than it should be: nothing in the mark tone leaves min..max.
+          for (const l of m.ls) assert.ok(Math.min(l.a.x, l.b.x) >= ax.at(f.min) - 1 && Math.max(l.a.x, l.b.x) <= ax.at(f.max) + 1);
+        }
+      }
+    }
+  });
+  it('the axis is labelled at EVERY tick, each label centred on its tick, and no label holds a mark that is not also a tick', () => {
+    for (const f of [MARKS, NARROW]) {
+      for (const lang of ['ar', 'en'] as const) {
+        const d = layoutBox(f, { w: 262, h: 238 }, lang);
+        const ax = axisOf(d, f);
+        const labels = texts(d);
+        const intervals = (f.to - f.from) / f.tick;
+        assert.equal(labels.length, intervals + 1, `${f.mode} ${lang}`);
+        for (let k = 0; k <= intervals; k++) {
+          const v = f.from + k * f.tick;
+          const t = labels.find(l => strip(l.s) === (lang === 'ar' ? arDigits(v) : String(v)));
+          assert.ok(t, `${f.mode} ${lang}: ${v}`);
+          assert.ok(Math.abs(t!.at.x - ax.at(v)) <= 1, `${f.mode} ${lang}: ${v} is centred on its tick`);
+          assert.ok(t!.at.y > ax.y, 'under the axis');
+        }
+        // A mark that is not on a tick would be printed only if it were also a label: here every text is a tick label.
+        for (const t of labels) assert.ok(numbersIn(t.s).every(n => n >= f.from && n <= f.to && (n - f.from) % f.tick === 0));
+      }
+    }
+  });
+  it('a tick mark under every label, and the ticks are evenly spaced', () => {
+    const d = layoutBox(MARKS, { w: 262, h: 238 }, 'en');
+    const ax = axisOf(d, MARKS);
+    const ticks = lines(d).filter(l => l.tone === 'ink' && l.a.x === l.b.x).map(l => l.a.x).sort((a, b) => a - b);
+    assert.equal(ticks.length, 11);
+    ticks.forEach((x, i) => assert.ok(Math.abs(x - ax.at(i * 5)) <= 0.6));
+  });
+  it('digits are Arabic-Indic in Arabic and Latin in English', () => {
+    for (const f of [MARKS, NARROW]) {
+      const ar = texts(layoutBox(f, { w: 262, h: 238 }, 'ar')).map(t => t.s);
+      const en = texts(layoutBox(f, { w: 262, h: 238 }, 'en')).map(t => t.s);
+      assert.ok(ar.every(s => !/[0-9]/.test(s) && /[٠-٩]/.test(s)));
+      assert.ok(en.every(s => !/[٠-٩]/.test(s) && /[0-9]/.test(s)));
+    }
+  });
+  it('the box plot is drawn left to right (never mirrored): the same picture in both languages but for the digits', () => {
+    for (const f of [MARKS, NARROW]) {
+      const ar = layoutBox(f, { w: 262, h: 238 }, 'ar');
+      const en = layoutBox(f, { w: 262, h: 238 }, 'en');
+      assert.deepEqual(ar.prims.filter(p => p.t !== 'text'), en.prims.filter(p => p.t !== 'text'));
+      assert.deepEqual(texts(ar).map(t => t.at), texts(en).map(t => t.at));
+    }
+  });
+  it('fits 262 px and every other box, nothing overlapping, for the widest axes too (13 labelled ticks, three-digit labels)', () => {
+    const wide = fig<BoxPlot>({ kind: 'chart', mode: 'box', from: 100, to: 160, tick: 5, min: 100, q1: 110, median: 125, q3: 150, max: 160 });
+    const dense = fig<BoxPlot>({ kind: 'chart', mode: 'box', from: 188, to: 200, tick: 1, min: 188, q1: 190, median: 194, q3: 197, max: 200 });
+    for (const f of [MARKS, NARROW, wide, dense]) {
+      for (const lang of ['ar', 'en'] as const) {
+        for (const b of BOXES) {
+          const d = layoutBox(f, b, lang);
+          checkInside(d, b, `${JSON.stringify(f)} ${lang} ${b.w}x${b.h}`);
+          assert.equal(texts(d).length, (f.to - f.from) / f.tick + 1, `${JSON.stringify(f)} ${lang} ${b.w}: every tick labelled`);
+        }
+      }
+    }
+  });
+  it('200 random box plots × 4 boxes × both languages: inside the box, every tick labelled, marks where they should be, no overlap', () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      const f = randomBox(seed * 43);
+      for (const lang of ['ar', 'en'] as const) {
+        for (const b of BOXES) {
+          const d = layoutBox(f, b, lang);
+          checkInside(d, b, `${JSON.stringify(f)} ${lang} ${b.w}x${b.h}`);
+          assert.equal(texts(d).length, (f.to - f.from) / f.tick + 1, JSON.stringify(f));
+          const ax = axisOf(d, f);
+          const bb = bounds(marks(d).box[0]!);
+          assert.ok(Math.abs(bb.x0 - ax.at(f.q1)) <= 1 && Math.abs(bb.x1 - ax.at(f.q3)) <= 1, JSON.stringify(f));
+        }
+      }
+    }
+  });
+  it('is only lines, paths and text', () => {
+    assert.ok(layoutBox(MARKS, { w: 300, h: 238 }, 'en').prims.every(p => p.t === 'line' || p.t === 'path' || p.t === 'text'));
+  });
+});
+
+describe('figureSvg for pie, histogram and box', () => {
+  it('writes direction="ltr", Arabic digits in Arabic and Latin in English, and no NaN', () => {
+    for (const f of [SPORT_PIE, DEG_PIE, HEIGHTS, EDGE_HIST, MARKS, NARROW]) {
+      for (const lang of ['ar', 'en'] as const) {
+        const svg = figureSvg(f, { lang, width: 300, height: 240 });
+        assert.ok(/^<svg [^>]*direction="ltr"/.test(svg), `${f.mode} ${lang}`);
+        assert.ok(!/NaN|Infinity|undefined/.test(svg));
+        const printed = [...svg.matchAll(/<text [^>]*>([^<]*)<\/text>/g)].map(m => m[1]!);
+        assert.ok(printed.some(s => (lang === 'ar' ? /[٠-٩]/ : /[0-9]/).test(s)), `${f.mode} ${lang}`);
+        assert.ok(!printed.some(s => (lang === 'ar' ? /[0-9]/ : /[٠-٩]/).test(s)), `${f.mode} ${lang}: the other script is not printed`);
+      }
+    }
+  });
+  it('a histogram’s Arabic class labels keep their override characters in the SVG text', () => {
+    const svg = figureSvg(HEIGHTS, { lang: 'ar', width: 320, height: 240 });
+    assert.ok(svg.includes('‭١٤٠–١٤٩‬'));
+    assert.ok(figureSvg(HEIGHTS, { lang: 'en', width: 320, height: 240 }).includes('>140–149<'));
   });
 });

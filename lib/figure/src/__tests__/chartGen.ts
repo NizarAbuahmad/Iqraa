@@ -194,3 +194,80 @@ export function randomDbar(seed: number): Extract<ChartFigure, { mode: 'double-b
     items: pairs.map(([a, b], i) => ({ name: names[i]!, a: a * step, b: b * step })),
   };
 }
+
+/** Favourite sport, percent; the third sector (20) is the unknown. No printed share equals it (40, 25, 15), so no key is a leak. */
+export const PIE_SPORTS = {
+  kind: 'chart', mode: 'pie', unit: 'percent',
+  items: [{ name: 'كرة', value: 40 }, { name: 'سباحة', value: 25 }, { name: 'جري', value: 20 }, { name: 'تنس', value: 15 }],
+  unknown: 2,
+};
+/** Degrees, five sectors (two of 45), a printed total of 72 (counts 24 18 12 9 9), the third sector (60) the unknown. Latin names. */
+export const PIE_DEGREES = {
+  kind: 'chart', mode: 'pie', unit: 'degree',
+  items: [{ name: 'Maths', value: 120 }, { name: 'Science', value: 90 }, { name: 'Art', value: 60 }, { name: 'Music', value: 45 }, { name: 'Sport', value: 45 }],
+  unknown: 2, total: 72,
+};
+/** Two sectors, every one labelled (no unknown). */
+export const PIE_TWO = {
+  kind: 'chart', mode: 'pie', unit: 'percent',
+  items: [{ name: 'نعم', value: 65 }, { name: 'لا', value: 35 }],
+};
+/** Heights in cm: classes 140-149 … 180-189, step 5 (counts 5 15 30 20 10, 80 in all). */
+export const HIST_HEIGHTS = { kind: 'chart', mode: 'histogram', step: 5, from: 140, width: 10, counts: [5, 15, 30, 20, 10] };
+/** The edge: eight classes of 12 ending at 995, three-digit labels at both ends, an empty class, step 2 (the tallest is 8 steps). */
+export const HIST_EDGE = { kind: 'chart', mode: 'histogram', step: 2, from: 900, width: 12, counts: [4, 0, 10, 16, 12, 8, 2, 6] };
+/** Marks on an axis 0..50 by 5: 5, 15, 25, 35, 45. Every mark is on a tick (so every mark is also an axis label). */
+export const BOX_MARKS = { kind: 'chart', mode: 'box', from: 0, to: 50, tick: 5, min: 5, q1: 15, median: 25, q3: 35, max: 45 };
+/** A narrow box on a 12-interval axis 20..32 by 1: the median sits on the lower quartile, a long upper whisker. */
+export const BOX_NARROW = { kind: 'chart', mode: 'box', from: 20, to: 32, tick: 1, min: 21, q1: 25, median: 25, q3: 26, max: 31 };
+
+/** A random VALID pie: 2-6 sectors, percent or degrees, at most one unknown, optionally a total. */
+export function randomPie(seed: number): Extract<ChartFigure, { mode: 'pie' }> {
+  const r = rng(seed);
+  const names = shuffle(r.pick(SHORT_NAMES), r);
+  const n = r.int(2, 6);
+  const degree = r.rnd() < 0.5;
+  const unitsTotal = degree ? 72 : 100;
+  const parts: number[] = [];
+  let left = unitsTotal;
+  for (let i = 0; i < n - 1; i++) {
+    const v = r.int(1, left - (n - 1 - i));
+    parts.push(v);
+    left -= v;
+  }
+  parts.push(left);
+  const items = shuffle(parts, r).map((v, i) => ({ name: names[i]!, value: degree ? v * 5 : v }));
+  return {
+    kind: 'chart', mode: 'pie', unit: degree ? 'degree' : 'percent', items,
+    ...(r.rnd() < 0.6 ? { unknown: r.int(0, n - 1) } : {}),
+    ...(r.rnd() < 0.4 ? { total: r.int(1, 1000) } : {}),
+  };
+}
+
+/** A random VALID histogram: 2-8 classes, a step from the set, the tallest at 1-9 steps, never all zero, the last class ends at or below 999. */
+export function randomHist(seed: number): Extract<ChartFigure, { mode: 'histogram' }> {
+  const r = rng(seed);
+  const n = r.int(2, 8);
+  const from = r.int(0, 900);
+  const width = r.int(1, Math.min(100, Math.floor((1000 - from) / n)));
+  const step = r.pick([1, 2, 5, 10, 20, 25, 50] as const);
+  const intervals = r.int(1, Math.min(9, Math.floor(100 / step)));
+  const ks = Array.from({ length: n }, () => r.int(0, intervals));
+  ks[r.int(0, n - 1)] = intervals;
+  return { kind: 'chart', mode: 'histogram', step, from, width, counts: ks.map(k => k * step) };
+}
+
+/** A random VALID box plot: an axis of 1-12 intervals of 1, 2, 5 or 10 inside 0..200, five marks on ticks with min < max. */
+export function randomBox(seed: number): Extract<ChartFigure, { mode: 'box' }> {
+  const r = rng(seed);
+  const tick = r.pick([1, 2, 5, 10] as const);
+  const intervals = r.int(1, 12);
+  const first = r.int(0, Math.floor((200 - intervals * tick) / tick));
+  const ks = Array.from({ length: 5 }, () => r.int(0, intervals)).sort((a, b) => a - b);
+  if (ks[0] === ks[4]) { if (ks[4]! < intervals) ks[4] = ks[4]! + 1; else ks[0] = ks[0]! - 1; ks.sort((a, b) => a - b); }
+  const at = (k: number) => (first + k) * tick;
+  return {
+    kind: 'chart', mode: 'box', from: first * tick, to: (first + intervals) * tick, tick,
+    min: at(ks[0]!), q1: at(ks[1]!), median: at(ks[2]!), q3: at(ks[3]!), max: at(ks[4]!),
+  };
+}

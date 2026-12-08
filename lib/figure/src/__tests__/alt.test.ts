@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { figureAltText } from '../alt.ts';
 import { resolveFigure } from '../gate.ts';
 import {
-  BAR_FRUIT, BAR_SPARSE, DBAR_SPORTS, DBAR_TIGHT, DOT_QUIZ, DOT_SPARSE, LINE_FLAT_EDGE, LINE_TEMP, PICTO_PETS, PICTO_TWO, STEM_AGES, STEM_EMPTY_ROW, TALLY_CARS, TALLY_SPARSE,
-  randomBar, randomDbar, randomDot, randomLine as randomChartLine, randomPicto, randomStem, randomTally,
+  BAR_FRUIT, BAR_SPARSE, BOX_MARKS, BOX_NARROW, DBAR_SPORTS, DBAR_TIGHT, DOT_QUIZ, DOT_SPARSE, HIST_EDGE, HIST_HEIGHTS, LINE_FLAT_EDGE, LINE_TEMP, PICTO_PETS, PICTO_TWO, PIE_DEGREES, PIE_SPORTS, PIE_TWO,
+  STEM_AGES, STEM_EMPTY_ROW, TALLY_CARS, TALLY_SPARSE,
+  randomBar, randomBox, randomDbar, randomDot, randomHist, randomLine as randomChartLine, randomPicto, randomPie, randomStem, randomTally,
 } from './chartGen.ts';
 import { COUNTERS_FRAME, COUNTERS_TAKEN, COUNTERS_TENS, COUNTERS_TWO } from './countersGen.ts';
 import { LINE_COUNT_JUMPS, LINE_JUMP_ADD, LINE_JUMP_SUB, LINE_POINT, randomLine } from './lineGen.ts';
@@ -305,5 +306,88 @@ describe('figureAltText for tally, line and double-bar charts', () => {
       assert.equal(figureAltText(l, lang), figureAltText(temp, lang));
       assert.equal(figureAltText(d, lang), figureAltText(sports, lang));
     }
+  });
+});
+
+describe('figureAltText for pie charts, histograms and box plots', () => {
+  const digits = (t: string) => (t.replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).match(/\d+/g) ?? []).map(Number);
+  const AR_NORMAL = (t: string) => t.replace(/[ً-ٟـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+  const AR_WORDS = ['صفر', 'واحد', 'واحده', 'اثنان', 'اثنين', 'اثنتان', 'ثلاثه', 'ثلاث', 'اربعه', 'اربع', 'خمسه', 'خمس', 'سته', 'ست', 'سبعه', 'سبع', 'ثمانيه', 'ثماني', 'ثمان', 'تسعه', 'تسع', 'عشره', 'عشر', 'عشرون', 'عشرين', 'خمسون', 'خمسين', 'مئه', 'مائه', 'ربع', 'نصف', 'ثلث', 'نسبه', 'مئويه'];
+  const EN_WORDS = new Set(['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'twenty', 'fifty', 'hundred', 'single', 'pair', 'both', 'twice', 'once', 'half', 'quarter', 'percent']);
+  const countWord = (alt: string, lang: 'ar' | 'en'): string | null => {
+    const tokens = (lang === 'ar' ? AR_NORMAL(alt) : alt.toLowerCase()).split(/[^\p{L}]+/u).filter(Boolean);
+    for (const t of tokens) if (lang === 'en' ? EN_WORDS.has(t) : AR_WORDS.some(w => new RegExp(`^[وبلف]?(?:ال)?${w}$`).test(t))) return t;
+    return null;
+  };
+  const [sports, degrees, two, heights, edge, marks, narrow] = [PIE_SPORTS, PIE_DEGREES, PIE_TWO, HIST_HEIGHTS, HIST_EDGE, BOX_MARKS, BOX_NARROW].map(f => resolveFigure(f)!);
+
+  it('a pie says what it is, names the sectors, says which is unknown, and carries no number at all', () => {
+    assert.equal(figureAltText(sports, 'en'), 'Pie chart of the sectors: كرة, سباحة, جري, تنس. The unknown sector is جري');
+    assert.equal(figureAltText(sports, 'ar'), 'مخطط دائري للقطاعات: كرة، سباحة، جري، تنس. القطاع المجهول: جري');
+    assert.equal(figureAltText(degrees, 'en'), 'Pie chart of the sectors: Maths, Science, Art, Music, Sport. The unknown sector is Art');
+    assert.equal(figureAltText(two, 'en'), 'Pie chart of the sectors: نعم, لا');
+    assert.equal(figureAltText(two, 'ar'), 'مخطط دائري للقطاعات: نعم، لا');
+    for (const f of [sports, degrees, two]) for (const lang of ['ar', 'en'] as const) assert.deepEqual(digits(figureAltText(f, lang)), []);
+  });
+  it('a pie’s alt never prints a share, a total or a number word — across 300 random pies, in both languages', () => {
+    for (let seed = 1; seed <= 300; seed++) {
+      const f = randomPie(seed);
+      for (const lang of ['ar', 'en'] as const) {
+        const alt = figureAltText(f, lang);
+        assert.deepEqual(digits(alt), [], `${lang}: «${alt}» for ${JSON.stringify(f)}`);
+        assert.equal(countWord(alt, lang), null, `${lang}: «${alt}»`);
+        assert.ok(f.items.every(i => alt.includes(i.name)));
+        assert.ok(!/[%٪°]/.test(alt));
+        assert.equal(alt.includes(lang === 'ar' ? 'المجهول' : 'unknown'), f.unknown !== undefined);
+        if (f.unknown !== undefined) assert.ok(alt.endsWith(f.items[f.unknown]!.name));
+      }
+    }
+  });
+  it('a pie’s alt does not change with its shares or its total, only with its names and which sector is unknown', () => {
+    const a = resolveFigure({ ...PIE_SPORTS, items: PIE_SPORTS.items.map((i, k) => ({ ...i, value: [10, 20, 30, 40][k]! })) })!;
+    const b = resolveFigure({ ...PIE_SPORTS, total: 80 })!;
+    const c = resolveFigure({ ...PIE_SPORTS, unit: 'degree', items: PIE_SPORTS.items.map((i, k) => ({ ...i, value: [180, 90, 60, 30][k]! })) })!;
+    for (const lang of ['ar', 'en'] as const) for (const g of [a, b, c]) assert.equal(figureAltText(g, lang), figureAltText(sports, lang));
+  });
+  it('a histogram says what it is and states the axis it spans and the vertical scale — and those are the only numbers', () => {
+    assert.equal(figureAltText(heights, 'en'), 'Histogram of the classes from 140 to 189. The vertical scale goes up in steps of 5');
+    assert.equal(figureAltText(heights, 'ar'), 'مدرج تكراري للفئات من ١٤٠ إلى ١٨٩. تدريج المحور الرأسي ٥');
+    assert.deepEqual(digits(figureAltText(edge, 'en')), [900, 995, 2]);
+    assert.deepEqual(digits(figureAltText(edge, 'ar')), [900, 995, 2]);
+  });
+  it('a histogram’s alt never states a count, a number of classes or a width — across 300 random histograms the numbers are the axis ends and the step, and no number word', () => {
+    for (let seed = 1; seed <= 300; seed++) {
+      const f = randomHist(seed);
+      for (const lang of ['ar', 'en'] as const) {
+        const alt = figureAltText(f, lang);
+        assert.deepEqual(digits(alt), [f.from, f.from + f.counts.length * f.width - 1, f.step], `${lang}: «${alt}» for ${JSON.stringify(f)}`);
+        assert.equal(countWord(alt, lang), null, `${lang}: «${alt}»`);
+      }
+    }
+  });
+  it('a histogram’s alt does not change with its counts', () => {
+    const a = resolveFigure({ ...HIST_HEIGHTS, counts: [30, 30, 30, 30, 30] })!;
+    const b = resolveFigure({ ...HIST_HEIGHTS, counts: [0, 0, 0, 0, 5] })!;
+    for (const lang of ['ar', 'en'] as const) for (const g of [a, b]) assert.equal(figureAltText(g, lang), figureAltText(heights, lang));
+  });
+  it('a box plot says what it is and states the scale of its axis — the tick is the only number, no mark and no axis end', () => {
+    assert.equal(figureAltText(marks, 'en'), 'Box-and-whisker plot on an axis marked in steps of 5');
+    assert.equal(figureAltText(marks, 'ar'), 'مخطط الصندوق والعارضتين على محور تدريجه ٥');
+    assert.deepEqual(digits(figureAltText(narrow, 'en')), [1]);
+    assert.deepEqual(digits(figureAltText(narrow, 'ar')), [1]);
+  });
+  it('a box plot’s alt never states a mark, a range or a quartile — 300 random box plots: the tick only, and no number word', () => {
+    for (let seed = 1; seed <= 300; seed++) {
+      const f = randomBox(seed);
+      for (const lang of ['ar', 'en'] as const) {
+        const alt = figureAltText(f, lang);
+        assert.deepEqual(digits(alt), [f.tick], `${lang}: «${alt}» for ${JSON.stringify(f)}`);
+        assert.equal(countWord(alt, lang), null, `${lang}: «${alt}»`);
+      }
+    }
+  });
+  it('a box plot’s alt does not change with its five marks', () => {
+    const a = resolveFigure({ ...BOX_MARKS, min: 0, q1: 5, median: 10, q3: 15, max: 20 })!;
+    for (const lang of ['ar', 'en'] as const) assert.equal(figureAltText(a, lang), figureAltText(marks, lang));
   });
 });

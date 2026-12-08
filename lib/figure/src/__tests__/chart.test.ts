@@ -1,8 +1,9 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BAR_FRUIT, BAR_SPARSE, DBAR_SPORTS, DBAR_TIGHT, DOT_QUIZ, DOT_SPARSE, LINE_FLAT_EDGE, LINE_TEMP, PICTO_PETS, PICTO_TWO, STEM_AGES, STEM_EMPTY_ROW, TALLY_CARS, TALLY_SPARSE,
-  randomBar, randomDbar, randomDot, randomLine, randomPicto, randomStem, randomTally,
+  BAR_FRUIT, BAR_SPARSE, BOX_MARKS, BOX_NARROW, DBAR_SPORTS, DBAR_TIGHT, DOT_QUIZ, DOT_SPARSE, HIST_EDGE, HIST_HEIGHTS, LINE_FLAT_EDGE, LINE_TEMP, PICTO_PETS, PICTO_TWO,
+  PIE_DEGREES, PIE_SPORTS, PIE_TWO, STEM_AGES, STEM_EMPTY_ROW, TALLY_CARS, TALLY_SPARSE,
+  randomBar, randomBox, randomDbar, randomDot, randomHist, randomLine, randomPicto, randomPie, randomStem, randomTally,
 } from './chartGen.ts';
 import {
   FIGURE_LIMITS, chartAnswerAgrees, chartLeaksAnswer, figureAnswerAgrees, figureLeaksAnswer, resolveChart, resolveFigure,
@@ -10,9 +11,9 @@ import {
 } from '../index.ts';
 
 // Fixtures later tasks import.
-export { BAR_FRUIT, BAR_SPARSE, DBAR_SPORTS, DBAR_TIGHT, DOT_QUIZ, DOT_SPARSE, LINE_FLAT_EDGE, LINE_TEMP, PICTO_PETS, PICTO_TWO, STEM_AGES, STEM_EMPTY_ROW, TALLY_CARS, TALLY_SPARSE };
+export { BAR_FRUIT, BAR_SPARSE, BOX_MARKS, BOX_NARROW, DBAR_SPORTS, DBAR_TIGHT, DOT_QUIZ, DOT_SPARSE, HIST_EDGE, HIST_HEIGHTS, LINE_FLAT_EDGE, LINE_TEMP, PICTO_PETS, PICTO_TWO, PIE_DEGREES, PIE_SPORTS, PIE_TWO, STEM_AGES, STEM_EMPTY_ROW, TALLY_CARS, TALLY_SPARSE };
 
-const FIXTURES = { BAR_FRUIT, BAR_SPARSE, PICTO_PETS, PICTO_TWO, DOT_QUIZ, DOT_SPARSE, STEM_AGES, STEM_EMPTY_ROW, TALLY_CARS, TALLY_SPARSE, LINE_TEMP, LINE_FLAT_EDGE, DBAR_SPORTS, DBAR_TIGHT };
+const FIXTURES = { BAR_FRUIT, BAR_SPARSE, PICTO_PETS, PICTO_TWO, DOT_QUIZ, DOT_SPARSE, STEM_AGES, STEM_EMPTY_ROW, TALLY_CARS, TALLY_SPARSE, LINE_TEMP, LINE_FLAT_EDGE, DBAR_SPORTS, DBAR_TIGHT, PIE_SPORTS, PIE_DEGREES, PIE_TWO, HIST_HEIGHTS, HIST_EDGE, BOX_MARKS, BOX_NARROW };
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v));
 const rs = (v: unknown) => resolveFigure(v);
 const fig = (raw: unknown): ChartFigure => {
@@ -55,7 +56,7 @@ describe('resolveChart: accepts', () => {
   });
   it('a re-resolved figure is deeply equal to itself, and survives a JSON round trip under strict equality', () => {
     for (let seed = 1; seed <= 300; seed++) {
-      for (const f of [randomBar(seed), randomPicto(seed), randomDot(seed), randomStem(seed), randomTally(seed), randomLine(seed), randomDbar(seed)]) {
+      for (const f of [randomBar(seed), randomPicto(seed), randomDot(seed), randomStem(seed), randomTally(seed), randomLine(seed), randomDbar(seed), randomPie(seed), randomHist(seed), randomBox(seed)]) {
         assert.deepEqual(rs(f), f, JSON.stringify(f));
         assert.deepStrictEqual(rs(JSON.parse(JSON.stringify(rs(f)))), rs(f));
       }
@@ -123,8 +124,8 @@ describe('resolveChart: refuses', () => {
   bad('no symbol at all', pictoOf(0, 0));
   for (const symbol of ['triangle', 'Star', '', 5, null, undefined]) bad(`symbol ${JSON.stringify(symbol)}`, picto({ symbol }));
 
-  // Modes outside the seven are refused.
-  for (const mode of ['pie', 'Line', 'Bar', 'histogram', 'box', 'scatter', 'stem', 'Dot', 'stem_leaf', 'tally ', 'double_bar', 'doublebar', '', 5, null, undefined]) bad(`mode ${JSON.stringify(mode)}`, bar({ mode }));
+  // Modes outside the ten are refused.
+  for (const mode of ['Pie', 'Line', 'Bar', 'Histogram', 'Box', 'boxplot', 'box-plot', 'pie ', 'scatter', 'cumulative', 'stem', 'Dot', 'stem_leaf', 'tally ', 'double_bar', 'doublebar', '', 5, null, undefined]) bad(`mode ${JSON.stringify(mode)}`, bar({ mode }));
 
   // Names: the only free text in a figure.
   const named = (name: unknown, mode: 'bar' | 'picto' = 'bar') => mode === 'bar'
@@ -283,8 +284,8 @@ describe('chartAnswerAgrees: a bare number must be one the chart determines', ()
   it('chartAnswerAgrees is the same check, called directly, and fails closed on a mode it cannot read', () => {
     assert.equal(chartAnswerAgrees(fig(BAR_FRUIT), '10'), true);
     assert.equal(chartAnswerAgrees(fig(BAR_FRUIT), '3'), false);
-    assert.equal(chartAnswerAgrees({ kind: 'chart', mode: 'pie', slices: [1, 2] } as unknown as ChartFigure, '1'), false);
-    assert.equal(chartAnswerAgrees({ kind: 'chart', mode: 'histogram', rows: [] } as unknown as ChartFigure, 'ستة'), false);
+    assert.equal(chartAnswerAgrees({ kind: 'chart', mode: 'scatter', slices: [1, 2] } as unknown as ChartFigure, '1'), false);
+    assert.equal(chartAnswerAgrees({ kind: 'chart', mode: 'cumulative', rows: [] } as unknown as ChartFigure, 'ستة'), false);
   });
   it('the other kinds are untouched: an angles key still agrees with its own measure', () => {
     const a = resolveFigure({ kind: 'angles', rays: [{ deg: 0 }, { deg: 130 }], arcs: [{ from: 0, to: 1, unknown: '?' }] })!;
@@ -310,10 +311,10 @@ describe('chartAnswerAgrees: a bare number must be one the chart determines', ()
   });
 });
 
-describe('chartLeaksAnswer: a chart prints a scale and never a datum as a label, so no key is a leak', () => {
+describe('chartLeaksAnswer: a chart prints a scale and never a datum as a label, so no key is a leak (the pie is the one exception, below)', () => {
   it('is false for every fixture, every key, and 300 random figures', () => {
     const keys = ['6', '10', '4', '24', '8', '3', '2', '0', '٦', 'x = 6', 'ستة', '', '23.5', '7.5'];
-    for (const f of [...Object.values(FIXTURES).map(fig), ...Array.from({ length: 100 }, (_, i) => randomBar(i + 1)), ...Array.from({ length: 100 }, (_, i) => randomPicto(i + 1)), ...Array.from({ length: 100 }, (_, i) => randomDot(i + 1)), ...Array.from({ length: 100 }, (_, i) => randomStem(i + 1)), ...Array.from({ length: 100 }, (_, i) => randomTally(i + 1)), ...Array.from({ length: 100 }, (_, i) => randomLine(i + 1)), ...Array.from({ length: 100 }, (_, i) => randomDbar(i + 1))]) {
+    for (const f of [...Object.values(FIXTURES).map(fig).filter(g => g.mode !== 'pie'), ...Array.from({ length: 100 }, (_, i) => randomBar(i + 1)), ...Array.from({ length: 100 }, (_, i) => randomPicto(i + 1)), ...Array.from({ length: 100 }, (_, i) => randomDot(i + 1)), ...Array.from({ length: 100 }, (_, i) => randomStem(i + 1)), ...Array.from({ length: 100 }, (_, i) => randomTally(i + 1)), ...Array.from({ length: 100 }, (_, i) => randomLine(i + 1)), ...Array.from({ length: 100 }, (_, i) => randomDbar(i + 1))]) {
       for (const k of keys) {
         assert.equal(chartLeaksAnswer(f, k), false, `${JSON.stringify(f)} ${k}`);
         assert.equal(figureLeaksAnswer(f, k), false, `${JSON.stringify(f)} ${k}`);
@@ -1009,6 +1010,475 @@ describe('chartAnswerAgrees: tally, line and double-bar', () => {
         for (const n of gd) assert.equal(figureAnswerAgrees(g, String(n)), true, `${JSON.stringify(g)} ${n}`);
         assert.equal(figureAnswerAgrees(g, String(Math.max(...gd) + 1)), false, JSON.stringify(g));
         assert.equal(figureAnswerAgrees(g, String(Math.max(...gd) + 0.5)), false, JSON.stringify(g));
+      }
+    }
+  });
+});
+
+/* ---------- slice 4b: pie, histogram, box ---------- */
+
+const pieOf = (unit: 'percent' | 'degree', ...values: number[]) => ({ kind: 'chart', mode: 'pie', unit, items: values.map((value, i) => ({ name: NAMES[i]!, value })) });
+const histOf = (step: number, from: number, width: number, ...counts: number[]) => ({ kind: 'chart', mode: 'histogram', step, from, width, counts });
+const boxOf = (axis: [number, number, number], marks: [number, number, number, number, number]) => ({
+  kind: 'chart', mode: 'box', from: axis[0], to: axis[1], tick: axis[2], min: marks[0], q1: marks[1], median: marks[2], q3: marks[3], max: marks[4],
+});
+const pie = (patch: object = {}) => ({ ...clone(PIE_SPORTS), ...patch });
+const hist = (patch: object = {}) => ({ ...clone(HIST_HEIGHTS), ...patch });
+const box = (patch: object = {}) => ({ ...clone(BOX_MARKS), ...patch });
+const without = (f: object, key: string) => { const o = clone(f) as Record<string, unknown>; delete o[key]; return o; };
+
+describe('resolveChart: pie charts', () => {
+  const bad = (name: string, f: unknown) => it(`refuses ${name}`, () => {
+    assert.equal(rs(f), null, JSON.stringify(f));
+    assert.equal(resolveChart(f), null, JSON.stringify(f));
+  });
+  it('takes the edges: 2 and 6 sectors, 1 and 99 percent, 5 and 355 degrees, either end as the unknown, a total of 1 and of 1000, no unknown', () => {
+    assert.ok(rs(pieOf('percent', 99, 1)));
+    assert.ok(rs(pieOf('percent', 1, 99)));
+    assert.ok(rs(pieOf('percent', 50, 50)));
+    assert.ok(rs(pieOf('percent', 1, 1, 1, 1, 1, 95)));
+    assert.ok(rs(pieOf('percent', 17, 17, 17, 17, 16, 16)));
+    assert.ok(rs(pieOf('degree', 5, 355)));
+    assert.ok(rs(pieOf('degree', 355, 5)));
+    assert.ok(rs(pieOf('degree', 5, 5, 5, 5, 5, 335)));
+    assert.ok(rs(pieOf('degree', 60, 60, 60, 60, 60, 60)));
+    assert.ok(rs({ ...pieOf('percent', 40, 60), unknown: 0 }));
+    assert.ok(rs({ ...pieOf('percent', 40, 60), unknown: 1 }));
+    assert.ok(rs({ ...pieOf('percent', 10, 10, 10, 10, 10, 50), unknown: 5 }));
+    assert.ok(rs({ ...pieOf('percent', 40, 60), total: 1 }));
+    assert.ok(rs({ ...pieOf('percent', 40, 60), total: 1000, unknown: 0 }));
+    assert.ok(rs({ ...pieOf('percent', 40, 60), items: [{ name: 'abcdefghij', value: 40 }, { name: 'قطط صغيرة', value: 60 }] }));
+    for (const f of [PIE_SPORTS, PIE_DEGREES, PIE_TWO]) assert.deepEqual(rs(f), f);
+  });
+  it('the largest legal pie (six sectors of ten letters, degrees, an unknown, a total of 1000) stays under maxBytes', () => {
+    const names = ['سيارات حمر', 'دراجات هو', 'قطط صغيرة', 'كلاب كبير', 'طيور ملون', 'أسماك الز'];
+    const f = { kind: 'chart', mode: 'pie', unit: 'degree', items: names.map((name, i) => ({ name, value: i < 5 ? 5 : 335 })), unknown: 5, total: 1000 };
+    assert.ok(rs(f));
+    assert.ok(JSON.stringify(f).length < FIGURE_LIMITS.maxBytes, String(JSON.stringify(f).length));
+  });
+  bad('1 sector', pieOf('percent', 100));
+  bad('1 sector of 360 degrees', pieOf('degree', 360));
+  bad('7 sectors', pieOf('percent', 20, 20, 20, 10, 10, 10, 10));
+  bad('no sectors', pie({ items: [] }));
+  bad('percent summing to 99', pieOf('percent', 49, 50));
+  bad('percent summing to 101', pieOf('percent', 51, 50));
+  bad('percent summing to 100 with a zero sector', pieOf('percent', 100, 0));
+  bad('percent summing to 100 with a 100 sector', pieOf('percent', 100, 0, 0));
+  bad('percent with a negative sector', pieOf('percent', 110, -10));
+  bad('percent that sums to 360', pieOf('percent', 180, 180));
+  bad('degrees not a multiple of 5', pieOf('degree', 101, 259));
+  bad('degrees with one sector off the multiple', pieOf('degree', 120, 121, 119));
+  bad('degrees summing to 355', pieOf('degree', 175, 180));
+  bad('degrees summing to 365', pieOf('degree', 185, 180));
+  bad('degrees that sum to 100', pieOf('degree', 50, 50));
+  bad('degrees of 0', pieOf('degree', 0, 360));
+  bad('degrees of 360', pieOf('degree', 360, 0));
+  bad('a sector of 100 percent (and one of 0)', pieOf('percent', 0, 100));
+  for (const unit of ['Percent', 'degrees', 'deg', 'radian', '%', '', 100, null, undefined, true, ['percent'], {}]) bad(`unit ${JSON.stringify(unit)}`, pie({ unit }));
+  for (const v of JUNK) bad(`value ${String(v)}`, pie({ items: [{ name: 'أ', value: 40 }, { name: 'ب', value: v }] }));
+  // The unknown: one index.
+  for (const u of [-1, 4, 5, 100, 1.5, NaN, Infinity, -0, '1', '', null, true, false, [1], [0, 1], {}, { 0: 1 }]) bad(`unknown ${JSON.stringify(u)}`, pie({ unknown: u }));
+  bad('two unknowns (an array of indices)', pie({ unknown: [0, 1] }));
+  bad('two unknowns (a second key)', pie({ unknown: 1, unknown2: 2 }));
+  bad('an unknown named by its sector name', pie({ unknown: 'سباحة' }));
+  // The total: an integer.
+  for (const t of [0, -1, 1001, 1e9, 1.5, NaN, Infinity, -0, '72', '', null, true, [72], {}]) bad(`total ${JSON.stringify(t)}`, pie({ total: t }));
+  // Names.
+  bad('an 11-letter name', pie({ items: [{ name: 'abcdefghijk', value: 40 }, { name: 'ب', value: 60 }] }));
+  bad('an 11-letter Arabic name', pie({ items: [{ name: 'سيارات حمرا', value: 40 }, { name: 'ب', value: 60 }] }));
+  for (const name of ['س٣', 'a1', '3', '٣', 'a+b', 'a-b', 'a=b', 'a.b', 'a,b', 'a!', 'a؟', 'a%', 'a​b', 'a\tb', '²', '½', ' ab', 'ab ', 'a  b', '', ' ', 'x', 'box x', 'سَ', 'ـا']) {
+    bad(`the name ${JSON.stringify(name)}`, pie({ items: [{ name: 'أ', value: 40 }, { name, value: 60 }] }));
+  }
+  for (const name of [3, null, undefined, true, ['a'], { s: 'a' }]) bad(`a name that is ${JSON.stringify(name)}`, pie({ items: [{ name: 'أ', value: 40 }, { name, value: 60 }] }));
+  bad('a duplicate name', pie({ items: [{ name: 'قطط', value: 40 }, { name: 'قطط', value: 60 }] }));
+  // Payload shape.
+  bad('no unit', without(PIE_SPORTS, 'unit'));
+  bad('no items', without(PIE_SPORTS, 'items'));
+  bad('items as an object of two', pie({ items: { 0: { name: 'أ', value: 40 }, 1: { name: 'ب', value: 60 }, length: 2 } }));
+  bad('items as a string', pie({ items: 'ab' }));
+  bad('a null item', pie({ items: [{ name: 'أ', value: 40 }, null] }));
+  bad('an array as an item', pie({ items: [{ name: 'أ', value: 40 }, ['ب', 60]] }));
+  bad('a sparse items array', pie({ items: [{ name: 'أ', value: 40 }, , { name: 'ب', value: 60 }] }));
+  bad('an item with no value', pie({ items: [{ name: 'أ', value: 40 }, { name: 'ب' }] }));
+  bad('an item with no name', pie({ items: [{ name: 'أ', value: 40 }, { value: 60 }] }));
+  bad('an item with `n`', pie({ items: [{ name: 'أ', value: 40 }, { name: 'ب', value: 60, n: 3 }] }));
+  bad('an item with a label that would print a value', pie({ items: [{ name: 'أ', value: 40 }, { name: 'ب', value: 60, label: '60' }] }));
+  bad('an item with its own `unknown`', pie({ items: [{ name: 'أ', value: 40 }, { name: 'ب', value: 60, unknown: true }] }));
+  bad('an extra top-level key', pie({ colour: 'red' }));
+  bad('a `step`', pie({ step: 5 }));
+  bad('`labels`', pie({ labels: 'none' }));
+  bad('a `title`', pie({ title: 'sports' }));
+  bad('an own __proto__ key at the top', JSON.parse('{"kind":"chart","mode":"pie","unit":"percent","items":[{"name":"أ","value":40},{"name":"ب","value":60}],"__proto__":{"x":1}}'));
+  bad('an own __proto__ key in an item', JSON.parse('{"kind":"chart","mode":"pie","unit":"percent","items":[{"name":"أ","value":40,"__proto__":{"x":1}},{"name":"ب","value":60}]}'));
+  bad('a body over maxBytes', pie({ padding: 'x'.repeat(FIGURE_LIMITS.maxBytes) }));
+  it('the output is rebuilt: items are fresh and nothing else survives', () => {
+    const input = clone(PIE_DEGREES);
+    const out = fig(input) as Extract<ChartFigure, { mode: 'pie' }>;
+    const before = JSON.stringify(out);
+    input.items[0]!.name = 'changed';
+    input.items.push({ name: 'extra', value: 5 });
+    input['unknown'] = 0;
+    assert.equal(JSON.stringify(out), before);
+    assert.notEqual(out.items, input.items);
+    assert.deepEqual(Object.keys(out).sort(), ['items', 'kind', 'mode', 'total', 'unit', 'unknown']);
+    assert.deepEqual(Object.keys(out.items[0]!).sort(), ['name', 'value']);
+    assert.deepEqual(Object.keys(fig(PIE_TWO)).sort(), ['items', 'kind', 'mode', 'unit']);
+  });
+});
+
+describe('resolveChart: histograms', () => {
+  const bad = (name: string, f: unknown) => it(`refuses ${name}`, () => {
+    assert.equal(rs(f), null, JSON.stringify(f));
+    assert.equal(resolveChart(f), null, JSON.stringify(f));
+  });
+  it('takes the edges: 2 and 8 classes, a width of 1 and of 100, from 0 and 900, the last class ending at 999, every step, nine steps', () => {
+    assert.ok(rs(histOf(1, 0, 1, 1, 0)));
+    assert.ok(rs(histOf(5, 0, 100, 5, 10, 0, 0, 0, 0, 0, 5)), '8 classes of 100 from 0: 800');
+    assert.ok(rs(histOf(10, 900, 50, 90, 10)), 'from 900, 2 classes of 50: ends at 999');
+    assert.ok(rs(histOf(5, 900, 20, 5, 10, 5, 10, 5)), 'from + classes × width = 1000 exactly');
+    assert.ok(rs(histOf(10, 800, 25, 10, 20, 30, 40, 50, 60, 70, 90)), '8 classes of 25 from 800: ends at 999');
+    assert.ok(rs(histOf(2, 0, 1, 18, 0)), 'nine steps of two');
+    assert.ok(rs(histOf(10, 0, 10, 0, 90)), 'nine steps of ten');
+    for (const step of FIGURE_LIMITS.chartSteps) assert.ok(rs(histOf(step, 0, 10, 0, step)), String(step));
+    for (const f of [HIST_HEIGHTS, HIST_EDGE]) assert.deepEqual(rs(f), f);
+  });
+  it('the largest legal histogram stays under maxBytes', () => {
+    const f = histOf(10, 900, 12, 90, 80, 70, 60, 50, 40, 30, 20);
+    assert.ok(rs(f));
+    assert.ok(JSON.stringify(f).length < FIGURE_LIMITS.maxBytes);
+  });
+  bad('1 class', histOf(5, 0, 10, 5));
+  bad('9 classes', histOf(5, 0, 10, 5, 10, 5, 10, 5, 10, 5, 10, 5));
+  bad('no classes', hist({ counts: [] }));
+  for (const w of [0, 101, 1.5, -1, NaN, Infinity, -0, '10', null, undefined, true, [], {}]) bad(`width ${String(w)}`, hist({ width: w }));
+  for (const from of [-1, 901, 1000, 1.5, NaN, Infinity, -0, '140', null, undefined, true, [], {}]) bad(`from ${String(from)}`, hist({ from }));
+  bad('from + classes × width = 1005 (from 900, 5 classes of 21)', histOf(5, 900, 21, 5, 10, 5, 10, 5));
+  bad('from + classes × width = 1001', histOf(5, 801, 25, 5, 10, 5, 10, 5, 10, 5, 10));
+  bad('from + classes × width = 1004', histOf(5, 900, 13, 5, 10, 5, 10, 5, 10, 5, 10));
+  bad('from + classes × width far over', histOf(5, 900, 100, 5, 10));
+  for (const step of [0, 3, 4, 7, 15, 30, 100, -1, 2.5, NaN, Infinity, '5', null, undefined, true, -0]) bad(`step ${String(step)}`, hist({ step }));
+  bad('a count off the step', histOf(5, 140, 10, 5, 12, 30));
+  bad('a count off the step of 2', histOf(2, 0, 10, 2, 3, 4));
+  bad('all zero', histOf(5, 140, 10, 0, 0, 0));
+  bad('10 steps (the axis would need an eleventh gridline)', histOf(5, 0, 10, 0, 50));
+  bad('10 steps of one', histOf(1, 0, 10, 0, 10));
+  bad('11 steps', histOf(1, 0, 10, 11, 0));
+  bad('a count of 101', histOf(1, 0, 10, 101, 0));
+  bad('a negative count', histOf(1, 0, 10, -1, 5));
+  for (const v of JUNK) bad(`count ${String(v)}`, hist({ counts: [5, v, 10] }));
+  bad('counts as an object of two', hist({ counts: { 0: 5, 1: 10, length: 2 } }));
+  bad('counts as a string', hist({ counts: '5,10' }));
+  bad('counts as a sparse array', hist({ counts: [5, , 10] }));
+  bad('counts holding a nested array', hist({ counts: [5, [10], 10] }));
+  bad('no counts', without(HIST_HEIGHTS, 'counts'));
+  bad('no width', without(HIST_HEIGHTS, 'width'));
+  bad('no from', without(HIST_HEIGHTS, 'from'));
+  bad('no step', without(HIST_HEIGHTS, 'step'));
+  bad('an extra top-level key', hist({ colour: 'red' }));
+  bad('`items`', hist({ items: [{ name: 'a', value: 5 }] }));
+  bad('`labels` that would print the counts', hist({ labels: 'counts' }));
+  bad('a `to`', hist({ to: 190 }));
+  bad('an own __proto__ key', JSON.parse('{"kind":"chart","mode":"histogram","step":5,"from":140,"width":10,"counts":[5,15,30],"__proto__":{"x":1}}'));
+  bad('a body over maxBytes', hist({ padding: 'x'.repeat(FIGURE_LIMITS.maxBytes) }));
+  it('the output is rebuilt: counts are a fresh array and nothing else survives', () => {
+    const input = clone(HIST_HEIGHTS);
+    const out = fig(input) as Extract<ChartFigure, { mode: 'histogram' }>;
+    const before = JSON.stringify(out);
+    input.counts[0] = 99;
+    input.counts.push(5);
+    assert.equal(JSON.stringify(out), before);
+    assert.notEqual(out.counts, input.counts);
+    assert.deepEqual(Object.keys(out).sort(), ['counts', 'from', 'kind', 'mode', 'step', 'width']);
+  });
+});
+
+describe('resolveChart: box plots', () => {
+  const bad = (name: string, f: unknown) => it(`refuses ${name}`, () => {
+    assert.equal(rs(f), null, JSON.stringify(f));
+    assert.equal(resolveChart(f), null, JSON.stringify(f));
+  });
+  it('takes the edges: every tick, 12 intervals, an axis 0..200, marks that coincide, marks at both ends of the axis', () => {
+    for (const tick of FIGURE_LIMITS.chartBoxTicks) assert.ok(rs(boxOf([0, tick * 4, tick], [0, tick, 2 * tick, 3 * tick, 4 * tick])), String(tick));
+    assert.ok(rs(boxOf([0, 12, 1], [0, 3, 6, 9, 12])), '12 intervals of 1');
+    assert.ok(rs(boxOf([0, 120, 10], [10, 30, 50, 90, 110])), '12 intervals of 10');
+    assert.ok(rs(boxOf([100, 160, 5], [100, 110, 125, 150, 160])), '12 intervals of 5 at 100..160');
+    assert.ok(rs(boxOf([80, 200, 10], [80, 90, 100, 110, 200])), 'the axis ends at 200');
+    assert.ok(rs(boxOf([0, 10, 10], [0, 0, 0, 0, 10])), 'min = q1 = median = q3');
+    assert.ok(rs(boxOf([0, 10, 10], [0, 10, 10, 10, 10])), 'q1 = median = q3 = max');
+    assert.ok(rs(boxOf([0, 10, 1], [4, 4, 4, 5, 5])), 'a box of nothing: q1 = median');
+    for (const f of [BOX_MARKS, BOX_NARROW]) assert.deepEqual(rs(f), f);
+  });
+  it('the box plot stays under maxBytes', () => {
+    assert.ok(JSON.stringify(boxOf([100, 200, 10], [100, 110, 150, 190, 200])).length < FIGURE_LIMITS.maxBytes);
+  });
+  bad('min above q1', boxOf([0, 50, 5], [20, 15, 25, 35, 45]));
+  bad('q1 above the median', boxOf([0, 50, 5], [5, 30, 25, 35, 45]));
+  bad('the median above q3', boxOf([0, 50, 5], [5, 15, 40, 35, 45]));
+  bad('q3 above max', boxOf([0, 50, 5], [5, 15, 25, 50, 45]));
+  bad('min above max', boxOf([0, 50, 5], [45, 45, 45, 45, 5]));
+  bad('min equal to max', boxOf([0, 50, 5], [25, 25, 25, 25, 25]));
+  bad('min equal to max at the axis edge', boxOf([0, 10, 5], [0, 0, 0, 0, 0]));
+  bad('a mark below the axis', boxOf([10, 50, 5], [5, 15, 25, 35, 45]));
+  bad('a mark above the axis', boxOf([0, 40, 5], [5, 15, 25, 35, 45]));
+  bad('max one tick above the axis', boxOf([0, 50, 5], [5, 15, 25, 35, 55]));
+  bad('a mark off the tick', boxOf([0, 50, 5], [5, 15, 27, 35, 45]));
+  bad('min off the tick', boxOf([0, 50, 5], [6, 15, 25, 35, 45]));
+  bad('max off the tick', boxOf([0, 50, 5], [5, 15, 25, 35, 46]));
+  bad('a half mark', boxOf([0, 50, 1], [5, 15, 25.5, 35, 45]));
+  for (const tick of [0, 3, 4, 6, 7, 8, 9, 11, 15, 20, 25, 50, -1, 2.5, NaN, Infinity, -0, '5', null, undefined, true, [], {}]) bad(`tick ${String(tick)}`, box({ tick }));
+  bad('13 intervals of 1', boxOf([0, 13, 1], [0, 3, 6, 9, 13]));
+  bad('13 intervals of 10', boxOf([0, 130, 10], [0, 30, 60, 90, 130]));
+  bad('20 intervals of 5', boxOf([0, 100, 5], [0, 25, 50, 75, 100]));
+  bad('an axis from 3 with a tick of 5 (the ticks would miss the marks)', boxOf([3, 53, 5], [5, 15, 25, 35, 45]));
+  bad('an axis whose end is not on the tick', boxOf([0, 52, 5], [5, 15, 25, 35, 45]));
+  bad('from equal to to', boxOf([10, 10, 5], [10, 10, 10, 10, 10]));
+  bad('from above to', boxOf([50, 0, 5], [5, 15, 25, 35, 45]));
+  bad('an axis ending past 200', boxOf([150, 210, 10], [150, 160, 170, 180, 210]));
+  bad('a negative axis start', boxOf([-10, 40, 5], [0, 10, 20, 30, 40]));
+  for (const k of ['from', 'to', 'min', 'q1', 'median', 'q3', 'max']) {
+    for (const v of [-1, 201, 1.5, NaN, Infinity, -0, '5', null, undefined, true, [], {}]) bad(`${k} ${String(v)}`, box({ [k]: v }));
+    bad(`no ${k}`, without(BOX_MARKS, k));
+  }
+  bad('no tick', without(BOX_MARKS, 'tick'));
+  bad('an extra top-level key', box({ colour: 'red' }));
+  bad('`outliers`', box({ outliers: [60] }));
+  bad('`mean`', box({ mean: 25 }));
+  bad('`labels` that would print the marks', box({ labels: 'marks' }));
+  bad('`step`', box({ step: 5 }));
+  bad('`items`', box({ items: [] }));
+  bad('an own __proto__ key', JSON.parse('{"kind":"chart","mode":"box","from":0,"to":50,"tick":5,"min":5,"q1":15,"median":25,"q3":35,"max":45,"__proto__":{"x":1}}'));
+  bad('a body over maxBytes', box({ padding: 'x'.repeat(FIGURE_LIMITS.maxBytes) }));
+  it('the output is rebuilt: a fresh object with exactly the ten keys', () => {
+    const input = clone(BOX_MARKS);
+    const out = fig(input) as Extract<ChartFigure, { mode: 'box' }>;
+    const before = JSON.stringify(out);
+    input['min'] = 10;
+    input['kind'] = 'other';
+    assert.equal(JSON.stringify(out), before);
+    assert.deepEqual(Object.keys(out).sort(), ['from', 'kind', 'max', 'median', 'min', 'mode', 'q1', 'q3', 'tick', 'to']);
+  });
+});
+
+/** What each new mode determines, computed here independently of `chart.ts`. */
+const pieShown = (f: { items: { value: number }[]; unknown?: number }): number[] => f.items.filter((_, i) => i !== f.unknown).map(i => i.value);
+function determinedPie(f: { unit: 'percent' | 'degree'; items: { value: number }[]; unknown?: number; total?: number }): number[] {
+  const whole = f.unit === 'percent' ? 100 : 360;
+  const shown = pieShown(f);
+  const out = [...shown, f.items.length, ...pairsOf(shown)];
+  if (f.unknown !== undefined) out.push(whole - shown.reduce((a, b) => a + b, 0));
+  if (f.total !== undefined) for (const i of f.items) if ((i.value * f.total) % whole === 0) out.push((i.value * f.total) / whole);
+  return out;
+}
+function determinedHist(f: { from: number; width: number; counts: number[] }): number[] {
+  const c = f.counts;
+  const run: number[] = [];
+  for (let i = 0; i < c.length; i++) run.push(c.slice(0, i + 1).reduce((a, b) => a + b, 0), c.slice(i).reduce((a, b) => a + b, 0));
+  return [...c, c.reduce((a, b) => a + b, 0), Math.max(...c), Math.min(...c), Math.max(...c) - Math.min(...c), c.length, f.width, ...run, ...pairsOf(c)];
+}
+function determinedBox(f: { from: number; to: number; tick: number; min: number; q1: number; median: number; q3: number; max: number }): number[] {
+  const m = [f.min, f.q1, f.median, f.q3, f.max];
+  return [...m, f.max - f.min, f.q3 - f.q1, f.median - f.min, f.max - f.median, f.q1 - f.min, f.max - f.q3, (f.to - f.from) / f.tick + 1, ...pairsOf(m)];
+}
+const MORE_FIXTURES = { PIE_SPORTS, PIE_DEGREES, PIE_TWO, HIST_HEIGHTS, HIST_EDGE, BOX_MARKS, BOX_NARROW };
+const determinedMore = (f: ChartFigure): number[] => (f.mode === 'pie' ? determinedPie(f) : f.mode === 'histogram' ? determinedHist(f) : f.mode === 'box' ? determinedBox(f) : []);
+
+describe('chartAnswerAgrees: pie, histogram and box', () => {
+  it('every determined quantity of every fixture agrees, in Latin and Arabic digits, after «x =», padded', () => {
+    for (const fx of Object.values(MORE_FIXTURES)) {
+      const f = fig(fx);
+      for (const n of new Set(determinedMore(f))) {
+        for (const a of [String(n), latinToArabic(String(n)), `x = ${n}`, ` ${n} `, `${n}.0`]) assert.equal(figureAnswerAgrees(f, a), true, `${f.mode} ${a}`);
+      }
+    }
+  });
+  it('a near-miss fails: for every determined quantity v, v + 1 (and v ± 0.5) is judged false unless the figure determines it too', () => {
+    for (const fx of Object.values(MORE_FIXTURES)) {
+      const f = fig(fx);
+      const set = new Set(determinedMore(f));
+      let tried = 0;
+      for (const v of set) {
+        for (const near of [v + 1, v + 0.5, v - 0.5]) {
+          if (set.has(near) || near < 0) continue;
+          assert.equal(figureAnswerAgrees(f, String(near)), false, `${f.mode} ${near}`);
+          tried++;
+        }
+      }
+      assert.ok(tried > 5, f.mode);
+    }
+  });
+  it('pie: PIE_SPORTS (40, 25, ?, 15 percent) agrees with the missing 20, the 4 sectors and the printed shares and their pairwise differences and sums; chosen wrong answers do not', () => {
+    const f = fig(PIE_SPORTS);
+    for (const a of ['20', '4', '40', '25', '15', '10', '15', '65', '55']) assert.equal(chartAnswerAgrees(f, a), true, a);
+    for (const a of ['5', '30', '35', '45', '60', '80', '100', '19', '21', '16', '24', '0', '2', '3', '6', '12.5', '2.5']) assert.equal(chartAnswerAgrees(f, a), false, a);
+  });
+  it('pie: the unknown is whole minus the shown shares — in degrees the missing 60 (PIE_DEGREES), not 40 percent', () => {
+    const f = fig(PIE_DEGREES);
+    assert.equal(chartAnswerAgrees(f, '60'), true);
+    assert.equal(chartAnswerAgrees(f, '5'), true, 'the number of sectors');
+    for (const a of ['61', '59', '50', '55', '65', '70', '100', '360']) assert.equal(chartAnswerAgrees(f, a), false, a);
+  });
+  it('pie with a total agrees with a count only when it is a whole number', () => {
+    // 40 / 25 / 20 / 15 percent of 70 are 28, 17.5, 14 and 10.5.
+    const f = fig({ ...clone(PIE_SPORTS), total: 70 });
+    for (const a of ['28', '14']) assert.equal(chartAnswerAgrees(f, a), true, a);
+    for (const a of ['17.5', '10.5', '17', '18', '11']) assert.equal(chartAnswerAgrees(f, a), false, a);
+    assert.equal(chartAnswerAgrees(f, '10.0'), true, '10 is a difference of two shares (25 - 15), not a count');
+    // The same pie of 100 pupils: 40, 25, 20, 15 — the counts are the shares.
+    const g = fig({ ...clone(PIE_SPORTS), total: 100 });
+    assert.equal(chartAnswerAgrees(g, '20'), true);
+    // PIE_DEGREES has a total of 72: counts 24, 18, 12, 9, 9.
+    const d = fig(PIE_DEGREES);
+    for (const a of ['24', '18', '12', '9']) assert.equal(chartAnswerAgrees(d, a), true, a);
+    for (const a of ['23', '25', '17', '19', '13', '8', '10', '36']) assert.equal(chartAnswerAgrees(d, a), false, a);
+    assert.equal(chartAnswerAgrees(fig(PIE_SPORTS), '28'), false, 'without a total there is no count');
+  });
+  it('pie with no unknown: every sector is printed, the count of sectors agrees, and nothing is missing', () => {
+    const f = fig(PIE_TWO); // 65 and 35
+    for (const a of ['65', '35', '2', '30', '100']) assert.equal(chartAnswerAgrees(f, a), true, a);
+    for (const a of ['1', '3', '40', '60', '64', '36']) assert.equal(chartAnswerAgrees(f, a), false, a);
+  });
+  it('histogram: HIST_HEIGHTS (5 15 30 20 10, width 10) agrees with each count, the total 80, extremes, the 5 classes, the width, the running sums and differences', () => {
+    const f = fig(HIST_HEIGHTS);
+    for (const a of ['5', '15', '30', '20', '10', '80', '25', '50', '70', '75', '60', '45', '35', '40']) assert.equal(chartAnswerAgrees(f, a), true, a);
+    for (const a of ['1', '2', '3', '4', '6', '7', '8', '9', '11', '12', '13', '14', '16', '17', '18', '19', '21', '22', '55', '65', '81', '79', '85', '90', '100']) assert.equal(chartAnswerAgrees(f, a), false, a);
+  });
+  it('histogram: the step is a scale, not a quantity the figure determines, and a class bound is not either', () => {
+    const f = fig(histOf(5, 140, 10, 10, 30, 20)); // counts 10 30 20 — 5 is no count, no difference, no sum
+    assert.equal(chartAnswerAgrees(f, '5'), false);
+    assert.equal(chartAnswerAgrees(f, '140'), false);
+    assert.equal(chartAnswerAgrees(f, '149'), false);
+    assert.equal(chartAnswerAgrees(f, '3'), true, 'the number of classes');
+    assert.equal(chartAnswerAgrees(f, '10'), true, 'the class width, and a count');
+  });
+  it('histogram: a running sum from the first class up to i and from class i up agree', () => {
+    const f = fig(histOf(10, 0, 5, 10, 20, 30, 40, 0)); // 10 20 30 40 0 — from the first: 10 30 60 100 100; from the last: 100 90 70 40 0
+    for (const a of ['10', '30', '60', '100', '90', '70', '40', '0', '5']) assert.equal(chartAnswerAgrees(f, a), true, a);
+    for (const a of ['80', '110', '120', '15', '35']) assert.equal(chartAnswerAgrees(f, a), false, a);
+  });
+  it('box: BOX_MARKS (5 15 25 35 45 on 0..50 by 5) agrees with the five marks, the range 40, the IQR 20, the half-spreads, the 11 ticks, the differences and sums', () => {
+    const f = fig(BOX_MARKS);
+    for (const a of ['5', '15', '25', '35', '45', '40', '20', '10', '30', '11', '50', '60', '70', '80']) assert.equal(chartAnswerAgrees(f, a), true, a);
+    for (const a of ['0', '1', '2', '3', '4', '6', '12', '13', '14', '16', '21', '22', '24', '26', '36', '46', '55', '90', '100']) assert.equal(chartAnswerAgrees(f, a), false, a);
+  });
+  it('box: BOX_NARROW (21 25 25 26 31 on 20..32 by 1): the median-on-quartile gives a spread of 0, the axis has 13 ticks', () => {
+    const f = fig(BOX_NARROW);
+    for (const a of ['21', '25', '26', '31', '10', '1', '4', '0', '5', '6', '13']) assert.equal(chartAnswerAgrees(f, a), true, a);
+    for (const a of ['2', '3', '7', '8', '9', '11', '12', '14', '15', '20', '22', '23', '24', '27', '28', '29', '30', '32', '100']) assert.equal(chartAnswerAgrees(f, a), false, a);
+  });
+  it('box: the number of axis ticks counts the labelled ticks, so a 12-interval axis has 13', () => {
+    const f = fig(boxOf([0, 12, 1], [0, 3, 6, 9, 12]));
+    assert.equal(chartAnswerAgrees(f, '13'), true);
+    assert.equal(chartAnswerAgrees(f, '12'), true, 'the range, and the last mark');
+    const g = fig(boxOf([0, 100, 10], [10, 30, 50, 70, 90]));
+    assert.equal(chartAnswerAgrees(g, '11'), true);
+    assert.equal(chartAnswerAgrees(g, '10'), true, 'a gap of two marks');
+    assert.equal(chartAnswerAgrees(g, '110'), false);
+  });
+  it('words, two «=», and an empty key are not judged and keep the drawing', () => {
+    for (const fx of Object.values(MORE_FIXTURES)) {
+      for (const a of ['أربعة', 'six', 'ستة', '', 'a = 99 = 5', 'x = y = 999', '= = 4', '٣ و٤', 'one hundred', '12 apples', '≈ 4', '4 or 5']) assert.equal(figureAnswerAgrees(fig(fx), a), true, `${a}`);
+    }
+  });
+  it('-0 and non-finite numbers never agree', () => {
+    for (const fx of Object.values(MORE_FIXTURES)) {
+      for (const a of ['-0', '−0', 'x = -0', '-0.0', '-٠٫٠', ' - 0 ', 'NaN', 'Infinity', '-Infinity', '∞', 'x = Infinity', '9'.repeat(400)]) assert.equal(figureAnswerAgrees(fig(fx), a), false, `${a.slice(0, 20)}`);
+    }
+  });
+  it('a fraction, a percent, a hex or an exponent spelling, an ambiguous list or a signed number never agrees, whatever the mode', () => {
+    for (const fx of Object.values(MORE_FIXTURES)) {
+      for (const a of ['13/2', '7/2', '3 1/2', '7%', '40%', '٤٠٪', '0x6', '1e1', '37/2', '7 %', '0X6', '1E1', '5, 10', '5 ,10', '5،10', '٥، ١٠', '1,000', '12,5,3', '1.2.3', '-5', '−5', '+-3', '5 10', '10 .5', '--4', '5-', '1 000']) {
+        assert.equal(chartAnswerAgrees(fig(fx), a), false, a);
+        assert.equal(chartAnswerAgrees(fig(fx), `x = ${a}`), false, `x = ${a}`);
+      }
+    }
+  });
+  it('a decimal spelled with a comma or «٫» is judged: a wrong one never keeps the drawing', () => {
+    for (const fx of Object.values(MORE_FIXTURES)) {
+      for (const a of ['999,5', '٩٩٩٫٥', '0,25', '٠٫٢٥', '.5', '٫٥']) assert.equal(chartAnswerAgrees(fig(fx), a), false, a);
+    }
+    assert.equal(chartAnswerAgrees(fig(BOX_MARKS), '25,0'), true);
+    assert.equal(chartAnswerAgrees(fig(BOX_MARKS), '٢٥٫٠'), true);
+  });
+  it('a plain 0 agrees only where the data determines it', () => {
+    assert.equal(chartAnswerAgrees(fig(HIST_EDGE), '0'), true, 'an empty class');
+    assert.equal(chartAnswerAgrees(fig(HIST_HEIGHTS), '0'), false);
+    assert.equal(chartAnswerAgrees(fig(BOX_NARROW), '0'), true, 'q1 = median, so a difference is 0');
+    assert.equal(chartAnswerAgrees(fig(BOX_MARKS), '0'), false);
+    assert.equal(chartAnswerAgrees(fig(PIE_SPORTS), '0'), false);
+  });
+  it('the modes are not interchangeable: a box figure is not judged by a histogram’s list', () => {
+    assert.equal(chartAnswerAgrees(fig(HIST_HEIGHTS), '30'), true);
+    assert.equal(chartAnswerAgrees(fig(BOX_MARKS), '30'), true, 'a difference');
+    assert.equal(chartAnswerAgrees(fig(HIST_HEIGHTS), '45'), true, 'a sum');
+    assert.equal(chartAnswerAgrees(fig(PIE_SPORTS), '30'), false);
+    assert.equal(chartAnswerAgrees(fig(HIST_HEIGHTS), '11'), false);
+    assert.equal(chartAnswerAgrees(fig(BOX_MARKS), '11'), true);
+  });
+  it('200 random figures per mode: every determined quantity agrees and a number beyond all of them does not', () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      for (const g of [randomPie(seed), randomHist(seed), randomBox(seed)]) {
+        const gd = new Set(determinedMore(g));
+        for (const n of gd) assert.equal(figureAnswerAgrees(g, String(n)), true, `${JSON.stringify(g)} ${n}`);
+        assert.equal(figureAnswerAgrees(g, String(Math.max(...gd) + 1)), false, JSON.stringify(g));
+        assert.equal(figureAnswerAgrees(g, String(Math.max(...gd) + 0.5)), false, JSON.stringify(g));
+      }
+    }
+  });
+});
+
+describe('chartLeaksAnswer: only a pie prints a datum, and a key equal to one of its printed shares is a leak', () => {
+  it('PIE_SPORTS (40, 25, ?, 15): the printed shares leak, in any spelling the reader accepts', () => {
+    const f = fig(PIE_SPORTS);
+    for (const k of ['40', '25', '15', 'x = 40', '٤٠', ' 25 ', '15.0', '40,0', '٤٠٫٠', 'x = ٢٥']) {
+      assert.equal(chartLeaksAnswer(f, k), true, k);
+      assert.equal(figureLeaksAnswer(f, k), true, k);
+    }
+  });
+  it('the unknown’s own value is not a leak and still agrees — the answer guard accepts it', () => {
+    const f = fig(PIE_SPORTS);
+    assert.equal(chartLeaksAnswer(f, '20'), false);
+    assert.equal(figureLeaksAnswer(f, 'x = 20'), false);
+    assert.equal(figureAnswerAgrees(f, '20'), true);
+    const d = fig(PIE_DEGREES);
+    assert.equal(chartLeaksAnswer(d, '60'), false);
+    assert.equal(figureAnswerAgrees(d, '60'), true);
+    for (const k of ['120', '90', '45']) assert.equal(chartLeaksAnswer(d, k), true, k);
+  });
+  it('anything else is not a leak: a count, a difference, the number of sectors, words, a percent-spelled key, -0, a fraction', () => {
+    const f = fig(PIE_SPORTS);
+    for (const k of ['4', '10', '55', '65', 'ستة', 'six', '', '40%', '٤٠٪', '40/1', '-0', '-40', '−40', 'NaN', 'Infinity', 'x = 4 or 40', '25 15', '1e1', '0x28', '4.0e1', '99', '0']) {
+      assert.equal(chartLeaksAnswer(f, k), false, k);
+    }
+    const d = fig(PIE_DEGREES);
+    for (const k of ['24', '18', '12', '9', '5', '72']) assert.equal(chartLeaksAnswer(d, k), false, k);
+  });
+  it('a pie whose unknown equals a printed share: the key is a leak and still agrees (so the drawing goes)', () => {
+    const f = fig({ kind: 'chart', mode: 'pie', unit: 'percent', items: [{ name: 'أ', value: 40 }, { name: 'ب', value: 20 }, { name: 'ج', value: 20 }, { name: 'د', value: 20 }], unknown: 1 });
+    assert.equal(chartAnswerAgrees(f, '20'), true);
+    assert.equal(chartLeaksAnswer(f, '20'), true);
+  });
+  it('a pie with no unknown prints every share, so each is a leak', () => {
+    const f = fig(PIE_TWO);
+    for (const k of ['65', '35']) assert.equal(chartLeaksAnswer(f, k), true, k);
+    for (const k of ['2', '30', '100', '0']) assert.equal(chartLeaksAnswer(f, k), false, k);
+  });
+  it('the other nine modes never leak (the comment holds: they print a scale, not a datum)', () => {
+    for (const fx of Object.values(FIXTURES)) {
+      const f = fig(fx);
+      if (f.mode === 'pie') continue;
+      for (const k of ['5', '10', '15', '25', '30', '35', '40', '45', '0', '20', 'x = 10', 'ستة', '']) {
+        assert.equal(chartLeaksAnswer(f, k), false, `${f.mode} ${k}`);
+        assert.equal(figureLeaksAnswer(f, k), false, `${f.mode} ${k}`);
+      }
+    }
+    for (let seed = 1; seed <= 100; seed++) for (const g of [randomHist(seed), randomBox(seed)]) for (const k of ['5', '10', '50', '0']) assert.equal(chartLeaksAnswer(g, k), false, JSON.stringify(g));
+  });
+  it('200 random pies: a key leaks exactly when it equals a printed share', () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      const g = randomPie(seed);
+      const shown = new Set(pieShown(g));
+      for (const v of new Set([...shown, ...g.items.map(i => i.value), 1, 2, 3, 7, 33, 100, 355, 0])) {
+        assert.equal(chartLeaksAnswer(g, String(v)), shown.has(v), `${JSON.stringify(g)} ${v}`);
       }
     }
   });
