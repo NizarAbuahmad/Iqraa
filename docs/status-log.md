@@ -55,16 +55,39 @@ typed in TypeScript only, so `"quiz"` joining the union moved no schema.
 - Mobile: `cd artifacts/mobile && pnpm test`: 10128 tests, 10118 pass, 0 fail, 10 skipped, including the new
   `quizAssignment.test.ts` (3).
 - `pnpm run typecheck` at the repo root: clean.
-- Browser check of the quiz screen and the viewer: pending (to be added before merge).
+- CI commands on the branch head with a local Postgres: `pnpm --filter @workspace/db run generate` produced no
+  migration; api-server `pnpm build && pnpm test` 3898/3898, 0 skipped; `lib/curriculum` `pnpm test` 955/955 and
+  `pnpm run verify` clean; `artifacts/math-verifier` `python -X utf8 test_equations.py` 124/124 (the container needed a
+  venv from `requirements.txt` for sympy; the branch changes nothing in the verifier).
+- Browser check of the built web app (demo mode, local API and Postgres, Playwright Chromium, not the Claude Browser
+  pane): a throwaway teacher and a Grade 10 maths class; a one-lesson quiz generated, the button «أرسل للصف كاختبار
+  رقمي» tapped, class and objective picked, `POST /api/evaluations/from-quiz` returned 201 with a `draft`
+  evaluation, `generationParams {"fromQuiz":true}`, 7 auto-marked and 3 teacher-marked, and the app landed on the draft
+  exam. A wide-scope quiz ("Entire semester 1") showed only the one-lesson note and no pickers. The same sheet opened
+  on desktop, in dark mode and in Arabic (RTL) with no clipping or wrong-direction icons. A saved quiz in the workspace
+  viewer showed the button and a real send from there returned 201; a saved lesson plan showed none. All 10 stored
+  answer keys were read by hand and were correct (questions 1–7 multiple choice / true-false auto-marked, 8–10 short
+  answers teacher-marked). The draft was published and opened at `/take/CODE` by an account-less student: all 10
+  questions render, and none of the explanation text, `modelAnswer`, `keyConcepts` or `correctAnswer` appears in the
+  page or in any response the student page fetched.
 
 **Not verified.**
 - A phone: no Android or iOS build was run.
-- A real published quiz taken by a student, end to end on a device.
+- Live AI: the browser check used demo-mode (mock) quiz content only.
+- The success toast («Sent as a draft: 7 marked automatically, 3 for you to mark») is **not visible on web**: it is
+  raised by the quiz screen, which becomes `display: none` once the draft exam screen is pushed, so a teacher lands on
+  the exam without seeing the split. The worksheet send has the same pattern in `worksheet.tsx`, so this predates the
+  quiz button; it is not fixed here (see Known limits).
+- Dark mode and Arabic were checked on the quiz screen's sheet, not in the workspace viewer.
+- A published quiz taken by a student on a real device (the browser check is a phone-sized viewport, not a phone).
 - The Arabic copy read by a native speaker (the button, the sheet's lines and the «ما الجديد» entry).
 - The converter's marks guard for zero, negative or null `points` (the parser coerces with `Number()`, like
   `worksheetRequest.ts`) was not separately exercised beyond the tests above.
 
 **Known limits.**
+- After a send the teacher is not told the auto/teacher-marked split on web (the toast is hidden behind the pushed
+  screen, as on a worksheet send). The draft exam screen does not show the split either, so a teacher finds out which
+  questions wait for them only by opening the draft.
 - Single-lesson quizzes only. A wide-scope quiz (several lessons) cannot be sent yet; `evaluation_questions.objective_id`
   is per question, so lifting that later is a UI and mapping change, not a schema one.
 - A fill-in with an inline blank is teacher-marked, because the worksheet converter appends its own answer box and the
