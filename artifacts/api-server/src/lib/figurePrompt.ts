@@ -67,9 +67,10 @@ const COUNTERS_TOPIC = /العشرات|الآحاد|الاحاد|القيمة ا
 // The data lessons that are drawn as a bar graph, a picture graph, a dot plot or a stem-and-leaf plot, any grade. «بالصور» is
 // «with pictures»: «بالصورة» (in the form of: «بالصورة العشرية», «بالصورة القياسية») is not, hence the lookahead. The other charts
 // (double bar, line graph, histogram, sector, scatter, box plot) are other drawings, and a single-series chart would contradict
-// their lesson, so they take none. The curriculum files carry harakat, so the topic is folded before it is tested.
+// their lesson, so they take none.
 const CHART_TOPIC = /التمثيل بالأعمدة|الأعمدة|بالصور(?!ة)|الممثلة بالصور|بالنقاط|الساق والورقة|bar (graph|chart)|pictograph|picture graph|dot plot|stem.and.leaf/i;
 const NOT_CHART_TOPIC = /المزدوج|الخطوط|المدرج|القطاع|الانتشار|الصندوق|double bar|line graph|histogram|pie|scatter|box plot/i;
+// Harakat and tatweel, stripped from the topic before any kind's regex is tested (`figureKindsFor`).
 const TASHKEEL = /[\u064B-\u065F\u0670\u0640]/g;
 
 /**
@@ -92,7 +93,8 @@ const TASHKEEL = /[\u064B-\u065F\u0670\u0640]/g;
 export function figureKindsFor(b: FigureBody): FigureKind[] {
   if (!b || b.figures !== true || !isQuestionFiguresLiveOn()) return [];
   if (!/math|رياضيات/i.test(String(b.subject ?? ""))) return [];
-  const topic = String(b.topic ?? "");
+  // Folded once for every kind: the curriculum files write Grades 1-6 with harakat, and the topic is the lesson title.
+  const topic = String(b.topic ?? "").replace(TASHKEEL, "");
   const kinds: FigureKind[] = [];
   if (ANGLES_TOPIC.test(topic)) kinds.push("angles");
   if (SHAPE_TOPIC.test(topic)) kinds.push("shape");
@@ -102,8 +104,7 @@ export function figureKindsFor(b: FigureBody): FigureKind[] {
     else if (COUNTERS_TOPIC.test(topic)) kinds.push("counters");
   }
   // Charts are named by their lesson, not by an age: no grade gate (a Grade 1 picture graph and a Grade 7 stem-and-leaf plot alike).
-  const folded = topic.replace(TASHKEEL, "");
-  if (CHART_TOPIC.test(folded) && !NOT_CHART_TOPIC.test(folded)) kinds.push("chart");
+  if (CHART_TOPIC.test(topic) && !NOT_CHART_TOPIC.test(topic)) kinds.push("chart");
   return kinds;
 }
 
