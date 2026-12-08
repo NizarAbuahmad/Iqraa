@@ -22,7 +22,8 @@ import { CornerGrid } from '@/components/corners/CornerGrid';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { useSurface } from '@/components/ui/Surface';
 
-const GRADE_IDS = [...new Set(MUSIC_LESSONS.map(l => l.gradeId))];
+const gradeNumber = (id: string) => Number(id.replace('grade-', ''));
+const GRADE_IDS = [...new Set(MUSIC_LESSONS.map(l => l.gradeId))].sort((a, b) => gradeNumber(a) - gradeNumber(b));
 const VISIBLE_GRADES = getVisibleGrades();
 
 function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {

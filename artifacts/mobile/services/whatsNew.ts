@@ -40,6 +40,14 @@ const ALL_ROLES: readonly TourRole[] = ['teacher', 'student', 'parent'];
 /** Newest first. Append above the top entry; never edit an `id` that has shipped. */
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: 'music-room-grade1',
+    date: '2026-12-05',
+    roles: ['teacher', 'student'],
+    titleKey: 'whatsNewMusicG1Title',
+    bodyKey: 'whatsNewMusicG1Body',
+    route: '/curriculum/arts',
+  },
+  {
     id: 'music-room',
     // The day it merges: change this if the PR lands on a later day (a future date stays hidden until it comes).
     date: '2026-12-04',

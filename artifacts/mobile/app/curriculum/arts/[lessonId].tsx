@@ -18,6 +18,7 @@ import { ActionButton } from '@/components/music/ActionButton';
 import { MeterIdView } from '@/components/music/MeterIdView';
 import { RhythmEchoView } from '@/components/music/RhythmEchoView';
 import { RhythmReadView } from '@/components/music/RhythmReadView';
+import { SoundContrastView } from '@/components/music/SoundContrastView';
 
 export default function MusicLessonScreen() {
   const { lessonId } = useLocalSearchParams<{ lessonId: string }>();
@@ -56,6 +57,7 @@ export default function MusicLessonScreen() {
             <View key={activity!.id}>
               {activity!.kind === 'meter-id' ? <MeterIdView key={activity!.id} activity={activity!} onDone={onDone} /> : null}
               {activity!.kind === 'rhythm-read' ? <RhythmReadView key={activity!.id} activity={activity!} onDone={onDone} /> : null}
+              {activity!.kind === 'sound-contrast' ? <SoundContrastView key={activity!.id} activity={activity!} demo={index === 0} onDone={onDone} /> : null}
               {activity!.kind === 'rhythm-echo' ? (
                 <RhythmEchoView key={activity!.id} activity={activity!} latencyMs={progress.latencyMs} onCalibrated={setLatency} onRecalibrate={clearLatency} onDone={onDone} />
               ) : null}
