@@ -149,8 +149,10 @@ function groups(f: Extract<CountersFigure, { mode: 'groups' }>, box: Box): Drawi
       // The first `crossed` objects of a group are struck out: an X of two lines.
       if (i < g.crossed) {
         const e = X_REACH * s;
-        marks.push({ t: 'line', a: { x: f1(cx - e), y: f1(cy - e) }, b: { x: f1(cx + e), y: f1(cy + e) }, tone: 'accent' });
-        marks.push({ t: 'line', a: { x: f1(cx - e), y: f1(cy + e) }, b: { x: f1(cx + e), y: f1(cy - e) }, tone: 'accent' });
+        // 'ink', not 'accent': the red accent over the blue mark has the same luminance (1.06–1.07:1 in the app, light and
+        // dark, and none at all on a grey print), so a crossed-out disc read as an uncrossed one. Ink is 2.6–3.4:1 on it.
+        marks.push({ t: 'line', a: { x: f1(cx - e), y: f1(cy - e) }, b: { x: f1(cx + e), y: f1(cy + e) }, tone: 'ink' });
+        marks.push({ t: 'line', a: { x: f1(cx - e), y: f1(cy + e) }, b: { x: f1(cx + e), y: f1(cy - e) }, tone: 'ink' });
       }
     }
   });

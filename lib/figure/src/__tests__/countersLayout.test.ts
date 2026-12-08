@@ -227,6 +227,15 @@ describe('layoutCounters: groups', () => {
       }
     }
   });
+  it('the X over a crossed object is drawn in ink, never in the accent (red on the blue mark is about 1:1 in luminance: invisible in grey)', () => {
+    for (const shape of ['circle', 'square', 'star'] as const) {
+      const d = layoutCounters(fig({ kind: 'counters', mode: 'groups', shape, groups: [{ n: 14, crossed: 6 }] }), { w: 320, h: 240 }, 'en');
+      const ls = lines(d);
+      assert.equal(ls.length, 12);
+      assert.ok(ls.every(l => l.tone === 'ink'), shape);
+      assert.ok(d.prims.every(p => p.tone !== 'accent'), shape);
+    }
+  });
   it('across several groups the crossed objects are exactly the sum of the groups’ crossed counts', () => {
     const f = fig({ kind: 'counters', mode: 'groups', shape: 'square', groups: [{ n: 6, crossed: 2 }, { n: 4, crossed: 4 }, { n: 3 }] });
     const d = layoutCounters(f, { w: 480, h: 240 }, 'en');
