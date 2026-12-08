@@ -132,6 +132,19 @@ own answers) is unmeasured; the screen was not opened in a browser. The workshee
 unchanged — B touched the lesson plan only. (Option C, the readiness check, is the entry above.) 733 of 848 units still have no `prior_knowledge` in their JSON (their books do not
 print the box, or the extraction left it empty), so the option stays unavailable for them.
 
+## Library: a re-runnable staff worklist CSV — 2026-12-08
+
+**What:** `pnpm --filter @workspace/mobile run library:worklist -- out.csv` writes every lesson that has no frozen
+practice sheet as a CSV staff can tick off (Priority, Grade, Subject, Unit, Lesson, Lesson ID, Done, Notes; UTF-8 with
+BOM for Excel). Priority 1 is grade 10 maths + chemistry, then the rest of grade 10, grade 9, the rest. Logic is the
+pure `services/libraryWorklist.ts` (4 tests in `libraryWorklist.test.ts`); `scripts/library-worklist.ts` only reads the KB.
+
+**Verified:** the script's output is byte-identical to the CSV handed to staff by hand on 2026-12-08 (2,906 lessons,
+26 at priority 1).
+
+**Not verified / limits:** it cannot see staff uploads (production database), so a lesson staff already filled still
+appears; `/admin/library` is the source of truth for "still empty". Tooling only: no app change, so no «ما الجديد».
+
 ## Iqrra design handoff, steps 1+2: Plex typeface, body 16/18, pill `Button`, hairline cards — 2026-12-08
 
 **What:** the first change of the handoff a user can see (spec `docs/superpowers/specs/2026-12-08-iqrra-font-and-shape-design.md`).
