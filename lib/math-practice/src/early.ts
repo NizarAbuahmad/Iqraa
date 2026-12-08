@@ -17,6 +17,7 @@ import { gcd, int, numWrongs, pick, tamyiz, wrongsFrom, type Draft, type Rng, ty
 import { fmtDec } from './elementary.ts';
 import { LINE_FIGURE_P, lineFigureDraft } from './numberLineFigure.ts';
 import { COUNTERS_FIGURE_P, countersFigureDraft } from './countersFigure.ts';
+import { CHART_FIGURE_P, chartFigureDraft } from './chartFigure.ts';
 
 type D = 'easy' | 'medium' | 'hard';
 type Gen = (c: { rng: Rng; diff: D; grade: number; word?: boolean; figures?: boolean }) => Draft;
@@ -1841,7 +1842,8 @@ const dataTable = T('data_table_g1', /^جداول البيانات$/, [1, 1], ({
   const [i, j] = [vs.indexOf(Math.max(...vs)), vs.indexOf(Math.min(...vs))], d = vs[i]! - vs[j]!;
   return { eq: data, answer: String(d), wrongs: ints(d, [vs[i]! + vs[j]!, vs[i]!, d + 1, d - 1]), ar: `${ar} بكم يزيد عدد ${cats[i]} على عدد ${cats[j]}؟`, en: `${en} How many more ${cats[i]} than ${cats[j]}? (Arabic)` };
 });
-const pictoMake = T('picto_make_g1', /^تمثيل البيانات بالصور$/, [1, 1], ({ rng }) => {
+const pictoMake = T('picto_make_g1', /^تمثيل البيانات بالصور$/, [1, 1], ({ rng, diff, figures }) => {
+  if (figures && rng() < CHART_FIGURE_P) return chartFigureDraft(rng, diff, pick(rng, ['picto_count', 'picto_most'] as const), { grade: 1 });
   const [p1, p2] = shuffle(rng, PETS).slice(0, 2) as [[string, string], [string, string]], [a, b] = threeCounts(rng) as [number, number], k = pick(rng, [0, 1, 2]);
   if (k === 0) {
     // drawing a row: one ★ for each animal, some already drawn
@@ -1862,7 +1864,8 @@ const PICTO_CTX = [
   { lead: 'يبيّن التمثيل بالصور عدد الكرات في مخزن الملعب (كل ★ كرة واحدة):', en: 'The picture graph shows the balls in the sports store (each ★ is one ball):', cats: ['كرات القدم', 'كرات السلة', 'كرات الطائرة', 'كرات التنس'] },
   { lead: 'مثّل الطلبة بالصور عدد الأيام الممطرة في كل شهر (كل ★ يوم واحد):', en: 'The pupils drew the rainy days of each month (each ★ is one day):', cats: ['تشرين الأول', 'تشرين الثاني', 'كانون الأول', 'كانون الثاني'] },
 ] as const;
-const pictoRead = T('picto_read_g1', /^تفسير بيانات ممثله بالصور$/, [1, 1], ({ rng }) => {
+const pictoRead = T('picto_read_g1', /^تفسير بيانات ممثله بالصور$/, [1, 1], ({ rng, diff, figures }) => {
+  if (figures && rng() < CHART_FIGURE_P) return chartFigureDraft(rng, diff, pick(rng, ['picto_count', 'picto_most'] as const), { grade: 1 });
   const k = pick(rng, [0, 1, 2, 3]), ctx = PICTO_CTX[k]!, cats = shuffle(rng, [...ctx.cats]).slice(0, 3), vs = threeCounts(rng);
   const data = cats.map((c, i) => `${c}: ${stars(vs[i]!)}`).join('، '), ar = `${ctx.lead} ${data}.`, en = `${ctx.en} ${cats.map((c, i) => `${c}: ${stars(vs[i]!)}`).join(', ')}.`;
   if (k === 0) { const i = int(rng, 0, 2); return { eq: data, answer: String(vs[i]), wrongs: ints(vs[i]!, [...vs.filter((_, j) => j !== i), vs[i]! + 1]), ar: `${ar} كم عدد ${cats[i]}؟`, en: `${en} How many ${cats[i]} are there? (Arabic)` }; }

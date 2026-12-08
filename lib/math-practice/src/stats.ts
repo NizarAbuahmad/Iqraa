@@ -2,16 +2,22 @@
  * Statistics, data and probability generators (Grades 1–10). Same contract as
  * the other topic modules: the lesson title picks the generator, every answer
  * is computed from the data printed in the stem. Data is always written out as
- * a list or a small table — there is no chart to look at — so every stem is
- * self-contained.
+ * a list or a small table, so every stem is self-contained — except when the
+ * caller can show a drawing (`Ctx.figures`): the Grade 1–4 picture, bar and dot
+ * lessons and Grade 7's stem-and-leaf lesson then sometimes ask about a chart
+ * (`chartFigure.ts`). Each hook is the first statement of its template, or, in
+ * the multi-kind `readData`, comes after the kind is chosen and draws nothing
+ * unless figures are on, so a draw without figures is untouched
+ * (`chartGolden.test.ts`).
  *
  * Three-way answers (certain / possible / impossible; mean / median / mode)
  * have two wrong options, yes / no one, the rest three.
  */
 import { gcd, int, numWrongs, pick, sfrac, signed, tamyiz, tier, wrongsFrom, type Draft, type Rng, type Topic } from './topicKit.ts';
+import { CHART_FIGURE_P, chartFigureDraft, readDataChartFamilies } from './chartFigure.ts';
 
 type D = 'easy' | 'medium' | 'hard';
-type Gen = (c: { rng: Rng; diff: D; grade: number }) => Draft;
+type Gen = (c: { rng: Rng; diff: D; grade: number; figures?: boolean }) => Draft;
 const T = (id: string, match: RegExp, grades: [number, number], make: Gen): Topic => ({ id, match, grades, make });
 const span = (diff: D, a: number, b: number, c: number) => (diff === 'easy' ? a : diff === 'medium' ? b : c);
 
@@ -443,7 +449,8 @@ const medianModeT = (id: string, match: RegExp, grades: [number, number], kinds:
 });
 
 /** Reading the plot — and since 2026-10-16 building one and testing a claim against it. */
-const stemLeaf = T('stem_leaf', /^التمثيل بالساق والورقه$/, [7, 7], ({ rng, diff }) => {
+const stemLeaf = T('stem_leaf', /^التمثيل بالساق والورقه$/, [7, 7], ({ rng, diff, figures }) => {
+  if (figures && rng() < CHART_FIGURE_P) return chartFigureDraft(rng, diff, pick(rng, ['stem_count', 'stem_total', 'stem_extreme', 'stem_mode', 'stem_median'] as const));
   const n = int(rng, 9, span(diff, 11, 13, 16));
   const xs = Array.from({ length: n }, () => int(rng, 10, 59));
   const stems = [...new Set(xs.map(x => Math.floor(x / 10)))].sort((a, b) => a - b);
@@ -485,7 +492,7 @@ const CATS: Array<[string, string]> = [['التفاح', 'apples'], ['الموز'
  * table a picture graph: Grade 2's four data lessons are two about pictures and two about tallies («جمع البيانات
  * وتنظيمها في جدول الإشارات»), and until 2026-11-15 all four drew from one pool.
  */
-const readData = (id: string, match: RegExp, grades: [number, number], pool?: number[], pics = false) => T(id, match, grades, ({ rng, diff, grade }) => {
+const readData = (id: string, match: RegExp, grades: [number, number], pool?: number[], pics = false) => T(id, match, grades, ({ rng, diff, grade, figures }) => {
   const m = grade <= 1 ? 6 : grade === 2 ? 9 : span(diff, 12, 20, 30);
   const k = grade <= 2 ? 3 : 4;
   const cats = shuffle(rng, CATS).slice(0, k);
@@ -498,6 +505,11 @@ const readData = (id: string, match: RegExp, grades: [number, number], pool?: nu
   const tab = cats.map((c, i) => `${c[0]}: ${counts[i]}`).join('، ');
   const tabEn = cats.map((c, i) => `${c[1]}: ${counts[i]}`).join(', ');
   const q = pick(rng, pool ?? (grade === 1 ? [0, 1, 3, 4, 5] : grade === 2 ? [0, 1, 3, 4, 5, 6, 7] : [0, 1, 2, 3, 8, 9]));
+  // The kind is only known now, after the factory has already drawn, so the chart hook sits here: the picture kinds
+  // (Grade 2) and the bar kinds 8 and 9 (Grades 3–4) may become a drawing. `readDataChartFamilies` is a pure lookup and
+  // `figures &&` short-circuits first, so a draw without figures consumes exactly the random numbers it always did.
+  const fams = figures ? readDataChartFamilies(grade, q) : [];
+  if (fams.length > 0 && rng() < CHART_FIGURE_P) return chartFigureDraft(rng, diff, pick(rng, fams), { grade });
   if (q === 10) { // organise into a tally: how many full bundles of five a count takes
     let v = 0;
     do v = int(rng, 7, 24); while (v % 5 === 0);
@@ -567,7 +579,8 @@ const DOT_DATA: Array<{ ar: string; en: string; say: (v: number) => string; unit
  * drawing it: how many dots go over a value of a raw list. It used to share the
  * bar-graph generator, which drew a dot plot one question in seven.
  */
-const dotPlot = T('dot_plot_g4', /^تمثيل البيانات بالنقاط$/, [4, 4], ({ rng, diff }) => {
+const dotPlot = T('dot_plot_g4', /^تمثيل البيانات بالنقاط$/, [4, 4], ({ rng, diff, figures }) => {
+  if (figures && rng() < CHART_FIGURE_P) return chartFigureDraft(rng, diff, pick(rng, ['dot_count', 'dot_mode', 'dot_total'] as const));
   const d = pick(rng, DOT_DATA);
   const en = (v: number) => `${v} ${d.unitEn}${v === 1 ? '' : 's'}`;
   const k = pick(rng, [0, 1, 2, 3, 4, 5, 6]);
