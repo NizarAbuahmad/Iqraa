@@ -17,6 +17,13 @@
  * a rule, and each leaf as its own one-digit text right of it in ascending order: the only numbers on it are stems and leaf
  * digits, never a composed value or a key line («٢ | ٣ = ٢٣» would be a datum). Both read left to right in Arabic too.
  *
+ * A tally chart prints a name per row and NO number at all: its strokes are the count, grouped in fives (four verticals and a
+ * slash across them), and a row longer than the box tightens its stroke gap, never its name. A line graph prints the bar
+ * chart's scale and a name under each point, a dot for each point on its height and a polyline through the dots in item
+ * order, and no value on a point. A double bar graph is the bar chart's scale with two columns a category, the second
+ * series hatched with slanted strokes (so a greyscale print still tells the two apart), a legend of the two series names
+ * above the plot, and no value on a column. None of them is mirrored in Arabic.
+ *
  * Fit: a name never shrinks to illegibility to squeeze under a ~40 px column. Names take the first of a few rows under the
  * plot whose last name ends before this one starts (as a number line's labels do), and if the rows do not leave a plot of
  * a readable height the type is made a little smaller.
@@ -29,6 +36,9 @@ type BarChart = Extract<ChartFigure, { mode: 'bar' }>;
 type PictoChart = Extract<ChartFigure, { mode: 'picto' }>;
 type DotChart = Extract<ChartFigure, { mode: 'dot' }>;
 type StemChart = Extract<ChartFigure, { mode: 'stem-leaf' }>;
+type TallyChart = Extract<ChartFigure, { mode: 'tally' }>;
+type LineChart = Extract<ChartFigure, { mode: 'line' }>;
+type DbarChart = Extract<ChartFigure, { mode: 'double-bar' }>;
 type Attempt = { drawing: Drawing; fits: boolean };
 
 const f1 = (v: number) => Math.round(v * 10) / 10;
@@ -76,35 +86,57 @@ function bestFit(box: Box, attempt: (size: number) => Attempt): Drawing {
   return last?.drawing ?? empty(box);
 }
 
-/* ---------- bar ---------- */
+/* ---------- the scale frame bar, line and double-bar share ---------- */
 
 const BAR_TOP = 12;
 const BAR_MAX_W = 46;
 /** The strokes that fill a column: one vertical line every this many px, inset from the outline. */
 const HATCH = 4;
+/** The slanted strokes that fill a column of the second series: one every this many px along the baseline. */
+const SLANT = 5;
 const MIN_PLOT = 60;
 
-function barAttempt(f: BarChart, box: Box, lang: 'ar' | 'en', size: number): Attempt {
-  const items = records((f as { items?: unknown }).items, 6).map(i => ({ name: nameOf(i['name']), value: cnt(i['value'], 100) }));
-  const n = items.length;
-  if (n === 0) return { drawing: empty(box), fits: true };
-  const rawStep = (f as { step?: unknown }).step;
-  const step = typeof rawStep === 'number' && Number.isFinite(rawStep) && rawStep >= 1 ? Math.min(100, Math.floor(rawStep)) : 1;
-  const top = Math.max(...items.map(i => i.value));
-  // The gridlines: one every `step` from 0 to ONE STEP ABOVE the tallest value, so the top label is never the maximum and the
-  // scale alone does not answer «what is the highest?» (a gated chart has at most 10 intervals in all).
+/** A scale's step from a figure that may have skipped the gate. */
+function looseStep(f: unknown): number {
+  const raw = (f as { step?: unknown }).step;
+  return typeof raw === 'number' && Number.isFinite(raw) && raw >= 1 ? Math.min(100, Math.floor(raw)) : 1;
+}
+
+type Frame = {
+  /** The number of gridline intervals: the axis runs one step above the tallest value. */
+  I: number;
+  left: number;
+  plotW: number;
+  slot: number;
+  baseY: number;
+  H: number;
+  fits: boolean;
+  yAt: (k: number) => number;
+  /** The baseline, the left edge and the dashed gridlines. */
+  frame: Prim[];
+  /** The scale numbers, then the names under the slots. */
+  labels: Prim[];
+};
+
+/**
+ * The scale every chart with one shares: a number at each gridline (0 up to ONE STEP ABOVE the tallest value, so the top label
+ * is never the maximum and the scale alone does not answer «what is the highest?»), a baseline, dashed gridlines, and a name
+ * under each of `names.length` equal slots. `topY` is where the top gridline sits (the double bar graph's legend is above it).
+ */
+function scaleFrame(names: string[], step: number, top: number, box: Box, lang: 'ar' | 'en', size: number, topY: number): Frame {
+  const n = names.length;
+  // The gridlines: one every `step` from 0 to ONE STEP ABOVE the tallest value (a gated chart has at most 10 intervals in all).
   const I = Math.max(1, Math.min(10, Math.ceil(top / step) + 1));
 
   const scale = Array.from({ length: I + 1 }, (_, k) => mathText(String(k * step), lang));
   const left = Math.ceil(Math.max(...scale.map(s => textW(s, size)))) + 6;
   const plotW = Math.max(0, box.w - left - 8);
   const slot = plotW / n;
-  const barW = Math.min(Math.max(slot * 0.62, 1), BAR_MAX_W);
 
   // Names: left to right, each takes the first row whose last name ends before it starts.
   const lastEnd: number[] = [];
-  const names = items.map((it, i) => {
-    const s = mathText(it.name, lang);
+  const placed = names.map((name, i) => {
+    const s = mathText(name, lang);
     const w = textW(s, size);
     const cx = Math.min(Math.max(left + slot * (i + 0.5), 2 + w / 2), box.w - 2 - w / 2);
     let row = lastEnd.findIndex(end => cx - w / 2 >= end + 3);
@@ -115,47 +147,221 @@ function barAttempt(f: BarChart, box: Box, lang: 'ar' | 'en', size: number): Att
   const rows = lastEnd.length;
   const pitch = 1.15 * size + 3;
   const baseY = box.h - (9 + rows * pitch);
-  const plotH = baseY - BAR_TOP;
+  const plotH = baseY - topY;
   const fits = plotH >= MIN_PLOT;
   const H = Math.max(0, plotH);
   const yAt = (k: number) => baseY - (k / I) * H;
 
-  const prims: Prim[] = [];
+  const frame: Prim[] = [];
   const x1 = left + plotW;
   // The baseline and the left edge of the scale are ink; the gridlines above it are dashed and light.
-  prims.push({ t: 'line', a: { x: f1(left), y: f1(baseY) }, b: { x: f1(x1), y: f1(baseY) }, tone: 'ink' });
-  prims.push({ t: 'line', a: { x: f1(left), y: f1(baseY) }, b: { x: f1(left), y: f1(yAt(I)) }, tone: 'ink' });
-  for (let k = 1; k <= I; k++) prims.push({ t: 'line', a: { x: f1(left), y: f1(yAt(k)) }, b: { x: f1(x1), y: f1(yAt(k)) }, tone: 'muted', dash: true });
-
-  // The columns: a bar of value v is v / (step × I) of the plot, standing on the baseline.
-  items.forEach((it, i) => {
-    const h = Math.min(1, it.value / (step * I)) * H;
-    const bx0 = left + slot * i + (slot - barW) / 2;
-    const bx1 = bx0 + barW;
-    const yTop = baseY - h;
-    let d = rect(bx0, yTop, bx1, baseY);
-    if (h > 1) for (let x = bx0 + HATCH; x < bx1 - 1; x += HATCH) d += ` M ${f1(x)} ${f1(yTop)} L ${f1(x)} ${f1(baseY)}`;
-    prims.push({ t: 'path', d, tone: 'mark' });
-  });
+  frame.push({ t: 'line', a: { x: f1(left), y: f1(baseY) }, b: { x: f1(x1), y: f1(baseY) }, tone: 'ink' });
+  frame.push({ t: 'line', a: { x: f1(left), y: f1(baseY) }, b: { x: f1(left), y: f1(yAt(I)) }, tone: 'ink' });
+  for (let k = 1; k <= I; k++) frame.push({ t: 'line', a: { x: f1(left), y: f1(yAt(k)) }, b: { x: f1(x1), y: f1(yAt(k)) }, tone: 'muted', dash: true });
 
   // The scale: a number at each gridline, thinned only when a small box cannot keep neighbours apart. Thinned, the top gridline
   // and the baseline stay labelled and the ones between keep their distance from the top (a scale without its top is no scale).
+  const labels: Prim[] = [];
   const every = Math.max(1, Math.ceil((1.15 * size + 2) / (H / I || 1)));
   for (let k = 0; k <= I; k++) {
     if (every > 1) {
       const kept = k === I || (k % every === 0 && I - k >= every && (k > 0 || I >= every));
       if (!kept) continue;
     }
-    prims.push({ t: 'text', at: { x: f1(left - 4), y: f1(midLine(yAt(k), size)) }, s: scale[k]!, tone: 'ink', anchor: 'end', ...(size !== 14 ? { size } : {}) });
+    labels.push({ t: 'text', at: { x: f1(left - 4), y: f1(midLine(yAt(k), size)) }, s: scale[k]!, tone: 'ink', anchor: 'end', ...(size !== 14 ? { size } : {}) });
   }
-  for (const nm of names) {
-    prims.push({ t: 'text', at: { x: f1(nm.cx), y: f1(baseY + 8 + 0.86 * size + nm.row * pitch) }, s: nm.s, tone: 'ink', anchor: 'middle', ...(size !== 14 ? { size } : {}) });
+  for (const nm of placed) {
+    labels.push({ t: 'text', at: { x: f1(nm.cx), y: f1(baseY + 8 + 0.86 * size + nm.row * pitch) }, s: nm.s, tone: 'ink', anchor: 'middle', ...(size !== 14 ? { size } : {}) });
   }
-  return { drawing: { w: box.w, h: box.h, prims }, fits };
+  return { I, left, plotW, slot, baseY, H, fits, yAt, frame, labels };
+}
+
+/** A column's strokes: vertical lines (the first series, and a bar chart's every column) or slanted ones (the second series), clipped to the rectangle. */
+function fillStrokes(kind: 'vertical' | 'slant', x0: number, y0: number, x1: number, y1: number): string {
+  let d = '';
+  if (kind === 'vertical') {
+    for (let x = x0 + HATCH; x < x1 - 1; x += HATCH) d += ` M ${f1(x)} ${f1(y0)} L ${f1(x)} ${f1(y1)}`;
+    return d;
+  }
+  // From the baseline up and to the right at 45°: the stroke starting `k` px right of the left edge runs for t px.
+  const w = x1 - x0;
+  const h = y1 - y0;
+  for (let k = -h + 2; k < w - 2; k += SLANT) {
+    const t0 = Math.max(0, -k);
+    const t1 = Math.min(h, w - k);
+    if (t1 - t0 < 3) continue;
+    d += ` M ${f1(x0 + k + t0)} ${f1(y1 - t0)} L ${f1(x0 + k + t1)} ${f1(y1 - t1)}`;
+  }
+  return d;
+}
+
+/** A column as one path: its outline and its fill strokes (none for a column too low to hold one). */
+function columnPath(kind: 'vertical' | 'slant', x0: number, yTop: number, x1: number, baseY: number): Prim {
+  let d = rect(x0, yTop, x1, baseY);
+  if (baseY - yTop > 1) d += fillStrokes(kind, x0, yTop, x1, baseY);
+  return { t: 'path', d, tone: 'mark' };
+}
+
+/* ---------- bar ---------- */
+
+function barAttempt(f: BarChart, box: Box, lang: 'ar' | 'en', size: number): Attempt {
+  const items = records((f as { items?: unknown }).items, 6).map(i => ({ name: nameOf(i['name']), value: cnt(i['value'], 100) }));
+  const n = items.length;
+  if (n === 0) return { drawing: empty(box), fits: true };
+  const step = looseStep(f);
+  const fr = scaleFrame(items.map(i => i.name), step, Math.max(...items.map(i => i.value)), box, lang, size, BAR_TOP);
+  const barW = Math.min(Math.max(fr.slot * 0.62, 1), BAR_MAX_W);
+
+  const prims: Prim[] = [...fr.frame];
+  // The columns: a bar of value v is v / (step × I) of the plot, standing on the baseline.
+  items.forEach((it, i) => {
+    const h = Math.min(1, it.value / (step * fr.I)) * fr.H;
+    const bx0 = fr.left + fr.slot * i + (fr.slot - barW) / 2;
+    prims.push(columnPath('vertical', bx0, fr.baseY - h, bx0 + barW, fr.baseY));
+  });
+  prims.push(...fr.labels);
+  return { drawing: { w: box.w, h: box.h, prims }, fits: fr.fits };
 }
 
 export function layoutBar(f: BarChart, box: Box = DEFAULT_BOX, lang: 'ar' | 'en' = 'en'): Drawing {
   return bestFit(box, size => barAttempt(f, box, lang, size));
+}
+
+/* ---------- line ---------- */
+
+const POINT_R = 3.5;
+
+function lineAttempt(f: LineChart, box: Box, lang: 'ar' | 'en', size: number): Attempt {
+  const items = records((f as { items?: unknown }).items, 6).map(i => ({ name: nameOf(i['name']), value: cnt(i['value'], 100) }));
+  const n = items.length;
+  if (n === 0) return { drawing: empty(box), fits: true };
+  const step = looseStep(f);
+  const fr = scaleFrame(items.map(i => i.name), step, Math.max(...items.map(i => i.value)), box, lang, size, BAR_TOP);
+
+  // A point of value v is v / (step × I) of the plot above the baseline, in the middle of its slot; the line joins them in item order.
+  const pts = items.map((it, i) => ({ x: fr.left + fr.slot * (i + 0.5), y: fr.baseY - Math.min(1, it.value / (step * fr.I)) * fr.H }));
+  const prims: Prim[] = [...fr.frame];
+  if (pts.length > 1) prims.push({ t: 'path', d: pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${f1(p.x)} ${f1(p.y)}`).join(' '), tone: 'mark' });
+  for (const p of pts) prims.push({ t: 'dot', at: { x: f1(p.x), y: f1(p.y) }, r: POINT_R, tone: 'mark' });
+  prims.push(...fr.labels);
+  return { drawing: { w: box.w, h: box.h, prims }, fits: fr.fits };
+}
+
+export function layoutLine(f: LineChart, box: Box = DEFAULT_BOX, lang: 'ar' | 'en' = 'en'): Drawing {
+  return bestFit(box, size => lineAttempt(f, box, lang, size));
+}
+
+/* ---------- double-bar ---------- */
+
+const PAIR_MAX_W = 30;
+const PAIR_GAP = 2;
+const SWATCH_W = 14;
+const SWATCH_H = 9;
+const LEGEND_GAP = 14;
+
+function dbarAttempt(f: DbarChart, box: Box, lang: 'ar' | 'en', size: number): Attempt {
+  const items = records((f as { items?: unknown }).items, 4).map(i => ({ name: nameOf(i['name']), a: cnt(i['a'], 100), b: cnt(i['b'], 100) }));
+  const n = items.length;
+  if (n === 0) return { drawing: empty(box), fits: true };
+  const rawSeries = (f as { series?: unknown }).series;
+  const series = [0, 1].map(k => (Array.isArray(rawSeries) ? nameOf(rawSeries[k]) : ''));
+  const step = looseStep(f);
+
+  // The legend sits above the plot, so the top gridline is lower than a bar chart's by one text line.
+  const legendTop = 3;
+  const legendBase = legendTop + 0.86 * size;
+  const topY = legendTop + 1.15 * size + 2 + 0.86 * size + 1;
+  const fr = scaleFrame(items.map(i => i.name), step, Math.max(...items.flatMap(i => [i.a, i.b])), box, lang, size, Math.max(BAR_TOP, topY));
+  const barW = Math.min(Math.max((fr.slot * 0.74 - PAIR_GAP) / 2, 1), PAIR_MAX_W);
+  const groupW = 2 * barW + PAIR_GAP;
+
+  const prims: Prim[] = [...fr.frame];
+  const height = (v: number) => Math.min(1, v / (step * fr.I)) * fr.H;
+  items.forEach((it, i) => {
+    const bx0 = fr.left + fr.slot * i + (fr.slot - groupW) / 2;
+    prims.push(columnPath('vertical', bx0, fr.baseY - height(it.a), bx0 + barW, fr.baseY));
+    prims.push(columnPath('slant', bx0 + barW + PAIR_GAP, fr.baseY - height(it.b), bx0 + groupW, fr.baseY));
+  });
+
+  // The legend: a swatch in each series' own pattern, then its name; series A first.
+  const legendMid = legendBase - 0.285 * size;
+  const legendTexts: Prim[] = [];
+  let x = fr.left;
+  const names = series.map(s => mathText(s, lang));
+  names.forEach((s, k) => {
+    prims.push(columnPath(k === 0 ? 'vertical' : 'slant', x, legendMid - SWATCH_H / 2, x + SWATCH_W, legendMid + SWATCH_H / 2));
+    legendTexts.push({ t: 'text', at: { x: f1(x + SWATCH_W + 4), y: f1(legendBase) }, s, tone: 'ink', anchor: 'start', ...(size !== 14 ? { size } : {}) });
+    x += SWATCH_W + 4 + textW(s, size) + LEGEND_GAP;
+  });
+  const legendEnd = x - LEGEND_GAP;
+  prims.push(...fr.labels, ...legendTexts);
+  return { drawing: { w: box.w, h: box.h, prims }, fits: fr.fits && legendEnd <= box.w - 2 };
+}
+
+export function layoutDoubleBar(f: DbarChart, box: Box = DEFAULT_BOX, lang: 'ar' | 'en' = 'en'): Drawing {
+  return bestFit(box, size => dbarAttempt(f, box, lang, size));
+}
+
+/* ---------- tally ---------- */
+
+const TALLY_TOP = 6;
+const TALLY_LEFT = 6;
+const TALLY_RIGHT = 6;
+const TALLY_NAME_GAP = 10;
+const TALLY_GAP_MAX = 9;
+const TALLY_MIN_GAP = 3.5;
+const TALLY_STROKE_MAX = 22;
+/** How far the slash runs past the outer verticals of its group, in stroke gaps. */
+const SLASH_OVER = 0.4;
+
+/** The width a row of `n` tallies takes, in stroke gaps, from its first stroke's left edge (a group of five is 5 gaps wide, the slash included). */
+function tallyUnits(n: number): number {
+  const full = Math.floor(n / 5);
+  const rem = n % 5;
+  if (n === 0) return 0;
+  const lead = full > 0 ? SLASH_OVER : 0;
+  return lead + (rem > 0 ? full * 5 + (rem - 1) : (full - 1) * 5 + 3 + SLASH_OVER);
+}
+
+function tallyAttempt(f: TallyChart, box: Box, lang: 'ar' | 'en', size: number): Attempt {
+  const items = records((f as { items?: unknown }).items, 6).map(i => ({ name: nameOf(i['name']), n: cnt(i['n'], 25) }));
+  const rows = items.length;
+  if (rows === 0) return { drawing: empty(box), fits: true };
+
+  const names = items.map(it => mathText(it.name, lang));
+  const nameW = Math.max(...names.map(s => textW(s, size)));
+  const sx0 = TALLY_LEFT + nameW + TALLY_NAME_GAP;
+  // The gap between strokes is what gives: the widest row sets it, up to a comfortable maximum. The name keeps its size.
+  const units = Math.max(...items.map(it => tallyUnits(it.n))) + SLASH_OVER;
+  const g = Math.max(0, Math.min(TALLY_GAP_MAX, (box.w - TALLY_RIGHT - sx0) / Math.max(units, 1)));
+  const x0 = sx0 + SLASH_OVER * g;
+  const rh = (box.h - TALLY_TOP - TALLY_RIGHT) / rows;
+  const strokeH = Math.max(0, Math.min(TALLY_STROKE_MAX, rh * 0.7));
+  const fits = nameW <= 0.45 * box.w && g >= TALLY_MIN_GAP && rh >= 1.15 * size + 3;
+
+  const strokes: Prim[] = [];
+  const texts: Prim[] = [];
+  items.forEach((it, i) => {
+    const yc = TALLY_TOP + rh * (i + 0.5);
+    const yTop = yc - strokeH / 2;
+    const yBot = yc + strokeH / 2;
+    texts.push({ t: 'text', at: { x: f1(TALLY_LEFT + nameW / 2), y: f1(midLine(yc, size)) }, s: names[i]!, tone: 'ink', anchor: 'middle', ...(size !== 14 ? { size } : {}) });
+    for (let k = 0; k < it.n; k++) {
+      const gx = x0 + Math.floor(k / 5) * 5 * g;
+      if (k % 5 < 4) {
+        const x = gx + (k % 5) * g;
+        strokes.push({ t: 'line', a: { x: f1(x), y: f1(yBot) }, b: { x: f1(x), y: f1(yTop) }, tone: 'mark' });
+      } else {
+        // The fifth stroke: a slash across the four before it, from the bottom left to the top right.
+        strokes.push({ t: 'line', a: { x: f1(gx - SLASH_OVER * g), y: f1(yBot) }, b: { x: f1(gx + (3 + SLASH_OVER) * g), y: f1(yTop) }, tone: 'mark' });
+      }
+    }
+  });
+  return { drawing: { w: box.w, h: box.h, prims: [...strokes, ...texts] }, fits };
+}
+
+export function layoutTally(f: TallyChart, box: Box = DEFAULT_BOX, lang: 'ar' | 'en' = 'en'): Drawing {
+  return bestFit(box, size => tallyAttempt(f, box, lang, size));
 }
 
 /* ---------- picto ---------- */
@@ -323,5 +529,8 @@ export function layoutChart(f: ChartFigure, box: Box = DEFAULT_BOX, lang: 'ar' |
   if (mode === 'picto') return layoutPicto(f as PictoChart, box, lang);
   if (mode === 'dot') return layoutDot(f as DotChart, box, lang);
   if (mode === 'stem-leaf') return layoutStemLeaf(f as StemChart, box, lang);
+  if (mode === 'tally') return layoutTally(f as TallyChart, box, lang);
+  if (mode === 'line') return layoutLine(f as LineChart, box, lang);
+  if (mode === 'double-bar') return layoutDoubleBar(f as DbarChart, box, lang);
   return empty(box);
 }

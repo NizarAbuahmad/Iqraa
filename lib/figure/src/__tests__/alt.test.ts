@@ -2,7 +2,10 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { figureAltText } from '../alt.ts';
 import { resolveFigure } from '../gate.ts';
-import { BAR_FRUIT, BAR_SPARSE, DOT_QUIZ, DOT_SPARSE, PICTO_PETS, PICTO_TWO, STEM_AGES, STEM_EMPTY_ROW, randomBar, randomDot, randomPicto, randomStem } from './chartGen.ts';
+import {
+  BAR_FRUIT, BAR_SPARSE, DBAR_SPORTS, DBAR_TIGHT, DOT_QUIZ, DOT_SPARSE, LINE_FLAT_EDGE, LINE_TEMP, PICTO_PETS, PICTO_TWO, STEM_AGES, STEM_EMPTY_ROW, TALLY_CARS, TALLY_SPARSE,
+  randomBar, randomDbar, randomDot, randomLine as randomChartLine, randomPicto, randomStem, randomTally,
+} from './chartGen.ts';
 import { COUNTERS_FRAME, COUNTERS_TAKEN, COUNTERS_TENS, COUNTERS_TWO } from './countersGen.ts';
 import { LINE_COUNT_JUMPS, LINE_JUMP_ADD, LINE_JUMP_SUB, LINE_POINT, randomLine } from './lineGen.ts';
 
@@ -221,5 +224,86 @@ describe('figureAltText for a chart', () => {
     for (const lang of ['ar', 'en'] as const) assert.equal(figureAltText(a, lang), figureAltText(fruit, lang));
     const b = resolveFigure({ ...PICTO_PETS, items: PICTO_PETS.items.map(i => ({ ...i, n: 1 })) })!;
     for (const lang of ['ar', 'en'] as const) assert.equal(figureAltText(b, lang), figureAltText(pets, lang));
+  });
+});
+
+describe('figureAltText for tally, line and double-bar charts', () => {
+  const digits = (t: string) => (t.replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).match(/\d+/g) ?? []).map(Number);
+  // Arabic and English number words 0-10 (and the tens used as scale values), however spelled.
+  const AR_NORMAL = (t: string) => t.replace(/[ً-ٟـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+  const AR_WORDS = ['صفر', 'واحد', 'واحده', 'اثنان', 'اثنين', 'اثنتان', 'ثلاثه', 'ثلاث', 'اربعه', 'اربع', 'خمسه', 'خمس', 'سته', 'ست', 'سبعه', 'سبع', 'ثمانيه', 'ثماني', 'ثمان', 'تسعه', 'تسع', 'عشره', 'عشر', 'عشرون', 'عشرين', 'خمسون', 'خمسين', 'مئه', 'مائه'];
+  // «double» is not a count: it is the name of the graph. Every other count word is listed.
+  const EN_WORDS = new Set(['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'twenty', 'fifty', 'hundred', 'single', 'pair', 'both', 'twice', 'once']);
+  const countWord = (alt: string, lang: 'ar' | 'en'): string | null => {
+    const tokens = (lang === 'ar' ? AR_NORMAL(alt) : alt.toLowerCase()).split(/[^\p{L}]+/u).filter(Boolean);
+    for (const t of tokens) if (lang === 'en' ? EN_WORDS.has(t) : AR_WORDS.some(w => new RegExp(`^[وبلف]?(?:ال)?${w}$`).test(t))) return t;
+    return null;
+  };
+  const [cars, edge, temp, flat, sports, tight] = [TALLY_CARS, TALLY_SPARSE, LINE_TEMP, LINE_FLAT_EDGE, DBAR_SPORTS, DBAR_TIGHT].map(f => resolveFigure(f)!);
+
+  it('a tally chart says what it is and lists the categories, and carries no number at all', () => {
+    assert.equal(figureAltText(cars, 'en'), 'Tally chart of the categories: حمراء, زرقاء, بيضاء, سوداء');
+    assert.equal(figureAltText(cars, 'ar'), 'تمثيل بجدول الإشارات للفئات: حمراء، زرقاء، بيضاء، سوداء');
+    for (const f of [cars, edge]) for (const lang of ['ar', 'en'] as const) assert.deepEqual(digits(figureAltText(f, lang)), []);
+  });
+  it('a line graph says what it is, lists the points, and states the scale — and the scale is the only number', () => {
+    assert.equal(figureAltText(temp, 'en'), 'Line graph of the categories: الأحد, الاثنين, الثلاثاء, الأربعاء, الخميس. The scale goes up in steps of 5');
+    assert.equal(figureAltText(temp, 'ar'), 'تمثيل بالخطوط للفئات: الأحد، الاثنين، الثلاثاء، الأربعاء، الخميس. تدريج الخط ٥');
+    assert.deepEqual(digits(figureAltText(flat, 'en')), [1]);
+    assert.deepEqual(digits(figureAltText(flat, 'ar')), [1]);
+  });
+  it('a double bar graph says what it is, lists the categories, names the legend, and states the scale — and the scale is the only number', () => {
+    assert.equal(figureAltText(sports, 'en'), 'Double bar graph of the categories: كرة, سباحة, جري. The key: أولاد and بنات. The scale goes up in steps of 5');
+    assert.equal(figureAltText(sports, 'ar'), 'تمثيل بالأعمدة المزدوجة للفئات: كرة، سباحة، جري. مفتاح الرسم: أولاد وبنات. تدريج الأعمدة ٥');
+    assert.deepEqual(digits(figureAltText(tight, 'en')), [10]);
+    assert.deepEqual(digits(figureAltText(tight, 'ar')), [10]);
+    assert.ok(figureAltText(tight, 'en').includes('This month') && figureAltText(tight, 'en').includes('Last month'));
+  });
+  it('the giveaway rule: across 300 random figures of each mode the alt carries no value or count — digits or number words — only the step', () => {
+    for (let seed = 1; seed <= 300; seed++) {
+      for (const lang of ['ar', 'en'] as const) {
+        const t = randomTally(seed);
+        const ta = figureAltText(t, lang);
+        assert.deepEqual(digits(ta), [], `${lang}: «${ta}» for ${JSON.stringify(t)}`);
+        assert.equal(countWord(ta, lang), null, `${lang}: «${ta}»`);
+        assert.ok(t.items.every(i => ta.includes(i.name)));
+        for (const f of [randomChartLine(seed), randomDbar(seed)]) {
+          const alt = figureAltText(f, lang);
+          assert.deepEqual(digits(alt), [f.step], `${lang}: «${alt}» for ${JSON.stringify(f)}`);
+          assert.equal(countWord(alt, lang), null, `${lang}: «${alt}»`);
+          assert.ok(f.items.every(i => alt.includes(i.name)));
+          if (f.mode === 'double-bar') assert.ok(f.series.every(s => alt.includes(s)));
+        }
+      }
+    }
+  });
+  it('no value of the figure is said, whichever way it is spelled: every value 0-10 as digits and as an Arabic or English number word is absent', () => {
+    // Values 0-10 on a step of one (9 intervals at most), with names and series that are not number words.
+    for (let v = 0; v <= 9; v++) {
+      const line = resolveFigure({ kind: 'chart', mode: 'line', step: 1, items: [{ name: 'أ', value: v }, { name: 'ب', value: (v + 1) % 10 }, { name: 'ج', value: (v + 3) % 10 }] })!;
+      const dbar = resolveFigure({ kind: 'chart', mode: 'double-bar', step: 1, series: ['ولد', 'بنت'], items: [{ name: 'أ', a: v, b: (v + 2) % 10 }, { name: 'ب', a: (v + 5) % 10, b: v === 0 ? 1 : 0 }] })!;
+      const tally = resolveFigure({ kind: 'chart', mode: 'tally', items: [{ name: 'أ', n: v }, { name: 'ب', n: v + 1 }] })!;
+      for (const lang of ['ar', 'en'] as const) {
+        for (const f of [line, dbar, tally]) {
+          const alt = figureAltText(f, lang);
+          assert.equal(countWord(alt, lang), null, `${lang}: «${alt}»`);
+          // Only the step (1) may appear; a tally says no number at all.
+          assert.deepEqual(digits(alt), f.kind === 'chart' && f.mode === 'tally' ? [] : [1], `${lang}: «${alt}»`);
+        }
+      }
+    }
+  });
+  it('the scanner itself catches the words (so a clean result means something)', () => {
+    assert.ok(countWord('four points', 'en') && countWord('اربعة نقاط', 'ar') && countWord('ثلاث خطوط', 'ar') && countWord('ten', 'en') && countWord('وخمسون', 'ar'));
+  });
+  it('the alt does not change with the data: two charts with the same categories and scale read the same, whatever the values', () => {
+    const t = resolveFigure({ ...TALLY_CARS, items: TALLY_CARS.items.map(i => ({ ...i, n: 1 })) })!;
+    const l = resolveFigure({ ...LINE_TEMP, items: LINE_TEMP.items.map((i, k) => ({ ...i, value: k % 2 ? 5 : 20 })) })!;
+    const d = resolveFigure({ ...DBAR_SPORTS, items: DBAR_SPORTS.items.map(i => ({ ...i, a: 5, b: 0 })) })!;
+    for (const lang of ['ar', 'en'] as const) {
+      assert.equal(figureAltText(t, lang), figureAltText(cars, lang));
+      assert.equal(figureAltText(l, lang), figureAltText(temp, lang));
+      assert.equal(figureAltText(d, lang), figureAltText(sports, lang));
+    }
   });
 });

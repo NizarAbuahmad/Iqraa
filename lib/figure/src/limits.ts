@@ -74,4 +74,19 @@ export const FIGURE_LIMITS = {
   chartLeafMax: 9,
   chartLeavesPerRow: 10,
   chartLeafTotal: 40,
+  /** Tally charts: 2-6 rows (names of at most 8 letters), 0-25 tallies a row (five groups of five), 1-80 in all. */
+  chartTallyMin: 2,
+  chartTallyMax: 6,
+  chartTallyNameMax: 8,
+  chartTallyN: 25,
+  chartTallyTotal: 80,
+  /** Line graphs: 3-6 points (names of at most 8 letters); values and the scale follow the bar chart's (0-100, `chartSteps`, at most `chartMaxIntervals - 1` steps up to the tallest, so the axis adds one more), and they are not all equal. */
+  chartLineMin: 3,
+  chartLineMax: 6,
+  chartLineNameMax: 8,
+  /** Double bar graphs: 2-4 categories (names of at most 8 letters) of two columns, a legend of two distinct names of at most 10 letters; values and the scale follow the bar chart's. */
+  chartDbarMin: 2,
+  chartDbarMax: 4,
+  chartDbarNameMax: 8,
+  chartDbarSeriesMax: 10,
 } as const;

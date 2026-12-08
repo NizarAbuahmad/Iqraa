@@ -87,8 +87,9 @@ const CHART_SYMBOL = { star: { ar: 'نجمة', en: 'star' }, circle: { ar: 'دا
  * A chart's alt names what it is, the categories, and the scale or key — the numbers the chart itself prints — and NEVER a
  * value or a count: for «how many?» that is the answer. So the categories are listed without how many there are, a bar's
  * scale is its step and a picture graph's key is what one symbol stands for, a dot plot's is its axis range and a
- * stem-and-leaf plot's the number of stems, and nothing else carries a digit. The cost is that a reader who cannot see the
- * figure needs the question read aloud.
+ * stem-and-leaf plot's the number of stems, and nothing else carries a digit. A tally chart has no scale and so no digit at
+ * all; a line graph states its step like a bar chart and a double bar graph its step and its legend (the two series names).
+ * The cost is that a reader who cannot see the figure needs the question read aloud.
  */
 function chartAlt(f: ChartFigure, lang: 'ar' | 'en'): string {
   const ar = lang === 'ar';
@@ -97,6 +98,14 @@ function chartAlt(f: ChartFigure, lang: 'ar' | 'en'): string {
   if (f.mode === 'dot') return ar ? `مخطط نقاط على خط أعداد من ${num(f.from, lang)} إلى ${num(f.to, lang)}` : `Dot plot on a number line from ${f.from} to ${f.to}`;
   if (f.mode === 'stem-leaf') return ar ? `مخطط الساق والورقة؛ عدد السيقان ${num(f.rows.length, lang)}` : `Stem-and-leaf plot; the number of stems is ${f.rows.length}`;
   const names = f.items.map(i => i.name).join(ar ? '، ' : ', ');
+  if (f.mode === 'tally') return ar ? `تمثيل بجدول الإشارات للفئات: ${names}` : `Tally chart of the categories: ${names}`;
+  if (f.mode === 'line') return ar ? `تمثيل بالخطوط للفئات: ${names}. تدريج الخط ${num(f.step, lang)}` : `Line graph of the categories: ${names}. The scale goes up in steps of ${num(f.step, lang)}`;
+  if (f.mode === 'double-bar') {
+    const [a, b] = f.series;
+    return ar
+      ? `تمثيل بالأعمدة المزدوجة للفئات: ${names}. مفتاح الرسم: ${a} و${b}. تدريج الأعمدة ${num(f.step, lang)}`
+      : `Double bar graph of the categories: ${names}. The key: ${a} and ${b}. The scale goes up in steps of ${num(f.step, lang)}`;
+  }
   if (f.mode === 'bar') return ar ? `تمثيل بالأعمدة للفئات: ${names}. تدريج الأعمدة ${num(f.step, lang)}` : `Bar chart of the categories: ${names}. The scale goes up in steps of ${num(f.step, lang)}`;
   const sym = CHART_SYMBOL[f.symbol][lang];
   // The verb agrees with the noun: «مربع» is masculine, «نجمة» and «دائرة» are feminine.

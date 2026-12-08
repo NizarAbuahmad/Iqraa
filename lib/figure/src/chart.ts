@@ -14,9 +14,12 @@
  * stems), so the key of a question about them is by definition read off it; what they print is the axis, or the stems and
  * the leaf digits, and nothing composed: a stem-and-leaf plot has no worked key line («٢ | ٣ = ٢٣» would be a datum).
  *
- * Modes: `bar`, `picto`, `dot` and `stem-leaf`; any other mode is refused by `resolveChart` and judged false by
- * `chartAnswerAgrees`: fail closed, never half-handled. Both functions switch on `mode`, so a new mode is one new branch
- * in each.
+ * `tally`, `line` and `double-bar` follow the same rule: a tally chart prints no number at all (the strokes are the count),
+ * a line graph and a double bar graph print their scale and never a value on a point or a column.
+ *
+ * Modes: `bar`, `picto`, `dot`, `stem-leaf`, `tally`, `line` and `double-bar`; any other mode is refused by `resolveChart`
+ * and judged false by `chartAnswerAgrees`: fail closed, never half-handled. Both functions switch on `mode`, so a new mode
+ * is one new branch in each.
  */
 import { FIGURE_LIMITS as L } from './limits.ts';
 import { isNum, isRec, type Rec } from './labels.ts';
@@ -27,6 +30,9 @@ type BarChart = Extract<ChartFigure, { mode: 'bar' }>;
 type PictoChart = Extract<ChartFigure, { mode: 'picto' }>;
 type DotChart = Extract<ChartFigure, { mode: 'dot' }>;
 type StemChart = Extract<ChartFigure, { mode: 'stem-leaf' }>;
+type TallyChart = Extract<ChartFigure, { mode: 'tally' }>;
+type LineChart = Extract<ChartFigure, { mode: 'line' }>;
+type DbarChart = Extract<ChartFigure, { mode: 'double-bar' }>;
 
 const BAR_KEYS = new Set(['kind', 'mode', 'step', 'items']);
 const BAR_ITEM_KEYS = new Set(['name', 'value']);
@@ -35,6 +41,10 @@ const PICTO_ITEM_KEYS = new Set(['name', 'n']);
 const DOT_KEYS = new Set(['kind', 'mode', 'from', 'to', 'counts']);
 const STEM_KEYS = new Set(['kind', 'mode', 'rows']);
 const STEM_ROW_KEYS = new Set(['stem', 'leaves']);
+const TALLY_KEYS = new Set(['kind', 'mode', 'items']);
+const LINE_KEYS = BAR_KEYS;
+const DBAR_KEYS = new Set(['kind', 'mode', 'step', 'series', 'items']);
+const DBAR_ITEM_KEYS = new Set(['name', 'a', 'b']);
 
 // `-0` is refused: it compares equal to 0 but is not `Object.is`-equal, so a figure holding it would not survive a JSON round trip unchanged.
 const isInt = (v: unknown): v is number => isNum(v) && Number.isInteger(v) && !Object.is(v, -0);
@@ -62,23 +72,32 @@ function readItems(raw: unknown, min: number, max: number, nameMax: number, keys
   return out;
 }
 
+/** A scale's step: one of the set, an integer. */
+const readStep = (v: unknown): number | null => (isInt(v) && oneOf(L.chartSteps, v) ? v : null);
+/** A value on a stepped scale: an integer `0..chartValueMax`, a multiple of the step. Shared by every chart that has a scale (bar, line, double-bar). */
+const isStepped = (v: unknown, step: number): v is number => isInt(v) && v >= 0 && v <= L.chartValueMax && v % step === 0;
+/**
+ * The scale must be one the gridlines can label: the axis runs one step above the tallest value (see `layoutBar`), so the
+ * tallest value leaves room for that gridline in the maximum. Shared by every chart that has a scale.
+ */
+const scaleFits = (top: number, step: number): boolean => top / step <= L.chartMaxIntervals - 1;
+
 function resolveBar(raw: Rec): BarChart | null {
   if (!onlyKeys(raw, BAR_KEYS)) return null;
-  const step = raw['step'];
-  if (!isInt(step) || !oneOf(L.chartSteps, step)) return null;
+  const step = readStep(raw['step']);
+  if (step === null) return null;
   const list = readItems(raw['items'], L.chartBarMin, L.chartBarMax, L.chartBarNameMax, BAR_ITEM_KEYS);
   if (!list) return null;
   const items: BarChart['items'] = [];
   let top = 0;
   for (const it of list) {
     const value = it['value'];
-    if (!isInt(value) || value < 0 || value > L.chartValueMax || value % step !== 0) return null;
+    if (!isStepped(value, step)) return null;
     top = Math.max(top, value);
     items.push({ name: it['name'] as ChartName, value });
   }
-  // An all-zero chart draws nothing to read, and a taller scale than the gridlines can label is no scale. The axis runs one
-  // step above the tallest column (see `layoutBar`), so the tallest value leaves room for that gridline in the maximum.
-  if (top === 0 || top / step > L.chartMaxIntervals - 1) return null;
+  // An all-zero chart draws nothing to read, and a taller scale than the gridlines can label is no scale.
+  if (top === 0 || !scaleFits(top, step)) return null;
   return { kind: 'chart', mode: 'bar', step, items };
 }
 
@@ -152,6 +171,67 @@ function resolveStem(raw: Rec): StemChart | null {
   return { kind: 'chart', mode: 'stem-leaf', rows };
 }
 
+function resolveTally(raw: Rec): TallyChart | null {
+  if (!onlyKeys(raw, TALLY_KEYS)) return null;
+  const list = readItems(raw['items'], L.chartTallyMin, L.chartTallyMax, L.chartTallyNameMax, PICTO_ITEM_KEYS);
+  if (!list) return null;
+  const items: TallyChart['items'] = [];
+  let total = 0;
+  for (const it of list) {
+    const n = it['n'];
+    if (!isInt(n) || n < 0 || n > L.chartTallyN) return null;
+    total += n;
+    items.push({ name: it['name'] as ChartName, n });
+  }
+  if (total < 1 || total > L.chartTallyTotal) return null;
+  return { kind: 'chart', mode: 'tally', items };
+}
+
+function resolveLine(raw: Rec): LineChart | null {
+  if (!onlyKeys(raw, LINE_KEYS)) return null;
+  const step = readStep(raw['step']);
+  if (step === null) return null;
+  const list = readItems(raw['items'], L.chartLineMin, L.chartLineMax, L.chartLineNameMax, BAR_ITEM_KEYS);
+  if (!list) return null;
+  const items: LineChart['items'] = [];
+  for (const it of list) {
+    const value = it['value'];
+    if (!isStepped(value, step)) return null;
+    items.push({ name: it['name'] as ChartName, value });
+  }
+  const values = items.map(i => i.value);
+  // A flat line has nothing to read (and every «how much more» is 0); a scale the gridlines cannot label is no scale.
+  if (values.every(v => v === values[0]) || !scaleFits(Math.max(...values), step)) return null;
+  return { kind: 'chart', mode: 'line', step, items };
+}
+
+function resolveDbar(raw: Rec): DbarChart | null {
+  if (!onlyKeys(raw, DBAR_KEYS)) return null;
+  const step = readStep(raw['step']);
+  if (step === null) return null;
+  // The legend: exactly two distinct names, in a real array (an object that merely looks like one is refused).
+  const named = raw['series'];
+  if (!Array.isArray(named) || named.length !== 2) return null;
+  const [first, second] = named as unknown[];
+  if (!isName(first, L.chartDbarSeriesMax) || !isName(second, L.chartDbarSeriesMax) || first === second) return null;
+  const list = readItems(raw['items'], L.chartDbarMin, L.chartDbarMax, L.chartDbarNameMax, DBAR_ITEM_KEYS);
+  if (!list) return null;
+  const items: DbarChart['items'] = [];
+  let top = 0;
+  let tied = true;
+  for (const it of list) {
+    const a = it['a'];
+    const b = it['b'];
+    if (!isStepped(a, step) || !isStepped(b, step)) return null;
+    top = Math.max(top, a, b);
+    if (a !== b) tied = false;
+    items.push({ name: it['name'] as ChartName, a, b });
+  }
+  // Two series equal in every category have nothing to compare (this covers all-zero too); the scale must be labellable.
+  if (tied || !scaleFits(top, step)) return null;
+  return { kind: 'chart', mode: 'double-bar', step, series: [first, second], items };
+}
+
 export function resolveChart(raw: unknown): ChartFigure | null {
   if (!isRec(raw) || raw['kind'] !== 'chart') return null;
   const mode = raw['mode'];
@@ -159,6 +239,9 @@ export function resolveChart(raw: unknown): ChartFigure | null {
   if (mode === 'picto') return resolvePicto(raw);
   if (mode === 'dot') return resolveDot(raw);
   if (mode === 'stem-leaf') return resolveStem(raw);
+  if (mode === 'tally') return resolveTally(raw);
+  if (mode === 'line') return resolveLine(raw);
+  if (mode === 'double-bar') return resolveDbar(raw);
   // Any other mode is not a chart this build knows.
   return null;
 }
@@ -261,6 +344,52 @@ function stemDetermined(f: StemChart): Set<number> {
   return ok;
 }
 
+/**
+ * A tally chart: each row's count, the total, the extremes and range, the number of rows, the differences and sums of the
+ * counts, and what the grouping in fives makes of a row (its full groups, `⌊n / 5⌋`, and the strokes left over, `n mod 5`).
+ */
+function tallyDetermined(f: TallyChart): Set<number> {
+  const n = f.items.map(i => i.n);
+  const ok = new Set<number>(n);
+  const hi = Math.max(...n);
+  const lo = Math.min(...n);
+  ok.add(sums(n)).add(hi).add(lo).add(hi - lo).add(n.length);
+  for (const k of n) ok.add(Math.floor(k / 5)).add(k % 5);
+  pairs(n, ok);
+  return ok;
+}
+
+/** A line graph: each point's value, the extremes and range, the number of points, the step, the largest rise between neighbours, the differences and sums of any two points. */
+function lineDetermined(f: LineChart): Set<number> {
+  const v = f.items.map(i => i.value);
+  const ok = new Set<number>(v);
+  const hi = Math.max(...v);
+  const lo = Math.min(...v);
+  ok.add(hi).add(lo).add(hi - lo).add(v.length).add(f.step);
+  for (let i = 1; i < v.length; i++) if (v[i]! > v[i - 1]!) ok.add(v[i]! - v[i - 1]!);
+  pairs(v, ok);
+  return ok;
+}
+
+/**
+ * A double bar graph: each column, `a + b` and `|a − b|` of a category, the total of each series, the largest gap, the
+ * extremes of all the columns, the number of categories, the step, and the differences and sums of any two columns.
+ */
+function dbarDetermined(f: DbarChart): Set<number> {
+  const a = f.items.map(i => i.a);
+  const b = f.items.map(i => i.b);
+  const all = [...a, ...b];
+  const ok = new Set<number>(all);
+  let gap = 0;
+  for (const i of f.items) {
+    ok.add(i.a + i.b).add(Math.abs(i.a - i.b));
+    gap = Math.max(gap, Math.abs(i.a - i.b));
+  }
+  ok.add(sums(a)).add(sums(b)).add(gap).add(Math.max(...all)).add(Math.min(...all)).add(f.items.length).add(f.step);
+  pairs(all, ok);
+  return ok;
+}
+
 const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 /**
  * A key made only of digits, separators (`. , ٫ ، ٬`), signs, degree marks, whitespace, a slash and a percent sign: it IS a number, or
@@ -303,7 +432,7 @@ function readNumber(t: string): number | null {
 /**
  * Does a bare-number answer key fit the chart? Narrow on purpose: an answer in words (or with more than one «=») cannot
  * be judged and passes. A number must be one the data determines (see `barDetermined`, `pictoDetermined`, `dotDetermined`,
- * `stemDetermined`), and `-0` and a non-finite number never agree. A mode this build does not know is judged false: a
+ * `stemDetermined`, `tallyDetermined`, `lineDetermined`, `dbarDetermined`), and `-0` and a non-finite number never agree. A mode this build does not know is judged false: a
  * drawing is kept only for a key it can vouch for.
  */
 export function chartAnswerAgrees(f: ChartFigure, answer: string): boolean {
@@ -314,6 +443,9 @@ export function chartAnswerAgrees(f: ChartFigure, answer: string): boolean {
     : mode === 'picto' ? pictoDetermined(f as PictoChart)
     : mode === 'dot' ? dotDetermined(f as DotChart)
     : mode === 'stem-leaf' ? stemDetermined(f as StemChart)
+    : mode === 'tally' ? tallyDetermined(f as TallyChart)
+    : mode === 'line' ? lineDetermined(f as LineChart)
+    : mode === 'double-bar' ? dbarDetermined(f as DbarChart)
     : null;
   if (determined === null) return false;
   const n = readNumber(t);

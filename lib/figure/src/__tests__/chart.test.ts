@@ -1,15 +1,18 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { BAR_FRUIT, BAR_SPARSE, DOT_QUIZ, DOT_SPARSE, PICTO_PETS, PICTO_TWO, STEM_AGES, STEM_EMPTY_ROW, randomBar, randomDot, randomPicto, randomStem } from './chartGen.ts';
+import {
+  BAR_FRUIT, BAR_SPARSE, DBAR_SPORTS, DBAR_TIGHT, DOT_QUIZ, DOT_SPARSE, LINE_FLAT_EDGE, LINE_TEMP, PICTO_PETS, PICTO_TWO, STEM_AGES, STEM_EMPTY_ROW, TALLY_CARS, TALLY_SPARSE,
+  randomBar, randomDbar, randomDot, randomLine, randomPicto, randomStem, randomTally,
+} from './chartGen.ts';
 import {
   FIGURE_LIMITS, chartAnswerAgrees, chartLeaksAnswer, figureAnswerAgrees, figureLeaksAnswer, resolveChart, resolveFigure,
   type ChartFigure,
 } from '../index.ts';
 
 // Fixtures later tasks import.
-export { BAR_FRUIT, BAR_SPARSE, DOT_QUIZ, DOT_SPARSE, PICTO_PETS, PICTO_TWO, STEM_AGES, STEM_EMPTY_ROW };
+export { BAR_FRUIT, BAR_SPARSE, DBAR_SPORTS, DBAR_TIGHT, DOT_QUIZ, DOT_SPARSE, LINE_FLAT_EDGE, LINE_TEMP, PICTO_PETS, PICTO_TWO, STEM_AGES, STEM_EMPTY_ROW, TALLY_CARS, TALLY_SPARSE };
 
-const FIXTURES = { BAR_FRUIT, BAR_SPARSE, PICTO_PETS, PICTO_TWO, DOT_QUIZ, DOT_SPARSE, STEM_AGES, STEM_EMPTY_ROW };
+const FIXTURES = { BAR_FRUIT, BAR_SPARSE, PICTO_PETS, PICTO_TWO, DOT_QUIZ, DOT_SPARSE, STEM_AGES, STEM_EMPTY_ROW, TALLY_CARS, TALLY_SPARSE, LINE_TEMP, LINE_FLAT_EDGE, DBAR_SPORTS, DBAR_TIGHT };
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v));
 const rs = (v: unknown) => resolveFigure(v);
 const fig = (raw: unknown): ChartFigure => {
@@ -52,7 +55,7 @@ describe('resolveChart: accepts', () => {
   });
   it('a re-resolved figure is deeply equal to itself, and survives a JSON round trip under strict equality', () => {
     for (let seed = 1; seed <= 300; seed++) {
-      for (const f of [randomBar(seed), randomPicto(seed), randomDot(seed), randomStem(seed)]) {
+      for (const f of [randomBar(seed), randomPicto(seed), randomDot(seed), randomStem(seed), randomTally(seed), randomLine(seed), randomDbar(seed)]) {
         assert.deepEqual(rs(f), f, JSON.stringify(f));
         assert.deepStrictEqual(rs(JSON.parse(JSON.stringify(rs(f)))), rs(f));
       }
@@ -78,7 +81,11 @@ describe('resolveChart: accepts', () => {
     const d = { kind: 'chart', mode: 'dot', from: 88, to: 100, counts: [8, 0, 8, 0, 8, 0, 8, 0, 8, 0, 0, 0, 0] };
     const s8 = { kind: 'chart', mode: 'stem-leaf', rows: Array.from({ length: 8 }, (_, i) => ({ stem: 92 + i, leaves: [5, 6, 7, 8, 9] })) };
     const s10 = { kind: 'chart', mode: 'stem-leaf', rows: [{ stem: 97, leaves: [] }, { stem: 98, leaves: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] }, { stem: 99, leaves: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] }] };
-    for (const f of [p, b, d, s8, s10]) {
+    // The new modes: six tally rows of eight letters at 80 in all; six line points of eight letters on the highest legal scale; four categories of eight letters with series names of ten.
+    const t = { kind: 'chart', mode: 'tally', items: ['سيارات ح', 'دراجات ه', 'قطط صغي', 'كلاب كبي', 'طيور مل', 'أسماك ا'].map((name, i) => ({ name, n: i < 3 ? 25 : i === 3 ? 5 : 0 })) };
+    const l = { kind: 'chart', mode: 'line', step: 10, items: ['سيارات ح', 'دراجات ه', 'قطط صغي', 'كلاب كبي', 'طيور مل', 'أسماك ا'].map((name, i) => ({ name, value: 90 - i * 10 })) };
+    const db = { kind: 'chart', mode: 'double-bar', step: 10, series: ['سيارات حمر', 'دراجات هو'], items: ['سيارات ح', 'دراجات ه', 'قطط صغي', 'كلاب كبي'].map((name, i) => ({ name, a: 90 - i * 10, b: i * 10 })) };
+    for (const f of [p, b, d, s8, s10, t, l, db]) {
       assert.ok(rs(f), JSON.stringify(f));
       assert.ok(JSON.stringify(f).length < FIGURE_LIMITS.maxBytes, String(JSON.stringify(f).length));
     }
@@ -116,8 +123,8 @@ describe('resolveChart: refuses', () => {
   bad('no symbol at all', pictoOf(0, 0));
   for (const symbol of ['triangle', 'Star', '', 5, null, undefined]) bad(`symbol ${JSON.stringify(symbol)}`, picto({ symbol }));
 
-  // Modes outside the four are refused.
-  for (const mode of ['pie', 'line', 'Bar', 'histogram', 'stem', 'Dot', 'stem_leaf', '', 5, null, undefined]) bad(`mode ${JSON.stringify(mode)}`, bar({ mode }));
+  // Modes outside the seven are refused.
+  for (const mode of ['pie', 'Line', 'Bar', 'histogram', 'box', 'scatter', 'stem', 'Dot', 'stem_leaf', 'tally ', 'double_bar', 'doublebar', '', 5, null, undefined]) bad(`mode ${JSON.stringify(mode)}`, bar({ mode }));
 
   // Names: the only free text in a figure.
   const named = (name: unknown, mode: 'bar' | 'picto' = 'bar') => mode === 'bar'
@@ -306,7 +313,7 @@ describe('chartAnswerAgrees: a bare number must be one the chart determines', ()
 describe('chartLeaksAnswer: a chart prints a scale and never a datum as a label, so no key is a leak', () => {
   it('is false for every fixture, every key, and 300 random figures', () => {
     const keys = ['6', '10', '4', '24', '8', '3', '2', '0', '٦', 'x = 6', 'ستة', '', '23.5', '7.5'];
-    for (const f of [...Object.values(FIXTURES).map(fig), ...Array.from({ length: 150 }, (_, i) => randomBar(i + 1)), ...Array.from({ length: 150 }, (_, i) => randomPicto(i + 1)), ...Array.from({ length: 150 }, (_, i) => randomDot(i + 1)), ...Array.from({ length: 150 }, (_, i) => randomStem(i + 1))]) {
+    for (const f of [...Object.values(FIXTURES).map(fig), ...Array.from({ length: 100 }, (_, i) => randomBar(i + 1)), ...Array.from({ length: 100 }, (_, i) => randomPicto(i + 1)), ...Array.from({ length: 100 }, (_, i) => randomDot(i + 1)), ...Array.from({ length: 100 }, (_, i) => randomStem(i + 1)), ...Array.from({ length: 100 }, (_, i) => randomTally(i + 1)), ...Array.from({ length: 100 }, (_, i) => randomLine(i + 1)), ...Array.from({ length: 100 }, (_, i) => randomDbar(i + 1))]) {
       for (const k of keys) {
         assert.equal(chartLeaksAnswer(f, k), false, `${JSON.stringify(f)} ${k}`);
         assert.equal(figureLeaksAnswer(f, k), false, `${JSON.stringify(f)} ${k}`);
@@ -602,5 +609,407 @@ describe('chartAnswerAgrees: dot plots and stem-and-leaf plots', () => {
     const f = fig({ kind: 'chart', mode: 'dot', from: 50, to: 55, counts: [0, 0, 2, 1, 0, 0] });
     for (const a of ['50', '51', '54', '55']) assert.equal(chartAnswerAgrees(f, a), false, a);
     for (const a of ['52', '53', '3', '2', '1', '0']) assert.equal(chartAnswerAgrees(f, a), true, a);
+  });
+});
+
+/* ---------- slice 4b: tally, line, double-bar ---------- */
+
+const tallyOf = (...ns: number[]) => ({ kind: 'chart', mode: 'tally', items: ns.map((n, i) => ({ name: NAMES[i]!, n })) });
+const lineOf = (step: number, ...values: number[]) => ({ kind: 'chart', mode: 'line', step, items: values.map((value, i) => ({ name: NAMES[i]!, value })) });
+const dbarOf = (step: number, ...pairs: [number, number][]) => ({
+  kind: 'chart', mode: 'double-bar', step, series: ['ولد', 'بنت'], items: pairs.map(([a, b], i) => ({ name: NAMES[i]!, a, b })),
+});
+const tally = (patch: object = {}) => ({ ...clone(TALLY_CARS), ...patch });
+const line = (patch: object = {}) => ({ ...clone(LINE_TEMP), ...patch });
+const dbar = (patch: object = {}) => ({ ...clone(DBAR_SPORTS), ...patch });
+const JUNK = [-1, 1.5, NaN, Infinity, -Infinity, '4', null, undefined, true, -0, [], {}, 1e9];
+
+describe('resolveChart: tally charts', () => {
+  const bad = (name: string, f: unknown) => it(`refuses ${name}`, () => {
+    assert.equal(rs(f), null, JSON.stringify(f));
+    assert.equal(resolveChart(f), null, JSON.stringify(f));
+  });
+  it('takes the edges: 2 and 6 rows, n of 0 and 25, 1 and 80 in all, an empty row, 8-letter names', () => {
+    assert.ok(rs(tallyOf(1, 0)));
+    assert.ok(rs(tallyOf(0, 1)));
+    assert.ok(rs(tallyOf(25, 0)));
+    assert.ok(rs(tallyOf(25, 25, 25, 5, 0, 0)), '6 rows, 80 in all');
+    assert.ok(rs(tallyOf(25, 25, 25, 5)), '80 in all');
+    assert.ok(rs(tallyOf(1, 1, 1, 1, 1, 1)));
+    assert.ok(rs(tally({ items: [{ name: 'abcdefgh', n: 3 }, { name: 'أ', n: 4 }] })));
+    assert.ok(rs(tally({ items: [{ name: 'قطط صغي', n: 3 }, { name: 'a b c d', n: 4 }] })));
+  });
+  it('the largest legal tally chart stays under maxBytes', () => {
+    const f = { kind: 'chart', mode: 'tally', items: ['سيارات ح', 'دراجات ه', 'كلاب كبي', 'قطط صغي', 'طيور مل', 'أسماك ا'].map((name, i) => ({ name, n: i < 3 ? 25 : i === 3 ? 5 : 0 })) };
+    assert.ok(rs(f));
+    assert.ok(JSON.stringify(f).length < FIGURE_LIMITS.maxBytes);
+  });
+  bad('1 row', tallyOf(3));
+  bad('7 rows', tallyOf(1, 1, 1, 1, 1, 1, 1));
+  bad('no rows', tally({ items: [] }));
+  bad('n of 26', tallyOf(26, 1));
+  bad('n of 26 in the second row', tallyOf(1, 26));
+  bad('81 in all', tallyOf(25, 25, 25, 6, 0, 0));
+  bad('81 in all, spread', tallyOf(20, 20, 20, 20, 1));
+  bad('no tally at all (total 0)', tallyOf(0, 0));
+  bad('no tally at all in six rows', tallyOf(0, 0, 0, 0, 0, 0));
+  for (const n of JUNK) bad(`n ${String(n)}`, tally({ items: [{ name: 'أ', n: 3 }, { name: 'ب', n }] }));
+  bad('a 9-character name', tally({ items: [{ name: 'abcdefghi', n: 3 }, { name: 'أ', n: 4 }] }));
+  bad('a 9-character Arabic name', tally({ items: [{ name: 'تفاحتفاحة', n: 3 }, { name: 'أ', n: 4 }] }));
+  for (const name of ['س٣', 'a1', '3', '٣', 'a+b', 'a-b', 'a=b', 'a.b', 'a,b', 'a!', 'a؟', 'a%', 'a​b', 'a\tb', 'a\nb', '²', '½', ' ab', 'ab ', 'a  b', '', ' ', 'x', 'box x', 'سَ', 'قِطط', 'ـا']) {
+    bad(`the name ${JSON.stringify(name)}`, tally({ items: [{ name: 'أ', n: 3 }, { name, n: 4 }] }));
+  }
+  for (const name of [3, null, undefined, true, ['a'], { s: 'a' }]) bad(`a name that is ${JSON.stringify(name)}`, tally({ items: [{ name: 'أ', n: 3 }, { name, n: 4 }] }));
+  bad('a duplicate name', tally({ items: [{ name: 'قطط', n: 2 }, { name: 'قطط', n: 4 }] }));
+  bad('no items', (() => { const o = clone(TALLY_CARS) as Record<string, unknown>; delete o['items']; return o; })());
+  bad('items that are not an array', tally({ items: { 0: { name: 'أ', n: 2 }, 1: { name: 'ب', n: 4 }, length: 2 } }));
+  bad('items as a string', tally({ items: 'ab' }));
+  bad('a non-object item', tally({ items: [{ name: 'أ', n: 2 }, 4] }));
+  bad('a null item', tally({ items: [{ name: 'أ', n: 2 }, null] }));
+  bad('an array as an item', tally({ items: [{ name: 'أ', n: 2 }, ['ب', 4]] }));
+  bad('a sparse items array', tally({ items: [{ name: 'أ', n: 2 }, , { name: 'ب', n: 4 }] }));
+  bad('an item with no name', tally({ items: [{ name: 'أ', n: 2 }, { n: 4 }] }));
+  bad('an item with no n', tally({ items: [{ name: 'أ', n: 2 }, { name: 'ب' }] }));
+  bad('an item with `value` (a bar field)', tally({ items: [{ name: 'أ', n: 2 }, { name: 'ب', n: 4, value: 4 }] }));
+  bad('an item with a label that would print the count', tally({ items: [{ name: 'أ', n: 2 }, { name: 'ب', n: 4, label: '4' }] }));
+  bad('a `step`', tally({ step: 1 }));
+  bad('an `each`', tally({ each: 5 }));
+  bad('a `symbol`', tally({ symbol: 'star' }));
+  bad('an extra top-level key', tally({ colour: 'red' }));
+  bad('a title', tally({ title: 'cars' }));
+  bad('labels that would print the counts', tally({ labels: 'counts' }));
+  bad('an own __proto__ key at the top', JSON.parse('{"kind":"chart","mode":"tally","items":[{"name":"أ","n":2},{"name":"ب","n":4}],"__proto__":{"x":1}}'));
+  bad('an own __proto__ key in an item', JSON.parse('{"kind":"chart","mode":"tally","items":[{"name":"أ","n":2,"__proto__":{"x":1}},{"name":"ب","n":4}]}'));
+  bad('a body over maxBytes', tally({ padding: 'x'.repeat(FIGURE_LIMITS.maxBytes) }));
+  it('the output is rebuilt: items are fresh objects and nothing else survives', () => {
+    const input = clone(TALLY_CARS);
+    const out = fig(input) as Extract<ChartFigure, { mode: 'tally' }>;
+    const before = JSON.stringify(out);
+    input.items[0]!.name = 'changed';
+    input.items.push({ name: 'extra', n: 1 });
+    input['kind'] = 'other';
+    assert.equal(JSON.stringify(out), before);
+    assert.notEqual(out.items, input.items);
+    assert.deepEqual(Object.keys(out).sort(), ['items', 'kind', 'mode']);
+    assert.deepEqual(Object.keys(out.items[0]!).sort(), ['n', 'name']);
+  });
+});
+
+describe('resolveChart: line graphs', () => {
+  const bad = (name: string, f: unknown) => it(`refuses ${name}`, () => {
+    assert.equal(rs(f), null, JSON.stringify(f));
+    assert.equal(resolveChart(f), null, JSON.stringify(f));
+  });
+  it('takes the edges: 3 and 6 points, every step, a value of 0 and of 100, nine intervals, a flat run, a point at the top', () => {
+    assert.ok(rs(lineOf(10, 10, 20, 30)));
+    assert.ok(rs(lineOf(1, 1, 2, 3, 4, 5, 9)));
+    assert.ok(rs(lineOf(10, 0, 90, 30)), 'nine intervals of ten: the boundary, the axis adds a tenth');
+    assert.ok(rs(lineOf(1, 0, 9, 4)), 'nine intervals of one');
+    assert.ok(rs(lineOf(2, 0, 18, 6)));
+    for (const step of FIGURE_LIMITS.chartSteps) assert.ok(rs(lineOf(step, 0, step, 0)), String(step));
+    assert.ok(rs(lineOf(50, 0, 100, 50)));
+    assert.ok(rs(lineOf(25, 100, 0, 100)));
+    assert.ok(rs(lineOf(5, 10, 10, 15)), 'a flat run is fine; only all equal is refused');
+    assert.ok(rs(lineOf(5, 0, 0, 5)));
+    assert.ok(rs(line({ items: [{ name: 'abcdefgh', value: 10 }, { name: 'أ', value: 20 }, { name: 'ب', value: 5 }] })));
+  });
+  bad('2 points', lineOf(5, 10, 20));
+  bad('1 point', lineOf(5, 10));
+  bad('7 points', lineOf(1, 1, 2, 3, 4, 5, 6, 7));
+  bad('no points', line({ items: [] }));
+  for (const step of [0, 3, 4, 7, 15, 30, 100, -1, 2.5, NaN, Infinity, '2', null, undefined, true, -0]) bad(`step ${String(step)}`, line({ step }));
+  bad('a value that is not a multiple of the step', lineOf(5, 5, 12, 10));
+  bad('a value 1 off the step', lineOf(10, 10, 21, 30));
+  bad('all points equal', lineOf(5, 10, 10, 10));
+  bad('all points equal, at zero', lineOf(5, 0, 0, 0));
+  bad('all six points equal', lineOf(5, 15, 15, 15, 15, 15, 15));
+  bad('10 intervals (the axis would need an eleventh gridline for headroom)', lineOf(1, 0, 10, 4));
+  bad('10 intervals of ten', lineOf(10, 0, 100, 50));
+  bad('10 intervals of two', lineOf(2, 4, 20, 6));
+  bad('11 intervals', lineOf(1, 0, 11, 3));
+  bad('a value of 101', lineOf(1, 0, 101, 3));
+  bad('a negative value', lineOf(1, -1, 5, 3));
+  for (const v of JUNK) bad(`value ${String(v)}`, line({ items: [{ name: 'أ', value: 10 }, { name: 'ب', value: 20 }, { name: 'ج', value: v }] }));
+  bad('a 9-character name', line({ items: [{ name: 'abcdefghi', value: 10 }, { name: 'أ', value: 20 }, { name: 'ب', value: 5 }] }));
+  for (const name of ['س٣', 'a1', '٣', 'a+b', 'a-b', 'a=b', 'a.b', 'a!', 'a%', ' ab', 'ab ', 'a  b', '', 'x', 'box x', 'سَ']) {
+    bad(`the name ${JSON.stringify(name)}`, line({ items: [{ name: 'أ', value: 10 }, { name: 'ب', value: 20 }, { name, value: 5 }] }));
+  }
+  bad('a duplicate name', line({ items: [{ name: 'أ', value: 10 }, { name: 'أ', value: 20 }, { name: 'ب', value: 5 }] }));
+  bad('no step', (() => { const o = clone(LINE_TEMP) as Record<string, unknown>; delete o['step']; return o; })());
+  bad('no items', (() => { const o = clone(LINE_TEMP) as Record<string, unknown>; delete o['items']; return o; })());
+  bad('items that are not an array', line({ items: { 0: { name: 'أ', value: 10 }, 1: { name: 'ب', value: 20 }, 2: { name: 'ج', value: 5 }, length: 3 } }));
+  bad('a sparse items array', line({ items: [{ name: 'أ', value: 10 }, , { name: 'ب', value: 20 }, { name: 'ج', value: 5 }] }));
+  bad('a null item', line({ items: [{ name: 'أ', value: 10 }, { name: 'ب', value: 20 }, null] }));
+  bad('an item with no value', line({ items: [{ name: 'أ', value: 10 }, { name: 'ب', value: 20 }, { name: 'ج' }] }));
+  bad('an item with `n` (a tally field)', line({ items: [{ name: 'أ', value: 10 }, { name: 'ب', value: 20 }, { name: 'ج', value: 5, n: 3 }] }));
+  bad('an item with `a` (a double-bar field)', line({ items: [{ name: 'أ', value: 10 }, { name: 'ب', value: 20 }, { name: 'ج', value: 5, a: 3 }] }));
+  bad('an item with a label that would print the value', line({ items: [{ name: 'أ', value: 10 }, { name: 'ب', value: 20 }, { name: 'ج', value: 5, label: '5' }] }));
+  bad('`series` on a line graph', line({ series: ['ولد', 'بنت'] }));
+  bad('`each`', line({ each: 2 }));
+  bad('an extra top-level key', line({ colour: 'red' }));
+  bad('a title', line({ title: 'temperature' }));
+  bad('labels that would print the values', line({ labels: 'values' }));
+  bad('an own __proto__ key at the top', JSON.parse('{"kind":"chart","mode":"line","step":5,"items":[{"name":"أ","value":5},{"name":"ب","value":10},{"name":"ج","value":15}],"__proto__":{"x":1}}'));
+  bad('an own __proto__ key in an item', JSON.parse('{"kind":"chart","mode":"line","step":5,"items":[{"name":"أ","value":5,"__proto__":{"x":1}},{"name":"ب","value":10},{"name":"ج","value":15}]}'));
+  bad('a body over maxBytes', line({ padding: 'x'.repeat(FIGURE_LIMITS.maxBytes) }));
+  it('the output is rebuilt: items are fresh objects and nothing else survives', () => {
+    const input = clone(LINE_TEMP);
+    const out = fig(input) as Extract<ChartFigure, { mode: 'line' }>;
+    const before = JSON.stringify(out);
+    input.items[0]!.name = 'changed';
+    input.items.push({ name: 'extra', value: 5 });
+    assert.equal(JSON.stringify(out), before);
+    assert.notEqual(out.items, input.items);
+    assert.deepEqual(Object.keys(out).sort(), ['items', 'kind', 'mode', 'step']);
+    assert.deepEqual(Object.keys(out.items[0]!).sort(), ['name', 'value']);
+  });
+});
+
+describe('resolveChart: double bar graphs', () => {
+  const bad = (name: string, f: unknown) => it(`refuses ${name}`, () => {
+    assert.equal(rs(f), null, JSON.stringify(f));
+    assert.equal(resolveChart(f), null, JSON.stringify(f));
+  });
+  it('takes the edges: 2 and 4 categories, series names of 1 and 10 letters, every step, nine intervals, a zero in either series, a tie in ONE category', () => {
+    assert.ok(rs(dbarOf(5, [10, 5], [5, 10])));
+    assert.ok(rs(dbarOf(5, [10, 5], [5, 10], [20, 0], [0, 15])));
+    assert.ok(rs(dbar({ series: ['أ', 'ب'] })));
+    assert.ok(rs(dbar({ series: ['abcdefghij', 'klmnopqrst'] })));
+    assert.ok(rs(dbar({ series: ['قطط صغيرة', 'كلاب كبير'] })));
+    for (const step of FIGURE_LIMITS.chartSteps) assert.ok(rs(dbarOf(step, [0, step], [step, 0])), String(step));
+    assert.ok(rs(dbarOf(10, [90, 0], [0, 30])), 'nine intervals of ten');
+    assert.ok(rs(dbarOf(1, [9, 0], [3, 3])), 'one category ties (a = b), the other does not');
+    assert.ok(rs(dbarOf(5, [10, 0], [0, 0])), 'a category of two zeros');
+    assert.ok(rs(dbarOf(50, [100, 0], [0, 50])));
+    assert.ok(rs(dbar({ items: [{ name: 'abcdefgh', a: 10, b: 5 }, { name: 'أ', a: 5, b: 15 }] })));
+  });
+  it('the widest legal figure (4 categories of 8 letters, series of 10) stays under maxBytes', () => {
+    assert.ok(rs(DBAR_TIGHT));
+    const f = { kind: 'chart', mode: 'double-bar', step: 10, series: ['سيارات حمر', 'دراجات هو'], items: ['سيارات ح', 'دراجات ه', 'قطط صغي', 'كلاب كبي'].map((name, i) => ({ name, a: 90 - i * 10, b: i * 10 })) };
+    assert.ok(rs(f));
+    assert.ok(JSON.stringify(f).length < FIGURE_LIMITS.maxBytes);
+  });
+  bad('1 category', dbarOf(5, [10, 5]));
+  bad('5 categories', dbarOf(5, [10, 5], [5, 10], [20, 0], [0, 15], [15, 20]));
+  bad('no categories', dbar({ items: [] }));
+  // Series: the legend, two distinct names.
+  bad('a series name of 11 letters', dbar({ series: ['abcdefghijk', 'بنات'] }));
+  bad('a second series name of 11 letters', dbar({ series: ['ولد', 'abcdefghijk'] }));
+  bad('an 11-character Arabic series name', dbar({ series: ['أولاد وبنات', 'بنات'] }));
+  bad('equal series names', dbar({ series: ['ولد', 'ولد'] }));
+  bad('equal Latin series names', dbar({ series: ['Boys', 'Boys'] }));
+  bad('one series name', dbar({ series: ['ولد'] }));
+  bad('three series names', dbar({ series: ['ولد', 'بنت', 'طفل'] }));
+  bad('no series', (() => { const o = clone(DBAR_SPORTS) as Record<string, unknown>; delete o['series']; return o; })());
+  bad('series as a string', dbar({ series: 'ولد بنت' }));
+  bad('series as an object of two', dbar({ series: { 0: 'ولد', 1: 'بنت', length: 2 } }));
+  bad('series as an object with names', dbar({ series: { a: 'ولد', b: 'بنت' } }));
+  bad('series with an extra key inside it', dbar({ series: [{ name: 'ولد', colour: 'red' }, { name: 'بنت' }] }));
+  bad('series of objects', dbar({ series: [{ name: 'ولد' }, { name: 'بنت' }] }));
+  bad('a sparse series', dbar({ series: ['ولد', ,] }));
+  bad('a series holding a hole', dbar({ series: [, 'بنت'] }));
+  for (const name of [3, null, undefined, true, ['a'], { s: 'a' }, '', ' ', 'x', 'س٣', 'a1', '٣', 'a+b', 'a=b', 'a!', ' ab', 'ab ', 'a  b', 'سَ']) {
+    bad(`the series name ${JSON.stringify(name)}`, dbar({ series: ['ولد', name] }));
+    bad(`the first series name ${JSON.stringify(name)}`, dbar({ series: [name, 'بنت'] }));
+  }
+  // Values.
+  bad('a value that is not a multiple of the step (a)', dbarOf(5, [10, 5], [12, 5]));
+  bad('a value that is not a multiple of the step (b)', dbarOf(5, [10, 5], [10, 7]));
+  bad('all zero', dbarOf(5, [0, 0], [0, 0]));
+  bad('all zero in four categories', dbarOf(1, [0, 0], [0, 0], [0, 0], [0, 0]));
+  bad('10 intervals in a', dbarOf(10, [100, 0], [0, 30]));
+  bad('10 intervals in b', dbarOf(10, [0, 100], [30, 0]));
+  bad('10 intervals of one', dbarOf(1, [10, 0], [3, 4]));
+  bad('11 intervals', dbarOf(1, [11, 0], [3, 4]));
+  bad('a value of 101', dbarOf(1, [101, 0], [3, 4]));
+  bad('both series equal in every category', dbarOf(5, [10, 10], [15, 15], [5, 5]));
+  bad('both series equal in every category (two categories)', dbarOf(5, [10, 10], [20, 20]));
+  for (const v of JUNK) {
+    bad(`a ${String(v)}`, dbar({ items: [{ name: 'أ', a: 10, b: 5 }, { name: 'ب', a: v, b: 15 }] }));
+    bad(`b ${String(v)}`, dbar({ items: [{ name: 'أ', a: 10, b: 5 }, { name: 'ب', a: 5, b: v }] }));
+  }
+  bad('a 9-character category name', dbar({ items: [{ name: 'abcdefghi', a: 10, b: 5 }, { name: 'أ', a: 5, b: 15 }] }));
+  for (const name of ['س٣', 'a1', '٣', 'a+b', 'a=b', 'a!', ' ab', 'ab ', 'a  b', '', 'x', 'box x', 'سَ']) {
+    bad(`the category name ${JSON.stringify(name)}`, dbar({ items: [{ name: 'أ', a: 10, b: 5 }, { name, a: 5, b: 15 }] }));
+  }
+  bad('a duplicate category name', dbar({ items: [{ name: 'أ', a: 10, b: 5 }, { name: 'أ', a: 5, b: 15 }] }));
+  // Payload shape at every level.
+  bad('no step', (() => { const o = clone(DBAR_SPORTS) as Record<string, unknown>; delete o['step']; return o; })());
+  bad('no items', (() => { const o = clone(DBAR_SPORTS) as Record<string, unknown>; delete o['items']; return o; })());
+  bad('items that are not an array', dbar({ items: { 0: { name: 'أ', a: 10, b: 5 }, 1: { name: 'ب', a: 5, b: 15 }, length: 2 } }));
+  bad('items as a string', dbar({ items: 'ab' }));
+  bad('a null item', dbar({ items: [{ name: 'أ', a: 10, b: 5 }, null] }));
+  bad('an array as an item', dbar({ items: [{ name: 'أ', a: 10, b: 5 }, ['ب', 5, 15]] }));
+  bad('a sparse items array', dbar({ items: [{ name: 'أ', a: 10, b: 5 }, , { name: 'ب', a: 5, b: 15 }] }));
+  bad('an item with no a', dbar({ items: [{ name: 'أ', a: 10, b: 5 }, { name: 'ب', b: 15 }] }));
+  bad('an item with no b', dbar({ items: [{ name: 'أ', a: 10, b: 5 }, { name: 'ب', a: 15 }] }));
+  bad('an item with no name', dbar({ items: [{ name: 'أ', a: 10, b: 5 }, { a: 5, b: 15 }] }));
+  bad('an item with `value`', dbar({ items: [{ name: 'أ', a: 10, b: 5 }, { name: 'ب', a: 5, b: 15, value: 5 }] }));
+  bad('an item with a third series `c`', dbar({ items: [{ name: 'أ', a: 10, b: 5 }, { name: 'ب', a: 5, b: 15, c: 5 }] }));
+  bad('an item with a label that would print a value', dbar({ items: [{ name: 'أ', a: 10, b: 5 }, { name: 'ب', a: 5, b: 15, label: '5' }] }));
+  bad('an extra top-level key', dbar({ colour: 'red' }));
+  bad('a title', dbar({ title: 'sports' }));
+  bad('labels that would print the values', dbar({ labels: 'values' }));
+  bad('`each`', dbar({ each: 2 }));
+  bad('an own __proto__ key at the top', JSON.parse('{"kind":"chart","mode":"double-bar","step":5,"series":["ولد","بنت"],"items":[{"name":"أ","a":5,"b":10},{"name":"ب","a":10,"b":5}],"__proto__":{"x":1}}'));
+  bad('an own __proto__ key in an item', JSON.parse('{"kind":"chart","mode":"double-bar","step":5,"series":["ولد","بنت"],"items":[{"name":"أ","a":5,"b":10,"__proto__":{"x":1}},{"name":"ب","a":10,"b":5}]}'));
+  bad('an own __proto__ key in series (an object, not an array)', JSON.parse('{"kind":"chart","mode":"double-bar","step":5,"series":{"0":"ولد","1":"بنت","__proto__":{"x":1}},"items":[{"name":"أ","a":5,"b":10},{"name":"ب","a":10,"b":5}]}'));
+  bad('a body over maxBytes', dbar({ padding: 'x'.repeat(FIGURE_LIMITS.maxBytes) }));
+  it('the output is rebuilt: series and items are fresh and nothing else survives', () => {
+    const input = clone(DBAR_SPORTS);
+    const out = fig(input) as Extract<ChartFigure, { mode: 'double-bar' }>;
+    const before = JSON.stringify(out);
+    input.series[0] = 'changed';
+    input.items[0]!.name = 'changed';
+    input.items.push({ name: 'extra', a: 5, b: 5 });
+    assert.equal(JSON.stringify(out), before);
+    assert.notEqual(out.items, input.items);
+    assert.notEqual(out.series, input.series);
+    assert.deepEqual(Object.keys(out).sort(), ['items', 'kind', 'mode', 'series', 'step']);
+    assert.deepEqual(Object.keys(out.items[0]!).sort(), ['a', 'b', 'name']);
+  });
+});
+
+/** What each new mode determines, computed here independently of `chart.ts` (the design's lists, plus the pairwise differences and sums of the values the figure shows). */
+const tallyNs = (f: { items: { n: number }[] }): number[] => f.items.map(i => i.n);
+function determinedTally(f: { items: { n: number }[] }): number[] {
+  const n = tallyNs(f);
+  const sum = n.reduce((a, b) => a + b, 0);
+  return [...n, sum, Math.max(...n), Math.min(...n), Math.max(...n) - Math.min(...n), n.length, ...n.map(k => Math.floor(k / 5)), ...n.map(k => k % 5), ...pairsOf(n)];
+}
+function determinedLine(f: { step: number; items: { value: number }[] }): number[] {
+  const v = f.items.map(i => i.value);
+  const rises = v.slice(1).map((x, i) => x - v[i]!).filter(d => d > 0);
+  return [...v, Math.max(...v), Math.min(...v), Math.max(...v) - Math.min(...v), v.length, f.step, ...rises, ...pairsOf(v)];
+}
+function determinedDbar(f: { step: number; items: { a: number; b: number }[] }): number[] {
+  const a = f.items.map(i => i.a);
+  const b = f.items.map(i => i.b);
+  const all = [...a, ...b];
+  const gaps = f.items.map(i => Math.abs(i.a - i.b));
+  const sum = (v: number[]) => v.reduce((x, y) => x + y, 0);
+  return [...all, ...f.items.map(i => i.a + i.b), ...gaps, sum(a), sum(b), Math.max(...gaps), Math.max(...all), Math.min(...all), f.items.length, f.step, ...pairsOf(all)];
+}
+const NEW_FIXTURES = { TALLY_CARS, TALLY_SPARSE, LINE_TEMP, LINE_FLAT_EDGE, DBAR_SPORTS, DBAR_TIGHT };
+const determinedOf = (f: ChartFigure): number[] => (f.mode === 'tally' ? determinedTally(f) : f.mode === 'line' ? determinedLine(f) : f.mode === 'double-bar' ? determinedDbar(f) : []);
+
+describe('chartAnswerAgrees: tally, line and double-bar', () => {
+  it('every determined quantity of every fixture agrees, in Latin and Arabic digits, after «x =», padded', () => {
+    for (const fx of Object.values(NEW_FIXTURES)) {
+      const f = fig(fx);
+      for (const n of new Set(determinedOf(f))) {
+        for (const a of [String(n), latinToArabic(String(n)), `x = ${n}`, ` ${n} `, `${n}.0`]) assert.equal(figureAnswerAgrees(f, a), true, `${f.mode} ${a}`);
+      }
+    }
+  });
+  it('a near-miss fails: for every determined quantity v, v + 1 (and v + 0.5) is judged false unless the figure determines it too', () => {
+    for (const fx of Object.values(NEW_FIXTURES)) {
+      const f = fig(fx);
+      const set = new Set(determinedOf(f));
+      let tried = 0;
+      for (const v of set) {
+        for (const near of [v + 1, v + 0.5, v - 0.5]) {
+          if (set.has(near) || near < 0) continue;
+          assert.equal(figureAnswerAgrees(f, String(near)), false, `${f.mode} ${JSON.stringify(fx).slice(0, 40)} ${near}`);
+          tried++;
+        }
+      }
+      assert.ok(tried > 5);
+    }
+  });
+  it('tally: the facts of TALLY_CARS (7, 12, 5, 3) — each n, the total 27, ⌊n/5⌋ and the left-over strokes, the range 9, the 4 rows — agree; chosen wrong answers do not', () => {
+    const f = fig(TALLY_CARS);
+    for (const a of ['7', '12', '5', '3', '27', '9', '4', '1', '2', '0', '15', '8', '10', '17', '19']) assert.equal(chartAnswerAgrees(f, a), true, a);
+    for (const a of ['6', '11', '13', '26', '28', '14', '16', '18', '20', '21', '23', '25', '29', '30', '100', '12.5']) assert.equal(chartAnswerAgrees(f, a), false, a);
+  });
+  it('tally: a count over a row of 25 and the empty row are both determined', () => {
+    const f = fig(TALLY_SPARSE); // 0 25 1 10
+    for (const a of ['0', '25', '1', '10', '36', '5', '2', '4', '26', '24', '35', '9', '15', '11']) assert.equal(chartAnswerAgrees(f, a), true, a);
+    for (const a of ['3', '6', '7', '37', '40', '50', '100']) assert.equal(chartAnswerAgrees(f, a), false, a);
+  });
+  it('line: the facts of LINE_TEMP (10 15 25 20 30, step 5) — each value, 30, 10, range 20, 5 points, the step, the largest rise 10, differences — agree; wrong answers do not', () => {
+    const f = fig(LINE_TEMP);
+    for (const a of ['10', '15', '25', '20', '30', '5', '35', '45', '40', '50', '55']) assert.equal(chartAnswerAgrees(f, a), true, a);
+    for (const a of ['1', '2', '3', '4', '6', '7', '8', '9', '11', '12', '13', '14', '16', '17', '18', '19', '21', '22', '23', '24', '26', '27', '28', '29', '31', '32', '33', '34', '36', '37', '38', '39', '41', '42', '43', '44', '46', '47', '48', '49', '51', '56', '60', '100']) {
+      assert.equal(chartAnswerAgrees(f, a), false, a);
+    }
+  });
+  it('line: the step, the number of points and the largest rise (an upward change between neighbours) agree', () => {
+    const f = fig({ kind: 'chart', mode: 'line', step: 2, items: [{ name: 'أ', value: 2 }, { name: 'ب', value: 12 }, { name: 'ج', value: 10 }, { name: 'د', value: 18 }] });
+    // values 2 12 10 18, the step 2, 4 points, the rises 10 and 8, the range 16, pairwise differences and sums
+    for (const a of ['2', '4', '12', '10', '18', '8', '16', '6', '14', '20', '22', '28', '30']) assert.equal(chartAnswerAgrees(f, a), true, a);
+    for (const a of ['1', '3', '5', '7', '9', '11', '13', '15', '17', '19', '21', '23', '24', '25', '26', '27', '29', '32']) assert.equal(chartAnswerAgrees(f, a), false, a);
+  });
+  it('double-bar: the facts of DBAR_SPORTS (20/10, 15/25, 30/5) — each a and b, a + b, |a − b|, the series totals 65 and 40, the largest gap 25, 3 categories — agree; wrong answers do not', () => {
+    const f = fig(DBAR_SPORTS);
+    for (const a of ['20', '10', '15', '25', '30', '5', '30', '40', '35', '65', '40', '25', '3', '45']) assert.equal(chartAnswerAgrees(f, a), true, a);
+    for (const a of ['1', '2', '4', '6', '7', '8', '9', '11', '12', '13', '14', '16', '17', '18', '19', '21', '22', '23', '24', '26', '27', '28', '29', '31', '60', '66', '41', '64', '100']) assert.equal(chartAnswerAgrees(f, a), false, a);
+  });
+  it('words, two «=», and an empty key are not judged and keep the drawing', () => {
+    for (const fx of Object.values(NEW_FIXTURES)) {
+      for (const a of ['أربعة', 'six', 'ستة', '', 'a = 99 = 5', 'x = y = 999', '= = 4', '٣ و٤', 'one hundred', '12 apples', '≈ 4', '4 or 5']) assert.equal(figureAnswerAgrees(fig(fx), a), true, `${a}`);
+    }
+  });
+  it('-0 and non-finite numbers never agree', () => {
+    for (const fx of Object.values(NEW_FIXTURES)) {
+      for (const a of ['-0', '−0', 'x = -0', '-0.0', '-٠٫٠', ' - 0 ', 'NaN', 'Infinity', '-Infinity', '∞', 'x = Infinity', '9'.repeat(400)]) assert.equal(figureAnswerAgrees(fig(fx), a), false, `${a.slice(0, 20)}`);
+    }
+  });
+  it('a fraction, a percent, a hex or an exponent spelling is a number the reader cannot read, so it never agrees, whatever the mode', () => {
+    for (const fx of Object.values(NEW_FIXTURES)) {
+      for (const a of ['13/2', '7/2', '3 1/2', '7%', '0x6', '1e1', '37/2', '٣٧/٢', '٧٪', '7 %', '0X6', '1E1', '1e+1', '-1e1', '10/1', '+10/1', '0x0A']) {
+        assert.equal(chartAnswerAgrees(fig(fx), a), false, a);
+        assert.equal(chartAnswerAgrees(fig(fx), `x = ${a}`), false, `x = ${a}`);
+      }
+    }
+  });
+  it('a key spelled ambiguously never agrees: a list «5, 10», the Arabic comma, a thousands comma, two separators, a sign, two numbers', () => {
+    for (const fx of Object.values(NEW_FIXTURES)) {
+      for (const a of ['5, 10', '5 ,10', '5،10', '٥، ١٠', '1,000', '1,500', '12,345', '12,5,3', '1.2.3', '-5', '−5', '+-3', '5 10', '٥ ١٠', '10 .5', '10. 5', '--4', '5-', '1 000']) {
+        assert.equal(chartAnswerAgrees(fig(fx), a), false, `${a}`);
+        assert.equal(chartAnswerAgrees(fig(fx), `x = ${a}`), false, `x = ${a}`);
+      }
+    }
+  });
+  it('a decimal spelled with a comma or «٫» is judged for every new mode: a wrong one never keeps the drawing', () => {
+    for (const fx of Object.values(NEW_FIXTURES)) {
+      for (const a of ['999,5', '٩٩٩٫٥', '0,25', '٠٫٢٥', '.5', '٫٥']) assert.equal(chartAnswerAgrees(fig(fx), a), false, `${a}`);
+    }
+    assert.equal(chartAnswerAgrees(fig(LINE_TEMP), '10,0'), true);
+    assert.equal(chartAnswerAgrees(fig(LINE_TEMP), '١٠٫٠'), true);
+  });
+  it('a plain 0 agrees only where the data determines it', () => {
+    assert.equal(chartAnswerAgrees(fig(TALLY_SPARSE), '0'), true, 'an empty row');
+    assert.equal(chartAnswerAgrees(fig(TALLY_CARS), '0'), true, '5 is a full group with nothing left over');
+    assert.equal(chartAnswerAgrees(fig(tallyOf(7, 12, 8)), '0'), false);
+    assert.equal(chartAnswerAgrees(fig(LINE_FLAT_EDGE), '0'), true, 'a value is 0');
+    assert.equal(chartAnswerAgrees(fig(LINE_TEMP), '0'), false);
+    assert.equal(chartAnswerAgrees(fig(DBAR_TIGHT), '0'), true, 'a zero column');
+    assert.equal(chartAnswerAgrees(fig(DBAR_SPORTS), '0'), false);
+  });
+  it('the modes are not interchangeable: a tally figure is not judged by a line figure’s list', () => {
+    // 12 is a tally row but 12 is not determined by LINE_TEMP; 20 is a line value but not determined by TALLY_CARS.
+    assert.equal(chartAnswerAgrees(fig(TALLY_CARS), '12'), true);
+    assert.equal(chartAnswerAgrees(fig(LINE_TEMP), '12'), false);
+    assert.equal(chartAnswerAgrees(fig(LINE_TEMP), '20'), true);
+    assert.equal(chartAnswerAgrees(fig(TALLY_CARS), '20'), false);
+  });
+  it('chartLeaksAnswer is false for the new modes (a scale is printed, never a datum)', () => {
+    for (const fx of Object.values(NEW_FIXTURES)) {
+      for (const k of ['10', '5', '20', '27', '0', 'x = 10', 'ستة', '']) {
+        assert.equal(chartLeaksAnswer(fig(fx), k), false);
+        assert.equal(figureLeaksAnswer(fig(fx), k), false);
+      }
+    }
+  });
+  it('200 random figures per mode: every determined quantity agrees and a number beyond all of them does not', () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      for (const g of [randomTally(seed), randomLine(seed), randomDbar(seed)]) {
+        const gd = new Set(determinedOf(g));
+        for (const n of gd) assert.equal(figureAnswerAgrees(g, String(n)), true, `${JSON.stringify(g)} ${n}`);
+        assert.equal(figureAnswerAgrees(g, String(Math.max(...gd) + 1)), false, JSON.stringify(g));
+        assert.equal(figureAnswerAgrees(g, String(Math.max(...gd) + 0.5)), false, JSON.stringify(g));
+      }
+    }
   });
 });

@@ -109,7 +109,13 @@ export type ChartFigure =
   /** Dots stacked over an integer axis: `from` and `to` integers 0-100, `to - from` 1-12, every integer on the axis labelled; `counts[i]` (0-8) dots over `from + i`, 1-40 dots in all. */
   | { kind: 'chart'; mode: 'dot'; from: number; to: number; counts: number[] }
   /** 2-8 rows; stems consecutive increasing integers 0-99 (an empty row in the middle is legal); leaves digits 0-9 non-decreasing, at most 10 a row, 1-40 in all. Printed under the header «الساق | الورقة»; no composed key line. */
-  | { kind: 'chart'; mode: 'stem-leaf'; rows: { stem: number; leaves: number[] }[] };
+  | { kind: 'chart'; mode: 'stem-leaf'; rows: { stem: number; leaves: number[] }[] }
+  /** 2-6 rows (names <= 8); `n` integer 0-25 tallies a row, 1-80 in all. Drawn as strokes, every fifth a slash across four; NO number is printed. */
+  | { kind: 'chart'; mode: 'tally'; items: { name: ChartName; n: number }[] }
+  /** 3-6 points (names <= 8) joined by a line, left to right in item order; values integers 0-100, each a multiple of `step`, max / step <= 9, not all equal. Prints the scale and no value on a point. */
+  | { kind: 'chart'; mode: 'line'; step: number; items: { name: ChartName; value: number }[] }
+  /** 2-4 categories (names <= 8) of two columns each, drawn in the order `series[0]` then `series[1]` (a legend; the second series is hatched); a, b integers 0-100, multiples of `step`, max / step <= 9, not all zero, not equal in every category. Prints the scale and no value on a column. */
+  | { kind: 'chart'; mode: 'double-bar'; step: number; series: [ChartName, ChartName]; items: { name: ChartName; a: number; b: number }[] };
 
 /** Open on purpose: `resolveFigure` returns null for a kind this build does not know. */
 export type Figure = CoordinateFigure | AnglesFigure | ShapeFigure | NumberLineFigure | CountersFigure | ChartFigure;

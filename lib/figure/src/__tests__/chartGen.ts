@@ -118,3 +118,79 @@ export function randomStem(seed: number): Extract<ChartFigure, { mode: 'stem-lea
   if (total === 0) rows[r.int(0, n - 1)]!.leaves = [r.int(0, 9)];
   return { kind: 'chart', mode: 'stem-leaf', rows };
 }
+
+/** Cars counted at a crossing: 7, 12, 5, 3 tallies (27 in all). Two full groups of five and a remainder in the first rows; nothing is a datum the chart prints. */
+export const TALLY_CARS = {
+  kind: 'chart', mode: 'tally',
+  items: [{ name: 'حمراء', n: 7 }, { name: 'زرقاء', n: 12 }, { name: 'بيضاء', n: 5 }, { name: 'سوداء', n: 3 }],
+};
+/** An empty row, a row of exactly five groups (25, the most) and a single stroke; Latin names. 36 in all. */
+export const TALLY_SPARSE = {
+  kind: 'chart', mode: 'tally',
+  items: [{ name: 'Cats', n: 0 }, { name: 'Dogs', n: 25 }, { name: 'Birds', n: 1 }, { name: 'Fish', n: 10 }],
+};
+/** Noon temperature on five days, step 5: 10, 15, 25, 20, 30. The axis runs to 35 (one step above the tallest). */
+export const LINE_TEMP = {
+  kind: 'chart', mode: 'line', step: 5,
+  items: [{ name: 'الأحد', value: 10 }, { name: 'الاثنين', value: 15 }, { name: 'الثلاثاء', value: 25 }, { name: 'الأربعاء', value: 20 }, { name: 'الخميس', value: 30 }],
+};
+/** Values on both edges of the axis (0, and the highest the step allows) and a flat run: 0, 9, 9, 3 on a step of 1 (nine intervals, the axis runs to 10). Latin names. */
+export const LINE_FLAT_EDGE = {
+  kind: 'chart', mode: 'line', step: 1,
+  items: [{ name: 'Jan', value: 0 }, { name: 'Feb', value: 9 }, { name: 'Mar', value: 9 }, { name: 'Apr', value: 3 }],
+};
+/** Pupils choosing a sport, boys against girls, step 5; no category is a tie. */
+export const DBAR_SPORTS = {
+  kind: 'chart', mode: 'double-bar', step: 5, series: ['أولاد', 'بنات'],
+  items: [{ name: 'كرة', a: 20, b: 10 }, { name: 'سباحة', a: 15, b: 25 }, { name: 'جري', a: 30, b: 5 }],
+};
+/** The widest legal one: 4 categories of 8 letters, series names of 10, nine intervals of ten (the axis runs to 100), a zero and no ties. */
+export const DBAR_TIGHT = {
+  kind: 'chart', mode: 'double-bar', step: 10, series: ['This month', 'Last month'],
+  items: [{ name: 'Football', a: 90, b: 40 }, { name: 'Swimming', a: 0, b: 60 }, { name: 'Handball', a: 30, b: 80 }, { name: 'Cycling', a: 70, b: 20 }],
+};
+
+/** Series names (a legend), at most 10 characters, two to a pair. */
+export const SERIES_NAMES = [['أولاد', 'بنات'], ['صباحا', 'مساء'], ['Boys', 'Girls'], ['This month', 'Last month']] as const;
+
+/** A random VALID tally chart: 2-6 rows, 0-25 tallies a row, 1-80 in all, names up to 8 characters. */
+export function randomTally(seed: number): Extract<ChartFigure, { mode: 'tally' }> {
+  const r = rng(seed);
+  const names = shuffle(r.pick(SHORT_NAMES), r);
+  const rows = r.int(2, 6);
+  const ns = Array.from({ length: rows }, () => r.int(0, 25));
+  let total = ns.reduce((a, b) => a + b, 0);
+  for (let i = 0; total > 80; i = (i + 1) % rows) if (ns[i]! > 0) { ns[i]!--; total--; }
+  if (total === 0) ns[0] = 1;
+  return { kind: 'chart', mode: 'tally', items: ns.map((n, i) => ({ name: names[i]!, n })) };
+}
+
+/** A random VALID line graph: 3-6 points, a step from the set, the tallest at 1-9 intervals, never all equal. */
+export function randomLine(seed: number): Extract<ChartFigure, { mode: 'line' }> {
+  const r = rng(seed);
+  const names = shuffle(r.pick(SHORT_NAMES), r);
+  const n = r.int(3, 6);
+  const step = r.pick([1, 2, 5, 10, 20, 25, 50] as const);
+  const intervals = r.int(1, Math.min(9, Math.floor(100 / step)));
+  const ks = Array.from({ length: n }, () => r.int(0, intervals));
+  ks[r.int(0, n - 1)] = intervals;
+  if (ks.every(k => k === ks[0])) ks[(ks.indexOf(intervals) + 1) % n] = 0;
+  return { kind: 'chart', mode: 'line', step, items: ks.map((k, i) => ({ name: names[i]!, value: k * step })) };
+}
+
+/** A random VALID double bar graph: 2-4 categories × 2 series, a step from the set, the tallest at 1-9 intervals, never all zero, never a tie in every category. */
+export function randomDbar(seed: number): Extract<ChartFigure, { mode: 'double-bar' }> {
+  const r = rng(seed);
+  const names = shuffle(r.pick(SHORT_NAMES), r);
+  const series = r.pick(SERIES_NAMES);
+  const n = r.int(2, 4);
+  const step = r.pick([1, 2, 5, 10, 20, 25, 50] as const);
+  const intervals = r.int(1, Math.min(9, Math.floor(100 / step)));
+  const pairs = Array.from({ length: n }, () => [r.int(0, intervals), r.int(0, intervals)] as [number, number]);
+  const at = r.int(0, n - 1);
+  pairs[at] = [intervals, r.int(0, intervals - 1)];
+  return {
+    kind: 'chart', mode: 'double-bar', step, series: [series[0], series[1]],
+    items: pairs.map(([a, b], i) => ({ name: names[i]!, a: a * step, b: b * step })),
+  };
+}

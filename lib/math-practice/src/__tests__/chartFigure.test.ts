@@ -39,6 +39,7 @@ function figureNumbers(f: ChartFigure): Set<number> {
   if (f.mode === 'bar') return new Set([...f.items.map(i => i.value), f.items.length]);
   if (f.mode === 'picto') return new Set([...f.items.map(i => i.n), ...f.items.map(i => i.n * f.each), f.items.length]);
   if (f.mode === 'dot') return new Set([...f.counts, f.counts.length, ...f.counts.flatMap((c, i) => (c > 0 ? [f.from + i] : []))]);
+  if (f.mode !== 'stem-leaf') return new Set<number>(); // tally, line and double-bar have no template yet (slice 4b task 2+)
   return new Set([...f.rows.flatMap(r => r.leaves.map(l => 10 * r.stem + l)), ...f.rows.flatMap(r => r.leaves), ...f.rows.map(r => r.leaves.length), f.rows.length]);
 }
 
