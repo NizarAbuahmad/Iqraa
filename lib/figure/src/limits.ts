@@ -30,4 +30,11 @@ export const FIGURE_LIMITS = {
   maxShapeRatio: 6,
   maxFoot: 100,
   shapeUnits: ['cm', 'm'],
+  /** Number lines: whole numbers up to this, ticks every one of these steps, at most this many intervals, points and jumps. */
+  maxLineValue: 1000,
+  lineSteps: [1, 2, 5, 10, 20, 50, 100],
+  maxLineIntervals: 20,
+  maxLinePoints: 3,
+  maxLineJumps: 10,
+  lineLabels: ['ends', 'every', 'none'],
 } as const;

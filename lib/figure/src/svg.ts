@@ -6,6 +6,7 @@
 import { figureAltText } from './alt.ts';
 import { drawingSvg, layoutAngles } from './drawing.ts';
 import { layoutFigure, type Pt } from './geometry.ts';
+import { layoutNumberLine } from './numberLineLayout.ts';
 import { layoutShape } from './shapeLayout.ts';
 import type { Figure } from './types.ts';
 import { gridTicks, toPx } from './viewport.ts';
@@ -21,6 +22,7 @@ export function figureSvg(figure: Figure, opts: { lang?: 'ar' | 'en'; width?: nu
   const lang = opts.lang ?? 'en';
   if (figure.kind === 'angles') return drawingSvg(layoutAngles(figure, { w, h }, lang), figureAltText(figure, lang));
   if (figure.kind === 'shape') return drawingSvg(layoutShape(figure, { w, h }, lang), figureAltText(figure, lang));
+  if (figure.kind === 'number-line') return drawingSvg(layoutNumberLine(figure, { w, h }, lang), figureAltText(figure, lang));
   const lay = layoutFigure(figure, { w, h });
   const vp = lay.viewport;
   const { xs, ys } = gridTicks(vp);

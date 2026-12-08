@@ -10,6 +10,7 @@
 import { compileExpression } from './expression.ts';
 import { resolveAngles } from './angles.ts';
 import { resolveShape } from './shape.ts';
+import { resolveNumberLine } from './numberLine.ts';
 import { FIGURE_LIMITS } from './limits.ts';
 import { isLabel, isNum, isRec, type Rec } from './labels.ts';
 import type { Figure, FunctionGraph, VectorsFigure } from './types.ts';
@@ -144,7 +145,8 @@ export function resolveFigure(raw: unknown, opts?: { allowBlank?: boolean }): Fi
       : raw['kind'] === 'vectors' ? resolveVectors(raw)
         : raw['kind'] === 'angles' ? resolveAngles(raw, opts)
           : raw['kind'] === 'shape' ? resolveShape(raw)
-            : null;
+            : raw['kind'] === 'number-line' ? resolveNumberLine(raw)
+              : null;
     if (!out) return null;
     return JSON.stringify(out).length <= L.maxBytes ? out : null;
   } catch {

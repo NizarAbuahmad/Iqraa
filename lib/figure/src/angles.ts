@@ -5,6 +5,7 @@
 import { FIGURE_LIMITS as L } from './limits.ts';
 import { isLabel, isNum, isRec, type Rec } from './labels.ts';
 import { numberIn } from './numberIn.ts';
+import { lineAnswerAgrees, lineLeaksAnswer } from './numberLine.ts';
 import { shapeAnswerAgrees, shapeLeaksAnswer } from './shape.ts';
 import type { AngleArc, AnglesFigure, Figure } from './types.ts';
 
@@ -138,6 +139,7 @@ export function resolveAngles(raw: Rec, opts?: { allowBlank?: boolean }): Angles
  */
 export function figureAnswerAgrees(figure: Figure, answer: string): boolean {
   if (figure.kind === 'shape') return shapeAnswerAgrees(figure, answer);
+  if (figure.kind === 'number-line') return lineAnswerAgrees(figure, answer);
   if (figure.kind !== 'angles') return true;
   const n = numberIn(answer);
   if (n === null) return true;
@@ -159,6 +161,7 @@ export function figureAnswerAgrees(figure: Figure, answer: string): boolean {
  */
 export function figureLeaksAnswer(figure: Figure, answer: string): boolean {
   if (figure.kind === 'shape') return shapeLeaksAnswer(figure, answer);
+  if (figure.kind === 'number-line') return lineLeaksAnswer(figure, answer);
   if (figure.kind !== 'angles') return false;
   const n = numberIn(answer);
   if (n === null) return false;

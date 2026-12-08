@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { figureSvg } from '../svg.ts';
 import { resolveFigure } from '../gate.ts';
+import { LINE_COUNT_JUMPS, LINE_JUMP_ADD } from './lineGen.ts';
 
 describe('figureSvg', () => {
   it('draws a graph: a curve, a point, its label', () => {
@@ -45,5 +46,30 @@ describe('figureSvg for a shape', () => {
   it('draws a circle as one path', () => {
     const svg = figureSvg(resolveFigure({ kind: 'shape', shape: 'circle', unit: 'cm', measure: 'radius', len: { value: 7, show: 'given' } })!, { lang: 'en' });
     assert.equal((svg.match(/<path /g) ?? []).length, 1);
+  });
+});
+
+describe('figureSvg for a number line', () => {
+  const add = resolveFigure(LINE_JUMP_ADD)!;
+  it('draws the line, its 21 ticks, five arcs with arrowheads, two dots and the labels, with an alt text', () => {
+    const svg = figureSvg(add, { lang: 'en', width: 400, height: 180 });
+    assert.ok(svg.startsWith('<svg ') && svg.endsWith('</svg>'));
+    assert.equal((svg.match(/<line /g) ?? []).length, 22);
+    assert.equal((svg.match(/<path /g) ?? []).length, 10);
+    assert.equal((svg.match(/<circle /g) ?? []).length, 2);
+    assert.ok(svg.includes('>0<') && svg.includes('>20<') && svg.includes('>6<') && svg.includes('>?<'));
+    assert.ok(!svg.includes('>11<') && !/NaN|Infinity/.test(svg));
+    assert.ok(svg.includes('aria-label="Number line from 0 to 20'));
+  });
+  it('prints Arabic-Indic digits and «؟» in Arabic, and never the unknown’s value', () => {
+    const svg = figureSvg(add, { lang: 'ar' });
+    assert.ok(svg.includes('٢٠') && svg.includes('٦') && svg.includes('؟'));
+    const printed = (svg.match(/>[^<]+</g) ?? []).join('');
+    assert.ok(!printed.includes('١١') && !printed.includes('11'), printed);
+  });
+  it('a count line draws every given point and no unknown', () => {
+    const svg = figureSvg(resolveFigure(LINE_COUNT_JUMPS)!, { lang: 'en' });
+    assert.equal((svg.match(/<circle /g) ?? []).length, 2);
+    assert.ok(!svg.includes('>?<'));
   });
 });

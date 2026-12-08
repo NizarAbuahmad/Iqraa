@@ -1,4 +1,4 @@
-import type { Figure, Len, ShapeFigure } from './types.ts';
+import type { Figure, Len, NumberLineFigure, ShapeFigure } from './types.ts';
 
 /** Maths is Latin `x` everywhere; «س» appears only when it is shown in Arabic. */
 const show = (expr: string, lang: 'ar' | 'en'): string =>
@@ -40,9 +40,42 @@ function shapeAlt(f: ShapeFigure, lang: 'ar' | 'en'): string {
   return ar ? `${title}: ${body.join('، ')}` : `${title}: ${body.join(', ')}`;
 }
 
+const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+/** A number as the alt text says it: Arabic-Indic in Arabic, Latin in English. No bidi isolate — a screen reader does not need one. */
+const num = (v: number, lang: 'ar' | 'en'): string => (lang === 'ar' ? String(v).replace(/[0-9]/g, d => AR_DIGITS[Number(d)]!) : String(v));
+/** The number of jumps is said in WORDS (never a digit run), so it can never read as the value of a point on the line. */
+const JUMP_COUNT = {
+  ar: ['قفزة واحدة', 'قفزتان', 'ثلاث قفزات', 'أربع قفزات', 'خمس قفزات', 'ست قفزات', 'سبع قفزات', 'ثماني قفزات', 'تسع قفزات', 'عشر قفزات'],
+  en: ['one jump', 'two jumps', 'three jumps', 'four jumps', 'five jumps', 'six jumps', 'seven jumps', 'eight jumps', 'nine jumps', 'ten jumps'],
+} as const;
+
+/**
+ * A number line's alt: the range, the given points, how many jumps and which way, and that an unknown point exists.
+ * The unknown's value is never said (the gate keeps it off both ends, so the range cannot say it either).
+ */
+function numberLineAlt(f: NumberLineFigure, lang: 'ar' | 'en'): string {
+  const ar = lang === 'ar';
+  const given = (f.points ?? []).filter(p => p.show === 'given').map(p => num(p.at, lang));
+  const parts: string[] = [];
+  if (given.length > 0) {
+    const list = given.join(ar ? ' و' : ' and ');
+    parts.push(ar ? `${given.length === 1 ? 'نقطة معلومة' : 'نقاط معلومة'} عند ${list}` : `${given.length === 1 ? 'a given point' : 'given points'} at ${list}`);
+  }
+  if (f.jumps) {
+    const up = f.jumps[0]!.to > f.jumps[0]!.from;
+    const count = JUMP_COUNT[lang][f.jumps.length - 1]!;
+    parts.push(ar ? `${count} ${up ? 'نحو الأعداد الأكبر' : 'نحو الأعداد الأصغر'}` : `${count} towards ${up ? 'larger' : 'smaller'} numbers`);
+  }
+  if ((f.points ?? []).some(p => p.show === 'unknown')) parts.push(ar ? 'نقطة مجهولة' : 'an unknown point');
+  const head = ar ? `خط أعداد من ${num(f.from, lang)} إلى ${num(f.to, lang)}` : `Number line from ${f.from} to ${f.to}`;
+  if (parts.length === 0) return head;
+  return ar ? `${head}، عليه ${parts.join('، و')}` : `${head}, with ${parts.slice(0, -1).join(', ')}${parts.length > 1 ? ', and ' : ''}${parts[parts.length - 1]}`;
+}
+
 /** A text alternative generated from the spec, for screen readers. */
 export function figureAltText(figure: Figure, lang: 'ar' | 'en'): string {
   if (figure.kind === 'shape') return shapeAlt(figure, lang);
+  if (figure.kind === 'number-line') return numberLineAlt(figure, lang);
   if (figure.kind === 'angles') {
     const name = (i: number) => {
       const l = figure.rays[i]?.label;

@@ -57,5 +57,27 @@ export type ShapeFigure =
   /** the radius or the diameter drawn as a segment from/through the centre. */
   | { kind: 'shape'; shape: 'circle'; unit: ShapeUnit; measure: 'radius' | 'diameter'; len: Len; center?: string };
 
+/** A marked point on a number line. `given` prints its value under its tick; `unknown` prints only «؟» above the dot, and its value is printed nowhere. */
+export type LinePoint = { at: number; show: 'given' | 'unknown'; letter?: string /* '?' only, and only when unknown */ };
+
+/**
+ * A number line drawn to scale, for the early grades: whole numbers only, ticks every `step`, points and jump arcs on ticks.
+ * `labels` says which ticks print their value (ends only, every tick, none); an unknown point's tick never prints.
+ * The gate stops an unknown's value being *printed*, not being measured with a ruler (as with angles and shapes).
+ */
+export type NumberLineFigure = {
+  kind: 'number-line';
+  /** Integers, 0 <= from < to <= 1000. */
+  from: number;
+  to: number;
+  /** One of 1, 2, 5, 10, 20, 50, 100; (to - from) % step === 0; at most 20 intervals. */
+  step: number;
+  labels: 'ends' | 'every' | 'none';
+  /** 1–3, distinct `at`, each on a tick and none on an end; at most one unknown. */
+  points?: LinePoint[];
+  /** 1–10 arcs above the line, each endpoint on a tick, from !== to, chained (jump[i].to === jump[i+1].from), all one direction. */
+  jumps?: { from: number; to: number }[];
+};
+
 /** Open on purpose: `resolveFigure` returns null for a kind this build does not know. */
-export type Figure = CoordinateFigure | AnglesFigure | ShapeFigure;
+export type Figure = CoordinateFigure | AnglesFigure | ShapeFigure | NumberLineFigure;

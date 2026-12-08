@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { figureAltText } from '../alt.ts';
 import { resolveFigure } from '../gate.ts';
+import { LINE_COUNT_JUMPS, LINE_JUMP_ADD, LINE_JUMP_SUB, LINE_POINT } from './lineGen.ts';
 
 const g = resolveFigure({ kind: 'function-graph', functions: [{ expr: 'x^2 - 4', label: 'f' }, { expr: 'sin(x)' }], x: [-3, 3] })!;
 const v = resolveFigure({ kind: 'vectors', vectors: [{ from: [0, 0], to: [3, 2], label: 'u' }, { from: [1, 1], to: [-1, 2.5] }] })!;
@@ -65,5 +66,43 @@ describe('figureAltText for a shape', () => {
     assert.ok(/circle/i.test(figureAltText(circle, 'en')) && /diameter/.test(figureAltText(circle, 'en')) && figureAltText(circle, 'en').includes('14 cm') && figureAltText(circle, 'en').includes('O'));
     const ar = figureAltText(circle, 'ar');
     assert.ok(ar.includes('دائرة') && ar.includes('القطر') && ar.includes('14 سم'), ar);
+  });
+});
+
+describe('figureAltText for a number line', () => {
+  const [add, sub, point, count] = [LINE_JUMP_ADD, LINE_JUMP_SUB, LINE_POINT, LINE_COUNT_JUMPS].map(f => resolveFigure(f)!);
+  const runs = (t: string) => t.replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).match(/\d+/g) ?? [];
+  it('names the range and the given points, the jumps and their direction, and says an unknown exists without its value', () => {
+    const en = figureAltText(add, 'en');
+    assert.ok(en.startsWith('Number line from 0 to 20'), en);
+    assert.ok(/given point at 6/.test(en) && /five jumps/.test(en) && /larger/.test(en) && /an unknown point/.test(en), en);
+    assert.deepEqual(runs(en), ['0', '20', '6'], en);
+    const ar = figureAltText(add, 'ar');
+    assert.ok(ar.startsWith('خط أعداد من ٠ إلى ٢٠'), ar);
+    assert.ok(ar.includes('نقطة معلومة عند ٦') && ar.includes('خمس قفزات') && ar.includes('الأكبر') && ar.includes('نقطة مجهولة'), ar);
+    assert.deepEqual(runs(ar), ['0', '20', '6'], ar);
+  });
+  it('a subtraction line says its jumps go towards smaller numbers', () => {
+    assert.ok(/four jumps towards smaller numbers/.test(figureAltText(sub, 'en')), figureAltText(sub, 'en'));
+    assert.ok(figureAltText(sub, 'ar').includes('أربع قفزات نحو الأعداد الأصغر'), figureAltText(sub, 'ar'));
+  });
+  it('a lone unknown point is named without its value', () => {
+    for (const lang of ['ar', 'en'] as const) {
+      const t = figureAltText(point, lang);
+      assert.deepEqual(runs(t), ['200', '300'], t);
+      assert.ok(/unknown|مجهولة/.test(t), t);
+      assert.ok(!/given|معلومة|jump|قفز/.test(t), t);
+    }
+  });
+  it('several given points are listed, and a line with no unknown says nothing of one', () => {
+    assert.ok(figureAltText(count, 'en').includes('given points at 4 and 9'), figureAltText(count, 'en'));
+    assert.ok(figureAltText(count, 'ar').includes('عند ٤ و٩'), figureAltText(count, 'ar'));
+    for (const lang of ['ar', 'en'] as const) assert.ok(!/unknown|مجهولة/.test(figureAltText(count, lang)), figureAltText(count, lang));
+  });
+  it('one jump is «one jump», and the count is in words so it can never collide with a number on the line', () => {
+    const one = resolveFigure({ kind: 'number-line', from: 0, to: 10, step: 1, labels: 'ends', jumps: [{ from: 2, to: 5 }] })!;
+    assert.ok(figureAltText(one, 'en').includes('one jump towards larger numbers'), figureAltText(one, 'en'));
+    assert.ok(figureAltText(one, 'ar').includes('قفزة واحدة'), figureAltText(one, 'ar'));
+    assert.deepEqual(runs(figureAltText(one, 'en')), ['0', '10']);
   });
 });
