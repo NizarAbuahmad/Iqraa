@@ -90,8 +90,10 @@ import {
   remainingQuota,
   type CompetencyKey,
 } from "../modules/assessment/competency";
-import { convertWorksheet } from "../modules/assessment/fromWorksheet.ts";
+import { convertWorksheet, type ConvertResult } from "../modules/assessment/fromWorksheet.ts";
+import { convertQuiz } from "../modules/assessment/fromQuiz.ts";
 import { parseWorksheetRequest } from "../modules/assessment/worksheetRequest.ts";
+import { parseQuizRequest } from "../modules/assessment/quizRequest.ts";
 import { isPaperQuestion, parsePaperRows } from "../modules/assessment/paperExam";
 import { partitionForRegeneration } from "../modules/assessment/regeneration";
 import { aggregateClass, finishedAttempts } from "../modules/assessment/classInsights";
@@ -462,6 +464,123 @@ router.post("/evaluations", async (req: AuthenticatedRequest, res) => {
   }
 });
 
+/** What a paper sent to a class needs beyond its converted questions. */
+interface PaperToSend {
+  objectiveId: string;
+  classGroupId: string;
+  title: string;
+  language: "ar" | "en";
+  /** Which generator the evaluation row records, and the params that make it reproducible. */
+  generator: "worksheet" | "quiz";
+  generationParams: Record<string, unknown>;
+  /** The converter, run once the book's grade is known (Grade 1 keeps to its own types). */
+  convert: (opts: { firstGrade: boolean }) => ConvertResult;
+}
+
+/**
+ * Shared by `from-worksheet` and `from-quiz`: check the objective and the class,
+ * convert, validate every question against the type registry, and store a draft
+ * evaluation and its questions in one transaction. Writes the response itself.
+ */
+async function sendPaperToClass(req: AuthenticatedRequest, res: Response, p: PaperToSend): Promise<void> {
+  const objective = getObjectiveById(p.objectiveId);
+  const book = objective ? getBookById(objective.bookId) : undefined;
+  if (!objective || !book || !getEvaluableBookIds().includes(book.id)) {
+    res.status(400).json({ error: "Unknown objective" });
+    return;
+  }
+  if (!(await findLiveClass(p.classGroupId, req.user!.id))) {
+    res.status(404).json({ error: "Class not found" });
+    return;
+  }
+
+  // A Grade 1 paper holds only the types a six-year-old can answer (`fromWorksheet.ts`).
+  const converted = p.convert({ firstGrade: book.gradeId === "grade-1" });
+  if (!converted.ok) {
+    res.status(400).json({ error: "Some questions have no answer in the key", missingKey: converted.missingKey });
+    return;
+  }
+  // The converter's tests prove this; the route still does not store what
+  // the registry would refuse to put in front of a student.
+  const problems = converted.questions.flatMap((q, i) =>
+    QUESTION_TYPES[q.type].validate({ ...q, rubric: null }).map(pr => `Q${i + 1}: ${pr}`),
+  );
+  if (problems.length > 0) {
+    res.status(400).json({ error: problems.join("; ") });
+    return;
+  }
+
+  const [defaultScale] = await db
+    .select({ id: levelScales.id })
+    .from(levelScales)
+    .where(and(eq(levelScales.scope, "system"), eq(levelScales.isDefault, true)))
+    .limit(1);
+  if (!defaultScale) {
+    res.status(409).json({
+      error:
+        "No level scale is configured. Seed the assessment configuration before creating evaluations.",
+      code: "no_level_scale",
+    });
+    return;
+  }
+
+  const competencyKey = competencyForBlooms(objective.effectiveBloomsLevel);
+  const total = converted.questions.reduce((sum, q) => sum + q.marks, 0);
+
+  const evaluation = await db.transaction(async tx => {
+    const [row] = await tx
+      .insert(evaluations)
+      .values({
+        teacherId: req.user!.id,
+        title: p.title,
+        titleAr: p.title,
+        gradeId: book.gradeId,
+        subjectId: book.subjectId,
+        bookId: book.id,
+        unitId: objective.unitId,
+        lessonId: objective.lessonId,
+        objectiveIds: [p.objectiveId],
+        difficulty: "standard",
+        targetQuestionCount: converted.questions.length,
+        // The converter already keeps a Grade 1 paper to its types; this is the backstop.
+        assessmentTypes: evaluationTypesForGrade(book.gradeId, [...new Set(converted.questions.map(q => q.type))]),
+        language: book.subjectId === "english" ? "en" : p.language,
+        levelScaleId: defaultScale.id,
+        classGroupId: p.classGroupId,
+        generator: p.generator,
+        generationParams: p.generationParams,
+        totalMarks: total.toFixed(2),
+        // A paper sent to the class is practice: students see where they
+        // went wrong the moment they hand it in (the teacher can turn it off).
+        instantFeedback: true,
+      })
+      .returning();
+    await tx.insert(evaluationQuestions).values(
+      converted.questions.map((q, i) => ({
+        evaluationId: row!.id,
+        orderIndex: i,
+        type: q.type,
+        body: q.body,
+        expectedAnswer: q.expectedAnswer,
+        rubric: null,
+        objectiveId: p.objectiveId,
+        competencyKey,
+        marks: q.marks.toFixed(2),
+        difficulty: "standard" as const,
+        gradingMode: QUESTION_TYPES[q.type].defaultGradingMode,
+        source: "teacher" as const,
+      })),
+    );
+    return row!;
+  });
+
+  res.status(201).json({
+    evaluation,
+    autoMarked: converted.autoMarked,
+    teacherMarked: converted.teacherMarked,
+  });
+}
+
 /**
  * A worksheet the teacher generated or saved, sent to one of their classes as a
  * draft evaluation — reviewed and published on the ordinary detail screen.
@@ -484,106 +603,47 @@ router.post("/evaluations/from-worksheet", async (req: AuthenticatedRequest, res
       return;
     }
     const { worksheet, objectiveId, classGroupId, title, language } = parsed.value;
-
-    const objective = getObjectiveById(objectiveId);
-    const book = objective ? getBookById(objective.bookId) : undefined;
-    if (!objective || !book || !getEvaluableBookIds().includes(book.id)) {
-      res.status(400).json({ error: "Unknown objective" });
-      return;
-    }
-    if (!(await findLiveClass(classGroupId, req.user!.id))) {
-      res.status(404).json({ error: "Class not found" });
-      return;
-    }
-
-    // A Grade 1 paper holds only the types a six-year-old can answer (`fromWorksheet.ts`).
-    const converted = convertWorksheet(worksheet, language, { firstGrade: book.gradeId === "grade-1" });
-    if (!converted.ok) {
-      res.status(400).json({ error: "Some questions have no answer in the key", missingKey: converted.missingKey });
-      return;
-    }
-    // The converter's tests prove this; the route still does not store what
-    // the registry would refuse to put in front of a student.
-    const problems = converted.questions.flatMap((q, i) =>
-      QUESTION_TYPES[q.type].validate({ ...q, rubric: null }).map(p => `Q${i + 1}: ${p}`),
-    );
-    if (problems.length > 0) {
-      res.status(400).json({ error: problems.join("; ") });
-      return;
-    }
-
-    const [defaultScale] = await db
-      .select({ id: levelScales.id })
-      .from(levelScales)
-      .where(and(eq(levelScales.scope, "system"), eq(levelScales.isDefault, true)))
-      .limit(1);
-    if (!defaultScale) {
-      res.status(409).json({
-        error:
-          "No level scale is configured. Seed the assessment configuration before creating evaluations.",
-        code: "no_level_scale",
-      });
-      return;
-    }
-
-    const competencyKey = competencyForBlooms(objective.effectiveBloomsLevel);
-    const total = converted.questions.reduce((sum, q) => sum + q.marks, 0);
-
-    const evaluation = await db.transaction(async tx => {
-      const [row] = await tx
-        .insert(evaluations)
-        .values({
-          teacherId: req.user!.id,
-          title,
-          titleAr: title,
-          gradeId: book.gradeId,
-          subjectId: book.subjectId,
-          bookId: book.id,
-          unitId: objective.unitId,
-          lessonId: objective.lessonId,
-          objectiveIds: [objectiveId],
-          difficulty: "standard",
-          targetQuestionCount: converted.questions.length,
-          // The converter already keeps a Grade 1 paper to its types; this is the backstop.
-          assessmentTypes: evaluationTypesForGrade(book.gradeId, [...new Set(converted.questions.map(q => q.type))]),
-          language: book.subjectId === "english" ? "en" : language,
-          levelScaleId: defaultScale.id,
-          classGroupId,
-          generator: "worksheet",
-          generationParams: { fromWorksheet: true },
-          totalMarks: total.toFixed(2),
-          // A worksheet sent to the class is practice: students see where they
-          // went wrong the moment they hand it in (the teacher can turn it off).
-          instantFeedback: true,
-        })
-        .returning();
-      await tx.insert(evaluationQuestions).values(
-        converted.questions.map((q, i) => ({
-          evaluationId: row!.id,
-          orderIndex: i,
-          type: q.type,
-          body: q.body,
-          expectedAnswer: q.expectedAnswer,
-          rubric: null,
-          objectiveId,
-          competencyKey,
-          marks: q.marks.toFixed(2),
-          difficulty: "standard" as const,
-          gradingMode: QUESTION_TYPES[q.type].defaultGradingMode,
-          source: "teacher" as const,
-        })),
-      );
-      return row!;
-    });
-
-    res.status(201).json({
-      evaluation,
-      autoMarked: converted.autoMarked,
-      teacherMarked: converted.teacherMarked,
+    await sendPaperToClass(req, res, {
+      objectiveId,
+      classGroupId,
+      title,
+      language,
+      generator: "worksheet",
+      generationParams: { fromWorksheet: true },
+      convert: opts => convertWorksheet(worksheet, language, opts),
     });
   } catch (err) {
     logger.error({ err }, "evaluation from worksheet failed");
     res.status(500).json({ error: "Failed to send the worksheet" });
+  }
+});
+
+/**
+ * A generated quiz sent to one of the teacher's classes as a draft evaluation —
+ * the quiz twin of `from-worksheet`. The quiz is adapted to the worksheet shape
+ * (`fromQuiz.ts`) and the same converter decides what is marked automatically.
+ * Nothing the phone sends can mark a question verified.
+ */
+router.post("/evaluations/from-quiz", async (req: AuthenticatedRequest, res) => {
+  try {
+    const parsed = parseQuizRequest(req.body);
+    if (!parsed.ok) {
+      res.status(400).json({ error: parsed.error });
+      return;
+    }
+    const { quiz, objectiveId, classGroupId, title, language } = parsed.value;
+    await sendPaperToClass(req, res, {
+      objectiveId,
+      classGroupId,
+      title,
+      language,
+      generator: "quiz",
+      generationParams: { fromQuiz: true },
+      convert: opts => convertQuiz(quiz, language, opts),
+    });
+  } catch (err) {
+    logger.error({ err }, "evaluation from quiz failed");
+    res.status(500).json({ error: "Failed to send the quiz" });
   }
 });
 

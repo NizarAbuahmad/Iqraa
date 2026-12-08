@@ -399,7 +399,9 @@ describe("a Grade 1 worksheet sent as an evaluation", () => {
 
   it("the route converts a Grade 1 book's worksheet this way, and stores only Grade 1 types", () => {
     const routes = readFileSync(path.resolve(here, "../../../routes/evaluations.ts"), "utf8");
-    assert.match(routes, /convertWorksheet\(worksheet, language, \{ firstGrade: book\.gradeId === "grade-1" \}\)/);
+    // The shared helper (`sendPaperToClass`) tells the converter the book's grade; the worksheet route forwards it.
+    assert.match(routes, /p\.convert\(\{ firstGrade: book\.gradeId === "grade-1" \}\)/);
+    assert.match(routes, /convert: opts => convertWorksheet\(worksheet, language, opts\)/);
     assert.match(routes, /assessmentTypes: evaluationTypesForGrade\(book\.gradeId, \[\.\.\.new Set\(converted\.questions\.map\(q => q\.type\)\)\]\)/);
   });
 });
