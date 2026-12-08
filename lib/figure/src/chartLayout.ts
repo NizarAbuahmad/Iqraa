@@ -12,6 +12,11 @@
  * NOTHING IS MIRRORED in Arabic: columns run left to right in item order and a picture graph's names sit in a column on
  * the left, exactly as a number line's numbers increase to the right in both languages. Only the digits change.
  *
+ * A dot plot prints its axis (a number at EVERY integer, so the span is at most 13 labels) and the dots themselves, stacked
+ * upward from the axis, and nothing else. A stem-and-leaf plot prints a header over its two columns, a stem per row left of
+ * a rule, and each leaf as its own one-digit text right of it in ascending order: the only numbers on it are stems and leaf
+ * digits, never a composed value or a key line («٢ | ٣ = ٢٣» would be a datum). Both read left to right in Arabic too.
+ *
  * Fit: a name never shrinks to illegibility to squeeze under a ~40 px column. Names take the first of a few rows under the
  * plot whose last name ends before this one starts (as a number line's labels do), and if the rows do not leave a plot of
  * a readable height the type is made a little smaller.
@@ -22,6 +27,8 @@ import type { ChartFigure } from './types.ts';
 
 type BarChart = Extract<ChartFigure, { mode: 'bar' }>;
 type PictoChart = Extract<ChartFigure, { mode: 'picto' }>;
+type DotChart = Extract<ChartFigure, { mode: 'dot' }>;
+type StemChart = Extract<ChartFigure, { mode: 'stem-leaf' }>;
 type Attempt = { drawing: Drawing; fits: boolean };
 
 const f1 = (v: number) => Math.round(v * 10) / 10;
@@ -204,13 +211,117 @@ export function layoutPicto(f: PictoChart, box: Box = DEFAULT_BOX, lang: 'ar' | 
   return bestFit(box, size => pictoAttempt(f, box, lang, size));
 }
 
+/* ---------- dot ---------- */
+
+const DOT_PAD = 12;
+const DOT_TOP = 4;
+const DOT_MAX_R = 10;
+const MIN_DOT_R = 3.5;
+
+function dotAttempt(f: DotChart, box: Box, lang: 'ar' | 'en', size: number): Attempt {
+  const raw = (f as { counts?: unknown }).counts;
+  const counts = (Array.isArray(raw) ? raw : []).slice(0, 13).map(v => cnt(v, 8));
+  const n = counts.length;
+  if (n === 0) return { drawing: empty(box), fits: true };
+  const from = cnt((f as { from?: unknown }).from, 100);
+
+  const labels = counts.map((_, i) => mathText(String(from + i), lang));
+  const widths = labels.map(s => textW(s, size));
+  // The axis runs the width of the box less a margin; one tick and one label at every integer, evenly spaced.
+  const pitch = n > 1 ? (box.w - 2 * DOT_PAD) / (n - 1) : 0;
+  const xAt = (i: number) => (n > 1 ? DOT_PAD + pitch * i : box.w / 2);
+  const axisY = box.h - 12 - 1.15 * size;
+  const labelY = axisY + 7 + 0.86 * size;
+
+  // A dot is as big as the room allows: it must not touch its neighbours' column, and the tallest stack must fit above the axis.
+  const tallest = Math.max(...counts);
+  const rAcross = n > 1 ? pitch / 2 - 0.5 : DOT_MAX_R;
+  const rUp = tallest > 0 ? ((axisY - DOT_TOP) / tallest - 1) / 2 : DOT_MAX_R;
+  const r = Math.max(0.1, Math.floor(Math.min(DOT_MAX_R, rAcross, rUp) * 10) / 10);
+
+  let fits = r >= MIN_DOT_R;
+  for (let i = 0; i < n; i++) {
+    if (xAt(i) - widths[i]! / 2 < 1 || xAt(i) + widths[i]! / 2 > box.w - 1) fits = false;
+    if (i > 0 && xAt(i) - xAt(i - 1) < (widths[i]! + widths[i - 1]!) / 2 + 1) fits = false;
+  }
+
+  const prims: Prim[] = [];
+  prims.push({ t: 'line', a: { x: f1(xAt(0) - 6), y: f1(axisY) }, b: { x: f1(xAt(n - 1) + 6), y: f1(axisY) }, tone: 'ink' });
+  for (let i = 0; i < n; i++) prims.push({ t: 'line', a: { x: f1(xAt(i)), y: f1(axisY) }, b: { x: f1(xAt(i)), y: f1(axisY + 4) }, tone: 'ink' });
+  // The dots stand on the axis, one on top of the next with a pixel between.
+  counts.forEach((c, i) => {
+    for (let k = 0; k < c; k++) prims.push({ t: 'dot', at: { x: f1(xAt(i)), y: f1(axisY - 1 - r - k * (2 * r + 1)) }, r, tone: 'mark' });
+  });
+  labels.forEach((s, i) => prims.push({ t: 'text', at: { x: f1(xAt(i)), y: f1(labelY) }, s, tone: 'ink', anchor: 'middle', size }));
+  return { drawing: { w: box.w, h: box.h, prims }, fits };
+}
+
+export function layoutDot(f: DotChart, box: Box = DEFAULT_BOX, lang: 'ar' | 'en' = 'en'): Drawing {
+  return bestFit(box, size => dotAttempt(f, box, lang, size));
+}
+
+/* ---------- stem-leaf ---------- */
+
+const STEM_PAD = 6;
+const STEM_ROW_MAX = 30;
+const LEAF_PITCH_MAX = 22;
+
+function stemAttempt(f: StemChart, box: Box, lang: 'ar' | 'en', size: number): Attempt {
+  const rows = records((f as { rows?: unknown }).rows, 8).map(r => ({
+    stem: cnt(r['stem'], 99),
+    leaves: (Array.isArray(r['leaves']) ? r['leaves'] : []).slice(0, 10).map(v => cnt(v, 9)),
+  }));
+  const n = rows.length;
+  if (n === 0) return { drawing: empty(box), fits: true };
+
+  const head = [mathText(lang === 'ar' ? 'الساق' : 'Stem', lang), mathText(lang === 'ar' ? 'الورقة' : 'Leaf', lang)] as const;
+  const stems = rows.map(r => mathText(String(r.stem), lang));
+  // The header's room is the same in both languages (5 and 6 characters: «الساق» / «الورقة», longer than "Stem" / "Leaf"), so
+  // nothing on the page moves with the language; bold is wider than regular, hence the little extra.
+  const room = (chars: number) => (chars * size * 8) / 14 + 8;
+  const headW = [room(5), room(6)] as const;
+  const colW = Math.max(headW[0], ...stems.map(s => textW(s, size)));
+  const ruleX = STEM_PAD + colW + 8;
+
+  const headY = STEM_PAD + 0.86 * size;
+  const lineY = headY + 0.29 * size + 4;
+  const rowsTop = lineY + 2;
+  const rh = Math.min(STEM_ROW_MAX, (box.h - STEM_PAD - rowsTop) / n);
+  const leafX0 = ruleX + 8;
+  // Ten slots to the right of the rule, always: a row of ten leaves is legal and must fit.
+  const pitch = Math.max(0, Math.min(LEAF_PITCH_MAX, (box.w - leafX0 - STEM_PAD) / 10));
+  const digitW = textW(mathText('0', lang), size);
+  const fits = rh >= 1.15 * size + 2 && pitch >= digitW + 2 && ruleX + 6 + headW[1] <= box.w - 2;
+
+  const prims: Prim[] = [];
+  const y1 = rowsTop + rh * n;
+  prims.push({ t: 'line', a: { x: f1(STEM_PAD), y: f1(lineY) }, b: { x: f1(box.w - STEM_PAD), y: f1(lineY) }, tone: 'muted' });
+  prims.push({ t: 'line', a: { x: f1(ruleX), y: f1(STEM_PAD) }, b: { x: f1(ruleX), y: f1(y1) }, tone: 'ink' });
+  const sz = { size } as const;
+  prims.push({ t: 'text', at: { x: f1(ruleX - 6), y: f1(headY) }, s: head[0], tone: 'ink', anchor: 'end', bold: true, ...sz });
+  prims.push({ t: 'text', at: { x: f1(ruleX + 6), y: f1(headY) }, s: head[1], tone: 'ink', anchor: 'start', bold: true, ...sz });
+  rows.forEach((row, i) => {
+    const y = midLine(rowsTop + rh * (i + 0.5), size);
+    prims.push({ t: 'text', at: { x: f1(ruleX - 6), y: f1(y) }, s: stems[i]!, tone: 'ink', anchor: 'end', ...sz });
+    // One text a leaf, not one string: a string of digits is a number to a reader and a bidi run to the renderer.
+    row.leaves.forEach((leaf, j) => prims.push({ t: 'text', at: { x: f1(leafX0 + pitch * (j + 0.5)), y: f1(y) }, s: mathText(String(leaf), lang), tone: 'ink', anchor: 'middle', ...sz }));
+  });
+  return { drawing: { w: box.w, h: box.h, prims }, fits };
+}
+
+export function layoutStemLeaf(f: StemChart, box: Box = DEFAULT_BOX, lang: 'ar' | 'en' = 'en'): Drawing {
+  return bestFit(box, size => stemAttempt(f, box, lang, size));
+}
+
 /**
- * Lays out a chart by its mode. A mode this build cannot draw (`dot` and `stem-leaf` are not here yet, and a figure that
- * skipped the gate may carry any other) is an empty drawing, not an error. A new mode is one new branch.
+ * Lays out a chart by its mode. A mode this build cannot draw (a figure that skipped the gate may carry any) is an empty
+ * drawing, not an error. A new mode is one new branch.
  */
 export function layoutChart(f: ChartFigure, box: Box = DEFAULT_BOX, lang: 'ar' | 'en' = 'en'): Drawing {
   const mode: unknown = (f as { mode?: unknown }).mode;
   if (mode === 'bar') return layoutBar(f as BarChart, box, lang);
   if (mode === 'picto') return layoutPicto(f as PictoChart, box, lang);
+  if (mode === 'dot') return layoutDot(f as DotChart, box, lang);
+  if (mode === 'stem-leaf') return layoutStemLeaf(f as StemChart, box, lang);
   return empty(box);
 }

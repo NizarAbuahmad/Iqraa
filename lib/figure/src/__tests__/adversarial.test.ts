@@ -11,7 +11,7 @@ import { layoutNumberLine } from '../numberLineLayout.ts';
 import { layoutCounters } from '../countersLayout.ts';
 import { COUNTERS_FRAME, COUNTERS_TAKEN, COUNTERS_TENS, COUNTERS_TWO } from './countersGen.ts';
 import { layoutChart } from '../chartLayout.ts';
-import { BAR_FRUIT, BAR_SPARSE, PICTO_PETS, PICTO_TWO } from './chartGen.ts';
+import { BAR_FRUIT, BAR_SPARSE, DOT_QUIZ, DOT_SPARSE, PICTO_PETS, PICTO_TWO, STEM_AGES, STEM_EMPTY_ROW } from './chartGen.ts';
 
 // Figures the first gate accepted and every renderer then hung or threw on.
 // Either the gate refuses them now, or they lay out and draw with finite numbers.
@@ -173,7 +173,7 @@ describe('mutated near-valid charts', () => {
     const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
     const pick = <T,>(xs: T[]): T => xs[Math.floor(rnd() * xs.length)]!;
     const junk: unknown[] = [0, 1, 2, 3, 10, 11, 100, 101, 2.5, NaN, Infinity, -1, -0, '8', null, undefined, true, [], {}, 'x', '٣', 'a1', 'a b', ' a', 'abcdefghi', { name: 'a', value: 2 }, { name: 'a', n: 3 }, '__proto__', 'bar', 'picto', 'dot', 'star'];
-    const bases = [BAR_FRUIT, BAR_SPARSE, PICTO_PETS, PICTO_TWO];
+    const bases = [BAR_FRUIT, BAR_SPARSE, PICTO_PETS, PICTO_TWO, DOT_QUIZ, DOT_SPARSE, STEM_AGES, STEM_EMPTY_ROW];
     let accepted = 0;
     for (let i = 0; i < 300; i++) {
       const x = JSON.parse(JSON.stringify(pick(bases))) as Record<string, unknown>;
@@ -181,10 +181,11 @@ describe('mutated near-valid charts', () => {
       const how = Math.floor(rnd() * 5);
       if (how === 0) x[k] = pick(junk);
       else if (how === 1) delete x[k];
-      else if (how === 2) x[pick(['extra', '__proto__', 'step', 'each', 'symbol', 'items', 'values'])] = pick(junk);
+      else if (how === 2) x[pick(['extra', '__proto__', 'step', 'each', 'symbol', 'items', 'values', 'counts', 'rows', 'from', 'to'])] = pick(junk);
       else if (how === 3 && Array.isArray(x[k]) && (x[k] as unknown[]).length > 0) {
         const it = (x[k] as unknown[])[Math.floor(rnd() * (x[k] as unknown[]).length)] as Record<string, unknown>;
-        it[pick(['name', 'value', 'n'])] = pick(junk);
+        if (it && typeof it === 'object') it[pick(['name', 'value', 'n', 'stem', 'leaves'])] = pick(junk);
+        else (x[k] as unknown[])[0] = pick(junk);
       } else x[k] = pick(['bar', 'picto', 'chart', 'star', 'circle', 'dot']);
       let r: ReturnType<typeof resolveFigure> = null;
       assert.doesNotThrow(() => { r = resolveFigure(x); }, JSON.stringify(x));

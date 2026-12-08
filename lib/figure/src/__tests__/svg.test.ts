@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { figureSvg } from '../svg.ts';
 import { resolveFigure } from '../gate.ts';
-import { BAR_FRUIT, BAR_SPARSE, PICTO_PETS, PICTO_TWO, randomBar, randomPicto } from './chartGen.ts';
+import { BAR_FRUIT, BAR_SPARSE, DOT_QUIZ, DOT_SPARSE, PICTO_PETS, PICTO_TWO, STEM_AGES, STEM_EMPTY_ROW, randomBar, randomDot, randomPicto, randomStem } from './chartGen.ts';
 import { COUNTERS_FRAME, COUNTERS_TAKEN, COUNTERS_TENS, COUNTERS_TWO } from './countersGen.ts';
 import { LINE_COUNT_JUMPS, LINE_JUMP_ADD } from './lineGen.ts';
 
@@ -112,6 +112,32 @@ describe('figureSvg for a chart', () => {
         assert.ok(/aria-label="[^"]+"/.test(svg));
         const alt = /aria-label="([^"]*)"/.exec(svg)![1]!;
         assert.equal((alt.match(/[0-9٠-٩]+/g) ?? []).length, 1, alt);
+      }
+    }
+  });
+  it('a dot plot and a stem-and-leaf plot export finite svgs whose alt holds the axis range (two numbers) or the number of stems (one) and nothing else', () => {
+    for (const [fx, n] of [[DOT_QUIZ, 2], [DOT_SPARSE, 2], [STEM_AGES, 1], [STEM_EMPTY_ROW, 1]] as const) {
+      for (const lang of ['ar', 'en'] as const) {
+        const svg = figureSvg(resolveFigure(fx)!, { lang, width: 400, height: 240 });
+        assert.ok(svg.startsWith('<svg ') && svg.endsWith('</svg>') && !/NaN|Infinity/.test(svg));
+        const alt = /aria-label="([^"]*)"/.exec(svg)![1]!;
+        assert.equal((alt.match(/[0-9٠-٩]+/g) ?? []).length, n, alt);
+      }
+    }
+    const dots = figureSvg(resolveFigure(DOT_QUIZ)!, { lang: 'en', width: 400, height: 240 });
+    assert.equal((dots.match(/<circle /g) ?? []).length, 14);
+    assert.deepEqual(textsOf(dots), ['4', '5', '6', '7', '8', '9', '10']);
+    const stem = figureSvg(resolveFigure(STEM_AGES)!, { lang: 'en', width: 400, height: 240 });
+    assert.deepEqual(textsOf(stem).filter(t => /\d/.test(t)), ['1', '2', '5', '8', '2', '0', '3', '3', '4', '7', '3', '1', '4', '4', '2', '9']);
+    assert.ok(textsOf(stem).includes('Stem') && textsOf(stem).includes('Leaf'));
+    const ar = figureSvg(resolveFigure(STEM_AGES)!, { lang: 'ar', width: 400, height: 240 });
+    assert.ok(textsOf(ar).includes('الساق') && textsOf(ar).includes('الورقة'));
+    assert.ok(!textsOf(ar).some(t => /[0-9]/.test(t)));
+  });
+  it('random dot and stem plots: finite svgs in both languages', () => {
+    for (let seed = 1; seed <= 80; seed++) {
+      for (const f of [randomDot(seed), randomStem(seed)]) {
+        for (const lang of ['ar', 'en'] as const) assert.ok(!/NaN|Infinity/.test(figureSvg(f, { lang, width: 300, height: 240 })), JSON.stringify(f));
       }
     }
   });

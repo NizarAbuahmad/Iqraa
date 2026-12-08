@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { figureAltText } from '../alt.ts';
 import { resolveFigure } from '../gate.ts';
-import { BAR_FRUIT, BAR_SPARSE, PICTO_PETS, PICTO_TWO, randomBar, randomPicto } from './chartGen.ts';
+import { BAR_FRUIT, BAR_SPARSE, DOT_QUIZ, DOT_SPARSE, PICTO_PETS, PICTO_TWO, STEM_AGES, STEM_EMPTY_ROW, randomBar, randomDot, randomPicto, randomStem } from './chartGen.ts';
 import { COUNTERS_FRAME, COUNTERS_TAKEN, COUNTERS_TENS, COUNTERS_TWO } from './countersGen.ts';
 import { LINE_COUNT_JUMPS, LINE_JUMP_ADD, LINE_JUMP_SUB, LINE_POINT, randomLine } from './lineGen.ts';
 
@@ -182,6 +182,39 @@ describe('figureAltText for a chart', () => {
         }
       }
     }
+  });
+  it('a dot plot says what it is and states the axis range — and the range is the only number', () => {
+    const quiz = resolveFigure(DOT_QUIZ)!;
+    assert.equal(figureAltText(quiz, 'en'), 'Dot plot on a number line from 4 to 10');
+    assert.equal(figureAltText(quiz, 'ar'), 'مخطط نقاط على خط أعداد من ٤ إلى ١٠');
+    assert.deepEqual(digits(figureAltText(resolveFigure(DOT_SPARSE)!, 'en')), [1, 5]);
+    assert.deepEqual(digits(figureAltText(resolveFigure(DOT_SPARSE)!, 'ar')), [1, 5]);
+  });
+  it('a stem-and-leaf plot says what it is and states the number of stems — and that is the only number: no leaf, no count of leaves, no value', () => {
+    const ages = resolveFigure(STEM_AGES)!;
+    assert.equal(figureAltText(ages, 'en'), 'Stem-and-leaf plot; the number of stems is 4');
+    assert.equal(figureAltText(ages, 'ar'), 'مخطط الساق والورقة؛ عدد السيقان ٤');
+    assert.deepEqual(digits(figureAltText(resolveFigure(STEM_EMPTY_ROW)!, 'en')), [4]);
+  });
+  it('the giveaway rule for dot and stem-and-leaf: across 300 random figures the alt carries only the axis range or the number of stems, never a count or a leaf, and no count word', () => {
+    for (let seed = 1; seed <= 300; seed++) {
+      for (const lang of ['ar', 'en'] as const) {
+        const d = randomDot(seed);
+        const da = figureAltText(d, lang);
+        assert.deepEqual(digits(da), [d.from, d.to], `${lang}: «${da}» for ${JSON.stringify(d)}`);
+        assert.equal(countWord(da, lang), null, `${lang}: «${da}»`);
+        const st = randomStem(seed);
+        const sa = figureAltText(st, lang);
+        assert.deepEqual(digits(sa), [st.rows.length], `${lang}: «${sa}» for ${JSON.stringify(st)}`);
+        assert.equal(countWord(sa, lang), null, `${lang}: «${sa}»`);
+      }
+    }
+  });
+  it('the alt of a dot plot or a stem plot does not change with the data: only the axis or the number of stems moves it', () => {
+    const a = resolveFigure({ ...DOT_QUIZ, counts: [8, 8, 8, 8, 8, 0, 0] })!;
+    for (const lang of ['ar', 'en'] as const) assert.equal(figureAltText(a, lang), figureAltText(resolveFigure(DOT_QUIZ)!, lang));
+    const b = resolveFigure({ kind: 'chart', mode: 'stem-leaf', rows: [{ stem: 7, leaves: [1] }, { stem: 8, leaves: [2, 2, 2] }, { stem: 9, leaves: [3] }, { stem: 10, leaves: [9, 9, 9, 9] }] })!;
+    for (const lang of ['ar', 'en'] as const) assert.equal(figureAltText(b, lang), figureAltText(resolveFigure(STEM_AGES)!, lang));
   });
   it('the alt does not change with the data: two charts with the same categories and scale read the same, whatever the values', () => {
     const a = resolveFigure({ ...BAR_FRUIT, items: BAR_FRUIT.items.map(i => ({ ...i, value: 2 })) })!;

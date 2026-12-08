@@ -1,10 +1,12 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { layoutBar, layoutChart, layoutPicto, resolveChart, type ChartFigure, type Drawing, type Prim } from '../index.ts';
-import { BAR_FRUIT, BAR_SPARSE, PICTO_PETS, PICTO_TWO, randomBar, randomPicto } from './chartGen.ts';
+import { layoutBar, layoutChart, layoutDot, layoutPicto, layoutStemLeaf, resolveChart, type ChartFigure, type Drawing, type Prim } from '../index.ts';
+import { BAR_FRUIT, BAR_SPARSE, DOT_QUIZ, DOT_SPARSE, PICTO_PETS, PICTO_TWO, STEM_AGES, STEM_EMPTY_ROW, randomBar, randomDot, randomPicto, randomStem } from './chartGen.ts';
 
 type Bar = Extract<ChartFigure, { mode: 'bar' }>;
 type Picto = Extract<ChartFigure, { mode: 'picto' }>;
+type Dot = Extract<ChartFigure, { mode: 'dot' }>;
+type Stem = Extract<ChartFigure, { mode: 'stem-leaf' }>;
 const fig = <T extends ChartFigure>(raw: unknown): T => {
   const f = resolveChart(raw);
   assert.ok(f, JSON.stringify(raw));
@@ -14,6 +16,10 @@ const FRUIT = fig<Bar>(BAR_FRUIT);
 const SPARSE = fig<Bar>(BAR_SPARSE);
 const PETS = fig<Picto>(PICTO_PETS);
 const TWO = fig<Picto>(PICTO_TWO);
+const QUIZ = fig<Dot>(DOT_QUIZ);
+const SPARSE_DOT = fig<Dot>(DOT_SPARSE);
+const AGES = fig<Stem>(STEM_AGES);
+const GAP = fig<Stem>(STEM_EMPTY_ROW);
 
 // The app's box is about 240 high and, on the narrowest phone, 262 wide.
 const BOXES = [{ w: 262, h: 238 }, { w: 320, h: 238 }, { w: 300, h: 200 }, { w: 518, h: 238 }];
@@ -77,9 +83,9 @@ function checkInside(d: Drawing, box: { w: number; h: number }, ctx: string) {
 }
 
 describe('layoutChart', () => {
-  it('200 random bar charts and 200 random picture graphs × 4 boxes × both languages: finite, inside the box, no two texts overlap', () => {
+  it('200 random charts of each of the four modes × 4 boxes × both languages: finite, inside the box, no two texts overlap', () => {
     for (let seed = 1; seed <= 200; seed++) {
-      for (const f of [randomBar(seed * 13), randomPicto(seed * 7)]) {
+      for (const f of [randomBar(seed * 13), randomPicto(seed * 7), randomDot(seed * 11), randomStem(seed * 5)]) {
         for (const lang of ['ar', 'en'] as const) {
           for (const box of BOXES) {
             const d = layoutChart(f, box, lang);
@@ -91,23 +97,31 @@ describe('layoutChart', () => {
     }
   });
   it('the box defaults, and layoutBar / layoutPicto are layoutChart for their own mode', () => {
-    for (const f of [FRUIT, PETS]) {
+    for (const f of [FRUIT, PETS, QUIZ, AGES]) {
       const d = layoutChart(f);
       assert.ok(d.w >= 262 && d.h >= 200 && d.prims.length > 0);
       assert.deepEqual(d, layoutChart(f, { w: d.w, h: d.h }, 'en'));
     }
     assert.deepEqual(layoutBar(FRUIT, { w: 300, h: 220 }, 'ar'), layoutChart(FRUIT, { w: 300, h: 220 }, 'ar'));
     assert.deepEqual(layoutPicto(PETS, { w: 300, h: 220 }, 'en'), layoutChart(PETS, { w: 300, h: 220 }, 'en'));
+    assert.deepEqual(layoutDot(QUIZ, { w: 300, h: 220 }, 'ar'), layoutChart(QUIZ, { w: 300, h: 220 }, 'ar'));
+    assert.deepEqual(layoutStemLeaf(AGES, { w: 300, h: 220 }, 'en'), layoutChart(AGES, { w: 300, h: 220 }, 'en'));
   });
   it('a mode this build cannot draw lays out as nothing, and a hostile figure that skipped the gate does not throw', () => {
     const box = { w: 300, h: 200 };
-    assert.deepEqual(layoutChart({ kind: 'chart', mode: 'dot', from: 0, to: 2, counts: [1, 2, 1] } as unknown as ChartFigure, box, 'en'), { w: 300, h: 200, prims: [] });
+    assert.deepEqual(layoutChart({ kind: 'chart', mode: 'pie', slices: [1, 2, 1] } as unknown as ChartFigure, box, 'en'), { w: 300, h: 200, prims: [] });
     for (const bad of [
       { kind: 'chart', mode: 'bar', step: 0, items: [] },
       { kind: 'chart', mode: 'bar', step: 'a', items: [{ name: 5, value: NaN }, null] },
       { kind: 'chart', mode: 'bar', step: 1, items: Array.from({ length: 50 }, () => ({ name: 'abcdefghijklmnopqrstuvwxyz', value: 1e9 })) },
       { kind: 'chart', mode: 'picto', symbol: 'blob', each: 0, items: [{ name: 'a', n: 1e9 }, { name: 'b', n: -5 }, 7] },
       { kind: 'chart', mode: 'picto', symbol: 'star', each: 1, items: 'nope' },
+      { kind: 'chart', mode: 'dot', from: 'a', to: NaN, counts: [1e9, -4, null, 'x', 3] },
+      { kind: 'chart', mode: 'dot', from: 0, to: 1e9, counts: Array.from({ length: 500 }, () => 99) },
+      { kind: 'chart', mode: 'dot', from: 5, to: 2, counts: 'nope' },
+      { kind: 'chart', mode: 'stem-leaf', rows: 'nope' },
+      { kind: 'chart', mode: 'stem-leaf', rows: [{ stem: NaN, leaves: [1e9, -1, 'a', null] }, null, 7, { stem: 5 }, { stem: 1e12, leaves: 5 }] },
+      { kind: 'chart', mode: 'stem-leaf', rows: Array.from({ length: 60 }, (_, i) => ({ stem: i, leaves: Array.from({ length: 80 }, () => 7) })) },
     ]) {
       for (const lang of ['ar', 'en'] as const) {
         const d = layoutChart(bad as unknown as ChartFigure, box, lang);
@@ -361,5 +375,218 @@ describe('layoutPicto', () => {
       const rh = rowHeight(d);
       for (const t of names(d)) assert.equal(symbolsOf(d, t.at.y, rh).length, 10);
     }
+  });
+});
+
+describe('layoutDot', () => {
+  const axisLabels = (d: Drawing) => texts(d);
+  const ticks = (d: Drawing) => lines(d).filter(l => l.a.x === l.b.x);
+  const axis = (d: Drawing) => lines(d).filter(l => l.a.y === l.b.y);
+  /** The dots grouped by their x, left to right. */
+  const stacks = (d: Drawing) => {
+    const m = new Map<number, DotPrim[]>();
+    for (const p of dots(d)) m.set(p.at.x, [...(m.get(p.at.x) ?? []), p]);
+    return [...m].sort((a, b) => a[0] - b[0]);
+  };
+
+  it('labels the axis at EVERY integer from `from` to `to` — and prints nothing else — in left-to-right order, each label centred on its tick, in both languages', () => {
+    for (const f of [QUIZ, SPARSE_DOT, ...Array.from({ length: 60 }, (_, i) => randomDot(i * 3 + 1))]) {
+      for (const lang of ['ar', 'en'] as const) {
+        for (const box of BOXES) {
+          const d = layoutChart(f, box, lang);
+          const labels = axisLabels(d);
+          assert.deepEqual(labels.map(t => numbersIn(t.s)), Array.from({ length: f.to - f.from + 1 }, (_, i) => [f.from + i]), `${JSON.stringify(f)} ${lang} ${box.w}`);
+          assert.ok(labels.every(t => t.anchor === 'middle'));
+          for (let i = 1; i < labels.length; i++) assert.ok(labels[i]!.at.x > labels[i - 1]!.at.x);
+          const xs = ticks(d).map(l => l.a.x).sort((a, b) => a - b);
+          assert.equal(xs.length, labels.length, 'a tick for every integer');
+          labels.forEach((t, i) => assert.ok(Math.abs(t.at.x - xs[i]!) < 0.2, `${JSON.stringify(f)}: label ${i} is on its tick`));
+          // Even spacing: the axis is a scale.
+          const gap = (xs.at(-1)! - xs[0]!) / (xs.length - 1);
+          xs.forEach((x, i) => assert.ok(Math.abs(x - xs[0]! - i * gap) < 0.2));
+        }
+      }
+    }
+  });
+  it('a value v has exactly counts[i] dots over it, in one column on its tick, stacked upward from the axis with no gap-skipping and no overlap', () => {
+    for (const f of [QUIZ, SPARSE_DOT, ...Array.from({ length: 100 }, (_, i) => randomDot(i * 7 + 2))]) {
+      for (const lang of ['ar', 'en'] as const) {
+        for (const box of BOXES) {
+          const d = layoutChart(f, box, lang);
+          const tickX = ticks(d).map(l => l.a.x).sort((a, b) => a - b);
+          const base = Math.max(...axis(d).map(l => l.a.y));
+          const st = stacks(d);
+          assert.equal(st.length, f.counts.filter(c => c > 0).length, JSON.stringify(f));
+          let k = 0;
+          f.counts.forEach((c, i) => {
+            if (c === 0) return;
+            const [x, ds] = st[k++]!;
+            assert.ok(Math.abs(x - tickX[i]!) < 0.2, `${JSON.stringify(f)}: the dots for ${f.from + i} sit on its tick`);
+            assert.equal(ds.length, c, `${JSON.stringify(f)} ${lang} ${box.w}: ${c} dots at ${f.from + i}`);
+            const ys = ds.map(p => p.at.y).sort((a, b) => b - a);
+            assert.ok(ys[0]! + ds[0]!.r <= base + 0.01, 'the lowest dot rests on the axis, not under it');
+            assert.ok(ys[0]! + ds[0]!.r > base - 4, 'and close to it');
+            for (let j = 1; j < ys.length; j++) {
+              assert.ok(ys[j - 1]! - ys[j]! >= 2 * ds[0]!.r - 0.01, `${JSON.stringify(f)}: two dots overlap`);
+              assert.ok(ys[j - 1]! - ys[j]! <= 2 * ds[0]!.r + 4, 'stacked close, no hole');
+            }
+            assert.ok(ys.at(-1)! - ds[0]!.r >= 0, 'the top of the stack is inside the box');
+          });
+          // Dots in neighbouring columns do not touch.
+          for (let j = 1; j < st.length; j++) assert.ok(st[j]![0] - st[j - 1]![0] >= 2 * st[j]![1][0]!.r - 0.01, 'neighbouring columns overlap');
+          const rs = new Set(dots(d).map(p => p.r));
+          assert.equal(rs.size, 1, 'one dot size');
+          assert.ok([...rs][0]! >= 3, `a dot is big enough to see: ${[...rs][0]}`);
+          assert.ok(dots(d).every(p => p.tone === 'mark'));
+        }
+      }
+    }
+  });
+  it('the most it can hold fits the narrowest box: 13 axis labels, 8 dots on one value, at 262 px — no overlap, everything inside, dots a readable size', () => {
+    const f = fig<Dot>({ kind: 'chart', mode: 'dot', from: 88, to: 100, counts: [0, 0, 0, 0, 0, 0, 8, 8, 8, 8, 8, 0, 0] });
+    const g = fig<Dot>({ kind: 'chart', mode: 'dot', from: 0, to: 12, counts: [8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8] });
+    for (const x of [f, g]) {
+      for (const lang of ['ar', 'en'] as const) {
+        for (const box of [{ w: 262, h: 238 }, { w: 262, h: 200 }, { w: 262, h: 170 }]) {
+          const d = layoutChart(x, box, lang);
+          checkInside(d, box, `${lang} ${box.w}x${box.h}`);
+          assert.equal(texts(d).length, 13);
+          assert.equal(dots(d).length, x.counts.reduce((a, b) => a + b, 0));
+          for (const p of dots(d)) assert.ok(p.at.x - p.r >= 0 && p.at.x + p.r <= box.w && p.at.y - p.r >= 0, 'a dot leaves the box');
+          assert.ok(dots(d)[0]!.r >= 3.5, `dots of ${dots(d)[0]!.r}`);
+          // The labels are never shrunk below 9 px.
+          for (const t of texts(d)) assert.ok(size(t) >= 9);
+        }
+      }
+    }
+  });
+  it('the only printed numbers are the axis values: no count, no total, no value above a stack', () => {
+    for (const f of [QUIZ, SPARSE_DOT, ...Array.from({ length: 100 }, (_, i) => randomDot(i * 5 + 1))]) {
+      for (const lang of ['ar', 'en'] as const) {
+        const d = layoutChart(f, { w: 300, h: 238 }, lang);
+        assert.ok(d.prims.every(p => p.t !== 'text' || p.at.y > Math.max(...axis(d).map(l => l.a.y))), 'every text is under the axis');
+        assert.deepEqual(new Set(texts(d).flatMap(t => numbersIn(t.s))), new Set(Array.from({ length: f.to - f.from + 1 }, (_, i) => f.from + i)));
+      }
+    }
+  });
+  it('Arabic digits in Arabic, Latin in English, and the picture is the same in both (nothing is mirrored)', () => {
+    const ar = layoutChart(QUIZ, { w: 300, h: 238 }, 'ar');
+    const en = layoutChart(QUIZ, { w: 300, h: 238 }, 'en');
+    assert.ok(texts(ar).every(t => /^[٠-٩]+$/.test(strip(t.s))));
+    assert.ok(texts(en).every(t => /^[0-9]+$/.test(t.s)));
+    assert.deepEqual(ar.prims.filter(p => p.t !== 'text'), en.prims.filter(p => p.t !== 'text'));
+    assert.deepEqual(texts(ar).map(t => t.at), texts(en).map(t => t.at));
+  });
+  it('the axis is an ink line under every tick, the ticks are short, and the dots are a tone of their own', () => {
+    const d = layoutChart(QUIZ, { w: 300, h: 238 }, 'en');
+    const ax = axis(d);
+    assert.equal(ax.length, 1);
+    assert.equal(ax[0]!.tone, 'ink');
+    const xs = ticks(d).map(l => l.a.x);
+    assert.ok(ax[0]!.a.x <= Math.min(...xs) && ax[0]!.b.x >= Math.max(...xs));
+    for (const t of ticks(d)) assert.ok(Math.abs(t.a.y - t.b.y) <= 8);
+    assert.ok(d.prims.every(p => p.t === 'line' || p.t === 'text' || p.t === 'dot'));
+  });
+});
+
+describe('layoutStemLeaf', () => {
+  const header = (d: Drawing) => texts(d).filter(t => t.bold);
+  const stemsOf = (d: Drawing) => texts(d).filter(t => !t.bold && t.anchor === 'end');
+  const leavesOf = (d: Drawing) => texts(d).filter(t => !t.bold && t.anchor === 'middle');
+  const rule = (d: Drawing) => lines(d).filter(l => l.a.x === l.b.x && l.tone === 'ink');
+  /** The leaves level with a stem's text, left to right. */
+  const rowLeaves = (d: Drawing, stem: TextPrim) => leavesOf(d).filter(t => Math.abs(t.at.y - stem.at.y) < 1).sort((a, b) => a.at.x - b.at.x);
+
+  it('prints the header «الساق | الورقة» / "Stem | Leaf" as two labels over the two columns, with the rule between them', () => {
+    for (const lang of ['ar', 'en'] as const) {
+      const d = layoutChart(AGES, { w: 300, h: 238 }, lang);
+      const [h1, h2] = header(d).sort((a, b) => a.at.x - b.at.x);
+      assert.equal(header(d).length, 2);
+      assert.equal(strip(h1!.s), lang === 'ar' ? 'الساق' : 'Stem');
+      assert.equal(strip(h2!.s), lang === 'ar' ? 'الورقة' : 'Leaf');
+      const r = rule(d);
+      assert.equal(r.length, 1);
+      const x = r[0]!.a.x;
+      assert.ok(h1!.anchor === 'end' && h1!.at.x < x, 'Stem is left of the rule');
+      assert.ok(h2!.anchor === 'start' && h2!.at.x > x, 'Leaf is right of the rule');
+      const tops = [...stemsOf(d), ...leavesOf(d)].map(t => t.at.y);
+      assert.ok(h1!.at.y < Math.min(...tops) && h2!.at.y === h1!.at.y, 'the header is on top');
+    }
+  });
+  it('one stem per row, top to bottom in the order of `rows`, left of the rule; every leaf of a row level with its stem, right of the rule, ascending left to right in BOTH languages', () => {
+    for (const f of [AGES, GAP, ...Array.from({ length: 100 }, (_, i) => randomStem(i * 3 + 1))]) {
+      for (const lang of ['ar', 'en'] as const) {
+        for (const box of BOXES) {
+          const d = layoutChart(f, box, lang);
+          const stems = stemsOf(d);
+          assert.deepEqual(stems.map(t => numbersIn(t.s)), f.rows.map(r => [r.stem]), `${JSON.stringify(f)} ${lang}`);
+          for (let i = 1; i < stems.length; i++) assert.ok(stems[i]!.at.y > stems[i - 1]!.at.y, 'top to bottom');
+          const x = rule(d)[0]!.a.x;
+          assert.equal(leavesOf(d).length, f.rows.reduce((a, r) => a + r.leaves.length, 0));
+          stems.forEach((t, i) => {
+            assert.ok(rectOf(t).x1 <= x, 'the stem is left of the rule');
+            const lv = rowLeaves(d, t);
+            assert.equal(lv.length, f.rows[i]!.leaves.length, `${JSON.stringify(f)} ${lang} ${box.w}: row ${i} holds ${f.rows[i]!.leaves.length} leaves`);
+            assert.deepEqual(lv.map(l => numbersIn(l.s)), f.rows[i]!.leaves.map(l => [l]), 'ascending, left to right');
+            for (const l of lv) assert.ok(rectOf(l).x0 >= x, 'a leaf is right of the rule');
+            for (let k = 1; k < lv.length; k++) assert.ok(lv[k]!.at.x > lv[k - 1]!.at.x);
+          });
+          // The rule spans every row.
+          const r = rule(d)[0]!;
+          assert.ok(Math.min(r.a.y, r.b.y) <= Math.min(...stems.map(t => t.at.y)) && Math.max(r.a.y, r.b.y) >= Math.max(...stems.map(t => t.at.y)));
+        }
+      }
+    }
+  });
+  it('the printed numbers are EXACTLY the stems and the leaf digits: no composed value, no key line, no total — a leaf is one digit and nothing else prints a number', () => {
+    for (const f of [AGES, GAP, ...Array.from({ length: 150 }, (_, i) => randomStem(i * 7 + 2))]) {
+      for (const lang of ['ar', 'en'] as const) {
+        const d = layoutChart(f, { w: 300, h: 238 }, lang);
+        for (const t of leavesOf(d)) assert.ok(/^[0-9٠-٩]$/.test(strip(t.s)), `a leaf is a single digit: «${t.s}»`);
+        for (const t of stemsOf(d)) assert.ok(/^[0-9٠-٩]{1,2}$/.test(strip(t.s)), `a stem is its own number: «${t.s}»`);
+        for (const t of header(d)) assert.deepEqual(numbersIn(t.s), []);
+        assert.ok(texts(d).every(t => !/[=|]/.test(strip(t.s))), 'no key line, no composed value');
+        const printed = new Set(texts(d).flatMap(t => numbersIn(t.s)));
+        const want = new Set([...f.rows.map(r => r.stem), ...f.rows.flatMap(r => r.leaves)]);
+        assert.deepEqual([...printed].sort((a, b) => a - b), [...want].sort((a, b) => a - b), JSON.stringify(f));
+        assert.equal(texts(d).length, 2 + f.rows.length + f.rows.reduce((a, r) => a + r.leaves.length, 0), 'nothing else is printed');
+      }
+    }
+  });
+  it('an empty stem in the middle prints its stem and no leaf', () => {
+    const d = layoutChart(GAP, { w: 300, h: 238 }, 'en');
+    const stems = stemsOf(d);
+    assert.deepEqual(stems.map(t => numbersIn(t.s)[0]), [0, 1, 2, 3]);
+    assert.equal(rowLeaves(d, stems[2]!).length, 0);
+    assert.equal(rowLeaves(d, stems[1]!).length, 3);
+  });
+  it('a row of 10 leaves fits the narrowest box (262 px), 8 rows fit its height, no overlap, nothing leaves the box', () => {
+    const wide = fig<Stem>({ kind: 'chart', mode: 'stem-leaf', rows: Array.from({ length: 4 }, (_, i) => ({ stem: 96 + i, leaves: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] })) });
+    const eight = fig<Stem>({ kind: 'chart', mode: 'stem-leaf', rows: Array.from({ length: 8 }, (_, i) => ({ stem: 92 + i, leaves: [5, 6, 7, 8, 9] })) });
+    for (const f of [wide, eight]) {
+      for (const lang of ['ar', 'en'] as const) {
+        for (const box of [{ w: 262, h: 238 }, { w: 262, h: 200 }, { w: 262, h: 170 }]) {
+          const d = layoutChart(f, box, lang);
+          checkInside(d, box, `${lang} ${box.w}x${box.h}`);
+          assert.equal(leavesOf(d).length, f.rows.reduce((a, r) => a + r.leaves.length, 0));
+          for (const t of texts(d)) assert.ok(size(t) >= 9);
+        }
+      }
+    }
+  });
+  it('is the same picture in both languages except the digits and the header words: nothing is mirrored', () => {
+    for (const f of [AGES, GAP]) {
+      const a = layoutChart(f, { w: 300, h: 238 }, 'ar');
+      const e = layoutChart(f, { w: 300, h: 238 }, 'en');
+      assert.deepEqual(a.prims.filter(p => p.t !== 'text'), e.prims.filter(p => p.t !== 'text'));
+      assert.deepEqual(texts(a).filter(t => !t.bold).map(t => t.at), texts(e).filter(t => !t.bold).map(t => t.at));
+    }
+    const ar = layoutChart(AGES, { w: 300, h: 238 }, 'ar');
+    assert.ok(stemsOf(ar).every(t => /^[٠-٩]+$/.test(strip(t.s))) && leavesOf(ar).every(t => /^[٠-٩]$/.test(strip(t.s))));
+    const en = layoutChart(AGES, { w: 300, h: 238 }, 'en');
+    assert.ok(stemsOf(en).every(t => /^[0-9]+$/.test(t.s)) && leavesOf(en).every(t => /^[0-9]$/.test(t.s)));
+  });
+  it('draws no shape: only lines and text', () => {
+    assert.ok(layoutChart(AGES, { w: 300, h: 238 }, 'en').prims.every(p => p.t === 'line' || p.t === 'text'));
   });
 });

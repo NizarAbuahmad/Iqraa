@@ -61,4 +61,17 @@ export const FIGURE_LIMITS = {
   chartEach: [1, 2, 5, 10],
   chartPictoTotal: 40,
   chartSymbols: ['star', 'circle', 'square'],
+  /** Dot plots: an axis of integers 0-100 with 2-13 values (a span of 1-12), 0-8 dots on a value, 1-40 dots in all. */
+  chartDotAxisMax: 100,
+  chartDotSpanMin: 1,
+  chartDotSpanMax: 12,
+  chartDotCount: 8,
+  chartDotTotal: 40,
+  /** Stem-and-leaf plots: 2-8 rows, stems 0-99, leaves 0-9 (at most 10 a row), 1-40 leaves in all. */
+  chartStemMin: 2,
+  chartStemMax: 8,
+  chartStemValueMax: 99,
+  chartLeafMax: 9,
+  chartLeavesPerRow: 10,
+  chartLeafTotal: 40,
 } as const;

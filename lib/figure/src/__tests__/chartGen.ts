@@ -76,3 +76,45 @@ export function randomPicto(seed: number): Extract<ChartFigure, { mode: 'picto' 
     items: ns.map((n, i) => ({ name: names[i]!, n })),
   };
 }
+
+/** Quiz marks on an axis 4..10, 14 dots: values 4, 6×3, 7×3, 8×4, 9×2, 10. Mode 8, median 7.5 (an even count, ending in .5), mean 103/14 (not one decimal). */
+export const DOT_QUIZ = { kind: 'chart', mode: 'dot', from: 4, to: 10, counts: [1, 0, 3, 3, 4, 2, 1] };
+/** An axis wider than its data and a TIE for the mode: values 2×3, 3, 4×3 on 1..5 (nothing at either end). Median 3, mean 3. */
+export const DOT_SPARSE = { kind: 'chart', mode: 'dot', from: 1, to: 5, counts: [0, 3, 1, 3, 0] };
+/** Ages: 12 15 18 / 20 23 23 24 27 / 31 34 / 42 49. 12 values, median 23.5, mode 23, mean 26.5, range 37. */
+export const STEM_AGES = {
+  kind: 'chart', mode: 'stem-leaf',
+  rows: [{ stem: 1, leaves: [2, 5, 8] }, { stem: 2, leaves: [0, 3, 3, 4, 7] }, { stem: 3, leaves: [1, 4] }, { stem: 4, leaves: [2, 9] }],
+};
+/** An empty stem in the middle (legal): 4 7 / 10 12 12 / (nothing in the twenties) / 35. 6 values, median 11, mode 12. */
+export const STEM_EMPTY_ROW = {
+  kind: 'chart', mode: 'stem-leaf',
+  rows: [{ stem: 0, leaves: [4, 7] }, { stem: 1, leaves: [0, 2, 2] }, { stem: 2, leaves: [] }, { stem: 3, leaves: [5] }],
+};
+
+/** A random VALID dot plot: an axis of 2-13 integers (from 0..100), 0-8 dots on each, 1-40 in all. */
+export function randomDot(seed: number): Extract<ChartFigure, { mode: 'dot' }> {
+  const r = rng(seed);
+  const span = r.int(1, 12);
+  const from = r.int(0, 100 - span);
+  const counts = Array.from({ length: span + 1 }, () => r.int(0, 8));
+  let total = counts.reduce((a, b) => a + b, 0);
+  for (let i = 0; total > 40; i = (i + 1) % counts.length) if (counts[i]! > 0) { counts[i]!--; total--; }
+  if (total === 0) counts[r.int(0, span)] = 1;
+  return { kind: 'chart', mode: 'dot', from, to: from + span, counts };
+}
+
+/** A random VALID stem-and-leaf plot: 2-8 consecutive stems (0..99), sorted leaves 0..9, at most 10 a row, 1-40 in all; a middle row may be empty. */
+export function randomStem(seed: number): Extract<ChartFigure, { mode: 'stem-leaf' }> {
+  const r = rng(seed);
+  const n = r.int(2, 8);
+  const first = r.int(0, 99 - (n - 1));
+  const rows = Array.from({ length: n }, (_, i) => ({
+    stem: first + i,
+    leaves: Array.from({ length: r.int(0, 10) }, () => r.int(0, 9)).sort((a, b) => a - b),
+  }));
+  let total = rows.reduce((a, row) => a + row.leaves.length, 0);
+  for (let i = 0; total > 40; i = (i + 1) % n) if (rows[i]!.leaves.length > 0) { rows[i]!.leaves.pop(); total--; }
+  if (total === 0) rows[r.int(0, n - 1)]!.leaves = [r.int(0, 9)];
+  return { kind: 'chart', mode: 'stem-leaf', rows };
+}

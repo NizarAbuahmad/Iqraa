@@ -10,9 +10,13 @@
  * A chart has no unknown (every question reads, compares or computes from it), so it has no leak guard:
  * `chartLeaksAnswer` is always false. Nothing printed is a datum.
  *
- * Modes: `bar` and `picto` here. `dot` and `stem-leaf` are refused by `resolveChart` and judged false by
- * `chartAnswerAgrees` until they are added: fail closed, never half-handled. Both functions switch on `mode`, so a
- * new mode is one new branch in each.
+ * `dot` and `stem-leaf` are the two charts where the DATA is the drawing (dots over their values, leaves beside their
+ * stems), so the key of a question about them is by definition read off it; what they print is the axis, or the stems and
+ * the leaf digits, and nothing composed: a stem-and-leaf plot has no worked key line («٢ | ٣ = ٢٣» would be a datum).
+ *
+ * Modes: `bar`, `picto`, `dot` and `stem-leaf`; any other mode is refused by `resolveChart` and judged false by
+ * `chartAnswerAgrees`: fail closed, never half-handled. Both functions switch on `mode`, so a new mode is one new branch
+ * in each.
  */
 import { FIGURE_LIMITS as L } from './limits.ts';
 import { isNum, isRec, type Rec } from './labels.ts';
@@ -21,11 +25,16 @@ import type { ChartFigure, ChartName } from './types.ts';
 
 type BarChart = Extract<ChartFigure, { mode: 'bar' }>;
 type PictoChart = Extract<ChartFigure, { mode: 'picto' }>;
+type DotChart = Extract<ChartFigure, { mode: 'dot' }>;
+type StemChart = Extract<ChartFigure, { mode: 'stem-leaf' }>;
 
 const BAR_KEYS = new Set(['kind', 'mode', 'step', 'items']);
 const BAR_ITEM_KEYS = new Set(['name', 'value']);
 const PICTO_KEYS = new Set(['kind', 'mode', 'symbol', 'each', 'items']);
 const PICTO_ITEM_KEYS = new Set(['name', 'n']);
+const DOT_KEYS = new Set(['kind', 'mode', 'from', 'to', 'counts']);
+const STEM_KEYS = new Set(['kind', 'mode', 'rows']);
+const STEM_ROW_KEYS = new Set(['stem', 'leaves']);
 
 // `-0` is refused: it compares equal to 0 but is not `Object.is`-equal, so a figure holding it would not survive a JSON round trip unchanged.
 const isInt = (v: unknown): v is number => isNum(v) && Number.isInteger(v) && !Object.is(v, -0);
@@ -92,12 +101,65 @@ function resolvePicto(raw: Rec): PictoChart | null {
   return { kind: 'chart', mode: 'picto', symbol, each, items };
 }
 
+/** `counts` is a real, dense array of integers in `0..max`: a hole reads as `undefined` and fails `isInt`. Returns the total too. */
+function readInts(raw: unknown, length: number, max: number): { list: number[]; total: number } | null {
+  if (!Array.isArray(raw) || raw.length !== length) return null;
+  const list: number[] = [];
+  let total = 0;
+  for (const v of raw) {
+    if (!isInt(v) || v < 0 || v > max) return null;
+    list.push(v);
+    total += v;
+  }
+  return { list, total };
+}
+
+function resolveDot(raw: Rec): DotChart | null {
+  if (!onlyKeys(raw, DOT_KEYS)) return null;
+  const from = raw['from'];
+  const to = raw['to'];
+  if (!isInt(from) || !isInt(to) || from < 0 || to > L.chartDotAxisMax) return null;
+  const span = to - from;
+  if (span < L.chartDotSpanMin || span > L.chartDotSpanMax) return null;
+  const read = readInts(raw['counts'], span + 1, L.chartDotCount);
+  if (!read || read.total < 1 || read.total > L.chartDotTotal) return null;
+  return { kind: 'chart', mode: 'dot', from, to, counts: read.list };
+}
+
+function resolveStem(raw: Rec): StemChart | null {
+  if (!onlyKeys(raw, STEM_KEYS)) return null;
+  const list = raw['rows'];
+  if (!Array.isArray(list) || list.length < L.chartStemMin || list.length > L.chartStemMax) return null;
+  const rows: StemChart['rows'] = [];
+  let total = 0;
+  for (const row of list) {
+    if (!isRec(row) || !onlyKeys(row, STEM_ROW_KEYS)) return null;
+    const stem = row['stem'];
+    // Stems are consecutive: an empty stem in the middle is drawn, never skipped (a skipped stem would hide a gap in the data).
+    if (!isInt(stem) || stem < 0 || stem > L.chartStemValueMax || (rows.length > 0 && stem !== rows[rows.length - 1]!.stem + 1)) return null;
+    const raws = row['leaves'];
+    if (!Array.isArray(raws) || raws.length > L.chartLeavesPerRow) return null;
+    const leaves: number[] = [];
+    for (const v of raws) {
+      // Non-decreasing: a plot is read left to right, and an unsorted one is another figure, not a messier one.
+      if (!isInt(v) || v < 0 || v > L.chartLeafMax || (leaves.length > 0 && v < leaves[leaves.length - 1]!)) return null;
+      leaves.push(v);
+    }
+    total += leaves.length;
+    rows.push({ stem, leaves });
+  }
+  if (total < 1 || total > L.chartLeafTotal) return null;
+  return { kind: 'chart', mode: 'stem-leaf', rows };
+}
+
 export function resolveChart(raw: unknown): ChartFigure | null {
   if (!isRec(raw) || raw['kind'] !== 'chart') return null;
   const mode = raw['mode'];
   if (mode === 'bar') return resolveBar(raw);
   if (mode === 'picto') return resolvePicto(raw);
-  // `dot` and `stem-leaf` are not drawn yet; any other mode is not a chart.
+  if (mode === 'dot') return resolveDot(raw);
+  if (mode === 'stem-leaf') return resolveStem(raw);
+  // Any other mode is not a chart this build knows.
   return null;
 }
 
@@ -151,18 +213,86 @@ function pictoDetermined(f: PictoChart): Set<number> {
 }
 
 /**
+ * What a list of data determines: its size, extremes, range, median (an even count gives a .5), every value that ties for
+ * the mode, the number of distinct values, and the mean when it ends within one decimal (a mean of 2.75 is not a number a
+ * key can spell exactly, so it is not here). Both `dot` and `stem-leaf` read their data off the drawing.
+ */
+function dataDetermined(data: number[], into: Set<number>): void {
+  const s = [...data].sort((a, b) => a - b);
+  const n = s.length;
+  const lo = s[0]!;
+  const hi = s[n - 1]!;
+  const mid = n >> 1;
+  into.add(n).add(lo).add(hi).add(hi - lo).add(n % 2 === 1 ? s[mid]! : (s[mid - 1]! + s[mid]!) / 2);
+  const tally = new Map<number, number>();
+  for (const v of s) tally.set(v, (tally.get(v) ?? 0) + 1);
+  const top = Math.max(...tally.values());
+  for (const [v, k] of tally) if (k === top) into.add(v);
+  into.add(tally.size);
+  const sum = sums(s);
+  if ((sum * 10) % n === 0) into.add(Math.round((sum * 10) / n) / 10);
+}
+
+/** A dot plot: each count, each value that has a dot, the data's statistics, and the differences and sums of the counts. */
+function dotDetermined(f: DotChart): Set<number> {
+  const ok = new Set<number>(f.counts);
+  const data: number[] = [];
+  f.counts.forEach((c, i) => {
+    if (c > 0) ok.add(f.from + i);
+    for (let k = 0; k < c; k++) data.push(f.from + i);
+  });
+  dataDetermined(data, ok);
+  pairs(f.counts, ok);
+  return ok;
+}
+
+/** A stem-and-leaf plot: each row's leaf count, the number of stems, every datum (10 × stem + leaf), the data's statistics, the differences and sums of the leaf counts. */
+function stemDetermined(f: StemChart): Set<number> {
+  const counts = f.rows.map(r => r.leaves.length);
+  const ok = new Set<number>(counts);
+  ok.add(f.rows.length);
+  const data: number[] = [];
+  for (const r of f.rows) for (const l of r.leaves) data.push(10 * r.stem + l);
+  for (const d of data) ok.add(d);
+  dataDetermined(data, ok);
+  pairs(counts, ok);
+  return ok;
+}
+
+const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+/**
+ * The number a key is. `numberIn` reads «23.5» and «٢٣.٥» (a Latin point) but not «23,5», «٢٣٫٥» (the Arabic decimal
+ * separator) or «.5»: those came back as «words», and a words key is not judged, so a wrong median spelled the way an
+ * Arabic keyboard spells it would have kept its drawing. So a decimal written with a comma or «٫» is read here, as a number,
+ * and judged. («1,500» reads as 1.5: a thousands comma is not a spelling this app produces, and a misread number is
+ * judged false, which drops the drawing and keeps the question: the safe side.)
+ */
+function readNumber(t: string): number | null {
+  const n = numberIn(t);
+  if (n !== null) return n;
+  const s = t.replace(/[٠-٩]/g, d => String(ARABIC_DIGITS.indexOf(d))).replace(/[°\s]/g, '');
+  const m = /^\+?(\d*)[.,٫](\d*)$/.exec(s);
+  if (m && (m[1] || m[2])) return Number(`${m[1] || '0'}.${m[2] || '0'}`);
+  return /^\+\d+$/.test(s) ? Number(s) : null;
+}
+
+/**
  * Does a bare-number answer key fit the chart? Narrow on purpose: an answer in words (or with more than one «=») cannot
- * be judged and passes. A number must be one the data determines (see `barDetermined`, `pictoDetermined`), and `-0` and
- * a non-finite number never agree. A mode this build does not know is judged false: a drawing is kept only for a key it
- * can vouch for.
+ * be judged and passes. A number must be one the data determines (see `barDetermined`, `pictoDetermined`, `dotDetermined`,
+ * `stemDetermined`), and `-0` and a non-finite number never agree. A mode this build does not know is judged false: a
+ * drawing is kept only for a key it can vouch for.
  */
 export function chartAnswerAgrees(f: ChartFigure, answer: string): boolean {
   const t = rhs(answer);
   if (NEGATIVE_ZERO.test(t) || NON_FINITE.test(t)) return false;
   const mode: string = f.mode;
-  const determined = mode === 'bar' ? barDetermined(f as BarChart) : mode === 'picto' ? pictoDetermined(f as PictoChart) : null;
+  const determined = mode === 'bar' ? barDetermined(f as BarChart)
+    : mode === 'picto' ? pictoDetermined(f as PictoChart)
+    : mode === 'dot' ? dotDetermined(f as DotChart)
+    : mode === 'stem-leaf' ? stemDetermined(f as StemChart)
+    : null;
   if (determined === null) return false;
-  const n = numberIn(t);
+  const n = readNumber(t);
   if (n === null) return true;
   return Number.isFinite(n) && determined.has(n);
 }
