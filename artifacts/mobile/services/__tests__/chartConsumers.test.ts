@@ -11,6 +11,9 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { figureAltText, resolveFigure, type Figure } from '@workspace/figure';
 
 // The slice's fixtures, from the lib's own tests (a relative `.ts` path, so nothing is re-declared).
@@ -418,4 +421,18 @@ describe('the slide planner counts a chart exactly like an angles drawing', () =
       assert.ok(pages.length >= 2, `a section of drawings continues on a second slide: ${pages}`);
     });
   }
+});
+
+describe('the on-screen chart is drawn left to right, like the printed one', () => {
+  // `DrawingView` imports react-native, so it cannot be loaded here: read its source, as the other source-pinned tests do.
+  const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'components', 'ui', 'DrawingView.tsx'), 'utf8');
+  const svgTag = /<Svg\b[^>]*>/.exec(src)?.[0] ?? '';
+  it('the Svg of a chart takes direction: ltr (scale numbers and stems read left to right even if the page is ever rtl)', () => {
+    assert.ok(svgTag, 'DrawingView draws an <Svg>');
+    assert.match(svgTag, /style=\{[^}]*figure\.kind === 'chart'[^}]*direction: 'ltr'/);
+  });
+  it('only a chart: every other kind keeps the Svg exactly as it was (no style)', () => {
+    assert.match(svgTag, /: undefined\}/);
+    assert.equal(/direction: 'ltr'/.test(src.replace(svgTag, '')), false, 'direction is set once, on the Svg');
+  });
 });

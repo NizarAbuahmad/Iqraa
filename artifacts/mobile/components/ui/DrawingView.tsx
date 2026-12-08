@@ -36,7 +36,8 @@ export function DrawingView({ figure, lang }: { figure: AnglesFigure | ShapeFigu
       style={{ marginTop: 12, height: HEIGHT, width: '100%', maxWidth: MAX_WIDTH, alignSelf: lang === 'ar' ? 'flex-end' : 'flex-start', borderWidth: BORDER, borderColor: colors.border, borderRadius: colors.radius, overflow: 'hidden', backgroundColor: colors.card }}
     >
       {drawing ? (
-        <Svg width={W} height={H}>
+        // A chart's scale numbers and stems read left to right (the printed one says so too, `drawingSvg`): without it an rtl page would flip them.
+        <Svg width={W} height={H} style={figure.kind === 'chart' ? { direction: 'ltr' } : undefined}>
           {drawing.prims.map((p, i) => {
             if (p.t === 'line') {
               return <Line key={i} x1={p.a.x} y1={p.a.y} x2={p.b.x} y2={p.b.y} stroke={tone[p.tone]} strokeWidth={2} strokeDasharray={p.dash ? '4 3' : undefined} />;
