@@ -10,6 +10,8 @@ import { LINE_COUNT_JUMPS, LINE_JUMP_ADD, LINE_JUMP_SUB, LINE_POINT } from './li
 import { layoutNumberLine } from '../numberLineLayout.ts';
 import { layoutCounters } from '../countersLayout.ts';
 import { COUNTERS_FRAME, COUNTERS_TAKEN, COUNTERS_TENS, COUNTERS_TWO } from './countersGen.ts';
+import { layoutChart } from '../chartLayout.ts';
+import { BAR_FRUIT, BAR_SPARSE, PICTO_PETS, PICTO_TWO } from './chartGen.ts';
 
 // Figures the first gate accepted and every renderer then hung or threw on.
 // Either the gate refuses them now, or they lay out and draw with finite numbers.
@@ -162,5 +164,41 @@ describe('mutated near-valid counters', () => {
       }
     }
     assert.ok(accepted < 150, `${accepted} accepted`);
+  });
+});
+
+describe('mutated near-valid charts', () => {
+  it('300 mutations never throw, and what resolves resolves to itself and lays out', () => {
+    let seed = 4417;
+    const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+    const pick = <T,>(xs: T[]): T => xs[Math.floor(rnd() * xs.length)]!;
+    const junk: unknown[] = [0, 1, 2, 3, 10, 11, 100, 101, 2.5, NaN, Infinity, -1, -0, '8', null, undefined, true, [], {}, 'x', '٣', 'a1', 'a b', ' a', 'abcdefghi', { name: 'a', value: 2 }, { name: 'a', n: 3 }, '__proto__', 'bar', 'picto', 'dot', 'star'];
+    const bases = [BAR_FRUIT, BAR_SPARSE, PICTO_PETS, PICTO_TWO];
+    let accepted = 0;
+    for (let i = 0; i < 300; i++) {
+      const x = JSON.parse(JSON.stringify(pick(bases))) as Record<string, unknown>;
+      const k = pick(Object.keys(x));
+      const how = Math.floor(rnd() * 5);
+      if (how === 0) x[k] = pick(junk);
+      else if (how === 1) delete x[k];
+      else if (how === 2) x[pick(['extra', '__proto__', 'step', 'each', 'symbol', 'items', 'values'])] = pick(junk);
+      else if (how === 3 && Array.isArray(x[k]) && (x[k] as unknown[]).length > 0) {
+        const it = (x[k] as unknown[])[Math.floor(rnd() * (x[k] as unknown[]).length)] as Record<string, unknown>;
+        it[pick(['name', 'value', 'n'])] = pick(junk);
+      } else x[k] = pick(['bar', 'picto', 'chart', 'star', 'circle', 'dot']);
+      let r: ReturnType<typeof resolveFigure> = null;
+      assert.doesNotThrow(() => { r = resolveFigure(x); }, JSON.stringify(x));
+      if (r === null) continue;
+      accepted++;
+      assert.deepEqual(resolveFigure(r), r, JSON.stringify(x));
+      const f = r as Parameters<typeof layoutChart>[0];
+      assert.equal(f.kind, 'chart');
+      for (const lang of ['ar', 'en'] as const) {
+        assert.doesNotThrow(() => layoutChart(f, { w: 262, h: 238 }, lang));
+        assert.ok(figureAltText(f, lang).length > 0);
+        assert.ok(!/NaN|Infinity/.test(figureSvg(f, { lang, width: 300, height: 240 })));
+      }
+    }
+    assert.ok(accepted < 200, `${accepted} accepted`);
   });
 });

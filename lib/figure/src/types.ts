@@ -91,5 +91,21 @@ export type CountersFigure =
   /** 1–4 groups, n 1–20, crossed 0..n (the first `crossed` objects get an X), total n <= 20. */
   | { kind: 'counters'; mode: 'groups'; shape: 'circle' | 'square' | 'star'; groups: { n: number; crossed?: number }[] };
 
+/**
+ * A category's name: the only free text in a figure. 1-14 Arabic or Latin letters and single spaces, no digit, operator or
+ * punctuation (a name must not be able to carry a number), distinct within a chart.
+ */
+export type ChartName = string;
+
+/**
+ * Data charts. A chart prints its SCALE (gridline numbers, the key «★ = ٢») and never a datum as a label: reading a bar
+ * against the scale, or counting a row of symbols, is the skill. The alt text states the scale and never a value or a count.
+ */
+export type ChartFigure =
+  /** 2-6 columns, left to right in item order (not mirrored in Arabic); values integers 0-100, each a multiple of `step`, max / step <= 10, not all zero, names <= 8 chars. */
+  | { kind: 'chart'; mode: 'bar'; step: number; items: { name: ChartName; value: number }[] }
+  /** 2-8 rows; n integer 0-10 symbols a row, 1-40 in all; one symbol stands for `each` (1, 2, 5 or 10), printed in the key. */
+  | { kind: 'chart'; mode: 'picto'; symbol: 'star' | 'circle' | 'square'; each: number; items: { name: ChartName; n: number }[] };
+
 /** Open on purpose: `resolveFigure` returns null for a kind this build does not know. */
-export type Figure = CoordinateFigure | AnglesFigure | ShapeFigure | NumberLineFigure | CountersFigure;
+export type Figure = CoordinateFigure | AnglesFigure | ShapeFigure | NumberLineFigure | CountersFigure | ChartFigure;

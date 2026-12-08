@@ -45,4 +45,20 @@ export const FIGURE_LIMITS = {
   maxGroupN: 20,
   maxGroupTotal: 20,
   counterShapes: ['circle', 'square', 'star'],
+  /** Charts: a category name is 1-14 letters and single spaces (8 in a bar, whose column is about 40 px wide). */
+  chartNameMax: 14,
+  chartBarNameMax: 8,
+  /** Bar charts: 2-6 columns (Arabic names need a column of at least 40 px at the 262 px minimum box), values 0-100 on a scale of at most 10 intervals. */
+  chartBarMin: 2,
+  chartBarMax: 6,
+  chartValueMax: 100,
+  chartSteps: [1, 2, 5, 10, 20, 25, 50],
+  chartMaxIntervals: 10,
+  /** Picture graphs: 2-8 rows of 0-10 symbols, one symbol standing for 1, 2, 5 or 10, at most 40 symbols in all. */
+  chartPictoMin: 2,
+  chartPictoMax: 8,
+  chartPictoN: 10,
+  chartEach: [1, 2, 5, 10],
+  chartPictoTotal: 40,
+  chartSymbols: ['star', 'circle', 'square'],
 } as const;

@@ -1,4 +1,4 @@
-import type { CountersFigure, Figure, Len, NumberLineFigure, ShapeFigure } from './types.ts';
+import type { ChartFigure, CountersFigure, Figure, Len, NumberLineFigure, ShapeFigure } from './types.ts';
 
 /** Maths is Latin `x` everywhere; «س» appears only when it is shown in Arabic. */
 const show = (expr: string, lang: 'ar' | 'en'): string =>
@@ -82,11 +82,27 @@ function countersAlt(f: CountersFigure, lang: 'ar' | 'en'): string {
   return ar ? `مجموعات من ${shape}، وقد يُشطب بعضها` : `Groups of ${shape}, some of which may be crossed out`;
 }
 
+const CHART_SYMBOL = { star: { ar: 'نجمة', en: 'star' }, circle: { ar: 'دائرة', en: 'circle' }, square: { ar: 'مربع', en: 'square' } } as const;
+/**
+ * A chart's alt names what it is, the categories, and the scale or key — the numbers the chart itself prints — and NEVER a
+ * value or a count: for «how many?» that is the answer. So the categories are listed without how many there are, a bar's
+ * scale is its step and a picture graph's key is what one symbol stands for, and nothing else carries a digit. The cost is
+ * that a reader who cannot see the figure needs the question read aloud.
+ */
+function chartAlt(f: ChartFigure, lang: 'ar' | 'en'): string {
+  const ar = lang === 'ar';
+  const names = f.items.map(i => i.name).join(ar ? '، ' : ', ');
+  if (f.mode === 'bar') return ar ? `تمثيل بالأعمدة للفئات: ${names}. تدريج الأعمدة ${num(f.step, lang)}` : `Bar chart of the categories: ${names}. The scale goes up in steps of ${num(f.step, lang)}`;
+  const sym = CHART_SYMBOL[f.symbol][lang];
+  return ar ? `تمثيل بالصور للفئات: ${names}. كل ${sym} تمثل ${num(f.each, lang)}` : `Picture graph of the categories: ${names}. Each ${sym} stands for ${num(f.each, lang)}`;
+}
+
 /** A text alternative generated from the spec, for screen readers. */
 export function figureAltText(figure: Figure, lang: 'ar' | 'en'): string {
   if (figure.kind === 'shape') return shapeAlt(figure, lang);
   if (figure.kind === 'number-line') return numberLineAlt(figure, lang);
   if (figure.kind === 'counters') return countersAlt(figure, lang);
+  if (figure.kind === 'chart') return chartAlt(figure, lang);
   if (figure.kind === 'angles') {
     const name = (i: number) => {
       const l = figure.rays[i]?.label;

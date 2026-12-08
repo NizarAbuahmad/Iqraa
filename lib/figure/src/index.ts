@@ -9,6 +9,8 @@ export * from './numberLine.ts';
 export * from './numberLineLayout.ts';
 export * from './counters.ts';
 export * from './countersLayout.ts';
+export * from './chart.ts';
+export * from './chartLayout.ts';
 export * from './labels.ts';
 export * from './geometry.ts';
 export * from './drawing.ts';

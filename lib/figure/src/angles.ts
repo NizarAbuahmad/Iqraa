@@ -4,6 +4,7 @@
  */
 import { FIGURE_LIMITS as L } from './limits.ts';
 import { isLabel, isNum, isRec, type Rec } from './labels.ts';
+import { chartAnswerAgrees, chartLeaksAnswer } from './chart.ts';
 import { countersAnswerAgrees } from './counters.ts';
 import { numberIn } from './numberIn.ts';
 import { lineAnswerAgrees, lineLeaksAnswer } from './numberLine.ts';
@@ -142,6 +143,7 @@ export function figureAnswerAgrees(figure: Figure, answer: string): boolean {
   if (figure.kind === 'shape') return shapeAnswerAgrees(figure, answer);
   if (figure.kind === 'number-line') return lineAnswerAgrees(figure, answer);
   if (figure.kind === 'counters') return countersAnswerAgrees(figure, answer);
+  if (figure.kind === 'chart') return chartAnswerAgrees(figure, answer);
   if (figure.kind !== 'angles') return true;
   const n = numberIn(answer);
   if (n === null) return true;
@@ -166,6 +168,7 @@ export function figureLeaksAnswer(figure: Figure, answer: string): boolean {
   if (figure.kind === 'number-line') return lineLeaksAnswer(figure, answer);
   // Counters print nothing, so no key can be a number the page already shows.
   if (figure.kind === 'counters') return false;
+  if (figure.kind === 'chart') return chartLeaksAnswer(figure, answer);
   if (figure.kind !== 'angles') return false;
   const n = numberIn(answer);
   if (n === null) return false;

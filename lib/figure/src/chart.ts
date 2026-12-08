@@ -1,0 +1,168 @@
+/**
+ * The `chart` figure: its gate and its answer-key check. Never repairs; every rule that fails returns null and the
+ * caller shows words. The output is rebuilt from an allow-list, so no key the gate does not know survives.
+ *
+ * A chart prints its SCALE (a bar chart's gridline numbers, a picture graph's key «★ = ٢») and never a datum as a
+ * label, and there is no option to print one: reading a column against the scale, or counting a row of symbols, is the
+ * skill being asked. The only free text is a category name, which is therefore the one place a number could hide, so a
+ * name is letters and single spaces only (no digit, operator or punctuation) and is distinct within its chart.
+ *
+ * A chart has no unknown (every question reads, compares or computes from it), so it has no leak guard:
+ * `chartLeaksAnswer` is always false. Nothing printed is a datum.
+ *
+ * Modes: `bar` and `picto` here. `dot` and `stem-leaf` are refused by `resolveChart` and judged false by
+ * `chartAnswerAgrees` until they are added: fail closed, never half-handled. Both functions switch on `mode`, so a
+ * new mode is one new branch in each.
+ */
+import { FIGURE_LIMITS as L } from './limits.ts';
+import { isNum, isRec, type Rec } from './labels.ts';
+import { numberIn } from './numberIn.ts';
+import type { ChartFigure, ChartName } from './types.ts';
+
+type BarChart = Extract<ChartFigure, { mode: 'bar' }>;
+type PictoChart = Extract<ChartFigure, { mode: 'picto' }>;
+
+const BAR_KEYS = new Set(['kind', 'mode', 'step', 'items']);
+const BAR_ITEM_KEYS = new Set(['name', 'value']);
+const PICTO_KEYS = new Set(['kind', 'mode', 'symbol', 'each', 'items']);
+const PICTO_ITEM_KEYS = new Set(['name', 'n']);
+
+// `-0` is refused: it compares equal to 0 but is not `Object.is`-equal, so a figure holding it would not survive a JSON round trip unchanged.
+const isInt = (v: unknown): v is number => isNum(v) && Number.isInteger(v) && !Object.is(v, -0);
+const onlyKeys = (o: Rec, allowed: Set<string>): boolean => Object.keys(o).every(k => allowed.has(k));
+const oneOf = <T extends string | number>(list: readonly T[], v: unknown): v is T => (list as readonly unknown[]).includes(v);
+
+/** Letters (the label alphabet, without the tatweel) in words of one space between them: no digit, operator or punctuation can be in it. */
+const NAME = /^[A-Za-zء-غف-ي]+(?: [A-Za-zء-غف-ي]+)*$/u;
+/** `mathText` draws a standalone Latin «x» as «س», which would be a different name on the page than in the figure. */
+const STANDALONE_X = /(?<![A-Za-z])x(?![A-Za-z])/;
+const isName = (v: unknown, max: number): v is ChartName => typeof v === 'string' && v.length <= max && NAME.test(v) && !STANDALONE_X.test(v);
+
+/** `items` must be a real array of `min..max` plain objects with exactly the allowed keys, distinct names, and a name rule. */
+function readItems(raw: unknown, min: number, max: number, nameMax: number, keys: Set<string>): Rec[] | null {
+  if (!Array.isArray(raw) || raw.length < min || raw.length > max) return null;
+  const seen = new Set<string>();
+  const out: Rec[] = [];
+  for (const item of raw) {
+    if (!isRec(item) || !onlyKeys(item, keys)) return null;
+    const name = item['name'];
+    if (!isName(name, nameMax) || seen.has(name)) return null;
+    seen.add(name);
+    out.push(item);
+  }
+  return out;
+}
+
+function resolveBar(raw: Rec): BarChart | null {
+  if (!onlyKeys(raw, BAR_KEYS)) return null;
+  const step = raw['step'];
+  if (!isInt(step) || !oneOf(L.chartSteps, step)) return null;
+  const list = readItems(raw['items'], L.chartBarMin, L.chartBarMax, L.chartBarNameMax, BAR_ITEM_KEYS);
+  if (!list) return null;
+  const items: BarChart['items'] = [];
+  let top = 0;
+  for (const it of list) {
+    const value = it['value'];
+    if (!isInt(value) || value < 0 || value > L.chartValueMax || value % step !== 0) return null;
+    top = Math.max(top, value);
+    items.push({ name: it['name'] as ChartName, value });
+  }
+  // An all-zero chart draws nothing to read, and a taller scale than the gridlines can label is no scale.
+  if (top === 0 || top / step > L.chartMaxIntervals) return null;
+  return { kind: 'chart', mode: 'bar', step, items };
+}
+
+function resolvePicto(raw: Rec): PictoChart | null {
+  if (!onlyKeys(raw, PICTO_KEYS)) return null;
+  const symbol = raw['symbol'];
+  const each = raw['each'];
+  if (!oneOf(L.chartSymbols, symbol) || !isInt(each) || !oneOf(L.chartEach, each)) return null;
+  const list = readItems(raw['items'], L.chartPictoMin, L.chartPictoMax, L.chartNameMax, PICTO_ITEM_KEYS);
+  if (!list) return null;
+  const items: PictoChart['items'] = [];
+  let total = 0;
+  for (const it of list) {
+    const n = it['n'];
+    if (!isInt(n) || n < 0 || n > L.chartPictoN) return null;
+    total += n;
+    items.push({ name: it['name'] as ChartName, n });
+  }
+  if (total < 1 || total > L.chartPictoTotal) return null;
+  return { kind: 'chart', mode: 'picto', symbol, each, items };
+}
+
+export function resolveChart(raw: unknown): ChartFigure | null {
+  if (!isRec(raw) || raw['kind'] !== 'chart') return null;
+  const mode = raw['mode'];
+  if (mode === 'bar') return resolveBar(raw);
+  if (mode === 'picto') return resolvePicto(raw);
+  // `dot` and `stem-leaf` are not drawn yet; any other mode is not a chart.
+  return null;
+}
+
+/** A key with exactly one «=» («x = 34») is judged by what follows it; anything else is left whole (as the other kinds read it). */
+const rhs = (a: string): string => {
+  const p = a.split('=');
+  return p.length === 2 ? p[1]! : a;
+};
+/** A signed zero («-0», «−0», «- 0.0») and the non-finite spellings never agree with a chart: no count or reading is either. */
+const NEGATIVE_ZERO = /^\s*[-−–]\s*[0٠]+(?:[.٫][0٠]*)?\s*$/;
+const NON_FINITE = /^\s*[-+−]?\s*(?:infinity|inf|nan|∞)\s*$/i;
+
+const sums = (v: number[]): number => v.reduce((a, b) => a + b, 0);
+/** The pairwise differences (always positive or zero) and sums of the values: «how many more», «how many in all». */
+function pairs(v: number[], into: Set<number>): void {
+  for (let i = 0; i < v.length; i++) {
+    for (let j = i + 1; j < v.length; j++) into.add(Math.abs(v[i]! - v[j]!)).add(v[i]! + v[j]!);
+  }
+}
+
+/** The numbers a bar chart's own data determine, and nothing else. */
+function barDetermined(f: BarChart): Set<number> {
+  const v = f.items.map(i => i.value);
+  const ok = new Set<number>(v);
+  const total = sums(v);
+  const hi = Math.max(...v);
+  const lo = Math.min(...v);
+  ok.add(total).add(hi).add(lo).add(hi - lo).add(v.length).add(f.step);
+  if (total % v.length === 0) ok.add(total / v.length);
+  pairs(v, ok);
+  return ok;
+}
+
+/** The numbers a picture graph determines: each row in animals (n × each) and in symbols (n), the key, and the totals. */
+function pictoDetermined(f: PictoChart): Set<number> {
+  const n = f.items.map(i => i.n);
+  const v = n.map(k => k * f.each);
+  const ok = new Set<number>([...v, ...n]);
+  const hi = Math.max(...v);
+  const lo = Math.min(...v);
+  ok.add(f.each).add(sums(v)).add(sums(n)).add(hi).add(lo).add(hi - lo).add(v.length);
+  pairs(v, ok);
+  return ok;
+}
+
+/**
+ * Does a bare-number answer key fit the chart? Narrow on purpose: an answer in words (or with more than one «=») cannot
+ * be judged and passes. A number must be one the data determines (see `barDetermined`, `pictoDetermined`), and `-0` and
+ * a non-finite number never agree. A mode this build does not know is judged false: a drawing is kept only for a key it
+ * can vouch for.
+ */
+export function chartAnswerAgrees(f: ChartFigure, answer: string): boolean {
+  const t = rhs(answer);
+  if (NEGATIVE_ZERO.test(t) || NON_FINITE.test(t)) return false;
+  const mode: string = f.mode;
+  const determined = mode === 'bar' ? barDetermined(f as BarChart) : mode === 'picto' ? pictoDetermined(f as PictoChart) : null;
+  if (determined === null) return false;
+  const n = numberIn(t);
+  if (n === null) return true;
+  return Number.isFinite(n) && determined.has(n);
+}
+
+/**
+ * Always false. A chart prints a scale (a number the data is read against) and never a datum as a label, so there is no
+ * printed number a key could be: reading a column against the scale or counting symbols is the question, not a leak.
+ */
+export function chartLeaksAnswer(_f: ChartFigure, _answer: string): boolean {
+  return false;
+}

@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { figureSvg } from '../svg.ts';
 import { resolveFigure } from '../gate.ts';
+import { BAR_FRUIT, BAR_SPARSE, PICTO_PETS, PICTO_TWO, randomBar, randomPicto } from './chartGen.ts';
 import { COUNTERS_FRAME, COUNTERS_TAKEN, COUNTERS_TENS, COUNTERS_TWO } from './countersGen.ts';
 import { LINE_COUNT_JUMPS, LINE_JUMP_ADD } from './lineGen.ts';
 
@@ -97,5 +98,52 @@ describe('figureSvg for counters', () => {
     const g = figureSvg(resolveFigure(COUNTERS_TAKEN)!, { lang: 'en' });
     assert.equal((g.match(/<circle /g) ?? []).length, 15);
     assert.equal((g.match(/<line /g) ?? []).length, 12);
+  });
+});
+
+describe('figureSvg for a chart', () => {
+  const textsOf = (svg: string) => [...svg.matchAll(/<text [^>]*>([^<]*)<\/text>/g)].map(m => m[1]!.replace(/[⁦⁧⁩]/g, ''));
+  it('is a standalone svg with an alt that holds only the scale or key, in both languages, and no NaN', () => {
+    for (const fx of [BAR_FRUIT, BAR_SPARSE, PICTO_PETS, PICTO_TWO]) {
+      for (const lang of ['ar', 'en'] as const) {
+        const svg = figureSvg(resolveFigure(fx)!, { lang, width: 400, height: 240 });
+        assert.ok(svg.startsWith('<svg ') && svg.endsWith('</svg>'));
+        assert.ok(!/NaN|Infinity/.test(svg));
+        assert.ok(/aria-label="[^"]+"/.test(svg));
+        const alt = /aria-label="([^"]*)"/.exec(svg)![1]!;
+        assert.equal((alt.match(/[0-9٠-٩]+/g) ?? []).length, 1, alt);
+      }
+    }
+  });
+  it('a bar chart prints its scale in the language’s digits and a name under each column, and draws one path a column', () => {
+    const en = figureSvg(resolveFigure(BAR_FRUIT)!, { lang: 'en', width: 400, height: 240 });
+    assert.deepEqual(textsOf(en).filter(t => /^\d+$/.test(t)).sort((a, b) => Number(a) - Number(b)), ['0', '2', '4', '6', '8', '10']);
+    assert.ok(['تفاح', 'موز', 'برتقال', 'عنب'].every(n => textsOf(en).includes(n)));
+    assert.equal((en.match(/<path /g) ?? []).length, 4);
+    const ar = figureSvg(resolveFigure(BAR_FRUIT)!, { lang: 'ar', width: 400, height: 240 });
+    assert.deepEqual(textsOf(ar).filter(t => /^[٠-٩]+$/.test(t)).length, 6);
+    assert.ok(!textsOf(ar).some(t => /[0-9]/.test(t)));
+  });
+  it('a picture graph draws one symbol a unit and one key line: 12 stars and a key, or 10 dots and a key', () => {
+    const stars = figureSvg(resolveFigure(PICTO_PETS)!, { lang: 'en', width: 400, height: 240 });
+    assert.equal((stars.match(/<path /g) ?? []).length, 12 + 1);
+    assert.deepEqual(textsOf(stars).filter(t => /\d/.test(t)), ['= 2']);
+    const dots = figureSvg(resolveFigure(PICTO_TWO)!, { lang: 'ar', width: 400, height: 240 });
+    assert.equal((dots.match(/<circle /g) ?? []).length, 10 + 1);
+    assert.deepEqual(textsOf(dots).filter(t => /[\d٠-٩]/.test(t)), ['= ١']);
+  });
+  it('200 random charts: every svg is finite and never prints a column’s value unless it is on the scale', () => {
+    for (let seed = 1; seed <= 100; seed++) {
+      for (const f of [randomBar(seed), randomPicto(seed)]) {
+        for (const lang of ['ar', 'en'] as const) {
+          const svg = figureSvg(f, { lang, width: 300, height: 240 });
+          assert.ok(!/NaN|Infinity/.test(svg), JSON.stringify(f));
+          if (f.mode === 'picto') {
+            const printed = new Set(textsOf(svg).flatMap(t => (t.replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).match(/\d+/g) ?? []).map(Number)));
+            assert.deepEqual([...printed], [f.each], JSON.stringify(f));
+          }
+        }
+      }
+    }
   });
 });

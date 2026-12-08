@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { figureAltText } from '../alt.ts';
 import { resolveFigure } from '../gate.ts';
+import { BAR_FRUIT, BAR_SPARSE, PICTO_PETS, PICTO_TWO, randomBar, randomPicto } from './chartGen.ts';
 import { COUNTERS_FRAME, COUNTERS_TAKEN, COUNTERS_TENS, COUNTERS_TWO } from './countersGen.ts';
 import { LINE_COUNT_JUMPS, LINE_JUMP_ADD, LINE_JUMP_SUB, LINE_POINT, randomLine } from './lineGen.ts';
 
@@ -133,5 +134,56 @@ describe('figureAltText for counters', () => {
     assert.equal(figureAltText(taken, 'en'), 'Groups of circles, some of which may be crossed out');
     assert.equal(figureAltText(taken, 'ar'), 'مجموعات من الدوائر، وقد يُشطب بعضها');
     assert.equal(figureAltText(two, 'en'), 'Groups of squares, some of which may be crossed out');
+  });
+});
+
+describe('figureAltText for a chart', () => {
+  const [fruit, sparse, pets, two] = [BAR_FRUIT, BAR_SPARSE, PICTO_PETS, PICTO_TWO].map(f => resolveFigure(f)!);
+  const digits = (t: string) => (t.replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).match(/\d+/g) ?? []).map(Number);
+  // A count word in either language, however spelled: forbidden in a chart's alt.
+  const AR_NORMAL = (s: string) => s.replace(/[ً-ٟـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+  const AR_COUNT = ['صفر', 'واحد', 'واحده', 'اثنان', 'اثنين', 'اثنتان', 'ثلاثه', 'ثلاث', 'اربعه', 'اربع', 'خمسه', 'خمس', 'سته', 'ست', 'سبعه', 'سبع', 'ثمانيه', 'ثماني', 'ثمان', 'تسعه', 'تسع', 'عشره', 'عشر', 'مئه', 'مائه'];
+  const EN_COUNT = new Set(['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'twenty', 'hundred', 'single', 'pair', 'both', 'double', 'twice', 'once']);
+  const countWord = (alt: string, lang: 'ar' | 'en'): string | null => {
+    const tokens = (lang === 'ar' ? AR_NORMAL(alt) : alt.toLowerCase()).split(/[^\p{L}]+/u).filter(Boolean);
+    for (const t of tokens) if (lang === 'en' ? EN_COUNT.has(t) : AR_COUNT.some(w => new RegExp(`^[وبلف]?(?:ال)?${w}$`).test(t))) return t;
+    return null;
+  };
+
+  it('the scanner itself catches count words in both languages (so a clean result means something)', () => {
+    assert.ok(countWord('four bars', 'en') && countWord('اربعة اعمدة', 'ar') && countWord('ثلاث نجمات', 'ar') && countWord('ten', 'en') && countWord('وعشرة', 'ar'));
+    assert.equal(countWord('Bar chart of the categories', 'en'), null);
+    assert.equal(countWord('تمثيل بالأعمدة للفئات', 'ar'), null);
+  });
+  it('a bar chart says what it is, lists the categories, and states the scale — and the scale is the only number', () => {
+    assert.equal(figureAltText(fruit, 'en'), 'Bar chart of the categories: تفاح, موز, برتقال, عنب. The scale goes up in steps of 2');
+    assert.equal(figureAltText(fruit, 'ar'), 'تمثيل بالأعمدة للفئات: تفاح، موز، برتقال، عنب. تدريج الأعمدة ٢');
+    assert.deepEqual(digits(figureAltText(sparse, 'en')), [10]);
+    assert.deepEqual(digits(figureAltText(sparse, 'ar')), [10]);
+    assert.ok(figureAltText(sparse, 'ar').includes('١٠'));
+  });
+  it('a picture graph says what it is, lists the categories, and states the key — and the key is the only number', () => {
+    assert.equal(figureAltText(pets, 'en'), 'Picture graph of the categories: قطط, كلاب, طيور. Each star stands for 2');
+    assert.equal(figureAltText(pets, 'ar'), 'تمثيل بالصور للفئات: قطط، كلاب، طيور. كل نجمة تمثل ٢');
+    assert.equal(figureAltText(two, 'en'), 'Picture graph of the categories: ولد, بنت. Each circle stands for 1');
+    assert.ok(figureAltText(resolveFigure({ ...PICTO_PETS, symbol: 'square' })!, 'ar').includes('مربع'));
+  });
+  it('the giveaway rule: no item value, count or total in any language — only the scale or key — across 300 random figures', () => {
+    for (let seed = 1; seed <= 300; seed++) {
+      for (const f of [randomBar(seed), randomPicto(seed)]) {
+        for (const lang of ['ar', 'en'] as const) {
+          const alt = figureAltText(f, lang);
+          assert.deepEqual(digits(alt), [f.mode === 'bar' ? f.step : f.each], `${lang}: «${alt}» for ${JSON.stringify(f)}`);
+          assert.equal(countWord(alt, lang), null, `${lang}: «${alt}»`);
+          assert.ok(f.items.every(i => alt.includes(i.name)));
+        }
+      }
+    }
+  });
+  it('the alt does not change with the data: two charts with the same categories and scale read the same, whatever the values', () => {
+    const a = resolveFigure({ ...BAR_FRUIT, items: BAR_FRUIT.items.map(i => ({ ...i, value: 2 })) })!;
+    for (const lang of ['ar', 'en'] as const) assert.equal(figureAltText(a, lang), figureAltText(fruit, lang));
+    const b = resolveFigure({ ...PICTO_PETS, items: PICTO_PETS.items.map(i => ({ ...i, n: 1 })) })!;
+    for (const lang of ['ar', 'en'] as const) assert.equal(figureAltText(b, lang), figureAltText(pets, lang));
   });
 });
