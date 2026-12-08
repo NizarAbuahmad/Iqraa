@@ -46,17 +46,39 @@ describe("the number-line format the model is told", () => {
       for (const l of L.lineLabels) assert.ok(text.includes(`"${l}"`), l);
     }
   });
-  it("a changed limit changes the clause (it is generated from the constant at call time)", () => {
-    const limits = L as unknown as { maxLineJumps: number };
-    const before = limits.maxLineJumps;
-    const text = lineFormatEn();
-    try {
-      limits.maxLineJumps = 7;
-      assert.notEqual(lineFormatEn(), text);
-    } finally {
-      limits.maxLineJumps = before;
+  it("every limit the clause prints changes it when changed (it is generated from the constants at call time), in both languages", () => {
+    const limits = L as unknown as Record<string, unknown>;
+    const printed: Record<string, unknown> = {
+      maxLineValue: 1001, maxLineIntervals: 21, maxLinePoints: 4, maxLineJumps: 11,
+      lineSteps: [...L.lineSteps, 500], lineLabels: [...L.lineLabels, "zzz"],
+    };
+    for (const [name, changed] of Object.entries(printed)) {
+      const before = limits[name];
+      const en = lineFormatEn();
+      const ar = lineFormatAr();
+      try {
+        limits[name] = changed;
+        assert.notEqual(lineFormatEn(), en, `${name} in the English clause`);
+        assert.notEqual(lineFormatAr(), ar, `${name} in the Arabic clause`);
+      } finally {
+        limits[name] = before;
+      }
+      assert.equal(lineFormatEn(), en, name);
+      assert.equal(lineFormatAr(), ar, name);
     }
-    assert.equal(lineFormatEn(), text);
+  });
+  it("tells the model the jumps are chained and go one way, and the key is a quantity the drawing produces", () => {
+    assert.match(lineFormatEn(), /chained/);
+    assert.match(lineFormatEn(), /all go (?:in )?one (?:direction|way)/);
+    assert.match(lineFormatAr(), /متتابعة/);
+    assert.match(lineFormatAr(), /في اتجاه واحد/);
+    for (const text of [lineFormatEn(), lineFormatAr()]) assert.ok(text.includes('"none"'));
+    assert.match(lineFormatEn(), /total length of the chain/);
+    assert.doesNotMatch(lineFormatEn(), /starts and ends in all/);
+    assert.match(lineFormatEn(), /question mark \(\?\)/);
+    assert.doesNotMatch(lineFormatEn(), /؟/);
+    assert.match(lineFormatAr(), /طول السلسلة كلها/);
+    assert.doesNotMatch(lineFormatAr(), /من أين تبدأ السلسلة/);
   });
   it("carries the rules that keep the drawing from answering the question", () => {
     const en = lineFormatEn();
@@ -104,17 +126,26 @@ describe("the counters format the model is told", () => {
       for (const s of L.counterShapes) assert.ok(text.includes(`"${s}"`), s);
     }
   });
-  it("a changed limit changes the clause", () => {
-    const limits = L as unknown as { maxGroups: number };
-    const before = limits.maxGroups;
-    const text = countersFormatEn();
-    try {
-      limits.maxGroups = 3;
-      assert.notEqual(countersFormatEn(), text);
-    } finally {
-      limits.maxGroups = before;
+  it("every limit the clause prints changes it when changed, in both languages", () => {
+    const limits = L as unknown as Record<string, unknown>;
+    const printed: Record<string, unknown> = {
+      maxCounterDigit: 8, frameCells: 11, maxGroups: 3, maxGroupN: 19, maxGroupTotal: 21,
+      counterFrames: [...L.counterFrames, 7], counterShapes: [...L.counterShapes, "hexagon"],
+    };
+    for (const [name, changed] of Object.entries(printed)) {
+      const before = limits[name];
+      const en = countersFormatEn();
+      const ar = countersFormatAr();
+      try {
+        limits[name] = changed;
+        assert.notEqual(countersFormatEn(), en, `${name} in the English clause`);
+        assert.notEqual(countersFormatAr(), ar, `${name} in the Arabic clause`);
+      } finally {
+        limits[name] = before;
+      }
+      assert.equal(countersFormatEn(), en, name);
+      assert.equal(countersFormatAr(), ar, name);
     }
-    assert.equal(countersFormatEn(), text);
   });
   it("says the figure prints no number, so the stem must not state the count, and the key must be one the figure determines", () => {
     const en = countersFormatEn();
@@ -283,6 +314,8 @@ describe("sanitize: a number line and counters go through the same gate", () => 
   const JUMP = JSON.parse(LINE_EXAMPLES.find(ex => JSON.parse(ex).jumps && JSON.parse(ex).points?.some((p: { show: string }) => p.show === "unknown"))!);
   const POINT = { kind: "number-line", from: 200, to: 300, step: 10, labels: "ends", points: [{ at: 240, show: "unknown", letter: "?" }] };
   const TENS = { kind: "counters", mode: "base-ten", tens: 3, ones: 4 };
+  /** A valid figure carrying an OWN enumerable "__proto__" key (an object literal's `__proto__:` sets the prototype instead). */
+  const protoKey = (f: object) => Object.defineProperty({ ...f }, "__proto__", { value: { x: 1 }, enumerable: true, configurable: true, writable: true });
   const FRAME = { kind: "counters", mode: "ten-frame", filled: 6 };
   const TAKEN = { kind: "counters", mode: "groups", shape: "circle", groups: [{ n: 15, crossed: 6 }] };
   const kept = (kind: "worksheet" | "quiz", f: unknown, answer: unknown, opts?: { figures?: boolean }) => {
@@ -359,7 +392,7 @@ describe("sanitize: a number line and counters go through the same gate", () => 
   });
   it("hostile payloads are dropped whole", () => {
     const hostile = [
-      { ...TENS, tens: 10 }, { ...TENS, tens: -1 }, { ...TENS, ones: 1.5 }, { ...TENS, note: "34" }, { ...TENS, __proto__: { x: 1 }, mode: "nope" },
+      { ...TENS, tens: 10 }, { ...TENS, tens: -1 }, { ...TENS, ones: 1.5 }, { ...TENS, note: "34" }, protoKey(TENS), { ...TENS, mode: "nope" },
       { ...POINT, from: -10 }, { ...POINT, to: 1e9 }, { ...POINT, step: 3 }, { ...POINT, extra: 1 },
       { kind: "counters", mode: "groups", shape: "circle", groups: [] },
     ];
