@@ -109,7 +109,8 @@ describe("the chart format the model is told", () => {
     assert.match(en, /key line/);
     assert.match(en, /consecutive and increasing/);
     assert.match(en, /"leaves":\[\]/);
-    assert.match(en, /ascending order/);
+    assert.match(en, /smallest to largest \(a digit may repeat\)/);
+    assert.doesNotMatch(en, /ascending/);
     assert.match(en, /10 \* stem \+ leaf/);
     assert.match(en, /Arabic or Latin/);
     const ar = chartFormatAr();
@@ -122,9 +123,24 @@ describe("the chart format the model is told", () => {
     assert.match(ar, /سطر مفتاح/);
     assert.match(ar, /متتالية ومتزايدة/);
     assert.match(ar, /"leaves":\[\]/);
-    assert.match(ar, /ترتيبًا تصاعديًا/);
+    assert.match(ar, /من الأصغر إلى الأكبر، ويجوز تكرار الرقم/);
+    assert.doesNotMatch(ar, /تصاعد/);
     assert.match(ar, /10 \* stem \+ leaf/);
     assert.match(ar, /عربية أو لاتينية/);
+  });
+  it("tells the model a name carries no vowel marks (the gate refuses them and drops the drawing), in both languages", () => {
+    assert.match(chartFormatEn(), /no vowel marks \(harakat\)/);
+    assert.match(chartFormatAr(), /بلا حركات \(تشكيل\)/);
+    assert.equal(chartFormatEn().includes("no vowel marks (harakat)"), true);
+  });
+  it("describes the stem-and-leaf heading as drawn: two words either side of a rule, and no bar character claimed", () => {
+    const en = chartFormatEn();
+    const ar = chartFormatAr();
+    assert.match(en, /under the heading Stem \| Leaf \(two words either side of the rule\)/);
+    assert.doesNotMatch(en, /«الساق/, "an English clause no longer names the Arabic heading");
+    assert.match(en, /with no bar character drawn/);
+    assert.match(ar, /«الساق» و«الورقة» على جانبي الخط الفاصل/);
+    assert.doesNotMatch(ar, /«الساق \| الورقة»/);
   });
   it("one drawing per question as visual, never inside its text, never naming a textbook figure, in both languages", () => {
     const en = chartFormatEn();
@@ -268,6 +284,21 @@ describe("figureKindsFor: the chart kind", () => {
       }
     });
   });
+  it("the English Grade 2 picture-graph titles, and a title with «pie» inside a word, are charts; a real pie chart is not", () => {
+    withFlag("true", () => {
+      for (const t of ["Representing Data with Pictures", "Interpreting Data Represented with Pictures", "Pictographs", "Interpreting Pictographs", "Bar Graphs", "Dot Plots", "Stem-and-Leaf Plots", "Reading a bar graph: a piece of data"]) {
+        assert.deepEqual(figureKindsFor(body("Grade 2", t, { subject: "Mathematics" })), ["chart"], t);
+      }
+      for (const t of ["Pie Charts", "Reading a pie chart", "Pie graph"]) assert.deepEqual(figureKindsFor(body("Grade 6", t, { subject: "Mathematics" })), [], t);
+      assert.deepEqual(figureKindsFor(body("Grade 2", "Telling Stories with Data", { subject: "Mathematics" })), [], "«data» alone names no chart");
+    });
+  });
+  it("«الاعمدة» without the hamza is the bar graph too; the bare word of an unrelated lesson is not", () => {
+    withFlag("true", () => {
+      for (const t of ["تمثيل البيانات بالاعمدة", "تفسير البيانات الممثلة بالاعمدة", "تمثيل البيانات بالأعمدة", "تفسير البيانات الممثلة بالأعمدة"]) assert.deepEqual(figureKindsFor(body("الصف الثالث", t)), ["chart"], t);
+      for (const t of ["الجمع بالأعمدة", "الطرح بالأعمدة", "جمع الأعداد بالأعمدة", "التمثيل بالاعمدة المزدوجة"]) assert.deepEqual(figureKindsFor(body("الصف الثالث", t)), [], t);
+    });
+  });
   it("every Grade 1-7 maths title in the curriculum that names a drawable chart gets chart; the rest of the data titles get none", () => {
     withFlag("true", () => {
       const yes: [string, string][] = [
@@ -405,6 +436,22 @@ describe("sanitize: a chart goes through the same gate and the key check", () =>
     }
     const out: any = sanitizeWorksheetExtras("quiz", { questions: [{ id: "1", type: "short_answer", text: "q", correctAnswer: "99", points: 1, visual: DOT }] }, ON);
     assert.equal(out.questions[0].correctAnswer, "99");
+    assert.equal("visual" in out.questions[0], false);
+  });
+  it("an Arabic-decimal key is read and kept; a tie list «4, 5» is not one number and drops the drawing", () => {
+    for (const kind of ["worksheet", "quiz"] as const) {
+      assert.deepEqual(kept(kind, STEM, "٢٣٫٥", ON), STEM);
+      assert.deepEqual(kept(kind, STEM, "23,5", ON), STEM);
+      assert.equal(kept(kind, STEM, "4, 5", ON), undefined);
+      assert.equal(kept(kind, STEM, "٤، ٥", ON), undefined);
+    }
+  });
+  it("a fraction, a percent, a hex or an exponent key drops the drawing and keeps the question and the key", () => {
+    for (const kind of ["worksheet", "quiz"] as const) {
+      for (const a of ["13/2", "3 1/2", "7%", "0x6", "1e1", "37/2"]) assert.equal(kept(kind, BAR, a, ON), undefined, a);
+    }
+    const out: any = sanitizeWorksheetExtras("quiz", { questions: [{ id: "1", type: "short_answer", text: "q", correctAnswer: "37/2", points: 1, visual: STEM }] }, ON);
+    assert.equal(out.questions[0].correctAnswer, "37/2");
     assert.equal("visual" in out.questions[0], false);
   });
   it("a key in words, or with more than one «=», cannot be judged and keeps the drawing", () => {

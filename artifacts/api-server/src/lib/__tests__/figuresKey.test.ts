@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { generationKeys } from "../generationKey.ts";
+import { figureKindsFor } from "../figurePrompt.ts";
 
 const angles = { subject: "رياضيات", grade: "7", topic: "العلاقات بين الزوايا", language: "arabic" };
 const k = (kind: string, body: Record<string, unknown>) => generationKeys(kind, "gpt-5.4-mini", body);
@@ -121,6 +122,9 @@ describe("the chart drawings follow the same key rule (figures: true iff wantsFi
         assert.notEqual(withFig.strictKey, k(kind, picto).strictKey, kind);
         assert.notEqual(alsoCounters.strictKey, withFig.strictKey, "a different topic is a different key");
       }
+      // what the keys stand for: the picture-graph topic takes the chart alone, and a topic that is both takes both
+      assert.deepEqual(figureKindsFor({ ...picto, figures: true }), ["chart"]);
+      assert.deepEqual(figureKindsFor({ ...picto, topic: "الجمع والتمثيل بالصور", figures: true }), ["counters", "chart"]);
     });
   });
 });
