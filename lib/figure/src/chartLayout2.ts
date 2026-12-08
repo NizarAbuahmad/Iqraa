@@ -13,7 +13,7 @@
  * sector is set beside the pie in a column (right half left-aligned, left half right-aligned), joined to its sector's edge by a
  * short leader, and the column's labels are spread so none overlaps.
  */
-import { BAR_TOP, bestFit, cnt, columnPath, DEFAULT_BOX, empty, f1, looseStep, midLine, nameOf, records, scaleFrame, textW, type Attempt } from './chartFrame.ts';
+import { BAR_TOP, bestFit, cnt, columnPath, DEFAULT_BOX, empty, f1, looseStep, midLine, nameOf, records, scaleFrame, strip, textW, type Attempt } from './chartFrame.ts';
 import { mathText, rangeText, type Drawing, type Prim } from './drawing.ts';
 import type { Box } from './geometry.ts';
 import type { ChartFigure } from './types.ts';
@@ -118,6 +118,11 @@ const PIE_COL_GAP = 14;
 const PIE_MAX_R = 110;
 const PIE_MIN_R = 36;
 const PIE_STUB = 5;
+/** A name of Arabic letters is measured wider than `textW` says: «مشمش» is 42.7 px at size 12 in a real font, against 31 by the model.
+ *  The pie sets its names against the box's edge, with no scale or axis beside them to take the difference, so it
+ *  allows up to 12 px more for a name (a longer name's letters are narrower on average, and a bigger allowance would shrink the circle). */
+const ARABIC_LETTER = /[\u0621-\u064A]/;
+const labelW = (s: string, size: number) => textW(s, size) + (ARABIC_LETTER.test(s) ? Math.min(12, 0.3 * size * strip(s).length) : 0);
 /** The radii (as a share of R) at which a label is tried inside its sector, in turn. */
 const INSIDE_AT = [0.62, 0.7, 0.54, 0.78, 0.46] as const;
 
@@ -141,7 +146,7 @@ function pieAttempt(f: PieChart, box: Box, lang: 'ar' | 'en', size: number): Att
   const capRoom = caption ? lineH + 8 : 0;
 
   // The circle: as big as the two label columns and the caption leave room for.
-  const maxW = Math.max(...names.map(s => textW(s, size)), ...shares.map(s => textW(s, size)));
+  const maxW = Math.max(...names.map(s => labelW(s, size)), ...shares.map(s => labelW(s, size)));
   const R = Math.max(1, Math.min(box.w / 2 - PIE_COL_GAP - maxW - 5, (box.h - capRoom - 2 * PIE_MARGIN) / 2, PIE_MAX_R));
   const cx = box.w / 2;
   const cy = (box.h - capRoom) / 2;
@@ -197,7 +202,7 @@ function pieAttempt(f: PieChart, box: Box, lang: 'ar' | 'en', size: number): Att
     }
     const lines = c ? [{ s: names[i]!, unknown: false }] : [{ s: names[i]!, unknown: false }, { s: shares[i]!, unknown: i === unknown }];
     const mid = spans[i]!.from + spans[i]!.span / 2;
-    stacks.push({ i, side: Math.sin(rad(mid)) >= 0 ? 1 : -1, mid, lines, w: Math.max(...lines.map(l => textW(l.s, size))), h: lines.length * pitch - 1, top: 0 });
+    stacks.push({ i, side: Math.sin(rad(mid)) >= 0 ? 1 : -1, mid, lines, w: Math.max(...lines.map(l => labelW(l.s, size))), h: lines.length * pitch - 1, top: 0 });
   });
 
   // The outside labels, a column a side, each as near its sector's height as the others allow.

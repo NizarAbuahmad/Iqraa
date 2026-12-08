@@ -1159,6 +1159,20 @@ describe('layoutPie', () => {
       }
     }
   });
+  it('a name of wide Arabic letters stays inside the box: «مشمش» measured 42.7 px at size 12 in a real font (0.89 em a letter), where the plain width model says 31', () => {
+    const wide = fig<Pie>({ kind: 'chart', mode: 'pie', unit: 'percent', items: [{ name: 'مشمش', value: 33 }, { name: 'تفاح', value: 16 }, { name: 'رمان', value: 51 }], total: 664 });
+    for (const lang of ['ar', 'en'] as const) {
+      for (const box of [{ w: 260, h: 240 }, { w: 286, h: 240 }, { w: 262, h: 238 }, { w: 320, h: 238 }]) {
+        const d = layoutPie(wide, box, lang);
+        for (const t of texts(d)) {
+          if (t.anchor === 'middle' || !/[؀-ۿ]/.test(t.s) || strip(t.s).includes(':')) continue;
+          const realW = 0.89 * (t.size ?? 14) * strip(t.s).length;
+          const [lo, hi] = t.anchor === 'start' ? [t.at.x, t.at.x + realW] : [t.at.x - realW, t.at.x];
+          assert.ok(lo >= 0 && hi <= box.w, `${lang} ${box.w}: «${strip(t.s)}» spans ${lo.toFixed(1)}–${hi.toFixed(1)} of ${box.w}`);
+        }
+      }
+    }
+  });
   it('the sectors are not mirrored in Arabic: the same geometry in both languages', () => {
     for (const [, f] of CASES) {
       assert.deepEqual(sectorsOf(layoutPie(f, { w: 300, h: 238 }, 'ar')), sectorsOf(layoutPie(f, { w: 300, h: 238 }, 'en')));
