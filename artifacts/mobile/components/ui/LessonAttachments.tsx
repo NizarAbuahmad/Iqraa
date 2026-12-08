@@ -131,7 +131,7 @@ export function LessonAttachments({ lessonId, onChange }: Props) {
               )}
               <Text
                 numberOfLines={1}
-                style={{ flex: 1, color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 23, textAlign: isRTL ? 'right' : 'left' }}
+                style={{ flex: 1, color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 23, textAlign: isRTL ? 'right' : 'left' }}
               >
                 {m.caption || m.mimeType}
               </Text>

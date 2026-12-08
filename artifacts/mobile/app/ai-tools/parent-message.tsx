@@ -7,6 +7,7 @@
  * tone or kind is what makes it obvious the tool is arranging *your* facts
  * rather than writing its own.
  */
+import { TYPE } from '@/constants/theme';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -754,13 +755,13 @@ export default function ParentMessageScreen() {
                 scrollEnabled={false}
                 onContentSizeChange={e => setLetterHeight(Math.max(120, e.nativeEvent.contentSize.height))}
                 style={{
-                  color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 28,
+                  color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 28,
                   textAlign: isRTL ? 'right' : 'left', textAlignVertical: 'top', height: letterHeight, padding: 0,
                   outlineStyle: 'none' as never,
                 }}
               />
             ) : (
-              <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, textAlign: 'center', paddingVertical: 20 }}>
+              <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: 'center', paddingVertical: 20 }}>
                 {t('parentMsgNeedsName')}
               </Text>
             )}

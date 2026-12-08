@@ -10,6 +10,36 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Iqrra design handoff, steps 1+2: Plex typeface, body 16/18, pill `Button`, hairline cards — 2026-12-08
+
+**What:** the first change of the handoff a user can see (spec `docs/superpowers/specs/2026-12-08-iqrra-font-and-shape-design.md`).
+- **IBM Plex Sans Arabic** (400/500/600/700, `@expo-google-fonts/ibm-plex-sans-arabic` 0.4.2) replaces Almarai and
+  Readex Pro on screen. `app/_layout.tsx` registers the Plex weights under the four **legacy keys**
+  (`Almarai_400Regular`, `ReadexPro_500Medium|600SemiBold|700Bold`) that ~2,650 `fontFamily` literals use, so no call
+  site moved; `fontFamilies.test.ts` still guards that every literal names a loaded font.
+- `TYPE.body` 15 → 16, `TYPE.bodyLg` 17 → 18, **and every `fontSize: 15|17` literal in `app/` and `components/` (454 sites,
+  133 files, by script) now reads `TYPE.body` / `TYPE.bodyLg`**, so body text really is 16 everywhere. Twelve `lineHeight`s that
+  were tuned for 15–17 were raised (21 → 24; `DockedAction` 24 → 26) to keep `typeFloor`'s 1.4× rule; the `designScale`
+  font ceiling dropped 191 → 99. `app/dev/` and the export code (`services/`, pptx sizes in pt) were not touched.
+- `Button` is a pill (`RADIUS.pill`).
+- `useSurface()` / `Surface`: no shadow; card colour at radius 16 with a 1px `colors.border` hairline in light and dark
+  alike. `level="raised"` (the What's New dialog, the tour card) keeps its shadow.
+- «ما الجديد» entry `iqrra-new-look`, all three roles, no route.
+
+**Verified:** `pnpm run typecheck`; the mobile suite; `build:web` and `check-web-bundle-size` (fonts are assets, not in the
+entry bundle); before/after screenshots of Today, Tools, the quiz tool, classes, class detail, exam detail and results,
+phone + desktop, light + dark (`e2e/screens.mjs`), no clipping seen.
+
+**Not verified / known limits:**
+- Plex on a low-end Android device (fallback if it misrenders: Noto Sans Arabic). Check on a `preview` device before any
+  `production` OTA. No native module is added, so no `app.json` `version` bump.
+- Fixed-height rows were only checked on the seven screens photographed; a screen not photographed could clip at 16 px.
+- About 40 screen-local button styles (`enterAnswersBtn`, the Today «ابدأ الحصة الآن» button…) keep their own radius 8–12,
+  so not every button is a pill yet.
+- Exports (HTML/PPTX/board image) still use Almarai/Readex by design; the Quran font is untouched.
+- `@expo-google-fonts/almarai` and `readex-pro` stay in `package.json` (now unused by the app) until a cleanup.
+- Handoff steps 3 (section tints) and 4 (navigation) are not started.
+
 ## «أكاديمية إقرأ»: two new lessons, and the activity lesson names the new formats — 2026-12-08
 
 **What:** three things merged after the Academy (#1583) that its lessons did not teach.

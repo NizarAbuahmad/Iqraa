@@ -33,7 +33,7 @@ export function LessonLabItems({ lessonId, isAr, picks, onChange }: Props) {
     <View style={[styles.box, { borderColor: colors.border, backgroundColor: colors.card }]}>
       <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8 }}>
         <Ionicons name="flask-outline" size={20} color={colors.primary} />
-        <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15, flex: 1, textAlign: align }}>
+        <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body, flex: 1, textAlign: align }}>
           {t('slidesFromLab')}
         </Text>
       </View>

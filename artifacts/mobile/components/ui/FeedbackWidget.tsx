@@ -173,9 +173,9 @@ const styles = StyleSheet.create({
   row: { alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   prompt: { fontSize: 14, flex: 1 },
   thumb: { width: 34, height: 34, borderRadius: 10, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
-  input: { borderWidth: 1, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15, minHeight: 44 },
+  input: { borderWidth: 1, paddingHorizontal: 12, paddingVertical: 10, fontSize: TYPE.body, minHeight: 44 },
   submitBtn: { alignSelf: 'flex-start', paddingHorizontal: 18, paddingVertical: 9 },
   submitText: { color: '#fff', fontSize: TYPE.caption },
-  thanks: { fontSize: 15, lineHeight: 24 },
-  failed: { fontSize: 15, lineHeight: 21 },
+  thanks: { fontSize: TYPE.body, lineHeight: 24 },
+  failed: { fontSize: TYPE.body, lineHeight: 24 },
 });

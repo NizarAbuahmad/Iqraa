@@ -94,7 +94,7 @@ function ToolCard({
         <ConceptIcon icon={tool.icon} glyph={tool.glyph} size={32} color={readableOn(tool.color, colors.card, 3)} />
       </View>
       <View style={[styles.gridTitleRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-        <Text style={[styles.cardTitle, { color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15, textAlign: 'center' }]}>
+        <Text style={[styles.cardTitle, { color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body, textAlign: 'center' }]}>
           {t((tool.tabTitleKey ?? tool.titleKey) as any)}
         </Text>
         {badgeKey && (
@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 28, marginBottom: 8 },
   aiBadge: { alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 5, marginBottom: 10 },
   aiBadgeText: { fontSize: TYPE.dense },
-  subtitle: { fontSize: 15, lineHeight: 23 },
+  subtitle: { fontSize: TYPE.body, lineHeight: 23 },
   section: { paddingTop: 8 },
   sectionTitle: {
     fontSize: TYPE.caption,
@@ -223,7 +223,7 @@ const styles = StyleSheet.create({
   gridCardPhone: { flexBasis: '46%', minWidth: 0, padding: SPACE.lg },
   gridIconWrap: { width: 64, height: 64, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
   gridTitleRow: { alignItems: 'center', justifyContent: 'center', gap: 8, flexWrap: 'wrap' },
-  cardTitle: { fontSize: 15 },
+  cardTitle: { fontSize: TYPE.body },
   badge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 },
   badgeText: { fontSize: TYPE.dense },
   cardDesc: { fontSize: TYPE.caption, lineHeight: 20 },

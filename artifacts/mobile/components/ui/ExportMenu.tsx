@@ -307,8 +307,8 @@ const styles = StyleSheet.create({
     width: 44, height: 44, borderRadius: 12,
     alignItems: 'center', justifyContent: 'center', flexShrink: 0,
   },
-  rowLabel: { fontSize: 15 },
+  rowLabel: { fontSize: TYPE.body },
   rowSub: { fontSize: TYPE.caption, lineHeight: 21 },
   cancelBtn: { marginTop: 12, padding: 14, alignItems: 'center' },
-  cancelText: { fontSize: 15 },
+  cancelText: { fontSize: TYPE.body },
 });

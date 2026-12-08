@@ -9,6 +9,7 @@
  * deep (class, then name); this needs a flat, checkbox-multi-select list of
  * *contacts* (parents and students both), so the two share no useful shape.
  */
+import { TYPE } from '@/constants/theme';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { KeyboardSafeView } from '@/components/ui/KeyboardSafeView';
@@ -377,13 +378,13 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
   sheet: { maxHeight: '75%', borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingTop: 16, gap: 12 },
   head: { alignItems: 'center', paddingHorizontal: 16 },
-  title: { fontSize: 17 },
-  hint: { fontSize: 15, lineHeight: 24, paddingVertical: 28, paddingHorizontal: 16 },
+  title: { fontSize: TYPE.bodyLg },
+  hint: { fontSize: TYPE.body, lineHeight: 24, paddingVertical: 28, paddingHorizontal: 16 },
   emptyTitle: { fontSize: 14 },
   searchWrap: { alignItems: 'center', gap: 8, marginHorizontal: 16, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 10, borderWidth: 1 },
   // No explicit height: the row sizes to the input, and a fixed one clips
   // Cairo's Arabic descenders.
-  searchInput: { flex: 1, fontFamily: 'Almarai_400Regular', fontSize: 15, padding: 0 },
+  searchInput: { flex: 1, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, padding: 0 },
   selectAllRow: { alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 4 },
   classHint: { fontSize: 11, lineHeight: 16 },
   chipRow: { gap: 6, paddingHorizontal: 16 },

@@ -13,6 +13,7 @@
  *     rearranges the room before the first slide; changing it mid-game would
  *     invalidate a ledger that is already half-written.
  */
+import { TYPE } from '@/constants/theme';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -338,7 +339,7 @@ export default function ClassGameScreen() {
               <View style={[styles.stepNum, { backgroundColor: ACCENT_FILL }]}>
                 <Text style={{ color: '#fff', fontFamily: 'ReadexPro_700Bold', fontSize: 10 }}>{i + 1}</Text>
               </View>
-              <Text style={{ flex: 1, color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 23, textAlign: isRTL ? 'right' : 'left' }}>
+              <Text style={{ flex: 1, color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 23, textAlign: isRTL ? 'right' : 'left' }}>
                 {line}
               </Text>
             </View>
@@ -445,7 +446,7 @@ export default function ClassGameScreen() {
           />
 
           {error ? (
-            <Text style={{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, marginBottom: 8, textAlign: isRTL ? 'right' : 'left' }}>
+            <Text style={{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, marginBottom: 8, textAlign: isRTL ? 'right' : 'left' }}>
               {error}
             </Text>
           ) : null}
@@ -465,7 +466,7 @@ export default function ClassGameScreen() {
         </View>
 
         {cancelled && !loading && !deck && (
-          <Text style={{ marginHorizontal: 20, color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, textAlign: isRTL ? 'right' : 'left' }}>
+          <Text style={{ marginHorizontal: 20, color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: isRTL ? 'right' : 'left' }}>
             {t('genCancelled')}
           </Text>
         )}
@@ -473,7 +474,7 @@ export default function ClassGameScreen() {
         {loading && (
           <View style={[styles.loadingBox, { backgroundColor: colors.card, borderColor: colors.border, borderRadius: colors.radius, flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
             <ActivityIndicator color={ACCENT} />
-            <Text style={{ flex: 1, color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, textAlign: isRTL ? 'right' : 'left' }}>
+            <Text style={{ flex: 1, color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: isRTL ? 'right' : 'left' }}>
               {t('gameBuilding')}
             </Text>
             <Pressable onPress={cancelGenerate} hitSlop={8}>
@@ -525,7 +526,7 @@ export default function ClassGameScreen() {
                       flex: 1,
                       color: colors.foreground,
                       fontFamily: 'Almarai_400Regular',
-                      fontSize: 15,
+                      fontSize: TYPE.body,
                       lineHeight: 23,
                       textAlign: isAr ? 'right' : 'left',
                       writingDirection: isAr ? 'rtl' : 'ltr',
@@ -578,7 +579,7 @@ const styles = StyleSheet.create({
   teamChip: { alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 16, borderWidth: 1 },
   loadingBox: { alignItems: 'center', gap: 12, padding: 20, borderWidth: 1, marginHorizontal: 20, marginBottom: 16 },
   readyCard: { borderWidth: 1.5, padding: 16, marginBottom: 12 },
-  readyTitle: { fontSize: 17, marginBottom: 12 },
+  readyTitle: { fontSize: TYPE.bodyLg, marginBottom: 12 },
   statsRow: { borderTopWidth: 1, paddingTop: 12, gap: 16 },
   materialsCard: { borderWidth: 1, padding: 14, marginBottom: 12 },
   sectionLabel: { fontSize: 12, textTransform: 'uppercase', marginBottom: 4 },
