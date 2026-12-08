@@ -49,7 +49,7 @@ export function FigureView({ figure, lang }: { figure: Figure; lang: 'ar' | 'en'
   const inBox = (p: { x: number; y: number }) => ({ x: Math.min(Math.max(p.x, 2), W - 12), y: Math.min(Math.max(p.y, 13), H - 4) });
 
   const origin = layout ? toPx(layout.viewport, 0, 0) : null;
-  const axisName = { fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.micro, fill: colors.foreground };
+  const axisName = { fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.dense, fill: colors.foreground };
   // The axis names must not sit on a tick number. «س» is above the x axis (the numbers are below it) and ends
   // inside the box whatever the glyph's width. «ص» goes left of the y axis (its numbers are on the right); only
   // when the axis is at the left edge does it take the right side, and then only if no tick number is there.

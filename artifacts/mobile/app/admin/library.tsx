@@ -27,7 +27,7 @@ import {
   MAX_LIBRARY_FILE_BYTES,
   addLibraryLink,
   deleteLibraryItem,
-  listLibrary,
+  listLibraryChecked,
   updateLibraryItem,
   uploadLibraryFile,
   type LibraryCategory,
@@ -35,6 +35,11 @@ import {
 } from '@/services/libraryApi';
 import type { TranslationKey } from '@/services/i18n';
 import { getSubjectsForGrade, getVisibleGrades } from '@workspace/curriculum';
+import { allPremade } from '@workspace/curriculum/premade';
+import { usePremadeReady, premadeOrEmpty } from '@/services/usePremadeReady';
+import { buildResourceCatalog } from '@/services/resourceCatalog';
+import { gradeCoverage, libraryCoverage } from '@/services/libraryCoverage';
+import { SPACE, TYPE, RADIUS } from '@/constants/theme';
 import { palette } from '@/constants/colors';
 import { BackButton } from '@/components/ui/BackButton';
 
@@ -121,12 +126,41 @@ export default function LibraryAdminScreen() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [existing, setExisting] = useState<LibraryItem[]>([]);
+  /** The last load failed — the coverage list must not then call every lesson empty. */
+  const [loadFailed, setLoadFailed] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
 
   const reload = useCallback(() => {
-    void listLibrary(gradeId).then(setExisting);
+    void listLibraryChecked(gradeId).then(rows => {
+      setExisting(rows ?? []);
+      setLoadFailed(rows === null);
+    });
   }, [gradeId]);
   useEffect(reload, [reload]);
+
+  // What a teacher's «من المكتبة لهذا الدرس» would find for each lesson of the
+  // picked subject: the same catalog (a file with no URL is a dead row and
+  // counts for nothing), the ready-made sheets included, joined by lesson id.
+  const subjectLessons = useMemo(() => lessonsOf(subjectId, gradeId), [subjectId, gradeId]);
+  const premadeReady = usePremadeReady();
+  const catalog = useMemo(
+    () =>
+      buildResourceCatalog({
+        uploaded: existing,
+        premade: premadeOrEmpty(premadeReady, allPremade).filter(sheet => sheet.gradeId === gradeId),
+        qr: [],
+      }),
+    [existing, gradeId, premadeReady],
+  );
+  const coverage = useMemo(
+    () => libraryCoverage(subjectLessons, catalog, subjectId),
+    [catalog, subjectId, subjectLessons],
+  );
+  // The whole grade at a glance: every subject, worst first.
+  const gradeRows = useMemo(
+    () => gradeCoverage(subjects.map(s => ({ subjectId: s.id, lessons: lessonsOf(s.id, gradeId) })), catalog),
+    [catalog, subjects, gradeId],
+  );
 
   // A lesson belongs to one subject; a subject list belongs to one grade. Reset
   // in the pickers' handlers, not in an effect on the ids: an effect also fired
@@ -150,6 +184,13 @@ export default function LibraryAdminScreen() {
       </View>
     );
   }
+
+  /** File the next upload under a lesson the coverage list says has nothing. */
+  const fileUnder = (lessonId: string) => {
+    setScope('lesson');
+    setLessonIdx(Math.max(0, lessons.findIndex(l => l.id === lessonId)));
+    setMessage(null);
+  };
 
   const startEdit = (item: LibraryItem) => {
     setEditing(item);
@@ -317,6 +358,75 @@ export default function LibraryAdminScreen() {
             isRTL={isRTL}
             accent={ACCENT}
           />
+          {subjectLessons.length > 0 ? (
+            <View style={[styles.coverage, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <Text style={[styles.coverageTitle, { color: colors.foreground, textAlign: align }]}>
+                {loadFailed
+                  ? t('libraryCoverageFailed')
+                  : coverage.empty.length === 0
+                    ? t('libraryCoverageAllCovered', subjectLessons.length)
+                    : t('libraryCoverageEmpty', coverage.empty.length, subjectLessons.length)}
+              </Text>
+              {!loadFailed && coverage.empty.length > 0 ? (
+                <>
+                  <Text style={[styles.hint, { color: colors.mutedForeground, textAlign: align }]}>
+                    {t('libraryCoverageHint')}
+                    {coverage.subjectWide > 0 ? ` ${t('libraryCoverageSubjectWide', coverage.subjectWide)}` : ''}
+                  </Text>
+                  <View style={[styles.coverageChips, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+                    {coverage.empty.map(lesson => (
+                      <Pressable
+                        key={lesson.id}
+                        onPress={() => fileUnder(lesson.id)}
+                        accessibilityRole="button"
+                        accessibilityLabel={t('libraryCoverageFileUnder', lesson.titleAr)}
+                        style={({ pressed }) => [
+                          styles.coverageChip,
+                          { borderColor: colors.border, backgroundColor: colors.muted, opacity: pressed ? 0.7 : 1 },
+                        ]}
+                      >
+                        <Text style={[styles.coverageChipText, { color: colors.foreground }]}>{lesson.titleAr}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                </>
+              ) : null}
+            </View>
+          ) : null}
+          {!loadFailed && gradeRows.length > 1 ? (
+            <View style={[styles.coverage, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <Text style={[styles.coverageTitle, { color: colors.foreground, textAlign: align }]}>
+                {t('libraryCoverageGradeTitle')}
+              </Text>
+              {gradeRows.map(row => {
+                const subject = subjects.find(s => s.id === row.subjectId);
+                const name = subject ? (lang === 'ar' ? subject.nameAr : subject.name) : row.subjectId;
+                const selected = row.subjectId === subjectId;
+                return (
+                  <Pressable
+                    key={row.subjectId}
+                    onPress={() => pickSubject(Math.max(0, subjects.findIndex(s => s.id === row.subjectId)))}
+                    accessibilityRole="button"
+                    aria-selected={selected}
+                    style={({ pressed }) => [
+                      styles.gradeRow,
+                      {
+                        flexDirection: isRTL ? 'row-reverse' : 'row',
+                        borderColor: selected ? ACCENT : colors.controlBorder,
+                        backgroundColor: colors.muted,
+                        opacity: pressed ? 0.7 : 1,
+                      },
+                    ]}
+                  >
+                    <Text style={[styles.coverageChipText, { color: colors.foreground, flex: 1, textAlign: align }]}>{name}</Text>
+                    <Text style={[styles.coverageTitle, { color: row.empty === 0 ? colors.mutedForeground : colors.foreground }]}>
+                      {row.empty === 0 ? t('libraryCoverageRowDone', row.total) : t('libraryCoverageRow', row.empty, row.total)}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ) : null}
         </>
       )}
       <Text style={label}>{t('libraryAdminScope')}</Text>
@@ -442,7 +552,7 @@ export default function LibraryAdminScreen() {
             style={[styles.saveBtn, { flex: 1, margin: 0, backgroundColor: palette.hero, borderRadius: colors.radius, opacity: busy ? 0.7 : 1 }]}
           >
             {busy ? <ActivityIndicator color="#fff" /> : null}
-            <Text style={{ color: '#fff', fontFamily: 'ReadexPro_700Bold', fontSize: 15 }}>
+            <Text style={{ color: '#fff', fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.body }}>
               {busy ? t('libraryAdminSaving') : t('libraryAdminEditSave')}
             </Text>
           </Pressable>
@@ -450,7 +560,7 @@ export default function LibraryAdminScreen() {
             onPress={cancelEdit}
             style={[styles.saveBtn, { margin: 0, paddingHorizontal: 20, backgroundColor: colors.muted, borderRadius: colors.radius }]}
           >
-            <Text style={{ color: colors.mutedForeground, fontFamily: 'ReadexPro_700Bold', fontSize: 15 }}>{t('cancel')}</Text>
+            <Text style={{ color: colors.mutedForeground, fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.body }}>{t('cancel')}</Text>
           </Pressable>
         </View>
       ) : (
@@ -460,7 +570,7 @@ export default function LibraryAdminScreen() {
           style={[styles.saveBtn, { backgroundColor: palette.hero, borderRadius: colors.radius, opacity: busy ? 0.7 : 1 }]}
         >
           {busy ? <ActivityIndicator color="#fff" /> : null}
-          <Text style={{ color: '#fff', fontFamily: 'ReadexPro_700Bold', fontSize: 15 }}>
+          <Text style={{ color: '#fff', fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.body }}>
             {busy ? t('libraryAdminSaving') : t('libraryAdminSave')}
           </Text>
         </Pressable>
@@ -497,13 +607,19 @@ const styles = StyleSheet.create({
   header: { alignItems: 'center', gap: 12, marginBottom: 18 },
   title: { flex: 1, fontSize: 20, fontFamily: 'ReadexPro_700Bold' },
   label: { fontSize: 14, fontFamily: 'ReadexPro_500Medium', marginBottom: 6, marginTop: 6 },
-  input: { borderWidth: 1, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15, fontFamily: 'Almarai_400Regular', marginBottom: 8 },
+  input: { borderWidth: 1, paddingHorizontal: 12, paddingVertical: 10, fontSize: TYPE.body, fontFamily: 'Almarai_400Regular', marginBottom: 8 },
   thumbPreview: { width: 120, height: 90, borderWidth: 1, marginBottom: 8 },
   chips: { flexWrap: 'wrap', gap: 8, marginBottom: 10 },
   chip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20 },
   pickBtn: { alignItems: 'center', gap: 10, borderWidth: 1.5, borderStyle: 'dashed', padding: 16 },
   hint: { fontSize: 12, lineHeight: 18, fontFamily: 'Almarai_400Regular' },
   saveBtn: { flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', paddingVertical: 14, marginTop: 16, marginBottom: 28 },
-  sectionTitle: { fontSize: 15, fontFamily: 'ReadexPro_700Bold', marginBottom: 10 },
+  sectionTitle: { fontSize: TYPE.body, fontFamily: 'ReadexPro_700Bold', marginBottom: 10 },
   row: { alignItems: 'center', gap: 10, borderWidth: 1, padding: 12, marginBottom: 8 },
+  coverage: { borderWidth: 1, borderRadius: RADIUS.md, padding: SPACE.md, gap: SPACE.sm, marginTop: SPACE.sm, marginBottom: SPACE.sm },
+  coverageTitle: { fontSize: TYPE.label, fontFamily: 'ReadexPro_600SemiBold' },
+  gradeRow: { alignItems: 'center', gap: SPACE.md, borderWidth: 1, borderRadius: RADIUS.md, paddingHorizontal: SPACE.md, minHeight: 44 },
+  coverageChips: { flexWrap: 'wrap', gap: SPACE.sm },
+  coverageChip: { borderWidth: 1, borderRadius: RADIUS.md, paddingHorizontal: SPACE.md, paddingVertical: SPACE.sm, minHeight: 44, justifyContent: 'center' },
+  coverageChipText: { fontSize: TYPE.label, fontFamily: 'Almarai_400Regular' },
 });

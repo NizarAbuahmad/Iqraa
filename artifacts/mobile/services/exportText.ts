@@ -183,7 +183,7 @@ ${block.heading} (${isAr ? arCountPhrase(pts, 'علامة', 'علامتان', '�
 
 // ─── Evaluation result formatter ───────────────────────────────────────────────
 
-const LEVEL_LABEL: Record<LevelKey, { ar: string; en: string }> = {
+export const LEVEL_LABEL: Record<LevelKey, { ar: string; en: string }> = {
   beginner: { ar: 'مبتدئ', en: 'Beginner' },
   developing: { ar: 'نامٍ', en: 'Developing' },
   proficient: { ar: 'متمكّن', en: 'Proficient' },

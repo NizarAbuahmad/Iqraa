@@ -58,6 +58,10 @@ import { readableOn, textOn, selectedRow } from '@/services/readableColor';
 import { generationPhase } from '@/services/generationPhase';
 import { lessonPlanSections, previewRows, summaryLine, type LessonPlanSection } from '@/services/generatorSummary';
 import { SegmentedControl } from '@/components/generator/SegmentedControl';
+import { ChipGroup } from '@/components/generator/ChipGroup';
+import { choiceChips, choiceValue, tapChip } from '@/services/lessonStyleChoice';
+import { StyleSequenceNote } from '@/components/generator/StyleSequenceNote';
+import { isLessonBlendId, type LessonBlendId, type LessonStyleId } from '@workspace/lesson-style';
 import { LessonCard } from '@/components/generator/LessonCard';
 import { DockedAction, DOCKED_BAR_HEIGHT } from '@/components/generator/DockedAction';
 import { toastLift } from '@/services/dockedBar';
@@ -111,7 +115,7 @@ export default function LessonPlanScreen() {
   const { user } = useAuth();
   const params = useLocalSearchParams<{
     topic?: string; savedId?: string;
-    gradeIdx?: string; subjectIdx?: string; durationIdx?: string; styleIdx?: string; objectives?: string;
+    gradeIdx?: string; subjectIdx?: string; durationIdx?: string; styleIdx?: string; styleBlend?: string; objectives?: string;
     adaptations?: string;
     priorTopicsNotes?: string;
    includePriorReview?: string;
@@ -187,6 +191,16 @@ export default function LessonPlanScreen() {
   const [includePriorReview, setIncludePriorReview] = useState(params.includePriorReview === '1');
   const [durationIdx, setDurationIdx] = useState(readIndexParam(params.durationIdx, DURATION_VALUES.length, 1));
   const [styleIdx, setStyleIdx] = useState(readIndexParam(params.styleIdx, STYLE_IDS.length, 0));
+  // Two styles ticked: the blend. `styleIdx` above stays the first chip, so an old URL opens as it always did.
+  const [blend, setBlend] = useState<LessonBlendId | null>(isLessonBlendId(params.styleBlend) ? params.styleBlend : null);
+  const styleChoice = { styleIdx, blend };
+  const styleChips = choiceChips(styleChoice);
+  const onTapStyle = (id: LessonStyleId) => {
+    const next = tapChip(styleChoice, id);
+    setStyleIdx(next.styleIdx);
+    setBlend(next.blend);
+  };
+  const styleSummary = styleChips.map(id => styleLabels[STYLE_IDS.indexOf(id)]!).join(' + ');
   const [loading, setLoading] = useState(false);
   // Counts presses of generate. The scrolls to the status and to the topic field depend on it as well as
   // on the phase: a refusal returns before `setError('')`, so pressing again with the same refusal leaves
@@ -366,7 +380,7 @@ export default function LessonPlanScreen() {
       topic,
       lang,
       durationMinutes: DURATION_VALUES[durationIdx],
-      teachingStyle: STYLE_IDS[styleIdx],
+      teachingStyle: choiceValue(styleChoice),
       objectives, adaptations, priorTopicsNotes, includePriorReview, priorReadiness,
       regenerate: opts?.regenerate === true,
       previous,
@@ -438,6 +452,7 @@ export default function LessonPlanScreen() {
     const formState = {
       gradeIdx: scope.gradeIdx, subjectIdx: scope.subjectIdx, topic: scope.topic,
       durationIdx, styleIdx, objectives, adaptations,
+      styleBlend: blend ?? '',
       // A revision has no prior review: its field is hidden and was never sent, so
       // text typed before the switch to a wide scope is not saved with the plan.
       priorTopicsNotes: wideFrozen ? '' : priorTopicsNotes,
@@ -557,7 +572,7 @@ export default function LessonPlanScreen() {
         stages: stagesFromLessonPlan(result, {
           teacherFromPhases: editedFields.size > 0,
           lang: outLang === 'ar' ? 'ar' : 'en',
-          style: STYLE_IDS[styleIdx],
+          style: choiceValue(styleChoice),
           topic: (outLang === 'ar' ? lesson?.titleAr : lesson?.titleEn) ?? scope.topic,
         }),
       };
@@ -596,7 +611,7 @@ export default function LessonPlanScreen() {
   // The prior-review section is in the plan only when the teacher asked for one, and never on a wide scope.
   const withPriorReview = !wideScope.isWide && ((includePriorReview && priorReviewAvailable) || priorTopicsNotes.trim().length > 0);
   const planSections = lessonPlanSections(withPriorReview);
-  const summary = summaryLine({ minutes: DURATION_VALUES[durationIdx], sections: planSections.length, level: styleLabels[styleIdx] }, uiLang);
+  const summary = summaryLine({ minutes: DURATION_VALUES[durationIdx], sections: planSections.length, level: styleSummary }, uiLang);
   const preview = previewRows(planSections, planSections.length, planSections.length);
   // The section titles are the plan's own headings, so they are in the language the plan will be written
   // in (the picked subject's, `lang`), not the interface's: an English plan is headed in English.
@@ -698,13 +713,22 @@ export default function LessonPlanScreen() {
         */}
         {error && !topic.trim() ? (
           <View ref={topicErrorRef} collapsable={false}>
-            <Text style={[{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, textAlign: isRTL ? 'right' : 'left' }]}>{error}</Text>
+            <Text style={[{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: isRTL ? 'right' : 'left' }]}>{error}</Text>
           </View>
         ) : null}
       </LessonCard>
 
       <SegmentedControl label={t('durationLabel')} options={durationLabels} index={durationIdx} onChange={setDurationIdx} accent={ACCENT} />
-      <SegmentedControl label={t('teachingStyleLabel')} options={styleLabels} index={styleIdx} onChange={setStyleIdx} accent={ACCENT} />
+      {/* Three labels, and up to two ticked: a multi-select. A pair that does not hold together as one lesson replaces the selection (`tapChip`). */}
+      <ChipGroup
+        label={t('teachingStyleLabel')}
+        options={STYLE_IDS.map((id, i) => ({ id, label: styleLabels[i]! }))}
+        selected={new Set<LessonStyleId>(styleChips)}
+        min={1}
+        onToggle={onTapStyle}
+        accent={ACCENT}
+      />
+      <StyleSequenceNote choice={styleChoice} labels={styleLabels} />
 
       {/* The three optional boxes fold away: nine fields stood between a
           teacher and the button, and most plans need none of these. Any box
@@ -860,7 +884,7 @@ export default function LessonPlanScreen() {
         subtitle={`${topic.trim() || t('selectLesson')} · ${gradeNames[gradeIdx]}`}
         rows={preview.rows.map(r => ({ n: r.n, tag: r.type ? previewT(SECTION_LABEL_KEY[r.type]) : null }))}
         more=""
-        footer={[durationLabels[durationIdx]!, styleLabels[styleIdx]!]}
+        footer={[durationLabels[durationIdx]!, styleSummary]}
         note={t('genPreviewLessonPlanNote')}
         accent={ACCENT}
         nameLine={false}
@@ -967,6 +991,7 @@ export default function LessonPlanScreen() {
           materialType="lesson"
           toolId="lesson-plan"
           topic={scope.topic}
+          lessonId={scope.lesson?.id}
           // Its chips open other tools with this label as a bare topic they re-ground.
           hideRelated={wideFrozen !== null}
         />
@@ -1065,7 +1090,7 @@ function CheckboxRow({ label, checked, onToggle, accent, colors, isRTL, disabled
       disabled={disabled}
       style={[styles.checkRow, { flexDirection: isRTL ? 'row-reverse' : 'row', opacity: disabled ? 0.6 : 1 }]}
     >
-      <View style={[styles.checkbox, { borderColor: checked ? accent : colors.border, backgroundColor: checked ? accent : 'transparent' }]}>
+      <View style={[styles.checkbox, { borderColor: checked ? accent : colors.controlBorder, backgroundColor: checked ? accent : 'transparent' }]}>
         {checked && <Ionicons name="checkmark" size={ICON.sm} color={textOn(accent)} />}
       </View>
       <Text style={[{ color: disabled ? colors.mutedForeground : colors.foreground, fontFamily: checked ? 'ReadexPro_500Medium' : 'Almarai_400Regular', fontSize: TYPE.label, flex: 1, textAlign: isRTL ? 'right' : 'left' }]}>{label}</Text>

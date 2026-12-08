@@ -13,6 +13,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { getPickerGrades, getPickerSubjects } from '@/services/curriculumData';
 import type { HomeLessonPick } from '@/services/lessonContext';
 import type { TranslationKey } from '@/services/i18n';
+import { TYPE } from '@/constants/theme';
+import { useViewportWidth } from '@/hooks/useViewportWidth';
 
 type Colors = {
   background: string;
@@ -40,8 +42,15 @@ type Props = {
   trailing?: React.ReactNode;
 };
 
+/** Below this window width the bar has no room for its decorative icon (390 px phones are narrow). */
+const NARROW_BAR_WIDTH = 430;
+
 export function GlobalLessonBar({ layout, pick, lang, isRTL, colors, topInset = 0, t, onPress, trailing }: Props) {
   const isAr = lang === 'ar';
+  // On a phone the 14 px labels leave the subject/grade line no room next to
+  // the decorative cap bubble, so a narrow bar drops the bubble, not the text.
+  const width = useViewportWidth();
+  const narrow = width < NARROW_BAR_WIDTH;
   const grade = pick?.gradeId ? getPickerGrades().find(g => g.id === pick.gradeId) : undefined;
   const subject = pick?.subjectId ? getPickerSubjects().find(s => s.id === pick.subjectId) : undefined;
   const gradeLabel = grade ? (isAr ? grade.nameAr : grade.name) : '';
@@ -117,9 +126,11 @@ export function GlobalLessonBar({ layout, pick, lang, isRTL, colors, topInset = 
         accessibilityRole="button"
         accessibilityLabel={t('changeLesson')}
       >
-        <View style={[styles.iconBubble, { backgroundColor: colors.secondary }]}>
-          <Ionicons name="school-outline" size={16} color={colors.primary} />
-        </View>
+        {narrow ? null : (
+          <View style={[styles.iconBubble, { backgroundColor: colors.secondary }]}>
+            <Ionicons name="school-outline" size={16} color={colors.primary} />
+          </View>
+        )}
         <View style={{ flex: 1 }}>
           <Text numberOfLines={1} style={[styles.meta, { color: colors.mutedForeground, textAlign: align }]}>
             {[subjectLabel, gradeLabel].filter(Boolean).join(' • ') || t('jordanCurriculum')}
@@ -156,7 +167,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  barTopic: { fontFamily: 'ReadexPro_700Bold', fontSize: 15, lineHeight: 21 },
+  barTopic: { fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.body, lineHeight: 24 },
   card: {
     borderWidth: 1,
     padding: 12,
@@ -164,9 +175,9 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   cardHeader: { alignItems: 'center', gap: 6 },
-  cardLabel: { fontFamily: 'ReadexPro_600SemiBold', fontSize: 11 },
-  cardTopic: { fontFamily: 'ReadexPro_700Bold', fontSize: 15, lineHeight: 22 },
-  meta: { fontFamily: 'Almarai_400Regular', fontSize: 11, lineHeight: 18 },
+  cardLabel: { fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption },
+  cardTopic: { fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.body, lineHeight: 22 },
+  meta: { fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, lineHeight: 20 },
   changeBtn: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -177,5 +188,5 @@ const styles = StyleSheet.create({
     flexShrink: 0,
     marginTop: 2,
   },
-  changeBtnText: { fontFamily: 'ReadexPro_600SemiBold', fontSize: 12 },
+  changeBtnText: { fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption },
 });

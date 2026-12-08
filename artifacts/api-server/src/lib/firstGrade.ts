@@ -335,6 +335,38 @@ const groupLineAr = (b: GradeFields) => (GROUPED.has(activityFormat(b)) ? "\n- �
 const groupLineEn = (b: GradeFields) => (GROUPED.has(activityFormat(b)) ? "\n- Small groups (2–4) with one clear job per child." : "");
 
 /**
+ * The speaking formats and peer teaching (2026-12-04) as a young child does them. Their rules in
+ * `ACTIVITY_FORMAT_RULES_*` are written for a class that reads, writes and
+ * argues: drawn sides and a judging rubric, secret written role cards, a cue
+ * card and a feedback form. The offline versions are in the mobile app's
+ * `activityFirstGrade.ts`; this line tells the model the same.
+ */
+const SPEAKING_AR: Record<string, string> = {
+  debate: "\n- المناظرة في هذا الصف «ركنا الرأي»: يعرض المعلم خيارين من الدرس بصورتين، ويقف كل طفل في ركن ما يختاره، ويقول طفلان أو ثلاثة من كل ركن «أختار… لأنّ…»، ثم يسأل المعلم من غيّر ركنه. بلا قرعة ولا لجنة تحكيم ولا درجات ولا كتابة.",
+  "role-play": "\n- لعب الأدوار في هذا الصف تمثيل موقف قصير من حياة الطفل بمفردات الدرس (بائع ومشترٍ، طبيب ومريض…) في ثنائيات، والتفاوض فيه اتفاق بسيط يقوله الطفلان بصوت عالٍ (كيف نتقاسم الأشياء أو بمن نبدأ). بلا بطاقات سرّية مكتوبة ولا اتفاق مكتوب.",
+  presentation: "\n- العرض الشفهي في هذا الصف «أُري وأقول»: يرفع كل طفل شيئًا أو صورة من الدرس ويقول عنه جملة أمام مجموعته، ثم يقف بعض الأطفال أمام الصف، ويصفّق الجمهور ويسأل المعلم سؤالًا واحدًا. بلا بطاقة إلقاء مكتوبة ولا استمارة تقييم.",
+  "peer-teaching": "\n- تعليم الأقران في هذا الصف «المعلّم الصغير»: ثنائيات، يأخذ كل طفل بطاقة مصوّرة مختلفة من الدرس، ويُري زميله ما عليها ويقول «جرّب أنت»، فيفعلها الزميل بيده والمعلّم الصغير يشير ولا يفعلها عنه، ثم يتبادلان، ويطلب المعلم من كل طفل أن يُريه وحده ما تعلّمه. بلا خطة تعليم مكتوبة ولا ورقة تحقّق.",
+  "think-pair-share": "\n- «فكّر – زاوج – شارك» في هذا الصف «فكّر – همس – قل»: يفكّر الطفل بصمت وإصبعه على ذقنه ويرفع إبهامه حين يجد الإجابة، ثم يهمس بها لزميله، ثم يُسحب اسم فيقولها للصف؛ سؤالان فقط، والثاني «لماذا؟» يُجاب بـ«لأنّ…». بلا كتابة ولا ورقة.",
+  "press-conference": "\n- المؤتمر الصحفي في هذا الصف «ضيف الصف»: صورة أو شيء من الدرس يكون الضيف، وتُمرَّر لعبة مثل الميكروفون، ويسأل كل طفل سؤالًا واحدًا يبدأ بـ«ماذا» أو «أين» أو «لماذا» ويجيب المعلم باسم الضيف، ثم يسأل طفلان سؤالًا ثانيًا يبدأ من الجواب، ثم ثنائيات يكون فيها أحد الطفلين الضيف والآخر الصحفي. بلا أسئلة مكتوبة ولا خبر مكتوب ولا توقيع.",
+  "gallery-walk": "\n- جولة المعرض في هذا الصف «جولة الصور»: ثلاث صور كبيرة من الدرس معلّقة على ارتفاع نظر الطفل، وتمشي الثنائيات من صورة إلى صورة عند إشارة المعلم؛ عند كل صورة يقول الطفل الأول «يعجبني…» عن جزء منها ويقول الثاني «أتساءل…»، ويضع كل منهما ملصقًا دائريًا على الجزء الذي تحدّث عنه، ثم حلقة يُجيب فيها المعلم عن سؤال واحد. بلا ملصقات مكتوبة ولا أوراق لاصقة ولا كتابة.",
+  "numbered-heads": "\n- الرؤوس المرقمة في هذا الصف «من يحمل الرقم؟»: مجموعات من ثلاثة أطفال حول صورة من الدرس، لكل طفل بطاقة رقم من 1 إلى 3؛ تهمس كل مجموعة بجملة واحدة عما ترى ويقولونها معًا مرتين، ثم يسحب المعلم رقمًا من كيس دون أن ينظر فيقف صاحبه ويقول جملة مجموعته بصوت عالٍ ويصفّق الجميع. بلا كتابة ولا درجات ولا قول «أخطأت» لأي طفل.",
+  "fishbowl": "\n- حلقة الحوض في هذا الصف «حلقة الاستماع»: أربعة أطفال في حلقة صغيرة في الوسط والباقون حولهم، صورة من الدرس ولعبة صغيرة تُمرَّر كأداة كلام؛ من يمسكها يقول جملة واحدة عما يرى، ومن حوله يستمعون ويرفعون «أذن الاستماع» من الورق، ثم يختار المعلم طفلًا من الحلقة الكبيرة لكل طفل في الوسط فيقول «سمعتُ زميلي يقول…» ويكرّر جملته، ثم يتبادلون الأماكن. بلا بطاقات عدّ ولا كتابة ولا حلول مكتوبة.",
+};
+const SPEAKING_EN: Record<string, string> = {
+  debate: "\n- At this age the debate is “two corners”: the teacher shows two choices from the lesson as pictures, each child stands in the corner of their choice, two or three children from each corner say “I choose… because…”, then the teacher asks who changed corners. No drawn sides, no judges, no scores, no writing.",
+  "role-play": "\n- At this age role-play is acting out a short everyday scene with the lesson's words (a seller and a buyer, a doctor and a patient…) in pairs, and the negotiation is a simple agreement the two children say aloud (how to share the things, or who goes first). No secret written cards, no written agreement.",
+  presentation: "\n- At this age the presentation is “show and tell”: each child holds up an object or picture from the lesson and says one sentence about it to their group, then a few children stand in front of the class; the audience claps and the teacher asks one question. No written cue card, no feedback form.",
+  "peer-teaching": "\n- At this age peer teaching is “little teacher”: pairs, each child takes a different picture card from the lesson, shows their partner what is on it and says “You try”, the partner does it with their own hands while the little teacher points rather than doing it for them, then they swap, and the teacher asks each child to show, alone, what they learned. No written teaching plan, no check sheet.",
+  "think-pair-share": "\n- At this age think-pair-share is “think, whisper, say”: each child thinks silently with a finger on the chin and puts a thumb up when they have an answer, whispers it to a partner, then a drawn name says it to the class; two questions only, the second a “why?” answered with “Because…”. No writing, no sheet.",
+  "press-conference": "\n- At this age the press conference is “guest of the class”: a picture or object from the lesson is the guest and a toy is passed round as a microphone, each child asks one question starting “what”, “where” or “why” and the teacher answers for the guest, then two children ask a second question that starts from the answer, then pairs where one child is the guest and the other the reporter. No written questions, no written report, no signing.",
+  "gallery-walk": "\n- At this age the gallery walk is a “picture walk”: three large pictures from the lesson hung at a child’s eye level, and pairs walk from picture to picture on the teacher’s signal; at each the first child says “I like…” about a part of it and the second says “I wonder…”, each puts a round sticker on the part they talked about, then a circle where the teacher answers one question. No written notes, no sticky notes, no writing.",
+  "numbered-heads": "\n- At this age numbered heads together is “who has the number?”: groups of three children round a picture from the lesson, each with a number card from 1 to 3; each group whispers one sentence about what they see and says it together twice, then the teacher draws a number from a bag without looking, its owner stands and says the group’s sentence aloud, and everyone claps. No writing, no marks and never telling a child they were wrong.",
+  "fishbowl": "\n- At this age the fishbowl is a “listening circle”: four children in a small circle in the middle and the rest around them, a picture from the lesson and a small toy passed round as a talking object; whoever holds it says one sentence about what they see, the children around listen and hold up a paper “listening ear”, then the teacher picks a child from the big circle for each child in the middle, who says “I heard my friend say…” and repeats their sentence, then they swap places. No tally cards, no writing, no written solutions.",
+};
+const speakingLineAr = (b: GradeFields) => SPEAKING_AR[activityFormat(b)] ?? "";
+const speakingLineEn = (b: GradeFields) => SPEAKING_EN[activityFormat(b)] ?? "";
+
+/**
  * `ifLesson`: the request's grade is only what the teacher usually teaches (Prompt
  * Slides, whose description may be a parents' meeting), so the clause applies only
  * when the deck is a lesson for that class.
@@ -361,7 +393,7 @@ export function firstGradeClauseAr(b: GradeFields, use: FirstGradeUse, opts: Cla
   const grade = clauseGradeOf(b);
   if (!grade) return "";
   const subject = subjectOf(b);
-  const group = use === "activity" ? groupLineAr(b) : "";
+  const group = use === "activity" ? groupLineAr(b) + speakingLineAr(b) : "";
   const lead = opts.ifLesson ? "\nإن كان العرض درسًا أو مراجعة لطلبة هذا الصف، فالتزم بما يأتي:" : "";
   const [base, subjects, override] = CLAUSE_AR[grade];
   return `${lead}\n${base[use]}${group}${subject ? `\n${subjects[subject]}` : ""}\n${override}`;
@@ -371,7 +403,7 @@ export function firstGradeClauseEn(b: GradeFields, use: FirstGradeUse, opts: Cla
   const grade = clauseGradeOf(b);
   if (!grade) return "";
   const subject = subjectOf(b);
-  const group = use === "activity" ? groupLineEn(b) : "";
+  const group = use === "activity" ? groupLineEn(b) + speakingLineEn(b) : "";
   const lead = opts.ifLesson ? "\nIf the deck is a lesson or a review for this class, follow this:" : "";
   const [base, subjects, override] = CLAUSE_EN[grade];
   return `${lead}\n${base[use]}${group}${subject ? `\n${subjects[subject]}` : ""}\n${override}`;

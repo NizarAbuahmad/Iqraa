@@ -14,6 +14,7 @@
     "./virtual-labs": "./src/virtualLabs.ts",
     "./lab": "./src/lab.ts",
     "./prior-knowledge": "./src/priorKnowledge.ts",
+    "./skills": "./src/skills.ts",
     "./math-formulas": "./src/mathFormulas.ts",
     "./quran-titles": "./src/quranTitles.ts",
     "./quran-memorize": "./src/quranMemorize.ts",

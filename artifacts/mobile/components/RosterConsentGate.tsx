@@ -19,6 +19,7 @@
  * travels back with the acceptance so agreement can never be recorded against
  * text nobody can identify later.
  */
+import { TYPE } from '@/constants/theme';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -163,7 +164,7 @@ export function RosterConsentGate({ children }: { children: React.ReactNode }) {
         {busy ? (
           <ActivityIndicator color={colors.primaryForeground} />
         ) : (
-          <Text style={{ color: colors.primaryForeground, fontFamily: 'ReadexPro_700Bold', fontSize: 15 }}>
+          <Text style={{ color: colors.primaryForeground, fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.body }}>
             {copy.accept}
           </Text>
         )}
@@ -176,10 +177,10 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   wrap: { padding: 24, paddingTop: 56, gap: 14 },
   title: { fontSize: 19, marginTop: 6 },
-  lead: { fontSize: 15, lineHeight: 26 },
+  lead: { fontSize: TYPE.body, lineHeight: 26 },
   statement: { borderWidth: 1, padding: 14, marginTop: 4 },
-  statementText: { fontSize: 15, lineHeight: 27 },
-  note: { fontSize: 15, lineHeight: 24 },
-  error: { fontSize: 15, lineHeight: 24 },
+  statementText: { fontSize: TYPE.body, lineHeight: 27 },
+  note: { fontSize: TYPE.body, lineHeight: 24 },
+  error: { fontSize: TYPE.body, lineHeight: 24 },
   button: { marginTop: 10, paddingVertical: 15, alignItems: 'center', justifyContent: 'center' },
 });

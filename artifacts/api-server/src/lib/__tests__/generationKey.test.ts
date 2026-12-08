@@ -391,3 +391,12 @@ describe("readiness results in the strict key", () => {
     assert.equal(strict({ ...withReview, priorReadiness: undefined }), strict(withReview));
   });
 });
+
+describe("a blended teaching style is its own pool key", () => {
+  it("never shares a strict key with either of its styles", () => {
+    const base = { topic: "قانون الجيوب", subject: "الرياضيات", grade: "العاشر" };
+    const strict = (teachingStyle: string) => generationKeys("lesson-plan", "gpt-5.4-mini", { ...base, teachingStyle }).strictKey;
+    const all = ["direct", "inquiry", "collaborative", "discover-consolidate", "teach-collaborate"].map(strict);
+    assert.equal(new Set(all).size, all.length);
+  });
+});

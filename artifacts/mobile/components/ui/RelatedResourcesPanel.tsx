@@ -1,3 +1,4 @@
+import { TYPE } from '@/constants/theme';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -7,38 +8,49 @@ import * as Haptics from 'expo-haptics';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
 import {
-  buildGeneratorNav,
   getRelatedToolIds,
   getToolById,
   type HomeToolId,
 } from '@/services/homeAiTools';
+import { RELATED_EVENTS, relatedToolNav, relatedToolOpenedProps } from '@/services/relatedMaterials';
+import { trackEvent } from '@/services/analytics';
+import { LessonLibraryPicks } from './LessonLibraryPicks';
 
 type Props = {
   /** Tool that was just generated */
   toolId?: HomeToolId | string;
   topic: string;
+  /**
+   * The KB id of the lesson the material was made for. Shows the library's
+   * resources filed under it, and opens the related tools on it by id rather
+   * than re-grounding `topic`. Absent (a unit or semester paper) leaves both
+   * to the title, as before.
+   */
+  lessonId?: string | null;
   isRTL?: boolean;
 };
 
 /**
- * Post-generation recommendations — keep teachers creating related materials.
+ * Post-generation recommendations: the library's ready-made resources for the
+ * same lesson first, then the related tools to make next.
  */
-export function RelatedResourcesPanel({ toolId = 'lesson-plan', topic, isRTL }: Props) {
+export function RelatedResourcesPanel({ toolId = 'lesson-plan', topic, lessonId, isRTL }: Props) {
   const colors = useColors();
   const { t, lang, isRTL: ctxRtl } = useLanguage();
   const rtl = isRTL ?? ctxRtl;
   const related = getRelatedToolIds(toolId);
 
-  const openTool = (id: HomeToolId) => {
+  const openTool = (id: HomeToolId, via: 'chip' | 'create-all' = 'chip') => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    const nav = buildGeneratorNav(id, topic, lang);
+    trackEvent(RELATED_EVENTS.toolOpened, relatedToolOpenedProps(String(toolId), id, lessonId, via));
+    const nav = relatedToolNav(id, topic, lang, lessonId);
     router.push({ pathname: nav.pathname as any, params: nav.params });
   };
 
   const createAll = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     if (related.length === 0) return;
-    openTool(related[0]);
+    openTool(related[0], 'create-all');
   };
 
   return (
@@ -61,6 +73,7 @@ export function RelatedResourcesPanel({ toolId = 'lesson-plan', topic, isRTL }: 
             : t('relatedResourcesDone')}
         </Text>
       </View>
+      <LessonLibraryPicks lessonId={lessonId} fromToolId={String(toolId)} isRTL={rtl} />
       <Text
         style={[
           styles.hint,
@@ -124,8 +137,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     gap: 10,
   },
-  done: { fontSize: 15 },
-  hint: { fontSize: 15, lineHeight: 22, marginBottom: 2 },
+  done: { fontSize: TYPE.body },
+  hint: { fontSize: TYPE.body, lineHeight: 22, marginBottom: 2 },
   grid: { flexWrap: 'wrap', gap: 8 },
   chip: {
     paddingHorizontal: 12,

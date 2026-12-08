@@ -1,3 +1,4 @@
+import { TYPE } from '@/constants/theme';
 import React, { useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -219,9 +220,9 @@ export function VirtualLabCard({ lessonId, accent }: Props) {
 const styles = StyleSheet.create({
   section: { marginBottom: 20 },
   sectionHeader: { alignItems: 'center', gap: 6, marginBottom: 10 },
-  sectionTitle: { fontSize: 15 },
+  sectionTitle: { fontSize: TYPE.body },
   sectionBody: { padding: 16, borderWidth: 1, borderRadius: 12, gap: 8 },
-  simName: { fontSize: 15, lineHeight: 21 },
+  simName: { fontSize: TYPE.body, lineHeight: 24 },
   note: { fontSize: 13, lineHeight: 20 },
   actions: { flexWrap: 'wrap', gap: 8, marginTop: 4 },
   pill: { alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1 },

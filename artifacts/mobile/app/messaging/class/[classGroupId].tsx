@@ -4,6 +4,7 @@
  * teaching that screen two ways to load, since every other entry point
  * already has a thread id in hand and only this one starts from a class.
  */
+import { TYPE } from '@/constants/theme';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -35,7 +36,7 @@ export default function ClassThreadRedirect() {
   return (
     <View style={[styles.center, { backgroundColor: colors.background }]}>
       {error ? (
-        <Text style={{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24 }}>{error}</Text>
+        <Text style={{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24 }}>{error}</Text>
       ) : (
         <ActivityIndicator color={colors.primary} />
       )}

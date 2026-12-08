@@ -9,6 +9,7 @@
  * Screens and script call these; do not rebuild a body anywhere else.
  */
 import type { AIRequest } from './ai/AIService.ts';
+import type { TeachingStyleValue } from '@workspace/lesson-style';
 import { regenerationFields } from './ai/regeneration.ts';
 import {
   buildAdaptationsDirective,
@@ -153,7 +154,7 @@ export type LessonPlanForm = {
   topic: string;
   lang: Lang;
   durationMinutes: number;
-  teachingStyle: 'direct' | 'inquiry' | 'collaborative';
+  teachingStyle: TeachingStyleValue;
   objectives: string;
   adaptations: string;
   priorTopicsNotes: string;
