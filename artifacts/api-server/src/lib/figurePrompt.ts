@@ -61,9 +61,15 @@ type FigureBody = {
 // not be the tail of "triangle" or "rectangle", which are shape topics, so a letter before it rules it out.
 const ANGLES_TOPIC = /زاو|زوا|(?<![a-z])angle/i;
 const SHAPE_TOPIC = /مستطيل|مربع|مثلث|دائرة|دائره|محيط|مساحة|مساحه|فيثاغورس|rectangle|triangle|circle|perimeter|area|pythagor/i;
+// Lessons whose title carries a shape word that is not a drawable shape: the square OF A NUMBER and the square root (not a square), and
+// volumes and prisms (a solid, which the shape kind cannot draw). They are tested against the real Grade 1-10 titles (`figureTopicKinds.test.ts`).
+const NOT_SHAPE_TOPIC = /مربع العدد|الجذر التربيعي|المنشور|حجم/i;
 // Grades 1-2 only (see `figureKindsFor`), which is what keeps the broad counters words («الجمع», "add") harmless.
 const LINE_TOPIC = /خط الأعداد|خط الاعداد|القفز|number line|skip count|jump/i;
 const COUNTERS_TOPIC = /العشرات|الآحاد|الاحاد|القيمة المنزلية|مكونات العدد|الطرح|الجمع|tens|ones|place value|ten frame|take away|add/i;
+// A counter holds at most 20 objects, so the Grade 2 lessons that add and subtract 2- and 3-digit numbers (estimating, regrouping,
+// zeros, counting in hundreds) take none, whatever their «الجمع» / «الطرح». The Grade 1 mental-addition and doubling lessons stay.
+const NOT_COUNTERS_TOPIC = /تقدير|أصفار|اصفار|[إا]عادة التجميع|الواحدات والعشرات والمئات/i;
 // The data lessons that are drawn as a bar graph, a picture graph, a dot plot or a stem-and-leaf plot, any grade. «بالصور» is
 // «with pictures»: «بالصورة» (in the form of: «بالصورة العشرية», «بالصورة القياسية») is not, hence the lookahead. The other charts
 // (double bar, line graph, histogram, sector, scatter, box plot) are other drawings, and a single-series chart would contradict
@@ -97,11 +103,11 @@ export function figureKindsFor(b: FigureBody): FigureKind[] {
   const topic = String(b.topic ?? "").replace(TASHKEEL, "");
   const kinds: FigureKind[] = [];
   if (ANGLES_TOPIC.test(topic)) kinds.push("angles");
-  if (SHAPE_TOPIC.test(topic)) kinds.push("shape");
+  if (SHAPE_TOPIC.test(topic) && !NOT_SHAPE_TOPIC.test(topic)) kinds.push("shape");
   const grade = { grade: b.grade, gradeId: b.gradeId, lessonId: b.lessonId, unitId: b.unitId };
   if (isFirstGrade(grade) || isSecondGrade(grade)) {
     if (LINE_TOPIC.test(topic)) kinds.push("number-line");
-    else if (COUNTERS_TOPIC.test(topic)) kinds.push("counters");
+    else if (COUNTERS_TOPIC.test(topic) && !NOT_COUNTERS_TOPIC.test(topic)) kinds.push("counters");
   }
   // Charts are named by their lesson, not by an age: no grade gate (a Grade 1 picture graph and a Grade 7 stem-and-leaf plot alike).
   if (CHART_TOPIC.test(topic) && !NOT_CHART_TOPIC.test(topic)) kinds.push("chart");
