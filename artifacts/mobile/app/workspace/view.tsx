@@ -57,7 +57,7 @@ import { quizExports, type QuizCopy } from '@/services/quizExport';
 import { worksheetExports } from '@/services/worksheetExport';
 import { goBack } from '@/services/navigation';
 import { palette } from '@/constants/colors';
-import { RADIUS, SPACE } from '@/constants/theme';
+import { RADIUS, SPACE, TYPE } from '@/constants/theme';
 import { allPremade, loadPremade } from '@workspace/curriculum/premade';
 import { GRADES, SUBJECTS } from '@workspace/curriculum';
 import { BackButton } from '@/components/ui/BackButton';
@@ -195,7 +195,7 @@ export default function WorkspaceViewScreen() {
     return (
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.background, gap: 12 }}>
         <Ionicons name="alert-circle-outline" size={48} color={colors.mutedForeground} />
-        <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, textAlign: 'center', paddingHorizontal: 24 }}>
+        <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: 'center', paddingHorizontal: 24 }}>
           {t(sharedDead ? 'sharedLinkDead' : 'noContentAvailable')}
         </Text>
         <Pressable accessibilityRole="button" onPress={() => goBack()} hitSlop={10} style={{ padding: 12 }}>
@@ -636,10 +636,10 @@ function LessonView({ plan, colors, isRTL, t, accent }: {
               ? val.map((item: string, i: number) => (
                 <View key={i} style={[{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: 8, marginBottom: 6, alignItems: 'flex-start' }]}>
                   <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: accent, marginTop: 7, flexShrink: 0 }} />
-                  <Text style={[{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 23, flex: 1, textAlign: isRTL ? 'right' : 'left' }]}>{item}</Text>
+                  <Text style={[{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 23, flex: 1, textAlign: isRTL ? 'right' : 'left' }]}>{item}</Text>
                 </View>
               ))
-              : <Text style={[{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 23, textAlign: isRTL ? 'right' : 'left' }]}>{val as string}</Text>
+              : <Text style={[{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 23, textAlign: isRTL ? 'right' : 'left' }]}>{val as string}</Text>
             }
           </ContentSection>
         );
@@ -679,7 +679,7 @@ function ActivityView({ activity, colors, isRTL, t, accent, isAr }: {
         <Text style={[{ color: colors.mutedForeground, fontFamily: 'ReadexPro_500Medium', fontSize: 11, marginBottom: 4, textAlign: isRTL ? 'right' : 'left' }]}>
           {isAr ? 'الهدف' : 'Objective'}
         </Text>
-        <Text style={[{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 23, textAlign: isRTL ? 'right' : 'left' }]}>
+        <Text style={[{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 23, textAlign: isRTL ? 'right' : 'left' }]}>
           {activity.objective}
         </Text>
         <View style={[{ flexDirection: isRTL ? 'row-reverse' : 'row', flexWrap: 'wrap', gap: 12, marginTop: 10 }]}>
@@ -698,7 +698,7 @@ function ActivityView({ activity, colors, isRTL, t, accent, isAr }: {
           {activity.materials.map((m, i) => (
             <View key={i} style={[{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: 8, marginBottom: 6, alignItems: 'flex-start' }]}>
               <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: accent, marginTop: 7, flexShrink: 0 }} />
-              <Text style={[{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 23, flex: 1, textAlign: isRTL ? 'right' : 'left' }]}>{m}</Text>
+              <Text style={[{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 23, flex: 1, textAlign: isRTL ? 'right' : 'left' }]}>{m}</Text>
             </View>
           ))}
         </ContentSection>
@@ -728,7 +728,7 @@ function ActivityView({ activity, colors, isRTL, t, accent, isAr }: {
                   {step.durationMin} {t('activityMin')}
                 </Text>
               </View>
-              <Text style={[{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 22, textAlign: isRTL ? 'right' : 'left' }]}>
+              <Text style={[{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 22, textAlign: isRTL ? 'right' : 'left' }]}>
                 {step.description}
               </Text>
             </View>
@@ -741,7 +741,7 @@ function ActivityView({ activity, colors, isRTL, t, accent, isAr }: {
           {activity.teacherTips.map((tip, i) => (
             <View key={i} style={[{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: 8, marginBottom: 6, alignItems: 'flex-start' }]}>
               <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: accent, marginTop: 7, flexShrink: 0 }} />
-              <Text style={[{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 23, flex: 1, textAlign: isRTL ? 'right' : 'left' }]}>{tip}</Text>
+              <Text style={[{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 23, flex: 1, textAlign: isRTL ? 'right' : 'left' }]}>{tip}</Text>
             </View>
           ))}
         </ContentSection>
@@ -749,7 +749,7 @@ function ActivityView({ activity, colors, isRTL, t, accent, isAr }: {
 
       {!!activity.differentiation && (
         <ContentSection title={t('sectionDifferentiation')} icon="layers-outline" isRTL={isRTL} accent={accent} colors={colors}>
-          <Text style={[{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 23, textAlign: isRTL ? 'right' : 'left' }]}>
+          <Text style={[{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 23, textAlign: isRTL ? 'right' : 'left' }]}>
             {activity.differentiation}
           </Text>
         </ContentSection>
@@ -757,7 +757,7 @@ function ActivityView({ activity, colors, isRTL, t, accent, isAr }: {
 
       {!!activity.assessment && (
         <ContentSection title={t('sectionAssessment')} icon="checkmark-done-outline" isRTL={isRTL} accent={accent} colors={colors}>
-          <Text style={[{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 23, textAlign: isRTL ? 'right' : 'left' }]}>
+          <Text style={[{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 23, textAlign: isRTL ? 'right' : 'left' }]}>
             {activity.assessment}
           </Text>
         </ContentSection>
@@ -778,7 +778,7 @@ function WorksheetView({ ws, lessonId, colors, isRTL, t, accent }: {
       </Text>
       {ws.lab && (
         <ContentSection title={t('virtualLabTitle')} icon="flask-outline" isRTL={isRTL} accent={accent} colors={colors}>
-          <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, marginBottom: 6, textAlign: isRTL ? 'right' : 'left' }}>{ws.lab.simName}</Text>
+          <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, marginBottom: 6, textAlign: isRTL ? 'right' : 'left' }}>{ws.lab.simName}</Text>
           <Pressable
             onPress={() => { trackEvent('virtual_lab_opened', { ...(lessonId ? { lessonId } : {}), surface: 'workspace' }); void openExternal(ws.lab!.url); }}
             accessibilityRole="link"
@@ -797,7 +797,7 @@ function WorksheetView({ ws, lessonId, colors, isRTL, t, accent }: {
       )}
       {ws.workedExample && (
         <ContentSection title={t('workedExampleTitle')} icon="create-outline" isRTL={isRTL} accent={accent} colors={colors}>
-          <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, marginBottom: 6, textAlign: isRTL ? 'right' : 'left' }}>{ws.workedExample.problem}</Text>
+          <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, marginBottom: 6, textAlign: isRTL ? 'right' : 'left' }}>{ws.workedExample.problem}</Text>
           {ws.workedExample.steps.map((step, i) => (
             <View key={i} style={{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: 8, marginBottom: 4, alignItems: 'flex-start' }}>
               <Text style={{ color: accent, fontFamily: 'ReadexPro_600SemiBold', fontSize: 13, width: 22 }}>{i + 1}.</Text>
@@ -816,7 +816,7 @@ function WorksheetView({ ws, lessonId, colors, isRTL, t, accent }: {
             <View key={i} style={[{ backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: colors.radius, padding: 14, marginBottom: 8, flexDirection: isRTL ? 'row-reverse' : 'row', gap: 10 }]}>
               <Text style={[{ color: accent, fontFamily: 'ReadexPro_600SemiBold', fontSize: 14, width: 20 }]}>{i + 1}.</Text>
               <View style={{ flex: 1 }}>
-                <Text style={[{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 22, textAlign: isRTL ? 'right' : 'left' }]}>{q.text}</Text>
+                <Text style={[{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 22, textAlign: isRTL ? 'right' : 'left' }]}>{q.text}</Text>
                 {q.figure ? (
                   <View style={{ marginTop: 8, alignItems: 'center', gap: 4 }}>
                     <Image source={{ uri: q.figure.uri }} style={{ width: '100%', height: 160 }} contentFit="contain" accessibilityLabel={q.figure.caption} />
@@ -841,7 +841,7 @@ function WorksheetView({ ws, lessonId, colors, isRTL, t, accent }: {
             <View key={item.num} style={[{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: 8, marginBottom: 6, alignItems: 'flex-start' }]}>
               <Text style={{ color: accent, fontFamily: 'ReadexPro_600SemiBold', fontSize: 13, width: 22 }}>{item.num}.</Text>
               <View style={{ flex: 1 }}>
-                <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, textAlign: isRTL ? 'right' : 'left' }}>{item.answer}</Text>
+                <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: isRTL ? 'right' : 'left' }}>{item.answer}</Text>
                 {item.solution?.map((line, li) => (
                   <Text key={li} style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 13, lineHeight: 21, textAlign: isRTL ? 'right' : 'left' }}>{`${li + 1}) ${line}`}</Text>
                 ))}
@@ -893,11 +893,11 @@ function QuizView({ quiz, colors, isRTL, t, accent, lang }: {
             </View>
             <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 11, lineHeight: 18 }}>{q.points} {t('pts')}</Text>
           </View>
-          <Text style={[{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, marginBottom: 10, textAlign: isRTL ? 'right' : 'left' }]}>{q.text}</Text>
+          <Text style={[{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, marginBottom: 10, textAlign: isRTL ? 'right' : 'left' }]}>{q.text}</Text>
           {q.options?.map((opt, oi) => (
             <View key={oi} style={[{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8, padding: 10, marginBottom: 6, backgroundColor: colors.muted, borderRadius: 8 }]}>
-              <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, width: 20 }}>{optionLetter(oi, lang === 'ar')}.</Text>
-              <Text style={[{ flex: 1, color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, textAlign: isRTL ? 'right' : 'left' }]}>{opt}</Text>
+              <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, width: 20 }}>{optionLetter(oi, lang === 'ar')}.</Text>
+              <Text style={[{ flex: 1, color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: isRTL ? 'right' : 'left' }]}>{opt}</Text>
             </View>
           ))}
           {/* Empty on a family's copy: the server takes the answers out. */}
@@ -988,7 +988,7 @@ function SlidesDeckView({ deck, colors, isRTL, isAr, accent }: {
               <Text style={{ color: colors.mutedForeground, fontFamily: 'ReadexPro_500Medium', fontSize: 11 }}>{s.durationSeconds}s</Text>
             )}
           </View>
-          <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 23, textAlign: isRTL ? 'right' : 'left' }}>
+          <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 23, textAlign: isRTL ? 'right' : 'left' }}>
             {s.content}
           </Text>
         </View>
@@ -1014,7 +1014,7 @@ function FlowView({ flow, colors, isRTL, lang, accent, revision }: {
           {flow.objectives.map((obj, i) => (
             <View key={i} style={[{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: 8, alignItems: 'flex-start' }]}>
               <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: FLOW_NAVY, marginTop: 7, flexShrink: 0 }} />
-              <Text style={{ flex: 1, color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 23, textAlign: isRTL ? 'right' : 'left' }}>{obj}</Text>
+              <Text style={{ flex: 1, color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 23, textAlign: isRTL ? 'right' : 'left' }}>{obj}</Text>
             </View>
           ))}
         </View>
@@ -1065,7 +1065,7 @@ function FlowView({ flow, colors, isRTL, lang, accent, revision }: {
       icon: FLOW_STEP.guided.icon, color: GUIDED,
       render: () => (
         <View style={{ backgroundColor: GUIDED + '10', borderRadius: 8, padding: 12, borderWidth: 1, borderColor: GUIDED + '30' }}>
-          <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, textAlign: isRTL ? 'right' : 'left' }}>{flow.guidedPractice}</Text>
+          <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: isRTL ? 'right' : 'left' }}>{flow.guidedPractice}</Text>
         </View>
       ),
     },
@@ -1079,7 +1079,7 @@ function FlowView({ flow, colors, isRTL, lang, accent, revision }: {
               <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: WORKSHEET, alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                 <Text style={{ color: '#fff', fontFamily: 'ReadexPro_700Bold', fontSize: 10 }}>{i + 1}</Text>
               </View>
-              <Text style={{ flex: 1, color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 23, textAlign: isRTL ? 'right' : 'left' }}>{q.text}</Text>
+              <Text style={{ flex: 1, color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 23, textAlign: isRTL ? 'right' : 'left' }}>{q.text}</Text>
             </View>
           ))}
         </View>
@@ -1095,7 +1095,7 @@ function FlowView({ flow, colors, isRTL, lang, accent, revision }: {
               <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: EXIT_TICKET, alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                 <Text style={{ color: '#fff', fontFamily: 'ReadexPro_700Bold', fontSize: 10 }}>{i + 1}</Text>
               </View>
-              <Text style={{ flex: 1, color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 23, textAlign: isRTL ? 'right' : 'left' }}>{q.text}</Text>
+              <Text style={{ flex: 1, color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 23, textAlign: isRTL ? 'right' : 'left' }}>{q.text}</Text>
             </View>
           ))}
         </View>
@@ -1146,7 +1146,7 @@ const styles = StyleSheet.create({
   backBtn: { width: 40, height: 40, justifyContent: 'center', marginBottom: 8 },
   headerTitle: { fontSize: 22, marginBottom: 6, lineHeight: 30 },
   metaRow: { gap: 10, flexWrap: 'wrap' },
-  metaPill: { fontSize: 15, lineHeight: 24, opacity: 0.9 },
+  metaPill: { fontSize: TYPE.body, lineHeight: 24, opacity: 0.9 },
   actionBar: { flexDirection: 'row', padding: 12, paddingHorizontal: 20, borderBottomWidth: 1, gap: 16 },
   shareBar: { alignItems: 'center', gap: SPACE.sm, paddingHorizontal: SPACE.xl, paddingVertical: SPACE.sm },
   shareBarBtn: { minHeight: 44, justifyContent: 'center', paddingHorizontal: SPACE.xs },

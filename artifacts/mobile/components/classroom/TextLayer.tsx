@@ -181,6 +181,9 @@ function TextBox({ item: t, index, scale, mode, onTap, onMove, onErase, labels }
   }
   return (
     <Pressable
+      // With nothing to do to a text (the pen or the select tool is down) it must not be a touch target: a
+      // finger lifted over one would otherwise never reach the tool below, and a band would stay on screen.
+      pointerEvents={mode === 'erase' ? 'auto' : 'none'}
       disabled={mode !== 'erase'}
       onPress={() => onErase(index)}
       accessibilityRole="button"
@@ -193,7 +196,7 @@ function TextBox({ item: t, index, scale, mode, onTap, onMove, onErase, labels }
 }
 
 const styles = StyleSheet.create({
-  box: { position: 'absolute' },
+  box: { position: 'absolute', ...(Platform.OS === 'web' ? ({ userSelect: 'none' } as object) : null) },
   outline: {
     position: 'absolute', top: -3, left: -3, right: -3, bottom: -3,
     borderWidth: 1, borderStyle: 'dashed', borderRadius: 4, borderColor: DECK_BORDER,

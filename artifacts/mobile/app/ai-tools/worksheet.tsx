@@ -904,7 +904,7 @@ export default function WorksheetScreen() {
           beside the spinner they replace — they used to render above the form,
           out of sight of the button that had just been pressed.
         */}
-        {error && !topic.trim() ? <Text style={[{ color: colors.destructive, fontSize: 15, lineHeight: 24, fontFamily: 'Almarai_400Regular', textAlign: isRTL ? 'right' : 'left' }]}>{error}</Text> : null}
+        {error && !topic.trim() ? <Text style={[{ color: colors.destructive, fontSize: TYPE.body, lineHeight: 24, fontFamily: 'Almarai_400Regular', textAlign: isRTL ? 'right' : 'left' }]}>{error}</Text> : null}
       </LessonCard>
 
       {/* In three-level mode the difficulty IS the active tab, so the control
@@ -1081,7 +1081,7 @@ export default function WorksheetScreen() {
                     aria-selected={active}
                     style={[styles.levelTab, { backgroundColor: active ? ACCENT : 'transparent', borderRadius: colors.radius }]}
                   >
-                    <Text style={{ color: active ? textOn(ACCENT) : accentInk, fontFamily: 'ReadexPro_600SemiBold', fontSize: 13 }}>{label}</Text>
+                    <Text style={{ color: active ? textOn(ACCENT) : accentInk, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption }}>{label}</Text>
                   </Pressable>
                 );
               })}
@@ -1112,7 +1112,7 @@ export default function WorksheetScreen() {
             />
           )}
 
-          <Text style={[{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 13, marginBottom: 16, lineHeight: 20, textAlign: outRTL ? 'right' : 'left' }]}>
+          <Text style={[{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, marginBottom: 16, lineHeight: 20, textAlign: outRTL ? 'right' : 'left' }]}>
             {result.instructions}
           </Text>
 
@@ -1171,7 +1171,7 @@ export default function WorksheetScreen() {
             style={[styles.toggleBtn, { borderColor: accentInk, borderRadius: colors.radius, flexDirection: isRTL ? 'row-reverse' : 'row', alignSelf: isRTL ? 'flex-end' : 'flex-start' }]}
           >
             <Ionicons name={showAnswers ? 'eye-off-outline' : 'eye-outline'} size={16} color={accentInk} />
-            <Text style={[{ color: accentInk, fontFamily: 'ReadexPro_500Medium', fontSize: 13 }]}>
+            <Text style={[{ color: accentInk, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.caption }]}>
               {showAnswers ? t('hideAnswers') : t('showAnswers')}
             </Text>
           </Pressable>
@@ -1199,20 +1199,20 @@ export default function WorksheetScreen() {
                     text={step}
                     isRTL={outRTL}
                     containerStyle={{ flex: 1 }}
-                    style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 13, lineHeight: 22, textAlign: outRTL ? 'right' : 'left' }}
+                    style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, lineHeight: 22, textAlign: outRTL ? 'right' : 'left' }}
                   />
                 </View>
               ))}
               {exampleOutcome?.verifiedBy === 'symbolic' ? (
                 <View style={[styles.verifyRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
                   <Ionicons name="shield-checkmark" size={14} color="#067647" />
-                  <Text style={[styles.verifyText, { fontSize: 11, color: palette.success, textAlign: isRTL ? 'right' : 'left' }]}>
+                  <Text style={[styles.verifyText, { fontSize: TYPE.caption, color: palette.success, textAlign: isRTL ? 'right' : 'left' }]}>
                     {t('verifiedBySymbolic')}
                   </Text>
                 </View>
               ) : null}
               {result.workedExample.selfExplain ? (
-                <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 13, lineHeight: 20, marginTop: 8, textAlign: outRTL ? 'right' : 'left' }}>
+                <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, lineHeight: 20, marginTop: 8, textAlign: outRTL ? 'right' : 'left' }}>
                   {isolateForeignRuns(result.workedExample.selfExplain)}
                 </Text>
               ) : null}
@@ -1372,7 +1372,7 @@ export default function WorksheetScreen() {
                       />
                       {item.solution?.length ? (
                         <View style={{ marginTop: 4 }}>
-                          <Text style={{ color: colors.mutedForeground, fontFamily: 'ReadexPro_500Medium', fontSize: 11, textAlign: isRTL ? 'right' : 'left' }}>
+                          <Text style={{ color: colors.mutedForeground, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.caption, textAlign: isRTL ? 'right' : 'left' }}>
                             {t('workedSolutionTitle')}
                           </Text>
                           {item.solution.map((line, li) => (
@@ -1380,7 +1380,7 @@ export default function WorksheetScreen() {
                               key={li}
                               text={`${li + 1}) ${line}`}
                               isRTL={isRTL}
-                              style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 12, lineHeight: 20, textAlign: isRTL ? 'right' : 'left' }}
+                              style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, lineHeight: 20, textAlign: isRTL ? 'right' : 'left' }}
                             />
                           ))}
                         </View>
@@ -1388,13 +1388,13 @@ export default function WorksheetScreen() {
                       {proved ? (
                         <View style={[styles.verifyRow, { marginTop: 2, flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
                           <Ionicons name="shield-checkmark" size={14} color="#067647" />
-                          <Text style={[styles.verifyText, { fontSize: 11, color: palette.success, textAlign: isRTL ? 'right' : 'left' }]}>
+                          <Text style={[styles.verifyText, { fontSize: TYPE.caption, color: palette.success, textAlign: isRTL ? 'right' : 'left' }]}>
                             {t('verifiedBySymbolic')}
                           </Text>
                         </View>
                       ) : null}
                       {proved && o?.computedAnswer ? (
-                        <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 11, lineHeight: 18, textAlign: isRTL ? 'right' : 'left' }}>
+                        <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, lineHeight: 20, textAlign: isRTL ? 'right' : 'left' }}>
                           {isolateForeignRuns(t('verifiedComputed', prettifySymPy(o.computedAnswer)))}
                         </Text>
                       ) : null}
@@ -1532,11 +1532,11 @@ function PickerField(props: React.ComponentProps<typeof SharedPickerField>) {
 const styles = StyleSheet.create({
   toggleBtn: { alignItems: 'center', gap: 8, borderWidth: 1, paddingHorizontal: 16, paddingVertical: 12, marginBottom: 16 },
   verifyRow: { alignItems: 'center', gap: 6, marginTop: 8 },
-  verifyText: { fontFamily: 'ReadexPro_600SemiBold', fontSize: 12, flex: 1 },
+  verifyText: { fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption, flex: 1 },
   priorCard: { padding: SPACE.md, gap: SPACE.xs },
   checkRow: { alignItems: 'center', gap: SPACE.md, minHeight: 44 },
   noticeBox: { alignItems: 'flex-start', gap: 12, borderWidth: 1, paddingHorizontal: 16, paddingVertical: 12, marginBottom: 12 },
-  noticeText: { flex: 1, fontFamily: 'Almarai_400Regular', fontSize: 13, lineHeight: 20 },
+  noticeText: { flex: 1, fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, lineHeight: 20 },
   checkbox: { width: 22, height: 22, borderRadius: 4, borderWidth: 2, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   successBanner: { alignItems: 'center', gap: 10, padding: 14, borderWidth: 1, marginBottom: 12 },
   levelTabs: { borderWidth: 1, padding: 4, gap: 4, marginBottom: 12 },
@@ -1546,18 +1546,18 @@ const styles = StyleSheet.create({
   qCard: { padding: 14, borderWidth: 1, gap: 10, marginBottom: 8 },
   qNum: { fontSize: 14, width: 20 },
   optionRow: { alignItems: 'center', gap: 8, marginTop: 6 },
-  optLabel: { fontSize: 12, width: 16 },
+  optLabel: { fontSize: TYPE.caption, width: 20 },
   qFooter: { alignItems: 'center', gap: 8, marginTop: 8 },
   qFigure: { borderWidth: 1, borderRadius: 8, padding: 8, alignItems: 'center', gap: 4 },
   qFigureImage: { width: '100%', height: 160 },
-  qFigureCaption: { fontSize: 11, textAlign: 'center' },
+  qFigureCaption: { fontSize: TYPE.caption, textAlign: 'center' },
   figureBtn: { alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999, borderWidth: 1, borderColor: 'transparent' },
-  figureBtnText: { fontSize: 13 },
-  pts: { fontSize: 11 },
+  figureBtnText: { fontSize: TYPE.caption },
+  pts: { fontSize: TYPE.caption },
   akHeader: { alignItems: 'center', gap: 6, marginBottom: 8, marginTop: 4 },
   akTitle: { fontSize: 14 },
   akBody: { borderWidth: 1, padding: 14 },
   akRow: { gap: 8, marginBottom: 6, alignItems: 'flex-start' },
-  akNum: { fontSize: 13, width: 22 },
+  akNum: { fontSize: TYPE.caption, width: 24 },
   workedCard: { borderWidth: 1, padding: 14, marginBottom: 16 },
 });

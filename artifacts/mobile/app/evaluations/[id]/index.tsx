@@ -456,14 +456,14 @@ export default function EvaluationDetailScreen() {
                 {t(STATUS_KEY[evaluation.status])}
               </Text>
             </View>
-            <Text style={{ color: 'rgba(255,255,255,0.9)', fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24 }}>
+            <Text style={{ color: 'rgba(255,255,255,0.9)', fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24 }}>
               {t('evalQuestionCount', questions.length)}
             </Text>
-            <Text style={{ color: 'rgba(255,255,255,0.9)', fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24 }}>
+            <Text style={{ color: 'rgba(255,255,255,0.9)', fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24 }}>
               {t('evalTotalMarks', evaluation.totalMarks)}
             </Text>
             {audience ? (
-              <Text style={{ color: 'rgba(255,255,255,0.9)', fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24 }}>
+              <Text style={{ color: 'rgba(255,255,255,0.9)', fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24 }}>
                 {groupSizeLabel(audience.length, lang === 'ar' ? 'ar' : 'en')}
               </Text>
             ) : null}
@@ -536,7 +536,7 @@ export default function EvaluationDetailScreen() {
               style={[styles.enterAnswersBtn, { backgroundColor: ACCENT_FILL, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
             >
               <Ionicons name="create-outline" size={20} color="#fff" />
-              <Text style={{ color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>
+              <Text style={{ color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
                 {t('marksGridBtn')}
               </Text>
             </Pressable>
@@ -552,7 +552,7 @@ export default function EvaluationDetailScreen() {
             }
           >
             <Ionicons name="create-outline" size={20} color={quickPaper ? ACCENT : '#fff'} />
-            <Text style={{ color: quickPaper ? ACCENT : '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>
+            <Text style={{ color: quickPaper ? ACCENT : '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
               {t('enterAnswersBtn')}
             </Text>
           </Pressable>
@@ -564,7 +564,7 @@ export default function EvaluationDetailScreen() {
               style={[styles.resultsBtn, { borderColor: ACCENT, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
             >
               <Ionicons name="scan-outline" size={20} color={ACCENT} />
-              <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>
+              <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
                 {t('classScanBtn')}
               </Text>
             </Pressable>
@@ -574,7 +574,7 @@ export default function EvaluationDetailScreen() {
             style={[styles.resultsBtn, { borderColor: ACCENT, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
           >
             <Ionicons name="bar-chart-outline" size={20} color={ACCENT} />
-            <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>
+            <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
               {t('resultsDashboardBtn')}
             </Text>
           </Pressable>
@@ -584,7 +584,7 @@ export default function EvaluationDetailScreen() {
             style={[styles.resultsBtn, { borderColor: colors.border, opacity: busy === 'close' ? 0.6 : 1, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
           >
             <Ionicons name="lock-closed-outline" size={20} color={colors.mutedForeground} />
-            <Text style={{ color: colors.mutedForeground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15, lineHeight: 24, flexShrink: 1, textAlign: 'center' }}>
+            <Text style={{ color: colors.mutedForeground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body, lineHeight: 24, flexShrink: 1, textAlign: 'center' }}>
               {t('closeEvaluationBtn')}
             </Text>
           </Pressable>
@@ -615,7 +615,7 @@ export default function EvaluationDetailScreen() {
               size={ICON.lg}
               color={evaluation.instantFeedback ? colors.mutedForeground : ACCENT}
             />
-            <Text style={{ color: evaluation.instantFeedback ? colors.mutedForeground : ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15, flexShrink: 1, textAlign: 'center' }}>
+            <Text style={{ color: evaluation.instantFeedback ? colors.mutedForeground : ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body, flexShrink: 1, textAlign: 'center' }}>
               {t(evaluation.instantFeedback ? 'instantFeedbackOffBtn' : 'instantFeedbackOnBtn')}
             </Text>
           </Pressable>
@@ -651,7 +651,7 @@ export default function EvaluationDetailScreen() {
               size={20}
               color={evaluation.releaseResultsToStudent ? colors.mutedForeground : ACCENT}
             />
-            <Text style={{ color: evaluation.releaseResultsToStudent ? colors.mutedForeground : ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>
+            <Text style={{ color: evaluation.releaseResultsToStudent ? colors.mutedForeground : ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
               {t(evaluation.releaseResultsToStudent ? 'hideResultsBtn' : 'releaseResultsBtn')}
             </Text>
           </Pressable>
@@ -679,7 +679,7 @@ export default function EvaluationDetailScreen() {
               ) : (
                 <Ionicons name="list-outline" size={ICON.lg} color={ACCENT} />
               )}
-              <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>
+              <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
                 {t('prepareStepsBtn')}
               </Text>
             </Pressable>
@@ -707,7 +707,7 @@ export default function EvaluationDetailScreen() {
               size={ICON.lg}
               color={evaluation.showSolutionsToStudent ? colors.mutedForeground : ACCENT}
             />
-            <Text style={{ color: evaluation.showSolutionsToStudent ? colors.mutedForeground : ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>
+            <Text style={{ color: evaluation.showSolutionsToStudent ? colors.mutedForeground : ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
               {t(evaluation.showSolutionsToStudent ? 'hideSolutionsBtn' : 'showSolutionsBtn')}
             </Text>
           </Pressable>
@@ -719,7 +719,7 @@ export default function EvaluationDetailScreen() {
 
       {evaluation?.status === 'closed' && (
         <View style={{ marginHorizontal: 20, marginTop: 16, gap: 10 }}>
-          <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, textAlign: align }}>
+          <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: align }}>
             {t('evaluationClosedNote')}
           </Text>
           {markBookOpen ? (
@@ -729,7 +729,7 @@ export default function EvaluationDetailScreen() {
               style={[styles.enterAnswersBtn, { backgroundColor: ACCENT_FILL, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
             >
               <Ionicons name="create-outline" size={20} color="#fff" />
-              <Text style={{ color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>
+              <Text style={{ color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
                 {t('marksGridBtn')}
               </Text>
             </Pressable>
@@ -739,7 +739,7 @@ export default function EvaluationDetailScreen() {
             style={[styles.resultsBtn, { borderColor: ACCENT, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
           >
             <Ionicons name="bar-chart-outline" size={20} color={ACCENT} />
-            <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>
+            <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
               {t('resultsDashboardBtn')}
             </Text>
           </Pressable>
@@ -749,7 +749,7 @@ export default function EvaluationDetailScreen() {
             style={[styles.resultsBtn, { borderColor: colors.border, opacity: busy === 'publish' ? 0.6 : 1, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
           >
             <Ionicons name="lock-open-outline" size={20} color={colors.mutedForeground} />
-            <Text style={{ color: colors.mutedForeground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>
+            <Text style={{ color: colors.mutedForeground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
               {t('publishEvaluationBtn')}
             </Text>
           </Pressable>
@@ -765,7 +765,7 @@ export default function EvaluationDetailScreen() {
             style={[styles.resultsBtn, { borderColor: colors.destructive, opacity: busy === 'archive' ? 0.6 : 1, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
           >
             <Ionicons name="trash-outline" size={20} color={colors.destructive} />
-            <Text style={{ color: colors.destructive, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>
+            <Text style={{ color: colors.destructive, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
               {t('archiveEvaluationBtn')}
             </Text>
           </Pressable>
@@ -921,7 +921,7 @@ export default function EvaluationDetailScreen() {
             {busy === 'publish' ? (
               <ActivityIndicator color="#fff" size="small" />
             ) : (
-              <Text style={{ color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>
+              <Text style={{ color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
                 {t('publishEvaluationBtn')}
               </Text>
             )}
@@ -1135,7 +1135,7 @@ function ShareLinkCard({
     return (
       <View style={{ marginHorizontal: 20, marginTop: 16 }}>
         <View style={[styles.shareCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <Text style={{ color: palette.warning, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, textAlign: align }}>
+          <Text style={{ color: palette.warning, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: align }}>
             {t('marksGridNeedsClass')}
           </Text>
           <Pressable onPress={onAttach} style={[styles.shareBtn, { borderColor: ACCENT, flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
@@ -1162,7 +1162,7 @@ function ShareLinkCard({
 
         {!attachedToClass ? (
           <>
-            <Text style={{ color: palette.warning, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, marginTop: 8, textAlign: align }}>
+            <Text style={{ color: palette.warning, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, marginTop: 8, textAlign: align }}>
               {t('shareExamNeedsClass')}
             </Text>
             {/* Naming the problem without offering the fix is what made this a
@@ -1179,7 +1179,7 @@ function ShareLinkCard({
           </>
         ) : expired ? (
           <>
-            <Text style={{ color: palette.warning, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, marginTop: 8, textAlign: align }}>
+            <Text style={{ color: palette.warning, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, marginTop: 8, textAlign: align }}>
               {t('shareExamExpired')}
             </Text>
             <Pressable
@@ -1238,7 +1238,7 @@ const styles = StyleSheet.create({
   qTop: { alignItems: 'center', gap: 8, marginBottom: 8 },
   qNum: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   typeBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
-  qText: { fontSize: 15, lineHeight: 21 },
+  qText: { fontSize: TYPE.body, lineHeight: 24 },
   verifiedRow: { alignItems: 'center', gap: 5, marginBottom: 6 },
   verifySummary: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10 },
   actionBtn: { alignItems: 'center', justifyContent: 'center', paddingVertical: 15, borderRadius: 10 },

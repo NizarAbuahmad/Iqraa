@@ -52,7 +52,7 @@ import { palette } from '@/constants/colors';
 import { PhoneToday } from '@/components/today/PhoneToday';
 import { SchoolWaitingCard } from '@/components/today/SchoolWaitingCard';
 import { TourTarget } from '@/components/tour/TourTarget';
-import { SPACE } from '@/constants/theme';
+import { SPACE, TYPE } from '@/constants/theme';
 import { readableOn } from '@/services/readableColor';
 import { IQRA_CHAT_ENABLED } from '@/services/features';
 
@@ -414,43 +414,43 @@ const s = StyleSheet.create({
   bandProgress: { alignItems: 'center', gap: 12, marginTop: 4 },
   bandTrack: { width: 220, height: 8, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.24)', overflow: 'hidden' },
   bandFill: { height: 8, borderRadius: 999, backgroundColor: '#FFFFFF' },
-  bandProgressText: { color: '#FFFFFF', fontSize: 13, fontFamily: 'ReadexPro_600SemiBold' },
+  bandProgressText: { color: '#FFFFFF', fontSize: TYPE.caption, fontFamily: 'ReadexPro_600SemiBold' },
   topbar: {
     minHeight: 44,
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  today: { fontSize: 15, lineHeight: 23, fontFamily: 'Almarai_400Regular' },
+  today: { fontSize: TYPE.body, lineHeight: 23, fontFamily: 'Almarai_400Regular' },
   btn: { alignItems: 'center', gap: 7, paddingHorizontal: 16, paddingVertical: 11, minHeight: 44, borderRadius: 12 },
   btnGhost: { borderWidth: 1 },
-  btnText: { color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: 13 },
+  btnText: { color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption },
 
   body: { flex: 1, gap: 20, padding: 22 },
   mainCol: { gap: 16, paddingBottom: 40 },
   card: { padding: 22, gap: 14 },
-  crumb: { fontSize: 13, lineHeight: 21, fontFamily: 'Almarai_400Regular' },
+  crumb: { fontSize: TYPE.caption, lineHeight: 21, fontFamily: 'Almarai_400Regular' },
   periodPill: { alignItems: 'center', gap: 6, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
-  periodText: { fontSize: 13, fontFamily: 'ReadexPro_600SemiBold' },
+  periodText: { fontSize: TYPE.caption, fontFamily: 'ReadexPro_600SemiBold' },
   lessonTitle: { fontSize: 28, fontFamily: 'ReadexPro_700Bold', lineHeight: 40 },
-  hint: { fontSize: 15, lineHeight: 24, fontFamily: 'Almarai_400Regular' },
+  hint: { fontSize: TYPE.body, lineHeight: 24, fontFamily: 'Almarai_400Regular' },
 
 
   errorRow: { alignItems: 'center', gap: 7, borderRadius: 10, padding: 9 },
   nudge: { alignItems: 'center', gap: 10, borderRadius: 12, paddingVertical: 8, paddingHorizontal: 12 },
-  nudgeText: { flex: 1, fontSize: 15, lineHeight: 23, fontFamily: 'Almarai_400Regular' },
+  nudgeText: { flex: 1, fontSize: TYPE.body, lineHeight: 23, fontFamily: 'Almarai_400Regular' },
   nudgeBtn: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
-  nudgeBtnText: { fontSize: 13, fontFamily: 'ReadexPro_600SemiBold' },
+  nudgeBtnText: { fontSize: TYPE.caption, fontFamily: 'ReadexPro_600SemiBold' },
   nudgeClose: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
-  errorText: { fontSize: 13, lineHeight: 21, fontFamily: 'Almarai_400Regular', flex: 1 },
+  errorText: { fontSize: TYPE.caption, lineHeight: 21, fontFamily: 'Almarai_400Regular', flex: 1 },
 
-  sectionTitle: { fontSize: 15, fontFamily: 'ReadexPro_600SemiBold', marginTop: 6 },
+  sectionTitle: { fontSize: TYPE.body, fontFamily: 'ReadexPro_600SemiBold', marginTop: 6 },
   tool: { flex: 1, alignItems: 'center', gap: 10, paddingVertical: 18, paddingHorizontal: 10 },
   toolIcon: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  toolText: { fontSize: 13, fontFamily: 'ReadexPro_600SemiBold' },
+  toolText: { fontSize: TYPE.caption, fontFamily: 'ReadexPro_600SemiBold' },
   classChip: { alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 9 },
   classDot: { width: 8, height: 8, borderRadius: 4 },
-  classChipText: { fontSize: 13, fontFamily: 'ReadexPro_600SemiBold' },
-  empty: { fontSize: 15, lineHeight: 24, fontFamily: 'Almarai_400Regular' },
+  classChipText: { fontSize: TYPE.caption, fontFamily: 'ReadexPro_600SemiBold' },
+  empty: { fontSize: TYPE.body, lineHeight: 24, fontFamily: 'Almarai_400Regular' },
 
   side: {
     width: SIDE_PANEL_WIDTH,
@@ -459,12 +459,12 @@ const s = StyleSheet.create({
     flexShrink: 0,
     padding: 16,
   },
-  sideTitle: { fontSize: 15, fontFamily: 'ReadexPro_600SemiBold' },
-  sideHint: { fontSize: 13, lineHeight: 20, fontFamily: 'Almarai_400Regular', marginTop: 1 },
+  sideTitle: { fontSize: TYPE.body, fontFamily: 'ReadexPro_600SemiBold' },
+  sideHint: { fontSize: TYPE.caption, lineHeight: 20, fontFamily: 'Almarai_400Regular', marginTop: 1 },
   sugg: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 },
-  suggText: { fontSize: 15, fontFamily: 'Almarai_400Regular', lineHeight: 23 },
+  suggText: { fontSize: TYPE.body, fontFamily: 'Almarai_400Regular', lineHeight: 23 },
   composer: { alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 9 },
-  composerInput: { flex: 1, fontSize: 15, fontFamily: 'Almarai_400Regular', outlineStyle: 'none' as never },
+  composerInput: { flex: 1, fontSize: TYPE.body, fontFamily: 'Almarai_400Regular', outlineStyle: 'none' as never },
   send: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  openChat: { fontSize: 13, fontFamily: 'ReadexPro_600SemiBold' },
+  openChat: { fontSize: TYPE.caption, fontFamily: 'ReadexPro_600SemiBold' },
 });

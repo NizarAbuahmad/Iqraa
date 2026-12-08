@@ -65,7 +65,9 @@
     "zod-validation-error": "^3.4.0"
   },
   "dependencies": {
+    "@expo-google-fonts/ibm-plex-sans-arabic": "0.4.2",
     "@expo-google-fonts/readex-pro": "^0.4.1",
+    "@react-native-firebase/analytics": "26.4.0",
     "@react-native-firebase/app": "^26.4.0",
     "@react-native-firebase/crashlytics": "^26.4.0",
     "@react-native-google-signin/google-signin": "^16.1.5",
@@ -73,10 +75,10 @@
     "@react-navigation/elements": "^2.9.36",
     "@workspace/arabic-spelling": "workspace:*",
     "@workspace/exam-paper": "workspace:*",
-    "@workspace/student-report": "workspace:*",
     "@workspace/figure": "workspace:*",
     "@workspace/lesson-style": "workspace:*",
     "@workspace/math-practice": "workspace:*",
+    "@workspace/student-report": "workspace:*",
     "docx": "^9.7.1",
     "expo-audio": "~1.1.1",
     "expo-clipboard": "~8.0.8",

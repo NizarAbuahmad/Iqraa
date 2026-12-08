@@ -6,6 +6,7 @@
  * blanking to a spinner on every focus, and a failed load says so rather
  * than showing an empty list that looks like "no evaluations yet".
  */
+import { TYPE } from '@/constants/theme';
 import React, { useCallback } from 'react';
 import { ActivityIndicator, FlatList, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
@@ -244,7 +245,7 @@ export default function EvaluationsScreen() {
 const styles = StyleSheet.create({
   hero: { paddingHorizontal: 20, paddingBottom: 14, gap: 8 },
   heroTitle: { fontSize: 26, color: '#fff' },
-  heroSub: { fontSize: 15, lineHeight: 24 },
+  heroSub: { fontSize: TYPE.body, lineHeight: 24 },
   deskHeader: {
     alignItems: 'flex-end',
     justifyContent: 'space-between',
@@ -254,7 +255,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   deskTitle: { fontSize: 26, marginTop: 8 },
-  deskSub: { fontSize: 15, lineHeight: 24 },
+  deskSub: { fontSize: TYPE.body, lineHeight: 24 },
   deskNewBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -267,7 +268,7 @@ const styles = StyleSheet.create({
   card: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 14, borderWidth: 1 },
   cardTop: { alignItems: 'center', gap: 8 },
   cardTitle: { fontSize: 16, flex: 1 },
-  cardMeta: { fontSize: 15, lineHeight: 24, marginTop: 4 },
+  cardMeta: { fontSize: TYPE.body, lineHeight: 24, marginTop: 4 },
   statusPill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 20 },
   fab: { position: 'absolute', alignSelf: 'center', width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
 });

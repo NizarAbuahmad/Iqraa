@@ -1,12 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { KeyboardSafeView } from '@/components/ui/KeyboardSafeView';
+import { Ionicons } from '@expo/vector-icons';
 import { RADIUS, SPACE, TYPE } from '@/constants/theme';
 import { DECK_ACCENT, DECK_BORDER, DECK_CARD_BG, DECK_MUTED, DECK_TEXT } from '@/services/deckTheme';
 import { MAX_EXPR_LENGTH } from '@/services/mathExpr';
 
 export type GraphDialogLabels = {
   title: string; fieldLabel: string; placeholder: string; submit: string; cancel: string; hint: string;
+  /** The checkbox: mark where the curve meets the axes and where it turns. */
+  mark: string;
 };
 
 /** Tap-to-add characters the keyboard hides. They are appended to the field. */
@@ -23,10 +26,11 @@ export function GraphDialog({ visible, isRTL, error, labels, onSubmit, onCancel 
   /** Already translated; null when there is nothing to say. */
   error: string | null;
   labels: GraphDialogLabels;
-  onSubmit: (equation: string) => void;
+  onSubmit: (equation: string, mark: boolean) => void;
   onCancel: () => void;
 }) {
   const [text, setText] = useState('');
+  const [mark, setMark] = useState(false);
   useEffect(() => {
     if (visible) setText('');
   }, [visible]);
@@ -34,7 +38,7 @@ export function GraphDialog({ visible, isRTL, error, labels, onSubmit, onCancel 
   const canSubmit = clean.length > 0;
   const rowDir = isRTL ? 'row-reverse' : 'row';
   const submit = () => {
-    if (canSubmit) onSubmit(clean);
+    if (canSubmit) onSubmit(clean, mark);
   };
   return (
     <Modal visible={visible} transparent statusBarTranslucent animationType="fade" onRequestClose={onCancel}>
@@ -71,6 +75,15 @@ export function GraphDialog({ visible, isRTL, error, labels, onSubmit, onCancel 
                 </Pressable>
               ))}
             </View>
+            <Pressable
+              onPress={() => setMark(m => !m)}
+              accessibilityRole="checkbox"
+              aria-checked={mark}
+              style={[styles.markRow, { flexDirection: rowDir }]}
+            >
+              <Ionicons name={mark ? 'checkbox' : 'square-outline'} size={20} color={mark ? DECK_ACCENT : DECK_MUTED} />
+              <Text style={[styles.markText, { fontFamily: 'Almarai_400Regular' }]}>{labels.mark}</Text>
+            </Pressable>
             <Text style={[styles.hint, { textAlign: isRTL ? 'right' : 'left', fontFamily: 'Almarai_400Regular' }]}>
               {labels.hint}
             </Text>
@@ -112,10 +125,12 @@ const styles = StyleSheet.create({
   },
   symbols: { flexWrap: 'wrap', gap: SPACE.sm },
   symbol: {
-    minWidth: 40, height: 36, paddingHorizontal: SPACE.md, alignItems: 'center', justifyContent: 'center',
+    minWidth: 44, height: 44, paddingHorizontal: SPACE.md, alignItems: 'center', justifyContent: 'center',
     borderRadius: RADIUS.md, borderWidth: 1, borderColor: DECK_BORDER, backgroundColor: DECK_CARD_BG,
   },
   symbolText: { fontSize: TYPE.bodyLg, color: DECK_TEXT },
+  markRow: { alignItems: 'center', gap: SPACE.sm, minHeight: 44 },
+  markText: { fontSize: TYPE.label, color: DECK_TEXT },
   hint: { fontSize: TYPE.caption, color: DECK_MUTED },
   error: { fontSize: TYPE.caption, color: '#B91C1C' },
   buttons: { gap: SPACE.md, justifyContent: 'flex-end' },

@@ -124,3 +124,86 @@ export function handleAt(box: Box, x: number, y: number, reach: number): Handle 
   }
   return best;
 }
+
+/** The smallest box holding all of `boxes`, or null for none. */
+export function unionBox(boxes: readonly Box[]): Box | null {
+  if (boxes.length === 0) return null;
+  let { minX, minY, maxX, maxY } = boxes[0]!;
+  for (const b of boxes) {
+    if (b.minX < minX) minX = b.minX;
+    if (b.minY < minY) minY = b.minY;
+    if (b.maxX > maxX) maxX = b.maxX;
+    if (b.maxY > maxY) maxY = b.maxY;
+  }
+  return { minX, minY, maxX, maxY };
+}
+
+/** The box with corners at the two points, whichever way the finger dragged. */
+export function boxFromPoints(ax: number, ay: number, bx: number, by: number): Box {
+  return { minX: Math.min(ax, bx), minY: Math.min(ay, by), maxX: Math.max(ax, bx), maxY: Math.max(ay, by) };
+}
+
+/** Do two boxes overlap or touch? */
+export function boxesIntersect(a: Box, b: Box): boolean {
+  return a.minX <= b.maxX && b.minX <= a.maxX && a.minY <= b.maxY && b.minY <= a.maxY;
+}
+
+/**
+ * The indices (ascending) of the strokes a rubber band touches: any stroke whose bounding box meets
+ * `band`. A stroke with no points is never picked.
+ */
+export function strokesInBox(strokes: readonly Stroke[], band: Box): number[] {
+  const out: number[] = [];
+  strokes.forEach((s, i) => {
+    const b = strokeBox(s);
+    if (b && boxesIntersect(b, band)) out.push(i);
+  });
+  return out;
+}
+
+/** The union of the picked strokes' boxes (indices out of range are skipped), or null. */
+export function selectionBox(strokes: readonly Stroke[], picked: readonly number[]): Box | null {
+  const boxes: Box[] = [];
+  for (const i of picked) {
+    const b = strokes[i] ? strokeBox(strokes[i]!) : null;
+    if (b) boxes.push(b);
+  }
+  return unionBox(boxes);
+}
+
+/** How far a duplicate sits from its original, in stored units (about 38 px on a 1280 page). */
+export const DUPLICATE_OFFSET = 0.03;
+
+const valid = (strokes: readonly Stroke[], picked: readonly number[]): number[] =>
+  [...new Set(picked)].filter(i => Number.isInteger(i) && i >= 0 && i < strokes.length).sort((a, b) => a - b);
+
+/** The list without the picked strokes. Nothing valid picked gives the same list back. */
+export function removeStrokesAt(strokes: readonly Stroke[], picked: readonly number[]): Stroke[] | readonly Stroke[] {
+  const at = new Set(valid(strokes, picked));
+  return at.size === 0 ? strokes : strokes.filter((_, i) => !at.has(i));
+}
+
+/** The list with the picked strokes in `color`. Every one already that colour, or nothing valid picked, gives the same list back. */
+export function recolorStrokesAt(strokes: readonly Stroke[], picked: readonly number[], color: string): Stroke[] | readonly Stroke[] {
+  const at = new Set(valid(strokes, picked));
+  if (![...at].some(i => strokes[i]!.color !== color)) return strokes;
+  return strokes.map((s, i) => (at.has(i) ? { ...s, color } : s));
+}
+
+/**
+ * The list with copies of the picked strokes appended on top, in their own order, nudged down and to
+ * the right together (so they keep their arrangement) and kept on the page. `picked` is where the
+ * copies now sit. Nothing valid picked gives the same list back.
+ */
+export function duplicateStrokesAt(
+  strokes: readonly Stroke[],
+  picked: readonly number[],
+): { strokes: Stroke[] | readonly Stroke[]; picked: number[] } {
+  const at = valid(strokes, picked);
+  const box = selectionBox(strokes, at);
+  if (at.length === 0 || !box) return { strokes, picked: [...picked] };
+  // Against a page edge there may be no room to move; the copies then land on the originals, which is still a copy.
+  const { dx, dy } = clampMove(box, DUPLICATE_OFFSET, DUPLICATE_OFFSET);
+  const copies = at.map(i => moveStroke(strokes[i]!, dx, dy));
+  return { strokes: [...strokes, ...copies], picked: copies.map((_, k) => strokes.length + k) };
+}

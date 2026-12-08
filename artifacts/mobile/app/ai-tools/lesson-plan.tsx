@@ -684,7 +684,7 @@ export default function LessonPlanScreen() {
         */}
         {error && !topic.trim() ? (
           <View ref={topicErrorRef} collapsable={false}>
-            <Text style={[{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, textAlign: isRTL ? 'right' : 'left' }]}>{error}</Text>
+            <Text style={[{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: isRTL ? 'right' : 'left' }]}>{error}</Text>
           </View>
         ) : null}
       </LessonCard>

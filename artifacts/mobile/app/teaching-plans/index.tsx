@@ -173,7 +173,7 @@ function LessonDateRow({ title, periods, date, onChangeDate, isRTL, colors, peri
           borderColor: scheduled ? ACCENT : colors.controlBorder,
           color: colors.foreground,
           fontFamily: 'Almarai_400Regular',
-          fontSize: 15,
+          fontSize: TYPE.body,
           textAlign: 'center',
         }}
       />
@@ -708,7 +708,7 @@ export default function TeachingPlansScreen() {
                 }}
               >
                 <Ionicons name="information-circle" size={20} color={ACCENT} />
-                <Text style={{ flex: 1, color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 23, textAlign: align }}>
+                <Text style={{ flex: 1, color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 23, textAlign: align }}>
                   {notice}
                 </Text>
                 <Pressable onPress={() => setNotice('')} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('cancel')}>
@@ -851,7 +851,7 @@ export default function TeachingPlansScreen() {
                   a plan that can hold nothing the app can read. */}
               {classes.length === 0 ? (
                 <View style={{ gap: 8 }}>
-                  <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 15, textAlign: align, lineHeight: 23 }}>
+                  <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, textAlign: align, lineHeight: 23 }}>
                     {t('planNeedsClass')}
                   </Text>
                   <Pressable
@@ -865,7 +865,7 @@ export default function TeachingPlansScreen() {
                 </View>
               ) : (
                 <View style={{ gap: 6 }}>
-                  <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 23, textAlign: align }}>
+                  <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 23, textAlign: align }}>
                     {t('planClass')}
                   </Text>
                   <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: 8, flexWrap: 'wrap' }}>
@@ -894,7 +894,7 @@ export default function TeachingPlansScreen() {
                   </View>
                   {subjectChoices.length > 1 ? (
                     <View style={{ gap: 6, marginTop: 4 }}>
-                      <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 23, textAlign: align }}>
+                      <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 23, textAlign: align }}>
                         {t('planSubject')}
                       </Text>
                       <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: 8, flexWrap: 'wrap' }}>
@@ -955,7 +955,7 @@ export default function TeachingPlansScreen() {
                 // Keyed by the plan being edited so the rows' drafts do not
                 // survive into the next plan opened from this same modal.
                 <View key={`${editingId ?? 'new'}:${form.classGroupId}:${formSubjectId}`} style={{ gap: 6 }}>
-                  <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 23, textAlign: align }}>
+                  <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 23, textAlign: align }}>
                     {t('planSchedule')}
                   </Text>
                   {scheduleUnits.length === 0 ? (
@@ -992,7 +992,7 @@ export default function TeachingPlansScreen() {
                               borderColor: colors.border,
                               color: colors.foreground,
                               fontFamily: 'Almarai_400Regular',
-                              fontSize: 15,
+                              fontSize: TYPE.body,
                               textAlign: align,
                             }}
                           />
@@ -1090,7 +1090,7 @@ export default function TeachingPlansScreen() {
             {error ? (
               <View style={[styles.modalError, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
                 <Ionicons name="alert-circle" size={16} color={colors.destructive} />
-                <Text style={{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 22, flex: 1, textAlign: align }}>
+                <Text style={{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 22, flex: 1, textAlign: align }}>
                   {error}
                 </Text>
               </View>
@@ -1139,7 +1139,7 @@ const styles = StyleSheet.create({
   },
   cardTitle: { fontSize: 16 },
   progressTrack: { height: 6, borderRadius: RADIUS.xs, overflow: 'hidden' },
-  cardMeta: { fontSize: 15, lineHeight: 24, marginTop: 4 },
+  cardMeta: { fontSize: TYPE.body, lineHeight: 24, marginTop: 4 },
   fab: {
     position: 'absolute',
     alignSelf: 'center',
@@ -1158,7 +1158,7 @@ const styles = StyleSheet.create({
   },
   modalCard: { width: '100%', maxWidth: 420, borderRadius: 16, padding: 20, gap: 14 },
   modalTitle: { fontSize: 18 },
-  input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15 },
+  input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, fontSize: TYPE.body },
   modalActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10 },
   modalError: { alignItems: 'flex-start', gap: 8 },
   modalBtn: { paddingHorizontal: 18, paddingVertical: 11, borderRadius: 10 },
