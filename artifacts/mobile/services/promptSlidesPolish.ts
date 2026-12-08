@@ -31,6 +31,7 @@ import { MAX_STATEMENT_CHARS, inlineSteps, payloadLines, resolveSlideLayout } fr
 import { rebuildAnswerKey } from './lessonSlides.ts';
 import { isSectionIconName } from './deckIcons.ts';
 import { usableChartVisual } from './deckVisuals.ts';
+import { resolveFigure } from '@workspace/figure';
 
 /**
  * Below this a slide body is not short, it is absent — a heading with a
@@ -171,8 +172,17 @@ function cleanStructure(slide: ActivitySlide): ActivitySlide {
     next = rest;
   }
   if (next.visual !== undefined) {
-    const chart = next.layout ? null : usableChartVisual(next.visual);
-    if (!chart) {
+    // A built-in drawing travels as `{ kind: 'figure', figure }` (the server wraps what its gate kept) and is
+    // re-gated here with the role the slide plays; a layout that fills the screen has no room for it.
+    const asks = next.type === 'question' || next.type === 'challenge';
+    const drawn = (next.visual as { kind?: string }).kind === 'figure' && !next.layout
+      ? resolveFigure((next.visual as { figure?: unknown }).figure, { early: asks ? 'question' : 'teaching' })
+      : null;
+    const chart = drawn ? null : next.layout ? null : usableChartVisual(next.visual);
+    if (drawn) {
+      const { mediaPrompt: _photo, visualOnReveal: _reveal, ...rest } = next;
+      next = { ...rest, visual: { kind: 'figure', figure: drawn } as typeof next.visual };
+    } else if (!chart) {
       const { visual: _drop, visualOnReveal: _reveal, ...rest } = next;
       next = rest;
     } else {

@@ -190,7 +190,7 @@ export function ParticipantPickerSheet({
                         aria-selected={on}
                         style={[
                           styles.chip,
-                          { borderColor: on ? ACCENT : colors.border, backgroundColor: on ? `${ACCENT}14` : 'transparent' },
+                          { borderColor: on ? ACCENT : colors.controlBorder, backgroundColor: on ? `${ACCENT}14` : 'transparent' },
                         ]}
                       >
                         <Text style={{ color: on ? ACCENT : colors.foreground, fontFamily: 'ReadexPro_500Medium', fontSize: 13 }}>
@@ -226,7 +226,7 @@ export function ParticipantPickerSheet({
                         style={[
                           styles.chip,
                           {
-                            borderColor: allPicked ? ACCENT : colors.border,
+                            borderColor: allPicked ? ACCENT : colors.controlBorder,
                             backgroundColor: allPicked ? `${ACCENT}14` : 'transparent',
                             flexDirection: isRTL ? 'row-reverse' : 'row',
                           },
@@ -334,7 +334,7 @@ export function ParticipantPickerSheet({
                     onPress={() => toggle(item)}
                     style={[
                       styles.row,
-                      { borderColor: checked ? ACCENT : colors.border, backgroundColor: checked ? `${ACCENT}14` : 'transparent', flexDirection: isRTL ? 'row-reverse' : 'row' },
+                      { borderColor: checked ? ACCENT : colors.controlBorder, backgroundColor: checked ? `${ACCENT}14` : 'transparent', flexDirection: isRTL ? 'row-reverse' : 'row' },
                     ]}
                   >
                     <Ionicons name={checked ? 'checkbox' : 'square-outline'} size={20} color={checked ? ACCENT : colors.mutedForeground} />

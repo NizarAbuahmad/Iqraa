@@ -39,6 +39,7 @@ export { stepsFor, solvedItemIds, completionSplit } from './steps.ts';
 export type { SolutionSteps } from './steps.ts';
 export { MISSTEPS, misstepsFor } from './missteps.ts';
 export { ORDER_SAFE } from './orderSafe.ts';
+export * from './earlyVisuals.ts';
 export { pickForFormat, formatSupported } from './formatsBank.ts';
 export type { FormatKind, MatchPick, OrderPick, SpotErrorPick, GraphPick } from './formatsBank.ts';
 export type { Misstep } from './missteps.ts';
@@ -76,6 +77,8 @@ export interface PracticeWQ {
    * derived solution.
    */
   steps?: string[];
+  /** A built-in drawing, plain data (`earlyVisuals.ts`); the app gates it with `resolveFigure`. */
+  visual?: Record<string, unknown>;
 }
 
 /**
@@ -124,6 +127,8 @@ export interface ConcreteItem {
   /** Optional stem overrides */
   promptAr?: string;
   promptEn?: string;
+  /** A built-in drawing, plain data (`earlyVisuals.ts`). */
+  visual?: Record<string, unknown>;
 }
 
 // ─── Session dedupe (one generation pass) ────────────────────────────────────
@@ -886,7 +891,9 @@ export function takeElementaryMath(
   // writes them returns one, rather than a bare «60 + ___ = 80» with «اكتب الحل
   // موضّحًا الخطوات» under it. Generators without stories ignore the flag.
   const item = makeTopicItem(gen, grade, diff, session ?? usedIds, Math.random, { word: type === 'word_problem' });
-  return { ...formatItem(item, lang, type), points };
+  // A drawing belongs to a question that is still about its own numbers: a true/false
+  // rewrite of the stem states the answer, so it takes no picture.
+  return { ...formatItem(item, lang, type), points, ...(item.visual && type !== 'true_false' ? { visual: item.visual } : {}) };
 }
 
 /**

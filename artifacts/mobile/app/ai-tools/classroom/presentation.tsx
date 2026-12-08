@@ -37,7 +37,7 @@ import {
 import { openExternal } from '@/services/externalLinks';
 import Svg, { Circle, Ellipse, G, Line, Path, Polygon, Polyline, Rect, Text as SvgText } from 'react-native-svg';
 import { DECK_ICON_SHAPES, iconForGlyph, isSectionIconName, type DeckIconName } from '@/services/deckIcons';
-import { chartGeometry, plotGeometry, seriesColor, visualForSlide } from '@/services/deckVisuals';
+import { chartGeometry, figureViewFor, plotGeometry, seriesColor, visualForSlide } from '@/services/deckVisuals';
 // Shared with both exports so the projected slide and the exported one cannot
 // disagree about what a bullet, an equation or a section glyph is.
 import { answerLines, isBulletLine, looksLikeEquation, splitEmoji, stripBullet, workingSteps } from '@/services/deckText';
@@ -58,10 +58,12 @@ import { toArabicDigits } from '@/services/labFormat';
 import { playGameCue, type GameCue } from '@/services/gameSounds';
 import { MathText } from '@/components/classroom/MathText';
 import { VerifiedBadge } from '@/components/classroom/VerifiedBadge';
+import { FigureView } from '@/components/ui/FigureView';
 import { ImageViewerModal } from '@/components/ui/ImageViewer';
 import { PEN_COLORS, PenCanvas, PenPalette, type Stroke } from '@/components/classroom/PenLayer';
 import { bindOperators, hasRenderableMath, isolateForeignRuns } from '@/services/mathRender';
 import { creditSegments, type PhotoCredit } from '@/services/photoCredit';
+import { splitFigureCaption } from '@/services/figureCaption';
 import { pacedBeats, pacedNext, revealThreshold } from '@/services/pacedReveal';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { goBack } from '@/services/navigation';
@@ -103,11 +105,21 @@ async function openExternalMedia(url: string): Promise<void> {
 // ─── Visual block (plot / chart) ──────────────────────────────────────────────
 // Draws the same spec the PDF and PPTX draw, via react-native-svg, so the three
 // surfaces cannot drift into showing different pictures of the same data.
-function VisualView({ slide }: { slide: ActivitySlide }) {
+function VisualView({ slide, answerShown = false, rtl = true }: { slide: ActivitySlide; answerShown?: boolean; rtl?: boolean }) {
   const T = useContext(ThemeContext);
   const { styles } = sheetsFor(T);
   const visual = visualForSlide(slide);
   if (!visual) return null;
+
+  if (visual.kind === 'figure') {
+    // A slide that asks shows the question view until its answer is on the screen; a slide that teaches shows
+    // the whole figure. `figureViewFor` is the one rule, shared with the PDF and the PowerPoint.
+    return (
+      <View style={styles.visualWrap}>
+        <FigureView figure={visual.figure} lang={rtl ? 'ar' : 'en'} mode={figureViewFor(slide, answerShown)} />
+      </View>
+    );
+  }
 
   const W = 640;
   const H = 320;
@@ -1349,9 +1361,16 @@ function SlideView({ slide, isRTL, onZoomSide }: { slide: ActivitySlide; isRTL: 
               accessibilityLabel={slide.sideImageCaption}
             />
           </Pressable>
+          {/* An approved figure note reads at body size above the small citation
+              (splitFigureCaption); a caption with no note is drawn as before. */}
+          {!!slide.sideImageCaption && splitFigureCaption(slide.sideImageCaption).note && (
+            <Text style={[slideStyles.splitNote, { fontFamily: 'Almarai_400Regular' }]}>
+              {isolateForeignRuns(splitFigureCaption(slide.sideImageCaption).note!)}
+            </Text>
+          )}
           {!!slide.sideImageCaption && (
             <CreditCaption
-              caption={slide.sideImageCaption}
+              caption={splitFigureCaption(slide.sideImageCaption).citation}
               credit={slide.sideImageCredit}
               style={[slideStyles.splitCaption, { fontFamily: 'Almarai_400Regular' }]}
             />
@@ -2003,7 +2022,7 @@ export default function PresentationScreen() {
           {/* An explicit visual — a finance chart, a stats bar. Graph slides are
               excluded because GraphView draws the same VisualView itself, under
               the command pills; rendering it here too would double the plot. */}
-          {slide.type !== 'graph' && (!slide.visualOnReveal || answerVisible) && <VisualView slide={slide} />}
+          {slide.type !== 'graph' && (!slide.visualOnReveal || answerVisible) && <VisualView slide={slide} answerShown={answerVisible} rtl={slideRTL} />}
           {slide.type === 'media' && (
             <MediaView slide={slide} isRTL={isRTL} t={t} zoomed={zoomed} setZoomed={setZoomed} />
           )}
@@ -2510,6 +2529,7 @@ const makeSlideStyles = (T: DeckTheme) => StyleSheet.create({
   splitFig: { flex: 0.8, alignItems: 'center', gap: 8 },
   splitImg: { width: '100%', height: 340, borderRadius: 12 },
   splitCaption: { fontSize: 13, color: '#7C6A65', textAlign: 'center' },
+  splitNote: { fontSize: TYPE.title, lineHeight: 30, color: T.text, textAlign: 'center', marginBottom: SPACE.xs },
   bodyLine: { fontSize: 21, color: T.text, lineHeight: 36 },
   // Addressed to the teacher, not the class: smaller and muted, so from the
   // back of the room it reads as chrome rather than as part of the lesson.

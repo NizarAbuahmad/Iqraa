@@ -19,7 +19,8 @@ import { isLessonBlendId } from "@workspace/lesson-style";
 import { QUIZ_TYPE_ORDER, type QuizType } from "./generationShape.ts";
 import { coverageClauseAr, coverageClauseEn } from "./coverage.ts";
 import { revisionClauseAr, revisionClauseEn } from "./revision.ts";
-import { FIRST_GRADE_DIFFICULTY_AR, FIRST_GRADE_DIFFICULTY_EN, firstGradeClauseAr, firstGradeClauseEn, isFirstGrade } from "./firstGrade.ts";
+import { FIRST_GRADE_DIFFICULTY_AR, FIRST_GRADE_DIFFICULTY_EN, firstGradeClauseAr, firstGradeClauseEn, isFirstGrade, usesEarlyFigures } from "./firstGrade.ts";
+import { earlyFigureBlockAr, earlyFigureBlockEn } from "./figurePrompt.ts";
 import { earlyDifficultyAr, earlyDifficultyEn, earlyGradeOf } from "./earlyGrade.ts";
 
 /** «السؤال الأول» … — how a ministry paper numbers its question blocks. */
@@ -471,6 +472,7 @@ export function worksheetPromptAr(b: any): string {
   // Worked example, half-solved question and `solution` rows only where there is a calculation to model —
   // and never for Grade 1, whose clause forbids multi-step working and «explain» items.
   const example = !isHW && usesWorkedExample(b) && !isFirstGrade(b);
+  const early = usesEarlyFigures(isHW ? "homework" : "worksheet", b);
   const prior = b.includePriorReview && Array.isArray(b.priorKnowledge) && b.priorKnowledge.length
     ? b.priorKnowledge
     : null;
@@ -482,7 +484,7 @@ ${difficultyClauseAr(b)}
 ${wantsWP ? "\nيجب تضمين مسألة حياتية واحدة على الأقل (سيناريو واقعي يتطلب تطبيق مفاهيم الدرس، بأسلوب «حل مسائل حياتية»)." : ""}
 ${prior ? `\nابدأ بقسم «مراجعة سابقة» فيه سؤالان أو ثلاثة فقط مبنية حرفيًا على هذه المفاهيم السابقة (لا تختلق غيرها):\n- ${prior.join("\n- ")}` : ""}${coverageClauseAr(b, !!example)}
 ${b.additionalContext ? `\nسياق الكتاب المدرسي (استخدمه لصياغة أسئلة دقيقة ومرتبطة بالمنهج):\n${b.additionalContext}` : ""}
-${example ? workedExampleRuleAr(n) : isHW ? "" : worksheetKindRuleAr(b, n)}${firstGradeClauseAr(b, "paper")}
+${example ? workedExampleRuleAr(n) : isHW ? "" : worksheetKindRuleAr(b, n)}${firstGradeClauseAr(b, "paper", { figures: early })}${early ? earlyFigureBlockAr("question") : ""}
 أعد JSON بالشكل الآتي (بالعربية):
 {
   "title": "عنوان الورقة",
@@ -515,6 +517,7 @@ export function worksheetPromptEn(b: any): string {
   const types = worksheetModelTypes(b.questionTypes);
   const wantsWP = types.includes("word_problem");
   const example = !isHW && usesWorkedExample(b) && !isFirstGrade(b);
+  const early = usesEarlyFigures(isHW ? "homework" : "worksheet", b);
   const prior = b.includePriorReview && Array.isArray(b.priorKnowledge) && b.priorKnowledge.length
     ? b.priorKnowledge
     : null;
@@ -526,7 +529,7 @@ ${worksheetTypeShapesEn(types)}
 ${wantsWP ? "\nInclude at least one real-life word problem (a realistic scenario that requires applying the lesson concepts)." : ""}
 ${prior ? `\nStart with a "Prior knowledge review" section of 2–3 questions drawn only from these concepts (do not invent others):\n- ${prior.join("\n- ")}` : ""}${coverageClauseEn(b, !!example)}
 ${b.additionalContext ? `\nTextbook context (use this to craft accurate, curriculum-aligned questions):\n${b.additionalContext}` : ""}
-${example ? workedExampleRuleEn(n) : isHW ? "" : worksheetKindRuleEn(b, n)}${firstGradeClauseEn(b, "paper")}
+${example ? workedExampleRuleEn(n) : isHW ? "" : worksheetKindRuleEn(b, n)}${firstGradeClauseEn(b, "paper", { figures: early })}${early ? earlyFigureBlockEn("question") : ""}
 Return JSON in this exact shape:
 {
   "title": "Worksheet title",
@@ -614,6 +617,7 @@ export function quizPromptAr(b: any): string {
   const marks = b.totalMarks ?? 20;
   const types = quizTypes(b);
   const sections = types.map((t, i) => `السؤال ${ORDINAL_AR[i]}: ${QUIZ_SECTION_NAME_AR[t]}`).join("، ثم ");
+  const early = usesEarlyFigures("quiz", b);
   return `أنشئ اختبارًا لمادة ${b.subject} للصف ${b.grade} حول "${b.topic}".
 عدد الأسئلة: ${n}، العلامة الكاملة: ${marks}
 ${quizDifficultyClauseAr(b)}
@@ -624,7 +628,7 @@ ${quizDifficultyClauseAr(b)}
 ${types.map(t => `- ${QUIZ_TYPE_CONTRACT_AR[t]}`).join("\n")}
 العلامات: مجموع "points" لكل الأسئلة يساوي ${marks} بالضبط؛ أسئلة الاختيار وصح/خطأ وأكمل علامة أو علامتان للسؤال، والأسئلة المفتوحة أكثر.
 
-${QUIZ_VARIETY_RULE_AR}${coverageClauseAr(b)}${firstGradeClauseAr(b, "paper")}
+${QUIZ_VARIETY_RULE_AR}${coverageClauseAr(b)}${firstGradeClauseAr(b, "paper", { figures: early })}${early ? earlyFigureBlockAr("question") : ""}
 ${b.additionalContext ? `\nسياق الكتاب المدرسي (استخدمه لصياغة أسئلة دقيقة ومرتبطة بالمنهج):\n${b.additionalContext}` : ""}
 أعد JSON بالشكل الآتي (بالعربية):
 {
@@ -650,6 +654,7 @@ export function quizPromptEn(b: any): string {
   const marks = b.totalMarks ?? 20;
   const types = quizTypes(b);
   const sections = types.map((t, i) => `Question ${i + 1}: ${t}`).join(", then ");
+  const early = usesEarlyFigures("quiz", b);
   return `Create a quiz for ${b.subject}, ${b.grade}, on "${b.topic}".
 Number of questions: ${n}, total marks: ${marks}
 ${quizDifficultyClauseEn(b)}
@@ -660,7 +665,7 @@ The JSON shape of each type:
 ${types.map(t => `- ${QUIZ_TYPE_CONTRACT_EN[t]}`).join("\n")}
 Marks: the "points" of all questions sum to exactly ${marks}; choice, true/false and fill-blank items carry one or two marks each, open questions more.
 
-${QUIZ_VARIETY_RULE_EN}${coverageClauseEn(b)}${firstGradeClauseEn(b, "paper")}
+${QUIZ_VARIETY_RULE_EN}${coverageClauseEn(b)}${firstGradeClauseEn(b, "paper", { figures: early })}${early ? earlyFigureBlockEn("question") : ""}
 ${b.additionalContext ? `\nTextbook context (use this to craft accurate, curriculum-aligned questions):\n${b.additionalContext}` : ""}
 Return JSON in this exact shape:
 {
@@ -873,6 +878,8 @@ const ACTIVITY_FORMAT_RULES_AR: Record<string, string> = {
 ممنوع: الادعاء القابل للجدل والتصويت (هذا نشاط النقاش)، ونداء المتطوّعين بدل السحب العشوائي، والكلام قبل الكتابة في «فكّر».`,
   "press-conference": `هذا مؤتمر صحفي: خبيران وصحفيون، وليس عرضًا شفهيًا ولا مناظرة ولا تعليم أقران. يجب أن يتضمن: مجموعات من نحو 5 طلبة (خبيران وثلاثة صحفيين)، وبطاقتين للخبيرين على كل بطاقة سؤال من الدرس مع حلّه (اكتب نص البطاقتين: السؤال والحل)، ومجالًا معلنًا لكل خبير، وسلّم أسئلة من ثلاث درجات يكتبه الصحفي قبل المؤتمر (سؤال يتحقّق من معلومة، ثم سؤال يطلب الفهم «كيف/لماذا»، ثم سؤال **متابعة** يبدأ من جملة قالها الخبير ويُكتب أثناء الاستماع)، وخطوة يستعدّ فيها الخبيران بكلماتهما والصحفيون لا يرون البطاقتين، ثم جولتين يجيب فيهما كل خبير عن أسئلة الصحفيين بالتناوب (يسجّل الصحفي ثلاثة أسطر مما سمع)، وقواعد معلنة: الخبير يجيب بكلماته ولا يقرأ بطاقته ولا يخمّن إن لم يعرف ولا يجيب بنعم أو لا فقط، ولا يُكرَّر سؤال سبق، ثم خبرًا من ثلاثة أسطر يكتبه كل صحفي (عنوان، ما قاله الخبير مع معلومة واحدة محدّدة، سؤال بقي بلا جواب) يوقّعه الخبير «دقيق» أو يصحّح معلومة فيه، ثم أفضل سؤال متابعة تقرؤه كل مجموعة مع الجملة التي بُني عليها.
 ممنوع: أن يلقي الخبير كلمة متصلة بدل الإجابة عن الأسئلة، وأن يعرف الصحفي الجواب قبل أن يسأل، وسؤال المتابعة الذي لا يبدأ من كلام الخبير، والتقييم بالدرجات أو الفوز.`,
+  "gallery-walk": `هذه جولة معرض: ملصقات يتنقّل بينها الطلبة ويعلّقون عليها، وليست تعليم أقران ولا جيقسو ولا مؤتمرًا صحفيًا. يجب أن يتضمن: أزواجًا لكل زوج ملصق وبطاقة سؤال من الدرس (بطاقتان مختلفتان بالتناوب بين الأزواج؛ اكتب نص البطاقتين: السؤال والحل)، وقاعدة تعليق تُعلن قبل أي عمل: يترك الزائر ملاحظتين فقط، «نجمة» لخطوة واضحة **مع سبب وضوحها**، و«سؤالًا» عن خطوة لم يفهم لماذا حدثت، ولا يكتب «صح» أو «خطأ» ولا «أحسنتم» وحدها، وخطوة يحلّ فيها كل زوج سؤال بطاقته على الملصق (كل خطوة في سطر وبجانبها سببها) ويضع دائرة حول الخطوة التي يتوقّع أن يخطئ فيها زملاؤهم، ثم جولتين مؤقتتين يبقى فيهما أحد الزوج مضيفًا عند ملصقه ويزور الآخر ملصق زوج غير زوجه (يقرأ الحل سطرًا سطرًا ويترك نجمة وسؤالًا ويقول السؤال بصوته، ولا يشرح المضيف إلا إذا سُئل ولا يغيّر الملصق أثناء الزيارة)، ويتبادل الزوجان الدورين في الثانية، ثم عودة إلى الملصق يفرز فيها الزوج الأسئلة ويعدّل خطوة واحدة على الأقل بقلم بلون مختلف ويكتب «غيّرنا… لأنّ زميلنا سأل…»، ثم يختار المعلم السؤال الأكثر تكرارًا ويثبّت الإجابة الصحيحة للبطاقتين.
+ممنوع: أن يصحّح المعلم الملصقات أثناء الجولة، وأن يشرح المضيف دون أن يُسأل، والملاحظات العامة التي لا تسمّي خطوة، والتقييم بالدرجات أو الفوز.`,
 };
 
 const ACTIVITY_FORMAT_RULES_EN: Record<string, string> = {
@@ -903,6 +910,8 @@ Make the learner's success on the proof question the assessment of the student w
 Forbidden: a contestable claim and votes (that is the discussion format), calling volunteers instead of drawing names, and talking before writing during "think".`,
   "press-conference": `This is a PRESS CONFERENCE: two experts and reporters, not an oral presentation, a debate or peer teaching. It must contain: groups of about 5 students (two experts and three reporters); two expert cards, each a question from the lesson with its solution (write both cards out: the question and the solution); an announced beat for each expert; a three-rung question ladder each reporter writes before the conference (a question that checks a fact, then a question asking for understanding “how/why”, then a **follow-up** that starts from a sentence the expert said and is written while listening); a preparation step where the experts get ready to answer in their own words while the reporters do not see the cards; two rounds in which each expert answers the reporters’ questions in turn (the reporter notes three lines of what they heard); announced rules: the expert answers in their own words, does not read the card, does not guess if they do not know, and does not answer with only yes or no, and a question already asked is not repeated; then a three-line report each reporter writes (a headline, what the expert said with one specific fact, one question still unanswered) which the expert signs “accurate” or corrects one fact in; then the best follow-up question each group reads out with the sentence it was built on.
 Forbidden: the expert giving a continuous talk instead of answering questions, a reporter who knows the answer before asking, a follow-up that does not start from what the expert said, and marks or a winner.`,
+  "gallery-walk": `This is a GALLERY WALK: posters that students move between and comment on, not peer teaching, a jigsaw or a press conference. It must contain: pairs, each with a poster and a lesson question card (two different cards alternating between pairs; write both cards out: the question and the solution); a comment rule announced before any work: a visitor leaves exactly two notes, a "star" for a clear step **with the reason it is clear** and a "question" about a step whose reason they cannot see, with no "right" or "wrong" and no "well done" on its own; a step where each pair solves its card on the poster (one step per line with its reason beside it) and circles the step they expect classmates to get wrong; then two timed rounds in which one of each pair stays as host at their poster and the other visits a poster of a different pair (reading the working line by line, leaving a star and a question and saying the question aloud; the host explains only when asked and does not change the poster during the visit), with the pair swapping roles in the second round; then a return to the poster where the pair sorts the questions, changes at least one step in a pen of another colour and writes "We changed… because our classmate asked…"; then the teacher picks the most repeated question and fixes the correct answer to both cards.
+Forbidden: the teacher correcting posters during the walk, a host who explains without being asked, general notes that do not name a step, and marks or a winner.`,
 };
 
 /** The format the activity should be built as — `activityVariant` wins. */
@@ -920,6 +929,7 @@ export function activityPromptAr(b: any): string {
     "peer-teaching": "تعليم الأقران",
     "think-pair-share": "فكّر – زاوج – شارك",
     "press-conference": "مؤتمر صحفي",
+    "gallery-walk": "جولة المعرض",
   };
   const rule = ACTIVITY_FORMAT_RULES_AR[key] ?? ACTIVITY_FORMAT_RULES_AR.group;
   return `صمّم نشاطًا تعليميًا ${typeLabel[key] ?? key} لمادة ${b.subject} للصف ${b.grade} حول موضوع "${b.topic}".

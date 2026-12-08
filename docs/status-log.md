@@ -10,6 +10,172 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Built-in diagrams for Grade 1–3 maths (2026-12-07)
+
+**What:** four drawings — number line with jump arrows, ten frame, hundred chart, fact triangle — as gated data that a generator emits and the app draws. Spec: `docs/superpowers/specs/2026-12-05-early-grade-figures-design.md` (its «As built» section lists the deviations); plan: `docs/superpowers/plans/2026-12-05-early-grade-figures.md` on `claude/early-figures-spec`. **Phase 5 (prompts and cache keys, plan Task 12) is in the same stack**, built on #1616's wording (`hasEarlyMathWording`, `EARLY_MATH_WORDING_VERSION`), so this entry describes the finished feature. The «ما الجديد» entry is dated 2026-12-07; edit it to the real merge day.
+
+**Gate and layout (`lib/figure`).** `resolveFigure(raw)` stays plane-only; `resolveFigure(raw, {early: 'question' | 'teaching'})` also accepts the four kinds. A question figure must hide exactly one fact-triangle corner; the gate refuses a figure whole and never repairs it. `layoutEarly` returns pixel primitives and every painter (SVG, react-native-svg, PowerPoint) only paints them. One figure, two views (`FigureMode`): the blank is drawn at draw time, never in the data, so a figure that contains the answer cannot show it in a question; alt text is per view. Arabic-Indic digits beside + − × get `direction="ltr" unicode-bidi="bidi-override"` in the SVG painter.
+
+**Surfaces.** Worksheet/homework/quiz questions carry `visual`; a slide carries `{kind: 'figure', figure}`. Screens draw the question view and the answer key the answer view; print/HTML, the presenter (`figureViewFor`: question view until the answer is shown), PowerPoint (native editable shapes, not an image) and the lesson-explanation deck (concepts, and a worked example gated as a `question` figure) all draw it. Editing a question's text, answer or options drops its figure. Word (worksheet and quiz) and plain-text exports print a «الشكل: …» description line — no image. A quiz's correct-answer edit drops its figure, as the worksheet's does.
+
+**Server (`artifacts/api-server`).** `earlyVisuals.ts` gates question and slide figures inside `sanitizeWorksheetExtras` / `sanitizeDeckStructure`; a question whose text points at a lost figure (`pointsAtFigure`) is removed with its key row and the existing top-up replaces it; at most 4 figures per deck, stored as `{kind: 'figure', figure}` (the shape the app draws; `polishDeck` re-gates it with the slide's role); `usesEarlyFigures` (Grade 1–3 maths, a kind whose prompt offers figures) turns it on. `/generate/lesson-teaching` gates a concept's and the worked example's built-in drawings before pooling (`gateTeachingVisuals`) and strips them on a request not offered them; the admin review in `scripts/pregenerate.ts` now draws the same gate's answer view, so a student is not shown a drawing no admin saw. The gate refuses a figure with a key it does not know («hide» for «hidden» would otherwise print the answer).
+
+**Offline bank (`lib/math-practice`).** Items carry a plain-data `visual`; five families draw: `line_add`/`line_sub`, `number_chart`, `make_ten` (new ten-frame variant), `related_g1`/`related_g3` (new corner variant), `nearest_ten_g1` (new estimation variant). A true/false rewrite takes no picture. The pick lists of three families grew, so their seeded draws moved.
+
+**Prompts and cache keys (Phase 5).** `figurePrompt.ts` holds `EARLY_EXAMPLES` and `earlyFigureFormatAr/En` (every limit from `FIGURE_LIMITS`, every example tested against the gate, «give the whole figure; the app hides the answer») plus a placement line per home (a question's `visual` next to its `text`; a slide's `visual`; a concept's or worked example's). `worksheetPromptAr/En` (worksheet and homework), `quizPromptAr/En`, `promptSlidesPromptAr/En` and `lessonTeachingPromptAr/En` append it only when `usesEarlyFigures(kind, body)` (now `hasEarlyMathWording` plus one of the five kinds) holds, so every other prompt is byte for byte what it was. The Grade 1–3 maths paper clause swaps its «never refer to the picture» line (`firstGradeClauseAr/En(…, {figures: true})`, an opt-in so the exam path keeps its ★ line) for «put a number line, ten frame, number chart or fact triangle in "visual", and write the question so it still works without the drawing». Cache keys gain `earlyFigures` = `EARLY_FIGURE_VERSION` ("2026-12-08") for those requests only: of 72 captured keys (9 request shapes × 8 kinds, strict and coarse), exactly the 20 Grade 1–3 maths keys of the five kinds moved and the other 52 — including Grade 1 maths plan, activity and infographic, Grade 1 Arabic/English/science, Grade 4 and Grade 10 maths — are byte for byte unchanged (`earlyFigurePrompt.test.ts` pins them). Those 20 pools regenerate once.
+
+**Verified:** `pnpm run typecheck` clean; api-server `pnpm build` + `pnpm test` 3236 pass, 0 fail; mobile `pnpm test` 10122 pass, 0 fail, 10 skipped; `lib/figure` 118 pass; `lib/math-practice` 1515 pass; `lib/curriculum` `test` 955 pass and `verify` ok; `test_equations.py` 124/124 (needed `pip install sympy` in this container; nothing in math-verifier changed). All run again after the review fixes; the three-dot diff to `origin/main` has no binary line and no `pnpm-lock.yaml` change. A leak test draws 900 items per bank family and asserts the question view and its alt text never contain the answer (skipping draws where the answer equals a given number). A sample .pptx was rendered with LibreOffice in Arabic: all four kinds, both views, look right. The web bundle built after the app phase.
+
+**Not verified:** the live model. No model key was available in this session (checked by presence only; no `.env` read), so Task 12 Step 5 (generate a Grade 1 number-line quiz, a Grade 1 make-ten worksheet and a Grade 3 related-facts quiz, read every question and key, render the question view) was **not done**: nobody has seen what a real model writes into `visual` or whether the gate keeps it. Do it on a throwaway key before turning this on in production. Also not verified: real Word and real PowerPoint (only LibreOffice); any Android or iOS device; the on-screen drawing was checked in a standalone react-native-web harness, not in the running Expo app; the PDF/print layout was read from the HTML, not printed.
+
+**Review.** An independent code review (read-only) found no answer on a student's page in any export, and six real defects that are fixed here with tests: lesson-explanation drawings skipped the server gate and the admin review; server slide figures were bare and `polishDeck` deleted them; a misspelt key passed the gate; a quiz's correct-answer edit kept the figure; the quiz Word export had no figure line; the ten-frame key showed no answer (`frameVisual` now sets `added: 10 − m`). Alt-text wording was also made consistent («مثلث الحقائق», dual/plural of «خانة فارغة»).
+
+**Phase 5 review.** A second read-only review confirmed every other prompt, the exam path and 52 of 72 pinned keys are byte for byte unchanged, and found two prompt defects fixed here: the clause example said «jump 3 times» while the format example is one +3 arc (now «أضف 3 بقفزة واحدة»), and the model was not told a worked example or a question/challenge slide needs a fact triangle's hidden corner. Also fixed: «rows» wording, the gate rules the prompt had not stated (frames carry both fields, distinct hidden/shaded numbers, `mul` sides ≥ 1, 1500 characters), and the lesson-teaching clause line now agrees with the rule-16 block.
+
+**Known limits:** `LESSON_VISUALS_MAX` (2) is not enforced server-side for built-in drawings in a lesson explanation (the slide deck is capped at 4). The Grade 1 clause says «never above 99» while a chart or line may reach 100. `MATH_FIGURE_*` is worded for papers and also appears in the explain/visual clauses. Word prints a description, not an image, and the «(+٣)» in that line has no left-to-right isolate (Word display unchecked). `line_add`/`line_sub` stems say «قفزة واحدة لكل وحدة» while the drawing is one arc labelled +b. Graph figures on lesson-deck concept slides are not drawn in PowerPoint (the presenter and deck HTML do), and the quiz slides HTML draws no figure. `gateQuestionVisuals` renumbers the answer key by position, which assumes a complete key. Seven bank families are still text-only (`skip_g1`, `before_after_g1`, `tens_add_g1`, `number_line_g2`, `count_*`). A question whose own text states its answer («5 + 3 = 8، ارسم القفزات») cannot be caught by the figure code. The offline explanation stays text-only (there is no offline `lesson-teaching` generator, and its solved items exist only for Grade 10).
+
+## The app adopts the Iqrra palette (2026-12-06)
+
+**What:** `constants/colors.ts` now builds both schemes through `iqrraPalette` (`constants/iqrraTokens.ts`), so every `palette.X` and `colors.X` read repaints from the design tokens: tonal cards (`surfaceLow`), a green-grey page, the Material primary/selected/secondary/destructive roles. `brand`, `hero`, `ink`, `accent`, `live` and `info` are still decided in `colors.ts` and pass through. The old values left in `legacy` for the replaced keys are dead; edit the tokens file, not them.
+
+**Two border roles, not one.** `border` stays the faint hairline (now `surfaceVariant`, about 1.2:1 like before): it is on ~674 card and divider edges in 202 files. The first mapping, `outlineVariant` (2:1), would have made all of them roughly 1.7x heavier, and was dropped. The new `controlBorder` (`outline`, at least 3:1, WCAG 1.4.11) is the edge of a control. Moved to it: 93 `selected ? ACCENT : colors.border` edges in 61 files, and the shared `ChipGroup`, `Input`, `SegmentedControl`, `Stepper` and `LessonCard`. Not moved, on purpose: error/warning/success edges (a state, not a control), disabled edges, `Button`'s secondary variant (its fill is the boundary), card and divider hairlines. The 93 were changed by a script that spliced one exact substring on the matched line; every changed line pairs with an identical removed line after the rename, no NUL bytes, no `Bin` in `git diff --numstat`.
+
+**Rule enforced:** text on a selected row, chip or tab is `foreground`, `primary` or `selectedForeground(scheme)`, never `mutedForeground` (3.36:1 in dark). The audit of every file that reads `selected` found three real violations, not the ~17 the handoff review guessed: `LiveBits` rank number, `ClassPickerSheet` row subtitle, `RosterCodeClaimForm` "name taken" caption. All three fixed.
+
+**Tests that were quietly lying.** `cornerTheme`, `readableColor`, `subjectTheme` and `iconSystem` held hand-copied hexes of the old palette (`#FFFFFF`/`#111F36` cards, `#5C6675` muted) and kept passing against surfaces the app no longer paints. `iconSystem` even asserted that `colors.ts` still contained `card: '#111F36'`, which stayed true only because of the dead `legacy` value. They now read `IQRRA_ROLES`; `DARK_CARD` in `materialKindData.ts` is read from the tokens instead of typed. On the real surfaces every corner and subject colour still passes. Five components that typed their own narrow `colors` prop (`MessageBubble`, `PickerField`, `PillSelector`, `FigurePickerSheet`, `SendWorksheetSheet`) needed `controlBorder` added; typecheck found them, grep had not.
+
+**Verified:** `pnpm run typecheck` clean; mobile suite 10075 passed, 0 failed, 10 skipped (`iqrraTokens` now 34 tests: border stays under 1.6:1 on background/card/muted/input, `controlBorder` at least 3:1 on the same, card is `surfaceLow`, the shared controls use `controlBorder`); web build ok and `check-web-bundle-size` ok. Looked at, phone and desktop, light and dark, on the built web bundle with the repo's stubbed screens harness (`e2e/screens.mjs`): Today, Tools, Classes, the quiz generator. Chips, fields and the segmented control have visible edges; card hairlines are still faint; selected states read; dark surfaces are the tonal ones. Screenshots are not committed (public repo, binary weight).
+
+**Not verified:** the live game's host and player screens (not in the harness's route list; `LiveBits` is typechecked and its one caption changed). Android and iOS devices: only the web build was seen. api-server and curriculum suites were not run (nothing there changed). No «ما الجديد» entry: nothing new to learn or open, only a colour refresh of existing screens.
+
+**Still open from the handoff review:** display-math Latin `x` vs `س`; the Today tab missing from the handoff's nav; IBM Plex Sans Arabic not loaded (the app ships Almarai and Readex Pro, and a low-end Android test comes first); touch target 48 in the handoff vs 44 pinned in `generatorScreens.test.ts`; the Arabic brand spelled «اقرأ» in the handoff markdown (the brand is «إقرأ»).
+
+## Iqrra design tokens: review fixes and the TypeScript mirror (2026-12-06)
+
+**What:** the design handoff (`iqrra-tokens.css`, M3 base, Arabic-first) is now in the repo at `docs/design/iqrra-tokens.css` with seven fixes from review, and mirrored in `artifacts/mobile/constants/iqrraTokens.ts`. **Nothing imports the TS file, so nothing changes on screen.** No user-visible change, so no «ما الجديد» entry.
+
+**Fixes:** (1) chip/input borders use `--iqr-outline` (≥3:1; `outline-variant` was 2:1, WCAG 1.4.11) and `outline-variant` is dividers only; (2) dark `on-success` was inherited white on `#81C784` (~2:1), now dark; (3) added `on-success-container`, `on-warning`, `on-warning-container` in both schemes (success text on its container was 3.8:1); (4) dark `tertiary-container` was the light `#B6E7FE`, a bright block on near-black, now a dark container; (5) light `error-container` is a pale tint (was saturated salmon) and dark `on-error-container` lifted 4.55 → 6.4:1; (6) removed the 12px label token (rules say never below 14px); (7) `.katex-display` no longer overrides KaTeX's own centring.
+
+**The TS mirror:** `IQRRA_ROLES` (both schemes), `sectionColors`, `iqrraPalette(scheme, base)` (maps the Material roles onto today's `Palette` keys and passes through `accent`, `brand`, `hero`, `ink`, `live`, `info`, which have no Material equivalent), `controlBorder`, type scale, radii, spacing, touch target, motion (`motionDuration` honours reduced motion). To adopt: `palette = iqrraPalette(scheme, colors[scheme])` in `colors.ts`, in its own PR with screenshots, because the whole app repaints at once.
+
+**Verified:** `services/__tests__/iqrraTokens.test.ts` (29 tests): the CSS and TS agree on every colour, every `on-*` pair ≥4.5:1 in both schemes, outline ≥3:1 on every surface, focus ring ≥3:1 on every section container, the seven fixes pinned, the mapping keeps the keys it does not own, every foreground/background pair the app uses reads after the mapping. The new files typecheck under `strict` + `noUncheckedIndexedAccess` against a stub of `colors.ts`. `fontFamilies`, `designScale`, `cornerTheme`, `gameAccents`, `generatorScreens`, `celebrateMoments` and `readableColor` still pass.
+
+**Not verified:** the full monorepo `pnpm run typecheck` and full mobile suite (this container had no `node_modules`; `iconSystem` and `glyphs` fail here on a missing `@workspace/curriculum`, identically with and without these files). Nothing was looked at in a browser or on a device. The tokens have not been seen on a real screen.
+
+**Rule, decided (option 3):** text on a selected row, chip or tab is `foreground`, `primary` or `selectedForeground(scheme)` (the Material `on-primary-container`), **never `mutedForeground`**. Why: in dark, `mutedForeground` on `selected` is **3.36:1** after the mapping (today's palette: 4.78:1), because Material's secondary text on `primary-container` fails AA. The rule test checks the three allowed colours read in both schemes; a second test pins the 3.36 as the reason and says when the rule may be relaxed. **Not done, and the adoption PR's job:** roughly 17 screens read both `selected` and `mutedForeground` (file-level overlap, not confirmed row by row) and must be audited and moved to the allowed colours before `iqrraPalette` is switched on. Also open: touch target is 48 in the handoff and 44 in `generatorScreens.test.ts`; IBM Plex Sans Arabic is not loaded (the app ships Almarai and Readex Pro) and wants a check on the pilot schools' low-end Androids first.
+
+## A figure's note reads at body size in the presenter, PDF and PowerPoint — 2026-12-04
+
+The renderer half of PR 2 of the physics figure notes, shipped ahead of the teacher's review. An approved
+note puts its explanation, a line break, then the book citation into a figure's caption (entry below). The
+exports ran the two together, and every renderer drew the explanation at photo-credit size (11–13 px grey).
+
+**What changed.**
+- **One split:** `splitFigureCaption` (`services/figureCaption.ts`) cuts a caption at its last line break into
+  the note and the citation. A caption with no line break (a bare citation, a photo credit) has no note, and
+  every renderer draws it exactly as before.
+- **PDF / HTML (`deckSlidesHtml.ts`):** the note is its own block (`.deck-fig-note`) in the slide's text
+  colour, 20 px under a figure slide and 17 px beside a slide. The citation keeps the small caption style.
+  `.deck-media-caption` and `.split-fig figcaption` also take `white-space: pre-line`.
+- **PowerPoint (`exportPptx.ts`):** the note is its own run in the slide's text colour, 14 pt under a figure
+  slide and 12 pt beside one. The citation stays 10 pt grey on the next line.
+  - The caption box under a figure slide grows from 0.4" to 0.88", and the one under a side picture from
+    0.35" to 1.15".
+  - Both boxes are top-aligned with `fit: 'shrink'`.
+- **Presenter (`presentation.tsx`):** a side figure's note is `TYPE.title` (20) body-coloured text above the
+  13 px citation. A figure slide of its own already showed the note as body text, from `content`.
+- **Not user-visible yet:** no note is approved, so every figure caption is still the bare citation. A
+  one-line caption in PowerPoint now sits about 0.09" higher, because the box is top-aligned where it was
+  centred. No «ما الجديد».
+
+**Verified.**
+- `figureCaption.test.ts` (4 tests) pins the split.
+- `figureCaptionExport.test.ts` (5 tests) pins three things:
+  - the note's own block, larger than the citation, under a figure slide and beside one;
+  - an unchanged caption when there is no note;
+  - the `pre-line` rules.
+- Typecheck is clean, and the mobile suite passes.
+- By eye, with every drafted note stood in as approved, for:
+  - lesson decks of u1_l2 (Arabic and English), u2_l3, u4_l1 and u4_l3;
+  - the S1 unit 1 revision deck in both languages.
+
+  Each was exported to the PDF deck (Chromium) and to .pptx, rendered through LibreOffice. On both standalone
+  figure slides and side figures, the note reads at body size with the citation small beneath it, inside
+  its box. Arabic side notes run to four lines and still fit.
+  No Grade 10 physics lesson has a rule slide, so the physics side figures are the revision deck's.
+
+**Not verified.**
+- PowerPoint itself (LibreOffice stood in) and Google Slides.
+- The in-app presenter's side-figure note: it is typechecked only, never seen in a running app.
+
+## The web bundle keeps Arabic as UTF-8 (2026-12-06)
+
+**Why.** After #1609 the web entry bundle was 21.99 MiB, about 1 MiB under the 23 MiB guard
+(`check-web-bundle-size.mjs`) and 3 MiB under Cloudflare Pages' 25 MiB per-file ceiling. The plan was to
+lazy-load `services/i18n.ts` and `services/appHelp.ts`. Measuring first showed a bigger cause: Metro's minifier
+defaults to `ascii_only: true`, so every Arabic letter in the bundle was written as a six-byte `\u06xx` escape
+instead of its two UTF-8 bytes. There were 1,812,714 of them in the entry, about 7 MiB.
+
+**What changed.**
+- `artifacts/mobile/metro.config.js` sets `ascii_only: false` when the command line says `--platform web`
+  (or `-p web`), which is how `build:web` runs. The native bundles are built exactly as before.
+- `scripts/check-web-bundle-size.mjs` also fails a build with more than 10,000 `\u06xx` escapes in any `.js`
+  file, so losing the setting shows up in the PR's E2E job instead of as a silent 7 MiB.
+- STATUS and CLAUDE.md now give the new size.
+
+The i18n and appHelp lazy-loading was not done. i18n is read synchronously by 78 files, and appHelp's
+keywords are needed to route a chat message. With 8 MiB of headroom it is no longer needed.
+
+**Verified (local `build:web` on `23fb8b0` + this change):**
+- Entry 14.98 MiB (was 21.99); the sheets' chunk 1.79 MiB (was 3.25).
+- 64 escapes remain in the entry. They are regex patterns whose source spells them as escapes (character
+  ranges such as `[ً-ٟ]`).
+- Without `--platform web` (for example `--platform android`), the config still says `ascii_only: true`.
+- The guard passes this build and fails the previous one, naming both files.
+- The built app, served by a static server that sends `.js` as `application/javascript` with **no** charset
+  (the worst case), opens in Chromium on the Arabic onboarding page. The Arabic is readable with no mojibake,
+  and there are no page errors (the console holds only the expected localhost-API warnings).
+- The page declares `<meta charset="utf-8">`, and a classic script with no charset in its response is
+  decoded with the document's encoding.
+
+**Not verified.**
+- The live `app.iqrra.com` after deploy, including which `Content-Type` Pages sends for `.js`.
+- Safari and Firefox.
+- A signed-in walk through the app on this build; the PR's E2E journey (English UI) runs on it.
+
+## Seventh activity format: gallery walk «جولة المعرض» (2026-12-06)
+
+**What:** `gallery-walk` joins the activity picker (appended; positions are persisted). Pairs solve one lesson card on a poster (a step per line, its reason beside it) and circle the step they expect others to get wrong. In two timed rounds one of each pair hosts the poster while the other visits a different pair's and leaves a «نجمة» (a clear step, with the reason it is clear) and a «سؤال» (a step whose reason they cannot see), saying the question aloud; the host explains only when asked. Back at their own poster the pair changes at least one step in another colour and writes «غيّرنا… لأنّ زميلنا سأل…». It trains reading someone's working and giving specific feedback, which none of the other formats do. Grades 1–3 get «جولة الصور»: spoken «يعجبني…» / «أتساءل…» at big pictures, nothing written.
+
+**Where (all the places a format lives):** `ACTIVITY_BLUEPRINT_IDS` and the blueprint (`activityBlueprints.ts`), Grades 1–3 (`activityFirstGrade.ts`), live rules AR/EN plus label (`prompts.ts`), early-grade line (`firstGrade.ts`), `ACTIVITY_TYPE_IDS` and its label key, the `activityType` union, i18n, and a «ما الجديد» entry (`gallery-walk-activity`, dated 2026-12-06: **re-date it to the merge day**).
+
+**Verified:** typecheck; the full mobile suite (10,014) and the full API suite after `pnpm build` (3,181); new tests pin the comment rule, the circled step, the swapped rounds, the changed poster and the forbidden tail, and that every format still differs from every other.
+
+**Not verified:** a live-model run of the new clause (`AI_LIVE_MODE`), the answer key printed for the two cards against the bank (read from `teachCards`, as in peer teaching and the press conference), and a look at the screen in a browser. Not shipped: draft PR, no OTA.
+
+## The ready-made sheets, signed in, after #1609 (2026-12-06)
+
+Docs only, plus a browser check of what #1609 («Web bundle: lazy-load ready-made sheets…») listed as not
+verified. A second fix for the same failure (#1613, a small summary index for lists and the content behind
+`import()`) was closed unmerged: #1609 had merged first and Deploy 1073 shipped the web.
+
+**Verified, on `8d0a540`** (a local `build:web` against a local API and Postgres, driven by a throwaway
+Playwright spec, not committed): a newly signed-up teacher (Grade 10 maths) loads Today without fetching the
+sheets' chunk (`premadeData-….js`); the Library (`/curriculum/resources`) fetches it and lists the sheets with
+«10 questions · answer key included»; tapping one opens `/workspace/view?premade=…` with the whole sheet; and
+a cold load straight into `/workspace/view?premade=pw-kbl-math-s1-nccd-u1_l1-medium` shows it too. No page
+errors; the console held only the localhost-API warning and outside fetches the sandbox blocks.
+
+**Sizes.** Entry `entry-….js` 23,057,629 bytes (21.99 MiB), chunk 3,404,908 bytes. #1609 measured 21.81 MiB;
+#1591 and #1614 added about 0.2 MiB since. `check-web-bundle-size.mjs` fails at 23 MiB, so about 1 MiB is left.
+
+**What changed.** STATUS «Production right now» names Deploy 1076 (`8d0a540`) and the 1 MiB headroom;
+CLAUDE.md gains the 25 MiB pitfall under «Things that have bitten before».
+
+**Not verified.** The lesson's library picks (`LessonLibraryPicks`) and the class library picker
+(`LibraryPickerSheet`), which read the same `usePremadeReady`; printing a sheet as a parent or student (opens
+the print dialog); Android; the live `app.iqrra.com` (not loaded from here).
+
 ## Grade 1–3 maths: counting wording in the live prompts — 2026-12-05
 
 **Why.** A teacher review of Grade 1, 2, 3, 4 and 7 maths (1,435 cells: lesson plan, worksheet, quiz,
@@ -829,6 +995,23 @@ Root typecheck; API build + 3137 tests; the mobile suite. The Arabic copy went t
 help answers but was not read by a teacher against every screen; when a screen's label changes, the Academy's
 quote of it does not fail any test. The desktop workspace has no Academy card (Profile and the help centre reach
 it). The video shelf is still empty, so no lesson shows a video yet.
+
+## Whiteboard: shapes, and a page as an image (2026-11-27)
+
+- **Shapes.** A shapes tool in the whiteboard toolbar (line, arrow, rectangle, ellipse): drag to size it, the
+  toolbar's colour and width apply. A shape is not a new object. `services/boardShapes.ts` turns it into an
+  ordinary stroke (a polyline in the stored unit), so undo, the eraser, the saved file (no version bump), the
+  PDF and a shared board all handle it, and an older app opens such a board as plain ink. The price: a drawn
+  shape cannot be resized, only erased and redrawn; selecting ink is the feature that would change that. A tap
+  with no drag draws nothing (`isShapeBigEnough`).
+- **A page as an image.** `buildBoardPageSVG` (shared drawing with the PDF, `pageInnerSVG`) → `boardImage.ts`
+  → PNG, shared through the browser's share sheet when it can share files, otherwise downloaded. **Web only,
+  on purpose:** a native screenshot needs a native module (a new build, not an OTA). On Android the PDF
+  button already opens the share sheet with the PDF, which is how a board reaches WhatsApp there.
+- **Verified.** Unit tests for the geometry, the stroke format, the page SVG and the wiring; in Chromium: drew
+  one of each shape, a tap drew nothing, undo and the eraser removed a shape, the downloaded PNG showed all of
+  it plus mixed Arabic/Latin text. **Not verified:** the share-sheet path of the image (needs a phone browser),
+  anything on a real Android device.
 
 ## Exam generation warnings in Arabic — 2026-11-27
 

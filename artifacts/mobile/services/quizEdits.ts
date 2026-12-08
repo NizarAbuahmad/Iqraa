@@ -42,12 +42,16 @@ export function applyOptionEdit(
 ): QuizQuestion {
   const options = (question.options ?? []).map((o, i) => (i === optionIndex ? next : o));
   const wasCorrect = (question.options ?? [])[optionIndex] === question.correctAnswer;
+  const { visual: _visual, ...rest } = question;
   return {
-    ...question,
+    ...rest,
     options,
     correctAnswer: wasCorrect ? next : question.correctAnswer,
   };
 }
+
+/** A drawing that no longer matches a reworded question is worse than none. */
+const withoutVisual = ({ visual: _visual, ...rest }: QuizQuestion): QuizQuestion => rest;
 
 /** Patch a question by index and keep the paper's total in step. */
 export function applyQuestionEdit(
@@ -55,7 +59,7 @@ export function applyQuestionEdit(
   index: number,
   patch: Partial<QuizQuestion>,
 ): QuizOutput {
-  const questions = quiz.questions.map((q, i) => (i === index ? { ...q, ...patch } : q));
+  const questions = quiz.questions.map((q, i) => (i === index ? { ...('text' in patch || 'correctAnswer' in patch || 'options' in patch ? withoutVisual(q) : q), ...patch } : q));
   return { ...quiz, questions, totalPoints: totalPointsOf(questions) };
 }
 

@@ -17,7 +17,7 @@
 import { createHash } from "node:crypto";
 
 import { parseCoverage } from "./coverage.ts";
-import { hasEarlyMathWording, isFirstGrade, isSecondGrade, isThirdGrade } from "./firstGrade.ts";
+import { hasEarlyMathWording, isFirstGrade, isSecondGrade, isThirdGrade, usesEarlyFigures } from "./firstGrade.ts";
 import { EARLY_DIFFICULTY_KINDS, EARLY_DIFFICULTY_VERSION, earlyGradeOf } from "./earlyGrade.ts";
 
 /**
@@ -44,6 +44,11 @@ export const THIRD_GRADE_CLAUSE_VERSION = "2026-11-20";
  * grade dates above would also restart every Grade 1–3 Arabic, English and science pool.
  */
 export const EARLY_MATH_WORDING_VERSION = "2026-12-05";
+/**
+ * The date the four built-in drawings (number line, ten frame, hundred chart, fact triangle) entered the
+ * prompts of Grade 1–3 maths (`usesEarlyFigures`). Its own field: only those pools restart, once.
+ */
+export const EARLY_FIGURE_VERSION = "2026-12-08";
 
 /**
  * Bump when a prompt changes in a way that makes previously generated
@@ -273,6 +278,8 @@ export function generationKeys(
     thirdGrade: FIRST_GRADE_KINDS.has(kind) && isThirdGrade(body) ? THIRD_GRADE_CLAUSE_VERSION : undefined,
     // Only on a Grade 1–3 maths request of those kinds: its clause gained the counting-wording line.
     earlyMathWording: FIRST_GRADE_KINDS.has(kind) && hasEarlyMathWording(body) ? EARLY_MATH_WORDING_VERSION : undefined,
+    // Only on a Grade 1–3 maths request of the five kinds that offer drawings (`usesEarlyFigures`).
+    earlyFigures: usesEarlyFigures(kind, body) ? EARLY_FIGURE_VERSION : undefined,
     // Only on a grade 2–4 worksheet, homework or quiz: its level wording is its own (`earlyGrade.ts`).
     earlyDifficulty: EARLY_DIFFICULTY_KINDS.has(kind) && earlyGradeOf(body) ? EARLY_DIFFICULTY_VERSION : undefined,
   };

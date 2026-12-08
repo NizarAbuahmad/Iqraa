@@ -420,8 +420,9 @@ export function reviewFigures(entry: ReviewEntry): { name: string; svg: string; 
   ];
   const out: { name: string; svg: string; alt: string }[] = [];
   for (const raw of raws) {
-    const figure = resolveFigure(raw);
-    if (figure) out.push({ name: `${entry.lessonId}-${out.length + 1}.svg`, svg: figureSvg(figure, { lang: 'ar' }), alt: figureAltText(figure, 'ar') });
+    // What the student screen draws: the same gate (built-in drawings included) in the answer view.
+    const figure = resolveFigure(raw, { early: 'teaching' });
+    if (figure) out.push({ name: `${entry.lessonId}-${out.length + 1}.svg`, svg: figureSvg(figure, { lang: 'ar', mode: 'answer' }), alt: figureAltText(figure, 'ar', 'answer') });
   }
   return out;
 }

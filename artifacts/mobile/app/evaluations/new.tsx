@@ -468,7 +468,7 @@ export default function NewEvaluationScreen() {
               <Pressable
                 key={m}
                 onPress={() => setMode(m)}
-                style={[styles.modeChip, { borderColor: active ? ACCENT : colors.border, backgroundColor: active ? ACCENT : colors.card }]}
+                style={[styles.modeChip, { borderColor: active ? ACCENT : colors.controlBorder, backgroundColor: active ? ACCENT : colors.card }]}
               >
                 <Text style={{ color: active ? palette.primaryForeground : colors.foreground, fontFamily: 'ReadexPro_500Medium', fontSize: 13 }}>
                   {t(m === 'generate' ? 'evalModeGenerate' : 'evalModePaper')}
@@ -492,7 +492,7 @@ export default function NewEvaluationScreen() {
                     onPress={() => setPaperShape(shape)}
                     accessibilityRole="button"
                     aria-selected={active}
-                    style={[styles.modeChip, { borderColor: active ? ACCENT : colors.border, backgroundColor: active ? ACCENT : colors.card }]}
+                    style={[styles.modeChip, { borderColor: active ? ACCENT : colors.controlBorder, backgroundColor: active ? ACCENT : colors.card }]}
                   >
                     <Text style={{ color: active ? palette.primaryForeground : colors.foreground, fontFamily: 'ReadexPro_500Medium', fontSize: 13 }}>
                       {t(shape === 'total' ? 'paperShapeTotal' : 'paperShapeQuestions')}
@@ -549,7 +549,7 @@ export default function NewEvaluationScreen() {
                   style={[
                     styles.bookRow,
                     {
-                      borderColor: selected ? ACCENT : colors.border,
+                      borderColor: selected ? ACCENT : colors.controlBorder,
                       backgroundColor: selected ? palette.selected : colors.card,
                       opacity: b.evaluable ? 1 : 0.5,
                       flexDirection: isRTL ? 'row-reverse' : 'row',
@@ -881,7 +881,7 @@ function PaperRowEditor({
             <Pressable
               key={key}
               onPress={() => onChange({ competencyKey: key })}
-              style={[styles.compChip, { borderColor: active ? ACCENT : colors.border, backgroundColor: active ? palette.selected : 'transparent' }]}
+              style={[styles.compChip, { borderColor: active ? ACCENT : colors.controlBorder, backgroundColor: active ? palette.selected : 'transparent' }]}
             >
               <Text style={{ color: active ? ACCENT : colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 13, lineHeight: 21 }}>
                 {t(COMPETENCY_KEY[key])}
@@ -919,7 +919,7 @@ function CheckboxRow({
 }) {
   return (
     <Pressable onPress={onToggle} style={[styles.checkRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-      <View style={[styles.checkbox, { borderColor: checked ? accent : colors.border, backgroundColor: checked ? accent : 'transparent' }]}>
+      <View style={[styles.checkbox, { borderColor: checked ? accent : colors.controlBorder, backgroundColor: checked ? accent : 'transparent' }]}>
         {checked && <Ionicons name="checkmark" size={14} color="#fff" />}
       </View>
       <Text
