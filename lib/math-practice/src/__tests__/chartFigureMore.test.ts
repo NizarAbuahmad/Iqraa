@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { chartAnswerAgrees, figureAnswerAgrees, figureLeaksAnswer, resolveFigure, type ChartFigure } from '@workspace/figure';
+import { chartAnswerAgrees, figureAltText, figureAnswerAgrees, figureLeaksAnswer, resolveFigure, type ChartFigure } from '@workspace/figure';
 import { CHART_FIGURE_P } from '../chartFigure.ts';
 import { MORE_FAMILIES, chartMoreDraft, readDataMoreFamilies, type MoreFamily } from '../chartFigureMore.ts';
 import { SURVEY_TOTALS } from '../chartFigureMore.ts';
@@ -28,7 +28,7 @@ const GRADES: Record<MoreFamily, number> = {
   dbar_total: 5, dbar_gap: 5, dbar_widest: 5, dbar_lead: 5,
   pie_missing: 6, pie_count: 6,
   box_range: 8, box_iqr: 8, box_median: 8,
-  hist_total: 9, hist_tallest: 9, hist_from: 9, hist_width: 9,
+  hist_total: 9, hist_tallest: 9, hist_from: 9,
 };
 /** The mode a family draws. */
 const modeOf = (family: MoreFamily) => family.startsWith('tally') ? 'tally' : family.startsWith('line') ? 'line' : family.startsWith('dbar') ? 'double-bar' : family.startsWith('pie') ? 'pie' : family.startsWith('box') ? 'box' : 'histogram';
@@ -200,7 +200,6 @@ function recompute(family: MoreFamily, d: Draft): string {
       assert.ok(Number.isInteger(i) && i >= 1 && i < f.counts.length, `${m[0]} is a class lower bound`);
       return String(/فأكثر/.test(stem) ? sum(f.counts.slice(i)) : sum(f.counts.slice(0, i)));
     }
-    case 'hist_width': return String(fig<Hist>(d).width);
   }
 }
 
@@ -208,7 +207,7 @@ describe('chartMoreDraft', () => {
   it('draws every family', () => {
     assert.deepEqual([...MORE_FAMILIES].sort(), [
       'box_iqr', 'box_median', 'box_range', 'dbar_gap', 'dbar_lead', 'dbar_total', 'dbar_widest',
-      'hist_from', 'hist_tallest', 'hist_total', 'hist_width', 'line_diff', 'line_extreme', 'line_rise', 'line_value',
+      'hist_from', 'hist_tallest', 'hist_total', 'line_diff', 'line_extreme', 'line_rise', 'line_value',
       'pie_count', 'pie_missing', 'tally_count', 'tally_diff', 'tally_most',
     ]);
     assert.equal(CHART_FIGURE_P, 0.4);
@@ -266,7 +265,7 @@ describe('chartMoreDraft', () => {
           assert.ok(m, o);
           assert.ok(names.includes(m[1]!) && names.includes(m[2]!), `${o}: names the figure holds`);
         }
-        assert.match(d.en, /as written in the figure/);
+        assert.match(d.en, /«من … إلى …».*written as in the figure/);
       }
     }
   });
@@ -275,12 +274,13 @@ describe('chartMoreDraft', () => {
     for (const { family, d } of CASES) {
       const f = fig(d);
       if (family === 'hist_from') {
-        // the one number: where to start counting, an axis label (a class lower bound), not a count
+        // the one number: where to start counting, an axis label (a class lower bound) — and never a bar's count (final review M5)
         const h = fig<Hist>(d);
         for (const text of [d.ar, d.en]) {
           const m = digitRuns(text);
           assert.equal(m.length, 1, text);
           assert.ok(h.counts.some((_, i) => i >= 1 && h.from + i * h.width === m[0]), `${text}: a class lower bound`);
+          assert.ok(!h.counts.includes(m[0]!), `${text}: the threshold is also a bar count ${JSON.stringify(h.counts)}`);
         }
         continue;
       }
@@ -478,7 +478,7 @@ describe('the pie, box plot and histogram families (Grades 6, 8 and 9)', () => {
   });
 
   it('a histogram: classes are from + i × width, the scale is the step, and the counts are drawn to it', () => {
-    for (const { d } of of('hist_total', 'hist_tallest', 'hist_from', 'hist_width')) {
+    for (const { d } of of('hist_total', 'hist_tallest', 'hist_from')) {
       const f = fig<Hist>(d);
       assert.ok(f.width === 5 || f.width === 10);
       assert.ok(f.counts.every(c => c % f.step === 0 && c >= f.step) && Math.max(...f.counts) / f.step <= 9);
@@ -511,15 +511,6 @@ describe('the pie, box plot and histogram families (Grades 6, 8 and 9)', () => {
       assert.match(d.en, isUp ? /from \d+ up/ : /below \d+/);
     }
     assert.ok(up > 20 && below > 20, `${up} up, ${below} below`);
-  });
-
-  it('hist_width: the key is the class width and is not any drawn count (it cannot be read as a bar height)', () => {
-    for (const { d } of of('hist_width')) {
-      const f = fig<Hist>(d);
-      assert.equal(d.answer, String(f.width));
-      assert.ok(!f.counts.includes(f.width), `${f.width} is also a count: ${f.counts}`);
-      assert.equal(chartAnswerAgrees(f, d.answer), true);
-    }
   });
 
   it('hist_total: the key is the sum of the bars, which the gate determines', () => {
@@ -575,6 +566,84 @@ describe('what the options give away', () => {
   });
 });
 
+describe('final review fixes: what the options and the alt text give away, order and wording', () => {
+  const many = (family: MoreFamily, n: number) =>
+    Array.from({ length: n }, (_, i) => chartMoreDraft(seeded(i * 31 + 7), TIERS[i % 3]!, family, { grade: GRADES[family] }));
+  const latin = (t: string) => t.replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+
+  it('a numeric key is never a number the figure\'s alt text states (the step, a histogram\'s span ends, a pie\'s total), so a reader of the text alone gets nothing free (M7)', () => {
+    let checked = 0;
+    for (const family of MORE_FAMILIES) {
+      for (const d of many(family, 1200)) {
+        if (!MEANINGFUL.test(d.answer)) continue;
+        const f = fig(d);
+        for (const lang of ['ar', 'en'] as const) {
+          const stated = (latin(figureAltText(f, lang)).match(/\d+/g) ?? []).map(Number);
+          assert.ok(!stated.includes(numOf(d.answer)), `${family} ${lang}: key ${d.answer} is stated by «${figureAltText(f, lang)}»`);
+        }
+        checked++;
+      }
+    }
+    assert.ok(checked > 8000, String(checked));
+  });
+
+  it('pie_count: no wrong option is a printed angle (every sector is labelled, so a printed angle is no distractor), over 1200 draws (M6)', () => {
+    for (const d of many('pie_count', 1200)) {
+      const f = fig<Pie>(d);
+      const printed = f.items.map(i => i.value);
+      for (const o of [d.answer, ...d.wrongs]) assert.ok(!printed.includes(numOf(o)), `${o} is a printed angle in ${JSON.stringify(printed)}`);
+      assert.equal(d.wrongs.length, 3);
+      assert.equal(new Set([d.answer, ...d.wrongs]).size, 4);
+    }
+  });
+
+  it('hist_from: the threshold in the stem is never a bar count, over 1200 draws, in both languages (M5)', () => {
+    for (const d of many('hist_from', 1200)) {
+      const f = fig<Hist>(d);
+      for (const text of [d.ar, d.en]) assert.ok(!f.counts.includes(digitRuns(text)[0]!), `${text} ${JSON.stringify(f.counts)}`);
+    }
+  });
+
+  it('the library-books double bar lists its months in calendar order, whichever four or three it draws', () => {
+    const order = ['شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز'];
+    let months = 0;
+    for (const family of ['dbar_total', 'dbar_gap', 'dbar_widest', 'dbar_lead'] as const) {
+      for (const d of many(family, 600)) {
+        const names = fig<Dbar>(d).items.map(i => i.name);
+        if (!names.every(n => order.includes(n))) continue;
+        months++;
+        const at = names.map(n => order.indexOf(n));
+        assert.deepEqual(at, [...at].sort((a, b) => a - b), names.join());
+      }
+    }
+    assert.ok(months > 100, String(months));
+  });
+
+  it('the line_rise stem does not say its «من … إلى …» key is «as written in the figure», and the year story reads «last year», not «in last year»', () => {
+    for (const d of many('line_rise', 300)) {
+      assert.ok(!/as written in the figure/.test(d.en), d.en);
+      assert.match(d.en, /«من … إلى …»/);
+      assert.match(d.en, /written as in the figure/);
+    }
+    let years = 0;
+    for (const family of ['dbar_gap', 'dbar_lead'] as const) {
+      for (const d of many(family, 600)) {
+        if (!/last year/.test(d.en)) continue;
+        years++;
+        assert.ok(!/\bin (last|this) year/.test(d.en), d.en);
+      }
+    }
+    assert.ok(years > 20, String(years));
+  });
+
+  it('a line_value key is never the step the alt text states', () => {
+    for (const d of many('line_value', 1500)) {
+      const f = fig<Line>(d);
+      assert.notEqual(numOf(d.answer), f.step, JSON.stringify(f));
+    }
+  });
+});
+
 describe('the hooks', () => {
   const find = (id: string) => [...STATS_TOPICS, ...G5_TOPICS, ...GEOMETRY_TOPICS, ...G8_TOPICS, ...LESSON_FIT_TOPICS].find(x => x.id === id)!;
   const make = (id: string, grade: number, diff: (typeof TIERS)[number], seed: number, figures: boolean) =>
@@ -603,7 +672,7 @@ describe('the hooks', () => {
     assert.deepEqual(familiesOf('double_bar_g5', 5), ['dbar_gap', 'dbar_lead', 'dbar_total', 'dbar_widest']);
     assert.deepEqual(familiesOf('sector_fraction', 6), ['pie_count', 'pie_missing']);
     assert.deepEqual(familiesOf('g8_quartiles', 8), ['box_iqr', 'box_median', 'box_range']);
-    assert.deepEqual(familiesOf('histogram_g9', 9), ['hist_from', 'hist_tallest', 'hist_total', 'hist_width']);
+    assert.deepEqual(familiesOf('histogram_g9', 9), ['hist_from', 'hist_tallest', 'hist_total']);
   });
 
   it('the pie hooks kind 2 (a count from an angle) and kind 4 (the missing sector) only: the angle and fraction kinds stay words', () => {
@@ -638,13 +707,16 @@ describe('the hooks', () => {
     assert.ok(share > 0, 'the share kind is still drawn with figures off');
   });
 
-  it('the histogram hooks kinds 0 to 3: the unequal-class density kind (4) stays words', () => {
-    let density = 0;
+  it('the histogram hooks kinds 0 to 2 (total, tallest class, from / below a mark): the class-width kind (3) and the unequal-class density kind (4) stay words', () => {
+    let density = 0, width = 0;
     for (let s = 0; s < 1500; s++) {
       const d = make('histogram_g9', 9, TIERS[s % 3]!, s, true);
       if (/^(density|freq) /.test(d.eq)) { density++; assert.equal(d.visual, undefined, d.eq); }
+      // the class-width question is words with figures on too (its key is a number the drawing's alt text nearly states: final review M7)
+      if (/^width /.test(d.eq)) { width++; assert.equal(d.visual, undefined, d.eq); }
     }
     assert.ok(density > 200, String(density));
+    assert.ok(width > 100, `the class-width question is still asked, in words: ${width}`);
   });
 
   it('a hooked figure draw is the family\'s own draft (key, options and figure agree) and the share is about the constant', () => {

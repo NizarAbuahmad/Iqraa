@@ -20,7 +20,8 @@
  *
  * Slice 4b task 4 adds three more lessons: a pie chart (Grade 6, «القطاعات الدائرية»: the missing sector, and a sector's count from
  * its angle and the printed total), a box plot (Grade 8, «الربيعيات»: the range, the interquartile range, the median, read against the
- * axis) and a histogram (Grade 9, «المدرجات التكرارية»: the total, the tallest class, the count from or below a class, the width). The
+ * axis) and a histogram (Grade 9, «المدرجات التكرارية»: the total, the tallest class, the count from or below a class; the class-width
+ * question stays words, because the drawing's alt text states the span of the classes and a reader of the text alone would be handed the width). The
  * same rules, and the pie's own: it prints the share of every sector but at most one (the textbook's pie IS its labels), so a key is
  * never allowed to equal a printed share, and a count asked from a printed total is a whole number for every sector.
  *
@@ -39,7 +40,7 @@ export const MORE_FAMILIES = [
   'dbar_total', 'dbar_gap', 'dbar_widest', 'dbar_lead',
   'pie_missing', 'pie_count',
   'box_range', 'box_iqr', 'box_median',
-  'hist_total', 'hist_tallest', 'hist_from', 'hist_width',
+  'hist_total', 'hist_tallest', 'hist_from',
 ] as const;
 export type MoreFamily = (typeof MORE_FAMILIES)[number];
 
@@ -63,6 +64,9 @@ export const SURVEY_TOTALS = [36, 60, 72, 120, 180, 240, 360];
 
 /** «How many more» has no «0» option: nobody asks it of two rows that are level. */
 const positive = (xs: number[]) => xs.filter(x => x > 0);
+
+/** The `line_rise` key is a pair written «من X إلى Y», not a name the figure holds: the stem says that shape, not that it is «as written in the figure». */
+const PAIR_FORM = ' (answer in the form «من … إلى …», with the names written as in the figure)';
 
 const eqOf = (family: MoreFamily, ...parts: Array<number | string | number[]>) => `chart ${family} ${parts.map(p => (Array.isArray(p) ? p.join(',') : String(p))).join(' ')}`;
 
@@ -260,7 +264,9 @@ function lineDraft(rng: Rng, diff: D, family: LineFamily): Draft {
   const visual: ChartFigure = { kind: 'chart', mode: 'line', step, items: pts.map((p, i) => ({ name: p[0], value: v[i]! })) };
   switch (family) {
     case 'line_value': {
-      const i = int(rng, 0, n - 1);
+      // not a point whose value is the step: the alt text states the step, so that key would be given away to a reader of the text alone
+      const readable = v.flatMap((x, j) => (x === step ? [] : [j]));
+      const i = readable[int(rng, 0, readable.length - 1)]!;
       const key = v[i]!;
       return {
         eq: eqOf(family, step, v, i),
@@ -298,7 +304,7 @@ function lineDraft(rng: Rng, diff: D, family: LineFamily): Draft {
         answer: key,
         wrongs: nameWrongs(key, [...consecutive, pair(at + 1, at), ...skipping], []),
         ar: `${story.intro.ar} ${story.riseAr}`,
-        en: `${story.intro.en} ${story.riseEn}${AS_DRAWN}`,
+        en: `${story.intro.en} ${story.riseEn}${PAIR_FORM}`,
         visual,
       };
     }
@@ -335,6 +341,8 @@ const WAYS: Array<[string, string]> = [['الحافلة', 'the bus'], ['المش
 type DbarFamily = 'dbar_total' | 'dbar_gap' | 'dbar_widest' | 'dbar_lead';
 interface DbarStory {
   cats: () => Array<[string, string]>;
+  /** The categories are a stretch of time: a draw keeps them in the order `cats` lists them (calendar order) instead of shuffling. */
+  ordered?: boolean;
   /** The legend (at most 10 letters each): the template's «العام الماضي» is 12, so the year is «الماضي» and «الحالي». */
   series: [[string, string], [string, string]];
   intro: { ar: string; en: string };
@@ -364,12 +372,12 @@ const DBAR_STORIES: DbarStory[] = [
     intro: { ar: 'يبيّن التمثيل بالأعمدة المزدوجة عدد الطلاب الذين يأتون إلى المدرسة بكل وسيلة في عامين.', en: 'The double bar graph shows how many pupils come to school each way in two years.' },
     total: c => `كم طالبًا جاؤوا إلى المدرسة عن طريق ${c} في العامين معًا؟`, totalEn: c => `How many pupils came to school this way, ${label(c)}, in the two years together?`,
     gap: (c, L, T) => `بكم يزيد عدد الطلاب الذين جاؤوا إلى المدرسة عن طريق ${c} في العام ${L} على عددهم في العام ${T}؟`,
-    gapEn: (c, L, T) => `How many more pupils came to school this way, ${label(c)}, in ${L} than in ${T}?`,
+    gapEn: (c, L, T) => `How many more pupils came to school this way, ${label(c)}, ${L} than ${T}?`,
     widest: 'عن أيّ وسيلة كان الفرق بين عدد الطلاب في العامين هو الأكبر؟', widestEn: 'For which way to school was the difference between the two years the largest?',
-    lead: (L, T) => `أيّ وسيلة كان عدد من جاؤوا بها في العام ${L} أكبر منه في العام ${T}؟`, leadEn: (L, T) => `Which way to school had more pupils in ${L} than in ${T}?`,
+    lead: (L, T) => `أيّ وسيلة كان عدد من جاؤوا بها في العام ${L} أكبر منه في العام ${T}؟`, leadEn: (L, T) => `Which way to school had more pupils ${L} than ${T}?`,
   },
   {
-    cats: () => MONTHS_FIT.slice(0, 5), series: SECTIONS,
+    cats: () => MONTHS_FIT.slice(0, 5), series: SECTIONS, ordered: true,
     intro: { ar: 'يبيّن التمثيل بالأعمدة المزدوجة عدد الكتب التي استعارتها شعبتا الصف الخامس من مكتبة المدرسة في كل شهر.', en: 'The double bar graph shows how many books two fifth-grade sections borrowed from the school library each month.' },
     total: c => `كم كتابًا استعارتها الشعبتان معًا في شهر ${c}؟`, totalEn: c => `How many books did the two sections borrow together in ${label(c)}?`,
     gap: (c, L, T) => `بكم يزيد عدد الكتب التي استعارتها ${L} في شهر ${c} على عدد الكتب التي استعارتها ${T}؟`,
@@ -401,9 +409,13 @@ function dbarDraft(rng: Rng, diff: D, family: DbarFamily): Draft {
   const top = diff === 'easy' ? 5 : diff === 'medium' ? 7 : 8;
   const step = pick(rng, diff === 'easy' ? [1, 2] : diff === 'medium' ? [2, 5] : [5, 10]);
   const { pairs, odd, firstLeads } = dbarPairs(rng, k, top);
-  const cats = shuffle(rng, story.cats()).slice(0, k);
+  const all = story.cats();
+  // a stretch of months stays in calendar order (the picked ones, sorted back); anything else is shuffled as before
+  const cats = story.ordered
+    ? shuffle(rng, all.map((_, x) => x)).slice(0, k).sort((x, y) => x - y).map(x => all[x]!)
+    : shuffle(rng, all).slice(0, k);
   const names = cats.map(c => c[0]);
-  const outside = story.cats().filter(c => !cats.includes(c)).map(c => c[0]);
+  const outside = all.filter(c => !cats.includes(c)).map(c => c[0]);
   const [s0, s1] = story.series;
   const visual: ChartFigure = {
     kind: 'chart', mode: 'double-bar', step, series: [s0[0], s1[0]],
@@ -504,6 +516,12 @@ const lcm = (a: number, b: number) => (a / gcd(a, b)) * b;
 const degs = (key: number, cands: number[], printed: number[]) =>
   wrongsFrom(`${key}°`, cands.filter(c => Number.isInteger(c) && c > 0 && c < 360 && !printed.includes(c)).map(c => `${c}°`), k => `${key + 5 * Math.abs(k)}°`);
 
+/** A count option: a whole number, never one of the printed angles (every sector of a `pie_count` is labelled, so a printed angle among the options is no distractor), padded from the key's neighbours that are not printed either. */
+const countOpts = (key: number, cands: number[], printed: number[]) => {
+  const ok = (c: number) => Number.isInteger(c) && c >= 0 && !printed.includes(c);
+  return wrongsFrom(String(key), cands.filter(ok).map(String), k => (ok(key + k) ? String(key + k) : ''));
+};
+
 function pieDraft(rng: Rng, diff: D, family: PieFamily): Draft {
   const story = pick(rng, PIE_STORIES);
   const k = diff === 'easy' ? 3 : diff === 'medium' ? 4 : 5;
@@ -541,13 +559,14 @@ function pieDraft(rng: Rng, diff: D, family: PieFamily): Draft {
     const key = (shares[u]! * total) / 360;
     // a count that is also a printed angle would be read off the page
     if (shares.includes(key)) continue;
-    const counts = shares.map(v => (v * total) / 360);
+    const each = shares.map(v => (v * total) / 360);
     const visual: ChartFigure = { kind: 'chart', mode: 'pie', unit: 'degree', items: chosen.map((c, i) => ({ name: c[0], value: shares[i]! })), total };
     return {
       eq: eqOf(family, shares, total, u),
       answer: String(key),
       // slips: another sector read instead (the nearest count first), the rest of the survey, the angle itself, a pupil off
-      wrongs: ints(key, (() => { const near = byNearness(counts, u).map(j => counts[j]!); return [near[0]!, key + 1, near[1]!, key - 1, ...near.slice(2), total - key, shares[u]!]; })()),
+      // (the angle itself is the slip of reading the wrong figure, but it is printed: it is left out, as is every other printed angle)
+      wrongs: countOpts(key, (() => { const near = byNearness(each, u).map(j => each[j]!); return [near[0]!, key + 1, near[1]!, key - 1, ...near.slice(2), total - key]; })(), shares),
       ar: `${intro.ar} المجموع المكتوب أسفل الشكل هو عدد الطلاب الذين شاركوا في الاستطلاع. كم طالبًا اختاروا ${names[u]}؟`,
       en: `${intro.en} The total written under the chart is the number of pupils who took part. How many pupils chose ${label(chosen[u]!)}?`,
       visual,
@@ -620,7 +639,7 @@ function boxDraft(rng: Rng, diff: D, family: BoxFamily): Draft {
 
 // ─── histograms (Grade 9) ────────────────────────────────────────────────────
 
-type HistFamily = 'hist_total' | 'hist_tallest' | 'hist_from' | 'hist_width';
+type HistFamily = 'hist_total' | 'hist_tallest' | 'hist_from';
 /** What a histogram counts: the template's own three (`histogram_g9`, `lessonFits.ts`). */
 const HIST_CTX: Array<{ what: string; noun: string; whatEn: string }> = [
   { what: 'أطوال نباتات بالسنتيمتر', noun: 'النباتات', whatEn: 'plant heights in cm' },
@@ -634,19 +653,32 @@ function histDraft(rng: Rng, diff: D, family: HistFamily): Draft {
   const n = diff === 'easy' ? 4 : diff === 'medium' ? 5 : 6;
   // the scale a bar is read against: one per gridline when easy, then every 2 and every 5
   const step = diff === 'easy' ? 1 : diff === 'medium' ? 2 : 5;
+  const starts = Array.from({ length: n }, (_, i) => s0 + i * w);
+  // the numbers the drawing's alt text states (the span of the classes and the vertical scale): a numeric key equal to one is free to a reader of the text alone
+  const stated = [s0, s0 + n * w - 1, step];
+  // «from a mark upward» / «below a mark»: the mark is a class's lower bound (an axis label), so it must not also be a bar's count
+  const askable = (c: number[]) =>
+    starts.flatMap((m, i) => (i === 0 || c.includes(m) ? [] : ([true, false] as const).flatMap(up => {
+      const key = up ? sum(c.slice(i)) : sum(c.slice(0, i));
+      return stated.includes(key) ? [] : [{ i, up, key }];
+    })));
   let counts: number[] = [];
+  let ask: { i: number; up: boolean; key: number } | undefined;
   for (let tries = 0; tries < 5000; tries++) {
     // 2..9 steps tall: the scale has at most ten gridlines
     const c = Array.from({ length: n }, () => int(rng, 2, 9) * step);
     const top = Math.max(...c);
     if (c.filter(x => x === top).length !== 1) continue;
-    // the class width is not a bar's height, so it cannot be read as one
-    if (family === 'hist_width' && c.includes(w)) continue;
+    if (family === 'hist_total' && stated.includes(sum(c))) continue;
+    if (family === 'hist_from') {
+      const options = askable(c);
+      if (options.length === 0) continue;
+      ask = options[int(rng, 0, options.length - 1)];
+    }
     counts = c;
     break;
   }
   if (counts.length === 0) throw new Error('histDraft: no counts found');
-  const starts = counts.map((_, i) => s0 + i * w);
   const classLabel = (a: number) => `${a}–${a + w - 1}`;
   const visual: ChartFigure = { kind: 'chart', mode: 'histogram', step, from: s0, width: w, counts };
   const total = sum(counts), top = Math.max(...counts);
@@ -675,10 +707,8 @@ function histDraft(rng: Rng, diff: D, family: HistFamily): Draft {
         visual,
       };
     }
-    case 'hist_from': {
-      // how many in the classes from a mark upward, or below one: the mark is a class's lower bound, a label on the drawing
-      const i = int(rng, 1, n - 1), up = rng() < 0.5;
-      const key = up ? sum(counts.slice(i)) : sum(counts.slice(0, i));
+    default: { // hist_from: how many in the classes from a mark upward, or below one
+      const { i, up, key } = ask!;
       return {
         eq: eqOf(family, step, w, s0, counts, i, up ? 'up' : 'below'),
         answer: String(key),
@@ -689,16 +719,6 @@ function histDraft(rng: Rng, diff: D, family: HistFamily): Draft {
         visual,
       };
     }
-    default: // hist_width
-      return {
-        eq: eqOf(family, step, w, s0, counts),
-        answer: String(w),
-        // slips: a label read as a width (the last bound, the gap between bounds off by one), twice the width
-        wrongs: ints(w, [w - 1, w + 1, w * 2, s0 + w]),
-        ar: `${head.ar} ما طول كل فئة؟`,
-        en: `${head.en} What is the width of each class?`,
-        visual,
-      };
   }
 }
 
@@ -714,6 +734,6 @@ export function chartMoreDraft(rng: Rng, diff: D, family: MoreFamily, _opts: Cha
     case 'dbar_total': case 'dbar_gap': case 'dbar_widest': case 'dbar_lead': return dbarDraft(rng, diff, family);
     case 'pie_missing': case 'pie_count': return pieDraft(rng, diff, family);
     case 'box_range': case 'box_iqr': case 'box_median': return boxDraft(rng, diff, family);
-    case 'hist_total': case 'hist_tallest': case 'hist_from': case 'hist_width': return histDraft(rng, diff, family);
+    case 'hist_total': case 'hist_tallest': case 'hist_from': return histDraft(rng, diff, family);
   }
 }

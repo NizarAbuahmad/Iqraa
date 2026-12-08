@@ -196,9 +196,10 @@ const HIST_CTX: Array<[string, string, string]> = [
 
 const histogramG9 = T('histogram_g9', /^المدرجات التكراريه$/, 9, ({ rng, diff, figures }) => {
   const k = pick(rng, [0, 1, 1, 2, 3, 4, 4]);
-  // with a drawing the histogram is the question for kinds 0-3 (total, tallest class, from / below a mark, class width);
-  // kind 4 (frequency density, unequal classes) stays words. `figures` off draws nothing here.
-  if (k < 4 && figures && rng() < CHART_FIGURE_P) return chartMoreDraft(rng, diff, (['hist_total', 'hist_tallest', 'hist_from', 'hist_width'] as const)[k]!, { grade: 9 });
+  // with a drawing the histogram is the question for kinds 0-2 (total, tallest class, from / below a mark); kind 3 (the class width) and
+  // kind 4 (frequency density, unequal classes) stay words: the drawing's alt text states the span of the classes, which hands a
+  // text-only reader the width (final review M7). `figures` off draws nothing here, and a kind 3 with figures on still consumes nothing.
+  if (k < 3 && figures && rng() < CHART_FIGURE_P) return chartMoreDraft(rng, diff, (['hist_total', 'hist_tallest', 'hist_from'] as const)[k]!, { grade: 9 });
   if (k === 4) {
     // unequal classes: the bar's height is the frequency density, frequency ÷ class width
     const w = pick(rng, [5, 10, 20]), a = w * int(rng, 0, 4), b = a + w - 1, dens = int(rng, 1, span(diff, 5, 8, 12)), f = dens * w;
