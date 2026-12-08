@@ -238,27 +238,27 @@ export function BoardToolbar({
             <Ionicons name="trash-outline" size={20} color={DECK_MUTED} />
           </Pressable>
         </View>
-        <View style={[styles.group, { flexDirection: rowDir }]}>
-          <Pressable onPress={onPrevPage} disabled={!canPrevPage} hitSlop={6} accessibilityRole="button" accessibilityLabel={labels.prevPage} style={{ opacity: canPrevPage ? 1 : 0.35 }}>
+        <View style={[styles.group, styles.pageGroup, { flexDirection: rowDir }]}>
+          <Pressable onPress={onPrevPage} disabled={!canPrevPage} accessibilityRole="button" accessibilityLabel={labels.prevPage} style={[styles.touch, { opacity: canPrevPage ? 1 : 0.35 }]}>
             <Ionicons name={isRTL ? 'chevron-forward' : 'chevron-back'} size={20} color={DECK_MUTED} />
           </Pressable>
           <Text style={[styles.pageLabel, { fontFamily: 'Almarai_400Regular' }]}>{pageLabel}</Text>
-          <Pressable onPress={onNextPage} disabled={!canNextPage} hitSlop={6} accessibilityRole="button" accessibilityLabel={labels.nextPage} style={{ opacity: canNextPage ? 1 : 0.35 }}>
+          <Pressable onPress={onNextPage} disabled={!canNextPage} accessibilityRole="button" accessibilityLabel={labels.nextPage} style={[styles.touch, { opacity: canNextPage ? 1 : 0.35 }]}>
             <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={20} color={DECK_MUTED} />
           </Pressable>
-          <Pressable onPress={onAddPage} disabled={!canAddPage} hitSlop={6} accessibilityRole="button" accessibilityLabel={labels.addPage} style={{ opacity: canAddPage ? 1 : 0.35 }}>
+          <Pressable onPress={onAddPage} disabled={!canAddPage} accessibilityRole="button" accessibilityLabel={labels.addPage} style={[styles.touch, { opacity: canAddPage ? 1 : 0.35 }]}>
             <Ionicons name="add-circle-outline" size={24} color={DECK_MUTED} />
           </Pressable>
-          <Pressable onPress={onDeletePage} disabled={!canDeletePage} hitSlop={6} accessibilityRole="button" accessibilityLabel={labels.deletePage} style={{ opacity: canDeletePage ? 1 : 0.35 }}>
+          <Pressable onPress={onDeletePage} disabled={!canDeletePage} accessibilityRole="button" accessibilityLabel={labels.deletePage} style={[styles.touch, { opacity: canDeletePage ? 1 : 0.35 }]}>
             <Ionicons name="remove-circle-outline" size={24} color={DECK_MUTED} />
           </Pressable>
-          <Pressable onPress={onDuplicatePage} disabled={!canDuplicatePage} hitSlop={6} accessibilityRole="button" accessibilityLabel={labels.duplicatePage} style={{ opacity: canDuplicatePage ? 1 : 0.35 }}>
+          <Pressable onPress={onDuplicatePage} disabled={!canDuplicatePage} accessibilityRole="button" accessibilityLabel={labels.duplicatePage} style={[styles.touch, { opacity: canDuplicatePage ? 1 : 0.35 }]}>
             <Ionicons name="copy-outline" size={20} color={DECK_MUTED} />
           </Pressable>
-          <Pressable onPress={() => onMovePage(-1)} disabled={!canMovePageEarlier} hitSlop={6} accessibilityRole="button" accessibilityLabel={labels.movePageEarlier} style={{ opacity: canMovePageEarlier ? 1 : 0.35 }}>
+          <Pressable onPress={() => onMovePage(-1)} disabled={!canMovePageEarlier} accessibilityRole="button" accessibilityLabel={labels.movePageEarlier} style={[styles.touch, { opacity: canMovePageEarlier ? 1 : 0.35 }]}>
             <Ionicons name={isRTL ? 'arrow-forward-circle-outline' : 'arrow-back-circle-outline'} size={20} color={DECK_MUTED} />
           </Pressable>
-          <Pressable onPress={() => onMovePage(1)} disabled={!canMovePageLater} hitSlop={6} accessibilityRole="button" accessibilityLabel={labels.movePageLater} style={{ opacity: canMovePageLater ? 1 : 0.35 }}>
+          <Pressable onPress={() => onMovePage(1)} disabled={!canMovePageLater} accessibilityRole="button" accessibilityLabel={labels.movePageLater} style={[styles.touch, { opacity: canMovePageLater ? 1 : 0.35 }]}>
             <Ionicons name={isRTL ? 'arrow-back-circle-outline' : 'arrow-forward-circle-outline'} size={20} color={DECK_MUTED} />
           </Pressable>
         </View>
@@ -305,9 +305,9 @@ export function BoardToolbar({
           </Pressable>
           <Pressable
             onPress={onGraph}
-            hitSlop={6}
             accessibilityRole="button"
             accessibilityLabel={labels.graph}
+            style={styles.touch}
           >
             <Ionicons name="trending-up-outline" size={20} color={DECK_MUTED} />
           </Pressable>
@@ -368,5 +368,9 @@ const styles = StyleSheet.create({
   swatchOn: { borderWidth: 3, borderColor: DECK_BORDER, transform: [{ scale: 1.2 }] },
   widthSlot: { width: 22, height: 22, alignItems: 'center', justifyContent: 'center' },
   group: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  /** A 44-point target around a 20-point icon, for the page buttons and the graph button. */
+  touch: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  /** Page buttons are 44 wide on their own, so the gap between them is not needed. */
+  pageGroup: { gap: 0 },
   pageLabel: { fontSize: 13, color: DECK_MUTED, minWidth: 40, textAlign: 'center' },
 });

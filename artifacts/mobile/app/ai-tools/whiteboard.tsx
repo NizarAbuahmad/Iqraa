@@ -138,7 +138,7 @@ export default function WhiteboardScreen() {
   const [askGraph, setAskGraph] = useState(false);
   // The select tool's pick, told to us by the canvas, and the handle its selection bar acts through.
   const penRef = useRef<PenCanvasHandle>(null);
-  const [pickedIndex, setPickedIndex] = useState<number | null>(null);
+  const [picked, setPicked] = useState<readonly number[]>([]);
   const [graphError, setGraphError] = useState<string | null>(null);
   const [solveBusy, setSolveBusy] = useState(false);
   const [solveError, setSolveError] = useState<string | null>(null);
@@ -610,6 +610,9 @@ export default function WhiteboardScreen() {
     if (draft?.index != null) onEraseText(draft.index);
   }, [textDraft, onEraseText]);
 
+  // The picked strokes' colours (an index from a page that has since changed is skipped).
+  const pickedColors = picked.flatMap(i => (page.board.strokes[i] ? [page.board.strokes[i]!.color] : []));
+
   const pageLabel = `${localizeDigits(String(doc.current + 1), lang)} / ${localizeDigits(String(doc.pages.length), lang)}`;
 
   return (
@@ -632,7 +635,7 @@ export default function WhiteboardScreen() {
             just receives the next page's strokes. */}
         <PenCanvas
           ref={penRef}
-          onSelect={setPickedIndex}
+          onSelect={setPicked}
           key={doc.current}
           strokes={page.board.strokes}
           color={color}
@@ -666,11 +669,11 @@ export default function WhiteboardScreen() {
           </View>
         )}
       </View>
-      {tool === 'select' && pickedIndex !== null && page.board.strokes[pickedIndex] ? (
+      {tool === 'select' && pickedColors.length > 0 ? (
         <SelectionBar
           isRTL={isRTL}
           top={insets.top + 64}
-          color={page.board.strokes[pickedIndex]!.color}
+          color={pickedColors.every(c => c === pickedColors[0]) ? pickedColors[0]! : null}
           onColor={c => penRef.current?.recolor(c)}
           onDuplicate={() => penRef.current?.duplicate()}
           onRemove={() => penRef.current?.remove()}
