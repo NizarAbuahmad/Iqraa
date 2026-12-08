@@ -32,7 +32,7 @@ export function ExamStatusChip({ state, parent }: { state: MyExamState; parent: 
   const key = known ? (parent ? PARENT_EXAM_STATE_KEY : MY_EXAM_STATE_KEY)[state] : 'myExamsStateClosed';
   return (
     <View style={[styles.chip, { backgroundColor: color + '1A' }]}>
-      <Text style={{ color, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption, lineHeight: 18 }}>{t(key)}</Text>
+      <Text style={{ color, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption, lineHeight: 20 }}>{t(key)}</Text>
     </View>
   );
 }

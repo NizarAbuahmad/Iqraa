@@ -14,7 +14,7 @@ import type { TranslationKey } from '@/services/i18n';
 export const ACTIVITY_TYPE_IDS = [
   'individual', 'group', 'discussion', 'hands-on', 'game',
   'debate', 'role-play', 'presentation', 'peer-teaching', 'think-pair-share',
-  'press-conference', 'gallery-walk',
+  'press-conference', 'gallery-walk', 'fishbowl', 'numbered-heads',
 ] as const;
 
 export type ActivityTypeId = typeof ACTIVITY_TYPE_IDS[number];
@@ -32,6 +32,8 @@ export const ACTIVITY_TYPE_LABEL_KEY: Record<ActivityTypeId, TranslationKey> = {
   'think-pair-share': 'activityTypeThinkPairShare',
   'press-conference': 'activityTypePressConference',
   'gallery-walk': 'activityTypeGalleryWalk',
+  fishbowl: 'activityTypeFishbowl',
+  'numbered-heads': 'activityTypeNumberedHeads',
 };
 
 /**

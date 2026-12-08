@@ -3,6 +3,7 @@
  * before the clock runs out. Solo, no login, nothing stored — the /play link
  * carries the whole config, which is how a teacher assigns it (see mathDrill.ts).
  */
+import { TYPE } from '@/constants/theme';
 import React, { useEffect, useReducer, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -282,7 +283,7 @@ function DrillRound({ config, onDone }: { config: DrillConfig; onDone: (r: Resul
 }
 
 const styles = StyleSheet.create({
-  label: { fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 },
+  label: { fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   chip: { width: 58, height: 48, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   pill: { flexGrow: 1, height: 44, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },

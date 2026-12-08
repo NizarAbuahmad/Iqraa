@@ -35,7 +35,7 @@ import { sameKind, stemFrame } from '@workspace/math-practice';
 export const ACTIVITY_BLUEPRINT_IDS = [
   'individual', 'group', 'discussion', 'hands-on', 'game', 'warmup',
   'debate', 'role-play', 'presentation', 'peer-teaching', 'think-pair-share',
-  'press-conference', 'gallery-walk',
+  'press-conference', 'gallery-walk', 'fishbowl', 'numbered-heads',
 ] as const;
 
 export type ActivityBlueprintId = typeof ACTIVITY_BLUEPRINT_IDS[number];
@@ -1698,6 +1698,158 @@ function galleryWalkEn(ctx: ActivityBlueprintContext): ActivityBlueprint {
   };
 }
 
+// ─── Fishbowl ────────────────────────────────────────────────────────────────
+//
+// Added 2026-12-06. The listening format. Not the discussion (no contestable
+// claim and no vote: the inner circle is solving a lesson question with a
+// right answer), not the jigsaw (the answer is not pooled from different
+// parts) and not think-pair-share (nobody writes before talking). What it
+// trains is the one skill the others assume: hearing what someone said and
+// building on it. Half the class talks; the other half watches ONE speaker
+// each and tallies three specific listening moves, then tells that speaker
+// what it saw.
+//
+// | `fishbowl` | groups of 8–10: an inner circle of 4 solves a card by talking it through (a talking object, an empty chair), the outer circle tallies listening moves on a card per speaker; the circles swap for the second card; observers tell their speaker one thing that helped |
+
+function fishbowlAr(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const [a, b] = teachCards(ctx);
+  const mins = distributeMinutes(ctx.duration, [0.9, 2.6, 2.6, 1.2, 0.9]);
+  return {
+    titleSuffix: 'حلقة الحوض',
+    groupSize: 'حلقات من 8 إلى 10 طلبة: أربعة في الحلقة الداخلية والباقون يراقبون',
+    objective: `أن يصغي الطالب لزميله في ${ctx.topic}، فيعيد قوله بكلماته أو يسأله أو يبني على فكرته قبل أن يضيف فكرته، وأن يلاحظ زميله هذه الحركات ويذكرها له بالدليل`,
+    materials: [
+      'بطاقتا السؤالين (أ) و(ب) من الدرس',
+      'ورقة واحدة وقلم لكل حلقة داخلية يكتب عليهما الحل المتفق عليه',
+      'قلم أو كرة صغيرة «أداة الكلام» تنتقل بين المتحدثين',
+      'بطاقة ملاحظة لكل مراقب باسم متحدثه وثلاثة صناديق للعدّ',
+      'كرسي فارغ واحد في الحلقة الداخلية',
+    ],
+    steps: steps([
+      ['الحلقتان وقواعد الحوار', `قسّم الصف إلى حلقات من 8 إلى 10 طلبة. في كل حلقة: أربعة يجلسون في دائرة داخلية مع كرسي خامس فارغ، والباقون في دائرة خارجية، ويختار كل مراقب متحدثًا واحدًا من الداخلية يراقبه طوال الجولة. اكتب على السبورة حركات الإصغاء الثلاث التي سيعدّها المراقب:\n(1) «أعاد»: قال بكلماته ما قاله زميله قبل أن يضيف.\n(2) «سأل»: سأل زميله «لماذا؟» أو «كيف؟».\n(3) «بنى»: أضاف خطوة تعتمد على فكرة زميله.\nأعلن القواعد: لا يتكلم إلا من بيده أداة الكلام، ولا يتكلم أحد مرتين قبل أن يتكلم الجميع مرة، وللكرسي الفارغ قاعدة: يجلس عليه مراقب ليسأل سؤالًا واحدًا أو يضيف نقطة واحدة ثم يعود إلى مكانه.`],
+      ['الجولة الأولى: البطاقة (أ)', `تحلّ الدائرة الداخلية السؤال بالحوار فقط، وتكتب حلًّا واحدًا متفقًا عليه في ورقة واحدة، ولا يكتب أحد خطوة قبل أن يُسمع الجميع:\n${a.learn}\nيعدّ كل مراقب في بطاقته كل مرة يفعل فيها متحدثه إحدى الحركات الثلاث، دون أن يتدخل. ولا تتدخل أنت إلا لتذكّر بقاعدة.\n(للمعلم — الإجابة: ${a.key}.)`],
+      ['تبادل الحلقتين: البطاقة (ب)', `تبادل الدائرتان مكانيهما: يجلس المراقبون في الداخل ويصبح المتحدثون مراقبين، ويختار كل مراقب جديد متحدثًا واحدًا. يحلّ الداخل الآن:\n${b.learn}\nبالقواعد نفسها، وتُعدّ الحركات الثلاث في بطاقات جديدة.\n(للمعلم — الإجابة: ${b.key}.)`],
+      ['ما رأيته منك', 'يجلس كل مراقب مع متحدثه ويقول له ثلاثة أشياء من بطاقته: كم مرة عدّ كل حركة، ومرة واحدة قال فيها المتحدث شيئًا ساعد الحوار مع ذكر ما قاله تقريبًا، وحركة واحدة يجرّبها في الجولة القادمة. لا يقول المراقب «أحسنت» أو «لم تكن جيدًا»؛ يقول ما رآه وسمعه فقط.'],
+      ['ماذا ساعدنا على الحل؟', 'أعلن الإجابة الصحيحة للبطاقتين وقارنها بما كتبته الحلقتان. اسأل: «أيّ حركة إصغاء كانت قبل أن يصحَّ الحل في كل حلقة؟». اكتب على السبورة حركة أو حركتين ذكرتهما الحلقات، واطلب من كل طالب أن يختار حركة واحدة يستعملها في الحصة القادمة.'],
+    ], mins),
+    teacherTips: [
+      'العدّ هو سبب هذه الطريقة: المراقب الذي يعدّ حركات متحدثه يصغي أكثر مما يصغي طالب «يستمع فقط»، والمتحدث الذي يعرف أن أحدًا يعدّ يعيد القول قبل أن يضيف.',
+      'اجعل الأداة بيد المتحدث لا في وسط الدائرة؛ فمن لا يحمل الأداة لا يقاطع، ومن لا يريد الكلام يمرّرها.',
+      'الكرسي الفارغ يمنع الصامتين من المراقبة طوال الحصة: يجلس مراقب عليه لسؤال واحد، فيدخل الحوار دون أن يتحوّل إلى عضو دائم.',
+      'لا تعلّق على الحل أثناء الجولة؛ أنت تقارن في الخطوة الأخيرة بين ما أصابت به الحلقتان وما أخطأتا فيه.',
+    ],
+    differentiation: 'للمتردّدين: بطاقة بدايات جمل («قلتَ إنّ… وأنا أضيف…»، «لماذا فعلتَ… في الخطوة…؟»)، ويبدأ المتردّد في الحلقة الداخلية بعد أن يكون راقب جولة. للمتقدمين: يراقب متحدثين اثنين ويعدّ حركة رابعة هي «اعترض بأدب»: يذكر خطوة يرى أنها قد لا تصح ولماذا.',
+    assessment: 'بطاقات المراقبة (عدد الحركات لكل متحدث) وما قاله كل مراقب في «ما رأيته منك»: هل يعتمد على أمثلة محددة من الحوار؟ والحل المكتوب لكل حلقة داخلية، وصحته تحكم عليها أنت بمفتاح البطاقتين. وحركة الإصغاء التي اختارها كل طالب للحصة القادمة.',
+  };
+}
+
+function fishbowlEn(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const [a, b] = teachCards(ctx);
+  const mins = distributeMinutes(ctx.duration, [0.9, 2.6, 2.6, 1.2, 0.9]);
+  return {
+    titleSuffix: 'Fishbowl',
+    groupSize: 'Fishbowls of 8–10: four in the inner circle, the rest observing',
+    objective: `Each student listens to a classmate on ${ctx.topic}, restates, asks or builds on the classmate’s idea before adding their own, and an observer notices these moves and names them with evidence`,
+    materials: [
+      'Cards for questions (A) and (B) from the lesson',
+      'One sheet and pen per inner circle for the agreed solution',
+      'A pen or small ball as the “talking object”, passed between speakers',
+      'An observation card per observer, with their speaker’s name and three boxes for tallying',
+      'One empty chair in the inner circle',
+    ],
+    steps: steps([
+      ['The two circles and the rules of talk', `Split the class into fishbowls of 8–10. In each: four sit in an inner circle with a fifth, empty chair, and the rest sit in an outer circle, each observer choosing one inner speaker to watch for the whole round. Write the three listening moves the observer will tally on the board:\n(1) “Restated”: said in their own words what a classmate said before adding.\n(2) “Asked”: asked a classmate “why?” or “how?”.\n(3) “Built”: added a step that depends on a classmate’s idea.\nAnnounce the rules: only the person holding the talking object speaks, nobody speaks twice before everyone has spoken once, and the empty chair has a rule: an observer sits in it to ask one question or add one point, then returns to their place.`],
+      ['Round one: card (A)', `The inner circle solves the question by talking only, and writes one agreed solution on one sheet, with nobody writing a step before everyone has been heard:\n${a.learn}\nEach observer tallies, on their card, every time their speaker makes one of the three moves, without interrupting. You only step in to remind of a rule.\n(For the teacher — answer: ${a.key}.)`],
+      ['The circles swap: card (B)', `The circles trade places: the observers sit inside and the speakers become observers, each new observer choosing one speaker. The inside now solves:\n${b.learn}\nBy the same rules, tallying on fresh cards.\n(For the teacher — answer: ${b.key}.)`],
+      ['What I saw you do', 'Each observer sits with their speaker and tells them three things from the card: how many of each move was tallied, one time the speaker said something that helped the talk (roughly what they said), and one move to try next round. The observer does not say “well done” or “that was poor”; they say what they saw and heard.'],
+      ['What helped us solve it?', 'Give the correct answer to both cards and compare it with what the circles wrote. Ask: “Which listening move came just before the solution became right in each circle?” Write one or two of the moves the circles name on the board and ask each student to pick one to use next lesson.'],
+    ], mins),
+    teacherTips: [
+      'The tally is the reason for the format: an observer counting a speaker’s moves listens harder than a student told to “just listen”, and a speaker who knows someone is counting restates before adding.',
+      'Keep the talking object in the speaker’s hand, not in the middle; whoever does not hold it does not interrupt, and whoever does not want to speak passes it on.',
+      'The empty chair stops the quiet ones observing the whole lesson: an observer sits in it for one question, so they join the talk without becoming permanent members.',
+      'Do not comment on the solution during the round; you compare in the last step what the circles got right and what they missed.',
+    ],
+    differentiation: 'Support: a card of sentence starters (“You said… and I add…”, “Why did you… in step…?”), and the hesitant student goes into the inner circle after observing a round. Stretch: observe two speakers and tally a fourth move, “disagreed politely”: naming a step that may not hold, and why.',
+    assessment: 'The observation cards (the tally for each speaker) and what each observer said in “What I saw you do”: does it rest on specific examples from the talk? The written solution of each inner circle, whose correctness you judge against the key to the two cards. And the listening move each student chose for next lesson.',
+  };
+}
+
+// ─── Numbered heads together ─────────────────────────────────────────────────
+//
+// Added 2026-12-06. The accountability format. Not think-pair-share (pairs,
+// each writes alone first), not peer teaching (one teaches one) and not the
+// fishbowl (nobody observes). Groups of four, each member a number: the group
+// works the card until EVERY member can explain it, then the teacher draws one
+// number and THAT member answers for the whole group. The group has no
+// spokesperson to hide behind, so the weaker member is the one the group works
+// hardest on. The draw must be random: a teacher who picks the number she
+// expects to succeed turns it into a performance.
+//
+// | `numbered-heads` | groups of 4 with numbers 1–4: solve the card together until each member can explain it, then a number is drawn at random and that member explains to the class, in full sentences with the reason for each step, while the group stays silent; another group may ask that speaker one question; two rounds with two cards; the teacher fixes the answer |
+
+function numberedHeadsAr(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const [a, b] = teachCards(ctx);
+  const mins = distributeMinutes(ctx.duration, [0.9, 2.6, 1.6, 2.4, 0.9]);
+  return {
+    titleSuffix: 'الرؤوس المرقمة',
+    groupSize: 'مجموعات من أربعة طلبة، لكل طالب رقم من 1 إلى 4',
+    objective: `أن يحلّ كل طالب في ${ctx.topic} مع مجموعته حتى يستطيع أن يشرح الحل وحده، وأن يذكر السبب بعد كل خطوة حين يُنادى رقمه`,
+    materials: [
+      'بطاقتا السؤالين (أ) و(ب) من الدرس',
+      'ورقة واحدة وقلم لكل مجموعة للحل المتفق عليه',
+      'بطاقات مرقمة من 1 إلى 4 توضع في كيس أو علبة للسحب',
+      'بطاقة رقم صغيرة لكل طالب على طاولته',
+    ],
+    steps: steps([
+      ['المجموعات والأرقام', `قسّم الصف إلى مجموعات من أربعة طلبة، واطلب من كل طالب أن يختار رقمًا من 1 إلى 4 ويضعه على طاولته. أعلن القاعدة قبل أي عمل: «سأسحب رقمًا من الكيس، ومن يحمل هذا الرقم يشرح الحل أمام الصف باسم مجموعته، فلا تنتهي مجموعتكم من الحل حتى يستطيع كل واحد منكم أن يشرحه».`],
+      ['الجولة الأولى: البطاقة (أ)', `تحلّ كل مجموعة السؤال معًا، وتكتب حلًّا واحدًا متفقًا عليه في ورقة واحدة:\n${a.learn}\nثم يقول كل طالب الحل بصوت منخفض للطالب بجانبه، خطوةً خطوة مع السبب، حتى يتأكد الأربعة أن كل واحد منهم يستطيع أن يشرحه. تمرّ المجموعات ولا تقول للمجموعة إن حلّها صحيح.\n(للمعلم — الإجابة: ${a.key}.)`],
+      ['سحب الرقم ويشرح صاحبه', 'اسحب رقمًا من الكيس عشوائيًا دون أن تنظر، وقل: «الرقم …». يقف صاحب هذا الرقم في كل مجموعة، وتختار منهم واحدًا أو اثنين ليشرحا للصف. تسكت بقية مجموعته ولا تهمس له ولا تشير. يشرح الطالب الواقف الحل بجمل كاملة، ويذكر السبب بعد كل خطوة. بعدها يحق لمجموعة أخرى أن تسأله سؤالًا واحدًا «لماذا…؟» أو «كيف…؟».'],
+      ['الجولة الثانية: البطاقة (ب)', `تحلّ المجموعات السؤال التالي معًا بالقواعد نفسها، حتى يستطيع كل واحد أن يشرح، ثم تسحب رقمًا جديدًا غير الرقم الأول:\n${b.learn}\n(للمعلم — الإجابة: ${b.key}.)`],
+      ['ماذا فعلتم حتى استطاع كل واحد أن يشرح؟', 'أعلن الإجابة الصحيحة للبطاقتين وقارنها بما قاله صاحبا الرقمين. اسأل: «ماذا فعلت مجموعتكم حتى استطاع الطالب الذي نُودي رقمه أن يشرح؟». اكتب على السبورة فعلين أو ثلاثة ذكرتها المجموعات، واطلب من كل مجموعة أن تختار واحدًا تستعمله في الحصة القادمة.'],
+    ], mins),
+    teacherTips: [
+      'السحب العشوائي هو أساس الطريقة: لو اخترتَ بنفسك الرقم الذي تتوقّع أن ينجح لانتقل جهد المجموعة إلى الطالب الأقوى وحده، ولو عرفوا أنك قد تنادي أي رقم عملوا على الأضعف أكثر.',
+      'لا تسمح لمجموعة أن تجيب عن طالبها؛ فإن همست المجموعة له فقد خرجت من الطريقة. اقترب منها وقل «اترك رقمك يشرح».',
+      'اسحب رقمًا بعد البطاقة الأولى ثم رقمًا مختلفًا بعد الثانية، حتى لا يتوقّع الطلبة رقمًا بعينه.',
+      'لا تقل للطالب «أحسنت» أو «خطأ» وهو يشرح؛ اترك السؤال لمجموعة أخرى، وتكلّم أنت في الخطوة الأخيرة فقط.',
+    ],
+    differentiation: 'للمتردّدين: بطاقة بدايات جمل («أولًا… لأن…»، «بعد ذلك… لأن…») يقرؤها الطالب وهو يشرح، وله تلميح واحد من زميله قبل أن يبدأ. للمتقدمين: يشرح الحل بالخطوات بدون النظر إلى الورقة، ثم يذكر خطأً شائعًا في هذا السؤال ولماذا يقع فيه زملاؤه.',
+    assessment: 'من استطاع من الأرقام المسحوبة أن يشرح كل خطوة مع سببها، وهل تكرّر السبب في الخطوات؛ والحل المكتوب لكل مجموعة، وصحته تحكم عليها أنت بمفتاح البطاقتين؛ وما اختارته كل مجموعة لتفعله في الحصة القادمة.',
+  };
+}
+
+function numberedHeadsEn(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const [a, b] = teachCards(ctx);
+  const mins = distributeMinutes(ctx.duration, [0.9, 2.6, 1.6, 2.4, 0.9]);
+  return {
+    titleSuffix: 'Numbered heads together',
+    groupSize: 'Groups of four, each student with a number from 1 to 4',
+    objective: `Each student solves a question on ${ctx.topic} with their group until they can explain the solution alone, giving the reason after each step when their number is called`,
+    materials: [
+      'Cards for questions (A) and (B) from the lesson',
+      'One sheet and pen per group for the agreed solution',
+      'Number cards 1 to 4 in a bag or box to draw from',
+      'A small number card on each student’s desk',
+    ],
+    steps: steps([
+      ['Groups and numbers', 'Split the class into groups of four and ask each student to pick a number from 1 to 4 and put it on their desk. Announce the rule before any work: “I will draw a number from the bag, and whoever has that number explains the solution to the class for their group, so your group is not finished until every one of you can explain it.”'],
+      ['Round one: card (A)', `Each group solves the question together and writes one agreed solution on one sheet:\n${a.learn}\nThen each student says the solution quietly to the student beside them, step by step with the reason, until all four are sure each of them can explain it. Walk round and do not tell a group its solution is right.\n(For the teacher — answer: ${a.key}.)`],
+      ['Drawing the number and explaining', 'Draw a number from the bag at random without looking and say: “Number …”. The student with that number stands in every group, and you pick one or two of them to explain to the class. The rest of their group stays silent and does not whisper to them or point. The standing student explains the solution in full sentences, giving the reason after each step. Then another group may ask them one question: “why…?” or “how…?”.'],
+      ['Round two: card (B)', `The groups solve the next question together by the same rules, until each member can explain, and you draw a new number different from the first:\n${b.learn}\n(For the teacher — answer: ${b.key}.)`],
+      ['What did you do so everyone could explain?', 'Give the correct answer to both cards and compare it with what the two speakers said. Ask: “What did your group do so that the student whose number was called could explain?” Write two or three of the things the groups name on the board, and ask each group to pick one to use next lesson.'],
+    ], mins),
+    teacherTips: [
+      'The random draw is the whole method: if you pick the number you expect to succeed, the group’s effort goes to the strongest student alone; if they know any number may be called, they work hardest on the weakest.',
+      'Do not let a group answer for its student; if they whisper to them they have left the method. Step close and say “let your number explain”.',
+      'Draw a number after the first card and a different one after the second, so students cannot expect a number.',
+      'Do not say “well done” or “wrong” while the student explains; leave the question to another group and speak yourself only in the last step.',
+    ],
+    differentiation: 'Support: a card of sentence starters (“First… because…”, “Next… because…”) for the student to read while explaining, and one hint from a teammate before starting. Stretch: explain the steps without looking at the sheet, then name a common mistake on this question and why classmates make it.',
+    assessment: 'Whether each called number could explain every step with its reason, and whether the reason repeated across steps; each group’s written solution, whose correctness you judge against the key to the two cards; and what each group chose to do next lesson.',
+  };
+}
+
 const BUILDERS: Record<ActivityBlueprintId, Record<Lang, (ctx: ActivityBlueprintContext) => ActivityBlueprint>> = {
   individual: { ar: individualAr, en: individualEn },
   group: { ar: groupAr, en: groupEn },
@@ -1712,6 +1864,8 @@ const BUILDERS: Record<ActivityBlueprintId, Record<Lang, (ctx: ActivityBlueprint
   'think-pair-share': { ar: thinkPairShareAr, en: thinkPairShareEn },
   'press-conference': { ar: pressConferenceAr, en: pressConferenceEn },
   'gallery-walk': { ar: galleryWalkAr, en: galleryWalkEn },
+  fishbowl: { ar: fishbowlAr, en: fishbowlEn },
+  'numbered-heads': { ar: numberedHeadsAr, en: numberedHeadsEn },
 };
 
 export function isActivityBlueprintId(value: unknown): value is ActivityBlueprintId {

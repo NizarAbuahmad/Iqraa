@@ -22,15 +22,18 @@ math answer keys (`artifacts/math-verifier`), RTL/Arabic-first UX.
 Checked 2026-10-22:
 
 - **API** `iqraa-api` and **web** `iqraa-web` (Cloud Run, europe-west1, project `iqraa-auth-507315`; Cloudflare
-  Pages): commit `8d0a540` (#1614, the press-conference activity), deployed by Deploy run 1076 on 2026-12-05,
-  whose `iqraa-api` and `iqraa-web` jobs finished green (the verifier last shipped in 1073, `3c47a55`, #1609).
-  Not read from `/api/healthz/version`
-  by hand, `app.iqrra.com` was not loaded to see the served commit, and the revision name and traffic split were
-  not read. The web had stopped deploying: runs 1068 (#1597) and 1069 failed («Pages only supports files up to
-  25 MiB in size»), so the web sat on the commit before #1597. #1609 split the ready-made sheets out of the
-  entry bundle (25.05 → 21.8 MiB) and `scripts/check-web-bundle-size.mjs` now fails a PR whose build has a file
-  over 23 MiB. The web export now keeps Arabic as UTF-8 instead of `\u06xx` escapes (`metro.config.js`), which
-  took the entry from 21.99 to 14.98 MiB in a local build («The web bundle keeps Arabic as UTF-8» in the log).
+  Pages), as of 2026-12-06 18:43 UTC: commit `523286d` (#1622, the fishbowl activity), deployed by Deploy run
+  1087, whose migrations, `iqraa-api` and `iqraa-web` jobs finished green. The verifier last shipped in 1073
+  (`3c47a55`, #1609). Both change several times a day; the Deploy workflow's run list is the live answer. Read
+  from the runs' job lists; not read from
+  `/api/healthz/version` by hand, `app.iqrra.com` was not loaded to see the served commit, and the revision
+  name and traffic split were not read. The web had stopped deploying: runs 1068 (#1597) and 1069 failed
+  («Pages only supports files up to 25 MiB in size»). #1609 split the ready-made sheets out of the entry
+  bundle (25.05 → 21.8 MiB), and `scripts/check-web-bundle-size.mjs` now fails a PR whose build has a file
+  over 23 MiB. #1620 keeps the web export's Arabic as UTF-8 instead of `\u06xx` escapes (`metro.config.js`):
+  the entry went from 21.99 to 14.99 MiB in run 1080, and #1621 (part of `appHelp` behind `import()`) took it
+  to 14.60 MiB in run 1087 («The web bundle keeps
+  Arabic as UTF-8» in the log).
 - **Site assistant «اسأل إقرأ»** (checked 2026-10-26 by command): `POST /api/site/ask` is live
   and the widget is on `www.iqrra.com` (`Site_Iqra`). The three starter questions are answered from
   fixed answers (`source: "curated"`); anything else goes to the AI path, capped by
@@ -65,8 +68,13 @@ Checked 2026-10-22:
   call failed while the app showed sample content (see «OpenAI credit ran out» in the log).
 - **Credentials:** 11 are Secret Manager references, 18 are plain config. Rotation:
   [`docs/deploying.md`](./docs/deploying.md), «Rotating a secret».
-- **Mobile:** `app.json` version `1.6.0` (bumped 2026-10-29 for PostHog session replay's native
-  module). **Latest production build (2026-11-21): 1.6.0, versionCode 15**, EAS build
+- **Mobile:** `app.json` version `1.7.0` (bumped 2026-12-06 for `@react-native-firebase/analytics`'s native
+  module, «Firebase Analytics in the Android app» in the log), so `main`'s OTA runtime is `1.7.0` and a phone
+  on a 1.6.0 binary gets no OTA from `main` until it installs 1.7.0. **Latest production build (2026-12-07):
+  1.7.0, versionCode 16**, EAS build `1445a28c-d36c-4a21-8172-e852f2932740`, from the PR branch at `48ff63a`
+  (Mobile Android build run 12, success); **not sent to Google Play yet** (no Mobile Android submit run).
+  Before that, `1.6.0` (bumped
+  2026-10-29 for PostHog session replay's native module). **Previous production build (2026-11-21): 1.6.0, versionCode 15**, EAS build
   `735f7858-a355-486c-be10-5c4bf999b62c`, from `main` at `de31781` (Mobile Android build run 11), **sent
   to Google Play for review** (Mobile Android submit run 4, «send for review», success). Google's review
   outcome and the rollout were not checked. Earlier 1.6.0 production builds: versionCode 12 (2026-11-13)

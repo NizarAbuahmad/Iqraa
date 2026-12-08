@@ -10,6 +10,7 @@
  * `/legal/privacy` and `/legal/terms` — no static file, so nothing depends on
  * how Render's SPA rewrite orders itself against the catch-all.
  */
+import { TYPE } from '@/constants/theme';
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -103,8 +104,8 @@ const styles = StyleSheet.create({
   backBtn: { padding: 4, marginBottom: 8 },
   title: { fontSize: 22 },
   updated: { fontSize: 13, lineHeight: 21, marginTop: 4 },
-  intro: { fontSize: 15, lineHeight: 26 },
+  intro: { fontSize: TYPE.body, lineHeight: 26 },
   section: { marginTop: 26 },
   heading: { fontSize: 16, marginBottom: 10 },
-  paragraph: { fontSize: 15, lineHeight: 27, marginBottom: 10 },
+  paragraph: { fontSize: TYPE.body, lineHeight: 27, marginBottom: 10 },
 });

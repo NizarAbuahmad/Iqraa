@@ -191,10 +191,10 @@ const styles = StyleSheet.create({
   chip: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 2 },
   chipEmoji: { fontSize: 14, lineHeight: 20 },
   chipCount: { fontSize: 12, lineHeight: 18, fontFamily: 'Almarai_400Regular' },
-  senderLine: { fontSize: TYPE.caption, lineHeight: 18, marginBottom: 4, fontFamily: 'ReadexPro_600SemiBold' },
+  senderLine: { fontSize: TYPE.caption, lineHeight: 20, marginBottom: 4, fontFamily: 'ReadexPro_600SemiBold' },
   action: { alignItems: 'center', gap: 4, marginTop: 8, paddingTop: 8, borderTopWidth: StyleSheet.hairlineWidth, minHeight: 32 },
   actionText: { fontSize: TYPE.caption, lineHeight: 20, fontFamily: 'ReadexPro_600SemiBold' },
   attachment: { width: 200, height: 200, borderRadius: 12, marginBottom: 6 },
-  text: { fontSize: 15, lineHeight: 24, fontFamily: 'Almarai_400Regular' },
+  text: { fontSize: TYPE.body, lineHeight: 24, fontFamily: 'Almarai_400Regular' },
   timestamp: { fontSize: 10, lineHeight: 16, marginTop: 6, fontFamily: 'Almarai_400Regular' },
 });

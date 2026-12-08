@@ -11,6 +11,7 @@
  * land in boxes, and the ordinary start-attempt and marking endpoints do the
  * saving. Photos live in this component's memory and nowhere else.
  */
+import { TYPE } from '@/constants/theme';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -307,7 +308,7 @@ export default function ScanClassScreen() {
                   style={[styles.saveBtn, { backgroundColor: ACCENT_FILL, opacity: saving || reading || !canSave(rows, ctx) ? 0.5 : 1 }]}
                 >
                   {saving ? <ActivityIndicator size="small" color="#fff" /> : null}
-                  <Text style={{ color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>
+                  <Text style={{ color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
                     {saving ? t('classScanSaving') : t('classScanSaveBtn')}
                   </Text>
                 </Pressable>

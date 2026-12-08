@@ -140,7 +140,7 @@ export function StartsWith({ words, onFinish }: { words: readonly HubWord[]; onF
   return (
     <View style={styles.page}>
       <Progress i={i} n={round.length} />
-      <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 15, textAlign: 'center' }}>{t('hubRStartsDesc')}</Text>
+      <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, textAlign: 'center' }}>{t('hubRStartsDesc')}</Text>
       <Text style={[styles.bigLetter, { color: colors.primary }]}>{q.letter}</Text>
       <PictureChoices options={q.options} picked={picked} answer={q.answerIndex} onPick={k => pick(k, () => void playWord(q.word.en))} />
       {picked !== null ? (

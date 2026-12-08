@@ -95,7 +95,7 @@ import { MathPracticeSheet } from '@/components/classes/MathPracticeSheet';
 import { EditStudentSheet } from '@/components/classes/EditStudentSheet';
 import { ClaimedByLine } from '@/components/classes/ClaimedByLine';
 import { LinkRequestsBanner } from '@/components/classes/LinkRequestsBanner';
-import { SPACE } from '@/constants/theme';
+import { SPACE, TYPE } from '@/constants/theme';
 import type { SupportGroup } from '@/services/supportGroups';
 import {
   addBodyFor,
@@ -761,7 +761,7 @@ export default function ClassDetailScreen() {
   // The same error inside a modal: the banner sits behind the backdrop, so a
   // failed add or note save used to look like a button that did nothing.
   const modalError = error ? (
-    <Text style={{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 23, textAlign: align }}>
+    <Text style={{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 23, textAlign: align }}>
       {error}
     </Text>
   ) : null;
@@ -1429,7 +1429,7 @@ export default function ClassDetailScreen() {
               ) : null,
             )}
             {error ? (
-              <Text style={{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 23, textAlign: align }}>
+              <Text style={{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 23, textAlign: align }}>
                 {error}
               </Text>
             ) : null}
@@ -1828,7 +1828,7 @@ export default function ClassDetailScreen() {
                     style={{
                       color: colors.foreground,
                       fontFamily: 'Almarai_400Regular',
-                      fontSize: 15, lineHeight: 24,
+                      fontSize: TYPE.body, lineHeight: 24,
                       flex: 1,
                       textAlign: align,
                     }}
@@ -2183,7 +2183,7 @@ const styles = StyleSheet.create({
   classChatPillText: { fontSize: 12, color: '#fff' },
   tabs: { marginTop: 6, flexGrow: 0 },
   tab: { paddingVertical: 10, paddingHorizontal: SPACE.sm, borderBottomWidth: 2, alignItems: 'center', gap: 2 },
-  tabLabel: { fontSize: 15 },
+  tabLabel: { fontSize: TYPE.body },
   tabCount: { fontSize: 11, lineHeight: 18, color: 'rgba(255,255,255,0.95)' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   row: {
@@ -2195,11 +2195,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   matIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  rowName: { fontSize: 15 },
+  rowName: { fontSize: TYPE.body },
   rowRef: { fontSize: 13, lineHeight: 21, marginTop: 2 },
   empty: { alignItems: 'center', gap: 10, paddingTop: 80 },
-  emptyTitle: { fontSize: 17 },
-  emptyText: { fontSize: 15, maxWidth: 280, lineHeight: 21 },
+  emptyTitle: { fontSize: TYPE.bodyLg },
+  emptyText: { fontSize: TYPE.body, maxWidth: 280, lineHeight: 24 },
   errorBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -2227,7 +2227,7 @@ const styles = StyleSheet.create({
   },
   modalCard: { width: '100%', maxWidth: 460, borderRadius: 16, padding: 20, gap: 12 },
   modalTitle: { fontSize: 18 },
-  modalHint: { fontSize: 15, lineHeight: 24 },
+  modalHint: { fontSize: TYPE.body, lineHeight: 24 },
   pickRow: {
     alignItems: 'center',
     gap: 10,
@@ -2250,12 +2250,12 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    fontSize: 15,
+    fontSize: TYPE.body,
     minHeight: 140,
     textAlignVertical: 'top',
   },
-  input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15 },
-  count: { fontSize: 15, lineHeight: 24 },
+  input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, fontSize: TYPE.body },
+  count: { fontSize: TYPE.body, lineHeight: 24 },
   codeText: { fontSize: 28, letterSpacing: 4, textAlign: 'center', marginTop: 4 },
   codeActions: { gap: 8 },
   linkedPill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10 },

@@ -1,3 +1,4 @@
+import { TYPE } from '@/constants/theme';
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -106,7 +107,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     minHeight: 50,
   },
-  input: { fontSize: 15, paddingHorizontal: 14, paddingVertical: 12 },
+  input: { fontSize: TYPE.body, paddingHorizontal: 14, paddingVertical: 12 },
   leftIcon: { marginLeft: 12 },
   rightIcon: { marginRight: 12 },
   rightIconBtn: { paddingRight: 12, padding: 4 },
