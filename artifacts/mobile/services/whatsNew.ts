@@ -111,6 +111,14 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     route: '/ai-tools/activity',
   },
   {
+    id: 'school-review',
+    date: '2026-12-06',
+    roles: ['teacher'],
+    titleKey: 'whatsNewSchoolReviewTitle',
+    bodyKey: 'whatsNewSchoolReviewBody',
+    route: '/my-school',
+  },
+  {
     id: 'answer-diagnosis',
     date: '2026-12-06',
     roles: ['teacher'],

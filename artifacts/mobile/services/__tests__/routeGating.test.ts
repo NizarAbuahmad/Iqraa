@@ -239,6 +239,14 @@ describe('isNonTeacherRoute', () => {
     assert.equal(isNonTeacherRoute('/schools'), false);
   });
 
+  it("keeps a teacher's own school screens off the students' «المدرسة» prefix", () => {
+    // «إدارة المدرسة» once lived at /school/settings, under the student/parent tab's
+    // prefix, so it counted as a non-teacher route.
+    assert.equal(isNonTeacherRoute('/school-settings'), false);
+    assert.equal(isNonTeacherRoute('/my-school'), false);
+    assert.equal(isNonTeacherRoute('/manage-school'), false);
+  });
+
   it('fails closed on no path', () => {
     // Unknown is not somewhere a parent may be — same rule as isPublicRoute.
     assert.equal(isNonTeacherRoute(null), false);
@@ -410,6 +418,15 @@ describe('/guardian is a public route', () => {
     assert.equal(isPublicRoute('/guardian/anything'), true);
     assert.equal(isPublicRoute('/guardian-waiting'), false);
     assert.equal(isPublicRoute('/guardians'), false);
+  });
+});
+
+describe('/manager-guide is a public route', () => {
+  it('is public, and a route that merely starts with the same letters is not', () => {
+    assert.equal(isPublicRoute('/manager-guide'), true);
+    assert.equal(isPublicRoute('/manager-guide/'), true);
+    assert.equal(isPublicRoute('/manager-guidebook'), false);
+    assert.equal(isPublicRoute('/manage-school'), false);
   });
 });
 

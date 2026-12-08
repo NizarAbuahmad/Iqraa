@@ -9,6 +9,15 @@ import { queryKeysToRefresh, routeFromNotificationData, threadIdFromNotification
 import { classLinkRequestsQueryKey, linkRequestSummaryQueryKey } from '../rosterQueryKeys.ts';
 
 describe('routeFromNotificationData', () => {
+  it('opens the manager\'s school screen for a school join-request push', () => {
+    assert.equal(routeFromNotificationData({ screen: 'school-join-requests', schoolId: 'x' }), '/manage-school');
+  });
+
+  it('opens the manager\'s review inbox, and the teacher\'s notes, for school-review pushes', () => {
+    assert.equal(routeFromNotificationData({ screen: 'school-reviews', reviewId: 'r', schoolId: 's' }), '/manage-school/reviews');
+    assert.equal(routeFromNotificationData({ screen: 'manager-notes', reviewId: 'r', schoolId: 's' }), '/manager-notes');
+  });
+
   it('opens the thread for a message push', () => {
     assert.equal(routeFromNotificationData({ threadId: 't1' }), '/messaging/t1');
   });

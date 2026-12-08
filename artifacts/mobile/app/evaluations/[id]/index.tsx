@@ -55,6 +55,7 @@ import { QuestionVisual } from '@/components/ui/QuestionVisual';
 import { bookFigureRefsForObjectives } from '@/services/bookFigureUri';
 import type { TranslationKey } from '@/services/i18n';
 import { goBack } from '@/services/navigation';
+import { SendToManager } from '@/components/school/SendToManager';
 import { groupSizeLabel } from '@/services/supportGroups';
 import { palette } from '@/constants/colors';
 import { ICON } from '@/constants/icons';
@@ -667,6 +668,7 @@ export default function EvaluationDetailScreen() {
           <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 12, lineHeight: 19, textAlign: align }}>
             {t(evaluation.releaseResultsToStudent ? 'resultsReleasedNote' : 'resultsNotReleasedNote')}
           </Text>
+          <SendToManager kind="evaluation" sourceId={evaluation.id} title={(lang === 'ar' ? evaluation.titleAr : evaluation.title) || t('newEvaluation')} />
         </View>
       )}
 

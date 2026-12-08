@@ -17,6 +17,7 @@ import homeworkRouter from "./homework";
 import teachingPlansRouter from "./teachingPlans";
 import scheduleRouter from "./schedule";
 import examCalendarRouter from "./examCalendar";
+import schoolRouter from "./school";
 import evaluationsRouter from "./evaluations";
 import readinessRouter from "./readiness";
 import attemptsRouter from "./attempts";
@@ -114,6 +115,7 @@ router.use(homeworkRouter);
 router.use(teachingPlansRouter);
 router.use(scheduleRouter);
 router.use(examCalendarRouter);
+router.use(schoolRouter);
 router.use(evaluationsRouter);
 // The readiness check (/readiness/*): guarded inside, path-scoped.
 router.use(readinessRouter);
