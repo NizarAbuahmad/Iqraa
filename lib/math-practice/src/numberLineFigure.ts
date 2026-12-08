@@ -17,7 +17,7 @@
  * Imports are leaves only (`topicKit`, `@workspace/figure` types): `early.ts` imports this file.
  */
 import type { LinePoint, NumberLineFigure } from '@workspace/figure';
-import { int, numWrongs, pick, type Draft, type Rng } from './topicKit.ts';
+import { int, numWrongs, pick, wrongsFrom, type Draft, type Rng } from './topicKit.ts';
 
 type D = 'easy' | 'medium' | 'hard';
 
@@ -76,8 +76,18 @@ const START_AR = 'على خط الأعداد قفزات انتهت عند الن
 const START_EN = 'On the number line, the jumps ended at the marked point. Which number did they start from?';
 const COUNT_AR = 'كم قفزة (قفزة واحدة لكل وحدة) بين النقطتين المعلومتين؟';
 const COUNT_EN = 'How many jumps (one jump for each unit) are there between the two marked points?';
-const POINT_AR = 'ما العدد الذي تدل عليه النقطة المعلومة بـ «؟» على خط الأعداد؟';
-const POINT_EN = 'Which number does the point marked «?» show on the number line?';
+const POINT_AR = 'ما العدد الذي تدل عليه النقطة المُعلَّمة بـ «؟» على خط الأعداد؟';
+const POINT_EN = 'What number is the point marked ? on the number line?';
+
+/**
+ * Options for a line marked in tens: the candidates the child could plausibly pick, never an end label (printed
+ * on the page) and never off the tick grid by anything but a half tick or a digit slip. When the candidates run
+ * out the fill walks the ticks themselves, so every option is one the child could read off the line.
+ */
+function gridWrongs(ans: number, cands: number[], step: number, ends: number[]): string[] {
+  const ok = (v: number) => Number.isInteger(v) && v >= 0 && !ends.includes(v);
+  return wrongsFrom(String(ans), cands.filter(ok), k => (ok(ans + step * k) ? String(ans + step * k) : ''));
+}
 
 export function lineFigureDraft(rng: Rng, diff: D, family: LineFamily, opts: LineDraftOptions = {}): Draft {
   switch (family) {
@@ -130,7 +140,8 @@ export function lineFigureDraft(rng: Rng, diff: D, family: LineFamily, opts: Lin
       return {
         eq: `line point_mid ${a}, ${gap}`,
         answer: String(mid),
-        wrongs: ints(mid, [a + gap, a, mid + 10, mid - 10]),
+        // slips: the neighbouring ticks (on a short line those are the ends, so a half tick), the digits swapped
+        wrongs: gridWrongs(mid, [mid + 10, mid - 10, mid + 5, mid - 5, 100 * Math.floor(mid / 100) + ((mid % 100) / 10)], 10, [a, a + gap]),
         ar: POINT_AR,
         en: POINT_EN,
         visual: { kind: 'number-line', from: a, to: a + gap, step: 10, labels: 'ends', points: [unknown(mid)] },
@@ -144,7 +155,8 @@ export function lineFigureDraft(rng: Rng, diff: D, family: LineFamily, opts: Lin
       return {
         eq: `line point_tens ${a}, ${j}`,
         answer: String(v),
-        wrongs: ints(v, [a + j, a + 10 * (j + 1), a + 10 * (j - 1), a + 100 - 10 * j]),
+        // slips: the tens read as ones, a tick too far or too few, and counting from the other end
+        wrongs: gridWrongs(v, [a + j, a + 10 * (j + 1), a + 10 * (j - 1), a + 100 - 10 * j], 10, [a, a + 100]),
         ar: POINT_AR,
         en: POINT_EN,
         visual: { kind: 'number-line', from: a, to: a + 100, step: 10, labels: 'ends', points: [unknown(v)] },
@@ -157,24 +169,27 @@ export function lineFigureDraft(rng: Rng, diff: D, family: LineFamily, opts: Lin
       for (;;) {
         const s = pick(rng, steps);
         const j = int(rng, 3, 5);
-        // the landing has a tick after it (the unknown is never on the end), and the line stays inside the grade's numbers
+        // 1–3 ticks of room after the landing (the unknown is never on the end, and the end label must not give the
+        // answer away as «end − the stated size»), and the line stays inside the grade's numbers
+        const after = int(rng, 1, 3);
         const lo = Math.ceil(min / s);
-        const hi = Math.floor((limit - (j + 1) * s) / s);
+        const hi = Math.floor((limit - (j + after) * s) / s);
         if (hi < lo) continue;
         const a = s * int(rng, lo, hi);
         const r = a + j * s;
-        // one tick of room before the start, unless that leaves the grade's numbers
-        const from = a - s >= min ? a - s : a;
-        const to = r + s;
+        // 1–3 ticks of room before the start, as many as the grade's numbers leave (none when the start is at the floor)
+        const room = Math.min(3, Math.floor((a - min) / s));
+        const from = a - (room >= 1 ? int(rng, 1, room) : 0) * s;
+        const to = r + after * s;
         // the size is stated in the stem, so it must be no number the figure draws as the thing to read
         if ([j, a, r, from, to].includes(s)) continue;
         const jumps = Array.from({ length: j }, (_, i) => ({ from: a + i * s, to: a + (i + 1) * s }));
         return {
-          eq: `line skip_land ${from}, ${a}, ${s}, ${j}`,
+          eq: `line skip_land ${from}, ${to}, ${a}, ${s}, ${j}`,
           answer: String(r),
           wrongs: ints(r, [r + s, r - s, a + j, a + s].filter(v => v >= 0 && v <= 1000)),
-          ar: `ابدأ من النقطة المعلومة. قفزاتك مرسومة (طول كل قفزة مكتوب في السؤال: ${s}). عند أي عدد وصلت؟`,
-          en: `Start at the marked point. The jumps are drawn (the size of each jump is written in the question: ${s}). Which number do you reach?`,
+          ar: `ابدأ من النقطة المعلومة. قفزاتك مرسومة، طول كل قفزة ${s}. عند أي عدد وصلت؟`,
+          en: `Start at the marked point. The jumps are drawn; each jump is ${s} long. Which number do you reach?`,
           visual: { kind: 'number-line', from, to, step: s, labels: 'ends', points: [given(a), unknown(r)], jumps },
         };
       }

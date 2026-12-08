@@ -138,10 +138,12 @@ describe('lineFigureDraft', () => {
     assert.equal(one('jump_start_add').ar, 'على خط الأعداد قفزات انتهت عند النقطة المعلومة. من أي عدد بدأت؟');
     assert.equal(one('jump_start_sub').ar, one('jump_start_add').ar);
     assert.equal(one('jump_count').ar, 'كم قفزة (قفزة واحدة لكل وحدة) بين النقطتين المعلومتين؟');
-    assert.equal(one('point_mid').ar, 'ما العدد الذي تدل عليه النقطة المعلومة بـ «؟» على خط الأعداد؟');
+    assert.equal(one('point_mid').ar, 'ما العدد الذي تدل عليه النقطة المُعلَّمة بـ «؟» على خط الأعداد؟');
     assert.equal(one('point_tens').ar, one('point_mid').ar);
+    assert.equal(one('point_mid').en, 'What number is the point marked ? on the number line?');
     assert.equal(one('point_mid').en, one('point_tens').en);
-    assert.match(one('skip_land').ar, /^ابدأ من النقطة المعلومة\. قفزاتك مرسومة \(طول كل قفزة مكتوب في السؤال: \d+\)\. عند أي عدد وصلت؟$/);
+    assert.match(one('skip_land').ar, /^ابدأ من النقطة المعلومة\. قفزاتك مرسومة، طول كل قفزة \d+\. عند أي عدد وصلت؟$/);
+    assert.match(one('skip_land').en, /^Start at the marked point\. The jumps are drawn; each jump is \d+ long\. Which number do you reach\?$/);
     for (const { d } of ALL) {
       assert.doesNotMatch(d.ar, ARABIC_INDIC, d.ar);
       assert.doesNotMatch(d.en, ARABIC_SCRIPT, d.en);
@@ -214,6 +216,47 @@ describe('lineFigureDraft', () => {
       assert.ok(f.from % 100 === 0 && f.from >= 100 && f.from <= 800 && j >= 3 && j <= 9, JSON.stringify(f));
     }
     assert.ok(new Set(BY_FAMILY.point_tens.map(d => d.eq)).size >= 30);
+  });
+
+  it('skip_land leaves a varying room around the jumps, so the answer is not «end − the stated size»', () => {
+    for (const opts of [SKIP_LINE_G2, SKIP_G1, SKIP_G2]) {
+      const after = new Set<number>();
+      const before = new Set<number>();
+      let notEndMinusStep = 0;
+      const many = Array.from({ length: N }, (_, i) => lineFigureDraft(seeded(i * 6151 + 3), TIERS[i % 3]!, 'skip_land', opts));
+      for (const d of many) {
+        const f = fig(d);
+        const s = f.step;
+        const r = unknownOf(f)!.at;
+        const a = givenOf(f)[0]!;
+        after.add((f.to - r) / s);
+        before.add((a - f.from) / s);
+        assert.ok(f.to > r && (f.to - r) / s <= 3, JSON.stringify(f));
+        assert.ok((a - f.from) / s <= 3);
+        assert.ok(f.to <= 1000 && (f.to - f.from) / s <= 20);
+        if (r !== f.to - s) notEndMinusStep++;
+      }
+      assert.ok(after.size >= 3, `room after the landing takes ${[...after]} (${JSON.stringify(opts)})`);
+      assert.ok(before.size >= 3, `room before the start takes ${[...before]} (${JSON.stringify(opts)})`);
+      assert.ok(notEndMinusStep > N * 0.5 && notEndMinusStep < N, `answer is end − step in ${N - notEndMinusStep} of ${N}`);
+    }
+  });
+
+  it('every distractor of point_mid and point_tens is on the line’s grid or a digit slip, and none is an end label', () => {
+    for (const fam of ['point_mid', 'point_tens'] as const) {
+      for (const d of BY_FAMILY[fam]) {
+        const f = fig(d);
+        for (const w of d.wrongs) {
+          const v = Number(w);
+          assert.ok(v % 5 === 0 || v % 100 < 10, `${fam}: ${w} is neither on the grid nor a digit slip: ${JSON.stringify(f)}`);
+          assert.ok(v !== f.from && v !== f.to, `${fam}: ${w} is an end label: ${JSON.stringify(f)}`);
+        }
+      }
+    }
+    // the short line: the neighbouring ticks are the ends, and the options are still three real ones
+    const short = BY_FAMILY.point_mid.filter(d => fig(d).to - fig(d).from === 20);
+    assert.ok(short.length > 20);
+    for (const d of short) assert.equal(new Set([d.answer, ...d.wrongs]).size, 4);
   });
 
   it('skip_land honours the lesson’s jump sizes and ceiling', () => {
