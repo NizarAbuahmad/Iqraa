@@ -73,12 +73,24 @@ test('the controls added for editing are 44-point targets, not 20-point icons wi
   assert.match(read('components/classroom/GraphDialog.tsx'), /minWidth: 44, height: 44/);
 });
 
-test('the canvas picks several strokes with a band and moves and resizes them as one', () => {
+test('the canvas picks strokes and texts with a band and moves and resizes them as one', () => {
   const pen = read('components/classroom/PenLayer.tsx');
   assert.match(pen, /kind: 'band'/);
-  assert.match(pen, /strokesInBox\(/);
-  assert.match(pen, /selectionBox\(/);
-  // One commit per edit, only if nothing changed under the gesture, for every picked stroke.
-  assert.match(pen, /edit\.at\.every\(\(i, k\) => current\[i\] === edit\.strokes\[k\]\)/);
-  assert.match(pen, /onSelect\?: \(indices: readonly number\[\]\) => void/);
+  assert.match(pen, /inkInBox\(/);
+  assert.match(pen, /pickBox\(/);
+  // One commit per edit, only if neither list changed under the gesture, for everything picked.
+  assert.match(pen, /curStrokes === base\.current/);
+  assert.match(pen, /curTexts === baseTexts\.current/);
+  assert.match(pen, /edit\.pick\.texts\.every\(i => curTexts\[i\] === edit\.ink\.texts\[i\]\)/);
+  assert.match(pen, /onSelect\?: \(pick: Pick\) => void/);
+});
+
+test('a text picked with the select tool follows the drag through the text layer and edits in one history step', () => {
+  const pen = read('components/classroom/PenLayer.tsx');
+  const screen = read('app/ai-tools/whiteboard.tsx');
+  assert.match(pen, /onTextPreview\?\.\(next\.texts\)/);
+  assert.match(pen, /onTextPreview\?\.\(null\)/);
+  assert.match(screen, /onChangeInk=\{\(nextStrokes, nextTexts\) => setDoc\(d => updateCurrent\(d, p => \(\{ \.\.\.p, board: commitInk\(p\.board, nextStrokes, nextTexts\) \}\)\)\)\}/);
+  assert.match(screen, /texts=\{textPreview \?\? page\.board\.texts\}/);
+  assert.match(screen, /picked\.texts\.flatMap/);
 });

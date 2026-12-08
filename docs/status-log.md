@@ -10,6 +10,16 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Whiteboard: select texts with the drawing, graph labels clear of the curve (2026-12-08)
+
+**What changed.** The Select tool's pick is now `{strokes, texts}` (`services/boardInk.ts`): the rubber-band, a tap, move, resize, copy, recolour and delete all take typed text along with the ink, as one history step (`commitInk`). A text has no measured size, so its box is an estimate (`textExtent` in `whiteboardModel.ts`, 0.48 em per character, 1.3 line height; an Arabic text hangs from its right edge). A resize scales a text's size by the smaller of the two box factors. While a picked text is dragged, `PenCanvas` reports the texts as they would be (`onTextPreview`) and the screen hands them to `TextLayer`. A copy that would pass `MAX_TEXTS_PER_PAGE` copies the strokes and as many texts as fit.
+
+Graph key-point labels (`placeLabel` in `boardGraph.ts`) are placed at the first of 16 spots around their dot (8 close, 8 further out) that is on the page and touches no curve, other dot or earlier label; if none is free, the spot with fewest curve points under it.
+
+**Verified.** Mobile suite 10165 tests, 0 failures; `pnpm run typecheck` clean; unit tests in `boardInk.test.ts` and `boardGraph.test.ts`. Chromium: a graph with its key points, a band over curve and labels, group move, recolour, copy, delete and undo; a shape plus a typed text, band, resize by the corner handle. That run found two bugs, both fixed in `TextLayer.tsx`: dragging over text selected the page's words (`userSelect: none` on web), and a mouse released over a text never reached the select tool, so the band stayed on screen (a text is a touch target only in erase mode).
+
+**Limits.** Boxes of texts are estimates, so a frame can be a little wider or narrower than the words. A busy curve (`sin x`, `x^3 - 3x`) cannot always have clear labels; the tests only require they cover less of it than the old fixed corner did. Labels still use Latin digits. Not checked on a real phone or in Arabic RTL.
+
 ## Whiteboard: multi-select and finger-sized controls (2026-12-08)
 
 **What changed.** The Select tool now takes a rubber-band: drag on empty page and every drawing the box touches is picked; tap empty page clears. The group moves, resizes (one frame around the union), copies, recolours and deletes together. Pure helpers live in `services/boardTransform.ts` (`strokesInBox`, `selectionBox`, `removeStrokesAt`, `recolorStrokesAt`, `duplicateStrokesAt`); each edit is one history step. The selection bar, page buttons (copy, move earlier/later, add, delete) and the graph button and symbol keys are now 44pt targets.
