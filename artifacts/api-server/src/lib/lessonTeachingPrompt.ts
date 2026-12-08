@@ -29,9 +29,9 @@
 
 import { DECK_ICON_NAMES, diagramLimitsAr, diagramLimitsEn } from "./promptSlidesPrompt.ts";
 import { PROMPT_EXAMPLE_CHECKS } from "./lessonTeachingChecks.ts";
-import { figureFormatAr, figureFormatEn } from "./figurePrompt.ts";
+import { earlyFigureBlockAr, earlyFigureBlockEn, figureFormatAr, figureFormatEn } from "./figurePrompt.ts";
 import { isMathContext } from "@workspace/math-practice";
-import { firstGradeClauseAr, firstGradeClauseEn } from "./firstGrade.ts";
+import { firstGradeClauseAr, firstGradeClauseEn, usesEarlyFigures } from "./firstGrade.ts";
 
 /** Concept slides asked for. More is a lecture; fewer is not an explanation. */
 export const TEACHING_CONCEPTS_MIN = 3;
@@ -53,6 +53,8 @@ export function teachingVisualCounts(content: unknown): { concepts: number; shap
 
 export function lessonTeachingPromptAr(b: any): string {
   const limits = diagramLimitsAr();
+  // The drawings block lives in rule 16, which only a maths lesson gets; the clause line must agree.
+  const early = usesEarlyFigures("lesson-teaching", b) && isMathContext(b.topic, null, b.subject);
   return `اكتب قسم الشرح في عرض شرائح يُعرض على شاشة الصف لدرس "${b.topic}" — مادة ${b.subject}، ${b.grade}.
 ${b.additionalContext ? `\nمحتوى الكتاب المدرسي لهذا الدرس (مرجعك الوحيد):\n${b.additionalContext}\n` : ''}
 يأخذ العرض من الكتاب مباشرةً: النتاجات، والمفردات، والقواعد، والأشكال، والأمثلة المحلولة. لا تكتب شيئًا من ذلك. اكتب فقط ما ينقص: سؤال التمهيد، والشرح، ومثالًا محلولًا، وحلًّا خاطئًا يكتشف الطلبة خطأه، ومسألة تدريب.
@@ -107,7 +109,7 @@ ${b.additionalContext ? `\nمحتوى الكتاب المدرسي لهذا ال�
    - لا تضع check إن لم يناسب أحد هذه المواضيع، ولا تكتب check لا يطابق ما حسبتَه فعلًا؛ غيابه أفضل من فحص لسؤال آخر.
    - لا تضع check إلا حين تكون الإجابة عددًا أو تعبيرًا أو أزواجًا مرتبة؛ والإجابة الوصفية (تفسير، تعريف، تركيب إلكتروني، مقارنة) لا check لها لأنها ليست عددًا. ولا تنسخ المثال أعلاه: "question" هو ما حسبتَه أنت في هذه المسألة.
 ${isMathContext(b.topic, null, b.subject) ? `16. رسم بياني أو متجهات (لدروس الرياضيات فقط): يجوز أن يحمل "concept" أو "workedExample" حقلًا اختياريًّا واحدًا اسمه "visual"، وبحدٍّ أقصى ${LESSON_VISUALS_MAX} في القسم كله. اكتب في "points" أو "problem" كل ما يحتاجه الطالب (الاقتران مكتوبًا أو مركّبات المتجه): الرسم يوضّح ولا يحمل المعلومة وحده.
-${figureFormatAr()}
+${figureFormatAr()}${early ? earlyFigureBlockAr("teaching") : ""}
 ` : ''}
 أعد JSON بهذا الشكل فقط:
 {
@@ -118,11 +120,12 @@ ${figureFormatAr()}
   "workedExample": { "problem": "نص المسألة بمعطياتها", "steps": ["الخطوة الأولى", "الخطوة الثانية"], "answer": "الإجابة النهائية", "check": {"topic":"<evaluate | system_solutions | equation_linear | equation_quadratic | derivative_polynomial>","question":"<ما حسبتَه فعلًا>","answer":"<ناتجه>"} },
   "mistake": { "claim": "قالت سلمى: … (حلّ فيه خطأ واحد)", "hint": "أين تبحث", "answer": "الخطوة الخاطئة وتصحيحها" },
   "practice": { "problem": "مسألة التدريب", "hint": "تلميح", "answer": "الإجابة", "check": {"topic":"<…>","question":"<ما حسبتَه فعلًا>","answer":"<ناتجه>"} }
-}${firstGradeClauseAr(b, "explain")}`;
+}${firstGradeClauseAr(b, "explain", { figures: early })}`;
 }
 
 export function lessonTeachingPromptEn(b: any): string {
   const limits = diagramLimitsEn();
+  const early = usesEarlyFigures("lesson-teaching", b) && isMathContext(b.topic, null, b.subject);
   return `Write the explanation section of a slide deck projected in class for the lesson "${b.topic}" — ${b.subject}, ${b.grade}.
 ${b.additionalContext ? `\nThe textbook content for this lesson (your only source):\n${b.additionalContext}\n` : ''}
 The deck takes these straight from the book: learning outcomes, vocabulary, rules, figures and worked examples. Do not write any of them. Write only what is missing: the hook question, the explanation, one worked example, one wrong solution for the students to correct, and one practice problem.
@@ -177,7 +180,7 @@ Mandatory rules:
    - Omit "check" when none of these fits, and never write a check that is not what you actually computed; no check is better than a check of a different question.
    - Write a "check" only when the answer is a number, an expression or ordered pairs; a descriptive answer (an explanation, a definition, an electron configuration, a comparison) has no check, because it is no number. Do not copy the example above: "question" is what you computed in this problem.
 ${isMathContext(b.topic, null, b.subject) ? `16. A graph or vectors (maths lessons only): a "concept" or the "workedExample" may carry one optional "visual", at most ${LESSON_VISUALS_MAX} in the whole section. Write everything the student needs in "points" or "problem" (the function written out, the vector's components): the drawing illustrates and never carries the information alone.
-${figureFormatEn()}
+${figureFormatEn()}${early ? earlyFigureBlockEn("teaching") : ""}
 ` : ''}
 Return only JSON in this shape:
 {
@@ -188,5 +191,5 @@ Return only JSON in this shape:
   "workedExample": { "problem": "The problem with its givens", "steps": ["Step one", "Step two"], "answer": "The final answer", "check": {"topic":"<evaluate | system_solutions | equation_linear | equation_quadratic | derivative_polynomial>","question":"<what you actually computed>","answer":"<its result>"} },
   "mistake": { "claim": "Salma says: … (a solution with one error)", "hint": "Where to look", "answer": "The wrong step and its correction" },
   "practice": { "problem": "The practice problem", "hint": "A hint", "answer": "The answer", "check": {"topic":"<…>","question":"<what you actually computed>","answer":"<its result>"} }
-}${firstGradeClauseEn(b, "explain")}`;
+}${firstGradeClauseEn(b, "explain", { figures: early })}`;
 }

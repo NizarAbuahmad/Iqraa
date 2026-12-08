@@ -334,6 +334,15 @@ const THIRD_SUBJECT_EN: Record<"arabic" | "english" | "mathematics", string> = {
 const MATH_WORDING_AR = `- صياغة العدّ: بعد «كم» يأتي المعدود مفردًا منصوبًا («كم عشرةً في العدد 34؟»، «كم مكعبًا؟»)، لا جمعًا («كم آحادًا؟» خطأ)، ومع 1 و2 قل «عشرة واحدة» و«عشرتان» لا «1 عشرات». واسأل عن المنازل كما في الكتاب: «ما رقم الآحاد في العدد 34؟»، «3 عشرات و 4 آحاد: ما العدد؟»، واكتب الأعداد بالأرقام لتبقى «عشرة» اسمًا للمنزلة. وأظهر أن العشرة الواحدة 10 آحاد بالمجسّمات («عمود العشرات فيه 10 مكعبات آحاد»)، لا بجملة مجرّدة مثل «عشرةٌ واحدةٌ تساوي عشرةَ آحادٍ».`;
 const MATH_WORDING_EN = `- If the text is in Arabic, count the way the book does: after «كم» the counted noun is singular and accusative («كم عشرةً في العدد 34؟», «كم مكعبًا؟»), never plural («كم آحادًا؟» is wrong), and with 1 or 2 say «عشرة واحدة» or «عشرتان», never «1 عشرات». Ask about places as the book does («ما رقم الآحاد في العدد 34؟», «3 عشرات و 4 آحاد: ما العدد؟») and write numbers in digits so «عشرة» names only the place. Show that one ten is 10 ones with rods and cubes («عمود العشرات فيه 10 مكعبات آحاد»), never with an abstract sentence such as «عشرةٌ واحدةٌ تساوي عشرةَ آحادٍ».`;
 
+/**
+ * What a Grade 1–3 maths paper says about pictures when the prompt offers the four drawings. It replaces the
+ * ★ line (`STAR_LINE_*`) of the paper clause, so the model is never told both «draw with ★» and «use "visual"».
+ */
+const MATH_FIGURE_AR = `- الرسم: إن كان في السؤال خط أعداد أو إطار عشرة أو لوحة أعداد أو مثلث حقائق فضعه في الحقل "visual" ولا ترسمه بالنجوم؛ واكتب السؤال بحيث يصحّ دون الرسم («على خط الأعداد، ابدأ من 5 وأضف 3 بقفزة واحدة»). وما سوى ذلك يُرسم برموز (★ ★ ★) أو يُوصف بالكلمات.`;
+const MATH_FIGURE_EN = `- Drawings: if a question uses a number line, a ten frame, a number chart or a fact triangle, put it in the "visual" field instead of drawing it with stars, and write the question so it still works without the drawing (“on the number line, start at 5 and add 3 in one jump”). Anything else is drawn with symbols (★ ★ ★) or described in words.`;
+const STAR_LINE_AR = /^- ما يحتاج صورة[^\n]*$/m;
+const STAR_LINE_EN = /^- Anything that needs a picture[^\n]*$/m;
+
 /** A Grade 1–3 maths request, whose clause carries `MATH_WORDING_*` (and whose pool is keyed by it). */
 export function hasEarlyMathWording(b: GradeFields): boolean {
   return clauseGradeOf(b) !== null && subjectOf(b) === "mathematics";
@@ -386,7 +395,12 @@ const speakingLineEn = (b: GradeFields) => SPEAKING_EN[activityFormat(b)] ?? "";
  * Slides, whose description may be a parents' meeting), so the clause applies only
  * when the deck is a lesson for that class.
  */
-type ClauseOptions = { ifLesson?: boolean };
+/**
+ * `figures`: the request is one whose prompt offers the built-in drawings (`usesEarlyFigures`). On Grade 1–3
+ * maths a paper's «never refer to the picture» line is then replaced by `MATH_FIGURE_*`; every other
+ * request, subject and kind keeps its text byte for byte.
+ */
+type ClauseOptions = { ifLesson?: boolean; figures?: boolean };
 
 /** Which early grade a request is for: 1, 2, 3, or null for any other. */
 export function clauseGradeOf(b: GradeFields): 1 | 2 | 3 | null {
@@ -412,7 +426,12 @@ export function firstGradeClauseAr(b: GradeFields, use: FirstGradeUse, opts: Cla
   const lead = opts.ifLesson ? "\nإن كان العرض درسًا أو مراجعة لطلبة هذا الصف، فالتزم بما يأتي:" : "";
   const [base, subjects, override] = CLAUSE_AR[grade];
   const wording = subject === "mathematics" ? `\n${MATH_WORDING_AR}` : "";
-  return `${lead}\n${base[use]}${group}${subject ? `\n${subjects[subject]}` : ""}${wording}\n${override}`;
+  const figures = opts.figures === true && subject === "mathematics";
+  // A paper replaces its ★ line; every other use keeps its base and gains the drawings line.
+  const swapped = figures && use === "paper" && STAR_LINE_AR.test(base[use]);
+  const text = swapped ? base[use].replace(STAR_LINE_AR, MATH_FIGURE_AR) : base[use];
+  const drawings = figures && !swapped ? `\n${MATH_FIGURE_AR}` : "";
+  return `${lead}\n${text}${group}${subject ? `\n${subjects[subject]}` : ""}${wording}${drawings}\n${override}`;
 }
 
 export function firstGradeClauseEn(b: GradeFields, use: FirstGradeUse, opts: ClauseOptions = {}): string {
@@ -423,7 +442,11 @@ export function firstGradeClauseEn(b: GradeFields, use: FirstGradeUse, opts: Cla
   const lead = opts.ifLesson ? "\nIf the deck is a lesson or a review for this class, follow this:" : "";
   const [base, subjects, override] = CLAUSE_EN[grade];
   const wording = subject === "mathematics" ? `\n${MATH_WORDING_EN}` : "";
-  return `${lead}\n${base[use]}${group}${subject ? `\n${subjects[subject]}` : ""}${wording}\n${override}`;
+  const figures = opts.figures === true && subject === "mathematics";
+  const swapped = figures && use === "paper" && STAR_LINE_EN.test(base[use]);
+  const text = swapped ? base[use].replace(STAR_LINE_EN, MATH_FIGURE_EN) : base[use];
+  const drawings = figures && !swapped ? `\n${MATH_FIGURE_EN}` : "";
+  return `${lead}\n${text}${group}${subject ? `\n${subjects[subject]}` : ""}${wording}${drawings}\n${override}`;
 }
 
 /**
@@ -482,5 +505,5 @@ export const EARLY_FIGURE_KINDS: ReadonlySet<string> = new Set(["worksheet", "ho
  * request that was never told about figures never gets one stored.
  */
 export function usesEarlyFigures(kind: string, b: Record<string, unknown>): boolean {
-  return EARLY_FIGURE_KINDS.has(kind) && clauseGradeOf(b as GradeFields) !== null && subjectOf(b as GradeFields) === "mathematics";
+  return EARLY_FIGURE_KINDS.has(kind) && hasEarlyMathWording(b as GradeFields);
 }

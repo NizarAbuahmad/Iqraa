@@ -136,9 +136,10 @@ cannot draw a figure prints its question-view description in a box (e.g. «خط 
 
 ## As built (2026-12-07) — where the code differs from sections 1–5
 
-Phases 1–4 and 6 are built; **section 4 (prompts and cache keys) is not** — it waits for PR #1616. Until it
-lands no live model is offered the four drawings, so live generation does not emit them; the offline bank,
-the gate, every renderer and the explanation deck are in place.
+All six phases are built. Section 4 sits on #1616 (`hasEarlyMathWording`, `EARLY_MATH_WORDING_VERSION`): the
+prompts offer the drawings only to Grade 1–3 maths, `EARLY_FIGURE_VERSION` ("2026-12-08") is its own key field, and
+the ★ line is replaced through an opt-in clause option so the exam path is unchanged. Not yet seen against a real
+model (no key in the session that built it).
 
 1. **Ten frame.** `added` dots are the child's blank: the question view draws them as empty cells, the
    answer view fills them in the answer colour. The total is never printed in the question view.
@@ -154,8 +155,7 @@ the gate, every renderer and the explanation deck are in place.
    same `layoutEarly` primitives, not an SVG image, so a teacher can edit a number.
 6. **A worked example's figure** is gated as a `question` figure, because the slide is attempt-then-reveal; the
    answer view appears on reveal.
-7. **`usesEarlyFigures`** decides on `clauseGradeOf` and `subjectOf` (Grade 1–3 maths in a kind whose prompt
-   offers figures), not on `hasEarlyMathWording`, which is #1616's. Task 12 may tighten it.
+7. **`usesEarlyFigures`** is `hasEarlyMathWording` plus one of the five kinds.
 8. **Offline explanation** stays text-only: there is no offline `lesson-teaching` generator, and its
    solved items exist only for Grade 10.
 
