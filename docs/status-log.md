@@ -33,6 +33,266 @@ pure `services/libraryWorklist.ts` (4 tests in `libraryWorklist.test.ts`); `scri
 **Not verified / limits:** it cannot see staff uploads (production database), so a lesson staff already filled still
 appears; `/admin/library` is the source of truth for "still empty". Tooling only: no app change, so no «ما الجديد».
 
+## School managers, part 4: the manager tour and the guide — 2026-12-06
+
+The last of four PRs (design: `docs/superpowers/specs/2026-12-04-school-manager-design.md` §5; plan:
+`docs/superpowers/plans/2026-12-06-school-manager-pr4-learning.md`). A school manager is walked through the manager
+overview the first time they open it, can replay that walk-through, and can read — or be sent — a short Arabic
+guide, «دليل مدير المدرسة», that works signed out. **No migration, no API change, no new `systemDb` entry.**
+
+**What was built**
+- A second *kind* of tour (`TourKind = 'home' | 'manager'`, `services/tour.ts`, `tourStore.ts`). The manager tour is a
+  welcome card plus four pointing steps on `/manage-school` (`manage-reviews`, `manage-teachers`, `manage-follow-up`,
+  `manage-settings`, registered by the overview with `TourTarget`). Its own per-account flag on the device
+  (`@iqra_tour_manager_done_v1:<id>`), set when it starts; no age gate (`TOUR_SINCE` does not apply: an old account
+  that becomes a manager still gets it). `useManagerTour(true, ready)` (`hooks/useManagerTour.ts`) autostarts it once the
+  screen has held still **and the overview's data is in (or its load failed)**, and exposes the replay (a no-op until
+  `ready`). Before `ready` existed a slow activity load meant the teachers step was dropped up front
+  (`managerTourBlocker` now has an `'unready'` blocker). Every manager-tour analytics event (`tour_started`,
+  `tour_replayed`, `tour_step`, `tour_completed`, `tour_skipped`) carries `kind: 'manager'`; home tours' payloads are unchanged. `TourHost` ends a manager tour when the path leaves `/manage-school`
+  and does not end it on a breakpoint change (its steps are on screen, not in the tab bar or sidebar).
+  `ManagerPage` provides a scroll-reveal so a target below the fold is brought into view before it is rung.
+  A step whose target is not mounted (a school with no teachers) is dropped up front.
+- «جولة سريعة» (replay) and «دليل مدير المدرسة» chips on the manager overview. The replay ignores both the done flag
+  and the device-wide `@iqra_tour_off_v1`.
+- The guide: `services/managerGuide.ts` (four topics: the code, what you can and cannot see, reviewing and approving,
+  when a teacher leaves; Arabic and English) drawn by the public screen `app/manager-guide.tsx`, `/manager-guide`
+  added to `PUBLIC_ROUTES`. It calls no API. `managerGuide.test.ts` ties every button label the guide names
+  (Arabic and English) to a quoted string on a non-comment line of the screen that owns it, so a renamed button fails
+  the test instead of leaving the guide describing one that is gone.
+
+**Rulings that deviate from the spec**
+- The spec says the tour runs on `/school`, which is the students' tab; it runs on `/manage-school`. The Today card
+  cannot be rung from there, so the welcome card names it in words.
+- The guide is its own public route, not a `/legal` document and not under `/manage-school`.
+- **No «ما الجديد» entry:** only managers see the tour and the guide; PR 3's entry (`school-review`) already told every
+  teacher about the feature.
+- The flag is written before `beginTour`, so a manager whose tour could not start (another tour running, targets not
+  yet registered) misses the automatic one; the replay chip recovers it. Same trade as the first-run tour.
+
+**What was verified**
+- Typecheck clean; mobile and api-server suites and `lib/curriculum` — see the PR body for counts.
+- Writing the guide found three claims the product did not support, all fixed in the copy: the settings page cannot
+  *add* a manager, only make an existing teacher in the school one («تعيين مديرًا»); a leaving teacher's review also
+  takes no approval; rotating the code takes a second tap.
+- Browser (Chrome, Arabic, throwaway database): the tour starts about 0.8 s after the overview holds still, rings all
+  five steps, the last chip is scrolled into view, does not restart after a reload, restarts from «جولة سريعة»; a
+  school with no teachers gets four steps. `/manager-guide` renders signed out on phone and desktop, light and dark,
+  with no `/api` request. `e2e/tests/school-manager-learning.spec.ts` passes, with `tour.spec.ts` and
+  `school-review.spec.ts`.
+
+**Not verified / known limits**
+- Android and iOS devices; English (LTR); phone in dark mode and desktop in light mode for the tour (the guide page
+  was checked in all four).
+- On a phone with many teachers the ringed teachers list is taller than the screen, so the tour card covers its top
+  rows. `REVEAL_SETTLE_MS` (60 ms) may be short on a slow native device (a brief mis-ring).
+- A signed-out reader on a cold load has no Back or home affordance on the guide (as `/legal`).
+- The e2e cannot see the autostart (the device switch suppresses it); the done-flag rule rests on `tour.test.ts`.
+- PR 3's known limits stay open — see «School managers, part 3» below.
+
+## School managers, part 3: send to the manager, comments and «معتمد» — 2026-12-06
+
+The third of four PRs (design: `docs/superpowers/specs/2026-12-04-school-manager-design.md`; plan:
+`docs/superpowers/plans/2026-12-05-school-manager-pr3-reviews.md`). A teacher in a school can send a saved item to
+the manager; the manager reads a frozen copy, comments and approves it; the teacher sees the comments and «معتمد».
+The tour and guide are PR 4. **One additive migration** (`0036`, two tables).
+
+**What was built**
+- `material_reviews` and `review_comments` (migration `0036_sleepy_surge.sql`, both DEFERRED in `rlsCoverage` with
+  hand-appended `GRANT … TO iqraa_app`). A review stores a sanitised snapshot taken at send time, never the live row.
+- `lib/reviewSnapshot.ts` — one builder per kind (exam, homework, saved material, class resource, teaching plan).
+  Keys are normalised and a forbidden set (student names, marks, attempts, every kind of code, `shareCode`, owner
+  notes) is scrubbed, not rejected; a snapshot over 1 MiB is refused. Teaching-plan `notes` are dropped.
+- `lib/reviewSources.ts` (`systemDb`) loads a source as the owner or as a manager (a manager reads only what reached
+  students: a published exam, homework, a shared material, a class resource, and a teaching plan **only if the teacher
+  sent it**) and computes the version (`updated_at`; for an exam, the later of it and its newest question).
+  `lib/schoolReviews.ts` (plain `db`) sends, lists, reads, comments and approves.
+- Routes in `routes/school.ts`: `POST /school/reviews` (201 new, 200 the same version again, no second push),
+  `GET /school/reviews/mine`, `GET /school/reviews/:id`, `POST /school/reviews/:id/comments`,
+  `GET /school/:schoolId/reviews?status=`, `POST /school/:schoolId/teachers/:teacherId/reviews` (open published work),
+  `POST /school/reviews/:id/approve`. A stranger gets **404**, never 403; the one 403 is a manager approving their own
+  work; a review whose teacher is no longer in its school is closed and takes no comment or approval (409).
+- Send is serialised per (user, item) by an advisory lock; approve is one conditional UPDATE (concurrent approvals
+  cannot both report a change). Pushes are awaited with `pushWithin` before the response: managers hear of a new
+  teacher-sent review (one per school per 10 minutes, silent at night, never the sender), the teacher on every manager
+  comment and on approval. `GET /school/me` gains `waiting.pendingReviews`: teacher-sent, pending, and still open
+  (teacher still a member), excluding the viewer's own sent work.
+- **Two new `systemDb` entries**: `lib/reviewSources.ts` (reads another teacher's rows) and `lib/schoolReviewNotify.ts`
+  (managers' push tokens belong to other users).
+- App: «أرسل للمدير» (`SendToManager`) in the four generator screens through `GeneratorResultActions`, the workspace
+  view, a published/closed exam and the teaching-plan editor; manager side `/manage-school/reviews` (three tabs) and
+  `/manage-school/reviews/[id]` (frozen copy, comments, «اعتماد», the stale banner); published items on a teacher's
+  page open a review; a «المراجعات» section there; teacher side `/manager-notes` («ملاحظات المدير») with the «معتمد»
+  badge on the workspace, exams and teaching-plan lists; a sidebar/Today count that includes reviews; a «ما الجديد»
+  entry (`school-review`).
+
+**What was verified**
+- `pnpm run typecheck` clean. api-server `pnpm build && pnpm test`: 3924 pass, 0 fail, 0 skipped. Mobile `pnpm test`:
+  10058 tests, 10048 pass, 0 fail, 10 skipped (the same 10 as before this PR — conditional `premadeSheets` skips).
+  `lib/db` tests: 76 pass on a freshly migrated database. `lib/curriculum` tests: 955 pass.
+- Playwright (`e2e/tests/school-review.spec.ts`, throwaway database): a teacher joins with the code, the manager
+  approves, the teacher sends a lesson plan, the manager approves it, the teacher sees «Approved». `tour`,
+  `teacher-to-student` and `share-link` still pass. The spec needs a Chromium the repo config does not name; run in
+  the build container with a temporary config pointing at its binary.
+- Every task had a spec-and-quality review, and the whole branch a final review (two Important findings fixed: a
+  waiting count that could never clear, and exam type/difficulty labels keyed on values the schema never uses).
+
+**What was not**
+- No browser check beyond the e2e journey: RTL, dark mode, phone vs desktop layout of the new screens, Android and
+  English/LTR are unchecked. The send sheet nested in the teaching-plans edit modal (a `Modal` inside a `Modal`) is
+  untested on iOS.
+- `artifacts/math-verifier` tests were not run (the build container has no `sympy`); the PR does not touch it.
+  `lib/curriculum` `verify` printed its content-gap summary and was not judged here.
+- The shared local `postgres` database is inconsistent (35 migrations recorded, 0035's tables present) and fails the
+  `lib/db` RLS suites; use a fresh database.
+
+**Known limits**
+- **A teacher-sent review is a copy at send time.** If the teacher edits the item afterwards the review is stale
+  («اعتُمدت نسخة سابقة» on the thread screen) — but the **list rows** (workspace, exams, teaching plans) show «معتمد»
+  with no «نسخة سابقة» state, because those lists carry no `updatedAt` comparable to the server's version. Fix:
+  expose `updatedAt` in the three list serializers and pass it to `badgeFor`.
+- The generator screens send the **saved** row: after a regenerate or an edit that is not saved, the sheet still
+  sends the saved copy, with no warning (a reopened saved item reports the same state, so a warning would be false).
+- A manager opening the same published item twice at once can make two identical copies (`openForReview` has no lock;
+  send does). A still-pending `manager_opened` review is not on the teacher's page until someone comments or approves.
+- The teacher page's «المراجعات» is built from three school-wide lists capped at 200 each; a note says so when one is
+  full. Fix: a `teacherId` filter on the list endpoint.
+- The 10-minute review push window counts rows that exist, as the join push does (a manager's own send also starts the
+  window). A push opens the list, not the review.
+- Values inside free-form content are not scanned (a `/take/CODE` pasted into homework text would travel); `scrubKeys`
+  catches keys only. Booleans and bare ids in the outline views for homework, class resources and teaching plans read
+  roughly; the exam view is the only one with a typed layout.
+- `review_comments.side` is an addition to the spec's columns. A published item is frozen the moment a manager opens
+  it (the spec froze on the first note or approval). The exam screen offers «أرسل للمدير» only for a published or
+  closed exam (a draft is sendable through the API), and `slides.tsx` has no button (it does not use
+  `GeneratorResultActions`).
+- No unread count on «ملاحظات المدير» (no server-side «seen» marker without another migration). A review whose
+  teacher account is deleted keeps its snapshot with `teacher_id` null. Each «أرسل للمدير» button makes its own
+  `/school/me` read.
+- Carried over from PR 1 and 2, still open: the join-push window bypass, a teacher's email reaching managers, the
+  multi-subject homework label, archived exams counting, the undated published list, the sidebar highlight, the
+  missing indexes.
+
+## School managers, part 2: follow-up, the Today card and the join-request push — 2026-12-05
+
+The second of four PRs that let a school's headmaster follow teachers' work (design:
+`docs/superpowers/specs/2026-12-04-school-manager-design.md`; plan:
+`docs/superpowers/plans/2026-12-05-school-manager-pr2-followup.md`). A manager now sees what each teacher put in front
+of students; the manager hears of a new join request. Reviews, «أرسل للمدير», comments and «معتمد» are PR 3; the tour
+and guide are PR 4. **No migration.**
+
+**What was built**
+- `lib/schoolOversight.ts` — every read that crosses teachers, through `systemDb` (`evaluations` and `class_groups`
+  are RLS-protected, so plain `db` would come back quietly short). Each export takes the caller first and answers
+  `null` (the route turns it into **404**, never 403) unless the caller manages that school *now* and the teacher is a
+  member *now* with role `teacher`. Routes in `routes/school.ts`: `GET /school/:id/activity?period=` and
+  `GET /school/:id/teachers/:teacherId?period=` (`week|month|semester`; a stranger gets 404 even with a bad period).
+  Periods (`lib/schoolPeriod.ts`) run from the Sunday / the 1st / 1 Sep or 1 Feb, Amman time, until now.
+- Counts per teacher: exams published or closed (by latest `published_at`), homework posted, materials shared
+  (`share_code` set, by `shared_at`), class resources, teaching plans (counted, never listed), minutes (a total).
+  The teacher screen also lists what reached students (newest 50, **not** filtered by period), and the teacher's
+  classes with grade and subjects.
+- `GET /school/me` gains `waiting: { joinRequests } | null` (null for non-managers).
+- Push: a new join request (the 201, never the 200 for the same pick) notifies the school's current managers —
+  at most once per school per 10 minutes, silent at night, awaited with `pushWithin` before answering
+  (`lib/schoolJoinNotify.ts`, copied from `joinRequestNotify.ts`). The app opens `/manage-school` from it.
+- App: `/manage-school` (join requests with approve/decline, each teacher's week), `/manage-school/activity`
+  (period switcher), `/manage-school/teacher/[id]`; a Today card «مدرستي: طلب انضمام» **only when something waits**
+  (phone: after the lesson-prep board; desktop: above it), and a desktop sidebar row «إدارة المدرسة» with a count badge.
+  Profile «إدارة المدرسة» and «مدرستي» now open `/manage-school`; settings are reached from there.
+- **The screens are not under `/school`**: that path is the students' and parents' «المدرسة» tab and is on
+  `NON_TEACHER_ROUTES` — the same trap PR 1 hit with `/school-settings`.
+- **Two `systemDb` entries**, not the spec's one: `lib/schoolOversight.ts` (the reads) and `lib/schoolJoinNotify.ts`
+  (the managers' push tokens belong to other users and `device_push_tokens` is protected).
+
+**What was verified**
+- `pnpm run typecheck` clean; api-server `pnpm build && pnpm test` 3873 pass, 0 skipped (local Postgres 16);
+  mobile `pnpm test` 10025 tests, 10015 pass, 10 skipped, 0 fail. New suites: `schoolPeriod`, `schoolOversight.db`
+  (privacy: the test plants a student name, a mark, a draft, a private material and every kind of code and asserts on
+  the serialised body for all three periods, with RLS on and off), `schoolJoinPush.db`, `schoolJoinText`,
+  `schoolFollowUp`, plus `systemDbFiles` (both entries pinned) and `mountOrder`.
+- Every task was reviewed (spec and quality) and the whole branch once more; fixes from those reviews are in the
+  history (un-exported helpers, 404 before the period is parsed, a burst of join requests, a stale sidebar badge,
+  loading/error states with a way back).
+- In a browser (web build, local API, throwaway database), Arabic UI: the manager's overview, activity and teacher
+  screens on phone (light, dark) and desktop; the Today card on phone and desktop; the sidebar badge; approving a
+  request clears the request, the card and the teacher joins the list.
+
+**What was not**
+- Not checked on an Android device; not in English or LTR; the sidebar row's active highlight never shows (the
+  sidebar is mounted only by the tabs layout and `/manage-school` is outside it, so a desktop manager on those
+  screens sees no sidebar).
+- No «ما الجديد» entry, by ruling: only managers see anything, each is named by the platform admin, and teachers are
+  told of the feature with reviews in PR 3.
+- **The 10-minute window can be bypassed** by one teacher who withdraws and re-requests in a loop (the count sees only
+  rows that still exist). `lib/joinRequestNotify.ts` has the same hole; closing it needs a stored last-push time, i.e.
+  a migration. The burst test (three teachers at once, one push) also passes on the old logic — the race it guards
+  could not be reproduced.
+- **A teacher's email does reach a manager** through PR 1's routes (`GET /school/:id/requests` and `/teachers`, and
+  the request row falls back to the email when the name is blank). The "never an email" rule holds for the two new
+  routes only.
+- A homework or class-resource row takes its subject from the class's single legacy `subject_id`, so a maths +
+  chemistry class can label a chemistry homework «الرياضيات». Archived exams still count and are listed, archived
+  homework is left out. Dates in "what reached students" carry no year. Class names ignore the UI language.
+- No index on `class_resources.teacher_id` or `saved_materials.user_id`: those two counts scan the table (fine at a
+  school's size; revisit if it is slow).
+- `/school/me` is read on every focus of Today for every teacher (desktop twice); a teacher with no school gets null.
+- The activity screen's teacher cards are not tappable (the overview's are); published items are not tappable until
+  PR 3 (opening one is what freezes a copy).
+- Parked review nits are in the SDD ledger of the session, not here.
+
+## School managers, part 1: a school code, join requests, and the manager's settings — 2026-12-04
+
+The first of four PRs that let a school's headmaster follow and review teachers' work. This one only builds
+**joining**: a school has a code, a teacher asks to join with it, and the school's manager approves. Nothing about a
+teacher's work is visible to anyone yet (PR 2 adds the activity overview, PR 3 reviews and «معتمد», PR 4 the tour and
+guide). Design: `docs/superpowers/specs/2026-12-04-school-manager-design.md`; plan:
+`docs/superpowers/plans/2026-12-04-school-manager-pr1-joining.md`.
+
+**What was built**
+- Schema (migration `0035`, additive): `schools.join_code` (unique, nullable) and `join_code_rotated_at`;
+  `school_staff` (a manager is a *teacher* with a row here — `role` `manager`, `subject_ids` kept for later subject
+  coordinators); `school_join_requests` (one pending request per teacher, unique `teacher_id`). Both tables are
+  `DEFERRED` in `rlsCoverage.test.ts` and granted to `iqraa_app` in the migration; nothing uses `systemDb`.
+- A waiting request is a row, never a status column, as with roster link requests. `users.school_id` is still the one
+  membership, and `setTeacherSchool` (`lib/schoolMembership.ts`) is its only writer: it drops staff rows for other
+  schools and the pending request in the same transaction.
+- Teacher routes (`routes/school.ts`, guard scoped to `/school`): `GET /school/me`, `POST|DELETE /school/join`,
+  `POST /school/leave`.
+- Manager routes, every one **404 unless the caller manages that school**: requests (list, approve, reject),
+  teachers (list, remove), managers (add, remove), code (show, rotate). A school always keeps a manager: leaving,
+  demoting and removing are refused (409) for the last one, under a row lock on the school (`lockSchool`) so two at
+  once cannot both pass. Approve claims the request row first, so a teacher who withdrew is not joined anyway.
+- Platform admin (`system_admin` only): `PUT|DELETE /admin/schools/:schoolId/managers/:userId`; `GET /admin/schools`
+  lists each school's managers. Only the platform admin may remove the last manager — it is the recovery path.
+  **`school_admin` remains unassigned and reaches none of this** (it reads platform-wide admin data).
+- App: «مدرستي» (`app/my-school.tsx`) — join with the code (Arabic-Indic digits, spaces and dashes are cleaned),
+  wait, withdraw, leave — with the disclosure of what the manager will and will not see; «إدارة المدرسة» for
+  managers (share or rotate the code, approve or decline, remove teachers, name co-managers); «تعيين مديرًا» /
+  «إلغاء الإدارة» on the admin's schools screen. Profile shows «مدرستي» to teachers and «إدارة المدرسة» to managers.
+  The API's English refusals are shown in Arabic (`services/schoolErrors.ts`).
+
+**What was verified**
+- DB suites against Postgres 16: `schoolMembership.db.test.ts`, `schoolManager.db.test.ts`,
+  `adminSchoolManagers.db.test.ts` and `mountOrder.test.ts` (`/school/me` is 401, an unowned `/school-…` path 404),
+  including two managers leaving at once (one 200, one 409) and three identical joins at once (one row).
+- Whole suites: root `pnpm run typecheck` clean; api-server `pnpm build` then `pnpm test` 3,837 pass, 0 fail;
+  mobile `pnpm test` 9,905 pass, 0 fail, 10 skipped (after merging `main`); `lib/db` RLS suite 76 pass. New mobile tests: `schoolCodeInput`, `schoolErrors`, and
+  `routeGating` / `usageAreas` / `statusBar` entries for the two new screens.
+- In a browser (web build against a local API and a throwaway database): a teacher's wrong code (Arabic error), a code
+  typed «nr sch-٢٣٤» accepted, waiting in light and dark; the manager's screen on phone (light, dark) and desktop, and
+  in English; approving the request and the teacher then shown as a member; the admin naming and removing a manager;
+  both Profile rows. The manager's screen is at `/school-settings`, not under `/school`, because `/school` is the
+  students' and parents' «المدرسة» prefix in `routeGating.ts`.
+
+**What was not**
+- No production school has a manager until a platform admin names one, so no teacher can join yet — and there is no
+  «ما الجديد» entry: the feature is announced with reviews in PR 3.
+- The manager is not told of a new request (the push comes in PR 2) — they see it when they open the screen.
+- Not checked on an Android device. The web share falls back to copying the code when the browser has no share sheet.
+- No rate limit on `POST /school/join`: a code is one of 31⁸ and every request still waits for a manager.
+- The admin screen still shows the API's English refusals, like its existing messages.
+
 ## Iqrra design handoff, steps 1+2: Plex typeface, body 16/18, pill `Button`, hairline cards — 2026-12-08
 
 **What:** the first change of the handoff a user can see (spec `docs/superpowers/specs/2026-12-08-iqrra-font-and-shape-design.md`).
