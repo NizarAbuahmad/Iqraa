@@ -10,6 +10,7 @@ import { MaterialClassField } from '@/components/ui/MaterialClassField';
 import type { DeckWorkspace } from '@/hooks/useDeckWorkspace';
 import type { TranslationKey } from '@/services/i18n';
 import type { useColors } from '@/hooks/useColors';
+import { TYPE } from '@/constants/theme';
 import { DECK_ACCENT as ACCENT, DECK_ACCENT_FILL as ACCENT_FILL, deckStyles as styles } from './deckStyles';
 
 export function DeckActions({ workspace, onPresent, showToast, isRTL, colors, t }: {
@@ -54,7 +55,7 @@ export function DeckActions({ workspace, onPresent, showToast, isRTL, colors, t 
           ]}
         >
           <Ionicons name={saved ? 'bookmark' : 'bookmark-outline'} size={16} color={saved ? palette.primaryForeground : ACCENT} />
-          <Text style={{ color: saved ? palette.primaryForeground : ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: 13 }}>
+          <Text style={{ color: saved ? palette.primaryForeground : ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption }}>
             {saved ? t('savedLabel') : t('save')}
           </Text>
         </Pressable>
@@ -63,7 +64,7 @@ export function DeckActions({ workspace, onPresent, showToast, isRTL, colors, t 
           style={[styles.secondaryBtn, { borderColor: colors.border, borderRadius: colors.radius, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
         >
           <Ionicons name="document-outline" size={16} color={colors.mutedForeground} />
-          <Text style={{ color: colors.mutedForeground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 13 }}>PDF</Text>
+          <Text style={{ color: colors.mutedForeground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption }}>PDF</Text>
         </Pressable>
         <Pressable
           onPress={exportPptx}
@@ -73,7 +74,7 @@ export function DeckActions({ workspace, onPresent, showToast, isRTL, colors, t 
           {exportingPptx
             ? <ActivityIndicator size="small" color={colors.mutedForeground} />
             : <Ionicons name="easel-outline" size={16} color={colors.mutedForeground} />}
-          <Text style={{ color: colors.mutedForeground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 13 }}>PPTX</Text>
+          <Text style={{ color: colors.mutedForeground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption }}>PPTX</Text>
         </Pressable>
       </View>
     </>

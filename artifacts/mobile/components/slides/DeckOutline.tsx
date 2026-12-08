@@ -15,6 +15,7 @@ import { isolateForeignRuns } from '@/services/mathRender';
 import { timerSecondsForSlide } from '@/services/presentationUtils';
 import type { TranslationKey } from '@/services/i18n';
 import type { useColors } from '@/hooks/useColors';
+import { TYPE } from '@/constants/theme';
 import { DECK_ACCENT, deckStyles } from './deckStyles';
 
 export function DeckOutline({ slides, onEdit, onRemove, isRTL, colors, t }: {
@@ -41,7 +42,7 @@ export function DeckOutline({ slides, onEdit, onRemove, isRTL, colors, t }: {
             ]}
           >
             <View style={[deckStyles.slideNum, { backgroundColor: DECK_ACCENT + '18' }]}>
-              <Text style={{ color: DECK_ACCENT, fontFamily: 'ReadexPro_700Bold', fontSize: 11 }}>{i + 1}</Text>
+              <Text style={{ color: DECK_ACCENT, fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.dense }}>{i + 1}</Text>
             </View>
             <Text
               style={{
@@ -59,7 +60,7 @@ export function DeckOutline({ slides, onEdit, onRemove, isRTL, colors, t }: {
             {/* The projector's own rule, so the editor cannot advertise a
                 timer the presentation screen then refuses to run. */}
             {timerSecondsForSlide(s) > 0 && (
-              <Text style={{ color: colors.mutedForeground, fontFamily: 'ReadexPro_500Medium', fontSize: 11 }}>
+              <Text style={{ color: colors.mutedForeground, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.dense }}>
                 {timerSecondsForSlide(s)}s
               </Text>
             )}

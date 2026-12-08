@@ -19,6 +19,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { textOn } from '@/services/readableColor';
 import { REPORT_REASON_MAX } from '@/services/reportReason';
 import { KeyboardSafeView } from './KeyboardSafeView';
+import { TYPE } from '@/constants/theme';
 
 export function ReportProblemSheet({
   visible,
@@ -120,8 +121,8 @@ const styles = StyleSheet.create({
   sheet: { maxHeight: '92%', borderTopLeftRadius: 24, borderTopRightRadius: 24, borderTopWidth: 1, padding: 20, paddingBottom: 32 },
   handle: { width: 40, height: 4, borderRadius: 4, alignSelf: 'center', marginBottom: 16 },
   title: { fontSize: 17, marginBottom: 8 },
-  note: { fontSize: 13, lineHeight: 21, fontFamily: 'Almarai_400Regular' },
-  label: { fontSize: 13, marginTop: 14, marginBottom: 6 },
+  note: { fontSize: TYPE.caption, lineHeight: 21, fontFamily: 'Almarai_400Regular' },
+  label: { fontSize: TYPE.caption, marginTop: 14, marginBottom: 6 },
   input: { borderWidth: 1, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15, minHeight: 88, textAlignVertical: 'top' },
   send: { marginTop: 14, minHeight: 44, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
   sendText: { fontSize: 15 },
