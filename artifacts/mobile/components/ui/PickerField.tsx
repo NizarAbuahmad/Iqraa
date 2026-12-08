@@ -12,6 +12,7 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { TYPE } from '@/constants/theme';
 
 interface Colors {
   foreground: string;
@@ -95,7 +96,7 @@ export function PickerField({ label, value, options, onChange, colors, isRTL, ac
 }
 
 const styles = StyleSheet.create({
-  fieldLabel: { fontSize: 13, marginBottom: 6 },
+  fieldLabel: { fontSize: TYPE.caption, marginBottom: 6 },
   pickerBtn: { alignItems: 'center', borderWidth: 1.5, paddingHorizontal: 14, paddingVertical: 13 },
   pickerDropdown: { borderWidth: 1, marginTop: -8, marginBottom: 8, overflow: 'hidden' },
   pickerOption: { alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingVertical: 12, borderBottomWidth: 1 },

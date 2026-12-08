@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
 import { deckableLabItems } from '@/services/labSlides';
+import { TYPE } from '@/constants/theme';
 
 type Props = {
   /** The grounded lesson's KB id — empty until the topic resolves to a lesson, in which case nothing renders. */
@@ -36,7 +37,7 @@ export function LessonLabItems({ lessonId, isAr, picks, onChange }: Props) {
           {t('slidesFromLab')}
         </Text>
       </View>
-      <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 13, textAlign: align }}>
+      <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, textAlign: align }}>
         {t('slidesFromLabHint')}
       </Text>
       {items.map(item => {

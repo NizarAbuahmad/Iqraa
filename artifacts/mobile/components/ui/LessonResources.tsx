@@ -9,6 +9,7 @@ import {
   addLessonMedia, getLessonMedia, removeLessonMedia, type LessonMediaItem,
 } from '@/services/lessonMedia';
 import { palette } from '@/constants/colors';
+import { TYPE } from '@/constants/theme';
 
 const TEAL = palette.primary;
 
@@ -87,7 +88,7 @@ export function LessonResources({ topic, onChange }: Props) {
         </Text>
         {items.length > 0 && (
           <View style={[styles.badge, { backgroundColor: TEAL + '1A' }]}>
-            <Text style={{ color: TEAL, fontFamily: 'ReadexPro_600SemiBold', fontSize: 11 }}>
+            <Text style={{ color: TEAL, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.dense }}>
               {items.length}
             </Text>
           </View>
@@ -145,7 +146,7 @@ export function LessonResources({ topic, onChange }: Props) {
             style={[styles.input, { backgroundColor: colors.card, borderColor: colors.border, borderRadius: colors.radius, color: colors.foreground, textAlign: isRTL ? 'right' : 'left' }]}
           />
           {error ? (
-            <Text style={{ color: palette.destructive, fontFamily: 'Almarai_400Regular', fontSize: 13, lineHeight: 21, textAlign: isRTL ? 'right' : 'left' }}>
+            <Text style={{ color: palette.destructive, fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, lineHeight: 21, textAlign: isRTL ? 'right' : 'left' }}>
               {error}
             </Text>
           ) : null}
@@ -156,7 +157,7 @@ export function LessonResources({ topic, onChange }: Props) {
             accessibilityRole="button"
           >
             <Ionicons name="add" size={16} color={url.trim() ? TEAL : colors.mutedForeground} />
-            <Text style={{ color: url.trim() ? TEAL : colors.mutedForeground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 13 }}>
+            <Text style={{ color: url.trim() ? TEAL : colors.mutedForeground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption }}>
               {t('addMediaAdd')}
             </Text>
           </Pressable>
@@ -170,7 +171,7 @@ const styles = StyleSheet.create({
   wrap: { marginTop: 4, marginBottom: 12, gap: 8 },
   header: { alignItems: 'center', gap: 8 },
   badge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
-  hint: { fontSize: 13, lineHeight: 20 },
+  hint: { fontSize: TYPE.caption, lineHeight: 20 },
   row: { alignItems: 'center', gap: 10, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 10 },
   input: { borderWidth: 1, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15, fontFamily: 'Almarai_400Regular' },
   addBtn: { alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 1, paddingVertical: 10 },
