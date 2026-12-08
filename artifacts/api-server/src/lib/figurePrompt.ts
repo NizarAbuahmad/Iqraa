@@ -44,7 +44,7 @@ export function isQuestionFiguresLiveOn(): boolean {
   return process.env["QUESTION_FIGURES_LIVE"] === "true";
 }
 
-export type FigureKind = "angles" | "shape" | "number-line" | "counters";
+export type FigureKind = "angles" | "shape" | "number-line" | "counters" | "chart";
 // The grade reaches the request as `grade` (a name, or a number), `gradeId`, or inside a lesson / unit id —
 // the same fields `isFirstGrade` / `isSecondGrade` read, so one grade rule serves the Grade 1-2 prompt clauses too.
 type FigureBody = {
@@ -64,6 +64,13 @@ const SHAPE_TOPIC = /مستطيل|مربع|مثلث|دائرة|دائره|محي
 // Grades 1-2 only (see `figureKindsFor`), which is what keeps the broad counters words («الجمع», "add") harmless.
 const LINE_TOPIC = /خط الأعداد|خط الاعداد|القفز|number line|skip count|jump/i;
 const COUNTERS_TOPIC = /العشرات|الآحاد|الاحاد|القيمة المنزلية|مكونات العدد|الطرح|الجمع|tens|ones|place value|ten frame|take away|add/i;
+// The data lessons that are drawn as a bar graph, a picture graph, a dot plot or a stem-and-leaf plot, any grade. «بالصور» is
+// «with pictures»: «بالصورة» (in the form of: «بالصورة العشرية», «بالصورة القياسية») is not, hence the lookahead. The other charts
+// (double bar, line graph, histogram, sector, scatter, box plot) are other drawings, and a single-series chart would contradict
+// their lesson, so they take none. The curriculum files carry harakat, so the topic is folded before it is tested.
+const CHART_TOPIC = /التمثيل بالأعمدة|الأعمدة|بالصور(?!ة)|الممثلة بالصور|بالنقاط|الساق والورقة|bar (graph|chart)|pictograph|picture graph|dot plot|stem.and.leaf/i;
+const NOT_CHART_TOPIC = /المزدوج|الخطوط|المدرج|القطاع|الانتشار|الصندوق|double bar|line graph|histogram|pie|scatter|box plot/i;
+const TASHKEEL = /[\u064B-\u065F\u0670\u0640]/g;
 
 /**
  * Which drawings does this worksheet / homework / quiz request take? ONE predicate for the three
@@ -78,6 +85,9 @@ const COUNTERS_TOPIC = /العشرات|الآحاد|الاحاد|القيمة ا
  * words that name them («الجمع», "add") mean nothing in a Grade 7 request. A request whose grade cannot be read
  * (`isFirstGrade` / `isSecondGrade`: name, `gradeId`, lesson or unit id) gets neither. A topic that names the
  * number line (جمع على خط الأعداد) takes the line alone: its «الجمع» is not a request for counters.
+ *
+ * A chart is for a data lesson of any grade (and a request without a grade): bar graph, picture graph, dot plot or
+ * stem-and-leaf plot, never the other charts. A topic that is a chart AND names counters words (الجمع والتمثيل بالصور) takes both.
  */
 export function figureKindsFor(b: FigureBody): FigureKind[] {
   if (!b || b.figures !== true || !isQuestionFiguresLiveOn()) return [];
@@ -91,6 +101,9 @@ export function figureKindsFor(b: FigureBody): FigureKind[] {
     if (LINE_TOPIC.test(topic)) kinds.push("number-line");
     else if (COUNTERS_TOPIC.test(topic)) kinds.push("counters");
   }
+  // Charts are named by their lesson, not by an age: no grade gate (a Grade 1 picture graph and a Grade 7 stem-and-leaf plot alike).
+  const folded = topic.replace(TASHKEEL, "");
+  if (CHART_TOPIC.test(folded) && !NOT_CHART_TOPIC.test(folded)) kinds.push("chart");
   return kinds;
 }
 
@@ -102,7 +115,7 @@ export const wantsAnglesFigures = (b: FigureBody): boolean => figureKindsFor(b).
 
 /**
  * The drawing clauses of a request's prompt, each led by a newline, in a fixed order (angles, shape, number-line,
- * counters): empty when it takes none, so a request with no drawing is byte for byte what it was.
+ * counters, chart): empty when it takes none, so a request with no drawing is byte for byte what it was.
  */
 export function figureClausesAr(b: FigureBody): string {
   const kinds = figureKindsFor(b);
@@ -110,7 +123,8 @@ export function figureClausesAr(b: FigureBody): string {
     (kinds.includes("angles") ? `\n${anglesFormatAr()}` : "") +
     (kinds.includes("shape") ? `\n${shapeFormatAr()}` : "") +
     (kinds.includes("number-line") ? `\n${lineFormatAr()}` : "") +
-    (kinds.includes("counters") ? `\n${countersFormatAr()}` : "")
+    (kinds.includes("counters") ? `\n${countersFormatAr()}` : "") +
+    (kinds.includes("chart") ? `\n${chartFormatAr()}` : "")
   );
 }
 export function figureClausesEn(b: FigureBody): string {
@@ -119,7 +133,8 @@ export function figureClausesEn(b: FigureBody): string {
     (kinds.includes("angles") ? `\n${anglesFormatEn()}` : "") +
     (kinds.includes("shape") ? `\n${shapeFormatEn()}` : "") +
     (kinds.includes("number-line") ? `\n${lineFormatEn()}` : "") +
-    (kinds.includes("counters") ? `\n${countersFormatEn()}` : "")
+    (kinds.includes("counters") ? `\n${countersFormatEn()}` : "") +
+    (kinds.includes("chart") ? `\n${chartFormatEn()}` : "")
   );
 }
 
@@ -260,5 +275,51 @@ export function countersFormatAr(): string {
     'ويجب أن يكون مفتاح الإجابة عددًا يحدده الرسم: في "base-ten" العدد كله (10 * tens + ones) أو العشرات أو الآحاد؛ وفي "ten-frame" الخانات الممتلئة أو الفارغة؛ وفي "groups" حجم مجموعة أو عدد المشطوب أو عدد الباقي أو مجاميعها على المجموعات كلها. وأي عدد آخر يُحذف به الرسم ويبقى السؤال.',
     'أمثلة:',
     ...COUNTERS_EXAMPLES,
+  ].join('\n');
+}
+
+// Bar, picture graph, dot plot, stem-and-leaf plot: one worked example per mode, each one the gate returns unchanged
+// (chartFigurePrompt.test.ts). The names are Arabic; a lesson in English may use Latin ones.
+export const CHART_EXAMPLES = [
+  '{"kind":"chart","mode":"bar","step":2,"items":[{"name":"تفاح","value":6},{"name":"موز","value":10},{"name":"برتقال","value":4},{"name":"عنب","value":6}]}',
+  '{"kind":"chart","mode":"picto","symbol":"star","each":2,"items":[{"name":"قطط","n":4},{"name":"كلاب","n":3},{"name":"طيور","n":5}]}',
+  '{"kind":"chart","mode":"dot","from":4,"to":10,"counts":[1,0,3,3,4,2,1]}',
+  '{"kind":"chart","mode":"stem-leaf","rows":[{"stem":1,"leaves":[2,5,8]},{"stem":2,"leaves":[0,3,3,4,7]},{"stem":3,"leaves":[1,4]},{"stem":4,"leaves":[2,9]}]}',
+];
+
+// Read at call time, like every other limit the clauses print: a constant computed at import would go stale.
+const chartSteps = () => L.chartSteps.join(", ");
+const chartEach = () => L.chartEach.join(", ");
+const chartSymbols = () => L.chartSymbols.map(s => `"${s}"`).join(" | ");
+
+export function chartFormatEn(): string {
+  return [
+    'A question that reads a bar graph, a picture graph (pictograph), a dot plot or a stem-and-leaf plot may carry ONE drawing, as "visual" on that question (never inside its text, never naming a textbook figure). A drawing outside these limits is dropped whole and the text stands alone:',
+    `- {"kind":"chart","mode":"bar","step","items":[{"name","value"}]}: ${L.chartBarMin} to ${L.chartBarMax} columns; "step" (the gridline spacing) is one of ${chartSteps()}; every "value" is a whole number from 0 to ${L.chartValueMax} and a multiple of "step"; the tallest column is at most ${L.chartMaxIntervals - 1} steps high (the scale always has one gridline above it) and the columns are not all 0. The drawing prints the scale's numbers and no value on any column: the student reads the column against the scale.`,
+    `- {"kind":"chart","mode":"picto","symbol","each","items":[{"name","n"}]}: "symbol" is ${chartSymbols()}; "each" is what one symbol stands for, one of ${chartEach()} (the drawing prints it in a key, such as one star = 2); ${L.chartPictoMin} to ${L.chartPictoMax} rows; "n" is the number of symbols in a row, a whole number from 0 to ${L.chartPictoN}; at least 1 and at most ${L.chartPictoTotal} symbols in all. The drawing prints the key and never a count.`,
+    `- {"kind":"chart","mode":"dot","from","to","counts"}: "from" and "to" are whole numbers from 0 to ${L.chartDotAxisMax} with ${L.chartDotSpanMin} <= to - from <= ${L.chartDotSpanMax}; every whole number from "from" to "to" is labelled on the axis; "counts" has one whole number for each of them, in order (to - from + 1 numbers), each from 0 to ${L.chartDotCount}, with at least 1 and at most ${L.chartDotTotal} dots in all. Each dot is one item of data.`,
+    `- {"kind":"chart","mode":"stem-leaf","rows":[{"stem","leaves"}]}: ${L.chartStemMin} to ${L.chartStemMax} rows; "stem" is a whole number from 0 to ${L.chartStemValueMax}, and the stems are consecutive and increasing (a stem with no leaf in the middle is written with "leaves":[], never skipped); "leaves" are digits from 0 to ${L.chartLeafMax} in ascending order, at most ${L.chartLeavesPerRow} in a row, and at least 1 and at most ${L.chartLeafTotal} in all. A datum is 10 * stem + leaf. The drawing prints the stems and the leaves under the heading «الساق | الورقة» and has no key line, so the question text says what a stem and a leaf stand for (such as tens and ones) but never gives an example datum.`,
+    `A category name (the "name" of a column or a row) is 1 to ${L.chartNameMax} letters, Arabic or Latin as the lesson is, with single spaces between words, and at most ${L.chartBarNameMax} characters in a bar graph; it has no digit, no operator, no punctuation and no standalone x, and the names of one drawing are all different. A name is never a number or a measure.`,
+    'The drawing is shown to the student, who reads the answer from it. So the question text must never state the data or any number the student is meant to read off the drawing: ask "How many cats are there?", never "There are 4 cats, so how many ...". The text still says everything else the question needs (what is counted, which categories to compare). Never ask for the smallest value, the largest value or the range of a dot plot, nor for the number of stems of a stem-and-leaf plot: the drawing\'s text description already states the axis range and the number of stems. A student who cannot see the drawing needs the question read aloud.',
+    'In an English paper the question text is English, while the names inside the drawing may be Arabic or Latin as the lesson is; when the answer is a name, say it is written as in the drawing.',
+    'Your answer key must be a bare number the drawing determines (no unit, no words; a decimal written like "23.5"). A bar graph determines: the value of a column, the total, the tallest or the shortest value, their difference, the sum or difference of two columns, the mean when it is a whole number, the number of columns. A picture graph: the number of symbols in a row, the value of a row (its symbols * "each"), what one symbol stands for, the total of the rows in symbols or in what they stand for, the sum or difference of two rows, the number of rows. A dot plot: the number of dots above a value, a value that has dots, the total number of dots, the value with the most dots, the median (it may end in .5), the mean when it is exact to one decimal, the number of different values, the sum or difference of the dots on two values. A stem-and-leaf plot: the number of leaves in a row, the number of values, a value (10 * stem + leaf), the smallest, the largest, the range, the mode, the median (it may end in .5), the mean when it is exact to one decimal. Any other number drops the drawing and keeps the question; a key that is a word or a name (the category with the most) is not judged.',
+    'Examples:',
+    ...CHART_EXAMPLES,
+  ].join('\n');
+}
+
+export function chartFormatAr(): string {
+  return [
+    'يجوز أن يحمل سؤالٌ يقرأ تمثيلًا بالأعمدة أو تمثيلًا بالصور أو تمثيلًا بالنقاط أو تمثيلًا بالساق والورقة رسمًا واحدًا في الحقل "visual" لذلك السؤال (لا داخل نصه، ولا يشير إلى شكل في الكتاب). والرسم الذي يتجاوز هذه الحدود يُحذف كاملًا فيبقى النص وحده:',
+    `- {"kind":"chart","mode":"bar","step","items":[{"name","value"}]}: من ${L.chartBarMin} إلى ${L.chartBarMax} أعمدة؛ و"step" (المسافة بين خطوط الشبكة) واحدة من ${chartSteps()}؛ وكل "value" عدد صحيح من 0 إلى ${L.chartValueMax} ومن مضاعفات "step"؛ وأطول عمود ارتفاعه ${L.chartMaxIntervals - 1} خطوات على الأكثر (في التدريج دائمًا خط شبكة واحد فوقه) ولا تكون الأعمدة كلها 0. يكتب الرسم أعداد التدريج ولا قيمة على أي عمود: الطالب يقرأ العمود على التدريج.`,
+    `- {"kind":"chart","mode":"picto","symbol","each","items":[{"name","n"}]}: "symbol" هو ${chartSymbols()}؛ و"each" ما يمثله الرمز الواحد وهو واحدة من ${chartEach()} (يكتبه الرسم في مفتاح مثل: نجمة = 2)؛ من ${L.chartPictoMin} إلى ${L.chartPictoMax} صفوف؛ و"n" عدد الرموز في الصف وهو عدد صحيح من 0 إلى ${L.chartPictoN}؛ ورمز واحد على الأقل و${L.chartPictoTotal} رمزًا على الأكثر في المجموع. يكتب الرسم المفتاح ولا يكتب أي عدد.`,
+    `- {"kind":"chart","mode":"dot","from","to","counts"}: "from" و"to" عددان صحيحان من 0 إلى ${L.chartDotAxisMax} حيث ${L.chartDotSpanMin} <= to - from <= ${L.chartDotSpanMax}؛ وكل عدد صحيح من "from" إلى "to" مكتوب على المحور؛ و"counts" فيها عدد صحيح لكل منها بالترتيب (to - from + 1 عددًا)، كل واحد من 0 إلى ${L.chartDotCount}، ونقطة واحدة على الأقل و${L.chartDotTotal} نقطة على الأكثر في المجموع. وكل نقطة تمثل قيمة واحدة من البيانات.`,
+    `- {"kind":"chart","mode":"stem-leaf","rows":[{"stem","leaves"}]}: من ${L.chartStemMin} إلى ${L.chartStemMax} صفوف؛ و"stem" عدد صحيح من 0 إلى ${L.chartStemValueMax}، والسيقان متتالية ومتزايدة (الساق التي لا ورقة لها في الوسط تُكتب "leaves":[] ولا تُترك)؛ و"leaves" أرقام من 0 إلى ${L.chartLeafMax} مرتبة ترتيبًا تصاعديًا، و${L.chartLeavesPerRow} في الصف على الأكثر، وورقة واحدة على الأقل و${L.chartLeafTotal} في المجموع على الأكثر. والقيمة هي 10 * stem + leaf. يكتب الرسم السيقان والأوراق تحت العنوان «الساق | الورقة» وليس فيه سطر مفتاح، فيذكر نص السؤال ما تمثله الساق والورقة (كالعشرات والآحاد) ولا يعطي قيمة مثالًا.`,
+    `اسم الفئة (الحقل "name" للعمود أو الصف) من 1 إلى ${L.chartNameMax} حرفًا، بأحرف عربية أو لاتينية بحسب الدرس تفصل بين كلماته مسافة واحدة، و${L.chartBarNameMax} أحرف على الأكثر في التمثيل بالأعمدة؛ ولا يحتوي رقمًا ولا رمز عملية ولا علامة ترقيم ولا الحرف x منفردًا، ولا يتكرر اسم في الرسم الواحد. والاسم ليس عددًا ولا مقدارًا أبدًا.`,
+    'الرسم يُعرض على الطالب وهو يقرأ الإجابة منه. لذلك يجب ألّا يذكر نص السؤال البيانات ولا أي عدد يُراد من الطالب أن يقرأه من الرسم: اسأل «كم عدد القطط؟» ولا تكتب «القطط ٤ فكم…». ويذكر النص كل ما سوى ذلك مما يلزم السؤال (ما الذي يُعدّ، وأي الفئات تُقارن). ولا تطلب أصغر قيمة أو أكبر قيمة أو مدى التمثيل بالنقاط، ولا عدد السيقان في التمثيل بالساق والورقة: فالوصف النصي للرسم يذكر مدى المحور وعدد السيقان. والطالب الذي لا يرى الرسم يحتاج أن يُقرأ له السؤال.',
+    'في ورقة بالإنجليزية يكون نص السؤال بالإنجليزية، وتبقى الأسماء داخل الرسم عربية أو لاتينية بحسب الدرس؛ وإذا كانت الإجابة اسمًا فاذكر أنها تُكتب كما في الرسم.',
+    'ويجب أن يكون مفتاح الإجابة عددًا مجردًا يحدده الرسم (بلا وحدة ولا كلمات، والكسر العشري يُكتب هكذا "23.5"). يحدد التمثيل بالأعمدة: قيمة عمود، والمجموع، وأطول قيمة أو أقصرها والفرق بينهما، ومجموع عمودين أو الفرق بينهما، والوسط الحسابي إذا كان عددًا صحيحًا، وعدد الأعمدة. ويحدد التمثيل بالصور: عدد الرموز في صف، وقيمة الصف (رموزه * "each")، وما يمثله الرمز الواحد، ومجموع الصفوف بالرموز أو بما تمثله، ومجموع صفين أو الفرق بينهما، وعدد الصفوف. ويحدد التمثيل بالنقاط: عدد النقاط فوق قيمة، وقيمة فوقها نقاط، وعدد النقاط كلها، والقيمة التي فوقها أكبر عدد من النقاط، والوسيط (وقد ينتهي بـ .5)، والوسط الحسابي إذا كان دقيقًا إلى منزلة عشرية واحدة، وعدد القيم المختلفة، ومجموع نقاط قيمتين أو الفرق بينهما. ويحدد التمثيل بالساق والورقة: عدد الأوراق في صف، وعدد القيم، وقيمة (10 * stem + leaf)، وأصغر قيمة وأكبرها والمدى والمنوال، والوسيط (وقد ينتهي بـ .5)، والوسط الحسابي إذا كان دقيقًا إلى منزلة عشرية واحدة. وأي عدد آخر يُحذف به الرسم ويبقى السؤال؛ والمفتاح الذي هو كلمة أو اسم (الفئة الأكثر) لا يُحكم عليه.',
+    'أمثلة:',
+    ...CHART_EXAMPLES,
   ].join('\n');
 }

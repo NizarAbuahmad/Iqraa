@@ -271,7 +271,8 @@ export function generationKeys(
     // Only on a grade 2–4 worksheet, homework or quiz: its level wording is its own (`earlyGrade.ts`).
     earlyDifficulty: EARLY_DIFFICULTY_KINDS.has(kind) && earlyGradeOf(body) ? EARLY_DIFFICULTY_VERSION : undefined,
     // Only on a worksheet, homework or quiz that takes a drawing (`wantsFigures`: the live-figures env flag
-    // on, maths, an angles or plane-shape topic, or a Grade 1-2 number-line / counters topic, `figures: true`):
+    // on, maths, an angles or plane-shape topic, a Grade 1-2 number-line / counters topic, or a bar / picture /
+    // dot / stem-and-leaf data topic of any grade, `figures: true`):
     // its prompt carries the drawing format and its questions may carry a `visual`. A figure-bearing artifact must never be served to a request that did not
     // ask for figures (its consumers would drop the drawing and print a stem that leans on it), nor a plain one
     // to a request that did. Absent otherwise, so with the flag off (the default) no key changes, whatever

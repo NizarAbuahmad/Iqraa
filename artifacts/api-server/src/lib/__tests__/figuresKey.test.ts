@@ -85,3 +85,42 @@ describe("the Grade 1-2 drawings follow the same key rule (figures: true iff wan
     });
   });
 });
+
+describe("the chart drawings follow the same key rule (figures: true iff wantsFigures)", () => {
+  const bar = { subject: "رياضيات", grade: "الصف الثالث", topic: "تمثيل البيانات بالأعمدة", language: "arabic" };
+  const picto = { subject: "رياضيات", grade: "الصف الأول", topic: "تمثيل البيانات بالصور", language: "arabic" };
+  const stem = { subject: "رياضيات", grade: "السابع", topic: "التمثيل بالساق والورقة", language: "arabic" };
+  it("flag OFF: every key is what it was, whatever the request carries", () => {
+    withFlag(undefined, () => {
+      for (const kind of KINDS) for (const b of [bar, picto, stem]) assert.deepEqual(k(kind, { ...b, figures: true }), k(kind, b), `${kind} ${b.topic}`);
+    });
+  });
+  it("flag ON, maths, a chart topic, figures true: its own key (any grade); non-maths, figures not literally true, or an excluded chart: unchanged", () => {
+    withFlag("true", () => {
+      for (const kind of KINDS) {
+        for (const b of [bar, picto, stem]) {
+          const on = k(kind, { ...b, figures: true });
+          assert.notEqual(on.strictKey, k(kind, b).strictKey, `${kind} ${b.topic}`);
+          assert.notEqual(on.coarseKey, k(kind, b).coarseKey, `${kind} ${b.topic}`);
+          for (const figures of [false, undefined, "true", 1, null]) assert.deepEqual(k(kind, { ...b, figures }), k(kind, b), `${kind} ${String(figures)}`);
+          const chem = { ...b, subject: "الكيمياء" };
+          assert.deepEqual(k(kind, { ...chem, figures: true }), k(kind, chem), `${kind} non-maths`);
+        }
+        const double = { ...bar, grade: "الصف الخامس", topic: "التمثيل بالأعمدة المزدوجة" };
+        assert.deepEqual(k(kind, { ...double, figures: true }), k(kind, double), `${kind} double bar`);
+        const decimal = { ...stem, topic: "كتابة العدد النسبي بالصورة العشرية" };
+        assert.deepEqual(k(kind, { ...decimal, figures: true }), k(kind, decimal), `${kind} بالصورة`);
+      }
+    });
+  });
+  it("a Grade 1 chart topic does not also claim counters or a number line, so its key is the chart key alone", () => {
+    withFlag("true", () => {
+      for (const kind of KINDS) {
+        const withFig = k(kind, { ...picto, figures: true });
+        const alsoCounters = k(kind, { ...picto, topic: "الجمع والتمثيل بالصور", figures: true });
+        assert.notEqual(withFig.strictKey, k(kind, picto).strictKey, kind);
+        assert.notEqual(alsoCounters.strictKey, withFig.strictKey, "a different topic is a different key");
+      }
+    });
+  });
+});

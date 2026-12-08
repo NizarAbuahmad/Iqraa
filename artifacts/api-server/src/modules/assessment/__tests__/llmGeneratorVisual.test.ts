@@ -88,6 +88,21 @@ describe("a question's drawing", () => {
     }
   });
 
+  it("a chart drawing (any mode) is not accepted on an exam either: the same reason, the question stays", () => {
+    const charts = [
+      { kind: "chart", mode: "bar", step: 2, items: [{ name: "تفاح", value: 6 }, { name: "موز", value: 10 }] },
+      { kind: "chart", mode: "picto", symbol: "star", each: 2, items: [{ name: "قطط", n: 4 }, { name: "كلاب", n: 3 }] },
+      { kind: "chart", mode: "dot", from: 4, to: 10, counts: [1, 0, 3, 3, 4, 2, 1] },
+      { kind: "chart", mode: "stem-leaf", rows: [{ stem: 1, leaves: [2, 5] }, { stem: 2, leaves: [0, 3] }] },
+    ];
+    for (const visual of charts) {
+      const out = parseGeneratedQuestions(mcq({ visual }), req("mathematics"), META);
+      assert.equal(out.questions.length, 1);
+      assert.equal("visual" in out.questions[0]!.body, false, String(visual.mode));
+      assert.deepEqual(out.visualsDropped, [{ index: 0, reason: "only function graphs and vectors are offered on an exam" }]);
+    }
+  });
+
   it("a vectors drawing is still kept on an exam", () => {
     const vectors = { kind: "vectors", vectors: [{ from: [0, 0], to: [3, 4], label: "a" }] };
     const out = parseGeneratedQuestions(mcq({ visual: vectors }), req("mathematics"), META);
