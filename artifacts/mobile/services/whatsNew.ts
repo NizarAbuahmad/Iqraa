@@ -48,6 +48,14 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     route: '/ai-tools/whiteboard',
   },
   {
+    id: 'reciprocal-activity',
+    date: '2026-12-08',
+    roles: ['teacher'],
+    titleKey: 'whatsNewReciprocalTitle',
+    bodyKey: 'whatsNewReciprocalBody',
+    route: '/ai-tools/activity',
+  },
+  {
     id: 'iqrra-new-look',
     date: '2026-12-08',
     roles: ['teacher', 'student', 'parent'],
