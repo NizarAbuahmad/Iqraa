@@ -133,7 +133,7 @@ export function RelatedResourcesPanel({ toolId = 'lesson-plan', topic, lessonId,
           },
         ]}
       >
-        <Text style={[styles.createAllText, { fontFamily: 'ReadexPro_600SemiBold' }]}>
+        <Text style={[styles.createAllText, { color: colors.primaryForeground, fontFamily: 'ReadexPro_600SemiBold' }]}>
           {t('relatedCreateAll')}
         </Text>
       </Pressable>
@@ -170,5 +170,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 12,
   },
-  createAllText: { color: '#fff', fontSize: 14 },
+  // No colour here: the label takes colors.primaryForeground, as the fill is
+  // colors.primary — light in dark mode, where white was all but invisible.
+  createAllText: { fontSize: 14 },
 });

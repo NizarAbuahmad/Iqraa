@@ -10,7 +10,7 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
-## A tool chip draws its drawing, not «✅» — 2026-12-08
+## A tool chip draws its drawing, not «✅»; «أنشئ الكل» readable in dark mode — 2026-12-08
 
 **What:** the «قد يفيدك أيضًا» chips under a generated material (`RelatedResourcesPanel`) printed each tool's
 `emoji` from `homeAiTools.ts` before its name, so the quiz read «✅ اختبار قصير» — a done tick on something not made
@@ -23,10 +23,14 @@ yet, against the icon system's «no ✓ ✕ ⚠ 💡 as chrome». Each chip now 
 **not** widened to `.ts` — 20 `.ts` files hold these characters, nearly all as content (printed answer marks, slides,
 games), so a blanket scan would be an allow-list that guards nothing. The tables keep their `emoji` for chat text.
 
-**Verified:** the new test fails on the old code (both sites) and passes; `pnpm run typecheck`; the mobile suite;
+The same panel's «أنشئ الكل» button wrote its label in `'#fff'` on `colors.primary`, which is light teal in dark mode,
+so the label all but vanished there. It now takes `colors.primaryForeground` (white in light mode, navy in dark), as
+CLAUDE.md asks for text on a primary fill; `cornerTheme.test.ts` pins it.
+
+**Verified:** both new tests fail on the old code and pass; `pnpm run typecheck`; the mobile suite;
 `build:web` and a browser check of the panel after generating a worksheet — English light and Arabic dark, the quiz
-chip carries its drawing, RTL order right, no page errors. **Not verified:** the chat chips in a browser (the chat is off).
-**Seen, not fixed:** in dark mode the panel's «أنشئ الكل» button is `'#fff'` on `colors.primary`, which is light there.
+chip carries its drawing, RTL order right, the dark-mode button label is navy and legible, no page errors.
+**Not verified:** the chat chips in a browser (the chat is off).
 
 ## Iqrra design handoff, steps 1+2: Plex typeface, body 16/18, pill `Button`, hairline cards — 2026-12-08
 
