@@ -40,6 +40,15 @@ const ALL_ROLES: readonly TourRole[] = ['teacher', 'student', 'parent'];
 /** Newest first. Append above the top entry; never edit an `id` that has shipped. */
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: 'quiz-to-class',
+    // The day it merges — a later day stays hidden until it comes; re-date it if the merge is another day.
+    date: '2026-12-08',
+    roles: ['teacher'],
+    titleKey: 'whatsNewQuizToClassTitle',
+    bodyKey: 'whatsNewQuizToClassBody',
+    route: '/ai-tools/quiz',
+  },
+  {
     id: 'answer-diagnosis',
     date: '2026-12-06',
     roles: ['teacher'],

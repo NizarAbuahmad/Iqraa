@@ -10,6 +10,69 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## A generated quiz can be sent to a class as an exam — 2026-12-08
+
+A teacher who generates a quiz on one lesson can now tap «أرسل للصف كاختبار رقمي» and hand it to a class as a digital
+exam: the students answer on their phones, and the results screen shows the scores and, through the answer tally, the
+common wrong options. Link 1 of two in `docs/superpowers/specs/2026-12-08-quiz-to-remedial-loop-design.md` (Link 2, the
+targeted remedial worksheet, follows in its own PR). No migration, no `deploy.yml` change: `generator` is a text column
+typed in TypeScript only, so `"quiz"` joining the union moved no schema.
+
+**What changed.**
+- `POST /evaluations/from-quiz` (`routes/evaluations.ts`), next to `from-worksheet`. `modules/assessment/quizRequest.ts`
+  rebuilds the body field by field (the quiz is JSON the teacher may have edited, so nothing in it is trusted; same
+  50-question ceiling and caps as `worksheetRequest.ts`). The route reuses the worksheet route's checks and transaction
+  through a shared helper: the objective exists and its book is evaluable, the class is the caller's (404 otherwise),
+  Grade 1 keeps to its types, every converted question passes its registry `validate`, the default level scale exists.
+  The evaluation is stored as a **draft** with `generator: "quiz"`, `generationParams: { fromQuiz: true }` and
+  `instantFeedback: true`. The reply is `{ evaluation, autoMarked, teacherMarked }`.
+- `modules/assessment/fromQuiz.ts`, the adapter. It resolves a bare-letter multiple-choice key («ب», `b`) to the option
+  only when no option's text already matches the key, marks a fill-in whose text carries an inline blank (a run of 3+
+  underscores) teacher-marked, sends `short_answer` and anything that matches no rule teacher-marked with the key and
+  the explanation as the model answer, and refuses the whole send (400 `missingKey`) when any question has no key. It
+  then goes through the existing `convertWorksheet`, so the fail-closed rules for what is marked automatically are not
+  copied.
+- `teacherMarked` — one additive field on `WorksheetInput` questions in `modules/assessment/fromWorksheet.ts`. When set,
+  `convertWorksheet` emits a `short_answer` (a practical task for Grade 1) whatever the key looks like. A worksheet never
+  sets it, so its output is unchanged.
+- The route's shared helper: the checks and transaction of `from-worksheet` were pulled into one function both routes
+  call, so the two do not drift.
+- App: `services/quizAssignment.ts` (`quizSendPayload`, pure) and `createEvaluationFromQuiz` in
+  `services/evaluations.ts`. `SendToClassSheet` is now the one generic sheet; `SendWorksheetSheet` and `SendQuizSheet`
+  are thin wrappers over it. The button sits on the quiz screen beside the export and class-mode buttons and in the saved
+  material viewer (`app/workspace/view.tsx`), where «أرسل للصف» already sat for worksheets. A quiz with no lesson id
+  (a wide-scope quiz) cannot be sent; the caller passes no `lessonId` and the sheet says why.
+- «ما الجديد» entry `quiz-to-class`, dated 2026-12-08 (re-date it if the merge is another day).
+
+**Verified.**
+- Server: `cd artifacts/api-server && pnpm build && pnpm test`, with a local Postgres and `TEST_DATABASE_URL` set: 3898
+  tests, 3898 pass, 0 fail, 0 skipped, so the `*.db.test.ts` suites really ran. That includes the new
+  `evaluationFromQuiz.db.test.ts` (3 tests) and the existing `evaluationFromWorksheet*.db.test.ts`, which still pass
+  after the helper refactor.
+- New unit tests: `fromQuiz.test.ts` (16), `quizRequest.test.ts` (7), three additions to `fromWorksheet.test.ts` (the
+  `teacherMarked` field) and one to `worksheetRequest.test.ts`.
+- Mobile: `cd artifacts/mobile && pnpm test`: 10128 tests, 10118 pass, 0 fail, 10 skipped, including the new
+  `quizAssignment.test.ts` (3).
+- `pnpm run typecheck` at the repo root: clean.
+- Browser check of the quiz screen and the viewer: pending (to be added before merge).
+
+**Not verified.**
+- A phone: no Android or iOS build was run.
+- A real published quiz taken by a student, end to end on a device.
+- The Arabic copy read by a native speaker (the button, the sheet's lines and the «ما الجديد» entry).
+- The converter's marks guard for zero, negative or null `points` (the parser coerces with `Number()`, like
+  `worksheetRequest.ts`) was not separately exercised beyond the tests above.
+
+**Known limits.**
+- Single-lesson quizzes only. A wide-scope quiz (several lessons) cannot be sent yet; `evaluation_questions.objective_id`
+  is per question, so lifting that later is a UI and mapping change, not a schema one.
+- A fill-in with an inline blank is teacher-marked, because the worksheet converter appends its own answer box and the
+  student would otherwise see two blanks.
+- Written answers (`short_answer`, teacher-marked fill-ins) are not in the answer tally; only single-answer multiple
+  choice and true/false are counted.
+- The quiz screen's «تم التحقق» badges are per question and live on the phone; none of that is sent, and the server
+  stores no `verified` claim from the client.
+
 ## Whiteboard: graph an equation (2026-12-06)
 
 **What:** a graph button in the whiteboard bar (trending-up icon, label «رسم دالة» / "Graph an equation") opens a one-line dialog. `y = x² − 4`, `f(x) = sin x`, a bare expression, or `x = 3` (Arabic `س`/`ص` too) is drawn on the page in the current pen colour and width. It reuses the Math Corner grapher's `parseCurveInput`, `compile`, `curveSegments` and `verticalLine`; `services/boardGraph.ts` maps the page's axes onto a grapher `Viewport` (40 px per unit, origin where `axesGeometry` puts it), clips each piece to the page, and returns ordinary `Stroke`s. So undo, the eraser, the select tool, the saved file, the PDF, the page image and a shared board need no change, and **no board-file version moved**. A curve is one `commitStrokes` call, so one undo step however many pieces it breaks into (`1/x`, `tan x`). A blank or grid page is switched to Axes when a curve is drawn (that switch is not an undo step). Refused input (empty, implicit like `x²+y²=25`, bad vertical, syntax errors, a curve with nothing on the page) shows the grapher's own message in the dialog and draws nothing.

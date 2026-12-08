@@ -85,11 +85,13 @@ that is sent. The server stores no `verified` claim from the client, and the exa
 any teacher-created evaluation. Never copy a badge across (CLAUDE.md: `verified` means the verifier confirmed it).
 
 **App.**
-- `services/quizAssignment.ts` (pure, loaded by `node --test`): `quizSendPayload(quiz, objectiveId, classGroupId,
-  title, language)`, the bare-letter key resolution, and a `canSendQuiz(quiz)` that is false for a wide-scope
-  quiz. It reuses `classesForSend` and `lessonObjectivesForSend` from `services/worksheetAssignment.ts`; they are
-  not copied.
-- `components/ui/SendQuizSheet.tsx`, the twin of `SendWorksheetSheet`: pick the class (the lesson's grade/subject
+- `services/quizAssignment.ts` (pure): `quizSendPayload(quiz)` trims the quiz to what the server reads. The adapter
+  (bare-letter key resolution, the inline-blank rule) is on the server in `modules/assessment/fromQuiz.ts`, because
+  nothing the phone sends is trusted. There is no `canSendQuiz`: a wide-scope quiz is excluded the way a worksheet
+  with no lesson is — the caller passes no `lessonId` and the sheet says why. It reuses `classesForSend` and
+  `lessonObjectivesForSend` from `services/worksheetAssignment.ts`; they are not copied.
+- `SendToClassSheet` is the one generic sheet; `SendWorksheetSheet` and `SendQuizSheet` are thin wrappers.
+  `components/ui/SendQuizSheet.tsx`, the twin of `SendWorksheetSheet`: pick the class (the lesson's grade/subject
   first, none hidden), pick the one objective (preselected when the lesson has one), send, then show the
   auto/teacher split the server returned. It has no text input, so no `KeyboardSafeView`.
 - A «أرسل للصف» action on the quiz screen's results beside the export and class-mode buttons, and in the saved
