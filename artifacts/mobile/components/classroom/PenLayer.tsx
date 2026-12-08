@@ -4,27 +4,25 @@ import Svg, { Polyline, Rect } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import { appendInkPoint, scaleInkPoints } from '@/services/penInk';
 import { isShapeBigEnough, shapePoints, type InkPoint, type ShapeKind } from '@/services/boardShapes';
+import { boxFromPoints, clampMove, handleAt, resizeBox, type Box, type Handle } from '@/services/boardTransform';
 import {
-  boxFromPoints,
-  clampMove,
-  duplicateStrokesAt,
-  handleAt,
-  hitStrokeIndex,
-  moveStroke,
-  recolorStrokesAt,
-  removeStrokesAt,
-  resizeBox,
-  scaleStroke,
-  selectionBox,
-  strokeBox,
-  strokesInBox,
-  unionBox,
-  type Box,
-  type Handle,
-} from '@/services/boardTransform';
+  NO_PICK,
+  duplicateInk,
+  hitInk,
+  inkInBox,
+  moveInk,
+  pickBox,
+  pickedHit,
+  recolorInk,
+  removeInk,
+  scaleInk,
+  validPick,
+  type Ink,
+  type Pick,
+} from '@/services/boardInk';
 import { DECK_ACCENT, DECK_BORDER, DECK_CARD_BG, DECK_MUTED } from '@/services/deckTheme';
 import { PEN_COLORS } from '@/services/penColors';
-import { DEFAULT_STROKE_WIDTH, ERASER_RADIUS, eraseAlong, eraseAt, strokeHit, type Stroke } from '@/services/whiteboardModel';
+import { DEFAULT_STROKE_WIDTH, ERASER_RADIUS, eraseAlong, eraseAt, type Stroke, type TextItem } from '@/services/whiteboardModel';
 
 /** How far from a stroke a touch still selects it, and from a corner still grabs its handle (screen pixels). */
 const SELECT_REACH_PX = 12;
@@ -47,6 +45,8 @@ const BAND_MIN = 0.004;
  * 1280x720 page and are multiplied by `strokeScale` to get pixels.
  */
 export type { Stroke };
+
+const NO_TEXTS: readonly TextItem[] = [];
 
 // The colour lists live in services/penColors.ts (pure, so a test can load them).
 export { PEN_COLORS };
@@ -82,7 +82,7 @@ const StrokeLines = memo(function StrokeLines({ strokes, canvasW, strokeScale }:
  * component while the finger is down and is handed to `onChange` once, on
  * release — so a long board does not rebuild every polyline on every touch event.
  */
-/** What the board's selection bar can do to the picked stroke. Each is one history step, like any edit. */
+/** What the board's selection bar can do to what is picked (strokes and texts). Each is one history step, like any edit. */
 export type PenCanvasHandle = {
   /** Recolour the picked strokes; they stay picked. */
   recolor: (color: string) => void;
@@ -94,9 +94,15 @@ export type PenCanvasHandle = {
 
 export const PenCanvas = forwardRef<PenCanvasHandle, {
   strokes: Stroke[];
+  /** The page's typed texts. Only the select tool uses them (to pick, move, copy, recolour and delete them with the ink). */
+  texts?: readonly TextItem[];
   color: string;
   active: boolean;
   onChange: (next: Stroke[]) => void;
+  /** A select edit changes strokes and texts together, so it is one history step: both lists at once. */
+  onChangeInk?: (strokes: Stroke[], texts: TextItem[]) => void;
+  /** While a picked text is being moved or resized, the texts as they would be (null when not). The text layer draws these. */
+  onTextPreview?: (texts: readonly TextItem[] | null) => void;
   /** Stroke width in width units (pixels when `strokeScale` is 1). Slides leave this alone. */
   width?: number;
   /** Touches remove strokes instead of drawing. */
@@ -113,15 +119,15 @@ export const PenCanvas = forwardRef<PenCanvasHandle, {
    * its thickness relative to the PAGE on every screen; slides leave it at 1.
    */
   strokeScale?: number;
-  /** Told which strokes are picked (their indices, ascending), empty when none. Lets the screen show actions for them. */
-  onSelect?: (indices: readonly number[]) => void;
-}>(function PenCanvas({ strokes, color, active, onChange, width = DEFAULT_STROKE_WIDTH, erase = false, shape = null, select = false, strokeScale = 1, onSelect }, ref) {
+  /** Told what is picked (indices into the strokes and the texts, ascending), empty when nothing. Lets the screen show actions for it. */
+  onSelect?: (pick: Pick) => void;
+}>(function PenCanvas({ strokes, texts = NO_TEXTS, color, active, onChange, onChangeInk, onTextPreview, width = DEFAULT_STROKE_WIDTH, erase = false, shape = null, select = false, strokeScale = 1, onSelect }, ref) {
   // The canvas follows the slide's content box, so its width changes with the
   // stage. Strokes are stored relative to it and drawn at whatever it is now.
   const [canvasW, setCanvasW] = useState(0);
   // PanResponder is built once; read the latest props through a ref.
-  const latest = useRef({ strokes, color, width, erase, shape, select, onChange, canvasW, strokeScale });
-  latest.current = { strokes, color, width, erase, shape, select, onChange, canvasW, strokeScale };
+  const latest = useRef({ strokes, texts, color, width, erase, shape, select, onChange, onChangeInk, onTextPreview, canvasW, strokeScale });
+  latest.current = { strokes, texts, color, width, erase, shape, select, onChange, onChangeInk, onTextPreview, canvasW, strokeScale };
 
   const [draft, setDraft] = useState<Stroke | null>(null);
   const [erased, setErased] = useState<Stroke[] | null>(null);
@@ -129,70 +135,75 @@ export const PenCanvas = forwardRef<PenCanvasHandle, {
   const erasedRef = useRef<Stroke[] | null>(null);
   /** The committed strokes at the moment the finger went down — the identity reference for "erased nothing". */
   const base = useRef<Stroke[]>([]);
+  const baseTexts = useRef<readonly TextItem[]>(NO_TEXTS);
   /** Where the eraser was last applied (in stored units), so a fast drag is swept rather than sampled. */
   const lastErase = useRef<{ x: number; y: number } | null>(null);
   /** While a shape is being dragged out: where it started and where the finger is now (stored units). */
   const shapeDrag = useRef<{ kind: ShapeKind; from: InkPoint; to: InkPoint } | null>(null);
 
-  // The select tool: which strokes are picked, and the edit in progress (a move, a corner dragged, or a band).
-  const [selected, setSelected] = useState<number[]>([]);
-  const [preview, setPreview] = useState<{ at: number[]; strokes: Stroke[] } | null>(null);
+  // The select tool: what is picked (strokes and texts), and the edit in progress (a move, a corner dragged, or a band).
+  type Edit = { kind: 'move'; box: Box; from: InkPoint; pick: Pick; ink: Ink } | { kind: 'resize'; handle: Handle; box: Box; pick: Pick; ink: Ink } | { kind: 'band'; from: InkPoint };
+  const [picked, setPicked] = useState<Pick>(NO_PICK);
+  const [preview, setPreview] = useState<Ink | null>(null);
   const [band, setBand] = useState<Box | null>(null);
-  const selectedRef = useRef<number[]>([]);
-  const previewRef = useRef<{ at: number[]; strokes: Stroke[] } | null>(null);
+  const pickedRef = useRef<Pick>(NO_PICK);
+  const previewRef = useRef<Ink | null>(null);
   const bandRef = useRef<Box | null>(null);
-  const editRef = useRef<
-    | { kind: 'move'; box: Box; from: InkPoint; at: number[]; strokes: Stroke[] }
-    | { kind: 'resize'; handle: Handle; box: Box; at: number[]; strokes: Stroke[] }
-    | { kind: 'band'; from: InkPoint }
-    | null
-  >(null);
-  const pick = (next: number[]) => {
-    selectedRef.current = next;
-    setSelected(next);
+  const editRef = useRef<Edit | null>(null);
+  const pick = (next: Pick) => {
+    pickedRef.current = next;
+    setPicked(next);
   };
-  /** The list this canvas last committed itself: a selection survives its own edit, but not an undo, a clear or another page. */
-  const ownCommit = useRef<Stroke[] | null>(null);
+  /** The lists this canvas last committed itself: a selection survives its own edit, but not an undo, a clear or another page. */
+  const ownCommit = useRef<Ink | null>(null);
   useEffect(() => {
-    if (strokes === ownCommit.current) return;
+    const own = ownCommit.current;
+    if (own && strokes === own.strokes && texts === own.texts) return;
     ownCommit.current = null;
-    pick([]);
+    pick(NO_PICK);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [strokes]);
+  }, [strokes, texts]);
   useEffect(() => {
     if (select) return;
-    pick([]);
+    pick(NO_PICK);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [select]);
   useEffect(() => {
-    onSelect?.(select ? selected : []);
+    onSelect?.(select ? picked : NO_PICK);
     // `onSelect` is read when the pick changes, not a reason to report again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selected, select]);
+  }, [picked, select]);
+
+  /** Hand a select edit's result up, as one history step. */
+  const commitInk = (next: Ink) => {
+    const { onChange: set, onChangeInk: setBoth } = latest.current;
+    if (setBoth) setBoth(next.strokes as Stroke[], next.texts as TextItem[]);
+    else set(next.strokes as Stroke[]);
+  };
 
   useImperativeHandle(ref, () => ({
     recolor: c => {
-      const { strokes: cur, onChange: commit } = latest.current;
-      const next = recolorStrokesAt(cur, selectedRef.current, c);
+      const cur = { strokes: latest.current.strokes, texts: latest.current.texts };
+      const next = recolorInk(cur, pickedRef.current, c);
       if (next === cur) return;
-      ownCommit.current = next as Stroke[];
-      commit(next as Stroke[]);
+      ownCommit.current = next;
+      commitInk(next);
     },
     duplicate: () => {
-      const { strokes: cur, onChange: commit } = latest.current;
-      const r = duplicateStrokesAt(cur, selectedRef.current);
-      if (r.strokes === cur) return;
-      ownCommit.current = r.strokes as Stroke[];
-      pick(r.picked);
-      commit(r.strokes as Stroke[]);
+      const cur = { strokes: latest.current.strokes, texts: latest.current.texts };
+      const r = duplicateInk(cur, pickedRef.current);
+      if (r.ink === cur) return;
+      ownCommit.current = r.ink;
+      pick(r.pick);
+      commitInk(r.ink);
     },
     remove: () => {
-      const { strokes: cur, onChange: commit } = latest.current;
-      const next = removeStrokesAt(cur, selectedRef.current);
+      const cur = { strokes: latest.current.strokes, texts: latest.current.texts };
+      const next = removeInk(cur, pickedRef.current);
       if (next === cur) return;
-      // Not an own commit: the pick goes with the strokes.
-      pick([]);
-      commit(next as Stroke[]);
+      // Not an own commit: the pick goes with what it picked.
+      pick(NO_PICK);
+      commitInk(next);
     },
   }), []);
 
@@ -217,15 +228,17 @@ export const PenCanvas = forwardRef<PenCanvasHandle, {
       setPreview(null);
       setBand(null);
       if (edit) {
-        const { onChange: commit, strokes: current } = latest.current;
+        const { strokes: curStrokes, texts: curTexts } = latest.current;
+        const current: Ink = { strokes: curStrokes, texts: curTexts };
         if (edit.kind === 'band') {
           // A band picks what it touches; a tap on empty page (a band that never grew) picks nothing.
           const big = !!drawn && (drawn.maxX - drawn.minX > BAND_MIN || drawn.maxY - drawn.minY > BAND_MIN);
-          pick(big ? strokesInBox(current, drawn!) : []);
+          pick(big ? inkInBox(current, drawn!) : NO_PICK);
           return;
         }
+        latest.current.onTextPreview?.(null);
         const before = edit.box;
-        const after = shown ? unionBox(shown.strokes.map(strokeBox).filter((b): b is Box => b !== null)) : null;
+        const after = shown ? pickBox(shown, edit.pick) : null;
         const changed =
           !!after &&
           Math.max(
@@ -234,13 +247,14 @@ export const PenCanvas = forwardRef<PenCanvasHandle, {
             Math.abs(after.maxX - before.maxX),
             Math.abs(after.maxY - before.maxY),
           ) > EDIT_SLOP;
-        if (shown && changed && current === base.current && edit.at.every((i, k) => current[i] === edit.strokes[k])) {
-          const next = current.map((st, j) => {
-            const k = edit.at.indexOf(j);
-            return k >= 0 ? shown.strokes[k]! : st;
-          });
-          ownCommit.current = next;
-          commit(next);
+        const unchanged =
+          curStrokes === base.current &&
+          curTexts === baseTexts.current &&
+          edit.pick.strokes.every(i => curStrokes[i] === edit.ink.strokes[i]) &&
+          edit.pick.texts.every(i => curTexts[i] === edit.ink.texts[i]);
+        if (shown && changed && unchanged) {
+          ownCommit.current = shown;
+          commitInk(shown);
         }
         return;
       }
@@ -261,33 +275,35 @@ export const PenCanvas = forwardRef<PenCanvasHandle, {
         const { locationX: x, locationY: y } = ev.nativeEvent;
         const cur = latest.current;
         base.current = cur.strokes;
+        baseTexts.current = cur.texts;
         if (cur.select) {
           if (!(cur.canvasW > 0)) return;
           const fx = x / cur.canvasW;
           const fy = y / cur.canvasW;
           const unit = cur.strokeScale / cur.canvasW;
           const reach = SELECT_REACH_PX / cur.canvasW;
-          const sel = selectedRef.current;
-          const selBox = selectionBox(cur.strokes, sel);
+          const ink: Ink = { strokes: cur.strokes, texts: cur.texts };
+          const sel = validPick(ink, pickedRef.current);
+          const selBox = pickBox(ink, sel);
           const handle = selBox ? handleAt(selBox, fx, fy, HANDLE_REACH_PX / cur.canvasW) : null;
           if (selBox && handle) {
-            editRef.current = { kind: 'resize', handle, box: selBox, at: sel, strokes: sel.map(i => cur.strokes[i]!) };
+            editRef.current = { kind: 'resize', handle, box: selBox, pick: sel, ink };
             return;
           }
-          // A touch on any picked stroke grabs the whole pick; otherwise the topmost stroke under it becomes the pick.
+          // A touch on anything picked grabs the whole pick; otherwise the topmost thing under it becomes the pick.
           let at = sel;
-          if (!sel.some(i => cur.strokes[i] && strokeHit(cur.strokes[i]!, fx, fy, reach, unit))) {
-            const hit = hitStrokeIndex(cur.strokes, fx, fy, reach, unit);
-            if (hit < 0) {
+          if (!pickedHit(ink, sel, fx, fy, reach, unit)) {
+            const hit = hitInk(ink, fx, fy, reach, unit);
+            if (!hit) {
               // Empty page: a rubber band starts here.
               editRef.current = { kind: 'band', from: { x: fx, y: fy } };
               return;
             }
-            at = [hit];
+            at = hit;
             pick(at);
           }
-          const box = selectionBox(cur.strokes, at);
-          if (box) editRef.current = { kind: 'move', box, from: { x: fx, y: fy }, at, strokes: at.map(i => cur.strokes[i]!) };
+          const box = pickBox(ink, at);
+          if (box) editRef.current = { kind: 'move', box, from: { x: fx, y: fy }, pick: at, ink };
         } else if (cur.erase) {
           // Strokes are stored as fractions of the canvas width, so the touch
           // and the eraser's reach are converted to the same units. `unit` is
@@ -335,17 +351,17 @@ export const PenCanvas = forwardRef<PenCanvasHandle, {
             setBand(next);
             return;
           }
-          let next: Stroke[];
+          let next: Ink;
           if (edit.kind === 'move') {
             const d = clampMove(edit.box, fx - edit.from.x, fy - edit.from.y);
-            next = edit.strokes.map(st => moveStroke(st, d.dx, d.dy));
+            next = moveInk(edit.ink, edit.pick, d.dx, d.dy);
           } else {
             const to = resizeBox(edit.box, edit.handle, fx, fy);
-            next = edit.strokes.map(st => scaleStroke(st, edit.box, to));
+            next = scaleInk(edit.ink, edit.pick, edit.box, to);
           }
-          const shown = { at: edit.at, strokes: next };
-          previewRef.current = shown;
-          setPreview(shown);
+          previewRef.current = next;
+          setPreview(next);
+          if (edit.pick.texts.length > 0) latest.current.onTextPreview?.(next.texts);
         } else if (erasedRef.current) {
           if (!(cw > 0)) return;
           const px = 1 / cw;
@@ -377,19 +393,11 @@ export const PenCanvas = forwardRef<PenCanvasHandle, {
     });
   }, []);
 
-  const shown = useMemo(
-    () =>
-      preview
-        ? strokes.map((s, i) => {
-            const k = preview.at.indexOf(i);
-            return k >= 0 ? preview.strokes[k]! : s;
-          })
-        : strokes,
-    [strokes, preview],
-  );
-  const pickedBox = select ? selectionBox(shown, selected) : null;
-  const pickedPad = select && pickedBox
-    ? (Math.max(...selected.map(i => shown[i]?.width ?? DEFAULT_STROKE_WIDTH)) * strokeScale) / 2
+  const shown = preview ? preview.strokes : strokes;
+  const shownInk: Ink = preview ?? { strokes, texts };
+  const pickedBox = select ? pickBox(shownInk, picked) : null;
+  const pickedPad = select && pickedBox && picked.strokes.length > 0
+    ? (Math.max(...picked.strokes.map(i => shownInk.strokes[i]?.width ?? DEFAULT_STROKE_WIDTH)) * strokeScale) / 2
     : 0;
 
   return (
@@ -403,7 +411,7 @@ export const PenCanvas = forwardRef<PenCanvasHandle, {
       style={[StyleSheet.absoluteFill, active && Platform.OS === 'web' && ({ touchAction: 'none', cursor: select ? 'default' : 'crosshair' } as any)]}
     >
       <Svg width="100%" height="100%">
-        <StrokeLines strokes={erased ?? shown} canvasW={canvasW} strokeScale={strokeScale} />
+        <StrokeLines strokes={erased ?? (shown as Stroke[])} canvasW={canvasW} strokeScale={strokeScale} />
         {draft && <StrokeLines strokes={[draft]} canvasW={canvasW} strokeScale={strokeScale} />}
         {pickedBox ? <SelectionFrame box={pickedBox} canvasW={canvasW} pad={pickedPad} /> : null}
         {band ? (
