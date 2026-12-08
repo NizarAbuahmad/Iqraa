@@ -52,17 +52,17 @@ typed in TypeScript only, so `"quiz"` joining the union moved no schema.
 
 **Verified.**
 - Server: `cd artifacts/api-server && pnpm build && pnpm test`, with a local Postgres and `TEST_DATABASE_URL` set, run on
-  the tree after `origin/main` was merged in (555289f): 4030 tests, 4030 pass, 0 fail, 0 skipped, so the `*.db.test.ts`
-  suites really ran (3909 on the branch before the merge). That includes the new
+  the tree after `origin/main` was merged in (twice; last merge at the head of this PR): 4060 tests, 4060 pass, 0 fail,
+  0 skipped, so the `*.db.test.ts` suites really ran (3909 on the branch before the first merge). That includes the new
   `evaluationFromQuiz.db.test.ts` (3 tests) and the existing `evaluationFromWorksheet*.db.test.ts`, which still pass
   after the helper refactor.
 - New unit tests: `fromQuiz.test.ts` (27), `quizRequest.test.ts` (7), three additions to `fromWorksheet.test.ts` (the
   `teacherMarked` field) and one to `worksheetRequest.test.ts`.
-- Mobile: `cd artifacts/mobile && pnpm test`, after the merge: 10230 tests, 10220 pass, 0 fail, 10 skipped, including
-  the new `quizAssignment.test.ts` (3) (10128 / 10118 before the merge).
+- Mobile: `cd artifacts/mobile && pnpm test`, after the merges: 10254 tests, 10244 pass, 0 fail, 10 skipped, including
+  the new `quizAssignment.test.ts` (3) (10128 / 10118 before the first merge).
 - `pnpm run typecheck` at the repo root: clean.
-- CI commands on the merged tree (555289f) with a local Postgres: `pnpm --filter @workspace/db run generate` produced no
-  migration; api-server `pnpm build && pnpm test` 4030/4030, 0 skipped; `lib/curriculum` `pnpm test` 955/955 and
+- CI commands on the merged tree with a local Postgres: `pnpm --filter @workspace/db run generate` produced no
+  migration; api-server `pnpm build && pnpm test` 4060/4060, 0 skipped; `lib/curriculum` `pnpm test` 964/964 and
   `pnpm run verify` clean; `artifacts/math-verifier` `python -X utf8 test_equations.py` 124/124 (the container needed a
   venv from `requirements.txt` for sympy; the branch changes nothing in the verifier).
 - Browser check of the built web app (demo mode, local API and Postgres, Playwright Chromium, not the Claude Browser
