@@ -521,6 +521,46 @@ describe('chartAnswerAgrees: dot plots and stem-and-leaf plots', () => {
     assert.equal(chartAnswerAgrees(fig(DOT_QUIZ), '٧٫٥'), true);
     assert.equal(chartAnswerAgrees(fig(DOT_QUIZ), '٧٫٦'), false);
   });
+  it('a key spelled ambiguously never agrees, whatever the chart: a tie list «4, 5», the Arabic comma, a thousands comma, two separators, a sign, two numbers', () => {
+    // Each figure holds the pieces of the ambiguous keys: 4 and 5 and 1 as values or counts, 4.5 as a median.
+    const figs = [
+      fig({ kind: 'chart', mode: 'bar', step: 1, items: [{ name: 'أ', value: 4 }, { name: 'ب', value: 5 }, { name: 'ج', value: 1 }, { name: 'د', value: 9 }, { name: 'ه', value: 3 }] }),
+      fig({ kind: 'chart', mode: 'picto', symbol: 'star', each: 1, items: [{ name: 'أ', n: 4 }, { name: 'ب', n: 5 }, { name: 'ج', n: 1 }] }),
+      fig({ kind: 'chart', mode: 'dot', from: 3, to: 6, counts: [0, 1, 1, 0] }),
+      fig({ kind: 'chart', mode: 'dot', from: 1, to: 6, counts: [1, 1, 0, 1, 1, 0] }),
+      fig({ kind: 'chart', mode: 'stem-leaf', rows: [{ stem: 0, leaves: [4, 5] }, { stem: 1, leaves: [0, 5] }] }),
+      fig(STEM_AGES), fig(DOT_QUIZ),
+    ];
+    const keys = ['4, 5', '4 ,5', '4 , 5', '4،5', '4، 5', '٤، ٥', '٤،٥', '1,000', '1,500', '12,345', '١,٠٠٠', '1٬500', '12,5,3', '1.2.3', '1..5', '-5', '−5', '+-3', '4 5', '٤ ٥', '4  5', '23, 5', '23 .5', '23. 5', '4.5.', '--4', '5-', '1 000', '4,5,', '1,,5'];
+    for (const f of figs) for (const k of keys) {
+      assert.equal(chartAnswerAgrees(f, k), false, `${JSON.stringify(f).slice(0, 60)} ${JSON.stringify(k)}`);
+      assert.equal(chartAnswerAgrees(f, `x = ${k}`), false, `x = ${k}`);
+    }
+    // The clean spellings of the same numbers still agree where the chart determines them.
+    assert.equal(chartAnswerAgrees(figs[2]!, '4,5'), true);
+    assert.equal(chartAnswerAgrees(figs[2]!, '٤٫٥'), true);
+    assert.equal(chartAnswerAgrees(figs[2]!, '4.5'), true);
+    assert.equal(chartAnswerAgrees(figs[0]!, '4'), true);
+    assert.equal(chartAnswerAgrees(figs[0]!, ' 9 '), true);
+    assert.equal(chartAnswerAgrees(figs[0]!, '+4'), true);
+  });
+  it('a key with letters or words stays unjudged exactly as before, even when it contains digits and separators', () => {
+    for (const f of [BAR_FRUIT, PICTO_PETS, DOT_QUIZ, STEM_AGES]) {
+      for (const a of ['x = 4 or 5', '12 apples', 'الإجابة سبعة', '4, 5 apples', 'a = 99 = 5', '٣ و٤', '4 و 5', '≈ 4', '4 cm', '23.5 cm', 'x = y = 999', '= = 4', '', '   ', '.', ',', '٫', '+', '-']) {
+        assert.equal(chartAnswerAgrees(fig(f), a), true, JSON.stringify(a));
+      }
+    }
+  });
+  it('the mean is determined only when it is EXACTLY one decimal: a rounded key for a non-terminating mean is judged false', () => {
+    // 8 sevens and 3 eights: 80 / 11 = 7.2727…
+    const f = fig({ kind: 'chart', mode: 'dot', from: 7, to: 8, counts: [8, 3] });
+    for (const a of ['7.3', '7.27', '7.2', '7,3', '٧٫٣', '7.273']) assert.equal(chartAnswerAgrees(f, a), false, a);
+    assert.equal(chartAnswerAgrees(f, '7'), true, 'the mode');
+    const g = fig({ kind: 'chart', mode: 'stem-leaf', rows: [{ stem: 1, leaves: [0, 1] }, { stem: 2, leaves: [1] }] }); // 10 11 21: 14
+    assert.equal(chartAnswerAgrees(g, '14'), true);
+    const h = fig({ kind: 'chart', mode: 'stem-leaf', rows: [{ stem: 1, leaves: [0, 1, 1] }, { stem: 2, leaves: [1] }] }); // 10 11 11 21: 13.25
+    for (const a of ['13.3', '13.2', '13.25']) assert.equal(chartAnswerAgrees(h, a), false, a);
+  });
   it('words, two «=», and an empty key are not judged for dot and stem-leaf either; -0 and non-finite numbers never agree', () => {
     for (const f of [DOT_QUIZ, DOT_SPARSE, STEM_AGES, STEM_EMPTY_ROW]) {
       for (const a of ['أربعة', 'six', 'ثلاثة وعشرون ونصف', '', 'a = 99 = 5', 'x = y = 999', '٣ و٤', 'twenty-three and a half', '12 apples', '≈ 4', '4 or 5']) assert.equal(figureAnswerAgrees(fig(f), a), true, a);

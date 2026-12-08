@@ -214,8 +214,10 @@ function pictoDetermined(f: PictoChart): Set<number> {
 
 /**
  * What a list of data determines: its size, extremes, range, median (an even count gives a .5), every value that ties for
- * the mode, the number of distinct values, and the mean when it ends within one decimal (a mean of 2.75 is not a number a
- * key can spell exactly, so it is not here). Both `dot` and `stem-leaf` read their data off the drawing.
+ * the mode, the number of distinct values, and the mean ONLY when it is exactly representable with one decimal (sum × 10 is
+ * a multiple of the count: 26.5, 2.8). «To at most one decimal» means exactly, never rounded: a mean of 2.75 or 7.2727… is
+ * not determined at all, so a key rounded to 2.8 or 7.3 is judged false, not accepted as «close». Both `dot` and
+ * `stem-leaf` read their data off the drawing.
  */
 function dataDetermined(data: number[], into: Set<number>): void {
   const s = [...data].sort((a, b) => a - b);
@@ -260,20 +262,33 @@ function stemDetermined(f: StemChart): Set<number> {
 }
 
 const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+/** A key made only of digits, separators (`. , ٫ ، ٬`), signs, degree marks and whitespace: it IS a number, or it is a mess, never words. */
+const NUMERIC_ONLY = /^[0-9.,٫،٬+\-−–\s°]*$/;
+const DECIMAL = /^\+?(\d*)(?:([.,٫])(\d*))?$/;
 /**
- * The number a key is. `numberIn` reads «23.5» and «٢٣.٥» (a Latin point) but not «23,5», «٢٣٫٥» (the Arabic decimal
- * separator) or «.5»: those came back as «words», and a words key is not judged, so a wrong median spelled the way an
- * Arabic keyboard spells it would have kept its drawing. So a decimal written with a comma or «٫» is read here, as a number,
- * and judged. («1,500» reads as 1.5: a thousands comma is not a spelling this app produces, and a misread number is
- * judged false, which drops the drawing and keeps the question: the safe side.)
+ * The number a key is, `null` when it is words (not judged), and `NaN` when it is made of numbers but cannot be read as ONE
+ * (judged: `NaN` is in no determined set, so it never agrees). Fail closed.
+ *
+ * `numberIn` reads «23.5» and «٢٣.٥» (a Latin point) but not «23,5», «٢٣٫٥» (the Arabic decimal separator) or «.5»: those came
+ * back as «words», and a words key is not judged, so a wrong median spelled the way an Arabic keyboard spells it would have
+ * kept its drawing. So a numeric key is read here: one number, optionally led by «+», with at most one decimal separator
+ * (`.`, `,` or `٫`) and no whitespace inside. These are refused, because they are ambiguous and never agree:
+ *  - whitespace inside the key («4, 5» is a list of two answers, not 4.5; «4 5»; «23 .5»);
+ *  - the Arabic comma «،» and the Arabic thousands separator «٬» (list and grouping marks, never decimals);
+ *  - a comma followed by exactly three digits («1,000», «1,500», «12,345»): a thousands spelling, and nothing a chart
+ *    determines is that large;
+ *  - two separators («12,5,3», «1.2.3»), any minus sign (a count, a value or a difference is never negative) and a lone sign.
+ * A key with any letter, word or other symbol («12 apples», «الإجابة سبعة», «≈ 4», «x = 4 or 5») is still not judged.
  */
 function readNumber(t: string): number | null {
-  const n = numberIn(t);
-  if (n !== null) return n;
-  const s = t.replace(/[٠-٩]/g, d => String(ARABIC_DIGITS.indexOf(d))).replace(/[°\s]/g, '');
-  const m = /^\+?(\d*)[.,٫](\d*)$/.exec(s);
-  if (m && (m[1] || m[2])) return Number(`${m[1] || '0'}.${m[2] || '0'}`);
-  return /^\+\d+$/.test(s) ? Number(s) : null;
+  const latin = t.replace(/[٠-٩]/g, d => String(ARABIC_DIGITS.indexOf(d)));
+  if (!NUMERIC_ONLY.test(latin) || !/\d/.test(latin)) return numberIn(t);
+  const s = latin.replace(/°/g, '').trim();
+  if (/\s/.test(s)) return NaN;
+  const m = DECIMAL.exec(s);
+  if (!m || !(m[1] || m[3])) return NaN;
+  if (m[2] === ',' && m[3]!.length === 3) return NaN;
+  return Number(`${m[1] || '0'}.${m[3] || '0'}`);
 }
 
 /**
