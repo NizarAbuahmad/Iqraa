@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parsePoints, CANVAS_W, CANVAS_H, BOARD_STEP, axesGeometry } from '../whiteboardModel.ts';
+import { parsePoints, CANVAS_W, CANVAS_H, BOARD_STEP, axesGeometry, textExtent } from '../whiteboardModel.ts';
 import { toPx } from '../mathViewport.ts';
 import { graphStrokes, pageViewport } from '../boardGraph.ts';
 
@@ -117,4 +117,67 @@ test('a point off the page is not marked', () => {
   // The parabola's roots at ±10 are on the page; its vertex (0, −100) is not.
   assert.ok(r.ok);
   if (r.ok) assert.deepEqual(r.texts.map(t => t.text).sort(), ['(-10, 0)', '(10, 0)']);
+});
+
+test('a key-point label keeps off the curve, its own dot, the page edge and the other labels', () => {
+  for (const src of ['y = x^2 - 4', 'y = 2x + 1', 'y = x^2 - 6x + 5']) {
+    const r = graphStrokes(src, { color: "#d00", width: 6 }, { mark: true });
+    assert.ok(r.ok, src);
+    if (!r.ok) continue;
+    const curve = r.strokes.filter(s => s.points.split(' ').length > 9);
+    const samples: { x: number; y: number }[] = [];
+    for (const s of curve) {
+      const pts = s.points.split(' ').map(p => p.split(',').map(Number) as [number, number]);
+      for (let i = 0; i + 1 < pts.length; i++) {
+        const [ax, ay] = pts[i]!;
+        const [bx, by] = pts[i + 1]!;
+        const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) * CANVAS_W));
+        for (let k = 0; k <= n; k++) samples.push({ x: (ax + ((bx - ax) * k) / n) * CANVAS_W, y: (ay + ((by - ay) * k) / n) * CANVAS_W });
+      }
+    }
+    const boxes = r.texts.map(t => textExtent(t));
+    for (const b of boxes) {
+      assert.ok(b.minX >= 0 && b.maxX <= CANVAS_W && b.minY >= 0 && b.maxY <= CANVAS_H, `${src}: on the page`);
+      const under = samples.filter(p => p.x >= b.minX && p.x <= b.maxX && p.y >= b.minY && p.y <= b.maxY).length;
+      assert.equal(under, 0, `${src}: curve under a label`);
+    }
+    boxes.forEach((a, i) =>
+      boxes.slice(i + 1).forEach(b => assert.ok(a.maxX <= b.minX || b.maxX <= a.minX || a.maxY <= b.minY || b.maxY <= a.minY, `${src}: labels overlap`)),
+    );
+  }
+});
+
+for (const src of ['y = sin(x)', 'y = x^3 - 3x']) test(`on a curve too busy for clear labels (${src}), labels still cover less of it than the old fixed corner did`, () => {
+  const r = graphStrokes(src, { color: '#d00', width: 6 }, { mark: true });
+  assert.ok(r.ok);
+  if (!r.ok) return;
+  const curve: { x: number; y: number }[] = [];
+  const dots: { x: number; y: number }[] = [];
+  for (const s of r.strokes) {
+    const pts = s.points.split(' ').map(p => p.split(',').map(Number) as [number, number]);
+    if (pts.length === 9) {
+      dots.push({ x: (pts.reduce((a, p) => a + p[0], 0) / 9) * CANVAS_W, y: (pts.reduce((a, p) => a + p[1], 0) / 9) * CANVAS_W });
+      continue;
+    }
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const [ax, ay] = pts[i]!;
+      const [bx, by] = pts[i + 1]!;
+      const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) * CANVAS_W));
+      for (let k = 0; k <= n; k++) curve.push({ x: (ax + ((bx - ax) * k) / n) * CANVAS_W, y: (ay + ((by - ay) * k) / n) * CANVAS_W });
+    }
+  }
+  const under = (b: { minX: number; minY: number; maxX: number; maxY: number }) =>
+    curve.filter(p => p.x >= b.minX && p.x <= b.maxX && p.y >= b.minY && p.y <= b.maxY).length;
+  let now = 0;
+  let before = 0;
+  r.texts.forEach((t, i) => {
+    const e = textExtent(t);
+    now += under(e);
+    const d = dots[i]!;
+    const w = e.maxX - e.minX;
+    const x = Math.min(d.x + 10, CANVAS_W - 150);
+    const y = Math.max(d.y - 10 - 28 * 1.3, 0);
+    before += under({ minX: x, minY: y, maxX: x + w, maxY: y + (e.maxY - e.minY) });
+  });
+  assert.ok(now < before, `labels cover ${now} curve points, the old corner covered ${before}`);
 });
