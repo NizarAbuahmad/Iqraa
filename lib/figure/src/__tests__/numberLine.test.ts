@@ -53,6 +53,15 @@ describe('resolveNumberLine: refuses', () => {
 
   for (const v of [2.5, NaN, Infinity, '0', null, undefined, true]) bad(`from ${String(v)}`, w({ from: v }));
   for (const v of [20.5, NaN, Infinity, '20', null, undefined]) bad(`to ${String(v)}`, w({ to: v }));
+  bad('a negative zero from', w({ from: -0, to: 20 }));
+  bad('a negative zero point', w({ points: [{ at: -0, show: 'given' }], jumps: undefined }));
+  bad('a negative zero jump endpoint', w({ points: undefined, jumps: [{ from: -0, to: 1 }] }));
+  it('every figure that resolves survives a JSON round trip unchanged, under strict equality', () => {
+    for (let seed = 1; seed <= 300; seed++) {
+      const f = randomLine(seed);
+      assert.deepStrictEqual(rs(JSON.parse(JSON.stringify(rs(f)))), rs(f));
+    }
+  });
   bad('a negative from', w({ from: -5, to: 15 }));
   bad('to equal to from', w({ from: 10, to: 10, points: [{ at: 10, show: 'given' }], jumps: undefined }));
   bad('to below from', w({ from: 20, to: 0 }));

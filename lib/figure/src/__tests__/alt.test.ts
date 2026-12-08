@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { figureAltText } from '../alt.ts';
 import { resolveFigure } from '../gate.ts';
-import { LINE_COUNT_JUMPS, LINE_JUMP_ADD, LINE_JUMP_SUB, LINE_POINT } from './lineGen.ts';
+import { LINE_COUNT_JUMPS, LINE_JUMP_ADD, LINE_JUMP_SUB, LINE_POINT, randomLine } from './lineGen.ts';
 
 const g = resolveFigure({ kind: 'function-graph', functions: [{ expr: 'x^2 - 4', label: 'f' }, { expr: 'sin(x)' }], x: [-3, 3] })!;
 const v = resolveFigure({ kind: 'vectors', vectors: [{ from: [0, 0], to: [3, 2], label: 'u' }, { from: [1, 1], to: [-1, 2.5] }] })!;
@@ -75,16 +75,16 @@ describe('figureAltText for a number line', () => {
   it('names the range and the given points, the jumps and their direction, and says an unknown exists without its value', () => {
     const en = figureAltText(add, 'en');
     assert.ok(en.startsWith('Number line from 0 to 20'), en);
-    assert.ok(/given point at 6/.test(en) && /five jumps/.test(en) && /larger/.test(en) && /an unknown point/.test(en), en);
+    assert.ok(/given point at 6/.test(en) && /jumps towards larger numbers/.test(en) && /larger/.test(en) && /an unknown point/.test(en), en);
     assert.deepEqual(runs(en), ['0', '20', '6'], en);
     const ar = figureAltText(add, 'ar');
     assert.ok(ar.startsWith('خط أعداد من ٠ إلى ٢٠'), ar);
-    assert.ok(ar.includes('نقطة معلومة عند ٦') && ar.includes('خمس قفزات') && ar.includes('الأكبر') && ar.includes('نقطة مجهولة'), ar);
+    assert.ok(ar.includes('نقطة معلومة عند ٦') && ar.includes('قفزات نحو الأعداد الأكبر') && ar.includes('الأكبر') && ar.includes('نقطة مجهولة'), ar);
     assert.deepEqual(runs(ar), ['0', '20', '6'], ar);
   });
   it('a subtraction line says its jumps go towards smaller numbers', () => {
-    assert.ok(/four jumps towards smaller numbers/.test(figureAltText(sub, 'en')), figureAltText(sub, 'en'));
-    assert.ok(figureAltText(sub, 'ar').includes('أربع قفزات نحو الأعداد الأصغر'), figureAltText(sub, 'ar'));
+    assert.ok(/jumps towards smaller numbers/.test(figureAltText(sub, 'en')), figureAltText(sub, 'en'));
+    assert.ok(figureAltText(sub, 'ar').includes('قفزات نحو الأعداد الأصغر'), figureAltText(sub, 'ar'));
   });
   it('a lone unknown point is named without its value', () => {
     for (const lang of ['ar', 'en'] as const) {
@@ -99,10 +99,20 @@ describe('figureAltText for a number line', () => {
     assert.ok(figureAltText(count, 'ar').includes('عند ٤ و٩'), figureAltText(count, 'ar'));
     for (const lang of ['ar', 'en'] as const) assert.ok(!/unknown|مجهولة/.test(figureAltText(count, lang)), figureAltText(count, lang));
   });
-  it('one jump is «one jump», and the count is in words so it can never collide with a number on the line', () => {
-    const one = resolveFigure({ kind: 'number-line', from: 0, to: 10, step: 1, labels: 'ends', jumps: [{ from: 2, to: 5 }] })!;
-    assert.ok(figureAltText(one, 'en').includes('one jump towards larger numbers'), figureAltText(one, 'en'));
-    assert.ok(figureAltText(one, 'ar').includes('قفزة واحدة'), figureAltText(one, 'ar'));
-    assert.deepEqual(runs(figureAltText(one, 'en')), ['0', '10']);
+  it('never states how many jumps there are: no count word in either language, for any fixture or 200 random lines', () => {
+    const AR = /واحد|اثن|ثلاث|أربع|اربع|خمس|ست|سبع|ثمان|تسع|عشر|قفزتان|قفزتين|قفزة/;
+    const EN = /\b(?:one|two|three|four|five|six|seven|eight|nine|ten|single|a jump|a few|couple|pair)\b/i;
+    const figs = [add, sub, point, count, ...Array.from({ length: 200 }, (_, i) => randomLine(i + 1))];
+    // A single jump and ten jumps read exactly alike.
+    const mk = (n: number) => resolveFigure({ kind: 'number-line', from: 0, to: 20, step: 1, labels: 'ends', points: [{ at: 3, show: 'unknown', letter: '?' }], jumps: Array.from({ length: n }, (_, i) => ({ from: i + 1, to: i + 2 })) })!;
+    for (const lang of ['ar', 'en'] as const) assert.equal(figureAltText(mk(1), lang), figureAltText(mk(10), lang));
+    for (const f of figs) {
+      assert.ok(f);
+      for (const lang of ['ar', 'en'] as const) {
+        const t = figureAltText(f, lang);
+        assert.ok(!(lang === 'ar' ? AR : EN).test(t), `${lang}: ${t}`);
+        if (f.kind === 'number-line' && f.jumps) assert.ok(/قفزات|jumps/.test(t), t);
+      }
+    }
   });
 });

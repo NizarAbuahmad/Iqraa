@@ -14,9 +14,16 @@ const LINE_KEYS = new Set(['kind', 'from', 'to', 'step', 'labels', 'points', 'ju
 const POINT_KEYS = new Set(['at', 'show', 'letter']);
 const JUMP_KEYS = new Set(['from', 'to']);
 
-const isInt = (v: unknown): v is number => isNum(v) && Number.isInteger(v);
+// `-0` is refused: it compares equal to 0 but is not `Object.is`-equal, so a figure holding it would not survive a JSON round trip unchanged.
+const isInt = (v: unknown): v is number => isNum(v) && Number.isInteger(v) && !Object.is(v, -0);
 const onlyKeys = (o: Rec, allowed: Set<string>): boolean => Object.keys(o).every(k => allowed.has(k));
 
+/*
+ * Two rules callers must plan for. (1) An unknown point may never sit on an end tick (`from` or `to`): an end label,
+ * or the alt text's «from … to …», would print it. A bank that lands an unknown on the last tick must pick a window
+ * with the landing strictly inside it (a landing on 20: draw 1 to 21, not 0 to 20). (2) `points` and `jumps` are
+ * either absent or non-empty: an emitter must omit an empty array, because the gate refuses it rather than drop it.
+ */
 export function resolveNumberLine(raw: Rec): NumberLineFigure | null {
   if (!onlyKeys(raw, LINE_KEYS)) return null;
   const { from, to, step, labels } = raw;

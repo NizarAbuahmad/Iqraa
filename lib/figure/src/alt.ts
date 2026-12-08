@@ -43,14 +43,9 @@ function shapeAlt(f: ShapeFigure, lang: 'ar' | 'en'): string {
 const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 /** A number as the alt text says it: Arabic-Indic in Arabic, Latin in English. No bidi isolate — a screen reader does not need one. */
 const num = (v: number, lang: 'ar' | 'en'): string => (lang === 'ar' ? String(v).replace(/[0-9]/g, d => AR_DIGITS[Number(d)]!) : String(v));
-/** The number of jumps is said in WORDS (never a digit run), so it can never read as the value of a point on the line. */
-const JUMP_COUNT = {
-  ar: ['قفزة واحدة', 'قفزتان', 'ثلاث قفزات', 'أربع قفزات', 'خمس قفزات', 'ست قفزات', 'سبع قفزات', 'ثماني قفزات', 'تسع قفزات', 'عشر قفزات'],
-  en: ['one jump', 'two jumps', 'three jumps', 'four jumps', 'five jumps', 'six jumps', 'seven jumps', 'eight jumps', 'nine jumps', 'ten jumps'],
-} as const;
-
 /**
- * A number line's alt: the range, the given points, how many jumps and which way, and that an unknown point exists.
+ * A number line's alt: the range, the given points, that there are jumps and which way, and that an unknown point exists.
+ * It NEVER states how many jumps there are (not in digits, not in words, not by singular or dual): for «how many jumps?» that is the answer.
  * The unknown's value is never said (the gate keeps it off both ends, so the range cannot say it either).
  */
 function numberLineAlt(f: NumberLineFigure, lang: 'ar' | 'en'): string {
@@ -63,8 +58,8 @@ function numberLineAlt(f: NumberLineFigure, lang: 'ar' | 'en'): string {
   }
   if (f.jumps) {
     const up = f.jumps[0]!.to > f.jumps[0]!.from;
-    const count = JUMP_COUNT[lang][f.jumps.length - 1]!;
-    parts.push(ar ? `${count} ${up ? 'نحو الأعداد الأكبر' : 'نحو الأعداد الأصغر'}` : `${count} towards ${up ? 'larger' : 'smaller'} numbers`);
+    // One neutral plural for one jump or ten, so neither the number nor the grammar gives the count away.
+    parts.push(ar ? `قفزات ${up ? 'نحو الأعداد الأكبر' : 'نحو الأعداد الأصغر'}` : `jumps towards ${up ? 'larger' : 'smaller'} numbers`);
   }
   if ((f.points ?? []).some(p => p.show === 'unknown')) parts.push(ar ? 'نقطة مجهولة' : 'an unknown point');
   const head = ar ? `خط أعداد من ${num(f.from, lang)} إلى ${num(f.to, lang)}` : `Number line from ${f.from} to ${f.to}`;
