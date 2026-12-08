@@ -70,6 +70,10 @@ import { GeneratorLayout, useIsDesktopGenerator } from '@/components/generator/G
 import { PaperPreview } from '@/components/generator/PaperPreview';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { useSurface } from '@/components/ui/Surface';
+import { ReadinessSheet } from '@/components/ui/ReadinessSheet';
+import { getLatestReadiness, type ReadinessLatest } from '@/services/readiness';
+import { priorReadinessFor } from '@/services/readinessOrder';
+import { formatListDate } from '@/services/evaluationRow';
 
 /**
  * The lesson plan's own colour, from the concept list the Tools tab and the prep
@@ -274,15 +278,40 @@ export default function LessonPlanScreen() {
     useFavorite(savedId, key => showToast(t(key)));
 
   // Prior-knowledge availability for the currently selected lesson (no fabrication)
-  const priorKnowledge = (() => {
+  const { priorLessonId, priorKnowledge } = (() => {
+    const none = { priorLessonId: '', priorKnowledge: [] as string[] };
     // A wide scope has no single lesson, and its label must not be looked up as one:
     // the review option would light up for whichever lesson the label happens to match.
-    if (!topic.trim() || wideScope.isWide) return [] as string[];
+    if (!topic.trim() || wideScope.isWide) return none;
     const g = resolveGeneratorGrounding(topic.trim(), lang as 'ar' | 'en', { scope: kbScope, lessonId: pickedLesson.lessonId });
-    if (!g.lesson) return [] as string[];
-    return getUnitPriorKnowledge(g.lesson.id);
+    if (!g.lesson) return none;
+    return { priorLessonId: g.lesson.id, priorKnowledge: getUnitPriorKnowledge(g.lesson.id) };
   })();
   const priorReviewAvailable = priorKnowledge.length > 0;
+
+  // The class's latest readiness check for this lesson («اختبار جاهزية»): its
+  // results reorder the review and name the counts (`readinessOrder.ts`). Read
+  // per lesson, and again after the sheet sends one. A failed read is no results.
+  const [readinessLatest, setReadinessLatest] = useState<ReadinessLatest | null>(null);
+  const [readinessOpen, setReadinessOpen] = useState(false);
+  const [readinessTick, setReadinessTick] = useState(0);
+  useEffect(() => {
+    setReadinessLatest(null);
+    if (!user || !priorLessonId || !priorReviewAvailable) return;
+    let alive = true;
+    getLatestReadiness(priorLessonId)
+      .then(latest => { if (alive) setReadinessLatest(latest); })
+      .catch(() => { /* no results: the review keeps the book's order */ });
+    return () => { alive = false; };
+  }, [user, priorLessonId, priorReviewAvailable, readinessTick]);
+  const priorReadiness = priorReadinessFor(readinessLatest, priorKnowledge);
+  const readinessLine = priorReadiness
+    ? t('readinessResultsLine', priorReadiness.studentCount, readinessLatest?.className ?? '', formatListDate(readinessLatest?.createdAt, uiLang) ?? '')
+    : readinessLatest?.status === 'published' && readinessLatest.shareCode
+      ? t('readinessWaitingLine', readinessLatest.shareCode)
+      : readinessLatest?.status === 'draft'
+        ? t('readinessDraftLine')
+        : '';
 
   // Not on a wide scope: there the box is hidden and the request drops the review
   // anyway, so a detour through a unit must not cost the teacher their tick.
@@ -352,7 +381,7 @@ export default function LessonPlanScreen() {
       lang,
       durationMinutes: DURATION_VALUES[durationIdx],
       teachingStyle: choiceValue(styleChoice),
-      objectives, adaptations, priorTopicsNotes, includePriorReview,
+      objectives, adaptations, priorTopicsNotes, includePriorReview, priorReadiness,
       regenerate: opts?.regenerate === true,
       previous,
     };
@@ -819,6 +848,29 @@ export default function LessonPlanScreen() {
             }}>
               {t('priorReviewPlanUnavailableNote')}
             </Text>
+          ) : user ? (
+            <>
+              {readinessLine ? (
+                <Text style={{
+                  color: colors.mutedForeground,
+                  fontFamily: 'Almarai_400Regular',
+                  fontSize: TYPE.caption, lineHeight: 21,
+                  textAlign: isRTL ? 'right' : 'left',
+                }}>
+                  {readinessLine}
+                </Text>
+              ) : null}
+              <PressableScale
+                accessibilityRole="button"
+                onPress={() => setReadinessOpen(true)}
+                style={[styles.readinessButton, { borderColor: accentInk, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+              >
+                <Ionicons name="checkbox-outline" size={ICON.md} color={accentInk} />
+                <Text style={{ color: accentInk, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.caption }}>
+                  {t('readinessSendButton')}
+                </Text>
+              </PressableScale>
+            </>
           ) : null}
         </View>
       )}
@@ -968,6 +1020,20 @@ export default function LessonPlanScreen() {
       labels={exportLabels}
     />
     <Toast visible={toastVisible} message={toastMsg} onHide={() => setToastVisible(false)} bottomOffset={toastBottom} />
+    {priorLessonId ? (
+      <ReadinessSheet
+        visible={readinessOpen}
+        lessonId={priorLessonId}
+        gradeId={kbScope.gradeId}
+        subjectId={kbScope.subjectId}
+        language={lang as 'ar' | 'en'}
+        accent={ACCENT}
+        accentText={textOn(ACCENT)}
+        colors={colors}
+        onClose={() => setReadinessOpen(false)}
+        onSent={() => setReadinessTick(n => n + 1)}
+      />
+    ) : null}
     </View>
   );
 }
@@ -1052,6 +1118,7 @@ const styles = StyleSheet.create({
   presetChip: { alignItems: 'center', gap: SPACE.xs, minHeight: 44, paddingHorizontal: SPACE.md, borderWidth: 1.5 },
   textInput: { fontSize: TYPE.body, padding: 0, minHeight: 44 },
   priorCard: { padding: SPACE.md, gap: SPACE.xs },
+  readinessButton: { alignSelf: 'flex-start', alignItems: 'center', gap: SPACE.xs, borderWidth: 1, borderRadius: RADIUS.md, paddingHorizontal: SPACE.md, minHeight: 44 },
   checkRow: { alignItems: 'center', gap: SPACE.md, minHeight: 44 },
   checkbox: { width: 22, height: 22, borderRadius: 4, borderWidth: 2, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   resultHeader: { alignItems: 'center', gap: 8, padding: 14, borderWidth: 1, marginBottom: 20 },
