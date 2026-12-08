@@ -18,7 +18,7 @@ import assert from "node:assert/strict";
 
 import { activityPromptAr, activityPromptEn } from "../prompts.ts";
 
-const FORMATS = ["individual", "group", "discussion", "hands-on", "game", "debate", "role-play", "presentation", "peer-teaching", "think-pair-share", "press-conference", "gallery-walk", "fishbowl", "numbered-heads"] as const;
+const FORMATS = ["individual", "group", "discussion", "hands-on", "game", "debate", "role-play", "presentation", "peer-teaching", "think-pair-share", "press-conference", "gallery-walk", "fishbowl", "numbered-heads", "reciprocal"] as const;
 
 const baseBody = {
   subject: "الرياضيات",
@@ -182,6 +182,13 @@ describe("each format's clause names what that format requires", () => {
     const en = activityPromptEn({ ...baseBody, activityType: "numbered-heads" });
     for (const re of [/الرؤوس المرقمة/, /سيُسحب رقم عشوائيًا/, /السبب بعد كل خطوة/, /رقم مختلف عن الأول/, /ممنوع: أن يختار المعلم الرقم بنفسه/]) assert.match(ar, re);
     for (const re of [/NUMBERED HEADS TOGETHER/, /drawn at random/, /the reason after each step/, /different number from the first/, /Forbidden: the teacher choosing the number/]) assert.match(en, re);
+  });
+
+  it("reciprocal demands four roles that all speak before anyone calculates, a prediction checked against the answer and a rotation", () => {
+    const ar = activityPromptAr({ ...baseBody, activityType: "reciprocal" });
+    const en = activityPromptEn({ ...baseBody, activityType: "reciprocal" });
+    for (const re of [/التدريس التبادلي/, /الملخِّص/, /المتنبِّئ/, /ولا يكتب قبل أن يتكلم الأربعة/, /ينتقل كل طالب إلى الدور التالي/, /ممنوع: أن يحسب أحد أو يكتب قبل/]) assert.match(ar, re);
+    for (const re of [/RECIPROCAL TEACHING/, /Summariser/, /Predictor/, /until all four have spoken/, /moves to the next role/, /Forbidden: calculating or writing before all four roles/]) assert.match(en, re);
   });
 
   it("warm-up forbids teaching the new content", () => {

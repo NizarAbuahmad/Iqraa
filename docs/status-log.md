@@ -32,6 +32,19 @@ CLAUDE.md asks for text on a primary fill; `cornerTheme.test.ts` pins it.
 chip carries its drawing, RTL order right, the dark-mode button label is navy and legible, no page errors.
 **Not verified:** the chat chips in a browser (the chat is off).
 
+## Library: a re-runnable staff worklist CSV — 2026-12-08
+
+**What:** `pnpm --filter @workspace/mobile run library:worklist -- out.csv` writes every lesson that has no frozen
+practice sheet as a CSV staff can tick off (Priority, Grade, Subject, Unit, Lesson, Lesson ID, Done, Notes; UTF-8 with
+BOM for Excel). Priority 1 is grade 10 maths + chemistry, then the rest of grade 10, grade 9, the rest. Logic is the
+pure `services/libraryWorklist.ts` (4 tests in `libraryWorklist.test.ts`); `scripts/library-worklist.ts` only reads the KB.
+
+**Verified:** the script's output is byte-identical to the CSV handed to staff by hand on 2026-12-08 (2,906 lessons,
+26 at priority 1).
+
+**Not verified / limits:** it cannot see staff uploads (production database), so a lesson staff already filled still
+appears; `/admin/library` is the source of truth for "still empty". Tooling only: no app change, so no «ما الجديد».
+
 ## Iqrra design handoff, steps 1+2: Plex typeface, body 16/18, pill `Button`, hairline cards — 2026-12-08
 
 **What:** the first change of the handoff a user can see (spec `docs/superpowers/specs/2026-12-08-iqrra-font-and-shape-design.md`).
@@ -179,6 +192,16 @@ in the console (Project settings → Integrations → Google Analytics), by hand
 
 **Consequence:** once this merges, `main`'s runtime version is `1.7.0`, so phones still on a 1.6.0 binary get no
 OTA from `main` until they update to a 1.7.0 build.
+
+## Tenth activity format: reciprocal teaching «التدريس التبادلي» (2026-12-08)
+
+**What:** `reciprocal` joins the activity picker (appended; positions are persisted). Groups of four, each student a role with one question on the board: the summariser (what does the question ask, in my words?), the questioner (what do we know and what do we want?), the clarifier (which word or step might a teammate not see?), the predictor (what is the first step and roughly what will the answer be?). The roles speak in order and **nobody calculates or writes until all four have spoken**; then the group solves and writes one agreed solution and the predictor compares the expectation with the answer; for the second card each student moves to the next role. A step asks which role helped and what it said, and the teacher fixes the answer last. It trains reading a question before calculating. It is not the numbered heads (nobody is drawn: all four speak every round), not the fishbowl (no observers) and not think-pair-share (talk before writing). Grades 1–3 get «أرى وأسأل وأتوقّع»: three children, an eye, a question mark and an arrow card, then the cards are passed; nothing written.
+
+**Where (all the places a format lives):** `ACTIVITY_BLUEPRINT_IDS` and the blueprint (`activityBlueprints.ts`), Grades 1–3 (`activityFirstGrade.ts`), live rules AR/EN plus label (`prompts.ts`), early-grade line (`firstGrade.ts`), `ACTIVITY_TYPE_IDS` and its label key, the `activityType` union, i18n, and a «ما الجديد» entry (`reciprocal-activity`, dated 2026-12-08: **re-date it to the merge day**).
+
+**Verified:** typecheck; the full mobile suite and the full API suite after `pnpm build`; new tests pin the four roles, the no-calculation-before-all-four rule, the prediction check, the rotation and the forbidden tail, and that every format still differs from every other.
+
+**Not verified:** a live-model run of the new clause (`AI_LIVE_MODE`), the answer keys printed for the two cards against the bank (read from `teachCards`), and a look at the screen in a browser.
 
 ## Ninth activity format: numbered heads together «الرؤوس المرقمة» (2026-12-06)
 
