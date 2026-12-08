@@ -311,6 +311,63 @@ describe('chartFigureDraft', () => {
   });
 });
 
+describe('what the options give away', () => {
+  const many = (family: ChartFamily, grade: number, n = 3000) =>
+    Array.from({ length: n }, (_, i) => chartFigureDraft(seeded(i * 31 + 1), TIERS[i % 3]!, family, { grade }));
+  const hasDecimal = (s: string) => s.includes('.');
+  const digits = (s: string) => s.replace('.', '').length;
+
+  it('the key never stands alone in its shape: every option of a numeric question is a decimal, or none is (a median ending in .5 among whole numbers is no key)', () => {
+    // Formulated so it cannot be gamed from either side: all four options share the key's decimal-ness, so neither
+    // "the only option with a point" nor "the only whole one" picks the key out.
+    let decimalKeys = 0;
+    let wholeKeys = 0;
+    for (const family of CHART_FAMILIES) {
+      for (const grade of GRADES[family]) {
+        for (const d of many(family, grade)) {
+          if (!/^[\d.]+$/.test(d.answer)) continue;
+          for (const w of d.wrongs) assert.equal(hasDecimal(w), hasDecimal(d.answer), `${family}: ${d.answer} among ${d.wrongs}`);
+          if (hasDecimal(d.answer)) decimalKeys++; else wholeKeys++;
+        }
+      }
+    }
+    assert.ok(decimalKeys > 200 && wholeKeys > 10000, `${decimalKeys} decimal keys, ${wholeKeys} whole`);
+  });
+
+  it('a median ending in .5 has three wrong options that end in .5 too; a whole median has whole ones', () => {
+    let half = 0;
+    for (const d of many('stem_median', 7)) {
+      const key = Number(d.answer);
+      if (Number.isInteger(key)) { assert.ok(d.wrongs.every(w => Number.isInteger(Number(w)) && !w.includes('.')), `${d.answer}: ${d.wrongs}`); continue; }
+      half++;
+      assert.match(d.answer, /^\d+\.5$/);
+      for (const w of d.wrongs) assert.match(w, /^\d+\.5$/, `${d.answer}: ${d.wrongs}`);
+    }
+    assert.ok(half > 200);
+  });
+
+  it('the key is rarely the only option of its length, and not more often than chance in any family', () => {
+    for (const family of CHART_FAMILIES) {
+      for (const grade of GRADES[family]) {
+        const ds = many(family, grade).filter(d => /^[\d.]+$/.test(d.answer));
+        const odd = ds.filter(d => [d.answer, ...d.wrongs].filter(o => digits(o) === digits(d.answer)).length === 1).length;
+        assert.ok(odd <= ds.length * 0.05, `${family}/${grade}: ${odd} of ${ds.length}`);
+      }
+    }
+  });
+
+  it('the number a stem states (the axis value, the stem) is never the key', () => {
+    for (const family of ['dot_count', 'stem_count'] as const) {
+      for (const d of many(family, GRADES[family][0]!, 3000)) {
+        const stated = digitRuns(d.ar);
+        assert.equal(stated.length, 1);
+        assert.notEqual(String(stated[0]), d.answer, `${family}: ${d.ar} -> ${d.answer}`);
+        assert.notEqual(String(digitRuns(d.en)[0]), d.answer);
+      }
+    }
+  });
+});
+
 describe('the hooks', () => {
   const ALL = [...EARLY_TOPICS, ...STATS_TOPICS];
   const make = (id: string, grade: number, diff: (typeof TIERS)[number], seed: number, figures: boolean) => {

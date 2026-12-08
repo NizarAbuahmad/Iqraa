@@ -306,15 +306,17 @@ function dotDraft(rng: Rng, diff: D, family: ChartFamily): Draft {
   const maxC = diff === 'easy' ? 4 : diff === 'medium' ? 5 : 6;
   let counts: number[];
   const tallest = () => Math.max(...counts);
+  // `dot_count` states an axis value and keys a count: a stack whose count is its own value would state the key
+  const askable = () => family !== 'dot_count' || counts.some((c, i) => c > 0 && c !== from + i);
   do counts = Array.from({ length: to - from + 1 }, () => int(rng, 0, maxC));
-  while (counts.filter(c => c > 0).length < 3 || counts.filter(c => c === tallest()).length > 1 || sum(counts) < 6 || sum(counts) > 40);
+  while (counts.filter(c => c > 0).length < 3 || counts.filter(c => c === tallest()).length > 1 || sum(counts) < 6 || sum(counts) > 40 || !askable());
   const visual: ChartFigure = { kind: 'chart', mode: 'dot', from, to, counts };
   const intro = { ar: `يبين التمثيل بالنقاط المجاور ${d.ar}، ولكل طالب نقطة.`, en: `The dot plot shows ${d.en}, with a dot for each pupil.` };
   const total = sum(counts);
   switch (family) {
     case 'dot_count': {
       // a value with dots over it; the value is where to look (an axis value), never what is read
-      const at = pick(rng, counts.map((c, i) => (c > 0 ? i : -1)).filter(i => i >= 0));
+      const at = pick(rng, counts.map((c, i) => (c > 0 && c !== from + i ? i : -1)).filter(i => i >= 0));
       const key = counts[at]!;
       const value = from + at;
       return {
@@ -363,7 +365,7 @@ const STEM_INTRO = {
 };
 
 /** Rows of consecutive stems, every one with a leaf, as many leaves in all as the tier asks (no row holds more than ten). */
-function stemRows(rng: Rng, diff: D, ok: (xs: number[]) => boolean): Array<{ stem: number; leaves: number[] }> {
+function stemRows(rng: Rng, diff: D, ok: (xs: number[], rows: Array<{ stem: number; leaves: number[] }>) => boolean): Array<{ stem: number; leaves: number[] }> {
   const R = diff === 'easy' ? 3 : diff === 'medium' ? 4 : 5;
   const n = diff === 'easy' ? int(rng, 9, 11) : diff === 'medium' ? int(rng, 11, 13) : int(rng, 13, 16);
   for (;;) {
@@ -372,7 +374,7 @@ function stemRows(rng: Rng, diff: D, ok: (xs: number[]) => boolean): Array<{ ste
     for (let k = R; k < n; k++) sizes[int(rng, 0, R - 1)]!++;
     if (sizes.some(z => z > 10)) continue;
     const rows = sizes.map((z, i) => ({ stem: s0 + i, leaves: Array.from({ length: z }, () => int(rng, 0, 9)).sort((a, b) => a - b) }));
-    if (ok(rows.flatMap(r => r.leaves.map(l => 10 * r.stem + l)))) return rows;
+    if (ok(rows.flatMap(r => r.leaves.map(l => 10 * r.stem + l)), rows)) return rows;
   }
 }
 const freqOf = (xs: number[]) => { const m = new Map<number, number>(); for (const x of xs) m.set(x, (m.get(x) ?? 0) + 1); return m; };
@@ -386,7 +388,8 @@ const uniqueMode = (xs: number[]): number | null => {
 const medianOf = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); const m = s.length >> 1; return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2; };
 
 function stemDraft(rng: Rng, diff: D, family: ChartFamily): Draft {
-  const rows = stemRows(rng, diff, xs => family !== 'stem_mode' || uniqueMode(xs) !== null);
+  // `stem_count` states a stem and keys a leaf count: some row must have a count other than its own stem
+  const rows = stemRows(rng, diff, (xs, rs) => (family !== 'stem_mode' || uniqueMode(xs) !== null) && (family !== 'stem_count' || rs.some(r => r.leaves.length !== r.stem)));
   const visual: ChartFigure = { kind: 'chart', mode: 'stem-leaf', rows };
   const xs = rows.flatMap(r => r.leaves.map(l => 10 * r.stem + l));
   const sorted = [...xs].sort((a, b) => a - b);
@@ -394,7 +397,7 @@ function stemDraft(rng: Rng, diff: D, family: ChartFamily): Draft {
   const eq = eqOf(family, rows.map(r => `${r.stem}:${r.leaves.join('')}`).join(' '));
   switch (family) {
     case 'stem_count': {
-      const row = pick(rng, rows);
+      const row = pick(rng, rows.filter(r => r.leaves.length !== r.stem));
       const key = row.leaves.length;
       return {
         eq,
@@ -449,12 +452,18 @@ function stemDraft(rng: Rng, diff: D, family: ChartFamily): Draft {
     default: { // stem_median
       const md = medianOf(xs);
       const mid = n >> 1;
-      const around = [sorted[mid - 1]!, sorted[mid]!, sorted[mid + 1]!, sorted[n - 1]!, sorted[0]!];
+      // Every option has the key's shape: a median that ends in .5 is only ever among options that end in .5, and a whole
+      // median among whole ones, so no option is the only one with a point.
+      const half = !Number.isInteger(md);
+      const around = half
+        // the half-marks around the middle: the middle of the neighbouring pairs, and a mark or two off
+        ? [(sorted[mid - 2]! + sorted[mid - 1]!) / 2, (sorted[mid]! + sorted[mid + 1]!) / 2, md + 1, md - 1, md + 2, md - 2].filter(v => !Number.isInteger(v))
+        // the neighbours of the middle mark and the ends
+        : [sorted[mid - 1]!, sorted[mid]!, sorted[mid + 1]!, sorted[n - 1]!, sorted[0]!].filter(Number.isInteger);
       return {
         eq,
         answer: n1(md),
-        // slips: the neighbours of the middle mark, the ends, half a mark off
-        wrongs: wrongsFrom(n1(md), [...around.map(n1), n1(md + 0.5), n1(md - 0.5)], k => n1(md + k)),
+        wrongs: wrongsFrom(n1(md), around.map(n1), k => n1(md + k)),
         ar: `${STEM_INTRO.ar} ما وسيط هذه العلامات؟`,
         en: `${STEM_INTRO.en} What is the median of these marks?`,
         visual,
