@@ -54,6 +54,12 @@ export interface WorksheetInput {
       points: number;
       figure?: { uri: string; caption: string };
       format?: WorksheetFormatInput;
+      /**
+       * Set only by the quiz adapter (`fromQuiz.ts`): this question must reach the
+       * teacher whatever its key looks like. A worksheet from the phone never
+       * carries it — `parseWorksheetRequest` rebuilds every field.
+       */
+      teacherMarked?: true;
     }[];
   }[];
   answerKey: { num: number; answer: string; solution?: string[] }[];
@@ -254,6 +260,15 @@ export function convertWorksheet(ws: WorksheetInput, lang: "ar" | "en" = "ar", o
     const marks = q.points > 0 ? q.points : 1;
     const figure = studentFigure(q as unknown as Record<string, unknown>);
     const withFigure = (body: Record<string, unknown>) => (figure ? { ...body, figure } : body);
+    const modelAnswer = [answer, ...(entry.solution ?? [])].join("\n");
+    if (sheet.teacherMarked) {
+      return {
+        type: "short_answer",
+        body: withFigure({ prompt: q.text }),
+        expectedAnswer: { modelAnswer, keyConcepts: [answer] },
+        marks,
+      };
+    }
 
     const built = fromFormat(sheet.format, answer, entry, lang);
     if (built) return { ...built, body: withFigure(built.body), marks };
@@ -293,7 +308,7 @@ export function convertWorksheet(ws: WorksheetInput, lang: "ar" | "en" = "ar", o
     return {
       type: "short_answer",
       body: withFigure({ prompt: q.text }),
-      expectedAnswer: { modelAnswer: [answer, ...(entry.solution ?? [])].join("\n"), keyConcepts: [answer] },
+      expectedAnswer: { modelAnswer, keyConcepts: [answer] },
       marks,
     };
   });

@@ -36,6 +36,14 @@ describe("parseWorksheetRequest", () => {
     assert.equal(r.value.language, "ar");
   });
 
+  it("never carries a client's teacherMarked flag into a worksheet", () => {
+    const body = valid();
+    (body.worksheet.sections[0]!.questions[0] as Record<string, unknown>)["teacherMarked"] = true;
+    const r = parseWorksheetRequest(body);
+    assert.ok(r.ok, JSON.stringify(r));
+    assert.equal("teacherMarked" in r.value.worksheet.sections[0]!.questions[0]!, false);
+  });
+
   for (const [name, mutate] of [
     ["no worksheet", (b: any) => { delete b.worksheet; }],
     ["no sections", (b: any) => { b.worksheet.sections = []; }],

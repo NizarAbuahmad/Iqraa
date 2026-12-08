@@ -146,6 +146,30 @@ describe("convertWorksheet", () => {
     const foreign = only(one({ text: "س", points: 1, figure: { uri: "https://x.example/a.png", caption: "c" } }, "3"));
     assert.equal(foreign.body["figure"], undefined);
   });
+
+  it("teacherMarked forces a short answer even when the key is a plain number", () => {
+    const q = only(one({ text: "س + 3 = ____", points: 1, teacherMarked: true }, "5"));
+    assert.equal(q.type, "short_answer");
+    assert.equal(q.body["prompt"], "س + 3 = ____");
+    assert.deepEqual(q.expectedAnswer, { modelAnswer: "5", keyConcepts: ["5"] });
+  });
+
+  it("without teacherMarked the same numeric question is still auto-marked", () => {
+    const q = only(one({ text: "احسب ٢ + ٣", points: 1 }, "5"));
+    assert.equal(q.type, "fill_blank");
+  });
+
+  it("teacherMarked in Grade 1 becomes a practical task", () => {
+    const r = convertWorksheet(
+      { sections: [{ questions: [{ text: "٢ + ٣ = ____", points: 1, teacherMarked: true }] }], answerKey: [{ num: 1, answer: "5" }] },
+      "ar",
+      { firstGrade: true },
+    );
+    assert.ok(r.ok);
+    assert.equal(r.questions[0]!.type, "practical_task");
+    assert.equal(r.teacherMarked, 1);
+    assert.equal(r.autoMarked, 0);
+  });
 });
 
 describe("formats", () => {
