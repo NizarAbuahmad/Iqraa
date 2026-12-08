@@ -120,12 +120,15 @@ export function shapeFigureDraft(rng: Rng, diff: D, family: ShapeFamily, opts: S
       };
     }
     case 'triangle_height': {
-      const [b, h] = baseHeight(rng, diff);
+      const [b0, h] = baseHeight(rng, diff);
+      // The answer is the height: a base of the same length would print it. +2 keeps the product even and the ratio inside 6:1.
+      const b = b0 === h ? b0 + 2 : b0;
       const a = (b * h) / 2;
       return {
         eq: `shape tri height ${b}, ${h}`,
         answer: String(h),
-        wrongs: pos(h, [a / b, 2 * a - b, a - b, (a * 2) / b + 1]),
+        // Slips: the area itself (no ×2, no ÷base), twice it, half of it, and a height one off.
+        wrongs: pos(h, [a, 2 * a, a / 2, h + 1, h - 1]),
         ar: `مساحة المثلث في الشكل ${a} سم². ما قيمة س؟`,
         en: `The area of the triangle in the figure is ${a} cm². What is x?`,
         visual: { kind: 'shape', shape: 'triangle', unit: 'cm', base: given(b), height: unknown(h), foot: int(rng, 20, 80) },

@@ -213,6 +213,23 @@ describe('shapeFigureDraft', () => {
     assert.ok(feet.size > 20);
   });
 
+  it('a triangle_height answer is not on the page: it equals no printed given, and neither does the stem’s area', () => {
+    const many = Array.from({ length: 3000 }, (_, i) => shapeFigureDraft(seeded(i * 6151 + 1), TIERS[i % 3]!, 'triangle_height'));
+    for (const d of many) {
+      const f = fig(d);
+      assert.equal(f.shape, 'triangle');
+      if (f.shape !== 'triangle') continue;
+      assert.notEqual(f.base.value, f.height.value, d.en);
+      const printed = [given(f.base), given(f.height)].filter(v => v !== null);
+      assert.ok(!printed.includes(Number(d.answer)), `answer ${d.answer} is printed: ${d.en}`);
+      assert.ok(!printed.includes(stemNumbers(d.ar)[0]!), `the area is printed: ${d.ar}`);
+      assert.equal(shapeLeaksAnswer(f, d.answer), false);
+      assert.ok(f.base.value <= 100 && Math.max(f.base.value, f.height.value) / Math.min(f.base.value, f.height.value) <= 6);
+      assert.equal(d.wrongs.length, 3);
+      assert.ok(!d.wrongs.includes(d.answer));
+    }
+  });
+
   it('eq is one string per parameter set: the same eq is the same figure, and different figures differ', () => {
     for (const f of SHAPE_FAMILIES) {
       const byEq = new Map<string, string>();
