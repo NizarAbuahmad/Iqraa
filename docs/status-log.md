@@ -19,6 +19,20 @@ Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 **Verified.** Mobile suite and `pnpm run typecheck`; Chromium in Arabic (RTL toolbar, selection bar, dialog, a graph of «ق(س) = س^2 - ٤» with its labels, band-select, phone width).
 
 **Not verified.** Real-phone touch. Dark mode. The PDF's forced-LTR run was checked by test, not by printing. A text typed by hand in Arabic-Indic digits with a sign now also shows left to right; that is the intended reading but it is a change.
+
+## Library: a re-runnable staff worklist CSV — 2026-12-08
+
+**What:** `pnpm --filter @workspace/mobile run library:worklist -- out.csv` writes every lesson that has no frozen
+practice sheet as a CSV staff can tick off (Priority, Grade, Subject, Unit, Lesson, Lesson ID, Done, Notes; UTF-8 with
+BOM for Excel). Priority 1 is grade 10 maths + chemistry, then the rest of grade 10, grade 9, the rest. Logic is the
+pure `services/libraryWorklist.ts` (4 tests in `libraryWorklist.test.ts`); `scripts/library-worklist.ts` only reads the KB.
+
+**Verified:** the script's output is byte-identical to the CSV handed to staff by hand on 2026-12-08 (2,906 lessons,
+26 at priority 1).
+
+**Not verified / limits:** it cannot see staff uploads (production database), so a lesson staff already filled still
+appears; `/admin/library` is the source of truth for "still empty". Tooling only: no app change, so no «ما الجديد».
+
 ## Iqrra design handoff, steps 1+2: Plex typeface, body 16/18, pill `Button`, hairline cards — 2026-12-08
 
 **What:** the first change of the handoff a user can see (spec `docs/superpowers/specs/2026-12-08-iqrra-font-and-shape-design.md`).
