@@ -132,6 +132,16 @@ own answers) is unmeasured; the screen was not opened in a browser. The workshee
 unchanged — B touched the lesson plan only. (Option C, the readiness check, is the entry above.) 733 of 848 units still have no `prior_knowledge` in their JSON (their books do not
 print the box, or the extraction left it empty), so the option stays unavailable for them.
 
+## Whiteboard: Arabic graphing, Arabic labels, 44pt toolbar (2026-12-08)
+
+**What changed.** (1) «رسم دالة» accepts «ق(س) = …», «ك(س) = …», «هـ(س) = …» and «د(س) = …» as the left side (`EXPLICIT_LHS` in `mathGraph.ts`, shared with the Math Corner grapher); anything else, «ب(س)» or «ق(ص)», is still refused. (2) With the app in Arabic the key-point labels use Arabic-Indic digits, `٫` and `،` (`pointLabel`, `graphStrokes(…, { lang })`), matching the axes beside them. (3) Every button on the board's bar is a 44pt target (colour dots, widths, tools, undo, solution, save, export, share, close): no `hitSlop` is left in `BoardToolbar.tsx`; groups no longer add their own gap.
+
+**Two bugs found on the way, both fixed.** `textIsRtl` counted the Arabic-Indic digits and the Arabic comma as Arabic letters, so a text of only «(-٢، ٠)» was filed as right-to-left (hung from its right edge, laid out backwards); it now needs a letter. And react-native-web's `dir="auto"` lays a left-to-right line of Arabic-Indic digits out backwards even then, so `TextLayer` and the PDF export (`textsSVG`) force such a line left to right (`ltrNumberLine` in `mathCalc.ts`; a line without Arabic-Indic digits or the Arabic comma is untouched).
+
+**Verified.** Mobile suite and `pnpm run typecheck`; Chromium in Arabic (RTL toolbar, selection bar, dialog, a graph of «ق(س) = س^2 - ٤» with its labels, band-select, phone width).
+
+**Not verified.** Real-phone touch. Dark mode. The PDF's forced-LTR run was checked by test, not by printing. A text typed by hand in Arabic-Indic digits with a sign now also shows left to right; that is the intended reading but it is a change.
+
 ## Library: a re-runnable staff worklist CSV — 2026-12-08
 
 **What:** `pnpm --filter @workspace/mobile run library:worklist -- out.csv` writes every lesson that has no frozen

@@ -56,6 +56,14 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     route: '/ai-tools/lesson-plan',
   },
   {
+    id: 'whiteboard-arabic-graph',
+    date: '2026-12-08',
+    roles: ['teacher'],
+    titleKey: 'whatsNewBoardArabicTitle',
+    bodyKey: 'whatsNewBoardArabicBody',
+    route: '/ai-tools/whiteboard',
+  },
+  {
     id: 'reciprocal-activity',
     date: '2026-12-08',
     roles: ['teacher'],
