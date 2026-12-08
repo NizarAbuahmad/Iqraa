@@ -28,7 +28,7 @@ import {
   randomTally, randomLine as randomLineChart, randomDbar, randomPie, randomHist, randomBox,
   randomBar, randomPicto, randomDot, randomStem,
 } from '../../../../lib/figure/src/__tests__/chartGen.ts';
-import { randomLine } from '../../../../lib/figure/src/__tests__/lineGen.ts';
+import { randomLine as randomNumberLine } from '../../../../lib/figure/src/__tests__/lineGen.ts';
 import { randomCounters } from '../../../../lib/figure/src/__tests__/countersGen.ts';
 import { rng, randomShape } from '../../../../lib/figure/src/__tests__/shapeGen.ts';
 import { studentVisual } from '../../../api-server/src/modules/assessment/questionVisual.ts';
@@ -91,21 +91,27 @@ function printedScale(raw: Raw): number[] {
   }
 }
 /**
- * A bar-like scale may be THINNED when a small plot cannot keep its numbers apart (the widest double bar graph, with its legend and
- * four names, prints every second one): then it keeps the top gridline and every `e`-th one counting down from nothing, never the
- * zero line dropped. The only thinnings a scale may have are those, so a number printed twice, or one off the scale, still fails.
- * A box plot's axis is never thinned: a number at EVERY tick.
+ * A bar-like scale is THINNED when a small plot cannot keep its numbers apart (the widest double bar graph, with its legend and four
+ * names, prints every second one). The thinning is decided by the drawing's own geometry, so it is read from the printed svg and
+ * restated here: a gridline sits `H / I` apart (the baseline and the topmost dashed gridline are in the svg), a number is 1.15 times
+ * its font size plus 2 tall, and every `every`-th gridline counting down from nothing is labelled, with the top one always
+ * (`scaleFrame`). The scale must be EXACTLY what that gives for this fixture, not any thinning: a number printed twice, one off the
+ * scale, or a scale thinned when its gridlines are far enough apart all fail. A box plot's axis is never thinned: a number at EVERY tick.
  */
-function thinnings(raw: Raw): number[][] {
+function expectedScale(raw: Raw, svg: string): number[] {
   const scale = printedScale(raw);
-  if (raw.mode === 'box' || scale.length === 0) return [scale];
+  if (raw.mode === 'box' || scale.length === 0) return scale;
   const I = scale.length - 1;
-  const out: number[][] = [scale];
-  for (let e = 2; e <= I; e++) out.push(scale.filter((_, k) => k === I || (k % e === 0 && I - k >= e)));
-  return out;
+  const grid = [...svg.matchAll(/<line [^>]*y1="([0-9.-]+)"[^>]*stroke-dasharray/g)].map(m => Number(m[1]));
+  assert.equal(grid.length, I, `the svg has one dashed gridline per interval (${I})`);
+  const baseline = Number(/<line [^>]*y1="([0-9.-]+)"/.exec(svg)![1]);
+  const size = Number(/<text [^>]*font-size="([0-9.]+)"[^>]*text-anchor="end"/.exec(svg)?.[1] ?? 14);
+  const gap = (baseline - Math.min(...grid)) / I;
+  const every = Math.max(1, Math.ceil((1.15 * size + 2) / gap));
+  return every === 1 ? scale : scale.filter((_, k) => k === I || (k % every === 0 && I - k >= every && (k > 0 || I >= every)));
 }
-/** The printed numbers as a sorted list of strings, with the shares / bounds taken out; what is left must be one of the thinnings. */
-function assertNumbersPrinted(raw: Raw, all: string, where: string): void {
+/** The printed numbers as a sorted list of strings, with the shares / bounds taken out; what is left must be this chart's exact scale. */
+function assertNumbersPrinted(raw: Raw, all: string, svg: string, where: string): void {
   const rest = latinNumbersIn(all);
   for (const o of printedOther(raw).map(String)) {
     const at = rest.indexOf(o);
@@ -113,12 +119,17 @@ function assertNumbersPrinted(raw: Raw, all: string, where: string): void {
     rest.splice(at, 1);
   }
   const key = rest.sort().join(' ');
-  assert.ok(thinnings(raw).some(t => sortedNums(t).join(' ') === key), `${where}: the scale is not a scale of this chart (printed «${key}», scale ${printedScale(raw).join(' ')}): ${all}`);
+  const want = expectedScale(raw, svg);
+  assert.equal(key, sortedNums(want).join(' '), `${where}: the scale is not exactly this chart's (scale ${printedScale(raw).join(' ')}, expected ${want.join(' ')}): ${all}`);
 }
-/** The numbers its ALT text may state: a step, the histogram's span and step, the box axis's tick; never a datum. */
+/**
+ * The numbers its ALT text may state: a step, the histogram's span and step, the box axis's tick, a pie's printed total (a given,
+ * the drawing prints it as a caption); never a datum, a share or the unknown. The single switch for every alt assertion below.
+ */
 function altNumbers(raw: Raw): number[] {
   switch (raw.mode) {
-    case 'tally': case 'pie': return [];
+    case 'tally': return [];
+    case 'pie': return raw.total ? [raw.total] : [];
     case 'line': case 'double-bar': return [raw.step];
     case 'histogram': return [raw.from, raw.from + raw.counts.length * raw.width - 1, raw.step];
     case 'box': return [raw.tick];
@@ -167,7 +178,7 @@ const quiz = (visual: Figure | undefined, isAr = true): QuizOutput => ({
 }) as unknown as QuizOutput;
 
 const count = (hay: string, needle: string) => hay.split(needle).length - 1;
-const BIDI = /[‎‏‪-‮⁦-⁩]/g;
+const BIDI = /[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 /** Every svg in `html`, whole. */
 const drawings = (html: string): string[] => [...html.matchAll(/<div class="q-visual">\s*<svg[\s\S]*?<\/svg>/g)].map(m => m[0]);
@@ -181,6 +192,11 @@ const toArabicDigits = (n: number | string) => String(n).replace(/[0-9]/g, d => 
 const toLatin = (s: string) => s.replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660));
 const latinNumbersIn = (s: string): string[] => numbersIn(s).map(toLatin);
 const sortedNums = (xs: number[]): string[] => xs.map(String).sort();
+/** A drawing's alt text and its aria-label are in the paper's digits: Arabic-Indic in Arabic, Latin in English, never both. */
+function assertDigitScript(text: string, isAr: boolean, where: string): void {
+  if (isAr) assert.ok(!/[0-9]/.test(text), `${where}: a Latin digit in the Arabic alt text: ${text}`);
+  else assert.ok(!/[٠-٩]/.test(text), `${where}: an Arabic-Indic digit in the English alt text: ${text}`);
+}
 
 /** The checks on one chart's printed svg text, in one language. Shared by the fixtures and the seeded draws. */
 function assertPrints(raw: Raw, html: string, isAr: boolean, where: string): void {
@@ -193,7 +209,7 @@ function assertPrints(raw: Raw, html: string, isAr: boolean, where: string): voi
   if (isAr) assert.ok(!/[0-9]/.test(all), `${where}: no Latin digit in the Arabic svg text: ${all}`);
   else assert.ok(!/[٠-٩]/.test(all), `${where}: no Arabic-Indic digit in the English svg text: ${all}`);
   // EXACTLY the scale / axis / class labels / shares: any other number (a value on a point or bar, a mark, an unknown's value) fails.
-  assertNumbersPrinted(raw, all, where);
+  assertNumbersPrinted(raw, all, drawings(html)[0]!, where);
   for (const nm of namesOf(raw)) assert.ok(texts.some(t => t.includes(nm)), `${where}: the name «${nm}» appears: ${all}`);
 
   switch (raw.mode) {
@@ -204,6 +220,8 @@ function assertPrints(raw: Raw, html: string, isAr: boolean, where: string): voi
       break;
     }
     case 'line': case 'double-bar': {
+      // Nothing is printed on a line graph but the scale and the names (a double bar graph adds its legend, below).
+      if (raw.mode === 'line') assert.deepEqual(texts.filter(t => !/^[0-9٠-٩]+$/.test(t) && !namesOf(raw).includes(t)), [], `${where}: a line graph prints nothing but the scale and the names`);
       // The scale: each gridline's number is its own node, and the topmost is above every plotted value.
       const scale = printedScale(raw);
       assert.ok(texts.includes(digitsOf(0)) && texts.includes(digitsOf(scale[scale.length - 1]!)), `${where}: the baseline and the top gridline are labelled: ${all}`);
@@ -236,16 +254,18 @@ function assertPrints(raw: Raw, html: string, isAr: boolean, where: string): voi
       // A «a–b» label under each class, one node each, written in order with the bounds left to right in both languages.
       const labels = classBounds(raw).map(([lo, hi]) => (lo === hi ? digitsOf(lo) : `${digitsOf(lo)}–${digitsOf(hi)}`));
       for (const l of labels) assert.equal(texts.filter(t => t === l).length, 1, `${where}: the class label ${l} is one node: ${all}`);
+      // And nothing but the scale and the class labels: no title, no caption, no count.
+      assert.deepEqual(texts.filter(t => !/^[0-9٠-٩]+$/.test(t) && !labels.includes(t)), [], `${where}: a histogram prints nothing but the scale and the class labels`);
       if (raw.width > 1) {
         // In Arabic the label is ONE text node inside a left-to-right override (U+202D … U+202C): isolating the digits would
         // lay «٣٠–٣٩» out as «٣٩–٣٠». An override is safe only because the run holds digits and the dash and no letter.
         for (const [lo, hi] of classBounds(raw)) {
-          const w = isAr ? `‭${toArabicDigits(lo)}–${toArabicDigits(hi)}‬` : `${lo}–${hi}`;
+          const w = isAr ? `\u202D${toArabicDigits(lo)}–${toArabicDigits(hi)}\u202C` : `${lo}–${hi}`;
           assert.equal(raws.filter(t => t === w).length, 1, `${where}: the class «${lo}–${hi}» is written as one node: ${JSON.stringify(raws)}`);
         }
         for (const t of raws.filter(t => t.includes('–'))) {
           assert.ok(!/[ء-ي]/.test(t), `${where}: no Arabic letter inside the override: ${t}`);
-          assert.equal(/‭/.test(t), isAr, `${where}: the override is for Arabic only`);
+          assert.equal(/\u202D/.test(t), isAr, `${where}: the override is for Arabic only`);
         }
       }
       break;
@@ -277,10 +297,12 @@ describe('every new chart fixture prints on a worksheet and a quiz', () => {
             assert.equal(count(html, 'class="q-visual"'), 1, `${kind}: one drawing, none added under the key`);
             assert.match(html, /<svg /);
             assert.deepEqual(ariaLabels(html), [esc(alt)], `${kind}: aria-label is the figure's alt text`);
+            assertDigitScript(ariaLabels(html)[0]!, isAr, `${label} ${kind} aria-label`);
             assertPrints(fx.raw, html, isAr, `${label} ${kind}`);
           }
           // The alt text states what the figure prints as a given (a step, a span, a tick), and nothing else numeric.
           assert.deepEqual(latinNumbersIn(alt).sort(), sortedNums(altNumbers(fx.raw)), `alt numbers: ${alt}`);
+          assertDigitScript(alt, isAr, `${label} alt`);
         });
       }
     }
@@ -297,7 +319,10 @@ describe('every new chart fixture prints on a worksheet and a quiz', () => {
           const html = questionVisualHTML(fig, isAr);
           assert.equal(drawings(html).length, 1, `seed ${seed} ${mode}`);
           assertPrints(raw, html, isAr, `seed ${seed} ${mode} ${isAr ? 'ar' : 'en'}`);
-          assert.deepEqual(latinNumbersIn(figureAltText(fig, isAr ? 'ar' : 'en')).sort(), sortedNums(altNumbers(raw)), `seed ${seed} ${mode}: alt numbers`);
+          const alt = figureAltText(fig, isAr ? 'ar' : 'en');
+          assert.deepEqual(latinNumbersIn(alt).sort(), sortedNums(altNumbers(raw)), `seed ${seed} ${mode}: alt numbers`);
+          assertDigitScript(alt, isAr, `seed ${seed} ${mode} ${isAr ? 'ar' : 'en'} alt`);
+          assertDigitScript(ariaLabels(html)[0]!, isAr, `seed ${seed} ${mode} ${isAr ? 'ar' : 'en'} aria-label`);
         }
       }
     }
@@ -333,7 +358,8 @@ describe('a histogram\'s class labels agree with the question\'s options written
         // And the drawing has no class label that is not an option.
         const classLabels = texts.filter(t => t.includes('–')).map(toLatin).sort();
         assert.deepEqual(classLabels, [...options].sort());
-        // On the printed paper the options are the same strings (the paper keeps an option's own digits), and the text export too.
+        // On the printed paper the options are the same strings (the paper keeps an option's own digits), each in a left-to-right
+        // isolate (an en-dash range reorders in a right-to-left page), and the text export too.
         const q = { text: isAr ? 'ما الفئة التي يمثلها أطول عمود؟' : 'Which class has the tallest bar?', options, points: 1, visual: fig };
         const ws = { title: 'w', instructions: '', sections: [{ title: 's', questions: [q] }], answerKey: [{ num: 1, answer: options[0] }] } as unknown as WorksheetOutput;
         const page = buildWorksheetHTML(ws, 'w', meta, isAr, [], true);
@@ -341,7 +367,7 @@ describe('a histogram\'s class labels agree with the question\'s options written
         const text = formatWorksheetText(ws, 'w', meta, isAr, true);
         for (const o of options) assert.ok(text.includes(o), `the exported option «${o}»`);
         // The override and the isolates never reach the exported text: the drawing is one alt line there.
-        assert.ok(!/[‪-‮⁦-⁩]/.test(text), 'no bidi control in the text export');
+        assert.ok(!/[\u202A-\u202E\u2066-\u2069]/.test(text), 'no bidi control in the text export');
       });
     }
   }
@@ -363,14 +389,17 @@ describe('the text export names a chart in words and never states a value, a sha
             const stemAt = lines.findIndex(l => l.includes(isAr ? STEM_AR : STEM_EN));
             const altAt = lines.findIndex(l => l.includes(alt));
             assert.equal(altAt, stemAt + 1, 'the alt line sits directly under the stem');
-            // Only a step, a span, a tick or nothing: never an item value, a share, a total, a count, a mark.
+            // Only a step, a span, a tick, a pie's printed total or nothing: never an item value, a share, a count, a mark.
             assert.deepEqual(latinNumbersIn(lines[altAt]!).sort(), sortedNums(altNumbers(fx.raw)), `the alt line states a datum: ${lines[altAt]}`);
             // Nothing else in the export prints the chart: the figure adds exactly its one line to the paper
-            // (so a pie's total and shares, and every other number the drawing carries, are not in the export).
+            // (so a pie's shares, and every other number the drawing carries, are not in the export).
             const bare = (out === ws ? formatWorksheetText(worksheet(undefined, isAr), 'ورقة', meta, isAr, answers) : formatQuizText(quiz(undefined, isAr), 'اختبار', meta, isAr, answers)).split('\n');
             assert.deepEqual(lines.filter((_, i) => i !== altAt), bare, 'the chart adds only its alt line');
-            assert.ok(!/[⁦-⁩‪-‮]/.test(out), 'no bidi control reaches the text export');
-            if (fx.raw.mode === 'pie') assert.ok(!/[%٪°]/.test(lines[altAt]!) && !/المجموع|Total:/.test(lines[altAt]!), 'no share and no total caption in the alt line');
+            assert.ok(!/[\u2066-\u2069\u202A-\u202E]/.test(out), 'no bidi control reaches the text export');
+            if (fx.raw.mode === 'pie') {
+              assert.ok(!/[%٪°]/.test(lines[altAt]!), 'no share sign in the alt line');
+              assert.equal(/المجموع|Total/.test(lines[altAt]!), Boolean(fx.raw.total), 'the alt line names the total exactly when the figure prints one');
+            }
           }
         }
       });
@@ -429,12 +458,17 @@ const BAD: { name: string; raw: unknown }[] = [
   { name: 'box: a tick of 3', raw: { ...BOX_MARKS, tick: 3 } },
   { name: 'scatter: not a mode of this slice', raw: { kind: 'chart', mode: 'scatter', items: [] } },
 ];
-/** The valid fixtures, hostilely re-built: an own `__proto__` (what `JSON.parse` makes of it) and a `-0`. */
+/** The valid fixtures, hostilely re-built: an own `__proto__` (what `JSON.parse` makes of it), an extra key, and a `-0` in every mode that has a number to put it in. */
 const HOSTILE: { name: string; raw: unknown }[] = FIXTURES.flatMap(fx => [
   { name: `${fx.raw.mode}: an own __proto__`, raw: JSON.parse(JSON.stringify(fx.raw).replace(/^\{/, '{"__proto__":{"x":1},')) },
   { name: `${fx.raw.mode}: an extra key`, raw: { ...fx.raw, extra: 1 } },
 ]);
 HOSTILE.push({ name: 'line: a -0 value', raw: { ...LINE_TEMP, items: [{ name: 'أ', value: -0 }, { name: 'ب', value: 15 }, { name: 'ج', value: 5 }] } });
+HOSTILE.push({ name: 'double-bar: a -0 value', raw: { ...DBAR_SPORTS, items: [{ name: 'كرة', a: -0, b: 20 }, ...DBAR_SPORTS.items.slice(1)] } });
+HOSTILE.push({ name: 'pie: a -0 sector', raw: { ...PIE_TWO, items: [{ name: 'نعم', value: 100 }, { name: 'لا', value: -0 }] } });
+HOSTILE.push({ name: 'histogram: a -0 count', raw: { ...HIST_HEIGHTS, counts: [-0, 15, 30, 20, 10] } });
+HOSTILE.push({ name: 'histogram: a -0 start', raw: { ...HIST_HEIGHTS, from: -0 } });
+HOSTILE.push({ name: 'box: a -0 axis start', raw: { ...BOX_MARKS, from: -0 } });
 HOSTILE.push({ name: 'tally: a -0 count', raw: { ...TALLY_CARS, items: [{ name: 'حمراء', n: -0 }, { name: 'زرقاء', n: 3 }] } });
 
 describe('a corrupted chart of every new mode renders nothing and never throws', () => {
@@ -567,7 +601,7 @@ describe('the slide planner counts a new chart exactly like an angles drawing', 
         if (k === 'none') return undefined;
         if (k === 'angles') return ANGLES;
         const raw = k === 'shape' ? randomShape(r, pick(r, SHAPES), r.rnd() < 0.5)
-          : k === 'number-line' ? randomLine(seed * 101 + i)
+          : k === 'number-line' ? randomNumberLine(seed * 101 + i)
           : k === 'counters' ? randomCounters(seed * 101 + i)
           : CHARTS[(seed + i) % CHARTS.length]!(seed * 101 + i);
         const fig = resolveFigure(raw);
@@ -632,10 +666,26 @@ describe('no consumer special-cases a chart mode by name, and the on-screen char
         assert.ok(!new RegExp(`['"]${mode}['"]`).test(src), `${p.join('/')} names the mode «${mode}»`);
       }
       assert.ok(!/mode\s*[=!]==?\s*['"](pie|line|box|bar|dot)['"]/.test(src), `${p.join('/')} branches on a chart mode`);
+      assert.ok(!/\bcase\s+['"](pie|line|box|bar|dot|tally|double-bar|histogram|stem-leaf|picto)['"]\s*:/.test(src), `${p.join('/')} switches on a chart mode`);
     }
   });
   const src = at('components', 'ui', 'DrawingView.tsx');
-  const svgTag = /<Svg\b[^>]*>/.exec(src)?.[0] ?? '';
+  // The opening <Svg …> tag, read to its own closing `>`: braces and strings inside an attribute (an arrow's `=>`) do not end it.
+  const svgTag = (() => {
+    const start = src.indexOf('<Svg');
+    if (start < 0) return '';
+    let depth = 0;
+    let quote = '';
+    for (let i = start; i < src.length; i++) {
+      const c = src[i]!;
+      if (quote) { if (c === quote) quote = ''; continue; }
+      if (c === '"' || c === "'" || c === '`') quote = c;
+      else if (c === '{') depth++;
+      else if (c === '}') depth--;
+      else if (c === '>' && depth === 0 && src[i - 1] !== '=') return src.slice(start, i + 1);
+    }
+    return '';
+  })();
   it('the Svg of a chart takes direction: ltr, whatever its mode (the whole kind, once)', () => {
     assert.ok(svgTag, 'DrawingView draws an <Svg>');
     assert.match(svgTag, /style=\{[^}]*figure\.kind === 'chart'[^}]*direction: 'ltr'/);
