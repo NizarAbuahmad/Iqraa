@@ -513,6 +513,19 @@ describe('the pie, box plot and histogram families (Grades 6, 8 and 9)', () => {
     assert.ok(up > 20 && below > 20, `${up} up, ${below} below`);
   });
 
+  it('hist_tallest through the live gate: 1200 drafts, every key «lo–hi» agrees, none leaks, none drops its drawing (final review I1)', () => {
+    let failed = 0;
+    for (let i = 0; i < 1200; i++) {
+      const d = chartMoreDraft(seeded(i * 6151 + 3), TIERS[i % 3]!, 'hist_tallest', { grade: 9 });
+      const f = fig<Hist>(d);
+      if (!(figureAnswerAgrees(f, d.answer) && !figureLeaksAnswer(f, d.answer))) failed++;
+      // and the same key in Arabic-Indic digits, as a model might write it
+      const indic = d.answer.replace(/\d/g, x => '٠١٢٣٤٥٦٧٨٩'[Number(x)]!);
+      assert.equal(figureAnswerAgrees(f, indic), true, indic);
+    }
+    assert.equal(failed, 0);
+  });
+
   it('hist_total: the key is the sum of the bars, which the gate determines', () => {
     for (const { d } of of('hist_total')) {
       const f = fig<Hist>(d);
