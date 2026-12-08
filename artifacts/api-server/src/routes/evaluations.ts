@@ -129,6 +129,7 @@ import { groundingForObjectives } from "../lib/grounding.ts";
 import { claimGeneration, releaseBeforeResponding } from "../lib/generationClaim.ts";
 import { completeAi } from "../lib/aiComplete.ts";
 import { recommendationsFor } from "../modules/assessment/recommend";
+import { objectiveTitles } from "../lib/objectiveTitles.ts";
 import {
   buildScanPrompt,
   parseNameRead,
@@ -154,6 +155,7 @@ import {
   workedStepsSystemPrompt,
 } from "../modules/assessment/workedSteps.ts";
 import { correctAnswerText, instantFeedbackDecision, solutionsDecision } from "../modules/assessment/answerReview.ts";
+import { isReadinessPaper } from "../modules/assessment/readinessFilter.ts";
 import { announceResultsRelease } from "../lib/resultsReleaseNotify.ts";
 import { pushWithin } from "../lib/pushWithin.ts";
 import { applyInstantFeedback } from "../lib/instantFeedback.ts";
@@ -785,6 +787,13 @@ router.patch("/evaluations/:id", async (req: AuthenticatedRequest, res) => {
       res.status(400).json({ error: "classGroupId, examDate or examTime is required" });
       return;
     }
+    // A readiness check is the teacher's alone (readinessFilter.ts): a date
+    // would be announced to families and shown on colleagues' calendars.
+    // Clearing one is still allowed.
+    if (isReadinessPaper(evaluation) && (req.body?.examDate != null || req.body?.examTime != null)) {
+      res.status(409).json({ error: "A readiness check has no exam date.", code: "readiness_no_exam_date" });
+      return;
+    }
 
     // The planned sitting (examDate/examTime) is independent of the class: either
     // may arrive alone. A message string thrown here is a 400, not a 500.
@@ -888,6 +897,16 @@ router.post("/evaluations/:id/generate", aiLimiter, async (req: AuthenticatedReq
       assessmentTypes: gradeTypes.length > 0 ? gradeTypes : [...FIRST_GRADE_DEFAULT_TYPES] as QuestionType[],
     };
 
+    // A readiness check (`routes/readiness.ts`) is on earlier grades' concepts, which
+    // are not curriculum objectives: there is nothing to generate from, and saying
+    // "no longer exist in the curriculum" would be wrong.
+    if ((stored.generationParams as Record<string, unknown> | null)?.["readiness"]) {
+      res.status(409).json({
+        error: "A readiness check's questions are edited by the teacher, not generated",
+        code: "readiness_not_generated",
+      });
+      return;
+    }
     const { found: objectives, missing } = resolveObjectiveIds(evaluation.objectiveIds);
     if (objectives.length === 0) {
       res.status(400).json({
@@ -2133,6 +2152,13 @@ router.post("/evaluations/:id/results-release", async (req: AuthenticatedRequest
       res.status(decision.status).json({ error: decision.error, code: decision.code });
       return;
     }
+    if (isReadinessPaper(evaluation) && decision.released) {
+      res.status(409).json({
+        error: "A readiness check's results are for the teacher only.",
+        code: "readiness_results_private",
+      });
+      return;
+    }
     // A release is announced at the moment it turns on. Conditional on the
     // old value so two presses racing each other cannot both see "off" and
     // announce twice; an un-release, or a release that was already on, falls
@@ -2182,6 +2208,13 @@ router.post("/evaluations/:id/instant-feedback", async (req: AuthenticatedReques
     const decision = instantFeedbackDecision(req.body);
     if (!decision.ok) {
       res.status(decision.status).json({ error: decision.error, code: decision.code });
+      return;
+    }
+    if (isReadinessPaper(evaluation) && decision.enabled) {
+      res.status(409).json({
+        error: "A readiness check's results are for the teacher only.",
+        code: "readiness_results_private",
+      });
       return;
     }
     if (evaluation.archivedAt) {
@@ -2750,16 +2783,9 @@ router.get("/evaluations/:id/insights", async (req: AuthenticatedRequest, res) =
     // report a partial denominator as a class percentage.
     const insights = aggregateClass(finishedAttempts(marked));
 
-    const { found } = resolveObjectiveIds(insights.objectiveScores.map(o => o.objectiveId));
-    const byId = new Map(found.map(o => [o.id, o]));
-    const nextSteps = recommendationsFor(insights, id => {
-      const objective = byId.get(id);
-      if (!objective) return undefined;
-      return {
-        title: objective.description ?? "",
-        titleAr: objective.descriptionAr || objective.description || "",
-      };
-    });
+    // Curriculum objectives and a readiness check's `prior:` concepts alike.
+    const byId = objectiveTitles(insights.objectiveScores.map(o => o.objectiveId));
+    const nextSteps = recommendationsFor(insights, id => byId.get(id));
 
     // The free half of answer diagnosis: counts only, no model. `aiAvailable`
     // lets the screen offer the button only where pressing it can work.
@@ -2776,11 +2802,8 @@ router.get("/evaluations/:id/insights", async (req: AuthenticatedRequest, res) =
         ...insights,
         objectiveScores: insights.objectiveScores.map(o => ({
           ...o,
-          title: byId.get(o.objectiveId)?.description ?? "",
-          titleAr:
-            byId.get(o.objectiveId)?.descriptionAr ||
-            byId.get(o.objectiveId)?.description ||
-            "",
+          title: byId.get(o.objectiveId)?.title ?? "",
+          titleAr: byId.get(o.objectiveId)?.titleAr ?? "",
         })),
       },
       // Computed per request, not stored: `recommendations` is keyed by

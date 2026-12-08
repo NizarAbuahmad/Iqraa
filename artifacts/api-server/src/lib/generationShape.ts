@@ -127,7 +127,34 @@ export function assertUsableGeneration(
   if (missing.length > 0) throw new UnusableGenerationError(kind, missing);
   if (kind === "prompt-slides") assertUsableDeck(parsed);
   if (kind === "quiz") return normalizeQuiz(parsed, body?.questionTypes, quizWanted(body));
+  if (kind === "lesson-plan") return normalizePriorReview(parsed as Record<string, unknown>);
   return [];
+}
+
+/**
+ * `priorReview` is drawn and exported as one string (`plan.priorReview.trim()`
+ * in the app's exports would throw on anything else). Since the prompt asks for
+ * a routine per concept on its own lines (`PRIOR_REVIEW_SHAPE_AR`), a model may
+ * hand back a list of lines, or of objects, instead: join them into lines.
+ * Anything it cannot read as text is dropped — the section is optional and
+ * the screen hides it when empty. Mutates `plan`; returns what it changed.
+ */
+export function normalizePriorReview(plan: Record<string, unknown>): string[] {
+  const v = plan.priorReview;
+  if (v === undefined || v === null || typeof v === "string") return [];
+  const text = (x: unknown): string =>
+    typeof x === "string" ? x.trim()
+      : typeof x === "number" ? String(x)
+      : Array.isArray(x) ? x.map(text).filter(Boolean).join("\n")
+      : x && typeof x === "object" ? Object.values(x as Record<string, unknown>).map(text).filter(Boolean).join("\n")
+      : "";
+  const joined = text(v);
+  if (joined) {
+    plan.priorReview = joined;
+    return ["priorReview: joined a structured review into lines"];
+  }
+  delete plan.priorReview;
+  return ["priorReview: dropped an unreadable review"];
 }
 
 /**

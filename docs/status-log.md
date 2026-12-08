@@ -32,6 +32,128 @@ CLAUDE.md asks for text on a primary fill; `cornerTheme.test.ts` pins it.
 chip carries its drawing, RTL order right, the dark-mode button label is navy and legible, no page errors.
 **Not verified:** the chat chips in a browser (the chat is off).
 
+## Readiness check: ask the class before the lesson, and start the review with what they missed — 2026-12-04
+
+Option C of the prior-knowledge work (same PR as the entry below). On the lesson-plan screen, under
+«تضمين مراجعة للمعارف السابقة من المنهاج», a teacher taps «أرسل اختبار جاهزية للصف»: one auto-marked
+multiple-choice question per prior concept of the lesson's unit (the first five of its «تعلّمت سابقًا»), sent to a
+class they pick. When the class has handed it in, the next plan made with the review ticked starts with what most
+students missed and says so («أخطأ 14 من 22 طالبًا في هذا المفهوم في اختبار الجاهزية»); a concept 15% or fewer
+missed gets only a quick oral question.
+
+**How it is stored.** A readiness check is an ordinary evaluation (draft, then published by the app with the
+existing `POST /evaluations/:id/publish`, so share codes, expiry, audience and the `/take/CODE` flow are the exams'
+own) with `generationParams.readiness = { lessonId, unitId, concepts }`. Its questions are tagged with
+`prior:<unitKbId>:<index>` objective ids (`priorObjectiveId` in `lib/curriculum/src/priorKnowledge.ts`), **never**
+one of the lesson's own objectives: these concepts come from earlier grades, and the class insights would
+otherwise report «weak on objective X» before X was taught. `aggregateClass` ranks them like any objective; with
+one question per concept, `studentsBelowGap` is exactly "got it wrong". No schema change.
+
+**Routes** (`artifacts/api-server/src/routes/readiness.ts`, logic in `modules/assessment/readiness.ts`, mounted
+with a path-scoped teacher guard): `GET /readiness/concepts?lessonId=`, `POST /readiness/draft` (the model writes
+the questions; nothing stored; `live_mode_off`/quota/budget refusals like the scan routes, own 10/min limiter),
+`POST /readiness` (refuses another teacher's class, a concept from another unit, a repeated concept, a question
+without four different options and one key; own 20/min limiter), `GET /readiness/latest?lessonId=` (this
+teacher's newest non-archived paper for the lesson, a published one before a newer draft whose publish failed,
+with its class name; results from finished attempts only, most missed first). The paper stores each concept's
+text with its `prior:` id (`generationParams.readiness.concepts`), and results are named from those texts, so an
+edit to the book data cannot file old results under another concept. `POST /evaluations/:id/generate` refuses a
+readiness paper (409 `readiness_not_generated`) and the exam editor hides «إعادة التوليد» for one. A model item the parser
+cannot pin to exactly one of four different options is dropped from the draft, never repaired; the teacher
+writes that one. With live AI off the sheet says so and the teacher writes all of them in the same boxes.
+`evaluation_questions.source` says who wrote each: `ai`, `ai_edited` (the teacher changed it) or `teacher`.
+
+**Titles.** `prior:` ids used to reach the exam insights panel, the class mastery rollup and a student's
+recommendations with an empty title. `lib/objectiveTitles.ts` now titles curriculum objectives and prior concepts
+alike, in those three places. The student record and the support groups (`roster.ts`) still skip a `prior:` id,
+as they skip any id that is not a curriculum objective.
+
+**Into the plan, two paths.** The app reads `GET /readiness/latest` for the picked lesson and sends
+`priorReadiness: { studentCount, concepts: [{ text, missed, answered }] }` (filtered to this lesson's own concepts,
+`priorReadinessFor` in `services/readinessOrder.ts`) with `priorKnowledge` reordered missed-first. Live:
+`readinessClauseAr/_En` in `prompts.ts` lists the counts and the ordering rule; a request without usable results
+is byte for byte the prompt it was (tested), and `priorReadiness` is in `STRICT_ONLY_FIELDS`, so two classes'
+results never share a pooled plan and no existing key moves. Offline: `lpPriorReview` takes the same results and
+writes the count on each taught concept and «أتقنه معظم الصف» on the oral ones. The 15% threshold lives in both
+(`READINESS_WELL_KNOWN_SHARE`); `prompts.test.ts` reads the app's file and fails if they differ. The screen says
+under the option what state the check is in (results in, with the class and the date / sent, nothing marked
+yet / saved but not published). The sheet keeps the teacher's edits if it is closed and reopened for the same
+lesson, only closes from its buttons, caps every box at the server's 500 characters, and after a save whose
+publish failed retries the publish alone instead of storing a second paper. Counts agree with the noun (طالب
+واحد، طالبَين، 3–10 طلاب، 22 طالبًا، 100 طالب).
+«ما الجديد» entry `readiness-check` (teachers, `/ai-tools/lesson-plan`).
+
+**Verified:** typecheck; API build + 3,770 tests including the DB-backed ones against a local Postgres
+(`readiness.db.test.ts`: create, refuse, publish, a student hands it in through `/take/CODE`, `latest` names the
+concept missed, insights titled, stored concept texts, published-before-draft, the generate refusal); mobile
+9,811 after the review fixes (9,820 before them, in a run that counted differently); curriculum 947 + `verify`. In a browser (web build, local API,
+throwaway database, Arabic, phone width): the button and sheet render RTL; with live AI off the sheet offers
+blank boxes; five questions typed and sent; five students answered through the API (4 of 5 wrong on one
+concept); reopening the screen shows «سلّم اختبارَ الجاهزية 5 طلاب…», and the offline plan's review opens
+with that concept and «أخطأ 4 من 5 طلاب في هذا المفهوم في اختبار الجاهزية».
+
+**Not verified:** no live model call — neither the draft questions' quality nor how well the model follows the
+readiness clause is measured. Nothing but the teacher's review checks a drafted question's key (no verifier
+runs on these). Not checked on Android (the sheet's inputs sit in `KeyboardSafeView`, unobserved with a real
+keyboard), nor the sheet itself in dark mode, English or desktop width. Only the
+first five concepts of a unit are checked; the rest keep the book's order. A teacher with two sections sees one
+paper's results (the newest sent, named with its class), not each section's.
+
+**Re-checked in a browser after the fixes (web build, local API, throwaway database):** Arabic phone width,
+light — a stem typed, the sheet cancelled and reopened keeps it, a tap on the backdrop leaves it open, five
+questions sent; five students handed in through the API and the first got `{"ready":false}` (no mark, no
+feedback); the lesson-plan line reads «اختبار الجاهزية في العاشر أ (4 كانون الأول 2026): سلّمه 5 طلبة…»; the
+exam screen shows the private note and no date card, instant-feedback, release or regenerate control, while a copy
+of the same paper with ordinary objectives shows all of them. English, desktop width, dark: the same line
+(«Readiness check in العاشر أ (4 Dec 2026)…») and the same exam screen, readable.
+
+**The teacher's alone (decided 2026-12-04).** Students sit a readiness check through its code, but it is stored
+with `instantFeedback` and `releaseResultsToStudent` off, and `/results-release` and `/instant-feedback` refuse to
+turn either on (409 `readiness_results_private`), so a student sees no mark and no per-question feedback. It is
+left out of `/student/exams`, `/parent/exams`, the answer review, retakes and `/student/progress` (the lesson
+gate) by one SQL predicate, `notReadinessPaper` (`modules/assessment/readinessFilter.ts`); a new student or
+family read of evaluations needs it too. It has no exam date either: `PATCH /evaluations/:id` refuses to set
+`examDate`/`examTime` on one (409 `readiness_no_exam_date`; clearing is allowed), since a date is pushed to
+families and shown on colleagues' calendars. The exam screen hides the date card and the feedback, release and
+review controls for one, and says why. Because it is not listed, the teacher gives the class the code (the sheet's sent message says so).
+Pinned in `readiness.db.test.ts`.
+
+## Prior-knowledge review: every book that prints it, and taught rather than named — 2026-12-04
+
+The lesson plan's and worksheet's «مراجعة المعارف السابقة» option (a 5–10 minute review of what students
+should already know, from the unit's «تعلّمت سابقًا» box) had two gaps.
+
+**A — it only worked for Grade 10 maths.** `getUnitPriorKnowledge` (`artifacts/mobile/services/kbContext.ts`)
+asked the two Grade 10 maths catalogs and nothing else, so every other book showed the option greyed out as
+"unavailable" while the data sat in its JSON. Now `lib/curriculum/src/priorKnowledge.ts` indexes all 25 data
+files whose units carry `prior_knowledge` (115 units: Grade 10 maths and chemistry, maths grades 4–9, science
+grades 7–8, Grade 7 digital skills, the four Grade 10 vocational English tracks), keyed by KB **unit** id; the
+app looks up the lesson's own `unitId` (never a title). `priorKnowledge.test.ts` scans `data/` and fails when a
+file with the box is missing from `PRIOR_KNOWLEDGE_SOURCES`; the mobile `unitPriorKnowledge.test.ts` checks that
+every indexed unit is a real KB unit and that a lesson in it gets the list. The four vocational scopes are now
+exported from `g10EnglishVocational.ts` for this. `lessonPrep.test.ts` used to pin "chemistry has no review" —
+it now pins chemistry's list and uses a physics lesson (whose book prints none) for "never fabricated".
+
+**B — the review was a list of names.** Offline it was one sentence («سأراجع هذه المفاهيم: …»); live it was
+"a paragraph". Both paths now give each concept (at most three; others get one quick oral question) the same
+three steps: **check** who has it, **re-teach** with a worked example, **confirm** with a similar question,
+then one line tying it to today's lesson. Live: `PRIOR_REVIEW_SHAPE_AR/_EN` in `prompts.ts` (quoted questions
+with their answers). Offline: `lpPriorReview` in `generators.ts`, which says what to ask *about* and never
+invents a question or an answer (tested). Plans that ask for a review are keyed with
+`PRIOR_REVIEW_CLAUSE_VERSION` (`generationKey.ts`, the Grade 1–3 clause pattern), so a pooled plan with the old
+review is not served again; no other lesson plan's pool restarts. `normalizePriorReview` (`generationShape.ts`)
+joins a list or per-concept objects the model may return into lines (the app's exports call `.trim()` on the
+field) and drops what it cannot read. The slide export prints one paragraph per line. «ما الجديد» entry
+`prior-review-routine` (teachers, `/ai-tools/lesson-plan`).
+
+**Verified:** typecheck; mobile 9,758 tests, API build + 3,143 tests, curriculum 944 tests + `verify` (0
+errors), all passing.
+
+**Not verified:** no live model call was made, so how well the model follows the new routine (and checks its
+own answers) is unmeasured; the screen was not opened in a browser. The worksheet's review questions are
+unchanged — B touched the lesson plan only. (Option C, the readiness check, is the entry above.) 733 of 848 units still have no `prior_knowledge` in their JSON (their books do not
+print the box, or the extraction left it empty), so the option stays unavailable for them.
+
 ## Whiteboard: Arabic graphing, Arabic labels, 44pt toolbar (2026-12-08)
 
 **What changed.** (1) «رسم دالة» accepts «ق(س) = …», «ك(س) = …», «هـ(س) = …» and «د(س) = …» as the left side (`EXPLICIT_LHS` in `mathGraph.ts`, shared with the Math Corner grapher); anything else, «ب(س)» or «ق(ص)», is still refused. (2) With the app in Arabic the key-point labels use Arabic-Indic digits, `٫` and `،` (`pointLabel`, `graphStrokes(…, { lang })`), matching the axes beside them. (3) Every button on the board's bar is a 44pt target (colour dots, widths, tools, undo, solution, save, export, share, close): no `hitSlop` is left in `BoardToolbar.tsx`; groups no longer add their own gap.
