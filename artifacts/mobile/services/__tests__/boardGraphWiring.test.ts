@@ -42,8 +42,8 @@ test('the selection bar acts through the canvas handle, and only while something
   assert.match(pen, /export type PenCanvasHandle/);
   assert.match(pen, /useImperativeHandle\(ref/);
   assert.match(screen, /ref=\{penRef\}/);
-  assert.match(screen, /onSelect=\{setPickedIndex\}/);
-  assert.match(screen, /tool === 'select' && pickedIndex !== null/);
+  assert.match(screen, /onSelect=\{setPicked\}/);
+  assert.match(screen, /tool === 'select' && pickedColors\.length > 0/);
   for (const k of ['recolor', 'duplicate', 'remove']) assert.match(screen, new RegExp(`penRef\\.current\\?\\.${k}\\(`));
 });
 
@@ -53,7 +53,32 @@ test('the page buttons are wired and labelled in both languages', () => {
   assert.match(toolbar, /onMovePage\(1\)/);
   assert.match(screen, /duplicatePage\(d\)/);
   assert.match(screen, /movePage\(d, by\)/);
-  for (const k of ['boardDuplicatePage', 'boardMovePageEarlier', 'boardMovePageLater', 'boardSelDuplicate', 'boardSelRemove', 'whatsNewBoardEditTitle', 'whatsNewBoardEditBody']) {
+  for (const k of ['boardDuplicatePage', 'boardMovePageEarlier', 'boardMovePageLater', 'boardSelDuplicate', 'boardSelRemove', 'whatsNewBoardEditTitle', 'whatsNewBoardEditBody', 'whatsNewBoardMultiTitle', 'whatsNewBoardMultiBody']) {
     assert.equal((i18n.match(new RegExp(`${k}:`, 'g')) ?? []).length, 2, k);
   }
+});
+
+test('the controls added for editing are 44-point targets, not 20-point icons with a small slop', () => {
+  const bar = read('components/classroom/SelectionBar.tsx');
+  assert.match(bar, /const TARGET = 44/);
+  assert.doesNotMatch(bar, /hitSlop/);
+  // The page buttons and the graph button share one 44-point style.
+  assert.match(toolbar, /touch: \{ minWidth: 44, minHeight: 44/);
+  for (const label of ['labels.graph', 'labels.duplicatePage', 'labels.movePageEarlier', 'labels.movePageLater', 'labels.addPage', 'labels.deletePage']) {
+    const at = toolbar.indexOf(`accessibilityLabel={${label}}`);
+    assert.ok(at > 0, label);
+    assert.match(toolbar.slice(at, at + 200), /styles\.touch/, label);
+  }
+  // The graph dialog's symbol keys.
+  assert.match(read('components/classroom/GraphDialog.tsx'), /minWidth: 44, height: 44/);
+});
+
+test('the canvas picks several strokes with a band and moves and resizes them as one', () => {
+  const pen = read('components/classroom/PenLayer.tsx');
+  assert.match(pen, /kind: 'band'/);
+  assert.match(pen, /strokesInBox\(/);
+  assert.match(pen, /selectionBox\(/);
+  // One commit per edit, only if nothing changed under the gesture, for every picked stroke.
+  assert.match(pen, /edit\.at\.every\(\(i, k\) => current\[i\] === edit\.strokes\[k\]\)/);
+  assert.match(pen, /onSelect\?: \(indices: readonly number\[\]\) => void/);
 });
