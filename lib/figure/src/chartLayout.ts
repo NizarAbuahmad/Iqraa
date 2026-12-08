@@ -84,8 +84,9 @@ function barAttempt(f: BarChart, box: Box, lang: 'ar' | 'en', size: number): Att
   const rawStep = (f as { step?: unknown }).step;
   const step = typeof rawStep === 'number' && Number.isFinite(rawStep) && rawStep >= 1 ? Math.min(100, Math.floor(rawStep)) : 1;
   const top = Math.max(...items.map(i => i.value));
-  // The gridlines: one every `step` from 0 to the tallest value (a gated chart has at most 10 intervals).
-  const I = Math.max(1, Math.min(10, Math.ceil(top / step)));
+  // The gridlines: one every `step` from 0 to ONE STEP ABOVE the tallest value, so the top label is never the maximum and the
+  // scale alone does not answer «what is the highest?» (a gated chart has at most 10 intervals in all).
+  const I = Math.max(1, Math.min(10, Math.ceil(top / step) + 1));
 
   const scale = Array.from({ length: I + 1 }, (_, k) => mathText(String(k * step), lang));
   const left = Math.ceil(Math.max(...scale.map(s => textW(s, size)))) + 6;
@@ -130,10 +131,14 @@ function barAttempt(f: BarChart, box: Box, lang: 'ar' | 'en', size: number): Att
     prims.push({ t: 'path', d, tone: 'mark' });
   });
 
-  // The scale: a number at each gridline, thinned only when a small box cannot keep neighbours apart.
+  // The scale: a number at each gridline, thinned only when a small box cannot keep neighbours apart. Thinned, the top gridline
+  // and the baseline stay labelled and the ones between keep their distance from the top (a scale without its top is no scale).
   const every = Math.max(1, Math.ceil((1.15 * size + 2) / (H / I || 1)));
   for (let k = 0; k <= I; k++) {
-    if (k % every !== 0) continue;
+    if (every > 1) {
+      const kept = k === I || (k % every === 0 && I - k >= every && (k > 0 || I >= every));
+      if (!kept) continue;
+    }
     prims.push({ t: 'text', at: { x: f1(left - 4), y: f1(midLine(yAt(k), size)) }, s: scale[k]!, tone: 'ink', anchor: 'end', ...(size !== 14 ? { size } : {}) });
   }
   for (const nm of names) {

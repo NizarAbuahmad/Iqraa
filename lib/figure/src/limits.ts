@@ -48,7 +48,7 @@ export const FIGURE_LIMITS = {
   /** Charts: a category name is 1-14 letters and single spaces (8 in a bar, whose column is about 40 px wide). */
   chartNameMax: 14,
   chartBarNameMax: 8,
-  /** Bar charts: 2-6 columns (Arabic names need a column of at least 40 px at the 262 px minimum box), values 0-100 on a scale of at most 10 intervals. */
+  /** Bar charts: 2-6 columns (Arabic names need a column of at least 40 px at the 262 px minimum box), values 0-100. The axis always runs one step above the tallest column, so the scale never states the maximum: `chartMaxIntervals` is the axis's total (at most 10), and the tallest value is at most `chartMaxIntervals - 1` steps. */
   chartBarMin: 2,
   chartBarMax: 6,
   chartValueMax: 100,

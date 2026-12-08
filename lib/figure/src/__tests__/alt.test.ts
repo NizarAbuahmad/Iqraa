@@ -165,8 +165,11 @@ describe('figureAltText for a chart', () => {
   it('a picture graph says what it is, lists the categories, and states the key — and the key is the only number', () => {
     assert.equal(figureAltText(pets, 'en'), 'Picture graph of the categories: قطط, كلاب, طيور. Each star stands for 2');
     assert.equal(figureAltText(pets, 'ar'), 'تمثيل بالصور للفئات: قطط، كلاب، طيور. كل نجمة تمثل ٢');
+    // The verb agrees with the noun: «مربع» is masculine («يمثل»), «نجمة» and «دائرة» feminine («تمثل»).
+    for (const [symbol, phrase] of [['star', 'كل نجمة تمثل ٢'], ['circle', 'كل دائرة تمثل ٢'], ['square', 'كل مربع يمثل ٢']] as const) {
+      assert.ok(figureAltText(resolveFigure({ ...PICTO_PETS, symbol })!, 'ar').endsWith(phrase), symbol);
+    }
     assert.equal(figureAltText(two, 'en'), 'Picture graph of the categories: ولد, بنت. Each circle stands for 1');
-    assert.ok(figureAltText(resolveFigure({ ...PICTO_PETS, symbol: 'square' })!, 'ar').includes('مربع'));
   });
   it('the giveaway rule: no item value, count or total in any language — only the scale or key — across 300 random figures', () => {
     for (let seed = 1; seed <= 300; seed++) {

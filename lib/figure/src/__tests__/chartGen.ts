@@ -7,7 +7,7 @@ export const BAR_FRUIT = {
   kind: 'chart', mode: 'bar', step: 2,
   items: [{ name: 'تفاح', value: 6 }, { name: 'موز', value: 10 }, { name: 'برتقال', value: 4 }, { name: 'عنب', value: 6 }],
 };
-/** Five columns on a scale of ten with two empty ones (the tallest is 50, five intervals). Latin names. */
+/** Five columns on a scale of ten with two empty ones (the tallest is 50, five intervals; the axis runs to 60). Latin names. */
 export const BAR_SPARSE = {
   kind: 'chart', mode: 'bar', step: 10,
   items: [{ name: 'Cats', value: 0 }, { name: 'Dogs', value: 10 }, { name: 'Birds', value: 50 }, { name: 'Fish', value: 20 }, { name: 'Cows', value: 0 }],
@@ -49,13 +49,13 @@ const shuffle = <T,>(xs: readonly T[], r: ReturnType<typeof rng>): T[] => {
   return out;
 };
 
-/** A random VALID bar chart: 2-6 columns, a step from the set, the tallest at 1-10 intervals, never all zero. */
+/** A random VALID bar chart: 2-6 columns, a step from the set, the tallest at 1-9 intervals (the axis adds one more), never all zero. */
 export function randomBar(seed: number): Extract<ChartFigure, { mode: 'bar' }> {
   const r = rng(seed);
   const names = shuffle(r.pick(SHORT_NAMES), r);
   const n = r.int(2, 6);
   const step = r.pick([1, 2, 5, 10, 20, 25, 50] as const);
-  const top = Math.min(10, Math.floor(100 / step));
+  const top = Math.min(9, Math.floor(100 / step));
   const intervals = r.int(1, top);
   const counts = Array.from({ length: n }, () => r.int(0, intervals));
   counts[r.int(0, n - 1)] = intervals;

@@ -33,9 +33,10 @@ describe('resolveChart: accepts', () => {
   }
   it('takes the edges: 2 and 6 columns, 2 and 8 rows, every step, every symbol, every `each`, 10 symbols in a row', () => {
     assert.ok(rs(barOf(10, 10, 20)));
-    assert.ok(rs(barOf(1, 1, 2, 3, 4, 5, 10)));
-    assert.ok(rs(barOf(10, 0, 100)), 'ten intervals of ten');
-    assert.ok(rs(barOf(1, 0, 10)), 'ten intervals of one');
+    assert.ok(rs(barOf(1, 1, 2, 3, 4, 5, 9)));
+    assert.ok(rs(barOf(10, 0, 90)), 'nine intervals of ten: the boundary, the axis adds a tenth');
+    assert.ok(rs(barOf(1, 0, 9)), 'nine intervals of one');
+    assert.ok(rs(barOf(2, 0, 18)));
     for (const step of FIGURE_LIMITS.chartSteps) assert.ok(rs(barOf(step, 0, step)), String(step));
     assert.ok(rs(barOf(50, 0, 100)));
     assert.ok(rs(pictoOf(1, 0)));
@@ -72,7 +73,7 @@ describe('resolveChart: accepts', () => {
   it('the largest legal figure of each mode stays under maxBytes', () => {
     const six = ['سيارات حمراء', 'دراجات هوائية', 'قطط صغيرة', 'كلاب كبيرة', 'طيور ملونة', 'أسماك الزينة', 'أشجار عالية', 'ورود جميلة'];
     const p = { kind: 'chart', mode: 'picto', symbol: 'square', each: 10, items: six.map((name, i) => ({ name, n: i < 4 ? 10 : 0 })) };
-    const b = { kind: 'chart', mode: 'bar', step: 10, items: ['تفاح', 'موز', 'برتقال', 'فراولة', 'مشمش', 'كرز'].map((name, i) => ({ name, value: 100 - i * 10 })) };
+    const b = { kind: 'chart', mode: 'bar', step: 10, items: ['تفاح', 'موز', 'برتقال', 'فراولة', 'مشمش', 'كرز'].map((name, i) => ({ name, value: 90 - i * 10 })) };
     for (const f of [p, b]) {
       assert.ok(rs(f), JSON.stringify(f));
       assert.ok(JSON.stringify(f).length < FIGURE_LIMITS.maxBytes, String(JSON.stringify(f).length));
@@ -96,6 +97,9 @@ describe('resolveChart: refuses', () => {
   bad('no rows', picto({ items: [] }));
   for (const step of [0, 3, 4, 7, 15, 30, 100, -1, 2.5, NaN, Infinity, '2', null, undefined, true, -0]) bad(`step ${String(step)}`, bar({ step }));
   bad('a value that is not a multiple of the step', barOf(5, 5, 12));
+  bad('10 intervals (the axis would need an eleventh gridline for headroom)', barOf(1, 0, 10));
+  bad('10 intervals of ten', barOf(10, 0, 100));
+  bad('10 intervals of two', barOf(2, 4, 20));
   bad('11 intervals', barOf(1, 0, 11));
   bad('11 intervals of two', barOf(2, 4, 22));
   bad('a value of 101', barOf(1, 0, 101));
@@ -183,7 +187,10 @@ function determinedPicto(f: { each: number; items: { n: number }[] }): number[] 
   const v = f.items.map(i => i.n * f.each);
   const sum = v.reduce((a, b) => a + b, 0);
   const out = [...v, ...f.items.map(i => i.n), f.each, sum, f.items.reduce((a, i) => a + i.n, 0), Math.max(...v), Math.min(...v), Math.max(...v) - Math.min(...v), v.length];
-  for (let i = 0; i < v.length; i++) for (let j = i + 1; j < v.length; j++) out.push(Math.abs(v[i]! - v[j]!), v[i]! + v[j]!);
+  out.push(Math.max(...f.items.map(i => i.n)), Math.min(...f.items.map(i => i.n)), Math.max(...f.items.map(i => i.n)) - Math.min(...f.items.map(i => i.n)));
+  for (let i = 0; i < v.length; i++) {
+    for (let j = i + 1; j < v.length; j++) out.push(Math.abs(v[i]! - v[j]!), v[i]! + v[j]!, Math.abs(f.items[i]!.n - f.items[j]!.n), f.items[i]!.n + f.items[j]!.n);
+  }
   return out;
 }
 const latinToArabic = (s: string) => s.replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[Number(d)]!);
@@ -213,16 +220,19 @@ describe('chartAnswerAgrees: a bare number must be one the chart determines', ()
   // The near misses are chosen here by hand: a chart's determined list is so rich that a generic «value + 1» can collide.
   for (const a of ['7', '11', '5', '1', '3', '9', '27', '25', '12.5']) no(BAR_FRUIT, a);
   for (const a of ['1', '11', '21', '51', '12', '100']) no(BAR_SPARSE, a);
-  for (const a of ['9', '7', '11', '1', '13', '15', '100']) no(PICTO_PETS, a);
+  for (const a of ['11', '13', '15', '17', '19', '100']) no(PICTO_PETS, a);
   for (const a of ['7', '5', '3', '0', '9', '11']) no(PICTO_TWO, a);
   yes(BAR_FRUIT, 'x = 10');
   yes(PICTO_PETS, '24');
 
-  it('a bar chart reads the key as the value, never as a number of symbols; a picto key counts both', () => {
-    // 4 symbols are 8 animals: both 4 and 8 are quantities of the figure, 9 (value + 1) is not.
+  it('a picto key counts both animals and symbols: 4 symbols are 8 animals, and «how many more stars?» (5 - 3 = 2, 4 - 3 = 1) agrees when each > 1', () => {
     assert.equal(chartAnswerAgrees(fig(PICTO_PETS), '4'), true);
     assert.equal(chartAnswerAgrees(fig(PICTO_PETS), '8'), true);
-    assert.equal(chartAnswerAgrees(fig(PICTO_PETS), '9'), false);
+    assert.equal(chartAnswerAgrees(fig(PICTO_PETS), '11'), false);
+    const f = fig({ kind: 'chart', mode: 'picto', symbol: 'star', each: 10, items: [{ name: 'أ', n: 7 }, { name: 'ب', n: 2 }, { name: 'ج', n: 4 }] });
+    // symbol counts: differences 5, 3, 2; sums 9, 11, 6; max 7, min 2, range 5; total 13. Animals are ten times each.
+    for (const a of ['5', '3', '2', '9', '11', '6', '7', '13', '70', '50']) assert.equal(chartAnswerAgrees(f, a), true, a);
+    for (const a of ['8', '10', '12', '14', '15', '1']) assert.equal(chartAnswerAgrees(f, a), a === '10', a);
   });
   it('words, two «=», and an empty key are not judged and keep the drawing', () => {
     for (const fx of Object.values(FIXTURES)) {

@@ -94,7 +94,9 @@ function chartAlt(f: ChartFigure, lang: 'ar' | 'en'): string {
   const names = f.items.map(i => i.name).join(ar ? '، ' : ', ');
   if (f.mode === 'bar') return ar ? `تمثيل بالأعمدة للفئات: ${names}. تدريج الأعمدة ${num(f.step, lang)}` : `Bar chart of the categories: ${names}. The scale goes up in steps of ${num(f.step, lang)}`;
   const sym = CHART_SYMBOL[f.symbol][lang];
-  return ar ? `تمثيل بالصور للفئات: ${names}. كل ${sym} تمثل ${num(f.each, lang)}` : `Picture graph of the categories: ${names}. Each ${sym} stands for ${num(f.each, lang)}`;
+  // The verb agrees with the noun: «مربع» is masculine, «نجمة» and «دائرة» are feminine.
+  const verb = f.symbol === 'square' ? 'يمثل' : 'تمثل';
+  return ar ? `تمثيل بالصور للفئات: ${names}. كل ${sym} ${verb} ${num(f.each, lang)}` : `Picture graph of the categories: ${names}. Each ${sym} stands for ${num(f.each, lang)}`;
 }
 
 /** A text alternative generated from the spec, for screen readers. */

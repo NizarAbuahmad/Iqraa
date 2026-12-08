@@ -142,35 +142,38 @@ describe('layoutBar', () => {
       assert.deepEqual(texts(a).map(t => t.at), texts(e).map(t => t.at));
     }
   });
-  it('each column is as tall as value / (step × intervals) of the plot, from one baseline, within 1 px', () => {
+  it('each column is as tall as value / axisTop of the plot (axisTop = one step above the tallest), from one baseline, within 1 px', () => {
     for (const f of [FRUIT, SPARSE, ...Array.from({ length: 80 }, (_, i) => randomBar(i * 3 + 1))]) {
       for (const box of BOXES) {
         const d = layoutChart(f, box, 'en');
         const cols = columns(d);
-        const intervals = Math.max(...f.items.map(i => i.value)) / f.step;
-        const base = d.prims.filter((p): p is LinePrim => p.t === 'line' && p.a.y === p.b.y && !p.dash).sort((p, q) => q.a.y - p.a.y)[0]!;
-        const tallest = Math.max(...cols.map(c => c.y1 - c.y0));
-        const plot = tallest / (Math.max(...f.items.map(i => i.value)) / (f.step * intervals));
+        const top = Math.max(...f.items.map(i => i.value));
+        const axisTop = (top / f.step + 1) * f.step;
+        const hs = horizontals(d).sort((p, q) => q.a.y - p.a.y);
+        const base = hs[0]!;
+        const plot = base.a.y - hs.at(-1)!.a.y;
         cols.forEach((c, i) => {
           assert.ok(Math.abs(c.y1 - base.a.y) < 0.6, `${JSON.stringify(f)} column ${i} stands on the baseline`);
-          const want = (f.items[i]!.value / (f.step * intervals)) * plot;
+          const want = (f.items[i]!.value / axisTop) * plot;
           assert.ok(Math.abs(c.y1 - c.y0 - want) <= 1, `${JSON.stringify(f)} ${box.w}x${box.h} column ${i}: ${c.y1 - c.y0} vs ${want}`);
         });
         assert.ok(plot > 60 && plot < box.h, `a readable plot: ${plot}`);
       }
     }
   });
-  it('a zero column is flat on the baseline and a column of the full scale reaches the top gridline', () => {
+  it('a zero column is flat on the baseline, and the tallest column stops one gridline short of the top', () => {
     const d = layoutChart(SPARSE, { w: 300, h: 238 }, 'en');
     const cols = columns(d);
     assert.ok(cols[0]!.y1 - cols[0]!.y0 < 0.6 && cols[4]!.y1 - cols[4]!.y0 < 0.6);
-    const top = Math.min(...horizontals(d).map(l => l.a.y));
-    assert.ok(Math.abs(cols[2]!.y0 - top) < 0.6, 'the tallest column meets the top gridline');
+    const hs = horizontals(d).sort((p, q) => q.a.y - p.a.y);
+    // Fifty of a scale that runs to sixty: the column meets the gridline for 50, the one below the top.
+    assert.ok(Math.abs(cols[2]!.y0 - hs.at(-2)!.a.y) < 0.6, 'the tallest column meets the gridline of its own value');
+    assert.ok(cols[2]!.y0 > hs.at(-1)!.a.y + 5, 'with a gridline above it');
   });
-  it('there is one gridline per step: the baseline, then a dashed line at every step up to the tallest value, evenly spaced', () => {
+  it('there is one gridline per step: the baseline, then a dashed line at every step up to one above the tallest value, evenly spaced', () => {
     for (const f of [FRUIT, SPARSE, ...Array.from({ length: 60 }, (_, i) => randomBar(i * 5 + 2))]) {
       const d = layoutChart(f, { w: 300, h: 238 }, 'en');
-      const intervals = Math.max(...f.items.map(i => i.value)) / f.step;
+      const intervals = Math.max(...f.items.map(i => i.value)) / f.step + 1;
       const hs = horizontals(d).sort((p, q) => q.a.y - p.a.y);
       assert.equal(hs.length, intervals + 1, JSON.stringify(f));
       assert.ok(!hs[0]!.dash, 'the baseline is solid');
@@ -179,11 +182,11 @@ describe('layoutBar', () => {
       hs.forEach((l, k) => assert.ok(Math.abs(hs[0]!.a.y - k * gap - l.a.y) < 0.35, `${JSON.stringify(f)} gridline ${k}`));
     }
   });
-  it('the gridline labels are the scale: 0, step, 2·step … up to the tallest value, and they stand left of the columns at their gridline', () => {
+  it('the gridline labels are the scale: 0, step, 2·step … up to one step above the tallest value, and they stand left of the columns at their gridline', () => {
     for (const f of [FRUIT, SPARSE, ...Array.from({ length: 60 }, (_, i) => randomBar(i * 5 + 2))]) {
       for (const lang of ['ar', 'en'] as const) {
         const d = layoutChart(f, { w: 300, h: 238 }, lang);
-        const intervals = Math.max(...f.items.map(i => i.value)) / f.step;
+        const intervals = Math.max(...f.items.map(i => i.value)) / f.step + 1;
         const scale = texts(d).filter(t => t.anchor === 'end');
         assert.deepEqual(scale.map(t => numbersIn(t.s)[0]).sort((a, b) => a! - b!), Array.from({ length: intervals + 1 }, (_, k) => k * f.step), `${JSON.stringify(f)} ${lang}`);
         const firstColumn = Math.min(...columns(d).map(c => c.x0));
@@ -193,6 +196,24 @@ describe('layoutBar', () => {
           const k = numbersIn(t.s)[0]! / f.step;
           // The label's middle sits on its gridline.
           assert.ok(Math.abs((rectOf(t).y0 + rectOf(t).y1) / 2 - hs[k]!.a.y) < 2.5, `${JSON.stringify(f)} label ${k}`);
+        }
+      }
+    }
+  });
+  it('the topmost gridline label is strictly greater than every value, so the scale alone never gives the maximum — in a cramped box too', () => {
+    const boxes = [...BOXES, { w: 262, h: 120 }, { w: 262, h: 150 }, { w: 300, h: 110 }];
+    const wide = fig<Bar>({ kind: 'chart', mode: 'bar', step: 1, items: [{ name: 'أ', value: 9 }, { name: 'ب', value: 3 }] });
+    for (const f of [FRUIT, SPARSE, wide, ...Array.from({ length: 80 }, (_, i) => randomBar(i * 7 + 5))]) {
+      for (const lang of ['ar', 'en'] as const) {
+        for (const box of boxes) {
+          const d = layoutChart(f, box, lang);
+          const scale = texts(d).filter(t => t.anchor === 'end');
+          const top = scale.reduce((a, t) => (t.at.y < a.at.y ? t : a));
+          const hs = horizontals(d).sort((p, q) => q.a.y - p.a.y);
+          assert.ok(numbersIn(top.s)[0]! > Math.max(...f.items.map(i => i.value)), `${JSON.stringify(f)} ${box.w}x${box.h}: the top label ${top.s}`);
+          assert.ok(Math.abs((rectOf(top).y0 + rectOf(top).y1) / 2 - hs.at(-1)!.a.y) < 2.5, 'the top label is on the top gridline');
+          const ts = texts(d);
+          for (let a = 0; a < ts.length; a++) for (let b = a + 1; b < ts.length; b++) assert.ok(!overlap(rectOf(ts[a]!), rectOf(ts[b]!)), `${box.w}x${box.h}: ${ts[a]!.s} overlaps ${ts[b]!.s}`);
         }
       }
     }

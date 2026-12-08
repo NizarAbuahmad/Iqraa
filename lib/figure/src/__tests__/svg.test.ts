@@ -117,11 +117,11 @@ describe('figureSvg for a chart', () => {
   });
   it('a bar chart prints its scale in the language’s digits and a name under each column, and draws one path a column', () => {
     const en = figureSvg(resolveFigure(BAR_FRUIT)!, { lang: 'en', width: 400, height: 240 });
-    assert.deepEqual(textsOf(en).filter(t => /^\d+$/.test(t)).sort((a, b) => Number(a) - Number(b)), ['0', '2', '4', '6', '8', '10']);
+    assert.deepEqual(textsOf(en).filter(t => /^\d+$/.test(t)).sort((a, b) => Number(a) - Number(b)), ['0', '2', '4', '6', '8', '10', '12']);
     assert.ok(['تفاح', 'موز', 'برتقال', 'عنب'].every(n => textsOf(en).includes(n)));
     assert.equal((en.match(/<path /g) ?? []).length, 4);
     const ar = figureSvg(resolveFigure(BAR_FRUIT)!, { lang: 'ar', width: 400, height: 240 });
-    assert.deepEqual(textsOf(ar).filter(t => /^[٠-٩]+$/.test(t)).length, 6);
+    assert.deepEqual(textsOf(ar).filter(t => /^[٠-٩]+$/.test(t)).length, 7);
     assert.ok(!textsOf(ar).some(t => /[0-9]/.test(t)));
   });
   it('a picture graph draws one symbol a unit and one key line: 12 stars and a key, or 10 dots and a key', () => {

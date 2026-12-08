@@ -67,8 +67,9 @@ function resolveBar(raw: Rec): BarChart | null {
     top = Math.max(top, value);
     items.push({ name: it['name'] as ChartName, value });
   }
-  // An all-zero chart draws nothing to read, and a taller scale than the gridlines can label is no scale.
-  if (top === 0 || top / step > L.chartMaxIntervals) return null;
+  // An all-zero chart draws nothing to read, and a taller scale than the gridlines can label is no scale. The axis runs one
+  // step above the tallest column (see `layoutBar`), so the tallest value leaves room for that gridline in the maximum.
+  if (top === 0 || top / step > L.chartMaxIntervals - 1) return null;
   return { kind: 'chart', mode: 'bar', step, items };
 }
 
@@ -130,15 +131,22 @@ function barDetermined(f: BarChart): Set<number> {
   return ok;
 }
 
-/** The numbers a picture graph determines: each row in animals (n × each) and in symbols (n), the key, and the totals. */
+/**
+ * The numbers a picture graph determines: each row in animals (n × each) and in symbols (n), the key, the totals, and the
+ * same comparisons of both (max, min, range, pairwise differences and sums), because «how many more stars?» counts symbols
+ * and «how many more animals?» counts what they stand for.
+ */
 function pictoDetermined(f: PictoChart): Set<number> {
   const n = f.items.map(i => i.n);
   const v = n.map(k => k * f.each);
   const ok = new Set<number>([...v, ...n]);
-  const hi = Math.max(...v);
-  const lo = Math.min(...v);
-  ok.add(f.each).add(sums(v)).add(sums(n)).add(hi).add(lo).add(hi - lo).add(v.length);
-  pairs(v, ok);
+  ok.add(f.each).add(sums(v)).add(sums(n)).add(v.length);
+  for (const list of [v, n]) {
+    const hi = Math.max(...list);
+    const lo = Math.min(...list);
+    ok.add(hi).add(lo).add(hi - lo);
+    pairs(list, ok);
+  }
   return ok;
 }
 
