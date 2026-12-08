@@ -43,6 +43,19 @@ const BAKED_IN_MARKER =
  */
 const NUMBER_RUNS_ON = /^\s*[0-9٠-٩]{1,2}\s*[.\-–—:][0-9٠-٩]/;
 
+/**
+ * An option that is only a number, a range, a decimal, a time, a percent or a degree: digits (Latin or
+ * Arabic-Indic), spaces and `. , ٫ - (en dash) (minus) : / % ٪ °`, with at least one digit. In a
+ * right-to-left page its neutral marks (an en dash above all) reorder, so a histogram's class label
+ * «15-19» prints as «19-15»: an export prints such an option in a left-to-right isolate. A number
+ * with a unit word, or any letters, is not numeric-only and is left to the ordinary text path.
+ */
+const NUMERIC_ONLY_OPTION = /^[0-9٠-٩\s.,٫\u2013\u2212:/%٪°-]*[0-9٠-٩][0-9٠-٩\s.,٫\u2013\u2212:/%٪°-]*$/;
+
+export function isNumericOnlyOption(text: string): boolean {
+  return NUMERIC_ONLY_OPTION.test(text);
+}
+
 /** The letter for a zero-based option index, in the export's language. */
 export function optionLetter(index: number, isAr: boolean): string {
   if (!isAr) return String.fromCharCode(65 + index);

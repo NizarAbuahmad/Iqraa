@@ -337,7 +337,7 @@ describe('a histogram\'s class labels agree with the question\'s options written
         const q = { text: isAr ? 'ما الفئة التي يمثلها أطول عمود؟' : 'Which class has the tallest bar?', options, points: 1, visual: fig };
         const ws = { title: 'w', instructions: '', sections: [{ title: 's', questions: [q] }], answerKey: [{ num: 1, answer: options[0] }] } as unknown as WorksheetOutput;
         const page = buildWorksheetHTML(ws, 'w', meta, isAr, [], true);
-        for (const o of options) assert.ok(page.includes(`<span>${o}</span>`), `the printed option «${o}»`);
+        for (const o of options) assert.ok(page.includes(`<span><bdi dir="ltr">${o}</bdi></span>`), `the printed option «${o}»`);
         const text = formatWorksheetText(ws, 'w', meta, isAr, true);
         for (const o of options) assert.ok(text.includes(o), `the exported option «${o}»`);
         // The override and the isolates never reach the exported text: the drawing is one alt line there.

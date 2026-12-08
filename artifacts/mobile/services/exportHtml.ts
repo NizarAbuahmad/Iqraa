@@ -21,7 +21,7 @@
  * and note this is the opposite of the rule in React Native components, where
  * `row-reverse` is correct because RN has no document direction to inherit.
  */
-import { labelAnswerParts, labelOption, labelOptionLine } from './optionLabels.ts';
+import { isNumericOnlyOption, labelAnswerParts, labelOption, labelOptionLine } from './optionLabels.ts';
 import { keyWorkingNote, workingProvenance } from './worksheetWorking.ts';
 import { arCountPhrase } from './arCount.ts';
 import { CONCEPTS } from '../constants/icons.ts';
@@ -484,9 +484,23 @@ const ANSWER_RULES = [0, 1, 2];
  */
 const SECTION_GLYPHS = ['📝', '🧩', '📐', '🔎', '🧠'];
 
+/**
+ * An option or key that is only a number or a range («15–19», a histogram class label) is printed in
+ * its own left-to-right isolate: in a right-to-left page the en dash is neutral and the label
+ * reorders to «19–15». Anything else goes through `esc` exactly as before.
+ */
+function optionTextHTML(body: string): string {
+  return isNumericOnlyOption(body) ? `<bdi dir="ltr">${esc(body)}</bdi>` : esc(body);
+}
+
+/** A worksheet key line: a bare number or range is isolated like an option, anything else is `escLines`. */
+function keyAnswerHTML(answer: string): string {
+  return isNumericOnlyOption(answer) ? `<bdi dir="ltr">${esc(answer)}</bdi>` : escLines(answer);
+}
+
 function optionRowHTML(text: string, index: number, isAr: boolean): string {
   const { letter, text: body } = labelOption(text, index, isAr);
-  return `<div class="q-option"><span>${esc(letter)}</span> <span>${esc(body)}</span></div>`;
+  return `<div class="q-option"><span>${esc(letter)}</span> <span>${optionTextHTML(body)}</span></div>`;
 }
 
 export function buildLessonPlanHTML(
@@ -640,11 +654,11 @@ export function buildWorksheetHTML(
       // never cuts the graph across two pages.
       const row = extra ? 'answer-row ak-graph' : 'answer-row';
       return item.solution?.length
-        ? `<div class="${row}"><span class="answer-num">${item.num}.</span><div class="answer-body"><span>${escLines(item.answer)}</span>`
+        ? `<div class="${row}"><span class="answer-num">${item.num}.</span><div class="answer-body"><span>${keyAnswerHTML(item.answer)}</span>`
           + `<ol class="solution">${item.solution.map(line => `<li>${esc(line)}</li>`).join('')}</ol>${extra}</div></div>`
         : extra
-          ? `<div class="${row}"><span class="answer-num">${item.num}.</span><div class="answer-body"><span>${escLines(item.answer)}</span>${extra}</div></div>`
-          : `<div class="answer-row"><span class="answer-num">${item.num}.</span><span>${escLines(item.answer)}</span></div>`;
+          ? `<div class="${row}"><span class="answer-num">${item.num}.</span><div class="answer-body"><span>${keyAnswerHTML(item.answer)}</span>${extra}</div></div>`
+          : `<div class="answer-row"><span class="answer-num">${item.num}.</span><span>${keyAnswerHTML(item.answer)}</span></div>`;
     }).join('') ?? ''
     : '';
 
@@ -776,7 +790,7 @@ export function buildQuizHTML(
   // cutting it off by hand.
   const akRows = quiz.questions.map((q, i) => {
     const { letter, text } = labelAnswerParts(q.options, q.correctAnswer, isAr);
-    return `<div class="answer-row"><span class="answer-num">${i + 1}.</span><span>${letter ? `${letter} ` : ''}${esc(text)}</span></div>`;
+    return `<div class="answer-row"><span class="answer-num">${i + 1}.</span><span>${letter ? `${letter} ` : ''}${optionTextHTML(text)}</span></div>`;
   }).join('');
   const answerKey = includeAnswers
     ? `<div class="key-page"><div class="answer-key"><div class="section-title">${L('مفتاح الإجابات', 'Answer Key')}</div>${akRows}</div></div>`
