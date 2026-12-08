@@ -1,6 +1,6 @@
 # Quiz → class results → remedial worksheet — design
 
-2026-12-08. **Status: design agreed with the owner in conversation; written spec awaiting review. Nothing is built.**
+2026-12-08. **Status: design agreed with the owner in conversation. Link 1 (send a quiz to a class) is built in the PR that carries this spec; Link 2 (the remedial worksheet) is not.**
 
 ## Why
 
@@ -53,6 +53,7 @@ adapted to `WorksheetInput` and goes through the same function:
 | `multiple_choice`, 3–10 options, key matching one | `multiple_choice`, auto-marked, counted by the distractor tally | the worksheet rule |
 | `fill_blank` whose text carries a blank marker (a run of 3+ underscores) | `short_answer`, teacher-marked | the worksheet converter appends its own «الإجابة: {{1}}» box, so an inline `____` would show the student two blanks. `BLANK_LINE` only catches a line that is *only* a blank, not a blank inside a sentence like «س + ٣ = ____», so the adapter marks such a question itself |
 | `fill_blank` with no blank marker and a plain-number key | `fill_blank`, auto-marked | the worksheet rule |
+| a choice question the converter cannot mark (a `multiple_choice` whose key matches no option or that has fewer than three options; a `true_false` whose key is not one of its known words) | `short_answer`, teacher-marked (a practical task for Grade 1), key + explanation as the model answer; **the adapter keeps the options in the prompt so the student can still answer** (lettered أ. ب. ج. … / A. B. C. …), and a `true_false` statement gets the hint «(صح / خطأ)» / «(True / False)» | a quiz question's options live only in `options`, never in `text`, so without this the student would see a bare stem with nothing to choose from; the adapter does it after conversion, from the source question, and does not copy the converter's matching rules |
 | `short_answer`, or anything that matches no rule | `short_answer`, teacher-marked, key + explanation as the model answer — **except** a `short_answer` whose key is a plain number and which has no options, which `convertWorksheet` marks automatically as a `fill_blank`, exactly as it does on a worksheet | a wrong automatic mark is worse than a question waiting for a person; the adapter reuses the worksheet's rules rather than adding a second set |
 | any question with no key | the whole send is refused (400 `missingKey`) | inventing a key is the one thing worse than asking |
 
@@ -63,10 +64,11 @@ task) whatever the key looks like. Worksheets never set it, so their output is u
 
 A multiple-choice question whose key is a bare letter (`ب`, `b`) rather than the option text is resolved to that
 option **by the adapter** before conversion, only when no option's text already matches the key. A multiple-choice
-question with fewer than three options falls to teacher-marked, as on a worksheet.
+question with fewer than three options falls to teacher-marked, as on a worksheet, with its options written into the prompt.
 
 The quiz's `explanation` travels as the worksheet answer-key `solution`, so it reaches the teacher-marked model
-answer. It is never copied into a student-visible field.
+answer. It is not shown in the question; it reaches a student only inside that model answer, in the post-close
+answer review, when the teacher releases results and turns solutions on — as for a worksheet.
 
 **Server.** `POST /evaluations/from-quiz`, next to `from-worksheet` in `routes/evaluations.ts`, with
 `modules/assessment/quizRequest.ts` rebuilding the body field by field (the quiz is JSON the teacher may have
@@ -98,7 +100,7 @@ any teacher-created evaluation. Never copy a badge across (CLAUDE.md: `verified`
   material viewer where «أرسل للصف» already sits for worksheets (`app/workspace/view.tsx`). `createEvaluationFromQuiz`
   in `services/evaluations.ts`.
 - A quiz with no lesson id, or a wide-scope quiz, cannot be sent; the sheet says why (the worksheet's «no lesson
-  id» rule, plus «اختبار عدّة دروس: قريبًا»). `evaluation_questions.objective_id` is per question, so
+  id» rule). A wide-scope quiz is not sendable and the sheet says so (`sendQuizNoLesson`); there is no «اختبار عدّة دروس: قريبًا» line. `evaluation_questions.objective_id` is per question, so
   lifting the wide-scope limit later is a UI and mapping change, not a schema one.
 
 ### Link 2 — the targeted remedial worksheet
@@ -159,7 +161,7 @@ PR 1
 - `fromQuiz` adapter, pure: each type lands as the table says (including an inline-blank fill-in, which must be
   teacher-marked and must not gain a second «{{1}}» box); worksheets convert exactly as before; bare-letter key
   resolved; no key → `missingKey`;
-  a wide-scope quiz is not sendable; options never carry the `explanation` into the student body.
+  a wide-scope quiz is not sendable; options never carry the `explanation` into the student body; a choice question that falls to the teacher keeps its options (or the «(صح / خطأ)» hint) in the prompt.
 - Route tests alongside `fromWorksheet`'s: 400 on a malformed body, 404 on another teacher's class, 400 on an
   unevaluable objective, 201 with the auto/teacher counts; a stored quiz question has no `verified` field; the
   evaluation is `generator: "quiz"`, draft, `instantFeedback`.

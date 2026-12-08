@@ -33,6 +33,11 @@ typed in TypeScript only, so `"quiz"` joining the union moved no schema.
   a `short_answer` (and anything matching no rule) lands teacher-marked, with the key and the explanation as the model
   answer, **unless its key is a plain number with no options, which `convertWorksheet` marks automatically as a
   fill-in exactly as it does on a worksheet** (the adapter does not force `teacherMarked` on a `short_answer`).
+  A choice or true/false question that cannot be auto-marked (a key that matches no option, fewer than three options,
+  a true/false key typed as «خاطئة») keeps its options in the prompt as a teacher-marked item — lettered أ. ب. ج.
+  (A. B. C. in English), or a «(صح / خطأ)» hint on a true/false statement — so the student still sees what to choose
+  from; the key and explanation stay in the model answer. Without it, a quiz's options (which live only in `options`)
+  were lost on that fall-through. Done in `convertQuiz` after conversion, not by copying the converter's rules.
 - `teacherMarked` — one additive field on `WorksheetInput` questions in `modules/assessment/fromWorksheet.ts`. When set,
   `convertWorksheet` emits a `short_answer` (a practical task for Grade 1) whatever the key looks like. A worksheet never
   sets it, so its output is unchanged.
@@ -46,17 +51,17 @@ typed in TypeScript only, so `"quiz"` joining the union moved no schema.
 - «ما الجديد» entry `quiz-to-class`, dated 2026-12-08 (re-date it if the merge is another day).
 
 **Verified.**
-- Server: `cd artifacts/api-server && pnpm build && pnpm test`, with a local Postgres and `TEST_DATABASE_URL` set: 3898
-  tests, 3898 pass, 0 fail, 0 skipped, so the `*.db.test.ts` suites really ran. That includes the new
+- Server: `cd artifacts/api-server && pnpm build && pnpm test`, with a local Postgres and `TEST_DATABASE_URL` set: 3909
+  tests, 3909 pass, 0 fail, 0 skipped, so the `*.db.test.ts` suites really ran. That includes the new
   `evaluationFromQuiz.db.test.ts` (3 tests) and the existing `evaluationFromWorksheet*.db.test.ts`, which still pass
   after the helper refactor.
-- New unit tests: `fromQuiz.test.ts` (16), `quizRequest.test.ts` (7), three additions to `fromWorksheet.test.ts` (the
+- New unit tests: `fromQuiz.test.ts` (27), `quizRequest.test.ts` (7), three additions to `fromWorksheet.test.ts` (the
   `teacherMarked` field) and one to `worksheetRequest.test.ts`.
 - Mobile: `cd artifacts/mobile && pnpm test`: 10128 tests, 10118 pass, 0 fail, 10 skipped, including the new
   `quizAssignment.test.ts` (3).
 - `pnpm run typecheck` at the repo root: clean.
 - CI commands on the branch head with a local Postgres: `pnpm --filter @workspace/db run generate` produced no
-  migration; api-server `pnpm build && pnpm test` 3898/3898, 0 skipped; `lib/curriculum` `pnpm test` 955/955 and
+  migration; api-server `pnpm build && pnpm test` 3909/3909, 0 skipped; `lib/curriculum` `pnpm test` 955/955 and
   `pnpm run verify` clean; `artifacts/math-verifier` `python -X utf8 test_equations.py` 124/124 (the container needed a
   venv from `requirements.txt` for sympy; the branch changes nothing in the verifier).
 - Browser check of the built web app (demo mode, local API and Postgres, Playwright Chromium, not the Claude Browser

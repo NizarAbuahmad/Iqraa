@@ -78,7 +78,7 @@ export type ConvertResult =
   | { ok: false; missingKey: number[] };
 
 /** «أ) », «ب. », "a) ", "1- " — a marker a model baked into an option's text. */
-const OPTION_MARKER = /^\s*(?:[ء-يa-dA-D]|\d{1,2})\s*[).:\-]\s+/u;
+export const OPTION_MARKER = /^\s*(?:[ء-يa-dA-D]|\d{1,2})\s*[).:\-]\s+/u;
 /** `3`, `-0.5`, `٣`, `x = 2` — one Latin letter at most, no other words. */
 const NUMERIC_KEY = /^\s*(?:([A-Za-z])\s*=\s*)?([-−]?[0-9٠-٩]+(?:[.,٫][0-9٠-٩]+)?)\s*$/u;
 /** A line that is only a blank — the half-solved question's «3) __________». */

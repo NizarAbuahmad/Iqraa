@@ -10,6 +10,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { convertQuiz, quizToWorksheet, resolveLetterKey, type QuizInput } from "../fromQuiz.ts";
+import { convertWorksheet } from "../fromWorksheet.ts";
 import { QUESTION_TYPES } from "../questionTypes.ts";
 
 const quiz = (...questions: QuizInput["questions"]): QuizInput => ({ questions });
@@ -118,6 +119,116 @@ describe("convertQuiz", () => {
     const r = convertQuiz(quiz({ type: "fill_blank", text: "٢ + ٣ = ____", correctAnswer: "5", points: 1 }), "ar", { firstGrade: true });
     assert.ok(r.ok);
     assert.equal(r.questions[0]!.type, "practical_task");
+  });
+});
+
+describe("convertQuiz — a choice question the converter cannot auto-mark keeps what to choose from", () => {
+  const prompt = (q: { body: Record<string, unknown> }) => String(q.body["prompt"]);
+
+  it("a multiple-choice key that matches no option stays teacher-marked and lists its options", () => {
+    const r = converted(quiz({
+      type: "multiple_choice", text: "أي مما يأتي؟", options: ["x = 2", "x = 3", "x = 4"], correctAnswer: "x=3", points: 2,
+      explanation: "لأن س + 1 = 4",
+    }));
+    const q = r.questions[0]!;
+    assert.equal(q.type, "short_answer");
+    assert.equal(prompt(q), "أي مما يأتي؟\nأ. x = 2\nب. x = 3\nج. x = 4");
+    assert.equal(q.expectedAnswer["modelAnswer"], "x=3\nلأن س + 1 = 4");
+    assert.deepEqual(q.expectedAnswer["keyConcepts"], ["x=3"]);
+    assert.doesNotMatch(prompt(q), /لأن س \+ 1 = 4/);
+    assert.equal(q.marks, 2);
+    assert.equal(r.teacherMarked, 1);
+  });
+
+  it("a key with a trailing dot is not an exact match and keeps its options", () => {
+    const r = converted(quiz({ type: "multiple_choice", text: "أي مما يأتي ملح؟", options: ["الماء", "الملح", "السكر", "الزيت"], correctAnswer: "الملح.", points: 1 }));
+    const q = r.questions[0]!;
+    assert.equal(q.type, "short_answer");
+    for (const o of ["الماء", "الملح", "السكر", "الزيت"]) assert.ok(prompt(q).includes(o), o);
+    assert.match(prompt(q), /^أي مما يأتي ملح؟\nأ\. الماء\nب\. الملح\nج\. السكر\nد\. الزيت$/);
+    assert.match(String(q.expectedAnswer["modelAnswer"]), /^الملح\.$/);
+  });
+
+  it("a two-option multiple choice that is not a true/false pair keeps its options", () => {
+    const r = converted(quiz({ type: "multiple_choice", text: "أيهما أكبر؟", options: ["٣", "٥"], correctAnswer: "٥", points: 1, explanation: "٥ > ٣" }));
+    const q = r.questions[0]!;
+    assert.equal(q.type, "short_answer");
+    assert.equal(prompt(q), "أيهما أكبر؟\nأ. ٣\nب. ٥");
+    assert.equal(q.expectedAnswer["modelAnswer"], "٥\n٥ > ٣");
+  });
+
+  it("a true/false whose key the teacher typed as a word the converter does not know keeps its question hint", () => {
+    for (const key of ["خاطئة", "صحيحة"]) {
+      const r = converted(quiz({ type: "true_false", text: "العدد ٥ أولي", options: ["صح", "خطأ"], correctAnswer: key, points: 1, explanation: "٥ لا يقبل القسمة" }));
+      const q = r.questions[0]!;
+      assert.equal(q.type, "short_answer");
+      assert.equal(prompt(q), "العدد ٥ أولي\n(صح / خطأ)");
+      assert.equal(q.expectedAnswer["modelAnswer"], `${key}\n٥ لا يقبل القسمة`);
+    }
+  });
+
+  it("a true/false with no options at all still gets the hint", () => {
+    const r = converted(quiz({ type: "true_false", text: "الماء مركّب", correctAnswer: "صحيحة", points: 1 }));
+    assert.equal(r.questions[0]!.type, "short_answer");
+    assert.equal(prompt(r.questions[0]!), "الماء مركّب\n(صح / خطأ)");
+  });
+
+  it("English letters the options a–d and hints (True / False)", () => {
+    const mc = converted(quiz({ type: "multiple_choice", text: "Which one?", options: ["red", "green"], correctAnswer: "blue", points: 1 }), "en");
+    assert.equal(mc.questions[0]!.type, "short_answer");
+    assert.equal(prompt(mc.questions[0]!), "Which one?\nA. red\nB. green");
+    const tf = converted(quiz({ type: "true_false", text: "5 is prime", options: ["True", "False"], correctAnswer: "correct", points: 1 }), "en");
+    assert.equal(tf.questions[0]!.type, "short_answer");
+    assert.equal(prompt(tf.questions[0]!), "5 is prime\n(True / False)");
+  });
+
+  it("an option that already carries its own letter is lettered once", () => {
+    const r = converted(quiz({ type: "multiple_choice", text: "أيهما؟", options: ["أ) واحد", "ب) اثنان"], correctAnswer: "ثلاثة", points: 1 }));
+    assert.equal(prompt(r.questions[0]!), "أيهما؟\nأ. واحد\nب. اثنان");
+  });
+
+  it("Grade 1 keeps the options in the practical task's prompt", () => {
+    const r = convertQuiz(quiz({ type: "multiple_choice", text: "أي مما يأتي؟", options: ["١", "٢"], correctAnswer: "٣", points: 1 }), "ar", { firstGrade: true });
+    assert.ok(r.ok);
+    const q = r.questions[0]!;
+    assert.equal(q.type, "practical_task");
+    assert.equal(prompt(q), "أي مما يأتي؟\nأ. ١\nب. ٢");
+    assert.equal(q.body["submission"], "text");
+  });
+
+  it("an auto-marked multiple choice and true/false are byte for byte what the converter made", () => {
+    const mc = quiz({ type: "multiple_choice", text: "ما ناتج 2 + 3؟", options: ["4", "5", "6", "7"], correctAnswer: "5", points: 1 });
+    const tf = quiz({ type: "true_false", text: "العدد 5 أولي", options: ["صح", "خطأ"], correctAnswer: "صح", points: 1 });
+    const both = converted(quiz(mc.questions[0]!, tf.questions[0]!));
+    const direct = convertWorksheet(quizToWorksheet(quiz(mc.questions[0]!, tf.questions[0]!)), "ar");
+    assert.ok(direct.ok);
+    assert.deepEqual(both.questions, direct.questions);
+    assert.deepEqual(both.questions[0]!.body, { stem: "ما ناتج 2 + 3؟", options: [{ id: "a", text: "4" }, { id: "b", text: "5" }, { id: "c", text: "6" }, { id: "d", text: "7" }] });
+    assert.deepEqual(both.questions[1]!.body, { statement: "العدد 5 أولي" });
+  });
+
+  it("a plain short answer, and a fill-in with no options, are unchanged", () => {
+    const sa = quiz({ type: "short_answer", text: "اشرح", correctAnswer: "شرح", points: 1 });
+    const fb = quiz({ type: "fill_blank", text: "س + 3 = ____", correctAnswer: "5", points: 1 });
+    for (const one of [sa, fb]) {
+      const got = converted(one);
+      const direct = convertWorksheet(quizToWorksheet(one), "ar");
+      assert.ok(direct.ok);
+      assert.deepEqual(got.questions, direct.questions);
+    }
+    assert.equal(prompt(converted(sa).questions[0]!), "اشرح");
+  });
+
+  it("a mixed paper rewrites only the questions that fell to the teacher, by position", () => {
+    const r = converted(quiz(
+      { type: "short_answer", text: "اشرح", correctAnswer: "شرح", points: 1 },
+      { type: "multiple_choice", text: "س", options: ["1", "2", "3"], correctAnswer: "9", points: 1 },
+      { type: "multiple_choice", text: "ص", options: ["1", "2", "3"], correctAnswer: "2", points: 1 },
+    ));
+    assert.deepEqual(r.questions.map(q => q.type), ["short_answer", "short_answer", "multiple_choice"]);
+    assert.equal(prompt(r.questions[0]!), "اشرح");
+    assert.equal(prompt(r.questions[1]!), "س\nأ. 1\nب. 2\nج. 3");
+    assert.equal(r.questions[2]!.body["stem"], "ص");
   });
 });
 
