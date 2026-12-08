@@ -600,6 +600,37 @@ Then I sit four children in a small circle in the middle and the rest around the
           ? 'أسجّل في قائمة الصف من تكلّم جملة واضحة حين أمسك اللعبة، ومن كرّر جملة زميله كما قيلت.'
           : 'I note on the class list who spoke a clear sentence when holding the toy, and who repeated a friend’s sentence as it was said.',
       };
+    // Numbered heads together (2026-12-06) at this age: three children round one
+    // picture each hold a number; the group whispers one sentence, then the
+    // teacher draws a number and that child says the group's sentence aloud.
+    // Nothing is written and nobody is scored.
+    case 'numbered-heads':
+      return {
+        titleSuffix: ar ? 'من يحمل الرقم؟' : 'Who has the number?',
+        groupSize: ar ? 'مجموعات من ثلاثة أطفال، لكل طفل رقم من 1 إلى 3' : 'Groups of three children, each with a number from 1 to 3',
+        objective: ar ? `أن يقول الطفل جملة عن «${t}» مع مجموعته، وأن يقولها وحده حين يُنادى رقمه` : `Each child says a sentence about “${t}” with their group, and says it alone when their number is called`,
+        materials: [...materials, ar ? 'صورة من الدرس لكل مجموعة، وبطاقات أرقام من 1 إلى 3 في كيس، وبطاقة رقم لكل طفل' : 'A picture from the lesson for each group, number cards 1 to 3 in a bag, and a number card for each child'],
+        steps: mk(ar ? [
+          ['الأرقام', `${c.show.ar}
+ثم أجلس الأطفال في مجموعات من ثلاثة حول صورة، وأعطي كل طفل بطاقة رقمه، وأقول: «سأسحب رقمًا من الكيس، ومن يحمل هذا الرقم يقول جملتنا للصف».`],
+          ['نهمس معًا', 'تهمس كل مجموعة بجملة واحدة عما ترى في الصورة، ويقولها الأطفال الثلاثة معًا بصوت منخفض مرتين حتى يحفظها كل واحد منهم. أمرّ بين المجموعات وأردّد الجملة معهم.'],
+          ['من يحمل الرقم؟', 'أسحب رقمًا من الكيس وأقول: «الرقم …». يقف صاحب هذا الرقم في كل مجموعة، ويقول جملة مجموعته بصوت عالٍ. يصفّق الجميع، وتبتسم مجموعته ولا أقول لأي طفل إنه أخطأ.'],
+          ['نختار صورة أخرى', 'أعطي كل مجموعة صورة جديدة، ونكرّر مع رقم جديد غير الرقم الأول.'],
+        ] : [
+          ['The numbers', `${c.show.en}
+Then I sit the children in groups of three round a picture, give each child their number card, and say: “I will draw a number from the bag, and whoever has that number says our sentence to the class.”`],
+          ['We whisper together', 'Each group whispers one sentence about what they see in the picture, and the three children say it together quietly twice so that each of them remembers it. I walk between the groups and say the sentence with them.'],
+          ['Who has the number?', 'I draw a number from the bag and say: “Number …”. The child with that number stands in every group and says their group’s sentence aloud. Everyone claps, their group smiles, and I never tell a child they got it wrong.'],
+          ['Another picture', 'I give each group a new picture, and we repeat with a new number different from the first.'],
+        ], [3, 4, 4, 3]),
+        teacherTips: [tip(1), ar ? 'أسحب الرقم دون أن أنظر؛ فلا يعرف الأطفال من سيُنادى، فيحرص كل طفل على أن يحفظ الجملة.' : 'I draw the number without looking, so the children cannot tell who will be called, and each makes sure to remember the sentence.'],
+        differentiation: ar
+          ? 'دعم: أبدأ الجملة للطفل المتردّد («أرى في الصورة…») وهو يكملها. تحدٍّ: يقول الطفل المتمكّن جملة مجموعته ثم جملة أخرى من عنده.'
+          : 'Support: I start the sentence for a hesitant child (“I see in the picture…”) and they finish it. Challenge: a confident child says the group’s sentence and then another of their own.',
+        assessment: ar
+          ? 'أسجّل في قائمة الصف من قال جملة مجموعته كاملة حين نُودي رقمه، ومن احتاج أن أبدأ له الجملة.'
+          : 'I note on the class list who said their group’s whole sentence when their number was called, and who needed me to start it for them.',
+      };
     case 'warmup':
     default:
       if (ctx.revision) {
