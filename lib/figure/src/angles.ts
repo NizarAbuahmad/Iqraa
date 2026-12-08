@@ -4,6 +4,8 @@
  */
 import { FIGURE_LIMITS as L } from './limits.ts';
 import { isLabel, isNum, isRec, type Rec } from './labels.ts';
+import { numberIn } from './numberIn.ts';
+import { shapeAnswerAgrees, shapeLeaksAnswer } from './shape.ts';
 import type { AngleArc, AnglesFigure, Figure } from './types.ts';
 
 /** The letters a label may use (`LABEL`), one of them: the name of an unknown arc. */
@@ -129,21 +131,13 @@ export function resolveAngles(raw: Rec, opts?: { allowBlank?: boolean }): Angles
   };
 }
 
-const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
-const latinDigits = (s: string) => s.replace(/[٠-٩]/g, d => String(ARABIC_DIGITS.indexOf(d)));
-
-/** «١٣٠°», «x = 15», «130» → the one number the answer is, or null when it is words. */
-function numberIn(answer: string): number | null {
-  const t = latinDigits(answer).replace(/[°\s]/g, '').replace(/^[xXس]=/, '');
-  return /^\d+(\.\d+)?$/.test(t) ? Number(t) : null;
-}
-
 /**
  * Does a bare-number answer key fit the drawing? Narrow on purpose: an answer in words cannot be judged
  * and passes. A number must be one the figure can produce — an unknown arc's measure, the x its
  * expressions solve to, a measure printed on it, or the sum of the arcs.
  */
 export function figureAnswerAgrees(figure: Figure, answer: string): boolean {
+  if (figure.kind === 'shape') return shapeAnswerAgrees(figure, answer);
   if (figure.kind !== 'angles') return true;
   const n = numberIn(answer);
   if (n === null) return true;
@@ -164,6 +158,7 @@ export function figureAnswerAgrees(figure: Figure, answer: string): boolean {
  * Vertical angles are the counter-case that stays: there the unknown arc spans that very measure.
  */
 export function figureLeaksAnswer(figure: Figure, answer: string): boolean {
+  if (figure.kind === 'shape') return shapeLeaksAnswer(figure, answer);
   if (figure.kind !== 'angles') return false;
   const n = numberIn(answer);
   if (n === null) return false;

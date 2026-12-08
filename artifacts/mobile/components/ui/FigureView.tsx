@@ -121,5 +121,5 @@ function CoordinateFigureView({ figure, lang }: { figure: CoordinateFigure; lang
 
 /** Draws any `Figure`. Two components rather than an early return inside one, so each one's hooks stay unconditional. */
 export function FigureView({ figure, lang }: { figure: Figure; lang: 'ar' | 'en' }) {
-  return figure.kind === 'angles' ? <DrawingView figure={figure} lang={lang} /> : <CoordinateFigureView figure={figure} lang={lang} />;
+  return figure.kind === 'angles' || figure.kind === 'shape' ? <DrawingView figure={figure} lang={lang} /> : <CoordinateFigureView figure={figure} lang={lang} />;
 }

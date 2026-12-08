@@ -1,4 +1,4 @@
-import type { Figure } from './types.ts';
+import type { Figure, Len, ShapeFigure } from './types.ts';
 
 /** Maths is Latin `x` everywhere; «س» appears only when it is shown in Arabic. */
 const show = (expr: string, lang: 'ar' | 'en'): string =>
@@ -6,8 +6,43 @@ const show = (expr: string, lang: 'ar' | 'en'): string =>
 
 const pt = (p: [number, number]) => `(${p[0]}, ${p[1]})`;
 
+const UNIT_WORD = { ar: { cm: 'سم', m: 'م' }, en: { cm: 'cm', m: 'm' } } as const;
+
+/** What a shape's alt says about one length: the value only for a given, only the letter for an unknown, nothing for a hidden one. */
+function lenPhrase(name: string, len: Len, unit: 'cm' | 'm', lang: 'ar' | 'en'): string | null {
+  if (len.show === 'given') return lang === 'ar' ? `${name} ${len.value} ${UNIT_WORD.ar[unit]}` : `${name} ${len.value} ${UNIT_WORD.en[unit]}`;
+  if (len.show === 'none') return null;
+  const l = len.letter === '?' ? (lang === 'ar' ? '؟' : '?') : show(len.letter ?? '?', lang);
+  return lang === 'ar' ? `${name} مجهول ويُرمز له بـ ${l}` : `${name} is unknown and marked ${l}`;
+}
+
+function shapeAlt(f: ShapeFigure, lang: 'ar' | 'en'): string {
+  const ar = lang === 'ar';
+  const parts: (string | null)[] = [];
+  let title: string;
+  if (f.shape === 'rectangle') {
+    title = ar ? 'مستطيل' : 'Rectangle';
+    parts.push(lenPhrase(ar ? 'الطول' : 'width', f.w, f.unit, lang), lenPhrase(ar ? 'العرض' : 'height', f.h, f.unit, lang));
+  } else if (f.shape === 'triangle') {
+    title = ar ? 'مثلث' : 'Triangle';
+    parts.push(lenPhrase(ar ? 'القاعدة' : 'base', f.base, f.unit, lang), lenPhrase(ar ? 'الارتفاع' : 'height', f.height, f.unit, lang));
+  } else if (f.shape === 'right-triangle') {
+    title = ar ? 'مثلث قائم الزاوية' : 'Right triangle';
+    parts.push(lenPhrase(ar ? 'الضلع القائم الأفقي' : 'horizontal leg', f.a, f.unit, lang), lenPhrase(ar ? 'الضلع القائم الرأسي' : 'vertical leg', f.b, f.unit, lang), lenPhrase(ar ? 'الوتر' : 'hypotenuse', f.c, f.unit, lang));
+  } else {
+    title = ar ? 'دائرة' : 'Circle';
+    if (f.center) title += ar ? ` مركزها ${f.center}` : ` with centre ${f.center}`;
+    parts.push(lenPhrase(f.measure === 'radius' ? (ar ? 'نصف القطر' : 'radius') : ar ? 'القطر' : 'diameter', f.len, f.unit, lang));
+  }
+  if (f.shape !== 'circle' && f.vertices) title += ar ? ` رؤوسه ${f.vertices.join('، ')}` : ` with vertices ${f.vertices.join(', ')}`;
+  const body = parts.filter((p): p is string => p !== null);
+  if (body.length === 0) return title;
+  return ar ? `${title}: ${body.join('، ')}` : `${title}: ${body.join(', ')}`;
+}
+
 /** A text alternative generated from the spec, for screen readers. */
 export function figureAltText(figure: Figure, lang: 'ar' | 'en'): string {
+  if (figure.kind === 'shape') return shapeAlt(figure, lang);
   if (figure.kind === 'angles') {
     const name = (i: number) => {
       const l = figure.rays[i]?.label;

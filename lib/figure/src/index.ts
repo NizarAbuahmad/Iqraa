@@ -3,6 +3,8 @@ export * from './expression.ts';
 export * from './types.ts';
 export * from './gate.ts';
 export * from './angles.ts';
+export * from './shape.ts';
+export * from './shapeLayout.ts';
 export * from './labels.ts';
 export * from './geometry.ts';
 export * from './drawing.ts';

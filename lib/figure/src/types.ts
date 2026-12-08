@@ -39,5 +39,23 @@ export type AnglesFigure = {
   arcs: AngleArc[];
 };
 
+export type ShapeUnit = 'cm' | 'm';
+/** One length. `value` sizes the drawing; `show` decides what is printed: «٥ سم» (`given`), only its letter (`unknown`), nothing (`none`). */
+export type Len = { value: number; show: 'given' | 'unknown' | 'none'; letter?: string };
+
+/**
+ * A plane shape drawn to scale. At most one length is unknown and at least one is given. The gate stops an
+ * unknown's value being *printed*, not being measured with a ruler (as with angles).
+ */
+export type ShapeFigure =
+  /** w along the bottom, h up the right side; vertices A,B,C,D from bottom-left, counter-clockwise. */
+  | { kind: 'shape'; shape: 'rectangle'; unit: ShapeUnit; w: Len; h: Len; vertices?: string[] }
+  /** base along the bottom; height dashed from the apex with a right-angle mark; foot = % along the base (0–100, default 50). Vertices: bottom-left, bottom-right, apex. */
+  | { kind: 'shape'; shape: 'triangle'; unit: ShapeUnit; base: Len; height: Len; foot?: number; vertices?: string[] }
+  /** legs a (horizontal) and b (vertical), right angle at the bottom-left, hypotenuse c. Vertices: bottom-left (right angle), bottom-right, top. */
+  | { kind: 'shape'; shape: 'right-triangle'; unit: ShapeUnit; a: Len; b: Len; c: Len; vertices?: string[] }
+  /** the radius or the diameter drawn as a segment from/through the centre. */
+  | { kind: 'shape'; shape: 'circle'; unit: ShapeUnit; measure: 'radius' | 'diameter'; len: Len; center?: string };
+
 /** Open on purpose: `resolveFigure` returns null for a kind this build does not know. */
-export type Figure = CoordinateFigure | AnglesFigure;
+export type Figure = CoordinateFigure | AnglesFigure | ShapeFigure;

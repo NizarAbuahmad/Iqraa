@@ -30,3 +30,20 @@ describe('figureSvg', () => {
     assert.ok(svg.includes(`clip-path="url(#${id})"`), 'drawing is wrapped in the clip');
   });
 });
+
+describe('figureSvg for a shape', () => {
+  const rect = resolveFigure({ kind: 'shape', shape: 'rectangle', unit: 'cm', w: { value: 8, show: 'given' }, h: { value: 5, show: 'unknown', letter: 'x' } })!;
+  it('draws the sides and the labels, with an alt text, and no layout of the coordinate plane', () => {
+    const svg = figureSvg(rect, { lang: 'en', width: 300, height: 200 });
+    assert.ok(svg.startsWith('<svg ') && svg.endsWith('</svg>'));
+    assert.equal((svg.match(/<line /g) ?? []).length, 4);
+    assert.ok(svg.includes('>8 cm<') && svg.includes('>x<'));
+    assert.ok(svg.includes('aria-label="Rectangle'));
+    assert.ok(!svg.includes('>5 cm<') && !/NaN|Infinity/.test(svg));
+    assert.ok(figureSvg(rect, { lang: 'ar' }).includes('٨ سم'));
+  });
+  it('draws a circle as one path', () => {
+    const svg = figureSvg(resolveFigure({ kind: 'shape', shape: 'circle', unit: 'cm', measure: 'radius', len: { value: 7, show: 'given' } })!, { lang: 'en' });
+    assert.equal((svg.match(/<path /g) ?? []).length, 1);
+  });
+});

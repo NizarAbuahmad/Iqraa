@@ -26,9 +26,10 @@ const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 export function mathText(s: string, lang: 'ar' | 'en'): string {
   if (lang !== 'ar') return s;
   const t = s.replace(/(?<![A-Za-z])x(?![A-Za-z])/g, 'س').replace(/[0-9]/g, d => ARABIC_DIGITS[Number(d)]!);
-  // A run holding «س» is Arabic text: an RTL isolate mirrors its parentheses and puts «°» at the left end,
-  // so «(٣س+٥)°» reads right to left as written. A digits-only run keeps the LTR isolate.
-  return t.includes('س') ? `\u2067${t}\u2069` : `\u2066${t}\u2069`;
+  // A run holding «س» (or any Arabic letter, such as the unit in «٥ م») is Arabic text: an RTL isolate mirrors its
+  // parentheses and puts «°» at the left end, so «(٣س+٥)°» reads right to left as written. A digits-only run keeps
+  // the LTR isolate. Arabic-Indic digits (U+0660-0669) are outside ء-ي, so they never trip this.
+  return /[ء-ي]/.test(t) ? `\u2067${t}\u2069` : `\u2066${t}\u2069`;
 }
 
 const rad = (d: number) => (d * Math.PI) / 180;

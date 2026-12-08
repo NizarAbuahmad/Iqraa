@@ -25,4 +25,9 @@ export const FIGURE_LIMITS = {
   /** An expression `ax+b`: the coefficient and the constant. */
   maxCoefficient: 9,
   maxConstant: 180,
+  /** Shapes: a length is a whole number of units, and the longer main dimension is at most this many times the shorter. */
+  maxShapeLen: 100,
+  maxShapeRatio: 6,
+  maxFoot: 100,
+  shapeUnits: ['cm', 'm'],
 } as const;
