@@ -36,6 +36,13 @@ const ABJAD = ['أ', 'ب', 'ج', 'د', 'هـ', 'و', 'ز', 'ح', 'ط', 'ي'];
 const BAKED_IN_MARKER =
   /^\s*(?:هـ|[A-Za-z]|[0-9٠-٩]{1,2}|[أابجدهوزحطي])\s*[).\-–—:]\s*/;
 
+/**
+ * A number that runs straight on into another number — a range «15–19» (a histogram's class label),
+ * a decimal «3.5», a time «10:30» — is the option itself. Without this guard its first number read
+ * as a marker and «15–19» printed as «19» on the quiz screen and in every export.
+ */
+const NUMBER_RUNS_ON = /^\s*[0-9٠-٩]{1,2}\s*[.\-–—:][0-9٠-٩]/;
+
 /** The letter for a zero-based option index, in the export's language. */
 export function optionLetter(index: number, isAr: boolean): string {
   if (!isAr) return String.fromCharCode(65 + index);
@@ -50,6 +57,7 @@ export function optionLetter(index: number, isAr: boolean): string {
  * only evidence a teacher has that the generation went wrong.
  */
 export function stripOptionPrefix(text: string): string {
+  if (NUMBER_RUNS_ON.test(text)) return text.trim();
   const stripped = text.replace(BAKED_IN_MARKER, '').trim();
   return stripped.length > 0 ? stripped : text.trim();
 }
