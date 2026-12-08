@@ -40,14 +40,6 @@ const ALL_ROLES: readonly TourRole[] = ['teacher', 'student', 'parent'];
 /** Newest first. Append above the top entry; never edit an `id` that has shipped. */
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
-    id: 'school-review',
-    date: '2026-12-06',
-    roles: ['teacher'],
-    titleKey: 'whatsNewSchoolReviewTitle',
-    bodyKey: 'whatsNewSchoolReviewBody',
-    route: '/my-school',
-  },
-  {
     id: 'iqrra-new-look',
     date: '2026-12-08',
     roles: ['teacher', 'student', 'parent'],
@@ -85,6 +77,14 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     titleKey: 'whatsNewNumberedHeadsTitle',
     bodyKey: 'whatsNewNumberedHeadsBody',
     route: '/ai-tools/activity',
+  },
+  {
+    id: 'school-review',
+    date: '2026-12-06',
+    roles: ['teacher'],
+    titleKey: 'whatsNewSchoolReviewTitle',
+    bodyKey: 'whatsNewSchoolReviewBody',
+    route: '/my-school',
   },
   {
     id: 'answer-diagnosis',
