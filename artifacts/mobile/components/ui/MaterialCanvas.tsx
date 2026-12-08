@@ -12,6 +12,7 @@
  * hands every edit back, so the message stays the single copy — the same
  * `artifactData` that copy, export, save and "start class" already read.
  */
+import { TYPE } from '@/constants/theme';
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -164,12 +165,12 @@ function MaterialText({ text, colors, isRTL }: { text: string; colors: any; isRT
         if (bullet) {
           return (
             <View key={i} style={[styles.bulletRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-              <Text style={{ color: colors.primary, fontSize: 15, lineHeight: 26 }}>•</Text>
+              <Text style={{ color: colors.primary, fontSize: TYPE.body, lineHeight: 26 }}>•</Text>
               {/* The flex lives on the wrapper: MathParagraph takes a text style, and `flex` is not one. */}
               <View style={{ flex: 1 }}>
                 <MathParagraph
                   text={line.trimStart().replace(/^[•-]\s*/, '')}
-                  style={{ fontSize: 15, lineHeight: 26, color: colors.foreground, textAlign: align, writingDirection: isRTL ? 'rtl' : 'ltr' }}
+                  style={{ fontSize: TYPE.body, lineHeight: 26, color: colors.foreground, textAlign: align, writingDirection: isRTL ? 'rtl' : 'ltr' }}
                   isRTL={isRTL}
                 />
               </View>
@@ -180,7 +181,7 @@ function MaterialText({ text, colors, isRTL }: { text: string; colors: any; isRT
           <MathParagraph
             key={i}
             text={line}
-            style={{ fontSize: 15, lineHeight: 27, color: colors.foreground, textAlign: align, writingDirection: isRTL ? 'rtl' : 'ltr' }}
+            style={{ fontSize: TYPE.body, lineHeight: 27, color: colors.foreground, textAlign: align, writingDirection: isRTL ? 'rtl' : 'ltr' }}
             isRTL={isRTL}
           />
         );
@@ -199,7 +200,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderBottomWidth: 1,
   },
-  title: { fontSize: 15, fontFamily: 'ReadexPro_600SemiBold' },
+  title: { fontSize: TYPE.body, fontFamily: 'ReadexPro_600SemiBold' },
   subtitle: { fontSize: 13, lineHeight: 20, fontFamily: 'Almarai_400Regular', marginTop: 1 },
   btn: { alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: 11, paddingHorizontal: 12, paddingVertical: 8 },
   btnText: { fontSize: 13, fontFamily: 'ReadexPro_600SemiBold' },

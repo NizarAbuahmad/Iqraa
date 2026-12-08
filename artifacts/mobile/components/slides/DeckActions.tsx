@@ -29,7 +29,7 @@ export function DeckActions({ workspace, onPresent, showToast, isRTL, colors, t 
         style={({ pressed }) => [styles.ctaBtn, { backgroundColor: ACCENT_FILL, borderRadius: colors.radius, flexDirection: isRTL ? 'row-reverse' : 'row', opacity: pressed ? 0.88 : 1 }]}
       >
         <Ionicons name="tv-outline" size={20} color="#fff" />
-        <Text style={{ color: '#fff', fontFamily: 'ReadexPro_700Bold', fontSize: 15 }}>{t('presentOnScreen')}</Text>
+        <Text style={{ color: '#fff', fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.body }}>{t('presentOnScreen')}</Text>
       </Pressable>
 
       {/* Which class this deck is for — nothing until the deck on screen is

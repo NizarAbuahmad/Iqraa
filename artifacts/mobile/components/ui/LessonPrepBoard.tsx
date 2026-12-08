@@ -380,7 +380,7 @@ export function LessonPrepBoard({
 
 const styles = StyleSheet.create({
   head: { alignItems: 'baseline', justifyContent: 'space-between' },
-  headTitle: { fontSize: 15, fontFamily: 'ReadexPro_600SemiBold' },
+  headTitle: { fontSize: TYPE.body, fontFamily: 'ReadexPro_600SemiBold' },
   headCount: { fontSize: TYPE.caption, fontFamily: 'ReadexPro_600SemiBold' },
   track: { height: 6, borderRadius: 3, overflow: 'hidden' },
   fill: { position: 'absolute', top: 0, bottom: 0, borderRadius: 3 },
@@ -407,7 +407,7 @@ const styles = StyleSheet.create({
   },
   label: { fontSize: 14, fontFamily: 'ReadexPro_600SemiBold' },
   labelCompact: { fontSize: 14 },
-  status: { fontSize: 15, lineHeight: 22, fontFamily: 'Almarai_400Regular' },
+  status: { fontSize: TYPE.body, lineHeight: 22, fontFamily: 'Almarai_400Regular' },
   cta: { alignItems: 'center', gap: 3 },
   ctaMake: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 6 },
   skip: { width: 36, height: 36, borderRadius: 18, marginHorizontal: 2, alignItems: 'center', justifyContent: 'center' },

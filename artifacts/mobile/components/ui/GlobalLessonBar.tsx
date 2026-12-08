@@ -167,7 +167,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  barTopic: { fontFamily: 'ReadexPro_700Bold', fontSize: 15, lineHeight: 21 },
+  barTopic: { fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.body, lineHeight: 24 },
   card: {
     borderWidth: 1,
     padding: 12,
@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
   },
   cardHeader: { alignItems: 'center', gap: 6 },
   cardLabel: { fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption },
-  cardTopic: { fontFamily: 'ReadexPro_700Bold', fontSize: 15, lineHeight: 22 },
+  cardTopic: { fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.body, lineHeight: 22 },
   meta: { fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, lineHeight: 20 },
   changeBtn: {
     alignItems: 'center',

@@ -7,6 +7,7 @@
  * (a top-of-funnel acquisition hook), so it lives here once rather than
  * risking one game shipping without it.
  */
+import { TYPE } from '@/constants/theme';
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -149,10 +150,10 @@ export function GameShell({
 
             {!user && (
               <View style={[styles.ctaCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15, textAlign: 'center' }}>
+                <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body, textAlign: 'center' }}>
                   {t('playCtaHeading')}
                 </Text>
-                <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 15, textAlign: 'center', lineHeight: 23 }}>
+                <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, textAlign: 'center', lineHeight: 23 }}>
                   {t('playCtaBody')}
                 </Text>
                 <Button label={t('playCtaButton')} onPress={() => router.push('/(auth)/register')} variant="secondary" fullWidth />
@@ -177,7 +178,7 @@ export function GameShell({
 const styles = StyleSheet.create({
   header: { alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingBottom: 14 },
   backBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  title: { flex: 1, color: '#fff', fontFamily: 'ReadexPro_700Bold', fontSize: 17 },
+  title: { flex: 1, color: '#fff', fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.bodyLg },
   scoreBadge: { backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5 },
   scoreText: { color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: 13 },
   overlay: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 },

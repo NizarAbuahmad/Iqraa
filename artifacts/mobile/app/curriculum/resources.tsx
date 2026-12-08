@@ -1140,7 +1140,7 @@ const styles = StyleSheet.create({
   heroRow: { alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' },
   backBtn: { padding: 4 },
   heroTitle: { color: '#fff', fontSize: 24, lineHeight: 34 },
-  heroMeta: { color: 'rgba(255,255,255,0.95)', fontSize: 15, lineHeight: 24 },
+  heroMeta: { color: 'rgba(255,255,255,0.95)', fontSize: TYPE.body, lineHeight: 24 },
   addBtn: {
     alignItems: 'center',
     gap: 6,
@@ -1151,9 +1151,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   addBtnText: { fontSize: 14 },
-  intro: { fontSize: 15, lineHeight: 23, paddingHorizontal: 20, paddingTop: 14 },
+  intro: { fontSize: TYPE.body, lineHeight: 23, paddingHorizontal: 20, paddingTop: 14 },
   search: { alignItems: 'center', gap: 10, borderWidth: 1, marginHorizontal: 20, marginTop: 12, paddingHorizontal: 14, minHeight: 48 },
-  searchInput: { flex: 1, fontSize: 15, paddingVertical: 10 },
+  searchInput: { flex: 1, fontSize: TYPE.body, paddingVertical: 10 },
   chipRow: { gap: 8, paddingHorizontal: 20, paddingVertical: 8 },
   chipRowWrap: { flexWrap: 'wrap' },
   chip: {
@@ -1180,7 +1180,7 @@ const styles = StyleSheet.create({
   tiles: { flexWrap: 'wrap', gap: 12, paddingHorizontal: 20, paddingTop: 14 },
   shelfHeader: { alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingHorizontal: 20, flexWrap: 'wrap' },
   shelfTitleRow: { alignItems: 'center', gap: 8 },
-  sectionTitle: { fontSize: 17, paddingHorizontal: 20 },
+  sectionTitle: { fontSize: TYPE.bodyLg, paddingHorizontal: 20 },
   countText: { fontSize: TYPE.dense },
   rows: { gap: 10, paddingHorizontal: 20 },
   rowsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
@@ -1217,7 +1217,7 @@ const styles = StyleSheet.create({
   notice: { alignItems: 'center', gap: 10, marginHorizontal: 20, marginTop: 12, paddingHorizontal: 14, paddingVertical: 10 },
   noticeText: { flex: 1, fontSize: 14, lineHeight: 22 },
   noticeBtn: { minHeight: 44, justifyContent: 'center' },
-  emptyText: { fontSize: 15, textAlign: 'center', lineHeight: 23 },
+  emptyText: { fontSize: TYPE.body, textAlign: 'center', lineHeight: 23 },
 });
 
 export default LibraryScreen;

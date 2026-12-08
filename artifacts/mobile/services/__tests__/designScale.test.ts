@@ -14,7 +14,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { RADIUS, SPACE, TYPE } from '../../constants/theme.ts';
 
-const CEILING = { fontSize: 191, borderRadius: 336, spacing: 1369, shadowColor: 8 };
+const CEILING = { fontSize: 99, borderRadius: 336, spacing: 1369, shadowColor: 8 };
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 

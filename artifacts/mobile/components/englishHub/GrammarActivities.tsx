@@ -83,7 +83,7 @@ export function Feedback({ ok, answer, onNext, sentence }: { ok: boolean; answer
   const { t } = useLanguage();
   return (
     <>
-      <Text style={{ color: ok ? RIGHT : WRONG, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15, textAlign: 'center' }}>
+      <Text style={{ color: ok ? RIGHT : WRONG, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body, textAlign: 'center' }}>
         {/* LRI…PDI: inside the Arabic line, an English sentence's full stop would otherwise jump to its left end. */}
         {ok ? t('hubCorrect') : t('hubWrong', `⁦${answer}⁩`)}
       </Text>
@@ -282,7 +282,7 @@ export function TrueFalse({ sentences, onFinish }: { sentences: readonly Grammar
         style={[styles.judge, { borderColor: tint, backgroundColor: shown ? tint + '18' : colors.card }]}
       >
         <Ionicons name={value ? 'checkmark' : 'close'} size={40} color={value ? RIGHT : WRONG} />
-        <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>{t(value ? 'hubGIsTrue' : 'hubGIsFalse')}</Text>
+        <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>{t(value ? 'hubGIsTrue' : 'hubGIsFalse')}</Text>
       </Pressable>
     );
   };
@@ -384,7 +384,7 @@ const styles = StyleSheet.create({
   answerBtn: { flex: 1, borderWidth: 1.5, borderRadius: 16, paddingVertical: 12, paddingHorizontal: 8, alignItems: 'center', gap: 4 },
   answerText: { fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.bodyLg, textAlign: 'center', writingDirection: 'ltr' },
   primary: { borderRadius: 16, paddingVertical: 12, paddingHorizontal: 32 },
-  primaryText: { fontFamily: 'ReadexPro_700Bold', fontSize: 15 },
+  primaryText: { fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.body },
   // A physical row, never flipped for Arabic: the order of the tiles is the English sentence's.
   tileRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },
   wordTile: { minWidth: 48, minHeight: 48, borderWidth: 1.5, borderRadius: 12, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },

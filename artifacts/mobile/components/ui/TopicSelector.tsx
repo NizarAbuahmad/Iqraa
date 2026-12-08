@@ -521,8 +521,8 @@ function DropdownItem({ label, icon, selected, onPress, accent, colors, isRTL }:
 const s = StyleSheet.create({
   label:      { fontSize: TYPE.caption, marginBottom: 6 },
   inputBox:   { borderWidth: 1.5, padding: 14, marginBottom: 16 },
-  textInput:  { fontSize: 15, padding: 0, minHeight: 44 },
+  textInput:  { fontSize: TYPE.body, padding: 0, minHeight: 44 },
   pickerBtn:  { alignItems: 'center', borderWidth: 1.5, paddingHorizontal: 14, paddingVertical: 13, marginBottom: 8 },
-  pickerText: { flex: 1, fontSize: 15 },
+  pickerText: { flex: 1, fontSize: TYPE.body },
   dropdown:   { borderWidth: 1, marginBottom: 12, overflow: 'hidden' },
 });

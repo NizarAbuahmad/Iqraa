@@ -565,7 +565,7 @@ export default function ActivityScreen() {
           arrangement as the other generators; this screen still showed them
           above the button with neither.
         */}
-        {error && !topic.trim() ? <Text style={[{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, textAlign: isRTL ? 'right' : 'left' }]}>{error}</Text> : null}
+        {error && !topic.trim() ? <Text style={[{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: isRTL ? 'right' : 'left' }]}>{error}</Text> : null}
       </LessonCard>
 
       {/* Five labels are too many for a segmented control: a single choice among chips, over the same ids in the same order. */}
@@ -755,7 +755,7 @@ function ActivityResult({ activity, colors, isRTL, t }: {
         <Text style={[{ color: colors.mutedForeground, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.caption, marginBottom: 4, textAlign: isRTL ? 'right' : 'left' }]}>
           {t('genSectionObjective')}
         </Text>
-        <Text style={[{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 23, textAlign: isRTL ? 'right' : 'left' }]}>
+        <Text style={[{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 23, textAlign: isRTL ? 'right' : 'left' }]}>
           {activity.objective}
         </Text>
       </View>
@@ -904,12 +904,12 @@ const styles = StyleSheet.create({
   resultSectionBody: { padding: 14, borderWidth: 1 },
   bulletRow: { gap: 10, marginBottom: 6, alignItems: 'flex-start' },
   bulletDot: { width: 6, height: 6, borderRadius: 3, marginTop: 7, flexShrink: 0 },
-  bulletText: { flex: 1, fontSize: 15, lineHeight: 23 },
-  bodyText: { fontSize: 15, lineHeight: 23 },
+  bulletText: { flex: 1, fontSize: TYPE.body, lineHeight: 23 },
+  bodyText: { fontSize: TYPE.body, lineHeight: 23 },
   stepCard: { borderWidth: 1, padding: 14, marginBottom: 10 },
   stepHeader: { alignItems: 'center', gap: 10, marginBottom: 8 },
   stepNum: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   stepTitle: { fontSize: TYPE.caption },
   stepDur: { fontSize: TYPE.caption, lineHeight: 20 },
-  stepDesc: { fontSize: 15, lineHeight: 23 },
+  stepDesc: { fontSize: TYPE.body, lineHeight: 23 },
 });
