@@ -684,7 +684,7 @@ export default function LessonPlanScreen() {
         */}
         {error && !topic.trim() ? (
           <View ref={topicErrorRef} collapsable={false}>
-            <Text style={[{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, textAlign: isRTL ? 'right' : 'left' }]}>{error}</Text>
+            <Text style={[{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: isRTL ? 'right' : 'left' }]}>{error}</Text>
           </View>
         ) : null}
       </LessonCard>
@@ -939,6 +939,7 @@ export default function LessonPlanScreen() {
           materialType="lesson"
           toolId="lesson-plan"
           topic={scope.topic}
+          title={scope.topic}
           lessonId={scope.lesson?.id}
           // Its chips open other tools with this label as a bare topic they re-ground.
           hideRelated={wideFrozen !== null}

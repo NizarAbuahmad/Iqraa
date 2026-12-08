@@ -18,7 +18,7 @@ import {
 } from '@/services/ai/activityBlueprints.ts';
 import type { ActivityOutput, AIRequest } from '@/services/ai/AIService.ts';
 
-const TYPES = ['individual', 'group', 'discussion', 'hands-on', 'game', 'debate', 'role-play', 'presentation', 'peer-teaching', 'think-pair-share', 'press-conference', 'gallery-walk', 'fishbowl'] as const;
+const TYPES = ['individual', 'group', 'discussion', 'hands-on', 'game', 'debate', 'role-play', 'presentation', 'peer-teaching', 'think-pair-share', 'press-conference', 'gallery-walk', 'fishbowl', 'numbered-heads', 'reciprocal'] as const;
 
 /** Lessons chosen to cover both generator paths: the concrete math bank, and
  *  the concept path a chemistry lesson takes. */
@@ -266,6 +266,54 @@ describe('each format carries the structure that defines it', () => {
     assert.notEqual(a.steps[1]!.description.split('\n')[1], a.steps[2]!.description.split('\n')[1], 'a different question each round');
   });
 
+  // Numbered heads together (2026-12-06) is pinned apart from think-pair-share
+  // (no individual writing first), peer teaching and the fishbowl (no
+  // observers): numbered members, a random draw, a silent group, the reason
+  // after every step, and a different number in round two.
+  it('numbered-heads: numbers, a random draw, a silent group, reasons after each step, a new number in round two', async () => {
+    const a = await aiService.generateActivity({ ...req, activityType: 'numbered-heads' } as AIRequest);
+    const text = blob(a);
+    assert.equal(a.steps.length, 5);
+    assert.match(a.steps[0]!.description, /من 1 إلى 4/);
+    assert.match(a.steps[0]!.description, /سأسحب رقمًا/);
+    assert.match(a.steps[1]!.description, /يستطيع أن يشرحه/);
+    assert.match(a.steps[2]!.description, /عشوائيًا/);
+    assert.match(a.steps[2]!.description, /السبب بعد كل خطوة/);
+    assert.match(a.steps[2]!.description, /تسكت/);
+    assert.match(a.steps[3]!.description, /رقمًا جديدًا غير الرقم الأول/);
+    assert.match(text, /الإجابة:/, 'the teacher gets the key to both cards');
+    assert.ok(!/تصويت|الفائز|نقاط/.test(text), 'no vote, winner or points');
+  });
+
+  it('numbered-heads: the two cards are different items', async () => {
+    const a = await aiService.generateActivity({ ...req, activityType: 'numbered-heads' } as AIRequest);
+    assert.ok(/الإجابة: ([^]*?)\.\)/.test(a.steps[1]!.description) && /الإجابة: ([^]*?)\.\)/.test(a.steps[3]!.description), 'both keys are printed');
+    assert.notEqual(a.steps[1]!.description.split('\n')[1], a.steps[3]!.description.split('\n')[1], 'a different question each round');
+  });
+
+  // Reciprocal teaching (2026-12-08) is pinned apart from numbered heads (all
+  // four speak in order, nobody is drawn) and think-pair-share (talk before
+  // any calculation): four roles with a question each, a rule that nobody
+  // calculates before all four have spoken, a prediction checked against the
+  // answer, and roles that move for the second card.
+  it('reciprocal: four roles, talk before calculation, a prediction checked, roles that move', async () => {
+    const a = await aiService.generateActivity({ ...req, activityType: 'reciprocal' } as AIRequest);
+    const text = blob(a);
+    assert.equal(a.steps.length, 5);
+    for (const role of ['«الملخِّص»', '«المتسائل»', '«الموضِّح»', '«المتنبِّئ»']) assert.ok(a.steps[0]!.description.includes(role), role);
+    assert.match(a.steps[0]!.description, /ولا يكتب قبل أن يتكلم الأربعة/);
+    assert.match(a.steps[1]!.description, /توقّعنا/);
+    assert.match(a.steps[2]!.description, /ينتقل كل طالب إلى الدور التالي/);
+    assert.match(text, /الإجابة:/, 'the teacher gets the key to both cards');
+    assert.ok(!/تصويت|الفائز|نقاط/.test(text), 'no vote, winner or points');
+  });
+
+  it('reciprocal: the two cards are different items', async () => {
+    const a = await aiService.generateActivity({ ...req, activityType: 'reciprocal' } as AIRequest);
+    assert.ok(/الإجابة: ([^]*?)\.\)/.test(a.steps[1]!.description) && /الإجابة: ([^]*?)\.\)/.test(a.steps[2]!.description), 'both keys are printed');
+    assert.notEqual(a.steps[1]!.description.split('\n')[1], a.steps[2]!.description.split('\n')[1], 'a different question each round');
+  });
+
   it('gallery-walk: the two cards are different items', async () => {
     const a = await aiService.generateActivity({ ...req, activityType: 'gallery-walk' } as AIRequest);
     const m = /بطاقة \(أ\): ([^]*?)\nبطاقة \(ب\): ([^]*?)\n/.exec(a.steps[0]!.description);
@@ -287,7 +335,7 @@ describe('each format carries the structure that defines it', () => {
   });
 
   it('the speaking formats work in English and for a subject with no item bank', async () => {
-    for (const activityType of ['debate', 'role-play', 'presentation', 'peer-teaching', 'think-pair-share', 'press-conference', 'gallery-walk', 'fishbowl']) {
+    for (const activityType of ['debate', 'role-play', 'presentation', 'peer-teaching', 'think-pair-share', 'press-conference', 'gallery-walk', 'fishbowl', 'numbered-heads', 'reciprocal']) {
       for (const r of [
         { ...BASE, topic: 'Law of Sines', subject: 'Mathematics', language: 'english' as const },
         { ...BASE, topic: 'الروابط الأيونية', subject: 'الكيمياء', language: 'arabic' as const },

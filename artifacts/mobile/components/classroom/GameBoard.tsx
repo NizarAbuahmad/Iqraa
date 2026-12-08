@@ -11,6 +11,7 @@
  * off-screen until the answer is revealed — showing "who got it right?" while
  * students are still deciding would leak the fact that the question is closed.
  */
+import { TYPE } from '@/constants/theme';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -339,14 +340,14 @@ const strip = StyleSheet.create({
 
 const award = StyleSheet.create({
   wrap: { marginTop: 16, gap: 10, borderTopWidth: 1, borderTopColor: BORDER, paddingTop: 14 },
-  prompt: { fontSize: 15, color: TEXT_PRIMARY, textAlign: 'center' },
+  prompt: { fontSize: TYPE.body, color: TEXT_PRIMARY, textAlign: 'center' },
   row: { gap: 10, flexWrap: 'wrap', justifyContent: 'center' },
   team: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
     paddingHorizontal: 16, paddingVertical: 14, borderRadius: 14, borderWidth: 2, minWidth: 132,
   },
   teamEmoji: { fontSize: 22 },
-  teamName: { fontSize: 15, flexShrink: 1 },
+  teamName: { fontSize: TYPE.body, flexShrink: 1 },
   allBtn: {
     alignSelf: 'center', alignItems: 'center', gap: 8,
     paddingHorizontal: 16, paddingVertical: 9, borderRadius: 20, borderWidth: 1,

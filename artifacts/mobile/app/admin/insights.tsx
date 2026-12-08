@@ -89,7 +89,7 @@ export default function AdminInsightsScreen() {
   const row = isRTL ? 'row-reverse' : 'row';
   const cardStyle = [styles.card, { backgroundColor: colors.card, borderColor: colors.border, borderRadius: colors.radius }];
   const note = (text: string) => (
-    <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, lineHeight: 18, textAlign: align }}>{text}</Text>
+    <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, lineHeight: 20, textAlign: align }}>{text}</Text>
   );
   /** `total` given: a teacher-profile breakdown ("N of total answered"). Absent: people per value, no "answered". */
   const breakdownTable = (title: string, b: Breakdown, label: (key: string) => string, total?: number) => (

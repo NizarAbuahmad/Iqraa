@@ -35,7 +35,7 @@ import { sameKind, stemFrame } from '@workspace/math-practice';
 export const ACTIVITY_BLUEPRINT_IDS = [
   'individual', 'group', 'discussion', 'hands-on', 'game', 'warmup',
   'debate', 'role-play', 'presentation', 'peer-teaching', 'think-pair-share',
-  'press-conference', 'gallery-walk', 'fishbowl',
+  'press-conference', 'gallery-walk', 'fishbowl', 'numbered-heads', 'reciprocal',
 ] as const;
 
 export type ActivityBlueprintId = typeof ACTIVITY_BLUEPRINT_IDS[number];
@@ -1775,6 +1775,155 @@ function fishbowlEn(ctx: ActivityBlueprintContext): ActivityBlueprint {
   };
 }
 
+// ─── Numbered heads together ─────────────────────────────────────────────────
+//
+// Added 2026-12-06. The accountability format. Not think-pair-share (pairs,
+// each writes alone first), not peer teaching (one teaches one) and not the
+// fishbowl (nobody observes). Groups of four, each member a number: the group
+// works the card until EVERY member can explain it, then the teacher draws one
+// number and THAT member answers for the whole group. The group has no
+// spokesperson to hide behind, so the weaker member is the one the group works
+// hardest on. The draw must be random: a teacher who picks the number she
+// expects to succeed turns it into a performance.
+//
+// | `numbered-heads` | groups of 4 with numbers 1–4: solve the card together until each member can explain it, then a number is drawn at random and that member explains to the class, in full sentences with the reason for each step, while the group stays silent; another group may ask that speaker one question; two rounds with two cards; the teacher fixes the answer |
+
+function numberedHeadsAr(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const [a, b] = teachCards(ctx);
+  const mins = distributeMinutes(ctx.duration, [0.9, 2.6, 1.6, 2.4, 0.9]);
+  return {
+    titleSuffix: 'الرؤوس المرقمة',
+    groupSize: 'مجموعات من أربعة طلبة، لكل طالب رقم من 1 إلى 4',
+    objective: `أن يحلّ كل طالب في ${ctx.topic} مع مجموعته حتى يستطيع أن يشرح الحل وحده، وأن يذكر السبب بعد كل خطوة حين يُنادى رقمه`,
+    materials: [
+      'بطاقتا السؤالين (أ) و(ب) من الدرس',
+      'ورقة واحدة وقلم لكل مجموعة للحل المتفق عليه',
+      'بطاقات مرقمة من 1 إلى 4 توضع في كيس أو علبة للسحب',
+      'بطاقة رقم صغيرة لكل طالب على طاولته',
+    ],
+    steps: steps([
+      ['المجموعات والأرقام', `قسّم الصف إلى مجموعات من أربعة طلبة، واطلب من كل طالب أن يختار رقمًا من 1 إلى 4 ويضعه على طاولته. أعلن القاعدة قبل أي عمل: «سأسحب رقمًا من الكيس، ومن يحمل هذا الرقم يشرح الحل أمام الصف باسم مجموعته، فلا تنتهي مجموعتكم من الحل حتى يستطيع كل واحد منكم أن يشرحه».`],
+      ['الجولة الأولى: البطاقة (أ)', `تحلّ كل مجموعة السؤال معًا، وتكتب حلًّا واحدًا متفقًا عليه في ورقة واحدة:\n${a.learn}\nثم يقول كل طالب الحل بصوت منخفض للطالب بجانبه، خطوةً خطوة مع السبب، حتى يتأكد الأربعة أن كل واحد منهم يستطيع أن يشرحه. تمرّ المجموعات ولا تقول للمجموعة إن حلّها صحيح.\n(للمعلم — الإجابة: ${a.key}.)`],
+      ['سحب الرقم ويشرح صاحبه', 'اسحب رقمًا من الكيس عشوائيًا دون أن تنظر، وقل: «الرقم …». يقف صاحب هذا الرقم في كل مجموعة، وتختار منهم واحدًا أو اثنين ليشرحا للصف. تسكت بقية مجموعته ولا تهمس له ولا تشير. يشرح الطالب الواقف الحل بجمل كاملة، ويذكر السبب بعد كل خطوة. بعدها يحق لمجموعة أخرى أن تسأله سؤالًا واحدًا «لماذا…؟» أو «كيف…؟».'],
+      ['الجولة الثانية: البطاقة (ب)', `تحلّ المجموعات السؤال التالي معًا بالقواعد نفسها، حتى يستطيع كل واحد أن يشرح، ثم تسحب رقمًا جديدًا غير الرقم الأول:\n${b.learn}\n(للمعلم — الإجابة: ${b.key}.)`],
+      ['ماذا فعلتم حتى استطاع كل واحد أن يشرح؟', 'أعلن الإجابة الصحيحة للبطاقتين وقارنها بما قاله صاحبا الرقمين. اسأل: «ماذا فعلت مجموعتكم حتى استطاع الطالب الذي نُودي رقمه أن يشرح؟». اكتب على السبورة فعلين أو ثلاثة ذكرتها المجموعات، واطلب من كل مجموعة أن تختار واحدًا تستعمله في الحصة القادمة.'],
+    ], mins),
+    teacherTips: [
+      'السحب العشوائي هو أساس الطريقة: لو اخترتَ بنفسك الرقم الذي تتوقّع أن ينجح لانتقل جهد المجموعة إلى الطالب الأقوى وحده، ولو عرفوا أنك قد تنادي أي رقم عملوا على الأضعف أكثر.',
+      'لا تسمح لمجموعة أن تجيب عن طالبها؛ فإن همست المجموعة له فقد خرجت من الطريقة. اقترب منها وقل «اترك رقمك يشرح».',
+      'اسحب رقمًا بعد البطاقة الأولى ثم رقمًا مختلفًا بعد الثانية، حتى لا يتوقّع الطلبة رقمًا بعينه.',
+      'لا تقل للطالب «أحسنت» أو «خطأ» وهو يشرح؛ اترك السؤال لمجموعة أخرى، وتكلّم أنت في الخطوة الأخيرة فقط.',
+    ],
+    differentiation: 'للمتردّدين: بطاقة بدايات جمل («أولًا… لأن…»، «بعد ذلك… لأن…») يقرؤها الطالب وهو يشرح، وله تلميح واحد من زميله قبل أن يبدأ. للمتقدمين: يشرح الحل بالخطوات بدون النظر إلى الورقة، ثم يذكر خطأً شائعًا في هذا السؤال ولماذا يقع فيه زملاؤه.',
+    assessment: 'من استطاع من الأرقام المسحوبة أن يشرح كل خطوة مع سببها، وهل تكرّر السبب في الخطوات؛ والحل المكتوب لكل مجموعة، وصحته تحكم عليها أنت بمفتاح البطاقتين؛ وما اختارته كل مجموعة لتفعله في الحصة القادمة.',
+  };
+}
+
+function numberedHeadsEn(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const [a, b] = teachCards(ctx);
+  const mins = distributeMinutes(ctx.duration, [0.9, 2.6, 1.6, 2.4, 0.9]);
+  return {
+    titleSuffix: 'Numbered heads together',
+    groupSize: 'Groups of four, each student with a number from 1 to 4',
+    objective: `Each student solves a question on ${ctx.topic} with their group until they can explain the solution alone, giving the reason after each step when their number is called`,
+    materials: [
+      'Cards for questions (A) and (B) from the lesson',
+      'One sheet and pen per group for the agreed solution',
+      'Number cards 1 to 4 in a bag or box to draw from',
+      'A small number card on each student’s desk',
+    ],
+    steps: steps([
+      ['Groups and numbers', 'Split the class into groups of four and ask each student to pick a number from 1 to 4 and put it on their desk. Announce the rule before any work: “I will draw a number from the bag, and whoever has that number explains the solution to the class for their group, so your group is not finished until every one of you can explain it.”'],
+      ['Round one: card (A)', `Each group solves the question together and writes one agreed solution on one sheet:\n${a.learn}\nThen each student says the solution quietly to the student beside them, step by step with the reason, until all four are sure each of them can explain it. Walk round and do not tell a group its solution is right.\n(For the teacher — answer: ${a.key}.)`],
+      ['Drawing the number and explaining', 'Draw a number from the bag at random without looking and say: “Number …”. The student with that number stands in every group, and you pick one or two of them to explain to the class. The rest of their group stays silent and does not whisper to them or point. The standing student explains the solution in full sentences, giving the reason after each step. Then another group may ask them one question: “why…?” or “how…?”.'],
+      ['Round two: card (B)', `The groups solve the next question together by the same rules, until each member can explain, and you draw a new number different from the first:\n${b.learn}\n(For the teacher — answer: ${b.key}.)`],
+      ['What did you do so everyone could explain?', 'Give the correct answer to both cards and compare it with what the two speakers said. Ask: “What did your group do so that the student whose number was called could explain?” Write two or three of the things the groups name on the board, and ask each group to pick one to use next lesson.'],
+    ], mins),
+    teacherTips: [
+      'The random draw is the whole method: if you pick the number you expect to succeed, the group’s effort goes to the strongest student alone; if they know any number may be called, they work hardest on the weakest.',
+      'Do not let a group answer for its student; if they whisper to them they have left the method. Step close and say “let your number explain”.',
+      'Draw a number after the first card and a different one after the second, so students cannot expect a number.',
+      'Do not say “well done” or “wrong” while the student explains; leave the question to another group and speak yourself only in the last step.',
+    ],
+    differentiation: 'Support: a card of sentence starters (“First… because…”, “Next… because…”) for the student to read while explaining, and one hint from a teammate before starting. Stretch: explain the steps without looking at the sheet, then name a common mistake on this question and why classmates make it.',
+    assessment: 'Whether each called number could explain every step with its reason, and whether the reason repeated across steps; each group’s written solution, whose correctness you judge against the key to the two cards; and what each group chose to do next lesson.',
+  };
+}
+
+// ─── Reciprocal teaching ─────────────────────────────────────────────────────
+//
+// Added 2026-12-08. The thinking-aloud format. Four roles, each with one
+// question it must say aloud BEFORE anyone calculates: the summariser says what
+// the card asks, the questioner says what is known and what is wanted, the
+// clarifier names a word or step someone may not see, the predictor says what
+// the first step will be and roughly what answer to expect. Then the group
+// solves, and the predictor checks the guess against the result. The roles
+// move one seat for the second card. Not the numbered heads (nobody is
+// drawn: all four speak, in order, every round), not the fishbowl (no
+// observers) and not think-pair-share (the talk comes first, not the writing).
+//
+// | `reciprocal` | groups of 4 with four roles (summariser, questioner, clarifier, predictor): all four speak in order before anyone calculates, then the group solves and writes one agreed solution, and the predictor checks the guess; the roles move one seat for the second card; the teacher fixes the answer |
+
+function reciprocalAr(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const [a, b] = teachCards(ctx);
+  const mins = distributeMinutes(ctx.duration, [1.0, 2.8, 2.8, 1.0, 0.8]);
+  return {
+    titleSuffix: 'التدريس التبادلي',
+    groupSize: 'مجموعات من أربعة طلبة، لكل طالب دور',
+    objective: `أن يقرأ الطالب سؤالًا في ${ctx.topic} قبل أن يحسب، فيقول ما يطلبه السؤال وما المعطى وما الغامض وما يتوقّعه، وأن يقارن توقّعه بالحل`,
+    materials: [
+      'بطاقتا السؤالين (أ) و(ب) من الدرس',
+      'أربع بطاقات أدوار لكل مجموعة، على كل بطاقة سؤال الدور',
+      'ورقة واحدة وقلم لكل مجموعة للحل المتفق عليه',
+    ],
+    steps: steps([
+      ['الأدوار الأربعة', `قسّم الصف إلى مجموعات من أربعة طلبة، وأعطِ كل طالب بطاقة دور. اكتب على السبورة سؤال كل دور:\n(1) «الملخِّص»: ماذا يطلب السؤال، بكلماتي؟\n(2) «المتسائل»: ماذا نعرف، وماذا نريد أن نعرف؟\n(3) «الموضِّح»: أيّ كلمة أو خطوة قد لا يراها زميل منّا؟ وما معناها؟\n(4) «المتنبِّئ»: ما الخطوة الأولى، وكم تقريبًا ستكون الإجابة؟\nأعلن القاعدة: يتكلم الأدوار بهذا الترتيب، ولا يحسب أحد ولا يكتب قبل أن يتكلم الأربعة.`],
+      ['الجولة الأولى: البطاقة (أ)', `يقرأ أحد الطلبة السؤال بصوت مسموع، ثم يتكلم الأدوار الأربعة بالترتيب، كلٌّ بجملة أو جملتين:\n${a.learn}\nبعدها تحلّ المجموعة معًا وتكتب حلًّا واحدًا متفقًا عليه. ثم يقول المتنبِّئ: «توقّعنا… والجواب…». لا تقل للمجموعة إن حلّها صحيح.\n(للمعلم — الإجابة: ${a.key}.)`],
+      ['تتبادل الأدوار: البطاقة (ب)', `ينتقل كل طالب إلى الدور التالي في الترتيب (الملخِّص إلى المتسائل، والمتسائل إلى الموضِّح، والموضِّح إلى المتنبِّئ، والمتنبِّئ إلى الملخِّص). تتكلم الأدوار بالترتيب نفسه على السؤال الثاني قبل أن يحسب أحد:\n${b.learn}\nثم تحلّ المجموعة وتكتب حلًّا متفقًا عليه، ويقارن المتنبِّئ الجديد توقّعه بالجواب.\n(للمعلم — الإجابة: ${b.key}.)`],
+      ['أيّ دور أفادنا؟', 'تقول كل مجموعة للصف دورًا واحدًا أفادها أكثر في السؤالين، وما قاله هذا الدور بالتحديد ثم تغيّر بسببه شيء في فهمها أو خطواتها. لا يحكم أحد على الحل في هذه الخطوة.'],
+      ['الإجابة الصحيحة', 'أعلن الإجابة الصحيحة للبطاقتين وقارنها بما كتبته المجموعات. اسأل: «أيّ دور أمسك بخطأ أو غموض قبل أن نحسب؟». واطلب من كل طالب أن يذكر الدور الذي سيبدأ به حين يقرأ سؤالًا جديدًا وحده.'],
+    ], mins),
+    teacherTips: [
+      'الغرض من الأدوار أن يتكلم الطلبة قبل الحساب: الطالب الذي يقول ما يطلبه السؤال بكلماته يرى بنفسه إن لم يفهمه، فيُصحَّح الفهم قبل أن يضيع الجهد في حل خاطئ.',
+      'التوقّع لا يُحاسَب عليه الطالب: لو كان بعيدًا عن الجواب فهذا ما نريد أن نناقشه، لا أن نعاقب عليه.',
+      'تدرّب مع صف كامل على سؤال واحد بصوت مرتفع قبل أن تبدأ المجموعات، فالأدوار الأربعة أول مرة تبدو غريبة.',
+      'لا تجب عن أسئلة الأدوار أنت؛ إن سألك الموضِّح عن كلمة فقل «اسأل مجموعتك».',
+    ],
+    differentiation: 'للمتردّدين: بطاقة الدور تحمل بداية الجملة («السؤال يطلب أن…»، «نعرف أن…»، «لا أرى معنى كلمة…»، «أتوقّع أن…»)، ويبدأ المتردّد بدور المتسائل. للمتقدمين: يضيف الطالب إلى دوره سؤالًا خامسًا هو «ما الخطأ الذي قد يقع فيه زميل في هذا السؤال؟».',
+    assessment: 'ما قاله كل دور: هل يرتبط بالسؤال المطروح بدل جملة عامة؟ وهل غيّر توقّع المتنبِّئ شيئًا في طريقة الحل؟ والحل المكتوب لكل مجموعة، وصحته تحكم عليها أنت بمفتاح البطاقتين؛ والدور الذي اختاره كل طالب ليبدأ به وحده.',
+  };
+}
+
+function reciprocalEn(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const [a, b] = teachCards(ctx);
+  const mins = distributeMinutes(ctx.duration, [1.0, 2.8, 2.8, 1.0, 0.8]);
+  return {
+    titleSuffix: 'Reciprocal teaching',
+    groupSize: 'Groups of four, each student with a role',
+    objective: `Each student reads a question on ${ctx.topic} before calculating, saying what it asks, what is given, what is unclear and what they expect, and then compares the expectation with the solution`,
+    materials: [
+      'Cards for questions (A) and (B) from the lesson',
+      'Four role cards per group, each with its role question',
+      'One sheet and pen per group for the agreed solution',
+    ],
+    steps: steps([
+      ['The four roles', `Split the class into groups of four and give each student a role card. Write each role’s question on the board:\n(1) “Summariser”: what does the question ask, in my words?\n(2) “Questioner”: what do we know, and what do we want to find?\n(3) “Clarifier”: which word or step might a teammate not see, and what does it mean?\n(4) “Predictor”: what is the first step, and roughly what will the answer be?\nAnnounce the rule: the roles speak in this order, and nobody calculates or writes until all four have spoken.`],
+      ['Round one: card (A)', `One student reads the question aloud, then the four roles speak in order, one or two sentences each:\n${a.learn}\nThen the group solves it together and writes one agreed solution. Then the predictor says: “We expected… and the answer is…”. Do not tell a group its solution is right.\n(For the teacher — answer: ${a.key}.)`],
+      ['The roles move: card (B)', `Each student moves to the next role in the order (summariser to questioner, questioner to clarifier, clarifier to predictor, predictor to summariser). The roles speak in the same order on the second question before anyone calculates:\n${b.learn}\nThen the group solves and writes an agreed solution, and the new predictor compares their expectation with the answer.\n(For the teacher — answer: ${b.key}.)`],
+      ['Which role helped us?', 'Each group tells the class one role that helped it most across the two questions, what that role said exactly, and what it changed in the group’s understanding or steps. Nobody judges a solution in this step.'],
+      ['The correct answer', 'Give the correct answer to both cards and compare it with what the groups wrote. Ask: “Which role caught a mistake or something unclear before we calculated?” and ask each student to name the role they will start with when they read a new question alone.'],
+    ], mins),
+    teacherTips: [
+      'The roles exist so students talk before they calculate: a student who says what the question asks sees for themselves whether they understood it, so the misunderstanding is mended before effort goes into a wrong solution.',
+      'Never mark a student down for the prediction: if it is far from the answer, that is what we want to discuss, not to punish.',
+      'Practise one question aloud with the whole class before the groups start; the four roles feel odd the first time.',
+      'Do not answer the role questions yourself; if the clarifier asks you about a word, say “ask your group”.',
+    ],
+    differentiation: 'Support: the role card carries the start of the sentence (“The question asks us to…”, “We know that…”, “I do not see what… means”, “I expect that…”), and the hesitant student starts as questioner. Stretch: add a fifth question to your role: “what mistake might a classmate make on this question?”.',
+    assessment: 'What each role said: does it tie to the question in front of them rather than a general sentence? Did the predictor’s expectation change anything in the way the group solved it? Each group’s written solution, whose correctness you judge against the key to the two cards; and the role each student chose to start with alone.',
+  };
+}
+
 const BUILDERS: Record<ActivityBlueprintId, Record<Lang, (ctx: ActivityBlueprintContext) => ActivityBlueprint>> = {
   individual: { ar: individualAr, en: individualEn },
   group: { ar: groupAr, en: groupEn },
@@ -1790,6 +1939,8 @@ const BUILDERS: Record<ActivityBlueprintId, Record<Lang, (ctx: ActivityBlueprint
   'press-conference': { ar: pressConferenceAr, en: pressConferenceEn },
   'gallery-walk': { ar: galleryWalkAr, en: galleryWalkEn },
   fishbowl: { ar: fishbowlAr, en: fishbowlEn },
+  'numbered-heads': { ar: numberedHeadsAr, en: numberedHeadsEn },
+  reciprocal: { ar: reciprocalAr, en: reciprocalEn },
 };
 
 export function isActivityBlueprintId(value: unknown): value is ActivityBlueprintId {

@@ -6,6 +6,7 @@
  * The id in the URL is shareable and untrusted: it resolves through
  * `resolveSkillParam`, or the screen says it could not find the routine.
  */
+import { TYPE } from '@/constants/theme';
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
@@ -54,7 +55,7 @@ export default function SkillRoutineScreen() {
     setRevealed(false);
   };
   const subtitle = [t(SKILL_LABEL[routine.skill]), localDigits(t('skillsMinutes', routine.minutes), l), t(GROUP_LABEL[routine.group])].join(' · ');
-  const body = { fontSize: 15, color: colors.foreground, fontFamily: 'Almarai_400Regular', textAlign: align } as const;
+  const body = { fontSize: TYPE.body, color: colors.foreground, fontFamily: 'Almarai_400Regular', textAlign: align } as const;
   const heading = [styles.heading, { color: colors.primary, textAlign: align, fontFamily: 'ReadexPro_600SemiBold' }];
 
   const copyLink = async () => {
@@ -139,13 +140,13 @@ export default function SkillRoutineScreen() {
           aria-expanded={revealed}
           style={[styles.reveal, { backgroundColor: colors.primary }]}
         >
-          <Text style={{ color: colors.primaryForeground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>
+          <Text style={{ color: colors.primaryForeground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
             {revealed ? t('skillsHideAnswer') : t('skillsShowAnswer')}
           </Text>
         </Pressable>
         {revealed ? (
           <View style={[styles.answer, { backgroundColor: colors.secondary }]}>
-            <MathParagraph text={ar ? example.answerAr : example.answerEn} style={{ ...body, fontSize: 17 }} isRTL={isRTL} />
+            <MathParagraph text={ar ? example.answerAr : example.answerEn} style={{ ...body, fontSize: TYPE.bodyLg }} isRTL={isRTL} />
           </View>
         ) : null}
 
@@ -180,9 +181,9 @@ const styles = StyleSheet.create({
   pill: { alignItems: 'center', gap: 8, paddingHorizontal: 16, minHeight: 44, borderRadius: 999 },
   panel: { marginHorizontal: 16, marginTop: 16, padding: 16, gap: 8, borderRadius: 16 },
   panelHead: { alignItems: 'center', minHeight: 44 },
-  heading: { fontSize: 15, marginTop: 8 },
+  heading: { fontSize: TYPE.body, marginTop: 8 },
   listRow: { gap: 8, alignItems: 'flex-start' },
-  bullet: { minWidth: 24, textAlign: 'center', fontSize: 15 },
+  bullet: { minWidth: 24, textAlign: 'center', fontSize: TYPE.body },
   level: { minWidth: 72, fontSize: 13 },
   counter: { fontSize: 13 },
   reveal: { alignSelf: 'center', paddingHorizontal: 24, minHeight: 44, justifyContent: 'center', borderRadius: 999 },

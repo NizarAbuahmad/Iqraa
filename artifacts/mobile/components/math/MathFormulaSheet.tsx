@@ -144,5 +144,5 @@ const styles = StyleSheet.create({
   card: { borderWidth: 1, borderRadius: RADIUS.lg, padding: SPACE.md, gap: SPACE.xs },
   caption: { fontSize: TYPE.caption },
   formula: { fontSize: TYPE.bodyLg, lineHeight: 28 },
-  source: { fontSize: TYPE.micro },
+  source: { fontSize: TYPE.dense },
 });

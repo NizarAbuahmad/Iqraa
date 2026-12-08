@@ -17,6 +17,7 @@
  * time through, «اخترت اسمًا خاطئًا؟» undoes the claim (`DELETE /auth/claim`)
  * and the gate sends the account back to the code screen.
  */
+import { TYPE } from '@/constants/theme';
 import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -142,7 +143,7 @@ export default function SetupGradeScreen() {
               {t('gradeSetupLinked')}
             </Text>
             {links.map(l => (
-              <Text key={l.studentId} style={{ color: colors.foreground, fontFamily: 'ReadexPro_500Medium', fontSize: 15, textAlign: align }}>
+              <Text key={l.studentId} style={{ color: colors.foreground, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.body, textAlign: align }}>
                 {l.displayName}{gradeName(l.gradeId) ? ` · ${gradeName(l.gradeId)}` : ''}
               </Text>
             ))}
@@ -212,12 +213,12 @@ const styles = StyleSheet.create({
   back: { marginBottom: 12, width: 40 },
   icon: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginBottom: 20 },
   title: { fontSize: 22, marginBottom: 8, lineHeight: 30 },
-  desc: { fontSize: 15, lineHeight: 24, marginBottom: 20 },
+  desc: { fontSize: TYPE.body, lineHeight: 24, marginBottom: 20 },
   linked: { borderWidth: 1, padding: 12, gap: 4, marginBottom: 16 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 20, borderWidth: 1 },
   chipText: { fontSize: 13 },
   skip: { alignSelf: 'center', paddingVertical: 14, marginTop: 4 },
   errorBanner: { alignItems: 'center', gap: 8, padding: 12, borderWidth: 1, marginTop: 16 },
-  errorText: { flex: 1, fontSize: 15, lineHeight: 24 },
+  errorText: { flex: 1, fontSize: TYPE.body, lineHeight: 24 },
 });

@@ -8,7 +8,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Input } from '@/components/ui/Input';
-import { RADIUS, SPACE } from '@/constants/theme';
+import { RADIUS, SPACE, TYPE } from '@/constants/theme';
 import type { JoinRosterEntry } from '@/services/roster';
 import { normalizeClaimCode, type JoinCodeState } from '@/services/claimCodeGate';
 import type { TranslationKey } from '@/services/i18n';
@@ -188,7 +188,7 @@ export function RosterCodeClaimForm({
 
 const styles = StyleSheet.create({
   notice: { borderWidth: 1, borderRadius: 12, padding: 12, marginTop: 12 },
-  noticeText: { fontSize: 15, lineHeight: 24 },
+  noticeText: { fontSize: TYPE.body, lineHeight: 24 },
   openExam: { alignSelf: 'flex-start', paddingHorizontal: SPACE.xl, paddingVertical: SPACE.md, borderRadius: RADIUS.sm, minHeight: SPACE.hero, justifyContent: 'center' },
   pickLabel: { fontSize: 13 },
   nameChips: { flexWrap: 'wrap', gap: 8 },

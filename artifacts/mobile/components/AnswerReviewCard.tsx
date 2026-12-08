@@ -48,7 +48,7 @@ export function AnswerReviewCard({ item }: { item: ExamReviewItem }) {
   const row = (label: TranslationKey, value: string | null, color: string) => (
     <View style={{ gap: 2 }}>
       <Text style={{ color: colors.mutedForeground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption, textAlign: align }}>{t(label)}</Text>
-      <Text style={{ color, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, textAlign: align, writingDirection: isRTL ? 'rtl' : 'ltr' }}>
+      <Text style={{ color, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: align, writingDirection: isRTL ? 'rtl' : 'ltr' }}>
         {value ? isolateForeignRuns(value) : t('reviewNoAnswer')}
       </Text>
     </View>
@@ -58,7 +58,7 @@ export function AnswerReviewCard({ item }: { item: ExamReviewItem }) {
     <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, borderRadius: colors.radius }]}>
       <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8 }}>
         <View style={[styles.num, { backgroundColor: ACCENT }]}>
-          <Text style={{ color: '#fff', fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.micro }}>{item.number}</Text>
+          <Text style={{ color: '#fff', fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.dense }}>{item.number}</Text>
         </View>
         <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 4 }}>
           <Ionicons name={verdict.icon} size={ICON.md} color={verdictColor} />
@@ -71,7 +71,7 @@ export function AnswerReviewCard({ item }: { item: ExamReviewItem }) {
         </Text>
       </View>
 
-      <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, textAlign: align, writingDirection: isRTL ? 'rtl' : 'ltr' }}>
+      <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: align, writingDirection: isRTL ? 'rtl' : 'ltr' }}>
         {text || '—'}
       </Text>
 

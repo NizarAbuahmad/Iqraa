@@ -12,6 +12,7 @@ import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 
 import type { QuestionFigure } from '@/services/ai/AIService';
+import { TYPE } from '@/constants/theme';
 
 type Props = {
   visible: boolean;
@@ -85,13 +86,13 @@ const styles = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
   sheet: { maxHeight: '85%', borderTopLeftRadius: 24, borderTopRightRadius: 24, borderTopWidth: 1, padding: 20, paddingBottom: 32 },
   handle: { width: 40, height: 4, borderRadius: 4, alignSelf: 'center', marginBottom: 16 },
-  title: { fontSize: 17, marginBottom: 4 },
-  note: { fontSize: 13, lineHeight: 20, marginBottom: 12 },
+  title: { fontSize: TYPE.bodyLg, marginBottom: 4 },
+  note: { fontSize: TYPE.caption, lineHeight: 20, marginBottom: 12 },
   grid: { flexWrap: 'wrap', gap: 12, paddingBottom: 8 },
   card: { width: '47%', borderRadius: 8, padding: 8, alignItems: 'center' },
   image: { width: '100%', height: 120, marginBottom: 8 },
-  caption: { fontSize: 11, textAlign: 'center', lineHeight: 16 },
+  caption: { fontSize: TYPE.caption, textAlign: 'center', lineHeight: 20 },
   row: { alignItems: 'center', gap: 8, paddingVertical: 12, borderTopWidth: 1, marginTop: 8 },
-  rowText: { fontSize: 15 },
+  rowText: { fontSize: TYPE.body },
   cancel: { marginTop: 12, padding: 12, alignItems: 'center', borderRadius: 12 },
 });

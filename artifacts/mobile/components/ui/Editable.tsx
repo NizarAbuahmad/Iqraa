@@ -16,6 +16,7 @@
  * this product can collect about generation quality — which objective always
  * gets rewritten, which question always gets deleted.
  */
+import { TYPE } from '@/constants/theme';
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -223,7 +224,7 @@ export function EditableList({
             style={{
               color: colors.mutedForeground,
               fontFamily: 'Almarai_400Regular',
-              fontSize: 15, lineHeight: 23,
+              fontSize: TYPE.body, lineHeight: 23,
             }}
           >
             {addLabel}
@@ -249,7 +250,7 @@ const styles = StyleSheet.create({
   editingRow: { alignItems: 'flex-end', gap: 8 },
   body: { flex: 1, fontSize: 14, lineHeight: 22 },
   input: {
-    fontSize: 15,
+    fontSize: TYPE.body,
     lineHeight: 24,
     borderWidth: 1,
     borderRadius: 8,

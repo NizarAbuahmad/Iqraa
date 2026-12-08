@@ -269,7 +269,7 @@ const styles = StyleSheet.create({
   student: { padding: SPACE.md, gap: SPACE.sm },
   name: { fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.body },
   body: { fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption },
-  hint: { fontFamily: 'Almarai_400Regular', fontSize: TYPE.micro, paddingHorizontal: SPACE.xs },
+  hint: { fontFamily: 'Almarai_400Regular', fontSize: TYPE.dense, paddingHorizontal: SPACE.xs },
   cell: {
     minHeight: TARGET,
     borderWidth: 1,
