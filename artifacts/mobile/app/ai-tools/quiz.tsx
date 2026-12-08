@@ -65,6 +65,7 @@ import { AiFallbackNotice } from '@/components/ui/AiFallbackNotice';
 import { buildQuizHTML, buildQuizSlidesHTML, formatQuizText } from '@/services/share';
 import { buildQuizDocx } from '@/services/quizDocx';
 import { ToolHeader } from '@/components/ui/ToolHeader';
+import { SendQuizSheet } from '@/components/ui/SendQuizSheet';
 import { ExamKindSwitch } from '@/components/ui/ExamKindSwitch';
 import { palette } from '@/constants/colors';
 import { useWarmGrounding } from '@/hooks/useWarmGrounding';
@@ -274,6 +275,7 @@ export default function QuizScreen() {
    * menu starts from what the screen shows.
    */
   const [exportCopy, setExportCopy] = useState<QuizCopy>('student');
+  const [showSend, setShowSend] = useState(false);
   const openExport = () => { setExportCopy(showAnswers ? 'teacher' : 'student'); setShowExport(true); };
   const exportWithKey = exportCopy === 'teacher';
   const [toastMsg, setToastMsg] = useState('');
@@ -879,6 +881,19 @@ export default function QuizScreen() {
             </Text>
           </Pressable>
 
+          {/* A digital copy for the class — the server builds a draft exam the
+              teacher reviews and publishes on the ordinary exam screen. A quiz
+              on several lessons has no one objective to file under; the sheet
+              says so rather than hiding the button. */}
+          <Pressable
+            onPress={() => setShowSend(true)}
+            style={[styles.toggleBtn, { borderColor: accentInk, borderRadius: colors.radius, flexDirection: isRTL ? 'row-reverse' : 'row', alignSelf: 'stretch', justifyContent: 'center' }]}
+            accessibilityRole="button"
+          >
+            <Ionicons name="phone-portrait-outline" size={16} color={accentInk} />
+            <Text style={[{ color: accentInk, fontFamily: 'ReadexPro_600SemiBold', fontSize: 14 }]}>{t('sendQuizToClass')}</Text>
+          </Pressable>
+
           <Pressable
             onPress={() => setShowAnswers(v => !v)}
             style={[styles.toggleBtn, { borderColor: accentInk, borderRadius: colors.radius, flexDirection: isRTL ? 'row-reverse' : 'row', alignSelf: isRTL ? 'flex-end' : 'flex-start' }]}
@@ -1066,6 +1081,23 @@ export default function QuizScreen() {
       <GeneratorSaveBar accent={accentInk} savedId={savedId} saveState={saveLabel} onSave={handleSave} onExport={openExport} />
     )}
 
+    {result ? (
+      <SendQuizSheet
+        visible={showSend}
+        quiz={result}
+        // A wide-scope quiz spans several lessons: no single lesson, so the sheet explains.
+        lessonId={wideFrozen ? undefined : scope.lesson?.id}
+        language={outLang === 'en' ? 'en' : 'ar'}
+        accent={accentInk}
+        colors={colors}
+        onClose={() => setShowSend(false)}
+        onSent={(id, auto, teacher) => {
+          setShowSend(false);
+          showToast(t('sendToClassSent', auto, teacher));
+          router.push({ pathname: '/evaluations/[id]', params: { id } } as any);
+        }}
+      />
+    ) : null}
     <ExportMenu
       visible={showExport}
       onClose={() => setShowExport(false)}

@@ -2,7 +2,7 @@
  * Send a generated paper (a worksheet or a quiz) to one of the teacher's classes as a digital assignment.
  *
  * Two choices — the class, and the one objective the sheet practises — then the
- * server builds a draft evaluation (`POST /evaluations/from-worksheet`) and the
+ * server builds a draft evaluation (`POST /evaluations/from-worksheet` or `/evaluations/from-quiz`) and the
  * teacher lands on the ordinary review-and-publish screen, which issues the
  * code students use. What is marked automatically is the server's call; the
  * split comes back and is shown on success, never guessed here.
