@@ -46,6 +46,12 @@ describe('figureAltText for a shape', () => {
     assert.ok(ar.includes('مستطيل') && ar.includes('8 سم') && ar.includes('مجهول') && ar.includes('س'), ar);
     assert.ok(!/\bx\b/.test(ar) && !/cm/.test(ar) && !/\b5\b/.test(ar), ar);
   });
+  it('a rectangle names its sides by where they are drawn, never «length»/«width», which would be wrong for a tall one', () => {
+    const tall = resolveFigure({ kind: 'shape', shape: 'rectangle', unit: 'cm', w: { value: 3, show: 'given' }, h: { value: 9, show: 'given' } })!;
+    const ar = figureAltText(tall, 'ar');
+    assert.ok(!ar.includes('الطول') && !ar.includes('العرض'), ar);
+    assert.ok(ar.includes('الأفقي 3 سم') && ar.includes('الرأسي 9 سم'), ar);
+  });
   it('says nothing about a length that shows nothing', () => {
     for (const lang of ['ar', 'en'] as const) assert.ok(!/\b6\b/.test(figureAltText(tri, lang)), figureAltText(tri, lang));
     assert.ok(figureAltText(tri, 'en').includes('10 m') && figureAltText(tri, 'ar').includes('10 م'));

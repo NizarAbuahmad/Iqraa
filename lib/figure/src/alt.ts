@@ -22,7 +22,7 @@ function shapeAlt(f: ShapeFigure, lang: 'ar' | 'en'): string {
   let title: string;
   if (f.shape === 'rectangle') {
     title = ar ? 'مستطيل' : 'Rectangle';
-    parts.push(lenPhrase(ar ? 'الطول' : 'width', f.w, f.unit, lang), lenPhrase(ar ? 'العرض' : 'height', f.h, f.unit, lang));
+    parts.push(lenPhrase(ar ? 'الضلع الأفقي' : 'width', f.w, f.unit, lang), lenPhrase(ar ? 'الضلع الرأسي' : 'height', f.h, f.unit, lang));
   } else if (f.shape === 'triangle') {
     title = ar ? 'مثلث' : 'Triangle';
     parts.push(lenPhrase(ar ? 'القاعدة' : 'base', f.base, f.unit, lang), lenPhrase(ar ? 'الارتفاع' : 'height', f.height, f.unit, lang));
