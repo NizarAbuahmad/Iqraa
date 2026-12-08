@@ -50,6 +50,7 @@ import { className, classNameFor } from '@/services/materialClass';
 import { todayLabel } from '@/services/dateLabels';
 import { palette } from '@/constants/colors';
 import { PhoneToday } from '@/components/today/PhoneToday';
+import { SchoolWaitingCard } from '@/components/today/SchoolWaitingCard';
 import { TourTarget } from '@/components/tour/TourTarget';
 import { SPACE, TYPE } from '@/constants/theme';
 import { readableOn } from '@/services/readableColor';
@@ -198,6 +199,8 @@ function LessonWorkspace() {
       <View style={[s.body, { flexDirection: rowDir }]}>
         {/* ─── Main column ───────────────────────────────────────── */}
         <ScrollView style={{ flex: 1 }} contentContainerStyle={s.mainCol} showsVerticalScrollIndicator={false}>
+          {/* «مدرستي»: what waits for a school's manager; nothing for anyone else. */}
+          <SchoolWaitingCard />
           {/* Lesson + readiness */}
           <View style={[s.card, surface]}>
             {/*

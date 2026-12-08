@@ -1,6 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { PanResponder, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { DECK_ACCENT, DECK_BORDER, TIMER_RED } from '@/services/deckTheme';
+import { ltrNumberLine } from '@/services/mathCalc';
 import { CANVAS_W, TEXT_LINE_HEIGHT, textLines, type TextItem } from '@/services/whiteboardModel';
 
 /** What a touch on the page does to the texts: nothing (the pen is down), place, edit and move them, or erase them. */
@@ -156,7 +157,8 @@ function TextBox({ item: t, index, scale, mode, onTap, onMove, onErase, labels }
             fontFamily: 'Almarai_400Regular',
           }}
         >
-          {line === '' ? ' ' : line}
+          {/* react-native-web stamps dir="auto" on every Text, which lays «(-٢، ٠)» out backwards: force it (display only). */}
+          {line === '' ? ' ' : t.rtl ? line : ltrNumberLine(line)}
         </Text>
       ))}
     </>

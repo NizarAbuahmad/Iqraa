@@ -22,6 +22,10 @@ import {
 import { describeAttachResult } from '@/services/classAttach';
 import type { Lang } from '@/services/i18n';
 import { ClassPickerSheet, type ClassPick } from '@/components/ui/ClassPickerSheet';
+import { useAuth } from '@/context/AuthContext';
+import { useMySchool } from '@/hooks/useMySchool';
+import { useMyReviews } from '@/hooks/useMyReviews';
+import { ReviewBadge } from '@/components/school/ReviewBadge';
 import { Toast } from '@/components/ui/Toast';
 import {
   MATERIAL_COLOR,
@@ -51,6 +55,9 @@ const WORKSPACE_STALE_MS = 60_000;
 
 export default function WorkspaceScreen() {
   const colors = useColors();
+  const { user: authUser } = useAuth();
+  const { data: mySchool } = useMySchool(authUser?.role === 'teacher');
+  const { reviews: myReviews } = useMyReviews(authUser?.role === 'teacher' && !!mySchool?.school);
   const insets = useSafeAreaInsets();
   const { t, isRTL, lang } = useLanguage();
   const topPad = insets.top + (insets.top === 0 ? 16 : 0);
@@ -277,6 +284,8 @@ export default function WorkspaceScreen() {
           >
             {item.title}
           </Text>
+          {/* savedAt is the creation time, not a version: only «معتمد» shows here. */}
+          <ReviewBadge kind="saved_material" sourceId={item.id} reviews={myReviews} />
           <View style={[styles.cardMeta, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
             <View style={[styles.typePill, { backgroundColor: color + '18', borderRadius: 8 }]}>
               <Text style={[styles.typeText, { color, fontFamily: 'ReadexPro_500Medium' }]}>

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parsePoints, CANVAS_W, CANVAS_H, BOARD_STEP, axesGeometry, textExtent } from '../whiteboardModel.ts';
 import { toPx } from '../mathViewport.ts';
-import { graphStrokes, pageViewport } from '../boardGraph.ts';
+import { graphStrokes, pageViewport, pointLabel } from '../boardGraph.ts';
 
 const PAGE_H = CANVAS_H / CANVAS_W;
 const near = (a: number, b: number, tol = 0.004) => Math.abs(a - b) <= tol;
@@ -180,4 +180,13 @@ for (const src of ['y = sin(x)', 'y = x^3 - 3x']) test(`on a curve too busy for 
     before += under({ minX: x, minY: y, maxX: x + w, maxY: y + (e.maxY - e.minY) });
   });
   assert.ok(now < before, `labels cover ${now} curve points, the old corner covered ${before}`);
+});
+
+test('a point label is Latin by default and carries the axes\' own digits, mark and comma in Arabic', () => {
+  assert.equal(pointLabel(-1.73, 0), '(-1.73, 0)');
+  assert.equal(pointLabel(-1.73, 0, 'en'), '(-1.73, 0)');
+  assert.equal(pointLabel(-1.73, 4, 'ar'), '(-١٫٧٣، ٤)');
+  const r = graphStrokes('ق(س) = س^2 - 4', { color: '#d00', width: 6 }, { mark: true, lang: 'ar' });
+  assert.ok(r.ok);
+  if (r.ok) assert.deepEqual(r.texts.map(t => t.text).sort(), ['(-٢، ٠)', '(٠، -٤)', '(٢، ٠)'].sort());
 });
