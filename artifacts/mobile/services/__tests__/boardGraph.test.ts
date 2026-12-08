@@ -91,3 +91,30 @@ test('input the grapher refuses is refused by name', () => {
   assert.equal(refused('x = abc'), 'bad-vertical');
   assert.equal(refused('sin(x'), 'unbalanced');
 });
+
+test('marking the key points adds a dot and a label for each, and nothing otherwise', () => {
+  const plain = graphStrokes('y = x^2 - 4', { color: '#d00', width: 6 });
+  assert.ok(plain.ok && plain.texts.length === 0 && plain.strokes.length === 1);
+  const r = graphStrokes('y = x^2 - 4', { color: '#d00', width: 6 }, { mark: true });
+  assert.ok(r.ok);
+  if (!r.ok) return;
+  // Roots at ±2, and the vertex, which is also the y-intercept: one point, not two.
+  assert.deepEqual(r.texts.map(t => t.text).sort(), ['(-2, 0)', '(0, -4)', '(2, 0)']);
+  assert.equal(r.strokes.length, 1 + 3);
+  for (const t of r.texts) assert.ok(t.x >= 0 && t.x <= CANVAS_W && t.y >= 0 && t.y <= CANVAS_H);
+});
+
+test('a line marks its two intercepts, a vertical line marks nothing', () => {
+  const r = graphStrokes('y = 2x + 4', { color: '#d00', width: 6 }, { mark: true });
+  assert.ok(r.ok);
+  if (r.ok) assert.deepEqual(r.texts.map(t => t.text).sort(), ['(-2, 0)', '(0, 4)']);
+  const v = graphStrokes('x = 3', { color: '#d00', width: 6 }, { mark: true });
+  assert.ok(v.ok && v.texts.length === 0 && v.strokes.length === 1);
+});
+
+test('a point off the page is not marked', () => {
+  const r = graphStrokes('y = x^2 - 100', { color: '#d00', width: 6 }, { mark: true });
+  // The parabola's roots at ±10 are on the page; its vertex (0, −100) is not.
+  assert.ok(r.ok);
+  if (r.ok) assert.deepEqual(r.texts.map(t => t.text).sort(), ['(-10, 0)', '(10, 0)']);
+});

@@ -181,6 +181,15 @@ function commitBoth(state: BoardState, strokes: Stroke[], texts: TextItem[]): Bo
   return { strokes, texts, past: past.length > HISTORY_LIMIT ? past.slice(past.length - HISTORY_LIMIT) : past, future: [] };
 }
 
+/**
+ * Strokes and texts in ONE history step: a curve with its point labels is one thing to undo.
+ * Both lists unchanged gives the same state back.
+ */
+export function commitInk(state: BoardState, strokes: Stroke[], texts: TextItem[]): BoardState {
+  if (strokes === state.strokes && texts === state.texts) return state;
+  return commitBoth(state, strokes, texts);
+}
+
 export function undoBoard(state: BoardState): BoardState {
   if (state.past.length === 0) return state;
   const back = state.past[state.past.length - 1]!;
@@ -341,6 +350,29 @@ export function addPage(doc: BoardDoc): BoardDoc {
   const at = doc.current + 1;
   const page = blankPage(currentPage(doc).background);
   return { pages: [...doc.pages.slice(0, at), page, ...doc.pages.slice(at)], current: at };
+}
+
+/**
+ * A copy of the current page right after it, which becomes the current one. It keeps the paper, the ink,
+ * the texts and the solution, but starts with no undo history: undoing on the copy must not reach into
+ * the original's past. At `MAX_PAGES` the same document comes back.
+ */
+export function duplicatePage(doc: BoardDoc): BoardDoc {
+  if (doc.pages.length >= MAX_PAGES) return doc;
+  const src = currentPage(doc);
+  const copy: Page = { ...src, board: { strokes: src.board.strokes, texts: src.board.texts, past: [], future: [] } };
+  const at = doc.current + 1;
+  return { pages: [...doc.pages.slice(0, at), copy, ...doc.pages.slice(at)], current: at };
+}
+
+/** Move the current page `by` places (−1 earlier, +1 later), staying current. Off either end gives the same document back. */
+export function movePage(doc: BoardDoc, by: number): BoardDoc {
+  const to = doc.current + by;
+  if (!Number.isInteger(by) || by === 0 || to < 0 || to >= doc.pages.length) return doc;
+  const pages = [...doc.pages];
+  const [page] = pages.splice(doc.current, 1);
+  pages.splice(to, 0, page!);
+  return { pages, current: to };
 }
 
 /** Remove a page (default: the current one). Never the last page; a bad index is ignored. */

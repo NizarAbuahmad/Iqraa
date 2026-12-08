@@ -1,4 +1,4 @@
-import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
+import React, { forwardRef, memo, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { PanResponder, Platform, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Polyline, Rect } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
@@ -6,9 +6,12 @@ import { appendInkPoint, scaleInkPoints } from '@/services/penInk';
 import { isShapeBigEnough, shapePoints, type InkPoint, type ShapeKind } from '@/services/boardShapes';
 import {
   clampMove,
+  duplicateStrokeAt,
   handleAt,
   hitStrokeIndex,
   moveStroke,
+  recolorStrokeAt,
+  removeStrokeAt,
   resizeBox,
   scaleStroke,
   strokeBox,
@@ -73,7 +76,17 @@ const StrokeLines = memo(function StrokeLines({ strokes, canvasW, strokeScale }:
  * component while the finger is down and is handed to `onChange` once, on
  * release — so a long board does not rebuild every polyline on every touch event.
  */
-export function PenCanvas({ strokes, color, active, onChange, width = DEFAULT_STROKE_WIDTH, erase = false, shape = null, select = false, strokeScale = 1 }: {
+/** What the board's selection bar can do to the picked stroke. Each is one history step, like any edit. */
+export type PenCanvasHandle = {
+  /** Recolour the picked stroke; it stays picked. */
+  recolor: (color: string) => void;
+  /** Add a copy on top, nudged aside, and pick the copy. */
+  duplicate: () => void;
+  /** Remove the picked stroke. */
+  remove: () => void;
+};
+
+export const PenCanvas = forwardRef<PenCanvasHandle, {
   strokes: Stroke[];
   color: string;
   active: boolean;
@@ -91,7 +104,9 @@ export function PenCanvas({ strokes, color, active, onChange, width = DEFAULT_ST
    * its thickness relative to the PAGE on every screen; slides leave it at 1.
    */
   strokeScale?: number;
-}) {
+  /** Told which stroke is picked (its index), or null when none is. Lets the screen show actions for it. */
+  onSelect?: (index: number | null) => void;
+}>(function PenCanvas({ strokes, color, active, onChange, width = DEFAULT_STROKE_WIDTH, erase = false, shape = null, select = false, strokeScale = 1, onSelect }, ref) {
   // The canvas follows the slide's content box, so its width changes with the
   // stage. Strokes are stored relative to it and drawn at whatever it is now.
   const [canvasW, setCanvasW] = useState(0);
@@ -133,6 +148,45 @@ export function PenCanvas({ strokes, color, active, onChange, width = DEFAULT_ST
     selectedRef.current = null;
     setSelected(null);
   }, [select]);
+  useEffect(() => {
+    onSelect?.(select ? selected : null);
+    // `onSelect` is read when the pick changes, not a reason to report again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected, select]);
+
+  useImperativeHandle(ref, () => ({
+    recolor: c => {
+      const { strokes: cur, onChange: commit } = latest.current;
+      const at = selectedRef.current;
+      if (at === null) return;
+      const next = recolorStrokeAt(cur, at, c);
+      if (next === cur) return;
+      ownCommit.current = next as Stroke[];
+      commit(next as Stroke[]);
+    },
+    duplicate: () => {
+      const { strokes: cur, onChange: commit } = latest.current;
+      const at = selectedRef.current;
+      if (at === null) return;
+      const next = duplicateStrokeAt(cur, at);
+      if (next === cur) return;
+      ownCommit.current = next as Stroke[];
+      selectedRef.current = next.length - 1;
+      setSelected(next.length - 1);
+      commit(next as Stroke[]);
+    },
+    remove: () => {
+      const { strokes: cur, onChange: commit } = latest.current;
+      const at = selectedRef.current;
+      if (at === null) return;
+      const next = removeStrokeAt(cur, at);
+      if (next === cur) return;
+      // Not an own commit: the pick goes with the stroke.
+      selectedRef.current = null;
+      setSelected(null);
+      commit(next as Stroke[]);
+    },
+  }), []);
 
   const responder = useMemo(() => {
     const finish = () => {
@@ -315,7 +369,7 @@ export function PenCanvas({ strokes, color, active, onChange, width = DEFAULT_ST
       </Svg>
     </View>
   );
-}
+});
 
 /** The dashed frame and four corner handles around the selected stroke. */
 function SelectionFrame({ box, canvasW, pad }: { box: Box; canvasW: number; pad: number }) {
