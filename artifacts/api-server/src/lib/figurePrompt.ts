@@ -4,6 +4,7 @@
  * gate; the examples are tested against the gate.
  */
 import { FIGURE_LIMITS as L } from "@workspace/figure";
+import { isFirstGrade, isSecondGrade } from "./firstGrade.ts";
 
 const EXAMPLES = [
   '{"kind":"function-graph","functions":[{"expr":"x^2 - 4","label":"f"}],"x":[-3,3],"points":[{"at":1,"label":"A"}]}',
@@ -43,13 +44,26 @@ export function isQuestionFiguresLiveOn(): boolean {
   return process.env["QUESTION_FIGURES_LIVE"] === "true";
 }
 
-export type FigureKind = "angles" | "shape";
-type FigureBody = { subject?: unknown; topic?: unknown; figures?: unknown } | null | undefined;
+export type FigureKind = "angles" | "shape" | "number-line" | "counters";
+// The grade reaches the request as `grade` (a name, or a number), `gradeId`, or inside a lesson / unit id —
+// the same fields `isFirstGrade` / `isSecondGrade` read, so one grade rule serves the Grade 1-2 prompt clauses too.
+type FigureBody = {
+  subject?: unknown;
+  topic?: unknown;
+  figures?: unknown;
+  grade?: unknown;
+  gradeId?: unknown;
+  lessonId?: unknown;
+  unitId?: unknown;
+} | null | undefined;
 
 // «زاوية / زاويتان» and the plural «الزوايا» (the lesson is «العلاقات بين الزوايا»). The English "angle" must
 // not be the tail of "triangle" or "rectangle", which are shape topics, so a letter before it rules it out.
 const ANGLES_TOPIC = /زاو|زوا|(?<![a-z])angle/i;
 const SHAPE_TOPIC = /مستطيل|مربع|مثلث|دائرة|دائره|محيط|مساحة|مساحه|فيثاغورس|rectangle|triangle|circle|perimeter|area|pythagor/i;
+// Grades 1-2 only (see `figureKindsFor`), which is what keeps the broad counters words («الجمع», "add") harmless.
+const LINE_TOPIC = /خط الأعداد|خط الاعداد|القفز|number line|skip count|jump/i;
+const COUNTERS_TOPIC = /العشرات|الآحاد|الاحاد|القيمة المنزلية|مكونات العدد|الطرح|الجمع|tens|ones|place value|ten frame|take away|add/i;
 
 /**
  * Which drawings does this worksheet / homework / quiz request take? ONE predicate for the three
@@ -59,6 +73,11 @@ const SHAPE_TOPIC = /مستطيل|مربع|مثلث|دائرة|دائره|محي
  * plane-shape topic (a topic that is both gets both, a game, a chat or a fractions paper gets none, and its key
  * and prompt are untouched). With the flag off, which is the default, every request's prompt, key and stored
  * output is exactly what it was before the feature.
+ *
+ * Number lines and counters are for Grades 1 and 2 ONLY: they are drawn for six- and seven-year-olds, and the
+ * words that name them («الجمع», "add") mean nothing in a Grade 7 request. A request whose grade cannot be read
+ * (`isFirstGrade` / `isSecondGrade`: name, `gradeId`, lesson or unit id) gets neither. A topic that names the
+ * number line (جمع على خط الأعداد) takes the line alone: its «الجمع» is not a request for counters.
  */
 export function figureKindsFor(b: FigureBody): FigureKind[] {
   if (!b || b.figures !== true || !isQuestionFiguresLiveOn()) return [];
@@ -67,6 +86,11 @@ export function figureKindsFor(b: FigureBody): FigureKind[] {
   const kinds: FigureKind[] = [];
   if (ANGLES_TOPIC.test(topic)) kinds.push("angles");
   if (SHAPE_TOPIC.test(topic)) kinds.push("shape");
+  const grade = { grade: b.grade, gradeId: b.gradeId, lessonId: b.lessonId, unitId: b.unitId };
+  if (isFirstGrade(grade) || isSecondGrade(grade)) {
+    if (LINE_TOPIC.test(topic)) kinds.push("number-line");
+    else if (COUNTERS_TOPIC.test(topic)) kinds.push("counters");
+  }
   return kinds;
 }
 
@@ -77,16 +101,26 @@ export const wantsFigures = (b: FigureBody): boolean => figureKindsFor(b).length
 export const wantsAnglesFigures = (b: FigureBody): boolean => figureKindsFor(b).includes("angles");
 
 /**
- * The drawing clauses of a request's prompt, each led by a newline, in a fixed order (angles, then shape):
- * empty when it takes none, so a request with no drawing is byte for byte what it was.
+ * The drawing clauses of a request's prompt, each led by a newline, in a fixed order (angles, shape, number-line,
+ * counters): empty when it takes none, so a request with no drawing is byte for byte what it was.
  */
 export function figureClausesAr(b: FigureBody): string {
   const kinds = figureKindsFor(b);
-  return (kinds.includes("angles") ? `\n${anglesFormatAr()}` : "") + (kinds.includes("shape") ? `\n${shapeFormatAr()}` : "");
+  return (
+    (kinds.includes("angles") ? `\n${anglesFormatAr()}` : "") +
+    (kinds.includes("shape") ? `\n${shapeFormatAr()}` : "") +
+    (kinds.includes("number-line") ? `\n${lineFormatAr()}` : "") +
+    (kinds.includes("counters") ? `\n${countersFormatAr()}` : "")
+  );
 }
 export function figureClausesEn(b: FigureBody): string {
   const kinds = figureKindsFor(b);
-  return (kinds.includes("angles") ? `\n${anglesFormatEn()}` : "") + (kinds.includes("shape") ? `\n${shapeFormatEn()}` : "");
+  return (
+    (kinds.includes("angles") ? `\n${anglesFormatEn()}` : "") +
+    (kinds.includes("shape") ? `\n${shapeFormatEn()}` : "") +
+    (kinds.includes("number-line") ? `\n${lineFormatEn()}` : "") +
+    (kinds.includes("counters") ? `\n${countersFormatEn()}` : "")
+  );
 }
 
 export const ANGLES_EXAMPLES = [
@@ -155,5 +189,75 @@ export function shapeFormatAr(): string {
     'الرسم يُعرض على الطالب ويجب ألّا يكشف الإجابة. والعدد المطلوب هو إما الطول الذي تعلّمه "unknown" أو ناتج يُحسب من الأطوال المعطاة (مساحة أو محيط)؛ فلا تكتب قيمة المجهول في نص السؤال ولا في أي وسم. ويجب أن يكون مفتاح الإجابة هذا العدد: قيمة المجهول نفسها إن وُجد مجهول، وإلا فعددًا محسوبًا ليس أحد الأطوال المكتوبة على الرسم. ويجب أن يذكر نص السؤال كل ما يلزم لحله فيكون الرسم للتوضيح فقط. واكتب في الحقل "letter" الحرف x ويُرسم «س»؛ وفي نص السؤال اكتب «س» حيث يرسم الشكل المجهول.',
     'أمثلة:',
     ...SHAPE_EXAMPLES,
+  ].join('\n');
+}
+
+// Grades 1-2. Each example is one that the gate returns unchanged (earlyFigurePrompt.test.ts).
+export const LINE_EXAMPLES = [
+  '{"kind":"number-line","from":0,"to":20,"step":1,"labels":"ends","points":[{"at":6,"show":"given"},{"at":11,"show":"unknown","letter":"?"}],"jumps":[{"from":6,"to":7},{"from":7,"to":8},{"from":8,"to":9},{"from":9,"to":10},{"from":10,"to":11}]}',
+  '{"kind":"number-line","from":200,"to":300,"step":10,"labels":"ends","points":[{"at":240,"show":"unknown","letter":"?"}]}',
+  '{"kind":"number-line","from":0,"to":20,"step":1,"labels":"ends","points":[{"at":4,"show":"given"},{"at":9,"show":"given"}],"jumps":[{"from":4,"to":5},{"from":5,"to":6},{"from":6,"to":7},{"from":7,"to":8},{"from":8,"to":9}]}',
+];
+
+const LINE_STEPS = L.lineSteps.join(", ");
+const LINE_LABELS = L.lineLabels.map(l => `"${l}"`).join(" | ");
+
+export function lineFormatEn(): string {
+  return [
+    'A question about adding, subtracting, skip counting or placing a number on a number line may carry ONE drawing, as "visual" on that question (never inside its text, never naming a textbook figure). A drawing outside these limits is dropped whole and the text stands alone:',
+    `- {"kind":"number-line","from","to","step","labels", optional "points", optional "jumps"}. "from" and "to" are whole numbers with 0 <= from < to <= ${L.maxLineValue}; "step" is the gap between ticks and is one of ${LINE_STEPS}; to - from is a multiple of step and the line has at most ${L.maxLineIntervals} intervals; "labels" is ${LINE_LABELS}: which ticks print their number ("ends": only the first and the last; "every": all of them; "none": no tick).`,
+    `- "points": 1 to ${L.maxLinePoints} marked points, each {"at","show"} with "at" a tick (from + a whole number of steps) and no two at the same tick. "show":"given" prints the point's value under it. "show":"unknown" prints only a question mark above the dot, never its value: it needs "letter":"?" (the question mark only, never a letter), at most one point is "unknown", it is never on an end tick (the first or the last), and a line whose "labels" is "every" has no unknown point. A "given" point has no "letter".`,
+    `- "jumps": 1 to ${L.maxLineJumps} arcs {"from","to"} above the line, each end on a tick, "from" different from "to"; they are chained (each starts where the one before ended) and all go the same way (all right to add, all left to subtract).`,
+    'Omit "points" or "jumps" when you have none: an empty array is refused, and a line with neither is refused.',
+    'The drawing is shown to the student and must not give the answer away. The number you want them to find is the unknown point (its value), or how many jumps there are, or how long one jump is, or where the chain starts and ends in all; never write that number in the question stem and never put it in a "given" point or an end label. Your answer key must be a number the drawing determines (the unknown point\'s value, the number of jumps, the length of a jump or of the whole chain); a key equal to a number the drawing prints that nothing in the working produces gives the answer away and the drawing is dropped. The stem must still say everything the question needs, so the drawing only illustrates; write the unknown in the stem as ؟.',
+    'Examples:',
+    ...LINE_EXAMPLES,
+  ].join('\n');
+}
+
+export function lineFormatAr(): string {
+  return [
+    'يجوز أن يحمل سؤالٌ عن الجمع أو الطرح أو العد القفزي أو تمثيل عدد على خط الأعداد رسمًا واحدًا في الحقل "visual" لذلك السؤال (لا داخل نصه، ولا يشير إلى شكل في الكتاب). والرسم الذي يتجاوز هذه الحدود يُحذف كاملًا فيبقى النص وحده:',
+    `- {"kind":"number-line","from","to","step","labels", و"points" اختياري، و"jumps" اختياري}. "from" و "to" عددان صحيحان حيث 0 <= from < to <= ${L.maxLineValue}؛ و"step" المسافة بين العلامتين وهي واحدة من ${LINE_STEPS}؛ ويكون to - from من مضاعفات step وعدد الفترات على الخط ${L.maxLineIntervals} على الأكثر؛ و"labels" هي ${LINE_LABELS}: أي العلامات تكتب عددها ("ends" الأولى والأخيرة فقط، "every" كلها، "none" لا شيء).`,
+    `- "points": من 1 إلى ${L.maxLinePoints} نقاط معلَّمة، كل منها {"at","show"} وتقع "at" على علامة (from مضافًا إليه عدد صحيح من الخطوات) ولا تشترك نقطتان في علامة. "show":"given" يكتب قيمة النقطة تحتها. و"show":"unknown" لا يكتب إلا «؟» فوق النقطة ولا يكتب قيمتها أبدًا؛ ويلزمه "letter":"?" (علامة الاستفهام وحدها، لا حرف)، ونقطة واحدة على الأكثر "unknown"، ولا تقع على علامة طرفية (الأولى أو الأخيرة)، وإذا كانت "labels" هي "every" فلا نقطة مجهولة. والنقطة "given" ليس لها "letter".`,
+    `- "jumps": من 1 إلى ${L.maxLineJumps} أقواس {"from","to"} فوق الخط، كل طرف منها على علامة و"from" يخالف "to"؛ وهي متتابعة (يبدأ كل قوس حيث انتهى الذي قبله) وكلها في اتجاه واحد (كلها إلى اليمين للجمع، أو إلى اليسار للطرح).`,
+    'احذف "points" أو "jumps" إن لم يكن عندك منهما شيء: المصفوفة الفارغة تُرفض، والخط الذي لا يحمل أيًّا منهما يُرفض.',
+    'الرسم يُعرض على الطالب ويجب ألّا يكشف الإجابة. والعدد المطلوب هو قيمة النقطة المجهولة، أو عدد القفزات، أو طول قفزة، أو من أين تبدأ السلسلة وإلى أين تنتهي؛ فلا تكتب هذا العدد في نص السؤال ولا في نقطة "given" ولا في عدد طرفي الخط. ويجب أن يكون مفتاح الإجابة عددًا يحدده الرسم (قيمة النقطة المجهولة، أو عدد القفزات، أو طول قفزة أو طول السلسلة كلها)؛ وإذا ساوى المفتاح عددًا يكتبه الرسم ولا يُنتجه الحل فقد كشف الإجابة ويُحذف الرسم. ويجب أن يذكر نص السؤال كل ما يلزم لحله فيكون الرسم للتوضيح فقط؛ واكتب المجهول في نص السؤال «؟».',
+    'أمثلة:',
+    ...LINE_EXAMPLES,
+  ].join('\n');
+}
+
+export const COUNTERS_EXAMPLES = [
+  '{"kind":"counters","mode":"base-ten","tens":3,"ones":4}',
+  '{"kind":"counters","mode":"ten-frame","filled":6}',
+  '{"kind":"counters","mode":"groups","shape":"circle","groups":[{"n":15,"crossed":6}]}',
+];
+
+const COUNTER_SHAPES = L.counterShapes.map(s => `"${s}"`).join(" | ");
+
+export function countersFormatEn(): string {
+  return [
+    'A question about place value (tens and ones), making ten, or adding and taking away small numbers may carry ONE drawing of objects to count, as "visual" on that question (never inside its text, never naming a textbook figure). A drawing outside these limits is dropped whole and the text stands alone:',
+    `- {"kind":"counters","mode":"base-ten","tens","ones"}: tens rods and ones cubes; "tens" and "ones" are whole numbers 0 to ${L.maxCounterDigit}, at least one object in all.`,
+    `- {"kind":"counters","mode":"ten-frame","filled", optional "frames"}: "frames" is ${L.counterFrames.join(" or ")} (default 1) frames of ${L.frameCells} cells each; "filled" is a whole number from 0 to ${L.frameCells} times "frames".`,
+    `- {"kind":"counters","mode":"groups","shape": ${COUNTER_SHAPES},"groups":[{"n", optional "crossed"}]}: 1 to ${L.maxGroups} groups of objects, "n" a whole number 1 to ${L.maxGroupN} (at most ${L.maxGroupTotal} objects in all), and "crossed" (0 to n) how many of that group are crossed out, for taking away.`,
+    'The drawing prints no number and no text at all, and it never states how many: the student counts. So the question stem must never state the number of objects to count or read (not the tens, the ones, the filled cells, a group\'s size, the total, or how many are crossed out); it asks for it, and says everything else the question needs. A student who cannot see the drawing needs the question read aloud.',
+    'Your answer key must be a number the drawing determines: for "base-ten" the whole number (10 * tens + ones), the tens or the ones; for "ten-frame" the filled cells or the empty ones; for "groups" a group\'s size, how many are crossed out, how many are left, or the totals of these over all the groups. A key that is any other number drops the drawing and keeps the question.',
+    'Examples:',
+    ...COUNTERS_EXAMPLES,
+  ].join('\n');
+}
+
+export function countersFormatAr(): string {
+  return [
+    'يجوز أن يحمل سؤالٌ عن القيمة المنزلية (العشرات والآحاد) أو تكوين العدد عشرة أو جمع الأعداد الصغيرة وطرحها رسمًا واحدًا لأشياء تُعدّ في الحقل "visual" لذلك السؤال (لا داخل نصه، ولا يشير إلى شكل في الكتاب). والرسم الذي يتجاوز هذه الحدود يُحذف كاملًا فيبقى النص وحده:',
+    `- {"kind":"counters","mode":"base-ten","tens","ones"}: أعمدة عشرات ومكعبات آحاد؛ و"tens" و"ones" عددان صحيحان من 0 إلى ${L.maxCounterDigit}، وشيء واحد على الأقل في المجموع.`,
+    `- {"kind":"counters","mode":"ten-frame","filled", و"frames" اختياري}: "frames" هي ${L.counterFrames.join(" أو ")} (الافتراضي 1) من الإطارات في كل إطار ${L.frameCells} خانات؛ و"filled" عدد صحيح من 0 إلى ${L.frameCells} في "frames".`,
+    `- {"kind":"counters","mode":"groups","shape": ${COUNTER_SHAPES},"groups":[{"n", و"crossed" اختياري}]}: من 1 إلى ${L.maxGroups} مجموعات من الأشياء، و"n" عدد صحيح من 1 إلى ${L.maxGroupN} (وبحدٍّ أقصى ${L.maxGroupTotal} شيئًا في المجموع)، و"crossed" (من 0 إلى n) عدد المشطوب منها للطرح.`,
+    'الرسم لا يكتب أي عدد ولا أي نص، ولا يذكر كم شيئًا فيه: الطالب هو الذي يعدّ. لذلك يجب ألّا يذكر نص السؤال عدد الأشياء المطلوب عدّها أو قراءتها (لا العشرات ولا الآحاد ولا الخانات الممتلئة ولا حجم مجموعة ولا المجموع ولا عدد المشطوب)؛ بل يطلبه، ويذكر كل ما سواه مما يلزم السؤال. والطالب الذي لا يرى الرسم يحتاج أن يُقرأ له السؤال.',
+    'ويجب أن يكون مفتاح الإجابة عددًا يحدده الرسم: في "base-ten" العدد كله (10 * tens + ones) أو العشرات أو الآحاد؛ وفي "ten-frame" الخانات الممتلئة أو الفارغة؛ وفي "groups" حجم مجموعة أو عدد المشطوب أو عدد الباقي أو مجاميعها على المجموعات كلها. وأي عدد آخر يُحذف به الرسم ويبقى السؤال.',
+    'أمثلة:',
+    ...COUNTERS_EXAMPLES,
   ].join('\n');
 }

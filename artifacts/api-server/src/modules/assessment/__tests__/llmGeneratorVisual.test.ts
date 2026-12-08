@@ -77,6 +77,17 @@ describe("a question's drawing", () => {
     }
   });
 
+  it("a number line or a counters drawing is not accepted on an exam either: same reason, question stays", () => {
+    const line = { kind: "number-line", from: 0, to: 20, step: 1, labels: "ends", points: [{ at: 6, show: "given" }, { at: 11, show: "unknown", letter: "?" }] };
+    const counters = { kind: "counters", mode: "base-ten", tens: 3, ones: 4 };
+    for (const visual of [line, counters]) {
+      const out = parseGeneratedQuestions(mcq({ visual }), req("mathematics"), META);
+      assert.equal(out.questions.length, 1);
+      assert.equal("visual" in out.questions[0]!.body, false, String(visual.kind));
+      assert.deepEqual(out.visualsDropped, [{ index: 0, reason: "only function graphs and vectors are offered on an exam" }]);
+    }
+  });
+
   it("a vectors drawing is still kept on an exam", () => {
     const vectors = { kind: "vectors", vectors: [{ from: [0, 0], to: [3, 4], label: "a" }] };
     const out = parseGeneratedQuestions(mcq({ visual: vectors }), req("mathematics"), META);

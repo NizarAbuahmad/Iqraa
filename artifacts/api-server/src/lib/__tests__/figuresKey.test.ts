@@ -57,3 +57,31 @@ describe("a figure-bearing paper has its own pool key, only when live figures ar
     withFlag("true", () => assert.deepEqual(k("lesson-plan", { ...angles, figures: true }), k("lesson-plan", angles)));
   });
 });
+
+describe("the Grade 1-2 drawings follow the same key rule (figures: true iff wantsFigures)", () => {
+  const line = { subject: "رياضيات", grade: "الصف الأول", topic: "الجمع باستعمال خط الأعداد", language: "arabic" };
+  const place = { subject: "رياضيات", grade: "الصف الثاني", topic: "الآحاد والعشرات", language: "arabic" };
+  it("flag OFF: every key is what it was, whatever the request carries", () => {
+    withFlag(undefined, () => {
+      for (const kind of KINDS) for (const b of [line, place]) assert.deepEqual(k(kind, { ...b, figures: true }), k(kind, b), `${kind} ${b.topic}`);
+    });
+  });
+  it("flag ON, Grade 1-2 maths, figures true: its own key; any other grade, non-maths or figures not literally true: unchanged", () => {
+    withFlag("true", () => {
+      for (const kind of KINDS) {
+        for (const b of [line, place]) {
+          const on = k(kind, { ...b, figures: true });
+          assert.notEqual(on.strictKey, k(kind, b).strictKey, `${kind} ${b.topic}`);
+          assert.notEqual(on.coarseKey, k(kind, b).coarseKey, `${kind} ${b.topic}`);
+          for (const figures of [false, undefined, "true", 1, null]) assert.deepEqual(k(kind, { ...b, figures }), k(kind, b), `${kind} ${String(figures)}`);
+          const g7 = { ...b, grade: "السابع" };
+          assert.deepEqual(k(kind, { ...g7, figures: true }), k(kind, g7), `${kind} grade 7`);
+          const g3 = { ...b, grade: "الصف الثالث" };
+          assert.deepEqual(k(kind, { ...g3, figures: true }), k(kind, g3), `${kind} grade 3`);
+          const chem = { ...b, subject: "الكيمياء" };
+          assert.deepEqual(k(kind, { ...chem, figures: true }), k(kind, chem), `${kind} non-maths`);
+        }
+      }
+    });
+  });
+});
