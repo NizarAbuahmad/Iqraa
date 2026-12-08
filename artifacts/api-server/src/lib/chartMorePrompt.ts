@@ -75,22 +75,46 @@ const MODE_LINES_AR: Record<MoreChartMode, () => string> = {
 };
 
 const KEY_EN: Record<MoreChartMode, () => string> = {
-  tally: () => "A tally chart determines: the number of strokes in a row, the total, the largest or the smallest row and the difference between them, the sum or difference of two rows, the number of rows, the number of full groups of five in a row, and the strokes left over after the groups of five.",
-  line: () => "A line graph determines: the value of a point, the highest or the lowest value and the difference between them, the sum or difference of two points, the largest rise between two neighbouring points (a number), the number of points, and the step.",
-  "double-bar": () => "A double bar graph determines: the value of any column, the sum or the difference of the two columns of a category, the total of one series, the largest difference between the two columns of a category, the highest or the lowest column, the sum or difference of any two columns, the number of categories, and the step.",
-  pie: () => `A pie chart determines: the value of the unknown sector (the whole, ${L.chartPiePercent} for "percent" or ${L.chartPieDegrees} for "degree", less the shares shown), the number of sectors, the sum or difference of two printed shares, and, when a "total" is printed, the count a sector stands for (its share times the total, divided by the whole) when that is a whole number.`,
-  histogram: () => "A histogram determines: the count of a class, the total, the highest or the lowest count and the difference between them, the sum or difference of two counts, the number of items from the first class up to a class or from a class upward (a running sum), the number of classes, and the class width.",
+  tally: () => "A tally chart determines: the number of strokes in a row, the total, the largest or the smallest row and the difference between them, the sum or difference of two rows, the number of full groups of five in a row, and the strokes left over after the groups of five.",
+  line: () => "A line graph determines: the value of a point, the highest or the lowest value and the difference between them, the sum or difference of two points, and the largest rise between two neighbouring points (a number).",
+  "double-bar": () => "A double bar graph determines: the value of any column, the sum or the difference of the two columns of a category, the total of one series, the largest difference between the two columns of a category, the highest or the lowest column, and the sum or difference of any two columns.",
+  pie: () => `A pie chart determines: the value of the unknown sector (the whole, ${L.chartPiePercent} for "percent" or ${L.chartPieDegrees} for "degree", less the shares shown), the sum or difference of two printed shares, and, when a "total" is printed, the count a sector stands for (its share times the total, divided by the whole) when that is a whole number.`,
+  histogram: () => "A histogram determines: the count of a class, the total, the highest or the lowest count and the difference between them, the sum or difference of two counts, the number of items from the first class up to a class or from a class upward (a running sum), and the number of classes. A question about WHICH class is answered with the class's own label, written exactly as the drawing prints it: \"lo-hi\" with lo = from + i * width and hi = lo + width - 1 (for example \"140-149\", a hyphen or an en dash between the two numbers, nothing else); any other range, or a class that is not drawn, drops the drawing.",
   box: () => "A box plot determines: each of the five marks, the range (max - min), the interquartile range (q3 - q1), median - min, max - median, q1 - min, max - q3, the sum or difference of two marks, and the number of labelled ticks.",
 };
 
 const KEY_AR: Record<MoreChartMode, () => string> = {
-  tally: () => "ويحدد جدول الإشارات: عدد الخطوط في صف، والمجموع، وأكبر صف أو أصغره والفرق بينهما، ومجموع صفين أو الفرق بينهما، وعدد الصفوف، وعدد المجموعات الكاملة من خمسة في صف، والخطوط المتبقية بعد مجموعات الخمسة.",
-  line: () => "ويحدد التمثيل بالخطوط: قيمة نقطة، وأعلى قيمة أو أدناها والفرق بينهما، ومجموع نقطتين أو الفرق بينهما، وأكبر ارتفاع بين نقطتين متجاورتين (عددًا)، وعدد النقاط، وقيمة الخطوة.",
-  "double-bar": () => "ويحدد التمثيل بالأعمدة المزدوجة: قيمة أي عمود، ومجموع عمودي فئة أو الفرق بينهما، ومجموع سلسلة واحدة، وأكبر فرق بين عمودي فئة، وأعلى عمود أو أدناه، ومجموع أي عمودين أو الفرق بينهما، وعدد الفئات، وقيمة الخطوة.",
-  pie: () => `ويحدد التمثيل بالقطاعات الدائرية: قيمة القطاع المجهول (الكل، ${L.chartPiePercent} في "percent" و${L.chartPieDegrees} في "degree"، مطروحًا منه النسب المكتوبة)، وعدد القطاعات، ومجموع نسبتين مكتوبتين أو الفرق بينهما، وعند كتابة "total" العدد الذي يمثله قطاع (نسبته في المجموع مقسومًا على الكل) إذا كان عددًا صحيحًا.`,
-  histogram: () => "ويحدد المدرج التكراري: تكرار فئة، والمجموع، وأعلى تكرار أو أدناه والفرق بينهما، ومجموع تكرارين أو الفرق بينهما، وعدد العناصر من الفئة الأولى حتى فئة أو من فئة فصاعدًا (مجموع تراكمي)، وعدد الفئات، وطول الفئة.",
+  tally: () => "ويحدد جدول الإشارات: عدد الخطوط في صف، والمجموع، وأكبر صف أو أصغره والفرق بينهما، ومجموع صفين أو الفرق بينهما، وعدد المجموعات الكاملة من خمسة في صف، والخطوط المتبقية بعد مجموعات الخمسة.",
+  line: () => "ويحدد التمثيل بالخطوط: قيمة نقطة، وأعلى قيمة أو أدناها والفرق بينهما، ومجموع نقطتين أو الفرق بينهما، وأكبر ارتفاع بين نقطتين متجاورتين (عددًا).",
+  "double-bar": () => "ويحدد التمثيل بالأعمدة المزدوجة: قيمة أي عمود، ومجموع عمودي فئة أو الفرق بينهما، ومجموع سلسلة واحدة، وأكبر فرق بين عمودي فئة، وأعلى عمود أو أدناه، ومجموع أي عمودين أو الفرق بينهما.",
+  pie: () => `ويحدد التمثيل بالقطاعات الدائرية: قيمة القطاع المجهول (الكل، ${L.chartPiePercent} في "percent" و${L.chartPieDegrees} في "degree"، مطروحًا منه النسب المكتوبة)، ومجموع نسبتين مكتوبتين أو الفرق بينهما، وعند كتابة "total" العدد الذي يمثله قطاع (نسبته في المجموع مقسومًا على الكل) إذا كان عددًا صحيحًا.`,
+  histogram: () => "ويحدد المدرج التكراري: تكرار فئة، والمجموع، وأعلى تكرار أو أدناه والفرق بينهما، ومجموع تكرارين أو الفرق بينهما، وعدد العناصر من الفئة الأولى حتى فئة أو من فئة فصاعدًا (مجموع تراكمي)، وعدد الفئات. والسؤال عن أي فئة جوابه تسمية الفئة نفسها مكتوبة كما يكتبها الرسم تمامًا: «lo-hi» حيث «lo = from + i * width» و«hi = lo + width - 1» (مثل «140-149»، بشرطة أو شرطة قصيرة بين العددين ولا شيء غير ذلك)؛ وأي مدى آخر أو فئة غير مرسومة يُحذف به الرسم.",
   box: () => "ويحدد مخطط الصندوق: كل علامة من العلامات الخمس، والمدى (أي «max - min»)، والمدى الربيعي (أي «q3 - q1»)، والفرق بين الوسيط وأصغر قيمة («median - min»)، والفرق بين أكبر قيمة والوسيط («max - median»)، والفرق بين الربيع الأول وأصغر قيمة («q1 - min»)، والفرق بين أكبر قيمة والربيع الثالث («max - q3»)، ومجموع علامتين أو الفرق بينهما، وعدد العلامات المكتوبة على المحور.",
 };
+
+/**
+ * The name limits of the modes a clause lists, as the gate enforces them (`FIGURE_LIMITS`, read at call time): not the general
+ * `chartNameMax` (14), which no mode reaches, because a model that follows a 14 writes a 9-letter row name the drawing then drops.
+ * A mode with no names (the histogram, the box plot) has none.
+ */
+const NAME_LIMITS_EN: Record<MoreChartMode, (() => string) | null> = {
+  tally: () => `tally rows at most ${L.chartTallyNameMax}`,
+  line: () => `line graph points at most ${L.chartLineNameMax}`,
+  "double-bar": () => `double bar graph categories at most ${L.chartDbarNameMax} and series at most ${L.chartDbarSeriesMax}`,
+  pie: () => `pie chart sectors at most ${L.chartPieNameMax}`,
+  histogram: null,
+  box: null,
+};
+const NAME_LIMITS_AR: Record<MoreChartMode, (() => string) | null> = {
+  tally: () => `صفوف جدول الإشارات ${L.chartTallyNameMax} على الأكثر`,
+  line: () => `نقاط التمثيل بالخطوط ${L.chartLineNameMax} على الأكثر`,
+  "double-bar": () => `فئات الأعمدة المزدوجة ${L.chartDbarNameMax} على الأكثر وسلسلتاها ${L.chartDbarSeriesMax} على الأكثر`,
+  pie: () => `قطاعات التمثيل الدائري ${L.chartPieNameMax} على الأكثر`,
+  histogram: null,
+  box: null,
+};
+const nameLimits = (modes: readonly MoreChartMode[], table: Record<MoreChartMode, (() => string) | null>, sep: string) =>
+  modes.flatMap(m => (table[m] ? [table[m]!()] : [])).join(sep);
 
 /** The rule only a pie needs: it is the one chart that prints numbers, so a key can be read straight off it. */
 const PIE_RULE_EN = 'A pie chart is the one drawing that prints numbers on its sectors: every sector prints its share (a percent or a number of degrees) except the "unknown" one, which prints a question mark, and at most one sector is unknown. So the number you want is the unknown sector\'s value (the whole less the shares shown) or, with a "total", a count; your answer key must never equal a share the drawing prints, or it gives the answer away and the drawing is dropped. For "percent" the key is the bare number ("20", never "20%"); for "degree" it is the bare number of degrees, without the degree sign.';
@@ -103,7 +127,9 @@ export function chartMoreFormatEn(modes: readonly MoreChartMode[]): string {
   return [
     `A question that reads ${listEn(nounsEn(modes))} may carry ONE drawing, as "visual" on that question (never inside its text, never naming a textbook figure). A drawing outside these limits is dropped whole and the text stands alone:`,
     ...modes.map(m => MODE_LINES_EN[m]()),
-    `A name (a row, a point, a category, a series or a sector) is 1 to ${L.chartNameMax} letters, Arabic or Latin as the lesson is, with single spaces between words; it has no digit, no operator, no punctuation, no vowel marks (harakat) and no standalone x, and the names of one drawing are all different. A name is never a number or a measure.`,
+    ...(nameLimits(modes, NAME_LIMITS_EN, "") === ""
+      ? []
+      : [`A name (a row, a point, a category, a series or a sector) is 1 to its drawing's limit in letters (${nameLimits(modes, NAME_LIMITS_EN, ", ")}; a longer name drops the drawing), Arabic or Latin as the lesson is, with single spaces between words; it has no digit, no operator, no punctuation, no vowel marks (harakat) and no standalone x, and the names of one drawing are all different. A name is never a number or a measure.`]),
     ...(modes.includes("pie") ? [PIE_RULE_EN] : []),
     ...(modes.includes("box") ? [BOX_RULE_EN] : []),
     'The drawing is shown to the student, who reads the answer from it. So the question text must never state the data or any number the student is meant to read off the drawing: ask "How many cars are there?", never "There are 4 cars, so how many ...". The text still says everything else the question needs (what is counted or compared, the unit, which categories). A student who cannot see the drawing needs the question read aloud.',
@@ -118,7 +144,9 @@ export function chartMoreFormatAr(modes: readonly MoreChartMode[]): string {
   return [
     `يجوز أن يحمل سؤالٌ يقرأ ${listAr(nounsAr(modes))} رسمًا واحدًا في الحقل "visual" لذلك السؤال (لا داخل نصه، ولا يشير إلى شكل في الكتاب). والرسم الذي يتجاوز هذه الحدود يُحذف كاملًا فيبقى النص وحده:`,
     ...modes.map(m => MODE_LINES_AR[m]()),
-    `الاسم (لصف أو نقطة أو فئة أو سلسلة أو قطاع) من 1 إلى ${L.chartNameMax} حرفًا، بأحرف عربية أو لاتينية بحسب الدرس تفصل بين كلماته مسافة واحدة؛ ولا يحتوي رقمًا ولا رمز عملية ولا علامة ترقيم ولا الحرف x منفردًا، وهو بلا حركات (تشكيل)، ولا يتكرر اسم في الرسم الواحد. والاسم ليس عددًا ولا مقدارًا أبدًا.`,
+    ...(nameLimits(modes, NAME_LIMITS_AR, "") === ""
+      ? []
+      : [`الاسم (لصف أو نقطة أو فئة أو سلسلة أو قطاع) من 1 إلى حدّ رسمه من الأحرف (${nameLimits(modes, NAME_LIMITS_AR, "، ")}؛ والاسم الأطول يُحذف به الرسم)، بأحرف عربية أو لاتينية بحسب الدرس تفصل بين كلماته مسافة واحدة؛ ولا يحتوي رقمًا ولا رمز عملية ولا علامة ترقيم ولا الحرف x منفردًا، وهو بلا حركات (تشكيل)، ولا يتكرر اسم في الرسم الواحد. والاسم ليس عددًا ولا مقدارًا أبدًا.`]),
     ...(modes.includes("pie") ? [PIE_RULE_AR] : []),
     ...(modes.includes("box") ? [BOX_RULE_AR] : []),
     'الرسم يُعرض على الطالب وهو يقرأ الإجابة منه. لذلك يجب ألّا يذكر نص السؤال البيانات ولا أي عدد يُراد من الطالب أن يقرأه من الرسم: اسأل «كم عدد السيارات؟» ولا تكتب «السيارات ٤ فكم…». ويذكر النص كل ما سوى ذلك مما يلزم السؤال (ما الذي يُعدّ أو يُقارن، والوحدة، وأي الفئات). والطالب الذي لا يرى الرسم يحتاج أن يُقرأ له السؤال.',

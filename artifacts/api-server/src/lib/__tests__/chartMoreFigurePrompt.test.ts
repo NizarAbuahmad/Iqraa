@@ -8,7 +8,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { FIGURE_LIMITS as L, resolveFigure } from "@workspace/figure";
+import { FIGURE_LIMITS as L, figureAnswerAgrees, resolveFigure } from "@workspace/figure";
 import {
   chartClauseFor,
   chartFormatAr,
@@ -17,6 +17,7 @@ import {
   figureClausesAr,
   figureClausesEn,
   figureKindsFor,
+  CHART_EXAMPLES,
 } from "../figurePrompt.ts";
 import { chartMoreFormatAr, chartMoreFormatEn, MORE_CHART_EXAMPLES, MORE_CHART_MODES, type MoreChartMode } from "../chartMorePrompt.ts";
 import { generationKeys } from "../generationKey.ts";
@@ -203,7 +204,7 @@ describe("every worked example is one the gate returns unchanged", () => {
 describe("every limit the clause prints, generated at call time", () => {
   // Which modes' clause prints each chart limit (`null`: slice 4's clause only; the new clauses must NOT change with it).
   const PRINTED_BY: Record<string, MoreChartMode[] | null> = {
-    chartNameMax: [...MORE_CHART_MODES], chartValueMax: ["line", "double-bar", "histogram"], chartSteps: ["line", "double-bar", "histogram"], chartMaxIntervals: ["line", "double-bar", "histogram"],
+    chartNameMax: null, chartValueMax: ["line", "double-bar", "histogram"], chartSteps: ["line", "double-bar", "histogram"], chartMaxIntervals: ["line", "double-bar", "histogram"],
     chartTallyMin: ["tally"], chartTallyMax: ["tally"], chartTallyNameMax: ["tally"], chartTallyN: ["tally"], chartTallyTotal: ["tally"],
     chartLineMin: ["line"], chartLineMax: ["line"], chartLineNameMax: ["line"],
     chartDbarMin: ["double-bar"], chartDbarMax: ["double-bar"], chartDbarNameMax: ["double-bar"], chartDbarSeriesMax: ["double-bar"],
@@ -281,11 +282,42 @@ describe("what a clause tells the model, in both languages", () => {
     const en = chartMoreFormatEn(["tally"]);
     assert.match(en, /no digit, no operator, no punctuation, no vowel marks \(harakat\) and no standalone x/);
     assert.match(en, /all different/);
-    assert.match(en, /1 to 14 letters/);
     const ar = chartMoreFormatAr(["tally"]);
     assert.match(ar, /ولا يحتوي رقمًا ولا رمز عملية ولا علامة ترقيم ولا الحرف x منفردًا/);
     assert.match(ar, /بلا حركات \(تشكيل\)/);
     assert.match(ar, /ولا يتكرر اسم/);
+  });
+  it("the name sentence states each listed mode's real limit, never the general 14 that no mode reaches (final review M3)", () => {
+    const en: [MoreChartMode, string][] = [
+      ["tally", `tally rows at most ${L.chartTallyNameMax}`],
+      ["line", `line graph points at most ${L.chartLineNameMax}`],
+      ["double-bar", `double bar graph categories at most ${L.chartDbarNameMax} and series at most ${L.chartDbarSeriesMax}`],
+      ["pie", `pie chart sectors at most ${L.chartPieNameMax}`],
+    ];
+    const ar: [MoreChartMode, string][] = [
+      ["tally", `صفوف جدول الإشارات ${L.chartTallyNameMax} على الأكثر`],
+      ["line", `نقاط التمثيل بالخطوط ${L.chartLineNameMax} على الأكثر`],
+      ["double-bar", `فئات الأعمدة المزدوجة ${L.chartDbarNameMax} على الأكثر وسلسلتاها ${L.chartDbarSeriesMax} على الأكثر`],
+      ["pie", `قطاعات التمثيل الدائري ${L.chartPieNameMax} على الأكثر`],
+    ];
+    for (const [m, phrase] of en) {
+      const clause = chartMoreFormatEn([m]);
+      assert.ok(clause.includes(phrase), `en ${m}: ${phrase}`);
+      assert.ok(!clause.includes(`1 to ${L.chartNameMax} letters`) && !clause.includes(String(L.chartNameMax)), `en ${m} must not state ${L.chartNameMax}`);
+      for (const o of MORE_CHART_MODES) if (o !== m) assert.ok(!clause.includes(en.find(([k]) => k === o)?.[1] ?? "\u0000"), `en ${m} does not name ${o}'s limit`);
+    }
+    for (const [m, phrase] of ar) {
+      const clause = chartMoreFormatAr([m]);
+      assert.ok(clause.includes(phrase), `ar ${m}: ${phrase}`);
+      assert.ok(!clause.includes(String(L.chartNameMax)), `ar ${m} must not state ${L.chartNameMax}`);
+    }
+    // a topic of two lessons states both limits once, in the one sentence
+    assert.ok(chartMoreFormatEn(["line", "pie"]).includes(`${en[1]![1]}, ${en[3]![1]}`));
+    // a histogram or a box plot has no names: no name sentence at all, and none of the limits
+    for (const m of ["histogram", "box"] as const) {
+      assert.ok(!chartMoreFormatEn([m]).includes("A name ("), m);
+      assert.ok(!chartMoreFormatAr([m]).includes("الاسم (لصف"), m);
+    }
   });
   it("the question text must not state the data or any number read from the drawing", () => {
     const en = chartMoreFormatEn(ALL);
@@ -326,6 +358,41 @@ describe("what a clause tells the model, in both languages", () => {
         assert.equal(ar.test(chartMoreFormatAr([o])), m === o, `${m} / ${o}`);
       }
     }
+  });
+  it("a key list never offers a quantity the drawing's alt text already states: the step, a count of the items the alt names, a class width (final review M7)", () => {
+    // alt.ts: line and double bar state the step and name their items; the histogram states its span and the step; a pie names its sectors and states its total
+    const enList = (m: MoreChartMode) => chartMoreFormatEn([m]).split("\n").find(l => /determines:/.test(l))!;
+    const arList = (m: MoreChartMode) => chartMoreFormatAr([m]).split("\n").find(l => /ويحدد/.test(l))!;
+    for (const m of ["tally", "line", "double-bar", "pie"] as const) {
+      assert.doesNotMatch(enList(m), /the number of (rows|points|categories|sectors)/, `en ${m}`);
+      assert.doesNotMatch(enList(m), /the step/, `en ${m}`);
+      assert.doesNotMatch(arList(m), /عدد (الصفوف|النقاط|الفئات|القطاعات)|قيمة الخطوة/, `ar ${m}`);
+    }
+    assert.doesNotMatch(enList("histogram"), /class width|the step/);
+    assert.doesNotMatch(arList("histogram"), /طول الفئة|قيمة الخطوة/);
+    // what the alt does not count stays: the classes of a histogram (it states a span, not a number of classes) and the ticks of a box plot
+    assert.match(enList("histogram"), /the number of classes/);
+    assert.match(arList("histogram"), /وعدد الفئات/);
+    assert.match(enList("box"), /the number of labelled ticks/);
+    assert.match(arList("box"), /وعدد العلامات المكتوبة على المحور/);
+    // …and the tally's strokes, a count the alt can never state
+    assert.match(enList("tally"), /the number of strokes in a row/);
+  });
+  it("histogram: a class is answered with its label written as the drawing prints it, lo-hi, a hyphen or an en dash (final review I1)", () => {
+    const en = chartMoreFormatEn(["histogram"]);
+    assert.match(en, /A question about WHICH class is answered with the class's own label, written exactly as the drawing prints it/);
+    assert.match(en, /"lo-hi" with lo = from \+ i \* width and hi = lo \+ width - 1/);
+    assert.match(en, /"140-149", a hyphen or an en dash/);
+    assert.match(en, /any other range, or a class that is not drawn, drops the drawing/);
+    const ar = chartMoreFormatAr(["histogram"]);
+    assert.match(ar, /والسؤال عن أي فئة جوابه تسمية الفئة نفسها مكتوبة كما يكتبها الرسم تمامًا/);
+    assert.match(ar, /«lo-hi» حيث «lo = from \+ i \* width» و«hi = lo \+ width - 1»/);
+    assert.match(ar, /«140-149»، بشرطة أو شرطة قصيرة/);
+    for (const m of MORE_CHART_MODES) if (m !== "histogram") assert.ok(!chartMoreFormatEn([m]).includes("lo-hi") && !chartMoreFormatAr([m]).includes("lo-hi"), m);
+    // the label the clause teaches is one the gate agrees with
+    const f = resolveFigure(HIST_HEIGHTS)!;
+    for (const key of ["140-149", "140–149", "180-189"]) assert.equal(figureAnswerAgrees(f, key), true, key);
+    for (const key of ["140-150", "141-150", "190-199"]) assert.equal(figureAnswerAgrees(f, key), false, key);
   });
   it("tally: strokes in groups of five, no number printed; line and histogram: no value on a point or a bar; double bar: a legend", () => {
     assert.match(chartMoreFormatEn(["tally"]), /groups of five \(four strokes crossed by a fifth\) and prints no number at all/);
@@ -532,6 +599,53 @@ describe("sanitize: a figure of each new mode goes through the same gate and the
       assert.deepEqual(kept("worksheet", FIG(m), "الأكبر", ON), FIG(m), m);
       assert.deepEqual(kept("quiz", FIG(m), "a = b = 4", ON), FIG(m), m);
     }
+  });
+  it("a histogram's «which class?» key, as the offline hist_tallest family writes it, keeps its drawing; a wrong range drops it (final review I1)", () => {
+    for (const kind of KINDS) {
+      for (const key of ["140–149", "140-149", "١٤٠–١٤٩", "170–179", " 180 – 189 ", "x = 150-159"]) assert.deepEqual(kept(kind, FIG("histogram"), key, ON), FIG("histogram"), `${kind} ${key}`);
+      for (const key of ["140-150", "141–150", "190–199", "140–149–159", "140—149", "140–"]) assert.equal(kept(kind, FIG("histogram"), key, ON), undefined, `${kind} ${key}`);
+      // the same key in words is not judged, as before
+      assert.deepEqual(kept(kind, FIG("histogram"), "من 140 إلى 149", ON), FIG("histogram"));
+    }
+  });
+  it("a chart keeps only the modes its topic's lesson draws, through chartModesFor; the question and key stay (final review M2)", () => {
+    const LEGACY = ["bar", "picto", "dot", "stem-leaf"] as const;
+    const legacy: Record<string, unknown> = Object.fromEntries(CHART_EXAMPLES.map(e => [JSON.parse(e).mode, JSON.parse(e)]));
+    const keyOf: Record<string, string> = { bar: "6", picto: "8", dot: "4", "stem-leaf": "2" };
+    const lessons: [string, string[]][] = [
+      ["التمثيل بالأعمدة", [...LEGACY]], // slice 4: all four of its modes, unchanged
+      ["مخطط الساق والورقة", [...LEGACY]],
+      ["تفسير البيانات الممثلة بجدول الإشارات", ["tally"]],
+      ["التمثيل بالخطوط", ["line"]],
+      ["التمثيل بالأعمدة المزدوجة", ["double-bar"]],
+      ["القطاعات الدائرية", ["pie"]],
+      ["المدرجات التكرارية", ["histogram"]],
+      ["الربيعيات", ["box"]],
+    ];
+    const fixtures = (m: string) => (LEGACY as readonly string[]).includes(m) ? legacy[m] : FIG(m as MoreChartMode);
+    const keys = (m: string) => (LEGACY as readonly string[]).includes(m) ? keyOf[m]! : ({ tally: "7", line: "25", "double-bar": "30", pie: "20", histogram: "30", box: "25" } as Record<string, string>)[m]!;
+    for (const [topic, offered] of lessons) {
+      const chartModes = chartModesFor(topic);
+      assert.deepEqual([...chartModes].sort(), [...offered].sort(), topic);
+      for (const m of [...LEGACY, ...MORE_CHART_MODES]) {
+        for (const kind of KINDS) {
+          const out = kept(kind, fixtures(m), keys(m), { figures: true, chartModes });
+          if (offered.includes(m)) assert.deepEqual(out, fixtures(m), `${topic}: ${m} is offered and kept`);
+          else assert.equal(out, undefined, `${topic}: ${m} is not offered and dropped`);
+        }
+      }
+    }
+    // no list: no mode is refused (the sanitizer's own callers that have no topic)
+    for (const m of MORE_CHART_MODES) assert.deepEqual(kept("quiz", FIG(m), keys(m), { figures: true }), FIG(m));
+    // flag off or not requested: still everything stripped whatever the list
+    assert.equal(kept("quiz", FIG("line"), "25", { figures: false, chartModes: ["line"] }), undefined);
+    // the question and its key stay
+    const out: any = sanitizeWorksheetExtras("quiz", { questions: [{ id: "1", type: "short_answer", text: "q", correctAnswer: "20", points: 1, visual: FIG("pie") }] }, { figures: true, chartModes: chartModesFor("التمثيل بالخطوط") });
+    assert.equal(out.questions[0].correctAnswer, "20");
+    assert.equal("visual" in out.questions[0], false);
+    // a drawing that is not a chart (angles) is untouched by the chart list
+    const angles = { kind: "angles", vertex: "O", rays: [{ deg: 0, label: "A" }, { deg: 50, label: "B" }, { deg: 180, label: "C" }], arcs: [{ from: 0, to: 1, given: 50 }, { from: 1, to: 2, unknown: "x" }] };
+    assert.deepEqual(kept("quiz", angles, "130", { figures: true, chartModes: [] }), resolveFigure(angles));
   });
   it("flag off / figures not requested: every new figure is stripped, keeping the question", () => {
     for (const opts of [undefined, {}, { figures: false }]) {

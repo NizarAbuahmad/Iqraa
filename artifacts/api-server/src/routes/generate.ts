@@ -66,7 +66,7 @@ import { withProviderFallback } from "../lib/providerFallback.ts";
 import { completeAi } from "../lib/aiComplete.ts";
 import { normalizeEscapeCodes } from "../lib/escapeCodes.ts";
 import { withGrounding, type Grounding } from "../lib/grounding.ts";
-import { wantsFigures } from "../lib/figurePrompt.ts";
+import { chartModesFor, wantsFigures } from "../lib/figurePrompt.ts";
 import { PROMPT_VERSION, generationKeys, hasBookFigures, normalizeText, promptVersionFor, scopeKeyOf } from "../lib/generationKey.ts";
 import {
   noteServed,
@@ -292,7 +292,7 @@ async function completeOnce(args: {
     // the pool key: live figures on, maths, an angles or plane-shape topic, `figures: true`), and
     // only as the gate rebuilds it — see `sanitizeWorksheetExtras`.
     return {
-      parsed: sanitizeWorksheetExtras(args.kind, parsed, { figures: wantsFigures(args.body) }),
+      parsed: sanitizeWorksheetExtras(args.kind, parsed, { figures: wantsFigures(args.body), chartModes: chartModesFor(args.body?.topic) }),
       usage: completion.usage,
       durationMs,
     };

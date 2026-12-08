@@ -603,12 +603,15 @@ const isLines = (v: unknown, min: number): v is string[] =>
  * This runs before anything is stored or pooled, so a bad figure never reaches another teacher.
  * When `allowed` is false (the request did not ask for figures) every drawing is removed.
  */
-function gatedVisual(q: unknown, answer: unknown, allowed: boolean): unknown {
+function gatedVisual(q: unknown, answer: unknown, allowed: boolean, chartModes?: readonly string[]): unknown {
   if (q === null || typeof q !== "object" || Array.isArray(q) || !("visual" in q)) return q;
   const { visual, ...rest } = q as Record<string, unknown>;
   if (!allowed) return rest;
   const figure = resolveFigure(visual);
   if (!figure) return rest;
+  // A chart of a mode the topic's lesson does not draw is dropped (a Grade 5 line-graph paper whose model returns a pie): the clause told the
+  // model only the modes of its lesson (`chartModesFor`). Without a list every mode the gate knows is kept, as before.
+  if (figure.kind === "chart" && chartModes !== undefined && !chartModes.includes(figure.mode)) return rest;
   // A JSON-number key (`40`) is judged like its string; anything else (words, absent) cannot be judged.
   const key = typeof answer === "number" && Number.isFinite(answer) ? String(answer) : answer;
   if (typeof key === "string" && (!figureAnswerAgrees(figure, key) || figureLeaksAnswer(figure, key))) return rest;
@@ -636,8 +639,10 @@ function gatedVisual(q: unknown, answer: unknown, allowed: boolean): unknown {
  * without the flag every `visual` is removed, because a drawing nobody asked for
  * would be stored, pooled and handed to a consumer that drops it. A request
  * with no flag — no caller has one but the generate routes — strips.
+ * `chartModes` (the generate routes pass `chartModesFor(topic)`) limits a kept CHART to the modes its topic's lesson draws; absent, no
+ * mode is refused.
  */
-export function sanitizeWorksheetExtras<T>(kind: GenerationKind, parsed: T, opts?: { figures?: boolean }): T {
+export function sanitizeWorksheetExtras<T>(kind: GenerationKind, parsed: T, opts?: { figures?: boolean; chartModes?: readonly string[] }): T {
   if (kind !== "worksheet" && kind !== "homework" && kind !== "quiz") return parsed;
   if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) return parsed;
   const out: Record<string, unknown> = { ...(parsed as Record<string, unknown>) };
@@ -654,12 +659,13 @@ export function sanitizeWorksheetExtras<T>(kind: GenerationKind, parsed: T, opts
         })
       : qs;
   const figures = opts?.figures === true;
+  const chartModes = opts?.chartModes;
   if (kind === "quiz") {
     if ("questions" in out) {
       out.questions = unmarked(out.questions);
       if (Array.isArray(out.questions)) {
         out.questions = out.questions.map(q =>
-          gatedVisual(q, (q as Record<string, unknown> | null)?.correctAnswer, figures),
+          gatedVisual(q, (q as Record<string, unknown> | null)?.correctAnswer, figures, chartModes),
         );
       }
     }
@@ -675,7 +681,7 @@ export function sanitizeWorksheetExtras<T>(kind: GenerationKind, parsed: T, opts
     Array.isArray(qs)
       ? qs.map(q => {
           num += 1;
-          return gatedVisual(q, key.find(k => k?.num === num)?.answer, figures);
+          return gatedVisual(q, key.find(k => k?.num === num)?.answer, figures, chartModes);
         })
       : qs;
   if (Array.isArray(out.sections)) {
