@@ -63,7 +63,8 @@ describe("slideFigureKindsFor", () => {
       assert.deepEqual(slideFigureKindsFor("prompt-slides", free("الصف الرابع")), []);
       assert.deepEqual(slideFigureKindsFor("prompt-slides", free("الصف العاشر")), []);
       assert.deepEqual(slideFigureKindsFor("prompt-slides", { ...free("الصف الأول"), subject: "العلوم" }), []);
-      assert.deepEqual(slideFigureKindsFor("prompt-slides", { prompt: "x" }), []);
+      assert.deepEqual(slideFigureKindsFor("prompt-slides", { topic: "x" }), []);
+      assert.deepEqual(slideFigureKindsFor("prompt-slides", null), []);
     });
   });
 });
