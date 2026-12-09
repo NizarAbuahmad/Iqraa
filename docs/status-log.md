@@ -61,6 +61,42 @@ Spec: `docs/superpowers/specs/2026-12-09-bold-direction-design.md` (approved fro
 
 **Limits.** On desktop the bento is capped at 720 and aligned to the reading edge (`alignSelf` follows `isRTL`: the right in Arabic, since the document is LTR-pinned), so a wide window shows empty space on the other side. A teacher with an odd number of compact tools sees the last one full width.
 
+## Warm paper neutrals for the light scheme (2026-12-09)
+
+**What changed.** Step 2 of the visual-direction plan (a warm «دفتر» paper look for the teacher side). Only the light
+scheme's neutral roles moved, in `constants/iqrraTokens.ts` and `docs/design/iqrra-tokens.css` together: `background` and
+`surface` `#F6FAF8` → `#F4EFE4`; the surface ladder `surfaceLow/Container/High/Highest` and `surfaceVariant` to warm
+equivalents; `outlineVariant` warm. **A card is now lighter than the page** (`surfaceLow` `#FBF8F1`, a sheet on paper)
+where it used to be one step darker (`#EEF5F3`); `card ← surfaceLow` is unchanged, so every `colors.card` follows.
+Three values had to move to keep the pairs measured: `onSurfaceVariant` `#56615F` → `#4C5654` (muted text on the darker
+`surfaceHighest`), `outline` `#727D7B` → `#6A7370` (a control edge stays ≥ 3:1 on it) and `success` `#2E7D32` →
+`#2B7A2F` (4.47:1 on the new page, the test caught it). Brand teal, every primary / container pair, the amber `live`,
+the corner hues, the section tints and the whole dark scheme are untouched, except the dark scheme's
+`inverseSurface`, which is the light page colour and follows it.
+
+**Not in this PR, on purpose.** No display font (it needs a font package, a bundle-size check against the 25 MiB
+ceiling and a low-end Android check, see the note on `IQRA_FONT_STACK`), no layout change to Today, no component
+edits. Nothing in `app/` or `components/` changed.
+
+**Verified.** `iqrraTokens.test.ts` (34 tests: the TS roles equal the CSS variables, every on-* pair, every pair the
+app uses after the mapping, outline ≥ 3:1 on every surface). Full mobile suite (10,772 tests, 10,762 pass, 0 fail,
+10 skipped) and `pnpm run typecheck`, both on this branch.
+
+**Not verified.** No screen was looked at: the web app was not run, so how cards, borders and `Surface` shadows read on
+the new paper (a lighter card on a darker page, where light mode used to have a darker card) has not been seen on a
+device or in a browser. Contrast is measured; look is not. The api-server suite and the e2e smoke test were not run
+(no api-server file changed). The marketing site (`Site_Iqra`) keeps its own colours.
+
+## Eleventh activity format: jigsaw «الخبراء والعودة» (2026-12-09)
+
+**What.** A new type in the Activity tool, `jigsaw`. Groups of four split into two pairs; each pair holds a different lesson card the other cannot see (rule: «لن ترى بطاقة زميلك»). Holders of the same card from different groups meet as experts, solve it and write notes (a step and its reason per line). Back home, each expert teaches their card to a teammate from the other pair from notes held face down; the listener neither looks nor writes until the end and may ask «لماذا/كيف». Then each student solves alone the question they were taught and compares with the teammate's notes; the teacher fixes the answers. It differs from `reciprocal` (four roles on one question), `numbered-heads` (a drawn number) and `fishbowl` (observers) by splitting the information.
+
+**Where.** Offline blueprint and registry (`activityBlueprints.ts`), Grades 1–3 «أخبرك بما رأيت» (`activityFirstGrade.ts`), live clauses `ACTIVITY_FORMAT_RULES_AR/_EN`, `typeLabel` and `SPEAKING_AR/_EN` (api-server), `ACTIVITY_TYPE_IDS` (appended), the `activityType` union, i18n, a «ما الجديد» entry and the tests that pin formats apart.
+
+**Verified.** Typecheck, mobile suite, api-server build and suite (see the PR).
+
+**Not verified.** A live-model run of the new prompt clauses, the printed answer keys against the bank, a browser look.
+
 ## A ready-made sheet prints right to left in an English UI — 2026-12-09
 
 **The bug.** In an English UI, a ready-made sheet's PDF printed «أ) تمارين تمهيدية (سهل)» as «أ( تمارين تمهيدية )سهل(», with every full stop at the right-hand end of its sentence. The parent's download on 2026-12-07 showed it. It was blamed on html2canvas, and **that was wrong**. html2canvas sets `ctx.direction` from each text node's computed direction, and in Chromium it draws an RTL page exactly as the browser does (checked against a hand-made page and an RTL iframe captured from an LTR parent). The page itself was LTR. All 475 sheets are Arabic (`build-premade-sheets.ts` asks for `language: 'arabic'`), but both ways a sheet reaches paper laid the document out in the **UI** language:

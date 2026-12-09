@@ -40,6 +40,14 @@ const ALL_ROLES: readonly TourRole[] = ['teacher', 'student', 'parent'];
 /** Newest first. Append above the top entry; never edit an `id` that has shipped. */
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: 'jigsaw-activity',
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewJigsawTitle',
+    bodyKey: 'whatsNewJigsawBody',
+    route: '/ai-tools/activity',
+  },
+  {
     // No `route`: the dialog opens on a screen that already wears the new look. Teachers only: «أنشئ»
     // (the tools, today's lesson hero) is a teacher's screen. Students and parents get the bar entry below.
     id: 'bold-look',

@@ -661,6 +661,36 @@ Then I sit the children in groups of three round a picture, give each child a ca
           ? 'أسجّل في قائمة الصف من قال جملة واضحة عمّا يرى، ومن سأل سؤالًا عن الصورة، ومن ظنّ ظنًّا يرتبط بالصورة.'
           : 'I note on the class list who said a clear sentence about what they see, who asked a question about the picture, and who made a guess that fits the picture.',
       };
+    // Jigsaw (2026-12-09) at this age: two pictures, half the group sees one and
+    // half the other, then each tells a partner who saw the other picture one
+    // sentence about what they saw. Nothing is written.
+    case 'jigsaw':
+      return {
+        titleSuffix: ar ? 'أخبرك بما رأيت' : 'Tell you what I saw',
+        groupSize: ar ? 'مجموعات من أربعة أطفال، زوجان في كل مجموعة' : 'Groups of four children, two pairs in each group',
+        objective: ar ? `أن يقول الطفل جملة عمّا رأى في صورة من «${t}»، وأن يسمع ما رآه زميله في الصورة الأخرى` : `Each child says a sentence about what they saw in a picture about “${t}”, and hears what a friend saw in the other picture`,
+        materials: [...materials, ar ? 'صورتان مختلفتان من الدرس لكل مجموعة' : 'Two different pictures from the lesson for each group'],
+        steps: mk(ar ? [
+          ['صورتان لا تتشابهان', `${c.show.ar}
+ثم أجلس الأطفال في مجموعات من أربعة، وأعطي زوجًا في كل مجموعة صورة، والزوج الآخر صورة مختلفة، وأقول: «انظروا جيدًا، فصديقكم لن يرى صورتكم».`],
+          ['ننظر ونتكلم معًا', 'يتكلم الطفلان اللذان معهما الصورة نفسها عمّا يريانه، وكلٌّ منهما يقول جملة قصيرة، وأمرّ بينهما وأردّد الجمل معهم.'],
+          ['أخبرك بما رأيت', 'يجلس كل طفل بجانب طفل من الزوج الآخر، ويقول له: «رأيتُ…»، ثم يقول الثاني: «وأنا رأيتُ…». يخبر كلٌّ منهما صاحبه بما لم يره.'],
+          ['نقارن', 'أُظهر الصورتين أمام الجميع، ويشير الأطفال إلى ما أخبروا به أصدقاءهم. أقول لهم في النهاية ما يجمع الصورتين، ويصفّق الجميع لمن أخبر صاحبه جيدًا.'],
+        ] : [
+          ['Two different pictures', `${c.show.en}
+Then I sit the children in groups of four, give one pair in each group a picture and the other pair a different one, and say: “Look carefully, because your friend will not see your picture.”`],
+          ['We look and talk together', 'The two children with the same picture talk about what they see, each saying a short sentence, and I walk between them and say the sentences with them.'],
+          ['I tell you what I saw', 'Each child sits beside a child from the other pair and says: “I saw…”, then the other says: “And I saw…”. Each one tells their friend what that friend did not see.'],
+          ['We compare', 'I show both pictures to everyone, and the children point to what they told their friends. At the end I say what the two pictures have in common, and everyone claps for a child who told their friend well.'],
+        ], [3, 4, 4, 3]),
+        teacherTips: [tip(1), ar ? 'أُبقي كل جملة قصيرة، وأساعد الطفل الذي لا يتذكّر بأن أشير إلى ما يريد قوله.' : 'I keep each sentence short, and help a child who cannot remember by pointing to what they want to say.'],
+        differentiation: ar
+          ? 'دعم: أبدأ الجملة للطفل المتردّد («رأيتُ…») وهو يكملها. تحدٍّ: يخبر الطفل المتمكّن صاحبه بجملتين.'
+          : 'Support: I start the sentence for a hesitant child (“I saw…”) and they finish it. Challenge: a confident child tells their friend two sentences.',
+        assessment: ar
+          ? 'أسجّل في قائمة الصف من أخبر صاحبه بجملة واضحة عمّا رأى، ومن أعاد ما سمعه من صاحبه.'
+          : 'I note on the class list who told a friend a clear sentence about what they saw, and who repeated what they heard from a friend.',
+      };
     case 'warmup':
     default:
       if (ctx.revision) {
