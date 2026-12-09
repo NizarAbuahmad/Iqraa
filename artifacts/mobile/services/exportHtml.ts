@@ -21,18 +21,19 @@
  * and note this is the opposite of the rule in React Native components, where
  * `row-reverse` is correct because RN has no document direction to inherit.
  */
-import { labelAnswerParts, labelOption, labelOptionLine } from './optionLabels.ts';
+import { isNumericOnlyOption, labelAnswerParts, labelOption, labelOptionLine } from './optionLabels.ts';
 import { keyWorkingNote, workingProvenance } from './worksheetWorking.ts';
 import { arCountPhrase } from './arCount.ts';
 import { CONCEPTS } from '../constants/icons.ts';
 import { dateLocale } from './dateLabels.ts';
 import { quizBlockPoints, quizBlocks, quizInstructions, quizMarkRows, quizMarksTotal, quizStudentFields, quizTypeLabel } from './quizPaper.ts';
 import { isolateForeignRuns, normalizeExponents } from './mathRender.ts';
+import { resolveFigure } from '@workspace/figure';
 import { esc, escAttr, escLines } from './htmlEscape.ts';
 import { PDF_LOCKUP_WIDTH, brandLockupSvg } from './brandLockup.ts';
 import { labQrSvg } from './labQr.ts';
 import { printStyleCss, type PrintStyle } from './printStyle.ts';
-import { FORMAT_CSS, formatBodyHTML, formatKeyExtraHTML } from './formatPrintHtml.ts';
+import { FORMAT_CSS, figureBoxHTML, formatBodyHTML, formatKeyExtraHTML } from './formatPrintHtml.ts';
 import { blankLine, hasOwnBlanks, optionColumns, unattachedFigures, worksheetInstructions, worksheetPointsTotal } from './worksheetPaper.ts';
 import { displayObjective } from './objectiveDisplay.ts';
 import { COMPETENCY_LABELS, SKILL_KEYS, type LevelName, type StudentReport } from '@workspace/student-report';
@@ -215,6 +216,9 @@ function htmlBase(
     .q-fig { margin: 6px 0 4px; text-align: center; break-inside: avoid; }
     .q-fig img { max-width: 75%; max-height: 62mm; object-fit: contain; }
     .q-fig figcaption { font-size: 10.5px; color: #6b7280; margin-top: 3px; }
+    /* A drawing the question carries (an angles figure): inline SVG, scaled to its box. */
+    .q-visual { margin: 8px 0; text-align: center; break-inside: avoid; }
+    .q-visual svg { max-width: 100%; height: auto; }
     /* A numbered blank in a half-solved question, ruled across the card. */
     .q-blank { display: flex; flex-direction: row; gap: 6px; align-items: flex-end; height: 24px; }
     .q-option {
@@ -480,9 +484,29 @@ const ANSWER_RULES = [0, 1, 2];
  */
 const SECTION_GLYPHS = ['📝', '🧩', '📐', '🔎', '🧠'];
 
+/**
+ * An option or key that is only a number or a range («15–19», a histogram class label) is printed in
+ * its own left-to-right isolate: in a right-to-left page the en dash is neutral and the label
+ * reorders to «19–15». Anything else goes through `esc` exactly as before.
+ */
+function optionTextHTML(body: string): string {
+  return isNumericOnlyOption(body) ? `<bdi dir="ltr">${esc(body)}</bdi>` : esc(body);
+}
+
+/** A worksheet key line: a bare number or range is isolated like an option, anything else is `escLines`. */
+function keyAnswerHTML(answer: string): string {
+  return isNumericOnlyOption(answer) ? `<bdi dir="ltr">${esc(answer)}</bdi>` : escLines(answer);
+}
+
+/** A slide's option line: the letter and the text as one isolated line, or, for a bare number or range, the text in its own left-to-right isolate. */
+function slideOptionHTML(text: string, index: number, isAr: boolean): string {
+  const { letter, text: body } = labelOption(text, index, isAr);
+  return isNumericOnlyOption(body) ? `${esc(letter)} ${optionTextHTML(body)}` : esc(labelOptionLine(text, index, isAr));
+}
+
 function optionRowHTML(text: string, index: number, isAr: boolean): string {
   const { letter, text: body } = labelOption(text, index, isAr);
-  return `<div class="q-option"><span>${esc(letter)}</span> <span>${esc(body)}</span></div>`;
+  return `<div class="q-option"><span>${esc(letter)}</span> <span>${optionTextHTML(body)}</span></div>`;
 }
 
 export function buildLessonPlanHTML(
@@ -549,6 +573,15 @@ function questionFigureHTML(figure: WorksheetOutput['sections'][number]['questio
 }
 
 /**
+ * A drawing a question carries, as a standalone SVG: gated again here, because a saved paper is read
+ * directly. The size is a print size; the SVG scales with its box (`.q-visual svg`).
+ */
+export function questionVisualHTML(visual: unknown, isAr: boolean): string {
+  const figure = resolveFigure(visual);
+  return figure ? figureBoxHTML(figure, isAr) : '';
+}
+
+/**
  * A worksheet question's text, its blank lines drawn as full-width lines to
  * write on. «3) __________» is ten underscores — too short for one step of
  * working on paper. The newline on either side of a blank goes with it: the
@@ -609,7 +642,7 @@ export function buildWorksheetHTML(
       const room = fmt || q.options || hasOwnBlanks(text) ? '' : `<div class="q-lines">${ANSWER_RULES.map(() => '<div class="q-rule"></div>').join('')}</div>`;
       const html = `<div class="q-card">`
         + `<div class="q-head"><span class="q-num">${qNum}</span><span class="q-text q-break">${questionBodyHTML(text)}</span></div>`
-        + `${questionFigureHTML(q.figure)}${fmt ? formatBodyHTML(fmt, isAr) : options}${room}`
+        + `${questionFigureHTML(q.figure)}${questionVisualHTML(q.visual, isAr)}${fmt ? formatBodyHTML(fmt, isAr) : options}${room}`
         + `<div class="q-pts">${L(arCountPhrase(q.points, 'نقطة', 'نقطتان', 'نقاط'), `${q.points} pts`)}</div>`
         + `</div>`;
       qNum++;
@@ -627,11 +660,11 @@ export function buildWorksheetHTML(
       // never cuts the graph across two pages.
       const row = extra ? 'answer-row ak-graph' : 'answer-row';
       return item.solution?.length
-        ? `<div class="${row}"><span class="answer-num">${item.num}.</span><div class="answer-body"><span>${escLines(item.answer)}</span>`
+        ? `<div class="${row}"><span class="answer-num">${item.num}.</span><div class="answer-body"><span>${keyAnswerHTML(item.answer)}</span>`
           + `<ol class="solution">${item.solution.map(line => `<li>${esc(line)}</li>`).join('')}</ol>${extra}</div></div>`
         : extra
-          ? `<div class="${row}"><span class="answer-num">${item.num}.</span><div class="answer-body"><span>${escLines(item.answer)}</span>${extra}</div></div>`
-          : `<div class="answer-row"><span class="answer-num">${item.num}.</span><span>${escLines(item.answer)}</span></div>`;
+          ? `<div class="${row}"><span class="answer-num">${item.num}.</span><div class="answer-body"><span>${keyAnswerHTML(item.answer)}</span>${extra}</div></div>`
+          : `<div class="answer-row"><span class="answer-num">${item.num}.</span><span>${keyAnswerHTML(item.answer)}</span></div>`;
     }).join('') ?? ''
     : '';
 
@@ -748,6 +781,7 @@ export function buildQuizHTML(
         <span class="q-text">${esc(q.text)}</span>
         <span class="q-type">${typeLabel(q.type)}</span>
       </div>
+      ${questionVisualHTML(q.visual, isAr)}
       ${options}${room}
       <div class="q-pts">${L(arCountPhrase(q.points, 'نقطة', 'نقطتان', 'نقاط'), `${q.points} pts`)}</div>
     </div>`;
@@ -762,7 +796,7 @@ export function buildQuizHTML(
   // cutting it off by hand.
   const akRows = quiz.questions.map((q, i) => {
     const { letter, text } = labelAnswerParts(q.options, q.correctAnswer, isAr);
-    return `<div class="answer-row"><span class="answer-num">${i + 1}.</span><span>${letter ? `${letter} ` : ''}${esc(text)}</span></div>`;
+    return `<div class="answer-row"><span class="answer-num">${i + 1}.</span><span>${letter ? `${letter} ` : ''}${optionTextHTML(text)}</span></div>`;
   }).join('');
   const answerKey = includeAnswers
     ? `<div class="key-page"><div class="answer-key"><div class="section-title">${L('مفتاح الإجابات', 'Answer Key')}</div>${akRows}</div></div>`
@@ -877,7 +911,9 @@ export function buildLessonPlanSlidesHTML(
   const priorReviewSlide = plan.priorReview?.trim() ? `${slideOpen()}
     ${header(L('مراجعة سابقة', 'Prior Knowledge Review'))}
     <div class="slide-body">
-      ${sectionBlock('🔄', L('مراجعة المعارف السابقة', 'Prior Knowledge Review'), `<p>${esc(plan.priorReview)}</p>`)}
+      ${sectionBlock('🔄', L('مراجعة المعارف السابقة', 'Prior Knowledge Review'),
+        // One <p> per line: the review is a routine per concept, on its own lines.
+        plan.priorReview.split('\n').map(l => l.trim()).filter(Boolean).map(l => `<p>${esc(l)}</p>`).join(''))}
     </div>` : null;
 
   const slide2 = `${slideOpen()}
@@ -1143,7 +1179,9 @@ export function buildWorksheetSlidesHTML(
   const hasInstructions = !!ws.instructions;
   const showAnswerKey = includeAnswers && !!ws.answerKey && ws.answerKey.length > 0;
   const keyPages = showAnswerKey ? planKeySlides(ws) : [];
-  const TOTAL = 1 + (hasInstructions ? 1 : 0) + (ws.workedExample ? 1 : 0) + ws.sections.length
+  // A section is one slide unless a drawing in it would push its last question off the page.
+  const sectionPages = ws.sections.map(sec => planQuestionSlides(sec.questions));
+  const TOTAL = 1 + (hasInstructions ? 1 : 0) + (ws.workedExample ? 1 : 0) + sectionPages.reduce((n, pages) => n + pages.length, 0)
     + keyPages.length + (figures.length ? 1 : 0);
 
   const footer = (num: number) => `
@@ -1196,10 +1234,10 @@ export function buildWorksheetSlidesHTML(
     </div>
     ${footer(slideNum++)}</div>` : '';
 
-  // One slide per section
+  // One slide per section (more only when its drawings would not fit one)
   let qCounter = 1;
-  const sectionSlides = ws.sections.map(sec => {
-    const questionsHtml = sec.questions.map(q => {
+  const sectionSlides = ws.sections.flatMap((sec, si) => sectionPages[si]!.map(pageQuestions => {
+    const questionsHtml = pageQuestions.map(q => {
       // As on paper: a structured format prints its stem and its own empty
       // body (never `pairs`, `order`, `fix`, `why` or a curve), and its options
       // are not drawn.
@@ -1207,9 +1245,9 @@ export function buildWorksheetSlidesHTML(
       const opts = fmt
         ? formatBodyHTML(fmt, isAr)
         : q.options
-          ? `<div class="q-opts">${q.options.map((o, oi) => `<div class="q-opt">${e(labelOptionLine(o, oi, isAr))}</div>`).join('')}</div>`
+          ? `<div class="q-opts">${q.options.map((o, oi) => `<div class="q-opt">${slideOptionHTML(o, oi, isAr)}</div>`).join('')}</div>`
           : '';
-      const html = `<div class="q-card"><span class="q-num">${qCounter}.</span> <span class="q-text q-break">${e(printableQuestionText(fmt ? fmt.stem : q.text))}</span>${questionFigureHTML(q.figure)}${opts}<span class="q-pts">${L(arCountPhrase(q.points, 'نقطة', 'نقطتان', 'نقاط'), `${q.points} pts`)}</span></div>`;
+      const html = `<div class="q-card"><span class="q-num">${qCounter}.</span> <span class="q-text q-break">${e(printableQuestionText(fmt ? fmt.stem : q.text))}</span>${questionFigureHTML(q.figure)}${questionVisualHTML(q.visual, isAr)}${opts}<span class="q-pts">${L(arCountPhrase(q.points, 'نقطة', 'نقطتان', 'نقاط'), `${q.points} pts`)}</span></div>`;
       qCounter++;
       return html;
     }).join('');
@@ -1221,7 +1259,7 @@ export function buildWorksheetSlidesHTML(
       </div>
       ${footer(slideNum++)}</div>`;
     return slide;
-  });
+  }));
 
   // Answer key slide. Key rows map to questions by flat position, as on paper;
   // the drawn curve is only ever built here, and only when answers are shown.
@@ -1288,6 +1326,8 @@ body { font-family: ${isAr ? "'Arial','Tahoma',sans-serif" : "'Helvetica Neue','
 .q-fig { width:100%; margin:4px 0; text-align:center; }
 .q-fig img { max-height:70mm; max-width:60%; object-fit:contain; }
 .q-fig figcaption { font-size:9px; color:#6b7280; }
+.q-visual { width:100%; margin:4px 0; text-align:center; }
+.q-visual svg { max-height:42mm; max-width:60%; width:auto; height:auto; }
 .q-pts { font-size:10px; color:#9ca3af; margin-${isAr ? 'right' : 'left'}:auto; }
 .ak-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:8px; }
 .ak-row { display:flex; gap:6px; align-items:baseline; background:#FBF6EC; border:1px solid ${ACCENT}22; border-radius:6px; padding:6px 10px; font-size:11.5px; }
@@ -1335,6 +1375,47 @@ const KEY_BUDGET = 620;
 const KEY_COLS = 6;
 const KEY_LINE = 17;
 
+/**
+ * A handout slide is a fixed page with `overflow: hidden`, and a question's drawing (42 mm) takes about
+ * a third of its body: a section of five questions with four drawings used to lose its last question off
+ * the bottom with nothing to say so (16 of 20 ten-question angle worksheets, driven 2026-12-06). Costs
+ * are CSS pixels measured on the rendered slide: a card's frame 25 and 18 per line of its stem, its
+ * options 45, a drawing 197, against a body of about 660. A section with no drawing is one slide whatever
+ * its length, as it always was; a question that alone exceeds the budget still gets a slide of its own,
+ * never dropped.
+ */
+const SLIDE_BUDGET = 640;
+
+type SlideQuestion = { text: string; options?: readonly unknown[]; format?: { kind?: string; stem: string } | null; visual?: unknown };
+
+/** Does the card hold a drawing: a question's `visual`, or a draw format's blank (its own SVG, same size)? */
+const holdsDrawing = (q: SlideQuestion): boolean => q.format?.kind === 'draw' || !!resolveFigure(q.visual);
+
+function slideCost(q: SlideQuestion): number {
+  const stem = printableQuestionText(q.format ? q.format.stem : q.text);
+  const lines = stem.split('\n').reduce((n, line) => n + Math.max(1, Math.ceil(line.length / 110)), 0);
+  return 25 + 18 * lines + (q.options?.length || q.format ? 45 : 0) + (holdsDrawing(q) ? 197 : 0);
+}
+
+export function planQuestionSlides<Q extends SlideQuestion>(questions: Q[]): Q[][] {
+  if (!questions.some(holdsDrawing)) return [questions];
+  const pages: Q[][] = [];
+  let page: Q[] = [];
+  let used = 0;
+  for (const q of questions) {
+    const cost = slideCost(q);
+    if (page.length && used + cost > SLIDE_BUDGET) {
+      pages.push(page);
+      page = [];
+      used = 0;
+    }
+    page.push(q);
+    used += cost;
+  }
+  if (page.length) pages.push(page);
+  return pages;
+}
+
 export function planKeySlides(ws: WorksheetOutput): WorksheetOutput['answerKey'][] {
   const flat = ws.sections.flatMap(sec => sec.questions);
   const pages: WorksheetOutput['answerKey'][] = [];
@@ -1342,7 +1423,9 @@ export function planKeySlides(ws: WorksheetOutput): WorksheetOutput['answerKey']
   let used = 0;
   let compactRun = 0; // plain rows on the current, unfinished grid line
   for (const item of ws.answerKey ?? []) {
-    const graph = flat[item.num - 1]?.format?.kind === 'graph';
+    // A draw's finished figure is a drawing on the key slide, as tall as a graph.
+    const kind = flat[item.num - 1]?.format?.kind;
+    const graph = kind === 'graph' || kind === 'draw';
     const lines = (item.solution?.length ?? 0) + item.answer.split('\n').length - 1;
     const wide = graph || lines > 0;
     const cost = wide
@@ -1400,7 +1483,9 @@ export function buildQuizSlidesHTML(
 
   // title + groups + the answer key (teacher's copy only) + the optional
   // book-figures slide
-  const TOTAL = 1 + questionGroups.length + (includeAnswers ? 1 : 0) + (figures.length ? 1 : 0);
+  // A group of three stays one slide unless its drawings would not fit (the worksheet handout's planner).
+  const groupPages = questionGroups.map(group => planQuestionSlides(group));
+  const TOTAL = 1 + groupPages.reduce((n, pages) => n + pages.length, 0) + (includeAnswers ? 1 : 0) + (figures.length ? 1 : 0);
   let slideNum = 1;
 
   const footer = (num: number) => `
@@ -1427,12 +1512,14 @@ export function buildQuizSlidesHTML(
     ${footer(slideNum++)}</div>`;
 
   // Question group slides
-  const qSlides = questionGroups.map((group, gi) => {
-    const startIdx = gi * GROUP_SIZE;
+  let quizQ = 0;
+  const qSlides = groupPages.flatMap(pages => pages.map(group => {
+    const startIdx = quizQ;
+    quizQ += group.length;
     const questionsHtml = group.map((q, qi) => {
       const idx = startIdx + qi + 1;
       const opts = q.options
-        ? `<div class="q-opts">${q.options.map((o, oi) => `<div class="q-opt">${e(labelOptionLine(o, oi, isAr))}</div>`).join('')}</div>`
+        ? `<div class="q-opts">${q.options.map((o, oi) => `<div class="q-opt">${slideOptionHTML(o, oi, isAr)}</div>`).join('')}</div>`
         : '';
       return `<div class="q-card">
         <div class="q-top">
@@ -1441,6 +1528,7 @@ export function buildQuizSlidesHTML(
           <span class="q-pts">${L(arCountPhrase(q.points, 'نقطة', 'نقطتان', 'نقاط'), `${q.points} pts`)}</span>
         </div>
         <div class="q-text">${e(q.text)}</div>
+        ${questionVisualHTML(q.visual, isAr)}
         ${opts}
       </div>`;
     }).join('');
@@ -1449,7 +1537,7 @@ export function buildQuizSlidesHTML(
       ${header(L(`الأسئلة ${startIdx + 1}–${startIdx + group.length}`, `Questions ${startIdx + 1}–${startIdx + group.length}`))}
       <div class="slide-body">${questionsHtml}</div>
       ${footer(slideNum++)}</div>`;
-  });
+  }));
 
   // Answer key slide
   const akSlide = includeAnswers ? `<div class="slide">
@@ -1490,6 +1578,8 @@ body { font-family: ${isAr ? "'Arial','Tahoma',sans-serif" : "'Helvetica Neue','
 .q-text { font-size:12px; color:#111827; line-height:1.5; }
 .q-opts { display:grid; grid-template-columns:1fr 1fr; gap:4px; margin-top:6px; padding-${isAr ? 'right' : 'left'}:12px; font-size:10.5px; color:#6b7280; }
 .q-opt { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.q-visual { margin:4px 0; text-align:center; }
+.q-visual svg { max-height:34mm; max-width:60%; width:auto; height:auto; }
 .ak-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px; }
 .ak-row { display:flex; gap:6px; align-items:baseline; background:#FCF1F4; border:1px solid ${ACCENT}33; border-radius:6px; padding:6px 10px; font-size:11.5px; }
 .ak-num { font-weight:700; color:${ACCENT}; flex-shrink:0; }

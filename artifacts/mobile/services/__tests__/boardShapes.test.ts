@@ -22,7 +22,7 @@ const B = { x: 0.6, y: 0.3 };
 
 describe('shapePoints', () => {
   it('lists four kinds, in toolbar order', () => {
-    assert.deepEqual([...SHAPE_KINDS], ['line', 'arrow', 'rect', 'ellipse']);
+    assert.deepEqual([...SHAPE_KINDS], ['line', 'arrow', 'rect', 'ellipse', 'compass']);
   });
 
   it('a line is its two ends', () => {

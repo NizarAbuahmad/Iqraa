@@ -246,6 +246,20 @@
       "when": 1796408627103,
       "tag": "0034_bent_hellcat",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1796419692284,
+      "tag": "0035_zippy_unus",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1796545871687,
+      "tag": "0036_sleepy_surge",
+      "breakpoints": true
     }
   ]
 }

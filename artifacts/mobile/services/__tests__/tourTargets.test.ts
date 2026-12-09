@@ -6,7 +6,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { stepsFor, type TourLayout, type TourRole } from '../tour.ts';
+import { managerStepsFor, stepsFor, type TourLayout, type TourRole } from '../tour.ts';
 import { tabVisible, type TabName } from '../tabVisibility.ts';
 
 const root = join(import.meta.dirname, '..', '..');
@@ -34,7 +34,7 @@ function literalTargets(): Set<string> {
   return ids;
 }
 
-const TABS: TabName[] = ['index', 'iqra', 'school', 'curriculum', 'ai-tools', 'notifications', 'profile'];
+const TABS: TabName[] = ['index', 'iqra', 'school', 'my-classes', 'curriculum', 'ai-tools', 'notifications', 'profile'];
 const ROLES: TourRole[] = ['teacher', 'student', 'parent'];
 const LAYOUTS: TourLayout[] = ['phone', 'desktop'];
 
@@ -51,6 +51,14 @@ describe('tour targets', () => {
         }
       }
     }
+    assert.deepEqual(missing, []);
+  });
+
+  it('every target a manager step names is registered by a screen', () => {
+    const registered = literalTargets();
+    const missing = managerStepsFor()
+      .map(s => s.targetId)
+      .filter((id): id is string => id !== null && !registered.has(id));
     assert.deepEqual(missing, []);
   });
 
@@ -83,5 +91,23 @@ describe('tour targets', () => {
       }
     }
     assert.deepEqual(blind, []);
+  });
+
+  it('the Create grid is revealed by the scroll view that holds it, on both layouts', () => {
+    // The tour only rings what is on screen. The grid sits under the readiness
+    // board, so on a phone and in a normal-height desktop window it can be below
+    // the fold; a target with no `reveal` is silently dropped from the tour.
+    const phone = readFileSync(join(root, 'components/today/PhoneToday.tsx'), 'utf8');
+    assert.match(phone, /<TourTarget id="create-tools" reveal=\{revealInScroll\}/);
+    const desktop = readFileSync(join(root, 'app/(tabs)/index.tsx'), 'utf8');
+    assert.match(desktop, /<TourTarget id="create-tools" reveal=\{revealInScroll\}/, 'the desktop Create grid lost its reveal');
+    // Every target inside the scrolling column reveals, or Back from the grid rings a clipped board.
+    const column = desktop.slice(desktop.indexOf('<ScrollView ref={scrollRef}'), desktop.indexOf('</ScrollView>', desktop.indexOf('<ScrollView ref={scrollRef}')));
+    const inColumn = [...column.matchAll(/<TourTarget\s+id="([^"]+)"([^>]*)>/g)];
+    assert.ok(inColumn.length >= 2, 'expected today-prep and create-tools in the main column');
+    for (const [, id, attrs] of inColumn) assert.match(attrs, /reveal=\{revealInScroll\}/, `${id} sits in the desktop scroll column without a reveal`);
+    assert.match(desktop, /<ScrollView ref=\{scrollRef\}/, 'the desktop main column must be the scroll view the reveal scrolls');
+    assert.match(desktop, /ref=\{contentTopRef\}/, 'the reveal measures against the content-top anchor');
+    assert.match(desktop, /scrollRef\.current\?\.scrollTo\(/);
   });
 });

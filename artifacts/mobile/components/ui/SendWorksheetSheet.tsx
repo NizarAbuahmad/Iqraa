@@ -17,7 +17,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import type { WorksheetOutput } from '@/services/ai/AIService';
 import { createEvaluationFromWorksheet, EvaluationError } from '@/services/evaluations';
 import { listClasses, type ClassGroup } from '@/services/roster';
-import { classesForSend, lessonObjectivesForSend, worksheetSendPayload } from '@/services/worksheetAssignment';
+import { classesForSend, lessonObjectivesForSend, paperOnlyCount, worksheetSendPayload } from '@/services/worksheetAssignment';
 import { TYPE } from '@/constants/theme';
 
 type Props = {
@@ -45,6 +45,9 @@ export function SendWorksheetSheet({ visible, worksheet, lessonId, language, acc
   // that may have moved since the sheet was made.
   const gradeId = objectives[0]?.gradeId ?? '';
   const subjectId = objectives[0]?.subjectId ?? '';
+  const paperOnly = useMemo(() => paperOnlyCount(worksheet), [worksheet]);
+  // Nothing left to send when every question is a drawing.
+  const nothingToSend = useMemo(() => worksheetSendPayload(worksheet).sections.length === 0, [worksheet]);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
 
@@ -65,7 +68,7 @@ export function SendWorksheetSheet({ visible, worksheet, lessonId, language, acc
   }, [visible, gradeId, subjectId, objectives, t]);
 
   const send = async () => {
-    if (!classId || !objectiveId || sending) return;
+    if (!classId || !objectiveId || sending || nothingToSend) return;
     setSending(true);
     setError('');
     try {
@@ -119,6 +122,9 @@ export function SendWorksheetSheet({ visible, worksheet, lessonId, language, acc
                 {worksheet.workedExample ? (
                   <Text style={[styles.note, { color: colors.mutedForeground, textAlign: align }]}>{t('sendToClassWorkedExampleNote')}</Text>
                 ) : null}
+                {paperOnly > 0 ? (
+                  <Text style={[styles.note, { color: colors.mutedForeground, textAlign: align }]}>{t('sendToClassPaperOnly', paperOnly)}</Text>
+                ) : null}
               </>
             )}
             {error ? <Text style={[styles.note, { color: colors.destructive ?? '#B42318', textAlign: align }]}>{error}</Text> : null}
@@ -126,9 +132,9 @@ export function SendWorksheetSheet({ visible, worksheet, lessonId, language, acc
 
           <Pressable
             accessibilityRole="button"
-            disabled={!classId || !objectiveId || sending}
+            disabled={!classId || !objectiveId || sending || nothingToSend}
             onPress={() => { void send(); }}
-            style={[styles.send, { backgroundColor: accent, opacity: !classId || !objectiveId || sending ? 0.5 : 1 }]}
+            style={[styles.send, { backgroundColor: accent, opacity: !classId || !objectiveId || sending || nothingToSend ? 0.5 : 1 }]}
           >
             {sending ? <ActivityIndicator color="#fff" /> : <Text style={[styles.sendText, { fontFamily: 'ReadexPro_600SemiBold' }]}>{t('sendToClassSend')}</Text>}
           </Pressable>

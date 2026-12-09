@@ -58,7 +58,7 @@ export function tourRoleOf(role: string | null | undefined): TourRole | null {
 }
 
 /**
- * Where the app lands this role (app/(tabs)/index.tsx): Today for a teacher, the
+ * Where the app lands this role (app/(tabs)/index.tsx): Create for a teacher, the
  * library for a student, Messages for a parent. expo-router reports Today as '/'.
  */
 export function homeRouteFor(role: TourRole): string {
@@ -107,12 +107,14 @@ export function stepsFor(role: TourRole, layout: TourLayout, chatEnabled: boolea
         step('welcome', null, 'tourWelcomeTitle', 'tourWelcomeTeacherBody'),
         step('lesson', 'today-lesson', 'tourLessonTitle', 'tourLessonBody'),
         step('prep', 'today-prep', 'tourPrepTitle', 'tourPrepBody'),
-        // Phone: the ask card sits on Today, below the fold. Desktop: it is the sidebar's chat.
+        // The tools grid sits on Create under the board, above the ask card on a phone, so it is walked first.
+        step('tools', 'create-tools', 'tourToolsTitle', 'tourToolsBody'),
+        // Phone: the ask card sits on Create, below the grid. Desktop: it is the sidebar's chat.
         // Neither exists while the chat is off (`IQRA_CHAT_ENABLED`).
         ...(chatEnabled
           ? [step('ask', layout === 'phone' ? 'today-ask' : 'nav-iqra', 'tourAskTitle', 'tourAskBody')]
           : []),
-        step('tools', nav(layout, 'ai-tools'), 'tourToolsTitle', 'tourToolsBody'),
+        step('classes', nav(layout, 'my-classes'), 'tourClassesTitle', 'tourClassesBody'),
         step('profile', nav(layout, 'profile'), 'tourProfileTitle', 'tourProfileBody'),
       ];
     case 'student':
@@ -210,10 +212,11 @@ export function tourBlocker(input: TourEligibilityInput): TourBlocker | null {
 
 // ─── moving through a tour ──────────────────────────────────────────────────
 
-export type TourState = { steps: TourStep[]; index: number };
+export type TourKind = 'home' | 'manager';
+export type TourState = { steps: TourStep[]; index: number; kind?: TourKind };
 
-export function startTour(steps: TourStep[]): TourState | null {
-  return steps.length === 0 ? null : { steps, index: 0 };
+export function startTour(steps: TourStep[], kind: TourKind = 'home'): TourState | null {
+  return steps.length === 0 ? null : kind === 'home' ? { steps, index: 0 } : { steps, index: 0, kind };
 }
 
 /** The next step, or `null` once the last one has been passed: the tour is over. */
@@ -235,4 +238,53 @@ export function dropCurrent(state: TourState, direction: 1 | -1): TourState | nu
   if (steps.length === 0) return null;
   if (direction === 1) return state.index >= steps.length ? null : { steps, index: state.index };
   return { steps, index: Math.max(0, state.index - 1) };
+}
+
+// ─── the manager's tour (PR 4) ──────────────────────────────────────────────
+
+export const MANAGER_TOUR_ROUTE = '/manage-school';
+
+export function isManagerTourRoute(pathname: string): boolean {
+  return pathname === MANAGER_TOUR_ROUTE;
+}
+
+/** Per account, on this device, apart from the first-run tour's flag. */
+export function managerTourDoneKey(userId: string): string {
+  return `@iqra_tour_manager_done_v1:${userId}`;
+}
+
+/** The manager's overview: a welcome card, then the four things on it worth knowing. The targets are on the screen, not in the tab bar or sidebar. */
+export function managerStepsFor(): TourStep[] {
+  return [
+    step('welcome', null, 'tourManagerWelcomeTitle', 'tourManagerWelcomeBody'),
+    step('reviews', 'manage-reviews', 'tourManagerReviewsTitle', 'tourManagerReviewsBody'),
+    step('teachers', 'manage-teachers', 'tourManagerTeachersTitle', 'tourManagerTeachersBody'),
+    step('follow-up', 'manage-follow-up', 'tourManagerFollowUpTitle', 'tourManagerFollowUpBody'),
+    step('settings', 'manage-settings', 'tourManagerSettingsTitle', 'tourManagerSettingsBody'),
+  ];
+}
+
+export type ManagerTourBlocker = 'loading' | 'no-user' | 'not-manager' | 'unread' | 'done' | 'suppressed' | 'route' | 'unready';
+
+export function managerTourBlocker(i: {
+  isLoading: boolean;
+  hasUser: boolean;
+  isManager: boolean;
+  pathname: string;
+  /** This account's manager-tour flag, `null` until read. */
+  done: boolean | null;
+  /** The device-wide switch, `null` until read. */
+  suppressed: boolean | null;
+  /** The overview has loaded (or failed to): its teacher rows are what the teachers step points at, so starting earlier drops that step. */
+  ready: boolean;
+}): ManagerTourBlocker | null {
+  if (i.isLoading) return 'loading';
+  if (!i.hasUser) return 'no-user';
+  if (!i.isManager) return 'not-manager';
+  if (i.done === null || i.suppressed === null) return 'unread';
+  if (i.done) return 'done';
+  if (i.suppressed) return 'suppressed';
+  if (!isManagerTourRoute(i.pathname)) return 'route';
+  if (!i.ready) return 'unready';
+  return null;
 }

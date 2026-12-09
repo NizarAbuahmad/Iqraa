@@ -14,7 +14,6 @@ import React, { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { ConceptIcon } from '@/components/ui/Glyph';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
@@ -25,9 +24,8 @@ import { palette } from '@/constants/colors';
 import { RADIUS, SPACE, TYPE } from '@/constants/theme';
 import { Band } from '@/components/ui/Band';
 import { BRAND_BAND, subjectTheme } from '@/services/subjectTheme';
-import { Surface, useSurface } from '@/components/ui/Surface';
+import { Surface } from '@/components/ui/Surface';
 import { PressableScale } from '@/components/ui/PressableScale';
-import { trackEvent } from '@/services/analytics';
 import { Entrance } from '@/components/ui/Entrance';
 import { IqraaMark } from '@/components/ui/IqraaMark';
 import { JordanFlag } from '@/components/ui/JordanFlag';
@@ -40,9 +38,10 @@ import { periodClassLabel } from '@/services/classSubjects';
 import { className, classNameFor } from '@/services/materialClass';
 import { todayLabel } from '@/services/dateLabels';
 import { greetingKey } from '@/services/greeting';
-import { readableOn } from '@/services/readableColor';
 import { IQRA_CHAT_ENABLED } from '@/services/features';
 import { AcademyNextCard } from '@/components/academy/AcademyNextCard';
+import { ToolsGrid } from '@/components/tools/ToolsGrid';
+import { SchoolWaitingCard } from '@/components/today/SchoolWaitingCard';
 
 const START_CLASS_COLOR = palette.live;
 const ON_NAVY = '#FFFFFF';
@@ -50,7 +49,6 @@ const ON_NAVY_MUTED = 'rgba(255,255,255,0.78)';
 
 export function PhoneToday() {
   const colors = useColors();
-  const surface = useSurface();
   const insets = useSafeAreaInsets();
   const { t, lang, isRTL } = useLanguage();
   const { user } = useAuth();
@@ -61,7 +59,7 @@ export function PhoneToday() {
   const hero = theme === BRAND_BAND ? colors.ink : theme.hero;
   const {
     topic, periodLine, next, setup, nudgeDismissed, classes, board, summary, toggleSkip,
-    gradeLabel, subjectLabel, toolParams, quickTools, suggestions, startingClass, startClassError, startClassNote,
+    gradeLabel, subjectLabel, toolParams, suggestions, startingClass, startClassError, startClassNote,
     openLessonPicker, prepJustReady, clearPrepJustReady,
   } = today;
 
@@ -271,31 +269,19 @@ export function PhoneToday() {
             </TourTarget>
           </Entrance>
 
+          {/* «مدرستي»: what waits for a school's manager; nothing for anyone else. */}
+          <SchoolWaitingCard entranceIndex={section++} />
+
           {/* «أكاديمية إقرأ»: the next unfinished lesson, until the course is done or the card is closed. */}
           <AcademyNextCard entranceIndex={section++} />
 
+          {/* The whole catalog, on this lesson: Create is Today with the tools under the board. */}
           <Entrance index={section++}>
             <View style={s.group}>
-              <Text style={[s.sectionTitle, { color: colors.foreground, textAlign: align }]}>{t('homeQuickTools')}</Text>
-              <View style={[s.toolsRow, { flexDirection: rowDir }]}>
-                {quickTools.map(tool => (
-                  <PressableScale
-                    key={tool.id}
-                    onPress={() => {
-                      trackEvent('tool_opened', { toolId: tool.id, source: 'today' });
-                      router.push({ pathname: tool.route as never, params: toolParams as never });
-                    }}
-                    style={[s.tool, surface]}
-                  >
-                    <View style={[s.toolIcon, { backgroundColor: tool.color + '1A' }]}>
-                      <ConceptIcon icon={tool.icon} glyph={tool.glyph} size={20} color={readableOn(tool.color, colors.card, 3)} />
-                    </View>
-                    <Text numberOfLines={2} style={[s.toolText, { color: colors.foreground }]}>
-                      {t(tool.titleKey as never)}
-                    </Text>
-                  </PressableScale>
-                ))}
-              </View>
+              <Text style={[s.sectionTitle, { color: colors.foreground, textAlign: align }]}>{t('tabTools')}</Text>
+              <TourTarget id="create-tools" reveal={revealInScroll}>
+                <ToolsGrid source="create" lessonParams={toolParams} compact />
+              </TourTarget>
             </View>
           </Entrance>
 
@@ -434,11 +420,6 @@ const s = StyleSheet.create({
   nudgeClose: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
   errorRow: { alignItems: 'center', gap: SPACE.sm, borderRadius: RADIUS.md, padding: SPACE.sm },
   errorText: { flex: 1, fontSize: TYPE.caption, lineHeight: 21, fontFamily: 'Almarai_400Regular' },
-
-  toolsRow: { gap: SPACE.md },
-  tool: { flex: 1, alignItems: 'center', gap: SPACE.sm, paddingVertical: SPACE.md, paddingHorizontal: SPACE.xs },
-  toolIcon: { width: 40, height: 40, borderRadius: RADIUS.md, alignItems: 'center', justifyContent: 'center' },
-  toolText: { fontSize: TYPE.caption, lineHeight: 19, fontFamily: 'ReadexPro_600SemiBold', textAlign: 'center' },
 
   askTitle: { fontSize: TYPE.body, fontFamily: 'ReadexPro_600SemiBold' },
   askHint: { fontSize: TYPE.caption, lineHeight: 20, fontFamily: 'Almarai_400Regular', marginTop: SPACE.xxs },
