@@ -20,6 +20,32 @@ Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
 **Not verified.** A live-model run of the new prompt clauses, the printed answer keys against the bank, a browser look.
 
+## Warm paper neutrals for the light scheme (2026-12-09)
+
+**What changed.** Step 2 of the visual-direction plan (a warm «دفتر» paper look for the teacher side). Only the light
+scheme's neutral roles moved, in `constants/iqrraTokens.ts` and `docs/design/iqrra-tokens.css` together: `background` and
+`surface` `#F6FAF8` → `#F4EFE4`; the surface ladder `surfaceLow/Container/High/Highest` and `surfaceVariant` to warm
+equivalents; `outlineVariant` warm. **A card is now lighter than the page** (`surfaceLow` `#FBF8F1`, a sheet on paper)
+where it used to be one step darker (`#EEF5F3`); `card ← surfaceLow` is unchanged, so every `colors.card` follows.
+Three values had to move to keep the pairs measured: `onSurfaceVariant` `#56615F` → `#4C5654` (muted text on the darker
+`surfaceHighest`), `outline` `#727D7B` → `#6A7370` (a control edge stays ≥ 3:1 on it) and `success` `#2E7D32` →
+`#2B7A2F` (4.47:1 on the new page, the test caught it). Brand teal, every primary / container pair, the amber `live`,
+the corner hues, the section tints and the whole dark scheme are untouched, except the dark scheme's
+`inverseSurface`, which is the light page colour and follows it.
+
+**Not in this PR, on purpose.** No display font (it needs a font package, a bundle-size check against the 25 MiB
+ceiling and a low-end Android check, see the note on `IQRA_FONT_STACK`), no layout change to Today, no component
+edits. Nothing in `app/` or `components/` changed.
+
+**Verified.** `iqrraTokens.test.ts` (34 tests: the TS roles equal the CSS variables, every on-* pair, every pair the
+app uses after the mapping, outline ≥ 3:1 on every surface). Full mobile suite (10,772 tests, 10,762 pass, 0 fail,
+10 skipped) and `pnpm run typecheck`, both on this branch.
+
+**Not verified.** No screen was looked at: the web app was not run, so how cards, borders and `Surface` shadows read on
+the new paper (a lighter card on a darker page, where light mode used to have a darker card) has not been seen on a
+device or in a browser. Contrast is measured; look is not. The api-server suite and the e2e smoke test were not run
+(no api-server file changed). The marketing site (`Site_Iqra`) keeps its own colours.
+
 ## Eleventh activity format: jigsaw «الخبراء والعودة» (2026-12-09)
 
 **What.** A new type in the Activity tool, `jigsaw`. Groups of four split into two pairs; each pair holds a different lesson card the other cannot see (rule: «لن ترى بطاقة زميلك»). Holders of the same card from different groups meet as experts, solve it and write notes (a step and its reason per line). Back home, each expert teaches their card to a teammate from the other pair from notes held face down; the listener neither looks nor writes until the end and may ask «لماذا/كيف». Then each student solves alone the question they were taught and compares with the teammate's notes; the teacher fixes the answers. It differs from `reciprocal` (four roles on one question), `numbered-heads` (a drawn number) and `fishbowl` (observers) by splitting the information.
@@ -160,6 +186,103 @@ So an English-UI user gets an Arabic sheet under Arabic labels («الاسم», 
 - The pictures use stubbed data and a built web bundle, not a device, and not the English UI.
 - No native module was added, so no `app.json` `version` bump; this ships through the web deploy and the `preview` OTA, and
   the `production` OTA stays manual.
+
+## A generated quiz can be sent to a class as an exam — 2026-12-09
+
+A teacher who generates a quiz on one lesson can now tap «أرسل للصف كاختبار رقمي» and hand it to a class as a digital
+exam: the students answer on their phones, and the results screen shows the scores and, through the answer tally, the
+common wrong options. Link 1 of two in `docs/superpowers/specs/2026-12-08-quiz-to-remedial-loop-design.md` (Link 2, the
+targeted remedial worksheet, follows in its own PR). No migration, no `deploy.yml` change: `generator` is a text column
+typed in TypeScript only, so `"quiz"` joining the union moved no schema.
+
+**What changed.**
+- `POST /evaluations/from-quiz` (`routes/evaluations.ts`), next to `from-worksheet`. `modules/assessment/quizRequest.ts`
+  rebuilds the body field by field (the quiz is JSON the teacher may have edited, so nothing in it is trusted; same
+  50-question ceiling and caps as `worksheetRequest.ts`). The route reuses the worksheet route's checks and transaction
+  through a shared helper: the objective exists and its book is evaluable, the class is the caller's (404 otherwise),
+  Grade 1 keeps to its types, every converted question passes its registry `validate`, the default level scale exists.
+  The evaluation is stored as a **draft** with `generator: "quiz"`, `generationParams: { fromQuiz: true }` and
+  `instantFeedback: true`. The reply is `{ evaluation, autoMarked, teacherMarked }`.
+- `modules/assessment/fromQuiz.ts`, the adapter. It resolves a bare-letter multiple-choice key («ب», `b`) to the option
+  only when no option's text already matches the key, marks a fill-in whose text carries an inline blank (a run of 3+
+  underscores) teacher-marked, and refuses the whole send (400 `missingKey`) when any question has no key. It then goes
+  through the existing `convertWorksheet`, so the fail-closed rules for what is marked automatically are not copied:
+  a `short_answer` (and anything matching no rule) lands teacher-marked, with the key and the explanation as the model
+  answer, **unless its key is a plain number with no options, which `convertWorksheet` marks automatically as a
+  fill-in exactly as it does on a worksheet** (the adapter does not force `teacherMarked` on a `short_answer`).
+  A choice or true/false question that cannot be auto-marked (a key that matches no option, fewer than three options,
+  a true/false key typed as «خاطئة») keeps its options in the prompt as a teacher-marked item — lettered أ. ب. ج.
+  (A. B. C. in English), or a «(صح / خطأ)» hint on a true/false statement — so the student still sees what to choose
+  from; the key and explanation stay in the model answer. Without it, a quiz's options (which live only in `options`)
+  were lost on that fall-through. Done in `convertQuiz` after conversion, not by copying the converter's rules.
+- `teacherMarked` — one additive field on `WorksheetInput` questions in `modules/assessment/fromWorksheet.ts`. When set,
+  `convertWorksheet` emits a `short_answer` (a practical task for Grade 1) whatever the key looks like. A worksheet never
+  sets it, so its output is unchanged.
+- The route's shared helper: the checks and transaction of `from-worksheet` were pulled into one function both routes
+  call, so the two do not drift.
+- App: `services/quizAssignment.ts` (`quizSendPayload`, pure) and `createEvaluationFromQuiz` in
+  `services/evaluations.ts`. `SendToClassSheet` is now the one generic sheet; `SendWorksheetSheet` and `SendQuizSheet`
+  are thin wrappers over it. The button sits on the quiz screen beside the export and class-mode buttons and in the saved
+  material viewer (`app/workspace/view.tsx`), where «أرسل للصف» already sat for worksheets. A quiz with no lesson id
+  (a wide-scope quiz) cannot be sent; the caller passes no `lessonId` and the sheet says why.
+- «ما الجديد» entry `quiz-to-class`, dated 2026-12-08 (re-date it if the merge is another day).
+
+**Verified.**
+- Server: `cd artifacts/api-server && pnpm build && pnpm test`, with a local Postgres and `TEST_DATABASE_URL` set, run on
+  the tree after `origin/main` was merged in (twice; last merge at the head of this PR): 4060 tests, 4060 pass, 0 fail,
+  0 skipped, so the `*.db.test.ts` suites really ran (3909 on the branch before the first merge). That includes the new
+  `evaluationFromQuiz.db.test.ts` (3 tests) and the existing `evaluationFromWorksheet*.db.test.ts`, which still pass
+  after the helper refactor.
+- New unit tests: `fromQuiz.test.ts` (27), `quizRequest.test.ts` (7), three additions to `fromWorksheet.test.ts` (the
+  `teacherMarked` field) and one to `worksheetRequest.test.ts`.
+- Mobile: `cd artifacts/mobile && pnpm test`, after the merges: 10254 tests, 10244 pass, 0 fail, 10 skipped, including
+  the new `quizAssignment.test.ts` (3) (10128 / 10118 before the first merge).
+- `pnpm run typecheck` at the repo root: clean.
+- CI commands on the merged tree with a local Postgres: `pnpm --filter @workspace/db run generate` produced no
+  migration; api-server `pnpm build && pnpm test` 4060/4060, 0 skipped; `lib/curriculum` `pnpm test` 964/964 and
+  `pnpm run verify` clean; `artifacts/math-verifier` `python -X utf8 test_equations.py` 124/124 (the container needed a
+  venv from `requirements.txt` for sympy; the branch changes nothing in the verifier).
+- Browser check of the built web app (demo mode, local API and Postgres, Playwright Chromium, not the Claude Browser
+  pane): a throwaway teacher and a Grade 10 maths class; a one-lesson quiz generated, the button «أرسل للصف كاختبار
+  رقمي» tapped, class and objective picked, `POST /api/evaluations/from-quiz` returned 201 with a `draft`
+  evaluation, `generationParams {"fromQuiz":true}`, 7 auto-marked and 3 teacher-marked, and the app landed on the draft
+  exam. A wide-scope quiz ("Entire semester 1") showed only the one-lesson note and no pickers. The same sheet opened
+  on desktop, in dark mode and in Arabic (RTL) with no clipping or wrong-direction icons. A saved quiz in the workspace
+  viewer showed the button and a real send from there returned 201; a saved lesson plan showed none. All 10 stored
+  answer keys were read by hand and were correct (questions 1–7 multiple choice / true-false auto-marked, 8–10 short
+  answers teacher-marked). The draft was published and opened at `/take/CODE` by an account-less student: all 10
+  questions render, and none of the explanation text, `modelAnswer`, `keyConcepts` or `correctAnswer` appears in the
+  page or in any response the student page fetched.
+
+**Not verified.**
+- A phone: no Android or iOS build was run.
+- Live AI: the browser check used demo-mode (mock) quiz content only.
+- The browser check ran on the code as of 5fe4abf, before the final fix that keeps a teacher-marked choice question's
+  options in its prompt (dd47cc0) and before `origin/main` was merged in (555289f); it was not repeated after them. The
+  fix has unit and DB tests, and none of the ten demo questions fell into the case it changes.
+- The success toast («Sent as a draft: 7 marked automatically, 3 for you to mark») is **not visible on web**: it is
+  raised by the quiz screen, which becomes `display: none` once the draft exam screen is pushed, so a teacher lands on
+  the exam without seeing the split. The worksheet send has the same pattern in `worksheet.tsx`, so this predates the
+  quiz button; it is not fixed here (see Known limits).
+- Dark mode and Arabic were checked on the quiz screen's sheet, not in the workspace viewer.
+- A published quiz taken by a student on a real device (the browser check is a phone-sized viewport, not a phone).
+- The Arabic copy read by a native speaker (the button, the sheet's lines and the «ما الجديد» entry).
+- The converter's marks guard for zero, negative or null `points` (the parser coerces with `Number()`, like
+  `worksheetRequest.ts`) was not separately exercised beyond the tests above.
+
+**Known limits.**
+- After a send the teacher is not told the auto/teacher-marked split on web (the toast is hidden behind the pushed
+  screen, as on a worksheet send). The draft exam screen does not show the split either, so a teacher finds out which
+  questions wait for them only by opening the draft.
+- Single-lesson quizzes only. A wide-scope quiz (several lessons) cannot be sent yet; `evaluation_questions.objective_id`
+  is per question, so lifting that later is a UI and mapping change, not a schema one.
+- A fill-in with an inline blank is teacher-marked, because the worksheet converter appends its own answer box and the
+  student would otherwise see two blanks.
+- A `short_answer` whose key is a plain number is auto-marked as a fill-in (the worksheet rule); every other written
+  answer and teacher-marked fill-in is marked by a person. Written answers (`short_answer`, teacher-marked fill-ins) are not in the answer tally; only single-answer multiple
+  choice and true/false are counted.
+- The quiz screen's «تم التحقق» badges are per question and live on the phone; none of that is sent, and the server
+  stores no `verified` claim from the client.
 
 ## More chart drawings for the data lessons: slice 4b of question figures (2026-12-08)
 
@@ -440,6 +563,7 @@ CLAUDE.md asks for text on a primary fill; `cornerTheme.test.ts` pins it.
 `build:web` and a browser check of the panel after generating a worksheet — English light and Arabic dark, the quiz
 chip carries its drawing, RTL order right, the dark-mode button label is navy and legible, no page errors.
 **Not verified:** the chat chips in a browser (the chat is off).
+
 
 ## Readiness check: ask the class before the lesson, and start the review with what they missed — 2026-12-04
 
