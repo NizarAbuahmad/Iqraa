@@ -10,6 +10,16 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Eleventh activity format: jigsaw «الخبراء والعودة» (2026-12-09)
+
+**What.** A new type in the Activity tool, `jigsaw`. Groups of four split into two pairs; each pair holds a different lesson card the other cannot see (rule: «لن ترى بطاقة زميلك»). Holders of the same card from different groups meet as experts, solve it and write notes (a step and its reason per line). Back home, each expert teaches their card to a teammate from the other pair from notes held face down; the listener neither looks nor writes until the end and may ask «لماذا/كيف». Then each student solves alone the question they were taught and compares with the teammate's notes; the teacher fixes the answers. It differs from `reciprocal` (four roles on one question), `numbered-heads` (a drawn number) and `fishbowl` (observers) by splitting the information.
+
+**Where.** Offline blueprint and registry (`activityBlueprints.ts`), Grades 1–3 «أخبرك بما رأيت» (`activityFirstGrade.ts`), live clauses `ACTIVITY_FORMAT_RULES_AR/_EN`, `typeLabel` and `SPEAKING_AR/_EN` (api-server), `ACTIVITY_TYPE_IDS` (appended), the `activityType` union, i18n, a «ما الجديد» entry and the tests that pin formats apart.
+
+**Verified.** Typecheck, mobile suite, api-server build and suite (see the PR).
+
+**Not verified.** A live-model run of the new prompt clauses, the printed answer keys against the bank, a browser look.
+
 ## A ready-made sheet prints right to left in an English UI — 2026-12-09
 
 **The bug.** In an English UI, a ready-made sheet's PDF printed «أ) تمارين تمهيدية (سهل)» as «أ( تمارين تمهيدية )سهل(», with every full stop at the right-hand end of its sentence. The parent's download on 2026-12-07 showed it. It was blamed on html2canvas, and **that was wrong**. html2canvas sets `ctx.direction` from each text node's computed direction, and in Chromium it draws an RTL page exactly as the browser does (checked against a hand-made page and an RTL iframe captured from an LTR parent). The page itself was LTR. All 475 sheets are Arabic (`build-premade-sheets.ts` asks for `language: 'arabic'`), but both ways a sheet reaches paper laid the document out in the **UI** language:

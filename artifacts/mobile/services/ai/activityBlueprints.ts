@@ -35,7 +35,7 @@ import { sameKind, stemFrame } from '@workspace/math-practice';
 export const ACTIVITY_BLUEPRINT_IDS = [
   'individual', 'group', 'discussion', 'hands-on', 'game', 'warmup',
   'debate', 'role-play', 'presentation', 'peer-teaching', 'think-pair-share',
-  'press-conference', 'gallery-walk', 'fishbowl', 'numbered-heads', 'reciprocal',
+  'press-conference', 'gallery-walk', 'fishbowl', 'numbered-heads', 'reciprocal', 'jigsaw',
 ] as const;
 
 export type ActivityBlueprintId = typeof ACTIVITY_BLUEPRINT_IDS[number];
@@ -1924,6 +1924,81 @@ function reciprocalEn(ctx: ActivityBlueprintContext): ActivityBlueprint {
   };
 }
 
+// ─── Jigsaw ──────────────────────────────────────────────────────────────────
+//
+// Added 2026-12-09. The format where the information is split. Groups of four
+// at home; two members are given card A and two card B. The A-holders from
+// every group meet and solve A together (the B-holders solve B), so each
+// leaves as an expert in ONE card. Back home an expert teaches the card to a
+// teammate who has never seen it, from memory and with the notes face down; the
+// listener then solves that card alone from what they heard. Nobody can finish
+// the lesson without listening: the listener's only source for the other card
+// is the speaker. Not the numbered heads (no draw), not peer teaching (two
+// experts, not one, and the listener is checked), not reciprocal teaching
+// (the roles are not symmetrical: only one side knows).
+//
+// | `jigsaw` | home groups of 4, two members given card A and two card B; the A-holders of every group solve A together (and the B-holders B) as experts; back home each expert teaches their card to a teammate who has not seen it, with the notes face down; the listener solves that card alone and compares it with the key; the teacher fixes the answers |
+
+function jigsawAr(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const [a, b] = teachCards(ctx);
+  const mins = distributeMinutes(ctx.duration, [0.9, 2.6, 3.0, 1.6, 0.9]);
+  return {
+    titleSuffix: 'الخبراء والعودة',
+    groupSize: 'مجموعات منزلية من أربعة طلبة، ثم مجموعات خبراء',
+    objective: `أن يصير الطالب خبيرًا في سؤال من ${ctx.topic}، ثم يعلّمه لزميل لم يره من ذاكرته وبكلماته، وأن يحلّ هو السؤال الآخر من كلام زميله وحده`,
+    materials: [
+      'بطاقتا السؤالين (أ) و(ب) من الدرس، ونسخة لكل طالب من بطاقته فقط',
+      'ورقة لكل طالب يكتب فيها ملاحظات خبيره (خطوة وسببها في كل سطر)',
+      'ورقة لكل طالب يحلّ فيها السؤال الذي علّمه له زميله',
+    ],
+    steps: steps([
+      ['المجموعات المنزلية والبطاقتان', 'قسّم الصف إلى مجموعات منزلية من أربعة طلبة، واطلب من كل مجموعة أن توزّع نفسها زوجين: زوج يأخذ البطاقة (أ) وزوج يأخذ البطاقة (ب). أعلن القاعدة: «لن ترى بطاقة زميلك. ستعرفها فقط من كلامه، وسيعرفها زميلك من كلامك، فأحسنوا الشرح والاستماع».'],
+      ['مجموعات الخبراء', `يجتمع حاملو البطاقة (أ) من كل مجموعة في مجموعة خبراء، ويجتمع حاملو (ب) في مجموعة أخرى. يحلّ كل فريق خبراء بطاقته معًا ويكتب كل طالب ملاحظات خبيره: خطوة وسببها في كل سطر. ليس عليهم أن يتفقوا على جواب فحسب بل على كيفية الشرح لمن لم يرَ السؤال.\nبطاقة الخبراء (أ):\n${a.learn}\n(للمعلم — الإجابة: ${a.key}.)\nبطاقة الخبراء (ب):\n${b.learn}\n(للمعلم — الإجابة: ${b.key}.)`],
+      ['العودة وتعليم الزميل', 'يعود كل طالب إلى مجموعته المنزلية. يعلّم خبير (أ) زميله من زوج (ب) بطاقتَه: يقول السؤال بكلماته ثم الخطوات مع السبب، وملاحظاته مقلوبة على الطاولة. للمستمع أن يسأل «لماذا؟» أو «كيف؟» لكنه لا ينظر إلى الورقة ولا يكتب جوابًا قبل أن ينتهي الشرح. ثم يتبادل الزوجان: يعلّم خبير (ب) زميله من زوج (أ).'],
+      ['أحلّ ما سمعت', 'يحلّ كل طالب وحده على ورقته السؤال الذي علّمه له زميله، معتمدًا على ما سمعه فقط. بعدها يقارن الاثنان: يقرأ الخبير ملاحظاته على زميله ويقارنها الزميل بحلّه، ويقول المستمع: «الخطوة التي لم تصلني كاملة كانت…».'],
+      ['الإجابة الصحيحة', 'أعلن الإجابة الصحيحة للبطاقتين. اسأل: «ما الجملة التي قالها لكم زميلكم وجعلت السؤال الآخر واضحًا؟ وما الذي لم يصل وكيف كان يمكن أن يُقال؟». واطلب من كل طالب أن يذكر شيئًا سيفعله حين يعلّم زميلًا في المرة القادمة.'],
+    ], mins),
+    teacherTips: [
+      'تقوم الطريقة على أن لا أحد يستطيع إكمال الدرس دون زميله: المستمع لا يملك السؤال الآخر، فيصغي بجدّ، والمعلّم يعرف أن زميله سيحلّ من كلامه، فيشرح بوضوح.',
+      'لا تعطِ المستمع نسخة من بطاقة زميله ولا تسمح بنقل الحل؛ فالفكرة في أن ما يصل هو ما قيل.',
+      'مرّ على مجموعات الخبراء وتأكد أن كل واحد قادر على الشرح قبل أن يعود: اطلب من أحدهم أن يشرح لك الخطوة الأولى فقط.',
+      'لا تعلّم أنت البطاقة؛ إن أخطأ خبراء فقد يُصحّح الخطأ في الخطوة الأخيرة، فهذا مما يستحقّ النقاش.',
+    ],
+    differentiation: 'للمتردّدين: يأخذ المتردّد بطاقته مع زميل أقوى في مجموعة الخبراء، وتحمل ورقة ملاحظاته بداية جمل («السؤال يطلب…»، «الخطوة الأولى…لأن…»). للمتقدمين: يضيف المعلّم إلى شرحه خطأً شائعًا في سؤاله ولماذا يقع فيه الطلبة.',
+    assessment: 'ملاحظات كل خبير (هل تذكر الخطوة وسببها؟)، وحلّ كل مستمع للسؤال الذي سمعه وما ضاع من الشرح في الطريق، وصحة الحلّين تحكم عليها أنت بمفتاح البطاقتين، وما قاله كل طالب عن شيء سيفعله في التعليم القادم.',
+  };
+}
+
+function jigsawEn(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const [a, b] = teachCards(ctx);
+  const mins = distributeMinutes(ctx.duration, [0.9, 2.6, 3.0, 1.6, 0.9]);
+  return {
+    titleSuffix: 'Jigsaw',
+    groupSize: 'Home groups of four, then expert groups',
+    objective: `Each student becomes an expert in one question on ${ctx.topic}, teaches it from memory and in their own words to a teammate who has not seen it, and solves the other question alone from that teammate’s explanation`,
+    materials: [
+      'Cards for questions (A) and (B) from the lesson, with each student given only their own card',
+      'A sheet per student for their expert notes (one step and its reason per line)',
+      'A sheet per student on which to solve the question their teammate taught them',
+    ],
+    steps: steps([
+      ['Home groups and the two cards', 'Split the class into home groups of four and ask each group to divide into two pairs: one pair takes card (A) and the other card (B). Announce the rule: “You will not see your teammate’s card. You will only know it from what they say, and they will only know yours from what you say, so explain well and listen well.”'],
+      ['Expert groups', `The holders of card (A) from every home group meet as an expert group, and the holders of (B) meet as another. Each expert group solves its card together and each student writes their expert notes: one step and its reason per line. They need to agree not only on an answer but on how to explain it to someone who has not seen the question.\nExpert card (A):\n${a.learn}\n(For the teacher — answer: ${a.key}.)\nExpert card (B):\n${b.learn}\n(For the teacher — answer: ${b.key}.)`],
+      ['Back home: teach a teammate', 'Each student returns to their home group. The (A) expert teaches their teammate from the (B) pair: they say the question in their own words and then the steps with the reasons, their notes face down on the desk. The listener may ask “why?” or “how?” but does not look at the paper or write an answer until the explanation is finished. Then the pairs swap: the (B) expert teaches their (A) teammate.'],
+      ['I solve what I heard', 'Each student solves alone on their sheet the question their teammate taught them, using only what they heard. Then the two compare: each reads their teammate’s notes against the solution just written, and they say: “The step that did not reach me fully was…”.'],
+      ['The correct answer', 'Give the correct answer to both cards. Ask: “What did your teammate say that made the other question clear? What did not get through, and how could it have been said?” and ask each student to name one thing they will do next time they teach a teammate.'],
+    ], mins),
+    teacherTips: [
+      'The method works because nobody can finish the lesson without a teammate: the listener does not own the other question, so they listen hard, and the teacher knows their teammate will solve from their words, so they explain clearly.',
+      'Do not give the listener a copy of the teammate’s card or let them copy the solution; the point is that what arrives is what was said.',
+      'Walk round the expert groups and check each student can explain before they go back: ask one of them to explain the first step to you.',
+      'Do not teach the card yourself; if the experts get something wrong, it surfaces in the last step, which is worth discussing.',
+    ],
+    differentiation: 'Support: the hesitant student takes their card with a stronger partner in the expert group, and their notes sheet carries sentence starters (“The question asks…”, “First… because…”). Stretch: the expert adds to their explanation a common mistake on their question and why students make it.',
+    assessment: 'Each expert’s notes (does each line give a step and its reason?), each listener’s solution to the question they were taught and what was lost on the way, the correctness of both solutions against the key to the two cards, and what each student said they will do next time they teach.',
+  };
+}
+
 const BUILDERS: Record<ActivityBlueprintId, Record<Lang, (ctx: ActivityBlueprintContext) => ActivityBlueprint>> = {
   individual: { ar: individualAr, en: individualEn },
   group: { ar: groupAr, en: groupEn },
@@ -1941,6 +2016,7 @@ const BUILDERS: Record<ActivityBlueprintId, Record<Lang, (ctx: ActivityBlueprint
   fishbowl: { ar: fishbowlAr, en: fishbowlEn },
   'numbered-heads': { ar: numberedHeadsAr, en: numberedHeadsEn },
   reciprocal: { ar: reciprocalAr, en: reciprocalEn },
+  jigsaw: { ar: jigsawAr, en: jigsawEn },
 };
 
 export function isActivityBlueprintId(value: unknown): value is ActivityBlueprintId {
