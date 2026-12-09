@@ -42,17 +42,17 @@ export type IconDisplaySize = (typeof ICON_DISPLAY)[number];
 export type Concept = { icon: IconName; color: string; glyph?: GlyphId };
 
 export const CONCEPTS = {
-  'lesson-plan': { icon: 'document-text-outline', color: '#1B6E3F', glyph: 'lesson-plan' },
+  'lesson-plan': { icon: 'document-text-outline', color: '#127D32', glyph: 'lesson-plan' },
   worksheet: { icon: 'list-outline', color: '#C2410C', glyph: 'worksheet' },
   quiz: { icon: 'checkmark-done-outline', color: '#2455B8', glyph: 'quiz' },
   slides: { icon: 'tv-outline', color: '#6A3FB5', glyph: 'slides' },
   activity: { icon: 'people-outline', color: '#B02A64', glyph: 'activity' },
   homework: { icon: 'home-outline', color: '#0E6E8C', glyph: 'homework' },
-  evaluations: { icon: 'clipboard-outline', color: '#931A42', glyph: 'evaluations' },
+  evaluations: { icon: 'clipboard-outline', color: '#6B1E5A', glyph: 'evaluations' },
   /** The class-challenge tool (tool id `game`). */
   challenge: { icon: 'trophy-outline', color: '#BE123C', glyph: 'challenge' },
   /** The public games hub. */
-  games: { icon: 'game-controller-outline', color: '#21836F', glyph: 'games' },
+  games: { icon: 'game-controller-outline', color: '#18776F', glyph: 'games' },
   classroom: { icon: 'grid-outline', color: '#3F6212' },
   /** The board tool and a saved board (`MATERIAL_CONCEPT.board`): slate, the neutral. */
   whiteboard: { icon: 'easel-outline', color: '#475569' },

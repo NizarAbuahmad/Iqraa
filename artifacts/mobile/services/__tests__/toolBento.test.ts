@@ -22,7 +22,7 @@ test('the bento is the spec\'s: quiz tall, worksheet and lesson plan, slides acr
 
 test('the six tiles wear the spec\'s colours, and white reads on each at 4.5:1', () => {
   const spec: Record<string, string> = {
-    quiz: '#2455B8', 'lesson-plan': '#1B6E3F', slides: '#6A3FB5', activity: '#B02A64', homework: '#0E6E8C',
+    quiz: '#2455B8', 'lesson-plan': '#127D32', slides: '#6A3FB5', activity: '#B02A64', homework: '#0E6E8C',
   };
   const { bento } = splitBento(TAB_TOOLS, [HOMEWORK_TOOL]);
   assert.equal(bento.length, 6);

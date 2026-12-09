@@ -987,8 +987,10 @@ test('a selected chip\'s label, tick and ring read at 4.5:1 on the chip\'s own f
     }
   }
   // The flaw this replaces: judged against the plain card, #C2410C on its own tint was under 4.5:1.
-  const activityFill = tintOver(CONCEPTS.activity.color, alpha, themeColours().light.card);
-  assert.ok(contrast(readableOn(CONCEPTS.activity.color, themeColours().light.card), activityFill) < 4.5);
+  // (Pinned with that colour's literal value: the activity concept is no longer orange.)
+  const OLD_ACTIVITY = '#C2410C';
+  const activityFill = tintOver(OLD_ACTIVITY, alpha, themeColours().light.card);
+  assert.ok(contrast(readableOn(OLD_ACTIVITY, themeColours().light.card), activityFill) < 4.5);
 });
 
 test('a selected segment\'s label reads at 4.5:1 on the card it is drawn on, in both themes, for every generator colour', () => {
@@ -1271,8 +1273,7 @@ test('the status scroll needs no special case for a refusal any more: the phase 
 // ── Ink on a tint is judged against the tint ───────────────────────────────
 
 test('the ready banners, pills, figure button and selected dropdown rows read at 4.5:1 on their own tint, and never lower than the plain ink, for every concept colour in both modes', () => {
-  const tints = (id: keyof typeof CONCEPTS, c: { card: string; background: string }) => {
-    const accent = CONCEPTS[id].color;
+  const tints = (id: keyof typeof CONCEPTS, c: { card: string; background: string }, accent: string = CONCEPTS[id].color) => {
     const banner = tintOver(accent, 0x15 / 255, c.background);
     const pill = tintOver(accent, 0x18 / 255, banner);
     const figure = tintOver(accent, 0x1a / 255, c.card);
@@ -1297,22 +1298,24 @@ test('the ready banners, pills, figure button and selected dropdown rows read at
   }
   const { light, dark } = themeColours();
   // The flaws these replace, measured with the colours that had them: judged the old way each is under 4.5:1.
-  const oldInk = (id: keyof typeof CONCEPTS, c: { card: string }) => readableOn(CONCEPTS[id].color, c.card);
+  // The colours those screens had when the flaws were measured (the bold-direction palette, 2026-12-09, replaced them).
+  const OLD = { homework: '#0E7490', activity: '#C2410C', quiz: '#7C3AED', worksheet: '#0F766E' } as const;
+  const oldInk = (id: keyof typeof OLD, c: { card: string }) => readableOn(OLD[id], c.card);
   for (const id of ['homework', 'activity'] as const) {
-    assert.ok(contrast(oldInk(id, light), tints(id, light).banner) < 4.5, `${id} banner (light), judged against the card`);
+    assert.ok(contrast(oldInk(id, light), tints(id, light, OLD[id]).banner) < 4.5, `${id} banner (light), judged against the card`);
   }
   // Quiz header pills: the label was accentInk on `accentInk + '18'` over the header, 3.7–4.5:1 across the colours and both modes.
   for (const [theme, c] of [['light', light], ['dark', dark]] as const) {
     // The pills exist on the quiz screen only, so the quiz's own colour is the one measured.
     for (const id of ['quiz'] as const) {
       const ink = oldInk(id, c);
-      const oldPill = tintOver(ink, 0x18 / 255, tints(id, c).banner);
+      const oldPill = tintOver(ink, 0x18 / 255, tints(id, c, OLD[id]).banner);
       assert.ok(contrast(ink, oldPill) < 4.5, `${id} pill (${theme}), judged the old way: ${contrast(ink, oldPill).toFixed(2)}:1`);
     }
   }
   // The attach-figure button in dark mode: 4.46 for the worksheet's colour, 4.11 for the homework's.
-  assert.ok(contrast(oldInk('worksheet', dark), tints('worksheet', dark).figure) < 4.5, 'worksheet figure button (dark), judged against the card');
-  assert.ok(contrast(oldInk('homework', dark), tints('homework', dark).figure) < 4.5, 'homework figure button (dark), judged against the card');
+  assert.ok(contrast(oldInk('worksheet', dark), tints('worksheet', dark, OLD.worksheet).figure) < 4.5, 'worksheet figure button (dark), judged against the card');
+  assert.ok(contrast(oldInk('homework', dark), tints('homework', dark, OLD.homework).figure) < 4.5, 'homework figure button (dark), judged against the card');
   // The dropdown's selected row in dark mode.
   const oldRow = tintOver(oldInk('homework', dark), 0x15 / 255, dark.card);
   assert.ok(contrast(oldInk('homework', dark), oldRow) < 4.5, 'dark selected row, judged against the card');
