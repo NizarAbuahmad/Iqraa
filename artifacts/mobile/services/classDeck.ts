@@ -27,6 +27,7 @@ import { optionLetter } from './optionLabels.ts';
 import { samplePlot } from './deckVisuals.ts';
 import { exprsMissingFromStem, normalizePlotExpr } from './ai/worksheetFormats.ts';
 import { keyWorkingNote } from './worksheetWorking.ts';
+import { withVisualAlt } from './visualAlt.ts';
 
 const THINK_SECONDS = 45;
 
@@ -225,7 +226,8 @@ export function buildDeckFromQuiz(
       slideNumber: slides.length + 1,
       type: asChoice ? 'question' : 'challenge',
       title: isAr ? `سؤال ${i + 1}` : `Question ${i + 1}`,
-      content: q.text,
+      // A drawing a slide cannot show is named in words (the slides spec draws it), so the stem is not orphaned.
+      content: withVisualAlt(q.text, q.visual, isAr),
       ...(asChoice
         ? {
             options: q.options,
@@ -406,7 +408,7 @@ export function buildDeckFromWorksheet(
         title: isAr ? `سؤال ${qNum}` : `Question ${qNum}`,
         // The stem alone for a formatted question: `q.text` is the whole
         // question in plain text and would print the steps a second time.
-        content: fmt ? formatDeckContent(fmt, isAr) : q.text,
+        content: withVisualAlt(fmt ? formatDeckContent(fmt, isAr) : q.text, q.visual, isAr),
         // A graph question's curve IS the answer, so it rides on the slide but
         // the presenter holds it back until the reveal (`visualOnReveal`).
         ...(fmt?.kind === 'graph'
@@ -733,7 +735,7 @@ export function buildGameDeckFromQuiz(
   pushFigures(slides, opts.lesson?.id, isAr, opts.figureUri, opts.figureNote);
 
   pushGameRounds(slides, scoreable.map(({ q, correct }) => ({
-    content: q.text,
+    content: withVisualAlt(q.text, q.visual, isAr),
     options: q.options!,
     correctIndex: correct,
     answer: q.correctAnswer,

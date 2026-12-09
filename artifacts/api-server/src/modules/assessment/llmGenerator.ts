@@ -622,7 +622,13 @@ export function parseGeneratedQuestions(
       } else {
         visual = resolveFigure(q["visual"]);
         if (!visual) visualsDropped.push({ index, reason: "the drawing is outside the limits" });
-        else if (check && ANSWER_READABLE_FROM_DRAWING_TOPICS.has(check.topic)) {
+        else if (visual.kind !== "function-graph" && visual.kind !== "vectors") {
+          // The exam prompt only invites graphs and vectors. Angle and shape drawings are checked against their
+          // answer key and offered behind QUESTION_FIGURES_LIVE on worksheets and quizzes; this door has neither
+          // the flag nor that check, so a model that volunteers one here gets the question without it.
+          visualsDropped.push({ index, reason: "only function graphs and vectors are offered on an exam" });
+          visual = null;
+        } else if (check && ANSWER_READABLE_FROM_DRAWING_TOPICS.has(check.topic)) {
           visualsDropped.push({
             index,
             reason: "the answer would be readable off the drawing (an equation's roots or a system's intersection)",

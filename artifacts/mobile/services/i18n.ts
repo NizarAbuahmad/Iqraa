@@ -8,6 +8,7 @@ import { arCountPhrase, arMarksPhrase, arQuestionsPhrase, enMarksPhrase } from '
 import { formatMarks } from './studentAnswers.ts';
 import { NOTE_MAX, PHOTOS_MAX } from './homeworkSubmission.ts';
 import { arJoinRequestsLine, enJoinRequestsLine } from './linkRequests.ts';
+import { arPaperOnlyLine, enPaperOnlyLine } from './paperOnlyNote.ts';
 
 export type Lang = 'ar' | 'en';
 
@@ -1059,6 +1060,8 @@ const translations = {
     sendToClassClass: 'الصف',
     sendToClassObjective: 'الهدف الذي تتدرّب عليه الورقة',
     sendToClassWorkedExampleNote: 'المثال المحلول لا يُرسَل؛ هو للدراسة على الورقة المطبوعة.',
+    // A drawing question is answered on paper; the count is Latin digits, the verb agrees (paperOnlyNote.ts).
+    sendToClassPaperOnly: (n: number) => arPaperOnlyLine(n),
     sendToClassNoLesson: 'اختر درسًا من المنهاج لإرسال الورقة إلى صف.',
     sendToClassNoClasses: 'لا صفوف لديك بعد. أنشئ صفًا أولًا.',
     sendToClassSend: 'أرسل',
@@ -3645,6 +3648,18 @@ const translations = {
     whatsNewG10VocationalBody: 'صار منهاج التربية المهنية للصف العاشر (الفصل الأول) في «إقرأ»: أربع وحدات وتسعة دروس من كتاب الطالب، تُعِدّ منها خطة الدرس والنشاط.',
     whatsNewFollowUsTitle: 'تابع «إقرأ»',
     whatsNewFollowUsBody: 'تجد في أسفل صفحة «حسابي» روابط حسابات «إقرأ» على إنستغرام وفيسبوك ويوتيوب ولينكدإن: شروح قصيرة، وأفكار للحصة، وأخبار ما يُضاف إلى التطبيق.',
+    whatsNewFiguresAnglesTitle: 'رسومات الزوايا في أوراق العمل والاختبارات',
+    whatsNewFiguresAnglesBody: 'أوراق العمل والاختبارات في درس «العلاقات بين الزوايا» تحمل الآن رسمًا للزوايا بقياساتها المعطاة، ويظهر الرسم على الشاشة وفي الطباعة. أما القياس المجهول فيُرمز إليه بحرف فقط. وعند تعديل نص السؤال أو خياراته أو إجابته يُحذف رسمه.',
+    whatsNewFiguresEarlyTitle: 'رسومات خط الأعداد والعدّ للصفين الأول والثاني',
+    whatsNewFiguresEarlyBody: 'صارت أسئلة القفز على خط الأعداد، والعشرات والآحاد، وإطار العشرة، والطرح بالشطب في أوراق العمل والاختبارات القصيرة مرفقةً برسمٍ يعرض معطياتها، فلا يذكر نصّ السؤال العدد الذي يُطلب من الطالب عدّه أو قراءته. والرسم مبنيّ بالحاسوب، ومفتاح الإجابة محسوب منه.',
+    whatsNewFiguresChartsTitle: 'رسوماتٌ بيانية في أوراق العمل والاختبارات',
+    whatsNewFiguresChartsBody: 'صارت أسئلة التمثيل بالصور، وبالأعمدة، وبالنقاط، وبالساق والورقة في دروس البيانات مرفقةً برسمٍ يعرض بيانات السؤال نفسها في أوراق العمل والاختبارات القصيرة، فلم يعد نصّ السؤال يسرد الأعداد. والرسم مبنيّ بالحاسوب، ومفتاح الإجابة محسوب منه.',
+    whatsNewFiguresChartsMoreTitle: 'المزيد من الرسومات البيانية في أوراق العمل والاختبارات',
+    whatsNewFiguresChartsMoreBody: 'صارت أسئلة التمثيل بجدول الإشارات، وبالخطوط، وبالأعمدة المزدوجة، وبالقطاعات الدائرية، وبالصندوق ذي العارضتين، وبالمدرج التكراري في دروس البيانات مرفقةً برسمٍ يعرض بيانات السؤال نفسها في أوراق العمل والاختبارات القصيرة، فلم يعد نصّ السؤال يسرد الأعداد. والرسم مبنيّ بالحاسوب، ومفتاح الإجابة محسوب منه.',
+    whatsNewFiguresShapesTitle: 'رسومات الأشكال في أوراق العمل والاختبارات',
+    whatsNewFiguresShapesBody: 'صارت أسئلة المستطيل والمثلث والدائرة ونظرية فيثاغورس في أوراق العمل والاختبارات القصيرة مرفقةً برسمٍ للشكل تُكتب عليه الأطوال المعطاة، أما المجهول فيُرمز إليه بحرف فقط. والرسم مرسوم بمقياس، ومفتاح الإجابة محسوب من أطواله نفسها.',
+    whatsNewDrawOnPaperTitle: 'ارسم: رسم على الورقة',
+    whatsNewDrawOnPaperBody: 'صار خيار «ارسم» في ورقة العمل يعمل لدرس «العلاقات بين الزوايا» للصف السابع: يرسم الطالب زاوية أو يكمل شكلًا على الورقة، وتجد الشكل مرسومًا كاملًا في مفتاح الإجابة عند الطباعة أو التصدير.',
     whatsNewReciprocalTitle: 'نشاط جديد: التدريس التبادلي',
     whatsNewReciprocalBody: 'في أداة «النشاط» نوع جديد: مجموعات من أربعة طلبة لكل طالب دور (يلخّص ما يطلبه السؤال، ويسأل ما المعطى والمطلوب، ويوضّح ما قد يغمض، ويتوقّع الخطوة الأولى والجواب)، ويتكلم الأربعة قبل أن يحسب أحد، ثم تتبادل الأدوار على السؤال الثاني.',
     whatsNewNumberedHeadsTitle: 'نشاط جديد: الرؤوس المرقمة',
@@ -5228,6 +5243,7 @@ const translations = {
     sendToClassClass: 'Class',
     sendToClassObjective: 'The objective it practises',
     sendToClassWorkedExampleNote: 'The worked example is not sent; it is for study on the printed sheet.',
+    sendToClassPaperOnly: (n: number) => enPaperOnlyLine(n),
     sendToClassNoLesson: 'Pick a curriculum lesson to send this sheet to a class.',
     sendToClassNoClasses: 'You have no classes yet. Create one first.',
     sendToClassSend: 'Send',
@@ -7729,6 +7745,18 @@ const translations = {
     whatsNewG10VocationalBody: 'Grade 10 Vocational Education (semester 1) is now in Iqrra: four units and nine lessons from the student book, ready for lesson plans and activities.',
     whatsNewFollowUsTitle: 'Follow Iqrra',
     whatsNewFollowUsBody: 'At the bottom of your Profile page you will find Iqrra on Instagram, Facebook, YouTube and LinkedIn: short how-tos, lesson ideas and news of what is coming to the app.',
+    whatsNewFiguresAnglesTitle: 'Angle drawings in worksheets and quizzes',
+    whatsNewFiguresAnglesBody: 'Worksheets and quizzes for “Angle relations” now carry a drawing of the angles with their given measures, on screen and in print. The unknown angle is marked with a letter only. If you edit a question’s text, options or answer, its drawing is removed.',
+    whatsNewFiguresEarlyTitle: 'Number-line and counting drawings for Grades 1 and 2',
+    whatsNewFiguresEarlyBody: 'Questions about jumps on a number line, tens and ones, the ten-frame and crossing out now come in worksheets and short quizzes with a drawing that shows their data, so the question text never states the number the student is asked to count or read. The drawing is built by the computer, and the answer key is calculated from it.',
+    whatsNewFiguresChartsTitle: 'Data charts in worksheets and quizzes',
+    whatsNewFiguresChartsBody: 'Questions about picture graphs, bar graphs, dot plots and stem-and-leaf plots in the data lessons now come in worksheets and short quizzes with a drawing that shows the question\'s own data, so the question text no longer lists the numbers. The drawing is built by the computer, and the answer key is calculated from it.',
+    whatsNewFiguresChartsMoreTitle: 'More data charts in worksheets and quizzes',
+    whatsNewFiguresChartsMoreBody: 'Questions about tally charts, line graphs, double bar graphs, pie charts, box plots and histograms in the data lessons now come in worksheets and short quizzes with a drawing that shows the question\'s own data, so the question text no longer lists the numbers. The drawing is built by the computer, and the answer key is calculated from it.',
+    whatsNewFiguresShapesTitle: 'Shape drawings in worksheets and quizzes',
+    whatsNewFiguresShapesBody: 'Questions about rectangles, triangles, circles and the Pythagorean theorem now come with a drawing of the shape showing the given lengths, and the unknown is marked with a letter only. The drawing is drawn to scale, and the answer key is calculated from its lengths.',
+    whatsNewDrawOnPaperTitle: 'Draw: drawing on paper',
+    whatsNewDrawOnPaperBody: 'The drawing option on worksheets now works for the Grade 7 lesson “Angle relations”: students draw an angle or complete a figure on the paper, and the finished drawing is in the answer key when you print or export.',
     whatsNewReciprocalTitle: 'New activity: reciprocal teaching',
     whatsNewReciprocalBody: 'The Activity tool has a new type: groups of four where each student has a role (summarise what the question asks, ask what is given and wanted, clarify what may be unclear, predict the first step and the answer), all four speak before anyone calculates, and the roles move on for the second question.',
     whatsNewNumberedHeadsTitle: 'New activity: numbered heads together',
