@@ -121,8 +121,8 @@ Shipping to production: [`docs/deploying.md`](./docs/deploying.md).
   «ما الجديد» lists them all. Never change a shipped entry's `id` — devices remember
   it as seen. `whatsNew.test.ts` checks the keys, the date and that the route is
   one every named role may open. **A new tool's entry also names it** (`toolId`,
-  a `toolCatalog.ts` id, roles including `teacher`): its card on the Tools tab and
-  in the chat "+" menu then wears «جديد» until the teacher first opens the tool —
+  a `toolCatalog.ts` id, roles including `teacher`): its card on the Create screen's
+  tools grid (and the Tools screen's) and in the chat "+" menu then wears «جديد» until the teacher first opens the tool —
   by any way in, since the root watches the path (`useClearNewToolOnVisit`) — or
   30 days pass (`NEW_TOOL_DAYS`). A tool's fixed `badgeKey` wins over it.
 - Arabic is the product language; the UI is RTL-first. Compute maths in latin
@@ -751,7 +751,8 @@ sweep in your staged files.
     `statusBar.test.ts` fails one that does not.
   - `designScale.test.ts` counts hand-written `shadowColor`, so new depth
     comes from the tokens.
-  A teacher's phone lands on Today (`components/today/PhoneToday.tsx`), which
+  A teacher's phone lands on Create (`components/today/PhoneToday.tsx`: Today's lesson
+  card and prep board, with the tools grid under them), which
   shares `useTodayLesson()` with the desktop workspace — change the lesson
   logic there, never in one layout; tab visibility and the lesson-bar rule live
   in `services/tabVisibility.ts`.
@@ -797,8 +798,8 @@ sweep in your staged files.
   white at 4.5:1, Tools-tab pairs are at least CIEDE2000 8 apart on the light card
   and on the dark one, and none is amber; the catalog and the prep board read from
   `CONCEPTS`; ✓ ✕ ✗ ⚠ 💡 ✅ ❌ are absent from `.tsx` chrome; `relatedResourcesDone`
-  has no leading emoji; the Tools tab, Today and the chat menu use `readableOn` on
-  the tool glyph. **Not tested, only convention:** outline for actions and filled
+  has no leading emoji; the tools grid (`ToolsGrid.tsx`) and the chat menu (`ComposerToolsMenu.tsx`)
+  use `readableOn` on the tool glyph. **Not tested, only convention:** outline for actions and filled
   for status, and which rows use `IconTile`.
   **Iqraa draws its own icons for the main concepts (since 2026-10-23).**
   `constants/glyphs.ts` holds twenty-one approved drawings (24 grid, 1.75 stroke,
@@ -855,7 +856,7 @@ sweep in your staged files.
   the filters of `GET /classes/:id/link-requests` and `findOwnRequest`).
 - **The first-run tour points at an element by NAME, and the name lives in two places
   (since 2026-10-26).** `services/tour.ts` says what each role's steps ring
-  (`today-lesson`, `tab-ai-tools`, `nav-profile`…); the screen that owns the element
+  (`today-lesson`, `create-tools`, `nav-profile`…); the screen that owns the element
   registers the same string (`<TourTarget id>` / `useTourTarget`, the tab bar's
   `TourTabButton`, the sidebar rows). A rename on one side leaves a step that is
   silently dropped at run time, which is why `tourTargets.test.ts` reads both sides.

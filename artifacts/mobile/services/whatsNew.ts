@@ -48,6 +48,14 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     route: '/ai-tools/whiteboard',
   },
   {
+    id: 'four-tab-bar',
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewNewNavTitle',
+    bodyKey: 'whatsNewNewNavBody',
+    route: '/my-classes',
+  },
+  {
     id: 'question-figures-charts-more',
     date: '2026-12-09',
     roles: ['teacher'],

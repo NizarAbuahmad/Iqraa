@@ -58,7 +58,7 @@ export function tourRoleOf(role: string | null | undefined): TourRole | null {
 }
 
 /**
- * Where the app lands this role (app/(tabs)/index.tsx): Today for a teacher, the
+ * Where the app lands this role (app/(tabs)/index.tsx): Create for a teacher, the
  * library for a student, Messages for a parent. expo-router reports Today as '/'.
  */
 export function homeRouteFor(role: TourRole): string {
@@ -107,12 +107,14 @@ export function stepsFor(role: TourRole, layout: TourLayout, chatEnabled: boolea
         step('welcome', null, 'tourWelcomeTitle', 'tourWelcomeTeacherBody'),
         step('lesson', 'today-lesson', 'tourLessonTitle', 'tourLessonBody'),
         step('prep', 'today-prep', 'tourPrepTitle', 'tourPrepBody'),
-        // Phone: the ask card sits on Today, below the fold. Desktop: it is the sidebar's chat.
+        // The tools grid sits on Create under the board, above the ask card on a phone, so it is walked first.
+        step('tools', 'create-tools', 'tourToolsTitle', 'tourToolsBody'),
+        // Phone: the ask card sits on Create, below the grid. Desktop: it is the sidebar's chat.
         // Neither exists while the chat is off (`IQRA_CHAT_ENABLED`).
         ...(chatEnabled
           ? [step('ask', layout === 'phone' ? 'today-ask' : 'nav-iqra', 'tourAskTitle', 'tourAskBody')]
           : []),
-        step('tools', nav(layout, 'ai-tools'), 'tourToolsTitle', 'tourToolsBody'),
+        step('classes', nav(layout, 'my-classes'), 'tourClassesTitle', 'tourClassesBody'),
         step('profile', nav(layout, 'profile'), 'tourProfileTitle', 'tourProfileBody'),
       ];
     case 'student':
