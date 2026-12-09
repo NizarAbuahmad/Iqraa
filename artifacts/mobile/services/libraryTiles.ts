@@ -22,29 +22,39 @@ import { CORNERS, type CornerId } from '../constants/corners.ts';
 export const TILE_TEXT = '#FFFFFF';
 /** The watermark: white at 16 %, as the preview draws it. A graphic, so it carries no text contrast. */
 export const WATERMARK_ALPHA = 0.16;
+/** The tile's MINIMUM height: it grows with its content (see `tileContentNeed`). */
 export const TILE_HEIGHT = 176;
 export const TILE_RADIUS = 28;
+/** Padding inside a tile, the icon square, the title's and the description's line heights, and the gap between them. */
+export const TILE_PAD = 18;
+export const GLASS_BOX = 40;
+export const TITLE_LINE = 30;
+export const DESC_LINE = 21;
+export const DESC_GAP = 2;
+/** Lines a title and a description may take before they are cut with an ellipsis. */
+export const TITLE_LINES = 2;
+export const DESC_LINES = 2;
+
+/**
+ * The most a tile's content can need inside its padding: the icon square, a title of
+ * `TITLE_LINES` lines and a description of `DESC_LINES` lines. This is more than
+ * `TILE_HEIGHT - 2 * TILE_PAD` leaves (144 against 140), which is why the tile cannot have a
+ * fixed height: a narrow phone, or a larger text size, would cut the description.
+ */
+export const tileContentNeed = (): number => GLASS_BOX + TITLE_LINES * TITLE_LINE + DESC_GAP + DESC_LINES * DESC_LINE;
 export const TILE_GAP = 12;
 /** The screen's side padding; the grid sits inside it. */
 export const TILE_SIDE = 20;
 
 /** The games corner has its own screen, not a Library tile. */
 type LibraryCorner = Exclude<CornerId, 'play'>;
-/**
- * The screen title «المكتبة»: 44, as the spec says. The spec's 1.1 line height is not used:
- * `typeFloor.test.ts` wants 1.2 or more at this size, and the marks over Arabic letters need
- * the room. Named here (as slice A names the hero's sizes in `todayHero.ts`) so the one new
- * display size is pinned in one place instead of being a stray literal.
- */
-export const TITLE_SIZE = 44;
-export const TITLE_LINE = 55;
-
 export type LibraryTileKey = 'curriculum' | 'book-images' | LibraryCorner | 'exams';
 
-/** A tile that is not a corner: the spec's hero teal, homework's teal-blue and activity's magenta. */
+/** A tile that is not a corner: the spec's hero teal, a teal-blue near homework's, and activity's magenta. */
 const OWN_FILL = {
   curriculum: '#0B4A45',
-  'book-images': '#0E6E8C',
+  // Homework's teal-blue (#0E6E8C) darkened just enough: white at 14 over the 16 % watermark fell to 4.20:1 on it.
+  'book-images': '#0C6580',
   exams: '#B02A64',
 } as const;
 
@@ -57,15 +67,15 @@ export type Watermark = { text: string; size: number; line: number };
 
 /**
  * Faded glyph per tile, from the preview (x², H₂O, ق, Aa, ٪); the rest are single letters of their word.
- * The Latin ones are a little smaller than the preview's 92 and 78: a tile also carries a small icon on the
+ * The Latin ones are smaller than the preview's 92 and 78 (80, 56 and 72): a tile also carries a small icon on the
  * text side, and a wider watermark ran under it.
  */
 const MARKS: Record<LibraryTileKey, { text: string; size: number }> = {
   curriculum: { text: 'ك', size: 110 },
   'book-images': { text: 'ص', size: 110 },
-  math: { text: 'x²', size: 88 },
-  lab: { text: 'H₂O', size: 64 },
-  english: { text: 'Aa', size: 84 },
+  math: { text: 'x²', size: 80 },
+  lab: { text: 'H₂O', size: 56 },
+  english: { text: 'Aa', size: 72 },
   quran: { text: 'ق', size: 110 },
   skills: { text: '٪', size: 110 },
   exams: { text: 'خ', size: 110 },

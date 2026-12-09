@@ -6,23 +6,29 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  DESC_LINE,
+  DESC_LINES,
+  GLASS_BOX,
   TILE_GAP,
   TILE_HEIGHT,
+  TILE_PAD,
   TILE_RADIUS,
   TILE_SIDE,
   TILE_TEXT,
   TITLE_LINE,
-  TITLE_SIZE,
+  TITLE_LINES,
   WATERMARK_ALPHA,
   spansRow,
   tileCellWidth,
   tileColumns,
+  tileContentNeed,
   tileFill,
   watermarkFor,
   type LibraryTileKey,
 } from '../libraryTiles.ts';
 import { CORNERS } from '../../constants/corners.ts';
-import { contrast } from '../readableColor.ts';
+import { TYPE } from '../../constants/theme.ts';
+import { contrast, tintOver } from '../readableColor.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (...p: string[]) => readFileSync(join(root, ...p), 'utf8');
@@ -39,11 +45,14 @@ test('the tile is the spec\'s: 176 high, radius 28, white text, a 16 % watermark
   assert.equal(WATERMARK_ALPHA, 0.16);
 });
 
-test('white reads on every tile fill at 4.5:1 (the same fill in light and dark)', () => {
+test('white reads on every tile fill, and on the fill under the watermark, at 4.5:1 (the same in light and dark)', () => {
   for (const key of KEYS) {
     const fill = tileFill(key);
     assert.match(fill, /^#[0-9A-F]{6}$/i, `${key}: fill is one opaque hex`);
     assert.ok(contrast(TILE_TEXT, fill) >= 4.5, `${key}: white on ${fill} is ${contrast(TILE_TEXT, fill).toFixed(2)}`);
+    // The 14-point description can sit over the 16 % white watermark, which lightens the fill beneath the text.
+    const underMark = tintOver('#FFFFFF', WATERMARK_ALPHA, fill);
+    assert.ok(contrast(TILE_TEXT, underMark) >= 4.5, `${key}: white on ${fill} under the watermark (${underMark}) is ${contrast(TILE_TEXT, underMark).toFixed(2)}`);
   }
 });
 
@@ -56,7 +65,7 @@ test('a corner tile wears its corner\'s own band colour, in both schemes alike',
 
 test('the tiles that are no corner take the spec\'s palette', () => {
   assert.equal(tileFill('curriculum'), '#0B4A45', 'hero teal');
-  assert.equal(tileFill('book-images'), '#0E6E8C', 'homework\'s teal-blue');
+  assert.equal(tileFill('book-images'), '#0C6580', 'homework\'s teal-blue (#0E6E8C) darkened: white under the watermark was 4.20:1 on it');
   assert.equal(tileFill('exams'), '#B02A64', 'activity\'s magenta');
 });
 
@@ -124,13 +133,14 @@ test('the tile reads no theme colour: fixed white on a solid fill, no palette, n
 
 test('the watermark is decoration: hidden from screen readers and from touch', () => {
   const src = read('components', 'library', 'LibraryTile.tsx');
-  const mark = src.slice(src.indexOf('styles.mark'), src.indexOf('{mark.text}'));
-  assert.ok(mark.length > 50, 'found the watermark');
-  const open = src.slice(src.lastIndexOf('<Text', src.indexOf('styles.mark')), src.indexOf('{mark.text}'));
-  assert.match(open, /accessibilityElementsHidden/);
-  assert.match(open, /importantForAccessibility="no-hide-descendants"/);
-  assert.match(open, /\baria-hidden\b/, 'react-native-web only maps aria-hidden');
-  assert.match(src, /mark: \{[^}]*pointerEvents: 'none'/);
+  const layer = src.slice(src.lastIndexOf('<View', src.indexOf('styles.markLayer')), src.indexOf('styles.markLayer'));
+  assert.ok(layer.length > 50, 'found the watermark layer');
+  assert.match(layer, /accessibilityElementsHidden/);
+  assert.match(layer, /importantForAccessibility="no-hide-descendants"/);
+  assert.match(layer, /\baria-hidden\b/, 'react-native-web only maps aria-hidden');
+  assert.match(src, /markLayer: \{[^}]*pointerEvents: 'none'/);
+  const text = src.slice(src.lastIndexOf('<Text', src.indexOf('styles.mark,')), src.indexOf('{mark.text}'));
+  assert.match(text, /allowFontScaling=\{false\}/, 'a larger text size must not grow the watermark');
   // It sits away from the text, so it follows the reading direction.
   assert.match(src, /isRTL \? \{ left: -6 \} : \{ right: -6 \}/);
 });
@@ -140,8 +150,29 @@ test('a tile is a pressable that gives, labelled «title, line», and keeps its 
   assert.match(src, /<PressableScale/);
   assert.match(src, /accessibilityRole="button"/);
   assert.match(src, /accessibilityLabel=\{`\$\{title\}, \$\{desc\}`\}/);
-  assert.match(src, /height: TILE_HEIGHT/, 'far above 44');
+  assert.match(src, /minHeight: TILE_HEIGHT/, 'far above 44');
   assert.match(src, /<ConceptIcon icon=\{icon\} glyph=\{glyph\}/, 'the corner\'s own drawing is still drawn');
+});
+
+test('the tile grows with its content: the worst case needs more than 176 leaves, so the height is a minimum and only the watermark is clipped', () => {
+  // Icon square, a two-line title, the gap and a two-line description.
+  assert.equal(tileContentNeed(), GLASS_BOX + TITLE_LINES * TITLE_LINE + 2 + DESC_LINES * DESC_LINE);
+  assert.equal(tileContentNeed(), 144);
+  const room = TILE_HEIGHT - 2 * TILE_PAD;
+  assert.ok(tileContentNeed() > room, `the worst case (${tileContentNeed()}) no longer overflows ${room}: revisit the minHeight rule`);
+  // So a fixed height would cut the description on a narrow phone or at a large text size: it must be a minimum.
+  const src = code('components', 'library', 'LibraryTile.tsx');
+  const tile = src.slice(src.indexOf('  tile: {'), src.indexOf('markLayer: {'));
+  assert.doesNotMatch(tile, /[^n]height: /, 'the tile has a fixed height');
+  assert.match(tile, /minHeight: TILE_HEIGHT/);
+  assert.match(tile, /flexGrow: 1/, 'tiles in one row stay equal: the tile fills its stretched cell');
+  assert.doesNotMatch(tile, /overflow/, 'the tile clips nothing; only the watermark layer does');
+  assert.match(src, /markLayer: \{[^}]*borderRadius: TILE_RADIUS[^}]*overflow: 'hidden'/, 'the clip is the watermark layer\'s, rounded to the tile');
+  // The line heights the budget uses are the ones drawn, and clear the type floor.
+  assert.match(src, /fontSize: TYPE\.headline, lineHeight: TITLE_LINE/);
+  assert.match(src, /fontSize: TYPE\.caption, lineHeight: DESC_LINE/);
+  assert.ok(TITLE_LINE / TYPE.headline >= 1.25 && DESC_LINE / TYPE.caption >= 1.35);
+  assert.match(src, /numberOfLines=\{2\}/, 'the budget assumes two lines');
 });
 
 test('the screen takes its colours from useColors() and the tile table; the header is on the page ground, with no band', () => {
@@ -164,9 +195,9 @@ test('the screen takes its colours from useColors() and the tile table; the head
 
 test('the title is 44 and keeps 1.25 of line height; the search is 56 high, a pill, with a 44 clear button', () => {
   const src = read('app', 'curriculum', 'resources.tsx');
-  assert.equal(TITLE_SIZE, 44);
-  assert.ok(TITLE_LINE / TITLE_SIZE >= 1.25, 'the type floor wants 1.25 on a title this size');
-  assert.match(src, /title: \{ fontSize: TITLE_SIZE, lineHeight: TITLE_LINE,/);
+  assert.equal(TYPE.screenTitle, 44);
+  assert.match(src, /title: \{ fontSize: TYPE\.screenTitle, lineHeight: 55,/);
+  assert.ok(55 / TYPE.screenTitle >= 1.25, 'the type floor wants 1.25 on a title this size');
   assert.match(src, /search: \{[^}]*borderRadius: 28[^}]*minHeight: 56/);
   assert.match(src, /searchClear: \{ width: 44, height: 44/);
   assert.match(src, /chip: \{\s*paddingHorizontal: 16,\s*minHeight: 44/);

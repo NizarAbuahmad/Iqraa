@@ -49,6 +49,20 @@ plan `#127D32` (`#1B6E3F` was ΔE 3.2 from the games hub's accent). Evaluations
 (`#6B1E5A`), games (`#18776F`) and prompt-slides (`#143AB8`) were nudged to clear
 near-twins. The green and magenta space is now full: a further colour change collides.
 
+**As built (slice C, Library):** the preview's «تابع من حيث توقفت» strip is **not built**:
+the app records no last-opened lesson (`continueTeaching` resumes a teacher's last saved
+material, the home lesson is today's pick), so there is nothing true to show; slice D should
+not look for it. The tiles are the screen's own **eight entries** (curriculum, book images,
+English, lab, math, Quran, skills for teachers, exams for students and parents), not the
+preview's six subjects (there is no Arabic-language corner), and each corner's tile is that
+corner's own band colour (`CORNERS[id].light.hero`, the same in dark), not the preview's
+per-subject colours. The three that are no corner: curriculum `#0B4A45`, book images
+`#0C6580` (a darkening of homework's `#0E6E8C`: white under the 16 % watermark fell to 4.20:1
+on it), exams `#B02A64`. **No lesson counts** on tiles: the screen holds none, and a tile's
+second line is the description it always had. A tile keeps a small icon the preview does not
+draw, and it grows with its content (176 is a minimum). The 44 title is `TYPE.screenTitle`
+(`constants/theme.ts`), shared with the Classes title.
+
 Class card fills (both schemes): `#12302D` teal, `#1D2A52` indigo, `#3A1F4A` plum;
 their progress fills `#5FD3C2`, `#8FB0FF`, `#D9A6F5`.
 

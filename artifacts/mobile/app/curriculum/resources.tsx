@@ -78,7 +78,7 @@ import { readableOn, textOn } from '@/services/readableColor';
 import { BackButton } from '@/components/ui/BackButton';
 import { displayDigits } from '@/services/classCards';
 import { LibraryTile } from '@/components/library/LibraryTile';
-import { TILE_GAP, TILE_SIDE, TITLE_LINE, TITLE_SIZE, tileCellWidth, tileColumns, spansRow, type LibraryTileKey } from '@/services/libraryTiles';
+import { TILE_GAP, TILE_SIDE, tileCellWidth, tileColumns, spansRow, type LibraryTileKey } from '@/services/libraryTiles';
 import { TYPE } from '@/constants/theme';
 
 type Cols = 1 | 2 | 3;
@@ -212,7 +212,7 @@ function ResourceRow({
   const questionCount = sheet?.content.sections.reduce((n, s) => n + s.questions.length, 0) ?? 0;
   // A sheet's note says what a teacher gets before printing; a title alone
   // does not tell «12 questions with a key» from «a blank page».
-  const note = item.description ?? (sheet ? t('premadeSheetMeta', questionCount) : null);
+  const note = item.description ?? (sheet ? displayDigits(t('premadeSheetMeta', questionCount), lang === 'ar' ? 'ar' : 'en') : null);
   // A book code reads «what it opens» (the headline, like every other row),
   // with «which book» and «which page» underneath — the page and book are where
   // to find the printed code. The kind is deliberately not shown: the title says
@@ -718,7 +718,7 @@ export function LibraryScreen({ asTab = false }: { asTab?: boolean }) {
           key: 'exams',
           icon: 'document-text' as const,
           title: t(isParent ? 'childResultsTitle' : 'myExamsTitle'),
-          desc: isParent ? t('childResultsTileDesc') : waitingExams ? t('myExamsTileCount', waitingExams) : t('myExamsTileDesc'),
+          desc: isParent ? t('childResultsTileDesc') : waitingExams ? displayDigits(t('myExamsTileCount', waitingExams), lang === 'ar' ? 'ar' : 'en') : t('myExamsTileDesc'),
           descStrong: !!waitingExams,
           tileKey: 'exams' as const,
           go: () => router.push('/my-exams' as never),
@@ -940,7 +940,7 @@ export function LibraryScreen({ asTab = false }: { asTab?: boolean }) {
                   <View style={[styles.shelfTitleRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
                     <Ionicons name={SHELF_ICON[id]} size={20} color={readableOn(SHELF_COLOR[id], colors.card, 3)} />
                     <Text style={[styles.sectionTitle, { paddingHorizontal: 0, color: colors.foreground, fontFamily: 'ReadexPro_700Bold' }]}>
-                      {t(SHELF_LABEL[id])} · {rows.length}
+                      {t(SHELF_LABEL[id])} · {displayDigits(String(rows.length), lang === 'ar' ? 'ar' : 'en')}
                     </Text>
                   </View>
                   {rows.length > preview.length ? (
@@ -1134,8 +1134,8 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: 20, gap: 8 },
   backBtn: { padding: 4 },
   titleRow: { alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' },
-  // 44 as the spec says; the line height is `TITLE_LINE` (see libraryTiles.ts for why not 1.1).
-  title: { fontSize: TITLE_SIZE, lineHeight: TITLE_LINE, fontFamily: 'ReadexPro_700Bold' },
+  // 44 (TYPE.screenTitle) as the spec says; the spec's 1.1 line height is not used: typeFloor.test.ts wants 1.25 and the marks over Arabic letters need the room.
+  title: { fontSize: TYPE.screenTitle, lineHeight: 55, fontFamily: 'ReadexPro_700Bold' },
   meta: { fontSize: TYPE.caption, lineHeight: 21, marginTop: 2, fontFamily: 'Almarai_400Regular' },
   addBtn: {
     alignItems: 'center',
