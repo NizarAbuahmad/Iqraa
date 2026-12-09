@@ -177,6 +177,18 @@ const DURING_CLASS_ALL: ToolDef[] = [
   },
 ];
 
+// Parked from every menu and from the Tools list (`hidden`), but its route is live, and the
+// bold Create grid (2026-12-09) gives it a tile of its own; it is not in `ALL_TOOLS`, so the grid imports it.
+export const HOMEWORK_TOOL: ToolDef = {
+  id: 'homework',
+  hidden: true,
+  titleKey: 'toolHomeworkTitle',
+  descKey: 'toolHomeworkDesc',
+  ...look('homework'),
+  route: '/ai-tools/worksheet',
+  routeParams: { isHomework: '1' },
+};
+
 const AFTER_CLASS_ALL: ToolDef[] = [
   {
     id: 'quiz',
@@ -190,15 +202,7 @@ const AFTER_CLASS_ALL: ToolDef[] = [
     tabTitleKey: 'toolExamsTitle',
     tabDescKey: 'toolExamsDesc',
   },
-  {
-    id: 'homework',
-    hidden: true,
-    titleKey: 'toolHomeworkTitle',
-    descKey: 'toolHomeworkDesc',
-    ...look('homework'),
-    route: '/ai-tools/worksheet',
-    routeParams: { isHomework: '1' },
-  },
+  HOMEWORK_TOOL,
   // Assessment is after-class work, and it is a full feature — it spent its
   // life collapsed inside a drawer labelled "extra", which is the opposite of
   // where a teacher looks for it.

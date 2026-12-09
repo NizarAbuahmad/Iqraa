@@ -1,22 +1,27 @@
 /**
- * The tools grid — every tool on one flat list. One copy: the Tools route
- * (`/ai-tools`, a hidden tab now) and the Create tab both render it, so a card
- * cannot differ between them.
+ * The tools grid. One copy: the Tools route (`/ai-tools`, a hidden tab now) and the
+ * Create tab both render it, so a tool cannot differ between them.
+ *
+ * Bold direction (2026-12-09): the six primary teaching tools are colour-blocked
+ * tiles in a bento (`services/toolBento.ts`: the quiz tall, slides across), each
+ * a `ToolTile` in its concept's colour; every other tool keeps a compact card in
+ * the list under it, so nothing in the catalog is dropped.
  *
  * `source` is what `tool_opened` reports, so the two doors stay separable in
  * analytics. `lessonParams` is the lesson the caller shows (Create passes
  * Today's, so a card opens on the lesson its band names, not on a saved pick that
  * can disagree); without it the saved pick prefills, as the Tools tab always did.
- * `compact` drops the description line and shrinks the icon box — Create uses it
- * on a phone, where the screen is already long.
+ * `compact` drops the description line and shrinks the icon box of the list's
+ * cards — Create uses it on a phone, where the screen is already long.
  */
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { ConceptIcon } from '@/components/ui/Glyph';
 import { PressableScale } from '@/components/ui/PressableScale';
+import { ToolTile } from '@/components/ui/ToolTile';
 import { useSurface } from '@/components/ui/Surface';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
@@ -32,7 +37,8 @@ import type { ClassToolParams } from '@/services/classToolParams';
 import { readableOn } from '@/services/readableColor';
 import { toolBadgeKey } from '@/services/whatsNew';
 import { toolLaunchParams } from '@/services/toolLaunch';
-import { TAB_TOOLS, type ToolDef } from '@/services/toolCatalog';
+import { HOMEWORK_TOOL, TAB_TOOLS, type ToolDef } from '@/services/toolCatalog';
+import { BENTO_GAP, BENTO_ROW, BENTO_TALL, splitBento } from '@/services/toolBento';
 
 export type ToolsGridProps = {
   source: 'tools_tab' | 'create';
@@ -117,30 +123,83 @@ function ToolCard({
 }
 
 export function ToolsGrid({ source, forClass = null, lessonParams = null, compact = false }: ToolsGridProps) {
-  const { isRTL } = useLanguage();
+  const { t, isRTL, lang } = useLanguage();
   const viewportW = useViewportWidth();
   const isDesktop = Platform.OS === 'web' && viewportW >= DESKTOP_BREAKPOINT;
   const newTools = useNewTools();
+  const { bento, rest } = useMemo(() => splitBento(TAB_TOOLS, [HOMEWORK_TOOL]), []);
+
+  const rowDir = isRTL ? 'row-reverse' as const : 'row' as const;
+  const tile = (id: string, style?: object) => {
+    const entry = bento.find(b => b.tool.id === id);
+    if (!entry) return null;
+    const { tool, slot } = entry;
+    const badge = toolBadgeKey(tool, newTools);
+    return (
+      <ToolTile
+        key={tool.id}
+        shape={slot}
+        color={tool.color}
+        icon={tool.icon}
+        glyph={tool.glyph}
+        title={t((tool.tabTitleKey ?? tool.titleKey) as any)}
+        sub={t((tool.tabDescKey ?? tool.descKey) as any)}
+        badge={badge ? t(badge as any) : undefined}
+        external={!!tool.externalAction}
+        onPress={() => { void launch(tool, lang as 'ar' | 'en', source, forClass, lessonParams); }}
+        style={style}
+      />
+    );
+  };
 
   return (
-    <View style={[styles.list, isDesktop ? styles.listGrid : styles.listGridPhone, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-      {TAB_TOOLS.map(tool => (
-        <ToolCard
-          key={tool.id}
-          tool={tool}
-          source={source}
-          forClass={forClass}
-          lessonParams={lessonParams}
-          compact={compact && !isDesktop}
-          phone={!isDesktop}
-          badgeKey={toolBadgeKey(tool, newTools)}
-        />
-      ))}
+    <View style={styles.wrap}>
+      {/* The bento: quiz tall beside worksheet over lesson plan, slides across, activity beside homework. */}
+      <View style={[styles.bento, isDesktop && styles.bentoDesktop]}>
+        <View style={[styles.bentoRow, { flexDirection: rowDir }]}>
+          {tile('quiz', styles.fillHalf)}
+          <View style={styles.bentoColumn}>
+            {tile('worksheet', styles.cell)}
+            {tile('lesson-plan', styles.cell)}
+          </View>
+        </View>
+        {tile('slides', styles.cell)}
+        <View style={[styles.bentoRow, { flexDirection: rowDir }]}>
+          {tile('activity', styles.cellHalf)}
+          {tile('homework', styles.cellHalf)}
+        </View>
+      </View>
+
+      {rest.length > 0 ? (
+        <View style={[styles.list, isDesktop ? styles.listGrid : styles.listGridPhone, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+          {rest.map(tool => (
+            <ToolCard
+              key={tool.id}
+              tool={tool}
+              source={source}
+              forClass={forClass}
+              lessonParams={lessonParams}
+              compact={compact && !isDesktop}
+              phone={!isDesktop}
+              badgeKey={toolBadgeKey(tool, newTools)}
+            />
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  wrap: { gap: SPACE.lg },
+  bento: { gap: BENTO_GAP },
+  // A bento stretched across a wide desktop column would be a wall of colour.
+  bentoDesktop: { maxWidth: 720 },
+  bentoRow: { gap: BENTO_GAP },
+  bentoColumn: { flex: 1, gap: BENTO_GAP },
+  fillHalf: { flex: 1, height: BENTO_TALL },
+  cell: { height: BENTO_ROW },
+  cellHalf: { flex: 1, height: BENTO_ROW },
   list: { gap: 10, paddingBottom: 8 },
   listGrid: { flexWrap: 'wrap', gap: 14 },
   listGridPhone: { flexWrap: 'wrap', gap: SPACE.md },
