@@ -43,7 +43,6 @@ import { Ionicons } from '@expo/vector-icons';
 import type { GlyphId } from '@/constants/glyphs';
 import * as Haptics from 'expo-haptics';
 import { useColors } from '@/hooks/useColors';
-import { useLightStatusBar } from '@/hooks/useLightStatusBar';
 import { useLanguage } from '@/context/LanguageContext';
 import { isStudentRole, isTeacherRole, useAuth } from '@/context/AuthContext';
 import { getMyExams, getMyGradeIds } from '@/services/studentExam';
@@ -70,15 +69,16 @@ import { ENGLISH_HUB_GRADES } from '@workspace/curriculum/englishHub';
 import type { TranslationKey } from '@/services/i18n';
 import { cellWidthPercent, gradesForChips, isVisualKind, libraryColumns, previewCount } from '@/services/libraryLayout';
 import { QURAN_CORNER_RELEASED, quranCornerVisible } from '@/services/quranRelease';
-import { palette, scheme } from '@/constants/colors';
-import { CORNERS, type CornerId, type MotifId } from '@/constants/corners';
+import { palette } from '@/constants/colors';
+import { CORNERS, type CornerId } from '@/constants/corners';
 import { CONTENT_MAX_WIDTH } from '@/constants/layout';
 import { RESOURCE_KIND_ICON as KIND_ICON, RESOURCE_KIND_LABEL as KIND_LABEL } from '@/constants/resourceKind';
 import { SHELF_COLOR, SHELF_ICON } from '@/constants/shelfLook';
 import { readableOn, textOn } from '@/services/readableColor';
 import { BackButton } from '@/components/ui/BackButton';
-import { Band, BRAND_MOTIF_OPACITY } from '@/components/ui/Band';
-import { LibraryTile, type TileLook } from '@/components/library/LibraryTile';
+import { displayDigits } from '@/services/classCards';
+import { LibraryTile } from '@/components/library/LibraryTile';
+import { TILE_GAP, TILE_SIDE, TITLE_LINE, TITLE_SIZE, tileCellWidth, tileColumns, spansRow, type LibraryTileKey } from '@/services/libraryTiles';
 import { TYPE } from '@/constants/theme';
 
 type Cols = 1 | 2 | 3;
@@ -97,16 +97,11 @@ const SHELF_LABEL: Record<Shelf, TranslationKey> = {
 };
 
 const ACCENT = palette.primary;
-/** A corner tile's icon colours — the corner's own, so its hue is learned before it is entered. */
-const cornerLook = (id: CornerId) => CORNERS[id][scheme];
-/** A front-row tile in its corner's look and pattern. */
-const cornerTile = (id: CornerId) => ({ look: cornerLook(id), glyph: CORNERS[id].drawing, motif: CORNERS[id].motif, motifOpacity: CORNERS[id].motifOpacity });
-/** The curriculum and «my exams» tiles are the library's own: brand teal and the leaf. */
-const BRAND_TILE = {
-  look: { hero: palette.hero, primary: palette.primary, primaryForeground: palette.primaryForeground } as TileLook,
-  motif: 'leaf' as MotifId,
-  motifOpacity: BRAND_MOTIF_OPACITY,
-};
+/**
+ * A corner's front-row tile: the corner's own drawing, and its own colour (a solid fill taken
+ * from the corner table by `tileFill`, so its hue is learned before it is entered).
+ */
+const cornerTile = (id: Exclude<CornerId, 'play'>) => ({ tileKey: id as LibraryTileKey, glyph: CORNERS[id].drawing });
 
 /** The frozen sheets by id, built once: every printable row looks its sheet up. */
 let premadeById: Map<string, ReturnType<typeof allPremade>[number]> | null = null;
@@ -659,21 +654,20 @@ export function LibraryScreen({ asTab = false }: { asTab?: boolean }) {
   const openShelf = shelf ? shelves.find(g => g.shelf === shelf) ?? null : null;
   const total = shown.length;
   // As a tab, the lesson bar (or the slim bell header) above already pays for
-  // the status bar; pushed as its own route, nothing does.
-  const heroTop = asTab ? 12 : insets.top + 12;
-  // Pushed as its own route, the teal band is what sits under the status bar.
-  useLightStatusBar(!asTab);
+  // the status bar; pushed as its own route, nothing does. The header is the
+  // page's own ground now (no dark band), so there is no light-icon status bar.
+  const headerTop = asTab ? 12 : insets.top + 12;
+  const tileCols = tileColumns(trackWidth || Math.min(windowWidth, CONTENT_MAX_WIDTH));
+  const tileWidth = tileCellWidth(trackWidth || Math.min(windowWidth, CONTENT_MAX_WIDTH), tileCols);
 
   type FrontTile = {
     key: string;
+    tileKey: LibraryTileKey;
     icon: React.ComponentProps<typeof Ionicons>['name'];
     glyph?: GlyphId;
     title: string;
     desc: string;
     descStrong?: boolean;
-    look: TileLook;
-    motif: MotifId;
-    motifOpacity: number;
     go: () => void;
   };
   // The curriculum itself (the books, by grade, subject, unit and lesson) is
@@ -682,13 +676,13 @@ export function LibraryScreen({ asTab = false }: { asTab?: boolean }) {
   const englishLevel = gradeInfo && (ENGLISH_HUB_GRADES as readonly number[]).includes(gradeInfo.level) ? gradeInfo.level : null;
   const front: FrontTile[] = [
     {
-      key: 'curriculum', icon: 'book', title: t('curriculumTitle'), desc: t('libraryCurriculumDesc'), ...BRAND_TILE,
+      key: 'curriculum', tileKey: 'curriculum', icon: 'book', title: t('curriculumTitle'), desc: t('libraryCurriculumDesc'),
       go: () => router.push({ pathname: '/curriculum/browse' as never, params: { gradeId: grade } }),
     },
     // The books' figures, filed grade → subject → lesson. Opens at the grade
     // folders, not at this grade, so the whole tree is one tap away.
     {
-      key: 'book-images', icon: 'images', title: t('bookImagesTitle'), desc: t('bookImagesDesc'), ...BRAND_TILE,
+      key: 'book-images', tileKey: 'book-images', icon: 'images', title: t('bookImagesTitle'), desc: t('bookImagesDesc'),
       go: () => router.push('/curriculum/book-images' as never),
     },
     ...(englishLevel !== null
@@ -726,7 +720,7 @@ export function LibraryScreen({ asTab = false }: { asTab?: boolean }) {
           title: t(isParent ? 'childResultsTitle' : 'myExamsTitle'),
           desc: isParent ? t('childResultsTileDesc') : waitingExams ? t('myExamsTileCount', waitingExams) : t('myExamsTileDesc'),
           descStrong: !!waitingExams,
-          ...BRAND_TILE,
+          tileKey: 'exams' as const,
           go: () => router.push('/my-exams' as never),
         }]
       : []),
@@ -734,50 +728,52 @@ export function LibraryScreen({ asTab = false }: { asTab?: boolean }) {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <Band color={ACCENT_FILL} motif="leaf" style={[styles.hero, { paddingTop: heroTop }]}>
-        {asTab ? null : (
-          <BackButton color="#fff" style={[styles.backBtn, { alignSelf: isRTL ? 'flex-end' : 'flex-start' }]} />
-        )}
-        {/* Title block and the staff button share a row: the band used to
-            stack title, meta and button, and cost ~165px to say three things. */}
-        <View style={[styles.heroRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-          <View style={{ flex: 1, minWidth: 160 }}>
-            <Text style={[styles.heroTitle, { fontFamily: 'ReadexPro_700Bold', textAlign: isRTL ? 'right' : 'left' }]}>
-              {t('resourcesTitle')}
-            </Text>
-            <Text style={[styles.heroMeta, { fontFamily: 'Almarai_400Regular', textAlign: isRTL ? 'right' : 'left' }]}>
-              {gradeName ? `${gradeName} · ` : ''}
-              {t('resourcesCount', total)}
-            </Text>
-          </View>
-          {isStaff ? (
-            <Pressable
-              onPress={() => router.push({ pathname: '/admin/library' as never, params: { gradeId: grade } })}
-              accessibilityRole="button"
-              style={[styles.addBtn, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}
-            >
-              <Ionicons name="add-circle-outline" size={20} color={ACCENT_FILL} />
-              <Text style={[styles.addBtnText, { color: ACCENT_FILL, fontFamily: 'ReadexPro_600SemiBold' }]}>
-                {t('libraryAddResource')}
-              </Text>
-            </Pressable>
-          ) : null}
-        </View>
-      </Band>
-
       <ScrollView
         contentContainerStyle={{ paddingBottom: asTab ? floatingBarReserve(insets.bottom) : 48, width: '100%', maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' }}
         showsVerticalScrollIndicator={false}
       >
         <View onLayout={e => setTrackWidth(Math.round(e.nativeEvent.layout.width))}>
-        <Text
-          style={[
-            styles.intro,
-            { color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', textAlign: isRTL ? 'right' : 'left' },
-          ]}
-        >
-          {t('resourcesIntro')}
-        </Text>
+        {/* The header is the page's own ground: an oversized title, the grade and count,
+            the intro line, and (staff) the add button. No band. */}
+        <View style={[styles.header, { paddingTop: headerTop }]}>
+          {asTab ? null : (
+            <BackButton color={colors.foreground} style={[styles.backBtn, { alignSelf: isRTL ? 'flex-end' : 'flex-start' }]} />
+          )}
+          <View style={[styles.titleRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+            <View style={{ flex: 1, minWidth: 160 }}>
+              <Text
+                accessibilityRole="header"
+                style={[styles.title, { color: colors.foreground, textAlign: isRTL ? 'right' : 'left' }]}
+              >
+                {t('resourcesTitle')}
+              </Text>
+              <Text style={[styles.meta, { color: colors.mutedForeground, textAlign: isRTL ? 'right' : 'left' }]}>
+                {gradeName ? `${gradeName} · ` : ''}
+                {displayDigits(t('resourcesCount', total), lang === 'ar' ? 'ar' : 'en')}
+              </Text>
+            </View>
+            {isStaff ? (
+              <Pressable
+                onPress={() => router.push({ pathname: '/admin/library' as never, params: { gradeId: grade } })}
+                accessibilityRole="button"
+                style={[styles.addBtn, { backgroundColor: colors.foreground, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+              >
+                <Ionicons name="add-circle-outline" size={20} color={colors.background} />
+                <Text style={[styles.addBtnText, { color: colors.background, fontFamily: 'ReadexPro_600SemiBold' }]}>
+                  {t('libraryAddResource')}
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
+          <Text
+            style={[
+              styles.intro,
+              { color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', textAlign: isRTL ? 'right' : 'left' },
+            ]}
+          >
+            {t('resourcesIntro')}
+          </Text>
+        </View>
 
         <View
           style={[
@@ -785,7 +781,6 @@ export function LibraryScreen({ asTab = false }: { asTab?: boolean }) {
             {
               backgroundColor: colors.card,
               borderColor: colors.border,
-              borderRadius: colors.radius,
               flexDirection: isRTL ? 'row-reverse' : 'row',
             },
           ]}
@@ -815,7 +810,7 @@ export function LibraryScreen({ asTab = false }: { asTab?: boolean }) {
               onPress={() => setQuery('')}
               accessibilityRole="button"
               accessibilityLabel={t('resourcesSearchClear')}
-              hitSlop={10}
+              style={styles.searchClear}
             >
               <Ionicons name="close-circle" size={20} color={colors.mutedForeground} />
             </Pressable>
@@ -920,14 +915,13 @@ export function LibraryScreen({ asTab = false }: { asTab?: boolean }) {
               <LibraryTile
                 key={tile.key}
                 index={i}
+                tileKey={tile.tileKey}
                 icon={tile.icon}
                 glyph={tile.glyph}
                 title={tile.title}
                 desc={tile.desc}
                 descStrong={tile.descStrong}
-                look={tile.look}
-                motif={tile.motif}
-                motifOpacity={tile.motifOpacity}
+                width={spansRow(i, front.length, tileCols) ? tileWidth * 2 + TILE_GAP : tileWidth}
                 onPress={() => {
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                   tile.go();
@@ -1137,24 +1131,26 @@ function ShelfTabs({
 }
 
 const styles = StyleSheet.create({
-  hero: { paddingHorizontal: 20, paddingBottom: 16, gap: 4 },
-  heroRow: { alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' },
+  header: { paddingHorizontal: 20, gap: 8 },
   backBtn: { padding: 4 },
-  heroTitle: { color: '#fff', fontSize: 24, lineHeight: 34 },
-  heroMeta: { color: 'rgba(255,255,255,0.95)', fontSize: TYPE.body, lineHeight: 24 },
+  titleRow: { alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' },
+  // 44 as the spec says; the line height is `TITLE_LINE` (see libraryTiles.ts for why not 1.1).
+  title: { fontSize: TITLE_SIZE, lineHeight: TITLE_LINE, fontFamily: 'ReadexPro_700Bold' },
+  meta: { fontSize: TYPE.caption, lineHeight: 21, marginTop: 2, fontFamily: 'Almarai_400Regular' },
   addBtn: {
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#fff',
-    borderRadius: 22,
-    paddingHorizontal: 16,
+    borderRadius: 999,
+    paddingHorizontal: 18,
     minHeight: 44,
     justifyContent: 'center',
   },
   addBtnText: { fontSize: 14 },
-  intro: { fontSize: TYPE.body, lineHeight: 23, paddingHorizontal: 20, paddingTop: 14 },
-  search: { alignItems: 'center', gap: 10, borderWidth: 1, marginHorizontal: 20, marginTop: 12, paddingHorizontal: 14, minHeight: 48 },
+  intro: { fontSize: TYPE.body, lineHeight: 23 },
+  // The pill search field: 56 high, fully rounded (radius 28), a 1.5 border, as in the preview.
+  search: { alignItems: 'center', gap: 12, borderWidth: 1.5, borderRadius: 28, marginHorizontal: 20, marginTop: 16, paddingHorizontal: 20, minHeight: 56 },
   searchInput: { flex: 1, fontSize: TYPE.body, paddingVertical: 10 },
+  searchClear: { width: 44, height: 44, marginHorizontal: -10, alignItems: 'center', justifyContent: 'center' },
   chipRow: { gap: 8, paddingHorizontal: 20, paddingVertical: 8 },
   chipRowWrap: { flexWrap: 'wrap' },
   chip: {
@@ -1178,7 +1174,7 @@ const styles = StyleSheet.create({
   viewAll: { alignItems: 'center', gap: 6, paddingVertical: 8 },
   viewAllText: { fontSize: 14 },
   section: { paddingTop: 14, gap: 10 },
-  tiles: { flexWrap: 'wrap', gap: 12, paddingHorizontal: 20, paddingTop: 14 },
+  tiles: { flexWrap: 'wrap', gap: TILE_GAP, paddingHorizontal: TILE_SIDE, paddingTop: 16 },
   shelfHeader: { alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingHorizontal: 20, flexWrap: 'wrap' },
   shelfTitleRow: { alignItems: 'center', gap: 8 },
   sectionTitle: { fontSize: TYPE.bodyLg, paddingHorizontal: 20 },
