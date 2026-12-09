@@ -16,17 +16,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { isTabActive } from '@/services/tabRoute';
 import { TopicSelector } from '@/components/ui/TopicSelector';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
-
-/** Safe when NativeTabs (or non-tab hosts) omit BottomTabBarHeight context. */
-function useSafeTabBarHeight(): number {
-  try {
-    // eslint-disable-next-line react-hooks/rules-of-hooks
-    return useBottomTabBarHeight();
-  } catch {
-    return 0;
-  }
-}
+import { floatingBarTop } from '@/services/floatingTabBar';
 import { Ionicons } from '@expo/vector-icons';
 import { CONCEPTS, ICON, type Concept, type IconName } from '@/constants/icons';
 import { CORNERS } from '@/constants/corners';
@@ -1499,7 +1489,6 @@ function LessonPickerOnlyScreen() {
 function IqraChatScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const tabBarHeight = useSafeTabBarHeight();
   const keyboardVisible = useKeyboardVisible();
   const { t, lang, isRTL } = useLanguage();
   const { user } = useAuth();
@@ -4438,7 +4427,7 @@ function IqraChatScreen() {
             // With the keyboard open the tab bar is hidden and the screen ends
             // at the keyboard's top edge, so neither the tab bar's height nor
             // the home-indicator inset belongs under the composer any more.
-            paddingBottom: isDesktop ? 22 : keyboardVisible ? 8 : tabBarHeight + Math.max(insets.bottom, 8),
+            paddingBottom: isDesktop ? 22 : keyboardVisible ? 8 : floatingBarTop(insets.bottom) + 8,
             // Desktop pads INSIDE the column below, as the lesson strip and the
             // thread do. Padding out here made the composer 820px against their
             // 788px — a 16px step on each side.

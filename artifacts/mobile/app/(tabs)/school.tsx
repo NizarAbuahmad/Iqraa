@@ -23,6 +23,8 @@
  * Not a Stack screen: it sits under the tab layout, which already pays for the
  * status bar — so no `insets.top` here, same as notifications.tsx.
  */
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { floatingBarReserve } from '@/services/floatingTabBar';
 import React, { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
@@ -85,6 +87,7 @@ const ACCENT = palette.primary;
 const TOUCH = 44;
 
 export default function SchoolScreen() {
+  const insets = useSafeAreaInsets();
   const colors = useColors();
   const { t, isRTL, lang } = useLanguage();
   const align = isRTL ? 'right' : 'left';
@@ -277,8 +280,8 @@ export default function SchoolScreen() {
       <ScrollView
         contentContainerStyle={{
           padding: 16,
-          // Clears the floating tab bar; deliberately not one SPACE step.
-          paddingBottom: SPACE.hero * 2 + SPACE.xxl,
+          // Clears the floating tab bar (`services/floatingTabBar.ts`).
+          paddingBottom: floatingBarReserve(insets.bottom),
           gap: 12,
           width: '100%',
           maxWidth: CONTENT_MAX_WIDTH,

@@ -1,3 +1,5 @@
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { floatingBarReserve } from '@/services/floatingTabBar';
 import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
@@ -59,6 +61,7 @@ function SettingRow({ icon, glyph, label, onPress, destructive, isRTL, colors }:
 }
 
 export default function ProfileScreen() {
+  const insets = useSafeAreaInsets();
   const colors = useColors();
   const surface = useSurface();
   const { t, isRTL, lang } = useLanguage();
@@ -166,7 +169,7 @@ export default function ProfileScreen() {
     <View style={{ flex: 1, backgroundColor: colors.background }}>
     <ScrollView
       style={{ flex: 1 }}
-      contentContainerStyle={{ paddingBottom: 120 }}
+      contentContainerStyle={{ paddingBottom: floatingBarReserve(insets.bottom) }}
       showsVerticalScrollIndicator={false}
     >
       {/* Header */}

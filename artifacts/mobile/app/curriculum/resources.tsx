@@ -33,6 +33,7 @@
  * titled by its book and located by its printed page, since a bare «صفحة ٣٥»
  * means nothing once it sits among the other videos.
  */
+import { floatingBarReserve } from '@/services/floatingTabBar';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
@@ -765,7 +766,7 @@ export function LibraryScreen({ asTab = false }: { asTab?: boolean }) {
       </Band>
 
       <ScrollView
-        contentContainerStyle={{ paddingBottom: asTab ? 120 : 48, width: '100%', maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' }}
+        contentContainerStyle={{ paddingBottom: asTab ? floatingBarReserve(insets.bottom) : 48, width: '100%', maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' }}
         showsVerticalScrollIndicator={false}
       >
         <View onLayout={e => setTrackWidth(Math.round(e.nativeEvent.layout.width))}>

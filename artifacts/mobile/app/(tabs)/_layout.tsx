@@ -1,10 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 import { useColors } from '@/hooks/useColors';
 import { scheme } from '@/constants/colors';
 import { useLanguage } from '@/context/LanguageContext';
 import { useViewportWidth } from '@/hooks/useViewportWidth';
-import { BlurView } from 'expo-blur';
 import { router, Tabs, usePathname } from 'expo-router';
 import type { BottomTabBarButtonProps } from '@react-navigation/bottom-tabs';
 import { TourTabButton } from '@/components/tour/TourTabButton';
@@ -30,7 +29,8 @@ import { todayISO } from '@/services/planEntries';
 import { defaultLessonIdFor } from '@/services/lessonCopilot';
 import { lessonPickerParams, resolveLessonPrepContext, scopePickerParams } from '@/services/lessonPrep';
 import { showLessonBar, tabVisible, type TabName } from '@/services/tabVisibility';
-import { TYPE } from '@/constants/theme';
+import { ELEVATION, TYPE } from '@/constants/theme';
+import { FLOATING_BAR, floatingBarBottom } from '@/services/floatingTabBar';
 
 /**
  * Ionicons name per tab, for surfaces that need the name rather than the
@@ -153,7 +153,6 @@ function buildTabEntries(isTeacher: boolean, isDesktop: boolean, unread: number)
 
 function ClassicTabLayout() {
   const colors = useColors();
-  const isIOS = Platform.OS === 'ios';
   const isWeb = Platform.OS === 'web';
   const insets = useSafeAreaInsets();
   const { t, lang, isRTL } = useLanguage();
@@ -253,32 +252,40 @@ function ClassicTabLayout() {
         // eat the space the keyboard just left. Chat's composer drops its
         // tab-bar padding to match (useKeyboardVisible in iqra.tsx).
         tabBarHideOnKeyboard: true,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.mutedForeground,
+        // Phone: a dark pill floating over the page (`services/floatingTabBar.ts`); the selected
+        // tab is a filled pill in the page colour (`TourTabButton` rounds it). Desktop hides the
+        // bar for the sidebar, so its colours are never seen there.
+        tabBarActiveTintColor: FLOATING_BAR.activeInk,
+        tabBarInactiveTintColor: FLOATING_BAR.idle,
+        tabBarActiveBackgroundColor: FLOATING_BAR.active,
+        tabBarLabelPosition: 'below-icon',
+        tabBarItemStyle: { justifyContent: 'center' },
         tabBarStyle: {
           position: 'absolute',
-          backgroundColor: isIOS ? 'transparent' : colors.card,
-          borderTopWidth: isWeb ? 1 : 0,
-          borderTopColor: colors.border,
+          // `start`/`end` as well as left/right: the navigator's own style uses start/end, and which of the
+          // two wins in RTL is not worth finding out.
+          start: FLOATING_BAR.side,
+          end: FLOATING_BAR.side,
+          left: FLOATING_BAR.side,
+          right: FLOATING_BAR.side,
+          bottom: floatingBarBottom(insets.bottom),
+          height: FLOATING_BAR.height,
+          borderRadius: FLOATING_BAR.radius,
+          backgroundColor: FLOATING_BAR.fill,
+          // The document is pinned LTR (LanguageContext), so Arabic mirrors per component: the first tab
+          // (Create) sits at the right edge, as in the preview.
+          direction: isRTL ? 'rtl' as const : 'ltr' as const,
+          borderTopWidth: 0,
           elevation: 0,
-          paddingBottom: insets.bottom,
-          ...(isWeb ? { height: 84 } : {}),
+          paddingBottom: 0,
+          paddingHorizontal: 8,
+          // A shadow shows on the light page only (the dark page swallows it); see `useSurface`.
+          ...(isDark ? {} : { boxShadow: ELEVATION.raised }),
           // Desktop web gets a sidebar instead (rendered alongside, below) —
           // style-only toggle so Tabs.Navigator stays mounted and keeps nav state.
           ...(isDesktop ? { display: 'none' as const } : {}),
         },
-        tabBarBackground: () =>
-          isIOS ? (
-            <BlurView
-              intensity={100}
-              tint={isDark ? 'dark' : 'light'}
-              style={StyleSheet.absoluteFill}
-            />
-          ) : isWeb ? (
-            <View
-              style={[StyleSheet.absoluteFill, { backgroundColor: colors.card }]}
-            />
-          ) : null,
+        tabBarBackground: () => null,
         tabBarLabelStyle: { fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption },
       }}
     >

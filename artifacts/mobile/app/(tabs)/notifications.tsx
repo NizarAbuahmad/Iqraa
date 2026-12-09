@@ -9,6 +9,8 @@
  * (see app/classes/index.tsx), and Phase 1 of messaging has no push/realtime
  * transport yet.
  */
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { floatingBarReserve } from '@/services/floatingTabBar';
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
@@ -46,6 +48,7 @@ interface Contact {
 }
 
 export default function NotificationsScreen() {
+  const insets = useSafeAreaInsets();
   const colors = useColors();
   const { t, isRTL, lang } = useLanguage();
   const studentAccounts = useStudentAccountsEnabled();
@@ -351,7 +354,7 @@ export default function NotificationsScreen() {
         <FlatList
           data={visibleThreads}
           keyExtractor={th => th.id}
-          contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 120 }}
+          contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: floatingBarReserve(insets.bottom) }}
           showsVerticalScrollIndicator={false}
           ItemSeparatorComponent={() => <View style={{ height: 8 }} />}
           ListEmptyComponent={

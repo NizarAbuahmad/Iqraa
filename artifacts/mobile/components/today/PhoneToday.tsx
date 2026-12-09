@@ -31,6 +31,7 @@ import { AcademyNextCard } from '@/components/academy/AcademyNextCard';
 import { ToolsGrid } from '@/components/tools/ToolsGrid';
 import { SchoolWaitingCard } from '@/components/today/SchoolWaitingCard';
 import { TodayHero } from '@/components/today/TodayHero';
+import { floatingBarReserve } from '@/services/floatingTabBar';
 
 export function PhoneToday() {
   const colors = useColors();
@@ -75,7 +76,7 @@ export function PhoneToday() {
       <ScrollView
         ref={scrollRef}
         style={{ flex: 1, backgroundColor: colors.background }}
-        contentContainerStyle={{ paddingBottom: 120 }}
+        contentContainerStyle={{ paddingBottom: floatingBarReserve(insets.bottom) }}
         showsVerticalScrollIndicator={false}
         // Without this a tap on send or a suggestion only closes the keyboard.
         keyboardShouldPersistTaps="handled"

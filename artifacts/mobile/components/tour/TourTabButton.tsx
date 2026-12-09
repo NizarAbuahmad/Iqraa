@@ -5,15 +5,32 @@
  * `BottomTabItem` already wraps the button in the View that lays it out, so
  * this adds no wrapper and changes no layout.
  *
- * Used for visible tabs on a phone only (`app/(tabs)/_layout.tsx`). On desktop
+ * Used for visible tabs on a phone only (`app/(tabs)/_layout.tsx`), which is also where the floating bar's pill shape is applied. On desktop
  * the sidebar rows register the same ids with a `nav-` prefix instead.
  */
 import React from 'react';
 import { PlatformPressable } from '@react-navigation/elements';
 import type { BottomTabBarButtonProps } from '@react-navigation/bottom-tabs';
+import { FLOATING_BAR } from '@/services/floatingTabBar';
 import { useTourTarget } from './TourTarget';
 
-export function TourTabButton({ tabName, ...props }: BottomTabBarButtonProps & { tabName: string }) {
+// The floating bar's selected tab is a filled pill (the navigator fills the button with
+// `tabBarActiveBackgroundColor` but gives it no radius), icon over label, centred in the bar.
+// The navigator passes `flex` on the button, and a flexing button (basis 0) ignores `height`.
+const PILL = {
+  flexGrow: 0,
+  flexShrink: 0,
+  flexBasis: 'auto' as const,
+  height: FLOATING_BAR.item,
+  minWidth: 72,
+  borderRadius: FLOATING_BAR.itemRadius,
+  justifyContent: 'center' as const,
+  alignSelf: 'center' as const,
+  paddingHorizontal: 14,
+  paddingVertical: 0,
+};
+
+export function TourTabButton({ tabName, style, ...props }: BottomTabBarButtonProps & { tabName: string }) {
   const ref = useTourTarget(`tab-${tabName}`);
-  return <PlatformPressable {...props} ref={ref} />;
+  return <PlatformPressable {...props} style={[style, PILL]} ref={ref} />;
 }
