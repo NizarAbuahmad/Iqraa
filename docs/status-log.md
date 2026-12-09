@@ -16,7 +16,7 @@ Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
 **Verified.** Mobile suite (10,747) and `pnpm run typecheck`; `boardInstruments.test.ts` (edge, projection and clamp, near-edge, protractor points, grips, move/turn/stretch limits, compass radius and page clamp, wiring). Chromium on the real build: a sloped drag started at the ruler's edge came out dead level; a stroke away from it stayed free; the end grip turned the ruler; protractor and compass drew. **Last round's open checks, now done:** the new select-bar rows in **Arabic** (RTL order, glyphs not mirrored) on desktop and on a 390-px phone at full 44-pt size; **dark mode** — the board draws in its own fixed paper palette (`deckTheme`) and does not follow the OS scheme, so there is nothing to check or fix there.
 
-**Not verified.** Real-phone touch for any of it (grips have a 22 px reach; a finger may want more); the hold-to-snap timing from the last PR is still a mouse-only check. The protractor only reads, it does not snap a line to an angle. The Arabic zero is a small dot at 13 px, so «٠» and «١٨٠» are easy to miss. A ruler or protractor laid over a page is not remembered across pages' undo history.
+**Not verified.** Real-phone touch for any of it (grips have a 22 px reach; a finger may want more); the hold-to-snap timing from the last PR is still a mouse-only check. The protractor only reads, it does not snap a line to an angle. The Arabic zero is a small dot at 13 px, so «٠» and «١٨٠» are easy to miss. An instrument stays where it is when you change page and is not part of undo or redo (moving it cannot be undone; hide it with its button).
 
 ## More chart drawings for the data lessons: slice 4b of question figures (2026-12-08)
 
