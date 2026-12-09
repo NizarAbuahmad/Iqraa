@@ -91,6 +91,9 @@ import { SegmentedControl } from '@/components/generator/SegmentedControl';
 import { Stepper } from '@/components/generator/Stepper';
 import { ChipGroup } from '@/components/generator/ChipGroup';
 import { LessonCard } from '@/components/generator/LessonCard';
+import { RemedialBanner } from '@/components/generator/RemedialBanner';
+import { useLastGeneration } from '@/components/ui/AiSourceBadge';
+import { encodeRemedialParam, parseRemedialParam, type RemedialItem } from '@/services/remedialFacts';
 import { DockedAction, DOCKED_BAR_HEIGHT } from '@/components/generator/DockedAction';
 import { toastLift } from '@/services/dockedBar';
 import { useKeyboardVisible } from '@/hooks/useKeyboardVisible';
@@ -152,6 +155,8 @@ export default function WorksheetScreen() {
     scope?: string; distribution?: string;
     // The lesson itself (a lesson page, the lesson bar, a saved paper) — `usePickedLesson`.
     lessonId?: string;
+    // The class's missed questions (quiz results → «ورقة علاجية»); worksheet only.
+    remedial?: string;
   }>();
   const scrollRef = useRef<ScrollView>(null);
   const isHomework = readHomeworkParam(params.isHomework);
@@ -231,6 +236,14 @@ export default function WorksheetScreen() {
   const effNumQIdx = clampCountIndex(numQIdx, wideScope.isWide);
   const [selectedTypes, setSelectedTypes] = useState<Set<QType>>(parseTypes(params.selectedTypes));
   const [includePriorReview, setIncludePriorReview] = useState(false);
+  // What the class got wrong, carried in from the quiz results. State only: clearing it does not
+  // touch a saved paper until the teacher saves again.
+  const [remedial, setRemedial] = useState<RemedialItem[]>(() => (isHomework ? [] : parseRemedialParam(params.remedial)));
+  // Whether a generation has run on THIS screen: the last record is global, and one from another screen
+  // says nothing about this paper.
+  const [generatedHere, setGeneratedHere] = useState(false);
+  const lastGeneration = useLastGeneration();
+  const remedialOffline = generatedHere && lastGeneration?.source === 'mock' && lastGeneration.kind === 'worksheet';
   const isDesktop = useIsDesktopGenerator();
   // The lesson card opens by itself while there is no lesson, and when the grade or
   // subject clears it; typing a title must not fold the field away mid-word, so only
@@ -528,6 +541,7 @@ export default function WorksheetScreen() {
         includePriorReview: wide ? false : includePriorReview,
         regenerate: opts?.regenerate === true,
         previous,
+        remedial,
       }, grounding);
       // Last: the wide scope's digest replaces the lesson-derived context, and its
       // explicit-undefined lessonId / unitId clear the single-lesson fields. It also
@@ -567,6 +581,7 @@ export default function WorksheetScreen() {
       setWideFrozen(wide ? { sel: wideScope.scopeSel!, distribution: wideScope.distribution } : null);
       setCoverageInfo(wide ? { lessons: wide.lessons, modelReported: getLastGeneration()?.source === 'live' } : null);
       setResult(out);
+      setGeneratedHere(true);
       setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 200);
       verifyKeys(out);
     } catch (e) {
@@ -625,6 +640,8 @@ export default function WorksheetScreen() {
       ...scopeFormState(wideFrozen?.sel ?? null, wideFrozen?.distribution ?? 'balanced'),
       materialKind: isHomework ? 'homework' : 'worksheet',
       isHomework,
+      // Undefined when empty: JSON drops it, so a plain paper saves exactly what it did before.
+      remedial: encodeRemedialParam(remedial),
     };
     // Built once: the two branches below used to each spell out the payload.
     const payload = {
@@ -867,6 +884,9 @@ export default function WorksheetScreen() {
 
   const form = (
     <>
+      {remedial.length > 0 && !isHomework ? (
+        <RemedialBanner accent={ACCENT} offline={remedialOffline} onClear={() => setRemedial([])} />
+      ) : null}
       <LessonCard
         gradeLabel={gradeNames[gradeIdx]!}
         subjectLabel={subjectNames[subjectIdx]!}
