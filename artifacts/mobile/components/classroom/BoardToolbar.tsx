@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import Svg, { Line, Path, Rect } from 'react-native-svg';
 // Ionicons has no eraser glyph (its nearest, `backspace`, reads as "delete a character"), so this one icon stays MaterialCommunityIcons.
 import { DECK_ACCENT, DECK_BORDER, DECK_CARD_BG, DECK_MUTED } from '@/services/deckTheme';
 import { BOARD_PEN_COLORS } from '@/services/penColors';
@@ -13,7 +14,24 @@ const SHAPE_ICON: Record<ShapeKind, keyof typeof Ionicons.glyphMap> = {
   arrow: 'arrow-forward',
   rect: 'square-outline',
   ellipse: 'ellipse-outline',
+  compass: 'locate-outline',
 };
+
+/** The ruler and protractor buttons draw themselves (Ionicons has neither), in the button's colour. */
+function InstrumentGlyph({ kind, color }: { kind: 'ruler' | 'protractor'; color: string }) {
+  return kind === 'ruler' ? (
+    <Svg width={24} height={24} viewBox="0 0 24 24">
+      <Rect x={2.5} y={8} width={19} height={8} rx={1.5} fill="none" stroke={color} strokeWidth={1.75} />
+      {[6, 10, 14, 18].map((x, i) => <Line key={x} x1={x} y1={8} x2={x} y2={i % 2 === 0 ? 12 : 11} stroke={color} strokeWidth={1.5} />)}
+    </Svg>
+  ) : (
+    <Svg width={24} height={24} viewBox="0 0 24 24">
+      <Path d="M3 18 A9 9 0 0 1 21 18 Z" fill="none" stroke={color} strokeWidth={1.75} strokeLinejoin="round" />
+      <Line x1={12} y1={18} x2={12} y2={13.5} stroke={color} strokeWidth={1.5} />
+      <Line x1={12} y1={18} x2={7.5} y2={14} stroke={color} strokeWidth={1.5} />
+    </Svg>
+  );
+}
 
 /** What a touch on the page does: draw, erase (ink and texts), place and edit typed text, draw a shape, or select ink to move and resize it. */
 export type BoardTool = 'pen' | 'erase' | 'text' | 'shape' | 'select';
@@ -29,6 +47,9 @@ export type BoardToolbarLabels = {
   shapeKinds: Record<ShapeKind, string>;
   /** The select tool's button: pick a drawn stroke, move it, resize it by a corner. */
   select: string;
+  /** The ruler and protractor toggles. */
+  ruler: string;
+  protractor: string;
   /** The graph button: opens the equation dialog. */
   graph: string;
   undo: string;
@@ -68,6 +89,7 @@ export type BoardToolbarLabels = {
 export function BoardToolbar({
   isRTL, topInset, bottomInset,
   color, onColor, width, onWidth, tool, onTool, shapeKind, onShapeKind,
+  rulerOn, onRuler, protractorOn, onProtractor,
   canUndo, onUndo, canRedo, onRedo, hasInk, onClear,
   background, onBackground, onClose, labels,
   pageLabel, canPrevPage, canNextPage, canAddPage, canDeletePage,
@@ -89,6 +111,11 @@ export function BoardToolbar({
   /** Which shape the shapes tool draws. */
   shapeKind: ShapeKind;
   onShapeKind: (k: ShapeKind) => void;
+  /** Whether the ruler / protractor is laid on the page, and a toggle for each. */
+  rulerOn: boolean;
+  onRuler: () => void;
+  protractorOn: boolean;
+  onProtractor: () => void;
   canUndo: boolean;
   onUndo: () => void;
   canRedo: boolean;
@@ -209,6 +236,14 @@ export function BoardToolbar({
           </Pressable>
           <Pressable onPress={() => onTool('select')} accessibilityRole="button" accessibilityLabel={labels.select} aria-selected={tool === 'select'} style={styles.touch}>
             <Ionicons name={tool === 'select' ? 'move' : 'move-outline'} size={20} color={tool === 'select' ? DECK_ACCENT : DECK_MUTED} />
+          </Pressable>
+        </View>
+        <View style={styles.group}>
+          <Pressable onPress={onRuler} accessibilityRole="button" accessibilityLabel={labels.ruler} aria-pressed={rulerOn} style={styles.touch}>
+            <InstrumentGlyph kind="ruler" color={rulerOn ? DECK_ACCENT : DECK_MUTED} />
+          </Pressable>
+          <Pressable onPress={onProtractor} accessibilityRole="button" accessibilityLabel={labels.protractor} aria-pressed={protractorOn} style={styles.touch}>
+            <InstrumentGlyph kind="protractor" color={protractorOn ? DECK_ACCENT : DECK_MUTED} />
           </Pressable>
         </View>
         {tool === 'shape' ? (

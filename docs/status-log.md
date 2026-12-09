@@ -10,6 +10,14 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Whiteboard: ruler, protractor and compass (2026-12-09)
+
+**What changed.** Two overlays and one shape. (1) **Ruler** and **protractor** buttons in the bar lay an instrument on the page. Drag one by the dot in its middle; turn and resize it by the dot at its end (it pulls onto 15° steps near level and plumb). A pen stroke, or a line/arrow, that *starts* within 18 px of the ruler's drawing edge becomes a straight line held along it, clamped to the edge's ends; anything started elsewhere draws freely, so the ruler's body never blocks the pen. The protractor shows a 180° scale (marks every 5°, numbers every 30°, in the app's digits). (2) **Compass**, a fifth shape kind (`SHAPE_KINDS` last, appended): press the centre, drag out the radius, get a full circle kept on the page (`compassRoom`). Instruments are tools, not ink: never saved, exported or shared (a test reads `boardFile`/`boardExportHtml`/`boardImage` to keep it so). Geometry is `services/boardInstruments.ts` (pure); drawing is `InstrumentArt` (bodies under the strokes so ink beside the ruler keeps its colour, grips on top). Also: `user-select: none` on the pen canvas (web), which stopped a band drag from highlighting the top bar's text. «ما الجديد» entry `whiteboard-instruments`.
+
+**Verified.** Mobile suite (10,747) and `pnpm run typecheck`; `boardInstruments.test.ts` (edge, projection and clamp, near-edge, protractor points, grips, move/turn/stretch limits, compass radius and page clamp, wiring). Chromium on the real build: a sloped drag started at the ruler's edge came out dead level; a stroke away from it stayed free; the end grip turned the ruler; protractor and compass drew. **Last round's open checks, now done:** the new select-bar rows in **Arabic** (RTL order, glyphs not mirrored) on desktop and on a 390-px phone at full 44-pt size; **dark mode** — the board draws in its own fixed paper palette (`deckTheme`) and does not follow the OS scheme, so there is nothing to check or fix there.
+
+**Not verified.** Real-phone touch for any of it (grips have a 22 px reach; a finger may want more); the hold-to-snap timing from the last PR is still a mouse-only check. The protractor only reads, it does not snap a line to an angle. The Arabic zero is a small dot at 13 px, so «٠» and «١٨٠» are easy to miss. An instrument stays where it is when you change page and is not part of undo or redo (moving it cannot be undone; hide it with its button).
+
 ## Teacher navigation: Create · Classes · Library · Account — 2026-12-09
 
 **What:** a teacher's bottom bar (phone) and sidebar (desktop) now show four destinations instead of five (spec
@@ -88,6 +96,7 @@ Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 - The pictures use stubbed data and a built web bundle, not a device, and not the English UI.
 - No native module was added, so no `app.json` `version` bump; this ships through the web deploy and the `preview` OTA, and
   the `production` OTA stays manual.
+
 ## More chart drawings for the data lessons: slice 4b of question figures (2026-12-08)
 
 **What:** a worksheet or quiz question about a **tally chart** (Grade 2), a **line graph** or a **double bar graph** (Grade 5), a **pie chart** (Grade 6), a **box plot** (Grade 8) or a **histogram** (Grade 9) now carries a **drawing built from the question's own data**, and (in the offline bank) the answer key is computed from that drawing's numbers; on the live path the key is the model's, checked against the drawing by `figureAnswerAgrees`. The stem no longer types the numbers out. This is slice 4's `chart` kind with six more modes; nothing about the other kinds, the consumers or the flag changed.
