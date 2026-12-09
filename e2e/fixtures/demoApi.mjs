@@ -325,7 +325,7 @@ export async function installDemoApi(ctx, { rich = false, overrides } = {}) {
   });
 }
 
-export async function launchChromium(chromium) {
-  try { return await chromium.launch(); }
-  catch { return await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' }); }
+export async function launchChromium(chromium, options = {}) {
+  try { return await chromium.launch(options); }
+  catch { return await chromium.launch({ ...options, executablePath: '/opt/pw-browsers/chromium' }); }
 }
