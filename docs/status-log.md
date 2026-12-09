@@ -27,8 +27,9 @@ Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 - `tabVisibility.ts` / `tabRoute.ts` carry the new matrix and `'my-classes'`; the bar, the sidebar and ⌘K all read it.
   Create draws the `tools` drawing and Classes the `classes` drawing (no new drawing); `today` went to `HELD` in
   `glyphs.test.ts`.
-- **Tour:** a teacher's tour gains `create-tools` and `classes` steps and is six steps long; both names are registered
-  where the screens own them and read by `tourTargets.test.ts`. `e2e/tests/tour.spec.ts` follows.
+- **Tour:** the `tools` step now rings `create-tools` (the grid on Create), and a new `classes` step rings the Classes tab:
+  six steps while `IQRA_CHAT_ENABLED` is false. Both names are registered where the screens own them and read by
+  `tourTargets.test.ts`. `e2e/tests/tour.spec.ts` follows.
 - **Copy:** `tabCreate` / `tabClasses`, tour and «ما الجديد» strings added; strings that say *tab* («تبويب «اليوم»»,
   «تبويب «الأدوات»», "the Today tab", "the Tools tab") reworded; help breadcrumbs gain their true first hop
   (`['tabCreate', 'tabTools', …]`, «أنشئ ← الأدوات ← …»); the calendar's back chip stays «اليوم».
@@ -44,7 +45,36 @@ Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 4. **Compact phone tiles.** `ToolsGrid` takes `compact` (no description line, 48 px icon box), used by Create on a phone,
    to keep the screen from getting long; decided in the plan instead of at screenshot time.
 
-**Verified:** TBD — filled in by the verification task before this PR leaves draft.
+**Verified** (2026-12-09, from this branch's code, no code change after the checks):
+- `pnpm run typecheck` (root) exit 0. `cd artifacts/mobile && pnpm test` exit 0: tests 10180, suites 1665, pass 10170,
+  fail 0, cancelled 0, skipped 10. `artifacts/api-server` untouched, so its suite was not run.
+- `EXPO_PUBLIC_API_BASE_URL=http://localhost:8099/api EXPO_PUBLIC_DEMO_MODE=true pnpm run build:web` exit 0, then
+  `node scripts/check-web-bundle-size.mjs`: `ok`, entry 14.66 MiB (limit 23).
+- Browser smoke (`e2e/`, Playwright, the machine's Chrome) against a throwaway Postgres 16 started in the container
+  (`initdb` into a fresh directory, an empty database, `migrate -- --from-env` 35 migrations, `seed:assessment`, API built with
+  `pnpm --filter @workspace/api-server run build`, web built as above), `E2E_DATABASE_URL=… pnpm test`: **3 passed (42 s)**:
+  `share-link.spec.ts`, `teacher-to-student.spec.ts` (teacher publishes an exam, a student with no account hands it in) and
+  `tour.spec.ts` (waits for "Step 6 of 6", then Done, no replay on reload, Profile → Replay). None needed a locator fix.
+- Pictures (`e2e/serve.mjs` + `screens.mjs`, fake teacher with `/api` stubbed, Arabic, light and dark, 360 and 390 phone and
+  1366 desktop; the harness gained the `create`, `my-classes` and `library-tab` routes and a `PHONE360=1` viewport in this PR).
+  Opened: light phone and phone-360 Create, light phone Classes, dark phone-360 Classes and Account, light phone-360
+  Library, light desktop Create, Classes and Account, dark desktop Library, the Create tab scrolled to the grid and to the
+  end (light phone), and the ⌘K palette (the rest of the set was shot, not opened). Findings:
+  1. The phone bar shows four items (أنشئ · شُعَبي · المكتبة · حسابي), none clipped, every label on one line, at 360 and 390.
+  2. Create on a phone: lesson band, readiness board, then «الأدوات» as two-per-row compact tiles with no description line,
+     then the class chips; the last row clears the bar. It is long (about three and a half screens at 390 wide) and the
+     first five tiles (slides, plan, worksheet, quiz, activity) are the five rows of the board again. Left as built; the
+     named fallback (a «الأدوات» shortcut row near the top) stays a follow-up if it reads too long to the user.
+  3. Classes tab: no doubled status-bar gap under the lesson bar; «شعبة جديدة» sits 24 px above the bar (the measured gap is
+     the bar's height plus 24); the shortcut (labelled «التقييمات», not «الاختبارات») opens `/evaluations`; with a real API
+     in Playwright, opening a class and then the in-app back arrow, and the browser back, both return to `/my-classes`.
+  4. Desktop: the sidebar is Create, Classes, Library, Account, with the bell beside the wordmark; ⌘K's «التنقل» group lists the
+     same four (أنشئ، شُعَبي، المكتبة، حسابي).
+  5. A student's bar is unchanged (المدرسة · المكتبة · الرسائل · حسابي); a parent lands on `/notifications`.
+  Also checked: on desktop the Classes tab's button is 24 px above the window bottom, the same as the stack screen at
+  `/classes` (`useBottomTabBarHeight()` reports 0 there, so no fix); and the first-run tour, walked as a fresh teacher on
+  desktop and on a 390 phone: six steps, the `create-tools` step scrolls the grid into view and rings it, the `classes`
+  step rings the Classes tab on a phone.
 
 **Not verified / known limits:**
 - A device's **native bar with four items**, and a **real teacher's tour on a phone** (the tour is marked done when it
@@ -52,8 +82,10 @@ Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 - **~34 help entries (28 strings) still say «حسابي ← شُعَبي».** The profile row still opens the classes list, so they stay
   true; the path is only longer than it needs to be now that «شُعَبي» is a tab of its own.
 - **The command palette shows the same icon for Create and the hidden Tools entry** (both draw `tools`).
-- **Desktop-width Classes tab:** the list's bottom padding and the new-class button's offset may include a tab-bar height
-  (`useBottomTabBarHeight()`) that is not drawn on desktop. To be checked in the browser.
+- **The tour's card covers part of the ringed grid on desktop** (the `create-tools` step puts its card at the top, over the
+  first tile row's icons); on a phone the card sits over the lower tiles. The ring is right and the step reads, but it is
+  not the tidiest placement.
+- The pictures use stubbed data and a built web bundle, not a device, and not the English UI.
 - No native module was added, so no `app.json` `version` bump; this ships through the web deploy and the `preview` OTA, and
   the `production` OTA stays manual.
 
