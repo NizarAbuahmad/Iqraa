@@ -57,6 +57,8 @@ const TOP: Record<string, UsageArea> = {
   'play': 'play',
   'live': 'play',
   'classes': 'classes',
+  // The Classes tab (app/(tabs)/my-classes.tsx) is the same list as /classes, inside the bar.
+  'my-classes': 'classes',
   'evaluations': 'evaluations',
   'exam-review': 'evaluations',
   'take': 'evaluations',

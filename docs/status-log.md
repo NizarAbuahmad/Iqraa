@@ -10,6 +10,84 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Teacher navigation: Create · Classes · Library · Account — 2026-12-09
+
+**What:** a teacher's bottom bar (phone) and sidebar (desktop) now show four destinations instead of five (spec
+`docs/superpowers/specs/2026-12-08-teacher-navigation-design.md`, plan `docs/superpowers/plans/2026-12-08-teacher-navigation.md`).
+- **Create «أنشئ»** (`(tabs)/index.tsx`, still the landing route) is Today and Tools in one screen: the lesson band and
+  readiness board, then the full tools grid under a «الأدوات» heading. The grid is one component, `ToolsGrid`
+  (`components/tools/ToolsGrid.tsx`), shared with `/ai-tools`; what a card opens with is the pure `toolLaunchParams`
+  (`services/toolLaunch.ts`).
+- **Classes «شُعَبي»** is a new tab, `(tabs)/my-classes.tsx` (URL `/my-classes`; it cannot be `classes.tsx`, which would
+  collide with `app/classes/`). The list is `ClassesList` (`components/classes/ClassesList.tsx`), rendered by both the tab
+  and the old stack screen `app/classes/index.tsx` (`embedded` + `bottomInset` for the tab).
+- **Library «المكتبة»** and **Account «حسابي»** are unchanged. **Tools** (`/ai-tools`) and **Messages** (`/notifications`)
+  stay registered as hidden routes, so every existing `router.push` still lands; a teacher reaches messages from the bell.
+  Students and parents keep `school · curriculum · notifications · profile`.
+- `tabVisibility.ts` / `tabRoute.ts` carry the new matrix and `'my-classes'`; the bar, the sidebar and ⌘K all read it.
+  Create draws the `tools` drawing and Classes the `classes` drawing (no new drawing); `today` went to `HELD` in
+  `glyphs.test.ts`.
+- **Tour:** the `tools` step now rings `create-tools` (the grid on Create), and a new `classes` step rings the Classes tab:
+  six steps while `IQRA_CHAT_ENABLED` is false. Both names are registered where the screens own them and read by
+  `tourTargets.test.ts`. `e2e/tests/tour.spec.ts` follows.
+- **Copy:** `tabCreate` / `tabClasses`, tour and «ما الجديد» strings added; strings that say *tab* («تبويب «اليوم»»,
+  «تبويب «الأدوات»», "the Today tab", "the Tools tab") reworded; help breadcrumbs gain their true first hop
+  (`['tabCreate', 'tabTools', …]`, «أنشئ ← الأدوات ← …»); the calendar's back chip stays «اليوم».
+- «ما الجديد» entry `four-tab-bar` (teacher only, opens `/my-classes`), dated 2026-12-09. If the merge slips past that day
+  the date must move, or it stays hidden until it comes.
+
+**Deviations from the spec** (decided in the plan, `docs/superpowers/plans/2026-12-08-teacher-navigation.md`):
+1. **Help breadcrumbs keep «الأدوات».** The spec had ~40 `appHelp` entries switch from `tabTools` to `tabCreate`. Create keeps a
+   «الأدوات» heading over its grid, so the strings that say «من «الأدوات» ← …» stay true; only the strings that say *tab* were reworded.
+2. **Tour order.** On a phone the tools grid sits above the ask card, so the `tools` step comes before `ask`.
+3. **The «أدوات سريعة» row is replaced, not kept.** Both layouts drop the four-card quick row; the full grid replaces it.
+   `quickTools` is still returned by `useTodayLesson` (no other consumer; removing it was out of scope).
+4. **Compact phone tiles.** `ToolsGrid` takes `compact` (no description line, 48 px icon box), used by Create on a phone,
+   to keep the screen from getting long; decided in the plan instead of at screenshot time.
+
+**Verified** (2026-12-09, from this branch's code, no code change after the checks):
+- `pnpm run typecheck` (root) exit 0. `cd artifacts/mobile && pnpm test` exit 0: tests 10180, suites 1665, pass 10170,
+  fail 0, cancelled 0, skipped 10. `artifacts/api-server` untouched, so its suite was not run.
+- `EXPO_PUBLIC_API_BASE_URL=http://localhost:8099/api EXPO_PUBLIC_DEMO_MODE=true pnpm run build:web` exit 0, then
+  `node scripts/check-web-bundle-size.mjs`: `ok`, entry 14.66 MiB (limit 23).
+- Browser smoke (`e2e/`, Playwright, the machine's Chrome) against a throwaway Postgres 16 started in the container
+  (`initdb` into a fresh directory, an empty database, `migrate -- --from-env` 35 migrations, `seed:assessment`, API built with
+  `pnpm --filter @workspace/api-server run build`, web built as above), `E2E_DATABASE_URL=… pnpm test`: **3 passed (42 s)**:
+  `share-link.spec.ts`, `teacher-to-student.spec.ts` (teacher publishes an exam, a student with no account hands it in) and
+  `tour.spec.ts` (waits for "Step 6 of 6", then Done, no replay on reload, Profile → Replay). None needed a locator fix.
+- Pictures (`e2e/serve.mjs` + `screens.mjs`, fake teacher with `/api` stubbed, Arabic, light and dark, 360 and 390 phone and
+  1366 desktop; the harness gained the `create`, `my-classes` and `library-tab` routes and a `PHONE360=1` viewport in this PR).
+  Opened: light phone and phone-360 Create, light phone Classes, dark phone-360 Classes and Account, light phone-360
+  Library, light desktop Create, Classes and Account, dark desktop Library, the Create tab scrolled to the grid and to the
+  end (light phone), and the ⌘K palette (the rest of the set was shot, not opened). Findings:
+  1. The phone bar shows four items (أنشئ · شُعَبي · المكتبة · حسابي), none clipped, every label on one line, at 360 and 390.
+  2. Create on a phone: lesson band, readiness board, then «الأدوات» as two-per-row compact tiles with no description line,
+     then the class chips; the last row clears the bar. It is long (about three and a half screens at 390 wide) and the
+     first five tiles (slides, plan, worksheet, quiz, activity) are the five rows of the board again. Left as built; the
+     named fallback (a «الأدوات» shortcut row near the top) stays a follow-up if it reads too long to the user.
+  3. Classes tab: no doubled status-bar gap under the lesson bar; «شعبة جديدة» sits 24 px above the bar (the measured gap is
+     the bar's height plus 24); the shortcut (labelled «التقييمات», not «الاختبارات») opens `/evaluations`; with a real API
+     in Playwright, opening a class and then the in-app back arrow, and the browser back, both return to `/my-classes`.
+  4. Desktop: the sidebar is Create, Classes, Library, Account, with the bell beside the wordmark; ⌘K's «التنقل» group lists the
+     same four (أنشئ، شُعَبي، المكتبة، حسابي).
+  5. A student's bar is unchanged (المدرسة · المكتبة · الرسائل · حسابي); a parent lands on `/notifications`.
+  Also checked: on desktop the Classes tab's button is 24 px above the window bottom, the same as the stack screen at
+  `/classes` (`useBottomTabBarHeight()` reports 0 there, so no fix); and the first-run tour, walked as a fresh teacher on
+  desktop and on a 390 phone: six steps, the `create-tools` step scrolls the grid into view and rings it, the `classes`
+  step rings the Classes tab on a phone.
+
+**Not verified / known limits:**
+- A device's **native bar with four items**, and a **real teacher's tour on a phone** (the tour is marked done when it
+  starts, so a bug there costs that teacher their one automatic tour). Both need a `preview` device or a phone run.
+- **~34 help entries (28 strings) still say «حسابي ← شُعَبي».** The profile row still opens the classes list, so they stay
+  true; the path is only longer than it needs to be now that «شُعَبي» is a tab of its own.
+- **Analytics: `tool_opened` `source`.** The main door is now `'create'` (it was `'today'`), and `'tools_tab'` drops to near zero (the Tools route is hidden, reached only by a deep link or a class's «أنشئ مادة جديدة»), so a PostHog insight filtered on those values goes flat at the merge.
+- **The tour's card covers part of the ringed grid on desktop** (the `create-tools` step puts its card at the top, over the
+  first tile row's icons); on a phone the card sits over the lower tiles. The ring is right and the step reads, but it is
+  not the tidiest placement.
+- The pictures use stubbed data and a built web bundle, not a device, and not the English UI.
+- No native module was added, so no `app.json` `version` bump; this ships through the web deploy and the `preview` OTA, and
+  the `production` OTA stays manual.
 ## More chart drawings for the data lessons: slice 4b of question figures (2026-12-08)
 
 **What:** a worksheet or quiz question about a **tally chart** (Grade 2), a **line graph** or a **double bar graph** (Grade 5), a **pie chart** (Grade 6), a **box plot** (Grade 8) or a **histogram** (Grade 9) now carries a **drawing built from the question's own data**, and (in the offline bank) the answer key is computed from that drawing's numbers; on the live path the key is the model's, checked against the drawing by `figureAnswerAgrees`. The stem no longer types the numbers out. This is slice 4's `chart` kind with six more modes; nothing about the other kinds, the consumers or the flag changed.
@@ -713,7 +791,6 @@ with the chunk allowed none does. Mobile `i18n` and `appHelp` suites pass.
 is `false` since 2026-11-22), so no user can see this today. A non-app-help
 question the rules would have routed to app help gets no notice (the cheap
 check has no way to know), and the notice is not offered a retry button.
-
 ## Iqrra design handoff, steps 1+2: Plex typeface, body 16/18, pill `Button`, hairline cards — 2026-12-08
 
 **What:** the first change of the handoff a user can see (spec `docs/superpowers/specs/2026-12-08-iqrra-font-and-shape-design.md`).

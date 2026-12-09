@@ -81,6 +81,7 @@ describe('usage areas', () => {
   it('ignores a query, a fragment and a trailing slash', () => {
     assert.equal(areaForPath('/ai-tools/quiz?lessonId=abc#x'), 'gen-quiz');
     assert.equal(areaForPath('/classes/'), 'classes');
+    assert.equal(areaForPath('/my-classes'), 'classes');
   });
 
   it('never beats on the parent consent page', () => {

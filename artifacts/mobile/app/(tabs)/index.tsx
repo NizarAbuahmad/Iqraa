@@ -15,7 +15,7 @@
  * the sidebar), and still where the conversation happens; it is no longer the
  * thing you are made to look at before you can see the state of your own lesson.
  */
-import React, { useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -28,7 +28,6 @@ import {
 } from 'react-native';
 import { Redirect, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { ConceptIcon } from '@/components/ui/Glyph';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
 import { useViewportWidth } from '@/hooks/useViewportWidth';
@@ -43,7 +42,6 @@ import { Celebrate } from '@/components/ui/Celebrate';
 import { Band } from '@/components/ui/Band';
 import { useSurface } from '@/components/ui/Surface';
 import { PressableScale } from '@/components/ui/PressableScale';
-import { trackEvent } from '@/services/analytics';
 import { BRAND_BAND, subjectChipColor, subjectTheme } from '@/services/subjectTheme';
 import { periodClassLabel } from '@/services/classSubjects';
 import { className, classNameFor } from '@/services/materialClass';
@@ -51,9 +49,9 @@ import { todayLabel } from '@/services/dateLabels';
 import { palette } from '@/constants/colors';
 import { PhoneToday } from '@/components/today/PhoneToday';
 import { SchoolWaitingCard } from '@/components/today/SchoolWaitingCard';
-import { TourTarget } from '@/components/tour/TourTarget';
+import { TourTarget, measureInWindow } from '@/components/tour/TourTarget';
+import { ToolsGrid } from '@/components/tools/ToolsGrid';
 import { SPACE, TYPE } from '@/constants/theme';
-import { readableOn } from '@/services/readableColor';
 import { IQRA_CHAT_ENABLED } from '@/services/features';
 
 const START_CLASS_COLOR = palette.live;
@@ -94,7 +92,7 @@ function LessonWorkspace() {
   const today = useTodayLesson('workspace');
   const {
     topic, periodLine, next, setup, nudgeDismissed, classes, board, summary, toggleSkip,
-    gradeLabel, subjectLabel, toolParams, quickTools, startingClass, startClassError, startClassNote, openLessonPicker,
+    gradeLabel, subjectLabel, toolParams, startingClass, startClassError, startClassNote, openLessonPicker,
   } = today;
 
   const [ask, setAsk] = useState('');
@@ -102,6 +100,25 @@ function LessonWorkspace() {
     today.ask(ask);
     setAsk('');
   };
+
+  // The first-run tour rings the tools grid, which sits under the readiness board
+  // and can be below the fold in a normal-height window. Before it measures the
+  // grid, it scrolls it into view — the same pattern as PhoneToday. The band is
+  // outside this scroll view, so no inset is subtracted. The zero-height anchor
+  // and the target scroll together, so measuring both gives the target's place
+  // in the content whatever the current scroll offset is.
+  // Every target inside this column reveals, so Back from the grid to the prep board
+  // scrolls up again instead of ringing a board clipped above the top. The band's
+  // `today-lesson` is outside the scroll view and needs none.
+  const scrollRef = useRef<ScrollView>(null);
+  const contentTopRef = useRef<View>(null);
+  const revealInScroll = useCallback(async (node: View | null) => {
+    const [anchor, target] = await Promise.all([measureInWindow(contentTopRef.current), measureInWindow(node)]);
+    if (!anchor || !target) return;
+    scrollRef.current?.scrollTo({ y: Math.max(0, target.y - anchor.y - SPACE.lg), animated: false });
+    // Let the scroll commit before the tour measures.
+    await new Promise<void>(resolve => setTimeout(resolve, 60));
+  }, []);
 
   const rowDir = isRTL ? 'row-reverse' as const : 'row' as const;
   const align = isRTL ? 'right' as const : 'left' as const;
@@ -198,7 +215,9 @@ function LessonWorkspace() {
 
       <View style={[s.body, { flexDirection: rowDir }]}>
         {/* ─── Main column ───────────────────────────────────────── */}
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={s.mainCol} showsVerticalScrollIndicator={false}>
+        <ScrollView ref={scrollRef} style={{ flex: 1 }} contentContainerStyle={s.mainCol} showsVerticalScrollIndicator={false}>
+          {/* Absolute, so the column's `gap` does not open a 16px space above the first card. */}
+          <View ref={contentTopRef} collapsable={false} style={{ position: 'absolute', top: 0, left: 0, width: 0, height: 0 }} />
           {/* «مدرستي»: what waits for a school's manager; nothing for anyone else. */}
           <SchoolWaitingCard />
           {/* Lesson + readiness */}
@@ -256,7 +275,7 @@ function LessonWorkspace() {
               </View>
             ) : null}
 
-            <TourTarget id="today-prep">
+            <TourTarget id="today-prep" reveal={revealInScroll}>
               <LessonPrepBoard
                 rows={board}
                 colors={colors}
@@ -284,28 +303,11 @@ function LessonWorkspace() {
             </TourTarget>
           </View>
 
-          {/* Quick tools */}
-          <Text style={[s.sectionTitle, { color: colors.foreground, textAlign: align }]}>{t('homeQuickTools')}</Text>
-          <View style={[{ flexDirection: rowDir, gap: 12 }]}>
-            {quickTools.map(tool => (
-              <PressableScale
-                key={tool.id}
-                onPress={() => {
-                  trackEvent('tool_opened', { toolId: tool.id, source: 'today' });
-                  router.push({ pathname: tool.route as never, params: toolParams as never });
-                }}
-                style={[s.tool, surface]}
-                accessibilityLabel={t(tool.titleKey as never)}
-              >
-                <View style={[s.toolIcon, { backgroundColor: tool.color + '1F' }]}>
-                  <ConceptIcon icon={tool.icon} glyph={tool.glyph} size={24} color={readableOn(tool.color, colors.card, 3)} />
-                </View>
-                <Text numberOfLines={1} style={[s.toolText, { color: colors.foreground }]}>
-                  {t(tool.titleKey as never)}
-                </Text>
-              </PressableScale>
-            ))}
-          </View>
+          {/* Tools: the whole catalog, on this lesson */}
+          <Text style={[s.sectionTitle, { color: colors.foreground, textAlign: align }]}>{t('tabTools')}</Text>
+          <TourTarget id="create-tools" reveal={revealInScroll}>
+            <ToolsGrid source="create" lessonParams={toolParams} />
+          </TourTarget>
 
           {/* Classes */}
           <Text style={[s.sectionTitle, { color: colors.foreground, textAlign: align }]}>{t('homeMyClasses')}</Text>
@@ -444,9 +446,6 @@ const s = StyleSheet.create({
   errorText: { fontSize: TYPE.caption, lineHeight: 21, fontFamily: 'Almarai_400Regular', flex: 1 },
 
   sectionTitle: { fontSize: TYPE.body, fontFamily: 'ReadexPro_600SemiBold', marginTop: 6 },
-  tool: { flex: 1, alignItems: 'center', gap: 10, paddingVertical: 18, paddingHorizontal: 10 },
-  toolIcon: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  toolText: { fontSize: TYPE.caption, fontFamily: 'ReadexPro_600SemiBold' },
   classChip: { alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 9 },
   classDot: { width: 8, height: 8, borderRadius: 4 },
   classChipText: { fontSize: TYPE.caption, fontFamily: 'ReadexPro_600SemiBold' },
