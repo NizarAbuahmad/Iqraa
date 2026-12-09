@@ -226,7 +226,7 @@ function ResourceRow({
   const bookName = isBook && item.bookTitle && item.bookTitle !== title ? item.bookTitle : null;
   const bookPage = isBook && page ? t('qrOnPage', page) : null;
 
-  const printSheet = () => printPremadeSheet(item.nativeId, title, isAr);
+  const printSheet = () => printPremadeSheet(item.nativeId, title);
 
   const { user } = useAuth();
   // A teacher opens the sheet first — the viewer shows it and prints, shares
