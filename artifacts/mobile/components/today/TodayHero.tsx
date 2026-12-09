@@ -23,7 +23,7 @@ import { PressableScale } from '@/components/ui/PressableScale';
 import { JordanFlag } from '@/components/ui/JordanFlag';
 import { AiSourceBadge } from '@/components/ui/AiSourceBadge';
 import { NotificationBell } from '@/components/ui/NotificationBell';
-import { TourTarget } from '@/components/tour/TourTarget';
+import { TourTarget, type RevealFn } from '@/components/tour/TourTarget';
 import { todayLabel } from '@/services/dateLabels';
 import { greetingKey } from '@/services/greeting';
 import { HERO, HERO_NUMERAL_SIZE, heroNumeral, heroPill, heroTitleLine, heroTitleSize } from '@/services/todayHero';
@@ -36,6 +36,7 @@ export function TodayHero({
   topInset,
   wide = false,
   showBell = false,
+  reveal,
 }: {
   today: TodayLesson;
   /** The status-bar inset the hero pays itself (0 on desktop). */
@@ -44,6 +45,8 @@ export function TodayHero({
   wide?: boolean;
   /** The notification bell, in the corner (the phone's Create has no bar above it). */
   showBell?: boolean;
+  /** Phone only: scroll the lesson into view when the tour rings it (the desktop hero is outside the scroll column). */
+  reveal?: RevealFn;
 }) {
   const { t, lang, isRTL } = useLanguage();
   const { user } = useAuth();
@@ -80,7 +83,7 @@ export function TodayHero({
       </View>
 
       {/* The first-run tour rings the lesson and the two buttons that act on it. */}
-      <TourTarget id="today-lesson" style={styles.lesson}>
+      <TourTarget id="today-lesson" reveal={reveal} style={styles.lesson}>
         {pill ? (
           <View
             style={[

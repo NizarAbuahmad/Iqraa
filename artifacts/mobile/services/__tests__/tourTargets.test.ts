@@ -99,6 +99,10 @@ describe('tour targets', () => {
     // silently dropped from the tour.
     const phone = readFileSync(join(root, 'components/today/PhoneToday.tsx'), 'utf8');
     assert.match(phone, /<TourTarget id="create-tools" reveal=\{revealInScroll\}/);
+    // The lesson target now lives in TodayHero; the phone must hand it the scroll reveal, or a lesson
+    // scrolled off the top is silently dropped from the tour.
+    assert.match(phone, /<TodayHero\b[^>]*\breveal=\{revealInScroll\}/, 'the phone hero lost its reveal');
+    assert.match(readFileSync(join(root, 'components/today/TodayHero.tsx'), 'utf8'), /<TourTarget id="today-lesson" reveal=\{reveal\}/);
     const desktop = readFileSync(join(root, 'app/(tabs)/index.tsx'), 'utf8');
     assert.match(desktop, /<TourTarget id="create-tools" reveal=\{revealInScroll\}/, 'the desktop Create grid lost its reveal');
     // Every target inside the scrolling column reveals, or Back to it rings a clipped element.
