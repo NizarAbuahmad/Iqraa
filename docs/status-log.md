@@ -43,8 +43,8 @@ The website's own pages are Site_Iqra work and are **not** in this PR. Tasks 1-9
 - `e2e/academy/check-try.mjs` in a browser against the demo build: a signed-in teacher opening `/register?next=/ai-tools/quiz` ends on
   the quiz, `next=https://evil.example` ends on Today, the stored destination is cleared after use, and reopening the app stays on Today.
 - The recorded frames and videos were actually watched, not only gated by size: the implementer read the pilot videos' frames at 25, 50
-  and 75 % and one per scene, plus the posters and step images; after the poster and gutter fixes the three re-assembled videos' frames
-  and posters were read again (caption band visible with the gutter below it, no ring in any poster). The controller read the
+  and 75 % and one per scene, plus the posters and step images; after the poster and gutter fixes the three re-assembled posters and a
+  2 s frame each of the quiz and mistakes videos were read again (caption band visible with the gutter below it, no ring in any poster). The controller read the
   screenshots of the website pages.
 - **The website pages** (Site_Iqra draft branch `claude/academy-pages`; its draft PR is opened by the controller) were checked in a
   browser, Chromium at 390 and 1366 px wide: the video loads, the walkthrough steps through, the try-links point at the app, reduced
