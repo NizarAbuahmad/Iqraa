@@ -43,6 +43,22 @@ read from or stored into the shared pool.
 - «ما الجديد» entry `remedial-worksheet`, dated 2026-12-09 (re-date it if the merge is another day), roles `teacher`,
   route `/evaluations`.
 
+**Fixes from the final review (made after the Verified run below; what was re-run is under "Verified after the fixes").**
+- The facts now belong to the lesson they arrived with (`remedialApplies` in `services/remedialFacts.ts`): the banner, the
+  request and the saved form carry them only while the picked lesson id equals the `lessonId` route param and the scope
+  is a single lesson. Picking another lesson, or widening to a unit or semester, drops them, so the request is the plain
+  worksheet request (no `remedial`, `contextSource` as for any paper) and a wide scope can never send `'curriculum'`
+  together with facts. A saved remedial paper now also stores its `lessonId` in the form state, or reopening it would
+  drop the facts.
+- `routes/__tests__/worksheetRemedialRoute.test.ts` pins the route half of lock 2 (source scan: re-parse, force
+  `"teacher"`, delete when empty, all before `withGrounding`).
+- `lib/remedial.ts` also flattens bidi controls (U+202A-202E, U+2066-2069) and C1 controls (U+0080-U+009F) to a space, and
+  maps a plain `"` (and « » and “ ”) in a stem or wrong choice to a typographic ” so a stem cannot close the clause's own
+  quote. This replaces the old behaviour that turned « » into a plain `"`.
+- Arabic clause wording: «أسئلة جديدة تُدرّب الطلبة على الفكرة», «الخطأ الأكثر شيوعًا».
+- The «ما الجديد» body says the button needs 8 or more finished papers and a question most of the class missed; the banner
+  body, the offline note and that body say «الشعبة» where they said «الصف».
+
 **Verified.**
 - CI-equivalent suites, run 2026-12-09 on the branch head 1c605f7 in a clean worktree (a throwaway local Postgres, never a
   production URL):
@@ -56,6 +72,13 @@ read from or stored into the shared pool.
     before). `@workspace/db` `pnpm test`: 16 of 16, 0 skipped (CI's separate RLS step with `RLS_TEST_DATABASE_URL` was not run).
   - The other CI packages (`math-practice`, `exam-paper`, `lesson-style`, `student-report`, `figure`, `math-verify`,
     `arabic-spelling`, the math-verifier's Python tests) were not run: nothing in this change touches them.
+- **Verified after the fixes** (this worktree, after the fix commit; no database, so DB-backed suites did not run):
+  `pnpm run typecheck` clean; api-server `pnpm build` then focused `remedial`, `worksheetRemedialPrompt`,
+  `worksheetRemedialRoute` and `generationKey` tests 72/72, then the full api-server `pnpm test` 3361/3361 (0 skipped);
+  mobile focused (`remedialFacts`, `generatorRequests`, `lessonPrep`, `remedialOffline`, `whatsNew`, `generatorScreens`)
+  206/206, then the full mobile `pnpm test`: 10273 tests, 10263 pass, 0 fail, 10 skipped (the same 10 chemistry search
+  tests). The browser checks, the curriculum/db/other-package suites and the DB-backed api-server run below were NOT
+  re-run after the fixes.
 - Per task, before that: `remedial.test.ts` 8/8, `worksheetRemedialPrompt.test.ts` 7/7, `generationKey.test.ts` 48/48;
   mobile focused 106/106 (`remedialFacts`, `generatorRequests`, `lessonPrep`, `remedialOffline`, `whatsNew`, `i18n`,
   including AR/EN key parity for the new strings).
@@ -96,8 +119,14 @@ read from or stored into the shared pool.
   not toward a specific stem.
 - A model may paraphrase a missed stem too closely; the clause forbids copying, and nothing checks it.
 - The `remedial` route param is read at mount only: arriving on the screen again with a different one needs a fresh open.
-- There is no route-level automated test of the `/generate/worksheet` lock (`generateContent` cannot be stubbed there);
-  the key-level lock is tested in `generationKey.test.ts`.
+- The `/generate/worksheet` lock is pinned by a source scan only (`worksheetRemedialRoute.test.ts`: the block is written
+  and ordered), not by a request travelling the route (`generateContent` cannot be stubbed there); the key-level lock is
+  tested in `generationKey.test.ts`.
+- The fix for facts-follow-the-lesson (`remedialApplies`) is covered by a unit test of the rule and by typecheck; the
+  screen wiring (changing lesson or widening the scope clears the banner, reopening a saved remedial paper brings it back
+  through the stored `lessonId`) was not driven in a browser after the change.
+- If a teacher generates a remedial paper and then changes the lesson before pressing Save, the save records the plain
+  form state (the facts are already off), although the paper on screen was remedial.
 - The maths verifier is unchanged: a remedial maths worksheet is verified like any other worksheet.
 
 ## A generated quiz can be sent to a class as an exam — 2026-12-08

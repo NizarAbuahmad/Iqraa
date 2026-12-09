@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { remedialFactsFor, encodeRemedialParam, parseRemedialParam } from '../remedialFacts.ts';
+import { remedialFactsFor, encodeRemedialParam, parseRemedialParam, remedialApplies } from '../remedialFacts.ts';
 import type { ClassDistractors, QuestionTally } from '../evaluations.ts';
 
 const q = (over: Partial<QuestionTally> & { id: string }): QuestionTally => ({
@@ -79,5 +79,22 @@ describe('the route param', () => {
     const r = parseRemedialParam(many);
     assert.equal(r.length, 4);
     assert.ok(r.every(i => i.stem.length === 300));
+  });
+});
+
+describe('remedialApplies', () => {
+  it('applies on the lesson the facts arrived with, on a single-lesson scope', () => {
+    assert.equal(remedialApplies({ factsLessonId: 'L1', pickedLessonId: 'L1', wide: false }), true);
+  });
+  it('does not apply once another lesson is picked', () => {
+    assert.equal(remedialApplies({ factsLessonId: 'L1', pickedLessonId: 'L2', wide: false }), false);
+  });
+  it('does not apply on a wide scope, even for the same lesson', () => {
+    assert.equal(remedialApplies({ factsLessonId: 'L1', pickedLessonId: 'L1', wide: true }), false);
+  });
+  it('does not apply when either id is missing', () => {
+    assert.equal(remedialApplies({ factsLessonId: undefined, pickedLessonId: 'L1', wide: false }), false);
+    assert.equal(remedialApplies({ factsLessonId: 'L1', pickedLessonId: undefined, wide: false }), false);
+    assert.equal(remedialApplies({ factsLessonId: undefined, pickedLessonId: undefined, wide: false }), false);
   });
 });

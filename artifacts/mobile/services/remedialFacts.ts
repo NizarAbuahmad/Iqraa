@@ -67,3 +67,20 @@ export function parseRemedialParam(raw: string | string[] | undefined): Remedial
   }
   return out;
 }
+
+/**
+ * Whether the carried facts still describe the paper being made. They are about ONE lesson's quiz: once the
+ * teacher picks another lesson, or widens to a unit or a semester, the prompt's «an earlier quiz on this
+ * lesson» would be false, and a wide scope also resets `contextSource` to 'curriculum' (which would let the
+ * request into the shared pool). So they apply only while the picked lesson is the one they arrived with
+ * and the scope is a single lesson; otherwise the request is the plain worksheet request.
+ */
+export function remedialApplies(o: {
+  factsLessonId: string | undefined;
+  pickedLessonId: string | undefined;
+  wide: boolean;
+}): boolean {
+  if (o.wide) return false;
+  if (!o.factsLessonId || !o.pickedLessonId) return false;
+  return o.factsLessonId === o.pickedLessonId;
+}

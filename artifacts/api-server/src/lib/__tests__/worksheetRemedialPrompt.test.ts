@@ -32,7 +32,7 @@ describe("worksheet prompt with remedial", () => {
     const ar = worksheetPromptAr({ ...fx.body, remedial: items });
     const en = worksheetPromptEn({ ...fx.body, remedial: items });
     assert.match(ar, /أسئلة جديدة/);
-    assert.match(ar, /أكثر خطأ شائع: "6"/);
+    assert.match(ar, /الخطأ الأكثر شيوعًا: "6"/);
     assert.match(en, /Write new questions/);
     assert.match(en, /most common wrong answer: "6"/);
   });

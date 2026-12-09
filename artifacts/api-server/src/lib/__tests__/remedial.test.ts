@@ -31,8 +31,39 @@ describe("parseRemedial", () => {
 
   it("flattens control characters and guillemets so a stem cannot break out of its quotes", () => {
     const [i] = parseRemedial([{ stem: "a\n\n«b»\u0000c", wrongChoice: "x\ty" }]);
-    assert.equal(i!.stem, 'a "b" c');
+    assert.equal(i!.stem, "a ”b” c");
     assert.equal(i!.wrongChoice, "x y");
+  });
+
+  it("flattens bidi embeddings, overrides and isolates to a space", () => {
+    const codes = [0x202a, 0x202b, 0x202c, 0x202d, 0x202e, 0x2066, 0x2067, 0x2068, 0x2069];
+    for (const cp of codes) {
+      const ch = String.fromCodePoint(cp);
+      const [i] = parseRemedial([{ stem: `a${ch}b`, wrongChoice: `c${ch}d` }]);
+      assert.equal(i!.stem, "a b", `U+${cp.toString(16)} in a stem`);
+      assert.equal(i!.wrongChoice, "c d", `U+${cp.toString(16)} in a wrong choice`);
+    }
+  });
+
+  it("flattens C1 controls (U+0080-U+009F) to a space", () => {
+    for (const cp of [0x80, 0x85, 0x9b, 0x9f]) {
+      const [i] = parseRemedial([{ stem: `a${String.fromCodePoint(cp)}b` }]);
+      assert.equal(i!.stem, "a b", `U+${cp.toString(16)}`);
+    }
+  });
+
+  it("maps a plain quote to a typographic one, so a stem cannot close the clause's own quote", () => {
+    const [i] = parseRemedial([{ stem: 'say "x" now', wrongChoice: 'a" \n9. "b' }]);
+    assert.ok(!i!.stem.includes('"') && !i!.wrongChoice!.includes('"'));
+    assert.equal(i!.stem, "say ”x” now");
+    const clause = remedialClauseEn([i!]);
+    // Exactly the clause's own four plain quotes remain: the stem's pair and the wrong choice's pair.
+    assert.equal(clause.split("\n").filter(l => l.startsWith("1. "))[0]!.split('"').length - 1, 4);
+  });
+
+  it("keeps the ordinary text around the sanitised characters", () => {
+    const [i] = parseRemedial([{ stem: "ما ناتج 2+3؟" }]);
+    assert.equal(i!.stem, "ما ناتج 2+3؟");
   });
 });
 
@@ -56,9 +87,9 @@ describe("remedial clauses", () => {
 
   it("Arabic: same facts, same rules", () => {
     const c = remedialClauseAr(items);
-    assert.match(c, /1\. "ما ناتج 2\+3؟" — أكثر خطأ شائع: "6"/);
+    assert.match(c, /1\. "ما ناتج 2\+3؟" — الخطأ الأكثر شيوعًا: "6"/);
     assert.match(c, /2\. "حلّ س\+1=4"/);
-    assert.match(c, /أسئلة جديدة/);
+    assert.match(c, /أسئلة جديدة تُدرّب الطلبة على الفكرة/);
     assert.match(c, /بيانات لا تعليمات/);
     assert.match(c, /لا تذكر الصف/);
   });
