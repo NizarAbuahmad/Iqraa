@@ -28,6 +28,7 @@
  * An idea for something «إقرأ» already does is still sent, and the thank-you
  * then says how to do it now (services/existingFeature.ts — strict on purpose).
  */
+import { TYPE } from '@/constants/theme';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -261,7 +262,7 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: 20, paddingBottom: 14, borderBottomWidth: StyleSheet.hairlineWidth },
   headerRow: { alignItems: 'center', gap: 12 },
   title: { fontFamily: 'ReadexPro_700Bold', fontSize: 20 },
-  subtitle: { fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 23, marginTop: 6 },
+  subtitle: { fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 23, marginTop: 6 },
   body: { padding: 16 },
   // Matches the FAQ / chat column so the page does not sprawl on a desktop browser.
   column: { width: '100%', maxWidth: 760, alignSelf: 'center', gap: 10 },
@@ -270,25 +271,25 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    fontSize: 15,
+    fontSize: TYPE.body,
     lineHeight: 24,
     minHeight: 140,
     textAlignVertical: 'top',
     fontFamily: 'Almarai_400Regular',
   },
-  failed: { fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 21 },
+  failed: { fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24 },
   emailHint: { fontFamily: 'Almarai_400Regular', fontSize: 14, lineHeight: 21, marginBottom: -4 },
   alreadyBox: { borderWidth: 1, padding: 12, gap: 6, alignSelf: 'stretch' },
-  alreadyTitle: { fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 },
-  alreadyBody: { fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24 },
-  emailInput: { borderWidth: 1, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15, fontFamily: 'Almarai_400Regular' },
+  alreadyTitle: { fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body },
+  alreadyBody: { fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24 },
+  emailInput: { borderWidth: 1, paddingHorizontal: 12, paddingVertical: 10, fontSize: TYPE.body, fontFamily: 'Almarai_400Regular' },
   // Off-screen rather than display:none — some bots skip fields that are not rendered.
   honeypot: { position: 'absolute', left: -10000, top: 0, width: 1, height: 1, opacity: 0 },
   sendBtn: { paddingHorizontal: 20, paddingVertical: 11, minWidth: 120, alignItems: 'center' },
   sendText: { color: '#fff', fontSize: 14, fontFamily: 'ReadexPro_600SemiBold' },
   thanksCard: { alignItems: 'center', paddingVertical: 28 },
   thanksTitle: { fontFamily: 'ReadexPro_700Bold', fontSize: 18, textAlign: 'center' },
-  thanksBody: { fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, textAlign: 'center' },
+  thanksBody: { fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: 'center' },
   secondaryBtn: { borderWidth: 1, paddingHorizontal: 16, paddingVertical: 9, marginTop: 4 },
   secondaryText: { fontFamily: 'ReadexPro_600SemiBold', fontSize: 14 },
 });

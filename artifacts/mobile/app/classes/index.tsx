@@ -5,6 +5,7 @@
  * to a named student. Nothing here is invented locally: without the API the
  * screen says so rather than showing a roster that the server has never seen.
  */
+import { TYPE } from '@/constants/theme';
 import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
@@ -101,7 +102,7 @@ function ChipRow({ label, options, selectedIds, onSelect, isRTL, lang, colors }:
                 paddingVertical: 7,
                 borderRadius: 18,
                 borderWidth: 1.5,
-                borderColor: active ? ACCENT : colors.border,
+                borderColor: active ? ACCENT : colors.controlBorder,
                 backgroundColor: active ? palette.selected : colors.card,
               }}
             >
@@ -453,7 +454,7 @@ function ClassesList() {
                   style={{
                     color: colors.destructive,
                     fontFamily: 'Almarai_400Regular',
-                    fontSize: 15,
+                    fontSize: TYPE.body,
                     lineHeight: 22,
                     flex: 1,
                     textAlign: align,
@@ -514,7 +515,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   heroTitle: { fontSize: 26, color: '#fff' },
-  heroSub: { fontSize: 15, color: 'rgba(255,255,255,0.70)', marginTop: 3, fontFamily: 'Almarai_400Regular' },
+  heroSub: { fontSize: TYPE.body, color: 'rgba(255,255,255,0.70)', marginTop: 3, fontFamily: 'Almarai_400Regular' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   card: {
     flexDirection: 'row',
@@ -525,7 +526,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   cardTitle: { fontSize: 16 },
-  cardMeta: { fontSize: 15, lineHeight: 24, marginTop: 4 },
+  cardMeta: { fontSize: TYPE.body, lineHeight: 24, marginTop: 4 },
   fab: {
     position: 'absolute',
     alignSelf: 'center',
@@ -545,7 +546,7 @@ const styles = StyleSheet.create({
   },
   modalCard: { width: '100%', maxWidth: 420, borderRadius: 16, padding: 20, gap: 14 },
   modalTitle: { fontSize: 18 },
-  input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15 },
+  input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, fontSize: TYPE.body },
   modalActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10 },
   modalError: { alignItems: 'flex-start', gap: 8 },
   modalBtn: { paddingHorizontal: 18, paddingVertical: 11, borderRadius: 10 },

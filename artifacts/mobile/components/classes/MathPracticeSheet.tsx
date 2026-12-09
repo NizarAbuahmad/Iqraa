@@ -82,7 +82,7 @@ export function MathPracticeSheet({
             onPress={() => setView(v)}
             accessibilityRole="button"
             aria-selected={on}
-            style={[styles.chip, { borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primary : colors.card }]}
+            style={[styles.chip, { borderColor: on ? colors.primary : colors.controlBorder, backgroundColor: on ? colors.primary : colors.card }]}
           >
             <Text style={{ color: on ? colors.primaryForeground : colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption }}>
               {t(v === 'lesson' ? 'mathPracticeByLesson' : 'mathPracticeByStudent')}
@@ -156,7 +156,7 @@ export function MathPracticeSheet({
                 <Text numberOfLines={2} style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, textAlign: align }}>
                   {lessonTitle(r.lessonId)}
                 </Text>
-                <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.micro, textAlign: align }}>
+                <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.dense, textAlign: align }}>
                   {digits(t('hwGameAttempts', r.attempts))}
                 </Text>
               </View>

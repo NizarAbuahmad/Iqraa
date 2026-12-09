@@ -145,6 +145,10 @@ export async function authMiddleware(
  * and `teacher` were the same thing. Now that student/parent accounts can
  * exist too, these routes must gate to this explicitly — see
  * `requireRole(...TEACHER_ROLES)` below.
+ *
+ * `school_admin` is assigned to nobody: the admin routes that accept it read the
+ * whole platform, not one school. A headmaster is a `teacher` with a
+ * `school_staff` row (docs/superpowers/specs/2026-12-04-school-manager-design.md).
  */
 export const TEACHER_ROLES = ["teacher", "school_admin", "system_admin"];
 

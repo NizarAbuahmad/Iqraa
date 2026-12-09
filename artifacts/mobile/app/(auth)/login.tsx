@@ -1,3 +1,4 @@
+import { TYPE } from '@/constants/theme';
 import React, { useEffect, useState } from 'react';
 import {
   Pressable,
@@ -375,7 +376,7 @@ const styles = StyleSheet.create({
   },
   formHeader: { gap: 6, marginBottom: 6 },
   cardTitle: { fontSize: 28 },
-  cardSubtitle: { fontSize: 15, lineHeight: 22 },
+  cardSubtitle: { fontSize: TYPE.body, lineHeight: 22 },
   errorBanner: {
     alignItems: 'center',
     gap: 8,
@@ -383,7 +384,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
   },
-  errorText: { flex: 1, fontSize: 15, lineHeight: 24 },
+  errorText: { flex: 1, fontSize: TYPE.body, lineHeight: 24 },
   dividerRow: { alignItems: 'center', gap: 10, marginVertical: 2 },
   dividerLine: { flex: 1, height: 1 },
   dividerText: { fontSize: 13, lineHeight: 21 },

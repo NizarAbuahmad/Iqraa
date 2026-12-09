@@ -4,6 +4,7 @@
  * Objectives → Warm-up → Activity → Guided Practice → Worksheet → Exit Ticket
  */
 
+import { TYPE } from '@/constants/theme';
 import React, { useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -533,7 +534,7 @@ export default function LessonFlowScreen() {
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: 'row', gap: 8 }}>
               {gradeNames.map((g, i) => teacherScope.gradeHidden[i] ? null : (
                 <Pressable key={i} onPress={() => setGradeIdx(i)}
-                  style={[styles.chip, { flexShrink: 0, backgroundColor: gradeIdx === i ? colors.primary : colors.muted, borderColor: gradeIdx === i ? colors.primary : colors.border }]}>
+                  style={[styles.chip, { flexShrink: 0, backgroundColor: gradeIdx === i ? colors.primary : colors.muted, borderColor: gradeIdx === i ? colors.primary : colors.controlBorder }]}>
                   <Text style={[styles.chipText, { color: gradeIdx === i ? colors.primaryForeground : colors.foreground, fontFamily: 'ReadexPro_500Medium' }]}>{g}</Text>
                 </Pressable>
               ))}
@@ -555,7 +556,7 @@ export default function LessonFlowScreen() {
                   return (
                     <Pressable key={i} aria-selected={active}
                       onPress={() => setSubjectIdx(i)}
-                      style={[styles.chip, { flexShrink: 0, backgroundColor: active ? colors.primary : colors.muted, borderColor: active ? colors.primary : colors.border }]}>
+                      style={[styles.chip, { flexShrink: 0, backgroundColor: active ? colors.primary : colors.muted, borderColor: active ? colors.primary : colors.controlBorder }]}>
                       <Text style={[styles.chipText, { color: active ? colors.primaryForeground : colors.foreground, fontFamily: 'ReadexPro_500Medium' }]}>{s}</Text>
                     </Pressable>
                   );
@@ -569,14 +570,14 @@ export default function LessonFlowScreen() {
             <View style={[{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: 8 }]}>
               {durationLabels.map((d, i) => (
                 <Pressable key={i} onPress={() => setDurationIdx(i)}
-                  style={[styles.chip, { flex: 1, justifyContent: 'center', backgroundColor: durationIdx === i ? palette.selected : colors.muted, borderColor: durationIdx === i ? ACCENT : colors.border }]}>
+                  style={[styles.chip, { flex: 1, justifyContent: 'center', backgroundColor: durationIdx === i ? palette.selected : colors.muted, borderColor: durationIdx === i ? ACCENT : colors.controlBorder }]}>
                   <Text style={[styles.chipText, { color: durationIdx === i ? ACCENT : colors.foreground, fontFamily: durationIdx === i ? 'ReadexPro_700Bold' : 'ReadexPro_500Medium', textAlign: 'center' }]}>{d}</Text>
                 </Pressable>
               ))}
             </View>
 
             {error ? (
-              <Text style={{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, marginTop: 12, textAlign: isRTL ? 'right' : 'left' }}>{error}</Text>
+              <Text style={{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, marginTop: 12, textAlign: isRTL ? 'right' : 'left' }}>{error}</Text>
             ) : null}
 
             <View style={{ marginTop: 24 }}>
@@ -643,7 +644,7 @@ export default function LessonFlowScreen() {
         {isBuilding && error && failedStep && (
           <View style={[styles.errorBanner, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
             <Ionicons name="alert-circle" size={16} color="#D92D20" style={{ marginTop: 1 }} />
-            <Text style={{ flex: 1, color: palette.destructive, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, textAlign: isRTL ? 'right' : 'left' }}>
+            <Text style={{ flex: 1, color: palette.destructive, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: isRTL ? 'right' : 'left' }}>
               {error}
             </Text>
             {retryable ? (
@@ -830,7 +831,7 @@ function StepContent({ stepKey, objectives, warmup, activity, guidedPractice, wo
           {(objectives ?? []).map((obj, i) => (
             <View key={i} style={[{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: 8, alignItems: 'flex-start' }]}>
               <View style={[styles.bullet, { backgroundColor: palette.foreground }]} />
-              <Text style={{ flex: 1, color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 23, textAlign: isRTL ? 'right' : 'left', writingDirection: isRTL ? 'rtl' : 'ltr' }}>{isolateForeignRuns(obj)}</Text>
+              <Text style={{ flex: 1, color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 23, textAlign: isRTL ? 'right' : 'left', writingDirection: isRTL ? 'rtl' : 'ltr' }}>{isolateForeignRuns(obj)}</Text>
             </View>
           ))}
         </View>
@@ -862,7 +863,7 @@ function StepContent({ stepKey, objectives, warmup, activity, guidedPractice, wo
       return (
         <View style={{ paddingHorizontal: 14, paddingBottom: 8 }}>
           <View style={[styles.guidedBox, { backgroundColor: flowStepColor('guided', palette.foreground) + '10', borderColor: flowStepColor('guided', palette.foreground) + '30' }]}>
-            <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, textAlign: isRTL ? 'right' : 'left' }}>
+            <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: isRTL ? 'right' : 'left' }}>
               {guidedPractice}
             </Text>
           </View>
@@ -879,7 +880,7 @@ function StepContent({ stepKey, objectives, warmup, activity, guidedPractice, wo
               <View style={[styles.qNum, { backgroundColor: flowStepColor('worksheet', palette.foreground) }]}>
                 <Text style={{ color: '#fff', fontFamily: 'ReadexPro_700Bold', fontSize: 10 }}>{i + 1}</Text>
               </View>
-              <Text style={{ flex: 1, color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 23, textAlign: isRTL ? 'right' : 'left', writingDirection: isRTL ? 'rtl' : 'ltr' }}>{isolateForeignRuns(q.text)}</Text>
+              <Text style={{ flex: 1, color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 23, textAlign: isRTL ? 'right' : 'left', writingDirection: isRTL ? 'rtl' : 'ltr' }}>{isolateForeignRuns(q.text)}</Text>
               <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 11, lineHeight: 18 }}>{q.points}pt</Text>
             </View>
           ))}
@@ -897,7 +898,7 @@ function StepContent({ stepKey, objectives, warmup, activity, guidedPractice, wo
               <View style={[styles.qNum, { backgroundColor: flowStepColor('exitTicket', palette.foreground) }]}>
                 <Text style={{ color: '#fff', fontFamily: 'ReadexPro_700Bold', fontSize: 10 }}>{i + 1}</Text>
               </View>
-              <Text style={{ flex: 1, color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 23, textAlign: isRTL ? 'right' : 'left', writingDirection: isRTL ? 'rtl' : 'ltr' }}>{isolateForeignRuns(q.text)}</Text>
+              <Text style={{ flex: 1, color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 23, textAlign: isRTL ? 'right' : 'left', writingDirection: isRTL ? 'rtl' : 'ltr' }}>{isolateForeignRuns(q.text)}</Text>
               <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 11, lineHeight: 18 }}>{q.points}pt</Text>
             </View>
           ))}
@@ -926,7 +927,7 @@ const styles = StyleSheet.create({
     padding: 4,
   },
   headerTitle: {
-    fontSize: 17,
+    fontSize: TYPE.bodyLg,
   },
   headerSub: {
     fontSize: 13, lineHeight: 20,

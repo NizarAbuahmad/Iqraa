@@ -112,14 +112,24 @@ import {
   assertLiveModeEnabled,
   assertUserQuotaAvailable,
   getGenerationModel,
+  getPricing,
   isAiLiveModeOn,
   recordUsage,
 } from "../lib/aiBudget.ts";
 import { extractJSON } from "../lib/generationShape.ts";
+import { DIAGNOSE_KIND, createDiagnoseSpendGate, isDiagnoseEnabled } from "../lib/diagnoseBudget.ts";
+import { DIAGNOSE_PROMPT_VERSION } from "../lib/diagnosePrompts.ts";
+import { estimateCostUsd } from "../lib/siteAskBudget.ts";
+import { tallyClass } from "../modules/assessment/distractors";
+import { loadDistractorSource } from "../modules/assessment/distractorData";
+import { createDiagnoseCache, diagnoseObjective } from "../modules/assessment/diagnose";
+import { diagnoseReply } from "../modules/assessment/diagnoseReply";
+import { safeDistractors } from "../modules/assessment/distractorSafe";
 import { groundingForObjectives } from "../lib/grounding.ts";
 import { claimGeneration, releaseBeforeResponding } from "../lib/generationClaim.ts";
 import { completeAi } from "../lib/aiComplete.ts";
 import { recommendationsFor } from "../modules/assessment/recommend";
+import { objectiveTitles } from "../lib/objectiveTitles.ts";
 import {
   buildScanPrompt,
   parseNameRead,
@@ -145,6 +155,7 @@ import {
   workedStepsSystemPrompt,
 } from "../modules/assessment/workedSteps.ts";
 import { correctAnswerText, instantFeedbackDecision, solutionsDecision } from "../modules/assessment/answerReview.ts";
+import { isReadinessPaper } from "../modules/assessment/readinessFilter.ts";
 import { announceResultsRelease } from "../lib/resultsReleaseNotify.ts";
 import { pushWithin } from "../lib/pushWithin.ts";
 import { applyInstantFeedback } from "../lib/instantFeedback.ts";
@@ -776,6 +787,13 @@ router.patch("/evaluations/:id", async (req: AuthenticatedRequest, res) => {
       res.status(400).json({ error: "classGroupId, examDate or examTime is required" });
       return;
     }
+    // A readiness check is the teacher's alone (readinessFilter.ts): a date
+    // would be announced to families and shown on colleagues' calendars.
+    // Clearing one is still allowed.
+    if (isReadinessPaper(evaluation) && (req.body?.examDate != null || req.body?.examTime != null)) {
+      res.status(409).json({ error: "A readiness check has no exam date.", code: "readiness_no_exam_date" });
+      return;
+    }
 
     // The planned sitting (examDate/examTime) is independent of the class: either
     // may arrive alone. A message string thrown here is a 400, not a 500.
@@ -879,6 +897,16 @@ router.post("/evaluations/:id/generate", aiLimiter, async (req: AuthenticatedReq
       assessmentTypes: gradeTypes.length > 0 ? gradeTypes : [...FIRST_GRADE_DEFAULT_TYPES] as QuestionType[],
     };
 
+    // A readiness check (`routes/readiness.ts`) is on earlier grades' concepts, which
+    // are not curriculum objectives: there is nothing to generate from, and saying
+    // "no longer exist in the curriculum" would be wrong.
+    if ((stored.generationParams as Record<string, unknown> | null)?.["readiness"]) {
+      res.status(409).json({
+        error: "A readiness check's questions are edited by the teacher, not generated",
+        code: "readiness_not_generated",
+      });
+      return;
+    }
     const { found: objectives, missing } = resolveObjectiveIds(evaluation.objectiveIds);
     if (objectives.length === 0) {
       res.status(400).json({
@@ -2124,6 +2152,13 @@ router.post("/evaluations/:id/results-release", async (req: AuthenticatedRequest
       res.status(decision.status).json({ error: decision.error, code: decision.code });
       return;
     }
+    if (isReadinessPaper(evaluation) && decision.released) {
+      res.status(409).json({
+        error: "A readiness check's results are for the teacher only.",
+        code: "readiness_results_private",
+      });
+      return;
+    }
     // A release is announced at the moment it turns on. Conditional on the
     // old value so two presses racing each other cannot both see "off" and
     // announce twice; an un-release, or a release that was already on, falls
@@ -2173,6 +2208,13 @@ router.post("/evaluations/:id/instant-feedback", async (req: AuthenticatedReques
     const decision = instantFeedbackDecision(req.body);
     if (!decision.ok) {
       res.status(decision.status).json({ error: decision.error, code: decision.code });
+      return;
+    }
+    if (isReadinessPaper(evaluation) && decision.enabled) {
+      res.status(409).json({
+        error: "A readiness check's results are for the teacher only.",
+        code: "readiness_results_private",
+      });
       return;
     }
     if (evaluation.archivedAt) {
@@ -2741,27 +2783,27 @@ router.get("/evaluations/:id/insights", async (req: AuthenticatedRequest, res) =
     // report a partial denominator as a class percentage.
     const insights = aggregateClass(finishedAttempts(marked));
 
-    const { found } = resolveObjectiveIds(insights.objectiveScores.map(o => o.objectiveId));
-    const byId = new Map(found.map(o => [o.id, o]));
-    const nextSteps = recommendationsFor(insights, id => {
-      const objective = byId.get(id);
-      if (!objective) return undefined;
-      return {
-        title: objective.description ?? "",
-        titleAr: objective.descriptionAr || objective.description || "",
-      };
-    });
+    // Curriculum objectives and a readiness check's `prior:` concepts alike.
+    const byId = objectiveTitles(insights.objectiveScores.map(o => o.objectiveId));
+    const nextSteps = recommendationsFor(insights, id => byId.get(id));
+
+    // The free half of answer diagnosis: counts only, no model. `aiAvailable`
+    // lets the screen offer the button only where pressing it can work.
+    // Guarded on its own: a failure here must not turn the insights into a 500.
+    const distractors = await safeDistractors(
+      evaluation.id,
+      loadDistractorSource,
+      () => isDiagnoseEnabled() && isAiLiveModeOn(),
+      (fields, msg) => logger.error(fields, msg),
+    );
 
     res.json({
       insights: {
         ...insights,
         objectiveScores: insights.objectiveScores.map(o => ({
           ...o,
-          title: byId.get(o.objectiveId)?.description ?? "",
-          titleAr:
-            byId.get(o.objectiveId)?.descriptionAr ||
-            byId.get(o.objectiveId)?.description ||
-            "",
+          title: byId.get(o.objectiveId)?.title ?? "",
+          titleAr: byId.get(o.objectiveId)?.titleAr ?? "",
         })),
       },
       // Computed per request, not stored: `recommendations` is keyed by
@@ -2773,10 +2815,101 @@ router.get("/evaluations/:id/insights", async (req: AuthenticatedRequest, res) =
         subjectId: evaluation.subjectId,
         bookId: evaluation.bookId,
       },
+      distractors,
     });
   } catch (err) {
     logger.error({ err }, "class insights failed");
     res.status(500).json({ error: "Failed to load class insights" });
+  }
+});
+
+const diagnoseCache = createDiagnoseCache();
+const diagnoseGate = createDiagnoseSpendGate();
+
+/**
+ * Why did the class choose that wrong answer, and how could it be reteached?
+ *
+ * One objective, on a teacher's tap. The counts come from code (the same tally
+ * the insights route returns) and are never taken from the model; the model
+ * only explains the pattern. With the flag off, live AI off, a daily cap
+ * reached, a small class or no pattern, nothing is sent to a model and the
+ * answer says why. The reply never carries mock text.
+ *
+ * Teacher-only like everything under /evaluations (router.use above), and
+ * owned-or-404.
+ */
+router.post("/evaluations/:id/diagnose", async (req: AuthenticatedRequest, res) => {
+  try {
+    const evaluation = await ownedEvaluation(req.params["id"] as string, req.user!.id);
+    if (!evaluation) {
+      res.status(404).json({ error: "Evaluation not found" });
+      return;
+    }
+    const objectiveId = trimmed(req.body?.objectiveId);
+    if (!objectiveId) {
+      res.status(400).json({ error: "objectiveId is required" });
+      return;
+    }
+    const lang = req.body?.lang === "en" ? "en" : "ar";
+
+    const source = await loadDistractorSource(evaluation.id);
+    if (!source.questions.some(q => q.objectiveId === objectiveId)) {
+      res.status(404).json({ error: "Objective not in this evaluation" });
+      return;
+    }
+    const tally = tallyClass(source.questions, source.answers, source.classPapers);
+    const found = resolveObjectiveIds([objectiveId]).found[0];
+
+    const result = await diagnoseObjective(
+      {
+        evaluationId: evaluation.id,
+        objectiveId,
+        lang,
+        objectiveTitle:
+          (lang === "en"
+            ? found?.description || found?.descriptionAr
+            : found?.descriptionAr || found?.description) || "",
+        gradeId: evaluation.gradeId,
+        subjectId: evaluation.subjectId,
+        tally,
+      },
+      {
+        enabled: isDiagnoseEnabled,
+        liveOn: isAiLiveModeOn,
+        capOpen: () => diagnoseGate.isOpen(),
+        cache: diagnoseCache,
+        complete: async messages => {
+          assertBudgetAvailable();
+          await assertUserQuotaAvailable(req.user!.id);
+          const startedAt = Date.now();
+          const completion = await completeAi({
+            model: getGenerationModel(),
+            maxTokens: 2500,
+            messages: [
+              { role: "system", content: messages.system },
+              { role: "user", content: messages.user },
+            ],
+          });
+          recordUsage(completion.usage, completion.model, {
+            kind: DIAGNOSE_KIND,
+            promptVersion: DIAGNOSE_PROMPT_VERSION,
+            userId: req.user!.id,
+            durationMs: Date.now() - startedAt,
+          });
+          diagnoseGate.add(estimateCostUsd(completion.usage, getPricing(completion.model)));
+          return { text: completion.text, model: completion.model };
+        },
+      },
+    );
+
+    // The result's `cause` is for the log only; `diagnoseReply` builds the
+    // body field by field and the result is never spread into it.
+    const reply = diagnoseReply(result);
+    if (reply.logCause !== undefined) logger.error({ err: reply.logCause }, "diagnose failed");
+    res.status(reply.httpStatus).json(reply.body);
+  } catch (err) {
+    logger.error({ err }, "diagnose failed");
+    res.status(500).json({ error: "Failed to diagnose" });
   }
 });
 

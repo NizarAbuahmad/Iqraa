@@ -7,6 +7,7 @@
  * begin with, so that check should never fire here in practice, but it's the
  * server's job to not trust that.
  */
+import { TYPE } from '@/constants/theme';
 import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
@@ -84,7 +85,7 @@ export default function NewGroupScreen() {
                   onPress={() => { setMode(m); setError(''); setDone(''); }}
                   accessibilityRole="tab"
                   aria-selected={on}
-                  style={[styles.modeChip, { backgroundColor: on ? colors.primary : colors.card, borderColor: on ? colors.primary : colors.border }]}
+                  style={[styles.modeChip, { backgroundColor: on ? colors.primary : colors.card, borderColor: on ? colors.primary : colors.controlBorder }]}
                 >
                   <Text style={{ fontSize: 13, fontFamily: 'ReadexPro_600SemiBold', color: on ? colors.primaryForeground : colors.mutedForeground }}>
                     {t(m === 'broadcast' ? 'messagingModeBroadcast' : 'messagingModeGroup')}
@@ -205,10 +206,10 @@ export default function NewGroupScreen() {
 
 const styles = StyleSheet.create({
   header: { paddingHorizontal: 16, paddingBottom: 12, alignItems: 'center', gap: 10, borderBottomWidth: 1 },
-  headerTitle: { fontSize: 17 },
+  headerTitle: { fontSize: TYPE.bodyLg },
   modeChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 16, borderWidth: 1 },
-  nameInput: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15 },
-  sectionLabel: { fontSize: 15, lineHeight: 24 },
+  nameInput: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontSize: TYPE.body },
+  sectionLabel: { fontSize: TYPE.body, lineHeight: 24 },
   memberRow: { alignItems: 'center', gap: 10, paddingVertical: 8, paddingHorizontal: 10, borderWidth: 1, borderRadius: 10 },
   addMembersBtn: { alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 12, borderWidth: 1, borderRadius: 10, borderStyle: 'dashed' },
   createBtn: { alignItems: 'center', justifyContent: 'center', paddingVertical: 14, borderRadius: 12, marginTop: 8 },

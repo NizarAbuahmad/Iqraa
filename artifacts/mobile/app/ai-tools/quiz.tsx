@@ -74,7 +74,7 @@ import { carriedLessonTopic } from '@/services/pickedLesson';
 import { nextFrame } from '@/services/nextFrame';
 import { QUIZ_TYPE_ORDER, type QuizType } from '@workspace/exam-paper';
 import { conceptOf } from '@/constants/icons';
-import { SPACE } from '@/constants/theme';
+import { SPACE, TYPE } from '@/constants/theme';
 import { readableOn, selectedRow, tintOver } from '@/services/readableColor';
 import { generationPhase } from '@/services/generationPhase';
 import { moreRowsLabel, previewRows, summaryLine } from '@/services/generatorSummary';
@@ -720,7 +720,7 @@ export default function QuizScreen() {
           beside the spinner they replace — they used to render above the form,
           out of sight of the button that had just been pressed.
         */}
-        {error && !topic.trim() ? <Text style={[{ color: colors.destructive, fontSize: 15, lineHeight: 24, fontFamily: 'Almarai_400Regular', textAlign: isRTL ? 'right' : 'left' }]}>{error}</Text> : null}
+        {error && !topic.trim() ? <Text style={[{ color: colors.destructive, fontSize: TYPE.body, lineHeight: 24, fontFamily: 'Almarai_400Regular', textAlign: isRTL ? 'right' : 'left' }]}>{error}</Text> : null}
       </LessonCard>
 
       <SegmentedControl label={t('levelLabel')} options={diffLabels} index={diffIdx} onChange={setDiffIdx} accent={ACCENT} />
@@ -889,7 +889,7 @@ export default function QuizScreen() {
             style={[styles.toggleBtn, { borderColor: accentInk, borderRadius: colors.radius, flexDirection: isRTL ? 'row-reverse' : 'row', alignSelf: isRTL ? 'flex-end' : 'flex-start' }]}
           >
             <Ionicons name={showAnswers ? 'eye-off-outline' : 'eye-outline'} size={16} color={accentInk} />
-            <Text style={[{ color: accentInk, fontFamily: 'ReadexPro_500Medium', fontSize: 13 }]}>
+            <Text style={[{ color: accentInk, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.caption }]}>
               {showAnswers ? t('hideAnswers') : t('showAnswers')}
             </Text>
           </Pressable>
@@ -901,10 +901,10 @@ export default function QuizScreen() {
               <View key={q.id} style={[styles.qCard, { backgroundColor: colors.card, borderColor: colors.border, borderRadius: colors.radius }]}>
                 <View style={[styles.qTop, { flexDirection: outRTL ? 'row-reverse' : 'row' }]}>
                   <View style={[styles.qNumCircle, { backgroundColor: ACCENT }]}>
-                    <Text style={[{ color: '#fff', fontFamily: 'ReadexPro_700Bold', fontSize: 12 }]}>{i + 1}</Text>
+                    <Text style={[{ color: '#fff', fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.dense }]}>{i + 1}</Text>
                   </View>
                   <View style={[styles.typeBadge, { backgroundColor: tc + '18' }]}>
-                    <Text style={[{ color: tc, fontFamily: 'ReadexPro_500Medium', fontSize: 11 }]}>{OUT_TYPE_LABEL[q.type as QuizType] ?? q.type}</Text>
+                    <Text style={[{ color: tc, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.dense }]}>{OUT_TYPE_LABEL[q.type as QuizType] ?? q.type}</Text>
                   </View>
                   <View style={{ flexDirection: outRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 10, marginLeft: outRTL ? 0 : 'auto', marginRight: outRTL ? 'auto' : 0 }}>
                     <View style={{ minWidth: 54 }}>
@@ -944,7 +944,7 @@ export default function QuizScreen() {
                   </View>
                 ) : null}
                 {showAnswers && o?.verifiedBy === 'symbolic' && o.computedAnswer ? (
-                  <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 11, lineHeight: 18, textAlign: isRTL ? 'right' : 'left' }}>
+                  <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, lineHeight: 20, textAlign: isRTL ? 'right' : 'left' }}>
                     {isolateForeignRuns(t('verifiedComputed', prettifySymPy(o.computedAnswer)))}
                   </Text>
                 ) : null}
@@ -1006,7 +1006,7 @@ export default function QuizScreen() {
                 {showAnswers && q.type === 'true_false' && (
                   <View style={[styles.ansBox, { backgroundColor: palette.success + '15', borderRadius: 8, flexDirection: outRTL ? 'row-reverse' : 'row' }]}>
                     <Ionicons name="checkmark-circle" size={14} color="#067647" />
-                    <Text style={[{ color: palette.success, fontFamily: 'ReadexPro_500Medium', fontSize: 13 }]}>{outT('answer')}:</Text>
+                    <Text style={[{ color: palette.success, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.caption }]}>{outT('answer')}:</Text>
                     <View style={{ flex: 1 }}>
                       <EditableText
                         value={q.correctAnswer}
@@ -1062,6 +1062,7 @@ export default function QuizScreen() {
           materialType="quiz"
           toolId="quiz"
           topic={scope.topic}
+          title={scope.topic}
           lessonId={scope.lesson?.id}
           // Its chips open other tools with this label as a bare topic they re-ground.
           hideRelated={wideFrozen !== null}
@@ -1099,7 +1100,7 @@ function MetaPill({ icon, text, color, fill }: { icon: keyof typeof Ionicons.gly
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 4, backgroundColor: fill, borderRadius: 20 }}>
       <Ionicons name={icon} size={14} color={color} />
-      <Text style={{ color, fontFamily: 'ReadexPro_500Medium', fontSize: 12 }}>{text}</Text>
+      <Text style={{ color, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.dense }}>{text}</Text>
     </View>
   );
 }
@@ -1119,7 +1120,7 @@ function PickerField(props: React.ComponentProps<typeof SharedPickerField>) {
 
 const styles = StyleSheet.create({
   verifyRow: { alignItems: 'center', gap: 8, marginTop: 8, marginBottom: 8 },
-  verifyText: { fontFamily: 'ReadexPro_600SemiBold', fontSize: 12, flex: 1 },
+  verifyText: { fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption, flex: 1 },
   quizHeader: { padding: 16, borderWidth: 1, marginBottom: 16 },
   quizTitle: { fontSize: 16, marginBottom: 12 },
   quizMeta: { gap: 8, flexWrap: 'wrap' },
@@ -1131,7 +1132,7 @@ const styles = StyleSheet.create({
   typeBadge: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: 8 },
   qText: { fontSize: 14, lineHeight: 20, marginBottom: 12 },
   optRow: { alignItems: 'center', gap: 12, padding: 12, marginBottom: 8 },
-  optLabel: { fontSize: 13, width: 24 },
+  optLabel: { fontSize: TYPE.caption, width: 24 },
   ansBox: { alignItems: 'center', gap: 8, padding: 12, marginTop: 8 },
   expBox: { padding: 12, marginTop: 8 },
 });

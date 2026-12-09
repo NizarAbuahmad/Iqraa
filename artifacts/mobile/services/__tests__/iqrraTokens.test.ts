@@ -14,7 +14,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   IQRRA_ROLES, IQRRA_TYPE, IQRRA_RADIUS, IQRRA_SPACE, IQRRA_TOUCH_TARGET, IQRRA_MOTION,
-  iqrraPalette, motionDuration, sectionColors, selectedForeground, SECTION_IDS, type IqrraScheme,
+  iqrraPalette, motionDuration, sectionColors, selectedForeground, controlBorder, SECTION_IDS, type IqrraScheme,
 } from '../../constants/iqrraTokens.ts';
 import { contrast } from '../readableColor.ts';
 
@@ -177,7 +177,7 @@ const KEPT_KEYS = ['accent', 'accentForeground', 'brand', 'hero', 'ink', 'live',
 const REPLACED_KEYS = [
   'text', 'tint', 'background', 'foreground', 'card', 'cardForeground', 'primary', 'primaryForeground',
   'secondary', 'secondaryForeground', 'selected', 'muted', 'mutedForeground', 'destructive',
-  'destructiveForeground', 'border', 'input', 'success', 'warning',
+  'destructiveForeground', 'border', 'controlBorder', 'input', 'success', 'warning',
 ] as const;
 const BASE = Object.fromEntries([...KEPT_KEYS, ...REPLACED_KEYS].map(k => [k, `#SENTINEL-${k}`])) as Record<string, string>;
 
@@ -210,8 +210,9 @@ for (const scheme of SCHEMES) {
 // `foreground`, `primary` or `selectedForeground()`, never `mutedForeground`.
 // Why: in dark, Material's secondary text (onSurfaceVariant #A2ADAB) on
 // primaryContainer (#265B55) is 3.36:1, while today's palette has 4.78:1. The
-// ~17 screens that read both `selected` and `mutedForeground` must be audited
-// when the mapping is adopted; that is the adoption PR's job, not this one's.
+// adoption PR audited every file that reads `selected`: three captions broke the
+// rule (LiveBits rank, ClassPickerSheet subtitle, RosterCodeClaimForm caption)
+// and were fixed there.
 test('RULE: a selected row\'s text uses foreground, primary or selectedForeground — all read in both schemes', () => {
   for (const scheme of SCHEMES) {
     const p = iqrraPalette(scheme, BASE as never) as Record<string, string>;
@@ -220,6 +221,45 @@ test('RULE: a selected row\'s text uses foreground, primary or selectedForegroun
     atLeast(AA, p.primary!, p.selected!, `${scheme} primary/selected`);
   }
   assert.equal(selectedForeground('dark'), IQRRA_ROLES.dark.onPrimaryContainer);
+});
+
+// `border` is the hairline on ~674 card and divider edges in 202 files, so it has to
+// stay as faint as the palette it replaces (~1.2:1). `controlBorder` is the edge of a
+// chip, checkbox or option row, which WCAG 1.4.11 wants at 3:1. Mapping `border` to
+// outline-variant (2:1) was tried first and read ~1.7x heavier across the app.
+for (const scheme of SCHEMES) {
+  test(`${scheme}: border stays a faint hairline and controlBorder is a real control edge`, () => {
+    const p = iqrraPalette(scheme, BASE as never) as Record<string, string>;
+    for (const bg of ['background', 'card', 'muted', 'input']) {
+      const hair = contrast(p.border!, p[bg]!);
+      assert.ok(hair < 1.6, `${scheme} border on ${bg} is ${hair.toFixed(2)}:1; a hairline heavier than ~1.6:1 repaints every card edge`);
+      atLeast(UI, p.controlBorder!, p[bg]!, `${scheme} controlBorder/${bg}`);
+    }
+    assert.equal(p.controlBorder, IQRRA_ROLES[scheme].outline);
+    assert.equal(p.controlBorder, controlBorder(scheme));
+  });
+}
+
+test('card is the tonal surface-low in both schemes (other tests derive the dark card from it)', () => {
+  for (const scheme of SCHEMES) {
+    const p = iqrraPalette(scheme, BASE as never) as Record<string, string>;
+    assert.equal(p.card, IQRRA_ROLES[scheme].surfaceLow);
+    assert.equal(p.background, IQRRA_ROLES[scheme].background);
+  }
+});
+
+// The adoption's other half: a control's edge is `controlBorder`. These are the shared pieces every
+// form and generator screen is built from; a hairline `colors.border` here would put the whole app
+// back under 3:1 (WCAG 1.4.11) while the per-screen chips look fixed.
+test('the shared controls draw their edge with controlBorder, not the hairline', () => {
+  for (const f of ['components/generator/ChipGroup.tsx', 'components/generator/SegmentedControl.tsx',
+    'components/generator/Stepper.tsx', 'components/generator/LessonCard.tsx', 'components/ui/Input.tsx']) {
+    const src = readFileSync(join(here, '../..', f), 'utf8');
+    assert.match(src, /controlBorder/, `${f} no longer uses colors.controlBorder for its edge`);
+  }
+  const colorsTs = readFileSync(join(here, '../../constants/colors.ts'), 'utf8');
+  assert.match(colorsTs, /light:\s*iqrraPalette\('light'/);
+  assert.match(colorsTs, /dark:\s*iqrraPalette\('dark'/);
 });
 
 test('RULE rationale: dark muted text on a selected row is below AA, which is why the rule exists', () => {

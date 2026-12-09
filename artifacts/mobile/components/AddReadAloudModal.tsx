@@ -18,6 +18,7 @@
  * What this does is count words as you type, so the server's refusal is never
  * the first time you learn the passage is too short.
  */
+import { TYPE } from '@/constants/theme';
 import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -133,7 +134,7 @@ export function AddReadAloudModal({
       <View style={styles.backdrop}>
         <View style={[styles.sheet, { backgroundColor: colors.background }]}>
           <View style={[styles.header, { flexDirection: isRTL ? 'row-reverse' : 'row', borderColor: colors.border }]}>
-            <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 17 }}>
+            <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.bodyLg }}>
               {t('readAloudAddTitle')}
             </Text>
             <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t('close')}>
@@ -206,7 +207,7 @@ export function AddReadAloudModal({
                       style={[
                         styles.choice,
                         {
-                          borderColor: objectiveId === id ? ACCENT : colors.border,
+                          borderColor: objectiveId === id ? ACCENT : colors.controlBorder,
                           backgroundColor: objectiveId === id ? palette.selected : colors.card,
                           flexDirection: isRTL ? 'row-reverse' : 'row',
                         },
@@ -219,7 +220,7 @@ export function AddReadAloudModal({
                       />
                       <Text
                         numberOfLines={2}
-                        style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, flex: 1, textAlign: isRTL ? 'right' : 'left' }}
+                        style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, flex: 1, textAlign: isRTL ? 'right' : 'left' }}
                       >
                         {objectiveLabel(id, lang) ?? t('readAloudObjectiveN', String(i + 1))}
                       </Text>
@@ -241,7 +242,7 @@ export function AddReadAloudModal({
                     style={[
                       styles.choice,
                       {
-                        borderColor: competency === c.key ? ACCENT : colors.border,
+                        borderColor: competency === c.key ? ACCENT : colors.controlBorder,
                         backgroundColor: competency === c.key ? palette.selected : colors.card,
                         flexDirection: isRTL ? 'row-reverse' : 'row',
                       },
@@ -252,7 +253,7 @@ export function AddReadAloudModal({
                       size={20}
                       color={competency === c.key ? ACCENT : colors.mutedForeground}
                     />
-                    <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24 }}>
+                    <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24 }}>
                       {t(c.label)}
                     </Text>
                   </Pressable>
@@ -270,7 +271,7 @@ export function AddReadAloudModal({
               {busy ? (
                 <ActivityIndicator color="#fff" size="small" />
               ) : (
-                <Text style={{ color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>
+                <Text style={{ color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
                   {t('readAloudAddBtn')}
                 </Text>
               )}
@@ -300,10 +301,10 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 14,
     minHeight: 160,
-    fontSize: 15,
+    fontSize: TYPE.body,
     lineHeight: 24,
   },
-  smallInput: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15 },
+  smallInput: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: TYPE.body },
   choice: { alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12 },
   saveBtn: { alignItems: 'center', justifyContent: 'center', borderRadius: 12, paddingVertical: 16, marginTop: 4 },
 });

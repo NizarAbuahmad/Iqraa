@@ -18,6 +18,7 @@ import type { WorksheetOutput } from '@/services/ai/AIService';
 import { createEvaluationFromWorksheet, EvaluationError } from '@/services/evaluations';
 import { listClasses, type ClassGroup } from '@/services/roster';
 import { classesForSend, lessonObjectivesForSend, paperOnlyCount, worksheetSendPayload } from '@/services/worksheetAssignment';
+import { TYPE } from '@/constants/theme';
 
 type Props = {
   visible: boolean;
@@ -26,7 +27,7 @@ type Props = {
   lessonId?: string;
   language: 'ar' | 'en';
   accent: string;
-  colors: { card: string; border: string; muted: string; foreground: string; mutedForeground: string; destructive?: string };
+  colors: { card: string; border: string; controlBorder: string; muted: string; foreground: string; mutedForeground: string; destructive?: string };
   onClose: () => void;
   onSent: (evaluationId: string, autoMarked: number, teacherMarked: number) => void;
 };
@@ -87,7 +88,7 @@ export function SendWorksheetSheet({ visible, worksheet, lessonId, language, acc
     }
   };
 
-  const choice = (on: boolean) => [styles.choice, { borderColor: on ? accent : colors.border, borderWidth: on ? 2 : 1, flexDirection: row }];
+  const choice = (on: boolean) => [styles.choice, { borderColor: on ? accent : colors.controlBorder, borderWidth: on ? 2 : 1, flexDirection: row }];
 
   return (
     <Modal transparent visible={visible} animationType="slide" onRequestClose={onClose}>
@@ -150,12 +151,12 @@ const styles = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
   sheet: { maxHeight: '88%', borderTopLeftRadius: 24, borderTopRightRadius: 24, borderTopWidth: 1, padding: 20, paddingBottom: 32 },
   handle: { width: 40, height: 4, borderRadius: 4, alignSelf: 'center', marginBottom: 16 },
-  title: { fontSize: 17, marginBottom: 12 },
-  label: { fontSize: 13, fontFamily: 'ReadexPro_500Medium', marginTop: 8 },
-  note: { fontSize: 13, lineHeight: 20, fontFamily: 'Almarai_400Regular' },
+  title: { fontSize: TYPE.bodyLg, marginBottom: 12 },
+  label: { fontSize: TYPE.caption, fontFamily: 'ReadexPro_500Medium', marginTop: 8 },
+  note: { fontSize: TYPE.caption, lineHeight: 20, fontFamily: 'Almarai_400Regular' },
   choice: { alignItems: 'center', gap: 8, padding: 12, borderRadius: 12 },
   choiceText: { flex: 1, fontSize: 14, lineHeight: 20, fontFamily: 'Almarai_400Regular' },
   send: { marginTop: 12, padding: 12, alignItems: 'center', borderRadius: 12 },
-  sendText: { fontSize: 15, color: '#fff' },
+  sendText: { fontSize: TYPE.body, color: '#fff' },
   cancel: { marginTop: 8, padding: 12, alignItems: 'center', borderRadius: 12 },
 });

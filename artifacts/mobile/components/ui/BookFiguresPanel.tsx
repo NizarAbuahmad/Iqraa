@@ -19,6 +19,7 @@ import { TapToEnlarge } from '@/components/ui/ImageViewer';
 import { SourceCredit } from '@/components/ui/SourceCredit';
 import type { BookFigureRef } from '@/services/exportHtml';
 import { EXPORT_FIGURE_MAX } from '@/services/exportHtml';
+import { TYPE } from '@/constants/theme';
 
 type Props = {
   figures: readonly BookFigureRef[];
@@ -82,8 +83,8 @@ export function BookFiguresPanel({ figures, isRTL, colors, labels }: Props) {
 
 const styles = StyleSheet.create({
   wrap: { marginTop: 4, marginBottom: 12 },
-  title: { fontSize: 13, fontWeight: '600', textTransform: 'uppercase', marginBottom: 2 },
-  note: { fontSize: 11, fontStyle: 'italic', marginBottom: 8, lineHeight: 16 },
+  title: { fontSize: TYPE.caption, fontWeight: '600', textTransform: 'uppercase', marginBottom: 2 },
+  note: { fontSize: TYPE.caption, fontStyle: 'italic', marginBottom: 8, lineHeight: 20 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   card: {
     width: '47%',
@@ -94,5 +95,5 @@ const styles = StyleSheet.create({
   },
   tap: { width: '100%' },
   image: { width: '100%', height: 130, marginBottom: 6 },
-  caption: { fontSize: 11, textAlign: 'center', lineHeight: 15 },
+  caption: { fontSize: TYPE.caption, textAlign: 'center', lineHeight: 20 },
 });

@@ -39,6 +39,7 @@
  * The first stays put and the rest become copies, which is why the toast says
  * copies rather than implying one shared material.
  */
+import { TYPE } from '@/constants/theme';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -158,6 +159,8 @@ export function ClassPickerSheet({
               renderItem={({ item }) => {
                 const current = item.id === selectedClassId;
                 const on = selected.includes(item.id);
+                // The row wears the selected fill in either mode; text on that fill is never muted.
+                const filled = multiple ? on : current;
                 return (
                 <Pressable
                   onPress={() => {
@@ -175,7 +178,7 @@ export function ClassPickerSheet({
                   style={[
                     styles.row,
                     {
-                      borderColor: (multiple ? on : current) ? ACCENT : colors.border,
+                      borderColor: (multiple ? on : current) ? ACCENT : colors.controlBorder,
                       backgroundColor: (multiple ? on : current) ? palette.selected : 'transparent',
                       flexDirection: isRTL ? 'row-reverse' : 'row',
                     },
@@ -202,7 +205,7 @@ export function ClassPickerSheet({
                     </Text>
                     <Text
                       style={{
-                        color: current ? ACCENT : colors.mutedForeground,
+                        color: current ? ACCENT : filled ? colors.foreground : colors.mutedForeground,
                         fontFamily: 'Almarai_400Regular',
                         fontSize: 13, lineHeight: 21,
                         textAlign: align,
@@ -294,7 +297,7 @@ const styles = StyleSheet.create({
   },
   card: { width: '100%', maxWidth: 440, borderRadius: 16, padding: 20, gap: 12 },
   title: { fontSize: 18 },
-  hint: { fontSize: 15, lineHeight: 24 },
+  hint: { fontSize: TYPE.body, lineHeight: 24 },
   row: {
     alignItems: 'center',
     gap: 10,

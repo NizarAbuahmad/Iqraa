@@ -412,7 +412,7 @@ export default function LibraryAdminScreen() {
                       styles.gradeRow,
                       {
                         flexDirection: isRTL ? 'row-reverse' : 'row',
-                        borderColor: selected ? ACCENT : colors.border,
+                        borderColor: selected ? ACCENT : colors.controlBorder,
                         backgroundColor: colors.muted,
                         opacity: pressed ? 0.7 : 1,
                       },
@@ -552,7 +552,7 @@ export default function LibraryAdminScreen() {
             style={[styles.saveBtn, { flex: 1, margin: 0, backgroundColor: palette.hero, borderRadius: colors.radius, opacity: busy ? 0.7 : 1 }]}
           >
             {busy ? <ActivityIndicator color="#fff" /> : null}
-            <Text style={{ color: '#fff', fontFamily: 'ReadexPro_700Bold', fontSize: 15 }}>
+            <Text style={{ color: '#fff', fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.body }}>
               {busy ? t('libraryAdminSaving') : t('libraryAdminEditSave')}
             </Text>
           </Pressable>
@@ -560,7 +560,7 @@ export default function LibraryAdminScreen() {
             onPress={cancelEdit}
             style={[styles.saveBtn, { margin: 0, paddingHorizontal: 20, backgroundColor: colors.muted, borderRadius: colors.radius }]}
           >
-            <Text style={{ color: colors.mutedForeground, fontFamily: 'ReadexPro_700Bold', fontSize: 15 }}>{t('cancel')}</Text>
+            <Text style={{ color: colors.mutedForeground, fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.body }}>{t('cancel')}</Text>
           </Pressable>
         </View>
       ) : (
@@ -570,7 +570,7 @@ export default function LibraryAdminScreen() {
           style={[styles.saveBtn, { backgroundColor: palette.hero, borderRadius: colors.radius, opacity: busy ? 0.7 : 1 }]}
         >
           {busy ? <ActivityIndicator color="#fff" /> : null}
-          <Text style={{ color: '#fff', fontFamily: 'ReadexPro_700Bold', fontSize: 15 }}>
+          <Text style={{ color: '#fff', fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.body }}>
             {busy ? t('libraryAdminSaving') : t('libraryAdminSave')}
           </Text>
         </Pressable>
@@ -607,14 +607,14 @@ const styles = StyleSheet.create({
   header: { alignItems: 'center', gap: 12, marginBottom: 18 },
   title: { flex: 1, fontSize: 20, fontFamily: 'ReadexPro_700Bold' },
   label: { fontSize: 14, fontFamily: 'ReadexPro_500Medium', marginBottom: 6, marginTop: 6 },
-  input: { borderWidth: 1, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15, fontFamily: 'Almarai_400Regular', marginBottom: 8 },
+  input: { borderWidth: 1, paddingHorizontal: 12, paddingVertical: 10, fontSize: TYPE.body, fontFamily: 'Almarai_400Regular', marginBottom: 8 },
   thumbPreview: { width: 120, height: 90, borderWidth: 1, marginBottom: 8 },
   chips: { flexWrap: 'wrap', gap: 8, marginBottom: 10 },
   chip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20 },
   pickBtn: { alignItems: 'center', gap: 10, borderWidth: 1.5, borderStyle: 'dashed', padding: 16 },
   hint: { fontSize: 12, lineHeight: 18, fontFamily: 'Almarai_400Regular' },
   saveBtn: { flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', paddingVertical: 14, marginTop: 16, marginBottom: 28 },
-  sectionTitle: { fontSize: 15, fontFamily: 'ReadexPro_700Bold', marginBottom: 10 },
+  sectionTitle: { fontSize: TYPE.body, fontFamily: 'ReadexPro_700Bold', marginBottom: 10 },
   row: { alignItems: 'center', gap: 10, borderWidth: 1, padding: 12, marginBottom: 8 },
   coverage: { borderWidth: 1, borderRadius: RADIUS.md, padding: SPACE.md, gap: SPACE.sm, marginTop: SPACE.sm, marginBottom: SPACE.sm },
   coverageTitle: { fontSize: TYPE.label, fontFamily: 'ReadexPro_600SemiBold' },
