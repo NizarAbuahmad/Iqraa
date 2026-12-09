@@ -183,9 +183,20 @@ PR 1
 - Mobile: `quizAssignment.test.ts` in `services/__tests__/`.
 
 PR 2
-- `buildRemedialWorksheetRequest`: grounds by lesson id and scope, never by title; caps at 4 and 300 characters;
-  no facts → no `remedial`; contains no name or id.
-- Pool: a `remedial` request is `contextSource: 'teacher'` and bypasses the pool both ways.
+- *As built* (there is no `buildRemedialWorksheetRequest`), three functions are tested, in
+  `remedialFacts.test.ts`, `lessonPrep.test.ts` and `generatorRequests.test.ts`:
+  - `remedialFactsFor`: a missed question is under half right with at least 3 sat, worst first; caps at 4 and cuts
+    to 300 characters; a class too small for a pattern (under 8 papers), no tally, or another objective gives `[]`;
+    an item carries only `stem` and `wrongChoice` (no id, name or count).
+  - `remedialWorksheetParams`: the params carry the objective's own `lessonId` and its picker indices, not a title
+    lookup, plus the facts as one `remedial` param; it is `null` for no facts or an unknown objective.
+  - `buildWorksheetRequest`: without facts there is no `remedial` key and `contextSource` is `'curriculum'`; with
+    them it carries `remedial` and `contextSource` is `'teacher'`.
+- Pool: a `remedial` request is `contextSource: 'teacher'` and bypasses the pool both ways. *As built, this is pinned
+  at the generation-key level, not the route:* `generationKey.test.ts` checks that a request with parsed `remedial`
+  is unshareable even with no `additionalContext`, and that a request without it keeps its keys. There is no
+  route-level test of `/generate/worksheet` (`generateContent` cannot be stubbed there), so the route's own forcing of
+  `contextSource` is covered by reading, not by a test.
 - Prompt pin: no `remedial` → unchanged text; with it → the clause appears in Arabic and English, and says "new
   questions, not copies".
 - Offline path: `remedial` is ignored and the result is the ordinary worksheet (a test names this so it is not
