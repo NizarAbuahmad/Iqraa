@@ -10,6 +10,51 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## The key redraws a hundred chart and a fact triangle: port, phase 4 — 2026-12-09
+
+**What:** the teacher's answer key writes a hundred chart's blank cells and a fact triangle's hidden corner into the same
+drawing, behind the same `QUESTION_FIGURES_LIVE` flag, stacked on phase 3 (#1658). **The owner decided** (asked this phase):
+*the two new kinds only*. #1629's rule stays for everything else: a number line, counters and a chart print nothing on the
+key (their answer is asked and given in words, not drawn on the figure). Plan: `docs/superpowers/plans/2026-12-09-early-figures-port.md`.
+- `lib/figure/src/answerView.ts`: `FigureSide = 'question' | 'answer'` and `hasAnswerView(figure)` — a hundred chart **with a blank
+  cell** (a chart with nothing blank asks about what is printed, so its key has nothing to add) and every fact triangle. This is the
+  one place that decides which kinds a key redraws.
+- `layoutHundredChart` / `layoutFactTriangle` take an optional `side` (default `'question'`, so every existing call is unchanged);
+  on `'answer'` they write the blank's number into its outline in the accent tone, bold. `figureAltText(figure, lang, side)` and
+  `figureSvg(figure, { side })` follow: the **answer alt names the number**, the question alt still never does. A `side` on a kind
+  with no answer view draws the question figure.
+- Printed key: `keyFigureHTML(visual, isAr)` / `holdsKeyFigure(visual)` (`formatPrintHtml.ts`) — gated again (a saved paper is read
+  directly), empty for every other kind. The worksheet's paper key, the quiz's paper key and the worksheet handout's key slide draw it
+  under the answer; `planKeySlides` counts it as tall as a graph, so a key slide is never cut off. **Only the key builders call it**:
+  the student's copy has no key and the question's own drawing is unchanged.
+- App: `DrawingView` / `FigureView` / `DrawnFigure` take `side`; a new `KeyFigure` (`QuestionVisual.tsx`) draws the answer side only
+  when `hasAnswerView`. The worksheet screen and the saved-material view show it in their key rows; the quiz screen swaps the
+  question's drawing for its answer side while «show answers» is on (its answers are inline, there is no key block). The take and
+  evaluation screens never ask for it (a source test pins this).
+- **Part D (export lines) turned out to need no build.** The plan said the plain-text/Word description line exists on `main` "for
+  the existing kinds only"; it does not special-case a kind: `visualAltLine` → `figureAltText` already covers `hundred-chart` and
+  `fact-triangle` (phase 1 and 2 wrote their alt text), in the text export, the Word quiz and the class decks. Tests now pin it, and
+  that the line never holds the blank number. **PowerPoint native shapes were not built** either: `main` has none for a question's
+  drawing for *any* kind (`exportPptx.ts` draws only book figures and plotted graphs), so the plan's premise was wrong, and adding
+  them would be a new feature for every kind.
+- No «ما الجديد» entry of its own: the key is the same drawing a teacher already got an entry for in phases 1–3, and it ships behind
+  the same flag.
+
+**Verified:** typecheck (whole monorepo); `lib/figure` 1942, `lib/math-practice` 1747, api-server (build + test) 3544, mobile 10806 (was 10776; 10 skipped, as before),
+all green; five mutation checks (key redraws every kind, the question side leaking a blank number, the question alt naming the hidden
+corner, the key builder skipping the gate, the key planner ignoring the drawing) each fail a test. A printed worksheet with both kinds was
+rendered in Chromium: the question shows empty outlines, the key shows 46 and 57 (chart) and 6 (triangle) in red.
+
+**Not verified / known limits:**
+- No live model run, no real device: the app screens (worksheet, quiz, saved view) are pinned as source, not looked at in a browser.
+- **The quiz's slide handout key still shows no drawing**: its key is one fixed slide with no planner, so a drawing would be cut off
+  (`overflow: hidden`). The worksheet handout key does paginate. The paper key of both is complete.
+- The Word and text exports' key lists the answer in words only (text cannot draw), which is also all they ever did.
+- A pre-existing look, not from this change: in a fact triangle the diagonal lines end at the corners' centres, so a printed number
+  can have a line through it (the left «٤» too, on the question). Left alone.
+- `slide`-side answers (a question slide's reveal) still show no answer drawing: phase 3's presenter has no answer view, and this
+  phase only added it to the key.
+
 ## Early drawings on slides and lesson explanations: port, phase 3 — 2026-12-09
 
 **What:** a Grade 1–3 maths slide can carry a number line, counters, a hundred chart or a fact triangle, behind the same

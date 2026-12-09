@@ -13,7 +13,8 @@ import { fileURLToPath } from 'node:url';
 import { resolveFigure, type Figure } from '@workspace/figure';
 import { buildQuizHTML, buildWorksheetHTML, buildWorksheetSlidesHTML, planKeySlides } from '../exportHtml.ts';
 import { keyFigureHTML, holdsKeyFigure } from '../formatPrintHtml.ts';
-import { formatWorksheetText } from '../exportText.ts';
+import { formatQuizText, formatWorksheetText } from '../exportText.ts';
+import { visualAltLine } from '../visualAlt.ts';
 import type { QuizOutput, WorksheetOutput } from '../ai/AIService.ts';
 
 const meta = { subject: 'الرياضيات', grade: 'الصف الأول' };
@@ -177,6 +178,26 @@ describe('the screens ask for the answer side only where the teacher is looking 
     for (const rel of ['../../app/take/[code].tsx', '../../app/evaluations/[id]/index.tsx']) {
       const src = read(rel);
       assert.doesNotMatch(src, /side="answer"|side=\{[^}]*'answer'|KeyFigure/, rel);
+    }
+  });
+});
+
+describe('part D: the plain-text and Word description line already covers both new kinds, and never states the answer', () => {
+  it('visualAltLine names the drawing in either language and holds no blank number', () => {
+    for (const isAr of [true, false]) {
+      const chart = visualAltLine(CHART, isAr);
+      const tri = visualAltLine(TRIANGLE, isAr);
+      assert.match(chart, isAr ? /^\[رسم: / : /^\[Drawing: /);
+      assert.match(tri, isAr ? /^\[رسم: / : /^\[Drawing: /);
+      assert.ok(!/\b(46|57)\b/.test(plain(chart)), chart);
+      assert.ok(!plain(tri).includes('91'), tri);
+      assert.ok(plain(tri).includes('13') && plain(tri).includes('78'), 'the given corners are in the line, the data is in the figure');
+    }
+  });
+  it('the quiz text export carries the line once per question, key or no key', () => {
+    for (const answers of [true, false]) {
+      const text = formatQuizText(quiz(TRIANGLE), 'اختبار', meta, true, answers);
+      assert.equal((text.match(/\[رسم:/g) ?? []).length, 1, `answers ${answers}`);
     }
   });
 });
