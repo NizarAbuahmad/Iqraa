@@ -2200,7 +2200,9 @@ function IqraChatScreen() {
       // The app-help rules are a lazily loaded chunk; the router reads them
       // synchronously, so wait for them before routing (instant after the first
       // message). A failed fetch must not block the chat: it routes without them.
-      await loadAppHelp().catch(() => undefined);
+      // A failed fetch is remembered, not hidden: an app-help answer built without
+      // the rules can be wrong, so it says so (see the app_help branch below).
+      const appHelpRulesLoaded = await loadAppHelp().then(() => true, () => false);
       const route = classifyChatIntent(q, lang as 'ar' | 'en', answersChat, user?.firstName, {
         activeLessonTitle: openLesson ? (lang === 'ar' ? openLesson.titleAr : openLesson.titleEn) : null,
       });
@@ -2231,7 +2233,7 @@ function IqraChatScreen() {
         setMessages(prev => [...prev, {
           id: (Date.now() + 1).toString(),
           role: 'assistant',
-          text: help.text,
+          text: appHelpRulesLoaded ? help.text : `${help.text}\n\n${t('appHelpRulesUnavailable')}`,
           appHelp: true,
           placeLinks: help.places.map(p => ({
             id: `place-${p.id}`,
