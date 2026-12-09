@@ -48,6 +48,15 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     bodyKey: 'whatsNewClassResultBody',
   },
   {
+    id: 'quiz-to-class',
+    // The day it merges — a later day stays hidden until it comes; re-date it if the merge is another day.
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewQuizToClassTitle',
+    bodyKey: 'whatsNewQuizToClassBody',
+    route: '/ai-tools/quiz',
+  },
+  {
     id: 'jigsaw-activity',
     date: '2026-12-09',
     roles: ['teacher'],
