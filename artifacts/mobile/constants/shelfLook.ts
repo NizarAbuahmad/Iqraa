@@ -32,7 +32,7 @@ const OWN_LOOK: Partial<Record<Shelf, { icon: IconName; color: string }>> = {
   infographic: { icon: 'bar-chart-outline', color: '#9C0D71' },
   image: { icon: 'images-outline', color: '#20576F' },
   video: { icon: 'play-circle-outline', color: '#DC2626' },
-  audio: { icon: 'headset-outline', color: '#115F40' },
+  audio: { icon: 'headset-outline', color: '#1F5C47' },
   template: { icon: 'copy-outline', color: '#96412C' },
   // Warm grey. It was the slate #475569 until the whiteboard became a concept in that colour.
   document: { icon: 'folder-open-outline', color: '#57534E' },
