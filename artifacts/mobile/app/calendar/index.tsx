@@ -160,7 +160,7 @@ export default function CalendarScreen() {
         <View style={{ flexDirection: rowDir, justifyContent: 'space-between', alignItems: 'center' }}>
           <BackButton color="#fff" />
           <Pressable onPress={goToday} hitSlop={12}>
-            <Text style={{ color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: 13 }}>{t('tabCreate')}</Text>
+            <Text style={{ color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: 13 }}>{t('tabToday')}</Text>
           </Pressable>
         </View>
         <Text style={[styles.heroTitle, { fontFamily: 'ReadexPro_700Bold', textAlign: align }]}>{t('myCalendar')}</Text>
