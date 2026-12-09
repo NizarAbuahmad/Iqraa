@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { SendWorksheetSheet } from '@/components/ui/SendWorksheetSheet';
+import { SendQuizSheet } from '@/components/ui/SendQuizSheet';
 import * as Haptics from 'expo-haptics';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
@@ -414,12 +415,12 @@ export default function WorkspaceViewScreen() {
           <Text style={[{ color: colors.mutedForeground, fontFamily: 'ReadexPro_500Medium', fontSize: 13 }]}>{t('exportBtn')}</Text>
         </Pressable>
         {!guest && !premade && item.id ? <SendToManager kind="saved_material" sourceId={item.id} title={item.title} /> : null}
-        {kind === 'worksheet' && content && !guest && (
+        {(kind === 'worksheet' || kind === 'quiz') && content && !guest && (
           <Pressable
             onPress={() => setShowSend(true)}
             style={[styles.actionBtn, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}
             accessibilityRole="button"
-            accessibilityLabel={t('sendToClass')}
+            accessibilityLabel={kind === 'quiz' ? t('sendQuizToClass') : t('sendToClass')}
           >
             <Ionicons name="phone-portrait-outline" size={16} color={accent} />
             <Text style={[{ color: accent, fontFamily: 'ReadexPro_500Medium', fontSize: 13 }]}>{t('sendToClassShort')}</Text>
@@ -564,6 +565,22 @@ export default function WorkspaceViewScreen() {
       <SendWorksheetSheet
         visible={showSend}
         worksheet={content as WorksheetOutput}
+        lessonId={sendLessonId}
+        language={docLang === 'en' ? 'en' : 'ar'}
+        accent={accent}
+        colors={colors}
+        onClose={() => setShowSend(false)}
+        onSent={(id, auto, teacher) => {
+          setShowSend(false);
+          showToast(t('sendToClassSent', auto, teacher));
+          router.push({ pathname: '/evaluations/[id]', params: { id } } as any);
+        }}
+      />
+    ) : null}
+    {kind === 'quiz' && content ? (
+      <SendQuizSheet
+        visible={showSend}
+        quiz={content as QuizOutput}
         lessonId={sendLessonId}
         language={docLang === 'en' ? 'en' : 'ar'}
         accent={accent}
