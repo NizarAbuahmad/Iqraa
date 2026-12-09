@@ -683,11 +683,28 @@ export default function WhiteboardScreen() {
         <SelectionBar
           isRTL={isRTL}
           top={insets.top + 64}
+          count={picked.strokes.length + picked.texts.length}
           color={pickedColors.every(c => c === pickedColors[0]) ? pickedColors[0]! : null}
           onColor={c => penRef.current?.recolor(c)}
           onDuplicate={() => penRef.current?.duplicate()}
           onRemove={() => penRef.current?.remove()}
-          labels={{ duplicate: t('boardSelDuplicate'), remove: t('boardSelRemove'), colors: BOARD_PEN_LABEL_KEYS.map(k => t(k)) }}
+          onAlign={m => penRef.current?.align(m)}
+          onDistribute={a => penRef.current?.distribute(a)}
+          labels={{
+            duplicate: t('boardSelDuplicate'),
+            remove: t('boardSelRemove'),
+            colors: BOARD_PEN_LABEL_KEYS.map(k => t(k)),
+            align: {
+              left: t('boardSelAlignLeft'),
+              centerX: t('boardSelAlignCenterX'),
+              right: t('boardSelAlignRight'),
+              top: t('boardSelAlignTop'),
+              middle: t('boardSelAlignMiddle'),
+              bottom: t('boardSelAlignBottom'),
+            },
+            distributeH: t('boardSelDistributeH'),
+            distributeV: t('boardSelDistributeV'),
+          }}
         />
       ) : null}
       <BoardToolbar
