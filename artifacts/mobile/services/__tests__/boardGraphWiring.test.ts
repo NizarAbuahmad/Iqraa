@@ -21,7 +21,7 @@ test('the toolbar has a graph button wired to the screen', () => {
 });
 
 test('a drawn curve is one history step and puts the page on its axes', () => {
-  assert.match(screen, /graphStrokes\(equation, \{ color, width \}, \{ mark \}\)/);
+  assert.match(screen, /graphStrokes\(equation, \{ color, width \}, \{ mark, lang \}\)/);
   assert.match(screen, /background: 'axes'/);
   // Curve, dots and labels together: one commit, never a commitStrokes followed by a commitTexts.
   assert.equal((screen.match(/commitInk\(p\.board, \[\.\.\.p\.board\.strokes, \.\.\.r\.strokes\]/g) ?? []).length, 1);
@@ -64,6 +64,10 @@ test('the controls added for editing are 44-point targets, not 20-point icons wi
   assert.doesNotMatch(bar, /hitSlop/);
   // The page buttons and the graph button share one 44-point style.
   assert.match(toolbar, /touch: \{ minWidth: 44, minHeight: 44/);
+  // Every button on the bar, not just the newer ones: no small icon leans on a hit slop, and the close button is 44 too.
+  assert.doesNotMatch(toolbar, /hitSlop/);
+  assert.match(toolbar, /width: 44, height: 44, borderRadius: 22/);
+  assert.match(toolbar, /widthSlot: \{ width: 44, height: 44/);
   for (const label of ['labels.graph', 'labels.duplicatePage', 'labels.movePageEarlier', 'labels.movePageLater', 'labels.addPage', 'labels.deletePage']) {
     const at = toolbar.indexOf(`accessibilityLabel={${label}}`);
     assert.ok(at > 0, label);
@@ -94,3 +98,9 @@ test('a text picked with the select tool follows the drag through the text layer
   assert.match(screen, /texts=\{textPreview \?\? page\.board\.texts\}/);
   assert.match(screen, /picked\.texts\.flatMap/);
 });
+
+test('typed text is shown left to right when it is only digits and signs, and the graph passes the app language to its labels', () => {
+  assert.match(read('components/classroom/TextLayer.tsx'), /t\.rtl \? line : ltrNumberLine\(line\)/);
+  assert.match(read('app/ai-tools/whiteboard.tsx'), /graphStrokes\(equation, \{ color, width \}, \{ mark, lang \}\)/);
+});
+

@@ -358,7 +358,7 @@ export default function WhiteboardScreen() {
   // One curve is ONE history step, however many pieces it breaks into. The page's axes are what it is
   // drawn against, so a blank or grid page is switched to them.
   const onGraph = useCallback((equation: string, mark: boolean) => {
-    const r = graphStrokes(equation, { color, width }, { mark });
+    const r = graphStrokes(equation, { color, width }, { mark, lang });
     if (!r.ok) {
       setGraphError(t(graphErrorKey(r.reason)));
       return;
@@ -683,11 +683,28 @@ export default function WhiteboardScreen() {
         <SelectionBar
           isRTL={isRTL}
           top={insets.top + 64}
+          count={picked.strokes.length + picked.texts.length}
           color={pickedColors.every(c => c === pickedColors[0]) ? pickedColors[0]! : null}
           onColor={c => penRef.current?.recolor(c)}
           onDuplicate={() => penRef.current?.duplicate()}
           onRemove={() => penRef.current?.remove()}
-          labels={{ duplicate: t('boardSelDuplicate'), remove: t('boardSelRemove'), colors: BOARD_PEN_LABEL_KEYS.map(k => t(k)) }}
+          onAlign={m => penRef.current?.align(m)}
+          onDistribute={a => penRef.current?.distribute(a)}
+          labels={{
+            duplicate: t('boardSelDuplicate'),
+            remove: t('boardSelRemove'),
+            colors: BOARD_PEN_LABEL_KEYS.map(k => t(k)),
+            align: {
+              left: t('boardSelAlignLeft'),
+              centerX: t('boardSelAlignCenterX'),
+              right: t('boardSelAlignRight'),
+              top: t('boardSelAlignTop'),
+              middle: t('boardSelAlignMiddle'),
+              bottom: t('boardSelAlignBottom'),
+            },
+            distributeH: t('boardSelDistributeH'),
+            distributeV: t('boardSelDistributeV'),
+          }}
         />
       ) : null}
       <BoardToolbar

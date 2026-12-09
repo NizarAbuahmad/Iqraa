@@ -48,6 +48,7 @@ import { className, classNameFor } from '@/services/materialClass';
 import { todayLabel } from '@/services/dateLabels';
 import { palette } from '@/constants/colors';
 import { PhoneToday } from '@/components/today/PhoneToday';
+import { SchoolWaitingCard } from '@/components/today/SchoolWaitingCard';
 import { TourTarget, measureInWindow } from '@/components/tour/TourTarget';
 import { ToolsGrid } from '@/components/tools/ToolsGrid';
 import { SPACE, TYPE } from '@/constants/theme';
@@ -217,6 +218,8 @@ function LessonWorkspace() {
         <ScrollView ref={scrollRef} style={{ flex: 1 }} contentContainerStyle={s.mainCol} showsVerticalScrollIndicator={false}>
           {/* Absolute, so the column's `gap` does not open a 16px space above the first card. */}
           <View ref={contentTopRef} collapsable={false} style={{ position: 'absolute', top: 0, left: 0, width: 0, height: 0 }} />
+          {/* «مدرستي»: what waits for a school's manager; nothing for anyone else. */}
+          <SchoolWaitingCard />
           {/* Lesson + readiness */}
           <View style={[s.card, surface]}>
             {/*

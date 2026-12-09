@@ -6,7 +6,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { stepsFor, type TourLayout, type TourRole } from '../tour.ts';
+import { managerStepsFor, stepsFor, type TourLayout, type TourRole } from '../tour.ts';
 import { tabVisible, type TabName } from '../tabVisibility.ts';
 
 const root = join(import.meta.dirname, '..', '..');
@@ -51,6 +51,14 @@ describe('tour targets', () => {
         }
       }
     }
+    assert.deepEqual(missing, []);
+  });
+
+  it('every target a manager step names is registered by a screen', () => {
+    const registered = literalTargets();
+    const missing = managerStepsFor()
+      .map(s => s.targetId)
+      .filter((id): id is string => id !== null && !registered.has(id));
     assert.deepEqual(missing, []);
   });
 

@@ -41,6 +41,7 @@ import { greetingKey } from '@/services/greeting';
 import { IQRA_CHAT_ENABLED } from '@/services/features';
 import { AcademyNextCard } from '@/components/academy/AcademyNextCard';
 import { ToolsGrid } from '@/components/tools/ToolsGrid';
+import { SchoolWaitingCard } from '@/components/today/SchoolWaitingCard';
 
 const START_CLASS_COLOR = palette.live;
 const ON_NAVY = '#FFFFFF';
@@ -267,6 +268,9 @@ export function PhoneToday() {
             </Surface>
             </TourTarget>
           </Entrance>
+
+          {/* «مدرستي»: what waits for a school's manager; nothing for anyone else. */}
+          <SchoolWaitingCard entranceIndex={section++} />
 
           {/* «أكاديمية إقرأ»: the next unfinished lesson, until the course is done or the card is closed. */}
           <AcademyNextCard entranceIndex={section++} />

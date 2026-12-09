@@ -73,6 +73,16 @@ const TOP: Record<string, UsageArea> = {
   'm': 'workspace',
   'messaging': 'messaging',
   'school': 'school',
+  // A teacher's own school (joining, and running it as its manager) is account
+  // settings — not the students' «المدرسة» tab, which is `school`.
+  'my-school': 'profile',
+  'school-settings': 'profile',
+  // The manager's follow-up screens (app/manage-school) — account side, like school-settings.
+  'manage-school': 'profile',
+  // The teacher's side of reviews (app/manager-notes) — account side too.
+  'manager-notes': 'profile',
+  // The school manager's guide (app/manager-guide) — help for the account side, like faq.
+  'manager-guide': 'profile',
   'notifications': 'notifications',
   'profile': 'profile',
   'settings': 'profile',

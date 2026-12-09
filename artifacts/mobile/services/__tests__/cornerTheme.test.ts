@@ -174,6 +174,14 @@ test('the library tiles take each corner its own colour and pattern', () => {
   assert.match(src, /<Band\b/, 'the library header is not a Band');
 });
 
+test('the related-resources «Create all» label is primaryForeground, not white', () => {
+  // Its fill is colors.primary, which is light in dark mode: the white label all but vanished there.
+  const src = readFileSync(join(root, 'components', 'ui', 'RelatedResourcesPanel.tsx'), 'utf8');
+  assert.match(src, /backgroundColor: colors\.primary,/, 'the button is no longer on colors.primary — revisit this test');
+  assert.doesNotMatch(src, /createAllText:\s*\{[^}]*color:\s*'#fff'/, 'createAllText is white; use colors.primaryForeground');
+  assert.match(src, /styles\.createAllText, \{ color: colors\.primaryForeground\b/, 'the Create-all label does not take colors.primaryForeground');
+});
+
 test('text on a primary fill in the English corner is primaryForeground, not white', () => {
   // In dark mode a corner's primary is a light 300-level shade with navy text on it;
   // white there is ~1.9:1 on English's #FDBA74.

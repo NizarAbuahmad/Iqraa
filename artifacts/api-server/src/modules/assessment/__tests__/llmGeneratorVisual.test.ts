@@ -66,6 +66,57 @@ describe("a question's drawing", () => {
     assert.deepEqual(out.visualsDropped, []);
   });
 
+  it("a shape or an angles drawing is not accepted on an exam (the exam prompt invites graphs and vectors only): the question stays, the drawing goes", () => {
+    const shape = { kind: "shape", shape: "rectangle", unit: "cm", w: { value: 8, show: "given" }, h: { value: 5, show: "given" } };
+    const angles = { kind: "angles", vertex: "O", rays: [{ deg: 0, label: "A" }, { deg: 50, label: "B" }, { deg: 180, label: "C" }], arcs: [{ from: 0, to: 1, given: 50 }, { from: 1, to: 2, unknown: "x" }] };
+    for (const visual of [shape, angles]) {
+      const out = parseGeneratedQuestions(mcq({ visual }), req("mathematics"), META);
+      assert.equal(out.questions.length, 1);
+      assert.equal("visual" in out.questions[0]!.body, false, String(visual.kind));
+      assert.deepEqual(out.visualsDropped, [{ index: 0, reason: "only function graphs and vectors are offered on an exam" }]);
+    }
+  });
+
+  it("a number line or a counters drawing is not accepted on an exam either: same reason, question stays", () => {
+    const line = { kind: "number-line", from: 0, to: 20, step: 1, labels: "ends", points: [{ at: 6, show: "given" }, { at: 11, show: "unknown", letter: "?" }] };
+    const counters = { kind: "counters", mode: "base-ten", tens: 3, ones: 4 };
+    for (const visual of [line, counters]) {
+      const out = parseGeneratedQuestions(mcq({ visual }), req("mathematics"), META);
+      assert.equal(out.questions.length, 1);
+      assert.equal("visual" in out.questions[0]!.body, false, String(visual.kind));
+      assert.deepEqual(out.visualsDropped, [{ index: 0, reason: "only function graphs and vectors are offered on an exam" }]);
+    }
+  });
+
+  it("a chart drawing (any mode) is not accepted on an exam either: the same reason, the question stays", () => {
+    const charts = [
+      { kind: "chart", mode: "bar", step: 2, items: [{ name: "تفاح", value: 6 }, { name: "موز", value: 10 }] },
+      { kind: "chart", mode: "picto", symbol: "star", each: 2, items: [{ name: "قطط", n: 4 }, { name: "كلاب", n: 3 }] },
+      { kind: "chart", mode: "dot", from: 4, to: 10, counts: [1, 0, 3, 3, 4, 2, 1] },
+      { kind: "chart", mode: "stem-leaf", rows: [{ stem: 1, leaves: [2, 5] }, { stem: 2, leaves: [0, 3] }] },
+      // slice 4b: the six modes that follow the data lessons of Grades 2, 5, 6, 8 and 9
+      { kind: "chart", mode: "tally", items: [{ name: "حمراء", n: 7 }, { name: "زرقاء", n: 12 }] },
+      { kind: "chart", mode: "line", step: 5, items: [{ name: "الأحد", value: 10 }, { name: "الاثنين", value: 15 }, { name: "الثلاثاء", value: 25 }] },
+      { kind: "chart", mode: "double-bar", step: 5, series: ["أولاد", "بنات"], items: [{ name: "كرة", a: 20, b: 10 }, { name: "سباحة", a: 15, b: 25 }] },
+      { kind: "chart", mode: "pie", unit: "percent", items: [{ name: "كرة", value: 60 }, { name: "سباحة", value: 40 }], unknown: 1 },
+      { kind: "chart", mode: "histogram", step: 5, from: 140, width: 10, counts: [5, 15, 30, 20, 10] },
+      { kind: "chart", mode: "box", from: 0, to: 50, tick: 5, min: 5, q1: 15, median: 25, q3: 35, max: 45 },
+    ];
+    for (const visual of charts) {
+      const out = parseGeneratedQuestions(mcq({ visual }), req("mathematics"), META);
+      assert.equal(out.questions.length, 1);
+      assert.equal("visual" in out.questions[0]!.body, false, String(visual.mode));
+      assert.deepEqual(out.visualsDropped, [{ index: 0, reason: "only function graphs and vectors are offered on an exam" }]);
+    }
+  });
+
+  it("a vectors drawing is still kept on an exam", () => {
+    const vectors = { kind: "vectors", vectors: [{ from: [0, 0], to: [3, 4], label: "a" }] };
+    const out = parseGeneratedQuestions(mcq({ visual: vectors }), req("mathematics"), META);
+    assert.deepEqual(out.questions[0]!.body["visual"], vectors);
+    assert.deepEqual(out.visualsDropped, []);
+  });
+
   it("is dropped, with a reason, when the gate refuses it — the question stays", () => {
     const out = parseGeneratedQuestions(mcq({ visual: { kind: "pie" } }), req("mathematics"), META);
     assert.equal(out.questions.length, 1);

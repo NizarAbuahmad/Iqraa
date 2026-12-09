@@ -23,6 +23,7 @@ import {
   type SolvedItem,
   type DiffTier,
   type Lang,
+  type MathItemOptions,
   type PracticeWQ,
   type QType,
 } from '@workspace/math-practice';
@@ -36,7 +37,7 @@ export {
   subjectIdFromName,
 } from '@workspace/math-practice';
 
-export type { Lang, QType, DiffTier, PracticeWQ, PracticeLesson } from '@workspace/math-practice';
+export type { Lang, QType, DiffTier, PracticeWQ, PracticeLesson, MathItemOptions } from '@workspace/math-practice';
 
 /** 1–6 for a primary-grade lesson, else null (the bank serves it). */
 /** The catalog grade (1–12) of a lesson's book, or null for a free-typed topic. */
@@ -66,6 +67,11 @@ function computedGrade(kb: KBLesson | null): number | null {
  * instead of the bank's `algebra` fallback («x² = 49» on a Grade 2 addition
  * quiz). Same signature, so every caller — quiz, worksheet, activity, deck —
  * picks it up without changing.
+ *
+ * `opts.figures` is OFF unless a caller asks: a lesson's own generator may then return a
+ * question about a drawing (`PracticeWQ.visual`, stem «في الشكل المجاور…»). Ask only where the
+ * question is kept whole, `visual` included: the worksheet and quiz question slots. A caller that
+ * rebuilds a question from its text, options and answer would print that stem with no figure.
  */
 export function takeConcreteMath(
   type: QType,
@@ -76,14 +82,15 @@ export function takeConcreteMath(
   points: number,
   session?: Set<string>,
   allowRepeat: boolean = true,
+  opts: MathItemOptions = {},
 ): PracticeWQ | null {
   const grade = computedGrade(kb);
   // Grades 1–9 are generated per lesson and refuse what they have nothing for;
   // the banked families are Grade 10's and are not theirs.
-  if (grade) return takeElementaryMath(type, topic, kb, grade, diff, lang, points, session);
-  const banked = takeBankMath(type, topic, kb, diff, lang, points, session, allowRepeat);
+  if (grade) return takeElementaryMath(type, topic, kb, grade, diff, lang, points, session, opts);
+  const banked = takeBankMath(type, topic, kb, diff, lang, points, session, allowRepeat, opts);
   // Grade 10: a lesson none of the banked families is about may still have a generator
-  return banked ?? (bookGrade(kb) === 10 ? takeElementaryMath(type, topic, kb, 10, diff, lang, points, session) : null);
+  return banked ?? (bookGrade(kb) === 10 ? takeElementaryMath(type, topic, kb, 10, diff, lang, points, session, opts) : null);
 }
 
 /**

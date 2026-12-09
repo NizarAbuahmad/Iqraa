@@ -283,6 +283,19 @@ test('relatedResourcesDone has no leading emoji: its panel draws a checkmark-cir
   assert.match(panel, /name="checkmark-circle"/, 'the panel no longer draws the tick this test assumes');
 });
 
+// The tool tables (`homeAiTools.ts`, `lessonBoard.ts`) carry an `emoji` per tool, and the quiz's is ✅. The scan above
+// only reads literals in .tsx, so a chip that printed `{tool.emoji} {label}` put a done-tick before «اختبار قصير» in the
+// related-resources panel and the chat's follow-up chips. A tool chip draws its CONCEPTS drawing instead.
+test('a tool chip draws its concept, never the tool table\'s emoji', () => {
+  const hits = files
+    .flatMap(f => f.src.split('\n').map((line, i) => ({ rel: f.rel, line, n: i + 1 })))
+    .filter(({ line }) => /\b(?:tool|action)\.emoji\b/.test(line.replace(/\/\/.*$/, '')))
+    .map(({ rel, line, n }) => `${rel}:${n}: ${line.trim().slice(0, 90)}`);
+  assert.deepEqual(hits, [], 'draw <ConceptIcon> from CONCEPTS[id] beside the label; the emoji is for chat text');
+  const panel = readFileSync(join(root, 'components', 'ui', 'RelatedResourcesPanel.tsx'), 'utf8');
+  assert.match(panel, /<ConceptIcon\b/, 'the related-resources chips no longer draw the tool\'s concept');
+});
+
 // ---------------------------------------------------------------- the tables that used to keep their own
 
 // Left open by "Icons follow one system": «موادي» and the printed copies (materialKind), the lesson-flow builder and

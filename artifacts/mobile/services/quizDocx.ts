@@ -19,7 +19,8 @@ import type { QuizOutput } from './ai/AIService.ts';
 import { arCountPhrase } from './arCount.ts';
 import { wordLockupHeader } from './brandLockup.ts';
 import { isolateForeignRuns, normalizeExponents } from './mathRender.ts';
-import { labelAnswerParts, labelOption } from './optionLabels.ts';
+import { isNumericOnlyOption, labelAnswerParts, labelOption } from './optionLabels.ts';
+import { visualAltLine } from './visualAlt.ts';
 import { quizBlockPoints, quizBlocks, quizInstructions, quizMarkRows, quizMarksTotal, quizStudentFields } from './quizPaper.ts';
 
 /** The marks table's header grey. */
@@ -49,13 +50,17 @@ export function buildQuizDocx(
 
   // Letter and option text apart: isolating the joined line wraps the
   // letter's full stop with the maths, and Word prints «أ x = 1 .».
+  // A bare number or range («15–19», a histogram class label) is isolated whole: the en dash is
+  // neutral, and `isolateForeignRuns` leaves it, so the label printed «19–15» in Word. English
+  // is left-to-right already and keeps its text untouched.
+  const optionText = (body: string) => (isAr && isNumericOnlyOption(body) ? `\u2066${body}\u2069` : text(body));
   const optionLine = (o: string, index: number) => {
     const { letter, text: body } = labelOption(o, index, isAr);
-    return `${letter} ${text(body)}`;
+    return `${letter} ${optionText(body)}`;
   };
   const answerLine = (options: string[] | undefined, correctAnswer: string) => {
     const { letter, text: body } = labelAnswerParts(options, correctAnswer, isAr);
-    return letter ? `${letter} ${text(body)}` : text(body);
+    return letter ? `${letter} ${optionText(body)}` : optionText(body);
   };
 
   // Arabic is a complex script: Word sizes and bolds it from the
@@ -167,7 +172,9 @@ export function buildQuizDocx(
         : q.type === 'fill_blank'
           ? []
           : [0, 1, 2].map(() => para('_'.repeat(70), { color: '9CA3AF', after: 120 }));
-      return [stem, ...body];
+      // Word cannot carry the drawing here: say it in words, so the stem is not orphaned.
+      const drawn = visualAltLine(q.visual, isAr);
+      return [stem, ...(drawn ? [para(text(drawn), { indent: 360, after: 60 })] : []), ...body];
     })];
   });
 

@@ -33,7 +33,14 @@ export function totalPointsOf(questions: readonly QuizQuestion[]): number {
 }
 
 /**
+ * The same question without its drawing: a drawing made for one wording, one set of options and one
+ * key may not fit an edited one (it would show «ما قياس BOC؟» over a figure whose key just changed).
+ */
+const withoutVisual = ({ visual: _visual, ...rest }: QuizQuestion): QuizQuestion => rest;
+
+/**
  * Rewrite one option, carrying the answer key if that option was the answer.
+ * The question's drawing (`visual`) is dropped: the options are part of what it was made for.
  */
 export function applyOptionEdit(
   question: QuizQuestion,
@@ -43,19 +50,23 @@ export function applyOptionEdit(
   const options = (question.options ?? []).map((o, i) => (i === optionIndex ? next : o));
   const wasCorrect = (question.options ?? [])[optionIndex] === question.correctAnswer;
   return {
-    ...question,
+    ...withoutVisual(question),
     options,
     correctAnswer: wasCorrect ? next : question.correctAnswer,
   };
 }
 
-/** Patch a question by index and keep the paper's total in step. */
+/**
+ * Patch a question by index and keep the paper's total in step. A patch that changes the question's
+ * text, options or answer drops its drawing (`visual`); a points-only patch keeps it.
+ */
 export function applyQuestionEdit(
   quiz: QuizOutput,
   index: number,
   patch: Partial<QuizQuestion>,
 ): QuizOutput {
-  const questions = quiz.questions.map((q, i) => (i === index ? { ...q, ...patch } : q));
+  const changesQuestion = 'text' in patch || 'options' in patch || 'correctAnswer' in patch;
+  const questions = quiz.questions.map((q, i) => (i === index ? { ...(changesQuestion ? withoutVisual(q) : q), ...patch } : q));
   return { ...quiz, questions, totalPoints: totalPointsOf(questions) };
 }
 
