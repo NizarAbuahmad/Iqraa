@@ -45,6 +45,7 @@ export function ToolTile({
   sub,
   badge,
   external,
+  externalHint,
   onPress,
   style,
 }: {
@@ -59,6 +60,8 @@ export function ToolTile({
   badge?: string;
   /** Opens outside the app (GeoGebra). */
   external?: boolean;
+  /** Spoken with the label when `external` (the icon alone is hidden from screen readers). */
+  externalHint?: string;
   onPress: () => void;
   style?: StyleProp<ViewStyle>;
 }) {
@@ -102,7 +105,7 @@ export function ToolTile({
   return (
     <PressableScale
       onPress={onPress}
-      accessibilityLabel={showSub ? `${title}. ${sub}` : title}
+      accessibilityLabel={[showSub ? `${title}. ${sub}` : title, badge, external ? externalHint : undefined].filter(Boolean).join('. ')}
       style={[
         styles.fill,
         { backgroundColor: color, padding: m.pad },

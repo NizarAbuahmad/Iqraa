@@ -194,7 +194,7 @@ function LessonWorkspace() {
           {/* Tools: the whole catalog, on this lesson */}
           <Text accessibilityRole="header" style={[s.createTitle, { color: colors.foreground, textAlign: align }]}>{t('tabCreate')}</Text>
           <TourTarget id="create-tools" reveal={revealInScroll}>
-            <ToolsGrid source="create" lessonParams={toolParams} />
+            <ToolsGrid source="create" lessonParams={toolParams} includeHomework />
           </TourTarget>
 
           {/* Classes */}
