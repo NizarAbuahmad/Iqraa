@@ -36,6 +36,46 @@ the new paper (a lighter card on a darker page, where light mode used to have a 
 device or in a browser. Contrast is measured; look is not. The api-server suite and the e2e smoke test were not run
 (no api-server file changed). The marketing site (`Site_Iqra`) keeps its own colours.
 
+## Eleventh activity format: jigsaw «الخبراء والعودة» (2026-12-09)
+
+**What.** A new type in the Activity tool, `jigsaw`. Groups of four split into two pairs; each pair holds a different lesson card the other cannot see (rule: «لن ترى بطاقة زميلك»). Holders of the same card from different groups meet as experts, solve it and write notes (a step and its reason per line). Back home, each expert teaches their card to a teammate from the other pair from notes held face down; the listener neither looks nor writes until the end and may ask «لماذا/كيف». Then each student solves alone the question they were taught and compares with the teammate's notes; the teacher fixes the answers. It differs from `reciprocal` (four roles on one question), `numbered-heads` (a drawn number) and `fishbowl` (observers) by splitting the information.
+
+**Where.** Offline blueprint and registry (`activityBlueprints.ts`), Grades 1–3 «أخبرك بما رأيت» (`activityFirstGrade.ts`), live clauses `ACTIVITY_FORMAT_RULES_AR/_EN`, `typeLabel` and `SPEAKING_AR/_EN` (api-server), `ACTIVITY_TYPE_IDS` (appended), the `activityType` union, i18n, a «ما الجديد» entry and the tests that pin formats apart.
+
+**Verified.** Typecheck, mobile suite, api-server build and suite (see the PR).
+
+**Not verified.** A live-model run of the new prompt clauses, the printed answer keys against the bank, a browser look.
+
+## A ready-made sheet prints right to left in an English UI — 2026-12-09
+
+**The bug.** In an English UI, a ready-made sheet's PDF printed «أ) تمارين تمهيدية (سهل)» as «أ( تمارين تمهيدية )سهل(», with every full stop at the right-hand end of its sentence. The parent's download on 2026-12-07 showed it. It was blamed on html2canvas, and **that was wrong**. html2canvas sets `ctx.direction` from each text node's computed direction, and in Chromium it draws an RTL page exactly as the browser does (checked against a hand-made page and an RTL iframe captured from an LTR parent). The page itself was LTR. All 475 sheets are Arabic (`build-premade-sheets.ts` asks for `language: 'arabic'`), but both ways a sheet reaches paper laid the document out in the **UI** language:
+- the direct print a parent or student gets (`printPremadeSheet`);
+- the teacher's viewer (`/workspace/view?premade=…`, whose `docLang` follows the UI for every subject but English).
+
+The browser then did what an LTR paragraph demands of Arabic text, and the PDF copied the page. The viewer's screen showed the same thing.
+
+**What changed.** `services/premadeDoc.ts`: `PREMADE_LANG` (`'ar'`) and `premadeDocument(sheet)`, which gives the sheet's direction, its Arabic title and its Arabic subject and grade names. Both paths use it:
+- `printPremadeSheet(sheetId, fileTitle)` no longer takes the UI language; its caller's title only names the downloaded file.
+- The viewer builds the sheet from it and sets `docLang = premade ? PREMADE_LANG : …`.
+
+So an English-UI user gets an Arabic sheet under Arabic labels («الاسم», «الدرجة»), read right to left on screen and on paper.
+
+**Verified.**
+- `premadeDoc.test.ts` checks four things:
+  - every frozen sheet's title and instructions are Arabic, so a non-Arabic sheet fails;
+  - the helper gives the Arabic title, subject and grade;
+  - the printed document is `dir="rtl"`;
+  - neither path takes the UI language.
+- The mobile suite and `pnpm run typecheck`.
+- Chromium on the real build, with a teacher in an **English** UI on the sheet «حل نظام مكوَّن من معادلة خطية ومعادلة تربيعية» (medium). The viewer reads RTL, and **Export PDF** gives a page identical to the Arabic-UI export: brackets and full stops in place, Arabic labels.
+
+**Not verified.**
+- The parent/student direct print in a browser. The container was rebuilt and the parent account went with it. That path calls the same `buildWorksheetHTML` with the helper's arguments, which the test pins.
+- Safari and Firefox.
+
+**Open, not fixed here.**
+- **The first PDF on a cold start can print in a fallback font.** `capturePdf` lends the iframe's fonts to the page only if they finish loading within 3 s. On the first run in a fresh browser, Google Fonts through the proxy took longer, so the page was painted in a fallback font at Almarai's measured positions: uneven gaps, some words run together, a scrambled date. Two runs straight after were clean. This is in `pdfCapture.web.ts`, independent of language.
+- **A saved material follows the UI too.** A teacher's saved (non-English) material follows the UI in the viewer, not its stored `language`. A material made in Arabic and opened after switching the UI to English would read LTR in the same way. It was not changed because whether every stored `language` is right was not checked.
 ## Create: the lesson-readiness board is gone (2026-12-09)
 
 **What changed.** The «جاهزية الدرس» card (five rows: lesson plan, worksheet, short quiz, class presentation, class activity, each with «لم تُنشأ بعد» and «أنشئ» / «تخطّ», a «0 من 5 جاهزة» line, and a celebration at 5 of 5) is removed from a teacher's Create screen, on desktop (`app/(tabs)/index.tsx`) and on a phone (`components/today/PhoneToday.tsx`). Create keeps the lesson band with «ابدأ الحصة الآن» and «تغيير الدرس», the timetable nudge and a failed-Start-class notice, SchoolWaitingCard, the Academy card (phone), the tools grid and the class chips; the tools grid is still the way into every material. The desktop band's «N من 5 جاهزة» bar (it read the same board) went with it, and the desktop's nudge/notice card now renders only when it has something to hold, so no empty card is left where the board was.
