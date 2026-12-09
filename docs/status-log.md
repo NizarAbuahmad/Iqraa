@@ -20,6 +20,34 @@ Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
 **Not verified / limits.** Not built for the web or opened in a browser (the bundle should be unchanged, but I did not measure it). Four tests (`iconSystem`, `boardGraphWiring`, `boardSelect`, `jordanMapWiring`) read `i18n.ts` as text; they now read the two language files. The CI brand check (`ci.yml`, «Brand is «إقرأ»») lists `locales/ar.ts` and `locales/en.ts` beside `i18n.ts`. Older plans under `docs/superpowers/plans/` still say `services/i18n.ts` with line numbers; they are historical. No «ما الجديد» entry: nothing a user can see changes.
 
+## Readiness check: checked on production — 2026-12-09
+
+**What.** A check, not a change: the readiness check («اختبار جاهزية», entry «Readiness check: ask the class
+before the lesson…» below, #1588) driven on `app.iqrra.com` against the production API (revision
+`iqraa-api-00600-2lq`, commit `554b92d`, which contains #1588), with headless Chromium. Signed in as the demo teacher
+(`docs/demo-checklist.md`) in a throwaway class «فحص الجاهزية (للحذف)» with three placeholder students, so no
+real class was touched. No code changed, so no «ما الجديد».
+
+**Verified (Arabic, 420 px, light):** on the lesson plan for «نظرية بور لذرة الهيدروجين»
+(`kbl-chem-s1-nccd-u1_l1`), «أرسل اختبار جاهزية للصف» opened the sheet with the class to pick and drafted 5
+questions, one per «تعلّمت سابقًا» concept; an edited question survived closing and reopening the sheet; a backdrop
+tap did not close it; «أرسل وانشر الرابط» published the paper with a share code. The three students handed it in
+through `/take/CODE`; a student's result after hand-in was `{"ready":false}` — no mark, no feedback. Back on the
+plan the status line read «اختبار الجاهزية في فحص الجاهزية (للحذف) (9 كانون الأول 2026): سلّمه 3 طلبة، وستبدأ
+المراجعة بما أخطأ فيه أكثرهم.» The exam screen showed the share code, entering answers, the results dashboard,
+closing and the note «اختبار الجاهزية لك وحدك…», with no exam-date card, no instant-feedback or results-release
+switch and no regenerate. **English, 1280 px, dark:** the same status line and exam screen, with the English note.
+No page errors in either run. Sent straight to the API, setting an exam date answered 409
+`readiness_no_exam_date`, and releasing results and turning on instant feedback answered 409
+`readiness_results_private`.
+
+**Cleanup:** the paper was closed and deleted, the class deleted (neither is listed for the demo account any
+more), and the session signed out.
+
+**Not verified on production:** that the paper is absent from a student's or a parent's exam list — that needs
+real student/parent accounts; it is pinned by `readiness.db.test.ts`, which passes in CI. Real phones and the
+Android app were not used (the production OTA of 2026-12-08 succeeded, but no device opened it).
+
 ## Warm paper neutrals for the light scheme (2026-12-09)
 
 **What changed.** Step 2 of the visual-direction plan (a warm «دفتر» paper look for the teacher side). Only the light
