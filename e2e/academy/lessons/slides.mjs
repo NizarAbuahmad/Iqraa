@@ -50,6 +50,10 @@ export default {
     { caption: `احفظها في «${t('myWorkspace')}»، أو نزّلها PDF أو PPTX`, hold: 2500, run: async (rec) => {
       await rec.page.goBack();
       await rec.waitFor(t('presentOnScreen'), 10000);
+      // The page ends at the share row, as it did when the deck was presented: lift the deck 120 CSS px so this
+      // step's frame (the save, PDF and PPTX row lower on the screen, the theme picker above) differs from scene 4's.
+      await rec.page.mouse.move(195, 300);
+      await rec.page.mouse.wheel(0, -120);
       await rec.wait(800);
       await park(rec);
       await rec.tap(t('save'));

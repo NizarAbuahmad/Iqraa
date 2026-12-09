@@ -22,7 +22,7 @@ export default {
   startPath: '/evaluations',
   overrides,
   scenes: [
-    { caption: 'افتح التقييم الذي صحّحته من قائمة «تقييماتي»', run: async (rec) => {
+    { caption: `افتح التقييم الذي صحّحته من قائمة «${t('myEvaluations')}»`, run: async (rec) => {
       state.released = false;
       await rec.tap(rec.page.getByText(EV_TITLE_AR).first());
     } },
