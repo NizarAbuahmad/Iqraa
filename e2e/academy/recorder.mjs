@@ -4,6 +4,7 @@
 import { chromium } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { installDemoApi, launchChromium, seedDemoSession } from '../fixtures/demoApi.mjs';
 
 export const VIEWPORT = { width: 390, height: 844 };
@@ -62,6 +63,8 @@ function makeRec(page, lessonId, outDir, steps) {
     },
     async snap(hotspot) {
       const n = steps.length + 1;
+      // A ring lives 1400 ms; the previous tap's may still be drawn. It belongs in the video, not in a step image.
+      await page.evaluate(() => document.querySelectorAll('[data-academy-ring]').forEach((el) => el.remove())).catch(() => {});
       await page.screenshot({ path: `${outDir}/step-${n}.png` });
       steps.push({ image: `step-${n}.webp`, caption: rec.caption, hotspot });
     },
@@ -99,6 +102,9 @@ function makeRec(page, lessonId, outDir, steps) {
 }
 
 export async function recordLesson(lesson, { base, outDir }) {
+  // ffmpeg resolves the concat list's paths against the list file's folder, and timeline.raw
+  // must work from any cwd, so the folder is absolute from here on.
+  outDir = resolve(outDir);
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(`${outDir}/raw`, { recursive: true });
   // The flag makes the SCREEN 2x, which is what makes the DevTools screencast deliver 780x1688
@@ -116,11 +122,18 @@ export async function recordLesson(lesson, { base, outDir }) {
   const page = await ctx.newPage();
   const cdp = await ctx.newCDPSession(page);
   const frames = [];
+  let frameError = null;
   cdp.on('Page.screencastFrame', async ({ data, metadata, sessionId }) => {
-    const file = `${outDir}/raw/f${String(frames.length).padStart(5, '0')}.jpg`;
-    writeFileSync(file, Buffer.from(data, 'base64'));
-    frames.push({ file, t: metadata.timestamp });
-    await cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {});
+    try {
+      const file = `${outDir}/raw/f${String(frames.length).padStart(5, '0')}.jpg`;
+      writeFileSync(file, Buffer.from(data, 'base64'));
+      frames.push({ file, t: metadata.timestamp });
+    } catch (err) {
+      frameError ??= err; // surfaced after the lesson; a listener cannot throw into the run
+    } finally {
+      // Always ack, or Chrome stops sending frames and the video silently freezes.
+      await cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {});
+    }
   });
   await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 95, maxWidth: VIEWPORT.width * SCALE, maxHeight: VIEWPORT.height * SCALE });
   const steps = [];
@@ -140,6 +153,7 @@ export async function recordLesson(lesson, { base, outDir }) {
     const endAbs = Date.now();
     await cdp.send('Page.stopScreencast');
     await page.waitForTimeout(150); // let in-flight frames land
+    if (frameError) throw new Error(`[${lesson.id}] could not write a screencast frame: ${frameError.message}`);
     // Screencast timestamps are wall-clock seconds; t0 is the first frame, so every time in
     // timeline.json is relative to the first frame of the video.
     const t0 = frames[0].t * 1000;
@@ -152,6 +166,13 @@ export async function recordLesson(lesson, { base, outDir }) {
     // `-vf fps=30` and not `-vsync cfr -r 30`: measured here, the latter ends ~0.7 s too long
     // (8.1 s for 7.4 s of frames), which would put endMs out of step with the file.
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', `${outDir}/raw/frames.txt`, '-vf', 'fps=30', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '12', raw]);
+    // If the browser ignored --force-device-scale-factor the frames are 390x844 and ffmpeg would
+    // encode them without complaint; Task 7 would then upscale soft video. Fail here instead.
+    const size = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', raw]).toString().trim();
+    const want = `${VIEWPORT.width * SCALE},${VIEWPORT.height * SCALE}`;
+    if (size !== want) {
+      throw new Error(`[${lesson.id}] the video is ${size.replace(',', 'x')}, expected ${want.replace(',', 'x')}: the browser did not render at ${SCALE}x (--force-device-scale-factor ignored?)`);
+    }
     await ctx.close();
     const timeline = marks.map((m) => ({ caption: m.caption, at: Math.round(m.at - t0) }));
     writeFileSync(`${outDir}/timeline.json`, JSON.stringify({ raw, startMs: Math.round(startAbs - t0), endMs: Math.round(endAbs - t0), scenes: timeline }, null, 2));
