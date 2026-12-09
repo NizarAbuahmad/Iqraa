@@ -49,6 +49,14 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     route: '/curriculum/arts',
   },
   {
+    id: 'inside-outside-activity',
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewInsideOutsideTitle',
+    bodyKey: 'whatsNewInsideOutsideBody',
+    route: '/ai-tools/activity',
+  },
+  {
     id: 'quiz-to-class',
     // The day it merges — a later day stays hidden until it comes; re-date it if the merge is another day.
     date: '2026-12-09',
