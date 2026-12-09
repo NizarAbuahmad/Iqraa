@@ -18,7 +18,7 @@ import {
 } from '@/services/ai/activityBlueprints.ts';
 import type { ActivityOutput, AIRequest } from '@/services/ai/AIService.ts';
 
-const TYPES = ['individual', 'group', 'discussion', 'hands-on', 'game', 'debate', 'role-play', 'presentation', 'peer-teaching', 'think-pair-share', 'press-conference', 'gallery-walk', 'fishbowl', 'numbered-heads', 'reciprocal', 'jigsaw'] as const;
+const TYPES = ['individual', 'group', 'discussion', 'hands-on', 'game', 'debate', 'role-play', 'presentation', 'peer-teaching', 'think-pair-share', 'press-conference', 'gallery-walk', 'fishbowl', 'numbered-heads', 'reciprocal', 'jigsaw', 'inside-outside'] as const;
 
 /** Lessons chosen to cover both generator paths: the concrete math bank, and
  *  the concept path a chemistry lesson takes. */
@@ -328,6 +328,27 @@ describe('each format carries the structure that defines it', () => {
     assert.ok(!/تصويت|الفائز|نقاط/.test(text), 'no vote, winner or points');
   });
 
+  // Inside-outside circles (2026-12-09): the partner changes, talk is aloud only.
+  it('inside-outside: two circles, nothing written until the end, a new partner, say something new', async () => {
+    const a = await aiService.generateActivity({ ...req, activityType: 'inside-outside' } as AIRequest);
+    const text = blob(a);
+    assert.equal(a.steps.length, 5);
+    assert.match(a.steps[0]!.description, /دائرة داخلية/);
+    assert.match(a.steps[0]!.description, /لا يكتب أحد/);
+    assert.match(a.steps[2]!.description, /شريك جديد/);
+    assert.match(a.steps[2]!.description, /لم يقله شريكك السابق/);
+    assert.match(a.steps[3]!.description, /وحده/);
+    assert.match(text, /الإجابة:/, 'the teacher gets the key to both cards');
+    assert.ok(!/تصويت|الفائز|نقاط/.test(text), 'no vote, winner or points');
+  });
+
+  it('inside-outside: the two cards are different items', async () => {
+    const a = await aiService.generateActivity({ ...req, activityType: 'inside-outside' } as AIRequest);
+    const keys = [...a.steps[1]!.description.matchAll(/الإجابة: ([^]*?)\.\)/g)].map((m) => m[1]);
+    assert.equal(keys.length, 2, 'both keys are printed');
+    assert.notEqual(keys[0], keys[1]);
+  });
+
   it('jigsaw: the two cards are different items', async () => {
     const a = await aiService.generateActivity({ ...req, activityType: 'jigsaw' } as AIRequest);
     const keys = [...a.steps[1]!.description.matchAll(/الإجابة: ([^]*?)\.\)/g)].map((m) => m[1]);
@@ -356,7 +377,7 @@ describe('each format carries the structure that defines it', () => {
   });
 
   it('the speaking formats work in English and for a subject with no item bank', async () => {
-    for (const activityType of ['debate', 'role-play', 'presentation', 'peer-teaching', 'think-pair-share', 'press-conference', 'gallery-walk', 'fishbowl', 'numbered-heads', 'reciprocal', 'jigsaw']) {
+    for (const activityType of ['debate', 'role-play', 'presentation', 'peer-teaching', 'think-pair-share', 'press-conference', 'gallery-walk', 'fishbowl', 'numbered-heads', 'reciprocal', 'jigsaw', 'inside-outside']) {
       for (const r of [
         { ...BASE, topic: 'Law of Sines', subject: 'Mathematics', language: 'english' as const },
         { ...BASE, topic: 'الروابط الأيونية', subject: 'الكيمياء', language: 'arabic' as const },
