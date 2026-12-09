@@ -15,7 +15,7 @@
  * the sidebar), and still where the conversation happens; it is no longer the
  * thing you are made to look at before you can see the state of your own lesson.
  */
-import React, { useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -48,7 +48,7 @@ import { className, classNameFor } from '@/services/materialClass';
 import { todayLabel } from '@/services/dateLabels';
 import { palette } from '@/constants/colors';
 import { PhoneToday } from '@/components/today/PhoneToday';
-import { TourTarget } from '@/components/tour/TourTarget';
+import { TourTarget, measureInWindow } from '@/components/tour/TourTarget';
 import { ToolsGrid } from '@/components/tools/ToolsGrid';
 import { SPACE, TYPE } from '@/constants/theme';
 import { IQRA_CHAT_ENABLED } from '@/services/features';
@@ -99,6 +99,22 @@ function LessonWorkspace() {
     today.ask(ask);
     setAsk('');
   };
+
+  // The first-run tour rings the tools grid, which sits under the readiness board
+  // and can be below the fold in a normal-height window. Before it measures the
+  // grid, it scrolls it into view — the same pattern as PhoneToday. The band is
+  // outside this scroll view, so no inset is subtracted. The zero-height anchor
+  // and the target scroll together, so measuring both gives the target's place
+  // in the content whatever the current scroll offset is.
+  const scrollRef = useRef<ScrollView>(null);
+  const contentTopRef = useRef<View>(null);
+  const revealInScroll = useCallback(async (node: View | null) => {
+    const [anchor, target] = await Promise.all([measureInWindow(contentTopRef.current), measureInWindow(node)]);
+    if (!anchor || !target) return;
+    scrollRef.current?.scrollTo({ y: Math.max(0, target.y - anchor.y - SPACE.lg), animated: false });
+    // Let the scroll commit before the tour measures.
+    await new Promise<void>(resolve => setTimeout(resolve, 60));
+  }, []);
 
   const rowDir = isRTL ? 'row-reverse' as const : 'row' as const;
   const align = isRTL ? 'right' as const : 'left' as const;
@@ -195,7 +211,9 @@ function LessonWorkspace() {
 
       <View style={[s.body, { flexDirection: rowDir }]}>
         {/* ─── Main column ───────────────────────────────────────── */}
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={s.mainCol} showsVerticalScrollIndicator={false}>
+        <ScrollView ref={scrollRef} style={{ flex: 1 }} contentContainerStyle={s.mainCol} showsVerticalScrollIndicator={false}>
+          {/* Absolute, so the column's `gap` does not open a 16px space above the first card. */}
+          <View ref={contentTopRef} collapsable={false} style={{ position: 'absolute', top: 0, left: 0, width: 0, height: 0 }} />
           {/* Lesson + readiness */}
           <View style={[s.card, surface]}>
             {/*
@@ -281,7 +299,7 @@ function LessonWorkspace() {
 
           {/* Tools: the whole catalog, on this lesson */}
           <Text style={[s.sectionTitle, { color: colors.foreground, textAlign: align }]}>{t('tabTools')}</Text>
-          <TourTarget id="create-tools">
+          <TourTarget id="create-tools" reveal={revealInScroll}>
             <ToolsGrid source="create" lessonParams={toolParams} />
           </TourTarget>
 

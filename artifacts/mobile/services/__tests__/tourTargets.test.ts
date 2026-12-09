@@ -34,7 +34,7 @@ function literalTargets(): Set<string> {
   return ids;
 }
 
-const TABS: TabName[] = ['index', 'iqra', 'school', 'curriculum', 'ai-tools', 'notifications', 'profile'];
+const TABS: TabName[] = ['index', 'iqra', 'school', 'my-classes', 'curriculum', 'ai-tools', 'notifications', 'profile'];
 const ROLES: TourRole[] = ['teacher', 'student', 'parent'];
 const LAYOUTS: TourLayout[] = ['phone', 'desktop'];
 
@@ -83,5 +83,18 @@ describe('tour targets', () => {
       }
     }
     assert.deepEqual(blind, []);
+  });
+
+  it('the Create grid is revealed by the scroll view that holds it, on both layouts', () => {
+    // The tour only rings what is on screen. The grid sits under the readiness
+    // board, so on a phone and in a normal-height desktop window it can be below
+    // the fold; a target with no `reveal` is silently dropped from the tour.
+    const phone = readFileSync(join(root, 'components/today/PhoneToday.tsx'), 'utf8');
+    assert.match(phone, /<TourTarget id="create-tools" reveal=\{revealInScroll\}/);
+    const desktop = readFileSync(join(root, 'app/(tabs)/index.tsx'), 'utf8');
+    assert.match(desktop, /<TourTarget id="create-tools" reveal=\{revealInScroll\}/, 'the desktop Create grid lost its reveal');
+    assert.match(desktop, /<ScrollView ref=\{scrollRef\}/, 'the desktop main column must be the scroll view the reveal scrolls');
+    assert.match(desktop, /ref=\{contentTopRef\}/, 'the reveal measures against the content-top anchor');
+    assert.match(desktop, /scrollRef\.current\?\.scrollTo\(/);
   });
 });
