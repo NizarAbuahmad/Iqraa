@@ -10,6 +10,56 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## «أكاديمية إقرأ» على الموقع: three recorded lessons, a clickable walkthrough's data, and the «جرّبها» link — 2026-12-09
+
+**What:** the app and tooling half of putting the Academy on the public website (spec
+`docs/superpowers/specs/2026-12-08-public-academy-design.md`, plan `docs/superpowers/plans/2026-12-09-public-academy.md`).
+The website's own pages are Site_Iqra work and are **not** in this PR. Tasks 1-9:
+- **The try link, in the app.** `/register?next=/ai-tools/quiz` (or `/login?next=…`) keeps the destination through sign-up and
+  opens it once, after the account is ready (`services/pendingDestination.ts`, `pendingDestinationStore.ts`,
+  `hooks/usePendingDestination.ts`, mounted in `_layout.tsx`). `next` is an **allowlist** — it must equal one Academy lesson's own try
+  path — never a pattern, and is re-checked when read back. The first-run tour waits for it (`tourBlocker` has a new
+  `pending-destination` state), so the tour does not open on top of the tool the visitor came for.
+- **The Academy export** (`services/academyExport.ts`, `pnpm --filter @workspace/mobile run export:academy -- <abs path>`): the
+  course's tracks and lessons, in Arabic, from the app's own strings, written to `e2e/academy/out/academy.base.json`.
+- **The recorder** (`e2e/academy/`): one script per lesson, driven against the demo-mode web build with the shared fixtures
+  (`e2e/fixtures/demoApi.mjs`, which `screens.mjs` now also uses). It records a CDP screencast at a real 2x (780x1688; Playwright's
+  `recordVideo` ignores the device scale factor and was dropped after a spike), burns Chrome-rendered Arabic captions into a 240 px
+  band under the app (780x1928, IBM Plex Sans Arabic; ffmpeg never draws Arabic), and writes the video (max 3 MB), a poster and
+  one `.webp` per tap or look as walkthrough steps with a hotspot in percent. `check.mjs` gates every lesson.
+- **Three pilot lessons recorded:** `quiz`, `lesson-plan`, `mistakes` (12-14 s each, 0.28-0.67 MB, 4/4/5 steps).
+- **`publish.mjs`** copies only the named outputs of each recorded lesson into a Site_Iqra checkout's `academy/media/<id>/` and writes
+  `data/academy.json` (16 lessons: 3 with `media`, 13 with `media: null`; paths site-absolute). `e2e/academy/README.md` has the whole
+  order of commands, the rules and the spike decision.
+- No «ما الجديد» entry: nothing changes for an existing account (a `next` only exists on a link from the website).
+
+**Verified:**
+- Unit tests: `pendingDestination`, `tour` (the new blocker), `academyExport`, and `node --test e2e/academy/check.test.mjs
+  e2e/academy/assemble.test.mjs` (12 pass). `pnpm run typecheck` is clean; the mobile suite: 10,178 tests, 10,168 pass, 0 fail, 10 skipped.
+- `e2e/academy/check-try.mjs` in a browser against the demo build: a signed-in teacher opening `/register?next=/ai-tools/quiz` ends on
+  the quiz, `next=https://evil.example` ends on Today, the stored destination is cleared after use, and reopening the app stays on Today.
+- The recorded frames and videos were actually watched (poster, step images, caption band, hotspots), not only gated by size.
+- `publish.mjs` run against a throwaway copy of the website checkout (including one with no `data/` folder): 16 lessons, 3 with media,
+  13 `null`, and the media folders hold only `video.mp4`, `poster.jpg` and the `step-N.webp`.
+
+**Not verified:**
+- **The live site.** The Academy pages do not exist yet (Site_Iqra tasks come next), so nothing a visitor sees was checked, and the
+  link from the site into the app was only exercised from a hand-written URL.
+- **A real sign-up end to end on production**: `next` through a real e-mail verification, on the real API. `check-try.mjs` uses an already
+  signed-in demo teacher.
+- **A native-speaker read of the captions.** They were written from the app's strings and read by us; fluent Arabic reads fine either way
+  (see CLAUDE.md), so an Arabic-speaking teacher should read all of them before the site goes public.
+- **Android.** Nothing here was run on a device.
+
+**Limits:**
+- Only **3 of 16** lessons are recorded. The rest publish nothing until someone adds a script (README, «Adding a lesson»).
+- The recordings are demo mode: durations of 12-14 s come from fixture answers that arrive at once; a live generation takes longer.
+- **`next` works on web only.** On Android a «جرّبها» link opens the website, not the app, so it never reaches the pending destination.
+- The `mistakes` lesson shows **fixture data** and its recording has **no demo badge** in frame. Whoever publishes must label it as demo
+  data on the site (the README says so); it is not enforced anywhere yet.
+- A tap's step image is the screen *before* the tap, so a step that follows a look (`show`) can be the same picture; that is intended.
+- `STATUS.md` needed no edit: no line in it became untrue.
+
 ## Iqrra design handoff, steps 1+2: Plex typeface, body 16/18, pill `Button`, hairline cards — 2026-12-08
 
 **What:** the first change of the handoff a user can see (spec `docs/superpowers/specs/2026-12-08-iqrra-font-and-shape-design.md`).

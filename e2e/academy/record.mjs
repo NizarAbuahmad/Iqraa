@@ -1,6 +1,7 @@
 // Run from e2e/, with `node serve.mjs` serving a demo-mode web build on :8098:
 //   node --import ../artifacts/mobile/scripts/registerTestAlias.mjs --experimental-strip-types academy/record.mjs quiz
 //   … academy/record.mjs all
+import { fileURLToPath } from 'node:url';
 import { recordLesson } from './recorder.mjs';
 import { assemble } from './assemble.mjs';
 import { checkLesson } from './check.mjs';
@@ -16,7 +17,7 @@ if (!arg || ids.some((id) => !LESSONS.includes(id))) {
 let failed = 0;
 for (const id of ids) {
   const lesson = (await import(`./lessons/${id}.mjs`)).default;
-  const outDir = new URL(`./out/${id}`, import.meta.url).pathname;
+  const outDir = fileURLToPath(new URL(`./out/${id}`, import.meta.url));
   try {
     for (const s of lesson.scenes) {
       if (/«[a-z][A-Za-z]+»/.test(s.caption)) throw new Error(`caption quotes a missing string: ${s.caption}`);
