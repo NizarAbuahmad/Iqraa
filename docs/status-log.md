@@ -686,6 +686,25 @@ guide). Design: `docs/superpowers/specs/2026-12-04-school-manager-design.md`; pl
 - No rate limit on `POST /school/join`: a code is one of 31⁸ and every request still waits for a manager.
 - The admin screen still shows the API's English refusals, like its existing messages.
 
+## appHelp's failed chunk is shown, not hidden (2026-12-08)
+
+**What.** If the `appHelpRules` chunk cannot be fetched, the chat still routes
+(it must never block), but every app-help answer now ends with a notice
+(`appHelpRulesUnavailable`, ar + en): the answer was built without the anchored
+rules and may be incomplete or inaccurate. Before this the failure was swallowed,
+and «how do I add a student» silently got the add-a-class steps from the keyword
+path. `loadAppHelp()` already retries on the next message.
+
+**Verified.** In a browser (local web build of `main` with the chat flag
+flipped on, API and throwaway Postgres; flag reverted, nothing committed with
+it): chunk blocked, all three app-help questions asked end with the notice, and
+with the chunk allowed none does. Mobile `i18n` and `appHelp` suites pass.
+
+**Not verified.** The chat is off in every shipped build (`IQRA_CHAT_ENABLED`
+is `false` since 2026-11-22), so no user can see this today. A non-app-help
+question the rules would have routed to app help gets no notice (the cheap
+check has no way to know), and the notice is not offered a retry button.
+
 ## Iqrra design handoff, steps 1+2: Plex typeface, body 16/18, pill `Button`, hairline cards — 2026-12-08
 
 **What:** the first change of the handoff a user can see (spec `docs/superpowers/specs/2026-12-08-iqrra-font-and-shape-design.md`).
@@ -983,8 +1002,8 @@ files never import each other (Metro dev-bundle cycle trap).
 
 **Contract.** The matchers stay sync, so the chat awaits `loadAppHelp()` before
 `classifyChatIntent` (`app/(tabs)/iqra.tsx`). Before it resolves the rules are
-absent and a question falls back to keyword search; a failed fetch is swallowed
-so chat never blocks. `pnpm test` preloads them (`scripts/preloadAppHelp.mjs`):
+absent and a question falls back to keyword search; a failed fetch no longer
+blocks chat, and says so (see «appHelp's failed chunk is shown», 2026-12-08). `pnpm test` preloads them (`scripts/preloadAppHelp.mjs`):
 without it 810 of `appHelp.test.ts` fail. Any new caller of
 `classifyChatIntent`/`isAppHelpQuery` must await `loadAppHelp()` first.
 
