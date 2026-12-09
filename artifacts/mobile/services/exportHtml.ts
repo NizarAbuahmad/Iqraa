@@ -130,8 +130,9 @@ function htmlBase(
   // `deckSlidesHtml.ts` documents at length: ~440KB of faces would sit in
   // every bundle including those that never export, this path already assumes
   // network for images, and with none the stack falls back to Arial — exactly
-  // what it printed before, so offline is no worse than today. `share.ts`'s
-  // `waitForFonts` (2.5s ceiling) exists for precisely this.
+  // what it printed before, so offline is no worse than today. A web PDF waits
+  // for these faces before it is drawn (`fontWait.ts`, 10 s ceiling in
+  // `share.ts`).
   return `<!DOCTYPE html>
 <html lang="${isRTL ? 'ar' : 'en'}" dir="${dir}">
 <head>

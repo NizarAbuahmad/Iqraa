@@ -24,6 +24,7 @@ import { buildWordDocument } from './docxBuild.ts';
 import { buildMinistryPlanDocx, type MinistryLessonPage } from './ministryPlan.ts';
 import { trackEvent } from '@/services/analytics';
 import { capturePdf } from './pdfCapture';
+import { waitForDocumentFonts } from './fontWait.ts';
 import { saveBlob } from './webSave.ts';
 import { shareOrCopy, type ShareOutcome } from './shareText.ts';
 
@@ -106,20 +107,13 @@ function waitForImages(doc: Document, maxWaitMs: number): Promise<void> {
 }
 
 /**
- * Resolves once the document's webfonts have loaded, or after `maxWaitMs`.
- * Same failure shape as the images above: the deck HTML links Almarai/Cairo
- * from Google Fonts, and printing before they arrive silently produces an
- * Arial PDF rather than erroring. `document.fonts` is absent in older
- * engines, so a missing API resolves immediately rather than blocking.
+ * Ceiling on waiting for the document's Google webfonts (`fontWait.ts`). It
+ * was 2.5 s on a bare `fonts.ready`, which resolved before the stylesheet had
+ * even arrived. A slow export is a spinner; an early one is a PDF in the wrong
+ * face with words run together. Offline does not wait for it: the stylesheet
+ * fails at once.
  */
-function waitForFonts(doc: Document, maxWaitMs: number): Promise<void> {
-  const fonts = (doc as Document & { fonts?: { ready: Promise<unknown> } }).fonts;
-  if (!fonts?.ready) return Promise.resolve();
-  return Promise.race([
-    fonts.ready.then(() => undefined).catch(() => undefined),
-    new Promise<void>(resolve => setTimeout(resolve, maxWaitMs)),
-  ]);
-}
+const FONT_WAIT_MS = 10_000;
 
 export async function exportAsPDF(html: string, filename: string): Promise<void> {
   trackEvent('material_exported', { format: 'pdf' });
@@ -156,7 +150,7 @@ export async function exportAsPDF(html: string, filename: string): Promise<void>
     // ponytail: 5s ceiling on the photo fetch — long enough for an Unsplash
     // hero over a school connection, short enough that a dead link doesn't
     // look like a hung export. Raise it if teachers report missing photos.
-    await Promise.all([waitForImages(doc, 5000), waitForFonts(doc, 2500)]);
+    await Promise.all([waitForImages(doc, 5000), waitForDocumentFonts(doc, FONT_WAIT_MS)]);
     // Download the PDF directly; the browser print dialog is only the
     // fallback for when rendering it ourselves throws.
     try {

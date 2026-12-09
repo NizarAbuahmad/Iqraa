@@ -10,6 +10,46 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## A web PDF waits for its fonts — 2026-12-09
+
+**The bug.** On a slow or cold connection a web PDF came out in a fallback face at Almarai's positions: uneven gaps, words run together («باستخدامجيوجبرا»), a scrambled date. It was seen once while verifying the entry below («A ready-made sheet prints right to left in an English UI»).
+
+The cause is that neither wait waited for the fonts the document uses:
+- `exportAsPDF` raced `doc.fonts.ready` against 2.5 s. Right after `doc.write`, the Google Fonts stylesheet has not arrived, so the document declares no faces and `ready` resolves at once. Measured in Chromium: 16–70 ms, `faces=0`.
+- `capturePdf` took its list of faces at that same moment, and waited at most 3 s for the ones loading.
+
+It printed correctly at normal speed only because loading the html2canvas chunk took long enough for the fonts to arrive. Reproduced in the real build by delaying `fonts.gstatic.com` by 5 s: no faces were lent, and the page came out broken.
+
+**What changed.** `services/fontWait.ts` holds `waitForDocumentFonts(doc, maxMs)`. It waits, in order, for:
+1. every stylesheet link to load or fail;
+2. a forced layout, so the faces in use start downloading;
+3. `fonts.ready`.
+
+It resolves `false` at the ceiling and never rejects. Both paths now use it:
+- `exportAsPDF` waits up to `FONT_WAIT_MS` (10 s), replacing `waitForFonts` (2.5 s). The print-dialog fallback is covered too.
+- `capturePdf` checks again with a 2 s ceiling, then reads which faces have loaded and lends them.
+
+**Verified.**
+- `fontWait.test.ts`, on a fake document, checks five things:
+  - it does not resolve before the stylesheet arrives, nor before the fonts it starts;
+  - it gives up at the ceiling;
+  - a failed stylesheet does not hold it;
+  - it works with no font API;
+  - both paths use it, and `capturePdf` reads the faces after the wait.
+- The mobile suite and `pnpm run typecheck`.
+- Chromium on the real build, exporting the sheet «حل نظام مكوَّن من معادلة خطية ومعادلة تربيعية»:
+
+| Case | Result |
+| --- | --- |
+| Normal speed | Unchanged: 1.9 s, 6 faces lent |
+| gstatic delayed 5 s | Correct font and spacing in 6.8 s. Before: 0 faces lent, broken page |
+| Google Fonts refused (offline) | 1.7 s, fallback face throughout with even spacing, no hang |
+
+**Not verified / limits.**
+- **Fonts slower than 10 s.** The export goes ahead and can still mix faces as before. The fonts are linked, not bundled (`exportHtml.ts` explains why).
+- **Safari and Firefox.** Not run.
+- **iOS's share-sheet path.** It goes through the same `capturePdf`, but was not run on a device.
+
 ## Eleventh activity format: jigsaw «الخبراء والعودة» (2026-12-09)
 
 **What.** A new type in the Activity tool, `jigsaw`. Groups of four split into two pairs; each pair holds a different lesson card the other cannot see (rule: «لن ترى بطاقة زميلك»). Holders of the same card from different groups meet as experts, solve it and write notes (a step and its reason per line). Back home, each expert teaches their card to a teammate from the other pair from notes held face down; the listener neither looks nor writes until the end and may ask «لماذا/كيف». Then each student solves alone the question they were taught and compares with the teammate's notes; the teacher fixes the answers. It differs from `reciprocal` (four roles on one question), `numbered-heads` (a drawn number) and `fishbowl` (observers) by splitting the information.
