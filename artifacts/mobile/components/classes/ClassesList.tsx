@@ -17,6 +17,8 @@ import {
   Text,
   TextInput,
   View,
+  type StyleProp,
+  type ViewStyle,
 } from 'react-native';
 import { KeyboardSafeView } from '@/components/ui/KeyboardSafeView';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -26,30 +28,52 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
-import { useAuth } from '@/context/AuthContext';
+import { isTeacherRole, useAuth } from '@/context/AuthContext';
 import { useTeacherScope } from '@/hooks/useTeacherScope';
-import { RosterError, archiveClass, createClass, listClasses, type ClassGroup } from '@/services/roster';
+import {
+  RosterError,
+  archiveClass,
+  createClass,
+  getLinkRequestSummary,
+  listClasses,
+  type ClassGroup,
+} from '@/services/roster';
 import { confirm } from '@/services/confirm';
 import { countStudents, type TranslationKey } from '@/services/i18n';
 import { getPickerGrades, getPickerSubjects } from '@/services/curriculumData';
 import { narrowSubjectsForGrade } from '@/services/teacherCatalogFilter';
-import { classSubjectIds, classSubjectsLabel, inOptionOrder, resolveSelectedIds, toggleId } from '@/services/classSubjects';
+import {
+  classSubjectIds,
+  classSubjectsLabel,
+  inOptionOrder,
+  resolveSelectedIds,
+  subjectLabel,
+  toggleId,
+} from '@/services/classSubjects';
 import { RosterConsentGate } from '@/components/RosterConsentGate';
 import { useViewportWidth } from '@/hooks/useViewportWidth';
 import { CONTENT_MAX_WIDTH, DESKTOP_BREAKPOINT } from '@/constants/layout';
-import { palette } from '@/constants/colors';
+import { ICON } from '@/constants/icons';
 import { LoadError } from '@/components/ui/LoadError';
-import { CLASSES_QUERY_KEY } from '@/services/rosterQueryKeys';
-import { Button } from '@/components/ui/Button';
+import { CLASSES_QUERY_KEY, linkRequestSummaryQueryKey } from '@/services/rosterQueryKeys';
 import { BackButton } from '@/components/ui/BackButton';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { IconTile } from '@/components/ui/IconTile';
+import { PressableScale } from '@/components/ui/PressableScale';
 import { useSurface } from '@/components/ui/Surface';
-import { subjectChipColor } from '@/services/subjectTheme';
-
-const ACCENT = palette.primary;
-/** Solid fills carry white text: `hero` stays deep enough for that in dark mode. */
-const ACCENT_FILL = palette.hero;
+import { useStudentAccountsEnabled } from '@/services/features';
+import {
+  CARD_TEXT,
+  CLASS_CARDS,
+  classCardLooks,
+  type ClassCardLook,
+  classNameLine,
+  classNameSize,
+  classesCountLine,
+  displayDigits,
+  filterBySubject,
+  joinRequestsChip,
+  subjectFilterIds,
+} from '@/services/classCards';
 
 /**
  * This screen is stack-pushed (Profile → Classes, Teaching Plans → Classes),
@@ -103,13 +127,13 @@ function ChipRow({ label, options, selectedIds, onSelect, isRTL, lang, colors }:
                 paddingVertical: 7,
                 borderRadius: 18,
                 borderWidth: 1.5,
-                borderColor: active ? ACCENT : colors.controlBorder,
-                backgroundColor: active ? palette.selected : colors.card,
+                borderColor: active ? colors.primary : colors.controlBorder,
+                backgroundColor: active ? colors.selected : colors.card,
               }}
             >
               <Text
                 style={{
-                  color: active ? ACCENT : colors.mutedForeground,
+                  color: active ? colors.primary : colors.mutedForeground,
                   fontFamily: active ? 'ReadexPro_600SemiBold' : 'Almarai_400Regular',
                   fontSize: 13,
                 }}
@@ -232,6 +256,33 @@ function ClassesListBody({ embedded, bottomInset }: { embedded: boolean; bottomI
   });
   const loadError = loadFailed ? describe(loadErrorRaw, 'rosterLoadFailed') : '';
 
+  /*
+   * Waiting join requests per class: the one status the app already holds for a
+   * class (the bell reads the same query, so this is usually a cache hit). A failed
+   * read counts nothing — the chip must not invent requests, and the class's own
+   * banner is still there. Gated like the bell: a disabled query keeps its last data.
+   */
+  const studentAccounts = useStudentAccountsEnabled();
+  const countsRequests = studentAccounts && isTeacherRole(user?.role);
+  const joinRequests = useQuery({
+    queryKey: linkRequestSummaryQueryKey,
+    queryFn: getLinkRequestSummary,
+    enabled: countsRequests,
+  });
+  const waitingByClass = new Map<string, number>(
+    countsRequests && joinRequests.data && !joinRequests.isError
+      ? joinRequests.data.classes.map(c => [c.classId, c.count] as [string, number])
+      : [],
+  );
+
+  /** The subject chip the teacher chose; null = all. A subject no class has any more reads as all. */
+  const [subjectFilter, setSubjectFilter] = useState<string | null>(null);
+  const filterIds = subjectFilterIds(classes);
+  const activeFilter = subjectFilter && filterIds.includes(subjectFilter) ? subjectFilter : null;
+  const visibleClasses = filterBySubject(classes, activeFilter);
+  /** Counted over the whole roster, so a filter or a new class never recolours another. */
+  const looks = classCardLooks(classes);
+
   const onDelete = async (group: ClassGroup) => {
     const name = lang === 'ar' && group.nameAr ? group.nameAr : group.name;
     const ok = await confirm({
@@ -293,54 +344,119 @@ function ClassesListBody({ embedded, bottomInset }: { embedded: boolean; bottomI
   const isDesktop = Platform.OS === 'web' && viewportW >= DESKTOP_BREAKPOINT;
   const numColumns = isDesktop ? 3 : 1;
   const centered = { width: '100%' as const, maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' as const };
+  const rowDir = isRTL ? ('row-reverse' as const) : ('row' as const);
+
+  /** The oversized title, the count line, and the subject chips. The ground is the page's: only the cards are colour. */
+  const titleBlock = (
+    <View style={styles.titleBlock}>
+      <View style={[styles.titleRow, { flexDirection: rowDir }]}>
+        <View style={{ flex: 1 }}>
+          <Text accessibilityRole="header" style={[styles.title, { color: colors.foreground, textAlign: align }]}>
+            {t('myClasses')}
+          </Text>
+          {!loading && classes.length > 0 ? (
+            <Text style={[styles.count, { color: colors.mutedForeground, textAlign: align }]}>
+              {classesCountLine(classes, lang)}
+            </Text>
+          ) : null}
+        </View>
+        <Pressable
+          onPress={() => setShowNew(true)}
+          hitSlop={4}
+          accessibilityRole="button"
+          accessibilityLabel={t('newClass')}
+          style={[styles.addBtn, { backgroundColor: colors.foreground }]}
+        >
+          <Ionicons name="add" size={ICON.xl} color={colors.background} />
+        </Pressable>
+      </View>
+      {!loading && filterIds.length > 0 ? (
+        <View style={[styles.filters, { flexDirection: rowDir }]}>
+          {[null, ...filterIds].map(id => {
+            const active = id === activeFilter;
+            const label = id === null ? t('allFilter') : subjectLabel(id, lang);
+            return (
+              <Pressable
+                key={id ?? 'all'}
+                onPress={() => setSubjectFilter(id)}
+                accessibilityRole="button"
+                accessibilityLabel={label}
+                accessibilityState={{ selected: active }}
+                aria-selected={active}
+                style={[
+                  styles.filterChip,
+                  active
+                    ? { backgroundColor: colors.foreground, borderColor: colors.foreground }
+                    : { borderColor: colors.controlBorder },
+                ]}
+              >
+                <Text
+                  style={{
+                    color: active ? colors.background : colors.foreground,
+                    fontFamily: active ? 'ReadexPro_700Bold' : 'ReadexPro_500Medium',
+                    fontSize: TYPE.label,
+                  }}
+                >
+                  {label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
+    </View>
+  );
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <View style={[styles.hero, { backgroundColor: ACCENT_FILL, paddingTop: embedded ? 12 : insets.top + 12 }]}>
-        <View style={styles.heroNav}>
-          <Pressable
-            onPress={() => setShowNew(true)}
-            hitSlop={12}
-            accessibilityRole="button"
-            accessibilityLabel={t('newClass')}
-            style={styles.heroAddBtn}
-          >
-            <Ionicons name="add" size={20} color="#fff" />
-          </Pressable>
-          {embedded ? null : <BackButton color="#fff" />}
+      {/* A stack screen keeps its back arrow fixed above the list; the tab has none (the bar is the way out). */}
+      {embedded ? null : (
+        <View style={[styles.navRow, { paddingTop: insets.top + 12, flexDirection: isRTL ? 'row-reverse' : 'row' }, centered]}>
+          <BackButton color={colors.foreground} />
         </View>
-        <View style={{ alignItems: isRTL ? 'flex-end' : 'flex-start' }}>
-          <Text style={[styles.heroTitle, { fontFamily: 'ReadexPro_700Bold' }]}>
-            {t('myClasses')}
-          </Text>
-          {!loading && classes.length > 0 && (
-            <Text style={styles.heroSub}>
-              {lang === 'ar' ? `${classes.length} شعبة` : `${classes.length} classes`}
-            </Text>
-          )}
-        </View>
-      </View>
+      )}
 
       {loading ? (
-        <View style={styles.center}>
-          <ActivityIndicator color={ACCENT} />
+        <View style={[{ paddingTop: embedded ? 12 : 0, paddingHorizontal: 20 }, centered]}>
+          {titleBlock}
+          <View style={styles.center}>
+            <ActivityIndicator color={colors.primary} />
+          </View>
         </View>
       ) : (
         <FlatList
           key={numColumns}
-          data={classes}
+          data={visibleClasses}
           keyExtractor={c => c.id}
           numColumns={numColumns}
           columnWrapperStyle={numColumns > 1 ? { gap: 12 } : undefined}
-          contentContainerStyle={[{ padding: 20, paddingBottom: 100 + (embedded ? bottomInset : 0), gap: 12 }, centered]}
+          ItemSeparatorComponent={RowGap}
+          contentContainerStyle={[
+            { paddingHorizontal: 20, paddingTop: embedded ? 12 : 0, paddingBottom: (embedded ? bottomInset : insets.bottom) + 24 },
+            centered,
+          ]}
           showsVerticalScrollIndicator={false}
           ListHeaderComponent={
             <>
+              {titleBlock}
               {embedded ? <EvaluationsShortcut /> : null}
               {displayError ? (
                 <LoadError message={displayError} onRetry={() => { setError(''); void refetch(); }} />
               ) : null}
             </>
+          }
+          ListFooterComponent={
+            // The «+» in the title row stays; this is the same action where the list ends. The empty state carries its own button, so two do not stack.
+            classes.length > 0 ? (
+              <PressableScale
+                onPress={() => setShowNew(true)}
+                accessibilityLabel={t('newClass')}
+                style={[styles.addRow, { borderColor: colors.controlBorder, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+              >
+                <Ionicons name="add" size={ICON.xl} color={colors.foreground} />
+                <Text style={[styles.addRowText, { color: colors.foreground }]}>{t('newClass')}</Text>
+              </PressableScale>
+            ) : null
           }
           ListEmptyComponent={
             displayError ? null : (
@@ -348,77 +464,17 @@ function ClassesListBody({ embedded, bottomInset }: { embedded: boolean; bottomI
             )
           }
           renderItem={({ item }) => (
-            <Pressable
-              onPress={() => router.push({ pathname: '/classes/[id]', params: { id: item.id } })}
-              // LanguageContext pins I18nManager to LTR, so a plain 'row' never mirrors (web or native): without this the Arabic card read tile, name, bin, chevron from the left.
-              style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, flexDirection: isRTL ? 'row-reverse' : 'row' }, numColumns > 1 && { flex: 1 }]}
-            >
-              {/* The tile wears the class's first subject, so a list of classes sorts by colour before it is read. */}
-              <IconTile icon="people-outline" glyph="classes" color={subjectChipColor(classSubjectIds(item)[0], colors.card)} size={44} />
-              <View style={{ flex: 1 }}>
-                <Text
-                  style={[
-                    styles.cardTitle,
-                    { color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', textAlign: align },
-                  ]}
-                >
-                  {lang === 'ar' && item.nameAr ? item.nameAr : item.name}
-                </Text>
-                <Text
-                  style={[
-                    styles.cardMeta,
-                    { color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', textAlign: align },
-                  ]}
-                >
-                  {/* Storing the subject is only worth anything if it shows:
-                      two classes of the same grade differ by this line.
-                      Classes created before the picker existed have no
-                      subject — they keep the bare student count. */}
-                  {[classSubjectsLabel(classSubjectIds(item), lang, n => t('subjects_count', n)), countStudents(item.studentCount, lang)]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </Text>
-              </View>
-              {/* Deleting a class was reachable from nowhere: archiveClass has
-                  existed in services/roster.ts since the roster shipped and no
-                  screen ever called it, so a class created by mistake stayed on
-                  this list forever. Put here rather than inside the class
-                  screen — this is where you look at a class you no longer want,
-                  and it saves opening the thing you are trying to get rid of. */}
-              <Pressable
-                onPress={() => { void onDelete(item); }}
-                disabled={deletingId === item.id}
-                hitSlop={15}
-                accessibilityRole="button"
-                accessibilityLabel={t('deleteClass')}
-              >
-                {deletingId === item.id ? (
-                  <ActivityIndicator size="small" color={colors.mutedForeground} />
-                ) : (
-                  <Ionicons name="trash-outline" size={20} color={colors.mutedForeground} />
-                )}
-              </Pressable>
-              <Ionicons
-                name={isRTL ? 'chevron-back' : 'chevron-forward'}
-                size={20}
-                color={colors.mutedForeground}
-              />
-            </Pressable>
+            <ClassCard
+              group={item}
+              look={looks.get(item.id) ?? CLASS_CARDS[0]!}
+              waiting={waitingByClass.get(item.id) ?? 0}
+              deleting={deletingId === item.id}
+              onOpen={() => router.push({ pathname: '/classes/[id]', params: { id: item.id } })}
+              onDelete={() => { void onDelete(item); }}
+              style={numColumns > 1 ? { flex: 1 } : undefined}
+            />
           )}
         />
-      )}
-
-      {/* Hidden while the list is empty: the empty state carries the same
-          button where the eye already is, and two read as two actions. */}
-      {classes.length > 0 && (
-      <Pressable
-        onPress={() => setShowNew(true)}
-        accessibilityRole="button"
-        style={[styles.fab, { backgroundColor: ACCENT_FILL, bottom: (embedded ? bottomInset : insets.bottom) + 24, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
-      >
-        <Ionicons name="add" size={24} color="#fff" />
-        <Text style={{ color: '#fff', fontFamily: 'ReadexPro_700Bold', fontSize: 14 }}>{t('newClass')}</Text>
-      </Pressable>
       )}
 
       <Modal visible={showNew} transparent animationType="fade" onRequestClose={() => setShowNew(false)}>
@@ -508,13 +564,14 @@ function ClassesListBody({ embedded, bottomInset }: { embedded: boolean; bottomI
                 style={[
                   styles.modalBtn,
                   styles.modalPrimary,
-                  { backgroundColor: ACCENT_FILL, opacity: !newName.trim() || creating ? 0.5 : 1 },
+                  // `hero` is the solid band colour that carries white text in both schemes.
+                  { backgroundColor: colors.hero, opacity: !newName.trim() || creating ? 0.5 : 1 },
                 ]}
               >
                 {creating ? (
-                  <ActivityIndicator color="#fff" size="small" />
+                  <ActivityIndicator color={CARD_TEXT} size="small" />
                 ) : (
-                  <Text style={{ color: '#fff', fontFamily: 'ReadexPro_600SemiBold' }}>
+                  <Text style={{ color: CARD_TEXT, fontFamily: 'ReadexPro_600SemiBold' }}>
                     {t('createClass')}
                   </Text>
                 )}
@@ -528,41 +585,128 @@ function ClassesListBody({ embedded, bottomInset }: { embedded: boolean; bottomI
   );
 }
 
+/** The space between two rows of cards (a FlatList's `gap` would separate its header and footer, not its cells). */
+function RowGap() {
+  return <View style={{ height: 12 }} />;
+}
+
+/**
+ * One class as a deep colour-block (bold direction, slice B): the section name at 52, the
+ * «subject · students» line, and a chip for each thing the app already knows is waiting
+ * on it (join requests today). The fill is the same in light and dark mode; white on it
+ * is measured in `classCards.test.ts`. No shadow and no `overflow: hidden`, so a press
+ * scale never clips. No progress bar: the roster holds no per-class progress figure.
+ */
+function ClassCard({ group, look, waiting, deleting, onOpen, onDelete, style }: {
+  group: ClassGroup;
+  look: ClassCardLook;
+  waiting: number;
+  deleting: boolean;
+  onOpen: () => void;
+  onDelete: () => void;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const { t, isRTL, lang } = useLanguage();
+  const align = isRTL ? 'right' : 'left';
+  // Display only: the name is stored as typed, so «10 أ» reads «١٠ أ» in Arabic.
+  const name = displayDigits(lang === 'ar' && group.nameAr ? group.nameAr : group.name, lang);
+  const size = classNameSize(name);
+  // Storing the subject is only worth anything if it shows: two classes of the same
+  // grade differ by this line. Classes made before the picker existed have no subject
+  // and keep the bare student count.
+  const meta = displayDigits(
+    [classSubjectsLabel(classSubjectIds(group), lang, n => t('subjects_count', n)), countStudents(group.studentCount, lang)]
+      .filter(Boolean)
+      .join(' · '),
+    lang,
+  );
+  const chip = joinRequestsChip(waiting, lang);
+  return (
+    <PressableScale
+      onPress={onOpen}
+      // A link, not a button: the card holds the delete button, and web does not allow a button inside a button.
+      accessibilityRole="link"
+      accessibilityLabel={[name, meta, chip].filter(Boolean).join('. ')}
+      // LanguageContext pins I18nManager to LTR, so a plain 'row' never mirrors (web or native): rows are flipped by hand.
+      style={[styles.card, { backgroundColor: look.fill }, style]}
+    >
+      <View style={[styles.cardTop, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+        <Text
+          numberOfLines={2}
+          style={[styles.cardName, { fontSize: size, lineHeight: classNameLine(size), textAlign: align }]}
+        >
+          {name}
+        </Text>
+        {/* Deleting a class was reachable from nowhere: archiveClass existed in
+            services/roster.ts since the roster shipped and no screen called it, so a
+            class made by mistake stayed on this list forever. Here rather than inside the
+            class screen — this is where you look at a class you no longer want. */}
+        <Pressable
+          onPress={onDelete}
+          disabled={deleting}
+          hitSlop={4}
+          accessibilityRole="button"
+          accessibilityLabel={t('deleteClass')}
+          style={styles.cardTrash}
+        >
+          {deleting ? (
+            <ActivityIndicator size="small" color={CARD_TEXT} />
+          ) : (
+            <Ionicons name="trash-outline" size={ICON.lg} color={CARD_TEXT} />
+          )}
+        </Pressable>
+      </View>
+      {meta ? <Text style={[styles.cardMeta, { color: look.sub, textAlign: align }]}>{meta}</Text> : null}
+      {chip ? (
+        <View style={[styles.chips, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+          <View style={[styles.chip, { backgroundColor: look.chip, flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+            <Ionicons name="person-add-outline" size={ICON.md} color={look.chipText} />
+            <Text style={[styles.chipText, { color: look.chipText }]}>{chip}</Text>
+          </View>
+        </View>
+      ) : null}
+    </PressableScale>
+  );
+}
+
 const styles = StyleSheet.create({
-  hero: { paddingHorizontal: 20, paddingBottom: 14, gap: 8 },
-  heroNav: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  heroAddBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 9,
-    backgroundColor: 'rgba(255,255,255,0.18)',
+  navRow: { paddingHorizontal: 20, paddingBottom: 4, alignItems: 'center' },
+  titleBlock: { paddingTop: 8, paddingBottom: 16, paddingHorizontal: 4, gap: 16 },
+  titleRow: { alignItems: 'center', gap: 12 },
+  // The spec says 44/1.1; typeFloor.test.ts wants a literal size to keep 1.25, and the marks over «شُعَبي» need the room.
+  title: { fontSize: 44, lineHeight: 55, fontFamily: 'ReadexPro_700Bold' },
+  count: { fontSize: TYPE.body, marginTop: 6, fontFamily: 'Almarai_400Regular' },
+  addBtn: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  filters: { gap: 8, flexWrap: 'wrap' },
+  filterChip: {
+    minHeight: 44,
+    paddingHorizontal: 18,
+    borderRadius: 999,
+    borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  heroTitle: { fontSize: 26, color: '#fff' },
-  heroSub: { fontSize: TYPE.body, color: 'rgba(255,255,255,0.70)', marginTop: 3, fontFamily: 'Almarai_400Regular' },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  shortcut: { alignItems: 'center', gap: SPACE.md, padding: SPACE.lg },
-  card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    padding: 16,
-    borderRadius: 14,
-    borderWidth: 1,
-  },
-  cardTitle: { fontSize: 16 },
-  cardMeta: { fontSize: TYPE.body, lineHeight: 24, marginTop: 4 },
-  fab: {
-    position: 'absolute',
-    alignSelf: 'center',
-    height: 52,
-    paddingHorizontal: 20,
-    gap: 6,
-    borderRadius: 26,
+  center: { paddingVertical: 64, alignItems: 'center', justifyContent: 'center' },
+  shortcut: { alignItems: 'center', gap: SPACE.md, padding: SPACE.lg, marginBottom: 12 },
+  card: { padding: 20, borderRadius: 28, minHeight: 44 },
+  cardTop: { alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 },
+  cardName: { flex: 1, color: CARD_TEXT, fontFamily: 'ReadexPro_700Bold' },
+  cardTrash: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginTop: -6, marginHorizontal: -8 },
+  cardMeta: { fontSize: TYPE.body, lineHeight: 24, marginTop: 8, fontFamily: 'Almarai_400Regular' },
+  chips: { gap: 8, flexWrap: 'wrap', marginTop: 16 },
+  chip: { alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 },
+  chipText: { fontSize: TYPE.caption, fontFamily: 'ReadexPro_500Medium' },
+  addRow: {
+    minHeight: 64,
+    marginTop: 12,
+    borderRadius: 28,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 8,
   },
+  addRowText: { fontSize: TYPE.bodyLg, fontFamily: 'ReadexPro_600SemiBold' },
   modalBackdrop: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.45)',
