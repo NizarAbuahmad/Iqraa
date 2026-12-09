@@ -40,12 +40,21 @@ const ALL_ROLES: readonly TourRole[] = ['teacher', 'student', 'parent'];
 /** Newest first. Append above the top entry; never edit an `id` that has shipped. */
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
-    // No `route`: the dialog opens on a screen that already wears the new look. Every role sees the floating bar.
+    // No `route`: the dialog opens on a screen that already wears the new look. Teachers only: «أنشئ»
+    // (the tools, today's lesson hero) is a teacher's screen. Students and parents get the bar entry below.
     id: 'bold-look',
     date: '2026-12-09',
-    roles: ALL_ROLES,
+    roles: ['teacher'],
     titleKey: 'whatsNewBoldLookTitle',
     bodyKey: 'whatsNewBoldLookBody',
+  },
+  {
+    // The one change students and parents can see: the navigation bar floats.
+    id: 'bold-look-bar',
+    date: '2026-12-09',
+    roles: ['student', 'parent'],
+    titleKey: 'whatsNewBoldLookBarTitle',
+    bodyKey: 'whatsNewBoldLookBarBody',
   },
   {
     // No `route`: the dialog opens on this very screen, so «جرّبها» would lead nowhere.
