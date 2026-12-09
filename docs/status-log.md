@@ -1997,6 +1997,225 @@ its own hoisted functions and re-exports nothing from `index.ts`, so the dev exp
 unfinished binding, and the test passes with it. Other packages were not checked for the same pattern;
 the test covers `lib/math-practice` only.
 
+## The music room: Grade 1 sound-contrast activities — 2026-12-05
+
+(The date is the day this was written; set it to the merge date if the PR merges later.)
+Spec: `docs/superpowers/specs/2026-12-05-music-room-slice-2-design.md`. Builds on the slice-1 entry below.
+
+**What changed.**
+- 24 Grade 1 activities of a new kind, `sound-contrast`, over six lessons of unit 2 (`u2_l4` to `u2_l9`), four per
+  lesson, ids `g1-l<n>-contrast-<k>` (appended, nothing renumbered). A child hears two sounds and taps the one that
+  matches the ask. The contrasts and the book's own words: loud/soft (أقوى / أضعف), fast/slow (أسرع / أبطأ),
+  long/short (أطول / أقصر), steady/unsteady (منتظم / غير منتظم), thin/thick (أرفع / أغلظ, the book's رفيع / غليظ,
+  not high/low), rising/falling (يصعد / يهبط). Each lesson asks both poles twice and never puts the answer in the same
+  card three times running. Data: `lib/curriculum/src/music/activities.ts` (`Contrast`, `CONTRAST_POLES`,
+  `SoundContrastActivity`; `MusicLesson.gradeId` now also `'grade-1'`).
+- The two sounds are not stored. `services/music/contrast.ts` builds both phrases of a contrast from the contrast
+  alone, so they differ in exactly one property and an activity's key cannot disagree with what is heard. The
+  margins as built: loudness gain 0.9 / 0.2 (4.5 to 1, about 13 dB, both at 262 Hz); tempo 500 / 1000 ms between
+  notes (2 to 1); length 1200 / 250 ms notes (4.8 to 1); regularity five notes at equal 500 ms gaps / one fixed
+  uneven set (0, 250, 1150, 1500, 2000 ms); pitch 786 Hz / 262 Hz (3 to 1); direction 262-330-392-523 Hz up / the same
+  four notes down. These are first guesses; see the limits.
+- `components/music/SoundContrastView.tsx` plus `ContrastPictogram.tsx` (react-native-svg, our own drawings, colours
+  from `useColors()`). Two large cards that stay **neutral until a correct answer** (one dot and two dots), each with
+  a speaker button under it that plays only that sound. A card answers only after both speakers have been played (a muted device counts as played: the clip's start
+  was reported; an early
+  press shows «استمع إلى الصوتين أولًا»). A wrong pick replays both sounds with the cards lit in turn; no failure
+  state. With two cards a wrong pick disables that card, so the second pick is
+  always right: a finished activity earns 3 (first try) or 2 (second), and «2» means "finished". One star is
+  unreachable in this view (the shared `starsForAttempts` keeps its 1 for the other views). Best-only, as slice 1. After the right
+  answer each card shows the pictogram of its own pole; that is where the picture teaches the contrast.
+- A worked example opens every lesson (the runner passes `demo` for the first activity): the same two cards, the
+  opposite pole asked, played in turn with the correct card lit, then «هيا نبدأ».
+- Runner `app/curriculum/arts/[lessonId].tsx` gains one branch and stays the only caller of `record`. The hub sorts
+  grade chips numerically and shows Grade 1 as six lessons. **The hub's default grade for an account with no music
+  grade is now Grade 1** (it was the first entry of the old list, Grade 4); a Grade 4 or 5 account still opens its own.
+  The hub's grades note now names Grades 1, 4 and 5.
+- 18 new ar/en keys: the twelve `musicAsk*`, `musicDemoWatch`, `musicDemoStart`, `musicHearBoth`, `musicCardN`,
+  `musicHearCardN`, `musicContrastIntro`. `musicGradesNote` (from slice 1) was changed, not added, to name Grades 1, 4
+  and 5. There is no second «ما الجديد» entry: the one entry, `music-room` (id and date unchanged, covered by the
+  slice-1 entry), now covers both slices, and its body `whatsNewMusicBody` (ar and en, changed) names Grades 1, 4 and 5
+  and the Grade 1 listening lessons.
+- The cards carry `accessibilityLabel` plus `aria-disabled`, not the `aria-pressed` the spec mentions: `aria-pressed`
+  is wrong for a one-shot answer button (a deliberate deviation).
+- The final review found that the lit highlight lasted each card's own phrase, so on a muted phone the slow or long
+  card stayed lit longer and gave the answer away. Fixed in the final wave: `contrastLitMs` (`services/music/contrast.ts`)
+  is the longer of the two phrases, and both cards stay lit for it whatever they play (`musicContrast.test.ts`).
+- No schema, API or native change; pure JS, ships over the air, no `app.json` `version` bump.
+
+**What was verified.**
+- `pnpm run typecheck`: exit 0 (api-server, mobile, scripts), re-run after the final fix wave.
+- lib/curriculum `test`: 951 tests, 951 pass, 0 fail, 0 skipped; `verify`: 0 errors, 2400 gaps (existing content).
+- `musicContrast.test.ts` (11 tests, one file under `registerTestAlias.mjs`): 11 pass, 0 fail. It checks that each
+  contrast's two phrases differ in exactly one property by at least its margin, that the soft pole renders quieter,
+  that `contrastCards` puts the asked pole on the answer card, and that `contrastLitMs` is the longer phrase and does
+  not depend on which pole a card plays.
+- api-server `build` then `test`: 3146 tests, 3146 pass, 0 fail, 0 skipped.
+- The FULL mobile suite, re-run after the final fix wave: 9908 tests, 9898 pass, 0 fail, 10 skipped. The guard tests
+  (`cornerTheme`, `iconSystem`, `ariaState`, `designScale`, `whatsNew`, `i18n`) were also run one file at a time, all
+  passing, with no ceiling raised. `pnpm run typecheck` exit 0; lib/curriculum `test` 951 of 951 (re-run).
+- Browser passes on the **built web bundle** (`EXPO_PUBLIC_DEMO_MODE=true`, no API or database, not `dev:mobile:web`),
+  Playwright with Chromium. View pass (Task 4, through a throwaway route that is deleted and not committed): 390x800
+  light-ar (loudness), 390x800 dark-en (tempo), 1280x800 light-en (direction), 1280x800 dark-ar (regularity), each run
+  through demo, start, play-before, early press, wrong pick, correct pick; stars 2 in all four, no console errors.
+  Seen: neutral one-dot / two-dot cards; early press faded with the listen-first line; wrong card dead and the other
+  lit during the replay; pictograms appearing on both cards on the right answer; the desktop view capped at 560 wide
+  and centred. Two defects found by eye and fixed: the wrong card stayed dimmed after solving, and the unsteady
+  pictogram's dots overlapped into two blobs (xs changed, own commit). Wiring pass (Task 5, the real lesson route, a
+  Grade 1 student stub): 390x844 light-ar and dark-en; the hub shows chips for Grades 1, 4, 5 with Grade 1 selected and
+  six lessons at «0 of 12 stars»; a lesson opens on the example, runs four activities with «Well done!» and Next, ends
+  on the lesson-done screen, and the hub then reads «10 of 12 stars» (stored 3, 2, 2, 3) in both languages.
+- Audio on web: in headless Chromium `audio.play()` resolved and the views advanced; nothing is audible in the
+  container.
+
+**What was NOT verified.**
+- That a six-year-old understands the ask.
+- The pictograms against the book's own pictures: they are drawn by us, not taken from the book.
+- Audibility of 262 Hz and 786 Hz and of the soft pole (gain 0.2) on a phone speaker; the loudness, tempo, length
+  and pitch margins and the gaps between sounds as heard on a device. Nothing was heard by anyone.
+- Native playback on Android and iOS, touch-target size on a phone, RTL on a native device.
+- A screen reader.
+- The wrong-answer screen was seen in the Task 4 pass only, not in the Task 5 wiring pass.
+- In the browser: a Grade 4 or 5 or no-grade account's default grade (by code only; the stub was a Grade 1 student),
+  and the desktop width on the real lesson route (desktop was seen in the view pass only).
+- `pnpm run dev:mobile:web` crashes on load with «Cannot access 'gcd' before initialization» in
+  `lib/math-practice/src/elementary.ts`, reported by the Task 4 implementer. This branch has no diff in
+  `lib/math-practice` since main was merged at a7fca8b, but we did **not** reproduce it on `origin/main`, so we do not
+  know whether it is older than this branch. Someone should check that before the PR is trusted on the dev server.
+
+**Design rulings.**
+- Cards stay neutral until a correct answer. The first spec drew a picture on each card; a card that shows its pole
+  gives the answer away without listening, so the spec was corrected before building.
+- The worked example plays the same two cards with the opposite pole asked, so a child can deduce the first real
+  activity's answer by exclusion. Accepted: every activity in a lesson plays the same two sounds, and the example has
+  to teach which is which. So the first activity's stars are not a clean measure of listening.
+- No print-only path for deaf students. These activities are listening-first and the intro line says so; a child who
+  cannot hear the sounds can see the pictograms and the lit example but cannot answer. Slice 4 is the place for it.
+
+**Arabic wording.** The twelve asks and the new Grade 1 strings went through the Arabic copy reviewer. It found the asks
+natural and correct modern standard Arabic for a Jordanian primary class (no translationese, no spelling errors) and
+flagged four minor points. After the review we changed:
+- The colloquial «صار فيها» (finding 1) is gone with the what's-new rewrite: the Grade 1 what's-new strings were
+  dropped and `whatsNewMusicBody` was rewritten in standard Arabic.
+- `musicDemoWatch` now reads «شاهِدْ مِثالًا» (sukun, like `musicHearBoth`).
+- `musicContrastIntro` drops the case ending: «الأَنْشِطَة».
+We kept: finding 2, «مُنْتَظِم» / «غَيْرُ مُنْتَظِم» are the book's own words, carried by the picture and the example; and
+finding 4, «أَرْفَع», which is fine in context because the lesson and the picture fix the sense (thin).
+`musicCardN` / `musicHearCardN` stay unvowelled.
+
+**Known limits found in the final review, not fixed.**
+- The soft pole (gain 0.2 at 262 Hz) may be inaudible on a phone speaker in a noisy room, and phone speakers roll off
+  below about 500 Hz, so the loudness contrast might need a higher pitch or a gain nearer 0.25-1.0 after trying it on
+  devices.
+- The `Unsteady` pictogram differs from `Steady` by one gap only (18/28/18/18 against 18 each).
+- The hub's subtitle and entry hint (`musicIntro`, `musicEntryHint`) still describe rhythm only.
+- After a correct answer the pictograms are `aria-hidden` and the labels stay «الصوت الأول/الثاني», so a screen reader is
+  never told which sound was which.
+
+**Known limits.**
+- Progress is on the device only, as in slice 1; no teacher or parent sees these stars.
+- Only the six listed lessons: `u2_l1` to `u2_l3`, `u2_l10`, Grades 2 and 3, spoken prompts and instrument timbres are
+  not here.
+- There is no API or live-generation path for these activities: the data is in `lib/curriculum` and the sounds are made on the device.
+
+**For the owner.**
+- Phone checklist for slice 1 and slice 2 (nothing in either has been heard on a device): play every Grade 1 lesson
+  on a real phone speaker and a pair of headphones; confirm the soft pole (gain 0.2), the 262 Hz low pole and the
+  786 Hz pole are clearly audible and clearly different; check the tempo, length and regularity pairs by ear; check the
+  first-activity example, the wrong-answer replay and the speaker buttons by touch; do the slice-1 rhythm echo and
+  calibration the same way; try a screen reader and one RTL native device. Then try it with a real six-year-old.
+- Tuning margins: adjust the numbers in `services/music/contrast.ts` (`CONTRAST_POLE_PHRASES`) if the phone check says a
+  pair is too close or too harsh; `musicContrast.test.ts` pins the minimum margins and will say if a change goes
+  below them.
+
+## The music room: engine, arts corner and Grade 4-5 rhythm activities — 2026-12-04
+
+(The date is the day this was written; set it to the merge date if the PR merges later.)
+Spec: `docs/superpowers/specs/2026-12-04-music-room-design.md`; plan:
+`docs/superpowers/plans/2026-12-04-music-room-slice-1.md`.
+
+**What changed.**
+- A music engine in `artifacts/mobile/services/music/`: every phrase is rendered at run time into one 16-bit
+  mono 22050 Hz WAV (`renderWav`), played by `playClip`; tap scoring, star thresholds and a latency calibration
+  sit beside it.
+- A sixth corner, «arts» (`constants/corners.ts`, a `music` glyph, `CornerThemeProvider` in
+  `app/curriculum/arts/_layout.tsx`), with a library tile «غرفة الموسيقى» and a hub at `/curriculum/arts`.
+- 21 activities over 7 lessons: Grade 4 lessons 1-4 and 6, Grade 5 lessons 1-2. Grade 6 has no music unit.
+  Views: echo (tap a rhythm back after a count-in), read (notation, pick the matching sound), meter (beat dots
+  in groups, shown only after the first listen). The first echo opens on a calibration; «أعد ضبط الجهاز» on the
+  echo view clears the stored latency so it runs again. A latency outside 0..300 ms is refused (the calibration
+  asks to try again; a stored one outside it is dropped on read).
+- Progress (stars per activity, calibration latency) is on the device only, under `@iqra_music_v1:<accountId>`.
+- A «ما الجديد» entry, id `music-room`, dated 2026-12-04. Usage is counted under `curriculum`.
+- No schema, API or native change; pure JS, ships over the air. The throwaway audio spike
+  (`app/dev/music-spike.tsx`) is deleted. CLAUDE.md's corner-theme bullet now says six corners, and the palette
+  guard in `cornerTheme.test.ts` (and its CLAUDE.md sentence) now covers `components/music`.
+- Final-review fixes: `TapPad` sets `delayPressIn={0}` on web; the echo arithmetic is a pure, tested `scoreEcho`
+  in `services/music/taps.ts`; Arabic number agreement for «نجمة/نجوم» and the beats word (`musicBeatsN`); the
+  hub re-reads progress on focus; the lesson's back goes `router.back()` when it can.
+
+**What was verified.**
+- `pnpm run typecheck` (whole monorepo; mobile re-run after the last fix), lib/curriculum `test` (948/948) and
+  `verify` (0 errors), api-server `build` + `test` (3137/3137, 0 skipped).
+- The FULL mobile suite at e984707, run end to end: 9816 tests, 9806 pass, 0 fail, 10 skipped/todo. After the
+  final-review fixes: 9824 tests, 9814 pass, 0 fail, 10 skipped (run on the working tree, before the commits; the
+  doc-only commit changes no code).
+- Final-review fixes, by unit test (`musicTaps`, `musicProgress`, `i18n`, `cornerTheme`): the latency clamp
+  (-1, 301, NaN refused; 0 and 300 kept), `clearLatency`, `scoreEcho` (latency subtracted, count-in taps dropped,
+  a tap outside tolerance a miss, a doubled tap an extra) and the Arabic agreement («0 من 12 نجمة», «نبضتان»).
+  `designScale` is at 324 fonts / 336 radii / spacing 1369 of 1369: no new off-scale value.
+- A browser pass on the built web bundle with a stubbed Grade 4 student (no API or database), at 390x844
+  light-ar, 390x844 dark-en, 1280x800 light-en and 1280x800 dark-ar: the library tile opens the hub; grade
+  chips, real lesson titles in both languages and the stars line show (then «0 من 12 نجوم»; the agreement is fixed since); notation runs
+  left-to-right with the time signature at the left; `[half, half]` draws two hollow heads with stems; Listen
+  enables the choices, a wrong pick greys out and a right one shows «أحسنت!» and «التالي»; the meter dots
+  light in sequence in groups; the first echo opens on calibration and a stored latency skips it next time;
+  echo scored "2 of 2" for taps aligned to the count-in and "0 of 2" for none. No console errors from the room.
+- Audio on web: `renderWav()` output as a Blob URL in `new Audio(...)` in headless Chromium reached
+  `canplaythrough` with no error (3.198 s, `play()` resolved).
+
+**What was NOT verified.**
+- Native playback on Android and iOS. The spike gate (plan Task 4 Step 6) can no longer be run, because
+  `app/dev/music-spike.tsx` is deleted; the real-phone checklist (plan Task 9 Step 3) replaces it and is UNRUN
+  until the owner runs it on a phone. The checklist: (a) calibration completes; (b) a
+  rhythm-read plays, with two quarter notes clearly two notes; (c) an echo activity: tap it accurately and see
+  3 stars, then tap badly and see fewer; (d) iOS silent switch on, sound still plays; (e) start Quran audio,
+  then the music: only one plays; (f) Bluetooth earbuds: use «أعد ضبط الجهاز» to calibrate again (the action now
+  exists) and tap, and note whether stars still follow accuracy; (g) native load timing: the delay is measured once,
+  on the 4.5 s calibration clip, and may differ from the delay on the short echo clips, so compare them; (h)
+  two-finger fast tapping: `Pressable` handles one touch at a time, so alternating-finger sixteenths may lose
+  taps on web and native.
+- Tap feel and latency on a real device. A real bug was found on web: react-native-web's `Pressable` delays
+  `onPressIn` by 50 ms, so a tap that ended sooner never fired it (a zero-duration Playwright press did not
+  register, an 80 ms hold did). `TapPad` now sets `delayPressIn={0}` (react-native-web's prop; native's default
+  is already 0). It was fixed but NOT re-run on a device or in a browser after the change.
+- Notation against the book's own pages: not compared (book pictures come from the API/CDN, unreachable
+  here); judged by eye only. Eighth, sixteenth and whole screenshots were captured for someone to compare;
+  the quarter, eighth and sixteenth rests are simple strokes.
+- A teacher account was not driven (the room is the same route for a student).
+- No activity answer was checked against the book's own exercises. Tolerances (`toleranceFor`) and the
+  tempos in `activities.ts` are first guesses, to be tuned from the phone reports.
+
+**Known limits.**
+- Grade 6 has no music unit. Grades 1-3 and 7-10, staff reading, Arabic rhythm cycles, instruments and forms are
+  later slices.
+- Progress does not follow a user to a new device. An unreadable store shows 0 stars.
+- Rhythm-read has no visual twin and `BarNotation`'s `active` highlight is unused, so rhythm-read and echo are
+  listening-first: a deaf student cannot do them. Meter-id shows its beat grouping only after the first listen
+  (a neutral row of twelve dots before it, so the count gives nothing away); that is a deliberate design call,
+  flagged for the owner.
+- Lessons the spec lists for Grades 4-5 that this slice does not cover: Grade 4 u2_l5 (staff, treble clef, slice
+  3), Grade 5 u2_l3 (late accent) and Grade 5 u2_l6 (two-line reading). The hub text «الدروس المتاحة الآن للصفين
+  الرابع والخامس» means this slice's lessons, not whole grades.
+- Calibration uses six clicks (the spec said four), and progress is stored per activity without a last-played
+  date (the spec said per lesson, with a date).
+
+**A process lesson.** Earlier task reports called three mobile test failures (ariaState, and the font-size and
+radius ceilings in designScale) "pre-existing"; they were checked by stashing, which removed only uncommitted
+work. They were ours (`ActionButton`, `TapPad`, the hub), and the controller caught it from CI. Measured
+against `origin/main` the ceilings are 324 and 336 and the tests pass there; fixed in e984707. A "baseline"
+claim counts only when reproduced on `origin/main`.
+
 ## Physics book figures can carry a teacher-approved explanation (PR 1: code and drafts) — 2026-11-27
 
 A Grade 10 physics book figure on a slide is a picture with a caption. This change lets a figure carry an
