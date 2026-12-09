@@ -48,6 +48,14 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     route: '/ai-tools/worksheet',
   },
   {
+    id: 'whiteboard-instruments',
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewBoardInstrumentsTitle',
+    bodyKey: 'whatsNewBoardInstrumentsBody',
+    route: '/ai-tools/whiteboard',
+  },
+  {
     id: 'four-tab-bar',
     date: '2026-12-09',
     roles: ['teacher'],

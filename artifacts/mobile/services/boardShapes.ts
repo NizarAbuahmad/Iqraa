@@ -10,7 +10,10 @@
  * Free of react-native so `node --test` can load it.
  */
 
-export const SHAPE_KINDS = ['line', 'arrow', 'rect', 'ellipse'] as const;
+import { CANVAS_H, CANVAS_W } from './whiteboardModel.ts';
+
+/** Append, never insert: the picker's order is remembered. `compass` is a circle by its centre and a point on it (a, b), not by its bounding corners. */
+export const SHAPE_KINDS = ['line', 'arrow', 'rect', 'ellipse', 'compass'] as const;
 export type ShapeKind = (typeof SHAPE_KINDS)[number];
 
 /** A point in stored units. */
@@ -24,6 +27,11 @@ const ELLIPSE_SEGMENTS = 48;
 const ARROW_HEAD_MAX = 0.045;
 const ARROW_HEAD_SHARE = 0.4;
 const ARROW_HEAD_ANGLE = Math.PI / 7;
+
+/** The most a compass circle centred at `a` can open without leaving the page, in stored units. */
+export function compassRoom(a: InkPoint): number {
+  return Math.max(0, Math.min(a.x, 1 - a.x, a.y, CANVAS_H / CANVAS_W - a.y));
+}
 
 export function isShapeBigEnough(a: InkPoint, b: InkPoint): boolean {
   return Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y)) >= MIN_SHAPE_EXTENT;
@@ -46,6 +54,15 @@ export function shapePoints(kind: ShapeKind, a: InkPoint, b: InkPoint): string {
     path = [a, b, barb(ARROW_HEAD_ANGLE), b, barb(-ARROW_HEAD_ANGLE)];
   } else if (kind === 'rect') {
     path = [a, { x: b.x, y: a.y }, b, { x: a.x, y: b.y }, a];
+  } else if (kind === 'compass') {
+    // The circle around the centre `a` through `b`, kept on the page.
+    const r = Math.min(Math.hypot(b.x - a.x, b.y - a.y), compassRoom(a));
+    path = [];
+    for (let i = 0; i < ELLIPSE_SEGMENTS; i++) {
+      const t = (i / ELLIPSE_SEGMENTS) * 2 * Math.PI;
+      path.push({ x: a.x + r * Math.cos(t), y: a.y + r * Math.sin(t) });
+    }
+    path.push(path[0]!);
   } else {
     const cx = (a.x + b.x) / 2;
     const cy = (a.y + b.y) / 2;
