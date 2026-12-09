@@ -40,6 +40,14 @@ const ALL_ROLES: readonly TourRole[] = ['teacher', 'student', 'parent'];
 /** Newest first. Append above the top entry; never edit an `id` that has shipped. */
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: 'inside-outside-activity',
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewInsideOutsideTitle',
+    bodyKey: 'whatsNewInsideOutsideBody',
+    route: '/ai-tools/activity',
+  },
+  {
     id: 'jigsaw-activity',
     date: '2026-12-09',
     roles: ['teacher'],
