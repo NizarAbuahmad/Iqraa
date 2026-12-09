@@ -900,7 +900,9 @@ export function buildLessonPlanSlidesHTML(
   const priorReviewSlide = plan.priorReview?.trim() ? `${slideOpen()}
     ${header(L('مراجعة سابقة', 'Prior Knowledge Review'))}
     <div class="slide-body">
-      ${sectionBlock('🔄', L('مراجعة المعارف السابقة', 'Prior Knowledge Review'), `<p>${esc(plan.priorReview)}</p>`)}
+      ${sectionBlock('🔄', L('مراجعة المعارف السابقة', 'Prior Knowledge Review'),
+        // One <p> per line: the review is a routine per concept, on its own lines.
+        plan.priorReview.split('\n').map(l => l.trim()).filter(Boolean).map(l => `<p>${esc(l)}</p>`).join(''))}
     </div>` : null;
 
   const slide2 = `${slideOpen()}

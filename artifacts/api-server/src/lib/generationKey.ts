@@ -51,6 +51,23 @@ export const EARLY_MATH_WORDING_VERSION = "2026-12-05";
 export const EARLY_FIGURE_VERSION = "2026-12-08";
 
 /**
+ * The date the lesson plan's prior-knowledge review became a taught routine
+ * (check → re-teach → confirm, `PRIOR_REVIEW_SHAPE_AR` in `prompts.ts`) rather
+ * than "a paragraph". Only a plan that asks for a review is keyed with it, so a
+ * plan pooled with the old one-line review is not served again and no other
+ * lesson plan's pool restarts. The condition is the prompt's own
+ * (`lessonPlanPromptAr`). Bump the date when that clause changes.
+ */
+export const PRIOR_REVIEW_CLAUSE_VERSION = "2026-12-04";
+
+export function asksForPriorReview(body: Record<string, unknown>): boolean {
+  const concepts = Boolean(body.includePriorReview)
+    && Array.isArray(body.priorKnowledge) && body.priorKnowledge.length > 0;
+  const notes = typeof body.priorTopicsNotes === "string" && body.priorTopicsNotes.trim().length > 0;
+  return concepts || notes;
+}
+
+/**
  * Bump when a prompt changes in a way that makes previously generated
  * artifacts wrong or stale. It is part of both keys, so a bump partitions new
  * traffic from old rather than silently mixing them.
@@ -111,6 +128,9 @@ const STRICT_ONLY_FIELDS = [
   "includePriorReview",
   "priorKnowledge",
   "priorTopicsNotes",
+  // A class's readiness-check counts reorder and name the review
+  // (`readinessClauseAr` in prompts.ts); absent on every other request.
+  "priorReadiness",
   "ministryRoles",
   "homework",
   // The classroom builder's prompt changes on it (board → "printed handouts,
@@ -282,6 +302,8 @@ export function generationKeys(
     earlyFigures: usesEarlyFigures(kind, body) ? EARLY_FIGURE_VERSION : undefined,
     // Only on a grade 2–4 worksheet, homework or quiz: its level wording is its own (`earlyGrade.ts`).
     earlyDifficulty: EARLY_DIFFICULTY_KINDS.has(kind) && earlyGradeOf(body) ? EARLY_DIFFICULTY_VERSION : undefined,
+    // Only on a lesson plan that asks for a prior-knowledge review.
+    priorReview: kind === "lesson-plan" && asksForPriorReview(body) ? PRIOR_REVIEW_CLAUSE_VERSION : undefined,
   };
 
   const strict: Record<string, unknown> = { ...shared };
