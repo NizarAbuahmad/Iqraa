@@ -13,6 +13,7 @@
  * this is not a jsPDF text API job (jsPDF does no Arabic shaping).
  */
 
+import { waitForDocumentFonts } from './fontWait.ts';
 import { planPageSlices } from './pdfPagination.ts';
 import { isIOSWeb, saveBlob } from './webSave.ts';
 
@@ -146,15 +147,14 @@ export async function capturePdf(iframe: HTMLIFrameElement, filename: string): P
   // iframe's Almarai/Cairo are invisible here, so the PDF came out in system
   // Arial. Lend the iframe's loaded faces to this page for the capture.
   // A face still mid-download would be left out and text measured in it would
-  // be painted in Arial, with the spacing of the real font.
+  // be painted in Arial, with the spacing of the real font — so read the faces
+  // only once they are in (`fontWait.ts`). `exportAsPDF` has already waited up
+  // to 10 s; this is the same check, kept here so the capture never depends on
+  // its caller, and short because it normally finds everything loaded.
   // (FontFaceSet is Set-like; the project's DOM lib typings omit its members.)
   const fontSet = (d: Document) => d.fonts as unknown as Set<FontFace>;
-  const all = Array.from(fontSet(doc));
-  await Promise.race([
-    Promise.allSettled(all.filter(f => f.status === 'loading').map(f => f.loaded)),
-    new Promise(resolve => setTimeout(resolve, 3000)),
-  ]);
-  const faces = all.filter(f => f.status === 'loaded');
+  await waitForDocumentFonts(doc, 2000);
+  const faces = Array.from(fontSet(doc)).filter(f => f.status === 'loaded');
   faces.forEach(f => fontSet(document).add(f));
   try {
     const pdf = await buildPdf(iframe, html2canvas, jsPDF);
