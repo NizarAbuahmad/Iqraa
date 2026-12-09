@@ -1,7 +1,8 @@
 /**
  * The printed paper for the four structured worksheet formats (spec
  * 2026-10-11): a matching table, lettered step cards to put in order, numbered
- * working with a mistake in it, and a coordinate grid to draw on.
+ * working with a mistake in it, and a coordinate grid to draw on — or, for the
+ * Grade 7 angles lesson, a blank angle to draw into (`draw`).
  *
  * Pure string builders, split out of `exportHtml.ts` so that file does not
  * grow further. `exportHtml.ts` owns the card; this file owns what goes in it.
@@ -9,8 +10,10 @@
  * **Nothing here prints an answer.** `pairs`, `order`, `wrongStep`, `fix`,
  * `why` and every drawn curve belong to the key. `formatBodyHTML` is the
  * student's paper and never reads those fields; `formatKeyExtraHTML` is the
- * only place a curve is drawn, and is only called for the teacher's key.
+ * only place a curve (or a `draw`'s finished figure) is drawn, and is only
+ * called for the teacher's key.
  */
+import { figureSvg, resolveFigure, type Figure } from '@workspace/figure';
 import type { WorksheetQuestionFormat } from './ai/AIService.ts';
 import { normalizePlotExpr } from './ai/worksheetFormats.ts';
 import { samplePlot } from './deckVisuals.ts';
@@ -26,6 +29,17 @@ const L = (isAr: boolean, ar: string, en: string) => (isAr ? ar : en);
 
 const BOX = '<span class="fmt-box"></span>';
 const RULE = '<div class="q-rule"></div>';
+
+/** A figure's print size: CSS px of the SVG box, which scales with its container (`.q-visual svg`). */
+const FIGURE_BOX = { width: 300, height: 200 } as const;
+
+/**
+ * A gated figure as a centred SVG box on the paper — the one drawing path for a question's `visual`
+ * (`questionVisualHTML` in exportHtml.ts) and the draw format's blank and finished figures.
+ */
+export function figureBoxHTML(figure: Figure, isAr: boolean): string {
+  return `<div class="q-visual">${figureSvg(figure, { lang: isAr ? 'ar' : 'en', ...FIGURE_BOX })}</div>`;
+}
 
 /** Print CSS for the four layouts, interpolated into the base stylesheet. */
 export const FORMAT_CSS = `
@@ -230,6 +244,13 @@ export function formatBodyHTML(f: WorksheetQuestionFormat, isAr: boolean): strin
     case 'graph':
       return `<div class="fmt-grid-row">${gridSvg(f.window, { isAr })}</div>`
         + `<div class="fmt-label">${L(isAr, 'الإجابة', 'Answer')}:</div><div class="q-lines">${RULE}</div>`;
+    case 'draw': {
+      // The blank only, read with the opt-in that admits one ray and no arc. A blank that fails the gate
+      // prints no drawing (the stem still asks); `f.finished` is the key's and is never read here.
+      const blank = resolveFigure(f.blank, { allowBlank: true });
+      return `${blank ? figureBoxHTML(blank, isAr) : ''}`
+        + `<div class="fmt-label">${L(isAr, 'الإجابة', 'Answer')}:</div><div class="q-lines">${RULE}</div>`;
+    }
   }
 }
 
@@ -238,8 +259,12 @@ function legendSwatch(i: number): string {
   return `<svg class="fmt-swatch" xmlns="http://www.w3.org/2000/svg" width="26" height="10" viewBox="0 0 26 10"><line class="fmt-curve fmt-curve-${i % 3}" x1="1" y1="5" x2="25" y2="5"/></svg>`;
 }
 
-/** The teacher's key: the graph drawn on its grid. Empty for every other kind. */
+/** The teacher's key: the graph drawn on its grid, or a draw's finished figure. Empty for every other kind. */
 export function formatKeyExtraHTML(f: WorksheetQuestionFormat | null | undefined, isAr: boolean): string {
+  if (f?.kind === 'draw') {
+    const finished = resolveFigure(f.finished);
+    return finished ? `<div class="fmt-key">${figureBoxHTML(finished, isAr)}</div>` : '';
+  }
   if (!f || f.kind !== 'graph') return '';
   // The paper's own convention, «y = …» in latin on both papers, never a «ص»
   // beside a latin x. Each entry carries a sample of its line, so the colour —

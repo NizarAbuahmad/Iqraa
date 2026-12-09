@@ -28,6 +28,7 @@
  */
 
 import { stemFrame } from "@workspace/math-practice";
+import { figureAnswerAgrees, figureLeaksAnswer, resolveFigure } from "@workspace/figure";
 import { QUIZ_TYPE_ORDER, hasSentence, sameAsk, type QuizType } from "@workspace/exam-paper";
 
 export type GenerationKind =
@@ -624,6 +625,27 @@ const isLines = (v: unknown, min: number): v is string[] =>
   Array.isArray(v) && v.length >= min && v.length <= MAX_WORKING_LINES && v.every(isLine);
 
 /**
+ * A question's drawing is kept only as the gate rebuilds it, and only if a bare-number key fits it.
+ * A refused drawing removes the drawing, never the question; the model's other fields are untouched.
+ * This runs before anything is stored or pooled, so a bad figure never reaches another teacher.
+ * When `allowed` is false (the request did not ask for figures) every drawing is removed.
+ */
+function gatedVisual(q: unknown, answer: unknown, allowed: boolean, chartModes?: readonly string[]): unknown {
+  if (q === null || typeof q !== "object" || Array.isArray(q) || !("visual" in q)) return q;
+  const { visual, ...rest } = q as Record<string, unknown>;
+  if (!allowed) return rest;
+  const figure = resolveFigure(visual);
+  if (!figure) return rest;
+  // A chart of a mode the topic's lesson does not draw is dropped (a Grade 5 line-graph paper whose model returns a pie): the clause told the
+  // model only the modes of its lesson (`chartModesFor`). Without a list every mode the gate knows is kept, as before.
+  if (figure.kind === "chart" && chartModes !== undefined && !chartModes.includes(figure.mode)) return rest;
+  // A JSON-number key (`40`) is judged like its string; anything else (words, absent) cannot be judged.
+  const key = typeof answer === "number" && Number.isFinite(answer) ? String(answer) : answer;
+  if (typeof key === "string" && (!figureAnswerAgrees(figure, key) || figureLeaksAnswer(figure, key))) return rest;
+  return { ...rest, visual: figure };
+}
+
+/**
  * Drop the optional teaching extras on a worksheet that are not well formed.
  *
  * `workedExample` and each answer-key row's `solution` are asked for by the
@@ -638,8 +660,16 @@ const isLines = (v: unknown, min: number): v is string[] =>
  * Whitelists the fields it keeps, so a model that invents a sibling field does
  * not get it stored. Also removes `fromBank` from every worksheet, homework and
  * quiz question — see the comment inside.
+ *
+ * A question's `visual` (a drawing) is kept only when the request asked for
+ * figures (`opts.figures === true`) and only as `resolveFigure` rebuilds it;
+ * without the flag every `visual` is removed, because a drawing nobody asked for
+ * would be stored, pooled and handed to a consumer that drops it. A request
+ * with no flag — no caller has one but the generate routes — strips.
+ * `chartModes` (the generate routes pass `chartModesFor(topic)`) limits a kept CHART to the modes its topic's lesson draws; absent, no
+ * mode is refused.
  */
-export function sanitizeWorksheetExtras<T>(kind: GenerationKind, parsed: T): T {
+export function sanitizeWorksheetExtras<T>(kind: GenerationKind, parsed: T, opts?: { figures?: boolean; chartModes?: readonly string[] }): T {
   if (kind !== "worksheet" && kind !== "homework" && kind !== "quiz") return parsed;
   if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) return parsed;
   const out: Record<string, unknown> = { ...(parsed as Record<string, unknown>) };
@@ -655,14 +685,36 @@ export function sanitizeWorksheetExtras<T>(kind: GenerationKind, parsed: T): T {
           return rest;
         })
       : qs;
+  const figures = opts?.figures === true;
+  const chartModes = opts?.chartModes;
   if (kind === "quiz") {
-    if ("questions" in out) out.questions = unmarked(out.questions);
+    if ("questions" in out) {
+      out.questions = unmarked(out.questions);
+      if (Array.isArray(out.questions)) {
+        out.questions = out.questions.map(q =>
+          gatedVisual(q, (q as Record<string, unknown> | null)?.correctAnswer, figures, chartModes),
+        );
+      }
+    }
     return out as T;
   }
+  // The answer key is matched to questions by their number across the sections,
+  // as every other worksheet consumer does. A model that numbers it differently
+  // only gets the answer check skipped for the row that does not match — the
+  // gate itself still runs.
+  const key = Array.isArray(out.answerKey) ? (out.answerKey as ({ num?: unknown; answer?: unknown } | null)[]) : [];
+  let num = 0;
+  const withKey = (qs: unknown): unknown =>
+    Array.isArray(qs)
+      ? qs.map(q => {
+          num += 1;
+          return gatedVisual(q, key.find(k => k?.num === num)?.answer, figures, chartModes);
+        })
+      : qs;
   if (Array.isArray(out.sections)) {
     out.sections = out.sections.map(sec =>
       sec !== null && typeof sec === "object" && !Array.isArray(sec) && "questions" in sec
-        ? { ...(sec as Record<string, unknown>), questions: unmarked((sec as Record<string, unknown>).questions) }
+        ? { ...(sec as Record<string, unknown>), questions: withKey(unmarked((sec as Record<string, unknown>).questions)) }
         : sec,
     );
   }

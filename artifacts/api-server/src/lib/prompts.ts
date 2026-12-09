@@ -22,6 +22,7 @@ import { parseRemedial, remedialClauseAr, remedialClauseEn } from "./remedial.ts
 import { revisionClauseAr, revisionClauseEn } from "./revision.ts";
 import { FIRST_GRADE_DIFFICULTY_AR, FIRST_GRADE_DIFFICULTY_EN, firstGradeClauseAr, firstGradeClauseEn, isFirstGrade } from "./firstGrade.ts";
 import { earlyDifficultyAr, earlyDifficultyEn, earlyGradeOf } from "./earlyGrade.ts";
+import { figureClausesAr, figureClausesEn } from "./figurePrompt.ts";
 
 /** «السؤال الأول» … — how a ministry paper numbers its question blocks. */
 const ORDINAL_AR = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس"];
@@ -561,7 +562,7 @@ ${difficultyClauseAr(b)}
 ${wantsWP ? "\nيجب تضمين مسألة حياتية واحدة على الأقل (سيناريو واقعي يتطلب تطبيق مفاهيم الدرس، بأسلوب «حل مسائل حياتية»)." : ""}
 ${prior ? `\nابدأ بقسم «مراجعة سابقة» فيه سؤالان أو ثلاثة فقط مبنية حرفيًا على هذه المفاهيم السابقة (لا تختلق غيرها):\n- ${prior.join("\n- ")}` : ""}${coverageClauseAr(b, !!example)}${remedialClauseAr(remedial)}
 ${b.additionalContext ? `\nسياق الكتاب المدرسي (استخدمه لصياغة أسئلة دقيقة ومرتبطة بالمنهج):\n${b.additionalContext}` : ""}
-${example ? workedExampleRuleAr(n) : isHW ? "" : worksheetKindRuleAr(b, n)}${firstGradeClauseAr(b, "paper")}
+${example ? workedExampleRuleAr(n) : isHW ? "" : worksheetKindRuleAr(b, n)}${firstGradeClauseAr(b, "paper")}${figureClausesAr(b)}
 أعد JSON بالشكل الآتي (بالعربية):
 {
   "title": "عنوان الورقة",
@@ -606,7 +607,7 @@ ${worksheetTypeShapesEn(types)}
 ${wantsWP ? "\nInclude at least one real-life word problem (a realistic scenario that requires applying the lesson concepts)." : ""}
 ${prior ? `\nStart with a "Prior knowledge review" section of 2–3 questions drawn only from these concepts (do not invent others):\n- ${prior.join("\n- ")}` : ""}${coverageClauseEn(b, !!example)}${remedialClauseEn(remedial)}
 ${b.additionalContext ? `\nTextbook context (use this to craft accurate, curriculum-aligned questions):\n${b.additionalContext}` : ""}
-${example ? workedExampleRuleEn(n) : isHW ? "" : worksheetKindRuleEn(b, n)}${firstGradeClauseEn(b, "paper")}
+${example ? workedExampleRuleEn(n) : isHW ? "" : worksheetKindRuleEn(b, n)}${firstGradeClauseEn(b, "paper")}${figureClausesEn(b)}
 Return JSON in this exact shape:
 {
   "title": "Worksheet title",
@@ -704,7 +705,7 @@ ${quizDifficultyClauseAr(b)}
 ${types.map(t => `- ${QUIZ_TYPE_CONTRACT_AR[t]}`).join("\n")}
 العلامات: مجموع "points" لكل الأسئلة يساوي ${marks} بالضبط؛ أسئلة الاختيار وصح/خطأ وأكمل علامة أو علامتان للسؤال، والأسئلة المفتوحة أكثر.
 
-${QUIZ_VARIETY_RULE_AR}${coverageClauseAr(b)}${firstGradeClauseAr(b, "paper")}
+${QUIZ_VARIETY_RULE_AR}${coverageClauseAr(b)}${firstGradeClauseAr(b, "paper")}${figureClausesAr(b)}
 ${b.additionalContext ? `\nسياق الكتاب المدرسي (استخدمه لصياغة أسئلة دقيقة ومرتبطة بالمنهج):\n${b.additionalContext}` : ""}
 أعد JSON بالشكل الآتي (بالعربية):
 {
@@ -740,7 +741,7 @@ The JSON shape of each type:
 ${types.map(t => `- ${QUIZ_TYPE_CONTRACT_EN[t]}`).join("\n")}
 Marks: the "points" of all questions sum to exactly ${marks}; choice, true/false and fill-blank items carry one or two marks each, open questions more.
 
-${QUIZ_VARIETY_RULE_EN}${coverageClauseEn(b)}${firstGradeClauseEn(b, "paper")}
+${QUIZ_VARIETY_RULE_EN}${coverageClauseEn(b)}${firstGradeClauseEn(b, "paper")}${figureClausesEn(b)}
 ${b.additionalContext ? `\nTextbook context (use this to craft accurate, curriculum-aligned questions):\n${b.additionalContext}` : ""}
 Return JSON in this exact shape:
 {
@@ -961,6 +962,7 @@ const ACTIVITY_FORMAT_RULES_AR: Record<string, string> = {
 ممنوع: أن يختار المعلم الرقم بنفسه، وأن تجيب المجموعة أو تهمس لصاحب الرقم، وقول «أحسنت» أو «خطأ» أثناء الشرح، والتقييم بالدرجات أو الفوز.`,
   "reciprocal": `هذا «التدريس التبادلي»: أربعة أدوار تتكلم عن السؤال قبل أن يحسب أحد، وليس الرؤوس المرقمة (لا يُسحب رقم: يتكلم الأربعة بالترتيب في كل جولة) ولا حلقة الحوض (لا مراقبون) ولا «فكّر – زاوج – شارك» (الكلام قبل الكتابة). يجب أن يتضمن: مجموعات من أربعة طلبة لكل طالب بطاقة دور وعلى السبورة سؤال كل دور: **الملخِّص** (ماذا يطلب السؤال بكلماتي؟)، **المتسائل** (ماذا نعرف وماذا نريد؟)، **الموضِّح** (أيّ كلمة أو خطوة قد لا يراها زميل وما معناها؟)، **المتنبِّئ** (ما الخطوة الأولى وكم تقريبًا ستكون الإجابة؟)؛ وقاعدة معلنة: تتكلم الأدوار بهذا الترتيب **ولا يحسب أحد ولا يكتب قبل أن يتكلم الأربعة**؛ وجولتين تتكلم فيهما الأدوار الأربعة على بطاقة من الدرس (اكتب نص البطاقتين: السؤال والحل) ثم تحلّ المجموعة وتكتب حلًّا واحدًا متفقًا عليه ويقارن المتنبِّئ توقّعه بالجواب، وفي الجولة الثانية ينتقل كل طالب إلى الدور التالي؛ وخطوة تقول فيها كل مجموعة أيّ دور أفادها وما قاله؛ ثم خطوة أخيرة يثبّت فيها المعلم الإجابة الصحيحة ويسأل أيّ دور أمسك بخطأ أو غموض قبل الحساب.
 ممنوع: أن يحسب أحد أو يكتب قبل أن يتكلم الأدوار الأربعة، وأن يجيب المعلم عن أسئلة الأدوار، وأن يُحاسَب الطالب على توقّع بعيد، والتقييم بالدرجات أو الفوز.`,
+  "jigsaw": `هذا «الخبراء والعودة» (جيجسو): المعلومة موزّعة بين زوجين فلا يرى أحدٌ البطاقة الأخرى، وليس التدريس التبادلي (لا أدوار تتكلم على السؤال نفسه) ولا الرؤوس المرقمة (لا يُسحب رقم) ولا مشاركة الأقران العامة. يجب أن يتضمن: مجموعات بيتية من أربعة طلبة تنقسم إلى زوجين، لكل زوج بطاقة مختلفة من الدرس (اكتب نص البطاقتين: السؤال والحل) وقاعدة معلنة: **لن ترى بطاقة زميلك**؛ ثم مجموعات الخبراء: يجتمع حاملو البطاقة نفسها من المجموعات المختلفة ويحلّونها ويكتب كلٌّ ملاحظاته (خطوة وسببها في كل سطر)؛ ثم العودة إلى المجموعة البيتية: يشرح كل خبير بطاقته لزميل من الزوج الآخر **من ملاحظاته وهي مقلوبة** ولا ينظر المستمع ولا يكتب حتى ينتهي الشرح، ويحقّ له أن يسأل «لماذا» و«كيف»، ثم يتبادلان؛ ثم خطوة يحلّ فيها كل طالب وحده السؤال الذي شُرح له ويقارن بملاحظات زميله؛ وخطوة أخيرة يثبّت فيها المعلم الإجابة الصحيحة. ممنوع: أن يعلّم المعلم البطاقة بنفسه، أو أن يرى المستمع بطاقة زميله أو ينسخ حلّه المكتوب، أو أي درجات أو فائز.`,
 };
 
 const ACTIVITY_FORMAT_RULES_EN: Record<string, string> = {
@@ -999,6 +1001,7 @@ Forbidden: a contestable claim and votes (that is the discussion format), the te
 Forbidden: the teacher choosing the number, the group answering or whispering to the number's owner, saying "well done" or "wrong" during the explanation, and marks or a winner.`,
   "reciprocal": `This is RECIPROCAL TEACHING: four roles talk about the question before anyone calculates, not numbered heads (no number is drawn: all four speak in order every round), a fishbowl (no observers) or think-pair-share (talk before writing). It must contain: groups of four, each student with a role card, and each role's question on the board: **Summariser** (what does the question ask, in my words?), **Questioner** (what do we know and what do we want?), **Clarifier** (which word or step might a teammate not see, and what does it mean?), **Predictor** (what is the first step and roughly what will the answer be?); an announced rule: the roles speak in this order and **nobody calculates or writes until all four have spoken**; two rounds in which the four roles speak about a lesson card (write both cards out: the question and the solution), then the group solves and writes one agreed solution and the predictor compares their expectation with the answer, and in round two each student moves to the next role; a step in which each group says which role helped it and what it said; and a final step where the teacher fixes the correct answer and asks which role caught a mistake or something unclear before calculating.
 Forbidden: calculating or writing before all four roles have spoken, the teacher answering the role questions, marking a student down for a far-off prediction, and marks or a winner.`,
+  "jigsaw": `This is the JIGSAW (experts and return): the information is split between two pairs so nobody sees the other card, not reciprocal teaching (no roles talking about the same question), numbered heads (no number is drawn) or general peer sharing. It must contain: home groups of four split into two pairs, each pair with a different card from the lesson (write both cards out: the question and the solution) and an announced rule: **you will not see your teammate's card**; then expert groups: those holding the same card from different groups meet and solve it and each writes notes (one step and its reason per line); then back in the home group: each expert teaches their card to a teammate from the other pair **from their notes, face down**, the listener neither looks nor writes until the explanation ends and may ask “why” and “how”, then they swap; then a step in which each student solves alone the question they were taught and compares with their teammate's notes; and a final step where the teacher fixes the correct answer. Forbidden: the teacher teaching the card, the listener seeing a teammate's card or copying their written solution, and any marks or a winner.`,
 };
 
 /** The format the activity should be built as — `activityVariant` wins. */
@@ -1020,6 +1023,7 @@ export function activityPromptAr(b: any): string {
     "fishbowl": "حلقة الحوض",
     "numbered-heads": "الرؤوس المرقمة",
     "reciprocal": "التدريس التبادلي",
+    "jigsaw": "الخبراء والعودة",
   };
   const rule = ACTIVITY_FORMAT_RULES_AR[key] ?? ACTIVITY_FORMAT_RULES_AR.group;
   return `صمّم نشاطًا تعليميًا ${typeLabel[key] ?? key} لمادة ${b.subject} للصف ${b.grade} حول موضوع "${b.topic}".

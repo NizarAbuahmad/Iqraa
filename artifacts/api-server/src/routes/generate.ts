@@ -67,6 +67,7 @@ import { completeAi } from "../lib/aiComplete.ts";
 import { normalizeEscapeCodes } from "../lib/escapeCodes.ts";
 import { withGrounding, type Grounding } from "../lib/grounding.ts";
 import { parseRemedial } from "../lib/remedial.ts";
+import { chartModesFor, wantsFigures } from "../lib/figurePrompt.ts";
 import { PROMPT_VERSION, generationKeys, hasBookFigures, normalizeText, promptVersionFor, scopeKeyOf } from "../lib/generationKey.ts";
 import {
   noteServed,
@@ -288,7 +289,14 @@ async function completeOnce(args: {
     // Optional teaching extras (a worksheet's worked example and key working)
     // are dropped when malformed rather than failing the generation or being
     // stored — see `sanitizeWorksheetExtras`.
-    return { parsed: sanitizeWorksheetExtras(args.kind, parsed), usage: completion.usage, durationMs };
+    // A drawing is kept only for a request that takes one (the same predicate as the prompt clause and
+    // the pool key: live figures on, maths, an angles or plane-shape topic, `figures: true`), and
+    // only as the gate rebuilds it — see `sanitizeWorksheetExtras`.
+    return {
+      parsed: sanitizeWorksheetExtras(args.kind, parsed, { figures: wantsFigures(args.body), chartModes: chartModesFor(args.body?.topic) }),
+      usage: completion.usage,
+      durationMs,
+    };
   } catch (err) {
     recordUsage(completion.usage, args.model, { ...args.detail, artifactId: null, durationMs });
     throw err;

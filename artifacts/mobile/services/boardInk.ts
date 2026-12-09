@@ -183,3 +183,88 @@ export function scaleInk(ink: Ink, pick: Pick, from: Box, to: Box): Ink {
     texts: ink.texts.map((t, i) => (pick.texts.includes(i) ? scaleTextBox(t, from, to) : t)),
   };
 }
+
+/** Where picked things line up: to the left/right edge or the middle of the group's box, or to its top/bottom edge or middle. */
+export type AlignMode = 'left' | 'centerX' | 'right' | 'top' | 'middle' | 'bottom';
+export const ALIGN_MODES: readonly AlignMode[] = ['left', 'centerX', 'right', 'top', 'middle', 'bottom'];
+/** Spread along the page's width (`h`) or height (`v`). */
+export type DistributeAxis = 'h' | 'v';
+
+/** A move smaller than this (a tenth of a pixel on a 1280 page) is no move, so aligning twice changes nothing the second time. */
+const ARRANGE_EPS = 0.0001;
+
+type Item = { kind: 'stroke' | 'text'; i: number; box: Box };
+
+/** Each picked stroke or text with its box, in pick order (strokes first). Things with no box (a stroke without points) are left out. */
+function pickedItems(ink: Ink, pick: Pick): Item[] {
+  const p = validPick(ink, pick);
+  const items: Item[] = [];
+  for (const i of p.strokes) {
+    const box = strokeBox(ink.strokes[i]!);
+    if (box) items.push({ kind: 'stroke', i, box });
+  }
+  for (const i of p.texts) items.push({ kind: 'text', i, box: textBox(ink.texts[i]!) });
+  return items;
+}
+
+/** The ink with each item shifted by its own (dx, dy). Nothing moving gives the same ink back. */
+function shiftItems(ink: Ink, moves: { item: Item; dx: number; dy: number }[]): Ink {
+  const real = moves.filter(m => Math.abs(m.dx) > ARRANGE_EPS || Math.abs(m.dy) > ARRANGE_EPS);
+  if (real.length === 0) return ink;
+  const strokes = ink.strokes.slice();
+  const texts = ink.texts.slice();
+  for (const { item, dx, dy } of real) {
+    if (item.kind === 'stroke') strokes[item.i] = moveStroke(ink.strokes[item.i]!, dx, dy);
+    else texts[item.i] = moveTextBy(ink.texts[item.i]!, dx, dy);
+  }
+  return { strokes, texts };
+}
+
+/**
+ * Lines the picked things up against their shared box: every one's left edge (or middle, or right edge,
+ * top, centre line, bottom) lands on the group's. Needs two or more things; fewer, or things already
+ * lined up, give the same ink back. The group's own box does not change, so nothing leaves the page.
+ */
+export function alignInk(ink: Ink, pick: Pick, mode: AlignMode): Ink {
+  const items = pickedItems(ink, pick);
+  const group = unionBox(items.map(it => it.box));
+  if (items.length < 2 || !group) return ink;
+  return shiftItems(
+    ink,
+    items.map(item => {
+      const b = item.box;
+      switch (mode) {
+        case 'left': return { item, dx: group.minX - b.minX, dy: 0 };
+        case 'right': return { item, dx: group.maxX - b.maxX, dy: 0 };
+        case 'centerX': return { item, dx: (group.minX + group.maxX) / 2 - (b.minX + b.maxX) / 2, dy: 0 };
+        case 'top': return { item, dx: 0, dy: group.minY - b.minY };
+        case 'bottom': return { item, dx: 0, dy: group.maxY - b.maxY };
+        case 'middle': return { item, dx: 0, dy: (group.minY + group.maxY) / 2 - (b.minY + b.maxY) / 2 };
+      }
+    }),
+  );
+}
+
+/**
+ * Spaces the picked things evenly along an axis: the same gap between each neighbour, in the order they
+ * already sit (by centre). The group's outer edges stay where they are, so only the middle ones move.
+ * Needs three or more things; fewer, or things already evenly spaced, give the same ink back.
+ */
+export function distributeInk(ink: Ink, pick: Pick, axis: DistributeAxis): Ink {
+  const items = pickedItems(ink, pick);
+  const group = unionBox(items.map(it => it.box));
+  if (items.length < 3 || !group) return ink;
+  const lo = (b: Box) => (axis === 'h' ? b.minX : b.minY);
+  const hi = (b: Box) => (axis === 'h' ? b.maxX : b.maxY);
+  const sorted = items.slice().sort((a, b) => lo(a.box) + hi(a.box) - (lo(b.box) + hi(b.box)));
+  const span = hi(group) - lo(group);
+  const sizes = sorted.reduce((sum, it) => sum + (hi(it.box) - lo(it.box)), 0);
+  const gap = (span - sizes) / (sorted.length - 1);
+  let at = lo(group);
+  const moves = sorted.map(item => {
+    const shift = at - lo(item.box);
+    at += hi(item.box) - lo(item.box) + gap;
+    return axis === 'h' ? { item, dx: shift, dy: 0 } : { item, dx: 0, dy: shift };
+  });
+  return shiftItems(ink, moves);
+}

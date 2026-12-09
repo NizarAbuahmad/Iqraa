@@ -46,25 +46,25 @@
   --iqr-on-error: #FFF7F6;
   --iqr-error-container: #FFDAD6;
   --iqr-on-error-container: #6E0A12;
-  --iqr-background: #F6FAF8;
+  --iqr-background: #F4EFE4;        /* paper: warm neutrals since 2026-12-09, teal stays the only hue */
   --iqr-on-background: #2A3433;
-  --iqr-surface: #F6FAF8;
+  --iqr-surface: #F4EFE4;
   --iqr-on-surface: #2A3433;
-  --iqr-surface-variant: #D9E5E2;
-  --iqr-on-surface-variant: #56615F;
-  --iqr-outline: #727D7B;           /* the edge of a control (chip, input): ≥3:1 on every surface below */
-  --iqr-outline-variant: #A9B4B2;   /* dividers and decoration ONLY: 2:1, fails as a control edge */
+  --iqr-surface-variant: #DDD4BF;
+  --iqr-on-surface-variant: #4C5654;
+  --iqr-outline: #6A7370;           /* the edge of a control (chip, input): ≥3:1 on every surface below */
+  --iqr-outline-variant: #B3AA96;   /* dividers and decoration ONLY: ~2:1, fails as a control edge */
   --iqr-surface-lowest: #FFFFFF;
-  --iqr-surface-low: #EEF5F3;
-  --iqr-surface-container: #E7F0ED;
-  --iqr-surface-high: #E1EAE8;
-  --iqr-surface-highest: #D9E5E2;
+  --iqr-surface-low: #FBF8F1;       /* a card: a sheet lighter than the paper, not a step darker */
+  --iqr-surface-container: #ECE5D5;
+  --iqr-surface-high: #E4DCC9;
+  --iqr-surface-highest: #DDD4BF;
   --iqr-inverse-surface: #0A0F0E;
   --iqr-inverse-on-surface: #999E9C;
   --iqr-inverse-primary: #B6FEF4;
 
   /* ---- Semantic extras (not in M3 core) ---- */
-  --iqr-success: #2E7D32;
+  --iqr-success: #2B7A2F;
   --iqr-on-success: #FFFFFF;
   --iqr-success-container: #C8E6C9;
   --iqr-on-success-container: #1B5E20;
@@ -156,7 +156,7 @@
   --iqr-surface-container: #131B1A;
   --iqr-surface-high: #192120;
   --iqr-surface-highest: #1D2826;
-  --iqr-inverse-surface: #F6FAF8;
+  --iqr-inverse-surface: #F4EFE4;
   --iqr-inverse-on-surface: #515655;
   --iqr-inverse-primary: #346862;
   --iqr-success: #81C784;

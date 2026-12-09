@@ -8,44 +8,19 @@
  * prime), which is what stops a drawing giving a question's answer away.
  */
 import { compileExpression } from './expression.ts';
+import { resolveAngles } from './angles.ts';
+import { resolveShape } from './shape.ts';
+import { resolveNumberLine } from './numberLine.ts';
+import { resolveCounters } from './counters.ts';
+import { resolveChart } from './chart.ts';
+import { FIGURE_LIMITS } from './limits.ts';
+import { isLabel, isNum, isRec, type Rec } from './labels.ts';
 import type { Figure, FunctionGraph, VectorsFigure } from './types.ts';
 
-export const FIGURE_LIMITS = {
-  maxFunctions: 3,
-  maxExprChars: 60,
-  maxPoints: 4,
-  maxVectors: 5,
-  maxXWidth: 40,
-  maxXAbs: 50,
-  maxYHeight: 200,
-  maxYAbs: 1000,
-  maxCoord: 12,
-  maxBytes: 1500,
-  samples: 200,
-  minFiniteShare: 0.8,
-  /** Narrower than this a domain has no readable grid and no visible curve. */
-  minXWidth: 0.5,
-  minYHeight: 0.1,
-  /** A sample this large cannot be laid out or labelled; the figure is refused. */
-  maxSampleAbs: 1e9,
-} as const;
+export { FIGURE_LIMITS };
 
 const L = FIGURE_LIMITS;
-// U+0640 (tatweel) sits inside ء-ي; it is a stretch mark, not a letter, so it is left out.
-const LABEL = /^[A-Za-zء-غف-ي]{1,3}[0-9]?['′]?$/u;
-// Short number words: a label of one would hand the answer over. Longer ones
-// already fail the three-letter cap.
-const NUMBER_WORDS = new Set([
-  'one', 'two', 'six', 'ten',
-  'صفر', 'ستة', 'سبع', 'تسع', 'عشر', 'خمس', 'ثمن', 'ثلث', 'ربع', 'نصف', 'مئة', 'ألف', 'الف',
-]);
-const isNumberWord = (label: string): boolean => NUMBER_WORDS.has(label.replace(/[0-9'′]+$/u, '').toLowerCase());
-
-type Rec = Record<string, unknown>;
-const isRec = (v: unknown): v is Rec => !!v && typeof v === 'object' && !Array.isArray(v);
-const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const isPair = (v: unknown): v is [number, number] => Array.isArray(v) && v.length === 2 && isNum(v[0]) && isNum(v[1]);
-const isLabel = (v: unknown): v is string => typeof v === 'string' && LABEL.test(v) && !isNumberWord(v);
 const half = (v: number) => Math.round(v * 2) / 2 + 0;
 const onHalfGrid = (v: number) => Math.abs(v) <= L.maxCoord && Math.abs(v * 2 - Math.round(v * 2)) < 1e-9;
 
@@ -164,12 +139,18 @@ function resolveVectors(raw: Rec): VectorsFigure | null {
   return { kind: 'vectors', vectors, ...(components === true ? { components: true } : {}) };
 }
 
-export function resolveFigure(raw: unknown): Figure | null {
+/** `allowBlank` admits the one-ray angles blank (see `isBlankAngles`); without it such a figure is refused, as ever. */
+export function resolveFigure(raw: unknown, opts?: { allowBlank?: boolean }): Figure | null {
   try {
     if (!isRec(raw)) return null;
     const out = raw['kind'] === 'function-graph' ? resolveGraph(raw)
       : raw['kind'] === 'vectors' ? resolveVectors(raw)
-        : null;
+        : raw['kind'] === 'angles' ? resolveAngles(raw, opts)
+          : raw['kind'] === 'shape' ? resolveShape(raw)
+            : raw['kind'] === 'number-line' ? resolveNumberLine(raw)
+              : raw['kind'] === 'counters' ? resolveCounters(raw)
+                : raw['kind'] === 'chart' ? resolveChart(raw)
+                  : null;
     if (!out) return null;
     return JSON.stringify(out).length <= L.maxBytes ? out : null;
   } catch {

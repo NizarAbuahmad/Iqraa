@@ -74,7 +74,7 @@ describe('answerAppHelp', () => {
   it('names the path to the place and offers it as a button', () => {
     const a = answerAppHelp('وين ألاقي الاختبارات؟', 'ar', t);
     assert.equal(a.places[0]!.id, 'tool:evaluations');
-    assert.match(a.text, /<tabTools> ← <toolsAfterClass> ← <evaluations>/);
+    assert.match(a.text, /<tabCreate> ← <tabTools> ← <toolsAfterClass> ← <evaluations>/);
   });
 
   it('falls back to the FAQ when nothing matched', () => {

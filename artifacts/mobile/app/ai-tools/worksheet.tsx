@@ -62,6 +62,7 @@ import { AiFallbackNotice } from '@/components/ui/AiFallbackNotice';
 import { isolateForeignRuns, prettifySymPy } from '@/services/mathRender';
 import { buildWorksheetHTML, buildWorksheetSlidesHTML, formatWorksheetText } from '@/services/share';
 import { EditableText } from '@/components/ui/Editable';
+import { DrawnFigure } from '@/components/ui/QuestionVisual';
 import { MathParagraph } from '@/components/ui/MathParagraph';
 import { optionLetter } from '@/services/optionLabels';
 import { confirm } from '@/services/confirm';
@@ -560,7 +561,9 @@ export default function WorksheetScreen() {
       // Homework uses a distinct generator — not a worksheet clone.
       const call = (req: typeof baseReq) => isHomework
         ? aiService.generateHomework(req, { signal: controller.signal })
-        : aiService.generateWorksheet(req, { signal: controller.signal });
+        // A worksheet draws and stores a question's `visual`; homework rebuilds a question from its
+        // text, options and answer, so it is asked for no figures and never prints a stem about one.
+        : aiService.generateWorksheet({ ...req, figures: true }, { signal: controller.signal });
       let out: WorksheetOutput;
       if (opts?.levels) {
         // Difficulty is part of the server's strict cache key, so these are
@@ -1273,6 +1276,7 @@ export default function WorksheetScreen() {
                       placeholder={t('editPlaceholder')}
                       edited={editedFlatIndexes.has(flatIndex)}
                     />
+                    {q.visual ? <DrawnFigure figure={q.visual} lang={outLang === 'en' ? 'en' : 'ar'} /> : null}
                     {q.figure ? (
                       <Pressable
                         onPress={() => setFigurePickFor({ si, qi: i })}

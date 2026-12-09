@@ -18,7 +18,7 @@ import assert from "node:assert/strict";
 
 import { activityPromptAr, activityPromptEn } from "../prompts.ts";
 
-const FORMATS = ["individual", "group", "discussion", "hands-on", "game", "debate", "role-play", "presentation", "peer-teaching", "think-pair-share", "press-conference", "gallery-walk", "fishbowl", "numbered-heads", "reciprocal"] as const;
+const FORMATS = ["individual", "group", "discussion", "hands-on", "game", "debate", "role-play", "presentation", "peer-teaching", "think-pair-share", "press-conference", "gallery-walk", "fishbowl", "numbered-heads", "reciprocal", "jigsaw"] as const;
 
 const baseBody = {
   subject: "الرياضيات",
@@ -189,6 +189,13 @@ describe("each format's clause names what that format requires", () => {
     const en = activityPromptEn({ ...baseBody, activityType: "reciprocal" });
     for (const re of [/التدريس التبادلي/, /الملخِّص/, /المتنبِّئ/, /ولا يكتب قبل أن يتكلم الأربعة/, /ينتقل كل طالب إلى الدور التالي/, /ممنوع: أن يحسب أحد أو يكتب قبل/]) assert.match(ar, re);
     for (const re of [/RECIPROCAL TEACHING/, /Summariser/, /Predictor/, /until all four have spoken/, /moves to the next role/, /Forbidden: calculating or writing before all four roles/]) assert.match(en, re);
+  });
+
+  it("jigsaw demands split cards, expert groups, teaching from face-down notes and a solo solve", () => {
+    const ar = activityPromptAr({ ...baseBody, activityType: "jigsaw" });
+    const en = activityPromptEn({ ...baseBody, activityType: "jigsaw" });
+    for (const re of [/الخبراء والعودة/, /لن ترى بطاقة زميلك/, /مجموعات الخبراء/, /مقلوبة/, /وحده/, /ممنوع: أن يعلّم المعلم/]) assert.match(ar, re);
+    for (const re of [/JIGSAW/, /you will not see your teammate's card/, /expert groups/, /face down/, /solves alone/, /Forbidden: the teacher teaching the card/]) assert.match(en, re);
   });
 
   it("warm-up forbids teaching the new content", () => {

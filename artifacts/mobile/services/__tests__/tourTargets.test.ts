@@ -1,5 +1,5 @@
 // A step points at a target id by NAME, and nothing but this test connects that
-// name to the element a screen registers under it. Rename `today-prep` on one
+// name to the element a screen registers under it. Rename `create-tools` on one
 // side and the tour would ring nothing — the step is silently dropped at run
 // time, and no other check would say so. This reads the source on both sides.
 import { describe, it } from 'node:test';
@@ -34,7 +34,7 @@ function literalTargets(): Set<string> {
   return ids;
 }
 
-const TABS: TabName[] = ['index', 'iqra', 'school', 'curriculum', 'ai-tools', 'notifications', 'profile'];
+const TABS: TabName[] = ['index', 'iqra', 'school', 'my-classes', 'curriculum', 'ai-tools', 'notifications', 'profile'];
 const ROLES: TourRole[] = ['teacher', 'student', 'parent'];
 const LAYOUTS: TourLayout[] = ['phone', 'desktop'];
 
@@ -91,5 +91,23 @@ describe('tour targets', () => {
       }
     }
     assert.deepEqual(blind, []);
+  });
+
+  it('the Create grid is revealed by the scroll view that holds it, on both layouts', () => {
+    // The tour only rings what is on screen. On a phone, and in a short desktop
+    // window, the grid can be below the fold; a target with no `reveal` is
+    // silently dropped from the tour.
+    const phone = readFileSync(join(root, 'components/today/PhoneToday.tsx'), 'utf8');
+    assert.match(phone, /<TourTarget id="create-tools" reveal=\{revealInScroll\}/);
+    const desktop = readFileSync(join(root, 'app/(tabs)/index.tsx'), 'utf8');
+    assert.match(desktop, /<TourTarget id="create-tools" reveal=\{revealInScroll\}/, 'the desktop Create grid lost its reveal');
+    // Every target inside the scrolling column reveals, or Back to it rings a clipped element.
+    const column = desktop.slice(desktop.indexOf('<ScrollView ref={scrollRef}'), desktop.indexOf('</ScrollView>', desktop.indexOf('<ScrollView ref={scrollRef}')));
+    const inColumn = [...column.matchAll(/<TourTarget\s+id="([^"]+)"([^>]*)>/g)];
+    assert.ok(inColumn.length >= 1, 'expected create-tools in the main column');
+    for (const [, id, attrs] of inColumn) assert.match(attrs, /reveal=\{revealInScroll\}/, `${id} sits in the desktop scroll column without a reveal`);
+    assert.match(desktop, /<ScrollView ref=\{scrollRef\}/, 'the desktop main column must be the scroll view the reveal scrolls');
+    assert.match(desktop, /ref=\{contentTopRef\}/, 'the reveal measures against the content-top anchor');
+    assert.match(desktop, /scrollRef\.current\?\.scrollTo\(/);
   });
 });
