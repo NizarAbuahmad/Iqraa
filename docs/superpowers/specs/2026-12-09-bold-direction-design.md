@@ -44,6 +44,12 @@ tabs, same content, same routes.
 | tab bar / dark ink | `#10201F` |
 | page ground (light) | `#F6F3EC` |
 
+**As built (slice A):** the guarded tests refused two of the table's hexes, so the
+worksheet is `#C2410C` (`#B3470B` was within ΔE 3 of the guarded amber) and the lesson
+plan `#127D32` (`#1B6E3F` was ΔE 3.2 from the games hub's accent). Evaluations
+(`#6B1E5A`), games (`#18776F`) and prompt-slides (`#143AB8`) were nudged to clear
+near-twins. The green and magenta space is now full: a further colour change collides.
+
 Class card fills (both schemes): `#12302D` teal, `#1D2A52` indigo, `#3A1F4A` plum;
 their progress fills `#5FD3C2`, `#8FB0FF`, `#D9A6F5`.
 
