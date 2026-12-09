@@ -44,3 +44,12 @@ test('the grid reports the source it was given, not a literal', () => {
   assert.match(src, /trackEvent\('tool_opened', \{ toolId: tool\.id, source \}\)/);
   assert.doesNotMatch(src, /trackEvent\([^)]*'tools_tab'/);
 });
+
+test('Create renders the grid on both layouts, on the lesson its band shows, and registers the tour target', () => {
+  for (const file of [['components', 'today', 'PhoneToday.tsx'], ['app', '(tabs)', 'index.tsx']]) {
+    const src = read(...file);
+    assert.match(src, /<ToolsGrid\b[^>]*source="create"[^>]*lessonParams=\{toolParams\}/, file.join('/'));
+    assert.match(src, /<TourTarget id="create-tools"/, file.join('/'));
+    assert.doesNotMatch(src, /source: 'today'/, `${file.join('/')} still reports the old quick-tools source`);
+  }
+});

@@ -28,7 +28,6 @@ import {
 } from 'react-native';
 import { Redirect, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { ConceptIcon } from '@/components/ui/Glyph';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
 import { useViewportWidth } from '@/hooks/useViewportWidth';
@@ -43,7 +42,6 @@ import { Celebrate } from '@/components/ui/Celebrate';
 import { Band } from '@/components/ui/Band';
 import { useSurface } from '@/components/ui/Surface';
 import { PressableScale } from '@/components/ui/PressableScale';
-import { trackEvent } from '@/services/analytics';
 import { BRAND_BAND, subjectChipColor, subjectTheme } from '@/services/subjectTheme';
 import { periodClassLabel } from '@/services/classSubjects';
 import { className, classNameFor } from '@/services/materialClass';
@@ -51,8 +49,8 @@ import { todayLabel } from '@/services/dateLabels';
 import { palette } from '@/constants/colors';
 import { PhoneToday } from '@/components/today/PhoneToday';
 import { TourTarget } from '@/components/tour/TourTarget';
+import { ToolsGrid } from '@/components/tools/ToolsGrid';
 import { SPACE, TYPE } from '@/constants/theme';
-import { readableOn } from '@/services/readableColor';
 import { IQRA_CHAT_ENABLED } from '@/services/features';
 
 const START_CLASS_COLOR = palette.live;
@@ -93,7 +91,7 @@ function LessonWorkspace() {
   const today = useTodayLesson('workspace');
   const {
     topic, periodLine, next, setup, nudgeDismissed, classes, board, summary, toggleSkip,
-    gradeLabel, subjectLabel, toolParams, quickTools, startingClass, startClassError, startClassNote, openLessonPicker,
+    gradeLabel, subjectLabel, toolParams, startingClass, startClassError, startClassNote, openLessonPicker,
   } = today;
 
   const [ask, setAsk] = useState('');
@@ -281,28 +279,11 @@ function LessonWorkspace() {
             </TourTarget>
           </View>
 
-          {/* Quick tools */}
-          <Text style={[s.sectionTitle, { color: colors.foreground, textAlign: align }]}>{t('homeQuickTools')}</Text>
-          <View style={[{ flexDirection: rowDir, gap: 12 }]}>
-            {quickTools.map(tool => (
-              <PressableScale
-                key={tool.id}
-                onPress={() => {
-                  trackEvent('tool_opened', { toolId: tool.id, source: 'today' });
-                  router.push({ pathname: tool.route as never, params: toolParams as never });
-                }}
-                style={[s.tool, surface]}
-                accessibilityLabel={t(tool.titleKey as never)}
-              >
-                <View style={[s.toolIcon, { backgroundColor: tool.color + '1F' }]}>
-                  <ConceptIcon icon={tool.icon} glyph={tool.glyph} size={24} color={readableOn(tool.color, colors.card, 3)} />
-                </View>
-                <Text numberOfLines={1} style={[s.toolText, { color: colors.foreground }]}>
-                  {t(tool.titleKey as never)}
-                </Text>
-              </PressableScale>
-            ))}
-          </View>
+          {/* Tools: the whole catalog, on this lesson */}
+          <Text style={[s.sectionTitle, { color: colors.foreground, textAlign: align }]}>{t('tabTools')}</Text>
+          <TourTarget id="create-tools">
+            <ToolsGrid source="create" lessonParams={toolParams} />
+          </TourTarget>
 
           {/* Classes */}
           <Text style={[s.sectionTitle, { color: colors.foreground, textAlign: align }]}>{t('homeMyClasses')}</Text>
@@ -441,9 +422,6 @@ const s = StyleSheet.create({
   errorText: { fontSize: TYPE.caption, lineHeight: 21, fontFamily: 'Almarai_400Regular', flex: 1 },
 
   sectionTitle: { fontSize: TYPE.body, fontFamily: 'ReadexPro_600SemiBold', marginTop: 6 },
-  tool: { flex: 1, alignItems: 'center', gap: 10, paddingVertical: 18, paddingHorizontal: 10 },
-  toolIcon: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  toolText: { fontSize: TYPE.caption, fontFamily: 'ReadexPro_600SemiBold' },
   classChip: { alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 9 },
   classDot: { width: 8, height: 8, borderRadius: 4 },
   classChipText: { fontSize: TYPE.caption, fontFamily: 'ReadexPro_600SemiBold' },
