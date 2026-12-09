@@ -18,6 +18,28 @@ Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
 **Not verified.** Real-phone touch (a finger jitters more than a mouse: the hold ignores movement under 6 px, which is a guess to tune). Dark mode, Arabic layout of the new rows. Text boxes are estimates, so aligning a text lines up its estimated frame. A slow handwriting stroke that pauses 0.6 s mid-stroke on something line-like will snap to a line. Triangles and arrows do not snap.
 
+## A tool chip draws its drawing, not «✅»; «أنشئ الكل» readable in dark mode — 2026-12-08
+
+**What:** the «قد يفيدك أيضًا» chips under a generated material (`RelatedResourcesPanel`) printed each tool's
+`emoji` from `homeAiTools.ts` before its name, so the quiz read «✅ اختبار قصير» — a done tick on something not made
+yet, against the icon system's «no ✓ ✕ ⚠ 💡 as chrome». Each chip now draws its `CONCEPTS` drawing
+(`ConceptIcon`, `readableOn(colour, colors.secondary, 3)`), as the Tools tab does. The chat's follow-up chips
+(`ephemeralFromTeachingActions` in `app/(tabs)/iqra.tsx`) did the same from `lessonBoard.ts` and draw the drawing from
+`toolType` now too; the chat is off (`IQRA_CHAT_ENABLED = false`), so nobody sees that half until it returns.
+`iconSystem.test.ts` gains «a tool chip draws its concept, never the tool table's emoji»: no `.tsx` may render
+`tool.emoji` / `action.emoji`. The existing emoji scan reads only literals in `.tsx`, which is why it missed this; it was
+**not** widened to `.ts` — 20 `.ts` files hold these characters, nearly all as content (printed answer marks, slides,
+games), so a blanket scan would be an allow-list that guards nothing. The tables keep their `emoji` for chat text.
+
+The same panel's «أنشئ الكل» button wrote its label in `'#fff'` on `colors.primary`, which is light teal in dark mode,
+so the label all but vanished there. It now takes `colors.primaryForeground` (white in light mode, navy in dark), as
+CLAUDE.md asks for text on a primary fill; `cornerTheme.test.ts` pins it.
+
+**Verified:** both new tests fail on the old code and pass; `pnpm run typecheck`; the mobile suite;
+`build:web` and a browser check of the panel after generating a worksheet — English light and Arabic dark, the quiz
+chip carries its drawing, RTL order right, the dark-mode button label is navy and legible, no page errors.
+**Not verified:** the chat chips in a browser (the chat is off).
+
 ## Readiness check: ask the class before the lesson, and start the review with what they missed — 2026-12-04
 
 Option C of the prior-knowledge work (same PR as the entry below). On the lesson-plan screen, under
