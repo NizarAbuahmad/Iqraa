@@ -28,25 +28,38 @@ body{display:flex;align-items:center;justify-content:center;padding:0 40px;box-s
 p{margin:0;color:#E8F4F2;font:600 34px/1.6 '${FAMILY}',sans-serif;text-align:center}</style>
 </head><body><p>${esc(text)}</p></body></html>`;
 
-async function renderCaptions(outDir, scenes) {
+const FIT_MARGIN = 16; // the caption block must leave this much of the band free
+
+export async function renderCaptions(outDir, scenes) {
   const browser = await launchChromium(chromium);
+  const files = [];
   try {
     const page = await browser.newPage({ viewport: { width: W, height: BAND } });
-    const files = [];
     for (const [i, s] of scenes.entries()) {
       await page.setContent(captionHtml(s.caption));
       // ready alone resolves with nothing loaded; ask for the face by name and fail rather than ship a fallback.
-      const loaded = await page.evaluate(async (family) => {
+      const { loaded, height } = await page.evaluate(async (family) => {
         await document.fonts.load(`600 34px '${family}'`);
         await document.fonts.ready;
-        return [...document.fonts].some((f) => f.family.replace(/['"]/g, '') === family && f.status === 'loaded');
+        return {
+          loaded: [...document.fonts].some((f) => f.family.replace(/['"]/g, '') === family && f.status === 'loaded'),
+          height: document.querySelector('p').getBoundingClientRect().height,
+        };
       }, FAMILY);
       if (!loaded) throw new Error(`caption ${i + 1}: ${FAMILY} did not load, the caption would be in a fallback font`);
+      // A fixed-size screenshot clips what does not fit, silently: measure the wrapped text and refuse.
+      if (height > BAND - FIT_MARGIN) {
+        throw new Error(`caption ${i + 1} is too long: ${s.caption.length} characters wrap to ${Math.round(height)}px, `
+          + `the band is ${BAND}px (max ${BAND - FIT_MARGIN}px, about four lines). Shorten it.`);
+      }
       const file = `${outDir}/cap-${i + 1}.png`;
       await page.screenshot({ path: file });
       files.push(file);
     }
     return files;
+  } catch (e) {
+    for (const f of files) unlinkSync(f); // no half-rendered set left behind
+    throw e;
   } finally {
     await browser.close();
   }
