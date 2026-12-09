@@ -44,7 +44,7 @@ export default {
       await rec.wait(800);
       await rec.tap(t('myWorkspace'));
     } },
-    { caption: `وابحث فيها من «${t('searchWorkspace')}»`, run: async (rec) => {
+    { caption: `اكتب جزءًا من العنوان في خانة البحث أعلى الصفحة، فتبقى الملفات المطابقة`, run: async (rec) => {
       await rec.type(rec.page.getByPlaceholder(t('searchWorkspace')), 'اختبار');
       await rec.wait(900);
       await park(rec);

@@ -14,7 +14,7 @@ export default {
       await rec.waitFor(t('setTeachingContext'), 10000);
       await rec.wait(1200);
     } },
-    { caption: `ما لم يُجهَّز تحت «${t('homePrepTitle')}» بجانبه «${t('homePrepCreate')}»، وما لا يحتاجه الدرس اضغط «${t('homePrepSkipShort')}»`, hold: 1800, run: async (rec) => {
+    { caption: `تحت «${t('homePrepTitle')}» اضغط «${t('homePrepSkipShort')}» في سطر ما لا يحتاجه الدرس`, hold: 1800, run: async (rec) => {
       await rec.page.getByText(t('cancel'), { exact: true }).first().click();
       await rec.waitFor(t('homePrepTitle'), 10000);
       await rec.scrollTo(t('homePrepTitle'));

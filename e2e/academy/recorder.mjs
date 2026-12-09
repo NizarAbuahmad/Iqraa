@@ -2,7 +2,7 @@
 // One tap() is one walkthrough step AND a ringed tap in the video, so the two never disagree.
 // Spec: docs/superpowers/specs/2026-12-08-public-academy-design.md §1.
 import { chromium } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
+import { runTool } from './tool.mjs';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { installDemoApi, launchChromium, seedDemoSession } from '../fixtures/demoApi.mjs';
@@ -165,10 +165,10 @@ export async function recordLesson(lesson, { base, outDir }) {
     const raw = `${outDir}/raw/screencast.mp4`;
     // `-vf fps=30` and not `-vsync cfr -r 30`: measured here, the latter ends ~0.7 s too long
     // (8.1 s for 7.4 s of frames), which would put endMs out of step with the file.
-    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', `${outDir}/raw/frames.txt`, '-vf', 'fps=30', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '12', raw]);
+    runTool('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', `${outDir}/raw/frames.txt`, '-vf', 'fps=30', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '12', raw]);
     // If the browser ignored --force-device-scale-factor the frames are 390x844 and ffmpeg would
     // encode them without complaint; Task 7 would then upscale soft video. Fail here instead.
-    const size = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', raw]).toString().trim();
+    const size = runTool('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', raw]).toString().trim();
     const want = `${VIEWPORT.width * SCALE},${VIEWPORT.height * SCALE}`;
     if (size !== want) {
       throw new Error(`[${lesson.id}] the video is ${size.replace(',', 'x')}, expected ${want.replace(',', 'x')}: the browser did not render at ${SCALE}x (--force-device-scale-factor ignored?)`);
