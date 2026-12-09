@@ -137,10 +137,21 @@ export interface AIRequest {
   includePriorReview?: boolean;
   /** Grounded unit prior-knowledge concepts (never invent when empty). */
   priorKnowledge?: string[];
+  /**
+   * Lesson-plan only: how the teacher's class did on the latest readiness
+   * check for this lesson («اختبار جاهزية», `services/readinessOrder.ts`).
+   * Concepts most of the class missed are reviewed first and named with the
+   * count; concepts nearly everyone knew get only a quick oral question. Sent
+   * only with `includePriorReview`; part of the strict cache key.
+   */
+  priorReadiness?: {
+    studentCount: number;
+    concepts: { text: string; missed: number; answered: number }[];
+  };
   // Quiz extras
   totalMarks?: number;
   // Activity extras
-  activityType?: 'individual' | 'group' | 'discussion' | 'hands-on' | 'game' | 'debate' | 'role-play' | 'presentation' | 'peer-teaching' | 'think-pair-share' | 'press-conference' | 'gallery-walk' | 'fishbowl' | 'numbered-heads';
+  activityType?: 'individual' | 'group' | 'discussion' | 'hands-on' | 'game' | 'debate' | 'role-play' | 'presentation' | 'peer-teaching' | 'think-pair-share' | 'press-conference' | 'gallery-walk' | 'fishbowl' | 'numbered-heads' | 'reciprocal';
   /**
    * Which slot in the lesson this activity fills.
    *

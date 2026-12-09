@@ -38,7 +38,7 @@ import {
   type ParentContactChannel,
 } from "@workspace/db";
 import { and, asc, count, desc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
-import { getObjectiveById, resolveObjectiveIds } from "@workspace/curriculum";
+import { getObjectiveById } from "@workspace/curriculum";
 import { studentRecord } from "../modules/assessment/studentRecord.ts";
 import { aggregateClass, finishedAttempts } from "../modules/assessment/classInsights.ts";
 import { supportGroups } from "../modules/assessment/supportGroups.ts";
@@ -81,6 +81,7 @@ import { labClassResourceSnapshot, parseLabClassResourceInput } from "../lib/lab
 import { subjectColumns, withSubjectIds } from "../lib/classSubjects.js";
 import { nameKey, nameTakenBy, renamedAccountNames } from "../lib/rosterRename.ts";
 import { checkNameAr, MAX_NAME_AR_LENGTH } from "../lib/studentNameAr.ts";
+import { objectiveTitles } from "../lib/objectiveTitles.ts";
 
 const router = Router();
 
@@ -381,13 +382,12 @@ router.get("/classes/:id/mastery", async (req: AuthenticatedRequest, res) => {
       byStudent.set(row.studentId, entry);
     }
 
-    const { found } = resolveObjectiveIds(classRollup.objectiveScores.map(o => o.objectiveId));
-    const byId = new Map(found.map(o => [o.id, o]));
+    // Curriculum objectives and readiness checks' `prior:` concepts alike.
+    const byId = objectiveTitles(classRollup.objectiveScores.map(o => o.objectiveId));
     const titled = <T extends ObjectiveScore>(o: T) => ({
       ...o,
-      title: byId.get(o.objectiveId)?.description ?? "",
-      titleAr:
-        byId.get(o.objectiveId)?.descriptionAr || byId.get(o.objectiveId)?.description || "",
+      title: byId.get(o.objectiveId)?.title ?? "",
+      titleAr: byId.get(o.objectiveId)?.titleAr ?? "",
     });
 
     res.json({

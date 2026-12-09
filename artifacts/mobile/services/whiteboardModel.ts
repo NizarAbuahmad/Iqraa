@@ -427,7 +427,8 @@ export function textSizeFor(width: number): number {
   return TEXT_SIZES[i >= 0 ? i : 1]!;
 }
 
-const ARABIC_SCRIPT = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/;
+// A LETTER of Arabic or Hebrew script: the Arabic-Indic digits and the Arabic comma sit in the same block but are not letters.
+const ARABIC_SCRIPT = /(?=\p{L})[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/u;
 const LATIN_LETTER = /[A-Za-z]/;
 
 /** Does the text read right to left? The first letter of either script decides; digits and punctuation do not. */

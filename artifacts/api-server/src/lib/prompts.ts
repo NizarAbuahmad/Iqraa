@@ -292,6 +292,81 @@ ${LESSON_STYLE_RULES_EN[key]}`;
 const teacherVoiceAr = (b: any, hasPriorReview: boolean) => `صيغة النص — بصيغة المتكلم: المعلم هو الذي يكتب ما سيفعله في الحصة، فاكتب كل ما يفعله هو في ${hasPriorReview ? '"priorReview" و' : ""}"introduction" و"mainActivity" و"guidedPractice" و"independentPractice" و"closure" و"assessment" و"differentiation"${b.ministryRoles ? " وفي حقل \"ministryRoles\" (\"teacher\")" : ""} بضمير المتكلم وبصيغة المضارع المستقبل: «سأعرض الظاهرة دون أن أفسّرها، ثم سأسأل: «ماذا لاحظتم؟»، وسأسجّل التوقعات على السبورة»، ولا تستخدم صيغة الأمر («اعرض، اسأل، فسّر، صحّح»).
 أما ما يفعله الطلبة فاكتبه بصيغة الغائب («يكتب كل طالب…»)، وما يقوله المعلم لهم حرفيًا فضعه بين «» كما هو.`;
 
+/**
+ * What a prior-knowledge review must contain, so it can be taught and not only
+ * named. It used to ask for "a paragraph", and both paths returned a list of
+ * the concepts' names — a teacher could not tell which students lacked them,
+ * nor reteach them, from that. The offline review (`lpPriorReview` in
+ * `artifacts/mobile/services/ai/generators.ts`) follows the same three steps
+ * (check → re-teach → confirm) — change one, change the other. A change here
+ * bumps `PRIOR_REVIEW_CLAUSE_VERSION` (`generationKey.ts`), or plans pooled
+ * with the old review keep being served.
+ */
+const PRIOR_REVIEW_SHAPE_AR = `اجعل المراجعة درسًا قصيرًا يُنفَّذ، لا قائمة عناوين. لكل مفهوم (ثلاثة مفاهيم على الأكثر، هي الألزم لدرس اليوم؛ وما زاد عنها فاذكره في سطر أخير مع سؤال شفهي سريع لكل منها) اكتب بالترتيب:
+1) تحقّق: سؤال قصير أطرحه على الطلبة، بنصّه بين «» ومعه إجابته الصحيحة، لأعرف من يتقن المفهوم.
+2) إعادة شرح: شرح موجز لمن لم يُجب صحيحًا، فيه مثال محلول خطوة بخطوة.
+3) تأكيد: سؤال مشابه بأرقام أو أمثلة أخرى، بنصّه بين «» ومعه إجابته.
+ابدأ كل مفهوم برقمه في سطر جديد، واختم بجملة تربط المراجعة بدرس اليوم. تحقّق بنفسك من صحة كل إجابة وكل مثال.`;
+
+const PRIOR_REVIEW_SHAPE_EN = `Make the review a short lesson that can be taught, not a list of headings. For each concept (at most three — the ones today's lesson needs most; name any others on a last line, each with one quick oral question) write, in order:
+1) Check: a short question I ask the class, quoted exactly, with its correct answer, so I can see who has the concept.
+2) Re-teach: a brief explanation for those who missed it, with one example worked step by step.
+3) Confirm: a similar question with different numbers or examples, quoted exactly, with its answer.
+Start each concept on a new line with its number, and end with one sentence linking the review to today's lesson. Check every answer and example yourself.`;
+
+/**
+ * At or below this share of the class missing a concept on the readiness
+ * check, the concept gets only a quick oral question. The mobile side's
+ * `READINESS_WELL_KNOWN_SHARE` (`services/readinessOrder.ts`) must agree —
+ * `prompts.test.ts` reads it.
+ */
+export const READINESS_WELL_KNOWN_SHARE = 0.15;
+
+type ReadinessRow = { text: string; missed: number; answered: number };
+
+/**
+ * The class's readiness results from `b.priorReadiness`, kept only for
+ * concepts this request reviews and only when the counts make sense. Null when
+ * nothing usable is left — then the prompt is exactly what it was before.
+ */
+export function readinessRows(b: any, priorConcepts: readonly string[] | null): { studentCount: number; rows: ReadinessRow[] } | null {
+  const r = b?.priorReadiness;
+  if (!priorConcepts || !r || typeof r !== "object" || !Array.isArray(r.concepts)) return null;
+  const studentCount = Number(r.studentCount);
+  if (!Number.isInteger(studentCount) || studentCount <= 0) return null;
+  const known = new Set(priorConcepts.map(c => String(c).trim()));
+  const rows: ReadinessRow[] = [];
+  for (const c of r.concepts as unknown[]) {
+    const o = c as Record<string, unknown>;
+    const text = typeof o?.text === "string" ? o.text.trim() : "";
+    const missed = Number(o?.missed);
+    const answered = Number(o?.answered);
+    if (!known.has(text) || !Number.isInteger(missed) || !Number.isInteger(answered)) continue;
+    if (answered <= 0 || missed < 0 || missed > answered || answered > studentCount) continue;
+    rows.push({ text, missed, answered });
+  }
+  rows.sort((x, y) => y.missed / y.answered - x.missed / x.answered);
+  return rows.length > 0 ? { studentCount, rows } : null;
+}
+
+function readinessClauseAr(b: any, priorConcepts: readonly string[] | null): string {
+  const r = readinessRows(b, priorConcepts);
+  if (!r) return "";
+  return `
+نتائج اختبار الجاهزية الذي قدّمه الصف قبل الدرس (${r.studentCount} من الطلبة):
+${r.rows.map(x => `- «${x.text}»: أخطأ ${x.missed} من ${x.answered}`).join("\n")}
+رتّب المراجعة بحسب هذه النتائج: ابدأ بالمفهوم الذي أخطأ فيه أكبر نسبة من الطلبة، واذكر العدد في أول سطر المفهوم بنصّه (مثل «أخطأ 14 من 22 طالبًا في هذا المفهوم في اختبار الجاهزية»). المفهوم الذي أخطأ فيه ${Math.round(READINESS_WELL_KNOWN_SHARE * 100)}% من الطلبة أو أقل أتقنه معظم الصف: لا تعطه الخطوات الثلاث، بل سؤالًا شفهيًا سريعًا واحدًا في السطر الأخير. لا تذكر نتيجة لمفهوم لم يرد هنا.`;
+}
+
+function readinessClauseEn(b: any, priorConcepts: readonly string[] | null): string {
+  const r = readinessRows(b, priorConcepts);
+  if (!r) return "";
+  return `
+Results of the readiness check the class took before the lesson (${r.studentCount} students):
+${r.rows.map(x => `- "${x.text}": ${x.missed} of ${x.answered} missed it`).join("\n")}
+Order the review by these results: start with the concept the largest share of students missed, and state the count on that concept's first line (e.g. "14 of 22 students missed this on the readiness check"). A concept ${Math.round(READINESS_WELL_KNOWN_SHARE * 100)}% or fewer missed is one most of the class knows: give it no three-step routine, only one quick oral question on the last line. Give no result for a concept not listed here.`;
+}
+
 // ─── Prompt builders ─────────────────────────────────────────────────────────
 /** The subject-kind clause on its own lines, or nothing for maths and unknown subjects. */
 const kindBlockAr = (b: any) => { const c = lessonKindClauseAr(b); return c ? `\n${c}` : ""; };
@@ -310,7 +385,8 @@ ${lessonStyleClauseAr(b)}${kindBlockAr(b)}${revisionClauseAr(b, "plan")}${firstG
 ${teacherVoiceAr(b, hasPriorReview)}
 ${hasPriorReview ? `
 خصّص 5-10 دقائق في بداية الحصة لمراجعة معارف سابقة قد لا يتقنها بعض الطلبة، واكتب خطة هذه المراجعة في حقل "priorReview". هذه مراجعة تمهيدية وليست من أهداف هذا الدرس، فلا تُدرجها ضمن "objectives".
-${priorConcepts ? `مفاهيم من المنهج يجب مراجعتها حرفيًا (لا تختلق غيرها):\n- ${priorConcepts.join("\n- ")}` : ""}
+${PRIOR_REVIEW_SHAPE_AR}
+${priorConcepts ? `مفاهيم من المنهج يجب مراجعتها حرفيًا (لا تختلق غيرها):\n- ${priorConcepts.join("\n- ")}` : ""}${readinessClauseAr(b, priorConcepts)}
 ${priorNotes ? `ملاحظات المعلم عن موضوعات سابقة (قد تكون من دروس أو صفوف سابقة كالصف التاسع) يريد إعادة شرحها لأن بعض الطلبة لم يستوعبوها جيدًا؛ التزم بها كما هي:\n${priorNotes}` : ""}` : ""}
 
 أعد JSON بالشكل الآتي (بالعربية):
@@ -321,7 +397,7 @@ ${priorNotes ? `ملاحظات المعلم عن موضوعات سابقة (قد
   "duration": ${b.duration ?? 45},
   "objectives": ["هدف 1", "هدف 2", "هدف 3"],
   "materials": ["مادة 1", "مادة 2"],${hasPriorReview ? `
-  "priorReview": "خطة مراجعة المعارف السابقة (فقرة)",` : ""}
+  "priorReview": "مراجعة المعارف السابقة: لكل مفهوم سؤال تحقّق بإجابته، ثم إعادة شرح بمثال محلول، ثم سؤال تأكيد بإجابته — كل مفهوم في أسطر مستقلة",` : ""}
   "introduction": "نص التمهيد (3-4 جمل)",
   "mainActivity": "وصف النشاط الرئيسي (فقرة)",
   "guidedPractice": "وصف التدريب الموجّه (فقرة)",
@@ -351,7 +427,8 @@ ${b.additionalContext ? `Additional context: ${b.additionalContext}` : ""}
 ${lessonStyleClauseEn(b)}${kindBlockEn(b)}${revisionClauseEn(b, "plan")}${firstGradeClauseEn(b, "plan")}
 ${hasPriorReview ? `
 Set aside 5-10 minutes at the start of the lesson to review prior material some students may not have fully grasped, and put that review plan in a "priorReview" field. This is a warm-up review, not one of this lesson's own objectives — do not list it under "objectives".
-${priorConcepts ? `Curriculum concepts to review verbatim (do not invent others):\n- ${priorConcepts.join("\n- ")}` : ""}
+${PRIOR_REVIEW_SHAPE_EN}
+${priorConcepts ? `Curriculum concepts to review verbatim (do not invent others):\n- ${priorConcepts.join("\n- ")}` : ""}${readinessClauseEn(b, priorConcepts)}
 ${priorNotes ? `Teacher's notes on prior topics (may be from earlier lessons or earlier grades, e.g. grade 9) they want re-explained because some students did not understand them well; follow these as given:\n${priorNotes}` : ""}` : ""}
 
 Return JSON in this exact shape:
@@ -362,7 +439,7 @@ Return JSON in this exact shape:
   "duration": ${b.duration ?? 45},
   "objectives": ["objective 1", "objective 2", "objective 3"],
   "materials": ["item 1", "item 2"],${hasPriorReview ? `
-  "priorReview": "Prior-knowledge review plan (paragraph)",` : ""}
+  "priorReview": "Prior-knowledge review: per concept a check question with its answer, a re-teach with a worked example, and a confirming question with its answer — each concept on its own lines",` : ""}
   "introduction": "Hook/intro text (3-4 sentences)",
   "mainActivity": "Main activity description (paragraph)",
   "guidedPractice": "Guided practice description (paragraph)",
@@ -879,6 +956,8 @@ const ACTIVITY_FORMAT_RULES_AR: Record<string, string> = {
 ممنوع: ادعاء قابل للجدل والتصويت (هذا نشاط النقاش)، وأن يتدخل المعلم في الحل أثناء الجولة، وكلام من لا يحمل أداة الكلام، والتقييم بالدرجات أو الفوز.`,
   "numbered-heads": `هذه «الرؤوس المرقمة»: مجموعات تحلّ معًا ثم يُنادى رقم واحد فيشرح صاحبه عن المجموعة كلها، وليست «فكّر – زاوج – شارك» (لا كتابة فردية أولًا) ولا حلقة الحوض (لا مراقبون) ولا التدريس بين الأقران. يجب أن يتضمن: مجموعات من أربعة طلبة لكل طالب رقم من 1 إلى 4 على طاولته، وقاعدة تُعلَن قبل أي عمل: **سيُسحب رقم عشوائيًا** ومن يحمل هذا الرقم يشرح الحل أمام الصف باسم مجموعته، فلا تنتهي المجموعة قبل أن يستطيع كل عضو أن يشرحه؛ وجولتين تحلّ فيهما المجموعات سؤال بطاقة من الدرس معًا وتكتب حلًّا واحدًا متفقًا عليه (اكتب نص البطاقتين: السؤال والحل)، ثم يقول كل طالب الحل لمن بجانبه خطوةً خطوة مع السبب؛ وسحب رقم بلا نظر من كيس أو علبة، يقف صاحبه ويشرح للصف بجمل كاملة ويذكر **السبب بعد كل خطوة** بينما تسكت بقية مجموعته، وتسأله مجموعة أخرى سؤالًا واحدًا «لماذا/كيف»، وفي الجولة الثانية يُسحب رقم مختلف عن الأول؛ ثم خطوة أخيرة يثبّت فيها المعلم الإجابة الصحيحة ويسأل ماذا فعلت المجموعة حتى استطاع من نُودي رقمه أن يشرح.
 ممنوع: أن يختار المعلم الرقم بنفسه، وأن تجيب المجموعة أو تهمس لصاحب الرقم، وقول «أحسنت» أو «خطأ» أثناء الشرح، والتقييم بالدرجات أو الفوز.`,
+  "reciprocal": `هذا «التدريس التبادلي»: أربعة أدوار تتكلم عن السؤال قبل أن يحسب أحد، وليس الرؤوس المرقمة (لا يُسحب رقم: يتكلم الأربعة بالترتيب في كل جولة) ولا حلقة الحوض (لا مراقبون) ولا «فكّر – زاوج – شارك» (الكلام قبل الكتابة). يجب أن يتضمن: مجموعات من أربعة طلبة لكل طالب بطاقة دور وعلى السبورة سؤال كل دور: **الملخِّص** (ماذا يطلب السؤال بكلماتي؟)، **المتسائل** (ماذا نعرف وماذا نريد؟)، **الموضِّح** (أيّ كلمة أو خطوة قد لا يراها زميل وما معناها؟)، **المتنبِّئ** (ما الخطوة الأولى وكم تقريبًا ستكون الإجابة؟)؛ وقاعدة معلنة: تتكلم الأدوار بهذا الترتيب **ولا يحسب أحد ولا يكتب قبل أن يتكلم الأربعة**؛ وجولتين تتكلم فيهما الأدوار الأربعة على بطاقة من الدرس (اكتب نص البطاقتين: السؤال والحل) ثم تحلّ المجموعة وتكتب حلًّا واحدًا متفقًا عليه ويقارن المتنبِّئ توقّعه بالجواب، وفي الجولة الثانية ينتقل كل طالب إلى الدور التالي؛ وخطوة تقول فيها كل مجموعة أيّ دور أفادها وما قاله؛ ثم خطوة أخيرة يثبّت فيها المعلم الإجابة الصحيحة ويسأل أيّ دور أمسك بخطأ أو غموض قبل الحساب.
+ممنوع: أن يحسب أحد أو يكتب قبل أن يتكلم الأدوار الأربعة، وأن يجيب المعلم عن أسئلة الأدوار، وأن يُحاسَب الطالب على توقّع بعيد، والتقييم بالدرجات أو الفوز.`,
 };
 
 const ACTIVITY_FORMAT_RULES_EN: Record<string, string> = {
@@ -915,6 +994,8 @@ Forbidden: the teacher correcting posters during the walk, a host who explains w
 Forbidden: a contestable claim and votes (that is the discussion format), the teacher stepping into the solution during a round, speaking without the talking object, and marks or a winner.`,
   "numbered-heads": `This is NUMBERED HEADS TOGETHER: groups solve together and then one number is called and its owner explains for the whole group, not think-pair-share (no individual writing first), a fishbowl (no observers) or peer teaching. It must contain: groups of four, each student with a number from 1 to 4 on their desk, and a rule announced before any work: **a number will be drawn at random** and whoever has it explains the solution to the class for their group, so a group is not finished until every member can explain it; two rounds in which the groups solve a lesson card together and write one agreed solution (write both cards out: the question and the solution), then each student says the solution to the student beside them, step by step with the reason; a number drawn without looking from a bag or box, whose owner stands and explains to the class in full sentences giving **the reason after each step** while the rest of their group stays silent, after which another group asks them one "why/how" question, and in round two a different number from the first is drawn; and a final step where the teacher fixes the correct answer and asks what the group did so that the student whose number was called could explain.
 Forbidden: the teacher choosing the number, the group answering or whispering to the number's owner, saying "well done" or "wrong" during the explanation, and marks or a winner.`,
+  "reciprocal": `This is RECIPROCAL TEACHING: four roles talk about the question before anyone calculates, not numbered heads (no number is drawn: all four speak in order every round), a fishbowl (no observers) or think-pair-share (talk before writing). It must contain: groups of four, each student with a role card, and each role's question on the board: **Summariser** (what does the question ask, in my words?), **Questioner** (what do we know and what do we want?), **Clarifier** (which word or step might a teammate not see, and what does it mean?), **Predictor** (what is the first step and roughly what will the answer be?); an announced rule: the roles speak in this order and **nobody calculates or writes until all four have spoken**; two rounds in which the four roles speak about a lesson card (write both cards out: the question and the solution), then the group solves and writes one agreed solution and the predictor compares their expectation with the answer, and in round two each student moves to the next role; a step in which each group says which role helped it and what it said; and a final step where the teacher fixes the correct answer and asks which role caught a mistake or something unclear before calculating.
+Forbidden: calculating or writing before all four roles have spoken, the teacher answering the role questions, marking a student down for a far-off prediction, and marks or a winner.`,
 };
 
 /** The format the activity should be built as — `activityVariant` wins. */
@@ -935,6 +1016,7 @@ export function activityPromptAr(b: any): string {
     "gallery-walk": "جولة المعرض",
     "fishbowl": "حلقة الحوض",
     "numbered-heads": "الرؤوس المرقمة",
+    "reciprocal": "التدريس التبادلي",
   };
   const rule = ACTIVITY_FORMAT_RULES_AR[key] ?? ACTIVITY_FORMAT_RULES_AR.group;
   return `صمّم نشاطًا تعليميًا ${typeLabel[key] ?? key} لمادة ${b.subject} للصف ${b.grade} حول موضوع "${b.topic}".

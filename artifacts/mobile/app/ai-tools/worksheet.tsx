@@ -1423,6 +1423,7 @@ export default function WorksheetScreen() {
           materialType="worksheet"
           toolId={isHomework ? 'homework' : 'worksheet'}
           topic={scope.topic}
+          title={scope.topic}
           lessonId={scope.lesson?.id}
           // Its chips open other tools with this label as a bare topic they re-ground.
           hideRelated={wideFrozen !== null}

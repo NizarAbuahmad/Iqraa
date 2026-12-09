@@ -17,6 +17,7 @@ import {
   deckShortfalls,
   mergeWorksheetTopUp,
   missingFields,
+  normalizePriorReview,
   normalizeQuiz,
   quizRepeats,
   quizShortfall,
@@ -787,5 +788,35 @@ describe("extractJSON — a trailing comma", () => {
   it("leaves valid JSON exactly as JSON.parse reads it", () => {
     const raw = '{"a": [1, 2], "b": {"c": "d, }"}}';
     assert.deepEqual(extractJSON(raw), JSON.parse(raw));
+  });
+});
+
+// The review is asked for as a routine per concept on its own lines, so a
+// model may return a list. The app draws and exports it as one string.
+describe("normalizePriorReview", () => {
+  it("leaves a string review, and a plan without one, alone", () => {
+    const a = { ...lessonPlan(), priorReview: "1) «م»" };
+    assert.deepEqual(assertUsableGeneration("lesson-plan", a), []);
+    assert.equal(a.priorReview, "1) «م»");
+    const b: Record<string, unknown> = lessonPlan();
+    assert.deepEqual(normalizePriorReview(b), []);
+    assert.equal("priorReview" in b, false);
+  });
+
+  it("joins a list of lines, or of per-concept objects, into lines", () => {
+    const a: Record<string, unknown> = { ...lessonPlan(), priorReview: ["1) أ", "تحقّق: «س»"] };
+    assert.equal(assertUsableGeneration("lesson-plan", a).length, 1);
+    assert.equal(a.priorReview, "1) أ\nتحقّق: «س»");
+    const b: Record<string, unknown> = {
+      priorReview: [{ concept: "أ", check: "«س» — ٣", reteach: "مثال", confirm: "«ص» — ٤" }],
+    };
+    normalizePriorReview(b);
+    assert.equal(b.priorReview, "أ\n«س» — ٣\nمثال\n«ص» — ٤");
+  });
+
+  it("drops a review it cannot read as text, rather than draw [object Object]", () => {
+    const a: Record<string, unknown> = { priorReview: [{}, null] };
+    assert.equal(normalizePriorReview(a).length, 1);
+    assert.equal("priorReview" in a, false);
   });
 });

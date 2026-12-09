@@ -113,7 +113,7 @@ import { classifyChatIntent, leavesClarificationStanding } from '@/services/ai/i
 import { unansweredEventProps, type UnansweredKind } from '@/services/chatUnanswered';
 import { IqraaMark } from '@/components/ui/IqraaMark';
 import { CHAT_MAX_WIDTH, DESKTOP_BREAKPOINT } from '@/constants/layout';
-import { RADIUS, TYPE } from '@/constants/theme';
+import { RADIUS, SPACE, TYPE } from '@/constants/theme';
 import { useViewportWidth } from '@/hooks/useViewportWidth';
 import { useKeyboardVisible } from '@/hooks/useKeyboardVisible';
 import { usePrintStyle } from '@/hooks/usePrintStyle';
@@ -244,7 +244,9 @@ function ephemeralFromTeachingActions(
 ): EphemeralSuggestion[] {
   return actions.map(action => ({
     id: `ta-${action.type}`,
-    label: `${action.emoji} ${lang === 'ar' ? action.labelAr : action.labelEn}`,
+    // No emoji: the chip draws the tool's CONCEPTS drawing from `toolType`
+    // (the quiz's tick emoji read as "done").
+    label: lang === 'ar' ? action.labelAr : action.labelEn,
     prompt: promptForTeachingAction(action.type, topic, lang),
     toolType: action.type,
   }));
@@ -4398,12 +4400,23 @@ function IqraChatScreen() {
               style={({ pressed }) => [
                 styles.docActionChip,
                 {
+                  flexDirection: isRTL ? 'row-reverse' : 'row',
+                  alignItems: 'center',
+                  gap: SPACE.xs,
                   borderColor: colors.primary + '55',
                   backgroundColor: colors.secondary,
                   opacity: pressed ? 0.85 : 1,
                 },
               ]}
             >
+              {suggestion.toolType ? (
+                <ConceptIcon
+                  icon={CONCEPTS[suggestion.toolType].icon}
+                  glyph={CONCEPTS[suggestion.toolType].glyph}
+                  size={ICON.sm}
+                  color={readableOn(CONCEPTS[suggestion.toolType].color, colors.secondary, 3)}
+                />
+              ) : null}
               <Text style={{ fontFamily: 'ReadexPro_500Medium', fontSize: 12, color: colors.foreground }}>
                 {suggestion.label}
               </Text>
