@@ -26,12 +26,16 @@ test('the board draws each row in its own hue', () => {
   assert.match(board, /row\.done \? row\.color : row\.color \+/);
 });
 
-test('Today wears the lesson subject on both sizes', () => {
+// Until 2026-12-09 Today wore the lesson's subject (a `Band` in `subjectTheme`'s colour). The bold direction
+// (docs/superpowers/specs/2026-12-09-bold-direction-design.md) has one deep teal for the hero on both sizes, so this
+// pins that instead: both layouts draw `TodayHero`, and neither keeps a band of its own.
+test('Today is the one deep-teal hero on both sizes', () => {
   for (const src of [workspace, phone]) {
-    assert.match(src, /subjectTheme\(today\.active\?\.subjectId\)/);
-    assert.match(src, /<Band\b[^>]*color=\{hero\}/);
+    assert.match(src, /<TodayHero\b/);
+    assert.doesNotMatch(src, /<Band\b|subjectTheme\(|bandGlow/, 'the subject-coloured band and the hand-built glows are gone');
   }
-  assert.doesNotMatch(workspace, /bandGlow/, 'the hand-built navy glows are gone; the band is a Band');
+  const hero = read('components', 'today', 'TodayHero.tsx');
+  assert.match(hero, /backgroundColor: HERO\.fill/);
 });
 
 test('desktop Today is built from the shared pieces', () => {

@@ -17,7 +17,6 @@
  */
 import React, { useCallback, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Platform,
   Pressable,
   ScrollView,
@@ -35,24 +34,19 @@ import { useTodayLesson } from '@/hooks/useTodayLesson';
 import { DESKTOP_BREAKPOINT } from '@/constants/layout';
 import { isStudentRole, isTeacherRole, useAuth } from '@/context/AuthContext';
 import { IqraaMark } from '@/components/ui/IqraaMark';
-import { JordanFlag } from '@/components/ui/JordanFlag';
-import { AiSourceBadge } from '@/components/ui/AiSourceBadge';
-import { Band } from '@/components/ui/Band';
 import { useSurface } from '@/components/ui/Surface';
 import { PressableScale } from '@/components/ui/PressableScale';
-import { BRAND_BAND, subjectChipColor, subjectTheme } from '@/services/subjectTheme';
+import { subjectChipColor } from '@/services/subjectTheme';
 import { periodClassLabel } from '@/services/classSubjects';
 import { className, classNameFor } from '@/services/materialClass';
-import { todayLabel } from '@/services/dateLabels';
-import { palette } from '@/constants/colors';
 import { PhoneToday } from '@/components/today/PhoneToday';
+import { TodayHero } from '@/components/today/TodayHero';
 import { SchoolWaitingCard } from '@/components/today/SchoolWaitingCard';
 import { TourTarget, measureInWindow } from '@/components/tour/TourTarget';
 import { ToolsGrid } from '@/components/tools/ToolsGrid';
 import { SPACE, TYPE } from '@/constants/theme';
 import { IQRA_CHAT_ENABLED } from '@/services/features';
 
-const START_CLASS_COLOR = palette.live;
 const SIDE_PANEL_WIDTH = 356;
 
 export default function Index() {
@@ -86,11 +80,10 @@ export default function Index() {
 function LessonWorkspace() {
   const colors = useColors();
   const { t, lang, isRTL } = useLanguage();
-  const isAr = lang === 'ar';
   const today = useTodayLesson('workspace');
   const {
-    topic, periodLine, next, setup, nudgeDismissed, classes,
-    gradeLabel, subjectLabel, toolParams, startingClass, startClassError, startClassNote, openLessonPicker,
+    topic, setup, nudgeDismissed, classes,
+    toolParams, startClassError, startClassNote,
   } = today;
 
   const [ask, setAsk] = useState('');
@@ -122,86 +115,16 @@ function LessonWorkspace() {
   const surface = useSurface();
   const showNudge = !!setup && !nudgeDismissed && classes.length > 0;
   const showNotes = showNudge || !!startClassError;
-  // The band wears the lesson's subject: an English lesson and a maths lesson
-  // no longer open on the same navy. No subject keeps the brand navy (`ink`).
-  const theme = subjectTheme(today.active?.subjectId);
-  const hero = theme === BRAND_BAND ? colors.ink : theme.hero;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       {/*
-        ─── Header band ───────────────────────────────────────────
-        The logo's navy as a surface, so splash, login and the workspace read
-        as one product. It carries the two things the screen is about — which
-        lesson, and the one action that starts it — and the card below keeps
-        only what is still missing.
+        ─── Hero ──────────────────────────────────────────────────
+        Today's lesson as one deep-teal block (bold direction, 2026-12-09): the
+        lesson, and the one action that starts it. The card below keeps only
+        what is still missing.
       */}
-      <Band color={hero} motif={theme.motif} motifOpacity={theme.motifOpacity} style={s.band}>
-      {/* The first-run tour rings the whole header: the lesson and the two buttons that act on it. */}
-      <TourTarget id="today-lesson" style={s.bandTarget}>
-      <View style={[s.topbar, { flexDirection: rowDir }]}>
-        <View style={[{ flexDirection: rowDir, alignItems: 'center', gap: 10 }]}>
-          <Text style={[s.today, { color: 'rgba(255,255,255,0.78)' }]}>{todayLabel(lang as 'ar' | 'en')}</Text>
-          <AiSourceBadge onDark isRTL={isRTL} />
-        </View>
-        <View style={[{ flexDirection: rowDir, alignItems: 'center', gap: 9 }]}>
-          <Pressable
-            onPress={today.startClass}
-            disabled={!topic || startingClass}
-            style={({ pressed }) => [
-              s.btn,
-              // The band is the lesson's colour now; on a warm one (English) amber alone
-              // blends in, so the button keeps a light edge on every band.
-              { backgroundColor: START_CLASS_COLOR, borderWidth: 1, borderColor: 'rgba(255,255,255,0.55)', opacity: !topic ? 0.45 : pressed ? 0.88 : 1, flexDirection: rowDir },
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel={t('startClass')}
-          >
-            {startingClass
-              ? <ActivityIndicator size="small" color="#fff" />
-              : <Ionicons name="tv-outline" size={16} color="#fff" />}
-            <Text style={s.btnText}>{t('startClass')}</Text>
-          </Pressable>
-          <Pressable
-            onPress={openLessonPicker}
-            style={({ pressed }) => [
-              s.btn,
-              s.btnGhost,
-              { borderColor: 'rgba(255,255,255,0.28)', backgroundColor: 'rgba(255,255,255,0.06)', opacity: pressed ? 0.8 : 1, flexDirection: rowDir },
-            ]}
-            accessibilityRole="button"
-          >
-            <Ionicons name="swap-horizontal" size={16} color="#fff" />
-            <Text style={s.btnText}>{t('changeLesson')}</Text>
-          </Pressable>
-        </View>
-      </View>
-
-      {/* Which lesson this is */}
-      <View style={s.bandLesson}>
-        {periodLine ? (
-          <View style={[s.periodPill, { backgroundColor: colors.accent, flexDirection: rowDir, alignSelf: isRTL ? 'flex-end' : 'flex-start' }]}>
-            <Ionicons name={next?.happeningNow ? 'radio-button-on' : 'time-outline'} size={14} color={colors.accentForeground} />
-            <Text style={[s.periodText, { color: colors.accentForeground }]}>{periodLine}</Text>
-          </View>
-        ) : null}
-        <View style={[{ flexDirection: rowDir, alignItems: 'center', gap: 7 }]}>
-          <JordanFlag width={17} />
-          <Text style={[s.crumb, { color: 'rgba(255,255,255,0.78)', textAlign: align }]}>
-            {[subjectLabel, gradeLabel].filter(Boolean).join(isAr ? ' • ' : ' • ')}
-          </Text>
-        </View>
-        <Text style={[s.lessonTitle, { color: '#FFFFFF', textAlign: align }]}>
-          {topic || t('homeNoLesson')}
-        </Text>
-        {!topic ? (
-          <Text style={[s.hint, { color: 'rgba(255,255,255,0.78)', textAlign: align }]}>
-            {t('homeNoLessonHint')}
-          </Text>
-        ) : null}
-      </View>
-      </TourTarget>
-      </Band>
+      <TodayHero today={today} topInset={0} wide />
 
       <View style={[s.body, { flexDirection: rowDir }]}>
         {/* ─── Main column ───────────────────────────────────────── */}
@@ -269,7 +192,7 @@ function LessonWorkspace() {
           ) : null}
 
           {/* Tools: the whole catalog, on this lesson */}
-          <Text style={[s.sectionTitle, { color: colors.foreground, textAlign: align }]}>{t('tabTools')}</Text>
+          <Text accessibilityRole="header" style={[s.createTitle, { color: colors.foreground, textAlign: align }]}>{t('tabCreate')}</Text>
           <TourTarget id="create-tools" reveal={revealInScroll}>
             <ToolsGrid source="create" lessonParams={toolParams} />
           </TourTarget>
@@ -371,30 +294,9 @@ function LessonWorkspace() {
 }
 
 const s = StyleSheet.create({
-  // The header band, in the lesson's subject colour (`subjectTheme`).
-  band: { paddingHorizontal: 24, paddingTop: 14, paddingBottom: 26, gap: 14 },
-  // The topbar and the lesson were the band's two children, 14 apart; one target now holds both,
-  // 12 apart (SPACE.md, the nearest step on the spacing scale; 14 is off it).
-  bandTarget: { gap: SPACE.md },
-  bandLesson: { gap: 8 },
-  topbar: {
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  today: { fontSize: TYPE.body, lineHeight: 23, fontFamily: 'Almarai_400Regular' },
-  btn: { alignItems: 'center', gap: 7, paddingHorizontal: 16, paddingVertical: 11, minHeight: 44, borderRadius: 12 },
-  btnGhost: { borderWidth: 1 },
-  btnText: { color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption },
-
   body: { flex: 1, gap: 20, padding: 22 },
   mainCol: { gap: 16, paddingBottom: 40 },
   card: { padding: 22, gap: 14 },
-  crumb: { fontSize: TYPE.caption, lineHeight: 21, fontFamily: 'Almarai_400Regular' },
-  periodPill: { alignItems: 'center', gap: 6, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
-  periodText: { fontSize: TYPE.caption, fontFamily: 'ReadexPro_600SemiBold' },
-  lessonTitle: { fontSize: 28, fontFamily: 'ReadexPro_700Bold', lineHeight: 40 },
-  hint: { fontSize: TYPE.body, lineHeight: 24, fontFamily: 'Almarai_400Regular' },
 
 
   errorRow: { alignItems: 'center', gap: 7, borderRadius: 10, padding: 9 },
@@ -405,6 +307,8 @@ const s = StyleSheet.create({
   nudgeClose: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
   errorText: { fontSize: TYPE.caption, lineHeight: 21, fontFamily: 'Almarai_400Regular', flex: 1 },
 
+  // «أنشئ» over the tools: the oversized screen heading of the bold direction.
+  createTitle: { fontSize: 32, lineHeight: 40, fontFamily: 'ReadexPro_700Bold', marginTop: 6 },
   sectionTitle: { fontSize: TYPE.body, fontFamily: 'ReadexPro_600SemiBold', marginTop: 6 },
   classChip: { alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 9 },
   classDot: { width: 8, height: 8, borderRadius: 4 },
