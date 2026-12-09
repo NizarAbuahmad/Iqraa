@@ -19,14 +19,16 @@ import { useTourTarget } from './TourTarget';
 // The navigator passes `flex` on the button, and a flexing button (basis 0) ignores `height`.
 const PILL = {
   flexGrow: 0,
-  flexShrink: 0,
+  // Shrinks (to a 48-point floor, over the 44 target) so four or five tabs still fit a 320-point
+  // screen, large fonts or English labels, instead of running past the pill.
+  flexShrink: 1,
   flexBasis: 'auto' as const,
   height: FLOATING_BAR.item,
-  minWidth: 72,
+  minWidth: 48,
   borderRadius: FLOATING_BAR.itemRadius,
   justifyContent: 'center' as const,
   alignSelf: 'center' as const,
-  paddingHorizontal: 14,
+  paddingHorizontal: 8,
   paddingVertical: 0,
 };
 
