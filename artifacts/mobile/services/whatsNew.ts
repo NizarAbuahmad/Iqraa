@@ -88,6 +88,14 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     route: '/ai-tools/worksheet',
   },
   {
+    id: 'whiteboard-tidy',
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewBoardTidyTitle',
+    bodyKey: 'whatsNewBoardTidyBody',
+    route: '/ai-tools/whiteboard',
+  },
+  {
     id: 'readiness-check',
     date: '2026-12-08',
     roles: ['teacher'],

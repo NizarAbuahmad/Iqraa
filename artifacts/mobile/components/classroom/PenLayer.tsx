@@ -4,10 +4,15 @@ import Svg, { Polyline, Rect } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import { appendInkPoint, scaleInkPoints } from '@/services/penInk';
 import { isShapeBigEnough, shapePoints, type InkPoint, type ShapeKind } from '@/services/boardShapes';
+import { recognizeShape } from '@/services/boardSnap';
 import { boxFromPoints, clampMove, handleAt, resizeBox, type Box, type Handle } from '@/services/boardTransform';
 import {
   NO_PICK,
   duplicateInk,
+  alignInk,
+  distributeInk,
+  type AlignMode,
+  type DistributeAxis,
   hitInk,
   inkInBox,
   moveInk,
@@ -31,6 +36,9 @@ const HANDLE_REACH_PX = 22;
 const EDIT_SLOP = 0.0012;
 /** A rubber band smaller than this on both sides (stored units, about 5 px on a 1280 page) was a tap on empty page: it picks nothing. */
 const BAND_MIN = 0.004;
+/** Pen held this long (ms) within `HOLD_SLOP_PX` of where it stopped turns a rough line, box or circle into a clean one. */
+const SNAP_HOLD_MS = 600;
+const HOLD_SLOP_PX = 6;
 
 // Ink over a projected slide — the teacher circles a term, underlines a step,
 // sketches a quick arrow. The slide pen stays deliberately simple: three
@@ -90,6 +98,10 @@ export type PenCanvasHandle = {
   duplicate: () => void;
   /** Remove the picked strokes. */
   remove: () => void;
+  /** Line the picked things up against their shared box (two or more picked); they stay picked. */
+  align: (mode: AlignMode) => void;
+  /** Space the picked things evenly along an axis (three or more picked); they stay picked. */
+  distribute: (axis: DistributeAxis) => void;
 };
 
 export const PenCanvas = forwardRef<PenCanvasHandle, {
@@ -140,6 +152,16 @@ export const PenCanvas = forwardRef<PenCanvasHandle, {
   const lastErase = useRef<{ x: number; y: number } | null>(null);
   /** While a shape is being dragged out: where it started and where the finger is now (stored units). */
   const shapeDrag = useRef<{ kind: ShapeKind; from: InkPoint; to: InkPoint } | null>(null);
+  /** Hold-to-snap: the timer, where the pen last moved (pixels), and whether this stroke has snapped to a rectangle or ellipse (then it stays put). */
+  const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const holdAt = useRef<{ x: number; y: number } | null>(null);
+  const snappedFixed = useRef(false);
+  const clearHold = () => {
+    if (holdTimer.current) clearTimeout(holdTimer.current);
+    holdTimer.current = null;
+    holdAt.current = null;
+  };
+  useEffect(() => clearHold, []);
 
   // The select tool: what is picked (strokes and texts), and the edit in progress (a move, a corner dragged, or a band).
   type Edit = { kind: 'move'; box: Box; from: InkPoint; pick: Pick; ink: Ink } | { kind: 'resize'; handle: Handle; box: Box; pick: Pick; ink: Ink } | { kind: 'band'; from: InkPoint };
@@ -205,10 +227,45 @@ export const PenCanvas = forwardRef<PenCanvasHandle, {
       pick(NO_PICK);
       commitInk(next);
     },
+    align: mode => {
+      const cur = { strokes: latest.current.strokes, texts: latest.current.texts };
+      const next = alignInk(cur, pickedRef.current, mode);
+      if (next === cur) return;
+      ownCommit.current = next;
+      commitInk(next);
+    },
+    distribute: axis => {
+      const cur = { strokes: latest.current.strokes, texts: latest.current.texts };
+      const next = distributeInk(cur, pickedRef.current, axis);
+      if (next === cur) return;
+      ownCommit.current = next;
+      commitInk(next);
+    },
   }), []);
+
+  /** (Re)start the hold timer where the pen is now. When it runs out the freehand stroke is turned into the shape it was aiming for. */
+  const armHold = (x: number, y: number) => {
+    if (holdTimer.current) clearTimeout(holdTimer.current);
+    holdAt.current = { x, y };
+    holdTimer.current = setTimeout(() => {
+      holdTimer.current = null;
+      const d = draftRef.current;
+      if (!d || shapeDrag.current || erasedRef.current || editRef.current) return;
+      const snap = recognizeShape(d.points);
+      if (!snap) return;
+      // A line keeps following the pen (its end is where the pen is); a box or an oval holds still.
+      shapeDrag.current = { kind: snap.kind, from: snap.a, to: snap.b };
+      snappedFixed.current = snap.kind !== 'line';
+      const next: Stroke = { ...d, points: shapePoints(snap.kind, snap.a, snap.b) };
+      draftRef.current = next;
+      setDraft(next);
+    }, SNAP_HOLD_MS);
+  };
 
   const responder = useMemo(() => {
     const finish = () => {
+      clearHold();
+      snappedFixed.current = false;
       const d = draftRef.current;
       const e = erasedRef.current;
       const sh = shapeDrag.current;
@@ -335,6 +392,7 @@ export const PenCanvas = forwardRef<PenCanvasHandle, {
           const s: Stroke = { color: cur.color, width: cur.width, points: `${first} ${first}` };
           draftRef.current = s;
           setDraft(s);
+          armHold(x, y);
         }
       },
       onPanResponderMove: ev => {
@@ -376,7 +434,7 @@ export const PenCanvas = forwardRef<PenCanvasHandle, {
             setErased(next);
           }
         } else if (draftRef.current && shapeDrag.current) {
-          if (!(cw > 0)) return;
+          if (!(cw > 0) || snappedFixed.current) return;
           const drag = shapeDrag.current;
           drag.to = { x: x / cw, y: y / cw };
           const s: Stroke = { ...draftRef.current, points: shapePoints(drag.kind, drag.from, drag.to) };
@@ -386,6 +444,8 @@ export const PenCanvas = forwardRef<PenCanvasHandle, {
           const s: Stroke = { ...draftRef.current, points: appendInkPoint(draftRef.current.points, x, y, cw) };
           draftRef.current = s;
           setDraft(s);
+          const held = holdAt.current;
+          if (!held || Math.hypot(x - held.x, y - held.y) > HOLD_SLOP_PX) armHold(x, y);
         }
       },
       onPanResponderRelease: finish,

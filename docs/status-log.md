@@ -259,6 +259,15 @@ The stems are six, one per figure kind (line, cross-BOC, cross-COD, right, x on 
 
 **Seen, left (polish, not wrong):** the drawing's frame has empty space below straight-line and right-angle figures (the vertex is centred in the box and all rays point up). The figure draws Arabic-Indic digits («٥٤°») beside Western digits in the stem and options («54°»).
 
+## Whiteboard: hold-to-snap shapes, align and distribute (2026-12-09)
+
+**What changed.** (1) Draw a rough line, rectangle or circle freehand and hold the pen still for 0.6 s at the end: it becomes the clean shape. `recognizeShape` (`services/boardSnap.ts`, pure) decides; the shape is then built by `boardShapes.shapePoints`, so it is an ordinary stroke (undo, eraser, save, PDF, share unchanged). A line keeps following the pen after it snaps; a box or oval holds still. Writing, zigzags, spirals, open curves and double loops are left as ink. (2) The select bar gains align (left / centre / right / top / middle / bottom, with two or more picked) and even spacing across or down (three or more), `alignInk` / `distributeInk` in `services/boardInk.ts`, one history step each, strokes and texts together. Buttons are drawn in SVG so a right-to-left layout cannot mirror «left». «ما الجديد» entry `whiteboard-tidy`.
+
+**Verified.** Mobile suite and `pnpm run typecheck`; `boardSnap.test.ts` (wobbly line, circle, oval, box, square; zigzag, spiral, L, arc, tap and double loop stay ink), `boardArrange.test.ts` (edges land on the group box, outer edges stay on distribute, already-aligned is a no-op, centre order not list order, texts and strokes together). Chromium against the real build: a rough circle, box and line each snapped when held, a quick squiggle did not; band-select showed both new rows; align top and spread evenly worked; undo took the spread back.
+
+**Not verified.** Real-phone touch (a finger jitters more than a mouse: the hold ignores movement under 6 px, which is a guess to tune). Dark mode, Arabic layout of the new rows. Text boxes are estimates, so aligning a text lines up its estimated frame. A slow handwriting stroke that pauses 0.6 s mid-stroke on something line-like will snap to a line. Triangles and arrows do not snap.
+
+
 ## A tool chip draws its drawing, not «✅»; «أنشئ الكل» readable in dark mode — 2026-12-08
 
 **What:** the «قد يفيدك أيضًا» chips under a generated material (`RelatedResourcesPanel`) printed each tool's
