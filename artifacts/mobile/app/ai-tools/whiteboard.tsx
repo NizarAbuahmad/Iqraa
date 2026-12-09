@@ -17,6 +17,8 @@ import { exportAsPDF } from '@/services/share';
 import { shareMaterialLink } from '@/services/materialShareAction';
 import { shareSvgAsImage } from '@/services/boardImage';
 import type { ShapeKind } from '@/services/boardShapes';
+import { NO_INSTRUMENTS, defaultProtractor, defaultRuler, type Instruments } from '@/services/boardInstruments';
+import { toArabicDigits } from '@/services/labFormat';
 import { exportFilename } from '@/services/exportFilename';
 import { buildBoardHTML, buildBoardPageSVG } from '@/services/boardExportHtml';
 import { BoardToolbar, type BoardTool } from '@/components/classroom/BoardToolbar';
@@ -128,6 +130,8 @@ export default function WhiteboardScreen() {
   const [width, setWidth] = useState(BOARD_DEFAULT_WIDTH);
   const [tool, setTool] = useState<BoardTool>('pen');
   const [shapeKind, setShapeKind] = useState<ShapeKind>('line');
+  // The ruler and protractor laid on the page: tools, not ink, so they are never saved, exported or shared.
+  const [instruments, setInstruments] = useState<Instruments>(NO_INSTRUMENTS);
   // The text being typed or edited: a new one at a spot of the page (`index` null), or an existing one.
   const [textDraft, setTextDraft] = useState<null | { seq: number; index: number | null; x: number; y: number; initial: string; color: string; size: number }>(null);
   // Each draft gets the next number, which is the dialog's `key`: it starts fresh for every text.
@@ -358,7 +362,7 @@ export default function WhiteboardScreen() {
   // One curve is ONE history step, however many pieces it breaks into. The page's axes are what it is
   // drawn against, so a blank or grid page is switched to them.
   const onGraph = useCallback((equation: string, mark: boolean) => {
-    const r = graphStrokes(equation, { color, width }, { mark });
+    const r = graphStrokes(equation, { color, width }, { mark, lang });
     if (!r.ok) {
       setGraphError(t(graphErrorKey(r.reason)));
       return;
@@ -643,6 +647,9 @@ export default function WhiteboardScreen() {
         <PenCanvas
           ref={penRef}
           onSelect={setPicked}
+          instruments={instruments}
+          onInstruments={setInstruments}
+          digits={n => (lang === 'ar' ? toArabicDigits(String(n)) : String(n))}
           texts={page.board.texts}
           onTextPreview={setTextPreview}
           onChangeInk={(nextStrokes, nextTexts) => setDoc(d => updateCurrent(d, p => ({ ...p, board: commitInk(p.board, nextStrokes, nextTexts) })))}
@@ -683,11 +690,28 @@ export default function WhiteboardScreen() {
         <SelectionBar
           isRTL={isRTL}
           top={insets.top + 64}
+          count={picked.strokes.length + picked.texts.length}
           color={pickedColors.every(c => c === pickedColors[0]) ? pickedColors[0]! : null}
           onColor={c => penRef.current?.recolor(c)}
           onDuplicate={() => penRef.current?.duplicate()}
           onRemove={() => penRef.current?.remove()}
-          labels={{ duplicate: t('boardSelDuplicate'), remove: t('boardSelRemove'), colors: BOARD_PEN_LABEL_KEYS.map(k => t(k)) }}
+          onAlign={m => penRef.current?.align(m)}
+          onDistribute={a => penRef.current?.distribute(a)}
+          labels={{
+            duplicate: t('boardSelDuplicate'),
+            remove: t('boardSelRemove'),
+            colors: BOARD_PEN_LABEL_KEYS.map(k => t(k)),
+            align: {
+              left: t('boardSelAlignLeft'),
+              centerX: t('boardSelAlignCenterX'),
+              right: t('boardSelAlignRight'),
+              top: t('boardSelAlignTop'),
+              middle: t('boardSelAlignMiddle'),
+              bottom: t('boardSelAlignBottom'),
+            },
+            distributeH: t('boardSelDistributeH'),
+            distributeV: t('boardSelDistributeV'),
+          }}
         />
       ) : null}
       <BoardToolbar
@@ -702,6 +726,10 @@ export default function WhiteboardScreen() {
         onTool={setTool}
         shapeKind={shapeKind}
         onShapeKind={setShapeKind}
+        rulerOn={!!instruments.ruler}
+        onRuler={() => setInstruments(i => ({ ...i, ruler: i.ruler ? null : defaultRuler() }))}
+        protractorOn={!!instruments.protractor}
+        onProtractor={() => setInstruments(i => ({ ...i, protractor: i.protractor ? null : defaultProtractor() }))}
         canUndo={canUndo(page.board)}
         onUndo={() => setDoc(d => updateCurrent(d, p => ({ ...p, board: undoBoard(p.board) })))}
         canRedo={canRedo(page.board)}
@@ -752,8 +780,10 @@ export default function WhiteboardScreen() {
           text: t('boardTextTool'),
           shapes: t('boardShapesTool'),
           select: t('boardSelectTool'),
+          ruler: t('boardRulerTool'),
+          protractor: t('boardProtractorTool'),
           graph: t('boardGraphTool'),
-          shapeKinds: { line: t('boardShapeLine'), arrow: t('boardShapeArrow'), rect: t('boardShapeRect'), ellipse: t('boardShapeEllipse') },
+          shapeKinds: { line: t('boardShapeLine'), arrow: t('boardShapeArrow'), rect: t('boardShapeRect'), ellipse: t('boardShapeEllipse'), compass: t('boardShapeCompass') },
           undo: t('penUndo'),
           redo: t('penRedo'),
           clear: t('penClear'),

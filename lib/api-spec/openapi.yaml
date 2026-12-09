@@ -385,6 +385,25 @@ components:
           items:
             type: string
           description: Grounded unit prior-knowledge concepts (never invented when empty).
+        priorReadiness:
+          type: object
+          description: >-
+            Lesson-plan only. The class's latest readiness-check results for
+            this lesson; the review starts with what most students missed.
+          properties:
+            studentCount:
+              type: integer
+            concepts:
+              type: array
+              items:
+                type: object
+                properties:
+                  text:
+                    type: string
+                  missed:
+                    type: integer
+                  answered:
+                    type: integer
         difficulty:
           type: string
           enum: [easy, medium, hard, mixed]

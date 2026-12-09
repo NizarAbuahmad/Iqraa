@@ -31,6 +31,7 @@
  * still holds (Grade 1 sweep, 2026-11-14).
  */
 import { normalizeArabic } from "./normalize.ts";
+import { resolveFigure } from "@workspace/figure";
 import { studentFigure } from "./questionFigure.ts";
 
 /**
@@ -53,6 +54,8 @@ export interface WorksheetInput {
       options?: string[];
       points: number;
       figure?: { uri: string; caption: string };
+      /** A drawing, as the app stored it. Never trusted: `convertWorksheet` puts it through the gate. */
+      visual?: unknown;
       format?: WorksheetFormatInput;
     }[];
   }[];
@@ -253,7 +256,9 @@ export function convertWorksheet(ws: WorksheetInput, lang: "ar" | "en" = "ar", o
     const options = q.options ?? [];
     const marks = q.points > 0 ? q.points : 1;
     const figure = studentFigure(q as unknown as Record<string, unknown>);
-    const withFigure = (body: Record<string, unknown>) => (figure ? { ...body, figure } : body);
+    // A drawing rides on the body only as the gate rebuilds it; a refused one leaves the question as plain text.
+    const visual = resolveFigure((q as { visual?: unknown }).visual);
+    const withFigure = (body: Record<string, unknown>) => ({ ...body, ...(figure ? { figure } : {}), ...(visual ? { visual } : {}) });
 
     const built = fromFormat(sheet.format, answer, entry, lang);
     if (built) return { ...built, body: withFigure(built.body), marks };

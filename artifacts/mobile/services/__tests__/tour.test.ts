@@ -3,6 +3,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  MANAGER_TOUR_ROUTE,
+  isManagerTourRoute,
+  managerStepsFor,
+  managerTourBlocker,
+  managerTourDoneKey,
   TOUR_MAX_AGE_DAYS,
   TOUR_OFF_KEY,
   TOUR_SINCE,
@@ -80,17 +85,17 @@ test('replay goes to the home tab by the href the app’s own redirects use', ()
 const ids =(role: Parameters<typeof stepsFor>[0], layout: Parameters<typeof stepsFor>[1], chatEnabled = true) =>
   stepsFor(role, layout, chatEnabled).map(s => s.targetId);
 
-test('teacher phone: welcome, the lesson, the prep board, the ask card, then two tabs', () => {
-  assert.deepEqual(ids('teacher', 'phone'), [null, 'today-lesson', 'today-prep', 'today-ask', 'tab-ai-tools', 'tab-profile']);
+test('teacher phone: welcome, the lesson, the prep board, the tools, the ask card, then two tabs', () => {
+  assert.deepEqual(ids('teacher', 'phone'), [null, 'today-lesson', 'today-prep', 'create-tools', 'today-ask', 'tab-my-classes', 'tab-profile']);
 });
 
 test('teacher desktop: the same story pointed at the sidebar, not the tab bar', () => {
-  assert.deepEqual(ids('teacher', 'desktop'), [null, 'today-lesson', 'today-prep', 'nav-iqra', 'nav-ai-tools', 'nav-profile']);
+  assert.deepEqual(ids('teacher', 'desktop'), [null, 'today-lesson', 'today-prep', 'create-tools', 'nav-iqra', 'nav-my-classes', 'nav-profile']);
 });
 
 test('with the chat off, the teacher tour skips the ask step on both layouts', () => {
-  assert.deepEqual(ids('teacher', 'phone', false), [null, 'today-lesson', 'today-prep', 'tab-ai-tools', 'tab-profile']);
-  assert.deepEqual(ids('teacher', 'desktop', false), [null, 'today-lesson', 'today-prep', 'nav-ai-tools', 'nav-profile']);
+  assert.deepEqual(ids('teacher', 'phone', false), [null, 'today-lesson', 'today-prep', 'create-tools', 'tab-my-classes', 'tab-profile']);
+  assert.deepEqual(ids('teacher', 'desktop', false), [null, 'today-lesson', 'today-prep', 'create-tools', 'nav-my-classes', 'nav-profile']);
 });
 
 test('student and parent point at their tabs (phone) or sidebar rows (desktop)', () => {
@@ -240,4 +245,45 @@ test('dropping the first step going backward stays on the new first step', () =>
   const back = dropCurrent(s0, -1)!;
   assert.equal(back.index, 0);
   assert.equal(back.steps[0].id, three[1].id);
+});
+
+test('the manager tour has a welcome card and four pointing steps, each with copy in both languages', () => {
+  const steps = managerStepsFor();
+  assert.deepEqual(steps.map(s => s.id), ['welcome', 'reviews', 'teachers', 'follow-up', 'settings']);
+  assert.deepEqual(steps.map(s => s.targetId), [null, 'manage-reviews', 'manage-teachers', 'manage-follow-up', 'manage-settings']);
+  for (const s of steps) {
+    const ar = translations.ar as Record<string, unknown>;
+    const en = translations.en as Record<string, unknown>;
+    assert.ok(ar[s.titleKey], `ar ${s.titleKey}`);
+    assert.ok(ar[s.bodyKey], `ar ${s.bodyKey}`);
+    assert.ok(en[s.titleKey], `en ${s.titleKey}`);
+    assert.ok(en[s.bodyKey], `en ${s.bodyKey}`);
+  }
+});
+
+test('the manager tour keeps its own flag, per account, apart from the first-run tour', () => {
+  assert.equal(managerTourDoneKey('u1'), '@iqra_tour_manager_done_v1:u1');
+  assert.notEqual(managerTourDoneKey('u1'), tourDoneKey('u1'));
+});
+
+test('the manager tour runs on exactly /manage-school', () => {
+  assert.equal(MANAGER_TOUR_ROUTE, '/manage-school');
+  assert.equal(isManagerTourRoute('/manage-school'), true);
+  for (const p of ['/', '/manage-school/activity', '/manage-school/reviews', '/school', '/school-settings']) {
+    assert.equal(isManagerTourRoute(p), false, p);
+  }
+});
+
+test('the manager tour starts only for a manager who has not seen it, on its own screen', () => {
+  const ready = { isLoading: false, hasUser: true, isManager: true, pathname: '/manage-school', done: false, suppressed: false, ready: true };
+  assert.equal(managerTourBlocker(ready), null);
+  assert.equal(managerTourBlocker({ ...ready, isLoading: true }), 'loading');
+  assert.equal(managerTourBlocker({ ...ready, hasUser: false }), 'no-user');
+  assert.equal(managerTourBlocker({ ...ready, isManager: false }), 'not-manager');
+  assert.equal(managerTourBlocker({ ...ready, done: null }), 'unread');
+  assert.equal(managerTourBlocker({ ...ready, suppressed: null }), 'unread');
+  assert.equal(managerTourBlocker({ ...ready, done: true }), 'done');
+  assert.equal(managerTourBlocker({ ...ready, suppressed: true }), 'suppressed');
+  assert.equal(managerTourBlocker({ ...ready, pathname: '/manage-school/reviews' }), 'route');
+  assert.equal(managerTourBlocker({ ...ready, ready: false }), 'unready');
 });

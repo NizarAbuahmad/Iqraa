@@ -11,8 +11,11 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { classesForSend, lessonObjectivesForSend, worksheetSendPayload } from '../worksheetAssignment.ts';
-import type { WorksheetOutput } from '../ai/AIService.ts';
+import { classesForSend, lessonObjectivesForSend, paperOnlyCount, worksheetSendPayload } from '../worksheetAssignment.ts';
+import { arPaperOnlyLine, enPaperOnlyLine } from '../paperOnlyNote.ts';
+import { getT } from '../i18n.ts';
+import type { WorksheetOutput, WorksheetQuestionFormat } from '../ai/AIService.ts';
+import type { Figure } from '@workspace/figure';
 
 describe('lessonObjectivesForSend', () => {
   it("lists the lesson's own objectives, all in its book", () => {
@@ -88,5 +91,109 @@ describe('worksheetSendPayload', () => {
 
   it('adds no format key to a question without one', () => {
     for (const q of worksheetSendPayload(ws).sections[0]!.questions) assert.equal('format' in q, false);
+  });
+});
+
+describe('worksheetSendPayload — a draw question is paper-only', () => {
+  const BLANK: Figure = { kind: 'angles', vertex: 'O', rays: [{ deg: 0, label: 'A' }], arcs: [] };
+  // `ZQ` is a label only the finished figure has: if it shows in the payload, the answer leaked.
+  const FINISHED: Figure = {
+    kind: 'angles', vertex: 'O',
+    rays: [{ deg: 0, label: 'A' }, { deg: 70, label: 'B' }, { deg: 180, label: 'ZQ' }],
+    arcs: [{ from: 0, to: 1, given: 70 }, { from: 1, to: 2, given: 110 }],
+  };
+  const DRAW: WorksheetQuestionFormat = { kind: 'draw', stem: 'ارسم الزاوية AOB التي قياسها 70°.', blank: BLANK, finished: FINISHED };
+  const draw = (text = 'ارسم') => ({ text, points: 3, fromBank: true, format: DRAW });
+  const plain = (text: string) => ({ text, points: 1 });
+  const sheet = (sections: { questions: unknown[] }[], answerKey: unknown[]) =>
+    ({ title: 'ورقة', instructions: '', sections: sections.map(s => ({ type: 'mixed', title: 'أ', ...s })), answerKey }) as unknown as WorksheetOutput;
+
+  it('omits the draw question and renumbers the key so each answer still points at its question', () => {
+    const ws = sheet(
+      [{ questions: [plain('أولى'), draw(), plain('ثالثة')] }],
+      [{ num: 1, answer: 'A1' }, { num: 2, answer: 'OB يصنع 70°' }, { num: 3, answer: 'A3', solution: ['خطوة'] }],
+    );
+    const out = worksheetSendPayload(ws);
+    assert.deepEqual(out.sections[0]!.questions.map(q => q.text), ['أولى', 'ثالثة']);
+    assert.deepEqual(out.answerKey, [{ num: 1, answer: 'A1' }, { num: 2, answer: 'A3', solution: ['خطوة'] }]);
+    assert.equal(paperOnlyCount(ws), 1);
+  });
+
+  it('renumbers across sections by flat position and drops a section left empty', () => {
+    const ws = sheet(
+      [{ questions: [draw()] }, { questions: [plain('ب١'), draw(), draw()] }, { questions: [plain('ج١')] }],
+      [{ num: 1, answer: 'K1' }, { num: 2, answer: 'K2' }, { num: 3, answer: 'K3' }, { num: 4, answer: 'K4' }, { num: 5, answer: 'K5' }],
+    );
+    const out = worksheetSendPayload(ws);
+    assert.equal(out.sections.length, 2, 'the all-draw first section disappears');
+    assert.deepEqual(out.sections.map(s => s.questions.map(q => q.text)), [['ب١'], ['ج١']]);
+    assert.deepEqual(out.answerKey, [{ num: 1, answer: 'K2' }, { num: 2, answer: 'K5' }]);
+    assert.equal(paperOnlyCount(ws), 3);
+  });
+
+  it('never carries the finished figure: the payload holds no label only the key has', () => {
+    const ws = sheet([{ questions: [plain('أ'), draw(), plain('ب')] }], [{ num: 1, answer: 'a' }, { num: 2, answer: 'b' }, { num: 3, answer: 'c' }]);
+    const json = JSON.stringify(worksheetSendPayload(ws));
+    assert.equal(json.includes('ZQ'), false);
+    assert.equal(json.includes('"draw"'), false);
+    assert.equal(json.includes('finished'), false);
+  });
+
+  it('a worksheet with no draw question is sent exactly as before, for every existing format kind', () => {
+    const formats: (WorksheetQuestionFormat | undefined)[] = [
+      undefined,
+      { kind: 'order', stem: 's', steps: ['b', 'a'], order: [1, 0] },
+      { kind: 'match', stem: 's', left: ['a'], right: ['b'], pairs: [0] },
+      { kind: 'spot_error', stem: 's', steps: ['1'], wrongStep: 0, fix: 'f', why: 'w' },
+      { kind: 'graph', stem: 's', exprs: ['x+1'], window: { xMin: -5, xMax: 5, yMin: -5, yMax: 5 } },
+    ] as (WorksheetQuestionFormat | undefined)[];
+    // The old body, written out: the reference the new one must equal.
+    const oldBody = (ws: WorksheetOutput) => ({
+      title: ws.title,
+      sections: ws.sections.map(sec => ({
+        questions: sec.questions.map(q => ({
+          text: q.text,
+          ...(q.options?.length ? { options: q.options } : {}),
+          points: q.points,
+          ...(q.figure ? { figure: { uri: q.figure.uri, caption: q.figure.caption } } : {}),
+          ...(q.visual ? { visual: q.visual } : {}),
+          ...(q.format ? { format: q.format } : {}),
+        })),
+      })),
+      answerKey: ws.answerKey.map(k => ({ num: k.num, answer: k.answer, ...(k.solution?.length ? { solution: k.solution } : {}) })),
+    });
+    for (let i = 0; i < 20; i++) {
+      const f = formats[i % formats.length];
+      const qs = [
+        { text: `س${i}`, points: 1, ...(f ? { format: f } : {}) },
+        { text: 'خيارات', options: ['1', '2'], points: 2, figure: { uri: 'u', page: 1, caption: 'c' } },
+        { text: 'شكل', points: 1, visual: BLANK },
+      ];
+      const ws = sheet(i % 2 ? [{ questions: qs }] : [{ questions: qs.slice(0, 1) }, { questions: qs.slice(1) }], [
+        { num: 1, answer: 'a', solution: ['s'] }, { num: 2, answer: 'b' }, { num: 3, answer: 'c' },
+      ]);
+      assert.deepEqual(worksheetSendPayload(ws), oldBody(ws), `fixture ${i}`);
+      assert.equal(paperOnlyCount(ws), 0);
+    }
+  });
+});
+
+describe('the send sheet’s paper-only note', () => {
+  it('is plural-safe in Arabic: one, two, a few, many', () => {
+    assert.equal(arPaperOnlyLine(1), 'سؤال واحد للرسم يبقى على الورق');
+    assert.equal(arPaperOnlyLine(2), 'سؤالان للرسم يبقيان على الورق');
+    assert.equal(arPaperOnlyLine(3), '3 أسئلة للرسم تبقى على الورق');
+    assert.equal(arPaperOnlyLine(10), '10 أسئلة للرسم تبقى على الورق');
+    assert.equal(arPaperOnlyLine(11), '11 سؤالًا للرسم يبقى على الورق');
+  });
+
+  it('reads right in English', () => {
+    assert.equal(enPaperOnlyLine(1), '1 drawing question stays on paper');
+    assert.equal(enPaperOnlyLine(3), '3 drawing questions stay on paper');
+  });
+
+  it('comes through the strings table in both languages', () => {
+    assert.equal(getT('ar')('sendToClassPaperOnly', 2), arPaperOnlyLine(2));
+    assert.equal(getT('en')('sendToClassPaperOnly', 1), '1 drawing question stays on paper');
   });
 });

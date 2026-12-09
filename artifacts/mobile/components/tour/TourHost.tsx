@@ -33,7 +33,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { NATIVE_DRIVER } from '@/constants/animation';
 import { MOTION } from '@/services/motion';
-import { isTourHome, tourRoleOf, type TourState } from '@/services/tour';
+import { isManagerTourRoute, isTourHome, tourRoleOf, type TourState } from '@/services/tour';
 import {
   dropStep,
   getTourSnapshot,
@@ -206,10 +206,11 @@ function TourOverlay({ state }: { state: TourState }) {
     prevStep();
   }, []);
 
-  // A deep link or a push that navigates away from the home screen ends the tour.
+  // A deep link or a push that navigates away from the tour's own screen ends it.
   useEffect(() => {
-    if (!role || !isTourHome(role, pathname)) skipTour();
-  }, [role, pathname]);
+    const onItsScreen = state.kind === 'manager' ? isManagerTourRoute(pathname) : !!role && isTourHome(role, pathname);
+    if (!onItsScreen) skipTour();
+  }, [role, pathname, state.kind]);
 
   // The steps point at a phone's tab bar or a desktop's sidebar, and a window
   // dragged across the sidebar breakpoint swaps one for the other. Rather than
@@ -218,8 +219,11 @@ function TourOverlay({ state }: { state: TourState }) {
   const layout = useTourLayout();
   const startLayout = useRef(layout);
   useEffect(() => {
+    // The manager's steps point at on-screen elements, not tab or nav ids, so a
+    // breakpoint change does not end that tour.
+    if (state.kind === 'manager') return;
     if (layout !== startLayout.current) skipTour();
-  }, [layout]);
+  }, [layout, state.kind]);
 
   // Android's back button steps back, then skips; it never pops the screen under the scrim.
   useEffect(() => {

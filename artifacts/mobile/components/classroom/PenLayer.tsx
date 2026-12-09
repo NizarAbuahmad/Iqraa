@@ -4,10 +4,17 @@ import Svg, { Polyline, Rect } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import { appendInkPoint, scaleInkPoints } from '@/services/penInk';
 import { isShapeBigEnough, shapePoints, type InkPoint, type ShapeKind } from '@/services/boardShapes';
+import { dragGrip, gripAt, nearEdge, projectOnEdge, type Grip, type Instruments } from '@/services/boardInstruments';
+import { InstrumentArt } from './InstrumentArt';
+import { recognizeShape } from '@/services/boardSnap';
 import { boxFromPoints, clampMove, handleAt, resizeBox, type Box, type Handle } from '@/services/boardTransform';
 import {
   NO_PICK,
   duplicateInk,
+  alignInk,
+  distributeInk,
+  type AlignMode,
+  type DistributeAxis,
   hitInk,
   inkInBox,
   moveInk,
@@ -31,6 +38,12 @@ const HANDLE_REACH_PX = 22;
 const EDIT_SLOP = 0.0012;
 /** A rubber band smaller than this on both sides (stored units, about 5 px on a 1280 page) was a tap on empty page: it picks nothing. */
 const BAND_MIN = 0.004;
+/** Pen held this long (ms) within `HOLD_SLOP_PX` of where it stopped turns a rough line, box or circle into a clean one. */
+const SNAP_HOLD_MS = 600;
+const HOLD_SLOP_PX = 6;
+/** How near (pixels) a touch must be to an instrument's grip to take it, and to the ruler's edge to be held to it. */
+const GRIP_REACH_PX = 22;
+const RULER_REACH_PX = 18;
 
 // Ink over a projected slide — the teacher circles a term, underlines a step,
 // sketches a quick arrow. The slide pen stays deliberately simple: three
@@ -90,6 +103,10 @@ export type PenCanvasHandle = {
   duplicate: () => void;
   /** Remove the picked strokes. */
   remove: () => void;
+  /** Line the picked things up against their shared box (two or more picked); they stay picked. */
+  align: (mode: AlignMode) => void;
+  /** Space the picked things evenly along an axis (three or more picked); they stay picked. */
+  distribute: (axis: DistributeAxis) => void;
 };
 
 export const PenCanvas = forwardRef<PenCanvasHandle, {
@@ -121,13 +138,18 @@ export const PenCanvas = forwardRef<PenCanvasHandle, {
   strokeScale?: number;
   /** Told what is picked (indices into the strokes and the texts, ascending), empty when nothing. Lets the screen show actions for it. */
   onSelect?: (pick: Pick) => void;
-}>(function PenCanvas({ strokes, texts = NO_TEXTS, color, active, onChange, onChangeInk, onTextPreview, width = DEFAULT_STROKE_WIDTH, erase = false, shape = null, select = false, strokeScale = 1, onSelect }, ref) {
+  /** The ruler and protractor laid on the page (never ink). A pen or line stroke that starts at the ruler's edge runs along it; their grips move and turn them. */
+  instruments?: Instruments;
+  onInstruments?: (next: Instruments) => void;
+  /** Writes a protractor number in the language's digits. */
+  digits?: (n: number) => string;
+}>(function PenCanvas({ strokes, texts = NO_TEXTS, color, active, onChange, onChangeInk, onTextPreview, width = DEFAULT_STROKE_WIDTH, erase = false, shape = null, select = false, strokeScale = 1, onSelect, instruments, onInstruments, digits = String }, ref) {
   // The canvas follows the slide's content box, so its width changes with the
   // stage. Strokes are stored relative to it and drawn at whatever it is now.
   const [canvasW, setCanvasW] = useState(0);
   // PanResponder is built once; read the latest props through a ref.
-  const latest = useRef({ strokes, texts, color, width, erase, shape, select, onChange, onChangeInk, onTextPreview, canvasW, strokeScale });
-  latest.current = { strokes, texts, color, width, erase, shape, select, onChange, onChangeInk, onTextPreview, canvasW, strokeScale };
+  const latest = useRef({ strokes, texts, color, width, erase, shape, select, onChange, onChangeInk, onTextPreview, canvasW, strokeScale, instruments, onInstruments });
+  latest.current = { strokes, texts, color, width, erase, shape, select, onChange, onChangeInk, onTextPreview, canvasW, strokeScale, instruments, onInstruments };
 
   const [draft, setDraft] = useState<Stroke | null>(null);
   const [erased, setErased] = useState<Stroke[] | null>(null);
@@ -140,6 +162,20 @@ export const PenCanvas = forwardRef<PenCanvasHandle, {
   const lastErase = useRef<{ x: number; y: number } | null>(null);
   /** While a shape is being dragged out: where it started and where the finger is now (stored units). */
   const shapeDrag = useRef<{ kind: ShapeKind; from: InkPoint; to: InkPoint } | null>(null);
+  /** While a stroke is held to the ruler: where it follows (the ruler as it was when the pen went down). */
+  const rulerLock = useRef<Instruments['ruler']>(null);
+  /** While an instrument's grip is held: which one, where it was taken, and the instruments as they were then. */
+  const gripDrag = useRef<{ grip: Grip; from: InkPoint; start: Instruments } | null>(null);
+  /** Hold-to-snap: the timer, where the pen last moved (pixels), and whether this stroke has snapped to a rectangle or ellipse (then it stays put). */
+  const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const holdAt = useRef<{ x: number; y: number } | null>(null);
+  const snappedFixed = useRef(false);
+  const clearHold = () => {
+    if (holdTimer.current) clearTimeout(holdTimer.current);
+    holdTimer.current = null;
+    holdAt.current = null;
+  };
+  useEffect(() => clearHold, []);
 
   // The select tool: what is picked (strokes and texts), and the edit in progress (a move, a corner dragged, or a band).
   type Edit = { kind: 'move'; box: Box; from: InkPoint; pick: Pick; ink: Ink } | { kind: 'resize'; handle: Handle; box: Box; pick: Pick; ink: Ink } | { kind: 'band'; from: InkPoint };
@@ -205,10 +241,50 @@ export const PenCanvas = forwardRef<PenCanvasHandle, {
       pick(NO_PICK);
       commitInk(next);
     },
+    align: mode => {
+      const cur = { strokes: latest.current.strokes, texts: latest.current.texts };
+      const next = alignInk(cur, pickedRef.current, mode);
+      if (next === cur) return;
+      ownCommit.current = next;
+      commitInk(next);
+    },
+    distribute: axis => {
+      const cur = { strokes: latest.current.strokes, texts: latest.current.texts };
+      const next = distributeInk(cur, pickedRef.current, axis);
+      if (next === cur) return;
+      ownCommit.current = next;
+      commitInk(next);
+    },
   }), []);
+
+  /** (Re)start the hold timer where the pen is now. When it runs out the freehand stroke is turned into the shape it was aiming for. */
+  const armHold = (x: number, y: number) => {
+    if (holdTimer.current) clearTimeout(holdTimer.current);
+    holdAt.current = { x, y };
+    holdTimer.current = setTimeout(() => {
+      holdTimer.current = null;
+      const d = draftRef.current;
+      if (!d || shapeDrag.current || erasedRef.current || editRef.current) return;
+      const snap = recognizeShape(d.points);
+      if (!snap) return;
+      // A line keeps following the pen (its end is where the pen is); a box or an oval holds still.
+      shapeDrag.current = { kind: snap.kind, from: snap.a, to: snap.b };
+      snappedFixed.current = snap.kind !== 'line';
+      const next: Stroke = { ...d, points: shapePoints(snap.kind, snap.a, snap.b) };
+      draftRef.current = next;
+      setDraft(next);
+    }, SNAP_HOLD_MS);
+  };
 
   const responder = useMemo(() => {
     const finish = () => {
+      clearHold();
+      snappedFixed.current = false;
+      rulerLock.current = null;
+      if (gripDrag.current) {
+        gripDrag.current = null;
+        return;
+      }
       const d = draftRef.current;
       const e = erasedRef.current;
       const sh = shapeDrag.current;
@@ -276,6 +352,15 @@ export const PenCanvas = forwardRef<PenCanvasHandle, {
         const cur = latest.current;
         base.current = cur.strokes;
         baseTexts.current = cur.texts;
+        // An instrument's grip comes first: a touch on it moves or turns the ruler / protractor instead of drawing.
+        if (!cur.select && !cur.erase && cur.instruments && cur.canvasW > 0) {
+          const at = { x: x / cur.canvasW, y: y / cur.canvasW };
+          const grip = gripAt(cur.instruments, at, GRIP_REACH_PX / cur.canvasW);
+          if (grip) {
+            gripDrag.current = { grip, from: at, start: cur.instruments };
+            return;
+          }
+        }
         if (cur.select) {
           if (!(cur.canvasW > 0)) return;
           const fx = x / cur.canvasW;
@@ -322,12 +407,32 @@ export const PenCanvas = forwardRef<PenCanvasHandle, {
           setErased(next);
         } else if (cur.shape) {
           if (!(cur.canvasW > 0)) return;
-          const at = { x: x / cur.canvasW, y: y / cur.canvasW };
+          let at = { x: x / cur.canvasW, y: y / cur.canvasW };
+          // A line or arrow that starts on the ruler's edge runs along it.
+          const ruler = cur.instruments?.ruler ?? null;
+          if ((cur.shape === 'line' || cur.shape === 'arrow') && ruler && nearEdge(ruler, at, RULER_REACH_PX / cur.canvasW)) {
+            rulerLock.current = ruler;
+            at = projectOnEdge(ruler, at);
+          }
           shapeDrag.current = { kind: cur.shape, from: at, to: at };
           const s: Stroke = { color: cur.color, width: cur.width, points: shapePoints(cur.shape, at, at) };
           draftRef.current = s;
           setDraft(s);
         } else {
+          // A stroke that starts on the ruler's edge becomes a straight line along it.
+          const ruler = cur.instruments?.ruler ?? null;
+          if (ruler && cur.canvasW > 0) {
+            const at = { x: x / cur.canvasW, y: y / cur.canvasW };
+            if (nearEdge(ruler, at, RULER_REACH_PX / cur.canvasW)) {
+              rulerLock.current = ruler;
+              const p0 = projectOnEdge(ruler, at);
+              shapeDrag.current = { kind: 'line', from: p0, to: p0 };
+              const line: Stroke = { color: cur.color, width: cur.width, points: shapePoints('line', p0, p0) };
+              draftRef.current = line;
+              setDraft(line);
+              return;
+            }
+          }
           // A single point would draw nothing; start with a zero-length
           // segment so a tap leaves a dot.
           const first = appendInkPoint('', x, y, cur.canvasW);
@@ -335,11 +440,17 @@ export const PenCanvas = forwardRef<PenCanvasHandle, {
           const s: Stroke = { color: cur.color, width: cur.width, points: `${first} ${first}` };
           draftRef.current = s;
           setDraft(s);
+          armHold(x, y);
         }
       },
       onPanResponderMove: ev => {
         const { locationX: x, locationY: y } = ev.nativeEvent;
         const cw = latest.current.canvasW;
+        const grabbed = gripDrag.current;
+        if (grabbed) {
+          if (cw > 0) latest.current.onInstruments?.(dragGrip(grabbed.start, grabbed.grip, grabbed.from, { x: x / cw, y: y / cw }));
+          return;
+        }
         const edit = editRef.current;
         if (edit) {
           if (!(cw > 0)) return;
@@ -376,9 +487,10 @@ export const PenCanvas = forwardRef<PenCanvasHandle, {
             setErased(next);
           }
         } else if (draftRef.current && shapeDrag.current) {
-          if (!(cw > 0)) return;
+          if (!(cw > 0) || snappedFixed.current) return;
           const drag = shapeDrag.current;
-          drag.to = { x: x / cw, y: y / cw };
+          const to = { x: x / cw, y: y / cw };
+          drag.to = rulerLock.current ? projectOnEdge(rulerLock.current, to) : to;
           const s: Stroke = { ...draftRef.current, points: shapePoints(drag.kind, drag.from, drag.to) };
           draftRef.current = s;
           setDraft(s);
@@ -386,6 +498,8 @@ export const PenCanvas = forwardRef<PenCanvasHandle, {
           const s: Stroke = { ...draftRef.current, points: appendInkPoint(draftRef.current.points, x, y, cw) };
           draftRef.current = s;
           setDraft(s);
+          const held = holdAt.current;
+          if (!held || Math.hypot(x - held.x, y - held.y) > HOLD_SLOP_PX) armHold(x, y);
         }
       },
       onPanResponderRelease: finish,
@@ -408,11 +522,17 @@ export const PenCanvas = forwardRef<PenCanvasHandle, {
       // would make them relative to the polyline instead).
       pointerEvents={active ? 'box-only' : 'none'}
       onLayout={e => setCanvasW(e.nativeEvent.layout.width)}
-      style={[StyleSheet.absoluteFill, active && Platform.OS === 'web' && ({ touchAction: 'none', cursor: select ? 'default' : 'crosshair' } as any)]}
+      style={[StyleSheet.absoluteFill, active && Platform.OS === 'web' && ({ touchAction: 'none', userSelect: 'none', cursor: select ? 'default' : 'crosshair' } as any)]}
     >
       <Svg width="100%" height="100%">
+        {instruments && (instruments.ruler || instruments.protractor) ? (
+          <InstrumentArt instruments={instruments} canvasW={canvasW} layer="bodies" digits={digits} />
+        ) : null}
         <StrokeLines strokes={erased ?? (shown as Stroke[])} canvasW={canvasW} strokeScale={strokeScale} />
         {draft && <StrokeLines strokes={[draft]} canvasW={canvasW} strokeScale={strokeScale} />}
+        {instruments && (instruments.ruler || instruments.protractor) && active && !select && !erase ? (
+          <InstrumentArt instruments={instruments} canvasW={canvasW} layer="grips" digits={digits} />
+        ) : null}
         {pickedBox ? <SelectionFrame box={pickedBox} canvasW={canvasW} pad={pickedPad} /> : null}
         {band ? (
           <Rect

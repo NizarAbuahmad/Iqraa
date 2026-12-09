@@ -17,5 +17,111 @@ export type VectorsFigure = {
   components?: boolean;
 };
 
+/** A figure drawn on the coordinate plane — the ones `layoutFigure` lays out. */
+export type CoordinateFigure = FunctionGraph | VectorsFigure;
+
+/**
+ * An arc between two adjacent rays, counter-clockwise from `from` to `to` (indices into `rays`).
+ * Exactly one mark: a given measure («٣٠°»), a linear expression in x («(3x+5)°»),
+ * an unknown (printed only as its letter or «؟») or the right-angle square.
+ */
+export type AngleArc = { from: number; to: number; given?: number; expr?: string; unknown?: string; right?: true };
+
+/**
+ * Rays from one vertex, drawn to scale. `deg` is a direction in whole degrees counter-clockwise from the
+ * right (0–359); two opposite rays are a straight line. The picture is to scale, so a measure can be
+ * approximated by eye or protractor — the gate stops it being *printed*, not being measured.
+ */
+export type AnglesFigure = {
+  kind: 'angles';
+  vertex?: string;
+  rays: { deg: number; label?: string }[];
+  arcs: AngleArc[];
+};
+
+export type ShapeUnit = 'cm' | 'm';
+/** One length. `value` sizes the drawing; `show` decides what is printed: «٥ سم» (`given`), only its letter (`unknown`), nothing (`none`). */
+export type Len = { value: number; show: 'given' | 'unknown' | 'none'; letter?: string };
+
+/**
+ * A plane shape drawn to scale. At most one length is unknown and at least one is given. The gate stops an
+ * unknown's value being *printed*, not being measured with a ruler (as with angles).
+ */
+export type ShapeFigure =
+  /** w along the bottom, h up the right side; vertices A,B,C,D from bottom-left, counter-clockwise. */
+  | { kind: 'shape'; shape: 'rectangle'; unit: ShapeUnit; w: Len; h: Len; vertices?: string[] }
+  /** base along the bottom; height dashed from the apex with a right-angle mark; foot = % along the base (0–100, default 50). Vertices: bottom-left, bottom-right, apex. */
+  | { kind: 'shape'; shape: 'triangle'; unit: ShapeUnit; base: Len; height: Len; foot?: number; vertices?: string[] }
+  /** legs a (horizontal) and b (vertical), right angle at the bottom-left, hypotenuse c. Vertices: bottom-left (right angle), bottom-right, top. */
+  | { kind: 'shape'; shape: 'right-triangle'; unit: ShapeUnit; a: Len; b: Len; c: Len; vertices?: string[] }
+  /** the radius or the diameter drawn as a segment from/through the centre. */
+  | { kind: 'shape'; shape: 'circle'; unit: ShapeUnit; measure: 'radius' | 'diameter'; len: Len; center?: string };
+
+/** A marked point on a number line. `given` prints its value under its tick; `unknown` prints only «؟» above the dot, and its value is printed nowhere. */
+export type LinePoint = { at: number; show: 'given' | 'unknown'; letter?: string /* '?' only, and only when unknown */ };
+
+/**
+ * A number line drawn to scale, for the early grades: whole numbers only, ticks every `step`, points and jump arcs on ticks.
+ * `labels` says which ticks print their value (ends only, every tick, none); an unknown point's tick never prints.
+ * The gate stops an unknown's value being *printed*, not being measured with a ruler (as with angles and shapes).
+ */
+export type NumberLineFigure = {
+  kind: 'number-line';
+  /** Integers, 0 <= from < to <= 1000. */
+  from: number;
+  to: number;
+  /** One of 1, 2, 5, 10, 20, 50, 100; (to - from) % step === 0; at most 20 intervals. */
+  step: number;
+  labels: 'ends' | 'every' | 'none';
+  /** 1–3, distinct `at`, each on a tick and none on an end; at most one unknown. */
+  points?: LinePoint[];
+  /** 1–10 arcs above the line, each endpoint on a tick, from !== to, chained (jump[i].to === jump[i+1].from), all one direction. */
+  jumps?: { from: number; to: number }[];
+};
+
+/**
+ * Counting objects, drawn with no text at all: the count IS the question's data, so nothing prints it and the alt
+ * text never states it. Tens rods sit left of ones cubes (not mirrored in Arabic).
+ */
+export type CountersFigure =
+  /** tens 0–9 rods, ones 0–9 cubes, tens + ones >= 1. */
+  | { kind: 'counters'; mode: 'base-ten'; tens: number; ones: number }
+  /** `frames` defaults to 1 (a frame is 10 cells, 5 across and 2 down); filled 0..10*frames, in reading order. */
+  | { kind: 'counters'; mode: 'ten-frame'; filled: number; frames?: 1 | 2 }
+  /** 1–4 groups, n 1–20, crossed 0..n (the first `crossed` objects get an X), total n <= 20. */
+  | { kind: 'counters'; mode: 'groups'; shape: 'circle' | 'square' | 'star'; groups: { n: number; crossed?: number }[] };
+
+/**
+ * A category's name: the only free text in a figure. 1-14 Arabic or Latin letters and single spaces, no digit, operator or
+ * punctuation (a name must not be able to carry a number), distinct within a chart.
+ */
+export type ChartName = string;
+
+/**
+ * Data charts. A chart prints its SCALE (gridline numbers, the key «★ = ٢») and never a datum as a label: reading a bar
+ * against the scale, or counting a row of symbols, is the skill. The alt text states the scale and never a value or a count.
+ */
+export type ChartFigure =
+  /** 2-6 columns, left to right in item order (not mirrored in Arabic); values integers 0-100, each a multiple of `step`, max / step <= 10, not all zero, names <= 8 chars. */
+  | { kind: 'chart'; mode: 'bar'; step: number; items: { name: ChartName; value: number }[] }
+  /** 2-8 rows; n integer 0-10 symbols a row, 1-40 in all; one symbol stands for `each` (1, 2, 5 or 10), printed in the key. */
+  | { kind: 'chart'; mode: 'picto'; symbol: 'star' | 'circle' | 'square'; each: number; items: { name: ChartName; n: number }[] }
+  /** Dots stacked over an integer axis: `from` and `to` integers 0-100, `to - from` 1-12, every integer on the axis labelled; `counts[i]` (0-8) dots over `from + i`, 1-40 dots in all. */
+  | { kind: 'chart'; mode: 'dot'; from: number; to: number; counts: number[] }
+  /** 2-8 rows; stems consecutive increasing integers 0-99 (an empty row in the middle is legal); leaves digits 0-9 non-decreasing, at most 10 a row, 1-40 in all. Printed under the header «الساق | الورقة»; no composed key line. */
+  | { kind: 'chart'; mode: 'stem-leaf'; rows: { stem: number; leaves: number[] }[] }
+  /** 2-6 rows (names <= 8); `n` integer 0-25 tallies a row, 1-80 in all. Drawn as strokes, every fifth a slash across four; NO number is printed. */
+  | { kind: 'chart'; mode: 'tally'; items: { name: ChartName; n: number }[] }
+  /** 3-6 points (names <= 8) joined by a line, left to right in item order; values integers 0-100, each a multiple of `step`, max / step <= 9, not all equal. Prints the scale and no value on a point. */
+  | { kind: 'chart'; mode: 'line'; step: number; items: { name: ChartName; value: number }[] }
+  /** 2-4 categories (names <= 8) of two columns each, drawn in the order `series[0]` then `series[1]` (a legend; the second series is hatched); a, b integers 0-100, multiples of `step`, max / step <= 9, not all zero, not equal in every category. Prints the scale and no value on a column. */
+  | { kind: 'chart'; mode: 'double-bar'; step: number; series: [ChartName, ChartName]; items: { name: ChartName; a: number; b: number }[] }
+  /** 2-6 sectors (names <= 10), drawn from 12 o'clock clockwise, each to scale. `percent`: integers 1-99 summing to 100; `degree`: multiples of 5 in 5-355 summing to 360. Every sector prints its share EXCEPT `unknown` (an index, at most one), which prints «؟» (its value stays here, printed nowhere). `total` (an integer 1-1000) is a printed caption «المجموع: N», a given. */
+  | { kind: 'chart'; mode: 'pie'; unit: 'percent' | 'degree'; items: { name: ChartName; value: number }[]; unknown?: number; total?: number }
+  /** 2-8 classes, class i is [from + i * width, from + (i + 1) * width - 1], bars touching; `from` 0-900, `width` 1-100, `from + classes * width <= 1000`; counts integers 0-100, multiples of `step`, max / step <= 9, not all zero. Prints the scale and the class labels and no count on a bar. */
+  | { kind: 'chart'; mode: 'histogram'; step: number; from: number; width: number; counts: number[] }
+  /** A box-and-whisker plot on an axis `from`..`to` (integers 0-200, `to` > `from`) with a label at every `tick` (1, 2, 5 or 10; at most 12 intervals); min <= q1 <= median <= q3 <= max integers inside the axis, each a multiple of `tick`, min < max. Prints the axis and no value on the five marks. */
+  | { kind: 'chart'; mode: 'box'; from: number; to: number; tick: number; min: number; q1: number; median: number; q3: number; max: number };
+
 /** Open on purpose: `resolveFigure` returns null for a kind this build does not know. */
-export type Figure = FunctionGraph | VectorsFigure;
+export type Figure = CoordinateFigure | AnglesFigure | ShapeFigure | NumberLineFigure | CountersFigure | ChartFigure;
