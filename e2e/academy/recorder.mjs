@@ -6,9 +6,9 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { installDemoApi, launchChromium, seedDemoSession } from '../fixtures/demoApi.mjs';
+import { SCALE, VIEWPORT } from './dims.mjs';
 
-export const VIEWPORT = { width: 390, height: 844 };
-export const SCALE = 2;
+export { SCALE, VIEWPORT };
 const FIND_MS = 8000;
 
 const round1 = (n) => Math.round(n * 10) / 10;
