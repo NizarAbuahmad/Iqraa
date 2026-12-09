@@ -94,21 +94,28 @@ function supportAr(n: number): string {
   return `${n} ${n >= 11 ? 'طالبًا' : 'طلبة'} يحتاجون دعمًا`;
 }
 
-/** «٧ يحتاجون دعمًا · ٨ في الطريق · ١٧ متقن», leaving out an empty level. */
+/** «7 يحتاجون دعمًا · 8 في الطريق · 17 متقن», leaving out an empty level. */
 export function classResultCounts(counts: ResultCounts, lang: 'ar' | 'en'): string {
   const parts: string[] = [];
   if (lang === 'ar') {
     if (counts.support) parts.push(supportAr(counts.support));
     if (counts.onTrack) parts.push(`${counts.onTrack} في الطريق`);
     if (counts.mastered) parts.push(`${counts.mastered} متقن`);
-    if (counts.unmarked) parts.push(`${arCountPhrase(counts.unmarked, 'طالب واحد', 'طالبان', 'طلبة')} لم تُصحَّح أوراقهم بعد`);
   } else {
     if (counts.support) parts.push(`${counts.support} need support`);
     if (counts.onTrack) parts.push(`${counts.onTrack} on the way`);
     if (counts.mastered) parts.push(`${counts.mastered} mastered`);
-    if (counts.unmarked) parts.push(`${counts.unmarked} not marked yet`);
   }
   return parts.join(' · ');
+}
+
+/** The roster students with no marked paper, on a line of their own (never counted as weak). */
+export function classResultUnmarked(n: number, lang: 'ar' | 'en'): string {
+  if (n <= 0) return '';
+  if (lang === 'en') return `${n} ${n === 1 ? 'student has' : 'students have'} no marked paper yet`;
+  if (n === 1) return 'طالب واحد لم تُصحَّح ورقته بعد';
+  if (n === 2) return 'طالبان لم تُصحَّح ورقتاهما بعد';
+  return `${arCountPhrase(n, 'طالب واحد', 'طالبان', 'طلبة')} لم تُصحَّح أوراقهم بعد`;
 }
 
 /** «بناءً على اختبارين مصحَّحين»: how much evidence the picture rests on. */

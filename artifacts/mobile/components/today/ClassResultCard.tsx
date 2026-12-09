@@ -28,7 +28,7 @@ import { RADIUS, SPACE, TYPE } from '@/constants/theme';
 import { trackEvent } from '@/services/analytics';
 import { className } from '@/services/materialClass';
 import { membersBelowLabel } from '@/services/supportGroups';
-import { classResultBasis, classResultCounts, type SquareKind } from '@/services/classResult';
+import { classResultBasis, classResultCounts, classResultUnmarked, type SquareKind } from '@/services/classResult';
 import type { ClassGroup } from '@/services/roster';
 
 const SQUARE = 22;
@@ -48,7 +48,7 @@ function Square({ kind }: { kind: SquareKind }) {
       </Svg>
     );
   }
-  return <View style={[styles.square, { backgroundColor: kind === 'mastered' ? colors.primary : colors.primary + '66' }]} />;
+  return <View style={[styles.square, { backgroundColor: kind === 'mastered' ? colors.primary : colors.primary + 'B3' }]} />;
 }
 
 export function ClassResultCard({
@@ -119,12 +119,15 @@ export function ClassResultCard({
           <View
             accessible
             accessibilityRole="image"
-            accessibilityLabel={classResultCounts(summary.counts, l)}
+            accessibilityLabel={[classResultCounts(summary.counts, l), classResultUnmarked(summary.counts.unmarked, l)].filter(Boolean).join('. ')}
             style={[styles.map, { flexDirection: row }]}
           >
             {summary.squares.map((kind, i) => <Square key={i} kind={kind} />)}
           </View>
           <Text style={[styles.counts, { color: colors.foreground, textAlign: align }]}>{classResultCounts(summary.counts, l)}</Text>
+          {summary.counts.unmarked > 0 ? (
+            <Text style={[styles.note, { color: colors.mutedForeground, textAlign: align }]}>{classResultUnmarked(summary.counts.unmarked, l)}</Text>
+          ) : null}
           <Text style={[styles.note, { color: colors.mutedForeground, textAlign: align }]}>{classResultBasis(summary.evaluationCount, l)}</Text>
 
           {summary.top ? (

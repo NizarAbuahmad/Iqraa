@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  PASS_PERCENT, GAP_PERCENT, levelOf, summarizeClass, classResultCounts, classResultBasis,
+  PASS_PERCENT, GAP_PERCENT, levelOf, summarizeClass, classResultCounts, classResultBasis, classResultUnmarked,
 } from '../classResult.ts';
 import type { SupportGroup } from '../supportGroups.ts';
 
@@ -90,7 +90,8 @@ describe('classResultCounts', () => {
   it('spells the three counts for a screen reader, leaving out an empty level', () => {
     const s = summarizeClass(mastery([90, 50, 70, 85, 10]), [], 5)!;
     assert.equal(classResultCounts(s.counts, 'en'), '2 need support · 1 on the way · 2 mastered');
-    assert.equal(classResultCounts({ ...s.counts, onTrack: 0, unmarked: 3 }, 'en'), '2 need support · 2 mastered · 3 not marked yet');
+    // Students with no marked paper are not part of the level counts: they have a line of their own.
+    assert.equal(classResultCounts({ ...s.counts, onTrack: 0, unmarked: 3 }, 'en'), '2 need support · 2 mastered');
     // Arabic agrees with the number: one, two, 3–10, 11 and up.
     assert.equal(classResultCounts({ support: 1, onTrack: 0, mastered: 0, unmarked: 0 }, 'ar'), 'طالب واحد يحتاج دعمًا');
     assert.equal(classResultCounts({ support: 2, onTrack: 0, mastered: 0, unmarked: 0 }, 'ar'), 'طالبان يحتاجان دعمًا');
@@ -107,5 +108,16 @@ describe('classResultBasis', () => {
     assert.equal(classResultBasis(12, 'ar'), 'بناءً على 12 اختبارًا مصحَّحة');
     assert.equal(classResultBasis(1, 'en'), 'Based on 1 marked test');
     assert.equal(classResultBasis(3, 'en'), 'Based on 3 marked tests');
+  });
+});
+
+describe('classResultUnmarked', () => {
+  it('is empty for nobody, and agrees with the number', () => {
+    assert.equal(classResultUnmarked(0, 'ar'), '');
+    assert.equal(classResultUnmarked(1, 'ar'), 'طالب واحد لم تُصحَّح ورقته بعد');
+    assert.equal(classResultUnmarked(2, 'ar'), 'طالبان لم تُصحَّح ورقتاهما بعد');
+    assert.equal(classResultUnmarked(5, 'ar'), '5 طلبة لم تُصحَّح أوراقهم بعد');
+    assert.equal(classResultUnmarked(1, 'en'), '1 student has no marked paper yet');
+    assert.equal(classResultUnmarked(4, 'en'), '4 students have no marked paper yet');
   });
 });

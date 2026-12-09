@@ -25,7 +25,9 @@ Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
 **Verified.** `classResult.test.ts` (levels at 59.99 / 60 / 79.99 / 80, unmarked students, a roster smaller than the results, no groups, Arabic agreement of the counts). `pnpm run typecheck`, the mobile suite.
 
-**Not verified.** Not looked at in a browser or on a device: the hatch, the dark scheme, the RTL order of the chips, and what the card looks like with 30+ squares on a narrow phone. Do that on `pnpm run dev:mobile:web` with a class that has marked results before marking the PR ready.
+**Looked at** in Chromium on the built web bundle (`build:web`), with the whole `/api` stubbed behind a fake teacher session (the way `e2e/screens.mjs` works) and seeded data: three classes, the first with 30 marked of 32 students (7 under 60, 8 between, 15 mastered, 2 unmarked, with the 59.99 / 60 / 79.99 / 80 boundaries present), the second with no results, the third answering 500. Phone 390 and 360 and desktop 1366, light and dark, Arabic, and English on the 390 phone. Seen: the card present with results and absent for a first-run teacher; only the opening class's two requests on load; the chip to an empty class showing «لا نتائج بعد لهذه الشعبة» and to the failing one showing the error line; the callout and button. That pass found two things, both fixed: the mid level was too faint on the paper card (now 70% of the primary), and the line about unmarked students wrapped under a stray «·» (now its own line).
+
+**Not verified.** Against the real API: the stubs follow the shapes `services/roster.ts` reads, but no real marked results were fed through `/classes/:id/mastery`. A real device (Android) and Safari. Screen-reader output of the map's label.
 
 ## Warm paper neutrals for the light scheme (2026-12-09)
 
