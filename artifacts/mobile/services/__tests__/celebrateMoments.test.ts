@@ -124,6 +124,9 @@ test('every screen that mounts Celebrate is one of the five moments', () => {
 test('Create no longer holds a celebration: the readiness board and its «الدرس جاهز» moment are gone', () => {
   const hook = read('hooks', 'useTodayLesson.ts');
   assert.doesNotMatch(hook, /prepCrossing|prepJustReady|Celebrate/);
+  // The web window-focus reload only runs while Today is focused; without the
+  // guard every tab's focus event would reload materials, classes and timetable.
+  assert.match(hook, /screenFocused\.current\) reload\(\)/, 'the web window-focus reload must stay guarded by screenFocused');
   for (const f of [['components', 'today', 'PhoneToday.tsx'], ['app', '(tabs)', 'index.tsx']]) {
     const src = read(...f);
     assert.doesNotMatch(src, /<Celebrate\b|celebratePrepReady/, `${f.join('/')} still celebrates`);
