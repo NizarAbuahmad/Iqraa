@@ -20,6 +20,32 @@ Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
 **Not verified / limits.** Not built for the web or opened in a browser (the bundle should be unchanged, but I did not measure it). Four tests (`iconSystem`, `boardGraphWiring`, `boardSelect`, `jordanMapWiring`) read `i18n.ts` as text; they now read the two language files. The CI brand check (`ci.yml`, «Brand is «إقرأ»») lists `locales/ar.ts` and `locales/en.ts` beside `i18n.ts`. Older plans under `docs/superpowers/plans/` still say `services/i18n.ts` with line numbers; they are historical. No «ما الجديد» entry: nothing a user can see changes.
 
+## Warm paper neutrals for the light scheme (2026-12-09)
+
+**What changed.** Step 2 of the visual-direction plan (a warm «دفتر» paper look for the teacher side). Only the light
+scheme's neutral roles moved, in `constants/iqrraTokens.ts` and `docs/design/iqrra-tokens.css` together: `background` and
+`surface` `#F6FAF8` → `#F4EFE4`; the surface ladder `surfaceLow/Container/High/Highest` and `surfaceVariant` to warm
+equivalents; `outlineVariant` warm. **A card is now lighter than the page** (`surfaceLow` `#FBF8F1`, a sheet on paper)
+where it used to be one step darker (`#EEF5F3`); `card ← surfaceLow` is unchanged, so every `colors.card` follows.
+Three values had to move to keep the pairs measured: `onSurfaceVariant` `#56615F` → `#4C5654` (muted text on the darker
+`surfaceHighest`), `outline` `#727D7B` → `#6A7370` (a control edge stays ≥ 3:1 on it) and `success` `#2E7D32` →
+`#2B7A2F` (4.47:1 on the new page, the test caught it). Brand teal, every primary / container pair, the amber `live`,
+the corner hues, the section tints and the whole dark scheme are untouched, except the dark scheme's
+`inverseSurface`, which is the light page colour and follows it.
+
+**Not in this PR, on purpose.** No display font (it needs a font package, a bundle-size check against the 25 MiB
+ceiling and a low-end Android check, see the note on `IQRA_FONT_STACK`), no layout change to Today, no component
+edits. Nothing in `app/` or `components/` changed.
+
+**Verified.** `iqrraTokens.test.ts` (34 tests: the TS roles equal the CSS variables, every on-* pair, every pair the
+app uses after the mapping, outline ≥ 3:1 on every surface). Full mobile suite (10,772 tests, 10,762 pass, 0 fail,
+10 skipped) and `pnpm run typecheck`, both on this branch.
+
+**Not verified.** No screen was looked at: the web app was not run, so how cards, borders and `Surface` shadows read on
+the new paper (a lighter card on a darker page, where light mode used to have a darker card) has not been seen on a
+device or in a browser. Contrast is measured; look is not. The api-server suite and the e2e smoke test were not run
+(no api-server file changed). The marketing site (`Site_Iqra`) keeps its own colours.
+
 ## Eleventh activity format: jigsaw «الخبراء والعودة» (2026-12-09)
 
 **What.** A new type in the Activity tool, `jigsaw`. Groups of four split into two pairs; each pair holds a different lesson card the other cannot see (rule: «لن ترى بطاقة زميلك»). Holders of the same card from different groups meet as experts, solve it and write notes (a step and its reason per line). Back home, each expert teaches their card to a teammate from the other pair from notes held face down; the listener neither looks nor writes until the end and may ask «لماذا/كيف». Then each student solves alone the question they were taught and compares with the teammate's notes; the teacher fixes the answers. It differs from `reciprocal` (four roles on one question), `numbered-heads` (a drawn number) and `fishbowl` (observers) by splitting the information.
