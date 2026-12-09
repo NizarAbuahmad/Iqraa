@@ -317,8 +317,10 @@ export async function seedDemoSession(ctx, lang = 'ar') {
 export async function installDemoApi(ctx, { rich = false, overrides } = {}) {
   await ctx.route('**/api/**', (route) => {
     const method = route.request().method();
-    const p = new URL(route.request().url()).pathname.replace(/^\/api/, '');
-    let body = overrides ? overrides(p, method) : undefined;
+    const url = new URL(route.request().url());
+    const p = url.pathname.replace(/^\/api/, '');
+    // `url` is a third argument for an override that needs the query string (a search box).
+    let body = overrides ? overrides(p, method, url) : undefined;
     if (body === undefined && rich) body = richStub(p, method);
     if (body === undefined) body = bareStub(p);
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
