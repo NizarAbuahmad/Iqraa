@@ -10,6 +10,38 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## The number chart as a question figure: port, phase 1 — 2026-12-09
+
+**What:** the Grade 1 lesson «لوحة الأعداد» (the 1–100 board) gets a drawing, as a new `hundred-chart` kind on #1629's figure
+pipeline. It is the first of five phases that carry what the still-open #1616 stack adds onto `main`
+(`docs/superpowers/plans/2026-12-09-early-figures-port.md`); #1629's number line and counters are kept, mine are dropped.
+- `lib/figure`: `HundredChartFigure` `{kind, startRow, rows, hidden, shaded}` (`hundredChart.ts`, `hundredChartLayout.ts`),
+  gate dispatch, `figureAnswerAgrees` / `figureLeaksAnswer` (a key must be an empty cell's number, a count, or — with
+  nothing empty — a coloured number or one one or ten away; a printed number as the key is a leak and drops the drawing),
+  a fixed alt sentence that names no number, `svg.ts`, limits `hundredRows` / `hundredMaxHidden` / `hundredMaxShaded`.
+  Empty cells are accent outlines with no text, coloured cells a double outline (no fill primitive exists), LTR in Arabic.
+- `lib/math-practice`: `hundredChartFigure.ts` (three families `blank_one`, `blank_pattern`, `blank_step`, probability 0.4
+  when `figures` is on) hooked into the `numberChart` template. The stems state a relation in words and never a number.
+  Windows stop at row 9 so a Grade 1 bank item never prints a number above 90.
+- API: `figurePrompt.ts` gains the `hundred-chart` kind, `HUNDRED_TOPIC`, `HUNDRED_EXAMPLES` and `hundredFormatEn/Ar` (limits
+  read from `FIGURE_LIMITS`), selected only for a Grade 1–2 maths request with the flag on and `figures: true`.
+- Mobile: `DrawingView` / `FigureView` draw it, with the Svg forced LTR.
+- «ما الجديد» entry `question-figures-hundred` (teacher, `/ai-tools/worksheet`), dated 2026-12-09 — **re-date if it merges later**.
+
+**Verified** (2026-12-09, this branch):
+- Root `pnpm run typecheck` exit 0. `lib/figure` suite 1904 pass, `lib/math-practice` 1736 pass.
+- `artifacts/api-server` `pnpm build` then `pnpm test`: the only failures were the two `figureTopicKinds` pins, which now say
+  «لَوْحَةُ الْأَعْدادِ» / "Hundred Chart" get `hundred-chart` (fixtures updated on purpose, nothing else moved); re-run of
+  `figureTopicKinds`, `figureTopicHarakat` and the new `hundredFigurePrompt` tests: 30 pass. Flag-off prompts and pool keys are
+  byte-identical (pinned by `hundredFigurePrompt.test.ts`). `artifacts/mobile` `pnpm test`: 10753 pass, 0 fail, 10 skipped.
+
+**Not verified / limits:**
+- No live model has been run against the new clause (no key here), so how often a model writes a valid chart is unknown.
+- The alt text states no number on purpose, so a screen-reader user needs the question read aloud.
+- The gate itself allows up to 100; keeping Grade 1 to 99 relies on the prompt and on the bank's windows.
+- Phases 2–5 (fact triangle, slides and lesson explanation, answer view, closing #1616 and #1626) are not in this PR; the answer
+  view waits on an open decision about whether a key should redraw a figure.
+
 ## Teacher navigation: Create · Classes · Library · Account — 2026-12-09
 
 **What:** a teacher's bottom bar (phone) and sidebar (desktop) now show four destinations instead of five (spec
