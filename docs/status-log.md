@@ -10,6 +10,30 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Bolder direction, slice A: colour-blocked tools, a teal hero, a floating tab bar — 2026-12-09
+
+Spec: `docs/superpowers/specs/2026-12-09-bold-direction-design.md` (approved from the three-screen preview). Slice A is the foundation and Create; Classes (B) and the Library (C) follow.
+
+**What changed.**
+- `constants/icons.ts`: the six tool concepts take the spec's colours (quiz `#2455B8`, lesson plan `#1B6E3F`, slides `#6A3FB5`, activity `#B02A64`, homework `#0E6E8C`). **Worksheet is `#C2410C`, not the spec's `#B3470B`**: that one is within ΔE 3 of the amber `iconSystem.test.ts` guards (`#B54708`), and `#C2410C` is the orange the test already accepts (ΔE 3.5 from the spec's). Near twins nudged: evaluations `#BE185D` to `#931A42` (twin of the new activity), games `#15803D` to `#21836F` (twin of the new lesson plan), prompt-slides `#1D4ED8` to `#143AB8`, and the Library's audio shelf `#115F40` to `#1F5C47` (`constants/shelfLook.ts`). The test was not changed.
+- `components/ui/ToolTile.tsx`: a solid concept-colour tile, white text, the glyph in a 20% white tile, radius 28, `PressableScale`. Shapes `tall`, `tile`, `wide`.
+- `services/toolBento.ts` + `components/tools/ToolsGrid.tsx`: six tiles in the spec's bento (quiz tall, worksheet over lesson plan, slides across, activity beside homework). Every other tool (whiteboard, classroom, challenge, games, parent message) keeps its compact card under the bento; `toolLaunchParams`, the «جديد» badge and the `create-tools` tour target are unchanged. **Homework is parked in the catalog (`hidden`), so `HOMEWORK_TOOL` is now exported from `services/toolCatalog.ts` for its tile**; it is still off the chat menu and the Tools list, and its route is the worksheet screen with `isHomework=1`.
+- `components/today/TodayHero.tsx` + `services/todayHero.ts`: one hero for the phone (`PhoneToday`) and the desktop workspace (`index.tsx`): solid `#0B4A45`, bottom radius 36, title 46 stepping down for a long lesson name, a faded period numeral, the amber «الآن» pill only when `next.happeningNow` (a quiet pill for a coming period), a white Start class pill and an outlined Change lesson. `useTodayLesson()` is untouched. **The hero no longer wears the lesson's subject** (it did since 2026-10); the subject is the line under the title. The greeting, date, demo badge and bell stay; the Jordan flag stays.
+- `app/(tabs)/_layout.tsx`, `components/tour/TourTabButton.tsx`, `services/floatingTabBar.ts`: the phone bar is a dark `#10201F` pill (68 high, radius 34, 16 from the sides, 18 or the home inset from the bottom), the selected tab a filled `#F6F3EC` pill, idle tabs `#C9D6D3`. In Arabic the bar mirrors (Create at the right edge, `direction: 'rtl'`): the app pins the document LTR, so before this Create was at the left in Arabic. Kept: `tabIcon`, `tab-<name>` tour ids, `tabBarHideOnKeyboard`, hidden routes. The desktop sidebar is untouched.
+- Room under the floating bar: `floatingBarReserve` replaces the hand-written 120 in `PhoneToday`, `ai-tools`, `profile`, `notifications`, `school` and the Library tab; `my-classes` passes `floatingBarTop` so the class list's «+» clears the bar; the chat composer (`iqra.tsx`, not reachable while the chat is off) sits above it.
+- «ما الجديد» entry `bold-look` (all roles: every role sees the bar), no route.
+- Tests: new `toolBento`, `todayHero`, `floatingTabBar`. Edited `todayLook.test.ts` (it pinned «Today wears the lesson subject» through `subjectTheme` and a `Band`; it now pins the one hero).
+
+**Verified.** `pnpm run typecheck` clean. The guard tests (iconSystem, cornerTheme, designScale, tourTargets, tour, tabVisibility, statusBar, whatsNew, generatorScreens, glyphs, celebrateMoments, toolsGrid, toolCatalog) pass. Create looked at in `pnpm run dev:mobile:web` against a local API (`AI_LIVE_MODE=false`, throwaway Postgres, a verified throwaway teacher, Arabic), at 390x844 and 1280x800, light and dark: the hero, the bento, the compact list and the floating bar render as designed; the bar's tabs measured 72x52 in a 68 pill.
+
+**Not verified.**
+- Any device: iOS and Android (the bar's `start`/`end` plus `left`/`right`, `direction: 'rtl'`, `boxShadow` on the bar, the home-indicator inset) were not run. The web at phone width stands in for them.
+- The amber «الآن» pill and the period numeral: the throwaway teacher had no timetable, so no period was on. The logic is unit-tested (`todayHero.test.ts`), not seen.
+- English (LTR) and the other tab screens (Classes, Library, Account, Tools) under the new bar were not looked at; only their padding was changed.
+- The first-run tour on the new Create (the targets still register, `tourTargets.test.ts`), and the «ما الجديد» dialog.
+
+**Limits.** On desktop the bento is capped at 720 and starts at the reading edge, so a wide window shows empty space beside it. A teacher with an odd number of compact tools sees the last one full width.
+
 ## A ready-made sheet prints right to left in an English UI — 2026-12-09
 
 **The bug.** In an English UI, a ready-made sheet's PDF printed «أ) تمارين تمهيدية (سهل)» as «أ( تمارين تمهيدية )سهل(», with every full stop at the right-hand end of its sentence. The parent's download on 2026-12-07 showed it. It was blamed on html2canvas, and **that was wrong**. html2canvas sets `ctx.direction` from each text node's computed direction, and in Chromium it draws an RTL page exactly as the browser does (checked against a hand-made page and an RTL iframe captured from an LTR parent). The page itself was LTR. All 475 sheets are Arabic (`build-premade-sheets.ts` asks for `language: 'arabic'`), but both ways a sheet reaches paper laid the document out in the **UI** language:
