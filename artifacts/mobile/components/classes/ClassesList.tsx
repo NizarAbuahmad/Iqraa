@@ -381,7 +381,6 @@ function ClassesListBody({ embedded, bottomInset }: { embedded: boolean; bottomI
                 onPress={() => setSubjectFilter(id)}
                 accessibilityRole="button"
                 accessibilityLabel={label}
-                accessibilityState={{ selected: active }}
                 aria-selected={active}
                 style={[
                   styles.filterChip,
