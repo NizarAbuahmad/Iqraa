@@ -10,6 +10,53 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Teacher navigation: Create · Classes · Library · Account — 2026-12-09
+
+**What:** a teacher's bottom bar (phone) and sidebar (desktop) now show four destinations instead of five (spec
+`docs/superpowers/specs/2026-12-08-teacher-navigation-design.md`, plan `docs/superpowers/plans/2026-12-08-teacher-navigation.md`).
+- **Create «أنشئ»** (`(tabs)/index.tsx`, still the landing route) is Today and Tools in one screen: the lesson band and
+  readiness board, then the full tools grid under a «الأدوات» heading. The grid is one component, `ToolsGrid`
+  (`components/tools/ToolsGrid.tsx`), shared with `/ai-tools`; what a card opens with is the pure `toolLaunchParams`
+  (`services/toolLaunch.ts`).
+- **Classes «شُعَبي»** is a new tab, `(tabs)/my-classes.tsx` (URL `/my-classes`; it cannot be `classes.tsx`, which would
+  collide with `app/classes/`). The list is `ClassesList` (`components/classes/ClassesList.tsx`), rendered by both the tab
+  and the old stack screen `app/classes/index.tsx` (`embedded` + `bottomInset` for the tab).
+- **Library «المكتبة»** and **Account «حسابي»** are unchanged. **Tools** (`/ai-tools`) and **Messages** (`/notifications`)
+  stay registered as hidden routes, so every existing `router.push` still lands; a teacher reaches messages from the bell.
+  Students and parents keep `school · curriculum · notifications · profile`.
+- `tabVisibility.ts` / `tabRoute.ts` carry the new matrix and `'my-classes'`; the bar, the sidebar and ⌘K all read it.
+  Create draws the `tools` drawing and Classes the `classes` drawing (no new drawing); `today` went to `HELD` in
+  `glyphs.test.ts`.
+- **Tour:** a teacher's tour gains `create-tools` and `classes` steps and is six steps long; both names are registered
+  where the screens own them and read by `tourTargets.test.ts`. `e2e/tests/tour.spec.ts` follows.
+- **Copy:** `tabCreate` / `tabClasses`, tour and «ما الجديد» strings added; strings that say *tab* («تبويب «اليوم»»,
+  «تبويب «الأدوات»», "the Today tab", "the Tools tab") reworded; help breadcrumbs gain their true first hop
+  (`['tabCreate', 'tabTools', …]`, «أنشئ ← الأدوات ← …»); the calendar's back chip stays «اليوم».
+- «ما الجديد» entry `four-tab-bar` (teacher only, opens `/my-classes`), dated 2026-12-09. If the merge slips past that day
+  the date must move, or it stays hidden until it comes.
+
+**Deviations from the spec** (decided in the plan, `docs/superpowers/plans/2026-12-08-teacher-navigation.md`):
+1. **Help breadcrumbs keep «الأدوات».** The spec had ~40 `appHelp` entries switch from `tabTools` to `tabCreate`. Create keeps a
+   «الأدوات» heading over its grid, so the strings that say «من «الأدوات» ← …» stay true; only the strings that say *tab* were reworded.
+2. **Tour order.** On a phone the tools grid sits above the ask card, so the `tools` step comes before `ask`.
+3. **The «أدوات سريعة» row is replaced, not kept.** Both layouts drop the four-card quick row; the full grid replaces it.
+   `quickTools` is still returned by `useTodayLesson` (no other consumer; removing it was out of scope).
+4. **Compact phone tiles.** `ToolsGrid` takes `compact` (no description line, 48 px icon box), used by Create on a phone,
+   to keep the screen from getting long; decided in the plan instead of at screenshot time.
+
+**Verified:** TBD — filled in by the verification task before this PR leaves draft.
+
+**Not verified / known limits:**
+- A device's **native bar with four items**, and a **real teacher's tour on a phone** (the tour is marked done when it
+  starts, so a bug there costs that teacher their one automatic tour). Both need a `preview` device or a phone run.
+- **~34 help entries (28 strings) still say «حسابي ← شُعَبي».** The profile row still opens the classes list, so they stay
+  true; the path is only longer than it needs to be now that «شُعَبي» is a tab of its own.
+- **The command palette shows the same icon for Create and the hidden Tools entry** (both draw `tools`).
+- **Desktop-width Classes tab:** the list's bottom padding and the new-class button's offset may include a tab-bar height
+  (`useBottomTabBarHeight()`) that is not drawn on desktop. To be checked in the browser.
+- No native module was added, so no `app.json` `version` bump; this ships through the web deploy and the `preview` OTA, and
+  the `production` OTA stays manual.
+
 ## Iqrra design handoff, steps 1+2: Plex typeface, body 16/18, pill `Button`, hairline cards — 2026-12-08
 
 **What:** the first change of the handoff a user can see (spec `docs/superpowers/specs/2026-12-08-iqrra-font-and-shape-design.md`).

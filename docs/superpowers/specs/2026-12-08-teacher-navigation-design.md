@@ -1,6 +1,6 @@
 # Teacher navigation: Create · Classes · Library · Account
 
-**Date:** 2026-12-08 · **Status:** design, awaiting review · **Part of:** adopting the Iqrra design handoff, step 4 (navigation). Steps 1+2 (typeface, shape) shipped in #1640. Step 3 (section tints) and the tablet rail are separate PRs; this is the first of three.
+**Date:** 2026-12-08 · **Status:** implemented in the navigation PR (see docs/superpowers/plans/2026-12-08-teacher-navigation.md for the deviations) · **Part of:** adopting the Iqrra design handoff, step 4 (navigation). Steps 1+2 (typeface, shape) shipped in #1640. Step 3 (section tints) and the tablet rail are separate PRs; this is the first of three.
 
 ## Why
 
