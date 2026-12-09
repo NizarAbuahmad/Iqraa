@@ -1,3 +1,4 @@
+import type { FigureSide } from './answerView.ts';
 import type { ChartFigure, CountersFigure, Figure, Len, NumberLineFigure, ShapeFigure } from './types.ts';
 
 /** Maths is Latin `x` everywhere; «س» appears only when it is shown in Arabic. */
@@ -163,8 +164,31 @@ function factTriangleAlt(f: Extract<Figure, { kind: 'fact-triangle' }>, lang: 'a
     : `A fact triangle ${op}: ${printed.join(', ')}, and the ${pos[f.hidden]} corner is empty`;
 }
 
-/** A text alternative generated from the spec, for screen readers. */
-export function figureAltText(figure: Figure, lang: 'ar' | 'en'): string {
+/** The key's copy of a hundred chart: the blank cells are named, because on the teacher's page they ARE the answer. */
+function hundredChartAnswerAlt(f: Extract<Figure, { kind: 'hundred-chart' }>, lang: 'ar' | 'en'): string {
+  const filled = [...f.hidden].sort((a, b) => a - b).map(c => num(c, lang));
+  return lang === 'ar'
+    ? `لوحة أعداد في صفوف من عشرة، وقد كُتبت الأعداد في الخانات التي كانت فارغة: ${filled.join(' و')}`
+    : `Number chart in rows of ten, with the blank cells filled in: ${filled.join(', ')}`;
+}
+
+/** The key's copy of a fact triangle: the corner that was empty now holds its number. */
+function factTriangleAnswerAlt(f: Extract<Figure, { kind: 'fact-triangle' }>, lang: 'ar' | 'en'): string {
+  const pos = TRIANGLE_POS[lang];
+  const op = f.op === 'mul' ? (lang === 'ar' ? 'للضرب' : 'for multiplication') : lang === 'ar' ? 'للجمع' : 'for addition';
+  const corners = (['top', 'left', 'right'] as const).map(c => (lang === 'ar' ? `الزاوية ${pos[c]} فيها ${num(f[c], lang)}` : `the ${pos[c]} corner holds ${num(f[c], lang)}`));
+  return lang === 'ar'
+    ? `مثلث حقائق ${op}: ${corners.join('، ')}، والزاوية ${pos[f.hidden]} هي المطلوبة`
+    : `A fact triangle ${op}: ${corners.join(', ')}, the ${pos[f.hidden]} corner being the one asked`;
+}
+
+/**
+ * A text alternative generated from the spec, for screen readers. `side` is only ever `'answer'` for the teacher's key
+ * (`hasAnswerView`); every other figure, and every question view, says what `figureAltText(figure, lang)` always said.
+ */
+export function figureAltText(figure: Figure, lang: 'ar' | 'en', side: FigureSide = 'question'): string {
+  if (side === 'answer' && figure.kind === 'hundred-chart' && figure.hidden.length > 0) return hundredChartAnswerAlt(figure, lang);
+  if (side === 'answer' && figure.kind === 'fact-triangle') return factTriangleAnswerAlt(figure, lang);
   if (figure.kind === 'shape') return shapeAlt(figure, lang);
   if (figure.kind === 'number-line') return numberLineAlt(figure, lang);
   if (figure.kind === 'counters') return countersAlt(figure, lang);

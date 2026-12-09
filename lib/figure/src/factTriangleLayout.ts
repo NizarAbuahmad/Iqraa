@@ -4,11 +4,13 @@
  *
  * What is printed is decided here and nowhere else: the two given corners are texts, the hidden corner is an accent
  * outline with NO text, and the operation's sign sits between the two bottom corners, above the base line (the line runs
- * through both boxes and would strike the sign out). Numbers are never mirrored (the SVG is left to right in Arabic too);
+ * through both boxes and would strike the sign out). The ANSWER side (`side === 'answer'`, the teacher's key only) writes the
+ * hidden corner's number into its outline; nothing else changes. Numbers are never mirrored (the SVG is left to right in Arabic too);
  * only the digits are Arabic-Indic (`mathText`).
  */
 import { mathText, type Drawing, type Prim } from './drawing.ts';
 import type { Box } from './geometry.ts';
+import type { FigureSide } from './answerView.ts';
 import type { FactTriangleFigure } from './types.ts';
 
 const f1 = (v: number) => Math.round(v * 10) / 10;
@@ -20,7 +22,7 @@ const rect = (x0: number, y0: number, x1: number, y1: number): string =>
 /** A corner value read from a figure that may have skipped the gate: a finite number, or 0. */
 const val = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 
-export function layoutFactTriangle(f: FactTriangleFigure, box: Box, lang: 'ar' | 'en'): Drawing {
+export function layoutFactTriangle(f: FactTriangleFigure, box: Box, lang: 'ar' | 'en', side: FigureSide = 'question'): Drawing {
   const bw = Math.max(24, Math.min(64, box.w * 0.2));
   const bh = Math.max(20, Math.min(44, box.h * 0.26));
   const top = { x: box.w / 2, y: MARGIN + bh / 2 };
@@ -38,6 +40,8 @@ export function layoutFactTriangle(f: FactTriangleFigure, box: Box, lang: 'ar' |
     if (f.hidden === name) {
       // The blank: an outline and nothing inside it.
       marks.push({ t: 'path', d: rect(x0, y0, x0 + bw, y0 + bh), tone: 'accent' });
+      // The key's copy: the corner's number written into its outline, in the accent tone.
+      if (side === 'answer') marks.push({ t: 'text', at: { x: f1(p.x), y: f1(p.y + size * 0.35) }, s: mathText(String(val(f[name])), lang), tone: 'accent', anchor: 'middle', size: f1(size), bold: true });
       continue;
     }
     prims.push({ t: 'path', d: rect(x0, y0, x0 + bw, y0 + bh), tone: 'ink' });
