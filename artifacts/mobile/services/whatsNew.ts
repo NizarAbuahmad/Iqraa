@@ -48,6 +48,23 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     route: '/ai-tools/activity',
   },
   {
+    // No `route`: the dialog opens on a screen that already wears the new look. Teachers only: «أنشئ»
+    // (the tools, today's lesson hero) is a teacher's screen. Students and parents get the bar entry below.
+    id: 'bold-look',
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewBoldLookTitle',
+    bodyKey: 'whatsNewBoldLookBody',
+  },
+  {
+    // The one change students and parents can see: the navigation bar floats.
+    id: 'bold-look-bar',
+    date: '2026-12-09',
+    roles: ['student', 'parent'],
+    titleKey: 'whatsNewBoldLookBarTitle',
+    bodyKey: 'whatsNewBoldLookBarBody',
+  },
+  {
     // No `route`: the dialog opens on this very screen, so «جرّبها» would lead nowhere.
     id: 'simpler-create',
     date: '2026-12-09',

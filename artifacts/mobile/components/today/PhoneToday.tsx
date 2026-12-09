@@ -1,66 +1,49 @@
 /**
- * Create on a phone: what a teacher sees when the app opens. A navy leaf band
- * with the greeting and the lesson (Start class, Change lesson), then the
- * tools grid, an ask card that hands off to the chat (while the chat is on), and
- * the teacher's classes.
+ * Create on a phone: what a teacher sees when the app opens. The hero (today's
+ * lesson: Start class, Change lesson; `TodayHero`), then the tools grid (the
+ * colour-blocked bento), an ask card that hands off to the chat (while the chat
+ * is on), and the teacher's classes.
  *
  * It shares `useTodayLesson` with the desktop workspace (app/(tabs)/index.tsx),
  * so the two layouts can never name two different lessons; only the layout is
- * its own. It pays `insets.top` itself because Today has no lesson bar above it
- * (see `showLessonBar`). Amber (`palette.live`) is only on Start class: it
- * means "now".
+ * its own. The hero pays `insets.top` itself because Create has no lesson bar
+ * above it (see `showLessonBar`). Amber is only on the «الآن» pill: it means "now".
  */
 import React, { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
-import { useAuth } from '@/context/AuthContext';
 import { useTodayLesson } from '@/hooks/useTodayLesson';
 import { useLightStatusBar } from '@/hooks/useLightStatusBar';
-import { palette } from '@/constants/colors';
 import { RADIUS, SPACE, TYPE } from '@/constants/theme';
-import { Band } from '@/components/ui/Band';
-import { BRAND_BAND, subjectTheme } from '@/services/subjectTheme';
 import { Surface } from '@/components/ui/Surface';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { Entrance } from '@/components/ui/Entrance';
 import { IqraaMark } from '@/components/ui/IqraaMark';
-import { JordanFlag } from '@/components/ui/JordanFlag';
-import { AiSourceBadge } from '@/components/ui/AiSourceBadge';
-import { NotificationBell } from '@/components/ui/NotificationBell';
 import { TourTarget, measureInWindow } from '@/components/tour/TourTarget';
 import { periodClassLabel } from '@/services/classSubjects';
 import { className, classNameFor } from '@/services/materialClass';
-import { todayLabel } from '@/services/dateLabels';
-import { greetingKey } from '@/services/greeting';
 import { IQRA_CHAT_ENABLED } from '@/services/features';
 import { AcademyNextCard } from '@/components/academy/AcademyNextCard';
 import { ToolsGrid } from '@/components/tools/ToolsGrid';
 import { SchoolWaitingCard } from '@/components/today/SchoolWaitingCard';
-
-const START_CLASS_COLOR = palette.live;
-const ON_NAVY = '#FFFFFF';
-const ON_NAVY_MUTED = 'rgba(255,255,255,0.78)';
+import { TodayHero } from '@/components/today/TodayHero';
+import { floatingBarReserve } from '@/services/floatingTabBar';
 
 export function PhoneToday() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { t, lang, isRTL } = useLanguage();
-  const { user } = useAuth();
   const today = useTodayLesson('today_phone');
-  // The band wears the lesson's subject, as on desktop (`subjectTheme`).
-  const theme = subjectTheme(today.active?.subjectId);
-  const hero = theme === BRAND_BAND ? colors.ink : theme.hero;
   const {
-    topic, periodLine, next, setup, nudgeDismissed, classes,
-    gradeLabel, subjectLabel, toolParams, suggestions, startingClass, startClassError, startClassNote,
-    openLessonPicker,
+    topic, setup, nudgeDismissed, classes,
+    toolParams, suggestions, startClassError, startClassNote,
   } = today;
 
-  // The navy band sits under the status bar.
+  // The teal hero sits under the status bar.
   useLightStatusBar();
 
   const [draft, setDraft] = useState('');
@@ -93,93 +76,13 @@ export function PhoneToday() {
       <ScrollView
         ref={scrollRef}
         style={{ flex: 1, backgroundColor: colors.background }}
-        contentContainerStyle={{ paddingBottom: 120 }}
+        contentContainerStyle={{ paddingBottom: floatingBarReserve(insets.bottom) }}
         showsVerticalScrollIndicator={false}
         // Without this a tap on send or a suggestion only closes the keyboard.
         keyboardShouldPersistTaps="handled"
       >
         <View ref={contentTopRef} collapsable={false} style={{ height: 0 }} />
-        <Band
-          color={hero}
-          motif={theme.motif}
-          motifOpacity={theme.motifOpacity}
-          style={{
-            paddingTop: insets.top + SPACE.md,
-            paddingHorizontal: SPACE.lg,
-            paddingBottom: SPACE.xl,
-            gap: SPACE.md,
-          }}
-        >
-          <View style={[s.topRow, { flexDirection: rowDir }]}>
-            <View style={[s.rowCenter, { flexDirection: rowDir }]}>
-              <Text style={[s.caption, { color: ON_NAVY_MUTED }]}>{todayLabel(lang as 'ar' | 'en')}</Text>
-              <AiSourceBadge onDark isRTL={isRTL} />
-            </View>
-            <NotificationBell onDark />
-          </View>
-
-          <Text style={[s.greeting, { textAlign: align }]}>
-            {t(greetingKey(new Date().getHours()), user?.firstName ?? '')}
-          </Text>
-
-          <TourTarget id="today-lesson" reveal={revealInScroll} style={s.lessonPanel}>
-            {periodLine ? (
-              <View
-                style={[
-                  s.periodPill,
-                  { backgroundColor: colors.accent, flexDirection: rowDir, alignSelf: isRTL ? 'flex-end' : 'flex-start' },
-                ]}
-              >
-                <Ionicons
-                  name={next?.happeningNow ? 'radio-button-on' : 'time-outline'}
-                  size={14}
-                  color={colors.accentForeground}
-                />
-                <Text style={[s.periodText, { color: colors.accentForeground }]}>{periodLine}</Text>
-              </View>
-            ) : null}
-
-            <View style={[s.rowCenter, { flexDirection: rowDir }]}>
-              <JordanFlag width={17} />
-              <Text style={[s.caption, { color: ON_NAVY_MUTED, textAlign: align }]}>
-                {[subjectLabel, gradeLabel].filter(Boolean).join(' • ')}
-              </Text>
-            </View>
-
-            <Text style={[s.lessonTitle, { textAlign: align }]}>{topic || t('homeNoLesson')}</Text>
-            {!topic ? (
-              <Text style={[s.hint, { color: ON_NAVY_MUTED, textAlign: align }]}>{t('homeNoLessonHint')}</Text>
-            ) : null}
-
-            <View style={[s.buttons, { flexDirection: rowDir }]}>
-              <PressableScale
-                onPress={today.startClass}
-                disabled={!topic || startingClass}
-                accessibilityLabel={t('startClass')}
-                style={[
-                  s.btn,
-                  { backgroundColor: START_CLASS_COLOR, flexDirection: rowDir, opacity: !topic ? 0.45 : 1 },
-                ]}
-              >
-                {startingClass
-                  ? <ActivityIndicator size="small" color={ON_NAVY} />
-                  : <Ionicons name="tv-outline" size={16} color={ON_NAVY} />}
-                <Text style={s.btnText}>{t('startClass')}</Text>
-              </PressableScale>
-              <PressableScale
-                onPress={openLessonPicker}
-                style={[
-                  s.btn,
-                  s.btnGhost,
-                  { borderColor: 'rgba(255,255,255,0.28)', backgroundColor: 'rgba(255,255,255,0.06)', flexDirection: rowDir },
-                ]}
-              >
-                <Ionicons name="swap-horizontal" size={16} color={ON_NAVY} />
-                <Text style={s.btnText}>{t('changeLesson')}</Text>
-              </PressableScale>
-            </View>
-          </TourTarget>
-        </Band>
+        <TodayHero today={today} topInset={insets.top} showBell reveal={revealInScroll} />
 
         <View style={s.content}>
           {/* One next thing to set up, as on the desktop: closable for good, and
@@ -244,9 +147,9 @@ export function PhoneToday() {
           {/* The whole catalog, on this lesson: the way into every material. */}
           <Entrance index={section++}>
             <View style={s.group}>
-              <Text style={[s.sectionTitle, { color: colors.foreground, textAlign: align }]}>{t('tabTools')}</Text>
+              <Text accessibilityRole="header" style={[s.createTitle, { color: colors.foreground, textAlign: align }]}>{t('tabCreate')}</Text>
               <TourTarget id="create-tools" reveal={revealInScroll}>
-                <ToolsGrid source="create" lessonParams={toolParams} compact />
+                <ToolsGrid source="create" lessonParams={toolParams} compact includeHomework />
               </TourTarget>
             </View>
           </Entrance>
@@ -344,38 +247,11 @@ export function PhoneToday() {
 }
 
 const s = StyleSheet.create({
-  topRow: { minHeight: 44, alignItems: 'center', justifyContent: 'space-between' },
   rowCenter: { alignItems: 'center', gap: SPACE.sm },
-  caption: { fontSize: TYPE.caption, lineHeight: 21, fontFamily: 'Almarai_400Regular' },
-  greeting: { color: ON_NAVY, fontSize: TYPE.headline, lineHeight: 34, fontFamily: 'ReadexPro_700Bold' },
-
-  lessonPanel: {
-    backgroundColor: 'rgba(255,255,255,0.08)',
-    borderColor: 'rgba(255,255,255,0.16)',
-    borderWidth: 1,
-    borderRadius: RADIUS.lg,
-    padding: SPACE.lg,
-    gap: SPACE.sm,
-  },
-  periodPill: { alignItems: 'center', gap: SPACE.sm, borderRadius: RADIUS.pill, paddingHorizontal: SPACE.md, paddingVertical: SPACE.xs },
-  periodText: { fontSize: TYPE.caption, fontFamily: 'ReadexPro_600SemiBold' },
-  lessonTitle: { color: ON_NAVY, fontSize: TYPE.title, lineHeight: 30, fontFamily: 'ReadexPro_700Bold' },
-  hint: { fontSize: TYPE.body, lineHeight: 24, fontFamily: 'Almarai_400Regular' },
-  buttons: { gap: SPACE.sm, marginTop: SPACE.xs },
-  btn: {
-    flex: 1,
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: SPACE.sm,
-    paddingHorizontal: SPACE.md,
-    borderRadius: RADIUS.md,
-  },
-  btnGhost: { borderWidth: 1 },
-  btnText: { color: ON_NAVY, fontSize: TYPE.caption, fontFamily: 'ReadexPro_600SemiBold' },
-
   content: { padding: SPACE.lg, gap: SPACE.lg },
   group: { gap: SPACE.md },
+  // «أنشئ» over the tools: the oversized screen heading of the bold direction.
+  createTitle: { fontSize: 32, lineHeight: 40, fontFamily: 'ReadexPro_700Bold' },
   sectionTitle: { fontSize: TYPE.body, fontFamily: 'ReadexPro_600SemiBold' },
 
   nudge: { alignItems: 'center', gap: SPACE.md, borderRadius: RADIUS.md, paddingVertical: SPACE.sm, paddingHorizontal: SPACE.md },

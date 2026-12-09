@@ -752,15 +752,19 @@ sweep in your staged files.
   - `designScale.test.ts` counts hand-written `shadowColor`, so new depth
     comes from the tokens.
   A teacher's phone lands on Create (`components/today/PhoneToday.tsx`: Today's lesson
-  band, with the tools grid under it; the lesson-readiness board that sat between
+  as the `TodayHero`, with the tools grid under it; the lesson-readiness board that sat between
   them was removed on 2026-12-09), which
   shares `useTodayLesson()` with the desktop workspace — change the lesson
   logic there, never in one layout; tab visibility and the lesson-bar rule live
   in `services/tabVisibility.ts`.
-  Today's band wears the lesson's subject (`subjectTheme` in
-  `services/subjectTheme.ts`): a corner subject borrows its corner, any other its
-  catalog colour deepened for white text; on the chat screen's own readiness board
-  (hidden while the chat is off) each prep row has its own hue (`PREP_ROWS[].color`).
+  **Bold direction (2026-12-09, spec `docs/superpowers/specs/2026-12-09-bold-direction-design.md`).**
+  `TodayHero` (phone and desktop) is one solid `#0B4A45` block, the same in both schemes: it no longer
+  wears the lesson's subject (`subjectTheme` still colours class chips and lesson cards). The tools grid
+  is a bento of six `ToolTile`s (`services/toolBento.ts`) in solid concept colours with white text, the
+  other tools in the compact list under it. The phone tab bar floats (`services/floatingTabBar.ts`): a
+  tab screen pads its scroll content with `floatingBarReserve(insets.bottom)`, never a hand-written
+  120, and a button floating over the bar sits above `floatingBarTop`. The desktop sidebar is unchanged.
+  On the chat screen's own readiness board (hidden while the chat is off) each prep row has its own hue (`PREP_ROWS[].color`).
   Progress is celebrated by `Celebrate` (`components/ui/Celebrate.tsx`) at five
   moments only — exam handed in, game over, last homework ticked, a homework project
   handed in on time (since 2026-10-30), and the last
@@ -775,8 +779,8 @@ sweep in your staged files.
   `celebrateMoments.test.ts` lists the five; a sixth needs an entry there. (A sixth
   existed until 2026-12-09, «الدرس جاهز» on Create's readiness board; it went with
   the board, and with `prepCrossing` and `getAllItemsChecked()`.)
-  **Amber (`palette.live`) means *now*** (start class, due today, live) and
-  nothing else.
+  **Amber means *now*** (the hero's «الآن» pill `#F5B301`, `palette.live` on
+  due today and live) and nothing else; no concept colour is within ΔE 3 of it.
 - **Icons take a scale size, and a concept's icon and colour come from `CONCEPTS`
   (since 2026-10-23).** `constants/icons.ts` holds `ICON` (14/16/20/24 for UI
   icons), `ICON_DISPLAY` (32/40/48/64 for empty states and hero glyphs) and

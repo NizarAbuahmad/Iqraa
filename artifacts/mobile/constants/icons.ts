@@ -42,23 +42,23 @@ export type IconDisplaySize = (typeof ICON_DISPLAY)[number];
 export type Concept = { icon: IconName; color: string; glyph?: GlyphId };
 
 export const CONCEPTS = {
-  'lesson-plan': { icon: 'document-text-outline', color: '#4338CA', glyph: 'lesson-plan' },
-  worksheet: { icon: 'list-outline', color: '#0F766E', glyph: 'worksheet' },
-  quiz: { icon: 'checkmark-done-outline', color: '#7C3AED', glyph: 'quiz' },
-  slides: { icon: 'tv-outline', color: '#0369A1', glyph: 'slides' },
-  activity: { icon: 'people-outline', color: '#C2410C', glyph: 'activity' },
-  homework: { icon: 'home-outline', color: '#0E7490', glyph: 'homework' },
-  evaluations: { icon: 'clipboard-outline', color: '#BE185D', glyph: 'evaluations' },
+  'lesson-plan': { icon: 'document-text-outline', color: '#127D32', glyph: 'lesson-plan' },
+  worksheet: { icon: 'list-outline', color: '#C2410C', glyph: 'worksheet' },
+  quiz: { icon: 'checkmark-done-outline', color: '#2455B8', glyph: 'quiz' },
+  slides: { icon: 'tv-outline', color: '#6A3FB5', glyph: 'slides' },
+  activity: { icon: 'people-outline', color: '#B02A64', glyph: 'activity' },
+  homework: { icon: 'home-outline', color: '#0E6E8C', glyph: 'homework' },
+  evaluations: { icon: 'clipboard-outline', color: '#6B1E5A', glyph: 'evaluations' },
   /** The class-challenge tool (tool id `game`). */
   challenge: { icon: 'trophy-outline', color: '#BE123C', glyph: 'challenge' },
   /** The public games hub. */
-  games: { icon: 'game-controller-outline', color: '#15803D', glyph: 'games' },
+  games: { icon: 'game-controller-outline', color: '#18776F', glyph: 'games' },
   classroom: { icon: 'grid-outline', color: '#3F6212' },
   /** The board tool and a saved board (`MATERIAL_CONCEPT.board`): slate, the neutral. */
   whiteboard: { icon: 'easel-outline', color: '#475569' },
   'parent-msg': { icon: 'mail-outline', color: '#A21CAF' },
   'lesson-flow': { icon: 'git-branch-outline', color: '#4D7C0F' },
-  'prompt-slides': { icon: 'sparkles-outline', color: '#1D4ED8' },
+  'prompt-slides': { icon: 'sparkles-outline', color: '#143AB8' },
   geogebra: { icon: 'analytics-outline', color: '#990000' },
 } as const satisfies Record<string, Concept>;
 

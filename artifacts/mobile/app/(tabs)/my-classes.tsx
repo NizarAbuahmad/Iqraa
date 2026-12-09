@@ -5,10 +5,12 @@
  * above the tabs, so a class opened from here goes back here.
  */
 import React from 'react';
-import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { floatingBarTop } from '@/services/floatingTabBar';
 import { ClassesList } from '@/components/classes/ClassesList';
 
 export default function MyClassesTab() {
-  const bottomInset = useBottomTabBarHeight();
+  // The list's room under it and its «+» sit above the floating bar's top edge, not the docked bar's height.
+  const bottomInset = floatingBarTop(useSafeAreaInsets().bottom);
   return <ClassesList embedded bottomInset={bottomInset} />;
 }

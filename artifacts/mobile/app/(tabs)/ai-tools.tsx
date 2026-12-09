@@ -4,6 +4,8 @@
  * `router.push('/ai-tools')` and a class's «أنشئ مادة جديدة» (which passes
  * `classId`/`gradeIdx`/`subjectIdx`) still lands here.
  */
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { floatingBarReserve } from '@/services/floatingTabBar';
 import React from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
@@ -18,6 +20,7 @@ import { TYPE } from '@/constants/theme';
 import { classToolParamsFromRoute } from '@/services/classToolParams';
 
 export default function AIToolsScreen() {
+  const insets = useSafeAreaInsets();
   const colors = useColors();
   const { t, isRTL } = useLanguage();
   // Not insets.top: the tab layout's lesson bar sits above this screen and
@@ -30,7 +33,7 @@ export default function AIToolsScreen() {
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.background }}
-      contentContainerStyle={{ paddingBottom: 120, width: '100%', maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' }}
+      contentContainerStyle={{ paddingBottom: floatingBarReserve(insets.bottom), width: '100%', maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' }}
       showsVerticalScrollIndicator={false}
     >
       <View style={[styles.header, { paddingTop: topPad + 16, backgroundColor: colors.card, borderBottomColor: colors.border }]}>
