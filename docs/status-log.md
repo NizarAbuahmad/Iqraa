@@ -10,6 +10,23 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## «ماذا فهم الصف؟» on Create — a class-result card — 2026-12-09
+
+**What changed.** A card between the lesson band and the tools grid, on the phone's Create and the desktop workspace (`components/today/ClassResultCard.tsx`). One square per student by how well they have done so far (`< 60` needs support, hatched; `60–79` on the way; `≥ 80` mastered), the counts written out, how many marked tests it rests on, and the objective with the most students under the line with a «ورقة علاجية» button. The button only opens the worksheet screen on that lesson (`groupWorksheetAction`, the same action the class screen uses); nothing is generated.
+
+- `services/classResult.ts` (pure): `levelOf`, `summarizeClass`, `classResultCounts`, `classResultBasis`. The 60 line is `STUDENT_GAP_PERCENT` (the line «مجموعات الدعم» draws) and the 80 line is `MASTERY_PASS_PERCENT` (the line that unlocks the next lesson), pinned by value in `classResult.test.ts` because the app does not import the API's modules.
+- `hooks/useClassResult.ts`: reads `GET /classes/:id/mastery` and `GET /classes/:id/support-groups` (both existed; **no API, schema or migration change**). Only the class the card opens on (today's lesson's class, else the first) is loaded when Create opens; another loads when its chip is tapped. Re-read on every screen focus; the old picture stays up until the new one replaces it. If the groups request fails the map still shows, without the button.
+- A roster student with no marked paper is an empty dashed square, never counted as weak.
+- A «ما الجديد» entry (`class-result-card`).
+
+**The card is absent, not empty,** until the class it opens on has a marked paper, so a new teacher sees no map. Known limit: if only a class that is *not* the opening one has results, the card does not appear on open (the class screen still has them).
+
+**The squares are each student's overall result this term,** over every marked, non-provisional paper in the class, not the last exam. That is the rule «مجموعات الدعم» uses; a per-exam view would mean choosing an exam and is not done.
+
+**Verified.** `classResult.test.ts` (levels at 59.99 / 60 / 79.99 / 80, unmarked students, a roster smaller than the results, no groups, Arabic agreement of the counts). `pnpm run typecheck`, the mobile suite.
+
+**Not verified.** Not looked at in a browser or on a device: the hatch, the dark scheme, the RTL order of the chips, and what the card looks like with 30+ squares on a narrow phone. Do that on `pnpm run dev:mobile:web` with a class that has marked results before marking the PR ready.
+
 ## A ready-made sheet prints right to left in an English UI — 2026-12-09
 
 **The bug.** In an English UI, a ready-made sheet's PDF printed «أ) تمارين تمهيدية (سهل)» as «أ( تمارين تمهيدية )سهل(», with every full stop at the right-hand end of its sentence. The parent's download on 2026-12-07 showed it. It was blamed on html2canvas, and **that was wrong**. html2canvas sets `ctx.direction` from each text node's computed direction, and in Chromium it draws an RTL page exactly as the browser does (checked against a hand-made page and an RTL iframe captured from an LTR parent). The page itself was LTR. All 475 sheets are Arabic (`build-premade-sheets.ts` asks for `language: 'arabic'`), but both ways a sheet reaches paper laid the document out in the **UI** language:

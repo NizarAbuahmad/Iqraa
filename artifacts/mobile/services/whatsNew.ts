@@ -40,6 +40,14 @@ const ALL_ROLES: readonly TourRole[] = ['teacher', 'student', 'parent'];
 /** Newest first. Append above the top entry; never edit an `id` that has shipped. */
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    // No `route`: the dialog opens on Create, where the card is.
+    id: 'class-result-card',
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewClassResultTitle',
+    bodyKey: 'whatsNewClassResultBody',
+  },
+  {
     // No `route`: the dialog opens on this very screen, so «جرّبها» would lead nowhere.
     id: 'simpler-create',
     date: '2026-12-09',
