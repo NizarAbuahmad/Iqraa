@@ -143,6 +143,26 @@ function hundredChartAlt(lang: 'ar' | 'en'): string {
   return lang === 'ar' ? 'لوحة أعداد في صفوف من عشرة، وقد تكون بعض خاناتها فارغة أو ملوّنة' : 'Number chart in rows of ten, in which some cells may be blank or highlighted';
 }
 
+const TRIANGLE_POS = {
+  ar: { top: 'العليا', left: 'السفلية اليسرى', right: 'السفلية اليمنى' },
+  en: { top: 'top', left: 'bottom-left', right: 'bottom-right' },
+} as const;
+
+/**
+ * A fact triangle's alt names the operation, the two corners that are PRINTED with their numbers, and which corner is empty,
+ * and never the empty corner's number (it is the answer). The given numbers are in the stem of no question (the figure is the
+ * data), so a reader who cannot see the drawing needs them here.
+ */
+function factTriangleAlt(f: Extract<Figure, { kind: 'fact-triangle' }>, lang: 'ar' | 'en'): string {
+  const pos = TRIANGLE_POS[lang];
+  const given = (['top', 'left', 'right'] as const).filter(c => c !== f.hidden);
+  const op = f.op === 'mul' ? (lang === 'ar' ? 'للضرب' : 'for multiplication') : lang === 'ar' ? 'للجمع' : 'for addition';
+  const printed = given.map(c => (lang === 'ar' ? `الزاوية ${pos[c]} فيها ${num(f[c], lang)}` : `the ${pos[c]} corner holds ${num(f[c], lang)}`));
+  return lang === 'ar'
+    ? `مثلث حقائق ${op}: ${printed.join('، ')}، والزاوية ${pos[f.hidden]} فارغة`
+    : `A fact triangle ${op}: ${printed.join(', ')}, and the ${pos[f.hidden]} corner is empty`;
+}
+
 /** A text alternative generated from the spec, for screen readers. */
 export function figureAltText(figure: Figure, lang: 'ar' | 'en'): string {
   if (figure.kind === 'shape') return shapeAlt(figure, lang);
@@ -150,6 +170,7 @@ export function figureAltText(figure: Figure, lang: 'ar' | 'en'): string {
   if (figure.kind === 'counters') return countersAlt(figure, lang);
   if (figure.kind === 'chart') return chartAlt(figure, lang);
   if (figure.kind === 'hundred-chart') return hundredChartAlt(lang);
+  if (figure.kind === 'fact-triangle') return factTriangleAlt(figure, lang);
   if (figure.kind === 'angles') {
     const name = (i: number) => {
       const l = figure.rays[i]?.label;

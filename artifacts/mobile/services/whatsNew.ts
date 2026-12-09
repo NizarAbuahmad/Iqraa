@@ -40,6 +40,14 @@ const ALL_ROLES: readonly TourRole[] = ['teacher', 'student', 'parent'];
 /** Newest first. Append above the top entry; never edit an `id` that has shipped. */
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: 'question-figures-triangle',
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewFiguresTriangleTitle',
+    bodyKey: 'whatsNewFiguresTriangleBody',
+    route: '/ai-tools/worksheet',
+  },
+  {
     id: 'question-figures-hundred',
     date: '2026-12-09',
     roles: ['teacher'],

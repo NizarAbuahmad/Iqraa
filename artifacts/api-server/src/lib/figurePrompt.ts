@@ -4,7 +4,7 @@
  * gate; the examples are tested against the gate.
  */
 import { FIGURE_LIMITS as L } from "@workspace/figure";
-import { isFirstGrade, isSecondGrade } from "./firstGrade.ts";
+import { isFirstGrade, isSecondGrade, isThirdGrade } from "./firstGrade.ts";
 import { chartMoreFormatAr, chartMoreFormatEn, moreChartModesIn } from "./chartMorePrompt.ts";
 
 const EXAMPLES = [
@@ -45,7 +45,7 @@ export function isQuestionFiguresLiveOn(): boolean {
   return process.env["QUESTION_FIGURES_LIVE"] === "true";
 }
 
-export type FigureKind = "angles" | "shape" | "number-line" | "counters" | "hundred-chart" | "chart";
+export type FigureKind = "angles" | "shape" | "number-line" | "counters" | "hundred-chart" | "fact-triangle" | "chart";
 // The grade reaches the request as `grade` (a name, or a number), `gradeId`, or inside a lesson / unit id —
 // the same fields `isFirstGrade` / `isSecondGrade` read, so one grade rule serves the Grade 1-2 prompt clauses too.
 type FigureBody = {
@@ -73,6 +73,9 @@ const COUNTERS_TOPIC = /العشرات|الآحاد|الاحاد|القيمة ا
 const NOT_COUNTERS_TOPIC = /تقدير|أصفار|اصفار|[إا]عادة التجميع|الواحدات والعشرات والمئات/i;
 // The Grade 1 lesson «لوحة الأعداد» (the 1-100 board), written with either ta marbuta or ha in the curriculum files, and the English title.
 const HUNDRED_TOPIC = /لوح[ةه] ال[أا]عداد|number chart|hundred chart|hundreds chart/i;
+// The lesson «الحقائق المترابطة» (Grade 1: addition and subtraction, Grade 3: multiplication and division), and its English title.
+// Not «مثلث», which is a shape topic: the lesson title never names the triangle.
+const FACT_TOPIC = /الحقائق المترابطة|الحقائق المترابطه|related facts|fact famil/i;
 // The data lessons that are drawn as a bar graph, a picture graph, a dot plot or a stem-and-leaf plot, any grade. «بالصور» is
 // «with pictures»: «بالصورة» (in the form of: «بالصورة العشرية», «بالصورة القياسية») is not, hence the lookahead. The other charts
 // (double bar, line graph, histogram, sector, box plot) are other drawings with a clause of their own (`chartMorePrompt.ts`): a
@@ -118,6 +121,8 @@ export function figureKindsFor(b: FigureBody): FigureKind[] {
     else if (COUNTERS_TOPIC.test(topic) && !NOT_COUNTERS_TOPIC.test(topic)) kinds.push("counters");
     if (HUNDRED_TOPIC.test(topic)) kinds.push("hundred-chart");
   }
+  // The fact triangle is for Grades 1-3 (the related-facts lesson is Grade 1 addition and Grade 3 multiplication).
+  if ((isFirstGrade(grade) || isSecondGrade(grade) || isThirdGrade(grade)) && FACT_TOPIC.test(topic)) kinds.push("fact-triangle");
   // Charts are named by their lesson, not by an age: no grade gate (a Grade 1 picture graph and a Grade 7 stem-and-leaf plot alike).
   if (isLegacyChartTopic(topic) || moreChartModesIn(topic).length > 0) kinds.push("chart");
   return kinds;
@@ -156,7 +161,7 @@ export const wantsAnglesFigures = (b: FigureBody): boolean => figureKindsFor(b).
 
 /**
  * The drawing clauses of a request's prompt, each led by a newline, in a fixed order (angles, shape, number-line,
- * counters, chart): empty when it takes none, so a request with no drawing is byte for byte what it was.
+ * counters, hundred-chart, fact-triangle, chart): empty when it takes none, so a request with no drawing is byte for byte what it was.
  */
 export function figureClausesAr(b: FigureBody): string {
   const kinds = figureKindsFor(b);
@@ -166,6 +171,7 @@ export function figureClausesAr(b: FigureBody): string {
     (kinds.includes("number-line") ? `\n${lineFormatAr()}` : "") +
     (kinds.includes("counters") ? `\n${countersFormatAr()}` : "") +
     (kinds.includes("hundred-chart") ? `\n${hundredFormatAr()}` : "") +
+    (kinds.includes("fact-triangle") ? `\n${triangleFormatAr()}` : "") +
     (kinds.includes("chart") ? `\n${chartClauseFor(b?.topic, "ar")}` : "")
   );
 }
@@ -177,6 +183,7 @@ export function figureClausesEn(b: FigureBody): string {
     (kinds.includes("number-line") ? `\n${lineFormatEn()}` : "") +
     (kinds.includes("counters") ? `\n${countersFormatEn()}` : "") +
     (kinds.includes("hundred-chart") ? `\n${hundredFormatEn()}` : "") +
+    (kinds.includes("fact-triangle") ? `\n${triangleFormatEn()}` : "") +
     (kinds.includes("chart") ? `\n${chartClauseFor(b?.topic, "en")}` : "")
   );
 }
@@ -347,6 +354,34 @@ export function hundredFormatAr(): string {
     'ويجب أن يكون مفتاح الإجابة عددًا يحدده الرسم: عدد خانة فارغة، أو عدد الخانات الفارغة أو الملوّنة؛ وإذا لم يكن فيه خانة فارغة (ملوّنة فقط) جاز أن يكون عددًا ملوّنًا أو عددًا يبعد عنه بواحد أو بعشرة. وإذا كان في الرسم خانة فارغة فإن مفتاحًا يساوي أي عدد تكتبه اللوحة يكشف الإجابة ويُحذف الرسم.',
     'أمثلة:',
     ...HUNDRED_EXAMPLES,
+  ].join('\n');
+}
+
+// The related-facts lesson. Each example is one that the gate returns unchanged (factTriangleFigurePrompt.test.ts).
+export const TRIANGLE_EXAMPLES = [
+  '{"kind":"fact-triangle","top":9,"left":4,"right":5,"op":"add","hidden":"top"}',
+  '{"kind":"fact-triangle","top":13,"left":6,"right":7,"op":"add","hidden":"right"}',
+  '{"kind":"fact-triangle","top":24,"left":4,"right":6,"op":"mul","hidden":"left"}',
+  '{"kind":"fact-triangle","top":56,"left":7,"right":8,"op":"mul","hidden":"top"}',
+];
+
+export function triangleFormatEn(): string {
+  return [
+    'A question about related facts (the three numbers of an addition or a multiplication fact family) may carry ONE drawing, as "visual" on that question (never inside its text, never naming a textbook figure). A drawing outside these limits is dropped whole and the text stands alone:',
+    `- {"kind":"fact-triangle","top","left","right","op","hidden"}: a triangle with a number in each corner (top, bottom-left, bottom-right). "op" is "add" (top = left + right) or "mul" (top = left × right). The three numbers are whole numbers 0 to ${L.triangleMax} and must obey the operation; in a "mul" triangle left and right are at least 1. "hidden" is "top", "left" or "right": the ONE corner drawn empty. Write all six keys every time; any other key refuses the drawing.`,
+    'The drawing is shown to the student and prints every corner except the empty one, so the number in the empty corner is printed nowhere: it is the answer. Never write it in the question stem; leave all the numbers out of the stem (they are in the drawing) and say only what to do, such as which number goes in the empty corner. Your answer key must be exactly the number of the empty corner.',
+    'Examples:',
+    ...TRIANGLE_EXAMPLES,
+  ].join('\n');
+}
+
+export function triangleFormatAr(): string {
+  return [
+    'يجوز أن يحمل سؤالٌ عن الحقائق المترابطة (الأعداد الثلاثة في عائلة حقائق للجمع أو للضرب) رسمًا واحدًا في الحقل "visual" لذلك السؤال (لا داخل نصه، ولا يشير إلى شكل في الكتاب). والرسم الذي يتجاوز هذه الحدود يُحذف كاملًا فيبقى النص وحده:',
+    `- {"kind":"fact-triangle","top","left","right","op","hidden"}: مثلث في كل زاوية منه عدد (العليا، والسفلية اليسرى، والسفلية اليمنى). و"op" إما "add" (top = left + right) أو "mul" (top = left × right). الأعداد الثلاثة صحيحة من 0 إلى ${L.triangleMax} وتخضع للعملية؛ وفي مثلث "mul" يكون left و right أكبر من أو يساويان 1. و"hidden" هي "top" أو "left" أو "right": الزاوية الوحيدة التي تُرسم فارغة. اكتب المفاتيح الستة كلها دائمًا؛ وأي مفتاح آخر يُحذف به الرسم.`,
+    'الرسم يُعرض على الطالب ويكتب كل الزوايا إلا الفارغة، فالعدد في الزاوية الفارغة لا يُكتب في أي موضع: هو الإجابة. فلا تكتبه في نص السؤال؛ واترك الأعداد كلها خارج نص السؤال (هي في الرسم) وقل فقط ما المطلوب، كأي عدد يوضع في الزاوية الفارغة. ويجب أن يكون مفتاح الإجابة هو عدد الزاوية الفارغة تمامًا.',
+    'أمثلة:',
+    ...TRIANGLE_EXAMPLES,
   ].join('\n');
 }
 
