@@ -41,7 +41,7 @@ const ALL_ROLES: readonly TourRole[] = ['teacher', 'student', 'parent'];
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
     id: 'question-figures-charts-more',
-    date: '2026-12-08',
+    date: '2026-12-09',
     roles: ['teacher'],
     titleKey: 'whatsNewFiguresChartsMoreTitle',
     bodyKey: 'whatsNewFiguresChartsMoreBody',
@@ -49,7 +49,7 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
   },
   {
     id: 'question-figures-charts',
-    date: '2026-12-08',
+    date: '2026-12-09',
     roles: ['teacher'],
     titleKey: 'whatsNewFiguresChartsTitle',
     bodyKey: 'whatsNewFiguresChartsBody',
@@ -57,7 +57,7 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
   },
   {
     id: 'question-figures-early',
-    date: '2026-12-08',
+    date: '2026-12-09',
     roles: ['teacher'],
     titleKey: 'whatsNewFiguresEarlyTitle',
     bodyKey: 'whatsNewFiguresEarlyBody',
@@ -65,10 +65,26 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
   },
   {
     id: 'question-figures-shapes',
-    date: '2026-12-08',
+    date: '2026-12-09',
     roles: ['teacher'],
     titleKey: 'whatsNewFiguresShapesTitle',
     bodyKey: 'whatsNewFiguresShapesBody',
+    route: '/ai-tools/worksheet',
+  },
+  {
+    id: 'draw-on-paper',
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewDrawOnPaperTitle',
+    bodyKey: 'whatsNewDrawOnPaperBody',
+    route: '/ai-tools/worksheet',
+  },
+  {
+    id: 'question-figures-angles',
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewFiguresAnglesTitle',
+    bodyKey: 'whatsNewFiguresAnglesBody',
     route: '/ai-tools/worksheet',
   },
   {
@@ -127,14 +143,6 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     route: '/ai-tools/whiteboard',
   },
   {
-    id: 'draw-on-paper',
-    date: '2026-12-07',
-    roles: ['teacher'],
-    titleKey: 'whatsNewDrawOnPaperTitle',
-    bodyKey: 'whatsNewDrawOnPaperBody',
-    route: '/ai-tools/worksheet',
-  },
-  {
     id: 'whiteboard-edit-pages',
     date: '2026-12-07',
     roles: ['teacher'],
@@ -149,14 +157,6 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     titleKey: 'whatsNewNumberedHeadsTitle',
     bodyKey: 'whatsNewNumberedHeadsBody',
     route: '/ai-tools/activity',
-  },
-  {
-    id: 'question-figures-angles',
-    date: '2026-12-06',
-    roles: ['teacher'],
-    titleKey: 'whatsNewFiguresAnglesTitle',
-    bodyKey: 'whatsNewFiguresAnglesBody',
-    route: '/ai-tools/worksheet',
   },
   {
     id: 'school-review',
