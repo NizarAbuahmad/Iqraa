@@ -19,6 +19,7 @@ import {
   subjectFilterIds,
 } from '../classCards.ts';
 import { contrast } from '../readableColor.ts';
+import { subjectLabel } from '../classSubjects.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (...p: string[]) => readFileSync(join(root, ...p), 'utf8');
@@ -93,7 +94,23 @@ test('the class name is 52 for a section name and steps down for a long one', ()
     assert.ok(size <= last, `${n} chars: ${size} grew past ${last}`);
     last = size;
   }
-  assert.ok(classNameSize('ا'.repeat(80)) >= 26, 'never below 26');
+  assert.ok(classNameSize('ا'.repeat(80)) >= 26, 'never below 26 by count alone');
+});
+
+test('a narrow card steps the name down until two lines of it fit, and a wide one leaves it alone', () => {
+  const long = 'الصف العاشر – الشعبة الأولى';
+  assert.equal(classNameSize(long), 26, 'no width yet: the count decides');
+  assert.equal(classNameSize(long, 330), 26, 'a phone or a wide desktop cell: unchanged');
+  assert.ok(classNameSize(long, 130) < 26, 'the 900-point desktop cell (about 130 points of text) is smaller');
+  assert.equal(classNameSize('١٠ أ', 130), 52, 'a section name keeps its 52 even in the narrow cell');
+  let last = 99;
+  for (const w of [400, 300, 200, 130, 80, 40, 1]) {
+    const size = classNameSize(long, w);
+    assert.ok(size <= last, `width ${w}: ${size} grew past ${last}`);
+    last = size;
+  }
+  assert.equal(classNameSize(long, 1), 18, 'never below 18');
+  assert.equal(classNameSize(long, 0), 26, 'an unmeasured card is the count\'s answer');
 });
 
 const math = { id: 'a', subjectId: 'mathematics' };
@@ -101,13 +118,22 @@ const chem = { id: 'b', subjectId: 'chemistry' };
 const both = { id: 'c', subjectIds: ['mathematics', 'chemistry'] };
 
 test('a subject chip is offered only when it would change the list', () => {
-  assert.deepEqual(subjectFilterIds([]), []);
-  assert.deepEqual(subjectFilterIds([math]), [], 'one class: nothing to filter');
-  assert.deepEqual(subjectFilterIds([math, { id: 'd', subjectId: 'mathematics' }]), [], 'every class has it: a chip would change nothing');
-  assert.deepEqual(subjectFilterIds([both, { ...both, id: 'e' }]), [], 'a class teacher with the same subjects everywhere gets none');
-  assert.deepEqual(subjectFilterIds([math, chem]), ['mathematics', 'chemistry'], 'first-seen order');
+  assert.deepEqual(subjectFilterIds([], 'ar'), []);
+  assert.deepEqual(subjectFilterIds([math], 'ar'), [], 'one class: nothing to filter');
+  assert.deepEqual(subjectFilterIds([math, { id: 'd', subjectId: 'mathematics' }], 'ar'), [], 'every class has it: a chip would change nothing');
+  assert.deepEqual(subjectFilterIds([both, { ...both, id: 'e' }], 'ar'), [], 'a class teacher with the same subjects everywhere gets none');
+  assert.deepEqual(subjectFilterIds([math, chem], 'ar'), ['mathematics', 'chemistry'], 'first-seen order');
+  assert.deepEqual(subjectFilterIds([math, chem], 'en'), ['mathematics', 'chemistry']);
   const noSubject = { id: 'f', subjectId: '' };
-  assert.deepEqual(subjectFilterIds([noSubject, math]), ['mathematics'], 'a class with no subject still lets the maths chip narrow');
+  assert.deepEqual(subjectFilterIds([noSubject, math], 'ar'), ['mathematics'], 'a class with no subject still lets the maths chip narrow');
+});
+
+test('a subject the catalogue has no name for never becomes a blank chip', () => {
+  const ghost = { id: 'g', subjectId: 'subject-that-was-retired' };
+  assert.equal(subjectLabel('subject-that-was-retired', 'ar'), '', 'the fixture really has no label');
+  assert.deepEqual(subjectFilterIds([ghost, math], 'ar'), ['mathematics'], 'the unnamed subject is dropped');
+  assert.deepEqual(subjectFilterIds([ghost, math, chem], 'en'), ['mathematics', 'chemistry']);
+  assert.deepEqual(subjectFilterIds([ghost, { id: 'h', subjectId: 'subject-that-was-retired' }, math], 'ar'), ['mathematics']);
 });
 
 test('filtering keeps the classes that teach the subject, and null or an unknown subject keeps all', () => {
@@ -132,8 +158,12 @@ test('the join-request chip declines the count and is empty for none', () => {
 test('the screen takes colours from useColors(), not the global palette, and the cards come from the table', () => {
   const src = read('components', 'classes', 'ClassesList.tsx');
   assert.doesNotMatch(src, /from '@\/constants\/colors'/, 'a screen that imports palette ignores the colour scheme');
-  assert.match(src, /useColors\(\)/);
-  assert.match(src, /backgroundColor: colors\.background/, 'the ground follows the scheme');
+  // Inside the list component itself, not merely somewhere in the file (the new-class sheet's ChipRow also takes colours).
+  const body = src.slice(src.indexOf('function ClassesListBody'), src.indexOf('function RowGap'));
+  assert.ok(body.length > 3000, 'found the list component');
+  assert.match(body, /const colors = useColors\(\);/);
+  assert.match(body, /backgroundColor: colors\.background/, 'the ground follows the scheme');
+  assert.match(body, /color: colors\.foreground/, 'the title is read from the theme');
   assert.match(src, /classCardLooks\(classes\)/, 'the card colours come from the whole roster, not the filtered list');
   assert.match(src, /backgroundColor: look\.fill/);
   // The fills are the same in both schemes: the card reads no colour from the theme (it does not call useColors at all).
@@ -151,11 +181,32 @@ test('a card has no shadow and does not clip, and its targets are at least 44', 
   assert.match(src, /addRow: \{\s*minHeight: 64/);
 });
 
+test('the subject chips are one tablist of tabs, and the delete confirmation reads the class as its card does', () => {
+  const src = read('components', 'classes', 'ClassesList.tsx');
+  const chips = src.slice(src.indexOf('accessibilityRole="tablist"'), src.indexOf('styles.filterChip'));
+  assert.ok(chips.length > 0, 'a tablist wraps the chips');
+  assert.match(chips, /accessibilityRole="tab"/);
+  assert.match(chips, /aria-selected=\{active\}/);
+  assert.doesNotMatch(chips, /accessibilityRole="button"/, 'web screen readers ignore aria-selected on a button');
+  const del = src.slice(src.indexOf('const onDelete'), src.indexOf('await archiveClass'));
+  assert.match(del, /const name = displayDigits\(/, 'the confirm shows the same digits as the card');
+});
+
 test('every action the old screen had is still there, and no progress is made up', () => {
   const src = read('components', 'classes', 'ClassesList.tsx');
-  assert.match(src, /accessibilityLabel=\{t\('newClass'\)\}/, 'the add action keeps its label');
-  assert.match(src, /accessibilityLabel=\{t\('deleteClass'\)\}/, 'deleting a class stays reachable from the list');
-  assert.match(src, /pathname: '\/classes\/\[id\]'/);
+  const count = (re: RegExp) => (src.match(re) ?? []).length;
+  // Wired, not just present: each handler is the one the old screen had.
+  assert.match(src, /onOpen=\{\(\) => router\.push\(\{ pathname: '\/classes\/\[id\]', params: \{ id: item\.id \} \}\)\}/, 'a card opens its class');
+  assert.match(src, /onDelete=\{\(\) => \{ void onDelete\(item\); \}\}/, 'the card calls the confirm-then-archive handler');
+  assert.match(src, /<PressableScale\s+onPress=\{onOpen\}/, 'the card press runs onOpen');
+  assert.match(src, /<Pressable\s+onPress=\{onDelete\}/, 'the trash button runs onDelete');
+  assert.match(src, /onAccessibilityAction=\{e => \{ if \(e\.nativeEvent\.actionName === 'delete' && !deleting\) onDelete\(\); \}\}/, 'VoiceOver reaches delete as an action');
+  assert.match(src, /accessibilityActions=\{\[\{ name: 'delete', label: t\('deleteClass'\) \}\]\}/);
+  assert.equal(count(/onPress=\{\(\) => setShowNew\(true\)\}/g), 2, 'the title «+» and the dashed row open the new-class sheet');
+  assert.match(src, /action=\{\{ label: t\('newClass'\), onPress: \(\) => setShowNew\(true\) \}\}/, 'so does the empty state');
+  assert.equal(count(/accessibilityLabel=\{t\('newClass'\)\}/g), 2, 'the add action keeps its label on both');
+  assert.match(src, /onPress=\{onCreate\}/, 'the sheet still creates');
+  assert.match(src, /await archiveClass\(group\.id\)/);
   assert.match(src, /<EvaluationsShortcut \/>/);
   assert.match(src, /<LoadError /);
   assert.match(src, /<EmptyState /);

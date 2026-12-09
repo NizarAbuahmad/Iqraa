@@ -12,7 +12,7 @@
  * measurable: white (the name) and `sub` (the subject line) on `fill`, `chipText`
  * on `chip`.
  */
-import { classSubjectIds, type HasClassSubjects } from './classSubjects.ts';
+import { classSubjectIds, subjectLabel, type HasClassSubjects } from './classSubjects.ts';
 import { countClasses, countStudents } from './i18n.ts';
 
 /** Text on every card fill: the class name, the trash glyph. */
@@ -85,13 +85,20 @@ export function classesCountLine(classes: readonly { studentCount: number }[], l
  * The class name's size: 52 for a section name like «١٠ أ», stepping down so a
  * long name («الصف العاشر – الشعبة الأولى») fits two lines instead of overflowing the card.
  */
-export function classNameSize(name: string): number {
+export function classNameSize(name: string, textWidth?: number): number {
   const n = [...name.trim()].length;
-  if (n <= 7) return 52;
-  if (n <= 12) return 40;
-  if (n <= 20) return 32;
-  return 26;
+  const tier = n <= 7 ? 52 : n <= 12 ? 40 : n <= 20 ? 32 : 26;
+  // Without a width (first paint, tests) the character count decides. With one, the name steps further down
+  // until two lines of it fit: a bold Arabic glyph is about 0.55 of its size wide. The desktop's three-column
+  // cell is ~200 points of text, where 26 clipped «الصف العاشر – الشعبة الأولى» with an ellipsis.
+  if (!textWidth || textWidth <= 0) return tier;
+  for (const size of NAME_SIZES) {
+    if (size <= tier && n * size * 0.55 <= 2 * textWidth) return size;
+  }
+  return NAME_SIZES[NAME_SIZES.length - 1]!;
 }
+
+const NAME_SIZES = [52, 40, 32, 26, 22, 18] as const;
 
 /** Line height 1.15 of the size, rounded up so Arabic marks above the line are not clipped (the hero's rule). */
 export const classNameLine = (size: number): number => Math.ceil(size * 1.15);
@@ -100,12 +107,13 @@ export const classNameLine = (size: number): number => Math.ceil(size * 1.15);
  * The subject chips above the list. A subject is offered only if choosing it would change
  * what is listed: a class teacher whose every section takes the same four subjects, or a
  * teacher with one subject, gets none. First-seen order, so the chips follow the list.
+ * An id the catalogue has no name for (in `lang`) is dropped, so a blank chip never appears.
  */
-export function subjectFilterIds(classes: readonly HasClassSubjects[]): string[] {
+export function subjectFilterIds(classes: readonly HasClassSubjects[], lang: 'ar' | 'en'): string[] {
   const perClass = classes.map(c => classSubjectIds(c));
   const all = [...new Set(perClass.flat())];
   if (perClass.length < 2) return [];
-  return all.filter(id => perClass.some(ids => !ids.includes(id)));
+  return all.filter(id => subjectLabel(id, lang).trim() !== '' && perClass.some(ids => !ids.includes(id)));
 }
 
 /** The classes that teach `subjectId`; everything for `null`, or for a subject no class has any more. */

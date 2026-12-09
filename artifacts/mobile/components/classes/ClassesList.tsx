@@ -277,14 +277,15 @@ function ClassesListBody({ embedded, bottomInset }: { embedded: boolean; bottomI
 
   /** The subject chip the teacher chose; null = all. A subject no class has any more reads as all. */
   const [subjectFilter, setSubjectFilter] = useState<string | null>(null);
-  const filterIds = subjectFilterIds(classes);
+  const filterIds = subjectFilterIds(classes, lang);
   const activeFilter = subjectFilter && filterIds.includes(subjectFilter) ? subjectFilter : null;
   const visibleClasses = filterBySubject(classes, activeFilter);
   /** Counted over the whole roster, so a filter or a new class never recolours another. */
   const looks = classCardLooks(classes);
 
   const onDelete = async (group: ClassGroup) => {
-    const name = lang === 'ar' && group.nameAr ? group.nameAr : group.name;
+    // The same digits as the card, so one class reads one way.
+    const name = displayDigits(lang === 'ar' && group.nameAr ? group.nameAr : group.name, lang);
     const ok = await confirm({
       title: t('deleteClass'),
       message: t('deleteClassConfirm', name),
@@ -371,7 +372,8 @@ function ClassesListBody({ embedded, bottomInset }: { embedded: boolean; bottomI
         </Pressable>
       </View>
       {!loading && filterIds.length > 0 ? (
-        <View style={[styles.filters, { flexDirection: rowDir }]}>
+        // One choice at a time: a tablist, which web screen readers announce as «selected» (they ignore aria-selected on a button).
+        <View accessibilityRole="tablist" style={[styles.filters, { flexDirection: rowDir }]}>
           {[null, ...filterIds].map(id => {
             const active = id === activeFilter;
             const label = id === null ? t('allFilter') : subjectLabel(id, lang);
@@ -379,7 +381,7 @@ function ClassesListBody({ embedded, bottomInset }: { embedded: boolean; bottomI
               <Pressable
                 key={id ?? 'all'}
                 onPress={() => setSubjectFilter(id)}
-                accessibilityRole="button"
+                accessibilityRole="tab"
                 accessibilityLabel={label}
                 aria-selected={active}
                 style={[
@@ -609,7 +611,9 @@ function ClassCard({ group, look, waiting, deleting, onOpen, onDelete, style }: 
   const align = isRTL ? 'right' : 'left';
   // Display only: the name is stored as typed, so «10 أ» reads «١٠ أ» in Arabic.
   const name = displayDigits(lang === 'ar' && group.nameAr ? group.nameAr : group.name, lang);
-  const size = classNameSize(name);
+  // The card's own width (a desktop cell is far narrower than a phone), less its padding and the trash button.
+  const [cardWidth, setCardWidth] = useState(0);
+  const size = classNameSize(name, cardWidth > 0 ? cardWidth - 40 - 44 : undefined);
   // Storing the subject is only worth anything if it shows: two classes of the same
   // grade differ by this line. Classes made before the picker existed have no subject
   // and keep the bare student count.
@@ -623,9 +627,13 @@ function ClassCard({ group, look, waiting, deleting, onOpen, onDelete, style }: 
   return (
     <PressableScale
       onPress={onOpen}
+      onLayout={e => setCardWidth(Math.round(e.nativeEvent.layout.width))}
       // A link, not a button: the card holds the delete button, and web does not allow a button inside a button.
       accessibilityRole="link"
       accessibilityLabel={[name, meta, chip].filter(Boolean).join('. ')}
+      // VoiceOver cannot reach the trash button inside this accessible card, so delete is also a custom action (the rotor's Actions).
+      accessibilityActions={[{ name: 'delete', label: t('deleteClass') }]}
+      onAccessibilityAction={e => { if (e.nativeEvent.actionName === 'delete' && !deleting) onDelete(); }}
       // LanguageContext pins I18nManager to LTR, so a plain 'row' never mirrors (web or native): rows are flipped by hand.
       style={[styles.card, { backgroundColor: look.fill }, style]}
     >
