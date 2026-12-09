@@ -74,7 +74,7 @@ read from or stored into the shared pool.
     `arabic-spelling`, the math-verifier's Python tests) were not run: nothing in this change touches them.
 - **Verified after the fixes** (this worktree, after the fix commit; no database, so DB-backed suites did not run):
   `pnpm run typecheck` clean; api-server `pnpm build` then focused `remedial`, `worksheetRemedialPrompt`,
-  `worksheetRemedialRoute` and `generationKey` tests 72/72, then the full api-server `pnpm test` 3361/3361 (0 skipped);
+  `worksheetRemedialRoute` and `generationKey` tests 72/72, then the full api-server `pnpm test` 3361/3361 with no database, so about 700 DB-backed tests (4079 in the DB run below) were not part of it;
   mobile focused (`remedialFacts`, `generatorRequests`, `lessonPrep`, `remedialOffline`, `whatsNew`, `generatorScreens`)
   206/206, then the full mobile `pnpm test`: 10273 tests, 10263 pass, 0 fail, 10 skipped (the same 10 chemistry search
   tests). The browser checks, the curriculum/db/other-package suites and the DB-backed api-server run below were NOT
