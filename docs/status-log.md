@@ -10,6 +10,16 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Twelfth activity format: inside-outside circles «الدائرتان» (2026-12-09)
+
+**What.** A new type in the Activity tool, `inside-outside`. Half the class stands in an inner circle facing out, half in an outer circle facing in; the inner circle holds card A, the outer card B. A pair asks and answers aloud with nothing written (a wrong answer gets «كيف عرفت؟», never «خطأ»), they swap, then the inner circle moves two places for a **new partner** and everyone repeats the two questions under the rule «قل شيئًا لم يقله شريكك السابق»; three rounds; then each writes alone the answer and the best sentence they heard; the teacher fixes the answers. It differs from think-pair-share (one fixed pair), peer teaching (a taught card and a written check) and the gallery walk (the posters move, not the people) by rotating partners.
+
+**Where.** Offline blueprint and registry (`activityBlueprints.ts`), Grades 1–3 «أقول لك وتقول لي» (`activityFirstGrade.ts`), live clauses `ACTIVITY_FORMAT_RULES_AR/_EN`, `typeLabel` and `SPEAKING_AR/_EN` (api-server), `ACTIVITY_TYPE_IDS` (appended), the `activityType` union, i18n, a «ما الجديد» entry and the tests that pin formats apart.
+
+**Verified.** Typecheck, mobile suite, api-server build and suite (see the PR).
+
+**Not verified.** A live-model run of the new prompt clauses, the printed answer keys against the bank, a browser look.
+
 ## Readiness check: checked on production — 2026-12-09
 
 **What.** A check, not a change: the readiness check («اختبار جاهزية», entry «Readiness check: ask the class
