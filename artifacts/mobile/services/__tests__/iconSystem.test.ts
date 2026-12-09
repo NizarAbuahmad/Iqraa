@@ -258,7 +258,7 @@ test('every allow-listed emoji file still holds one (so the list cannot rot)', (
 // A concept colour is picked to carry white text, which is the opposite surface from the dark card: a raw `#4338CA`
 // glyph is about 2:1 on the dark card. Every screen that draws a tool's glyph lifts it with readableOn(…, colors.card, 3).
 const TOOL_GLYPH_FILES = [
-  'app/(tabs)/ai-tools.tsx',
+  'components/tools/ToolsGrid.tsx',
   'app/(tabs)/index.tsx',
   'components/today/PhoneToday.tsx',
   'components/ui/ComposerToolsMenu.tsx',
