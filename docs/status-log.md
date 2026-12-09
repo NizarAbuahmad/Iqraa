@@ -44,19 +44,49 @@ read from or stored into the shared pool.
   route `/evaluations`.
 
 **Verified.**
-- api-server, focused: `remedial.test.ts` 8/8, `worksheetRemedialPrompt.test.ts` 7/7 and `generationKey.test.ts` 48/48
-  pass (each run alone with `node --experimental-strip-types --test`).
-- mobile, focused (one run): `remedialFacts`, `generatorRequests`, `lessonPrep`, `remedialOffline`, `whatsNew` and `i18n`
-  test files together, 106 tests, 106 pass, 0 fail, including the AR/EN key-parity test for the new strings.
-- Typecheck clean and the full mobile suite 10269 run / 10259 pass / 0 fail / 10 skipped at commit 7359baf (reported by
-  the Task 6 implementer; not re-run for this entry).
+- CI-equivalent suites, run 2026-12-09 on the branch head 1c605f7 in a clean worktree (a throwaway local Postgres, never a
+  production URL):
+  - `pnpm run typecheck` clean (libs, api-server, scripts, mobile); `pnpm --filter @workspace/db run generate` prints
+    "No schema changes" and leaves the tree clean.
+  - api-server, `pnpm build` then `pnpm test` with `TEST_DATABASE_URL` and `REQUIRE_DB_TESTS=true`: 4079 tests, 4079
+    pass, 0 fail, 0 skipped (so the DB-backed suites ran, they did not skip).
+  - mobile `pnpm test`: 10269 tests, 10259 pass, 0 fail, 10 skipped. The 10 are chemistry semantic-search tests
+    (`# SKIP`, the same count the Task 6 run reported), not tests of this change.
+  - `lib/curriculum` `pnpm test`: 964 tests, 964 pass, 0 skipped; `pnpm verify`: 0 errors (2400 content gaps, as
+    before). `@workspace/db` `pnpm test`: 16 of 16, 0 skipped (CI's separate RLS step with `RLS_TEST_DATABASE_URL` was not run).
+  - The other CI packages (`math-practice`, `exam-paper`, `lesson-style`, `student-report`, `figure`, `math-verify`,
+    `arabic-spelling`, the math-verifier's Python tests) were not run: nothing in this change touches them.
+- Per task, before that: `remedial.test.ts` 8/8, `worksheetRemedialPrompt.test.ts` 7/7, `generationKey.test.ts` 48/48;
+  mobile focused 106/106 (`remedialFacts`, `generatorRequests`, `lessonPrep`, `remedialOffline`, `whatsNew`, `i18n`,
+  including AR/EN key parity for the new strings).
+- In a real browser (Playwright Chromium, the built web bundle with `EXPO_PUBLIC_DEMO_MODE=false`, the built API on
+  `AI_LIVE_MODE=false`, a throwaway database, a freshly signed-up teacher), opening
+  `/ai-tools/worksheet?…&lessonId=<a real maths lesson>&remedial=<two items>`:
+  - the banner and «ورقة عادية بدل ذلك» show; the generate request to `/generate/worksheet` carries `remedial` (both
+    items, `stem` and `wrongChoice`, nothing else) and `contextSource: "teacher"`, with the lesson's own `lessonId`;
+  - with the request answered 500, the app falls back to the offline sample, the badge says so and the banner shows the
+    offline note; with the API's own answer (503, AI switched off) the screen shows its «could not generate» error and
+    the banner stays, with no offline note (that path is an error, not a mock paper);
+  - clearing the banner removes it, and the next request has no `remedial` and `contextSource: "curriculum"`;
+  - «Save to my files» with the banner on stores `remedial` in the saved row's `form_state`; opening it from My files and
+    pressing Edit brings the banner back;
+  - `remedial=garbage`, `remedial=[]` and `isHomework=true` show no banner and no error text, and nothing in the console;
+  - phone (390 px) and desktop (1280 px), Arabic RTL and English, light and dark: the banner, its body, the offline
+    note and the clear button are legible and not clipped (screenshots looked at). No `role="note"` console warning.
 
 **Not verified.**
-- The first live remedial paper has never been written by a model: the prompt clause is tested as text only, and the
-  spec's "read real output on a maths and a chemistry result" step has not happened.
+- **The first live remedial paper has never been written by a model.** No API key was available to the session, so no
+  live maths or chemistry remedial worksheet was generated and no question or key was read by hand: the prompt clause is
+  tested as text only. The spec's "read real output on a maths and a chemistry result" step has not happened.
+- The results-screen button «ورقة علاجية على أخطاء الصف» was **not** seen in a browser: it needs a class of 8 or more
+  finished papers with a real answer tally, and none was seeded. It is covered by unit tests
+  (`remedialFacts.test.ts`, `lessonPrep.test.ts`) and typecheck only.
+- The browser check used a `DEMO_MODE=false` web build with the API's AI switched off, so it exercised the request, the
+  fallback and the banner, not a live answer. A build with `DEMO_MODE=true` was seen once, by accident (the first
+  build picked up a stale Metro cache), and showed the offline note too; that run sent no request, as expected.
 - The Arabic copy (the button, the banner, the offline note, the «ما الجديد» entry) has not been read by a native speaker.
-- No browser and no real phone check yet.
-- The results-screen button needs a class of 8 or more finished papers, so it cannot be seen on a small test class.
+- No real phone (Android or iOS) check: Chromium at phone width only.
+- The full set of CI jobs was not run in GitHub Actions; the packages listed above as not run were not run locally.
 
 **Known limits.**
 - The offline path ignores the facts and says so; a remedial worksheet only aims at the mistakes with live AI on.

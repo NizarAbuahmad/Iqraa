@@ -1,6 +1,6 @@
 # Quiz → class results → remedial worksheet — design
 
-2026-12-08. **Status: design agreed with the owner in conversation. Link 1 (send a quiz to a class) is built in the PR that carries this spec; Link 2 (the remedial worksheet) is built in PR 2 (branch `claude/remedial-worksheet-1`), where four points below differ from the first draft and say so.**
+2026-12-08. **Status: design agreed with the owner in conversation. Link 1 (send a quiz to a class) is built in the PR that carries this spec; Link 2 (the remedial worksheet) is built in PR 2 (branch `claude/remedial-worksheet-1`), where five points below differ from the first draft and say so.**
 
 ## Why
 
@@ -186,7 +186,7 @@ PR 2
 - *As built* (there is no `buildRemedialWorksheetRequest`), three functions are tested, in
   `remedialFacts.test.ts`, `lessonPrep.test.ts` and `generatorRequests.test.ts`:
   - `remedialFactsFor`: a missed question is under half right with at least 3 sat, worst first; caps at 4 and cuts
-    to 300 characters; a class too small for a pattern (under 8 papers), no tally, or another objective gives `[]`;
+    to 300 characters; a class too small for a pattern (`classBigEnough` false: fewer than `MIN_CLASS_PAPERS`, 8, finished papers), no tally, or another objective gives `[]`;
     an item carries only `stem` and `wrongChoice` (no id, name or count).
   - `remedialWorksheetParams`: the params carry the objective's own `lessonId` and its picker indices, not a title
     lookup, plus the facts as one `remedial` param; it is `null` for no facts or an unknown objective.
