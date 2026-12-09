@@ -10,6 +10,33 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Bolder direction, slice B: Classes as colour-blocked cards — 2026-12-09
+
+Spec: `docs/superpowers/specs/2026-12-09-bold-direction-design.md`, item 5. Branched from slice A. Presentation only: the data hooks, routes, roster and join-request behaviour, the consent gate, the empty, loading and error states and the `classes` tour target (the tab bar's `tab-my-classes` / the sidebar's `nav-my-classes`) are untouched.
+
+**What changed.**
+- `components/classes/ClassesList.tsx` (the Classes tab, `/classes` and the desktop embedding all render it): the teal header band is gone. The page ground follows the scheme (`colors.background`). The oversized title «شُعَبي» (44; line height 55, not the spec's 1.1, because `typeFloor.test.ts` wants 1.25 on a literal size and the marks over the letters need the room), the count line from the real roster («٣ شُعَب · ٩٦ طالبًا», Arabic-Indic digits at display time only), a 48 px «+» in the title row. Each class is a card of radius 28, no shadow, no `overflow: hidden`, white text and the same fill in light and dark: a section name at 52 (steps down to 40/32/26 for a long name so it fits two lines), the «subject · students» line, and the trash button (44 target) kept on the card. A dashed «شعبة جديدة» row ends the list and replaces the floating «+ شعبة جديدة» button, which would have sat over the floating tab bar; the «+» in the title row and the empty state's button remain. The screen no longer imports `palette` (it did for the band and the new-class sheet); everything reads `useColors()`.
+- `services/classCards.ts` (pure): `CLASS_CARDS` (the spec's three fills #12302D, #1D2A52, #3A1F4A with their progress fills), `classCardLooks`, the count line, `classNameSize`, `subjectFilterIds` / `filterBySubject`, `joinRequestsChip`, `arabicIndic`.
+- Card colour: by the class's place in CREATION order around the three fills (then id), counted over the whole roster, so a subject filter or a newly added class never recolours another. A hash of the id was built first and thrown away: a hash of three uuids into three fills put all three seeded classes on teal. The cost of the order: archiving an older class moves the colour of those created after it.
+- Subject chips («الكل» / each subject): built, because every class carries `subjectIds`. A subject is offered only when choosing it would change the list, so a class teacher whose every section takes the same subjects, or a teacher with one subject, sees none.
+- Status chip: only «N طلبات انضمام» (join requests), from `GET /classes/link-requests`, the query the bell already runs (same key; gated like the bell on `useStudentAccountsEnabled` and a teacher role). A failed read counts nothing.
+- The card is `accessibilityRole="link"`: it holds the delete button, and web warns about a button inside a button.
+
+**Left out, on purpose (no data on this screen, and nothing is made up).**
+- The progress bar and its number («تقدّم المنهج ٦٨٪»): the roster holds no per-class curriculum progress. `CLASS_CARDS` carries the spec's `track` / `progress` colours, measured, reserved for when a real figure exists.
+- The amber «اليوم ١٠:٣٠» pill: the timetable is not loaded on this screen (`loadTimetable` / `getSchedule` are fetched by Create). Adding the fetch is a small follow-up if wanted.
+- The chips «اختبار الأحد», «N واجبات للتصحيح» and «لا مهام معلّقة»: no per-class exam or marking count is available to the list.
+
+**Tests.** New `classCards.test.ts` (white, the subject line and chip text each at 4.5:1 on their fills, the colour cycle and its stability, the digits, the count line, name sizes, the subject filters, the chip wording, and source checks: no `palette`, ground from `useColors()`, the card reads no theme colour, no shadow or clip, 44 targets, every old action still present, no progress). Edited `classesTab.test.ts`: it matched the old `embedded ? 12 : insets.top + 12` band padding and `<BackButton` inline; it now matches the new fixed back-arrow row (same rule: an embedded list does not pay the status bar again). `designScale` and `typeFloor` pass after moving the dashed row's text to `TYPE.bodyLg`.
+
+**«ما الجديد»:** none. Slice A's `bold-look` entry covers the new look; this is the same change continuing.
+
+**Verified.** `pnpm run typecheck` clean; the guard tests (cornerTheme, designScale, typeFloor, tourTargets, statusBar, iconSystem, floatingTabBar, tabVisibility, tabRoute, tour, usageAreas, classesTab) pass. Looked at in `pnpm run dev:mobile:web` against a local API with three seeded classes (32, 30 and 34 students; maths, maths, chemistry), at 390x844 and 1280x800, light and dark, Arabic, plus one 390 English view: title, count, chips, cards, dashed row and the bottom room above the floating bar render as designed; tapping «الكيمياء» left the one chemistry class with its colour. The join-request chips were seen on real seeded rows, but the local API runs with `STUDENT_ACCOUNTS` off, so the browser run stubbed only the `/healthz/features` answer.
+
+**Not verified.** iOS and Android; the empty state and the error banner in the new layout (code paths unchanged, not looked at); a long class name wrapping to two lines (only the size steps are tested); a class with no subject; deleting from the new card; creating a class through the sheet; the first-run tour ring on the Classes tab.
+
+**Limits.** In English a mixed-script name such as «10 أ» lays out by the bidi algorithm, as stored. On desktop three cards share a row, and a last row of one or two cards stretches. The title row's «+» sits at the far edge on a wide window.
+
 ## Bolder direction, slice A: colour-blocked tools, a teal hero, a floating tab bar — 2026-12-09
 
 Spec: `docs/superpowers/specs/2026-12-09-bold-direction-design.md` (approved from the three-screen preview). Slice A is the foundation and Create; Classes (B) and the Library (C) follow.
