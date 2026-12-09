@@ -51,7 +51,7 @@ test('a bento tool the catalog lacks is skipped, not invented', () => {
 
 test('ToolsGrid lays the tiles out from the config and keeps launching through toolLaunchParams, the tour target and the badges', () => {
   const grid = read('components', 'tools', 'ToolsGrid.tsx');
-  assert.match(grid, /splitBento\(TAB_TOOLS, \[HOMEWORK_TOOL\]\)/);
+  assert.match(grid, /splitBento\(TAB_TOOLS, includeHomework \? \[HOMEWORK_TOOL\] : \[\]\)/);
   assert.match(grid, /toolLaunchParams\(/);
   assert.match(grid, /toolBadgeKey\(tool, newTools\)/);
   assert.match(grid, /<ToolTile\b/);
@@ -71,4 +71,17 @@ test('ToolTile is a PressableScale in a solid fill with white text and a translu
   assert.match(tile, /accessibilityLabel=/);
   assert.doesNotMatch(tile, /useColors\(|colors\./, 'the fill and text are the same in light and dark, so nothing reads the palette');
   assert.doesNotMatch(tile, /LinearGradient/, 'every fill is solid (the spec has no gradients)');
+});
+
+test('the homework tile is on Create only: both Create layouts pass includeHomework, the Tools route does not', () => {
+  assert.match(read('components', 'tools', 'ToolsGrid.tsx'), /includeHomework = false/, 'off unless a caller asks');
+  for (const file of [['components', 'today', 'PhoneToday.tsx'], ['app', '(tabs)', 'index.tsx']]) {
+    assert.match(read(...file), /<ToolsGrid\b[^>]*source="create"[^>]*\bincludeHomework\b/, file.join('/'));
+  }
+  assert.doesNotMatch(read('app', '(tabs)', 'ai-tools.tsx'), /includeHomework/, '/ai-tools must not show the homework tile');
+  assert.match(read('services', 'homeAiTools.ts'), /id: 'homework'[^}]*enabled: false/, 'homeAiTools keeps homework disabled');
+});
+
+test('on desktop the capped bento sits at the reading edge, not packed left in the LTR-pinned document', () => {
+  assert.match(read('components', 'tools', 'ToolsGrid.tsx'), /alignSelf: isRTL \? 'flex-end' : 'flex-start'/);
 });

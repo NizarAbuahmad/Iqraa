@@ -1,8 +1,7 @@
 # Bolder direction — design spec (2026-12-09)
 
 Approved by the owner on 2026-12-09 ("use the whole direction") after the throwaway
-preview at https://claude.ai/artifact/CKVAnSHH7yrNUsjQY4w8Bf (three phone screens:
-Create, Classes, Library). This replaces the quiet hairline-card language of the
+throwaway preview canvas (not kept; three phone screens: Create, Classes, Library). This replaces the quiet hairline-card language of the
 2026-12 design handoff for the three section screens and the tab bar. Same four
 tabs, same content, same routes.
 
@@ -15,7 +14,7 @@ tabs, same content, same routes.
 2. **A full-bleed hero for today's lesson** on Create: deep teal `#0B4A45`, bottom
    corners 36, an oversized lesson title (46/1.15, 700), a faded oversized period
    numeral behind it, the amber «الآن» pill (amber means *now*, nothing else), a
-   white pill primary button «ابدأ الحصة» and an outlined secondary «افتح الدرس».
+   white pill primary button «ابدأ الحصة» and an outlined secondary «تغيير الدرس» (as built: it opens the lesson picker; the preview's «افتح الدرس» label was not used).
 3. **Oversized Arabic screen titles**: Create's «أنشئ» section heading 32, «شُعَبي»
    and «المكتبة» screen titles 44/1.1, 700.
 4. **A floating dark tab bar**: 68 high, radius 34, inset 16 from the sides and 18
@@ -53,7 +52,7 @@ near-twins. The green and magenta space is now full: a further colour change col
 Class card fills (both schemes): `#12302D` teal, `#1D2A52` indigo, `#3A1F4A` plum;
 their progress fills `#5FD3C2`, `#8FB0FF`, `#D9A6F5`.
 
-Type stays IBM Plex Sans Arabic (loaded since #1640). Radii: tiles 28, hero 36 (bottom),
+Type stays what the app loads today: IBM Plex Sans Arabic (400/500/600/700, `app/_layout.tsx`, since the 2026-12-08 design-handoff entry in `docs/status-log.md`). It is registered under the four legacy keys `Almarai_400Regular` and `ReadexPro_500Medium`/`600SemiBold`/`700Bold`, so code that says `ReadexPro_*` still draws Plex. Radii: tiles 28, hero 36 (bottom),
 buttons and chips pill. Arabic-Indic digits are display-time only.
 
 ## Rulings (the preview left these open)

@@ -82,7 +82,7 @@ export function PhoneToday() {
         keyboardShouldPersistTaps="handled"
       >
         <View ref={contentTopRef} collapsable={false} style={{ height: 0 }} />
-        <TodayHero today={today} topInset={insets.top} showBell />
+        <TodayHero today={today} topInset={insets.top} showBell reveal={revealInScroll} />
 
         <View style={s.content}>
           {/* One next thing to set up, as on the desktop: closable for good, and
@@ -149,7 +149,7 @@ export function PhoneToday() {
             <View style={s.group}>
               <Text accessibilityRole="header" style={[s.createTitle, { color: colors.foreground, textAlign: align }]}>{t('tabCreate')}</Text>
               <TourTarget id="create-tools" reveal={revealInScroll}>
-                <ToolsGrid source="create" lessonParams={toolParams} compact />
+                <ToolsGrid source="create" lessonParams={toolParams} compact includeHomework />
               </TourTarget>
             </View>
           </Entrance>

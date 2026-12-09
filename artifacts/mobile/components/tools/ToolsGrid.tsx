@@ -9,7 +9,7 @@
  *
  * `source` is what `tool_opened` reports, so the two doors stay separable in
  * analytics. `lessonParams` is the lesson the caller shows (Create passes
- * Today's, so a card opens on the lesson its band names, not on a saved pick that
+ * Today's, so a card opens on the lesson the hero names, not on a saved pick that
  * can disagree); without it the saved pick prefills, as the Tools tab always did.
  * `compact` drops the description line and shrinks the icon box of the list's
  * cards — Create uses it on a phone, where the screen is already long.
@@ -46,6 +46,11 @@ export type ToolsGridProps = {
   forClass?: ClassToolParams | null;
   lessonParams?: Record<string, string> | null;
   compact?: boolean;
+  /**
+   * Draw the homework tile in the bento. Create passes true; the Tools route (`/ai-tools`) does not,
+   * because homework is parked in the catalog (`hidden`) and has no card there.
+   */
+  includeHomework?: boolean;
 };
 
 async function launch(
@@ -122,12 +127,12 @@ function ToolCard({
   );
 }
 
-export function ToolsGrid({ source, forClass = null, lessonParams = null, compact = false }: ToolsGridProps) {
+export function ToolsGrid({ source, forClass = null, lessonParams = null, compact = false, includeHomework = false }: ToolsGridProps) {
   const { t, isRTL, lang } = useLanguage();
   const viewportW = useViewportWidth();
   const isDesktop = Platform.OS === 'web' && viewportW >= DESKTOP_BREAKPOINT;
   const newTools = useNewTools();
-  const { bento, rest } = useMemo(() => splitBento(TAB_TOOLS, [HOMEWORK_TOOL]), []);
+  const { bento, rest } = useMemo(() => splitBento(TAB_TOOLS, includeHomework ? [HOMEWORK_TOOL] : []), [includeHomework]);
 
   const rowDir = isRTL ? 'row-reverse' as const : 'row' as const;
   const tile = (id: string, style?: object) => {
@@ -146,6 +151,7 @@ export function ToolsGrid({ source, forClass = null, lessonParams = null, compac
         sub={t((tool.tabDescKey ?? tool.descKey) as any)}
         badge={badge ? t(badge as any) : undefined}
         external={!!tool.externalAction}
+        externalHint={tool.externalAction ? t('helpVideoOpensInBrowser') : undefined}
         onPress={() => { void launch(tool, lang as 'ar' | 'en', source, forClass, lessonParams); }}
         style={style}
       />
@@ -155,7 +161,7 @@ export function ToolsGrid({ source, forClass = null, lessonParams = null, compac
   return (
     <View style={styles.wrap}>
       {/* The bento: quiz tall beside worksheet over lesson plan, slides across, activity beside homework. */}
-      <View style={[styles.bento, isDesktop && styles.bentoDesktop]}>
+      <View style={[styles.bento, isDesktop && styles.bentoDesktop, isDesktop && { alignSelf: isRTL ? 'flex-end' : 'flex-start' }]}>
         <View style={[styles.bentoRow, { flexDirection: rowDir }]}>
           {tile('quiz', styles.fillHalf)}
           <View style={styles.bentoColumn}>
@@ -165,7 +171,8 @@ export function ToolsGrid({ source, forClass = null, lessonParams = null, compac
         </View>
         {tile('slides', styles.cell)}
         <View style={[styles.bentoRow, { flexDirection: rowDir }]}>
-          {tile('activity', styles.cellHalf)}
+          {/* Without the homework tile (the Tools route), activity takes the whole row. */}
+          {tile('activity', includeHomework ? styles.cellHalf : styles.cellFull)}
           {tile('homework', styles.cellHalf)}
         </View>
       </View>
@@ -194,12 +201,14 @@ const styles = StyleSheet.create({
   wrap: { gap: SPACE.lg },
   bento: { gap: BENTO_GAP },
   // A bento stretched across a wide desktop column would be a wall of colour.
-  bentoDesktop: { maxWidth: 720 },
+  // `width` so the block is as wide as its cap, not as narrow as its content once `alignSelf` pulls it to one edge.
+  bentoDesktop: { width: '100%', maxWidth: 720 },
   bentoRow: { gap: BENTO_GAP },
   bentoColumn: { flex: 1, gap: BENTO_GAP },
   fillHalf: { flex: 1, height: BENTO_TALL },
   cell: { height: BENTO_ROW },
   cellHalf: { flex: 1, height: BENTO_ROW },
+  cellFull: { flex: 1, height: BENTO_ROW },
   list: { gap: 10, paddingBottom: 8 },
   listGrid: { flexWrap: 'wrap', gap: 14 },
   listGridPhone: { flexWrap: 'wrap', gap: SPACE.md },
