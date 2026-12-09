@@ -26,6 +26,8 @@ export const TYPE = {
   headline: 24,
   display: 28,
   hero: 32,
+  /** The oversized screen title of the bold-direction tab screens (Classes, Library): 44, line height 55. */
+  screenTitle: 44,
 } as const;
 
 /** Padding, margin and gap — a 4-point grid. */

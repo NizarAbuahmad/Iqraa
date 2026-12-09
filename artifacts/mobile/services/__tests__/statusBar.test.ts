@@ -54,7 +54,8 @@ test('every dark top under the status bar asks for light icons', () => {
     ['components', 'corners', 'CornerFrame.tsx'],
     ['components', 'publicGames', 'GameShell.tsx'],
     ['components', 'today', 'PhoneToday.tsx'],
-    ['app', 'curriculum', 'resources.tsx'],
+    // The library (`app/curriculum/resources.tsx`) was here: since bold slice C (2026-12-09) its top is
+    // the page's own ground, so light icons would vanish on it (`libraryTiles.test.ts` pins that it does not call the hook).
     ['app', 'school-settings.tsx'],
     ['components', 'school', 'ManagerPage.tsx'],
   ]) {

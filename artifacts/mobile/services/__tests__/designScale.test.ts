@@ -14,7 +14,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { RADIUS, SPACE, TYPE } from '../../constants/theme.ts';
 
-const CEILING = { fontSize: 99, borderRadius: 336, spacing: 1369, shadowColor: 8 };
+// fontSize 99 -> 95 with TYPE.screenTitle (44): the Classes and Library titles use it, and the other literal 44s now sit on the scale.
+const CEILING = { fontSize: 95, borderRadius: 336, spacing: 1369, shadowColor: 8 };
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 

@@ -160,18 +160,21 @@ test('corner code never imports the global palette', () => {
   }
 });
 
-test('the library tiles take each corner its own colour and pattern', () => {
+test('the library tiles take each corner its own colour and drawing', () => {
+  // Bold direction slice C (2026-12-09): the tile is a solid colour block, not a strip with a motif, and the
+  // header is the page's ground, not a Band. The corner's colour is its band colour (`libraryTiles.test.ts`
+  // measures it and pins that it is the same in both schemes); here, that the screen still routes through the table.
   const src = readFileSync(join(root, 'app', 'curriculum', 'resources.tsx'), 'utf8');
   assert.match(src, /from '@\/constants\/corners'/, 'resources.tsx does not import the corner table');
   assert.match(src, /<LibraryTile\b/, 'the front-row tiles are not LibraryTile');
-  assert.match(src, /cornerLook\(id\)/, 'cornerTile does not read the corner look');
-  assert.match(src, /CORNERS\[id\]\.motif\b/, 'cornerTile does not take the corner motif');
+  assert.match(src, /CORNERS\[id\]\.drawing\b/, 'cornerTile does not take the corner drawing');
   for (const id of ['english', 'lab', 'math', 'quran', 'skills'] as const) {
     assert.match(src, new RegExp(`cornerTile\\('${id}'\\)`), `${id} tile does not wear its corner`);
   }
-  // The flat teal icon tint is gone: the curriculum and «my exams» tiles wear the brand look (BRAND_TILE).
+  const tiles = readFileSync(join(root, 'services', 'libraryTiles.ts'), 'utf8');
+  assert.match(tiles, /CORNERS\[key as LibraryCorner\]\.light\.hero/, 'a corner tile does not read its corner colour');
+  // The flat teal icon tint stays gone.
   assert.equal((src.match(/ACCENT \+ '1F'/g) ?? []).length, 0, 'a tile still uses the old flat teal icon tint');
-  assert.match(src, /<Band\b/, 'the library header is not a Band');
 });
 
 test('the related-resources «Create all» label is primaryForeground, not white', () => {

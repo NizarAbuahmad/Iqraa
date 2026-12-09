@@ -680,8 +680,8 @@ const styles = StyleSheet.create({
   navRow: { paddingHorizontal: 20, paddingBottom: 4, alignItems: 'center' },
   titleBlock: { paddingTop: 8, paddingBottom: 16, paddingHorizontal: 4, gap: 16 },
   titleRow: { alignItems: 'center', gap: 12 },
-  // The spec says 44/1.1; typeFloor.test.ts wants a literal size to keep 1.25, and the marks over «شُعَبي» need the room.
-  title: { fontSize: 44, lineHeight: 55, fontFamily: 'ReadexPro_700Bold' },
+  // 44 (TYPE.screenTitle) as the spec says; the spec's 1.1 line height is not used: typeFloor.test.ts wants 1.25 and the marks over «شُعَبي» need the room.
+  title: { fontSize: TYPE.screenTitle, lineHeight: 55, fontFamily: 'ReadexPro_700Bold' },
   count: { fontSize: TYPE.body, marginTop: 6, fontFamily: 'Almarai_400Regular' },
   addBtn: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   filters: { gap: 8, flexWrap: 'wrap' },
