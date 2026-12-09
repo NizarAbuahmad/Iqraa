@@ -10,6 +10,66 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## A class's quiz mistakes become a remedial worksheet — 2026-12-09
+
+When a teacher opens the results of a quiz that was sent to a class, the button under the weakest objective now reads
+«ورقة علاجية على أخطاء الصف» and opens the worksheet screen carrying the questions most of the class got wrong (and, where
+a pattern is real, the wrong choice most picked), so the live model writes new questions that practise those ideas. Link 2
+of two in `docs/superpowers/specs/2026-12-08-quiz-to-remedial-loop-design.md`. No migration and no schema change; it
+touches the API (`iqraa-api`) and the app/web bundle. The class's facts are private: a request carrying them is never
+read from or stored into the shared pool.
+
+**What changed.**
+- API `lib/remedial.ts`: `parseRemedial` rebuilds the facts field by field (max 4 items, 300 characters, control
+  characters and « » neutralised) and the two prompt clauses (`remedialClauseAr/En`) that print them as quoted data.
+  `worksheetPromptAr/En` (`lib/prompts.ts`) print the clause only when facts survive parsing and never for homework.
+- API privacy, three locks: the client sends `contextSource: 'teacher'` only with facts; `POST /generate/worksheet`
+  (`routes/generate.ts`) re-parses `remedial` and forces `contextSource: "teacher"` when any survive (else drops the
+  field); `lib/generationKey.ts` treats any request whose parsed `remedial` is non-empty as unshareable, even with an
+  empty `additionalContext`, and keys it on a `remedialHash`. There is no prompt-version bump: a request without
+  `remedial` produces the same prompt as before (pinned byte for byte by `fixtures/worksheetPromptBaseline.json`).
+- App `services/remedialFacts.ts`: `remedialFactsFor` returns facts only when the tally has `classBigEnough` (8 or more
+  finished papers); a missed question has `sat` of 3 or more and `correct / sat` below 0.5, worst first, at most 4,
+  stems cut to 300 characters, the wrong choice only when the tally calls it a `candidate`. `encodeRemedialParam` /
+  `parseRemedialParam` carry them as a route param.
+- App request and screens: `AIRequest.remedial`; `buildWorksheetRequest` carries it and sets `contextSource: 'teacher'`
+  only then; `lessonPrep.ts` `remedialWorksheetParams` (the lesson by id, with picker indices); `app/ai-tools/worksheet.tsx`
+  reads the `remedial` param at mount, shows `components/generator/RemedialBanner.tsx` (not for homework), sends it and
+  saves it in the form state; clearing the banner is screen state only. In `app/evaluations/[id]/results.tsx` the
+  `ClassGaps` button becomes «ورقة علاجية على أخطاء الصف» when the weakest objective has facts, otherwise it is today's
+  button. Strings in both languages in `services/i18n.ts`.
+- The offline generator ignores `remedial` on purpose (`services/__tests__/remedialOffline.test.ts` names it), and the
+  banner says so when the last generation on the screen was the mock.
+- «ما الجديد» entry `remedial-worksheet`, dated 2026-12-09 (re-date it if the merge is another day), roles `teacher`,
+  route `/evaluations`.
+
+**Verified.**
+- api-server, focused: `remedial.test.ts` 8/8, `worksheetRemedialPrompt.test.ts` 7/7 and `generationKey.test.ts` 48/48
+  pass (each run alone with `node --experimental-strip-types --test`).
+- mobile, focused (one run): `remedialFacts`, `generatorRequests`, `lessonPrep`, `remedialOffline`, `whatsNew` and `i18n`
+  test files together, 106 tests, 106 pass, 0 fail, including the AR/EN key-parity test for the new strings.
+- Typecheck clean and the full mobile suite 10269 run / 10259 pass / 0 fail / 10 skipped at commit 7359baf (reported by
+  the Task 6 implementer; not re-run for this entry).
+
+**Not verified.**
+- The first live remedial paper has never been written by a model: the prompt clause is tested as text only, and the
+  spec's "read real output on a maths and a chemistry result" step has not happened.
+- The Arabic copy (the button, the banner, the offline note, the «ما الجديد» entry) has not been read by a native speaker.
+- No browser and no real phone check yet.
+- The results-screen button needs a class of 8 or more finished papers, so it cannot be seen on a small test class.
+
+**Known limits.**
+- The offline path ignores the facts and says so; a remedial worksheet only aims at the mistakes with live AI on.
+- A class under 8 finished papers, or a quiz with no multiple-choice or true/false questions, gets today's button.
+- Only the weakest objective is targeted.
+- The tally covers only single-answer multiple choice and true/false; written answers count toward the objective gap but
+  not toward a specific stem.
+- A model may paraphrase a missed stem too closely; the clause forbids copying, and nothing checks it.
+- The `remedial` route param is read at mount only: arriving on the screen again with a different one needs a fresh open.
+- There is no route-level automated test of the `/generate/worksheet` lock (`generateContent` cannot be stubbed there);
+  the key-level lock is tested in `generationKey.test.ts`.
+- The maths verifier is unchanged: a remedial maths worksheet is verified like any other worksheet.
+
 ## A generated quiz can be sent to a class as an exam — 2026-12-08
 
 A teacher who generates a quiz on one lesson can now tap «أرسل للصف كاختبار رقمي» and hand it to a class as a digital

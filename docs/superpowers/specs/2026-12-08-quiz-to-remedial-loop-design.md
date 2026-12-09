@@ -1,6 +1,6 @@
 # Quiz → class results → remedial worksheet — design
 
-2026-12-08. **Status: design agreed with the owner in conversation. Link 1 (send a quiz to a class) is built in the PR that carries this spec; Link 2 (the remedial worksheet) is not.**
+2026-12-08. **Status: design agreed with the owner in conversation. Link 1 (send a quiz to a class) is built in the PR that carries this spec; Link 2 (the remedial worksheet) is built in PR 2 (branch `claude/remedial-worksheet-1`), where four points below differ from the first draft and say so.**
 
 ## Why
 
@@ -115,23 +115,32 @@ any teacher-created evaluation. Never copy a badge across (CLAUDE.md: `verified`
 This is all computed by code from the tally. No student id, name or count of any named person is in it; the
 module never sees one (`distractors.ts`). Stems and option text are cut to 300 characters. If no question
 qualifies, the button stays what it is today (an objective-level worksheet) and nothing new is sent.
+**As built:** the facts also need `classBigEnough` (at least 8 finished papers): `remedialFactsFor`
+(`services/remedialFacts.ts`) returns nothing for a smaller class, so a small class gets today's button.
 
-**Request.** `buildRemedialWorksheetRequest(objectiveId, items, lang)` in `services/lessonPrep.ts`, next to
-`buildGapWarmupRequest`, which it mirrors: grounding by the objective's lesson **id and scope** (never the
-title), the lesson's own subject and grade, `lessonPickerParams` for the hand-off. A new optional request field,
-`remedial: { stem; wrongChoice? }[]` (max 4), carries the facts.
+**Request.** *As built, there is no `buildRemedialWorksheetRequest`.* The hand-off is `remedialWorksheetParams` in
+`services/lessonPrep.ts`: it takes the objective's lesson by **id** (never the title), gives the lesson's own
+subject and grade as picker indices, and adds a `remedial` route param (`encodeRemedialParam`). The worksheet
+screen reads that param once at mount and `buildWorksheetRequest` (`services/generatorRequests.ts`) carries it. A new
+optional request field, `remedial: { stem; wrongChoice? }[]` (max 4), carries the facts.
 
 **Privacy and the pool.** A request carrying `remedial` is derived from one class's results, so it must never be
-pooled or served to another teacher. The API forces `contextSource: 'teacher'` whenever `remedial` is present
-(the pattern at `routes/generate.ts:1030`), and the client sends it as `'teacher'` too. A request with `remedial`
-is therefore never answered from, or stored into, `ai_artifacts`. A test pins this.
+pooled or served to another teacher. *As built, three locks, not one:* (1) the client sends `contextSource:
+'teacher'` only when facts are present; (2) `POST /generate/worksheet` re-parses `remedial` with `parseRemedial`
+(`lib/remedial.ts`, which rebuilds each field and drops the rest) and forces `contextSource: "teacher"` whenever
+any survive; (3) `lib/generationKey.ts` treats any request whose parsed `remedial` is non-empty as unshareable
+even with an empty `additionalContext`, and keys it on a `remedialHash`. A request with `remedial` is therefore
+never answered from, or stored into, `ai_artifacts`. `generationKey.test.ts` pins the key-level lock; the route's
+own lock has no route-level test (`generateContent` cannot be stubbed there).
 
 **Prompts, in two places** (CLAUDE.md: a structure lives on the offline path and the live one).
 - Live: `worksheetPromptAr/En` (`artifacts/api-server/src/lib/prompts.ts`) gain a clause, printed only when
   `b.remedial` is non-empty. It says: write **new** questions, not copies, that practise the idea each stem tests;
   where a wrong choice is given, include at least one question whose wrong answer is that mistake; do not mention
   the class, the students or "your last quiz". A request without `remedial` is byte-for-byte what it is today,
-  pinned like `llmGeneratorPromptPin.test.ts`.
+  pinned like `llmGeneratorPromptPin.test.ts`. *As built:* the clause is printed for a worksheet only, never for
+  homework, and `fixtures/worksheetPromptBaseline.json` pins the no-`remedial` prompt byte for byte, so the
+  prompt version is not bumped.
 - Offline (`generateWorksheet`, `services/ai/generators.ts`): with live AI off there is nothing that can aim at a
   misconception, so it ignores `remedial` and returns the ordinary worksheet for the objective. The screen says
   so (the existing provenance badge, `aiProvenance.ts`, plus a one-line note) rather than imply it is targeted.
@@ -142,6 +151,10 @@ is therefore never answered from, or stored into, `ai_artifacts`. A test pins th
 today, and, when facts exist, a `remedial` param. The worksheet screen shows a short banner «ورقة علاجية: تركّز على
 أخطاء الصف» and stores the request with the saved material so a reopened sheet still says what it was for.
 The teacher can clear the banner to get the plain worksheet.
+*As built: one button, not two.* `ClassGaps` keeps a single button: when the weakest objective has facts it reads
+«ورقة علاجية على أخطاء الصف» and carries the `remedial` param; otherwise it is today's «ورقة عمل» button. The
+banner is `components/generator/RemedialBanner.tsx`, not shown for homework; clearing it is screen state only. It
+also carries a one-line note when the last generation on the screen was the offline mock.
 
 ## Delivery
 
