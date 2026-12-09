@@ -19,6 +19,7 @@ import { createHash } from "node:crypto";
 import { parseCoverage } from "./coverage.ts";
 import { isFirstGrade, isSecondGrade, isThirdGrade } from "./firstGrade.ts";
 import { EARLY_DIFFICULTY_KINDS, EARLY_DIFFICULTY_VERSION, earlyGradeOf } from "./earlyGrade.ts";
+import { parseRemedial } from "./remedial.ts";
 
 /**
  * The kinds whose prompt carries the Grade 1 clause (`firstGrade.ts`), and the
@@ -258,7 +259,11 @@ export function generationKeys(
   promptVersion: string = promptVersionFor(kind),
 ): GenerationKeys {
   const context = typeof body.additionalContext === "string" ? body.additionalContext.trim() : "";
-  const hasContext = context.length > 0 && contextSourceOf(body) === "teacher";
+  // A remedial request is derived from one class's results: private whatever
+  // else the body says, and not only when it also carries context — a body
+  // with no `additionalContext` would otherwise pool it.
+  const remedial = parseRemedial(body.remedial);
+  const hasContext = (context.length > 0 && contextSourceOf(body) === "teacher") || remedial.length > 0;
 
   const shared: Record<string, unknown> = {
     kind,
@@ -301,6 +306,10 @@ export function generationKeys(
   // The system prompt differs on it (whether «انظر الشكل» is allowed), so a
   // paper that cites a figure must not reach a client that has none.
   strict.bookFigures = hasBookFigures(body);
+  // Hashed from the parse (what the prompt prints), and only when present, so no existing key moves.
+  if (remedial.length > 0) {
+    strict.remedialHash = createHash("sha256").update(JSON.stringify(remedial)).digest("hex").slice(0, 16);
+  }
   // The lesson table is rendered into the prompt (code, title) and tags every
   // question (id), so a request that sends a different table asks for a
   // different paper under the same scope key and must not share its slot — or

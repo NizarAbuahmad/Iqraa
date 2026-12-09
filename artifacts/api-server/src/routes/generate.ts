@@ -66,6 +66,7 @@ import { withProviderFallback } from "../lib/providerFallback.ts";
 import { completeAi } from "../lib/aiComplete.ts";
 import { normalizeEscapeCodes } from "../lib/escapeCodes.ts";
 import { withGrounding, type Grounding } from "../lib/grounding.ts";
+import { parseRemedial } from "../lib/remedial.ts";
 import { PROMPT_VERSION, generationKeys, hasBookFigures, normalizeText, promptVersionFor, scopeKeyOf } from "../lib/generationKey.ts";
 import {
   noteServed,
@@ -781,7 +782,13 @@ generateRouter.post("/generate/lesson-plan", async (req: AuthenticatedRequest, r
 generateRouter.post("/generate/worksheet", async (req: AuthenticatedRequest, res) => {
   try {
     const isAr = req.body.language !== "english";
-    const { body, grounding } = withGrounding(req.body, isAr);
+    // `remedial` is class-derived text: rebuilt here, and its presence makes the request private
+    // (the key says so too — see generationKeys; this is the second lock, as for prompt-slides).
+    const remedial = parseRemedial(req.body.remedial);
+    const rawBody: Record<string, unknown> = { ...req.body };
+    if (remedial.length > 0) { rawBody.remedial = remedial; rawBody.contextSource = "teacher"; }
+    else delete rawBody.remedial;
+    const { body, grounding } = withGrounding(rawBody, isAr);
     const prompt = isAr ? worksheetPromptAr(body) : worksheetPromptEn(body);
     const result = await generateContent({
       kind: "worksheet", systemPrompt: systemPrompt(isAr, { hasBookFigures: hasBookFigures(body) }), userPrompt: prompt,
