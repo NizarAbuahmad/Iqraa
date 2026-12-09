@@ -102,7 +102,7 @@ export function LessonLibraryPicks({
     else if (item.actions.includes('print')) {
       // The viewer lives under the teacher-only /workspace; anyone else prints.
       if (canViewSheet) router.push({ pathname: '/workspace/view' as never, params: { premade: item.nativeId } });
-      else void printPremadeSheet(item.nativeId, title, isAr);
+      else void printPremadeSheet(item.nativeId, title);
     }
   };
 

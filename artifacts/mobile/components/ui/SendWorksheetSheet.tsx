@@ -3,12 +3,12 @@
  * its send call. The public props are what they were before the sheet was shared
  * with the quiz, so `worksheet.tsx` and `workspace/view.tsx` are unchanged.
  */
-import React from 'react';
+import React, { useMemo } from 'react';
 
 import { useLanguage } from '@/context/LanguageContext';
 import type { WorksheetOutput } from '@/services/ai/AIService';
 import { createEvaluationFromWorksheet } from '@/services/evaluations';
-import { worksheetSendPayload } from '@/services/worksheetAssignment';
+import { paperOnlyCount, worksheetSendPayload } from '@/services/worksheetAssignment';
 import { SendToClassSheet } from './SendToClassSheet';
 
 type SheetProps = React.ComponentProps<typeof SendToClassSheet>;
@@ -27,6 +27,9 @@ type Props = {
 
 export function SendWorksheetSheet({ visible, worksheet, lessonId, language, accent, colors, onClose, onSent }: Props) {
   const { t } = useLanguage();
+  const paperOnly = useMemo(() => paperOnlyCount(worksheet), [worksheet]);
+  // Nothing left to send when every question is a drawing.
+  const nothingToSend = useMemo(() => worksheetSendPayload(worksheet).sections.length === 0, [worksheet]);
   return (
     <SendToClassSheet
       visible={visible}
@@ -34,7 +37,11 @@ export function SendWorksheetSheet({ visible, worksheet, lessonId, language, acc
       title={t('sendToClassTitle')}
       noLessonText={t('sendToClassNoLesson')}
       failedText={t('sendToClassFailed')}
-      note={worksheet.workedExample ? t('sendToClassWorkedExampleNote') : undefined}
+      notes={[
+        worksheet.workedExample ? t('sendToClassWorkedExampleNote') : undefined,
+        paperOnly > 0 ? t('sendToClassPaperOnly', paperOnly) : undefined,
+      ]}
+      disableSend={nothingToSend}
       accent={accent}
       colors={colors}
       send={target => createEvaluationFromWorksheet({ worksheet: worksheetSendPayload(worksheet), objectiveId: target.objectiveId, classGroupId: target.classGroupId, language })}

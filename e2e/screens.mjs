@@ -346,6 +346,9 @@ const ROUTES = [
   ['play-flags', '/play/flags'],
   ['profile', '/profile'],
   ['today', '/'],
+  ['create', '/'], // the same page since 2026-12-08: the teacher's landing is the Create tab
+  ['my-classes', '/my-classes'], // the Classes tab inside the bar (/classes is the stack screen)
+  ['library-tab', '/curriculum'], // the Library tab
   ['tools', '/ai-tools'],
   ['plans', '/teaching-plans'],
   ['evaluations', '/evaluations', RICH],
@@ -384,8 +387,10 @@ const REDUCED = process.env.REDUCED === '1';
 const SCROLL = Number(process.env.SCROLL ?? 0);
 // UI_LANG=en shoots the English (left-to-right) UI; the file names then carry `-en`.
 const UI_LANG = process.env.UI_LANG === 'en' ? 'en' : 'ar';
+// PHONE360=1 adds a 360-wide phone, the narrowest the bar has to fit in.
 const VIEWPORTS = [
   { name: 'phone', width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
+  ...(process.env.PHONE360 === '1' ? [{ name: 'phone360', width: 360, height: 780, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }] : []),
   { name: 'desktop', width: 1366, height: 860, isMobile: false, hasTouch: false, deviceScaleFactor: 1 },
 ];
 

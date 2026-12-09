@@ -258,9 +258,8 @@ test('every allow-listed emoji file still holds one (so the list cannot rot)', (
 // A concept colour is picked to carry white text, which is the opposite surface from the dark card: a raw `#4338CA`
 // glyph is about 2:1 on the dark card. Every screen that draws a tool's glyph lifts it with readableOn(…, colors.card, 3).
 const TOOL_GLYPH_FILES = [
-  'app/(tabs)/ai-tools.tsx',
-  'app/(tabs)/index.tsx',
-  'components/today/PhoneToday.tsx',
+  // Today (both layouts) no longer draws a glyph of its own: Create renders ToolsGrid under the board.
+  'components/tools/ToolsGrid.tsx',
   'components/ui/ComposerToolsMenu.tsx',
 ];
 
@@ -282,6 +281,19 @@ test('relatedResourcesDone has no leading emoji: its panel draws a checkmark-cir
   for (const text of found) assert.doesNotMatch(text, /^\s*[✅✓✔\p{Extended_Pictographic}]/u, `«${text}» starts with an emoji`);
   const panel = readFileSync(join(root, 'components', 'ui', 'RelatedResourcesPanel.tsx'), 'utf8');
   assert.match(panel, /name="checkmark-circle"/, 'the panel no longer draws the tick this test assumes');
+});
+
+// The tool tables (`homeAiTools.ts`, `lessonBoard.ts`) carry an `emoji` per tool, and the quiz's is ✅. The scan above
+// only reads literals in .tsx, so a chip that printed `{tool.emoji} {label}` put a done-tick before «اختبار قصير» in the
+// related-resources panel and the chat's follow-up chips. A tool chip draws its CONCEPTS drawing instead.
+test('a tool chip draws its concept, never the tool table\'s emoji', () => {
+  const hits = files
+    .flatMap(f => f.src.split('\n').map((line, i) => ({ rel: f.rel, line, n: i + 1 })))
+    .filter(({ line }) => /\b(?:tool|action)\.emoji\b/.test(line.replace(/\/\/.*$/, '')))
+    .map(({ rel, line, n }) => `${rel}:${n}: ${line.trim().slice(0, 90)}`);
+  assert.deepEqual(hits, [], 'draw <ConceptIcon> from CONCEPTS[id] beside the label; the emoji is for chat text');
+  const panel = readFileSync(join(root, 'components', 'ui', 'RelatedResourcesPanel.tsx'), 'utf8');
+  assert.match(panel, /<ConceptIcon\b/, 'the related-resources chips no longer draw the tool\'s concept');
 });
 
 // ---------------------------------------------------------------- the tables that used to keep their own

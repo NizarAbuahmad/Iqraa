@@ -31,8 +31,10 @@ type Props = {
   noLessonText: string;
   /** Shown on a send failure other than a missing key / no scale. */
   failedText: string;
-  /** Optional line under the pickers (the worksheet's worked-example note). */
-  note?: string;
+  /** Optional lines under the pickers (the worksheet's worked-example and paper-only notes). */
+  notes?: (string | undefined | false | null)[];
+  /** The paper has nothing a student can answer on screen (every worksheet question is a drawing): send stays off. */
+  disableSend?: boolean;
   accent: string;
   colors: { card: string; border: string; controlBorder: string; muted: string; foreground: string; mutedForeground: string; destructive?: string };
   send: (target: { objectiveId: string; classGroupId: string }) => Promise<SendResult>;
@@ -40,7 +42,7 @@ type Props = {
   onSent: (evaluationId: string, autoMarked: number, teacherMarked: number) => void;
 };
 
-export function SendToClassSheet({ visible, lessonId, title, noLessonText, failedText, note, accent, colors, send: sendPaper, onClose, onSent }: Props) {
+export function SendToClassSheet({ visible, lessonId, title, noLessonText, failedText, notes, disableSend, accent, colors, send: sendPaper, onClose, onSent }: Props) {
   const { t, isRTL } = useLanguage();
   const align = isRTL ? 'right' : 'left';
   const row: 'row' | 'row-reverse' = isRTL ? 'row-reverse' : 'row';
@@ -73,7 +75,7 @@ export function SendToClassSheet({ visible, lessonId, title, noLessonText, faile
   }, [visible, gradeId, subjectId, objectives, t]);
 
   const send = async () => {
-    if (!classId || !objectiveId || sending) return;
+    if (!classId || !objectiveId || sending || disableSend) return;
     setSending(true);
     setError('');
     try {
@@ -119,9 +121,9 @@ export function SendToClassSheet({ visible, lessonId, title, noLessonText, faile
                   </Pressable>
                 ))}
 
-                {note ? (
-                  <Text style={[styles.note, { color: colors.mutedForeground, textAlign: align }]}>{note}</Text>
-                ) : null}
+                {(notes ?? []).filter((n): n is string => !!n).map((n, i) => (
+                  <Text key={i} style={[styles.note, { color: colors.mutedForeground, textAlign: align }]}>{n}</Text>
+                ))}
               </>
             )}
             {error ? <Text style={[styles.note, { color: colors.destructive ?? '#B42318', textAlign: align }]}>{error}</Text> : null}
@@ -129,9 +131,9 @@ export function SendToClassSheet({ visible, lessonId, title, noLessonText, faile
 
           <Pressable
             accessibilityRole="button"
-            disabled={!classId || !objectiveId || sending}
+            disabled={!classId || !objectiveId || sending || disableSend}
             onPress={() => { void send(); }}
-            style={[styles.send, { backgroundColor: accent, opacity: !classId || !objectiveId || sending ? 0.5 : 1 }]}
+            style={[styles.send, { backgroundColor: accent, opacity: !classId || !objectiveId || sending || disableSend ? 0.5 : 1 }]}
           >
             {sending ? <ActivityIndicator color="#fff" /> : <Text style={[styles.sendText, { fontFamily: 'ReadexPro_600SemiBold' }]}>{t('sendToClassSend')}</Text>}
           </Pressable>

@@ -18,6 +18,7 @@ import { createHash } from "node:crypto";
 
 import { parseCoverage } from "./coverage.ts";
 import { isFirstGrade, isSecondGrade, isThirdGrade } from "./firstGrade.ts";
+import { wantsFigures } from "./figurePrompt.ts";
 import { EARLY_DIFFICULTY_KINDS, EARLY_DIFFICULTY_VERSION, earlyGradeOf } from "./earlyGrade.ts";
 
 /**
@@ -33,6 +34,8 @@ export const FIRST_GRADE_KINDS: ReadonlySet<string> = new Set([
   // the clause reached these the same day, in a second change
   "lesson-teaching", "prompt-slides", "classroom-activity", "infographic",
 ]);
+/** The kinds whose prompt may carry the drawing format (`figures: true`), and so whose key says so. */
+const FIGURE_KINDS: ReadonlySet<string> = new Set(["worksheet", "homework", "quiz"]);
 export const FIRST_GRADE_CLAUSE_VERSION = "2026-11-13";
 /** The date the Grade 2 clause entered the same kinds (`isSecondGrade`): a Grade 2 request of them is keyed with it. */
 export const SECOND_GRADE_CLAUSE_VERSION = "2026-11-15";
@@ -287,6 +290,15 @@ export function generationKeys(
     thirdGrade: FIRST_GRADE_KINDS.has(kind) && isThirdGrade(body) ? THIRD_GRADE_CLAUSE_VERSION : undefined,
     // Only on a grade 2–4 worksheet, homework or quiz: its level wording is its own (`earlyGrade.ts`).
     earlyDifficulty: EARLY_DIFFICULTY_KINDS.has(kind) && earlyGradeOf(body) ? EARLY_DIFFICULTY_VERSION : undefined,
+    // Only on a worksheet, homework or quiz that takes a drawing (`wantsFigures`: the live-figures env flag
+    // on, maths, an angles or plane-shape topic, a Grade 1-2 number-line / counters topic, or a chart topic of
+    // any grade (bar / picture / dot / stem-and-leaf, and since slice 4b tally / line / double bar / pie / box plot /
+    // histogram), `figures: true`; the key says "figures", never which mode: the mode follows the topic, which is in the key):
+    // its prompt carries the drawing format and its questions may carry a `visual`. A figure-bearing artifact must never be served to a request that did not
+    // ask for figures (its consumers would drop the drawing and print a stem that leans on it), nor a plain one
+    // to a request that did. Absent otherwise, so with the flag off (the default) no key changes, whatever
+    // the request carries, and no existing or pregenerated pool is orphaned.
+    figures: FIGURE_KINDS.has(kind) && wantsFigures(body) ? true : undefined,
     // Only on a lesson plan that asks for a prior-knowledge review.
     priorReview: kind === "lesson-plan" && asksForPriorReview(body) ? PRIOR_REVIEW_CLAUSE_VERSION : undefined,
   };

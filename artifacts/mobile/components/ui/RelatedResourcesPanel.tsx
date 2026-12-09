@@ -1,9 +1,11 @@
-import { TYPE } from '@/constants/theme';
+import { SPACE, TYPE } from '@/constants/theme';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { ICON } from '@/constants/icons';
+import { CONCEPTS, ICON, type Concept } from '@/constants/icons';
+import { ConceptIcon } from './Glyph';
+import { readableOn } from '@/services/readableColor';
 import * as Haptics from 'expo-haptics';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
@@ -87,6 +89,9 @@ export function RelatedResourcesPanel({ toolId = 'lesson-plan', topic, lessonId,
         {related.map(id => {
           const tool = getToolById(id);
           const label = lang === 'ar' ? tool.labelAr : tool.labelEn;
+          // The tool's own drawing and colour (CONCEPTS), as on the Tools tab. Its
+          // `emoji` is for chat text: the quiz's tick emoji read as "done".
+          const concept: Concept | undefined = (CONCEPTS as Record<string, Concept>)[id];
           return (
             <Pressable
               key={id}
@@ -94,14 +99,23 @@ export function RelatedResourcesPanel({ toolId = 'lesson-plan', topic, lessonId,
               style={({ pressed }) => [
                 styles.chip,
                 {
+                  flexDirection: rtl ? 'row-reverse' : 'row',
                   backgroundColor: colors.secondary,
                   borderColor: colors.border,
                   opacity: pressed ? 0.85 : 1,
                 },
               ]}
             >
+              {concept ? (
+                <ConceptIcon
+                  icon={concept.icon}
+                  glyph={concept.glyph}
+                  size={ICON.md}
+                  color={readableOn(concept.color, colors.secondary, 3)}
+                />
+              ) : null}
               <Text style={[styles.chipText, { color: colors.foreground, fontFamily: 'ReadexPro_500Medium' }]}>
-                {tool.emoji} {label}
+                {label}
               </Text>
             </Pressable>
           );
@@ -119,7 +133,7 @@ export function RelatedResourcesPanel({ toolId = 'lesson-plan', topic, lessonId,
           },
         ]}
       >
-        <Text style={[styles.createAllText, { fontFamily: 'ReadexPro_600SemiBold' }]}>
+        <Text style={[styles.createAllText, { color: colors.primaryForeground, fontFamily: 'ReadexPro_600SemiBold' }]}>
           {t('relatedCreateAll')}
         </Text>
       </Pressable>
@@ -145,6 +159,8 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 12,
     borderWidth: 1,
+    alignItems: 'center',
+    gap: SPACE.xs,
   },
   chipText: { fontSize: 13 },
   createAll: {
@@ -154,5 +170,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 12,
   },
-  createAllText: { color: '#fff', fontSize: 14 },
+  // No colour here: the label takes colors.primaryForeground, as the fill is
+  // colors.primary — light in dark mode, where white was all but invisible.
+  createAllText: { fontSize: 14 },
 });
