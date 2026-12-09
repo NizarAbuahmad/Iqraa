@@ -44,12 +44,12 @@ const LIGHT: IqrraRoles = {
   secondary: '#4A6460', onSecondary: '#E2FFFA', secondaryContainer: '#CCE8E3', onSecondaryContainer: '#3D5653',
   tertiary: '#356579', onTertiary: '#F3FAFF', tertiaryContainer: '#B6E7FE', onTertiaryContainer: '#245669',
   error: '#A83836', onError: '#FFF7F6', errorContainer: '#FFDAD6', onErrorContainer: '#6E0A12',
-  background: '#F6FAF8', onBackground: '#2A3433',
-  surface: '#F6FAF8', onSurface: '#2A3433', surfaceVariant: '#D9E5E2', onSurfaceVariant: '#56615F',
-  outline: '#727D7B', outlineVariant: '#A9B4B2',
-  surfaceLowest: '#FFFFFF', surfaceLow: '#EEF5F3', surfaceContainer: '#E7F0ED', surfaceHigh: '#E1EAE8', surfaceHighest: '#D9E5E2',
+  background: '#F4EFE4', onBackground: '#2A3433',
+  surface: '#F4EFE4', onSurface: '#2A3433', surfaceVariant: '#DDD4BF', onSurfaceVariant: '#4C5654',
+  outline: '#6A7370', outlineVariant: '#B3AA96',
+  surfaceLowest: '#FFFFFF', surfaceLow: '#FBF8F1', surfaceContainer: '#ECE5D5', surfaceHigh: '#E4DCC9', surfaceHighest: '#DDD4BF',
   inverseSurface: '#0A0F0E', inverseOnSurface: '#999E9C', inversePrimary: '#B6FEF4',
-  success: '#2E7D32', onSuccess: '#FFFFFF', successContainer: '#C8E6C9', onSuccessContainer: '#1B5E20',
+  success: '#2B7A2F', onSuccess: '#FFFFFF', successContainer: '#C8E6C9', onSuccessContainer: '#1B5E20',
   warning: '#8A5A00', onWarning: '#FFFFFF', warningContainer: '#FFDEA6', onWarningContainer: '#5C3D00',
 };
 
@@ -63,7 +63,7 @@ const DARK: IqrraRoles = {
   surface: '#0A0F0E', onSurface: '#DCE8E5', surfaceVariant: '#1D2826', onSurfaceVariant: '#A2ADAB',
   outline: '#6D7875', outlineVariant: '#3F4A48',
   surfaceLowest: '#000000', surfaceLow: '#0E1514', surfaceContainer: '#131B1A', surfaceHigh: '#192120', surfaceHighest: '#1D2826',
-  inverseSurface: '#F6FAF8', inverseOnSurface: '#515655', inversePrimary: '#346862',
+  inverseSurface: '#F4EFE4', inverseOnSurface: '#515655', inversePrimary: '#346862',
   success: '#81C784', onSuccess: '#0D3B10', successContainer: '#1B5E20', onSuccessContainer: '#C8E6C9',
   warning: '#FFCC80', onWarning: '#3B2600', warningContainer: '#5C3D00', onWarningContainer: '#FFDEA6',
 };

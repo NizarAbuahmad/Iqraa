@@ -99,6 +99,86 @@ reads as against unguided discovery. The «ما الجديد» date is 2026-12-0
 gained 12-05 entries; `whatsNew.test.ts` needs the list newest first) and must be moved again to the real merge day
 if the merge slips (never the entry's id).
 
+## Warm paper neutrals for the light scheme (2026-12-09)
+
+**What changed.** Step 2 of the visual-direction plan (a warm «دفتر» paper look for the teacher side). Only the light
+scheme's neutral roles moved, in `constants/iqrraTokens.ts` and `docs/design/iqrra-tokens.css` together: `background` and
+`surface` `#F6FAF8` → `#F4EFE4`; the surface ladder `surfaceLow/Container/High/Highest` and `surfaceVariant` to warm
+equivalents; `outlineVariant` warm. **A card is now lighter than the page** (`surfaceLow` `#FBF8F1`, a sheet on paper)
+where it used to be one step darker (`#EEF5F3`); `card ← surfaceLow` is unchanged, so every `colors.card` follows.
+Three values had to move to keep the pairs measured: `onSurfaceVariant` `#56615F` → `#4C5654` (muted text on the darker
+`surfaceHighest`), `outline` `#727D7B` → `#6A7370` (a control edge stays ≥ 3:1 on it) and `success` `#2E7D32` →
+`#2B7A2F` (4.47:1 on the new page, the test caught it). Brand teal, every primary / container pair, the amber `live`,
+the corner hues, the section tints and the whole dark scheme are untouched, except the dark scheme's
+`inverseSurface`, which is the light page colour and follows it.
+
+**Not in this PR, on purpose.** No display font (it needs a font package, a bundle-size check against the 25 MiB
+ceiling and a low-end Android check, see the note on `IQRA_FONT_STACK`), no layout change to Today, no component
+edits. Nothing in `app/` or `components/` changed.
+
+**Verified.** `iqrraTokens.test.ts` (34 tests: the TS roles equal the CSS variables, every on-* pair, every pair the
+app uses after the mapping, outline ≥ 3:1 on every surface). Full mobile suite (10,772 tests, 10,762 pass, 0 fail,
+10 skipped) and `pnpm run typecheck`, both on this branch.
+
+**Not verified.** No screen was looked at: the web app was not run, so how cards, borders and `Surface` shadows read on
+the new paper (a lighter card on a darker page, where light mode used to have a darker card) has not been seen on a
+device or in a browser. Contrast is measured; look is not. The api-server suite and the e2e smoke test were not run
+(no api-server file changed). The marketing site (`Site_Iqra`) keeps its own colours.
+
+## Eleventh activity format: jigsaw «الخبراء والعودة» (2026-12-09)
+
+**What.** A new type in the Activity tool, `jigsaw`. Groups of four split into two pairs; each pair holds a different lesson card the other cannot see (rule: «لن ترى بطاقة زميلك»). Holders of the same card from different groups meet as experts, solve it and write notes (a step and its reason per line). Back home, each expert teaches their card to a teammate from the other pair from notes held face down; the listener neither looks nor writes until the end and may ask «لماذا/كيف». Then each student solves alone the question they were taught and compares with the teammate's notes; the teacher fixes the answers. It differs from `reciprocal` (four roles on one question), `numbered-heads` (a drawn number) and `fishbowl` (observers) by splitting the information.
+
+**Where.** Offline blueprint and registry (`activityBlueprints.ts`), Grades 1–3 «أخبرك بما رأيت» (`activityFirstGrade.ts`), live clauses `ACTIVITY_FORMAT_RULES_AR/_EN`, `typeLabel` and `SPEAKING_AR/_EN` (api-server), `ACTIVITY_TYPE_IDS` (appended), the `activityType` union, i18n, a «ما الجديد» entry and the tests that pin formats apart.
+
+**Verified.** Typecheck, mobile suite, api-server build and suite (see the PR).
+
+**Not verified.** A live-model run of the new prompt clauses, the printed answer keys against the bank, a browser look.
+
+## A ready-made sheet prints right to left in an English UI — 2026-12-09
+
+**The bug.** In an English UI, a ready-made sheet's PDF printed «أ) تمارين تمهيدية (سهل)» as «أ( تمارين تمهيدية )سهل(», with every full stop at the right-hand end of its sentence. The parent's download on 2026-12-07 showed it. It was blamed on html2canvas, and **that was wrong**. html2canvas sets `ctx.direction` from each text node's computed direction, and in Chromium it draws an RTL page exactly as the browser does (checked against a hand-made page and an RTL iframe captured from an LTR parent). The page itself was LTR. All 475 sheets are Arabic (`build-premade-sheets.ts` asks for `language: 'arabic'`), but both ways a sheet reaches paper laid the document out in the **UI** language:
+- the direct print a parent or student gets (`printPremadeSheet`);
+- the teacher's viewer (`/workspace/view?premade=…`, whose `docLang` follows the UI for every subject but English).
+
+The browser then did what an LTR paragraph demands of Arabic text, and the PDF copied the page. The viewer's screen showed the same thing.
+
+**What changed.** `services/premadeDoc.ts`: `PREMADE_LANG` (`'ar'`) and `premadeDocument(sheet)`, which gives the sheet's direction, its Arabic title and its Arabic subject and grade names. Both paths use it:
+- `printPremadeSheet(sheetId, fileTitle)` no longer takes the UI language; its caller's title only names the downloaded file.
+- The viewer builds the sheet from it and sets `docLang = premade ? PREMADE_LANG : …`.
+
+So an English-UI user gets an Arabic sheet under Arabic labels («الاسم», «الدرجة»), read right to left on screen and on paper.
+
+**Verified.**
+- `premadeDoc.test.ts` checks four things:
+  - every frozen sheet's title and instructions are Arabic, so a non-Arabic sheet fails;
+  - the helper gives the Arabic title, subject and grade;
+  - the printed document is `dir="rtl"`;
+  - neither path takes the UI language.
+- The mobile suite and `pnpm run typecheck`.
+- Chromium on the real build, with a teacher in an **English** UI on the sheet «حل نظام مكوَّن من معادلة خطية ومعادلة تربيعية» (medium). The viewer reads RTL, and **Export PDF** gives a page identical to the Arabic-UI export: brackets and full stops in place, Arabic labels.
+
+**Not verified.**
+- The parent/student direct print in a browser. The container was rebuilt and the parent account went with it. That path calls the same `buildWorksheetHTML` with the helper's arguments, which the test pins.
+- Safari and Firefox.
+
+**Open, not fixed here.**
+- **The first PDF on a cold start can print in a fallback font.** `capturePdf` lends the iframe's fonts to the page only if they finish loading within 3 s. On the first run in a fresh browser, Google Fonts through the proxy took longer, so the page was painted in a fallback font at Almarai's measured positions: uneven gaps, some words run together, a scrambled date. Two runs straight after were clean. This is in `pdfCapture.web.ts`, independent of language.
+- **A saved material follows the UI too.** A teacher's saved (non-English) material follows the UI in the viewer, not its stored `language`. A material made in Arabic and opened after switching the UI to English would read LTR in the same way. It was not changed because whether every stored `language` is right was not checked.
+## Create: the lesson-readiness board is gone (2026-12-09)
+
+**What changed.** The «جاهزية الدرس» card (five rows: lesson plan, worksheet, short quiz, class presentation, class activity, each with «لم تُنشأ بعد» and «أنشئ» / «تخطّ», a «0 من 5 جاهزة» line, and a celebration at 5 of 5) is removed from a teacher's Create screen, on desktop (`app/(tabs)/index.tsx`) and on a phone (`components/today/PhoneToday.tsx`). Create keeps the lesson band with «ابدأ الحصة الآن» and «تغيير الدرس», the timetable nudge and a failed-Start-class notice, SchoolWaitingCard, the Academy card (phone), the tools grid and the class chips; the tools grid is still the way into every material. The desktop band's «N من 5 جاهزة» bar (it read the same board) went with it, and the desktop's nudge/notice card now renders only when it has something to hold, so no empty card is left where the board was.
+- `hooks/useTodayLesson.ts`: removed `board`, `summary`, `prepJustReady`, `clearPrepJustReady`, `toggleSkip`, the `prepCrossing` effect and its baseline/`loaded`/`skipsFor` state, and `quickTools` (no consumer). Kept: `materials` (Start class presents a deck already made, via `savedDeckFor`), the read-only «غير مطلوب» list and the board's rows built **inside** `suggestions` (the chat panel's asks for what is missing; hidden while `IQRA_CHAT_ENABLED` is false), the focus reloads. `reload` now uses `getAllItems()`.
+- Dead after this and deleted: `prepCrossing` (`services/celebration.ts`), `getAllItemsChecked` (`services/workspace.ts`; `readItems` still returns `fromServer`, which nothing reads now), the i18n keys `tourPrepTitle`/`tourPrepBody` and `celebratePrepReady` (ar + en). Kept: `components/ui/LessonPrepBoard.tsx`, `services/lessonBoard.ts` and the chat screen (`app/(tabs)/iqra.tsx`), which still draws its own board when the chat flag is on, plus every `homePrep*` / `homeReady` key it uses.
+- First-run tour: the teacher's `prep` step (`today-prep`) is gone. Welcome, lesson, tools, (ask, only while the chat is on), classes, profile: **5 steps** with the chat off (6 with it on). `tour.test.ts`, `tourTargets.test.ts` (the reveal guard now asks for at least one target, `create-tools`, in the desktop scroll column) and `e2e/tests/tour.spec.ts` ("Step 5 of 5") follow.
+- Celebrations: six moments became five (exam, game, last homework ticked, homework project, last Academy lesson). `celebrateMoments.test.ts` lists five mounts and gained a test that Create and its hook no longer mount `Celebrate` or mention `prepCrossing`; the four `prepCrossing` cases in `celebration.test.ts` went with the function (`justCompleted` keeps its own). CLAUDE.md's sentences on the six moments and on the prep board's `getAllItemsChecked()` read are updated.
+- «ما الجديد»: entry `simpler-create` (teachers, 2026-12-09, no `route` because the dialog opens on Create itself).
+- Tests that pinned the board and still pass untouched, because the board component lives on in the chat screen: `todayLook.test.ts` (prep-row hues, the board's row colour), `iconSystem.test.ts` and `glyphs.test.ts` (`PREP_ROWS` icons and drawings), `lessonBoard.test.ts`. No assertion was weakened; the removed ones were only about the removed wiring (the hook's `authoritative: loaded` / `setLoaded(fromServer)` / skip-save-after-lesson-change checks, and `celebratePrepReady` on the two Create screens).
+
+**Verified.** Mobile suite: 10,768 tests, 10,758 pass, 0 fail, 10 skipped. `pnpm run typecheck`: only the 12 errors that were already there in this container (`pushTokens`, `dailyReminder`, `quranAudio`, `expo-file-system`), none in a touched file. A `build:web` and `e2e/screens.mjs` shot of Create, Arabic, light mode, at 390 px and at desktop width: lesson band with no progress bar, the nudge card (desktop) and the Academy card (phone) directly above the tools grid, no gap or empty card where the board was. The dark shots were taken but not looked at.
+
+**Not verified.** Create in dark mode and in English; real devices; the e2e tour spec was edited but not run in this checkout. The chat screen's own board (and its celebration-free 5-of-5) was not touched or re-checked, and `suggestions` (chat panel) still reads the saved materials and skips, so it is exercised only with the chat flag on. The first-run-tour design spec (`docs/superpowers/specs/2026-10-26-first-run-tour-design.md`) and older plans still describe the prep step; they are historical.
+
 ## Whiteboard: ruler, protractor and compass (2026-12-09)
 
 **What changed.** Two overlays and one shape. (1) **Ruler** and **protractor** buttons in the bar lay an instrument on the page. Drag one by the dot in its middle; turn and resize it by the dot at its end (it pulls onto 15° steps near level and plumb). A pen stroke, or a line/arrow, that *starts* within 18 px of the ruler's drawing edge becomes a straight line held along it, clamped to the edge's ends; anything started elsewhere draws freely, so the ruler's body never blocks the pen. The protractor shows a 180° scale (marks every 5°, numbers every 30°, in the app's digits). (2) **Compass**, a fifth shape kind (`SHAPE_KINDS` last, appended): press the centre, drag out the radius, get a full circle kept on the page (`compassRoom`). Instruments are tools, not ink: never saved, exported or shared (a test reads `boardFile`/`boardExportHtml`/`boardImage` to keep it so). Geometry is `services/boardInstruments.ts` (pure); drawing is `InstrumentArt` (bodies under the strokes so ink beside the ruler keeps its colour, grips on top). Also: `user-select: none` on the pen canvas (web), which stopped a band drag from highlighting the top bar's text. «ما الجديد» entry `whiteboard-instruments`.
@@ -185,6 +265,103 @@ if the merge slips (never the entry's id).
 - The pictures use stubbed data and a built web bundle, not a device, and not the English UI.
 - No native module was added, so no `app.json` `version` bump; this ships through the web deploy and the `preview` OTA, and
   the `production` OTA stays manual.
+
+## A generated quiz can be sent to a class as an exam — 2026-12-09
+
+A teacher who generates a quiz on one lesson can now tap «أرسل للصف كاختبار رقمي» and hand it to a class as a digital
+exam: the students answer on their phones, and the results screen shows the scores and, through the answer tally, the
+common wrong options. Link 1 of two in `docs/superpowers/specs/2026-12-08-quiz-to-remedial-loop-design.md` (Link 2, the
+targeted remedial worksheet, follows in its own PR). No migration, no `deploy.yml` change: `generator` is a text column
+typed in TypeScript only, so `"quiz"` joining the union moved no schema.
+
+**What changed.**
+- `POST /evaluations/from-quiz` (`routes/evaluations.ts`), next to `from-worksheet`. `modules/assessment/quizRequest.ts`
+  rebuilds the body field by field (the quiz is JSON the teacher may have edited, so nothing in it is trusted; same
+  50-question ceiling and caps as `worksheetRequest.ts`). The route reuses the worksheet route's checks and transaction
+  through a shared helper: the objective exists and its book is evaluable, the class is the caller's (404 otherwise),
+  Grade 1 keeps to its types, every converted question passes its registry `validate`, the default level scale exists.
+  The evaluation is stored as a **draft** with `generator: "quiz"`, `generationParams: { fromQuiz: true }` and
+  `instantFeedback: true`. The reply is `{ evaluation, autoMarked, teacherMarked }`.
+- `modules/assessment/fromQuiz.ts`, the adapter. It resolves a bare-letter multiple-choice key («ب», `b`) to the option
+  only when no option's text already matches the key, marks a fill-in whose text carries an inline blank (a run of 3+
+  underscores) teacher-marked, and refuses the whole send (400 `missingKey`) when any question has no key. It then goes
+  through the existing `convertWorksheet`, so the fail-closed rules for what is marked automatically are not copied:
+  a `short_answer` (and anything matching no rule) lands teacher-marked, with the key and the explanation as the model
+  answer, **unless its key is a plain number with no options, which `convertWorksheet` marks automatically as a
+  fill-in exactly as it does on a worksheet** (the adapter does not force `teacherMarked` on a `short_answer`).
+  A choice or true/false question that cannot be auto-marked (a key that matches no option, fewer than three options,
+  a true/false key typed as «خاطئة») keeps its options in the prompt as a teacher-marked item — lettered أ. ب. ج.
+  (A. B. C. in English), or a «(صح / خطأ)» hint on a true/false statement — so the student still sees what to choose
+  from; the key and explanation stay in the model answer. Without it, a quiz's options (which live only in `options`)
+  were lost on that fall-through. Done in `convertQuiz` after conversion, not by copying the converter's rules.
+- `teacherMarked` — one additive field on `WorksheetInput` questions in `modules/assessment/fromWorksheet.ts`. When set,
+  `convertWorksheet` emits a `short_answer` (a practical task for Grade 1) whatever the key looks like. A worksheet never
+  sets it, so its output is unchanged.
+- The route's shared helper: the checks and transaction of `from-worksheet` were pulled into one function both routes
+  call, so the two do not drift.
+- App: `services/quizAssignment.ts` (`quizSendPayload`, pure) and `createEvaluationFromQuiz` in
+  `services/evaluations.ts`. `SendToClassSheet` is now the one generic sheet; `SendWorksheetSheet` and `SendQuizSheet`
+  are thin wrappers over it. The button sits on the quiz screen beside the export and class-mode buttons and in the saved
+  material viewer (`app/workspace/view.tsx`), where «أرسل للصف» already sat for worksheets. A quiz with no lesson id
+  (a wide-scope quiz) cannot be sent; the caller passes no `lessonId` and the sheet says why.
+- «ما الجديد» entry `quiz-to-class`, dated 2026-12-08 (re-date it if the merge is another day).
+
+**Verified.**
+- Server: `cd artifacts/api-server && pnpm build && pnpm test`, with a local Postgres and `TEST_DATABASE_URL` set, run on
+  the tree after `origin/main` was merged in (twice; last merge at the head of this PR): 4060 tests, 4060 pass, 0 fail,
+  0 skipped, so the `*.db.test.ts` suites really ran (3909 on the branch before the first merge). That includes the new
+  `evaluationFromQuiz.db.test.ts` (3 tests) and the existing `evaluationFromWorksheet*.db.test.ts`, which still pass
+  after the helper refactor.
+- New unit tests: `fromQuiz.test.ts` (27), `quizRequest.test.ts` (7), three additions to `fromWorksheet.test.ts` (the
+  `teacherMarked` field) and one to `worksheetRequest.test.ts`.
+- Mobile: `cd artifacts/mobile && pnpm test`, after the merges: 10254 tests, 10244 pass, 0 fail, 10 skipped, including
+  the new `quizAssignment.test.ts` (3) (10128 / 10118 before the first merge).
+- `pnpm run typecheck` at the repo root: clean.
+- CI commands on the merged tree with a local Postgres: `pnpm --filter @workspace/db run generate` produced no
+  migration; api-server `pnpm build && pnpm test` 4060/4060, 0 skipped; `lib/curriculum` `pnpm test` 964/964 and
+  `pnpm run verify` clean; `artifacts/math-verifier` `python -X utf8 test_equations.py` 124/124 (the container needed a
+  venv from `requirements.txt` for sympy; the branch changes nothing in the verifier).
+- Browser check of the built web app (demo mode, local API and Postgres, Playwright Chromium, not the Claude Browser
+  pane): a throwaway teacher and a Grade 10 maths class; a one-lesson quiz generated, the button «أرسل للصف كاختبار
+  رقمي» tapped, class and objective picked, `POST /api/evaluations/from-quiz` returned 201 with a `draft`
+  evaluation, `generationParams {"fromQuiz":true}`, 7 auto-marked and 3 teacher-marked, and the app landed on the draft
+  exam. A wide-scope quiz ("Entire semester 1") showed only the one-lesson note and no pickers. The same sheet opened
+  on desktop, in dark mode and in Arabic (RTL) with no clipping or wrong-direction icons. A saved quiz in the workspace
+  viewer showed the button and a real send from there returned 201; a saved lesson plan showed none. All 10 stored
+  answer keys were read by hand and were correct (questions 1–7 multiple choice / true-false auto-marked, 8–10 short
+  answers teacher-marked). The draft was published and opened at `/take/CODE` by an account-less student: all 10
+  questions render, and none of the explanation text, `modelAnswer`, `keyConcepts` or `correctAnswer` appears in the
+  page or in any response the student page fetched.
+
+**Not verified.**
+- A phone: no Android or iOS build was run.
+- Live AI: the browser check used demo-mode (mock) quiz content only.
+- The browser check ran on the code as of 5fe4abf, before the final fix that keeps a teacher-marked choice question's
+  options in its prompt (dd47cc0) and before `origin/main` was merged in (555289f); it was not repeated after them. The
+  fix has unit and DB tests, and none of the ten demo questions fell into the case it changes.
+- The success toast («Sent as a draft: 7 marked automatically, 3 for you to mark») is **not visible on web**: it is
+  raised by the quiz screen, which becomes `display: none` once the draft exam screen is pushed, so a teacher lands on
+  the exam without seeing the split. The worksheet send has the same pattern in `worksheet.tsx`, so this predates the
+  quiz button; it is not fixed here (see Known limits).
+- Dark mode and Arabic were checked on the quiz screen's sheet, not in the workspace viewer.
+- A published quiz taken by a student on a real device (the browser check is a phone-sized viewport, not a phone).
+- The Arabic copy read by a native speaker (the button, the sheet's lines and the «ما الجديد» entry).
+- The converter's marks guard for zero, negative or null `points` (the parser coerces with `Number()`, like
+  `worksheetRequest.ts`) was not separately exercised beyond the tests above.
+
+**Known limits.**
+- After a send the teacher is not told the auto/teacher-marked split on web (the toast is hidden behind the pushed
+  screen, as on a worksheet send). The draft exam screen does not show the split either, so a teacher finds out which
+  questions wait for them only by opening the draft.
+- Single-lesson quizzes only. A wide-scope quiz (several lessons) cannot be sent yet; `evaluation_questions.objective_id`
+  is per question, so lifting that later is a UI and mapping change, not a schema one.
+- A fill-in with an inline blank is teacher-marked, because the worksheet converter appends its own answer box and the
+  student would otherwise see two blanks.
+- A `short_answer` whose key is a plain number is auto-marked as a fill-in (the worksheet rule); every other written
+  answer and teacher-marked fill-in is marked by a person. Written answers (`short_answer`, teacher-marked fill-ins) are not in the answer tally; only single-answer multiple
+  choice and true/false are counted.
+- The quiz screen's «تم التحقق» badges are per question and live on the phone; none of that is sent, and the server
+  stores no `verified` claim from the client.
 
 ## More chart drawings for the data lessons: slice 4b of question figures (2026-12-08)
 
@@ -465,6 +642,7 @@ CLAUDE.md asks for text on a primary fill; `cornerTheme.test.ts` pins it.
 `build:web` and a browser check of the panel after generating a worksheet — English light and Arabic dark, the quiz
 chip carries its drawing, RTL order right, the dark-mode button label is navy and legible, no page errors.
 **Not verified:** the chat chips in a browser (the chat is off).
+
 
 ## Readiness check: ask the class before the lesson, and start the review with what they missed — 2026-12-04
 

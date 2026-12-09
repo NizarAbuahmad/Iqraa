@@ -49,6 +49,31 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     toolId: 'teaching-methods',
   },
   {
+    id: 'quiz-to-class',
+    // The day it merges — a later day stays hidden until it comes; re-date it if the merge is another day.
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewQuizToClassTitle',
+    bodyKey: 'whatsNewQuizToClassBody',
+    route: '/ai-tools/quiz',
+  },
+  {
+    id: 'jigsaw-activity',
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewJigsawTitle',
+    bodyKey: 'whatsNewJigsawBody',
+    route: '/ai-tools/activity',
+  },
+  {
+    // No `route`: the dialog opens on this very screen, so «جرّبها» would lead nowhere.
+    id: 'simpler-create',
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewSimplerCreateTitle',
+    bodyKey: 'whatsNewSimplerCreateBody',
+  },
+  {
     id: 'whiteboard-instruments',
     date: '2026-12-09',
     roles: ['teacher'],
