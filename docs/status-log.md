@@ -81,7 +81,7 @@ Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
   starts, so a bug there costs that teacher their one automatic tour). Both need a `preview` device or a phone run.
 - **~34 help entries (28 strings) still say «حسابي ← شُعَبي».** The profile row still opens the classes list, so they stay
   true; the path is only longer than it needs to be now that «شُعَبي» is a tab of its own.
-- **The command palette shows the same icon for Create and the hidden Tools entry** (both draw `tools`).
+- **Analytics: `tool_opened` `source`.** The main door is now `'create'` (it was `'today'`), and `'tools_tab'` drops to near zero (the Tools route is hidden, reached only by a deep link or a class's «أنشئ مادة جديدة»), so a PostHog insight filtered on those values goes flat at the merge.
 - **The tour's card covers part of the ringed grid on desktop** (the `create-tools` step puts its card at the top, over the
   first tile row's icons); on a phone the card sits over the lower tiles. The ring is right and the step reads, but it is
   not the tidiest placement.

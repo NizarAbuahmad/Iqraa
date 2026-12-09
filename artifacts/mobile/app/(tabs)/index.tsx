@@ -106,6 +106,9 @@ function LessonWorkspace() {
   // outside this scroll view, so no inset is subtracted. The zero-height anchor
   // and the target scroll together, so measuring both gives the target's place
   // in the content whatever the current scroll offset is.
+  // Every target inside this column reveals, so Back from the grid to the prep board
+  // scrolls up again instead of ringing a board clipped above the top. The band's
+  // `today-lesson` is outside the scroll view and needs none.
   const scrollRef = useRef<ScrollView>(null);
   const contentTopRef = useRef<View>(null);
   const revealInScroll = useCallback(async (node: View | null) => {
@@ -269,7 +272,7 @@ function LessonWorkspace() {
               </View>
             ) : null}
 
-            <TourTarget id="today-prep">
+            <TourTarget id="today-prep" reveal={revealInScroll}>
               <LessonPrepBoard
                 rows={board}
                 colors={colors}

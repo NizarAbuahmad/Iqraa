@@ -307,7 +307,9 @@ function ClassicTabLayout() {
                     ? {}
                     : { tabBarButton: (props: BottomTabBarButtonProps) => <TourTabButton tabName={entry.name} {...props} /> }),
                 }
-              : HIDDEN
+              // Still titled: the web document title (and the header, where there is one) falls back
+              // to the raw route name («ai-tools», «notifications») for a screen with no `title`.
+              : { ...HIDDEN, title: t(entry.titleKey) }
           }
         />
       ))}
