@@ -85,9 +85,12 @@ test('distribute needs three; two, or already even, change nothing', () => {
 });
 
 import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 test('wiring: the bar offers align (2+) and distribute (3+), the canvas handle and the board connect them, hold-to-snap uses the recognizer', () => {
-  const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
+  const here = dirname(fileURLToPath(import.meta.url));
+  const read = (p: string) => readFileSync(join(here, p), 'utf8');
   const bar = read('../../components/classroom/SelectionBar.tsx');
   assert.match(bar, /count >= 2/);
   assert.match(bar, /count >= 3/);
