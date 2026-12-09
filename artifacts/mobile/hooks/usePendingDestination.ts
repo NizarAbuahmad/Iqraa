@@ -17,7 +17,7 @@ import {
 
 // Read at module load, before the root gate can replace a signed-in visitor's
 // /register with Today and take the query string with it.
-const captured =
+let captured: string | null =
   Platform.OS === 'web' && typeof window !== 'undefined' ? nextFromUrl(window.location.href) : null;
 
 export function usePendingSnapshot(): string | null | undefined {
@@ -30,8 +30,10 @@ export function usePendingDestination(): void {
   const pending = usePendingSnapshot();
 
   useEffect(() => {
-    if (captured) void savePending(captured);
-    else void loadPending();
+    if (captured) {
+      void savePending(captured);
+      captured = null; // saved once: a remount (Fast Refresh) must not put a consumed destination back
+    } else void loadPending();
   }, []);
 
   const action = pendingAction({ user, pathname, isLoading, gradeSetupSkipped, pending });

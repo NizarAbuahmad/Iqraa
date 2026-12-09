@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, statSync, writeFileSync, unlinkSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { launchChromium } from '../fixtures/demoApi.mjs';
-import { BAND, SCALE, VIEWPORT } from './dims.mjs';
+import { BAND, CONTROLS_GUTTER, SCALE, VIEWPORT } from './dims.mjs';
 
 const W = VIEWPORT.width * SCALE;   // 780
 const H = VIEWPORT.height * SCALE;  // 1688
@@ -65,6 +65,15 @@ export async function renderCaptions(outDir, scenes) {
   }
 }
 
+// The poster is step 1's own screenshot (taken before any tap ring is drawn) over the first caption and
+// the same navy gutter as the video, so it is exactly the video's size. A frame cut from the video would
+// catch a ring; it did (the class-mistakes poster showed a big one).
+export function makePoster(outDir, capFile = `${outDir}/cap-1.png`) {
+  execFileSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', `${outDir}/step-1.png`, '-i', capFile,
+    '-filter_complex', `[0:v]scale=${W}:${H}[a];[a][1:v]vstack,pad=${W}:${H + BAND + CONTROLS_GUTTER}:0:0:color=0x${NAVY}`,
+    '-frames:v', '1', '-q:v', '4', `${outDir}/poster.jpg`]);
+}
+
 const iso = (sec) => `PT${Math.round(sec)}S`;
 
 export async function assemble(outDir) {
@@ -77,7 +86,7 @@ export async function assemble(outDir) {
 
   const inputs = ['-ss', start.toFixed(2), '-t', dur.toFixed(2), '-i', tl.raw];
   for (const c of caps) inputs.push('-loop', '1', '-i', c);
-  let graph = `[0:v]scale=${W}:${H},pad=${W}:${H + BAND}:0:0:color=0x${NAVY}[v0]`;
+  let graph = `[0:v]scale=${W}:${H},pad=${W}:${H + BAND + CONTROLS_GUTTER}:0:0:color=0x${NAVY}[v0]`;
   tl.scenes.forEach((s, i) => {
     const a = at(s.at).toFixed(2);
     const b = (i + 1 < tl.scenes.length ? at(tl.scenes[i + 1].at) : dur).toFixed(2);
@@ -87,8 +96,7 @@ export async function assemble(outDir) {
     '-filter_complex', graph, '-map', `[v${tl.scenes.length}]`, '-t', dur.toFixed(2),
     '-c:v', 'libx264', '-preset', 'slow', '-crf', '28', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an',
     `${outDir}/video.mp4`]);
-  execFileSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-ss', '0.5', '-i', `${outDir}/video.mp4`,
-    '-frames:v', '1', '-q:v', '4', `${outDir}/poster.jpg`]);
+  makePoster(outDir, caps[0]);
   for (const s of steps) {
     const png = `${outDir}/${s.image.replace(/\.webp$/, '.png')}`;
     execFileSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', png, '-c:v', 'libwebp', '-quality', '80', `${outDir}/${s.image}`]);

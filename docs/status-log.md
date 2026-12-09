@@ -25,8 +25,12 @@ The website's own pages are Site_Iqra work and are **not** in this PR. Tasks 1-9
 - **The recorder** (`e2e/academy/`): one script per lesson, driven against the demo-mode web build with the shared fixtures
   (`e2e/fixtures/demoApi.mjs`, which `screens.mjs` now also uses). It records a CDP screencast at a real 2x (780x1688; Playwright's
   `recordVideo` ignores the device scale factor and was dropped after a spike), burns Chrome-rendered Arabic captions into a 240 px
-  band under the app (780x1928, IBM Plex Sans Arabic; ffmpeg never draws Arabic), and writes the video (max 3 MB), a poster and
-  one `.webp` per tap or look as walkthrough steps with a hotspot in percent. `check.mjs` gates every lesson.
+  band under the app plus a 96 px navy gutter below it (780x2024, IBM Plex Sans Arabic; ffmpeg never draws Arabic), and writes the video
+  (max 3 MB), a poster and one `.webp` per tap or look as walkthrough steps with a hotspot in percent. `check.mjs` gates every lesson.
+  Two fixes came out of the final whole-branch review: the **poster** is now step 1's own screenshot stacked over caption 1 and the
+  gutter (it was a frame cut at 0.5 s from the video, which caught a tap ring: the class-mistakes poster, the /academy index card,
+  showed a big teal one), and the **controls gutter** exists because the browser's native `<video controls>` bar covers the bottom
+  ~90 px of a paused video, which hid caption 1 from the start. Video and poster are both 780x2024.
 - **Three pilot lessons recorded:** `quiz`, `lesson-plan`, `mistakes` (12-14 s each, 0.28-0.67 MB, 4/4/5 steps).
 - **`publish.mjs`** copies only the named outputs of each recorded lesson into a Site_Iqra checkout's `academy/media/<id>/` and writes
   `data/academy.json` (16 lessons: 3 with `media`, 13 with `media: null`; paths site-absolute). `e2e/academy/README.md` has the whole
@@ -35,18 +39,28 @@ The website's own pages are Site_Iqra work and are **not** in this PR. Tasks 1-9
 
 **Verified:**
 - Unit tests: `pendingDestination`, `tour` (the new blocker), `academyExport`, and `node --test e2e/academy/check.test.mjs
-  e2e/academy/assemble.test.mjs` (12 pass). `pnpm run typecheck` is clean; the mobile suite: 10,178 tests, 10,168 pass, 0 fail, 10 skipped.
+  e2e/academy/assemble.test.mjs` (13 pass, including a pixel check that the poster is step 1 over the caption band over the gutter at the video size). `pnpm run typecheck` is clean; the mobile suite: 10,178 tests, 10,168 pass, 0 fail, 10 skipped.
 - `e2e/academy/check-try.mjs` in a browser against the demo build: a signed-in teacher opening `/register?next=/ai-tools/quiz` ends on
   the quiz, `next=https://evil.example` ends on Today, the stored destination is cleared after use, and reopening the app stays on Today.
-- The recorded frames and videos were actually watched (poster, step images, caption band, hotspots), not only gated by size.
+- The recorded frames and videos were actually watched, not only gated by size: the implementer read the pilot videos' frames at 25, 50
+  and 75 % and one per scene, plus the posters and step images; after the poster and gutter fixes the three re-assembled videos' frames
+  and posters were read again (caption band visible with the gutter below it, no ring in any poster). The controller read the
+  screenshots of the website pages.
+- **The website pages** (Site_Iqra draft branch `claude/academy-pages`; its draft PR is opened by the controller) were checked in a
+  browser, Chromium at 390 and 1366 px wide: the video loads, the walkthrough steps through, the try-links point at the app, reduced
+  motion and JS-off both work. This was a local static server, not the live site.
 - `publish.mjs` run against a throwaway copy of the website checkout (including one with no `data/` folder): 16 lessons, 3 with media,
   13 `null`, and the media folders hold only `video.mp4`, `poster.jpg` and the `step-N.webp`.
 
 **Not verified:**
-- **The live site.** The Academy pages do not exist yet (Site_Iqra tasks come next), so nothing a visitor sees was checked, and the
-  link from the site into the app was only exercised from a hand-written URL.
-- **A real sign-up end to end on production**: `next` through a real e-mail verification, on the real API. `check-try.mjs` uses an already
-  signed-in demo teacher.
+- **The live site.** The pages exist on the Site_Iqra draft branch `claude/academy-pages` and were checked in a browser (see Verified),
+  but they are not merged or deployed, so nothing was checked on www.iqrra.com, and the link from the site into the app was only
+  exercised from hand-written and locally served URLs.
+- **The fresh-account run, by eye.** Registering a new teacher from a `/register?next=/ai-tools/quiz` link, verifying the e-mail,
+  doing the first-time set-up, landing in the tool and seeing that the tour was not consumed (spec «Testing») was **not** done.
+  `check-try.mjs` covers only an already signed-in, already set-up demo teacher, and its foreign-URL case (`next=https://evil.example`)
+  passes almost trivially, because a refused value is never stored in the first place.
+- **A real sign-up end to end on production**: `next` through a real e-mail verification, on the real API.
 - **A native-speaker read of the captions.** They were written from the app's strings and read by us; fluent Arabic reads fine either way
   (see CLAUDE.md), so an Arabic-speaking teacher should read all of them before the site goes public.
 - **Android.** Nothing here was run on a device.
@@ -55,8 +69,11 @@ The website's own pages are Site_Iqra work and are **not** in this PR. Tasks 1-9
 - Only **3 of 16** lessons are recorded. The rest publish nothing until someone adds a script (README, «Adding a lesson»).
 - The recordings are demo mode: durations of 12-14 s come from fixture answers that arrive at once; a live generation takes longer.
 - **`next` works on web only.** On Android a «جرّبها» link opens the website, not the app, so it never reaches the pending destination.
-- The `mistakes` lesson shows **fixture data** and its recording has **no demo badge** in frame. Whoever publishes must label it as demo
-  data on the site (the README says so); it is not enforced anywhere yet.
+- Every recording shows **fixture data**, and the `mistakes` lesson has **no demo badge** in frame. The website's lesson pages carry a
+  «recording shows demo data» note for that reason (the README says so); nothing in this repo enforces it.
+- The logout path now clears a pending destination, and the capture at module load is spent after its first save, so a Fast Refresh
+  remount cannot put a consumed destination back. Both are small and covered only by the existing `pendingDestination` unit tests
+  and the typecheck, not by a browser run.
 - A tap's step image is the screen *before* the tap, so a step that follows a look (`show`) can be the same picture; that is intended.
 - `STATUS.md` needed no edit: no line in it became untrue.
 

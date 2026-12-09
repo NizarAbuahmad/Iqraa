@@ -14,7 +14,7 @@ are committed.
 All from the repo root unless a block says otherwise. Needs `ffmpeg` and `ffprobe`
 on the PATH and a Playwright Chromium.
 
-**1. The web build, in demo mode** (the recorded app shows its demo badge and uses
+**1. The web build, in demo mode** (the recorded app uses
 the fixtures in `e2e/fixtures/demoApi.mjs`; no live API is involved):
 
 ```bash
@@ -80,15 +80,17 @@ Tests that need no browser: `node --test e2e/academy/check.test.mjs e2e/academy/
 - **Scenes name controls with `t('key')`**, from the app's own strings, never typed
   by hand. `record.mjs` refuses a caption that quotes a missing string
   (`«someKey»`), and the recorder fails the lesson if a named control is not on screen.
-- **The demo badge stays.** The recording is of demo-mode fixtures, and the badge says
-  so. Never crop or hide it.
-- **A video is at most 3 MB** (`MAX_VIDEO_BYTES` in `check.mjs`), 780x1928, and a
+- **The recording shows fixture data, and the lesson page says so.** The app is in demo
+  mode on `e2e/fixtures/demoApi.mjs`; some lessons have the demo badge in frame, the
+  `mistakes` lesson does not (invented class results, no badge). So the site builder puts
+  a «recording shows demo data» note on every lesson page; do not rely on the frame to say it.
+- **A video is at most 3 MB** (`MAX_VIDEO_BYTES` in `check.mjs`), 780x2024 (the 1688 px
+  app frame, the 240 px caption band and a 96 px navy gutter), and a
   caption must fit the 240 px band: one longer than about four lines makes `assemble`
   throw, so shorten it.
-- **Label what is fixture data.** The `mistakes` lesson shows invented class results
-  and, unlike the others, its recording has no demo badge in frame. **Whoever publishes
-  must make sure the site labels that lesson as demo data.** (The site builder will add a
-  "demo data" note to every lesson; until it does, check it yourself.)
+- **The poster is step 1's screenshot, not a video frame.** `assemble.mjs` stacks
+  `step-1.png` (taken before any tap ring is drawn) over caption 1 and the gutter, so the
+  poster is the video's size and never shows a ring.
 
 ## Adding a lesson
 
@@ -122,5 +124,8 @@ long, which would put the scene times out of step with the file.)
 
 The captions go in a 240 px navy band **below** the app frame, rendered by Chrome in
 IBM Plex Sans Arabic (the weight the app itself ships, embedded as a data URI, so
-every machine draws the same glyphs), giving 780x1928. The band sits under the
-app so a caption never covers a button.
+every machine draws the same glyphs). The band sits under the
+app so a caption never covers a button. Under it is a 96 px navy gutter
+(`CONTROLS_GUTTER` in `dims.mjs`): the browser's native `<video controls>` bar floats over
+the bottom ~90 px of a paused video and would otherwise hide the first caption. The
+output is 780x2024.

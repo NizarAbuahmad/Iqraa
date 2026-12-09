@@ -90,7 +90,7 @@ test('a video of the wrong size', () => {
   const out = run({ video: wrongVideo });
   assert.equal(out.length, 1);
   assert.match(out[0], /780x1688/);
-  assert.match(out[0], /780x1928/);
+  assert.match(out[0], /780x2024/);
 });
 
 test('a video ffprobe cannot read', () => {
