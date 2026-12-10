@@ -77,6 +77,7 @@ import { ICON } from '@/constants/icons';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { NoClassPrompt } from '@/components/NoClassPrompt';
 import { Celebrate } from '@/components/ui/Celebrate';
+import { PathCard } from '@/components/school/PathCard';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { justCompleted } from '@/services/celebration';
 
@@ -427,6 +428,8 @@ export default function SchoolScreen() {
             <UpcomingExamRow key={exam.evaluationId} exam={exam} today={hwToday} parent={isParent} colors={colors} isRTL={isRTL} lang={lang} t={t} />
           ))}
         </View>
+
+        <PathCard />
 
         <View style={{ gap: SPACE.md, marginTop: SPACE.md }}>
           <View style={{ gap: SPACE.xs }}>
