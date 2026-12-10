@@ -90,10 +90,18 @@ costs the markers, never the path.
   the unit, and exposes `{ ready, unit, nodes, counts, next }`. A newer load wins over an older
   one (same generation-ref guard as `school.tsx`). Nothing is exposed until both reads have
   answered or failed.
-- **Which unit:** the unit holding the student's `next` lesson; with none, the first unit of
-  the subject. Which subject: the student's `subjectIds`, a switcher when there is more than
-  one. Books and units come from `getBooksForSubjectGrade` / `getUnitsForBook` /
-  `getLessonsForUnit`, honouring `isCurriculumBookVisible`, as `unit.tsx` does.
+- **Which subject (amended 2026-12-10, while planning):** a student's grade picker
+  (`setup-grade.tsx`) saves `gradeIds` only, so `subjectIds` is normally empty and cannot be
+  the source. The subjects are those of the student's Grade 5–10 that have a visible student
+  book (`SUBJECTS` filtered by `grades` and `getBooksForSubjectGrade(id, gradeId, 'student')`),
+  in that order with `mathematics` first, plus a switcher when there is more than one. A
+  student whose `subjectIds` is not empty sees those first.
+- **Which unit:** across all of those subjects' units, the first one that holds a blocking
+  lesson (a `next` or an `awaiting` quiz lesson) — so the card leads with what the student's
+  teacher is waiting on, even in a subject that is not the first; with none, the first unit of
+  the first subject. Switching subject re-applies the same rule inside that subject. Books and
+  units come from `getBooksForSubjectGrade` / `getUnitsForBook` / `getLessonsForUnit`,
+  honouring `isCurriculumBookVisible`, as `unit.tsx` does.
 - **`components/school/PathCard.tsx`**: the card on «المدرسة», only for the `student` role
   with a Grade 5–10 in `gradeIds`. Hidden for parents and below Grade 5. Paints nothing until
   `ready`. `getMyProgress()` never throws: a failed read and a gate that is off both come back
