@@ -10,6 +10,37 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Prior-knowledge review: two live lesson plans read on production — 2026-12-10
+
+**What.** A check, not a change. The entry «Readiness check: ask the class before the lesson…» (#1588) said no live
+model had written the new prior-knowledge review. Two plans were generated through `app.iqrra.com` (the real lesson-plan
+screen, the request and the response captured in the browser), as the demo teacher, for
+«نظرية بور لذرة الهيدروجين» (`kbl-chem-s1-nccd-u1_l1`) with «تضمين مراجعة للمعارف السابقة من المنهاج» ticked:
+**A** with no readiness results, **B** after a readiness check in a throwaway class whose three students all missed two
+of its five concepts (the request carried `priorReadiness`: the periodic-table concept and «استكشاف الذرّة» 3 of 3
+missed, the other three 0 of 3). The class and the readiness paper were deleted afterwards and the session signed out;
+both plans stay in the shared pool like any teacher's (B's key includes the readiness counts, so it is served only to an
+identical request).
+
+**Verified.** Both follow the routine: per concept a check question with its answer, a re-teach with a worked example,
+and a confirming question with its answer, in the first person («سأسأل…», «سأكتب…»), then a link to today's lesson. A
+takes three concepts in full and the fourth as a quick oral question. B opens with exactly the two missed concepts, each
+headed «أخطأ 3 من 3 طلاب…», and gives the three the class knew only quick oral questions. Every answer key was checked
+by hand and is right (atom composition; 1s¹, 1s², 1s² 2s¹, Na 1s² 2s² 2p⁶ 3s¹; Na 11/12/11 and Cl 17/18/17 from Z
+and A; group 1 loses one electron, group 17 gains one, Mg → Mg²⁺, O gains two; table ordered by atomic number; atomic
+size grows down a group).
+
+**Rough edges, not fixed:** (1) A heads its extra concept «سطر أخير:» — the model copied the prompt's own phrase («فاذكره
+في سطر أخير», `PRIOR_REVIEW_SHAPE_AR` in `prompts.ts`) as a label. (2) A writes «(٧ دقائق تقريبًا)» in Arabic-Indic
+digits and every other number in Latin digits. (3) B names its first concept «مكوّنات الذرة ومراحل اكتشافها» but the
+re-teach covers only the composition, not the stages of discovery. (4) B's «أسئلة شفهية سريعة للمفاهيم الأخرى» adds two
+questions (the table's ordering, atomic size) that belong to the missed periodic-table concept, not to the ones the
+class knew.
+
+**Not verified:** one lesson only, one subject, Arabic only; two samples say nothing about how often the rough edges
+recur. Plan A may have been served from the pool rather than generated for this request; it follows the new routine, so
+it was written by the new prompt either way.
+
 ## Grade 1–3 maths: counting wording in the live prompts — 2026-12-10
 
 **Why.** A teacher review of Grade 1, 2, 3, 4 and 7 maths (1,435 cells: lesson plan, worksheet, quiz,
