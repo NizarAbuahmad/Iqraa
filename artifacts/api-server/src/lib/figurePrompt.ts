@@ -3,7 +3,7 @@
  * Every number comes from `FIGURE_LIMITS`, so the prompt cannot drift from the
  * gate; the examples are tested against the gate.
  */
-import { FIGURE_LIMITS as L } from "@workspace/figure";
+import { FIGURE_LIMITS as L, SLIDE_FIGURE_KINDS, type SlideFigureKind } from "@workspace/figure";
 import { isFirstGrade, isSecondGrade, isThirdGrade } from "./firstGrade.ts";
 import { chartMoreFormatAr, chartMoreFormatEn, moreChartModesIn } from "./chartMorePrompt.ts";
 
@@ -164,7 +164,13 @@ export const wantsAnglesFigures = (b: FigureBody): boolean => figureKindsFor(b).
  * counters, hundred-chart, fact-triangle, chart): empty when it takes none, so a request with no drawing is byte for byte what it was.
  */
 export function figureClausesAr(b: FigureBody): string {
-  const kinds = figureKindsFor(b);
+  return clausesByKindAr(figureKindsFor(b), b?.topic);
+}
+export function figureClausesEn(b: FigureBody): string {
+  return clausesByKindEn(figureKindsFor(b), b?.topic);
+}
+
+function clausesByKindAr(kinds: readonly FigureKind[], topic: unknown): string {
   return (
     (kinds.includes("angles") ? `\n${anglesFormatAr()}` : "") +
     (kinds.includes("shape") ? `\n${shapeFormatAr()}` : "") +
@@ -172,11 +178,10 @@ export function figureClausesAr(b: FigureBody): string {
     (kinds.includes("counters") ? `\n${countersFormatAr()}` : "") +
     (kinds.includes("hundred-chart") ? `\n${hundredFormatAr()}` : "") +
     (kinds.includes("fact-triangle") ? `\n${triangleFormatAr()}` : "") +
-    (kinds.includes("chart") ? `\n${chartClauseFor(b?.topic, "ar")}` : "")
+    (kinds.includes("chart") ? `\n${chartClauseFor(topic, "ar")}` : "")
   );
 }
-export function figureClausesEn(b: FigureBody): string {
-  const kinds = figureKindsFor(b);
+function clausesByKindEn(kinds: readonly FigureKind[], topic: unknown): string {
   return (
     (kinds.includes("angles") ? `\n${anglesFormatEn()}` : "") +
     (kinds.includes("shape") ? `\n${shapeFormatEn()}` : "") +
@@ -184,8 +189,73 @@ export function figureClausesEn(b: FigureBody): string {
     (kinds.includes("counters") ? `\n${countersFormatEn()}` : "") +
     (kinds.includes("hundred-chart") ? `\n${hundredFormatEn()}` : "") +
     (kinds.includes("fact-triangle") ? `\n${triangleFormatEn()}` : "") +
-    (kinds.includes("chart") ? `\n${chartClauseFor(b?.topic, "en")}` : "")
+    (kinds.includes("chart") ? `\n${chartClauseFor(topic, "en")}` : "")
   );
+}
+
+/** Where a slide drawing is asked for: the lesson explanation (a lesson title picks the kinds) or a teacher's own deck. */
+export type SlideFigureSource = "lesson-teaching" | "prompt-slides";
+
+/**
+ * Which of the four early drawings (number line, counters, hundred chart, fact triangle) may a SLIDE carry?
+ * Empty unless the env flag is on, the request is maths and the grade reads as 1-3, so with the flag off (the
+ * default) a request's prompt, key and stored output are exactly what they were. The slide is never told by the
+ * client: the server decides, from what it already holds.
+ *
+ * A lesson explanation takes what the lesson's title takes for a question (`figureKindsFor`: a number-line lesson
+ * gets the line, a place-value lesson gets counters...). A teacher's free-text deck has no lesson title, only prose
+ * (matching words in prose would fire on any «الجمع»), so it is offered every drawing its grade has, and the gate
+ * and the teacher, who reads the deck before projecting it, decide which stay.
+ */
+export function slideFigureKindsFor(source: SlideFigureSource, b: FigureBody): SlideFigureKind[] {
+  if (!b || !isQuestionFiguresLiveOn()) return [];
+  if (!/math|رياضيات/i.test(String(b.subject ?? ""))) return [];
+  if (source === "lesson-teaching") {
+    const kinds = figureKindsFor({ ...b, figures: true });
+    return SLIDE_FIGURE_KINDS.filter(k => kinds.includes(k));
+  }
+  const grade = { grade: b.grade, gradeId: b.gradeId, lessonId: b.lessonId, unitId: b.unitId };
+  const lowGrades = isFirstGrade(grade) || isSecondGrade(grade);
+  return SLIDE_FIGURE_KINDS.filter(k => (k === "fact-triangle" ? lowGrades || isThirdGrade(grade) : lowGrades));
+}
+
+/** The most slide drawings a deck keeps (a deck of drawings is not the deck asked for). */
+export const MAX_SLIDE_FIGURES = 4;
+
+/**
+ * The slide-drawing block of a prompt, led by a newline; empty when the request is offered none, so such a prompt is
+ * byte for byte what it was. The per-kind clauses are the question ones (`lineFormatAr`...) and are read with
+ * «slide» for «question»; the two rules that are the slide's own are that an explanation draws nothing to find, and
+ * that the drawing never goes in the slide's text.
+ */
+export function slideFigureBlockAr(kinds: readonly SlideFigureKind[], source: SlideFigureSource): string {
+  if (kinds.length === 0) return "";
+  const where = source === "lesson-teaching"
+    ? 'يجوز أن يحمل "concept" أو "workedExample" الحقل "visual" واحدًا من هذه الرسوم أيضًا (ضمن الحدّ الأقصى نفسه للرسوم في القسم كله)'
+    : `يجوز أن تحمل الشريحة الواحدة الحقل "visual" واحدًا من هذه الرسوم (لا داخل نصها)، ولا يزيد عدد الشرائح ذات الرسم في العرض كله على ${MAX_SLIDE_FIGURES}، ولا يوضع على شريحة تحمل "layout" أو "mediaPrompt" أو رسمًا بيانيًّا`;
+  const asks = source === "lesson-teaching" ? '"workedExample"' : 'شريحة السؤال أو التحدي';
+  const teaches = source === "lesson-teaching" ? '"concept"' : 'أي شريحة غيرها';
+  return [
+    "",
+    `رسوم مدمجة لصفوف الرياضيات الأولى. ${where}. الرسم هو الكائن نفسه كما يصفه كل بند أدناه، واقرأ كلمة «سؤال» فيه بمعنى «شريحة».`,
+    `${asks} تحمل الرسم كما وُصف، أمّا ${teaches} فتشرح، فلا تحمل إلا رسمًا كاملًا ليس فيه شيء يُطلب إيجاده: لا نقطة "unknown" على خط الأعداد، ولا خانة في "hidden" على لوحة الأعداد، ولا مثلث حقائق (فله دائمًا زاوية فارغة). والرسم الذي يخالف ذلك يُحذف وتبقى الشريحة بنصها. والرسم يوضّح ولا يحمل المعلومة وحده: اكتب في نص الشريحة كل ما يلزم لفهمها.`,
+    clausesByKindAr(kinds, undefined).replace(/^\n/, ""),
+  ].join("\n");
+}
+
+export function slideFigureBlockEn(kinds: readonly SlideFigureKind[], source: SlideFigureSource): string {
+  if (kinds.length === 0) return "";
+  const where = source === "lesson-teaching"
+    ? 'A "concept" or the "workedExample" may also carry one of these as its "visual" (within the same limit on drawings for the whole section)'
+    : `A slide may carry one of these as its "visual" (never inside its text); at most ${MAX_SLIDE_FIGURES} slides in the whole deck carry one, and never a slide that has a "layout", a "mediaPrompt" or a chart`;
+  const asks = source === "lesson-teaching" ? 'the "workedExample"' : "a question or challenge slide";
+  const teaches = source === "lesson-teaching" ? 'a "concept"' : "any other slide";
+  return [
+    "",
+    `Built-in drawings for early maths grades. ${where}. The drawing is the object each item below describes; read «question» in them as «slide».`,
+    `${asks[0]!.toUpperCase()}${asks.slice(1)} carries the drawing as described. ${teaches[0]!.toUpperCase()}${teaches.slice(1)} explains, so it carries only a complete drawing with nothing left to find: no "unknown" point on a number line, no cell in "hidden" on a hundred chart, and never a fact triangle (it always has an empty corner). A drawing that breaks this is dropped and the slide keeps its words. The drawing illustrates and never carries the information alone: write everything the slide needs in its text.`,
+    clausesByKindEn(kinds, undefined).replace(/^\n/, ""),
+  ].join("\n");
 }
 
 export const ANGLES_EXAMPLES = [
