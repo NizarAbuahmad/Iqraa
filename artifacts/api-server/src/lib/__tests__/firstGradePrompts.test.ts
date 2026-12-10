@@ -136,6 +136,8 @@ describe("review fixes (2026-11-13)", () => {
     assert.match(ar("reciprocal"), /أرى وأسأل وأتوقّع/);
     assert.match(ar("jigsaw"), /أخبرك بما رأيت/);
     assert.match(ar("inside-outside"), /أقول لك وتقول لي/);
+    assert.match(ar("solution-chain"), /نكمل معًا/);
+    assert.doesNotMatch(ar("inside-outside"), /نكمل معًا/);
     assert.doesNotMatch(ar("jigsaw"), /أقول لك وتقول لي/);
     assert.doesNotMatch(ar("reciprocal"), /أخبرك بما رأيت/);
     assert.doesNotMatch(ar("numbered-heads"), /أرى وأسأل وأتوقّع/);
@@ -146,7 +148,7 @@ describe("review fixes (2026-11-13)", () => {
     assert.doesNotMatch(ar("peer-teaching"), /فكّر – همس – قل/);
     assert.doesNotMatch(ar("presentation"), /المعلّم الصغير/);
     assert.doesNotMatch(ar("debate"), /أُري وأقول/);
-    for (const t of ["group", "discussion", "individual"]) assert.doesNotMatch(ar(t), /ركنا الرأي|أُري وأقول|بلا بطاقات سرّية|المعلّم الصغير|فكّر – همس – قل|ضيف الصف|جولة الصور|حلقة الاستماع|من يحمل الرقم|أرى وأسأل وأتوقّع|أخبرك بما رأيت|أقول لك وتقول لي/, t);
+    for (const t of ["group", "discussion", "individual"]) assert.doesNotMatch(ar(t), /ركنا الرأي|أُري وأقول|بلا بطاقات سرّية|المعلّم الصغير|فكّر – همس – قل|ضيف الصف|جولة الصور|حلقة الاستماع|من يحمل الرقم|أرى وأسأل وأتوقّع|أخبرك بما رأيت|أقول لك وتقول لي|نكمل معًا/, t);
     assert.match(activityPromptEn({ ...G1_MATH_EN, activityType: "presentation" }), /show and tell/);
     // Grade 10 keeps the full format.
     assert.doesNotMatch(activityPromptAr({ subject: "الرياضيات", grade: "الصف العاشر", topic: "قانون الجيوب", activityType: "debate" }), /ركنا الرأي/);

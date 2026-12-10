@@ -721,6 +721,36 @@ Then I stand the children in two circles facing each other, a small circle insid
           ? 'أسجّل في قائمة الصف من قال جملة واضحة عن صورته، ومن أعاد جملة سمعها من صديق.'
           : 'I note on the class list who said a clear sentence about their picture, and who repeated a sentence they heard from a friend.',
       };
+    // Solution chain (2026-12-10) at this age: the children sit in a circle and
+    // pass a soft toy; whoever holds it adds one short sentence about a picture,
+    // and the next child adds another. Nothing is written.
+    case 'solution-chain':
+      return {
+        titleSuffix: ar ? 'نكمل معًا' : 'We add one more',
+        groupSize: ar ? 'مجموعات من أربعة أطفال حول لعبة صغيرة' : 'Groups of four children round a small toy',
+        objective: ar ? `أن يضيف كل طفل جملة قصيرة عن صورة من «${t}» بعد جملة صديقه` : `Each child adds one short sentence about a picture about “${t}” after their friend’s sentence`,
+        materials: [...materials, ar ? 'صورة من الدرس لكل مجموعة، ولعبة صغيرة ناعمة' : 'A picture from the lesson for each group, and a small soft toy'],
+        steps: mk(ar ? [
+          ['اللعبة تمشي', `${c.show.ar}
+ثم أجلس الأطفال في مجموعات من أربعة حول صورة، وأعطي كل مجموعة لعبة صغيرة، وأقول: «من يمسك اللعبة يقول جملة واحدة عن الصورة، ثم يعطيها لصديقه».`],
+          ['جملة بعد جملة', 'يقول الطفل الأول جملة قصيرة عن الصورة ويمرّر اللعبة، فيضيف الثاني جملة جديدة، ثم الثالث، ثم الرابع. أمرّ بين المجموعات وأردّد الجمل معهم.'],
+          ['من جديد من طفل آخر', 'يبدأ هذه المرة الطفل الجالس بجانب الأول، ونكرّر الدور مع صورة أخرى. وإن أراد طفل أن يسأل صديقه «ماذا رأيت؟» فله ذلك.'],
+          ['نحكي القصة كاملة', 'تقول كل مجموعة للصف الجمل التي قالتها بالترتيب، ويصفّق الجميع. أقول لهم في النهاية ما حدث في الصورة.'],
+        ] : [
+          ['The toy goes round', `${c.show.en}
+Then I sit the children in groups of four round a picture, give each group a small toy, and say: “Whoever holds the toy says one sentence about the picture, then gives it to a friend.”`],
+          ['One sentence after another', 'The first child says a short sentence about the picture and passes the toy, then the second adds a new sentence, then the third, then the fourth. I walk between the groups and say the sentences with them.'],
+          ['Again, from another child', 'This time the child sitting beside the first begins, and we repeat with another picture. If a child wants to ask a friend “What did you see?”, they may.'],
+          ['We tell the whole story', 'Each group tells the class the sentences it said, in order, and everyone claps. At the end I tell them what happened in the picture.'],
+        ], [3, 4, 4, 3]),
+        teacherTips: [tip(1), ar ? 'أُبقي كل جملة قصيرة وأقبل أي جملة صادقة عن الصورة؛ فالطفل الصغير يتعلّم أن ينتظر دوره ويسمع صديقه.' : 'I keep each sentence short and accept any true sentence about the picture; a young child is learning to wait their turn and listen to a friend.'],
+        differentiation: ar
+          ? 'دعم: أبدأ الجملة للطفل المتردّد («أرى في الصورة…») وهو يكملها. تحدٍّ: يقول الطفل المتمكّن جملتين قبل أن يمرّر اللعبة.'
+          : 'Support: I start the sentence for a hesitant child (“I see in the picture…”) and they finish it. Challenge: a confident child says two sentences before passing the toy.',
+        assessment: ar
+          ? 'أسجّل في قائمة الصف من قال جملة جديدة بعد جملة صديقه، ومن انتظر دوره حتى جاءته اللعبة.'
+          : 'I note on the class list who said a new sentence after a friend’s, and who waited for the toy to come to them.',
+      };
     case 'warmup':
     default:
       if (ctx.revision) {
