@@ -283,6 +283,13 @@ const polyIn = (body: string, v: string): string | null => {
   }
   return [...coef].sort(([a], [c]) => a - c).map(([pw, c]) => `${c}${v}^${pw}`).join(' ');
 };
+/** A polyIn string's value at x (`5/1x^0 -3/1x^2` at 2 is -7). */
+const polyAt = (p: string, x: number) =>
+  p.split(' ').reduce((sum, term) => {
+    const [c, pw] = term.split(/[a-z]\^/);
+    const [a, b] = c!.split('/');
+    return sum + (Number(a) / Number(b)) * x ** Number(pw);
+  }, 0);
 const COMPOSED = /^\(\s*([a-zA-Z](?:\s*◦\s*[a-zA-Z])+)\s*\)\s*\(\s*([^()]+?)\s*\)/;
 /**
  * One of lesson 5.3's answers, as the guide prints it or the extractor keys it: a value
@@ -322,8 +329,9 @@ const labelledPoly = (s: string): { label: number; poly: string } | null => {
 /**
  * One of lesson 5.4's inverses, as the guide prints it (`f -1 (x) = 2(x-6)`, its `x3` an exponent
  * flattened; `h-1 = {(0, 0), (16, 2)}`) or the extractor keys it (`f⁻¹(x) = 2x - 12`, `h⁻¹ = {…}`):
- * its name with the rule's values at fixed points, or with the set's pairs. Null for anything else,
- * and for a root or a domain condition above all (the guide's √ loses its bracket).
+ * its name with the rule's values at fixed points and its written domain (`, x ≥ 0`, compared as
+ * written), or with the set's pairs. Null for anything else, and for a root above all (the guide's √
+ * loses its bracket).
  */
 const inverseOf = (s: string): string | null => {
   const m = /^([a-zA-Z])\s*(?:-1|⁻¹)\s*(\(\s*x\s*\))?\s*=\s*(.+)$/.exec(s.trim());
@@ -333,13 +341,14 @@ const inverseOf = (s: string): string | null => {
     const pts = points(set[1]!);
     return pts ? `set ${m[1]} ${pts.join('|')}` : null;
   }
-  if (!m[2] || !/^[\dx+\-*/(). ^]+$/.test(m[3]!)) return null;
-  const js = m[3]!.replace(/x\^?(\d+)/g, '(x**$1)').replace(/(\d|\))\s*(?=[x(])/g, '$1*').replace(/x\s*(?=\()/g, 'x*');
+  const [, body, cond] = /^(.+?)(?:\s*,\s*(x\s*[≤≥≠]\s*-?[\d./]+))?$/.exec(m[3]!)!;
+  if (!m[2] || !/^[\dx+\-*/(). ^]+$/.test(body!)) return null;
+  const js = body!.replace(/x\^?(\d+)/g, '(x**$1)').replace(/(\d|\))\s*(?=[x(])/g, '$1*').replace(/x\s*(?=\()/g, 'x*');
   try {
     const f = Function('x', `return (${js});`) as (x: number) => unknown;
     const values = [-2, 0.5, 3, 7].map(x => f(x));
     return values.every(v => typeof v === 'number' && Number.isFinite(v))
-      ? `rule ${m[1]} ${values.map(v => (v as number).toFixed(9)).join(' ')}`
+      ? `rule ${m[1]} ${values.map(v => (v as number).toFixed(9)).join(' ')} ${cond?.replace(/\s+/g, '') ?? 'everywhere'}`
       : null;
   } catch {
     return null;
@@ -352,7 +361,16 @@ const inverseOf = (s: string): string | null => {
  * with its hole (`f(x) = 3x2 , x ≠ -1`). Null for anything else. Written apart from the extractor's.
  */
 const rationalOf = (s: string): string | null => {
-  const t = s.normalize('NFKC').replace(/[ً-ْٰـ\x00-\x08]/g, '').trim();
+  const t = s.normalize('NFKC').replace(/[ً-ْٰـ\x00-\x08]/g, '').replace(/[–−]/g, '-').trim();
+  // the unit test's division (guide p.65): `dividend = quotient + remainder / divisor`, the fraction
+  // bars flattened; read only where dividend = quotient · divisor + remainder
+  const eq = /^(.+?) = (.+) \+ (-?\d+) \/ (.+)$/.exec(t);
+  if (eq) {
+    const [a, q, r, d] = [eq[1], eq[2], eq[3], eq[4]].map(e => polyIn(e!, 'x'));
+    const holds = a && q && r && d &&
+      [-2, 0.5, 3, 7].every(x => Math.abs(polyAt(a, x) - (polyAt(q, x) * polyAt(d, x) + polyAt(r, x))) < 1e-9);
+    return holds ? `division ${q} rem ${r}` : null;
+  }
   const setOf = (u: string) => (/^\{\s*[xy]\s*\|[^{}]+\}$/.test(u.trim()) ? u.replace(/\s+/g, '') : null);
   const div = /^(.+?) ، والباقي: (.+?) الناتج:$/.exec(t) ?? (() => {
     const k = /^ناتج القسمة:\n(.+)\nالباقي:\n(.+)$/.exec(t);
@@ -369,7 +387,9 @@ const rationalOf = (s: string): string | null => {
     const at = rational(hole[3]!);
     return rule && at ? `hole ${hole[1]} ${rule} at ${at}` : null;
   }
-  const printed = /^(y = -?[\d./]+) ، وخط تقارب أفقي هو\s*(x = -?[\d./]+) له خط تقارب رأسي هو \| (\{[^{}]*\}) \| (\{[^{}]*\})$/.exec(t);
+  // the sets close a sentence on p.65 (`.{x|x ≠ 2} ؛ أي`), and the sentence there says «لهذا الاقتران»
+  const printed =
+    /^(y = -?[\d./]+) ، وخط تقارب أفقي هو\s*(x = -?[\d./]+) (?:له|لهذا الاقتران) خط تقارب رأسي هو \| \.?(\{[^{}]*\})(?: ؛ أي)? \| \.?(\{[^{}]*\})(?: ؛ أي)?$/.exec(t);
   const keyed = /^(x = -?[\d./]+)\n(y = -?[\d./]+)\n(.+)\n(.+)$/.exec(t);
   const [vx, hy, dom, rng] = printed ? [printed[2], printed[1], printed[3], printed[4]] : keyed ? keyed.slice(1) : [];
   if (vx && hy && dom && rng) {
@@ -389,6 +409,9 @@ const sameValue = (printed: string, computed: string) => {
   const rp = rationalOf(printed);
   const rc = rationalOf(computed);
   if (rp && rc) return rp === rc;
+  // a whole polynomial line, with no left side (guide p.65's 10-11): the key's right side, by coefficients
+  const line = !printed.includes('=') && /x/.test(printed) ? polyIn(printed.replace(/[–−]/g, '-'), 'x') : null;
+  if (line && computed.includes(' = ')) return line === polyIn(computed.split(' = ').pop()!, 'x');
   const labelled = labelledPoly(printed);
   if (labelled) return labelled.poly === polyIn(computed.split(' = ').pop()!, 'x');
   const kp = composed(printed);
@@ -575,8 +598,13 @@ describe('book items — the committed data', () => {
       ...[19, 8, 9].map(n => `bi-math-s2-student-book-u5l2-${n}`),
       // lesson 5.3's answers the guide splits, or prints only as working
       ...[11, 12, 13, 20, 23, 26, 3, 9].map(n => `bi-math-s2-student-book-u5l3-${n}`),
+      // the unit-5 test's 20, whose rule the guide splits over two lines
+      'bi-math-s2-student-book-u5l3-t20',
       // lesson 5.4's: bare values beside a diagram (5-8), split fractions and roots, working
       ...[10, 12, 13, 14, 15, 16, 18, 21, 22, 5, 6, 7, 8].map(n => `bi-math-s2-student-book-u5l4-${n}`),
+      // the unit-5 test's 18 (a split fraction), and 14, 16, 17, which the guide prints as bare numbers
+      'bi-math-s2-student-book-u5l4-t18',
+      ...[14, 16, 17].map(n => `bi-math-s2-student-book-u5l5-t${n}`),
       'bi-math-s2-student-book-u6l1-14', 'bi-math-s2-student-book-u6l1-16',
       'bi-math-s2-student-book-u6l1-25', 'bi-math-s2-student-book-u6l1-26',
       // the lessons' own word problems no printed entry answers whole
@@ -827,7 +855,9 @@ describe('book items — the reader', () => {
   });
 
   it('re-derives lesson 5.5’s sequences from their own stems, and catches each corruption', () => {
-    const lesson = bookItemsForLesson('kbl-math-s2-nccd-u5_l5').filter(i => i.source.sourceId === 'math-s2-student-book');
+    const lesson = bookItemsForLesson('kbl-math-s2-nccd-u5_l5').filter(
+      i => i.source.sourceId === 'math-s2-student-book' && i.kind === 'exercise',
+    );
     assert.deepEqual(lesson.map(i => i.source.number).sort((a, b) => a - b),
       [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 31]);
     assert.deepEqual(lesson.map(i => i.status), lesson.map(() => 'verified'));
@@ -883,7 +913,9 @@ describe('book items — the reader', () => {
   });
 
   it('re-derives lesson 5.1’s polynomials from their own stems, and catches each corruption', () => {
-    const lesson = bookItemsForLesson('kbl-math-s2-nccd-u5_l1').filter(i => i.source.sourceId === 'math-s2-student-book');
+    const lesson = bookItemsForLesson('kbl-math-s2-nccd-u5_l1').filter(
+      i => i.source.sourceId === 'math-s2-student-book' && i.kind === 'exercise',
+    );
     assert.deepEqual(lesson.map(i => i.source.number).sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8, 13, 15, 17, 19, 20, 21, 23, 29]);
     assert.deepEqual(lesson.filter(i => i.status === 'verified').map(i => i.source.number).sort((a, b) => a - b),
       [13, 15, 17, 19, 20, 29]);
@@ -944,7 +976,9 @@ describe('book items — the reader', () => {
   });
 
   it('re-derives lesson 5.3’s compositions from their own stems, and catches each corruption', () => {
-    const lesson = bookItemsForLesson('kbl-math-s2-nccd-u5_l3').filter(i => i.source.sourceId === 'math-s2-student-book');
+    const lesson = bookItemsForLesson('kbl-math-s2-nccd-u5_l3').filter(
+      i => i.source.sourceId === 'math-s2-student-book' && i.kind === 'exercise',
+    );
     assert.deepEqual(lesson.map(i => i.source.number).sort((a, b) => a - b), [1, 2, 3, 4, 5, 8, 9, 10, 11, 12, 13, 14, 20, 22, 23, 26, 27]);
     assert.deepEqual(lesson.filter(i => i.status === 'verified').map(i => i.source.number).sort((a, b) => a - b),
       [1, 2, 4, 5, 8, 10, 14, 22, 27]);
@@ -1006,7 +1040,9 @@ describe('book items — the reader', () => {
   });
 
   it('re-derives lesson 5.2’s division and rational functions from their own stems, and catches each corruption', () => {
-    const lesson = bookItemsForLesson('kbl-math-s2-nccd-u5_l2').filter(i => i.source.sourceId === 'math-s2-student-book');
+    const lesson = bookItemsForLesson('kbl-math-s2-nccd-u5_l2').filter(
+      i => i.source.sourceId === 'math-s2-student-book' && i.kind === 'exercise',
+    );
     assert.deepEqual(lesson.map(i => i.source.number).sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 19]);
     assert.deepEqual(lesson.filter(i => i.status === 'verified').map(i => i.source.number).sort((a, b) => a - b),
       [1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13, 15]);
@@ -1075,7 +1111,9 @@ describe('book items — the reader', () => {
   });
 
   it('re-derives lesson 5.4’s inverses from their own stems, and catches each corruption', () => {
-    const lesson = bookItemsForLesson('kbl-math-s2-nccd-u5_l4').filter(i => i.source.sourceId === 'math-s2-student-book');
+    const lesson = bookItemsForLesson('kbl-math-s2-nccd-u5_l4').filter(
+      i => i.source.sourceId === 'math-s2-student-book' && i.kind === 'exercise',
+    );
     assert.deepEqual(lesson.map(i => i.source.number).sort((a, b) => a - b),
       [2, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 21, 22, 25, 28]);
     assert.deepEqual(lesson.filter(i => i.status === 'verified').map(i => i.source.number).sort((a, b) => a - b),
@@ -1148,6 +1186,112 @@ describe('book items — the reader', () => {
     assert.deepEqual(edit(2, 'h-1 = {(0, 0), (1, 1), (2, 16), (81, 3)}'), [t(2).id]);
     assert.deepEqual(edit(28, 'x = -0.2'), [t(28).id]);                   // the root x > 0 excludes
     assert.deepEqual(verifiedDisagreements(lesson), []);
+  });
+
+  it('re-derives the unit-5 test from its own stems, each item in its lesson, and catches each corruption', () => {
+    const test = ['u5_l1', 'u5_l2', 'u5_l3', 'u5_l4', 'u5_l5'].flatMap(l =>
+      bookItemsForLesson(`kbl-math-s2-nccd-${l}`).filter(i => /-u5l\d-t\d+$/.test(i.id)),
+    );
+    const t = (n: number) => test.find(i => i.source.number === n)!;
+    assert.deepEqual(test.map(i => i.source.number).sort((a, b) => a - b),
+      [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]);
+    assert.deepEqual(test.filter(i => i.status === 'verified').map(i => i.source.number).sort((a, b) => a - b),
+      [10, 11, 12, 13, 15, 19, 21]);
+    const lessonOf: Record<number, number> = {
+      1: 5, 2: 1, 3: 1, 5: 3, 6: 4, 7: 2, 8: 5, 9: 2, 10: 1, 11: 1, 12: 2, 13: 2,
+      14: 5, 15: 5, 16: 5, 17: 5, 18: 4, 19: 3, 20: 3, 21: 4,
+    };
+    for (const i of test) {
+      assert.equal(i.lessonId, `kbl-math-s2-nccd-u5_l${lessonOf[i.source.number]}`, i.id);
+      assert.equal(i.kind, i.options ? 'unit-test-mcq' : 'unit-test', i.id);
+      assert.equal(i.check, null, i.id);
+    }
+    assert.equal(bookCitation(t(1), 'ar'), 'كتاب الطالب ص ٥٠، اختبار نهاية الوحدة ٥، س ١');
+    // Each expression as a JavaScript function, written apart from the extractor's SymPy.
+    const js = (e: string) =>
+      e.replace(/√/g, 'Math.sqrt').replace(/([a-zA-Z])\^(\d+)/g, '($1**$2)').replace(/\)\^(\d+)/g, ')**$1')
+        .replace(/(\d|\))\s*(?=[a-zA-Z(√])/g, '$1*').replace(/x\s*(?=\()/g, 'x*');
+    const fn = (v: string, body: string) => Function(v, `return (${js(body)});`) as (x: number) => number;
+    const near = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) < 1e-9 * Math.max(1, Math.abs(b)), `${what}: ${a} ≠ ${b}`);
+    const defs = (stem: string) => Object.fromEntries(stem.split('\n').flatMap(l => {
+      const m = /^([a-z])\(x\) = ([^,]+)/.exec(l);
+      return m ? [[m[1]!, fn('x', m[2]!)]] : [];
+    }));
+    const XS = [-2.5, -1.5, 0, 0.5, 3, 7];
+    // the multiple choice: the key is the one option that holds, by a computation of its own
+    const key = (n: number) => t(n).computedAnswer;
+    for (const opt of t(1).options!) {
+      const T = fn('n', opt.split(' = ')[1]!);
+      assert.equal([1, 2, 3, 4].every((n, k) => T(n) === [11, 20, 35, 56][k]), opt === key(1), `1: ${opt}`);
+    }
+    assert.equal(key(2), String(defs(t(2).stem)['f']!(-2)));
+    const f3 = defs(t(3).stem);
+    for (const opt of t(3).options!) {
+      const o = fn('x', opt.replace(/–/g, '-'));
+      assert.equal(XS.every(x => Math.abs(o(x) - (f3['f']!(x) - f3['g']!(x))) < 1e-9), opt === key(3), `3: ${opt}`);
+    }
+    const f5 = defs(t(5).stem);
+    assert.equal(key(5), String(f5['h']!(f5['f']!(3))));
+    assert.equal(defs(t(6).stem)['f']!(Number(key(6))), 4);
+    const r7 = fn('x', t(7).stem.split(' = ')[1]!);
+    near(r7(1e9), Number(key(7).slice(4)), '7 at infinity');
+    assert.equal(key(8), String(10 * 9));                                  // 0, 2, 6, 12, 20: n(n - 1)
+    const f9 = fn('x', t(9).stem.split(' = ')[1]!);
+    assert.ok(!Number.isFinite(f9(-2)) && !Number.isFinite(f9(5)) && Number.isFinite(f9(3)), '9');
+    assert.equal(key(9), '{x | x ≠ -2, x ≠ 5}');
+    // 10-11: the asked expression in the definitions, by value
+    const rhs = (n: number) => fn('x', key(n).split(' = ')[1]!);
+    const d10 = defs(t(10).stem);
+    for (const x of XS) near(rhs(10)(x), x ** 2 * d10['f']!(x) + d10['g']!(x), `10 at ${x}`);
+    const d11 = defs(t(11).stem);
+    for (const x of XS) near(rhs(11)(x), d11['h']!(x) * d11['j']!(x), `11 at ${x}`);
+    // 12: dividend = divisor · quotient + remainder, and the printed line names this division
+    const [, num, den] = /^\((.+)\) ÷ \((.+)\)$/.exec(t(12).stem)!;
+    const [, q, r] = /^ناتج القسمة:\n(.+)\nالباقي:\n(.+)$/.exec(key(12))!;
+    for (const x of XS) near(fn('x', den!)(x) * fn('x', q!)(x) + Number(r), fn('x', num!)(x), `12 at ${x}`);
+    const [left, , divisor] = t(12).printedAnswer!.replace(/–/g, '-').split(/ = | \/ /);
+    assert.equal(polyIn(left!, 'x'), polyIn(num!.replace(/\^/g, ''), 'x'));
+    assert.equal(polyIn(divisor!, 'x'), polyIn(den!, 'x'));
+    // 13: vertical at 2, horizontal y = 0, every other value taken
+    const f13 = fn('x', t(13).stem.split(' = ')[1]!);
+    assert.ok(!Number.isFinite(f13(2)) && Math.abs(f13(2 + 1e-7)) > 1e6, '13 vertical');
+    near(f13(1e12), 0, '13 horizontal');
+    for (const y of [-3, -0.5, 0.5, 8]) near(f13(2 - 4 / y), y, `13 reaches ${y}`);
+    // 14-17: 3n + 2 fits the table, and the asked terms and count follow from it
+    const T = (n: number) => 3 * n + 2;
+    assert.deepEqual([1, 2, 3].map(T), [5, 8, 11]);
+    assert.equal(key(15), 'T(n) = 3n + 2');
+    assert.equal(key(14), `T(4) = ${T(4)}, T(5) = ${T(5)}`);
+    assert.equal(key(16), `T(13) = ${T(13)}`);
+    assert.ok(T(66) >= 200 && T(65) < 200, '17');
+    assert.equal(key(17), 'n = 66');
+    // 18, 21: the inverse undoes the function on its domain, and the written domain is the range
+    const g = defs(t(18).stem)['g']!;
+    const g18 = fn('x', /= ([^,]+),/.exec(key(18))![1]!);
+    for (const x of [-3, -0.5, 0.5, 4]) near(g18(g(x)), x, `18 at ${x}`);
+    assert.ok(key(18).endsWith(', x ≠ 2'));
+    const f21 = defs(t(21).stem)['f']!;
+    const i21 = fn('x', /= ([^,]+),/.exec(key(21))![1]!);
+    for (const x of [-5, 0, 3, 4]) near(i21(f21(x)), x, `21 at ${x}`);
+    for (const y of [0, 1, 2.5, 6]) near(f21(i21(y)), y, `21 back at ${y}`);
+    assert.ok(key(21).endsWith(', x ≥ 0'));
+    // 19-20: the compositions, right to left
+    const d20 = defs(t(20).stem);
+    for (const x of XS) {
+      near(fn('x', key(19).split(' = ')[1]!)(x), d20['f']!(d20['f']!(x)), `19 at ${x}`);
+      if (x !== 0.5) near(fn('x', key(20).split(' = ')[1]!)(x), d20['g']!(d20['f']!(x)), `20 at ${x}`);
+    }
+    const edit = (n: number, printedAnswer: string) => verifiedDisagreements([{ ...t(n), printedAnswer }]);
+    assert.deepEqual(edit(10, '2x4 + 2x3 + x2 -7x + 4'), [t(10).id]);               // a constant off
+    assert.deepEqual(edit(11, '12x5 -16x4 + 6x3 + 7x2 -20'), [t(11).id]);           // an x lost
+    assert.deepEqual(edit(12, '8x3 + 12x – 5 = 4x2 -6x + 15 + -49 / 2x + 3'), [t(12).id]);   // arithmetic fails
+    assert.deepEqual(edit(12, '8x3 + 12x – 4 = 4x2 -6x + 15 + -49 / 2x + 3'), [t(12).id]);   // another division
+    assert.deepEqual(edit(13, 'y = 0 ، وخط تقارب أفقي هوx = -2 لهذا الاقتران خط تقارب رأسي هو | .{x|x ≠ 2} ؛ أي | .{y|y ≠ 0} ؛ أي'), [t(13).id]);
+    assert.deepEqual(edit(15, 'T(n) = 3n + 5'), [t(15).id]);
+    assert.deepEqual(edit(19, '(f◦f )(x) = 16x -12'), [t(19).id]);
+    assert.deepEqual(edit(21, 'f -1 (x) = -x2 + 4, x ≤ 0'), [t(21).id]);           // the domain flipped
+    assert.deepEqual(edit(21, 'f -1 (x) = -x2 + 4'), [t(21).id]);                  // the domain lost
+    assert.deepEqual(verifiedDisagreements(test), []);
   });
 
   it('draws only the graph questions whose curve the question fixes, and never verifies them', () => {

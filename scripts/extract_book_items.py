@@ -540,6 +540,62 @@ TABLE: list[Entry] = [
           page=77, params={'check': 'extrema_at', 'choices': (30, 31)}, unit_test=True),
     Entry(SB2, 's2', 6, 3, 31, 31, 'reading', 'ما عدد النقاط الحرجة للاقتران الآتي؟', page=77,
           params={'check': 'critical_count', 'choices': (30, 31)}, unit_test=True),
+    # The unit-5 test's multiple choice, p.50, read from SB2_READINGS and served to the lesson each
+    # tests; `computed` (the guide circles its key). Not 4: its options are Arabic words (degree names),
+    # though it stays in `choices`, which must be the page's whole run.
+    *[Entry(SB2, 's2', 5, lesson, n, n, 'reading', instruction, page=50, unit_test=True,
+            params={'check': check, 'choices': tuple(range(1, 10)), 'defs_first': True})
+      for n, lesson, check, instruction in (
+          (1, 5, 'general_term', 'ما الحد العام للمتتالية الآتية؟'),
+          (2, 1, 'value', 'ما قيمة المقدار الآتي؟'),
+          (3, 1, 'expr', 'ما ناتج المقدار الآتي؟'),
+          (5, 3, 'value', 'ما قيمة الاقتران المركّب الآتي؟'),
+          (6, 4, 'value', 'ما قيمة الاقتران العكسي الآتي؟'),
+          (7, 2, 'h_asymptote', 'ما خط التقارب الأفقي لمنحنى الاقتران الآتي؟'),
+          (8, 5, 'nth_term:10', 'ما الحد العاشر في المتتالية الآتية؟'),
+          (9, 2, 'domain', 'ما مجال الاقتران الآتي؟'))],
+    # The unit test's open items (student p.50-51, answers on guide p.65-66), each served to its
+    # lesson. 13 is restated as lesson 5.2 asks it (asymptotes, domain and range; the graph is not
+    # asked), 14-17's table as the sequence it holds (tables 1, 2, 3 seat 5, 8, 11), 21's domains as
+    # the inverse with its domain. 19 leaves out g, which it does not use: with it, 19 and 20 differ
+    # by one token. Not 22-23 (the line's intercept, 200, is only in the figure) or 24-26 (the card
+    # pattern is only in drawings).
+    *[Entry(SB2, 's2', 5, 1, n, n, 'poly_ops', 'أجد ناتج ما يأتي بالصورة القياسية', page=50, answers=65,
+            unit_test=True, params={'stem': stem, 'pair': 'line', 'on_page': on_page})
+      for n, stem, on_page in (
+          (10, 'f(x) = 2x^2 - 4x + 1\ng(x) = 6x^3 - 7x + 3\nx^2f(x) + g(x)',
+           ['f(x)=2x2 -4x+1, g(x)=6x3 -7x+ 3', 'x2f(x) + g(x)']),
+          (11, 'h(x) = 3x^2 - 4x\nj(x) = 4x^3 + 2x + 5\nh(x) · j(x)',
+           ['h(x) = 3x2 -4x, j(x) = 4x3 +2x +5', 'h(x) . j(x)']))],
+    Entry(SB2, 's2', 5, 2, 12, 12, 'rational', 'أجد ناتج القسمة والباقي', page=50, answers=65, unit_test=True,
+          params={'stem': '(8x^3 + 12x - 5) ÷ (2x + 3)', 'ask': 'divide', 'on_page': ['2x + 3', '8x3 + 12x -5']}),
+    Entry(SB2, 's2', 5, 2, 13, 13, 'rational', 'أجد خطوط التقارب لمنحنى الاقتران الآتي، ومجاله، ومداه', page=50,
+          answers=65, unit_test=True,
+          params={'stem': 'f(x) = 4/(2 - x)', 'ask': 'asymptotes', 'on_page': ['f(x) = 4', '2-x']}),
+    *[Entry(SB2, 's2', 5, 5, n, n, 'sequence', instruction, page=51, answers=66, unit_test=True,
+            params={'stem': stem, 'ask': ask, **extra, 'on_page': ['1 2 3 4 5', '5 8 11', *on_page]})
+      for n, instruction, stem, ask, extra, on_page in (
+          (14, 'يجلس 5 طلبة حول طاولة، و8 حول طاولتين متلاصقتين، و11 حول 3 طاولات. إذا كان T(n) عدد الطلبة حول n طاولة متلاصقة، فأجد ما يأتي',
+           '5, 8, 11, ...\nT(4), T(5)', 'terms_at', {'at': (4, 5)}, []),
+          (15, 'الحدود الآتية أعداد الطلبة الذين يجلسون حول طاولة، وطاولتين، و3 طاولات متلاصقة. أجد الحد العام',
+           '5, 8, 11, ...', 'general_term', {}, []),
+          (16, 'إذا كان T(n) عدد الطلبة الذين يجلسون حول n طاولة متلاصقة، فما عدد الطلبة حول 13 طاولة متلاصقة؟',
+           '5, 8, 11, ...\nT(13)', 'terms_at', {'at': (13,)}, ['13']),
+          (17, 'تنوي المدرسة حفلًا لـ 200 طالب. إذا كان T(n) عدد الطلبة الذين يجلسون حول n طاولة متلاصقة، فكم طاولة متلاصقة تلزم؟',
+           '5, 8, 11, ...\nT(n) = 200', 'least_n', {'reach': 200}, ['200']))],
+    Entry(SB2, 's2', 5, 4, 18, 18, 'inverse', 'أجد الاقتران العكسي للاقتران الآتي', page=51, answers=66, unit_test=True,
+          params={'stem': 'g(x) = 1/(x + 1) + 2, x ≠ -1', 'ask': 'inverse',
+                  'on_page': ['g(x) = 1', 'x + 1 +2, x ≠ -1', 'g-1(x)']}),
+    *[Entry(SB2, 's2', 5, 3, n, n, 'composition', 'أجد قاعدة الاقتران المركّب الآتي', page=51, answers=66,
+            unit_test=True, params={'stem': stem, 'ask': 'rule', 'on_page': on_page})
+      for n, stem, on_page in (
+          (19, 'f(x) = 4x - 3\n(f◦f)(x)', ['f(x) = 4x -3', '(f◦f)(x)']),
+          (20, 'f(x) = 4x - 3\ng(x) = 1/(x + 1) + 2, x ≠ -1\n(g◦f)(x)',
+           ['f(x) = 4x -3, g(x) = 1', 'x + 1 +2, x ≠ -1', '(g◦f)(x)']))],
+    Entry(SB2, 's2', 5, 4, 21, 21, 'inverse', 'أجد الاقتران العكسي للاقتران الآتي، مُحدِّدًا مجاله', page=51,
+          answers=66, unit_test=True,
+          params={'stem': 'f(x) = √(4 - x)', 'ask': 'inverse', 'natural_domain': True,
+                  'on_page': ['f(x) = √4-x', 'f-1(x)']}),
 ]
 MAX_EXP = {'system': 12, 'derivative': 9, 'derivative_at': 9, 'extrema': 9, 'mcq_pair': 9, 'unit_open': 9, 'reading': 0}
 
@@ -773,6 +829,8 @@ STRUCTURE = re.compile(r'[\s^()/]')
 # line (student p.76 item 3: «3 b) - 5»). Not after any space, which `f(2, a)` could have.
 LABEL = re.compile(r'(?m)(^|\t|(?<=\d) )[ ]*[a-d]\)')
 DASHES = str.maketrans({'−': '-', '–': '-', '‒': '-', '—': '-'})
+# The page writes an inverse as `f -1`; a reading may write `f⁻¹`, which is the same characters.
+INVERSE_MARK = str.maketrans({'⁻': '-', '¹': '1'})
 
 
 @dataclass(frozen=True)
@@ -795,7 +853,7 @@ def core(s: str) -> str:
     Dashes are unified and nothing else is: `×` and `÷` are meaning, so a reading cannot
     swap the page's `×` for a `/` (3^(5x) / 9^y has a different key).
     """
-    return STRUCTURE.sub('', s.translate(DASHES))
+    return STRUCTURE.sub('', s.translate(DASHES).translate(INVERSE_MARK))
 
 
 def bracket_pairs(s: str) -> Counter:
@@ -878,6 +936,26 @@ def served_stem(lines: tuple[str, ...]) -> tuple[str, ...]:
 # one Arabic heading line ending in its own number, or that item is not cut.
 CHOICE_INSTRUCTION = 'دائرة حول رمز'
 DIACRITICS = re.compile(r'[ً-ْٰـ]')   # harakat, superscript alef, tatweel
+# An option line ends a chunk: `d)` before a Latin option, or `. (d` after an Arabic one (p.50 item 4,
+# whose options are words: the text layer mirrors the label of a right-to-left option).
+LAST_OPTION = re.compile(r'\bd\)|\. \(d\b')
+
+
+def unmirror(line: str) -> str:
+    """An Arabic line whose own brackets the text layer mirrored (p.50 item 1, «الحد العام (Tn)», comes
+    out `…) Tn (`), with them swapped back; any other line unchanged. Only a line that is unbalanced as
+    printed and balanced once swapped: `f '(x)` inside a heading is left alone."""
+    def balanced(s: str) -> bool:
+        depth = 0
+        for ch in s:
+            depth += (ch == '(') - (ch == ')')
+            if depth < 0:
+                return False
+        return depth == 0
+    if not ARABIC.search(line) or balanced(line):
+        return line
+    swapped = line.translate(str.maketrans('()', ')('))
+    return swapped if balanced(swapped) else line
 
 
 def split_choices(text: str, numbers: tuple[int, ...]) -> dict[int, str | Reject]:
@@ -890,7 +968,7 @@ def split_choices(text: str, numbers: tuple[int, ...]) -> dict[int, str | Reject
     i = starts[0] + 1
     for n in numbers:
         chunk: list[int] = []
-        while i < len(plain) and not re.search(r'\bd\)', plain[i]):
+        while i < len(plain) and not LAST_OPTION.search(plain[i]):
             chunk.append(i)
             i += 1
         if i == len(plain):
@@ -906,7 +984,7 @@ def split_choices(text: str, numbers: tuple[int, ...]) -> dict[int, str | Reject
             out[n] = Reject('item_not_found')
             continue
         out[n] = '\n'.join(
-            ARABIC.sub('', ITEM_END.sub('', plain[j]) if j == heads[0] else plain[j]).replace(':', '')
+            ARABIC.sub('', unmirror(ITEM_END.sub('', plain[j]) if j == heads[0] else plain[j])).replace(':', '')
             for j in chunk)
     return out
 
@@ -921,12 +999,28 @@ SB2_READINGS: dict[tuple[int, int], Reading] = {
     (76, 4): Reading(('s(t) = t^2', '«t s»', 't = 1 «m/s»'), ('0', '1', '2', '4')),
     (77, 30): Reading(('«x»', 'f(x) = 3x^5 - 5x^3 + 15'), ('-1, 0, 1', '-1, 0', '0, 1', '-1, 1')),
     (77, 31): Reading(('f(x) = (x-3)^2',), ('0', '1', '2', '3')),
+    # The unit-5 test, p.50 (compared by eye with the 2021 printing's p.50, whose layout of these is
+    # the same). 7 is `3/(4 - 3x) + 7`, not `3/(4 - 3x + 7)` (whose unique key would be a): the page shows
+    # the 7 outside the bar. 1's «(Tn)» is the sentence's bracket, mirrored by the text layer (`unmirror`).
+    (50, 1): Reading(('11, 20, 35, 56, ...', '«(Tn)»'),
+                     ('T(n) = n^2 + 6n + 4', 'T(n) = 3n^2 + 8', 'T(n) = 2n^2 + 9', 'T(n) = n^2 + 4n + 6')),
+    (50, 2): Reading(('f(-2)', 'f(x) = 3x^2 + 5x + 7'), ('-22', '-15', '9', '29')),
+    (50, 3): Reading(('f(x) = 2x^3 - 4x^2 + 6«,»', 'g(x) = 5x^2 - 7x + 4', 'f(x) – g(x)'),
+                     ('2x^3 – 9x^2 + 7x + 2', '2x^3 + x^2 + 7x + 10', '-3x^3 + 3x^2 + 13x - 4', '-3x^3 - 4x^2 + 7x - 2')),
+    (50, 5): Reading(('f(x) = 3x - 5«,»', 'h(x) = x^2 - 2', '(h◦f)(3)'), ('4', '7', '14', '16')),
+    (50, 6): Reading(('f⁻¹(4)', 'f(x) = 8 - 2x'), ('0', '-6', '-2', '2')),
+    (50, 7): Reading(('r(x) = 3/(4 - 3x) + 7',), ('y = 0', 'y = 7', 'y = 4', 'y = -1')),
+    (50, 8): Reading(('0, 2, 6, 12, 20, ...',), ('90', '95', '97', '99')),
+    (50, 9): Reading(('f(x) = (x - 3)/(x^2 - 3x - 10)',),
+                     ('{x | x ≠ -2, x ≠ 3, x ≠ 5}', '{x | x ≠ -5, x ≠ 2}', '{x | x ≠ 5}', '{x | x ≠ -2, x ≠ 5}')),
 }
 
 
-def solve_reading(n: int, page: str, check: str, reading: 'Reading | None' = None) -> tuple[str, list[str], int]:
+def solve_reading(n: int, page: str, check: str, reading: 'Reading | None' = None,
+                  defs_first: bool = False) -> tuple[str, list[str], int]:
     """(stem, options, index of the single correct option) for item `n` read as `reading`
-    (default READINGS[n], guide p.47)."""
+    (default READINGS[n], guide p.47). `defs_first` serves the stem's definition lines (`f(x) = …`)
+    before the rest, keeping each group's order: p.50 prints `f(-2)` before the f it asks about."""
     r = reading if reading is not None else READINGS.get(n)
     if r is None:
         raise Reject('no_reading')
@@ -936,7 +1030,10 @@ def solve_reading(n: int, page: str, check: str, reading: 'Reading | None' = Non
         raise Reject('reading_changes_characters')
     if bracket_pairs(page) - bracket_pairs(written):
         raise Reject('reading_moves_brackets')
-    stem = '\n'.join(l.translate(DASHES) for l in served_stem(r.stem))
+    served = served_stem(r.stem)
+    if defs_first:
+        served = tuple(sorted(served, key=lambda l: not DEF.fullmatch(l.strip())))
+    stem = '\n'.join(l.translate(DASHES) for l in served)
     hits = [i for i, o in enumerate(r.options) if option_holds(check, stem, o)]
     if len(hits) != 1:
         raise Reject('key_not_unique')
@@ -973,6 +1070,8 @@ def option_holds(check: str, stem: str, option: str) -> bool:
         return simplify(parse(option) - found[0]) == 0
     if check in CURVE_CHECKS:
         return curve_option_holds(check, lines, option.translate(MINUS))
+    if check.split(':')[0] in UNIT5_CHECKS:
+        return unit5_option_holds(check, lines, option.translate(MINUS))
     raise Reject('unknown_check')
 
 
@@ -1025,6 +1124,81 @@ def curve_option_holds(check: str, lines: list[str], option: str) -> bool:
     extrema = {r for r, k in roots.items() if k % 2 == 1}
     picked = [parse(p) for p in option.split(',')]
     return len(picked) == len(set(picked)) and set(picked) == extrema
+
+
+# ── the s2 unit-5 test's multiple choice (student p.50) ─────────────────────
+# Each check answers from the stem with the lesson's own rules: a sequence's pattern only where it
+# is not a guess (`sequence_rule`), a value of a named, composed or inverse function, an expression
+# in named functions, a horizontal asymptote (the same finite limit at ±∞), a domain (where the
+# function as written divides by zero). `nth_term:10` carries its n. Anything undecidable raises.
+UNIT5_CHECKS = ('general_term', 'nth_term', 'value', 'expr', 'h_asymptote', 'domain')
+ASK_VALUE = re.compile(r'(?:\(\s*(?P<comp>[a-z](?:\s*' + chr(0x25E6) + r'\s*[a-z])+)\s*\)|(?P<name>[a-z])(?P<inv>⁻¹)?)'
+                       r'\s*\(\s*(?P<arg>-?\d+(?:/\d+)?)\s*\)')
+OPTION_RULE = re.compile(r'T\s*\(\s*n\s*\)\s*=(.+)')
+OPTION_LINE = re.compile(r'y\s*=\s*(-?[\d./]+)')
+OPTION_SET = re.compile(r'\{\s*x\s*\|((?:\s*x\s*≠\s*-?[\d./]+\s*,?)+)\}')
+
+
+def unit5_option_holds(check: str, lines: list[str], option: str) -> bool:
+    from sympy import limit, oo
+    name, _, arg = check.partition(':')
+    if name in ('general_term', 'nth_term'):
+        if len(lines) != 1:
+            raise Reject('unexpected_stem_line')
+        kind, rule = sequence_rule(sequence_terms(lines[0]))
+        if kind != 'poly':
+            raise Reject('not_a_polynomial_sequence')
+        if name == 'nth_term':
+            return parse(option) == rule.subs(N, int(arg))
+        m = OPTION_RULE.fullmatch(option.strip())
+        if not m:
+            raise Reject('option_not_a_rule')
+        return simplify(parse(m.group(1)) - rule) == 0
+    defs, rest = comp_defs('\n'.join(lines))
+    if name in ('h_asymptote', 'domain'):
+        if len(defs) != 1 or rest:
+            raise Reject('unexpected_stem_line')
+        (v, f), = defs.values()
+        if name == 'domain':
+            m = OPTION_SET.fullmatch(option.strip())
+            if not m:
+                raise Reject('option_not_a_set')
+            picked = [parse(p) for p in re.findall(r'≠\s*(-?[\d./]+)', m.group(1))]
+            return len(picked) == len(set(picked)) and set(picked) == set(_undefined(f, v))
+        right, left = limit(f, v, oo), limit(f, v, -oo)
+        if right != left or not right.is_finite:
+            raise Reject('no_horizontal_asymptote')
+        m = OPTION_LINE.fullmatch(option.strip())
+        if not m:
+            raise Reject('option_not_a_line')
+        return parse(m.group(1)) == right
+    if len(rest) != 1 or not defs:
+        raise Reject('unexpected_stem_line')
+    ask = rest[0]
+    if name == 'expr':
+        def sub(m: re.Match) -> str:
+            if m.group(1) not in defs:
+                raise Reject('function_not_defined')
+            v, e = defs[m.group(1)]
+            if v.name != 'x':
+                raise Reject('not_a_function_of_x')
+            return f'({e})'
+        value = parse(re.sub(r'([a-z])\(\s*x\s*\)', sub, ask))
+        return simplify(parse(option) - value) == 0
+    m = ASK_VALUE.fullmatch(ask)
+    if not m:
+        raise Reject('ask_not_a_value')
+    a = Rational(m.group('arg'))
+    if m.group('comp'):
+        value = compose(defs, [p.strip() for p in m.group('comp').split(chr(0x25E6))], a)
+    elif m.group('inv'):
+        if m.group('name') not in defs:
+            raise Reject('function_not_defined')
+        v, e = defs[m.group('name')]
+        value = _one([s for s in solve(Eq(e, a), v) if s.is_real], 'not_one_to_one')
+    else:
+        value = compose(defs, [m.group('name')], a)
+    return simplify(parse(option) - value) == 0
 
 
 # ── normalisation ────────────────────────────────────────────────────────────
@@ -1634,7 +1808,7 @@ N = Symbol('n')
 
 
 def sequence_terms(stem: str) -> list:
-    body = stem.strip().removesuffix('...').strip().rstrip(',')
+    body = stem.strip().split('\n')[0].strip().removesuffix('...').strip().rstrip(',')
     terms = [Rational(t.strip()) for t in body.split(',')]
     if len(terms) < 3:
         raise Reject('too_few_terms')
@@ -1665,7 +1839,7 @@ def fmt_terms(values) -> str:
 
 
 def solve_sequence(stem: str, params: dict) -> str:
-    from sympy import Poly
+    from sympy import Poly, ceiling
     ask = params['ask']
     if ask == 'first_five':                   # T(n) given: its first five terms, then linear/quadratic/cubic
         _name, v, f = _curve(stem)
@@ -1679,10 +1853,19 @@ def solve_sequence(stem: str, params: dict) -> str:
         if kind == 'geometric':
             return fmt_terms(terms[-1] * rule ** k for k in (1, 2, 3))
         return fmt_terms(rule.subs(N, len(terms) + k) for k in (1, 2, 3))
-    if ask == 'general_term':
+    if ask in ('general_term', 'terms_at', 'least_n'):
         if kind != 'poly' or any(simplify(rule.subs(N, i + 1) - t) != 0 for i, t in enumerate(terms)):
             raise Reject('no_polynomial_rule')
+    if ask == 'general_term':
         return f'T(n) = {fmt_poly(rule, N, True)}'
+    if ask == 'terms_at':                     # T at the given positions: `T(4) = 14, T(5) = 17`
+        return ', '.join(f'T({k}) = {fmt(rule.subs(N, k), True)}' for k in params['at'])
+    if ask == 'least_n':                      # the first n whose term reaches the value, on an increasing rule
+        target = Rational(params['reach'])
+        if Poly(rule, N).degree() != 1 or Poly(rule, N).LC() <= 0:
+            raise Reject('not_increasing')
+        n = max(1, int(ceiling(solve(Eq(rule, target), N)[0])))
+        return f'n = {n}'
     raise Reject('unknown_ask')
 
 
@@ -1715,7 +1898,9 @@ def sequence_entries(lines: list[str]) -> list[tuple[str, tuple]]:
     return out
 
 
-def sequence_key(key: str) -> tuple:
+def sequence_key(key: str) -> tuple | None:
+    if re.match(r'T\(\d+\) = |n = ', key):   # a term at a position, or a count: printed only as a bare number
+        return None
     if key.startswith('T(n) = '):
         return ('rule', parse(key[len('T(n) = '):]))
     if '\n' in key:
@@ -1740,8 +1925,11 @@ def pair_sequence(records: list[dict], lines: list[str]) -> None:
     keys = {id(r): sequence_key(r['computedAnswer']) for r in records}
     taken: set[int] = set()
     for r in records:
+        if keys[id(r)] is None:
+            continue
         fits = [i for i, (_raw, e) in enumerate(entries) if sequence_matches(keys[id(r)], e)]
-        rivals = [o for o in records if o is not r and any(sequence_matches(keys[id(o)], entries[i][1]) for i in fits)]
+        rivals = [o for o in records if o is not r and keys[id(o)] is not None
+                  and any(sequence_matches(keys[id(o)], entries[i][1]) for i in fits)]
         free = [i for i in fits if i not in taken]
         if not free or len(fits) < 1 + len(rivals):
             continue
@@ -1765,7 +1953,9 @@ def comp_defs(stem: str) -> tuple[dict, list[str]]:
         m = DEF.fullmatch(line.strip())
         if m and not COMP.match(line.strip()):
             name, var, right = m.groups()
-            expr = parse(right)
+            # a domain after a comma restricts the function and is not part of its rule
+            cond = re.fullmatch(r'(.+?),\s*' + var + r'\s*[≤≥≠<>].*', right)
+            expr = parse(cond.group(1) if cond else right)
             v = next((s for s in expr.free_symbols if s.name == var), Symbol(var))
             defs[name] = (v, expr)
         else:
@@ -2104,6 +2294,35 @@ def pair_labelled_rules(records: list[dict], lines: list[str]) -> None:
             r['printedAnswer'] = re.sub(r'\s+', ' ', hits[0][1])
 
 
+# The unit test's 10-11 (guide p.65) print no label and no left side: the polynomial alone, a whole
+# line (`2x4 + 2x3 + x2 -7x + 3`). An item is verified by the one such line its polynomial equals, by
+# value, and only where no other item on the page needs that polynomial too. A line without x is
+# never one: a bare number is an axis label or a page number.
+def poly_lines(lines: list[str]) -> list[tuple[str, object]]:
+    out = []
+    for raw in lines:
+        line = nfkc(raw).translate(MINUS).replace('\t', ' ').strip()
+        if not POLY_LINE.fullmatch(line):
+            continue
+        try:
+            out.append((re.sub(r'\s+', ' ', line), parse(normalise_stem(line, MAX_EXP['derivative']))))
+        except Exception:  # noqa: BLE001 - an unreadable line verifies nothing
+            continue
+    return out
+
+
+def pair_poly_lines(records: list[dict], lines: list[str]) -> None:
+    entries = poly_lines(lines)
+    keys = {id(r): parse(r['computedAnswer'].split(' = ', 1)[1]) for r in records}
+    for r in records:
+        key = keys[id(r)]
+        hits = [raw for raw, e in entries if simplify(e - key) == 0]
+        rivals = [o for o in records if o is not r and simplify(keys[id(o)] - key) == 0]
+        if len(hits) == 1 and not rivals:
+            r['status'], r['verificationSource'] = assign_state(r['computedAnswer'], r['computedAnswer'], False)
+            r['printedAnswer'] = hits[0]
+
+
 # ── inverse functions (student p.40-41, lesson 5.4) ─────────────────────────
 # A stem's first line is the function, with its domain after a comma where the book gives one
 # (`g(x) = 4 + √(6 - 3x), x ≤ 2`); `∛` is the real cube root. The inverse is the one branch of
@@ -2166,10 +2385,12 @@ def fmt_root_expr(e) -> str:
     return s.replace('*', '')
 
 
-def invert(defn: str):
-    """(name, variable, the inverse's expression, its domain text or '') of a stem line."""
+def invert(defn: str, natural: bool = False):
+    """(name, variable, the inverse's expression, its domain text or '') of a stem line. With
+    `natural`, a function with no written domain is taken on its natural one (`√(4 - x)`: x ≤ 4),
+    and the inverse's domain is written: f's range there."""
     from sympy import S, Interval, oo, nsimplify
-    from sympy.calculus.util import function_range
+    from sympy.calculus.util import continuous_domain, function_range
     text = defn.replace('∛', 'cbrt')
     m = DOMAIN_COND.fullmatch(text)
     body, cond = (m.group(1), m.group(2)) if m and re.search(r'[≤≥≠]', m.group(2)) else (text, None)
@@ -2180,7 +2401,7 @@ def invert(defn: str):
     right = re.sub(r'cbrt\s*\(?\s*([a-z])\s*\)?', r'(\1)^(1/3)', right)
     f = parse(roots_to_sqrt(right).replace('√(', 'sqrt('))
     v = next((s for s in f.free_symbols if s.name == var), Symbol(var))
-    dom = _domain(cond, v) if cond else S.Reals
+    dom = _domain(cond, v) if cond else (continuous_domain(f, v, S.Reals) if natural else S.Reals)
     y = Symbol('y')
     samples = [s for s in (Rational(-3), Rational(-2), Rational(-1, 2), Rational(1, 2), Rational(2), Rational(3), Rational(5))
                if dom.contains(s) == True]  # noqa: E712 - sympy's three-valued contains
@@ -2196,7 +2417,7 @@ def invert(defn: str):
         except (TypeError, ValueError):
             continue
     inv = _one(good, 'not_one_to_one').subs(y, v)
-    domain_text = _fmt_set(function_range(fr, v, dom), v) if cond else ''
+    domain_text = _fmt_set(function_range(fr, v, dom), v) if cond or natural else ''
     return name, v, simplify(inv), domain_text
 
 
@@ -2249,7 +2470,7 @@ def solve_inverse(stem: str, params: dict) -> str:
         x = defs[inner][0]
         sols = [s for s in solve(Eq(compose(defs, [outer, inner], x), target), x) if s.is_real and s > 0]
         return f'{x} = {fmt(_one(sols, "solution_not_unique"), True)}'
-    name, v, inv, dom = invert(lines[0])
+    name, v, inv, dom = invert(lines[0], bool(params.get('natural_domain')))
     if ask == 'inverse':
         return f'{name}{INV}({v}) = {fmt_inverse(inv, v)}' + (f', {dom}' if dom else '')
     if ask == 'values':                       # the asked line: `f(-2)` or `f⁻¹(9)`
@@ -2286,8 +2507,10 @@ def inverse_entries(lines: list[str]) -> list[tuple[str, tuple]]:
             body = re.fullmatch(r'\(x\)\s*=\s*(.+)', nxt)
             if not body or '√' in nxt or '∛' in nxt or CONTINUES.match(after):
                 continue
+            rule, _sep, cond = body.group(1).partition(',')   # `-x2 + 4, x ≥ 0`: a domain after the rule
             try:
-                out.append((f'{m.group(1)} -1 {nxt}', ('rule', m.group(1), parse(normalise_stem(body.group(1).strip(), 9)))))
+                out.append((f'{m.group(1)} -1 {nxt}', ('rule', m.group(1), parse(normalise_stem(rule.strip(), 9)),
+                                                       _cond_key(cond))))
             except Exception:  # noqa: BLE001 - an unreadable entry verifies nothing
                 continue
         if (m := PAIRS_SET.search(line)):
@@ -2296,11 +2519,17 @@ def inverse_entries(lines: list[str]) -> list[tuple[str, tuple]]:
     return out + [(raw, ('part',) + p) for raw, p in applied_entries(lines)]
 
 
+def _cond_key(cond: str) -> str | None:
+    """A written domain (`x ≥ 0`) as compared: no spaces; None where none is written."""
+    c = re.sub(r'\s+', '', cond)
+    return c or None
+
+
 def inverse_key(key: str) -> tuple | None:
     if (m := re.fullmatch(r'([a-z])' + INV + r' = \{(.+)\}', key)):
         return ('pairs', m.group(1), frozenset((Rational(a), Rational(b)) for a, b in re.findall(r'\((-?[\d./]+), (-?[\d./]+)\)', m.group(2))))
-    if (m := re.fullmatch(r'([a-z])' + INV + r'\(x\) = ([^,]+)', key)) and not re.search('[√∛]', key):
-        return ('rule', m.group(1), parse(m.group(2)))
+    if (m := re.fullmatch(r'([a-z])' + INV + r'\(x\) = ([^,]+)(?:, (.+))?', key)) and not re.search('[√∛]', key):
+        return ('rule', m.group(1), parse(m.group(2)), _cond_key(m.group(3) or ''))
     p = answer_part(key)
     return ('part',) + p if p else None
 
@@ -2313,7 +2542,7 @@ def pair_inverse(records: list[dict], lines: list[str]) -> None:
         if k is None:
             continue
         hits = [raw for raw, e in entries if e[0] == k[0] and (
-            (k[0] == 'rule' and e[1] == k[1] and simplify(e[2] - k[2]) == 0)
+            (k[0] == 'rule' and e[1] == k[1] and simplify(e[2] - k[2]) == 0 and e[3] == k[3])
             or (k[0] == 'pairs' and e[1] == k[1] and e[2] == k[2])
             or (k[0] == 'part' and part_matches(k[1:], e[1:])))]
         if len(hits) == 1:
@@ -2407,9 +2636,17 @@ def solve_rational(stem: str, params: dict) -> str:
 # tab) removed. A line is read only in its template; anything else is not an entry.
 RATIONAL_NOISE = re.compile(r'[ً-ْٰـ\x00-\x08\x0b-\x1f]')
 DIVISION_LINE = re.compile(r'^\s*(.+?) ، والباقي: (.+?) الناتج:\s*$')
-ASYMPTOTE_LINE = re.compile(r'(y = -?[\d./]+) ، وخط تقارب أفقي هو\s*(x = -?[\d./]+) له خط تقارب رأسي هو')
+ASYMPTOTE_LINE = re.compile(r'(y = -?[\d./]+) ، وخط تقارب أفقي هو\s*(x = -?[\d./]+) (?:له|لهذا الاقتران) خط تقارب رأسي هو')
 HOLE_LINE = re.compile(r'([a-z])\(x\) = ([^،؛]+?)\s*يبسط هذا الاقتران إلى')
 SET_LINE = re.compile(r'^\s*\{\s*([xy])\s*\|([^{}]+)\}')
+# p.65 closes a sentence on the set: `.{x|x ≠ 2} ؛ أي2 المجال: …` (its full stop leads, as RTL text does)
+SET_SENTENCE = re.compile(r'^\s*\.\{\s*([xy])\s*\|([^{}]+)\}\s*؛ أي')
+# The unit test's division (p.65): the dividend over the divisor equals the quotient plus the
+# remainder over the divisor, the two fraction bars flattened to `8x3 + 12x – 5 = 4x2 -6x + 15 + -50`
+# with the divisor alone on the next line. Read only when that holds: dividend = quotient · divisor
+# + remainder, every part a polynomial in x, the remainder a number.
+DIVISION_EQ = re.compile(r'^\s*([-+\s\dx.]+?)\s*=\s*([-+\s\dx.]+?)\s*\+\s*(-?\d+(?:\.\d+)?)\s*$')
+POLY_LINE = re.compile(r'\s*[-+]?\s*\d*x[-+\s\dx.]*\s*')
 SET_COND = re.compile(r'\s*([xy])\s*([≠<>≤≥])\s*(-?[\d./]+)\s*')
 
 
@@ -2432,10 +2669,15 @@ def _poly_value(text: str):
 
 def rational_entries(lines: list[str]) -> list[tuple[str, tuple]]:
     out = []
-    for raw in lines:
-        line = RATIONAL_NOISE.sub('', nfkc(raw)).translate(MINUS)
+    clean = [RATIONAL_NOISE.sub('', nfkc(raw)).translate(MINUS) for raw in lines]
+    for i, raw in enumerate(lines):
+        line = clean[i]
         try:
-            if (m := DIVISION_LINE.match(line)):
+            if (m := DIVISION_EQ.fullmatch(line)) and i + 1 < len(lines) and POLY_LINE.fullmatch(clean[i + 1]):
+                dividend, q, rem, d = (parse(normalise_stem(t.strip(), 9)) for t in (*m.groups(), clean[i + 1]))
+                if simplify(dividend - (q * d + rem)) == 0:
+                    out.append((f'{raw.strip()} / {lines[i + 1].strip()}', ('division', q, rem, dividend, d)))
+            elif (m := DIVISION_LINE.match(line)):
                 out.append((raw.strip(), ('division', _poly_value(m.group(2)), _poly_value(m.group(1)))))
             elif (m := ASYMPTOTE_LINE.search(line)):
                 out.append((m.group(0), ('asymptotes', Rational(m.group(2)[4:]), Rational(m.group(1)[4:]))))
@@ -2444,18 +2686,22 @@ def rational_entries(lines: list[str]) -> list[tuple[str, tuple]]:
                 conds = _conds(cond, 'x')
                 if conds:
                     out.append((f'{m.group(1)}(x) = {m.group(2).strip()}', ('hole', m.group(1), _poly_value(rule), conds)))
-            elif (m := SET_LINE.match(line)) and (conds := _conds(m.group(2), m.group(1))):
+            elif (m := SET_LINE.match(line) or SET_SENTENCE.match(line)) and (conds := _conds(m.group(2), m.group(1))):
                 out.append((m.group(0).strip(), ('set', m.group(1), conds)))
         except Exception:  # noqa: BLE001 - an unreadable entry verifies nothing
             continue
     return out
 
 
-def rational_key(key: str) -> list[tuple] | None:
-    """The parts of a lesson-5.2 key an entry must hold, each by value; None for a key nothing prints."""
+def rational_key(key: str, stem: str = '') -> list[tuple] | None:
+    """The parts of a lesson-5.2 key an entry must hold, each by value; None for a key nothing prints.
+    A division's part also carries the dividend and divisor its stem asks about."""
     lines = key.split('\n')
     if lines[0] == DIVISION_QUOTIENT_AR and len(lines) == 4 and lines[2] == DIVISION_REMAINDER_AR:
-        return [('division', parse(lines[1]), parse(lines[3]))]
+        m = re.fullmatch(r'\((.+)\) ÷ \((.+)\)', stem.strip())
+        if not m:
+            return None
+        return [('division', parse(lines[1]), parse(lines[3]), parse(m.group(1)), parse(m.group(2)))]
     if (m := re.fullmatch(r'([a-z])\(x\) = ([^,]+), (.+)', lines[0])) and len(lines) == 1:
         return [('hole', m.group(1), parse(m.group(2)), _conds(m.group(3), 'x'))]
     parts = []
@@ -2476,7 +2722,9 @@ def _same(a: tuple, b: tuple) -> bool:
     if a[0] != b[0]:
         return False
     if a[0] == 'division':
-        return simplify(a[1] - b[1]) == 0 and simplify(a[2] - b[2]) == 0
+        # an entry that names its dividend and divisor (p.65's) answers only that division
+        named = len(a) == len(b) == 5
+        return all(simplify(a[i] - b[i]) == 0 for i in ((1, 2, 3, 4) if named else (1, 2)))
     if a[0] == 'hole':
         return a[1] == b[1] and simplify(a[2] - b[2]) == 0 and a[3] == b[3]
     return a == b
@@ -2486,7 +2734,7 @@ def pair_rational(records: list[dict], lines: list[str]) -> None:
     """An item is verified when EVERY part of its key equals exactly one printed entry, and no other
     item on the page needs an equal part more often than the page prints it."""
     entries = rational_entries(lines)
-    keys = {id(r): rational_key(r['computedAnswer']) for r in records}
+    keys = {id(r): rational_key(r['computedAnswer'], r.get('stem', '')) for r in records}
     for r in records:
         parts = keys[id(r)]
         if not parts:
@@ -2700,6 +2948,14 @@ def tier_for(number: int, first: int, last: int) -> str:
 
 
 # ── build ────────────────────────────────────────────────────────────────────
+def row_kind(e: 'Entry', n: int) -> tuple[str, str, str]:
+    """(kind, tier, tier source) of an item: a unit-test row's items are medium by default; a
+    lesson's exercises take their tier from their place in the lesson's run."""
+    if e.unit_test:
+        return 'unit-test', 'medium', 'default'
+    return 'exercise', tier_for(n, e.first, e.last), 'position'
+
+
 def build_all() -> tuple[dict[str, list[dict]], list[dict], dict]:
     """(items by source, quarantined, the pairing facts `report.json` also carries)."""
     by_source: dict[str, list[dict]] = {}
@@ -2713,6 +2969,7 @@ def build_all() -> tuple[dict[str, list[dict]], list[dict], dict]:
     composition_items: dict[tuple[int, bool], list[dict]] = {}   # (s2 guide page, read its prose) -> records
     bare_ok: set[int] = set()                              # records whose row lets a bare number answer them
     labelled_items: dict[int, list[dict]] = {}             # s2 guide page -> records its `n) … = …` lines answer
+    poly_line_items: dict[int, list[dict]] = {}            # s2 guide page -> records its bare polynomial lines answer
     inverse_items: dict[int, list[dict]] = {}              # s2 guide page -> inverse records it answers
     rational_items: dict[tuple, list[dict]] = {}           # s2 guide pages -> lesson-5.2 records they answer
     for e in TABLE:
@@ -2756,7 +3013,8 @@ def build_all() -> tuple[dict[str, list[dict]], list[dict], dict]:
                         reading = SB2_READINGS.get((e.page, n))
                         if reading is None:
                             raise Reject('no_reading')
-                    stem, options, key = solve_reading(n, blocks[n], e.params['check'], reading)
+                    stem, options, key = solve_reading(n, blocks[n], e.params['check'], reading,
+                                                       bool(e.params.get('defs_first')))
                     computed, kind, tier, tier_source = options[key], 'unit-test-mcq', 'medium', 'default'
                     extra = {'options': options}
                 elif e.family == 'unit_open':
@@ -2775,32 +3033,31 @@ def build_all() -> tuple[dict[str, list[dict]], list[dict], dict]:
                     require_on_page(page_text(e.source, page), e.params['on_page'])
                     stem = e.params['stem']
                     computed = (solve_inverse if e.family == 'inverse' else solve_rational)(stem, e.params)
-                    kind, tier, tier_source = 'exercise', tier_for(n, e.first, e.last), 'position'
+                    kind, tier, tier_source = row_kind(e, n)
                     extra = {}
                 elif e.family in ('classify', 'poly_ops'):
                     require_on_page(page_text(e.source, page), e.params['on_page'])
                     stem = e.params['stem']
                     computed = solve_classify(stem) if e.family == 'classify' else solve_poly_ops(stem, e.params)
-                    kind, tier, tier_source = 'exercise', tier_for(n, e.first, e.last), 'position'
+                    kind, tier, tier_source = row_kind(e, n)
                     extra = {}
                 elif e.family == 'composition':
                     require_on_page(page_text(e.source, page), e.params['on_page'])
                     stem = e.params['stem']
                     computed = solve_composition(stem, e.params)
-                    kind, tier, tier_source = 'exercise', tier_for(n, e.first, e.last), 'position'
+                    kind, tier, tier_source = row_kind(e, n)
                     extra = {}
                 elif e.family == 'sequence':
                     require_on_page(page_text(e.source, page), e.params['on_page'])
                     stem = e.params['stem']
                     computed = solve_sequence(stem, e.params)
-                    kind, tier, tier_source = 'exercise', tier_for(n, e.first, e.last), 'position'
+                    kind, tier, tier_source = row_kind(e, n)
                     extra = {}
                 elif e.family == 'applied':
                     require_on_page(page_text(e.source, page), e.params['on_page'])
                     stem = e.params['stem']
                     computed = solve_applied(stem, e.params)
-                    kind, tier, tier_source = (('unit-test', 'medium', 'default') if e.unit_test
-                                               else ('exercise', tier_for(n, e.first, e.last), 'position'))
+                    kind, tier, tier_source = row_kind(e, n)
                     extra = {}
                 else:
                     lead = lead_math(blocks[n])
@@ -2811,8 +3068,7 @@ def build_all() -> tuple[dict[str, list[dict]], list[dict], dict]:
                         'derivative_at': lambda: solve_derivative_at(stem, e.params['point']),
                         'extrema': lambda: solve_extrema(stem),
                     }[e.family]()
-                    kind, tier, tier_source = (('unit-test', 'medium', 'default') if e.unit_test
-                                               else ('exercise', tier_for(n, e.first, e.last), 'position'))
+                    kind, tier, tier_source = row_kind(e, n)
                     extra = {}
                 status, how = assign_state(computed, None, False)
                 record = {
@@ -2830,7 +3086,8 @@ def build_all() -> tuple[dict[str, list[dict]], list[dict], dict]:
                 elif e.answers is not None and e.family == 'rational':
                     rational_items.setdefault((e.answers, *e.params.get('more_answers', ())), []).append(record)
                 elif e.answers is not None and e.family == 'poly_ops':
-                    labelled_items.setdefault(e.answers, []).append(record)
+                    (poly_line_items if e.params.get('pair') == 'line' else labelled_items).setdefault(
+                        e.answers, []).append(record)
                 elif e.answers is not None and e.family == 'composition':
                     composition_items.setdefault((e.answers, bool(e.params.get('prose'))), []).append(record)
                     if e.params.get('bare'):
@@ -2863,6 +3120,11 @@ def build_all() -> tuple[dict[str, list[dict]], list[dict], dict]:
         for rec in records:
             if rec['status'] == 'computed':
                 notes[rec['id']] = f'no line labelled {rec["source"]["number"]}) on guide p.{page} holds the computed polynomial'
+    for page, records in poly_line_items.items():
+        pair_poly_lines(records, page_text(G2, page).split('\n'))
+        for rec in records:
+            if rec['status'] == 'computed':
+                notes[rec['id']] = f'no single whole line on guide p.{page} holds the computed polynomial'
     for (page, prose), records in composition_items.items():
         pair_composition(records, page_text(G2, page).split('\n'), bare_ok, prose)
         for rec in records:
@@ -2871,7 +3133,9 @@ def build_all() -> tuple[dict[str, list[dict]], list[dict], dict]:
     for page, records in sequence_items.items():
         pair_sequence(records, page_text(G2, page).split('\n'))
         for rec in records:
-            if rec['status'] == 'computed':
+            if rec['status'] == 'computed' and sequence_key(rec['computedAnswer']) is None:
+                notes[rec['id']] = f'guide p.{page} prints a term or a count only as a bare number, which is never an entry'
+            elif rec['status'] == 'computed':
                 notes[rec['id']] = f'no list, labelled list or T(n) on guide p.{page} equals the computed answer'
     for (page, prose), records in applied_items.items():
         pair_applied(records, page_text(G2, page).split('\n'), prose)

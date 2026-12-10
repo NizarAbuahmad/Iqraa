@@ -44,6 +44,33 @@
       "verificationSource": "sympy"
     },
     {
+      "id": "bi-math-s2-student-book-u5l1-t2",
+      "lessonId": "kbl-math-s2-nccd-u5_l1",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 50,
+        "bookPage": 50,
+        "unit": 5,
+        "number": 2
+      },
+      "kind": "unit-test-mcq",
+      "instruction": "ما قيمة المقدار الآتي؟",
+      "stem": "f(x) = 3x^2 + 5x + 7\nf(-2)",
+      "options": [
+        "-22",
+        "-15",
+        "9",
+        "29"
+      ],
+      "printedAnswer": null,
+      "computedAnswer": "9",
+      "check": null,
+      "tier": "medium",
+      "tierSource": "default",
+      "status": "computed",
+      "verificationSource": "sympy"
+    },
+    {
       "id": "bi-math-s2-student-book-u5l1-3",
       "lessonId": "kbl-math-s2-nccd-u5_l1",
       "source": {
@@ -61,6 +88,33 @@
       "check": null,
       "tier": "easy",
       "tierSource": "position",
+      "status": "computed",
+      "verificationSource": "sympy"
+    },
+    {
+      "id": "bi-math-s2-student-book-u5l1-t3",
+      "lessonId": "kbl-math-s2-nccd-u5_l1",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 50,
+        "bookPage": 50,
+        "unit": 5,
+        "number": 3
+      },
+      "kind": "unit-test-mcq",
+      "instruction": "ما ناتج المقدار الآتي؟",
+      "stem": "f(x) = 2x^3 - 4x^2 + 6\ng(x) = 5x^2 - 7x + 4\nf(x) - g(x)",
+      "options": [
+        "2x^3 - 9x^2 + 7x + 2",
+        "2x^3 + x^2 + 7x + 10",
+        "-3x^3 + 3x^2 + 13x - 4",
+        "-3x^3 - 4x^2 + 7x - 2"
+      ],
+      "printedAnswer": null,
+      "computedAnswer": "2x^3 - 9x^2 + 7x + 2",
+      "check": null,
+      "tier": "medium",
+      "tierSource": "default",
       "status": "computed",
       "verificationSource": "sympy"
     },
@@ -168,6 +222,48 @@
       "tierSource": "position",
       "status": "computed",
       "verificationSource": "sympy"
+    },
+    {
+      "id": "bi-math-s2-student-book-u5l1-t10",
+      "lessonId": "kbl-math-s2-nccd-u5_l1",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 50,
+        "bookPage": 50,
+        "unit": 5,
+        "number": 10
+      },
+      "kind": "unit-test",
+      "instruction": "أجد ناتج ما يأتي بالصورة القياسية",
+      "stem": "f(x) = 2x^2 - 4x + 1\ng(x) = 6x^3 - 7x + 3\nx^2f(x) + g(x)",
+      "printedAnswer": "2x4 + 2x3 + x2 -7x + 3",
+      "computedAnswer": "x^2f(x) + g(x) = 2x^4 + 2x^3 + x^2 - 7x + 3",
+      "check": null,
+      "tier": "medium",
+      "tierSource": "default",
+      "status": "verified",
+      "verificationSource": "sympy+book"
+    },
+    {
+      "id": "bi-math-s2-student-book-u5l1-t11",
+      "lessonId": "kbl-math-s2-nccd-u5_l1",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 50,
+        "bookPage": 50,
+        "unit": 5,
+        "number": 11
+      },
+      "kind": "unit-test",
+      "instruction": "أجد ناتج ما يأتي بالصورة القياسية",
+      "stem": "h(x) = 3x^2 - 4x\nj(x) = 4x^3 + 2x + 5\nh(x) · j(x)",
+      "printedAnswer": "12x5 -16x4 + 6x3 + 7x2 -20x",
+      "computedAnswer": "h(x) · j(x) = 12x^5 - 16x^4 + 6x^3 + 7x^2 - 20x",
+      "check": null,
+      "tier": "medium",
+      "tierSource": "default",
+      "status": "verified",
+      "verificationSource": "sympy+book"
     },
     {
       "id": "bi-math-s2-student-book-u5l1-13",
@@ -485,6 +581,33 @@
       "verificationSource": "sympy+book"
     },
     {
+      "id": "bi-math-s2-student-book-u5l2-t7",
+      "lessonId": "kbl-math-s2-nccd-u5_l2",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 50,
+        "bookPage": 50,
+        "unit": 5,
+        "number": 7
+      },
+      "kind": "unit-test-mcq",
+      "instruction": "ما خط التقارب الأفقي لمنحنى الاقتران الآتي؟",
+      "stem": "r(x) = 3/(4 - 3x) + 7",
+      "options": [
+        "y = 0",
+        "y = 7",
+        "y = 4",
+        "y = -1"
+      ],
+      "printedAnswer": null,
+      "computedAnswer": "y = 7",
+      "check": null,
+      "tier": "medium",
+      "tierSource": "default",
+      "status": "computed",
+      "verificationSource": "sympy"
+    },
+    {
       "id": "bi-math-s2-student-book-u5l2-8",
       "lessonId": "kbl-math-s2-nccd-u5_l2",
       "source": {
@@ -523,6 +646,33 @@
       "check": null,
       "tier": "medium",
       "tierSource": "position",
+      "status": "computed",
+      "verificationSource": "sympy"
+    },
+    {
+      "id": "bi-math-s2-student-book-u5l2-t9",
+      "lessonId": "kbl-math-s2-nccd-u5_l2",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 50,
+        "bookPage": 50,
+        "unit": 5,
+        "number": 9
+      },
+      "kind": "unit-test-mcq",
+      "instruction": "ما مجال الاقتران الآتي؟",
+      "stem": "f(x) = (x - 3)/(x^2 - 3x - 10)",
+      "options": [
+        "{x | x ≠ -2, x ≠ 3, x ≠ 5}",
+        "{x | x ≠ -5, x ≠ 2}",
+        "{x | x ≠ 5}",
+        "{x | x ≠ -2, x ≠ 5}"
+      ],
+      "printedAnswer": null,
+      "computedAnswer": "{x | x ≠ -2, x ≠ 5}",
+      "check": null,
+      "tier": "medium",
+      "tierSource": "default",
       "status": "computed",
       "verificationSource": "sympy"
     },
@@ -590,6 +740,27 @@
       "verificationSource": "sympy+book"
     },
     {
+      "id": "bi-math-s2-student-book-u5l2-t12",
+      "lessonId": "kbl-math-s2-nccd-u5_l2",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 50,
+        "bookPage": 50,
+        "unit": 5,
+        "number": 12
+      },
+      "kind": "unit-test",
+      "instruction": "أجد ناتج القسمة والباقي",
+      "stem": "(8x^3 + 12x - 5) ÷ (2x + 3)",
+      "printedAnswer": "8x3 + 12x – 5 = 4x2 -6x + 15 + -50 / 2x + 3",
+      "computedAnswer": "ناتج القسمة:\n4x^2 - 6x + 15\nالباقي:\n-50",
+      "check": null,
+      "tier": "medium",
+      "tierSource": "default",
+      "status": "verified",
+      "verificationSource": "sympy+book"
+    },
+    {
       "id": "bi-math-s2-student-book-u5l2-13",
       "lessonId": "kbl-math-s2-nccd-u5_l2",
       "source": {
@@ -607,6 +778,27 @@
       "check": null,
       "tier": "medium",
       "tierSource": "position",
+      "status": "verified",
+      "verificationSource": "sympy+book"
+    },
+    {
+      "id": "bi-math-s2-student-book-u5l2-t13",
+      "lessonId": "kbl-math-s2-nccd-u5_l2",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 50,
+        "bookPage": 50,
+        "unit": 5,
+        "number": 13
+      },
+      "kind": "unit-test",
+      "instruction": "أجد خطوط التقارب لمنحنى الاقتران الآتي، ومجاله، ومداه",
+      "stem": "f(x) = 4/(2 - x)",
+      "printedAnswer": "y = 0 ، وخط تقارب أفقي هوx = 2 لهذا الاقتران خط تقارب رأسي هو | .{x|x ≠ 2} ؛ أي | .{y|y ≠ 0} ؛ أي",
+      "computedAnswer": "x = 2\ny = 0\n{x | x ≠ 2}\n{y | y ≠ 0}",
+      "check": null,
+      "tier": "medium",
+      "tierSource": "default",
       "status": "verified",
       "verificationSource": "sympy+book"
     },
@@ -758,6 +950,33 @@
       "verificationSource": "sympy+book"
     },
     {
+      "id": "bi-math-s2-student-book-u5l3-t5",
+      "lessonId": "kbl-math-s2-nccd-u5_l3",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 50,
+        "bookPage": 50,
+        "unit": 5,
+        "number": 5
+      },
+      "kind": "unit-test-mcq",
+      "instruction": "ما قيمة الاقتران المركّب الآتي؟",
+      "stem": "f(x) = 3x - 5\nh(x) = x^2 - 2\n(h◦f)(3)",
+      "options": [
+        "4",
+        "7",
+        "14",
+        "16"
+      ],
+      "printedAnswer": null,
+      "computedAnswer": "14",
+      "check": null,
+      "tier": "medium",
+      "tierSource": "default",
+      "status": "computed",
+      "verificationSource": "sympy"
+    },
+    {
       "id": "bi-math-s2-student-book-u5l3-8",
       "lessonId": "kbl-math-s2-nccd-u5_l3",
       "source": {
@@ -905,6 +1124,27 @@
       "verificationSource": "sympy+book"
     },
     {
+      "id": "bi-math-s2-student-book-u5l3-t19",
+      "lessonId": "kbl-math-s2-nccd-u5_l3",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 51,
+        "bookPage": 51,
+        "unit": 5,
+        "number": 19
+      },
+      "kind": "unit-test",
+      "instruction": "أجد قاعدة الاقتران المركّب الآتي",
+      "stem": "f(x) = 4x - 3\n(f◦f)(x)",
+      "printedAnswer": "(f◦f )(x) = 16x -15",
+      "computedAnswer": "(f◦f)(x) = 16x - 15",
+      "check": null,
+      "tier": "medium",
+      "tierSource": "default",
+      "status": "verified",
+      "verificationSource": "sympy+book"
+    },
+    {
       "id": "bi-math-s2-student-book-u5l3-20",
       "lessonId": "kbl-math-s2-nccd-u5_l3",
       "source": {
@@ -922,6 +1162,27 @@
       "check": null,
       "tier": "hard",
       "tierSource": "position",
+      "status": "computed",
+      "verificationSource": "sympy"
+    },
+    {
+      "id": "bi-math-s2-student-book-u5l3-t20",
+      "lessonId": "kbl-math-s2-nccd-u5_l3",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 51,
+        "bookPage": 51,
+        "unit": 5,
+        "number": 20
+      },
+      "kind": "unit-test",
+      "instruction": "أجد قاعدة الاقتران المركّب الآتي",
+      "stem": "f(x) = 4x - 3\ng(x) = 1/(x + 1) + 2, x ≠ -1\n(g◦f)(x)",
+      "printedAnswer": null,
+      "computedAnswer": "(g◦f)(x) = (8x - 3)/(2(2x - 1))",
+      "check": null,
+      "tier": "medium",
+      "tierSource": "default",
       "status": "computed",
       "verificationSource": "sympy"
     },
@@ -1069,6 +1330,33 @@
       "check": null,
       "tier": "easy",
       "tierSource": "position",
+      "status": "computed",
+      "verificationSource": "sympy"
+    },
+    {
+      "id": "bi-math-s2-student-book-u5l4-t6",
+      "lessonId": "kbl-math-s2-nccd-u5_l4",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 50,
+        "bookPage": 50,
+        "unit": 5,
+        "number": 6
+      },
+      "kind": "unit-test-mcq",
+      "instruction": "ما قيمة الاقتران العكسي الآتي؟",
+      "stem": "f(x) = 8 - 2x\nf⁻¹(4)",
+      "options": [
+        "0",
+        "-6",
+        "-2",
+        "2"
+      ],
+      "printedAnswer": null,
+      "computedAnswer": "2",
+      "check": null,
+      "tier": "medium",
+      "tierSource": "default",
       "status": "computed",
       "verificationSource": "sympy"
     },
@@ -1304,6 +1592,27 @@
       "verificationSource": "sympy"
     },
     {
+      "id": "bi-math-s2-student-book-u5l4-t18",
+      "lessonId": "kbl-math-s2-nccd-u5_l4",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 51,
+        "bookPage": 51,
+        "unit": 5,
+        "number": 18
+      },
+      "kind": "unit-test",
+      "instruction": "أجد الاقتران العكسي للاقتران الآتي",
+      "stem": "g(x) = 1/(x + 1) + 2, x ≠ -1",
+      "printedAnswer": null,
+      "computedAnswer": "g⁻¹(x) = (3 - x)/(x - 2), x ≠ 2",
+      "check": null,
+      "tier": "medium",
+      "tierSource": "default",
+      "status": "computed",
+      "verificationSource": "sympy"
+    },
+    {
       "id": "bi-math-s2-student-book-u5l4-21",
       "lessonId": "kbl-math-s2-nccd-u5_l4",
       "source": {
@@ -1323,6 +1632,27 @@
       "tierSource": "position",
       "status": "computed",
       "verificationSource": "sympy"
+    },
+    {
+      "id": "bi-math-s2-student-book-u5l4-t21",
+      "lessonId": "kbl-math-s2-nccd-u5_l4",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 51,
+        "bookPage": 51,
+        "unit": 5,
+        "number": 21
+      },
+      "kind": "unit-test",
+      "instruction": "أجد الاقتران العكسي للاقتران الآتي، مُحدِّدًا مجاله",
+      "stem": "f(x) = √(4 - x)",
+      "printedAnswer": "f -1 (x) = -x2 + 4, x ≥ 0",
+      "computedAnswer": "f⁻¹(x) = 4 - x^2, x ≥ 0",
+      "check": null,
+      "tier": "medium",
+      "tierSource": "default",
+      "status": "verified",
+      "verificationSource": "sympy+book"
     },
     {
       "id": "bi-math-s2-student-book-u5l4-22",
@@ -1407,6 +1737,33 @@
       "tierSource": "position",
       "status": "verified",
       "verificationSource": "sympy+book"
+    },
+    {
+      "id": "bi-math-s2-student-book-u5l5-t1",
+      "lessonId": "kbl-math-s2-nccd-u5_l5",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 50,
+        "bookPage": 50,
+        "unit": 5,
+        "number": 1
+      },
+      "kind": "unit-test-mcq",
+      "instruction": "ما الحد العام للمتتالية الآتية؟",
+      "stem": "11, 20, 35, 56, ...",
+      "options": [
+        "T(n) = n^2 + 6n + 4",
+        "T(n) = 3n^2 + 8",
+        "T(n) = 2n^2 + 9",
+        "T(n) = n^2 + 4n + 6"
+      ],
+      "printedAnswer": null,
+      "computedAnswer": "T(n) = 3n^2 + 8",
+      "check": null,
+      "tier": "medium",
+      "tierSource": "default",
+      "status": "computed",
+      "verificationSource": "sympy"
     },
     {
       "id": "bi-math-s2-student-book-u5l5-2",
@@ -1535,6 +1892,33 @@
       "verificationSource": "sympy+book"
     },
     {
+      "id": "bi-math-s2-student-book-u5l5-t8",
+      "lessonId": "kbl-math-s2-nccd-u5_l5",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 50,
+        "bookPage": 50,
+        "unit": 5,
+        "number": 8
+      },
+      "kind": "unit-test-mcq",
+      "instruction": "ما الحد العاشر في المتتالية الآتية؟",
+      "stem": "0, 2, 6, 12, 20, ...",
+      "options": [
+        "90",
+        "95",
+        "97",
+        "99"
+      ],
+      "printedAnswer": null,
+      "computedAnswer": "90",
+      "check": null,
+      "tier": "medium",
+      "tierSource": "default",
+      "status": "computed",
+      "verificationSource": "sympy"
+    },
+    {
       "id": "bi-math-s2-student-book-u5l5-9",
       "lessonId": "kbl-math-s2-nccd-u5_l5",
       "source": {
@@ -1661,6 +2045,27 @@
       "verificationSource": "sympy+book"
     },
     {
+      "id": "bi-math-s2-student-book-u5l5-t14",
+      "lessonId": "kbl-math-s2-nccd-u5_l5",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 51,
+        "bookPage": 51,
+        "unit": 5,
+        "number": 14
+      },
+      "kind": "unit-test",
+      "instruction": "يجلس 5 طلبة حول طاولة، و8 حول طاولتين متلاصقتين، و11 حول 3 طاولات. إذا كان T(n) عدد الطلبة حول n طاولة متلاصقة، فأجد ما يأتي",
+      "stem": "5, 8, 11, ...\nT(4), T(5)",
+      "printedAnswer": null,
+      "computedAnswer": "T(4) = 14, T(5) = 17",
+      "check": null,
+      "tier": "medium",
+      "tierSource": "default",
+      "status": "computed",
+      "verificationSource": "sympy"
+    },
+    {
       "id": "bi-math-s2-student-book-u5l5-15",
       "lessonId": "kbl-math-s2-nccd-u5_l5",
       "source": {
@@ -1678,6 +2083,27 @@
       "check": null,
       "tier": "medium",
       "tierSource": "position",
+      "status": "verified",
+      "verificationSource": "sympy+book"
+    },
+    {
+      "id": "bi-math-s2-student-book-u5l5-t15",
+      "lessonId": "kbl-math-s2-nccd-u5_l5",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 51,
+        "bookPage": 51,
+        "unit": 5,
+        "number": 15
+      },
+      "kind": "unit-test",
+      "instruction": "الحدود الآتية أعداد الطلبة الذين يجلسون حول طاولة، وطاولتين، و3 طاولات متلاصقة. أجد الحد العام",
+      "stem": "5, 8, 11, ...",
+      "printedAnswer": "T(n) = 3n + 2",
+      "computedAnswer": "T(n) = 3n + 2",
+      "check": null,
+      "tier": "medium",
+      "tierSource": "default",
       "status": "verified",
       "verificationSource": "sympy+book"
     },
@@ -1703,6 +2129,27 @@
       "verificationSource": "sympy+book"
     },
     {
+      "id": "bi-math-s2-student-book-u5l5-t16",
+      "lessonId": "kbl-math-s2-nccd-u5_l5",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 51,
+        "bookPage": 51,
+        "unit": 5,
+        "number": 16
+      },
+      "kind": "unit-test",
+      "instruction": "إذا كان T(n) عدد الطلبة الذين يجلسون حول n طاولة متلاصقة، فما عدد الطلبة حول 13 طاولة متلاصقة؟",
+      "stem": "5, 8, 11, ...\nT(13)",
+      "printedAnswer": null,
+      "computedAnswer": "T(13) = 41",
+      "check": null,
+      "tier": "medium",
+      "tierSource": "default",
+      "status": "computed",
+      "verificationSource": "sympy"
+    },
+    {
       "id": "bi-math-s2-student-book-u5l5-17",
       "lessonId": "kbl-math-s2-nccd-u5_l5",
       "source": {
@@ -1722,6 +2169,27 @@
       "tierSource": "position",
       "status": "verified",
       "verificationSource": "sympy+book"
+    },
+    {
+      "id": "bi-math-s2-student-book-u5l5-t17",
+      "lessonId": "kbl-math-s2-nccd-u5_l5",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 51,
+        "bookPage": 51,
+        "unit": 5,
+        "number": 17
+      },
+      "kind": "unit-test",
+      "instruction": "تنوي المدرسة حفلًا لـ 200 طالب. إذا كان T(n) عدد الطلبة الذين يجلسون حول n طاولة متلاصقة، فكم طاولة متلاصقة تلزم؟",
+      "stem": "5, 8, 11, ...\nT(n) = 200",
+      "printedAnswer": null,
+      "computedAnswer": "n = 66",
+      "check": null,
+      "tier": "medium",
+      "tierSource": "default",
+      "status": "computed",
+      "verificationSource": "sympy"
     },
     {
       "id": "bi-math-s2-student-book-u5l5-18",

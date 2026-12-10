@@ -9,6 +9,7 @@ while the books disagreed.
 from __future__ import annotations
 
 import sys
+import re
 import unittest
 from pathlib import Path
 
@@ -425,8 +426,13 @@ class UnitOpenPage(unittest.TestCase):
             *[f'bi-math-s2-student-book-u5l2-{n}' for n in (19, 8, 9)],
             # lesson 5.3: the guide splits these answers' fractions or exponents, or prints them as working
             *[f'bi-math-s2-student-book-u5l3-{n}' for n in (11, 12, 13, 20, 23, 26, 3, 9)],
+            # the unit-5 test: 20's rule the guide splits over two lines
+            'bi-math-s2-student-book-u5l3-t20',
             # lesson 5.4: bare values beside a diagram (5-8), split fractions and roots, working
             *[f'bi-math-s2-student-book-u5l4-{n}' for n in (10, 12, 13, 14, 15, 16, 18, 21, 22, 5, 6, 7, 8)],
+            # the unit-5 test: 18's inverse is a split fraction; 14, 16, 17 are printed as bare numbers
+            'bi-math-s2-student-book-u5l4-t18',
+            *[f'bi-math-s2-student-book-u5l5-t{n}' for n in (14, 16, 17)],
             'bi-math-s2-student-book-u6l1-14', 'bi-math-s2-student-book-u6l1-16',
             'bi-math-s2-student-book-u6l1-25', 'bi-math-s2-student-book-u6l1-26',
             # the lessons' own word problems no printed entry answers whole (10: only x = 3; 11, 14:
@@ -724,8 +730,10 @@ class Readings(unittest.TestCase):
         # the lessons' own word problems: 13 verified, 5 computed (6.2's 10, 11, 14, 21, 28);
         # lesson 5.5's sequences: 24 verified; lesson 5.3's compositions: 9 verified, 8 computed;
         # lesson 5.1's polynomials: 6 verified, 10 computed; lesson 5.4's inverses: 5 verified, 13 computed;
-        # lesson 5.2's division and rational functions: 12 verified, 3 computed
-        self.assertEqual((counts['verified'], counts['computed']), (102, 95))
+        # lesson 5.2's division and rational functions: 12 verified, 3 computed;
+        # the unit-5 test: its 8 multiple choice computed; open items 7 verified (10, 11, 12, 13, 15,
+        # 19, 21), 5 computed (14, 16, 17, 18, 20)
+        self.assertEqual((counts['verified'], counts['computed']), (109, 108))
 
 
 class RivalReadings(unittest.TestCase):
@@ -930,7 +938,13 @@ class StudentBookDerivatives(unittest.TestCase):
         self.assertEqual(sorted(ids), sorted(
             ['bi-math-s2-student-book-u6l1-t29']
             + [f'bi-math-s2-student-book-u6l2-t{n}' for n in (5, 6, 7, 11, 12, 15, 16, 18, 19, 24, 32, 33)]
-            + [f'bi-math-s2-student-book-u6l3-t{n}' for n in (9, 10, 20, 21, 22, 23, 25, 34)]))
+            + [f'bi-math-s2-student-book-u6l3-t{n}' for n in (9, 10, 20, 21, 22, 23, 25, 34)]
+            # the unit-5 test's open items, each in its own lesson
+            + ['bi-math-s2-student-book-u5l1-t10', 'bi-math-s2-student-book-u5l1-t11',
+               'bi-math-s2-student-book-u5l2-t12', 'bi-math-s2-student-book-u5l2-t13',
+               'bi-math-s2-student-book-u5l3-t19', 'bi-math-s2-student-book-u5l3-t20',
+               'bi-math-s2-student-book-u5l4-t18', 'bi-math-s2-student-book-u5l4-t21']
+            + [f'bi-math-s2-student-book-u5l5-t{n}' for n in (14, 15, 16, 17)]))
 
     def test_item_17_is_left_out_on_purpose_not_quarantined(self):
         # `f(x) = x` is a near-duplicate of four other items by the validator's measure
@@ -969,7 +983,7 @@ class StudentBookChoices(unittest.TestCase):
     def setUpClass(cls):
         cls.by_source, cls.rejects = x.build()
         cls.items = {r['id'].rsplit('-', 1)[1]: r for r in cls.by_source.get('math-s2-student-book', [])
-                     if r['kind'] == 'unit-test-mcq'}
+                     if r['kind'] == 'unit-test-mcq' and '-u6l' in r['id']}
         cls.p76 = x.page_text('math-s2-student-book', 76)
         cls.p77 = x.page_text('math-s2-student-book', 77)
 
@@ -1554,7 +1568,7 @@ class StudentBookSequences(unittest.TestCase):
     def setUpClass(cls):
         cls.by_source, cls.rejects = x.build()
         cls.items = {r['source']['number']: r for r in cls.by_source.get('math-s2-student-book', [])
-                     if r['lessonId'] == 'kbl-math-s2-nccd-u5_l5'}
+                     if r['lessonId'] == 'kbl-math-s2-nccd-u5_l5' and r['kind'] == 'exercise'}
 
     def test_every_item_is_verified_with_its_key(self):
         self.assertEqual(sorted(self.items), [1, 2, 3, 4, 5, 6, 7, 9, *range(10, 25), 31])
@@ -1628,7 +1642,7 @@ class StudentBookComposition(unittest.TestCase):
     def setUpClass(cls):
         cls.by_source, cls.rejects = x.build()
         cls.items = {r['source']['number']: r for r in cls.by_source.get('math-s2-student-book', [])
-                     if r['lessonId'] == 'kbl-math-s2-nccd-u5_l3'}
+                     if r['lessonId'] == 'kbl-math-s2-nccd-u5_l3' and r['kind'] == 'exercise'}
 
     def test_every_key_and_state(self):
         self.assertEqual(sorted(self.items), sorted(self.KEYS))
@@ -1688,7 +1702,7 @@ class StudentBookPolynomials(unittest.TestCase):
     def setUpClass(cls):
         cls.by_source, cls.rejects = x.build()
         cls.items = {r['source']['number']: r for r in cls.by_source.get('math-s2-student-book', [])
-                     if r['lessonId'] == 'kbl-math-s2-nccd-u5_l1'}
+                     if r['lessonId'] == 'kbl-math-s2-nccd-u5_l1' and r['kind'] == 'exercise'}
 
     def test_the_items_and_their_states(self):
         self.assertEqual(sorted(self.items), [1, 2, 3, 4, 5, 6, 7, 8, 13, 15, 17, 19, 20, 21, 23, 29])
@@ -1759,7 +1773,7 @@ class StudentBookRational(unittest.TestCase):
     def setUpClass(cls):
         cls.by_source, cls.rejects = x.build()
         cls.items = {r['source']['number']: r for r in cls.by_source.get('math-s2-student-book', [])
-                     if r['lessonId'] == 'kbl-math-s2-nccd-u5_l2'}
+                     if r['lessonId'] == 'kbl-math-s2-nccd-u5_l2' and r['kind'] == 'exercise'}
 
     def test_every_key_and_state(self):
         self.assertEqual(sorted(self.items), sorted(self.KEYS))
@@ -1818,7 +1832,7 @@ class StudentBookInverses(unittest.TestCase):
     def setUpClass(cls):
         cls.by_source, cls.rejects = x.build()
         cls.items = {r['source']['number']: r for r in cls.by_source.get('math-s2-student-book', [])
-                     if r['lessonId'] == 'kbl-math-s2-nccd-u5_l4'}
+                     if r['lessonId'] == 'kbl-math-s2-nccd-u5_l4' and r['kind'] == 'exercise'}
 
     def test_every_key_and_state(self):
         self.assertEqual(sorted(self.items), [2, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 21, 22, 25, 28])
@@ -1845,6 +1859,159 @@ class StudentBookInverses(unittest.TestCase):
     def test_an_entry_answers_only_its_own_function_name(self):
         recs = [{'source': {'number': 1}, 'computedAnswer': 'g⁻¹(x) = x - 7', 'status': 'computed'}]
         x.pair_inverse(recs, ['f -1', '(x) = x - 7', 'y'])
+        self.assertEqual(recs[0]['status'], 'computed')
+
+
+class StudentBookUnit5Test(unittest.TestCase):
+    """The unit-5 end-of-unit test, student p.50-51; answers on the guide's copies (p.65-66). Each
+    item is served to its own lesson with a `t` in its id."""
+
+    MCQ = {   # number: (lesson, key)
+        1: (5, 'T(n) = 3n^2 + 8'), 2: (1, '9'), 3: (1, '2x^3 - 9x^2 + 7x + 2'), 5: (3, '14'),
+        6: (4, '2'), 7: (2, 'y = 7'), 8: (5, '90'), 9: (2, '{x | x ≠ -2, x ≠ 5}'),
+    }
+    OPEN = {  # number: (lesson, key, status)
+        10: (1, 'x^2f(x) + g(x) = 2x^4 + 2x^3 + x^2 - 7x + 3', 'verified'),
+        11: (1, 'h(x) · j(x) = 12x^5 - 16x^4 + 6x^3 + 7x^2 - 20x', 'verified'),
+        12: (2, 'ناتج القسمة:\n4x^2 - 6x + 15\nالباقي:\n-50', 'verified'),
+        13: (2, 'x = 2\ny = 0\n{x | x ≠ 2}\n{y | y ≠ 0}', 'verified'),
+        14: (5, 'T(4) = 14, T(5) = 17', 'computed'), 15: (5, 'T(n) = 3n + 2', 'verified'),
+        16: (5, 'T(13) = 41', 'computed'), 17: (5, 'n = 66', 'computed'),
+        18: (4, 'g⁻¹(x) = (3 - x)/(x - 2), x ≠ 2', 'computed'),
+        19: (3, '(f◦f)(x) = 16x - 15', 'verified'),
+        20: (3, '(g◦f)(x) = (8x - 3)/(2(2x - 1))', 'computed'),
+        21: (4, 'f⁻¹(x) = 4 - x^2, x ≥ 0', 'verified'),
+    }
+
+    @classmethod
+    def setUpClass(cls):
+        cls.by_source, cls.rejects = x.build()
+        cls.items = {int(r['id'].rsplit('-t', 1)[1]): r for r in cls.by_source.get('math-s2-student-book', [])
+                     if re.search(r'-u5l\d-t\d+$', r['id'])}
+        cls.p50 = x.page_text(x.SB2, 50)
+        cls.p65 = x.page_text(x.G2, 65).split('\n')
+        cls.p66 = x.page_text(x.G2, 66).split('\n')
+
+    def test_every_item_its_lesson_key_and_state(self):
+        self.assertEqual(sorted(self.items), sorted({**self.MCQ, **self.OPEN}))
+        for n, (lesson, key) in self.MCQ.items():
+            with self.subTest(item=n):
+                r = self.items[n]
+                self.assertEqual(r['lessonId'], f'kbl-math-s2-nccd-u5_l{lesson}')
+                self.assertEqual((r['kind'], r['computedAnswer'], r['status'], r['check']),
+                                 ('unit-test-mcq', key, 'computed', None))
+        for n, (lesson, key, status) in self.OPEN.items():
+            with self.subTest(item=n):
+                r = self.items[n]
+                self.assertEqual(r['lessonId'], f'kbl-math-s2-nccd-u5_l{lesson}')
+                self.assertEqual((r['kind'], r['tier'], r['tierSource']), ('unit-test', 'medium', 'default'))
+                self.assertEqual((r['computedAnswer'], r['status'], r['check']), (key, status, None))
+                self.assertEqual(r['source']['page'], 50 if n <= 13 else 51)
+
+    def test_left_out_on_purpose_not_quarantined(self):
+        # 4's options are Arabic words; 22-23's line has its intercept only in the figure; 24-26's
+        # card pattern is only in drawings
+        rejected = {q['id'] for q in self.rejects}
+        for n in (4, 22, 23, 24, 25, 26):
+            self.assertNotIn(n, self.items)
+            self.assertFalse(any(i.endswith(f'-t{n}') and '-u5l' in i for i in rejected))
+
+    def test_a_mirrored_heading_is_swapped_only_when_that_balances_it(self):
+        self.assertEqual(x.unmirror('هو : 11, 20 ) Tn ('), 'هو : 11, 20 ( Tn )')
+        self.assertEqual(x.unmirror('f(x) ) = 3'), 'f(x) ) = 3')            # no Arabic: as printed
+        self.assertEqual(x.unmirror('هو (a) + (b'), 'هو (a) + (b')         # unbalanced either way: as printed
+        # item 4's Arabic option labels end its chunk like a `d)` does, so 5-9 keep their own
+        self.assertTrue(x.LAST_OPTION.search('الثامنة ُ. (d'))
+        blocks = x.split_choices(self.p50, tuple(range(1, 10)))
+        self.assertFalse(any(isinstance(blocks[n], x.Reject) for n in (1, 2, 3, 5, 6, 7, 8, 9)))
+
+    def test_item_7s_rival_reading_also_keys_one_option(self):
+        # `3/(4 - 3x + 7)` keeps the page's characters and leaves one correct option too (y = 0), so
+        # the gate cannot choose: the printed page does (the 7 sits outside the fraction bar)
+        blocks = x.split_choices(self.p50, tuple(range(1, 10)))
+        chosen = x.SB2_READINGS[(50, 7)]
+        rival = x.Reading(('r(x) = 3/(4 - 3x + 7)',), chosen.options)
+        _s, options, key = x.solve_reading(7, blocks[7], 'h_asymptote', rival)
+        self.assertEqual(options[key], 'y = 0')
+        _s, options, key = x.solve_reading(7, blocks[7], 'h_asymptote', chosen)
+        self.assertEqual(options[key], 'y = 7')
+
+    def test_the_unit5_checks(self):
+        hold = lambda check, lines, option: x.unit5_option_holds(check, lines, option)
+        self.assertTrue(hold('nth_term:10', ['0, 2, 6, 12, 20, ...'], '90'))
+        self.assertFalse(hold('nth_term:10', ['0, 2, 6, 12, 20, ...'], '99'))
+        self.assertTrue(hold('domain', ['f(x) = (x - 3)/(x^2 - 3x - 10)'], '{x | x ≠ -2, x ≠ 5}'))
+        self.assertFalse(hold('domain', ['f(x) = (x - 3)/(x^2 - 3x - 10)'], '{x | x ≠ 5}'))
+        self.assertTrue(hold('value', ['f(x) = 8 - 2x', 'f⁻¹(4)'], '2'))
+        self.assertTrue(hold('value', ['f(x) = 3x - 5', 'h(x) = x^2 - 2', '(h◦f)(3)'], '14'))
+
+    def test_a_whole_polynomial_line_verifies_once(self):
+        lines = [raw for raw, _e in x.poly_lines(self.p65)]
+        self.assertIn('2x4 + 2x3 + x2 -7x + 3', lines)
+        rec = lambda key: [{'source': {'number': 10}, 'computedAnswer': key, 'status': 'computed'}]
+        planted = rec('x^2f(x) + g(x) = 2x^4 + 2x^3 + x^2 - 7x + 4')       # one constant off
+        x.pair_poly_lines(planted, self.p65)
+        self.assertEqual(planted[0]['status'], 'computed')
+        twice = rec('a = 2x^4 + 2x^3 + x^2 - 7x + 3')
+        x.pair_poly_lines(twice, self.p65 + ['2x4 + 2x3 + x2 -7x + 3'])    # printed twice: neither line
+        self.assertEqual(twice[0]['status'], 'computed')
+        self.assertEqual(x.poly_lines(['2', '-50', '10']), [])            # a number is never a polynomial line
+        bare = rec('a = 2')
+        x.pair_poly_lines(bare, ['2'])
+        self.assertEqual(bare[0]['status'], 'computed')
+
+    def test_the_division_line_is_read_only_when_its_arithmetic_holds(self):
+        divisions = [e for _raw, e in x.rational_entries(self.p65) if e[0] == 'division']
+        self.assertEqual(len(divisions), 1)
+        _d, q, r, dividend, d = divisions[0]
+        self.assertEqual((x.fmt(q), x.fmt(r), x.fmt(d)), ('4x^2 - 6x + 15', '-50', '2x + 3'))
+        self.assertEqual(x.rational_entries(['8x3 + 12x – 5 = 4x2 -6x + 15 + -49', '2x + 3']), [])
+        self.assertEqual(x.rational_entries(['8x3 + 12x – 5 = 4x2 -6x + 15 + -50', 'x + 3']), [])
+        self.assertEqual(x.rational_entries(['8x3 + 12x – 5 = 4x2 -6x + 15 + -50', 'أنظر']), [])
+        # it answers only the division it names: another item with the same quotient and remainder does not
+        key = x.DIVISION_QUOTIENT_AR + '\n4x^2 - 6x + 15\n' + x.DIVISION_REMAINDER_AR + '\n-50'
+        other = [{'source': {'number': 1}, 'computedAnswer': key, 'stem': '(8x^3 + 12x - 4) ÷ (2x + 3)',
+                  'status': 'computed'}]
+        x.pair_rational(other, self.p65)
+        self.assertEqual(other[0]['status'], 'computed')
+
+    def test_the_asymptotes_and_sets_are_read_in_p65s_words(self):
+        kinds = [e for _raw, e in x.rational_entries(self.p65) if e[0] in ('asymptotes', 'set')]
+        self.assertEqual(kinds[0], ('asymptotes', 2, 0))
+        self.assertEqual([k[1] for k in kinds[1:]], ['x', 'y'])
+        self.assertEqual(x.rational_entries(['{x|x ≠ 2} المجال']), [('{x|x ≠ 2}', ('set', 'x', frozenset({('≠', 2)})))])
+        self.assertEqual(x.rational_entries(['.{x|x ≠ 2} المجال']), [])    # a lead stop only before «؛ أي»
+
+    def test_an_inverses_written_domain_must_match_too(self):
+        recs = lambda key: [{'source': {'number': 21}, 'computedAnswer': key, 'status': 'computed'}]
+        for key, status in (('f⁻¹(x) = 4 - x^2, x ≥ 0', 'verified'), ('f⁻¹(x) = 4 - x^2, x ≤ 0', 'computed'),
+                            ('f⁻¹(x) = 4 - x^2', 'computed'), ('f⁻¹(x) = 4 + x^2, x ≥ 0', 'computed')):
+            with self.subTest(key=key):
+                r = recs(key)
+                x.pair_inverse(r, self.p66)
+                self.assertEqual(r[0]['status'], status)
+        self.assertEqual(x.solve_inverse('f(x) = √(4 - x)', {'ask': 'inverse', 'natural_domain': True}),
+                         'f⁻¹(x) = 4 - x^2, x ≥ 0')
+        self.assertEqual(x.solve_inverse('f(x) = √(4 - x)', {'ask': 'inverse'}), 'f⁻¹(x) = 4 - x^2')
+
+    def test_a_definitions_domain_is_not_part_of_its_rule(self):
+        defs, rest = x.comp_defs('g(x) = 1/(x + 1) + 2, x ≠ -1\n(g◦g)(x)')
+        v, expr = defs['g']
+        self.assertEqual(x.simplify(expr - (1 / (v + 1) + 2)), 0)
+        self.assertEqual(rest, ['(g◦g)(x)'])
+
+    def test_the_sequence_asks(self):
+        self.assertEqual(x.solve_sequence('5, 8, 11, ...\nT(13)', {'ask': 'terms_at', 'at': (13,)}), 'T(13) = 41')
+        self.assertEqual(x.solve_sequence('5, 8, 11, ...\nT(n) = 199', {'ask': 'least_n', 'reach': 199}), 'n = 66')
+        with self.assertRaises(x.Reject):                   # a falling rule never "first reaches" a value
+            x.solve_sequence('11, 8, 5, ...', {'ask': 'least_n', 'reach': 200})
+        with self.assertRaises(x.Reject):                   # a geometric sequence has no T(n) polynomial
+            x.solve_sequence('3, 9, 27, 81, ...', {'ask': 'terms_at', 'at': (5,)})
+        # a term or a count is printed only bare (`41`, `طاولة. 66`), so it is never paired
+        self.assertIsNone(x.sequence_key('T(13) = 41'))
+        self.assertIsNone(x.sequence_key('n = 66'))
+        recs = [{'source': {'number': 16}, 'computedAnswer': 'T(13) = 41', 'status': 'computed'}]
+        x.pair_sequence(recs, ['41', '41, 44, 47'])
         self.assertEqual(recs[0]['status'], 'computed')
 
 

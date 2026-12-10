@@ -391,6 +391,8 @@ sweep in your staged files.
   domain (else refused), and an inverse holding a root is never verified: the guide's `√` loses its reach.
   Lesson 5.2's division and rational functions (p.23-24, `solve_rational`) key «ناتج القسمة:» / «الباقي:» and
   «جميع الأعداد الحقيقية» as whole lines; the guide is read only in its own templates, and every part of a key must be printed.
+  The unit-5 test (p.50-51) serves each item to its own lesson; the guide's bare polynomial line verifies only once and
+  only for one item, its `dividend = quotient + remainder` line only when the arithmetic holds, and an inverse's domain must match too.
   A new book item must not be a near-duplicate (`stemSimilarity` > 0.85) of another
   in its lesson, or the book plan promises a question the draw cannot deliver —
   `bookQuestions.test.ts` catches it, but only for draw orders it happens to try. `SERVED_STATUSES` is the one place

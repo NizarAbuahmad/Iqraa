@@ -1,7 +1,7 @@
 {
   "counts": {
-    "computed": 95,
-    "verified": 102,
+    "computed": 108,
+    "verified": 109,
     "quarantined": 18
   },
   "unmatchedPrinted": [
@@ -22,6 +22,7 @@
     "bi-math-s2-student-book-u5l3-26": "no printed entries on guide p.77 hold every part of the computed answer",
     "bi-math-s2-student-book-u5l3-3": "no printed entries on guide p.43 hold every part of the computed answer",
     "bi-math-s2-student-book-u5l3-9": "no printed entries on guide p.43 hold every part of the computed answer",
+    "bi-math-s2-student-book-u5l3-t20": "no printed entries on guide p.66 hold every part of the computed answer",
     "bi-math-s2-student-book-u5l4-10": "no readable entry on guide p.54 equals the computed answer",
     "bi-math-s2-student-book-u5l4-12": "no readable entry on guide p.54 equals the computed answer",
     "bi-math-s2-student-book-u5l4-13": "no readable entry on guide p.54 equals the computed answer",
@@ -35,6 +36,10 @@
     "bi-math-s2-student-book-u5l4-6": "no readable entry on guide p.54 equals the computed answer",
     "bi-math-s2-student-book-u5l4-7": "no readable entry on guide p.54 equals the computed answer",
     "bi-math-s2-student-book-u5l4-8": "no readable entry on guide p.54 equals the computed answer",
+    "bi-math-s2-student-book-u5l4-t18": "no readable entry on guide p.66 equals the computed answer",
+    "bi-math-s2-student-book-u5l5-t14": "guide p.66 prints a term or a count only as a bare number, which is never an entry",
+    "bi-math-s2-student-book-u5l5-t16": "guide p.66 prints a term or a count only as a bare number, which is never an entry",
+    "bi-math-s2-student-book-u5l5-t17": "guide p.66 prints a term or a count only as a bare number, which is never an entry",
     "bi-math-s2-student-book-u6l1-14": "no printed entries on guide p.94 hold every part of the computed answer",
     "bi-math-s2-student-book-u6l1-16": "no printed entries on guide p.94 hold every part of the computed answer",
     "bi-math-s2-student-book-u6l1-25": "no printed entries on guide p.116 hold every part of the computed answer",
