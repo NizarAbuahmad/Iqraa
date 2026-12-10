@@ -109,8 +109,10 @@ costs the markers, never the path.
   nothing done, no `next`, nothing locked, and the card's line is «افتح الدرس», not an error.
 - **`app/student-path.tsx`** (a Stack screen, so it pays `insets.top`; `school.tsx` is a tab
   and does not): header with subject and unit, the nodes or the list, the practice markers, a
-  subject switcher. A tap opens `/curriculum/lesson-detail`; a `locked` tap uses the existing
-  `masteryLockedBody` / `masteryAwaitingBody` explanation and its «اختباراتي» link.
+  subject switcher. A tap opens `/curriculum/lesson-detail`, including on an `awaiting` lesson (the gate's
+  blocking lesson, which stays readable); only a `locked` tap uses the existing
+  `masteryLockedBody` / `masteryAwaitingBody` explanation (awaiting when the blocking quiz is
+  handed in) and its «اختباراتي» link.
 - **Colours and shape.** The student's corner is not one of the six corner themes, so it takes
   `useColors()`; the current node wears the amber `palette.live` — and **amber means *now*,
   nothing else**, so only `next` gets it. Nodes use `RADIUS` tokens, `PressableScale`,
@@ -138,8 +140,10 @@ costs the markers, never the path.
 - Where a teacher made no quiz for a unit, nothing is «done» there, and the screen says so.
 - Chemistry has no practice marker; practice is maths only.
 - A student with no class has no practice scores (they are stored per class roster row), and
-  also no teacher quizzes, so such a student's path is a plain list. The card does not say
-  why; it says «افتح الدرس».
+  also no teacher quizzes. Such a student (`hasRosterLink === false`) never sees the card:
+  «المدرسة» shows `NoClassPrompt` instead of its sections, so nothing here needs to say why.
+  The plain list with «افتح الدرس» is for a student who is linked but whose progress read
+  failed or whose gate is off.
 - Progress is read when the screen is focused; it does not poll.
 - With the gate off in an environment, or when the progress read fails, the path is a plain
   list and the student is not told which. Production runs `MASTERY_GATE=true`.
