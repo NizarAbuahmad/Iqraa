@@ -50,7 +50,7 @@ test('unlit governorates are visible, the map is sized from its viewBox, and the
 });
 
 test('the credit names both the data set and Wikimedia Commons', () => {
-  const i18n = read('services', 'i18n.ts');
+  const i18n = read('services', 'locales', 'ar.ts') + read('services', 'locales', 'en.ts');
   assert.match(i18n, /playMapCredit: 'الخريطة: geoBoundaries \/ ويكيميديا كومنز \(CC BY 2\.5\)'/);
   assert.match(i18n, /playMapCredit: 'Map: geoBoundaries \/ Wikimedia Commons \(CC BY 2\.5\)'/);
 });
