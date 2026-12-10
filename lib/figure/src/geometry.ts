@@ -4,7 +4,7 @@
  * export draw the same picture.
  */
 import { compileExpression } from './expression.ts';
-import type { Figure, FunctionGraph, VectorsFigure } from './types.ts';
+import type { CoordinateFigure, FunctionGraph, VectorsFigure } from './types.ts';
 import { toPx, type Viewport } from './viewport.ts';
 
 export type Pt = { x: number; y: number };
@@ -50,7 +50,7 @@ const labelClamp = (p: Pt, box: Box): Pt => {
   };
 };
 
-function distToSegment(p: Pt, a: Pt, b: Pt): number {
+export function distToSegment(p: Pt, a: Pt, b: Pt): number {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
   const len2 = dx * dx + dy * dy;
@@ -58,7 +58,7 @@ function distToSegment(p: Pt, a: Pt, b: Pt): number {
   return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
 }
 
-function distToLines(p: Pt, lines: Pt[][]): number {
+export function distToLines(p: Pt, lines: Pt[][]): number {
   let d = Infinity;
   for (const line of lines) {
     for (let i = 0; i < line.length; i++) d = Math.min(d, distToSegment(p, line[i]!, line[Math.min(i + 1, line.length - 1)]!));
@@ -287,6 +287,6 @@ function layoutVectors(fig: VectorsFigure, box: Box): FigureLayout {
   return { viewport, curves: [], points: [], arrows, components };
 }
 
-export function layoutFigure(figure: Figure, box: Box): FigureLayout {
+export function layoutFigure(figure: CoordinateFigure, box: Box): FigureLayout {
   return figure.kind === 'function-graph' ? layoutGraph(figure, box) : layoutVectors(figure, box);
 }

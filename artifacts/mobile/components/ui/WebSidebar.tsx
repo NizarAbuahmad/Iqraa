@@ -8,8 +8,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NotificationBell } from '@/components/ui/NotificationBell';
 import { IqraaMark } from '@/components/ui/IqraaMark';
 import { useTourTarget } from '@/components/tour/TourTarget';
+import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '@/context/AuthContext';
+import { getMySchool, MY_SCHOOL_QUERY_KEY } from '@/services/school';
+import { schoolWaitingLine, schoolWaitingTotal } from '@/services/schoolFollowUp';
+import { ICON } from '@/constants/icons';
 import { isTabActive, tabHref } from '@/services/tabRoute';
 import type { TabEntry } from '@/app/(tabs)/_layout';
+import { TYPE } from '@/constants/theme';
 
 const SIDEBAR_WIDTH = 240;
 
@@ -49,6 +55,31 @@ function SidebarRow({ entry, active }: { entry: TabEntry; active: boolean }) {
         <View style={[styles.badge, { backgroundColor: colors.destructive }]}>
           <Text style={styles.badgeText}>{entry.badge}</Text>
         </View>
+      ) : null}
+    </Pressable>
+  );
+}
+
+/**
+ * «إدارة المدرسة» for a school's manager (spec §3 "Entry": a desktop sidebar row). The
+ * count is what waits — a manager on the web gets no push. Not a tab: no `nav-` tour
+ * target, and react-query rather than useMySchool, because the rail is not a screen.
+ */
+function ManageSchoolLink({ active }: { active: boolean }) {
+  const colors = useColors();
+  const { t, lang } = useLanguage();
+  const { user } = useAuth();
+  const { data } = useQuery({ queryKey: MY_SCHOOL_QUERY_KEY, queryFn: getMySchool, enabled: user?.role === 'teacher', staleTime: 60_000, refetchOnMount: 'always' });
+  if (!data?.school || !data.managesSchoolIds.includes(data.school.id)) return null;
+  const waiting = schoolWaitingTotal(data.waiting);
+  const waitingLine = schoolWaitingLine(data.waiting, lang === 'ar' ? 'ar' : 'en');
+  return (
+    <Pressable onPress={() => router.push('/manage-school' as never)} accessibilityRole="link" accessibilityLabel={waitingLine ? `${t('manageSchoolTitle')} — ${waitingLine}` : t('manageSchoolTitle')}
+      style={[styles.row, { backgroundColor: active ? colors.selected : 'transparent', borderRadius: colors.radius }]}>
+      <Ionicons name="people-outline" size={ICON.lg} color={active ? colors.primary : colors.mutedForeground} />
+      <Text style={[styles.label, { color: active ? colors.primary : colors.foreground, fontFamily: 'ReadexPro_500Medium' }]}>{t('manageSchoolTitle')}</Text>
+      {waiting > 0 ? (
+        <View style={[styles.badge, { backgroundColor: colors.destructive }]}><Text style={styles.badgeText}>{waiting >= 100 ? '99+' : waiting}</Text></View>
       ) : null}
     </Pressable>
   );
@@ -133,6 +164,7 @@ export function WebSidebar({
         .map((entry) => (
           <SidebarRow key={entry.name} entry={entry} active={isTabActive(pathname, entry.name)} />
         ))}
+      <ManageSchoolLink active={pathname.startsWith('/manage-school') || pathname === '/school-settings'} />
       {/* Brand and nav first, the lesson being prepared last: it is context, not navigation. */}
       <View style={styles.footer}>
         {lessonCard}
@@ -174,9 +206,9 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   label: {
-    fontSize: 15,
+    fontSize: TYPE.body,
     flex: 1,
   },
   badge: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
-  badgeText: { color: '#fff', fontSize: 11, fontFamily: 'ReadexPro_700Bold', lineHeight: 15 },
+  badgeText: { color: '#fff', fontSize: TYPE.dense, fontFamily: 'ReadexPro_700Bold', lineHeight: 17 },
 });

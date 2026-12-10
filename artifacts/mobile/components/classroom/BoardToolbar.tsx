@@ -1,13 +1,40 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import Svg, { Line, Path, Rect } from 'react-native-svg';
 // Ionicons has no eraser glyph (its nearest, `backspace`, reads as "delete a character"), so this one icon stays MaterialCommunityIcons.
 import { DECK_ACCENT, DECK_BORDER, DECK_CARD_BG, DECK_MUTED } from '@/services/deckTheme';
 import { BOARD_PEN_COLORS } from '@/services/penColors';
+import { SHAPE_KINDS, type ShapeKind } from '@/services/boardShapes';
 import { BOARD_BACKGROUNDS, STROKE_WIDTHS, type BoardBackground } from '@/services/whiteboardModel';
 
-/** What a touch on the page does: draw, erase (ink and texts), or place and edit typed text. */
-export type BoardTool = 'pen' | 'erase' | 'text';
+/** One Ionicons glyph per shape kind. */
+const SHAPE_ICON: Record<ShapeKind, keyof typeof Ionicons.glyphMap> = {
+  line: 'remove',
+  arrow: 'arrow-forward',
+  rect: 'square-outline',
+  ellipse: 'ellipse-outline',
+  compass: 'locate-outline',
+};
+
+/** The ruler and protractor buttons draw themselves (Ionicons has neither), in the button's colour. */
+function InstrumentGlyph({ kind, color }: { kind: 'ruler' | 'protractor'; color: string }) {
+  return kind === 'ruler' ? (
+    <Svg width={24} height={24} viewBox="0 0 24 24">
+      <Rect x={2.5} y={8} width={19} height={8} rx={1.5} fill="none" stroke={color} strokeWidth={1.75} />
+      {[6, 10, 14, 18].map((x, i) => <Line key={x} x1={x} y1={8} x2={x} y2={i % 2 === 0 ? 12 : 11} stroke={color} strokeWidth={1.5} />)}
+    </Svg>
+  ) : (
+    <Svg width={24} height={24} viewBox="0 0 24 24">
+      <Path d="M3 18 A9 9 0 0 1 21 18 Z" fill="none" stroke={color} strokeWidth={1.75} strokeLinejoin="round" />
+      <Line x1={12} y1={18} x2={12} y2={13.5} stroke={color} strokeWidth={1.5} />
+      <Line x1={12} y1={18} x2={7.5} y2={14} stroke={color} strokeWidth={1.5} />
+    </Svg>
+  );
+}
+
+/** What a touch on the page does: draw, erase (ink and texts), place and edit typed text, draw a shape, or select ink to move and resize it. */
+export type BoardTool = 'pen' | 'erase' | 'text' | 'shape' | 'select';
 
 export type BoardToolbarLabels = {
   close: string;
@@ -15,6 +42,16 @@ export type BoardToolbarLabels = {
   eraser: string;
   /** The text tool's button. */
   text: string;
+  /** The shapes tool's button, and one name per `SHAPE_KINDS` entry. */
+  shapes: string;
+  shapeKinds: Record<ShapeKind, string>;
+  /** The select tool's button: pick a drawn stroke, move it, resize it by a corner. */
+  select: string;
+  /** The ruler and protractor toggles. */
+  ruler: string;
+  protractor: string;
+  /** The graph button: opens the equation dialog. */
+  graph: string;
   undo: string;
   redo: string;
   clear: string;
@@ -29,9 +66,13 @@ export type BoardToolbarLabels = {
   nextPage: string;
   addPage: string;
   deletePage: string;
+  duplicatePage: string;
+  movePageEarlier: string;
+  movePageLater: string;
   save: string;
   exportPdf: string;
   shareLink: string;
+  shareImage: string;
   solve: string;
   solveNext: string;
   solveHideAll: string;
@@ -47,14 +88,16 @@ export type BoardToolbarLabels = {
  */
 export function BoardToolbar({
   isRTL, topInset, bottomInset,
-  color, onColor, width, onWidth, tool, onTool,
+  color, onColor, width, onWidth, tool, onTool, shapeKind, onShapeKind,
+  rulerOn, onRuler, protractorOn, onProtractor,
   canUndo, onUndo, canRedo, onRedo, hasInk, onClear,
   background, onBackground, onClose, labels,
   pageLabel, canPrevPage, canNextPage, canAddPage, canDeletePage,
   onPrevPage, onNextPage, onAddPage, onDeletePage,
+  canDuplicatePage, onDuplicatePage, canMovePageEarlier, canMovePageLater, onMovePage,
   onSave, canSave, saveDirty, saveBusy,
-  onExport, canExport, exportBusy, onShare,
-  onSolve, canSolve, solution,
+  onExport, canExport, exportBusy, onShare, onShareImage,
+  onSolve, canSolve, onGraph, solution,
 }: {
   isRTL: boolean;
   topInset: number;
@@ -65,6 +108,14 @@ export function BoardToolbar({
   onWidth: (w: number) => void;
   tool: BoardTool;
   onTool: (tool: BoardTool) => void;
+  /** Which shape the shapes tool draws. */
+  shapeKind: ShapeKind;
+  onShapeKind: (k: ShapeKind) => void;
+  /** Whether the ruler / protractor is laid on the page, and a toggle for each. */
+  rulerOn: boolean;
+  onRuler: () => void;
+  protractorOn: boolean;
+  onProtractor: () => void;
   canUndo: boolean;
   onUndo: () => void;
   canRedo: boolean;
@@ -85,6 +136,13 @@ export function BoardToolbar({
   onNextPage: () => void;
   onAddPage: () => void;
   onDeletePage: () => void;
+  /** A copy of this page right after it. */
+  canDuplicatePage: boolean;
+  onDuplicatePage: () => void;
+  /** Move this page one place earlier (−1) or later (+1) in the board. */
+  canMovePageEarlier: boolean;
+  canMovePageLater: boolean;
+  onMovePage: (by: -1 | 1) => void;
   onSave: () => void;
   /** Enabled only when there is something to save. */
   canSave: boolean;
@@ -93,11 +151,15 @@ export function BoardToolbar({
   saveBusy: boolean;
   onExport: () => void;
   onShare: () => void;
+  /** Sends the current page as a picture. Given on the web only, where an image can be made without a native module. */
+  onShareImage?: () => void;
   /** Enabled only when some page has ink. */
   canExport: boolean;
   exportBusy: boolean;
   onSolve: () => void;
   canSolve: boolean;
+  /** Opens the equation dialog. */
+  onGraph: () => void;
   /** Present only when the current page has a solution. */
   /** `counter` is "2/5", digits already localised. */
   solution: null | { shown: number; total: number; counter: string; onNext: () => void; onHideAll: () => void; onDelete: () => void };
@@ -106,7 +168,7 @@ export function BoardToolbar({
   return (
     <>
       <View pointerEvents="box-none" style={[styles.top, { top: topInset + 8, flexDirection: rowDir }]}>
-        <Pressable onPress={onClose} hitSlop={10} style={styles.iconBtn} accessibilityRole="button" accessibilityLabel={labels.close}>
+        <Pressable onPress={onClose} style={styles.iconBtn} accessibilityRole="button" accessibilityLabel={labels.close}>
           <Ionicons name="close" size={24} color={DECK_MUTED} />
         </Pressable>
         <View style={[styles.chips, { flexDirection: rowDir }]}>
@@ -134,14 +196,15 @@ export function BoardToolbar({
           {BOARD_PEN_COLORS.map((c, i) => (
             <Pressable
               key={c}
-              // A colour is for the pen or for text; picking one while erasing goes back to the pen.
-              onPress={() => { onColor(c); if (tool === 'erase') onTool('pen'); }}
-              hitSlop={6}
+              // A colour is for the pen or for text; picking one while erasing or selecting goes back to the pen.
+              onPress={() => { onColor(c); if (tool === 'erase' || tool === 'select') onTool('pen'); }}
               accessibilityRole="button"
               accessibilityLabel={labels.colors[i]}
-              aria-selected={tool !== 'erase' && c === color}
-              style={[styles.swatch, { backgroundColor: c }, tool !== 'erase' && c === color && styles.swatchOn]}
-            />
+              aria-selected={tool !== 'erase' && tool !== 'select' && c === color}
+              style={styles.touch}
+            >
+              <View style={[styles.swatch, { backgroundColor: c }, tool !== 'erase' && tool !== 'select' && c === color && styles.swatchOn]} />
+            </Pressable>
           ))}
         </View>
         <View style={styles.group}>
@@ -149,7 +212,6 @@ export function BoardToolbar({
             <Pressable
               key={w}
               onPress={() => onWidth(w)}
-              hitSlop={6}
               accessibilityRole="button"
               accessibilityLabel={tool === 'text' ? labels.textSizes[i] : labels.widths[i]}
               aria-selected={w === width}
@@ -160,40 +222,79 @@ export function BoardToolbar({
           ))}
         </View>
         <View style={styles.group}>
-          <Pressable onPress={() => onTool('pen')} hitSlop={6} accessibilityRole="button" accessibilityLabel={labels.pen} aria-selected={tool === 'pen'}>
+          <Pressable onPress={() => onTool('pen')} accessibilityRole="button" accessibilityLabel={labels.pen} aria-selected={tool === 'pen'} style={styles.touch}>
             <Ionicons name={tool === 'pen' ? 'brush' : 'brush-outline'} size={20} color={tool === 'pen' ? DECK_ACCENT : DECK_MUTED} />
           </Pressable>
-          <Pressable onPress={() => onTool('erase')} hitSlop={6} accessibilityRole="button" accessibilityLabel={labels.eraser} aria-selected={tool === 'erase'}>
+          <Pressable onPress={() => onTool('erase')} accessibilityRole="button" accessibilityLabel={labels.eraser} aria-selected={tool === 'erase'} style={styles.touch}>
             <MaterialCommunityIcons name="eraser" size={20} color={tool === 'erase' ? DECK_ACCENT : DECK_MUTED} />
           </Pressable>
-          <Pressable onPress={() => onTool('text')} hitSlop={6} accessibilityRole="button" accessibilityLabel={labels.text} aria-selected={tool === 'text'}>
+          <Pressable onPress={() => onTool('text')} accessibilityRole="button" accessibilityLabel={labels.text} aria-selected={tool === 'text'} style={styles.touch}>
             <Ionicons name={tool === 'text' ? 'text' : 'text-outline'} size={20} color={tool === 'text' ? DECK_ACCENT : DECK_MUTED} />
+          </Pressable>
+          <Pressable onPress={() => onTool('shape')} accessibilityRole="button" accessibilityLabel={labels.shapes} aria-selected={tool === 'shape'} style={styles.touch}>
+            <Ionicons name={tool === 'shape' ? 'shapes' : 'shapes-outline'} size={20} color={tool === 'shape' ? DECK_ACCENT : DECK_MUTED} />
+          </Pressable>
+          <Pressable onPress={() => onTool('select')} accessibilityRole="button" accessibilityLabel={labels.select} aria-selected={tool === 'select'} style={styles.touch}>
+            <Ionicons name={tool === 'select' ? 'move' : 'move-outline'} size={20} color={tool === 'select' ? DECK_ACCENT : DECK_MUTED} />
           </Pressable>
         </View>
         <View style={styles.group}>
-          <Pressable onPress={onUndo} disabled={!canUndo} hitSlop={6} accessibilityRole="button" accessibilityLabel={labels.undo} style={{ opacity: canUndo ? 1 : 0.35 }}>
+          <Pressable onPress={onRuler} accessibilityRole="button" accessibilityLabel={labels.ruler} aria-pressed={rulerOn} style={styles.touch}>
+            <InstrumentGlyph kind="ruler" color={rulerOn ? DECK_ACCENT : DECK_MUTED} />
+          </Pressable>
+          <Pressable onPress={onProtractor} accessibilityRole="button" accessibilityLabel={labels.protractor} aria-pressed={protractorOn} style={styles.touch}>
+            <InstrumentGlyph kind="protractor" color={protractorOn ? DECK_ACCENT : DECK_MUTED} />
+          </Pressable>
+        </View>
+        {tool === 'shape' ? (
+          <View style={styles.group}>
+            {SHAPE_KINDS.map(k => (
+              <Pressable
+                key={k}
+                onPress={() => onShapeKind(k)}
+                accessibilityRole="button"
+                accessibilityLabel={labels.shapeKinds[k]}
+                aria-selected={k === shapeKind}
+                style={styles.touch}
+              >
+                <Ionicons name={SHAPE_ICON[k]} size={20} color={k === shapeKind ? DECK_ACCENT : DECK_MUTED} />
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+        <View style={styles.group}>
+          <Pressable onPress={onUndo} disabled={!canUndo} accessibilityRole="button" accessibilityLabel={labels.undo} style={[styles.touch, { opacity: canUndo ? 1 : 0.35 }]}>
             <Ionicons name="arrow-undo-outline" size={20} color={DECK_MUTED} />
           </Pressable>
-          <Pressable onPress={onRedo} disabled={!canRedo} hitSlop={6} accessibilityRole="button" accessibilityLabel={labels.redo} style={{ opacity: canRedo ? 1 : 0.35 }}>
+          <Pressable onPress={onRedo} disabled={!canRedo} accessibilityRole="button" accessibilityLabel={labels.redo} style={[styles.touch, { opacity: canRedo ? 1 : 0.35 }]}>
             <Ionicons name="arrow-redo-outline" size={20} color={DECK_MUTED} />
           </Pressable>
-          <Pressable onPress={onClear} disabled={!hasInk} hitSlop={6} accessibilityRole="button" accessibilityLabel={labels.clear} style={{ opacity: hasInk ? 1 : 0.35 }}>
+          <Pressable onPress={onClear} disabled={!hasInk} accessibilityRole="button" accessibilityLabel={labels.clear} style={[styles.touch, { opacity: hasInk ? 1 : 0.35 }]}>
             <Ionicons name="trash-outline" size={20} color={DECK_MUTED} />
           </Pressable>
         </View>
-        <View style={[styles.group, { flexDirection: rowDir }]}>
-          <Pressable onPress={onPrevPage} disabled={!canPrevPage} hitSlop={6} accessibilityRole="button" accessibilityLabel={labels.prevPage} style={{ opacity: canPrevPage ? 1 : 0.35 }}>
+        <View style={[styles.group, styles.pageGroup, { flexDirection: rowDir }]}>
+          <Pressable onPress={onPrevPage} disabled={!canPrevPage} accessibilityRole="button" accessibilityLabel={labels.prevPage} style={[styles.touch, { opacity: canPrevPage ? 1 : 0.35 }]}>
             <Ionicons name={isRTL ? 'chevron-forward' : 'chevron-back'} size={20} color={DECK_MUTED} />
           </Pressable>
           <Text style={[styles.pageLabel, { fontFamily: 'Almarai_400Regular' }]}>{pageLabel}</Text>
-          <Pressable onPress={onNextPage} disabled={!canNextPage} hitSlop={6} accessibilityRole="button" accessibilityLabel={labels.nextPage} style={{ opacity: canNextPage ? 1 : 0.35 }}>
+          <Pressable onPress={onNextPage} disabled={!canNextPage} accessibilityRole="button" accessibilityLabel={labels.nextPage} style={[styles.touch, { opacity: canNextPage ? 1 : 0.35 }]}>
             <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={20} color={DECK_MUTED} />
           </Pressable>
-          <Pressable onPress={onAddPage} disabled={!canAddPage} hitSlop={6} accessibilityRole="button" accessibilityLabel={labels.addPage} style={{ opacity: canAddPage ? 1 : 0.35 }}>
+          <Pressable onPress={onAddPage} disabled={!canAddPage} accessibilityRole="button" accessibilityLabel={labels.addPage} style={[styles.touch, { opacity: canAddPage ? 1 : 0.35 }]}>
             <Ionicons name="add-circle-outline" size={24} color={DECK_MUTED} />
           </Pressable>
-          <Pressable onPress={onDeletePage} disabled={!canDeletePage} hitSlop={6} accessibilityRole="button" accessibilityLabel={labels.deletePage} style={{ opacity: canDeletePage ? 1 : 0.35 }}>
+          <Pressable onPress={onDeletePage} disabled={!canDeletePage} accessibilityRole="button" accessibilityLabel={labels.deletePage} style={[styles.touch, { opacity: canDeletePage ? 1 : 0.35 }]}>
             <Ionicons name="remove-circle-outline" size={24} color={DECK_MUTED} />
+          </Pressable>
+          <Pressable onPress={onDuplicatePage} disabled={!canDuplicatePage} accessibilityRole="button" accessibilityLabel={labels.duplicatePage} style={[styles.touch, { opacity: canDuplicatePage ? 1 : 0.35 }]}>
+            <Ionicons name="copy-outline" size={20} color={DECK_MUTED} />
+          </Pressable>
+          <Pressable onPress={() => onMovePage(-1)} disabled={!canMovePageEarlier} accessibilityRole="button" accessibilityLabel={labels.movePageEarlier} style={[styles.touch, { opacity: canMovePageEarlier ? 1 : 0.35 }]}>
+            <Ionicons name={isRTL ? 'arrow-forward-circle-outline' : 'arrow-back-circle-outline'} size={20} color={DECK_MUTED} />
+          </Pressable>
+          <Pressable onPress={() => onMovePage(1)} disabled={!canMovePageLater} accessibilityRole="button" accessibilityLabel={labels.movePageLater} style={[styles.touch, { opacity: canMovePageLater ? 1 : 0.35 }]}>
+            <Ionicons name={isRTL ? 'arrow-back-circle-outline' : 'arrow-forward-circle-outline'} size={20} color={DECK_MUTED} />
           </Pressable>
         </View>
         {solution ? (
@@ -201,10 +302,9 @@ export function BoardToolbar({
             <Pressable
               onPress={solution.onNext}
               disabled={solution.shown >= solution.total}
-              hitSlop={6}
               accessibilityRole="button"
               accessibilityLabel={labels.solveNext}
-              style={{ opacity: solution.shown >= solution.total ? 0.35 : 1 }}
+              style={[styles.touch, { opacity: solution.shown >= solution.total ? 0.35 : 1 }]}
             >
               <Ionicons name="chevron-down-circle-outline" size={24} color={DECK_ACCENT} />
             </Pressable>
@@ -214,14 +314,13 @@ export function BoardToolbar({
             <Pressable
               onPress={solution.onHideAll}
               disabled={solution.shown === 0}
-              hitSlop={6}
               accessibilityRole="button"
               accessibilityLabel={labels.solveHideAll}
-              style={{ opacity: solution.shown === 0 ? 0.35 : 1 }}
+              style={[styles.touch, { opacity: solution.shown === 0 ? 0.35 : 1 }]}
             >
               <Ionicons name="eye-off-outline" size={20} color={DECK_MUTED} />
             </Pressable>
-            <Pressable onPress={solution.onDelete} hitSlop={6} accessibilityRole="button" accessibilityLabel={labels.solveDelete}>
+            <Pressable onPress={solution.onDelete} accessibilityRole="button" accessibilityLabel={labels.solveDelete} style={styles.touch}>
               <Ionicons name="trash-bin-outline" size={20} color={DECK_MUTED} />
             </Pressable>
           </View>
@@ -230,36 +329,46 @@ export function BoardToolbar({
           <Pressable
             onPress={onSolve}
             disabled={!canSolve}
-            hitSlop={6}
             accessibilityRole="button"
             accessibilityLabel={labels.solve}
-            style={{ opacity: canSolve ? 1 : 0.35 }}
+            style={[styles.touch, { opacity: canSolve ? 1 : 0.35 }]}
           >
             <Ionicons name="calculator-outline" size={20} color={DECK_MUTED} />
           </Pressable>
           <Pressable
+            onPress={onGraph}
+            accessibilityRole="button"
+            accessibilityLabel={labels.graph}
+            style={styles.touch}
+          >
+            <Ionicons name="trending-up-outline" size={20} color={DECK_MUTED} />
+          </Pressable>
+          <Pressable
             onPress={onSave}
             disabled={!canSave || saveBusy}
-            hitSlop={6}
             accessibilityRole="button"
             accessibilityLabel={labels.save}
-            style={{ opacity: canSave && !saveBusy ? 1 : 0.35 }}
+            style={[styles.touch, { opacity: canSave && !saveBusy ? 1 : 0.35 }]}
           >
             <Ionicons name={saveDirty ? 'save' : 'save-outline'} size={20} color={saveDirty ? DECK_ACCENT : DECK_MUTED} />
           </Pressable>
           <Pressable
             onPress={onExport}
             disabled={!canExport || exportBusy}
-            hitSlop={6}
             accessibilityRole="button"
             accessibilityLabel={labels.exportPdf}
-            style={{ opacity: canExport && !exportBusy ? 1 : 0.35 }}
+            style={[styles.touch, { opacity: canExport && !exportBusy ? 1 : 0.35 }]}
           >
             <Ionicons name="document-outline" size={20} color={DECK_MUTED} />
           </Pressable>
-          <Pressable onPress={onShare} hitSlop={6} accessibilityRole="button" accessibilityLabel={labels.shareLink}>
+          <Pressable onPress={onShare} accessibilityRole="button" accessibilityLabel={labels.shareLink} style={styles.touch}>
             <Ionicons name="link-outline" size={20} color={DECK_MUTED} />
           </Pressable>
+          {onShareImage ? (
+            <Pressable onPress={onShareImage} disabled={!canExport} accessibilityRole="button" accessibilityLabel={labels.shareImage} style={[styles.touch, { opacity: canExport ? 1 : 0.35 }]}>
+              <Ionicons name="image-outline" size={20} color={DECK_MUTED} />
+            </Pressable>
+          ) : null}
         </View>
       </View>
     </>
@@ -269,14 +378,14 @@ export function BoardToolbar({
 const styles = StyleSheet.create({
   top: { position: 'absolute', left: 12, right: 12, justifyContent: 'space-between', alignItems: 'center' },
   iconBtn: {
-    width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center',
+    width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center',
     backgroundColor: DECK_CARD_BG, borderWidth: 1, borderColor: DECK_BORDER,
   },
   chips: {
     gap: 6, padding: 4, borderRadius: 20,
     backgroundColor: DECK_CARD_BG, borderWidth: 1, borderColor: DECK_BORDER,
   },
-  chip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, borderWidth: 1, borderColor: 'transparent' },
+  chip: { paddingHorizontal: 12, minHeight: 36, justifyContent: 'center', borderRadius: 16, borderWidth: 1, borderColor: 'transparent' },
   chipOn: { borderColor: DECK_ACCENT + '50', backgroundColor: DECK_ACCENT + '12' },
   chipText: { fontSize: 13, color: DECK_MUTED },
   palette: {
@@ -287,7 +396,10 @@ const styles = StyleSheet.create({
   },
   swatch: { width: 24, height: 24, borderRadius: 12 },
   swatchOn: { borderWidth: 3, borderColor: DECK_BORDER, transform: [{ scale: 1.2 }] },
-  widthSlot: { width: 22, height: 22, alignItems: 'center', justifyContent: 'center' },
-  group: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  widthSlot: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  group: { flexDirection: 'row', alignItems: 'center', gap: 0 },
+  /** A 44-point target around a 20-point icon (or a 24-point colour dot): every button on the bar. */
+  touch: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  pageGroup: { gap: 0 },
   pageLabel: { fontSize: 13, color: DECK_MUTED, minWidth: 40, textAlign: 'center' },
 });

@@ -6,6 +6,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
+import { figureAnswerAgrees, resolveFigure } from '@workspace/figure';
 import { TOPICS, makeTopicItem, topicFor } from '../topics.ts';
 import { GEOMETRY_TOPICS } from '../geometry.ts';
 import { mathBankCovers, type ConcreteItem, type DiffTier } from '../index.ts';
@@ -22,11 +23,12 @@ function seeded(seed: number) {
   };
 }
 const GEO_IDS = GEOMETRY_TOPICS.map(t => t.id);
-function draws(id: string, n = 240): ConcreteItem[] {
+/** `figures`: the generator may return a figure-bearing item (off by default, as for every caller that cannot draw one). */
+function draws(id: string, n = 240, figures = false): ConcreteItem[] {
   const t = TOPICS.find(x => x.id === id);
   assert.ok(t, `no generator ${id}`);
   return Array.from({ length: n }, (_, i) =>
-    makeTopicItem(t, t.grades[0] + (i % (t.grades[1] - t.grades[0] + 1)), TIERS[i % 3]!, new Set(), seeded(i * 15485863 + 11)));
+    makeTopicItem(t, t.grades[0] + (i % (t.grades[1] - t.grades[0] + 1)), TIERS[i % 3]!, new Set(), seeded(i * 15485863 + 11), figures ? { figures: true } : {}));
 }
 
 /** Numbers printed in the stem, in order (Latin digits; the stems print no other numbers before the answer). */
@@ -347,6 +349,7 @@ describe('geometry generators: answers recomputed from the stem', () => {
     }
     assert.equal(symKinds.size, 3, `symmetry_lines kinds drawn: ${[...symKinds]}`);
     for (const item of draws('angle_relations')) {
+      assert.ok(!item.visual, `a default draw carries no figure: ${item.promptAr}`);
       const n = nums(item.promptAr!), p = item.promptAr!;
       if (has(p, 'الفرق بين قياسيهما')) {
         // big + small = total and big − small = d
@@ -412,6 +415,16 @@ describe('geometry generators: answers recomputed from the stem', () => {
     }
     const want = { angle_kind: 4, triangle_sides: 4, triangle_angles: 4, angles_line_point: 4, angle_relations: 4, parallel_transversal: 4 };
     for (const [id, k] of Object.entries(want)) assert.equal(kinds[id]?.size, k, `${id} kinds drawn: ${[...(kinds[id] ?? [])]}`);
+  });
+
+  it('«العلاقات بين الزوايا» draws figure questions when asked, every figure gated and its key matching it', () => {
+    const figs = draws('angle_relations', 240, true).filter(i => i.visual);
+    assert.ok(figs.length > 60, `figure items: ${figs.length}`);
+    for (const item of figs) {
+      assert.deepEqual(resolveFigure(item.visual), item.visual, item.promptAr);
+      assert.equal(figureAnswerAgrees(item.visual!, item.answer), true, item.promptAr);
+      assert.ok(!('check' in item), 'a computed item never carries a check');
+    }
   });
 
   it('Grade 6 «الأشكال الرباعية» asks the 360° angle sum, not only names (Grade 6 audit, 2026-11-14)', () => {
@@ -493,7 +506,8 @@ describe('geometry generators: answers recomputed from the stem', () => {
       saw('parallelogram_test', m ? 'sides' : 'angles');
       if (m) assert.equal(Number(m[1]) * x + Number(m[2]), (m[3] ? Number(m[3]) : 1) * x + Number(m[4]), item.promptAr);
       else {
-        const a = item.promptAr!.match(/A = \((\d+)x \+ (\d+)\)° و C = \((\d*)x \+ (\d+)\)°/)!;
+        const a = item.promptAr!.match(/∠A = \((\d+)x \+ (\d+)\)° و ∠C = \((\d*)x \+ (\d+)\)°/)!;
+        assert.ok(a, item.promptAr);
         assert.equal(Number(a[1]) * x + Number(a[2]), (a[3] ? Number(a[3]) : 1) * x + Number(a[4]), item.promptAr);
       }
     }

@@ -6,6 +6,7 @@
  * rather than a new one-student endpoint — a teacher's own roster is small
  * enough that filtering client-side isn't worth a new backend route.
  */
+import { TYPE } from '@/constants/theme';
 import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -298,7 +299,7 @@ export default function ClaimCodeScreen() {
                 <Text
                   style={
                     code
-                      ? { color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, textAlign: 'center' }
+                      ? { color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: 'center' }
                       : { color: colors.primaryForeground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 14 }
                   }
                 >
@@ -422,15 +423,15 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: 16, paddingBottom: 12, alignItems: 'center', gap: 10, borderBottomWidth: 1 },
   headerTitle: { fontSize: 16, flex: 1 },
   card: { padding: 18, borderWidth: 1, gap: 6 },
-  cardTitle: { fontSize: 15 },
-  cardDesc: { fontSize: 15, lineHeight: 21, marginBottom: 4 },
+  cardTitle: { fontSize: TYPE.body },
+  cardDesc: { fontSize: TYPE.body, lineHeight: 24, marginBottom: 4 },
   codeRow: { alignItems: 'center', gap: 10, marginTop: 8 },
   codeText: { fontSize: 24, letterSpacing: 3 },
   expiresText: { fontSize: 13, lineHeight: 21 },
   regenerateBtn: { marginTop: 4, paddingVertical: 8 },
   generateBtn: { marginTop: 12, paddingVertical: 12, alignItems: 'center', justifyContent: 'center' },
-  sectionTitle: { fontSize: 15 },
-  emptyGuardians: { fontSize: 15, lineHeight: 24, marginTop: 8 },
+  sectionTitle: { fontSize: TYPE.body },
+  emptyGuardians: { fontSize: TYPE.body, lineHeight: 24, marginTop: 8 },
   guardianRow: { padding: 12, gap: 10, borderWidth: 1, alignItems: 'center' },
   guardianName: { fontSize: 14 },
   guardianRole: { fontSize: 11, lineHeight: 18, marginTop: 1 },

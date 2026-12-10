@@ -24,6 +24,7 @@
  *   says so rather than going quiet — a student cannot tell a slow network
  *   from a lost answer, so the screen has to.
  */
+import { TYPE } from '@/constants/theme';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -444,7 +445,7 @@ export default function TakeExamScreen() {
         <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 16, textAlign: 'center' }}>
           {error || t('takeLinkFailed')}
         </Text>
-        <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, textAlign: 'center' }}>
+        <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: 'center' }}>
           {t('takeAskTeacher')}
         </Text>
         {/* A dropped connection looks exactly like a dead link from here. */}
@@ -483,7 +484,7 @@ export default function TakeExamScreen() {
               {t('takeHandedIn')}
             </Text>
             {notice ? (
-              <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, textAlign: 'center' }}>
+              <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: 'center' }}>
                 {notice}
               </Text>
             ) : null}
@@ -493,7 +494,7 @@ export default function TakeExamScreen() {
                 `studentResultReady` on the server. An exam on «تغذية راجعة
                 فورية» also sends right and wrong per question (`feedback`). */}
             {instant ? null : (
-              <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, textAlign: 'center' }}>
+              <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: 'center' }}>
                 {t('takeTeacherWillReview')}
               </Text>
             )}
@@ -506,7 +507,7 @@ export default function TakeExamScreen() {
           ) : (
             <View style={{ marginTop: 8, alignItems: 'center', gap: 8 }}>
               {resultChecked && (
-                <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 23, textAlign: 'center' }}>
+                <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 23, textAlign: 'center' }}>
                   {t('takeResultNotReady')}
                 </Text>
               )}
@@ -529,7 +530,7 @@ export default function TakeExamScreen() {
 
           {instant ? (
             <View style={{ marginTop: 12, gap: 12 }}>
-              <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_700Bold', fontSize: 17, textAlign: align }}>
+              <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.bodyLg, textAlign: align }}>
                 {t('feedbackTitle')}
               </Text>
               <FeedbackAnswersLaterNote />
@@ -573,7 +574,7 @@ export default function TakeExamScreen() {
       <View style={{ flex: 1, backgroundColor: colors.background }}>
         {header}
         <ScrollView contentContainerStyle={{ padding: 20, gap: 10, paddingBottom: 40 }}>
-          <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, textAlign: align }}>
+          <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: align }}>
             {t('takeQuestionsAndMarks', String(exam?.questionCount ?? 0), formatMarks(exam?.totalMarks))}
           </Text>
 
@@ -584,11 +585,11 @@ export default function TakeExamScreen() {
               <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_700Bold', fontSize: 22, textAlign: 'center' }}>
                 {chosen.displayName}
               </Text>
-              <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, textAlign: 'center' }}>
+              <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: 'center' }}>
                 {t('takeConfirmName')}
               </Text>
               {error ? (
-                <Text style={{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, textAlign: 'center' }}>
+                <Text style={{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: 'center' }}>
                   {error}
                 </Text>
               ) : null}
@@ -614,11 +615,11 @@ export default function TakeExamScreen() {
             </View>
           ) : (
             <>
-              <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15, textAlign: align, marginTop: 6 }}>
+              <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body, textAlign: align, marginTop: 6 }}>
                 {t('takePickYourName')}
               </Text>
               {error ? (
-                <Text style={{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, textAlign: align }}>
+                <Text style={{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: align }}>
                   {error}
                 </Text>
               ) : null}
@@ -671,7 +672,7 @@ export default function TakeExamScreen() {
                   onPress={() => { setIndex(i); setPhase('answering'); }}
                   style={[
                     styles.reviewDot,
-                    { borderColor: done ? ACCENT : colors.border, backgroundColor: done ? ACCENT + '18' : 'transparent' },
+                    { borderColor: done ? ACCENT : colors.controlBorder, backgroundColor: done ? ACCENT + '18' : 'transparent' },
                   ]}
                 >
                   <Text style={{ color: done ? ACCENT : colors.mutedForeground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 14 }}>
@@ -683,11 +684,11 @@ export default function TakeExamScreen() {
           </View>
 
           {/* Name the number. "Are you sure?" is not information. */}
-          <Text style={{ color: unanswered > 0 ? palette.warning : colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, textAlign: align }}>
+          <Text style={{ color: unanswered > 0 ? palette.warning : colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: align }}>
             {unanswered > 0 ? t('takeUnansweredWarning', String(unanswered)) : t('takeAllAnswered')}
           </Text>
           {error ? (
-            <Text style={{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, textAlign: align }}>{error}</Text>
+            <Text style={{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: align }}>{error}</Text>
           ) : null}
 
           <Pressable onPress={() => void hand()} disabled={busy} style={[styles.primaryBtn, { backgroundColor: ACCENT_FILL, opacity: busy ? 0.7 : 1 }]}>
@@ -907,7 +908,7 @@ function QuestionCard({
                   styles.option,
                   {
                     // Selected, never correct. There is no correctness to show.
-                    borderColor: on ? ACCENT : colors.border,
+                    borderColor: on ? ACCENT : colors.controlBorder,
                     backgroundColor: on ? palette.selected : 'transparent',
                     flexDirection: isRTL ? 'row-reverse' : 'row',
                   },
@@ -922,7 +923,7 @@ function QuestionCard({
                   style={{
                     color: colors.foreground,
                     fontFamily: 'Almarai_400Regular',
-                    fontSize: 15, lineHeight: 24,
+                    fontSize: TYPE.body, lineHeight: 24,
                     flex: 1,
                     textAlign: align,
                     writingDirection: isRTL ? 'rtl' : 'ltr',
@@ -944,9 +945,9 @@ function QuestionCard({
               <Pressable
                 key={String(opt.v)}
                 onPress={() => onAnswer({ value: opt.v })}
-                style={[styles.tf, { borderColor: on ? ACCENT : colors.border, backgroundColor: on ? ACCENT : 'transparent' }]}
+                style={[styles.tf, { borderColor: on ? ACCENT : colors.controlBorder, backgroundColor: on ? ACCENT : 'transparent' }]}
               >
-                <Text style={{ color: on ? palette.primaryForeground : colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>
+                <Text style={{ color: on ? palette.primaryForeground : colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
                   {t(opt.key)}
                 </Text>
               </Pressable>
@@ -1036,7 +1037,7 @@ const styles = StyleSheet.create({
   card: { borderWidth: 1, borderRadius: 14, padding: 18 },
   option: { alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 14 },
   tf: { flex: 1, alignItems: 'center', borderWidth: 1, borderRadius: 10, paddingVertical: 14 },
-  textArea: { borderWidth: 1, borderRadius: 10, padding: 12, minHeight: 120, marginTop: 16, fontSize: 15 },
+  textArea: { borderWidth: 1, borderRadius: 10, padding: 12, minHeight: 120, marginTop: 16, fontSize: TYPE.body },
   navBtn: { alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: 10, paddingVertical: 14, paddingHorizontal: 18 },
   retryBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 8, marginTop: 4 },
   primaryBtn: { alignItems: 'center', justifyContent: 'center', borderRadius: 12, paddingVertical: 16, paddingHorizontal: 24, minWidth: 200 },

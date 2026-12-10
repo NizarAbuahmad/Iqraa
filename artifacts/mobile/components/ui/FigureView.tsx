@@ -15,12 +15,13 @@
 import React, { useId, useMemo, useState } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
 import Svg, { ClipPath, Circle, Defs, G, Line, Polygon, Polyline, Rect, Text as SvgText } from 'react-native-svg';
-import { figureAltText, layoutFigure, type Figure } from '@workspace/figure';
+import { figureAltText, layoutFigure, type CoordinateFigure, type Figure } from '@workspace/figure';
 import { gridTicks, toPx } from '@workspace/figure/viewport';
 import { PlaneGrid } from '@/components/math/PlaneGrid';
 import { TYPE } from '@/constants/theme';
 import { useColors } from '@/hooks/useColors';
 import { readableOn } from '@/services/readableColor';
+import { DrawingView } from './DrawingView';
 
 const SERIES = ['#2563EB', '#DC2626', '#15803D'];
 const HEIGHT = 240;
@@ -29,7 +30,7 @@ const BORDER = 1;
 /** A wider figure only shrinks the vectors on a desktop (the plane is equal-aspect), so it stops growing here. */
 const MAX_WIDTH = 520;
 
-export function FigureView({ figure, lang }: { figure: Figure; lang: 'ar' | 'en' }) {
+function CoordinateFigureView({ figure, lang }: { figure: CoordinateFigure; lang: 'ar' | 'en' }) {
   const colors = useColors();
   const [width, setWidth] = useState(0);
   // Several figures can share a screen, so the clip id must be unique per instance.
@@ -49,7 +50,7 @@ export function FigureView({ figure, lang }: { figure: Figure; lang: 'ar' | 'en'
   const inBox = (p: { x: number; y: number }) => ({ x: Math.min(Math.max(p.x, 2), W - 12), y: Math.min(Math.max(p.y, 13), H - 4) });
 
   const origin = layout ? toPx(layout.viewport, 0, 0) : null;
-  const axisName = { fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.micro, fill: colors.foreground };
+  const axisName = { fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.dense, fill: colors.foreground };
   // The axis names must not sit on a tick number. «س» is above the x axis (the numbers are below it) and ends
   // inside the box whatever the glyph's width. «ص» goes left of the y axis (its numbers are on the right); only
   // when the axis is at the left edge does it take the right side, and then only if no tick number is there.
@@ -116,4 +117,9 @@ export function FigureView({ figure, lang }: { figure: Figure; lang: 'ar' | 'en'
       ) : null}
     </View>
   );
+}
+
+/** Draws any `Figure`. Two components rather than an early return inside one, so each one's hooks stay unconditional. */
+export function FigureView({ figure, lang }: { figure: Figure; lang: 'ar' | 'en' }) {
+  return figure.kind === 'angles' || figure.kind === 'shape' || figure.kind === 'number-line' || figure.kind === 'counters' || figure.kind === 'chart' || figure.kind === 'hundred-chart' ? <DrawingView figure={figure} lang={lang} /> : <CoordinateFigureView figure={figure} lang={lang} />;
 }

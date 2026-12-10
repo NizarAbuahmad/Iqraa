@@ -111,6 +111,29 @@ const MOTIFS: Record<MotifId, (id: string) => React.ReactNode> = {
       <Rect width="100%" height="100%" fill={`url(#${id})`} />
     </>
   ),
+  // Five-line staves tiled across the band with a few noteheads: the arts corner.
+  staff: id => (
+    <>
+      <Defs>
+        <Pattern id={id} width={420} height={170} patternUnits="userSpaceOnUse">
+          <G fill="none" stroke="#fff" strokeWidth={1.4}>
+            <Path d="M0 30H420M0 38H420M0 46H420M0 54H420M0 62H420" />
+            <Path d="M0 110H420M0 118H420M0 126H420M0 134H420M0 142H420" />
+          </G>
+          <G fill="#fff">
+            <Circle cx={60} cy={46} r={5} />
+            <Circle cx={140} cy={38} r={5} />
+            <Circle cx={250} cy={54} r={5} />
+            <Circle cx={340} cy={30} r={5} />
+            <Circle cx={90} cy={126} r={5} />
+            <Circle cx={200} cy={118} r={5} />
+            <Circle cx={300} cy={142} r={5} />
+          </G>
+        </Pattern>
+      </Defs>
+      <Rect width="100%" height="100%" fill={`url(#${id})`} />
+    </>
+  ),
   leaf: id => (
     <>
       <Defs>
@@ -118,6 +141,24 @@ const MOTIFS: Record<MotifId, (id: string) => React.ReactNode> = {
           <G transform="rotate(-35 28 28)">
             <Path d="M28 10 C 40 18 40 38 28 46 C 16 38 16 18 28 10 Z" fill="none" stroke="#fff" strokeWidth={1.5} />
             <Path d="M28 13 V 44" fill="none" stroke="#fff" strokeWidth={1} />
+          </G>
+        </Pattern>
+      </Defs>
+      <Rect width="100%" height="100%" fill={`url(#${id})`} />
+    </>
+  ),
+  // Ideas joined up: dots linked by lines, for the Skills Corner.
+  nodes: id => (
+    <>
+      <Defs>
+        <Pattern id={id} width={96} height={96} patternUnits="userSpaceOnUse">
+          <Path d="M12 18L46 34L30 70L76 58L84 20Z M46 34L76 58" fill="none" stroke="#fff" strokeWidth={1.2} />
+          <G fill="#fff">
+            <Circle cx={12} cy={18} r={3} />
+            <Circle cx={46} cy={34} r={3.5} />
+            <Circle cx={30} cy={70} r={3} />
+            <Circle cx={76} cy={58} r={3.5} />
+            <Circle cx={84} cy={20} r={2.5} />
           </G>
         </Pattern>
       </Defs>

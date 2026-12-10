@@ -1,4 +1,4 @@
-import type { Figure } from './types.ts';
+import type { ChartFigure, CountersFigure, Figure, Len, NumberLineFigure, ShapeFigure } from './types.ts';
 
 /** Maths is Latin `x` everywhere; «س» appears only when it is shown in Arabic. */
 const show = (expr: string, lang: 'ar' | 'en'): string =>
@@ -6,8 +6,175 @@ const show = (expr: string, lang: 'ar' | 'en'): string =>
 
 const pt = (p: [number, number]) => `(${p[0]}, ${p[1]})`;
 
+const UNIT_WORD = { ar: { cm: 'سم', m: 'م' }, en: { cm: 'cm', m: 'm' } } as const;
+
+/** What a shape's alt says about one length: the value only for a given, only the letter for an unknown, nothing for a hidden one. */
+function lenPhrase(name: string, len: Len, unit: 'cm' | 'm', lang: 'ar' | 'en'): string | null {
+  if (len.show === 'given') return lang === 'ar' ? `${name} ${len.value} ${UNIT_WORD.ar[unit]}` : `${name} ${len.value} ${UNIT_WORD.en[unit]}`;
+  if (len.show === 'none') return null;
+  const l = len.letter === '?' ? (lang === 'ar' ? '؟' : '?') : show(len.letter ?? '?', lang);
+  return lang === 'ar' ? `${name} مجهول ويُرمز له بـ ${l}` : `${name} is unknown and marked ${l}`;
+}
+
+function shapeAlt(f: ShapeFigure, lang: 'ar' | 'en'): string {
+  const ar = lang === 'ar';
+  const parts: (string | null)[] = [];
+  let title: string;
+  if (f.shape === 'rectangle') {
+    title = ar ? 'مستطيل' : 'Rectangle';
+    parts.push(lenPhrase(ar ? 'الضلع الأفقي' : 'width', f.w, f.unit, lang), lenPhrase(ar ? 'الضلع الرأسي' : 'height', f.h, f.unit, lang));
+  } else if (f.shape === 'triangle') {
+    title = ar ? 'مثلث' : 'Triangle';
+    parts.push(lenPhrase(ar ? 'القاعدة' : 'base', f.base, f.unit, lang), lenPhrase(ar ? 'الارتفاع' : 'height', f.height, f.unit, lang));
+  } else if (f.shape === 'right-triangle') {
+    title = ar ? 'مثلث قائم الزاوية' : 'Right triangle';
+    parts.push(lenPhrase(ar ? 'الضلع القائم الأفقي' : 'horizontal leg', f.a, f.unit, lang), lenPhrase(ar ? 'الضلع القائم الرأسي' : 'vertical leg', f.b, f.unit, lang), lenPhrase(ar ? 'الوتر' : 'hypotenuse', f.c, f.unit, lang));
+  } else {
+    title = ar ? 'دائرة' : 'Circle';
+    if (f.center) title += ar ? ` مركزها ${f.center}` : ` with centre ${f.center}`;
+    parts.push(lenPhrase(f.measure === 'radius' ? (ar ? 'نصف القطر' : 'radius') : ar ? 'القطر' : 'diameter', f.len, f.unit, lang));
+  }
+  if (f.shape !== 'circle' && f.vertices) title += ar ? ` رؤوسه ${f.vertices.join('، ')}` : ` with vertices ${f.vertices.join(', ')}`;
+  const body = parts.filter((p): p is string => p !== null);
+  if (body.length === 0) return title;
+  return ar ? `${title}: ${body.join('، ')}` : `${title}: ${body.join(', ')}`;
+}
+
+const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+/** A number as the alt text says it: Arabic-Indic in Arabic, Latin in English. No bidi isolate — a screen reader does not need one. */
+const num = (v: number, lang: 'ar' | 'en'): string => (lang === 'ar' ? String(v).replace(/[0-9]/g, d => AR_DIGITS[Number(d)]!) : String(v));
+/**
+ * A number line's alt: the range, the given points, that there are jumps and which way, and that an unknown point exists.
+ * It NEVER states how many jumps there are (not in digits, not in words, not by singular or dual): for «how many jumps?» that is the answer.
+ * The unknown's value is never said (the gate keeps it off both ends, so the range cannot say it either).
+ */
+function numberLineAlt(f: NumberLineFigure, lang: 'ar' | 'en'): string {
+  const ar = lang === 'ar';
+  const given = (f.points ?? []).filter(p => p.show === 'given').map(p => num(p.at, lang));
+  const parts: string[] = [];
+  if (given.length > 0) {
+    const list = given.join(ar ? ' و' : ' and ');
+    parts.push(ar ? `${given.length === 1 ? 'نقطة معلومة' : 'نقاط معلومة'} عند ${list}` : `${given.length === 1 ? 'a given point' : 'given points'} at ${list}`);
+  }
+  if (f.jumps) {
+    const up = f.jumps[0]!.to > f.jumps[0]!.from;
+    // One neutral plural for one jump or ten, so neither the number nor the grammar gives the count away.
+    parts.push(ar ? `قفزات ${up ? 'نحو الأعداد الأكبر' : 'نحو الأعداد الأصغر'}` : `jumps towards ${up ? 'larger' : 'smaller'} numbers`);
+  }
+  if ((f.points ?? []).some(p => p.show === 'unknown')) parts.push(ar ? 'نقطة مجهولة' : 'an unknown point');
+  const head = ar ? `خط أعداد من ${num(f.from, lang)} إلى ${num(f.to, lang)}` : `Number line from ${f.from} to ${f.to}`;
+  if (parts.length === 0) return head;
+  return ar ? `${head}، عليه ${parts.join('، و')}` : `${head}, with ${parts.slice(0, -1).join(', ')}${parts.length > 1 ? ', and ' : ''}${parts[parts.length - 1]}`;
+}
+
+const COUNTER_SHAPE = { circle: { ar: 'الدوائر', en: 'circles' }, square: { ar: 'المربعات', en: 'squares' }, star: { ar: 'النجوم', en: 'stars' } } as const;
+/**
+ * A counters figure's alt names what is drawn and NEVER how many: the count is the question's data (for «how many?»
+ * it is the answer). So no digit and no number word, and nothing whose grammar changes with the count: one plural
+ * for one rod or nine, «مجموعات» for one group or four, and «some … may be crossed out» whether or not any is. The
+ * cost is that a reader who cannot see the figure needs the question read aloud.
+ */
+function countersAlt(f: CountersFigure, lang: 'ar' | 'en'): string {
+  const ar = lang === 'ar';
+  if (f.mode === 'base-ten') return ar ? 'عدد ممثل بأعمدة العشرات ومكعبات الآحاد' : 'Number shown with rods for tens and cubes for ones';
+  if (f.mode === 'ten-frame') return ar ? 'إطار عدّ من خانات ممتلئة أو فارغة' : 'Counting frame of cells, filled or empty';
+  const shape = COUNTER_SHAPE[f.shape][lang];
+  return ar ? `مجموعات من ${shape}، وقد يُشطب بعضها` : `Groups of ${shape}, some of which may be crossed out`;
+}
+
+const CHART_SYMBOL = { star: { ar: 'نجمة', en: 'star' }, circle: { ar: 'دائرة', en: 'circle' }, square: { ar: 'مربع', en: 'square' } } as const;
+/**
+ * A chart's alt names what it is, the categories, and the scale or key — the numbers the chart itself prints — and NEVER a
+ * value or a count: for «how many?» that is the answer. So the categories are listed without how many there are, a bar's
+ * scale is its step and a picture graph's key is what one symbol stands for, a dot plot's is its axis range and a
+ * stem-and-leaf plot's the number of stems, and nothing else carries a digit. A tally chart has no scale and so no digit at
+ * all; a line graph states its step like a bar chart and a double bar graph its step and its legend (the two series names).
+ * A pie states its names, which sector is unknown and the total its caption prints (a given), never a share; a histogram its span and step, a box plot its tick.
+ * The cost is that a reader who cannot see the figure needs the question read aloud.
+ */
+function chartAlt(f: ChartFigure, lang: 'ar' | 'en'): string {
+  const ar = lang === 'ar';
+  // A dot plot states its axis (the numbers it is read against) and a stem-and-leaf plot how many stems it has, as its header
+  // does; neither says a dot count, a leaf, or a datum.
+  if (f.mode === 'dot') return ar ? `مخطط نقاط على خط أعداد من ${num(f.from, lang)} إلى ${num(f.to, lang)}` : `Dot plot on a number line from ${f.from} to ${f.to}`;
+  if (f.mode === 'stem-leaf') return ar ? `مخطط الساق والورقة؛ عدد السيقان ${num(f.rows.length, lang)}` : `Stem-and-leaf plot; the number of stems is ${f.rows.length}`;
+  // A histogram states the span of its classes (from the first lower bound to the last upper one) and its vertical scale, never a count,
+  // the number of classes or their width; a box plot states only how its axis is marked, never its ends (an end can be a mark).
+  if (f.mode === 'histogram') {
+    const last = f.from + f.counts.length * f.width - 1;
+    return ar
+      ? `مدرج تكراري للفئات من ${num(f.from, lang)} إلى ${num(last, lang)}. تدريج المحور الرأسي ${num(f.step, lang)}`
+      : `Histogram of the classes from ${f.from} to ${last}. The vertical scale goes up in steps of ${f.step}`;
+  }
+  if (f.mode === 'box') return ar ? `مخطط الصندوق والعارضتين على محور تدريجه ${num(f.tick, lang)}` : `Box-and-whisker plot on an axis marked in steps of ${f.tick}`;
+  const names = f.items.map(i => i.name).join(ar ? '، ' : ', ');
+  // A pie names its sectors, which one is unknown, and its printed total (a given the caption prints: «المجموع ٧٢», not an answer); it
+  // states no share and no count (a share is the answer to «what is it?»).
+  if (f.mode === 'pie') {
+    const unknown = f.unknown === undefined ? null : f.items[f.unknown]?.name;
+    const head = ar ? `مخطط دائري للقطاعات: ${names}` : `Pie chart of the sectors: ${names}`;
+    const parts = [head];
+    if (unknown) parts.push(ar ? `القطاع المجهول: ${unknown}` : `The unknown sector is ${unknown}`);
+    if (f.total !== undefined) parts.push(ar ? `المجموع ${num(f.total, lang)}` : `Total ${f.total}`);
+    return parts.join('. ');
+  }
+  if (f.mode === 'tally') return ar ? `تمثيل بجدول الإشارات للفئات: ${names}` : `Tally chart of the categories: ${names}`;
+  if (f.mode === 'line') return ar ? `تمثيل بالخطوط للفئات: ${names}. تدريج الخط ${num(f.step, lang)}` : `Line graph of the categories: ${names}. The scale goes up in steps of ${num(f.step, lang)}`;
+  if (f.mode === 'double-bar') {
+    const [a, b] = f.series;
+    return ar
+      ? `تمثيل بالأعمدة المزدوجة للفئات: ${names}. مفتاح الرسم: ${a} و${b}. تدريج الأعمدة ${num(f.step, lang)}`
+      : `Double bar graph of the categories: ${names}. The key: ${a} and ${b}. The scale goes up in steps of ${num(f.step, lang)}`;
+  }
+  if (f.mode === 'bar') return ar ? `تمثيل بالأعمدة للفئات: ${names}. تدريج الأعمدة ${num(f.step, lang)}` : `Bar chart of the categories: ${names}. The scale goes up in steps of ${num(f.step, lang)}`;
+  const sym = CHART_SYMBOL[f.symbol][lang];
+  // The verb agrees with the noun: «مربع» is masculine, «نجمة» and «دائرة» are feminine.
+  const verb = f.symbol === 'square' ? 'يمثل' : 'تمثل';
+  return ar ? `تمثيل بالصور للفئات: ${names}. كل ${sym} ${verb} ${num(f.each, lang)}` : `Picture graph of the categories: ${names}. Each ${sym} stands for ${num(f.each, lang)}`;
+}
+
+/**
+ * A hundred chart's alt names what is drawn and NEVER a number: the blank cell's number is the answer, and even the range the
+ * window runs over («from 41 to 50») would hand it over when a blank is an end cell. One neutral sentence whether or not
+ * anything is blank or shaded, so neither the grammar nor a digit gives a count away. The cost is that a reader who cannot
+ * see the figure needs the question read aloud.
+ */
+function hundredChartAlt(lang: 'ar' | 'en'): string {
+  return lang === 'ar' ? 'لوحة أعداد في صفوف من عشرة، وقد تكون بعض خاناتها فارغة أو ملوّنة' : 'Number chart in rows of ten, in which some cells may be blank or highlighted';
+}
+
 /** A text alternative generated from the spec, for screen readers. */
 export function figureAltText(figure: Figure, lang: 'ar' | 'en'): string {
+  if (figure.kind === 'shape') return shapeAlt(figure, lang);
+  if (figure.kind === 'number-line') return numberLineAlt(figure, lang);
+  if (figure.kind === 'counters') return countersAlt(figure, lang);
+  if (figure.kind === 'chart') return chartAlt(figure, lang);
+  if (figure.kind === 'hundred-chart') return hundredChartAlt(lang);
+  if (figure.kind === 'angles') {
+    const name = (i: number) => {
+      const l = figure.rays[i]?.label;
+      return lang === 'ar' ? (l ? `الشعاع ${l}` : `الشعاع ${i + 1}`) : l ? `ray ${l}` : `ray ${i + 1}`;
+    };
+    const where = figure.vertex ?? (lang === 'ar' ? 'نقطة' : 'a point');
+    if (figure.arcs.length === 0) {
+      // A blank: the vertex and its one ray, nothing measured.
+      return lang === 'ar' ? `رأس زاوية ${figure.vertex ?? ''} ويخرج منه ${name(0)}`.replace('  ', ' ') : `Angle vertex ${figure.vertex ?? ''} with ${name(0)} drawn from it`.replace('  ', ' ');
+    }
+    const parts = figure.arcs.map(a => {
+      const between = lang === 'ar' ? `الزاوية بين ${name(a.from)} و${name(a.to)}` : `the angle between ${name(a.from)} and ${name(a.to)}`;
+      if (a.right) return lang === 'ar' ? `${between} قائمة` : `${between} is a right angle`;
+      if (a.given !== undefined) return lang === 'ar' ? `${between} قياسها ${a.given}°` : `${between} measures ${a.given}°`;
+      if (a.expr !== undefined) {
+        const e = show(a.expr, lang);
+        return lang === 'ar' ? `${between} قياسها (${e})°` : `${between} measures (${e})°`;
+      }
+      const u = a.unknown === '?' ? (lang === 'ar' ? '؟' : '?') : show(a.unknown ?? '?', lang);
+      return lang === 'ar' ? `${between} مجهولة ويُرمز لها بـ ${u}` : `${between} is unknown and marked ${u}`;
+    });
+    return lang === 'ar'
+      ? `رسم زوايا عند ${where}: ${parts.join('؛ ')}`
+      : `Angles at ${where}: ${parts.join('; ')}`;
+  }
   if (figure.kind === 'function-graph') {
     const list = figure.functions.map(f => `${f.label ? `${f.label}: ` : ''}${show(f.expr, lang)}`).join(lang === 'ar' ? '، ' : ', ');
     return lang === 'ar' ? `رسم بياني للاقتران: ${list}` : `Graph of: ${list}`;

@@ -1,3 +1,4 @@
+import { TYPE } from '@/constants/theme';
 import React, { useCallback, useState } from 'react';
 import {
   FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View,
@@ -21,6 +22,10 @@ import {
 import { describeAttachResult } from '@/services/classAttach';
 import type { Lang } from '@/services/i18n';
 import { ClassPickerSheet, type ClassPick } from '@/components/ui/ClassPickerSheet';
+import { useAuth } from '@/context/AuthContext';
+import { useMySchool } from '@/hooks/useMySchool';
+import { useMyReviews } from '@/hooks/useMyReviews';
+import { ReviewBadge } from '@/components/school/ReviewBadge';
 import { Toast } from '@/components/ui/Toast';
 import {
   MATERIAL_COLOR,
@@ -50,6 +55,9 @@ const WORKSPACE_STALE_MS = 60_000;
 
 export default function WorkspaceScreen() {
   const colors = useColors();
+  const { user: authUser } = useAuth();
+  const { data: mySchool } = useMySchool(authUser?.role === 'teacher');
+  const { reviews: myReviews } = useMyReviews(authUser?.role === 'teacher' && !!mySchool?.school);
   const insets = useSafeAreaInsets();
   const { t, isRTL, lang } = useLanguage();
   const topPad = insets.top + (insets.top === 0 ? 16 : 0);
@@ -276,6 +284,8 @@ export default function WorkspaceScreen() {
           >
             {item.title}
           </Text>
+          {/* savedAt is the creation time, not a version: only «معتمد» shows here. */}
+          <ReviewBadge kind="saved_material" sourceId={item.id} reviews={myReviews} />
           <View style={[styles.cardMeta, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
             <View style={[styles.typePill, { backgroundColor: color + '18', borderRadius: 8 }]}>
               <Text style={[styles.typeText, { color, fontFamily: 'ReadexPro_500Medium' }]}>
@@ -542,9 +552,9 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: 20, paddingBottom: 0, borderBottomWidth: 1 },
   backBtn: { width: 40, height: 40, justifyContent: 'center', marginBottom: 4 },
   headerTitle: { fontSize: 26, marginBottom: 2 },
-  headerSub: { fontSize: 15, lineHeight: 24, marginBottom: 14 },
+  headerSub: { fontSize: TYPE.body, lineHeight: 24, marginBottom: 14 },
   searchRow: { alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 10, marginBottom: 14 },
-  searchInput: { flex: 1, fontSize: 15, padding: 0 },
+  searchInput: { flex: 1, fontSize: TYPE.body, padding: 0 },
   // Five filters must fit a 320-360px phone, so the gap is small and the row wraps
   // instead of clipping (a clipped «سبوراتي» was unreachable). Spacing is a gap, not a
   // per-tab marginRight, which also pushed the first tab in from the edge.
@@ -566,6 +576,6 @@ const styles = StyleSheet.create({
   cardActions: { justifyContent: 'flex-start', flexShrink: 0 },
   empty: { alignItems: 'center', paddingTop: 60, gap: 12, paddingHorizontal: 20 },
   emptyTitle: { fontSize: 18, marginTop: 8 },
-  emptyDesc: { fontSize: 15, lineHeight: 23, maxWidth: 280 },
+  emptyDesc: { fontSize: TYPE.body, lineHeight: 23, maxWidth: 280 },
   emptyBtn: { paddingHorizontal: 24, paddingVertical: 12, marginTop: 8 },
 });

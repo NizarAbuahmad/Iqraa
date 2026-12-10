@@ -54,3 +54,20 @@ export async function insertSavedMaterial(
 /** The material's share-link code, or null while it is not shared. */
 export const shareCodeOf = (id: string) =>
   withDb(async (c) => (await c.query("select share_code from saved_materials where id = $1", [id])).rows[0]?.share_code as string | null);
+
+/**
+ * A school with a join code, and its first manager. Naming the first manager is a platform
+ * admin's act in production (`PUT /admin/users/:id/school` and a staff grant); the journey is
+ * about what happens after, so the setup is done in Postgres, as `insertSavedMaterial` does.
+ */
+export async function insertSchoolWithManager(managerEmail: string, school: { name: string; joinCode: string }): Promise<string> {
+  return withDb(async (c) => {
+    const { rows: u } = await c.query("select id from users where lower(email) = lower($1)", [managerEmail]);
+    if (!u[0]) throw new Error(`insertSchoolWithManager: no user ${managerEmail}`);
+    const { rows } = await c.query("insert into schools (name, join_code) values ($1, $2) returning id", [school.name, school.joinCode]);
+    const schoolId = rows[0].id as string;
+    await c.query("update users set school_id = $1 where id = $2", [schoolId, u[0].id]);
+    await c.query("insert into school_staff (school_id, user_id, role) values ($1, $2, 'manager')", [schoolId, u[0].id]);
+    return schoolId;
+  });
+}

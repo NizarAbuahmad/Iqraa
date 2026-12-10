@@ -23,7 +23,8 @@ import { deckIconSvg, iconForGlyph, isSectionIconName, type DeckIconName } from 
 import { slideTeacherNotes } from './deckNotes.ts';
 import type { ActivitySlide, ClassroomActivity } from './ai/AIService.ts';
 import { creditSegments, type PhotoCredit } from './photoCredit.ts';
-import { hasRenderableMath, isolateForeignRuns, mathLineToHtml, MATH_HTML_STYLES, prettifySymPy } from './mathRender.ts';
+import { splitFigureCaption } from './figureCaption.ts';
+import { hasArabicLetter, hasRenderableMath, isolateForeignRuns, mathLineToHtml, MATH_HTML_STYLES, prettifySymPy } from './mathRender.ts';
 
 import { diagramTint, resolveDeckTheme, slideTypeAccent as deckSlideAccent } from './deckTheme.ts';
 import { diagramGeometry, DIAGRAM_H, DIAGRAM_W, isDiagram } from './diagramGeometry.ts';
@@ -128,6 +129,17 @@ function captionHtml(caption: string, credit?: PhotoCredit): string {
 }
 
 /**
+ * A figure's caption: an approved note at reading size, then the citation as an
+ * ordinary small caption (`splitFigureCaption`). A caption with no note is
+ * `captionHtml` exactly, so photo credits and bare citations are unchanged.
+ */
+function figureCaptionHtml(caption: string, credit?: PhotoCredit): string {
+  const { note, citation } = splitFigureCaption(caption);
+  if (!note) return captionHtml(caption, credit);
+  return `<span class="deck-fig-note">${esc(note)}</span>${captionHtml(citation, credit)}`;
+}
+
+/**
  * One body line of a content slide, laid out the way the projector lays it
  * out: a bullet becomes a bordered card with an accent bar, an equation gets
  * its own box, everything else is a plain line. The export used to print all
@@ -211,6 +223,19 @@ function deckContentLine(line: string, isEquation: boolean): string {
   // the same isolation; the mathLineToHtml branch builds its own markup.
   const html = isEquation && hasRenderableMath(line) ? mathLineToHtml(line) : esc(line);
   return `<div class="${cls}">${html}</div>`;
+}
+
+/**
+ * An answer option's text. It went straight through `mathLineToHtml`, which
+ * isolates nothing, so in a right-to-left page «(2, 0)» printed «(0 ,2)» — a
+ * different point from the key — and «(-4, 0)» printed «(0 ,4-)». An option
+ * with no Arabic letter is a value: it is laid out left-to-right as a whole
+ * (an inline `dir`, so the row's alignment is untouched). One with Arabic in
+ * it is laid out as a stem line is.
+ */
+function deckOptionText(opt: string): string {
+  if (!hasArabicLetter(opt)) return `<span dir="ltr">${mathLineToHtml(opt)}</span>`;
+  return hasRenderableMath(opt) ? mathLineToHtml(opt) : esc(opt);
 }
 
 /**
@@ -342,7 +367,7 @@ export function buildDeckSlidesHTML(deck: ClassroomActivity, isAr: boolean): str
       ${deckHeader(slide.title, accent, slide.icon)}
       <div class="deck-body deck-body-center deck-body-media">
         <img class="deck-media-img" src="${escAttr(slide.mediaUrl ?? '')}" alt="${esc(slide.mediaCaption ?? '')}" />
-        ${slide.mediaCaption ? `<div class="deck-media-caption">${captionHtml(slide.mediaCaption, slide.mediaCredit)}</div>` : ''}
+        ${slide.mediaCaption ? `<div class="deck-media-caption">${figureCaptionHtml(slide.mediaCaption, slide.mediaCredit)}</div>` : ''}
       </div>
       ${footer(num)}</div>`;
   };
@@ -432,7 +457,7 @@ export function buildDeckSlidesHTML(deck: ClassroomActivity, isAr: boolean): str
             const correct = i === slide.correctIndex;
             return `<div class="deck-option${correct ? ' deck-option-correct' : ''}"${correct ? ` style="border-color:${accent}"` : ''}>
               <span class="deck-option-letter" style="color:${accent}">${letters[i] ?? String(i + 1)}</span>
-              <span class="deck-option-text">${mathLineToHtml(opt)}</span>
+              <span class="deck-option-text">${deckOptionText(opt)}</span>
               ${correct ? `<span class="deck-option-tick" style="color:${accent}">${inlineIcon('tick', accent, 22)}</span>` : ''}
             </div>`;
           }).join('')}
@@ -611,7 +636,7 @@ export function buildDeckSlidesHTML(deck: ClassroomActivity, isAr: boolean): str
         <div class="split-text">${body}</div>
         <figure class="split-fig">
           <img src="${escAttr(slide.sideImageUrl)}" alt="${esc(slide.sideImageCaption ?? '')}"/>
-          ${slide.sideImageCaption ? `<figcaption>${captionHtml(slide.sideImageCaption, slide.sideImageCredit)}</figcaption>` : ''}
+          ${slide.sideImageCaption ? `<figcaption>${figureCaptionHtml(slide.sideImageCaption, slide.sideImageCredit)}</figcaption>` : ''}
         </figure>
       </div>
       ${footer(num)}</div>`;
@@ -811,7 +836,7 @@ html[dir="rtl"] .deck-flow-arrow svg { transform:scaleX(-1); }
 .split-text { flex:1 1 55%; min-width:0; display:flex; flex-direction:column; gap:10px; }
 .split-fig { flex:0 1 42%; margin:0; display:flex; flex-direction:column; align-items:center; gap:8px; }
 .split-fig img { max-width:100%; max-height:120mm; object-fit:contain; border-radius:10px; }
-.split-fig figcaption { font-size:12px; color:#6b7280; text-align:center; }
+.split-fig figcaption { font-size:12px; color:#6b7280; text-align:center; white-space:pre-line; }
 .deck-body-center { align-items:center; justify-content:center; text-align:center; }
 /* A text-only slide with room to spare: --fit is set inline by fitBodyPx and the
    block is centred in the body instead of hugging the header. */
@@ -852,7 +877,9 @@ html[dir="rtl"] .deck-flow-arrow svg { transform:scaleX(-1); }
 .deck-graph-note { font-size:11px; color:${T.muted}; max-width:420px; line-height:1.7; }
 .deck-body-media { gap:16px; }
 .deck-media-img { max-width:80%; max-height:130mm; object-fit:cover; border-radius:12px; box-shadow:0 8px 24px rgba(34,48,60,0.18); }
-.deck-media-caption { font-size:11px; color:${T.muted}; }
+.deck-media-caption { font-size:11px; color:${T.muted}; white-space:pre-line; }
+.deck-fig-note { display:block; font-size:20px; line-height:1.55; color:${T.text}; margin:0 auto 6px; max-width:900px; }
+.split-fig .deck-fig-note { font-size:17px; }
 .deck-video-title { font-size:15px; color:${T.text}; max-width:520px; line-height:1.6; margin-bottom:20px; }
 .deck-video-link { display:inline-block; border:1.5px solid; border-radius:10px; padding:10px 22px; font-size:15px; font-weight:700; text-decoration:none; }
 .deck-video-url { font-size:10px; color:${T.muted}; margin-top:14px; word-break:break-all; max-width:420px; }

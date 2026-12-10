@@ -1,3 +1,4 @@
+import { TYPE } from '@/constants/theme';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
@@ -70,7 +71,7 @@ const styles = StyleSheet.create({
   body: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40, gap: 16 },
   iconWrap: { width: 96, height: 96, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
   heading: { fontSize: 28 },
-  desc: { fontSize: 15, lineHeight: 23, maxWidth: 280 },
+  desc: { fontSize: TYPE.body, lineHeight: 23, maxWidth: 280 },
   backBtnLarge: { marginTop: 16, paddingHorizontal: 28, paddingVertical: 14 },
-  backBtnText: { fontSize: 15 },
+  backBtnText: { fontSize: TYPE.body },
 });

@@ -15,3 +15,9 @@ export function QuestionVisual({ body, lang }: { body: Record<string, unknown>; 
   const figure = questionVisualOf(body);
   return figure ? <FigureView figure={figure} lang={lang} /> : null;
 }
+
+/** A drawing carried by a worksheet or quiz question: gated here again, because the stored paper is read directly. */
+export function DrawnFigure({ figure, lang }: { figure: unknown; lang: 'ar' | 'en' }) {
+  const gated = resolveFigure(figure);
+  return gated ? <FigureView figure={gated} lang={lang} /> : null;
+}
