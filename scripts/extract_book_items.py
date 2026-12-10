@@ -208,6 +208,40 @@ TABLE: list[Entry] = [
           page=77, answers=112, unit_test=True,
           params={'stem': 'f(x) = kx - x^3', 'ask': 'param_critical', 'at': '-1', 'param': 'k',
                   'on_page': ['f(x) = kx - x^3', 'x = -1']}),
+    # Lesson 5.4 (inverse functions), student p.40-41; answers on the guide's copy of p.40 (p.54) and in
+    # its appendix (p.77-78). 5-8 stay computed: p.54 prints their values bare, beside a mapping diagram's
+    # own numbers. An inverse holding a root is never verified (`inverse_entries` refuses one: the text
+    # layer loses how far `√` reaches). Not 1, 3, 4 («no inverse», mapping diagrams), 17 (√ of a square
+    # under a domain), 19 (words), 20 (drawing), 23 (the opening problem), 24 (rounded), 26 (reasoning;
+    # the newer text puts the zero at x = 4, the guide's appendix answers for x = 3), 27 (open).
+    Entry(SB2, 's2', 5, 4, 1, 28, 'inverse', 'أجد الاقتران العكسي للاقتران الآتي المعطى بأزواج مرتبة', page=40, answers=77,
+          numbers=(2,), params={'stem': 'h = {(0, 0), (1, 1), (2, 16), (3, 81)}', 'ask': 'pairs',
+                                'on_page': ['h = {(0, 0), (1, 1), (2, 16), (3, 81)}']}),
+    *[Entry(SB2, 's2', 5, 4, 1, 28, 'inverse', 'أجد قيمة المقدار الآتي للاقتران المعطى', page=40, answers=54, numbers=(n,),
+            params={'stem': f'f(x) = 3(x/2 + 4)\n{ask}', 'ask': 'values', 'on_page': ['f(x) = 3( x', '2 + 4)', on_page]})
+      for n, ask, on_page in ((5, 'f(-2)', '5 f(-2)'), (6, 'f(4)', '6 f(4)'), (7, 'f⁻¹(9)', '7 f -1'), (8, 'f⁻¹(18)', '8 f -1'))],
+    *[Entry(SB2, 's2', 5, 4, 1, 28, 'inverse', 'أجد الاقتران العكسي للاقتران الآتي', page=40, answers=54, numbers=(n,),
+            params={'stem': stem, 'ask': 'inverse', 'on_page': on_page})
+      for n, stem, on_page in (
+          (9, 'f(x) = x + 7', ['9 f(x) = x + 7']), (10, 'f(x) = 8x', ['10 f(x) = 8x']),
+          (11, 'f(x) = x/2 + 6', ['11 f(x) = x', '2 + 6']), (12, 'f(x) = (3x - 6)/5', ['12 f(x) = 3x - 6']),
+          (13, 'f(x) = 4x^3', ['13 f(x) = 4x3']), (14, 'g(x) = 4 + √(6 - 3x), x ≤ 2', ['14 g(x) = 4 + √6-3x , x ≤ 2']),
+          (15, 'g(x) = (8 - 3x)/(5x), x ≠ 0', ['15 g(x) = 8-3x', '5x , x ≠ 0']),
+          (16, 'j(x) = (x - 2)^2 + 4, x ≥ 2', ['16 j(x) = (x - 2)', '2 + 4 , x ≥ 2']))],
+    Entry(SB2, 's2', 5, 4, 1, 28, 'inverse', 'أثبت أن الاقتران الآتي هو اقتران عكسي لنفسه', page=40, answers=77, numbers=(18,),
+          params={'stem': 'f(x) = x/(x - 1), x ≠ 1', 'ask': 'self_inverse', 'on_page': ['x - 1 , x ≠ 1']}),
+    Entry(SB2, 's2', 5, 4, 1, 28, 'inverse', 'أجد الاقتران العكسي للاقتران الآتي', page=41, answers=78, numbers=(21,),
+          params={'stem': 'f(x) = x^2 - 2x + 5, -3 ≤ x ≤ 1', 'ask': 'inverse', 'on_page': ['-2x+5 , -3 ≤ x ≤ 1']}),
+    Entry(SB2, 's2', 5, 4, 1, 28, 'inverse',
+          'يُعطى تركيز الحامض C في دورق، بعد أن يضاف إليه n mL من محلول تركيزه 60%، بالاقتران الآتي. أعبّر عن n بصورة اقتران بدلالة C، ثم أجد عدد المليلترات التي يجب إضافتها ليصبح تركيز الحامض 50%',
+          page=41, answers=78, numbers=(22,),
+          params={'stem': 'C(n) = (25 + 0.6n)/(100 + n)', 'ask': 'inverse_at', 'at': '0.5', 'as': 'n(C)', 'unit': 'mL',
+                  'on_page': ['C(n) = 25+0.6n', '100+n', '60%', '50%']}),
+    Entry(SB2, 's2', 5, 4, 1, 28, 'inverse', 'أجد الاقتران العكسي للاقتران الآتي', page=41, answers=78, numbers=(25,),
+          params={'stem': 'f(x) = ∛x', 'ask': 'inverse', 'on_page': ['f(x)= ∛x']}),
+    Entry(SB2, 's2', 5, 4, 1, 28, 'inverse', 'أحل المعادلة الآتية', page=41, answers=78, numbers=(28,),
+          params={'stem': 'f(x) = x^2 + 3\ng(x) = 5x - 1\nx > 0\n(f◦g)(x) = g⁻¹(34)', 'ask': 'solve_with_inverse',
+                  'on_page': ['f(x) = x2 + 3', 'g(x) = 5x -1', 'x > 0', 'g-1', '(34)']}),
     # Lesson 5.1 (polynomial functions), student p.16-17; answers in the guide's appendix (p.73-74)
     # and on its copy of p.16 (p.27). 1-8 are `classify` (fixed labels, `POLY_LABELS`): their
     # answers are scrambled prose, so `computed`. 13, 15, 17 are paired by their labelled lines.
@@ -2033,6 +2067,223 @@ def pair_labelled_rules(records: list[dict], lines: list[str]) -> None:
             r['printedAnswer'] = re.sub(r'\s+', ' ', hits[0][1])
 
 
+# ── inverse functions (student p.40-41, lesson 5.4) ─────────────────────────
+# A stem's first line is the function, with its domain after a comma where the book gives one
+# (`g(x) = 4 + √(6 - 3x), x ≤ 2`); `∛` is the real cube root. The inverse is the one branch of
+# y = f(x) solved for x that undoes f at every sample point of the domain, or it is refused
+# (`not_one_to_one`). Its domain, where f's was restricted, is f's range there.
+INV = '⁻¹'
+DOMAIN_COND = re.compile(r'(.+?),\s*(.+)')
+
+
+def _real_roots_of(expr):
+    """Odd roots as real roots, so ∛(-8) is -2 and not a complex principal value."""
+    from sympy import real_root
+    return expr.replace(lambda e: e.is_Pow and e.exp.is_Rational and e.exp.q % 2 == 1 and e.exp.p == 1 and e.exp.q > 1,
+                        lambda e: real_root(e.base, e.exp.q))
+
+
+def _domain(cond: str, v):
+    from sympy import Interval, S, oo
+    c = cond.replace(' ', '')
+    if (m := re.fullmatch(r'(-?[\d./]+)≤' + v.name + r'≤(-?[\d./]+)', c)):
+        return Interval(Rational(m.group(1)), Rational(m.group(2)))
+    if (m := re.fullmatch(v.name + r'([≤≥])(-?[\d./]+)', c)):
+        b = Rational(m.group(2))
+        return Interval(-oo, b) if m.group(1) == '≤' else Interval(b, oo)
+    if (m := re.fullmatch(v.name + r'≠(-?[\d./]+)', c)):
+        return S.Reals - {Rational(m.group(1))}
+    raise Reject('domain_not_read')
+
+
+def _fmt_set(dom, v) -> str:
+    from sympy import Interval, Union, oo, FiniteSet, Complement
+    if isinstance(dom, Interval):
+        a, b = dom.start, dom.end
+        if a == -oo and b == oo:
+            return ''
+        if a == -oo:
+            return f'{v} ≤ {fmt(b)}' if not dom.right_open else f'{v} < {fmt(b)}'
+        if b == oo:
+            return f'{v} ≥ {fmt(a)}' if not dom.left_open else f'{v} > {fmt(a)}'
+        return f'{fmt(a)} ≤ {v} ≤ {fmt(b)}'
+    if isinstance(dom, Union) and len(dom.args) == 2 and all(isinstance(i, Interval) for i in dom.args):
+        left, right = sorted(dom.args, key=lambda i: float(i.start) if i.start.is_finite else -1e300)
+        if left.start == -oo and right.end == oo and left.end == right.start and left.right_open and right.left_open:
+            return f'{v} ≠ {fmt(left.end)}'
+    if isinstance(dom, Complement) and isinstance(dom.args[1], FiniteSet) and len(dom.args[1]) == 1:
+        return f'{v} ≠ {fmt(next(iter(dom.args[1])))}'
+    raise Reject('range_not_written')
+
+
+def fmt_root_expr(e) -> str:
+    """√ and ∛ written with their reach in brackets: `2 + √(x - 4)`, never `2 + √x - 4`."""
+    s = str(e).replace('**', '^')
+    s = re.sub(r'real_root\(([^,]+), 3\)', r'cbrt(\1)', s)
+    s = re.sub(r'\(([^()]+)\)\^\(1/3\)', r'cbrt(\1)', s)
+    s = re.sub(r'(\w+)\^\(1/3\)', r'cbrt(\1)', s)
+    s = re.sub(r'sqrt\((\w+)\)', r'√\1', s)
+    s = s.replace('sqrt(', '√(')
+    s = re.sub(r'cbrt\((\w+)\)', r'∛\1', s)
+    s = s.replace('cbrt(', '∛(')
+    return s.replace('*', '')
+
+
+def invert(defn: str):
+    """(name, variable, the inverse's expression, its domain text or '') of a stem line."""
+    from sympy import S, Interval, oo, nsimplify
+    from sympy.calculus.util import function_range
+    text = defn.replace('∛', 'cbrt')
+    m = DOMAIN_COND.fullmatch(text)
+    body, cond = (m.group(1), m.group(2)) if m and re.search(r'[≤≥≠]', m.group(2)) else (text, None)
+    d = DEF.fullmatch(body.strip())
+    if not d:
+        raise Reject('not_a_function_definition')
+    name, var, right = d.groups()
+    right = re.sub(r'cbrt\s*\(?\s*([a-z])\s*\)?', r'(\1)^(1/3)', right)
+    f = parse(roots_to_sqrt(right).replace('√(', 'sqrt('))
+    v = next((s for s in f.free_symbols if s.name == var), Symbol(var))
+    dom = _domain(cond, v) if cond else S.Reals
+    y = Symbol('y')
+    samples = [s for s in (Rational(-3), Rational(-2), Rational(-1, 2), Rational(1, 2), Rational(2), Rational(3), Rational(5))
+               if dom.contains(s) == True]  # noqa: E712 - sympy's three-valued contains
+    if cond and isinstance(dom, Interval) and dom.start.is_finite and dom.end.is_finite:
+        samples = [dom.start, (dom.start + dom.end) / 2, dom.end]
+    fr = _real_roots_of(f)
+    good = []
+    for c in solve(Eq(y, f), v):
+        cr = _real_roots_of(c)
+        try:
+            if all(abs(complex(cr.subs(y, fr.subs(v, s0)).evalf()) - complex(s0)) < 1e-9 for s0 in samples):
+                good.append(c)
+        except (TypeError, ValueError):
+            continue
+    inv = _one(good, 'not_one_to_one').subs(y, v)
+    domain_text = _fmt_set(function_range(fr, v, dom), v) if cond else ''
+    return name, v, simplify(inv), domain_text
+
+
+def fmt_inverse(inv, v) -> str:
+    """An inverse as the book writes one: `x/8`, `(5x + 6)/3` (one fraction, never `5/3x`),
+    `∛(x/4)` (a cube root of a rational function under one sign), `2 + √(x - 4)`."""
+    from sympy import together, fraction, Pow
+    if inv.has(Pow) and any(p.exp == Rational(1, 3) for p in inv.atoms(Pow)):
+        inner = simplify(inv ** 3)
+        if inner.is_rational_function(v):
+            body = fmt_inverse(inner, v)
+            return f'∛{body}' if re.fullmatch(r'\w+', body) else f'∛({body})'
+    if not inv.is_rational_function(v):
+        return fmt_root_expr(inv)
+    num, den = fraction(together(expand(inv)))
+    top = fmt_poly(expand(num), v, False) if num.is_polynomial(v) else fmt(num)
+    if den == 1:
+        return top
+    top = top if re.fullmatch(r'-?\w+', top) else f'({top})'
+    low = fmt(den) if den.is_Atom or isinstance(den, Pow) else f'({fmt_poly(expand(den), v, False) if den.is_polynomial(v) else fmt(den)})'
+    return f'{top}/{low}'
+
+
+def solve_inverse(stem: str, params: dict) -> str:
+    from sympy import cancel
+    ask = params['ask']
+    lines = stem.strip().split('\n')
+    if ask == 'pairs':                        # a function given as a set of ordered pairs
+        m = re.fullmatch(r'([a-z]) = \{(.+)\}', lines[0])
+        pairs = [(Rational(a), Rational(b)) for a, b in re.findall(r'\((-?[\d./]+),\s*(-?[\d./]+)\)', m.group(2))]
+        if len({b for _a, b in pairs}) != len(pairs):
+            raise Reject('not_one_to_one')
+        return f"{m.group(1)}{INV} = {{{', '.join(f'({fmt(b)}, {fmt(a)})' for a, b in pairs)}}}"
+    if ask == 'self_inverse':                 # f∘f is x
+        m = DOMAIN_COND.fullmatch(lines[0])
+        _defs, _rest = comp_defs(m.group(1) if m and re.search(r'[≤≥≠]', m.group(2)) else lines[0])
+        (name, (v, f)), = _defs.items()
+        if simplify(f.subs(v, f) - v) != 0:
+            raise Reject('not_its_own_inverse')
+        return f'({name}{RING}{name})({v}) = {v}'
+    if ask == 'solve_with_inverse':          # (f∘g)(x) = g⁻¹(k) with a sign condition: `x > 0`
+        defs, rest = comp_defs('\n'.join(l for l in lines if DEF.fullmatch(l)))
+        m = re.fullmatch(r'\(([a-z])' + RING + r'([a-z])\)\(x\) = ([a-z])' + INV + r'\((-?[\d./]+)\)', lines[-1])
+        if not m:
+            raise Reject('no_equation')
+        outer, inner, inv_of, k = m.groups()
+        g_line = next(l for l in lines if l.startswith(f'{inv_of}('))
+        _n, gv, ginv, _d = invert(g_line)
+        target = simplify(ginv.subs(gv, Rational(k)))
+        x = defs[inner][0]
+        sols = [s for s in solve(Eq(compose(defs, [outer, inner], x), target), x) if s.is_real and s > 0]
+        return f'{x} = {fmt(_one(sols, "solution_not_unique"), True)}'
+    name, v, inv, dom = invert(lines[0])
+    if ask == 'inverse':
+        return f'{name}{INV}({v}) = {fmt_inverse(inv, v)}' + (f', {dom}' if dom else '')
+    if ask == 'values':                       # the asked line: `f(-2)` or `f⁻¹(9)`
+        m = re.fullmatch(r'([a-z])(' + INV + r')?\((-?[\d./]+)\)', lines[-1])
+        if not m or m.group(1) != name:
+            raise Reject('no_value_asked')
+        at = Rational(m.group(3))
+        defs, _rest = comp_defs(lines[0])
+        f = defs[name][1]
+        val = inv.subs(v, at) if m.group(2) else f.subs(defs[name][0], at)
+        return f'{lines[-1]} = {fmt(simplify(val), True)}'
+    if ask == 'inverse_at':                   # the inverse as a rule, then at a value, with a unit
+        at = Rational(params['at'])
+        w = Symbol(re.fullmatch(r'[A-Za-z]\((\w)\)', params['as']).group(1))   # n(C): a rule in C
+        rule = cancel(inv.subs(v, w))
+        return f"{params['as']} = {fmt_inverse(rule, w)}, {params['as'].split('(')[0]}({fmt(at, True)}) = {fmt(simplify(rule.subs(w, at)), True)} {params['unit']}"
+    raise Reject('unknown_ask')
+
+
+# The guide prints an inverse as a line holding `f -1` alone and the next line `(x) = …` (p.54,
+# p.78). Read with the stem rule, and refused when the line after continues it (a split fraction,
+# `x` over `8`) or when it holds a root: the text layer loses how far `√` reaches (`2+ √x-4`).
+INV_HEAD = re.compile(r'(?:^|\t)\s*(?:\d{1,2}\(\s*\t?)?([a-z])\s*-\s*1\s*$')
+PAIRS_SET = re.compile(r'([a-z])\s*-\s*1\s*=\s*\{((?:\s*\(\s*-?\d+\s*,\s*-?\d+\s*\)\s*,?)+)\}')
+
+
+def inverse_entries(lines: list[str]) -> list[tuple[str, tuple]]:
+    out = []
+    norm = [nfkc(l).translate(MINUS) for l in lines]
+    for i, line in enumerate(norm):
+        if (m := INV_HEAD.search(line)) and i + 1 < len(norm):
+            nxt = norm[i + 1].strip()
+            after = norm[i + 2] if i + 2 < len(norm) else ''
+            body = re.fullmatch(r'\(x\)\s*=\s*(.+)', nxt)
+            if not body or '√' in nxt or '∛' in nxt or CONTINUES.match(after):
+                continue
+            try:
+                out.append((f'{m.group(1)} -1 {nxt}', ('rule', m.group(1), parse(normalise_stem(body.group(1).strip(), 9)))))
+            except Exception:  # noqa: BLE001 - an unreadable entry verifies nothing
+                continue
+        if (m := PAIRS_SET.search(line)):
+            pts = frozenset((Rational(a), Rational(b)) for a, b in re.findall(r'\((-?\d+)\s*,\s*(-?\d+)\)', m.group(2)))
+            out.append((m.group(0).strip(), ('pairs', m.group(1), pts)))
+    return out + [(raw, ('part',) + p) for raw, p in applied_entries(lines)]
+
+
+def inverse_key(key: str) -> tuple | None:
+    if (m := re.fullmatch(r'([a-z])' + INV + r' = \{(.+)\}', key)):
+        return ('pairs', m.group(1), frozenset((Rational(a), Rational(b)) for a, b in re.findall(r'\((-?[\d./]+), (-?[\d./]+)\)', m.group(2))))
+    if (m := re.fullmatch(r'([a-z])' + INV + r'\(x\) = ([^,]+)', key)) and not re.search('[√∛]', key):
+        return ('rule', m.group(1), parse(m.group(2)))
+    p = answer_part(key)
+    return ('part',) + p if p else None
+
+
+def pair_inverse(records: list[dict], lines: list[str]) -> None:
+    """An item is verified by the one entry its whole key equals (by value); none, or two, and it stays computed."""
+    entries = inverse_entries(lines)
+    for r in records:
+        k = inverse_key(r['computedAnswer'])
+        if k is None:
+            continue
+        hits = [raw for raw, e in entries if e[0] == k[0] and (
+            (k[0] == 'rule' and e[1] == k[1] and simplify(e[2] - k[2]) == 0)
+            or (k[0] == 'pairs' and e[1] == k[1] and e[2] == k[2])
+            or (k[0] == 'part' and part_matches(k[1:], e[1:])))]
+        if len(hits) == 1:
+            r['status'], r['verificationSource'] = assign_state(r['computedAnswer'], r['computedAnswer'], False)
+            r['printedAnswer'] = re.sub(r'\s+', ' ', hits[0]).strip()
+
+
 def join_continued(text: str) -> str:
     """Join a line that starts with + or − onto the line before it: an expression the text
     layer broke (student p.77 item 23, `2x3 -4x2` over `+2x+1`). Only for the rows that ask
@@ -2243,6 +2494,7 @@ def build_all() -> tuple[dict[str, list[dict]], list[dict], dict]:
     composition_items: dict[tuple[int, bool], list[dict]] = {}   # (s2 guide page, read its prose) -> records
     bare_ok: set[int] = set()                              # records whose row lets a bare number answer them
     labelled_items: dict[int, list[dict]] = {}             # s2 guide page -> records its `n) … = …` lines answer
+    inverse_items: dict[int, list[dict]] = {}              # s2 guide page -> inverse records it answers
     for e in TABLE:
         lesson_id = curriculum_lesson_id(e.semester, e.unit, e.lesson)
         if lesson_id is None:
@@ -2270,9 +2522,9 @@ def build_all() -> tuple[dict[str, list[dict]], list[dict], dict]:
             try:
                 # A figure row's question is a picture, not a text block: its data is checked
                 # on the page by `require_on_page` instead (item 29's number has no marker).
-                if e.family not in ('figure', 'applied', 'sequence', 'composition', 'classify', 'poly_ops') and n not in blocks:
+                if e.family not in ('figure', 'applied', 'sequence', 'composition', 'classify', 'poly_ops', 'inverse') and n not in blocks:
                     raise Reject('item_not_found')
-                if e.family not in ('figure', 'applied', 'sequence', 'composition', 'classify', 'poly_ops') and isinstance(blocks[n], Reject):
+                if e.family not in ('figure', 'applied', 'sequence', 'composition', 'classify', 'poly_ops', 'inverse') and isinstance(blocks[n], Reject):
                     raise blocks[n]
                 if e.family == 'mcq_pair':
                     stem, options, key = solve_mcq_pair(blocks[n])
@@ -2299,6 +2551,12 @@ def build_all() -> tuple[dict[str, list[dict]], list[dict], dict]:
                     computed = solve_figure(e.params['curve'], e.visual, e.params)
                     kind, tier, tier_source = 'unit-test', 'medium', 'default'
                     extra = {'visual': e.visual}
+                elif e.family == 'inverse':
+                    require_on_page(page_text(e.source, page), e.params['on_page'])
+                    stem = e.params['stem']
+                    computed = solve_inverse(stem, e.params)
+                    kind, tier, tier_source = 'exercise', tier_for(n, e.first, e.last), 'position'
+                    extra = {}
                 elif e.family in ('classify', 'poly_ops'):
                     require_on_page(page_text(e.source, page), e.params['on_page'])
                     stem = e.params['stem']
@@ -2347,6 +2605,8 @@ def build_all() -> tuple[dict[str, list[dict]], list[dict], dict]:
                     open_items.setdefault((e.source, e.page), []).append(record)
                 if e.answers is not None and e.family == 'applied' and e.params.get('pair') == 'derivative':
                     derivative_items.setdefault(e.answers, []).append(record)   # an f'(x) key: the derivative reader
+                elif e.answers is not None and e.family == 'inverse':
+                    inverse_items.setdefault(e.answers, []).append(record)
                 elif e.answers is not None and e.family == 'poly_ops':
                     labelled_items.setdefault(e.answers, []).append(record)
                 elif e.answers is not None and e.family == 'composition':
@@ -2366,6 +2626,11 @@ def build_all() -> tuple[dict[str, list[dict]], list[dict], dict]:
                 rejects.append({**base, 'family': e.family, 'reason': f'{type(ex).__name__}: {ex}'[:120]})
     unmatched: list[str] = []
     notes: dict[str, str] = {}
+    for page, records in inverse_items.items():
+        pair_inverse(records, page_text(G2, page).split('\n'))
+        for rec in records:
+            if rec['status'] == 'computed':
+                notes[rec['id']] = f'no readable entry on guide p.{page} equals the computed answer'
     for page, records in labelled_items.items():
         pair_labelled_rules(records, page_text(G2, page).split('\n'))
         for rec in records:

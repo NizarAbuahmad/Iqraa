@@ -387,6 +387,8 @@ sweep in your staged files.
   answer: only rows that opt in (`bare`, guide p.43, which holds no graph), only from a whole line.
   Lesson 5.1's «is it a polynomial?» items (p.16) key five fixed labels (`POLY_LABELS`), each a
   whole line, and test the function as written: `(5x^2 + 2x)/x` is not a polynomial.
+  Lesson 5.4's inverses (p.40-41, `solve_inverse`) keep only the branch that undoes f on its whole
+  domain (else refused), and an inverse holding a root is never verified: the guide's `√` loses its reach.
   A new book item must not be a near-duplicate (`stemSimilarity` > 0.85) of another
   in its lesson, or the book plan promises a question the draw cannot deliver —
   `bookQuestions.test.ts` catches it, but only for draw orders it happens to try. `SERVED_STATUSES` is the one place

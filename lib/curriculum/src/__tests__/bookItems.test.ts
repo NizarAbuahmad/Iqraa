@@ -317,8 +317,37 @@ const labelledPoly = (s: string): { label: number; poly: string } | null => {
   const poly = m ? polyIn(m[2]!, 'x') : null;
   return m && poly ? { label: Number(m[1]), poly } : null;
 };
+/**
+ * One of lesson 5.4's inverses, as the guide prints it (`f -1 (x) = 2(x-6)`, its `x3` an exponent
+ * flattened; `h-1 = {(0, 0), (16, 2)}`) or the extractor keys it (`f⁻¹(x) = 2x - 12`, `h⁻¹ = {…}`):
+ * its name with the rule's values at fixed points, or with the set's pairs. Null for anything else,
+ * and for a root or a domain condition above all (the guide's √ loses its bracket).
+ */
+const inverseOf = (s: string): string | null => {
+  const m = /^([a-zA-Z])\s*(?:-1|⁻¹)\s*(\(\s*x\s*\))?\s*=\s*(.+)$/.exec(s.trim());
+  if (!m) return null;
+  const set = /^\{(.+)\}$/.exec(m[3]!);
+  if (set && !m[2]) {
+    const pts = points(set[1]!);
+    return pts ? `set ${m[1]} ${pts.join('|')}` : null;
+  }
+  if (!m[2] || !/^[\dx+\-*/(). ^]+$/.test(m[3]!)) return null;
+  const js = m[3]!.replace(/x\^?(\d+)/g, '(x**$1)').replace(/(\d|\))\s*(?=[x(])/g, '$1*').replace(/x\s*(?=\()/g, 'x*');
+  try {
+    const f = Function('x', `return (${js});`) as (x: number) => unknown;
+    const values = [-2, 0.5, 3, 7].map(x => f(x));
+    return values.every(v => typeof v === 'number' && Number.isFinite(v))
+      ? `rule ${m[1]} ${values.map(v => (v as number).toFixed(9)).join(' ')}`
+      : null;
+  } catch {
+    return null;
+  }
+};
 const sameValue = (printed: string, computed: string) => {
   if (flat(printed) === flat(computed)) return true;
+  const ip = inverseOf(printed);
+  const ic = inverseOf(computed);
+  if (ip && ic) return ip === ic;
   const labelled = labelledPoly(printed);
   if (labelled) return labelled.poly === polyIn(computed.split(' = ').pop()!, 'x');
   const kp = composed(printed);
@@ -503,6 +532,8 @@ describe('book items — the committed data', () => {
       'bi-math-s2-student-book-u5l1-21', 'bi-math-s2-student-book-u5l1-23',
       // lesson 5.3's answers the guide splits, or prints only as working
       ...[11, 12, 13, 20, 23, 26, 3, 9].map(n => `bi-math-s2-student-book-u5l3-${n}`),
+      // lesson 5.4's: bare values beside a diagram (5-8), split fractions and roots, working
+      ...[10, 12, 13, 14, 15, 16, 18, 21, 22, 5, 6, 7, 8].map(n => `bi-math-s2-student-book-u5l4-${n}`),
       'bi-math-s2-student-book-u6l1-14', 'bi-math-s2-student-book-u6l1-16',
       'bi-math-s2-student-book-u6l1-25', 'bi-math-s2-student-book-u6l1-26',
       // the lessons' own word problems no printed entry answers whole
@@ -928,6 +959,82 @@ describe('book items — the reader', () => {
     assert.deepEqual(edit(10, '{x|x ≠ -7, x ≠ 2}'), [t(10).id]);
     assert.deepEqual(edit(14, `(g${RING}f)(x)`), [t(14).id]);
     assert.deepEqual(edit(22, 'a = 4 | b = 3'), [t(22).id]);
+    assert.deepEqual(verifiedDisagreements(lesson), []);
+  });
+
+  it('re-derives lesson 5.4’s inverses from their own stems, and catches each corruption', () => {
+    const lesson = bookItemsForLesson('kbl-math-s2-nccd-u5_l4').filter(i => i.source.sourceId === 'math-s2-student-book');
+    assert.deepEqual(lesson.map(i => i.source.number).sort((a, b) => a - b),
+      [2, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 21, 22, 25, 28]);
+    assert.deepEqual(lesson.filter(i => i.status === 'verified').map(i => i.source.number).sort((a, b) => a - b),
+      [2, 9, 11, 25, 28]);
+    // Each rule as a JavaScript function, written apart from the extractor's SymPy.
+    const js = (e: string) =>
+      e.replace(/√/g, 'Math.sqrt').replace(/∛([a-zA-Z])/g, 'Math.cbrt($1)').replace(/∛/g, 'Math.cbrt')
+        .replace(/([a-zA-Z])\^(\d+)/g, '($1**$2)').replace(/\^/g, '**').replace(/(\d|\))\s*(?=[a-zA-Z(])/g, '$1*');
+    const fn = (v: string, body: string) => Function(v, `return (${js(body)});`) as (x: number) => number;
+    const num = (s: string) => Function(`return (${s});`)() as number;
+    const holds = (cond: string | undefined, x: number) => {
+      if (!cond) return true;
+      const two = /^(-?[\d./]+) ≤ x ≤ (-?[\d./]+)$/.exec(cond);
+      if (two) return num(two[1]!) <= x + 1e-12 && x <= num(two[2]!) + 1e-12;
+      const [, op, b] = /^x ([≤≥≠]) (-?[\d./]+)$/.exec(cond)!;
+      return op === '≤' ? x <= num(b!) + 1e-12 : op === '≥' ? x >= num(b!) - 1e-12 : Math.abs(x - num(b!)) > 1e-12;
+    };
+    const near = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) < 1e-9, `${what}: ${a} ≠ ${b}`);
+    const t = (n: number) => lesson.find(i => i.source.number === n)!;
+    const SAMPLES = [-3, -2.5, -1, -0.5, 0, 0.5, 1, 1.5, 2, 3, 4, 4.5, 5, 7, 9, 12, 20];
+    for (const n of [9, 10, 11, 12, 13, 14, 15, 16, 21, 25]) {
+      const i = t(n);
+      const [, name, v, body, cond] = /^([a-zA-Z])\(([a-z])\) = ([^,]+)(?:, (.+))?$/.exec(i.stem)!;
+      const [, iname, iv, ibody, icond] = /^([a-zA-Z])⁻¹\(([a-z])\) = ([^,]+)(?:, (.+))?$/.exec(i.computedAnswer)!;
+      assert.equal(iname, name, i.id);
+      const f = fn(v!, body!);
+      const g = fn(iv!, ibody!);
+      // the inverse undoes f on f's whole domain, and f's values all lie in the inverse's domain ...
+      const xs = SAMPLES.filter(x => holds(cond, x) && Number.isFinite(f(x)));
+      assert.ok(xs.length >= 3, `${i.id}: ${xs.length} samples`);
+      for (const x of xs) {
+        near(g(f(x)), x, `${i.id} at ${x}`);
+        assert.ok(holds(icond, f(x)), `${i.id}: f(${x}) = ${f(x)} outside ${icond}`);
+      }
+      // ... and f undoes the inverse on the inverse's whole domain, so that domain is not too wide
+      const ys = SAMPLES.filter(y => holds(icond, y) && Number.isFinite(g(y)));
+      assert.ok(ys.length >= 3, `${i.id}: ${ys.length} samples`);
+      for (const y of ys) near(f(g(y)), y, `${i.id} back at ${y}`);
+    }
+    const five = fn('x', '3(x/2 + 4)');
+    for (const n of [5, 6]) {
+      const [, at, value] = /^f\((-?\d+)\) = (-?\d+)$/.exec(t(n).computedAnswer)!;
+      near(five(Number(at)), Number(value), String(n));
+    }
+    for (const n of [7, 8]) {
+      const [, at, value] = /^f⁻¹\((-?\d+)\) = (-?\d+)$/.exec(t(n).computedAnswer)!;
+      near(five(Number(value)), Number(at), String(n));
+    }
+    const eighteen = fn('x', 'x/(x - 1)');
+    assert.equal(t(18).computedAnswer, '(f◦f)(x) = x');
+    for (const x of [-2, 0.5, 3, 7]) near(eighteen(eighteen(x)), x, `18 at ${x}`);
+    const C = fn('n', '(25 + 0.6n)/(100 + n)');
+    const [, rule] = /^n\(C\) = (.+), n\(0\.5\) = 250 mL$/.exec(t(22).computedAnswer)!;
+    const n22 = fn('C', rule!);
+    for (const c of [0.3, 0.5, 0.55]) near(C(n22(c)), c, `22 at ${c}`);
+    near(C(250), 0.5, '22 at 250 mL');
+    // 28: f(g(x)) = g⁻¹(34) = 7 for x > 0
+    near((5 * 0.6 - 1) ** 2 + 3, (34 + 1) / 5, '28');
+    // 2: the inverse of a set of pairs swaps each pair
+    const swapped = t(2).stem.replace(/\((-?\d+), (-?\d+)\)/g, '($2, $1)').replace(/^h =/, 'h⁻¹ =');
+    const pairs = (s: string) => points(/\{(.+)\}/.exec(s)![1]!)!.join('|');
+    assert.ok(t(2).computedAnswer.startsWith('h⁻¹ = {'));
+    assert.equal(pairs(t(2).computedAnswer), pairs(swapped));
+    const edit = (n: number, printedAnswer: string) => verifiedDisagreements([{ ...t(n), printedAnswer }]);
+    assert.deepEqual(edit(9, 'f -1 (x) = x + 7'), [t(9).id]);
+    assert.deepEqual(edit(11, 'f -1 (x) = 2(x-3)'), [t(11).id]);
+    assert.deepEqual(edit(11, 'g -1 (x) = 2(x-6)'), [t(11).id]);          // another function's inverse
+    assert.deepEqual(edit(25, 'f -1 (x) = x2'), [t(25).id]);              // an exponent misread
+    assert.deepEqual(edit(25, 'f -1 (x) = √x'), [t(25).id]);              // a root is never read
+    assert.deepEqual(edit(2, 'h-1 = {(0, 0), (1, 1), (2, 16), (81, 3)}'), [t(2).id]);
+    assert.deepEqual(edit(28, 'x = -0.2'), [t(28).id]);                   // the root x > 0 excludes
     assert.deepEqual(verifiedDisagreements(lesson), []);
   });
 

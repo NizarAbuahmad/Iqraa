@@ -10,12 +10,12 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
-## Book items: the semester-2 student book's unit 6 (derivatives, max/min, the test's multiple choice, graphs, word problems, lesson 6.1's slopes, the lessons' word problems) and unit 5's sequences, compositions and polynomials — 2026-11-21
+## Book items: the semester-2 student book's unit 6 (derivatives, max/min, the test's multiple choice, graphs, word problems, lesson 6.1's slopes, the lessons' word problems) and unit 5's sequences, compositions, polynomials and inverses — 2026-11-21
 
 `scripts/extract_book_items.py` now reads the NCCD Grade 10 maths **student book**, semester 2
 (`math-s2-student-book`), not only the exercise books and the s1 guide. **Unit 5, lesson 5.5 (sequences):
 24 items, all `verified`; lesson 5.3 (composition): 9 `verified`, 8 `computed`; lesson 5.1 (polynomial
-functions): 6 `verified`, 10 `computed`** (below). Unit 6: **41 `verified`
+functions): 6 `verified`, 10 `computed`; lesson 5.4 (inverse functions): 5 `verified`, 13 `computed`** (below). Unit 6: **41 `verified`
 (13 derivatives, 3 of the unit test's 4 open max/min questions, 5 of its 9 word problems, 7 of lesson 6.1's
 11 slope exercises, 13 of the lessons' own 18 word problems); 33 `computed` (lesson 6.3's 9 max/min exercises,
 the test's other max/min question, its 6 multiple choice, 4 graph questions that carry a drawing, its other 4
@@ -307,6 +307,35 @@ exclusions and where it lands on an outer one's) or the composition that makes h
   The lesson's closest pair is 0.846. The TS suite evaluates every stem's functions in JavaScript (values, rules at
   three points, 10's domain stage by stage, 14, 22, 27) and is fed seven corruptions.
 
+**Unit 5, lesson 5.4: inverse functions (p.40–41), 5 verified, 13 computed.** Answers on the guide's copy of p.40
+(p.54) and in its appendix (p.77–78), served to `kbl-math-s2-nccd-u5_l4` as `exercise` (`solve_inverse`).
+
+| Item | Key | Guide prints | State |
+| --- | --- | --- | --- |
+| 2 | `h⁻¹ = {(0, 0), (1, 1), (16, 2), (81, 3)}` | the same set | verified |
+| 5–8 | `f(-2) = 9`, `f(4) = 18`, `f⁻¹(9) = -2`, `f⁻¹(18) = 4` | bare numbers beside a mapping diagram's own | computed |
+| 9, 11 | `f⁻¹(x) = x - 7`, `f⁻¹(x) = 2x - 12` | `f -1 (x) = x - 7`, `f -1 (x) = 2(x-6)` | verified |
+| 10, 12, 13 | `x/8`, `(5x + 6)/3`, `∛(x/4)` | a fraction split over lines, a root | computed |
+| 14–16 | the inverse with its domain (`g⁻¹(x) = 8/(5x + 3), x ≠ -3/5`, `j⁻¹(x) = √(x - 4) + 2, x ≥ 4`) | split, or a root | computed |
+| 18 | `(f◦f)(x) = x` (f is its own inverse) | working | computed |
+| 21 | `f⁻¹(x) = 1 - √(x - 4), 4 ≤ x ≤ 20` | a root | computed |
+| 22 | `n(C) = (125 - 500C)/(5C - 3), n(0.5) = 250 mL` | split | computed |
+| 25 | `f⁻¹(x) = x^3` | `f -1 (x) = x3` | verified |
+| 28 | `x = 0.6` (`(f◦g)(x) = g⁻¹(34)`, `x > 0`) | `x = 0.6` | verified |
+
+- **The inverse is the branch that undoes f** (`invert`): SymPy solves y = f(x) for x, and only a branch that gives
+  back every sample of f's domain is kept; two branches, or none, is `not_one_to_one`, and the item is refused. Its
+  domain is f's range on f's domain (`function_range`), written as a condition after the rule.
+- **A root is never read from the guide** (`inverse_entries` refuses an entry holding `√` or `∛`): the text layer
+  loses how far the radical reaches. Nor is an entry the next line continues (a split fraction). An entry answers
+  only its own function name, and `pair_inverse` verifies only on exactly one match.
+- Left out: 1, 3, 4 («no inverse», mapping diagrams), 17 (√ of a square under a domain), 19 (words), 20 (a drawing),
+  23 (the lesson's opening problem), 24 (rounded), 26 (reasoning; the newer text puts the zero at x = 4, the
+  guide's appendix answers for x = 3), 27 (open). The lesson's closest pair is 0.846 (5–8).
+- The TS suite re-reads the printed `f -1 (x) = …` by its values at four points and the pairs as a set
+  (`inverseOf`), checks every inverse both ways on samples of both domains (so a domain too wide or too narrow
+  fails), re-derives 5–8, 18, 22 and 28, and is fed seven corruptions.
+
 **Unit 5, lesson 5.1: polynomial functions (p.16–17), 6 verified, 10 computed.** Answers in the guide's appendix
 (p.73–74) and on its copy of p.16 (p.27), served to `kbl-math-s2-nccd-u5_l1` as `exercise`.
 
@@ -362,12 +391,12 @@ and a printed number that is another item's.
   practice numbers, which run to 30.
 - An `Entry` takes `page` for a source with no exercise index, `answers` (the guide page) and `unit_test`.
 
-**Verified.** The Python tests failed first, then passed (144; 150 with lesson 6.1; 159 with the lessons' word problems; 165 with lesson 5.5; 170 with lesson 5.3; 175 with lesson 5.1). Every stem was compared by eye with the
+**Verified.** The Python tests failed first, then passed (144; 150 with lesson 6.1; 159 with the lessons' word problems; 165 with lesson 5.5; 170 with lesson 5.3; 175 with lesson 5.1; 179 with lesson 5.4). Every stem was compared by eye with the
 printed pages of a copy of the book: pp.68, 69, 74 and 76 match. **That copy is an older printing (2021): its
 p.77 numbers the derivatives 15–20 (with `2π³` where the app's text, reprinted 2021–2025, has `2π/3` at 14)
 and the multiple choice 31–32, and its p.76 item 4 says `d(t)` where the app's text says `s(t)`.** The
 guide's labels `)14`…`)19` agree with the app's newer numbering, which is what is cited. Every answer key was
-also re-derived by hand. Curriculum `test` (948 with lesson 6.1, 949 with the word problems; 990 with lesson 5.5, after main grew; 991 with lesson 5.3; 992 with lesson 5.1) and `verify`, monorepo typecheck, api-server build + test
+also re-derived by hand. Curriculum `test` (948 with lesson 6.1, 949 with the word problems; 990 with lesson 5.5, after main grew; 991 with lesson 5.3; 992 with lesson 5.1; 993 with lesson 5.4) and `verify`, monorepo typecheck, api-server build + test
 (3092 after the latest merge of main, unchanged by lesson 6.1 and the word problems; three fixtures updated: lesson 6.2 now has open unit-test questions and two choice items) and the
 mobile suite (9540 after the latest merge of main, 0 failing; the app does not import book items) pass. A
 `password hasher` failure (its event-loop timing assertion) appeared once while the mobile suite ran in

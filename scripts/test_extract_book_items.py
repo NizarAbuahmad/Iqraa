@@ -423,6 +423,8 @@ class UnitOpenPage(unittest.TestCase):
             'bi-math-s2-student-book-u5l1-21', 'bi-math-s2-student-book-u5l1-23',
             # lesson 5.3: the guide splits these answers' fractions or exponents, or prints them as working
             *[f'bi-math-s2-student-book-u5l3-{n}' for n in (11, 12, 13, 20, 23, 26, 3, 9)],
+            # lesson 5.4: bare values beside a diagram (5-8), split fractions and roots, working
+            *[f'bi-math-s2-student-book-u5l4-{n}' for n in (10, 12, 13, 14, 15, 16, 18, 21, 22, 5, 6, 7, 8)],
             'bi-math-s2-student-book-u6l1-14', 'bi-math-s2-student-book-u6l1-16',
             'bi-math-s2-student-book-u6l1-25', 'bi-math-s2-student-book-u6l1-26',
             # the lessons' own word problems no printed entry answers whole (10: only x = 3; 11, 14:
@@ -719,8 +721,8 @@ class Readings(unittest.TestCase):
         # lesson 6.1: verified 10-13, 15, 21, 24; computed 14, 16, 25, 26;
         # the lessons' own word problems: 13 verified, 5 computed (6.2's 10, 11, 14, 21, 28);
         # lesson 5.5's sequences: 24 verified; lesson 5.3's compositions: 9 verified, 8 computed;
-        # lesson 5.1's polynomials: 6 verified, 10 computed
-        self.assertEqual((counts['verified'], counts['computed']), (85, 79))
+        # lesson 5.1's polynomials: 6 verified, 10 computed; lesson 5.4's inverses: 5 verified, 13 computed
+        self.assertEqual((counts['verified'], counts['computed']), (90, 92))
 
 
 class RivalReadings(unittest.TestCase):
@@ -1729,6 +1731,54 @@ class StudentBookPolynomials(unittest.TestCase):
         for n in (9, 10, 11, 12, 14, 16, 18, 22, 24, 25, 26, 27, 28, 30):
             self.assertNotIn(n, self.items)
             self.assertNotIn(f'bi-math-s2-student-book-u5l1-{n}', rejected)
+
+
+class StudentBookInverses(unittest.TestCase):
+    """Lesson 5.4 (inverse functions), student p.40-41; answers on guide p.54 and the appendix (p.77-78)."""
+
+    KEYS = {
+        2: ('h⁻¹ = {(0, 0), (1, 1), (16, 2), (81, 3)}', 'verified'), 5: ('f(-2) = 9', 'computed'),
+        7: ('f⁻¹(9) = -2', 'computed'), 9: ('f⁻¹(x) = x - 7', 'verified'), 10: ('f⁻¹(x) = x/8', 'computed'),
+        11: ('f⁻¹(x) = 2x - 12', 'verified'), 12: ('f⁻¹(x) = (5x + 6)/3', 'computed'),
+        13: ('f⁻¹(x) = ∛(x/4)', 'computed'), 15: ('g⁻¹(x) = 8/(5x + 3), x ≠ -3/5', 'computed'),
+        16: ('j⁻¹(x) = √(x - 4) + 2, x ≥ 4', 'computed'), 18: ('(f◦f)(x) = x', 'computed'),
+        21: ('f⁻¹(x) = 1 - √(x - 4), 4 ≤ x ≤ 20', 'computed'),
+        22: ('n(C) = (125 - 500C)/(5C - 3), n(0.5) = 250 mL', 'computed'),
+        25: ('f⁻¹(x) = x^3', 'verified'), 28: ('x = 0.6', 'verified'),
+    }
+
+    @classmethod
+    def setUpClass(cls):
+        cls.by_source, cls.rejects = x.build()
+        cls.items = {r['source']['number']: r for r in cls.by_source.get('math-s2-student-book', [])
+                     if r['lessonId'] == 'kbl-math-s2-nccd-u5_l4'}
+
+    def test_every_key_and_state(self):
+        self.assertEqual(sorted(self.items), [2, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 21, 22, 25, 28])
+        for n, (key, status) in self.KEYS.items():
+            with self.subTest(item=n):
+                self.assertEqual((self.items[n]['computedAnswer'], self.items[n]['status']), (key, status))
+
+    def test_the_inverse_is_the_branch_the_domain_allows(self):
+        self.assertEqual(x.solve_inverse('j(x) = (x - 2)^2 + 4, x <= 2'.replace('<=', '≤'), {'ask': 'inverse'}),
+                         'j⁻¹(x) = 2 - √(x - 4), x ≥ 4')
+        for stem in ('f(x) = x^2', 'f(x) = x^4 + 1', 'f(x) = (x - 1)^2, -1 ≤ x ≤ 3'):
+            with self.subTest(stem=stem), self.assertRaises(x.Reject) as e:
+                x.solve_inverse(stem, {'ask': 'inverse'})
+            self.assertEqual(str(e.exception), 'not_one_to_one')
+        with self.assertRaises(x.Reject):                   # not a function to invert: two pairs share a second element
+            x.solve_inverse('f = {(2, 6), (-3, 6), (4, 9)}', {'ask': 'pairs'})
+
+    def test_a_root_is_never_read_from_the_guide(self):
+        read = [raw for raw, e in x.inverse_entries(x.page_text(x.G2, 54).split('\n')) if e[0] == 'rule']
+        self.assertEqual(read, ['f -1 (x) = x - 7', 'f -1 (x) = 2(x-6)'])     # not x/8 (split), not √
+        self.assertEqual(x.inverse_entries(['f -1', '(x) = 2+ √x-4, x≥4']), [])
+        self.assertEqual(x.inverse_entries(['f -1', '(x) = x', '8']), [])     # a split fraction continues
+
+    def test_an_entry_answers_only_its_own_function_name(self):
+        recs = [{'source': {'number': 1}, 'computedAnswer': 'g⁻¹(x) = x - 7', 'status': 'computed'}]
+        x.pair_inverse(recs, ['f -1', '(x) = x - 7', 'y'])
+        self.assertEqual(recs[0]['status'], 'computed')
 
 
 if __name__ == '__main__':

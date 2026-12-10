@@ -1,7 +1,7 @@
 {
   "counts": {
-    "computed": 79,
-    "verified": 85,
+    "computed": 92,
+    "verified": 90,
     "quarantined": 18
   },
   "unmatchedPrinted": [
@@ -19,6 +19,19 @@
     "bi-math-s2-student-book-u5l3-26": "no printed entries on guide p.77 hold every part of the computed answer",
     "bi-math-s2-student-book-u5l3-3": "no printed entries on guide p.43 hold every part of the computed answer",
     "bi-math-s2-student-book-u5l3-9": "no printed entries on guide p.43 hold every part of the computed answer",
+    "bi-math-s2-student-book-u5l4-10": "no readable entry on guide p.54 equals the computed answer",
+    "bi-math-s2-student-book-u5l4-12": "no readable entry on guide p.54 equals the computed answer",
+    "bi-math-s2-student-book-u5l4-13": "no readable entry on guide p.54 equals the computed answer",
+    "bi-math-s2-student-book-u5l4-14": "no readable entry on guide p.54 equals the computed answer",
+    "bi-math-s2-student-book-u5l4-15": "no readable entry on guide p.54 equals the computed answer",
+    "bi-math-s2-student-book-u5l4-16": "no readable entry on guide p.54 equals the computed answer",
+    "bi-math-s2-student-book-u5l4-18": "no readable entry on guide p.77 equals the computed answer",
+    "bi-math-s2-student-book-u5l4-21": "no readable entry on guide p.78 equals the computed answer",
+    "bi-math-s2-student-book-u5l4-22": "no readable entry on guide p.78 equals the computed answer",
+    "bi-math-s2-student-book-u5l4-5": "no readable entry on guide p.54 equals the computed answer",
+    "bi-math-s2-student-book-u5l4-6": "no readable entry on guide p.54 equals the computed answer",
+    "bi-math-s2-student-book-u5l4-7": "no readable entry on guide p.54 equals the computed answer",
+    "bi-math-s2-student-book-u5l4-8": "no readable entry on guide p.54 equals the computed answer",
     "bi-math-s2-student-book-u6l1-14": "no printed entries on guide p.94 hold every part of the computed answer",
     "bi-math-s2-student-book-u6l1-16": "no printed entries on guide p.94 hold every part of the computed answer",
     "bi-math-s2-student-book-u6l1-25": "no printed entries on guide p.116 hold every part of the computed answer",
