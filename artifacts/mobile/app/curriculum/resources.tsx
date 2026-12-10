@@ -226,7 +226,7 @@ function ResourceRow({
   const bookName = isBook && item.bookTitle && item.bookTitle !== title ? item.bookTitle : null;
   const bookPage = isBook && page ? t('qrOnPage', page) : null;
 
-  const printSheet = () => printPremadeSheet(item.nativeId, title, isAr);
+  const printSheet = () => printPremadeSheet(item.nativeId, title);
 
   const { user } = useAuth();
   // A teacher opens the sheet first — the viewer shows it and prints, shares
@@ -718,6 +718,10 @@ export function LibraryScreen({ asTab = false }: { asTab?: boolean }) {
           go: () => router.push('/curriculum/skills' as never),
         }]
       : []),
+    {
+      key: 'arts', icon: 'musical-notes-outline' as const, title: t('musicTitle'), desc: t('musicEntryHint'), ...cornerTile('arts'),
+      go: () => router.push('/curriculum/arts' as never),
+    },
     ...(isStudent || isParent
       ? [{
           key: 'exams',

@@ -28,6 +28,7 @@ import {
   groundedSubjectConflict,
   lessonPickerParams,
   lessonPrepPickerIndices,
+  remedialWorksheetParams,
   resolveLessonPrepContext,
   scopePickerParams,
   topicPickerParams,
@@ -413,5 +414,25 @@ describe('buildGapWarmupRequest', () => {
 
   it('returns null for an unknown objective, so the button stays hidden', () => {
     assert.equal(buildGapWarmupRequest('o-no-such-objective', 'ar'), null);
+  });
+});
+
+describe('remedialWorksheetParams', () => {
+  const objective = getObjectivesForLesson(MATH_LESSON_ID)[0]!;
+
+  it('opens the objective\'s own lesson, by id, with the facts as one param', () => {
+    assert.ok(objective, 'the demo math lesson should have objectives');
+    const items = [{ stem: 'س', wrongChoice: 'ص' }];
+    const p = remedialWorksheetParams(objective.id, items, 'ar');
+    assert.ok(p);
+    assert.equal(p.lessonId, objective.lessonId);
+    assert.equal(p.gradeIdx, lessonPickerParams(objective.lessonId, 'ar')!.gradeIdx);
+    assert.equal(p.subjectIdx, lessonPickerParams(objective.lessonId, 'ar')!.subjectIdx);
+    assert.deepEqual(JSON.parse(p.remedial!), items);
+  });
+
+  it('is null for no facts or an unknown objective', () => {
+    assert.equal(remedialWorksheetParams(objective.id, [], 'ar'), null);
+    assert.equal(remedialWorksheetParams('o-no-such-objective', [{ stem: 'س' }], 'ar'), null);
   });
 });

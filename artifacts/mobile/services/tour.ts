@@ -106,8 +106,7 @@ export function stepsFor(role: TourRole, layout: TourLayout, chatEnabled: boolea
       return [
         step('welcome', null, 'tourWelcomeTitle', 'tourWelcomeTeacherBody'),
         step('lesson', 'today-lesson', 'tourLessonTitle', 'tourLessonBody'),
-        step('prep', 'today-prep', 'tourPrepTitle', 'tourPrepBody'),
-        // The tools grid sits on Create under the board, above the ask card on a phone, so it is walked first.
+        // The tools grid sits on Create above the ask card on a phone, so it is walked first.
         step('tools', 'create-tools', 'tourToolsTitle', 'tourToolsBody'),
         // Phone: the ask card sits on Create, below the grid. Desktop: it is the sidebar's chat.
         // Neither exists while the chat is off (`IQRA_CHAT_ENABLED`).

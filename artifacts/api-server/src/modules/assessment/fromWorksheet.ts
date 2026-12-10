@@ -57,6 +57,12 @@ export interface WorksheetInput {
       /** A drawing, as the app stored it. Never trusted: `convertWorksheet` puts it through the gate. */
       visual?: unknown;
       format?: WorksheetFormatInput;
+      /**
+       * Set only by the quiz adapter (`fromQuiz.ts`): this question must reach the
+       * teacher whatever its key looks like. A worksheet from the phone never
+       * carries it — `parseWorksheetRequest` rebuilds every field.
+       */
+      teacherMarked?: true;
     }[];
   }[];
   answerKey: { num: number; answer: string; solution?: string[] }[];
@@ -75,7 +81,7 @@ export type ConvertResult =
   | { ok: false; missingKey: number[] };
 
 /** «أ) », «ب. », "a) ", "1- " — a marker a model baked into an option's text. */
-const OPTION_MARKER = /^\s*(?:[ء-يa-dA-D]|\d{1,2})\s*[).:\-]\s+/u;
+export const OPTION_MARKER = /^\s*(?:[ء-يa-dA-D]|\d{1,2})\s*[).:\-]\s+/u;
 /** `3`, `-0.5`, `٣`, `x = 2` — one Latin letter at most, no other words. */
 const NUMERIC_KEY = /^\s*(?:([A-Za-z])\s*=\s*)?([-−]?[0-9٠-٩]+(?:[.,٫][0-9٠-٩]+)?)\s*$/u;
 /** A line that is only a blank — the half-solved question's «3) __________». */
@@ -259,6 +265,15 @@ export function convertWorksheet(ws: WorksheetInput, lang: "ar" | "en" = "ar", o
     // A drawing rides on the body only as the gate rebuilds it; a refused one leaves the question as plain text.
     const visual = resolveFigure((q as { visual?: unknown }).visual);
     const withFigure = (body: Record<string, unknown>) => ({ ...body, ...(figure ? { figure } : {}), ...(visual ? { visual } : {}) });
+    const modelAnswer = [answer, ...(entry.solution ?? [])].join("\n");
+    if (sheet.teacherMarked) {
+      return {
+        type: "short_answer",
+        body: withFigure({ prompt: q.text }),
+        expectedAnswer: { modelAnswer, keyConcepts: [answer] },
+        marks,
+      };
+    }
 
     const built = fromFormat(sheet.format, answer, entry, lang);
     if (built) return { ...built, body: withFigure(built.body), marks };
@@ -298,7 +313,7 @@ export function convertWorksheet(ws: WorksheetInput, lang: "ar" | "en" = "ar", o
     return {
       type: "short_answer",
       body: withFigure({ prompt: q.text }),
-      expectedAnswer: { modelAnswer: [answer, ...(entry.solution ?? [])].join("\n"), keyConcepts: [answer] },
+      expectedAnswer: { modelAnswer, keyConcepts: [answer] },
       marks,
     };
   });
