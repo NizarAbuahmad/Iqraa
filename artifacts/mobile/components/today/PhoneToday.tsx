@@ -40,6 +40,7 @@ import { IQRA_CHAT_ENABLED } from '@/services/features';
 import { AcademyNextCard } from '@/components/academy/AcademyNextCard';
 import { ToolsGrid } from '@/components/tools/ToolsGrid';
 import { SchoolWaitingCard } from '@/components/today/SchoolWaitingCard';
+import { ClassResultCard } from '@/components/today/ClassResultCard';
 
 const START_CLASS_COLOR = palette.live;
 const ON_NAVY = '#FFFFFF';
@@ -240,6 +241,9 @@ export function PhoneToday() {
 
           {/* «أكاديمية إقرأ»: the next unfinished lesson, until the course is done or the card is closed. */}
           <AcademyNextCard entranceIndex={section++} />
+
+          {/* «ماذا فهم الصف؟»: only once a class has a marked paper, so a new teacher sees none. */}
+          <ClassResultCard classes={classes} openOnId={next?.classGroupId ?? null} entranceIndex={section++} />
 
           {/* The whole catalog, on this lesson: the way into every material. */}
           <Entrance index={section++}>

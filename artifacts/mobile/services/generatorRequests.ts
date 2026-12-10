@@ -9,6 +9,7 @@
  * Screens and script call these; do not rebuild a body anywhere else.
  */
 import type { AIRequest } from './ai/AIService.ts';
+import type { RemedialItem } from './remedialFacts.ts';
 import type { TeachingStyleValue } from '@workspace/lesson-style';
 import { regenerationFields } from './ai/regeneration.ts';
 import {
@@ -37,12 +38,14 @@ export type WorksheetForm = {
   numQuestions: number;
   questionTypes: NonNullable<AIRequest['questionTypes']>;
   includePriorReview: boolean;
+  remedial?: RemedialItem[];
   regenerate?: boolean;
   previous?: unknown;
 };
 
 export function buildWorksheetRequest(form: WorksheetForm, grounding: GeneratorGrounding): AIRequest {
   const topic = form.topic.trim();
+  const remedial = form.remedial && form.remedial.length > 0 ? form.remedial : undefined;
   const unitPrior = grounding.lesson ? getUnitPriorKnowledge(grounding.lesson.id) : [];
   const usePrior = form.includePriorReview && unitPrior.length > 0;
   return {
@@ -67,7 +70,8 @@ export function buildWorksheetRequest(form: WorksheetForm, grounding: GeneratorG
     bookFigureCount: figureCountForLesson(grounding.lesson?.id),
     // No lesson in this scope: the API must not find one by the title.
     ...noLessonField(grounding.grounded),
-    contextSource: 'curriculum' as const,
+    contextSource: (remedial ? 'teacher' : 'curriculum') as 'curriculum' | 'teacher',
+    ...(remedial ? { remedial } : {}),
     ...regenerationFields(form.regenerate === true, form.previous),
     includePriorReview: usePrior,
     priorKnowledge: usePrior ? unitPrior : undefined,

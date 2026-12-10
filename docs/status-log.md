@@ -20,6 +20,144 @@ Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
 **Not verified / limits.** Not built for the web or opened in a browser (the bundle should be unchanged, but I did not measure it). Four tests (`iconSystem`, `boardGraphWiring`, `boardSelect`, `jordanMapWiring`) read `i18n.ts` as text; they now read the two language files. The CI brand check (`ci.yml`, «Brand is «إقرأ»») lists `locales/ar.ts` and `locales/en.ts` beside `i18n.ts`. Older plans under `docs/superpowers/plans/` still say `services/i18n.ts` with line numbers; they are historical. No «ما الجديد» entry: nothing a user can see changes.
 
+## «ماذا فهم الصف؟» on Create — a class-result card — 2026-12-10
+
+**What changed.** A card between the lesson band and the tools grid, on the phone's Create and the desktop workspace (`components/today/ClassResultCard.tsx`). One square per student by how well they have done so far (`< 60` needs support, hatched; `60–79` on the way; `≥ 80` mastered), the counts written out, how many marked tests it rests on, and the objective with the most students under the line with a «ورقة علاجية» button. The button only opens the worksheet screen on that lesson (`groupWorksheetAction`, the same action the class screen uses); nothing is generated.
+
+- `services/classResult.ts` (pure): `levelOf`, `summarizeClass`, `classResultCounts`, `classResultBasis`. The 60 line is `STUDENT_GAP_PERCENT` (the line «مجموعات الدعم» draws) and the 80 line is `MASTERY_PASS_PERCENT` (the line that unlocks the next lesson), pinned by value in `classResult.test.ts` because the app does not import the API's modules.
+- `hooks/useClassResult.ts`: reads `GET /classes/:id/mastery` and `GET /classes/:id/support-groups` (both existed; **no API, schema or migration change**). Only the class the card opens on (today's lesson's class, else the first) is loaded when Create opens; another loads when its chip is tapped. Re-read on every screen focus; the old picture stays up until the new one replaces it. If the groups request fails the map still shows, without the button.
+- A roster student with no marked paper is an empty dashed square, never counted as weak.
+- A «ما الجديد» entry (`class-result-card`).
+
+**The card is absent, not empty,** until the class it opens on has a marked paper, so a new teacher sees no map. Known limit: if only a class that is *not* the opening one has results, the card does not appear on open (the class screen still has them).
+
+**The squares are each student's overall result this term,** over every marked, non-provisional paper in the class, not the last exam. That is the rule «مجموعات الدعم» uses; a per-exam view would mean choosing an exam and is not done.
+
+**Verified.** `classResult.test.ts` (levels at 59.99 / 60 / 79.99 / 80, unmarked students, a roster smaller than the results, no groups, Arabic agreement of the counts). `pnpm run typecheck`, the mobile suite.
+
+**Looked at** in Chromium on the built web bundle (`build:web`), with the whole `/api` stubbed behind a fake teacher session (the way `e2e/screens.mjs` works) and seeded data: three classes, the first with 30 marked of 32 students (7 under 60, 8 between, 15 mastered, 2 unmarked, with the 59.99 / 60 / 79.99 / 80 boundaries present), the second with no results, the third answering 500. Phone 390 and 360 and desktop 1366, light and dark, Arabic, and English on the 390 phone. Seen: the card present with results and absent for a first-run teacher; only the opening class's two requests on load; the chip to an empty class showing «لا نتائج بعد لهذه الشعبة» and to the failing one showing the error line; the callout and button. That pass found two things, both fixed: the mid level was too faint on the paper card (now 70% of the primary), and the line about unmarked students wrapped under a stray «·» (now its own line).
+
+**Not verified.** Against the real API: the stubs follow the shapes `services/roster.ts` reads, but no real marked results were fed through `/classes/:id/mastery`. A real device (Android) and Safari. Screen-reader output of the map's label.
+
+## A class's quiz mistakes become a remedial worksheet — 2026-12-09
+
+When a teacher opens the results of a quiz that was sent to a class, the button under the weakest objective now reads
+«ورقة علاجية على أخطاء الصف» and opens the worksheet screen carrying the questions most of the class got wrong (and, where
+a pattern is real, the wrong choice most picked), so the live model writes new questions that practise those ideas. Link 2
+of two in `docs/superpowers/specs/2026-12-08-quiz-to-remedial-loop-design.md`. No migration and no schema change; it
+touches the API (`iqraa-api`) and the app/web bundle. The class's facts are private: a request carrying them is never
+read from or stored into the shared pool.
+
+**What changed.**
+- API `lib/remedial.ts`: `parseRemedial` rebuilds the facts field by field (max 4 items, 300 characters, control
+  characters and « » neutralised) and the two prompt clauses (`remedialClauseAr/En`) that print them as quoted data.
+  `worksheetPromptAr/En` (`lib/prompts.ts`) print the clause only when facts survive parsing and never for homework.
+- API privacy, three locks: the client sends `contextSource: 'teacher'` only with facts; `POST /generate/worksheet`
+  (`routes/generate.ts`) re-parses `remedial` and forces `contextSource: "teacher"` when any survive (else drops the
+  field); `lib/generationKey.ts` treats any request whose parsed `remedial` is non-empty as unshareable, even with an
+  empty `additionalContext`, and keys it on a `remedialHash`. There is no prompt-version bump: a request without
+  `remedial` produces the same prompt as before (pinned byte for byte by `fixtures/worksheetPromptBaseline.json`).
+- App `services/remedialFacts.ts`: `remedialFactsFor` returns facts only when the tally has `classBigEnough` (8 or more
+  finished papers); a missed question has `sat` of 3 or more and `correct / sat` below 0.5, worst first, at most 4,
+  stems cut to 300 characters, the wrong choice only when the tally calls it a `candidate`. `encodeRemedialParam` /
+  `parseRemedialParam` carry them as a route param.
+- App request and screens: `AIRequest.remedial`; `buildWorksheetRequest` carries it and sets `contextSource: 'teacher'`
+  only then; `lessonPrep.ts` `remedialWorksheetParams` (the lesson by id, with picker indices); `app/ai-tools/worksheet.tsx`
+  reads the `remedial` param at mount, shows `components/generator/RemedialBanner.tsx` (not for homework), sends it and
+  saves it in the form state; clearing the banner is screen state only. In `app/evaluations/[id]/results.tsx` the
+  `ClassGaps` button becomes «ورقة علاجية على أخطاء الصف» when the weakest objective has facts, otherwise it is today's
+  button. Strings in both languages in `services/i18n.ts`.
+- The offline generator ignores `remedial` on purpose (`services/__tests__/remedialOffline.test.ts` names it), and the
+  banner says so when the last generation on the screen was the mock.
+- «ما الجديد» entry `remedial-worksheet`, dated 2026-12-09 (re-date it if the merge is another day), roles `teacher`,
+  route `/evaluations`.
+
+**Fixes from the final review (made after the Verified run below; what was re-run is under "Verified after the fixes").**
+- The facts now belong to the lesson they arrived with (`remedialApplies` in `services/remedialFacts.ts`): the banner, the
+  request and the saved form carry them only while the picked lesson id equals the `lessonId` route param and the scope
+  is a single lesson. Picking another lesson, or widening to a unit or semester, drops them, so the request is the plain
+  worksheet request (no `remedial`, `contextSource` as for any paper) and a wide scope can never send `'curriculum'`
+  together with facts. A saved remedial paper now also stores its `lessonId` in the form state, or reopening it would
+  drop the facts.
+- `routes/__tests__/worksheetRemedialRoute.test.ts` pins the route half of lock 2 (source scan: re-parse, force
+  `"teacher"`, delete when empty, all before `withGrounding`).
+- `lib/remedial.ts` also flattens bidi controls (U+202A-202E, U+2066-2069) and C1 controls (U+0080-U+009F) to a space, and
+  maps a plain `"` (and « » and “ ”) in a stem or wrong choice to a typographic ” so a stem cannot close the clause's own
+  quote. This replaces the old behaviour that turned « » into a plain `"`.
+- Arabic clause wording: «أسئلة جديدة تُدرّب الطلبة على الفكرة», «الخطأ الأكثر شيوعًا».
+- The «ما الجديد» body says the button needs 8 or more finished papers and a question most of the class missed; the banner
+  body, the offline note and that body say «الشعبة» where they said «الصف».
+
+**Verified.**
+- CI-equivalent suites, run 2026-12-09 on the branch head 1c605f7 in a clean worktree (a throwaway local Postgres, never a
+  production URL):
+  - `pnpm run typecheck` clean (libs, api-server, scripts, mobile); `pnpm --filter @workspace/db run generate` prints
+    "No schema changes" and leaves the tree clean.
+  - api-server, `pnpm build` then `pnpm test` with `TEST_DATABASE_URL` and `REQUIRE_DB_TESTS=true`: 4079 tests, 4079
+    pass, 0 fail, 0 skipped (so the DB-backed suites ran, they did not skip).
+  - mobile `pnpm test`: 10269 tests, 10259 pass, 0 fail, 10 skipped. The 10 are chemistry semantic-search tests
+    (`# SKIP`, the same count the Task 6 run reported), not tests of this change.
+  - `lib/curriculum` `pnpm test`: 964 tests, 964 pass, 0 skipped; `pnpm verify`: 0 errors (2400 content gaps, as
+    before). `@workspace/db` `pnpm test`: 16 of 16, 0 skipped (CI's separate RLS step with `RLS_TEST_DATABASE_URL` was not run).
+  - The other CI packages (`math-practice`, `exam-paper`, `lesson-style`, `student-report`, `figure`, `math-verify`,
+    `arabic-spelling`, the math-verifier's Python tests) were not run: nothing in this change touches them.
+- **Verified after the fixes** (this worktree, after the fix commit; no database, so DB-backed suites did not run):
+  `pnpm run typecheck` clean; api-server `pnpm build` then focused `remedial`, `worksheetRemedialPrompt`,
+  `worksheetRemedialRoute` and `generationKey` tests 72/72, then the full api-server `pnpm test` 3361/3361 with no database, so about 700 DB-backed tests (4079 in the DB run below) were not part of it;
+  mobile focused (`remedialFacts`, `generatorRequests`, `lessonPrep`, `remedialOffline`, `whatsNew`, `generatorScreens`)
+  206/206, then the full mobile `pnpm test`: 10273 tests, 10263 pass, 0 fail, 10 skipped (the same 10 chemistry search
+  tests). The browser checks, the curriculum/db/other-package suites and the DB-backed api-server run below were NOT
+  re-run after the fixes.
+- Per task, before that: `remedial.test.ts` 8/8, `worksheetRemedialPrompt.test.ts` 7/7, `generationKey.test.ts` 48/48;
+  mobile focused 106/106 (`remedialFacts`, `generatorRequests`, `lessonPrep`, `remedialOffline`, `whatsNew`, `i18n`,
+  including AR/EN key parity for the new strings).
+- In a real browser (Playwright Chromium, the built web bundle with `EXPO_PUBLIC_DEMO_MODE=false`, the built API on
+  `AI_LIVE_MODE=false`, a throwaway database, a freshly signed-up teacher), opening
+  `/ai-tools/worksheet?…&lessonId=<a real maths lesson>&remedial=<two items>`:
+  - the banner and «ورقة عادية بدل ذلك» show; the generate request to `/generate/worksheet` carries `remedial` (both
+    items, `stem` and `wrongChoice`, nothing else) and `contextSource: "teacher"`, with the lesson's own `lessonId`;
+  - with the request answered 500, the app falls back to the offline sample, the badge says so and the banner shows the
+    offline note; with the API's own answer (503, AI switched off) the screen shows its «could not generate» error and
+    the banner stays, with no offline note (that path is an error, not a mock paper);
+  - clearing the banner removes it, and the next request has no `remedial` and `contextSource: "curriculum"`;
+  - «Save to my files» with the banner on stores `remedial` in the saved row's `form_state`; opening it from My files and
+    pressing Edit brings the banner back;
+  - `remedial=garbage`, `remedial=[]` and `isHomework=true` show no banner and no error text, and nothing in the console;
+  - phone (390 px) and desktop (1280 px), Arabic RTL and English, light and dark: the banner, its body, the offline
+    note and the clear button are legible and not clipped (screenshots looked at). No `role="note"` console warning.
+
+**Not verified.**
+- **The first live remedial paper has never been written by a model.** No API key was available to the session, so no
+  live maths or chemistry remedial worksheet was generated and no question or key was read by hand: the prompt clause is
+  tested as text only. The spec's "read real output on a maths and a chemistry result" step has not happened.
+- The results-screen button «ورقة علاجية على أخطاء الصف» was **not** seen in a browser: it needs a class of 8 or more
+  finished papers with a real answer tally, and none was seeded. It is covered by unit tests
+  (`remedialFacts.test.ts`, `lessonPrep.test.ts`) and typecheck only.
+- The browser check used a `DEMO_MODE=false` web build with the API's AI switched off, so it exercised the request, the
+  fallback and the banner, not a live answer. A build with `DEMO_MODE=true` was seen once, by accident (the first
+  build picked up a stale Metro cache), and showed the offline note too; that run sent no request, as expected.
+- The Arabic copy (the button, the banner, the offline note, the «ما الجديد» entry) has not been read by a native speaker.
+- No real phone (Android or iOS) check: Chromium at phone width only.
+- The full set of CI jobs was not run in GitHub Actions; the packages listed above as not run were not run locally.
+
+**Known limits.**
+- The offline path ignores the facts and says so; a remedial worksheet only aims at the mistakes with live AI on.
+- A class under 8 finished papers, or a quiz with no multiple-choice or true/false questions, gets today's button.
+- Only the weakest objective is targeted.
+- The tally covers only single-answer multiple choice and true/false; written answers count toward the objective gap but
+  not toward a specific stem.
+- A model may paraphrase a missed stem too closely; the clause forbids copying, and nothing checks it.
+- The `remedial` route param is read at mount only: arriving on the screen again with a different one needs a fresh open.
+- The `/generate/worksheet` lock is pinned by a source scan only (`worksheetRemedialRoute.test.ts`: the block is written
+  and ordered), not by a request travelling the route (`generateContent` cannot be stubbed there); the key-level lock is
+  tested in `generationKey.test.ts`.
+- The fix for facts-follow-the-lesson (`remedialApplies`) is covered by a unit test of the rule and by typecheck; the
+  screen wiring (changing lesson or widening the scope clears the banner, reopening a saved remedial paper brings it back
+  through the stored `lessonId`) was not driven in a browser after the change.
+- If a teacher generates a remedial paper and then changes the lesson before pressing Save, the save records the plain
+  form state (the facts are already off), although the paper on screen was remedial.
+- The maths verifier is unchanged: a remedial maths worksheet is verified like any other worksheet.
+
 ## Twelfth activity format: inside-outside circles «الدائرتان» (2026-12-09)
 
 **What.** A new type in the Activity tool, `inside-outside`. Half the class stands in an inner circle facing out, half in an outer circle facing in; the inner circle holds card A, the outer card B. A pair asks and answers aloud with nothing written (a wrong answer gets «كيف عرفت؟», never «خطأ»), they swap, then the inner circle moves two places for a **new partner** and everyone repeats the two questions under the rule «قل شيئًا لم يقله شريكك السابق»; three rounds; then each writes alone the answer and the best sentence they heard; the teacher fixes the answers. It differs from think-pair-share (one fixed pair), peer teaching (a taught card and a written check) and the gallery walk (the posters move, not the people) by rotating partners.
@@ -137,6 +275,38 @@ So an English-UI user gets an Arabic sheet under Arabic labels («الاسم», 
 **Verified.** Mobile suite: 10,768 tests, 10,758 pass, 0 fail, 10 skipped. `pnpm run typecheck`: only the 12 errors that were already there in this container (`pushTokens`, `dailyReminder`, `quranAudio`, `expo-file-system`), none in a touched file. A `build:web` and `e2e/screens.mjs` shot of Create, Arabic, light mode, at 390 px and at desktop width: lesson band with no progress bar, the nudge card (desktop) and the Academy card (phone) directly above the tools grid, no gap or empty card where the board was. The dark shots were taken but not looked at.
 
 **Not verified.** Create in dark mode and in English; real devices; the e2e tour spec was edited but not run in this checkout. The chat screen's own board (and its celebration-free 5-of-5) was not touched or re-checked, and `suggestions` (chat panel) still reads the saved materials and skips, so it is exercised only with the chat flag on. The first-run-tour design spec (`docs/superpowers/specs/2026-10-26-first-run-tour-design.md`) and older plans still describe the prep step; they are historical.
+
+## The number chart as a question figure: port, phase 1 — 2026-12-09
+
+**What:** the Grade 1 lesson «لوحة الأعداد» (the 1–100 board) gets a drawing, as a new `hundred-chart` kind on #1629's figure
+pipeline. It is the first of five phases that carry what the still-open #1616 stack adds onto `main`
+(`docs/superpowers/plans/2026-12-09-early-figures-port.md`); #1629's number line and counters are kept, mine are dropped.
+- `lib/figure`: `HundredChartFigure` `{kind, startRow, rows, hidden, shaded}` (`hundredChart.ts`, `hundredChartLayout.ts`),
+  gate dispatch, `figureAnswerAgrees` / `figureLeaksAnswer` (a key must be an empty cell's number, a count, or — with
+  nothing empty — a coloured number or one one or ten away; a printed number as the key is a leak and drops the drawing),
+  a fixed alt sentence that names no number, `svg.ts`, limits `hundredRows` / `hundredMaxHidden` / `hundredMaxShaded`.
+  Empty cells are accent outlines with no text, coloured cells a double outline (no fill primitive exists), LTR in Arabic.
+- `lib/math-practice`: `hundredChartFigure.ts` (three families `blank_one`, `blank_pattern`, `blank_step`, probability 0.4
+  when `figures` is on) hooked into the `numberChart` template. The stems state a relation in words and never a number.
+  Windows stop at row 9 so a Grade 1 bank item never prints a number above 90.
+- API: `figurePrompt.ts` gains the `hundred-chart` kind, `HUNDRED_TOPIC`, `HUNDRED_EXAMPLES` and `hundredFormatEn/Ar` (limits
+  read from `FIGURE_LIMITS`), selected only for a Grade 1–2 maths request with the flag on and `figures: true`.
+- Mobile: `DrawingView` / `FigureView` draw it, with the Svg forced LTR.
+- «ما الجديد» entry `question-figures-hundred` (teacher, `/ai-tools/worksheet`), dated 2026-12-09 — **re-date if it merges later**.
+
+**Verified** (2026-12-09, this branch):
+- Root `pnpm run typecheck` exit 0. `lib/figure` suite 1904 pass, `lib/math-practice` 1736 pass.
+- `artifacts/api-server` `pnpm build` then `pnpm test`: the only failures were the two `figureTopicKinds` pins, which now say
+  «لَوْحَةُ الْأَعْدادِ» / "Hundred Chart" get `hundred-chart` (fixtures updated on purpose, nothing else moved); re-run of
+  `figureTopicKinds`, `figureTopicHarakat` and the new `hundredFigurePrompt` tests: 30 pass. Flag-off prompts and pool keys are
+  byte-identical (pinned by `hundredFigurePrompt.test.ts`). `artifacts/mobile` `pnpm test`: 10753 pass, 0 fail, 10 skipped.
+
+**Not verified / limits:**
+- No live model has been run against the new clause (no key here), so how often a model writes a valid chart is unknown.
+- The alt text states no number on purpose, so a screen-reader user needs the question read aloud.
+- The gate itself allows up to 100; keeping Grade 1 to 99 relies on the prompt and on the bank's windows.
+- Phases 2–5 (fact triangle, slides and lesson explanation, answer view, closing #1616 and #1626) are not in this PR; the answer
+  view waits on an open decision about whether a key should redraw a figure.
 
 ## Whiteboard: ruler, protractor and compass (2026-12-09)
 
