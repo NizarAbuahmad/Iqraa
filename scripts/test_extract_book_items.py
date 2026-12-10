@@ -419,6 +419,8 @@ class UnitOpenPage(unittest.TestCase):
         # lesson 6.1's whose answer the guide prints bare (14, 16) or inside a sentence (25, 26)
         self.assertEqual(list(self.extras['notes']), [
             'bi-math-s1-teacher-guide-u1l3-8',
+            # lesson 5.1: 21's time is in Arabic prose, 23's polynomial only in working (1-8 have no paired page)
+            'bi-math-s2-student-book-u5l1-21', 'bi-math-s2-student-book-u5l1-23',
             # lesson 5.3: the guide splits these answers' fractions or exponents, or prints them as working
             *[f'bi-math-s2-student-book-u5l3-{n}' for n in (11, 12, 13, 20, 23, 26, 3, 9)],
             'bi-math-s2-student-book-u6l1-14', 'bi-math-s2-student-book-u6l1-16',
@@ -716,8 +718,9 @@ class Readings(unittest.TestCase):
         # verified + the other 5 word problems (9, 11, 12, 24, 25);
         # lesson 6.1: verified 10-13, 15, 21, 24; computed 14, 16, 25, 26;
         # the lessons' own word problems: 13 verified, 5 computed (6.2's 10, 11, 14, 21, 28);
-        # lesson 5.5's sequences: 24 verified; lesson 5.3's compositions: 9 verified, 8 computed
-        self.assertEqual((counts['verified'], counts['computed']), (79, 69))
+        # lesson 5.5's sequences: 24 verified; lesson 5.3's compositions: 9 verified, 8 computed;
+        # lesson 5.1's polynomials: 6 verified, 10 computed
+        self.assertEqual((counts['verified'], counts['computed']), (85, 79))
 
 
 class RivalReadings(unittest.TestCase):
@@ -1670,6 +1673,62 @@ class StudentBookComposition(unittest.TestCase):
             with self.subTest(stem=stem), self.assertRaises(x.Reject) as e:
                 x.solve_composition(stem, params)
             self.assertEqual(str(e.exception), reason)
+
+
+class StudentBookPolynomials(unittest.TestCase):
+    """Lesson 5.1 (polynomial functions), student p.16-17; answers on the guide's appendix (p.73-74)
+    and its copy of p.16 (p.27). 1-8 carry fixed labels (`POLY_LABELS`) and are `computed`."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.by_source, cls.rejects = x.build()
+        cls.items = {r['source']['number']: r for r in cls.by_source.get('math-s2-student-book', [])
+                     if r['lessonId'] == 'kbl-math-s2-nccd-u5_l1'}
+
+    def test_the_items_and_their_states(self):
+        self.assertEqual(sorted(self.items), [1, 2, 3, 4, 5, 6, 7, 8, 13, 15, 17, 19, 20, 21, 23, 29])
+        verified = sorted(n for n, r in self.items.items() if r['status'] == 'verified')
+        self.assertEqual(verified, [13, 15, 17, 19, 20, 29])
+        for r in self.items.values():
+            self.assertEqual((r['kind'], r['check']), ('exercise', None))
+
+    def test_the_classification_keys(self):
+        lines = lambda n: self.items[n]['computedAnswer'].split('\n')
+        self.assertEqual(lines(1), [x.POLY_FORM_AR, 'f(x) = -x + 4', x.POLY_LEADING_AR, '-1',
+                                    x.POLY_DEGREE_AR, '1', x.POLY_CONSTANT_AR, '4'])
+        self.assertEqual(lines(5)[1], 'j(t) = -16t^2 + √7 t')        # the surd keeps its space
+        self.assertEqual(lines(8)[1], 'f(y) = y^7 - 8y^5 + 16y^3')
+        self.assertEqual(lines(4)[3], '5.3')                         # decimals in, decimals out
+        for n in (2, 6, 7):                                          # x in a denominator, a fractional power, x as a power
+            self.assertEqual(self.items[n]['computedAnswer'], x.NOT_POLY_AR)
+        for r in self.items.values():                                # Arabic only as whole label lines
+            for line in r['computedAnswer'].split('\n'):
+                self.assertTrue(line in x.POLY_LABELS or not x.ARABIC.search(line), line)
+
+    def test_written_as_given_not_simplified(self):
+        # (5x^2 + 2x)/x simplifies to a polynomial, but as written it is not one, as the guide says
+        self.assertEqual(x.solve_classify('g(x) = (5x^2 + 2x)/x'), x.NOT_POLY_AR)
+        self.assertEqual(x.solve_classify('g(x) = 5x + 2'), '\n'.join(
+            [x.POLY_FORM_AR, 'g(x) = 5x + 2', x.POLY_LEADING_AR, '5', x.POLY_DEGREE_AR, '1', x.POLY_CONSTANT_AR, '2']))
+        with self.assertRaises(x.Reject):
+            x.solve_classify('f(x) = ax + 1')                        # a second letter: not decided
+
+    def test_labelled_lines_answer_only_their_own_item(self):
+        read = {n: text for n, text, _e in x.labelled_rules(x.page_text(x.G2, 74).split('\n'))}
+        self.assertEqual(read[13], '13) h(x) +g(x) = x4 -2x3 +3x-2')     # its tail joined from the next line
+        recs = [{'source': {'number': n}, 'computedAnswer': 'h(x) + g(x) = x^4 - 2x^3 + 3x - 2', 'status': 'computed'}
+                for n in (13, 14)]
+        x.pair_labelled_rules(recs, ['13) h(x) +g(x) = x4 -2x3', '+3x-2'])
+        self.assertEqual([r['status'] for r in recs], ['verified', 'computed'])
+        wrong = [{'source': {'number': 13}, 'computedAnswer': 'h(x) + g(x) = x^4 - 2x^3 + 3x - 2', 'status': 'computed'}]
+        x.pair_labelled_rules(wrong, ['13) h(x) +g(x) = x4 -2x3'])     # the tail missing: another polynomial
+        self.assertEqual(wrong[0]['status'], 'computed')
+
+    def test_left_out_on_purpose_not_quarantined(self):
+        rejected = {q['id'] for q in self.rejects}
+        for n in (9, 10, 11, 12, 14, 16, 18, 22, 24, 25, 26, 27, 28, 30):
+            self.assertNotIn(n, self.items)
+            self.assertNotIn(f'bi-math-s2-student-book-u5l1-{n}', rejected)
 
 
 if __name__ == '__main__':

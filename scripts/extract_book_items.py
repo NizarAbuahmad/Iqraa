@@ -208,6 +208,43 @@ TABLE: list[Entry] = [
           page=77, answers=112, unit_test=True,
           params={'stem': 'f(x) = kx - x^3', 'ask': 'param_critical', 'at': '-1', 'param': 'k',
                   'on_page': ['f(x) = kx - x^3', 'x = -1']}),
+    # Lesson 5.1 (polynomial functions), student p.16-17; answers in the guide's appendix (p.73-74)
+    # and on its copy of p.16 (p.27). 1-8 are `classify` (fixed labels, `POLY_LABELS`): their
+    # answers are scrambled prose, so `computed`. 13, 15, 17 are paired by their labelled lines.
+    # Not 14, 16, 18 (near-duplicates of 13 and 15: one item per pair of functions), 9-12 (graphing),
+    # 22 (yes or no, with a reason), 24 (the lesson's opening problem), 25-27 (read off a graph),
+    # 28, 30 (open, reasoning). The 2021 printing matches 1-18 on its p.15; 19-29 follow the app's text.
+    # 19 and 20 are worded apart on purpose (two asks, not one with two times): with one wording
+    # they scored 0.862 as near-duplicates.
+    *[Entry(SB2, 's2', 5, 1, 1, 30, 'classify', 'أحدد إذا كان الاقتران الآتي كثير حدود أم لا، وإن كان كذلك فأكتبه بالصورة القياسية وأحدد معامله الرئيس ودرجته وحده الثابت', page=16, numbers=(n,),
+            params={'stem': stem, 'on_page': on_page})
+      for n, stem, on_page in (
+          (1, 'f(x) = 4 - x', ['1 4- x']), (2, 'g(x) = (5x^2 + 2x)/x', ['2 5x2 + 2x']),
+          (3, 'h(x) = 3x(4x - 7) + 2x - 12', ['3 3x(4x-7) +2x -12']), (4, 'L(x) = 3x^2 + 5.3x^3 - 2x', ['4 3x2 + 5.3x3 -2x']),
+          (5, 'j(t) = √7 t - 16t^2', ['5 √7 t -16t2']), (6, 'k(x) = 5x^(3/2) + 2x - 1', ['6 5x 3', '2 + 2x - 1']),
+          (7, 'f(x) = 13(2)^x + 6', ['7 13(2)x + 6']), (8, 'f(y) = y^3(4 - y^2)^2', ['8 y3', '(4 -y2']))],
+    *[Entry(SB2, 's2', 5, 1, 1, 30, 'poly_ops', 'أجد ناتج ما يأتي بالصورة القياسية', page=16, answers=74, numbers=(n,),
+            params={'stem': stem, 'on_page': ['f(x) = 2x+1, g(x) =5x2 -2x3 +4, h(x) = x4 - 5x2 +3x-6', on_page]})
+      for n, stem, on_page in (
+          (13, 'h(x) = x^4 - 5x^2 + 3x - 6\ng(x) = 5x^2 - 2x^3 + 4\nh(x) + g(x)', '13 h(x) + g(x)'),
+          (15, 'f(x) = 2x + 1\nh(x) = x^4 - 5x^2 + 3x - 6\nf(x) · h(x)', '15 f(x) ∙ h(x)'),
+          (17, 'f(x) = 2x + 1\ng(x) = 5x^2 - 2x^3 + 4\n(f(x))^2 - g(x)', '17 (f(x))'))],
+    Entry(SB2, 's2', 5, 1, 1, 30, 'applied', 'يمثل الاقتران الآتي موقع جسم يتحرك في مسار مستقيم (s بالأمتار، t بالثواني). أين يكون الجسم لحظة بدء حركته؟', page=16, answers=27, numbers=(19,),
+          params={'stem': 's(t) = t^3 - 3t^2 + 2t - 6\nt = 0', 'ask': 'position_at', 'at': '0',
+                  'on_page': ['s(t) = t 3 - 3t 2 + 2t - 6']}),
+    Entry(SB2, 's2', 5, 1, 1, 30, 'applied', 'يمثل الاقتران الآتي موقع جسم يتحرك في مسار مستقيم (s بالأمتار، t بالثواني). أحدد موقعه بعد 4 ثوان من بدء الحركة', page=16, answers=27,
+          numbers=(20,),
+          params={'stem': 's(t) = t^3 - 3t^2 + 2t - 6\nt = 4', 'ask': 'position_at', 'at': '4',
+                  'on_page': ['s(t) = t 3 - 3t 2 + 2t - 6']}),
+    Entry(SB2, 's2', 5, 1, 1, 30, 'applied', 'يمثل الاقتران الآتي موقع جسم يتحرك في مسار مستقيم، حيث s الموقع بالأمتار بعد t ثانية. متى يكون الجسم عند نقطة الأصل؟', page=16, answers=27, numbers=(21,),
+          params={'stem': 's(t) = t^3 - 3t^2 + 2t - 6', 'ask': 'time_for_position', 'position': '0',
+                  'on_page': ['s(t) = t 3 - 3t 2 + 2t - 6']}),
+    Entry(SB2, 's2', 5, 1, 1, 30, 'poly_ops',
+          'مكعب من الخشب طول ضلعه a سنتيمتر، حُفر فيه تجويف مقطعه مربع طول ضلعه b سنتيمتر، يمتد من أحد الأوجه إلى الوجه المقابل. أكتب بالصورة القياسية الاقتران V(x) الذي يمثل حجم الجزء المتبقي من المكعب، حيث:',
+          page=17, answers=74, numbers=(23,),
+          params={'stem': 'a = 2x + 1\nb = x', 'ask': 'cube_hole', 'on_page': ['(2x +1) cm', 'x cm']}),
+    Entry(SB2, 's2', 5, 1, 1, 30, 'applied', 'أجد أصفار الاقتران الآتي', page=17, answers=74, numbers=(29,),
+          params={'stem': 'f(x) = x^3 - x^2 - 4x + 4', 'ask': 'zeros', 'on_page': ['f(x) = x3 - x2 - 4x + 4']}),
     # Lesson 5.3 (composition), student p.30-31; answers on guide p.43 (1-10, 14) and the appendix
     # (p.76: 11-13, 20; p.77: 22-27). Stems hold the definitions, one per line, then what is asked.
     # 1-5 opt in to BARE numbers (`bare`): guide p.43 prints their values one to a line, and holds no
@@ -1309,6 +1346,16 @@ def solve_applied(stem: str, params: dict) -> str:
     if ask == 'tangent':
         return f'y = {fmt(expand(d1.subs(v, at) * (v - at) + f.subs(v, at)))}'
     dec = '.' in stem                       # decimals in, decimals out (`-9.8`, not `-49/5`)
+    if ask == 'position_at':                # s(at), in metres
+        return f"{name}({fmt(at)}) = {fmt(simplify(f.subs(v, at)), dec)} m"
+    if ask == 'time_for_position':          # the one non-negative time the position is reached
+        times = [t for t in solve(Eq(f, parse(params['position'])), v) if t.is_real and t >= 0]
+        return f'{v} = {fmt(_one(times, "time_not_unique"), dec)} s'
+    if ask == 'zeros':                      # every real zero, rational only, ascending
+        xs = sorted({r for r in solve(f, v) if r.is_real}, key=float)
+        if not xs or any(not r.is_Rational for r in xs):
+            raise Reject('zeros_not_rational')
+        return ', '.join(f'{v} = {fmt(r)}' for r in xs)
     if ask in ('argmax', 'max_value'):      # the one positive x where f has a local maximum
         roots = [r for r in real_roots(Poly(d1, v)) if r > 0 and diff(d1, v).subs(v, r) < 0]
         r = _one(sorted(set(roots), key=float), 'maximum_not_unique')
@@ -1878,6 +1925,114 @@ def pair_composition(records: list[dict], lines: list[str], bare: set[int], pros
             r['printedAnswer'] = ' | '.join(entries[i][0] for i in used)
 
 
+# ── polynomial functions (student p.16-17, lesson 5.1) ──────────────────────
+# Items 1-8: is it a polynomial, and if so its standard form, leading coefficient, degree and
+# constant term. The key is words as well as maths, so each word is one of these fixed labels on
+# a line of its own, the maths on the next line (bidi scrambles a line that mixes them on web).
+POLY_FORM_AR = 'الصورة القياسية:'
+POLY_LEADING_AR = 'المعامل الرئيس:'
+POLY_DEGREE_AR = 'الدرجة:'
+POLY_CONSTANT_AR = 'الحد الثابت:'
+NOT_POLY_AR = 'ليس كثير حدود'
+POLY_LABELS = (POLY_FORM_AR, POLY_LEADING_AR, POLY_DEGREE_AR, POLY_CONSTANT_AR, NOT_POLY_AR)
+
+
+def roots_to_sqrt(text: str) -> str:
+    """The book's `√7 t` read as sqrt(7)*t (the safe parser would multiply a lone `√` in)."""
+    return re.sub(r'√\s*(\d+)', r'sqrt(\1)', text)
+
+
+def fmt_poly_terms(expr, v, decimal: bool) -> str:
+    """As `fmt_poly`, but a surd coefficient keeps a space before the variable (`√7 t`, never `√7t`)."""
+    from sympy import Poly
+    out = ''
+    for (p,), c in Poly(expr, v).terms():
+        mag = fmt(abs(c), decimal)
+        sep = ' ' if '√' in mag and p else ''
+        body = mag if p == 0 else ('' if mag == '1' else mag + sep) + (str(v) if p == 1 else f'{v}^{p}')
+        out += (('-' if c < 0 else '') + body) if not out else ((' - ' if c < 0 else ' + ') + body)
+    return out or '0'
+
+
+def solve_classify(stem: str) -> str:
+    """The polynomial test is on the expression AS WRITTEN: `(5x^2 + 2x)/x` is not a polynomial
+    though it simplifies to one, as the book and its guide say (x is in a denominator)."""
+    from sympy import Poly
+    m = DEF.fullmatch(stem.strip())
+    if not m:
+        raise Reject('not_a_function_definition')
+    name, var, right = m.groups()
+    expr = parse(roots_to_sqrt(right))
+    v = next((s for s in expr.free_symbols if s.name == var), Symbol(var))
+    if expr.free_symbols - {v}:
+        raise Reject('more_than_one_variable')
+    if not expr.is_polynomial(v):
+        return NOT_POLY_AR
+    poly = Poly(expand(expr), v)
+    dec = '.' in right
+    form = fmt_poly_terms(expand(expr), v, dec)
+    return '\n'.join([POLY_FORM_AR, f'{name}({var}) = {form}', POLY_LEADING_AR, fmt(poly.LC(), dec),
+                      POLY_DEGREE_AR, str(poly.degree()), POLY_CONSTANT_AR, fmt(poly.nth(0), dec)])
+
+
+def solve_poly_ops(stem: str, params: dict | None = None) -> str:
+    """Items 13-18: the definitions, one per line, then an expression in them (`h(x) + g(x)`).
+    Item 23 (`cube_hole`): a cube of edge a with a square hole of side b through it, a and b on
+    the stem's two lines: the volume left is a^3 - b^2 a."""
+    if params and params.get('ask') == 'cube_hole':
+        rows = dict(line.split(' = ', 1) for line in stem.strip().split('\n'))
+        if set(rows) != {'a', 'b'}:
+            raise Reject('cube_needs_a_and_b')
+        a, b = parse(rows['a']), parse(rows['b'])
+        return f"V(x) = {fmt_poly(expand(a ** 3 - b ** 2 * a), X, True)}"
+    defs, rest = comp_defs(stem)
+    if len(rest) != 1:
+        raise Reject('no_expression_asked')
+    text = rest[0].replace('·', '*').replace('∙', '*')
+    for name, (v, expr) in defs.items():
+        text = text.replace(f'{name}({v})', f'({expr})')
+    if re.search(r'[a-wyzA-Z]\(', text):
+        raise Reject('function_not_defined')
+    value = expand(parse(text.replace('**', '^')))
+    return f'{rest[0]} = {fmt_poly(value, X, True)}'
+
+
+# The guide's labelled answers for 13-18 (appendix p.74): `13) ⇥h(x) +g(x) = x4 -2x3`, its tail on
+# the next line when that line starts with a sign (`+3x-2`). Read with the stem rule (flattened
+# exponents), and paired by LABEL and value: an entry answers only the item its number names.
+LABELLED_RULE = re.compile(r'(\d{1,2})\)\s*(.+?)\s*=\s*([^=]+)')
+
+
+def labelled_rules(lines: list[str]) -> list[tuple[int, str, object]]:
+    out = []
+    norm = [nfkc(l).translate(MINUS).replace('\t', ' ').strip() for l in lines]
+    for i, line in enumerate(norm):
+        m = LABELLED_RULE.fullmatch(line)
+        if not m:
+            continue
+        body = m.group(3)
+        j = i + 1
+        while j < len(norm) and re.match(r'[+-]\s*\d*\s*[a-z\d]', norm[j]) and not LABELLED_RULE.fullmatch(norm[j]):
+            body += ' ' + norm[j]
+            j += 1
+        try:
+            out.append((int(m.group(1)), f'{m.group(1)}) {m.group(2)} = {body}',
+                        parse(normalise_stem(body, MAX_EXP['derivative']))))
+        except Exception:  # noqa: BLE001 - an unreadable entry verifies nothing
+            continue
+    return out
+
+
+def pair_labelled_rules(records: list[dict], lines: list[str]) -> None:
+    entries = labelled_rules(lines)
+    for r in records:
+        key = parse(r['computedAnswer'].split(' = ', 1)[1])
+        hits = [e for e in entries if e[0] == r['source']['number'] and simplify(e[2] - key) == 0]
+        if len(hits) == 1:
+            r['status'], r['verificationSource'] = assign_state(r['computedAnswer'], r['computedAnswer'], False)
+            r['printedAnswer'] = re.sub(r'\s+', ' ', hits[0][1])
+
+
 def join_continued(text: str) -> str:
     """Join a line that starts with + or − onto the line before it: an expression the text
     layer broke (student p.77 item 23, `2x3 -4x2` over `+2x+1`). Only for the rows that ask
@@ -2087,6 +2242,7 @@ def build_all() -> tuple[dict[str, list[dict]], list[dict], dict]:
     sequence_items: dict[int, list[dict]] = {}             # s2 guide page -> sequence records it answers
     composition_items: dict[tuple[int, bool], list[dict]] = {}   # (s2 guide page, read its prose) -> records
     bare_ok: set[int] = set()                              # records whose row lets a bare number answer them
+    labelled_items: dict[int, list[dict]] = {}             # s2 guide page -> records its `n) … = …` lines answer
     for e in TABLE:
         lesson_id = curriculum_lesson_id(e.semester, e.unit, e.lesson)
         if lesson_id is None:
@@ -2114,9 +2270,9 @@ def build_all() -> tuple[dict[str, list[dict]], list[dict], dict]:
             try:
                 # A figure row's question is a picture, not a text block: its data is checked
                 # on the page by `require_on_page` instead (item 29's number has no marker).
-                if e.family not in ('figure', 'applied', 'sequence', 'composition') and n not in blocks:
+                if e.family not in ('figure', 'applied', 'sequence', 'composition', 'classify', 'poly_ops') and n not in blocks:
                     raise Reject('item_not_found')
-                if e.family not in ('figure', 'applied', 'sequence', 'composition') and isinstance(blocks[n], Reject):
+                if e.family not in ('figure', 'applied', 'sequence', 'composition', 'classify', 'poly_ops') and isinstance(blocks[n], Reject):
                     raise blocks[n]
                 if e.family == 'mcq_pair':
                     stem, options, key = solve_mcq_pair(blocks[n])
@@ -2143,6 +2299,12 @@ def build_all() -> tuple[dict[str, list[dict]], list[dict], dict]:
                     computed = solve_figure(e.params['curve'], e.visual, e.params)
                     kind, tier, tier_source = 'unit-test', 'medium', 'default'
                     extra = {'visual': e.visual}
+                elif e.family in ('classify', 'poly_ops'):
+                    require_on_page(page_text(e.source, page), e.params['on_page'])
+                    stem = e.params['stem']
+                    computed = solve_classify(stem) if e.family == 'classify' else solve_poly_ops(stem, e.params)
+                    kind, tier, tier_source = 'exercise', tier_for(n, e.first, e.last), 'position'
+                    extra = {}
                 elif e.family == 'composition':
                     require_on_page(page_text(e.source, page), e.params['on_page'])
                     stem = e.params['stem']
@@ -2185,6 +2347,8 @@ def build_all() -> tuple[dict[str, list[dict]], list[dict], dict]:
                     open_items.setdefault((e.source, e.page), []).append(record)
                 if e.answers is not None and e.family == 'applied' and e.params.get('pair') == 'derivative':
                     derivative_items.setdefault(e.answers, []).append(record)   # an f'(x) key: the derivative reader
+                elif e.answers is not None and e.family == 'poly_ops':
+                    labelled_items.setdefault(e.answers, []).append(record)
                 elif e.answers is not None and e.family == 'composition':
                     composition_items.setdefault((e.answers, bool(e.params.get('prose'))), []).append(record)
                     if e.params.get('bare'):
@@ -2202,6 +2366,11 @@ def build_all() -> tuple[dict[str, list[dict]], list[dict], dict]:
                 rejects.append({**base, 'family': e.family, 'reason': f'{type(ex).__name__}: {ex}'[:120]})
     unmatched: list[str] = []
     notes: dict[str, str] = {}
+    for page, records in labelled_items.items():
+        pair_labelled_rules(records, page_text(G2, page).split('\n'))
+        for rec in records:
+            if rec['status'] == 'computed':
+                notes[rec['id']] = f'no line labelled {rec["source"]["number"]}) on guide p.{page} holds the computed polynomial'
     for (page, prose), records in composition_items.items():
         pair_composition(records, page_text(G2, page).split('\n'), bare_ok, prose)
         for rec in records:

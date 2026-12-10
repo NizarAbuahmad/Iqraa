@@ -385,6 +385,8 @@ sweep in your staged files.
   ratio; else refused); their class is one of three fixed labels (`SEQ_LABELS`), a whole key line.
   Lesson 5.3's compositions (p.30-31, `solve_composition`) are the one place a BARE number may
   answer: only rows that opt in (`bare`, guide p.43, which holds no graph), only from a whole line.
+  Lesson 5.1's «is it a polynomial?» items (p.16) key five fixed labels (`POLY_LABELS`), each a
+  whole line, and test the function as written: `(5x^2 + 2x)/x` is not a polynomial.
   A new book item must not be a near-duplicate (`stemSimilarity` > 0.85) of another
   in its lesson, or the book plan promises a question the draw cannot deliver —
   `bookQuestions.test.ts` catches it, but only for draw orders it happens to try. `SERVED_STATUSES` is the one place

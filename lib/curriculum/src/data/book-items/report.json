@@ -1,7 +1,7 @@
 {
   "counts": {
-    "computed": 69,
-    "verified": 79,
+    "computed": 79,
+    "verified": 85,
     "quarantined": 18
   },
   "unmatchedPrinted": [
@@ -9,6 +9,8 @@
   ],
   "notes": {
     "bi-math-s1-teacher-guide-u1l3-8": "the guide prints answers on this page and none equals the computed answer; see unmatchedPrinted",
+    "bi-math-s2-student-book-u5l1-21": "no printed entries on guide p.27 hold every part of the computed answer",
+    "bi-math-s2-student-book-u5l1-23": "no line labelled 23) on guide p.74 holds the computed polynomial",
     "bi-math-s2-student-book-u5l3-11": "no printed entries on guide p.76 hold every part of the computed answer",
     "bi-math-s2-student-book-u5l3-12": "no printed entries on guide p.76 hold every part of the computed answer",
     "bi-math-s2-student-book-u5l3-13": "no printed entries on guide p.76 hold every part of the computed answer",

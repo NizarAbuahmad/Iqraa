@@ -47,6 +47,8 @@ const EXTREMA_PHRASES = new Set([
 ]);
 /** A sequence's class (`SEQ_LABELS` in scripts/extract_book_items.py), the other Arabic a key may hold. */
 const SEQUENCE_CLASSES = new Set(['خطية', 'تربيعية', 'تكعيبية']);
+/** Lesson 5.1's labels (`POLY_LABELS` in scripts/extract_book_items.py), each a whole key line. */
+const POLY_LABELS = new Set(['الصورة القياسية:', 'المعامل الرئيس:', 'الدرجة:', 'الحد الثابت:', 'ليس كثير حدود']);
 
 /**
  * The extractor's `flat` (scripts/extract_book_items.py): the fraction bar becomes a gap and
@@ -306,8 +308,19 @@ const composed = (s: string): string | null => {
   const poly = polyIn(eq[1]!, m[2]!);
   return poly ? `rule ${name} ${poly}` : null;
 };
+/**
+ * A guide line `13) h(x) +g(x) = x4 -2x3 +3x-2` (its item number, then a polynomial in x with its
+ * exponents flattened), as its label and coefficients; null for anything else.
+ */
+const labelledPoly = (s: string): { label: number; poly: string } | null => {
+  const m = /^(\d{1,2})\)\s*.+=\s*([^=]+)$/.exec(s.trim());
+  const poly = m ? polyIn(m[2]!, 'x') : null;
+  return m && poly ? { label: Number(m[1]), poly } : null;
+};
 const sameValue = (printed: string, computed: string) => {
   if (flat(printed) === flat(computed)) return true;
+  const labelled = labelledPoly(printed);
+  if (labelled) return labelled.poly === polyIn(computed.split(' = ').pop()!, 'x');
   const kp = composed(printed);
   const kc = composed(computed);
   if (kp && kc) return kp === kc;
@@ -337,7 +350,7 @@ const verifiedDisagreements = (list: BookItem[]) =>
     .filter(i => {
       if (i.status !== 'verified') return false;
       const printed = i.printedAnswer ?? '';
-      const label = derivative(printed)?.label ?? extrema(printed)?.label ?? null;
+      const label = derivative(printed)?.label ?? extrema(printed)?.label ?? labelledPoly(printed)?.label ?? null;
       // a printed item number must be this item's own
       return !sameValue(printed, i.computedAnswer) || (label !== null && label !== i.source.number);
     })
@@ -430,7 +443,8 @@ describe('book items — the committed data', () => {
         // The only other Arabic a key may hold: the max/min family's labels, each a whole line,
         // never sharing a line with maths (bidi scrambles a mixed line on web).
         for (const line of i.computedAnswer.split('\n')) {
-          assert.ok(EXTREMA_PHRASES.has(line) || SEQUENCE_CLASSES.has(line) || !ARABIC.test(line), `${i.id}: «${line}»`);
+          assert.ok(EXTREMA_PHRASES.has(line) || SEQUENCE_CLASSES.has(line) || POLY_LABELS.has(line) || !ARABIC.test(line),
+            `${i.id}: «${line}»`);
         }
       }
     }
@@ -485,6 +499,8 @@ describe('book items — the committed data', () => {
     // lesson 6.1's whose answer the guide prints bare (14, 16) or inside a sentence (25, 26)
     assert.deepEqual(Object.keys(report.notes), [
       eight.id,
+      // lesson 5.1's: 21's time is in Arabic prose, 23's polynomial only in working
+      'bi-math-s2-student-book-u5l1-21', 'bi-math-s2-student-book-u5l1-23',
       // lesson 5.3's answers the guide splits, or prints only as working
       ...[11, 12, 13, 20, 23, 26, 3, 9].map(n => `bi-math-s2-student-book-u5l3-${n}`),
       'bi-math-s2-student-book-u6l1-14', 'bi-math-s2-student-book-u6l1-16',
@@ -790,6 +806,67 @@ describe('book items — the reader', () => {
     assert.deepEqual(edit(31, 'a = 4 | b = 3'), [t(31).id]);
     assert.deepEqual(verifiedDisagreements(lesson), []);
     assert.equal(bookCitation(t(17), 'ar'), 'كتاب الطالب ص ٤٨، س ١٧');
+  });
+
+  it('re-derives lesson 5.1’s polynomials from their own stems, and catches each corruption', () => {
+    const lesson = bookItemsForLesson('kbl-math-s2-nccd-u5_l1').filter(i => i.source.sourceId === 'math-s2-student-book');
+    assert.deepEqual(lesson.map(i => i.source.number).sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8, 13, 15, 17, 19, 20, 21, 23, 29]);
+    assert.deepEqual(lesson.filter(i => i.status === 'verified').map(i => i.source.number).sort((a, b) => a - b),
+      [13, 15, 17, 19, 20, 29]);
+    // Each stem as a JavaScript function, written apart from the extractor's SymPy.
+    const js = (e: string) =>
+      e.replace(/√(\d+)/g, 'Math.sqrt($1)').replace(/(\d|\))\s*(?=[a-zA-Z(])/g, '$1*')
+        .replace(/(?<![A-Za-z.])([a-z])\s*\(/g, '$1*(').replace(/\^/g, '**');
+    const fn = (v: string, body: string) => Function(v, `return (${js(body)});`) as (x: number) => number;
+    const near = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) < 1e-6, `${what}: ${a} ≠ ${b}`);
+    const t = (n: number) => lesson.find(i => i.source.number === n)!;
+    for (const n of [1, 3, 4, 5, 8]) {
+      const i = t(n);
+      const [, v, body] = /^[A-Za-z]\(([a-z])\) = (.+)$/.exec(i.stem)!;
+      const lines = i.computedAnswer.split('\n');
+      assert.deepEqual([lines[0], lines[2], lines[4], lines[6]], ['الصورة القياسية:', 'المعامل الرئيس:', 'الدرجة:', 'الحد الثابت:'], i.id);
+      const original = fn(v!, body!);
+      const standard = fn(v!, lines[1]!.split(' = ')[1]!);
+      for (const x of [-1.5, 0.5, 2]) near(standard(x), original(x), `${i.id} at ${x}`);
+      near(original(0), Number(lines[7]), `${i.id} constant term`);
+      // leading coefficient and degree: a degree-d polynomial's d-th finite difference is d!
+      // times its leading coefficient, and its (d+1)-th is zero
+      const d = Number(lines[5]);
+      const diff = (k: number) => {
+        let sum = 0;
+        for (let j = 0, c = 1; j <= k; c = (c * (k - j)) / (j + 1), j++) sum += (-1) ** (k - j) * c * original(j);
+        return sum;
+      };
+      let fact = 1;
+      for (let j = 2; j <= d; j++) fact *= j;
+      near(diff(d) / fact, Number(lines[3]), `${i.id} leading coefficient`);
+      near(diff(d + 1), 0, `${i.id} degree`);
+    }
+    for (const n of [2, 6, 7]) assert.equal(t(n).computedAnswer, 'ليس كثير حدود', String(n));
+    const defs: Record<string, (x: number) => number> = {
+      f: x => 2 * x + 1, g: x => 5 * x ** 2 - 2 * x ** 3 + 4, h: x => x ** 4 - 5 * x ** 2 + 3 * x - 6,
+    };
+    const asked: Record<number, (x: number) => number> = {
+      13: x => defs.h!(x) + defs.g!(x), 15: x => defs.f!(x) * defs.h!(x), 17: x => defs.f!(x) ** 2 - defs.g!(x),
+    };
+    for (const n of [13, 15, 17]) {
+      const key = fn('x', t(n).computedAnswer.split(' = ')[1]!);
+      for (const x of [-2, 0.5, 3]) near(key(x), asked[n]!(x), `${n} at ${x}`);
+    }
+    const s = (x: number) => x ** 3 - 3 * x ** 2 + 2 * x - 6;
+    assert.equal(t(19).computedAnswer, `s(0) = ${s(0)} m`);
+    assert.equal(t(20).computedAnswer, `s(4) = ${s(4)} m`);
+    near(s(3), 0, '21');
+    const volume = fn('x', t(23).computedAnswer.split(' = ')[1]!);
+    for (const x of [1, 2.5]) near(volume(x), (2 * x + 1) ** 3 - x ** 2 * (2 * x + 1), `23 at ${x}`);
+    for (const z of [-2, 1, 2]) near(z ** 3 - z ** 2 - 4 * z + 4, 0, `29 at ${z}`);
+    const edit = (n: number, printedAnswer: string) => verifiedDisagreements([{ ...t(n), printedAnswer }]);
+    assert.deepEqual(edit(13, '13) h(x) +g(x) = x4 -2x3'), [t(13).id]);                 // the tail lost
+    assert.deepEqual(edit(15, '14) f(x) ∙ h(x) = 2x5 + x4 - 10x3 + x2 - 9x -6'), [t(15).id]); // another item's label
+    assert.deepEqual(edit(17, '17) (f(x))2 - g(x) = 2x3 -x2 + 4x+3'), [t(17).id]);
+    assert.deepEqual(edit(19, '-6 s'), [t(19).id]);
+    assert.deepEqual(edit(29, 'x = -2 | x = 1 | x = 3'), [t(29).id]);
+    assert.deepEqual(verifiedDisagreements(lesson), []);
   });
 
   it('re-derives lesson 5.3’s compositions from their own stems, and catches each corruption', () => {

@@ -10,11 +10,12 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
-## Book items: the semester-2 student book's unit 6 (derivatives, max/min, the test's multiple choice, graphs, word problems, lesson 6.1's slopes, the lessons' word problems) and unit 5's sequences and compositions — 2026-11-21
+## Book items: the semester-2 student book's unit 6 (derivatives, max/min, the test's multiple choice, graphs, word problems, lesson 6.1's slopes, the lessons' word problems) and unit 5's sequences, compositions and polynomials — 2026-11-21
 
 `scripts/extract_book_items.py` now reads the NCCD Grade 10 maths **student book**, semester 2
 (`math-s2-student-book`), not only the exercise books and the s1 guide. **Unit 5, lesson 5.5 (sequences):
-24 items, all `verified`; lesson 5.3 (composition): 9 `verified`, 8 `computed`** (below). Unit 6: **41 `verified`
+24 items, all `verified`; lesson 5.3 (composition): 9 `verified`, 8 `computed`; lesson 5.1 (polynomial
+functions): 6 `verified`, 10 `computed`** (below). Unit 6: **41 `verified`
 (13 derivatives, 3 of the unit test's 4 open max/min questions, 5 of its 9 word problems, 7 of lesson 6.1's
 11 slope exercises, 13 of the lessons' own 18 word problems); 33 `computed` (lesson 6.3's 9 max/min exercises,
 the test's other max/min question, its 6 multiple choice, 4 graph questions that carry a drawing, its other 4
@@ -306,6 +307,37 @@ exclusions and where it lands on an outer one's) or the composition that makes h
   The lesson's closest pair is 0.846. The TS suite evaluates every stem's functions in JavaScript (values, rules at
   three points, 10's domain stage by stage, 14, 22, 27) and is fed seven corruptions.
 
+**Unit 5, lesson 5.1: polynomial functions (p.16–17), 6 verified, 10 computed.** Answers in the guide's appendix
+(p.73–74) and on its copy of p.16 (p.27), served to `kbl-math-s2-nccd-u5_l1` as `exercise`.
+
+| Item | Key | Guide prints | State |
+| --- | --- | --- | --- |
+| 1–8 | the standard form, leading coefficient, degree and constant term under fixed labels, or «ليس كثير حدود» (2, 6, 7) | scrambled prose (p.73) | computed |
+| 13, 15, 17 | `h(x) + g(x) = x^4 - 2x^3 + 3x - 2`, `f(x) · h(x) = …`, `(f(x))^2 - g(x) = …` | `13) h(x) +g(x) = x4 -2x3` over `+3x-2` … | verified |
+| 19, 20 | `s(0) = -6 m`, `s(4) = 18 m` | `-6 m`, `18 m` (p.27) | verified |
+| 21 | `t = 3 s` | inside an Arabic sentence | computed |
+| 23 | `V(x) = 6x^3 + 11x^2 + 6x + 1` | only inside working | computed |
+| 29 | `x = -2, x = 1, x = 2` | `x = 1, x = 2, x = -2` | verified |
+
+- **1–8 carry five fixed labels** (`POLY_LABELS`, agreed): «الصورة القياسية:», «المعامل الرئيس:», «الدرجة:», «الحد
+  الثابت:», each a whole line with its maths on the next, and «ليس كثير حدود». The test is on the function AS
+  WRITTEN, as the book and guide have it: `(5x^2 + 2x)/x` is not a polynomial though it simplifies to one. The book's
+  `√7 t` is read as sqrt(7)·t (`roots_to_sqrt`; the safe parser would multiply a lone `√` in) and keyed `√7 t`.
+- **13–18's answers are labelled lines** (`labelled_rules`): read with the stem rule, a next line that starts with a
+  sign joined on as the tail, and paired by LABEL and value, so an entry answers only the item its number names.
+- **Near-duplicates:** 13–18 share their functions; with each item's own two definitions they fall into three
+  pairs-of-functions groups, and one item per group is kept (13, 15, 17; 14, 16, 18 scored 1.00, 0.889, 0.941).
+  19 and 20 are worded apart on purpose («أين يكون الجسم لحظة بدء حركته؟», «أحدد موقعه بعد 4 ثوان…»): one wording
+  scored 0.862. The lesson's closest pair is now 0.80.
+- 23 (a cube of edge a with a square hole of side b through it) has its own small solver (`cube_hole`), so its stem
+  gives the two lengths and not the method. Left out: 9–12 (graphing; the guide's appendix also gives 9 and 10 the
+  domain «all real numbers» though the questions fix an interval), 22 (yes or no, with a reason), 24 (the lesson's
+  opening problem), 25–27 (read off a graph), 28, 30 (open, reasoning).
+- **Printing:** the 2021 copy matches items 1–18 on its p.15; its 19–20 are other word problems and its lesson 2 is
+  polynomial division, so 19–29 follow the app's newer text, which the guide reproduces. The TS suite evaluates every
+  stem in JavaScript (each standard form at three points, its constant, its leading coefficient and degree by finite
+  differences, 13/15/17, 19–21, 23, 29) and is fed five corruptions.
+
 **How they are verified.** The s2 teacher guide reproduces each student page with its answers printed on
 it (guide p.102 for student p.68, p.103 for p.69, p.112 for p.77). `printed_derivatives` reads every
 `name '(x) = value` there (with its `)15` item number when printed), and `pair_derivatives` verifies an item
@@ -330,12 +362,12 @@ and a printed number that is another item's.
   practice numbers, which run to 30.
 - An `Entry` takes `page` for a source with no exercise index, `answers` (the guide page) and `unit_test`.
 
-**Verified.** The Python tests failed first, then passed (144; 150 with lesson 6.1; 159 with the lessons' word problems; 165 with lesson 5.5; 170 with lesson 5.3). Every stem was compared by eye with the
+**Verified.** The Python tests failed first, then passed (144; 150 with lesson 6.1; 159 with the lessons' word problems; 165 with lesson 5.5; 170 with lesson 5.3; 175 with lesson 5.1). Every stem was compared by eye with the
 printed pages of a copy of the book: pp.68, 69, 74 and 76 match. **That copy is an older printing (2021): its
 p.77 numbers the derivatives 15–20 (with `2π³` where the app's text, reprinted 2021–2025, has `2π/3` at 14)
 and the multiple choice 31–32, and its p.76 item 4 says `d(t)` where the app's text says `s(t)`.** The
 guide's labels `)14`…`)19` agree with the app's newer numbering, which is what is cited. Every answer key was
-also re-derived by hand. Curriculum `test` (948 with lesson 6.1, 949 with the word problems; 990 with lesson 5.5, after main grew; 991 with lesson 5.3) and `verify`, monorepo typecheck, api-server build + test
+also re-derived by hand. Curriculum `test` (948 with lesson 6.1, 949 with the word problems; 990 with lesson 5.5, after main grew; 991 with lesson 5.3; 992 with lesson 5.1) and `verify`, monorepo typecheck, api-server build + test
 (3092 after the latest merge of main, unchanged by lesson 6.1 and the word problems; three fixtures updated: lesson 6.2 now has open unit-test questions and two choice items) and the
 mobile suite (9540 after the latest merge of main, 0 failing; the app does not import book items) pass. A
 `password hasher` failure (its event-loop timing assertion) appeared once while the mobile suite ran in
@@ -353,7 +385,7 @@ question without its drawing).
 
 **Not done.** The unit test's graph questions 26–28 (no formula, above) and word problem 8, lesson 6.1's
 figure and table-only exercises (above), the lessons' word problems 12, 18 and 23 (above), unit 5's lessons
-5.1, 5.2, 5.4 and its test, lesson 5.3's 21 (rounded on purpose), and units 7, 8. Users
+5.2, 5.4 and its test, lesson 5.3's 21 (rounded on purpose), and units 7, 8. Users
 see none of this in production yet: book items reach a paper only on the mock path or with
 `BOOK_ITEMS_LIVE=true`, which is off.
 

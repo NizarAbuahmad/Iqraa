@@ -2,6 +2,342 @@
   "sourceId": "math-s2-student-book",
   "items": [
     {
+      "id": "bi-math-s2-student-book-u5l1-1",
+      "lessonId": "kbl-math-s2-nccd-u5_l1",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 16,
+        "bookPage": 16,
+        "unit": 5,
+        "number": 1
+      },
+      "kind": "exercise",
+      "instruction": "أحدد إذا كان الاقتران الآتي كثير حدود أم لا، وإن كان كذلك فأكتبه بالصورة القياسية وأحدد معامله الرئيس ودرجته وحده الثابت",
+      "stem": "f(x) = 4 - x",
+      "printedAnswer": null,
+      "computedAnswer": "الصورة القياسية:\nf(x) = -x + 4\nالمعامل الرئيس:\n-1\nالدرجة:\n1\nالحد الثابت:\n4",
+      "check": null,
+      "tier": "easy",
+      "tierSource": "position",
+      "status": "computed",
+      "verificationSource": "sympy"
+    },
+    {
+      "id": "bi-math-s2-student-book-u5l1-2",
+      "lessonId": "kbl-math-s2-nccd-u5_l1",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 16,
+        "bookPage": 16,
+        "unit": 5,
+        "number": 2
+      },
+      "kind": "exercise",
+      "instruction": "أحدد إذا كان الاقتران الآتي كثير حدود أم لا، وإن كان كذلك فأكتبه بالصورة القياسية وأحدد معامله الرئيس ودرجته وحده الثابت",
+      "stem": "g(x) = (5x^2 + 2x)/x",
+      "printedAnswer": null,
+      "computedAnswer": "ليس كثير حدود",
+      "check": null,
+      "tier": "easy",
+      "tierSource": "position",
+      "status": "computed",
+      "verificationSource": "sympy"
+    },
+    {
+      "id": "bi-math-s2-student-book-u5l1-3",
+      "lessonId": "kbl-math-s2-nccd-u5_l1",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 16,
+        "bookPage": 16,
+        "unit": 5,
+        "number": 3
+      },
+      "kind": "exercise",
+      "instruction": "أحدد إذا كان الاقتران الآتي كثير حدود أم لا، وإن كان كذلك فأكتبه بالصورة القياسية وأحدد معامله الرئيس ودرجته وحده الثابت",
+      "stem": "h(x) = 3x(4x - 7) + 2x - 12",
+      "printedAnswer": null,
+      "computedAnswer": "الصورة القياسية:\nh(x) = 12x^2 - 19x - 12\nالمعامل الرئيس:\n12\nالدرجة:\n2\nالحد الثابت:\n-12",
+      "check": null,
+      "tier": "easy",
+      "tierSource": "position",
+      "status": "computed",
+      "verificationSource": "sympy"
+    },
+    {
+      "id": "bi-math-s2-student-book-u5l1-4",
+      "lessonId": "kbl-math-s2-nccd-u5_l1",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 16,
+        "bookPage": 16,
+        "unit": 5,
+        "number": 4
+      },
+      "kind": "exercise",
+      "instruction": "أحدد إذا كان الاقتران الآتي كثير حدود أم لا، وإن كان كذلك فأكتبه بالصورة القياسية وأحدد معامله الرئيس ودرجته وحده الثابت",
+      "stem": "L(x) = 3x^2 + 5.3x^3 - 2x",
+      "printedAnswer": null,
+      "computedAnswer": "الصورة القياسية:\nL(x) = 5.3x^3 + 3x^2 - 2x\nالمعامل الرئيس:\n5.3\nالدرجة:\n3\nالحد الثابت:\n0",
+      "check": null,
+      "tier": "easy",
+      "tierSource": "position",
+      "status": "computed",
+      "verificationSource": "sympy"
+    },
+    {
+      "id": "bi-math-s2-student-book-u5l1-5",
+      "lessonId": "kbl-math-s2-nccd-u5_l1",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 16,
+        "bookPage": 16,
+        "unit": 5,
+        "number": 5
+      },
+      "kind": "exercise",
+      "instruction": "أحدد إذا كان الاقتران الآتي كثير حدود أم لا، وإن كان كذلك فأكتبه بالصورة القياسية وأحدد معامله الرئيس ودرجته وحده الثابت",
+      "stem": "j(t) = √7 t - 16t^2",
+      "printedAnswer": null,
+      "computedAnswer": "الصورة القياسية:\nj(t) = -16t^2 + √7 t\nالمعامل الرئيس:\n-16\nالدرجة:\n2\nالحد الثابت:\n0",
+      "check": null,
+      "tier": "easy",
+      "tierSource": "position",
+      "status": "computed",
+      "verificationSource": "sympy"
+    },
+    {
+      "id": "bi-math-s2-student-book-u5l1-6",
+      "lessonId": "kbl-math-s2-nccd-u5_l1",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 16,
+        "bookPage": 16,
+        "unit": 5,
+        "number": 6
+      },
+      "kind": "exercise",
+      "instruction": "أحدد إذا كان الاقتران الآتي كثير حدود أم لا، وإن كان كذلك فأكتبه بالصورة القياسية وأحدد معامله الرئيس ودرجته وحده الثابت",
+      "stem": "k(x) = 5x^(3/2) + 2x - 1",
+      "printedAnswer": null,
+      "computedAnswer": "ليس كثير حدود",
+      "check": null,
+      "tier": "easy",
+      "tierSource": "position",
+      "status": "computed",
+      "verificationSource": "sympy"
+    },
+    {
+      "id": "bi-math-s2-student-book-u5l1-7",
+      "lessonId": "kbl-math-s2-nccd-u5_l1",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 16,
+        "bookPage": 16,
+        "unit": 5,
+        "number": 7
+      },
+      "kind": "exercise",
+      "instruction": "أحدد إذا كان الاقتران الآتي كثير حدود أم لا، وإن كان كذلك فأكتبه بالصورة القياسية وأحدد معامله الرئيس ودرجته وحده الثابت",
+      "stem": "f(x) = 13(2)^x + 6",
+      "printedAnswer": null,
+      "computedAnswer": "ليس كثير حدود",
+      "check": null,
+      "tier": "easy",
+      "tierSource": "position",
+      "status": "computed",
+      "verificationSource": "sympy"
+    },
+    {
+      "id": "bi-math-s2-student-book-u5l1-8",
+      "lessonId": "kbl-math-s2-nccd-u5_l1",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 16,
+        "bookPage": 16,
+        "unit": 5,
+        "number": 8
+      },
+      "kind": "exercise",
+      "instruction": "أحدد إذا كان الاقتران الآتي كثير حدود أم لا، وإن كان كذلك فأكتبه بالصورة القياسية وأحدد معامله الرئيس ودرجته وحده الثابت",
+      "stem": "f(y) = y^3(4 - y^2)^2",
+      "printedAnswer": null,
+      "computedAnswer": "الصورة القياسية:\nf(y) = y^7 - 8y^5 + 16y^3\nالمعامل الرئيس:\n1\nالدرجة:\n7\nالحد الثابت:\n0",
+      "check": null,
+      "tier": "easy",
+      "tierSource": "position",
+      "status": "computed",
+      "verificationSource": "sympy"
+    },
+    {
+      "id": "bi-math-s2-student-book-u5l1-13",
+      "lessonId": "kbl-math-s2-nccd-u5_l1",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 16,
+        "bookPage": 16,
+        "unit": 5,
+        "number": 13
+      },
+      "kind": "exercise",
+      "instruction": "أجد ناتج ما يأتي بالصورة القياسية",
+      "stem": "h(x) = x^4 - 5x^2 + 3x - 6\ng(x) = 5x^2 - 2x^3 + 4\nh(x) + g(x)",
+      "printedAnswer": "13) h(x) +g(x) = x4 -2x3 +3x-2",
+      "computedAnswer": "h(x) + g(x) = x^4 - 2x^3 + 3x - 2",
+      "check": null,
+      "tier": "medium",
+      "tierSource": "position",
+      "status": "verified",
+      "verificationSource": "sympy+book"
+    },
+    {
+      "id": "bi-math-s2-student-book-u5l1-15",
+      "lessonId": "kbl-math-s2-nccd-u5_l1",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 16,
+        "bookPage": 16,
+        "unit": 5,
+        "number": 15
+      },
+      "kind": "exercise",
+      "instruction": "أجد ناتج ما يأتي بالصورة القياسية",
+      "stem": "f(x) = 2x + 1\nh(x) = x^4 - 5x^2 + 3x - 6\nf(x) · h(x)",
+      "printedAnswer": "15) f(x) ∙ h(x) = 2x5 + x4 - 10x3 + x2 - 9x -6",
+      "computedAnswer": "f(x) · h(x) = 2x^5 + x^4 - 10x^3 + x^2 - 9x - 6",
+      "check": null,
+      "tier": "medium",
+      "tierSource": "position",
+      "status": "verified",
+      "verificationSource": "sympy+book"
+    },
+    {
+      "id": "bi-math-s2-student-book-u5l1-17",
+      "lessonId": "kbl-math-s2-nccd-u5_l1",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 16,
+        "bookPage": 16,
+        "unit": 5,
+        "number": 17
+      },
+      "kind": "exercise",
+      "instruction": "أجد ناتج ما يأتي بالصورة القياسية",
+      "stem": "f(x) = 2x + 1\ng(x) = 5x^2 - 2x^3 + 4\n(f(x))^2 - g(x)",
+      "printedAnswer": "17) (f(x))2 - g(x) = 2x3 -x2 + 4x-3",
+      "computedAnswer": "(f(x))^2 - g(x) = 2x^3 - x^2 + 4x - 3",
+      "check": null,
+      "tier": "medium",
+      "tierSource": "position",
+      "status": "verified",
+      "verificationSource": "sympy+book"
+    },
+    {
+      "id": "bi-math-s2-student-book-u5l1-19",
+      "lessonId": "kbl-math-s2-nccd-u5_l1",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 16,
+        "bookPage": 16,
+        "unit": 5,
+        "number": 19
+      },
+      "kind": "exercise",
+      "instruction": "يمثل الاقتران الآتي موقع جسم يتحرك في مسار مستقيم (s بالأمتار، t بالثواني). أين يكون الجسم لحظة بدء حركته؟",
+      "stem": "s(t) = t^3 - 3t^2 + 2t - 6\nt = 0",
+      "printedAnswer": "-6 m",
+      "computedAnswer": "s(0) = -6 m",
+      "check": null,
+      "tier": "medium",
+      "tierSource": "position",
+      "status": "verified",
+      "verificationSource": "sympy+book"
+    },
+    {
+      "id": "bi-math-s2-student-book-u5l1-20",
+      "lessonId": "kbl-math-s2-nccd-u5_l1",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 16,
+        "bookPage": 16,
+        "unit": 5,
+        "number": 20
+      },
+      "kind": "exercise",
+      "instruction": "يمثل الاقتران الآتي موقع جسم يتحرك في مسار مستقيم (s بالأمتار، t بالثواني). أحدد موقعه بعد 4 ثوان من بدء الحركة",
+      "stem": "s(t) = t^3 - 3t^2 + 2t - 6\nt = 4",
+      "printedAnswer": "18 m",
+      "computedAnswer": "s(4) = 18 m",
+      "check": null,
+      "tier": "medium",
+      "tierSource": "position",
+      "status": "verified",
+      "verificationSource": "sympy+book"
+    },
+    {
+      "id": "bi-math-s2-student-book-u5l1-21",
+      "lessonId": "kbl-math-s2-nccd-u5_l1",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 16,
+        "bookPage": 16,
+        "unit": 5,
+        "number": 21
+      },
+      "kind": "exercise",
+      "instruction": "يمثل الاقتران الآتي موقع جسم يتحرك في مسار مستقيم، حيث s الموقع بالأمتار بعد t ثانية. متى يكون الجسم عند نقطة الأصل؟",
+      "stem": "s(t) = t^3 - 3t^2 + 2t - 6",
+      "printedAnswer": null,
+      "computedAnswer": "t = 3 s",
+      "check": null,
+      "tier": "hard",
+      "tierSource": "position",
+      "status": "computed",
+      "verificationSource": "sympy"
+    },
+    {
+      "id": "bi-math-s2-student-book-u5l1-23",
+      "lessonId": "kbl-math-s2-nccd-u5_l1",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 17,
+        "bookPage": 17,
+        "unit": 5,
+        "number": 23
+      },
+      "kind": "exercise",
+      "instruction": "مكعب من الخشب طول ضلعه a سنتيمتر، حُفر فيه تجويف مقطعه مربع طول ضلعه b سنتيمتر، يمتد من أحد الأوجه إلى الوجه المقابل. أكتب بالصورة القياسية الاقتران V(x) الذي يمثل حجم الجزء المتبقي من المكعب، حيث:",
+      "stem": "a = 2x + 1\nb = x",
+      "printedAnswer": null,
+      "computedAnswer": "V(x) = 6x^3 + 11x^2 + 6x + 1",
+      "check": null,
+      "tier": "hard",
+      "tierSource": "position",
+      "status": "computed",
+      "verificationSource": "sympy"
+    },
+    {
+      "id": "bi-math-s2-student-book-u5l1-29",
+      "lessonId": "kbl-math-s2-nccd-u5_l1",
+      "source": {
+        "sourceId": "math-s2-student-book",
+        "page": 17,
+        "bookPage": 17,
+        "unit": 5,
+        "number": 29
+      },
+      "kind": "exercise",
+      "instruction": "أجد أصفار الاقتران الآتي",
+      "stem": "f(x) = x^3 - x^2 - 4x + 4",
+      "printedAnswer": "x = -2 | x = 1 | x = 2",
+      "computedAnswer": "x = -2, x = 1, x = 2",
+      "check": null,
+      "tier": "hard",
+      "tierSource": "position",
+      "status": "verified",
+      "verificationSource": "sympy+book"
+    },
+    {
       "id": "bi-math-s2-student-book-u5l3-1",
       "lessonId": "kbl-math-s2-nccd-u5_l3",
       "source": {
