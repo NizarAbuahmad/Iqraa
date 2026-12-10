@@ -853,6 +853,7 @@ describe("API mount order", { skip: built ? false : "run `pnpm build` first" }, 
     const id = "00000000-0000-0000-0000-000000000000";
     for (const [method, p] of [
       ["PUT", "/student/math-practice"],
+      ["GET", "/student/math-practice"],
       ["GET", `/classes/${id}/math-practice`],
     ] as const) {
       const res = await fetch(`${base}${p}`, { method });

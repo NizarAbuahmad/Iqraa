@@ -49,6 +49,15 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     toolId: 'teaching-methods',
   },
   {
+    // No `route`: the dialog opens on «المدرسة», where the card is.
+    id: 'student-path',
+    // The day it merges — a later day stays hidden until it comes; re-date it if the merge is another day.
+    date: '2026-12-10',
+    roles: ['student'],
+    titleKey: 'whatsNewStudentPathTitle',
+    bodyKey: 'whatsNewStudentPathBody',
+  },
+  {
     // No `route`: the dialog opens on Create, where the checklist is. The body says "if you have no result yet",
     // because a teacher with marked results never sees the checklist.
     id: 'first-run-checklist',

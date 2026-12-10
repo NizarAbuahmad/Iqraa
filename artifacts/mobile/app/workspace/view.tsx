@@ -62,7 +62,7 @@ import { RADIUS, SPACE, TYPE } from '@/constants/theme';
 import { allPremade, loadPremade } from '@workspace/curriculum/premade';
 import { PREMADE_LANG, premadeDocument } from '@/services/premadeDoc';
 import { BackButton } from '@/components/ui/BackButton';
-import { DrawnFigure } from '@/components/ui/QuestionVisual';
+import { DrawnFigure, KeyFigure } from '@/components/ui/QuestionVisual';
 import { BoardViewer } from '@/components/classroom/BoardViewer';
 import { buildBoardHTML } from '@/services/boardExportHtml';
 
@@ -865,6 +865,8 @@ function WorksheetView({ ws, lessonId, colors, isRTL, t, accent }: {
               <Text style={{ color: accent, fontFamily: 'ReadexPro_600SemiBold', fontSize: 13, width: 22 }}>{item.num}.</Text>
               <View style={{ flex: 1 }}>
                 <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: isRTL ? 'right' : 'left' }}>{item.answer}</Text>
+                {/* Key rows map to questions by flat position; only a hundred chart's blanks and a fact triangle's corner are redrawn. */}
+                <KeyFigure figure={ws.sections.flatMap(sec => sec.questions)[item.num - 1]?.visual} lang={isRTL ? 'ar' : 'en'} />
                 {item.solution?.map((line, li) => (
                   <Text key={li} style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 13, lineHeight: 21, textAlign: isRTL ? 'right' : 'left' }}>{`${li + 1}) ${line}`}</Text>
                 ))}
