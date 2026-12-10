@@ -10,6 +10,14 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Skills Corner: three small leftovers — 2026-12-10
+
+**What:** (1) `skillsMinutes` in Arabic now agrees with the number (one → «دقيقة واحدة», two → «دقيقتان»); every routine today is 8–12 minutes, so this changes nothing on screen yet and only guards a future shorter routine. (2) The «copied» reset timer on the routine screen is held in a ref and cleared on unmount. (3) Six Arabic answers that ended a sentence on a Latin equation (`find-ai-mistake` ×3, `does-it-make-sense` ×2, `odd-one-out` ×1) lost their final full stop, so there is no full stop beside a formula to land on the wrong side. This changes the approved text by six dots and nothing else; the English answers keep theirs.
+
+**Verified:** a test for the minutes wording (`skillsLinks.test.ts`); `pnpm run typecheck` clean; `lib/curriculum` `pnpm test` 977/977; `artifacts/mobile` `pnpm test` 10916 pass, 0 fail.
+
+**Not verified:** the full-stop fix removes the case rather than fixing the bidi placement, which was never reproduced in a browser. Any other Arabic line that ends on a formula or number followed by punctuation would still be exposed. The timer fix is not exercised by a test (it is a screen effect).
+
 ## Prior-knowledge review: a named heading for quick oral questions, not "a last line" — 2026-12-10
 
 **What.** A live lesson plan read on production on 2026-12-10 («Prior-knowledge review: two live lesson plans read on
@@ -2435,7 +2443,7 @@ how well each is covered. Staff-only, so no «ما الجديد» entry.
 **Not verified / limits:**
 - Tests check the content's shape, not whether the maths and chemistry are right. Every answer was worked by hand, and the owner reviews the Arabic and the subject content before merge.
 - The browser look was one scripted pass in headless Chromium on a Linux container, not on a device. The present mode of `find-ai-mistake` was looked at in desktop-light-ar, phone-dark-en and phone-light-ar (the shelf was covered in all combinations). Not looked at: the other routines' present mode, the routine screen in desktop-en and phone-dark-ar, the Previous button, and the prep-panel collapse. Not run on Android or iOS, or in Safari.
-- In Arabic answer prose, punctuation next to a Western digit lands on the wrong side on the board («الخطوة 3:» showed as «الخطوة :3»). The answers now name steps with ordinal words («الخطوة الثالثة»), so that case is gone; a full stop right after a number or equation (e.g. «= 12.») can still sit on the wrong side. The maths reads in order. Not re-checked in a browser after the wording change.
+- In Arabic answer prose, punctuation next to a Western digit lands on the wrong side on the board («الخطوة 3:» showed as «الخطوة :3»). The answers now name steps with ordinal words («الخطوة الثالثة»), so that case is gone; a full stop right after a number or equation (e.g. «= 12.») could still sit on the wrong side (since sidestepped, see «Skills Corner: three small leftovers»). The maths reads in order. Not re-checked in a browser after the wording change.
 - Playwright's screenshots were taken at 1x; the mixed Arabic-and-maths lines (a Latin run inside an Arabic sentence) read correctly in the DOM and in the 2x zoom, but bidi punctuation placement (a colon after an Arabic word, a full stop after a formula) was only eyeballed.
 - No AI, no API and no student progress.
 - The route is reachable by any role, but the tile shows only for teachers.

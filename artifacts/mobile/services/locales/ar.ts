@@ -340,7 +340,8 @@ export const ar = {
   skillsGroupPairs: 'أزواج',
   skillsGroupGroups: 'مجموعات',
   skillsGroupClass: 'الصف كاملًا',
-  skillsMinutes: (n: number) => (n <= 10 ? `${n} دقائق` : `${n} دقيقة`),
+  skillsMinutes: (n: number) =>
+    n === 1 ? 'دقيقة واحدة' : n === 2 ? 'دقيقتان' : n <= 10 ? `${n} دقائق` : `${n} دقيقة`,
   skillsEmpty: 'لا توجد أنشطة مطابقة.',
   skillsNotFound: 'لم نجد هذا النشاط. ربما حُذف الرابط أو تغيّر.',
   skillsPrepTitle: 'تحضير المعلم',
