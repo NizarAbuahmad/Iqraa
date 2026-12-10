@@ -108,18 +108,38 @@ describeDb("Math Corner practice over HTTP, against a real database", () => {
     assert.deepEqual(await classView(w.classes.c2, w.users.t2), [], "Sara's t2 row never received her practice");
   });
 
-  it("GET /student/math-practice returns the account's own best score per lesson and nobody else's", async () => {
+  it("GET /student/math-practice returns the account's own best score per lesson, across its self-linked rows, and nobody else's", async () => {
     await db.pool.query(`TRUNCATE math_practice_results`);
-    await save(w.users.studentA, { lessonId: MATHS, correct: 7, total: 10 });
-    await save(w.users.studentA, { lessonId: MATHS, correct: 4, total: 10 });
-    await save(w.users.studentB, { lessonId: MATHS_2, correct: 10, total: 10 });
+    // Sara's other roster row (t2's) gets a second self-link for this test, so one account holds two
+    // rows and the PUT writes both; it is removed again in `finally`. The seed gives sA2 a guardian
+    // link only, so `roster_links_one_self_idx` (one self-link per row) is not in the way.
+    await db.pool.query(`INSERT INTO roster_links (student_id, user_id, relation) VALUES ($1, $2, 'self')`, [w.students.sA2, w.users.studentA]);
+    try {
+      await save(w.users.studentA, { lessonId: MATHS, correct: 4, total: 10 });
+      await save(w.users.studentA, { lessonId: MATHS_2, correct: 9, total: 10 });
+      // Make the two rows disagree: the PUT keeps the best per row and writes every row, so only
+      // a direct write gives one row a better score than the other.
+      await db.pool.query(`UPDATE math_practice_results SET correct = 7 WHERE student_id = $1 AND lesson_id = $2`, [w.students.sA2, MATHS]);
+      await db.pool.query(`UPDATE math_practice_results SET correct = 2 WHERE student_id = $1 AND lesson_id = $2`, [w.students.sA2, MATHS_2]);
+      await save(w.users.studentB, { lessonId: MATHS_2, correct: 10, total: 10 });
 
-    const a = await call(on, "GET", "/student/math-practice", w.users.studentA);
-    assert.equal(a.status, 200, on.logs().slice(-1500));
-    assert.deepEqual(a.json, { results: [{ lessonId: MATHS, correct: 7, total: 10 }] });
+      const a = await call(on, "GET", "/student/math-practice", w.users.studentA);
+      assert.equal(a.status, 200, on.logs().slice(-1500));
+      // Sara's two rows disagree on both lessons; the response keeps the better ratio of each, once,
+      // sorted by lesson id ("kbl-g5-…" before "kbl-math-…").
+      assert.deepEqual(a.json, {
+        results: [
+          { lessonId: MATHS, correct: 7, total: 10 },
+          { lessonId: MATHS_2, correct: 9, total: 10 },
+        ],
+      });
 
-    const b = await call(on, "GET", "/student/math-practice", w.users.studentB);
-    assert.deepEqual(b.json, { results: [{ lessonId: MATHS_2, correct: 10, total: 10 }] });
+      const b = await call(on, "GET", "/student/math-practice", w.users.studentB);
+      assert.deepEqual(b.json, { results: [{ lessonId: MATHS_2, correct: 10, total: 10 }] });
+    } finally {
+      await db.pool.query(`DELETE FROM roster_links WHERE student_id = $1 AND user_id = $2 AND relation = 'self'`, [w.students.sA2, w.users.studentA]);
+      await db.pool.query(`TRUNCATE math_practice_results`);
+    }
   });
 
   it("GET /student/math-practice is empty for an account with no roster row, and closed to other roles and while student accounts are off", async () => {

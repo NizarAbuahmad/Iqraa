@@ -6,6 +6,9 @@
  *   `self`-linked roster row of the account (`math_practice_results`), keeping the
  *   best ratio; each call is an attempt. An account with no roster row gets
  *   `{ saved: false }`: its score stays on the device, which is not an error.
+ * - `GET /student/math-practice` — the student's own best score per lesson, read from
+ *   the account's `self`-linked roster rows (best ratio across them); `{ results: [] }`
+ *   with no roster row. The Student Path draws it as a marker, never as mastery.
  * - `GET /classes/:id/math-practice` — the live members of the teacher's live class
  *   who practised, one row per (student, lesson).
  *
