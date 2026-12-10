@@ -10,6 +10,21 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## The Classes header count uses `countClasses` (2026-12-10)
+
+**What changed.** `components/classes/ClassesList.tsx` built its header with a
+hand-written template (`${n} شعبة` / `${n} classes`), so one class read "1 classes"
+in English and «1 شعبة» in Arabic. It now calls `countClasses(n, lang)` from
+`services/locales/counts.ts`, the helper every other class count already used
+(«شعبة واحدة», «شعبتان», «٣ شُعَب», "1 class"). It was the only hand-written
+instance in `app/` and `components/`.
+
+**Verified.** `classesTab.test.ts` pins that the header calls `countClasses` and
+that neither template is back; mobile typecheck is clean. Found while checking
+signed-in screens in a local browser build.
+
+**Not done.** No «ما الجديد» entry: a one-word copy fix, nothing a teacher would look for.
+
 ## «الطريق إلى أول نتيجة» on Create — a first-run checklist — 2026-12-10
 
 **What changed.** Step 4 of the redesign (spec: `docs/superpowers/specs/2026-12-10-first-run-checklist-design.md`). A teacher with no marked paper yet sees, in the slot where the class-result card sits (phone Create and the desktop workspace), four short steps, one main button that does the first step still open, and a preview of the class map. The slot is one component, `CreateResultSlot`, which calls `useClassResult` once: the result card once a class has a marked paper, the checklist until then. No API, schema or migration change.
