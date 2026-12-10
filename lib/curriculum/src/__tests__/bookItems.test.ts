@@ -261,8 +261,56 @@ const generalTerm = (s: string): string | null => {
   }
   return [...coef].sort(([a], [b]) => a - b).map(([p, c]) => `${c}n^${p}`).join(' ');
 };
+/** A polynomial in `v` (`2x3 - 3` flattened, or `2x^3 - 3`) as coefficients by power; null for anything else. */
+const polyIn = (body: string, v: string): string | null => {
+  const flatExp = new RegExp(`${v}\\s*\\^?\\s*(\\d+)`, 'g');
+  const b = body.replace(flatExp, `${v}^$1`).replace(/\s+/g, '');
+  const pieces = b.match(/[+-]?[^+-]+/g) ?? [];
+  if (pieces.join('') !== b) return null;
+  const coef = new Map<number, string>();
+  const term = new RegExp(`^([+-]?)(\\d*(?:\\.\\d+)?)(${v}(?:\\^(\\d+))?)?$`);
+  for (const piece of pieces) {
+    const t = term.exec(piece);
+    if (!t || (t[2] === '' && !t[3])) return null;
+    const value = rational(`${t[1] === '-' ? '-' : ''}${t[2] === '' ? '1' : t[2]}`);
+    const power = t[3] ? Number(t[4] ?? 1) : 0;
+    if (!value || coef.has(power)) return null;
+    coef.set(power, value);
+  }
+  return [...coef].sort(([a], [c]) => a - c).map(([pw, c]) => `${c}${v}^${pw}`).join(' ');
+};
+const COMPOSED = /^\(\s*([a-zA-Z](?:\s*◦\s*[a-zA-Z])+)\s*\)\s*\(\s*([^()]+?)\s*\)/;
+/**
+ * One of lesson 5.3's answers, as the guide prints it or the extractor keys it: a value
+ * (`(f◦g)(4) = 9`, or a bare `9`), a rule (`(d◦c)(x) = 2x3 - 3`), a domain set (`{x|x ≠ -7, x ≠ -2}`)
+ * or a composition named on its own (`(f◦g)(x)`, or the key's `h(x) = (f◦g)(x)`). Null for anything else.
+ */
+const composed = (s: string): string | null => {
+  const t = s.trim();
+  const set = /^\{\s*x\s*\|(.+)\}$/.exec(t);
+  if (set) {
+    const pts = set[1]!.split(',').map(p => /^\s*x\s*≠\s*(-?[\d./]+)\s*$/.exec(p)?.[1]).map(v => (v ? rational(v) : null));
+    return pts.every(Boolean) ? `domain ${[...pts].sort().join(' ')}` : null;
+  }
+  if (rational(t)) return `value ${rational(t)}`;
+  const named = /^h\(x\) = (.+)$/.exec(t);
+  const m = COMPOSED.exec(named ? named[1]! : t);
+  if (!m) return null;
+  const name = `${m[1]!.replace(/\s+/g, '')}(${m[2]})`;
+  const rest = (named ? named[1]! : t).slice(m[0].length).trim();
+  if (rest === '') return `name ${name}`;
+  const eq = /^=\s*(.+)$/.exec(rest);
+  if (!eq) return null;
+  const value = rational(eq[1]!);
+  if (value) return `value ${value}`;
+  const poly = polyIn(eq[1]!, m[2]!);
+  return poly ? `rule ${name} ${poly}` : null;
+};
 const sameValue = (printed: string, computed: string) => {
   if (flat(printed) === flat(computed)) return true;
+  const kp = composed(printed);
+  const kc = composed(computed);
+  if (kp && kc) return kp === kc;
   const lp = numberList(printed);
   const lc = numberList(computed);
   if (lp && lc) return lp.join(' ') === lc.join(' ');
@@ -437,6 +485,8 @@ describe('book items — the committed data', () => {
     // lesson 6.1's whose answer the guide prints bare (14, 16) or inside a sentence (25, 26)
     assert.deepEqual(Object.keys(report.notes), [
       eight.id,
+      // lesson 5.3's answers the guide splits, or prints only as working
+      ...[11, 12, 13, 20, 23, 26, 3, 9].map(n => `bi-math-s2-student-book-u5l3-${n}`),
       'bi-math-s2-student-book-u6l1-14', 'bi-math-s2-student-book-u6l1-16',
       'bi-math-s2-student-book-u6l1-25', 'bi-math-s2-student-book-u6l1-26',
       // the lessons' own word problems no printed entry answers whole
@@ -740,6 +790,68 @@ describe('book items — the reader', () => {
     assert.deepEqual(edit(31, 'a = 4 | b = 3'), [t(31).id]);
     assert.deepEqual(verifiedDisagreements(lesson), []);
     assert.equal(bookCitation(t(17), 'ar'), 'كتاب الطالب ص ٤٨، س ١٧');
+  });
+
+  it('re-derives lesson 5.3’s compositions from their own stems, and catches each corruption', () => {
+    const lesson = bookItemsForLesson('kbl-math-s2-nccd-u5_l3').filter(i => i.source.sourceId === 'math-s2-student-book');
+    assert.deepEqual(lesson.map(i => i.source.number).sort((a, b) => a - b), [1, 2, 3, 4, 5, 8, 9, 10, 11, 12, 13, 14, 20, 22, 23, 26, 27]);
+    assert.deepEqual(lesson.filter(i => i.status === 'verified').map(i => i.source.number).sort((a, b) => a - b),
+      [1, 2, 4, 5, 8, 10, 14, 22, 27]);
+    // The stems' definitions as JavaScript functions, written apart from the extractor's SymPy.
+    const js = (e: string) => e.replace(/(\d|\))\s*(?=[a-zA-Z(])/g, '$1*').replace(/\^/g, '**');
+    const defs = (stem: string) => {
+      const out: Record<string, (v: number) => number> = {};
+      for (const line of stem.split('\n')) {
+        const d = /^([A-Za-z])\(([A-Za-z])\) = (.+)$/.exec(line);
+        if (d) out[d[1]!] = Function(d[2]!, `return (${js(d[3]!)});`) as (v: number) => number;
+      }
+      return out;
+    };
+    const RING = '◦';
+    const chain = (fs: Record<string, (v: number) => number>, names: string) => (v: number) =>
+      names.split(RING).reverse().reduce((acc, n) => fs[n.trim()]!(acc), v);
+    const near = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) < 1e-9, `${what}: ${a} ≠ ${b}`);
+    const t = (n: number) => lesson.find(i => i.source.number === n)!;
+    for (const n of [1, 2, 3, 4, 5]) {
+      const i = t(n);
+      const [, names, at] = /\(([^)]+)\)\((-?\d+)\)$/.exec(i.stem)!;
+      near(chain(defs(i.stem), names!)(Number(at)), Number(i.computedAnswer.split(' = ')[1]), i.id);
+    }
+    for (const n of [8, 20, 23]) {
+      const i = t(n);
+      const names = /\(([^)]+)\)\([a-z]\)$/.exec(i.stem)![1]!;
+      const rule = i.computedAnswer.split(' = ')[1]!;
+      const v = /\(([a-z])\) = /.exec(i.computedAnswer)![1]!;
+      const f = Function(v, `return (${js(rule)});`) as (x: number) => number;
+      for (const x of [0.5, 2, 3.25]) near(chain(defs(i.stem), names)(x), f(x), `${i.id} at ${x}`);
+    }
+    // 10's domain: f∘g is undefined exactly at its two points (stage by stage: in JavaScript
+    // g(-7) = 5/0 is Infinity, and f(Infinity) = 0 would pass for a value)
+    const tenDefs = defs(t(10).stem);
+    const defined = (x: number) => {
+      const inner = tenDefs.g!(x);
+      return Number.isFinite(inner) && Number.isFinite(tenDefs.f!(inner));
+    };
+    for (const x of [-7, -2]) assert.ok(!defined(x), `10 at ${x}`);
+    for (const x of [-6, 0, 3]) assert.ok(defined(x), `10 at ${x}`);
+    // 14: h is f∘g, and not g∘f
+    const fourteen = defs(t(14).stem);
+    near(chain(fourteen, `f${RING}g`)(2.5), fourteen.h!(2.5), '14');
+    assert.ok(Math.abs(chain(fourteen, `g${RING}f`)(2.5) - fourteen.h!(2.5)) > 1e-6, '14 is not g∘f');
+    // 22: with a = 4, b = -3, f∘f is 16x - 15
+    const f22 = (x: number) => 4 * x - 3;
+    for (const x of [0, 1, 7]) near(f22(f22(x)), 16 * x - 15, `22 at ${x}`);
+    // 27: (f∘g)(5) = -4
+    near(chain(defs(t(27).stem), `f${RING}g`)(5), -4, '27');
+    const edit = (n: number, printedAnswer: string) => verifiedDisagreements([{ ...t(n), printedAnswer }]);
+    assert.deepEqual(edit(1, '10'), [t(1).id]);
+    assert.deepEqual(edit(2, '5'), [t(2).id]);
+    assert.deepEqual(edit(8, `(d${RING}c)(x) = 2x2 - 3`), [t(8).id]);       // an exponent lost
+    assert.deepEqual(edit(8, `(c${RING}d)(x) = 2x3 - 3`), [t(8).id]);       // another composition
+    assert.deepEqual(edit(10, '{x|x ≠ -7, x ≠ 2}'), [t(10).id]);
+    assert.deepEqual(edit(14, `(g${RING}f)(x)`), [t(14).id]);
+    assert.deepEqual(edit(22, 'a = 4 | b = 3'), [t(22).id]);
+    assert.deepEqual(verifiedDisagreements(lesson), []);
   });
 
   it('draws only the graph questions whose curve the question fixes, and never verifies them', () => {

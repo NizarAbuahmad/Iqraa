@@ -208,6 +208,65 @@ TABLE: list[Entry] = [
           page=77, answers=112, unit_test=True,
           params={'stem': 'f(x) = kx - x^3', 'ask': 'param_critical', 'at': '-1', 'param': 'k',
                   'on_page': ['f(x) = kx - x^3', 'x = -1']}),
+    # Lesson 5.3 (composition), student p.30-31; answers on guide p.43 (1-10, 14) and the appendix
+    # (p.76: 11-13, 20; p.77: 22-27). Stems hold the definitions, one per line, then what is asked.
+    # 1-5 opt in to BARE numbers (`bare`): guide p.43 prints their values one to a line, and holds no
+    # graph. Not 6, 7, 15 (near-duplicates of 5, 8, 14: 0.857, 0.857, 0.933), 16, 17, 25 (open), 18, 24
+    # (a reasoned sentence), 19 (the lesson's opening problem), 21 (rounded on purpose).
+    # The printed pages fix what the text layer cannot: g(x) = x/2 (1-4), f(x) = 2^x (12).
+    *[Entry(SB2, 's2', 5, 3, 1, 27, 'composition', 'أجد قيمة الاقتران المركّب الآتي', page=30, answers=43, numbers=(n,),
+            params={'stem': f'{defs}\n{ask}', 'ask': 'value', 'bare': True, 'on_page': on_page})
+      for n, defs, ask, on_page in (
+          (1, 'f(x) = x + 7\ng(x) = x/2', '(f◦g)(4)', ['f(x) = x + 7, g(x) = x', '1 (f◦g)(4)']),
+          (2, 'f(x) = x + 7\ng(x) = x/2', '(g◦f)(4)', ['f(x) = x + 7, g(x) = x', '2 (g◦f)(4)']),
+          (3, 'f(x) = x + 7\ng(x) = x/2', '(g◦g)(-2)', ['f(x) = x + 7, g(x) = x', '3 (g◦g)(-2)']),
+          (4, 'f(x) = x + 7\ng(x) = x/2', '(f◦f)(3)', ['f(x) = x + 7, g(x) = x', '4 (f◦f )(3)']),
+          (5, 'c(x) = x^3\nd(x) = 2x - 3', '(c◦d)(3)', ['c(x) = x3 , d(x) = 2x-3', '5 (c◦d)(3)']))],
+    Entry(SB2, 's2', 5, 3, 1, 27, 'composition', 'أجد قاعدة الاقتران المركّب الآتي', page=30, answers=43, numbers=(8,),
+          params={'stem': 'c(x) = x^3\nd(x) = 2x - 3\n(d◦c)(x)', 'ask': 'rule',
+                  'on_page': ['c(x) = x3 , d(x) = 2x-3', '8 (d◦c)(x)']}),
+    Entry(SB2, 's2', 5, 3, 1, 27, 'composition', 'أجد مجال الاقتران المركّب الآتي', page=30, answers=43, numbers=(9,),
+          params={'stem': 'f(x) = 2x/(x - 3)\ng(x) = 1/(x - 5)\n(f◦g)(x)', 'ask': 'domain',
+                  'on_page': ['9 f(x) = 2x', 'x - 3 , g(x) = 1', 'x - 5 10']}),
+    Entry(SB2, 's2', 5, 3, 1, 27, 'composition', 'أجد مجال الاقتران المركّب الآتي', page=30, answers=43, numbers=(10,),
+          params={'stem': 'f(x) = 1/(2x - 2)\ng(x) = 5/(x + 7)\n(f◦g)(x)', 'ask': 'domain',
+                  'on_page': ['10 f(x) = 1', '2x - 2 , g(x) = 5', 'x + 7']}),
+    Entry(SB2, 's2', 5, 3, 1, 27, 'composition', 'أثبت أن للاقترانين المركّبين الآتيين القاعدة نفسها',
+          page=30, answers=76, numbers=(11,),
+          params={'stem': 'a(x) = x + 4\nb(x) = x - 7\n(a◦b)(x)\n(b◦a)(x)', 'ask': 'show_equal',
+                  'on_page': ['a(x) = x + 4, b(x) = x-7', '(a◦b)(x) = (b◦a)(x)']}),
+    Entry(SB2, 's2', 5, 3, 1, 27, 'composition', 'أجد قاعدة الاقتران المركّب الآتي، ثم أجد قيمته عند x = -3',
+          page=30, answers=76, numbers=(12,),
+          params={'stem': 'f(x) = 2^x\ng(x) = 3x + 4\n(f◦g)(x)', 'ask': 'rule_at', 'at': '-3',
+                  'on_page': ['f(x) = 2x, g(x) = 3x + 4', '(f◦g)(-3)']}),
+    Entry(SB2, 's2', 5, 3, 1, 27, 'composition', 'أجد قاعدة الاقتران المركّب الآتي بصورة كسر واحد، ثم أعيّن مجاله',
+          page=30, answers=76, numbers=(13,),
+          params={'stem': 'f(x) = 1/(x - 4)\ng(x) = 2x - 10\n(g◦f)(x)', 'ask': 'rule_domain',
+                  'on_page': ['f(x) = 1', 'x - 4 , g(x) = 2x-10']}),
+    Entry(SB2, 's2', 5, 3, 1, 27, 'composition', 'أعبّر عن h(x) بصورة اقتران مركّب من f و g', page=30, answers=43,
+          numbers=(14,),
+          params={'stem': 'f(x) = x + 1\ng(x) = x^2 - 7\nh(x) = x^2 - 6', 'ask': 'express',
+                  'on_page': ['f(x) = x +1, g(x) = x2 -7', '14 x2 - 6']}),
+    Entry(SB2, 's2', 5, 3, 1, 27, 'composition',
+          'يعطى عدد خلايا البكتيريا في طعام مبرّد بالاقتران N، حيث T درجة حرارة الطعام، وتعطى درجة حرارته بعد إخراجه من الثلاجة بالاقتران T، حيث t الزمن بالساعات. أكتب الاقتران المركّب الآتي',
+          page=31, answers=76, numbers=(20,),
+          params={'stem': 'N(T) = 23T^2 - 56T + 1\nT(t) = 5t + 1.5\n(N◦T)(t)', 'ask': 'rule',
+                  'on_page': ['N(T) = 23T 2 -56T + 1', 'T(t) = 5t + 1.5', '(N◦T)(t)']}),
+    Entry(SB2, 's2', 5, 3, 1, 27, 'composition', 'أجد قيمة كل من a و b', page=31, answers=77, numbers=(22,),
+          params={'stem': 'f(x) = ax + b\n(f◦f)(x) = 16x - 15\na > 0', 'ask': 'fit', 'of': 'f', 'names': ['f', 'f'],
+                  'equals': '16x - 15', 'unknowns': ['a', 'b'], 'positive': ['a'],
+                  'on_page': ['(f◦f )(x) = 16x -15', 'f(x) = ax +b, a> 0']}),
+    Entry(SB2, 's2', 5, 3, 1, 27, 'composition', 'أجد قاعدة الاقتران المركّب الآتي في أبسط صورة', page=31, answers=77,
+          numbers=(23,),
+          params={'stem': 'f(x) = x^2 + 1\ng(x) = 1/x\nh(x) = x + 3\n(f◦g◦h)(x)', 'ask': 'rule',
+                  'on_page': ['f(x) = x2 +1, g(x) = 1', 'x , h(x) = x + 3', '(f◦g◦h)(x)']}),
+    Entry(SB2, 's2', 5, 3, 1, 27, 'composition', 'أجد قاعدة الاقتران المركّب الآتي، ثم أجد مجاله', page=31, answers=77,
+          numbers=(26,),
+          params={'stem': 'f(x) = 1/(x - 3)\ng(x) = 1/(x + 2)\n(f◦g)(x)', 'ask': 'rule_domain',
+                  'on_page': ['f(x) = 1', 'x - 3 ; g(x) = 1', 'x + 2']}),
+    Entry(SB2, 's2', 5, 3, 1, 27, 'composition', 'أحل المعادلة الآتية', page=31, answers=77, numbers=(27,),
+          params={'stem': 'f(x) = (2x - 2)/(x - 4)\ng(x) = (2x - 1)/3\n(f◦g)(x) = -4', 'ask': 'solve', 'prose': True,
+                  'on_page': ['f(x) = 2x - 2', 'x - 4', 'g(x) = 2x - 1', '(f◦g)(x)= -4']}),
     # Lesson 5.5 (sequences), student p.48-49, answers on guide p.63 (31 on p.64). A pattern is read
     # only where it is not a guess (`sequence_rule`). Not 8 (3, 8, 18, 38: neither a confirmed
     # polynomial nor geometric; the guide's `78.158, 318` is a misprint), 25-30 (the pattern is in a
@@ -1573,6 +1632,252 @@ def pair_sequence(records: list[dict], lines: list[str]) -> None:
         r['printedAnswer'] = entries[free[0]][0]
 
 
+# ── composition of functions (student p.30-31, lesson 5.3) ─────────────────
+# A stem holds the definitions, one per line (`f(x) = x + 7`, `N(T) = …`), and, last, what is
+# asked of them: a value `(f◦g)(4)`, a rule `(d◦c)(x)`, a target `h(x) = …` to express, or an
+# equation. Compositions apply right to left. Rational functions only where a domain is asked.
+RING = chr(0x25E6)                                     # ◦, as the book prints it
+DEF = re.compile(r'([A-Za-z])\(\s*([A-Za-z])\s*\)\s*=(.*)')
+COMP = re.compile(r'\(\s*([a-zA-Z](?:\s*' + RING + r'\s*[a-zA-Z])+)\s*\)\s*\(\s*([^()]+?)\s*\)')
+
+
+def comp_defs(stem: str) -> tuple[dict, list[str]]:
+    defs, rest = {}, []
+    for line in stem.strip().split('\n'):
+        m = DEF.fullmatch(line.strip())
+        if m and not COMP.match(line.strip()):
+            name, var, right = m.groups()
+            expr = parse(right)
+            v = next((s for s in expr.free_symbols if s.name == var), Symbol(var))
+            defs[name] = (v, expr)
+        else:
+            rest.append(line.strip())
+    return defs, rest
+
+
+def compose(defs: dict, names: list[str], arg):
+    """(names[0] ◦ names[1] ◦ …)(arg): the last name applies first."""
+    out = arg
+    for name in reversed(names):
+        if name not in defs:
+            raise Reject('function_not_defined')
+        v, expr = defs[name]
+        out = expr.subs(v, out)
+    return out
+
+
+def comp_name(names: list[str], arg: str) -> str:
+    return f'({RING.join(names)})({arg})'
+
+
+def excluded_points(defs: dict, names: list[str], v) -> list:
+    """Where the composition is undefined: each inner stage's own exclusions, and where an
+    inner stage lands on an outer one's. Rational functions only."""
+    from sympy import denom, together
+    bad, inner = set(), v
+    for name in reversed(names):
+        fv, expr = defs[name]
+        if not expr.is_rational_function(fv):
+            raise Reject('domain_not_rational')
+        for p in solve(denom(together(expr)), fv):
+            if not p.is_real or not p.is_Rational:
+                raise Reject('domain_not_rational')
+            for x0 in solve(Eq(inner, p), v):
+                if not x0.is_real or not x0.is_Rational:
+                    raise Reject('domain_not_rational')
+                bad.add(x0)
+        inner = expr.subs(fv, inner)
+    return sorted(bad, key=float)
+
+
+def fmt_value(v) -> str:
+    """A value as the book prints one: `5.5`, but `1/32`, never `0.03125`."""
+    return fmt(v, v.is_Rational and (v * 100).is_Integer)
+
+
+def fmt_domain(points: list) -> str:
+    return '{x | ' + ', '.join(f'x ≠ {fmt(p)}' for p in points) + '}'
+
+
+def fmt_rule(expr, v) -> str:
+    """A rule as the book writes one: a polynomial highest power first, a fraction as one
+    fraction with its denominator factored (`(x^2 + 6x + 10)/(x + 3)^2`)."""
+    from sympy import Pow, cancel, factor, fraction
+    e = cancel(expr) if expr.is_rational_function(v) else simplify(expr)
+    if e.is_polynomial(v):
+        return fmt_poly(expand(e), v, True)
+    if not e.is_rational_function(v):
+        return fmt(e)
+    num, den = fraction(e)
+    top, bottom = fmt_poly(expand(num), v, True), factor(den)
+    top = top if re.fullmatch(r'-?[\w^.]+', top) else f'({top})'
+    low = fmt(bottom) if isinstance(bottom, Pow) or bottom.is_Atom else f'({fmt(bottom)})'
+    return f'{top}/{low}'
+
+
+def solve_composition(stem: str, params: dict) -> str:
+    from sympy import Poly
+    defs, rest = comp_defs(stem)
+    ask = params['ask']
+    if ask == 'express':                      # h(x) = … as a composition of two of the given functions
+        target = defs.pop('h', None)
+        if target is None:
+            raise Reject('no_target')
+        names = sorted(defs)
+        v = defs[names[0]][0]
+        hits = [[a, b] for a in names for b in names
+                if simplify(compose(defs, [a, b], v) - target[1].subs(target[0], v)) == 0]
+        return f'h(x) = {comp_name(_one(hits, "composition_not_unique"), "x")}'
+    if ask == 'fit':                          # constants that make the stated composition identity hold
+        x, body = defs[params['of']]
+        identity = parse(params['equals'])
+        unknowns = [s for s in body.free_symbols if s.name in params['unknowns']]
+        eq = expand(compose(defs, list(params['names']), x) - identity.subs(Symbol('x'), x))
+        found = [s for s in solve(Poly(eq, x).coeffs(), unknowns, dict=True)
+                 if all(s[u] > 0 for u in unknowns if u.name in params.get('positive', ()))]
+        sol = _one(found, 'not_fitted_once')
+        return ', '.join(f'{u} = {fmt(sol[next(s for s in unknowns if s.name == u)])}' for u in params['unknowns'])
+    m = re.fullmatch(COMP.pattern + r'(?:\s*=\s*(.+))?', rest[-1] if rest else '')
+    if not m:
+        raise Reject('no_composition_asked')
+    names = [n.strip() for n in m.group(1).split(RING)]
+    arg = m.group(2)
+    v = Symbol(arg) if re.fullmatch(r'[A-Za-z]', arg) else None
+    if ask == 'value':
+        return f'{comp_name(names, arg)} = {fmt_value(simplify(compose(defs, names, parse(arg))))}'
+    if v is None:
+        raise Reject('rule_needs_a_variable')
+    rule = compose(defs, names, v)
+    if ask == 'rule':
+        return f'{comp_name(names, arg)} = {fmt_rule(rule, v)}'
+    if ask == 'rule_at':                      # the rule, then its value at a point
+        at = parse(params['at'])
+        return f"{comp_name(names, arg)} = {fmt_rule(rule, v)}, {comp_name(names, params['at'])} = {fmt_value(simplify(rule.subs(v, at)))}"
+    if ask == 'domain':
+        return fmt_domain(excluded_points(defs, names, v))
+    if ask == 'rule_domain':
+        return f'{comp_name(names, arg)} = {fmt_rule(rule, v)}, {fmt_domain(excluded_points(defs, names, v))}'
+    if ask == 'show_equal':                   # two compositions with one rule
+        other = [n.strip() for n in COMP.fullmatch(rest[-2]).group(1).split(RING)]
+        r2 = compose(defs, other, v)
+        if simplify(rule - r2) != 0:
+            raise Reject('compositions_differ')
+        return f'{comp_name(other, arg)} = {fmt_rule(r2, v)}, {comp_name(names, arg)} = {fmt_rule(rule, v)}'
+    if ask == 'solve':                        # composition = value (the asked line's right side), off its excluded points
+        if not m.group(3):
+            raise Reject('no_equation')
+        bad = set(excluded_points(defs, names, v))
+        xs = [s for s in solve(Eq(rule, parse(m.group(3))), v) if s.is_real and s not in bad]
+        return f'{v} = {fmt(_one(xs, "solution_not_unique"))}'
+    raise Reject('unknown_ask')
+
+
+# What the guide prints for these: a composition rule `(d◦c)(x) = 2x3 - 3` (exponents flattened,
+# read by the stem rule; refused when the next line continues it, as `(c◦d)(x) = (2x - 3)` over `3`),
+# a domain `{x|x ≠ -7, x ≠ -2}`, a composition named on its own `(f◦g)(x)`, the named parts
+# `pair_applied` reads, and, ONLY for rows that opt in (`bare`), a bare number: guide p.43 prints
+# items 1-6's values that way, one to a line, and holds no graph. Its page-number lines are never read.
+DOMAIN_SET = re.compile(r'\{\s*x\s*\|\s*((?:x\s*≠\s*-?\d+(?:/\d+)?\s*,?\s*)+)\}')
+BARE = re.compile(r'-?\d+(?:\.\d+)?')
+
+
+def comp_entries(lines: list[str], prose: bool = False) -> list[tuple[str, tuple]]:
+    out = [(raw, ('part',) + p) for raw, p in applied_entries(lines, prose)]
+    cells = []
+    for i, line in enumerate(lines):
+        for cell in nfkc(line).translate(MINUS).split('\t'):
+            cells.append((i, clean_entry(cell)))
+    for i, raw in cells:
+        if not raw:
+            continue
+        if (m := DOMAIN_SET.fullmatch(raw)):
+            pts = frozenset(Rational(p.split('≠')[1].strip()) for p in re.findall(r'x\s*≠\s*-?\d+(?:/\d+)?', m.group(1)))
+            out.append((raw, ('domain', pts)))
+        elif (m := COMP.fullmatch(raw)):
+            out.append((raw, ('name', comp_name([n.strip() for n in m.group(1).split(RING)], m.group(2)))))
+        elif (m := re.fullmatch(COMP.pattern + r'\s*=\s*([^=]+)', raw)):
+            nxt = lines[i + 1] if i + 1 < len(lines) else ''
+            if CONTINUES.match(nfkc(nxt)):
+                continue
+            try:
+                var = m.group(2)
+                body = normalise_stem(m.group(3).replace(var, 'x'), 9).replace('x', var) if var != 'x' else normalise_stem(m.group(3), 9)
+                out.append((raw, ('rule', comp_name([n.strip() for n in m.group(1).split(RING)], var), parse(body))))
+            except Exception:  # noqa: BLE001 - an unreadable rule verifies nothing
+                continue
+        elif BARE.fullmatch(raw) and i > 1 and BARE.fullmatch(nfkc(lines[i]).strip()):
+            # a whole line holding one number (the answer column); never a cell of a reproduced
+            # question (`f(x) = ⇥1`), and never lines 0-1, the page's own number
+            out.append((raw, ('bare', Rational(raw))))
+    return out
+
+
+def split_top(key: str) -> list[str]:
+    """`a, {x | x ≠ 1, x ≠ 2}` -> two parts: commas inside braces stay."""
+    parts, depth, cur = [], 0, ''
+    for ch in key:
+        depth += ch == '{'
+        depth -= ch == '}'
+        if ch == ',' and depth == 0:
+            parts.append(cur.strip())
+            cur = ''
+        else:
+            cur += ch
+    return [p for p in [*parts, cur.strip()] if p]
+
+
+def comp_key_part(part: str) -> tuple | None:
+    if (m := DOMAIN_SET.fullmatch(part.replace(' ', ' '))):
+        return ('domain', frozenset(Rational(p.split('≠')[1].strip()) for p in re.findall(r'x\s*≠\s*-?\d+(?:/\d+)?', m.group(1))))
+    if (m := re.fullmatch(r'h\(x\) = (' + COMP.pattern + ')', part)):
+        inner = COMP.fullmatch(m.group(1))
+        return ('name', comp_name([n.strip() for n in inner.group(1).split(RING)], inner.group(2)))
+    if (m := re.fullmatch(COMP.pattern + r' = (.+)', part)):
+        name = comp_name([n.strip() for n in m.group(1).split(RING)], m.group(2))
+        value = parse(m.group(3))
+        return ('rule', name, value) if value.free_symbols else ('value', name, value)
+    p = answer_part(part)
+    return ('part',) + p if p else None
+
+
+def comp_matches(key: tuple | None, printed: tuple, bare_ok: bool) -> bool:
+    if key is None:
+        return False
+    kind = key[0]
+    if kind == 'value':
+        if printed[0] == 'bare':
+            return bare_ok and simplify(key[2] - printed[1]) == 0
+        return printed[0] == 'part' and printed[1] == key[1] and simplify(key[2] - printed[2]) == 0
+    if kind == 'rule':
+        return printed[0] == 'rule' and printed[1] == key[1] and simplify(key[2] - printed[2]) == 0
+    if kind in ('domain', 'name'):
+        return printed[0] == kind and printed[1] == key[1]
+    return printed[0] == 'part' and part_matches(key[1:], printed[1:])
+
+
+def pair_composition(records: list[dict], lines: list[str], bare: set[int], prose: bool = False) -> None:
+    """As `pair_applied`: every part of a key must equal its own printed entry; an entry several
+    records could take is used only where the page prints it as often as they need it."""
+    entries = comp_entries(lines, prose)
+    keys = {id(r): [comp_key_part(p) for p in split_top(r['computedAnswer'])] for r in records}
+    taken: set[int] = set()
+    for r in records:
+        ok = id(r) in bare
+        parts, used = keys[id(r)], []
+        for part in parts:
+            fits = [i for i, (_raw, e) in enumerate(entries) if comp_matches(part, e, ok)]
+            rivals = [o for o in records if o is not r
+                      and any(comp_matches(q, entries[i][1], id(o) in bare) for q in keys[id(o)] for i in fits)]
+            free = [i for i in fits if i not in taken and i not in used]
+            if len(fits) < 1 + len(rivals) or not free:
+                break
+            used.append(free[0])
+        if parts and len(used) == len(parts):
+            taken.update(used)
+            r['status'], r['verificationSource'] = assign_state(r['computedAnswer'], r['computedAnswer'], False)
+            r['printedAnswer'] = ' | '.join(entries[i][0] for i in used)
+
+
 def join_continued(text: str) -> str:
     """Join a line that starts with + or − onto the line before it: an expression the text
     layer broke (student p.77 item 23, `2x3 -4x2` over `+2x+1`). Only for the rows that ask
@@ -1780,6 +2085,8 @@ def build_all() -> tuple[dict[str, list[dict]], list[dict], dict]:
     # (s2 guide page, read its prose) -> word-problem records it answers
     applied_items: dict[tuple[int, bool], list[dict]] = {}
     sequence_items: dict[int, list[dict]] = {}             # s2 guide page -> sequence records it answers
+    composition_items: dict[tuple[int, bool], list[dict]] = {}   # (s2 guide page, read its prose) -> records
+    bare_ok: set[int] = set()                              # records whose row lets a bare number answer them
     for e in TABLE:
         lesson_id = curriculum_lesson_id(e.semester, e.unit, e.lesson)
         if lesson_id is None:
@@ -1807,9 +2114,9 @@ def build_all() -> tuple[dict[str, list[dict]], list[dict], dict]:
             try:
                 # A figure row's question is a picture, not a text block: its data is checked
                 # on the page by `require_on_page` instead (item 29's number has no marker).
-                if e.family not in ('figure', 'applied', 'sequence') and n not in blocks:
+                if e.family not in ('figure', 'applied', 'sequence', 'composition') and n not in blocks:
                     raise Reject('item_not_found')
-                if e.family not in ('figure', 'applied', 'sequence') and isinstance(blocks[n], Reject):
+                if e.family not in ('figure', 'applied', 'sequence', 'composition') and isinstance(blocks[n], Reject):
                     raise blocks[n]
                 if e.family == 'mcq_pair':
                     stem, options, key = solve_mcq_pair(blocks[n])
@@ -1836,6 +2143,12 @@ def build_all() -> tuple[dict[str, list[dict]], list[dict], dict]:
                     computed = solve_figure(e.params['curve'], e.visual, e.params)
                     kind, tier, tier_source = 'unit-test', 'medium', 'default'
                     extra = {'visual': e.visual}
+                elif e.family == 'composition':
+                    require_on_page(page_text(e.source, page), e.params['on_page'])
+                    stem = e.params['stem']
+                    computed = solve_composition(stem, e.params)
+                    kind, tier, tier_source = 'exercise', tier_for(n, e.first, e.last), 'position'
+                    extra = {}
                 elif e.family == 'sequence':
                     require_on_page(page_text(e.source, page), e.params['on_page'])
                     stem = e.params['stem']
@@ -1872,6 +2185,10 @@ def build_all() -> tuple[dict[str, list[dict]], list[dict], dict]:
                     open_items.setdefault((e.source, e.page), []).append(record)
                 if e.answers is not None and e.family == 'applied' and e.params.get('pair') == 'derivative':
                     derivative_items.setdefault(e.answers, []).append(record)   # an f'(x) key: the derivative reader
+                elif e.answers is not None and e.family == 'composition':
+                    composition_items.setdefault((e.answers, bool(e.params.get('prose'))), []).append(record)
+                    if e.params.get('bare'):
+                        bare_ok.add(id(record))
                 elif e.answers is not None and e.family == 'sequence':
                     sequence_items.setdefault(e.answers, []).append(record)
                 elif e.answers is not None and e.family == 'applied':
@@ -1885,6 +2202,11 @@ def build_all() -> tuple[dict[str, list[dict]], list[dict], dict]:
                 rejects.append({**base, 'family': e.family, 'reason': f'{type(ex).__name__}: {ex}'[:120]})
     unmatched: list[str] = []
     notes: dict[str, str] = {}
+    for (page, prose), records in composition_items.items():
+        pair_composition(records, page_text(G2, page).split('\n'), bare_ok, prose)
+        for rec in records:
+            if rec['status'] == 'computed':
+                notes[rec['id']] = f'no printed entries on guide p.{page} hold every part of the computed answer'
     for page, records in sequence_items.items():
         pair_sequence(records, page_text(G2, page).split('\n'))
         for rec in records:

@@ -419,6 +419,8 @@ class UnitOpenPage(unittest.TestCase):
         # lesson 6.1's whose answer the guide prints bare (14, 16) or inside a sentence (25, 26)
         self.assertEqual(list(self.extras['notes']), [
             'bi-math-s1-teacher-guide-u1l3-8',
+            # lesson 5.3: the guide splits these answers' fractions or exponents, or prints them as working
+            *[f'bi-math-s2-student-book-u5l3-{n}' for n in (11, 12, 13, 20, 23, 26, 3, 9)],
             'bi-math-s2-student-book-u6l1-14', 'bi-math-s2-student-book-u6l1-16',
             'bi-math-s2-student-book-u6l1-25', 'bi-math-s2-student-book-u6l1-26',
             # the lessons' own word problems no printed entry answers whole (10: only x = 3; 11, 14:
@@ -714,8 +716,8 @@ class Readings(unittest.TestCase):
         # verified + the other 5 word problems (9, 11, 12, 24, 25);
         # lesson 6.1: verified 10-13, 15, 21, 24; computed 14, 16, 25, 26;
         # the lessons' own word problems: 13 verified, 5 computed (6.2's 10, 11, 14, 21, 28);
-        # lesson 5.5's sequences: 24 verified
-        self.assertEqual((counts['verified'], counts['computed']), (70, 61))
+        # lesson 5.5's sequences: 24 verified; lesson 5.3's compositions: 9 verified, 8 computed
+        self.assertEqual((counts['verified'], counts['computed']), (79, 69))
 
 
 class RivalReadings(unittest.TestCase):
@@ -1596,6 +1598,78 @@ class StudentBookSequences(unittest.TestCase):
         self.assertFalse(m(k('0, 3, 8, 15, 24\nتربيعية'), ('labelled', 'خطية', tuple(x.Rational(v) for v in (0, 3, 8, 15, 24)))))
         self.assertTrue(m(k('T(n) = 0.5n^2 - 3'), x.sequence_entries(['T(n) = 0.5n2 - 3'])[0][1]))
         self.assertFalse(m(k('T(n) = 0.5n^2 - 3'), x.sequence_entries(['T(n) = 0.5n2 + 3'])[0][1]))
+
+
+class StudentBookComposition(unittest.TestCase):
+    """Lesson 5.3 (composition), student p.30-31; answers on guide p.43 and the appendix (p.76-77).
+    Items 1-5 opt in to bare numbers: p.43 prints their values one to a line and holds no graph."""
+
+    KEYS = {
+        1: ('(f◦g)(4) = 9', 'verified'), 2: ('(g◦f)(4) = 5.5', 'verified'), 3: ('(g◦g)(-2) = -0.5', 'computed'),
+        4: ('(f◦f)(3) = 17', 'verified'), 5: ('(c◦d)(3) = 27', 'verified'), 8: ('(d◦c)(x) = 2x^3 - 3', 'verified'),
+        9: ('{x | x ≠ 5, x ≠ 16/3}', 'computed'), 10: ('{x | x ≠ -7, x ≠ -2}', 'verified'),
+        11: ('(a◦b)(x) = x - 3, (b◦a)(x) = x - 3', 'computed'),
+        12: ('(f◦g)(x) = 2^(3x + 4), (f◦g)(-3) = 1/32', 'computed'),
+        13: ('(g◦f)(x) = (-10x + 42)/(x - 4), {x | x ≠ 4}', 'computed'),
+        14: ('h(x) = (f◦g)(x)', 'verified'), 20: ('(N◦T)(t) = 575t^2 + 65t - 31.25', 'computed'),
+        22: ('a = 4, b = -3', 'verified'), 23: ('(f◦g◦h)(x) = (x^2 + 6x + 10)/(x + 3)^2', 'computed'),
+        26: ('(f◦g)(x) = (-x - 2)/(3x + 5), {x | x ≠ -2, x ≠ -5/3}', 'computed'), 27: ('x = 5', 'verified'),
+    }
+
+    @classmethod
+    def setUpClass(cls):
+        cls.by_source, cls.rejects = x.build()
+        cls.items = {r['source']['number']: r for r in cls.by_source.get('math-s2-student-book', [])
+                     if r['lessonId'] == 'kbl-math-s2-nccd-u5_l3'}
+
+    def test_every_key_and_state(self):
+        self.assertEqual(sorted(self.items), sorted(self.KEYS))
+        for n, (key, status) in self.KEYS.items():
+            with self.subTest(item=n):
+                r = self.items[n]
+                self.assertEqual((r['computedAnswer'], r['status'], r['kind'], r['check']), (key, status, 'exercise', None))
+
+    def test_left_out_on_purpose_not_quarantined(self):
+        rejected = {q['id'] for q in self.rejects}
+        for n in (6, 7, 15, 16, 17, 18, 19, 21, 24, 25):
+            self.assertNotIn(n, self.items)
+            self.assertNotIn(f'bi-math-s2-student-book-u5l3-{n}', rejected)
+
+    def test_a_bare_number_answers_only_a_row_that_opts_in(self):
+        rec = lambda: [{'source': {'number': 1}, 'computedAnswer': '(f◦g)(4) = 9', 'status': 'computed'}]
+        lines = ['30', '30', 'x', '9']
+        opted, plain = rec(), rec()
+        x.pair_composition(opted, lines, {id(opted[0])})
+        x.pair_composition(plain, lines, set())
+        self.assertEqual((opted[0]['status'], plain[0]['status']), ('verified', 'computed'))
+        page_number = rec()                                # the page's own number is never an entry
+        x.pair_composition(page_number, ['9', '9', 'x'], {id(page_number[0])})
+        self.assertEqual(page_number[0]['status'], 'computed')
+        cell = rec()                                       # nor a cell of a reproduced question
+        x.pair_composition(cell, ['30', '30', 'f(x) = \t9'], {id(cell[0])})
+        self.assertEqual(cell[0]['status'], 'computed')
+
+    def test_the_guide_page_entries(self):
+        read = x.comp_entries(x.page_text(x.G2, 43).split('\n'))
+        kinds = {k: [raw for raw, e in read if e[0] == k] for k in ('bare', 'rule', 'domain', 'name')}
+        self.assertEqual(kinds['bare'], ['3', '9', '27', '5.5', '247', '2', '3', '17'])
+        self.assertEqual(kinds['rule'], ['(d◦c)(x) = 2x3 - 3'])    # not 7's, whose cube is on the next line
+        self.assertEqual(kinds['domain'], ['{x|x ≠ -7, x ≠ -2}'])   # not 9's, whose 16/3 is split
+        self.assertEqual(kinds['name'], ['(f◦g)(x)', '(g◦f )(x)'])
+
+    def test_the_solvers_refuse_what_they_cannot_decide(self):
+        cases = [
+            ('f(x) = x + 1\ng(x) = x + 1\nh(x) = x + 2', {'ask': 'express'}, 'composition_not_unique'),
+            ('f(x) = sqrt(x)\ng(x) = x - 2\n(f◦g)(x)', {'ask': 'domain'}, 'domain_not_rational'),
+            ('f(x) = 1/(x^2 - 2)\ng(x) = x\n(f◦g)(x)', {'ask': 'domain'}, 'domain_not_rational'),
+            ('f(x) = x + 1\n(f◦k)(2)', {'ask': 'value'}, 'function_not_defined'),
+            ('f(x) = x^2\ng(x) = x\n(f◦g)(x) = 4', {'ask': 'solve'}, 'solution_not_unique'),
+            ('a(x) = x + 1\nb(x) = 2x\n(a◦b)(x)\n(b◦a)(x)', {'ask': 'show_equal'}, 'compositions_differ'),
+        ]
+        for stem, params, reason in cases:
+            with self.subTest(stem=stem), self.assertRaises(x.Reject) as e:
+                x.solve_composition(stem, params)
+            self.assertEqual(str(e.exception), reason)
 
 
 if __name__ == '__main__':

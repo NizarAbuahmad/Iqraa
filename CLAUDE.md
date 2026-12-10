@@ -383,6 +383,8 @@ sweep in your staged files.
   when its arithmetic holds. Unit 5's sequences (lesson 5.5, p.48-49, `solve_sequence`) read a
   pattern only where it is not a guess (a constant AND confirmed difference row, or a constant
   ratio; else refused); their class is one of three fixed labels (`SEQ_LABELS`), a whole key line.
+  Lesson 5.3's compositions (p.30-31, `solve_composition`) are the one place a BARE number may
+  answer: only rows that opt in (`bare`, guide p.43, which holds no graph), only from a whole line.
   A new book item must not be a near-duplicate (`stemSimilarity` > 0.85) of another
   in its lesson, or the book plan promises a question the draw cannot deliver —
   `bookQuestions.test.ts` catches it, but only for draw orders it happens to try. `SERVED_STATUSES` is the one place
