@@ -17,7 +17,7 @@
 import { createHash } from "node:crypto";
 
 import { parseCoverage } from "./coverage.ts";
-import { isFirstGrade, isSecondGrade, isThirdGrade } from "./firstGrade.ts";
+import { hasEarlyMathWording, isFirstGrade, isSecondGrade, isThirdGrade } from "./firstGrade.ts";
 import { slideFigureKindsFor, wantsFigures } from "./figurePrompt.ts";
 import { EARLY_DIFFICULTY_KINDS, EARLY_DIFFICULTY_VERSION, earlyGradeOf } from "./earlyGrade.ts";
 import { parseRemedial } from "./remedial.ts";
@@ -42,6 +42,12 @@ export const FIRST_GRADE_CLAUSE_VERSION = "2026-11-13";
 export const SECOND_GRADE_CLAUSE_VERSION = "2026-11-15";
 /** The date the Grade 3 clause entered the same kinds (`isThirdGrade`). */
 export const THIRD_GRADE_CLAUSE_VERSION = "2026-11-20";
+/**
+ * The date the maths counting-wording line (`hasEarlyMathWording` in firstGrade.ts) entered
+ * the Grade 1–3 maths clause. Its own field, so only those maths pools restart — bumping the
+ * grade dates above would also restart every Grade 1–3 Arabic, English and science pool.
+ */
+export const EARLY_MATH_WORDING_VERSION = "2026-12-05";
 
 /**
  * The date the lesson plan's prior-knowledge review became a taught routine
@@ -293,6 +299,8 @@ export function generationKeys(
     secondGrade: FIRST_GRADE_KINDS.has(kind) && isSecondGrade(body) ? SECOND_GRADE_CLAUSE_VERSION : undefined,
     // Only on a Grade 3 request of those kinds: the Grade 3 clause entered them on this date.
     thirdGrade: FIRST_GRADE_KINDS.has(kind) && isThirdGrade(body) ? THIRD_GRADE_CLAUSE_VERSION : undefined,
+    // Only on a Grade 1–3 maths request of those kinds: its clause gained the counting-wording line.
+    earlyMathWording: FIRST_GRADE_KINDS.has(kind) && hasEarlyMathWording(body) ? EARLY_MATH_WORDING_VERSION : undefined,
     // Only on a grade 2–4 worksheet, homework or quiz: its level wording is its own (`earlyGrade.ts`).
     earlyDifficulty: EARLY_DIFFICULTY_KINDS.has(kind) && earlyGradeOf(body) ? EARLY_DIFFICULTY_VERSION : undefined,
     // Only on a worksheet, homework or quiz that takes a drawing (`wantsFigures`: the live-figures env flag
