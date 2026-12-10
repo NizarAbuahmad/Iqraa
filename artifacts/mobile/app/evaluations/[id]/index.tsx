@@ -736,7 +736,7 @@ export default function EvaluationDetailScreen() {
             {t('evaluationClosedNote')}
           </Text>
           {collectedOnClose > 0 && (
-            <Text accessibilityRole="text" style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, textAlign: align }}>
+            <Text accessibilityRole="text" style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: align }}>
               {`${t('evaluationCollectedNote')} ${collectedOnClose}`}
             </Text>
           )}
