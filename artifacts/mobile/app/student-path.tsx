@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -26,6 +26,25 @@ export default function StudentPathScreen() {
   const path = useStudentPath(picked);
   const align = isRTL ? 'right' : 'left';
 
+  // The Arabic chip row is `row-reverse`, whose start is its RIGHT end, but a
+  // horizontal scroller opens at scroll offset 0 — the left — so the selected
+  // subject sat out of sight. Jump to the far end when the set of chips changes
+  // (not on a tap, so choosing a chip never undoes a scroll). The timer is for
+  // web, where the content-size event can fire before the scroller has a width.
+  // Same fix as the Library's lesson chips (app/curriculum/resources.tsx).
+  const subjectScroller = useRef<ScrollView>(null);
+  const scrolledFor = useRef('');
+  const subjectKey = path.subjectIds.join('|');
+  const scrollSubjectsToStart = useCallback(() => {
+    subjectScroller.current?.scrollToEnd({ animated: false });
+  }, []);
+  useEffect(() => {
+    if (!isRTL || path.subjectIds.length < 2) return;
+    scrolledFor.current = subjectKey;
+    const id = setTimeout(scrollSubjectsToStart, 60);
+    return () => clearTimeout(id);
+  }, [isRTL, subjectKey, path.subjectIds.length, scrollSubjectsToStart]);
+
   const open = (lessonId: string, state: string) => {
     if (state === 'locked' || state === 'awaiting') {
       const awaiting = state === 'awaiting';
@@ -44,7 +63,8 @@ export default function StudentPathScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <View style={{ paddingTop: insets.top + SPACE.md, paddingHorizontal: SPACE.lg, paddingBottom: SPACE.md, gap: SPACE.sm, backgroundColor: colors.card, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+      <View style={{ paddingTop: insets.top + SPACE.md, paddingBottom: SPACE.md, backgroundColor: colors.card, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+        <View style={{ width: '100%', maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center', paddingHorizontal: SPACE.lg, gap: SPACE.sm }}>
         <BackButton color={colors.foreground} style={{ alignSelf: isRTL ? 'flex-end' : 'flex-start' }} />
         <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.headline, textAlign: align }}>{t('pathTitle')}</Text>
         {path.unitTitle ? (
@@ -52,8 +72,15 @@ export default function StudentPathScreen() {
         ) : null}
         {path.subjectIds.length > 1 ? (
           <ScrollView
+            ref={subjectScroller}
             horizontal
             showsHorizontalScrollIndicator={false}
+            onContentSizeChange={() => {
+              if (isRTL && scrolledFor.current !== subjectKey) {
+                scrolledFor.current = subjectKey;
+                scrollSubjectsToStart();
+              }
+            }}
             contentContainerStyle={[{ gap: SPACE.sm, flexDirection: isRTL ? 'row-reverse' : 'row' }, isRTL && { minWidth: '100%' }]}
             accessibilityLabel={t('pathSubject')}
           >
@@ -83,6 +110,7 @@ export default function StudentPathScreen() {
             })}
           </ScrollView>
         ) : null}
+        </View>
       </View>
 
       <ScrollView
