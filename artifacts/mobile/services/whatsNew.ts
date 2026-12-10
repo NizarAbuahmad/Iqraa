@@ -40,6 +40,65 @@ const ALL_ROLES: readonly TourRole[] = ['teacher', 'student', 'parent'];
 /** Newest first. Append above the top entry; never edit an `id` that has shipped. */
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    // No `route`: the dialog opens on Create, where the card is.
+    id: 'class-result-card',
+    date: '2026-12-10',
+    roles: ['teacher'],
+    titleKey: 'whatsNewClassResultTitle',
+    bodyKey: 'whatsNewClassResultBody',
+  },
+  {
+    id: 'remedial-worksheet',
+    // The day it merges — a later day stays hidden until it comes; re-date it if the merge is another day.
+    date: '2026-12-10',
+    roles: ['teacher'],
+    titleKey: 'whatsNewRemedialWorksheetTitle',
+    bodyKey: 'whatsNewRemedialWorksheetBody',
+    route: '/evaluations',
+  },
+  {
+    id: 'music-room',
+    // The day it merges: change this if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-09',
+    roles: ['teacher', 'student'],
+    titleKey: 'whatsNewMusicTitle',
+    bodyKey: 'whatsNewMusicBody',
+    route: '/curriculum/arts',
+  },
+  {
+    id: 'inside-outside-activity',
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewInsideOutsideTitle',
+    bodyKey: 'whatsNewInsideOutsideBody',
+    route: '/ai-tools/activity',
+  },
+  {
+    id: 'quiz-to-class',
+    // The day it merges — a later day stays hidden until it comes; re-date it if the merge is another day.
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewQuizToClassTitle',
+    bodyKey: 'whatsNewQuizToClassBody',
+    route: '/ai-tools/quiz',
+  },
+  {
+    id: 'jigsaw-activity',
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewJigsawTitle',
+    bodyKey: 'whatsNewJigsawBody',
+    route: '/ai-tools/activity',
+  },
+  {
+    // No `route`: the dialog opens on this very screen, so «جرّبها» would lead nowhere.
+    id: 'simpler-create',
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewSimplerCreateTitle',
+    bodyKey: 'whatsNewSimplerCreateBody',
+  },
+  {
     id: 'question-figures-slides',
     date: '2026-12-09',
     roles: ['teacher'],

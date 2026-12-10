@@ -45,8 +45,10 @@ import {
   buildGapWarmupRequest,
   lessonPickerParams,
   lessonPrepPickerIndices,
+  remedialWorksheetParams,
   scopePickerParams,
 } from '@/services/lessonPrep';
+import { remedialFactsFor } from '@/services/remedialFacts';
 import { summariseAttempts } from '@/services/attemptSummary';
 import { remoteAIService as aiService } from '@/services/ai/RemoteAIService';
 import { saveItem } from '@/services/workspace';
@@ -389,6 +391,11 @@ function ClassGaps({
   const canGenerate = pickerParams !== null;
 
   const worst = insights.objectiveScores.slice(0, MAX_CLASS_GAPS);
+  // Targeted when the weakest objective has real facts (a class of 8+ papers, questions most of
+  // the class missed); otherwise today's button, unchanged.
+  const remedialParams = worst[0]
+    ? remedialWorksheetParams(worst[0].objectiveId, remedialFactsFor(distractors, worst[0].objectiveId, lang as 'ar' | 'en'), lang as 'ar' | 'en')
+    : null;
   // One tap from "the class missed X" to a warm-up on X, saved and opened on
   // the activity screen. Built on the worst objective's own lesson so the
   // offline generator (which picks by topic) actually changes what it serves.
@@ -436,6 +443,7 @@ function ClassGaps({
     ? (lang === 'ar' ? top.payload.objectiveTitleAr : top.payload.objectiveTitle) ||
       top.payload.objectiveTitleAr
     : '';
+  const worksheetParams = remedialParams ?? (canGenerate && topTitle ? { topic: topTitle, ...pickerParams } : null);
 
   return (
     <View style={{ marginTop: 18, gap: 10 }}>
@@ -471,19 +479,19 @@ function ClassGaps({
         );
       })}
 
-      {canGenerate && topTitle ? (
+      {worksheetParams ? (
         <Pressable
           onPress={() =>
             router.push({
               pathname: '/ai-tools/worksheet',
-              params: { topic: topTitle, ...pickerParams },
+              params: worksheetParams,
             })
           }
           style={[styles.classGapBtn, { borderColor: ACCENT, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
         >
           <Ionicons name="document-text-outline" size={14} color={ACCENT} />
           <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_500Medium', fontSize: 12 }}>
-            {t('classGapWorksheet')}
+            {t(remedialParams ? 'classGapWorksheetRemedial' : 'classGapWorksheet')}
           </Text>
         </Pressable>
       ) : null}

@@ -94,6 +94,13 @@ export interface AIRequest {
    */
   contextSource?: 'curriculum' | 'teacher';
   /**
+   * Worksheet only: the quiz questions a class missed and the wrong choice most picked
+   * (at most 4, computed by the app from the answer tally — no student in it). The live
+   * prompt aims new questions at them; the offline generator ignores it. A request
+   * carrying it is private to one class's results: `contextSource` is `'teacher'`.
+   */
+  remedial?: { stem: string; wrongChoice?: string }[];
+  /**
    * The teacher asked for a replacement for what is on screen, not another
    * copy of it.
    *
@@ -160,7 +167,7 @@ export interface AIRequest {
   // Quiz extras
   totalMarks?: number;
   // Activity extras
-  activityType?: 'individual' | 'group' | 'discussion' | 'hands-on' | 'game' | 'debate' | 'role-play' | 'presentation' | 'peer-teaching' | 'think-pair-share' | 'press-conference' | 'gallery-walk' | 'fishbowl' | 'numbered-heads' | 'reciprocal';
+  activityType?: 'individual' | 'group' | 'discussion' | 'hands-on' | 'game' | 'debate' | 'role-play' | 'presentation' | 'peer-teaching' | 'think-pair-share' | 'press-conference' | 'gallery-walk' | 'fishbowl' | 'numbered-heads' | 'reciprocal' | 'jigsaw' | 'inside-outside';
   /**
    * Which slot in the lesson this activity fills.
    *

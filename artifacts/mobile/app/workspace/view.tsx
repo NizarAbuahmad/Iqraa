@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { SendWorksheetSheet } from '@/components/ui/SendWorksheetSheet';
+import { SendQuizSheet } from '@/components/ui/SendQuizSheet';
 import * as Haptics from 'expo-haptics';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
@@ -59,7 +60,7 @@ import { goBack } from '@/services/navigation';
 import { palette } from '@/constants/colors';
 import { RADIUS, SPACE, TYPE } from '@/constants/theme';
 import { allPremade, loadPremade } from '@workspace/curriculum/premade';
-import { GRADES, SUBJECTS } from '@workspace/curriculum';
+import { PREMADE_LANG, premadeDocument } from '@/services/premadeDoc';
 import { BackButton } from '@/components/ui/BackButton';
 import { DrawnFigure, KeyFigure } from '@/components/ui/QuestionVisual';
 import { BoardViewer } from '@/components/classroom/BoardViewer';
@@ -118,16 +119,17 @@ export default function WorkspaceViewScreen() {
         () => undefined,
       ).then(sheet => {
         if (!live) return;
-        const subject = SUBJECTS.find(s => s.id === sheet?.subjectId);
-        const grade = GRADES.find(g => g.id === sheet?.gradeId);
-        setItem(sheet ? {
+        // The sheet is Arabic whatever the UI, so it is headed in Arabic and
+        // read right to left (`premadeDoc.ts`, `docLang` below).
+        const doc = sheet ? premadeDocument(sheet) : null;
+        setItem(sheet && doc ? {
           id: sheet.id,
           type: 'worksheet',
-          title: lang === 'ar' ? sheet.titleAr : sheet.titleEn,
-          subject: (lang === 'ar' ? subject?.nameAr : subject?.name) ?? '',
-          grade: (lang === 'ar' ? grade?.nameAr : grade?.name) ?? '',
+          title: doc.title,
+          subject: doc.subject,
+          grade: doc.grade,
           topic: sheet.titleAr,
-          language: 'ar',
+          language: PREMADE_LANG,
           savedAt: sheet.generatedAt,
           isFavorite: false,
           content: JSON.stringify(sheet.content),
@@ -212,8 +214,11 @@ export default function WorkspaceViewScreen() {
 
   const kind = viewKind(item, content);
   // The material reads in its own language: English is prepared in English
-  // whatever the UI, and its stored language says which copy this is.
-  const docLang = materialSubjectId(item) === 'english' ? item.language : lang;
+  // whatever the UI, and its stored language says which copy this is. A
+  // ready-made sheet is Arabic whatever the UI; laid out LTR, its brackets and
+  // full stops landed at the wrong ends, on screen and in the PDF.
+  const docLang = premade ? PREMADE_LANG
+    : materialSubjectId(item) === 'english' ? item.language : lang;
   const docRTL = docLang === 'ar';
   const docT = getT(docLang);
 
@@ -410,12 +415,12 @@ export default function WorkspaceViewScreen() {
           <Text style={[{ color: colors.mutedForeground, fontFamily: 'ReadexPro_500Medium', fontSize: 13 }]}>{t('exportBtn')}</Text>
         </Pressable>
         {!guest && !premade && item.id ? <SendToManager kind="saved_material" sourceId={item.id} title={item.title} /> : null}
-        {kind === 'worksheet' && content && !guest && (
+        {(kind === 'worksheet' || kind === 'quiz') && content && !guest && (
           <Pressable
             onPress={() => setShowSend(true)}
             style={[styles.actionBtn, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}
             accessibilityRole="button"
-            accessibilityLabel={t('sendToClass')}
+            accessibilityLabel={kind === 'quiz' ? t('sendQuizToClass') : t('sendToClass')}
           >
             <Ionicons name="phone-portrait-outline" size={16} color={accent} />
             <Text style={[{ color: accent, fontFamily: 'ReadexPro_500Medium', fontSize: 13 }]}>{t('sendToClassShort')}</Text>
@@ -560,6 +565,22 @@ export default function WorkspaceViewScreen() {
       <SendWorksheetSheet
         visible={showSend}
         worksheet={content as WorksheetOutput}
+        lessonId={sendLessonId}
+        language={docLang === 'en' ? 'en' : 'ar'}
+        accent={accent}
+        colors={colors}
+        onClose={() => setShowSend(false)}
+        onSent={(id, auto, teacher) => {
+          setShowSend(false);
+          showToast(t('sendToClassSent', auto, teacher));
+          router.push({ pathname: '/evaluations/[id]', params: { id } } as any);
+        }}
+      />
+    ) : null}
+    {kind === 'quiz' && content ? (
+      <SendQuizSheet
+        visible={showSend}
+        quiz={content as QuizOutput}
         lessonId={sendLessonId}
         language={docLang === 'en' ? 'en' : 'ar'}
         accent={accent}

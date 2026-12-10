@@ -1,23 +1,25 @@
 /**
- * Today's lesson and everything hung on it: which lesson, the prep board, the
- * tools' params, Start class, the next period, the setup nudge. Moved out of
+ * Today's lesson and everything hung on it: which lesson, the tools' params,
+ * Start class, the next period, the setup nudge. Moved out of
  * the desktop workspace (app/(tabs)/index.tsx) on 2026-10-22 so the phone
  * Today (components/today/PhoneToday.tsx) reads the same logic: two layouts
  * over one hook can never name two different lessons.
  *
  * Reloads saved materials, classes and the timetable on mount and on every
  * screen focus (one `useFocusEffect`), and on window focus (web, only while
- * Today is the focused screen): generating
- * a worksheet leaves Today and comes back, and a board that still says
- * "missing" is worse than none.
+ * Today is the focused screen): generating a worksheet leaves Today and comes
+ * back, and Start class must find the deck that was just made.
+ *
+ * The lesson-readiness board that used to sit on Create is gone from both
+ * layouts (2026-12-09); the chat screen still draws its own.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useLanguage } from '@/context/LanguageContext';
 import { useAuth } from '@/context/AuthContext';
-import { buildPrepBoard, prepLessonKey, prepSummary, savedDeckFor, withoutBoardTools, type PrepRow } from '@/services/lessonBoard';
-import { getAllItemsChecked, type SavedMaterial } from '@/services/workspace';
+import { buildPrepBoard, prepLessonKey, savedDeckFor, type PrepRow } from '@/services/lessonBoard';
+import { getAllItems, type SavedMaterial } from '@/services/workspace';
 import { listClasses } from '@/services/roster';
 import type { ClassGroup } from '@/services/roster';
 import { periodClassLabel } from '@/services/classSubjects';
@@ -26,7 +28,7 @@ import { loadTimetable } from '@/services/schedule';
 import { formatNextPeriod, type NextPeriodLesson, type TimetableSetupStep } from '@/services/scheduleCalendar';
 import { todayISO } from '@/services/planEntries';
 import {
-  HomeLessonPick, dismissSetupNudge, loadLessonPick, loadPrepSkips, publishScheduledLesson, setPrepSkip, showsPeriodLine,
+  HomeLessonPick, dismissSetupNudge, loadLessonPick, loadPrepSkips, publishScheduledLesson, showsPeriodLine,
   subscribeLessonPick, timetableWins,
   wasSetupNudgeDismissed,
 } from '@/services/lessonContext';
@@ -36,9 +38,7 @@ import { defaultLessonIdFor } from '@/services/lessonCopilot';
 import { buildClassDeck } from '@/services/startClass';
 import { startClassFailure } from '@/services/ai/aiProvenance';
 import { setPendingClassroomActivity } from '@/services/classroomStore';
-import { WORKFLOW, type ToolDef } from '@/services/toolCatalog';
 import { trackEvent } from '@/services/analytics';
-import { prepCrossing, type Progress } from '@/services/celebration';
 
 export type TodayLesson = {
   /** '' when there is no lesson. */
@@ -52,19 +52,11 @@ export type TodayLesson = {
   nudgeDismissed: boolean;
   dismissNudge: () => void;
   classes: ClassGroup[];
-  board: PrepRow[];
-  summary: { done: number; total: number };
-  /** True after the checklist for the shown lesson crossed into all-ready on screen; never on opening it already complete. */
-  prepJustReady: boolean;
-  /** Called by the overlay's `onDone`. */
-  clearPrepJustReady: () => void;
-  toggleSkip: (row: PrepRow) => void;
   gradeLabel: string;
   subjectLabel: string;
   /** Params that open a generator on this lesson's own grade and subject. */
   toolParams: Record<string, string>;
-  quickTools: ToolDef[];
-  /** Up to three asks for what the board says is missing. */
+  /** Up to three asks for what the lesson is still missing (the chat panel, while the chat is on). */
   suggestions: string[];
   startingClass: boolean;
   startClassError: string;
@@ -91,14 +83,6 @@ export function useTodayLesson(source: 'workspace' | 'today_phone'): TodayLesson
   const [startingClass, setStartingClass] = useState(false);
   const [startClassError, setStartClassError] = useState('');
   const [startClassNote, setStartClassNote] = useState(false);
-  // The last judged state of the prep checklist; null until an authoritative
-  // read has been judged, and dropped again by a degraded one.
-  const prevPrep = useRef<Progress | null>(null);
-  // True while the board shows an AUTHORITATIVE read of the saved materials
-  // (the server answered, or nobody is signed in). `getAllItems` never rejects:
-  // a failed read comes back as the device list, so a board built from it is
-  // not a measurement. False before the first read and after a degraded one.
-  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     loadLessonPick().then(setPick);
@@ -106,28 +90,14 @@ export function useTodayLesson(source: 'workspace' | 'today_phone'): TodayLesson
   }, []);
 
   /*
-   * Saved materials are the only record of prep that outlives a chat session,
-   * so they are what the board reads. Reloaded on focus rather than once on
-   * mount: generating a worksheet leaves this screen and comes back, and a
-   * board that still says "missing" after the teacher just made the thing is
-   * worse than no board.
+   * Saved materials: Start class presents a deck the teacher already made, and
+   * the chat panel's suggestions ask for what is still missing. Reloaded on
+   * focus rather than once on mount: generating a worksheet leaves this screen
+   * and comes back, and a read from before it would not know about it.
    */
   const reload = useCallback(() => {
-    getAllItemsChecked()
-      .then(({ items, fromServer }) => {
-        setMaterials(items);
-        // A degraded read (the server did not answer) still draws the board, as
-        // it always did, but it is never the baseline: it would read 0 of 5 and
-        // the next good read at 5 of 5 would look like a crossing.
-        if (!fromServer) prevPrep.current = null;
-        setLoaded(fromServer);
-      })
-      // getAllItemsChecked does not reject; this only guards the unexpected,
-      // and treats it the same way: not loaded, no baseline.
-      .catch(() => {
-        prevPrep.current = null;
-        setLoaded(false);
-      });
+    // getAllItems does not reject (a failed read is the device list); the catch only guards the unexpected.
+    getAllItems().then(setMaterials).catch(() => {});
     listClasses().then(setClasses).catch(() => {});
     loadTimetable().then(tt => {
       setNext(tt?.next ?? null);
@@ -208,60 +178,14 @@ export function useTodayLesson(source: 'workspace' | 'today_phone'): TodayLesson
     : '';
 
   const topic = active?.topic ?? '';
-  // «غير مطلوب» choices for this lesson; reloaded whenever the lesson changes.
+  // «غير مطلوب» choices for this lesson (set on the chat screen's board); reloaded whenever the lesson changes.
   const skipKey = prepLessonKey(topic, active?.lessonId);
   const [skips, setSkips] = useState<string[]>([]);
-  // Which lesson `skips` was read for: after a lesson change the old list is
-  // still on screen for a moment, and a board judged against it can flip.
-  const [skipsFor, setSkipsFor] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
-    loadPrepSkips(skipKey).then(list => {
-      if (!live) return;
-      setSkips(list);
-      setSkipsFor(skipKey);
-    });
+    loadPrepSkips(skipKey).then(list => { if (live) setSkips(list); });
     return () => { live = false; };
   }, [skipKey]);
-  // The lesson on screen now, for a save that resolves after the teacher moved on.
-  const skipKeyNow = useRef(skipKey);
-  skipKeyNow.current = skipKey;
-  const toggleSkip = useCallback((row: PrepRow) => {
-    if (!skipKey) return;
-    void setPrepSkip(skipKey, row.type, !row.skipped).then(list => {
-      // `list` belongs to the lesson it was saved for; `skipsFor` says which
-      // lesson `skips` is for, so another lesson's list must not land under it.
-      if (skipKeyNow.current === skipKey) setSkips(list);
-    });
-  }, [skipKey]);
-  const board = useMemo(
-    () => buildPrepBoard(materials, topic, active?.lessonId, skips),
-    [materials, topic, active?.lessonId, skips],
-  );
-  const summary = prepSummary(board);
-
-  /*
-    «الدرس جاهز»: the checklist crossing into all-ready while the teacher is
-    here (generating the last item and coming back, or ticking «غير مطلوب» on
-    the last row). `prepCrossing` decides: nothing is judged until the saved
-    materials came from the server (`loaded`) and this lesson's skips have been
-    read, so opening Today at 5/5 is not a moment, and a failed read is never
-    the baseline; `skipKey` is the subject, so switching lesson cannot read as
-    a crossing.
-  */
-  const prepComplete = summary.total > 0 && summary.done >= summary.total;
-  const [prepJustReady, setPrepJustReady] = useState(false);
-  useEffect(() => {
-    const { fire, nextPrev } = prepCrossing(prevPrep.current, {
-      authoritative: loaded,
-      skipsReady: !!topic && !!skipKey && skipsFor === skipKey,
-      key: skipKey ?? '',
-      complete: prepComplete,
-    });
-    prevPrep.current = nextPrev;
-    if (fire) setPrepJustReady(true);
-  }, [loaded, topic, skipKey, skipsFor, prepComplete]);
-  const clearPrepJustReady = useCallback(() => setPrepJustReady(false), []);
 
   const grade = active?.gradeId ? getPickerGrades().find(g => g.id === active.gradeId) : undefined;
   const subject = active?.subjectId ? getPickerSubjects().find(s => s.id === active.subjectId) : undefined;
@@ -359,17 +283,12 @@ export function useTodayLesson(source: 'workspace' | 'today_phone'): TodayLesson
     });
   }, []);
 
-  /*
-    Everything the board does not already offer. The first version took the
-    first four of BEFORE_CLASS, which put a «خطة درس» card directly under the
-    «خطة الدرس» row and a «شرائح الدرس» card under «عرض الحصة» — the same two
-    buttons twice, and the card was the worse of each pair because it cannot
-    say whether the material already exists. What is left is the rest of the
-    catalog: the tools that have no row.
-  */
-  const quickTools = withoutBoardTools(WORKFLOW.flatMap(section => section.tools)).slice(0, 4);
-
-  const suggestions = useMemo(() => suggestionsFor(board, topic, isAr), [board, topic, isAr]);
+  // What the lesson is still missing, as asks for the chat panel (hidden while `IQRA_CHAT_ENABLED` is off).
+  const suggestions = useMemo(() => {
+    const board = buildPrepBoard(materials, topic, active?.lessonId, skips);
+    return suggestionsFor(board, topic, isAr);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `active` is rebuilt every render; its lesson id is the input
+  }, [materials, topic, active?.lessonId, skips, isAr]);
 
   return {
     topic,
@@ -380,15 +299,9 @@ export function useTodayLesson(source: 'workspace' | 'today_phone'): TodayLesson
     nudgeDismissed,
     dismissNudge,
     classes,
-    board,
-    summary,
-    prepJustReady,
-    clearPrepJustReady,
-    toggleSkip,
     gradeLabel,
     subjectLabel,
     toolParams,
-    quickTools,
     suggestions,
     startingClass,
     startClassError,
@@ -399,7 +312,7 @@ export function useTodayLesson(source: 'workspace' | 'today_phone'): TodayLesson
   };
 }
 
-/** Ask the assistant for whatever the board says is missing, in the board's order. */
+/** Ask the assistant for whatever the lesson is missing, in the board's order. */
 function suggestionsFor(board: PrepRow[], topic: string, isAr: boolean): string[] {
   if (!topic) return [];
   const missing = board.filter(r => !r.done && !r.skipped).slice(0, 2);
