@@ -217,6 +217,7 @@ Claude-Session: https://claude.ai/code/session_01VikuhdKAgVj4494FSW2bPq"
   - `interface PathNode { lessonId: string; state: PathState; practice: PracticeScore | null }`
   - `interface PathCounts { done: number; total: number }`
   - `interface PathUnit { id: string; subjectId: string; lessonIds: readonly string[] }`
+  - `blockingLessonId(lessonIds, progress): string | null` (the first quiz lesson not passed; the gate's own rule, not `lockState().blockedBy`)
   - `pathNodes(lessonIds, progress, practice): PathNode[]`
   - `pathCounts(lessonIds, progress): PathCounts`
   - `leadNode(nodes): PathNode | null` (the first `next` or `awaiting`)
@@ -239,6 +240,7 @@ import assert from 'node:assert/strict';
 
 import { NO_PROGRESS, type MasteryProgress } from '../lessonLock.ts';
 import {
+  blockingLessonId,
   cleanPractice,
   leadNode,
   orderSubjectIds,
@@ -266,6 +268,12 @@ describe('pathNodes', () => {
   it('draws a handed-in quiz as awaiting, and keeps what follows locked', () => {
     const p = progress({ quizLessonIds: ['l2'], awaitingLessonIds: ['l2'] });
     assert.deepEqual(states(pathNodes(LESSONS, p, [])), ['open', 'awaiting', 'locked', 'locked']);
+  });
+
+  it('marks the last lesson next when it holds the only unpassed quiz (nothing after it is locked)', () => {
+    assert.deepEqual(states(pathNodes(LESSONS, progress({ quizLessonIds: ['l4'] }), [])), ['open', 'open', 'open', 'next']);
+    const done = progress({ quizLessonIds: ['l3', 'l4'], passedLessonIds: ['l3'] });
+    assert.deepEqual(states(pathNodes(LESSONS, done, [])), ['open', 'open', 'done', 'next']);
   });
 
   it('leaves a lesson with no quiz open, and it never blocks the next one', () => {
@@ -310,6 +318,19 @@ describe('pathNodes', () => {
   });
 });
 
+describe('blockingLessonId', () => {
+  it('is the first quiz lesson not passed, even when it is the last lesson', () => {
+    assert.equal(blockingLessonId(LESSONS, progress({ quizLessonIds: ['l2', 'l4'] })), 'l2');
+    assert.equal(blockingLessonId(LESSONS, progress({ quizLessonIds: ['l2', 'l4'], passedLessonIds: ['l2'] })), 'l4');
+  });
+
+  it('is null with every quiz passed, with no quiz, and while the gate is off', () => {
+    assert.equal(blockingLessonId(LESSONS, progress({ quizLessonIds: ['l1'], passedLessonIds: ['l1'] })), null);
+    assert.equal(blockingLessonId(LESSONS, progress()), null);
+    assert.equal(blockingLessonId(LESSONS, NO_PROGRESS), null);
+  });
+});
+
 describe('leadNode', () => {
   it('is the first next or awaiting node, or null', () => {
     const p = progress({ quizLessonIds: ['l2'] });
@@ -346,6 +367,11 @@ describe('pickUnitId', () => {
   it('is the first unit that holds a blocking quiz lesson, in any subject', () => {
     assert.equal(pickUnitId(units, progress({ quizLessonIds: ['c1'] })), 'u3');
     assert.equal(pickUnitId(units, progress({ quizLessonIds: ['b2', 'c1'] })), 'u2');
+  });
+
+  it('finds a unit whose only unpassed quiz is its last lesson', () => {
+    assert.equal(pickUnitId(units, progress({ quizLessonIds: ['c2'] })), 'u3');
+    assert.equal(pickUnitId(units, progress({ quizLessonIds: ['a2', 'c2'], passedLessonIds: ['a2'] })), 'u3');
   });
 
   it('skips a unit whose quizzes are all passed', () => {
@@ -473,6 +499,19 @@ export interface PathUnit {
   lessonIds: readonly string[];
 }
 
+/**
+ * The lesson holding the rest of the unit back: the first quiz lesson not yet passed,
+ * which is the gate's own rule. Deliberately NOT `lockState().blockedBy`: that is null
+ * whenever nothing after the blocking lesson is locked, so a unit whose only unpassed
+ * quiz is its last lesson would have no `next` and would be skipped by `pickUnitId`.
+ */
+export function blockingLessonId(lessonIds: readonly string[], progress: MasteryProgress): string | null {
+  if (!progress.enabled) return null;
+  const quiz = new Set(progress.quizLessonIds);
+  const passed = new Set(progress.passedLessonIds);
+  return lessonIds.find(id => quiz.has(id) && !passed.has(id)) ?? null;
+}
+
 export function pathNodes(
   lessonIds: readonly string[],
   progress: MasteryProgress,
@@ -482,13 +521,14 @@ export function pathNodes(
   const passed = new Set(progress.passedLessonIds);
   const awaiting = new Set(progress.awaitingLessonIds);
   const lock = lockState(lessonIds, progress);
+  const blocking = blockingLessonId(lessonIds, progress);
   return lessonIds.map(lessonId => {
     let state: PathState = 'open';
     if (progress.enabled) {
       if (passed.has(lessonId)) state = 'done';
       else if (awaiting.has(lessonId)) state = 'awaiting';
       else if (lock.locked.has(lessonId)) state = 'locked';
-      else if (lessonId === lock.blockedBy) state = 'next';
+      else if (lessonId === blocking) state = 'next';
     }
     return { lessonId, state, practice: scores.get(lessonId) ?? null };
   });
@@ -523,7 +563,7 @@ export function pathCounts(lessonIds: readonly string[], progress: MasteryProgre
 /** The first unit holding a blocking quiz lesson, whatever its subject; else the first unit. */
 export function pickUnitId(units: readonly PathUnit[], progress: MasteryProgress): string | null {
   for (const u of units) {
-    if (lockState(u.lessonIds, progress).blockedBy) return u.id;
+    if (blockingLessonId(u.lessonIds, progress)) return u.id;
   }
   return units[0]?.id ?? null;
 }
