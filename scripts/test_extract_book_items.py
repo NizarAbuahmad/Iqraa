@@ -421,6 +421,8 @@ class UnitOpenPage(unittest.TestCase):
             'bi-math-s1-teacher-guide-u1l3-8',
             # lesson 5.1: 21's time is in Arabic prose, 23's polynomial only in working (1-8 have no paired page)
             'bi-math-s2-student-book-u5l1-21', 'bi-math-s2-student-book-u5l1-23',
+            # lesson 5.2: 19's a only inside a sentence, 8's ½ split, 9's domain in Arabic prose
+            *[f'bi-math-s2-student-book-u5l2-{n}' for n in (19, 8, 9)],
             # lesson 5.3: the guide splits these answers' fractions or exponents, or prints them as working
             *[f'bi-math-s2-student-book-u5l3-{n}' for n in (11, 12, 13, 20, 23, 26, 3, 9)],
             # lesson 5.4: bare values beside a diagram (5-8), split fractions and roots, working
@@ -721,8 +723,9 @@ class Readings(unittest.TestCase):
         # lesson 6.1: verified 10-13, 15, 21, 24; computed 14, 16, 25, 26;
         # the lessons' own word problems: 13 verified, 5 computed (6.2's 10, 11, 14, 21, 28);
         # lesson 5.5's sequences: 24 verified; lesson 5.3's compositions: 9 verified, 8 computed;
-        # lesson 5.1's polynomials: 6 verified, 10 computed; lesson 5.4's inverses: 5 verified, 13 computed
-        self.assertEqual((counts['verified'], counts['computed']), (90, 92))
+        # lesson 5.1's polynomials: 6 verified, 10 computed; lesson 5.4's inverses: 5 verified, 13 computed;
+        # lesson 5.2's division and rational functions: 12 verified, 3 computed
+        self.assertEqual((counts['verified'], counts['computed']), (102, 95))
 
 
 class RivalReadings(unittest.TestCase):
@@ -1731,6 +1734,70 @@ class StudentBookPolynomials(unittest.TestCase):
         for n in (9, 10, 11, 12, 14, 16, 18, 22, 24, 25, 26, 27, 28, 30):
             self.assertNotIn(n, self.items)
             self.assertNotIn(f'bi-math-s2-student-book-u5l1-{n}', rejected)
+
+
+class StudentBookRational(unittest.TestCase):
+    """Lesson 5.2 (division and rational functions), student p.23-24; answers on the guide's copy
+    of p.23 (p.35) and in its appendix (p.74-76)."""
+
+    def div(q, r):
+        return f'ناتج القسمة:\n{q}\nالباقي:\n{r}'.format(q=q, r=r)
+
+    KEYS = {
+        1: (div('x + 6', '5'), 'verified'), 2: (div('3x + 2', '0'), 'verified'),
+        3: (div('x^2 - x + 3', '0'), 'verified'), 4: (div('3x^2 - 2x + 5', '11'), 'verified'),
+        5: (div('-3x^2 - 4x - 6', '-14'), 'verified'), 6: (div('2x^2 - 3', '3x - 1'), 'verified'),
+        7: ('{x | x ≠ 0}', 'verified'), 8: ('{x | x ≠ 1/2, x ≠ 1}', 'computed'), 9: ('جميع الأعداد الحقيقية', 'computed'),
+        10: ('x = 3\ny = 0\n{x | x ≠ 3}\n{y | y ≠ 0}', 'verified'),
+        11: ('x = 1\ny = 0\n{x | x ≠ 1}\n{y | y < 0}', 'verified'),
+        12: ('x = -2\ny = -1\n{x | x ≠ -2}\n{y | y ≠ -1}', 'verified'),
+        13: ('f(x) = x - 1, x ≠ -4', 'verified'), 15: ('f(x) = 3x^2, x ≠ -1', 'verified'),
+        19: ('a = 20', 'computed'),
+    }
+
+    @classmethod
+    def setUpClass(cls):
+        cls.by_source, cls.rejects = x.build()
+        cls.items = {r['source']['number']: r for r in cls.by_source.get('math-s2-student-book', [])
+                     if r['lessonId'] == 'kbl-math-s2-nccd-u5_l2'}
+
+    def test_every_key_and_state(self):
+        self.assertEqual(sorted(self.items), sorted(self.KEYS))
+        for n, (key, status) in self.KEYS.items():
+            with self.subTest(item=n):
+                self.assertEqual((self.items[n]['computedAnswer'], self.items[n]['status']), (key, status))
+        self.assertEqual(x.DIVISION_LABELS, ('ناتج القسمة:', 'الباقي:'))
+        self.assertEqual(x.DOMAIN_ALL_AR, 'جميع الأعداد الحقيقية')
+
+    def test_the_solver_refuses_what_it_cannot_state(self):
+        with self.assertRaises(x.Reject):                   # two vertical asymptotes: not this lesson's form
+            x.solve_rational('f(x) = 1/(x^2 - 1)', {'ask': 'asymptotes'})
+        with self.assertRaises(x.Reject):                   # nothing cancels: no hole to name
+            x.solve_rational('f(x) = (x + 2)/(x - 1)', {'ask': 'hole'})
+        with self.assertRaises(x.Reject):                   # no single a makes the length divide the area
+            x.solve_rational('A(x) = x^3 + ax + 1\nL(x) = (x + 2)^2', {'ask': 'param', 'param': 'a'})
+        # the domain is read off the function as written: the cancelled x + 4 still counts
+        self.assertEqual(x.solve_rational('f(x) = (x^2 + 3x - 4)/(x + 4)', {'ask': 'domain'}), '{x | x ≠ -4}')
+
+    def test_the_guide_is_read_only_in_its_own_words(self):
+        p35 = x.page_text(x.G2, 35).split('\n')
+        divisions = [e for _raw, e in x.rational_entries(p35) if e[0] == 'division']
+        self.assertEqual(len(divisions), 6)
+        p74, p75 = x.page_text(x.G2, 74).split('\n'), x.page_text(x.G2, 75).split('\n')
+        kinds = [e[0] for _raw, e in x.rational_entries(p74 + p75)]
+        self.assertEqual((kinds.count('asymptotes'), kinds.count('hole')), (3, 2))     # 14's split fraction is not read
+        sets = [raw for raw, e in x.rational_entries(p74) if e[0] == 'set']
+        self.assertNotIn('{x|x ≠ 1', sets)                 # 8's set runs on to the next line: refused
+        self.assertEqual(x.rational_entries(['{x|x ≠ 1', '2 , x ≠ 1}']), [])
+
+    def test_an_entry_two_items_need_verifies_neither(self):
+        def rec(n):
+            return {'source': {'number': n}, 'computedAnswer': '{x | x ≠ 0}', 'status': 'computed'}
+        recs = [rec(1), rec(2)]
+        x.pair_rational(recs, ['{x|x ≠ 0}'])
+        self.assertEqual([r['status'] for r in recs], ['computed', 'computed'])
+        x.pair_rational(recs, ['{x|x ≠ 0}', '{x | x ≠ 0}'])
+        self.assertEqual([r['status'] for r in recs], ['verified', 'verified'])
 
 
 class StudentBookInverses(unittest.TestCase):

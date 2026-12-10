@@ -242,6 +242,43 @@ TABLE: list[Entry] = [
     Entry(SB2, 's2', 5, 4, 1, 28, 'inverse', 'أحل المعادلة الآتية', page=41, answers=78, numbers=(28,),
           params={'stem': 'f(x) = x^2 + 3\ng(x) = 5x - 1\nx > 0\n(f◦g)(x) = g⁻¹(34)', 'ask': 'solve_with_inverse',
                   'on_page': ['f(x) = x2 + 3', 'g(x) = 5x -1', 'x > 0', 'g-1', '(34)']}),
+    # Lesson 5.2 (polynomial division and rational functions), student p.23-24; answers on the guide's
+    # copy of p.23 (p.35, «الناتج: … ، والباقي: …») and in its appendix (p.74-76). 10-12 and 13, 15 say
+    # «graph it»; they are served as what the appendix prints: the asymptotes, domain and range, and the
+    # simplest form with its hole. 8 stays computed (its ½ is split over two lines), 9 too (the guide
+    # says «all real numbers» in prose; the key is `DOMAIN_ALL_AR`), and 19 (its a = 20 sits inside a
+    # sentence). 19's length is (x + 2)^2: the student page's text layer loses the exponent, the guide's
+    # working shows it. Not 14 (no hole; its simplest form is a split fraction), 16-18 (matching graphs),
+    # 20 (reasoning), 21 (open).
+    *[Entry(SB2, 's2', 5, 2, 1, 21, 'rational', 'أجد ناتج القسمة والباقي', page=23, answers=35, numbers=(n,),
+            params={'stem': stem, 'ask': 'divide', 'on_page': [on_page]})
+      for n, stem, on_page in (
+          (1, '(x^2 + 5x - 1) ÷ (x - 1)', '+ 5x -1) ÷ (x-1)'),
+          (2, '(3x^2 + 23x + 14) ÷ (x + 7)', '(3x2 +23x + 14) ÷ (x + 7)'),
+          (3, '(x^3 - 3x^2 + 5x - 6) ÷ (x - 2)', '(x3 - 3x2 + 5x -6) ÷ (x -2)'),
+          (4, '(9x^3 - 9x^2 + 17x + 6) ÷ (3x - 1)', '(9x3 - 9x2 + 17x + 6) ÷ (3x -1)'),
+          (5, '(-6x^3 + x^2 + 4) ÷ (2x - 3)', '(-6x3 + x2 + 4) ÷ (2x -3)'),
+          (6, '(8x^4 + 2x^3 - 14x^2 + 2) ÷ (4x^2 + x - 1)', '(8x4 + 2x3 - 14x2 +2) ÷ (4 x2 + x -1)'))],
+    *[Entry(SB2, 's2', 5, 2, 1, 21, 'rational', instruction, page=24, answers=74, numbers=(n,),
+            params={'stem': stem, 'ask': ask, 'on_page': on_page, 'more_answers': (75,)})
+      for n, instruction, ask, stem, on_page in (
+          (7, 'أجد مجال الاقتران الآتي', 'domain', 'f(x) = (3x - 6)/(2x)', ['7 f(x) = 3x - 6', '2x 8']),
+          (8, 'أجد مجال الاقتران الآتي', 'domain', 'h(x) = (2x - 8)/(2x^2 - 3x + 1)', ['h(x) = 2x - 8', '2x2 - 3x + 1 9']),
+          (9, 'أجد مجال الاقتران الآتي', 'domain', 'g(x) = (2x^2 - 8)/(x^2 + 9)', ['g(x) = 2x2 - 8', 'x2 + 9']),
+          (10, 'أجد خطوط التقارب لمنحنى الاقتران الآتي، ومجاله، ومداه', 'asymptotes', 'f(x) = 2/(x - 3)',
+           ['10 f(x) = 2', 'x - 3 11']),
+          (11, 'أجد خطوط التقارب لمنحنى الاقتران الآتي، ومجاله، ومداه', 'asymptotes', 'h(x) = -2/(x - 1)^2',
+           ['h(x) = -2', '(x - 1)', '2 12']),
+          (12, 'أجد خطوط التقارب لمنحنى الاقتران الآتي، ومجاله، ومداه', 'asymptotes', 'g(x) = 4/(x + 2) - 1',
+           ['g(x)= 4', 'x + 2 -1']),
+          (13, 'أكتب الاقتران الآتي في أبسط صورة، وأحدد أين تقع الفجوة في منحناه', 'hole', 'f(x) = (x^2 + 3x - 4)/(x + 4)',
+           ['13 f(x) = x2 + 3x - 4', 'x + 4 14']),
+          (15, 'أكتب الاقتران الآتي في أبسط صورة، وأحدد أين تقع الفجوة في منحناه', 'hole',
+           'f(x) = (3x^4 + 6x^3 + 3x^2)/(x^2 + 2x + 1)', ['15 f(x) = 3x4 +6x3 + 3x2', 'x2 + 2x + 1']))],
+    Entry(SB2, 's2', 5, 2, 1, 21, 'rational', 'مساحة ورقة مستطيلة A(x) وحدة مربعة، وطولها L(x) وحدة، وعرضها كثير حدود. أجد قيمة a',
+          page=24, answers=76, numbers=(19,),
+          params={'stem': 'A(x) = 3x^3 + 14x^2 + ax + 8\nL(x) = (x + 2)^2', 'ask': 'param', 'param': 'a',
+                  'on_page': ['(x +2)', '(3x3', '+14x2 +ax +8)']}),
     # Lesson 5.1 (polynomial functions), student p.16-17; answers in the guide's appendix (p.73-74)
     # and on its copy of p.16 (p.27). 1-8 are `classify` (fixed labels, `POLY_LABELS`): their
     # answers are scrambled prose, so `computed`. 13, 15, 17 are paired by their labelled lines.
@@ -2284,6 +2321,188 @@ def pair_inverse(records: list[dict], lines: list[str]) -> None:
             r['printedAnswer'] = re.sub(r'\s+', ' ', hits[0]).strip()
 
 
+# ── division and rational functions (student p.23-24, lesson 5.2) ─────────
+# 1-6 divide one polynomial by another; the key is the quotient and the remainder under two fixed
+# labels, each a whole line with its maths on the next. 7-9 ask the domain, read off the function AS
+# WRITTEN (a factor that cancels still excludes its zero); a domain with no exclusion is the fixed
+# label `DOMAIN_ALL_AR`. 10-12 ask the asymptotes, domain and range (`x = c` is the vertical one,
+# `y = d` the horizontal one, then the two sets); 13 and 15 the simplest form with its hole.
+DIVISION_QUOTIENT_AR = 'ناتج القسمة:'
+DIVISION_REMAINDER_AR = 'الباقي:'
+DIVISION_LABELS = (DIVISION_QUOTIENT_AR, DIVISION_REMAINDER_AR)
+DOMAIN_ALL_AR = 'جميع الأعداد الحقيقية'
+
+
+def _undefined(expr, v) -> list:
+    """Where the function as written divides by zero: the real zeros of every denominator in it."""
+    from sympy import preorder_traversal, Pow
+    bad = set()
+    for node in preorder_traversal(expr):
+        if isinstance(node, Pow) and node.exp.is_negative and node.base.has(v):
+            for x0 in solve(node.base, v):
+                if x0.is_real is False:
+                    continue
+                if not x0.is_Rational:
+                    raise Reject('domain_not_rational')
+                bad.add(x0)
+    return sorted(bad, key=float)
+
+
+def _rational_def(line: str):
+    d = DEF.fullmatch(line.strip())
+    if not d:
+        raise Reject('not_a_function_definition')
+    name, var, right = d.groups()
+    f = parse(right)
+    return name, next((s for s in f.free_symbols if s.name == var), Symbol(var)), f
+
+
+def solve_rational(stem: str, params: dict) -> str:
+    from sympy import cancel, div, fraction, limit, oo, S, Poly
+    from sympy.calculus.util import function_range
+    ask = params['ask']
+    lines = stem.strip().split('\n')
+    if ask == 'divide':                        # `(x^2 + 5x - 1) ÷ (x - 1)`
+        m = re.fullmatch(r'\((.+)\) ÷ \((.+)\)', lines[0])
+        if not m:
+            raise Reject('not_a_division')
+        num, den = parse(m.group(1)), parse(m.group(2))
+        v = _one(sorted(num.free_symbols | den.free_symbols, key=str), 'not_one_variable')
+        q, r = div(num, den, v)
+        return '\n'.join((DIVISION_QUOTIENT_AR, fmt_poly(expand(q), v, True),
+                          DIVISION_REMAINDER_AR, fmt_poly(expand(r), v, True)))
+    if ask == 'param':                         # the length divides the area: every remainder coefficient is 0
+        (_a, v, area), (_l, _v, length) = (_rational_def(l) for l in lines[:2])
+        k = Symbol(params['param'])
+        _q, r = div(area, length, v)
+        sols = solve(Poly(r, v).coeffs(), k, dict=True) if r != 0 else []
+        if len(sols) != 1 or k not in sols[0]:
+            raise Reject('param_not_unique')
+        return f'{k} = {fmt(sols[0][k], True)}'
+    name, v, f = _rational_def(lines[0])
+    bad = _undefined(f, v)
+    if ask == 'domain':
+        return fmt_domain(bad) if bad else DOMAIN_ALL_AR
+    reduced = cancel(f)
+    low = fraction(reduced)[1]
+    if ask == 'hole':
+        holes = [p for p in bad if low.subs(v, p) != 0]
+        if not holes:
+            raise Reject('no_hole')
+        return f'{name}({v}) = {fmt_rule(reduced, v)}, ' + ', '.join(f'{v} ≠ {fmt(p)}' for p in holes)
+    if ask == 'asymptotes':
+        vertical = [p for p in bad if low.subs(v, p) == 0]
+        ends = {limit(f, v, oo), limit(f, v, -oo)}
+        if len(vertical) != 1 or len(ends) != 1 or not next(iter(ends)).is_finite:
+            raise Reject('asymptotes_not_one_each')
+        y = Symbol('y')
+        rng = function_range(f, v, S.Reals - set(bad))
+        return '\n'.join((f'{v} = {fmt(vertical[0])}', f'y = {fmt(next(iter(ends)))}', fmt_domain(bad),
+                          '{y | ' + _fmt_set(rng, y) + '}'))
+    raise Reject('unknown_ask')
+
+
+# The guide's own words around each answer it prints (p.35, p.74-75), read after NFKC with
+# diacritics, tatweel and stray control characters (p.74's sets start with a backspace, never a
+# tab) removed. A line is read only in its template; anything else is not an entry.
+RATIONAL_NOISE = re.compile(r'[ً-ْٰـ\x00-\x08\x0b-\x1f]')
+DIVISION_LINE = re.compile(r'^\s*(.+?) ، والباقي: (.+?) الناتج:\s*$')
+ASYMPTOTE_LINE = re.compile(r'(y = -?[\d./]+) ، وخط تقارب أفقي هو\s*(x = -?[\d./]+) له خط تقارب رأسي هو')
+HOLE_LINE = re.compile(r'([a-z])\(x\) = ([^،؛]+?)\s*يبسط هذا الاقتران إلى')
+SET_LINE = re.compile(r'^\s*\{\s*([xy])\s*\|([^{}]+)\}')
+SET_COND = re.compile(r'\s*([xy])\s*([≠<>≤≥])\s*(-?[\d./]+)\s*')
+
+
+def _conds(text: str, var: str) -> frozenset | None:
+    out = []
+    for part in text.split(','):
+        m = SET_COND.fullmatch(part)
+        if not m or m.group(1) != var:
+            return None
+        out.append((m.group(2), Rational(m.group(3))))
+    return frozenset(out)
+
+
+def _poly_value(text: str):
+    # a whole number is read as one only inside its template (`، والباقي: 5`): `normalise_stem`
+    # refuses it alone, since the residue of a split fraction looks the same
+    t = text.strip()
+    return Rational(t) if re.fullmatch(r'-?\d+', t) else parse(normalise_stem(t, 9))
+
+
+def rational_entries(lines: list[str]) -> list[tuple[str, tuple]]:
+    out = []
+    for raw in lines:
+        line = RATIONAL_NOISE.sub('', nfkc(raw)).translate(MINUS)
+        try:
+            if (m := DIVISION_LINE.match(line)):
+                out.append((raw.strip(), ('division', _poly_value(m.group(2)), _poly_value(m.group(1)))))
+            elif (m := ASYMPTOTE_LINE.search(line)):
+                out.append((m.group(0), ('asymptotes', Rational(m.group(2)[4:]), Rational(m.group(1)[4:]))))
+            elif (m := HOLE_LINE.search(line)):
+                rule, _sep, cond = m.group(2).partition(',')
+                conds = _conds(cond, 'x')
+                if conds:
+                    out.append((f'{m.group(1)}(x) = {m.group(2).strip()}', ('hole', m.group(1), _poly_value(rule), conds)))
+            elif (m := SET_LINE.match(line)) and (conds := _conds(m.group(2), m.group(1))):
+                out.append((m.group(0).strip(), ('set', m.group(1), conds)))
+        except Exception:  # noqa: BLE001 - an unreadable entry verifies nothing
+            continue
+    return out
+
+
+def rational_key(key: str) -> list[tuple] | None:
+    """The parts of a lesson-5.2 key an entry must hold, each by value; None for a key nothing prints."""
+    lines = key.split('\n')
+    if lines[0] == DIVISION_QUOTIENT_AR and len(lines) == 4 and lines[2] == DIVISION_REMAINDER_AR:
+        return [('division', parse(lines[1]), parse(lines[3]))]
+    if (m := re.fullmatch(r'([a-z])\(x\) = ([^,]+), (.+)', lines[0])) and len(lines) == 1:
+        return [('hole', m.group(1), parse(m.group(2)), _conds(m.group(3), 'x'))]
+    parts = []
+    for line in lines:
+        if (m := re.fullmatch(r'([xy]) = (-?[\d./]+)', line)):
+            parts.append((m.group(1), Rational(m.group(2))))
+        elif (m := re.fullmatch(r'\{([xy]) \|(.+)\}', line)) and (conds := _conds(m.group(2), m.group(1))):
+            parts.append(('set', m.group(1), conds))
+        else:
+            return None
+    if len(parts) == 4:                       # `x = c`, `y = d`, then the domain and range sets
+        (_x, c), (_y, d) = parts[:2]
+        return [('asymptotes', c, d)] + parts[2:]
+    return parts if len(parts) == 1 and parts[0][0] == 'set' else None
+
+
+def _same(a: tuple, b: tuple) -> bool:
+    if a[0] != b[0]:
+        return False
+    if a[0] == 'division':
+        return simplify(a[1] - b[1]) == 0 and simplify(a[2] - b[2]) == 0
+    if a[0] == 'hole':
+        return a[1] == b[1] and simplify(a[2] - b[2]) == 0 and a[3] == b[3]
+    return a == b
+
+
+def pair_rational(records: list[dict], lines: list[str]) -> None:
+    """An item is verified when EVERY part of its key equals exactly one printed entry, and no other
+    item on the page needs an equal part more often than the page prints it."""
+    entries = rational_entries(lines)
+    keys = {id(r): rational_key(r['computedAnswer']) for r in records}
+    for r in records:
+        parts = keys[id(r)]
+        if not parts:
+            continue
+        found = []
+        for part in parts:
+            hits = [raw for raw, e in entries if _same(part, e)]
+            needed = sum(1 for k in keys.values() if k for p in k if _same(part, p))
+            if not hits or len(hits) < needed or (needed == 1 and len(hits) != 1):
+                break
+            found.append(hits[0])
+        else:
+            r['status'], r['verificationSource'] = assign_state(r['computedAnswer'], r['computedAnswer'], False)
+            r['printedAnswer'] = ' | '.join(re.sub(r'\s+', ' ', h).strip() for h in found)
+
+
 def join_continued(text: str) -> str:
     """Join a line that starts with + or − onto the line before it: an expression the text
     layer broke (student p.77 item 23, `2x3 -4x2` over `+2x+1`). Only for the rows that ask
@@ -2495,6 +2714,7 @@ def build_all() -> tuple[dict[str, list[dict]], list[dict], dict]:
     bare_ok: set[int] = set()                              # records whose row lets a bare number answer them
     labelled_items: dict[int, list[dict]] = {}             # s2 guide page -> records its `n) … = …` lines answer
     inverse_items: dict[int, list[dict]] = {}              # s2 guide page -> inverse records it answers
+    rational_items: dict[tuple, list[dict]] = {}           # s2 guide pages -> lesson-5.2 records they answer
     for e in TABLE:
         lesson_id = curriculum_lesson_id(e.semester, e.unit, e.lesson)
         if lesson_id is None:
@@ -2522,9 +2742,9 @@ def build_all() -> tuple[dict[str, list[dict]], list[dict], dict]:
             try:
                 # A figure row's question is a picture, not a text block: its data is checked
                 # on the page by `require_on_page` instead (item 29's number has no marker).
-                if e.family not in ('figure', 'applied', 'sequence', 'composition', 'classify', 'poly_ops', 'inverse') and n not in blocks:
+                if e.family not in ('figure', 'applied', 'sequence', 'composition', 'classify', 'poly_ops', 'inverse', 'rational') and n not in blocks:
                     raise Reject('item_not_found')
-                if e.family not in ('figure', 'applied', 'sequence', 'composition', 'classify', 'poly_ops', 'inverse') and isinstance(blocks[n], Reject):
+                if e.family not in ('figure', 'applied', 'sequence', 'composition', 'classify', 'poly_ops', 'inverse', 'rational') and isinstance(blocks[n], Reject):
                     raise blocks[n]
                 if e.family == 'mcq_pair':
                     stem, options, key = solve_mcq_pair(blocks[n])
@@ -2551,10 +2771,10 @@ def build_all() -> tuple[dict[str, list[dict]], list[dict], dict]:
                     computed = solve_figure(e.params['curve'], e.visual, e.params)
                     kind, tier, tier_source = 'unit-test', 'medium', 'default'
                     extra = {'visual': e.visual}
-                elif e.family == 'inverse':
+                elif e.family in ('inverse', 'rational'):
                     require_on_page(page_text(e.source, page), e.params['on_page'])
                     stem = e.params['stem']
-                    computed = solve_inverse(stem, e.params)
+                    computed = (solve_inverse if e.family == 'inverse' else solve_rational)(stem, e.params)
                     kind, tier, tier_source = 'exercise', tier_for(n, e.first, e.last), 'position'
                     extra = {}
                 elif e.family in ('classify', 'poly_ops'):
@@ -2607,6 +2827,8 @@ def build_all() -> tuple[dict[str, list[dict]], list[dict], dict]:
                     derivative_items.setdefault(e.answers, []).append(record)   # an f'(x) key: the derivative reader
                 elif e.answers is not None and e.family == 'inverse':
                     inverse_items.setdefault(e.answers, []).append(record)
+                elif e.answers is not None and e.family == 'rational':
+                    rational_items.setdefault((e.answers, *e.params.get('more_answers', ())), []).append(record)
                 elif e.answers is not None and e.family == 'poly_ops':
                     labelled_items.setdefault(e.answers, []).append(record)
                 elif e.answers is not None and e.family == 'composition':
@@ -2626,6 +2848,11 @@ def build_all() -> tuple[dict[str, list[dict]], list[dict], dict]:
                 rejects.append({**base, 'family': e.family, 'reason': f'{type(ex).__name__}: {ex}'[:120]})
     unmatched: list[str] = []
     notes: dict[str, str] = {}
+    for pages, records in rational_items.items():
+        pair_rational(records, [l for pg in pages for l in page_text(G2, pg).split('\n')])
+        for rec in records:
+            if rec['status'] == 'computed':
+                notes[rec['id']] = f'no readable entries on guide p.{"-".join(map(str, pages))} hold every part of the computed answer'
     for page, records in inverse_items.items():
         pair_inverse(records, page_text(G2, page).split('\n'))
         for rec in records:

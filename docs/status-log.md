@@ -59,12 +59,13 @@ class knew.
 recur. Plan A may have been served from the pool rather than generated for this request; it follows the new routine, so
 it was written by the new prompt either way.
 
-## Book items: the semester-2 student book's unit 6 (derivatives, max/min, the test's multiple choice, graphs, word problems, lesson 6.1's slopes, the lessons' word problems) and unit 5's sequences, compositions, polynomials and inverses — 2026-11-21
+## Book items: the semester-2 student book's unit 6 (derivatives, max/min, the test's multiple choice, graphs, word problems, lesson 6.1's slopes, the lessons' word problems) and unit 5's sequences, compositions, polynomials, inverses and rational functions — 2026-11-21
 
 `scripts/extract_book_items.py` now reads the NCCD Grade 10 maths **student book**, semester 2
 (`math-s2-student-book`), not only the exercise books and the s1 guide. **Unit 5, lesson 5.5 (sequences):
 24 items, all `verified`; lesson 5.3 (composition): 9 `verified`, 8 `computed`; lesson 5.1 (polynomial
-functions): 6 `verified`, 10 `computed`; lesson 5.4 (inverse functions): 5 `verified`, 13 `computed`** (below). Unit 6: **41 `verified`
+functions): 6 `verified`, 10 `computed`; lesson 5.4 (inverse functions): 5 `verified`, 13 `computed`; lesson 5.2 (division and rational functions): 12 `verified`,
+3 `computed`** (below). Unit 6: **41 `verified`
 (13 derivatives, 3 of the unit test's 4 open max/min questions, 5 of its 9 word problems, 7 of lesson 6.1's
 11 slope exercises, 13 of the lessons' own 18 word problems); 33 `computed` (lesson 6.3's 9 max/min exercises,
 the test's other max/min question, its 6 multiple choice, 4 graph questions that carry a drawing, its other 4
@@ -385,6 +386,36 @@ exclusions and where it lands on an outer one's) or the composition that makes h
   (`inverseOf`), checks every inverse both ways on samples of both domains (so a domain too wide or too narrow
   fails), re-derives 5–8, 18, 22 and 28, and is fed seven corruptions.
 
+**Unit 5, lesson 5.2: division and rational functions (p.23–24), 12 verified, 3 computed.** Answers on the guide's
+copies of p.23 (p.35) and p.24 (p.74–76), served to `kbl-math-s2-nccd-u5_l2` as `exercise` (`solve_rational`).
+
+| Item | Key | Guide prints | State |
+| --- | --- | --- | --- |
+| 1–6 | «ناتج القسمة:» / quotient / «الباقي:» / remainder, four whole lines | `5 ، والباقي: x + 6 الناتج:` (its own template) | verified |
+| 7 | `{x \| x ≠ 0}` | the same set | verified |
+| 8 | `{x \| x ≠ 1/2, x ≠ 1}` | the ½ split over lines | computed |
+| 9 | «جميع الأعداد الحقيقية» (a whole line) | words | computed |
+| 10–12 | `x = c`, `y = d`, the domain and the range, four lines | the asymptote sentence and both sets | verified |
+| 13, 15 | `f(x) = x - 1, x ≠ -4`, `f(x) = 3x^2, x ≠ -1` | the same | verified |
+| 19 | `a = 20` | inside an Arabic sentence (p.76) | computed |
+
+- **Restated, as agreed:** 10–12 ask «graph it»; we serve «أجد خطوط التقارب لمنحنى الاقتران الآتي، ومجاله، ومداه», what
+  the guide answers. 13 and 15 serve «أكتب الاقتران الآتي في أبسط صورة، وأحدد أين تقع الفجوة في منحناه». 19's area and
+  length are stated in our words, every number on the page.
+- **What the solver refuses:** an asymptote item needs exactly one vertical and one finite horizontal asymptote (limits
+  at ±∞); a hole item a factor that cancels (`no_hole`); 19 a unique `a` making every remainder coefficient zero; a
+  domain whose excluded zero is irrational. The range is `function_range` over ℝ minus the undefined points.
+- **The guide is read only in its own templates** (`DIVISION_LINE`, `ASYMPTOTE_LINE`, `HOLE_LINE`, a set line that
+  starts with `{` and closes its brace), after stripping harakat, tatweel and the control characters p.74 puts before
+  its sets. `pair_rational` verifies an item only when EVERY part of its key has a hit; a part two items need (7's and
+  another's `{x | x ≠ 0}`) must be printed as often as they need it, or it verifies neither.
+- Left out: 14 (no hole, and its fraction split), 16–18 (matching graphs), 20 (reasoning), 21 (open). The lesson's
+  closest pair is 0.625 (10–11).
+- The TS suite re-reads each printed form (`rationalOf`): the division identity at sample points with the remainder's
+  degree below the divisor's, the domains by where the function is not finite, the asymptotes and range, the holes
+  (undefined in f, finite in the reduced rule), and 19 (the area and its slope vanish at −2; `a = 19` leaves a
+  remainder). It is fed eight corruptions.
+
 **Unit 5, lesson 5.1: polynomial functions (p.16–17), 6 verified, 10 computed.** Answers in the guide's appendix
 (p.73–74) and on its copy of p.16 (p.27), served to `kbl-math-s2-nccd-u5_l1` as `exercise`.
 
@@ -440,12 +471,12 @@ and a printed number that is another item's.
   practice numbers, which run to 30.
 - An `Entry` takes `page` for a source with no exercise index, `answers` (the guide page) and `unit_test`.
 
-**Verified.** The Python tests failed first, then passed (144; 150 with lesson 6.1; 159 with the lessons' word problems; 165 with lesson 5.5; 170 with lesson 5.3; 175 with lesson 5.1; 179 with lesson 5.4). Every stem was compared by eye with the
+**Verified.** The Python tests failed first, then passed (144; 150 with lesson 6.1; 159 with the lessons' word problems; 165 with lesson 5.5; 170 with lesson 5.3; 175 with lesson 5.1; 179 with lesson 5.4; 183 with lesson 5.2). Every stem was compared by eye with the
 printed pages of a copy of the book: pp.68, 69, 74 and 76 match. **That copy is an older printing (2021): its
 p.77 numbers the derivatives 15–20 (with `2π³` where the app's text, reprinted 2021–2025, has `2π/3` at 14)
 and the multiple choice 31–32, and its p.76 item 4 says `d(t)` where the app's text says `s(t)`.** The
 guide's labels `)14`…`)19` agree with the app's newer numbering, which is what is cited. Every answer key was
-also re-derived by hand. Curriculum `test` (948 with lesson 6.1, 949 with the word problems; 990 with lesson 5.5, after main grew; 991 with lesson 5.3; 992 with lesson 5.1; 993 with lesson 5.4) and `verify`, monorepo typecheck, api-server build + test
+also re-derived by hand. Curriculum `test` (948 with lesson 6.1, 949 with the word problems; 990 with lesson 5.5, after main grew; 991 with lesson 5.3; 992 with lesson 5.1; 993 with lesson 5.4; 994 with lesson 5.2) and `verify`, monorepo typecheck, api-server build + test
 (3092 after the latest merge of main, unchanged by lesson 6.1 and the word problems; three fixtures updated: lesson 6.2 now has open unit-test questions and two choice items) and the
 mobile suite (9540 after the latest merge of main, 0 failing; the app does not import book items) pass. A
 `password hasher` failure (its event-loop timing assertion) appeared once while the mobile suite ran in
@@ -462,8 +493,7 @@ answer review render `body.visual`; nothing else was looked at, and a printed or
 question without its drawing).
 
 **Not done.** The unit test's graph questions 26–28 (no formula, above) and word problem 8, lesson 6.1's
-figure and table-only exercises (above), the lessons' word problems 12, 18 and 23 (above), unit 5's lessons
-5.2, 5.4 and its test, lesson 5.3's 21 (rounded on purpose), and units 7, 8. Users
+figure and table-only exercises (above), the lessons' word problems 12, 18 and 23 (above), unit 5's test, lesson 5.3's 21 (rounded on purpose), and units 7, 8. Users
 see none of this in production yet: book items reach a paper only on the mock path or with
 `BOOK_ITEMS_LIVE=true`, which is off.
 

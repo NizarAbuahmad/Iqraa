@@ -49,6 +49,8 @@ const EXTREMA_PHRASES = new Set([
 const SEQUENCE_CLASSES = new Set(['خطية', 'تربيعية', 'تكعيبية']);
 /** Lesson 5.1's labels (`POLY_LABELS` in scripts/extract_book_items.py), each a whole key line. */
 const POLY_LABELS = new Set(['الصورة القياسية:', 'المعامل الرئيس:', 'الدرجة:', 'الحد الثابت:', 'ليس كثير حدود']);
+/** Lesson 5.2's labels (`DIVISION_LABELS`, `DOMAIN_ALL_AR` in scripts/extract_book_items.py), each a whole key line. */
+const RATIONAL_LABELS = new Set(['ناتج القسمة:', 'الباقي:', 'جميع الأعداد الحقيقية']);
 
 /**
  * The extractor's `flat` (scripts/extract_book_items.py): the fraction bar becomes a gap and
@@ -343,11 +345,50 @@ const inverseOf = (s: string): string | null => {
     return null;
   }
 };
+/**
+ * One of lesson 5.2's answers, as the guide prints it or the extractor keys it: a division (the guide's
+ * «r ، والباقي: q الناتج:», in visual order; the key's two labelled lines), the asymptotes with the
+ * domain and range (the guide's sentence, then its two sets; the key's four lines), or a simplest form
+ * with its hole (`f(x) = 3x2 , x ≠ -1`). Null for anything else. Written apart from the extractor's.
+ */
+const rationalOf = (s: string): string | null => {
+  const t = s.normalize('NFKC').replace(/[ً-ْٰـ\x00-\x08]/g, '').trim();
+  const setOf = (u: string) => (/^\{\s*[xy]\s*\|[^{}]+\}$/.test(u.trim()) ? u.replace(/\s+/g, '') : null);
+  const div = /^(.+?) ، والباقي: (.+?) الناتج:$/.exec(t) ?? (() => {
+    const k = /^ناتج القسمة:\n(.+)\nالباقي:\n(.+)$/.exec(t);
+    return k ? [k[0], k[2], k[1]] : null;
+  })();
+  if (div) {
+    const q = polyIn(div[2]!, 'x');
+    const r = polyIn(div[1]!, 'x');
+    return q && r ? `division ${q} rem ${r}` : null;
+  }
+  const hole = /^([a-z])\(x\) = ([^,]+?)\s*,\s*x ≠ (-?[\d./]+)$/.exec(t);
+  if (hole) {
+    const rule = polyIn(hole[2]!, 'x');
+    const at = rational(hole[3]!);
+    return rule && at ? `hole ${hole[1]} ${rule} at ${at}` : null;
+  }
+  const printed = /^(y = -?[\d./]+) ، وخط تقارب أفقي هو\s*(x = -?[\d./]+) له خط تقارب رأسي هو \| (\{[^{}]*\}) \| (\{[^{}]*\})$/.exec(t);
+  const keyed = /^(x = -?[\d./]+)\n(y = -?[\d./]+)\n(.+)\n(.+)$/.exec(t);
+  const [vx, hy, dom, rng] = printed ? [printed[2], printed[1], printed[3], printed[4]] : keyed ? keyed.slice(1) : [];
+  if (vx && hy && dom && rng) {
+    const v = rational(vx.slice(4));
+    const h = rational(hy.slice(4));
+    const d = setOf(dom);
+    const r = setOf(rng);
+    return v && h && d && r && d.startsWith('{x') && r.startsWith('{y') ? `asymptotes ${v} ${h} ${d} ${r}` : null;
+  }
+  return null;
+};
 const sameValue = (printed: string, computed: string) => {
   if (flat(printed) === flat(computed)) return true;
   const ip = inverseOf(printed);
   const ic = inverseOf(computed);
   if (ip && ic) return ip === ic;
+  const rp = rationalOf(printed);
+  const rc = rationalOf(computed);
+  if (rp && rc) return rp === rc;
   const labelled = labelledPoly(printed);
   if (labelled) return labelled.poly === polyIn(computed.split(' = ').pop()!, 'x');
   const kp = composed(printed);
@@ -472,7 +513,7 @@ describe('book items — the committed data', () => {
         // The only other Arabic a key may hold: the max/min family's labels, each a whole line,
         // never sharing a line with maths (bidi scrambles a mixed line on web).
         for (const line of i.computedAnswer.split('\n')) {
-          assert.ok(EXTREMA_PHRASES.has(line) || SEQUENCE_CLASSES.has(line) || POLY_LABELS.has(line) || !ARABIC.test(line),
+          assert.ok(EXTREMA_PHRASES.has(line) || SEQUENCE_CLASSES.has(line) || POLY_LABELS.has(line) || RATIONAL_LABELS.has(line) || !ARABIC.test(line),
             `${i.id}: «${line}»`);
         }
       }
@@ -530,6 +571,8 @@ describe('book items — the committed data', () => {
       eight.id,
       // lesson 5.1's: 21's time is in Arabic prose, 23's polynomial only in working
       'bi-math-s2-student-book-u5l1-21', 'bi-math-s2-student-book-u5l1-23',
+      // lesson 5.2's: 19's a only inside a sentence, 8's ½ split, 9's domain in Arabic prose
+      ...[19, 8, 9].map(n => `bi-math-s2-student-book-u5l2-${n}`),
       // lesson 5.3's answers the guide splits, or prints only as working
       ...[11, 12, 13, 20, 23, 26, 3, 9].map(n => `bi-math-s2-student-book-u5l3-${n}`),
       // lesson 5.4's: bare values beside a diagram (5-8), split fractions and roots, working
@@ -959,6 +1002,75 @@ describe('book items — the reader', () => {
     assert.deepEqual(edit(10, '{x|x ≠ -7, x ≠ 2}'), [t(10).id]);
     assert.deepEqual(edit(14, `(g${RING}f)(x)`), [t(14).id]);
     assert.deepEqual(edit(22, 'a = 4 | b = 3'), [t(22).id]);
+    assert.deepEqual(verifiedDisagreements(lesson), []);
+  });
+
+  it('re-derives lesson 5.2’s division and rational functions from their own stems, and catches each corruption', () => {
+    const lesson = bookItemsForLesson('kbl-math-s2-nccd-u5_l2').filter(i => i.source.sourceId === 'math-s2-student-book');
+    assert.deepEqual(lesson.map(i => i.source.number).sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 19]);
+    assert.deepEqual(lesson.filter(i => i.status === 'verified').map(i => i.source.number).sort((a, b) => a - b),
+      [1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13, 15]);
+    // Each expression as a JavaScript function, written apart from the extractor's SymPy.
+    const js = (e: string) =>
+      e.replace(/([a-zA-Z])\^(\d+)/g, '($1**$2)').replace(/\)\^(\d+)/g, ')**$1').replace(/(\d|\))\s*(?=[a-zA-Z(])/g, '$1*');
+    const fn = (v: string, body: string) => Function(v, `return (${js(body)});`) as (x: number) => number;
+    const near = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) < 1e-9 * Math.max(1, Math.abs(b)), `${what}: ${a} ≠ ${b}`);
+    const t = (n: number) => lesson.find(i => i.source.number === n)!;
+    // the highest power with a nonzero coefficient (polyIn writes `5/1x^0 -3/1x^2`); -1 for zero
+    const degree = (p: string) =>
+      Math.max(-1, ...polyIn(p, 'x')!.split(' ').filter(term => !term.startsWith('0/')).map(term => Number(term.split('^')[1])));
+    for (const n of [1, 2, 3, 4, 5, 6]) {
+      const i = t(n);
+      const [, num, den] = /^\((.+)\) ÷ \((.+)\)$/.exec(i.stem)!;
+      const [, q, r] = /^ناتج القسمة:\n(.+)\nالباقي:\n(.+)$/.exec(i.computedAnswer)!;
+      const [P, D, Q, R] = [num!, den!, q!, r!].map(e => fn('x', e));
+      for (const x of [-2.5, -1, 0, 0.5, 3, 7]) near(D!(x) * Q!(x) + R!(x), P!(x), `${i.id} at ${x}`);
+      assert.ok(degree(r!) < degree(den!), `${i.id}: the remainder's degree is below the divisor's`);
+    }
+    const undefinedAt = (f: (x: number) => number, x: number) => !Number.isFinite(f(x));
+    const domains: Record<number, number[]> = { 7: [0], 8: [0.5, 1], 9: [] };
+    for (const n of [7, 8, 9]) {
+      const i = t(n);
+      const f = fn('x', /= (.+)$/.exec(i.stem)![1]!);
+      for (const x of domains[n]!) assert.ok(undefinedAt(f, x), `${i.id} at ${x}`);
+      for (const x of [-3, -0.5, 0.25, 2, 4.5]) assert.ok(!undefinedAt(f, x), `${i.id} at ${x}`);
+    }
+    assert.equal(t(9).computedAnswer, 'جميع الأعداد الحقيقية');
+    for (const n of [10, 11, 12]) {
+      const i = t(n);
+      const f = fn('x', /= (.+)$/.exec(i.stem)![1]!);
+      const [, c, d] = /^x = (-?[\d.]+)\ny = (-?[\d.]+)\n/.exec(i.computedAnswer)!;
+      assert.ok(undefinedAt(f, Number(c)) && Math.abs(f(Number(c) + 1e-6)) > 1e5, `${i.id}: vertical at ${c}`);
+      for (const big of [1e7, -1e7]) assert.ok(Math.abs(f(big) - Number(d)) < 1e-5, `${i.id}: horizontal y = ${d}`);
+    }
+    // ranges: 10 and 12 take every value but the asymptote's, 11 only negatives
+    for (const y of [-5, -0.1, 0.1, 5]) near(fn('x', '2/(x - 3)')(3 + 2 / y), y, `10 reaches ${y}`);
+    for (const x of [-4, 0, 0.9, 1.1, 6]) assert.ok(fn('x', '-2/(x - 1)^2')(x) < 0, `11 at ${x}`);
+    for (const y of [-6, -1.5, -0.5, 4]) near(fn('x', '4/(x + 2) - 1')(4 / (y + 1) - 2), y, `12 reaches ${y}`);
+    for (const n of [13, 15]) {
+      const i = t(n);
+      const f = fn('x', /= (.+)$/.exec(i.stem)![1]!);
+      const [, rule, hole] = /^f\(x\) = (.+), x ≠ (-?[\d.]+)$/.exec(i.computedAnswer)!;
+      const g = fn('x', rule!);
+      for (const x of [-3, 0, 0.5, 2, 5]) near(g(x), f(x), `${i.id} at ${x}`);
+      assert.ok(Number.isNaN(f(Number(hole))) && Number.isFinite(g(Number(hole))), `${i.id}: a hole at ${hole}, not an asymptote`);
+    }
+    // 19: with a = 20, x = -2 is a double zero of the area, so (x + 2)^2 divides it
+    const area = (a: number) => (x: number) => 3 * x ** 3 + 14 * x ** 2 + a * x + 8;
+    assert.equal(t(19).computedAnswer, 'a = 20');
+    near(area(20)(-2), 0, '19 at -2');
+    const slope = (area(20)(-2 + 1e-4) - area(20)(-2 - 1e-4)) / 2e-4;     // a central difference: ~1e-8 off
+    assert.ok(Math.abs(slope) < 1e-6, `19 slope at -2: ${slope}`);
+    assert.ok(Math.abs(area(19)(-2)) > 1, '19: another a leaves a remainder');
+    const edit = (n: number, printedAnswer: string) => verifiedDisagreements([{ ...t(n), printedAnswer }]);
+    assert.deepEqual(edit(1, '6 ، والباقي: x + 6 الناتج:'), [t(1).id]);              // a remainder misread
+    assert.deepEqual(edit(4, '11 ، والباقي: 3x2 - 2x +6 الناتج:'), [t(4).id]);
+    assert.deepEqual(edit(6, '2x2 - 3 ، والباقي: 3x - 1 الناتج:'), [t(6).id]);        // quotient and remainder swapped
+    assert.deepEqual(edit(7, '{x|x ≠ 1}'), [t(7).id]);
+    assert.deepEqual(edit(10, 'y = 3 ، وخط تقارب أفقي هوx = 0 له خط تقارب رأسي هو | {x | x ≠ 3} | {y | y ≠ 0}'), [t(10).id]);
+    assert.deepEqual(edit(11, 'y = 0 ، وخط تقارب أفقي هوx = 1 له خط تقارب رأسي هو | {x | x ≠ 1} | {y | y > 0}'), [t(11).id]);
+    assert.deepEqual(edit(13, 'f(x) = x-1, x ≠ 4'), [t(13).id]);
+    assert.deepEqual(edit(15, 'f(x) = 3x , x ≠ -1'), [t(15).id]);                      // an exponent lost
     assert.deepEqual(verifiedDisagreements(lesson), []);
   });
 
