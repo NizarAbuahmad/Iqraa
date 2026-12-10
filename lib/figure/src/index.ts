@@ -14,6 +14,8 @@ export * from './chartLayout.ts';
 export * from './chartLayout2.ts';
 export * from './hundredChart.ts';
 export * from './hundredChartLayout.ts';
+export * from './factTriangle.ts';
+export * from './factTriangleLayout.ts';
 export * from './labels.ts';
 export * from './geometry.ts';
 export * from './drawing.ts';

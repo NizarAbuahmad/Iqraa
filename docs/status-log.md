@@ -298,6 +298,48 @@ So an English-UI user gets an Arabic sheet under Arabic labels («الاسم», 
 
 **Not verified.** Create in dark mode and in English; real devices; the e2e tour spec was edited but not run in this checkout. The chat screen's own board (and its celebration-free 5-of-5) was not touched or re-checked, and `suggestions` (chat panel) still reads the saved materials and skips, so it is exercised only with the chat flag on. The first-run-tour design spec (`docs/superpowers/specs/2026-10-26-first-run-tour-design.md`) and older plans still describe the prep step; they are historical.
 
+## The fact triangle as a question figure: port, phase 2 — 2026-12-09
+
+**What:** the lesson «الحقائق المترابطة» (Related Facts) gets a drawing, as a new `fact-triangle` kind on #1629's figure pipeline,
+stacked on phase 1 (the number chart, #1652). Plan: `docs/superpowers/plans/2026-12-09-early-figures-port.md`.
+- `lib/figure`: `FactTriangleFigure` `{kind, top, left, right, op, hidden}` (`factTriangle.ts`, `factTriangleLayout.ts`). Every key is
+  required and allow-listed; `op` is `add` (top = left + right) or `mul` (top = left × right, both bottom corners at least 1);
+  corners are whole numbers 0 to `triangleMax` (100); **`hidden` is required** (exactly one corner is empty, so a triangle
+  that asks nothing is refused). The hidden corner is an accent outline with no text, and its number is in no primitive, in the
+  svg or in the alt text. A bare-number key must equal the hidden corner exactly (`factTriangleAnswerAgrees`); there is no leak
+  check, because the hidden number is printed nowhere and a double prints the same number in another corner without giving
+  anything away. The alt text names the operation, the two printed corners and which one is empty.
+- `lib/math-practice`: `factTriangleFigure.ts`, hooked first in `relatedFacts` (probability 0.4 when `figures` is on; a draw without
+  figures is untouched and consumes no random number). Grade 1 draws addition (corners up to 18), Grade 3 multiplication
+  (single-digit factors, products up to 81); the empty corner is the top or either bottom corner; the two bottom numbers
+  always differ, so the key is never a number the triangle prints elsewhere. The stems say the relation in words and hold no digit.
+- API: `figurePrompt.ts` gains `fact-triangle`, `FACT_TOPIC`, `TRIANGLE_EXAMPLES` and `triangleFormatEn/Ar` (the limit read from
+  `FIGURE_LIMITS`). Selected for a maths request with the flag on and `figures: true` in Grades 1–3 whose topic is
+  «الحقائق المترابطة» / "Related Facts" / "fact families". Flag-off prompts and pool keys are byte-identical.
+- Mobile: `DrawingView` / `FigureView` draw it, with the Svg forced LTR.
+- «ما الجديد» entry `question-figures-triangle` (teacher, `/ai-tools/worksheet`), dated 2026-12-09 — **re-date if it merges later**.
+- The two `figureTopicKinds` fixtures now pin the two real lessons (Grade 1 «الْحَقائِقُ الْمُتَرابِطَةُ», Grade 3 «الحَقائِقُ
+  المُتَرابِطَةُ», "Related Facts") to `fact-triangle` on purpose; no other title moved.
+
+**Deviations from the plan:** the plan said "Grades 2–3". The curriculum has the related-facts lesson in **Grade 1 (addition and
+subtraction) and Grade 3 (multiplication and division)** only, so the bank hooks those two and the prompt allows Grades 1–3.
+The plan's "fact families and multiplication / division" lessons in Grade 2 and 3 («العلاقة بين القسمة والضرب», «علاقة القسمة
+بالضرب») have no figure here: their templates are not the related-facts ones and were left alone.
+
+**Verified** (2026-12-09, this branch):
+- Root `pnpm run typecheck` exit 0. `lib/figure` 1924 pass, `lib/math-practice` 1747 pass, `lib/curriculum` 964 pass and `verify` 0 errors,
+  math-verifier 124/124.
+- `artifacts/api-server` `pnpm build` then `pnpm test`: 3520 pass, 0 fail (the new `factTriangleFigurePrompt.test.ts` pins the
+  examples against the gate, the grade rule, flag-off byte-identity and the sanitize path). `artifacts/mobile` `pnpm test`: 10762 pass,
+  0 fail, 10 skipped.
+
+**Not verified / limits:**
+- No live model has been run against the new clause (no key here), so how often a model writes a valid triangle is unknown.
+- No browser check of the drawing (box sizes in 240 px, Arabic and dark mode were checked only through layout tests).
+- The key must equal the hidden corner, so a question that asks for a different number (say the quotient of the two printed
+  corners) with a triangle attached is dropped to words. That is deliberate and strict.
+- Grade 2 has no related-facts lesson, so the Grade 2 allowance in the prompt is never reached by a real lesson title.
+
 ## The number chart as a question figure: port, phase 1 — 2026-12-09
 
 **What:** the Grade 1 lesson «لوحة الأعداد» (the 1–100 board) gets a drawing, as a new `hundred-chart` kind on #1629's figure

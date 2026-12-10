@@ -141,5 +141,20 @@ export type HundredChartFigure = {
   shaded: number[];
 };
 
+/**
+ * A fact triangle for the early grades: three corner numbers related by one operation (`top = left + right` for `add`,
+ * `top = left × right` for `mul`), with exactly one corner hidden. The hidden corner is the question, so its number is
+ * drawn nowhere. The sign of the operation sits between the two bottom corners.
+ */
+export type FactTriangleFigure = {
+  kind: 'fact-triangle';
+  /** Integers 0 to `triangleMax`; in a `mul` triangle `left` and `right` are at least 1. */
+  top: number;
+  left: number;
+  right: number;
+  op: 'add' | 'mul';
+  hidden: 'top' | 'left' | 'right';
+};
+
 /** Open on purpose: `resolveFigure` returns null for a kind this build does not know. */
-export type Figure = CoordinateFigure | AnglesFigure | ShapeFigure | NumberLineFigure | CountersFigure | ChartFigure | HundredChartFigure;
+export type Figure = CoordinateFigure | AnglesFigure | ShapeFigure | NumberLineFigure | CountersFigure | ChartFigure | HundredChartFigure | FactTriangleFigure;
