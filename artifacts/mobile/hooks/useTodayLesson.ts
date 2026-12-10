@@ -52,6 +52,10 @@ export type TodayLesson = {
   nudgeDismissed: boolean;
   dismissNudge: () => void;
   classes: ClassGroup[];
+  /** The teacher has at least one saved material on this device (the first-run checklist's second step). */
+  hasMaterial: boolean;
+  /** Materials and classes have both been read once: `hasMaterial` and `classes` can be trusted. */
+  listsRead: boolean;
   gradeLabel: string;
   subjectLabel: string;
   /** Params that open a generator on this lesson's own grade and subject. */
@@ -80,6 +84,10 @@ export function useTodayLesson(source: 'workspace' | 'today_phone'): TodayLesson
   const [nudgeDismissed, setNudgeDismissed] = useState(true); // until read: never flash it
   const [materials, setMaterials] = useState<SavedMaterial[]>([]);
   const [classes, setClasses] = useState<ClassGroup[]>([]);
+  // Both lists have been read at least once (the classes from the server, successfully). The
+  // first-run checklist waits for it, or a veteran would see it for a frame before their classes arrive.
+  const [materialsRead, setMaterialsRead] = useState(false);
+  const [classesRead, setClassesRead] = useState(false);
   const [startingClass, setStartingClass] = useState(false);
   const [startClassError, setStartClassError] = useState('');
   const [startClassNote, setStartClassNote] = useState(false);
@@ -97,8 +105,8 @@ export function useTodayLesson(source: 'workspace' | 'today_phone'): TodayLesson
    */
   const reload = useCallback(() => {
     // getAllItems does not reject (a failed read is the device list); the catch only guards the unexpected.
-    getAllItems().then(setMaterials).catch(() => {});
-    listClasses().then(setClasses).catch(() => {});
+    getAllItems().then(items => { setMaterials(items); setMaterialsRead(true); }).catch(() => {});
+    listClasses().then(list => { setClasses(list); setClassesRead(true); }).catch(() => {});
     loadTimetable().then(tt => {
       setNext(tt?.next ?? null);
       setSetup(tt?.setup ?? null);
@@ -299,6 +307,8 @@ export function useTodayLesson(source: 'workspace' | 'today_phone'): TodayLesson
     nudgeDismissed,
     dismissNudge,
     classes,
+    hasMaterial: materials.length > 0,
+    listsRead: materialsRead && classesRead,
     gradeLabel,
     subjectLabel,
     toolParams,

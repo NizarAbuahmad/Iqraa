@@ -22,14 +22,21 @@ Nothing is stored for the steps themselves: each is derived from data Create alr
 
 | # | Step | Done when | Main button |
 | --- | --- | --- | --- |
-| 1 | اختيار الصف والمادة | `user.teachingAssignments` is not empty | `/setup-grade` |
-| 2 | إنشاء أول مادة لهذا الدرس | `useTodayLesson().materials` (saved materials, already loaded) is not empty | opens the tools grid's first tool for today's lesson (`toolParams`) |
+| 1 | اختيار الصف والمادة | `!needsTeacherSetup(user)` (grades or subjects chosen). The sign-in gate makes this mandatory for a teacher, so on Create it is almost always already done and the card starts at «١ من ٤», as the mockup does. | `/setup-subjects?mode=edit` (only reachable if the gate let someone through) |
+| 2 | إنشاء أول مادة لهذا الدرس | saved materials (already loaded by `useTodayLesson`, exposed as `hasMaterial`) is not empty | `/ai-tools/worksheet` on today's lesson (`toolParams`) |
 | 3 | إنشاء صف ومشاركة الرمز | `classes.length > 0` (already loaded) | `/classes` |
 | 4 | اختبار قصير من ٣ أسئلة | `listEvaluations()` returns one whose status is not `draft` | `/ai-tools/quiz` with `toolParams` (the lesson's own grade and subject) |
 
-Step 4 is the only extra request, and it is only made while the checklist is on screen.
+Step 4 is the only extra request, and it is only made while the checklist could be on screen.
 A failed read leaves step 4 not done and never hides the card (fail towards showing the
 way, not towards hiding it).
+
+**The card waits until it knows.** It paints nothing until (a) the device flag is read, (b) the materials and the
+classes have been read once (`useTodayLesson().listsRead`, true only after the classes request *succeeded*),
+(c) the opening class's result has been read (or there is no class), and (d) the quiz read has answered or failed.
+Otherwise a teacher with marked papers would see the checklist for a frame before the result card arrived, or a step
+would flip from open to done under the teacher's eye. A failed read of the opening class's *result* keeps the
+checklist hidden (it must not say "waiting for answers" beside a results error).
 
 The headline reads «أربع خطوات قصيرة، وتصلك أول نتيجة عن صفك»; with all four done it reads
 «كل شيء جاهز. بانتظار إجابات الطلاب». The progress line is «أنجزت N من ٤».
@@ -52,9 +59,9 @@ tools grid are still there, and the card has done its job once the first result 
 ### Handing over to the result card
 
 `useClassResult` already knows when the opening class has a marked paper (`shown`). The checklist
-needs the same fact, so `ClassResultCard` is not asked twice: the parent (`PhoneToday`, desktop
-`index.tsx`) calls `useClassResult` once and gives its `shown` to the checklist and its result to the
-card. (Today the card calls the hook itself; the hook moves up one level, the card takes the result as props.)
+needs the same fact, so the hook is called once, by a new `CreateResultSlot` that both layouts mount in the
+result card's place; it gives the result to `ClassResultCard` (now presentational, taking `result` as a prop) and
+decides whether to show the checklist instead.
 
 ## The demo toggle: «جرّب بصف تجريبي» (local preview only)
 
@@ -93,13 +100,15 @@ shared artifact pool. That is a separate project and not needed to show the shap
 
 - `services/firstRun.ts` — pure: `firstRunSteps({ hasAssignments, hasMaterial, hasClass, hasPublishedQuiz })`
   → `{ steps, doneCount, next, allDone }`, `shouldShowFirstRun({ isTeacher, resultShown, closed, tourActive })`,
-  AR/EN strings helpers. Tested in `services/__tests__/firstRun.test.ts` (each step alone, all, none, order of `next`,
-  every combination of the show flags).
-- `services/firstRunClosed.ts` — read/write the per-account device flag (like `gradeSetupSkip.ts`); the key is built in
-  `routeGating.ts`-style from the user id. Tested for the key only (AsyncStorage cannot load under `node --test`).
-- `hooks/useFirstRun.ts` — loads step 4 on focus, ignores a stale answer (the generation pattern of `useClassResult`).
+  `hasPublishedQuiz`, `firstRunClosedKey`, and `demoClassSummary()` (the preview's numbers, built through the real
+  `summarizeClass`). Tested in `services/__tests__/firstRun.test.ts`. The copy lives in `services/i18n.ts`.
+- `services/firstRunClosed.ts` — read/write the per-account device flag (like `academyStorage.ts`; a broken store reads
+  as closed). The key is built in `firstRun.ts` so it can be tested (AsyncStorage cannot load under `node --test`).
+- `hooks/useFirstRun.ts` — the flag, and step 4's read on focus, ignoring a stale answer (the generation pattern of
+  `useClassResult`); `ready` is false until both are known.
 - `components/today/FirstRunCard.tsx` — the checklist and the toggle. `components/today/ClassResultView.tsx` — extracted
-  drawing, used by `ClassResultCard` and by the preview.
+  drawing, used by `ClassResultCard` and by the preview. `components/today/CreateResultSlot.tsx` — the two-state slot.
+- `useTodayLesson` gains `hasMaterial` and `listsRead`.
 - Mounted in `PhoneToday.tsx` and the desktop `app/(tabs)/index.tsx`, in the result card's slot, so the two layouts agree.
 - i18n: AR and EN keys in `services/i18n.ts`. `WHATS_NEW` entry in `services/whatsNew.ts` (teacher, no route, dated the
   day it merges). A «Verified / Not verified» entry at the top of `docs/status-log.md`.
@@ -114,5 +123,12 @@ shared artifact pool. That is a separate project and not needed to show the shap
 
 ## Open questions
 
-None blocking. Two defaults to veto: (1) the close button is per device; (2) step 1 counts as done from
-`teachingAssignments`, so a teacher who skipped the grade picker sees it as not done and the main button leads there.
+None blocking. One default to veto: the close button is per device.
+
+Correction to the first draft: it said step 1 counted from `teachingAssignments` and led to `/setup-grade`. That was
+wrong on both counts: `/setup-grade` is the student/parent picker, a teacher's is `/setup-subjects`, and a teacher
+cannot skip it (`needsTeacherSetup` gates the sign-in), so step 1 is the negation of that gate.
+
+Known limit (the same as the result card's): if only a *non-default* class has marked papers, the card does not
+know, so the checklist can show beside a class that already has results. It can be closed, and the result card is on
+the class screen.
