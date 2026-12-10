@@ -10,6 +10,76 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Grade 1–3 maths: counting wording in the live prompts — 2026-12-10
+
+**Why.** A teacher review of Grade 1, 2, 3, 4 and 7 maths (1,435 cells: lesson plan, worksheet, quiz,
+slides and class activity per lesson; 77% «ممتاز بلا اخطاء», no wrong answers reported) flagged Grade 1
+unit 1 lesson 3 («تمثيل الأعداد ضمن منزلتين»): the worksheet asked «كم آحادًا في عشرة واحدة؟» and the
+quiz stated «عَشَرَةٌ واحِدَةٌ تُساوي عَشَرَةَ آحادٍ», both confusing for a child. Neither string is in the
+repo, so the live model wrote them. The offline bank was fixed for the same slip
+(`earlyG1Ops.test.ts`, «counted nouns read right»).
+
+**What changed.** The Grade 1–3 maths line of the early-grade clause (`firstGrade.ts`, `MATH_WORDING_AR`
+/ `_EN`) now says: after «كم» a singular accusative noun, never a plural; «عشرة واحدة» / «عشرتان», never
+«1 عشرات»; ask about places as the bank and the book do («ما رقم الآحاد في العدد 34؟», «3 عشرات و 4 آحاد:
+ما العدد؟»), numbers in digits; one ten is 10 ones shown with rods and cubes, not an abstract sentence. The
+English line carries it too, because an Arabic evaluation is written from the English clause
+(`buildGenerationPrompt`). Pools: a new key field, `earlyMathWording` (`EARLY_MATH_WORDING_VERSION`,
+`hasEarlyMathWording`), restarts only Grade 1–3 maths pools; Arabic, English, science and other grades keep
+their keys (pinned against keys recorded before the change).
+
+**Where it came from.** Written 2026-12-05 as #1616's first commit (`36c586c9`), then left behind when
+that branch grew into the early-figures work. Phase 5 of the figures port
+(`docs/superpowers/plans/2026-12-09-early-figures-port.md`) rescued it onto its own branch off `main`,
+unchanged but for two merges: the import line in `generationKey.ts` (now also imports
+`slideFigureKindsFor`) and the log.
+
+**Verified.** `firstGradePrompts.test.ts` (the rule in all six uses for grades 1–3 in both languages; in the
+live quiz, worksheet and lesson-explanation prompts; absent for Arabic, science, Grade 4 and Grade 10; which
+keys move). On `main` the data-lesson pin `chartFlagOffPins.test.ts` also moves, on purpose: 40 of its 110
+hashes, all of them Grade 1–3 (4 lessons × 10), none of Grades 4–9. Those 40 were re-captured and the file
+header says so. Monorepo typecheck clean; API build + suite 3619 pass.
+
+**Not verified.** No live generation was run: whether the model now follows the rule is unmeasured.
+
+**Not done, from the same review.**
+- Grade 1 «التقدير» (unit 2 lesson 6) slides were reported empty, leaning on an outside video. Not reproduced:
+  built offline from the book, it is as thin as «ترتيب الأعداد» (title, outcomes, summary), which the
+  reviewer rated excellent, so the difference is in the live, pooled teaching section or plan for that
+  lesson. Its title is unique in the KB. Needs the stored `lesson-teaching` artifact for
+  `kbl-g1-math-s1-nccd-u2_l6` or a fresh generation.
+- The review's main finding is pictures (number line with arrows, ten frame, fact triangle, hundred chart,
+  shapes, fractions, clock, coins, graphs). Since this entry was first written the built-in drawings for
+  Grades 1–3 landed (hundred chart, fact triangle, slides, answer view; behind `QUESTION_FIGURES_LIVE`,
+  off by default); clock, coins and fractions did not. Grades 1, 2, 3 and 7 maths have no book figures mapped.
+  Grade 4 has figures for 14 of its 16 flagged lessons (none for «المحيط» and «المساحة»), but a deck shows
+  them as separate «من كتاب الطالب» slides and a paper as a panel or appendix; no generated question or
+  explanation slide carries one unless the teacher attaches it by hand.
+
+## «مسارك» — a student path for Grades 5–10 — 2026-12-10
+
+**What changed.** Step 5 of the redesign roadmap (spec: `docs/superpowers/specs/2026-12-10-student-path-design.md`, plan: `docs/superpowers/plans/2026-12-10-student-path.md`). A student in Grades 5–10 sees, on «المدرسة», a card «مسارك» that names the lesson the unit is waiting on (the lead lesson, or the unit's title when there is none) and «أنجزت N من M»; the card does not list lessons. The full ordered list of the unit's lessons, each marked done / next / waiting / locked / open, is on the screen the card opens, with a subject switcher. One new read-only API route; no table, no schema change, no migration.
+
+- **API.** `GET /student/math-practice` (`artifacts/api-server/src/routes/mathPractice.ts`; `bestPerLesson` in `modules/mathPractice/practice.ts`). A `student` role only. It returns `{results: [{lessonId, correct, total}]}`, the best ratio per lesson over the account's own `self`-linked roster rows. 403 for any other role, and while `STUDENT_ACCOUNTS` is off.
+- **Pure rules** in `services/studentPath.ts`. A node is `done`, `awaiting`, `next`, `locked` or `open`. `done` = the lesson id is in the server's `passedLessonIds` and nowhere else (a teacher's override is already folded in there). `next` = the first lesson of the unit that has a quiz and is not passed, taken from `blockingLessonId`, **not** from `lockState().blockedBy`, which is null when the blocking lesson is the last one. `locked` comes from `lockState`. A lesson with no quiz is `open` and never blocks. With the gate off, or the progress read failed, every node is `open`.
+- **Practice never feeds mastery.** A practice score («تدرّبت · ٨ من ١٠») is a separate, lighter marker. It never changes a node's state and never unlocks anything.
+- `services/studentPractice.ts` (`getMyPractice`, never throws) and `hooks/useStudentPath.ts`: the card paints nothing until both reads have answered, reloads on focus, and a stale load cannot overwrite a newer one.
+- **The card** `components/school/PathCard.tsx` (kicker, the lead lesson or the unit title, and the count) sits on «المدرسة» between the exams and the timetable sections, for the student role with a Grade 5–10 in `gradeIds` only. **The screen** is `app/student-path.tsx` with `components/school/PathNodeRow.tsx` (nodes; a compact list for Grade 10; the subject switcher). The route is allow-listed in `NON_TEACHER_ROUTES`, usage area `school`.
+- **A tap on a node.** Only a `locked` lesson explains itself (`masteryLockedBody`, or `masteryAwaitingBody` when the quiz holding it back is handed in: `useStudentPath().awaitingBlocker`, i.e. `lockState().awaiting`, as `app/curriculum/unit.tsx` reads it). An `awaiting` lesson is the gate's blocking lesson and opens its lesson page like an open, next or done one, because a student has to be able to read it.
+- **Deep link.** A parent or a Grade 1–4 student who opens `/student-path` directly is never `ready`; the screen shows «لا توجد دروس في هذه الوحدة بعد» instead of a blank list. The account's loaded answers carry its user id, so an account switch while mounted never draws the previous account's path.
+- **The spec was amended on subjects.** Students have no saved subjects (`setup-grade` saves `gradeIds` only), so the subjects are the catalog subjects of the student's grade that have a visible student book, mathematics first. The unit shown is the first unit (across them) that holds a blocking lesson, else the first unit of the first subject.
+- **Amber (`palette.live`) is used only for the `next` node** (a spec decision, per the rule that amber means *now*); its label goes through `readableOn`, its glyph through `textOn`.
+- A «ما الجديد» entry (`student-path`, students, no route), dated 2026-12-10: re-date it if this merges on another day. It reaches every student, so its body names its audience: «لطلبة الصفوف من الخامس إلى العاشر» (Grades 5–10).
+- **Display digits.** In Arabic the practice marker, the card's count and the node numbers use Arabic-Indic digits (`toArabicDigits`, `services/labFormat.ts`), as the game scores on the same screen; English stays Latin. The maths stays Latin.
+
+**Verified.** `pnpm run typecheck` is clean. api-server `pnpm build` then `pnpm test`: 3,574 pass, 0 fail. Mobile `pnpm test` ran before the last layout fix: 10,891 tests, 10,881 pass, 0 fail, 10 skipped; its run on the final code is stated in the PR body. Unit tests: `bestPerLesson` (3 cases in `practice.test.ts`), `studentPath` (27, including a quiz on the last lesson only, `awaiting`, a teacher override and the gate off), and a `routeGating` pin for `/student-path`. **The two new DB tests** in `routes/__tests__/mathPractice.db.test.ts` were written and read against the route but **not run locally** (no Postgres was reachable); CI is their first run.
+
+**Looked at** in Chromium (Playwright) on the built web bundle, with the API stubbed; screenshots stayed in a scratch folder and are not committed. Eleven scenarios: the next lesson; all passed; no quizzes; gate off; the progress read failing (a plain list, no error); `awaiting`; the Grade 10 compact list; a parent (no card); Grade 4 (no card); a tap on a locked and on an open node; and answers delayed 1.5 s (the card appears in one paint, no flash). At phone 390 and 360 and desktop 1366, light and dark, Arabic and English. That pass found two things, both fixed: (a) in Arabic the subject switcher opened scrolled about 920 px to the wrong end (fixed with the same `scrollToEnd` pattern the library's chip rows use), and (b) at 1366 the header was wider than the list column (now aligned). Looked at again after the fix: the mathematics chip is inside the viewport on load in Arabic at 390, 360 and 1366, tapping a chip does not move the scroll, and the header and list share one column at 1366. A review also caught a contrast problem, the `next` row's label in amber on the dark card (now `readableOn`), and a hard-coded white (now `textOn`).
+
+**Not verified.** Anything against the real API, a real phone, Safari or a screen reader. The two DB tests above. Right-to-left layout on native.
+
+**Limits.** With no quizzes nothing is `done`. A failed progress read or the gate being off cannot be told apart from «no quizzes», so «لم يضع معلمك اختبارات لهذه الوحدة بعد» also shows then. Chemistry has no practice marker (practice is mathematics only). A student with no class has no practice scores, and no card either: an unlinked student gets the `NoClassPrompt` on «المدرسة». There is no polling: it reloads on focus. Left out on purpose: «٦٨٪ جاهزية الاختبار», «تحدّي اليوم», the seed / sapling / tree level, Grades 1–4, parents and read tracking. No `STATUS.md` edit: no line there stopped being true.
+
 ## The Classes header count uses `countClasses` (2026-12-10)
 
 **What changed.** `components/classes/ClassesList.tsx` built its header with a
@@ -24,6 +94,7 @@ that neither template is back; mobile typecheck is clean. Found while checking
 signed-in screens in a local browser build.
 
 **Not done.** No «ما الجديد» entry: a one-word copy fix, nothing a teacher would look for.
+
 
 ## «الطريق إلى أول نتيجة» on Create — a first-run checklist — 2026-12-10
 
@@ -312,6 +383,51 @@ So an English-UI user gets an Arabic sheet under Arabic labels («الاسم», 
 **Verified.** Mobile suite: 10,768 tests, 10,758 pass, 0 fail, 10 skipped. `pnpm run typecheck`: only the 12 errors that were already there in this container (`pushTokens`, `dailyReminder`, `quranAudio`, `expo-file-system`), none in a touched file. A `build:web` and `e2e/screens.mjs` shot of Create, Arabic, light mode, at 390 px and at desktop width: lesson band with no progress bar, the nudge card (desktop) and the Academy card (phone) directly above the tools grid, no gap or empty card where the board was. The dark shots were taken but not looked at.
 
 **Not verified.** Create in dark mode and in English; real devices; the e2e tour spec was edited but not run in this checkout. The chat screen's own board (and its celebration-free 5-of-5) was not touched or re-checked, and `suggestions` (chat panel) still reads the saved materials and skips, so it is exercised only with the chat flag on. The first-run-tour design spec (`docs/superpowers/specs/2026-10-26-first-run-tour-design.md`) and older plans still describe the prep step; they are historical.
+
+## The key redraws a hundred chart and a fact triangle: port, phase 4 — 2026-12-09
+
+**What:** the teacher's answer key writes a hundred chart's blank cells and a fact triangle's hidden corner into the same
+drawing, behind the same `QUESTION_FIGURES_LIVE` flag, stacked on phase 3 (#1658). **The owner decided** (asked this phase):
+*the two new kinds only*. #1629's rule stays for everything else: a number line, counters and a chart print nothing on the
+key (their answer is asked and given in words, not drawn on the figure). Plan: `docs/superpowers/plans/2026-12-09-early-figures-port.md`.
+- `lib/figure/src/answerView.ts`: `FigureSide = 'question' | 'answer'` and `hasAnswerView(figure)` — a hundred chart **with a blank
+  cell** (a chart with nothing blank asks about what is printed, so its key has nothing to add) and every fact triangle. This is the
+  one place that decides which kinds a key redraws.
+- `layoutHundredChart` / `layoutFactTriangle` take an optional `side` (default `'question'`, so every existing call is unchanged);
+  on `'answer'` they write the blank's number into its outline in the accent tone, bold. `figureAltText(figure, lang, side)` and
+  `figureSvg(figure, { side })` follow: the **answer alt names the number**, the question alt still never does. A `side` on a kind
+  with no answer view draws the question figure.
+- Printed key: `keyFigureHTML(visual, isAr)` / `holdsKeyFigure(visual)` (`formatPrintHtml.ts`) — gated again (a saved paper is read
+  directly), empty for every other kind. The worksheet's paper key, the quiz's paper key and the worksheet handout's key slide draw it
+  under the answer; `planKeySlides` counts it as tall as a graph, so a key slide is never cut off. **Only the key builders call it**:
+  the student's copy has no key and the question's own drawing is unchanged.
+- App: `DrawingView` / `FigureView` / `DrawnFigure` take `side`; a new `KeyFigure` (`QuestionVisual.tsx`) draws the answer side only
+  when `hasAnswerView`. The worksheet screen and the saved-material view show it in their key rows; the quiz screen swaps the
+  question's drawing for its answer side while «show answers» is on (its answers are inline, there is no key block). The take and
+  evaluation screens never ask for it (a source test pins this).
+- **Part D (export lines) turned out to need no build.** The plan said the plain-text/Word description line exists on `main` "for
+  the existing kinds only"; it does not special-case a kind: `visualAltLine` → `figureAltText` already covers `hundred-chart` and
+  `fact-triangle` (phase 1 and 2 wrote their alt text), in the text export, the Word quiz and the class decks. Tests now pin it, and
+  that the line never holds the blank number. **PowerPoint native shapes were not built** either: `main` has none for a question's
+  drawing for *any* kind (`exportPptx.ts` draws only book figures and plotted graphs), so the plan's premise was wrong, and adding
+  them would be a new feature for every kind.
+- No «ما الجديد» entry of its own: the key is the same drawing a teacher already got an entry for in phases 1–3, and it ships behind
+  the same flag.
+
+**Verified:** typecheck (whole monorepo); `lib/figure` 1942, `lib/math-practice` 1747, api-server (build + test) 3544, mobile 10806 (was 10776; 10 skipped, as before),
+all green; five mutation checks (key redraws every kind, the question side leaking a blank number, the question alt naming the hidden
+corner, the key builder skipping the gate, the key planner ignoring the drawing) each fail a test. A printed worksheet with both kinds was
+rendered in Chromium: the question shows empty outlines, the key shows 46 and 57 (chart) and 6 (triangle) in red.
+
+**Not verified / known limits:**
+- No live model run, no real device: the app screens (worksheet, quiz, saved view) are pinned as source, not looked at in a browser.
+- **The quiz's slide handout key still shows no drawing**: its key is one fixed slide with no planner, so a drawing would be cut off
+  (`overflow: hidden`). The worksheet handout key does paginate. The paper key of both is complete.
+- The Word and text exports' key lists the answer in words only (text cannot draw), which is also all they ever did.
+- A pre-existing look, not from this change: in a fact triangle the diagonal lines end at the corners' centres, so a printed number
+  can have a line through it (the left «٤» too, on the question). Left alone.
+- `slide`-side answers (a question slide's reveal) still show no answer drawing: phase 3's presenter has no answer view, and this
+  phase only added it to the key.
 
 ## Early drawings on slides and lesson explanations: port, phase 3 — 2026-12-09
 
@@ -1791,6 +1907,7 @@ the print dialog); Android; the live `app.iqrra.com` (not loaded from here).
 **Verified:** typecheck; mobile `activityBlueprints` and `whatsNew` tests; API `activityPrompts`, `revision`, `firstGradePrompts` tests (every format still differs from every other; new tests pin the ladder, both expert rounds, the signed report and the forbidden tail).
 
 **Not verified:** a live-model run of the new clause (`AI_LIVE_MODE`), and a look at the screen in a browser. Not shipped: draft PR, no OTA.
+
 
 ## Library upload: a grade-wide coverage summary — 2026-12-05
 
