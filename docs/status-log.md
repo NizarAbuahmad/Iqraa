@@ -10,6 +10,30 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Prior-knowledge review: the quick-oral-questions heading, checked on production — 2026-12-10
+
+**What.** A check, not a change. The entry «Prior-knowledge review: a named heading for quick oral questions, not "a last
+line"» (#1676) said no live plan had been generated with the new wording. One has now: after the deploy of ad03e8e
+(which contains #1676), the demo teacher generated a Grade 10 chemistry plan for «نظرية بور لذرة الهيدروجين»
+(`kbl-chem-s1-nccd-u1_l1`) through the web app, with «تضمين مراجعة للمعارف السابقة من المنهاج» on and no readiness
+results (`priorReadiness` null) — the same request as plan A in «Prior-knowledge review: two live lesson plans read on
+production».
+
+**Found.**
+- The review teaches three concepts with تحقّق / إعادة شرح / تأكيد, each with a worked example in steps, then puts the
+  other four under «أسئلة شفهية سريعة:», one bullet each with its question and answer, and ends with the link to the
+  day's lesson. Neither «سطر أخير» nor «السطر الأخير» appears anywhere in the plan.
+- It was generated, not served from the pool: its `variantId` differs from plan A's, as expected after
+  `PRIOR_REVIEW_CLAUSE_VERSION` moved to 2026-12-10.
+- Every answer key was checked by hand and is correct: particle counts (H 1/0/1, Na 11/12/11, F 9/10/9), electron
+  configurations (Na, O, Cl), electrons lost or gained (Li −1, F +1, Mg −2), and the four quick questions.
+- All numbers in this plan are Latin digits; the mixed «(٧ دقائق)» seen in plan A did not recur here.
+
+**Cleanup.** Nothing was created besides the generated plan itself; the session was logged out and its token deleted.
+
+**Not verified:** one plan, one lesson, one subject, Arabic only, no readiness results. It shows the model can follow
+the heading, not how often it does; the English heading ("Quick oral questions:") was not exercised live.
+
 ## Skills Corner: three small leftovers — 2026-12-10
 
 **What:** (1) `skillsMinutes` in Arabic now agrees with the number (one → «دقيقة واحدة», two → «دقيقتان»); every routine today is 8–12 minutes, so this changes nothing on screen yet and only guards a future shorter routine. (2) The «copied» reset timer on the routine screen is held in a ref and cleared on unmount. (3) Six Arabic answers that ended a sentence on a Latin equation (`find-ai-mistake` ×3, `does-it-make-sense` ×2, `odd-one-out` ×1) lost their final full stop, so there is no full stop beside a formula to land on the wrong side. This changes the approved text by six dots and nothing else; the English answers keep theirs.
