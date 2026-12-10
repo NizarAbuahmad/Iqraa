@@ -107,4 +107,29 @@ describeDb("Math Corner practice over HTTP, against a real database", () => {
     assert.equal((await call(on, "GET", `/classes/${w.classes.c4}/math-practice`, w.users.t1)).status, 404);
     assert.deepEqual(await classView(w.classes.c2, w.users.t2), [], "Sara's t2 row never received her practice");
   });
+
+  it("GET /student/math-practice returns the account's own best score per lesson and nobody else's", async () => {
+    await db.pool.query(`TRUNCATE math_practice_results`);
+    await save(w.users.studentA, { lessonId: MATHS, correct: 7, total: 10 });
+    await save(w.users.studentA, { lessonId: MATHS, correct: 4, total: 10 });
+    await save(w.users.studentB, { lessonId: MATHS_2, correct: 10, total: 10 });
+
+    const a = await call(on, "GET", "/student/math-practice", w.users.studentA);
+    assert.equal(a.status, 200, on.logs().slice(-1500));
+    assert.deepEqual(a.json, { results: [{ lessonId: MATHS, correct: 7, total: 10 }] });
+
+    const b = await call(on, "GET", "/student/math-practice", w.users.studentB);
+    assert.deepEqual(b.json, { results: [{ lessonId: MATHS_2, correct: 10, total: 10 }] });
+  });
+
+  it("GET /student/math-practice is empty for an account with no roster row, and closed to other roles and while student accounts are off", async () => {
+    const none = await call(on, "GET", "/student/math-practice", w.users.studentUnlinked);
+    assert.equal(none.status, 200);
+    assert.deepEqual(none.json, { results: [] });
+    for (const userId of [w.users.t1, w.users.parentA]) {
+      assert.equal((await call(on, "GET", "/student/math-practice", userId)).status, 403);
+    }
+    assert.equal((await call(off, "GET", "/student/math-practice", w.users.studentA)).status, 403);
+    assert.equal((await call(on, "GET", "/student/math-practice")).status, 401);
+  });
 });
