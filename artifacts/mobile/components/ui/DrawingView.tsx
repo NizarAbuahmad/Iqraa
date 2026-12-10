@@ -5,7 +5,7 @@
 import React, { useMemo, useState } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
-import { figureAltText, layoutAngles, layoutChart, layoutCounters, layoutNumberLine, layoutShape, type AnglesFigure, type ChartFigure, type CountersFigure, type NumberLineFigure, type ShapeFigure, type Tone } from '@workspace/figure';
+import { figureAltText, layoutAngles, layoutChart, layoutCounters, layoutHundredChart, layoutNumberLine, layoutShape, type AnglesFigure, type ChartFigure, type CountersFigure, type HundredChartFigure, type NumberLineFigure, type ShapeFigure, type Tone } from '@workspace/figure';
 import { useColors } from '@/hooks/useColors';
 import { readableOn } from '@/services/readableColor';
 
@@ -13,13 +13,13 @@ const HEIGHT = 240;
 const BORDER = 1;
 const MAX_WIDTH = 520;
 
-export function DrawingView({ figure, lang }: { figure: AnglesFigure | ShapeFigure | NumberLineFigure | CountersFigure | ChartFigure; lang: 'ar' | 'en' }) {
+export function DrawingView({ figure, lang }: { figure: AnglesFigure | ShapeFigure | NumberLineFigure | CountersFigure | ChartFigure | HundredChartFigure; lang: 'ar' | 'en' }) {
   const colors = useColors();
   const [width, setWidth] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setWidth(Math.round(e.nativeEvent.layout.width));
   const W = Math.max(0, width - 2 * BORDER);
   const H = HEIGHT - 2 * BORDER;
-  const drawing = useMemo(() => (W > 0 ? (figure.kind === 'shape' ? layoutShape(figure, { w: W, h: H }, lang) : figure.kind === 'number-line' ? layoutNumberLine(figure, { w: W, h: H }, lang) : figure.kind === 'counters' ? layoutCounters(figure, { w: W, h: H }, lang) : figure.kind === 'chart' ? layoutChart(figure, { w: W, h: H }, lang) : layoutAngles(figure, { w: W, h: H }, lang)) : null), [figure, W, H, lang]);
+  const drawing = useMemo(() => (W > 0 ? (figure.kind === 'shape' ? layoutShape(figure, { w: W, h: H }, lang) : figure.kind === 'number-line' ? layoutNumberLine(figure, { w: W, h: H }, lang) : figure.kind === 'counters' ? layoutCounters(figure, { w: W, h: H }, lang) : figure.kind === 'chart' ? layoutChart(figure, { w: W, h: H }, lang) : figure.kind === 'hundred-chart' ? layoutHundredChart(figure, { w: W, h: H }, lang) : layoutAngles(figure, { w: W, h: H }, lang)) : null), [figure, W, H, lang]);
   const tone = useMemo<Record<Tone, string>>(() => ({
     ink: colors.foreground,
     muted: colors.mutedForeground,
@@ -36,8 +36,8 @@ export function DrawingView({ figure, lang }: { figure: AnglesFigure | ShapeFigu
       style={{ marginTop: 12, height: HEIGHT, width: '100%', maxWidth: MAX_WIDTH, alignSelf: lang === 'ar' ? 'flex-end' : 'flex-start', borderWidth: BORDER, borderColor: colors.border, borderRadius: colors.radius, overflow: 'hidden', backgroundColor: colors.card }}
     >
       {drawing ? (
-        // A chart's scale numbers and stems read left to right (the printed one says so too, `drawingSvg`): without it an rtl page would flip them.
-        <Svg width={W} height={H} style={figure.kind === 'chart' ? { direction: 'ltr' } : undefined}>
+        // A chart's scale numbers and stems, and a hundred chart's rows, read left to right (the printed one says so too, `drawingSvg`): without it an rtl page would flip them.
+        <Svg width={W} height={H} style={figure.kind === 'chart' || figure.kind === 'hundred-chart' ? { direction: 'ltr' } : undefined}>
           {drawing.prims.map((p, i) => {
             if (p.t === 'line') {
               return <Line key={i} x1={p.a.x} y1={p.a.y} x2={p.b.x} y2={p.b.y} stroke={tone[p.tone]} strokeWidth={2} strokeDasharray={p.dash ? '4 3' : undefined} />;

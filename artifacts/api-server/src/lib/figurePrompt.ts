@@ -45,7 +45,7 @@ export function isQuestionFiguresLiveOn(): boolean {
   return process.env["QUESTION_FIGURES_LIVE"] === "true";
 }
 
-export type FigureKind = "angles" | "shape" | "number-line" | "counters" | "chart";
+export type FigureKind = "angles" | "shape" | "number-line" | "counters" | "hundred-chart" | "chart";
 // The grade reaches the request as `grade` (a name, or a number), `gradeId`, or inside a lesson / unit id —
 // the same fields `isFirstGrade` / `isSecondGrade` read, so one grade rule serves the Grade 1-2 prompt clauses too.
 type FigureBody = {
@@ -71,6 +71,8 @@ const COUNTERS_TOPIC = /العشرات|الآحاد|الاحاد|القيمة ا
 // A counter holds at most 20 objects, so the Grade 2 lessons that add and subtract 2- and 3-digit numbers (estimating, regrouping,
 // zeros, counting in hundreds) take none, whatever their «الجمع» / «الطرح». The Grade 1 mental-addition and doubling lessons stay.
 const NOT_COUNTERS_TOPIC = /تقدير|أصفار|اصفار|[إا]عادة التجميع|الواحدات والعشرات والمئات/i;
+// The Grade 1 lesson «لوحة الأعداد» (the 1-100 board), written with either ta marbuta or ha in the curriculum files, and the English title.
+const HUNDRED_TOPIC = /لوح[ةه] ال[أا]عداد|number chart|hundred chart|hundreds chart/i;
 // The data lessons that are drawn as a bar graph, a picture graph, a dot plot or a stem-and-leaf plot, any grade. «بالصور» is
 // «with pictures»: «بالصورة» (in the form of: «بالصورة العشرية», «بالصورة القياسية») is not, hence the lookahead. The other charts
 // (double bar, line graph, histogram, sector, box plot) are other drawings with a clause of their own (`chartMorePrompt.ts`): a
@@ -114,6 +116,7 @@ export function figureKindsFor(b: FigureBody): FigureKind[] {
   if (isFirstGrade(grade) || isSecondGrade(grade)) {
     if (LINE_TOPIC.test(topic)) kinds.push("number-line");
     else if (COUNTERS_TOPIC.test(topic) && !NOT_COUNTERS_TOPIC.test(topic)) kinds.push("counters");
+    if (HUNDRED_TOPIC.test(topic)) kinds.push("hundred-chart");
   }
   // Charts are named by their lesson, not by an age: no grade gate (a Grade 1 picture graph and a Grade 7 stem-and-leaf plot alike).
   if (isLegacyChartTopic(topic) || moreChartModesIn(topic).length > 0) kinds.push("chart");
@@ -162,6 +165,7 @@ export function figureClausesAr(b: FigureBody): string {
     (kinds.includes("shape") ? `\n${shapeFormatAr()}` : "") +
     (kinds.includes("number-line") ? `\n${lineFormatAr()}` : "") +
     (kinds.includes("counters") ? `\n${countersFormatAr()}` : "") +
+    (kinds.includes("hundred-chart") ? `\n${hundredFormatAr()}` : "") +
     (kinds.includes("chart") ? `\n${chartClauseFor(b?.topic, "ar")}` : "")
   );
 }
@@ -172,6 +176,7 @@ export function figureClausesEn(b: FigureBody): string {
     (kinds.includes("shape") ? `\n${shapeFormatEn()}` : "") +
     (kinds.includes("number-line") ? `\n${lineFormatEn()}` : "") +
     (kinds.includes("counters") ? `\n${countersFormatEn()}` : "") +
+    (kinds.includes("hundred-chart") ? `\n${hundredFormatEn()}` : "") +
     (kinds.includes("chart") ? `\n${chartClauseFor(b?.topic, "en")}` : "")
   );
 }
@@ -313,6 +318,35 @@ export function countersFormatAr(): string {
     'ويجب أن يكون مفتاح الإجابة عددًا يحدده الرسم: في "base-ten" العدد كله (10 * tens + ones) أو العشرات أو الآحاد؛ وفي "ten-frame" الخانات الممتلئة أو الفارغة؛ وفي "groups" حجم مجموعة أو عدد المشطوب أو عدد الباقي أو مجاميعها على المجموعات كلها. وأي عدد آخر يُحذف به الرسم ويبقى السؤال.',
     'أمثلة:',
     ...COUNTERS_EXAMPLES,
+  ].join('\n');
+}
+
+// Grade 1 «لوحة الأعداد». Each example is one that the gate returns unchanged (hundredFigurePrompt.test.ts).
+export const HUNDRED_EXAMPLES = [
+  '{"kind":"hundred-chart","startRow":4,"rows":2,"hidden":[46],"shaded":[]}',
+  '{"kind":"hundred-chart","startRow":0,"rows":3,"hidden":[25],"shaded":[5,10,15,20]}',
+  '{"kind":"hundred-chart","startRow":3,"rows":2,"hidden":[44],"shaded":[34]}',
+];
+
+export function hundredFormatEn(): string {
+  return [
+    'A question about the 1-100 number chart (which number is missing, which number continues a coloured pattern, which number is one or ten more or less than a coloured one) may carry ONE drawing, as "visual" on that question (never inside its text, never naming a textbook figure). A drawing outside these limits is dropped whole and the text stands alone:',
+    `- {"kind":"hundred-chart","startRow","rows","hidden","shaded"}: the chart has rows of ten, row 0 holds 1 to 10, row 1 holds 11 to 20, and so on. "startRow" is the first row shown (a whole number 0 to ${L.hundredRows - 1}) and "rows" how many rows are shown (1 to ${L.hundredRows}, startRow + rows at most ${L.hundredRows}); show the rows around the numbers the question is about, not always the whole chart. "hidden": 0 to ${L.hundredMaxHidden} numbers drawn as EMPTY cells; "shaded": 0 to ${L.hundredMaxShaded} numbers drawn highlighted, and still printed. Every number is a whole number inside the rows shown, none repeats, none is in both lists, and at least one cell is hidden or shaded. Write both keys every time; any other key refuses the drawing. Grade 1 never goes above 99, so show at most the first nine rows (up to 90).`,
+    'The drawing prints every number of the rows shown except the empty cells, and it is shown to the student: the number you want them to find is an empty cell, which is printed nowhere, so never write it in the question stem and never leave it out of "hidden". The stem must still say what to do (which number belongs in the empty cell, what completes the pattern, which number is one or ten more or less than the coloured one), so the drawing only illustrates.',
+    'Your answer key must be a number the drawing determines: the number of an empty cell, or how many cells are empty or coloured; when nothing is empty (only coloured cells) it may also be a coloured number or one that is one or ten away from one. When something is empty, a key equal to any number the chart prints gives the answer away and the drawing is dropped.',
+    'Examples:',
+    ...HUNDRED_EXAMPLES,
+  ].join('\n');
+}
+
+export function hundredFormatAr(): string {
+  return [
+    'يجوز أن يحمل سؤالٌ عن لوحة الأعداد من 1 إلى 100 (أي عدد ناقص، وأي عدد يكمل نمطًا ملوّنًا، وأي عدد يزيد أو يقل بواحد أو بعشرة عن عدد ملوّن) رسمًا واحدًا في الحقل "visual" لذلك السؤال (لا داخل نصه، ولا يشير إلى شكل في الكتاب). والرسم الذي يتجاوز هذه الحدود يُحذف كاملًا فيبقى النص وحده:',
+    `- {"kind":"hundred-chart","startRow","rows","hidden","shaded"}: في اللوحة صفوف من عشرة أعداد؛ الصف 0 فيه من 1 إلى 10، والصف 1 فيه من 11 إلى 20، وهكذا. "startRow" أول صف يظهر (عدد صحيح من 0 إلى ${L.hundredRows - 1}) و"rows" عدد الصفوف الظاهرة (من 1 إلى ${L.hundredRows}، ومجموع startRow و rows لا يزيد على ${L.hundredRows})؛ أظهر الصفوف المحيطة بالأعداد التي يدور عليها السؤال لا اللوحة كلها دائمًا. و"hidden": من 0 إلى ${L.hundredMaxHidden} أعداد تُرسم خانات فارغة؛ و"shaded": من 0 إلى ${L.hundredMaxShaded} عددًا تُرسم مظلّلة وتبقى مكتوبة. كل عدد صحيح يقع في الصفوف الظاهرة، ولا يتكرر، ولا يكون في القائمتين معًا، وتكون خانة واحدة على الأقل مخفية أو مظلّلة. اكتب المفتاحين دائمًا؛ وأي مفتاح آخر يُحذف به الرسم. وصف الأول لا يتجاوز العدد 99، فأظهر الصفوف التسعة الأولى على الأكثر (حتى 90).`,
+    'الرسم يكتب كل أعداد الصفوف الظاهرة إلا الخانات الفارغة، ويُعرض على الطالب: فالعدد المطلوب هو خانة فارغة لا تُكتب في أي موضع، فلا تكتبه في نص السؤال ولا تتركه خارج "hidden". ويجب أن يقول نص السؤال ما المطلوب (أي عدد يوضع في الخانة الفارغة، أو ما يكمل النمط، أو أي عدد يزيد أو يقل بواحد أو بعشرة عن العدد الملوّن) فيكون الرسم للتوضيح فقط.',
+    'ويجب أن يكون مفتاح الإجابة عددًا يحدده الرسم: عدد خانة فارغة، أو عدد الخانات الفارغة أو الملوّنة؛ وإذا لم يكن فيه خانة فارغة (ملوّنة فقط) جاز أن يكون عددًا ملوّنًا أو عددًا يبعد عنه بواحد أو بعشرة. وإذا كان في الرسم خانة فارغة فإن مفتاحًا يساوي أي عدد تكتبه اللوحة يكشف الإجابة ويُحذف الرسم.',
+    'أمثلة:',
+    ...HUNDRED_EXAMPLES,
   ].join('\n');
 }
 

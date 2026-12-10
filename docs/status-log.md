@@ -266,6 +266,38 @@ So an English-UI user gets an Arabic sheet under Arabic labels («الاسم», 
 
 **Not verified.** Create in dark mode and in English; real devices; the e2e tour spec was edited but not run in this checkout. The chat screen's own board (and its celebration-free 5-of-5) was not touched or re-checked, and `suggestions` (chat panel) still reads the saved materials and skips, so it is exercised only with the chat flag on. The first-run-tour design spec (`docs/superpowers/specs/2026-10-26-first-run-tour-design.md`) and older plans still describe the prep step; they are historical.
 
+## The number chart as a question figure: port, phase 1 — 2026-12-09
+
+**What:** the Grade 1 lesson «لوحة الأعداد» (the 1–100 board) gets a drawing, as a new `hundred-chart` kind on #1629's figure
+pipeline. It is the first of five phases that carry what the still-open #1616 stack adds onto `main`
+(`docs/superpowers/plans/2026-12-09-early-figures-port.md`); #1629's number line and counters are kept, mine are dropped.
+- `lib/figure`: `HundredChartFigure` `{kind, startRow, rows, hidden, shaded}` (`hundredChart.ts`, `hundredChartLayout.ts`),
+  gate dispatch, `figureAnswerAgrees` / `figureLeaksAnswer` (a key must be an empty cell's number, a count, or — with
+  nothing empty — a coloured number or one one or ten away; a printed number as the key is a leak and drops the drawing),
+  a fixed alt sentence that names no number, `svg.ts`, limits `hundredRows` / `hundredMaxHidden` / `hundredMaxShaded`.
+  Empty cells are accent outlines with no text, coloured cells a double outline (no fill primitive exists), LTR in Arabic.
+- `lib/math-practice`: `hundredChartFigure.ts` (three families `blank_one`, `blank_pattern`, `blank_step`, probability 0.4
+  when `figures` is on) hooked into the `numberChart` template. The stems state a relation in words and never a number.
+  Windows stop at row 9 so a Grade 1 bank item never prints a number above 90.
+- API: `figurePrompt.ts` gains the `hundred-chart` kind, `HUNDRED_TOPIC`, `HUNDRED_EXAMPLES` and `hundredFormatEn/Ar` (limits
+  read from `FIGURE_LIMITS`), selected only for a Grade 1–2 maths request with the flag on and `figures: true`.
+- Mobile: `DrawingView` / `FigureView` draw it, with the Svg forced LTR.
+- «ما الجديد» entry `question-figures-hundred` (teacher, `/ai-tools/worksheet`), dated 2026-12-09 — **re-date if it merges later**.
+
+**Verified** (2026-12-09, this branch):
+- Root `pnpm run typecheck` exit 0. `lib/figure` suite 1904 pass, `lib/math-practice` 1736 pass.
+- `artifacts/api-server` `pnpm build` then `pnpm test`: the only failures were the two `figureTopicKinds` pins, which now say
+  «لَوْحَةُ الْأَعْدادِ» / "Hundred Chart" get `hundred-chart` (fixtures updated on purpose, nothing else moved); re-run of
+  `figureTopicKinds`, `figureTopicHarakat` and the new `hundredFigurePrompt` tests: 30 pass. Flag-off prompts and pool keys are
+  byte-identical (pinned by `hundredFigurePrompt.test.ts`). `artifacts/mobile` `pnpm test`: 10753 pass, 0 fail, 10 skipped.
+
+**Not verified / limits:**
+- No live model has been run against the new clause (no key here), so how often a model writes a valid chart is unknown.
+- The alt text states no number on purpose, so a screen-reader user needs the question read aloud.
+- The gate itself allows up to 100; keeping Grade 1 to 99 relies on the prompt and on the bank's windows.
+- Phases 2–5 (fact triangle, slides and lesson explanation, answer view, closing #1616 and #1626) are not in this PR; the answer
+  view waits on an open decision about whether a key should redraw a figure.
+
 ## Whiteboard: ruler, protractor and compass (2026-12-09)
 
 **What changed.** Two overlays and one shape. (1) **Ruler** and **protractor** buttons in the bar lay an instrument on the page. Drag one by the dot in its middle; turn and resize it by the dot at its end (it pulls onto 15° steps near level and plumb). A pen stroke, or a line/arrow, that *starts* within 18 px of the ruler's drawing edge becomes a straight line held along it, clamped to the edge's ends; anything started elsewhere draws freely, so the ruler's body never blocks the pen. The protractor shows a 180° scale (marks every 5°, numbers every 30°, in the app's digits). (2) **Compass**, a fifth shape kind (`SHAPE_KINDS` last, appended): press the centre, drag out the radius, get a full circle kept on the page (`compassRoom`). Instruments are tools, not ink: never saved, exported or shared (a test reads `boardFile`/`boardExportHtml`/`boardImage` to keep it so). Geometry is `services/boardInstruments.ts` (pure); drawing is `InstrumentArt` (bodies under the strokes so ink beside the ruler keeps its colour, grips on top). Also: `user-select: none` on the pen canvas (web), which stopped a band drag from highlighting the top bar's text. «ما الجديد» entry `whiteboard-instruments`.
