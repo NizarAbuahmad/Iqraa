@@ -28,6 +28,7 @@ import {
 import type { Subject } from './curriculumData.ts';
 import { getBookForLesson } from './knowledgeBase.ts';
 import type { AIRequest } from './ai/AIService.ts';
+import { encodeRemedialParam, type RemedialItem } from './remedialFacts.ts';
 import {
   buildAdaptationsDirective,
   getUnitPriorKnowledge,
@@ -551,4 +552,23 @@ export function buildGapWarmupRequest(
       contextSource: 'curriculum',
     },
   };
+}
+
+/**
+ * Route params that open the worksheet screen on one weak objective's own lesson, with the
+ * class's missed questions attached — the results screen's targeted «ورقة عمل» button.
+ * By lesson id, never the title (a title does not identify a lesson). `null` when there is
+ * nothing to attach or the objective / lesson is unknown, so the caller keeps today's button.
+ */
+export function remedialWorksheetParams(
+  objectiveId: string,
+  items: RemedialItem[],
+  lang: 'ar' | 'en',
+): Record<string, string> | null {
+  const remedial = encodeRemedialParam(items);
+  const objective = getObjectiveById(objectiveId);
+  const context = objective ? resolveLessonPrepContext(objective.lessonId, lang) : null;
+  const picker = objective ? lessonPickerParams(objective.lessonId, lang) : null;
+  if (!remedial || !objective || !context || !picker) return null;
+  return { topic: context.topic, lessonId: context.lessonId, ...picker, remedial };
 }

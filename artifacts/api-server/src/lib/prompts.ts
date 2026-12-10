@@ -18,6 +18,7 @@ import {
 import { isLessonBlendId } from "@workspace/lesson-style";
 import { QUIZ_TYPE_ORDER, type QuizType } from "./generationShape.ts";
 import { coverageClauseAr, coverageClauseEn } from "./coverage.ts";
+import { parseRemedial, remedialClauseAr, remedialClauseEn } from "./remedial.ts";
 import { revisionClauseAr, revisionClauseEn } from "./revision.ts";
 import { FIRST_GRADE_DIFFICULTY_AR, FIRST_GRADE_DIFFICULTY_EN, firstGradeClauseAr, firstGradeClauseEn, isFirstGrade } from "./firstGrade.ts";
 import { earlyDifficultyAr, earlyDifficultyEn, earlyGradeOf } from "./earlyGrade.ts";
@@ -552,13 +553,14 @@ export function worksheetPromptAr(b: any): string {
   const prior = b.includePriorReview && Array.isArray(b.priorKnowledge) && b.priorKnowledge.length
     ? b.priorKnowledge
     : null;
+  const remedial = isHW ? [] : parseRemedial(b.remedial);
   return `أنشئ ${isHW ? "واجبًا منزليًا" : "ورقة عمل"} لمادة ${b.subject} للصف ${b.grade} حول "${b.topic}".
 عدد الأسئلة: ${n}
 أنواع الأسئلة المطلوبة (لا تستعمل غيرها، ووزّع الأسئلة عليها): ${types.join(", ")}
 ${worksheetTypeShapesAr(types)}
 ${difficultyClauseAr(b)}
 ${wantsWP ? "\nيجب تضمين مسألة حياتية واحدة على الأقل (سيناريو واقعي يتطلب تطبيق مفاهيم الدرس، بأسلوب «حل مسائل حياتية»)." : ""}
-${prior ? `\nابدأ بقسم «مراجعة سابقة» فيه سؤالان أو ثلاثة فقط مبنية حرفيًا على هذه المفاهيم السابقة (لا تختلق غيرها):\n- ${prior.join("\n- ")}` : ""}${coverageClauseAr(b, !!example)}
+${prior ? `\nابدأ بقسم «مراجعة سابقة» فيه سؤالان أو ثلاثة فقط مبنية حرفيًا على هذه المفاهيم السابقة (لا تختلق غيرها):\n- ${prior.join("\n- ")}` : ""}${coverageClauseAr(b, !!example)}${remedialClauseAr(remedial)}
 ${b.additionalContext ? `\nسياق الكتاب المدرسي (استخدمه لصياغة أسئلة دقيقة ومرتبطة بالمنهج):\n${b.additionalContext}` : ""}
 ${example ? workedExampleRuleAr(n) : isHW ? "" : worksheetKindRuleAr(b, n)}${firstGradeClauseAr(b, "paper")}${figureClausesAr(b)}
 أعد JSON بالشكل الآتي (بالعربية):
@@ -596,13 +598,14 @@ export function worksheetPromptEn(b: any): string {
   const prior = b.includePriorReview && Array.isArray(b.priorKnowledge) && b.priorKnowledge.length
     ? b.priorKnowledge
     : null;
+  const remedial = isHW ? [] : parseRemedial(b.remedial);
   return `Create a ${isHW ? "homework assignment" : "worksheet"} for ${b.subject}, ${b.grade}, on "${b.topic}".
 Number of questions: ${n}
 ${difficultyClauseEn(b)}
 Question types requested (use no others, and spread the questions across them): ${types.join(", ")}
 ${worksheetTypeShapesEn(types)}
 ${wantsWP ? "\nInclude at least one real-life word problem (a realistic scenario that requires applying the lesson concepts)." : ""}
-${prior ? `\nStart with a "Prior knowledge review" section of 2–3 questions drawn only from these concepts (do not invent others):\n- ${prior.join("\n- ")}` : ""}${coverageClauseEn(b, !!example)}
+${prior ? `\nStart with a "Prior knowledge review" section of 2–3 questions drawn only from these concepts (do not invent others):\n- ${prior.join("\n- ")}` : ""}${coverageClauseEn(b, !!example)}${remedialClauseEn(remedial)}
 ${b.additionalContext ? `\nTextbook context (use this to craft accurate, curriculum-aligned questions):\n${b.additionalContext}` : ""}
 ${example ? workedExampleRuleEn(n) : isHW ? "" : worksheetKindRuleEn(b, n)}${firstGradeClauseEn(b, "paper")}${figureClausesEn(b)}
 Return JSON in this exact shape:
@@ -959,6 +962,8 @@ const ACTIVITY_FORMAT_RULES_AR: Record<string, string> = {
 ممنوع: أن يختار المعلم الرقم بنفسه، وأن تجيب المجموعة أو تهمس لصاحب الرقم، وقول «أحسنت» أو «خطأ» أثناء الشرح، والتقييم بالدرجات أو الفوز.`,
   "reciprocal": `هذا «التدريس التبادلي»: أربعة أدوار تتكلم عن السؤال قبل أن يحسب أحد، وليس الرؤوس المرقمة (لا يُسحب رقم: يتكلم الأربعة بالترتيب في كل جولة) ولا حلقة الحوض (لا مراقبون) ولا «فكّر – زاوج – شارك» (الكلام قبل الكتابة). يجب أن يتضمن: مجموعات من أربعة طلبة لكل طالب بطاقة دور وعلى السبورة سؤال كل دور: **الملخِّص** (ماذا يطلب السؤال بكلماتي؟)، **المتسائل** (ماذا نعرف وماذا نريد؟)، **الموضِّح** (أيّ كلمة أو خطوة قد لا يراها زميل وما معناها؟)، **المتنبِّئ** (ما الخطوة الأولى وكم تقريبًا ستكون الإجابة؟)؛ وقاعدة معلنة: تتكلم الأدوار بهذا الترتيب **ولا يحسب أحد ولا يكتب قبل أن يتكلم الأربعة**؛ وجولتين تتكلم فيهما الأدوار الأربعة على بطاقة من الدرس (اكتب نص البطاقتين: السؤال والحل) ثم تحلّ المجموعة وتكتب حلًّا واحدًا متفقًا عليه ويقارن المتنبِّئ توقّعه بالجواب، وفي الجولة الثانية ينتقل كل طالب إلى الدور التالي؛ وخطوة تقول فيها كل مجموعة أيّ دور أفادها وما قاله؛ ثم خطوة أخيرة يثبّت فيها المعلم الإجابة الصحيحة ويسأل أيّ دور أمسك بخطأ أو غموض قبل الحساب.
 ممنوع: أن يحسب أحد أو يكتب قبل أن يتكلم الأدوار الأربعة، وأن يجيب المعلم عن أسئلة الأدوار، وأن يُحاسَب الطالب على توقّع بعيد، والتقييم بالدرجات أو الفوز.`,
+  "jigsaw": `هذا «الخبراء والعودة» (جيجسو): المعلومة موزّعة بين زوجين فلا يرى أحدٌ البطاقة الأخرى، وليس التدريس التبادلي (لا أدوار تتكلم على السؤال نفسه) ولا الرؤوس المرقمة (لا يُسحب رقم) ولا مشاركة الأقران العامة. يجب أن يتضمن: مجموعات بيتية من أربعة طلبة تنقسم إلى زوجين، لكل زوج بطاقة مختلفة من الدرس (اكتب نص البطاقتين: السؤال والحل) وقاعدة معلنة: **لن ترى بطاقة زميلك**؛ ثم مجموعات الخبراء: يجتمع حاملو البطاقة نفسها من المجموعات المختلفة ويحلّونها ويكتب كلٌّ ملاحظاته (خطوة وسببها في كل سطر)؛ ثم العودة إلى المجموعة البيتية: يشرح كل خبير بطاقته لزميل من الزوج الآخر **من ملاحظاته وهي مقلوبة** ولا ينظر المستمع ولا يكتب حتى ينتهي الشرح، ويحقّ له أن يسأل «لماذا» و«كيف»، ثم يتبادلان؛ ثم خطوة يحلّ فيها كل طالب وحده السؤال الذي شُرح له ويقارن بملاحظات زميله؛ وخطوة أخيرة يثبّت فيها المعلم الإجابة الصحيحة. ممنوع: أن يعلّم المعلم البطاقة بنفسه، أو أن يرى المستمع بطاقة زميله أو ينسخ حلّه المكتوب، أو أي درجات أو فائز.`,
+  "inside-outside": `هذا «الدائرتان» (الدائرة الداخلية والخارجية): الشريك يتغيّر والكلام بصوت مسموع فقط، وليس «فكّر – زاوج – شارك» (زوج ثابت) ولا تعليم الأقران (بطاقة تُعلَّم ثم اختبار مكتوب) ولا جولة الصور (تتحرك اللوحات لا الطلبة). يجب أن يتضمن: دائرتان متقابلتان داخلية وخارجية يصير لكل طالب شريك أمامه، لكل دائرة بطاقة مختلفة من الدرس (اكتب نص البطاقتين: السؤال والحل) وقاعدة معلنة: **الكلام بصوت مسموع ولا يكتب أحد حتى تنتهي الجولات**؛ جولة يسأل فيها الأول بطاقته ويجيب الآخر بكلماته (وإن أخطأ سأله «كيف عرفت؟» بدل أن يقول «خطأ»)، ثم يتبادلان؛ ثم تتحرك الدائرة الداخلية مكانين فيصير لكل طالب **شريك جديد** ويعيدون السؤالين، بقاعدة: **قل شيئًا لم يقله شريكك السابق**؛ وجولة ثالثة كذلك؛ ثم يعود الطلبة إلى مقاعدهم فيكتب كل طالب وحده الإجابة وجملة «أفضل ما سمعته من شريك لي»؛ وخطوة أخيرة يثبّت فيها المعلم الإجابة الصحيحة ويسأل عن الخطأ الذي تكرّر. ممنوع: أن يقف الزوج ذاته طوال النشاط، أو أن يكتب الطلبة قبل انتهاء الجولات، أو أن يصحّح المعلم بصوت عالٍ أثناء الجولات، أو أي درجات أو فائز.`,
 };
 
 const ACTIVITY_FORMAT_RULES_EN: Record<string, string> = {
@@ -997,6 +1002,8 @@ Forbidden: a contestable claim and votes (that is the discussion format), the te
 Forbidden: the teacher choosing the number, the group answering or whispering to the number's owner, saying "well done" or "wrong" during the explanation, and marks or a winner.`,
   "reciprocal": `This is RECIPROCAL TEACHING: four roles talk about the question before anyone calculates, not numbered heads (no number is drawn: all four speak in order every round), a fishbowl (no observers) or think-pair-share (talk before writing). It must contain: groups of four, each student with a role card, and each role's question on the board: **Summariser** (what does the question ask, in my words?), **Questioner** (what do we know and what do we want?), **Clarifier** (which word or step might a teammate not see, and what does it mean?), **Predictor** (what is the first step and roughly what will the answer be?); an announced rule: the roles speak in this order and **nobody calculates or writes until all four have spoken**; two rounds in which the four roles speak about a lesson card (write both cards out: the question and the solution), then the group solves and writes one agreed solution and the predictor compares their expectation with the answer, and in round two each student moves to the next role; a step in which each group says which role helped it and what it said; and a final step where the teacher fixes the correct answer and asks which role caught a mistake or something unclear before calculating.
 Forbidden: calculating or writing before all four roles have spoken, the teacher answering the role questions, marking a student down for a far-off prediction, and marks or a winner.`,
+  "jigsaw": `This is the JIGSAW (experts and return): the information is split between two pairs so nobody sees the other card, not reciprocal teaching (no roles talking about the same question), numbered heads (no number is drawn) or general peer sharing. It must contain: home groups of four split into two pairs, each pair with a different card from the lesson (write both cards out: the question and the solution) and an announced rule: **you will not see your teammate's card**; then expert groups: those holding the same card from different groups meet and solve it and each writes notes (one step and its reason per line); then back in the home group: each expert teaches their card to a teammate from the other pair **from their notes, face down**, the listener neither looks nor writes until the explanation ends and may ask “why” and “how”, then they swap; then a step in which each student solves alone the question they were taught and compares with their teammate's notes; and a final step where the teacher fixes the correct answer. Forbidden: the teacher teaching the card, the listener seeing a teammate's card or copying their written solution, and any marks or a winner.`,
+  "inside-outside": `This is INSIDE-OUTSIDE CIRCLES: the partner changes and the talk is aloud only, not think-pair-share (a fixed pair), peer teaching (a card is taught and then a written check) or a gallery walk (the posters move, not the students). It must contain: two circles facing each other, inner and outer, so each student has a partner in front of them, each circle with a different card from the lesson (write both cards out: the question and the solution) and an announced rule: **talk aloud and nobody writes until the rounds are over**; a round in which one asks their card and the other answers in their own words (and if wrong, the asker says “how did you know?” instead of “wrong”), then they swap; then the inner circle moves two places so each student has a **new partner** and they repeat the two questions under the rule **say something your last partner did not**; a third round likewise; then the students return to their seats and each writes alone the answer and a sentence “the best thing I heard from a partner”; and a final step where the teacher fixes the correct answer and asks which mistake was repeated. Forbidden: the same pair staying together all through, students writing before the rounds end, the teacher correcting aloud during the rounds, and any marks or a winner.`,
 };
 
 /** The format the activity should be built as — `activityVariant` wins. */
@@ -1018,6 +1025,8 @@ export function activityPromptAr(b: any): string {
     "fishbowl": "حلقة الحوض",
     "numbered-heads": "الرؤوس المرقمة",
     "reciprocal": "التدريس التبادلي",
+    "jigsaw": "الخبراء والعودة",
+    "inside-outside": "الدائرتان",
   };
   const rule = ACTIVITY_FORMAT_RULES_AR[key] ?? ACTIVITY_FORMAT_RULES_AR.group;
   return `صمّم نشاطًا تعليميًا ${typeLabel[key] ?? key} لمادة ${b.subject} للصف ${b.grade} حول موضوع "${b.topic}".

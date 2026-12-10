@@ -1,8 +1,8 @@
 /**
- * Today on a phone: what a teacher sees when the app opens. A navy leaf band
- * with the greeting and the lesson (Start class, Change lesson), then the prep
- * checklist, quick tools, an ask card that hands off to the chat, and the
- * teacher's classes.
+ * Create on a phone: what a teacher sees when the app opens. A navy leaf band
+ * with the greeting and the lesson (Start class, Change lesson), then the
+ * tools grid, an ask card that hands off to the chat (while the chat is on), and
+ * the teacher's classes.
  *
  * It shares `useTodayLesson` with the desktop workspace (app/(tabs)/index.tsx),
  * so the two layouts can never name two different lessons; only the layout is
@@ -30,8 +30,6 @@ import { Entrance } from '@/components/ui/Entrance';
 import { IqraaMark } from '@/components/ui/IqraaMark';
 import { JordanFlag } from '@/components/ui/JordanFlag';
 import { AiSourceBadge } from '@/components/ui/AiSourceBadge';
-import { LessonPrepBoard } from '@/components/ui/LessonPrepBoard';
-import { Celebrate } from '@/components/ui/Celebrate';
 import { NotificationBell } from '@/components/ui/NotificationBell';
 import { TourTarget, measureInWindow } from '@/components/tour/TourTarget';
 import { periodClassLabel } from '@/services/classSubjects';
@@ -42,6 +40,7 @@ import { IQRA_CHAT_ENABLED } from '@/services/features';
 import { AcademyNextCard } from '@/components/academy/AcademyNextCard';
 import { ToolsGrid } from '@/components/tools/ToolsGrid';
 import { SchoolWaitingCard } from '@/components/today/SchoolWaitingCard';
+import { ClassResultCard } from '@/components/today/ClassResultCard';
 
 const START_CLASS_COLOR = palette.live;
 const ON_NAVY = '#FFFFFF';
@@ -52,15 +51,14 @@ export function PhoneToday() {
   const insets = useSafeAreaInsets();
   const { t, lang, isRTL } = useLanguage();
   const { user } = useAuth();
-  const isAr = lang === 'ar';
   const today = useTodayLesson('today_phone');
   // The band wears the lesson's subject, as on desktop (`subjectTheme`).
   const theme = subjectTheme(today.active?.subjectId);
   const hero = theme === BRAND_BAND ? colors.ink : theme.hero;
   const {
-    topic, periodLine, next, setup, nudgeDismissed, classes, board, summary, toggleSkip,
+    topic, periodLine, next, setup, nudgeDismissed, classes,
     gradeLabel, subjectLabel, toolParams, suggestions, startingClass, startClassError, startClassNote,
-    openLessonPicker, prepJustReady, clearPrepJustReady,
+    openLessonPicker,
   } = today;
 
   // The navy band sits under the status bar.
@@ -72,8 +70,8 @@ export function PhoneToday() {
     setDraft('');
   };
 
-  // The first-run tour rings the lesson, the prep board and the ask card, and the
-  // last two are below the fold. Before it measures one, it scrolls it to the top.
+  // The first-run tour rings the lesson, the tools grid and the ask card, and the
+  // last two can be below the fold. Before it measures one, it scrolls it to the top.
   // The zero-height anchor and the target scroll together, so measuring both gives
   // the target's place in the content whatever the current scroll offset is.
   const scrollRef = useRef<ScrollView>(null);
@@ -238,44 +236,16 @@ export function PhoneToday() {
             </Entrance>
           ) : null}
 
-          <Entrance index={section++}>
-            <TourTarget id="today-prep" reveal={revealInScroll}>
-            <Surface style={{ padding: SPACE.lg }}>
-              <LessonPrepBoard
-                rows={board}
-                colors={colors}
-                isRTL={isRTL}
-                isAr={isAr}
-                disabled={!topic}
-                title={t('homePrepTitle')}
-                readyLabel={t('homeReady', summary.done, summary.total)}
-                openLabel={t('homeOpen')}
-                makeLabel={t('homePrepMake')}
-                createLabel={t('homePrepCreate')}
-                notYetLabel={t('homePrepNotYet')}
-                doneLabel={t('homePrepDone')}
-                onOpen={(row) => row.material && router.push({ pathname: '/workspace/view', params: { id: row.material.id } })}
-                onMake={(row) => router.push({ pathname: row.route as never, params: toolParams as never })}
-                onToggleSkip={toggleSkip}
-                skipLabel={t('homePrepSkip')}
-                skipShortLabel={t('homePrepSkipShort')}
-                skippedLabel={t('homePrepSkipped')}
-                restoreLabel={t('homePrepRestore')}
-                classLabelFor={(id) => classNameFor(classes, id, lang as 'ar' | 'en')}
-                onOpenAll={() => router.push({ pathname: '/workspace', params: { q: topic } })}
-                allCopiesLabel={t('homePrepAllCopies')}
-              />
-            </Surface>
-            </TourTarget>
-          </Entrance>
-
           {/* «مدرستي»: what waits for a school's manager; nothing for anyone else. */}
           <SchoolWaitingCard entranceIndex={section++} />
 
           {/* «أكاديمية إقرأ»: the next unfinished lesson, until the course is done or the card is closed. */}
           <AcademyNextCard entranceIndex={section++} />
 
-          {/* The whole catalog, on this lesson: Create is Today with the tools under the board. */}
+          {/* «ماذا فهم الصف؟»: only once a class has a marked paper, so a new teacher sees none. */}
+          <ClassResultCard classes={classes} openOnId={next?.classGroupId ?? null} entranceIndex={section++} />
+
+          {/* The whole catalog, on this lesson: the way into every material. */}
           <Entrance index={section++}>
             <View style={s.group}>
               <Text style={[s.sectionTitle, { color: colors.foreground, textAlign: align }]}>{t('tabTools')}</Text>
@@ -373,7 +343,6 @@ export function PhoneToday() {
           </Entrance>
         </View>
       </ScrollView>
-      <Celebrate visible={prepJustReady} size="small" message={t('celebratePrepReady')} onDone={clearPrepJustReady} />
     </View>
   );
 }
