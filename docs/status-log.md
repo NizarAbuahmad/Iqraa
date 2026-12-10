@@ -18,6 +18,37 @@ Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
 **Not verified:** the full-stop fix removes the case rather than fixing the bidi placement, which was never reproduced in a browser. Any other Arabic line that ends on a formula or number followed by punctuation would still be exposed. The timer fix is not exercised by a test (it is a screen effect).
 
+## Prior-knowledge review: two live lesson plans read on production — 2026-12-10
+
+**What.** A check, not a change. The entry «Readiness check: ask the class before the lesson…» (#1588) said no live
+model had written the new prior-knowledge review. Two plans were generated through `app.iqrra.com` (the real lesson-plan
+screen, the request and the response captured in the browser), as the demo teacher, for
+«نظرية بور لذرة الهيدروجين» (`kbl-chem-s1-nccd-u1_l1`) with «تضمين مراجعة للمعارف السابقة من المنهاج» ticked:
+**A** with no readiness results, **B** after a readiness check in a throwaway class whose three students all missed two
+of its five concepts (the request carried `priorReadiness`: the periodic-table concept and «استكشاف الذرّة» 3 of 3
+missed, the other three 0 of 3). The class and the readiness paper were deleted afterwards and the session signed out;
+both plans stay in the shared pool like any teacher's (B's key includes the readiness counts, so it is served only to an
+identical request).
+
+**Verified.** Both follow the routine: per concept a check question with its answer, a re-teach with a worked example,
+and a confirming question with its answer, in the first person («سأسأل…», «سأكتب…»), then a link to today's lesson. A
+takes three concepts in full and the fourth as a quick oral question. B opens with exactly the two missed concepts, each
+headed «أخطأ 3 من 3 طلاب…», and gives the three the class knew only quick oral questions. Every answer key was checked
+by hand and is right (atom composition; 1s¹, 1s², 1s² 2s¹, Na 1s² 2s² 2p⁶ 3s¹; Na 11/12/11 and Cl 17/18/17 from Z
+and A; group 1 loses one electron, group 17 gains one, Mg → Mg²⁺, O gains two; table ordered by atomic number; atomic
+size grows down a group).
+
+**Rough edges, not fixed:** (1) A heads its extra concept «سطر أخير:» — the model copied the prompt's own phrase («فاذكره
+في سطر أخير», `PRIOR_REVIEW_SHAPE_AR` in `prompts.ts`) as a label. (2) A writes «(٧ دقائق تقريبًا)» in Arabic-Indic
+digits and every other number in Latin digits. (3) B names its first concept «مكوّنات الذرة ومراحل اكتشافها» but the
+re-teach covers only the composition, not the stages of discovery. (4) B's «أسئلة شفهية سريعة للمفاهيم الأخرى» adds two
+questions (the table's ordering, atomic size) that belong to the missed periodic-table concept, not to the ones the
+class knew.
+
+**Not verified:** one lesson only, one subject, Arabic only; two samples say nothing about how often the rough edges
+recur. Plan A may have been served from the pool rather than generated for this request; it follows the new routine, so
+it was written by the new prompt either way.
+
 ## Grade 1–3 maths: counting wording in the live prompts — 2026-12-10
 
 **Why.** A teacher review of Grade 1, 2, 3, 4 and 7 maths (1,435 cells: lesson plan, worksheet, quiz,
@@ -87,6 +118,22 @@ header says so. Monorepo typecheck clean; API build + suite 3619 pass.
 **Not verified.** Anything against the real API, a real phone, Safari or a screen reader. The two DB tests above. Right-to-left layout on native.
 
 **Limits.** With no quizzes nothing is `done`. A failed progress read or the gate being off cannot be told apart from «no quizzes», so «لم يضع معلمك اختبارات لهذه الوحدة بعد» also shows then. Chemistry has no practice marker (practice is mathematics only). A student with no class has no practice scores, and no card either: an unlinked student gets the `NoClassPrompt` on «المدرسة». There is no polling: it reloads on focus. Left out on purpose: «٦٨٪ جاهزية الاختبار», «تحدّي اليوم», the seed / sapling / tree level, Grades 1–4, parents and read tracking. No `STATUS.md` edit: no line there stopped being true.
+
+## The Classes header count uses `countClasses` (2026-12-10)
+
+**What changed.** `components/classes/ClassesList.tsx` built its header with a
+hand-written template (`${n} شعبة` / `${n} classes`), so one class read "1 classes"
+in English and «1 شعبة» in Arabic. It now calls `countClasses(n, lang)` from
+`services/locales/counts.ts`, the helper every other class count already used
+(«شعبة واحدة», «شعبتان», «٣ شُعَب», "1 class"). It was the only hand-written
+instance in `app/` and `components/`.
+
+**Verified.** `classesTab.test.ts` pins that the header calls `countClasses` and
+that neither template is back; mobile typecheck is clean. Found while checking
+signed-in screens in a local browser build.
+
+**Not done.** No «ما الجديد» entry: a one-word copy fix, nothing a teacher would look for.
+
 
 ## «الطريق إلى أول نتيجة» on Create — a first-run checklist — 2026-12-10
 
