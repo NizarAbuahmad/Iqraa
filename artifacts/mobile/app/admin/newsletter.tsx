@@ -19,7 +19,7 @@ import { useAuth } from '@/context/AuthContext';
 import { apiJson, ApiError } from '@/services/apiClient';
 import { confirm } from '@/services/confirm';
 import { CONTENT_MAX_WIDTH } from '@/constants/layout';
-import { SPACE } from '@/constants/theme';
+import { SPACE, TYPE } from '@/constants/theme';
 import { BackButton } from '@/components/ui/BackButton';
 import { getT } from '@/services/i18n';
 import { ammanToday } from '@/services/homework';
@@ -183,12 +183,12 @@ export default function AdminNewsletterScreen() {
                   ? `عدد المعلّمين المستلمين: ${summary.eligible} · ألغوا الاشتراك: ${summary.unsubscribed}`
                   : `Teachers who would receive it: ${summary.eligible} · Unsubscribed: ${summary.unsubscribed}`}
             </Text>
-            <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 13, textAlign: align }}>
+            <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, textAlign: align }}>
               {summary?.lastSentAt
                 ? (ar ? `آخر عدد: ${ammanToday(new Date(summary.lastSentAt))}` : `Last issue: ${ammanToday(new Date(summary.lastSentAt))}`)
                 : (ar ? 'لم يُرسل أي عدد بعد.' : 'No issue has been sent yet.')}
             </Text>
-            <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 13, textAlign: align }}>
+            <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, textAlign: align }}>
               {ar
                 ? 'لا يُرسل شيء تلقائيًا. يُرسل العدد فقط بعد أن تصلك نسخة تجريبية من النص نفسه وتضغط الإرسال.'
                 : 'Nothing is sent automatically. An issue goes out only after a test copy of the same text reaches you and you press send.'}
@@ -202,7 +202,7 @@ export default function AdminNewsletterScreen() {
               accessibilityRole="button"
               style={[styles.chip, { alignSelf: isRTL ? 'flex-end' : 'flex-start', borderRadius: colors.radius, borderColor: ACCENT, opacity: !summary || busy ? 0.5 : 1 }]}
             >
-              <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: 13 }}>{ar ? 'أنشئ مسودة من «ما الجديد»' : "Draft from What's new"}</Text>
+              <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption }}>{ar ? 'أنشئ مسودة من «ما الجديد»' : "Draft from What's new"}</Text>
             </Pressable>
             <TextInput
               value={subject}
@@ -229,7 +229,7 @@ export default function AdminNewsletterScreen() {
                 accessibilityRole="button"
                 style={[styles.chip, { borderRadius: colors.radius, borderColor: ACCENT, opacity: busy || !textReady ? 0.5 : 1 }]}
               >
-                <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: 13 }}>
+                <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption }}>
                   {busy === 'test' ? '…' : ar ? 'أرسل لي نسخة تجريبية' : 'Send me a test copy'}
                 </Text>
               </Pressable>
@@ -240,20 +240,20 @@ export default function AdminNewsletterScreen() {
                 aria-disabled={!canSend}
                 style={[styles.chip, { borderRadius: colors.radius, backgroundColor: ACCENT, borderColor: ACCENT, opacity: canSend ? 1 : 0.5 }]}
               >
-                <Text style={{ color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: 13 }}>
+                <Text style={{ color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption }}>
                   {busy === 'send' ? '…' : ar ? `أرسل إلى المعلّمين (${summary?.eligible ?? 0})` : `Send to teachers (${summary?.eligible ?? 0})`}
                 </Text>
               </Pressable>
             </View>
             {textReady && !matchesTest && (
-              <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 13, textAlign: align }}>
+              <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, textAlign: align }}>
                 {tested
                   ? (ar ? 'عدّلت النص بعد النسخة التجريبية: أرسل نسخة جديدة ليُفتح الإرسال.' : 'You edited the text after the test copy: send a new one to unlock sending.')
                   : (ar ? 'الإرسال إلى المعلّمين يُفتح بعد نسخة تجريبية من هذا النص.' : 'Sending to teachers unlocks after a test copy of this text.')}
               </Text>
             )}
             {!!note && (
-              <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 13, textAlign: align }}>{note}</Text>
+              <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, textAlign: align }}>{note}</Text>
             )}
           </View>
         </View>
