@@ -40,6 +40,14 @@ const ALL_ROLES: readonly TourRole[] = ['teacher', 'student', 'parent'];
 /** Newest first. Append above the top entry; never edit an `id` that has shipped. */
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    // No `route`: the dialog opens on Create, where the card is.
+    id: 'class-result-card',
+    date: '2026-12-10',
+    roles: ['teacher'],
+    titleKey: 'whatsNewClassResultTitle',
+    bodyKey: 'whatsNewClassResultBody',
+  },
+  {
     id: 'remedial-worksheet',
     // The day it merges — a later day stays hidden until it comes; re-date it if the merge is another day.
     date: '2026-12-10',

@@ -10,6 +10,25 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## «ماذا فهم الصف؟» on Create — a class-result card — 2026-12-10
+
+**What changed.** A card between the lesson band and the tools grid, on the phone's Create and the desktop workspace (`components/today/ClassResultCard.tsx`). One square per student by how well they have done so far (`< 60` needs support, hatched; `60–79` on the way; `≥ 80` mastered), the counts written out, how many marked tests it rests on, and the objective with the most students under the line with a «ورقة علاجية» button. The button only opens the worksheet screen on that lesson (`groupWorksheetAction`, the same action the class screen uses); nothing is generated.
+
+- `services/classResult.ts` (pure): `levelOf`, `summarizeClass`, `classResultCounts`, `classResultBasis`. The 60 line is `STUDENT_GAP_PERCENT` (the line «مجموعات الدعم» draws) and the 80 line is `MASTERY_PASS_PERCENT` (the line that unlocks the next lesson), pinned by value in `classResult.test.ts` because the app does not import the API's modules.
+- `hooks/useClassResult.ts`: reads `GET /classes/:id/mastery` and `GET /classes/:id/support-groups` (both existed; **no API, schema or migration change**). Only the class the card opens on (today's lesson's class, else the first) is loaded when Create opens; another loads when its chip is tapped. Re-read on every screen focus; the old picture stays up until the new one replaces it. If the groups request fails the map still shows, without the button.
+- A roster student with no marked paper is an empty dashed square, never counted as weak.
+- A «ما الجديد» entry (`class-result-card`).
+
+**The card is absent, not empty,** until the class it opens on has a marked paper, so a new teacher sees no map. Known limit: if only a class that is *not* the opening one has results, the card does not appear on open (the class screen still has them).
+
+**The squares are each student's overall result this term,** over every marked, non-provisional paper in the class, not the last exam. That is the rule «مجموعات الدعم» uses; a per-exam view would mean choosing an exam and is not done.
+
+**Verified.** `classResult.test.ts` (levels at 59.99 / 60 / 79.99 / 80, unmarked students, a roster smaller than the results, no groups, Arabic agreement of the counts). `pnpm run typecheck`, the mobile suite.
+
+**Looked at** in Chromium on the built web bundle (`build:web`), with the whole `/api` stubbed behind a fake teacher session (the way `e2e/screens.mjs` works) and seeded data: three classes, the first with 30 marked of 32 students (7 under 60, 8 between, 15 mastered, 2 unmarked, with the 59.99 / 60 / 79.99 / 80 boundaries present), the second with no results, the third answering 500. Phone 390 and 360 and desktop 1366, light and dark, Arabic, and English on the 390 phone. Seen: the card present with results and absent for a first-run teacher; only the opening class's two requests on load; the chip to an empty class showing «لا نتائج بعد لهذه الشعبة» and to the failing one showing the error line; the callout and button. That pass found two things, both fixed: the mid level was too faint on the paper card (now 70% of the primary), and the line about unmarked students wrapped under a stray «·» (now its own line).
+
+**Not verified.** Against the real API: the stubs follow the shapes `services/roster.ts` reads, but no real marked results were fed through `/classes/:id/mastery`. A real device (Android) and Safari. Screen-reader output of the map's label.
+
 ## A class's quiz mistakes become a remedial worksheet — 2026-12-09
 
 When a teacher opens the results of a quiz that was sent to a class, the button under the weakest objective now reads
