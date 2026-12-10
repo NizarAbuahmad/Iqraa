@@ -18,7 +18,7 @@ import { createHash } from "node:crypto";
 
 import { parseCoverage } from "./coverage.ts";
 import { isFirstGrade, isSecondGrade, isThirdGrade } from "./firstGrade.ts";
-import { wantsFigures } from "./figurePrompt.ts";
+import { slideFigureKindsFor, wantsFigures } from "./figurePrompt.ts";
 import { EARLY_DIFFICULTY_KINDS, EARLY_DIFFICULTY_VERSION, earlyGradeOf } from "./earlyGrade.ts";
 import { parseRemedial } from "./remedial.ts";
 
@@ -304,6 +304,11 @@ export function generationKeys(
     // to a request that did. Absent otherwise, so with the flag off (the default) no key changes, whatever
     // the request carries, and no existing or pregenerated pool is orphaned.
     figures: FIGURE_KINDS.has(kind) && wantsFigures(body) ? true : undefined,
+    // Only on a lesson explanation offered the built-in slide drawings (`slideFigureKindsFor`: the live-figures env
+    // flag on, maths, Grade 1-3, and a lesson that takes one): its prompt carries them and its concepts and worked
+    // example may carry a `visual`. Never served to a request that was not offered them, nor the reverse; absent
+    // otherwise, so with the flag off (the default) no key changes and no existing pool is orphaned.
+    slideFigures: kind === "lesson-teaching" && slideFigureKindsFor("lesson-teaching", body).length > 0 ? true : undefined,
     // Only on a lesson plan that asks for a prior-knowledge review.
     priorReview: kind === "lesson-plan" && asksForPriorReview(body) ? PRIOR_REVIEW_CLAUSE_VERSION : undefined,
   };

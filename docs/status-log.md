@@ -386,6 +386,54 @@ So an English-UI user gets an Arabic sheet under Arabic labels («الاسم», 
 
 **Not verified.** Create in dark mode and in English; real devices; the e2e tour spec was edited but not run in this checkout. The chat screen's own board (and its celebration-free 5-of-5) was not touched or re-checked, and `suggestions` (chat panel) still reads the saved materials and skips, so it is exercised only with the chat flag on. The first-run-tour design spec (`docs/superpowers/specs/2026-10-26-first-run-tour-design.md`) and older plans still describe the prep step; they are historical.
 
+## Early drawings on slides and lesson explanations: port, phase 3 — 2026-12-09
+
+**What:** a Grade 1–3 maths slide can carry a number line, counters, a hundred chart or a fact triangle, behind the same
+`QUESTION_FIGURES_LIVE` flag, stacked on phase 2 (#1654). Plan: `docs/superpowers/plans/2026-12-09-early-figures-port.md`.
+Rebuilt on #1629's pipeline, not copied from #1616: main's figures have **one view and no answer view**, so a figure that asks
+(an unknown point, an empty cell, a fact triangle) stays blank on the slide even after the reveal. That is phase 4's open
+question, and phase 3 is built so it does not need to be answered first.
+- `lib/figure/src/slide.ts` is the one rule both sides call: `SLIDE_FIGURE_KINDS`, `figureAsks(figure)` and
+  `slideFigure(raw, 'question' | 'teaching')`. A slide that **asks** (question, challenge, a worked example) takes any of the
+  four kinds; a slide that **teaches** takes only a complete drawing (no `unknown` point, no `hidden` cell, never a fact
+  triangle, which always has an empty corner). A bare figure and `{kind:'figure', figure}` are both read.
+- API: `slideFigureKindsFor(source, body)` (`figurePrompt.ts`) decides, server-side, from flag + maths + grade, what a request is
+  offered; the client sends nothing new. A **lesson explanation** takes what its lesson title takes for a question
+  (`figureKindsFor`); a **teacher's own deck** has no lesson title, only prose, so it is offered every drawing its grade has
+  (Grades 1–2: line, counters, hundred chart, triangle; Grade 3: triangle) and the gate plus the teacher decide.
+  `slideFigureBlockAr/En` is the prompt text (the per-kind question clauses, read with «slide» for «question», and the
+  teaches/asks rule); it is empty when nothing is offered, so the flag-off prompt is byte for byte unchanged.
+- `lib/slideFigures.ts` gates what the model wrote, before anything is stored or pooled: `gateTeachingVisuals` (a concept is
+  gated as teaching, the worked example as a question and its `answer` is checked with `figureAnswerAgrees` /
+  `figureLeaksAnswer`; graphs and vectors are left alone) and `sanitizeDeckStructure` (kept per deck at most 4, wrapped as
+  `{kind:'figure', figure}`, never under a `layout`, `visualOnReveal` removed). A kind the request was not offered is stripped.
+- Pool key: `slideFigures: true` on a `lesson-teaching` request that is offered a drawing, so a drawing-bearing explanation is never
+  served to a request that was not offered one, nor the reverse. Absent otherwise: no existing pool is orphaned.
+- Mobile: `VisualBlock` gains `{kind:'figure', figure}`, built only by `usableSlideVisual(raw, asks)`; `visualForSlide`
+  **re-gates** it with the slide's role on every draw (a saved or pooled deck is not trusted). `lessonSlides` puts a concept's
+  complete drawing and the worked example's drawing on their slides; `polishDeck` keeps a gated figure; the presenter draws it
+  with `FigureView`; the printed deck draws it inline in the deck's language (`visualToSvg` takes `lang`); the student's
+  explanation cards apply the same teaches/asks rule. `pregenerate.ts` now reads the admin's review drawings off those cards, so
+  an admin approves exactly what the student sees.
+- «ما الجديد» entry `question-figures-slides` (teacher, `/ai-tools/slides`), dated 2026-12-09 — **re-date if it merges later**.
+
+**Verified:** typecheck (whole monorepo); `lib/figure` 1928, `lib/math-practice` 1747, api-server (build + test) 3544 (was 3520), mobile 10776 (was 10762), all green; mutation checks
+(forcing the slide role to «asks», forcing the student card to ignore the rule, forcing polish to treat every slide as asking) each
+fail a test. A sample printed deck with all four drawings was rendered in Chromium and looked right (number line with jumps, the
+triangle with its empty top corner, the hundred chart with its empty cell, base-ten counters).
+
+**Not verified / known limits:**
+- No live model run against the new prompt block (no key here): the clause is the question one read with «slide», and the
+  server gate is what keeps a bad drawing out, not the prompt.
+- **PowerPoint draws no figure** (the slide keeps its words, options and answer): native shapes are phase 4. The same for the
+  plain-text export's drawing line.
+- A figure that asks has **no answer view**: on a question slide the blank stays blank after the reveal; the answer is in the
+  slide's answer box. Whether a key should redraw the figure is the open phase-4 decision.
+- The presenter (react-native) and the student cards were not looked at in a browser, only the printed HTML deck.
+- A lesson explanation's **graph and vector** drawings are still not drawn on the teacher's deck (they never were); only the
+  four early kinds are. A class deck built from a worksheet still shows a question's drawing only as alt text.
+- The teacher's-own-deck prompt offers every drawing of the grade, with a 4-slide cap; whether models over-draw is unmeasured.
+
 ## The fact triangle as a question figure: port, phase 2 — 2026-12-09
 
 **What:** the lesson «الحقائق المترابطة» (Related Facts) gets a drawing, as a new `fact-triangle` kind on #1629's figure pipeline,
