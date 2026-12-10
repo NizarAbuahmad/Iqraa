@@ -30,7 +30,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useTeacherScope } from '@/hooks/useTeacherScope';
 import { RosterError, archiveClass, createClass, listClasses, type ClassGroup } from '@/services/roster';
 import { confirm } from '@/services/confirm';
-import { countStudents, type TranslationKey } from '@/services/i18n';
+import { countClasses, countStudents, type TranslationKey } from '@/services/i18n';
 import { getPickerGrades, getPickerSubjects } from '@/services/curriculumData';
 import { narrowSubjectsForGrade } from '@/services/teacherCatalogFilter';
 import { classSubjectIds, classSubjectsLabel, inOptionOrder, resolveSelectedIds, toggleId } from '@/services/classSubjects';
@@ -315,7 +315,7 @@ function ClassesListBody({ embedded, bottomInset }: { embedded: boolean; bottomI
           </Text>
           {!loading && classes.length > 0 && (
             <Text style={styles.heroSub}>
-              {lang === 'ar' ? `${classes.length} شعبة` : `${classes.length} classes`}
+              {countClasses(classes.length, lang)}
             </Text>
           )}
         </View>
