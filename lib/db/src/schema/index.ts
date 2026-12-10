@@ -64,5 +64,8 @@ export * from "./emailSuppressions";
 // Minutes per app area per day, for the admin insights page — see usage.ts
 export * from "./usage";
 
+// The teacher newsletter: issues and who received each — see newsletter.ts
+export * from "./newsletter";
+
 // The whole-student report: teacher skill ratings and a semester note — see studentReport.ts
 export * from "./studentReport";
