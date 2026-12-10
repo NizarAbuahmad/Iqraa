@@ -1,5 +1,5 @@
 // Iqraa's own icons (constants/glyphs.ts), approved 2026-10-23 from the review
-// sheet (sixteen), and the tab bar's four the same day. These pin the drawings to the approved style and make sure each one is
+// sheet (sixteen), and the tab bar's four the same day; the twenty-first (the Skills Corner's) was added 2026-12-04. These pin the drawings to the approved style and make sure each one is
 // actually drawn where its concept appears, rather than sitting in a table.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -16,10 +16,10 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ids = Object.keys(GLYPHS) as GlyphId[];
 const def = (id: GlyphId): GlyphDef => GLYPHS[id];
 
-test('the set is the twenty that were approved', () => {
+test('the set is the twenty-one approved, plus the music note added with the arts corner', () => {
   assert.deepEqual([...ids].sort(), [
     'activity', 'ask', 'challenge', 'classes', 'english', 'evaluations', 'games', 'homework', 'lab',
-    'lesson-plan', 'library', 'math', 'messages', 'profile', 'quiz', 'quran', 'slides', 'today', 'tools', 'worksheet',
+    'lesson-plan', 'library', 'math', 'messages', 'music', 'profile', 'quiz', 'quran', 'skills', 'slides', 'today', 'tools', 'worksheet',
   ]);
   assert.equal(GLYPH_VIEWBOX, 24);
   assert.equal(GLYPH_STROKE, 1.75);
@@ -89,7 +89,9 @@ function* tsx(dir: string): Generator<string> {
 const files = ['app', 'components'].flatMap(d => [...tsx(join(root, d))]).map(f => ({ rel: relative(root, f), src: readFileSync(f, 'utf8') }));
 
 /** Drawn and approved, but held back with the reason — each must stay unused, so the list cannot rot. */
-const HELD: Partial<Record<GlyphId, string>> = {};
+const HELD: Partial<Record<GlyphId, string>> = {
+  today: 'the Today tab became Create, which draws `tools`; unused until a tab or card needs it',
+};
 
 test('every drawing is used somewhere, or held back with a reason', () => {
   const used = new Set<string>();
@@ -125,8 +127,8 @@ test('the screens draw the drawing, not just carry it', () => {
 test('every tab is drawn with its Iqraa icon, on every platform', () => {
   const layout = readFileSync(join(root, 'app', '(tabs)', '_layout.tsx'), 'utf8');
   const drawn = [...layout.matchAll(/\bicon: tabIcon\('([a-z-]+)'\)/g)].map(m => m[1]);
-  // One per tab, in the bar's order: Today, Ask, School, Library, Tools, Messages, Profile.
-  assert.deepEqual(drawn, ['today', 'ask', 'classes', 'library', 'tools', 'messages', 'profile']);
+  // One per tab, in the bar's order: Create, Ask, Classes, School, Library, Tools, Messages, Profile.
+  assert.deepEqual(drawn, ['tools', 'ask', 'classes', 'classes', 'library', 'tools', 'messages', 'profile']);
   for (const id of drawn) assert.ok(GLYPHS[id as GlyphId], `tab icon ${id} is not a drawing`);
   // iOS drew SF Symbols and the rest Ionicons, so the bar differed per platform; no second source may creep back.
   assert.doesNotMatch(layout, /expo-symbols|SymbolView|<Ionicons/, 'a tab is drawn with a stock icon again');

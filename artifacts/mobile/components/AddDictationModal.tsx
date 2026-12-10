@@ -28,6 +28,7 @@
  * thing to keep in step. What this does is show the teacher the words it is
  * about to add, so a surprise is never the first thing they learn.
  */
+import { TYPE } from '@/constants/theme';
 import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -228,7 +229,7 @@ export function AddDictationModal({
       <View style={styles.backdrop}>
         <View style={[styles.sheet, { backgroundColor: colors.background }]}>
           <View style={[styles.header, { flexDirection: isRTL ? 'row-reverse' : 'row', borderColor: colors.border }]}>
-            <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 17 }}>
+            <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.bodyLg }}>
               {t('dictationAddTitle')}
             </Text>
             <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t('close')}>
@@ -249,7 +250,7 @@ export function AddDictationModal({
                   style={[
                     styles.choice,
                     {
-                      borderColor: source === s ? ACCENT : colors.border,
+                      borderColor: source === s ? ACCENT : colors.controlBorder,
                       backgroundColor: source === s ? palette.selected : colors.card,
                       flexDirection: isRTL ? 'row-reverse' : 'row',
                     },
@@ -260,7 +261,7 @@ export function AddDictationModal({
                     size={20}
                     color={source === s ? ACCENT : colors.mutedForeground}
                   />
-                  <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, flex: 1 }}>
+                  <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, flex: 1 }}>
                     {t(s === 'rule' ? 'dictationSourceRule' : 'dictationSourceOwn')}
                   </Text>
                 </Pressable>
@@ -281,7 +282,7 @@ export function AddDictationModal({
                         style={[
                           styles.choice,
                           {
-                            borderColor: ruleId === r.id ? ACCENT : colors.border,
+                            borderColor: ruleId === r.id ? ACCENT : colors.controlBorder,
                             backgroundColor: ruleId === r.id ? palette.selected : colors.card,
                             flexDirection: isRTL ? 'row-reverse' : 'row',
                           },
@@ -293,7 +294,7 @@ export function AddDictationModal({
                           color={ruleId === r.id ? ACCENT : colors.mutedForeground}
                         />
                         <View style={{ flex: 1 }}>
-                          <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, textAlign: isRTL ? 'right' : 'left' }}>
+                          <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: isRTL ? 'right' : 'left' }}>
                             {r.nameAr}
                           </Text>
                           <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 13, lineHeight: 21, textAlign: isRTL ? 'right' : 'left' }}>
@@ -369,7 +370,7 @@ export function AddDictationModal({
                       style={{
                         color: colors.foreground,
                         fontFamily: 'Almarai_400Regular',
-                        fontSize: 15,
+                        fontSize: TYPE.body,
                         lineHeight: 28,
                         textAlign: 'right',
                         writingDirection: 'rtl',
@@ -410,7 +411,7 @@ export function AddDictationModal({
                       style={[
                         styles.choice,
                         {
-                          borderColor: objectiveId === id ? ACCENT : colors.border,
+                          borderColor: objectiveId === id ? ACCENT : colors.controlBorder,
                           backgroundColor: objectiveId === id ? palette.selected : colors.card,
                           flexDirection: isRTL ? 'row-reverse' : 'row',
                         },
@@ -421,7 +422,7 @@ export function AddDictationModal({
                         size={20}
                         color={objectiveId === id ? ACCENT : colors.mutedForeground}
                       />
-                      <Text numberOfLines={2} style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, flex: 1, textAlign: isRTL ? 'right' : 'left' }}>
+                      <Text numberOfLines={2} style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, flex: 1, textAlign: isRTL ? 'right' : 'left' }}>
                         {objectiveLabel(id, lang) ?? t('readAloudObjectiveN', String(i + 1))}
                       </Text>
                     </Pressable>
@@ -442,7 +443,7 @@ export function AddDictationModal({
                     style={[
                       styles.choice,
                       {
-                        borderColor: competency === c.key ? ACCENT : colors.border,
+                        borderColor: competency === c.key ? ACCENT : colors.controlBorder,
                         backgroundColor: competency === c.key ? palette.selected : colors.card,
                         flexDirection: isRTL ? 'row-reverse' : 'row',
                       },
@@ -453,7 +454,7 @@ export function AddDictationModal({
                       size={20}
                       color={competency === c.key ? ACCENT : colors.mutedForeground}
                     />
-                    <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24 }}>
+                    <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24 }}>
                       {t(c.label)}
                     </Text>
                   </Pressable>
@@ -476,7 +477,7 @@ export function AddDictationModal({
                   </Text>
                 </View>
               ) : (
-                <Text style={{ color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>
+                <Text style={{ color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
                   {t('dictationAddBtn', String(items.length))}
                 </Text>
               )}
@@ -506,10 +507,10 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 14,
     minHeight: 140,
-    fontSize: 15,
+    fontSize: TYPE.body,
     lineHeight: 26,
   },
-  smallInput: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15 },
+  smallInput: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: TYPE.body },
   choice: { alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12 },
   preview: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, gap: 2 },
   saveBtn: { alignItems: 'center', justifyContent: 'center', borderRadius: 12, paddingVertical: 16, marginTop: 4 },

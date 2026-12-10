@@ -28,6 +28,7 @@ import {
 import type { Subject } from './curriculumData.ts';
 import { getBookForLesson } from './knowledgeBase.ts';
 import type { AIRequest } from './ai/AIService.ts';
+import { encodeRemedialParam, type RemedialItem } from './remedialFacts.ts';
 import {
   buildAdaptationsDirective,
   getUnitPriorKnowledge,
@@ -36,7 +37,9 @@ import {
   resolveGeneratorGrounding,
 } from './kbContext.ts';
 
-export type TeachingStyle = 'direct' | 'inquiry' | 'collaborative';
+import type { TeachingStyleValue } from '@workspace/lesson-style';
+/** What a lesson-plan request's `teachingStyle` may hold: a style, or one of the two blends. */
+export type TeachingStyle = TeachingStyleValue;
 
 /** Everything the generators need about a lesson, resolved from its id. */
 export type LessonPrepContext = {
@@ -150,6 +153,25 @@ export function scopePickerParams(
   const subjectIdx = getPickerSubjects().findIndex(s => s.id === subjectId);
   if (gradeIdx < 0 || subjectIdx < 0) return null;
   return { gradeIdx: String(gradeIdx), subjectIdx: String(subjectIdx) };
+}
+
+/**
+ * Route params that open a generator on Today's lesson: its picker positions,
+ * its title, and its id (a title does not identify a lesson — Slides reads the
+ * id). Today's prep board and quick tools send these, and so does the Academy's
+ * «جرّبها الآن», so a tool opened from either is on the same lesson.
+ *
+ * `null`, or a lesson with neither a known id nor a known grade/subject, sends
+ * only what it has; with no lesson at all the screen keeps its own pickers.
+ */
+export function toolParamsFor(
+  active: { topic: string; lessonId: string | null; gradeId?: string | null; subjectId?: string | null } | null,
+  lang: 'ar' | 'en',
+): Record<string, string> {
+  if (!active) return {};
+  const idx = lessonPickerParams(active.lessonId, lang) ?? scopePickerParams(active.gradeId, active.subjectId);
+  const lessonId: Record<string, string> = idx && active.lessonId ? { lessonId: active.lessonId } : {};
+  return { ...(active.topic ? { topic: active.topic } : {}), ...(idx ?? {}), ...lessonId };
 }
 
 /**
@@ -530,4 +552,23 @@ export function buildGapWarmupRequest(
       contextSource: 'curriculum',
     },
   };
+}
+
+/**
+ * Route params that open the worksheet screen on one weak objective's own lesson, with the
+ * class's missed questions attached — the results screen's targeted «ورقة عمل» button.
+ * By lesson id, never the title (a title does not identify a lesson). `null` when there is
+ * nothing to attach or the objective / lesson is unknown, so the caller keeps today's button.
+ */
+export function remedialWorksheetParams(
+  objectiveId: string,
+  items: RemedialItem[],
+  lang: 'ar' | 'en',
+): Record<string, string> | null {
+  const remedial = encodeRemedialParam(items);
+  const objective = getObjectiveById(objectiveId);
+  const context = objective ? resolveLessonPrepContext(objective.lessonId, lang) : null;
+  const picker = objective ? lessonPickerParams(objective.lessonId, lang) : null;
+  if (!remedial || !objective || !context || !picker) return null;
+  return { topic: context.topic, lessonId: context.lessonId, ...picker, remedial };
 }

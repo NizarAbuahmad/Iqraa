@@ -70,7 +70,9 @@ sees a number change.
     measurement, regressions), the determinism and bounds of `confettiPieces`,
     and the colours (no amber, every corner present);
   - `allTrackedDone` in `homework.test.ts`;
-  - source checks that each of the moments (four, five since 2026-10-30)
+  - source checks that each of the moments (four, five since 2026-10-30, six
+    since 2026-12-03 with the Academy's last lesson — its rule, `academyCrossing`,
+    is unit-tested in `academy.test.ts`)
     mounts `Celebrate`, in `celebrateMoments.test.ts`.
 - `pnpm run typecheck`.
 - Screenshots of the overlay mid-burst (light and dark) and with reduced

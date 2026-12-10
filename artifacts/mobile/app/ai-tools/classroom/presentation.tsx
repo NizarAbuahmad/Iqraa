@@ -58,10 +58,12 @@ import { toArabicDigits } from '@/services/labFormat';
 import { playGameCue, type GameCue } from '@/services/gameSounds';
 import { MathText } from '@/components/classroom/MathText';
 import { VerifiedBadge } from '@/components/classroom/VerifiedBadge';
+import { FigureView } from '@/components/ui/FigureView';
 import { ImageViewerModal } from '@/components/ui/ImageViewer';
 import { PEN_COLORS, PenCanvas, PenPalette, type Stroke } from '@/components/classroom/PenLayer';
 import { bindOperators, hasRenderableMath, isolateForeignRuns } from '@/services/mathRender';
 import { creditSegments, type PhotoCredit } from '@/services/photoCredit';
+import { splitFigureCaption } from '@/services/figureCaption';
 import { pacedBeats, pacedNext, revealThreshold } from '@/services/pacedReveal';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { goBack } from '@/services/navigation';
@@ -103,11 +105,21 @@ async function openExternalMedia(url: string): Promise<void> {
 // ─── Visual block (plot / chart) ──────────────────────────────────────────────
 // Draws the same spec the PDF and PPTX draw, via react-native-svg, so the three
 // surfaces cannot drift into showing different pictures of the same data.
-function VisualView({ slide }: { slide: ActivitySlide }) {
+function VisualView({ slide, rtl = true }: { slide: ActivitySlide; rtl?: boolean }) {
   const T = useContext(ThemeContext);
   const { styles } = sheetsFor(T);
   const visual = visualForSlide(slide);
   if (!visual) return null;
+
+  // A built-in drawing (number line, counters, hundred chart, fact triangle): drawn on its own card by the
+  // component every other screen uses. `visualForSlide` has already gated it for this slide's role.
+  if (visual.kind === 'figure') {
+    return (
+      <View style={styles.visualWrap}>
+        <FigureView figure={visual.figure} lang={rtl ? 'ar' : 'en'} />
+      </View>
+    );
+  }
 
   const W = 640;
   const H = 320;
@@ -1349,9 +1361,16 @@ function SlideView({ slide, isRTL, onZoomSide }: { slide: ActivitySlide; isRTL: 
               accessibilityLabel={slide.sideImageCaption}
             />
           </Pressable>
+          {/* An approved figure note reads at body size above the small citation
+              (splitFigureCaption); a caption with no note is drawn as before. */}
+          {!!slide.sideImageCaption && splitFigureCaption(slide.sideImageCaption).note && (
+            <Text style={[slideStyles.splitNote, { fontFamily: 'Almarai_400Regular' }]}>
+              {isolateForeignRuns(splitFigureCaption(slide.sideImageCaption).note!)}
+            </Text>
+          )}
           {!!slide.sideImageCaption && (
             <CreditCaption
-              caption={slide.sideImageCaption}
+              caption={splitFigureCaption(slide.sideImageCaption).citation}
               credit={slide.sideImageCredit}
               style={[slideStyles.splitCaption, { fontFamily: 'Almarai_400Regular' }]}
             />
@@ -2003,7 +2022,7 @@ export default function PresentationScreen() {
           {/* An explicit visual — a finance chart, a stats bar. Graph slides are
               excluded because GraphView draws the same VisualView itself, under
               the command pills; rendering it here too would double the plot. */}
-          {slide.type !== 'graph' && (!slide.visualOnReveal || answerVisible) && <VisualView slide={slide} />}
+          {slide.type !== 'graph' && (!slide.visualOnReveal || answerVisible) && <VisualView slide={slide} rtl={slideRTL} />}
           {slide.type === 'media' && (
             <MediaView slide={slide} isRTL={isRTL} t={t} zoomed={zoomed} setZoomed={setZoomed} />
           )}
@@ -2424,7 +2443,7 @@ const makeStyles = (T: DeckTheme) => StyleSheet.create({
   teamPicker: { alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16, paddingBottom: 10 },
   teamPickerLabel: { fontSize: 14, color: T.text },
   teamChip: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 20, backgroundColor: T.card, borderWidth: 1, borderColor: T.primary },
-  teamChipText: { fontSize: 15, color: T.primary },
+  teamChipText: { fontSize: TYPE.body, color: T.primary },
   liveBtn: { alignItems: 'center', gap: SPACE.xs, height: 40, paddingHorizontal: SPACE.md, borderRadius: RADIUS.pill, backgroundColor: T.card, borderWidth: 1, borderColor: T.primary },
   liveBtnText: { fontSize: TYPE.label, color: T.primary },
   liveError: { flexBasis: '100%', textAlign: 'center', fontSize: TYPE.caption, color: T.text },
@@ -2450,7 +2469,7 @@ const makeSlideStyles = (T: DeckTheme) => StyleSheet.create({
   // so a stat goes larger still and its caption sits at cover-subtitle size.
   statValue: { fontSize: 96, lineHeight: 120, fontFamily: 'ReadexPro_700Bold' },
   statLabel: { fontSize: 26, lineHeight: 42, color: T.text, fontFamily: 'ReadexPro_600SemiBold' },
-  statSource: { fontSize: 15, lineHeight: 26, color: T.muted, fontFamily: 'Almarai_400Regular', marginTop: 10 },
+  statSource: { fontSize: TYPE.body, lineHeight: 26, color: T.muted, fontFamily: 'Almarai_400Regular', marginTop: 10 },
   compareRow: { gap: 18, alignSelf: 'stretch' },
   compareCol: {
     flex: 1, borderWidth: 2, borderRadius: 18, padding: 20, gap: 12,
@@ -2510,10 +2529,11 @@ const makeSlideStyles = (T: DeckTheme) => StyleSheet.create({
   splitFig: { flex: 0.8, alignItems: 'center', gap: 8 },
   splitImg: { width: '100%', height: 340, borderRadius: 12 },
   splitCaption: { fontSize: 13, color: '#7C6A65', textAlign: 'center' },
+  splitNote: { fontSize: TYPE.title, lineHeight: 30, color: T.text, textAlign: 'center', marginBottom: SPACE.xs },
   bodyLine: { fontSize: 21, color: T.text, lineHeight: 36 },
   // Addressed to the teacher, not the class: smaller and muted, so from the
   // back of the room it reads as chrome rather than as part of the lesson.
-  teacherLedHint: { fontSize: 15, color: T.muted, lineHeight: 26, marginTop: 6, opacity: 0.85 },
+  teacherLedHint: { fontSize: TYPE.body, color: T.muted, lineHeight: 26, marginTop: 6, opacity: 0.85 },
   card: { alignItems: 'center', gap: 14, backgroundColor: T.card, borderRadius: 14, borderWidth: 1, borderColor: T.border, paddingVertical: 15, paddingHorizontal: 16 },
   cardBar: { width: 5, alignSelf: 'stretch', borderRadius: 3 },
   cardText: { flex: 1, fontSize: 21, color: T.text, lineHeight: 34 },
@@ -2596,7 +2616,7 @@ const makeMediaStyles = (T: DeckTheme) => StyleSheet.create({
     borderRadius: 14,
     paddingVertical: 18,
   },
-  openBtnText: { fontSize: 17, color: '#fff' },
+  openBtnText: { fontSize: TYPE.bodyLg, color: '#fff' },
 });
 
 // Sized for projection: options readable from the back of a classroom.
@@ -2610,7 +2630,7 @@ const makeQStyles = (T: DeckTheme) => StyleSheet.create({
   letterText: { fontSize: 22 },
   optionText: { flex: 1, fontSize: 22, color: T.text, lineHeight: 32 },
   revealBtn: { alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 13, borderRadius: 12, borderWidth: 1 },
-  revealBtnText: { fontSize: 15 },
+  revealBtnText: { fontSize: TYPE.body },
 });
 
 const makePanelStyles = (T: DeckTheme) => StyleSheet.create({

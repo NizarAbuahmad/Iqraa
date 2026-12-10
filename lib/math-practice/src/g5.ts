@@ -7,15 +7,19 @@
  * Same contract as the other topic modules: the lesson title picks the
  * generator and every answer is computed from the numbers in the stem. A graph
  * is given by its values in words («السبت: 18°، الأحد: 21°…»), never as a
- * picture the paper cannot show.
+ * picture the paper cannot show — except when the caller can (`Ctx.figures`):
+ * the line graph and the double bar graph then sometimes ask about a drawing
+ * (`chartFigureMore.ts`, the first statement of each template).
  *
  * The two problem-solving-plan lessons («خطة حل المسألة») stay unserved here;
  * Grades 4, 6 and 7 serve theirs with problems the plan solves.
  */
 import { int, numWrongs, pick, tamyiz, type Draft, type Rng, type Topic } from './topicKit.ts';
+import { CHART_FIGURE_P } from './chartFigure.ts';
+import { chartMoreDraft } from './chartFigureMore.ts';
 
 type D = 'easy' | 'medium' | 'hard';
-type Gen = (c: { rng: Rng; diff: D; grade: number }) => Draft;
+type Gen = (c: { rng: Rng; diff: D; grade: number; figures?: boolean }) => Draft;
 const T = (id: string, match: RegExp, make: Gen): Topic => ({ id, match, grades: [5, 5], make });
 const span = (diff: D, a: number, b: number, c: number) => (diff === 'easy' ? a : diff === 'medium' ? b : c);
 const ints = (ans: number, cands: number[]) => numWrongs(ans, cands.filter(Number.isInteger));
@@ -168,7 +172,10 @@ function points(rng: Rng, n: number, lo: number, hi: number): number[] {
  * story (a week's temperatures, a library's visitors, a plant's height), so a
  * paper is not four questions under one paragraph.
  */
-const lineGraph = T('line_graph_g5', /^التمثيل بالخطوط$/, ({ rng, diff }) => {
+const lineGraph = T('line_graph_g5', /^التمثيل بالخطوط$/, ({ rng, diff, grade, figures }) => {
+  // With figures on, a draw is sometimes a drawing of the graph (`chartFigureMore.ts`); the hook is the first statement and
+  // draws nothing otherwise, so a draw without figures is untouched (`chartMoreGolden.test.ts`).
+  if (figures && rng() < CHART_FIGURE_P) return chartMoreDraft(rng, diff, pick(rng, ['line_value', 'line_extreme', 'line_rise', 'line_diff'] as const), { grade });
   const n = span(diff, 5, 5, 6);
   const k = int(rng, 0, 2);
   if (k === 0) { // temperatures: the hottest or the coldest day
@@ -221,7 +228,8 @@ const TRANSPORT: Array<[string, string]> = [['الحافلة', 'the bus'], ['ا�
  * «التمثيل بالأعمدة المزدوجة»: two bars per category. Each kind has its own
  * story, as in the line graphs.
  */
-const doubleBar = T('double_bar_g5', /^التمثيل بالاعمده المزدوجه$/, ({ rng, diff }) => {
+const doubleBar = T('double_bar_g5', /^التمثيل بالاعمده المزدوجه$/, ({ rng, diff, grade, figures }) => {
+  if (figures && rng() < CHART_FIGURE_P) return chartMoreDraft(rng, diff, pick(rng, ['dbar_total', 'dbar_gap', 'dbar_widest', 'dbar_lead'] as const), { grade });
   const k = int(rng, 0, 3);
   const row = (label: string, s1: string, a: number, s2: string, b: number) => `${label}: ${s1} ${a} و${s2} ${b}`;
   if (k === 0) { // boys and girls by sport: a category's total

@@ -197,6 +197,13 @@ export function buildFormatQuestion(
     format = { kind: 'graph', stem, exprs: pick.exprs, window: fitGraphWindow(pick.exprs, pick.window) };
     text = stem;
     key = { answer: pick.answer };
+  } else if (kind === 'graph' && 'finished' in pick) {
+    // ارسم on paper: the blank goes on the student's paper, the finished figure only in the key. Both live in
+    // `format`, never in `question.visual`. Nothing here is verified by anything, so the key carries no
+    // `solution`, `check` or `verified`: marking a drawing stays with the teacher.
+    format = { kind: 'draw', stem: pick.problem, blank: pick.blank, finished: pick.finished };
+    text = pick.problem;
+    key = { answer: pick.answer };
   } else {
     return null;
   }
@@ -204,7 +211,8 @@ export function buildFormatQuestion(
   return {
     section: {
       type: kind,
-      title: formatSectionTitle(kind, lang),
+      // «ارسم» fits both a graph and a drawing; the English «Draw the graph» does not sit over «Draw angle AOB…».
+      title: format.kind === 'draw' && lang === 'en' ? 'Draw' : formatSectionTitle(kind, lang),
       questions: [{ text, points, fromBank: true, format }],
     },
     key,

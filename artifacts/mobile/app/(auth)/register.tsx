@@ -1,3 +1,4 @@
+import { TYPE } from '@/constants/theme';
 import React, { useState } from 'react';
 import {
   Platform, Pressable, ScrollView,
@@ -283,7 +284,7 @@ export default function RegisterScreen() {
             <View style={[styles.errorBanner, { backgroundColor: colors.destructive + '18', borderColor: colors.destructive + '44', borderRadius: colors.radius, flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
               <Text style={[styles.errorText, { color: colors.destructive, fontFamily: 'Almarai_400Regular', textAlign: isRTL ? 'right' : 'left' }]}>{t('signupUnavailable')}</Text>
               <Pressable onPress={retryFeatures} accessibilityRole="button">
-                <Text style={{ color: colors.primary, fontFamily: 'Almarai_700Bold' }}>{t('tryAgain')}</Text>
+                <Text style={{ color: colors.primary, fontFamily: 'ReadexPro_600SemiBold' }}>{t('tryAgain')}</Text>
               </Pressable>
             </View>
           ) : null}
@@ -540,10 +541,10 @@ const styles = StyleSheet.create({
   topRow: { alignItems: 'center', justifyContent: 'flex-start', marginBottom: 20 },
   back: { width: 40 },
   heading: { fontSize: 26, marginBottom: 6 },
-  sub: { fontSize: 15, lineHeight: 24, marginBottom: 24 },
+  sub: { fontSize: TYPE.body, lineHeight: 24, marginBottom: 24 },
   card: { padding: 24, borderWidth: 1, marginBottom: 24, gap: 16 },
   errorBanner: { alignItems: 'center', gap: 8, padding: 12, borderWidth: 1 },
-  errorText: { flex: 1, fontSize: 15, lineHeight: 24 },
+  errorText: { flex: 1, fontSize: TYPE.body, lineHeight: 24 },
   dividerRow: { alignItems: 'center', gap: 10, marginVertical: 2 },
   dividerLine: { flex: 1, height: 1 },
   dividerText: { fontSize: 13, lineHeight: 21 },

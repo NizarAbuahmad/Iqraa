@@ -17,6 +17,7 @@
  * shared class thread, and a report never leaves this app; the owning
  * teacher already sees everything as a permanent participant).
  */
+import { TYPE } from '@/constants/theme';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator, FlatList, Modal, Pressable,
@@ -940,15 +941,15 @@ const styles = StyleSheet.create({
   headerRole: { fontSize: 13 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   empty: { alignItems: 'center', paddingTop: 80, gap: 12 },
-  emptyText: { fontSize: 15, lineHeight: 24 },
+  emptyText: { fontSize: TYPE.body, lineHeight: 24 },
   errorText: { fontSize: 13, lineHeight: 21, paddingHorizontal: 16, paddingBottom: 4 },
   inputBar: { borderTopWidth: 1, paddingHorizontal: 12, paddingTop: 10 },
   inputWrap: { flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 14, paddingVertical: 8, gap: 8 },
-  input: { flex: 1, fontSize: 15, maxHeight: 100, paddingVertical: 0 },
+  input: { flex: 1, fontSize: TYPE.body, maxHeight: 100, paddingVertical: 0 },
   sendBtn: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center', padding: 24 },
   menuCard: { width: '100%', maxWidth: 340, borderRadius: 16, padding: 10, gap: 2 },
-  modalTitle: { fontSize: 15, paddingHorizontal: 10, paddingTop: 8, paddingBottom: 4 },
+  modalTitle: { fontSize: TYPE.body, paddingHorizontal: 10, paddingTop: 8, paddingBottom: 4 },
   menuRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, paddingHorizontal: 10 },
   menuText: { fontSize: 14, flex: 1 },
   emojiRow: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 4, paddingVertical: 8 },
@@ -956,7 +957,7 @@ const styles = StyleSheet.create({
   emojiText: { fontSize: 24 },
   reactorLine: { fontSize: 13, lineHeight: 20, paddingHorizontal: 10, paddingVertical: 2 },
   readOnlyNotice: { alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 12 },
-  readOnlyText: { fontSize: 15, lineHeight: 23, flexShrink: 1 },
+  readOnlyText: { fontSize: TYPE.body, lineHeight: 23, flexShrink: 1 },
   attachmentPreview: { alignItems: 'center', gap: 8, paddingHorizontal: 4, paddingBottom: 8 },
   attachmentThumb: { width: 56, height: 56, borderRadius: 10 },
   newChatBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },

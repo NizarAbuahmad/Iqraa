@@ -162,7 +162,7 @@ export class EvaluationError extends Error {
   }
 }
 
-async function readJson<T>(res: Response, action: string): Promise<T> {
+export async function readJson<T>(res: Response, action: string): Promise<T> {
   if (!res.ok) {
     let detail = '';
     let code = '';
@@ -248,28 +248,46 @@ export async function createEvaluation(input: {
 }
 
 /**
- * Send a worksheet to one of the teacher's classes as a draft evaluation
- * (`POST /evaluations/from-worksheet`). The server decides what is marked
- * automatically and reports the split; a question with no answer in the key
- * stops the send, and its paper numbers come back as `code: 'missing_key'`
- * with the numbers in `details`.
+ * `POST` a paper to one of the teacher's classes as a draft evaluation. The
+ * server decides what is marked automatically and reports the split; a question
+ * with no answer in the key stops the send, and its paper numbers come back as
+ * `code: 'missing_key'` with the numbers in `details`.
  */
-export async function createEvaluationFromWorksheet(input: {
-  worksheet: import('./worksheetAssignment.ts').WorksheetSendBody;
-  objectiveId: string;
-  classGroupId: string;
-  language: 'ar' | 'en';
-}): Promise<{ evaluation: Evaluation; autoMarked: number; teacherMarked: number }> {
-  const res = await apiFetch('/evaluations/from-worksheet', { method: 'POST', body: JSON.stringify(input) });
+async function sendPaperToClass(
+  path: '/evaluations/from-worksheet' | '/evaluations/from-quiz',
+  input: object,
+  what: 'worksheet' | 'quiz',
+): Promise<{ evaluation: Evaluation; autoMarked: number; teacherMarked: number }> {
+  const res = await apiFetch(path, { method: 'POST', body: JSON.stringify(input) });
   if (res.status === 400) {
     let body: { error?: string; missingKey?: unknown } = {};
     try { body = await res.json(); } catch { /* not JSON — fall through to the status */ }
     if (Array.isArray(body.missingKey)) {
       throw new EvaluationError(body.error ?? 'Missing answers', 400, 'missing_key', body.missingKey.map(String));
     }
-    throw new EvaluationError(body.error ?? 'Sending the worksheet failed (400)', 400, '');
+    throw new EvaluationError(body.error ?? `Sending the ${what} failed (400)`, 400, '');
   }
-  return readJson(res, 'Sending the worksheet');
+  return readJson(res, `Sending the ${what}`);
+}
+
+/** See `sendPaperToClass`. */
+export async function createEvaluationFromWorksheet(input: {
+  worksheet: import('./worksheetAssignment.ts').WorksheetSendBody;
+  objectiveId: string;
+  classGroupId: string;
+  language: 'ar' | 'en';
+}): Promise<{ evaluation: Evaluation; autoMarked: number; teacherMarked: number }> {
+  return sendPaperToClass('/evaluations/from-worksheet', input, 'worksheet');
+}
+
+/** The quiz twin of `createEvaluationFromWorksheet` (`POST /evaluations/from-quiz`). */
+export async function createEvaluationFromQuiz(input: {
+  quiz: import('./quizAssignment.ts').QuizSendBody;
+  objectiveId: string;
+  classGroupId: string;
+  language: 'ar' | 'en';
+}): Promise<{ evaluation: Evaluation; autoMarked: number; teacherMarked: number }> {
+  return sendPaperToClass('/evaluations/from-quiz', input, 'quiz');
 }
 
 export async function getEvaluation(
@@ -577,9 +595,87 @@ export async function getClassInsights(evaluationId: string): Promise<{
   insights: ClassInsights;
   recommendations: Recommendation[];
   scope: { gradeId: string; subjectId: string; bookId: string };
+  /** Absent from an API that predates answer diagnosis. */
+  distractors?: ClassDistractors;
 }> {
   const res = await apiFetch(`/evaluations/${evaluationId}/insights`);
   return readJson(res, 'Loading class insights');
+}
+
+/**
+ * Answer diagnosis. The tally is counted by the API from the students' own
+ * answers; `aiAvailable` says whether pressing «شخّص الأخطاء» can work (the
+ * switch is on and live AI is on).
+ */
+export type OptionTally = { id: string; text: string; count: number; isKey: boolean };
+
+export type QuestionTally = {
+  questionId: string;
+  objectiveId: string;
+  type: 'multiple_choice' | 'true_false';
+  stem: string;
+  sat: number;
+  unanswered: number;
+  correct: number;
+  other: number;
+  options: OptionTally[];
+  topDistractor: OptionTally | null;
+  candidate: boolean;
+  pattern: boolean;
+};
+
+export type ClassDistractors = {
+  classPapers: number;
+  classBigEnough: boolean;
+  aiAvailable: boolean;
+  byObjective: Record<string, QuestionTally[]>;
+};
+
+export type DiagnosisQuestionText = {
+  questionId: string;
+  misconception: string;
+  reteach: string;
+  checkQuestion: string;
+};
+
+export type DiagnosedQuestion = QuestionTally & { diagnosis: DiagnosisQuestionText | null };
+
+export type DiagnosisReason =
+  | 'too_few_papers'
+  | 'no_pattern'
+  | 'disabled'
+  | 'live_ai_off'
+  | 'daily_cap'
+  | 'failed'
+  | 'bad_reply';
+
+export type DiagnosisResult =
+  | {
+      status: 'ok';
+      questions: DiagnosedQuestion[];
+      promptVersion: string;
+      model: string;
+      generatedBy: 'ai';
+      cached: boolean;
+    }
+  | { status: 'unavailable'; reason: DiagnosisReason; questions: QuestionTally[] };
+
+/**
+ * One objective's AI suggestion. A model call, so the longer timeout; a 429 with
+ * `budget_exceeded` / `user_quota_exceeded` throws `EvaluationError` and
+ * `diagnosisErrorKey` (services/answerDiagnosis.ts) names the copy for it.
+ */
+export async function diagnoseObjective(
+  evaluationId: string,
+  objectiveId: string,
+  lang: 'ar' | 'en',
+): Promise<DiagnosisResult> {
+  const res = await apiFetch(`/evaluations/${evaluationId}/diagnose`, {
+    method: 'POST',
+    body: JSON.stringify({ objectiveId, lang }),
+    timeoutMs: 60_000,
+  });
+  return readJson<DiagnosisResult>(res, 'Diagnosing the answers');
 }
 
 export async function listAttempts(evaluationId: string): Promise<AttemptListRow[]> {

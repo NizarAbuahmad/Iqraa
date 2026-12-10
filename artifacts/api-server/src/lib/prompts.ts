@@ -15,11 +15,14 @@
 import {
   lessonKindClauseAr, lessonKindClauseEn, usesWorkedExample, worksheetKindRuleAr, worksheetKindRuleEn,
 } from "./lessonKinds.ts";
+import { isLessonBlendId } from "@workspace/lesson-style";
 import { QUIZ_TYPE_ORDER, type QuizType } from "./generationShape.ts";
 import { coverageClauseAr, coverageClauseEn } from "./coverage.ts";
+import { parseRemedial, remedialClauseAr, remedialClauseEn } from "./remedial.ts";
 import { revisionClauseAr, revisionClauseEn } from "./revision.ts";
 import { FIRST_GRADE_DIFFICULTY_AR, FIRST_GRADE_DIFFICULTY_EN, firstGradeClauseAr, firstGradeClauseEn, isFirstGrade } from "./firstGrade.ts";
 import { earlyDifficultyAr, earlyDifficultyEn, earlyGradeOf } from "./earlyGrade.ts";
+import { figureClausesAr, figureClausesEn } from "./figurePrompt.ts";
 
 /** «السؤال الأول» … — how a ministry paper numbers its question blocks. */
 const ORDINAL_AR = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس"];
@@ -211,6 +214,18 @@ const LESSON_STYLE_RULES_AR: Record<string, string> = {
 - "guidedPractice": نقد متبادل بين المجموعات (تبادل الألواح، نقطة قوة وسؤال حقيقي، ثم ردّ أمام الصف) — لا حل نموذجي من المعلم.
 - "independentPractice": مساءلة فردية **بعد** العمل الجماعي: ورقة قصيرة يجيب عنها كل طالب وحده وتغطي البطاقات الأربع كلها.
 ممنوع تمامًا: أي عبارة تمنع النقاش بين الطلبة («المناقشة بين الطلبة مؤجّلة») — فهي تناقض الأسلوب الذي بُنيت عليه الحصة.`,
+  "discover-consolidate": `أسلوب مركّب: استقصاء ثم تثبيت مباشر. تسير الحصة بهذا التسلسل ولا تحيد عنه:
+- "mainActivity": استقصاء. اطرح سؤال التحقيق دون إعطاء القاعدة، ويستكشف الطلبة أمثلة أو بيانات في مجموعات صغيرة ويكتبون **تخمينهم** للقاعدة.
+- "guidedPractice": من التخمين إلى القاعدة. اضغط على التخمينات («ما دليلك؟»)، وقدّم حالة تكسر تخمينًا شائعًا، ثم اكتب الصياغة التي استقر عليها الصف وسمِّ المصطلح، ثم حُلَّ مع الطلبة مثالًا واحدًا يوجّهون كل خطوة فيه.
+- "independentPractice": تدريب فردي صامت على تمارين محددة بعد أن سُمّيت القاعدة («أنت تفعل»)، دون اكتشاف جديد.
+- "assessment": بعد التسمية — صحة التطبيق وسلامة الخطوات.
+ممنوع: أن تبدأ الحصة بتعريف القاعدة أو باسم المصطلح. وممنوع ذكر بطاقات مهام أو ألواح مجموعات أو نقد متبادل بين المجموعات.`,
+  "teach-collaborate": `أسلوب مركّب: شرح مباشر ثم تعلّم تعاوني. تسير الحصة بهذا التسلسل ولا تحيد عنه:
+- "mainActivity": شرح مباشر بأمثلة محلولة كاملة («أنا أفعل»)، ولا ينفّذ الطلبة المهمة التعاونية (بطاقات المهام الأربع) بعد.
+- "guidedPractice": تعلّم تعاوني في مجموعات 3-4: أربع بطاقات مهام **مختلفة** حول ما شُرح للتو، بطاقة لكل فرد، يشرح كل فرد بطاقته لمجموعته، وتكتب المجموعة إجابة واحدة كاملة على لوح، ثم تتبادل كل مجموعتين لوحيهما وتكتبان نقطة قوة وسؤالًا حقيقيًا. دورك إدارة الحوار لا تقديم الإجابة.
+- "independentPractice": مساءلة فردية **بعد** العمل الجماعي: ورقة قصيرة يجيب عنها كل طالب وحده وتغطي البطاقات الأربع كلها.
+- "assessment": يُقيَّم الفرد الذي سُحب رقمه، لا أفضل أفراد المجموعة.
+ممنوع: أي عبارة تمنع النقاش بين الطلبة في "guidedPractice"، وممنوع إخفاء القاعدة عنهم — القاعدة تُشرح أولًا في هذا الأسلوب.`,
 };
 
 const LESSON_STYLE_RULES_EN: Record<string, string> = {
@@ -227,16 +242,31 @@ Forbidden: opening the lesson by stating the rule or naming the term.`,
 - "guidedPractice": group-to-group critique (swap boards, one genuine strength and one genuine question, then answer in front of the class) — not a teacher-modelled solution.
 - "independentPractice": individual accountability AFTER the group work: a short sheet each student answers alone covering all four cards.
 Strictly forbidden: any clause banning peer discussion ("peer discussion is not permitted") — it contradicts the style the lesson was built on.`,
+  "discover-consolidate": `Blended style: inquiry, then direct consolidation. The lesson runs in this order and does not depart from it:
+- "mainActivity": inquiry. Pose the investigation question WITHOUT giving the rule; students explore examples or data in small groups and write their **conjecture** of the rule.
+- "guidedPractice": from conjecture to rule. Press on the conjectures ("What is your evidence?"), offer a case built to break a common one, then write up the wording the class settled on and name the term, then work one shared example with students directing each step.
+- "independentPractice": silent individual practice on assigned exercises after the rule has been named ("you do"), with no new discovery.
+- "assessment": after the naming — correct application and sound steps.
+Forbidden: opening the lesson by stating the rule or naming the term. Also forbidden: task cards, group boards or group-to-group critique.`,
+  "teach-collaborate": `Blended style: direct instruction, then collaborative learning. The lesson runs in this order and does not depart from it:
+- "mainActivity": direct instruction with fully worked examples ("I do"); students do not do the collaborative task (the four task cards) yet.
+- "guidedPractice": collaborative learning in groups of 3-4: four **different** task cards on what was just taught, one per member; each member teaches their card to the group; the group writes one complete answer on a board; then groups swap boards in pairs and write one strength and one genuine question. Your job is to run the exchange, not to supply the answer.
+- "independentPractice": Individual accountability **after** the group work: a short sheet each student answers alone, covering all four cards.
+- "assessment": grade the student whose number was drawn, not the group's strongest member.
+Forbidden: any phrase that bans discussion between students in "guidedPractice", and hiding the rule from them — in this style the rule is taught first.`,
 };
 
 function lessonStyleKey(b: any): string {
   const st = b.teachingStyle;
-  return st === "inquiry" || st === "collaborative" ? st : "direct";
+  return st === "inquiry" || st === "collaborative" || isLessonBlendId(st) ? st : "direct";
 }
 
 export function lessonStyleClauseAr(b: any): string {
   const key = lessonStyleKey(b);
-  const label: Record<string, string> = { direct: "مباشر", inquiry: "استقصائي", collaborative: "تعاوني" };
+  const label: Record<string, string> = {
+    direct: "مباشر", inquiry: "استقصائي", collaborative: "تعاوني",
+    "discover-consolidate": "استقصاء ثم تثبيت مباشر", "teach-collaborate": "شرح مباشر ثم تعلّم تعاوني",
+  };
   return `أسلوب التدريس: ${label[key]}
 بنية هذا الأسلوب — التزم بها في كل حقول الخطة، لا في "mainActivity" وحده:
 ${LESSON_STYLE_RULES_AR[key]}`;
@@ -244,7 +274,8 @@ ${LESSON_STYLE_RULES_AR[key]}`;
 
 export function lessonStyleClauseEn(b: any): string {
   const key = lessonStyleKey(b);
-  return `Teaching style: ${key}
+  const name = isLessonBlendId(key) ? { "discover-consolidate": "inquiry, then direct consolidation", "teach-collaborate": "direct instruction, then collaborative learning" }[key] : key;
+  return `Teaching style: ${name}
 The structure this style requires — follow it across EVERY field of the plan, not just "mainActivity":
 ${LESSON_STYLE_RULES_EN[key]}`;
 }
@@ -262,6 +293,81 @@ ${LESSON_STYLE_RULES_EN[key]}`;
  */
 const teacherVoiceAr = (b: any, hasPriorReview: boolean) => `صيغة النص — بصيغة المتكلم: المعلم هو الذي يكتب ما سيفعله في الحصة، فاكتب كل ما يفعله هو في ${hasPriorReview ? '"priorReview" و' : ""}"introduction" و"mainActivity" و"guidedPractice" و"independentPractice" و"closure" و"assessment" و"differentiation"${b.ministryRoles ? " وفي حقل \"ministryRoles\" (\"teacher\")" : ""} بضمير المتكلم وبصيغة المضارع المستقبل: «سأعرض الظاهرة دون أن أفسّرها، ثم سأسأل: «ماذا لاحظتم؟»، وسأسجّل التوقعات على السبورة»، ولا تستخدم صيغة الأمر («اعرض، اسأل، فسّر، صحّح»).
 أما ما يفعله الطلبة فاكتبه بصيغة الغائب («يكتب كل طالب…»)، وما يقوله المعلم لهم حرفيًا فضعه بين «» كما هو.`;
+
+/**
+ * What a prior-knowledge review must contain, so it can be taught and not only
+ * named. It used to ask for "a paragraph", and both paths returned a list of
+ * the concepts' names — a teacher could not tell which students lacked them,
+ * nor reteach them, from that. The offline review (`lpPriorReview` in
+ * `artifacts/mobile/services/ai/generators.ts`) follows the same three steps
+ * (check → re-teach → confirm) — change one, change the other. A change here
+ * bumps `PRIOR_REVIEW_CLAUSE_VERSION` (`generationKey.ts`), or plans pooled
+ * with the old review keep being served.
+ */
+const PRIOR_REVIEW_SHAPE_AR = `اجعل المراجعة درسًا قصيرًا يُنفَّذ، لا قائمة عناوين. لكل مفهوم (ثلاثة مفاهيم على الأكثر، هي الألزم لدرس اليوم؛ وما زاد عنها فاجمعه بعد آخر مفهوم تحت العنوان «أسئلة شفهية سريعة:» بسؤال شفهي سريع لكل منها مع إجابته) اكتب بالترتيب:
+1) تحقّق: سؤال قصير أطرحه على الطلبة، بنصّه بين «» ومعه إجابته الصحيحة، لأعرف من يتقن المفهوم.
+2) إعادة شرح: شرح موجز لمن لم يُجب صحيحًا، فيه مثال محلول خطوة بخطوة.
+3) تأكيد: سؤال مشابه بأرقام أو أمثلة أخرى، بنصّه بين «» ومعه إجابته.
+ابدأ كل مفهوم برقمه في سطر جديد، واختم بجملة تربط المراجعة بدرس اليوم. تحقّق بنفسك من صحة كل إجابة وكل مثال.`;
+
+const PRIOR_REVIEW_SHAPE_EN = `Make the review a short lesson that can be taught, not a list of headings. For each concept (at most three — the ones today's lesson needs most; gather any others after the last concept under the heading "Quick oral questions:", each with one quick oral question and its answer) write, in order:
+1) Check: a short question I ask the class, quoted exactly, with its correct answer, so I can see who has the concept.
+2) Re-teach: a brief explanation for those who missed it, with one example worked step by step.
+3) Confirm: a similar question with different numbers or examples, quoted exactly, with its answer.
+Start each concept on a new line with its number, and end with one sentence linking the review to today's lesson. Check every answer and example yourself.`;
+
+/**
+ * At or below this share of the class missing a concept on the readiness
+ * check, the concept gets only a quick oral question. The mobile side's
+ * `READINESS_WELL_KNOWN_SHARE` (`services/readinessOrder.ts`) must agree —
+ * `prompts.test.ts` reads it.
+ */
+export const READINESS_WELL_KNOWN_SHARE = 0.15;
+
+type ReadinessRow = { text: string; missed: number; answered: number };
+
+/**
+ * The class's readiness results from `b.priorReadiness`, kept only for
+ * concepts this request reviews and only when the counts make sense. Null when
+ * nothing usable is left — then the prompt is exactly what it was before.
+ */
+export function readinessRows(b: any, priorConcepts: readonly string[] | null): { studentCount: number; rows: ReadinessRow[] } | null {
+  const r = b?.priorReadiness;
+  if (!priorConcepts || !r || typeof r !== "object" || !Array.isArray(r.concepts)) return null;
+  const studentCount = Number(r.studentCount);
+  if (!Number.isInteger(studentCount) || studentCount <= 0) return null;
+  const known = new Set(priorConcepts.map(c => String(c).trim()));
+  const rows: ReadinessRow[] = [];
+  for (const c of r.concepts as unknown[]) {
+    const o = c as Record<string, unknown>;
+    const text = typeof o?.text === "string" ? o.text.trim() : "";
+    const missed = Number(o?.missed);
+    const answered = Number(o?.answered);
+    if (!known.has(text) || !Number.isInteger(missed) || !Number.isInteger(answered)) continue;
+    if (answered <= 0 || missed < 0 || missed > answered || answered > studentCount) continue;
+    rows.push({ text, missed, answered });
+  }
+  rows.sort((x, y) => y.missed / y.answered - x.missed / x.answered);
+  return rows.length > 0 ? { studentCount, rows } : null;
+}
+
+function readinessClauseAr(b: any, priorConcepts: readonly string[] | null): string {
+  const r = readinessRows(b, priorConcepts);
+  if (!r) return "";
+  return `
+نتائج اختبار الجاهزية الذي قدّمه الصف قبل الدرس (${r.studentCount} من الطلبة):
+${r.rows.map(x => `- «${x.text}»: أخطأ ${x.missed} من ${x.answered}`).join("\n")}
+رتّب المراجعة بحسب هذه النتائج: ابدأ بالمفهوم الذي أخطأ فيه أكبر نسبة من الطلبة، واذكر العدد في أول سطر المفهوم بنصّه (مثل «أخطأ 14 من 22 طالبًا في هذا المفهوم في اختبار الجاهزية»). المفهوم الذي أخطأ فيه ${Math.round(READINESS_WELL_KNOWN_SHARE * 100)}% من الطلبة أو أقل أتقنه معظم الصف: لا تعطه الخطوات الثلاث، بل سؤالًا شفهيًا سريعًا واحدًا تحت العنوان «أسئلة شفهية سريعة:». لا تذكر نتيجة لمفهوم لم يرد هنا.`;
+}
+
+function readinessClauseEn(b: any, priorConcepts: readonly string[] | null): string {
+  const r = readinessRows(b, priorConcepts);
+  if (!r) return "";
+  return `
+Results of the readiness check the class took before the lesson (${r.studentCount} students):
+${r.rows.map(x => `- "${x.text}": ${x.missed} of ${x.answered} missed it`).join("\n")}
+Order the review by these results: start with the concept the largest share of students missed, and state the count on that concept's first line (e.g. "14 of 22 students missed this on the readiness check"). A concept ${Math.round(READINESS_WELL_KNOWN_SHARE * 100)}% or fewer missed is one most of the class knows: give it no three-step routine, only one quick oral question under the heading "Quick oral questions:". Give no result for a concept not listed here.`;
+}
 
 // ─── Prompt builders ─────────────────────────────────────────────────────────
 /** The subject-kind clause on its own lines, or nothing for maths and unknown subjects. */
@@ -281,7 +387,8 @@ ${lessonStyleClauseAr(b)}${kindBlockAr(b)}${revisionClauseAr(b, "plan")}${firstG
 ${teacherVoiceAr(b, hasPriorReview)}
 ${hasPriorReview ? `
 خصّص 5-10 دقائق في بداية الحصة لمراجعة معارف سابقة قد لا يتقنها بعض الطلبة، واكتب خطة هذه المراجعة في حقل "priorReview". هذه مراجعة تمهيدية وليست من أهداف هذا الدرس، فلا تُدرجها ضمن "objectives".
-${priorConcepts ? `مفاهيم من المنهج يجب مراجعتها حرفيًا (لا تختلق غيرها):\n- ${priorConcepts.join("\n- ")}` : ""}
+${PRIOR_REVIEW_SHAPE_AR}
+${priorConcepts ? `مفاهيم من المنهج يجب مراجعتها حرفيًا (لا تختلق غيرها):\n- ${priorConcepts.join("\n- ")}` : ""}${readinessClauseAr(b, priorConcepts)}
 ${priorNotes ? `ملاحظات المعلم عن موضوعات سابقة (قد تكون من دروس أو صفوف سابقة كالصف التاسع) يريد إعادة شرحها لأن بعض الطلبة لم يستوعبوها جيدًا؛ التزم بها كما هي:\n${priorNotes}` : ""}` : ""}
 
 أعد JSON بالشكل الآتي (بالعربية):
@@ -292,7 +399,7 @@ ${priorNotes ? `ملاحظات المعلم عن موضوعات سابقة (قد
   "duration": ${b.duration ?? 45},
   "objectives": ["هدف 1", "هدف 2", "هدف 3"],
   "materials": ["مادة 1", "مادة 2"],${hasPriorReview ? `
-  "priorReview": "خطة مراجعة المعارف السابقة (فقرة)",` : ""}
+  "priorReview": "مراجعة المعارف السابقة: لكل مفهوم سؤال تحقّق بإجابته، ثم إعادة شرح بمثال محلول، ثم سؤال تأكيد بإجابته — كل مفهوم في أسطر مستقلة",` : ""}
   "introduction": "نص التمهيد (3-4 جمل)",
   "mainActivity": "وصف النشاط الرئيسي (فقرة)",
   "guidedPractice": "وصف التدريب الموجّه (فقرة)",
@@ -322,7 +429,8 @@ ${b.additionalContext ? `Additional context: ${b.additionalContext}` : ""}
 ${lessonStyleClauseEn(b)}${kindBlockEn(b)}${revisionClauseEn(b, "plan")}${firstGradeClauseEn(b, "plan")}
 ${hasPriorReview ? `
 Set aside 5-10 minutes at the start of the lesson to review prior material some students may not have fully grasped, and put that review plan in a "priorReview" field. This is a warm-up review, not one of this lesson's own objectives — do not list it under "objectives".
-${priorConcepts ? `Curriculum concepts to review verbatim (do not invent others):\n- ${priorConcepts.join("\n- ")}` : ""}
+${PRIOR_REVIEW_SHAPE_EN}
+${priorConcepts ? `Curriculum concepts to review verbatim (do not invent others):\n- ${priorConcepts.join("\n- ")}` : ""}${readinessClauseEn(b, priorConcepts)}
 ${priorNotes ? `Teacher's notes on prior topics (may be from earlier lessons or earlier grades, e.g. grade 9) they want re-explained because some students did not understand them well; follow these as given:\n${priorNotes}` : ""}` : ""}
 
 Return JSON in this exact shape:
@@ -333,7 +441,7 @@ Return JSON in this exact shape:
   "duration": ${b.duration ?? 45},
   "objectives": ["objective 1", "objective 2", "objective 3"],
   "materials": ["item 1", "item 2"],${hasPriorReview ? `
-  "priorReview": "Prior-knowledge review plan (paragraph)",` : ""}
+  "priorReview": "Prior-knowledge review: per concept a check question with its answer, a re-teach with a worked example, and a confirming question with its answer — each concept on its own lines",` : ""}
   "introduction": "Hook/intro text (3-4 sentences)",
   "mainActivity": "Main activity description (paragraph)",
   "guidedPractice": "Guided practice description (paragraph)",
@@ -445,15 +553,16 @@ export function worksheetPromptAr(b: any): string {
   const prior = b.includePriorReview && Array.isArray(b.priorKnowledge) && b.priorKnowledge.length
     ? b.priorKnowledge
     : null;
+  const remedial = isHW ? [] : parseRemedial(b.remedial);
   return `أنشئ ${isHW ? "واجبًا منزليًا" : "ورقة عمل"} لمادة ${b.subject} للصف ${b.grade} حول "${b.topic}".
 عدد الأسئلة: ${n}
 أنواع الأسئلة المطلوبة (لا تستعمل غيرها، ووزّع الأسئلة عليها): ${types.join(", ")}
 ${worksheetTypeShapesAr(types)}
 ${difficultyClauseAr(b)}
 ${wantsWP ? "\nيجب تضمين مسألة حياتية واحدة على الأقل (سيناريو واقعي يتطلب تطبيق مفاهيم الدرس، بأسلوب «حل مسائل حياتية»)." : ""}
-${prior ? `\nابدأ بقسم «مراجعة سابقة» فيه سؤالان أو ثلاثة فقط مبنية حرفيًا على هذه المفاهيم السابقة (لا تختلق غيرها):\n- ${prior.join("\n- ")}` : ""}${coverageClauseAr(b, !!example)}
+${prior ? `\nابدأ بقسم «مراجعة سابقة» فيه سؤالان أو ثلاثة فقط مبنية حرفيًا على هذه المفاهيم السابقة (لا تختلق غيرها):\n- ${prior.join("\n- ")}` : ""}${coverageClauseAr(b, !!example)}${remedialClauseAr(remedial)}
 ${b.additionalContext ? `\nسياق الكتاب المدرسي (استخدمه لصياغة أسئلة دقيقة ومرتبطة بالمنهج):\n${b.additionalContext}` : ""}
-${example ? workedExampleRuleAr(n) : isHW ? "" : worksheetKindRuleAr(b, n)}${firstGradeClauseAr(b, "paper")}
+${example ? workedExampleRuleAr(n) : isHW ? "" : worksheetKindRuleAr(b, n)}${firstGradeClauseAr(b, "paper")}${figureClausesAr(b)}
 أعد JSON بالشكل الآتي (بالعربية):
 {
   "title": "عنوان الورقة",
@@ -489,15 +598,16 @@ export function worksheetPromptEn(b: any): string {
   const prior = b.includePriorReview && Array.isArray(b.priorKnowledge) && b.priorKnowledge.length
     ? b.priorKnowledge
     : null;
+  const remedial = isHW ? [] : parseRemedial(b.remedial);
   return `Create a ${isHW ? "homework assignment" : "worksheet"} for ${b.subject}, ${b.grade}, on "${b.topic}".
 Number of questions: ${n}
 ${difficultyClauseEn(b)}
 Question types requested (use no others, and spread the questions across them): ${types.join(", ")}
 ${worksheetTypeShapesEn(types)}
 ${wantsWP ? "\nInclude at least one real-life word problem (a realistic scenario that requires applying the lesson concepts)." : ""}
-${prior ? `\nStart with a "Prior knowledge review" section of 2–3 questions drawn only from these concepts (do not invent others):\n- ${prior.join("\n- ")}` : ""}${coverageClauseEn(b, !!example)}
+${prior ? `\nStart with a "Prior knowledge review" section of 2–3 questions drawn only from these concepts (do not invent others):\n- ${prior.join("\n- ")}` : ""}${coverageClauseEn(b, !!example)}${remedialClauseEn(remedial)}
 ${b.additionalContext ? `\nTextbook context (use this to craft accurate, curriculum-aligned questions):\n${b.additionalContext}` : ""}
-${example ? workedExampleRuleEn(n) : isHW ? "" : worksheetKindRuleEn(b, n)}${firstGradeClauseEn(b, "paper")}
+${example ? workedExampleRuleEn(n) : isHW ? "" : worksheetKindRuleEn(b, n)}${firstGradeClauseEn(b, "paper")}${figureClausesEn(b)}
 Return JSON in this exact shape:
 {
   "title": "Worksheet title",
@@ -595,7 +705,7 @@ ${quizDifficultyClauseAr(b)}
 ${types.map(t => `- ${QUIZ_TYPE_CONTRACT_AR[t]}`).join("\n")}
 العلامات: مجموع "points" لكل الأسئلة يساوي ${marks} بالضبط؛ أسئلة الاختيار وصح/خطأ وأكمل علامة أو علامتان للسؤال، والأسئلة المفتوحة أكثر.
 
-${QUIZ_VARIETY_RULE_AR}${coverageClauseAr(b)}${firstGradeClauseAr(b, "paper")}
+${QUIZ_VARIETY_RULE_AR}${coverageClauseAr(b)}${firstGradeClauseAr(b, "paper")}${figureClausesAr(b)}
 ${b.additionalContext ? `\nسياق الكتاب المدرسي (استخدمه لصياغة أسئلة دقيقة ومرتبطة بالمنهج):\n${b.additionalContext}` : ""}
 أعد JSON بالشكل الآتي (بالعربية):
 {
@@ -631,7 +741,7 @@ The JSON shape of each type:
 ${types.map(t => `- ${QUIZ_TYPE_CONTRACT_EN[t]}`).join("\n")}
 Marks: the "points" of all questions sum to exactly ${marks}; choice, true/false and fill-blank items carry one or two marks each, open questions more.
 
-${QUIZ_VARIETY_RULE_EN}${coverageClauseEn(b)}${firstGradeClauseEn(b, "paper")}
+${QUIZ_VARIETY_RULE_EN}${coverageClauseEn(b)}${firstGradeClauseEn(b, "paper")}${figureClausesEn(b)}
 ${b.additionalContext ? `\nTextbook context (use this to craft accurate, curriculum-aligned questions):\n${b.additionalContext}` : ""}
 Return JSON in this exact shape:
 {
@@ -831,6 +941,29 @@ const ACTIVITY_FORMAT_RULES_AR: Record<string, string> = {
 واختم بخطوة مراجعة للسؤال الذي أخطأت فيه أكثر الفرق — بلا هذه الخطوة تبقى المتعة وتضيع الفائدة.`,
   warmup: `هذه تهيئة قصيرة في بداية الحصة، لا نسخة مصغّرة من نشاط الحصة. ثلاث خطوات فقط: استرجاع من الذاكرة للمعرفة **السابقة** والدفاتر مغلقة، سؤال تحقّق واحد، ثم جملة تربط ما استُرجع بهدف حصة اليوم.
 ممنوع: شرح المحتوى الجديد، المجموعات، العروض، بطاقات الخروج.`,
+  debate: `هذه مناظرة رسمية، وليست نقاشًا صفيًا مفتوحًا. يجب أن تتضمن: موضوع مناظرة واحدًا مصاغًا جملةً تقريرية تبدأ بـ«يرى هذا الصف أن…» يمكن الدفاع عن جانبيه بصدق (مسألة طريقة أو قيمة، لا حقيقة لها إجابة واحدة)، فريقين مؤيدًا ومعارضًا **يُوزَّعان بالقرعة** لا باختيار الطلبة، أدوارًا داخل كل فريق (متحدث افتتاح، متحدث رد، متحدث ختام)، وقتًا لتحضير ثلاث حجج لكل منها دليل من الكتاب أو الدرس، جولة بترتيب ثابت ووقت محدد لكل متحدث (افتتاح، ثم ردّ يبدأ بإعادة صياغة حجة الخصم، ثم ختام)، لجنة تحكيم تمنح درجات على معايير معلنة (قوة الحجة، الدليل، الرد على الخصم، الإلقاء) وتعلن السبب، ثم خطوة خروج من الأدوار يكتب فيها كل طالب أقوى حجة سمعها من الجانب الآخر ويصحّح فيها المعلم أي معلومة خاطئة.
+للجمهور عمل محدد (تسجيل حجج الجانبين). ممنوع: التصويت على الرأي الشخصي بدل التحكيم بالمعايير، المقاطعة، الرد على الشخص بدل الحجة.
+إن كان في هدف النشاط موضوع أو سؤال كتبه المعلم، فاجعله هو موضوع المناظرة بنصّه.`,
+  "role-play": `هذا لعب أدوار وتفاوض. يجب أن يتضمن: موقفًا واقعيًا مرتبطًا بموضوع الدرس، وبطاقتَي دور **سرّيتين** متعارضتين في الهدف، في كل منهما هدف وحدّ أدنى لا يُتنازل عنه ومعلومة لا يعرفها الطرف الآخر (اكتب نص البطاقتين كاملًا)، ثلاثيات من مفاوضَين ومراقب يسجّل العروض والتنازلات، خطوة تحضير فردية قبل الكلام، جولة تفاوض محددة الوقت بقواعد معلنة (لا تنازل بلا مقابل، وإعادة صياغة طلب الطرف الآخر قبل تقديم أي عرض)، اتفاقًا مكتوبًا موقّعًا يطبّق مفهومًا من الدرس بالاسم تطبيقًا صحيحًا (أو «لا اتفاق» مع السبب)، ثم خطوة خروج من الأدوار يعرض فيها المراقبون ما سجّلوه ويحسم المعلم أي بند يخالف الدرس.
+ممنوع: النقاط والفائز ولوحة النتائج — التفاوض ليس لعبة. ممنوع أن يرى أي طرف بطاقة الآخر.`,
+  presentation: `هذا عرض شفهي يتحدث فيه الطلبة أمام جمهور. يجب أن يتضمن: معايير عرض معلنة قبل التحضير (بداية تشدّ الانتباه، فكرة واحدة بمثال، صوت مسموع وتواصل بصري، خاتمة بجملة، الالتزام بالوقت)، محورًا مختلفًا من الدرس لكل متحدث (اذكر المحاور صراحة)، عرضًا قصيرًا من دقيقة إلى دقيقتين، بطاقة إلقاء من ثلاثة أسطر لا نصًا يُقرأ، تدريبًا ثنائيًا مع تغذية راجعة بالمعايير قبل العرض، عروضًا في دوائر صغيرة (نحو 5) يتحدث فيها كل طالب ثم بعض العروض أمام الصف كله، جمهورًا يقيّم بالمعايير ويطرح سؤالًا، ثم تأمّلًا يكتبه المتحدث عن عرضه.
+ممنوع: أن يقرأ الطالب فقرة من ورقة، وأن يُكتفى بعرض طالبين أو ثلاثة بينما يشاهد الباقون، والتقييم بالإعجاب العام بدل المعايير.`,
+  "peer-teaching": `هذا تعليم أقران في أزواج، وليس جيقسو ولا عملًا جماعيًا. يجب أن يتضمن: أزواجًا يأخذ فيها الطالب (أ) بطاقة تعليم والطالب (ب) بطاقة **مختلفة**، على كل بطاقة سؤال من الدرس مع حلّه (اكتب نص البطاقتين: السؤال والحل)، خطوة «تعلّم لتعلّم» يدرس فيها كل طالب بطاقته وحده ويكتب خطة تعليم قصيرة (الفكرة الأساسية، خطأ يحذّر منه، سؤال يتحقق به من فهم زميله) ويصحّح فيها المعلم أي فهم خاطئ قبل الشرح، جولة يعلّم فيها (أ) زميله ثم جولة يتبادلان فيها الدورين، وقاعدة معلنة: **القلم مع المتعلّم** — المعلّم الصغير يشرح ويسأل ولا يكتب الحل ولا يعطي الإجابة، ثم خطوة برهان أخيرة يحلّ فيها كل طالب وحده سؤالًا **جديدًا** يشبه ما تعلّمه من زميله (اكتب السؤالين الجديدين وإجابتيهما للمعلم)، ويصحّح كل معلّم صغير ورقة زميله أمامه.
+اجعل نجاح المتعلّم في سؤال البرهان هو تقييم من علّمه. ممنوع: أن يكون سؤال البرهان هو السؤال الذي شُرح نفسه، وأن يكتب المعلّم الصغير عن زميله، والمجموعات الأكبر من زوج.`,
+  "think-pair-share": `هذا نشاط «فكّر – زاوج – شارك» قائم بذاته، وليس نقاشًا حول ادعاء. يجب أن يتضمن: أزواجًا ثابتة، وثلاث دورات على ثلاثة أسئلة من الدرس لها إجابات وتتدرّج (تطبيق مباشر، ثم تطبيق أصعب، ثم سؤال «لماذا؟» يبرّر خطوة أو مفهومًا؛ اكتب الأسئلة الثلاثة وإجاباتها للمعلم)، وفي كل دورة: «فكّر» بوقت محدد وصمت تام يكتب فيه كل طالب إجابته قبل أي كلام، ثم «زاوج» يكتب فيه الزميلان إجابة **واحدة** أفضل من إجابتيهما ويحدّدان ما اختلفا فيه، ثم «شارك» يُسحب فيه اسم عشوائيًا فيجيب صاحبه باسم الزوج ويشير الصف بموافقته، ويثبّت المعلم الإجابة الصحيحة قبل الدورة التالية، ثم خطوة أخيرة يكتب فيها كل طالب وحده إجابة تغيّرت بعد حديثه مع زميله وما الذي غيّرها.
+ممنوع: الادعاء القابل للجدل والتصويت (هذا نشاط النقاش)، ونداء المتطوّعين بدل السحب العشوائي، والكلام قبل الكتابة في «فكّر».`,
+  "press-conference": `هذا مؤتمر صحفي: خبيران وصحفيون، وليس عرضًا شفهيًا ولا مناظرة ولا تعليم أقران. يجب أن يتضمن: مجموعات من نحو 5 طلبة (خبيران وثلاثة صحفيين)، وبطاقتين للخبيرين على كل بطاقة سؤال من الدرس مع حلّه (اكتب نص البطاقتين: السؤال والحل)، ومجالًا معلنًا لكل خبير، وسلّم أسئلة من ثلاث درجات يكتبه الصحفي قبل المؤتمر (سؤال يتحقّق من معلومة، ثم سؤال يطلب الفهم «كيف/لماذا»، ثم سؤال **متابعة** يبدأ من جملة قالها الخبير ويُكتب أثناء الاستماع)، وخطوة يستعدّ فيها الخبيران بكلماتهما والصحفيون لا يرون البطاقتين، ثم جولتين يجيب فيهما كل خبير عن أسئلة الصحفيين بالتناوب (يسجّل الصحفي ثلاثة أسطر مما سمع)، وقواعد معلنة: الخبير يجيب بكلماته ولا يقرأ بطاقته ولا يخمّن إن لم يعرف ولا يجيب بنعم أو لا فقط، ولا يُكرَّر سؤال سبق، ثم خبرًا من ثلاثة أسطر يكتبه كل صحفي (عنوان، ما قاله الخبير مع معلومة واحدة محدّدة، سؤال بقي بلا جواب) يوقّعه الخبير «دقيق» أو يصحّح معلومة فيه، ثم أفضل سؤال متابعة تقرؤه كل مجموعة مع الجملة التي بُني عليها.
+ممنوع: أن يلقي الخبير كلمة متصلة بدل الإجابة عن الأسئلة، وأن يعرف الصحفي الجواب قبل أن يسأل، وسؤال المتابعة الذي لا يبدأ من كلام الخبير، والتقييم بالدرجات أو الفوز.`,
+  "gallery-walk": `هذه جولة معرض: ملصقات يتنقّل بينها الطلبة ويعلّقون عليها، وليست تعليم أقران ولا جيقسو ولا مؤتمرًا صحفيًا. يجب أن يتضمن: أزواجًا لكل زوج ملصق وبطاقة سؤال من الدرس (بطاقتان مختلفتان بالتناوب بين الأزواج؛ اكتب نص البطاقتين: السؤال والحل)، وقاعدة تعليق تُعلن قبل أي عمل: يترك الزائر ملاحظتين فقط، «نجمة» لخطوة واضحة **مع سبب وضوحها**، و«سؤالًا» عن خطوة لم يفهم لماذا حدثت، ولا يكتب «صح» أو «خطأ» ولا «أحسنتم» وحدها، وخطوة يحلّ فيها كل زوج سؤال بطاقته على الملصق (كل خطوة في سطر وبجانبها سببها) ويضع دائرة حول الخطوة التي يتوقّع أن يخطئ فيها زملاؤهم، ثم جولتين مؤقتتين يبقى فيهما أحد الزوج مضيفًا عند ملصقه ويزور الآخر ملصق زوج غير زوجه (يقرأ الحل سطرًا سطرًا ويترك نجمة وسؤالًا ويقول السؤال بصوته، ولا يشرح المضيف إلا إذا سُئل ولا يغيّر الملصق أثناء الزيارة)، ويتبادل الزوجان الدورين في الثانية، ثم عودة إلى الملصق يفرز فيها الزوج الأسئلة ويعدّل خطوة واحدة على الأقل بقلم بلون مختلف ويكتب «غيّرنا… لأنّ زميلنا سأل…»، ثم يختار المعلم السؤال الأكثر تكرارًا ويثبّت الإجابة الصحيحة للبطاقتين.
+ممنوع: أن يصحّح المعلم الملصقات أثناء الجولة، وأن يشرح المضيف دون أن يُسأل، والملاحظات العامة التي لا تسمّي خطوة، والتقييم بالدرجات أو الفوز.`,
+  "fishbowl": `هذه حلقة حوض: دائرة داخلية تحلّ سؤالًا بالحوار ودائرة خارجية تراقب وتعدّ، وليست نقاشًا حول ادعاء ولا جيقسو ولا «فكّر – زاوج – شارك». يجب أن يتضمن: حلقات من 8 إلى 10 طلبة، في كل منها دائرة داخلية من أربعة طلبة مع **كرسي فارغ**، ودائرة خارجية يختار فيها كل مراقب متحدثًا واحدًا يراقبه طوال الجولة، وثلاث حركات إصغاء مكتوبة على السبورة يعدّها المراقب في بطاقته (أعاد بكلماته ما قاله زميله قبل أن يضيف، وسأل زميله «لماذا/كيف»، وبنى على فكرة زميله)، وقواعد معلنة: **أداة الكلام** بيد المتحدث وحده، ولا يتكلم أحد مرتين قبل أن يتكلم الجميع مرة، ومن يجلس على الكرسي الفارغ يسأل سؤالًا واحدًا أو يضيف نقطة واحدة ثم يعود، وجولتين تحلّ فيهما الدائرة الداخلية بالحوار وحده سؤال بطاقة من الدرس وتكتب حلًّا واحدًا متفقًا عليه (اكتب نص البطاقتين: السؤال والحل)، ثم تتبادل الدائرتان المكانين في الجولة الثانية، وخطوة «ما رأيته منك» يقول فيها كل مراقب لمتحدثه عدد كل حركة ومرة واحدة قال فيها شيئًا ساعد الحوار وحركة يجرّبها لاحقًا، دون «أحسنت» أو «لم تكن جيدًا»، ثم خطوة أخيرة يثبّت فيها المعلم الإجابة الصحيحة ويسأل أيّ حركة إصغاء سبقت صحة الحل.
+ممنوع: ادعاء قابل للجدل والتصويت (هذا نشاط النقاش)، وأن يتدخل المعلم في الحل أثناء الجولة، وكلام من لا يحمل أداة الكلام، والتقييم بالدرجات أو الفوز.`,
+  "numbered-heads": `هذه «الرؤوس المرقمة»: مجموعات تحلّ معًا ثم يُنادى رقم واحد فيشرح صاحبه عن المجموعة كلها، وليست «فكّر – زاوج – شارك» (لا كتابة فردية أولًا) ولا حلقة الحوض (لا مراقبون) ولا التدريس بين الأقران. يجب أن يتضمن: مجموعات من أربعة طلبة لكل طالب رقم من 1 إلى 4 على طاولته، وقاعدة تُعلَن قبل أي عمل: **سيُسحب رقم عشوائيًا** ومن يحمل هذا الرقم يشرح الحل أمام الصف باسم مجموعته، فلا تنتهي المجموعة قبل أن يستطيع كل عضو أن يشرحه؛ وجولتين تحلّ فيهما المجموعات سؤال بطاقة من الدرس معًا وتكتب حلًّا واحدًا متفقًا عليه (اكتب نص البطاقتين: السؤال والحل)، ثم يقول كل طالب الحل لمن بجانبه خطوةً خطوة مع السبب؛ وسحب رقم بلا نظر من كيس أو علبة، يقف صاحبه ويشرح للصف بجمل كاملة ويذكر **السبب بعد كل خطوة** بينما تسكت بقية مجموعته، وتسأله مجموعة أخرى سؤالًا واحدًا «لماذا/كيف»، وفي الجولة الثانية يُسحب رقم مختلف عن الأول؛ ثم خطوة أخيرة يثبّت فيها المعلم الإجابة الصحيحة ويسأل ماذا فعلت المجموعة حتى استطاع من نُودي رقمه أن يشرح.
+ممنوع: أن يختار المعلم الرقم بنفسه، وأن تجيب المجموعة أو تهمس لصاحب الرقم، وقول «أحسنت» أو «خطأ» أثناء الشرح، والتقييم بالدرجات أو الفوز.`,
+  "reciprocal": `هذا «التدريس التبادلي»: أربعة أدوار تتكلم عن السؤال قبل أن يحسب أحد، وليس الرؤوس المرقمة (لا يُسحب رقم: يتكلم الأربعة بالترتيب في كل جولة) ولا حلقة الحوض (لا مراقبون) ولا «فكّر – زاوج – شارك» (الكلام قبل الكتابة). يجب أن يتضمن: مجموعات من أربعة طلبة لكل طالب بطاقة دور وعلى السبورة سؤال كل دور: **الملخِّص** (ماذا يطلب السؤال بكلماتي؟)، **المتسائل** (ماذا نعرف وماذا نريد؟)، **الموضِّح** (أيّ كلمة أو خطوة قد لا يراها زميل وما معناها؟)، **المتنبِّئ** (ما الخطوة الأولى وكم تقريبًا ستكون الإجابة؟)؛ وقاعدة معلنة: تتكلم الأدوار بهذا الترتيب **ولا يحسب أحد ولا يكتب قبل أن يتكلم الأربعة**؛ وجولتين تتكلم فيهما الأدوار الأربعة على بطاقة من الدرس (اكتب نص البطاقتين: السؤال والحل) ثم تحلّ المجموعة وتكتب حلًّا واحدًا متفقًا عليه ويقارن المتنبِّئ توقّعه بالجواب، وفي الجولة الثانية ينتقل كل طالب إلى الدور التالي؛ وخطوة تقول فيها كل مجموعة أيّ دور أفادها وما قاله؛ ثم خطوة أخيرة يثبّت فيها المعلم الإجابة الصحيحة ويسأل أيّ دور أمسك بخطأ أو غموض قبل الحساب.
+ممنوع: أن يحسب أحد أو يكتب قبل أن يتكلم الأدوار الأربعة، وأن يجيب المعلم عن أسئلة الأدوار، وأن يُحاسَب الطالب على توقّع بعيد، والتقييم بالدرجات أو الفوز.`,
+  "jigsaw": `هذا «الخبراء والعودة» (جيجسو): المعلومة موزّعة بين زوجين فلا يرى أحدٌ البطاقة الأخرى، وليس التدريس التبادلي (لا أدوار تتكلم على السؤال نفسه) ولا الرؤوس المرقمة (لا يُسحب رقم) ولا مشاركة الأقران العامة. يجب أن يتضمن: مجموعات بيتية من أربعة طلبة تنقسم إلى زوجين، لكل زوج بطاقة مختلفة من الدرس (اكتب نص البطاقتين: السؤال والحل) وقاعدة معلنة: **لن ترى بطاقة زميلك**؛ ثم مجموعات الخبراء: يجتمع حاملو البطاقة نفسها من المجموعات المختلفة ويحلّونها ويكتب كلٌّ ملاحظاته (خطوة وسببها في كل سطر)؛ ثم العودة إلى المجموعة البيتية: يشرح كل خبير بطاقته لزميل من الزوج الآخر **من ملاحظاته وهي مقلوبة** ولا ينظر المستمع ولا يكتب حتى ينتهي الشرح، ويحقّ له أن يسأل «لماذا» و«كيف»، ثم يتبادلان؛ ثم خطوة يحلّ فيها كل طالب وحده السؤال الذي شُرح له ويقارن بملاحظات زميله؛ وخطوة أخيرة يثبّت فيها المعلم الإجابة الصحيحة. ممنوع: أن يعلّم المعلم البطاقة بنفسه، أو أن يرى المستمع بطاقة زميله أو ينسخ حلّه المكتوب، أو أي درجات أو فائز.`,
+  "inside-outside": `هذا «الدائرتان» (الدائرة الداخلية والخارجية): الشريك يتغيّر والكلام بصوت مسموع فقط، وليس «فكّر – زاوج – شارك» (زوج ثابت) ولا تعليم الأقران (بطاقة تُعلَّم ثم اختبار مكتوب) ولا جولة الصور (تتحرك اللوحات لا الطلبة). يجب أن يتضمن: دائرتان متقابلتان داخلية وخارجية يصير لكل طالب شريك أمامه، لكل دائرة بطاقة مختلفة من الدرس (اكتب نص البطاقتين: السؤال والحل) وقاعدة معلنة: **الكلام بصوت مسموع ولا يكتب أحد حتى تنتهي الجولات**؛ جولة يسأل فيها الأول بطاقته ويجيب الآخر بكلماته (وإن أخطأ سأله «كيف عرفت؟» بدل أن يقول «خطأ»)، ثم يتبادلان؛ ثم تتحرك الدائرة الداخلية مكانين فيصير لكل طالب **شريك جديد** ويعيدون السؤالين، بقاعدة: **قل شيئًا لم يقله شريكك السابق**؛ وجولة ثالثة كذلك؛ ثم يعود الطلبة إلى مقاعدهم فيكتب كل طالب وحده الإجابة وجملة «أفضل ما سمعته من شريك لي»؛ وخطوة أخيرة يثبّت فيها المعلم الإجابة الصحيحة ويسأل عن الخطأ الذي تكرّر. ممنوع: أن يقف الزوج ذاته طوال النشاط، أو أن يكتب الطلبة قبل انتهاء الجولات، أو أن يصحّح المعلم بصوت عالٍ أثناء الجولات، أو أي درجات أو فائز.`,
 };
 
 const ACTIVITY_FORMAT_RULES_EN: Record<string, string> = {
@@ -848,6 +981,29 @@ The materials list must be real equipment that suits the subject (card stock, sc
 Close with a review of the question most teams got wrong — without it the fun stays and the learning does not.`,
   warmup: `This is a short lesson-opening WARM-UP, not a miniature version of the lesson activity. Exactly three steps: retrieval of **prior** knowledge from memory with notebooks closed; one quick check question; and a sentence bridging what was retrieved to today's objective.
 Forbidden: teaching the new content, groups, presentations, exit tickets.`,
+  debate: `This is a formal DEBATE, not an open class discussion. It must contain: one motion written as an assertion starting "This class believes that…" that can be argued honestly from both sides (a question of method or value, not a fact with a single right answer); a proposition and an opposition team **assigned by drawing lots**, not by students' choice; roles inside each team (opening, rebuttal and closing speaker); preparation time for three arguments, each backed by evidence from the textbook or the lesson; a round in a fixed order with a set time per speaker (openings, then rebuttals that begin by restating the opponent's argument, then closings); a judging panel that scores announced criteria (strength of argument, evidence, answering the opponent, delivery) and gives its reason; and a step-out-of-role where every student writes the strongest argument they heard from the other side and the teacher corrects any inaccurate fact.
+The audience has a defined job (recording both sides' arguments). Forbidden: a vote on personal opinion instead of judging by criteria, interruptions, attacking the person instead of the argument.
+If the activity objective contains a motion or question the teacher wrote, make it the motion, word for word.`,
+  "role-play": `This is a ROLE-PLAY NEGOTIATION. It must contain: a realistic situation linked to the lesson topic; two **secret** role cards with conflicting goals, each with a goal, a limit that will not be conceded and one piece of information the other side does not know (write both cards out in full); groups of three — two negotiators and an observer who records offers and concessions; individual planning before anyone speaks; a timed negotiation with announced rules (no concession without something in return, and restate the other side's request before making any offer); a written, signed agreement that names and correctly applies a concept from the lesson (or "no agreement" with the reason); and a step-out-of-role where observers report what they recorded and the teacher rules on any clause that contradicts the lesson.
+Forbidden: points, a winner, a scoreboard — a negotiation is not a game. Neither side may see the other's card.`,
+  presentation: `This is an ORAL PRESENTATION where students speak to an audience. It must contain: presentation criteria announced before preparation (an attention-grabbing opening, one idea with an example, an audible voice and eye contact, a one-sentence close, keeping to time); a different topic from the lesson for each speaker (list the topics explicitly); a short talk of one to two minutes; a three-line cue card, not a script to read; paired rehearsal with feedback against the criteria before presenting; presentations in small circles (about 5) where every student speaks, then some talks to the whole class; an audience that scores against the criteria and asks a question; and a reflection the speaker writes on their own talk.
+Forbidden: reading a paragraph from a sheet, only two or three students presenting while the rest watch, and assessment by general approval instead of the criteria.`,
+  "peer-teaching": `This is PEER TEACHING in pairs, not a jigsaw or group work. It must contain: pairs where student A gets one teaching card and student B a **different** one, each card a question from the lesson with its solution (write both cards out: the question and the solution); a "learn it to teach it" step where each student studies their card alone and writes a short teaching plan (the key idea, a mistake to warn about, a question to check the partner understood), during which the teacher corrects any misunderstanding before it is taught; a round where A teaches B, then a round where they swap; an announced rule that **the learner holds the pen** — the student teacher explains and asks but never writes the solution or gives the answer; and a final proof step where each student solves, alone, a **new** question like the one their partner taught them (write both new questions and their answers for the teacher), and each student teacher marks their partner's answer in front of them.
+Make the learner's success on the proof question the assessment of the student who taught them. Forbidden: a proof question that is the one already taught, the student teacher writing for their partner, and groups larger than a pair.`,
+  "think-pair-share": `This is THINK-PAIR-SHARE as a routine in its own right, not a discussion of a claim. It must contain: fixed pairs; three cycles on three lesson questions that have answers and climb (direct application, then a harder application, then a "why?" question justifying a step or idea; write all three questions and their answers for the teacher); in every cycle a timed, silent "think" where each student writes an answer before anyone talks, then a "pair" where the two write **one** answer better than both and mark where they differed, then a "share" where a name is drawn at random to answer for the pair, the class signals agreement, and the teacher fixes the correct answer before the next cycle; and a final step where each student writes alone one answer that changed after talking to their partner and what changed it.
+Forbidden: a contestable claim and votes (that is the discussion format), calling volunteers instead of drawing names, and talking before writing during "think".`,
+  "press-conference": `This is a PRESS CONFERENCE: two experts and reporters, not an oral presentation, a debate or peer teaching. It must contain: groups of about 5 students (two experts and three reporters); two expert cards, each a question from the lesson with its solution (write both cards out: the question and the solution); an announced beat for each expert; a three-rung question ladder each reporter writes before the conference (a question that checks a fact, then a question asking for understanding “how/why”, then a **follow-up** that starts from a sentence the expert said and is written while listening); a preparation step where the experts get ready to answer in their own words while the reporters do not see the cards; two rounds in which each expert answers the reporters’ questions in turn (the reporter notes three lines of what they heard); announced rules: the expert answers in their own words, does not read the card, does not guess if they do not know, and does not answer with only yes or no, and a question already asked is not repeated; then a three-line report each reporter writes (a headline, what the expert said with one specific fact, one question still unanswered) which the expert signs “accurate” or corrects one fact in; then the best follow-up question each group reads out with the sentence it was built on.
+Forbidden: the expert giving a continuous talk instead of answering questions, a reporter who knows the answer before asking, a follow-up that does not start from what the expert said, and marks or a winner.`,
+  "gallery-walk": `This is a GALLERY WALK: posters that students move between and comment on, not peer teaching, a jigsaw or a press conference. It must contain: pairs, each with a poster and a lesson question card (two different cards alternating between pairs; write both cards out: the question and the solution); a comment rule announced before any work: a visitor leaves exactly two notes, a "star" for a clear step **with the reason it is clear** and a "question" about a step whose reason they cannot see, with no "right" or "wrong" and no "well done" on its own; a step where each pair solves its card on the poster (one step per line with its reason beside it) and circles the step they expect classmates to get wrong; then two timed rounds in which one of each pair stays as host at their poster and the other visits a poster of a different pair (reading the working line by line, leaving a star and a question and saying the question aloud; the host explains only when asked and does not change the poster during the visit), with the pair swapping roles in the second round; then a return to the poster where the pair sorts the questions, changes at least one step in a pen of another colour and writes "We changed… because our classmate asked…"; then the teacher picks the most repeated question and fixes the correct answer to both cards.
+Forbidden: the teacher correcting posters during the walk, a host who explains without being asked, general notes that do not name a step, and marks or a winner.`,
+  "fishbowl": `This is a FISHBOWL: an inner circle solves a question by talking while an outer circle observes and tallies, not a discussion of a claim, a jigsaw or think-pair-share. It must contain: fishbowls of 8 to 10 students, each with an inner circle of four plus an **empty chair**, and an outer circle in which each observer picks one speaker to watch for the whole round; three listening moves written on the board that the observer tallies on a card (restated in their own words what a classmate said before adding, asked a classmate "why/how", built on a classmate's idea); announced rules: a **talking object** in the speaker's hand only, nobody speaks twice before everyone has spoken once, and whoever sits in the empty chair asks one question or adds one point and then returns; two rounds in which the inner circle solves a lesson card by talking alone and writes one agreed solution (write both cards out: the question and the solution), with the circles swapping places in round two; a "what I saw you do" step in which each observer tells their speaker the count of each move, one time they said something that helped the talk, and one move to try next, with no "well done" or "that was poor"; and a final step where the teacher fixes the correct answer and asks which listening move came before the solution became right.
+Forbidden: a contestable claim and votes (that is the discussion format), the teacher stepping into the solution during a round, speaking without the talking object, and marks or a winner.`,
+  "numbered-heads": `This is NUMBERED HEADS TOGETHER: groups solve together and then one number is called and its owner explains for the whole group, not think-pair-share (no individual writing first), a fishbowl (no observers) or peer teaching. It must contain: groups of four, each student with a number from 1 to 4 on their desk, and a rule announced before any work: **a number will be drawn at random** and whoever has it explains the solution to the class for their group, so a group is not finished until every member can explain it; two rounds in which the groups solve a lesson card together and write one agreed solution (write both cards out: the question and the solution), then each student says the solution to the student beside them, step by step with the reason; a number drawn without looking from a bag or box, whose owner stands and explains to the class in full sentences giving **the reason after each step** while the rest of their group stays silent, after which another group asks them one "why/how" question, and in round two a different number from the first is drawn; and a final step where the teacher fixes the correct answer and asks what the group did so that the student whose number was called could explain.
+Forbidden: the teacher choosing the number, the group answering or whispering to the number's owner, saying "well done" or "wrong" during the explanation, and marks or a winner.`,
+  "reciprocal": `This is RECIPROCAL TEACHING: four roles talk about the question before anyone calculates, not numbered heads (no number is drawn: all four speak in order every round), a fishbowl (no observers) or think-pair-share (talk before writing). It must contain: groups of four, each student with a role card, and each role's question on the board: **Summariser** (what does the question ask, in my words?), **Questioner** (what do we know and what do we want?), **Clarifier** (which word or step might a teammate not see, and what does it mean?), **Predictor** (what is the first step and roughly what will the answer be?); an announced rule: the roles speak in this order and **nobody calculates or writes until all four have spoken**; two rounds in which the four roles speak about a lesson card (write both cards out: the question and the solution), then the group solves and writes one agreed solution and the predictor compares their expectation with the answer, and in round two each student moves to the next role; a step in which each group says which role helped it and what it said; and a final step where the teacher fixes the correct answer and asks which role caught a mistake or something unclear before calculating.
+Forbidden: calculating or writing before all four roles have spoken, the teacher answering the role questions, marking a student down for a far-off prediction, and marks or a winner.`,
+  "jigsaw": `This is the JIGSAW (experts and return): the information is split between two pairs so nobody sees the other card, not reciprocal teaching (no roles talking about the same question), numbered heads (no number is drawn) or general peer sharing. It must contain: home groups of four split into two pairs, each pair with a different card from the lesson (write both cards out: the question and the solution) and an announced rule: **you will not see your teammate's card**; then expert groups: those holding the same card from different groups meet and solve it and each writes notes (one step and its reason per line); then back in the home group: each expert teaches their card to a teammate from the other pair **from their notes, face down**, the listener neither looks nor writes until the explanation ends and may ask “why” and “how”, then they swap; then a step in which each student solves alone the question they were taught and compares with their teammate's notes; and a final step where the teacher fixes the correct answer. Forbidden: the teacher teaching the card, the listener seeing a teammate's card or copying their written solution, and any marks or a winner.`,
+  "inside-outside": `This is INSIDE-OUTSIDE CIRCLES: the partner changes and the talk is aloud only, not think-pair-share (a fixed pair), peer teaching (a card is taught and then a written check) or a gallery walk (the posters move, not the students). It must contain: two circles facing each other, inner and outer, so each student has a partner in front of them, each circle with a different card from the lesson (write both cards out: the question and the solution) and an announced rule: **talk aloud and nobody writes until the rounds are over**; a round in which one asks their card and the other answers in their own words (and if wrong, the asker says “how did you know?” instead of “wrong”), then they swap; then the inner circle moves two places so each student has a **new partner** and they repeat the two questions under the rule **say something your last partner did not**; a third round likewise; then the students return to their seats and each writes alone the answer and a sentence “the best thing I heard from a partner”; and a final step where the teacher fixes the correct answer and asks which mistake was repeated. Forbidden: the same pair staying together all through, students writing before the rounds end, the teacher correcting aloud during the rounds, and any marks or a winner.`,
 };
 
 /** The format the activity should be built as — `activityVariant` wins. */
@@ -861,6 +1017,16 @@ export function activityPromptAr(b: any): string {
   const typeLabel: Record<string, string> = {
     individual: "فردي", group: "جماعي تعاوني", discussion: "نقاش صفي",
     "hands-on": "تطبيقي عملي", game: "لعبة تعليمية", warmup: "تهيئة واسترجاع",
+    debate: "مناظرة", "role-play": "لعب أدوار وتفاوض", presentation: "عرض شفهي",
+    "peer-teaching": "تعليم الأقران",
+    "think-pair-share": "فكّر – زاوج – شارك",
+    "press-conference": "مؤتمر صحفي",
+    "gallery-walk": "جولة المعرض",
+    "fishbowl": "حلقة الحوض",
+    "numbered-heads": "الرؤوس المرقمة",
+    "reciprocal": "التدريس التبادلي",
+    "jigsaw": "الخبراء والعودة",
+    "inside-outside": "الدائرتان",
   };
   const rule = ACTIVITY_FORMAT_RULES_AR[key] ?? ACTIVITY_FORMAT_RULES_AR.group;
   return `صمّم نشاطًا تعليميًا ${typeLabel[key] ?? key} لمادة ${b.subject} للصف ${b.grade} حول موضوع "${b.topic}".

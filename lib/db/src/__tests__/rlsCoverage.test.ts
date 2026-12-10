@@ -17,6 +17,7 @@ const PROTECTED = [
   "chat_reports", "chat_threads", "class_groups", "class_memberships", "device_push_tokens",
   "evaluation_assignments", "evaluation_questions", "evaluations", "grade_overrides", "grading_jobs",
   "homework_submissions", "mastery_overrides", "parent_contacts", "recommendations", "roster_links", "roster_link_requests", "students",
+  "student_report_notes", "student_skill_ratings",
 ] as const;
 
 /** RLS on, no policy, and no grant: only the owner connection (systemDb) can read them. */
@@ -25,8 +26,8 @@ const LOCKED = ["email_suppressions", "email_verification_tokens", "guardian_con
 const DEFERRED = [
   "ai_artifact_reports", "ai_artifacts", "ai_generations", "class_resources", "competency_definitions",
   "conversations", "feedback", "game_results", "homework", "homework_completions", "homework_reminders", "lesson_media", "level_bands", "level_scales", "library_resources",
-  "live_answers", "live_games", "live_players", "manual_metrics", "math_practice_results", "messages", "rate_limit_buckets", "rubric_templates", "saved_materials",
-  "schedule_periods", "schedule_slots", "schools", "site_signups", "teaching_plans", "usage_minutes", "users",
+  "live_answers", "live_games", "live_players", "manual_metrics", "material_reviews", "math_practice_results", "messages", "rate_limit_buckets", "review_comments", "rubric_templates", "saved_materials",
+  "schedule_periods", "schedule_slots", "school_join_requests", "school_staff", "schools", "site_signups", "teaching_plans", "usage_minutes", "users",
 ] as const;
 
 describe("row-level security covers every table", { skip: !TEST_URL && "RLS_TEST_DATABASE_URL not set" }, () => {

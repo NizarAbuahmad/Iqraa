@@ -13,6 +13,7 @@
  * rather than read off the auth context — the context is populated by six
  * different responses and only this one endpoint reports `hasPassword`.
  */
+import { TYPE } from '@/constants/theme';
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -238,14 +239,14 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: 20, paddingBottom: 16, borderBottomWidth: StyleSheet.hairlineWidth },
   backBtn: { padding: 4, marginBottom: 8 },
   title: { fontSize: 22 },
-  lead: { fontSize: 15, lineHeight: 26 },
-  body: { fontSize: 15, lineHeight: 27, marginTop: 12 },
-  hint: { fontSize: 15, lineHeight: 25, marginTop: 12 },
+  lead: { fontSize: TYPE.body, lineHeight: 26 },
+  body: { fontSize: TYPE.body, lineHeight: 27, marginTop: 12 },
+  hint: { fontSize: TYPE.body, lineHeight: 25, marginTop: 12 },
   label: { fontSize: 14, marginTop: 28, marginBottom: 8 },
-  input: { borderWidth: 1, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15 },
-  error: { fontSize: 15, lineHeight: 24, marginTop: 8 },
+  input: { borderWidth: 1, paddingHorizontal: 14, paddingVertical: 12, fontSize: TYPE.body },
+  error: { fontSize: TYPE.body, lineHeight: 24, marginTop: 8 },
   deleteBtn: { marginTop: 24, paddingVertical: 15, alignItems: 'center', justifyContent: 'center' },
-  deleteBtnText: { fontSize: 15 },
+  deleteBtnText: { fontSize: TYPE.body },
   cancelBtn: { marginTop: 8, paddingVertical: 14, alignItems: 'center' },
   cancelText: { fontSize: 14 },
 });

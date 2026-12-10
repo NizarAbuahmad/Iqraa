@@ -322,7 +322,7 @@ export default function SettingsScreen() {
               />
             </View>
             {accountError ? (
-              <Text style={{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, marginTop: 8, textAlign: isRTL ? 'right' : 'left' }}>
+              <Text style={{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, marginTop: 8, textAlign: isRTL ? 'right' : 'left' }}>
                 {accountError}
               </Text>
             ) : null}
@@ -468,7 +468,7 @@ export default function SettingsScreen() {
             label={t('version')}
             isRTL={isRTL}
             colors={colors}
-            right={<Text style={[{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24 }]}>{buildLabel}</Text>}
+            right={<Text style={[{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24 }]}>{buildLabel}</Text>}
           />
           <View style={[styles.divider, { backgroundColor: colors.border }]} />
           <SettingRow
@@ -574,7 +574,7 @@ export default function SettingsScreen() {
                     </Text>
                   ) : null}
                   {typeError ? (
-                    <Text style={{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, marginBottom: 10, textAlign: isRTL ? 'right' : 'left' }}>
+                    <Text style={{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, marginBottom: 10, textAlign: isRTL ? 'right' : 'left' }}>
                       {typeError}
                     </Text>
                   ) : null}
@@ -650,7 +650,7 @@ const styles = StyleSheet.create({
   sectionLabel: { fontSize: 11, marginBottom: 8 },
   card: { borderWidth: 1, overflow: 'hidden', marginBottom: 4 },
   settingRow: { alignItems: 'center', paddingVertical: 12, paddingHorizontal: 16, gap: 12 },
-  settingLabel: { fontSize: 15 },
+  settingLabel: { fontSize: TYPE.body },
   divider: { height: 1, marginHorizontal: 16 },
   langToggle: { paddingHorizontal: 14, paddingVertical: 7 },
   meterTrack: { height: 6, borderRadius: 3, overflow: 'hidden' },

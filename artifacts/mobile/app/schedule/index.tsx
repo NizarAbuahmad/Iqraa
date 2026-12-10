@@ -12,6 +12,7 @@
  * period rows do not line up. اليوم merges every school into one clock-ordered
  * list — "where am I today" does not care which bell schedule a period is on.
  */
+import { TYPE } from '@/constants/theme';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { KeyboardSafeView } from '@/components/ui/KeyboardSafeView';
@@ -100,7 +101,7 @@ function Chip({ label, active, onPress, icon, colors }: {
       style={{
         flexDirection: 'row', alignItems: 'center', gap: 6,
         paddingHorizontal: 12, paddingVertical: 7, borderRadius: 18, borderWidth: 1.5,
-        borderColor: active ? ACCENT : colors.border,
+        borderColor: active ? ACCENT : colors.controlBorder,
         backgroundColor: active ? palette.selected : colors.card,
       }}
     >
@@ -251,7 +252,7 @@ function PeriodsEditorModal({ visible, schoolName, schoolLabel, periods, onClose
             <Text style={[styles.modalTitle, { color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', textAlign: align }]}>
               {t('schedulePeriodsTitle')}
             </Text>
-            <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 15, textAlign: align }}>
+            <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, textAlign: align }}>
               {`${schoolLabel} · ${t('scheduleSchoolHint')}`}
             </Text>
           </View>
@@ -439,7 +440,7 @@ function SlotEditorModal({ title, classes, current, period, onClose, onSave, onS
               multiline
               style={{
                 borderWidth: 1, borderRadius: 10, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 12,
-                fontSize: 15, minHeight: 64, textAlignVertical: 'top', color: colors.foreground,
+                fontSize: TYPE.body, minHeight: 64, textAlignVertical: 'top', color: colors.foreground,
                 fontFamily: 'Almarai_400Regular', textAlign: align,
               }}
             />
@@ -621,7 +622,7 @@ function DayView({ day, setDay, weekdays, today, periods, slots, labelFor, multi
               style={{
                 flexDirection: row, alignItems: 'stretch', gap: 12, padding: 12, borderRadius: 14,
                 borderWidth: live ? 2 : 1,
-                borderColor: live ? ACCENT : colors.border,
+                borderColor: live ? ACCENT : colors.controlBorder,
                 backgroundColor: colors.card,
               }}
             >
@@ -634,7 +635,7 @@ function DayView({ day, setDay, weekdays, today, periods, slots, labelFor, multi
               <View style={{ width: 3, borderRadius: 2, backgroundColor: className ? ACCENT : colors.border }} />
               <View style={{ flex: 1, gap: 3, justifyContent: 'center' }}>
                 <View style={{ flexDirection: row, alignItems: 'center', gap: 8 }}>
-                  <Text style={{ color: className ? colors.foreground : colors.mutedForeground, fontFamily: className ? 'ReadexPro_700Bold' : 'Almarai_400Regular', fontSize: 15, textAlign: align }}>
+                  <Text style={{ color: className ? colors.foreground : colors.mutedForeground, fontFamily: className ? 'ReadexPro_700Bold' : 'Almarai_400Regular', fontSize: TYPE.body, textAlign: align }}>
                     {className || t('scheduleFreePeriod')}
                   </Text>
                   {live ? (
@@ -685,7 +686,7 @@ function CardsView({ periods, weekdays, today, slotAt, labelFor, onCell, isRTL, 
       {weekdays.map(d => (
         <View key={d} style={{ gap: 10 }}>
           <View style={{ flexDirection: row, alignItems: 'center', gap: 10 }}>
-            <Text style={{ color: d === today ? ACCENT : colors.foreground, fontFamily: 'ReadexPro_700Bold', fontSize: 15 }}>
+            <Text style={{ color: d === today ? ACCENT : colors.foreground, fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.body }}>
               {t(WEEKDAY_KEYS[d]!)}
             </Text>
             <View style={{ flex: 1, height: 1, backgroundColor: colors.border, opacity: 0.6 }} />
@@ -701,7 +702,7 @@ function CardsView({ periods, weekdays, today, slotAt, labelFor, onCell, isRTL, 
                     onPress={() => onCell(d, p.periodNumber)}
                     style={{
                       width: 116, minHeight: 80, padding: 10, borderRadius: 12, borderWidth: 1.5, gap: 6,
-                      borderColor: className ? ACCENT : colors.border,
+                      borderColor: className ? ACCENT : colors.controlBorder,
                       backgroundColor: className ? ACCENT + '12' : colors.card,
                       alignItems: 'center',
                     }}
@@ -1092,10 +1093,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2,
     width: 92, paddingVertical: 3, borderRadius: 8, borderWidth: 1.5,
   },
-  timeBox: { width: 30, paddingVertical: 4, fontFamily: 'Almarai_400Regular', fontSize: 15, textAlign: 'center' },
+  timeBox: { width: 30, paddingVertical: 4, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, textAlign: 'center' },
   smallInput: {
     paddingVertical: 7, paddingHorizontal: 8, borderRadius: 8, borderWidth: 1.5,
-    fontFamily: 'Almarai_400Regular', fontSize: 15, textAlign: 'center',
+    fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, textAlign: 'center',
   },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center', padding: 24 },
   modalCard: { width: '100%', maxWidth: 420, borderRadius: 16, padding: 20, gap: 14 },

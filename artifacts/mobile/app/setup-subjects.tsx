@@ -91,7 +91,7 @@ function Chip({ label, selected, onPress, colors, accent, oneLine }: {
         styles.chip,
         {
           backgroundColor: selected ? accent : colors.muted,
-          borderColor: selected ? accent : colors.border,
+          borderColor: selected ? accent : colors.controlBorder,
         },
       ]}
     >
@@ -385,11 +385,11 @@ const styles = StyleSheet.create({
   back: { marginBottom: 12, width: 40 },
   icon: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginBottom: 20 },
   title: { fontSize: 22, marginBottom: 8, lineHeight: 30 },
-  desc: { fontSize: 15, lineHeight: 24, marginBottom: 20 },
+  desc: { fontSize: TYPE.body, lineHeight: 24, marginBottom: 20 },
   sectionLabel: { fontSize: 14, marginBottom: 10 },
   gradeCard: { borderWidth: 1, padding: 14, marginBottom: 12 },
   gradeCardHeader: { alignItems: 'center', marginBottom: 12, gap: 8 },
-  gradeCardTitle: { fontSize: 15 },
+  gradeCardTitle: { fontSize: TYPE.body },
   selectAll: { fontSize: 13 },
   gradeCardHint: { fontSize: 13, lineHeight: 20, marginTop: 10 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
@@ -397,5 +397,5 @@ const styles = StyleSheet.create({
   chipText: { fontSize: 13 },
   hint: { fontSize: 13, lineHeight: 21, marginTop: 10 },
   errorBanner: { alignItems: 'center', gap: 8, padding: 12, borderWidth: 1, marginTop: 16 },
-  errorText: { flex: 1, fontSize: 15, lineHeight: 24 },
+  errorText: { flex: 1, fontSize: TYPE.body, lineHeight: 24 },
 });

@@ -569,7 +569,7 @@ export default function ActivityScreen() {
           arrangement as the other generators; this screen still showed them
           above the button with neither.
         */}
-        {error && !topic.trim() ? <Text style={[{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, textAlign: isRTL ? 'right' : 'left' }]}>{error}</Text> : null}
+        {error && !topic.trim() ? <Text style={[{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: isRTL ? 'right' : 'left' }]}>{error}</Text> : null}
       </LessonCard>
 
       {/* Five labels are too many for a segmented control: a single choice among chips, over the same ids in the same order. */}
@@ -697,6 +697,8 @@ export default function ActivityScreen() {
           materialType="activity"
           toolId="activity"
           topic={scope.topic}
+          title={scope.topic}
+          lessonId={scope.lesson?.id}
           // Its chips open other tools with this label as a bare topic they re-ground.
           hideRelated={wideFrozen !== null}
         />
@@ -755,10 +757,10 @@ function ActivityResult({ activity, colors, isRTL, t }: {
 
       {/* Objective */}
       <View style={[styles.objectiveBox, { backgroundColor: ACCENT + '10', borderColor: ACCENT + '30', borderRadius: colors.radius }]}>
-        <Text style={[{ color: colors.mutedForeground, fontFamily: 'ReadexPro_500Medium', fontSize: 11, marginBottom: 4, textAlign: isRTL ? 'right' : 'left' }]}>
+        <Text style={[{ color: colors.mutedForeground, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.caption, marginBottom: 4, textAlign: isRTL ? 'right' : 'left' }]}>
           {t('genSectionObjective')}
         </Text>
-        <Text style={[{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 23, textAlign: isRTL ? 'right' : 'left' }]}>
+        <Text style={[{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 23, textAlign: isRTL ? 'right' : 'left' }]}>
           {activity.objective}
         </Text>
       </View>
@@ -801,9 +803,9 @@ function ActivityResult({ activity, colors, isRTL, t }: {
 
 function MetaPill({ icon, label, color }: { icon: keyof typeof Ionicons.glyphMap; label: string; color: string }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 6 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 6 }}>
       <Ionicons name={icon} size={14} color={color} />
-      <Text style={{ fontSize: 12, color, fontFamily: 'ReadexPro_500Medium' }}>{label}</Text>
+      <Text style={{ fontSize: TYPE.caption, color, fontFamily: 'ReadexPro_500Medium' }}>{label}</Text>
     </View>
   );
 }
@@ -815,7 +817,7 @@ function StepCard({ step, colors, isRTL, t }: {
     <View style={[styles.stepCard, { backgroundColor: colors.card, borderColor: colors.border, borderRadius: colors.radius }]}>
       <View style={[styles.stepHeader, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
         <View style={[styles.stepNum, { backgroundColor: ACCENT }]}>
-          <Text style={{ color: textOn(ACCENT), fontSize: 12, fontFamily: 'ReadexPro_700Bold' }}>{step.stepNumber}</Text>
+          <Text style={{ color: textOn(ACCENT), fontSize: TYPE.dense, fontFamily: 'ReadexPro_700Bold' }}>{step.stepNumber}</Text>
         </View>
         <Text
           style={[
@@ -900,19 +902,19 @@ const styles = StyleSheet.create({
   textInput: { fontSize: TYPE.body, padding: 0, minHeight: 44 },
   resultHeader: { alignItems: 'center', gap: 8, padding: 14, borderWidth: 1, marginBottom: 16 },
   resultHeaderText: { fontSize: 14 },
-  metaRow: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, marginBottom: 16, borderRadius: 10, overflow: 'hidden' },
+  metaRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', borderWidth: 1, marginBottom: 16, borderRadius: 10, overflow: 'hidden' },
   objectiveBox: { padding: 14, borderWidth: 1, marginBottom: 16 },
   resultSectionHeader: { alignItems: 'center', gap: 6, marginBottom: 8 },
   resultSectionTitle: { fontSize: 14 },
   resultSectionBody: { padding: 14, borderWidth: 1 },
   bulletRow: { gap: 10, marginBottom: 6, alignItems: 'flex-start' },
   bulletDot: { width: 6, height: 6, borderRadius: 3, marginTop: 7, flexShrink: 0 },
-  bulletText: { flex: 1, fontSize: 15, lineHeight: 23 },
-  bodyText: { fontSize: 15, lineHeight: 23 },
+  bulletText: { flex: 1, fontSize: TYPE.body, lineHeight: 23 },
+  bodyText: { fontSize: TYPE.body, lineHeight: 23 },
   stepCard: { borderWidth: 1, padding: 14, marginBottom: 10 },
   stepHeader: { alignItems: 'center', gap: 10, marginBottom: 8 },
   stepNum: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
-  stepTitle: { fontSize: 13 },
-  stepDur: { fontSize: 11, lineHeight: 18 },
-  stepDesc: { fontSize: 15, lineHeight: 23 },
+  stepTitle: { fontSize: TYPE.caption },
+  stepDur: { fontSize: TYPE.caption, lineHeight: 20 },
+  stepDesc: { fontSize: TYPE.body, lineHeight: 23 },
 });
