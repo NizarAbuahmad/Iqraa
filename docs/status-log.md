@@ -32,6 +32,16 @@ Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
 **Limits.** A teacher whose only marked class is not the opening class still sees the checklist (the result card has the same blind spot); they can close it. A second device shows the card again until a first result exists. «بانتظار إجابات الطلبة» does not poll: it clears the next time Create is focused.
 
+## i18n.ts is two language files (2026-12-09)
+
+**What changed.** `artifacts/mobile/services/i18n.ts` (8,466 lines, 720 KB) is now a 35-line barrel over `services/locales/ar.ts` (the Arabic half), `locales/en.ts` and `locales/counts.ts` (the `Lang` type, the `countStudents`/`countClasses`/… helpers and `liveAr`). The public API is unchanged: `default` export `translations`, `getT`, `TranslationKey`, `Translations`, `Lang` and the count helpers all still come from `services/i18n.ts`, so none of the 79 importing files moved. **A new string goes in `locales/ar.ts` and `locales/en.ts`**, not `i18n.ts`. `counts.ts` imports nothing, so neither language file imports `i18n.ts` back (the Metro dev-bundle cycle trap in CLAUDE.md).
+
+**Chosen, not done.** Per-language *static* files, not a lazy English: English is 305 KB of a 15.7 MB entry, and a lazy one makes `getT`/`translations.en` async for 14 non-React callers and 43 tests. Nothing here shrinks the bundle; the gain is a file an editor can open and fewer merge conflicts in one 8,000-line object.
+
+**Verified.** The bodies are byte-identical: re-indented, each language file's body equals the old lines 103-4348 / 4352-8450 (0 differing lines). Loaded side by side under Node, old and new `translations` agree on all 7,858 keys (same order; strings equal, functions equal after whitespace). Mobile typecheck 0 errors; `pnpm test` in `artifacts/mobile` 10,772 tests, 0 failed.
+
+**Not verified / limits.** Not built for the web or opened in a browser (the bundle should be unchanged, but I did not measure it). Four tests (`iconSystem`, `boardGraphWiring`, `boardSelect`, `jordanMapWiring`) read `i18n.ts` as text; they now read the two language files. The CI brand check (`ci.yml`, «Brand is «إقرأ»») lists `locales/ar.ts` and `locales/en.ts` beside `i18n.ts`. Older plans under `docs/superpowers/plans/` still say `services/i18n.ts` with line numbers; they are historical. No «ما الجديد» entry: nothing a user can see changes.
+
 ## «ماذا فهم الصف؟» on Create — a class-result card — 2026-12-10
 
 **What changed.** A card between the lesson band and the tools grid, on the phone's Create and the desktop workspace (`components/today/ClassResultCard.tsx`). One square per student by how well they have done so far (`< 60` needs support, hatched; `60–79` on the way; `≥ 80` mastered), the counts written out, how many marked tests it rests on, and the objective with the most students under the line with a «ورقة علاجية» button. The button only opens the worksheet screen on that lesson (`groupWorksheetAction`, the same action the class screen uses); nothing is generated.
