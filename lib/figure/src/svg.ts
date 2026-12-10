@@ -7,6 +7,7 @@ import { figureAltText } from './alt.ts';
 import { layoutChart } from './chartLayout.ts';
 import { layoutCounters } from './countersLayout.ts';
 import { drawingSvg, layoutAngles } from './drawing.ts';
+import { layoutFactTriangle } from './factTriangleLayout.ts';
 import { layoutFigure, type Pt } from './geometry.ts';
 import { layoutHundredChart } from './hundredChartLayout.ts';
 import { layoutNumberLine } from './numberLineLayout.ts';
@@ -30,6 +31,7 @@ export function figureSvg(figure: Figure, opts: { lang?: 'ar' | 'en'; width?: nu
   if (figure.kind === 'chart') return drawingSvg(layoutChart(figure, { w, h }, lang), figureAltText(figure, lang), true);
   // Left to right in Arabic too: the numbers of a chart increase along the row.
   if (figure.kind === 'hundred-chart') return drawingSvg(layoutHundredChart(figure, { w, h }, lang), figureAltText(figure, lang), true);
+  if (figure.kind === 'fact-triangle') return drawingSvg(layoutFactTriangle(figure, { w, h }, lang), figureAltText(figure, lang), true);
   const lay = layoutFigure(figure, { w, h });
   const vp = lay.viewport;
   const { xs, ys } = gridTicks(vp);
