@@ -11,6 +11,7 @@ import { Entrance } from '@/components/ui/Entrance';
 import type { PathViewNode } from '@/hooks/useStudentPath';
 import type { TranslationKey } from '@/services/i18n';
 import { readableOn, textOn } from '@/services/readableColor';
+import { toArabicDigits } from '@/services/labFormat';
 
 const STATE_KEY: Record<PathViewNode['state'], TranslationKey> = {
   done: 'pathStateDone',
@@ -42,11 +43,13 @@ export function PathNodeRow({
   const size = compact ? 32 : 52;
   const stateLabel = t(STATE_KEY[node.state]);
   const locked = node.state === 'locked';
+  // Display only: the Arabic UI numbers its nodes in Arabic-Indic digits.
+  const number = isRTL ? toArabicDigits(String(index + 1)) : String(index + 1);
 
   let fill = 'transparent';
   let ink: string = colors.foreground;
   let border: string = colors.border;
-  let glyph: React.ReactNode = <Text style={{ color: ink, fontFamily: 'ReadexPro_700Bold', fontSize: compact ? TYPE.caption : TYPE.body }}>{index + 1}</Text>;
+  let glyph: React.ReactNode = <Text style={{ color: ink, fontFamily: 'ReadexPro_700Bold', fontSize: compact ? TYPE.caption : TYPE.body }}>{number}</Text>;
   if (node.state === 'done') {
     fill = colors.primary;
     border = colors.primary;
@@ -54,7 +57,7 @@ export function PathNodeRow({
   } else if (node.state === 'next') {
     fill = palette.live;
     border = palette.live;
-    glyph = <Text style={{ color: textOn(palette.live), fontFamily: 'ReadexPro_700Bold', fontSize: compact ? TYPE.caption : TYPE.body }}>{index + 1}</Text>;
+    glyph = <Text style={{ color: textOn(palette.live), fontFamily: 'ReadexPro_700Bold', fontSize: compact ? TYPE.caption : TYPE.body }}>{number}</Text>;
   } else if (node.state === 'awaiting') {
     glyph = <Ionicons name="time-outline" size={compact ? ICON.md : ICON.xl} color={colors.mutedForeground} />;
   } else if (locked) {
@@ -65,7 +68,7 @@ export function PathNodeRow({
     <Entrance index={index}>
       <PressableScale
         onPress={onPress}
-        aria-label={`${node.title}، ${stateLabel}`}
+        aria-label={`${node.title}${isRTL ? '، ' : ', '}${stateLabel}`}
         aria-disabled={locked}
         style={{
           flexDirection: isRTL ? 'row-reverse' : 'row',

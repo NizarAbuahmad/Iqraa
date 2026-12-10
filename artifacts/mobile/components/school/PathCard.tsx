@@ -27,11 +27,13 @@ export function PathCard() {
   const waiting = path.lead?.state === 'awaiting';
   const headline = path.lead ? path.lead.title : path.unitTitle;
   const kicker = path.lead ? t(waiting ? 'pathCardWaiting' : 'pathCardNext') : t('pathCardOpen');
+  const count = path.counts.total > 0 ? t('pathCardCount', path.counts.done, path.counts.total) : '';
+  const label = [`${t('pathKicker')} · ${kicker}`, headline, count].filter(Boolean).join(isRTL ? '، ' : ', ');
 
   return (
     <PressableScale
       onPress={() => router.push('/student-path' as never)}
-      aria-label={`${t('pathKicker')}، ${headline}`}
+      aria-label={label}
       style={[surface, { padding: SPACE.lg, gap: SPACE.sm, marginTop: SPACE.md, flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center' }]}
     >
       <View style={{ flex: 1, gap: SPACE.xs }}>
@@ -43,7 +45,7 @@ export function PathCard() {
         </Text>
         {path.counts.total > 0 ? (
           <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, textAlign: align }}>
-            {t('pathCardCount', path.counts.done, path.counts.total)}
+            {count}
           </Text>
         ) : null}
       </View>

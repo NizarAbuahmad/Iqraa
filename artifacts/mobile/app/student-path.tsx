@@ -4,8 +4,10 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
+import { useAuth } from '@/context/AuthContext';
 import { useStudentPath } from '@/hooks/useStudentPath';
 import { SUBJECTS } from '@/services/curriculumData';
+import { showsPathCard } from '@/services/studentPath';
 import { confirm } from '@/services/confirm';
 import { CONTENT_MAX_WIDTH } from '@/constants/layout';
 import { RADIUS, SPACE, TYPE } from '@/constants/theme';
@@ -22,6 +24,10 @@ export default function StudentPathScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { t, isRTL, lang } = useLanguage();
+  const { user } = useAuth();
+  // A parent or a Grade 1–4 student can reach this route by link: `ready` never comes
+  // for them, so say there is nothing here rather than leave a header over blank.
+  const eligible = showsPathCard(user);
   const [picked, setPicked] = useState<string | null>(null);
   const path = useStudentPath(picked);
   const align = isRTL ? 'right' : 'left';
@@ -45,9 +51,13 @@ export default function StudentPathScreen() {
     return () => clearTimeout(id);
   }, [isRTL, subjectKey, path.subjectIds.length, scrollSubjectsToStart]);
 
+  // Only a `locked` lesson explains itself. The lesson whose quiz is handed in
+  // (`awaiting`) is the gate's blocking lesson and stays readable, as on the unit
+  // screen (lessonLock.ts: "a student has to be able to read it"). A locked lesson
+  // says «بانتظار معلّمك» when that handed-in quiz is what holds it back.
   const open = (lessonId: string, state: string) => {
-    if (state === 'locked' || state === 'awaiting') {
-      const awaiting = state === 'awaiting';
+    if (state === 'locked') {
+      const awaiting = path.awaitingBlocker;
       confirm({
         title: t(awaiting ? 'masteryAwaitingTitle' : 'masteryLockedTitle'),
         message: t(awaiting ? 'masteryAwaitingBody' : 'masteryLockedBody'),
@@ -119,7 +129,7 @@ export default function StudentPathScreen() {
         {path.ready && path.counts.total === 0 && path.nodes.length > 0 ? (
           <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, textAlign: align }}>{t('pathNoQuizzes')}</Text>
         ) : null}
-        {path.ready && path.nodes.length === 0 ? (
+        {!eligible || (path.ready && path.nodes.length === 0) ? (
           <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, textAlign: align }}>{t('pathEmpty')}</Text>
         ) : null}
         {path.nodes.map((node, i) => (

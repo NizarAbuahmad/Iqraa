@@ -3479,7 +3479,7 @@ export const en = {
   whatsNewFirstRunTitle: 'The road to your first result',
   whatsNewFirstRunBody: 'If you have no class result yet, Create now shows four short steps that end in your class map. You can also see what the map looks like with made-up data before you start.',
   whatsNewStudentPathTitle: 'Your path through the lessons',
-  whatsNewStudentPathBody: 'On School there is now a «Your path» card: the next lesson your teacher is waiting on, and how many of the unit\'s lessons you have done. Open it to see every lesson in the unit and what you have finished.',
+  whatsNewStudentPathBody: 'For students in Grades 5–10: on School there is now a «Your path» card showing the next lesson your teacher is waiting on, and how many of the unit\'s lessons you have done. Open it to see every lesson in the unit and what you have finished.',
   firstRunTitle: 'The road to your first result',
   firstRunHeadline: 'Four short steps, and your first result about your class arrives.',
   firstRunHeadlineReady: 'All set. Waiting for your students’ answers.',

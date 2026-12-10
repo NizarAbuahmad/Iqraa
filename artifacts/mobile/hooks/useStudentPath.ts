@@ -4,7 +4,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { getMyProgress } from '@/services/studentExam';
 import { getMyPractice } from '@/services/studentPractice';
-import type { MasteryProgress } from '@/services/lessonLock';
+import { lockState, type MasteryProgress } from '@/services/lessonLock';
 import {
   SUBJECTS,
   getBooksForSubjectGrade,
@@ -45,6 +45,12 @@ export interface StudentPathView {
   nodes: PathViewNode[];
   counts: PathCounts;
   lead: PathViewNode | null;
+  /**
+   * The quiz holding the unit's later lessons back is handed in and waiting for the
+   * teacher (`lockState().awaiting`, as app/curriculum/unit.tsx reads it), so a locked
+   * lesson explains «بانتظار معلّمك», not «أنهِ اختبار الدرس السابق».
+   */
+  awaitingBlocker: boolean;
 }
 
 const EMPTY_COUNTS: PathCounts = { done: 0, total: 0 };
@@ -65,9 +71,10 @@ export function useStudentPath(wantedSubjectId?: string | null): StudentPathView
   const { lang } = useLanguage();
   const eligible = showsPathCard(user);
   const gradeId = pathGradeId(user?.gradeIds);
-  const [loaded, setLoaded] = useState<{ progress: MasteryProgress; practice: PracticeScore[] } | null>(null);
+  const [loaded, setLoaded] = useState<{ userId: string | undefined; progress: MasteryProgress; practice: PracticeScore[] } | null>(null);
   const seq = useRef(0);
 
+  const userId = user?.id;
   useFocusEffect(
     useCallback(() => {
       if (!eligible) {
@@ -76,12 +83,12 @@ export function useStudentPath(wantedSubjectId?: string | null): StudentPathView
       }
       const mine = ++seq.current;
       void Promise.all([getMyProgress(), getMyPractice()]).then(([progress, practice]) => {
-        if (mine === seq.current) setLoaded({ progress, practice });
+        if (mine === seq.current) setLoaded({ userId, progress, practice });
       });
       return () => {
         seq.current += 1;
       };
-    }, [eligible]),
+    }, [eligible, userId]),
   );
 
   const world = useMemo(() => {
@@ -107,8 +114,10 @@ export function useStudentPath(wantedSubjectId?: string | null): StudentPathView
     nodes: [],
     counts: EMPTY_COUNTS,
     lead: null,
+    awaitingBlocker: false,
   };
-  if (!eligible || !world || !loaded) return none;
+  // Answers read for another account (a switch while mounted) are never drawn.
+  if (!eligible || !world || !loaded || loaded.userId !== userId) return none;
 
   const { progress, practice } = loaded;
   const overall = pickUnitId(world.units, progress);
@@ -133,5 +142,6 @@ export function useStudentPath(wantedSubjectId?: string | null): StudentPathView
     nodes,
     counts: pathCounts(unit.lessonIds, progress),
     lead: leadNode(nodes) as PathViewNode | null,
+    awaitingBlocker: lockState(unit.lessonIds, progress).awaiting,
   };
 }

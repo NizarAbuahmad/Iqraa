@@ -6,6 +6,7 @@ import { NOTE_MAX, PHOTOS_MAX } from '../homeworkSubmission.ts';
 import { arJoinRequestsLine } from '../linkRequests.ts';
 import { arPaperOnlyLine } from '../paperOnlyNote.ts';
 import { arCountStudents, liveAr } from './counts.ts';
+import { toArabicDigits } from '../labFormat.ts';
 
 export const ar = {
   // App
@@ -3607,24 +3608,25 @@ export const ar = {
   classResultWeakest: 'الأضعف',
   pathKicker: 'مسارك',
   pathCardNext: 'الدرس التالي',
-  pathCardWaiting: 'بانتظار معلمك',
+  pathCardWaiting: 'بانتظار معلّمك',
   pathCardOpen: 'افتح الدرس',
   // «أنجزت N من M», as `firstRunProgress`: grammatical at any count (a «دروس» suffix is not at 1 or 2).
-  pathCardCount: (done: number, total: number) => `أنجزت ${done} من ${total}`,
+  // Display only, so the digits are Arabic-Indic here, as the game scores on this screen (`gameScoreText`).
+  pathCardCount: (done: number, total: number) => `أنجزت ${toArabicDigits(String(done))} من ${toArabicDigits(String(total))}`,
   pathTitle: 'مسارك',
   pathSubject: 'المادة',
   pathStateDone: 'منجز',
   pathStateNext: 'الدرس التالي',
-  pathStateAwaiting: 'بانتظار معلمك',
+  pathStateAwaiting: 'بانتظار معلّمك',
   pathStateLocked: 'مقفل',
   pathStateOpen: 'مفتوح',
-  pathPractice: (correct: number, total: number) => `تدرّبت · ${correct} من ${total}`,
+  pathPractice: (correct: number, total: number) => `تدرّبت · ${toArabicDigits(String(correct))} من ${toArabicDigits(String(total))}`,
   pathNoQuizzes: 'لم يضع معلمك اختبارات لهذه الوحدة بعد.',
   pathEmpty: 'لا توجد دروس في هذه الوحدة بعد.',
   whatsNewFirstRunTitle: 'الطريق إلى أول نتيجة',
   whatsNewFirstRunBody: 'إن لم تصلك نتيجة صف بعد، تجد في «أنشئ» أربع خطوات قصيرة تنتهي بخريطة صفك. ويمكنك أن ترى شكل الخريطة ببيانات تجريبية قبل أن تبدأ.',
   whatsNewStudentPathTitle: 'مسارك في الدروس',
-  whatsNewStudentPathBody: 'في «المدرسة» بطاقة «مسارك»: الدرس التالي الذي ينتظره معلمك، وكم أنجزت من دروس الوحدة. افتحها لترى كل دروس الوحدة وما أنجزته منها.',
+  whatsNewStudentPathBody: 'لطلبة الصفوف من الخامس إلى العاشر: في «المدرسة» بطاقة «مسارك» فيها الدرس التالي الذي ينتظره معلمك، وكم أنجزت من دروس الوحدة. افتحها لترى كل دروس الوحدة وما أنجزته منها.',
   firstRunTitle: 'الطريق إلى أول نتيجة',
   firstRunHeadline: 'أربع خطوات قصيرة، وتصلك أول نتيجة عن صفك.',
   firstRunHeadlineReady: 'كل شيء جاهز. بانتظار إجابات الطلبة.',
