@@ -136,3 +136,12 @@ test('examDatePast is defined in both languages', () => {
   assert.ok(translations.ar.examDatePast.length > 0);
   assert.ok(translations.en.examDatePast.length > 0);
 });
+
+test('music room Arabic number agreement', () => {
+  const ar = translations.ar as any;
+  assert.equal(ar.musicLessonStars(0, 12), '0 من 12 نجمة');
+  assert.equal(ar.musicLessonStars(2, 9), '2 من 9 نجوم');
+  assert.equal(ar.musicBeatsN(2), 'نبضتان');
+  assert.equal(ar.musicBeatsN(3), '3 نبضات');
+  assert.equal(ar.musicBeatsN(12), '12 نبضة');
+});

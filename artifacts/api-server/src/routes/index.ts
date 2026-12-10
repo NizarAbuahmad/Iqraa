@@ -12,11 +12,14 @@ import curriculumRouter from "./curriculum";
 import bankRouter from "./bank";
 import siteAskRouter from "./siteAsk";
 import rosterRouter from "./roster";
+import studentReportRouter from "./studentReport";
 import homeworkRouter from "./homework";
 import teachingPlansRouter from "./teachingPlans";
 import scheduleRouter from "./schedule";
 import examCalendarRouter from "./examCalendar";
+import schoolRouter from "./school";
 import evaluationsRouter from "./evaluations";
+import readinessRouter from "./readiness";
 import attemptsRouter from "./attempts";
 import guardianConsentRouter from "./guardianConsent";
 import emailPreferencesRouter from "./emailPreferences";
@@ -105,13 +108,18 @@ router.use(bankRouter);
 // inside the router. Path-prefixed, never bare — it is a public router.
 router.use("/site/ask", siteAskRouter);
 router.use(rosterRouter);
+// The whole-student report: path-scoped routes under /classes, each with its own guards.
+router.use(studentReportRouter);
 // Teacher homework: /homework is guarded inside the router (path-scoped); the class read
 // carries its own guards on the route.
 router.use(homeworkRouter);
 router.use(teachingPlansRouter);
 router.use(scheduleRouter);
 router.use(examCalendarRouter);
+router.use(schoolRouter);
 router.use(evaluationsRouter);
+// The readiness check (/readiness/*): guarded inside, path-scoped.
+router.use(readinessRouter);
 router.use(attemptsRouter);
 // The student exam link — deliberately public, and the only unauthenticated
 // write surface in the API. It carries its own rate limiter and its own

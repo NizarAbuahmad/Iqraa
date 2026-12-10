@@ -1,3 +1,4 @@
+import { TYPE } from '@/constants/theme';
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
@@ -109,7 +110,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: BG },
   topBar: { alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingBottom: 8 },
   iconBtn: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: 19, backgroundColor: CARD_BG, borderWidth: 1, borderColor: BORDER },
-  title: { flex: 1, color: TEXT_PRIMARY, fontSize: 15, fontFamily: 'ReadexPro_700Bold', paddingHorizontal: 8 },
+  title: { flex: 1, color: TEXT_PRIMARY, fontSize: TYPE.body, fontFamily: 'ReadexPro_700Bold', paddingHorizontal: 8 },
   stage: { flex: 1 },
   pages: { gap: 12, padding: 12, alignItems: 'center' },
   // Capped so a wide projector shows a readable page, not a 4-metre-wide one.

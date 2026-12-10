@@ -334,6 +334,10 @@ describe("API mount order", { skip: built ? false : "run `pnpm build` first" }, 
       body: "{}",
     });
     assert.equal(assign.status, 401, "assigning a school must require a token");
+    const mySchool = await fetch(`${base}/school/me`);
+    assert.equal(mySchool.status, 401, "a teacher's school must require a token");
+    const notSchool = await fetch(`${base}/school-nothing-lives-here`);
+    assert.equal(notSchool.status, 404, "the /school guard must not swallow other paths");
     const unowned = await fetch(`${base}/exam-calendar-nothing-lives-here`);
     assert.equal(unowned.status, 404);
   });
@@ -408,6 +412,16 @@ describe("API mount order", { skip: built ? false : "run `pnpm build` first" }, 
     const id = "00000000-0000-0000-0000-000000000000";
     const res = await fetch(`${base}/classes/${id}/students/${id}/record`);
     assert.equal(res.status, 401, "a student's record must require a token");
+  });
+
+  it("guards the whole-student report", async () => {
+    // routes/studentReport.ts carries its own guards per route (it is mounted at
+    // the root, so a bare `router.use` there would guard every later router).
+    // Like the record, it also sits under the roster's guarded prefix, so this
+    // passes before the route exists; a 404 would mean that prefix was lost.
+    const id = "00000000-0000-0000-0000-000000000000";
+    const res = await fetch(`${base}/classes/${id}/students/${id}/report`);
+    assert.equal(res.status, 401, "a student's report must require a token");
   });
 
   it("guards the class mark book", async () => {

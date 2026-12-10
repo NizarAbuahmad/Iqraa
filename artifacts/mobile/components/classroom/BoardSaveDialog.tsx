@@ -1,3 +1,4 @@
+import { TYPE } from '@/constants/theme';
 import React, { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { KeyboardSafeView } from '@/components/ui/KeyboardSafeView';
@@ -74,10 +75,10 @@ const styles = StyleSheet.create({
     width: '100%', maxWidth: 420, padding: 20, gap: 14, borderRadius: 20,
     backgroundColor: DECK_CARD_BG, borderWidth: 1, borderColor: DECK_BORDER,
   },
-  heading: { fontSize: 17, color: DECK_TEXT },
+  heading: { fontSize: TYPE.bodyLg, color: DECK_TEXT },
   input: {
     borderWidth: 1, borderColor: DECK_BORDER, borderRadius: 12,
-    paddingHorizontal: 12, paddingVertical: 10, fontSize: 15, color: DECK_TEXT,
+    paddingHorizontal: 12, paddingVertical: 10, fontSize: TYPE.body, color: DECK_TEXT,
   },
   buttons: { gap: 10, justifyContent: 'flex-end' },
   btn: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 12 },

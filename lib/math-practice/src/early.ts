@@ -5,15 +5,23 @@
  * generator, every answer is computed from the numbers in the stem.
  *
  * Nothing here needs a picture. A lesson about a figure or a chart is asked
- * through its numbers or its name («كم ضلعًا للمثلث؟»), and every fact a
+ * through its numbers or its name («كم ضلعًا للمثلث؟») — except when the caller
+ * can show a drawing (`Ctx.figures`): the Grade 1–2 number-line and counting
+ * lessons then sometimes ask about one (`numberLineFigure.ts`,
+ * `countersFigure.ts`; each hook sits first in its template so a draw without
+ * figures is untouched). Every fact a
  * question relies on that is not obvious from the grade (how many qirsh in a
  * dinar) is stated in the question.
  */
 import { gcd, int, numWrongs, pick, tamyiz, wrongsFrom, type Draft, type Rng, type Topic } from './topicKit.ts';
 import { fmtDec } from './elementary.ts';
+import { LINE_FIGURE_P, lineFigureDraft } from './numberLineFigure.ts';
+import { COUNTERS_FIGURE_P, countersFigureDraft } from './countersFigure.ts';
+import { HUNDRED_FIGURE_P, hundredChartDraft } from './hundredChartFigure.ts';
+import { CHART_FIGURE_P, chartFigureDraft } from './chartFigure.ts';
 
 type D = 'easy' | 'medium' | 'hard';
-type Gen = (c: { rng: Rng; diff: D; grade: number; word?: boolean }) => Draft;
+type Gen = (c: { rng: Rng; diff: D; grade: number; word?: boolean; figures?: boolean }) => Draft;
 const T = (id: string, match: RegExp, grades: [number, number], make: Gen): Topic => ({ id, match, grades, make });
 const span = (diff: D, a: number, b: number, c: number) => (diff === 'easy' ? a : diff === 'medium' ? b : c);
 const ints = (ans: number, cands: number[]) => numWrongs(ans, cands.filter(Number.isInteger));
@@ -133,7 +141,9 @@ const ordinal = T('ordinal', /^العد الترتيبي$/, [1, 1], ({ rng }) =>
  * `tens` — whole tens and reading them; `mixed` — tens and ones; `model` — a number shown with
  * tens rods and ones cubes. Counts of 3–9 where a noun follows, so never «1 عشرات».
  */
-const tensOnes = (id: string, match: RegExp, mode: 'tens' | 'mixed' | 'model') => T(id, match, [1, 1], ({ rng }) => {
+const tensOnes = (id: string, match: RegExp, mode: 'tens' | 'mixed' | 'model') => T(id, match, [1, 1], ({ rng, diff, figures }) => {
+  // the two lessons that read a number as tens and ones can show it as rods and cubes; the whole-tens one cannot
+  if (figures && mode !== 'tens' && rng() < COUNTERS_FIGURE_P) return countersFigureDraft(rng, diff, 'tens_ones_value');
   if (mode === 'tens') {
     const t = int(rng, 2, 9), kt = pick(rng, [0, 1, 2, 3]);
     if (kt === 0) return { eq: `${t * 10}`, answer: String(t), wrongs: ints(t, [t * 10, t + 1, t - 1, 10]), ar: `كم عشرة في العدد ${t * 10}؟`, en: `How many tens are in ${t * 10}?` };
@@ -230,7 +240,9 @@ const evenOdd = (id: string, match: RegExp, grade: number) => T(id, match, [grad
 
 const CHART_ROWS = (r: number) => (r === 1 ? 'صفًا واحدًا' : r === 2 ? 'صفين' : `${r} صفوف`);
 const CHART_STEPS = (c: number) => (c === 1 ? 'خطوة واحدة' : c === 2 ? 'خطوتين' : `${c} خطوات`);
-const numberChart = T('number_chart', /^لوحه الاعداد$/, [1, 1], ({ rng }) => {
+const numberChart = T('number_chart', /^لوحه الاعداد$/, [1, 1], ({ rng, diff, figures }) => {
+  // the empty cell of a drawn chart, the next number of a coloured pattern, one or ten more or less than a coloured number
+  if (figures && rng() < HUNDRED_FIGURE_P) return hundredChartDraft(rng, diff, pick(rng, ['blank_one', 'blank_pattern', 'blank_step'] as const));
   const k = pick(rng, [0, 1, 2, 3, 4, 4, 4, 4, 5, 5, 5, 5]);
   if (k === 4) {
     // two moves: whole rows up or down (tens), then steps along the row (ones)
@@ -271,7 +283,9 @@ const countUpDown = T('count_up_down', /^العد تصاعديا وتنازلي�
   return { eq: seq.join(', '), answer: String(next), wrongs: ints(next, [next + 1, next - 1, up ? a : a + 1, next + 2]), ar: `أكمل العدّ ${up ? 'تصاعديًا' : 'تنازليًا'}: ${seq.join('، ')}، ___`, en: `Complete the count going ${up ? 'up' : 'down'}: ${seq.join(', ')}, ___` };
 });
 
-const skipCount = (id: string, match: RegExp, grades: [number, number], steps: (g: number) => number[], top: (g: number) => number) => T(id, match, grades, ({ rng, grade }) => {
+const skipCount = (id: string, match: RegExp, grades: [number, number], steps: (g: number) => number[], top: (g: number) => number) => T(id, match, grades, ({ rng, diff, grade, figures }) => {
+  // Grades 1–2 hop along a drawn line (the jump size is in the stem, how far they got is the question)
+  if (figures && grade <= 2 && rng() < LINE_FIGURE_P) return lineFigureDraft(rng, diff, 'skip_land', { steps: steps(grade), limit: top(grade) });
   // Grade 3 counts «بالعشرات والمئات والألوف» from any number within the thousands
   // («3427، 3437، 3447»); it used to skip by 3, 7 or 25 from a multiple (2026-11-20).
   const s = pick(rng, steps(grade));
@@ -328,7 +342,14 @@ const nearestTen = T('nearest_ten_g1', /^التقدير$/, [1, 1], ({ rng }) => 
   }
 });
 
-const numberLineAdd = (id: string, match: RegExp, add: boolean) => T(id, match, [1, 1], ({ rng }) => {
+const numberLineAdd = (id: string, match: RegExp, add: boolean) => T(id, match, [1, 1], ({ rng, diff, figures }) => {
+  if (figures && rng() < LINE_FIGURE_P) {
+    // find where they land (twice as often), find where they started, or count them; the count goes the lesson's way
+    const family = pick(rng, add
+      ? (['jump_land_add', 'jump_land_add', 'jump_start_add', 'jump_count'] as const)
+      : (['jump_land_sub', 'jump_land_sub', 'jump_start_sub', 'jump_count'] as const));
+    return lineFigureDraft(rng, diff, family, { dir: add ? 'right' : 'left' });
+  }
   // at least 3 jumps, so «${b} قفزات» is always the plural
   const a = add ? int(rng, 1, 12) : int(rng, 6, 19), b = add ? int(rng, 3, Math.min(8, 20 - a)) : int(rng, 3, Math.min(8, a - 1));
   const r = add ? a + b : a - b, side = add ? 'اليمين' : 'اليسار', sideEn = add ? 'right' : 'left';
@@ -364,7 +385,8 @@ const doubling = T('doubling_g3', /^المضاعفه$/, [3, 3], ({ rng, diff }) 
   return { eq: `${n}`, answer: String(2 * n), wrongs: ints(2 * n, [n + 2, 2 * n + 10, n * n, 2 * n - 1]), ar: `ما ضعف العدد ${n}؟`, en: `What is double ${n}?` };
 });
 
-const makeTen = T('make_ten', /^مكونات العدد 10$/, [1, 1], ({ rng }) => {
+const makeTen = T('make_ten', /^مكونات العدد 10$/, [1, 1], ({ rng, diff, figures }) => {
+  if (figures && rng() < COUNTERS_FIGURE_P) return countersFigureDraft(rng, diff, 'ten_frame_rest');
   const a = int(rng, 1, 9), k = pick(rng, [0, 1, 2, 3, 4]);
   if (k === 3) { const m = int(rng, 3, 9); return { eq: `${m}`, answer: String(10 - m), wrongs: ints(10 - m, [m, 10, 10 - m + 1, 10 - m - 1]), ar: `مع ليلى ${m} كرات حمراء. كم كرة زرقاء تلزمها ليصبح معها 10 كرات؟`, en: `Layla has ${m} red balls. How many blue balls does she need to have 10 balls?` }; }
   if (k === 4) return { eq: `${a}`, answer: String(10 - a), wrongs: ints(10 - a, [a, 10 + a, 10 - a + 1, 10 - a - 1]), ar: `ما العدد الذي إذا جمعته مع ${a} كان الناتج 10؟`, en: `Which number added to ${a} makes 10?` };
@@ -496,7 +518,8 @@ const subDoubles = T('sub_doubles_g1', /^الطرح باستعمال الضعف$
 });
 
 /** A teen minus a one-digit number that crosses ten: 13 − 5 = 13 − 3 − 2. */
-const subMakeTen = T('sub_make_ten_g1', /^الطرح بايجاد عشره$/, [1, 1], ({ rng, word }) => {
+const subMakeTen = T('sub_make_ten_g1', /^الطرح بايجاد عشره$/, [1, 1], ({ rng, diff, word, figures }) => {
+  if (figures && rng() < COUNTERS_FIGURE_P) return countersFigureDraft(rng, diff, 'crossed_left');
   const o = int(rng, 1, 8), x = 10 + o, y = int(rng, Math.max(o + 1, word ? 3 : 0), 9), r = x - y, rest = y - o, k = word ? 3 : pick(rng, [0, 1, 2, 3]);
   if (k === 1) return { eq: `${x} − ${y}`, answer: String(rest), wrongs: g1(rest, [o, y, r, rest + 1]), ar: `لإيجاد ${x} − ${y}: نطرح ${o} أولًا لنصل إلى 10، ثم نطرح ___`, en: `To find ${x} − ${y}: take away ${o} first to reach 10, then take away ___` };
   if (k === 2) return { eq: `${x} − ${y}`, answer: String(rest), wrongs: g1(rest, [o, y, r, rest + 1]), ar: `أكمل: ${x} − ${y} = 10 − ___`, en: `Complete: ${x} − ${y} = 10 − ___` };
@@ -506,7 +529,8 @@ const subMakeTen = T('sub_make_ten_g1', /^الطرح بايجاد عشره$/, [1
 });
 
 /** Adding past ten by first making ten: 8 + 5 = 8 + 2 + 3. */
-const addMakeTen = T('add_make_ten_g1', /^الجمع بالاكمال الي العشره$/, [1, 1], ({ rng, word }) => {
+const addMakeTen = T('add_make_ten_g1', /^الجمع بالاكمال الي العشره$/, [1, 1], ({ rng, diff, word, figures }) => {
+  if (figures && rng() < COUNTERS_FIGURE_P) return countersFigureDraft(rng, diff, 'two_groups_total');
   const a = int(rng, 6, 9), b = int(rng, Math.max(11 - a, word ? 3 : 0), 9), s = a + b, need = 10 - a, rest = b - need, k = word ? 4 : pick(rng, [0, 1, 2, 3, 4]);
   // 3 or more added, so the count reads «3 برتقالات», never the word «برتقالتان»
   if (k === 4 && b >= 3) return { eq: `${a} + ${b}`, answer: String(s), wrongs: g1(s, [s + 1, s - 1, s + 10, rest]), word: true, ar: `في سلة ${oranges(a)}، ووُضعت فيها ${oranges(b)} أخرى. كم برتقالةً أصبحت في السلة؟`, en: `A basket has ${a} oranges and ${b} more are put in. How many oranges are in the basket now?` };
@@ -800,7 +824,9 @@ const fractionLine = T('fraction_number_line', /^الكسور علي خط الا
 
 // ─── Grade 2: numbers and mental arithmetic ─────────────────────────────────
 
-const numberLineG2 = T('number_line_g2', /^تمثيل الاعداد علي خط الاعداد$/, [2, 2], ({ rng, diff }) => {
+const numberLineG2 = T('number_line_g2', /^تمثيل الاعداد علي خط الاعداد$/, [2, 2], ({ rng, diff, figures }) => {
+  // the midpoint, a tick of a line marked in tens, and the skip-count jumps; «between which hundreds» has no drawing
+  if (figures && rng() < LINE_FIGURE_P) return lineFigureDraft(rng, diff, pick(rng, ['point_mid', 'point_tens', 'skip_land'] as const), { steps: [5, 10], min: 100 });
   const k = pick(rng, [0, 1, 2, 3]);
   // every number has three digits: the objective is «تمثيل عدد من 3 منازل» (an easy paper asked «بين 10 و 70»)
   if (k === 0) { const a = 10 * int(rng, 10, span(diff, 40, 70, 90)), gap = 20 * int(rng, 1, 4); return { eq: `${a}, ${a + gap}`, answer: String(a + gap / 2), wrongs: ints(a + gap / 2, [a + gap, a, a + gap / 2 + 10, a + gap / 2 - 10]), ar: `ما العدد الذي يقع في منتصف المسافة بين ${a} و ${a + gap} على خط الأعداد؟`, en: `Which number is exactly halfway between ${a} and ${a + gap} on a number line?` }; }
@@ -1819,7 +1845,8 @@ const dataTable = T('data_table_g1', /^جداول البيانات$/, [1, 1], ({
   const [i, j] = [vs.indexOf(Math.max(...vs)), vs.indexOf(Math.min(...vs))], d = vs[i]! - vs[j]!;
   return { eq: data, answer: String(d), wrongs: ints(d, [vs[i]! + vs[j]!, vs[i]!, d + 1, d - 1]), ar: `${ar} بكم يزيد عدد ${cats[i]} على عدد ${cats[j]}؟`, en: `${en} How many more ${cats[i]} than ${cats[j]}? (Arabic)` };
 });
-const pictoMake = T('picto_make_g1', /^تمثيل البيانات بالصور$/, [1, 1], ({ rng }) => {
+const pictoMake = T('picto_make_g1', /^تمثيل البيانات بالصور$/, [1, 1], ({ rng, diff, figures }) => {
+  if (figures && rng() < CHART_FIGURE_P) return chartFigureDraft(rng, diff, pick(rng, ['picto_count', 'picto_most'] as const), { grade: 1 });
   const [p1, p2] = shuffle(rng, PETS).slice(0, 2) as [[string, string], [string, string]], [a, b] = threeCounts(rng) as [number, number], k = pick(rng, [0, 1, 2]);
   if (k === 0) {
     // drawing a row: one ★ for each animal, some already drawn
@@ -1840,7 +1867,8 @@ const PICTO_CTX = [
   { lead: 'يبيّن التمثيل بالصور عدد الكرات في مخزن الملعب (كل ★ كرة واحدة):', en: 'The picture graph shows the balls in the sports store (each ★ is one ball):', cats: ['كرات القدم', 'كرات السلة', 'كرات الطائرة', 'كرات التنس'] },
   { lead: 'مثّل الطلبة بالصور عدد الأيام الممطرة في كل شهر (كل ★ يوم واحد):', en: 'The pupils drew the rainy days of each month (each ★ is one day):', cats: ['تشرين الأول', 'تشرين الثاني', 'كانون الأول', 'كانون الثاني'] },
 ] as const;
-const pictoRead = T('picto_read_g1', /^تفسير بيانات ممثله بالصور$/, [1, 1], ({ rng }) => {
+const pictoRead = T('picto_read_g1', /^تفسير بيانات ممثله بالصور$/, [1, 1], ({ rng, diff, figures }) => {
+  if (figures && rng() < CHART_FIGURE_P) return chartFigureDraft(rng, diff, pick(rng, ['picto_count', 'picto_most'] as const), { grade: 1 });
   const k = pick(rng, [0, 1, 2, 3]), ctx = PICTO_CTX[k]!, cats = shuffle(rng, [...ctx.cats]).slice(0, 3), vs = threeCounts(rng);
   const data = cats.map((c, i) => `${c}: ${stars(vs[i]!)}`).join('، '), ar = `${ctx.lead} ${data}.`, en = `${ctx.en} ${cats.map((c, i) => `${c}: ${stars(vs[i]!)}`).join(', ')}.`;
   if (k === 0) { const i = int(rng, 0, 2); return { eq: data, answer: String(vs[i]), wrongs: ints(vs[i]!, [...vs.filter((_, j) => j !== i), vs[i]! + 1]), ar: `${ar} كم عدد ${cats[i]}؟`, en: `${en} How many ${cats[i]} are there? (Arabic)` }; }

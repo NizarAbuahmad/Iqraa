@@ -1,5 +1,5 @@
 {
-  "id": "97134813-0108-4bf9-9b7c-06ebb2cb9798",
+  "id": "177180d2-1fad-46f3-91f8-8c17db086fd8",
   "prevId": "1c270b59-4036-4960-ad01-7246af75333f",
   "version": "7",
   "dialect": "postgresql",
@@ -7393,8 +7393,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.newsletter_issues": {
-      "name": "newsletter_issues",
+    "public.student_report_notes": {
+      "name": "student_report_notes",
       "schema": "",
       "columns": {
         "id": {
@@ -7404,112 +7404,206 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
-        "subject": {
-          "name": "subject",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "body": {
-          "name": "body",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "content_hash": {
-          "name": "content_hash",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_by": {
-          "name": "created_by",
+        "student_id": {
+          "name": "student_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
-        "tested_at": {
-          "name": "tested_at",
+        "class_group_id": {
+          "name": "class_group_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "semester": {
+          "name": "semester",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
         },
-        "sending_at": {
-          "name": "sending_at",
+        "updated_at": {
+          "name": "updated_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
-          "notNull": false
-        },
-        "sent_at": {
-          "name": "sent_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
+          "notNull": true,
+          "default": "now()"
         }
       },
       "indexes": {},
       "foreignKeys": {
-        "newsletter_issues_created_by_users_id_fk": {
-          "name": "newsletter_issues_created_by_users_id_fk",
-          "tableFrom": "newsletter_issues",
-          "tableTo": "users",
+        "student_report_notes_student_id_students_id_fk": {
+          "name": "student_report_notes_student_id_students_id_fk",
+          "tableFrom": "student_report_notes",
+          "tableTo": "students",
           "columnsFrom": [
-            "created_by"
+            "student_id"
           ],
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "student_report_notes_class_group_id_class_groups_id_fk": {
+          "name": "student_report_notes_class_group_id_class_groups_id_fk",
+          "tableFrom": "student_report_notes",
+          "tableTo": "class_groups",
+          "columnsFrom": [
+            "class_group_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "student_report_notes_updated_by_users_id_fk": {
+          "name": "student_report_notes_updated_by_users_id_fk",
+          "tableFrom": "student_report_notes",
+          "tableTo": "users",
+          "columnsFrom": [
+            "updated_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
-        "newsletter_issues_content_hash_unique": {
-          "name": "newsletter_issues_content_hash_unique",
+        "student_report_notes_unique": {
+          "name": "student_report_notes_unique",
           "nullsNotDistinct": false,
           "columns": [
-            "content_hash"
+            "student_id",
+            "class_group_id",
+            "semester"
           ]
         }
       },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "student_report_notes_semester_range": {
+          "name": "student_report_notes_semester_range",
+          "value": "\"student_report_notes\".\"semester\" in (1, 2)"
+        }
+      },
       "isRLSEnabled": false
     },
-    "public.newsletter_sends": {
-      "name": "newsletter_sends",
+    "public.student_skill_ratings": {
+      "name": "student_skill_ratings",
       "schema": "",
       "columns": {
-        "issue_id": {
-          "name": "issue_id",
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "student_id": {
+          "name": "student_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
         },
-        "user_id": {
-          "name": "user_id",
+        "class_group_id": {
+          "name": "class_group_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
         },
-        "sent_at": {
-          "name": "sent_at",
+        "semester": {
+          "name": "semester",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "skill": {
+          "name": "skill",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "level": {
+          "name": "level",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rated_by": {
+          "name": "rated_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "student_skill_ratings_class_semester_idx": {
+          "name": "student_skill_ratings_class_semester_idx",
+          "columns": [
+            {
+              "expression": "class_group_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "semester",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
-        "newsletter_sends_issue_id_newsletter_issues_id_fk": {
-          "name": "newsletter_sends_issue_id_newsletter_issues_id_fk",
-          "tableFrom": "newsletter_sends",
-          "tableTo": "newsletter_issues",
+        "student_skill_ratings_student_id_students_id_fk": {
+          "name": "student_skill_ratings_student_id_students_id_fk",
+          "tableFrom": "student_skill_ratings",
+          "tableTo": "students",
           "columnsFrom": [
-            "issue_id"
+            "student_id"
           ],
           "columnsTo": [
             "id"
@@ -7517,12 +7611,25 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "newsletter_sends_user_id_users_id_fk": {
-          "name": "newsletter_sends_user_id_users_id_fk",
-          "tableFrom": "newsletter_sends",
+        "student_skill_ratings_class_group_id_class_groups_id_fk": {
+          "name": "student_skill_ratings_class_group_id_class_groups_id_fk",
+          "tableFrom": "student_skill_ratings",
+          "tableTo": "class_groups",
+          "columnsFrom": [
+            "class_group_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "student_skill_ratings_rated_by_users_id_fk": {
+          "name": "student_skill_ratings_rated_by_users_id_fk",
+          "tableFrom": "student_skill_ratings",
           "tableTo": "users",
           "columnsFrom": [
-            "user_id"
+            "rated_by"
           ],
           "columnsTo": [
             "id"
@@ -7531,18 +7638,30 @@
           "onUpdate": "no action"
         }
       },
-      "compositePrimaryKeys": {
-        "newsletter_sends_issue_id_user_id_pk": {
-          "name": "newsletter_sends_issue_id_user_id_pk",
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "student_skill_ratings_unique": {
+          "name": "student_skill_ratings_unique",
+          "nullsNotDistinct": false,
           "columns": [
-            "issue_id",
-            "user_id"
+            "student_id",
+            "class_group_id",
+            "semester",
+            "skill"
           ]
         }
       },
-      "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "student_skill_ratings_level_range": {
+          "name": "student_skill_ratings_level_range",
+          "value": "\"student_skill_ratings\".\"level\" between 1 and 4"
+        },
+        "student_skill_ratings_semester_range": {
+          "name": "student_skill_ratings_semester_range",
+          "value": "\"student_skill_ratings\".\"semester\" in (1, 2)"
+        }
+      },
       "isRLSEnabled": false
     }
   },

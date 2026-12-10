@@ -17,6 +17,7 @@
  * A mark the teacher types wins over the machine's, and re-submitting does not
  * wipe it — see the note on the submit route.
  */
+import { TYPE } from '@/constants/theme';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
@@ -505,7 +506,7 @@ export default function AnswerEntryScreen() {
             {submitting ? (
               <ActivityIndicator color="#fff" size="small" />
             ) : (
-              <Text style={{ color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>
+              <Text style={{ color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
                 {t('submitAndGradeBtn')}
               </Text>
             )}
@@ -520,7 +521,7 @@ export default function AnswerEntryScreen() {
                 { marginTop: 10, backgroundColor: 'transparent', borderWidth: 1, borderColor: ACCENT, opacity: pressed ? 0.7 : 1, flexDirection: isRTL ? 'row-reverse' : 'row', gap: 6 },
               ]}
             >
-              <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>
+              <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
                 {t('nextStudentBtn', nextStudent.displayName)}
               </Text>
               <Ionicons name={isRTL ? 'arrow-back' : 'arrow-forward'} size={16} color={ACCENT} />
@@ -566,7 +567,7 @@ function ResultCard({
         </View>
 
         {noMarks ? (
-          <Text style={[{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, marginTop: 10, textAlign: align }]}>
+          <Text style={[{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, marginTop: 10, textAlign: align }]}>
             {t('noGradedQuestionsYet')}
           </Text>
         ) : (
@@ -579,10 +580,10 @@ function ResultCard({
                   </Text>
                 </View>
               )}
-              <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>
+              <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
                 {t('resultPercentLabel', tidyPercent(result.percent))}
               </Text>
-              <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24 }}>
+              <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24 }}>
                 {result.earnedMarks} / {result.totalMarks}
               </Text>
             </View>
@@ -598,7 +599,7 @@ function ResultCard({
                 const fill = Math.max(0, Math.min(100, Number(c?.percent) || 0));
                 return (
                   <View key={key} style={[styles.competencyRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-                    <Text style={{ color: scored ? colors.foreground : colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, width: 130, textAlign: align }}>
+                    <Text style={{ color: scored ? colors.foreground : colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, width: 130, textAlign: align }}>
                       {t(COMPETENCY_KEY[key])}
                     </Text>
                     {scored ? (
@@ -699,7 +700,7 @@ function NextStepsCard({
                     {t('recEvidence', String(rec.payload.percent), String(rec.payload.marksLost))}
                   </Text>
                 </View>
-                <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, textAlign: align }}>
+                <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: align }}>
                   {title}
                 </Text>
                 {canGenerate && rec.kind !== 'reassess' && title ? (
@@ -904,14 +905,14 @@ function MultipleChoiceInput({
             <Pressable
               key={o.id}
               onPress={() => toggle(o.id)}
-              style={[styles.optRow, { borderColor: selected ? ACCENT : colors.border, backgroundColor: selected ? palette.selected : 'transparent', flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+              style={[styles.optRow, { borderColor: selected ? ACCENT : colors.controlBorder, backgroundColor: selected ? palette.selected : 'transparent', flexDirection: isRTL ? 'row-reverse' : 'row' }]}
             >
               <Ionicons name={selected ? (multi ? 'checkbox' : 'radio-button-on') : (multi ? 'square-outline' : 'radio-button-off')} size={20} color={selected ? ACCENT : colors.mutedForeground} />
               <Text
                 style={{
                   color: colors.foreground,
                   fontFamily: 'Almarai_400Regular',
-                  fontSize: 15, lineHeight: 24,
+                  fontSize: TYPE.body, lineHeight: 24,
                   flex: 1,
                   textAlign: align,
                   writingDirection: align === 'right' ? 'rtl' : 'ltr',
@@ -955,7 +956,7 @@ function TrueFalseInput({
             <Pressable
               key={String(opt.v)}
               onPress={() => onChange({ value: opt.v })}
-              style={[styles.tfBtn, { borderColor: selected ? ACCENT : colors.border, backgroundColor: selected ? ACCENT : 'transparent' }]}
+              style={[styles.tfBtn, { borderColor: selected ? ACCENT : colors.controlBorder, backgroundColor: selected ? ACCENT : 'transparent' }]}
             >
               <Text style={{ color: selected ? palette.primaryForeground : colors.foreground, fontFamily: 'ReadexPro_500Medium', fontSize: 14 }}>{t(opt.key)}</Text>
             </Pressable>
@@ -1049,7 +1050,7 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   header: { paddingHorizontal: 20, paddingBottom: 14, gap: 8 },
   headerTitle: { fontSize: 22, color: '#fff' },
-  headerSub: { fontSize: 15, lineHeight: 24 },
+  headerSub: { fontSize: TYPE.body, lineHeight: 24 },
   errorBox: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 12, borderWidth: 1 },
   resultCard: { borderWidth: 1, borderRadius: 14, padding: 16 },
   resultTop: { alignItems: 'center' },
@@ -1064,10 +1065,10 @@ const styles = StyleSheet.create({
   recBtn: { alignSelf: 'flex-start', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6 },
   gradeRow: { borderTopWidth: 1, marginTop: 12, paddingTop: 10, gap: 8 },
   markInput: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6, minWidth: 64, textAlign: 'center', fontSize: 14 },
-  noteInput: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8, minHeight: 44, fontSize: 15 },
-  commentBox: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, minHeight: 76, fontSize: 15 },
+  noteInput: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8, minHeight: 44, fontSize: TYPE.body },
+  commentBox: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, minHeight: 76, fontSize: TYPE.body },
   qNum: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
-  qText: { fontSize: 15, lineHeight: 21 },
+  qText: { fontSize: TYPE.body, lineHeight: 24 },
   optRow: { alignItems: 'center', gap: 10, borderWidth: 1.5, borderRadius: 10, padding: 12 },
   tfBtn: { flex: 1, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderRadius: 10, paddingVertical: 12 },
   matchRow: { alignItems: 'center', gap: 8 },

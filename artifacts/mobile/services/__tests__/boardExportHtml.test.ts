@@ -200,3 +200,22 @@ describe('buildBoardHTML — a page with a solution', () => {
     assert.ok(!plain.includes('<text'));
   });
 });
+
+describe('a left-to-right text of Arabic-Indic digits and signs', () => {
+  it('is exported as a forced left-to-right run, so «(-٢، ٠)» is not laid out backwards', () => {
+    const d: BoardDoc = {
+      current: 0,
+      pages: [{ background: 'blank', board: { strokes: [], texts: [{ x: 100, y: 100, size: 28, color: '#DC2626', rtl: false, text: '(-٢، ٠)' }], past: [], future: [] } }],
+    };
+    const html = buildBoardHTML(boardFileOf(d), 't', true)!;
+    assert.ok(html.includes('\u202D(-٢، ٠)\u202C'));
+  });
+  it('leaves an English line and a Latin-digit line exactly as typed', () => {
+    const d: BoardDoc = {
+      current: 0,
+      pages: [{ background: 'blank', board: { strokes: [], texts: [{ x: 100, y: 100, size: 28, color: '#DC2626', rtl: false, text: 'Area' }], past: [], future: [] } }],
+    };
+    const html = buildBoardHTML(boardFileOf(d), 't', false)!;
+    assert.ok(html.includes('>Area</text>') && !html.includes('\u202D'));
+  });
+});

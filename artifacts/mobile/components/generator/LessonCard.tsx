@@ -77,7 +77,7 @@ export function LessonCard({ gradeLabel, subjectLabel, subjectId, topic, grounde
           <PressableScale
             onPress={onToggle}
             aria-expanded={open}
-            style={[styles.button, { borderColor: colors.border }]}
+            style={[styles.button, { borderColor: colors.controlBorder }]}
           >
             <Text style={[styles.buttonText, { color: colors.foreground }]}>{t(open ? 'genLessonDone' : 'changeLesson')}</Text>
           </PressableScale>
@@ -101,7 +101,7 @@ const styles = StyleSheet.create({
   sub: { fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption },
   title: { fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.bodyLg },
   badge: { alignItems: 'center', gap: SPACE.xs, marginTop: SPACE.xs, paddingHorizontal: SPACE.sm, paddingVertical: SPACE.xxs, borderRadius: RADIUS.pill },
-  badgeText: { fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.micro },
+  badgeText: { fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.dense },
   button: { minHeight: 44, minWidth: 44, justifyContent: 'center', paddingHorizontal: SPACE.md, borderWidth: 1, borderRadius: RADIUS.md },
   buttonText: { fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.caption },
   body: { marginTop: SPACE.lg },

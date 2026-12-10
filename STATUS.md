@@ -21,10 +21,19 @@ math answer keys (`artifacts/math-verifier`), RTL/Arabic-first UX.
 
 Checked 2026-10-22:
 
-- **API** `iqraa-api` (Cloud Run, europe-west1, project `iqraa-auth-507315`): commit `3f2a969` (instant
-  feedback, #1558, with migration `0032`), deployed by Deploy run 1039 on 2026-11-26, whose «Verify the deployed
-  commit» step passed. Not read from `/api/healthz/version` by hand this time (the host was not reachable from the
-  session that wrote this); the revision name and the traffic split were not read.
+- **API** `iqraa-api` and **web** `iqraa-web` (Cloud Run, europe-west1, project `iqraa-auth-507315`; Cloudflare
+  Pages), as of 2026-12-06 18:43 UTC: commit `523286d` (#1622, the fishbowl activity), deployed by Deploy run
+  1087, whose migrations, `iqraa-api` and `iqraa-web` jobs finished green. The verifier last shipped in 1073
+  (`3c47a55`, #1609). Both change several times a day; the Deploy workflow's run list is the live answer. Read
+  from the runs' job lists; not read from
+  `/api/healthz/version` by hand, `app.iqrra.com` was not loaded to see the served commit, and the revision
+  name and traffic split were not read. The web had stopped deploying: runs 1068 (#1597) and 1069 failed
+  («Pages only supports files up to 25 MiB in size»). #1609 split the ready-made sheets out of the entry
+  bundle (25.05 → 21.8 MiB), and `scripts/check-web-bundle-size.mjs` now fails a PR whose build has a file
+  over 23 MiB. #1620 keeps the web export's Arabic as UTF-8 instead of `\u06xx` escapes (`metro.config.js`):
+  the entry went from 21.99 to 14.99 MiB in run 1080, and #1621 (part of `appHelp` behind `import()`) took it
+  to 14.60 MiB in run 1087 («The web bundle keeps
+  Arabic as UTF-8» in the log).
 - **Site assistant «اسأل إقرأ»** (checked 2026-10-26 by command): `POST /api/site/ask` is live
   and the widget is on `www.iqrra.com` (`Site_Iqra`). The three starter questions are answered from
   fixed answers (`source: "curated"`); anything else goes to the AI path, capped by
@@ -37,8 +46,8 @@ Checked 2026-10-22:
 - **Database:** Neon Postgres, **Launch plan since 2026-10-23** (was Free: 100 compute-hours a
   month, 30.92 used, after which Neon suspends the compute), autoscaling 0.25-0.5 CU, scale to
   zero on, $10 spend alert — see «Neon leaves the Free plan before launch» in the log and the
-  first item under *Open*. The schema deploys as migrations (35 files in
-  `lib/db/migrations`, up to `0034`; `0034_ancient_boomerang`, the newsletter tables with one issue per text, is applied by the first deploy after that PR merges; `0018` was applied by deploy run 801 on 2026-10-25); `verify-schema` runs before every API deploy.
+  first item under *Open*. The schema deploys as migrations (38 files in
+  `lib/db/migrations`, up to `0037`; `0037_aspiring_stellaris`, the newsletter tables with one issue per text, is applied by the first deploy after that PR merges; `0018` was applied by deploy run 801 on 2026-10-25); `verify-schema` runs before every API deploy.
 - **Live config** (plain env on the service): `AI_LIVE_MODE=true`; models `gpt-5.4-mini`
   for generation and for chat; **`AI_MODEL_DOCUMENTS=claude-sonnet-5-5` is set** (read back by the
   owner on 2026-11-21, with `ANTHROPIC_API_KEY` attached from Secret Manager), so lesson plans,
@@ -59,17 +68,24 @@ Checked 2026-10-22:
   call failed while the app showed sample content (see «OpenAI credit ran out» in the log).
 - **Credentials:** 11 are Secret Manager references, 18 are plain config. Rotation:
   [`docs/deploying.md`](./docs/deploying.md), «Rotating a secret».
-- **Mobile:** `app.json` version `1.6.0` (bumped 2026-10-29 for PostHog session replay's native
-  module). **Latest production build (2026-11-21): 1.6.0, versionCode 15**, EAS build
+- **Mobile:** `app.json` version `1.7.0` (bumped 2026-12-06 for `@react-native-firebase/analytics`'s native
+  module, «Firebase Analytics in the Android app» in the log), so `main`'s OTA runtime is `1.7.0` and a phone
+  on a 1.6.0 binary gets no OTA from `main` until it installs 1.7.0. **Latest production build (2026-12-07):
+  1.7.0, versionCode 16**, EAS build `1445a28c-d36c-4a21-8172-e852f2932740`, from the PR branch at `48ff63a`
+  (Mobile Android build run 12, success); **not sent to Google Play yet** (no Mobile Android submit run).
+  Before that, `1.6.0` (bumped
+  2026-10-29 for PostHog session replay's native module). **Previous production build (2026-11-21): 1.6.0, versionCode 15**, EAS build
   `735f7858-a355-486c-be10-5c4bf999b62c`, from `main` at `de31781` (Mobile Android build run 11), **sent
   to Google Play for review** (Mobile Android submit run 4, «send for review», success). Google's review
   outcome and the rollout were not checked. Earlier 1.6.0 production builds: versionCode 12 (2026-11-13)
   and two on 2026-11-14, submitted to Play (submit runs 2–3). Which version is on users' phones is not
   known from here: a phone still on 1.5.0 gets no OTA from `main`, whose runtime is 1.6.0 (CLAUDE.md,
   «`app.json`'s `version` is the OTA compatibility key»). OTAs reach the `production` channel only when
-  published by hand (`mobile-update.yml`, `branch=production`); the latest is from `768f3ae` (exams'
-  competency mix and chosen total, #1545), published by run 1246 on 2026-11-27 and again by run 1247 on 2026-11-28;
-  both logs read «Branch production», «Runtime version 1.6.0». `preview` is published by every merge to `main` on its own.
+  published by hand (`mobile-update.yml`, `branch=production`); the latest is from `3b73416` (taps
+  tracked on the library picks under a finished material, #1605, after #1604, the math-practice fix #1593 and
+  homework instant feedback #1594), published by run 1267 on 2026-12-04; its log reads «Branch production», «Runtime
+  version 1.6.0». `preview` is published by every merge to
+  `main` on its own.
 - **The AI chat «اسأل إقرأ» is hidden** (`IQRA_CHAT_ENABLED = false` in
   `artifacts/mobile/services/features.ts`, #1535): on the web since deploy run 1022 and on 1.6.0 phones since
   production OTA run 1207, both 2026-11-23. `/iqra` only hosts the change-lesson sheet; the chat's API route is
@@ -97,6 +113,7 @@ Checked 2026-10-22:
 ## Open
 
 - **Teacher newsletter is built and has never sent a real email.** A system admin drafts it from «ما الجديد» on `/admin/newsletter`, and the server sends only text that was test-sent to the admin in the last 24 hours; there is no schedule. Recipients are recorded before each batch is mailed, so a crash can make a teacher miss an issue but not get it twice. Every verified teacher receives it unless they unsubscribe (opt-out, the owner's decision); the policy sentence (`LEGAL_VERSION` 2026-11-20) was not read by a lawyer. Before the first issue: check the Resend plan's caps and the sending domain. Entry: «Teacher newsletter: a what's-new email an admin sends after a test copy» in the log.
+- 2026-11-27 — Grade 10 physics book figures have drafted explanations (S1 32, S2 64, one skipped) that show on no slide until a teacher approves them; next are the review page, the teacher's review, running `applyFigureReviews.ts`, then PR 2 with the approved notes, the PDF/PowerPoint caption fix (line break kept, taller caption boxes) and «ما الجديد» («Physics book figures can carry a teacher-approved explanation…» in the log)
 - 2026-11-13 — Grade 3: Arabic S2, maths S2 and science S2 book pages corrected (re-pointed on `main` at the images already in the bucket); no Grade 3 book text is extracted, so live generation has no book passages for Grade 3; Grade 5 social S1/S2 and Grade 8 Arabic S2 lessons whose right pages sit inside another lesson's images were withdrawn and could be re-pointed the same way («Grade 3 review…» in the log)
 - 2026-11-13 — Grade 10 checked against its books and corrected; history, civics and art text now grounds live prompts (it never did); vocational S1 added; what is left needs the PDFs or a book (PE S2, financial literacy S2, vocational S2, the «حل معادلات خاصة» figures to map and upload) and the same English word-list fix for Grade 9 («Grade 10 checked against its books, and corrected» in the log)
 - 2026-11-13 — Grade 9 checked against its books and corrected; what is left needs the PDFs (nccd.gov.jo does not answer from cloud sessions): figures for 16 books, book pages for art / vocational / history S2, two missing download links, and a page check of the 11 books with no extracted text («Grade 9 checked against its books, and corrected» in the log)

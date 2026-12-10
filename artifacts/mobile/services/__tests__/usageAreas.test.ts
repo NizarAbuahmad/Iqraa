@@ -58,6 +58,15 @@ describe('usage areas', () => {
       ['/workspace', 'workspace'],
       ['/messaging/thread/9', 'messaging'],
       ['/school', 'school'],
+      // A teacher's own school screens are account settings, not the students' «المدرسة» tab.
+      ['/my-school', 'profile'],
+      ['/school-settings', 'profile'],
+      ['/manage-school', 'profile'],
+      ['/manage-school/teacher/abc', 'profile'],
+      ['/manage-school/reviews', 'profile'],
+      ['/manage-school/reviews/abc', 'profile'],
+      ['/manager-notes', 'profile'],
+      ['/manager-notes/abc', 'profile'],
       ['/notifications', 'notifications'],
       ['/profile', 'profile'],
       ['/settings', 'profile'],
@@ -72,6 +81,7 @@ describe('usage areas', () => {
   it('ignores a query, a fragment and a trailing slash', () => {
     assert.equal(areaForPath('/ai-tools/quiz?lessonId=abc#x'), 'gen-quiz');
     assert.equal(areaForPath('/classes/'), 'classes');
+    assert.equal(areaForPath('/my-classes'), 'classes');
   });
 
   it('never beats on the parent consent page', () => {

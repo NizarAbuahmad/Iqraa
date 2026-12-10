@@ -114,7 +114,7 @@ export function EditStudentSheet({ student, saving, error, onSave, onClose }: Pr
                     aria-checked={on}
                     style={[
                       styles.genderBtn,
-                      { borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primary : 'transparent' },
+                      { borderColor: on ? colors.primary : colors.controlBorder, backgroundColor: on ? colors.primary : 'transparent' },
                     ]}
                   >
                     <Text

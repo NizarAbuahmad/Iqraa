@@ -45,7 +45,7 @@ import {
 } from '@/services/evaluations';
 import type { TranslationKey } from '@/services/i18n';
 import { palette } from '@/constants/colors';
-import { SPACE } from '@/constants/theme';
+import { SPACE, TYPE } from '@/constants/theme';
 import { toLatinDigits } from '@/services/latinDigits';
 import { selectedRow } from '@/services/readableColor';
 import { QUICK_PAPER_MAX, measuredObjectiveId, quickPaperQuestions } from '@/services/paperMarks';
@@ -468,7 +468,7 @@ export default function NewEvaluationScreen() {
               <Pressable
                 key={m}
                 onPress={() => setMode(m)}
-                style={[styles.modeChip, { borderColor: active ? ACCENT : colors.border, backgroundColor: active ? ACCENT : colors.card }]}
+                style={[styles.modeChip, { borderColor: active ? ACCENT : colors.controlBorder, backgroundColor: active ? ACCENT : colors.card }]}
               >
                 <Text style={{ color: active ? palette.primaryForeground : colors.foreground, fontFamily: 'ReadexPro_500Medium', fontSize: 13 }}>
                   {t(m === 'generate' ? 'evalModeGenerate' : 'evalModePaper')}
@@ -492,7 +492,7 @@ export default function NewEvaluationScreen() {
                     onPress={() => setPaperShape(shape)}
                     accessibilityRole="button"
                     aria-selected={active}
-                    style={[styles.modeChip, { borderColor: active ? ACCENT : colors.border, backgroundColor: active ? ACCENT : colors.card }]}
+                    style={[styles.modeChip, { borderColor: active ? ACCENT : colors.controlBorder, backgroundColor: active ? ACCENT : colors.card }]}
                   >
                     <Text style={{ color: active ? palette.primaryForeground : colors.foreground, fontFamily: 'ReadexPro_500Medium', fontSize: 13 }}>
                       {t(shape === 'total' ? 'paperShapeTotal' : 'paperShapeQuestions')}
@@ -549,7 +549,7 @@ export default function NewEvaluationScreen() {
                   style={[
                     styles.bookRow,
                     {
-                      borderColor: selected ? ACCENT : colors.border,
+                      borderColor: selected ? ACCENT : colors.controlBorder,
                       backgroundColor: selected ? palette.selected : colors.card,
                       opacity: b.evaluable ? 1 : 0.5,
                       flexDirection: isRTL ? 'row-reverse' : 'row',
@@ -801,7 +801,7 @@ export default function NewEvaluationScreen() {
         )}
 
         {error ? (
-          <Text style={{ color: colors.destructive, fontSize: 15, lineHeight: 24, fontFamily: 'Almarai_400Regular', marginBottom: 12, textAlign: align }}>
+          <Text style={{ color: colors.destructive, fontSize: TYPE.body, lineHeight: 24, fontFamily: 'Almarai_400Regular', marginBottom: 12, textAlign: align }}>
             {error}
           </Text>
         ) : null}
@@ -814,7 +814,7 @@ export default function NewEvaluationScreen() {
           {creating ? (
             <ActivityIndicator color="#fff" size="small" />
           ) : (
-            <Text style={{ color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>
+            <Text style={{ color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
               {t(mode === 'paper' ? 'createPaperExamBtn' : 'generateAndCreateBtn')}
             </Text>
           )}
@@ -881,7 +881,7 @@ function PaperRowEditor({
             <Pressable
               key={key}
               onPress={() => onChange({ competencyKey: key })}
-              style={[styles.compChip, { borderColor: active ? ACCENT : colors.border, backgroundColor: active ? palette.selected : 'transparent' }]}
+              style={[styles.compChip, { borderColor: active ? ACCENT : colors.controlBorder, backgroundColor: active ? palette.selected : 'transparent' }]}
             >
               <Text style={{ color: active ? ACCENT : colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 13, lineHeight: 21 }}>
                 {t(COMPETENCY_KEY[key])}
@@ -919,7 +919,7 @@ function CheckboxRow({
 }) {
   return (
     <Pressable onPress={onToggle} style={[styles.checkRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-      <View style={[styles.checkbox, { borderColor: checked ? accent : colors.border, backgroundColor: checked ? accent : 'transparent' }]}>
+      <View style={[styles.checkbox, { borderColor: checked ? accent : colors.controlBorder, backgroundColor: checked ? accent : 'transparent' }]}>
         {checked && <Ionicons name="checkmark" size={14} color="#fff" />}
       </View>
       <Text
@@ -963,7 +963,7 @@ const styles = StyleSheet.create({
   headerTitle: { fontSize: 22, color: '#fff' },
   label: { fontSize: 13, marginBottom: 6 },
   hint: { fontSize: 13, lineHeight: 21, marginBottom: 8, marginTop: -2 },
-  input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, marginBottom: 16 },
+  input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, fontSize: TYPE.body, marginBottom: 16 },
   bookRow: { alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: 10, padding: 12, marginBottom: 8 },
   modeRow: { gap: 8, marginBottom: 8 },
   modeChip: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 10, borderWidth: 1 },

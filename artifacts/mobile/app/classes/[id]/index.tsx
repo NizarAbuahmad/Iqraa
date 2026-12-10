@@ -1,10 +1,12 @@
 /**
  * Class detail — who is in this class, and what was made for it.
  *
- * Four tabs over one class. The roster (الطلبة) is the register; materials
+ * Five tabs over one class. The roster (الطلبة) is the register; materials
  * (الموارد) is what the teacher attached from their workspace; exams
  * (الامتحانات) is what they set and are marking; homework (الواجبات) is what
- * they asked the class to do at home, and who has ticked it. Together they turn
+ * they asked the class to do at home, and who has ticked it; the skills grid
+ * (التقويم الشامل, `SkillsTab`) is where they rate the five skills per
+ * semester. Together they turn
  * a class from an address book into "what did I give صف أ, and how did they do".
  *
  * The exams tab exists because marking was only reachable through the tools
@@ -88,11 +90,12 @@ import { LibraryPickerSheet } from '@/components/classes/LibraryPickerSheet';
 import { LabPickerSheet } from '@/components/classes/LabPickerSheet';
 import { SupportGroupsSection } from '@/components/classes/SupportGroupsSection';
 import { HomeworkTab } from '@/components/classes/HomeworkTab';
+import { SkillsTab } from '@/components/classes/SkillsTab';
 import { MathPracticeSheet } from '@/components/classes/MathPracticeSheet';
 import { EditStudentSheet } from '@/components/classes/EditStudentSheet';
 import { ClaimedByLine } from '@/components/classes/ClaimedByLine';
 import { LinkRequestsBanner } from '@/components/classes/LinkRequestsBanner';
-import { SPACE } from '@/constants/theme';
+import { SPACE, TYPE } from '@/constants/theme';
 import type { SupportGroup } from '@/services/supportGroups';
 import {
   addBodyFor,
@@ -121,7 +124,7 @@ const ACCENT_FILL = palette.hero;
 /** Centred column on desktop web; full-bleed on phones. */
 const CENTERED = { width: '100%' as const, maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' as const };
 
-type Tab = 'students' | 'materials' | 'exams' | 'homework';
+type Tab = 'students' | 'materials' | 'exams' | 'homework' | 'skills';
 
 type ClassQueryData = { group: ClassGroup; students: RosterStudent[] };
 
@@ -146,8 +149,9 @@ export default function ClassDetailScreen() {
   const { id, tab: tabParam } = useLocalSearchParams<{ id: string; tab?: string }>();
   const queryClient = useQueryClient();
 
-  // `?tab=homework` is how the class chat's homework line opens the right tab.
-  const [tab, setTab] = useState<Tab>(tabParam === 'homework' ? 'homework' : 'students');
+  // `?tab=homework` is how the class chat's homework line opens the right tab;
+  // `?tab=skills` opens «التقويم الشامل». Anything else opens the students tab.
+  const [tab, setTab] = useState<Tab>(tabParam === 'homework' || tabParam === 'skills' ? tabParam : 'students');
   const [materials, setMaterials] = useState<SavedMaterial[]>([]);
   const [error, setError] = useState('');
   const [showAdd, setShowAdd] = useState(false);
@@ -757,7 +761,7 @@ export default function ClassDetailScreen() {
   // The same error inside a modal: the banner sits behind the backdrop, so a
   // failed add or note save used to look like a button that did nothing.
   const modalError = error ? (
-    <Text style={{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 23, textAlign: align }}>
+    <Text style={{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 23, textAlign: align }}>
       {error}
     </Text>
   ) : null;
@@ -790,7 +794,7 @@ export default function ClassDetailScreen() {
               paddingVertical: 6,
               borderRadius: 16,
               borderWidth: 1.5,
-              borderColor: active ? ACCENT : colors.border,
+              borderColor: active ? ACCENT : colors.controlBorder,
               backgroundColor: active ? ACCENT + '16' : colors.card,
             }}
           >
@@ -867,7 +871,7 @@ export default function ClassDetailScreen() {
           with the class name on the line below, so nothing said which class it
           would open — and a bare speech bubble does not say who you would be
           talking to. Labelled, beside the name, it reads as one phrase.
-          Deliberately not a tab: the four tabs swap what this screen shows,
+          Deliberately not a tab: the tabs swap what this screen shows,
           this leaves the screen.
         */}
         <Text style={[styles.heroTitle, { fontFamily: 'ReadexPro_700Bold', textAlign: align }]} numberOfLines={1}>
@@ -911,7 +915,7 @@ export default function ClassDetailScreen() {
             </Pressable>
           ) : null}
         </View>
-        {/* Four tabs no longer fit a phone at large font scales, so the row
+        {/* The tabs no longer fit a phone at large font scales, so the row
             scrolls (same recipe as the chip rows: the RTL minWidth keeps the
             row hugging the right edge when it is shorter than the screen). */}
         <ScrollView
@@ -924,6 +928,7 @@ export default function ClassDetailScreen() {
           {renderTab('materials', t('classTabMaterials'), countMaterials(materials.length + resources.length, lang))}
           {renderTab('exams', t('classTabExams'), t('countExams', exams.length))}
           {renderTab('homework', t('hwTeacherTab'), '')}
+          {renderTab('skills', t('reportTabTitle'), '')}
         </ScrollView>
       </View>
 
@@ -1199,6 +1204,8 @@ export default function ClassDetailScreen() {
             );
           }}
         />
+      ) : tab === 'skills' ? (
+        <SkillsTab classId={id} />
       ) : tab === 'homework' ? (
         <HomeworkTab
           classId={id}
@@ -1254,8 +1261,9 @@ export default function ClassDetailScreen() {
         />
       )}
 
-      {/* No floating + on the homework tab: HomeworkTab has its own add row. */}
-      {tab === 'homework' ? null : (
+      {/* No floating + on the homework tab (HomeworkTab has its own add row)
+          or the skills grid (nothing to add: a tap on a cell rates it). */}
+      {tab === 'homework' || tab === 'skills' ? null : (
       <Pressable
         onPress={() => {
           if (tab === 'students') setShowAdd(true);
@@ -1400,7 +1408,7 @@ export default function ClassDetailScreen() {
                           paddingVertical: 7,
                           borderRadius: 18,
                           borderWidth: 1.5,
-                          borderColor: active ? ACCENT : colors.border,
+                          borderColor: active ? ACCENT : colors.controlBorder,
                           backgroundColor: active ? palette.selected : colors.card,
                         }}
                       >
@@ -1421,7 +1429,7 @@ export default function ClassDetailScreen() {
               ) : null,
             )}
             {error ? (
-              <Text style={{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 23, textAlign: align }}>
+              <Text style={{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 23, textAlign: align }}>
                 {error}
               </Text>
             ) : null}
@@ -1820,7 +1828,7 @@ export default function ClassDetailScreen() {
                     style={{
                       color: colors.foreground,
                       fontFamily: 'Almarai_400Regular',
-                      fontSize: 15, lineHeight: 24,
+                      fontSize: TYPE.body, lineHeight: 24,
                       flex: 1,
                       textAlign: align,
                     }}
@@ -2175,7 +2183,7 @@ const styles = StyleSheet.create({
   classChatPillText: { fontSize: 12, color: '#fff' },
   tabs: { marginTop: 6, flexGrow: 0 },
   tab: { paddingVertical: 10, paddingHorizontal: SPACE.sm, borderBottomWidth: 2, alignItems: 'center', gap: 2 },
-  tabLabel: { fontSize: 15 },
+  tabLabel: { fontSize: TYPE.body },
   tabCount: { fontSize: 11, lineHeight: 18, color: 'rgba(255,255,255,0.95)' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   row: {
@@ -2187,11 +2195,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   matIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  rowName: { fontSize: 15 },
+  rowName: { fontSize: TYPE.body },
   rowRef: { fontSize: 13, lineHeight: 21, marginTop: 2 },
   empty: { alignItems: 'center', gap: 10, paddingTop: 80 },
-  emptyTitle: { fontSize: 17 },
-  emptyText: { fontSize: 15, maxWidth: 280, lineHeight: 21 },
+  emptyTitle: { fontSize: TYPE.bodyLg },
+  emptyText: { fontSize: TYPE.body, maxWidth: 280, lineHeight: 24 },
   errorBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -2219,7 +2227,7 @@ const styles = StyleSheet.create({
   },
   modalCard: { width: '100%', maxWidth: 460, borderRadius: 16, padding: 20, gap: 12 },
   modalTitle: { fontSize: 18 },
-  modalHint: { fontSize: 15, lineHeight: 24 },
+  modalHint: { fontSize: TYPE.body, lineHeight: 24 },
   pickRow: {
     alignItems: 'center',
     gap: 10,
@@ -2242,12 +2250,12 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    fontSize: 15,
+    fontSize: TYPE.body,
     minHeight: 140,
     textAlignVertical: 'top',
   },
-  input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15 },
-  count: { fontSize: 15, lineHeight: 24 },
+  input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, fontSize: TYPE.body },
+  count: { fontSize: TYPE.body, lineHeight: 24 },
   codeText: { fontSize: 28, letterSpacing: 4, textAlign: 'center', marginTop: 4 },
   codeActions: { gap: 8 },
   linkedPill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10 },

@@ -12,6 +12,7 @@
  * Their response is one value with nothing to get wrong, and the two screens
  * deliberately present them differently.
  */
+import { TYPE } from '@/constants/theme';
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -76,12 +77,12 @@ export function MatchingInput({
         return (
           <View key={l.id}>
             <View style={[styles.matchRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-              <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, flex: 1, textAlign: align }}>
+              <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, flex: 1, textAlign: align }}>
                 {isolateForeignRuns(l.text ?? l.id)}
               </Text>
               <Pressable
                 onPress={() => setOpenFor(openFor === l.id ? null : l.id)}
-                style={[styles.matchPicker, { borderColor: chosen ? ACCENT : colors.border, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+                style={[styles.matchPicker, { borderColor: chosen ? ACCENT : colors.controlBorder, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
               >
                 <Text style={{ color: chosen ? ACCENT : colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 13, lineHeight: 21 }}>
                   {chosenText ? isolateForeignRuns(chosenText) : t('matchingPickPlaceholder')}
@@ -100,7 +101,7 @@ export function MatchingInput({
                     }}
                     style={{ paddingVertical: 8, paddingHorizontal: 10 }}
                   >
-                    <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, textAlign: align }}>
+                    <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: align }}>
                       {isolateForeignRuns(r.text ?? r.id)}
                     </Text>
                   </Pressable>
@@ -137,7 +138,7 @@ export function FillBlankInput({
         style={{
           color: colors.foreground,
           fontFamily: 'Almarai_400Regular',
-          fontSize: 15,
+          fontSize: TYPE.body,
           lineHeight: 24,
           textAlign: align,
           writingDirection: align === 'right' ? 'rtl' : 'ltr',
@@ -228,7 +229,7 @@ export function ReadAloudInput({
         <Text
           style={{
             color: colors.foreground,
-            fontSize: 17,
+            fontSize: TYPE.bodyLg,
             lineHeight: 30,
             textAlign: 'left',
             writingDirection: 'ltr',
@@ -261,7 +262,7 @@ export function ReadAloudInput({
             size={20}
             color="#fff"
           />
-          <Text style={{ color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>
+          <Text style={{ color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
             {phase === 'recording'
               ? t('readAloudStop', formatDuration(elapsedMs))
               : phase === 'working'
@@ -277,7 +278,7 @@ export function ReadAloudInput({
         <View style={{ gap: 4 }}>
           <Text style={{ color: colors.mutedForeground, fontSize: 12 }}>{t('readAloudHeard')}</Text>
           <Text
-            style={{ color: colors.foreground, fontSize: 15, textAlign: 'left', writingDirection: 'ltr' }}
+            style={{ color: colors.foreground, fontSize: TYPE.body, textAlign: 'left', writingDirection: 'ltr' }}
           >
             {transcript}
           </Text>
@@ -355,7 +356,7 @@ export function DictationInput({
             style={[styles.recordBtn, { backgroundColor: ACCENT_FILL, opacity: playing || left <= 0 ? 0.6 : 1 }]}
           >
             <Ionicons name={playing ? 'volume-high' : 'play'} size={20} color="#fff" />
-            <Text style={{ color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>
+            <Text style={{ color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
               {playing ? t('dictationPlaying') : t('dictationPlay')}
             </Text>
           </Pressable>
@@ -373,7 +374,7 @@ export function DictationInput({
 
       {mode === 'choice' ? (
         <View style={{ gap: 10 }}>
-          <Text style={{ color: colors.foreground, fontSize: 15, textAlign: align }}>
+          <Text style={{ color: colors.foreground, fontSize: TYPE.body, textAlign: align }}>
             {t('dictationTapCorrect')}
           </Text>
           {options.map(o => {
@@ -387,7 +388,7 @@ export function DictationInput({
                   {
                     // Selected, never correct. There is no correctness to show
                     // a student mid-exam.
-                    borderColor: on ? ACCENT : colors.border,
+                    borderColor: on ? ACCENT : colors.controlBorder,
                     backgroundColor: on ? palette.selected : 'transparent',
                   },
                 ]}
@@ -412,7 +413,7 @@ export function DictationInput({
         </View>
       ) : (
         <View style={{ gap: 6 }}>
-          <Text style={{ color: colors.foreground, fontSize: 15, textAlign: align }}>
+          <Text style={{ color: colors.foreground, fontSize: TYPE.body, textAlign: align }}>
             {t('dictationWriteWhatYouHear')}
           </Text>
           <TextInput

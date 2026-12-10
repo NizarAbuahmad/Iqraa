@@ -78,7 +78,8 @@ jobs:
         run: |
           named=(artifacts/api-server/src/lib/email.ts artifacts/api-server/src/lib/chatPrompts.ts
                  artifacts/mobile/app.json artifacts/mobile/public/manifest.webmanifest artifacts/mobile/scripts/inject-pwa.mjs
-                 artifacts/mobile/services/i18n.ts artifacts/mobile/services/ai/intentRouter.ts
+                 artifacts/mobile/services/i18n.ts artifacts/mobile/services/locales/ar.ts artifacts/mobile/services/locales/en.ts
+                 artifacts/mobile/services/ai/intentRouter.ts
                  artifacts/mobile/services/exportHtml.ts artifacts/mobile/services/exportText.ts artifacts/mobile/services/deckSlidesHtml.ts
                  artifacts/mobile/services/commandPalette.ts artifacts/mobile/services/claimCodeMessage.ts artifacts/mobile/services/mathSupportResources.ts
                  artifacts/mobile/components/RosterConsentGate.tsx artifacts/mobile/components/ui/IqraaMark.tsx)
@@ -123,6 +124,12 @@ jobs:
 
       - name: Test exam-paper core
         run: pnpm --filter @workspace/exam-paper run test
+
+      - name: Test lesson-style core
+        run: pnpm --filter @workspace/lesson-style run test
+
+      - name: Test student-report core
+        run: pnpm --filter @workspace/student-report run test
 
       - name: Test figure core
         run: pnpm --filter @workspace/figure run test

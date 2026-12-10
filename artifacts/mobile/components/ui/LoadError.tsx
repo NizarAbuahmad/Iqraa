@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
+import { TYPE } from '@/constants/theme';
 
 /**
  * A list that failed to load, with the one thing the teacher can do about it.
@@ -50,7 +51,7 @@ export function LoadError({
 
 const styles = StyleSheet.create({
   box: { alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: 12, padding: 12, marginBottom: 12 },
-  text: { flex: 1, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24 },
+  text: { flex: 1, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24 },
   retry: { alignItems: 'center', gap: 4, borderWidth: 1, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
-  retryText: { fontFamily: 'ReadexPro_600SemiBold', fontSize: 13 },
+  retryText: { fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption },
 });
