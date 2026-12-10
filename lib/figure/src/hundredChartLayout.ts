@@ -6,10 +6,13 @@
  * appears in no primitive at all (the blank is the question). A blank cell is an outline in the accent tone; a shaded cell
  * is a double outline in the mark tone (a second inset border, so it still reads on a grey print), its number printed.
  *
+ * The ANSWER side (`side === 'answer'`, the teacher's key only) writes each blank's number into its outline; nothing else changes.
+ *
  * Numbers increase from left to right in Arabic too (nothing is mirrored); only the digits are Arabic-Indic (`mathText`).
  */
 import { mathText, type Drawing, type Prim } from './drawing.ts';
 import type { Box } from './geometry.ts';
+import type { FigureSide } from './answerView.ts';
 import type { HundredChartFigure } from './types.ts';
 
 const f1 = (v: number) => Math.round(v * 10) / 10;
@@ -22,7 +25,7 @@ const list = (v: unknown): number[] => (Array.isArray(v) ? v.filter((x): x is nu
 const rect = (x0: number, y0: number, x1: number, y1: number): string =>
   `M ${f1(x0)} ${f1(y0)} L ${f1(x1)} ${f1(y0)} L ${f1(x1)} ${f1(y1)} L ${f1(x0)} ${f1(y1)} L ${f1(x0)} ${f1(y0)}`;
 
-export function layoutHundredChart(f: HundredChartFigure, box: Box, lang: 'ar' | 'en'): Drawing {
+export function layoutHundredChart(f: HundredChartFigure, box: Box, lang: 'ar' | 'en', side: FigureSide = 'question'): Drawing {
   const startRow = clampInt(f.startRow, 0, 9);
   const rows = clampInt(f.rows, 1, 10 - startRow);
   const hidden = new Set(list(f.hidden));
@@ -44,6 +47,8 @@ export function layoutHundredChart(f: HundredChartFigure, box: Box, lang: 'ar' |
         // The blank: an outline and nothing inside it.
         marks.push({ t: 'path', d: rect(x + 1, y + 1, x + cw - 1, y + ch - 1), tone: 'accent' });
         prims.push({ t: 'path', d: rect(x, y, x + cw, y + ch), tone: 'muted' });
+        // The key's copy: the same outline with its number written in, in the accent tone so the teacher sees which cells were the question.
+        if (side === 'answer') marks.push({ t: 'text', at: { x: f1(x + cw / 2), y: f1(y + ch / 2 + size * 0.35) }, s: mathText(String(n), lang), tone: 'accent', anchor: 'middle', size: f1(size), bold: true });
         continue;
       }
       prims.push({ t: 'path', d: rect(x, y, x + cw, y + ch), tone: 'muted' });

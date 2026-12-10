@@ -67,7 +67,8 @@ import { completeAi } from "../lib/aiComplete.ts";
 import { normalizeEscapeCodes } from "../lib/escapeCodes.ts";
 import { withGrounding, type Grounding } from "../lib/grounding.ts";
 import { parseRemedial } from "../lib/remedial.ts";
-import { chartModesFor, wantsFigures } from "../lib/figurePrompt.ts";
+import { chartModesFor, slideFigureKindsFor, wantsFigures } from "../lib/figurePrompt.ts";
+import { gateTeachingVisuals } from "../lib/slideFigures.ts";
 import { PROMPT_VERSION, generationKeys, hasBookFigures, normalizeText, promptVersionFor, scopeKeyOf } from "../lib/generationKey.ts";
 import {
   noteServed,
@@ -292,8 +293,12 @@ async function completeOnce(args: {
     // A drawing is kept only for a request that takes one (the same predicate as the prompt clause and
     // the pool key: live figures on, maths, an angles or plane-shape topic, `figures: true`), and
     // only as the gate rebuilds it — see `sanitizeWorksheetExtras`.
+    // A lesson explanation's built-in drawings (number line, counters...) are gated the same way, for the
+    // kinds this request was offered (`slideFigureKindsFor`); none are kept on a request that was offered none.
     return {
-      parsed: sanitizeWorksheetExtras(args.kind, parsed, { figures: wantsFigures(args.body), chartModes: chartModesFor(args.body?.topic) }),
+      parsed: args.kind === "lesson-teaching"
+        ? gateTeachingVisuals(parsed, slideFigureKindsFor("lesson-teaching", args.body))
+        : sanitizeWorksheetExtras(args.kind, parsed, { figures: wantsFigures(args.body), chartModes: chartModesFor(args.body?.topic) }),
       usage: completion.usage,
       durationMs,
     };
@@ -1059,7 +1064,9 @@ generateRouter.post('/generate/prompt-slides', async (req: AuthenticatedRequest,
     });
     // `icon` and a chart `visual` are optional extras the model chose: keep the
     // ones this app can draw and delete the rest, before anything reads the deck.
-    const finalized = sanitizeDeckStructure(await finalizePromptSlides(result.content, req.user?.id));
+    const finalized = sanitizeDeckStructure(await finalizePromptSlides(result.content, req.user?.id), {
+      slideFigures: slideFigureKindsFor("prompt-slides", body),
+    });
     // Quality bars we will not refuse a paid deck over, but do want to see —
     // a run of these in the logs means the prompt needs another pass.
     const shortfalls = deckShortfalls(finalized);
