@@ -10,6 +10,7 @@ import { PressableScale } from '@/components/ui/PressableScale';
 import { Entrance } from '@/components/ui/Entrance';
 import type { PathViewNode } from '@/hooks/useStudentPath';
 import type { TranslationKey } from '@/services/i18n';
+import { readableOn, textOn } from '@/services/readableColor';
 
 const STATE_KEY: Record<PathViewNode['state'], TranslationKey> = {
   done: 'pathStateDone',
@@ -53,7 +54,7 @@ export function PathNodeRow({
   } else if (node.state === 'next') {
     fill = palette.live;
     border = palette.live;
-    glyph = <Text style={{ color: '#FFFFFF', fontFamily: 'ReadexPro_700Bold', fontSize: compact ? TYPE.caption : TYPE.body }}>{index + 1}</Text>;
+    glyph = <Text style={{ color: textOn(palette.live), fontFamily: 'ReadexPro_700Bold', fontSize: compact ? TYPE.caption : TYPE.body }}>{index + 1}</Text>;
   } else if (node.state === 'awaiting') {
     glyph = <Ionicons name="time-outline" size={compact ? ICON.md : ICON.xl} color={colors.mutedForeground} />;
   } else if (locked) {
@@ -105,7 +106,7 @@ export function PathNodeRow({
           ) : null}
         </View>
         {node.state !== 'open' ? (
-          <Text style={{ color: node.state === 'next' ? palette.live : colors.mutedForeground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption }}>
+          <Text style={{ color: node.state === 'next' ? readableOn(palette.live, colors.card) : colors.mutedForeground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption }}>
             {stateLabel}
           </Text>
         ) : null}
