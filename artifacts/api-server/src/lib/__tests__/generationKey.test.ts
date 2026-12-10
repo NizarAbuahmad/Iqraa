@@ -400,3 +400,35 @@ describe("a blended teaching style is its own pool key", () => {
     assert.equal(new Set(all).size, all.length);
   });
 });
+
+describe("generationKeys with remedial facts", () => {
+  const remedial = [{ stem: "ما ناتج 2+3؟", wrongChoice: "6" }];
+
+  it("is never shareable, even with no context and curriculum provenance", () => {
+    const k = keys({ ...base, contextSource: "curriculum", remedial });
+    assert.equal(k.shareable, false);
+    assert.equal(k.hasContext, true);
+  });
+
+  it("is unshareable with curriculum context too", () => {
+    const k = keys({ ...base, additionalContext: "نص الكتاب", contextSource: "curriculum", remedial });
+    assert.equal(k.shareable, false);
+  });
+
+  it("is keyed on the facts, so two classes never share a slot", () => {
+    const a = keys({ ...base, remedial });
+    const b = keys({ ...base, remedial: [{ stem: "سؤال آخر" }] });
+    assert.notEqual(a.strictKey, b.strictKey);
+  });
+
+  it("leaves a request without remedial exactly as it was", () => {
+    const plain = keys({ ...base, contextSource: "curriculum" });
+    assert.equal(plain.shareable, true);
+    for (const empty of [undefined, [], "junk", [{ stem: "  " }]]) {
+      const k = keys({ ...base, contextSource: "curriculum", remedial: empty });
+      assert.equal(k.strictKey, plain.strictKey);
+      assert.equal(k.coarseKey, plain.coarseKey);
+      assert.equal(k.shareable, true);
+    }
+  });
+});

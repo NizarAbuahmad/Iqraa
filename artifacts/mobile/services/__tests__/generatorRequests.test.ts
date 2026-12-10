@@ -213,3 +213,25 @@ describe('buildQuizRequest', () => {
     assert.equal(req.regenerate, true);
   });
 });
+
+describe('buildWorksheetRequest remedial', () => {
+  const remedialForm = {
+    gradeName: 'الصف العاشر', subjectName: 'Mathematics', topic: form.topic, lang: 'ar' as const,
+    difficulty: 'medium' as const, numQuestions: 8, questionTypes: ['multiple_choice' as const], includePriorReview: false,
+  };
+  const remedialGrounding = resolveGeneratorGrounding(form.topic, 'ar');
+
+  it('without remedial: no remedial key, curriculum provenance, as before', () => {
+    const r = buildWorksheetRequest(remedialForm, remedialGrounding);
+    assert.equal('remedial' in r, false);
+    assert.equal(r.contextSource, 'curriculum');
+    assert.deepEqual(buildWorksheetRequest({ ...remedialForm, remedial: [] }, remedialGrounding), r);
+  });
+
+  it('with remedial: carries it and is private', () => {
+    const remedial = [{ stem: 'س', wrongChoice: 'ص' }];
+    const r = buildWorksheetRequest({ ...remedialForm, remedial }, remedialGrounding);
+    assert.deepEqual(r.remedial, remedial);
+    assert.equal(r.contextSource, 'teacher');
+  });
+});

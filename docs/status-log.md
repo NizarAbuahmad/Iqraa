@@ -10,6 +10,262 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## «ماذا فهم الصف؟» on Create — a class-result card — 2026-12-10
+
+**What changed.** A card between the lesson band and the tools grid, on the phone's Create and the desktop workspace (`components/today/ClassResultCard.tsx`). One square per student by how well they have done so far (`< 60` needs support, hatched; `60–79` on the way; `≥ 80` mastered), the counts written out, how many marked tests it rests on, and the objective with the most students under the line with a «ورقة علاجية» button. The button only opens the worksheet screen on that lesson (`groupWorksheetAction`, the same action the class screen uses); nothing is generated.
+
+- `services/classResult.ts` (pure): `levelOf`, `summarizeClass`, `classResultCounts`, `classResultBasis`. The 60 line is `STUDENT_GAP_PERCENT` (the line «مجموعات الدعم» draws) and the 80 line is `MASTERY_PASS_PERCENT` (the line that unlocks the next lesson), pinned by value in `classResult.test.ts` because the app does not import the API's modules.
+- `hooks/useClassResult.ts`: reads `GET /classes/:id/mastery` and `GET /classes/:id/support-groups` (both existed; **no API, schema or migration change**). Only the class the card opens on (today's lesson's class, else the first) is loaded when Create opens; another loads when its chip is tapped. Re-read on every screen focus; the old picture stays up until the new one replaces it. If the groups request fails the map still shows, without the button.
+- A roster student with no marked paper is an empty dashed square, never counted as weak.
+- A «ما الجديد» entry (`class-result-card`).
+
+**The card is absent, not empty,** until the class it opens on has a marked paper, so a new teacher sees no map. Known limit: if only a class that is *not* the opening one has results, the card does not appear on open (the class screen still has them).
+
+**The squares are each student's overall result this term,** over every marked, non-provisional paper in the class, not the last exam. That is the rule «مجموعات الدعم» uses; a per-exam view would mean choosing an exam and is not done.
+
+**Verified.** `classResult.test.ts` (levels at 59.99 / 60 / 79.99 / 80, unmarked students, a roster smaller than the results, no groups, Arabic agreement of the counts). `pnpm run typecheck`, the mobile suite.
+
+**Looked at** in Chromium on the built web bundle (`build:web`), with the whole `/api` stubbed behind a fake teacher session (the way `e2e/screens.mjs` works) and seeded data: three classes, the first with 30 marked of 32 students (7 under 60, 8 between, 15 mastered, 2 unmarked, with the 59.99 / 60 / 79.99 / 80 boundaries present), the second with no results, the third answering 500. Phone 390 and 360 and desktop 1366, light and dark, Arabic, and English on the 390 phone. Seen: the card present with results and absent for a first-run teacher; only the opening class's two requests on load; the chip to an empty class showing «لا نتائج بعد لهذه الشعبة» and to the failing one showing the error line; the callout and button. That pass found two things, both fixed: the mid level was too faint on the paper card (now 70% of the primary), and the line about unmarked students wrapped under a stray «·» (now its own line).
+
+**Not verified.** Against the real API: the stubs follow the shapes `services/roster.ts` reads, but no real marked results were fed through `/classes/:id/mastery`. A real device (Android) and Safari. Screen-reader output of the map's label.
+
+## A class's quiz mistakes become a remedial worksheet — 2026-12-09
+
+When a teacher opens the results of a quiz that was sent to a class, the button under the weakest objective now reads
+«ورقة علاجية على أخطاء الصف» and opens the worksheet screen carrying the questions most of the class got wrong (and, where
+a pattern is real, the wrong choice most picked), so the live model writes new questions that practise those ideas. Link 2
+of two in `docs/superpowers/specs/2026-12-08-quiz-to-remedial-loop-design.md`. No migration and no schema change; it
+touches the API (`iqraa-api`) and the app/web bundle. The class's facts are private: a request carrying them is never
+read from or stored into the shared pool.
+
+**What changed.**
+- API `lib/remedial.ts`: `parseRemedial` rebuilds the facts field by field (max 4 items, 300 characters, control
+  characters and « » neutralised) and the two prompt clauses (`remedialClauseAr/En`) that print them as quoted data.
+  `worksheetPromptAr/En` (`lib/prompts.ts`) print the clause only when facts survive parsing and never for homework.
+- API privacy, three locks: the client sends `contextSource: 'teacher'` only with facts; `POST /generate/worksheet`
+  (`routes/generate.ts`) re-parses `remedial` and forces `contextSource: "teacher"` when any survive (else drops the
+  field); `lib/generationKey.ts` treats any request whose parsed `remedial` is non-empty as unshareable, even with an
+  empty `additionalContext`, and keys it on a `remedialHash`. There is no prompt-version bump: a request without
+  `remedial` produces the same prompt as before (pinned byte for byte by `fixtures/worksheetPromptBaseline.json`).
+- App `services/remedialFacts.ts`: `remedialFactsFor` returns facts only when the tally has `classBigEnough` (8 or more
+  finished papers); a missed question has `sat` of 3 or more and `correct / sat` below 0.5, worst first, at most 4,
+  stems cut to 300 characters, the wrong choice only when the tally calls it a `candidate`. `encodeRemedialParam` /
+  `parseRemedialParam` carry them as a route param.
+- App request and screens: `AIRequest.remedial`; `buildWorksheetRequest` carries it and sets `contextSource: 'teacher'`
+  only then; `lessonPrep.ts` `remedialWorksheetParams` (the lesson by id, with picker indices); `app/ai-tools/worksheet.tsx`
+  reads the `remedial` param at mount, shows `components/generator/RemedialBanner.tsx` (not for homework), sends it and
+  saves it in the form state; clearing the banner is screen state only. In `app/evaluations/[id]/results.tsx` the
+  `ClassGaps` button becomes «ورقة علاجية على أخطاء الصف» when the weakest objective has facts, otherwise it is today's
+  button. Strings in both languages in `services/i18n.ts`.
+- The offline generator ignores `remedial` on purpose (`services/__tests__/remedialOffline.test.ts` names it), and the
+  banner says so when the last generation on the screen was the mock.
+- «ما الجديد» entry `remedial-worksheet`, dated 2026-12-09 (re-date it if the merge is another day), roles `teacher`,
+  route `/evaluations`.
+
+**Fixes from the final review (made after the Verified run below; what was re-run is under "Verified after the fixes").**
+- The facts now belong to the lesson they arrived with (`remedialApplies` in `services/remedialFacts.ts`): the banner, the
+  request and the saved form carry them only while the picked lesson id equals the `lessonId` route param and the scope
+  is a single lesson. Picking another lesson, or widening to a unit or semester, drops them, so the request is the plain
+  worksheet request (no `remedial`, `contextSource` as for any paper) and a wide scope can never send `'curriculum'`
+  together with facts. A saved remedial paper now also stores its `lessonId` in the form state, or reopening it would
+  drop the facts.
+- `routes/__tests__/worksheetRemedialRoute.test.ts` pins the route half of lock 2 (source scan: re-parse, force
+  `"teacher"`, delete when empty, all before `withGrounding`).
+- `lib/remedial.ts` also flattens bidi controls (U+202A-202E, U+2066-2069) and C1 controls (U+0080-U+009F) to a space, and
+  maps a plain `"` (and « » and “ ”) in a stem or wrong choice to a typographic ” so a stem cannot close the clause's own
+  quote. This replaces the old behaviour that turned « » into a plain `"`.
+- Arabic clause wording: «أسئلة جديدة تُدرّب الطلبة على الفكرة», «الخطأ الأكثر شيوعًا».
+- The «ما الجديد» body says the button needs 8 or more finished papers and a question most of the class missed; the banner
+  body, the offline note and that body say «الشعبة» where they said «الصف».
+
+**Verified.**
+- CI-equivalent suites, run 2026-12-09 on the branch head 1c605f7 in a clean worktree (a throwaway local Postgres, never a
+  production URL):
+  - `pnpm run typecheck` clean (libs, api-server, scripts, mobile); `pnpm --filter @workspace/db run generate` prints
+    "No schema changes" and leaves the tree clean.
+  - api-server, `pnpm build` then `pnpm test` with `TEST_DATABASE_URL` and `REQUIRE_DB_TESTS=true`: 4079 tests, 4079
+    pass, 0 fail, 0 skipped (so the DB-backed suites ran, they did not skip).
+  - mobile `pnpm test`: 10269 tests, 10259 pass, 0 fail, 10 skipped. The 10 are chemistry semantic-search tests
+    (`# SKIP`, the same count the Task 6 run reported), not tests of this change.
+  - `lib/curriculum` `pnpm test`: 964 tests, 964 pass, 0 skipped; `pnpm verify`: 0 errors (2400 content gaps, as
+    before). `@workspace/db` `pnpm test`: 16 of 16, 0 skipped (CI's separate RLS step with `RLS_TEST_DATABASE_URL` was not run).
+  - The other CI packages (`math-practice`, `exam-paper`, `lesson-style`, `student-report`, `figure`, `math-verify`,
+    `arabic-spelling`, the math-verifier's Python tests) were not run: nothing in this change touches them.
+- **Verified after the fixes** (this worktree, after the fix commit; no database, so DB-backed suites did not run):
+  `pnpm run typecheck` clean; api-server `pnpm build` then focused `remedial`, `worksheetRemedialPrompt`,
+  `worksheetRemedialRoute` and `generationKey` tests 72/72, then the full api-server `pnpm test` 3361/3361 with no database, so about 700 DB-backed tests (4079 in the DB run below) were not part of it;
+  mobile focused (`remedialFacts`, `generatorRequests`, `lessonPrep`, `remedialOffline`, `whatsNew`, `generatorScreens`)
+  206/206, then the full mobile `pnpm test`: 10273 tests, 10263 pass, 0 fail, 10 skipped (the same 10 chemistry search
+  tests). The browser checks, the curriculum/db/other-package suites and the DB-backed api-server run below were NOT
+  re-run after the fixes.
+- Per task, before that: `remedial.test.ts` 8/8, `worksheetRemedialPrompt.test.ts` 7/7, `generationKey.test.ts` 48/48;
+  mobile focused 106/106 (`remedialFacts`, `generatorRequests`, `lessonPrep`, `remedialOffline`, `whatsNew`, `i18n`,
+  including AR/EN key parity for the new strings).
+- In a real browser (Playwright Chromium, the built web bundle with `EXPO_PUBLIC_DEMO_MODE=false`, the built API on
+  `AI_LIVE_MODE=false`, a throwaway database, a freshly signed-up teacher), opening
+  `/ai-tools/worksheet?…&lessonId=<a real maths lesson>&remedial=<two items>`:
+  - the banner and «ورقة عادية بدل ذلك» show; the generate request to `/generate/worksheet` carries `remedial` (both
+    items, `stem` and `wrongChoice`, nothing else) and `contextSource: "teacher"`, with the lesson's own `lessonId`;
+  - with the request answered 500, the app falls back to the offline sample, the badge says so and the banner shows the
+    offline note; with the API's own answer (503, AI switched off) the screen shows its «could not generate» error and
+    the banner stays, with no offline note (that path is an error, not a mock paper);
+  - clearing the banner removes it, and the next request has no `remedial` and `contextSource: "curriculum"`;
+  - «Save to my files» with the banner on stores `remedial` in the saved row's `form_state`; opening it from My files and
+    pressing Edit brings the banner back;
+  - `remedial=garbage`, `remedial=[]` and `isHomework=true` show no banner and no error text, and nothing in the console;
+  - phone (390 px) and desktop (1280 px), Arabic RTL and English, light and dark: the banner, its body, the offline
+    note and the clear button are legible and not clipped (screenshots looked at). No `role="note"` console warning.
+
+**Not verified.**
+- **The first live remedial paper has never been written by a model.** No API key was available to the session, so no
+  live maths or chemistry remedial worksheet was generated and no question or key was read by hand: the prompt clause is
+  tested as text only. The spec's "read real output on a maths and a chemistry result" step has not happened.
+- The results-screen button «ورقة علاجية على أخطاء الصف» was **not** seen in a browser: it needs a class of 8 or more
+  finished papers with a real answer tally, and none was seeded. It is covered by unit tests
+  (`remedialFacts.test.ts`, `lessonPrep.test.ts`) and typecheck only.
+- The browser check used a `DEMO_MODE=false` web build with the API's AI switched off, so it exercised the request, the
+  fallback and the banner, not a live answer. A build with `DEMO_MODE=true` was seen once, by accident (the first
+  build picked up a stale Metro cache), and showed the offline note too; that run sent no request, as expected.
+- The Arabic copy (the button, the banner, the offline note, the «ما الجديد» entry) has not been read by a native speaker.
+- No real phone (Android or iOS) check: Chromium at phone width only.
+- The full set of CI jobs was not run in GitHub Actions; the packages listed above as not run were not run locally.
+
+**Known limits.**
+- The offline path ignores the facts and says so; a remedial worksheet only aims at the mistakes with live AI on.
+- A class under 8 finished papers, or a quiz with no multiple-choice or true/false questions, gets today's button.
+- Only the weakest objective is targeted.
+- The tally covers only single-answer multiple choice and true/false; written answers count toward the objective gap but
+  not toward a specific stem.
+- A model may paraphrase a missed stem too closely; the clause forbids copying, and nothing checks it.
+- The `remedial` route param is read at mount only: arriving on the screen again with a different one needs a fresh open.
+- The `/generate/worksheet` lock is pinned by a source scan only (`worksheetRemedialRoute.test.ts`: the block is written
+  and ordered), not by a request travelling the route (`generateContent` cannot be stubbed there); the key-level lock is
+  tested in `generationKey.test.ts`.
+- The fix for facts-follow-the-lesson (`remedialApplies`) is covered by a unit test of the rule and by typecheck; the
+  screen wiring (changing lesson or widening the scope clears the banner, reopening a saved remedial paper brings it back
+  through the stored `lessonId`) was not driven in a browser after the change.
+- If a teacher generates a remedial paper and then changes the lesson before pressing Save, the save records the plain
+  form state (the facts are already off), although the paper on screen was remedial.
+- The maths verifier is unchanged: a remedial maths worksheet is verified like any other worksheet.
+
+## Twelfth activity format: inside-outside circles «الدائرتان» (2026-12-09)
+
+**What.** A new type in the Activity tool, `inside-outside`. Half the class stands in an inner circle facing out, half in an outer circle facing in; the inner circle holds card A, the outer card B. A pair asks and answers aloud with nothing written (a wrong answer gets «كيف عرفت؟», never «خطأ»), they swap, then the inner circle moves two places for a **new partner** and everyone repeats the two questions under the rule «قل شيئًا لم يقله شريكك السابق»; three rounds; then each writes alone the answer and the best sentence they heard; the teacher fixes the answers. It differs from think-pair-share (one fixed pair), peer teaching (a taught card and a written check) and the gallery walk (the posters move, not the people) by rotating partners.
+
+**Where.** Offline blueprint and registry (`activityBlueprints.ts`), Grades 1–3 «أقول لك وتقول لي» (`activityFirstGrade.ts`), live clauses `ACTIVITY_FORMAT_RULES_AR/_EN`, `typeLabel` and `SPEAKING_AR/_EN` (api-server), `ACTIVITY_TYPE_IDS` (appended), the `activityType` union, i18n, a «ما الجديد» entry and the tests that pin formats apart.
+
+**Verified.** Typecheck, mobile suite, api-server build and suite (see the PR).
+
+**Not verified.** A live-model run of the new prompt clauses, the printed answer keys against the bank, a browser look.
+
+## Readiness check: checked on production — 2026-12-09
+
+**What.** A check, not a change: the readiness check («اختبار جاهزية», entry «Readiness check: ask the class
+before the lesson…» below, #1588) driven on `app.iqrra.com` against the production API (revision
+`iqraa-api-00600-2lq`, commit `554b92d`, which contains #1588), with headless Chromium. Signed in as the demo teacher
+(`docs/demo-checklist.md`) in a throwaway class «فحص الجاهزية (للحذف)» with three placeholder students, so no
+real class was touched. No code changed, so no «ما الجديد».
+
+**Verified (Arabic, 420 px, light):** on the lesson plan for «نظرية بور لذرة الهيدروجين»
+(`kbl-chem-s1-nccd-u1_l1`), «أرسل اختبار جاهزية للصف» opened the sheet with the class to pick and drafted 5
+questions, one per «تعلّمت سابقًا» concept; an edited question survived closing and reopening the sheet; a backdrop
+tap did not close it; «أرسل وانشر الرابط» published the paper with a share code. The three students handed it in
+through `/take/CODE`; a student's result after hand-in was `{"ready":false}` — no mark, no feedback. Back on the
+plan the status line read «اختبار الجاهزية في فحص الجاهزية (للحذف) (9 كانون الأول 2026): سلّمه 3 طلبة، وستبدأ
+المراجعة بما أخطأ فيه أكثرهم.» The exam screen showed the share code, entering answers, the results dashboard,
+closing and the note «اختبار الجاهزية لك وحدك…», with no exam-date card, no instant-feedback or results-release
+switch and no regenerate. **English, 1280 px, dark:** the same status line and exam screen, with the English note.
+No page errors in either run. Sent straight to the API, setting an exam date answered 409
+`readiness_no_exam_date`, and releasing results and turning on instant feedback answered 409
+`readiness_results_private`.
+
+**Cleanup:** the paper was closed and deleted, the class deleted (neither is listed for the demo account any
+more), and the session signed out.
+
+**Not verified on production:** that the paper is absent from a student's or a parent's exam list — that needs
+real student/parent accounts; it is pinned by `readiness.db.test.ts`, which passes in CI. Real phones and the
+Android app were not used (the production OTA of 2026-12-08 succeeded, but no device opened it).
+
+## Warm paper neutrals for the light scheme (2026-12-09)
+
+**What changed.** Step 2 of the visual-direction plan (a warm «دفتر» paper look for the teacher side). Only the light
+scheme's neutral roles moved, in `constants/iqrraTokens.ts` and `docs/design/iqrra-tokens.css` together: `background` and
+`surface` `#F6FAF8` → `#F4EFE4`; the surface ladder `surfaceLow/Container/High/Highest` and `surfaceVariant` to warm
+equivalents; `outlineVariant` warm. **A card is now lighter than the page** (`surfaceLow` `#FBF8F1`, a sheet on paper)
+where it used to be one step darker (`#EEF5F3`); `card ← surfaceLow` is unchanged, so every `colors.card` follows.
+Three values had to move to keep the pairs measured: `onSurfaceVariant` `#56615F` → `#4C5654` (muted text on the darker
+`surfaceHighest`), `outline` `#727D7B` → `#6A7370` (a control edge stays ≥ 3:1 on it) and `success` `#2E7D32` →
+`#2B7A2F` (4.47:1 on the new page, the test caught it). Brand teal, every primary / container pair, the amber `live`,
+the corner hues, the section tints and the whole dark scheme are untouched, except the dark scheme's
+`inverseSurface`, which is the light page colour and follows it.
+
+**Not in this PR, on purpose.** No display font (it needs a font package, a bundle-size check against the 25 MiB
+ceiling and a low-end Android check, see the note on `IQRA_FONT_STACK`), no layout change to Today, no component
+edits. Nothing in `app/` or `components/` changed.
+
+**Verified.** `iqrraTokens.test.ts` (34 tests: the TS roles equal the CSS variables, every on-* pair, every pair the
+app uses after the mapping, outline ≥ 3:1 on every surface). Full mobile suite (10,772 tests, 10,762 pass, 0 fail,
+10 skipped) and `pnpm run typecheck`, both on this branch.
+
+**Not verified.** No screen was looked at: the web app was not run, so how cards, borders and `Surface` shadows read on
+the new paper (a lighter card on a darker page, where light mode used to have a darker card) has not been seen on a
+device or in a browser. Contrast is measured; look is not. The api-server suite and the e2e smoke test were not run
+(no api-server file changed). The marketing site (`Site_Iqra`) keeps its own colours.
+
+## Eleventh activity format: jigsaw «الخبراء والعودة» (2026-12-09)
+
+**What.** A new type in the Activity tool, `jigsaw`. Groups of four split into two pairs; each pair holds a different lesson card the other cannot see (rule: «لن ترى بطاقة زميلك»). Holders of the same card from different groups meet as experts, solve it and write notes (a step and its reason per line). Back home, each expert teaches their card to a teammate from the other pair from notes held face down; the listener neither looks nor writes until the end and may ask «لماذا/كيف». Then each student solves alone the question they were taught and compares with the teammate's notes; the teacher fixes the answers. It differs from `reciprocal` (four roles on one question), `numbered-heads` (a drawn number) and `fishbowl` (observers) by splitting the information.
+
+**Where.** Offline blueprint and registry (`activityBlueprints.ts`), Grades 1–3 «أخبرك بما رأيت» (`activityFirstGrade.ts`), live clauses `ACTIVITY_FORMAT_RULES_AR/_EN`, `typeLabel` and `SPEAKING_AR/_EN` (api-server), `ACTIVITY_TYPE_IDS` (appended), the `activityType` union, i18n, a «ما الجديد» entry and the tests that pin formats apart.
+
+**Verified.** Typecheck, mobile suite, api-server build and suite (see the PR).
+
+**Not verified.** A live-model run of the new prompt clauses, the printed answer keys against the bank, a browser look.
+
+## A ready-made sheet prints right to left in an English UI — 2026-12-09
+
+**The bug.** In an English UI, a ready-made sheet's PDF printed «أ) تمارين تمهيدية (سهل)» as «أ( تمارين تمهيدية )سهل(», with every full stop at the right-hand end of its sentence. The parent's download on 2026-12-07 showed it. It was blamed on html2canvas, and **that was wrong**. html2canvas sets `ctx.direction` from each text node's computed direction, and in Chromium it draws an RTL page exactly as the browser does (checked against a hand-made page and an RTL iframe captured from an LTR parent). The page itself was LTR. All 475 sheets are Arabic (`build-premade-sheets.ts` asks for `language: 'arabic'`), but both ways a sheet reaches paper laid the document out in the **UI** language:
+- the direct print a parent or student gets (`printPremadeSheet`);
+- the teacher's viewer (`/workspace/view?premade=…`, whose `docLang` follows the UI for every subject but English).
+
+The browser then did what an LTR paragraph demands of Arabic text, and the PDF copied the page. The viewer's screen showed the same thing.
+
+**What changed.** `services/premadeDoc.ts`: `PREMADE_LANG` (`'ar'`) and `premadeDocument(sheet)`, which gives the sheet's direction, its Arabic title and its Arabic subject and grade names. Both paths use it:
+- `printPremadeSheet(sheetId, fileTitle)` no longer takes the UI language; its caller's title only names the downloaded file.
+- The viewer builds the sheet from it and sets `docLang = premade ? PREMADE_LANG : …`.
+
+So an English-UI user gets an Arabic sheet under Arabic labels («الاسم», «الدرجة»), read right to left on screen and on paper.
+
+**Verified.**
+- `premadeDoc.test.ts` checks four things:
+  - every frozen sheet's title and instructions are Arabic, so a non-Arabic sheet fails;
+  - the helper gives the Arabic title, subject and grade;
+  - the printed document is `dir="rtl"`;
+  - neither path takes the UI language.
+- The mobile suite and `pnpm run typecheck`.
+- Chromium on the real build, with a teacher in an **English** UI on the sheet «حل نظام مكوَّن من معادلة خطية ومعادلة تربيعية» (medium). The viewer reads RTL, and **Export PDF** gives a page identical to the Arabic-UI export: brackets and full stops in place, Arabic labels.
+
+**Not verified.**
+- The parent/student direct print in a browser. The container was rebuilt and the parent account went with it. That path calls the same `buildWorksheetHTML` with the helper's arguments, which the test pins.
+- Safari and Firefox.
+
+**Open, not fixed here.**
+- **The first PDF on a cold start can print in a fallback font.** `capturePdf` lends the iframe's fonts to the page only if they finish loading within 3 s. On the first run in a fresh browser, Google Fonts through the proxy took longer, so the page was painted in a fallback font at Almarai's measured positions: uneven gaps, some words run together, a scrambled date. Two runs straight after were clean. This is in `pdfCapture.web.ts`, independent of language.
+- **A saved material follows the UI too.** A teacher's saved (non-English) material follows the UI in the viewer, not its stored `language`. A material made in Arabic and opened after switching the UI to English would read LTR in the same way. It was not changed because whether every stored `language` is right was not checked.
+## Create: the lesson-readiness board is gone (2026-12-09)
+
+**What changed.** The «جاهزية الدرس» card (five rows: lesson plan, worksheet, short quiz, class presentation, class activity, each with «لم تُنشأ بعد» and «أنشئ» / «تخطّ», a «0 من 5 جاهزة» line, and a celebration at 5 of 5) is removed from a teacher's Create screen, on desktop (`app/(tabs)/index.tsx`) and on a phone (`components/today/PhoneToday.tsx`). Create keeps the lesson band with «ابدأ الحصة الآن» and «تغيير الدرس», the timetable nudge and a failed-Start-class notice, SchoolWaitingCard, the Academy card (phone), the tools grid and the class chips; the tools grid is still the way into every material. The desktop band's «N من 5 جاهزة» bar (it read the same board) went with it, and the desktop's nudge/notice card now renders only when it has something to hold, so no empty card is left where the board was.
+- `hooks/useTodayLesson.ts`: removed `board`, `summary`, `prepJustReady`, `clearPrepJustReady`, `toggleSkip`, the `prepCrossing` effect and its baseline/`loaded`/`skipsFor` state, and `quickTools` (no consumer). Kept: `materials` (Start class presents a deck already made, via `savedDeckFor`), the read-only «غير مطلوب» list and the board's rows built **inside** `suggestions` (the chat panel's asks for what is missing; hidden while `IQRA_CHAT_ENABLED` is false), the focus reloads. `reload` now uses `getAllItems()`.
+- Dead after this and deleted: `prepCrossing` (`services/celebration.ts`), `getAllItemsChecked` (`services/workspace.ts`; `readItems` still returns `fromServer`, which nothing reads now), the i18n keys `tourPrepTitle`/`tourPrepBody` and `celebratePrepReady` (ar + en). Kept: `components/ui/LessonPrepBoard.tsx`, `services/lessonBoard.ts` and the chat screen (`app/(tabs)/iqra.tsx`), which still draws its own board when the chat flag is on, plus every `homePrep*` / `homeReady` key it uses.
+- First-run tour: the teacher's `prep` step (`today-prep`) is gone. Welcome, lesson, tools, (ask, only while the chat is on), classes, profile: **5 steps** with the chat off (6 with it on). `tour.test.ts`, `tourTargets.test.ts` (the reveal guard now asks for at least one target, `create-tools`, in the desktop scroll column) and `e2e/tests/tour.spec.ts` ("Step 5 of 5") follow.
+- Celebrations: six moments became five (exam, game, last homework ticked, homework project, last Academy lesson). `celebrateMoments.test.ts` lists five mounts and gained a test that Create and its hook no longer mount `Celebrate` or mention `prepCrossing`; the four `prepCrossing` cases in `celebration.test.ts` went with the function (`justCompleted` keeps its own). CLAUDE.md's sentences on the six moments and on the prep board's `getAllItemsChecked()` read are updated.
+- «ما الجديد»: entry `simpler-create` (teachers, 2026-12-09, no `route` because the dialog opens on Create itself).
+- Tests that pinned the board and still pass untouched, because the board component lives on in the chat screen: `todayLook.test.ts` (prep-row hues, the board's row colour), `iconSystem.test.ts` and `glyphs.test.ts` (`PREP_ROWS` icons and drawings), `lessonBoard.test.ts`. No assertion was weakened; the removed ones were only about the removed wiring (the hook's `authoritative: loaded` / `setLoaded(fromServer)` / skip-save-after-lesson-change checks, and `celebratePrepReady` on the two Create screens).
+
+**Verified.** Mobile suite: 10,768 tests, 10,758 pass, 0 fail, 10 skipped. `pnpm run typecheck`: only the 12 errors that were already there in this container (`pushTokens`, `dailyReminder`, `quranAudio`, `expo-file-system`), none in a touched file. A `build:web` and `e2e/screens.mjs` shot of Create, Arabic, light mode, at 390 px and at desktop width: lesson band with no progress bar, the nudge card (desktop) and the Academy card (phone) directly above the tools grid, no gap or empty card where the board was. The dark shots were taken but not looked at.
+
+**Not verified.** Create in dark mode and in English; real devices; the e2e tour spec was edited but not run in this checkout. The chat screen's own board (and its celebration-free 5-of-5) was not touched or re-checked, and `suggestions` (chat panel) still reads the saved materials and skips, so it is exercised only with the chat flag on. The first-run-tour design spec (`docs/superpowers/specs/2026-10-26-first-run-tour-design.md`) and older plans still describe the prep step; they are historical.
+
 ## Early drawings on slides and lesson explanations: port, phase 3 — 2026-12-09
 
 **What:** a Grade 1–3 maths slide can carry a number line, counters, a hundred chart or a fact triangle, behind the same
@@ -218,6 +474,103 @@ pipeline. It is the first of five phases that carry what the still-open #1616 st
 - The pictures use stubbed data and a built web bundle, not a device, and not the English UI.
 - No native module was added, so no `app.json` `version` bump; this ships through the web deploy and the `preview` OTA, and
   the `production` OTA stays manual.
+
+## A generated quiz can be sent to a class as an exam — 2026-12-09
+
+A teacher who generates a quiz on one lesson can now tap «أرسل للصف كاختبار رقمي» and hand it to a class as a digital
+exam: the students answer on their phones, and the results screen shows the scores and, through the answer tally, the
+common wrong options. Link 1 of two in `docs/superpowers/specs/2026-12-08-quiz-to-remedial-loop-design.md` (Link 2, the
+targeted remedial worksheet, follows in its own PR). No migration, no `deploy.yml` change: `generator` is a text column
+typed in TypeScript only, so `"quiz"` joining the union moved no schema.
+
+**What changed.**
+- `POST /evaluations/from-quiz` (`routes/evaluations.ts`), next to `from-worksheet`. `modules/assessment/quizRequest.ts`
+  rebuilds the body field by field (the quiz is JSON the teacher may have edited, so nothing in it is trusted; same
+  50-question ceiling and caps as `worksheetRequest.ts`). The route reuses the worksheet route's checks and transaction
+  through a shared helper: the objective exists and its book is evaluable, the class is the caller's (404 otherwise),
+  Grade 1 keeps to its types, every converted question passes its registry `validate`, the default level scale exists.
+  The evaluation is stored as a **draft** with `generator: "quiz"`, `generationParams: { fromQuiz: true }` and
+  `instantFeedback: true`. The reply is `{ evaluation, autoMarked, teacherMarked }`.
+- `modules/assessment/fromQuiz.ts`, the adapter. It resolves a bare-letter multiple-choice key («ب», `b`) to the option
+  only when no option's text already matches the key, marks a fill-in whose text carries an inline blank (a run of 3+
+  underscores) teacher-marked, and refuses the whole send (400 `missingKey`) when any question has no key. It then goes
+  through the existing `convertWorksheet`, so the fail-closed rules for what is marked automatically are not copied:
+  a `short_answer` (and anything matching no rule) lands teacher-marked, with the key and the explanation as the model
+  answer, **unless its key is a plain number with no options, which `convertWorksheet` marks automatically as a
+  fill-in exactly as it does on a worksheet** (the adapter does not force `teacherMarked` on a `short_answer`).
+  A choice or true/false question that cannot be auto-marked (a key that matches no option, fewer than three options,
+  a true/false key typed as «خاطئة») keeps its options in the prompt as a teacher-marked item — lettered أ. ب. ج.
+  (A. B. C. in English), or a «(صح / خطأ)» hint on a true/false statement — so the student still sees what to choose
+  from; the key and explanation stay in the model answer. Without it, a quiz's options (which live only in `options`)
+  were lost on that fall-through. Done in `convertQuiz` after conversion, not by copying the converter's rules.
+- `teacherMarked` — one additive field on `WorksheetInput` questions in `modules/assessment/fromWorksheet.ts`. When set,
+  `convertWorksheet` emits a `short_answer` (a practical task for Grade 1) whatever the key looks like. A worksheet never
+  sets it, so its output is unchanged.
+- The route's shared helper: the checks and transaction of `from-worksheet` were pulled into one function both routes
+  call, so the two do not drift.
+- App: `services/quizAssignment.ts` (`quizSendPayload`, pure) and `createEvaluationFromQuiz` in
+  `services/evaluations.ts`. `SendToClassSheet` is now the one generic sheet; `SendWorksheetSheet` and `SendQuizSheet`
+  are thin wrappers over it. The button sits on the quiz screen beside the export and class-mode buttons and in the saved
+  material viewer (`app/workspace/view.tsx`), where «أرسل للصف» already sat for worksheets. A quiz with no lesson id
+  (a wide-scope quiz) cannot be sent; the caller passes no `lessonId` and the sheet says why.
+- «ما الجديد» entry `quiz-to-class`, dated 2026-12-08 (re-date it if the merge is another day).
+
+**Verified.**
+- Server: `cd artifacts/api-server && pnpm build && pnpm test`, with a local Postgres and `TEST_DATABASE_URL` set, run on
+  the tree after `origin/main` was merged in (twice; last merge at the head of this PR): 4060 tests, 4060 pass, 0 fail,
+  0 skipped, so the `*.db.test.ts` suites really ran (3909 on the branch before the first merge). That includes the new
+  `evaluationFromQuiz.db.test.ts` (3 tests) and the existing `evaluationFromWorksheet*.db.test.ts`, which still pass
+  after the helper refactor.
+- New unit tests: `fromQuiz.test.ts` (27), `quizRequest.test.ts` (7), three additions to `fromWorksheet.test.ts` (the
+  `teacherMarked` field) and one to `worksheetRequest.test.ts`.
+- Mobile: `cd artifacts/mobile && pnpm test`, after the merges: 10254 tests, 10244 pass, 0 fail, 10 skipped, including
+  the new `quizAssignment.test.ts` (3) (10128 / 10118 before the first merge).
+- `pnpm run typecheck` at the repo root: clean.
+- CI commands on the merged tree with a local Postgres: `pnpm --filter @workspace/db run generate` produced no
+  migration; api-server `pnpm build && pnpm test` 4060/4060, 0 skipped; `lib/curriculum` `pnpm test` 964/964 and
+  `pnpm run verify` clean; `artifacts/math-verifier` `python -X utf8 test_equations.py` 124/124 (the container needed a
+  venv from `requirements.txt` for sympy; the branch changes nothing in the verifier).
+- Browser check of the built web app (demo mode, local API and Postgres, Playwright Chromium, not the Claude Browser
+  pane): a throwaway teacher and a Grade 10 maths class; a one-lesson quiz generated, the button «أرسل للصف كاختبار
+  رقمي» tapped, class and objective picked, `POST /api/evaluations/from-quiz` returned 201 with a `draft`
+  evaluation, `generationParams {"fromQuiz":true}`, 7 auto-marked and 3 teacher-marked, and the app landed on the draft
+  exam. A wide-scope quiz ("Entire semester 1") showed only the one-lesson note and no pickers. The same sheet opened
+  on desktop, in dark mode and in Arabic (RTL) with no clipping or wrong-direction icons. A saved quiz in the workspace
+  viewer showed the button and a real send from there returned 201; a saved lesson plan showed none. All 10 stored
+  answer keys were read by hand and were correct (questions 1–7 multiple choice / true-false auto-marked, 8–10 short
+  answers teacher-marked). The draft was published and opened at `/take/CODE` by an account-less student: all 10
+  questions render, and none of the explanation text, `modelAnswer`, `keyConcepts` or `correctAnswer` appears in the
+  page or in any response the student page fetched.
+
+**Not verified.**
+- A phone: no Android or iOS build was run.
+- Live AI: the browser check used demo-mode (mock) quiz content only.
+- The browser check ran on the code as of 5fe4abf, before the final fix that keeps a teacher-marked choice question's
+  options in its prompt (dd47cc0) and before `origin/main` was merged in (555289f); it was not repeated after them. The
+  fix has unit and DB tests, and none of the ten demo questions fell into the case it changes.
+- The success toast («Sent as a draft: 7 marked automatically, 3 for you to mark») is **not visible on web**: it is
+  raised by the quiz screen, which becomes `display: none` once the draft exam screen is pushed, so a teacher lands on
+  the exam without seeing the split. The worksheet send has the same pattern in `worksheet.tsx`, so this predates the
+  quiz button; it is not fixed here (see Known limits).
+- Dark mode and Arabic were checked on the quiz screen's sheet, not in the workspace viewer.
+- A published quiz taken by a student on a real device (the browser check is a phone-sized viewport, not a phone).
+- The Arabic copy read by a native speaker (the button, the sheet's lines and the «ما الجديد» entry).
+- The converter's marks guard for zero, negative or null `points` (the parser coerces with `Number()`, like
+  `worksheetRequest.ts`) was not separately exercised beyond the tests above.
+
+**Known limits.**
+- After a send the teacher is not told the auto/teacher-marked split on web (the toast is hidden behind the pushed
+  screen, as on a worksheet send). The draft exam screen does not show the split either, so a teacher finds out which
+  questions wait for them only by opening the draft.
+- Single-lesson quizzes only. A wide-scope quiz (several lessons) cannot be sent yet; `evaluation_questions.objective_id`
+  is per question, so lifting that later is a UI and mapping change, not a schema one.
+- A fill-in with an inline blank is teacher-marked, because the worksheet converter appends its own answer box and the
+  student would otherwise see two blanks.
+- A `short_answer` whose key is a plain number is auto-marked as a fill-in (the worksheet rule); every other written
+  answer and teacher-marked fill-in is marked by a person. Written answers (`short_answer`, teacher-marked fill-ins) are not in the answer tally; only single-answer multiple
+  choice and true/false are counted.
+- The quiz screen's «تم التحقق» badges are per question and live on the phone; none of that is sent, and the server
+  stores no `verified` claim from the client.
 
 ## More chart drawings for the data lessons: slice 4b of question figures (2026-12-08)
 
@@ -498,6 +851,7 @@ CLAUDE.md asks for text on a primary fill; `cornerTheme.test.ts` pins it.
 `build:web` and a browser check of the panel after generating a worksheet — English light and Arabic dark, the quiz
 chip carries its drawing, RTL order right, the dark-mode button label is navy and legible, no page errors.
 **Not verified:** the chat chips in a browser (the chat is off).
+
 
 ## Readiness check: ask the class before the lesson, and start the review with what they missed — 2026-12-04
 
@@ -1892,6 +2246,225 @@ same message, from `elementary.ts`, `formatsBank.ts`, `index.ts` and `topics.ts`
 its own hoisted functions and re-exports nothing from `index.ts`, so the dev export read never reaches an
 unfinished binding, and the test passes with it. Other packages were not checked for the same pattern;
 the test covers `lib/math-practice` only.
+
+## The music room: Grade 1 sound-contrast activities — 2026-12-05
+
+(The date is the day this was written; set it to the merge date if the PR merges later.)
+Spec: `docs/superpowers/specs/2026-12-05-music-room-slice-2-design.md`. Builds on the slice-1 entry below.
+
+**What changed.**
+- 24 Grade 1 activities of a new kind, `sound-contrast`, over six lessons of unit 2 (`u2_l4` to `u2_l9`), four per
+  lesson, ids `g1-l<n>-contrast-<k>` (appended, nothing renumbered). A child hears two sounds and taps the one that
+  matches the ask. The contrasts and the book's own words: loud/soft (أقوى / أضعف), fast/slow (أسرع / أبطأ),
+  long/short (أطول / أقصر), steady/unsteady (منتظم / غير منتظم), thin/thick (أرفع / أغلظ, the book's رفيع / غليظ,
+  not high/low), rising/falling (يصعد / يهبط). Each lesson asks both poles twice and never puts the answer in the same
+  card three times running. Data: `lib/curriculum/src/music/activities.ts` (`Contrast`, `CONTRAST_POLES`,
+  `SoundContrastActivity`; `MusicLesson.gradeId` now also `'grade-1'`).
+- The two sounds are not stored. `services/music/contrast.ts` builds both phrases of a contrast from the contrast
+  alone, so they differ in exactly one property and an activity's key cannot disagree with what is heard. The
+  margins as built: loudness gain 0.9 / 0.2 (4.5 to 1, about 13 dB, both at 262 Hz); tempo 500 / 1000 ms between
+  notes (2 to 1); length 1200 / 250 ms notes (4.8 to 1); regularity five notes at equal 500 ms gaps / one fixed
+  uneven set (0, 250, 1150, 1500, 2000 ms); pitch 786 Hz / 262 Hz (3 to 1); direction 262-330-392-523 Hz up / the same
+  four notes down. These are first guesses; see the limits.
+- `components/music/SoundContrastView.tsx` plus `ContrastPictogram.tsx` (react-native-svg, our own drawings, colours
+  from `useColors()`). Two large cards that stay **neutral until a correct answer** (one dot and two dots), each with
+  a speaker button under it that plays only that sound. A card answers only after both speakers have been played (a muted device counts as played: the clip's start
+  was reported; an early
+  press shows «استمع إلى الصوتين أولًا»). A wrong pick replays both sounds with the cards lit in turn; no failure
+  state. With two cards a wrong pick disables that card, so the second pick is
+  always right: a finished activity earns 3 (first try) or 2 (second), and «2» means "finished". One star is
+  unreachable in this view (the shared `starsForAttempts` keeps its 1 for the other views). Best-only, as slice 1. After the right
+  answer each card shows the pictogram of its own pole; that is where the picture teaches the contrast.
+- A worked example opens every lesson (the runner passes `demo` for the first activity): the same two cards, the
+  opposite pole asked, played in turn with the correct card lit, then «هيا نبدأ».
+- Runner `app/curriculum/arts/[lessonId].tsx` gains one branch and stays the only caller of `record`. The hub sorts
+  grade chips numerically and shows Grade 1 as six lessons. **The hub's default grade for an account with no music
+  grade is now Grade 1** (it was the first entry of the old list, Grade 4); a Grade 4 or 5 account still opens its own.
+  The hub's grades note now names Grades 1, 4 and 5.
+- 18 new ar/en keys: the twelve `musicAsk*`, `musicDemoWatch`, `musicDemoStart`, `musicHearBoth`, `musicCardN`,
+  `musicHearCardN`, `musicContrastIntro`. `musicGradesNote` (from slice 1) was changed, not added, to name Grades 1, 4
+  and 5. There is no second «ما الجديد» entry: the one entry, `music-room` (id and date unchanged, covered by the
+  slice-1 entry), now covers both slices, and its body `whatsNewMusicBody` (ar and en, changed) names Grades 1, 4 and 5
+  and the Grade 1 listening lessons.
+- The cards carry `accessibilityLabel` plus `aria-disabled`, not the `aria-pressed` the spec mentions: `aria-pressed`
+  is wrong for a one-shot answer button (a deliberate deviation).
+- The final review found that the lit highlight lasted each card's own phrase, so on a muted phone the slow or long
+  card stayed lit longer and gave the answer away. Fixed in the final wave: `contrastLitMs` (`services/music/contrast.ts`)
+  is the longer of the two phrases, and both cards stay lit for it whatever they play (`musicContrast.test.ts`).
+- No schema, API or native change; pure JS, ships over the air, no `app.json` `version` bump.
+
+**What was verified.**
+- `pnpm run typecheck`: exit 0 (api-server, mobile, scripts), re-run after the final fix wave.
+- lib/curriculum `test`: 951 tests, 951 pass, 0 fail, 0 skipped; `verify`: 0 errors, 2400 gaps (existing content).
+- `musicContrast.test.ts` (11 tests, one file under `registerTestAlias.mjs`): 11 pass, 0 fail. It checks that each
+  contrast's two phrases differ in exactly one property by at least its margin, that the soft pole renders quieter,
+  that `contrastCards` puts the asked pole on the answer card, and that `contrastLitMs` is the longer phrase and does
+  not depend on which pole a card plays.
+- api-server `build` then `test`: 3146 tests, 3146 pass, 0 fail, 0 skipped.
+- The FULL mobile suite, re-run after the final fix wave: 9908 tests, 9898 pass, 0 fail, 10 skipped. The guard tests
+  (`cornerTheme`, `iconSystem`, `ariaState`, `designScale`, `whatsNew`, `i18n`) were also run one file at a time, all
+  passing, with no ceiling raised. `pnpm run typecheck` exit 0; lib/curriculum `test` 951 of 951 (re-run).
+- Browser passes on the **built web bundle** (`EXPO_PUBLIC_DEMO_MODE=true`, no API or database, not `dev:mobile:web`),
+  Playwright with Chromium. View pass (Task 4, through a throwaway route that is deleted and not committed): 390x800
+  light-ar (loudness), 390x800 dark-en (tempo), 1280x800 light-en (direction), 1280x800 dark-ar (regularity), each run
+  through demo, start, play-before, early press, wrong pick, correct pick; stars 2 in all four, no console errors.
+  Seen: neutral one-dot / two-dot cards; early press faded with the listen-first line; wrong card dead and the other
+  lit during the replay; pictograms appearing on both cards on the right answer; the desktop view capped at 560 wide
+  and centred. Two defects found by eye and fixed: the wrong card stayed dimmed after solving, and the unsteady
+  pictogram's dots overlapped into two blobs (xs changed, own commit). Wiring pass (Task 5, the real lesson route, a
+  Grade 1 student stub): 390x844 light-ar and dark-en; the hub shows chips for Grades 1, 4, 5 with Grade 1 selected and
+  six lessons at «0 of 12 stars»; a lesson opens on the example, runs four activities with «Well done!» and Next, ends
+  on the lesson-done screen, and the hub then reads «10 of 12 stars» (stored 3, 2, 2, 3) in both languages.
+- Audio on web: in headless Chromium `audio.play()` resolved and the views advanced; nothing is audible in the
+  container.
+
+**What was NOT verified.**
+- That a six-year-old understands the ask.
+- The pictograms against the book's own pictures: they are drawn by us, not taken from the book.
+- Audibility of 262 Hz and 786 Hz and of the soft pole (gain 0.2) on a phone speaker; the loudness, tempo, length
+  and pitch margins and the gaps between sounds as heard on a device. Nothing was heard by anyone.
+- Native playback on Android and iOS, touch-target size on a phone, RTL on a native device.
+- A screen reader.
+- The wrong-answer screen was seen in the Task 4 pass only, not in the Task 5 wiring pass.
+- In the browser: a Grade 4 or 5 or no-grade account's default grade (by code only; the stub was a Grade 1 student),
+  and the desktop width on the real lesson route (desktop was seen in the view pass only).
+- `pnpm run dev:mobile:web` crashes on load with «Cannot access 'gcd' before initialization» in
+  `lib/math-practice/src/elementary.ts`, reported by the Task 4 implementer. This branch has no diff in
+  `lib/math-practice` since main was merged at a7fca8b, but we did **not** reproduce it on `origin/main`, so we do not
+  know whether it is older than this branch. Someone should check that before the PR is trusted on the dev server.
+
+**Design rulings.**
+- Cards stay neutral until a correct answer. The first spec drew a picture on each card; a card that shows its pole
+  gives the answer away without listening, so the spec was corrected before building.
+- The worked example plays the same two cards with the opposite pole asked, so a child can deduce the first real
+  activity's answer by exclusion. Accepted: every activity in a lesson plays the same two sounds, and the example has
+  to teach which is which. So the first activity's stars are not a clean measure of listening.
+- No print-only path for deaf students. These activities are listening-first and the intro line says so; a child who
+  cannot hear the sounds can see the pictograms and the lit example but cannot answer. Slice 4 is the place for it.
+
+**Arabic wording.** The twelve asks and the new Grade 1 strings went through the Arabic copy reviewer. It found the asks
+natural and correct modern standard Arabic for a Jordanian primary class (no translationese, no spelling errors) and
+flagged four minor points. After the review we changed:
+- The colloquial «صار فيها» (finding 1) is gone with the what's-new rewrite: the Grade 1 what's-new strings were
+  dropped and `whatsNewMusicBody` was rewritten in standard Arabic.
+- `musicDemoWatch` now reads «شاهِدْ مِثالًا» (sukun, like `musicHearBoth`).
+- `musicContrastIntro` drops the case ending: «الأَنْشِطَة».
+We kept: finding 2, «مُنْتَظِم» / «غَيْرُ مُنْتَظِم» are the book's own words, carried by the picture and the example; and
+finding 4, «أَرْفَع», which is fine in context because the lesson and the picture fix the sense (thin).
+`musicCardN` / `musicHearCardN` stay unvowelled.
+
+**Known limits found in the final review, not fixed.**
+- The soft pole (gain 0.2 at 262 Hz) may be inaudible on a phone speaker in a noisy room, and phone speakers roll off
+  below about 500 Hz, so the loudness contrast might need a higher pitch or a gain nearer 0.25-1.0 after trying it on
+  devices.
+- The `Unsteady` pictogram differs from `Steady` by one gap only (18/28/18/18 against 18 each).
+- The hub's subtitle and entry hint (`musicIntro`, `musicEntryHint`) still describe rhythm only.
+- After a correct answer the pictograms are `aria-hidden` and the labels stay «الصوت الأول/الثاني», so a screen reader is
+  never told which sound was which.
+
+**Known limits.**
+- Progress is on the device only, as in slice 1; no teacher or parent sees these stars.
+- Only the six listed lessons: `u2_l1` to `u2_l3`, `u2_l10`, Grades 2 and 3, spoken prompts and instrument timbres are
+  not here.
+- There is no API or live-generation path for these activities: the data is in `lib/curriculum` and the sounds are made on the device.
+
+**For the owner.**
+- Phone checklist for slice 1 and slice 2 (nothing in either has been heard on a device): play every Grade 1 lesson
+  on a real phone speaker and a pair of headphones; confirm the soft pole (gain 0.2), the 262 Hz low pole and the
+  786 Hz pole are clearly audible and clearly different; check the tempo, length and regularity pairs by ear; check the
+  first-activity example, the wrong-answer replay and the speaker buttons by touch; do the slice-1 rhythm echo and
+  calibration the same way; try a screen reader and one RTL native device. Then try it with a real six-year-old.
+- Tuning margins: adjust the numbers in `services/music/contrast.ts` (`CONTRAST_POLE_PHRASES`) if the phone check says a
+  pair is too close or too harsh; `musicContrast.test.ts` pins the minimum margins and will say if a change goes
+  below them.
+
+## The music room: engine, arts corner and Grade 4-5 rhythm activities — 2026-12-04
+
+(The date is the day this was written; set it to the merge date if the PR merges later.)
+Spec: `docs/superpowers/specs/2026-12-04-music-room-design.md`; plan:
+`docs/superpowers/plans/2026-12-04-music-room-slice-1.md`.
+
+**What changed.**
+- A music engine in `artifacts/mobile/services/music/`: every phrase is rendered at run time into one 16-bit
+  mono 22050 Hz WAV (`renderWav`), played by `playClip`; tap scoring, star thresholds and a latency calibration
+  sit beside it.
+- A sixth corner, «arts» (`constants/corners.ts`, a `music` glyph, `CornerThemeProvider` in
+  `app/curriculum/arts/_layout.tsx`), with a library tile «غرفة الموسيقى» and a hub at `/curriculum/arts`.
+- 21 activities over 7 lessons: Grade 4 lessons 1-4 and 6, Grade 5 lessons 1-2. Grade 6 has no music unit.
+  Views: echo (tap a rhythm back after a count-in), read (notation, pick the matching sound), meter (beat dots
+  in groups, shown only after the first listen). The first echo opens on a calibration; «أعد ضبط الجهاز» on the
+  echo view clears the stored latency so it runs again. A latency outside 0..300 ms is refused (the calibration
+  asks to try again; a stored one outside it is dropped on read).
+- Progress (stars per activity, calibration latency) is on the device only, under `@iqra_music_v1:<accountId>`.
+- A «ما الجديد» entry, id `music-room`, dated 2026-12-04. Usage is counted under `curriculum`.
+- No schema, API or native change; pure JS, ships over the air. The throwaway audio spike
+  (`app/dev/music-spike.tsx`) is deleted. CLAUDE.md's corner-theme bullet now says six corners, and the palette
+  guard in `cornerTheme.test.ts` (and its CLAUDE.md sentence) now covers `components/music`.
+- Final-review fixes: `TapPad` sets `delayPressIn={0}` on web; the echo arithmetic is a pure, tested `scoreEcho`
+  in `services/music/taps.ts`; Arabic number agreement for «نجمة/نجوم» and the beats word (`musicBeatsN`); the
+  hub re-reads progress on focus; the lesson's back goes `router.back()` when it can.
+
+**What was verified.**
+- `pnpm run typecheck` (whole monorepo; mobile re-run after the last fix), lib/curriculum `test` (948/948) and
+  `verify` (0 errors), api-server `build` + `test` (3137/3137, 0 skipped).
+- The FULL mobile suite at e984707, run end to end: 9816 tests, 9806 pass, 0 fail, 10 skipped/todo. After the
+  final-review fixes: 9824 tests, 9814 pass, 0 fail, 10 skipped (run on the working tree, before the commits; the
+  doc-only commit changes no code).
+- Final-review fixes, by unit test (`musicTaps`, `musicProgress`, `i18n`, `cornerTheme`): the latency clamp
+  (-1, 301, NaN refused; 0 and 300 kept), `clearLatency`, `scoreEcho` (latency subtracted, count-in taps dropped,
+  a tap outside tolerance a miss, a doubled tap an extra) and the Arabic agreement («0 من 12 نجمة», «نبضتان»).
+  `designScale` is at 324 fonts / 336 radii / spacing 1369 of 1369: no new off-scale value.
+- A browser pass on the built web bundle with a stubbed Grade 4 student (no API or database), at 390x844
+  light-ar, 390x844 dark-en, 1280x800 light-en and 1280x800 dark-ar: the library tile opens the hub; grade
+  chips, real lesson titles in both languages and the stars line show (then «0 من 12 نجوم»; the agreement is fixed since); notation runs
+  left-to-right with the time signature at the left; `[half, half]` draws two hollow heads with stems; Listen
+  enables the choices, a wrong pick greys out and a right one shows «أحسنت!» and «التالي»; the meter dots
+  light in sequence in groups; the first echo opens on calibration and a stored latency skips it next time;
+  echo scored "2 of 2" for taps aligned to the count-in and "0 of 2" for none. No console errors from the room.
+- Audio on web: `renderWav()` output as a Blob URL in `new Audio(...)` in headless Chromium reached
+  `canplaythrough` with no error (3.198 s, `play()` resolved).
+
+**What was NOT verified.**
+- Native playback on Android and iOS. The spike gate (plan Task 4 Step 6) can no longer be run, because
+  `app/dev/music-spike.tsx` is deleted; the real-phone checklist (plan Task 9 Step 3) replaces it and is UNRUN
+  until the owner runs it on a phone. The checklist: (a) calibration completes; (b) a
+  rhythm-read plays, with two quarter notes clearly two notes; (c) an echo activity: tap it accurately and see
+  3 stars, then tap badly and see fewer; (d) iOS silent switch on, sound still plays; (e) start Quran audio,
+  then the music: only one plays; (f) Bluetooth earbuds: use «أعد ضبط الجهاز» to calibrate again (the action now
+  exists) and tap, and note whether stars still follow accuracy; (g) native load timing: the delay is measured once,
+  on the 4.5 s calibration clip, and may differ from the delay on the short echo clips, so compare them; (h)
+  two-finger fast tapping: `Pressable` handles one touch at a time, so alternating-finger sixteenths may lose
+  taps on web and native.
+- Tap feel and latency on a real device. A real bug was found on web: react-native-web's `Pressable` delays
+  `onPressIn` by 50 ms, so a tap that ended sooner never fired it (a zero-duration Playwright press did not
+  register, an 80 ms hold did). `TapPad` now sets `delayPressIn={0}` (react-native-web's prop; native's default
+  is already 0). It was fixed but NOT re-run on a device or in a browser after the change.
+- Notation against the book's own pages: not compared (book pictures come from the API/CDN, unreachable
+  here); judged by eye only. Eighth, sixteenth and whole screenshots were captured for someone to compare;
+  the quarter, eighth and sixteenth rests are simple strokes.
+- A teacher account was not driven (the room is the same route for a student).
+- No activity answer was checked against the book's own exercises. Tolerances (`toleranceFor`) and the
+  tempos in `activities.ts` are first guesses, to be tuned from the phone reports.
+
+**Known limits.**
+- Grade 6 has no music unit. Grades 1-3 and 7-10, staff reading, Arabic rhythm cycles, instruments and forms are
+  later slices.
+- Progress does not follow a user to a new device. An unreadable store shows 0 stars.
+- Rhythm-read has no visual twin and `BarNotation`'s `active` highlight is unused, so rhythm-read and echo are
+  listening-first: a deaf student cannot do them. Meter-id shows its beat grouping only after the first listen
+  (a neutral row of twelve dots before it, so the count gives nothing away); that is a deliberate design call,
+  flagged for the owner.
+- Lessons the spec lists for Grades 4-5 that this slice does not cover: Grade 4 u2_l5 (staff, treble clef, slice
+  3), Grade 5 u2_l3 (late accent) and Grade 5 u2_l6 (two-line reading). The hub text «الدروس المتاحة الآن للصفين
+  الرابع والخامس» means this slice's lessons, not whole grades.
+- Calibration uses six clicks (the spec said four), and progress is stored per activity without a last-played
+  date (the spec said per lesson, with a date).
+
+**A process lesson.** Earlier task reports called three mobile test failures (ariaState, and the font-size and
+radius ceilings in designScale) "pre-existing"; they were checked by stashing, which removed only uncommitted
+work. They were ours (`ActionButton`, `TapPad`, the hub), and the controller caught it from CI. Measured
+against `origin/main` the ceilings are 324 and 336 and the tests pass there; fixed in e984707. A "baseline"
+claim counts only when reproduced on `origin/main`.
 
 ## Physics book figures can carry a teacher-approved explanation (PR 1: code and drafts) — 2026-11-27
 

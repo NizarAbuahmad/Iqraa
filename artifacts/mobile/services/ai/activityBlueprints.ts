@@ -35,7 +35,7 @@ import { sameKind, stemFrame } from '@workspace/math-practice';
 export const ACTIVITY_BLUEPRINT_IDS = [
   'individual', 'group', 'discussion', 'hands-on', 'game', 'warmup',
   'debate', 'role-play', 'presentation', 'peer-teaching', 'think-pair-share',
-  'press-conference', 'gallery-walk', 'fishbowl', 'numbered-heads', 'reciprocal',
+  'press-conference', 'gallery-walk', 'fishbowl', 'numbered-heads', 'reciprocal', 'jigsaw', 'inside-outside',
 ] as const;
 
 export type ActivityBlueprintId = typeof ACTIVITY_BLUEPRINT_IDS[number];
@@ -1924,6 +1924,156 @@ function reciprocalEn(ctx: ActivityBlueprintContext): ActivityBlueprint {
   };
 }
 
+// ─── Jigsaw ──────────────────────────────────────────────────────────────────
+//
+// Added 2026-12-09. The format where the information is split. Groups of four
+// at home; two members are given card A and two card B. The A-holders from
+// every group meet and solve A together (the B-holders solve B), so each
+// leaves as an expert in ONE card. Back home an expert teaches the card to a
+// teammate who has never seen it, from memory and with the notes face down; the
+// listener then solves that card alone from what they heard. Nobody can finish
+// the lesson without listening: the listener's only source for the other card
+// is the speaker. Not the numbered heads (no draw), not peer teaching (two
+// experts, not one, and the listener is checked), not reciprocal teaching
+// (the roles are not symmetrical: only one side knows).
+//
+// | `jigsaw` | home groups of 4, two members given card A and two card B; the A-holders of every group solve A together (and the B-holders B) as experts; back home each expert teaches their card to a teammate who has not seen it, with the notes face down; the listener solves that card alone and compares it with the key; the teacher fixes the answers |
+
+function jigsawAr(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const [a, b] = teachCards(ctx);
+  const mins = distributeMinutes(ctx.duration, [0.9, 2.6, 3.0, 1.6, 0.9]);
+  return {
+    titleSuffix: 'الخبراء والعودة',
+    groupSize: 'مجموعات منزلية من أربعة طلبة، ثم مجموعات خبراء',
+    objective: `أن يصير الطالب خبيرًا في سؤال من ${ctx.topic}، ثم يعلّمه لزميل لم يره من ذاكرته وبكلماته، وأن يحلّ هو السؤال الآخر من كلام زميله وحده`,
+    materials: [
+      'بطاقتا السؤالين (أ) و(ب) من الدرس، ونسخة لكل طالب من بطاقته فقط',
+      'ورقة لكل طالب يكتب فيها ملاحظات خبيره (خطوة وسببها في كل سطر)',
+      'ورقة لكل طالب يحلّ فيها السؤال الذي علّمه له زميله',
+    ],
+    steps: steps([
+      ['المجموعات المنزلية والبطاقتان', 'قسّم الصف إلى مجموعات منزلية من أربعة طلبة، واطلب من كل مجموعة أن توزّع نفسها زوجين: زوج يأخذ البطاقة (أ) وزوج يأخذ البطاقة (ب). أعلن القاعدة: «لن ترى بطاقة زميلك. ستعرفها فقط من كلامه، وسيعرفها زميلك من كلامك، فأحسنوا الشرح والاستماع».'],
+      ['مجموعات الخبراء', `يجتمع حاملو البطاقة (أ) من كل مجموعة في مجموعة خبراء، ويجتمع حاملو (ب) في مجموعة أخرى. يحلّ كل فريق خبراء بطاقته معًا ويكتب كل طالب ملاحظات خبيره: خطوة وسببها في كل سطر. ليس عليهم أن يتفقوا على جواب فحسب بل على كيفية الشرح لمن لم يرَ السؤال.\nبطاقة الخبراء (أ):\n${a.learn}\n(للمعلم — الإجابة: ${a.key}.)\nبطاقة الخبراء (ب):\n${b.learn}\n(للمعلم — الإجابة: ${b.key}.)`],
+      ['العودة وتعليم الزميل', 'يعود كل طالب إلى مجموعته المنزلية. يعلّم خبير (أ) زميله من زوج (ب) بطاقتَه: يقول السؤال بكلماته ثم الخطوات مع السبب، وملاحظاته مقلوبة على الطاولة. للمستمع أن يسأل «لماذا؟» أو «كيف؟» لكنه لا ينظر إلى الورقة ولا يكتب جوابًا قبل أن ينتهي الشرح. ثم يتبادل الزوجان: يعلّم خبير (ب) زميله من زوج (أ).'],
+      ['أحلّ ما سمعت', 'يحلّ كل طالب وحده على ورقته السؤال الذي علّمه له زميله، معتمدًا على ما سمعه فقط. بعدها يقارن الاثنان: يقرأ الخبير ملاحظاته على زميله ويقارنها الزميل بحلّه، ويقول المستمع: «الخطوة التي لم تصلني كاملة كانت…».'],
+      ['الإجابة الصحيحة', 'أعلن الإجابة الصحيحة للبطاقتين. اسأل: «ما الجملة التي قالها لكم زميلكم وجعلت السؤال الآخر واضحًا؟ وما الذي لم يصل وكيف كان يمكن أن يُقال؟». واطلب من كل طالب أن يذكر شيئًا سيفعله حين يعلّم زميلًا في المرة القادمة.'],
+    ], mins),
+    teacherTips: [
+      'تقوم الطريقة على أن لا أحد يستطيع إكمال الدرس دون زميله: المستمع لا يملك السؤال الآخر، فيصغي بجدّ، والمعلّم يعرف أن زميله سيحلّ من كلامه، فيشرح بوضوح.',
+      'لا تعطِ المستمع نسخة من بطاقة زميله ولا تسمح بنقل الحل؛ فالفكرة في أن ما يصل هو ما قيل.',
+      'مرّ على مجموعات الخبراء وتأكد أن كل واحد قادر على الشرح قبل أن يعود: اطلب من أحدهم أن يشرح لك الخطوة الأولى فقط.',
+      'لا تعلّم أنت البطاقة؛ إن أخطأ خبراء فقد يُصحّح الخطأ في الخطوة الأخيرة، فهذا مما يستحقّ النقاش.',
+    ],
+    differentiation: 'للمتردّدين: يأخذ المتردّد بطاقته مع زميل أقوى في مجموعة الخبراء، وتحمل ورقة ملاحظاته بداية جمل («السؤال يطلب…»، «الخطوة الأولى…لأن…»). للمتقدمين: يضيف المعلّم إلى شرحه خطأً شائعًا في سؤاله ولماذا يقع فيه الطلبة.',
+    assessment: 'ملاحظات كل خبير (هل تذكر الخطوة وسببها؟)، وحلّ كل مستمع للسؤال الذي سمعه وما ضاع من الشرح في الطريق، وصحة الحلّين تحكم عليها أنت بمفتاح البطاقتين، وما قاله كل طالب عن شيء سيفعله في التعليم القادم.',
+  };
+}
+
+function jigsawEn(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const [a, b] = teachCards(ctx);
+  const mins = distributeMinutes(ctx.duration, [0.9, 2.6, 3.0, 1.6, 0.9]);
+  return {
+    titleSuffix: 'Jigsaw',
+    groupSize: 'Home groups of four, then expert groups',
+    objective: `Each student becomes an expert in one question on ${ctx.topic}, teaches it from memory and in their own words to a teammate who has not seen it, and solves the other question alone from that teammate’s explanation`,
+    materials: [
+      'Cards for questions (A) and (B) from the lesson, with each student given only their own card',
+      'A sheet per student for their expert notes (one step and its reason per line)',
+      'A sheet per student on which to solve the question their teammate taught them',
+    ],
+    steps: steps([
+      ['Home groups and the two cards', 'Split the class into home groups of four and ask each group to divide into two pairs: one pair takes card (A) and the other card (B). Announce the rule: “You will not see your teammate’s card. You will only know it from what they say, and they will only know yours from what you say, so explain well and listen well.”'],
+      ['Expert groups', `The holders of card (A) from every home group meet as an expert group, and the holders of (B) meet as another. Each expert group solves its card together and each student writes their expert notes: one step and its reason per line. They need to agree not only on an answer but on how to explain it to someone who has not seen the question.\nExpert card (A):\n${a.learn}\n(For the teacher — answer: ${a.key}.)\nExpert card (B):\n${b.learn}\n(For the teacher — answer: ${b.key}.)`],
+      ['Back home: teach a teammate', 'Each student returns to their home group. The (A) expert teaches their teammate from the (B) pair: they say the question in their own words and then the steps with the reasons, their notes face down on the desk. The listener may ask “why?” or “how?” but does not look at the paper or write an answer until the explanation is finished. Then the pairs swap: the (B) expert teaches their (A) teammate.'],
+      ['I solve what I heard', 'Each student solves alone on their sheet the question their teammate taught them, using only what they heard. Then the two compare: each reads their teammate’s notes against the solution just written, and they say: “The step that did not reach me fully was…”.'],
+      ['The correct answer', 'Give the correct answer to both cards. Ask: “What did your teammate say that made the other question clear? What did not get through, and how could it have been said?” and ask each student to name one thing they will do next time they teach a teammate.'],
+    ], mins),
+    teacherTips: [
+      'The method works because nobody can finish the lesson without a teammate: the listener does not own the other question, so they listen hard, and the teacher knows their teammate will solve from their words, so they explain clearly.',
+      'Do not give the listener a copy of the teammate’s card or let them copy the solution; the point is that what arrives is what was said.',
+      'Walk round the expert groups and check each student can explain before they go back: ask one of them to explain the first step to you.',
+      'Do not teach the card yourself; if the experts get something wrong, it surfaces in the last step, which is worth discussing.',
+    ],
+    differentiation: 'Support: the hesitant student takes their card with a stronger partner in the expert group, and their notes sheet carries sentence starters (“The question asks…”, “First… because…”). Stretch: the expert adds to their explanation a common mistake on their question and why students make it.',
+    assessment: 'Each expert’s notes (does each line give a step and its reason?), each listener’s solution to the question they were taught and what was lost on the way, the correctness of both solutions against the key to the two cards, and what each student said they will do next time they teach.',
+  };
+}
+
+// ─── Inside-outside circles ──────────────────────────────────────────────────
+//
+// Added 2026-12-09. The format where the partner changes. Half the class stands
+// in an inner circle facing out, half in an outer circle facing in, so everyone
+// has a partner. Inner students hold card A, outer students card B. One asks
+// their card aloud and the other answers aloud; then they swap. Then the inner
+// circle moves two places and every student has a NEW partner for the same two
+// questions, with one rule: say something your last partner did not. Nobody
+// writes until the circles break up. Not think-pair-share (one fixed pair), not
+// peer teaching (two cards taught to one partner, then a written check), not the
+// gallery walk (posters move, not people) and not the numbered heads (a group
+// answer, no rotation of partners).
+//
+// | `inside-outside` | two concentric circles facing each other, inner students hold card A and outer students card B; each pair asks its card aloud and answers aloud (nothing written), then the inner circle moves two places for a new partner, and each new answer must add something the last one did not; then each writes alone the best answer they heard; the teacher fixes the answers |
+
+function insideOutsideAr(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const [a, b] = teachCards(ctx);
+  const mins = distributeMinutes(ctx.duration, [1.0, 2.2, 2.6, 1.6, 0.9]);
+  return {
+    titleSuffix: 'الدائرتان',
+    groupSize: 'دائرتان متقابلتان: داخلية وخارجية، وكل طالب مع شريك يتغيّر',
+    objective: `أن يشرح الطالب فكرة من ${ctx.topic} بصوت مسموع لأكثر من شريك، فيحسّن شرحه في كل مرة بإضافة ما لم يقله الشريك السابق`,
+    materials: [
+      'بطاقتان من الدرس: (أ) للدائرة الداخلية و(ب) للدائرة الخارجية، لكل طالب نسخة من بطاقته',
+      'مساحة تتسع لدائرتين متقابلتين (أو صفّان متقابلان إن ضاق المكان)',
+      'ورقة وقلم لكل طالب لا يُستعملان إلا في الخطوة الأخيرة',
+    ],
+    steps: steps([
+      ['الدائرتان', 'قسّم الصف نصفين: نصف يقف في دائرة داخلية ووجهه إلى الخارج، ونصف يقف في دائرة خارجية ووجهه إلى الداخل، فيصير لكل طالب شريك أمامه. أعطِ الدائرة الداخلية البطاقة (أ) والخارجية البطاقة (ب). أعلن القاعدة: «الكلام بصوت مسموع فقط، ولا يكتب أحد شيئًا حتى تنتهي الجولات».'],
+      ['الجولة الأولى: نسأل ونجيب', `يسأل صاحب البطاقة (أ) سؤاله شريكه، فيجيب الشريك بصوت مسموع وبكلماته. إن أخطأ لا يقول له السائل «خطأ» بل يسأله «كيف عرفت؟» ليعيد التفكير. ثم يتبادلان: يسأل صاحب (ب) ويجيب صاحب (أ).\nبطاقة الدائرة الداخلية (أ):\n${a.learn}\n(للمعلم — الإجابة: ${a.key}.)\nبطاقة الدائرة الخارجية (ب):\n${b.learn}\n(للمعلم — الإجابة: ${b.key}.)`],
+      ['شريك جديد', 'تتحرك الدائرة الداخلية مكانين إلى اليمين، فيقف كل طالب أمام شريك جديد، ويعيد الجميع السؤالين نفسيهما. القاعدة في هذه الجولة: «قل شيئًا لم يقله شريكك السابق»: خطوة، أو سببًا، أو مثالًا، أو تحذيرًا من خطأ. ثم تتحرك الدائرة الداخلية مكانين آخرين ونكرر مرة ثالثة. تجوّل بين الأزواج واستمع، ولا تصحّح بصوت عالٍ؛ دوّن ما تسمعه من أفكار غير دقيقة لتعود إليها في الخطوة الأخيرة.'],
+      ['أكتب أفضل ما سمعت', 'يعود الطلبة إلى مقاعدهم. يكتب كل طالب وحده الإجابة عن السؤال الأول الذي طُرح عليه، ثم يكتب تحتها جملة واحدة: «أفضل ما سمعته من شريك لي كان…» ومن قاله.'],
+      ['الإجابة الصحيحة', 'أعلن الإجابة الصحيحة للبطاقتين. اسأل: «ما الخطأ الذي سمعتموه أكثر من مرة؟ وما الجملة التي جعلت الفكرة أوضح؟». واذكر بعض الأفكار غير الدقيقة التي دوّنتها دون أن تذكر من قالها.'],
+    ], mins),
+    teacherTips: [
+      'تغيير الشريك هو ما يميّز هذه الطريقة: كل طالب يشرح الفكرة نفسها ثلاث مرات، وفي كل مرة يسمع شرحًا مختلفًا، فيتحسن شرحه من غير أن تقف عنده.',
+      'اشترط «قل شيئًا جديدًا» من الجولة الثانية، وإلا صارت الجولات الثلاث ترديدًا للجملة الأولى.',
+      'حدّد إشارة واضحة (صفارة أو عدّ) لبداية كل جولة ونهايتها، والأزواج التي تنتهي مبكرًا تعيد الشرح بكلمات مختلفة.',
+      'إذا كان عدد الطلبة فرديًا فاجلس أنت شريكًا مؤقتًا لطالب، أو اجعل ثلاثة طلبة يتناوبون على مقعد واحد.',
+    ],
+    differentiation: 'للمتردّدين: تحمل بطاقتهم بداية جملة («أعرف أن…»، «الخطوة الأولى هي…»، «السبب أن…»)، ويقفون في أول الدائرة ليسمعوا شريكًا واثقًا أولًا. للمتقدمين: يُطلب منهم في الجولة الثالثة أن يقولوا خطأً قد يقع فيه زميل وكيف يتجنبه.',
+    assessment: 'ما سمعته أثناء التجوّل: هل يضيف الطلبة شيئًا جديدًا مع كل شريك؟ وإجابة كل طالب المكتوبة وصحتها تحكم عليها أنت بمفتاح البطاقتين، والجملة التي اختارها كل طالب بوصفها أفضل ما سمع.',
+  };
+}
+
+function insideOutsideEn(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const [a, b] = teachCards(ctx);
+  const mins = distributeMinutes(ctx.duration, [1.0, 2.2, 2.6, 1.6, 0.9]);
+  return {
+    titleSuffix: 'Inside-outside circles',
+    groupSize: 'Two circles facing each other, inner and outer, each student with a partner who keeps changing',
+    objective: `Each student explains an idea from ${ctx.topic} aloud to more than one partner, improving the explanation each time by adding what the last partner did not say`,
+    materials: [
+      'Two cards from the lesson: (A) for the inner circle and (B) for the outer circle, a copy for each student of their own card',
+      'Room for two circles facing each other (or two facing rows if space is tight)',
+      'A sheet and pen per student, used only in the last step',
+    ],
+    steps: steps([
+      ['The two circles', 'Split the class in half: half stand in an inner circle facing outwards, half in an outer circle facing inwards, so every student has a partner in front of them. Give the inner circle card (A) and the outer circle card (B). Announce the rule: “Talk aloud only, and nobody writes anything until the rounds are over.”'],
+      ['Round one: we ask and answer', `The holder of card (A) asks their question to their partner, who answers aloud in their own words. If the partner is wrong, the asker does not say “wrong” but asks “how did you know?” so they think again. Then they swap: the holder of (B) asks and the holder of (A) answers.\nInner circle card (A):\n${a.learn}\n(For the teacher — answer: ${a.key}.)\nOuter circle card (B):\n${b.learn}\n(For the teacher — answer: ${b.key}.)`],
+      ['A new partner', 'The inner circle moves two places to the right, so every student faces a new partner, and everyone asks and answers the same two questions again. The rule for this round: “Say something your last partner did not”: a step, a reason, an example, or a warning about a mistake. Then the inner circle moves two more places and we repeat a third time. Walk between the pairs and listen, but do not correct aloud; note any inaccurate ideas you hear to come back to in the last step.'],
+      ['I write the best I heard', 'The students return to their seats. Each writes alone the answer to the first question they were asked, then one sentence under it: “The best thing I heard from a partner was…” and who said it.'],
+      ['The correct answer', 'Give the correct answer to both cards. Ask: “Which mistake did you hear more than once? Which sentence made the idea clearer?” Mention some of the inaccurate ideas you noted, without naming who said them.'],
+    ], mins),
+    teacherTips: [
+      'Changing partners is what sets this format apart: each student explains the same idea three times and hears a different explanation each time, so their own improves without you standing over them.',
+      'Require “say something new” from round two, or the three rounds become a repetition of the first sentence.',
+      'Fix a clear signal (a whistle or a count) for the start and end of each round; pairs who finish early repeat the explanation in different words.',
+      'If the class is an odd number, sit in as a temporary partner for one student, or have three students share one place.',
+    ],
+    differentiation: 'Support: their card carries the start of a sentence (“I know that…”, “The first step is…”, “The reason is that…”), and they stand early in the circle so they hear a confident partner first. Stretch: in round three they are asked to name a mistake a classmate might make and how to avoid it.',
+    assessment: 'What you heard while walking round: do students add something new with each partner? Each student’s written answer, whose correctness you judge against the key to the two cards, and the sentence each chose as the best they heard.',
+  };
+}
+
 const BUILDERS: Record<ActivityBlueprintId, Record<Lang, (ctx: ActivityBlueprintContext) => ActivityBlueprint>> = {
   individual: { ar: individualAr, en: individualEn },
   group: { ar: groupAr, en: groupEn },
@@ -1941,6 +2091,8 @@ const BUILDERS: Record<ActivityBlueprintId, Record<Lang, (ctx: ActivityBlueprint
   fishbowl: { ar: fishbowlAr, en: fishbowlEn },
   'numbered-heads': { ar: numberedHeadsAr, en: numberedHeadsEn },
   reciprocal: { ar: reciprocalAr, en: reciprocalEn },
+  jigsaw: { ar: jigsawAr, en: jigsawEn },
+  'inside-outside': { ar: insideOutsideAr, en: insideOutsideEn },
 };
 
 export function isActivityBlueprintId(value: unknown): value is ActivityBlueprintId {
