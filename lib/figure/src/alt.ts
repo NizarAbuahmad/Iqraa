@@ -133,12 +133,23 @@ function chartAlt(f: ChartFigure, lang: 'ar' | 'en'): string {
   return ar ? `تمثيل بالصور للفئات: ${names}. كل ${sym} ${verb} ${num(f.each, lang)}` : `Picture graph of the categories: ${names}. Each ${sym} stands for ${num(f.each, lang)}`;
 }
 
+/**
+ * A hundred chart's alt names what is drawn and NEVER a number: the blank cell's number is the answer, and even the range the
+ * window runs over («from 41 to 50») would hand it over when a blank is an end cell. One neutral sentence whether or not
+ * anything is blank or shaded, so neither the grammar nor a digit gives a count away. The cost is that a reader who cannot
+ * see the figure needs the question read aloud.
+ */
+function hundredChartAlt(lang: 'ar' | 'en'): string {
+  return lang === 'ar' ? 'لوحة أعداد في صفوف من عشرة، وقد تكون بعض خاناتها فارغة أو ملوّنة' : 'Number chart in rows of ten, in which some cells may be blank or highlighted';
+}
+
 /** A text alternative generated from the spec, for screen readers. */
 export function figureAltText(figure: Figure, lang: 'ar' | 'en'): string {
   if (figure.kind === 'shape') return shapeAlt(figure, lang);
   if (figure.kind === 'number-line') return numberLineAlt(figure, lang);
   if (figure.kind === 'counters') return countersAlt(figure, lang);
   if (figure.kind === 'chart') return chartAlt(figure, lang);
+  if (figure.kind === 'hundred-chart') return hundredChartAlt(lang);
   if (figure.kind === 'angles') {
     const name = (i: number) => {
       const l = figure.rays[i]?.label;

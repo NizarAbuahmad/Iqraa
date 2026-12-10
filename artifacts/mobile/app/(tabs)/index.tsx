@@ -46,6 +46,7 @@ import { className, classNameFor } from '@/services/materialClass';
 import { todayLabel } from '@/services/dateLabels';
 import { palette } from '@/constants/colors';
 import { PhoneToday } from '@/components/today/PhoneToday';
+import { ClassResultCard } from '@/components/today/ClassResultCard';
 import { SchoolWaitingCard } from '@/components/today/SchoolWaitingCard';
 import { TourTarget, measureInWindow } from '@/components/tour/TourTarget';
 import { ToolsGrid } from '@/components/tools/ToolsGrid';
@@ -267,6 +268,9 @@ function LessonWorkspace() {
             ) : null}
           </View>
           ) : null}
+
+          {/* «ماذا فهم الصف؟»: only once a class has a marked paper. */}
+          <ClassResultCard classes={classes} openOnId={next?.classGroupId ?? null} />
 
           {/* Tools: the whole catalog, on this lesson */}
           <Text style={[s.sectionTitle, { color: colors.foreground, textAlign: align }]}>{t('tabTools')}</Text>

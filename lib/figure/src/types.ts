@@ -123,5 +123,23 @@ export type ChartFigure =
   /** A box-and-whisker plot on an axis `from`..`to` (integers 0-200, `to` > `from`) with a label at every `tick` (1, 2, 5 or 10; at most 12 intervals); min <= q1 <= median <= q3 <= max integers inside the axis, each a multiple of `tick`, min < max. Prints the axis and no value on the five marks. */
   | { kind: 'chart'; mode: 'box'; from: number; to: number; tick: number; min: number; q1: number; median: number; q3: number; max: number };
 
+/**
+ * The 1-100 number chart for the early grades: rows of ten, every number printed EXCEPT the blank cells, which are
+ * the question (the answer is the number that belongs there). `startRow` is the 0-based first row shown (row r holds
+ * 10r+1 .. 10r+10) and `rows` how many rows, so a window of the board is a figure too. Shaded cells are highlighted
+ * (a pattern to continue, a cell to move from) and are always printed. Reading order is left to right, in Arabic too.
+ */
+export type HundredChartFigure = {
+  kind: 'hundred-chart';
+  /** Integer 0-9. */
+  startRow: number;
+  /** Integer 1-10, startRow + rows <= 10. */
+  rows: number;
+  /** Numbers in the window, distinct, 0-10 of them, drawn blank. */
+  hidden: number[];
+  /** Numbers in the window, distinct, 0-20 of them, never also hidden, drawn highlighted. At least one cell is hidden or shaded. */
+  shaded: number[];
+};
+
 /** Open on purpose: `resolveFigure` returns null for a kind this build does not know. */
-export type Figure = CoordinateFigure | AnglesFigure | ShapeFigure | NumberLineFigure | CountersFigure | ChartFigure;
+export type Figure = CoordinateFigure | AnglesFigure | ShapeFigure | NumberLineFigure | CountersFigure | ChartFigure | HundredChartFigure;

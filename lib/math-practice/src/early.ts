@@ -17,6 +17,7 @@ import { gcd, int, numWrongs, pick, tamyiz, wrongsFrom, type Draft, type Rng, ty
 import { fmtDec } from './elementary.ts';
 import { LINE_FIGURE_P, lineFigureDraft } from './numberLineFigure.ts';
 import { COUNTERS_FIGURE_P, countersFigureDraft } from './countersFigure.ts';
+import { HUNDRED_FIGURE_P, hundredChartDraft } from './hundredChartFigure.ts';
 import { CHART_FIGURE_P, chartFigureDraft } from './chartFigure.ts';
 
 type D = 'easy' | 'medium' | 'hard';
@@ -239,7 +240,9 @@ const evenOdd = (id: string, match: RegExp, grade: number) => T(id, match, [grad
 
 const CHART_ROWS = (r: number) => (r === 1 ? 'صفًا واحدًا' : r === 2 ? 'صفين' : `${r} صفوف`);
 const CHART_STEPS = (c: number) => (c === 1 ? 'خطوة واحدة' : c === 2 ? 'خطوتين' : `${c} خطوات`);
-const numberChart = T('number_chart', /^لوحه الاعداد$/, [1, 1], ({ rng }) => {
+const numberChart = T('number_chart', /^لوحه الاعداد$/, [1, 1], ({ rng, diff, figures }) => {
+  // the empty cell of a drawn chart, the next number of a coloured pattern, one or ten more or less than a coloured number
+  if (figures && rng() < HUNDRED_FIGURE_P) return hundredChartDraft(rng, diff, pick(rng, ['blank_one', 'blank_pattern', 'blank_step'] as const));
   const k = pick(rng, [0, 1, 2, 3, 4, 4, 4, 4, 5, 5, 5, 5]);
   if (k === 4) {
     // two moves: whole rows up or down (tens), then steps along the row (ones)
