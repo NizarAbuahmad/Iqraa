@@ -98,6 +98,38 @@ The guided-inquiry source (Kirschner, Sweller & Clark 2006) argues FOR guidance,
 reads as against unguided discovery. The «ما الجديد» date is 2026-12-10 (moved from 12-04 when `main`
 gained 12-05 entries; `whatsNew.test.ts` needs the list newest first) and must be moved again to the real merge day
 if the merge slips (never the entry's id).
+## «الطريق إلى أول نتيجة» on Create — a first-run checklist — 2026-12-10
+
+**What changed.** Step 4 of the redesign (spec: `docs/superpowers/specs/2026-12-10-first-run-checklist-design.md`). A teacher with no marked paper yet sees, in the slot where the class-result card sits (phone Create and the desktop workspace), four short steps, one main button that does the first step still open, and a preview of the class map. The slot is one component, `CreateResultSlot`, which calls `useClassResult` once: the result card once a class has a marked paper, the checklist until then. No API, schema or migration change.
+
+- `services/firstRun.ts` (pure): `firstRunSteps`, `shouldShowFirstRun`, `hasPublishedQuiz`, `firstRunClosedKey`, `demoClassSummary`.
+- Each step is derived, never stored: grade and subject = `!needsTeacherSetup(user)` (the sign-in gate makes it mandatory for a teacher, so the card starts at «١ من ٤»); a first material = a saved material on the device (`useTodayLesson().hasMaterial`); a class = `classes.length > 0`; a quiz = `listEvaluations()` has one that is published or closed (the only extra request, made only while the card could show).
+- The main button: `/setup-subjects?mode=edit`, `/ai-tools/worksheet` and `/ai-tools/quiz` on today's lesson (`toolParams`, so the lesson's own grade and subject), `/classes`.
+- **«جرّب بصف تجريبي» is a local preview.** It draws the real `ClassResultView` (extracted from `ClassResultCard`) with made-up numbers built through `summarizeClass`, under a «تجريبي · صف وهمي» chip and «هذه بيانات وهمية لتجربة الشكل فقط». Nothing is created, saved or requested; «ورقة علاجية» in it only explains itself. A real sample class was rejected: it needs a route, seeded rows, deletion and a guarantee fake rows never reach a family or a school.
+- The card closes for good per account on the device (`@iqra_first_run_closed_v1:<id>`; a broken store reads as closed), and hides while the first-run tour is up.
+- `useTodayLesson` gains `hasMaterial` and `listsRead`; `ClassResultCard` now takes the hook's result as a prop.
+- A «ما الجديد» entry (`first-run-checklist`, worded «if you have no class result yet», because a teacher with marked papers never sees the card).
+
+**It waits until it knows.** The card paints nothing until the device flag, the materials and classes (the classes request *succeeded*), the opening class's result and the quiz read have all answered, so a teacher with marked papers never sees the checklist for a frame, and no step flips from open to done under the teacher's eye. A failed read of the opening class's result keeps it hidden (it must not say «بانتظار إجابات الطلبة» beside a results error); a failed quiz read leaves step 4 open and shows the card.
+
+**Verified.** `firstRun.test.ts` (14 cases: each step alone, order of `next`, every show flag, the quiz rule, the per-account key, the demo map's counts and that its worksheet is null). `tsc --noEmit` for the app. The full mobile suite: 10,854 pass, 0 fail, 10 skipped. The first full run found four failures, all mine and fixed: one radius off the `RADIUS` scale, and «طلاب» / «رمز الصف» / «class code» in the copy (`designScale`, `i18nTerminology`).
+
+**Looked at** in Chromium on the built web bundle, with the whole `/api` stubbed behind a fake teacher session and seeded data: phone 390 and 360 and desktop 1366, light and dark, Arabic, and English at 390. Seen: the checklist for a fresh teacher («أنجزت 1 من 4», next = «أنشئ ورقة عمل»); a teacher with a class and a published quiz at «3 من 4»; the preview on and off (chip, note, the inert worksheet button explaining itself, **no request made while toggling**); the main button opening `/ai-tools/worksheet` on today's lesson; closing, then a reload, stays closed (the flag is in storage); a teacher with marked papers gets the result card and no checklist; and a veteran with answers delayed 1.5 s never has the checklist on screen at any moment (a MutationObserver watched for it).
+
+**Not verified.** Against the real API (the stubs follow the shapes `services/evaluations.ts` and `roster.ts` read). A real device (Android) and Safari. The first-run tour running together with the card (the e2e journey turns the tour off; the card's hiding while the tour is up is wired to `useTourActive`'s store, not seen). The e2e journey with the card on Create (CI runs it). Screen-reader output of the step list.
+
+**Limits.** A teacher whose only marked class is not the opening class still sees the checklist (the result card has the same blind spot); they can close it. A second device shows the card again until a first result exists. «بانتظار إجابات الطلبة» does not poll: it clears the next time Create is focused.
+
+## i18n.ts is two language files (2026-12-09)
+
+**What changed.** `artifacts/mobile/services/i18n.ts` (8,466 lines, 720 KB) is now a 35-line barrel over `services/locales/ar.ts` (the Arabic half), `locales/en.ts` and `locales/counts.ts` (the `Lang` type, the `countStudents`/`countClasses`/… helpers and `liveAr`). The public API is unchanged: `default` export `translations`, `getT`, `TranslationKey`, `Translations`, `Lang` and the count helpers all still come from `services/i18n.ts`, so none of the 79 importing files moved. **A new string goes in `locales/ar.ts` and `locales/en.ts`**, not `i18n.ts`. `counts.ts` imports nothing, so neither language file imports `i18n.ts` back (the Metro dev-bundle cycle trap in CLAUDE.md).
+
+**Chosen, not done.** Per-language *static* files, not a lazy English: English is 305 KB of a 15.7 MB entry, and a lazy one makes `getT`/`translations.en` async for 14 non-React callers and 43 tests. Nothing here shrinks the bundle; the gain is a file an editor can open and fewer merge conflicts in one 8,000-line object.
+
+**Verified.** The bodies are byte-identical: re-indented, each language file's body equals the old lines 103-4348 / 4352-8450 (0 differing lines). Loaded side by side under Node, old and new `translations` agree on all 7,858 keys (same order; strings equal, functions equal after whitespace). Mobile typecheck 0 errors; `pnpm test` in `artifacts/mobile` 10,772 tests, 0 failed.
+
+**Not verified / limits.** Not built for the web or opened in a browser (the bundle should be unchanged, but I did not measure it). Four tests (`iconSystem`, `boardGraphWiring`, `boardSelect`, `jordanMapWiring`) read `i18n.ts` as text; they now read the two language files. The CI brand check (`ci.yml`, «Brand is «إقرأ»») lists `locales/ar.ts` and `locales/en.ts` beside `i18n.ts`. Older plans under `docs/superpowers/plans/` still say `services/i18n.ts` with line numbers; they are historical. No «ما الجديد» entry: nothing a user can see changes.
+
 ## «ماذا فهم الصف؟» on Create — a class-result card — 2026-12-10
 
 **What changed.** A card between the lesson band and the tools grid, on the phone's Create and the desktop workspace (`components/today/ClassResultCard.tsx`). One square per student by how well they have done so far (`< 60` needs support, hatched; `60–79` on the way; `≥ 80` mastered), the counts written out, how many marked tests it rests on, and the objective with the most students under the line with a «ورقة علاجية» button. The button only opens the worksheet screen on that lesson (`groupWorksheetAction`, the same action the class screen uses); nothing is generated.

@@ -46,7 +46,7 @@ import { className, classNameFor } from '@/services/materialClass';
 import { todayLabel } from '@/services/dateLabels';
 import { palette } from '@/constants/colors';
 import { PhoneToday } from '@/components/today/PhoneToday';
-import { ClassResultCard } from '@/components/today/ClassResultCard';
+import { CreateResultSlot } from '@/components/today/CreateResultSlot';
 import { SchoolWaitingCard } from '@/components/today/SchoolWaitingCard';
 import { TourTarget, measureInWindow } from '@/components/tour/TourTarget';
 import { ToolsGrid } from '@/components/tools/ToolsGrid';
@@ -269,8 +269,14 @@ function LessonWorkspace() {
           </View>
           ) : null}
 
-          {/* «ماذا فهم الصف؟»: only once a class has a marked paper. */}
-          <ClassResultCard classes={classes} openOnId={next?.classGroupId ?? null} />
+          {/* «ماذا فهم الصف؟» once a class has a marked paper; until then the first-run checklist. */}
+          <CreateResultSlot
+            classes={classes}
+            openOnId={next?.classGroupId ?? null}
+            hasMaterial={today.hasMaterial}
+            listsRead={today.listsRead}
+            toolParams={toolParams}
+          />
 
           {/* Tools: the whole catalog, on this lesson */}
           <Text style={[s.sectionTitle, { color: colors.foreground, textAlign: align }]}>{t('tabTools')}</Text>

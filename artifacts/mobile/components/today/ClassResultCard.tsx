@@ -5,72 +5,48 @@
  *
  * Reads what the class screen reads (services/classResult.ts reshapes it) and
  * generates nothing: the button only opens the worksheet screen on that lesson.
- * Absent until the class it opens on has a marked paper, so a first-run
- * teacher sees no empty map. Shared by the phone's Create (PhoneToday) and the
- * desktop workspace.
- *
- * Colour is never the only signal: the three levels differ in fill, the weak
- * square is hatched, and the counts are written out under the map.
+ * The data comes from `useClassResult`, called once by `CreateResultSlot`, which
+ * shows this card only once the class it opens on has a marked paper and shows
+ * the first-run checklist until then. Shared by the phone's Create (PhoneToday)
+ * and the desktop workspace. The drawing itself is `ClassResultView`.
  */
 import React from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Path, Rect } from 'react-native-svg';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
-import { useClassResult } from '@/hooks/useClassResult';
+import type { useClassResult } from '@/hooks/useClassResult';
 import { Surface } from '@/components/ui/Surface';
 import { Entrance } from '@/components/ui/Entrance';
 import { PressableScale } from '@/components/ui/PressableScale';
+import { ClassResultView } from '@/components/today/ClassResultView';
 import { ICON } from '@/constants/icons';
 import { RADIUS, SPACE, TYPE } from '@/constants/theme';
 import { trackEvent } from '@/services/analytics';
 import { className } from '@/services/materialClass';
-import { membersBelowLabel } from '@/services/supportGroups';
-import { classResultBasis, classResultCounts, classResultUnmarked, type SquareKind } from '@/services/classResult';
 import type { ClassGroup } from '@/services/roster';
 
-const SQUARE = 22;
 const MAX_CHIPS = 6;
 
-function Square({ kind }: { kind: SquareKind }) {
-  const colors = useColors();
-  if (kind === 'unmarked') {
-    return <View style={[styles.square, { borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.mutedForeground }]} />;
-  }
-  if (kind === 'support') {
-    return (
-      <Svg width={SQUARE} height={SQUARE} viewBox="0 0 22 22">
-        <Rect width={22} height={22} rx={5} fill={colors.destructive + '33'} />
-        <Path d="M-2 10 L10 -2 M-2 22 L22 -2 M10 24 L24 10" stroke={colors.destructive} strokeWidth={2.4} />
-        <Rect x={0.75} y={0.75} width={20.5} height={20.5} rx={4.5} fill="none" stroke={colors.destructive} strokeWidth={1.5} />
-      </Svg>
-    );
-  }
-  return <View style={[styles.square, { backgroundColor: kind === 'mastered' ? colors.primary : colors.primary + 'B3' }]} />;
-}
-
 export function ClassResultCard({
-  classes, openOnId, entranceIndex,
+  classes, result, entranceIndex,
 }: {
   classes: ClassGroup[];
-  /** The class the card opens on: today's lesson's class, else the first. */
-  openOnId: string | null;
+  result: ReturnType<typeof useClassResult>;
   entranceIndex?: number;
 }) {
   const colors = useColors();
   const { t, lang, isRTL } = useLanguage();
   const l = lang === 'ar' ? 'ar' : 'en';
-  // Today's lesson may name a class that is gone from the list: fall back to the first.
-  const openId = openOnId && classes.some(c => c.id === openOnId) ? openOnId : classes[0]?.id ?? null;
-  const { shown, selectedId, select, entry } = useClassResult(classes, openId, classes.length > 0);
+  const { shown, selectedId, select, entry } = result;
   if (!shown || !selectedId) return null;
 
   const align = isRTL ? 'right' : 'left';
   const row = isRTL ? 'row-reverse' : 'row';
   const summary = entry?.status === 'ready' ? entry.summary : null;
   const openClass = () => router.push({ pathname: '/classes/[id]', params: { id: selectedId } });
+  const worksheet = summary?.top?.worksheet ?? null;
 
   const card = (
     <Surface style={styles.card}>
@@ -115,43 +91,13 @@ export function ClassResultCard({
       ) : !summary ? (
         <Text style={[styles.note, { color: colors.mutedForeground, textAlign: align }]}>{t('classResultNone')}</Text>
       ) : (
-        <>
-          <View
-            accessible
-            accessibilityRole="image"
-            accessibilityLabel={[classResultCounts(summary.counts, l), classResultUnmarked(summary.counts.unmarked, l)].filter(Boolean).join('. ')}
-            style={[styles.map, { flexDirection: row }]}
-          >
-            {summary.squares.map((kind, i) => <Square key={i} kind={kind} />)}
-          </View>
-          <Text style={[styles.counts, { color: colors.foreground, textAlign: align }]}>{classResultCounts(summary.counts, l)}</Text>
-          {summary.counts.unmarked > 0 ? (
-            <Text style={[styles.note, { color: colors.mutedForeground, textAlign: align }]}>{classResultUnmarked(summary.counts.unmarked, l)}</Text>
-          ) : null}
-          <Text style={[styles.note, { color: colors.mutedForeground, textAlign: align }]}>{classResultBasis(summary.evaluationCount, l)}</Text>
-
-          {summary.top ? (
-            <View style={[styles.callout, { backgroundColor: colors.background, borderColor: colors.border }]}>
-              <Text style={[styles.note, { color: colors.mutedForeground, textAlign: align }]}>{t('classResultWeakest')}</Text>
-              <Text style={[styles.objective, { color: colors.foreground, textAlign: align }]}>{summary.top.titleAr}</Text>
-              <Text style={[styles.note, { color: colors.destructive, textAlign: align }]}>{membersBelowLabel(summary.top.memberCount, l)}</Text>
-              {summary.top.worksheet ? (
-                <PressableScale
-                  onPress={() => {
-                    trackEvent('class_result_action', { kind: 'worksheet' });
-                    router.push(summary.top!.worksheet as never);
-                  }}
-                  accessibilityRole="button"
-                  style={[styles.button, { backgroundColor: colors.primary, alignSelf: isRTL ? 'flex-end' : 'flex-start' }]}
-                >
-                  <Text style={{ color: colors.primaryForeground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
-                    {t('supportGroupWorksheet')}
-                  </Text>
-                </PressableScale>
-              ) : null}
-            </View>
-          ) : null}
-        </>
+        <ClassResultView
+          summary={summary}
+          onWorksheet={worksheet ? () => {
+            trackEvent('class_result_action', { kind: 'worksheet' });
+            router.push(worksheet as never);
+          } : undefined}
+        />
       )}
     </Surface>
   );
@@ -164,11 +110,5 @@ const styles = StyleSheet.create({
   title: { flex: 1, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.bodyLg },
   chips: { flexWrap: 'wrap', gap: SPACE.sm },
   chip: { borderWidth: 1, borderRadius: RADIUS.pill, paddingHorizontal: SPACE.md, minHeight: 44, justifyContent: 'center' },
-  map: { flexWrap: 'wrap', gap: 4 },
-  square: { width: SQUARE, height: SQUARE, borderRadius: 5 },
-  counts: { fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.body, lineHeight: 24 },
   note: { fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, lineHeight: 20 },
-  callout: { borderWidth: 1, borderRadius: RADIUS.md, padding: SPACE.md, gap: SPACE.xs },
-  objective: { fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.body, lineHeight: 24 },
-  button: { minHeight: 44, borderRadius: RADIUS.md, paddingHorizontal: SPACE.lg, justifyContent: 'center', marginTop: SPACE.xs },
 });
