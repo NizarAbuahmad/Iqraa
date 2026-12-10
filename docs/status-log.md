@@ -18,6 +18,24 @@ Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
 **Not verified:** the full-stop fix removes the case rather than fixing the bidi placement, which was never reproduced in a browser. Any other Arabic line that ends on a formula or number followed by punctuation would still be exposed. The timer fix is not exercised by a test (it is a screen effect).
 
+## Prior-knowledge review: a named heading for quick oral questions, not "a last line" — 2026-12-10
+
+**What.** A live lesson plan read on production on 2026-12-10 («Prior-knowledge review: two live lesson plans read on
+production») headed its extra concept «سطر أخير:» — the prompt said «وما زاد عنها فاذكره في سطر أخير», and the model
+copied the phrase as a label. Both places that send a concept to a quick oral question now name the heading instead:
+the review's shape (`PRIOR_REVIEW_SHAPE_AR`/`_EN`, concepts past the third go after the last concept «تحت العنوان
+«أسئلة شفهية سريعة:»», each with its answer) and the readiness clause (`readinessClauseAr`/`En`, a concept most of
+the class knew). `PRIOR_REVIEW_CLAUSE_VERSION` is bumped to `2026-12-10`, so only plans that ask for a review start a
+fresh pool and those pooled with the old wording are not served again. The offline review (`lpPriorReview`) writes a
+sentence, not a label, and is unchanged.
+
+**Verified.** A new test in `prompts.test.ts` fails on the old prompts and passes now: no «سطر أخير»/«السطر الأخير» (or
+"last line") in the Arabic and English prompts, with and without readiness results, and the named heading present.
+api-server build + 3,620 tests, `pnpm run typecheck`.
+
+**Not verified.** No live plan has been generated with the new wording; whether the model uses the heading as written
+is unmeasured. No «ما الجديد»: the plan's content changes only in one label.
+
 ## Prior-knowledge review: two live lesson plans read on production — 2026-12-10
 
 **What.** A check, not a change. The entry «Readiness check: ask the class before the lesson…» (#1588) said no live
