@@ -11,7 +11,8 @@ const read = (rel: string) => readFileSync(join(here, '..', '..', rel), 'utf8');
 
 const toolbar = read('components/classroom/BoardToolbar.tsx');
 const screen = read('app/ai-tools/whiteboard.tsx');
-const i18n = read('services/i18n.ts');
+// the dictionary is two files now (services/locales/ar.ts + en.ts); the counts below span both
+const i18n = read('services/locales/ar.ts') + read('services/locales/en.ts');
 
 test('the toolbar has a graph button wired to the screen', () => {
   assert.match(toolbar, /onGraph: \(\) => void/);
