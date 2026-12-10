@@ -10,6 +10,24 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Prior-knowledge review: a named heading for quick oral questions, not "a last line" — 2026-12-10
+
+**What.** A live lesson plan read on production on 2026-12-10 («Prior-knowledge review: two live lesson plans read on
+production») headed its extra concept «سطر أخير:» — the prompt said «وما زاد عنها فاذكره في سطر أخير», and the model
+copied the phrase as a label. Both places that send a concept to a quick oral question now name the heading instead:
+the review's shape (`PRIOR_REVIEW_SHAPE_AR`/`_EN`, concepts past the third go after the last concept «تحت العنوان
+«أسئلة شفهية سريعة:»», each with its answer) and the readiness clause (`readinessClauseAr`/`En`, a concept most of
+the class knew). `PRIOR_REVIEW_CLAUSE_VERSION` is bumped to `2026-12-10`, so only plans that ask for a review start a
+fresh pool and those pooled with the old wording are not served again. The offline review (`lpPriorReview`) writes a
+sentence, not a label, and is unchanged.
+
+**Verified.** A new test in `prompts.test.ts` fails on the old prompts and passes now: no «سطر أخير»/«السطر الأخير» (or
+"last line") in the Arabic and English prompts, with and without readiness results, and the named heading present.
+api-server build + 3,620 tests, `pnpm run typecheck`.
+
+**Not verified.** No live plan has been generated with the new wording; whether the model uses the heading as written
+is unmeasured. No «ما الجديد»: the plan's content changes only in one label.
+
 ## Grade 1–3 maths: counting wording in the live prompts — 2026-12-10
 
 **Why.** A teacher review of Grade 1, 2, 3, 4 and 7 maths (1,435 cells: lesson plan, worksheet, quiz,
