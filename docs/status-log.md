@@ -10,10 +10,11 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
-## Book items: the semester-2 student book's unit 6 (derivatives, max/min, the test's multiple choice, graphs, word problems, lesson 6.1's slopes, the lessons' word problems) — 2026-11-21
+## Book items: the semester-2 student book's unit 6 (derivatives, max/min, the test's multiple choice, graphs, word problems, lesson 6.1's slopes, the lessons' word problems) and unit 5's sequences — 2026-11-21
 
 `scripts/extract_book_items.py` now reads the NCCD Grade 10 maths **student book**, semester 2
-(`math-s2-student-book`), not only the exercise books and the s1 guide. Unit 6 only: **41 `verified`
+(`math-s2-student-book`), not only the exercise books and the s1 guide. **Unit 5, lesson 5.5 (sequences):
+24 items, all `verified`** (below). Unit 6: **41 `verified`
 (13 derivatives, 3 of the unit test's 4 open max/min questions, 5 of its 9 word problems, 7 of lesson 6.1's
 11 slope exercises, 13 of the lessons' own 18 word problems); 33 `computed` (lesson 6.3's 9 max/min exercises,
 the test's other max/min question, its 6 multiple choice, 4 graph questions that carry a drawing, its other 4
@@ -246,6 +247,33 @@ two asks), **18** («أحدد على المنحنى», a drawing task; the guide
 the text asks, so one of the two is misprinted), the «أتحقق من فهمي» boxes (not exercises). A probe of lessons
 6.1–6.3's whole pools finds no pair above 0.83.
 
+**Unit 5, lesson 5.5: sequences (p.48–49), all 24 verified.** Answers on the guide's copies, p.63 (and p.64 for
+31), served to `kbl-math-s2-nccd-u5_l5` as `exercise`:
+
+| Items | Ask | Key, e.g. | Guide prints |
+| --- | --- | --- | --- |
+| 1–7, 9 | the next three terms | `26, 31, 36` | `26, 31, 36` … `8, 4, 2` |
+| 10–18 | the first five terms and the class | `4, 5, 6, 7, 8` + a line «خطية» | `: خطية. 4,5,6,7,8` |
+| 19–24 | the general term | `T(n) = 0.5n^2 - 3` | `T(n) = 0.5n2 - 3` |
+| 31 | a, b in `T(n) = an + bn²` from 6, 16, 30, 48, 70 | `a = 4, b = 2` | `a = 4, b = 2` (p.64) |
+
+- **A pattern is read only where it is not a guess** (`sequence_rule`): four or five terms always fit SOME cubic,
+  so the solver takes the lowest difference row that is constant AND confirmed (two equal entries or more), or a
+  ratio constant over every pair, and refuses anything else, or both at once. Item **8** (3, 8, 18, 38: its
+  differences double) is refused, and the guide prints it as `78.158, 318` anyway.
+- **A list is an entry as a whole** (three numbers or more); a question's list is not, since it ends in `...` or,
+  where the text layer split a fraction (`2 , -1 , 3` from item 22), sets a space before the comma, which no
+  answer list does. A single number is still an axis label.
+- **The class is one of three fixed labels** (`SEQ_LABELS`: «خطية», «تربيعية», «تكعيبية»), a whole key line apart
+  from the terms, as the max/min labels are; `bookItems.test.ts` allows exactly these. A printed `T(n) = n2 + 9` is
+  read with the flattened-exponent rule and compared by value; `a = 4, b = 2` on one line is split into named parts.
+- **10–18 carry a short instruction on purpose** («أكتب أول خمسة حدود وأصنّف المتتالية»). With the book's long one,
+  their one-line stems made four pairs near-duplicates (0.90); the short one keeps all nine at 0.833 or less.
+- 3 and 22 are written by hand (the text layer splits their fractions) and checked against the page; every stem was
+  compared with the printed pages (the 2021 copy numbers p.49 one lower: its 30 is the app's 31). The TS suite
+  re-derives every key apart from SymPy (differences, ratios, T(n) evaluated) and is fed seven corruptions.
+- Left out: 8 (above), 25–30 (the pattern is in a drawing), 32 (two answers: 1, 4, 7 and 7, 4, 1), 33 (open).
+
 **How they are verified.** The s2 teacher guide reproduces each student page with its answers printed on
 it (guide p.102 for student p.68, p.103 for p.69, p.112 for p.77). `printed_derivatives` reads every
 `name '(x) = value` there (with its `)15` item number when printed), and `pair_derivatives` verifies an item
@@ -270,12 +298,12 @@ and a printed number that is another item's.
   practice numbers, which run to 30.
 - An `Entry` takes `page` for a source with no exercise index, `answers` (the guide page) and `unit_test`.
 
-**Verified.** The Python tests failed first, then passed (144; 150 with lesson 6.1; 159 with the lessons' word problems). Every stem was compared by eye with the
+**Verified.** The Python tests failed first, then passed (144; 150 with lesson 6.1; 159 with the lessons' word problems; 165 with lesson 5.5). Every stem was compared by eye with the
 printed pages of a copy of the book: pp.68, 69, 74 and 76 match. **That copy is an older printing (2021): its
 p.77 numbers the derivatives 15–20 (with `2π³` where the app's text, reprinted 2021–2025, has `2π/3` at 14)
 and the multiple choice 31–32, and its p.76 item 4 says `d(t)` where the app's text says `s(t)`.** The
 guide's labels `)14`…`)19` agree with the app's newer numbering, which is what is cited. Every answer key was
-also re-derived by hand. Curriculum `test` (948 with lesson 6.1, 949 with the word problems) and `verify`, monorepo typecheck, api-server build + test
+also re-derived by hand. Curriculum `test` (948 with lesson 6.1, 949 with the word problems; 990 with lesson 5.5, after main grew) and `verify`, monorepo typecheck, api-server build + test
 (3092 after the latest merge of main, unchanged by lesson 6.1 and the word problems; three fixtures updated: lesson 6.2 now has open unit-test questions and two choice items) and the
 mobile suite (9540 after the latest merge of main, 0 failing; the app does not import book items) pass. A
 `password hasher` failure (its event-loop timing assertion) appeared once while the mobile suite ran in
@@ -292,7 +320,8 @@ answer review render `body.visual`; nothing else was looked at, and a printed or
 question without its drawing).
 
 **Not done.** The unit test's graph questions 26–28 (no formula, above) and word problem 8, lesson 6.1's
-figure and table-only exercises (above), the lessons' word problems 12, 18 and 23 (above), and units 5, 7, 8. Users
+figure and table-only exercises (above), the lessons' word problems 12, 18 and 23 (above), unit 5's lessons
+5.1–5.4 and its test, and units 7, 8. Users
 see none of this in production yet: book items reach a paper only on the mock path or with
 `BOOK_ITEMS_LIVE=true`, which is off.
 

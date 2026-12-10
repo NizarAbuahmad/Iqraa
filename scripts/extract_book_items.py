@@ -208,6 +208,46 @@ TABLE: list[Entry] = [
           page=77, answers=112, unit_test=True,
           params={'stem': 'f(x) = kx - x^3', 'ask': 'param_critical', 'at': '-1', 'param': 'k',
                   'on_page': ['f(x) = kx - x^3', 'x = -1']}),
+    # Lesson 5.5 (sequences), student p.48-49, answers on guide p.63 (31 on p.64). A pattern is read
+    # only where it is not a guess (`sequence_rule`). Not 8 (3, 8, 18, 38: neither a confirmed
+    # polynomial nor geometric; the guide's `78.158, 318` is a misprint), 25-30 (the pattern is in a
+    # drawing), 32 (two answers: 1, 4, 7 and 7, 4, 1) or 33 (open). 3 and 22 are written by hand: the
+    # text layer splits their fractions. 10-18 share a SHORT instruction on purpose: with the book's
+    # long one their one-line stems made four pairs near-duplicates (0.90); this one keeps all nine
+    # under the validator's 0.85 (0.833).
+    *[Entry(SB2, 's2', 5, 5, 1, 33, 'sequence', 'أجد الحدود الثلاثة التالية للمتتالية الآتية', page=48, answers=63, numbers=(n,),
+            params={'stem': stem, 'ask': 'next_three', 'on_page': on_page})
+      for n, stem, on_page in (
+          (1, '6, 11, 16, 21, ...', ['1 6 , 11 , 16 , 21 , ...']),
+          (2, '-1, 6, 13, 20, ...', ['2 -1 , 6 , 13 , 20 , ...']),
+          (3, '3/2, 5/2, 7/2, 9/2, ...', ['3 3', '2 , 5', '2 , 7', '2 , 9', '2 , ...']),
+          (4, '-8, -7, -6, -5, ...', ['4 -8 , -7 , -6 , -5 , ...']),
+          (5, '-2, 1, 6, 13, ...', ['5 -2 , 1 , 6 , 13 , ...']),
+          (6, '4, 16, 36, 64, ...', ['6 4 , 16 , 36 , 64 , ...']),
+          (7, '3, 9, 27, 81, ...', ['7 3 , 9 , 27 , 81 , ...']),
+          (9, '128, 64, 32, 16, ...', ['9 128, 64, 32, 16, ...']))],
+    *[Entry(SB2, 's2', 5, 5, 1, 33, 'sequence', 'أكتب أول خمسة حدود وأصنّف المتتالية', page=48, answers=63, numbers=(n,),
+            params={'stem': stem, 'ask': 'first_five', 'on_page': on_page})
+      for n, stem, on_page in (
+          (10, 'T(n) = n + 3', ['10 n + 3']), (11, 'T(n) = 3n - 1', ['11 3n - 1']),
+          (12, 'T(n) = 4n + 5', ['12 4n + 5']), (13, 'T(n) = n^2 - 1', ['13 n2 - 1']),
+          (14, 'T(n) = n^2 + 2', ['14 n2 + 2']), (15, 'T(n) = 200 - n^2', ['15 200 - n2']),
+          (16, 'T(n) = n^3 + 1', ['16 n3 + 1']), (17, 'T(n) = n^3/2', ['17 n3', '2 18']),
+          (18, 'T(n) = 3n^3 - 1', ['18 3n3 - 1']))],
+    *[Entry(SB2, 's2', 5, 5, 1, 33, 'sequence', 'أجد الحد العام للمتتالية الآتية', page=48, answers=63, numbers=(n,),
+            params={'stem': stem, 'ask': 'general_term', 'on_page': on_page})
+      for n, stem, on_page in (
+          (19, '21, 24, 27, 30, 33, ...', ['19 21, 24, 27, 30, 33, ...']),
+          (20, '1, 9, 17, 25, 33, ...', ['20 1, 9, 17, 25, 33, ...']),
+          (21, '10, 13, 18, 25, 34, ...', ['21 10, 13, 18, 25, 34, ...']),
+          (22, '-5/2, -1, 3/2, 5, 19/2, ...', ['22 - 5', '2 , -1 , 3', '2 , 5 , 19', '2 , ...']),
+          (23, '6, 13, 32, 69, 130, ...', ['23 6, 13, 32, 69, 130, ...']),
+          (24, '1, 15, 53, 127, 249, ...', ['24 1, 15, 53, 127, 249, ...']))],
+    Entry(SB2, 's2', 5, 5, 1, 33, 'applied',
+          'الحد العام للمتتالية المعطاة في الجدول هو الاقتران الآتي، حيث a و b عددان حقيقيان. أجد قيمتي a و b',
+          page=49, answers=64, numbers=(31,),
+          params={'stem': 'T(n) = an + bn^2\nn: 1, 2, 3, 4, 5\nT(n): 6, 16, 30, 48, 70', 'ask': 'fit_table',
+                  'unknowns': ['a', 'b'], 'on_page': ['T(n) = an + bn2', '6, 16, 30, 48, 70']}),
     # The lessons' own word problems: lesson 6.2's p.68 items 10-15 (answers on guide p.102) and p.69
     # items 16-30 (p.103; 28-30 in the appendix, p.117), lesson 6.3's p.74 items 11-13 (p.109).
     # `first`/`last` span each lesson's exercises (the tier). Not 12 (a near-duplicate of 15, 0.89),
@@ -1132,7 +1172,7 @@ def _one(values: list, reason: str):
     return values[0]
 
 
-TABLE_ROW = re.compile(r'([a-z](?:\([a-z]\))?):\s*(.+)')
+TABLE_ROW = re.compile(r'([A-Za-z](?:\([a-z]\))?):\s*(.+)')   # `t: …`, `s(t): …`, `T(n): …`
 
 
 def _table(stem: str) -> dict[str, list]:
@@ -1372,6 +1412,10 @@ def applied_entries(lines: list[str], prose: bool = False) -> list[tuple[str, tu
             p = answer_part(raw) or chained_part(raw)
             if p and (p[0] or p[2]):              # a bare number is an axis label, not an answer
                 chunks.append((raw, p))
+            elif ', ' in raw:                     # `a = 4, b = 2`: named parts on one line, each its own entry
+                pieces = [(q.strip(), answer_part(q)) for q in raw.split(', ')]
+                if all(pp and pp[0] for _q, pp in pieces):
+                    chunks += pieces
         if prose:
             latin = re.sub(r'\s+', ' ', ARABIC.sub(' ', DIACRITICS.sub('', nfkc(line))))
             chunks += [(f'{n} = {val}', (n, Rational(val), None)) for n, val in PROSE_RESULT.findall(latin)]
@@ -1402,6 +1446,131 @@ def pair_applied(records: list[dict], lines: list[str], prose: bool = False) -> 
             taken.update(used)
             r['status'], r['verificationSource'] = assign_state(r['computedAnswer'], r['computedAnswer'], False)
             r['printedAnswer'] = ' | '.join(chunks[i][0] for i in used)
+
+
+# ── sequences (student p.48-49, lesson 5.5) ─────────────────────────────────
+# Four or five terms always fit SOME cubic, so a pattern is read only where it is not a
+# guess: the lowest difference row that is constant AND confirmed (at least two equal
+# entries), or a constant ratio over every pair. Anything else, or both at once, is refused.
+SEQ_LABELS = {1: 'خطية', 2: 'تربيعية', 3: 'تكعيبية'}   # linear, quadratic, cubic: each a whole key line
+N = Symbol('n')
+
+
+def sequence_terms(stem: str) -> list:
+    body = stem.strip().removesuffix('...').strip().rstrip(',')
+    terms = [Rational(t.strip()) for t in body.split(',')]
+    if len(terms) < 3:
+        raise Reject('too_few_terms')
+    return terms
+
+
+def sequence_rule(terms: list):
+    """('poly', T(n)) or ('geometric', ratio), or Reject."""
+    from sympy import interpolate
+    found, row = [], list(terms)
+    for k in range(1, 4):
+        row = [b - a for a, b in zip(row, row[1:])]
+        if len(row) >= 2 and len(set(row)) == 1:
+            if row[0] == 0:
+                raise Reject('pattern_not_clear')
+            found.append(('poly', expand(interpolate(list(zip(range(1, k + 2), terms)), N))))
+            break
+    ratios = {b / a for a, b in zip(terms, terms[1:])} if 0 not in terms else set()
+    if len(ratios) == 1 and ratios != {1}:
+        found.append(('geometric', ratios.pop()))
+    if len(found) != 1:
+        raise Reject('pattern_not_clear')
+    return found[0]
+
+
+def fmt_terms(values) -> str:
+    return ', '.join(fmt(v, True) for v in values)
+
+
+def solve_sequence(stem: str, params: dict) -> str:
+    from sympy import Poly
+    ask = params['ask']
+    if ask == 'first_five':                   # T(n) given: its first five terms, then linear/quadratic/cubic
+        _name, v, f = _curve(stem)
+        degree = Poly(f, v).degree() if f.is_polynomial(v) else None
+        if degree not in SEQ_LABELS:
+            raise Reject('not_linear_quadratic_or_cubic')
+        return f'{fmt_terms(f.subs(v, k) for k in range(1, 6))}\n{SEQ_LABELS[degree]}'
+    terms = sequence_terms(stem)
+    kind, rule = sequence_rule(terms)
+    if ask == 'next_three':
+        if kind == 'geometric':
+            return fmt_terms(terms[-1] * rule ** k for k in (1, 2, 3))
+        return fmt_terms(rule.subs(N, len(terms) + k) for k in (1, 2, 3))
+    if ask == 'general_term':
+        if kind != 'poly' or any(simplify(rule.subs(N, i + 1) - t) != 0 for i, t in enumerate(terms)):
+            raise Reject('no_polynomial_rule')
+        return f'T(n) = {fmt_poly(rule, N, True)}'
+    raise Reject('unknown_ask')
+
+
+# What the guide prints for these (p.63): a list of three or more numbers on its own, a label then
+# the five terms (`: خطية. 4,5,6,7,8`), or a general term `T(n) = n2 + 9` (exponents flattened,
+# read by the stem rule). Not a question's list: those end in `...`, or (where the text layer split a
+# fraction, `2 , -1 , 3` from item 22) set a space before the comma, which no answer list does. A
+# single number is an axis label.
+NUM_LIST = re.compile(r'-?\d+(?:\.\d+)?(?:,\s*-?\d+(?:\.\d+)?){2,}')
+LABELLED_LIST = re.compile(r':?\s*(خطية|تربيعية|تكعيبية)\s*\.\s*(' + NUM_LIST.pattern + ')')
+PRINTED_RULE = re.compile(r'T\(n\)\s*=\s*([-+ .\dn]+?)\s*(?=[؀-ۿ]|$)')
+
+
+def sequence_entries(lines: list[str]) -> list[tuple[str, tuple]]:
+    out = []
+    for line in lines:
+        cells = DIACRITICS.sub('', nfkc(line)).translate(MINUS).split('\t')
+        for cell in cells:
+            raw = re.sub(r'\s+', ' ', cell).strip()
+            if NUM_LIST.fullmatch(raw):
+                out.append((raw, ('list', tuple(Rational(t) for t in raw.split(',')))))
+            elif (m := LABELLED_LIST.fullmatch(raw)):
+                out.append((raw, ('labelled', m.group(1), tuple(Rational(t) for t in m.group(2).split(',')))))
+            for m in PRINTED_RULE.finditer(raw):
+                try:
+                    out.append((f'T(n) = {m.group(1).strip()}',
+                                ('rule', parse(normalise_stem(m.group(1).replace('n', 'x'), 3).replace('x', 'n')))))
+                except Exception:  # noqa: BLE001 - an unreadable rule verifies nothing
+                    continue
+    return out
+
+
+def sequence_key(key: str) -> tuple:
+    if key.startswith('T(n) = '):
+        return ('rule', parse(key[len('T(n) = '):]))
+    if '\n' in key:
+        values, label = key.split('\n')
+        return ('labelled', label, tuple(Rational(t) for t in values.split(', ')))
+    return ('list', tuple(Rational(t) for t in key.split(', ')))
+
+
+def sequence_matches(key: tuple, printed: tuple) -> bool:
+    if key[0] != printed[0]:
+        return False
+    if key[0] == 'rule':
+        n = lambda e: e.subs({s: N for s in e.free_symbols if s.name == 'n'})
+        return simplify(n(key[1]) - n(printed[1])) == 0
+    return key[1:] == printed[1:]
+
+
+def pair_sequence(records: list[dict], lines: list[str]) -> None:
+    """As `pair_applied`, for one-part keys: an entry several records could take is used only
+    where the page prints it as often as they need it; nothing is paired by position."""
+    entries = sequence_entries(lines)
+    keys = {id(r): sequence_key(r['computedAnswer']) for r in records}
+    taken: set[int] = set()
+    for r in records:
+        fits = [i for i, (_raw, e) in enumerate(entries) if sequence_matches(keys[id(r)], e)]
+        rivals = [o for o in records if o is not r and any(sequence_matches(keys[id(o)], entries[i][1]) for i in fits)]
+        free = [i for i in fits if i not in taken]
+        if not free or len(fits) < 1 + len(rivals):
+            continue
+        taken.add(free[0])
+        r['status'], r['verificationSource'] = assign_state(r['computedAnswer'], r['computedAnswer'], False)
+        r['printedAnswer'] = entries[free[0]][0]
 
 
 def join_continued(text: str) -> str:
@@ -1610,6 +1779,7 @@ def build_all() -> tuple[dict[str, list[dict]], list[dict], dict]:
     extrema_items: dict[int, list[dict]] = {}              # s2 guide page -> max/min records it answers
     # (s2 guide page, read its prose) -> word-problem records it answers
     applied_items: dict[tuple[int, bool], list[dict]] = {}
+    sequence_items: dict[int, list[dict]] = {}             # s2 guide page -> sequence records it answers
     for e in TABLE:
         lesson_id = curriculum_lesson_id(e.semester, e.unit, e.lesson)
         if lesson_id is None:
@@ -1637,9 +1807,9 @@ def build_all() -> tuple[dict[str, list[dict]], list[dict], dict]:
             try:
                 # A figure row's question is a picture, not a text block: its data is checked
                 # on the page by `require_on_page` instead (item 29's number has no marker).
-                if e.family not in ('figure', 'applied') and n not in blocks:
+                if e.family not in ('figure', 'applied', 'sequence') and n not in blocks:
                     raise Reject('item_not_found')
-                if e.family not in ('figure', 'applied') and isinstance(blocks[n], Reject):
+                if e.family not in ('figure', 'applied', 'sequence') and isinstance(blocks[n], Reject):
                     raise blocks[n]
                 if e.family == 'mcq_pair':
                     stem, options, key = solve_mcq_pair(blocks[n])
@@ -1666,6 +1836,12 @@ def build_all() -> tuple[dict[str, list[dict]], list[dict], dict]:
                     computed = solve_figure(e.params['curve'], e.visual, e.params)
                     kind, tier, tier_source = 'unit-test', 'medium', 'default'
                     extra = {'visual': e.visual}
+                elif e.family == 'sequence':
+                    require_on_page(page_text(e.source, page), e.params['on_page'])
+                    stem = e.params['stem']
+                    computed = solve_sequence(stem, e.params)
+                    kind, tier, tier_source = 'exercise', tier_for(n, e.first, e.last), 'position'
+                    extra = {}
                 elif e.family == 'applied':
                     require_on_page(page_text(e.source, page), e.params['on_page'])
                     stem = e.params['stem']
@@ -1696,6 +1872,8 @@ def build_all() -> tuple[dict[str, list[dict]], list[dict], dict]:
                     open_items.setdefault((e.source, e.page), []).append(record)
                 if e.answers is not None and e.family == 'applied' and e.params.get('pair') == 'derivative':
                     derivative_items.setdefault(e.answers, []).append(record)   # an f'(x) key: the derivative reader
+                elif e.answers is not None and e.family == 'sequence':
+                    sequence_items.setdefault(e.answers, []).append(record)
                 elif e.answers is not None and e.family == 'applied':
                     applied_items.setdefault((e.answers, bool(e.params.get('prose'))), []).append(record)
                 elif e.answers is not None:
@@ -1707,6 +1885,11 @@ def build_all() -> tuple[dict[str, list[dict]], list[dict], dict]:
                 rejects.append({**base, 'family': e.family, 'reason': f'{type(ex).__name__}: {ex}'[:120]})
     unmatched: list[str] = []
     notes: dict[str, str] = {}
+    for page, records in sequence_items.items():
+        pair_sequence(records, page_text(G2, page).split('\n'))
+        for rec in records:
+            if rec['status'] == 'computed':
+                notes[rec['id']] = f'no list, labelled list or T(n) on guide p.{page} equals the computed answer'
     for (page, prose), records in applied_items.items():
         pair_applied(records, page_text(G2, page).split('\n'), prose)
         for rec in records:

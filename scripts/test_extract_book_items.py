@@ -713,8 +713,9 @@ class Readings(unittest.TestCase):
         # + its 4 drawn graph questions (29, 32-34), + 4 of its word problems (5, 6, 7, 10);
         # verified + the other 5 word problems (9, 11, 12, 24, 25);
         # lesson 6.1: verified 10-13, 15, 21, 24; computed 14, 16, 25, 26;
-        # the lessons' own word problems: 13 verified, 5 computed (6.2's 10, 11, 14, 21, 28)
-        self.assertEqual((counts['verified'], counts['computed']), (46, 61))
+        # the lessons' own word problems: 13 verified, 5 computed (6.2's 10, 11, 14, 21, 28);
+        # lesson 5.5's sequences: 24 verified
+        self.assertEqual((counts['verified'], counts['computed']), (70, 61))
 
 
 class RivalReadings(unittest.TestCase):
@@ -1521,6 +1522,80 @@ class StudentBookLessonWordProblems(unittest.TestCase):
                 with self.assertRaises(x.Reject) as e:
                     x.solve_applied(stem, params)
                 self.assertEqual(str(e.exception), reason)
+
+
+class StudentBookSequences(unittest.TestCase):
+    """Lesson 5.5 (sequences), student p.48-49, answers on guide p.63-64. A pattern is read only
+    where it is not a guess; every key is a list, five terms with their class, or a T(n)."""
+
+    KEYS = {
+        1: ('6, 11, 16, 21, ...', '26, 31, 36'), 2: ('-1, 6, 13, 20, ...', '27, 34, 41'),
+        3: ('3/2, 5/2, 7/2, 9/2, ...', '5.5, 6.5, 7.5'), 4: ('-8, -7, -6, -5, ...', '-4, -3, -2'),
+        5: ('-2, 1, 6, 13, ...', '22, 33, 46'), 6: ('4, 16, 36, 64, ...', '100, 144, 196'),
+        7: ('3, 9, 27, 81, ...', '243, 729, 2187'), 9: ('128, 64, 32, 16, ...', '8, 4, 2'),
+        10: ('T(n) = n + 3', '4, 5, 6, 7, 8\nخطية'), 13: ('T(n) = n^2 - 1', '0, 3, 8, 15, 24\nتربيعية'),
+        17: ('T(n) = n^3/2', '0.5, 4, 13.5, 32, 62.5\nتكعيبية'),
+        19: ('21, 24, 27, 30, 33, ...', 'T(n) = 3n + 18'), 22: ('-5/2, -1, 3/2, 5, 19/2, ...', 'T(n) = 0.5n^2 - 3'),
+        24: ('1, 15, 53, 127, 249, ...', 'T(n) = 2n^3 - 1'),
+        31: ('T(n) = an + bn^2\nn: 1, 2, 3, 4, 5\nT(n): 6, 16, 30, 48, 70', 'a = 4, b = 2'),
+    }
+
+    @classmethod
+    def setUpClass(cls):
+        cls.by_source, cls.rejects = x.build()
+        cls.items = {r['source']['number']: r for r in cls.by_source.get('math-s2-student-book', [])
+                     if r['lessonId'] == 'kbl-math-s2-nccd-u5_l5'}
+
+    def test_every_item_is_verified_with_its_key(self):
+        self.assertEqual(sorted(self.items), [1, 2, 3, 4, 5, 6, 7, 9, *range(10, 25), 31])
+        self.assertEqual({r['status'] for r in self.items.values()}, {'verified'})
+        for n, (stem, key) in self.KEYS.items():
+            with self.subTest(item=n):
+                r = self.items[n]
+                self.assertEqual((r['stem'], r['computedAnswer'], r['kind'], r['check']), (stem, key, 'exercise', None))
+                self.assertEqual(r['id'], f'bi-math-s2-student-book-u5l5-{n}')
+
+    def test_8_25_to_30_32_and_33_are_left_out_on_purpose(self):
+        rejected = {q['id'] for q in self.rejects}
+        for n in (8, 25, 26, 27, 28, 29, 30, 32, 33):
+            self.assertNotIn(n, self.items)
+            self.assertNotIn(f'bi-math-s2-student-book-u5l5-{n}', rejected)
+
+    def test_a_pattern_is_read_only_where_it_is_not_a_guess(self):
+        refused = [
+            ('3, 8, 18, 38, ...', 'next_three'),      # differences double: neither a polynomial nor geometric
+            ('1, 2, 4, 7, 12, ...', 'general_term'),  # no difference row settles, none confirmed
+            ('5, 5, 5, 5, ...', 'next_three'),        # constant: no pattern to read
+            ('2, 4, ...', 'next_three'),              # too few terms
+            ('3, 9, 27, 81, ...', 'general_term'),    # geometric: no polynomial T(n)
+        ]
+        for stem, ask in refused:
+            with self.subTest(stem=stem), self.assertRaises(x.Reject):
+                x.solve_sequence(stem, {'ask': ask})
+        self.assertEqual(x.solve_sequence('2, 6, 12, 20, ...', {'ask': 'next_three'}), '30, 42, 56')
+        with self.assertRaises(x.Reject):                # x^4 is no class the lesson names
+            x.solve_sequence('T(n) = n^4', {'ask': 'first_five'})
+
+    def test_the_guide_page_is_read_for_answers_only(self):
+        read = [c[0] for c in x.sequence_entries(x.page_text(x.G2, 63).split('\n'))]
+        self.assertNotIn('2 , -1 , 3', read)              # item 22's question, its fractions split
+        self.assertFalse(any(r.endswith('...') for r in read))
+        self.assertNotIn('78.158, 318', read)             # item 8's misprint is two numbers, not a list
+        self.assertIn('T(n) = 0.5n2 - 3', read)
+        self.assertIn('تربيعية. 199,196,191,184,175', read)
+
+    def test_an_entry_two_items_could_take_verifies_neither(self):
+        recs = [{'source': {'number': n}, 'computedAnswer': '8, 4, 2', 'status': 'computed'} for n in (1, 2)]
+        x.pair_sequence(recs, ['8, 4, 2'])
+        self.assertEqual([r['status'] for r in recs], ['computed', 'computed'])
+        x.pair_sequence(recs, ['8, 4, 2', '8, 4, 2'])
+        self.assertEqual([r['status'] for r in recs], ['verified', 'verified'])
+
+    def test_a_class_or_a_rule_must_match_exactly(self):
+        m, k = x.sequence_matches, x.sequence_key
+        self.assertFalse(m(k('0, 3, 8, 15, 24\nتربيعية'), ('labelled', 'خطية', tuple(x.Rational(v) for v in (0, 3, 8, 15, 24)))))
+        self.assertTrue(m(k('T(n) = 0.5n^2 - 3'), x.sequence_entries(['T(n) = 0.5n2 - 3'])[0][1]))
+        self.assertFalse(m(k('T(n) = 0.5n^2 - 3'), x.sequence_entries(['T(n) = 0.5n2 + 3'])[0][1]))
 
 
 if __name__ == '__main__':

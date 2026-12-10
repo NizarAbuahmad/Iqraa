@@ -380,7 +380,9 @@ sweep in your staged files.
   So do the lessons' own word problems (p.68-69, p.74). A printed part that NAMES the answer
   may leave its unit out (`t = 2` for `t = 2 s`); a bare one still never counts. A line
   matches as a line (`y - 5 = 9(x-1)`), and a worked line `v(10) = -98 + 147 = 49 m/s` only
-  when its arithmetic holds.
+  when its arithmetic holds. Unit 5's sequences (lesson 5.5, p.48-49, `solve_sequence`) read a
+  pattern only where it is not a guess (a constant AND confirmed difference row, or a constant
+  ratio; else refused); their class is one of three fixed labels (`SEQ_LABELS`), a whole key line.
   A new book item must not be a near-duplicate (`stemSimilarity` > 0.85) of another
   in its lesson, or the book plan promises a question the draw cannot deliver —
   `bookQuestions.test.ts` catches it, but only for draw orders it happens to try. `SERVED_STATUSES` is the one place

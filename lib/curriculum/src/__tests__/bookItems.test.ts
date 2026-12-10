@@ -45,6 +45,8 @@ const EXTREMA_PHRASES = new Set([
   'لا توجد قيمة صغرى محلية',
   'لا توجد قيم عظمى أو صغرى محلية',
 ]);
+/** A sequence's class (`SEQ_LABELS` in scripts/extract_book_items.py), the other Arabic a key may hold. */
+const SEQUENCE_CLASSES = new Set(['خطية', 'تربيعية', 'تكعيبية']);
 
 /**
  * The extractor's `flat` (scripts/extract_book_items.py): the fraction bar becomes a gap and
@@ -222,8 +224,54 @@ const sameParts = (printed: string, computed: string) => {
     return pp.unit === cc.unit || (pp.unit === null && pp.name !== null);
   });
 };
+/** A list of numbers, `0.5, 4, 13.5` or `0.5,4,13.5`, as exact rationals; null for anything else. */
+const numberList = (s: string): string[] | null => {
+  const parts = s.split(',').map(t => rational(t.trim()));
+  return parts.length >= 3 && parts.every(Boolean) ? (parts as string[]) : null;
+};
+/**
+ * A sequence's five terms with its class: the key `4, 5, 6, 7, 8` + a line `خطية`, or the guide's
+ * `: خطية. 4,5,6,7,8`. Written apart from the extractor's reader.
+ */
+const classedTerms = (s: string): string | null => {
+  const key = /^([^\n]+)\n(خطية|تربيعية|تكعيبية)$/.exec(s);
+  const printed = /^:?\s*(خطية|تربيعية|تكعيبية)\s*\.\s*(.+)$/.exec(s);
+  const [label, list] = key ? [key[2], key[1]] : printed ? [printed[1], printed[2]] : [null, null];
+  const terms = list ? numberList(list) : null;
+  return label && terms ? `${label} ${terms.join(' ')}` : null;
+};
+/**
+ * A general term `T(n) = 0.5n2 - 3` (printed, its exponent flattened) or `T(n) = 0.5n^2 - 3`
+ * (computed), as its coefficients by power; null for anything else.
+ */
+const generalTerm = (s: string): string | null => {
+  const m = /^T\(n\)\s*=\s*(.+)$/.exec(s.trim());
+  if (!m) return null;
+  const body = m[1]!.replace(/n\s*\^?\s*(\d+)/g, 'n^$1').replace(/\s+/g, '');
+  const pieces = body.match(/[+-]?[^+-]+/g) ?? [];
+  if (pieces.join('') !== body) return null;
+  const coef = new Map<number, string>();
+  for (const term of pieces) {
+    const t = /^([+-]?)(\d*(?:\.\d+)?)(n(?:\^(\d+))?)?$/.exec(term);
+    if (!t || (t[2] === '' && !t[3])) return null;
+    const value = rational(`${t[1] === '-' ? '-' : ''}${t[2] === '' ? '1' : t[2]}`);
+    const power = t[3] ? Number(t[4] ?? 1) : 0;
+    if (!value || coef.has(power)) return null;
+    coef.set(power, value);
+  }
+  return [...coef].sort(([a], [b]) => a - b).map(([p, c]) => `${c}n^${p}`).join(' ');
+};
 const sameValue = (printed: string, computed: string) => {
   if (flat(printed) === flat(computed)) return true;
+  const lp = numberList(printed);
+  const lc = numberList(computed);
+  if (lp && lc) return lp.join(' ') === lc.join(' ');
+  const cp = classedTerms(printed);
+  const cc = classedTerms(computed);
+  if (cp && cc) return cp === cc;
+  const gp = generalTerm(printed);
+  const gc = generalTerm(computed);
+  if (gp && gc) return gp === gc;
   if (sameParts(printed, computed)) return true;
   const ep = extrema(printed);
   const ec = extrema(computed);
@@ -334,7 +382,7 @@ describe('book items — the committed data', () => {
         // The only other Arabic a key may hold: the max/min family's labels, each a whole line,
         // never sharing a line with maths (bidi scrambles a mixed line on web).
         for (const line of i.computedAnswer.split('\n')) {
-          assert.ok(EXTREMA_PHRASES.has(line) || !ARABIC.test(line), `${i.id}: «${line}»`);
+          assert.ok(EXTREMA_PHRASES.has(line) || SEQUENCE_CLASSES.has(line) || !ARABIC.test(line), `${i.id}: «${line}»`);
         }
       }
     }
@@ -636,6 +684,62 @@ describe('book items — the reader', () => {
     assert.deepEqual(edit('u6l2-16', "f '(x) = 1.5x 2 - 6x + 5"), [t('u6l2-16').id]);
     assert.deepEqual(edit('u6l2-17', "f'(0) = 4 | f'(2) = 2 | f'(4) = 4"), [t('u6l2-17').id]);
     assert.deepEqual(verified.flatMap(id => verifiedDisagreements([t(id)])), []);
+  });
+
+  it('re-derives lesson 5.5’s sequences from their own stems, and catches each corruption', () => {
+    const lesson = bookItemsForLesson('kbl-math-s2-nccd-u5_l5').filter(i => i.source.sourceId === 'math-s2-student-book');
+    assert.deepEqual(lesson.map(i => i.source.number).sort((a, b) => a - b),
+      [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 31]);
+    assert.deepEqual(lesson.map(i => i.status), lesson.map(() => 'verified'));
+    const num = (t: string) => { const [a, b] = t.trim().split('/'); return Number(a) / Number(b ?? 1); };
+    const terms = (stem: string) => stem.replace(/,?\s*\.\.\.$/, '').split(',').map(num);
+    const near = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) < 1e-9, `${what}: ${a} ≠ ${b}`);
+    /** T(n) as a function: `n^3/2`, `3n - 1`, `200 - n^2`; written apart from the extractor. */
+    const rule = (body: string) => (n: number) => {
+      const js = body.replace(/(\d)n/g, '$1*n').replace(/\^/g, '**');
+      return Function('n', `return (${js});`)(n) as number;
+    };
+    for (const i of lesson.filter(x => x.source.number <= 9)) {
+      const t = terms(i.stem);
+      const d1 = t.slice(1).map((v, k) => v - t[k]!);
+      const d2 = d1.slice(1).map((v, k) => v - d1[k]!);
+      const ratio = t[1]! / t[0]!;
+      let next: number[];
+      if (d1.every(d => d === d1[0])) next = [1, 2, 3].map(k => t[3]! + k * d1[0]!);
+      else if (d2.every(d => d === d2[0])) {
+        next = [];
+        let [last, step] = [t[3]!, d1[2]!];
+        for (let k = 0; k < 3; k++) { step += d2[0]!; last += step; next.push(last); }
+      } else {
+        assert.ok(t.every((v, k) => k === 0 || Math.abs(v / t[k - 1]! - ratio) < 1e-12), `${i.id}: no pattern`);
+        next = [1, 2, 3].map(k => t[3]! * ratio ** k);
+      }
+      i.computedAnswer.split(', ').forEach((v, k) => near(Number(v), next[k]!, `${i.id} term ${k + 5}`));
+    }
+    const CLASS = ['', 'خطية', 'تربيعية', 'تكعيبية'];
+    for (const i of lesson.filter(x => x.source.number >= 10 && x.source.number <= 18)) {
+      const body = i.stem.replace(/^T\(n\) = /, '');
+      const f = rule(body);
+      const [values, label] = i.computedAnswer.split('\n') as [string, string];
+      values.split(', ').forEach((v, k) => near(Number(v), f(k + 1), `${i.id} T(${k + 1})`));
+      const degree = Math.max(...[...body.matchAll(/n(?:\^(\d))?/g)].map(m => Number(m[1] ?? 1)));
+      assert.equal(label, CLASS[degree], i.id);
+    }
+    for (const i of lesson.filter(x => x.source.number >= 19 && x.source.number <= 24)) {
+      const f = rule(i.computedAnswer.replace(/^T\(n\) = /, ''));
+      terms(i.stem).forEach((v, k) => near(f(k + 1), v, `${i.id} T(${k + 1})`));
+    }
+    const t = (n: number) => lesson.find(i => i.source.number === n)!;
+    const edit = (n: number, printedAnswer: string) => verifiedDisagreements([{ ...t(n), printedAnswer }]);
+    assert.deepEqual(edit(1, '26, 31, 37'), [t(1).id]);                       // one term off
+    assert.deepEqual(edit(3, '5.5, 6.5'), [t(3).id]);                         // a term missing
+    assert.deepEqual(edit(13, ': خطية. 0, 3, 8, 15, 24'), [t(13).id]);         // another class
+    assert.deepEqual(edit(17, ': تكعيبية. 0.5,4,13.5,32,63'), [t(17).id]);
+    assert.deepEqual(edit(21, 'T(n) = n2 + 8'), [t(21).id]);
+    assert.deepEqual(edit(22, 'T(n) = 0.5n - 3'), [t(22).id]);                // an exponent lost
+    assert.deepEqual(edit(31, 'a = 4 | b = 3'), [t(31).id]);
+    assert.deepEqual(verifiedDisagreements(lesson), []);
+    assert.equal(bookCitation(t(17), 'ar'), 'كتاب الطالب ص ٤٨، س ١٧');
   });
 
   it('draws only the graph questions whose curve the question fixes, and never verifies them', () => {
