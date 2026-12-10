@@ -1,0 +1,103 @@
+import React, { useState } from 'react';
+import { ScrollView, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useColors } from '@/hooks/useColors';
+import { useLanguage } from '@/context/LanguageContext';
+import { useStudentPath } from '@/hooks/useStudentPath';
+import { SUBJECTS } from '@/services/curriculumData';
+import { confirm } from '@/services/confirm';
+import { CONTENT_MAX_WIDTH } from '@/constants/layout';
+import { RADIUS, SPACE, TYPE } from '@/constants/theme';
+import { BackButton } from '@/components/ui/BackButton';
+import { PressableScale } from '@/components/ui/PressableScale';
+import { PathNodeRow } from '@/components/school/PathNodeRow';
+
+/**
+ * «مسارك» — a Grade 5–10 student's lessons for one subject and unit, each marked
+ * done / next / waiting / locked / open (services/studentPath.ts). A Stack screen,
+ * so it pays `insets.top` (the «المدرسة» tab that links here does not).
+ */
+export default function StudentPathScreen() {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const { t, isRTL, lang } = useLanguage();
+  const [picked, setPicked] = useState<string | null>(null);
+  const path = useStudentPath(picked);
+  const align = isRTL ? 'right' : 'left';
+
+  const open = (lessonId: string, state: string) => {
+    if (state === 'locked' || state === 'awaiting') {
+      const awaiting = state === 'awaiting';
+      confirm({
+        title: t(awaiting ? 'masteryAwaitingTitle' : 'masteryLockedTitle'),
+        message: t(awaiting ? 'masteryAwaitingBody' : 'masteryLockedBody'),
+        confirmLabel: t('masteryGoToExams'),
+        cancelLabel: t('masteryClose'),
+      }).then(go => {
+        if (go) router.push('/my-exams' as never);
+      });
+      return;
+    }
+    router.push({ pathname: '/curriculum/lesson-detail', params: { lessonId, subjectColor: colors.primary } } as never);
+  };
+
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <View style={{ paddingTop: insets.top + SPACE.md, paddingHorizontal: SPACE.lg, paddingBottom: SPACE.md, gap: SPACE.sm, backgroundColor: colors.card, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+        <BackButton color={colors.foreground} style={{ alignSelf: isRTL ? 'flex-end' : 'flex-start' }} />
+        <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.headline, textAlign: align }}>{t('pathTitle')}</Text>
+        {path.unitTitle ? (
+          <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, textAlign: align }}>{path.unitTitle}</Text>
+        ) : null}
+        {path.subjectIds.length > 1 ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={[{ gap: SPACE.sm, flexDirection: isRTL ? 'row-reverse' : 'row' }, isRTL && { minWidth: '100%' }]}
+            accessibilityLabel={t('pathSubject')}
+          >
+            {path.subjectIds.map(id => {
+              const on = id === path.subjectId;
+              const subject = SUBJECTS.find(s => s.id === id);
+              return (
+                <PressableScale
+                  key={id}
+                  aria-pressed={on}
+                  onPress={() => setPicked(id)}
+                  style={{
+                    minHeight: 44,
+                    justifyContent: 'center',
+                    paddingHorizontal: SPACE.lg,
+                    borderRadius: RADIUS.pill,
+                    borderWidth: 1,
+                    borderColor: on ? colors.primary : colors.border,
+                    backgroundColor: on ? colors.primary : colors.card,
+                  }}
+                >
+                  <Text style={{ color: on ? colors.primaryForeground : colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
+                    {subject ? (lang === 'ar' ? subject.nameAr : subject.name) : id}
+                  </Text>
+                </PressableScale>
+              );
+            })}
+          </ScrollView>
+        ) : null}
+      </View>
+
+      <ScrollView
+        contentContainerStyle={{ padding: SPACE.lg, paddingBottom: SPACE.hero, gap: SPACE.sm, width: '100%', maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' }}
+      >
+        {path.ready && path.counts.total === 0 && path.nodes.length > 0 ? (
+          <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, textAlign: align }}>{t('pathNoQuizzes')}</Text>
+        ) : null}
+        {path.ready && path.nodes.length === 0 ? (
+          <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, textAlign: align }}>{t('pathEmpty')}</Text>
+        ) : null}
+        {path.nodes.map((node, i) => (
+          <PathNodeRow key={node.lessonId} node={node} index={i} compact={path.style === 'list'} onPress={() => open(node.lessonId, node.state)} />
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
