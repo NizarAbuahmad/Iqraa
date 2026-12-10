@@ -10,6 +10,55 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Prior-knowledge review: a named heading for quick oral questions, not "a last line" — 2026-12-10
+
+**What.** A live lesson plan read on production on 2026-12-10 («Prior-knowledge review: two live lesson plans read on
+production») headed its extra concept «سطر أخير:» — the prompt said «وما زاد عنها فاذكره في سطر أخير», and the model
+copied the phrase as a label. Both places that send a concept to a quick oral question now name the heading instead:
+the review's shape (`PRIOR_REVIEW_SHAPE_AR`/`_EN`, concepts past the third go after the last concept «تحت العنوان
+«أسئلة شفهية سريعة:»», each with its answer) and the readiness clause (`readinessClauseAr`/`En`, a concept most of
+the class knew). `PRIOR_REVIEW_CLAUSE_VERSION` is bumped to `2026-12-10`, so only plans that ask for a review start a
+fresh pool and those pooled with the old wording are not served again. The offline review (`lpPriorReview`) writes a
+sentence, not a label, and is unchanged.
+
+**Verified.** A new test in `prompts.test.ts` fails on the old prompts and passes now: no «سطر أخير»/«السطر الأخير» (or
+"last line") in the Arabic and English prompts, with and without readiness results, and the named heading present.
+api-server build + 3,620 tests, `pnpm run typecheck`.
+
+**Not verified.** No live plan has been generated with the new wording; whether the model uses the heading as written
+is unmeasured. No «ما الجديد»: the plan's content changes only in one label.
+
+## Prior-knowledge review: two live lesson plans read on production — 2026-12-10
+
+**What.** A check, not a change. The entry «Readiness check: ask the class before the lesson…» (#1588) said no live
+model had written the new prior-knowledge review. Two plans were generated through `app.iqrra.com` (the real lesson-plan
+screen, the request and the response captured in the browser), as the demo teacher, for
+«نظرية بور لذرة الهيدروجين» (`kbl-chem-s1-nccd-u1_l1`) with «تضمين مراجعة للمعارف السابقة من المنهاج» ticked:
+**A** with no readiness results, **B** after a readiness check in a throwaway class whose three students all missed two
+of its five concepts (the request carried `priorReadiness`: the periodic-table concept and «استكشاف الذرّة» 3 of 3
+missed, the other three 0 of 3). The class and the readiness paper were deleted afterwards and the session signed out;
+both plans stay in the shared pool like any teacher's (B's key includes the readiness counts, so it is served only to an
+identical request).
+
+**Verified.** Both follow the routine: per concept a check question with its answer, a re-teach with a worked example,
+and a confirming question with its answer, in the first person («سأسأل…», «سأكتب…»), then a link to today's lesson. A
+takes three concepts in full and the fourth as a quick oral question. B opens with exactly the two missed concepts, each
+headed «أخطأ 3 من 3 طلاب…», and gives the three the class knew only quick oral questions. Every answer key was checked
+by hand and is right (atom composition; 1s¹, 1s², 1s² 2s¹, Na 1s² 2s² 2p⁶ 3s¹; Na 11/12/11 and Cl 17/18/17 from Z
+and A; group 1 loses one electron, group 17 gains one, Mg → Mg²⁺, O gains two; table ordered by atomic number; atomic
+size grows down a group).
+
+**Rough edges, not fixed:** (1) A heads its extra concept «سطر أخير:» — the model copied the prompt's own phrase («فاذكره
+في سطر أخير», `PRIOR_REVIEW_SHAPE_AR` in `prompts.ts`) as a label. (2) A writes «(٧ دقائق تقريبًا)» in Arabic-Indic
+digits and every other number in Latin digits. (3) B names its first concept «مكوّنات الذرة ومراحل اكتشافها» but the
+re-teach covers only the composition, not the stages of discovery. (4) B's «أسئلة شفهية سريعة للمفاهيم الأخرى» adds two
+questions (the table's ordering, atomic size) that belong to the missed periodic-table concept, not to the ones the
+class knew.
+
+**Not verified:** one lesson only, one subject, Arabic only; two samples say nothing about how often the rough edges
+recur. Plan A may have been served from the pool rather than generated for this request; it follows the new routine, so
+it was written by the new prompt either way.
+
 ## Book items: the semester-2 student book's unit 6 (derivatives, max/min, the test's multiple choice, graphs, word problems, lesson 6.1's slopes, the lessons' word problems) and unit 5's sequences, compositions, polynomials and inverses — 2026-11-21
 
 `scripts/extract_book_items.py` now reads the NCCD Grade 10 maths **student book**, semester 2

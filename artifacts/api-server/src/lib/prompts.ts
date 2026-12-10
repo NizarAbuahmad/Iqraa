@@ -304,13 +304,13 @@ const teacherVoiceAr = (b: any, hasPriorReview: boolean) => `صيغة النص �
  * bumps `PRIOR_REVIEW_CLAUSE_VERSION` (`generationKey.ts`), or plans pooled
  * with the old review keep being served.
  */
-const PRIOR_REVIEW_SHAPE_AR = `اجعل المراجعة درسًا قصيرًا يُنفَّذ، لا قائمة عناوين. لكل مفهوم (ثلاثة مفاهيم على الأكثر، هي الألزم لدرس اليوم؛ وما زاد عنها فاذكره في سطر أخير مع سؤال شفهي سريع لكل منها) اكتب بالترتيب:
+const PRIOR_REVIEW_SHAPE_AR = `اجعل المراجعة درسًا قصيرًا يُنفَّذ، لا قائمة عناوين. لكل مفهوم (ثلاثة مفاهيم على الأكثر، هي الألزم لدرس اليوم؛ وما زاد عنها فاجمعه بعد آخر مفهوم تحت العنوان «أسئلة شفهية سريعة:» بسؤال شفهي سريع لكل منها مع إجابته) اكتب بالترتيب:
 1) تحقّق: سؤال قصير أطرحه على الطلبة، بنصّه بين «» ومعه إجابته الصحيحة، لأعرف من يتقن المفهوم.
 2) إعادة شرح: شرح موجز لمن لم يُجب صحيحًا، فيه مثال محلول خطوة بخطوة.
 3) تأكيد: سؤال مشابه بأرقام أو أمثلة أخرى، بنصّه بين «» ومعه إجابته.
 ابدأ كل مفهوم برقمه في سطر جديد، واختم بجملة تربط المراجعة بدرس اليوم. تحقّق بنفسك من صحة كل إجابة وكل مثال.`;
 
-const PRIOR_REVIEW_SHAPE_EN = `Make the review a short lesson that can be taught, not a list of headings. For each concept (at most three — the ones today's lesson needs most; name any others on a last line, each with one quick oral question) write, in order:
+const PRIOR_REVIEW_SHAPE_EN = `Make the review a short lesson that can be taught, not a list of headings. For each concept (at most three — the ones today's lesson needs most; gather any others after the last concept under the heading "Quick oral questions:", each with one quick oral question and its answer) write, in order:
 1) Check: a short question I ask the class, quoted exactly, with its correct answer, so I can see who has the concept.
 2) Re-teach: a brief explanation for those who missed it, with one example worked step by step.
 3) Confirm: a similar question with different numbers or examples, quoted exactly, with its answer.
@@ -357,7 +357,7 @@ function readinessClauseAr(b: any, priorConcepts: readonly string[] | null): str
   return `
 نتائج اختبار الجاهزية الذي قدّمه الصف قبل الدرس (${r.studentCount} من الطلبة):
 ${r.rows.map(x => `- «${x.text}»: أخطأ ${x.missed} من ${x.answered}`).join("\n")}
-رتّب المراجعة بحسب هذه النتائج: ابدأ بالمفهوم الذي أخطأ فيه أكبر نسبة من الطلبة، واذكر العدد في أول سطر المفهوم بنصّه (مثل «أخطأ 14 من 22 طالبًا في هذا المفهوم في اختبار الجاهزية»). المفهوم الذي أخطأ فيه ${Math.round(READINESS_WELL_KNOWN_SHARE * 100)}% من الطلبة أو أقل أتقنه معظم الصف: لا تعطه الخطوات الثلاث، بل سؤالًا شفهيًا سريعًا واحدًا في السطر الأخير. لا تذكر نتيجة لمفهوم لم يرد هنا.`;
+رتّب المراجعة بحسب هذه النتائج: ابدأ بالمفهوم الذي أخطأ فيه أكبر نسبة من الطلبة، واذكر العدد في أول سطر المفهوم بنصّه (مثل «أخطأ 14 من 22 طالبًا في هذا المفهوم في اختبار الجاهزية»). المفهوم الذي أخطأ فيه ${Math.round(READINESS_WELL_KNOWN_SHARE * 100)}% من الطلبة أو أقل أتقنه معظم الصف: لا تعطه الخطوات الثلاث، بل سؤالًا شفهيًا سريعًا واحدًا تحت العنوان «أسئلة شفهية سريعة:». لا تذكر نتيجة لمفهوم لم يرد هنا.`;
 }
 
 function readinessClauseEn(b: any, priorConcepts: readonly string[] | null): string {
@@ -366,7 +366,7 @@ function readinessClauseEn(b: any, priorConcepts: readonly string[] | null): str
   return `
 Results of the readiness check the class took before the lesson (${r.studentCount} students):
 ${r.rows.map(x => `- "${x.text}": ${x.missed} of ${x.answered} missed it`).join("\n")}
-Order the review by these results: start with the concept the largest share of students missed, and state the count on that concept's first line (e.g. "14 of 22 students missed this on the readiness check"). A concept ${Math.round(READINESS_WELL_KNOWN_SHARE * 100)}% or fewer missed is one most of the class knows: give it no three-step routine, only one quick oral question on the last line. Give no result for a concept not listed here.`;
+Order the review by these results: start with the concept the largest share of students missed, and state the count on that concept's first line (e.g. "14 of 22 students missed this on the readiness check"). A concept ${Math.round(READINESS_WELL_KNOWN_SHARE * 100)}% or fewer missed is one most of the class knows: give it no three-step routine, only one quick oral question under the heading "Quick oral questions:". Give no result for a concept not listed here.`;
 }
 
 // ─── Prompt builders ─────────────────────────────────────────────────────────

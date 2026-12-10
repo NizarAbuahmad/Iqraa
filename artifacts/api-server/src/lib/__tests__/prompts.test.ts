@@ -153,6 +153,25 @@ describe("lessonPlanPrompt — the review is a taught routine", () => {
     assert.ok(!/"priorReview": "[^"]*\(paragraph\)/.test(p));
   });
 
+  // A live plan (2026-12-10, see the log) headed its extra concepts «سطر أخير:» —
+  // the prompt said «فاذكره في سطر أخير» and the model copied the phrase as a
+  // label. The prompt now names the heading it wants, in both clauses that
+  // send a concept to a quick oral question (the readiness one too).
+  it("names the heading for quick oral questions instead of saying 'a last line'", () => {
+    const withReadiness = {
+      ...req,
+      priorReadiness: { studentCount: 20, concepts: [{ text: "حل معادلات خطية", missed: 1, answered: 20 }] },
+    };
+    for (const p of [lessonPlanPromptAr(req), lessonPlanPromptAr(withReadiness)]) {
+      assert.ok(!/سطر أخير|السطر الأخير/.test(p), "no 'last line' phrase a model can copy as a label");
+      assert.ok(p.includes("«أسئلة شفهية سريعة:»"));
+    }
+    for (const p of [lessonPlanPromptEn(req), lessonPlanPromptEn(withReadiness)]) {
+      assert.ok(!/last line/i.test(p));
+      assert.ok(p.includes('"Quick oral questions:"'));
+    }
+  });
+
   it("adds the routine only when a review was asked for", () => {
     assert.ok(!lessonPlanPromptAr(BASE).includes("إعادة شرح"));
     assert.ok(!lessonPlanPromptEn(BASE).includes("Re-teach"));
