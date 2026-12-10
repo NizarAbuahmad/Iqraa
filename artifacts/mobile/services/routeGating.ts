@@ -108,6 +108,8 @@ const NON_TEACHER_ROUTES = [
   '/my-exams',
   // «راجع إجاباتك», opened from a row of «اختباراتي» — the student's own paper.
   '/exam-review',
+  // «مسارك», opened from the card on «المدرسة» (a Grade 5–10 student's lesson path).
+  '/student-path',
   // «المدرسة» — the parent/student tab: the weekly timetable (and, later,
   // homework). One screen, reading /student/schedule or /parent/schedule by role.
   '/school',

@@ -4,9 +4,11 @@
  * before approving an explanation, and any later HTML/PDF export.
  */
 import { figureAltText } from './alt.ts';
+import type { FigureSide } from './answerView.ts';
 import { layoutChart } from './chartLayout.ts';
 import { layoutCounters } from './countersLayout.ts';
 import { drawingSvg, layoutAngles } from './drawing.ts';
+import { layoutFactTriangle } from './factTriangleLayout.ts';
 import { layoutFigure, type Pt } from './geometry.ts';
 import { layoutHundredChart } from './hundredChartLayout.ts';
 import { layoutNumberLine } from './numberLineLayout.ts';
@@ -19,17 +21,20 @@ const COLORS = ['#2563EB', '#DC2626', '#15803D'];
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const n = (v: number) => v.toFixed(1);
 
-export function figureSvg(figure: Figure, opts: { lang?: 'ar' | 'en'; width?: number; height?: number } = {}): string {
+export function figureSvg(figure: Figure, opts: { lang?: 'ar' | 'en'; width?: number; height?: number; side?: FigureSide } = {}): string {
   const w = opts.width ?? 480;
   const h = opts.height ?? 320;
   const lang = opts.lang ?? 'en';
+  // `side: 'answer'` only changes a figure `hasAnswerView` names; for any other kind it draws the question's figure.
+  const side = opts.side ?? 'question';
   if (figure.kind === 'angles') return drawingSvg(layoutAngles(figure, { w, h }, lang), figureAltText(figure, lang));
   if (figure.kind === 'shape') return drawingSvg(layoutShape(figure, { w, h }, lang), figureAltText(figure, lang));
   if (figure.kind === 'number-line') return drawingSvg(layoutNumberLine(figure, { w, h }, lang), figureAltText(figure, lang));
   if (figure.kind === 'counters') return drawingSvg(layoutCounters(figure, { w, h }, lang), figureAltText(figure, lang));
   if (figure.kind === 'chart') return drawingSvg(layoutChart(figure, { w, h }, lang), figureAltText(figure, lang), true);
   // Left to right in Arabic too: the numbers of a chart increase along the row.
-  if (figure.kind === 'hundred-chart') return drawingSvg(layoutHundredChart(figure, { w, h }, lang), figureAltText(figure, lang), true);
+  if (figure.kind === 'hundred-chart') return drawingSvg(layoutHundredChart(figure, { w, h }, lang, side), figureAltText(figure, lang, side), true);
+  if (figure.kind === 'fact-triangle') return drawingSvg(layoutFactTriangle(figure, { w, h }, lang, side), figureAltText(figure, lang, side), true);
   const lay = layoutFigure(figure, { w, h });
   const vp = lay.viewport;
   const { xs, ys } = gridTicks(vp);

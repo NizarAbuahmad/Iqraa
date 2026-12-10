@@ -6,6 +6,7 @@ import { NOTE_MAX, PHOTOS_MAX } from '../homeworkSubmission.ts';
 import { arJoinRequestsLine } from '../linkRequests.ts';
 import { arPaperOnlyLine } from '../paperOnlyNote.ts';
 import { arCountStudents, liveAr } from './counts.ts';
+import { toArabicDigits } from '../labFormat.ts';
 
 export const ar = {
   // App
@@ -3605,8 +3606,27 @@ export const ar = {
   classResultError: 'تعذّر تحميل نتائج هذه الشعبة. حاول لاحقًا.',
   classResultOpenClass: 'افتح الشعبة',
   classResultWeakest: 'الأضعف',
+  pathKicker: 'مسارك',
+  pathCardNext: 'الدرس التالي',
+  pathCardWaiting: 'بانتظار معلّمك',
+  pathCardOpen: 'افتح الدرس',
+  // «أنجزت N من M», as `firstRunProgress`: grammatical at any count (a «دروس» suffix is not at 1 or 2).
+  // Display only, so the digits are Arabic-Indic here, as the game scores on this screen (`gameScoreText`).
+  pathCardCount: (done: number, total: number) => `أنجزت ${toArabicDigits(String(done))} من ${toArabicDigits(String(total))}`,
+  pathTitle: 'مسارك',
+  pathSubject: 'المادة',
+  pathStateDone: 'منجز',
+  pathStateNext: 'الدرس التالي',
+  pathStateAwaiting: 'بانتظار معلّمك',
+  pathStateLocked: 'مقفل',
+  pathStateOpen: 'مفتوح',
+  pathPractice: (correct: number, total: number) => `تدرّبت · ${toArabicDigits(String(correct))} من ${toArabicDigits(String(total))}`,
+  pathNoQuizzes: 'لم يضع معلمك اختبارات لهذه الوحدة بعد.',
+  pathEmpty: 'لا توجد دروس في هذه الوحدة بعد.',
   whatsNewFirstRunTitle: 'الطريق إلى أول نتيجة',
   whatsNewFirstRunBody: 'إن لم تصلك نتيجة صف بعد، تجد في «أنشئ» أربع خطوات قصيرة تنتهي بخريطة صفك. ويمكنك أن ترى شكل الخريطة ببيانات تجريبية قبل أن تبدأ.',
+  whatsNewStudentPathTitle: 'مسارك في الدروس',
+  whatsNewStudentPathBody: 'لطلبة الصفوف من الخامس إلى العاشر: في «المدرسة» بطاقة «مسارك» فيها الدرس التالي الذي ينتظره معلمك، وكم أنجزت من دروس الوحدة. افتحها لترى كل دروس الوحدة وما أنجزته منها.',
   firstRunTitle: 'الطريق إلى أول نتيجة',
   firstRunHeadline: 'أربع خطوات قصيرة، وتصلك أول نتيجة عن صفك.',
   firstRunHeadlineReady: 'كل شيء جاهز. بانتظار إجابات الطلبة.',
@@ -3671,6 +3691,10 @@ export const ar = {
   whatsNewFiguresEarlyBody: 'صارت أسئلة القفز على خط الأعداد، والعشرات والآحاد، وإطار العشرة، والطرح بالشطب في أوراق العمل والاختبارات القصيرة مرفقةً برسمٍ يعرض معطياتها، فلا يذكر نصّ السؤال العدد الذي يُطلب من الطالب عدّه أو قراءته. والرسم مبنيّ بالحاسوب، ومفتاح الإجابة محسوب منه.',
   whatsNewFiguresHundredTitle: 'لوحة الأعداد مرسومة في أسئلة الصف الأول',
   whatsNewFiguresHundredBody: 'صارت أسئلة درس «لوحة الأعداد» في أوراق العمل والاختبارات القصيرة مرفقةً برسمٍ للوحة من 1 إلى 100 فيها خانةٌ فارغة أو خاناتٌ ملوّنة، فلا يذكر نصّ السؤال العدد المطلوب. والرسم مبنيّ بالحاسوب، ومفتاح الإجابة محسوب منه.',
+  whatsNewFiguresTriangleTitle: 'مثلث الحقائق مرسومًا في الحقائق المترابطة',
+  whatsNewFiguresTriangleBody: 'صارت أسئلة درس «الحقائق المترابطة» للصفين الأول والثالث في أوراق العمل والاختبارات القصيرة مرفقةً برسمِ مثلثٍ في كل زاويةٍ منه عدد، وإحدى الزوايا فارغة، فلا يذكر نصّ السؤال العدد المطلوب. والرسم مبنيّ بالحاسوب، ومفتاح الإجابة محسوب منه.',
+  whatsNewFiguresSlidesTitle: 'رسومٌ مدمجة في شرائح الصفوف الأولى',
+  whatsNewFiguresSlidesBody: 'صار شرح درسٍ في الرياضيات للصفوف من الأول إلى الثالث، وعرضُ شرائحَ تكتب وصفه بنفسك، يحمل أحيانًا خطَّ أعدادٍ أو عدّادات أو لوحة أعدادٍ أو مثلثَ حقائقَ تُرسَم على الشريحة. وشريحة الشرح لا تحمل إلا رسمًا كاملًا، أما شريحة السؤال والمثالُ المحلول فيحملان الرسم وفيه الخانة أو النقطة المطلوبة فارغة. والرسم مبنيّ بالحاسوب، وتراجعه قبل أن تعرضه.',
   whatsNewFiguresChartsTitle: 'رسوماتٌ بيانية في أوراق العمل والاختبارات',
   whatsNewFiguresChartsBody: 'صارت أسئلة التمثيل بالصور، وبالأعمدة، وبالنقاط، وبالساق والورقة في دروس البيانات مرفقةً برسمٍ يعرض بيانات السؤال نفسها في أوراق العمل والاختبارات القصيرة، فلم يعد نصّ السؤال يسرد الأعداد. والرسم مبنيّ بالحاسوب، ومفتاح الإجابة محسوب منه.',
   whatsNewFiguresChartsMoreTitle: 'المزيد من الرسومات البيانية في أوراق العمل والاختبارات',

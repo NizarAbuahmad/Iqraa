@@ -974,7 +974,8 @@ export default function QuizScreen() {
                   />
                 </View>
 
-                {q.visual ? <DrawnFigure figure={q.visual} lang={outLang === 'en' ? 'en' : 'ar'} /> : null}
+                {/* With «show answers» on, a hundred chart's blanks and a fact triangle's corner are written in; every other drawing is unchanged. */}
+                {q.visual ? <DrawnFigure figure={q.visual} lang={outLang === 'en' ? 'en' : 'ar'} side={showAnswers ? 'answer' : 'question'} /> : null}
 
                 {q.options?.map((opt, oi) => {
                   const marker = optionMarkerState(showAnswers, opt, q.correctAnswer);

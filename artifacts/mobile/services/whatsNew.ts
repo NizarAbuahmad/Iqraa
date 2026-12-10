@@ -40,6 +40,15 @@ const ALL_ROLES: readonly TourRole[] = ['teacher', 'student', 'parent'];
 /** Newest first. Append above the top entry; never edit an `id` that has shipped. */
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    // No `route`: the dialog opens on «المدرسة», where the card is.
+    id: 'student-path',
+    // The day it merges — a later day stays hidden until it comes; re-date it if the merge is another day.
+    date: '2026-12-10',
+    roles: ['student'],
+    titleKey: 'whatsNewStudentPathTitle',
+    bodyKey: 'whatsNewStudentPathBody',
+  },
+  {
     // No `route`: the dialog opens on Create, where the checklist is. The body says "if you have no result yet",
     // because a teacher with marked results never sees the checklist.
     id: 'first-run-checklist',
@@ -107,6 +116,22 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     roles: ['teacher'],
     titleKey: 'whatsNewSimplerCreateTitle',
     bodyKey: 'whatsNewSimplerCreateBody',
+  },
+  {
+    id: 'question-figures-slides',
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewFiguresSlidesTitle',
+    bodyKey: 'whatsNewFiguresSlidesBody',
+    route: '/ai-tools/slides',
+  },
+  {
+    id: 'question-figures-triangle',
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewFiguresTriangleTitle',
+    bodyKey: 'whatsNewFiguresTriangleBody',
+    route: '/ai-tools/worksheet',
   },
   {
     id: 'question-figures-hundred',

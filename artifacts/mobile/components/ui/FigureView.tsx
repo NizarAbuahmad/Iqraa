@@ -15,7 +15,7 @@
 import React, { useId, useMemo, useState } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
 import Svg, { ClipPath, Circle, Defs, G, Line, Polygon, Polyline, Rect, Text as SvgText } from 'react-native-svg';
-import { figureAltText, layoutFigure, type CoordinateFigure, type Figure } from '@workspace/figure';
+import { figureAltText, layoutFigure, type CoordinateFigure, type Figure, type FigureSide } from '@workspace/figure';
 import { gridTicks, toPx } from '@workspace/figure/viewport';
 import { PlaneGrid } from '@/components/math/PlaneGrid';
 import { TYPE } from '@/constants/theme';
@@ -120,6 +120,6 @@ function CoordinateFigureView({ figure, lang }: { figure: CoordinateFigure; lang
 }
 
 /** Draws any `Figure`. Two components rather than an early return inside one, so each one's hooks stay unconditional. */
-export function FigureView({ figure, lang }: { figure: Figure; lang: 'ar' | 'en' }) {
-  return figure.kind === 'angles' || figure.kind === 'shape' || figure.kind === 'number-line' || figure.kind === 'counters' || figure.kind === 'chart' || figure.kind === 'hundred-chart' ? <DrawingView figure={figure} lang={lang} /> : <CoordinateFigureView figure={figure} lang={lang} />;
+export function FigureView({ figure, lang, side = 'question' }: { figure: Figure; lang: 'ar' | 'en'; side?: FigureSide }) {
+  return figure.kind === 'angles' || figure.kind === 'shape' || figure.kind === 'number-line' || figure.kind === 'counters' || figure.kind === 'chart' || figure.kind === 'hundred-chart' || figure.kind === 'fact-triangle' ? <DrawingView figure={figure} lang={lang} side={side} /> : <CoordinateFigureView figure={figure} lang={lang} />;
 }
