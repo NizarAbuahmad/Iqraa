@@ -4,7 +4,7 @@
  * teacher's screen reads the stored body directly.
  */
 import React from 'react';
-import { resolveFigure, type Figure } from '@workspace/figure';
+import { hasAnswerView, resolveFigure, type Figure, type FigureSide } from '@workspace/figure';
 import { FigureView } from './FigureView';
 
 export function questionVisualOf(body: Record<string, unknown>): Figure | null {
@@ -17,7 +17,17 @@ export function QuestionVisual({ body, lang }: { body: Record<string, unknown>; 
 }
 
 /** A drawing carried by a worksheet or quiz question: gated here again, because the stored paper is read directly. */
-export function DrawnFigure({ figure, lang }: { figure: unknown; lang: 'ar' | 'en' }) {
+export function DrawnFigure({ figure, lang, side = 'question' }: { figure: unknown; lang: 'ar' | 'en'; side?: FigureSide }) {
   const gated = resolveFigure(figure);
-  return gated ? <FigureView figure={gated} lang={lang} /> : null;
+  return gated ? <FigureView figure={gated} lang={lang} side={side} /> : null;
+}
+
+/**
+ * A question's drawing as the teacher's KEY shows it: the same figure with its answer written in. Nothing for a kind without
+ * an answer view (`hasAnswerView`: only a hundred chart with a blank and a fact triangle have one), so the key still shows no
+ * figure for a number line, counters or a chart, as #1629 chose. Gated here again, like `DrawnFigure`.
+ */
+export function KeyFigure({ figure, lang }: { figure: unknown; lang: 'ar' | 'en' }) {
+  const gated = resolveFigure(figure);
+  return gated && hasAnswerView(gated) ? <FigureView figure={gated} lang={lang} side="answer" /> : null;
 }

@@ -322,6 +322,141 @@ So an English-UI user gets an Arabic sheet under Arabic labels («الاسم», 
 
 **Not verified.** Create in dark mode and in English; real devices; the e2e tour spec was edited but not run in this checkout. The chat screen's own board (and its celebration-free 5-of-5) was not touched or re-checked, and `suggestions` (chat panel) still reads the saved materials and skips, so it is exercised only with the chat flag on. The first-run-tour design spec (`docs/superpowers/specs/2026-10-26-first-run-tour-design.md`) and older plans still describe the prep step; they are historical.
 
+## The key redraws a hundred chart and a fact triangle: port, phase 4 — 2026-12-09
+
+**What:** the teacher's answer key writes a hundred chart's blank cells and a fact triangle's hidden corner into the same
+drawing, behind the same `QUESTION_FIGURES_LIVE` flag, stacked on phase 3 (#1658). **The owner decided** (asked this phase):
+*the two new kinds only*. #1629's rule stays for everything else: a number line, counters and a chart print nothing on the
+key (their answer is asked and given in words, not drawn on the figure). Plan: `docs/superpowers/plans/2026-12-09-early-figures-port.md`.
+- `lib/figure/src/answerView.ts`: `FigureSide = 'question' | 'answer'` and `hasAnswerView(figure)` — a hundred chart **with a blank
+  cell** (a chart with nothing blank asks about what is printed, so its key has nothing to add) and every fact triangle. This is the
+  one place that decides which kinds a key redraws.
+- `layoutHundredChart` / `layoutFactTriangle` take an optional `side` (default `'question'`, so every existing call is unchanged);
+  on `'answer'` they write the blank's number into its outline in the accent tone, bold. `figureAltText(figure, lang, side)` and
+  `figureSvg(figure, { side })` follow: the **answer alt names the number**, the question alt still never does. A `side` on a kind
+  with no answer view draws the question figure.
+- Printed key: `keyFigureHTML(visual, isAr)` / `holdsKeyFigure(visual)` (`formatPrintHtml.ts`) — gated again (a saved paper is read
+  directly), empty for every other kind. The worksheet's paper key, the quiz's paper key and the worksheet handout's key slide draw it
+  under the answer; `planKeySlides` counts it as tall as a graph, so a key slide is never cut off. **Only the key builders call it**:
+  the student's copy has no key and the question's own drawing is unchanged.
+- App: `DrawingView` / `FigureView` / `DrawnFigure` take `side`; a new `KeyFigure` (`QuestionVisual.tsx`) draws the answer side only
+  when `hasAnswerView`. The worksheet screen and the saved-material view show it in their key rows; the quiz screen swaps the
+  question's drawing for its answer side while «show answers» is on (its answers are inline, there is no key block). The take and
+  evaluation screens never ask for it (a source test pins this).
+- **Part D (export lines) turned out to need no build.** The plan said the plain-text/Word description line exists on `main` "for
+  the existing kinds only"; it does not special-case a kind: `visualAltLine` → `figureAltText` already covers `hundred-chart` and
+  `fact-triangle` (phase 1 and 2 wrote their alt text), in the text export, the Word quiz and the class decks. Tests now pin it, and
+  that the line never holds the blank number. **PowerPoint native shapes were not built** either: `main` has none for a question's
+  drawing for *any* kind (`exportPptx.ts` draws only book figures and plotted graphs), so the plan's premise was wrong, and adding
+  them would be a new feature for every kind.
+- No «ما الجديد» entry of its own: the key is the same drawing a teacher already got an entry for in phases 1–3, and it ships behind
+  the same flag.
+
+**Verified:** typecheck (whole monorepo); `lib/figure` 1942, `lib/math-practice` 1747, api-server (build + test) 3544, mobile 10806 (was 10776; 10 skipped, as before),
+all green; five mutation checks (key redraws every kind, the question side leaking a blank number, the question alt naming the hidden
+corner, the key builder skipping the gate, the key planner ignoring the drawing) each fail a test. A printed worksheet with both kinds was
+rendered in Chromium: the question shows empty outlines, the key shows 46 and 57 (chart) and 6 (triangle) in red.
+
+**Not verified / known limits:**
+- No live model run, no real device: the app screens (worksheet, quiz, saved view) are pinned as source, not looked at in a browser.
+- **The quiz's slide handout key still shows no drawing**: its key is one fixed slide with no planner, so a drawing would be cut off
+  (`overflow: hidden`). The worksheet handout key does paginate. The paper key of both is complete.
+- The Word and text exports' key lists the answer in words only (text cannot draw), which is also all they ever did.
+- A pre-existing look, not from this change: in a fact triangle the diagonal lines end at the corners' centres, so a printed number
+  can have a line through it (the left «٤» too, on the question). Left alone.
+- `slide`-side answers (a question slide's reveal) still show no answer drawing: phase 3's presenter has no answer view, and this
+  phase only added it to the key.
+
+## Early drawings on slides and lesson explanations: port, phase 3 — 2026-12-09
+
+**What:** a Grade 1–3 maths slide can carry a number line, counters, a hundred chart or a fact triangle, behind the same
+`QUESTION_FIGURES_LIVE` flag, stacked on phase 2 (#1654). Plan: `docs/superpowers/plans/2026-12-09-early-figures-port.md`.
+Rebuilt on #1629's pipeline, not copied from #1616: main's figures have **one view and no answer view**, so a figure that asks
+(an unknown point, an empty cell, a fact triangle) stays blank on the slide even after the reveal. That is phase 4's open
+question, and phase 3 is built so it does not need to be answered first.
+- `lib/figure/src/slide.ts` is the one rule both sides call: `SLIDE_FIGURE_KINDS`, `figureAsks(figure)` and
+  `slideFigure(raw, 'question' | 'teaching')`. A slide that **asks** (question, challenge, a worked example) takes any of the
+  four kinds; a slide that **teaches** takes only a complete drawing (no `unknown` point, no `hidden` cell, never a fact
+  triangle, which always has an empty corner). A bare figure and `{kind:'figure', figure}` are both read.
+- API: `slideFigureKindsFor(source, body)` (`figurePrompt.ts`) decides, server-side, from flag + maths + grade, what a request is
+  offered; the client sends nothing new. A **lesson explanation** takes what its lesson title takes for a question
+  (`figureKindsFor`); a **teacher's own deck** has no lesson title, only prose, so it is offered every drawing its grade has
+  (Grades 1–2: line, counters, hundred chart, triangle; Grade 3: triangle) and the gate plus the teacher decide.
+  `slideFigureBlockAr/En` is the prompt text (the per-kind question clauses, read with «slide» for «question», and the
+  teaches/asks rule); it is empty when nothing is offered, so the flag-off prompt is byte for byte unchanged.
+- `lib/slideFigures.ts` gates what the model wrote, before anything is stored or pooled: `gateTeachingVisuals` (a concept is
+  gated as teaching, the worked example as a question and its `answer` is checked with `figureAnswerAgrees` /
+  `figureLeaksAnswer`; graphs and vectors are left alone) and `sanitizeDeckStructure` (kept per deck at most 4, wrapped as
+  `{kind:'figure', figure}`, never under a `layout`, `visualOnReveal` removed). A kind the request was not offered is stripped.
+- Pool key: `slideFigures: true` on a `lesson-teaching` request that is offered a drawing, so a drawing-bearing explanation is never
+  served to a request that was not offered one, nor the reverse. Absent otherwise: no existing pool is orphaned.
+- Mobile: `VisualBlock` gains `{kind:'figure', figure}`, built only by `usableSlideVisual(raw, asks)`; `visualForSlide`
+  **re-gates** it with the slide's role on every draw (a saved or pooled deck is not trusted). `lessonSlides` puts a concept's
+  complete drawing and the worked example's drawing on their slides; `polishDeck` keeps a gated figure; the presenter draws it
+  with `FigureView`; the printed deck draws it inline in the deck's language (`visualToSvg` takes `lang`); the student's
+  explanation cards apply the same teaches/asks rule. `pregenerate.ts` now reads the admin's review drawings off those cards, so
+  an admin approves exactly what the student sees.
+- «ما الجديد» entry `question-figures-slides` (teacher, `/ai-tools/slides`), dated 2026-12-09 — **re-date if it merges later**.
+
+**Verified:** typecheck (whole monorepo); `lib/figure` 1928, `lib/math-practice` 1747, api-server (build + test) 3544 (was 3520), mobile 10776 (was 10762), all green; mutation checks
+(forcing the slide role to «asks», forcing the student card to ignore the rule, forcing polish to treat every slide as asking) each
+fail a test. A sample printed deck with all four drawings was rendered in Chromium and looked right (number line with jumps, the
+triangle with its empty top corner, the hundred chart with its empty cell, base-ten counters).
+
+**Not verified / known limits:**
+- No live model run against the new prompt block (no key here): the clause is the question one read with «slide», and the
+  server gate is what keeps a bad drawing out, not the prompt.
+- **PowerPoint draws no figure** (the slide keeps its words, options and answer): native shapes are phase 4. The same for the
+  plain-text export's drawing line.
+- A figure that asks has **no answer view**: on a question slide the blank stays blank after the reveal; the answer is in the
+  slide's answer box. Whether a key should redraw the figure is the open phase-4 decision.
+- The presenter (react-native) and the student cards were not looked at in a browser, only the printed HTML deck.
+- A lesson explanation's **graph and vector** drawings are still not drawn on the teacher's deck (they never were); only the
+  four early kinds are. A class deck built from a worksheet still shows a question's drawing only as alt text.
+- The teacher's-own-deck prompt offers every drawing of the grade, with a 4-slide cap; whether models over-draw is unmeasured.
+
+## The fact triangle as a question figure: port, phase 2 — 2026-12-09
+
+**What:** the lesson «الحقائق المترابطة» (Related Facts) gets a drawing, as a new `fact-triangle` kind on #1629's figure pipeline,
+stacked on phase 1 (the number chart, #1652). Plan: `docs/superpowers/plans/2026-12-09-early-figures-port.md`.
+- `lib/figure`: `FactTriangleFigure` `{kind, top, left, right, op, hidden}` (`factTriangle.ts`, `factTriangleLayout.ts`). Every key is
+  required and allow-listed; `op` is `add` (top = left + right) or `mul` (top = left × right, both bottom corners at least 1);
+  corners are whole numbers 0 to `triangleMax` (100); **`hidden` is required** (exactly one corner is empty, so a triangle
+  that asks nothing is refused). The hidden corner is an accent outline with no text, and its number is in no primitive, in the
+  svg or in the alt text. A bare-number key must equal the hidden corner exactly (`factTriangleAnswerAgrees`); there is no leak
+  check, because the hidden number is printed nowhere and a double prints the same number in another corner without giving
+  anything away. The alt text names the operation, the two printed corners and which one is empty.
+- `lib/math-practice`: `factTriangleFigure.ts`, hooked first in `relatedFacts` (probability 0.4 when `figures` is on; a draw without
+  figures is untouched and consumes no random number). Grade 1 draws addition (corners up to 18), Grade 3 multiplication
+  (single-digit factors, products up to 81); the empty corner is the top or either bottom corner; the two bottom numbers
+  always differ, so the key is never a number the triangle prints elsewhere. The stems say the relation in words and hold no digit.
+- API: `figurePrompt.ts` gains `fact-triangle`, `FACT_TOPIC`, `TRIANGLE_EXAMPLES` and `triangleFormatEn/Ar` (the limit read from
+  `FIGURE_LIMITS`). Selected for a maths request with the flag on and `figures: true` in Grades 1–3 whose topic is
+  «الحقائق المترابطة» / "Related Facts" / "fact families". Flag-off prompts and pool keys are byte-identical.
+- Mobile: `DrawingView` / `FigureView` draw it, with the Svg forced LTR.
+- «ما الجديد» entry `question-figures-triangle` (teacher, `/ai-tools/worksheet`), dated 2026-12-09 — **re-date if it merges later**.
+- The two `figureTopicKinds` fixtures now pin the two real lessons (Grade 1 «الْحَقائِقُ الْمُتَرابِطَةُ», Grade 3 «الحَقائِقُ
+  المُتَرابِطَةُ», "Related Facts") to `fact-triangle` on purpose; no other title moved.
+
+**Deviations from the plan:** the plan said "Grades 2–3". The curriculum has the related-facts lesson in **Grade 1 (addition and
+subtraction) and Grade 3 (multiplication and division)** only, so the bank hooks those two and the prompt allows Grades 1–3.
+The plan's "fact families and multiplication / division" lessons in Grade 2 and 3 («العلاقة بين القسمة والضرب», «علاقة القسمة
+بالضرب») have no figure here: their templates are not the related-facts ones and were left alone.
+
+**Verified** (2026-12-09, this branch):
+- Root `pnpm run typecheck` exit 0. `lib/figure` 1924 pass, `lib/math-practice` 1747 pass, `lib/curriculum` 964 pass and `verify` 0 errors,
+  math-verifier 124/124.
+- `artifacts/api-server` `pnpm build` then `pnpm test`: 3520 pass, 0 fail (the new `factTriangleFigurePrompt.test.ts` pins the
+  examples against the gate, the grade rule, flag-off byte-identity and the sanitize path). `artifacts/mobile` `pnpm test`: 10762 pass,
+  0 fail, 10 skipped.
+
+**Not verified / limits:**
+- No live model has been run against the new clause (no key here), so how often a model writes a valid triangle is unknown.
+- No browser check of the drawing (box sizes in 240 px, Arabic and dark mode were checked only through layout tests).
+- The key must equal the hidden corner, so a question that asks for a different number (say the quotient of the two printed
+  corners) with a triangle attached is dropped to words. That is deliberate and strict.
+- Grade 2 has no related-facts lesson, so the Grade 2 allowance in the prompt is never reached by a real lesson title.
+
 ## The number chart as a question figure: port, phase 1 — 2026-12-09
 
 **What:** the Grade 1 lesson «لوحة الأعداد» (the 1–100 board) gets a drawing, as a new `hundred-chart` kind on #1629's figure

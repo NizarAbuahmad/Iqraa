@@ -118,6 +118,22 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     bodyKey: 'whatsNewSimplerCreateBody',
   },
   {
+    id: 'question-figures-slides',
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewFiguresSlidesTitle',
+    bodyKey: 'whatsNewFiguresSlidesBody',
+    route: '/ai-tools/slides',
+  },
+  {
+    id: 'question-figures-triangle',
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewFiguresTriangleTitle',
+    bodyKey: 'whatsNewFiguresTriangleBody',
+    route: '/ai-tools/worksheet',
+  },
+  {
     id: 'question-figures-hundred',
     date: '2026-12-09',
     roles: ['teacher'],

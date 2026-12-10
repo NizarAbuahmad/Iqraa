@@ -6,6 +6,7 @@ import { FIGURE_LIMITS as L } from './limits.ts';
 import { isLabel, isNum, isRec, type Rec } from './labels.ts';
 import { chartAnswerAgrees, chartLeaksAnswer } from './chart.ts';
 import { countersAnswerAgrees } from './counters.ts';
+import { factTriangleAnswerAgrees } from './factTriangle.ts';
 import { hundredChartAnswerAgrees, hundredChartLeaksAnswer } from './hundredChart.ts';
 import { numberIn } from './numberIn.ts';
 import { lineAnswerAgrees, lineLeaksAnswer } from './numberLine.ts';
@@ -146,6 +147,7 @@ export function figureAnswerAgrees(figure: Figure, answer: string): boolean {
   if (figure.kind === 'counters') return countersAnswerAgrees(figure, answer);
   if (figure.kind === 'chart') return chartAnswerAgrees(figure, answer);
   if (figure.kind === 'hundred-chart') return hundredChartAnswerAgrees(figure, answer);
+  if (figure.kind === 'fact-triangle') return factTriangleAnswerAgrees(figure, answer);
   if (figure.kind !== 'angles') return true;
   const n = numberIn(answer);
   if (n === null) return true;
@@ -172,6 +174,8 @@ export function figureLeaksAnswer(figure: Figure, answer: string): boolean {
   if (figure.kind === 'counters') return false;
   if (figure.kind === 'chart') return chartLeaksAnswer(figure, answer);
   if (figure.kind === 'hundred-chart') return hundredChartLeaksAnswer(figure, answer);
+  // A fact triangle prints no hidden corner, and a double (3 + 3) prints the same number elsewhere without giving anything away.
+  if (figure.kind === 'fact-triangle') return false;
   if (figure.kind !== 'angles') return false;
   const n = numberIn(answer);
   if (n === null) return false;

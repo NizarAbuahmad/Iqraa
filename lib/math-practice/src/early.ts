@@ -18,6 +18,7 @@ import { fmtDec } from './elementary.ts';
 import { LINE_FIGURE_P, lineFigureDraft } from './numberLineFigure.ts';
 import { COUNTERS_FIGURE_P, countersFigureDraft } from './countersFigure.ts';
 import { HUNDRED_FIGURE_P, hundredChartDraft } from './hundredChartFigure.ts';
+import { FACT_TRIANGLE_FIGURE_P, factTriangleDraft } from './factTriangleFigure.ts';
 import { CHART_FIGURE_P, chartFigureDraft } from './chartFigure.ts';
 
 type D = 'easy' | 'medium' | 'hard';
@@ -413,7 +414,9 @@ const addProps = (id: string, match: RegExp, grade: number) => T(id, match, [gra
   return { eq: `${a}, ${b}, ${c}`, answer: String(c), wrongs: ints(c, [b, a, a + b, c + 1]), ar: `أكمل: (${a} + ${b}) + ${c} = ${a} + (${b} + ___)`, en: `Complete: (${a} + ${b}) + ${c} = ${a} + (${b} + ___)` };
 });
 
-const relatedFacts = (id: string, grade: number) => T(id, /^الحقائق المترابطه$/, [grade, grade], ({ rng }) => {
+const relatedFacts = (id: string, grade: number) => T(id, /^الحقائق المترابطه$/, [grade, grade], ({ rng, diff, figures }) => {
+  // a fact triangle with one empty corner: addition in Grade 1, multiplication in Grade 3
+  if (figures && rng() < FACT_TRIANGLE_FIGURE_P) return factTriangleDraft(rng, diff, grade === 1 ? 'add' : 'mul');
   if (grade === 1) {
     const a = int(rng, 2, 9), b = int(rng, 2, 9), s = a + b, k = pick(rng, [0, 1, 2, 3]);
     if (k === 2) return { eq: `${a}, ${b}, ${s}`, answer: String(a), wrongs: ints(a, [b, s, a + 1, a - 1]), ar: `مثلث الحقائق فيه الأعداد ${a} و ${b} و ${s}. ما ناتج ${s} − ${b}؟`, en: `A fact triangle holds ${a}, ${b} and ${s}. What is ${s} − ${b}?` };

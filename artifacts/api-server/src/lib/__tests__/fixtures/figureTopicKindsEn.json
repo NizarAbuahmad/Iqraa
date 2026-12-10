@@ -29,6 +29,9 @@
  "1|Subtraction Using a Number Line": [
   "number-line"
  ],
+ "1|Related Facts": [
+  "fact-triangle"
+ ],
  "1|Pictographs": [
   "chart"
  ],
@@ -82,6 +85,9 @@
  ],
  "2|Multiplication as Repeated Addition": [
   "counters"
+ ],
+ "3|Related Facts": [
+  "fact-triangle"
  ],
  "3|Angles": [
   "angles"
