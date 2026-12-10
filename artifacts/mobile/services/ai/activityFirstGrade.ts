@@ -691,6 +691,36 @@ Then I sit the children in groups of four, give one pair in each group a picture
           ? 'أسجّل في قائمة الصف من أخبر صاحبه بجملة واضحة عمّا رأى، ومن أعاد ما سمعه من صاحبه.'
           : 'I note on the class list who told a friend a clear sentence about what they saw, and who repeated what they heard from a friend.',
       };
+    // Inside-outside circles (2026-12-09) at this age: two circles of children
+    // face each other, each says one sentence about a picture to the child in
+    // front, then the inner circle moves one place. Nothing is written.
+    case 'inside-outside':
+      return {
+        titleSuffix: ar ? 'أقول لك وتقول لي' : 'I tell you, you tell me',
+        groupSize: ar ? 'دائرتان متقابلتان، وكل طفل مع صديق يتغيّر' : 'Two circles facing each other, each child with a friend who changes',
+        objective: ar ? `أن يقول الطفل جملة قصيرة عن صورة من «${t}» لأكثر من صديق، وأن يسمع جملة كل صديق` : `Each child says a short sentence about a picture about “${t}” to more than one friend, and hears each friend’s sentence`,
+        materials: [...materials, ar ? 'بطاقة صورة من الدرس لكل طفل' : 'A picture card from the lesson for each child'],
+        steps: mk(ar ? [
+          ['دائرتان', `${c.show.ar}
+ثم أقف الأطفال في دائرتين متقابلتين، دائرة صغيرة في الداخل ووجوههم إلى الخارج ودائرة كبيرة في الخارج ووجوههم إلى الداخل، وأعطي كل طفل بطاقة صورة، وأقول: «أنظر إلى صورتي وأقول جملة لصديقي».`],
+          ['أقول لك وتقول لي', 'يقول كل طفل جملة قصيرة عن صورته للطفل الذي أمامه، ثم يقول الصديق جملة عن صورته. أمرّ بين الأطفال وأردّد الجمل معهم.'],
+          ['صديق جديد', 'أقول: «الدائرة الصغيرة تتحرك خطوة»، فيقف كل طفل أمام صديق جديد، ويقول جملته مرة أخرى، ويحاول أن يقول شيئًا جديدًا إن استطاع. نكرّر ثلاث مرات.'],
+          ['ماذا سمعنا؟', 'يعود الأطفال إلى أماكنهم، وأسأل: «ماذا قال لك صديقك عن صورته؟». يرفع الأطفال أيديهم ويقول كل واحد جملة سمعها، ويصفّق الجميع.'],
+        ] : [
+          ['Two circles', `${c.show.en}
+Then I stand the children in two circles facing each other, a small circle inside facing out and a bigger circle outside facing in, give each child a picture card, and say: “I look at my picture and say a sentence to my friend.”`],
+          ['I tell you, you tell me', 'Each child says a short sentence about their picture to the child in front of them, then the friend says a sentence about theirs. I walk between the children and say the sentences with them.'],
+          ['A new friend', 'I say: “The small circle takes one step”, and each child stands in front of a new friend and says their sentence again, trying to say something new if they can. We repeat three times.'],
+          ['What did we hear?', 'The children go back to their places and I ask: “What did your friend say about their picture?” The children put up their hands and each says a sentence they heard, and everyone claps.'],
+        ], [3, 4, 4, 3]),
+        teacherTips: [tip(1), ar ? 'أُبقي كل جملة قصيرة، وأقبل أي جملة صادقة عن الصورة؛ فالطفل الصغير يتعلّم أن يقول ما يرى ثم يسمع غيره.' : 'I keep each sentence short and accept any true sentence about the picture; a young child is learning to say what they see and then hear someone else.'],
+        differentiation: ar
+          ? 'دعم: أبدأ الجملة للطفل المتردّد («أرى في الصورة…») وهو يكملها. تحدٍّ: يقول الطفل المتمكّن جملتين مع كل صديق.'
+          : 'Support: I start the sentence for a hesitant child (“I see in the picture…”) and they finish it. Challenge: a confident child says two sentences to each friend.',
+        assessment: ar
+          ? 'أسجّل في قائمة الصف من قال جملة واضحة عن صورته، ومن أعاد جملة سمعها من صديق.'
+          : 'I note on the class list who said a clear sentence about their picture, and who repeated a sentence they heard from a friend.',
+      };
     case 'warmup':
     default:
       if (ctx.revision) {

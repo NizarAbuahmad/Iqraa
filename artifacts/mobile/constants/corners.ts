@@ -15,8 +15,8 @@
  * (#5C6675) on the chip, which fails before the primary does.
  */
 import type { GlyphId } from './glyphs.ts';
-export type CornerId = 'math' | 'english' | 'lab' | 'quran' | 'play' | 'skills';
-export type MotifId = 'grid' | 'bubbles' | 'hex' | 'stars' | 'confetti' | 'leaf' | 'nodes';
+export type CornerId = 'math' | 'english' | 'lab' | 'quran' | 'play' | 'skills' | 'arts';
+export type MotifId = 'grid' | 'bubbles' | 'hex' | 'stars' | 'confetti' | 'leaf' | 'nodes' | 'staff';
 
 export type CornerTokens = {
   /** The band; white text on it. */
@@ -89,7 +89,14 @@ export const CORNERS: Record<CornerId, Corner> = {
     light: light('#1E3A8A', '#1D4ED8', '#EFF4FC', '#E1EAFA'),
     dark: dark('#1E3A8A', '#93C5FD', '#14244A', '#1E3366'),
   },
+  // The creative-arts subject's own catalog colour (#A21CAF), deepened for white text. The music room is its
+  // first room (docs/superpowers/specs/2026-12-04-music-room-design.md); every pair is measured by cornerTheme.test.ts.
+  arts: {
+    id: 'arts', route: '/curriculum/arts', icon: 'musical-notes-outline', drawing: 'music', motif: 'staff', motifOpacity: 0.14, glyph: '♪',
+    light: light('#86198F', '#A21CAF', '#FAF0FB', '#F5E1F7'),
+    dark: dark('#86198F', '#F0ABFC', '#341238', '#4A1A52'),
+  },
 };
 
 /** Library tile order. Append, never insert (see CLAUDE.md on picker order). */
-export const CORNER_IDS = ['math', 'english', 'lab', 'quran', 'play', 'skills'] as const satisfies readonly CornerId[];
+export const CORNER_IDS = ['math', 'english', 'lab', 'quran', 'play', 'skills', 'arts'] as const satisfies readonly CornerId[];

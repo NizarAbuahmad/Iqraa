@@ -111,6 +111,29 @@ const MOTIFS: Record<MotifId, (id: string) => React.ReactNode> = {
       <Rect width="100%" height="100%" fill={`url(#${id})`} />
     </>
   ),
+  // Five-line staves tiled across the band with a few noteheads: the arts corner.
+  staff: id => (
+    <>
+      <Defs>
+        <Pattern id={id} width={420} height={170} patternUnits="userSpaceOnUse">
+          <G fill="none" stroke="#fff" strokeWidth={1.4}>
+            <Path d="M0 30H420M0 38H420M0 46H420M0 54H420M0 62H420" />
+            <Path d="M0 110H420M0 118H420M0 126H420M0 134H420M0 142H420" />
+          </G>
+          <G fill="#fff">
+            <Circle cx={60} cy={46} r={5} />
+            <Circle cx={140} cy={38} r={5} />
+            <Circle cx={250} cy={54} r={5} />
+            <Circle cx={340} cy={30} r={5} />
+            <Circle cx={90} cy={126} r={5} />
+            <Circle cx={200} cy={118} r={5} />
+            <Circle cx={300} cy={142} r={5} />
+          </G>
+        </Pattern>
+      </Defs>
+      <Rect width="100%" height="100%" fill={`url(#${id})`} />
+    </>
+  ),
   leaf: id => (
     <>
       <Defs>
