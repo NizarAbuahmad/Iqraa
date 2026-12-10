@@ -10,6 +10,34 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Prior-knowledge review: the English quick-oral-questions heading, checked on production — 2026-12-10
+
+**What.** A check, not a change. The entry «Prior-knowledge review: the quick-oral-questions heading, checked on
+production» read the Arabic plan; its «Not verified» said the English heading ("Quick oral questions:") had not been
+exercised live. One English plan has now been: the demo teacher opened the same lesson («نظرية بور لذرة الهيدروجين»,
+`kbl-chem-s1-nccd-u1_l1`) with the interface in English, switched on «Include a review of prior curriculum knowledge»
+and prepared the plan (`includePriorReview` true, `priorReadiness` null, request language `english`), against the API
+serving ad03e8e (which contains #1676).
+
+**Found.**
+- The review teaches three concepts as Check / Re-teach / Confirm, each with a worked example in steps, then puts the
+  remaining two under «Quick oral questions:», each with its question and answer, and ends with a "Link:" line to the
+  day's lesson. "Last line" appears nowhere in the plan.
+- Every answer key was checked by hand and is correct: particle charges and places, neutral sodium (11 protons, 11
+  electrons), the configurations of oxygen, carbon and magnesium, group 1 losing and chlorine (seven outer electrons)
+  gaining.
+- Two small wording quirks, neither a defect in the heading: the title keeps the lesson's Arabic name in brackets (the
+  lesson's own title), and one quick question opens «What did the book say scientists noticed…», which reads oddly.
+
+**How it was driven.** With the English topic text in the URL the review option stayed disabled (the lesson was not
+matched); the lesson's Arabic title with the interface in English enabled it. That concerns how the check was driven,
+not a teacher picking the lesson from the list, and it was not investigated further.
+
+**Cleanup.** Nothing was created besides the generated plan; the session was logged out and its token deleted.
+
+**Not verified:** one plan, one lesson, one subject, no readiness results. It shows the English wording can be followed,
+not how often it is.
+
 ## Prior-knowledge review: the quick-oral-questions heading, checked on production — 2026-12-10
 
 **What.** A check, not a change. The entry «Prior-knowledge review: a named heading for quick oral questions, not "a last
