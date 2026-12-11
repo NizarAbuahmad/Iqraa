@@ -8,7 +8,9 @@
  *   lobby    big code + QR + joined names (tap a name to remove it)
  *   question the question, coloured options, a countdown, who has answered
  *   reveal   how many chose each option, the correct one marked, top 5
- *   ended    podium and the full list
+ *   ended    podium, «ما يحتاج إلى مراجعة؟» (the questions the class got wrong,
+ *            counts only, with a button to play them again as a new game)
+ *            and the full list
  *
  * The countdown is anchored to the server's clock (`remainingMs`), and a
  * question is closed once — when time runs out or every joined player has
@@ -20,7 +22,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { SvgXml } from 'react-native-svg';
@@ -30,8 +32,9 @@ import { useSurface } from '@/components/ui/Surface';
 import { Button } from '@/components/ui/Button';
 import { BackButton } from '@/components/ui/BackButton';
 import { LiveText, OptionTile, RankRow } from '@/components/live/LiveBits';
+import { DebriefCard } from '@/components/live/DebriefCard';
 import { useLivePoll, useNow } from '@/hooks/useLivePoll';
-import { advanceGame, getHostGame, kickPlayer } from '@/services/liveGameApi';
+import { advanceGame, getHostGame, kickPlayer, replayLiveGame } from '@/services/liveGameApi';
 import {
   barFractions,
   joinPageLabel,
@@ -53,13 +56,20 @@ import { RADIUS, SPACE, TYPE } from '@/constants/theme';
 const MEDALS = ['🥇', '🥈', '🥉'];
 
 export default function LiveHostScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const gameId = typeof id === 'string' ? id : '';
+  // Keyed by game: «العب الأسئلة الصعبة مرة أخرى» lands on this same route with a new id, and everything below
+  // (the «ended» flag, the auto-reveal guard, the finished-event guard) belongs to one game. Without the key the
+  // old game's «ended» would stop the new game from ever being polled.
+  return <LiveHostGame key={gameId} gameId={gameId} />;
+}
+
+function LiveHostGame({ gameId }: { gameId: string }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const surface = useSurface();
   const { t, isRTL } = useLanguage();
   const { width } = useWindowDimensions();
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const gameId = typeof id === 'string' ? id : '';
 
   // Everything scales with the window: a laptop gets a readable board, a
   // projector at 1920 wide gets one the back row can read.
@@ -119,6 +129,24 @@ export default function LiveHostScreen() {
     finishedTracked.current = true;
     trackEvent('game_finished', { game: 'live', players: game.players.length, total: game.questionCount });
   }, [game]);
+
+  // «العب الأسئلة الصعبة مرة أخرى»: the server makes the new game from this one's stored questions and answers;
+  // this screen then moves to it. `replace`, so Back does not return to the finished game's podium.
+  const [replayBusy, setReplayBusy] = useState(false);
+  const [replayError, setReplayError] = useState('');
+  const replay = async () => {
+    if (replayBusy || !gameId) return;
+    setReplayBusy(true);
+    setReplayError('');
+    try {
+      const { id: nextId } = await replayLiveGame(gameId);
+      trackEvent('game_started', { game: 'live-replay' });
+      router.replace(`/ai-tools/classroom/live-host?id=${encodeURIComponent(nextId)}` as never);
+    } catch {
+      setReplayError(t('liveReplayFailed'));
+      setReplayBusy(false);
+    }
+  };
 
   const start = async () => {
     if (!game) return;
@@ -392,6 +420,16 @@ export default function LiveHostScreen() {
             );
           })}
         </View>
+        {/* Above the long list on purpose: with 30 names, a card below them is never seen. */}
+        <DebriefCard
+          debrief={game.debrief}
+          lang={lang}
+          scale={k}
+          questionCount={game.questionCount}
+          onReplay={() => void replay()}
+          replayBusy={replayBusy}
+          replayError={replayError}
+        />
         <Text style={[styles.sectionTitle, { color: colors.foreground, fontSize: S(TYPE.title), textAlign: isRTL ? 'right' : 'left' }]}>{t('liveAllPlayers')}</Text>
         {ranked.map((p, i) => (
           <RankRow key={p.id} rank={ranks[i]!} name={p.name} score={p.score} lang={lang} scale={k} />

@@ -3600,6 +3600,8 @@ export const ar = {
   whatsNewNewLookBody: 'صار لإقرأ شكل جديد: خط أوضح وأكبر قليلًا للقراءة، وأزرار مستديرة، وبطاقات بحدّ خفيف بدل الظلال. المحتوى والأدوات كما هي، والتغيير في الشكل فقط.',
   whatsNewSimplerCreateTitle: 'شاشة «أنشئ» أبسط',
   whatsNewSimplerCreateBody: 'أزلنا قائمة «جاهزية الدرس» من شاشة «أنشئ». يبقى الدرس في الأعلى مع «ابدأ الحصة الآن» و«تغيير الدرس»، وتحته «الأدوات»: منها تُنشئ خطة الدرس وورقة العمل والاختبار والعرض والنشاط على درسك كما كنت تفعل.',
+  whatsNewLiveDebriefTitle: 'اللعبة المباشرة تخبرك ما لم يفهمه الصف',
+  whatsNewLiveDebriefBody: 'حين تنتهي اللعبة المباشرة، تظهر تحت منصة الفائزين بطاقة «ما يحتاج إلى مراجعة؟»: أصعب الأسئلة التي أخطأ فيها معظم من أجاب، وكم اختار كل خيار، وأي خيار خاطئ اختاره أكثر الطلبة. هي إجابات اللعبة فقط، وليست علامات، ولا تظهر فيها أسماء. وبزر واحد تلعب الأسئلة الصعبة مرة أخرى في لعبة جديدة برمز جديد.',
   whatsNewClassResultTitle: 'ماذا فهم الصف؟ على شاشة «أنشئ»',
   whatsNewClassResultBody: 'صارت نتائج صفك أمامك حين تفتح «أنشئ»: مربع لكل طالب بحسب فهمه، ومن يحتاج دعمًا، وزر «ورقة علاجية» للهدف الذي أخطأ فيه أكثر الطلبة. تظهر البطاقة بعد أن تُصحَّح أول ورقة.',
   classResultTitle: 'ماذا فهم الصف؟',
@@ -4343,6 +4345,21 @@ export const ar = {
   liveCorrectMark: 'الإجابة الصحيحة',
   liveEndedTitle: 'انتهت اللعبة',
   liveAllPlayers: 'كل اللاعبين',
+  liveDebriefTitle: 'ما يحتاج إلى مراجعة؟',
+  liveDebriefSub: 'الأسئلة التي أخطأ فيها معظم من أجاب. هذه إجابات هذه اللعبة فقط، وليست علامات.',
+  // `judged` is the questions enough players answered, `total` the game's questions: a game ended early, or with
+  // thin answers, must not read as "every question".
+  liveDebriefGood: (judged: number, total: number) =>
+    judged >= total
+      ? 'أصاب معظم الصف في كل أسئلة اللعبة. لا سؤال يحتاج إلى إعادة.'
+      : `أصاب معظم الصف في الأسئلة التي أجاب عنها عدد كافٍ من اللاعبين (${liveAr(judged)} من ${liveAr(total)}). لا سؤال منها يحتاج إلى إعادة.`,
+  liveDebriefFew: 'لم يجب عن الأسئلة عدد كافٍ من اللاعبين لمعرفة ما فهمه الصف.',
+  liveReplayBtn: 'العب الأسئلة الصعبة مرة أخرى',
+  liveReplayBusy: 'جارٍ تجهيز لعبة المراجعة…',
+  liveReplayHint: 'تبدأ لعبة جديدة برمز جديد، ويدخلها الطلبة من جديد.',
+  liveReplayFailed: 'تعذّر إنشاء لعبة المراجعة. تحقق من الاتصال وحاول مرة أخرى.',
+  liveDebriefRight: (right: number, answered: number) => `أصاب ${liveAr(right)} من ${liveAr(answered)}`,
+  liveDebriefTopWrong: (n: number, letter: string) => `اختار ${liveAr(n)} من الطلبة الخيار «${letter}»`,
   liveScorePts: (n: number) => `${liveAr(n)} نقطة`,
   liveExitTitle: 'إنهاء اللعبة؟',
   liveExitMsg: 'ستنتهي اللعبة عند كل اللاعبين.',
