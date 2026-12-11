@@ -56,10 +56,10 @@ ordinary verb. Every brand mention carries «للمعلمين» or "for teachers
 
 ---
 
-## 3. Topic list (12) and cluster map
+## 3. Topic list (10) and cluster map
 
-All twelve are written in `posts/` as drafts (✅). Post 12 quotes news figures: re-check every date and number
-against its cited source on the day it is published.
+Ten are written in `posts/` as drafts (✅). Two topics were dropped on request (a ChatGPT-vs-curriculum-tool
+comparison and an AI-in-Jordanian-education explainer) and are not planned.
 
 | # | Title (≤ 60 chars) | Primary keyword | Funnel | Type | Status |
 |---|---|---|---|---|---|
@@ -73,8 +73,6 @@ against its cited source on the day it is published.
 | 8 | التعليم المتمايز: ورقة واحدة بثلاثة مستويات | التعليم المتمايز | MOFU | How-to | ✅ `08-` |
 | 9 | رسالة لولي الأمر: 6 نماذج محترمة وجاهزة | رسالة لولي الأمر | MOFU | Templates | ✅ `09-` |
 | 10 | ألعاب رياضيات بلا تسجيل دخول للحصة | ألعاب تعليمية | TOFU | Listicle (links `/play`) | ✅ `10-` |
-| 11 | ChatGPT أم أداة مبنية على المنهاج؟ كيف تختار | ChatGPT للمعلمين | BOFU | Comparison (no competitor claims we cannot source) | ✅ `11-` |
-| 12 | الذكاء الاصطناعي في التعليم الأردني: ما الذي تغيّر | الذكاء الاصطناعي في التعليم الأردن | TOFU | Trend explainer (cite ministry / Petra) | ✅ `12-` |
 
 ```
 [1] تحضير الدروس بالذكاء الاصطناعي  (pillar)
@@ -86,9 +84,7 @@ against its cited source on the day it is published.
 ├── [7] التعلم النشط ........... activity formats
 ├── [8] التعليم المتمايز ....... levels
 ├── [9] رسالة لولي الأمر
-├── [10] ألعاب تعليمية ......... links to free /play
-├── [11] ChatGPT أم أداة مبنية على المنهاج (BOFU)
-└── [12] الذكاء الاصطناعي في التعليم الأردني
+└── [10] ألعاب تعليمية ......... links to free /play
 ```
 
 **Publishing order** (2 a week, per the marketing plan):
@@ -97,10 +93,10 @@ against its cited source on the day it is published.
 2. **#1 pillar** — same week, so #5 can link up to it.
 3. #4 التقويم التكويني → #2 خطة درس (Semester 2 opens early February; plan-writing demand rises).
 4. #3 ورقة عمل → #6 التحقق (the differentiator; give it a share on LinkedIn and teacher groups).
-5. #7, #8, #9, #10, then #11 and #12 once the Semester-2 launch push starts.
+5. #7, #8, #9, #10 once the Semester-2 launch push starts.
 
 **Internal links** — every post links up to #1 and across to two siblings:
-#2 ↔ #3 · #3 ↔ #6 · #4 ↔ #5 · #5 → #3 and #4 · #6 → #1 and #11 · #7 → #4 · #8 → #3 · #9 → #4 · #10 → #7.
+#2 ↔ #3 · #3 ↔ #6 · #4 ↔ #5 · #5 → #3 and #4 · #6 → #1 and #3 · #7 → #4 · #8 → #3 · #9 → #4 · #10 → #7.
 The pillar links down to all of them.
 
 ---
