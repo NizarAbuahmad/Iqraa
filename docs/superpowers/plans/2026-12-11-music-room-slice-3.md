@@ -808,7 +808,6 @@ export function ClefDrawing({ clef, label }: { clef: Clef; label: string }) {
   );
 }
 ```
-Note `accessibilityLabel={bandLabel ? bandLabel(p) : label}` for the bands: replace with `t('musicStaffPosN', p + 1)` by passing a `bandLabel: (pos:number)=>string` prop instead (the component has no `t`): change the signature to take `bandLabel?: (pos: number) => string` and use it. Do that rather than the template string above.
 
 - [ ] **Step 3: Create `StaffReadView.tsx`.**
 
