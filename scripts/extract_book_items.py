@@ -596,6 +596,58 @@ TABLE: list[Entry] = [
           answers=66, unit_test=True,
           params={'stem': 'f(x) = √(4 - x)', 'ask': 'inverse', 'natural_domain': True,
                   'on_page': ['f(x) = √4-x', 'f-1(x)']}),
+    # Lesson 7.1, vectors in the coordinate plane (student p.86-87), verified only from guide p.86-87's
+    # entries that name or pair a value (`pair_vector`); a bare vector or number never verifies. The book
+    # gives 1-6 as two points with no names; the guide reads the first as the start, and so do we, naming
+    # them A and B. Not 7-13 and 23 (the answer is in the figure), 31 (find the error) or 32 (open), and not
+    # 20-21: FG and GF score 1.0 against OM (22), whose stem differs only in the two-letter name.
+    *[Entry(SB2, 's2', 7, 1, 1, 32, 'vector',
+            'أكتب المتجه AB بالصورة الإحداثية، ثم أجد مقداره، حيث A نقطة بدايته، وB نقطة نهايته',
+            page=86, answers=130, numbers=(n,), params={'stem': stem, 'ask': 'from_points', 'on_page': [frag]})
+      for n, stem, frag in (
+          (1, 'A(2, 5)\nB(4, -1)', '(2, 5) , (4, -1)'),
+          (2, 'A(-4, 7)\nB(-3, 0)', '(-4, 7) , (-3, 0)'),
+          (3, 'A(6, -2)\nB(8, 1)', '(6, -2), (8, 1)'),
+          (4, 'A(4, -9)\nB(3, -5)', '(4, -9), (3, -5)'),
+          (5, 'A(-1.5, 3)\nB(0.5, -4)', '(-1.5, 3), (0.5, -4)'),
+          (6, 'A(-6, -2/3)\nB(-2, -1/3)', '(-6, - 2\n3 ), (-2, - 1\n3 )'))],
+    *[Entry(SB2, 's2', 7, 1, 1, 32, 'vector', 'أجد مقدار المتجه الآتي', page=86, answers=130, numbers=(n,),
+            params={'stem': f'v = {vec}', 'ask': 'magnitude', 'name': 'v', 'on_page': [vec]})
+      for n, vec in ((14, '〈2,-6〉'), (15, '〈7,-8〉'), (16, '〈-1,-1〉'), (17, '〈3,5〉'), (18, '〈0,0〉'), (19, '〈2, 9〉'))],
+    *[Entry(SB2, 's2', 7, 1, 1, 32, 'vector',
+            'إذا كانت M نقطة منتصف FG، وكانت O نقطة الأصل، فأكتب المتجه الآتي بالصورة الإحداثية',
+            page=86, answers=130, numbers=(n,),
+            params={'stem': f'F(4, 2)\nG(2, 6)\n{want}', 'ask': 'named', 'mid': ('M', 'F', 'G'),
+                    'on_page': ['F(4, 2)', 'G(2, 6)', want]})
+      for n, want in ((22, 'OM'),)],
+    Entry(SB2, 's2', 7, 1, 1, 32, 'vector',
+          'يطارد ثعلب أرنبًا على منحدر. أكتب السرعة المتجهة v للثعلب بالصورة الإحداثية إذا كانت سرعتاه الأفقية والرأسية كما يأتي',
+          page=86, answers=130, numbers=(24,),
+          params={'stem': 'vx = 27 km/h\nvy = 25 km/h', 'ask': 'components', 'name': 'v',
+                  'on_page': ['vx = 27 km/h', 'vy = 25 km/h']}),
+    Entry(SB2, 's2', 7, 1, 1, 32, 'vector',
+          'تدفع نور عربة بقوة F، مقدارها وقياس زاويتها θ مع المحور الأفقي كما يأتي. أكتب متجه القوة بالصورة الإحداثية',
+          page=87, answers=131, numbers=(25,),
+          params={'stem': '|F| = 350 N\nθ = 63°', 'ask': 'polar', 'name': 'F', 'on_page': ['350N', '63°']}),
+    *[Entry(SB2, 's2', 7, 1, 1, 32, 'vector',
+            'أكتب المتجه v بالصورة الإحداثية إذا كان مقداره كما يأتي، ويصنع زاوية قياسها θ مع محور x',
+            page=87, answers=131, numbers=(n,),
+            params={'stem': f'|v| = {r}\nθ = {deg}°', 'ask': 'polar', 'name': 'v',
+                    'on_page': [f'| v | = {r}', f'{deg}°']})
+      for n, r, deg in ((26, 27, 90), (27, 10, 320))],
+    Entry(SB2, 's2', 7, 1, 1, 32, 'vector',
+          'خرج عبد الرحمن من منزله وسار بخط مستقيم شرقًا (E) إلى المسجد، ثم خرج منه وسار بخط مستقيم جنوبًا (S) '
+          'إلى منزل صديقه يحيى، '
+          'كما يأتي. أعبّر عن المسار بين منزل عبد الرحمن ومنزل صديقه على شكل متجه بالصورة الإحداثية',
+          page=87, answers=131, numbers=(28,),
+          params={'stem': 'E 248 m\nS 562 m', 'ask': 'legs', 'on_page': ['248 m', '562 m']}),
+    Entry(SB2, 's2', 7, 1, 1, 32, 'vector', 'إذا كانت A نقطة بداية المتجه AB، وB نقطة نهايته، فأجد إحداثيي النقطة B',
+          page=87, answers=131, numbers=(29,),
+          params={'stem': 'A(1, 2)\nB(3, y)\n|AB| = √13', 'ask': 'end_from_length',
+                  'on_page': ['|AB| = √13', 'A(1, 2)', 'B(3, y)']}),
+    Entry(SB2, 's2', 7, 1, 1, 32, 'vector', 'أجد قيم b التي يكون عندها مقدار المتجه v كما يأتي', page=87, answers=131,
+          numbers=(30,), params={'stem': 'v = 〈4, b〉\n|v| = 5', 'ask': 'component_from_length', 'name': 'v',
+                                 'on_page': ['〈4, b〉', '5']}),
 ]
 MAX_EXP = {'system': 12, 'derivative': 9, 'derivative_at': 9, 'extrema': 9, 'mcq_pair': 9, 'unit_open': 9, 'reading': 0}
 
@@ -2751,6 +2803,209 @@ def pair_rational(records: list[dict], lines: list[str]) -> None:
             r['printedAnswer'] = ' | '.join(re.sub(r'\s+', ' ', h).strip() for h in found)
 
 
+# ── vectors (student p.86-87, lesson 7.1) ────────────────────────────────────
+# A vector is written as the book writes it, `〈2, -6〉` (U+3008/9; the guide's U+2329/A become
+# these under NFKC), and a vector named by two points without an arrow (`AB`), since plain text
+# cannot draw one over two letters. Its key names it: `AB = 〈2, -6〉`, `|AB| = 2√10`.
+# A key verifies only from an entry that NAMES or PAIRS its value: the guide's `〈2 , -6〉 |u| = 2 √10`
+# (a vector and its magnitude on one line), `b = ±3`, «إذن، إحداثيا B هما: (3, 5)، أو (3, -1)».
+# A bare vector (`〈-2, 4〉`) is never an entry, like a bare number: on p.86 the guide also prints
+# the answers to the figure items, so `〈-2, 4〉` and `〈2, -4〉` stand there twice each.
+# Each point of a stem has a line of its own, and a leg reads `E 248 m`: in a right-to-left paragraph
+# `A(2, 5), B(4, -1)` prints as «B(4, −1) ,A(2, 5)» and `E: 248 m` as «248 m :E» (checked in Chromium).
+VEC = re.compile(r'〈\s*(-?[\d./]+)\s*,\s*(-?[\d./]+)\s*〉')
+NAMED_POINT = re.compile(r'([A-Z])\(\s*(-?[\d./]+|[a-z])\s*,\s*(-?[\d./]+|[a-z])\s*\)')
+# compass letters, as the page's own rose prints them (a stem is Latin maths, never Arabic words)
+DIRECTIONS = {'E': (1, 0), 'W': (-1, 0), 'N': (0, 1), 'S': (0, -1)}
+
+
+def fmt_vec(v) -> str:
+    return f'〈{fmt(v[0])}, {fmt(v[1])}〉'
+
+
+def _magnitude(v):
+    return sqrt(v[0] ** 2 + v[1] ** 2)
+
+
+def _vec_line(stem: str, name: str) -> tuple:
+    """`v = 〈4, b〉` -> the two components as written (a letter stays a symbol)."""
+    m = re.search(re.escape(name) + r'\s*=\s*〈\s*([^,〈〉]+?)\s*,\s*([^,〈〉]+?)\s*〉', stem)
+    if not m:
+        raise Reject('no_vector')
+    return parse(m.group(1)), parse(m.group(2))
+
+
+def _number_after(stem: str, label: str) -> tuple:
+    """`|F| = 350 N` -> (350, 'N'); `θ = 63°` -> (63, '°')."""
+    m = re.search(re.escape(label) + r'\s*=\s*(√?)(\d+(?:\.\d+)?)\s*(°|[A-Za-z/]+)?', stem)
+    if not m:
+        raise Reject('no_' + label.strip('|'))
+    value = parse(m.group(2))
+    return (sqrt(value) if m.group(1) else value), m.group(3) or ''
+
+
+def solve_vector(stem: str, params: dict) -> str:
+    from sympy import cos, pi, sin
+    ask = params['ask']
+    pts = {n: (parse(a), parse(b)) for n, a, b in NAMED_POINT.findall(stem)}
+    if ask == 'from_points':                # AB from its start A and end B, then |AB|
+        (s, a), (e, b) = list(pts.items())
+        v = (b[0] - a[0], b[1] - a[1])
+        return f'{s}{e} = {fmt_vec(v)}\n|{s}{e}| = {fmt(simplify(_magnitude(v)))}'
+    if ask == 'magnitude':                  # |v| of a written vector
+        name = params['name']
+        return f'|{name}| = {fmt(simplify(_magnitude(_vec_line(stem, name))))}'
+    if ask == 'named':                      # a vector between named points; O is the origin, `mid` a midpoint
+        pts['O'] = (Integer(0), Integer(0))
+        if 'mid' in params:
+            m, p, q = params['mid']
+            pts[m] = ((pts[p][0] + pts[q][0]) / 2, (pts[p][1] + pts[q][1]) / 2)
+        want = stem.strip().split('\n')[-1].strip()
+        if len(want) != 2 or any(c not in pts for c in want):
+            raise Reject('vector_not_named')
+        a, b = pts[want[0]], pts[want[1]]
+        return f'{want} = {fmt_vec((b[0] - a[0], b[1] - a[1]))}'
+    if ask == 'components':                 # the horizontal and vertical components as written
+        name, unit = params['name'], params.get('unit', '')
+        (vx, ux), (vy, uy) = _number_after(stem, f'{name}x'), _number_after(stem, f'{name}y')
+        if ux != uy:
+            raise Reject('components_in_two_units')
+        return f'{name} = {fmt_vec((vx, vy))} {ux}'.rstrip()
+    if ask == 'legs':                       # straight legs in compass directions, added
+        total = [Integer(0), Integer(0)]
+        units = set()
+        for line in stem.strip().split('\n'):
+            m = re.fullmatch(r'\s*(\S+) (\d+(?:\.\d+)?) ([a-z]+)\s*', line)
+            if not m or m.group(1) not in DIRECTIONS:
+                raise Reject('leg_not_read')
+            dx, dy = DIRECTIONS[m.group(1)]
+            total[0] += dx * parse(m.group(2))
+            total[1] += dy * parse(m.group(2))
+            units.add(m.group(3))
+        if len(units) != 1:
+            raise Reject('legs_in_two_units')
+        return f'{fmt_vec(total)} {units.pop()}'
+    if ask == 'polar':                      # |v| and the angle with the positive x axis
+        name = params['name']
+        r, unit = _number_after(stem, f'|{name}|')
+        deg, mark = _number_after(stem, 'θ')
+        if mark != '°':
+            raise Reject('angle_not_in_degrees')
+        exact = (simplify(r * cos(deg * pi / 180)), simplify(r * sin(deg * pi / 180)))
+        tail = f' {unit}' if unit else ''
+        if all(c.is_Rational for c in exact):
+            return f'{name} = {fmt_vec(exact)}{tail}'
+        approx = ', '.join(f'{float(c):.2f}' for c in exact)
+        return f'{name} = 〈{fmt(r)} cos {fmt(deg)}°, {fmt(r)} sin {fmt(deg)}°〉 ≈ 〈{approx}〉{tail}'
+    if ask == 'end_from_length':            # the end point's unknown coordinate, from |AB|
+        (s, a), (e, b) = list(pts.items())
+        length, _u = _number_after(stem, f'|{s}{e}|')
+        unknown = next(iter((set(b[0].free_symbols) | set(b[1].free_symbols))), None)
+        if unknown is None:
+            raise Reject('no_unknown')
+        sols = sorted((x for x in solve(Eq((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2, length ** 2), unknown)
+                       if x.is_real), key=float)
+        if not sols:
+            raise Reject('no_real_point')
+        return '\n'.join(f'{e}({fmt(b[0].subs(unknown, x))}, {fmt(b[1].subs(unknown, x))})' for x in sols)
+    if ask == 'component_from_length':      # the unknown component, from |v|
+        name = params['name']
+        v = _vec_line(stem, name)
+        length, _u = _number_after(stem, f'|{name}|')
+        unknown = next(iter(set(v[0].free_symbols) | set(v[1].free_symbols)), None)
+        if unknown is None:
+            raise Reject('no_unknown')
+        sols = sorted((x for x in solve(Eq(v[0] ** 2 + v[1] ** 2, length ** 2), unknown) if x.is_real), key=float)
+        if not sols:
+            raise Reject('no_real_component')
+        return ', '.join(f'{unknown} = {fmt(x)}' for x in sols)
+    raise Reject('unknown_vector_ask')
+
+
+VEC_MAG_LINE = re.compile(r'^\s*〈\s*(-?[\d./]+)\s*,\s*(-?[\d./]+)\s*〉\s*\|[a-z]\|\s*=\s*([\d√ ./]+?)\s*$')
+PLUS_MINUS = re.compile(r'(?<![A-Za-z])([a-z])\s*=\s*±\s*(\d+(?:\.\d+)?)\s*$')
+POINTS_SENTENCE = re.compile(r'^\s*\.?\s*\((-?\d+)\s*,\s*(-?\d+)\)\s*،\s*أو\s*\((-?\d+)\s*,\s*(-?\d+)\)\s*هما:\s*([A-Z])\s*إذن، إحداثيا\s*$')
+
+
+def _radical(text: str):
+    """`2 √10` -> 2*sqrt(10); `√145` -> sqrt(145); `0` -> 0. Anything else is unreadable."""
+    t = text.replace(' ', '')
+    m = re.fullmatch(r'(\d*)√(\d+)', t)
+    if m:
+        return (Integer(m.group(1)) if m.group(1) else Integer(1)) * sqrt(Integer(m.group(2)))
+    if re.fullmatch(r'\d+', t):
+        return Integer(t)
+    raise ValueError(text)
+
+
+def vector_entries(lines: list[str]) -> list[tuple[str, tuple]]:
+    """The guide's entries that name or pair a value; a bare vector or number is never one.
+
+    A stacked fraction is joined only in the one layout p.86 prints for item 6:
+    `〈4, 1` / `3 〉 |u| = √145` / `3` is `〈4, 1/3〉 |u| = √145/3`.
+    """
+    norm = [nfkc(l).translate(MINUS).strip() for l in lines]
+    out = []
+    i = 0
+    while i < len(norm):
+        line = norm[i]
+        stacked = re.fullmatch(r'〈\s*(-?\d+)\s*,\s*(-?\d+)', line)
+        if stacked and i + 2 < len(norm):
+            nxt = re.fullmatch(r'(\d+)\s*〉\s*(\|[a-z]\|\s*=\s*√\d+)', norm[i + 1])
+            den = re.fullmatch(r'\d+', norm[i + 2])
+            if nxt and den:
+                line = f'〈{stacked.group(1)}, {stacked.group(2)}/{nxt.group(1)}〉 {nxt.group(2)}'
+                raw = ' / '.join(norm[i:i + 3])
+                m = VEC_MAG_LINE.match(line)
+                if m:
+                    out.append((raw, ('vec_mag', (Rational(m.group(1)), Rational(m.group(2))),
+                                      _radical(m.group(3)) / Integer(den.group(0)))))
+                i += 3
+                continue
+        if (m := VEC_MAG_LINE.match(line)):
+            try:
+                out.append((line, ('vec_mag', (Rational(m.group(1)), Rational(m.group(2))), _radical(m.group(3)))))
+            except ValueError:
+                pass
+        if (m := PLUS_MINUS.search(line)):
+            k = Rational(m.group(2))
+            out.append((m.group(0).strip(), ('values', m.group(1), frozenset({k, -k}))))
+        if (m := POINTS_SENTENCE.match(line)):
+            pts = frozenset({(Integer(m.group(1)), Integer(m.group(2))), (Integer(m.group(3)), Integer(m.group(4)))})
+            out.append((line, ('points', m.group(5), pts)))
+        i += 1
+    return out
+
+
+def vector_key(key: str) -> tuple | None:
+    """The part of a key an entry can equal; None for a key the guide can only print bare."""
+    if (m := re.fullmatch(r'([A-Za-z]+) = 〈(-?[\d./]+), (-?[\d./]+)〉\n\|\1\| = (.+)', key)):
+        return ('vec_mag', (Rational(m.group(2)), Rational(m.group(3))), parse(re.sub(r'√(\d+)', r'sqrt(\1)', m.group(4))))
+    lines = key.split('\n')
+    pts = [NAMED_POINT.fullmatch(l) for l in lines]
+    if all(pts) and len({p.group(1) for p in pts}) == 1:
+        return ('points', pts[0].group(1), frozenset((Rational(p.group(2)), Rational(p.group(3))) for p in pts))
+    vals = [re.fullmatch(r'([a-z]) = (-?[\d./]+)', p) for p in key.split(', ')]
+    if all(vals) and len({v.group(1) for v in vals}) == 1:
+        return ('values', vals[0].group(1), frozenset(Rational(v.group(2)) for v in vals))
+    return None
+
+
+def pair_vector(records: list[dict], lines: list[str]) -> None:
+    """Verified by the one entry its whole key equals by value; none, or two, and it stays computed."""
+    entries = vector_entries(lines)
+    for r in records:
+        k = vector_key(r['computedAnswer'])
+        if k is None:
+            continue
+        hits = [raw for raw, e in entries if e[0] == k[0] and (
+            (k[0] == 'vec_mag' and e[1] == k[1] and simplify(e[2] - k[2]) == 0)
+            or (k[0] in ('points', 'values') and e[1] == k[1] and e[2] == k[2]))]
+        if len(hits) == 1:
+            r['status'], r['verificationSource'] = assign_state(r['computedAnswer'], r['computedAnswer'], False)
+            r['printedAnswer'] = re.sub(r'\s+', ' ', hits[0]).strip()
+
+
 def join_continued(text: str) -> str:
     """Join a line that starts with + or − onto the line before it: an expression the text
     layer broke (student p.77 item 23, `2x3 -4x2` over `+2x+1`). Only for the rows that ask
@@ -2971,6 +3226,7 @@ def build_all() -> tuple[dict[str, list[dict]], list[dict], dict]:
     labelled_items: dict[int, list[dict]] = {}             # s2 guide page -> records its `n) … = …` lines answer
     poly_line_items: dict[int, list[dict]] = {}            # s2 guide page -> records its bare polynomial lines answer
     inverse_items: dict[int, list[dict]] = {}              # s2 guide page -> inverse records it answers
+    vector_items: dict[int, list[dict]] = {}               # s2 guide page -> lesson-7.1 records it answers
     rational_items: dict[tuple, list[dict]] = {}           # s2 guide pages -> lesson-5.2 records they answer
     for e in TABLE:
         lesson_id = curriculum_lesson_id(e.semester, e.unit, e.lesson)
@@ -2999,9 +3255,9 @@ def build_all() -> tuple[dict[str, list[dict]], list[dict], dict]:
             try:
                 # A figure row's question is a picture, not a text block: its data is checked
                 # on the page by `require_on_page` instead (item 29's number has no marker).
-                if e.family not in ('figure', 'applied', 'sequence', 'composition', 'classify', 'poly_ops', 'inverse', 'rational') and n not in blocks:
+                if e.family not in ('figure', 'applied', 'sequence', 'composition', 'classify', 'poly_ops', 'inverse', 'rational', 'vector') and n not in blocks:
                     raise Reject('item_not_found')
-                if e.family not in ('figure', 'applied', 'sequence', 'composition', 'classify', 'poly_ops', 'inverse', 'rational') and isinstance(blocks[n], Reject):
+                if e.family not in ('figure', 'applied', 'sequence', 'composition', 'classify', 'poly_ops', 'inverse', 'rational', 'vector') and isinstance(blocks[n], Reject):
                     raise blocks[n]
                 if e.family == 'mcq_pair':
                     stem, options, key = solve_mcq_pair(blocks[n])
@@ -3053,6 +3309,12 @@ def build_all() -> tuple[dict[str, list[dict]], list[dict], dict]:
                     computed = solve_sequence(stem, e.params)
                     kind, tier, tier_source = row_kind(e, n)
                     extra = {}
+                elif e.family == 'vector':
+                    require_on_page(page_text(e.source, page), e.params['on_page'])
+                    stem = e.params['stem']
+                    computed = solve_vector(stem, e.params)
+                    kind, tier, tier_source = row_kind(e, n)
+                    extra = {}
                 elif e.family == 'applied':
                     require_on_page(page_text(e.source, page), e.params['on_page'])
                     stem = e.params['stem']
@@ -3081,6 +3343,8 @@ def build_all() -> tuple[dict[str, list[dict]], list[dict], dict]:
                     open_items.setdefault((e.source, e.page), []).append(record)
                 if e.answers is not None and e.family == 'applied' and e.params.get('pair') == 'derivative':
                     derivative_items.setdefault(e.answers, []).append(record)   # an f'(x) key: the derivative reader
+                elif e.answers is not None and e.family == 'vector':
+                    vector_items.setdefault(e.answers, []).append(record)
                 elif e.answers is not None and e.family == 'inverse':
                     inverse_items.setdefault(e.answers, []).append(record)
                 elif e.answers is not None and e.family == 'rational':
@@ -3110,6 +3374,13 @@ def build_all() -> tuple[dict[str, list[dict]], list[dict], dict]:
         for rec in records:
             if rec['status'] == 'computed':
                 notes[rec['id']] = f'no readable entries on guide p.{"-".join(map(str, pages))} hold every part of the computed answer'
+    for page, records in vector_items.items():
+        pair_vector(records, page_text(G2, page).split('\n'))
+        for rec in records:
+            if rec['status'] == 'computed' and vector_key(rec['computedAnswer']) is None:
+                notes[rec['id']] = f'guide p.{page} prints this answer only bare (no name, no pair), which is never an entry'
+            elif rec['status'] == 'computed':
+                notes[rec['id']] = f'no entry on guide p.{page} names or pairs the computed answer'
     for page, records in inverse_items.items():
         pair_inverse(records, page_text(G2, page).split('\n'))
         for rec in records:

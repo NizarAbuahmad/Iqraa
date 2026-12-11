@@ -393,6 +393,8 @@ sweep in your staged files.
   «جميع الأعداد الحقيقية» as whole lines; the guide is read only in its own templates, and every part of a key must be printed.
   The unit-5 test (p.50-51) serves each item to its own lesson; the guide's bare polynomial line verifies only once and
   only for one item, its `dividend = quotient + remainder` line only when the arithmetic holds, and an inverse's domain must match too.
+  Lesson 7.1's vectors (p.86-87, `solve_vector`) key `AB = 〈2, -6〉`; a bare vector never verifies, like a bare number (the guide
+  prints the figure items' answers beside them), so only a vector paired with its magnitude, or a named value, does. Each point of a stem has its own line.
   A new book item must not be a near-duplicate (`stemSimilarity` > 0.85) of another
   in its lesson, or the book plan promises a question the draw cannot deliver —
   `bookQuestions.test.ts` catches it, but only for draw orders it happens to try. `SERVED_STATUSES` is the one place

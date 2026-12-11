@@ -401,8 +401,46 @@ const rationalOf = (s: string): string | null => {
   }
   return null;
 };
+/** A number as the guide or a key writes it: `2 √10`, `√145 / 3`, `1 / 3`, `-6`. Null for anything else. */
+const radicalValue = (s: string): number | null => {
+  const t = s.replace(/[–−]/g, '-').replace(/\s+/g, '');
+  const m = /^(-?\d*(?:\.\d+)?)(?:√(\d+))?(?:\/(\d+))?$/.exec(t);
+  if (!m || (!m[1] && !m[2]) || m[1] === '-') return null;
+  const coef = m[1] ? Number(m[1]) : 1;
+  return (coef * (m[2] ? Math.sqrt(Number(m[2])) : 1)) / (m[3] ? Number(m[3]) : 1);
+};
+/**
+ * Lesson 7.1's answers as one signature, written apart from the extractor: a vector with its
+ * magnitude (the guide's `〈2 , -6〉 |u| = 2 √10`, the key's `AB = 〈2, -6〉` / `|AB| = 2√10`), a
+ * named point set (the guide's «إحداثيا B هما: (3, 5)، أو (3,-1)», the key's `B(3, -1)` / `B(3, 5)`),
+ * or a named value set (`b = ±3`, `b = -3, b = 3`). Null for anything else.
+ */
+const vectorOf = (s: string): string | null => {
+  const t = s.replace(/[–−]/g, '-').replace(/〈/g, '〈').replace(/〉/g, '〉');
+  const vm = /〈([^,〈〉]+),([^〈〉]+)〉\s*\|[A-Za-z]+\|\s*=\s*(.+)$/.exec(t.replace(/\n/g, ' '));
+  if (vm) {
+    const [x, y, mag] = [vm[1]!, vm[2]!, vm[3]!].map(radicalValue);
+    if (x === null || y === null || mag === null) return null;
+    return `vec:${x.toFixed(9)},${y.toFixed(9)},${mag.toFixed(9)}`;
+  }
+  const pts = [...t.matchAll(/\(\s*(-?\d+)\s*,\s*(-?\d+)\s*\)/g)].map(m => `${Number(m[1])},${Number(m[2])}`);
+  const printedName = /هما:\s*([A-Z])\s/.exec(t)?.[1];
+  const keyNames = [...t.matchAll(/([A-Z])\(/g)].map(m => m[1]);
+  const name = printedName ?? (keyNames.length === pts.length && new Set(keyNames).size === 1 ? keyNames[0] : undefined);
+  if (pts.length >= 2 && name) return `points:${name}:${[...pts].sort().join('|')}`;
+  const pm = /^([a-z]) = ±(\d+)$/.exec(t.trim());
+  if (pm) return `values:${pm[1]}:${[-Number(pm[2]), Number(pm[2])].sort((a, b) => a - b).join('|')}`;
+  const vals = t.split(', ').map(p => /^([a-z]) = (-?\d+)$/.exec(p.trim()));
+  if (vals.length > 0 && vals.every(Boolean) && new Set(vals.map(v => v![1])).size === 1) {
+    return `values:${vals[0]![1]}:${vals.map(v => Number(v![2])).sort((a, b) => a - b).join('|')}`;
+  }
+  return null;
+};
 const sameValue = (printed: string, computed: string) => {
   if (flat(printed) === flat(computed)) return true;
+  const vp = vectorOf(printed);
+  const vc = vectorOf(computed);
+  if (vp && vc) return vp === vc;
   const ip = inverseOf(printed);
   const ic = inverseOf(computed);
   if (ip && ic) return ip === ic;
@@ -612,6 +650,8 @@ describe('book items — the committed data', () => {
       'bi-math-s2-student-book-u6l2-21', 'bi-math-s2-student-book-u6l2-28',
       'bi-math-s2-student-book-u6l2-t5', 'bi-math-s2-student-book-u6l2-t6', 'bi-math-s2-student-book-u6l2-t7',
       'bi-math-s2-student-book-u6l3-t10', 'bi-math-s2-student-book-u6l3-t23',
+      // lesson 7.1's answers the guide prints only bare
+      ...[14, 15, 16, 17, 18, 19, 22, 24, 25, 26, 27, 28].map(n => `bi-math-s2-student-book-u7l1-${n}`),
     ]);
     for (const [id, note] of Object.entries(report.notes)) {
       assert.equal(items.find(i => i.id === id)?.status, 'computed', id);
@@ -1292,6 +1332,84 @@ describe('book items — the reader', () => {
     assert.deepEqual(edit(21, 'f -1 (x) = -x2 + 4, x ≤ 0'), [t(21).id]);           // the domain flipped
     assert.deepEqual(edit(21, 'f -1 (x) = -x2 + 4'), [t(21).id]);                  // the domain lost
     assert.deepEqual(verifiedDisagreements(test), []);
+  });
+
+  it('re-derives lesson 7.1’s vectors from their own stems, and catches each corruption', () => {
+    const lesson = bookItemsForLesson('kbl-math-s2-nccd-u7_l1');
+    const t = (n: number) => lesson.find(i => i.source.number === n)!;
+    assert.deepEqual(lesson.map(i => i.source.number).sort((a, b) => a - b),
+      [1, 2, 3, 4, 5, 6, 14, 15, 16, 17, 18, 19, 22, 24, 25, 26, 27, 28, 29, 30]);
+    assert.deepEqual(lesson.filter(i => i.status === 'verified').map(i => i.source.number).sort((a, b) => a - b),
+      [1, 2, 3, 4, 5, 6, 29, 30]);
+    for (const i of lesson) {
+      assert.deepEqual([i.kind, i.check], ['exercise', null], i.id);
+      assert.equal(ARABIC.test(i.stem), false, i.id);
+    }
+    const near = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) < 1e-9, `${what}: ${a} ≠ ${b}`);
+    const num = (s: string) => {
+      const v = radicalValue(s);
+      assert.notEqual(v, null, s);
+      return v!;
+    };
+    const vec = (s: string) => {
+      const m = /〈(.+?),\s*(.+)〉/.exec(s)!;
+      return [num(m[1]!), num(m[2]!)] as const;
+    };
+    const pointsIn = (stem: string) => Object.fromEntries(
+      [...stem.matchAll(/([A-Z])\((-?[\d./]+), (-?[\d./]+|[a-z])\)/g)].map(m => [m[1]!, [m[2]!, m[3]!]]));
+    // 1-6: AB = B - A from the stem's points, and its length by Pythagoras
+    for (const n of [1, 2, 3, 4, 5, 6]) {
+      const p = pointsIn(t(n).stem);
+      const [, vector, mag] = /^AB = (〈.+〉)\n\|AB\| = (.+)$/.exec(t(n).computedAnswer)!;
+      const want = [num(p['B']![0]!) - num(p['A']![0]!), num(p['B']![1]!) - num(p['A']![1]!)];
+      const [vx, vy] = vec(vector!);
+      near(vx, want[0]!, `${n} x`);
+      near(vy, want[1]!, `${n} y`);
+      near(num(mag!), Math.hypot(want[0]!, want[1]!), `${n} |AB|`);
+    }
+    // 14-19: the length of the written vector
+    for (const n of [14, 15, 16, 17, 18, 19]) {
+      const [x, y] = vec(t(n).stem);
+      near(num(t(n).computedAnswer.replace('|v| = ', '')), Math.hypot(x, y), `${n}`);
+    }
+    // 22: M is the midpoint of F(4, 2) and G(2, 6); OM is its position vector
+    assert.match(t(22).instruction, /M نقطة منتصف FG/);
+    assert.equal(t(22).computedAnswer, `OM = 〈${(4 + 2) / 2}, ${(2 + 6) / 2}〉`);
+    assert.equal(t(24).computedAnswer, 'v = 〈27, 25〉 km/h');
+    // 25-27: r(cos θ, sin θ), to two places where the book's angle is not a right angle's multiple
+    const polar = (r: number, deg: number) => [r * Math.cos((deg * Math.PI) / 180), r * Math.sin((deg * Math.PI) / 180)];
+    for (const [n, r, deg] of [[25, 350, 63], [27, 10, 320]] as const) {
+      const approx = /≈ 〈(.+), (.+)〉/.exec(t(n).computedAnswer)!;
+      const [x, y] = polar(r, deg);
+      assert.equal(approx[1], x!.toFixed(2), `${n} x`);
+      assert.equal(approx[2], y!.toFixed(2), `${n} y`);
+    }
+    assert.ok(t(25).computedAnswer.endsWith(' N'));
+    const [x26, y26] = polar(27, 90);
+    assert.equal(t(26).computedAnswer, `v = 〈${Math.round(x26!)}, ${Math.round(y26!)}〉`);
+    near(x26!, 0, '26 x');
+    // 28: 248 m east then 562 m south, from the start
+    assert.match(t(28).instruction, /شرقًا \(E\).*جنوبًا \(S\)/);
+    assert.equal(t(28).computedAnswer, `〈${248}, ${-562}〉 m`);
+    // 29: B(3, y) is √13 from A(1, 2) for exactly the keyed y; 30: |〈4, b〉| = 5 for exactly the keyed b
+    const ys = [...t(29).computedAnswer.matchAll(/B\(3, (-?\d+)\)/g)].map(m => Number(m[1]));
+    assert.deepEqual(ys, [-1, 5]);
+    for (const y of ys) near(Math.hypot(3 - 1, y - 2), Math.sqrt(13), `29 y = ${y}`);
+    for (let y = -20; y <= 20; y++) if (!ys.includes(y)) assert.ok(Math.abs(Math.hypot(2, y - 2) - Math.sqrt(13)) > 1e-9);
+    const bs = t(30).computedAnswer.split(', ').map(p => Number(p.split(' = ')[1]));
+    assert.deepEqual(bs, [-3, 3]);
+    for (const b of bs) near(Math.hypot(4, b), 5, `30 b = ${b}`);
+    const edit = (n: number, printedAnswer: string) => verifiedDisagreements([{ ...t(n), printedAnswer }]);
+    assert.deepEqual(edit(1, '〈2 , -6〉 |u| = 2 √11'), [t(1).id]);                 // another magnitude
+    assert.deepEqual(edit(3, '〈3, 2〉 |u| = √13'), [t(3).id]);                     // the components swapped
+    assert.deepEqual(edit(4, '〈1 , 4〉 |u| = √17'), [t(4).id]);                    // a sign lost
+    assert.deepEqual(edit(6, '〈4, 1 / 2 〉 |u| = √145 / 3'), [t(6).id]);            // another fraction
+    assert.deepEqual(edit(29, '.(3,-1) ، أو(3, 4) هما: B إذن، إحداثيا'), [t(29).id]);
+    assert.deepEqual(edit(29, '.(3,-1) ، أو(3, 5) هما: A إذن، إحداثيا'), [t(29).id]);   // another point
+    assert.deepEqual(edit(30, 'b = ±4'), [t(30).id]);
+    assert.deepEqual(verifiedDisagreements([...lesson]), []);
+    assert.equal(bookCitation(t(1), 'ar'), 'كتاب الطالب ص ٨٦، س ١');
+    assert.equal(bookCitation(t(29), 'ar'), 'كتاب الطالب ص ٨٧، س ٢٩');
   });
 
   it('draws only the graph questions whose curve the question fixes, and never verifies them', () => {

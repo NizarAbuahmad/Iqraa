@@ -440,7 +440,9 @@ class UnitOpenPage(unittest.TestCase):
             'bi-math-s2-student-book-u6l2-10', 'bi-math-s2-student-book-u6l2-11', 'bi-math-s2-student-book-u6l2-14',
             'bi-math-s2-student-book-u6l2-21', 'bi-math-s2-student-book-u6l2-28',
             'bi-math-s2-student-book-u6l2-t5', 'bi-math-s2-student-book-u6l2-t6', 'bi-math-s2-student-book-u6l2-t7',
-            'bi-math-s2-student-book-u6l3-t10', 'bi-math-s2-student-book-u6l3-t23'])
+            'bi-math-s2-student-book-u6l3-t10', 'bi-math-s2-student-book-u6l3-t23',
+            # lesson 7.1: answers the guide prints only bare (magnitudes, vectors, rounded components)
+            *[f'bi-math-s2-student-book-u7l1-{n}' for n in (14, 15, 16, 17, 18, 19, 22, 24, 25, 26, 27, 28)]])
 
     def test_nothing_unit_open_carries_a_check(self):
         for n in range(6, 12):
@@ -732,8 +734,9 @@ class Readings(unittest.TestCase):
         # lesson 5.1's polynomials: 6 verified, 10 computed; lesson 5.4's inverses: 5 verified, 13 computed;
         # lesson 5.2's division and rational functions: 12 verified, 3 computed;
         # the unit-5 test: its 8 multiple choice computed; open items 7 verified (10, 11, 12, 13, 15,
-        # 19, 21), 5 computed (14, 16, 17, 18, 20)
-        self.assertEqual((counts['verified'], counts['computed']), (109, 108))
+        # 19, 21), 5 computed (14, 16, 17, 18, 20);
+        # lesson 7.1's vectors: 8 verified (1-6, 29, 30), 12 computed (14-19, 22, 24-28)
+        self.assertEqual((counts['verified'], counts['computed']), (117, 120))
 
 
 class RivalReadings(unittest.TestCase):
@@ -2013,6 +2016,129 @@ class StudentBookUnit5Test(unittest.TestCase):
         recs = [{'source': {'number': 16}, 'computedAnswer': 'T(13) = 41', 'status': 'computed'}]
         x.pair_sequence(recs, ['41', '41, 44, 47'])
         self.assertEqual(recs[0]['status'], 'computed')
+
+
+
+class StudentBookVectors(unittest.TestCase):
+    """Lesson 7.1, vectors in the coordinate plane (student p.86-87); answers on the guide's copies
+    (p.130-131). A bare vector or number is never an entry: only a vector paired with its magnitude
+    on one line, a named `b = ±3`, or the sentence naming B's two possible points."""
+
+    KEYS = {  # number: (key, status)
+        1: ('AB = 〈2, -6〉\n|AB| = 2√10', 'verified'), 2: ('AB = 〈1, -7〉\n|AB| = 5√2', 'verified'),
+        3: ('AB = 〈2, 3〉\n|AB| = √13', 'verified'), 4: ('AB = 〈-1, 4〉\n|AB| = √17', 'verified'),
+        5: ('AB = 〈2, -7〉\n|AB| = √53', 'verified'), 6: ('AB = 〈4, 1/3〉\n|AB| = √145/3', 'verified'),
+        14: ('|v| = 2√10', 'computed'), 15: ('|v| = √113', 'computed'), 16: ('|v| = √2', 'computed'),
+        17: ('|v| = √34', 'computed'), 18: ('|v| = 0', 'computed'), 19: ('|v| = √85', 'computed'),
+        22: ('OM = 〈3, 4〉', 'computed'), 24: ('v = 〈27, 25〉 km/h', 'computed'),
+        25: ('F = 〈350 cos 63°, 350 sin 63°〉 ≈ 〈158.90, 311.85〉 N', 'computed'),
+        26: ('v = 〈0, 27〉', 'computed'),
+        27: ('v = 〈10 cos 320°, 10 sin 320°〉 ≈ 〈7.66, -6.43〉', 'computed'),
+        28: ('〈248, -562〉 m', 'computed'),
+        29: ('B(3, -1)\nB(3, 5)', 'verified'), 30: ('b = -3, b = 3', 'verified'),
+    }
+
+    @classmethod
+    def setUpClass(cls):
+        cls.by_source, cls.rejects = x.build()
+        cls.items = {r['source']['number']: r for r in cls.by_source.get('math-s2-student-book', [])
+                     if '-u7l1-' in r['id']}
+        cls.g86 = x.page_text(x.G2, 130).split('\n')
+        cls.g87 = x.page_text(x.G2, 131).split('\n')
+
+    def recs(self, key):
+        return [{'computedAnswer': key, 'status': 'computed', 'printedAnswer': None}]
+
+    def test_every_item_its_key_state_and_lesson(self):
+        self.assertEqual(sorted(self.items), sorted(self.KEYS))
+        for n, (key, status) in self.KEYS.items():
+            with self.subTest(item=n):
+                r = self.items[n]
+                self.assertEqual(r['lessonId'], 'kbl-math-s2-nccd-u7_l1')
+                self.assertEqual((r['kind'], r['tierSource']), ('exercise', 'position'))
+                self.assertEqual((r['computedAnswer'], r['status'], r['check']), (key, status, None))
+                self.assertEqual(r['source']['page'], 86 if n <= 24 else 87)
+
+    def test_the_left_out_items_are_not_quarantined(self):
+        ids = {q['id'] for q in self.rejects}
+        for n in (7, 8, 9, 10, 11, 12, 13, 20, 21, 23, 31, 32):
+            with self.subTest(item=n):
+                self.assertNotIn(n, self.items)
+                self.assertNotIn(f'bi-math-s2-student-book-u7l1-{n}', ids)
+
+    def test_a_vector_and_its_magnitude_verify_only_together(self):
+        r = self.recs('AB = 〈2, -6〉\n|AB| = 2√10')
+        x.pair_vector(r, self.g86)
+        self.assertEqual((r[0]['status'], r[0]['printedAnswer']), ('verified', '〈2 , -6〉 |u| = 2 √10'))
+        for wrong in ('AB = 〈2, -6〉\n|AB| = √10', 'AB = 〈-2, 6〉\n|AB| = 2√10', 'AB = 〈2, 6〉\n|AB| = 2√10'):
+            with self.subTest(key=wrong):
+                r = self.recs(wrong)
+                x.pair_vector(r, self.g86)
+                self.assertEqual(r[0]['status'], 'computed')
+
+    def test_a_bare_vector_or_number_never_verifies(self):
+        self.assertIsNone(x.vector_key('OM = 〈3, 4〉'))
+        self.assertIsNone(x.vector_key('|v| = √113'))
+        self.assertIsNone(x.vector_key('〈248, -562〉 m'))
+        self.assertEqual(x.vector_entries(['〈3, 4〉', '〈-2, 4〉', '2 √10 \t√113 \t√2', '〈27, 25〉']), [])
+
+    def test_a_pair_printed_twice_verifies_nothing(self):
+        r = self.recs('AB = 〈2, 3〉\n|AB| = √13')
+        x.pair_vector(r, ['〈2, 3〉 \t|u| = √13\t', '〈2, 3〉 \t|u| = √13\t'])
+        self.assertEqual(r[0]['status'], 'computed')
+
+    def test_item_6s_stacked_fractions_join_only_in_their_layout(self):
+        r = self.recs('AB = 〈4, 1/3〉\n|AB| = √145/3')
+        x.pair_vector(r, ['〈4, 1', '3 〉 \t|u| = √145', '3'])
+        self.assertEqual(r[0]['status'], 'verified')
+        for lines in (['〈4, 1', '3 〉 \t|u| = √145', 'x'],        # no denominator under the root
+                      ['〈4, 1', '2 〉 \t|u| = √145', '3'],        # another component
+                      ['〈4, 1', '3 〉 \t|u| = √145', '4']):       # another magnitude
+            with self.subTest(lines=lines):
+                r = self.recs('AB = 〈4, 1/3〉\n|AB| = √145/3')
+                x.pair_vector(r, lines)
+                self.assertEqual(r[0]['status'], 'computed')
+
+    def test_the_named_answers_of_29_and_30(self):
+        for key, lines, status in (
+                ('B(3, -1)\nB(3, 5)', self.g87, 'verified'),
+                ('B(3, -1)\nB(3, 4)', self.g87, 'computed'),
+                ('B(3, 5)', self.g87, 'computed'),                  # one of the two points is not the answer
+                ('A(3, -1)\nA(3, 5)', self.g87, 'computed'),       # another point's name
+                ('b = -3, b = 3', self.g87, 'verified'),
+                ('b = 3', self.g87, 'computed'),
+                ('c = -3, c = 3', self.g87, 'computed'),
+                ('b = -3, b = 3', ['b2 = 9 ⇒ b = ±4'], 'computed')):
+            with self.subTest(key=key):
+                r = self.recs(key)
+                x.pair_vector(r, lines)
+                self.assertEqual(r[0]['status'], status)
+
+    def test_the_solvers(self):
+        s = lambda stem, **p: x.solve_vector(stem, p)
+        self.assertEqual(s('A(-6, -2/3)\nB(-2, -1/3)', ask='from_points'), 'AB = 〈4, 1/3〉\n|AB| = √145/3')
+        self.assertEqual(s('v = 〈0,0〉', ask='magnitude', name='v'), '|v| = 0')
+        self.assertEqual(s('F(4, 2)\nG(2, 6)\nOM', ask='named', mid=('M', 'F', 'G')), 'OM = 〈3, 4〉')
+        self.assertEqual(s('F(4, 2)\nG(2, 6)\nGF', ask='named', mid=('M', 'F', 'G')), 'GF = 〈2, -4〉')
+        with self.assertRaises(x.Reject):
+            s('F(4, 2)\nG(2, 6)\nOK', ask='named', mid=('M', 'F', 'G'))
+        self.assertEqual(s('|v| = 27\nθ = 90°', ask='polar', name='v'), 'v = 〈0, 27〉')
+        self.assertEqual(s('|v| = 2\nθ = 180°', ask='polar', name='v'), 'v = 〈-2, 0〉')
+        with self.assertRaises(x.Reject):                   # an angle with no degree mark is not read
+            s('|v| = 27\nθ = 90', ask='polar', name='v')
+        self.assertEqual(s('E 248 m\nS 562 m', ask='legs'), '〈248, -562〉 m')
+        self.assertEqual(s('W 3 km\nN 4 km\nE 1 km', ask='legs'), '〈-2, 4〉 km')
+        with self.assertRaises(x.Reject):
+            s('E 248 m\nS 562 km', ask='legs')
+        with self.assertRaises(x.Reject):
+            s('NE 248 m', ask='legs')
+        with self.assertRaises(x.Reject):
+            s('vx = 27 km/h\nvy = 25 m/s', ask='components', name='v')
+        self.assertEqual(s('A(1, 2)\nB(3, y)\n|AB| = √13', ask='end_from_length'), 'B(3, -1)\nB(3, 5)')
+        with self.assertRaises(x.Reject):                   # shorter than the horizontal gap: no point
+            s('A(1, 2)\nB(3, y)\n|AB| = 1', ask='end_from_length')
+        self.assertEqual(s('v = 〈4, b〉\n|v| = 5', ask='component_from_length', name='v'), 'b = -3, b = 3')
+        self.assertEqual(s('v = 〈4, b〉\n|v| = 4', ask='component_from_length', name='v'), 'b = 0')
 
 
 if __name__ == '__main__':

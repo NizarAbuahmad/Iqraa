@@ -1,7 +1,7 @@
 {
   "counts": {
-    "computed": 108,
-    "verified": 109,
+    "computed": 120,
+    "verified": 117,
     "quarantined": 18
   },
   "unmatchedPrinted": [
@@ -53,7 +53,19 @@
     "bi-math-s2-student-book-u6l2-t6": "no printed entries on guide p.111 hold every part of the computed answer",
     "bi-math-s2-student-book-u6l2-t7": "no printed entries on guide p.111 hold every part of the computed answer",
     "bi-math-s2-student-book-u6l3-t10": "no printed entries on guide p.111 hold every part of the computed answer",
-    "bi-math-s2-student-book-u6l3-t23": "its line on guide p.112 does not hold exactly the computed answer"
+    "bi-math-s2-student-book-u6l3-t23": "its line on guide p.112 does not hold exactly the computed answer",
+    "bi-math-s2-student-book-u7l1-14": "guide p.130 prints this answer only bare (no name, no pair), which is never an entry",
+    "bi-math-s2-student-book-u7l1-15": "guide p.130 prints this answer only bare (no name, no pair), which is never an entry",
+    "bi-math-s2-student-book-u7l1-16": "guide p.130 prints this answer only bare (no name, no pair), which is never an entry",
+    "bi-math-s2-student-book-u7l1-17": "guide p.130 prints this answer only bare (no name, no pair), which is never an entry",
+    "bi-math-s2-student-book-u7l1-18": "guide p.130 prints this answer only bare (no name, no pair), which is never an entry",
+    "bi-math-s2-student-book-u7l1-19": "guide p.130 prints this answer only bare (no name, no pair), which is never an entry",
+    "bi-math-s2-student-book-u7l1-22": "guide p.130 prints this answer only bare (no name, no pair), which is never an entry",
+    "bi-math-s2-student-book-u7l1-24": "guide p.130 prints this answer only bare (no name, no pair), which is never an entry",
+    "bi-math-s2-student-book-u7l1-25": "guide p.131 prints this answer only bare (no name, no pair), which is never an entry",
+    "bi-math-s2-student-book-u7l1-26": "guide p.131 prints this answer only bare (no name, no pair), which is never an entry",
+    "bi-math-s2-student-book-u7l1-27": "guide p.131 prints this answer only bare (no name, no pair), which is never an entry",
+    "bi-math-s2-student-book-u7l1-28": "guide p.131 prints this answer only bare (no name, no pair), which is never an entry"
   },
   "quarantined": [
     {

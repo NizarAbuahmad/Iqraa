@@ -217,13 +217,14 @@ class knew.
 recur. Plan A may have been served from the pool rather than generated for this request; it follows the new routine, so
 it was written by the new prompt either way.
 
-## Book items: the semester-2 student book's unit 6 (derivatives, max/min, the test's multiple choice, graphs, word problems, lesson 6.1's slopes, the lessons' word problems) and unit 5's sequences, compositions, polynomials, inverses, rational functions and end-of-unit test — 2026-11-21
+## Book items: the semester-2 student book's unit 6 (derivatives, max/min, the test's multiple choice, graphs, word problems, lesson 6.1's slopes, the lessons' word problems) unit 5's sequences, compositions, polynomials, inverses, rational functions and end-of-unit test, and unit 7's lesson 7.1 (vectors) — 2026-11-21
 
 `scripts/extract_book_items.py` now reads the NCCD Grade 10 maths **student book**, semester 2
 (`math-s2-student-book`), not only the exercise books and the s1 guide. **Unit 5, lesson 5.5 (sequences):
 24 items, all `verified`; lesson 5.3 (composition): 9 `verified`, 8 `computed`; lesson 5.1 (polynomial
 functions): 6 `verified`, 10 `computed`; lesson 5.4 (inverse functions): 5 `verified`, 13 `computed`; lesson 5.2 (division and rational functions): 12 `verified`,
-3 `computed`; the unit-5 test (p.50–51): 7 `verified`, 13 `computed`, each in its lesson** (below). Unit 6: **41 `verified`
+3 `computed`; the unit-5 test (p.50–51): 7 `verified`, 13 `computed`, each in its lesson; unit 7, lesson 7.1
+(vectors): 8 `verified`, 12 `computed`** (below). Unit 6: **41 `verified`
 (13 derivatives, 3 of the unit test's 4 open max/min questions, 5 of its 9 word problems, 7 of lesson 6.1's
 11 slope exercises, 13 of the lessons' own 18 word problems); 33 `computed` (lesson 6.3's 9 max/min exercises,
 the test's other max/min question, its 6 multiple choice, 4 graph questions that carry a drawing, its other 4
@@ -574,6 +575,42 @@ copies of p.23 (p.35) and p.24 (p.74–76), served to `kbl-math-s2-nccd-u5_l2` a
   (undefined in f, finite in the reduced rule), and 19 (the area and its slope vanish at −2; `a = 19` leaves a
   remainder). It is fed eight corruptions.
 
+**Unit 7, lesson 7.1: vectors in the coordinate plane (student p.86–87), 8 verified, 12 computed.** Answers on the
+guide's copies of the two pages (p.130–131), served to `kbl-math-s2-nccd-u7_l1` as `exercise`, from a new `vector`
+family (`solve_vector`, `pair_vector`).
+
+| Item | Key | Guide prints | State |
+| --- | --- | --- | --- |
+| 1–6 | `AB = 〈2, -6〉` / `\|AB\| = 2√10` | `〈2 , -6〉 \|u\| = 2 √10`, one line (6's fractions stacked over three) | verified |
+| 14–19 | `\|v\| = 2√10` … `\|v\| = 0` | `2 √10  √113  √2`, bare | computed |
+| 22 | `OM = 〈3, 4〉` | `〈3, 4〉`, bare | computed |
+| 24 | `v = 〈27, 25〉 km/h` | `〈27, 25〉`, bare | computed |
+| 25, 27 | `F = 〈350 cos 63°, 350 sin 63°〉 ≈ 〈158.90, 311.85〉 N`, `v = 〈10 cos 320°, …〉 ≈ 〈7.66, -6.43〉` | the rounded pair, bare | computed |
+| 26 | `v = 〈0, 27〉` | `〈0 , 27〉`, bare | computed |
+| 28 | `〈248, -562〉 m` | `〈248 , -562〉`, bare | computed |
+| 29 | `B(3, -1)` / `B(3, 5)` | «إذن، إحداثيا B هما: (3, 5)، أو (3,-1)» | verified |
+| 30 | `b = -3, b = 3` | `b = ±3` | verified |
+
+- **Rule (A), as agreed: a bare vector never verifies, like a bare number.** An entry must pair the value with
+  another (a vector with its magnitude on one line) or name it (`b = ±3`, the sentence naming B). On p.86 the guide
+  also prints the figure items' answers, so `〈-2, 4〉` and `〈2, -4〉` stand there twice each; a bare vector cannot say
+  which item it answers. Item 6's stacked fractions (`〈4, 1` / `3 〉 |u| = √145` / `3`) are joined only in that layout.
+- **Notation.** Keys use the book's `〈p, q〉` (the guide's U+2329/A are U+3008/9 under NFKC). A two-letter vector is
+  named in words in the instruction and without an arrow in the key, since plain text cannot draw one over two
+  letters. 25 and 27 keep the exact `r cos θ, r sin θ` with the two-place values after `≈`; 26's cosine is exact.
+- **Restated:** 1–6's two unnamed points become A (start, as the guide reads them) and B; 24, 25 and 28 put their
+  prose in the instruction and their numbers in the stem; 28's legs are `E 248 m` / `S 562 m`, the compass letters
+  the page's own rose prints (a stem is Latin maths).
+- **Checked in Chromium** through the evaluation screen's own `isolateForeignRuns`, in a right-to-left block: every
+  stem and key reads in order. Two layouts did not and were changed: `A(2, 5), B(4, -1)` printed «B(4, −1) ,A(2, 5)»
+  (each point now has its own line) and `E: 248 m` printed «248 m :E». Not checked in the app itself.
+- Left out: 7–13 and 23 (the answer is in the figure), 31 (find the error), 32 (open), and 20–21: FG and GF score
+  1.00 against OM (22), whose stem differs only in the two-letter name. The lesson's closest pair is 0.789 (26/27).
+  (The design said 24 needed the figure; it does not: its two components are in the text.)
+- No existing item changed. The TS suite re-derives every key in JavaScript (B − A and Pythagoras, the midpoint,
+  r(cos θ, sin θ) to two places, the legs, 29's and 30's equations) with its own reader of the printed forms
+  (`vectorOf`), and is fed seven corruptions; five mutations of `pair_vector`'s guards each fail the Python tests.
+
 **Unit 5's end-of-unit test (student p.50–51): 7 verified, 13 computed.** Answers on the guide's copies of the two
 pages (p.65–66). Each item is served to its own lesson as `unit-test` / `unit-test-mcq`, with a `t` in its id
 (`bi-math-s2-student-book-u5l5-t15`) and the citation «كتاب الطالب ص ٥٠، اختبار نهاية الوحدة ٥، س ١».
@@ -672,12 +709,12 @@ and a printed number that is another item's.
   practice numbers, which run to 30.
 - An `Entry` takes `page` for a source with no exercise index, `answers` (the guide page) and `unit_test`.
 
-**Verified.** The Python tests failed first, then passed (144; 150 with lesson 6.1; 159 with the lessons' word problems; 165 with lesson 5.5; 170 with lesson 5.3; 175 with lesson 5.1; 179 with lesson 5.4; 183 with lesson 5.2; 194 with the unit-5 test). Every stem was compared by eye with the
+**Verified.** The Python tests failed first, then passed (144; 150 with lesson 6.1; 159 with the lessons' word problems; 165 with lesson 5.5; 170 with lesson 5.3; 175 with lesson 5.1; 179 with lesson 5.4; 183 with lesson 5.2; 194 with the unit-5 test; 202 with lesson 7.1). Every stem was compared by eye with the
 printed pages of a copy of the book: pp.68, 69, 74 and 76 match. **That copy is an older printing (2021): its
 p.77 numbers the derivatives 15–20 (with `2π³` where the app's text, reprinted 2021–2025, has `2π/3` at 14)
 and the multiple choice 31–32, and its p.76 item 4 says `d(t)` where the app's text says `s(t)`.** The
 guide's labels `)14`…`)19` agree with the app's newer numbering, which is what is cited. Every answer key was
-also re-derived by hand. Curriculum `test` (948 with lesson 6.1, 949 with the word problems; 990 with lesson 5.5, after main grew; 991 with lesson 5.3; 992 with lesson 5.1; 993 with lesson 5.4; 994 with lesson 5.2; 995 with the unit-5 test) and `verify`, monorepo typecheck, api-server build + test
+also re-derived by hand. Curriculum `test` (948 with lesson 6.1, 949 with the word problems; 990 with lesson 5.5, after main grew; 991 with lesson 5.3; 992 with lesson 5.1; 993 with lesson 5.4; 994 with lesson 5.2; 995 with the unit-5 test; 996 with lesson 7.1) and `verify`, monorepo typecheck, api-server build + test
 (3092 after the latest merge of main, unchanged by lesson 6.1 and the word problems; three fixtures updated: lesson 6.2 now has open unit-test questions and two choice items) and the
 mobile suite (9540 after the latest merge of main, 0 failing; the app does not import book items) pass. A
 `password hasher` failure (its event-loop timing assertion) appeared once while the mobile suite ran in
