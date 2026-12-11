@@ -9,8 +9,13 @@ import { BackButton } from '@/components/ui/BackButton';
 import { getLessonsInScope } from '@/services/knowledgeBase';
 import { MVP_SUBJECT_IDS } from '@/services/curriculumData';
 import { subjectLabel } from '@/services/classSubjects';
+import { Ionicons } from '@expo/vector-icons';
+import { ICON } from '@/constants/icons';
 import { getAvailableLessonIds } from '@/services/lessonExplanation';
 import { buildSummaryRows } from '@/services/lessonSummaryList';
+import { getLessonsForUnit } from '@/services/curriculumData';
+import { lockState } from '@/services/lessonLock';
+import { useMasteryProgress } from '@/hooks/useMasteryProgress';
 
 type Phase = 'loading' | 'ready' | 'error';
 
@@ -53,6 +58,19 @@ export default function SummariesScreen() {
     return () => { latestLoad.current += 1; };
   }, [load]);
 
+  // The lesson page's own lock (`lockState`, per unit): a locked row is shown as
+  // such and does not open. The summary screen enforces the same lock, so a
+  // row that is missed here still cannot be read.
+  const masteryProgress = useMasteryProgress();
+  const lockedIds = useMemo(() => {
+    const locked = new Set<string>();
+    const units = new Set(groups.flatMap(g => g.lessons.map(l => l.unitId)));
+    for (const unitId of units) {
+      for (const id of lockState(getLessonsForUnit(unitId).map(l => l.id), masteryProgress).locked) locked.add(id);
+    }
+    return locked;
+  }, [groups, masteryProgress]);
+
   const sections = groups
     .map(g => ({ subjectId: g.subjectId, rows: buildSummaryRows(g.lessons, available, uiLang) }))
     .filter(s => s.rows.some(r => r.available));
@@ -86,16 +104,21 @@ export default function SummariesScreen() {
                 <Pressable
                   key={row.id}
                   accessibilityRole="button"
-                  aria-disabled={!row.available}
-                  disabled={!row.available}
+                  aria-disabled={!row.available || lockedIds.has(row.id)}
+                  disabled={!row.available || lockedIds.has(row.id)}
                   onPress={() => router.push({ pathname: '/curriculum/lesson-summary', params: { lessonId: row.id } } as never)}
                   style={[
                     styles.row,
-                    { backgroundColor: colors.card, borderColor: colors.border, borderRadius: colors.radius, flexDirection: isRTL ? 'row-reverse' : 'row', opacity: row.available ? 1 : 0.6 },
+                    { backgroundColor: colors.card, borderColor: colors.border, borderRadius: colors.radius, flexDirection: isRTL ? 'row-reverse' : 'row', opacity: row.available && !lockedIds.has(row.id) ? 1 : 0.6 },
                   ]}
                 >
                   <Text style={[styles.rowTitle, align, { color: colors.foreground, fontFamily: 'Almarai_400Regular' }]}>{row.title}</Text>
-                  {row.available ? null : (
+                  {row.available && lockedIds.has(row.id) ? (
+                    <View style={[styles.lockedTag, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+                      <Ionicons name="lock-closed" size={ICON.sm} color={colors.mutedForeground} />
+                      <Text style={[styles.soon, { color: colors.mutedForeground, fontFamily: 'Almarai_400Regular' }]}>{t('summariesRowLocked')}</Text>
+                    </View>
+                  ) : row.available ? null : (
                     <Text style={[styles.soon, { color: colors.mutedForeground, fontFamily: 'Almarai_400Regular' }]}>{t('summariesRowSoon')}</Text>
                   )}
                 </Pressable>
@@ -121,4 +144,5 @@ const styles = StyleSheet.create({
   row: { borderWidth: 1, paddingVertical: 12, paddingHorizontal: 16, minHeight: 44, alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   rowTitle: { flex: 1, fontSize: TYPE.body, lineHeight: 24 },
   soon: { fontSize: TYPE.dense },
+  lockedTag: { alignItems: 'center', gap: 4 },
 });

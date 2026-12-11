@@ -6,7 +6,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
 import { BackButton } from '@/components/ui/BackButton';
+import { FigureView } from '@/components/ui/FigureView';
+import { LessonLockedView } from '@/components/ui/LessonLockedView';
 import { getLessonById as getKbLessonById } from '@/services/knowledgeBase';
+import { getLessonById, getLessonsForUnit } from '@/services/curriculumData';
+import { lockState } from '@/services/lessonLock';
+import { useMasteryProgress } from '@/hooks/useMasteryProgress';
 import {
   getLessonExplanation,
   reportLessonExplanation,
@@ -22,7 +27,8 @@ type ReportState = 'idle' | 'sending' | 'sent' | 'failed';
 
 /**
  * «ملخص الدرس»: a revision pass over the stored, approved explanation, then a
- * self-test. Read-only, and nothing here can start a generation. Reveals are
+ * self-test. Read-only, and nothing here can start a generation. A lesson the
+ * mastery lock holds shut shows the lock, as the lesson page does. Reveals are
  * keyed by `variantId`, so one explanation's open answers never carry to
  * another. Only the latest `load()` may set state.
  *
@@ -77,6 +83,14 @@ export default function LessonSummaryScreen() {
     [kb, variantId, lang],
   );
   const report: ReportState = reports[variantId] ?? 'idle';
+
+  // The summary is part of the lesson, so the mastery lock that shuts the lesson
+  // page shuts it too: a locked lesson can be reached from the summaries list,
+  // a deep link or the back stack. Same helper and same screen as `lesson-detail`.
+  const masteryProgress = useMasteryProgress();
+  const catalogLesson = lessonId ? getLessonById(lessonId) : undefined;
+  const lock = catalogLesson ? lockState(getLessonsForUnit(catalogLesson.unitId).map(l => l.id), masteryProgress) : null;
+  const lessonLocked = catalogLesson ? lock!.locked.has(catalogLesson.id) : false;
 
   const sendReport = async () => {
     if (!variantId || report === 'sending' || report === 'sent') return;
@@ -138,6 +152,7 @@ export default function LessonSummaryScreen() {
               t('lessonSummarySolution'),
               <>
                 {c.steps.map((s, j) => <Text key={j} style={[body, dir]}>{`${j + 1}. `}{isolateForeignRuns(s)}</Text>)}
+                {c.visual ? <FigureView figure={c.visual} lang={lang} /> : null}
                 <Text style={[body, dir, styles.strong, { color: accent }]}>{`${t('lessonExplainAnswer')}: `}{isolateForeignRuns(c.answer)}</Text>
               </>,
             )}
@@ -177,6 +192,8 @@ export default function LessonSummaryScreen() {
 
   const nothing = cards.length === 0 && selfTest.length === 0;
 
+  if (lessonLocked) return <LessonLockedView awaiting={lock?.awaiting ?? false} />;
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <View style={[styles.header, { backgroundColor: colors.card, paddingTop: insets.top + 12, borderBottomColor: colors.border }]}>
@@ -206,10 +223,11 @@ export default function LessonSummaryScreen() {
       ) : (
         <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: 48 + insets.bottom }]} showsVerticalScrollIndicator={false}>
           {cards.map(renderCard)}
+          {reportLink}
           {selfTest.length > 0 ? (
             <View style={card}>
               {heading(t('lessonSummaryTryYourself'))}
-              {selfTest.map((item, j) => {
+              {selfTest.map(item => {
                 // A book item is named by its citation; anything else is a generated exercise and says so.
                 const source = item.source === 'book' ? item.label : t('lessonSummaryGenerated');
                 return (
@@ -218,7 +236,7 @@ export default function LessonSummaryScreen() {
                     <Text style={strong}>{isolateForeignRuns(item.question)}</Text>
                     {item.caveat ? <Text style={small}>{item.caveat}</Text> : null}
                     {reveal(
-                      `test:${j}`,
+                      `test:${item.id}`,
                       t('lessonExplainShowAnswer'),
                       <Text style={[body, dir]}>{isolateForeignRuns(item.answer)}</Text>,
                     )}
@@ -227,7 +245,6 @@ export default function LessonSummaryScreen() {
               })}
             </View>
           ) : null}
-          {reportLink}
         </ScrollView>
       )}
     </View>
