@@ -10,6 +10,27 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Prior-knowledge review: the re-teach covers its title, an oral question stays with its concept — 2026-12-11
+
+**What.** Two rough edges the first live plans showed («Prior-knowledge review: two live lesson plans read on
+production», 2026-12-10), fixed in the live prompt only (`PRIOR_REVIEW_SHAPE_AR`/`_EN`, `prompts.ts`):
+- A re-teach could skip what its concept's title promised (a concept titled «…ومراحل اكتشافها» taught without the
+  discovery). Step 2 now says the re-teach covers all that the title promises, not part of it.
+- Quick oral questions could be filed under one concept while testing another (two questions under known concepts that
+  belonged to the missed periodic-table concept). The prompt now says to name the concept before each oral question and
+  keep the question about that concept alone, never filing one concept's question under another.
+
+`PRIOR_REVIEW_CLAUSE_VERSION` moves to 2026-12-11, so only plans that ask for a review are generated afresh (no other
+lesson plan's pool restarts). The offline review (`lpPriorReview`) needs no change: it already names every concept in
+its oral line and writes no per-concept question to misfile.
+
+**Verified.** A new `prompts.test.ts` case pins the three sentences in Arabic and English, with and without readiness
+results; it failed before the edit and passes after. API build, the full API suite (3,621 pass, 0 fail) and
+`pnpm run typecheck` (0 errors). Not run locally: the mobile suite, curriculum and math-verifier (not touched).
+
+**Not verified:** no live plan has been generated with the new wording yet. Whether the model now covers the whole title
+and keeps each oral question with its concept is unmeasured; one live plan after the deploy is the check. No «ما
+الجديد»: the plan's content changes only in how two lines are written.
 ## Lesson summary for students — 2026-12-11
 
 **Why.** Parents said the books do not talk to students in a smart way and asked for ملخصات in the library.
