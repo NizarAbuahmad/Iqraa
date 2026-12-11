@@ -98,16 +98,21 @@ function g6HistDraft(rng: Rng, diff: D, family: 'g6hist_total' | 'g6hist_tallest
 
 // ─── Grade 10: the cumulative frequency curve (mode `ogive`) ─────────────────
 
+/**
+ * `max` is the largest class boundary the world can print: a test mark is out of 100, a customer waits at most two hours, a taxi covers
+ * at most a couple of hundred kilometres in a day. The context is chosen AFTER the span, from the worlds the span fits in.
+ */
 const OGIVE_CTX = [
-  { what: 'علامات طلبة صف في اختبار', noun: 'الطلبة', whatEn: "a class's test marks" },
-  { what: 'أزمنة انتظار زبائن بالدقيقة', noun: 'الزبائن', whatEn: "customers' waiting times in minutes" },
+  { what: 'علامات طلبة صف في اختبار', noun: 'الطلبة', whatEn: "a class's test marks", max: 100 },
+  { what: 'أزمنة انتظار زبائن بالدقيقة', noun: 'الزبائن', whatEn: "customers' waiting times in minutes", max: 120 },
+  { what: 'مسافات يقطعها سائقو سيارات الأجرة في يوم بالكيلومتر', noun: 'السائقين', whatEn: 'the distances taxi drivers cover in a day, in km', max: 200 },
 ];
 
 function ogiveDraft(rng: Rng, diff: D, family: (typeof OGIVE_FAMILIES)[number]): Draft {
-  const ctx = pick(rng, OGIVE_CTX);
   const w = pick(rng, [10, 20]); // the template's widths (`cumulative`)
   const s0 = w * int(rng, 0, 2);
   const n = diff === 'easy' ? 4 : diff === 'medium' ? 5 : 6; // the template's sizes
+  const ctx = pick(rng, OGIVE_CTX.filter(c => s0 + n * w <= c.max)); // the taxi world takes every span (at most 160)
   // every point on a gridline (finding F4). A scale of 10 only with classes of 20: with classes of 10 every gridline value would be a
   // printed boundary, and a key may not equal one, so a hard paper on classes of 10 keeps the scale of 5.
   const step = diff === 'hard' && w === 20 ? 10 : 5;
@@ -146,14 +151,17 @@ function ogiveDraft(rng: Rng, diff: D, family: (typeof OGIVE_FAMILIES)[number]):
 
 // ─── Grade 9: a histogram of unequal classes (mode `density-histogram`) ─────
 
+/**
+ * `max` is the largest edge the world can print and `maxWidth` (ages only) the widest class a survey of ages would draw. The context is
+ * chosen once the edges are drawn, from the worlds they fit in; the viewing-time world fits every span (at most 240).
+ */
 const DENS_CTX = [
-  { what: 'أزمنة مشاهدة التلفاز بالدقيقة', noun: 'الأشخاص', whatEn: 'television viewing times in minutes' },
-  { what: 'أعمار المشاركين في مسح بالسنة', noun: 'المشاركين', whatEn: 'the ages of people in a survey, in years' },
-  { what: 'كتل طرود بالكيلوغرام', noun: 'الطرود', whatEn: 'parcel masses in kg' },
+  { what: 'أزمنة مشاهدة التلفاز بالدقيقة', noun: 'الأشخاص', whatEn: 'television viewing times in minutes', max: 240, maxWidth: 40 },
+  { what: 'أعمار المشاركين في مسح بالسنة', noun: 'المشاركين', whatEn: 'the ages of people in a survey, in years', max: 100, maxWidth: 20 },
+  { what: 'كتل طرود بالكيلوغرام', noun: 'الطرود', whatEn: 'parcel masses in kg', max: 60, maxWidth: 40 },
 ];
 
 function densityDraft(rng: Rng, diff: D, family: (typeof DENSITY_FAMILIES)[number]): Draft {
-  const ctx = pick(rng, DENS_CTX);
   const unit = pick(rng, [5, 10]); // widths unit, 2·unit, 4·unit: the bank's 5, 10, 20 and the gate's ratio 4
   // the label question needs three other classes to offer as wrong options, so it never draws fewer than four
   const n = diff === 'easy' ? (family === 'dens_densest' ? 4 : 3) : diff === 'medium' ? 4 : 5;
@@ -164,6 +172,7 @@ function densityDraft(rng: Rng, diff: D, family: (typeof DENSITY_FAMILIES)[numbe
     const edges = [unit * int(rng, 0, 4)];
     for (const m of mult) edges.push(edges[edges.length - 1]! + m * unit);
     const widths = mult.map(m => m * unit);
+    const ctx = pick(rng, DENS_CTX.filter(c => edges[n]! <= c.max && Math.max(...widths) <= c.maxWidth));
     const dens = Array.from({ length: n }, () => int(rng, 1, 8) * step);
     const freq = dens.map((v, i) => v * widths[i]!);
     const total = sum(freq);

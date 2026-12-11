@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { figureAltText, figureAnswerAgrees, figureLeaksAnswer, resolveFigure, type ChartFigure } from '@workspace/figure';
-import { CLASS_FAMILIES, classChartDraft, groupedClassFamilies, type ClassFamily } from '../chartFigureClasses.ts';
+import { CLASS_FAMILIES, DENSITY_FAMILIES, OGIVE_FAMILIES, classChartDraft, groupedClassFamilies, type ClassFamily } from '../chartFigureClasses.ts';
 import { STATS_TOPICS } from '../stats.ts';
 import { LESSON_FIT_TOPICS } from '../lessonFits.ts';
 import { topicFor } from '../topics.ts';
@@ -100,6 +100,50 @@ describe('the slice-4c families', () => {
   });
   it('ogive_class asks for a class that is not the first (the student must subtract two points)', () => {
     for (const { family, d } of CASES) if (family === 'ogive_class') assert.notEqual(digitRuns(d.en)[0], (d.visual as Ogive).from);
+  });
+});
+
+// Final fix round, I2 and I3: the drawn world must be one a teacher would believe, and no option is a bare «0».
+const SEEDS_PER_FAMILY = 2000;
+const draftsOf = (family: ClassFamily) => Array.from({ length: SEEDS_PER_FAMILY }, (_, i) => ({ diff: TIERS[i % 3]!, d: classChartDraft(seeded(i * 6151 + 29), TIERS[i % 3]!, family) }));
+/** The largest number the figure prints on its class axis (a histogram's last class label ends at `from + n × width − 1`). */
+const topBoundary = (f: ChartFigure): number => (f.mode === 'histogram' ? f.from + f.counts.length * f.width - 1
+  : f.mode === 'ogive' ? f.from + f.cum.length * f.width
+  : f.mode === 'density-histogram' ? f.edges[f.edges.length - 1]! : NaN);
+const widestClass = (f: ChartFigure): number => (f.mode === 'density-histogram' ? Math.max(...f.edges.slice(1).map((e, i) => e - f.edges[i]!)) : f.mode === 'histogram' || f.mode === 'ogive' ? f.width : NaN);
+/** What each stem's subject may print: the largest boundary and the widest class a believable world of that kind has. */
+const WORLDS: Array<{ key: string; max: number; maxWidth?: number }> = [
+  { key: 'علامات', max: 100 },
+  { key: 'أعمار', max: 100, maxWidth: 20 },
+  { key: 'أطوال نباتات', max: 100 },
+  { key: 'أزمنة انتظار', max: 120 },
+  { key: 'أزمنة مشاهدة', max: 240 },
+  { key: 'كتل', max: 60 },
+  { key: 'مسافات', max: 200 },
+];
+
+describe('plausible worlds (I2)', () => {
+  for (const family of CLASS_FAMILIES) {
+    it(`${family}: no world prints a boundary a mark, an age, a mass or a waiting time cannot have, and every family and tier turns up`, () => {
+      const seen = new Set<string>();
+      const worlds = new Set<string>();
+      for (const { diff, d } of draftsOf(family)) {
+        const f = d.visual as ChartFigure;
+        const world = WORLDS.filter(w => d.ar.includes(w.key));
+        assert.equal(world.length, 1, `${family}: «${d.ar}» names ${world.length} worlds`);
+        assert.ok(topBoundary(f) <= world[0]!.max, `${family}: «${d.ar}» prints ${topBoundary(f)}, over ${world[0]!.max}`);
+        if (world[0]!.maxWidth !== undefined) assert.ok(widestClass(f) <= world[0]!.maxWidth, `${family}: «${d.ar}» has a class ${widestClass(f)} wide`);
+        seen.add(diff);
+        worlds.add(world[0]!.key);
+      }
+      assert.deepEqual([...seen].sort(), ['easy', 'hard', 'medium']);
+      assert.ok(worlds.size >= 2, `${family}: only ${[...worlds]}`);
+    });
+  }
+  it('a mark or an age never prints a boundary past 100: the span decides the world, not the other way round', () => {
+    for (const family of [...OGIVE_FAMILIES, ...DENSITY_FAMILIES, 'g6hist_total', 'g6hist_tallest', 'g6hist_from'] as const) {
+      for (const { d } of draftsOf(family)) if (/علامات|أعمار/.test(d.ar)) assert.ok(topBoundary(d.visual as ChartFigure) <= 100, `${family}: «${d.ar}»`);
+    }
   });
 });
 
