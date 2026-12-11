@@ -119,6 +119,9 @@ export async function recordLesson(lesson, { base, outDir }) {
   });
   await seedDemoSession(ctx, 'ar');
   await installDemoApi(ctx, { rich: true, overrides: lesson.overrides });
+  // Optional, per lesson: a function run in every page before the app loads. A lesson whose generator picks
+  // its questions at random seeds Math.random here, so the recording shows the same paper every time.
+  if (lesson.initScript) await ctx.addInitScript(lesson.initScript);
   const page = await ctx.newPage();
   const cdp = await ctx.newCDPSession(page);
   const frames = [];
