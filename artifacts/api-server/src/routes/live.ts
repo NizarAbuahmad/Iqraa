@@ -32,6 +32,7 @@ import { guardianApprovalEnabled } from "../lib/features.js";
 import { needsLinkLookup, pendingGuardian } from "../lib/guardianGate.ts";
 import { hasLiveRosterLink } from "../lib/rosterLinkState.ts";
 import { createRateLimiter } from "../lib/rateLimit";
+import { LIVE_JOIN_HOURLY } from "../lib/codeLookupLimits.ts";
 import { hashAccessToken, issueAccessToken, normalizeShareCode } from "../modules/assessment/studentView";
 import { hasRoom, isEnded, isExpired, normalizeName, playerView, scoreAnswer } from "../modules/live/rules.ts";
 import { loadScoreboard } from "../modules/live/store.ts";
@@ -41,6 +42,8 @@ const router = Router();
 
 // 240/min per IP, as /take: a whole school joins through one address.
 const joinLimiter = createRateLimiter({ windowMs: 60_000, max: 240, name: "live-join" });
+// An hourly ceiling too: 240/min alone is 14,400 code guesses an hour from one address.
+const joinHourlyLimiter = createRateLimiter(LIVE_JOIN_HOURLY);
 /**
  * Charged only when a request is REJECTED for an unknown code or token (see
  * `resolvePlayer`). There is deliberately no per-IP bucket on valid polls: three
@@ -108,7 +111,7 @@ async function studentUserId(req: Request): Promise<string | null> {
   }
 }
 
-router.post("/live/:code/join", joinLimiter, async (req, res) => {
+router.post("/live/:code/join", joinLimiter, joinHourlyLimiter, async (req, res) => {
   try {
     const game = await gameByCode(req.params["code"]);
     if (!game || isEnded(game, new Date())) return void gone(res);

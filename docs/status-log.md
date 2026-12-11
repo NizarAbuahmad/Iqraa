@@ -10,6 +10,27 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Code-guessing: hourly ceilings on the three unauthenticated code lookups — 2026-12-11
+
+**What.** Follow-up to the security review entry below («Enumerable 6-character codes»). `GET /auth/join/:code`
+(returns a class's roster names), `/take/*` (exam share codes) and `POST /live/:code/join` each had only a per-minute
+per-IP limit, sized for a classroom behind one NAT: 60, 240 and 240 a minute — 86,400, 345,600 and 345,600 guesses a day
+from one address. Each now also has an hourly ceiling (`lib/codeLookupLimits.ts`): 600, 3,000 and 2,000 an hour, i.e. 14,400,
+72,000 and 48,000 a day. The per-minute limits are unchanged and run first. Tripping one answers the same 429
+`rate_limited` as before.
+
+**Verified.** `codeLookupLimits.test.ts` pins that each ceiling is an hour window, below what its per-minute limit
+allows in an hour, at least 400 (a class of 40 with retries), and that the names are distinct so the buckets do not share
+a row. Typecheck clean; api-server `pnpm build` then `pnpm test`: 3,644 pass. I read the routes under the `/take` ceiling:
+only `GET /take/:code` and `POST /take/:code/claim` (the sitting, `/take/attempt/*`, is excluded as before) and nothing in
+the app polls either.
+
+**Not verified / limits.** The ceilings are sized by reasoning, not by traffic: no production request counts were read, so
+a school whose whole building sits one exam through one address could still trip `take-hour` — raise it in
+`codeLookupLimits.ts` if a teacher reports it. This is a speed bump on one address, not a wall: guessing from many addresses
+is not slowed. `/auth/redeem`, `/auth/claim` and the response differences between «no such code» and «expired» are untouched.
+The 429 for an hourly ceiling carries the same `Retry-After` header, up to an hour.
+
 ## Security review, 2026-12-10: the findings fixed in code, and the ones that are not — 2026-12-11
 
 **What.** A read-through of the API, verifier, web/mobile client, CI and dependencies for security faults, then fixes
