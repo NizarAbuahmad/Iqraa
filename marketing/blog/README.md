@@ -21,7 +21,7 @@ in Google Search Console / Keyword Planner and re-rank.
 | 3 | **AI literacy and checking AI output** (hallucinations, bias); OECD + EC AI-literacy framework for schools | Edly, trend roundups; Jordanian strategy forum paper «الذكاء الاصطناعي والتعليم: التفكير النقدي أولًا» | Verified maths keys and honest labels are our one structural edge over a general chatbot | التحقق من إجابات الذكاء الاصطناعي · أخطاء ChatGPT في الرياضيات · الذكاء الاصطناعي والتفكير النقدي |
 | 4 | **Authentic, process-based and formative assessment** (EDUCAUSE Horizon 2026 names it as the answer to AI) | Trend roundups | Exit tickets, evaluations, scanned exams | التقويم التكويني · التقويم الأصيل · تذكرة الخروج · أمثلة تقويم تكويني |
 | 5 | **Personalised / differentiated learning**, early detection of students falling behind | Edly, TCS, ClassCard | Difficulty levels, mastery, per-student links | التعليم المتمايز · الفروق الفردية · علاج الضعف |
-| 6 | **Active, student-centred learning** (projects, collaboration) — the dominant theme in Arabic pedagogy writing | Arabic university guides, AJSRP, AhaSlides AR | 17 activity formats already ship (jigsaw, gallery walk, fishbowl, think-pair-share, debate…) | التعلم النشط · استراتيجيات التدريس الحديثة · التعلم التعاوني · استراتيجية الجيكسو |
+| 6 | **Active, student-centred learning** (projects, collaboration) — the dominant theme in Arabic pedagogy writing | Arabic university guides, AJSRP, AhaSlides AR | many activity formats already ship (jigsaw, gallery walk, fishbowl, think-pair-share, debate…) | التعلم النشط · استراتيجيات التدريس الحديثة · التعلم التعاوني · استراتيجية الجيكسو |
 | 7 | **Microlearning, mobile-first, game-based practice** | Trend roundups | Free no-login games hub (`/play`), free English corner | التعلم باللعب · ألعاب تعليمية · ألعاب رياضيات |
 | 8 | **Home–school communication** | Tool reviews (ClassDojo etc.) | Parent messages, rosters | رسالة لولي الأمر · رسائل أولياء الأمور |
 | 9 | **Jordan-specific: the Ministry's own assistant «سراج»** — piloted Oct 2025 on official curricula; reported >100,000 teachers and >1 M students by May 2026 | Jordan Times, Jordan News, Petra, Asharq | It proves teacher demand for curriculum-grounded AI and makes «سراج» a branded query adjacent to ours. Position beside it, never against it | سراج وزارة التربية · الذكاء الاصطناعي في التعليم الأردن |
@@ -58,7 +58,8 @@ ordinary verb. Every brand mention carries «للمعلمين» or "for teachers
 
 ## 3. Topic list (12) and cluster map
 
-Written in this folder: **posts 1–6** (marked ✅). The rest are briefed, ready to write.
+All twelve are written in `posts/` as drafts (✅). Post 12 quotes news figures: re-check every date and number
+against its cited source on the day it is published.
 
 | # | Title (≤ 60 chars) | Primary keyword | Funnel | Type | Status |
 |---|---|---|---|---|---|
@@ -68,12 +69,12 @@ Written in this folder: **posts 1–6** (marked ✅). The rest are briefed, read
 | 4 | التقويم التكويني: 8 أفكار سريعة داخل الحصة | التقويم التكويني | TOFU | Listicle | ✅ `04-` |
 | 5 | مراجعة نهاية الفصل بدون سهر: خطة من 7 أيام | مراجعة نهاية الفصل | MOFU | Plan (seasonal) | ✅ `05-` |
 | 6 | قبل أن تعتمد جواب الذكاء الاصطناعي: 5 فحوص | التحقق من إجابات الذكاء الاصطناعي | MOFU | Checklist | ✅ `06-` |
-| 7 | 10 استراتيجيات تعلم نشط جاهزة للحصة | التعلم النشط | TOFU | Listicle (maps to the 17 activity formats) | brief |
-| 8 | التعليم المتمايز: ورقة واحدة بثلاثة مستويات | التعليم المتمايز | MOFU | How-to | brief |
-| 9 | رسالة لولي الأمر: 6 نماذج محترمة وجاهزة | رسالة لولي الأمر | MOFU | Templates | brief |
-| 10 | ألعاب رياضيات بلا تسجيل دخول للحصة | ألعاب تعليمية | TOFU | Listicle (links `/play`) | brief |
-| 11 | ChatGPT أم أداة مبنية على المنهاج؟ كيف تختار | ChatGPT للمعلمين | BOFU | Comparison (no competitor claims we cannot source) | brief |
-| 12 | الذكاء الاصطناعي في التعليم الأردني: ما الذي تغيّر | الذكاء الاصطناعي في التعليم الأردن | TOFU | Trend explainer (cite ministry / Petra) | brief |
+| 7 | 10 استراتيجيات تعلم نشط جاهزة للحصة | التعلم النشط | TOFU | Listicle (maps to the app's activity formats) | ✅ `07-` |
+| 8 | التعليم المتمايز: ورقة واحدة بثلاثة مستويات | التعليم المتمايز | MOFU | How-to | ✅ `08-` |
+| 9 | رسالة لولي الأمر: 6 نماذج محترمة وجاهزة | رسالة لولي الأمر | MOFU | Templates | ✅ `09-` |
+| 10 | ألعاب رياضيات بلا تسجيل دخول للحصة | ألعاب تعليمية | TOFU | Listicle (links `/play`) | ✅ `10-` |
+| 11 | ChatGPT أم أداة مبنية على المنهاج؟ كيف تختار | ChatGPT للمعلمين | BOFU | Comparison (no competitor claims we cannot source) | ✅ `11-` |
+| 12 | الذكاء الاصطناعي في التعليم الأردني: ما الذي تغيّر | الذكاء الاصطناعي في التعليم الأردن | TOFU | Trend explainer (cite ministry / Petra) | ✅ `12-` |
 
 ```
 [1] تحضير الدروس بالذكاء الاصطناعي  (pillar)
