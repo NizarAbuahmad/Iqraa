@@ -10,6 +10,56 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Security review, 2026-12-10: the findings fixed in code, and the ones that are not — 2026-12-11
+
+**What.** A read-through of the API, verifier, web/mobile client, CI and dependencies for security faults, then fixes
+for the ones that were confirmed and cheap to close safely. Nothing here changes what a teacher sees, except that a
+parent can no longer link to a child through the class code (item 3).
+
+**Fixed.**
+1. **Verifier exhaustion (`artifacts/math-verifier`).** The service is deployed `--allow-unauthenticated`. The input
+   gate stopped code execution but not `9**9**9**9`, `10**10**8` or `factorial(999999999)`, each of which runs to the
+   2 s timeout, which kills the single worker and makes the next request re-import SymPy. `verify_core._assert_cheap` now
+   refuses power towers, exponent literals of 5+ digits and a `factorial` argument that is not a short integer or one
+   letter; `x^2y^2`, `(x+1)^2 + (x-1)^2`, `2^10`, `factorial(5)` and `12500` still pass (`test_equations.py`).
+   Request bodies are bounded (`/compute/derivative` was an unbounded `dict`; distractors cap at 12). An optional
+   shared key, `MATH_VERIFIER_API_KEY`, is checked in constant time and answers 404; **unset it stays open**, so
+   merging changes nothing until `docs/deploying.md` «The verifier's shared key» is done (API first, then verifier).
+2. **Shared-pool poisoning (`routes/generate.ts`).** A teacher's free-text `avoid` went into the prompt but is not in
+   the pool key, so the result was stored and served to every teacher asking for that lesson. A request that will be
+   stored now gets only server-derived `avoid` (`clientAvoidFor`); one that will not (own material, pool full) keeps it.
+3. **Parent on the class code (`lib/claimDecision.ts`).** Anyone can register as a parent, and a class-code claim by a
+   parent linked at once, to any child with no parent yet. `decideClaim` now refuses it with
+   `claim_parent_needs_student_code` (the app already translates it), before asking for a name. A parent uses the code
+   the teacher wrote for the child, as `/auth/redeem` already required. **Product change**: parents who joined this way
+   before are unaffected; new ones need the child's own code.
+4. **IPv6 rate-limit bypass (`lib/clientIpKey.ts`).** The default limiter key was the raw address, so an IPv6 client
+   had a fresh bucket per address in its /64. IPv6 now keys on the /64; IPv4 and IPv4-mapped are unchanged.
+5. **Login-code reissue (`routes/roster.ts`).** A teacher could reissue the code of a code-only parent also linked to
+   another teacher's student and so sign in as them. Refused with `shared_account`, and for any role but student/parent.
+6. **Google link (`lib/googleLink.ts`).** Linking Google to an unverified row cleared the password but kept the login code.
+7. **Dependencies.** `body-parser` 2.3.0 → 2.4.0 and `proxy-addr` 2.0.7 → 2.0.8 by override, as for `qs`.
+
+**Verified.** `pnpm run typecheck` (whole monorepo) clean; api-server build then `pnpm test`: 3637 pass, 0 fail;
+`python -X utf8 test_equations.py`: 153/153; the verifier's HTTP layer exercised with FastAPI's test client (key unset =
+open, set = 404 without/with a wrong header, 200 with the right one, 422 on oversize bodies, a tower refused in 0.00 s).
+
+**Not verified.** The `*.db.test.ts` suites (they need a database, which this session did not have): the one that asserted
+a parent links at once through the class code was rewritten by reading, in `claimApproval.db.test.ts`, and has not run. The
+mobile suite was not run (no mobile file changed). Nothing was deployed; the verifier key is not set anywhere.
+
+**Found and NOT fixed** (so they are not lost).
+- Web keeps tokens in `localStorage` and `_headers` has no `script-src` CSP (documented in `secureStorage.ts`).
+- The 6-character class and student codes are still enumerable at a rate bounded only by the per-IP limits; the join
+  and take previews return a roster of minors' names, and the responses distinguish a live class code from a student code.
+- `zod` is 3.x in the workspace and the advisory is fixed only in 4.6.6 (a major migration).
+- `/healthz/ai-budget` is public (spend, limit, models) and anonymous `/site/ask` spends from the same monthly budget.
+- `/media/unsplash-photo` and `/media/youtube-video` have no per-user limit; dictation `audioUrl` and class-resource
+  `thumbnailUrl` accept any https host; `/generate/*` free-text fields are not clamped; uploads trust the declared MIME.
+- `POST /take/:code/claim` lets a code holder claim a name that has a linked account; the rate limiter fails open if its
+  store errors; `school_admin` is in `ADMIN_ROLES` with unscoped reads (assigned to nobody today).
+- Actions are pinned to tags, not SHAs; the API image runs as root and `.dockerignore` does not list `.env*`.
+
 ## Prior-knowledge review: the quick-oral-questions heading, checked on production — 2026-12-10
 
 **What.** A check, not a change. The entry «Prior-knowledge review: a named heading for quick oral questions, not "a last
