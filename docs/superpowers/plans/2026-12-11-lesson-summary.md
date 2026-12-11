@@ -1088,7 +1088,7 @@ export async function getAvailableLessonIds(lessonIds: readonly string[], lang: 
 
 ```ts
   summariesTileTitle: 'ملخصات الدروس',
-  summariesTileDesc: 'راجع الدرس في دقيقتين ثم اختبر نفسك',
+  summariesTileDesc: 'راجع الدرس ثم اختبر نفسك',
   summariesEmpty: 'لا توجد ملخصات لصفك بعد',
   summariesError: 'تعذّر تحميل القائمة. تأكد من الاتصال وحاول مرة أخرى.',
   summariesRowSoon: 'قريبًا',
@@ -1098,7 +1098,7 @@ export async function getAvailableLessonIds(lessonIds: readonly string[], lang: 
 
 ```ts
   summariesTileTitle: 'Lesson summaries',
-  summariesTileDesc: 'Revise a lesson in two minutes, then test yourself',
+  summariesTileDesc: 'Revise a lesson, then test yourself',
   summariesEmpty: 'There are no summaries for your grade yet',
   summariesError: 'Could not load the list. Check your connection and try again.',
   summariesRowSoon: 'Soon',

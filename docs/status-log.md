@@ -10,6 +10,80 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Lesson summary for students — 2026-12-11
+
+**Why.** Parents said the books do not talk to students in a smart way and asked for ملخصات in the library.
+The app already had an admin-approved student «شرح الدرس» per lesson and a bank of practice questions; this
+turns the explanation into a revision page that ends in self-testing. Design:
+`docs/superpowers/specs/2026-12-11-lesson-summary-design.md` (status now «implemented»); plan:
+`docs/superpowers/plans/2026-12-11-lesson-summary.md`.
+
+**What changed** (no schema change, so no migration; students only):
+1. **API, availability.** `GET /student/lesson-explanation?lessonIds=a,b&language=…` → `{available}`, up to 100
+   ids per call, reading only approved rows (`student_approved_at`), like the sibling route
+   (`api-server/src/routes/studentLessonExplanation.ts`, `lib/lessonExplanationStore.ts`,
+   `lib/lessonExplanation.ts`, `routes/__tests__/mountOrder.test.ts`, `lib/__tests__/lessonExplanationAvailability.test.ts`).
+2. **Cards.** `services/lessonSummaryCards.ts` builds «أهم الأفكار», «مثال محلول» and «أخطاء شائعة» from the
+   approved explanation (hook and practice text are left out), and `services/lessonSummaryList.ts` chunks ids
+   and builds the list rows.
+3. **Self-test.** `services/lessonSelfTest.ts` picks «جرّب نفسك» questions: real book items first where the
+   lesson has them, else generated bank items. Each is labelled where it came from (a book citation with its
+   caveat, or «تمرين مولَّد»); nothing in the self-test says «تم التحقق», and the answer shown is the
+   `computedAnswer`, never the flattened printed one.
+4. **Screens.** `app/curriculum/lesson-summary.tsx` (the summary), `components/ui/LessonSummaryButton.tsx`
+   («لخّص لي الدرس» under «اشرح لي الدرس» on `lesson-detail.tsx`, students only, disabled as «ملخص الدرس قريبًا»
+   when the lesson has no approved explanation), `app/curriculum/summaries.tsx` (the list, grouped by subject,
+   lessons with no summary muted as «قريبًا») and a student-only library tile in `app/curriculum/resources.tsx`;
+   both routes registered in `app/_layout.tsx`. The tile text is «راجع الدرس ثم اختبر نفسك» (the first copy,
+   «…في دقيقتين…», clipped to two lines on a 420px phone).
+5. **«ما الجديد».** Entry `lesson-summary` (students, no route, dated 2026-12-11) in `services/whatsNew.ts`,
+   strings in `services/locales/ar.ts` and `en.ts`. The lesson's own title always comes from the KB id the
+   screen was opened with, never re-derived from a title.
+
+**Verified.** `pnpm run typecheck` at the root: clean (0 errors). api-server `pnpm build` then `pnpm test`:
+3623 pass, 0 fail, 0 skipped (the mount-order suite ran). Mobile `pnpm test`: 10943 tests, 10933 pass, 0 fail, 10 skipped. The first run failed
+`typeFloor.test.ts` («literal font sizes under 14 do not grow», 628 against the ceiling of 625, which stays
+625): the summary screens had added four literal sizes under 14, now `TYPE.caption` / `TYPE.dense` (commit
+`9d33b9b`; the source line under a self-test question went 12 → 14, the small labels 13 → 14), and the suite was run
+again in full. Those four size changes came after the browser checks below and were not looked at again. The
+focused run for the «ما الجديد» entry (`whatsNew.test.ts`, `i18n.test.ts`): 47 pass. In the browser
+(`pnpm run dev:mobile:web`, Playwright,
+Arabic RTL, light and dark, phone 390x844; the summary screen also at desktop 1280x800): the button, the three
+card groups, the self-test reveal (`aria-expanded` toggles), the unavailable state, the list (445 Grade 10
+lessons → 5 availability requests), the retry on a failed chunk, and no tile for teacher or parent. Math next
+to Arabic (6.022×10²³, x², 2x) read in the right order.
+
+**Not verified / limits.**
+- **The browser checks used a stubbed API.** There was no local API or database: `/auth/me` and every
+  `/student/lesson-explanation` call were faked, and the explanation shown was invented. No real admin-approved
+  «شرح الدرس» was ever rendered on these screens, so how a real one reads in the cards is unseen. The new API
+  route was tested in code, not over HTTP, and its SQL not against a real Postgres.
+- **Not checked at all:** English / LTR visuals, desktop width for the list and the tile, a real phone or
+  tablet, keyboard and Escape reach of the reveal buttons (only a Tab press was tried), and dark-mode contrast of
+  the accent-coloured headings and reveal text on cards and of the muted «قريبًا» rows (opacity 0.6) — the same
+  accent-on-card pattern as the existing explanation screen, not measured.
+- **Coverage is whatever has an approved explanation.** The screen has nothing to summarise without one, and
+  no check here could count them in production. The last number on record is `STATUS.md`'s 2026-11-03 line (55
+  approved plus 25 more awaiting the owner's approval, 11 lessons with none), which is old. A student on an
+  older app simply has no button; the API route ships with the API job, the screens with the web build and OTA.
+- **The self-test is thin.** Only 3 of the 37 Grade 10 maths lessons get real book items; the rest get
+  «تمرين مولَّد» bank items, which are never «تم التحقق». A chemistry lesson whose family is not detected gets
+  no self-test card at all (not an empty one). Book question text comes from the same text layer as other book
+  items and may carry flattened exponents or split fractions: the answers use `computedAnswer`, but the stems were
+  not independently checked on the three served lessons.
+- **The format itself is a bet.** The research behind summary-then-self-test is mixed and partly vendor-sourced;
+  nothing here measures whether students revise better.
+- **Known deferred minors** (none blocks): a «مثال محلول» drops the explanation's drawn figure, so a Grade 10
+  problem that says «من الرسم» loses it; the reveal state is keyed by position, so an open answer can stay open
+  after the language is switched and the questions are re-picked; the list asks about the grade's lessons in
+  sequential chunks (all-or-nothing, slower on a weak connection) and a student with no grade sees the empty
+  state (the client's `isStudentRole` and the server's `requireRole("student")` do agree: both accept exactly `student`); a dead
+  `fill` prop on `LessonSummaryButton`; `chunkIds(ids, 0)` would loop forever (only the default size is used);
+  numbered steps such as «1.» show as «.1» in the browser's visual order, as on the existing explanation screen;
+  no HTTP test for the new route's 200 and 400 shapes.
+
+**STATUS.md.** Read; no line in it stopped being true, so it is unchanged.
+
 ## Grade 1–3 maths: counting wording in the live prompts — 2026-12-10
 
 **Why.** A teacher review of Grade 1, 2, 3, 4 and 7 maths (1,435 cells: lesson plan, worksheet, quiz,

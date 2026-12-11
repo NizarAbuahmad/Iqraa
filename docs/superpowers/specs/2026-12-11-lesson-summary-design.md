@@ -1,6 +1,6 @@
 # «ملخص الدرس» — a student revision tool, and a «ملخصات» library shelf
 
-Status: design, awaiting review. No code written.
+Status: implemented in this PR (see docs/status-log.md).
 
 ## Why
 
