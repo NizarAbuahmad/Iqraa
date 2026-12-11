@@ -14,8 +14,8 @@
  * Imports are leaves only (`chartFigure.ts`, `topicKit.ts`, `@workspace/figure` types): `stats.ts` and `lessonFits.ts` import this file.
  */
 import type { ChartFigure } from '@workspace/figure';
-import { AS_DRAWN, byNearness, ints, sum } from './chartFigure.ts';
-import { int, pick, type Draft, type Rng } from './topicKit.ts';
+import { AS_DRAWN, byNearness, sum } from './chartFigure.ts';
+import { int, pick, wrongsFrom, type Draft, type Rng } from './topicKit.ts';
 
 type D = 'easy' | 'medium' | 'hard';
 
@@ -37,6 +37,11 @@ export function groupedClassFamilies(kind: number): readonly ClassFamily[] {
 }
 
 const eqOf = (family: ClassFamily, ...parts: Array<number | string | number[]>) => `chart ${family} ${parts.map(p => (Array.isArray(p) ? p.join(',') : String(p))).join(' ')}`;
+/**
+ * Whole-number wrong options for a COUNT: never «0» or less (a figured question that offers «0» as an option is a free elimination, and a
+ * class never holds nothing in the options a student sees), and the filler steps above the key stay above zero too.
+ */
+const ints = (key: number, cands: number[]) => wrongsFrom(String(key), cands.filter(c => Number.isInteger(c) && c > 0).map(String), k => (key + k > 0 ? String(key + k) : ''));
 const BOUNDS_EN = ' (answer with the class\'s two boundaries, as drawn)';
 
 // ─── Grade 6: a histogram of equal classes (mode `histogram`) ───────────────

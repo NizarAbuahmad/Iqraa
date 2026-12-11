@@ -147,6 +147,19 @@ describe('plausible worlds (I2)', () => {
   });
 });
 
+describe('no option is zero (I3)', () => {
+  for (const family of CLASS_FAMILIES) {
+    it(`${family}: four distinct options and none is 0 or less`, () => {
+      for (const { d } of draftsOf(family)) {
+        const options = [d.answer, ...d.wrongs];
+        assert.equal(options.length, 4, `${family}: ${options}`);
+        assert.equal(new Set(options).size, 4, `${family}: ${options}`);
+        for (const o of options) if (/^[-−]?\d+$/.test(o)) assert.ok(Number(o.replace('−', '-')) > 0, `${family}: option ${o} in «${d.en}» ${JSON.stringify(d.visual)}`);
+      }
+    });
+  }
+});
+
 describe('the hooks', () => {
   const find = (id: string) => [...STATS_TOPICS, ...LESSON_FIT_TOPICS].find(t => t.id === id)!;
   const make = (id: string, grade: number, s: number, figures: boolean) => find(id).make({ rng: seeded(s * 7919 + 11), diff: TIERS[s % 3]!, grade, ...(figures ? { figures: true } : {}) });
