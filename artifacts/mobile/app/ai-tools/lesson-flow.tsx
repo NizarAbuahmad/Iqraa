@@ -69,7 +69,7 @@ import { buildScopeRequest, scopeFormState, type ScopeRequest } from '@/services
 const ACCENT = palette.primary;
 /** Solid fills carry white text: `hero` stays deep enough for that in dark mode. */
 const ACCENT_FILL = palette.hero;
-const NAVY = '#0C3B2E';
+const NAVY = '#1E1B5E';
 const DURATION_VALUES = [45, 60, 90];
 
 type Phase = 'form' | 'building' | 'done';
