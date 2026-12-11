@@ -33,6 +33,13 @@ describe('parseCurveInput', () => {
   });
   it('Arabic names: ص for y and س for x', () => {
     assert.deepEqual(parseCurveInput('ص=س^2'), { ok: true, kind: 'explicit', expr: 'x^2' });
+    // The names a textbook gives a function: ق(س), ك(س), هـ(س) (with or without the tatweel), د(س).
+    for (const lhs of ['ق(س)', 'ك(س)', 'هـ(س)', 'ه(س)', 'د(س)', 'ق(٣)'.replace('٣', 'س')]) {
+      assert.deepEqual(parseCurveInput(`${lhs} = س^2 - ٤`), { ok: true, kind: 'explicit', expr: 'x^2 - 4' }, lhs);
+    }
+    // Not a function name: still refused rather than guessed at.
+    assert.equal(parseCurveInput('ب(س) = س').ok, false);
+    assert.equal(parseCurveInput('ق(ص) = س').ok, false);
   });
   it('a vertical line, with its number read the way the calculator reads it', () => {
     assert.deepEqual(parseCurveInput('x=3'), { ok: true, kind: 'vertical', x: 3 });

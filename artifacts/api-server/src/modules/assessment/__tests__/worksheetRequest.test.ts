@@ -36,6 +36,14 @@ describe("parseWorksheetRequest", () => {
     assert.equal(r.value.language, "ar");
   });
 
+  it("never carries a client's teacherMarked flag into a worksheet", () => {
+    const body = valid();
+    (body.worksheet.sections[0]!.questions[0] as Record<string, unknown>)["teacherMarked"] = true;
+    const r = parseWorksheetRequest(body);
+    assert.ok(r.ok, JSON.stringify(r));
+    assert.equal("teacherMarked" in r.value.worksheet.sections[0]!.questions[0]!, false);
+  });
+
   for (const [name, mutate] of [
     ["no worksheet", (b: any) => { delete b.worksheet; }],
     ["no sections", (b: any) => { b.worksheet.sections = []; }],
@@ -102,6 +110,18 @@ describe("parseWorksheetRequest", () => {
         assert.equal(q.text, "حل 2^x = 8");
       });
     }
+
+    it("drops a draw format (paper-only, the app never sends one) without refusing: the question travels as plain text", () => {
+      const draw = {
+        kind: "draw", stem: "ارسم الزاوية AOB",
+        blank: { kind: "angles", vertex: "O", rays: [{ deg: 0, label: "A" }], arcs: [] },
+        finished: { kind: "angles", vertex: "O", rays: [{ deg: 0, label: "A" }, { deg: 70, label: "ZQ" }], arcs: [{ from: 0, to: 1, given: 70 }] },
+      };
+      const q = q0(withFormat(draw));
+      assert.equal("format" in q, false);
+      assert.equal(q.text, "حل 2^x = 8");
+      assert.equal(JSON.stringify(q).includes("ZQ"), false);
+    });
   });
 
   it("refuses a non-object body", () => {

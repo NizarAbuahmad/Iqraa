@@ -45,6 +45,8 @@ export const USAGE_AREAS = [
   // Split out of `classroom` on 2026-11-20. Minutes before that day are still under
   // `classroom`, which is why the list is appended to and `classroom` is not renamed.
   'whiteboard',
+  // «أكاديمية إقرأ» (app/academy), since 2026-12-03.
+  'academy',
 ] as const;
 
 export type UsageArea = (typeof USAGE_AREAS)[number];
@@ -55,6 +57,8 @@ const TOP: Record<string, UsageArea> = {
   'play': 'play',
   'live': 'play',
   'classes': 'classes',
+  // The Classes tab (app/(tabs)/my-classes.tsx) is the same list as /classes, inside the bar.
+  'my-classes': 'classes',
   'evaluations': 'evaluations',
   'exam-review': 'evaluations',
   'take': 'evaluations',
@@ -69,6 +73,18 @@ const TOP: Record<string, UsageArea> = {
   'm': 'workspace',
   'messaging': 'messaging',
   'school': 'school',
+  // The student's «مسارك» (app/student-path), opened from the card on «المدرسة».
+  'student-path': 'school',
+  // A teacher's own school (joining, and running it as its manager) is account
+  // settings — not the students' «المدرسة» tab, which is `school`.
+  'my-school': 'profile',
+  'school-settings': 'profile',
+  // The manager's follow-up screens (app/manage-school) — account side, like school-settings.
+  'manage-school': 'profile',
+  // The teacher's side of reviews (app/manager-notes) — account side too.
+  'manager-notes': 'profile',
+  // The school manager's guide (app/manager-guide) — help for the account side, like faq.
+  'manager-guide': 'profile',
   'notifications': 'notifications',
   'profile': 'profile',
   'settings': 'profile',
@@ -83,6 +99,7 @@ const TOP: Record<string, UsageArea> = {
   'add-email': 'profile',
   'delete-account': 'profile',
   'admin': 'admin',
+  'academy': 'academy',
 };
 
 const GENERATORS: Record<string, UsageArea> = {

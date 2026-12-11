@@ -94,6 +94,13 @@ export interface AIRequest {
    */
   contextSource?: 'curriculum' | 'teacher';
   /**
+   * Worksheet only: the quiz questions a class missed and the wrong choice most picked
+   * (at most 4, computed by the app from the answer tally — no student in it). The live
+   * prompt aims new questions at them; the offline generator ignores it. A request
+   * carrying it is private to one class's results: `contextSource` is `'teacher'`.
+   */
+  remedial?: { stem: string; wrongChoice?: string }[];
+  /**
    * The teacher asked for a replacement for what is on screen, not another
    * copy of it.
    *
@@ -103,6 +110,15 @@ export interface AIRequest {
    * back as the same paper reworded, which is the one thing the button is for.
    */
   regenerate?: boolean;
+  /**
+   * Ask for questions that carry a drawing (`WorksheetQuestion.visual` / `QuizQuestion.visual`,
+   * Grade 7 «العلاقات بين الزوايا» today). Default off: the caller renders `visual` and stores it;
+   * leave off anywhere a question is rebuilt from text, options and answer, which would print
+   * «في الشكل المجاور» with no figure. Read by the offline worksheet and quiz generators, and sent
+   * whole to `/generate/worksheet|quiz`, where it makes a maths prompt describe the drawing format,
+   * lets the question's `visual` through the server's gate, and is part of the pool key.
+   */
+  figures?: boolean;
   /** Question stems and headings already on screen, so a regeneration does not
    *  repeat them. Sent by the screen because it is the only party that knows
    *  what the teacher is actually looking at. */
@@ -111,7 +127,7 @@ export interface AIRequest {
    *  server does not serve them again. */
   excludeVariantIds?: string[];
   // Lesson plan extras
-  teachingStyle?: 'direct' | 'inquiry' | 'collaborative';
+  teachingStyle?: TeachingStyleValue;
   objectives?: string;
   /**
    * Free-text notes on prior topics the teacher wants re-explained in class —
@@ -137,10 +153,21 @@ export interface AIRequest {
   includePriorReview?: boolean;
   /** Grounded unit prior-knowledge concepts (never invent when empty). */
   priorKnowledge?: string[];
+  /**
+   * Lesson-plan only: how the teacher's class did on the latest readiness
+   * check for this lesson («اختبار جاهزية», `services/readinessOrder.ts`).
+   * Concepts most of the class missed are reviewed first and named with the
+   * count; concepts nearly everyone knew get only a quick oral question. Sent
+   * only with `includePriorReview`; part of the strict cache key.
+   */
+  priorReadiness?: {
+    studentCount: number;
+    concepts: { text: string; missed: number; answered: number }[];
+  };
   // Quiz extras
   totalMarks?: number;
   // Activity extras
-  activityType?: 'individual' | 'group' | 'discussion' | 'hands-on' | 'game';
+  activityType?: 'individual' | 'group' | 'discussion' | 'hands-on' | 'game' | 'debate' | 'role-play' | 'presentation' | 'peer-teaching' | 'think-pair-share' | 'press-conference' | 'gallery-walk' | 'fishbowl' | 'numbered-heads' | 'reciprocal' | 'jigsaw' | 'inside-outside';
   /**
    * Which slot in the lesson this activity fills.
    *
@@ -292,7 +319,15 @@ export type WorksheetQuestionFormat =
   | { kind: 'match'; stem: string; left: string[]; right: string[]; pairs: number[] }
   | { kind: 'order'; stem: string; steps: string[]; order: number[] }
   | { kind: 'spot_error'; stem: string; steps: string[]; wrongStep: number; fix: string; why: string }
-  | { kind: 'graph'; stem: string; exprs: string[]; window: { xMin: number; xMax: number; yMin: number; yMax: number } };
+  | { kind: 'graph'; stem: string; exprs: string[]; window: { xMin: number; xMax: number; yMin: number; yMax: number } }
+  /**
+   * ارسم on paper (spec 2026-12-06, slice 1b). `blank` is what the student is given (one ray, no arc —
+   * read only through `resolveFigure(…, { allowBlank: true })`); `finished` is the key's drawing and an
+   * ANSWER: it never reaches the student's paper, the send payload or a homework copy. It is optional because
+   * a teacher who retypes the key drops it (the figure was made for the replaced key) while the question stays
+   * a paper-only draw question.
+   */
+  | { kind: 'draw'; stem: string; blank: Figure; finished?: Figure };
 
 export interface WorksheetQuestion {
   text: string;
@@ -319,6 +354,12 @@ export interface WorksheetQuestion {
   figure?: QuestionFigure;
   /** A structured format (spec 2026-10-11). `text` is still the whole question in plain text. */
   format?: WorksheetQuestionFormat;
+  /**
+   * A drawing the question is about (angles today). Not the book picture a teacher attaches
+   * (`figure`): this one is built from the same numbers as the answer, gated by `resolveFigure`
+   * wherever it is stored or read, and dropped when the question's text, options or key is edited.
+   */
+  visual?: Figure;
 }
 
 /** A book figure as a question carries it — the same shape as `BookFigureRef`. */
@@ -372,6 +413,8 @@ export interface QuizQuestion {
   lessonId?: string;
   /** The model's raw lesson code (`L3`). Mapped to `lessonId` on arrival and then removed. */
   lesson?: string;
+  /** See `WorksheetQuestion.visual`. */
+  visual?: Figure;
 }
 
 export interface ActivityStep {
@@ -826,6 +869,8 @@ export interface GenerateOptions {
 export type { InfographicOutput } from './infographic.ts';
 import type { InfographicOutput } from './infographic.ts';
 import type { FormatKind } from '@workspace/math-practice';
+import type { Figure } from '@workspace/figure';
+import type { TeachingStyleValue } from '@workspace/lesson-style';
 import type { PhotoCredit } from '../photoCredit.ts';
 
 export abstract class AIService {

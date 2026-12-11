@@ -62,6 +62,7 @@ import { AiFallbackNotice } from '@/components/ui/AiFallbackNotice';
 import { isolateForeignRuns, prettifySymPy } from '@/services/mathRender';
 import { buildWorksheetHTML, buildWorksheetSlidesHTML, formatWorksheetText } from '@/services/share';
 import { EditableText } from '@/components/ui/Editable';
+import { DrawnFigure, KeyFigure } from '@/components/ui/QuestionVisual';
 import { MathParagraph } from '@/components/ui/MathParagraph';
 import { optionLetter } from '@/services/optionLabels';
 import { confirm } from '@/services/confirm';
@@ -91,6 +92,9 @@ import { SegmentedControl } from '@/components/generator/SegmentedControl';
 import { Stepper } from '@/components/generator/Stepper';
 import { ChipGroup } from '@/components/generator/ChipGroup';
 import { LessonCard } from '@/components/generator/LessonCard';
+import { RemedialBanner } from '@/components/generator/RemedialBanner';
+import { useLastGeneration } from '@/components/ui/AiSourceBadge';
+import { encodeRemedialParam, parseRemedialParam, remedialApplies, type RemedialItem } from '@/services/remedialFacts';
 import { DockedAction, DOCKED_BAR_HEIGHT } from '@/components/generator/DockedAction';
 import { toastLift } from '@/services/dockedBar';
 import { useKeyboardVisible } from '@/hooks/useKeyboardVisible';
@@ -152,6 +156,8 @@ export default function WorksheetScreen() {
     scope?: string; distribution?: string;
     // The lesson itself (a lesson page, the lesson bar, a saved paper) — `usePickedLesson`.
     lessonId?: string;
+    // The class's missed questions (quiz results → «ورقة علاجية»); worksheet only.
+    remedial?: string;
   }>();
   const scrollRef = useRef<ScrollView>(null);
   const isHomework = readHomeworkParam(params.isHomework);
@@ -231,6 +237,22 @@ export default function WorksheetScreen() {
   const effNumQIdx = clampCountIndex(numQIdx, wideScope.isWide);
   const [selectedTypes, setSelectedTypes] = useState<Set<QType>>(parseTypes(params.selectedTypes));
   const [includePriorReview, setIncludePriorReview] = useState(false);
+  // What the class got wrong, carried in from the quiz results. State only: clearing it does not
+  // touch a saved paper until the teacher saves again.
+  const [carriedRemedial, setRemedial] = useState<RemedialItem[]>(() => (isHomework ? [] : parseRemedialParam(params.remedial)));
+  // The facts describe the lesson they arrived with. Another lesson, or a unit / semester scope, drops them from
+  // the banner, the request and the saved form: the paper is then the plain one (and not mislabeled «an earlier
+  // quiz on this lesson», nor sent with a wide scope's 'curriculum' context source).
+  const remedial = remedialApplies({
+    factsLessonId: params.lessonId,
+    pickedLessonId: pickedLesson.lessonId,
+    wide: wideScope.isWide,
+  }) ? carriedRemedial : [];
+  // Whether a generation has run on THIS screen: the last record is global, and one from another screen
+  // says nothing about this paper.
+  const [generatedHere, setGeneratedHere] = useState(false);
+  const lastGeneration = useLastGeneration();
+  const remedialOffline = generatedHere && lastGeneration?.source === 'mock' && lastGeneration.kind === 'worksheet';
   const isDesktop = useIsDesktopGenerator();
   // The lesson card opens by itself while there is no lesson, and when the grade or
   // subject clears it; typing a title must not fold the field away mid-word, so only
@@ -528,6 +550,9 @@ export default function WorksheetScreen() {
         includePriorReview: wide ? false : includePriorReview,
         regenerate: opts?.regenerate === true,
         previous,
+        // `remedial` is already [] off its lesson or on a wide scope; the `wide` test is the belt to that brace,
+        // because a wide scope resets contextSource to 'curriculum' and the two must never travel together.
+        remedial: wide ? [] : remedial,
       }, grounding);
       // Last: the wide scope's digest replaces the lesson-derived context, and its
       // explicit-undefined lessonId / unitId clear the single-lesson fields. It also
@@ -536,7 +561,9 @@ export default function WorksheetScreen() {
       // Homework uses a distinct generator — not a worksheet clone.
       const call = (req: typeof baseReq) => isHomework
         ? aiService.generateHomework(req, { signal: controller.signal })
-        : aiService.generateWorksheet(req, { signal: controller.signal });
+        // A worksheet draws and stores a question's `visual`; homework rebuilds a question from its
+        // text, options and answer, so it is asked for no figures and never prints a stem about one.
+        : aiService.generateWorksheet({ ...req, figures: true }, { signal: controller.signal });
       let out: WorksheetOutput;
       if (opts?.levels) {
         // Difficulty is part of the server's strict cache key, so these are
@@ -567,6 +594,7 @@ export default function WorksheetScreen() {
       setWideFrozen(wide ? { sel: wideScope.scopeSel!, distribution: wideScope.distribution } : null);
       setCoverageInfo(wide ? { lessons: wide.lessons, modelReported: getLastGeneration()?.source === 'live' } : null);
       setResult(out);
+      setGeneratedHere(true);
       setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 200);
       verifyKeys(out);
     } catch (e) {
@@ -625,6 +653,11 @@ export default function WorksheetScreen() {
       ...scopeFormState(wideFrozen?.sel ?? null, wideFrozen?.distribution ?? 'balanced'),
       materialKind: isHomework ? 'homework' : 'worksheet',
       isHomework,
+      // Undefined when empty: JSON drops it, so a plain paper saves exactly what it did before.
+      remedial: encodeRemedialParam(remedial),
+      // The facts are only honoured on the lesson they arrived with (`remedialApplies`), so a reopened paper must
+      // carry that lesson's id or its facts would be dropped on reopen. A plain paper saves nothing new.
+      ...(remedial.length > 0 && pickedLesson.lessonId ? { lessonId: pickedLesson.lessonId } : {}),
     };
     // Built once: the two branches below used to each spell out the payload.
     const payload = {
@@ -867,6 +900,9 @@ export default function WorksheetScreen() {
 
   const form = (
     <>
+      {remedial.length > 0 && !isHomework ? (
+        <RemedialBanner accent={ACCENT} offline={remedialOffline} onClear={() => setRemedial([])} />
+      ) : null}
       <LessonCard
         gradeLabel={gradeNames[gradeIdx]!}
         subjectLabel={subjectNames[subjectIdx]!}
@@ -904,7 +940,7 @@ export default function WorksheetScreen() {
           beside the spinner they replace — they used to render above the form,
           out of sight of the button that had just been pressed.
         */}
-        {error && !topic.trim() ? <Text style={[{ color: colors.destructive, fontSize: 15, lineHeight: 24, fontFamily: 'Almarai_400Regular', textAlign: isRTL ? 'right' : 'left' }]}>{error}</Text> : null}
+        {error && !topic.trim() ? <Text style={[{ color: colors.destructive, fontSize: TYPE.body, lineHeight: 24, fontFamily: 'Almarai_400Regular', textAlign: isRTL ? 'right' : 'left' }]}>{error}</Text> : null}
       </LessonCard>
 
       {/* In three-level mode the difficulty IS the active tab, so the control
@@ -1081,7 +1117,7 @@ export default function WorksheetScreen() {
                     aria-selected={active}
                     style={[styles.levelTab, { backgroundColor: active ? ACCENT : 'transparent', borderRadius: colors.radius }]}
                   >
-                    <Text style={{ color: active ? textOn(ACCENT) : accentInk, fontFamily: 'ReadexPro_600SemiBold', fontSize: 13 }}>{label}</Text>
+                    <Text style={{ color: active ? textOn(ACCENT) : accentInk, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption }}>{label}</Text>
                   </Pressable>
                 );
               })}
@@ -1112,7 +1148,7 @@ export default function WorksheetScreen() {
             />
           )}
 
-          <Text style={[{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 13, marginBottom: 16, lineHeight: 20, textAlign: outRTL ? 'right' : 'left' }]}>
+          <Text style={[{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, marginBottom: 16, lineHeight: 20, textAlign: outRTL ? 'right' : 'left' }]}>
             {result.instructions}
           </Text>
 
@@ -1171,7 +1207,7 @@ export default function WorksheetScreen() {
             style={[styles.toggleBtn, { borderColor: accentInk, borderRadius: colors.radius, flexDirection: isRTL ? 'row-reverse' : 'row', alignSelf: isRTL ? 'flex-end' : 'flex-start' }]}
           >
             <Ionicons name={showAnswers ? 'eye-off-outline' : 'eye-outline'} size={16} color={accentInk} />
-            <Text style={[{ color: accentInk, fontFamily: 'ReadexPro_500Medium', fontSize: 13 }]}>
+            <Text style={[{ color: accentInk, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.caption }]}>
               {showAnswers ? t('hideAnswers') : t('showAnswers')}
             </Text>
           </Pressable>
@@ -1199,20 +1235,20 @@ export default function WorksheetScreen() {
                     text={step}
                     isRTL={outRTL}
                     containerStyle={{ flex: 1 }}
-                    style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 13, lineHeight: 22, textAlign: outRTL ? 'right' : 'left' }}
+                    style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, lineHeight: 22, textAlign: outRTL ? 'right' : 'left' }}
                   />
                 </View>
               ))}
               {exampleOutcome?.verifiedBy === 'symbolic' ? (
                 <View style={[styles.verifyRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
                   <Ionicons name="shield-checkmark" size={14} color="#067647" />
-                  <Text style={[styles.verifyText, { fontSize: 11, color: palette.success, textAlign: isRTL ? 'right' : 'left' }]}>
+                  <Text style={[styles.verifyText, { fontSize: TYPE.caption, color: palette.success, textAlign: isRTL ? 'right' : 'left' }]}>
                     {t('verifiedBySymbolic')}
                   </Text>
                 </View>
               ) : null}
               {result.workedExample.selfExplain ? (
-                <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 13, lineHeight: 20, marginTop: 8, textAlign: outRTL ? 'right' : 'left' }}>
+                <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, lineHeight: 20, marginTop: 8, textAlign: outRTL ? 'right' : 'left' }}>
                   {isolateForeignRuns(result.workedExample.selfExplain)}
                 </Text>
               ) : null}
@@ -1240,6 +1276,7 @@ export default function WorksheetScreen() {
                       placeholder={t('editPlaceholder')}
                       edited={editedFlatIndexes.has(flatIndex)}
                     />
+                    {q.visual ? <DrawnFigure figure={q.visual} lang={outLang === 'en' ? 'en' : 'ar'} /> : null}
                     {q.figure ? (
                       <Pressable
                         onPress={() => setFigurePickFor({ si, qi: i })}
@@ -1370,9 +1407,11 @@ export default function WorksheetScreen() {
                         isRTL={outRTL}
                         placeholder={t('editPlaceholder')}
                       />
+                      {/* A hundred chart's blanks or a fact triangle's corner, written in; nothing for any other drawing. */}
+                      {pos ? <KeyFigure figure={result.sections[pos.si]?.questions[pos.qi]?.visual} lang={outLang === 'en' ? 'en' : 'ar'} /> : null}
                       {item.solution?.length ? (
                         <View style={{ marginTop: 4 }}>
-                          <Text style={{ color: colors.mutedForeground, fontFamily: 'ReadexPro_500Medium', fontSize: 11, textAlign: isRTL ? 'right' : 'left' }}>
+                          <Text style={{ color: colors.mutedForeground, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.caption, textAlign: isRTL ? 'right' : 'left' }}>
                             {t('workedSolutionTitle')}
                           </Text>
                           {item.solution.map((line, li) => (
@@ -1380,7 +1419,7 @@ export default function WorksheetScreen() {
                               key={li}
                               text={`${li + 1}) ${line}`}
                               isRTL={isRTL}
-                              style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 12, lineHeight: 20, textAlign: isRTL ? 'right' : 'left' }}
+                              style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, lineHeight: 20, textAlign: isRTL ? 'right' : 'left' }}
                             />
                           ))}
                         </View>
@@ -1388,13 +1427,13 @@ export default function WorksheetScreen() {
                       {proved ? (
                         <View style={[styles.verifyRow, { marginTop: 2, flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
                           <Ionicons name="shield-checkmark" size={14} color="#067647" />
-                          <Text style={[styles.verifyText, { fontSize: 11, color: palette.success, textAlign: isRTL ? 'right' : 'left' }]}>
+                          <Text style={[styles.verifyText, { fontSize: TYPE.caption, color: palette.success, textAlign: isRTL ? 'right' : 'left' }]}>
                             {t('verifiedBySymbolic')}
                           </Text>
                         </View>
                       ) : null}
                       {proved && o?.computedAnswer ? (
-                        <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 11, lineHeight: 18, textAlign: isRTL ? 'right' : 'left' }}>
+                        <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, lineHeight: 20, textAlign: isRTL ? 'right' : 'left' }}>
                           {isolateForeignRuns(t('verifiedComputed', prettifySymPy(o.computedAnswer)))}
                         </Text>
                       ) : null}
@@ -1423,6 +1462,8 @@ export default function WorksheetScreen() {
           materialType="worksheet"
           toolId={isHomework ? 'homework' : 'worksheet'}
           topic={scope.topic}
+          title={scope.topic}
+          lessonId={scope.lesson?.id}
           // Its chips open other tools with this label as a bare topic they re-ground.
           hideRelated={wideFrozen !== null}
           marginTop={8}
@@ -1502,7 +1543,7 @@ function CheckboxRow({ label, checked, onToggle, accent, colors, isRTL, disabled
       disabled={disabled}
       style={[styles.checkRow, { flexDirection: isRTL ? 'row-reverse' : 'row', opacity: disabled ? disabledOpacity : 1 }]}
     >
-      <View style={[styles.checkbox, { borderColor: checked ? accent : colors.border, backgroundColor: checked ? accent : 'transparent' }]}>
+      <View style={[styles.checkbox, { borderColor: checked ? accent : colors.controlBorder, backgroundColor: checked ? accent : 'transparent' }]}>
         {checked && <Ionicons name="checkmark" size={ICON.sm} color={textOn(accent)} />}
       </View>
       <Text style={[{ color: disabled ? colors.mutedForeground : colors.foreground, fontFamily: checked ? 'ReadexPro_500Medium' : 'Almarai_400Regular', fontSize: TYPE.label, flex: 1, textAlign: isRTL ? 'right' : 'left' }]}>{label}</Text>
@@ -1530,11 +1571,11 @@ function PickerField(props: React.ComponentProps<typeof SharedPickerField>) {
 const styles = StyleSheet.create({
   toggleBtn: { alignItems: 'center', gap: 8, borderWidth: 1, paddingHorizontal: 16, paddingVertical: 12, marginBottom: 16 },
   verifyRow: { alignItems: 'center', gap: 6, marginTop: 8 },
-  verifyText: { fontFamily: 'ReadexPro_600SemiBold', fontSize: 12, flex: 1 },
+  verifyText: { fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption, flex: 1 },
   priorCard: { padding: SPACE.md, gap: SPACE.xs },
   checkRow: { alignItems: 'center', gap: SPACE.md, minHeight: 44 },
   noticeBox: { alignItems: 'flex-start', gap: 12, borderWidth: 1, paddingHorizontal: 16, paddingVertical: 12, marginBottom: 12 },
-  noticeText: { flex: 1, fontFamily: 'Almarai_400Regular', fontSize: 13, lineHeight: 20 },
+  noticeText: { flex: 1, fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, lineHeight: 20 },
   checkbox: { width: 22, height: 22, borderRadius: 4, borderWidth: 2, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   successBanner: { alignItems: 'center', gap: 10, padding: 14, borderWidth: 1, marginBottom: 12 },
   levelTabs: { borderWidth: 1, padding: 4, gap: 4, marginBottom: 12 },
@@ -1544,18 +1585,18 @@ const styles = StyleSheet.create({
   qCard: { padding: 14, borderWidth: 1, gap: 10, marginBottom: 8 },
   qNum: { fontSize: 14, width: 20 },
   optionRow: { alignItems: 'center', gap: 8, marginTop: 6 },
-  optLabel: { fontSize: 12, width: 16 },
+  optLabel: { fontSize: TYPE.caption, width: 20 },
   qFooter: { alignItems: 'center', gap: 8, marginTop: 8 },
   qFigure: { borderWidth: 1, borderRadius: 8, padding: 8, alignItems: 'center', gap: 4 },
   qFigureImage: { width: '100%', height: 160 },
-  qFigureCaption: { fontSize: 11, textAlign: 'center' },
+  qFigureCaption: { fontSize: TYPE.caption, textAlign: 'center' },
   figureBtn: { alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999, borderWidth: 1, borderColor: 'transparent' },
-  figureBtnText: { fontSize: 13 },
-  pts: { fontSize: 11 },
+  figureBtnText: { fontSize: TYPE.caption },
+  pts: { fontSize: TYPE.caption },
   akHeader: { alignItems: 'center', gap: 6, marginBottom: 8, marginTop: 4 },
   akTitle: { fontSize: 14 },
   akBody: { borderWidth: 1, padding: 14 },
   akRow: { gap: 8, marginBottom: 6, alignItems: 'flex-start' },
-  akNum: { fontSize: 13, width: 22 },
+  akNum: { fontSize: TYPE.caption, width: 24 },
   workedCard: { borderWidth: 1, padding: 14, marginBottom: 16 },
 });

@@ -19,6 +19,7 @@
  * The plan itself is rendered by `LessonPlanView`, the same component the tool
  * screen and chat use, so the three cannot drift.
  */
+import { TYPE } from '@/constants/theme';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
@@ -36,7 +37,6 @@ import {
   buildLessonPrepRequest,
   lessonPrepPickerIndices,
   resolveLessonPrepContext,
-  type TeachingStyle,
 } from '@/services/lessonPrep';
 import { attachToClasses, saveItem, updateItem } from '@/services/workspace';
 import { useFavorite } from '@/hooks/useFavorite';
@@ -65,10 +65,13 @@ import { ShortPaperNotice } from '@/components/ui/ShortPaperNotice';
 import { Toast } from '@/components/ui/Toast';
 import { textOn } from '@/services/readableColor';
 import { palette } from '@/constants/colors';
+import { choiceChips, choiceValue, tapChip } from '@/services/lessonStyleChoice';
+import { StyleSequenceNote } from '@/components/generator/StyleSequenceNote';
+import { LESSON_STYLE_IDS, type LessonBlendId } from '@workspace/lesson-style';
 
 /** Same ladder the lesson-plan tool offers, so a saved plan can reopen there. */
 const DURATION_VALUES = [30, 45, 60, 90];
-const STYLE_IDS: TeachingStyle[] = ['direct', 'inquiry', 'collaborative'];
+const STYLE_IDS = LESSON_STYLE_IDS;
 
 /** Nearest standard slot, for handing a curriculum duration to the tool form. */
 function nearestDurationIdx(duration: number): number {
@@ -101,6 +104,8 @@ export function LessonPrepPanel({ lessonId, accent, autoGenerate = true }: Props
 
   const [duration, setDuration] = useState<number>(context?.duration ?? 45);
   const [styleIdx, setStyleIdx] = useState(0);
+  const [blend, setBlend] = useState<LessonBlendId | null>(null);
+  const styleChoice = { styleIdx, blend };
   const [adaptations, setAdaptations] = useState('');
   const [priorTopicsNotes, setPriorTopicsNotes] = useState('');
   const [includePriorReview, setIncludePriorReview] = useState(false);
@@ -143,7 +148,7 @@ export function LessonPrepPanel({ lessonId, accent, autoGenerate = true }: Props
       lessonId,
       lang: lang as 'ar' | 'en',
       duration,
-      teachingStyle: STYLE_IDS[styleIdx],
+      teachingStyle: choiceValue(styleChoice),
       adaptations,
       priorTopicsNotes,
       includePriorReview,
@@ -215,6 +220,7 @@ export function LessonPrepPanel({ lessonId, accent, autoGenerate = true }: Props
       durationIdx: nearestDurationIdx(duration),
       duration,
       styleIdx,
+      styleBlend: blend ?? '',
       objectives: context.objectives,
       adaptations,
       priorTopicsNotes,
@@ -314,6 +320,7 @@ export function LessonPrepPanel({ lessonId, accent, autoGenerate = true }: Props
         subjectIdx: String(subjectIdx),
         durationIdx: String(nearestDurationIdx(duration)),
         styleIdx: String(styleIdx),
+        styleBlend: blend ?? '',
         objectives: context.objectives,
         adaptations,
         priorTopicsNotes,
@@ -392,13 +399,14 @@ export function LessonPrepPanel({ lessonId, accent, autoGenerate = true }: Props
               <Chip
                 key={label}
                 label={label}
-                selected={i === styleIdx}
+                selected={choiceChips(styleChoice).includes(STYLE_IDS[i]!)}
                 accent={accent}
                 colors={colors}
-                onPress={() => setStyleIdx(i)}
+                onPress={() => { const next = tapChip(styleChoice, STYLE_IDS[i]!); setStyleIdx(next.styleIdx); setBlend(next.blend); }}
               />
             ))}
           </View>
+          <StyleSequenceNote choice={styleChoice} labels={styleLabels} />
 
           <Text style={[styles.fieldLabel, { color: colors.foreground, fontFamily: 'ReadexPro_500Medium', textAlign: align }]}>
             {t('adaptationsLabel')}
@@ -518,7 +526,7 @@ export function LessonPrepPanel({ lessonId, accent, autoGenerate = true }: Props
       {result && !loading && (
         <>
           <FeedbackWidget materialType="lesson" toolId="lesson-plan" />
-          <RelatedResourcesPanel toolId="lesson-plan" topic={context.topic} isRTL={isRTL} />
+          <RelatedResourcesPanel toolId="lesson-plan" topic={context.topic} lessonId={context.lessonId} isRTL={isRTL} />
 
           <View style={{ gap: 10, marginTop: 4 }}>
             <ActionButton
@@ -619,7 +627,7 @@ function Chip({ label, selected, accent, colors, onPress }: {
         styles.chip,
         {
           backgroundColor: selected ? accent + '18' : colors.background,
-          borderColor: selected ? accent : colors.border,
+          borderColor: selected ? accent : colors.controlBorder,
         },
       ]}
     >
@@ -644,7 +652,7 @@ function CheckboxRow({ label, checked, onToggle, accent, colors, isRTL, disabled
       disabled={disabled}
       style={[styles.checkRow, { flexDirection: isRTL ? 'row-reverse' : 'row', opacity: disabled ? 0.6 : 1 }]}
     >
-      <View style={[styles.checkbox, { borderColor: checked ? accent : colors.border, backgroundColor: checked ? accent : 'transparent' }]}>
+      <View style={[styles.checkbox, { borderColor: checked ? accent : colors.controlBorder, backgroundColor: checked ? accent : 'transparent' }]}>
         {checked && <Ionicons name="checkmark" size={14} color="#fff" />}
       </View>
       <Text style={[{ color: disabled ? colors.mutedForeground : colors.foreground, fontFamily: checked ? 'ReadexPro_500Medium' : 'Almarai_400Regular', fontSize: 13, flex: 1, textAlign: isRTL ? 'right' : 'left' }]}>{label}</Text>
@@ -682,7 +690,7 @@ const styles = StyleSheet.create({
   wrap: { borderWidth: 1.5, padding: 16, marginBottom: 24 },
   head: { alignItems: 'center', gap: 10 },
   headIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  headTitle: { fontSize: 15 },
+  headTitle: { fontSize: TYPE.body },
   headMeta: { fontSize: 13, lineHeight: 21, marginTop: 2 },
   optionsToggle: { alignItems: 'center', gap: 6, marginTop: 12 },
   optionsToggleText: { fontSize: 12 },
@@ -692,13 +700,13 @@ const styles = StyleSheet.create({
   chip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, borderWidth: 1.5 },
   chipText: { fontSize: 12 },
   inputBox: { borderWidth: 1.5, padding: 12, marginTop: 2 },
-  textInput: { fontSize: 15, padding: 0, minHeight: 48 },
+  textInput: { fontSize: TYPE.body, padding: 0, minHeight: 48 },
   checkboxGroup: { borderWidth: 1.5, padding: 12, marginTop: 10, gap: 4 },
   checkRow: { alignItems: 'center', gap: 10, paddingVertical: 4 },
   checkbox: { width: 20, height: 20, borderRadius: 4, borderWidth: 2, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   loadingBox: { alignItems: 'center', gap: 12, padding: 16, marginTop: 12 },
-  loadingText: { fontSize: 15, lineHeight: 24 },
-  error: { fontSize: 15, lineHeight: 24, marginTop: 10 },
+  loadingText: { fontSize: TYPE.body, lineHeight: 24 },
+  error: { fontSize: TYPE.body, lineHeight: 24, marginTop: 10 },
   readyRow: { alignItems: 'center', gap: 8, padding: 12, borderWidth: 1, marginTop: 12, marginBottom: 4 },
   readyText: { fontSize: 13 },
   actionBtn: { alignItems: 'center', justifyContent: 'center', gap: 8, padding: 13, borderWidth: 1.5 },

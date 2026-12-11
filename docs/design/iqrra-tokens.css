@@ -1,0 +1,251 @@
+/* ==========================================================================
+   Iqrra design tokens — Material Design 3 base, Arabic-first (RTL)
+   Palette: «Indigo and coral» (2026-12-11): ink-indigo surfaces, one coral call to
+   action, warm paper. Replaces «Ink and saffron» (2026-12-10). The logo teal #00A99D
+   stays decorative only.
+   Use: <html lang="ar" dir="rtl" data-theme="light|dark" data-section="create|classes|library">
+
+   Revision 2 (2026-12-06) — fixes found in review, every pair measured in
+   artifacts/mobile/services/__tests__/iqrraTokens.test.ts:
+   1. Chip/input borders use --iqr-outline (≥3:1). --iqr-outline-variant is 2:1
+      and is for dividers only (WCAG 1.4.11 needs 3:1 for a control's edge).
+   2. Dark --iqr-on-success was inherited white on #81C784 (~2:1). Now dark.
+   3. Added --iqr-on-success-container, --iqr-on-warning and
+      --iqr-on-warning-container (light and dark): "use the on-* pairs" had no
+      pair for these. Success text on its container was 3.8:1.
+   4. Dark --iqr-tertiary-container was the light value (#B6E7FE): a bright
+      block on near-black. Now a dark container with a light on- colour.
+   5. --iqr-error-container is a pale tint, not a saturated salmon; the dark
+      on-error-container is lifted from 4.55:1 to 6.4:1.
+   6. Removed the 12px label token — the rules say never below 14px.
+   RULE (decided): in dark, --iqr-on-surface-variant on --iqr-primary-container
+   is 3.36:1. Text on a selected chip/row/tab is --iqr-on-primary-container
+   (or --iqr-on-surface / --iqr-primary), never secondary text.
+   7. .katex-display no longer overrides text-align (KaTeX centres display math).
+   ========================================================================== */
+
+:root {
+  /* ---- Brand (logo, illustrations, large fills only) ----
+     White text on #00A99D is ~3:1, so it fails AA for body text.
+     Use --iqr-primary for buttons and text, --iqr-brand for logo/large shapes. */
+  --iqr-brand: #00A99D;
+
+  /* ---- Color roles: light ---- */
+  --iqr-primary: #5248C8;
+  --iqr-on-primary: #FFFFFF;
+  --iqr-primary-container: #E6E3FA;
+  --iqr-on-primary-container: #2C2878;
+  --iqr-secondary: #55546F;
+  --iqr-on-secondary: #FFFFFF;
+  --iqr-secondary-container: #ECEAF4;
+  --iqr-on-secondary-container: #2B2A45;
+  --iqr-tertiary: #0B6F68;
+  --iqr-on-tertiary: #FFFFFF;
+  --iqr-tertiary-container: #D6F0EC;
+  --iqr-on-tertiary-container: #0B4F4A;
+  --iqr-error: #C8372D;
+  --iqr-on-error: #FFFFFF;
+  --iqr-error-container: #FBE5E2;
+  --iqr-on-error-container: #7A1710;
+  --iqr-background: #FAF8F5;        /* paper: warm neutrals since 2026-12-09, teal stays the only hue */
+  --iqr-on-background: #1A1840;
+  --iqr-surface: #FAF8F5;
+  --iqr-on-surface: #1A1840;
+  --iqr-surface-variant: #E6E2EE;
+  --iqr-on-surface-variant: #55546F;
+  --iqr-outline: #77768F;           /* the edge of a control (chip, input): ≥3:1 on every surface below */
+  --iqr-outline-variant: #CFCBE0;   /* dividers and decoration ONLY: ~2:1, fails as a control edge */
+  --iqr-surface-lowest: #FFFFFF;
+  --iqr-surface-low: #FFFFFF;       /* a card: a sheet lighter than the paper, not a step darker */
+  --iqr-surface-container: #F0EDF6;
+  --iqr-surface-high: #E8E4F1;
+  --iqr-surface-highest: #E0DCEB;
+  --iqr-inverse-surface: #1E1B5E;
+  --iqr-inverse-on-surface: #EEECFF;
+  --iqr-inverse-primary: #B6B1FF;
+
+  /* ---- Semantic extras (not in M3 core) ---- */
+  --iqr-success: #1F7A35;
+  --iqr-on-success: #FFFFFF;
+  --iqr-success-container: #E4F4E7;
+  --iqr-on-success-container: #1C5E2A;
+  --iqr-warning: #8A5A00;
+  --iqr-on-warning: #FFFFFF;
+  --iqr-warning-container: #FCEBCB;
+  --iqr-on-warning-container: #6B4506;
+
+  /* ---- Saffron: the ONE call to action per screen (ink text on it). Never body text, never a status. ---- */
+  --iqr-cta: #FF7A59;
+  --iqr-on-cta: #1E1B5E;
+  --iqr-cta-container: #FFE3DA;
+  --iqr-on-cta-container: #7A2E14;
+
+  /* ---- Section accents (Owl-style wayfinding, one palette) ---- */
+  --iqr-section-accent: var(--iqr-primary);
+  --iqr-section-container: var(--iqr-primary-container);
+  --iqr-on-section-container: var(--iqr-on-primary-container);
+
+  /* ---- Type ---- */
+  --iqr-font-ui: "IBM Plex Sans Arabic", "Noto Sans Arabic", "Segoe UI", system-ui, sans-serif;
+  --iqr-font-math: "KaTeX_Main", "Noto Naskh Arabic", serif;
+
+  /* M3 scale; Arabic needs taller line-height than Latin (~1.6 body) */
+  --iqr-display:   700 36px/1.3 var(--iqr-font-ui);
+  --iqr-headline:  700 28px/1.35 var(--iqr-font-ui);
+  --iqr-title-lg:  600 22px/1.4 var(--iqr-font-ui);
+  --iqr-title-md:  600 16px/1.5 var(--iqr-font-ui);
+  --iqr-body-lg:   400 18px/1.7 var(--iqr-font-ui);   /* lesson / worksheet text */
+  --iqr-body-md:   400 16px/1.6 var(--iqr-font-ui);   /* default, never below 16 */
+  --iqr-body-sm:   400 14px/1.6 var(--iqr-font-ui);   /* captions, metadata only */
+  --iqr-label-lg:  600 14px/1.4 var(--iqr-font-ui);   /* buttons, chips; the smallest text there is */
+  /* Arabic: no letter-spacing, no uppercase, no italics. */
+
+  /* ---- Shape (Owl's shape categories, tuned for M3) ---- */
+  --iqr-radius-chip: 999px;     /* small: chips, buttons, badges */
+  --iqr-radius-input: 12px;
+  --iqr-radius-card: 16px;      /* medium */
+  --iqr-radius-sheet: 28px;     /* large: bottom/side sheets, dialogs */
+  /* Sheets: round the *leading* corners with logical properties so RTL flips for free:
+     border-start-start-radius / border-start-end-radius */
+
+  /* ---- Spacing (4px base) ---- */
+  --iqr-space-1: 4px;  --iqr-space-2: 8px;  --iqr-space-3: 12px;
+  --iqr-space-4: 16px; --iqr-space-5: 24px; --iqr-space-6: 32px; --iqr-space-7: 48px;
+  --iqr-touch-target: 48px;     /* minimum tap size */
+
+  /* ---- Elevation: prefer tonal surfaces; shadows only for sheets/menus ---- */
+  --iqr-shadow-1: 0 1px 3px rgb(0 0 0 / .12);
+  --iqr-shadow-2: 0 4px 12px rgb(0 0 0 / .16);
+
+  /* ---- Motion: calm, no overshoot (low-end school Androids) ---- */
+  --iqr-ease: cubic-bezier(.2, 0, 0, 1);
+  --iqr-dur-short: 120ms;
+  --iqr-dur-medium: 220ms;
+  --iqr-dur-long: 320ms;
+
+  /* ---- State layers (hover/focus/press overlay opacity) ---- */
+  --iqr-state-hover: .08;
+  --iqr-state-focus: .10;
+  --iqr-state-press: .10;
+
+  /* ---- Layout / breakpoints (use in media queries as literals) ----
+     compact < 600px (bottom nav) | medium 600–839px (rail) | expanded >= 840px (rail + side sheet) */
+}
+
+/* ---- Dark ---- */
+[data-theme="dark"] {
+  --iqr-primary: #B6B1FF;
+  --iqr-on-primary: #1E1B5E;
+  --iqr-primary-container: #3A3598;
+  --iqr-on-primary-container: #E0DEFF;
+  --iqr-secondary: #C4C3DD;
+  --iqr-on-secondary: #26244A;
+  --iqr-secondary-container: #2A2952;
+  --iqr-on-secondary-container: #D5D4EA;
+  --iqr-tertiary: #7FD6CC;
+  --iqr-on-tertiary: #08342F;
+  --iqr-tertiary-container: #0F4F4A;
+  --iqr-on-tertiary-container: #CDF2EE;
+  --iqr-error: #F28B82;
+  --iqr-on-error: #4A0A06;
+  --iqr-error-container: #7A1F19;
+  --iqr-on-error-container: #FFD9D5;
+  --iqr-background: #0F0E26;
+  --iqr-on-background: #ECEAFB;
+  --iqr-surface: #0F0E26;
+  --iqr-on-surface: #ECEAFB;
+  --iqr-surface-variant: #26244A;
+  --iqr-on-surface-variant: #B5B3D6;
+  --iqr-outline: #7E7CA6;
+  --iqr-outline-variant: #3B3968;
+  --iqr-surface-lowest: #09091A;
+  --iqr-surface-low: #15143A;
+  --iqr-surface-container: #1B1A44;
+  --iqr-surface-high: #22214F;
+  --iqr-surface-highest: #2A295A;
+  --iqr-inverse-surface: #FAF8F5;
+  --iqr-inverse-on-surface: #25244A;
+  --iqr-inverse-primary: #5248C8;
+  --iqr-success: #7FD08A;
+  --iqr-on-success: #0D3B16;
+  --iqr-success-container: #1C5E2A;
+  --iqr-on-success-container: #D2F0D6;
+  --iqr-warning: #F6C76B;
+  --iqr-on-warning: #3B2600;
+  --iqr-warning-container: #5C3D00;
+  --iqr-on-warning-container: #FCEBCB;
+  --iqr-cta: #FF7A59;
+  --iqr-on-cta: #1E1B5E;
+  --iqr-cta-container: #5A2412;
+  --iqr-on-cta-container: #FFE3DA;
+}
+
+/* ---- Section accents: three areas, tints of the same palette ---- */
+[data-section="create"]  { --iqr-section-accent: var(--iqr-primary);   --iqr-section-container: var(--iqr-primary-container);   --iqr-on-section-container: var(--iqr-on-primary-container); }
+[data-section="classes"] { --iqr-section-accent: var(--iqr-tertiary);  --iqr-section-container: var(--iqr-tertiary-container);  --iqr-on-section-container: var(--iqr-on-tertiary-container); }
+[data-section="library"] { --iqr-section-accent: var(--iqr-secondary); --iqr-section-container: var(--iqr-secondary-container); --iqr-on-section-container: var(--iqr-on-secondary-container); }
+
+/* ---- Base ---- */
+html { font: var(--iqr-body-md); color: var(--iqr-on-surface); background: var(--iqr-background); }
+html[dir="rtl"] { text-align: start; }
+
+/* Math stays left-to-right inside RTL text (formulas, numbers, charts are not mirrored) */
+.math, .katex, [data-math] { direction: ltr; unicode-bidi: isolate; text-align: start; }
+/* KaTeX centres display math itself; do not override its text-align here. */
+.katex-display { direction: ltr; unicode-bidi: isolate; }
+.chart, svg.chart { direction: ltr; }
+
+/* Mirror only icons that imply direction (arrows, back, chevrons) */
+[dir="rtl"] .icon-directional { transform: scaleX(-1); }
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --iqr-dur-short: 0ms; --iqr-dur-medium: 0ms; --iqr-dur-long: 0ms; }
+}
+
+/* ---- Example components ---- */
+.chip {
+  min-block-size: var(--iqr-touch-target);
+  padding-inline: var(--iqr-space-4);
+  border: 1px solid var(--iqr-outline);   /* not -variant: a control's edge needs 3:1 */
+  border-radius: var(--iqr-radius-chip);
+  font: var(--iqr-label-lg);
+  color: var(--iqr-on-surface-variant);
+  background: transparent;
+  transition: background var(--iqr-dur-short) var(--iqr-ease);
+}
+.chip[aria-pressed="true"] {
+  background: var(--iqr-section-container);
+  color: var(--iqr-on-section-container);
+  border-color: transparent;
+}
+.btn-cta {
+  min-block-size: var(--iqr-touch-target);
+  padding-inline: var(--iqr-space-5);
+  border: 0;
+  border-radius: var(--iqr-radius-chip);
+  font: var(--iqr-label-lg);
+  background: var(--iqr-cta);
+  color: var(--iqr-on-cta);
+}
+.btn-filled {
+  min-block-size: var(--iqr-touch-target);
+  padding-inline: var(--iqr-space-5);
+  border: 0;
+  border-radius: var(--iqr-radius-chip);
+  font: var(--iqr-label-lg);
+  background: var(--iqr-primary);
+  color: var(--iqr-on-primary);
+}
+.card {
+  padding: var(--iqr-space-4);
+  border-radius: var(--iqr-radius-card);
+  background: var(--iqr-surface-low);
+  color: var(--iqr-on-surface);
+}
+.sheet {
+  border-start-start-radius: var(--iqr-radius-sheet);
+  border-start-end-radius: var(--iqr-radius-sheet);
+  background: var(--iqr-surface-container);
+  box-shadow: var(--iqr-shadow-2);
+}
+:focus-visible { outline: 3px solid var(--iqr-primary); outline-offset: 2px; }

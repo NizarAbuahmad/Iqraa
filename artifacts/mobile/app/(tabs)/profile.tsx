@@ -8,6 +8,7 @@ import * as Haptics from 'expo-haptics';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
 import { isTeacherRole, useAuth } from '@/context/AuthContext';
+import { useMySchool } from '@/hooks/useMySchool';
 import { confirm } from '@/services/confirm';
 import { pickAvatarPhoto } from '@/services/avatarPick';
 import { Toast } from '@/components/ui/Toast';
@@ -21,6 +22,7 @@ import { GRADES, SUBJECTS } from '@/services/curriculumData';
 import { AR_LATIN } from '@/services/dateLabels';
 import { openExternal } from '@/services/externalLinks';
 import { SOCIAL_LINKS, SOCIAL_PLATFORMS, socialLinkLabel } from '@/services/socialLinks';
+import { TYPE } from '@/constants/theme';
 
 function InfoRow({ icon, label, value, color, isRTL }: { icon: keyof typeof Ionicons.glyphMap; label: string; value: string; color: string; isRTL: boolean }) {
   const colors = useColors();
@@ -94,6 +96,9 @@ export default function ProfileScreen() {
   const surface = useSurface();
   const { t, isRTL, lang } = useLanguage();
   const { user, logout, uploadAvatar, removeAvatar } = useAuth();
+  const isPlainTeacher = user?.role === 'teacher';
+  const { data: mySchool } = useMySchool(isPlainTeacher);
+  const managesSchool = !!mySchool?.school && mySchool.managesSchoolIds.includes(mySchool.school.id);
   const { canReplay, replay } = useReplayTour();
   const [avatarBusy, setAvatarBusy] = useState(false);
   const [toastMsg, setToastMsg] = useState('');
@@ -444,6 +449,34 @@ export default function ProfileScreen() {
             />
           )}
           <SettingRow icon="settings-outline" label={t('settings')} onPress={() => router.push('/settings')} isRTL={isRTL} colors={colors} />
+          {/* «أكاديمية إقرأ» is a teachers' course; /academy is teacher-only (services/routeGating.ts). */}
+          {isTeacherRole(user?.role) ? (
+            <SettingRow
+              icon="school-outline"
+              label={t('academyTitle')}
+              onPress={() => router.push('/academy' as any)}
+              isRTL={isRTL}
+              colors={colors}
+            />
+          ) : null}
+          {isPlainTeacher ? (
+            <SettingRow
+              icon="business-outline"
+              label={t('mySchoolTitle')}
+              onPress={() => router.push('/my-school' as any)}
+              isRTL={isRTL}
+              colors={colors}
+            />
+          ) : null}
+          {managesSchool ? (
+            <SettingRow
+              icon="people-outline"
+              label={t('manageSchoolTitle')}
+              onPress={() => router.push('/manage-school' as any)}
+              isRTL={isRTL}
+              colors={colors}
+            />
+          ) : null}
           <SettingRow
             icon="help-circle-outline"
             label={t('faqTitle')}
@@ -542,21 +575,21 @@ const styles = StyleSheet.create({
   initials: { fontSize: 34 },
   userName: { fontSize: 22 },
   roleBadge: { paddingHorizontal: 14, paddingVertical: 5, borderRadius: 20, marginTop: 2 },
-  roleText: { fontSize: 12 },
-  section: { fontSize: 11, marginBottom: 8 },
+  roleText: { fontSize: TYPE.dense },
+  section: { fontSize: TYPE.caption, marginBottom: 8 },
   infoCard: {},
   infoRow: { alignItems: 'center', padding: 14, gap: 12 },
   infoIcon: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  infoLabel: { fontSize: 11, lineHeight: 18, marginBottom: 2, fontFamily: 'Almarai_400Regular' },
-  infoValue: { fontSize: 15, lineHeight: 24, fontFamily: 'Almarai_400Regular' },
+  infoLabel: { fontSize: TYPE.caption, lineHeight: 20, marginBottom: 2, fontFamily: 'Almarai_400Regular' },
+  infoValue: { fontSize: TYPE.body, lineHeight: 24, fontFamily: 'Almarai_400Regular' },
   divider: { height: 1, marginHorizontal: 14 },
   tagSection: { padding: 14, gap: 8 },
-  tagLabel: { fontSize: 13 },
+  tagLabel: { fontSize: TYPE.caption },
   tags: { flexWrap: 'wrap', gap: 6 },
   tag: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
-  tagText: { fontSize: 12 },
+  tagText: { fontSize: TYPE.caption },
   settingRow: { alignItems: 'center', paddingVertical: 12, paddingHorizontal: 16, gap: 12 },
-  settingLabel: { fontSize: 15 },
+  settingLabel: { fontSize: TYPE.body },
   socialRow: { flexWrap: 'wrap', gap: 10 },
   // 48 > the 44-point minimum target.
   socialButton: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },

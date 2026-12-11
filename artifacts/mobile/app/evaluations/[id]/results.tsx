@@ -18,6 +18,7 @@
  * counting it here read 100%/`proficient` off a paper with six answers still
  * unmarked. Those are counted and named on their own line instead.
  */
+import { TYPE } from '@/constants/theme';
 import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
@@ -34,6 +35,7 @@ import {
   setMasteryUnlock,
   type AttemptListRow,
   type AttemptStatus,
+  type ClassDistractors,
   type ClassInsights,
   type Evaluation,
   type LevelKey,
@@ -43,8 +45,10 @@ import {
   buildGapWarmupRequest,
   lessonPickerParams,
   lessonPrepPickerIndices,
+  remedialWorksheetParams,
   scopePickerParams,
 } from '@/services/lessonPrep';
+import { remedialFactsFor } from '@/services/remedialFacts';
 import { summariseAttempts } from '@/services/attemptSummary';
 import { remoteAIService as aiService } from '@/services/ai/RemoteAIService';
 import { saveItem } from '@/services/workspace';
@@ -52,6 +56,7 @@ import type { TranslationKey } from '@/services/i18n';
 import { palette } from '@/constants/colors';
 import { ACTIVITY_TYPE_IDS } from '@/constants/activityType';
 import { BackButton } from '@/components/ui/BackButton';
+import { GapDiagnosis } from '@/components/results/GapDiagnosis';
 
 const ACCENT = palette.primary;
 /** Solid fills carry white text: `hero` stays deep enough for that in dark mode. */
@@ -107,6 +112,7 @@ type EvaluationResultsData = {
   insights: ClassInsights;
   nextSteps: Recommendation[];
   scope: { gradeId: string; subjectId: string; bookId: string };
+  distractors: ClassDistractors | undefined;
 };
 
 export default function ResultsDashboardScreen() {
@@ -136,6 +142,7 @@ export default function ResultsDashboardScreen() {
         insights: classView.insights,
         nextSteps: classView.recommendations,
         scope: classView.scope,
+        distractors: classView.distractors,
       };
     },
     enabled: !!id,
@@ -209,7 +216,7 @@ export default function ResultsDashboardScreen() {
             <View style={[styles.summaryCard, { backgroundColor: colors.card, borderColor: colors.border, marginBottom: 16 }]}>
               <View style={[styles.summaryTop, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
                 <View style={{ alignItems: isRTL ? 'flex-end' : 'flex-start' }}>
-                  <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24 }}>
+                  <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24 }}>
                     {t('gradedCountLabel', gradedCount, attempts.length)}
                   </Text>
                   {/* Named rather than folded in: these papers carry a result
@@ -263,6 +270,8 @@ export default function ResultsDashboardScreen() {
                   align={align}
                   lang={lang}
                   t={t}
+                  evaluationId={id as string}
+                  distractors={data?.distractors}
                 />
               )}
             </View>
@@ -288,7 +297,7 @@ export default function ResultsDashboardScreen() {
             style={[styles.row, { backgroundColor: colors.card, borderColor: colors.border, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
           >
             <View style={{ flex: 1 }}>
-              <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15, textAlign: align }}>
+              <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body, textAlign: align }}>
                 {item.studentName}
               </Text>
               {item.result && Number(item.result.totalMarks) > 0 && (
@@ -362,8 +371,10 @@ const MAX_CLASS_GAPS = 4;
  * conversations — and showing only the first would hide which one it is.
  */
 function ClassGaps({
-  insights, recommendations, scope, colors, isRTL, align, lang, t,
+  insights, recommendations, scope, colors, isRTL, align, lang, t, evaluationId, distractors,
 }: {
+  evaluationId: string;
+  distractors: ClassDistractors | undefined;
   insights: ClassInsights;
   recommendations: Recommendation[];
   scope: { gradeId: string; subjectId: string } | null;
@@ -380,6 +391,11 @@ function ClassGaps({
   const canGenerate = pickerParams !== null;
 
   const worst = insights.objectiveScores.slice(0, MAX_CLASS_GAPS);
+  // Targeted when the weakest objective has real facts (a class of 8+ papers, questions most of
+  // the class missed); otherwise today's button, unchanged.
+  const remedialParams = worst[0]
+    ? remedialWorksheetParams(worst[0].objectiveId, remedialFactsFor(distractors, worst[0].objectiveId, lang as 'ar' | 'en'), lang as 'ar' | 'en')
+    : null;
   // One tap from "the class missed X" to a warm-up on X, saved and opened on
   // the activity screen. Built on the worst objective's own lesson so the
   // offline generator (which picks by topic) actually changes what it serves.
@@ -427,6 +443,7 @@ function ClassGaps({
     ? (lang === 'ar' ? top.payload.objectiveTitleAr : top.payload.objectiveTitle) ||
       top.payload.objectiveTitleAr
     : '';
+  const worksheetParams = remedialParams ?? (canGenerate && topTitle ? { topic: topTitle, ...pickerParams } : null);
 
   return (
     <View style={{ marginTop: 18, gap: 10 }}>
@@ -453,23 +470,28 @@ function ClassGaps({
             <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 13, lineHeight: 21, textAlign: align }}>
               {title}
             </Text>
+            <GapDiagnosis
+              evaluationId={evaluationId}
+              objectiveId={o.objectiveId}
+              distractors={distractors}
+            />
           </View>
         );
       })}
 
-      {canGenerate && topTitle ? (
+      {worksheetParams ? (
         <Pressable
           onPress={() =>
             router.push({
               pathname: '/ai-tools/worksheet',
-              params: { topic: topTitle, ...pickerParams },
+              params: worksheetParams,
             })
           }
           style={[styles.classGapBtn, { borderColor: ACCENT, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
         >
           <Ionicons name="document-text-outline" size={14} color={ACCENT} />
           <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_500Medium', fontSize: 12 }}>
-            {t('classGapWorksheet')}
+            {t(remedialParams ? 'classGapWorksheetRemedial' : 'classGapWorksheet')}
           </Text>
         </Pressable>
       ) : null}
@@ -502,7 +524,7 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   header: { paddingHorizontal: 20, paddingBottom: 14, gap: 8 },
   headerTitle: { fontSize: 22, color: '#fff' },
-  headerSub: { fontSize: 15, lineHeight: 24 },
+  headerSub: { fontSize: TYPE.body, lineHeight: 24 },
   errorBox: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 12, borderWidth: 1 },
   summaryCard: { borderWidth: 1, borderRadius: 14, padding: 16 },
   summaryTop: { alignItems: 'center' },
@@ -515,6 +537,6 @@ const styles = StyleSheet.create({
   unlockBtn: { alignSelf: 'center', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 8 },
   statusPill: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 20 },
   empty: { alignItems: 'center', gap: 10, paddingTop: 80 },
-  emptyTitle: { fontSize: 17 },
-  emptyText: { fontSize: 15, maxWidth: 280, lineHeight: 21 },
+  emptyTitle: { fontSize: TYPE.bodyLg },
+  emptyText: { fontSize: TYPE.body, maxWidth: 280, lineHeight: 24 },
 });

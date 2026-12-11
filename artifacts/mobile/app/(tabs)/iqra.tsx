@@ -113,7 +113,7 @@ import { classifyChatIntent, leavesClarificationStanding } from '@/services/ai/i
 import { unansweredEventProps, type UnansweredKind } from '@/services/chatUnanswered';
 import { IqraaMark } from '@/components/ui/IqraaMark';
 import { CHAT_MAX_WIDTH, DESKTOP_BREAKPOINT } from '@/constants/layout';
-import { RADIUS } from '@/constants/theme';
+import { RADIUS, SPACE, TYPE } from '@/constants/theme';
 import { useViewportWidth } from '@/hooks/useViewportWidth';
 import { useKeyboardVisible } from '@/hooks/useKeyboardVisible';
 import { usePrintStyle } from '@/hooks/usePrintStyle';
@@ -160,7 +160,7 @@ import { todayISO } from '@/services/planEntries';
 import { listClasses, type ClassGroup } from '@/services/roster';
 import { classNameFor } from '@/services/materialClass';
 import { periodClassLabel } from '@/services/classSubjects';
-import { answerAppHelp } from '@/services/appHelp';
+import { answerAppHelp, loadAppHelp } from '@/services/appHelp';
 import { TOOL_ASK_TARGETS, toolAskFromQuery, toolAskReply } from '@/services/chatToolAsk';
 import { isInfographicAsk } from '@/services/ai/infographic';
 import { topicFromQuery } from '@/services/ai/artifactTopic';
@@ -244,7 +244,9 @@ function ephemeralFromTeachingActions(
 ): EphemeralSuggestion[] {
   return actions.map(action => ({
     id: `ta-${action.type}`,
-    label: `${action.emoji} ${lang === 'ar' ? action.labelAr : action.labelEn}`,
+    // No emoji: the chip draws the tool's CONCEPTS drawing from `toolType`
+    // (the quiz's tick emoji read as "done").
+    label: lang === 'ar' ? action.labelAr : action.labelEn,
     prompt: promptForTeachingAction(action.type, topic, lang),
     toolType: action.type,
   }));
@@ -624,7 +626,7 @@ function ContextBanner({
                         backgroundColor: draftGradeId === g.id ? colors.primary : colors.muted,
                         borderRadius: 16,
                         borderWidth: 1.5,
-                        borderColor: draftGradeId === g.id ? colors.primary : colors.border,
+                        borderColor: draftGradeId === g.id ? colors.primary : colors.controlBorder,
                       }]}
                     >
                       <Text style={[ctxStyles.subjText, {
@@ -654,7 +656,7 @@ function ContextBanner({
                     backgroundColor: draftSubjIdx === i ? colors.primary : colors.muted,
                     borderRadius: 16,
                     borderWidth: 1.5,
-                    borderColor: draftSubjIdx === i ? colors.primary : colors.border,
+                    borderColor: draftSubjIdx === i ? colors.primary : colors.controlBorder,
                   }]}
                 >
                   <Text style={[ctxStyles.subjText, {
@@ -2195,6 +2197,12 @@ function IqraChatScreen() {
       const openLessonId = pinnedLessonId
         ?? (memory.lessonPin !== 'none' ? memory.activeLessonId : null);
       const openLesson = openLessonId ? getLessonById(openLessonId) : null;
+      // The app-help rules are a lazily loaded chunk; the router reads them
+      // synchronously, so wait for them before routing (instant after the first
+      // message). A failed fetch must not block the chat: it routes without them.
+      // A failed fetch is remembered, not hidden: an app-help answer built without
+      // the rules can be wrong, so it says so (see the app_help branch below).
+      const appHelpRulesLoaded = await loadAppHelp().then(() => true, () => false);
       const route = classifyChatIntent(q, lang as 'ar' | 'en', answersChat, user?.firstName, {
         activeLessonTitle: openLesson ? (lang === 'ar' ? openLesson.titleAr : openLesson.titleEn) : null,
       });
@@ -2225,7 +2233,7 @@ function IqraChatScreen() {
         setMessages(prev => [...prev, {
           id: (Date.now() + 1).toString(),
           role: 'assistant',
-          text: help.text,
+          text: appHelpRulesLoaded ? help.text : `${help.text}\n\n${t('appHelpRulesUnavailable')}`,
           appHelp: true,
           placeLinks: help.places.map(p => ({
             id: `place-${p.id}`,
@@ -4392,12 +4400,23 @@ function IqraChatScreen() {
               style={({ pressed }) => [
                 styles.docActionChip,
                 {
+                  flexDirection: isRTL ? 'row-reverse' : 'row',
+                  alignItems: 'center',
+                  gap: SPACE.xs,
                   borderColor: colors.primary + '55',
                   backgroundColor: colors.secondary,
                   opacity: pressed ? 0.85 : 1,
                 },
               ]}
             >
+              {suggestion.toolType ? (
+                <ConceptIcon
+                  icon={CONCEPTS[suggestion.toolType].icon}
+                  glyph={CONCEPTS[suggestion.toolType].glyph}
+                  size={ICON.sm}
+                  color={readableOn(CONCEPTS[suggestion.toolType].color, colors.secondary, 3)}
+                />
+              ) : null}
               <Text style={{ fontFamily: 'ReadexPro_500Medium', fontSize: 12, color: colors.foreground }}>
                 {suggestion.label}
               </Text>
@@ -4452,7 +4471,7 @@ function IqraChatScreen() {
               borderColor: colors.border,
               paddingVertical: 10,
               paddingHorizontal: 12,
-              shadowColor: '#081B3A',
+              shadowColor: '#1E1B5E',
               shadowOpacity: 0.07,
               shadowRadius: 14,
               shadowOffset: { width: 0, height: 4 },
@@ -4770,18 +4789,18 @@ const styles = StyleSheet.create({
   avatar: { marginTop: 4 },
   intro: { alignItems: 'center', gap: 10, paddingTop: 28, paddingBottom: 12, paddingHorizontal: 24 },
   introCompact: { gap: 14, paddingTop: 16, paddingBottom: 8, paddingHorizontal: 4 },
-  introCompactText: { fontSize: 15, lineHeight: 26 },
+  introCompactText: { fontSize: TYPE.body, lineHeight: 26 },
   introWide: { gap: 14, paddingTop: 8 },
   introName: { fontSize: 22, textAlign: 'center' },
   introNameWide: { fontSize: 30 },
-  introPitch: { fontSize: 15, lineHeight: 25, textAlign: 'center', maxWidth: 380 },
+  introPitch: { fontSize: TYPE.body, lineHeight: 25, textAlign: 'center', maxWidth: 380 },
   introPitchWide: { fontSize: 16, lineHeight: 28, maxWidth: 520 },
   introChips: { flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 6 },
   introChipsWide: { gap: 10, marginTop: 16 },
   composerChips: { gap: 8 },
   bubbleAssistant: { padding: 14, borderWidth: 1 },
   bubbleBold: { fontSize: 14, fontFamily: 'ReadexPro_600SemiBold', marginBottom: 2 },
-  bubbleText: { fontSize: 15, lineHeight: 23, fontFamily: 'Almarai_400Regular' },
+  bubbleText: { fontSize: TYPE.body, lineHeight: 23, fontFamily: 'Almarai_400Regular' },
   bulletRow: { flexDirection: 'row', alignItems: 'flex-start', marginVertical: 1 },
   sourceText: { fontSize: 11, lineHeight: 18, marginTop: 6, fontFamily: 'Almarai_400Regular', fontStyle: 'italic' },
   timestamp: { fontSize: 10, lineHeight: 16, marginTop: 6, fontFamily: 'Almarai_400Regular' },
@@ -4795,15 +4814,15 @@ const styles = StyleSheet.create({
 
   thinkingRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 },
   thinkingBubble: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderWidth: 1 },
-  thinkingText: { fontSize: 15, lineHeight: 24 },
+  thinkingText: { fontSize: TYPE.body, lineHeight: 24 },
 
   inputBar: { borderTopWidth: 1, paddingHorizontal: 12, paddingTop: 10 },
   inputBarInner: { width: '100%', maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' },
   inputWrap: { flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 14, paddingVertical: 8, gap: 8 },
-  input: { flex: 1, fontSize: 15, maxHeight: 100, paddingVertical: 0, outlineStyle: 'none' as never },
+  input: { flex: 1, fontSize: TYPE.body, maxHeight: 100, paddingVertical: 0, outlineStyle: 'none' as never },
   // 22 + 2×8 = 38, the send button's height: one line sits level with the buttons.
   inputWeb: { lineHeight: 22, paddingVertical: 8 },
-  inputWide: { fontSize: 15, maxHeight: 160, lineHeight: 22 },
+  inputWide: { fontSize: TYPE.body, maxHeight: 160, lineHeight: 22 },
   plusBtn: {
     width: 34,
     height: 34,
@@ -4837,11 +4856,11 @@ const ctxStyles = StyleSheet.create({
   modal:        { flex: 1 },
   modalHeader:  { alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1 },
   modalCancel:  { width: 60 },
-  modalCancelText: { fontSize: 15 },
+  modalCancelText: { fontSize: TYPE.body },
   modalTitle:   { fontSize: 16 },
   modalBody:    { padding: 20, paddingBottom: 40 },
   modalSectionLabel: { fontSize: 12, textTransform: 'uppercase', marginBottom: 10 },
   modalFooter:  { padding: 16, borderTopWidth: 1 },
   askBtn:       { alignItems: 'center', justifyContent: 'center', gap: 10, padding: 16 },
-  askBtnText:   { fontSize: 15, flexShrink: 1 },
+  askBtnText:   { fontSize: TYPE.body, flexShrink: 1 },
 });

@@ -25,9 +25,11 @@
  * median itself is left out of both halves when the number of values is odd.
  */
 import { int, pick, tamyiz, wrongsFrom, type Draft, type Rng, type Topic } from './topicKit.ts';
+import { CHART_FIGURE_P } from './chartFigure.ts';
+import { chartMoreDraft } from './chartFigureMore.ts';
 
 type D = 'easy' | 'medium' | 'hard';
-type Gen = (c: { rng: Rng; diff: D; grade: number }) => Draft;
+type Gen = (c: { rng: Rng; diff: D; grade: number; figures?: boolean }) => Draft;
 const T = (id: string, match: RegExp, make: Gen): Topic => ({ id, match, grades: [8, 8], make });
 
 function shuffle<X>(rng: Rng, xs: readonly X[]): X[] {
@@ -311,13 +313,16 @@ const METHOD_EN = '(Q1 and Q3 are the medians of the lower and upper halves of t
 const joinAr = (xs: number[]) => xs.join(' ، ');
 const joinEn = (xs: number[]) => xs.join(', ');
 
-const quartilesTopic = T('g8_quartiles', /^الربيعيات$/, ({ rng, diff }) => {
+const quartilesTopic = T('g8_quartiles', /^الربيعيات$/, ({ rng, diff, figures }) => {
   // 0 Q1, 1 Q3, 2 the interquartile range, 3 the outlier, 4 a five-number summary, 5 which of two sets is more spread out.
   const k = pick(rng, diff === 'easy' ? [0, 1, 2, 4] : [0, 1, 2, 2, 3, 4, 5]);
 
   if (k === 4) {
+    // with a drawing the five-number summary is a box plot, read against its axis (kinds 0-3 and 5 keep their typed lists)
+    if (figures && rng() < CHART_FIGURE_P) return chartMoreDraft(rng, diff, pick(rng, ['box_range', 'box_iqr', 'box_median'] as const), { grade: 8 });
     const lo = int(rng, 1, 20), q1 = lo + int(rng, 2, 12), med = q1 + int(rng, 2, 10), q3 = med + int(rng, 2, 12), hi = q3 + int(rng, 3, 15);
-    const ask = pick(rng, ['iqr', 'range', 'share'] as const);
+    // a drawing's paper never gets the constant «50%» question (the box always holds the middle half); a draw without figures is unchanged
+    const ask = pick(rng, figures ? (['iqr', 'range'] as const) : (['iqr', 'range', 'share'] as const));
     const sum = `أصغر قيمة ${lo}، والربيع الأول ${q1}، والوسيط ${med}، والربيع الثالث ${q3}، وأكبر قيمة ${hi}`;
     const sumEn = `smallest value ${lo}, Q1 ${q1}, median ${med}, Q3 ${q3}, largest value ${hi}`;
     if (ask === 'share') {
