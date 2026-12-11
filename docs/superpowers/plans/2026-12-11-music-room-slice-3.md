@@ -673,7 +673,7 @@ export function twoLinePhrase(top: Bar, bottom: Bar, tempo: number): Phrase {
 
 **Interfaces:**
 - Consumes: Task 1 exports (`SOLFEGE`, `solfegeAt`, `isLine`, `CLEFS`, `Clef`, `StaffReadActivity`, `STAFF_POSITIONS`); Task 2 (`STAFF_VIEW`, `CLEF_SCALE`, `staffGeometry`, `staffLineYs`, `notePhrase`, `shuffledOrder`); existing `ActionButton`, `playEvents`, `stopClip`, `starsForAttempts`, `useColors`, `useLanguage`, `TYPE`, `SPACE`, `RADIUS`.
-- Produces: `StaffNotation` props `{ note?: number; ghost?: number | null; onTap?: (pos: number) => void; blocked?: readonly number[]; label: string }`; `ClefDrawing` props `{ clef: Clef; label: string }`; `StaffReadView({ activity: StaffReadActivity, onDone(stars) })`. New locale keys (ar / en pairs given below).
+- Produces: `StaffNotation` props `{ note?: number; ghost?: number | null; onTap?: (pos: number) => void; blocked?: readonly number[]; bandLabel?: (pos: number) => string; label: string }`; `ClefDrawing` props `{ clef: Clef; label: string }`; `StaffReadView({ activity: StaffReadActivity, onDone(stars) })`. New locale keys (ar / en pairs given below).
 
 - [ ] **Step 1: Locale keys.** Add to `services/locales/ar.ts` after the `musicAskUnsteady` area's last music key (find the last `musicAsk…` / `musicCard…` key with `grep -n "music" artifacts/mobile/services/locales/ar.ts`) and to `en.ts` at the matching place — keys identical in both files:
 
@@ -763,7 +763,7 @@ function NoteHead({ pos, ink, faint }: { pos: number; ink: string; faint?: boole
   );
 }
 
-export function StaffNotation({ note, ghost, onTap, blocked = [], label }: { note?: number; ghost?: number | null; onTap?: (pos: number) => void; blocked?: readonly number[]; label: string }) {
+export function StaffNotation({ note, ghost, onTap, blocked = [], bandLabel, label }: { note?: number; ghost?: number | null; onTap?: (pos: number) => void; blocked?: readonly number[]; bandLabel?: (pos: number) => string; label: string }) {
   const colors = useColors();
   const ink = colors.foreground;
   return (
@@ -784,7 +784,7 @@ export function StaffNotation({ note, ghost, onTap, blocked = [], label }: { not
                 onPress={() => onTap(p)}
                 disabled={off}
                 accessibilityRole="button"
-                accessibilityLabel={`${label} ${p + 1}`}
+                accessibilityLabel={bandLabel ? bandLabel(p) : label}
                 aria-disabled={off}
                 style={{ position: 'absolute', left: 0, right: 0, top: `${(top / H) * 100}%`, height: `${(STEP / H) * 100}%` }}
               />
@@ -808,7 +808,7 @@ export function ClefDrawing({ clef, label }: { clef: Clef; label: string }) {
   );
 }
 ```
-Note `accessibilityLabel={`${label} ${p + 1}`}` for the bands: replace with `t('musicStaffPosN', p + 1)` by passing a `bandLabel: (pos:number)=>string` prop instead (the component has no `t`): change the signature to take `bandLabel?: (pos: number) => string` and use it. Do that rather than the template string above.
+Note `accessibilityLabel={bandLabel ? bandLabel(p) : label}` for the bands: replace with `t('musicStaffPosN', p + 1)` by passing a `bandLabel: (pos:number)=>string` prop instead (the component has no `t`): change the signature to take `bandLabel?: (pos: number) => string` and use it. Do that rather than the template string above.
 
 - [ ] **Step 3: Create `StaffReadView.tsx`.**
 
@@ -937,7 +937,7 @@ export function StaffReadView({ activity, onDone }: { activity: StaffReadActivit
   );
 }
 ```
-Check `SPACE.sm/md` and `RADIUS.lg` exist in `@/constants/theme` (SoundContrastView imports `RADIUS, SPACE, TYPE` and uses `SPACE.sm/md/xl`, `RADIUS.lg/pill`: fine). In `StaffNotation`, rename the `onTap` band `accessibilityLabel` to `bandLabel?.(p) ?? label`, and add `bandLabel` to its props type.
+Check `SPACE.sm/md` and `RADIUS.lg` exist in `@/constants/theme` (SoundContrastView imports `RADIUS, SPACE, TYPE` and uses `SPACE.sm/md/xl`, `RADIUS.lg/pill`: fine).
 
 - [ ] **Step 4: Verify.** From `artifacts/mobile`: `pnpm run typecheck` (or root typecheck) clean. Run `services/__tests__/i18n*.test.ts` and the guard tests: `cornerTheme`, `typeFloor`, `designScale`, `iconSystem`, `ariaState`, `glyphs` (each with the node command from Global Constraints) — all PASS. Then render the screens (Step 5).
 
