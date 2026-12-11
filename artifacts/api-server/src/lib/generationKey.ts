@@ -58,8 +58,10 @@ export const EARLY_MATH_WORDING_VERSION = "2026-12-05";
  * (`lessonPlanPromptAr`). Bump the date when that clause changes.
  * 2026-12-10: concepts past the third go under a named heading, «أسئلة شفهية
  * سريعة:», instead of "a last line", which a live plan copied as a label.
+ * 2026-12-11: the re-teach covers all its concept's title promises, and each
+ * quick oral question is named for, and stays with, its own concept.
  */
-export const PRIOR_REVIEW_CLAUSE_VERSION = "2026-12-10";
+export const PRIOR_REVIEW_CLAUSE_VERSION = "2026-12-11";
 
 export function asksForPriorReview(body: Record<string, unknown>): boolean {
   const concepts = Boolean(body.includePriorReview)

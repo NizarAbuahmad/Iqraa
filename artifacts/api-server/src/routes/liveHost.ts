@@ -19,8 +19,8 @@ import { logger } from "../lib/logger";
 import { createRateLimiter } from "../lib/rateLimit";
 import { authMiddleware, requireRole, TEACHER_ROLES, type AuthenticatedRequest } from "../middlewares/auth.js";
 import { generateShareCode } from "../modules/assessment/studentView";
-import { hostView, isEnded, nextState, validateCreate } from "../modules/live/rules.ts";
-import { loadAnswersFor, loadScoreboard } from "../modules/live/store.ts";
+import { hostView, isEnded, nextState, replayQuestions, validateCreate, type CreateInput } from "../modules/live/rules.ts";
+import { loadAllAnswers, loadAnswersFor, loadScoreboard } from "../modules/live/store.ts";
 import { isUniqueViolation } from "../lib/pgErrors.ts";
 
 const router = Router();
@@ -42,11 +42,14 @@ async function hostedGame(req: AuthenticatedRequest, id: unknown): Promise<LiveG
 
 async function sendView(res: Response, game: LiveGame, status = 200): Promise<void> {
   const now = new Date();
-  const [players, answers] = await Promise.all([
+  // An expired game reads as ended (hostView), so it is read the same way here.
+  const finished = isEnded(game, now);
+  const [players, answers, allAnswers] = await Promise.all([
     loadScoreboard(game.id),
     game.state === "question" || game.state === "reveal" ? loadAnswersFor(game.id, game.currentIndex) : [],
+    finished ? loadAllAnswers(game.id) : undefined,
   ]);
-  res.status(status).json(hostView(game, players, answers, now));
+  res.status(status).json(hostView(game, players, answers, now, allAnswers));
 }
 
 // Per teacher, not per IP: a school is one address. 30 an hour is far above
@@ -74,6 +77,29 @@ async function sweepOldGames(): Promise<void> {
   }
 }
 
+/**
+ * Insert a game under a fresh code. 31^6 codes make a clash rare, but the unique
+ * index is the only thing that makes it impossible, so a clash is retried
+ * rather than surfaced. Null when five codes in a row clashed.
+ */
+async function insertGame(hostId: string, v: CreateInput): Promise<{ id: string; code: string } | null> {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    try {
+      const [created] = await db
+        .insert(liveGames)
+        .values({ code: generateShareCode(), hostId, title: v.title, lang: v.lang, seconds: v.seconds, questions: v.questions })
+        .returning({ id: liveGames.id, code: liveGames.code });
+      return { id: created!.id, code: created!.code };
+    } catch (err) {
+      if (!isUniqueViolation(err)) throw err;
+    }
+  }
+  return null;
+}
+
+const codeUnavailable = (res: Response) =>
+  res.status(503).json({ error: "Could not allocate a game code, try again", code: "code_unavailable" });
+
 router.post("/live-host/games", createLimiter, async (req: AuthenticatedRequest, res) => {
   try {
     const parsed = validateCreate(req.body);
@@ -82,25 +108,51 @@ router.post("/live-host/games", createLimiter, async (req: AuthenticatedRequest,
       return;
     }
     await sweepOldGames();
-    const { title, lang, seconds, questions } = parsed.value;
-    // 31^6 codes make a clash rare, but the unique index is the only thing
-    // that makes it impossible, so a clash is retried rather than surfaced.
-    for (let attempt = 0; attempt < 5; attempt++) {
-      try {
-        const [created] = await db
-          .insert(liveGames)
-          .values({ code: generateShareCode(), hostId: req.user!.id, title, lang, seconds, questions })
-          .returning({ id: liveGames.id, code: liveGames.code });
-        res.status(201).json({ id: created!.id, code: created!.code });
-        return;
-      } catch (err) {
-        if (!isUniqueViolation(err)) throw err;
-      }
-    }
-    res.status(503).json({ error: "Could not allocate a game code, try again", code: "code_unavailable" });
+    const created = await insertGame(req.user!.id, parsed.value);
+    if (!created) return void codeUnavailable(res);
+    res.status(201).json(created);
   } catch (err) {
     logger.error({ err }, "create live game failed");
     res.status(500).json({ error: "Failed to create the game" });
+  }
+});
+
+/**
+ * «العب الأسئلة الصعبة مرة أخرى»: a new game, in the lobby with no players, made
+ * from the questions the class mostly got wrong in this finished one
+ * (`replayQuestions`). The questions come from the stored game and its answers,
+ * never from the request, which carries nothing. Students join the new code
+ * afresh: nothing of the old game's players is copied (they are children's
+ * typed names, kept 7 days and no longer).
+ */
+router.post("/live-host/games/:id/replay", createLimiter, async (req: AuthenticatedRequest, res) => {
+  try {
+    const game = await hostedGame(req, req.params["id"]);
+    if (!game) return void notFound(res);
+    if (!isEnded(game, new Date())) {
+      res.status(409).json({ error: "The game is not over yet", code: "game_not_over" });
+      return;
+    }
+    const questions = replayQuestions(game.questions, await loadAllAnswers(game.id));
+    if (!questions) {
+      res.status(409).json({ error: "Too few questions were answered to make a replay", code: "nothing_to_replay" });
+      return;
+    }
+    await sweepOldGames();
+    const prefix = game.lang === "en" ? "Review: " : "مراجعة: ";
+    // 120 characters is validateCreate's bound, counted in code points like it does.
+    const title = [...`${prefix}${game.title}`].slice(0, 120).join("");
+    const created = await insertGame(req.user!.id, {
+      title,
+      lang: game.lang === "en" ? "en" : "ar",
+      seconds: game.seconds,
+      questions,
+    });
+    if (!created) return void codeUnavailable(res);
+    res.status(201).json(created);
+  } catch (err) {
+    logger.error({ err }, "replay live game failed");
+    res.status(500).json({ error: "Failed to create the replay" });
   }
 });
 
