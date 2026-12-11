@@ -22,6 +22,7 @@ describe('apiErrorKey', () => {
     assert.equal(apiErrorKey(err('invalid_code', 400), 'fb'), 'invalidVerificationCode');
     assert.equal(apiErrorKey(err('already_verified', 400), 'fb'), 'errAlreadyVerified');
     assert.equal(apiErrorKey(err('invalid_google_credential', 401), 'fb'), 'errGoogleFailed');
+    assert.equal(apiErrorKey(err('role_required', 400), 'fb'), 'errGoogleRoleRequired');
     assert.equal(apiErrorKey(err('role_locked_teaching', 409), 'fb'), 'accountTypeLockedTeaching');
     assert.equal(apiErrorKey(err('role_locked_linked', 409), 'fb'), 'accountTypeLockedLinked');
     assert.equal(apiErrorKey(err('terms_required', 400), 'fb'), 'errTermsRequired');

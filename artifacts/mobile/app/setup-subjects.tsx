@@ -119,9 +119,9 @@ export default function SetupSubjectsScreen() {
   const { mode } = useLocalSearchParams<{ mode?: string }>();
   const editMode = mode === 'edit';
 
-  // Every new teacher account lands here first — including ones that never saw
-  // the register screen's role picker (Google from the login screen creates a
-  // teacher). So ask once more. Picking parent/student switches right away;
+  // Every new teacher account lands here first — including ones made before
+  // Google sign-in asked for a role (it used to make a teacher of anyone with
+  // no account yet). So ask once more. Picking parent/student switches right away;
   // the routing gate then sends the account to /claim-required, which has its
   // own way back to teacher.
   const studentAccounts = useStudentAccountsEnabled();

@@ -31,6 +31,7 @@ import { emailKey } from "../lib/rateLimitKeys.js";
 import { deleteObject, deletePublicObject, isPublicR2Configured, newAvatarKey, publicUrl, putPublicObject } from "../lib/r2.js";
 import { googleClientIds } from "../lib/googleClients.js";
 import { decideGoogleLink, googleRoleConflict } from "../lib/googleLink.js";
+import { newGoogleAccountRole } from "../lib/googleSignupRole.js";
 import { decideRefresh, refreshTokenTtlMs } from "../lib/refreshPolicy.js";
 import { guardianApprovalEnabled, studentAccountsEnabled } from "../lib/features.js";
 import { syncClassThreadsForStudent, pruneTeacherChatsAfterUnlink } from "../lib/classThread.js";
@@ -2127,8 +2128,16 @@ router.post("/google", googleLimiter, async (req, res) => {
         // as /register, checked before any row is written. No roster code is
         // asked for here either anymore — see the matching change in
         // /register; claiming happens afterwards through POST /auth/claim.
-        const role: "teacher" | ClaimRole =
-          rawRole === "student" || rawRole === "parent" ? rawRole : "teacher";
+        //
+        // A role must have been SENT while student accounts are on (see
+        // lib/googleSignupRole.ts): the login screen sends none, and an address with no account
+        // used to become a teacher there, whoever tapped the button.
+        const picked = newGoogleAccountRole(rawRole, studentAccountsEnabled());
+        if (!picked.ok) {
+          res.status(picked.status).json({ code: picked.code, error: picked.error });
+          return;
+        }
+        const role: "teacher" | ClaimRole = picked.role;
 
         if (role !== "teacher" && !studentAccountsEnabled()) {
           res.status(403).json({
