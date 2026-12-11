@@ -10,6 +10,21 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## «أكاديمية إقرأ» in the app: a «شاهد الفيديو» link to each lesson's recording — 2026-12-11
+
+The in-app Academy (`app.iqrra.com/academy`) showed no videos: the public-academy spec left
+videos inside the app out of scope, and the only video hook was `videoId` → `HELP_VIDEOS`,
+which is empty. Each lesson screen now shows «شاهد الفيديو» when the lesson is in
+`RECORDED_LESSON_IDS` (`services/academy.ts`), opening `https://www.iqrra.com/academy/<id>`
+(`academyVideoUrl`). A `HELP_VIDEOS` video, if one is ever added, still wins.
+
+**Order matters:** 13 of the 16 pages exist only in Site_Iqra#55 (a draft). Merging this
+before that PR is live gives 13 links that 404, so this PR stays a draft until the site is merged.
+
+Verified: `academy.test.ts` (31 pass), `pnpm run typecheck`. **Not** verified: the button in
+a browser or on a device, and the links against the live site (the pages are not live yet).
+No «ما الجديد» entry: one button on an existing screen.
+
 ## «اقترح طريقة تدريس» — teaching-methods advisor — 2026-12-04
 
 A teacher picks a lesson plan's style or an activity's type, but nothing said why one fits a lesson better than
@@ -98,6 +113,7 @@ The guided-inquiry source (Kirschner, Sweller & Clark 2006) argues FOR guidance,
 reads as against unguided discovery. The «ما الجديد» date is 2026-12-10 (moved from 12-04 when `main`
 gained 12-05 entries; `whatsNew.test.ts` needs the list newest first) and must be moved again to the real merge day
 if the merge slips (never the entry's id).
+
 ## «أكاديمية إقرأ» على الموقع: sixteen recorded lessons, a clickable walkthrough's data, and the «جرّبها» link — 2026-12-09
 
 **What:** the app and tooling half of putting the Academy on the public website (spec
