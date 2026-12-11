@@ -159,7 +159,7 @@ export const MUSIC_ACTIVITIES: readonly MusicActivity[] = [
   // «الصُّعودُ وَالْهُبوطُ في دَرَجَةِ الصَّوْتِ»
   ...contrast(9, 'direction', PATTERN_B),
   // Slice 3. Grade 4 — «المُدَرَّجُ الموسيقيُّ ومِفتاحُ (صول)»: name, line or space, place, clef.
-  // SOLFEGE indices: 0 دو, 1 ري, 2 مي, 3 فا, 4 صول, 5 لا, 6 سي. A wrong name is always a neighbour of the note.
+  // SOLFEGE indices: 0 دو, 1 ري, 2 مي, 3 فا, 4 صول, 5 لا, 6 سي. Every `name` item has at least one wrong name that is a neighbour of the note.
   staff(1, 'name', 2, [4, 5, 3, 1], 0),
   staff(2, 'name', 4, [5, 6, 0, 2], 1),
   staff(3, 'line-or-space', 7),
