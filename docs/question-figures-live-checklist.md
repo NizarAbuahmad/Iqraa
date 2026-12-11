@@ -120,8 +120,17 @@ nobody read.
   stop being served (their key says `figures`), they are not deleted. A bad paper that
   was already served is retired the usual way: «بلّغ عن مشكلة», approved by an admin.
 - **After turning it on:** generate one paper per kind in production and read it. The
-  «ما الجديد» entries for the figures say the drawings exist; they are true for the
-  offline path today and become true for live papers only from this moment.
+  «ما الجديد» entries for the figures say the drawings exist; they are true only when the
+  app falls back to the offline bank, because production worksheets and quizzes go through
+  `/generate/*` and the live model's drawings need `QUESTION_FIGURES_LIVE`; they become
+  true for live papers from this moment.
+- **Watch for answer keys written in words (flag on).** The live guard judges a bare number,
+  a class label, and (final fix round of slice 4c, for the histogram, the frequency-density
+  histogram and the cumulative curve) a class range or an approximate or unit-carrying number
+  wrapped in words («الفئة 20-40», «≈35», «35 students»). It still **does not judge a key with
+  words BEFORE its number** («الإجابة 35», "total 35") on any mode, nor a words key with a
+  number in it on the earlier modes: such a key keeps the drawing. While reading the first live papers, check the answer key of every figured
+  question against its drawing, not only the stem.
 - **The slice-4c «ما الجديد» entry is not shipped yet.** The PR that turns
   `QUESTION_FIGURES_LIVE` on adds the entry `question-figures-charts-classes` (the
   class-interval histogram, the cumulative frequency curve and the frequency-density

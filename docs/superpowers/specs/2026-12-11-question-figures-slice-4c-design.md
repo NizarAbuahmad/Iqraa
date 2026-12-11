@@ -1,7 +1,8 @@
 # Question figures, slice 4c — the three chart lessons slice 4b left out
 
-2026-12-11. A scoping spec, written by Claude and **not yet approved**; the rulings below are mine and
-are listed so each can be overturned. It extends `2026-12-06-question-figures-design.md` and follows slice 4b
+2026-12-11. A scoping spec, written by Claude and approved by the user on 2026-12-11 ("go"); rulings R-N..R-Q stand.
+The plan's findings F2 (densities are whole numbers on the scale), F3 (the density total is at most 999) and F4 (ogive points sit on gridlines) refine R-O and R-P.
+The rulings below were mine and are listed so each could be overturned. It extends `2026-12-06-question-figures-design.md` and follows slice 4b
 (`docs/superpowers/plans/2026-12-11-question-figures-slice-4b.md`), whose «Not covered» list named these:
 
 | # | Lesson | Today | This slice |
