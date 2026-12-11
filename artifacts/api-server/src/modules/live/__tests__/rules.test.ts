@@ -1,6 +1,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { STUDENT_GAP_PERCENT } from "../../assessment/classInsights.ts";
 import {
+  DEBRIEF_GAP_PERCENT,
   DEBRIEF_MAX,
   DEBRIEF_MIN_ANSWERS,
   MAX_PLAYERS,
@@ -303,9 +305,27 @@ describe("projection", () => {
     assert.ok(hostView(old, players, [], NOW, all).debrief);
     // No answers supplied (the route did not load them): no debrief rather than an empty claim.
     assert.equal(hostView(game("ended"), players, [], NOW).debrief, null);
-    // A player never gets one, and the view carries no player name or id.
+    // A player never gets one.
     assert.ok(!("debrief" in playerView(game("ended"), me, players, null, NOW)));
-    assert.ok(!JSON.stringify(ended.debrief).includes("Zed"));
+  });
+
+  it("a debrief holds exactly these fields, so a player id or name cannot be added by accident", () => {
+    // `buildDebrief` is never given a name, so a "does not contain Zed" check could not fail. What could leak is a
+    // new field on the debrief or a wider select in `loadAllAnswers`: pin the shape instead.
+    const d = buildDebrief([Q(1), Q(2), Q(3)], [
+      { questionIndex: 0, choice: 0 }, { questionIndex: 0, choice: 0 }, { questionIndex: 0, choice: 2 },
+    ]);
+    assert.deepEqual(Object.keys(d).sort(), ["hardest", "judged"]);
+    assert.deepEqual(
+      Object.keys(d.hardest[0]!).sort(),
+      ["answered", "content", "correct", "correctIndex", "counts", "index", "options", "topWrong"],
+    );
+  });
+
+  it("uses the same gap line as the app's other class views", () => {
+    // Copied, not imported, in rules.ts so the live game does not depend on the assessment module; this is the
+    // one place the two meet, so a change to either fails here.
+    assert.equal(DEBRIEF_GAP_PERCENT, STUDENT_GAP_PERCENT);
   });
 });
 

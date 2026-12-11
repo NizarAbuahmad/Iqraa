@@ -1,5 +1,5 @@
 /**
- * «ماذا تعلّم الصف؟» — what the class got wrong, under the podium on the host's
+ * «ما يحتاج إلى مراجعة؟» — what the class got wrong, under the podium on the host's
  * end screen. Counts only: the server sends no player name here, so it is safe
  * on a projector. It is about this game, not a mark, and says so in its
  * subtitle; the three states (hardest questions, class did well, too few
@@ -41,7 +41,7 @@ export function DebriefCard({
         <Text style={[styles.sub, { color: colors.mutedForeground, fontSize: S(TYPE.label), textAlign: align }]}>{t('liveDebriefSub')}</Text>
       )}
       {mode === 'good' && (
-        <Text style={[styles.sub, { color: colors.foreground, fontSize: S(TYPE.bodyLg), textAlign: align }]}>{t('liveDebriefGood')}</Text>
+        <Text style={[styles.sub, { color: colors.foreground, fontSize: S(TYPE.bodyLg), textAlign: align }]}>{t('liveDebriefGood', debrief.judged, questionCount)}</Text>
       )}
       {mode === 'few' && (
         <Text style={[styles.sub, { color: colors.mutedForeground, fontSize: S(TYPE.bodyLg), textAlign: align }]}>{t('liveDebriefFew')}</Text>

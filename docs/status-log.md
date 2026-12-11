@@ -10,12 +10,15 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
-## Live game: «ماذا تعلّم الصف؟» — what the class got wrong, under the podium — 2026-12-11
+## Live game: «ما يحتاج إلى مراجعة؟» — what the class got wrong, under the podium — 2026-12-11
 
 **What.** When a live game ends, the host's screen shows a card under the podium (above the long player list) with up
 to three questions the class mostly got wrong: the question, how many chose each option with the key marked ✓, how many
 of those who answered got it right («أصاب ٣ من ١٢»), and the wrong option most chosen («اختار ٧ من الطلبة الخيار «أ»»).
-If nothing is under the line it says the class did well; if too few answered it says it cannot tell. It is counts only
+If nothing is under the line it says the class did well — «في كل أسئلة اللعبة» only when every question had enough
+answers, otherwise «(٢ من ١٠)» of the questions that did, so a game ended early never reads as "every question"; if too
+few answered it says it cannot tell. (It was first titled «ماذا تعلّم الصف؟»; a review pointed out that says the
+opposite of a list of errors and nearly repeats Create's «ماذا فهم الصف؟», so it was renamed.) It is counts only
 (no player name or id), about this game only (the subtitle says «وليست علامات»), and never feeds mastery or marks,
 which `liveGames.ts` already promises.
 
@@ -31,8 +34,9 @@ which `liveGames.ts` already promises.
   `null` when an older API sent none). Reuses `OptionTile` and `LiveText`. Strings in `ar.ts` and `en.ts`; «ما الجديد»
   entry `live-game-debrief` (teachers, dated 2026-12-11, no route).
 
-**Verified.** API: `rules.test.ts` 42/42 (threshold, order, ties, too few answers, out-of-range answers, debrief only
-when ended, no name in it); full api-server suite 3629/3629 after `pnpm build`. Mobile: `liveGame.test.ts`, `whatsNew`,
+**Verified.** API: `rules.test.ts` 44/44 (threshold, order, ties, too few answers, out-of-range answers, debrief only
+when ended, the debrief's exact field set so no id or name can be added unnoticed, and the 60 pinned equal to
+`STUDENT_GAP_PERCENT`); full api-server suite 3629/3629 after `pnpm build` (run before the last two tests were added). Mobile: `liveGame.test.ts`, `whatsNew`,
 `i18n` and terminology tests pass; typecheck clean for the whole monorepo. The card was rendered in Chromium from
 fixture data (a throwaway route, deleted) at 1280 and 390 px wide, RTL, light mode, with no console errors.
 

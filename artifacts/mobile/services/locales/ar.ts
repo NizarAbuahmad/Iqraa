@@ -3601,7 +3601,7 @@ export const ar = {
   whatsNewSimplerCreateTitle: 'شاشة «أنشئ» أبسط',
   whatsNewSimplerCreateBody: 'أزلنا قائمة «جاهزية الدرس» من شاشة «أنشئ». يبقى الدرس في الأعلى مع «ابدأ الحصة الآن» و«تغيير الدرس»، وتحته «الأدوات»: منها تُنشئ خطة الدرس وورقة العمل والاختبار والعرض والنشاط على درسك كما كنت تفعل.',
   whatsNewLiveDebriefTitle: 'اللعبة المباشرة تخبرك ما لم يفهمه الصف',
-  whatsNewLiveDebriefBody: 'حين تنتهي اللعبة المباشرة، تظهر تحت منصة الفائزين بطاقة «ماذا تعلّم الصف؟»: أصعب الأسئلة التي أخطأ فيها معظم من أجاب، وكم اختار كل خيار، وأي خيار خاطئ اختاره أكثر الطلبة. هي إجابات اللعبة فقط، وليست علامات، ولا تظهر فيها أسماء.',
+  whatsNewLiveDebriefBody: 'حين تنتهي اللعبة المباشرة، تظهر تحت منصة الفائزين بطاقة «ما يحتاج إلى مراجعة؟»: أصعب الأسئلة التي أخطأ فيها معظم من أجاب، وكم اختار كل خيار، وأي خيار خاطئ اختاره أكثر الطلبة. هي إجابات اللعبة فقط، وليست علامات، ولا تظهر فيها أسماء.',
   whatsNewClassResultTitle: 'ماذا فهم الصف؟ على شاشة «أنشئ»',
   whatsNewClassResultBody: 'صارت نتائج صفك أمامك حين تفتح «أنشئ»: مربع لكل طالب بحسب فهمه، ومن يحتاج دعمًا، وزر «ورقة علاجية» للهدف الذي أخطأ فيه أكثر الطلبة. تظهر البطاقة بعد أن تُصحَّح أول ورقة.',
   classResultTitle: 'ماذا فهم الصف؟',
@@ -4345,10 +4345,15 @@ export const ar = {
   liveCorrectMark: 'الإجابة الصحيحة',
   liveEndedTitle: 'انتهت اللعبة',
   liveAllPlayers: 'كل اللاعبين',
-  liveDebriefTitle: 'ماذا تعلّم الصف؟',
+  liveDebriefTitle: 'ما يحتاج إلى مراجعة؟',
   liveDebriefSub: 'الأسئلة التي أخطأ فيها معظم من أجاب. هذه إجابات هذه اللعبة فقط، وليست علامات.',
-  liveDebriefGood: 'أصاب معظم الصف في كل أسئلة اللعبة. لا سؤال يحتاج إلى إعادة.',
-  liveDebriefFew: 'أجاب عدد قليل من اللاعبين، فلا يكفي لمعرفة ما فهمه الصف.',
+  // `judged` is the questions enough players answered, `total` the game's questions: a game ended early, or with
+  // thin answers, must not read as "every question".
+  liveDebriefGood: (judged: number, total: number) =>
+    judged >= total
+      ? 'أصاب معظم الصف في كل أسئلة اللعبة. لا سؤال يحتاج إلى إعادة.'
+      : `أصاب معظم الصف في الأسئلة التي أجاب عنها عدد كافٍ من اللاعبين (${liveAr(judged)} من ${liveAr(total)}). لا سؤال منها يحتاج إلى إعادة.`,
+  liveDebriefFew: 'لم يجب عن الأسئلة عدد كافٍ من اللاعبين لمعرفة ما فهمه الصف.',
   liveDebriefRight: (right: number, answered: number) => `أصاب ${liveAr(right)} من ${liveAr(answered)}`,
   liveDebriefTopWrong: (n: number, letter: string) => `اختار ${liveAr(n)} من الطلبة الخيار «${letter}»`,
   liveScorePts: (n: number) => `${liveAr(n)} نقطة`,
