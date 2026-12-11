@@ -663,10 +663,14 @@ const CLASS_RANGE = /^\s*([0-9٠-٩]+)\s*([-–—−])\s*([0-9٠-٩]+)\s*$/;
  */
 function classLabelKey(f: HistChart, t: string): boolean | null {
   const m = CLASS_RANGE.exec(t);
-  if (!m) return null;
+  if (!m) return wrappedLabelKey(t, (lo, hi) => histClass(f, lo, hi));
   const digits = (s: string) => Number(s.replace(/[٠-٩]/g, d => String(ARABIC_DIGITS.indexOf(d))));
-  const lo = digits(m[1]!), hi = digits(m[3]!);
-  if ((m[2] !== '-' && m[2] !== '–') || f.width < 2 || hi !== lo + f.width - 1) return false;
+  if (m[2] !== '-' && m[2] !== '–') return false;
+  return histClass(f, digits(m[1]!), digits(m[3]!));
+}
+/** Is `lo–hi` one of the histogram's own class labels (`hi = lo + width − 1`; a width-1 class is one number, never a range)? */
+function histClass(f: HistChart, lo: number, hi: number): boolean {
+  if (f.width < 2 || hi !== lo + f.width - 1) return false;
   const i = (lo - f.from) / f.width;
   return Number.isInteger(i) && i >= 0 && i < f.counts.length;
 }
@@ -678,11 +682,55 @@ function classLabelKey(f: HistChart, t: string): boolean | null {
  */
 function densityLabelKey(f: DensityChart, t: string): boolean | null {
   const m = CLASS_RANGE.exec(t);
-  if (!m) return null;
+  if (!m) return wrappedLabelKey(t, (lo, hi) => densityClass(f, lo, hi));
   if (m[2] !== '-' && m[2] !== '–') return false;
   const digits = (s: string) => Number(s.replace(/[٠-٩]/g, c => String(ARABIC_DIGITS.indexOf(c))));
-  const i = f.edges.indexOf(digits(m[1]!));
-  return i >= 0 && f.edges[i + 1] === digits(m[3]!) && densestIndex(f) === i;
+  return densityClass(f, digits(m[1]!), digits(m[3]!));
+}
+/** Are `lo` and `hi` the two edges of the ONE densest class? */
+function densityClass(f: DensityChart, lo: number, hi: number): boolean {
+  const i = f.edges.indexOf(lo);
+  return i >= 0 && f.edges[i + 1] === hi && densestIndex(f) === i;
+}
+
+const latinDigits = (s: string): string => s.replace(/[٠-٩]/g, d => String(ARABIC_DIGITS.indexOf(d)));
+/**
+ * A class range written anywhere in a key that also holds words: «الفئة 20-40», «20-40 دقيقة», «the class 20–40», «من 20 إلى 40»,
+ * «from 20 to under 40», «between 20 and 40», «بين 20 و 40». Applied to Latin digits. Final fix round I4: the bare-range rule is
+ * anchored, so a wrong or non-existent class wrapped in words used to count as «words» and keep the drawing.
+ */
+const WRAPPED_RANGE = /(\d+)\s*(?:([-–—−])|(?:إلى|الى|حتى|to|until)\s*(?:(?:أقل|اقل)\s+من\s*|under\s+|below\s+|less\s+than\s+)?)\s*(\d+)|(?:بين|between)\s+(\d+)\s+(?:و|and)\s*(\d+)/gi;
+/**
+ * The same label rule for a key that holds words and a range: `null` when it holds no range (the other rules judge it) and for a key
+ * made only of digits and separators (the number rules read that, exactly as before); otherwise every range it names must be the
+ * same one and a real class label (a hyphen or an en dash, never an em dash or a minus sign, as for a bare range). Two different
+ * ranges name two classes, which is no one answer.
+ */
+function wrappedLabelKey(t: string, isLabel: (lo: number, hi: number) => boolean): boolean | null {
+  const s = latinDigits(t);
+  if (NUMERIC_ONLY.test(s)) return null;
+  const found = [...s.matchAll(WRAPPED_RANGE)].map(m => ({ lo: Number(m[1] ?? m[4]), hi: Number(m[3] ?? m[5]), dashOk: m[2] === undefined || m[2] === '-' || m[2] === '–' }));
+  if (found.length === 0) return null;
+  const { lo, hi } = found[0]!;
+  return found.every(r => r.dashOk && r.lo === lo && r.hi === hi) && isLabel(lo, hi);
+}
+/** An approximation marker anywhere in a key: «≈ ~ ≃ تقريبًا تقريبا حوالي نحو approx approximately about around». */
+const APPROXIMATION = /[≈~≃]|تقريب|حوالي|نحو|\bapprox(?:imately)?\b|\babout\b|\baround\b/i;
+/** A number FOLLOWED by a word: «35 students», «35 طالبًا», «35 min», «35 (approx.)». A word BEFORE the number («a = b = 4») is not this. */
+const NUMBER_THEN_WORD = /^\s*[-−–+]?\d+(?:[.,٫]\d+)?\s*[(\[]?\s*[A-Za-z\u0600-\u06FF]/;
+/**
+ * A key of an `ogive` or a `density-histogram` that carries an approximation marker or a unit word after its number («≈35», «حوالي 35»,
+ * «35 students», «35 (approx.)») is judged as the NUMBER inside it, not passed as «words» (final fix round I4): `null` when the key is
+ * neither (or holds no digit), `NaN` when it holds more than one number or a percent or fraction (one value it is not: never agrees),
+ * else the number as `readNumber` reads it. A word before the number («الإجابة 35», «a = b = 4») is still not judged.
+ */
+function numberInWords(t: string): number | null {
+  const s = latinDigits(t);
+  if (!APPROXIMATION.test(s) && !NUMBER_THEN_WORD.test(s)) return null;
+  const tokens = s.match(/[-−–+]?\d+(?:[.,٫]\d+)?/g);
+  if (tokens === null) return null;
+  if (tokens.length > 1 || /[%٪\/]/.test(s)) return NaN;
+  return readNumber(tokens[0]!);
 }
 
 /**
@@ -718,7 +766,11 @@ export function chartAnswerAgrees(f: ChartFigure, answer: string): boolean {
     : null;
   if (determined === null) return false;
   const n = readNumber(t);
-  if (n === null) return true;
+  if (n === null) {
+    // the two class-interval modes judge a key that wraps a number in words by the number (final fix round I4)
+    const inWords = mode === 'ogive' || mode === 'density-histogram' ? numberInWords(t) : null;
+    return inWords === null ? true : Number.isFinite(inWords) && determined.has(inWords);
+  }
   return Number.isFinite(n) && determined.has(n);
 }
 

@@ -5,7 +5,7 @@ import { resolveFigure } from '../gate.ts';
 import { figureAltText } from '../alt.ts';
 import { FIGURE_LIMITS as L } from '../limits.ts';
 import type { ChartFigure } from '../types.ts';
-import { OGIVE_FLAT, OGIVE_MARKS, randomOgive } from './chartGen.ts';
+import { BAR_FRUIT, BOX_MARKS, HIST_HEIGHTS, OGIVE_FLAT, OGIVE_MARKS, PIE_SPORTS, randomOgive } from './chartGen.ts';
 
 type Ogive = Extract<ChartFigure, { mode: 'ogive' }>;
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
@@ -141,5 +141,100 @@ describe('density-histogram: alt text', () => {
       }
       assert.match(figureAltText(f, 'ar'), /^مدرج تكراري بالكثافة التكرارية لفئات غير متساوية الطول/);
     }
+  });
+});
+
+// ─── Final fix round, I4: a key that carries words must be judged by the number or the class label inside it ───────────────────────────
+const toArabic = (s: string) => s.replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[Number(d)]!);
+const histOf = (step: number, from: number, width: number, ...counts: number[]) => ({ kind: 'chart', mode: 'histogram', step, from, width, counts });
+
+describe('density-histogram: a class range wrapped in words is judged by the same label rule as a bare one (I4a)', () => {
+  const f = resolveChart(DENSITY_TV) as Density; // edges 0 10 20 40 60; frequencies 20, 50, 80, 20; the densest class is 10–20
+  it('the densest class, wrapped in words, still agrees (hyphen or en dash, Latin or Arabic-Indic digits, spaces optional, «from … to»)', () => {
+    for (const k of ['الفئة 10-20', 'الفئة 10–20', '10-20 دقيقة', 'the class 10-20', 'class 10 – 20', 'class 10–20 (the densest)', 'from 10 to 20', 'From 10 to under 20', 'between 10 and 20',
+      'من 10 إلى 20', 'من 10 إلى أقل من 20', 'بين 10 و 20', 'الفئة ١٠–٢٠', 'من ١٠ إلى ٢٠', 'x = 10–20 دقيقة', 'class 010-020']) {
+      assert.equal(chartAnswerAgrees(f, k), true, k);
+    }
+  });
+  it('a wrong or non-existent class wrapped in words does NOT agree', () => {
+    for (const k of ['الفئة 20-40', '20-40 دقيقة', 'from 20 to 40', 'the class 20-40', 'من 20 إلى 40', 'between 20 and 40', 'الفئة 0-10', 'الفئة ٢٠–٤٠', 'the class 40–60',
+      'class 0–20', 'class 10–40', 'class 5–15', 'class 10–30', 'from 0 to 60', 'from 10 to 25', 'class 10—20', 'class 10−20', 'the class 15-25', 'class 10-20 or 20-40', 'الفئة 10-20 أو 20-40']) {
+      assert.equal(chartAnswerAgrees(f, k), false, k);
+    }
+  });
+  it('bare spanning and non-adjacent ranges, and leading zeros, keep their old verdicts', () => {
+    for (const k of ['0–20', '10–40', '5–15', '0–60', '20–60', '0–10', '20–40']) assert.equal(chartAnswerAgrees(f, k), false, k);
+    for (const k of ['010–020', '10-020', '0010–0020']) assert.equal(chartAnswerAgrees(f, k), true, k); // read by value, as before
+    for (const k of ['000–010', '020–040']) assert.equal(chartAnswerAgrees(f, k), false, k);
+  });
+  it('words with no range in them are still not judged', () => {
+    for (const k of ['الفئة الثانية', 'the second class', 'الأكثف']) assert.equal(chartAnswerAgrees(f, k), true, k);
+  });
+});
+
+describe('histogram: a class range wrapped in words is judged by the same label rule as a bare one (I4a)', () => {
+  const f = resolveChart(HIST_HEIGHTS) as ChartFigure; // from 140, width 10: 140–149 … 180–189
+  it('a real class label wrapped in words agrees', () => {
+    for (let i = 0; i < 5; i++) {
+      const lo = 140 + 10 * i, hi = lo + 9;
+      for (const k of [`الفئة ${lo}-${hi}`, `${lo}–${hi} سم`, `the class ${lo}-${hi}`, `from ${lo} to ${hi}`, `من ${lo} إلى ${hi}`, `between ${lo} and ${hi}`, toArabic(`الفئة ${lo}–${hi}`), `class ${lo} - ${hi}.`]) {
+        assert.equal(chartAnswerAgrees(f, k), true, k);
+      }
+    }
+  });
+  it('a wrong or non-existent class wrapped in words does NOT agree (the old anchored rule let it through as «words»)', () => {
+    for (const k of ['الفئة 140-150', '140-150 سم', 'from 140 to 150', 'the class 150-170', 'من 140 إلى 160', 'between 140 and 189', 'class 0–20', 'class 130-139', 'class 190–199', 'class 145–154',
+      'the class 140—149', 'class 140−149', 'class 140–149 or 150–159', 'الفئة 140-189', 'class 150–179', 'class 10–40', 'class 5–15']) {
+      assert.equal(chartAnswerAgrees(f, k), false, k);
+    }
+  });
+  it('the same for a class starting at 0, a width that is not 10, leading zeros and a width-1 class', () => {
+    const g = resolveChart(histOf(2, 0, 5, 4, 8, 6)) as ChartFigure; // 0–4, 5–9, 10–14
+    for (const k of ['class 0-4', 'الفئة 5–9', 'from 10 to 14', 'class 00–04', 'class 05–09']) assert.equal(chartAnswerAgrees(g, k), true, k);
+    for (const k of ['class 0-5', 'class 5–10', 'class 0-14', 'class 0–20', 'class 10–40', 'class 5–15', 'class 1–4']) assert.equal(chartAnswerAgrees(g, k), false, k);
+    const h = resolveChart(histOf(1, 7, 1, 3, 5)) as ChartFigure;
+    assert.equal(chartAnswerAgrees(h, 'class 7–7'), false);
+  });
+  it('a key made only of digits and separators keeps its old verdict (the wrapped rule never reads it)', () => {
+    for (const k of ['140–149–159', '140–', '–149', '140–٢٠٠', '1,000', '4, 5']) assert.equal(chartAnswerAgrees(f, k), false, k);
+  });
+});
+
+describe('other modes are unchanged by the wrapped-range rule (I4a)', () => {
+  it('a bar, a box and a pie still treat a range in words as words', () => {
+    for (const fx of [BAR_FRUIT, BOX_MARKS, PIE_SPORTS]) for (const k of ['class 20-40', 'from 20 to 40', 'الفئة 20–40', '≈35', '35 students']) {
+      assert.equal(chartAnswerAgrees(resolveChart(fx) as ChartFigure, k), true, `${(fx as { mode: string }).mode} ${k}`);
+    }
+  });
+});
+
+describe('ogive and density-histogram: a number wrapped in an approximation or a unit is judged as the number (I4b)', () => {
+  const f = resolveChart(OGIVE_MARKS) as Ogive; // cum 5 10 20 30 40: 35 is no point, no total, no class frequency; 30 is
+  it('refuses an approximate or unit-carrying key whose number the curve does not determine', () => {
+    for (const k of ['≈35', '≈ 35', '~35', '≃35', '35 ≈', 'تقريبًا 35', 'تقريبا 35', 'حوالي 35', 'نحو 35', 'حوالي ٣٥', 'approx 35', 'approx. 35', 'APPROX. 35', 'approximately 35', 'Approximately 35', 'about 35', 'around 35',
+      '35 (approx.)', '35 (تقريبًا)', '35 students', '35 طالبًا', '35 طالب', '35 دقيقة', '35 min', '٣٥ طلاب', '35 minutes', '≈35%', '≈ 13/2', '≈ 22.5', '≈ -35', 'about 35.5 students',
+      // an estimate with two numbers is never one determined value
+      'approx 20-30', '≈ 20 or 30', 'حوالي 20 إلى 30']) {
+      assert.equal(chartAnswerAgrees(f, k), false, k);
+    }
+  });
+  it('a determined value in words keeps agreeing', () => {
+    for (const k of ['≈30', '≈ 30', 'about 30', '30 students', '30 طالبًا', 'حوالي 30', 'تقريبًا ٣٠', '30 (approx.)', '10 students', '5 طلاب', '≈40.0', '40 min', 'approximately 5']) assert.equal(chartAnswerAgrees(f, k), true, k);
+  });
+  it('words with no number are still not judged, and a bare number is judged exactly as before', () => {
+    for (const k of ['الوسيط تقريبًا خمسة وعشرون', 'approximately seven', 'about half', 'a = b = 4', 'الأكبر']) assert.equal(chartAnswerAgrees(f, k), true, k);
+    assert.equal(chartAnswerAgrees(f, '35'), false);
+    assert.equal(chartAnswerAgrees(f, '30'), true);
+  });
+  it('the flat example: a class frequency of 0 still agrees, wrapped or not', () => {
+    const flat = resolveChart(OGIVE_FLAT) as Ogive;
+    assert.equal(chartAnswerAgrees(flat, '0'), true);
+    assert.equal(chartAnswerAgrees(flat, '0 students'), true);
+    assert.equal(chartAnswerAgrees(flat, '≈35'), false);
+  });
+  it('the density histogram follows the same rule (live example edges 0 10 20 40 60, densities 2 5 4 1: 20, 50, 80, 170)', () => {
+    const d = resolveChart(DENSITY_TV) as Density;
+    for (const k of ['≈35', '35 students', '35 (approx.)', 'about 35', 'حوالي 35', '35 دقيقة', '≈ 5', '5 people', '≈ 20 or 50']) assert.equal(chartAnswerAgrees(d, k), false, k);
+    for (const k of ['≈50', '50 students', '170 people', '170 (approx.)', 'حوالي 80', '20 دقيقة']) assert.equal(chartAnswerAgrees(d, k), true, k);
   });
 });
