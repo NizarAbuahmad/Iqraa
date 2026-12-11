@@ -8,6 +8,7 @@ import { Platform } from 'react-native';
 import { router, usePathname } from 'expo-router';
 import { useAuth } from '@/context/AuthContext';
 import { useViewportWidth } from '@/hooks/useViewportWidth';
+import { usePendingSnapshot } from '@/hooks/usePendingDestination';
 import { DESKTOP_BREAKPOINT } from '@/constants/layout';
 import { homeHrefFor, isTourHome, tourBlocker, tourRoleOf, type TourLayout } from '@/services/tour';
 import {
@@ -61,7 +62,10 @@ export function useTourAutostart(): void {
     return () => { alive = false; };
   }, []);
 
-  const blocker = tourBlocker({ user, pathname, layout, isLoading, gradeSetupSkipped, done, suppressed, now: Date.now() });
+  const pending = usePendingSnapshot();
+  const pendingDestination = pending === undefined ? null : pending !== null;
+
+  const blocker = tourBlocker({ user, pathname, layout, isLoading, gradeSetupSkipped, done, suppressed, pendingDestination, now: Date.now() });
   const role = tourRoleOf(user?.role);
 
   useEffect(() => {

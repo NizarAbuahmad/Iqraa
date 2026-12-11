@@ -364,7 +364,7 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
 
-  formPanel: { flex: 1, backgroundColor: '#F7F3EA' },
+  formPanel: { flex: 1, backgroundColor: '#FAF8F5' },
   formPanelWide: { flex: 1, justifyContent: 'center' },
   formScroll: {
     flexGrow: 1,
