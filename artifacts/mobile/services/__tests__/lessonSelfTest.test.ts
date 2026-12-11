@@ -51,7 +51,36 @@ test('a generated item is labelled by the screen, not here, and carries no book 
   }
 });
 
-test('chemistry never draws book items or maths, and a lesson whose family is undetected gets nothing', () => {
+test('book answers are the clean typed key, never the guide text layer\'s flattened fractions', () => {
+  const seen = new Map<string, string>();
+  for (const id of ['kbl-math-s1-nccd-u1_l1', 'kbl-math-s1-nccd-u1_l2', 'kbl-math-s2-nccd-u6_l2']) {
+    const lesson = maths.find(l => l.id === id);
+    assert.ok(lesson, id);
+    for (let k = 0; k < 40; k++) {
+      for (const p of pickSelfTest(lesson, 'ar', { rng: () => k / 40 })) {
+        if (p.source === 'book') seen.set(p.id, p.answer);
+      }
+    }
+  }
+  assert.ok(seen.size > 0);
+  for (const [id, answer] of seen) assert.doesNotMatch(answer, /\d \d/, `${id}: ${answer}`);
+  // The guide prints item 11 as «c < - 1 3»; it is reachable and served as c < −1/3.
+  assert.equal(seen.get('book:bi-math-s1-teacher-guide-u1l2-11'), 'c < \u22121/3');
+});
+
+test('book items come first across the whole list, and a computed key carries the caveat', () => {
+  for (const lesson of maths) {
+    const picks = pickSelfTest(lesson, 'ar', { rng: () => 0.5 });
+    const firstGenerated = picks.findIndex(p => p.source === 'generated');
+    if (firstGenerated >= 0) assert.ok(picks.slice(firstGenerated).every(p => p.source === 'generated'), lesson.id);
+    for (const p of picks.filter(x => x.source === 'book')) {
+      const item = bookItemsForLesson(lesson.id).find(b => `book:${b.id}` === p.id)!;
+      assert.equal(p.caveat !== null, item.status === 'computed', p.id);
+    }
+  }
+});
+
+test('chemistry draws only generated items (never book items); undetected family gets nothing', () => {
   for (const lesson of chem) {
     const picks = pickSelfTest(lesson, 'ar');
     assert.ok(picks.every(p => p.source === 'generated'), lesson.id);
@@ -59,4 +88,13 @@ test('chemistry never draws book items or maths, and a lesson whose family is un
       assert.deepEqual(picks, [], lesson.id);
     }
   }
+});
+
+test('a chemistry lesson whose family cannot be detected gets nothing, not maths and not the general bank', () => {
+  const real = chem[0]!;
+  // Same id (so its own subject is still chemistry), with every word the detector reads removed.
+  const stripped = { ...real, titleAr: '', titleEn: '', objectives: [], keyConceptsAr: [], keyConceptsEn: [] } as typeof real;
+  assert.equal(detectChemFamily(lessonTextBlob('', stripped)), 'general_chem');
+  assert.deepEqual(pickSelfTest(stripped, 'ar'), []);
+  assert.deepEqual(pickSelfTest(stripped, 'en'), []);
 });

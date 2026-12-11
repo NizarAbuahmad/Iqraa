@@ -40,7 +40,9 @@ function fromBook(item: BookItem, lang: 'ar' | 'en'): SelfTestItem {
     id: `book:${item.id}`,
     source: 'book',
     question: `${item.instruction}\n${displayMath(item.stem)}`,
-    answer: displayMath(item.printedAnswer ?? item.computedAnswer),
+    // Always the typed key: `printedAnswer` is the guide's text layer, which
+    // flattens fractions («c < - 1 3»). For a printed item the two agree by value.
+    answer: displayMath(item.computedAnswer),
     label: bookCitation(item, lang),
     caveat: bookStatusLabel(item, lang),
   };
