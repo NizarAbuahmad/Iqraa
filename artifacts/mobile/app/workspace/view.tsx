@@ -942,7 +942,7 @@ function QuizView({ quiz, colors, isRTL, t, accent, lang }: {
 // ─── Lesson Flow renderer ─────────────────────────────────────────────────────
 
 const FLOW_TEAL = palette.primary;
-const FLOW_NAVY = '#0C3B2E';
+const FLOW_NAVY = '#1E1B5E';
 // The steps' icons and colours: constants/lessonFlowSteps.ts, shared with the builder (ai-tools/lesson-flow.tsx).
 const WARMUP = flowStepColor('warmup', FLOW_NAVY);
 const ACTIVITY = flowStepColor('activity', FLOW_NAVY);
