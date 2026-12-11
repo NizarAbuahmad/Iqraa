@@ -55,10 +55,10 @@
     },
     "web": {
       "favicon": "./assets/images/favicon.png",
-      "backgroundColor": "#081B3A",
+      "backgroundColor": "#1E1B5E",
       "name": "Iqrra | إقرأ",
       "shortName": "Iqrra",
-      "themeColor": "#081B3A"
+      "themeColor": "#1E1B5E"
     },
     "plugins": [
       [

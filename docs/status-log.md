@@ -10,6 +10,213 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## «أكاديمية إقرأ» على الموقع: sixteen recorded lessons, a clickable walkthrough's data, and the «جرّبها» link — 2026-12-09
+
+**What:** the app and tooling half of putting the Academy on the public website (spec
+`docs/superpowers/specs/2026-12-08-public-academy-design.md`, plan `docs/superpowers/plans/2026-12-09-public-academy.md`).
+The website's own pages are Site_Iqra work and are **not** in this PR. Tasks 1-9:
+- **The try link, in the app.** `/register?next=/ai-tools/quiz` (or `/login?next=…`) keeps the destination through sign-up and
+  opens it once, after the account is ready (`services/pendingDestination.ts`, `pendingDestinationStore.ts`,
+  `hooks/usePendingDestination.ts`, mounted in `_layout.tsx`). `next` is an **allowlist** — it must equal one Academy lesson's own try
+  path — never a pattern, and is re-checked when read back. The first-run tour waits for it (`tourBlocker` has a new
+  `pending-destination` state), so the tour does not open on top of the tool the visitor came for.
+- **The Academy export** (`services/academyExport.ts`, `pnpm --filter @workspace/mobile run export:academy -- <abs path>`): the
+  course's tracks and lessons, in Arabic, from the app's own strings, written to `e2e/academy/out/academy.base.json`.
+- **The recorder** (`e2e/academy/`): one script per lesson, driven against the demo-mode web build with the shared fixtures
+  (`e2e/fixtures/demoApi.mjs`, which `screens.mjs` now also uses). It records a CDP screencast at a real 2x (780x1688; Playwright's
+  `recordVideo` ignores the device scale factor and was dropped after a spike), burns Chrome-rendered Arabic captions into a 240 px
+  band under the app plus a 96 px navy gutter below it (780x2024, IBM Plex Sans Arabic; ffmpeg never draws Arabic), and writes the video
+  (max 3 MB), a poster and one `.webp` per tap or look as walkthrough steps with a hotspot in percent. `check.mjs` gates every lesson.
+  Two fixes came out of the final whole-branch review: the **poster** is now step 1's own screenshot stacked over caption 1 and the
+  gutter (it was a frame cut at 0.5 s from the video, which caught a tap ring: the class-mistakes poster, the /academy index card,
+  showed a big teal one), and the **controls gutter** exists because the browser's native `<video controls>` bar covers the bottom
+  ~90 px of a paused video, which hid caption 1 from the start. Video and poster are both 780x2024.
+- **Three pilot lessons recorded:** `quiz`, `lesson-plan`, `mistakes` (12-14 s each, 0.28-0.67 MB, 4/4/5 steps).
+- **All sixteen lessons are now recorded** (added after the pilot, in three batches): `today`, `classes`, `files`, `slides`,
+  `worksheet`, `activity`, `evaluation`, `results`, `homework`, `parents`, `check-before-class`, `games`, `whiteboard`. Each is one script
+  in `e2e/academy/lessons/`, 4-11 steps, every video under 1 MB at 780x2024. Recorder additions: a lesson may carry `initScript`
+  (`seedRandom` from `e2e/academy/seed.mjs`, so a generated paper or a game draws the same on every recording), `prepare(page)` (set-up
+  kept out of the video), and `overrides(path, method, url, request)` (the request body, for a screen that starts a sitting for the
+  student it was asked about); the recorder drops any screencast frame that is not 780x1688 (a Chrome relayout produced one 780x301 frame
+  that broke ffmpeg). The shared fixture changed in small, additive ways (a class code that the share-code alphabet excludes, so it
+  can never be a live code; the class list and class page agree on 8 students; `plainQuestions` words the sample exam without equations,
+  because Arabic with Latin maths prints scrambled on web). `check-before-class`, `games` and `whiteboard` are **partial**: each ends
+  on a caption that says what is not filmed and points to the text step (`بلّغ عن مشكلة`; playing on students' devices with «رمز اللعبة»;
+  «تصدير PDF» and «مشاركة السبورة برابط»).
+- **`publish.mjs`** copies only the named outputs of each recorded lesson into a Site_Iqra checkout's `academy/media/<id>/` and writes
+  `data/academy.json` (16 lessons: 3 with `media`, 13 with `media: null` at the pilot, all 16 with `media` now; paths site-absolute). `e2e/academy/README.md` has the whole
+  order of commands, the rules and the spike decision.
+- No «ما الجديد» entry: nothing changes for an existing account (a `next` only exists on a link from the website).
+
+**Verified:**
+- Unit tests: `pendingDestination`, `tour` (the new blocker), `academyExport`, and `node --test e2e/academy/*.test.mjs` (19 pass at
+  the end of the sixteen-lesson work, including a pixel check that the poster is step 1 over the caption band over the gutter at the video size,
+  and the recorder's frame-size filter). `pnpm run typecheck` is clean; the mobile suite: 10,178 tests, 10,168 pass, 0 fail, 10 skipped —
+  those two were run at the pilot commit; the sixteen-lesson work touched no app code, so they were not run again.
+- `e2e/academy/check-try.mjs` in a browser against the demo build: a signed-in teacher opening `/register?next=/ai-tools/quiz` ends on
+  the quiz, `next=https://evil.example` ends on Today, the stored destination is cleared after use, and reopening the app stays on Today.
+- The recorded frames and videos were actually watched, not only gated by size: the implementer read the pilot videos' frames at 25, 50
+  and 75 % and one per scene, plus the posters and step images; after the poster and gutter fixes the three re-assembled posters and a
+  2 s frame each of the quiz and mistakes videos were read again (caption band visible with the gutter below it, no ring in any poster). The controller read the
+  screenshots of the website pages.
+- **The website pages** (Site_Iqra draft branch `claude/academy-pages`; its draft PR is opened by the controller) were checked in a
+  browser, Chromium at 390 and 1366 px wide: the video loads, the walkthrough steps through, the try-links point at the app, reduced
+  motion and JS-off both work. This was a local static server, not the live site.
+- `publish.mjs` run against a throwaway copy of the website checkout (including one with no `data/` folder): 16 lessons, 3 with media,
+  13 `null`, and the media folders hold only `video.mp4`, `poster.jpg` and the `step-N.webp`. At the sixteen-lesson stage it was run
+  into a real Site_Iqra branch: 16 of 16 with media, the site builder wrote 16 pages, and the site's own tests passed (57/57). All 16
+  pages were opened in Chromium at 390 px against a local static server: video and poster present, walkthrough steps present, no broken
+  image, no horizontal scroll, no console error except the blocked analytics hosts. The 13 later pages were **not** re-checked at 1366 px,
+  with reduced motion, or with JS off (the three pilot pages were).
+
+**Not verified:**
+- **The live site.** The pages exist on the Site_Iqra draft branch `claude/academy-pages` and were checked in a browser (see Verified),
+  but they are not merged or deployed, so nothing was checked on www.iqrra.com, and the link from the site into the app was only
+  exercised from hand-written and locally served URLs.
+- **The fresh-account run, by eye.** Registering a new teacher from a `/register?next=/ai-tools/quiz` link, verifying the e-mail,
+  doing the first-time set-up, landing in the tool and seeing that the tour was not consumed (spec «Testing») was **not** done.
+  `check-try.mjs` covers only an already signed-in, already set-up demo teacher, and its foreign-URL case (`next=https://evil.example`)
+  passes almost trivially, because a refused value is never stored in the first place.
+- **A real sign-up end to end on production**: `next` through a real e-mail verification, on the real API.
+- **A native-speaker read of the captions.** They were written from the app's strings and read by us; fluent Arabic reads fine either way
+  (see CLAUDE.md), so an Arabic-speaking teacher should read all of them before the site goes public.
+- **Android.** Nothing here was run on a device.
+- **The thirteen later lessons** share those gaps (no native-speaker read of their captions, live site never opened, no fresh-account
+  sign-up-to-tool run, no device), and were checked by reading step images and contact sheets of video frames, not on a device.
+
+**Limits:**
+- The recordings show **fixture data** (a demo class, demo marks, a demo parent thread), the lesson page says so, and the whiteboard
+  lesson draws its circle and its erasing with **scripted pointer strokes**, not a hand.
+- **CI does not run `e2e/academy/*.test.mjs`** (`node --test e2e/academy/*.test.mjs`, 19 tests, no browser); wiring it is a follow-up.
+- The **worksheet** lesson is unseeded: its questions change with every recording, so a re-record needs its frames looked at again.
+- During auto-scroll, `worksheet`, `files` and `check-before-class` show transient 0.1-0.3 s frames with a book-figure tile (the figure
+  images load from a bucket the recorder cannot reach, so they read as grey tiles) or a mixed Arabic/maths line that web prints scrambled.
+  The step images and the held scenes were read and are clean; these transient frames are not.
+- Small blemishes left in: the `results` lesson's paper card reads «47.25 / 50 (94.5%)» (and the list row 94.5%) for a paper still
+  awaiting review, because the fixture's totals do not add up with the marks shown (about 1.5 s in the video, and in step 4's list row);
+  the `check-before-class` closing frame shows a clipped line of plain Arabic under the bottom bar; the `evaluation` question-count
+  dropdown is open for about 1 s in the video; `games` step 9 is nearly the same screen as step 8; a focus ring shows while typing in
+  a few videos; the whiteboard's default board name prints its date as «11-12-2026».
+- `quiz`, `lesson-plan` and `mistakes` (pilots) still have byte-identical consecutive step images.
+- The recordings are demo mode: durations of 12-14 s come from fixture answers that arrive at once; a live generation takes longer.
+- **`next` works on web only.** On Android a «جرّبها» link opens the website, not the app, so it never reaches the pending destination.
+- Every recording shows **fixture data**, and the `mistakes` lesson has **no demo badge** in frame. The website's lesson pages carry a
+  «recording shows demo data» note for that reason (the README says so); nothing in this repo enforces it.
+- The logout path now clears a pending destination, and the capture at module load is spent after its first save, so a Fast Refresh
+  remount cannot put a consumed destination back. Both are small and covered only by the existing `pendingDestination` unit tests
+  and the typecheck, not by a browser run.
+- A tap's step image is the screen *before* the tap, so a step that follows a look (`show`) can be the same picture; that is intended.
+- `STATUS.md` needed no edit: no line in it became untrue.
+
+## Prior-knowledge review: the English quick-oral-questions heading, checked on production — 2026-12-10
+
+**What.** A check, not a change. The entry «Prior-knowledge review: the quick-oral-questions heading, checked on
+production» read the Arabic plan; its «Not verified» said the English heading ("Quick oral questions:") had not been
+exercised live. One English plan has now been: the demo teacher opened the same lesson («نظرية بور لذرة الهيدروجين»,
+`kbl-chem-s1-nccd-u1_l1`) with the interface in English, switched on «Include a review of prior curriculum knowledge»
+and prepared the plan (`includePriorReview` true, `priorReadiness` null, request language `english`), against the API
+serving ad03e8e (which contains #1676).
+
+**Found.**
+- The review teaches three concepts as Check / Re-teach / Confirm, each with a worked example in steps, then puts the
+  remaining two under «Quick oral questions:», each with its question and answer, and ends with a "Link:" line to the
+  day's lesson. "Last line" appears nowhere in the plan.
+- Every answer key was checked by hand and is correct: particle charges and places, neutral sodium (11 protons, 11
+  electrons), the configurations of oxygen, carbon and magnesium, group 1 losing and chlorine (seven outer electrons)
+  gaining.
+- Two small wording quirks, neither a defect in the heading: the title keeps the lesson's Arabic name in brackets (the
+  lesson's own title), and one quick question opens «What did the book say scientists noticed…», which reads oddly.
+
+**How it was driven.** With the English topic text in the URL the review option stayed disabled (the lesson was not
+matched); the lesson's Arabic title with the interface in English enabled it. That concerns how the check was driven,
+not a teacher picking the lesson from the list, and it was not investigated further.
+
+**Cleanup.** Nothing was created besides the generated plan; the session was logged out and its token deleted.
+
+**Not verified:** one plan, one lesson, one subject, no readiness results. It shows the English wording can be followed,
+not how often it is.
+
+## Prior-knowledge review: the quick-oral-questions heading, checked on production — 2026-12-10
+
+**What.** A check, not a change. The entry «Prior-knowledge review: a named heading for quick oral questions, not "a last
+line"» (#1676) said no live plan had been generated with the new wording. One has now: after the deploy of ad03e8e
+(which contains #1676), the demo teacher generated a Grade 10 chemistry plan for «نظرية بور لذرة الهيدروجين»
+(`kbl-chem-s1-nccd-u1_l1`) through the web app, with «تضمين مراجعة للمعارف السابقة من المنهاج» on and no readiness
+results (`priorReadiness` null) — the same request as plan A in «Prior-knowledge review: two live lesson plans read on
+production».
+
+**Found.**
+- The review teaches three concepts with تحقّق / إعادة شرح / تأكيد, each with a worked example in steps, then puts the
+  other four under «أسئلة شفهية سريعة:», one bullet each with its question and answer, and ends with the link to the
+  day's lesson. Neither «سطر أخير» nor «السطر الأخير» appears anywhere in the plan.
+- It was generated, not served from the pool: its `variantId` differs from plan A's, as expected after
+  `PRIOR_REVIEW_CLAUSE_VERSION` moved to 2026-12-10.
+- Every answer key was checked by hand and is correct: particle counts (H 1/0/1, Na 11/12/11, F 9/10/9), electron
+  configurations (Na, O, Cl), electrons lost or gained (Li −1, F +1, Mg −2), and the four quick questions.
+- All numbers in this plan are Latin digits; the mixed «(٧ دقائق)» seen in plan A did not recur here.
+
+**Cleanup.** Nothing was created besides the generated plan itself; the session was logged out and its token deleted.
+
+**Not verified:** one plan, one lesson, one subject, Arabic only, no readiness results. It shows the model can follow
+the heading, not how often it does; the English heading ("Quick oral questions:") was not exercised live.
+
+## Skills Corner: three small leftovers — 2026-12-10
+
+**What:** (1) `skillsMinutes` in Arabic now agrees with the number (one → «دقيقة واحدة», two → «دقيقتان»); every routine today is 8–12 minutes, so this changes nothing on screen yet and only guards a future shorter routine. (2) The «copied» reset timer on the routine screen is held in a ref and cleared on unmount. (3) Six Arabic answers that ended a sentence on a Latin equation (`find-ai-mistake` ×3, `does-it-make-sense` ×2, `odd-one-out` ×1) lost their final full stop, so there is no full stop beside a formula to land on the wrong side. This changes the approved text by six dots and nothing else; the English answers keep theirs.
+
+**Verified:** a test for the minutes wording (`skillsLinks.test.ts`); `pnpm run typecheck` clean; `lib/curriculum` `pnpm test` 977/977; `artifacts/mobile` `pnpm test` 10916 pass, 0 fail.
+
+**Not verified:** the full-stop fix removes the case rather than fixing the bidi placement, which was never reproduced in a browser. Any other Arabic line that ends on a formula or number followed by punctuation would still be exposed. The timer fix is not exercised by a test (it is a screen effect).
+
+## Prior-knowledge review: a named heading for quick oral questions, not "a last line" — 2026-12-10
+
+**What.** A live lesson plan read on production on 2026-12-10 («Prior-knowledge review: two live lesson plans read on
+production») headed its extra concept «سطر أخير:» — the prompt said «وما زاد عنها فاذكره في سطر أخير», and the model
+copied the phrase as a label. Both places that send a concept to a quick oral question now name the heading instead:
+the review's shape (`PRIOR_REVIEW_SHAPE_AR`/`_EN`, concepts past the third go after the last concept «تحت العنوان
+«أسئلة شفهية سريعة:»», each with its answer) and the readiness clause (`readinessClauseAr`/`En`, a concept most of
+the class knew). `PRIOR_REVIEW_CLAUSE_VERSION` is bumped to `2026-12-10`, so only plans that ask for a review start a
+fresh pool and those pooled with the old wording are not served again. The offline review (`lpPriorReview`) writes a
+sentence, not a label, and is unchanged.
+
+**Verified.** A new test in `prompts.test.ts` fails on the old prompts and passes now: no «سطر أخير»/«السطر الأخير» (or
+"last line") in the Arabic and English prompts, with and without readiness results, and the named heading present.
+api-server build + 3,620 tests, `pnpm run typecheck`.
+
+**Not verified.** No live plan has been generated with the new wording; whether the model uses the heading as written
+is unmeasured. No «ما الجديد»: the plan's content changes only in one label.
+
+## Prior-knowledge review: two live lesson plans read on production — 2026-12-10
+
+**What.** A check, not a change. The entry «Readiness check: ask the class before the lesson…» (#1588) said no live
+model had written the new prior-knowledge review. Two plans were generated through `app.iqrra.com` (the real lesson-plan
+screen, the request and the response captured in the browser), as the demo teacher, for
+«نظرية بور لذرة الهيدروجين» (`kbl-chem-s1-nccd-u1_l1`) with «تضمين مراجعة للمعارف السابقة من المنهاج» ticked:
+**A** with no readiness results, **B** after a readiness check in a throwaway class whose three students all missed two
+of its five concepts (the request carried `priorReadiness`: the periodic-table concept and «استكشاف الذرّة» 3 of 3
+missed, the other three 0 of 3). The class and the readiness paper were deleted afterwards and the session signed out;
+both plans stay in the shared pool like any teacher's (B's key includes the readiness counts, so it is served only to an
+identical request).
+
+**Verified.** Both follow the routine: per concept a check question with its answer, a re-teach with a worked example,
+and a confirming question with its answer, in the first person («سأسأل…», «سأكتب…»), then a link to today's lesson. A
+takes three concepts in full and the fourth as a quick oral question. B opens with exactly the two missed concepts, each
+headed «أخطأ 3 من 3 طلاب…», and gives the three the class knew only quick oral questions. Every answer key was checked
+by hand and is right (atom composition; 1s¹, 1s², 1s² 2s¹, Na 1s² 2s² 2p⁶ 3s¹; Na 11/12/11 and Cl 17/18/17 from Z
+and A; group 1 loses one electron, group 17 gains one, Mg → Mg²⁺, O gains two; table ordered by atomic number; atomic
+size grows down a group).
+
+**Rough edges, not fixed:** (1) A heads its extra concept «سطر أخير:» — the model copied the prompt's own phrase («فاذكره
+في سطر أخير», `PRIOR_REVIEW_SHAPE_AR` in `prompts.ts`) as a label. (2) A writes «(٧ دقائق تقريبًا)» in Arabic-Indic
+digits and every other number in Latin digits. (3) B names its first concept «مكوّنات الذرة ومراحل اكتشافها» but the
+re-teach covers only the composition, not the stages of discovery. (4) B's «أسئلة شفهية سريعة للمفاهيم الأخرى» adds two
+questions (the table's ordering, atomic size) that belong to the missed periodic-table concept, not to the ones the
+class knew.
+
+**Not verified:** one lesson only, one subject, Arabic only; two samples say nothing about how often the rough edges
+recur. Plan A may have been served from the pool rather than generated for this request; it follows the new routine, so
+it was written by the new prompt either way.
+
 ## Grade 1–3 maths: counting wording in the live prompts — 2026-12-10
 
 **Why.** A teacher review of Grade 1, 2, 3, 4 and 7 maths (1,435 cells: lesson plan, worksheet, quiz,
@@ -79,6 +286,22 @@ header says so. Monorepo typecheck clean; API build + suite 3619 pass.
 **Not verified.** Anything against the real API, a real phone, Safari or a screen reader. The two DB tests above. Right-to-left layout on native.
 
 **Limits.** With no quizzes nothing is `done`. A failed progress read or the gate being off cannot be told apart from «no quizzes», so «لم يضع معلمك اختبارات لهذه الوحدة بعد» also shows then. Chemistry has no practice marker (practice is mathematics only). A student with no class has no practice scores, and no card either: an unlinked student gets the `NoClassPrompt` on «المدرسة». There is no polling: it reloads on focus. Left out on purpose: «٦٨٪ جاهزية الاختبار», «تحدّي اليوم», the seed / sapling / tree level, Grades 1–4, parents and read tracking. No `STATUS.md` edit: no line there stopped being true.
+
+## The Classes header count uses `countClasses` (2026-12-10)
+
+**What changed.** `components/classes/ClassesList.tsx` built its header with a
+hand-written template (`${n} شعبة` / `${n} classes`), so one class read "1 classes"
+in English and «1 شعبة» in Arabic. It now calls `countClasses(n, lang)` from
+`services/locales/counts.ts`, the helper every other class count already used
+(«شعبة واحدة», «شعبتان», «٣ شُعَب», "1 class"). It was the only hand-written
+instance in `app/` and `components/`.
+
+**Verified.** `classesTab.test.ts` pins that the header calls `countClasses` and
+that neither template is back; mobile typecheck is clean. Found while checking
+signed-in screens in a local browser build.
+
+**Not done.** No «ما الجديد» entry: a one-word copy fix, nothing a teacher would look for.
+
 
 ## «الطريق إلى أول نتيجة» on Create — a first-run checklist — 2026-12-10
 
@@ -1932,7 +2155,7 @@ how well each is covered. Staff-only, so no «ما الجديد» entry.
 **Not verified / limits:**
 - Tests check the content's shape, not whether the maths and chemistry are right. Every answer was worked by hand, and the owner reviews the Arabic and the subject content before merge.
 - The browser look was one scripted pass in headless Chromium on a Linux container, not on a device. The present mode of `find-ai-mistake` was looked at in desktop-light-ar, phone-dark-en and phone-light-ar (the shelf was covered in all combinations). Not looked at: the other routines' present mode, the routine screen in desktop-en and phone-dark-ar, the Previous button, and the prep-panel collapse. Not run on Android or iOS, or in Safari.
-- In Arabic answer prose, punctuation next to a Western digit lands on the wrong side on the board («الخطوة 3:» showed as «الخطوة :3»). The answers now name steps with ordinal words («الخطوة الثالثة»), so that case is gone; a full stop right after a number or equation (e.g. «= 12.») can still sit on the wrong side. The maths reads in order. Not re-checked in a browser after the wording change.
+- In Arabic answer prose, punctuation next to a Western digit lands on the wrong side on the board («الخطوة 3:» showed as «الخطوة :3»). The answers now name steps with ordinal words («الخطوة الثالثة»), so that case is gone; a full stop right after a number or equation (e.g. «= 12.») could still sit on the wrong side (since sidestepped, see «Skills Corner: three small leftovers»). The maths reads in order. Not re-checked in a browser after the wording change.
 - Playwright's screenshots were taken at 1x; the mixed Arabic-and-maths lines (a Latin run inside an Arabic sentence) read correctly in the DOM and in the 2x zoom, but bidi punctuation placement (a colon after an Arabic word, a full stop after a formula) was only eyeballed.
 - No AI, no API and no student progress.
 - The route is reachable by any role, but the tile shows only for teachers.
