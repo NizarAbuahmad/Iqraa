@@ -78,7 +78,8 @@ const HUNDRED_TOPIC = /لوح[ةه] ال[أا]عداد|number chart|hundred char
 const FACT_TOPIC = /الحقائق المترابطة|الحقائق المترابطه|related facts|fact famil/i;
 // The data lessons that are drawn as a bar graph, a picture graph, a dot plot or a stem-and-leaf plot, any grade. «بالصور» is
 // «with pictures»: «بالصورة» (in the form of: «بالصورة العشرية», «بالصورة القياسية») is not, hence the lookahead. The other charts
-// (double bar, line graph, histogram, sector, box plot) are other drawings with a clause of their own (`chartMorePrompt.ts`): a
+// (double bar, line graph, histogram, sector, box plot, and since slice 4c the G6 class-interval histogram, the G9 frequency-density
+// histogram and the G10 cumulative frequency curve) are other drawings with a clause of their own (`chartMorePrompt.ts`): a
 // single-series bar clause would contradict their lesson, so NOT_CHART_TOPIC keeps THIS four-mode clause off them. Scatter plots
 // are in neither: no lesson of Grades 1-10 draws one, and nothing serves it.
 // «الأعمدة» alone is not a chart («الجمع بالأعمدة» is column addition): it must follow the word that makes it a data lesson, with or without the
@@ -104,7 +105,9 @@ const TASHKEEL = /[\u064B-\u065F\u0670\u0640]/g;
  *
  * A chart is for a data lesson of any grade (and a request without a grade): bar graph, picture graph, dot plot, stem-and-leaf plot,
  * and (slice 4b) tally chart, line graph, double bar graph, pie chart, quartiles (box plot) and histogram, each named by its own
- * lesson title (`chartMorePrompt.ts`); never a lesson no template draws (cumulative frequency, scatter, class-interval tables).
+ * lesson title (`chartMorePrompt.ts`); and (slice 4c) the G6 class-interval histogram «الجداول والمخططات التكرارية ذات الفئات», the
+ * G9 frequency-density half of «المدرجات التكرارية» and the G10 cumulative frequency curve «المنحنى التكراري التراكمي», all served
+ * by `chartMorePrompt.ts` through `moreChartModesIn`; never a lesson no template draws (scatter plots, the frequency tables).
  * A topic that is a chart AND names counters words (الجمع والتمثيل بالصور) takes both.
  */
 export function figureKindsFor(b: FigureBody): FigureKind[] {
@@ -133,8 +136,8 @@ const foldTopic = (topic: unknown): string => String(topic ?? "").replace(TASHKE
 
 /**
  * The chart modes a topic's lesson draws, in the order its clause lists them: slice 4's four (bar, picto, dot, stem-leaf) when the
- * topic is one of those lessons, then the tally, line, double-bar, pie, histogram and box modes of slice 4b for the lesson that
- * names each. The clause lists ONLY these, so a Grade 5 line-graph request is not offered a pie chart it would misuse.
+ * topic is one of those lessons, then the tally, line, double-bar, pie, histogram, box, density-histogram and ogive modes
+ * (slices 4b and 4c) for the lesson that names each. The clause lists ONLY these, so a Grade 5 line-graph request is not offered a pie chart it would misuse.
  */
 export function chartModesFor(topic: unknown): string[] {
   const folded = foldTopic(topic);

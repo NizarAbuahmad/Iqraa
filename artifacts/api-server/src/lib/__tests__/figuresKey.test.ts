@@ -108,8 +108,8 @@ describe("the chart drawings follow the same key rule (figures: true iff wantsFi
           assert.deepEqual(k(kind, { ...chem, figures: true }), k(kind, chem), `${kind} non-maths`);
         }
         // a lesson no template draws keeps the plain key (the double bar graph has its own key since slice 4b, below)
-        const cumulative = { ...bar, grade: "الصف العاشر", topic: "المنحنى التكراري التراكمي" };
-        assert.deepEqual(k(kind, { ...cumulative, figures: true }), k(kind, cumulative), `${kind} cumulative frequency`);
+        const dispersion = { ...bar, grade: "الصف العاشر", topic: "مقاييس التشتت للجداول التكرارية ذات الفئات" };
+        assert.deepEqual(k(kind, { ...dispersion, figures: true }), k(kind, dispersion), `${kind} dispersion of a frequency table`);
         const scatter = { ...bar, grade: "الصف العاشر", topic: "أشكال الانتشار" };
         assert.deepEqual(k(kind, { ...scatter, figures: true }), k(kind, scatter), `${kind} scatter`);
         const decimal = { ...stem, topic: "كتابة العدد النسبي بالصورة العشرية" };
@@ -159,7 +159,7 @@ describe("the slice 4b chart lessons follow the same key rule, and a mode is not
         }
         const arcs = { subject: "رياضيات", language: "arabic", grade: "الصف العاشر", topic: "الأقواس والقطاعات الدائرية" };
         assert.deepEqual(k(kind, { ...arcs, figures: true }), k(kind, arcs), `${kind} arcs and sectors`);
-        const bits = { ...LESSONS[0]!, topic: "المنحنى التكراري التراكمي" };
+        const bits = { ...LESSONS[0]!, topic: "مقاييس التشتت للجداول التكرارية ذات الفئات" };
         assert.deepEqual(k(kind, { ...bits, figures: true }), k(kind, bits), `${kind} cumulative`);
       }
     });
