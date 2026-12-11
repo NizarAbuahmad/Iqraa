@@ -31,8 +31,11 @@ from a «لخّص لي الدرس» button beside «اشرح لي الدرس» o
 
 1. **«ما يجب أن تعرفه»** — each concept's title and its first point, at most 4.
 2. **«مثال محلول»** — the problem visible; steps and answer behind a tap.
-3. **«أخطاء شائعة»** — the concepts' misconception lines, plus the
-   explanation's `mistake` («اكتشف الخطأ») item behind a tap.
+3. **«أخطاء شائعة»** — the concepts' `misconception` lines. (The student route
+   deliberately strips `mistake` («اكتشف الخطأ»), `teacherNote`, `check` and
+   `verification` before a student receives the artifact —
+   `stripTeacherNotes` in `lib/lessonExplanation.ts` — so none of them can
+   appear here.)
 4. **«جرّب نفسك»** — up to 3 questions, answers behind a tap, each labelled with
    what it truly is (see *Self-test*).
 
@@ -40,10 +43,11 @@ Groups 1–3 are **derived** from the approved `lesson-teaching` artifact that
 «شرح الدرس» already serves. There is no new AI call, no new prompt and no new
 approval queue. A group with nothing usable is omitted, never drawn empty.
 
-A **«ملخصات» shelf** in the library (`app/curriculum/resources.tsx`) lists the
-chosen grade and subject's lessons, marks those with an approved explanation,
-and shows «قريبًا» on the rest. It is **not** a `library_resources` row and has
-no admin upload. (Staff can still upload any file they hold the rights to under
+A **«ملخصات» tile** on the library's front row (`app/curriculum/resources.tsx`,
+students only, like the «اختباراتي» tile) opens `/curriculum/summaries`, which
+lists the grade's lessons by subject, marks those with an approved explanation,
+and shows «قريبًا» on the rest. It is a front-row destination like the corners,
+not a shelf fed by `library_resources`, and has no admin upload. (Staff can still upload any file they hold the rights to under
 `document`; that path is unchanged.)
 
 ## Components
@@ -54,22 +58,24 @@ no admin upload. (Staff can still upload any file they hold the rights to under
 | Self-test picker | `artifacts/mobile/services/lessonSelfTest.ts` | Pure. Takes the KB lesson, returns 0–3 items. |
 | Screen | `artifacts/mobile/app/curriculum/lesson-summary.tsx` + `Stack.Screen` in `_layout.tsx` | Built like `lesson-explanation.tsx`: read-only, cannot start a generation, state keyed by `variantId`. |
 | Button | `components/ui/LessonSummaryButton.tsx` | Same states as `LessonExplanationButton` (`checking` / `ready` / `soon`), same fetch (`getLessonExplanation`, cached). |
-| Availability route | `artifacts/api-server/src/routes/studentLessonExplanation.ts` | `GET /student/lesson-explanations/available?lessonIds=a,b,c&language=arabic` → `{ available: string[] }`. Max 100 ids, student role, one query on `ai_artifacts` with the same filters as `readApprovedExplanations` (kind `lesson-teaching`, not retired, `student_approved_at` set). |
-| Shelf | `resources.tsx` + `libraryCat*` / `librarySec*` keys | Calls the availability route for the lessons on screen; no per-lesson probing. |
+| Availability route | `artifacts/api-server/src/routes/studentLessonExplanation.ts` | `GET /student/lesson-explanation?lessonIds=a,b,c&language=arabic` → `{ available: string[] }`. Max 100 ids, student role (the existing `router.use("/student/lesson-explanation", …)` guard covers it; it cannot clash with `/:lessonId`, which needs a segment), one query on `ai_artifacts` with the same filters as `readApprovedExplanations` (kind `lesson-teaching`, not retired, `student_approved_at` set). |
+| List screen + tile | `app/curriculum/summaries.tsx`, tile in `resources.tsx` | One availability call per 100 lessons; no per-lesson probing. |
 
 ## Self-test
 
 The questions must come from a source whose answer is not a model's guess, and
 each must say honestly what it is.
 
-1. **Book items first** (`bookItemsForLesson(kblId)`, Grade 10 maths only today).
-   Cited as «من كتابك — ص{bookPage}» via `bookCitation`. The «تم التحقق» label
-   comes from `bookStatusLabel` and appears only where that function gives it
-   (`verified`); a `computed` item carries no badge.
-2. **Then the lesson's bank items** — `lib/math-practice` `ConcreteItem`s,
-   including `CHEM_BANK` for chemistry. Labelled «تمرين مولَّد». **Never**
-   labelled verified: nothing has checked them (CLAUDE.md, *Things that have
-   bitten before*).
+1. **Book items first** (`takeBookItem`, Grade 10 maths only today; kinds
+   `exercise` and `unit-test`, never the multiple-choice kind). Cited with
+   `bookCitation`. `bookStatusLabel` is the only status text: it gives a caveat
+   for `computed` («الحل محسوب من نص السؤال») and for `book-key`, and nothing for
+   `verified`. No screen text says «تم التحقق».
+2. **Then the lesson's bank items** — through the mobile wrappers
+   `takeConcreteMath` / `takeConcreteChem` (`services/ai/mathPractice.ts`,
+   `chemPractice.ts`), which resolve the lesson's own subject. Labelled
+   «تمرين مولَّد». **Never** labelled verified: nothing has checked them
+   (CLAUDE.md, *Things that have bitten before*).
 3. Fewer than 3 available → show what exists; none → omit the group.
 
 Two traps from CLAUDE.md apply directly and the picker must not repeat them:
@@ -77,10 +83,12 @@ Two traps from CLAUDE.md apply directly and the picker must not repeat them:
 - **Carry the KB lesson id; never re-derive a lesson from its title.** The
   picker takes the `kbl-…` id from the route and reads the lesson record.
 - **Generators branch on the subject name.** The bank is keyed by *family*
-  detected from the lesson's own text (`isMathContext`, `detectChemFamily`,
-  `lessonFits`), so the picker passes the lesson's own subject and draws bank
-  items only when family detection is positive for **that** lesson. If it is
-  not, the bank contributes nothing; it does not fall back to a default family.
+  detected from the lesson's own text. The picker passes the KB lesson itself, so
+  the wrappers resolve its real subject. Maths: `takeConcreteMath` returns null
+  for a lesson the bank has nothing about, and the picker then adds nothing.
+  Chemistry: `takeConcreteChem` falls back to `general_chem` for any lesson, so
+  the picker refuses to draw when `detectChemFamily(lessonTextBlob(…))` is
+  `general_chem`.
 
 ## Data flow
 
@@ -89,7 +97,7 @@ lesson page ──▶ LessonSummaryButton ──▶ getLessonExplanation (cached
                                          │ ok → ready · not_available → «قريبًا» · other error → ready (screen retries)
 tap ──▶ lesson-summary screen ──▶ getLessonExplanation ──▶ buildSummaryCards(content)
                               └─▶ pickSelfTest(kbLesson)  ──▶ cards
-library «ملخصات» ──▶ GET /student/lesson-explanations/available ──▶ list rows
+library «ملخصات» tile ──▶ summaries screen ──▶ GET /student/lesson-explanation?lessonIds=… ──▶ list rows
 ```
 
 ## Errors
