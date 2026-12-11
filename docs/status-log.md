@@ -49,8 +49,10 @@ The website's own pages are Site_Iqra work and are **not** in this PR. Tasks 1-9
 - No «ما الجديد» entry: nothing changes for an existing account (a `next` only exists on a link from the website).
 
 **Verified:**
-- Unit tests: `pendingDestination`, `tour` (the new blocker), `academyExport`, and `node --test e2e/academy/check.test.mjs
-  e2e/academy/assemble.test.mjs` (13 pass, including a pixel check that the poster is step 1 over the caption band over the gutter at the video size). `pnpm run typecheck` is clean; the mobile suite: 10,178 tests, 10,168 pass, 0 fail, 10 skipped.
+- Unit tests: `pendingDestination`, `tour` (the new blocker), `academyExport`, and `node --test e2e/academy/*.test.mjs` (19 pass at
+  the end of the sixteen-lesson work, including a pixel check that the poster is step 1 over the caption band over the gutter at the video size,
+  and the recorder's frame-size filter). `pnpm run typecheck` is clean; the mobile suite: 10,178 tests, 10,168 pass, 0 fail, 10 skipped —
+  those two were run at the pilot commit; the sixteen-lesson work touched no app code, so they were not run again.
 - `e2e/academy/check-try.mjs` in a browser against the demo build: a signed-in teacher opening `/register?next=/ai-tools/quiz` ends on
   the quiz, `next=https://evil.example` ends on Today, the stored destination is cleared after use, and reopening the app stays on Today.
 - The recorded frames and videos were actually watched, not only gated by size: the implementer read the pilot videos' frames at 25, 50
@@ -61,7 +63,11 @@ The website's own pages are Site_Iqra work and are **not** in this PR. Tasks 1-9
   browser, Chromium at 390 and 1366 px wide: the video loads, the walkthrough steps through, the try-links point at the app, reduced
   motion and JS-off both work. This was a local static server, not the live site.
 - `publish.mjs` run against a throwaway copy of the website checkout (including one with no `data/` folder): 16 lessons, 3 with media,
-  13 `null`, and the media folders hold only `video.mp4`, `poster.jpg` and the `step-N.webp`.
+  13 `null`, and the media folders hold only `video.mp4`, `poster.jpg` and the `step-N.webp`. At the sixteen-lesson stage it was run
+  into a real Site_Iqra branch: 16 of 16 with media, the site builder wrote 16 pages, and the site's own tests passed (57/57). All 16
+  pages were opened in Chromium at 390 px against a local static server: video and poster present, walkthrough steps present, no broken
+  image, no horizontal scroll, no console error except the blocked analytics hosts. The 13 later pages were **not** re-checked at 1366 px,
+  with reduced motion, or with JS off (the three pilot pages were).
 
 **Not verified:**
 - **The live site.** The pages exist on the Site_Iqra draft branch `claude/academy-pages` and were checked in a browser (see Verified),
@@ -85,7 +91,12 @@ The website's own pages are Site_Iqra work and are **not** in this PR. Tasks 1-9
 - The **worksheet** lesson is unseeded: its questions change with every recording, so a re-record needs its frames looked at again.
 - During auto-scroll, `worksheet`, `files` and `check-before-class` show transient 0.1-0.3 s frames with a book-figure tile (the figure
   images load from a bucket the recorder cannot reach, so they read as grey tiles) or a mixed Arabic/maths line that web prints scrambled.
-  The held frames and step images are clean; these are not.
+  The step images and the held scenes were read and are clean; these transient frames are not.
+- Small blemishes left in: the `results` lesson's paper card reads «47.25 / 50 (94.5%)» (and the list row 94.5%) for a paper still
+  awaiting review, because the fixture's totals do not add up with the marks shown (about 1.5 s in the video, and in step 4's list row);
+  the `check-before-class` closing frame shows a clipped line of plain Arabic under the bottom bar; the `evaluation` question-count
+  dropdown is open for about 1 s in the video; `games` step 9 is nearly the same screen as step 8; a focus ring shows while typing in
+  a few videos; the whiteboard's default board name prints its date as «11-12-2026».
 - `quiz`, `lesson-plan` and `mistakes` (pilots) still have byte-identical consecutive step images.
 - The recordings are demo mode: durations of 12-14 s come from fixture answers that arrive at once; a live generation takes longer.
 - **`next` works on web only.** On Android a «جرّبها» link opens the website, not the app, so it never reaches the pending destination.
