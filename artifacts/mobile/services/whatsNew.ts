@@ -40,6 +40,15 @@ const ALL_ROLES: readonly TourRole[] = ['teacher', 'student', 'parent'];
 /** Newest first. Append above the top entry; never edit an `id` that has shipped. */
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: 'teaching-methods',
+    date: '2026-12-10',
+    roles: ['teacher'],
+    titleKey: 'whatsNewTeachingMethodsTitle',
+    bodyKey: 'whatsNewTeachingMethodsBody',
+    route: '/ai-tools/teaching-methods',
+    toolId: 'teaching-methods',
+  },
+  {
     // No `route`: the dialog opens on «المدرسة», where the card is.
     id: 'student-path',
     // The day it merges — a later day stays hidden until it comes; re-date it if the merge is another day.
