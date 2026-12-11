@@ -10,6 +10,208 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## «أكاديمية إقرأ» in the app: a «شاهد الفيديو» link to each lesson's recording — 2026-12-11
+
+The in-app Academy (`app.iqrra.com/academy`) showed no videos: the public-academy spec left
+videos inside the app out of scope, and the only video hook was `videoId` → `HELP_VIDEOS`,
+which is empty. Each lesson screen now shows «شاهد الفيديو» when the lesson is in
+`RECORDED_LESSON_IDS` (`services/academy.ts`), opening `https://www.iqrra.com/academy/<id>`
+(`academyVideoUrl`). A `HELP_VIDEOS` video, if one is ever added, still wins.
+
+**Order matters:** 13 of the 16 pages exist only in Site_Iqra#55 (a draft). Merging this
+before that PR is live gives 13 links that 404, so this PR stays a draft until the site is merged.
+
+Verified: `academy.test.ts` (31 pass), `pnpm run typecheck`. **Not** verified: the button in
+a browser or on a device, and the links against the live site (the pages are not live yet).
+No «ما الجديد» entry: one button on an existing screen.
+
+## «اقترح طريقة تدريس» — teaching-methods advisor — 2026-12-04
+
+A teacher picks a lesson plan's style or an activity's type, but nothing said why one fits a lesson better than
+another, or where the method comes from. «اقترح طريقة تدريس» takes a session goal and a length and shows one to
+three methods from a fixed, reviewed library: the steps, when it does not fit, one line quoting the lesson's own
+outcome, the source, and a button that opens the real generator with that method preselected. No model call, no
+API, no schema change: mobile only. Spec: `docs/superpowers/specs/2026-12-04-teaching-methods-advisor-design.md`.
+PR #1587 (draft).
+
+**What changed.**
+- Library `services/teachingMethods.ts` (pure, no `react-native`): three methods in tie-break order, direct
+  instruction (20 min, opens the lesson plan with `direct`), jigsaw (35 min, the activity as `group`), guided
+  inquiry (35 min, the lesson plan with `inquiry`). Each has fit scores for the four goals, a `source.cite` and
+  `verifiedOn`. `suggestMethods(goal, minutes)`, `whyLine(lessonId, lang)`, `openTarget(method, base)`.
+  Sessions are 25 or 45 minutes: 25 returns only direct instruction, 45 returns two or three.
+- Screen `app/ai-tools/teaching-methods.tsx`. The lesson is not picked on the screen: it arrives as
+  route params from the Tools tab (`topic` and picker positions, which carry no `lessonId`), so the screen reads the
+  id from the stored lesson pick, only when that pick's topic is the topic carried (`lessonIdFor`, unit-tested),
+  and passes it on to the generators, which read `lessonId` the same way. It shows the title, or says the
+  suggestions are general when none came. The goal is a single-choice `ChipGroup` (default «مفهوم جديد»), the
+  length a `SegmentedControl` (default 45). The «ابنِ الحصة بهذه الطريقة» button goes through `openTarget`, with
+  the activity position derived from `ACTIVITY_TYPE_IDS` and the lesson style from the lesson-plan screen's own
+  list. Teacher-only (not in `NON_TEACHER_ROUTES`).
+- Tool card on the Tools tab under «قبل الحصة» (`toolCatalog.ts`; it is not in the chat "+" menu, which lists five
+  tools, and nothing on the lesson bar routes to it), a `CONCEPTS` entry
+  (`bulb-outline`, #312E81), and a «ما الجديد» entry `teaching-methods` (teachers, dated 2026-12-10, `toolId` so
+  the card wears «جديد»). Arabic and English strings in `i18n.ts`; the Arabic went through a copy-review pass
+  (one calque fixed).
+
+**Verified.**
+- `teachingMethods.test.ts` (11) and `teachingMethodsScreen.test.ts` (6) pass. They pin: source and date on
+  every method; library order; all 8 goal x length combinations return one to three methods (45 min two or
+  three; 25 min exactly direct instruction); no method in a session shorter than it needs; same input, same
+  list; every `opens` names a real style or activity type by index into the real list; `whyLine` quotes the
+  lesson's own outcome or key concept and never invents one; copy in both languages; the screen's controls,
+  44-point button, theme colours and `tm*` keys; a student or parent is bounced from the route; the catalog and
+  the «ما الجديد» entry open this route.
+- CI-equivalent suites at the branch head: root `pnpm run typecheck` clean; mobile `pnpm test` 9776 tests, 9766
+  pass, 0 fail, 10 skipped; api-server `pnpm build` then `pnpm test` 3137 pass, 0 fail; lib/curriculum `test`
+  937 pass, 0 fail and `verify` 0 errors; math-verifier `test_equations.py` 124/124 (run in a throwaway venv
+  from `requirements.txt`). The API, curriculum and verifier are untouched by this change.
+- Browser pass, exactly as it happened: the web bundle built with `EXPO_PUBLIC_DEMO_MODE=true`, served by
+  `e2e/serve.mjs`, driven by Playwright (chromium) as a fake teacher with every `/api` call stubbed, and the
+  route opened directly. Default «مفهوم جديد» and 45 minutes gave 3 cards; 25 minutes gave 1; the source line
+  rendered left-to-right; the jigsaw button opened the activity with «جماعي» selected; the direct-instruction
+  button opened the lesson plan with «التعليم المباشر» selected; with a real lesson id, «لماذا تناسب هذا الدرس» (since relabelled
+  «من نتاجات الدرس», because the line is the lesson's own first outcome and is the same on every card)
+  quoted that lesson's first outcome, seen with a hand-made `lessonId` URL. At 390px the four goal labels clipped in the `SegmentedControl`
+  («تطبيق وحل ...»); moving the goal to `ChipGroup` fixed it, and all four chips were seen complete on two rows
+  at 390px, Arabic and English, light mode.
+
+**Not verified.**
+- No real sign-in and no real API: not reached through the Tools tab, and the generators it opens were not run
+  against a real API. Not in the chat menu and not reached from the lesson bar (there is no route to it there).
+- The outcome line depends on the stored lesson pick matching the topic the Tools tab carries; that path
+  (`loadLessonPick` then `lessonIdFor`) is unit-tested but was not seen in the browser, where the line was seen
+  only with a hand-made `lessonId` URL. A class context's `classId` is not forwarded.
+- Dark mode and desktop were not re-shot after the `ChipGroup` change (they were rendered, with 3 cards, before
+  it, and only one of those shots was looked at by eye). The mobile suite was run on the final head.
+- No teacher has used it. The fit scores are our judgement, not a measurement.
+
+**Sources.** Three were confirmed on 2026-12-04 and are the library. Direct instruction: Rosenshine,
+"Principles of Instruction", *American Educator*, Spring 2012 (publisher page and full text at aft.org).
+Jigsaw: Aronson et al., *The Jigsaw Classroom*, Sage, 1978, seen only as an Open Library catalogue record, so it
+supports naming the method and citing the book, not any claim about outcomes; the co-authors are not named
+because the catalogue does not name them. Guided inquiry: Kirschner, Sweller & Clark, "Why Minimal Guidance
+during Instruction Does Not Work", *Educational Psychologist*, 2006 (ERIC EJ736299); it supports guidance only,
+never unguided discovery. Three were cut: worked example (Sweller & Cooper 1985) and retrieval practice
+(Dunlosky et al. 2013), whose publisher pages answered 403 and have no ERIC record from this environment, and
+think-pair-share (Lyman 1981), with no primary record found. The owner chose to ship the three-method library
+rather than keep hunting; the cut methods return when their sources are verified.
+
+**Rulings taken during the build.** Sessions are 25 and 45 minutes only (no verified method fits 15). Direct
+instruction's `apply` fit is 1, not 0, because Rosenshine's principles include guided and independent practice,
+so a 25-minute apply session still returns it. The concept colour is #312E81: the planned purple failed the
+dark-card distance check and the other fallbacks failed `iconSystem` or collided with the lesson-game "spot"
+accent. The tool was not added to `appHelp` keywords (no registry lists every tool, and `lesson-flow` is absent
+too), so app help cannot find it by keyword. `tmCaveat` says a shorter session fits fewer methods, so one card
+at 25 minutes is explained.
+
+**Known limits.** It recommends by goal and length only and does not know the class (said on the screen). The
+lesson cannot be picked inside the screen. Out-of-classroom forms (flipped, field, project-based) are not
+covered: they need a new activity format, which lives in two places. Three methods are a narrow library, and
+there is no method for 10-15 minute sessions. Nothing is stored (no favourites, no "which method I used").
+The guided-inquiry source (Kirschner, Sweller & Clark 2006) argues FOR guidance, so its card shows a citation that
+reads as against unguided discovery. The «ما الجديد» date is 2026-12-10 (moved from 12-04 when `main`
+gained 12-05 entries; `whatsNew.test.ts` needs the list newest first) and must be moved again to the real merge day
+if the merge slips (never the entry's id).
+
+## «أكاديمية إقرأ» على الموقع: sixteen recorded lessons, a clickable walkthrough's data, and the «جرّبها» link — 2026-12-09
+
+**What:** the app and tooling half of putting the Academy on the public website (spec
+`docs/superpowers/specs/2026-12-08-public-academy-design.md`, plan `docs/superpowers/plans/2026-12-09-public-academy.md`).
+The website's own pages are Site_Iqra work and are **not** in this PR. Tasks 1-9:
+- **The try link, in the app.** `/register?next=/ai-tools/quiz` (or `/login?next=…`) keeps the destination through sign-up and
+  opens it once, after the account is ready (`services/pendingDestination.ts`, `pendingDestinationStore.ts`,
+  `hooks/usePendingDestination.ts`, mounted in `_layout.tsx`). `next` is an **allowlist** — it must equal one Academy lesson's own try
+  path — never a pattern, and is re-checked when read back. The first-run tour waits for it (`tourBlocker` has a new
+  `pending-destination` state), so the tour does not open on top of the tool the visitor came for.
+- **The Academy export** (`services/academyExport.ts`, `pnpm --filter @workspace/mobile run export:academy -- <abs path>`): the
+  course's tracks and lessons, in Arabic, from the app's own strings, written to `e2e/academy/out/academy.base.json`.
+- **The recorder** (`e2e/academy/`): one script per lesson, driven against the demo-mode web build with the shared fixtures
+  (`e2e/fixtures/demoApi.mjs`, which `screens.mjs` now also uses). It records a CDP screencast at a real 2x (780x1688; Playwright's
+  `recordVideo` ignores the device scale factor and was dropped after a spike), burns Chrome-rendered Arabic captions into a 240 px
+  band under the app plus a 96 px navy gutter below it (780x2024, IBM Plex Sans Arabic; ffmpeg never draws Arabic), and writes the video
+  (max 3 MB), a poster and one `.webp` per tap or look as walkthrough steps with a hotspot in percent. `check.mjs` gates every lesson.
+  Two fixes came out of the final whole-branch review: the **poster** is now step 1's own screenshot stacked over caption 1 and the
+  gutter (it was a frame cut at 0.5 s from the video, which caught a tap ring: the class-mistakes poster, the /academy index card,
+  showed a big teal one), and the **controls gutter** exists because the browser's native `<video controls>` bar covers the bottom
+  ~90 px of a paused video, which hid caption 1 from the start. Video and poster are both 780x2024.
+- **Three pilot lessons recorded:** `quiz`, `lesson-plan`, `mistakes` (12-14 s each, 0.28-0.67 MB, 4/4/5 steps).
+- **All sixteen lessons are now recorded** (added after the pilot, in three batches): `today`, `classes`, `files`, `slides`,
+  `worksheet`, `activity`, `evaluation`, `results`, `homework`, `parents`, `check-before-class`, `games`, `whiteboard`. Each is one script
+  in `e2e/academy/lessons/`, 4-11 steps, every video under 1 MB at 780x2024. Recorder additions: a lesson may carry `initScript`
+  (`seedRandom` from `e2e/academy/seed.mjs`, so a generated paper or a game draws the same on every recording), `prepare(page)` (set-up
+  kept out of the video), and `overrides(path, method, url, request)` (the request body, for a screen that starts a sitting for the
+  student it was asked about); the recorder drops any screencast frame that is not 780x1688 (a Chrome relayout produced one 780x301 frame
+  that broke ffmpeg). The shared fixture changed in small, additive ways (a class code that the share-code alphabet excludes, so it
+  can never be a live code; the class list and class page agree on 8 students; `plainQuestions` words the sample exam without equations,
+  because Arabic with Latin maths prints scrambled on web). `check-before-class`, `games` and `whiteboard` are **partial**: each ends
+  on a caption that says what is not filmed and points to the text step (`بلّغ عن مشكلة`; playing on students' devices with «رمز اللعبة»;
+  «تصدير PDF» and «مشاركة السبورة برابط»).
+- **`publish.mjs`** copies only the named outputs of each recorded lesson into a Site_Iqra checkout's `academy/media/<id>/` and writes
+  `data/academy.json` (16 lessons: 3 with `media`, 13 with `media: null` at the pilot, all 16 with `media` now; paths site-absolute). `e2e/academy/README.md` has the whole
+  order of commands, the rules and the spike decision.
+- No «ما الجديد» entry: nothing changes for an existing account (a `next` only exists on a link from the website).
+
+**Verified:**
+- Unit tests: `pendingDestination`, `tour` (the new blocker), `academyExport`, and `node --test e2e/academy/*.test.mjs` (19 pass at
+  the end of the sixteen-lesson work, including a pixel check that the poster is step 1 over the caption band over the gutter at the video size,
+  and the recorder's frame-size filter). `pnpm run typecheck` is clean; the mobile suite: 10,178 tests, 10,168 pass, 0 fail, 10 skipped —
+  those two were run at the pilot commit; the sixteen-lesson work touched no app code, so they were not run again.
+- `e2e/academy/check-try.mjs` in a browser against the demo build: a signed-in teacher opening `/register?next=/ai-tools/quiz` ends on
+  the quiz, `next=https://evil.example` ends on Today, the stored destination is cleared after use, and reopening the app stays on Today.
+- The recorded frames and videos were actually watched, not only gated by size: the implementer read the pilot videos' frames at 25, 50
+  and 75 % and one per scene, plus the posters and step images; after the poster and gutter fixes the three re-assembled posters and a
+  2 s frame each of the quiz and mistakes videos were read again (caption band visible with the gutter below it, no ring in any poster). The controller read the
+  screenshots of the website pages.
+- **The website pages** (Site_Iqra draft branch `claude/academy-pages`; its draft PR is opened by the controller) were checked in a
+  browser, Chromium at 390 and 1366 px wide: the video loads, the walkthrough steps through, the try-links point at the app, reduced
+  motion and JS-off both work. This was a local static server, not the live site.
+- `publish.mjs` run against a throwaway copy of the website checkout (including one with no `data/` folder): 16 lessons, 3 with media,
+  13 `null`, and the media folders hold only `video.mp4`, `poster.jpg` and the `step-N.webp`. At the sixteen-lesson stage it was run
+  into a real Site_Iqra branch: 16 of 16 with media, the site builder wrote 16 pages, and the site's own tests passed (57/57). All 16
+  pages were opened in Chromium at 390 px against a local static server: video and poster present, walkthrough steps present, no broken
+  image, no horizontal scroll, no console error except the blocked analytics hosts. The 13 later pages were **not** re-checked at 1366 px,
+  with reduced motion, or with JS off (the three pilot pages were).
+
+**Not verified:**
+- **The live site.** The pages exist on the Site_Iqra draft branch `claude/academy-pages` and were checked in a browser (see Verified),
+  but they are not merged or deployed, so nothing was checked on www.iqrra.com, and the link from the site into the app was only
+  exercised from hand-written and locally served URLs.
+- **The fresh-account run, by eye.** Registering a new teacher from a `/register?next=/ai-tools/quiz` link, verifying the e-mail,
+  doing the first-time set-up, landing in the tool and seeing that the tour was not consumed (spec «Testing») was **not** done.
+  `check-try.mjs` covers only an already signed-in, already set-up demo teacher, and its foreign-URL case (`next=https://evil.example`)
+  passes almost trivially, because a refused value is never stored in the first place.
+- **A real sign-up end to end on production**: `next` through a real e-mail verification, on the real API.
+- **A native-speaker read of the captions.** They were written from the app's strings and read by us; fluent Arabic reads fine either way
+  (see CLAUDE.md), so an Arabic-speaking teacher should read all of them before the site goes public.
+- **Android.** Nothing here was run on a device.
+- **The thirteen later lessons** share those gaps (no native-speaker read of their captions, live site never opened, no fresh-account
+  sign-up-to-tool run, no device), and were checked by reading step images and contact sheets of video frames, not on a device.
+
+**Limits:**
+- The recordings show **fixture data** (a demo class, demo marks, a demo parent thread), the lesson page says so, and the whiteboard
+  lesson draws its circle and its erasing with **scripted pointer strokes**, not a hand.
+- **CI does not run `e2e/academy/*.test.mjs`** (`node --test e2e/academy/*.test.mjs`, 19 tests, no browser); wiring it is a follow-up.
+- The **worksheet** lesson is unseeded: its questions change with every recording, so a re-record needs its frames looked at again.
+- During auto-scroll, `worksheet`, `files` and `check-before-class` show transient 0.1-0.3 s frames with a book-figure tile (the figure
+  images load from a bucket the recorder cannot reach, so they read as grey tiles) or a mixed Arabic/maths line that web prints scrambled.
+  The step images and the held scenes were read and are clean; these transient frames are not.
+- Small blemishes left in: the `results` lesson's paper card reads «47.25 / 50 (94.5%)» (and the list row 94.5%) for a paper still
+  awaiting review, because the fixture's totals do not add up with the marks shown (about 1.5 s in the video, and in step 4's list row);
+  the `check-before-class` closing frame shows a clipped line of plain Arabic under the bottom bar; the `evaluation` question-count
+  dropdown is open for about 1 s in the video; `games` step 9 is nearly the same screen as step 8; a focus ring shows while typing in
+  a few videos; the whiteboard's default board name prints its date as «11-12-2026».
+- `quiz`, `lesson-plan` and `mistakes` (pilots) still have byte-identical consecutive step images.
+- The recordings are demo mode: durations of 12-14 s come from fixture answers that arrive at once; a live generation takes longer.
+- **`next` works on web only.** On Android a «جرّبها» link opens the website, not the app, so it never reaches the pending destination.
+- Every recording shows **fixture data**, and the `mistakes` lesson has **no demo badge** in frame. The website's lesson pages carry a
+  «recording shows demo data» note for that reason (the README says so); nothing in this repo enforces it.
+- The logout path now clears a pending destination, and the capture at module load is spent after its first save, so a Fast Refresh
+  remount cannot put a consumed destination back. Both are small and covered only by the existing `pendingDestination` unit tests
+  and the typecheck, not by a browser run.
+- A tap's step image is the screen *before* the tap, so a step that follows a look (`show`) can be the same picture; that is intended.
+- `STATUS.md` needed no edit: no line in it became untrue.
+
 ## Prior-knowledge review: the English quick-oral-questions heading, checked on production — 2026-12-10
 
 **What.** A check, not a change. The entry «Prior-knowledge review: the quick-oral-questions heading, checked on
