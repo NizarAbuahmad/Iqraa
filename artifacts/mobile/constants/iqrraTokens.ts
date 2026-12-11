@@ -36,36 +36,39 @@ export type IqrraRoles = {
   inverseSurface: string; inverseOnSurface: string; inversePrimary: string;
   success: string; onSuccess: string; successContainer: string; onSuccessContainer: string;
   warning: string; onWarning: string; warningContainer: string; onWarningContainer: string;
+  cta: string; onCta: string; ctaContainer: string; onCtaContainer: string;
 };
 
 const LIGHT: IqrraRoles = {
   brand: '#00A99D',
-  primary: '#1E6A63', onPrimary: '#E2FFFA', primaryContainer: '#A8F0E6', onPrimaryContainer: '#045C55',
-  secondary: '#4A6460', onSecondary: '#E2FFFA', secondaryContainer: '#CCE8E3', onSecondaryContainer: '#3D5653',
-  tertiary: '#356579', onTertiary: '#F3FAFF', tertiaryContainer: '#B6E7FE', onTertiaryContainer: '#245669',
-  error: '#A83836', onError: '#FFF7F6', errorContainer: '#FFDAD6', onErrorContainer: '#6E0A12',
-  background: '#F4EFE4', onBackground: '#2A3433',
-  surface: '#F4EFE4', onSurface: '#2A3433', surfaceVariant: '#DDD4BF', onSurfaceVariant: '#4C5654',
-  outline: '#6A7370', outlineVariant: '#B3AA96',
-  surfaceLowest: '#FFFFFF', surfaceLow: '#FBF8F1', surfaceContainer: '#ECE5D5', surfaceHigh: '#E4DCC9', surfaceHighest: '#DDD4BF',
-  inverseSurface: '#0A0F0E', inverseOnSurface: '#999E9C', inversePrimary: '#B6FEF4',
-  success: '#2B7A2F', onSuccess: '#FFFFFF', successContainer: '#C8E6C9', onSuccessContainer: '#1B5E20',
-  warning: '#8A5A00', onWarning: '#FFFFFF', warningContainer: '#FFDEA6', onWarningContainer: '#5C3D00',
+  primary: '#1B6B50', onPrimary: '#FFFFFF', primaryContainer: '#DDEFE5', onPrimaryContainer: '#14513A',
+  secondary: '#4A5E55', onSecondary: '#FFFFFF', secondaryContainer: '#E8EDE3', onSecondaryContainer: '#2F443A',
+  tertiary: '#2B5A85', onTertiary: '#FFFFFF', tertiaryContainer: '#DCE8F2', onTertiaryContainer: '#173F63',
+  error: '#C8372D', onError: '#FFFFFF', errorContainer: '#FBE5E2', onErrorContainer: '#7A1710',
+  background: '#F7F3EA', onBackground: '#14211C',
+  surface: '#F7F3EA', onSurface: '#14211C', surfaceVariant: '#E6DFCE', onSurfaceVariant: '#4D5B55',
+  outline: '#6B7871', outlineVariant: '#CFC6AE',
+  surfaceLowest: '#FFFFFF', surfaceLow: '#FFFFFF', surfaceContainer: '#EFE9D9', surfaceHigh: '#E7E0CC', surfaceHighest: '#E0D8C2',
+  inverseSurface: '#0C3B2E', inverseOnSurface: '#E3EFE8', inversePrimary: '#7FD1AE',
+  success: '#1F7A35', onSuccess: '#FFFFFF', successContainer: '#E4F4E7', onSuccessContainer: '#1C5E2A',
+  warning: '#8A5A00', onWarning: '#FFFFFF', warningContainer: '#FCEBCB', onWarningContainer: '#6B4506',
+  cta: '#F2A93B', onCta: '#0C3B2E', ctaContainer: '#FCEBCB', onCtaContainer: '#6B4506',
 };
 
 const DARK: IqrraRoles = {
   brand: '#00A99D',
-  primary: '#9CD1C9', onPrimary: '#0F4843', primaryContainer: '#265B55', onPrimaryContainer: '#B8EEE6',
-  secondary: '#B1CCC7', onSecondary: '#2C4541', secondaryContainer: '#27403D', onSecondaryContainer: '#A9C5C0',
-  tertiary: '#D9F2FF', onTertiary: '#2D5E72', tertiaryContainer: '#245669', onTertiaryContainer: '#B6E7FE',
-  error: '#FA746F', onError: '#490006', errorContainer: '#871F21', onErrorContainer: '#FFC9C4',
-  background: '#0A0F0E', onBackground: '#DCE8E5',
-  surface: '#0A0F0E', onSurface: '#DCE8E5', surfaceVariant: '#1D2826', onSurfaceVariant: '#A2ADAB',
-  outline: '#6D7875', outlineVariant: '#3F4A48',
-  surfaceLowest: '#000000', surfaceLow: '#0E1514', surfaceContainer: '#131B1A', surfaceHigh: '#192120', surfaceHighest: '#1D2826',
-  inverseSurface: '#F4EFE4', inverseOnSurface: '#515655', inversePrimary: '#346862',
-  success: '#81C784', onSuccess: '#0D3B10', successContainer: '#1B5E20', onSuccessContainer: '#C8E6C9',
-  warning: '#FFCC80', onWarning: '#3B2600', warningContainer: '#5C3D00', onWarningContainer: '#FFDEA6',
+  primary: '#7FD1AE', onPrimary: '#0C3B2E', primaryContainer: '#1B513E', onPrimaryContainer: '#CFEEDD',
+  secondary: '#B7CCC2', onSecondary: '#1E332A', secondaryContainer: '#243A30', onSecondaryContainer: '#C9DDD2',
+  tertiary: '#9CC4E6', onTertiary: '#10304D', tertiaryContainer: '#1C4468', onTertiaryContainer: '#CFE3F5',
+  error: '#F28B82', onError: '#4A0A06', errorContainer: '#7A1F19', onErrorContainer: '#FFD9D5',
+  background: '#0A1511', onBackground: '#E3EFE8',
+  surface: '#0A1511', onSurface: '#E3EFE8', surfaceVariant: '#1B2E26', onSurfaceVariant: '#A9C5B8',
+  outline: '#6E8A7D', outlineVariant: '#2F4A3F',
+  surfaceLowest: '#050C09', surfaceLow: '#0F1C16', surfaceContainer: '#14251D', surfaceHigh: '#1A2E25', surfaceHighest: '#20362C',
+  inverseSurface: '#F7F3EA', inverseOnSurface: '#26332D', inversePrimary: '#1B6B50',
+  success: '#7FD08A', onSuccess: '#0D3B16', successContainer: '#1C5E2A', onSuccessContainer: '#D2F0D6',
+  warning: '#F6C76B', onWarning: '#3B2600', warningContainer: '#5C3D00', onWarningContainer: '#FCEBCB',
+  cta: '#F2A93B', onCta: '#0C3B2E', ctaContainer: '#5C3D00', onCtaContainer: '#FCEBCB',
 };
 
 export const IQRRA_ROLES: Record<IqrraScheme, IqrraRoles> = { light: LIGHT, dark: DARK };
@@ -136,6 +139,8 @@ export function iqrraPalette(scheme: IqrraScheme, base: Palette): Palette {
     input: r.surfaceContainer,
     success: r.success,
     warning: r.warning,
+    cta: r.cta,
+    ctaForeground: r.onCta,
   };
 }
 
