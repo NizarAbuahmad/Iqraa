@@ -785,6 +785,11 @@ export const ar = {
   lessonSummaryGenerated: 'تمرين مولَّد',
   lessonSummaryEmpty: 'لا يوجد ملخص لهذا الدرس بعد',
   lessonSummaryError: 'تعذّر تحميل الملخص. تأكد من الاتصال وحاول مرة أخرى.',
+  summariesTileTitle: 'ملخصات الدروس',
+  summariesTileDesc: 'راجع الدرس في دقيقتين ثم اختبر نفسك',
+  summariesEmpty: 'لا توجد ملخصات لصفك بعد',
+  summariesError: 'تعذّر تحميل القائمة. تأكد من الاتصال وحاول مرة أخرى.',
+  summariesRowSoon: 'قريبًا',
   learningObjectives: 'الأهداف التعليمية',
   // Lesson library — the knowledge bank, scoped to one lesson.
   shelfTitle: 'مكتبة الدرس',

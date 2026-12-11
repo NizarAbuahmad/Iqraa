@@ -9,6 +9,7 @@
  */
 import { apiJson } from './apiClient.ts';
 import { isNotAvailable } from './lessonExplanationErrors.ts';
+import { chunkIds } from './lessonSummaryList.ts';
 import type { LessonTeachingOutput } from './ai/AIService.ts';
 
 export type LessonExplanation = { content: LessonTeachingOutput; variantId: string };
@@ -57,4 +58,21 @@ export async function reportLessonExplanation(variantId: string): Promise<void> 
     `/student/lesson-explanation/${encodeURIComponent(variantId)}/report`,
     { method: 'POST' },
   );
+}
+
+/**
+ * Which of these lessons have an approved explanation, in parts of 100 (the
+ * server's cap). Only used by the summaries list; a rejected part rejects the
+ * whole call so the list can offer a retry rather than show a half-true list.
+ */
+export async function getAvailableLessonIds(lessonIds: readonly string[], lang: 'ar' | 'en'): Promise<Set<string>> {
+  const found = new Set<string>();
+  for (const part of chunkIds(lessonIds)) {
+    const ids = part.map(encodeURIComponent).join(',');
+    const res = await apiJson<{ available: string[] }>(
+      `/student/lesson-explanation?lessonIds=${ids}&language=${lang === 'ar' ? 'arabic' : 'english'}`,
+    );
+    for (const id of res.available) found.add(id);
+  }
+  return found;
 }

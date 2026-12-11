@@ -246,6 +246,7 @@ function RootLayoutNav() {
       <Stack.Screen name="curriculum/lesson-detail" options={{ headerShown: false }} />
       <Stack.Screen name="curriculum/lesson-explanation" options={{ headerShown: false }} />
       <Stack.Screen name="curriculum/lesson-summary" options={{ headerShown: false }} />
+      <Stack.Screen name="curriculum/summaries" options={{ headerShown: false }} />
       <Stack.Screen name="curriculum/english" options={{ headerShown: false }} />
       <Stack.Screen name="ai-tools/lesson-plan" options={{ headerShown: false }} />
       <Stack.Screen name="ai-tools/worksheet" options={{ headerShown: false }} />
