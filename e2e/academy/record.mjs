@@ -6,7 +6,7 @@ import { recordLesson } from './recorder.mjs';
 import { assemble } from './assemble.mjs';
 import { checkLesson } from './check.mjs';
 
-const LESSONS = ['quiz', 'lesson-plan', 'mistakes', 'today', 'classes', 'files', 'slides', 'worksheet', 'activity', 'evaluation', 'results', 'homework', 'parents', 'check-before-class'];
+const LESSONS = ['quiz', 'lesson-plan', 'mistakes', 'today', 'classes', 'files', 'slides', 'worksheet', 'activity', 'evaluation', 'results', 'homework', 'parents', 'check-before-class', 'games'];
 const BASE = process.env.BASE ?? 'http://localhost:8098';
 const arg = process.argv[2];
 const ids = arg === 'all' ? LESSONS : [arg];

@@ -1,3 +1,4 @@
+import { seedRandom } from '../seed.mjs';
 import { getT } from '../../../artifacts/mobile/services/i18n.ts';
 import { resolveLessonPrepContext, toolParamsFor } from '../../../artifacts/mobile/services/lessonPrep.ts';
 
@@ -29,22 +30,13 @@ const placeAt = async (rec, target, y) => {
 const SHOW_Y = 685;
 
 // The worksheet generator draws its questions at random. This lesson holds still frames of the paper, so Math.random is
-// seeded (mulberry32) and the page shows the same questions on every recording.
-const seedRandom = () => {
-  let a = 7;
-  Math.random = () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-};
+// seeded and the page shows the same questions on every recording.
 // The question whose text is read and edited in scene 3: Arabic words with plain numbers and units, which render correctly.
 const PLOT = (rec) => rec.page.getByText('قطعة أرض مستطيلة').first();
 
 export default {
   id: 'check-before-class',
-  initScript: seedRandom,
+  initScript: seedRandom(7),
   startPath: `/ai-tools/worksheet?${q}`,
   scenes: [
     { caption: `اقرأ شارة المصدر في رأس الأداة: «${t('demoModeBadge')}» تعني محتوى تجريبيًا`, hold: 2600, run: async (rec) => {
