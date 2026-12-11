@@ -274,6 +274,8 @@ export function randomBox(seed: number): Extract<ChartFigure, { mode: 'box' }> {
 
 /** Marks of 40 pupils in classes of 10 from 20: frequencies 5, 5, 10, 10, 10 → cumulative 5, 10, 20, 30, 40 on a scale of 5 (8 steps; the axis runs to 45). */
 export const OGIVE_MARKS = { kind: 'chart', mode: 'ogive', step: 5, from: 20, width: 10, cum: [5, 10, 20, 30, 40] };
+/** The live clause's worked example (`MORE_CHART_EXAMPLES.ogive`): classes of 10 from 15, a scale of 10, frequencies 20, 10, 10, 20, 20. No cumulative value is a printed boundary (15, 25 … 65) or the step. */
+export const OGIVE_LIVE = { kind: 'chart', mode: 'ogive', step: 10, from: 15, width: 10, cum: [20, 30, 40, 60, 80] };
 /** Eight classes of 20 from 0 with an empty first and last class (flat segments), total 90 = 9 steps of 10: the gate's edge. */
 export const OGIVE_FLAT = { kind: 'chart', mode: 'ogive', step: 10, from: 0, width: 20, cum: [0, 10, 10, 40, 60, 80, 90, 90] };
 

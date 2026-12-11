@@ -45,6 +45,12 @@ describe("slice 4c: the clauses", () => {
   it("every example passes the gate unchanged", () => {
     for (const m of ["ogive", "density-histogram"] as const) { const f = JSON.parse(MORE_CHART_EXAMPLES[m]); assert.deepEqual(resolveFigure(f), f, m); }
   });
+  it("the ogive worked example's cumulative values are not numbers printed on its axis: not a class boundary, not the step (final review M3)", () => {
+    const og = JSON.parse(MORE_CHART_EXAMPLES.ogive);
+    const edges = Array.from({ length: og.cum.length + 1 }, (_, i) => og.from + i * og.width);
+    for (const v of og.cum) assert.ok(!edges.includes(v) && v !== og.step, `ogive example: ${v} is printed on the axis (${edges})`);
+    assert.deepEqual(resolveFigure(og), og);
+  });
   it("the ogive clause states R-O in both languages: what is judged, and that median / quartiles / percentiles are not", () => {
     const en = chartMoreFormatEn(["ogive"]), ar = chartMoreFormatAr(["ogive"]);
     for (const s of ["the total", "cumulative frequency at a class boundary", "difference between two neighbouring points", "median", "quartile", "percentile", "never states a cumulative frequency"]) assert.ok(en.includes(s), s);
@@ -75,20 +81,20 @@ describe("slice 4c: sanitize", () => {
     const out: any = sanitizeWorksheetExtras("worksheet", { sections: [{ questions: [{ text: "q", points: 1, visual }] }], answerKey: [{ num: 1, answer }] }, { figures: true, chartModes });
     return out.sections[0].questions[0].visual;
   };
-  const OG = () => JSON.parse(MORE_CHART_EXAMPLES.ogive);      // cum 5,10,20,30,40
+  const OG = () => JSON.parse(MORE_CHART_EXAMPLES.ogive);      // from 15, width 10, step 10, cum 20,30,40,60,80: classes 20,10,10,20,20
   const DH = () => JSON.parse(MORE_CHART_EXAMPLES["density-histogram"]); // freq 20,50,80,20; densest 10–20
   it("keeps a figure whose key it determines (JSON numbers coerce)", () => {
-    for (const a of ["40", 40, "20", "10"]) assert.ok(kept(OG(), a, ["ogive"]), String(a));
+    for (const a of ["80", 60, "30", "10"]) assert.ok(kept(OG(), a, ["ogive"]), String(a)); // the total, a point, a point, a class frequency
     for (const a of ["170", 80, "10–20"]) assert.ok(kept(DH(), a, ["histogram", "density-histogram"]), String(a));
   });
   it("drops the DRAWING (question and key stay) for an interpolated reading, a density alone, the wrong class", () => {
-    assert.equal(kept(OG(), "25", ["ogive"]), undefined);   // a median read between points
+    assert.equal(kept(OG(), "50", ["ogive"]), undefined);   // a median read between points
     assert.equal(kept(DH(), "5", ["histogram", "density-histogram"]), undefined);  // a density, not a frequency
     assert.equal(kept(DH(), "20–40", ["histogram", "density-histogram"]), undefined);
   });
   it("drops a mode the topic does not draw, and a hostile payload", () => {
-    assert.equal(kept(OG(), "40", ["histogram"]), undefined);
-    assert.equal(kept(JSON.parse('{"kind":"chart","mode":"ogive","step":5,"from":20,"width":10,"cum":[5,10,20,30,40],"__proto__":{}}'), "40", ["ogive"]), undefined);
+    assert.equal(kept(OG(), "80", ["histogram"]), undefined);
+    assert.equal(kept(JSON.parse('{"kind":"chart","mode":"ogive","step":10,"from":15,"width":10,"cum":[20,30,40,60,80],"__proto__":{}}'), "80", ["ogive"]), undefined);
   });
 });
 

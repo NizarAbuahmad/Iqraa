@@ -5,7 +5,7 @@ import { resolveFigure } from '../gate.ts';
 import { figureAltText } from '../alt.ts';
 import { FIGURE_LIMITS as L } from '../limits.ts';
 import type { ChartFigure } from '../types.ts';
-import { BAR_FRUIT, BOX_MARKS, HIST_HEIGHTS, OGIVE_FLAT, OGIVE_MARKS, PIE_SPORTS, randomOgive } from './chartGen.ts';
+import { BAR_FRUIT, BOX_MARKS, HIST_HEIGHTS, OGIVE_FLAT, OGIVE_LIVE, OGIVE_MARKS, PIE_SPORTS, randomOgive } from './chartGen.ts';
 
 type Ogive = Extract<ChartFigure, { mode: 'ogive' }>;
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
@@ -225,6 +225,14 @@ describe('ogive and density-histogram: a number wrapped in an approximation or a
     for (const k of ['الوسيط تقريبًا خمسة وعشرون', 'approximately seven', 'about half', 'a = b = 4', 'الأكبر']) assert.equal(chartAnswerAgrees(f, k), true, k);
     assert.equal(chartAnswerAgrees(f, '35'), false);
     assert.equal(chartAnswerAgrees(f, '30'), true);
+  });
+  it('the live clause\'s ogive example (cum 20 30 40 60 80, frequencies 20 10 10 20 20): the same verdicts, and no cumulative value is on the axis', () => {
+    const live = resolveChart(OGIVE_LIVE) as Ogive;
+    assert.deepEqual(live, OGIVE_LIVE);
+    const axis = [...Array.from({ length: live.cum.length + 1 }, (_, i) => live.from + i * live.width), live.step];
+    for (const v of live.cum) assert.ok(!axis.includes(v), `${v} is printed on the axis`);
+    for (const k of ['35', '≈35', '35 students', '35 (approx.)', 'حوالي 35', '50', '≈ 50', 'about 25 students']) assert.equal(chartAnswerAgrees(live, k), false, k);
+    for (const k of ['80', '60', '10', '≈80', '80 students', '80 (approx.)', 'حوالي 60', '10 طلاب']) assert.equal(chartAnswerAgrees(live, k), true, k);
   });
   it('the flat example: a class frequency of 0 still agrees, wrapped or not', () => {
     const flat = resolveChart(OGIVE_FLAT) as Ogive;

@@ -36,6 +36,8 @@ const PIE_TWO = { kind: "chart", mode: "pie", unit: "percent", items: [{ name: "
 const HIST_HEIGHTS = { kind: "chart", mode: "histogram", step: 5, from: 140, width: 10, counts: [5, 15, 30, 20, 10] };
 const BOX_MARKS = { kind: "chart", mode: "box", from: 0, to: 50, tick: 5, min: 5, q1: 15, median: 25, q3: 35, max: 45 };
 const OGIVE_MARKS = { kind: "chart", mode: "ogive", step: 5, from: 20, width: 10, cum: [5, 10, 20, 30, 40] };
+/** The live ogive example: no cumulative value is a printed boundary (final review M3). */
+const OGIVE_LIVE = { kind: "chart", mode: "ogive", step: 10, from: 15, width: 10, cum: [20, 30, 40, 60, 80] };
 const DENSITY_TV = { kind: "chart", mode: "density-histogram", step: 1, edges: [0, 10, 20, 40, 60], densities: [2, 5, 4, 1] };
 
 const withFlag = <T>(value: string | undefined, fn: () => T): T => {
@@ -185,14 +187,14 @@ describe("every worked example is one the gate returns unchanged", () => {
   it("the copies above are lib/figure's own fixtures (a computed path keeps tsc from pulling that package's source into this one's rootDir)", async () => {
     const path = fileURLToPath(new URL("../../../../../lib/figure/src/__tests__/chartGen.ts", import.meta.url));
     const lib: Record<string, unknown> = await import(path);
-    const copies: Record<string, unknown> = { TALLY_CARS, LINE_TEMP, DBAR_SPORTS, PIE_SPORTS, PIE_DEGREES, PIE_TWO, HIST_HEIGHTS, BOX_MARKS, OGIVE_MARKS, DENSITY_TV };
+    const copies: Record<string, unknown> = { TALLY_CARS, LINE_TEMP, DBAR_SPORTS, PIE_SPORTS, PIE_DEGREES, PIE_TWO, HIST_HEIGHTS, BOX_MARKS, OGIVE_MARKS, OGIVE_LIVE, DENSITY_TV };
     for (const [name, copy] of Object.entries(copies)) {
       assert.ok(name in lib, `${name} no longer exists in lib/figure's chartGen.ts: update this copy`);
       assert.deepEqual(copy, lib[name], `${name} differs from lib/figure's fixture: update this copy`);
     }
   });
   it("one per mode, and each is the library's own fixture", () => {
-    const fixtures: Record<MoreChartMode, unknown> = { tally: TALLY_CARS, line: LINE_TEMP, "double-bar": DBAR_SPORTS, pie: PIE_SPORTS, histogram: HIST_HEIGHTS, box: BOX_MARKS, "density-histogram": DENSITY_TV, ogive: OGIVE_MARKS };
+    const fixtures: Record<MoreChartMode, unknown> = { tally: TALLY_CARS, line: LINE_TEMP, "double-bar": DBAR_SPORTS, pie: PIE_SPORTS, histogram: HIST_HEIGHTS, box: BOX_MARKS, "density-histogram": DENSITY_TV, ogive: OGIVE_LIVE };
     assert.deepEqual(Object.keys(MORE_CHART_EXAMPLES).sort(), [...MORE_CHART_MODES].sort());
     for (const m of MORE_CHART_MODES) {
       const raw = JSON.parse(MORE_CHART_EXAMPLES[m]);
@@ -357,7 +359,7 @@ describe("what a clause tells the model, in both languages", () => {
       ["line", /A line graph determines: .*largest rise between two neighbouring points/, /ويحدد التمثيل بالخطوط: .*أكبر ارتفاع بين نقطتين متجاورتين/],
       ["double-bar", /A double bar graph determines: .*the sum or the difference of the two columns of a category/, /ويحدد التمثيل بالأعمدة المزدوجة: .*ومجموع عمودي فئة أو الفرق بينهما/],
       ["pie", /A pie chart determines: the value of the unknown sector/, /ويحدد التمثيل بالقطاعات الدائرية: قيمة القطاع المجهول/],
-      ["histogram", /A histogram determines: .*running sum/, /ويحدد المدرج التكراري: .*مجموع تراكمي/],
+      ["histogram", /A histogram of equal classes determines: .*running sum/, /ويحدد المدرج التكراري ذو الفئات المتساوية: .*مجموع تراكمي/],
       ["box", /A box plot determines: each of the five marks, the range \(max - min\), the interquartile range \(q3 - q1\)/, /ويحدد مخطط الصندوق: كل علامة من العلامات الخمس/],
     ];
     for (const [m, en, ar] of probes) {
@@ -389,12 +391,12 @@ describe("what a clause tells the model, in both languages", () => {
   });
   it("histogram: a class is answered with its label written as the drawing prints it, lo-hi, a hyphen or an en dash (final review I1)", () => {
     const en = chartMoreFormatEn(["histogram"]);
-    assert.match(en, /A question about WHICH class is answered with the class's own label, written exactly as the drawing prints it/);
+    assert.match(en, /For a histogram of equal classes, a question about WHICH class is answered with the class's own label, written exactly as the drawing prints it/);
     assert.match(en, /"lo-hi" with lo = from \+ i \* width and hi = lo \+ width - 1/);
     assert.match(en, /"140-149", a hyphen or an en dash/);
     assert.match(en, /any other range, or a class that is not drawn, drops the drawing/);
     const ar = chartMoreFormatAr(["histogram"]);
-    assert.match(ar, /والسؤال عن أي فئة جوابه تسمية الفئة نفسها مكتوبة كما يكتبها الرسم تمامًا/);
+    assert.match(ar, /والسؤال عن أي فئة في المدرج ذي الفئات المتساوية جوابه تسمية الفئة نفسها مكتوبة كما يكتبها الرسم تمامًا/);
     assert.match(ar, /«lo-hi» حيث «lo = from \+ i \* width» و«hi = lo \+ width - 1»/);
     assert.match(ar, /«140-149»، بشرطة أو شرطة قصيرة/);
     // the frequency-density histogram also names its densest class as «lo-hi» (slice 4c), in its own sentence
@@ -403,6 +405,23 @@ describe("what a clause tells the model, in both languages", () => {
     const f = resolveFigure(HIST_HEIGHTS)!;
     for (const key of ["140-149", "140–149", "180-189"]) assert.equal(figureAnswerAgrees(f, key), true, key);
     for (const key of ["140-150", "141-150", "190-199"]) assert.equal(figureAnswerAgrees(f, key), false, key);
+  });
+  it("G9 lists both histograms: each «lo-hi» rule is attributed to its own mode, and the equal-class sentences do not read as covering the density chart (final review M1)", () => {
+    const en = chartMoreFormatEn(["histogram", "density-histogram"]);
+    const ar = chartMoreFormatAr(["histogram", "density-histogram"]);
+    const sentenceWith = (text: string, needle: string) => text.split(/(?<=\.|؛) /).find(x => x.includes(needle)) ?? "";
+    // histogram: hi = lo + width - 1, in the sentence about a histogram of EQUAL classes; density: hi is the neighbouring edge, in the sentence about UNEQUAL classes
+    assert.match(sentenceWith(en, "hi = lo + width - 1"), /^For a histogram of equal classes, /);
+    assert.match(sentenceWith(en, "two neighbouring edges"), /^For a histogram of unequal classes, /);
+    assert.doesNotMatch(sentenceWith(en, "two neighbouring edges"), /width - 1/);
+    assert.match(sentenceWith(en, "the highest or the lowest count"), /^A histogram of equal classes determines: /);
+    assert.equal(en.split("the highest or the lowest count").length - 1, 1, "only the equal-class histogram speaks of a highest count");
+    assert.match(ar, /في المدرج ذي الفئات المتساوية جوابه[^؛]*«hi = lo \+ width - 1»/);
+    assert.match(ar, /في المدرج ذي الفئات غير المتساوية جوابه[^؛]*حدّان متجاوران/);
+    assert.match(ar, /ويحدد المدرج التكراري ذو الفئات المتساوية: .*وأعلى تكرار أو أدناه/);
+    // the density clause alone says hi is the next edge, never the edge less one
+    assert.match(chartMoreFormatEn(["density-histogram"]), /hi is the next edge, never the edge less 1/);
+    assert.match(chartMoreFormatAr(["density-histogram"]), /hi الحدّ التالي لا «الحدّ - 1»/);
   });
   it("tally: strokes in groups of five, no number printed; line and histogram: no value on a point or a bar; double bar: a legend", () => {
     assert.match(chartMoreFormatEn(["tally"]), /groups of five \(four strokes crossed by a fifth\) and prints no number at all/);
