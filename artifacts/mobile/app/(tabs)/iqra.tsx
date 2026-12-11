@@ -4471,7 +4471,7 @@ function IqraChatScreen() {
               borderColor: colors.border,
               paddingVertical: 10,
               paddingHorizontal: 12,
-              shadowColor: '#081B3A',
+              shadowColor: '#0C3B2E',
               shadowOpacity: 0.07,
               shadowRadius: 14,
               shadowOffset: { width: 0, height: 4 },

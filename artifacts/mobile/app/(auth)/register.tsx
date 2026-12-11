@@ -535,7 +535,7 @@ export default function RegisterScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  formPanel: { flex: 1, backgroundColor: '#F5F7FA' },
+  formPanel: { flex: 1, backgroundColor: '#F7F3EA' },
   formPanelWide: { flex: 1, justifyContent: 'center' },
   scroll: { flexGrow: 1, paddingHorizontal: 24, width: '100%', alignSelf: 'center' },
   topRow: { alignItems: 'center', justifyContent: 'flex-start', marginBottom: 20 },
