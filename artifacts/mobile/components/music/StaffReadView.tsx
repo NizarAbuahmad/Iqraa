@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { CLEFS, SOLFEGE, isLine, solfegeAt, type StaffReadActivity } from '@workspace/curriculum/music';
 import { useColors } from '@/hooks/useColors';
@@ -27,7 +27,11 @@ export function StaffReadView({ activity, onDone }: { activity: StaffReadActivit
   const [solved, setSolved] = useState(false);
   const [picked, setPicked] = useState<number | null>(null);
 
+  // State lags a frame; a second tap in that frame must not report the same activity twice.
+  const doneRef = useRef(false);
+
   useEffect(() => {
+    doneRef.current = false;
     setWrong([]);
     setAttempts(0);
     setSolved(false);
@@ -39,10 +43,11 @@ export function StaffReadView({ activity, onDone }: { activity: StaffReadActivit
   const nameOf = (solfegeIndex: number) => SOLFEGE[solfegeIndex]![lang === 'ar' ? 'ar' : 'en'];
 
   const submit = (key: number) => {
-    if (solved || wrong.includes(key)) return;
+    if (solved || doneRef.current || wrong.includes(key)) return;
     const next = attempts + 1;
     setAttempts(next);
     if (key === correctKey) {
+      doneRef.current = true;
       setSolved(true);
       setPicked(null);
       if (mode !== 'clef') void playEvents(notePhrase(pos).events);

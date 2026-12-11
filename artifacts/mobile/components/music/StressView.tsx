@@ -38,8 +38,11 @@ export function StressView({ activity, onDone }: { activity: StressActivity; onD
   const [solved, setSolved] = useState(false);
   const [busy, setBusy] = useState(false);
   const gen = useRef(0);
+  // State lags a frame; a second tap in that frame must not report the same activity twice.
+  const doneRef = useRef(false);
 
   useEffect(() => {
+    doneRef.current = false;
     setHeard([false, false]);
     setLit(null);
     setNoSound(false);
@@ -92,9 +95,11 @@ export function StressView({ activity, onDone }: { activity: StressActivity; onD
   };
 
   const finish = (key: number) => {
+    if (doneRef.current) return;
     const next = attempts + 1;
     setAttempts(next);
     if (key === activity.answer) {
+      doneRef.current = true;
       gen.current++;
       stopClip();
       setLit(null);

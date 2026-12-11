@@ -74,6 +74,10 @@ export function StaffNotation({ note, ghost, onTap, blocked = [], bandLabel, lab
       <Svg viewBox={`0 0 ${W} ${H}`} width="100%" height="100%" style={{ position: 'absolute' }}>
         <Lines ink={ink} from={LEFT} to={RIGHT} />
         <ClefPath clef="treble" ink={ink} />
+        {blocked.map(p => {
+          const y = staffGeometry(p).y;
+          return <Line key={`x${p}`} x1={NOTE_X - 16} y1={y} x2={NOTE_X + 16} y2={y} stroke={colors.mutedForeground} strokeWidth={2} strokeLinecap="round" strokeDasharray="3 4" opacity={0.7} />;
+        })}
         {ghost !== null && ghost !== undefined ? <NoteHead pos={ghost} ink={colors.primary} faint /> : null}
         {note !== undefined ? <NoteHead pos={note} ink={ink} /> : null}
       </Svg>
