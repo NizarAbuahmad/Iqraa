@@ -23,9 +23,14 @@ test('in every two-line item the top row and each choice are the same width', ()
     if (a.kind !== 'two-line-read') continue;
     for (const c of a.choices) assert.equal(barWidth(c), barWidth(a.top), a.id);
     // and a beat that both rows sound starts at one x
-    const topStarts = new Set(sounded(a.top).map(s => s.start));
-    const same = sounded(a.choices[a.answer]!).filter(s => topStarts.has(s.start));
-    for (const s of same) assert.equal(xAtUnit(s.start), PAD_L + s.start * UNIT_W + 9);
+    const xsOf = (bar: Bar) => new Map(sounded(bar).map((s, i) => [s.start, i] as const));
+    const top = xsOf(a.top), bottom = xsOf(a.choices[a.answer]!);
+    const topX = symbolXs(a.top), bottomX = symbolXs(a.choices[a.answer]!);
+    // symbolXs indexes symbols (rests included), so map by start unit instead of by sounded index
+    const startsAt = (bar: Bar) => { let at = 0; return bar.map(e => { const s = at; at += UNITS[e.value]; return s; }); };
+    const tStarts = startsAt(a.top), bStarts = startsAt(a.choices[a.answer]!);
+    tStarts.forEach((u, i) => { const j = bStarts.indexOf(u); if (j >= 0) assert.equal(topX[i], bottomX[j], `${a.id}: beat at unit ${u}`); });
+    assert.ok(top.size >= 1 && bottom.size >= 1);
   }
   assert.equal(UNITS.sixteenth, 1);
 });

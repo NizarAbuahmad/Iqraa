@@ -189,7 +189,7 @@ export const activityById = (id: string): MusicActivity | undefined => MUSIC_ACT
 
 export type MusicLesson = { lessonId: string; gradeId: 'grade-1' | 'grade-4' | 'grade-5'; activityIds: string[] };
 
-/** The lessons that have activities, in book order, each with its activity ids. */
+/** The lessons that have activities, in the order their activities were added (not book order: the hub sorts), each with its activity ids. */
 export const MUSIC_LESSONS: readonly MusicLesson[] = (() => {
   const order: string[] = [];
   for (const a of MUSIC_ACTIVITIES) if (!order.includes(a.lessonId)) order.push(a.lessonId);

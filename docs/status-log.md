@@ -48,6 +48,8 @@ already tried wrongly in `place` mode is struck with a faint dashed line on the 
   (`STAFF_VIEW` in `services/music/staff.ts`) and the whole clef shows.
 
 **Not verified / known limits.**
+- Dark mode was not looked at: every screenshot above is light mode, so the clef, ghost note and tap-band strike are
+  unchecked on the dark card.
 - The treble clef is a hand-drawn path. Its look was checked only as stated above, on a screen in a desktop browser; it
   was never compared with the book's page or seen on a phone, and the bass and reversed clefs (the wrong choices) were
   looked at the same way and no more.

@@ -1,5 +1,5 @@
 /**
- * Where things are drawn on the staff, and what a note sounds like. Pure. The view box is 240 x 205: the position step
+ * Where things are drawn on the staff, and what a note sounds like. Pure. The view box is 240 x 219: the position step
  * (half a line gap) is 14, big enough to tap, and the treble clef is scaled 1.75 from its drawing grid (line gap 16).
  */
 import { staffHz, STAFF_POSITIONS } from '@workspace/curriculum/music';
