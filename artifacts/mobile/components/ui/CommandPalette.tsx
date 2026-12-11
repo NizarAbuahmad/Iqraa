@@ -256,7 +256,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     borderWidth: 1,
     overflow: 'hidden',
-    shadowColor: '#081B3A',
+    shadowColor: '#0C3B2E',
     shadowOpacity: 0.18,
     shadowRadius: 30,
     shadowOffset: { width: 0, height: 12 },

@@ -98,6 +98,115 @@ The guided-inquiry source (Kirschner, Sweller & Clark 2006) argues FOR guidance,
 reads as against unguided discovery. The «ما الجديد» date is 2026-12-10 (moved from 12-04 when `main`
 gained 12-05 entries; `whatsNew.test.ts` needs the list newest first) and must be moved again to the real merge day
 if the merge slips (never the entry's id).
+## Prior-knowledge review: the English quick-oral-questions heading, checked on production — 2026-12-10
+
+**What.** A check, not a change. The entry «Prior-knowledge review: the quick-oral-questions heading, checked on
+production» read the Arabic plan; its «Not verified» said the English heading ("Quick oral questions:") had not been
+exercised live. One English plan has now been: the demo teacher opened the same lesson («نظرية بور لذرة الهيدروجين»,
+`kbl-chem-s1-nccd-u1_l1`) with the interface in English, switched on «Include a review of prior curriculum knowledge»
+and prepared the plan (`includePriorReview` true, `priorReadiness` null, request language `english`), against the API
+serving ad03e8e (which contains #1676).
+
+**Found.**
+- The review teaches three concepts as Check / Re-teach / Confirm, each with a worked example in steps, then puts the
+  remaining two under «Quick oral questions:», each with its question and answer, and ends with a "Link:" line to the
+  day's lesson. "Last line" appears nowhere in the plan.
+- Every answer key was checked by hand and is correct: particle charges and places, neutral sodium (11 protons, 11
+  electrons), the configurations of oxygen, carbon and magnesium, group 1 losing and chlorine (seven outer electrons)
+  gaining.
+- Two small wording quirks, neither a defect in the heading: the title keeps the lesson's Arabic name in brackets (the
+  lesson's own title), and one quick question opens «What did the book say scientists noticed…», which reads oddly.
+
+**How it was driven.** With the English topic text in the URL the review option stayed disabled (the lesson was not
+matched); the lesson's Arabic title with the interface in English enabled it. That concerns how the check was driven,
+not a teacher picking the lesson from the list, and it was not investigated further.
+
+**Cleanup.** Nothing was created besides the generated plan; the session was logged out and its token deleted.
+
+**Not verified:** one plan, one lesson, one subject, no readiness results. It shows the English wording can be followed,
+not how often it is.
+
+## Prior-knowledge review: the quick-oral-questions heading, checked on production — 2026-12-10
+
+**What.** A check, not a change. The entry «Prior-knowledge review: a named heading for quick oral questions, not "a last
+line"» (#1676) said no live plan had been generated with the new wording. One has now: after the deploy of ad03e8e
+(which contains #1676), the demo teacher generated a Grade 10 chemistry plan for «نظرية بور لذرة الهيدروجين»
+(`kbl-chem-s1-nccd-u1_l1`) through the web app, with «تضمين مراجعة للمعارف السابقة من المنهاج» on and no readiness
+results (`priorReadiness` null) — the same request as plan A in «Prior-knowledge review: two live lesson plans read on
+production».
+
+**Found.**
+- The review teaches three concepts with تحقّق / إعادة شرح / تأكيد, each with a worked example in steps, then puts the
+  other four under «أسئلة شفهية سريعة:», one bullet each with its question and answer, and ends with the link to the
+  day's lesson. Neither «سطر أخير» nor «السطر الأخير» appears anywhere in the plan.
+- It was generated, not served from the pool: its `variantId` differs from plan A's, as expected after
+  `PRIOR_REVIEW_CLAUSE_VERSION` moved to 2026-12-10.
+- Every answer key was checked by hand and is correct: particle counts (H 1/0/1, Na 11/12/11, F 9/10/9), electron
+  configurations (Na, O, Cl), electrons lost or gained (Li −1, F +1, Mg −2), and the four quick questions.
+- All numbers in this plan are Latin digits; the mixed «(٧ دقائق)» seen in plan A did not recur here.
+
+**Cleanup.** Nothing was created besides the generated plan itself; the session was logged out and its token deleted.
+
+**Not verified:** one plan, one lesson, one subject, Arabic only, no readiness results. It shows the model can follow
+the heading, not how often it does; the English heading ("Quick oral questions:") was not exercised live.
+
+## Skills Corner: three small leftovers — 2026-12-10
+
+**What:** (1) `skillsMinutes` in Arabic now agrees with the number (one → «دقيقة واحدة», two → «دقيقتان»); every routine today is 8–12 minutes, so this changes nothing on screen yet and only guards a future shorter routine. (2) The «copied» reset timer on the routine screen is held in a ref and cleared on unmount. (3) Six Arabic answers that ended a sentence on a Latin equation (`find-ai-mistake` ×3, `does-it-make-sense` ×2, `odd-one-out` ×1) lost their final full stop, so there is no full stop beside a formula to land on the wrong side. This changes the approved text by six dots and nothing else; the English answers keep theirs.
+
+**Verified:** a test for the minutes wording (`skillsLinks.test.ts`); `pnpm run typecheck` clean; `lib/curriculum` `pnpm test` 977/977; `artifacts/mobile` `pnpm test` 10916 pass, 0 fail.
+
+**Not verified:** the full-stop fix removes the case rather than fixing the bidi placement, which was never reproduced in a browser. Any other Arabic line that ends on a formula or number followed by punctuation would still be exposed. The timer fix is not exercised by a test (it is a screen effect).
+
+## Prior-knowledge review: a named heading for quick oral questions, not "a last line" — 2026-12-10
+
+**What.** A live lesson plan read on production on 2026-12-10 («Prior-knowledge review: two live lesson plans read on
+production») headed its extra concept «سطر أخير:» — the prompt said «وما زاد عنها فاذكره في سطر أخير», and the model
+copied the phrase as a label. Both places that send a concept to a quick oral question now name the heading instead:
+the review's shape (`PRIOR_REVIEW_SHAPE_AR`/`_EN`, concepts past the third go after the last concept «تحت العنوان
+«أسئلة شفهية سريعة:»», each with its answer) and the readiness clause (`readinessClauseAr`/`En`, a concept most of
+the class knew). `PRIOR_REVIEW_CLAUSE_VERSION` is bumped to `2026-12-10`, so only plans that ask for a review start a
+fresh pool and those pooled with the old wording are not served again. The offline review (`lpPriorReview`) writes a
+sentence, not a label, and is unchanged.
+
+**Verified.** A new test in `prompts.test.ts` fails on the old prompts and passes now: no «سطر أخير»/«السطر الأخير» (or
+"last line") in the Arabic and English prompts, with and without readiness results, and the named heading present.
+api-server build + 3,620 tests, `pnpm run typecheck`.
+
+**Not verified.** No live plan has been generated with the new wording; whether the model uses the heading as written
+is unmeasured. No «ما الجديد»: the plan's content changes only in one label.
+
+## Prior-knowledge review: two live lesson plans read on production — 2026-12-10
+
+**What.** A check, not a change. The entry «Readiness check: ask the class before the lesson…» (#1588) said no live
+model had written the new prior-knowledge review. Two plans were generated through `app.iqrra.com` (the real lesson-plan
+screen, the request and the response captured in the browser), as the demo teacher, for
+«نظرية بور لذرة الهيدروجين» (`kbl-chem-s1-nccd-u1_l1`) with «تضمين مراجعة للمعارف السابقة من المنهاج» ticked:
+**A** with no readiness results, **B** after a readiness check in a throwaway class whose three students all missed two
+of its five concepts (the request carried `priorReadiness`: the periodic-table concept and «استكشاف الذرّة» 3 of 3
+missed, the other three 0 of 3). The class and the readiness paper were deleted afterwards and the session signed out;
+both plans stay in the shared pool like any teacher's (B's key includes the readiness counts, so it is served only to an
+identical request).
+
+**Verified.** Both follow the routine: per concept a check question with its answer, a re-teach with a worked example,
+and a confirming question with its answer, in the first person («سأسأل…», «سأكتب…»), then a link to today's lesson. A
+takes three concepts in full and the fourth as a quick oral question. B opens with exactly the two missed concepts, each
+headed «أخطأ 3 من 3 طلاب…», and gives the three the class knew only quick oral questions. Every answer key was checked
+by hand and is right (atom composition; 1s¹, 1s², 1s² 2s¹, Na 1s² 2s² 2p⁶ 3s¹; Na 11/12/11 and Cl 17/18/17 from Z
+and A; group 1 loses one electron, group 17 gains one, Mg → Mg²⁺, O gains two; table ordered by atomic number; atomic
+size grows down a group).
+
+**Rough edges, not fixed:** (1) A heads its extra concept «سطر أخير:» — the model copied the prompt's own phrase («فاذكره
+في سطر أخير», `PRIOR_REVIEW_SHAPE_AR` in `prompts.ts`) as a label. (2) A writes «(٧ دقائق تقريبًا)» in Arabic-Indic
+digits and every other number in Latin digits. (3) B names its first concept «مكوّنات الذرة ومراحل اكتشافها» but the
+re-teach covers only the composition, not the stages of discovery. (4) B's «أسئلة شفهية سريعة للمفاهيم الأخرى» adds two
+questions (the table's ordering, atomic size) that belong to the missed periodic-table concept, not to the ones the
+class knew.
+
+**Not verified:** one lesson only, one subject, Arabic only; two samples say nothing about how often the rough edges
+recur. Plan A may have been served from the pool rather than generated for this request; it follows the new routine, so
+it was written by the new prompt either way.
+
 ## Grade 1–3 maths: counting wording in the live prompts — 2026-12-10
 
 **Why.** A teacher review of Grade 1, 2, 3, 4 and 7 maths (1,435 cells: lesson plan, worksheet, quiz,
@@ -2036,7 +2145,7 @@ how well each is covered. Staff-only, so no «ما الجديد» entry.
 **Not verified / limits:**
 - Tests check the content's shape, not whether the maths and chemistry are right. Every answer was worked by hand, and the owner reviews the Arabic and the subject content before merge.
 - The browser look was one scripted pass in headless Chromium on a Linux container, not on a device. The present mode of `find-ai-mistake` was looked at in desktop-light-ar, phone-dark-en and phone-light-ar (the shelf was covered in all combinations). Not looked at: the other routines' present mode, the routine screen in desktop-en and phone-dark-ar, the Previous button, and the prep-panel collapse. Not run on Android or iOS, or in Safari.
-- In Arabic answer prose, punctuation next to a Western digit lands on the wrong side on the board («الخطوة 3:» showed as «الخطوة :3»). The answers now name steps with ordinal words («الخطوة الثالثة»), so that case is gone; a full stop right after a number or equation (e.g. «= 12.») can still sit on the wrong side. The maths reads in order. Not re-checked in a browser after the wording change.
+- In Arabic answer prose, punctuation next to a Western digit lands on the wrong side on the board («الخطوة 3:» showed as «الخطوة :3»). The answers now name steps with ordinal words («الخطوة الثالثة»), so that case is gone; a full stop right after a number or equation (e.g. «= 12.») could still sit on the wrong side (since sidestepped, see «Skills Corner: three small leftovers»). The maths reads in order. Not re-checked in a browser after the wording change.
 - Playwright's screenshots were taken at 1x; the mixed Arabic-and-maths lines (a Latin run inside an Arabic sentence) read correctly in the DOM and in the 2x zoom, but bidi punctuation placement (a colon after an Arabic word, a full stop after a formula) was only eyeballed.
 - No AI, no API and no student progress.
 - The route is reachable by any role, but the tile shows only for teachers.

@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 
 import { SKILL_IDS, SKILL_ROUTINES } from '@workspace/curriculum/skills';
 import { SKILLS_ROUTE, resolveSkillParam, skillsRoutinePath, skillsShareUrl } from '../skillsLinks.ts';
+import { getT } from '../i18n.ts';
 import { GROUP_LABEL, LEVEL_LABEL, SKILL_ICON, SKILL_LABEL, localDigits } from '../skillsLabels.ts';
 
 describe('skills routes', () => {
@@ -52,5 +53,15 @@ describe('skills labels', () => {
   it('turns digits Arabic for Arabic only', () => {
     assert.equal(localDigits('2 / 4', 'ar'), '٢ / ٤');
     assert.equal(localDigits('2 / 4', 'en'), '2 / 4');
+  });
+});
+
+describe('skills minutes label', () => {
+  it('agrees with the number in Arabic', () => {
+    const t = getT('ar') as unknown as (key: string, ...args: unknown[]) => string;
+    assert.equal(t('skillsMinutes', 1), 'دقيقة واحدة');
+    assert.equal(t('skillsMinutes', 2), 'دقيقتان');
+    assert.equal(t('skillsMinutes', 8), '8 دقائق');
+    assert.equal(t('skillsMinutes', 12), '12 دقيقة');
   });
 });

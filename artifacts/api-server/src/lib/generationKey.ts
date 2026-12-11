@@ -56,8 +56,10 @@ export const EARLY_MATH_WORDING_VERSION = "2026-12-05";
  * plan pooled with the old one-line review is not served again and no other
  * lesson plan's pool restarts. The condition is the prompt's own
  * (`lessonPlanPromptAr`). Bump the date when that clause changes.
+ * 2026-12-10: concepts past the third go under a named heading, «أسئلة شفهية
+ * سريعة:», instead of "a last line", which a live plan copied as a label.
  */
-export const PRIOR_REVIEW_CLAUSE_VERSION = "2026-12-04";
+export const PRIOR_REVIEW_CLAUSE_VERSION = "2026-12-10";
 
 export function asksForPriorReview(body: Record<string, unknown>): boolean {
   const concepts = Boolean(body.includePriorReview)

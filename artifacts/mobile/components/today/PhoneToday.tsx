@@ -163,9 +163,9 @@ export function PhoneToday() {
                 ]}
               >
                 {startingClass
-                  ? <ActivityIndicator size="small" color={ON_NAVY} />
-                  : <Ionicons name="tv-outline" size={16} color={ON_NAVY} />}
-                <Text style={s.btnText}>{t('startClass')}</Text>
+                  ? <ActivityIndicator size="small" color={palette.ctaForeground} />
+                  : <Ionicons name="tv-outline" size={16} color={palette.ctaForeground} />}
+                <Text style={[s.btnText, { color: palette.ctaForeground }]}>{t('startClass')}</Text>
               </PressableScale>
               <PressableScale
                 onPress={openLessonPicker}

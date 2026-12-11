@@ -159,9 +159,9 @@ function LessonWorkspace() {
             accessibilityLabel={t('startClass')}
           >
             {startingClass
-              ? <ActivityIndicator size="small" color="#fff" />
-              : <Ionicons name="tv-outline" size={16} color="#fff" />}
-            <Text style={s.btnText}>{t('startClass')}</Text>
+              ? <ActivityIndicator size="small" color={palette.ctaForeground} />
+              : <Ionicons name="tv-outline" size={16} color={palette.ctaForeground} />}
+            <Text style={[s.btnText, { color: palette.ctaForeground }]}>{t('startClass')}</Text>
           </Pressable>
           <Pressable
             onPress={openLessonPicker}

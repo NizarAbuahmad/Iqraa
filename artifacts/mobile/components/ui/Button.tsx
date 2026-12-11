@@ -37,7 +37,7 @@ export function Button({ label, onPress, variant = 'primary', size = 'md', disab
   const bgColor = inactive
     ? (variant === 'ghost' ? 'transparent' : variant === 'primary' ? colors.secondary : colors.muted)
     : fill ?? {
-      primary: colors.primary,
+      primary: colors.cta,
       secondary: colors.secondary,
       ghost: 'transparent',
       destructive: colors.destructive,
@@ -46,7 +46,7 @@ export function Button({ label, onPress, variant = 'primary', size = 'md', disab
   const textColor = inactive
     ? (variant === 'primary' ? colors.secondaryForeground : colors.mutedForeground)
     : fill ? textOn(fill) : {
-      primary: colors.primaryForeground,
+      primary: colors.ctaForeground,
       secondary: colors.secondaryForeground,
       ghost: colors.foreground,
       destructive: colors.destructiveForeground,
