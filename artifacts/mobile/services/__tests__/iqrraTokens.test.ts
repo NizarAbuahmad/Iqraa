@@ -67,6 +67,7 @@ const PAIRS: [string, string][] = [
   ['onError', 'error'], ['onErrorContainer', 'errorContainer'],
   ['onSuccess', 'success'], ['onSuccessContainer', 'successContainer'],
   ['onWarning', 'warning'], ['onWarningContainer', 'warningContainer'],
+  ['onCta', 'cta'], ['onCtaContainer', 'ctaContainer'],
   ['onBackground', 'background'], ['onSurface', 'surface'],
   ['onSurfaceVariant', 'surfaceVariant'], ['inverseOnSurface', 'inverseSurface'],
 ];
@@ -177,7 +178,7 @@ const KEPT_KEYS = ['accent', 'accentForeground', 'brand', 'hero', 'ink', 'live',
 const REPLACED_KEYS = [
   'text', 'tint', 'background', 'foreground', 'card', 'cardForeground', 'primary', 'primaryForeground',
   'secondary', 'secondaryForeground', 'selected', 'muted', 'mutedForeground', 'destructive',
-  'destructiveForeground', 'border', 'controlBorder', 'input', 'success', 'warning',
+  'destructiveForeground', 'border', 'controlBorder', 'input', 'success', 'warning', 'cta', 'ctaForeground',
 ] as const;
 const BASE = Object.fromEntries([...KEPT_KEYS, ...REPLACED_KEYS].map(k => [k, `#SENTINEL-${k}`])) as Record<string, string>;
 
@@ -196,8 +197,8 @@ for (const scheme of SCHEMES) {
       ['primaryForeground', 'primary'], ['secondaryForeground', 'secondary'],
       ['mutedForeground', 'background'], ['mutedForeground', 'card'], ['mutedForeground', 'muted'],
       ['primary', 'background'], ['primary', 'card'], ['primary', 'selected'], ['foreground', 'selected'],
-      // muted text on a selected row: fine in light; in dark it is barred by the RULE test below.
-      ...(scheme === 'light' ? [['mutedForeground', 'selected'] as [string, string]] : []),
+      // Ink and saffron then Indigo and coral (2026-12-11): the dark selected fill is darker, so muted text reads there too.
+      ['mutedForeground', 'selected'],
       ['destructiveForeground', 'destructive'], ['destructive', 'background'], ['destructive', 'card'],
       ['success', 'background'], ['success', 'card'], ['warning', 'background'], ['warning', 'card'],
       ['foreground', 'input'], ['mutedForeground', 'input'],
@@ -262,13 +263,12 @@ test('the shared controls draw their edge with controlBorder, not the hairline',
   assert.match(colorsTs, /dark:\s*iqrraPalette\('dark'/);
 });
 
-test('RULE rationale: dark muted text on a selected row is below AA, which is why the rule exists', () => {
+test('RULE rationale: dark muted text on a selected row now reaches AA (it did not under the old teal palette)', () => {
   const d = IQRRA_ROLES.dark;
-  const ratio = contrast(d.onSurfaceVariant, d.primaryContainer);
-  // If this ever reaches AA (a lighter onSurfaceVariant, a darker primaryContainer) the rule is no longer
-  // forced: move ['mutedForeground','selected'] into the all-schemes pair list and relax the rule.
-  assert.ok(ratio < AA, `dark muted-on-selected is now ${ratio.toFixed(2)}:1 — the rule may be relaxed`);
-  assert.ok(ratio >= UI, `dark muted-on-selected fell to ${ratio.toFixed(2)}:1`);
+  // Under the Material teal it was 3.36:1, which is why captions on a selected row had to use foreground or
+  // primary. the darker Indigo container lifts it past AA; the rule stays as the safe default, but it
+  // is no longer forced. If this drops below AA again, the rule is binding again.
+  atLeast(AA, d.onSurfaceVariant, d.primaryContainer, 'dark muted-on-selected');
 });
 
 // ── Shape, space, motion, targets ────────────────────────────────────────────

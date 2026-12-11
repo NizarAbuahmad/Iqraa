@@ -45,6 +45,12 @@ export const FIGURE_LIMITS = {
   maxGroupN: 20,
   maxGroupTotal: 20,
   counterShapes: ['circle', 'square', 'star'],
+  /** Hundred chart: the 10 x 10 board has 10 rows; a question blanks a handful of cells and shades a short run. */
+  hundredRows: 10,
+  hundredMaxHidden: 10,
+  hundredMaxShaded: 20,
+  /** Fact triangle: every corner is a whole number 0 to this (a Grade 3 product of two single digits is at most 81). */
+  triangleMax: 100,
   /** Charts: a category name is 1-14 letters and single spaces (8 in a bar, whose column is about 40 px wide). */
   chartNameMax: 14,
   chartBarNameMax: 8,

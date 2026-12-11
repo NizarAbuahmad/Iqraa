@@ -58,6 +58,8 @@ export const CONCEPTS = {
   whiteboard: { icon: 'easel-outline', color: '#475569' },
   'parent-msg': { icon: 'mail-outline', color: '#A21CAF' },
   'lesson-flow': { icon: 'git-branch-outline', color: '#4D7C0F' },
+  /** «اقترح طريقة تدريس»: a method suggested for a lesson. */
+  'teaching-methods': { icon: 'bulb-outline', color: '#312E81' },
   'prompt-slides': { icon: 'sparkles-outline', color: '#1D4ED8' },
   geogebra: { icon: 'analytics-outline', color: '#990000' },
 } as const satisfies Record<string, Concept>;

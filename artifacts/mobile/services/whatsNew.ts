@@ -40,6 +40,134 @@ const ALL_ROLES: readonly TourRole[] = ['teacher', 'student', 'parent'];
 /** Newest first. Append above the top entry; never edit an `id` that has shipped. */
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    // No `route`: a live game starts from a deck's presenter, there is no screen to jump to.
+    id: 'live-game-debrief',
+    // The day it merges — a later day stays hidden until it comes; re-date it if the merge is another day.
+    date: '2026-12-11',
+    roles: ['teacher'],
+    titleKey: 'whatsNewLiveDebriefTitle',
+    bodyKey: 'whatsNewLiveDebriefBody',
+  },
+  {
+    id: 'teaching-methods',
+    date: '2026-12-10',
+    roles: ['teacher'],
+    titleKey: 'whatsNewTeachingMethodsTitle',
+    bodyKey: 'whatsNewTeachingMethodsBody',
+    route: '/ai-tools/teaching-methods',
+    toolId: 'teaching-methods',
+  },
+  {
+    // No `route`: the dialog opens on «المدرسة», where the card is.
+    id: 'student-path',
+    // The day it merges — a later day stays hidden until it comes; re-date it if the merge is another day.
+    date: '2026-12-10',
+    roles: ['student'],
+    titleKey: 'whatsNewStudentPathTitle',
+    bodyKey: 'whatsNewStudentPathBody',
+  },
+  {
+    // No `route`: the dialog opens on Create, where the checklist is. The body says "if you have no result yet",
+    // because a teacher with marked results never sees the checklist.
+    id: 'first-run-checklist',
+    // The day it merges — a later day stays hidden until it comes; re-date it if the merge is another day.
+    date: '2026-12-10',
+    roles: ['teacher'],
+    titleKey: 'whatsNewFirstRunTitle',
+    bodyKey: 'whatsNewFirstRunBody',
+  },
+  {
+    // No `route`: the dialog opens on Create, where the card is.
+    id: 'class-result-card',
+    date: '2026-12-10',
+    roles: ['teacher'],
+    titleKey: 'whatsNewClassResultTitle',
+    bodyKey: 'whatsNewClassResultBody',
+  },
+  {
+    id: 'remedial-worksheet',
+    // The day it merges — a later day stays hidden until it comes; re-date it if the merge is another day.
+    date: '2026-12-10',
+    roles: ['teacher'],
+    titleKey: 'whatsNewRemedialWorksheetTitle',
+    bodyKey: 'whatsNewRemedialWorksheetBody',
+    route: '/evaluations',
+  },
+  {
+    id: 'music-room',
+    // The day it merges: change this if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-09',
+    roles: ['teacher', 'student'],
+    titleKey: 'whatsNewMusicTitle',
+    bodyKey: 'whatsNewMusicBody',
+    route: '/curriculum/arts',
+  },
+  {
+    id: 'inside-outside-activity',
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewInsideOutsideTitle',
+    bodyKey: 'whatsNewInsideOutsideBody',
+    route: '/ai-tools/activity',
+  },
+  {
+    id: 'quiz-to-class',
+    // The day it merges — a later day stays hidden until it comes; re-date it if the merge is another day.
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewQuizToClassTitle',
+    bodyKey: 'whatsNewQuizToClassBody',
+    route: '/ai-tools/quiz',
+  },
+  {
+    id: 'jigsaw-activity',
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewJigsawTitle',
+    bodyKey: 'whatsNewJigsawBody',
+    route: '/ai-tools/activity',
+  },
+  {
+    // No `route`: the dialog opens on this very screen, so «جرّبها» would lead nowhere.
+    id: 'simpler-create',
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewSimplerCreateTitle',
+    bodyKey: 'whatsNewSimplerCreateBody',
+  },
+  {
+    id: 'question-figures-slides',
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewFiguresSlidesTitle',
+    bodyKey: 'whatsNewFiguresSlidesBody',
+    route: '/ai-tools/slides',
+  },
+  {
+    id: 'question-figures-triangle',
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewFiguresTriangleTitle',
+    bodyKey: 'whatsNewFiguresTriangleBody',
+    route: '/ai-tools/worksheet',
+  },
+  {
+    id: 'question-figures-hundred',
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewFiguresHundredTitle',
+    bodyKey: 'whatsNewFiguresHundredBody',
+    route: '/ai-tools/worksheet',
+  },
+  {
+    id: 'whiteboard-instruments',
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewBoardInstrumentsTitle',
+    bodyKey: 'whatsNewBoardInstrumentsBody',
+    route: '/ai-tools/whiteboard',
+  },
+  {
     id: 'four-tab-bar',
     date: '2026-12-09',
     roles: ['teacher'],

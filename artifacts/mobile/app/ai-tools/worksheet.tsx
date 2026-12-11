@@ -62,7 +62,7 @@ import { AiFallbackNotice } from '@/components/ui/AiFallbackNotice';
 import { isolateForeignRuns, prettifySymPy } from '@/services/mathRender';
 import { buildWorksheetHTML, buildWorksheetSlidesHTML, formatWorksheetText } from '@/services/share';
 import { EditableText } from '@/components/ui/Editable';
-import { DrawnFigure } from '@/components/ui/QuestionVisual';
+import { DrawnFigure, KeyFigure } from '@/components/ui/QuestionVisual';
 import { MathParagraph } from '@/components/ui/MathParagraph';
 import { optionLetter } from '@/services/optionLabels';
 import { confirm } from '@/services/confirm';
@@ -92,6 +92,9 @@ import { SegmentedControl } from '@/components/generator/SegmentedControl';
 import { Stepper } from '@/components/generator/Stepper';
 import { ChipGroup } from '@/components/generator/ChipGroup';
 import { LessonCard } from '@/components/generator/LessonCard';
+import { RemedialBanner } from '@/components/generator/RemedialBanner';
+import { useLastGeneration } from '@/components/ui/AiSourceBadge';
+import { encodeRemedialParam, parseRemedialParam, remedialApplies, type RemedialItem } from '@/services/remedialFacts';
 import { DockedAction, DOCKED_BAR_HEIGHT } from '@/components/generator/DockedAction';
 import { toastLift } from '@/services/dockedBar';
 import { useKeyboardVisible } from '@/hooks/useKeyboardVisible';
@@ -153,6 +156,8 @@ export default function WorksheetScreen() {
     scope?: string; distribution?: string;
     // The lesson itself (a lesson page, the lesson bar, a saved paper) — `usePickedLesson`.
     lessonId?: string;
+    // The class's missed questions (quiz results → «ورقة علاجية»); worksheet only.
+    remedial?: string;
   }>();
   const scrollRef = useRef<ScrollView>(null);
   const isHomework = readHomeworkParam(params.isHomework);
@@ -232,6 +237,22 @@ export default function WorksheetScreen() {
   const effNumQIdx = clampCountIndex(numQIdx, wideScope.isWide);
   const [selectedTypes, setSelectedTypes] = useState<Set<QType>>(parseTypes(params.selectedTypes));
   const [includePriorReview, setIncludePriorReview] = useState(false);
+  // What the class got wrong, carried in from the quiz results. State only: clearing it does not
+  // touch a saved paper until the teacher saves again.
+  const [carriedRemedial, setRemedial] = useState<RemedialItem[]>(() => (isHomework ? [] : parseRemedialParam(params.remedial)));
+  // The facts describe the lesson they arrived with. Another lesson, or a unit / semester scope, drops them from
+  // the banner, the request and the saved form: the paper is then the plain one (and not mislabeled «an earlier
+  // quiz on this lesson», nor sent with a wide scope's 'curriculum' context source).
+  const remedial = remedialApplies({
+    factsLessonId: params.lessonId,
+    pickedLessonId: pickedLesson.lessonId,
+    wide: wideScope.isWide,
+  }) ? carriedRemedial : [];
+  // Whether a generation has run on THIS screen: the last record is global, and one from another screen
+  // says nothing about this paper.
+  const [generatedHere, setGeneratedHere] = useState(false);
+  const lastGeneration = useLastGeneration();
+  const remedialOffline = generatedHere && lastGeneration?.source === 'mock' && lastGeneration.kind === 'worksheet';
   const isDesktop = useIsDesktopGenerator();
   // The lesson card opens by itself while there is no lesson, and when the grade or
   // subject clears it; typing a title must not fold the field away mid-word, so only
@@ -529,6 +550,9 @@ export default function WorksheetScreen() {
         includePriorReview: wide ? false : includePriorReview,
         regenerate: opts?.regenerate === true,
         previous,
+        // `remedial` is already [] off its lesson or on a wide scope; the `wide` test is the belt to that brace,
+        // because a wide scope resets contextSource to 'curriculum' and the two must never travel together.
+        remedial: wide ? [] : remedial,
       }, grounding);
       // Last: the wide scope's digest replaces the lesson-derived context, and its
       // explicit-undefined lessonId / unitId clear the single-lesson fields. It also
@@ -570,6 +594,7 @@ export default function WorksheetScreen() {
       setWideFrozen(wide ? { sel: wideScope.scopeSel!, distribution: wideScope.distribution } : null);
       setCoverageInfo(wide ? { lessons: wide.lessons, modelReported: getLastGeneration()?.source === 'live' } : null);
       setResult(out);
+      setGeneratedHere(true);
       setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 200);
       verifyKeys(out);
     } catch (e) {
@@ -628,6 +653,11 @@ export default function WorksheetScreen() {
       ...scopeFormState(wideFrozen?.sel ?? null, wideFrozen?.distribution ?? 'balanced'),
       materialKind: isHomework ? 'homework' : 'worksheet',
       isHomework,
+      // Undefined when empty: JSON drops it, so a plain paper saves exactly what it did before.
+      remedial: encodeRemedialParam(remedial),
+      // The facts are only honoured on the lesson they arrived with (`remedialApplies`), so a reopened paper must
+      // carry that lesson's id or its facts would be dropped on reopen. A plain paper saves nothing new.
+      ...(remedial.length > 0 && pickedLesson.lessonId ? { lessonId: pickedLesson.lessonId } : {}),
     };
     // Built once: the two branches below used to each spell out the payload.
     const payload = {
@@ -870,6 +900,9 @@ export default function WorksheetScreen() {
 
   const form = (
     <>
+      {remedial.length > 0 && !isHomework ? (
+        <RemedialBanner accent={ACCENT} offline={remedialOffline} onClear={() => setRemedial([])} />
+      ) : null}
       <LessonCard
         gradeLabel={gradeNames[gradeIdx]!}
         subjectLabel={subjectNames[subjectIdx]!}
@@ -1374,6 +1407,8 @@ export default function WorksheetScreen() {
                         isRTL={outRTL}
                         placeholder={t('editPlaceholder')}
                       />
+                      {/* A hundred chart's blanks or a fact triangle's corner, written in; nothing for any other drawing. */}
+                      {pos ? <KeyFigure figure={result.sections[pos.si]?.questions[pos.qi]?.visual} lang={outLang === 'en' ? 'en' : 'ar'} /> : null}
                       {item.solution?.length ? (
                         <View style={{ marginTop: 4 }}>
                           <Text style={{ color: colors.mutedForeground, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.caption, textAlign: isRTL ? 'right' : 'left' }}>

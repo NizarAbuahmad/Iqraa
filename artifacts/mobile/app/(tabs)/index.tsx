@@ -1,9 +1,9 @@
 /**
  * Landing route.
  *
- * A teacher lands on Today: the lesson that is loaded, what is still missing
- * from it, and one line to the assistant. On desktop web that is the two-column
- * `LessonWorkspace` below; on a phone it is `PhoneToday`
+ * A teacher lands on Create: the lesson that is loaded, the way into every
+ * tool made on it, and (while the chat is on) one line to the assistant. On
+ * desktop web that is the two-column `LessonWorkspace` below; on a phone it is `PhoneToday`
  * (components/today/PhoneToday.tsx), a one-column version over the same
  * `useTodayLesson` hook. Every other role keeps the old behaviour and forwards.
  *
@@ -37,8 +37,6 @@ import { isStudentRole, isTeacherRole, useAuth } from '@/context/AuthContext';
 import { IqraaMark } from '@/components/ui/IqraaMark';
 import { JordanFlag } from '@/components/ui/JordanFlag';
 import { AiSourceBadge } from '@/components/ui/AiSourceBadge';
-import { LessonPrepBoard } from '@/components/ui/LessonPrepBoard';
-import { Celebrate } from '@/components/ui/Celebrate';
 import { Band } from '@/components/ui/Band';
 import { useSurface } from '@/components/ui/Surface';
 import { PressableScale } from '@/components/ui/PressableScale';
@@ -48,6 +46,7 @@ import { className, classNameFor } from '@/services/materialClass';
 import { todayLabel } from '@/services/dateLabels';
 import { palette } from '@/constants/colors';
 import { PhoneToday } from '@/components/today/PhoneToday';
+import { CreateResultSlot } from '@/components/today/CreateResultSlot';
 import { SchoolWaitingCard } from '@/components/today/SchoolWaitingCard';
 import { TourTarget, measureInWindow } from '@/components/tour/TourTarget';
 import { ToolsGrid } from '@/components/tools/ToolsGrid';
@@ -91,7 +90,7 @@ function LessonWorkspace() {
   const isAr = lang === 'ar';
   const today = useTodayLesson('workspace');
   const {
-    topic, periodLine, next, setup, nudgeDismissed, classes, board, summary, toggleSkip,
+    topic, periodLine, next, setup, nudgeDismissed, classes,
     gradeLabel, subjectLabel, toolParams, startingClass, startClassError, startClassNote, openLessonPicker,
   } = today;
 
@@ -101,15 +100,14 @@ function LessonWorkspace() {
     setAsk('');
   };
 
-  // The first-run tour rings the tools grid, which sits under the readiness board
-  // and can be below the fold in a normal-height window. Before it measures the
-  // grid, it scrolls it into view — the same pattern as PhoneToday. The band is
-  // outside this scroll view, so no inset is subtracted. The zero-height anchor
-  // and the target scroll together, so measuring both gives the target's place
-  // in the content whatever the current scroll offset is.
-  // Every target inside this column reveals, so Back from the grid to the prep board
-  // scrolls up again instead of ringing a board clipped above the top. The band's
-  // `today-lesson` is outside the scroll view and needs none.
+  // The first-run tour rings the tools grid, which can be below the fold in a
+  // short window. Before it measures the grid, it scrolls it into view — the same
+  // pattern as PhoneToday. The band is outside this scroll view, so no inset is
+  // subtracted. The zero-height anchor and the target scroll together, so
+  // measuring both gives the target's place in the content whatever the current
+  // scroll offset is. Every target inside this column reveals, so Back from the
+  // grid scrolls up again instead of ringing a grid clipped above the top. The
+  // band's `today-lesson` is outside the scroll view and needs none.
   const scrollRef = useRef<ScrollView>(null);
   const contentTopRef = useRef<View>(null);
   const revealInScroll = useCallback(async (node: View | null) => {
@@ -123,11 +121,12 @@ function LessonWorkspace() {
   const rowDir = isRTL ? 'row-reverse' as const : 'row' as const;
   const align = isRTL ? 'right' as const : 'left' as const;
   const surface = useSurface();
+  const showNudge = !!setup && !nudgeDismissed && classes.length > 0;
+  const showNotes = showNudge || !!startClassError;
   // The band wears the lesson's subject: an English lesson and a maths lesson
   // no longer open on the same navy. No subject keeps the brand navy (`ink`).
   const theme = subjectTheme(today.active?.subjectId);
   const hero = theme === BRAND_BAND ? colors.ink : theme.hero;
-  const readyPct = summary.total > 0 ? Math.min(1, summary.done / summary.total) : 0;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
@@ -160,9 +159,9 @@ function LessonWorkspace() {
             accessibilityLabel={t('startClass')}
           >
             {startingClass
-              ? <ActivityIndicator size="small" color="#fff" />
-              : <Ionicons name="tv-outline" size={16} color="#fff" />}
-            <Text style={s.btnText}>{t('startClass')}</Text>
+              ? <ActivityIndicator size="small" color={palette.ctaForeground} />
+              : <Ionicons name="tv-outline" size={16} color={palette.ctaForeground} />}
+            <Text style={[s.btnText, { color: palette.ctaForeground }]}>{t('startClass')}</Text>
           </Pressable>
           <Pressable
             onPress={openLessonPicker}
@@ -200,14 +199,6 @@ function LessonWorkspace() {
           <Text style={[s.hint, { color: 'rgba(255,255,255,0.78)', textAlign: align }]}>
             {t('homeNoLessonHint')}
           </Text>
-        ) : summary.total > 0 ? (
-          // How ready the lesson is, where the lesson is named.
-          <View style={[s.bandProgress, { flexDirection: rowDir }]}>
-            <View style={s.bandTrack}>
-              <View style={[s.bandFill, { width: `${readyPct * 100}%`, alignSelf: isRTL ? 'flex-end' : 'flex-start' }]} />
-            </View>
-            <Text style={s.bandProgressText}>{t('homeReady', summary.done, summary.total)}</Text>
-          </View>
         ) : null}
       </View>
       </TourTarget>
@@ -220,7 +211,8 @@ function LessonWorkspace() {
           <View ref={contentTopRef} collapsable={false} style={{ position: 'absolute', top: 0, left: 0, width: 0, height: 0 }} />
           {/* «مدرستي»: what waits for a school's manager; nothing for anyone else. */}
           <SchoolWaitingCard />
-          {/* Lesson + readiness */}
+          {/* What the lesson still needs from the teacher: the timetable nudge and a failed Start class. Nothing, no card. */}
+          {showNotes ? (
           <View style={[s.card, surface]}>
             {/*
               One next thing to set up so this card can follow the timetable —
@@ -228,7 +220,7 @@ function LessonWorkspace() {
               Not shown to a teacher with no classes yet (the «شُعَبي» section
               below already asks for those), and closable for good.
             */}
-            {setup && !nudgeDismissed && classes.length > 0 ? (
+            {showNudge && setup ? (
               <View style={[s.nudge, { backgroundColor: colors.secondary, flexDirection: rowDir }]}>
                 <Ionicons name="calendar-outline" size={16} color={colors.primary} />
                 <Text style={[s.nudgeText, { color: colors.foreground, textAlign: align }]}>
@@ -274,34 +266,17 @@ function LessonWorkspace() {
                 <Text style={[s.errorText, { color: startClassNote ? colors.mutedForeground : colors.destructive, textAlign: align }]}>{startClassError}</Text>
               </View>
             ) : null}
-
-            <TourTarget id="today-prep" reveal={revealInScroll}>
-              <LessonPrepBoard
-                rows={board}
-                colors={colors}
-                isRTL={isRTL}
-                isAr={isAr}
-                disabled={!topic}
-                title={t('homePrepTitle')}
-                readyLabel={t('homeReady', summary.done, summary.total)}
-                openLabel={t('homeOpen')}
-                makeLabel={t('homePrepMake')}
-                createLabel={t('homePrepCreate')}
-                notYetLabel={t('homePrepNotYet')}
-                doneLabel={t('homePrepDone')}
-                onOpen={(row) => row.material && router.push({ pathname: '/workspace/view', params: { id: row.material.id } })}
-                onMake={(row) => router.push({ pathname: row.route as never, params: toolParams as never })}
-                onToggleSkip={toggleSkip}
-                skipLabel={t('homePrepSkip')}
-                skipShortLabel={t('homePrepSkipShort')}
-                skippedLabel={t('homePrepSkipped')}
-                restoreLabel={t('homePrepRestore')}
-                classLabelFor={(id) => classNameFor(classes, id, lang as 'ar' | 'en')}
-                onOpenAll={() => router.push({ pathname: '/workspace', params: { q: topic } })}
-                allCopiesLabel={t('homePrepAllCopies')}
-              />
-            </TourTarget>
           </View>
+          ) : null}
+
+          {/* «ماذا فهم الصف؟» once a class has a marked paper; until then the first-run checklist. */}
+          <CreateResultSlot
+            classes={classes}
+            openOnId={next?.classGroupId ?? null}
+            hasMaterial={today.hasMaterial}
+            listsRead={today.listsRead}
+            toolParams={toolParams}
+          />
 
           {/* Tools: the whole catalog, on this lesson */}
           <Text style={[s.sectionTitle, { color: colors.foreground, textAlign: align }]}>{t('tabTools')}</Text>
@@ -401,7 +376,6 @@ function LessonWorkspace() {
         </View>
         ) : null}
       </View>
-      <Celebrate visible={today.prepJustReady} size="small" message={t('celebratePrepReady')} onDone={today.clearPrepJustReady} />
     </View>
   );
 }
@@ -413,10 +387,6 @@ const s = StyleSheet.create({
   // 12 apart (SPACE.md, the nearest step on the spacing scale; 14 is off it).
   bandTarget: { gap: SPACE.md },
   bandLesson: { gap: 8 },
-  bandProgress: { alignItems: 'center', gap: 12, marginTop: 4 },
-  bandTrack: { width: 220, height: 8, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.24)', overflow: 'hidden' },
-  bandFill: { height: 8, borderRadius: 999, backgroundColor: '#FFFFFF' },
-  bandProgressText: { color: '#FFFFFF', fontSize: TYPE.caption, fontFamily: 'ReadexPro_600SemiBold' },
   topbar: {
     minHeight: 44,
     alignItems: 'center',

@@ -1,7 +1,8 @@
 /* ==========================================================================
    Iqrra design tokens — Material Design 3 base, Arabic-first (RTL)
-   Seed color: #00A99D (iqrra.com meta theme-color). Palette generated with
-   the Material tonal-spot scheme, light + dark.
+   Palette: «Indigo and coral» (2026-12-11): ink-indigo surfaces, one coral call to
+   action, warm paper. Replaces «Ink and saffron» (2026-12-10). The logo teal #00A99D
+   stays decorative only.
    Use: <html lang="ar" dir="rtl" data-theme="light|dark" data-section="create|classes|library">
 
    Revision 2 (2026-12-06) — fixes found in review, every pair measured in
@@ -30,48 +31,54 @@
   --iqr-brand: #00A99D;
 
   /* ---- Color roles: light ---- */
-  --iqr-primary: #1E6A63;
-  --iqr-on-primary: #E2FFFA;
-  --iqr-primary-container: #A8F0E6;
-  --iqr-on-primary-container: #045C55;
-  --iqr-secondary: #4A6460;
-  --iqr-on-secondary: #E2FFFA;
-  --iqr-secondary-container: #CCE8E3;
-  --iqr-on-secondary-container: #3D5653;
-  --iqr-tertiary: #356579;
-  --iqr-on-tertiary: #F3FAFF;
-  --iqr-tertiary-container: #B6E7FE;
-  --iqr-on-tertiary-container: #245669;
-  --iqr-error: #A83836;
-  --iqr-on-error: #FFF7F6;
-  --iqr-error-container: #FFDAD6;
-  --iqr-on-error-container: #6E0A12;
-  --iqr-background: #F6FAF8;
-  --iqr-on-background: #2A3433;
-  --iqr-surface: #F6FAF8;
-  --iqr-on-surface: #2A3433;
-  --iqr-surface-variant: #D9E5E2;
-  --iqr-on-surface-variant: #56615F;
-  --iqr-outline: #727D7B;           /* the edge of a control (chip, input): ≥3:1 on every surface below */
-  --iqr-outline-variant: #A9B4B2;   /* dividers and decoration ONLY: 2:1, fails as a control edge */
+  --iqr-primary: #5248C8;
+  --iqr-on-primary: #FFFFFF;
+  --iqr-primary-container: #E6E3FA;
+  --iqr-on-primary-container: #2C2878;
+  --iqr-secondary: #55546F;
+  --iqr-on-secondary: #FFFFFF;
+  --iqr-secondary-container: #ECEAF4;
+  --iqr-on-secondary-container: #2B2A45;
+  --iqr-tertiary: #0B6F68;
+  --iqr-on-tertiary: #FFFFFF;
+  --iqr-tertiary-container: #D6F0EC;
+  --iqr-on-tertiary-container: #0B4F4A;
+  --iqr-error: #C8372D;
+  --iqr-on-error: #FFFFFF;
+  --iqr-error-container: #FBE5E2;
+  --iqr-on-error-container: #7A1710;
+  --iqr-background: #FAF8F5;        /* paper: warm neutrals since 2026-12-09, teal stays the only hue */
+  --iqr-on-background: #1A1840;
+  --iqr-surface: #FAF8F5;
+  --iqr-on-surface: #1A1840;
+  --iqr-surface-variant: #E6E2EE;
+  --iqr-on-surface-variant: #55546F;
+  --iqr-outline: #77768F;           /* the edge of a control (chip, input): ≥3:1 on every surface below */
+  --iqr-outline-variant: #CFCBE0;   /* dividers and decoration ONLY: ~2:1, fails as a control edge */
   --iqr-surface-lowest: #FFFFFF;
-  --iqr-surface-low: #EEF5F3;
-  --iqr-surface-container: #E7F0ED;
-  --iqr-surface-high: #E1EAE8;
-  --iqr-surface-highest: #D9E5E2;
-  --iqr-inverse-surface: #0A0F0E;
-  --iqr-inverse-on-surface: #999E9C;
-  --iqr-inverse-primary: #B6FEF4;
+  --iqr-surface-low: #FFFFFF;       /* a card: a sheet lighter than the paper, not a step darker */
+  --iqr-surface-container: #F0EDF6;
+  --iqr-surface-high: #E8E4F1;
+  --iqr-surface-highest: #E0DCEB;
+  --iqr-inverse-surface: #1E1B5E;
+  --iqr-inverse-on-surface: #EEECFF;
+  --iqr-inverse-primary: #B6B1FF;
 
   /* ---- Semantic extras (not in M3 core) ---- */
-  --iqr-success: #2E7D32;
+  --iqr-success: #1F7A35;
   --iqr-on-success: #FFFFFF;
-  --iqr-success-container: #C8E6C9;
-  --iqr-on-success-container: #1B5E20;
+  --iqr-success-container: #E4F4E7;
+  --iqr-on-success-container: #1C5E2A;
   --iqr-warning: #8A5A00;
   --iqr-on-warning: #FFFFFF;
-  --iqr-warning-container: #FFDEA6;
-  --iqr-on-warning-container: #5C3D00;
+  --iqr-warning-container: #FCEBCB;
+  --iqr-on-warning-container: #6B4506;
+
+  /* ---- Saffron: the ONE call to action per screen (ink text on it). Never body text, never a status. ---- */
+  --iqr-cta: #FF7A59;
+  --iqr-on-cta: #1E1B5E;
+  --iqr-cta-container: #FFE3DA;
+  --iqr-on-cta-container: #7A2E14;
 
   /* ---- Section accents (Owl-style wayfinding, one palette) ---- */
   --iqr-section-accent: var(--iqr-primary);
@@ -127,46 +134,50 @@
 
 /* ---- Dark ---- */
 [data-theme="dark"] {
-  --iqr-primary: #9CD1C9;
-  --iqr-on-primary: #0F4843;
-  --iqr-primary-container: #265B55;
-  --iqr-on-primary-container: #B8EEE6;
-  --iqr-secondary: #B1CCC7;
-  --iqr-on-secondary: #2C4541;
-  --iqr-secondary-container: #27403D;
-  --iqr-on-secondary-container: #A9C5C0;
-  --iqr-tertiary: #D9F2FF;
-  --iqr-on-tertiary: #2D5E72;
-  --iqr-tertiary-container: #245669;
-  --iqr-on-tertiary-container: #B6E7FE;
-  --iqr-error: #FA746F;
-  --iqr-on-error: #490006;
-  --iqr-error-container: #871F21;
-  --iqr-on-error-container: #FFC9C4;
-  --iqr-background: #0A0F0E;
-  --iqr-on-background: #DCE8E5;
-  --iqr-surface: #0A0F0E;
-  --iqr-on-surface: #DCE8E5;
-  --iqr-surface-variant: #1D2826;
-  --iqr-on-surface-variant: #A2ADAB;
-  --iqr-outline: #6D7875;
-  --iqr-outline-variant: #3F4A48;
-  --iqr-surface-lowest: #000000;
-  --iqr-surface-low: #0E1514;
-  --iqr-surface-container: #131B1A;
-  --iqr-surface-high: #192120;
-  --iqr-surface-highest: #1D2826;
-  --iqr-inverse-surface: #F6FAF8;
-  --iqr-inverse-on-surface: #515655;
-  --iqr-inverse-primary: #346862;
-  --iqr-success: #81C784;
-  --iqr-on-success: #0D3B10;
-  --iqr-success-container: #1B5E20;
-  --iqr-on-success-container: #C8E6C9;
-  --iqr-warning: #FFCC80;
+  --iqr-primary: #B6B1FF;
+  --iqr-on-primary: #1E1B5E;
+  --iqr-primary-container: #3A3598;
+  --iqr-on-primary-container: #E0DEFF;
+  --iqr-secondary: #C4C3DD;
+  --iqr-on-secondary: #26244A;
+  --iqr-secondary-container: #2A2952;
+  --iqr-on-secondary-container: #D5D4EA;
+  --iqr-tertiary: #7FD6CC;
+  --iqr-on-tertiary: #08342F;
+  --iqr-tertiary-container: #0F4F4A;
+  --iqr-on-tertiary-container: #CDF2EE;
+  --iqr-error: #F28B82;
+  --iqr-on-error: #4A0A06;
+  --iqr-error-container: #7A1F19;
+  --iqr-on-error-container: #FFD9D5;
+  --iqr-background: #0F0E26;
+  --iqr-on-background: #ECEAFB;
+  --iqr-surface: #0F0E26;
+  --iqr-on-surface: #ECEAFB;
+  --iqr-surface-variant: #26244A;
+  --iqr-on-surface-variant: #B5B3D6;
+  --iqr-outline: #7E7CA6;
+  --iqr-outline-variant: #3B3968;
+  --iqr-surface-lowest: #09091A;
+  --iqr-surface-low: #15143A;
+  --iqr-surface-container: #1B1A44;
+  --iqr-surface-high: #22214F;
+  --iqr-surface-highest: #2A295A;
+  --iqr-inverse-surface: #FAF8F5;
+  --iqr-inverse-on-surface: #25244A;
+  --iqr-inverse-primary: #5248C8;
+  --iqr-success: #7FD08A;
+  --iqr-on-success: #0D3B16;
+  --iqr-success-container: #1C5E2A;
+  --iqr-on-success-container: #D2F0D6;
+  --iqr-warning: #F6C76B;
   --iqr-on-warning: #3B2600;
   --iqr-warning-container: #5C3D00;
-  --iqr-on-warning-container: #FFDEA6;
+  --iqr-on-warning-container: #FCEBCB;
+  --iqr-cta: #FF7A59;
+  --iqr-on-cta: #1E1B5E;
+  --iqr-cta-container: #5A2412;
+  --iqr-on-cta-container: #FFE3DA;
 }
 
 /* ---- Section accents: three areas, tints of the same palette ---- */
@@ -206,6 +217,15 @@ html[dir="rtl"] { text-align: start; }
   background: var(--iqr-section-container);
   color: var(--iqr-on-section-container);
   border-color: transparent;
+}
+.btn-cta {
+  min-block-size: var(--iqr-touch-target);
+  padding-inline: var(--iqr-space-5);
+  border: 0;
+  border-radius: var(--iqr-radius-chip);
+  font: var(--iqr-label-lg);
+  background: var(--iqr-cta);
+  color: var(--iqr-on-cta);
 }
 .btn-filled {
   min-block-size: var(--iqr-touch-target);

@@ -3,8 +3,8 @@
  * Every number comes from `FIGURE_LIMITS`, so the prompt cannot drift from the
  * gate; the examples are tested against the gate.
  */
-import { FIGURE_LIMITS as L } from "@workspace/figure";
-import { isFirstGrade, isSecondGrade } from "./firstGrade.ts";
+import { FIGURE_LIMITS as L, SLIDE_FIGURE_KINDS, type SlideFigureKind } from "@workspace/figure";
+import { isFirstGrade, isSecondGrade, isThirdGrade } from "./firstGrade.ts";
 import { chartMoreFormatAr, chartMoreFormatEn, moreChartModesIn } from "./chartMorePrompt.ts";
 
 const EXAMPLES = [
@@ -45,7 +45,7 @@ export function isQuestionFiguresLiveOn(): boolean {
   return process.env["QUESTION_FIGURES_LIVE"] === "true";
 }
 
-export type FigureKind = "angles" | "shape" | "number-line" | "counters" | "chart";
+export type FigureKind = "angles" | "shape" | "number-line" | "counters" | "hundred-chart" | "fact-triangle" | "chart";
 // The grade reaches the request as `grade` (a name, or a number), `gradeId`, or inside a lesson / unit id —
 // the same fields `isFirstGrade` / `isSecondGrade` read, so one grade rule serves the Grade 1-2 prompt clauses too.
 type FigureBody = {
@@ -71,6 +71,11 @@ const COUNTERS_TOPIC = /العشرات|الآحاد|الاحاد|القيمة ا
 // A counter holds at most 20 objects, so the Grade 2 lessons that add and subtract 2- and 3-digit numbers (estimating, regrouping,
 // zeros, counting in hundreds) take none, whatever their «الجمع» / «الطرح». The Grade 1 mental-addition and doubling lessons stay.
 const NOT_COUNTERS_TOPIC = /تقدير|أصفار|اصفار|[إا]عادة التجميع|الواحدات والعشرات والمئات/i;
+// The Grade 1 lesson «لوحة الأعداد» (the 1-100 board), written with either ta marbuta or ha in the curriculum files, and the English title.
+const HUNDRED_TOPIC = /لوح[ةه] ال[أا]عداد|number chart|hundred chart|hundreds chart/i;
+// The lesson «الحقائق المترابطة» (Grade 1: addition and subtraction, Grade 3: multiplication and division), and its English title.
+// Not «مثلث», which is a shape topic: the lesson title never names the triangle.
+const FACT_TOPIC = /الحقائق المترابطة|الحقائق المترابطه|related facts|fact famil/i;
 // The data lessons that are drawn as a bar graph, a picture graph, a dot plot or a stem-and-leaf plot, any grade. «بالصور» is
 // «with pictures»: «بالصورة» (in the form of: «بالصورة العشرية», «بالصورة القياسية») is not, hence the lookahead. The other charts
 // (double bar, line graph, histogram, sector, box plot) are other drawings with a clause of their own (`chartMorePrompt.ts`): a
@@ -114,7 +119,10 @@ export function figureKindsFor(b: FigureBody): FigureKind[] {
   if (isFirstGrade(grade) || isSecondGrade(grade)) {
     if (LINE_TOPIC.test(topic)) kinds.push("number-line");
     else if (COUNTERS_TOPIC.test(topic) && !NOT_COUNTERS_TOPIC.test(topic)) kinds.push("counters");
+    if (HUNDRED_TOPIC.test(topic)) kinds.push("hundred-chart");
   }
+  // The fact triangle is for Grades 1-3 (the related-facts lesson is Grade 1 addition and Grade 3 multiplication).
+  if ((isFirstGrade(grade) || isSecondGrade(grade) || isThirdGrade(grade)) && FACT_TOPIC.test(topic)) kinds.push("fact-triangle");
   // Charts are named by their lesson, not by an age: no grade gate (a Grade 1 picture graph and a Grade 7 stem-and-leaf plot alike).
   if (isLegacyChartTopic(topic) || moreChartModesIn(topic).length > 0) kinds.push("chart");
   return kinds;
@@ -153,27 +161,101 @@ export const wantsAnglesFigures = (b: FigureBody): boolean => figureKindsFor(b).
 
 /**
  * The drawing clauses of a request's prompt, each led by a newline, in a fixed order (angles, shape, number-line,
- * counters, chart): empty when it takes none, so a request with no drawing is byte for byte what it was.
+ * counters, hundred-chart, fact-triangle, chart): empty when it takes none, so a request with no drawing is byte for byte what it was.
  */
 export function figureClausesAr(b: FigureBody): string {
-  const kinds = figureKindsFor(b);
+  return clausesByKindAr(figureKindsFor(b), b?.topic);
+}
+export function figureClausesEn(b: FigureBody): string {
+  return clausesByKindEn(figureKindsFor(b), b?.topic);
+}
+
+function clausesByKindAr(kinds: readonly FigureKind[], topic: unknown): string {
   return (
     (kinds.includes("angles") ? `\n${anglesFormatAr()}` : "") +
     (kinds.includes("shape") ? `\n${shapeFormatAr()}` : "") +
     (kinds.includes("number-line") ? `\n${lineFormatAr()}` : "") +
     (kinds.includes("counters") ? `\n${countersFormatAr()}` : "") +
-    (kinds.includes("chart") ? `\n${chartClauseFor(b?.topic, "ar")}` : "")
+    (kinds.includes("hundred-chart") ? `\n${hundredFormatAr()}` : "") +
+    (kinds.includes("fact-triangle") ? `\n${triangleFormatAr()}` : "") +
+    (kinds.includes("chart") ? `\n${chartClauseFor(topic, "ar")}` : "")
   );
 }
-export function figureClausesEn(b: FigureBody): string {
-  const kinds = figureKindsFor(b);
+function clausesByKindEn(kinds: readonly FigureKind[], topic: unknown): string {
   return (
     (kinds.includes("angles") ? `\n${anglesFormatEn()}` : "") +
     (kinds.includes("shape") ? `\n${shapeFormatEn()}` : "") +
     (kinds.includes("number-line") ? `\n${lineFormatEn()}` : "") +
     (kinds.includes("counters") ? `\n${countersFormatEn()}` : "") +
-    (kinds.includes("chart") ? `\n${chartClauseFor(b?.topic, "en")}` : "")
+    (kinds.includes("hundred-chart") ? `\n${hundredFormatEn()}` : "") +
+    (kinds.includes("fact-triangle") ? `\n${triangleFormatEn()}` : "") +
+    (kinds.includes("chart") ? `\n${chartClauseFor(topic, "en")}` : "")
   );
+}
+
+/** Where a slide drawing is asked for: the lesson explanation (a lesson title picks the kinds) or a teacher's own deck. */
+export type SlideFigureSource = "lesson-teaching" | "prompt-slides";
+
+/**
+ * Which of the four early drawings (number line, counters, hundred chart, fact triangle) may a SLIDE carry?
+ * Empty unless the env flag is on, the request is maths and the grade reads as 1-3, so with the flag off (the
+ * default) a request's prompt, key and stored output are exactly what they were. The slide is never told by the
+ * client: the server decides, from what it already holds.
+ *
+ * A lesson explanation takes what the lesson's title takes for a question (`figureKindsFor`: a number-line lesson
+ * gets the line, a place-value lesson gets counters...). A teacher's free-text deck has no lesson title, only prose
+ * (matching words in prose would fire on any «الجمع»), so it is offered every drawing its grade has, and the gate
+ * and the teacher, who reads the deck before projecting it, decide which stay.
+ */
+export function slideFigureKindsFor(source: SlideFigureSource, b: FigureBody): SlideFigureKind[] {
+  if (!b || !isQuestionFiguresLiveOn()) return [];
+  if (!/math|رياضيات/i.test(String(b.subject ?? ""))) return [];
+  if (source === "lesson-teaching") {
+    const kinds = figureKindsFor({ ...b, figures: true });
+    return SLIDE_FIGURE_KINDS.filter(k => kinds.includes(k));
+  }
+  const grade = { grade: b.grade, gradeId: b.gradeId, lessonId: b.lessonId, unitId: b.unitId };
+  const lowGrades = isFirstGrade(grade) || isSecondGrade(grade);
+  return SLIDE_FIGURE_KINDS.filter(k => (k === "fact-triangle" ? lowGrades || isThirdGrade(grade) : lowGrades));
+}
+
+/** The most slide drawings a deck keeps (a deck of drawings is not the deck asked for). */
+export const MAX_SLIDE_FIGURES = 4;
+
+/**
+ * The slide-drawing block of a prompt, led by a newline; empty when the request is offered none, so such a prompt is
+ * byte for byte what it was. The per-kind clauses are the question ones (`lineFormatAr`...) and are read with
+ * «slide» for «question»; the two rules that are the slide's own are that an explanation draws nothing to find, and
+ * that the drawing never goes in the slide's text.
+ */
+export function slideFigureBlockAr(kinds: readonly SlideFigureKind[], source: SlideFigureSource): string {
+  if (kinds.length === 0) return "";
+  const where = source === "lesson-teaching"
+    ? 'يجوز أن يحمل "concept" أو "workedExample" الحقل "visual" واحدًا من هذه الرسوم أيضًا (ضمن الحدّ الأقصى نفسه للرسوم في القسم كله)'
+    : `يجوز أن تحمل الشريحة الواحدة الحقل "visual" واحدًا من هذه الرسوم (لا داخل نصها)، ولا يزيد عدد الشرائح ذات الرسم في العرض كله على ${MAX_SLIDE_FIGURES}، ولا يوضع على شريحة تحمل "layout" أو "mediaPrompt" أو رسمًا بيانيًّا`;
+  const asks = source === "lesson-teaching" ? '"workedExample"' : 'شريحة السؤال أو التحدي';
+  const teaches = source === "lesson-teaching" ? '"concept"' : 'أي شريحة غيرها';
+  return [
+    "",
+    `رسوم مدمجة لصفوف الرياضيات الأولى. ${where}. الرسم هو الكائن نفسه كما يصفه كل بند أدناه، واقرأ كلمة «سؤال» فيه بمعنى «شريحة».`,
+    `${asks} تحمل الرسم كما وُصف، أمّا ${teaches} فتشرح، فلا تحمل إلا رسمًا كاملًا ليس فيه شيء يُطلب إيجاده: لا نقطة "unknown" على خط الأعداد، ولا خانة في "hidden" على لوحة الأعداد، ولا مثلث حقائق (فله دائمًا زاوية فارغة). والرسم الذي يخالف ذلك يُحذف وتبقى الشريحة بنصها. والرسم يوضّح ولا يحمل المعلومة وحده: اكتب في نص الشريحة كل ما يلزم لفهمها.`,
+    clausesByKindAr(kinds, undefined).replace(/^\n/, ""),
+  ].join("\n");
+}
+
+export function slideFigureBlockEn(kinds: readonly SlideFigureKind[], source: SlideFigureSource): string {
+  if (kinds.length === 0) return "";
+  const where = source === "lesson-teaching"
+    ? 'A "concept" or the "workedExample" may also carry one of these as its "visual" (within the same limit on drawings for the whole section)'
+    : `A slide may carry one of these as its "visual" (never inside its text); at most ${MAX_SLIDE_FIGURES} slides in the whole deck carry one, and never a slide that has a "layout", a "mediaPrompt" or a chart`;
+  const asks = source === "lesson-teaching" ? 'the "workedExample"' : "a question or challenge slide";
+  const teaches = source === "lesson-teaching" ? 'a "concept"' : "any other slide";
+  return [
+    "",
+    `Built-in drawings for early maths grades. ${where}. The drawing is the object each item below describes; read «question» in them as «slide».`,
+    `${asks[0]!.toUpperCase()}${asks.slice(1)} carries the drawing as described. ${teaches[0]!.toUpperCase()}${teaches.slice(1)} explains, so it carries only a complete drawing with nothing left to find: no "unknown" point on a number line, no cell in "hidden" on a hundred chart, and never a fact triangle (it always has an empty corner). A drawing that breaks this is dropped and the slide keeps its words. The drawing illustrates and never carries the information alone: write everything the slide needs in its text.`,
+    clausesByKindEn(kinds, undefined).replace(/^\n/, ""),
+  ].join("\n");
 }
 
 export const ANGLES_EXAMPLES = [
@@ -313,6 +395,63 @@ export function countersFormatAr(): string {
     'ويجب أن يكون مفتاح الإجابة عددًا يحدده الرسم: في "base-ten" العدد كله (10 * tens + ones) أو العشرات أو الآحاد؛ وفي "ten-frame" الخانات الممتلئة أو الفارغة؛ وفي "groups" حجم مجموعة أو عدد المشطوب أو عدد الباقي أو مجاميعها على المجموعات كلها. وأي عدد آخر يُحذف به الرسم ويبقى السؤال.',
     'أمثلة:',
     ...COUNTERS_EXAMPLES,
+  ].join('\n');
+}
+
+// Grade 1 «لوحة الأعداد». Each example is one that the gate returns unchanged (hundredFigurePrompt.test.ts).
+export const HUNDRED_EXAMPLES = [
+  '{"kind":"hundred-chart","startRow":4,"rows":2,"hidden":[46],"shaded":[]}',
+  '{"kind":"hundred-chart","startRow":0,"rows":3,"hidden":[25],"shaded":[5,10,15,20]}',
+  '{"kind":"hundred-chart","startRow":3,"rows":2,"hidden":[44],"shaded":[34]}',
+];
+
+export function hundredFormatEn(): string {
+  return [
+    'A question about the 1-100 number chart (which number is missing, which number continues a coloured pattern, which number is one or ten more or less than a coloured one) may carry ONE drawing, as "visual" on that question (never inside its text, never naming a textbook figure). A drawing outside these limits is dropped whole and the text stands alone:',
+    `- {"kind":"hundred-chart","startRow","rows","hidden","shaded"}: the chart has rows of ten, row 0 holds 1 to 10, row 1 holds 11 to 20, and so on. "startRow" is the first row shown (a whole number 0 to ${L.hundredRows - 1}) and "rows" how many rows are shown (1 to ${L.hundredRows}, startRow + rows at most ${L.hundredRows}); show the rows around the numbers the question is about, not always the whole chart. "hidden": 0 to ${L.hundredMaxHidden} numbers drawn as EMPTY cells; "shaded": 0 to ${L.hundredMaxShaded} numbers drawn highlighted, and still printed. Every number is a whole number inside the rows shown, none repeats, none is in both lists, and at least one cell is hidden or shaded. Write both keys every time; any other key refuses the drawing. Grade 1 never goes above 99, so show at most the first nine rows (up to 90).`,
+    'The drawing prints every number of the rows shown except the empty cells, and it is shown to the student: the number you want them to find is an empty cell, which is printed nowhere, so never write it in the question stem and never leave it out of "hidden". The stem must still say what to do (which number belongs in the empty cell, what completes the pattern, which number is one or ten more or less than the coloured one), so the drawing only illustrates.',
+    'Your answer key must be a number the drawing determines: the number of an empty cell, or how many cells are empty or coloured; when nothing is empty (only coloured cells) it may also be a coloured number or one that is one or ten away from one. When something is empty, a key equal to any number the chart prints gives the answer away and the drawing is dropped.',
+    'Examples:',
+    ...HUNDRED_EXAMPLES,
+  ].join('\n');
+}
+
+export function hundredFormatAr(): string {
+  return [
+    'يجوز أن يحمل سؤالٌ عن لوحة الأعداد من 1 إلى 100 (أي عدد ناقص، وأي عدد يكمل نمطًا ملوّنًا، وأي عدد يزيد أو يقل بواحد أو بعشرة عن عدد ملوّن) رسمًا واحدًا في الحقل "visual" لذلك السؤال (لا داخل نصه، ولا يشير إلى شكل في الكتاب). والرسم الذي يتجاوز هذه الحدود يُحذف كاملًا فيبقى النص وحده:',
+    `- {"kind":"hundred-chart","startRow","rows","hidden","shaded"}: في اللوحة صفوف من عشرة أعداد؛ الصف 0 فيه من 1 إلى 10، والصف 1 فيه من 11 إلى 20، وهكذا. "startRow" أول صف يظهر (عدد صحيح من 0 إلى ${L.hundredRows - 1}) و"rows" عدد الصفوف الظاهرة (من 1 إلى ${L.hundredRows}، ومجموع startRow و rows لا يزيد على ${L.hundredRows})؛ أظهر الصفوف المحيطة بالأعداد التي يدور عليها السؤال لا اللوحة كلها دائمًا. و"hidden": من 0 إلى ${L.hundredMaxHidden} أعداد تُرسم خانات فارغة؛ و"shaded": من 0 إلى ${L.hundredMaxShaded} عددًا تُرسم مظلّلة وتبقى مكتوبة. كل عدد صحيح يقع في الصفوف الظاهرة، ولا يتكرر، ولا يكون في القائمتين معًا، وتكون خانة واحدة على الأقل مخفية أو مظلّلة. اكتب المفتاحين دائمًا؛ وأي مفتاح آخر يُحذف به الرسم. وصف الأول لا يتجاوز العدد 99، فأظهر الصفوف التسعة الأولى على الأكثر (حتى 90).`,
+    'الرسم يكتب كل أعداد الصفوف الظاهرة إلا الخانات الفارغة، ويُعرض على الطالب: فالعدد المطلوب هو خانة فارغة لا تُكتب في أي موضع، فلا تكتبه في نص السؤال ولا تتركه خارج "hidden". ويجب أن يقول نص السؤال ما المطلوب (أي عدد يوضع في الخانة الفارغة، أو ما يكمل النمط، أو أي عدد يزيد أو يقل بواحد أو بعشرة عن العدد الملوّن) فيكون الرسم للتوضيح فقط.',
+    'ويجب أن يكون مفتاح الإجابة عددًا يحدده الرسم: عدد خانة فارغة، أو عدد الخانات الفارغة أو الملوّنة؛ وإذا لم يكن فيه خانة فارغة (ملوّنة فقط) جاز أن يكون عددًا ملوّنًا أو عددًا يبعد عنه بواحد أو بعشرة. وإذا كان في الرسم خانة فارغة فإن مفتاحًا يساوي أي عدد تكتبه اللوحة يكشف الإجابة ويُحذف الرسم.',
+    'أمثلة:',
+    ...HUNDRED_EXAMPLES,
+  ].join('\n');
+}
+
+// The related-facts lesson. Each example is one that the gate returns unchanged (factTriangleFigurePrompt.test.ts).
+export const TRIANGLE_EXAMPLES = [
+  '{"kind":"fact-triangle","top":9,"left":4,"right":5,"op":"add","hidden":"top"}',
+  '{"kind":"fact-triangle","top":13,"left":6,"right":7,"op":"add","hidden":"right"}',
+  '{"kind":"fact-triangle","top":24,"left":4,"right":6,"op":"mul","hidden":"left"}',
+  '{"kind":"fact-triangle","top":56,"left":7,"right":8,"op":"mul","hidden":"top"}',
+];
+
+export function triangleFormatEn(): string {
+  return [
+    'A question about related facts (the three numbers of an addition or a multiplication fact family) may carry ONE drawing, as "visual" on that question (never inside its text, never naming a textbook figure). A drawing outside these limits is dropped whole and the text stands alone:',
+    `- {"kind":"fact-triangle","top","left","right","op","hidden"}: a triangle with a number in each corner (top, bottom-left, bottom-right). "op" is "add" (top = left + right) or "mul" (top = left × right). The three numbers are whole numbers 0 to ${L.triangleMax} and must obey the operation; in a "mul" triangle left and right are at least 1. "hidden" is "top", "left" or "right": the ONE corner drawn empty. Write all six keys every time; any other key refuses the drawing.`,
+    'The drawing is shown to the student and prints every corner except the empty one, so the number in the empty corner is printed nowhere: it is the answer. Never write it in the question stem; leave all the numbers out of the stem (they are in the drawing) and say only what to do, such as which number goes in the empty corner. Your answer key must be exactly the number of the empty corner.',
+    'Examples:',
+    ...TRIANGLE_EXAMPLES,
+  ].join('\n');
+}
+
+export function triangleFormatAr(): string {
+  return [
+    'يجوز أن يحمل سؤالٌ عن الحقائق المترابطة (الأعداد الثلاثة في عائلة حقائق للجمع أو للضرب) رسمًا واحدًا في الحقل "visual" لذلك السؤال (لا داخل نصه، ولا يشير إلى شكل في الكتاب). والرسم الذي يتجاوز هذه الحدود يُحذف كاملًا فيبقى النص وحده:',
+    `- {"kind":"fact-triangle","top","left","right","op","hidden"}: مثلث في كل زاوية منه عدد (العليا، والسفلية اليسرى، والسفلية اليمنى). و"op" إما "add" (top = left + right) أو "mul" (top = left × right). الأعداد الثلاثة صحيحة من 0 إلى ${L.triangleMax} وتخضع للعملية؛ وفي مثلث "mul" يكون left و right أكبر من أو يساويان 1. و"hidden" هي "top" أو "left" أو "right": الزاوية الوحيدة التي تُرسم فارغة. اكتب المفاتيح الستة كلها دائمًا؛ وأي مفتاح آخر يُحذف به الرسم.`,
+    'الرسم يُعرض على الطالب ويكتب كل الزوايا إلا الفارغة، فالعدد في الزاوية الفارغة لا يُكتب في أي موضع: هو الإجابة. فلا تكتبه في نص السؤال؛ واترك الأعداد كلها خارج نص السؤال (هي في الرسم) وقل فقط ما المطلوب، كأي عدد يوضع في الزاوية الفارغة. ويجب أن يكون مفتاح الإجابة هو عدد الزاوية الفارغة تمامًا.',
+    'أمثلة:',
+    ...TRIANGLE_EXAMPLES,
   ].join('\n');
 }
 

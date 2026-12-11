@@ -17,9 +17,10 @@
 import { createHash } from "node:crypto";
 
 import { parseCoverage } from "./coverage.ts";
-import { isFirstGrade, isSecondGrade, isThirdGrade } from "./firstGrade.ts";
-import { wantsFigures } from "./figurePrompt.ts";
+import { hasEarlyMathWording, isFirstGrade, isSecondGrade, isThirdGrade } from "./firstGrade.ts";
+import { slideFigureKindsFor, wantsFigures } from "./figurePrompt.ts";
 import { EARLY_DIFFICULTY_KINDS, EARLY_DIFFICULTY_VERSION, earlyGradeOf } from "./earlyGrade.ts";
+import { parseRemedial } from "./remedial.ts";
 
 /**
  * The kinds whose prompt carries the Grade 1 clause (`firstGrade.ts`), and the
@@ -41,6 +42,12 @@ export const FIRST_GRADE_CLAUSE_VERSION = "2026-11-13";
 export const SECOND_GRADE_CLAUSE_VERSION = "2026-11-15";
 /** The date the Grade 3 clause entered the same kinds (`isThirdGrade`). */
 export const THIRD_GRADE_CLAUSE_VERSION = "2026-11-20";
+/**
+ * The date the maths counting-wording line (`hasEarlyMathWording` in firstGrade.ts) entered
+ * the Grade 1–3 maths clause. Its own field, so only those maths pools restart — bumping the
+ * grade dates above would also restart every Grade 1–3 Arabic, English and science pool.
+ */
+export const EARLY_MATH_WORDING_VERSION = "2026-12-05";
 
 /**
  * The date the lesson plan's prior-knowledge review became a taught routine
@@ -49,8 +56,10 @@ export const THIRD_GRADE_CLAUSE_VERSION = "2026-11-20";
  * plan pooled with the old one-line review is not served again and no other
  * lesson plan's pool restarts. The condition is the prompt's own
  * (`lessonPlanPromptAr`). Bump the date when that clause changes.
+ * 2026-12-10: concepts past the third go under a named heading, «أسئلة شفهية
+ * سريعة:», instead of "a last line", which a live plan copied as a label.
  */
-export const PRIOR_REVIEW_CLAUSE_VERSION = "2026-12-04";
+export const PRIOR_REVIEW_CLAUSE_VERSION = "2026-12-10";
 
 export function asksForPriorReview(body: Record<string, unknown>): boolean {
   const concepts = Boolean(body.includePriorReview)
@@ -261,7 +270,11 @@ export function generationKeys(
   promptVersion: string = promptVersionFor(kind),
 ): GenerationKeys {
   const context = typeof body.additionalContext === "string" ? body.additionalContext.trim() : "";
-  const hasContext = context.length > 0 && contextSourceOf(body) === "teacher";
+  // A remedial request is derived from one class's results: private whatever
+  // else the body says, and not only when it also carries context — a body
+  // with no `additionalContext` would otherwise pool it.
+  const remedial = parseRemedial(body.remedial);
+  const hasContext = (context.length > 0 && contextSourceOf(body) === "teacher") || remedial.length > 0;
 
   const shared: Record<string, unknown> = {
     kind,
@@ -288,6 +301,8 @@ export function generationKeys(
     secondGrade: FIRST_GRADE_KINDS.has(kind) && isSecondGrade(body) ? SECOND_GRADE_CLAUSE_VERSION : undefined,
     // Only on a Grade 3 request of those kinds: the Grade 3 clause entered them on this date.
     thirdGrade: FIRST_GRADE_KINDS.has(kind) && isThirdGrade(body) ? THIRD_GRADE_CLAUSE_VERSION : undefined,
+    // Only on a Grade 1–3 maths request of those kinds: its clause gained the counting-wording line.
+    earlyMathWording: FIRST_GRADE_KINDS.has(kind) && hasEarlyMathWording(body) ? EARLY_MATH_WORDING_VERSION : undefined,
     // Only on a grade 2–4 worksheet, homework or quiz: its level wording is its own (`earlyGrade.ts`).
     earlyDifficulty: EARLY_DIFFICULTY_KINDS.has(kind) && earlyGradeOf(body) ? EARLY_DIFFICULTY_VERSION : undefined,
     // Only on a worksheet, homework or quiz that takes a drawing (`wantsFigures`: the live-figures env flag
@@ -299,6 +314,11 @@ export function generationKeys(
     // to a request that did. Absent otherwise, so with the flag off (the default) no key changes, whatever
     // the request carries, and no existing or pregenerated pool is orphaned.
     figures: FIGURE_KINDS.has(kind) && wantsFigures(body) ? true : undefined,
+    // Only on a lesson explanation offered the built-in slide drawings (`slideFigureKindsFor`: the live-figures env
+    // flag on, maths, Grade 1-3, and a lesson that takes one): its prompt carries them and its concepts and worked
+    // example may carry a `visual`. Never served to a request that was not offered them, nor the reverse; absent
+    // otherwise, so with the flag off (the default) no key changes and no existing pool is orphaned.
+    slideFigures: kind === "lesson-teaching" && slideFigureKindsFor("lesson-teaching", body).length > 0 ? true : undefined,
     // Only on a lesson plan that asks for a prior-knowledge review.
     priorReview: kind === "lesson-plan" && asksForPriorReview(body) ? PRIOR_REVIEW_CLAUSE_VERSION : undefined,
   };
@@ -313,6 +333,10 @@ export function generationKeys(
   // The system prompt differs on it (whether «انظر الشكل» is allowed), so a
   // paper that cites a figure must not reach a client that has none.
   strict.bookFigures = hasBookFigures(body);
+  // Hashed from the parse (what the prompt prints), and only when present, so no existing key moves.
+  if (remedial.length > 0) {
+    strict.remedialHash = createHash("sha256").update(JSON.stringify(remedial)).digest("hex").slice(0, 16);
+  }
   // The lesson table is rendered into the prompt (code, title) and tags every
   // question (id), so a request that sends a different table asks for a
   // different paper under the same scope key and must not share its slot — or

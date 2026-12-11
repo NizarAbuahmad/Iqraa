@@ -13,6 +13,8 @@ import { resolveShape } from './shape.ts';
 import { resolveNumberLine } from './numberLine.ts';
 import { resolveCounters } from './counters.ts';
 import { resolveChart } from './chart.ts';
+import { resolveHundredChart } from './hundredChart.ts';
+import { resolveFactTriangle } from './factTriangle.ts';
 import { FIGURE_LIMITS } from './limits.ts';
 import { isLabel, isNum, isRec, type Rec } from './labels.ts';
 import type { Figure, FunctionGraph, VectorsFigure } from './types.ts';
@@ -150,7 +152,9 @@ export function resolveFigure(raw: unknown, opts?: { allowBlank?: boolean }): Fi
             : raw['kind'] === 'number-line' ? resolveNumberLine(raw)
               : raw['kind'] === 'counters' ? resolveCounters(raw)
                 : raw['kind'] === 'chart' ? resolveChart(raw)
-                  : null;
+                  : raw['kind'] === 'hundred-chart' ? resolveHundredChart(raw)
+                    : raw['kind'] === 'fact-triangle' ? resolveFactTriangle(raw)
+                      : null;
     if (!out) return null;
     return JSON.stringify(out).length <= L.maxBytes ? out : null;
   } catch {

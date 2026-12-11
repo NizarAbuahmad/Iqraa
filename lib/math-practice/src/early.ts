@@ -17,6 +17,8 @@ import { gcd, int, numWrongs, pick, tamyiz, wrongsFrom, type Draft, type Rng, ty
 import { fmtDec } from './elementary.ts';
 import { LINE_FIGURE_P, lineFigureDraft } from './numberLineFigure.ts';
 import { COUNTERS_FIGURE_P, countersFigureDraft } from './countersFigure.ts';
+import { HUNDRED_FIGURE_P, hundredChartDraft } from './hundredChartFigure.ts';
+import { FACT_TRIANGLE_FIGURE_P, factTriangleDraft } from './factTriangleFigure.ts';
 import { CHART_FIGURE_P, chartFigureDraft } from './chartFigure.ts';
 
 type D = 'easy' | 'medium' | 'hard';
@@ -239,7 +241,9 @@ const evenOdd = (id: string, match: RegExp, grade: number) => T(id, match, [grad
 
 const CHART_ROWS = (r: number) => (r === 1 ? 'صفًا واحدًا' : r === 2 ? 'صفين' : `${r} صفوف`);
 const CHART_STEPS = (c: number) => (c === 1 ? 'خطوة واحدة' : c === 2 ? 'خطوتين' : `${c} خطوات`);
-const numberChart = T('number_chart', /^لوحه الاعداد$/, [1, 1], ({ rng }) => {
+const numberChart = T('number_chart', /^لوحه الاعداد$/, [1, 1], ({ rng, diff, figures }) => {
+  // the empty cell of a drawn chart, the next number of a coloured pattern, one or ten more or less than a coloured number
+  if (figures && rng() < HUNDRED_FIGURE_P) return hundredChartDraft(rng, diff, pick(rng, ['blank_one', 'blank_pattern', 'blank_step'] as const));
   const k = pick(rng, [0, 1, 2, 3, 4, 4, 4, 4, 5, 5, 5, 5]);
   if (k === 4) {
     // two moves: whole rows up or down (tens), then steps along the row (ones)
@@ -410,7 +414,9 @@ const addProps = (id: string, match: RegExp, grade: number) => T(id, match, [gra
   return { eq: `${a}, ${b}, ${c}`, answer: String(c), wrongs: ints(c, [b, a, a + b, c + 1]), ar: `أكمل: (${a} + ${b}) + ${c} = ${a} + (${b} + ___)`, en: `Complete: (${a} + ${b}) + ${c} = ${a} + (${b} + ___)` };
 });
 
-const relatedFacts = (id: string, grade: number) => T(id, /^الحقائق المترابطه$/, [grade, grade], ({ rng }) => {
+const relatedFacts = (id: string, grade: number) => T(id, /^الحقائق المترابطه$/, [grade, grade], ({ rng, diff, figures }) => {
+  // a fact triangle with one empty corner: addition in Grade 1, multiplication in Grade 3
+  if (figures && rng() < FACT_TRIANGLE_FIGURE_P) return factTriangleDraft(rng, diff, grade === 1 ? 'add' : 'mul');
   if (grade === 1) {
     const a = int(rng, 2, 9), b = int(rng, 2, 9), s = a + b, k = pick(rng, [0, 1, 2, 3]);
     if (k === 2) return { eq: `${a}, ${b}, ${s}`, answer: String(a), wrongs: ints(a, [b, s, a + 1, a - 1]), ar: `مثلث الحقائق فيه الأعداد ${a} و ${b} و ${s}. ما ناتج ${s} − ${b}؟`, en: `A fact triangle holds ${a}, ${b} and ${s}. What is ${s} − ${b}?` };

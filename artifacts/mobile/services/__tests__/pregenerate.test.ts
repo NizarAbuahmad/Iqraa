@@ -369,6 +369,22 @@ test('reviewFigures ignores a drawing the gate refuses and a section with none',
   assert.deepEqual(reviewFigures(figEntry(null)), []);
 });
 
+test('reviewFigures offers the built-in early drawings exactly where the student\'s cards draw them', () => {
+  const triangle = { kind: 'fact-triangle', top: 9, left: 4, right: 5, op: 'add', hidden: 'top' };
+  const counters = { kind: 'counters', mode: 'base-ten', tens: 3, ones: 4 };
+  const out = reviewFigures(figEntry({
+    concepts: [
+      { title: 'أ', points: ['ن'], visual: counters },
+      // A concept explains: a drawing with an empty corner is not drawn on its card, so there is nothing to approve.
+      { title: 'ب', points: ['ن'], visual: triangle },
+    ],
+    // The worked example asks first, so its empty corner is drawn.
+    workedExample: { problem: 'م', steps: ['خ'], answer: '9', visual: triangle },
+  }, 'E'));
+  assert.deepEqual(out.map(f => f.name), ['E-1.svg', 'E-2.svg']);
+  assert.ok(out.every(f => f.svg.startsWith('<svg ') && f.alt.length > 0));
+});
+
 test('entriesMissingFigures flags an entry whose drawing has no file, and only that', () => {
   const file = '/r/pregen-review.json';
   const plain = figEntry({ concepts: [{ title: 'أ', points: ['ن'] }] }, 'P');

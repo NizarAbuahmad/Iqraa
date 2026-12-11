@@ -42,6 +42,7 @@ const ok = (over: Partial<TourEligibilityInput> = {}): TourEligibilityInput => (
   gradeSetupSkipped: false,
   done: false,
   suppressed: false,
+  pendingDestination: false,
   now: NOW,
   ...over,
 });
@@ -85,17 +86,17 @@ test('replay goes to the home tab by the href the app’s own redirects use', ()
 const ids =(role: Parameters<typeof stepsFor>[0], layout: Parameters<typeof stepsFor>[1], chatEnabled = true) =>
   stepsFor(role, layout, chatEnabled).map(s => s.targetId);
 
-test('teacher phone: welcome, the lesson, the prep board, the tools, the ask card, then two tabs', () => {
-  assert.deepEqual(ids('teacher', 'phone'), [null, 'today-lesson', 'today-prep', 'create-tools', 'today-ask', 'tab-my-classes', 'tab-profile']);
+test('teacher phone: welcome, the lesson, the tools, the ask card, then two tabs', () => {
+  assert.deepEqual(ids('teacher', 'phone'), [null, 'today-lesson', 'create-tools', 'today-ask', 'tab-my-classes', 'tab-profile']);
 });
 
 test('teacher desktop: the same story pointed at the sidebar, not the tab bar', () => {
-  assert.deepEqual(ids('teacher', 'desktop'), [null, 'today-lesson', 'today-prep', 'create-tools', 'nav-iqra', 'nav-my-classes', 'nav-profile']);
+  assert.deepEqual(ids('teacher', 'desktop'), [null, 'today-lesson', 'create-tools', 'nav-iqra', 'nav-my-classes', 'nav-profile']);
 });
 
 test('with the chat off, the teacher tour skips the ask step on both layouts', () => {
-  assert.deepEqual(ids('teacher', 'phone', false), [null, 'today-lesson', 'today-prep', 'create-tools', 'tab-my-classes', 'tab-profile']);
-  assert.deepEqual(ids('teacher', 'desktop', false), [null, 'today-lesson', 'today-prep', 'create-tools', 'nav-my-classes', 'nav-profile']);
+  assert.deepEqual(ids('teacher', 'phone', false), [null, 'today-lesson', 'create-tools', 'tab-my-classes', 'tab-profile']);
+  assert.deepEqual(ids('teacher', 'desktop', false), [null, 'today-lesson', 'create-tools', 'nav-my-classes', 'nav-profile']);
 });
 
 test('student and parent point at their tabs (phone) or sidebar rows (desktop)', () => {
@@ -245,6 +246,14 @@ test('dropping the first step going backward stays on the new first step', () =>
   const back = dropCurrent(s0, -1)!;
   assert.equal(back.index, 0);
   assert.equal(back.steps[0].id, three[1].id);
+});
+
+test('a pending "try it" destination holds the tour, so it is not used up on the way to the tool', () => {
+  assert.equal(tourBlocker(ok({ pendingDestination: true })), 'pending-destination');
+  assert.equal(tourBlocker(ok({ pendingDestination: null })), 'unread');
+  assert.equal(tourBlocker(ok({ pendingDestination: false })), null);
+  // A done tour is still 'done', whatever is pending.
+  assert.equal(tourBlocker(ok({ done: true, pendingDestination: true })), 'done');
 });
 
 test('the manager tour has a welcome card and four pointing steps, each with copy in both languages', () => {

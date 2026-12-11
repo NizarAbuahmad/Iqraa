@@ -320,6 +320,25 @@ const THIRD_SUBJECT_EN: Record<"arabic" | "english" | "mathematics", string> = {
   mathematics: `- Grade 3 mathematics: numbers within the lesson's range (never above 9999), adding and subtracting within four places, multiplication and division facts to 10, multiplying and dividing a two- or three-digit number by a one-digit number when the lesson teaches it, and simple fractions (part of a whole or of a set); no decimals or negative numbers.`,
 };
 
+/**
+ * How a Grade 1–3 maths text counts (2026-12-05), appended to each grade's maths line.
+ *
+ * The teacher review of Grade 1 maths found the live worksheet asking «كم آحادًا في
+ * عشرة واحدة؟» — a plural after «كم», with «عشرة» as both the number and the place — and
+ * the quiz stating «عَشَرَةٌ واحِدَةٌ تُساوي عَشَرَةَ آحادٍ»; a six-year-old cannot parse
+ * either. The offline bank was fixed for the same slip and asks as the book does
+ * (`lib/math-practice/src/early.ts`, `tensOnes`), so the model is shown that phrasing.
+ * The English line carries it too: an Arabic evaluation is written from the English
+ * clause (`buildGenerationPrompt`). Keyed by `EARLY_MATH_WORDING_VERSION`.
+ */
+const MATH_WORDING_AR = `- صياغة العدّ: بعد «كم» يأتي المعدود مفردًا منصوبًا («كم عشرةً في العدد 34؟»، «كم مكعبًا؟»)، لا جمعًا («كم آحادًا؟» خطأ)، ومع 1 و2 قل «عشرة واحدة» و«عشرتان» لا «1 عشرات». واسأل عن المنازل كما في الكتاب: «ما رقم الآحاد في العدد 34؟»، «3 عشرات و 4 آحاد: ما العدد؟»، واكتب الأعداد بالأرقام لتبقى «عشرة» اسمًا للمنزلة. وأظهر أن العشرة الواحدة 10 آحاد بالمجسّمات («عمود العشرات فيه 10 مكعبات آحاد»)، لا بجملة مجرّدة مثل «عشرةٌ واحدةٌ تساوي عشرةَ آحادٍ».`;
+const MATH_WORDING_EN = `- If the text is in Arabic, count the way the book does: after «كم» the counted noun is singular and accusative («كم عشرةً في العدد 34؟», «كم مكعبًا؟»), never plural («كم آحادًا؟» is wrong), and with 1 or 2 say «عشرة واحدة» or «عشرتان», never «1 عشرات». Ask about places as the book does («ما رقم الآحاد في العدد 34؟», «3 عشرات و 4 آحاد: ما العدد؟») and write numbers in digits so «عشرة» names only the place. Show that one ten is 10 ones with rods and cubes («عمود العشرات فيه 10 مكعبات آحاد»), never with an abstract sentence such as «عشرةٌ واحدةٌ تساوي عشرةَ آحادٍ».`;
+
+/** A Grade 1–3 maths request, whose clause carries `MATH_WORDING_*` (and whose pool is keyed by it). */
+export function hasEarlyMathWording(b: GradeFields): boolean {
+  return clauseGradeOf(b) !== null && subjectOf(b) === "mathematics";
+}
+
 /** An activity's format, as the prompt reads it (`activityFormatKey` in prompts.ts). */
 function activityFormat(b: GradeFields & { activityType?: unknown; activityVariant?: unknown }): string {
   return b.activityVariant === "warmup" ? "warmup" : typeof b.activityType === "string" ? b.activityType : "group";
@@ -350,6 +369,8 @@ const SPEAKING_AR: Record<string, string> = {
   "press-conference": "\n- المؤتمر الصحفي في هذا الصف «ضيف الصف»: صورة أو شيء من الدرس يكون الضيف، وتُمرَّر لعبة مثل الميكروفون، ويسأل كل طفل سؤالًا واحدًا يبدأ بـ«ماذا» أو «أين» أو «لماذا» ويجيب المعلم باسم الضيف، ثم يسأل طفلان سؤالًا ثانيًا يبدأ من الجواب، ثم ثنائيات يكون فيها أحد الطفلين الضيف والآخر الصحفي. بلا أسئلة مكتوبة ولا خبر مكتوب ولا توقيع.",
   "gallery-walk": "\n- جولة المعرض في هذا الصف «جولة الصور»: ثلاث صور كبيرة من الدرس معلّقة على ارتفاع نظر الطفل، وتمشي الثنائيات من صورة إلى صورة عند إشارة المعلم؛ عند كل صورة يقول الطفل الأول «يعجبني…» عن جزء منها ويقول الثاني «أتساءل…»، ويضع كل منهما ملصقًا دائريًا على الجزء الذي تحدّث عنه، ثم حلقة يُجيب فيها المعلم عن سؤال واحد. بلا ملصقات مكتوبة ولا أوراق لاصقة ولا كتابة.",
   "reciprocal": "\n- التدريس التبادلي في هذا الصف «أرى وأسأل وأتوقّع»: مجموعات من ثلاثة أطفال حول صورة من الدرس، لكل طفل بطاقة («عين» و«علامة سؤال» و«سهم»)؛ صاحب العين يقول ما يرى، وصاحب علامة السؤال يسأل سؤالًا واحدًا، وصاحب السهم يقول ما يظنّ أنه سيحدث بعد ذلك، ثم تُمرَّر البطاقات ويُعاد الكلام، ثم يقول المعلم ما حدث فعلًا. بلا كتابة ولا درجات ولا قول «أخطأت» لأي طفل.",
+  "jigsaw": "\n- الخبراء والعودة في هذا الصف «أخبرك بما رأيت»: مجموعات من أربعة أطفال، زوج منهم يرى صورة من الدرس والزوج الآخر يرى صورة مختلفة، يقول كل طفل جملة عمّا رأى ثم يجلس بجانب طفل من الزوج الآخر ويخبره بما رأى، ثم تُعرض الصورتان معًا. بلا كتابة ولا درجات ولا قول «أخطأت» لأي طفل.",
+  "inside-outside": "\n- الدائرتان في هذا الصف «أقول لك وتقول لي»: يقف الأطفال في دائرتين متقابلتين، ومع كل طفل بطاقة صورة من الدرس؛ يقول كل طفل جملة قصيرة عن صورته للطفل الذي أمامه ويسمع جملته، ثم تتحرك الدائرة الداخلية خطوة فيقف كل طفل أمام صديق جديد. بلا كتابة ولا درجات ولا قول «أخطأت» لأي طفل.",
   "numbered-heads": "\n- الرؤوس المرقمة في هذا الصف «من يحمل الرقم؟»: مجموعات من ثلاثة أطفال حول صورة من الدرس، لكل طفل بطاقة رقم من 1 إلى 3؛ تهمس كل مجموعة بجملة واحدة عما ترى ويقولونها معًا مرتين، ثم يسحب المعلم رقمًا من كيس دون أن ينظر فيقف صاحبه ويقول جملة مجموعته بصوت عالٍ ويصفّق الجميع. بلا كتابة ولا درجات ولا قول «أخطأت» لأي طفل.",
   "fishbowl": "\n- حلقة الحوض في هذا الصف «حلقة الاستماع»: أربعة أطفال في حلقة صغيرة في الوسط والباقون حولهم، صورة من الدرس ولعبة صغيرة تُمرَّر كأداة كلام؛ من يمسكها يقول جملة واحدة عما يرى، ومن حوله يستمعون ويرفعون «أذن الاستماع» من الورق، ثم يختار المعلم طفلًا من الحلقة الكبيرة لكل طفل في الوسط فيقول «سمعتُ زميلي يقول…» ويكرّر جملته، ثم يتبادلون الأماكن. بلا بطاقات عدّ ولا كتابة ولا حلول مكتوبة.",
 };
@@ -362,6 +383,8 @@ const SPEAKING_EN: Record<string, string> = {
   "press-conference": "\n- At this age the press conference is “guest of the class”: a picture or object from the lesson is the guest and a toy is passed round as a microphone, each child asks one question starting “what”, “where” or “why” and the teacher answers for the guest, then two children ask a second question that starts from the answer, then pairs where one child is the guest and the other the reporter. No written questions, no written report, no signing.",
   "gallery-walk": "\n- At this age the gallery walk is a “picture walk”: three large pictures from the lesson hung at a child’s eye level, and pairs walk from picture to picture on the teacher’s signal; at each the first child says “I like…” about a part of it and the second says “I wonder…”, each puts a round sticker on the part they talked about, then a circle where the teacher answers one question. No written notes, no sticky notes, no writing.",
   "reciprocal": "\n- At this age reciprocal teaching is “I see, I ask, I guess”: groups of three children round a picture from the lesson, each with a card (an “eye”, a “question mark” and an “arrow”); the eye says what it sees, the question mark asks one question, the arrow says what they think will happen next, then the cards are passed and the talk repeats, and the teacher says what really happened. No writing, no marks and never telling a child they were wrong.",
+  "jigsaw": "\n- At this age the jigsaw is “Tell you what I saw”: groups of four children, one pair looking at a picture from the lesson and the other pair at a different one; each child says a sentence about what they saw, then sits beside a child from the other pair and tells them, and then both pictures are shown together. No writing, no marks and never telling a child they were wrong.",
+  "inside-outside": "\n- At this age the inside-outside circles are “I tell you, you tell me”: the children stand in two circles facing each other, each with a picture card from the lesson; each child says a short sentence about their picture to the child in front and hears theirs, then the inner circle takes one step so each stands before a new friend. No writing, no marks and never telling a child they were wrong.",
   "numbered-heads": "\n- At this age numbered heads together is “who has the number?”: groups of three children round a picture from the lesson, each with a number card from 1 to 3; each group whispers one sentence about what they see and says it together twice, then the teacher draws a number from a bag without looking, its owner stands and says the group’s sentence aloud, and everyone claps. No writing, no marks and never telling a child they were wrong.",
   "fishbowl": "\n- At this age the fishbowl is a “listening circle”: four children in a small circle in the middle and the rest around them, a picture from the lesson and a small toy passed round as a talking object; whoever holds it says one sentence about what they see, the children around listen and hold up a paper “listening ear”, then the teacher picks a child from the big circle for each child in the middle, who says “I heard my friend say…” and repeats their sentence, then they swap places. No tally cards, no writing, no written solutions.",
 };
@@ -398,7 +421,8 @@ export function firstGradeClauseAr(b: GradeFields, use: FirstGradeUse, opts: Cla
   const group = use === "activity" ? groupLineAr(b) + speakingLineAr(b) : "";
   const lead = opts.ifLesson ? "\nإن كان العرض درسًا أو مراجعة لطلبة هذا الصف، فالتزم بما يأتي:" : "";
   const [base, subjects, override] = CLAUSE_AR[grade];
-  return `${lead}\n${base[use]}${group}${subject ? `\n${subjects[subject]}` : ""}\n${override}`;
+  const wording = subject === "mathematics" ? `\n${MATH_WORDING_AR}` : "";
+  return `${lead}\n${base[use]}${group}${subject ? `\n${subjects[subject]}` : ""}${wording}\n${override}`;
 }
 
 export function firstGradeClauseEn(b: GradeFields, use: FirstGradeUse, opts: ClauseOptions = {}): string {
@@ -408,7 +432,8 @@ export function firstGradeClauseEn(b: GradeFields, use: FirstGradeUse, opts: Cla
   const group = use === "activity" ? groupLineEn(b) + speakingLineEn(b) : "";
   const lead = opts.ifLesson ? "\nIf the deck is a lesson or a review for this class, follow this:" : "";
   const [base, subjects, override] = CLAUSE_EN[grade];
-  return `${lead}\n${base[use]}${group}${subject ? `\n${subjects[subject]}` : ""}\n${override}`;
+  const wording = subject === "mathematics" ? `\n${MATH_WORDING_EN}` : "";
+  return `${lead}\n${base[use]}${group}${subject ? `\n${subjects[subject]}` : ""}${wording}\n${override}`;
 }
 
 /**
