@@ -107,8 +107,12 @@ Checked 2026-10-22:
   on every PR, not required: `migrations match schema`, `math verifier`,
   `destructive migrations acknowledged`.
 - Workflows: ci, deploy, deploy-rerun-stalled, destructive-migration-ack, e2e, mobile-build,
-  mobile-build-gradle, mobile-submit (Play upload, added 2026-11-13; needs the `PLAY_SERVICE_ACCOUNT_JSON`
+  mobile-build-gradle, mobile-ios (iOS build + optional TestFlight, added 2026-12-11, **never run**; needs four
+  App Store Connect secrets and `GoogleService-Info.plist` — `docs/deploying.md`, «The iOS app»),
+  mobile-submit (Play upload, added 2026-11-13; needs the `PLAY_SERVICE_ACCOUNT_JSON`
   secret — `docs/deploying.md`, «Submitting to Google Play»), mobile-update, provider-eval, rls-neon-rehearsal, schema-check.
+- **iOS:** no iOS binary exists; the configuration and workflow are in place but unrun («iOS build path» in the log).
+  iOS gets no OTA yet (`mobile-update.yml` is Android-only).
 
 ## Open
 

@@ -1,0 +1,214 @@
+# What this is for
+#
+# The iOS build, started from a browser. Nobody on this project has a Mac, and
+# EAS Build compiles iOS on Expo's own Apple hardware, so a Mac is not needed:
+# this workflow is the click that asks for it. Optionally it also sends the
+# finished build to TestFlight (App Store Connect) in the same run.
+#
+# Manual only (`workflow_dispatch`), for the reasons mobile-build.yml gives for
+# Android: a build is ~25 minutes of EAS time and a new binary, never something
+# to run on push. OTA updates do NOT reach iOS from here —
+# mobile-update.yml publishes `--platform android` only; see docs/deploying.md,
+# «The iOS app».
+#
+# The build always uses eas.json's `production` profile: it carries the
+# production env block, `autoIncrement` (remote build numbers) and the
+# `production` update channel. There is no sideloadable iOS "preview" — a
+# device cannot install an iOS build outside TestFlight / the App Store unless
+# its UDID was registered first.
+#
+# Needs five repository secrets (Settings → Secrets and variables → Actions):
+#   EXPO_TOKEN         — already set; the Android workflows use it too.
+#   ASC_API_KEY_P8     — the whole text of the App Store Connect API key file
+#                        (AuthKey_XXXXXXXXXX.p8), BEGIN/END lines included.
+#   ASC_KEY_ID         — that key's Key ID.
+#   ASC_ISSUER_ID      — the Issuer ID shown above the Team Keys list. A TEAM
+#                        key is required: EAS refuses an individual key for
+#                        creating certificates and provisioning profiles.
+#   APPLE_TEAM_ID      — the 10-character Team ID (developer.apple.com →
+#                        Membership details).
+# How to make them: docs/deploying.md, «The iOS app». Without them the run
+# fails at its first step and builds nothing.
+#
+# The key is written to a file only for the length of the job, never printed,
+# and deleted in an `always()` step; *.p8 is gitignored. This repository is
+# public: the key must never be committed or pasted anywhere else. EAS keeps
+# the certificate and provisioning profile it generates on Expo's servers, so
+# the signing identity does not live in this repo or in Actions.
+#
+# The Firebase file `artifacts/mobile/GoogleService-Info.plist` must be
+# committed first (it is not a secret, like google-services.json): the Firebase
+# and Google Sign-In config plugins throw during prebuild without it, which
+# would otherwise surface 10 minutes into an EAS run. The guard below says so
+# in the first second.
+name: Mobile iOS build
+
+on:
+  workflow_dispatch:
+    inputs:
+      submit_to_testflight:
+        description: Also send the finished build to TestFlight (needs asc_app_id)
+        required: true
+        default: false
+        type: boolean
+      asc_app_id:
+        description: "App Store Connect app id (digits; App Store Connect → the app → App Information → Apple ID). Required with submit_to_testflight"
+        required: false
+        type: string
+
+# One iOS build at a time, for the same reason as mobile-build.yml: two would
+# each take a build number from EAS and race for the build queue.
+concurrency:
+  group: mobile-ios
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: eas build ios${{ inputs.submit_to_testflight && ' + TestFlight' || '' }}
+    runs-on: ubuntu-latest
+    # ~25 minutes of build plus the EAS queue (a free-tier queue has exceeded
+    # half an hour on Android). Set so a slow queue is not reported as a
+    # failed build.
+    timeout-minutes: 120
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      # Inputs and secrets reach the shell through env, never pasted into a
+      # script body.
+      EXPO_ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      EXPO_ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      EXPO_APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      SUBMIT: ${{ inputs.submit_to_testflight }}
+      ASC_APP_ID: ${{ inputs.asc_app_id }}
+    steps:
+      - name: Check the secrets and the inputs
+        env:
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+        run: |
+          missing=""
+          [ -n "$EXPO_TOKEN" ]         || missing="$missing EXPO_TOKEN"
+          [ -n "$ASC_API_KEY_P8" ]     || missing="$missing ASC_API_KEY_P8"
+          [ -n "$EXPO_ASC_KEY_ID" ]    || missing="$missing ASC_KEY_ID"
+          [ -n "$EXPO_ASC_ISSUER_ID" ] || missing="$missing ASC_ISSUER_ID"
+          [ -n "$EXPO_APPLE_TEAM_ID" ] || missing="$missing APPLE_TEAM_ID"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secrets:$missing. Nothing was built. See docs/deploying.md, «The iOS app»."
+            exit 1
+          fi
+          if [ "$SUBMIT" = "true" ] && ! printf '%s' "$ASC_APP_ID" | grep -Eq '^[0-9]{6,}$'; then
+            echo "::error::submit_to_testflight needs asc_app_id: the numeric Apple ID of the app in App Store Connect (App Information). Nothing was built."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+        with:
+          # eas-cli archives the project through git; depth 1 is enough.
+          fetch-depth: 1
+
+      # The two config plugins below read this file during prebuild on the EAS
+      # builder and throw if it is missing — a failure ~10 minutes in. It is
+      # downloaded from Firebase console → Project settings → Your apps → the
+      # iOS app (bundle id com.iqra.teachingassistant).
+      - name: Check the Firebase iOS file is committed
+        run: |
+          f=artifacts/mobile/GoogleService-Info.plist
+          if [ ! -f "$f" ]; then
+            echo "::error::$f is not in the repository. Download it from Firebase console (add an iOS app with bundle id com.iqra.teachingassistant), commit it at that path, then re-run. See docs/deploying.md, «The iOS app»."
+            exit 1
+          fi
+          if ! grep -q "com.iqra.teachingassistant" "$f"; then
+            echo "::error::$f does not mention bundle id com.iqra.teachingassistant — it was downloaded for a different iOS app."
+            exit 1
+          fi
+
+      # Same Node and pnpm as the Android workflows, so app.json evaluates the
+      # same way here as on the builder.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.15.0
+
+      - name: Enable pnpm
+        run: |
+          corepack enable
+          corepack prepare pnpm@11.18.0 --activate
+
+      # eas-cli resolves app.json's config plugins through the project's own
+      # node_modules before it uploads anything.
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # The key text is in the environment of this one step only, not the job:
+      # pnpm install and eas-cli never see it, only the file path.
+      - name: Write the App Store Connect key for this job
+        env:
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+        run: |
+          umask 077
+          key="$RUNNER_TEMP/asc-api-key.p8"
+          printf '%s' "$ASC_API_KEY_P8" > "$key"
+          if ! grep -q "BEGIN PRIVATE KEY" "$key"; then
+            echo "::error::ASC_API_KEY_P8 is not the text of a .p8 key (no BEGIN PRIVATE KEY line)."
+            exit 1
+          fi
+          echo "EXPO_ASC_API_KEY_PATH=$key" >> "$GITHUB_ENV"
+
+      # `eas build --auto-submit` reads ascAppId from the submit profile of the
+      # same name, and a non-interactive submit refuses to run without it.
+      # Injected here, on the runner's copy of eas.json only (never committed),
+      # so the repo carries no placeholder.
+      - name: Point the production submit profile at the app
+        if: ${{ inputs.submit_to_testflight }}
+        working-directory: artifacts/mobile
+        run: |
+          jq --arg id "$ASC_APP_ID" '.submit.production.ios = {ascAppId: $id}' eas.json > eas.json.tmp
+          mv eas.json.tmp eas.json
+
+      - name: Build
+        working-directory: artifacts/mobile
+        # --json replaces the progress log with one JSON document describing
+        # the finished build. The command still waits for the build to finish.
+        # Credentials (distribution certificate, provisioning profile, App ID
+        # and its Push capability) are created on the first run through the
+        # API key above, and reused after.
+        run: |
+          flags=""
+          if [ "$SUBMIT" = "true" ]; then flags="--auto-submit"; fi
+          npx eas-cli@latest build \
+            --platform ios \
+            --profile production \
+            --non-interactive \
+            $flags \
+            --json > build.json
+          cat build.json
+
+      - name: Report the build
+        working-directory: artifacts/mobile
+        run: |
+          status=$(jq -r '.[0].status' build.json)
+          id=$(jq -r '.[0].id' build.json)
+          url=$(jq -r '.[0].artifacts.buildUrl // empty' build.json)
+          version=$(jq -r '.[0].appVersion' build.json)
+          number=$(jq -r '.[0].appBuildVersion' build.json)
+          {
+            echo "## iOS \`production\` build"
+            echo
+            echo "| | |"
+            echo "| --- | --- |"
+            echo "| status | \`$status\` |"
+            echo "| build id | \`$id\` |"
+            echo "| version / build number | \`$version\` / \`$number\` |"
+            echo "| commit | \`${{ github.sha }}\` on \`${{ github.ref_name }}\` |"
+            echo "| ipa | $url |"
+            echo "| TestFlight | $([ "$SUBMIT" = "true" ] && echo "submission queued on EAS — it appears in App Store Connect → TestFlight after Apple finishes processing (10–30 min)" || echo "not requested; run again with submit_to_testflight") |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "status=$status id=$id version=$version number=$number"
+          if [ "$status" != "FINISHED" ] || [ -z "$url" ]; then
+            echo "::error::Build did not finish with an artifact — see the EAS dashboard for build $id."
+            exit 1
+          fi
+
+      - name: Delete the App Store Connect key
+        if: ${{ always() }}
+        run: rm -f "$RUNNER_TEMP/asc-api-key.p8"

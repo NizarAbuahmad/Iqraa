@@ -29,6 +29,10 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.iqra.teachingassistant",
+      "googleServicesFile": "./GoogleService-Info.plist",
+      "config": {
+        "usesNonExemptEncryption": false
+      },
       "infoPlist": {
         "NSAppTransportSecurity": {
           "NSAllowsArbitraryLoads": false,
@@ -84,6 +88,14 @@
       "@react-native-firebase/crashlytics",
       "./plugins/withAndroidReleaseSigning.js",
       "./plugins/withAndroidGradleMemory.js",
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "useFrameworks": "dynamic"
+          }
+        }
+      ],
       [
         "expo-audio",
         {

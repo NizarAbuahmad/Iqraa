@@ -10,6 +10,40 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## iOS build path: config, dependency and workflow — 2026-12-11
+
+**What:** the repo had never produced an iOS build (`eas.json` and the workflows were Android-only; no Firebase iOS
+file). Nobody on the project has a Mac, so the path is EAS Build, started from GitHub.
+- `app.json`: `ios.googleServicesFile` → `./GoogleService-Info.plist`; `ios.config.usesNonExemptEncryption: false`;
+  `expo-build-properties` plugin with `ios.useFrameworks: "dynamic"` (RN Firebase 26 resolves the Firebase iOS SDK
+  through SPM, which needs dynamic frameworks). `expo-build-properties ~1.0.10` added to `artifacts/mobile`
+  (lockfile edited by hand to the minimum — 14 lines — after `pnpm add` also rewrote three unrelated `deprecated:`
+  notes; `pnpm install --frozen-lockfile` passes). It has no native code of its own and its options here are iOS-only,
+  so `version` stays `1.7.0` and the Android OTA runtime is unchanged.
+- `.github/workflows/mobile-ios.yml` (new, manual): builds `production` for iOS and, with `submit_to_testflight` +
+  `asc_app_id`, adds `--auto-submit`. Authenticates to Apple with an App Store Connect **team** API key from four
+  secrets (`ASC_API_KEY_P8`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `APPLE_TEAM_ID`), written to a runner temp file and deleted
+  in `always()`. Guards fail in the first seconds on a missing secret, a missing/wrong `GoogleService-Info.plist`, or a
+  missing `asc_app_id`. `ascAppId` is injected into the runner's copy of `eas.json` with `jq` (a non-interactive
+  `eas submit` refuses to run without it, and `eas submit` has no flag for it — read from eas-cli 28.2.0's source), so the
+  repo holds no placeholder.
+- `docs/deploying.md`, «The iOS app»: the one-time setup (Apple Developer, app record, API key, secrets, Firebase iOS
+  app), how to run it, and the review risks that are not code.
+
+**Verified:** `expo prebuild --platform ios --no-install` on Linux with a throwaway dummy plist (deleted, never
+committed) ran clean and produced `Podfile.properties.json` with `ios.useFrameworks: dynamic`, the Google
+`CFBundleURLSchemes` entry, `ITSAppUsesNonExemptEncryption: false` and the `aps-environment` entitlement; `expo config`
+resolves with no plist present, so Android builds and `eas update` are unaffected; the workflow parses as YAML; the
+`jq` injection yields `.submit.production.ios.ascAppId`; the `EXPO_ASC_*` / `EXPO_APPLE_TEAM_ID` variable names and the
+need for a team key were read from eas-cli 28.2.0's source.
+
+**Not verified:** the workflow has never run (no secrets, no plist, no Apple account yet); the Xcode compile and link
+(only EAS can do it — `useFrameworks: dynamic` is the first suspect if it fails); whether an App Manager key is enough
+instead of Admin; whether EAS creates the APNs push key non-interactively (assumed not — documented as a manual
+`eas credentials` step); and everything App Review will ask (Sign in with Apple under guideline 4.8, a reviewer account,
+account deletion). rnfirebase.io's iOS guide could not be fetched from the session (host not allowed), so the linkage
+choice rests on the package's own README and Podfile scripts. No user-visible change, so no «ما الجديد» entry.
+
 ## Teacher navigation: Create · Classes · Library · Account — 2026-12-09
 
 **What:** a teacher's bottom bar (phone) and sidebar (desktop) now show four destinations instead of five (spec
