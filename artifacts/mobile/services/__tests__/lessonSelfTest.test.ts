@@ -33,13 +33,15 @@ test('nothing on screen claims verification, in either language', () => {
   }
 });
 
+const exerciseItems = (lessonId: string) => bookItemsForLesson(lessonId).filter(b => b.kind === 'exercise');
+
 test('book items come first, are cited, and the same rng gives the same book picks', () => {
-  const lesson = maths.find(l => bookItemsForLesson(l.id).length > 0);
-  assert.ok(lesson, 'expected a Grade 10 maths lesson with served book items');
+  const lesson = maths.find(l => exerciseItems(l.id).length > 0);
+  assert.ok(lesson, 'expected a Grade 10 maths lesson with served exercise items');
   const a = pickSelfTest(lesson, 'ar', { rng: () => 0 });
   const b = pickSelfTest(lesson, 'ar', { rng: () => 0 });
   assert.equal(a[0]!.source, 'book');
-  assert.match(a[0]!.label ?? '', /ص|اختبار/);
+  assert.match(a[0]!.label ?? '', /ص/);
   assert.deepEqual(a.filter(p => p.source === 'book').map(p => p.id), b.filter(p => p.source === 'book').map(p => p.id));
 });
 
@@ -51,21 +53,48 @@ test('a generated item is labelled by the screen, not here, and carries no book 
   }
 });
 
-test('book answers are the clean typed key, never the guide text layer\'s flattened fractions', () => {
-  const seen = new Map<string, string>();
+test('book answers and stems are the clean typed form, never the guide text layer\'s flattened fractions', () => {
+  const seen = new Map<string, { question: string; answer: string }>();
   for (const id of ['kbl-math-s1-nccd-u1_l1', 'kbl-math-s1-nccd-u1_l2', 'kbl-math-s2-nccd-u6_l2']) {
     const lesson = maths.find(l => l.id === id);
     assert.ok(lesson, id);
     for (let k = 0; k < 40; k++) {
       for (const p of pickSelfTest(lesson, 'ar', { rng: () => k / 40 })) {
-        if (p.source === 'book') seen.set(p.id, p.answer);
+        if (p.source === 'book') seen.set(p.id, { question: p.question, answer: p.answer });
       }
     }
   }
   assert.ok(seen.size > 0);
-  for (const [id, answer] of seen) assert.doesNotMatch(answer, /\d \d/, `${id}: ${answer}`);
-  // The guide prints item 11 as «c < - 1 3»; it is reachable and served as c < −1/3.
-  assert.equal(seen.get('book:bi-math-s1-teacher-guide-u1l2-11'), 'c < \u22121/3');
+  for (const [id, { question, answer }] of seen) {
+    assert.doesNotMatch(answer, /\d \d/, `${id}: ${answer}`);
+    assert.doesNotMatch(question, /\d \d|\^/, `${id}: ${question}`);
+  }
+});
+
+test('the end-of-unit test is never served: every book pick is an `exercise` item, whatever the lesson or seed', () => {
+  // The unit test's answers are printed in the teacher's guide only. The item that
+  // used to be the regression for flattened fractions (u1l2-11, «c < - 1 3») is a
+  // unit-test item, so it can no longer be reached; this sweeps every Grade 10
+  // maths lesson instead, and the flattened-fraction check above runs on exercises.
+  const unitTest = new Set(maths.flatMap(l => bookItemsForLesson(l.id).filter(b => b.kind !== 'exercise').map(b => `book:${b.id}`)));
+  assert.ok(unitTest.size > 0, 'expected unit-test items in the data, or this proves nothing');
+  assert.ok(unitTest.has('book:bi-math-s1-teacher-guide-u1l2-11'));
+  let books = 0;
+  for (const lesson of maths) {
+    for (let k = 0; k < 20; k++) {
+      for (const lang of ['ar', 'en'] as const) {
+        for (const p of pickSelfTest(lesson, lang, { rng: () => k / 20 })) {
+          assert.equal(unitTest.has(p.id), false, `${lesson.id}: ${p.id}`);
+          assert.doesNotMatch(`${p.label ?? ''} ${p.question}`, /اختبار نهاية الوحدة|end-of-unit|unit test/i, `${lesson.id}: ${p.id}`);
+          if (p.source === 'book') {
+            books++;
+            assert.doesNotMatch(p.answer, /\d \d/, `${lesson.id}: ${p.id}`);
+          }
+        }
+      }
+    }
+  }
+  assert.ok(books > 0, 'expected book exercises to be served somewhere');
 });
 
 test('book items come first across the whole list, and a computed key carries the caveat', () => {

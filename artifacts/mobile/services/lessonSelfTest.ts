@@ -2,7 +2,8 @@
  * «جرّب نفسك»: up to three questions a student answers from memory, each
  * labelled with what it really is.
  *
- *  1. Book items first (Grade 10 maths today): cited to the page, and carrying
+ *  1. Book items first (Grade 10 maths today; the book's `exercise` items, never
+ *     the unit test): cited to the page, and carrying
  *     `bookStatusLabel`'s caveat when the key was only computed.
  *  2. Then the lesson's bank questions, which are `generated`. Nothing has
  *     checked them, so they are never called verified — and no item here ever
@@ -66,9 +67,12 @@ export function pickSelfTest(
   const rng = opts.rng ?? Math.random;
   const out: SelfTestItem[] = [];
 
+  // `exercise` only. The end-of-unit test («اختبار نهاية الوحدة») is what a
+  // class is examined on, and its answers are printed in the teacher's guide
+  // alone: a student's own app does not hand them out.
   const spent = new Set<string>();
   for (let i = 0; out.length < count; i++) {
-    const book = takeBookItem({ lessonId: kb.id, kind: ['exercise', 'unit-test'], tier: TIERS[i % TIERS.length]!, session: spent, rng });
+    const book = takeBookItem({ lessonId: kb.id, kind: ['exercise'], tier: TIERS[i % TIERS.length]!, session: spent, rng });
     if (!book) break;
     out.push(fromBook(book, lang));
   }
