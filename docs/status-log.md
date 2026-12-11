@@ -10,6 +10,112 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Lesson summary for students — 2026-12-11
+
+**Why.** Parents said the books do not talk to students in a smart way and asked for ملخصات in the library.
+The app already had an admin-approved student «شرح الدرس» per lesson and a bank of practice questions; this
+turns the explanation into a revision page that ends in self-testing. Design:
+`docs/superpowers/specs/2026-12-11-lesson-summary-design.md` (status now «implemented»); plan:
+`docs/superpowers/plans/2026-12-11-lesson-summary.md`.
+
+**What changed** (no schema change, so no migration; students only):
+1. **API, availability.** `GET /student/lesson-explanation?lessonIds=a,b&language=…` → `{available}`, up to 100
+   ids per call, reading only approved rows (`student_approved_at`), like the sibling route
+   (`api-server/src/routes/studentLessonExplanation.ts`, `lib/lessonExplanationStore.ts`,
+   `lib/lessonExplanation.ts`, `routes/__tests__/mountOrder.test.ts`, `lib/__tests__/lessonExplanationAvailability.test.ts`).
+2. **Cards.** `services/lessonSummaryCards.ts` builds «ما يجب أن تعرفه», «مثال محلول» and «أخطاء شائعة» from the
+   approved explanation (hook and practice text are left out), and `services/lessonSummaryList.ts` chunks ids
+   and builds the list rows. The worked example is the explanation's own `example` card
+   (`buildExplanationCards`), not a second copy of its rules, so it carries the same drawn figure (`visual`) and
+   the screen draws it with `FigureView`, after the steps and before the answer, as «شرح الدرس» does.
+3. **Self-test.** `services/lessonSelfTest.ts` picks «جرّب نفسك» questions: real book `exercise` items first
+   where the lesson has them, else generated bank items. **The end-of-unit test is not drawn** (`unit-test` and
+   `unit-test-mcq`): its answers are printed in the teacher's guide alone, so a student's app must not serve them
+   (decision at the final review). Each is labelled where it came from (a book citation with its
+   caveat, or «تمرين مولَّد»); nothing in the self-test says «تم التحقق», and the answer shown is the
+   `computedAnswer`, never the flattened printed one.
+4. **Screens.** `app/curriculum/lesson-summary.tsx` (the summary), `components/ui/LessonSummaryButton.tsx`
+   («لخّص لي الدرس» under «اشرح لي الدرس» on `lesson-detail.tsx`, students only, disabled as «ملخص الدرس قريبًا»
+   when the lesson has no approved explanation), `app/curriculum/summaries.tsx` (the list, grouped by subject,
+   lessons with no summary muted as «قريبًا») and a student-only library tile in `app/curriculum/resources.tsx`;
+   both routes registered in `app/_layout.tsx`. The tile text is «راجع الدرس ثم جرّب نفسك» (the first copy,
+   «…في دقيقتين…», clipped to two lines on a 420px phone), and the «ما الجديد» dialog says «جرّب نفسك» too, so the
+   tile, the dialog and the card heading use one name for the self-test.
+   **The mastery lock applies to the summary** (decision at the final review): `lesson-summary.tsx` runs the
+   lesson page's own `lockState` over the lesson's unit and, for a locked lesson, shows the same screen
+   (`components/ui/LessonLockedView.tsx`, extracted from `lesson-detail.tsx` so both say the same thing), so a
+   summary reached from the list, a deep link or the back stack is shut like the lesson. `summaries.tsx` marks
+   such rows «مقفل» and does not open them (same `useMasteryProgress` and `lockState`; one hook call for the
+   screen). Like the lesson page, the lock **fails open** while progress is loading or unreadable.
+   **One request per explanation.** The lesson page mounts two buttons that both ask for the explanation, and
+   the server counts every serve (`times_served`), so each page view counted two. Concurrent callers for one
+   lesson and language now share one in-flight request (`services/lessonExplanationLoader.ts`, removed when it
+   settles, so a failure is never kept; `lessonExplanationLoader.test.ts`). The list's availability chunks
+   are asked together (`Promise.all`; any failed chunk still fails the whole call).
+5. **«ما الجديد».** Entry `lesson-summary` (students, no route, dated 2026-12-11) in `services/whatsNew.ts`,
+   strings in `services/locales/ar.ts` and `en.ts`; the body names the first card «ما يجب أن تعرفه», as the
+   screen does. The lesson's own title always comes from the KB id the
+   screen was opened with, never re-derived from a title.
+
+**Verified.** `pnpm run typecheck` at the root: clean (0 errors). api-server `pnpm build` then `pnpm test`:
+3623 pass, 0 fail, 0 skipped (the mount-order suite ran). Mobile `pnpm test` before the final-review fixes: 10943 tests, 10933 pass, 0 fail, 10 skipped. The first run failed
+`typeFloor.test.ts` («literal font sizes under 14 do not grow», 628 against the ceiling of 625, which stays
+625): the summary screens had added four literal sizes under 14, now `TYPE.caption` / `TYPE.dense` (commit
+`9d33b9b`; the source line under a self-test question went 12 → 14, the small labels 13 → 14), and the suite was run
+again in full. Those four size changes came after the browser checks below and were not looked at again. The
+focused run for the «ما الجديد» entry (`whatsNew.test.ts`, `i18n.test.ts`): 47 pass. In the browser
+(`pnpm run dev:mobile:web`, Playwright,
+Arabic RTL, light and dark, phone 390x844; the summary screen also at desktop 1280x800): the button, the three
+card groups, the self-test reveal (`aria-expanded` toggles), the unavailable state, the list (445 Grade 10
+lessons → 5 availability requests), the retry on a failed chunk, and no tile for teacher or parent. Math next
+to Arabic (6.022×10²³, x², 2x) read in the right order.
+
+After the final-review fixes (figure on the example, one request per explanation, the lock on the summary,
+no unit-test items, copy and reveal-key changes; commits after `491223f`): `npx tsc --noEmit` in
+`artifacts/mobile` and `pnpm run typecheck` at the root clean; mobile `pnpm test`: 10952 tests, 10942 pass, 0
+fail, 10 skipped (api-server untouched, not re-run). Mutation check: putting `unit-test` back into the book
+kinds fails the new «the end-of-unit test is never served» test.
+
+**Not verified / limits.**
+- **The final-review fixes were not looked at in a browser or on a device.** The lock screen on the summary and
+  the «مقفل» rows (needs a student with a mastery quiz that is not passed), the figure inside the solution
+  reveal, and the new wording were checked by typecheck and unit tests only; the lock is not covered by a test at
+  all (the screens cannot load under bare `node --test`; `lockState` itself has its own tests).
+- **The browser checks used a stubbed API.** There was no local API or database: `/auth/me` and every
+  `/student/lesson-explanation` call were faked, and the explanation shown was invented. No real admin-approved
+  «شرح الدرس» was ever rendered on these screens, so how a real one reads in the cards is unseen. The new API
+  route was tested in code, not over HTTP, and its SQL not against a real Postgres.
+- **Not checked at all:** English / LTR visuals, desktop width for the list and the tile, a real phone or
+  tablet, keyboard and Escape reach of the reveal buttons (only a Tab press was tried), and dark-mode contrast of
+  the accent-coloured headings and reveal text on cards and of the muted «قريبًا» rows (opacity 0.6) — the same
+  accent-on-card pattern as the existing explanation screen, not measured.
+- **Coverage is whatever has an approved explanation.** The screen has nothing to summarise without one, and
+  no check here could count them in production. The last number on record is `STATUS.md`'s 2026-11-03 line (55
+  approved plus 25 more awaiting the owner's approval, 11 lessons with none), which is old. A student on an
+  older app simply has no button; the API route ships with the API job, the screens with the web build and OTA.
+- **The self-test is thin.** Only 3 of the 37 Grade 10 maths lessons (`kbl-math-s1-nccd-u1_l1`, `u1_l2` and
+  `kbl-math-s2-nccd-u6_l2`, 22 `exercise` items between them, all `computed`) get real book items, the same
+  three as before the unit-test items were dropped; the rest get
+  «تمرين مولَّد» bank items, which are never «تم التحقق». A chemistry lesson whose family is not detected gets no self-test card at all (not an empty one).
+  Book question text comes from the same text layer as other book items and may carry flattened exponents or
+  split fractions, so the stems matter, not only the answers. What was checked: the final review ran
+  `pickSelfTest` with 40 rng seeds over the three lessons served *at that time* (`u1_l1`, `u1_l2`, `u6_l2`,
+  which still included unit-test items) and all 28 served stems were clean (exponents as ², ³, no split
+  fractions); that was before the unit-test items were dropped. After the drop, a probe over every Grade 10
+  maths lesson with 40 seeds served the 22 `exercise` items, and their stems and answers read clean (². ³, no
+  split fractions); `lessonSelfTest.test.ts` now asserts that no stem or answer from `u1_l1`, `u1_l2`, `u6_l2`
+  matches a flattened digit-space-digit or a `^`. It is a read of 22 items by eye plus those patterns, not a
+  verification of the stems. One cosmetic slip seen: the instruction of `bi-math-s2-exercise-book-u6l2-15`
+  prints «f′(-1)» with an ASCII hyphen (the instruction is not passed through `displayMath`).
+- **The format itself is a bet.** The research behind summary-then-self-test is mixed and partly vendor-sourced;
+  nothing here measures whether students revise better.
+- **Known deferred minors** (none blocks): a student with no grade sees the empty
+  state (the client's `isStudentRole` and the server's `requireRole("student")` do agree: both accept exactly `student`); a dead
+  `fill` prop on `LessonSummaryButton`; `chunkIds(ids, 0)` would loop forever (only the default size is used);
+  numbered steps such as «1.» show as «.1» in the browser's visual order, as on the existing explanation screen;
+  no HTTP test for the new route's 200 and 400 shapes.
+
+**STATUS.md.** Read; no line in it stopped being true, so it is unchanged.
 ## Music room, slice 3: the staff, delayed stress and two-line reading (Grades 4–5) — 2026-12-11
 
 **What.** Three more lessons in the arts corner's music room, 18 hand-written activities, three new kinds. Grade 4
