@@ -47,6 +47,7 @@ import { readIndexParam } from '@/services/materialParams';
 import { GroundingNotice } from '@/components/ui/GroundingNotice';
 import { BookFiguresPanel } from '@/components/ui/BookFiguresPanel';
 import { EditableText } from '@/components/ui/Editable';
+import { DrawnFigure } from '@/components/ui/QuestionVisual';
 import { confirm } from '@/services/confirm';
 import {
   applyOptionEdit,
@@ -65,6 +66,7 @@ import { AiFallbackNotice } from '@/components/ui/AiFallbackNotice';
 import { buildQuizHTML, buildQuizSlidesHTML, formatQuizText } from '@/services/share';
 import { buildQuizDocx } from '@/services/quizDocx';
 import { ToolHeader } from '@/components/ui/ToolHeader';
+import { SendQuizSheet } from '@/components/ui/SendQuizSheet';
 import { ExamKindSwitch } from '@/components/ui/ExamKindSwitch';
 import { palette } from '@/constants/colors';
 import { useWarmGrounding } from '@/hooks/useWarmGrounding';
@@ -274,6 +276,7 @@ export default function QuizScreen() {
    * menu starts from what the screen shows.
    */
   const [exportCopy, setExportCopy] = useState<QuizCopy>('student');
+  const [showSend, setShowSend] = useState(false);
   const openExport = () => { setExportCopy(showAnswers ? 'teacher' : 'student'); setShowExport(true); };
   const exportWithKey = exportCopy === 'teacher';
   const [toastMsg, setToastMsg] = useState('');
@@ -484,6 +487,10 @@ export default function QuizScreen() {
         // Last: the wide scope's digest replaces the lesson-derived context, and
         // its explicit-undefined lessonId / unitId clear the single-lesson fields.
         ...(wide ? wide.fields : {}),
+        // This screen draws and stores a question's `visual` (and an edit drops it), so it asks for
+        // figure questions. Not in `buildQuizRequest`: `scripts/pregenerate.ts` shares that and
+        // renders nothing.
+        figures: true,
       }, { signal: controller.signal });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       // Options are lettered by the renderer, once, in the display language.
@@ -879,6 +886,19 @@ export default function QuizScreen() {
             </Text>
           </Pressable>
 
+          {/* A digital copy for the class — the server builds a draft exam the
+              teacher reviews and publishes on the ordinary exam screen. A quiz
+              on several lessons has no one objective to file under; the sheet
+              says so rather than hiding the button. */}
+          <Pressable
+            onPress={() => setShowSend(true)}
+            style={[styles.toggleBtn, { borderColor: accentInk, borderRadius: colors.radius, flexDirection: isRTL ? 'row-reverse' : 'row', alignSelf: 'stretch', justifyContent: 'center' }]}
+            accessibilityRole="button"
+          >
+            <Ionicons name="phone-portrait-outline" size={16} color={accentInk} />
+            <Text style={[{ color: accentInk, fontFamily: 'ReadexPro_600SemiBold', fontSize: 14 }]}>{t('sendQuizToClass')}</Text>
+          </Pressable>
+
           <Pressable
             onPress={() => setShowAnswers(v => !v)}
             style={[styles.toggleBtn, { borderColor: accentInk, borderRadius: colors.radius, flexDirection: isRTL ? 'row-reverse' : 'row', alignSelf: isRTL ? 'flex-end' : 'flex-start' }]}
@@ -953,6 +973,9 @@ export default function QuizScreen() {
                     edited={editedQuestions.has(q.id)}
                   />
                 </View>
+
+                {/* With «show answers» on, a hundred chart's blanks and a fact triangle's corner are written in; every other drawing is unchanged. */}
+                {q.visual ? <DrawnFigure figure={q.visual} lang={outLang === 'en' ? 'en' : 'ar'} side={showAnswers ? 'answer' : 'question'} /> : null}
 
                 {q.options?.map((opt, oi) => {
                   const marker = optionMarkerState(showAnswers, opt, q.correctAnswer);
@@ -1055,6 +1078,7 @@ export default function QuizScreen() {
           materialType="quiz"
           toolId="quiz"
           topic={scope.topic}
+          title={scope.topic}
           lessonId={scope.lesson?.id}
           // Its chips open other tools with this label as a bare topic they re-ground.
           hideRelated={wideFrozen !== null}
@@ -1066,6 +1090,23 @@ export default function QuizScreen() {
       <GeneratorSaveBar accent={accentInk} savedId={savedId} saveState={saveLabel} onSave={handleSave} onExport={openExport} />
     )}
 
+    {result ? (
+      <SendQuizSheet
+        visible={showSend}
+        quiz={result}
+        // A wide-scope quiz spans several lessons: no single lesson, so the sheet explains.
+        lessonId={wideFrozen ? undefined : scope.lesson?.id}
+        language={outLang === 'en' ? 'en' : 'ar'}
+        accent={accentInk}
+        colors={colors}
+        onClose={() => setShowSend(false)}
+        onSent={(id, auto, teacher) => {
+          setShowSend(false);
+          showToast(t('sendToClassSent', auto, teacher));
+          router.push({ pathname: '/evaluations/[id]', params: { id } } as any);
+        }}
+      />
+    ) : null}
     <ExportMenu
       visible={showExport}
       onClose={() => setShowExport(false)}

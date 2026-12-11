@@ -34,7 +34,7 @@ const blendWhite = (alpha: number, bg: string) => {
 };
 
 test('six corners, in library order', () => {
-  assert.deepEqual([...CORNER_IDS], ['math', 'english', 'lab', 'quran', 'play', 'skills']);
+  assert.deepEqual([...CORNER_IDS], ['math', 'english', 'lab', 'quran', 'play', 'skills', 'arts']);
   for (const id of CORNER_IDS) assert.equal(CORNERS[id].id, id);
 });
 
@@ -145,6 +145,7 @@ test('corner code never imports the global palette', () => {
     join(root, 'components', 'englishHub'),
     join(root, 'components', 'publicGames'),
     join(root, 'components', 'skills'),
+    join(root, 'components', 'music'),
     join(root, 'components', 'corners'),
   ];
   for (const d of dirs) {
@@ -166,12 +167,20 @@ test('the library tiles take each corner its own colour and pattern', () => {
   assert.match(src, /<LibraryTile\b/, 'the front-row tiles are not LibraryTile');
   assert.match(src, /cornerLook\(id\)/, 'cornerTile does not read the corner look');
   assert.match(src, /CORNERS\[id\]\.motif\b/, 'cornerTile does not take the corner motif');
-  for (const id of ['english', 'lab', 'math', 'quran', 'skills'] as const) {
+  for (const id of ['english', 'lab', 'math', 'quran', 'skills', 'arts'] as const) {
     assert.match(src, new RegExp(`cornerTile\\('${id}'\\)`), `${id} tile does not wear its corner`);
   }
   // The flat teal icon tint is gone: the curriculum and «my exams» tiles wear the brand look (BRAND_TILE).
   assert.equal((src.match(/ACCENT \+ '1F'/g) ?? []).length, 0, 'a tile still uses the old flat teal icon tint');
   assert.match(src, /<Band\b/, 'the library header is not a Band');
+});
+
+test('the related-resources «Create all» label is primaryForeground, not white', () => {
+  // Its fill is colors.primary, which is light in dark mode: the white label all but vanished there.
+  const src = readFileSync(join(root, 'components', 'ui', 'RelatedResourcesPanel.tsx'), 'utf8');
+  assert.match(src, /backgroundColor: colors\.primary,/, 'the button is no longer on colors.primary — revisit this test');
+  assert.doesNotMatch(src, /createAllText:\s*\{[^}]*color:\s*'#fff'/, 'createAllText is white; use colors.primaryForeground');
+  assert.match(src, /styles\.createAllText, \{ color: colors\.primaryForeground\b/, 'the Create-all label does not take colors.primaryForeground');
 });
 
 test('text on a primary fill in the English corner is primaryForeground, not white', () => {

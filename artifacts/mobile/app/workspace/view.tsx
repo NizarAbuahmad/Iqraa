@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { SendWorksheetSheet } from '@/components/ui/SendWorksheetSheet';
+import { SendQuizSheet } from '@/components/ui/SendQuizSheet';
 import * as Haptics from 'expo-haptics';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
@@ -43,6 +44,7 @@ import { BookFiguresPanel } from '@/components/ui/BookFiguresPanel';
 import { resolveGeneratorGrounding } from '@/services/kbContext';
 import { isWideScopeFormState } from '@/services/materialLessonId';
 import { ExportMenu } from '@/components/ui/ExportMenu';
+import { SendToManager } from '@/components/school/SendToManager';
 import { Toast } from '@/components/ui/Toast';
 import {
   buildActivityHTML, buildLessonFlowHTML, buildLessonPlanHTML,
@@ -58,8 +60,9 @@ import { goBack } from '@/services/navigation';
 import { palette } from '@/constants/colors';
 import { RADIUS, SPACE, TYPE } from '@/constants/theme';
 import { allPremade, loadPremade } from '@workspace/curriculum/premade';
-import { GRADES, SUBJECTS } from '@workspace/curriculum';
+import { PREMADE_LANG, premadeDocument } from '@/services/premadeDoc';
 import { BackButton } from '@/components/ui/BackButton';
+import { DrawnFigure, KeyFigure } from '@/components/ui/QuestionVisual';
 import { BoardViewer } from '@/components/classroom/BoardViewer';
 import { buildBoardHTML } from '@/services/boardExportHtml';
 
@@ -116,16 +119,17 @@ export default function WorkspaceViewScreen() {
         () => undefined,
       ).then(sheet => {
         if (!live) return;
-        const subject = SUBJECTS.find(s => s.id === sheet?.subjectId);
-        const grade = GRADES.find(g => g.id === sheet?.gradeId);
-        setItem(sheet ? {
+        // The sheet is Arabic whatever the UI, so it is headed in Arabic and
+        // read right to left (`premadeDoc.ts`, `docLang` below).
+        const doc = sheet ? premadeDocument(sheet) : null;
+        setItem(sheet && doc ? {
           id: sheet.id,
           type: 'worksheet',
-          title: lang === 'ar' ? sheet.titleAr : sheet.titleEn,
-          subject: (lang === 'ar' ? subject?.nameAr : subject?.name) ?? '',
-          grade: (lang === 'ar' ? grade?.nameAr : grade?.name) ?? '',
+          title: doc.title,
+          subject: doc.subject,
+          grade: doc.grade,
           topic: sheet.titleAr,
-          language: 'ar',
+          language: PREMADE_LANG,
           savedAt: sheet.generatedAt,
           isFavorite: false,
           content: JSON.stringify(sheet.content),
@@ -210,8 +214,11 @@ export default function WorkspaceViewScreen() {
 
   const kind = viewKind(item, content);
   // The material reads in its own language: English is prepared in English
-  // whatever the UI, and its stored language says which copy this is.
-  const docLang = materialSubjectId(item) === 'english' ? item.language : lang;
+  // whatever the UI, and its stored language says which copy this is. A
+  // ready-made sheet is Arabic whatever the UI; laid out LTR, its brackets and
+  // full stops landed at the wrong ends, on screen and in the PDF.
+  const docLang = premade ? PREMADE_LANG
+    : materialSubjectId(item) === 'english' ? item.language : lang;
   const docRTL = docLang === 'ar';
   const docT = getT(docLang);
 
@@ -407,12 +414,13 @@ export default function WorkspaceViewScreen() {
           <Ionicons name="share-outline" size={16} color={colors.mutedForeground} />
           <Text style={[{ color: colors.mutedForeground, fontFamily: 'ReadexPro_500Medium', fontSize: 13 }]}>{t('exportBtn')}</Text>
         </Pressable>
-        {kind === 'worksheet' && content && !guest && (
+        {!guest && !premade && item.id ? <SendToManager kind="saved_material" sourceId={item.id} title={item.title} /> : null}
+        {(kind === 'worksheet' || kind === 'quiz') && content && !guest && (
           <Pressable
             onPress={() => setShowSend(true)}
             style={[styles.actionBtn, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}
             accessibilityRole="button"
-            accessibilityLabel={t('sendToClass')}
+            accessibilityLabel={kind === 'quiz' ? t('sendQuizToClass') : t('sendToClass')}
           >
             <Ionicons name="phone-portrait-outline" size={16} color={accent} />
             <Text style={[{ color: accent, fontFamily: 'ReadexPro_500Medium', fontSize: 13 }]}>{t('sendToClassShort')}</Text>
@@ -557,6 +565,22 @@ export default function WorkspaceViewScreen() {
       <SendWorksheetSheet
         visible={showSend}
         worksheet={content as WorksheetOutput}
+        lessonId={sendLessonId}
+        language={docLang === 'en' ? 'en' : 'ar'}
+        accent={accent}
+        colors={colors}
+        onClose={() => setShowSend(false)}
+        onSent={(id, auto, teacher) => {
+          setShowSend(false);
+          showToast(t('sendToClassSent', auto, teacher));
+          router.push({ pathname: '/evaluations/[id]', params: { id } } as any);
+        }}
+      />
+    ) : null}
+    {kind === 'quiz' && content ? (
+      <SendQuizSheet
+        visible={showSend}
+        quiz={content as QuizOutput}
         lessonId={sendLessonId}
         language={docLang === 'en' ? 'en' : 'ar'}
         accent={accent}
@@ -821,6 +845,7 @@ function WorksheetView({ ws, lessonId, colors, isRTL, t, accent }: {
                     <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 11, textAlign: 'center' }}>{q.figure.caption}</Text>
                   </View>
                 ) : null}
+                {q.visual ? <DrawnFigure figure={q.visual} lang={isRTL ? 'ar' : 'en'} /> : null}
                 {q.options?.map(o => (
                   <View key={o} style={[{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8, marginTop: 6 }]}>
                     <View style={{ width: 14, height: 14, borderRadius: 7, borderWidth: 1.5, borderColor: colors.border, flexShrink: 0 }} />
@@ -840,6 +865,8 @@ function WorksheetView({ ws, lessonId, colors, isRTL, t, accent }: {
               <Text style={{ color: accent, fontFamily: 'ReadexPro_600SemiBold', fontSize: 13, width: 22 }}>{item.num}.</Text>
               <View style={{ flex: 1 }}>
                 <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: isRTL ? 'right' : 'left' }}>{item.answer}</Text>
+                {/* Key rows map to questions by flat position; only a hundred chart's blanks and a fact triangle's corner are redrawn. */}
+                <KeyFigure figure={ws.sections.flatMap(sec => sec.questions)[item.num - 1]?.visual} lang={isRTL ? 'ar' : 'en'} />
                 {item.solution?.map((line, li) => (
                   <Text key={li} style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 13, lineHeight: 21, textAlign: isRTL ? 'right' : 'left' }}>{`${li + 1}) ${line}`}</Text>
                 ))}
@@ -892,6 +919,7 @@ function QuizView({ quiz, colors, isRTL, t, accent, lang }: {
             <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 11, lineHeight: 18 }}>{q.points} {t('pts')}</Text>
           </View>
           <Text style={[{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, marginBottom: 10, textAlign: isRTL ? 'right' : 'left' }]}>{q.text}</Text>
+          {q.visual ? <DrawnFigure figure={q.visual} lang={lang === 'en' ? 'en' : 'ar'} /> : null}
           {q.options?.map((opt, oi) => (
             <View key={oi} style={[{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8, padding: 10, marginBottom: 6, backgroundColor: colors.muted, borderRadius: 8 }]}>
               <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, width: 20 }}>{optionLetter(oi, lang === 'ar')}.</Text>
@@ -914,7 +942,7 @@ function QuizView({ quiz, colors, isRTL, t, accent, lang }: {
 // ─── Lesson Flow renderer ─────────────────────────────────────────────────────
 
 const FLOW_TEAL = palette.primary;
-const FLOW_NAVY = '#081B3A';
+const FLOW_NAVY = '#1E1B5E';
 // The steps' icons and colours: constants/lessonFlowSteps.ts, shared with the builder (ai-tools/lesson-flow.tsx).
 const WARMUP = flowStepColor('warmup', FLOW_NAVY);
 const ACTIVITY = flowStepColor('activity', FLOW_NAVY);

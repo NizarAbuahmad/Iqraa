@@ -162,7 +162,7 @@ export class EvaluationError extends Error {
   }
 }
 
-async function readJson<T>(res: Response, action: string): Promise<T> {
+export async function readJson<T>(res: Response, action: string): Promise<T> {
   if (!res.ok) {
     let detail = '';
     let code = '';
@@ -248,28 +248,46 @@ export async function createEvaluation(input: {
 }
 
 /**
- * Send a worksheet to one of the teacher's classes as a draft evaluation
- * (`POST /evaluations/from-worksheet`). The server decides what is marked
- * automatically and reports the split; a question with no answer in the key
- * stops the send, and its paper numbers come back as `code: 'missing_key'`
- * with the numbers in `details`.
+ * `POST` a paper to one of the teacher's classes as a draft evaluation. The
+ * server decides what is marked automatically and reports the split; a question
+ * with no answer in the key stops the send, and its paper numbers come back as
+ * `code: 'missing_key'` with the numbers in `details`.
  */
-export async function createEvaluationFromWorksheet(input: {
-  worksheet: import('./worksheetAssignment.ts').WorksheetSendBody;
-  objectiveId: string;
-  classGroupId: string;
-  language: 'ar' | 'en';
-}): Promise<{ evaluation: Evaluation; autoMarked: number; teacherMarked: number }> {
-  const res = await apiFetch('/evaluations/from-worksheet', { method: 'POST', body: JSON.stringify(input) });
+async function sendPaperToClass(
+  path: '/evaluations/from-worksheet' | '/evaluations/from-quiz',
+  input: object,
+  what: 'worksheet' | 'quiz',
+): Promise<{ evaluation: Evaluation; autoMarked: number; teacherMarked: number }> {
+  const res = await apiFetch(path, { method: 'POST', body: JSON.stringify(input) });
   if (res.status === 400) {
     let body: { error?: string; missingKey?: unknown } = {};
     try { body = await res.json(); } catch { /* not JSON — fall through to the status */ }
     if (Array.isArray(body.missingKey)) {
       throw new EvaluationError(body.error ?? 'Missing answers', 400, 'missing_key', body.missingKey.map(String));
     }
-    throw new EvaluationError(body.error ?? 'Sending the worksheet failed (400)', 400, '');
+    throw new EvaluationError(body.error ?? `Sending the ${what} failed (400)`, 400, '');
   }
-  return readJson(res, 'Sending the worksheet');
+  return readJson(res, `Sending the ${what}`);
+}
+
+/** See `sendPaperToClass`. */
+export async function createEvaluationFromWorksheet(input: {
+  worksheet: import('./worksheetAssignment.ts').WorksheetSendBody;
+  objectiveId: string;
+  classGroupId: string;
+  language: 'ar' | 'en';
+}): Promise<{ evaluation: Evaluation; autoMarked: number; teacherMarked: number }> {
+  return sendPaperToClass('/evaluations/from-worksheet', input, 'worksheet');
+}
+
+/** The quiz twin of `createEvaluationFromWorksheet` (`POST /evaluations/from-quiz`). */
+export async function createEvaluationFromQuiz(input: {
+  quiz: import('./quizAssignment.ts').QuizSendBody;
+  objectiveId: string;
+  classGroupId: string;
+  language: 'ar' | 'en';
+}): Promise<{ evaluation: Evaluation; autoMarked: number; teacherMarked: number }> {
+  return sendPaperToClass('/evaluations/from-quiz', input, 'quiz');
 }
 
 export async function getEvaluation(

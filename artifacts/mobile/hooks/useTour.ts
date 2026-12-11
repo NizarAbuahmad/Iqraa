@@ -22,7 +22,7 @@ import { hasTarget } from '@/services/tourRegistry';
 import { hasDoneTour, isTourSuppressed, markTourDone } from '@/services/tourStorage';
 
 /** The route has to hold still this long (past `Entrance`'s motion and any redirect) before the tour starts. */
-const STABLE_MS = 700;
+export const STABLE_MS = 700;
 /** A replay that never reaches the home screen (a stalled navigation) is dropped after this, not kept for later. */
 const REPLAY_GIVE_UP_MS = 8000;
 

@@ -113,7 +113,7 @@ import { classifyChatIntent, leavesClarificationStanding } from '@/services/ai/i
 import { unansweredEventProps, type UnansweredKind } from '@/services/chatUnanswered';
 import { IqraaMark } from '@/components/ui/IqraaMark';
 import { CHAT_MAX_WIDTH, DESKTOP_BREAKPOINT } from '@/constants/layout';
-import { RADIUS, TYPE } from '@/constants/theme';
+import { RADIUS, SPACE, TYPE } from '@/constants/theme';
 import { useViewportWidth } from '@/hooks/useViewportWidth';
 import { useKeyboardVisible } from '@/hooks/useKeyboardVisible';
 import { usePrintStyle } from '@/hooks/usePrintStyle';
@@ -244,7 +244,9 @@ function ephemeralFromTeachingActions(
 ): EphemeralSuggestion[] {
   return actions.map(action => ({
     id: `ta-${action.type}`,
-    label: `${action.emoji} ${lang === 'ar' ? action.labelAr : action.labelEn}`,
+    // No emoji: the chip draws the tool's CONCEPTS drawing from `toolType`
+    // (the quiz's tick emoji read as "done").
+    label: lang === 'ar' ? action.labelAr : action.labelEn,
     prompt: promptForTeachingAction(action.type, topic, lang),
     toolType: action.type,
   }));
@@ -2198,7 +2200,9 @@ function IqraChatScreen() {
       // The app-help rules are a lazily loaded chunk; the router reads them
       // synchronously, so wait for them before routing (instant after the first
       // message). A failed fetch must not block the chat: it routes without them.
-      await loadAppHelp().catch(() => undefined);
+      // A failed fetch is remembered, not hidden: an app-help answer built without
+      // the rules can be wrong, so it says so (see the app_help branch below).
+      const appHelpRulesLoaded = await loadAppHelp().then(() => true, () => false);
       const route = classifyChatIntent(q, lang as 'ar' | 'en', answersChat, user?.firstName, {
         activeLessonTitle: openLesson ? (lang === 'ar' ? openLesson.titleAr : openLesson.titleEn) : null,
       });
@@ -2229,7 +2233,7 @@ function IqraChatScreen() {
         setMessages(prev => [...prev, {
           id: (Date.now() + 1).toString(),
           role: 'assistant',
-          text: help.text,
+          text: appHelpRulesLoaded ? help.text : `${help.text}\n\n${t('appHelpRulesUnavailable')}`,
           appHelp: true,
           placeLinks: help.places.map(p => ({
             id: `place-${p.id}`,
@@ -4396,12 +4400,23 @@ function IqraChatScreen() {
               style={({ pressed }) => [
                 styles.docActionChip,
                 {
+                  flexDirection: isRTL ? 'row-reverse' : 'row',
+                  alignItems: 'center',
+                  gap: SPACE.xs,
                   borderColor: colors.primary + '55',
                   backgroundColor: colors.secondary,
                   opacity: pressed ? 0.85 : 1,
                 },
               ]}
             >
+              {suggestion.toolType ? (
+                <ConceptIcon
+                  icon={CONCEPTS[suggestion.toolType].icon}
+                  glyph={CONCEPTS[suggestion.toolType].glyph}
+                  size={ICON.sm}
+                  color={readableOn(CONCEPTS[suggestion.toolType].color, colors.secondary, 3)}
+                />
+              ) : null}
               <Text style={{ fontFamily: 'ReadexPro_500Medium', fontSize: 12, color: colors.foreground }}>
                 {suggestion.label}
               </Text>
@@ -4456,7 +4471,7 @@ function IqraChatScreen() {
               borderColor: colors.border,
               paddingVertical: 10,
               paddingHorizontal: 12,
-              shadowColor: '#081B3A',
+              shadowColor: '#1E1B5E',
               shadowOpacity: 0.07,
               shadowRadius: 14,
               shadowOffset: { width: 0, height: 4 },

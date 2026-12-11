@@ -20,10 +20,12 @@
  */
 import { gcd, int, numWrongs, pick, sfrac, tamyiz, wrongsFrom, type Draft, type Rng, type Topic } from './topicKit.ts';
 import { fmtDec } from './elementary.ts';
+import { CHART_FIGURE_P } from './chartFigure.ts';
+import { chartMoreDraft } from './chartFigureMore.ts';
 
 type D = 'easy' | 'medium' | 'hard';
-type Gen = (c: { rng: Rng; diff: D }) => Draft;
-const T = (id: string, match: RegExp, grade: number, make: Gen): Topic => ({ id, match, grades: [grade, grade], make: c => make(c as { rng: Rng; diff: D }) });
+type Gen = (c: { rng: Rng; diff: D; figures?: boolean }) => Draft;
+const T = (id: string, match: RegExp, grade: number, make: Gen): Topic => ({ id, match, grades: [grade, grade], make: c => make(c as { rng: Rng; diff: D; figures?: boolean }) });
 const span = <X,>(diff: D, a: X, b: X, c: X): X => (diff === 'easy' ? a : diff === 'medium' ? b : c);
 const shuffle = <X,>(rng: Rng, xs: X[]) => {
   const a = xs.slice();
@@ -192,8 +194,12 @@ const HIST_CTX: Array<[string, string, string]> = [
   ['كتل طرود بالكيلوغرام', 'الطرود', 'parcel masses in kg'],
 ];
 
-const histogramG9 = T('histogram_g9', /^المدرجات التكراريه$/, 9, ({ rng, diff }) => {
+const histogramG9 = T('histogram_g9', /^المدرجات التكراريه$/, 9, ({ rng, diff, figures }) => {
   const k = pick(rng, [0, 1, 1, 2, 3, 4, 4]);
+  // with a drawing the histogram is the question for kinds 0-2 (total, tallest class, from / below a mark); kind 3 (the class width) and
+  // kind 4 (frequency density, unequal classes) stay words: the drawing's alt text states the span of the classes, which hands a
+  // text-only reader the width (final review M7). `figures` off draws nothing here, and a kind 3 with figures on still consumes nothing.
+  if (k < 3 && figures && rng() < CHART_FIGURE_P) return chartMoreDraft(rng, diff, (['hist_total', 'hist_tallest', 'hist_from'] as const)[k]!, { grade: 9 });
   if (k === 4) {
     // unequal classes: the bar's height is the frequency density, frequency ÷ class width
     const w = pick(rng, [5, 10, 20]), a = w * int(rng, 0, 4), b = a + w - 1, dens = int(rng, 1, span(diff, 5, 8, 12)), f = dens * w;

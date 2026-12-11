@@ -12,6 +12,7 @@
     "cqv:scaffold": "node ./scripts/cqv-scaffold.mjs",
     "test": "node --import ./scripts/registerTestAlias.mjs --import ./scripts/preloadAppHelp.mjs --experimental-strip-types --test \"services/__tests__/**/*.test.ts\"",
     "pregenerate": "node --import ./scripts/registerTestAlias.mjs --experimental-strip-types scripts/pregenerate.ts",
+    "library:worklist": "node --import ./scripts/registerTestAlias.mjs --experimental-strip-types scripts/library-worklist.ts",
     "premade:build": "node --import ./scripts/registerTestAlias.mjs --experimental-strip-types scripts/build-premade-sheets.ts",
     "export:academy": "node --import ./scripts/registerTestAlias.mjs --experimental-strip-types scripts/exportAcademy.ts",
     "build:web": "expo export --platform web && node ./scripts/inject-pwa.mjs"

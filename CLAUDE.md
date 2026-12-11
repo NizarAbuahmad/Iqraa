@@ -121,8 +121,8 @@ Shipping to production: [`docs/deploying.md`](./docs/deploying.md).
   «ما الجديد» lists them all. Never change a shipped entry's `id` — devices remember
   it as seen. `whatsNew.test.ts` checks the keys, the date and that the route is
   one every named role may open. **A new tool's entry also names it** (`toolId`,
-  a `toolCatalog.ts` id, roles including `teacher`): its card on the Tools tab and
-  in the chat "+" menu then wears «جديد» until the teacher first opens the tool —
+  a `toolCatalog.ts` id, roles including `teacher`): its card on the Create screen's
+  tools grid (and the Tools screen's) and in the chat "+" menu then wears «جديد» until the teacher first opens the tool —
   by any way in, since the root watches the path (`useClearNewToolOnVisit`) — or
   30 days pass (`NEW_TOOL_DAYS`). A tool's fixed `badgeKey` wins over it.
 - Arabic is the product language; the UI is RTL-first. Compute maths in latin
@@ -306,9 +306,9 @@ sweep in your staged files.
   `.equals() → None` into `False`, so anything needing "undecidable" as a
   distinct outcome must use `_relation`, not `expr_equiv`.
 - **An activity format lives in two places and both must move.** Each of the
-  fifteen activity types (plus `warmup`; `debate`, `role-play`, `presentation`,
+  seventeen activity types (plus `warmup`; `debate`, `role-play`, `presentation`,
   `peer-teaching` and `think-pair-share` were added 2026-12-04, `press-conference`
-  2026-12-05, `gallery-walk`, `fishbowl` and `numbered-heads` 2026-12-06, `reciprocal` 2026-12-08) has a blueprint in
+  2026-12-05, `gallery-walk`, `fishbowl` and `numbered-heads` 2026-12-06, `reciprocal` 2026-12-08, `jigsaw` and `inside-outside` 2026-12-09) has a blueprint in
   `artifacts/mobile/services/ai/activityBlueprints.ts` for the offline path and
   a structure clause in `ACTIVITY_FORMAT_RULES_AR`/`_EN`
   (`artifacts/api-server/src/lib/prompts.ts`) for the live one. Change one
@@ -715,7 +715,7 @@ sweep in your staged files.
   someone else's. `services/classScanSave.ts` is the worked example.
 - **A corner's colour lives in one table (since 2026-10-21).** `constants/corners.ts`
   holds each corner's tokens; `CornerThemeProvider` (mounted only by the
-  `_layout.tsx` of a corner directory — all six: math, lab, quran, english, play, skills) puts them in context and `useColors()`
+  `_layout.tsx` of a corner directory — all seven: math, lab, quran, english, play, skills, arts) puts them in context and `useColors()`
   spreads them over the palette, so a shared button or chip inside a corner is
   that corner's colour with no edit. Corner code must take
   colours from `useColors()`, never from the global `palette`, whether read at
@@ -726,7 +726,7 @@ sweep in your staged files.
   `backgroundColor` style, which leaves the variant's label on it (navy on every
   game accent in dark mode); `gameAccents.test.ts` fails the style form.
   `cornerTheme.test.ts` fails any file in a wired corner (or
-  `components/{math,lab,quran,corners,englishHub,publicGames,skills}`) that imports `palette`, and any
+  `components/{math,lab,quran,corners,englishHub,publicGames,skills,music}`) that imports `palette`, and any
   `_layout.tsx` outside a corner directory that mounts `CornerThemeProvider`.
   The library (`/curriculum/resources`) is deliberately **not** a corner — its
   tiles borrow each corner's colour, its own chrome is brand teal.
@@ -751,30 +751,30 @@ sweep in your staged files.
     `statusBar.test.ts` fails one that does not.
   - `designScale.test.ts` counts hand-written `shadowColor`, so new depth
     comes from the tokens.
-  A teacher's phone lands on Today (`components/today/PhoneToday.tsx`), which
+  A teacher's phone lands on Create (`components/today/PhoneToday.tsx`: Today's lesson
+  band, with the tools grid under it; the lesson-readiness board that sat between
+  them was removed on 2026-12-09), which
   shares `useTodayLesson()` with the desktop workspace — change the lesson
   logic there, never in one layout; tab visibility and the lesson-bar rule live
   in `services/tabVisibility.ts`.
   Today's band wears the lesson's subject (`subjectTheme` in
   `services/subjectTheme.ts`): a corner subject borrows its corner, any other its
-  catalog colour deepened for white text; each prep row has its own hue
-  (`PREP_ROWS[].color`).
-  Progress is celebrated by `Celebrate` (`components/ui/Celebrate.tsx`) at six
-  moments only — exam handed in, game over, last homework ticked, prep checklist
-  all ready, a homework project handed in on time (since 2026-10-30), and the last
+  catalog colour deepened for white text; on the chat screen's own readiness board
+  (hidden while the chat is off) each prep row has its own hue (`PREP_ROWS[].color`).
+  Progress is celebrated by `Celebrate` (`components/ui/Celebrate.tsx`) at five
+  moments only — exam handed in, game over, last homework ticked, a homework project
+  handed in on time (since 2026-10-30), and the last
   «أكاديمية إقرأ» lesson finished (since 2026-12-03; the crossing is
   `academyCrossing` in `services/academy.ts`, decided before the write, never on an
   unread or unreadable store). The exam fires on a successful hand-in the student made (never the
   forced one when time runs out or the exam closes); the project fires only on
   its first hand-in made on that screen, and never for a late one or a second
-  hand-in (`celebratesHandIn` in `services/homeworkProject.ts`); the other three fire only
-  on the crossing into done (`justCompleted` / `prepCrossing` in
+  hand-in (`celebratesHandIn` in `services/homeworkProject.ts`); the game and the
+  homework list fire only on the crossing into done (`justCompleted` in
   `services/celebration.ts`), never on opening a screen that is already done.
-  `celebrateMoments.test.ts` lists the six; a seventh needs an entry there.
-  A load that failed or fell back to the device list is never the baseline:
-  `getItems` does not reject, so the prep board reads `getAllItemsChecked()` and
-  drops its baseline on a degraded read, or the next good read at 5 of 5 would
-  celebrate on opening Today.
+  `celebrateMoments.test.ts` lists the five; a sixth needs an entry there. (A sixth
+  existed until 2026-12-09, «الدرس جاهز» on Create's readiness board; it went with
+  the board, and with `prepCrossing` and `getAllItemsChecked()`.)
   **Amber (`palette.live`) means *now*** (start class, due today, live) and
   nothing else.
 - **Icons take a scale size, and a concept's icon and colour come from `CONCEPTS`
@@ -797,8 +797,8 @@ sweep in your staged files.
   white at 4.5:1, Tools-tab pairs are at least CIEDE2000 8 apart on the light card
   and on the dark one, and none is amber; the catalog and the prep board read from
   `CONCEPTS`; ✓ ✕ ✗ ⚠ 💡 ✅ ❌ are absent from `.tsx` chrome; `relatedResourcesDone`
-  has no leading emoji; the Tools tab, Today and the chat menu use `readableOn` on
-  the tool glyph. **Not tested, only convention:** outline for actions and filled
+  has no leading emoji; the tools grid (`ToolsGrid.tsx`) and the chat menu (`ComposerToolsMenu.tsx`)
+  use `readableOn` on the tool glyph. **Not tested, only convention:** outline for actions and filled
   for status, and which rows use `IconTile`.
   **Iqraa draws its own icons for the main concepts (since 2026-10-23).**
   `constants/glyphs.ts` holds twenty-one approved drawings (24 grid, 1.75 stroke,
@@ -855,7 +855,7 @@ sweep in your staged files.
   the filters of `GET /classes/:id/link-requests` and `findOwnRequest`).
 - **The first-run tour points at an element by NAME, and the name lives in two places
   (since 2026-10-26).** `services/tour.ts` says what each role's steps ring
-  (`today-lesson`, `tab-ai-tools`, `nav-profile`…); the screen that owns the element
+  (`today-lesson`, `create-tools`, `nav-profile`…); the screen that owns the element
   registers the same string (`<TourTarget id>` / `useTourTarget`, the tab bar's
   `TourTabButton`, the sidebar rows). A rename on one side leaves a step that is
   silently dropped at run time, which is why `tourTargets.test.ts` reads both sides.

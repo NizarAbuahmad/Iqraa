@@ -9,7 +9,7 @@
  * an empty card; an artifact with nothing usable yields no cards and the
  * screen says so.
  */
-import { resolveFigure, type Figure } from '@workspace/figure';
+import { figureAsks, isSlideFigureKind, resolveFigure, type Figure } from '@workspace/figure';
 import type { ActivitySlide, LessonTeachingOutput } from './ai/AIService.ts';
 import { payloadLines, usableConceptShape } from './slideLayout.ts';
 
@@ -64,10 +64,16 @@ export function stripMarker(text: string): string {
   return rest;
 }
 
-/** Cards are built in render with no boundary above them, so a hostile stored value must not throw. */
-function drawing(raw: unknown): { visual: Figure } | Record<string, never> {
+/**
+ * Cards are built in render with no boundary above them, so a hostile stored value must not throw.
+ * `asks` is the worked example, which poses a question before its answer; a concept explains, so one of the
+ * built-in early drawings with something left to find (an unknown point, an empty cell, a fact triangle) is
+ * not drawn on it. The server refuses the same before an explanation is pooled; this is the card's own check.
+ */
+function drawing(raw: unknown, asks: boolean): { visual: Figure } | Record<string, never> {
   try {
     const visual = resolveFigure(raw);
+    if (visual && !asks && isSlideFigureKind(visual.kind) && figureAsks(visual)) return {};
     return visual ? { visual } : {};
   } catch {
     return {};
@@ -115,7 +121,7 @@ export function buildExplanationCards(content: LessonTeachingOutput | null | und
       title,
       points: [...points, ...shapeLines(concept.shape, title, points)],
       ...(misconception ? { misconception } : {}),
-      ...drawing(concept.visual),
+      ...drawing(concept.visual, false),
     });
   }
 
@@ -129,7 +135,7 @@ export function buildExplanationCards(content: LessonTeachingOutput | null | und
       problem: exampleProblem,
       steps: cleanList(example?.steps),
       answer: exampleAnswer,
-      ...drawing(example?.visual),
+      ...drawing(example?.visual, true),
     });
   }
 

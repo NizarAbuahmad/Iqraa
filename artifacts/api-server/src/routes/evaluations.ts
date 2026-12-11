@@ -90,8 +90,10 @@ import {
   remainingQuota,
   type CompetencyKey,
 } from "../modules/assessment/competency";
-import { convertWorksheet } from "../modules/assessment/fromWorksheet.ts";
+import { convertWorksheet, type ConvertResult } from "../modules/assessment/fromWorksheet.ts";
+import { convertQuiz } from "../modules/assessment/fromQuiz.ts";
 import { parseWorksheetRequest } from "../modules/assessment/worksheetRequest.ts";
+import { parseQuizRequest } from "../modules/assessment/quizRequest.ts";
 import { isPaperQuestion, parsePaperRows } from "../modules/assessment/paperExam";
 import { partitionForRegeneration } from "../modules/assessment/regeneration";
 import { aggregateClass, finishedAttempts } from "../modules/assessment/classInsights";
@@ -129,6 +131,7 @@ import { groundingForObjectives } from "../lib/grounding.ts";
 import { claimGeneration, releaseBeforeResponding } from "../lib/generationClaim.ts";
 import { completeAi } from "../lib/aiComplete.ts";
 import { recommendationsFor } from "../modules/assessment/recommend";
+import { objectiveTitles } from "../lib/objectiveTitles.ts";
 import {
   buildScanPrompt,
   parseNameRead,
@@ -154,6 +157,7 @@ import {
   workedStepsSystemPrompt,
 } from "../modules/assessment/workedSteps.ts";
 import { correctAnswerText, instantFeedbackDecision, solutionsDecision } from "../modules/assessment/answerReview.ts";
+import { isReadinessPaper } from "../modules/assessment/readinessFilter.ts";
 import { announceResultsRelease } from "../lib/resultsReleaseNotify.ts";
 import { pushWithin } from "../lib/pushWithin.ts";
 import { applyInstantFeedback } from "../lib/instantFeedback.ts";
@@ -462,6 +466,123 @@ router.post("/evaluations", async (req: AuthenticatedRequest, res) => {
   }
 });
 
+/** What a paper sent to a class needs beyond its converted questions. */
+interface PaperToSend {
+  objectiveId: string;
+  classGroupId: string;
+  title: string;
+  language: "ar" | "en";
+  /** Which generator the evaluation row records, and the params that make it reproducible. */
+  generator: "worksheet" | "quiz";
+  generationParams: Record<string, unknown>;
+  /** The converter, run once the book's grade is known (Grade 1 keeps to its own types). */
+  convert: (opts: { firstGrade: boolean }) => ConvertResult;
+}
+
+/**
+ * Shared by `from-worksheet` and `from-quiz`: check the objective and the class,
+ * convert, validate every question against the type registry, and store a draft
+ * evaluation and its questions in one transaction. Writes the response itself.
+ */
+async function sendPaperToClass(req: AuthenticatedRequest, res: Response, p: PaperToSend): Promise<void> {
+  const objective = getObjectiveById(p.objectiveId);
+  const book = objective ? getBookById(objective.bookId) : undefined;
+  if (!objective || !book || !getEvaluableBookIds().includes(book.id)) {
+    res.status(400).json({ error: "Unknown objective" });
+    return;
+  }
+  if (!(await findLiveClass(p.classGroupId, req.user!.id))) {
+    res.status(404).json({ error: "Class not found" });
+    return;
+  }
+
+  // A Grade 1 paper holds only the types a six-year-old can answer (`fromWorksheet.ts`).
+  const converted = p.convert({ firstGrade: book.gradeId === "grade-1" });
+  if (!converted.ok) {
+    res.status(400).json({ error: "Some questions have no answer in the key", missingKey: converted.missingKey });
+    return;
+  }
+  // The converter's tests prove this; the route still does not store what
+  // the registry would refuse to put in front of a student.
+  const problems = converted.questions.flatMap((q, i) =>
+    QUESTION_TYPES[q.type].validate({ ...q, rubric: null }).map(pr => `Q${i + 1}: ${pr}`),
+  );
+  if (problems.length > 0) {
+    res.status(400).json({ error: problems.join("; ") });
+    return;
+  }
+
+  const [defaultScale] = await db
+    .select({ id: levelScales.id })
+    .from(levelScales)
+    .where(and(eq(levelScales.scope, "system"), eq(levelScales.isDefault, true)))
+    .limit(1);
+  if (!defaultScale) {
+    res.status(409).json({
+      error:
+        "No level scale is configured. Seed the assessment configuration before creating evaluations.",
+      code: "no_level_scale",
+    });
+    return;
+  }
+
+  const competencyKey = competencyForBlooms(objective.effectiveBloomsLevel);
+  const total = converted.questions.reduce((sum, q) => sum + q.marks, 0);
+
+  const evaluation = await db.transaction(async tx => {
+    const [row] = await tx
+      .insert(evaluations)
+      .values({
+        teacherId: req.user!.id,
+        title: p.title,
+        titleAr: p.title,
+        gradeId: book.gradeId,
+        subjectId: book.subjectId,
+        bookId: book.id,
+        unitId: objective.unitId,
+        lessonId: objective.lessonId,
+        objectiveIds: [p.objectiveId],
+        difficulty: "standard",
+        targetQuestionCount: converted.questions.length,
+        // The converter already keeps a Grade 1 paper to its types; this is the backstop.
+        assessmentTypes: evaluationTypesForGrade(book.gradeId, [...new Set(converted.questions.map(q => q.type))]),
+        language: book.subjectId === "english" ? "en" : p.language,
+        levelScaleId: defaultScale.id,
+        classGroupId: p.classGroupId,
+        generator: p.generator,
+        generationParams: p.generationParams,
+        totalMarks: total.toFixed(2),
+        // A paper sent to the class is practice: students see where they
+        // went wrong the moment they hand it in (the teacher can turn it off).
+        instantFeedback: true,
+      })
+      .returning();
+    await tx.insert(evaluationQuestions).values(
+      converted.questions.map((q, i) => ({
+        evaluationId: row!.id,
+        orderIndex: i,
+        type: q.type,
+        body: q.body,
+        expectedAnswer: q.expectedAnswer,
+        rubric: null,
+        objectiveId: p.objectiveId,
+        competencyKey,
+        marks: q.marks.toFixed(2),
+        difficulty: "standard" as const,
+        gradingMode: QUESTION_TYPES[q.type].defaultGradingMode,
+        source: "teacher" as const,
+      })),
+    );
+    return row!;
+  });
+
+  res.status(201).json({
+    evaluation,
+    autoMarked: converted.autoMarked,
+    teacherMarked: converted.teacherMarked,
+  });
+}
+
 /**
  * A worksheet the teacher generated or saved, sent to one of their classes as a
  * draft evaluation — reviewed and published on the ordinary detail screen.
@@ -484,106 +605,47 @@ router.post("/evaluations/from-worksheet", async (req: AuthenticatedRequest, res
       return;
     }
     const { worksheet, objectiveId, classGroupId, title, language } = parsed.value;
-
-    const objective = getObjectiveById(objectiveId);
-    const book = objective ? getBookById(objective.bookId) : undefined;
-    if (!objective || !book || !getEvaluableBookIds().includes(book.id)) {
-      res.status(400).json({ error: "Unknown objective" });
-      return;
-    }
-    if (!(await findLiveClass(classGroupId, req.user!.id))) {
-      res.status(404).json({ error: "Class not found" });
-      return;
-    }
-
-    // A Grade 1 paper holds only the types a six-year-old can answer (`fromWorksheet.ts`).
-    const converted = convertWorksheet(worksheet, language, { firstGrade: book.gradeId === "grade-1" });
-    if (!converted.ok) {
-      res.status(400).json({ error: "Some questions have no answer in the key", missingKey: converted.missingKey });
-      return;
-    }
-    // The converter's tests prove this; the route still does not store what
-    // the registry would refuse to put in front of a student.
-    const problems = converted.questions.flatMap((q, i) =>
-      QUESTION_TYPES[q.type].validate({ ...q, rubric: null }).map(p => `Q${i + 1}: ${p}`),
-    );
-    if (problems.length > 0) {
-      res.status(400).json({ error: problems.join("; ") });
-      return;
-    }
-
-    const [defaultScale] = await db
-      .select({ id: levelScales.id })
-      .from(levelScales)
-      .where(and(eq(levelScales.scope, "system"), eq(levelScales.isDefault, true)))
-      .limit(1);
-    if (!defaultScale) {
-      res.status(409).json({
-        error:
-          "No level scale is configured. Seed the assessment configuration before creating evaluations.",
-        code: "no_level_scale",
-      });
-      return;
-    }
-
-    const competencyKey = competencyForBlooms(objective.effectiveBloomsLevel);
-    const total = converted.questions.reduce((sum, q) => sum + q.marks, 0);
-
-    const evaluation = await db.transaction(async tx => {
-      const [row] = await tx
-        .insert(evaluations)
-        .values({
-          teacherId: req.user!.id,
-          title,
-          titleAr: title,
-          gradeId: book.gradeId,
-          subjectId: book.subjectId,
-          bookId: book.id,
-          unitId: objective.unitId,
-          lessonId: objective.lessonId,
-          objectiveIds: [objectiveId],
-          difficulty: "standard",
-          targetQuestionCount: converted.questions.length,
-          // The converter already keeps a Grade 1 paper to its types; this is the backstop.
-          assessmentTypes: evaluationTypesForGrade(book.gradeId, [...new Set(converted.questions.map(q => q.type))]),
-          language: book.subjectId === "english" ? "en" : language,
-          levelScaleId: defaultScale.id,
-          classGroupId,
-          generator: "worksheet",
-          generationParams: { fromWorksheet: true },
-          totalMarks: total.toFixed(2),
-          // A worksheet sent to the class is practice: students see where they
-          // went wrong the moment they hand it in (the teacher can turn it off).
-          instantFeedback: true,
-        })
-        .returning();
-      await tx.insert(evaluationQuestions).values(
-        converted.questions.map((q, i) => ({
-          evaluationId: row!.id,
-          orderIndex: i,
-          type: q.type,
-          body: q.body,
-          expectedAnswer: q.expectedAnswer,
-          rubric: null,
-          objectiveId,
-          competencyKey,
-          marks: q.marks.toFixed(2),
-          difficulty: "standard" as const,
-          gradingMode: QUESTION_TYPES[q.type].defaultGradingMode,
-          source: "teacher" as const,
-        })),
-      );
-      return row!;
-    });
-
-    res.status(201).json({
-      evaluation,
-      autoMarked: converted.autoMarked,
-      teacherMarked: converted.teacherMarked,
+    await sendPaperToClass(req, res, {
+      objectiveId,
+      classGroupId,
+      title,
+      language,
+      generator: "worksheet",
+      generationParams: { fromWorksheet: true },
+      convert: opts => convertWorksheet(worksheet, language, opts),
     });
   } catch (err) {
     logger.error({ err }, "evaluation from worksheet failed");
     res.status(500).json({ error: "Failed to send the worksheet" });
+  }
+});
+
+/**
+ * A generated quiz sent to one of the teacher's classes as a draft evaluation —
+ * the quiz twin of `from-worksheet`. The quiz is adapted to the worksheet shape
+ * (`fromQuiz.ts`) and the same converter decides what is marked automatically.
+ * Nothing the phone sends can mark a question verified.
+ */
+router.post("/evaluations/from-quiz", async (req: AuthenticatedRequest, res) => {
+  try {
+    const parsed = parseQuizRequest(req.body);
+    if (!parsed.ok) {
+      res.status(400).json({ error: parsed.error });
+      return;
+    }
+    const { quiz, objectiveId, classGroupId, title, language } = parsed.value;
+    await sendPaperToClass(req, res, {
+      objectiveId,
+      classGroupId,
+      title,
+      language,
+      generator: "quiz",
+      generationParams: { fromQuiz: true },
+      convert: opts => convertQuiz(quiz, language, opts),
+    });
+  } catch (err) {
+    logger.error({ err }, "evaluation from quiz failed");
+    res.status(500).json({ error: "Failed to send the quiz" });
   }
 });
 
@@ -785,6 +847,13 @@ router.patch("/evaluations/:id", async (req: AuthenticatedRequest, res) => {
       res.status(400).json({ error: "classGroupId, examDate or examTime is required" });
       return;
     }
+    // A readiness check is the teacher's alone (readinessFilter.ts): a date
+    // would be announced to families and shown on colleagues' calendars.
+    // Clearing one is still allowed.
+    if (isReadinessPaper(evaluation) && (req.body?.examDate != null || req.body?.examTime != null)) {
+      res.status(409).json({ error: "A readiness check has no exam date.", code: "readiness_no_exam_date" });
+      return;
+    }
 
     // The planned sitting (examDate/examTime) is independent of the class: either
     // may arrive alone. A message string thrown here is a 400, not a 500.
@@ -888,6 +957,16 @@ router.post("/evaluations/:id/generate", aiLimiter, async (req: AuthenticatedReq
       assessmentTypes: gradeTypes.length > 0 ? gradeTypes : [...FIRST_GRADE_DEFAULT_TYPES] as QuestionType[],
     };
 
+    // A readiness check (`routes/readiness.ts`) is on earlier grades' concepts, which
+    // are not curriculum objectives: there is nothing to generate from, and saying
+    // "no longer exist in the curriculum" would be wrong.
+    if ((stored.generationParams as Record<string, unknown> | null)?.["readiness"]) {
+      res.status(409).json({
+        error: "A readiness check's questions are edited by the teacher, not generated",
+        code: "readiness_not_generated",
+      });
+      return;
+    }
     const { found: objectives, missing } = resolveObjectiveIds(evaluation.objectiveIds);
     if (objectives.length === 0) {
       res.status(400).json({
@@ -2133,6 +2212,13 @@ router.post("/evaluations/:id/results-release", async (req: AuthenticatedRequest
       res.status(decision.status).json({ error: decision.error, code: decision.code });
       return;
     }
+    if (isReadinessPaper(evaluation) && decision.released) {
+      res.status(409).json({
+        error: "A readiness check's results are for the teacher only.",
+        code: "readiness_results_private",
+      });
+      return;
+    }
     // A release is announced at the moment it turns on. Conditional on the
     // old value so two presses racing each other cannot both see "off" and
     // announce twice; an un-release, or a release that was already on, falls
@@ -2182,6 +2268,13 @@ router.post("/evaluations/:id/instant-feedback", async (req: AuthenticatedReques
     const decision = instantFeedbackDecision(req.body);
     if (!decision.ok) {
       res.status(decision.status).json({ error: decision.error, code: decision.code });
+      return;
+    }
+    if (isReadinessPaper(evaluation) && decision.enabled) {
+      res.status(409).json({
+        error: "A readiness check's results are for the teacher only.",
+        code: "readiness_results_private",
+      });
       return;
     }
     if (evaluation.archivedAt) {
@@ -2750,16 +2843,9 @@ router.get("/evaluations/:id/insights", async (req: AuthenticatedRequest, res) =
     // report a partial denominator as a class percentage.
     const insights = aggregateClass(finishedAttempts(marked));
 
-    const { found } = resolveObjectiveIds(insights.objectiveScores.map(o => o.objectiveId));
-    const byId = new Map(found.map(o => [o.id, o]));
-    const nextSteps = recommendationsFor(insights, id => {
-      const objective = byId.get(id);
-      if (!objective) return undefined;
-      return {
-        title: objective.description ?? "",
-        titleAr: objective.descriptionAr || objective.description || "",
-      };
-    });
+    // Curriculum objectives and a readiness check's `prior:` concepts alike.
+    const byId = objectiveTitles(insights.objectiveScores.map(o => o.objectiveId));
+    const nextSteps = recommendationsFor(insights, id => byId.get(id));
 
     // The free half of answer diagnosis: counts only, no model. `aiAvailable`
     // lets the screen offer the button only where pressing it can work.
@@ -2776,11 +2862,8 @@ router.get("/evaluations/:id/insights", async (req: AuthenticatedRequest, res) =
         ...insights,
         objectiveScores: insights.objectiveScores.map(o => ({
           ...o,
-          title: byId.get(o.objectiveId)?.description ?? "",
-          titleAr:
-            byId.get(o.objectiveId)?.descriptionAr ||
-            byId.get(o.objectiveId)?.description ||
-            "",
+          title: byId.get(o.objectiveId)?.title ?? "",
+          titleAr: byId.get(o.objectiveId)?.titleAr ?? "",
         })),
       },
       // Computed per request, not stored: `recommendations` is keyed by

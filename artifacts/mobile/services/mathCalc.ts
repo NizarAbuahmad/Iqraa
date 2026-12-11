@@ -77,6 +77,17 @@ export function displayLtr(text: string): string {
   return ARABIC_LETTER.test(text) ? text : forceLtr(text);
 }
 
+const ARABIC_NUMERALS = /[\u0660-\u0669\u06F0-\u06F9\u066B\u066C\u060C]/;
+
+/**
+ * A line of typed board text that reads left to right: forced left to right only when it holds Arabic-Indic
+ * digits or the Arabic comma / decimal mark («(-٢، ٠)»), which the browser would otherwise lay out backwards.
+ * Any other line (English words, Latin digits) is returned untouched.
+ */
+export function ltrNumberLine(line: string): string {
+  return ARABIC_NUMERALS.test(line) ? displayLtr(line) : line;
+}
+
 export function entriesToSource(entries: string[]): string {
   return entries.join('');
 }

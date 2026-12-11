@@ -14,7 +14,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { generationKeys, normalizeText, PROMPT_VERSION, promptVersionFor } from "../generationKey.ts";
+import { asksForPriorReview, generationKeys, normalizeText, PRIOR_REVIEW_CLAUSE_VERSION, PROMPT_VERSION, promptVersionFor } from "../generationKey.ts";
 
 const base = { subject: "رياضيات", grade: "10", topic: "كثيرات الحدود", language: "arabic" };
 const keys = (body: Record<string, unknown>) => generationKeys("worksheet", "gpt-5.4-mini", body);
@@ -341,11 +341,94 @@ describe("prompt version per kind", () => {
   });
 });
 
+// A lesson plan pooled with the old one-line review must not be served now
+// that the review is a taught routine — but no other plan's pool restarts.
+describe("the prior-review clause in the cache key", () => {
+  const plain = { topic: "المعادلات التربيعية", grade: "العاشر", subject: "Mathematics" };
+  const withReview = { ...plain, includePriorReview: true, priorKnowledge: ["حل معادلات خطية"] };
+
+  // The coarse key leaves `includePriorReview`, `priorKnowledge` and
+  // `priorTopicsNotes` out (they are strict-only), so only the stamp can move it.
+  const coarse = (kind: string, body: Record<string, unknown>) => generationKeys(kind, "m", body).coarseKey;
+
+  it("asks the prompt's own question: concepts ticked, or notes typed", () => {
+    assert.equal(asksForPriorReview(withReview), true);
+    assert.equal(asksForPriorReview({ ...plain, priorTopicsNotes: "راجع الصف التاسع" }), true);
+    assert.equal(asksForPriorReview(plain), false);
+    assert.equal(asksForPriorReview({ ...plain, includePriorReview: true, priorKnowledge: [] }), false);
+    assert.equal(asksForPriorReview({ ...plain, priorKnowledge: ["حل معادلات خطية"] }), false);
+    assert.equal(asksForPriorReview({ ...plain, priorTopicsNotes: "   " }), false);
+    assert.match(PRIOR_REVIEW_CLAUSE_VERSION, /^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it("stamps a lesson plan that asks for a review", () => {
+    assert.notEqual(coarse("lesson-plan", withReview), coarse("lesson-plan", plain));
+    assert.notEqual(
+      coarse("lesson-plan", { ...plain, priorTopicsNotes: "راجع الصف التاسع" }),
+      coarse("lesson-plan", plain),
+    );
+  });
+
+  it("does not stamp a plan without one, nor a worksheet (whose prompt did not change)", () => {
+    assert.equal(
+      coarse("lesson-plan", { ...plain, includePriorReview: true, priorKnowledge: [] }),
+      coarse("lesson-plan", plain),
+    );
+    assert.equal(coarse("worksheet", withReview), coarse("worksheet", plain));
+  });
+});
+
+// Two classes' readiness results ask for two differently ordered and counted
+// reviews, so they must not share a pooled plan; a plan with none keeps its key.
+describe("readiness results in the strict key", () => {
+  const withReview = { topic: "الذرة", grade: "العاشر", subject: "Chemistry", includePriorReview: true, priorKnowledge: ["أ", "ب"] };
+  const strict = (body: Record<string, unknown>) => generationKeys("lesson-plan", "m", body).strictKey;
+  const readiness = (missed: number) => ({ studentCount: 22, concepts: [{ text: "أ", missed, answered: 22 }] });
+
+  it("separates different results, and leaves a request without them alone", () => {
+    assert.notEqual(strict({ ...withReview, priorReadiness: readiness(14) }), strict({ ...withReview, priorReadiness: readiness(2) }));
+    assert.notEqual(strict({ ...withReview, priorReadiness: readiness(14) }), strict(withReview));
+    assert.equal(strict({ ...withReview, priorReadiness: undefined }), strict(withReview));
+  });
+});
+
 describe("a blended teaching style is its own pool key", () => {
   it("never shares a strict key with either of its styles", () => {
     const base = { topic: "قانون الجيوب", subject: "الرياضيات", grade: "العاشر" };
     const strict = (teachingStyle: string) => generationKeys("lesson-plan", "gpt-5.4-mini", { ...base, teachingStyle }).strictKey;
     const all = ["direct", "inquiry", "collaborative", "discover-consolidate", "teach-collaborate"].map(strict);
     assert.equal(new Set(all).size, all.length);
+  });
+});
+
+describe("generationKeys with remedial facts", () => {
+  const remedial = [{ stem: "ما ناتج 2+3؟", wrongChoice: "6" }];
+
+  it("is never shareable, even with no context and curriculum provenance", () => {
+    const k = keys({ ...base, contextSource: "curriculum", remedial });
+    assert.equal(k.shareable, false);
+    assert.equal(k.hasContext, true);
+  });
+
+  it("is unshareable with curriculum context too", () => {
+    const k = keys({ ...base, additionalContext: "نص الكتاب", contextSource: "curriculum", remedial });
+    assert.equal(k.shareable, false);
+  });
+
+  it("is keyed on the facts, so two classes never share a slot", () => {
+    const a = keys({ ...base, remedial });
+    const b = keys({ ...base, remedial: [{ stem: "سؤال آخر" }] });
+    assert.notEqual(a.strictKey, b.strictKey);
+  });
+
+  it("leaves a request without remedial exactly as it was", () => {
+    const plain = keys({ ...base, contextSource: "curriculum" });
+    assert.equal(plain.shareable, true);
+    for (const empty of [undefined, [], "junk", [{ stem: "  " }]]) {
+      const k = keys({ ...base, contextSource: "curriculum", remedial: empty });
+      assert.equal(k.strictKey, plain.strictKey);
+      assert.equal(k.coarseKey, plain.coarseKey);
+      assert.equal(k.shareable, true);
+    }
   });
 });

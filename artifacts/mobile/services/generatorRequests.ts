@@ -9,6 +9,7 @@
  * Screens and script call these; do not rebuild a body anywhere else.
  */
 import type { AIRequest } from './ai/AIService.ts';
+import type { RemedialItem } from './remedialFacts.ts';
 import type { TeachingStyleValue } from '@workspace/lesson-style';
 import { regenerationFields } from './ai/regeneration.ts';
 import {
@@ -22,6 +23,7 @@ import {
   type GeneratorGrounding,
 } from './kbContext.ts';
 import type { KbScope } from './knowledgeBase.ts';
+import { orderByReadiness, priorReadinessFor, type PriorReadiness } from './readinessOrder.ts';
 import type { ScopeGrounding } from './scopeGrounding.ts';
 
 type Lang = 'ar' | 'en';
@@ -36,12 +38,14 @@ export type WorksheetForm = {
   numQuestions: number;
   questionTypes: NonNullable<AIRequest['questionTypes']>;
   includePriorReview: boolean;
+  remedial?: RemedialItem[];
   regenerate?: boolean;
   previous?: unknown;
 };
 
 export function buildWorksheetRequest(form: WorksheetForm, grounding: GeneratorGrounding): AIRequest {
   const topic = form.topic.trim();
+  const remedial = form.remedial && form.remedial.length > 0 ? form.remedial : undefined;
   const unitPrior = grounding.lesson ? getUnitPriorKnowledge(grounding.lesson.id) : [];
   const usePrior = form.includePriorReview && unitPrior.length > 0;
   return {
@@ -66,7 +70,8 @@ export function buildWorksheetRequest(form: WorksheetForm, grounding: GeneratorG
     bookFigureCount: figureCountForLesson(grounding.lesson?.id),
     // No lesson in this scope: the API must not find one by the title.
     ...noLessonField(grounding.grounded),
-    contextSource: 'curriculum' as const,
+    contextSource: (remedial ? 'teacher' : 'curriculum') as 'curriculum' | 'teacher',
+    ...(remedial ? { remedial } : {}),
     ...regenerationFields(form.regenerate === true, form.previous),
     includePriorReview: usePrior,
     priorKnowledge: usePrior ? unitPrior : undefined,
@@ -158,6 +163,8 @@ export type LessonPlanForm = {
   adaptations: string;
   priorTopicsNotes: string;
   includePriorReview: boolean;
+  /** The class's latest readiness results for this lesson (`priorReadinessFor`), if any. */
+  priorReadiness?: PriorReadiness;
   regenerate?: boolean;
   previous?: unknown;
 };
@@ -184,6 +191,10 @@ export function buildLessonPlanRequest(form: LessonPlanForm, grounding: Generato
   ].filter(Boolean).join('\n') || undefined;
   const unitPrior = grounding.lesson ? getUnitPriorKnowledge(grounding.lesson.id) : [];
   const usePrior = form.includePriorReview && unitPrior.length > 0;
+  // Re-filtered against this lesson's own list, so results carried from another lesson say nothing.
+  const readiness = usePrior
+    ? priorReadinessFor(form.priorReadiness, unitPrior)
+    : undefined;
   return {
     grade: form.gradeName,
     subject: form.subjectName,
@@ -209,7 +220,9 @@ export function buildLessonPlanRequest(form: LessonPlanForm, grounding: Generato
       : 'curriculum' as const,
     ...regenerationFields(form.regenerate === true, form.previous),
     includePriorReview: usePrior || undefined,
-    priorKnowledge: usePrior ? unitPrior : undefined,
+    // Missed-first when the class sat a readiness check, the book's order otherwise.
+    priorKnowledge: usePrior ? orderByReadiness(unitPrior, readiness).map(c => c.text) : undefined,
+    priorReadiness: readiness,
     priorTopicsNotes: form.priorTopicsNotes.trim() || undefined,
     // The Ministry form needs a learner role per stage. Asked for in the same
     // call as the plan, so the roles match what the teacher reads — exporting
