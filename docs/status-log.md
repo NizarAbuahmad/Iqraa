@@ -10,6 +10,69 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Live game: «ما يحتاج إلى مراجعة؟» — what the class got wrong, and a button to play it again — 2026-12-11
+
+**What.** When a live game ends, the host's screen shows a card under the podium (above the long player list) with up
+to three questions the class mostly got wrong: the question, how many chose each option with the key marked ✓, how many
+of those who answered got it right («أصاب ٣ من ١٢»), and the wrong option most chosen («اختار ٧ من الطلبة الخيار «أ»»).
+If nothing is under the line it says the class did well — «في كل أسئلة اللعبة» only when every question had enough
+answers, otherwise «(٢ من ١٠)» of the questions that did, so a game ended early never reads as "every question"; if too
+few answered it says it cannot tell. (It was first titled «ماذا تعلّم الصف؟»; a review pointed out that says the
+opposite of a list of errors and nearly repeats Create's «ماذا فهم الصف؟», so it was renamed.) It is counts only
+(no player name or id), about this game only (the subtitle says «وليست علامات»), and never feeds mastery or marks,
+which `liveGames.ts` already promises.
+
+**The replay button «العب الأسئلة الصعبة مرة أخرى».** On the same card, when there is a gap, one tap starts a NEW game
+(new code, lobby, nobody joined) from the questions the class missed: every gap question, topped up to 3 with the
+next-hardest judged ones, in their original order, titled «مراجعة: …» (or "Review: …"), same language and seconds.
+The old game is left as it was. The host screen then moves to the new lobby with `router.replace`, and
+`LiveHostScreen` is keyed by the game id so «ended» state and refs cannot leak from one game into the next.
+
+**How.**
+- API: `buildDebrief` in `modules/live/rules.ts` is pure. A question counts as a gap when fewer than 60% of those who
+  answered it got it right (the app's usual 60, copied rather than imported so the live game does not depend on the
+  assessment module), with at least 3 answers (`DEBRIEF_MIN_ANSWERS`); 3 of 5 is exactly 60% and is not a gap
+  (integer arithmetic). Worst first, then question order; at most 3. `hostView` carries `debrief` only when the game
+  has ended (an expired game reads as ended) and only when the route passed the answers; `playerView` has none.
+  `loadAllAnswers` (`modules/live/store.ts`) selects question and choice only, kicked players left out, and
+  `routes/liveHost.ts` calls it only for a finished game. No schema change, no migration.
+- Replay: `replayQuestions` (same file; shares one private `judge()` with `buildDebrief`, so the card and the replay
+  cannot disagree about what a gap is) returns `{content, options, correctIndex}` and nothing else, or `null` with no
+  gap or fewer than `MIN_QUESTIONS` (3) judged questions; `debrief.canReplay` mirrors that. `POST
+  /live-host/games/:id/replay` (`routes/liveHost.ts`, behind `createLimiter`): 404 for a game that is not the caller's,
+  409 `game_not_over`, 409 `nothing_to_replay`, otherwise 201 `{id, code}`. It shares `insertGame` (the 5-attempt
+  unique-code retry) with the create route.
+- App: `components/live/DebriefCard.tsx`, drawn from `debriefMode` in `services/liveGame.ts` (`gaps` / `good` / `few`,
+  `null` when an older API sent none). The button shows only for `mode === 'gaps' && canReplay === true`, so an app
+  talking to an older API shows the card without it. Reuses `OptionTile` and `LiveText`. Strings in `ar.ts` and `en.ts`;
+  «ما الجديد» entry `live-game-debrief` (teachers, dated 2026-12-11, no route) mentions the button. The replay is
+  counted as `game_started` with `game: 'live-replay'`.
+
+**Verified.**
+- API: `rules.test.ts` 51/51 (threshold, order, ties, too few answers, out-of-range answers, debrief only when ended,
+  the debrief's exact field set, the 60 pinned equal to `STUDENT_GAP_PERCENT`, and six `replayQuestions` cases).
+  `live.db.test.ts` against a real Postgres 25/25, and again with `LIVE_TEST_RLS=on`: no debrief in the lobby; 409
+  before the end; the debrief after the end with kicked players' answers not counted and no name or id in it; the replay
+  creating a lobby game with the expected questions and zero players; 401 / 403 (student, parent) / 404 (other teacher,
+  bad id); 409 with too few judged questions. Full api-server suite 4373/4373 after `pnpm build`.
+- Mobile: full suite 10930 tests, 10920 pass, 0 fail, 10 skipped; monorepo typecheck clean.
+- **In a real browser, against a real finished game.** A throwaway Postgres, the built API and Expo web: a teacher and
+  a 5-question game with 6 players and 3 kicked ones were seeded, the game was ended through the API, and the host
+  screen opened in Chromium (English UI, 1100 px). The card listed question 4 («٠ من ٦») then question 2 («٢ من ٦»), not
+  the kicked players' question; the button posted `/replay`, got 201, and the screen landed on a new lobby titled
+  «مراجعة: لعبة الصف العاشر» with a new code and "Waiting for students to join…". No console errors.
+
+**Not verified.**
+- Dark mode, the projector scale above 1.3, and a game in English with the replay (the browser run was an Arabic game
+  in an English UI).
+- The replay's tap target was clicked with the mouse only; no phone, and nothing on a native build.
+- The non-key options are no longer dimmed (their counts were unreadable at 35% opacity); the ✓ and ✕ icons and a
+  border carry the key and the most-chosen wrong option, so the hierarchy is weaker than on the reveal screen.
+- The wording of the Arabic strings was not read by a second person.
+- A replay game starts a second 7-day-retention row; nothing limits how many a teacher makes beyond `createLimiter`.
+
+**Left out on purpose.** Team mode (needs a `team` column and changes to joining, scoring and the projector).
+
 ## «أكاديمية إقرأ» in the app: a «شاهد الفيديو» link to each lesson's recording — 2026-12-11
 
 The in-app Academy (`app.iqrra.com/academy`) showed no videos: the public-academy spec left

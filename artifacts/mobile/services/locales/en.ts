@@ -3454,6 +3454,8 @@ export const en = {
   whatsNewNewLookBody: 'A clearer, slightly larger typeface, rounded buttons, and cards outlined with a fine line instead of shadows. The content and tools are the same; only the look changed.',
   whatsNewSimplerCreateTitle: 'A simpler Create screen',
   whatsNewSimplerCreateBody: 'The “Lesson readiness” list is gone from Create. Your lesson stays at the top with “Start class now” and “Change lesson”, and the Tools below it are still where you make a lesson plan, worksheet, quiz, slides or activity on your lesson.',
+  whatsNewLiveDebriefTitle: 'The live game now shows what the class missed',
+  whatsNewLiveDebriefBody: 'When a live game ends, a “What needs another look?” card appears under the podium: the hardest questions, where most of those who answered got it wrong, how many chose each option, and which wrong option most students picked. It is answers from the game only, not marks, and it shows no names. One button plays the hard questions again as a new game with a new code.',
   whatsNewClassResultTitle: 'How did the class do? On Create',
   whatsNewClassResultBody: 'Your class results are now on Create: one square per student by how well they understood, who needs support, and a “Remedial worksheet” button for the objective most of the class missed. The card appears once the first paper is marked.',
   classResultTitle: 'How did the class do?',
@@ -4189,6 +4191,19 @@ export const en = {
   liveCorrectMark: 'Correct answer',
   liveEndedTitle: 'Game over',
   liveAllPlayers: 'All players',
+  liveDebriefTitle: 'What needs another look?',
+  liveDebriefSub: 'The questions most of those who answered got wrong. These are answers from this game only, not marks.',
+  liveDebriefGood: (judged: number, total: number) =>
+    judged >= total
+      ? 'Most of the class got every question in this game right. Nothing needs another go.'
+      : `Most of the class got the questions that enough players answered right (${judged} of ${total}). None of those needs another go.`,
+  liveDebriefFew: 'Not enough players answered to tell what the class understood.',
+  liveReplayBtn: 'Play the hard questions again',
+  liveReplayBusy: 'Setting up the review game…',
+  liveReplayHint: 'Starts a new game with a new code, and students join it afresh.',
+  liveReplayFailed: 'Could not create the review game. Check your connection and try again.',
+  liveDebriefRight: (right: number, answered: number) => `${right} of ${answered} got it right`,
+  liveDebriefTopWrong: (n: number, letter: string) => `${n} chose option ${letter}`,
   liveScorePts: (n: number) => `${n} pts`,
   liveExitTitle: 'End the game?',
   liveExitMsg: 'The game will end for every player.',
