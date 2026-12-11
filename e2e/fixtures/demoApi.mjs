@@ -57,7 +57,7 @@ const OBJ = [
 export const EV_TITLE_AR = 'اختبار الوحدة الأولى: المعادلات والأنظمة التربيعية وحل المعادلات الأسية';
 export const EV1 = {
   id: 'ev1', classGroupId: 'c1', examDate: ammanDay(6), examTime: '09:30', markedCount: 7, audienceSize: 8, questionCount: 5,
-  shareCode: 'H7K3QD', shareCodeExpiresAt: inDays(6), title: 'Unit 1 test: quadratic systems and exponential equations', titleAr: EV_TITLE_AR,
+  shareCode: 'H70L1X', shareCodeExpiresAt: inDays(6), title: 'Unit 1 test: quadratic systems and exponential equations', titleAr: EV_TITLE_AR,
   gradeId: 'grade-10', subjectId: 'mathematics', bookId: 'book-math-10', objectiveIds: OBJ.map((o) => o.id), difficulty: 'standard',
   targetQuestionCount: 5, assessmentTypes: ['multiple_choice', 'true_false', 'short_answer'], status: 'published',
   releaseResultsToStudent: false, showSolutionsToStudent: false, instantFeedback: false, totalMarks: '50.00', createdAt: '2026-12-01T09:00:00Z',
@@ -264,6 +264,20 @@ const EVALUABLE = {
   types: ['multiple_choice', 'true_false', 'matching', 'fill_blank', 'short_answer', 'open_ended', 'problem_solving', 'practical_task', 'read_aloud', 'dictation'],
   difficulties: ['basic', 'standard', 'advanced'],
 };
+
+// Three of the fixture's stems quote an equation inside an Arabic sentence, which prints scrambled on web (the bidi
+// trap in CLAUDE.md). An Academy recording must not show such a line, so a lesson that lists the exam's questions
+// passes them through this: the same five questions, the three worded without the equation. Additive: the shared
+// fixture (and every screenshot made from it) keeps its own wording.
+const PLAIN_STEM = {
+  0: 'اختر مجموعة الحل الصحيحة لمعادلة حلّها بإخراج العامل المشترك الأكبر',
+  1: 'ما عدد حلول نظام مكوَّن من معادلة خطية ومعادلة تربيعية؟',
+};
+const PLAIN_PROMPT = { 3: 'اكتب العدد ذا الأس النسبي في أبسط صورة جذرية مع توضيح خطوات الحل.' };
+export const plainQuestions = (questions) => questions.map((qu, i) => (
+  PLAIN_STEM[i] ? { ...qu, body: { ...qu.body, stem: PLAIN_STEM[i] } }
+    : PLAIN_PROMPT[i] ? { ...qu, body: { ...qu.body, prompt: PLAIN_PROMPT[i] } } : qu
+));
 
 /** The rich reply for a path, or undefined to fall through to the bare stubs. */
 export function richStub(p, method) {

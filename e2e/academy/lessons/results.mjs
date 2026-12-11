@@ -1,5 +1,5 @@
 import { getT } from '../../../artifacts/mobile/services/i18n.ts';
-import { EV1, EV_TITLE_AR, richStub } from '../../fixtures/demoApi.mjs';
+import { EV1, EV_TITLE_AR, plainQuestions, richStub } from '../../fixtures/demoApi.mjs';
 
 const t = getT('ar');
 // The student whose paper still waits for the teacher's marks (the fixture's «بانتظار المراجعة» row).
@@ -11,8 +11,15 @@ const park = async (rec) => { await rec.page.mouse.move(2, 2); await rec.page.ev
 const state = { released: false };
 const overrides = (p, method) => {
   if (p === '/evaluations/ev1/results-release') { state.released = true; return { evaluation: { ...EV1, releaseResultsToStudent: true } }; }
-  if (p === '/evaluations/ev1' && method === 'GET' && state.released) {
-    return { ...richStub(p, method), evaluation: { ...EV1, releaseResultsToStudent: true } };
+  // The exam page lists its questions; they are worded without equations (plainQuestions) so no step shows a scrambled line.
+  if (p === '/evaluations/ev1' && method === 'GET') {
+    const base = richStub(p, method);
+    return { ...base, questions: plainQuestions(base.questions), ...(state.released ? { evaluation: { ...EV1, releaseResultsToStudent: true } } : {}) };
+  }
+  // The student's paper (scene 4) opens on the same questions; same wording, same reason.
+  if (/^\/attempts\/at-s\d+$/.test(p)) {
+    const base = richStub(p, method);
+    return { ...base, questions: plainQuestions(base.questions), attempt: { ...base.attempt, questionSnapshot: plainQuestions(base.attempt.questionSnapshot) } };
   }
   return undefined;
 };

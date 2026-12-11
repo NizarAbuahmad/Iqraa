@@ -1,5 +1,5 @@
 import { getT } from '../../../artifacts/mobile/services/i18n.ts';
-import { CLASSES, EV1, richStub } from '../../fixtures/demoApi.mjs';
+import { CLASSES, EV1, plainQuestions, richStub } from '../../fixtures/demoApi.mjs';
 
 const t = getT('ar');
 // Park the pointer and drop focus, so no step image shows a hover tint or the browser's focus ring.
@@ -10,14 +10,15 @@ const DRAFT = {
   ...EV1, objectiveIds: [], id: 'ev-new', status: 'draft', classGroupId: null, examDate: null, examTime: null, shareCode: null, shareCodeExpiresAt: null,
   markedCount: 0, audienceSize: 0, titleAr: 'تقييم جديد', title: 'New evaluation',
 };
-const PUBLISHED = { ...DRAFT, status: 'published', shareCode: 'H7K3QD', shareCodeExpiresAt: new Date(Date.now() + 6 * 864e5).toISOString() };
+const PUBLISHED = { ...DRAFT, status: 'published', shareCode: 'H70L1X', shareCodeExpiresAt: new Date(Date.now() + 6 * 864e5).toISOString() };
 const ATTACHED = { ...PUBLISHED, classGroupId: CLASSES[0].id };
 // published: scene 5 pressed «انشر التقييم»; attached: scene 7 picked the class.
 const state = { published: false, attached: false };
 // The fixture paper's questions. The exam page lists the textbook figures of the lessons its questions measure,
 // and those pictures load from a public bucket this recording cannot reach: they would be empty grey tiles. An
 // objective the curriculum does not know has no figures, so the page shows none.
-const questions = () => richStub('/evaluations/ev1', 'GET').questions.map((q) => ({ ...q, objectiveId: 'o-demo-none' }));
+// Worded without equations (plainQuestions): no step image may show a scrambled maths line.
+const questions = () => plainQuestions(richStub('/evaluations/ev1', 'GET').questions).map((q) => ({ ...q, objectiveId: 'o-demo-none' }));
 
 const overrides = (p, method) => {
   if (p === '/evaluations' && method === 'POST') return { evaluation: DRAFT };
