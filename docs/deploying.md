@@ -1194,6 +1194,129 @@ versionCode 15) succeeded. **Still not checked:** whether a `send_for_review=tru
 commit goes through while the Console holds a drafted listing change; keep using
 `false` when one is waiting.
 
+## The iOS app (TestFlight, then the App Store)
+
+**No iOS build has ever been made** (checked 2026-12-11: no iOS profile ran, no
+`GoogleService-Info.plist`, nothing in App Store Connect). This section is the
+path to the first one. Nobody on the project needs a Mac: EAS Build compiles on
+Expo's Apple hardware, and every step below runs in a browser (an iPad is
+enough) plus one GitHub workflow.
+
+`.github/workflows/mobile-ios.yml` (manual, `workflow_dispatch`) builds the
+`production` profile for iOS and, optionally, sends it to TestFlight in the same
+run. It is the only thing that builds iOS; `mobile-update.yml` still publishes
+`--platform android` only, so **an iOS binary receives no over-the-air updates
+yet** — every iOS change ships as a new build until that is widened (the update
+would go to the `production` channel, which is the one the iOS build carries).
+
+### One-time setup
+
+1. **Apple Developer Program** (99 USD / year, individual or organisation) —
+   developer.apple.com/programs/enroll, or the *Apple Developer* app on an iPad.
+   Approval can take a few days; an organisation also needs a D-U-N-S number.
+2. **The app record.** App Store Connect → *Apps → +  → New App*: iOS, name
+   «Iqrra | إقرأ», primary language Arabic, bundle id
+   `com.iqra.teachingassistant`, any SKU. The bundle id only appears in the
+   dropdown once registered; if it is not there yet, run the build below first
+   (EAS registers it) and come back. Then copy the app's numeric **Apple ID**
+   (*App Information*): the workflow needs it to send a build to TestFlight.
+3. **An App Store Connect API key — a *team* key.** App Store Connect → *Users
+   and Access → Integrations → App Store Connect API → Team Keys → +*, access
+   **Admin** (EAS creates the distribution certificate and provisioning profile
+   through it; an individual key is refused for that, and whether a lower role
+   such as App Manager is enough was **not checked** — use Admin). Download the
+   `.p8` once: Apple will not offer it again. Note the **Key ID** and, above the
+   key list, the **Issuer ID**. The **Team ID** is under developer.apple.com →
+   *Membership details*.
+4. **Four GitHub secrets** (*Settings → Secrets and variables → Actions*; the
+   repo is public, so never paste any of these in a PR, issue or `.env`):
+
+   | Secret | Value |
+   | --- | --- |
+   | `ASC_API_KEY_P8` | the whole text of the `.p8` file, BEGIN/END lines included |
+   | `ASC_KEY_ID` | the key's Key ID |
+   | `ASC_ISSUER_ID` | the Issuer ID |
+   | `APPLE_TEAM_ID` | the 10-character Team ID |
+
+   `EXPO_TOKEN` is already set. The job writes the key to a runner temp file,
+   hands only its path to `eas-cli` (`EXPO_ASC_API_KEY_PATH`), and deletes it in
+   an `always()` step. To revoke: delete the key in App Store Connect.
+5. **Firebase's iOS file.** Firebase console → Project settings → *Your apps* →
+   add an **iOS app** with bundle id `com.iqra.teachingassistant` → download
+   `GoogleService-Info.plist` and commit it at
+   `artifacts/mobile/GoogleService-Info.plist`. Like `google-services.json` it
+   only identifies the project and is committed. Two traps: enable **Google** under
+   *Authentication → Sign-in method* **before** downloading, or the file has no
+   `CLIENT_ID` / `REVERSED_CLIENT_ID` and Google sign-in cannot work on iOS; and
+   it must be this file, not the Android one — the workflow refuses a file that
+   does not name the bundle id. `app.json` already points at it
+   (`ios.googleServicesFile`), and the Firebase and Google Sign-In config plugins
+   throw during prebuild without it.
+
+### Building and sending to TestFlight
+
+*Actions → Mobile iOS build → Run workflow* (a browser is enough).
+
+- `submit_to_testflight` off: builds only. The run summary has the `.ipa` link.
+- `submit_to_testflight` on, with `asc_app_id` set: also queues the TestFlight
+  submission on EAS. The build shows in App Store Connect → *TestFlight* after
+  Apple finishes processing it (10–30 minutes).
+
+```bash
+gh workflow run mobile-ios.yml -f submit_to_testflight=true -f asc_app_id=<Apple ID>
+```
+
+The build number needs nothing: `eas.json`'s production profile has
+`autoIncrement` with `appVersionSource: "remote"`. The marketing version is
+`app.json`'s `version` (1.7.0), which is also the OTA runtime key.
+
+On the first run EAS creates the distribution certificate and provisioning
+profile, registers the App ID with the Push Notifications capability, and
+keeps them on Expo's servers (the key above is the only credential held in
+GitHub). Install **TestFlight** on an iPhone or iPad, accept the internal-tester
+invitation (App Store Connect → *Users and Access* → add yourself as an internal
+tester), and install the build from there.
+
+### What is configured, and what was not run
+
+`app.json`: `ios.googleServicesFile`, `ios.config.usesNonExemptEncryption:
+false` (declares standard OS encryption only — HTTPS and the Keychain — so Apple
+does not ask the export-compliance question on every upload; this is a
+declaration the owner is answering for the company, so confirm it is accurate)
+and `expo-build-properties` with
+`ios.useFrameworks: "dynamic"`. The last is the one to suspect first if the
+first build fails at `pod install` or in the link step: `@react-native-firebase`
+26 resolves the Firebase iOS SDK through Swift Package Manager, which needs
+dynamic frameworks (its README says so); the alternative is the plugin option
+`"@react-native-firebase/app": { "ios": { "disableSPM": true } }`, which also
+works with static linkage. **Verified on Linux, 2026-12-11:** `expo prebuild
+--platform ios` runs clean against a dummy plist and writes the dynamic linkage
+into `Podfile.properties.json`, the Google URL scheme and
+`ITSAppUsesNonExemptEncryption` into `Info.plist`, and the `aps-environment`
+entitlement. **Not verified:** the Xcode compile and link — that needs EAS — so
+the first real build is also the first proof; a failure costs EAS minutes and
+nothing else (nothing ships from a failed build).
+
+### Before App Review (not code, and not done)
+
+- **Sign in with Apple.** The app offers Google sign-in; App Review guideline
+  4.8 asks apps that do to offer an equivalent privacy-preserving option. Decide
+  between adding Sign in with Apple and arguing the exemption.
+- **A reviewer account.** Teacher sign-up needs an emailed code the reviewer
+  cannot read: give App Review a ready account and its login in *App Review
+  Information*.
+- **Account deletion** must be possible inside the app (guideline 5.1.1(v)).
+- **Push.** The API sends through Expo's push service (`pushTokens.ts` registers
+  an Expo token), which needs an APNs key attached to the project on EAS
+  (`eas credentials`, iOS → Push Notifications). The build above does not create
+  one in non-interactive mode; until it exists, iOS devices register but
+  receive nothing.
+- **Store listing:** iPhone screenshots (the app is iPhone-only,
+  `supportsTablet: false`), Arabic description and keywords, support URL, privacy
+  policy URL, age rating, and *App Privacy* answers that match what the app
+  really sends (Firebase Analytics / Crashlytics, PostHog including session
+  replay, Google sign-in). Students are minors: say how consent works.
+
 ## Schema
 
 **The schema deploys itself, as migrations.** Change `lib/db/src/schema`, then:
