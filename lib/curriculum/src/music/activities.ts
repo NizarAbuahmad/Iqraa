@@ -45,7 +45,38 @@ export const CONTRAST_POLES: Record<Contrast, readonly [string, string]> = {
  */
 export type SoundContrastActivity = Base & { kind: 'sound-contrast'; contrast: Contrast; ask: 0 | 1; answer: 0 | 1 };
 
-export type MusicActivity = RhythmEchoActivity | RhythmReadActivity | MeterIdActivity | SoundContrastActivity;
+export type StaffMode = 'name' | 'line-or-space' | 'place' | 'clef';
+/**
+ * Grade 4's staff lesson. `pos` is the note's place on the staff (0 bottom line … 8 top line; `staff.ts`). `name` shows
+ * the note and asks its name: `choices` are four SOLFEGE indices and `answer` is the index in `choices` of the right
+ * one. `line-or-space` shows the note and asks which it sits on. `place` gives the name of the note at `pos` and asks
+ * the child to tap it on the staff. `clef` asks for the treble clef among three drawings (`pos` is unused).
+ */
+export type StaffReadActivity = Base & {
+  kind: 'staff-read';
+  mode: StaffMode;
+  pos: number;
+  choices?: readonly number[];
+  answer?: number;
+};
+/**
+ * Grade 5's delayed stress. `accents` are the beat indices (0-based) accented in the bar that is played or drawn; every
+ * bar has exactly one. `hear`: the first card plays `accents`, the second `other`, and `answer` (0 or 1) is the card
+ * with the delayed stress. `read`: one bar is drawn with `accents` marked, and `answer` is 0 for «النبر على الضربة
+ * القوية», 1 for «النبر متأخر».
+ */
+export type StressActivity = Base & {
+  kind: 'stress-id';
+  mode: 'hear' | 'read';
+  beats: 2 | 3 | 4;
+  accents: readonly number[];
+  other?: readonly number[];
+  answer: 0 | 1;
+};
+/** Hear a top line and a bottom line together, then pick the written bottom line. The played one is `choices[answer]`. */
+export type TwoLineActivity = Base & { kind: 'two-line-read'; sig: TimeSig; top: Bar; choices: readonly Bar[]; answer: number };
+
+export type MusicActivity = RhythmEchoActivity | RhythmReadActivity | MeterIdActivity | SoundContrastActivity | StaffReadActivity | StressActivity | TwoLineActivity;
 export type MusicActivityKind = MusicActivity['kind'];
 
 const note = (value: RhythmEvent['value']): RhythmEvent => ({ value });
@@ -56,6 +87,7 @@ const q = note('quarter');
 const e = note('eighth');
 const s = note('sixteenth');
 const hr = rest('half');
+const qr = rest('quarter');
 
 const S44: TimeSig = { beats: 4, unit: 4 };
 const S34: TimeSig = { beats: 3, unit: 4 };
@@ -77,6 +109,12 @@ const read = (id: string, lessonId: string, tempo: number, sig: TimeSig, choices
   ({ kind: 'rhythm-read', id, lessonId, tempo, sig, choices, answer });
 const meter = (id: string, lessonId: string, tempo: number, beats: 2 | 3 | 4): MeterIdActivity =>
   ({ kind: 'meter-id', id, lessonId, tempo, beats });
+const staff = (n: number, mode: StaffMode, pos: number, choices?: readonly number[], answer?: number): StaffReadActivity =>
+  ({ kind: 'staff-read', id: `g4-l5-staff-${n}`, lessonId: G4(5), tempo: 80, mode, pos, ...(choices ? { choices, answer } : {}) });
+const stress = (n: number, mode: 'hear' | 'read', beats: 2 | 3 | 4, accents: readonly number[], answer: 0 | 1, other?: readonly number[]): StressActivity =>
+  ({ kind: 'stress-id', id: `g5-l3-stress-${n}`, lessonId: G5(3), tempo: 80, mode, beats, accents, answer, ...(other ? { other } : {}) });
+const twoLine = (n: number, sig: TimeSig, top: Bar, choices: readonly Bar[], answer: number): TwoLineActivity =>
+  ({ kind: 'two-line-read', id: `g5-l6-twoline-${n}`, lessonId: G5(6), tempo: 76, sig, top, choices, answer });
 
 /** In the order a student meets them: grade, then lesson. */
 export const MUSIC_ACTIVITIES: readonly MusicActivity[] = [
@@ -120,6 +158,28 @@ export const MUSIC_ACTIVITIES: readonly MusicActivity[] = [
   ...contrast(8, 'pitch', PATTERN_A),
   // «الصُّعودُ وَالْهُبوطُ في دَرَجَةِ الصَّوْتِ»
   ...contrast(9, 'direction', PATTERN_B),
+  // Slice 3. Grade 4 — «المُدَرَّجُ الموسيقيُّ ومِفتاحُ (صول)»: name, line or space, place, clef.
+  // SOLFEGE indices: 0 دو, 1 ري, 2 مي, 3 فا, 4 صول, 5 لا, 6 سي. A wrong name is always a neighbour of the note.
+  staff(1, 'name', 2, [4, 5, 3, 1], 0),
+  staff(2, 'name', 4, [5, 6, 0, 2], 1),
+  staff(3, 'line-or-space', 7),
+  staff(4, 'place', 3),
+  staff(5, 'place', 6),
+  staff(6, 'clef', 0),
+  // Grade 5 — «النَّبْرُ المُتَأَخِّرُ»: the accent is on the first beat, or it has moved to a later one.
+  stress(1, 'hear', 2, [0], 1, [1]),
+  stress(2, 'hear', 3, [2], 0, [0]),
+  stress(3, 'hear', 4, [0], 1, [3]),
+  stress(4, 'read', 2, [0], 0),
+  stress(5, 'read', 3, [2], 1),
+  stress(6, 'read', 4, [0], 0),
+  // «قِراءةٌ إيقاعيَّةٌ مِنْ خَطَّيْنِ»: hear both lines, pick the written bottom line.
+  twoLine(1, S44, [q, q, q, q], [[h, h], [q, q, h], [h, q, q], [q, e, e, h]], 0),
+  twoLine(2, S44, [h, q, q], [[q, q, q, q], [h, h], [q, q, h], [e, e, e, e, h]], 2),
+  twoLine(3, S34, [q, q, q], [[h, q], [q, h], [q, q, q], [e, e, q, q]], 1),
+  twoLine(4, S34, [h, q], [[q, q, q], [q, e, e, q], [e, e, e, e, q], [q, hr]], 2),
+  twoLine(5, S24, [q, q], [[h], [e, e, e, e], [q, e, e], [e, e, q]], 2),
+  twoLine(6, S24, [q, e, e], [[h], [q, q], [e, e, q], [q, qr]], 1),
 ];
 
 export const activitiesForLesson = (lessonId: string): MusicActivity[] =>
