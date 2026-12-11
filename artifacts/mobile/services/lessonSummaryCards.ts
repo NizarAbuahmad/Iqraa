@@ -10,12 +10,13 @@
  * can appear. Cleaning (list markers, placeholder answers) is
  * `lessonExplanationCards.ts`'s own, so the two screens never disagree about a line.
  */
+import type { Figure } from '@workspace/figure';
 import type { LessonTeachingOutput } from './ai/AIService.ts';
-import { realAnswer, stripMarker } from './lessonExplanationCards.ts';
+import { buildExplanationCards, stripMarker } from './lessonExplanationCards.ts';
 
 export type SummaryCard =
   | { kind: 'know'; items: { title: string; point: string }[] }
-  | { kind: 'example'; problem: string; steps: string[]; answer: string }
+  | { kind: 'example'; problem: string; steps: string[]; answer: string; visual?: Figure }
   | { kind: 'mistakes'; items: string[] };
 
 /** A revision card is short on purpose: four ideas, not the whole lesson. */
@@ -40,11 +41,20 @@ export function buildSummaryCards(content: LessonTeachingOutput | null | undefin
   }
   if (know.length > 0) cards.push({ kind: 'know', items: know });
 
-  const example = content.workedExample;
-  const problem = clean(example?.problem);
-  const answer = realAnswer(example?.answer);
-  // A worked example without its answer teaches nothing on its own.
-  if (problem && answer) cards.push({ kind: 'example', problem, steps: cleanList(example?.steps), answer });
+  // The worked example is the explanation's own card, not a second copy of its
+  // rules: the same cleaning, the same placeholder-answer check and the same
+  // drawing (`visual`), so the summary can never show a figure-less version of
+  // an example the explanation draws.
+  const example = buildExplanationCards(content).find(c => c.kind === 'example');
+  if (example?.kind === 'example') {
+    cards.push({
+      kind: 'example',
+      problem: example.problem,
+      steps: example.steps,
+      answer: example.answer,
+      ...(example.visual ? { visual: example.visual } : {}),
+    });
+  }
 
   const mistakes = [...new Set(concepts.map(c => clean(c?.misconception)).filter(Boolean))].slice(0, MAX_CONCEPTS);
   if (mistakes.length > 0) cards.push({ kind: 'mistakes', items: mistakes });

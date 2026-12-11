@@ -65,3 +65,20 @@ test('nothing usable gives no cards, and a hostile value does not throw', () => 
   assert.deepEqual(buildSummaryCards({}), []);
   assert.deepEqual(buildSummaryCards({ concepts: 'x' as never, workedExample: 7 as never }), []);
 });
+
+const vec = { kind: 'vectors', vectors: [{ from: [0, 0], to: [3, 2], label: 'u' }] };
+
+test('the example carries the explanation\'s drawing, and no `visual` key when there is none', () => {
+  const withDrawing = buildSummaryCards({ ...full, workedExample: { ...full.workedExample, visual: vec } } as never);
+  const drawn = withDrawing.find(c => c.kind === 'example') as { visual?: unknown };
+  assert.deepEqual(drawn.visual, vec);
+  const plain = buildSummaryCards(full).find(c => c.kind === 'example')!;
+  assert.equal('visual' in plain, false);
+});
+
+test('a drawing the gate refuses is dropped alone — the example keeps its words', () => {
+  const bad = { kind: 'vectors', vectors: [{ from: [0, 0], to: [3, 2], label: 'x=3' }] };
+  const example = buildSummaryCards({ ...full, workedExample: { ...full.workedExample, visual: bad } } as never).find(c => c.kind === 'example')!;
+  assert.equal('visual' in example, false);
+  assert.equal((example as { answer: string }).answer, '2 mol');
+});
