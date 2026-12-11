@@ -143,6 +143,7 @@ export type TourBlocker =
   | 'unread'
   | 'done'
   | 'suppressed'
+  | 'pending-destination'
   | 'route'
   | 'gate'
   | 'no-created-at'
@@ -169,6 +170,8 @@ export type TourEligibilityInput = {
   done: boolean | null;
   /** The device-wide switch, `null` until read. */
   suppressed: boolean | null;
+  /** A "try it" destination from the website is waiting to open (pendingDestination.ts); `null` until read. */
+  pendingDestination: boolean | null;
   now: number;
 };
 
@@ -186,9 +189,10 @@ export function tourBlocker(input: TourEligibilityInput): TourBlocker | null {
   if (!user) return 'no-user';
   const role = tourRoleOf(user.role);
   if (!role || stepsFor(role, layout).length === 0) return 'no-steps';
-  if (input.done === null || input.suppressed === null) return 'unread';
+  if (input.done === null || input.suppressed === null || input.pendingDestination === null) return 'unread';
   if (input.done) return 'done';
   if (input.suppressed) return 'suppressed';
+  if (input.pendingDestination) return 'pending-destination';
 
   if (!isTourHome(role, pathname)) return 'route';
 

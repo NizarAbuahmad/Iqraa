@@ -43,6 +43,7 @@ import { contentsquareTrackPageview, initContentsquare } from '@/services/conten
 import { subscribeToGenerations } from '@/services/ai/aiProvenance';
 import { clearCrashContext, initCrashReporting, setCrashContext } from '@/services/crashReporting';
 import { noteInteraction, useUsageHeartbeat } from '@/hooks/useUsageHeartbeat';
+import { usePendingDestination } from '@/hooks/usePendingDestination';
 
 SplashScreen.preventAutoHideAsync();
 // Module scope, not an effect: the library's error handlers should exist before the first render.
@@ -54,6 +55,8 @@ function RootLayoutNav() {
   const pathname = usePathname();
   // Minutes per app area for the admin insights page — area names only, never the path.
   useUsageHeartbeat(!!user, pathname);
+  // "Try it for real" from www.iqrra.com/academy: open the tool once setup is done.
+  usePendingDestination();
   // Only navigate on auth transitions (boot / login / logout) — never bounce
   // away from Workspace, Profile, or AI tools on every user truthy render.
   const wasLoading = useRef(true);
@@ -252,6 +255,7 @@ function RootLayoutNav() {
       <Stack.Screen name="ai-tools/worksheet" options={{ headerShown: false }} />
       <Stack.Screen name="ai-tools/quiz" options={{ headerShown: false }} />
       <Stack.Screen name="ai-tools/activity" options={{ headerShown: false }} />
+      <Stack.Screen name="ai-tools/teaching-methods" options={{ headerShown: false }} />
       <Stack.Screen name="ai-tools/lesson-flow" options={{ headerShown: false }} />
       <Stack.Screen name="admin/dashboard" options={{ headerShown: false }} />
       <Stack.Screen name="admin/users" options={{ headerShown: false }} />

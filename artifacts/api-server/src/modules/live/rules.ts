@@ -49,7 +49,7 @@ export function validateCreate(body: unknown): Ok<CreateInput> | Invalid {
   }
 
   const qs = b["questions"];
-  if (!Array.isArray(qs) || qs.length < 3 || qs.length > 30) return bad("questions must be 3 to 30 items");
+  if (!Array.isArray(qs) || qs.length < MIN_QUESTIONS || qs.length > 30) return bad("questions must be 3 to 30 items");
   const questions: LiveQuestion[] = [];
   for (let i = 0; i < qs.length; i++) {
     const q = qs[i] as Record<string, unknown> | null;
@@ -219,6 +219,8 @@ export function hostView(
   players: readonly Scored[],
   currentAnswers: readonly { playerId: string; choice: number }[],
   now: Date,
+  /** Every answer of the game, passed only when it has ended; see `buildDebrief`. */
+  allAnswers?: readonly { questionIndex: number; choice: number }[],
 ) {
   const state = effectiveState(game, now);
   const open = state === "question" || state === "reveal";
@@ -245,6 +247,7 @@ export function hostView(
     current: q ? { content: q.content, options: q.options, correctIndex: q.correctIndex } : null,
     answerCounts: counts,
     answeredCount: players.filter(p => answered.has(p.id)).length,
+    debrief: state === "ended" && allAnswers ? buildDebrief(game.questions, allAnswers) : null,
     players: rankPlayers(players).map(p => ({
       id: p.id,
       name: p.name,
@@ -253,6 +256,144 @@ export function hostView(
       signedIn: p.signedIn,
     })),
   };
+}
+
+// ---- the debrief -----------------------------------------------------------
+
+/**
+ * A question is a gap for the class when under this share of the people who
+ * answered it got it right. The same 60 as the app's other class views
+ * (`STUDENT_GAP_PERCENT`, modules/assessment/classInsights.ts). It is a copy,
+ * not an import: the live game must not depend on the assessment module.
+ */
+export const DEBRIEF_GAP_PERCENT = 60;
+/** Fewer answers than this and one child's guess would read as "the class". */
+export const DEBRIEF_MIN_ANSWERS = 3;
+export const DEBRIEF_MAX = 3;
+
+export interface DebriefQuestion {
+  index: number;
+  content: string;
+  options: string[];
+  correctIndex: number;
+  /** How many chose each option. */
+  counts: number[];
+  /** Players who answered this question — not players in the game. */
+  answered: number;
+  correct: number;
+  /** The wrong option most chosen (lowest index on a tie), or null if nobody chose a wrong one. */
+  topWrong: number | null;
+}
+
+export interface Debrief {
+  /** Up to DEBRIEF_MAX questions the class got mostly wrong, worst first. */
+  hardest: DebriefQuestion[];
+  /** Questions with enough answers to judge. Zero means "not enough to say", not "all fine". */
+  judged: number;
+  /** Whether `replayQuestions` can make a game from this one: at least one gap and a game's worth of judged questions. */
+  canReplay: boolean;
+}
+
+/** A game needs this many questions (validateCreate); the replay is held to it too. */
+export const MIN_QUESTIONS = 3;
+
+interface Judged {
+  index: number;
+  counts: number[];
+  answered: number;
+  correct: number;
+  gap: boolean;
+}
+
+/** Worst share first, by cross-multiplying (no float), then question order. */
+const worstFirst = (a: Judged, b: Judged): number => a.correct * b.answered - b.correct * a.answered || a.index - b.index;
+
+/**
+ * The one place that decides which questions have enough answers to judge and
+ * which of those the class mostly got wrong. The debrief card and the replay
+ * both read it, so "missed" can never mean two things.
+ */
+function judge(
+  questions: readonly LiveQuestion[],
+  answers: readonly { questionIndex: number; choice: number }[],
+): Judged[] {
+  const counts = questions.map(q => q.options.map(() => 0));
+  for (const a of answers) {
+    const row = counts[a.questionIndex];
+    if (!row || !Number.isInteger(a.choice) || a.choice < 0 || a.choice >= row.length) continue;
+    row[a.choice] = (row[a.choice] ?? 0) + 1;
+  }
+  const out: Judged[] = [];
+  questions.forEach((q, index) => {
+    const c = counts[index]!;
+    const answered = c.reduce((s, n) => s + n, 0);
+    if (answered < DEBRIEF_MIN_ANSWERS) return;
+    const correct = c[q.correctIndex] ?? 0;
+    // Integer arithmetic: 3 of 5 is exactly 60% and is not a gap.
+    out.push({ index, counts: c, answered, correct, gap: correct * 100 < DEBRIEF_GAP_PERCENT * answered });
+  });
+  return out;
+}
+
+/** Original question numbers for a replay, ascending, or null when no game can be made. */
+function replayIndexes(judged: readonly Judged[]): number[] | null {
+  const gaps = judged.filter(j => j.gap);
+  if (gaps.length === 0 || judged.length < MIN_QUESTIONS) return null;
+  const picked = [...gaps];
+  if (picked.length < MIN_QUESTIONS) {
+    // Top up with the next hardest questions that had enough answers, never an unjudged one.
+    const rest = judged.filter(j => !j.gap).sort(worstFirst);
+    picked.push(...rest.slice(0, MIN_QUESTIONS - picked.length));
+  }
+  return picked.map(j => j.index).sort((a, b) => a - b);
+}
+
+/**
+ * What the class got wrong in this game, from the answers alone. Aggregates
+ * only: no player id or name goes in, so it is safe on a projector. It is about
+ * this game — it is not a mark and never feeds mastery (see liveGames.ts).
+ */
+export function buildDebrief(
+  questions: readonly LiveQuestion[],
+  answers: readonly { questionIndex: number; choice: number }[],
+): Debrief {
+  const judged = judge(questions, answers);
+  const hardest = judged
+    .filter(j => j.gap)
+    .sort(worstFirst)
+    .slice(0, DEBRIEF_MAX)
+    .map((j): DebriefQuestion => {
+      const q = questions[j.index]!;
+      let topWrong: number | null = null;
+      j.counts.forEach((n, i) => {
+        if (i === q.correctIndex || n === 0) return;
+        if (topWrong === null || n > j.counts[topWrong]!) topWrong = i;
+      });
+      return {
+        index: j.index, content: q.content, options: q.options, correctIndex: q.correctIndex,
+        counts: j.counts, answered: j.answered, correct: j.correct, topWrong,
+      };
+    });
+  return { hardest, judged: judged.length, canReplay: replayIndexes(judged) !== null };
+}
+
+/**
+ * The questions for a replay game: every one the class mostly got wrong (not
+ * only the three the card shows), topped up with the next hardest judged ones
+ * to reach a game's minimum, in the game's own order. Null when there is no gap
+ * or too few judged questions to make a game. Questions come from the stored
+ * game, never from a client, and carry no player data.
+ */
+export function replayQuestions(
+  questions: readonly LiveQuestion[],
+  answers: readonly { questionIndex: number; choice: number }[],
+): LiveQuestion[] | null {
+  const picks = replayIndexes(judge(questions, answers));
+  if (!picks) return null;
+  return picks.map(i => {
+    const q = questions[i]!;
+    return { content: q.content, options: [...q.options], correctIndex: q.correctIndex };
+  });
 }
 
 export interface MyAnswer {

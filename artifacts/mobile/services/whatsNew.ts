@@ -49,6 +49,24 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     bodyKey: 'whatsNewLessonSummaryBody',
   },
   {
+    // No `route`: a live game starts from a deck's presenter, there is no screen to jump to.
+    id: 'live-game-debrief',
+    // The day it merges — a later day stays hidden until it comes; re-date it if the merge is another day.
+    date: '2026-12-11',
+    roles: ['teacher'],
+    titleKey: 'whatsNewLiveDebriefTitle',
+    bodyKey: 'whatsNewLiveDebriefBody',
+  },
+  {
+    id: 'teaching-methods',
+    date: '2026-12-10',
+    roles: ['teacher'],
+    titleKey: 'whatsNewTeachingMethodsTitle',
+    bodyKey: 'whatsNewTeachingMethodsBody',
+    route: '/ai-tools/teaching-methods',
+    toolId: 'teaching-methods',
+  },
+  {
     // No `route`: the dialog opens on «المدرسة», where the card is.
     id: 'student-path',
     // The day it merges — a later day stays hidden until it comes; re-date it if the merge is another day.
