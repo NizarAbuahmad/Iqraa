@@ -80,7 +80,7 @@ export function signupPlan(
   };
 }
 
-export type SignupMissing = 'terms' | 'parent' | 'age';
+export type SignupMissing = 'role' | 'terms' | 'parent' | 'age';
 
 export type SignupReadiness = {
   /** «متابعة عبر Google» may be tapped. Never waits for the server's switch, see below. */
@@ -112,15 +112,22 @@ export function signupReadiness(input: {
   parentOk: boolean;
   plan: SignupPlan;
   optionsLoading: boolean;
+  /**
+   * A role is known: picked on the pill, or the only one there is (student accounts off). Google
+   * used to make a teacher of anyone who had not picked, so neither way goes on without it.
+   */
+  roleChosen: boolean;
 }): SignupReadiness {
-  const { termsAccepted, ageConfirmed, parentOk, plan, optionsLoading } = input;
-  const googleMissing: SignupMissing | null = !termsAccepted
-    ? 'terms'
-    : plan.askParent && !parentOk
-      ? 'parent'
-      : plan.askAge && !ageConfirmed
-        ? 'age'
-        : null;
+  const { termsAccepted, ageConfirmed, parentOk, plan, optionsLoading, roleChosen } = input;
+  const googleMissing: SignupMissing | null = !roleChosen
+    ? 'role'
+    : !termsAccepted
+      ? 'terms'
+      : plan.askParent && !parentOk
+        ? 'parent'
+        : plan.askAge && !ageConfirmed
+          ? 'age'
+          : null;
   const loading = plan.waitingForConfig || optionsLoading;
   return {
     google: googleMissing === null,

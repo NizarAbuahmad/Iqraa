@@ -52,6 +52,7 @@ export const en = {
   errAlreadyVerified: 'This email is already verified. Sign in.',
   errSameEmail: 'That is already the email on this account.',
   errGoogleFailed: 'Google sign-in failed. Try again.',
+  errGoogleRoleRequired: 'There is no account for this address yet. Tap Create account, choose your account type (teacher, student or parent), then continue with Google.',
   errStudentAccountsDisabled: 'Student and parent accounts are not available yet.',
   errTermsRequired: 'Accept the terms of use and privacy policy to create an account.',
   registerAcceptTermsFirst: 'Tick the terms box above first.',
