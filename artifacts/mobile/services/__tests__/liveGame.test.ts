@@ -13,6 +13,7 @@ import {
   barFractions,
   canPlayLive,
   clockOffsetMs,
+  debriefMode,
   deckLang,
   isFatalPollError,
   joinErrorKey,
@@ -212,6 +213,23 @@ describe('leaderboard helpers', () => {
   it('scales bars to the busiest option, and survives an all-zero question', () => {
     assert.deepEqual(barFractions([2, 4, 0, 1]), [0.5, 1, 0, 0.25]);
     assert.deepEqual(barFractions([0, 0]), [0, 0]);
+  });
+});
+
+describe('debriefMode', () => {
+  const gap = { index: 0, content: 'س', options: ['أ', 'ب'], correctIndex: 1, counts: [3, 1], answered: 4, correct: 1, topWrong: 0 };
+  it('names the three things the card can say', () => {
+    assert.equal(debriefMode({ hardest: [gap], judged: 4 }), 'gaps');
+    assert.equal(debriefMode({ hardest: [], judged: 4 }), 'good');
+    assert.equal(debriefMode({ hardest: [], judged: 0 }), 'few');
+  });
+  it('draws nothing when the server sent no debrief', () => {
+    // An older API (or a game that is not over) has none: never an empty card.
+    assert.equal(debriefMode(null), null);
+    assert.equal(debriefMode(undefined), null);
+  });
+  it('a nobody-answered game is "few", never "good"', () => {
+    assert.notEqual(debriefMode({ hardest: [], judged: 0 }), 'good');
   });
 });
 
