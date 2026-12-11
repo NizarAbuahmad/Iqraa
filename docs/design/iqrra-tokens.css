@@ -1,7 +1,7 @@
 /* ==========================================================================
    Iqrra design tokens — Material Design 3 base, Arabic-first (RTL)
-   Palette: «Ink and saffron» (2026-12-10): ink-emerald surfaces, one saffron call to
-   action, warm paper. Replaces the Material tonal-spot teal. The logo teal #00A99D
+   Palette: «Indigo and coral» (2026-12-11): ink-indigo surfaces, one coral call to
+   action, warm paper. Replaces «Ink and saffron» (2026-12-10). The logo teal #00A99D
    stays decorative only.
    Use: <html lang="ar" dir="rtl" data-theme="light|dark" data-section="create|classes|library">
 
@@ -31,38 +31,38 @@
   --iqr-brand: #00A99D;
 
   /* ---- Color roles: light ---- */
-  --iqr-primary: #1B6B50;
+  --iqr-primary: #5248C8;
   --iqr-on-primary: #FFFFFF;
-  --iqr-primary-container: #DDEFE5;
-  --iqr-on-primary-container: #14513A;
-  --iqr-secondary: #4A5E55;
+  --iqr-primary-container: #E6E3FA;
+  --iqr-on-primary-container: #2C2878;
+  --iqr-secondary: #55546F;
   --iqr-on-secondary: #FFFFFF;
-  --iqr-secondary-container: #E8EDE3;
-  --iqr-on-secondary-container: #2F443A;
-  --iqr-tertiary: #2B5A85;
+  --iqr-secondary-container: #ECEAF4;
+  --iqr-on-secondary-container: #2B2A45;
+  --iqr-tertiary: #0B6F68;
   --iqr-on-tertiary: #FFFFFF;
-  --iqr-tertiary-container: #DCE8F2;
-  --iqr-on-tertiary-container: #173F63;
+  --iqr-tertiary-container: #D6F0EC;
+  --iqr-on-tertiary-container: #0B4F4A;
   --iqr-error: #C8372D;
   --iqr-on-error: #FFFFFF;
   --iqr-error-container: #FBE5E2;
   --iqr-on-error-container: #7A1710;
-  --iqr-background: #F7F3EA;        /* paper: warm neutrals since 2026-12-09, teal stays the only hue */
-  --iqr-on-background: #14211C;
-  --iqr-surface: #F7F3EA;
-  --iqr-on-surface: #14211C;
-  --iqr-surface-variant: #E6DFCE;
-  --iqr-on-surface-variant: #4D5B55;
-  --iqr-outline: #6B7871;           /* the edge of a control (chip, input): ≥3:1 on every surface below */
-  --iqr-outline-variant: #CFC6AE;   /* dividers and decoration ONLY: ~2:1, fails as a control edge */
+  --iqr-background: #FAF8F5;        /* paper: warm neutrals since 2026-12-09, teal stays the only hue */
+  --iqr-on-background: #1A1840;
+  --iqr-surface: #FAF8F5;
+  --iqr-on-surface: #1A1840;
+  --iqr-surface-variant: #E6E2EE;
+  --iqr-on-surface-variant: #55546F;
+  --iqr-outline: #77768F;           /* the edge of a control (chip, input): ≥3:1 on every surface below */
+  --iqr-outline-variant: #CFCBE0;   /* dividers and decoration ONLY: ~2:1, fails as a control edge */
   --iqr-surface-lowest: #FFFFFF;
   --iqr-surface-low: #FFFFFF;       /* a card: a sheet lighter than the paper, not a step darker */
-  --iqr-surface-container: #EFE9D9;
-  --iqr-surface-high: #E7E0CC;
-  --iqr-surface-highest: #E0D8C2;
-  --iqr-inverse-surface: #0C3B2E;
-  --iqr-inverse-on-surface: #E3EFE8;
-  --iqr-inverse-primary: #7FD1AE;
+  --iqr-surface-container: #F0EDF6;
+  --iqr-surface-high: #E8E4F1;
+  --iqr-surface-highest: #E0DCEB;
+  --iqr-inverse-surface: #1E1B5E;
+  --iqr-inverse-on-surface: #EEECFF;
+  --iqr-inverse-primary: #B6B1FF;
 
   /* ---- Semantic extras (not in M3 core) ---- */
   --iqr-success: #1F7A35;
@@ -75,10 +75,10 @@
   --iqr-on-warning-container: #6B4506;
 
   /* ---- Saffron: the ONE call to action per screen (ink text on it). Never body text, never a status. ---- */
-  --iqr-cta: #F2A93B;
-  --iqr-on-cta: #0C3B2E;
-  --iqr-cta-container: #FCEBCB;
-  --iqr-on-cta-container: #6B4506;
+  --iqr-cta: #FF7A59;
+  --iqr-on-cta: #1E1B5E;
+  --iqr-cta-container: #FFE3DA;
+  --iqr-on-cta-container: #7A2E14;
 
   /* ---- Section accents (Owl-style wayfinding, one palette) ---- */
   --iqr-section-accent: var(--iqr-primary);
@@ -134,38 +134,38 @@
 
 /* ---- Dark ---- */
 [data-theme="dark"] {
-  --iqr-primary: #7FD1AE;
-  --iqr-on-primary: #0C3B2E;
-  --iqr-primary-container: #1B513E;
-  --iqr-on-primary-container: #CFEEDD;
-  --iqr-secondary: #B7CCC2;
-  --iqr-on-secondary: #1E332A;
-  --iqr-secondary-container: #243A30;
-  --iqr-on-secondary-container: #C9DDD2;
-  --iqr-tertiary: #9CC4E6;
-  --iqr-on-tertiary: #10304D;
-  --iqr-tertiary-container: #1C4468;
-  --iqr-on-tertiary-container: #CFE3F5;
+  --iqr-primary: #B6B1FF;
+  --iqr-on-primary: #1E1B5E;
+  --iqr-primary-container: #3A3598;
+  --iqr-on-primary-container: #E0DEFF;
+  --iqr-secondary: #C4C3DD;
+  --iqr-on-secondary: #26244A;
+  --iqr-secondary-container: #2A2952;
+  --iqr-on-secondary-container: #D5D4EA;
+  --iqr-tertiary: #7FD6CC;
+  --iqr-on-tertiary: #08342F;
+  --iqr-tertiary-container: #0F4F4A;
+  --iqr-on-tertiary-container: #CDF2EE;
   --iqr-error: #F28B82;
   --iqr-on-error: #4A0A06;
   --iqr-error-container: #7A1F19;
   --iqr-on-error-container: #FFD9D5;
-  --iqr-background: #0A1511;
-  --iqr-on-background: #E3EFE8;
-  --iqr-surface: #0A1511;
-  --iqr-on-surface: #E3EFE8;
-  --iqr-surface-variant: #1B2E26;
-  --iqr-on-surface-variant: #A9C5B8;
-  --iqr-outline: #6E8A7D;
-  --iqr-outline-variant: #2F4A3F;
-  --iqr-surface-lowest: #050C09;
-  --iqr-surface-low: #0F1C16;
-  --iqr-surface-container: #14251D;
-  --iqr-surface-high: #1A2E25;
-  --iqr-surface-highest: #20362C;
-  --iqr-inverse-surface: #F7F3EA;
-  --iqr-inverse-on-surface: #26332D;
-  --iqr-inverse-primary: #1B6B50;
+  --iqr-background: #0F0E26;
+  --iqr-on-background: #ECEAFB;
+  --iqr-surface: #0F0E26;
+  --iqr-on-surface: #ECEAFB;
+  --iqr-surface-variant: #26244A;
+  --iqr-on-surface-variant: #B5B3D6;
+  --iqr-outline: #7E7CA6;
+  --iqr-outline-variant: #3B3968;
+  --iqr-surface-lowest: #09091A;
+  --iqr-surface-low: #15143A;
+  --iqr-surface-container: #1B1A44;
+  --iqr-surface-high: #22214F;
+  --iqr-surface-highest: #2A295A;
+  --iqr-inverse-surface: #FAF8F5;
+  --iqr-inverse-on-surface: #25244A;
+  --iqr-inverse-primary: #5248C8;
   --iqr-success: #7FD08A;
   --iqr-on-success: #0D3B16;
   --iqr-success-container: #1C5E2A;
@@ -174,10 +174,10 @@
   --iqr-on-warning: #3B2600;
   --iqr-warning-container: #5C3D00;
   --iqr-on-warning-container: #FCEBCB;
-  --iqr-cta: #F2A93B;
-  --iqr-on-cta: #0C3B2E;
-  --iqr-cta-container: #5C3D00;
-  --iqr-on-cta-container: #FCEBCB;
+  --iqr-cta: #FF7A59;
+  --iqr-on-cta: #1E1B5E;
+  --iqr-cta-container: #5A2412;
+  --iqr-on-cta-container: #FFE3DA;
 }
 
 /* ---- Section accents: three areas, tints of the same palette ---- */
