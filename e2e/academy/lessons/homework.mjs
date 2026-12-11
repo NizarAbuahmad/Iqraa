@@ -65,7 +65,7 @@ export default {
       await rec.tap(rec.page.getByRole('button', { name: t('save'), exact: true }).last());
       await rec.waitFor(TITLE, 10000);
     } },
-    { caption: `افتح الواجب واضغط «${t('hwShareToChat')}» ليصل المحادثة أيضًا`, hold: 2800, run: async (rec) => {
+    { caption: `افتح الواجب واضغط «${t('hwShareToChat')}» ليصل إلى المحادثة أيضًا`, hold: 2800, run: async (rec) => {
       await rec.wait(800);
       await rec.page.getByText(TITLE, { exact: true }).first().click();
       await rec.waitFor(t('hwShareToChat'), 10000);

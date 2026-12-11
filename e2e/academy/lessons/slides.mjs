@@ -13,7 +13,7 @@ export default {
   id: 'slides',
   startPath: `/ai-tools/slides?${q}`,
   scenes: [
-    { caption: `تفتح «${t('slidesTitle')}» على درسك: اضغط «${t('slidesBuild')}»`, hold: 1500, run: async (rec) => {
+    { caption: `اضغط «${t('slidesBuild')}»`, hold: 1500, run: async (rec) => {
       await rec.tap(t('slidesBuild'));
       // The next scene describes the result, so it starts only once the deck is there.
       await rec.waitFor(t('presentOnScreen'), 30000);
@@ -27,7 +27,7 @@ export default {
       await rec.wait(700);
       await rec.page.evaluate(() => document.activeElement?.blur());
     } },
-    { caption: `ولتغيير الشكل اختر من «${t('deckThemeLabel')}»`, hold: 2000, run: async (rec) => {
+    { caption: `اختر من «${t('deckThemeLabel')}» لتغيّر الشكل`, hold: 2000, run: async (rec) => {
       await rec.page.getByText(t('cancel'), { exact: true }).first().click();
       await rec.wait(600);
       await rec.scrollTo(t('deckThemeLabel'));
@@ -43,7 +43,7 @@ export default {
       await rec.tap(t('presentOnScreen'));
       await rec.waitFor(t('nextSlide'), 10000);
     } },
-    { caption: `تنتقل بين الشرائح بـ«${t('nextSlide')}» أو بالأسهم`, hold: 2200, run: async (rec) => {
+    { caption: `انتقل بين الشرائح بـ«${t('nextSlide')}» أو بالأسهم`, hold: 2200, run: async (rec) => {
       await rec.wait(800);
       await rec.tap(t('nextSlide'));
     } },

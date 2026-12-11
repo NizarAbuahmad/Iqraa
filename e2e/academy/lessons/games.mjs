@@ -58,7 +58,7 @@ export default {
       await rec.wait(500);
       await park(rec);
     } },
-    { caption: `اضغط «${t('revealAnswer')}» عند انتهاء الوقت`, hold: 2200, run: async (rec) => {
+    { caption: `اضغط «${t('revealAnswer')}» لتعرض الإجابة الصحيحة`, hold: 2200, run: async (rec) => {
       // Lift the slide a little, so the button is clear of the bottom bar when it is pressed.
       await rec.page.mouse.move(195, 500);
       await rec.page.mouse.wheel(0, 170);
@@ -74,6 +74,10 @@ export default {
       await park(rec);
       await rec.tap(rec.page.getByText(FIRST_TEAM, { exact: true }).last());
       await park(rec);
+    } },
+    // Not filmed: playing on students' devices opens a room on the server, which the recorder has no API for.
+    { caption: `لم يُصوَّر هنا: اللعب على الأجهزة بـ«${t('liveCode')}». اقرَأ الخطوة 3 أدناه.`, hold: 3200, run: async (rec) => {
+      await rec.show();
     } },
   ],
 };

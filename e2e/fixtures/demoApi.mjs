@@ -11,7 +11,7 @@ export const DEMO_TEACHER = {
 
 // Two classes of different subjects, so the classes list shows its subject-coloured tiles.
 export const CLASSES = [
-  { id: 'c1', name: 'Grade 10 A', nameAr: 'العاشر أ', gradeId: 'grade-10', subjectId: 'mathematics', subjectIds: ['mathematics'], academicYear: '2026', createdAt: '2026-01-01T00:00:00Z', studentCount: 24 },
+  { id: 'c1', name: 'Grade 10 A', nameAr: 'العاشر أ', gradeId: 'grade-10', subjectId: 'mathematics', subjectIds: ['mathematics'], academicYear: '2026', createdAt: '2026-01-01T00:00:00Z', studentCount: 8 },
   { id: 'c2', name: 'Grade 10 B', nameAr: 'العاشر ب', gradeId: 'grade-10', subjectId: 'chemistry', subjectIds: ['chemistry'], academicYear: '2026', createdAt: '2026-01-01T00:00:00Z', studentCount: 18 },
   { id: 'c3', name: 'Grade 9 A', nameAr: 'التاسع أ', gradeId: 'grade-9', subjectId: 'english', subjectIds: ['english'], academicYear: '2026', createdAt: '2026-01-01T00:00:00Z', studentCount: 21 },
 ];
@@ -47,7 +47,7 @@ const STUDENTS = PEOPLE.map(([name, gender, linked, ref], i) => ({
     ? [{ userId: `u-s${i + 1}`, relation: 'self', firstName: name.split(' ')[0], lastName: name.split(' ').slice(-1)[0], linkedAt: '2026-10-23T08:00:00Z' }]
     : [],
 }));
-const CLASS_DETAIL = { ...CLASSES[0], studentCount: STUDENTS.length, joinCode: 'K7QM4X', joinCodeExpiresAt: inDays(6) };
+const CLASS_DETAIL = { ...CLASSES[0], studentCount: STUDENTS.length, joinCode: 'K7LM1X', joinCodeExpiresAt: inDays(6) };
 
 const OBJ = [
   { id: 'o-nccd-s1-u1_l5-0', ar: 'حل معادلات يكون فيها أس المتغير عددًا صحيحًا موجبًا أكبر من 2 بإخراج العامل المشترك الأكبر ثم التحليل' },
@@ -340,7 +340,8 @@ export async function installDemoApi(ctx, { rich = false, overrides } = {}) {
     const url = new URL(route.request().url());
     const p = url.pathname.replace(/^\/api/, '');
     // `url` is a third argument for an override that needs the query string (a search box).
-    let body = overrides ? overrides(p, method, url) : undefined;
+    // `request` is a fourth, for one that must read what was posted (which student a sitting is started for).
+    let body = overrides ? overrides(p, method, url, route.request()) : undefined;
     if (body === undefined && rich) body = richStub(p, method);
     if (body === undefined) body = bareStub(p);
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });

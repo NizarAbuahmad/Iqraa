@@ -29,7 +29,7 @@ const SENT_AT = () => new Date().toISOString();
 const THREAD = () => ({
   id: 'th1', type: 'direct', title: 'Parent', titleAr: 'محمود أبو عيشة', createdBy: 'u-teacher',
   otherParticipant: { userId: 'u-p2', firstName: 'محمود', lastName: 'أبو عيشة', role: 'parent', aboutStudents: [STUDENT] },
-  lastMessage: { id: 'm1', threadId: 'th1', senderId: 'u-teacher', senderName: null, body: 'شكرًا لتعاونكم الدائم.', attachmentKind: null, attachmentMime: null, attachmentUrl: null, createdAt: SENT_AT() },
+  lastMessage: { id: 'm1', threadId: 'th1', senderId: 'u-teacher', senderName: null, body: 'السلام عليكم ورحمة الله وبركاته،', attachmentKind: null, attachmentMime: null, attachmentUrl: null, createdAt: SENT_AT() },
   unreadCount: 0, updatedAt: SENT_AT(),
 });
 const overrides = (p, method) => {
@@ -63,7 +63,10 @@ export default {
       await rec.wait(900);
       await park(rec);
     } },
-    { caption: `اختر موضوع الرسالة ونبرتها، فتظهر «${t('parentMsgPreview')}»`, hold: 2000, run: async (rec) => {
+    { caption: `اختر موضوع الرسالة ونبرتها وتوقيعك، فتظهر «${t('parentMsgPreview')}»`, hold: 2000, run: async (rec) => {
+      // The signature reads «الأستاذة» only when «معلّمة» is picked (the default is «معلّم»); a plain click, no step.
+      await rec.page.getByText(t('parentMsgTeacherFemale'), { exact: true }).first().click();
+      await rec.wait(400);
       await rec.tap(kindLabel('progress', true));
       await rec.page.getByText(t('parentMsgWarm'), { exact: true }).first().click();
       await rec.wait(600);
@@ -76,8 +79,9 @@ export default {
       await rec.wait(600);
       const box = rec.page.locator('textarea').last();
       await box.click();
-      await rec.page.keyboard.press('Control+End');
-      await box.pressSequentially('\nشكرًا لتعاونكم الدائم.', { delay: 40 });
+      // The thanks go before the sign-off («مع خالص مودّتي وتقديري»), not after the signature.
+      await box.evaluate((el) => { const i = el.value.indexOf('مع خالص'); el.setSelectionRange(i, i); });
+      await box.pressSequentially('شكرًا لتعاونكم الدائم.\n\n', { delay: 40 });
       await park(rec);
       await rec.wait(400);
       await rec.show();

@@ -62,7 +62,7 @@ export default {
     { caption: `اقرَأ شارة المصدر في رأس الأداة: «${t('demoModeBadge')}»`, hold: 2600, run: async (rec) => {
       await rec.show();
     } },
-    { caption: `اضغط «${t('showAnswers')}» لتظهر الإجابة الصحيحة في كل سؤال`, hold: 2200, run: async (rec) => {
+    { caption: `اضغط «${t('showAnswers')}» لتظهر إجابة المفتاح في كل سؤال`, hold: 2200, run: async (rec) => {
       await placeAt(rec, t('showAnswers'), SHOW_Y);
       await park(rec);
       await rec.tap(t('showAnswers'));
@@ -91,6 +91,16 @@ export default {
         await rec.wait(600);
       }
       await park(rec);
+    } },
+    // Not filmed: the report button sits under the paper, which the frames above keep out of view. Says so, once, on a clean
+    // frame of the form (not the paper's lines).
+    { caption: `لم يُصوَّر هنا: «${t('reportArtifactBtn')}». اقرَأ الخطوة 4 أدناه.`, hold: 3200, run: async (rec) => {
+      // A little lower than the header, so this step's image is not a copy of step 1.
+      await rec.page.mouse.move(195, 400);
+      await rec.page.mouse.wheel(0, 300);
+      await rec.wait(800);
+      await park(rec);
+      await rec.show();
     } },
   ],
 };

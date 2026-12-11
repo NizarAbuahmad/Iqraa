@@ -65,8 +65,8 @@ export default {
       await rec.wait(800);
       await rec.tap(t('classCode'));
     } },
-    { caption: `اضغط «${t('joinCodeShare')}» وأرسل الرمز للطلبة وأولياء الأمور`, hold: 2200, run: async (rec) => { await rec.tap(t('joinCodeShare')); } },
-    { caption: `يظهر طلب الطالب في «${t('linkRequestsTitle')}»: اضغط «${t('linkRequestApprove')}»`, hold: 2500, run: async (rec) => {
+    { caption: `اضغط «${t('joinCodeShare')}» وأرسله للطلبة وأولياء الأمور`, hold: 2200, run: async (rec) => { await rec.tap(t('joinCodeShare')); } },
+    { caption: `تأكّد من صاحب الحساب، ثم اضغط «${t('linkRequestApprove')}»`, hold: 2500, run: async (rec) => {
       await rec.page.getByText(t('cancel'), { exact: true }).first().click();
       // The banner asks again each time the Students tab opens; the student has claimed their name since.
       state.waiting = true;

@@ -35,7 +35,7 @@ export default {
       await rec.tap(t('saveToWorkspace'));
     } },
     { caption: `للطباعة اضغط «${t('exportBtn')}» ثم «${t('exportPDF')}»`, hold: 3200, run: async (rec) => { await rec.tap(t('exportBtn')); } },
-    { caption: `تجد ما حفظته في «${t('tabProfile')}» ← «${t('myWorkspace')}»`, hold: 2200, run: async (rec) => {
+    { caption: `افتح «${t('tabProfile')}» ← «${t('myWorkspace')}»`, hold: 2200, run: async (rec) => {
       await rec.page.getByText(t('cancel'), { exact: true }).first().click();
       await rec.wait(600);
       await rec.page.getByRole('button', { name: t('back') }).first().click();
@@ -44,7 +44,7 @@ export default {
       await rec.wait(800);
       await rec.tap(t('myWorkspace'));
     } },
-    { caption: `اكتب جزءًا من العنوان في خانة البحث أعلى الصفحة، فتبقى الملفات المطابقة`, run: async (rec) => {
+    { caption: `اكتب جزءًا من العنوان في خانة البحث فتبقى الملفات المطابقة`, run: async (rec) => {
       await rec.type(rec.page.getByPlaceholder(t('searchWorkspace')), 'اختبار');
       await rec.wait(900);
       await park(rec);
@@ -58,6 +58,6 @@ export default {
       await rec.wait(300);
       await rec.tap(MORE(rec));
     } },
-    { caption: `ثم اضغط «${t('pickClassFirst')}» واختر شعبتك`, hold: 3000, run: async (rec) => { await rec.tap(t('pickClassFirst')); } },
+    { caption: `اضغط «${t('pickClassFirst')}» واختر شعبتك`, hold: 3000, run: async (rec) => { await rec.tap(t('pickClassFirst')); } },
   ],
 };

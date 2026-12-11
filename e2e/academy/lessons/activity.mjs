@@ -15,13 +15,13 @@ export default {
     { caption: `في «${t('activityTypeLabel')}» اختر ما يناسب حصتك، مثل «${t('activityTypeFishbowl')}»`, hold: 1800, run: async (rec) => {
       await rec.tap(t('activityTypeFishbowl'));
     } },
-    { caption: `ثم اضغط «${t('generateActivityBtn')}»`, hold: 1500, run: async (rec) => {
+    { caption: `اضغط «${t('generateActivityBtn')}»`, hold: 1500, run: async (rec) => {
       await park(rec);
       await rec.tap(t('generateActivityBtn'));
       // The next scene describes the result, so it starts only once the activity is there.
       await rec.waitFor(t('activityReady'), 30000);
     } },
-    { caption: 'يأتيك النشاط بخطواته وأدوار الطلبة، على بنية النوع الذي اخترته', run: async (rec) => {
+    { caption: 'اقرَأ خطوات النشاط وأدوار الطلبة', run: async (rec) => {
       await rec.scrollTo(t('activityReady'));
       await rec.page.mouse.move(195, 500);
       // Past the one-line summary under the title, which the app clips at the screen's edge.

@@ -46,12 +46,47 @@ export default {
       // On a phone the new-evaluation button is a round «+» with no label (an icon glyph, U+F103 in the icon font).
       await rec.tap(rec.page.getByText(String.fromCodePoint(0xf103), { exact: true }).first());
     } },
-    { caption: `اختر «${t('evalModeGenerate')}» ثم الكتاب والدروس`, hold: 2200, run: async (rec) => {
+    { caption: `اختر «${t('evalModeGenerate')}»`, hold: 1200, run: async (rec) => {
+      // The mode is on by default; pressing it shows the choice the teacher makes.
+      await rec.tap(t('evalModeGenerate'));
+      await park(rec);
+    } },
+    { caption: 'اختر الكتاب', hold: 1200, run: async (rec) => {
+      // A little lower than the mode step, so this step's image is not a repeat of the last one.
+      await rec.page.mouse.move(195, 500);
+      await rec.page.mouse.wheel(0, 140);
+      await rec.wait(700);
+      await park(rec);
       await rec.tap('الرياضيات – الصف العاشر – الفصل الأول');
       await rec.waitFor(t('evalWholeBook'), 10000);
+      await park(rec);
+    } },
+    { caption: `اختر الدروس أو «${t('evalWholeBook')}»`, hold: 1800, run: async (rec) => {
       await rec.tap(t('evalWholeBook'));
     } },
+    { caption: `حدّد «${t('assessmentTypesLabel')}» و«${t('questionCountLabel')}»`, hold: 2200, run: async (rec) => {
+      // Plain clicks (no step of their own): the paper the fixture returns holds multiple choice, true/false and short
+      // answer, five questions, so the form says the same before «أنشئ وولّد الأسئلة» is pressed.
+      await rec.page.getByText(t('typeTrueFalse'), { exact: true }).first().click();
+      await rec.wait(400);
+      await rec.page.getByText(t('questionCountLabel'), { exact: true }).last().scrollIntoViewIfNeeded();
+      await rec.wait(500);
+      await rec.page.getByText('10', { exact: true }).last().click();
+      await rec.wait(700);
+      await rec.page.getByText('5', { exact: true }).last().click();
+      await rec.wait(700);
+      // The types and the count in one frame; the next step is the button at the very end of the page.
+      await rec.page.mouse.move(195, 500);
+      await rec.page.mouse.wheel(0, -260);
+      await rec.wait(800);
+      await park(rec);
+      await rec.show();
+    } },
     { caption: `اضغط «${t('generateAndCreateBtn')}»`, hold: 1500, run: async (rec) => {
+      await rec.page.mouse.move(195, 500);
+      await rec.page.mouse.wheel(0, 1200);
+      await rec.wait(800);
+      await park(rec);
       await rec.tap(t('generateAndCreateBtn'));
       await rec.waitFor(t('publishEvaluationBtn'), 20000);
     } },
