@@ -72,6 +72,8 @@ export interface LiveDebrief {
   hardest: DebriefQuestion[];
   /** Questions with enough answers to judge. 0 means "too few to say", not "all fine". */
   judged: number;
+  /** Whether the server can make a replay game from this one. Absent from an older API: no button. */
+  canReplay?: boolean;
 }
 
 export type DebriefMode = 'gaps' | 'good' | 'few';

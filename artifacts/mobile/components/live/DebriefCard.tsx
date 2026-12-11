@@ -10,12 +10,13 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
 import { useSurface } from '@/components/ui/Surface';
+import { Button } from '@/components/ui/Button';
 import { RADIUS, SPACE, TYPE } from '@/constants/theme';
 import { LiveText, OptionTile } from '@/components/live/LiveBits';
 import { debriefMode, liveOptionLook, type LiveDebrief, type LiveLang } from '@/services/liveGame';
 
 export function DebriefCard({
-  debrief, lang, scale = 1, questionCount,
+  debrief, lang, scale = 1, questionCount, onReplay, replayBusy, replayError,
 }: {
   debrief: LiveDebrief | null | undefined;
   /** The game's language, which decides the question text's direction. */
@@ -23,6 +24,10 @@ export function DebriefCard({
   /** The projector scale the host screen already computed. */
   scale?: number;
   questionCount: number;
+  /** Play the hard questions again as a new game. No handler, or a server that says no: no button. */
+  onReplay?: () => void;
+  replayBusy?: boolean;
+  replayError?: string;
 }) {
   const colors = useColors();
   const surface = useSurface();
@@ -45,6 +50,21 @@ export function DebriefCard({
       )}
       {mode === 'few' && (
         <Text style={[styles.sub, { color: colors.mutedForeground, fontSize: S(TYPE.bodyLg), textAlign: align }]}>{t('liveDebriefFew')}</Text>
+      )}
+      {mode === 'gaps' && debrief.canReplay === true && !!onReplay && (
+        // Above the questions: on a projector the teacher should not have to scroll for the one action.
+        <View style={{ gap: S(SPACE.xs) }}>
+          <Button
+            label={replayBusy ? t('liveReplayBusy') : t('liveReplayBtn')}
+            size="lg"
+            onPress={onReplay}
+            disabled={replayBusy}
+          />
+          <Text style={[styles.sub, { color: colors.mutedForeground, fontSize: S(TYPE.label), textAlign: align }]}>{t('liveReplayHint')}</Text>
+          {!!replayError && (
+            <Text accessibilityRole="alert" style={[styles.sub, { color: colors.destructive, fontSize: S(TYPE.label), textAlign: align }]}>{replayError}</Text>
+          )}
+        </View>
       )}
       {mode === 'gaps' &&
         debrief.hardest.map(h => (

@@ -49,7 +49,7 @@ export function validateCreate(body: unknown): Ok<CreateInput> | Invalid {
   }
 
   const qs = b["questions"];
-  if (!Array.isArray(qs) || qs.length < 3 || qs.length > 30) return bad("questions must be 3 to 30 items");
+  if (!Array.isArray(qs) || qs.length < MIN_QUESTIONS || qs.length > 30) return bad("questions must be 3 to 30 items");
   const questions: LiveQuestion[] = [];
   for (let i = 0; i < qs.length; i++) {
     const q = qs[i] as Record<string, unknown> | null;
@@ -290,6 +290,62 @@ export interface Debrief {
   hardest: DebriefQuestion[];
   /** Questions with enough answers to judge. Zero means "not enough to say", not "all fine". */
   judged: number;
+  /** Whether `replayQuestions` can make a game from this one: at least one gap and a game's worth of judged questions. */
+  canReplay: boolean;
+}
+
+/** A game needs this many questions (validateCreate); the replay is held to it too. */
+export const MIN_QUESTIONS = 3;
+
+interface Judged {
+  index: number;
+  counts: number[];
+  answered: number;
+  correct: number;
+  gap: boolean;
+}
+
+/** Worst share first, by cross-multiplying (no float), then question order. */
+const worstFirst = (a: Judged, b: Judged): number => a.correct * b.answered - b.correct * a.answered || a.index - b.index;
+
+/**
+ * The one place that decides which questions have enough answers to judge and
+ * which of those the class mostly got wrong. The debrief card and the replay
+ * both read it, so "missed" can never mean two things.
+ */
+function judge(
+  questions: readonly LiveQuestion[],
+  answers: readonly { questionIndex: number; choice: number }[],
+): Judged[] {
+  const counts = questions.map(q => q.options.map(() => 0));
+  for (const a of answers) {
+    const row = counts[a.questionIndex];
+    if (!row || !Number.isInteger(a.choice) || a.choice < 0 || a.choice >= row.length) continue;
+    row[a.choice] = (row[a.choice] ?? 0) + 1;
+  }
+  const out: Judged[] = [];
+  questions.forEach((q, index) => {
+    const c = counts[index]!;
+    const answered = c.reduce((s, n) => s + n, 0);
+    if (answered < DEBRIEF_MIN_ANSWERS) return;
+    const correct = c[q.correctIndex] ?? 0;
+    // Integer arithmetic: 3 of 5 is exactly 60% and is not a gap.
+    out.push({ index, counts: c, answered, correct, gap: correct * 100 < DEBRIEF_GAP_PERCENT * answered });
+  });
+  return out;
+}
+
+/** Original question numbers for a replay, ascending, or null when no game can be made. */
+function replayIndexes(judged: readonly Judged[]): number[] | null {
+  const gaps = judged.filter(j => j.gap);
+  if (gaps.length === 0 || judged.length < MIN_QUESTIONS) return null;
+  const picked = [...gaps];
+  if (picked.length < MIN_QUESTIONS) {
+    // Top up with the next hardest questions that had enough answers, never an unjudged one.
+    const rest = judged.filter(j => !j.gap).sort(worstFirst);
+    picked.push(...rest.slice(0, MIN_QUESTIONS - picked.length));
+  }
+  return picked.map(j => j.index).sort((a, b) => a - b);
 }
 
 /**
@@ -301,34 +357,43 @@ export function buildDebrief(
   questions: readonly LiveQuestion[],
   answers: readonly { questionIndex: number; choice: number }[],
 ): Debrief {
-  const counts = questions.map(q => q.options.map(() => 0));
-  for (const a of answers) {
-    const row = counts[a.questionIndex];
-    if (!row || !Number.isInteger(a.choice) || a.choice < 0 || a.choice >= row.length) continue;
-    row[a.choice] = (row[a.choice] ?? 0) + 1;
-  }
-
-  let judged = 0;
-  const gaps: DebriefQuestion[] = [];
-  questions.forEach((q, index) => {
-    const c = counts[index]!;
-    const answered = c.reduce((s, n) => s + n, 0);
-    if (answered < DEBRIEF_MIN_ANSWERS) return;
-    judged += 1;
-    const correct = c[q.correctIndex] ?? 0;
-    // Integer arithmetic: 3 of 5 is exactly 60% and is not a gap.
-    if (correct * 100 >= DEBRIEF_GAP_PERCENT * answered) return;
-    let topWrong: number | null = null;
-    c.forEach((n, i) => {
-      if (i === q.correctIndex || n === 0) return;
-      if (topWrong === null || n > c[topWrong]!) topWrong = i;
+  const judged = judge(questions, answers);
+  const hardest = judged
+    .filter(j => j.gap)
+    .sort(worstFirst)
+    .slice(0, DEBRIEF_MAX)
+    .map((j): DebriefQuestion => {
+      const q = questions[j.index]!;
+      let topWrong: number | null = null;
+      j.counts.forEach((n, i) => {
+        if (i === q.correctIndex || n === 0) return;
+        if (topWrong === null || n > j.counts[topWrong]!) topWrong = i;
+      });
+      return {
+        index: j.index, content: q.content, options: q.options, correctIndex: q.correctIndex,
+        counts: j.counts, answered: j.answered, correct: j.correct, topWrong,
+      };
     });
-    gaps.push({ index, content: q.content, options: q.options, correctIndex: q.correctIndex, counts: c, answered, correct, topWrong });
-  });
+  return { hardest, judged: judged.length, canReplay: replayIndexes(judged) !== null };
+}
 
-  // Worst share first (cross-multiplied, no float), then question order.
-  gaps.sort((a, b) => a.correct * b.answered - b.correct * a.answered || a.index - b.index);
-  return { hardest: gaps.slice(0, DEBRIEF_MAX), judged };
+/**
+ * The questions for a replay game: every one the class mostly got wrong (not
+ * only the three the card shows), topped up with the next hardest judged ones
+ * to reach a game's minimum, in the game's own order. Null when there is no gap
+ * or too few judged questions to make a game. Questions come from the stored
+ * game, never from a client, and carry no player data.
+ */
+export function replayQuestions(
+  questions: readonly LiveQuestion[],
+  answers: readonly { questionIndex: number; choice: number }[],
+): LiveQuestion[] | null {
+  const picks = replayIndexes(judge(questions, answers));
+  if (!picks) return null;
+  return picks.map(i => {
+    const q = questions[i]!;
+    return { content: q.content, options: [...q.options], correctIndex: q.correctIndex };
+  });
 }
 
 export interface MyAnswer {
