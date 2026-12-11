@@ -20,7 +20,7 @@ import { createRateLimiter } from "../lib/rateLimit";
 import { authMiddleware, requireRole, TEACHER_ROLES, type AuthenticatedRequest } from "../middlewares/auth.js";
 import { generateShareCode } from "../modules/assessment/studentView";
 import { hostView, isEnded, nextState, validateCreate } from "../modules/live/rules.ts";
-import { loadAnswersFor, loadScoreboard } from "../modules/live/store.ts";
+import { loadAllAnswers, loadAnswersFor, loadScoreboard } from "../modules/live/store.ts";
 import { isUniqueViolation } from "../lib/pgErrors.ts";
 
 const router = Router();
@@ -42,11 +42,14 @@ async function hostedGame(req: AuthenticatedRequest, id: unknown): Promise<LiveG
 
 async function sendView(res: Response, game: LiveGame, status = 200): Promise<void> {
   const now = new Date();
-  const [players, answers] = await Promise.all([
+  // An expired game reads as ended (hostView), so it is read the same way here.
+  const finished = isEnded(game, now);
+  const [players, answers, allAnswers] = await Promise.all([
     loadScoreboard(game.id),
     game.state === "question" || game.state === "reveal" ? loadAnswersFor(game.id, game.currentIndex) : [],
+    finished ? loadAllAnswers(game.id) : undefined,
   ]);
-  res.status(status).json(hostView(game, players, answers, now));
+  res.status(status).json(hostView(game, players, answers, now, allAnswers));
 }
 
 // Per teacher, not per IP: a school is one address. 30 an hour is far above

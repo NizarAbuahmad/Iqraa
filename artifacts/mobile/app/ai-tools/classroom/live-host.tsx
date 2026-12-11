@@ -8,7 +8,8 @@
  *   lobby    big code + QR + joined names (tap a name to remove it)
  *   question the question, coloured options, a countdown, who has answered
  *   reveal   how many chose each option, the correct one marked, top 5
- *   ended    podium and the full list
+ *   ended    podium, «ماذا تعلّم الصف؟» (the questions the class got wrong,
+ *            counts only) and the full list
  *
  * The countdown is anchored to the server's clock (`remainingMs`), and a
  * question is closed once — when time runs out or every joined player has
@@ -30,6 +31,7 @@ import { useSurface } from '@/components/ui/Surface';
 import { Button } from '@/components/ui/Button';
 import { BackButton } from '@/components/ui/BackButton';
 import { LiveText, OptionTile, RankRow } from '@/components/live/LiveBits';
+import { DebriefCard } from '@/components/live/DebriefCard';
 import { useLivePoll, useNow } from '@/hooks/useLivePoll';
 import { advanceGame, getHostGame, kickPlayer } from '@/services/liveGameApi';
 import {
@@ -392,6 +394,8 @@ export default function LiveHostScreen() {
             );
           })}
         </View>
+        {/* Above the long list on purpose: with 30 names, a card below them is never seen. */}
+        <DebriefCard debrief={game.debrief} lang={lang} scale={k} questionCount={game.questionCount} />
         <Text style={[styles.sectionTitle, { color: colors.foreground, fontSize: S(TYPE.title), textAlign: isRTL ? 'right' : 'left' }]}>{t('liveAllPlayers')}</Text>
         {ranked.map((p, i) => (
           <RankRow key={p.id} rank={ranks[i]!} name={p.name} score={p.score} lang={lang} scale={k} />

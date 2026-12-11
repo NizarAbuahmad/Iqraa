@@ -10,6 +10,43 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Live game: «ماذا تعلّم الصف؟» — what the class got wrong, under the podium — 2026-12-11
+
+**What.** When a live game ends, the host's screen shows a card under the podium (above the long player list) with up
+to three questions the class mostly got wrong: the question, how many chose each option with the key marked ✓, how many
+of those who answered got it right («أصاب ٣ من ١٢»), and the wrong option most chosen («اختار ٧ من الطلبة الخيار «أ»»).
+If nothing is under the line it says the class did well; if too few answered it says it cannot tell. It is counts only
+(no player name or id), about this game only (the subtitle says «وليست علامات»), and never feeds mastery or marks,
+which `liveGames.ts` already promises.
+
+**How.**
+- API: `buildDebrief` in `modules/live/rules.ts` is pure. A question counts as a gap when fewer than 60% of those who
+  answered it got it right (the app's usual 60, copied rather than imported so the live game does not depend on the
+  assessment module), with at least 3 answers (`DEBRIEF_MIN_ANSWERS`); 3 of 5 is exactly 60% and is not a gap
+  (integer arithmetic). Worst first, then question order; at most 3. `hostView` carries `debrief` only when the game
+  has ended (an expired game reads as ended) and only when the route passed the answers; `playerView` has none.
+  `loadAllAnswers` (`modules/live/store.ts`) selects question and choice only, kicked players left out, and
+  `routes/liveHost.ts` calls it only for a finished game. No schema change, no migration.
+- App: `components/live/DebriefCard.tsx`, drawn from `debriefMode` in `services/liveGame.ts` (`gaps` / `good` / `few`,
+  `null` when an older API sent none). Reuses `OptionTile` and `LiveText`. Strings in `ar.ts` and `en.ts`; «ما الجديد»
+  entry `live-game-debrief` (teachers, dated 2026-12-11, no route).
+
+**Verified.** API: `rules.test.ts` 42/42 (threshold, order, ties, too few answers, out-of-range answers, debrief only
+when ended, no name in it); full api-server suite 3629/3629 after `pnpm build`. Mobile: `liveGame.test.ts`, `whatsNew`,
+`i18n` and terminology tests pass; typecheck clean for the whole monorepo. The card was rendered in Chromium from
+fixture data (a throwaway route, deleted) at 1280 and 390 px wide, RTL, light mode, with no console errors.
+
+**Not verified.**
+- **Never run against a real finished game.** The host screen needs a signed-in teacher and a database; the card was
+  checked from fixtures, and `loadAllAnswers` has no database test.
+- Dark mode, the projector scale above 1.3, and a game in English were not looked at.
+- The non-key options are no longer dimmed (their counts were unreadable at 35% opacity); the ✓ and ✕ icons and a
+  border carry the key and the most-chosen wrong option, so the hierarchy is weaker than on the reveal screen.
+- The wording of the Arabic strings was not read by a second person.
+
+**Left out on purpose.** Team mode (needs a `team` column and changes to joining, scoring and the projector) and a
+«أعد الأسئلة التي أخطأ فيها الصف» button that would start a new game from the missed questions.
+
 ## Prior-knowledge review: the English quick-oral-questions heading, checked on production — 2026-12-10
 
 **What.** A check, not a change. The entry «Prior-knowledge review: the quick-oral-questions heading, checked on

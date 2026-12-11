@@ -1,7 +1,10 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
+  DEBRIEF_MAX,
+  DEBRIEF_MIN_ANSWERS,
   MAX_PLAYERS,
+  buildDebrief,
   hasRoom,
   hostView,
   isEnded,
@@ -286,5 +289,92 @@ describe("projection", () => {
     const lobby = hostView(game("lobby"), players, [], NOW);
     assert.equal(lobby.current, null);
     assert.deepEqual(lobby.answerCounts, []);
+  });
+
+  it("the debrief exists only once the game has ended, and only for the host", () => {
+    const all = [{ questionIndex: 0, choice: 0 }, { questionIndex: 0, choice: 0 }, { questionIndex: 0, choice: 2 }];
+    for (const state of ["lobby", "question", "reveal"] as const) {
+      assert.equal(hostView(game(state), players, [], NOW, all).debrief, null, state);
+    }
+    const ended = hostView(game("ended"), players, [], NOW, all);
+    assert.equal(ended.debrief?.hardest[0]?.index, 0);
+    // An expired game reads as ended, so it gets one too.
+    const old = game("question", { createdAt: new Date("2026-10-22T01:00:00Z") });
+    assert.ok(hostView(old, players, [], NOW, all).debrief);
+    // No answers supplied (the route did not load them): no debrief rather than an empty claim.
+    assert.equal(hostView(game("ended"), players, [], NOW).debrief, null);
+    // A player never gets one, and the view carries no player name or id.
+    assert.ok(!("debrief" in playerView(game("ended"), me, players, null, NOW)));
+    assert.ok(!JSON.stringify(ended.debrief).includes("Zed"));
+  });
+});
+
+describe("buildDebrief", () => {
+  // Q(i) is correct at index 1 of three options. Answers are {questionIndex, choice}.
+  const qs = [Q(1), Q(2), Q(3), Q(4), Q(5)];
+  const many = (questionIndex: number, choices: number[]) => choices.map(choice => ({ questionIndex, choice }));
+
+  it("keeps only questions under 60% right, hardest first, at most three", () => {
+    const answers = [
+      ...many(0, [1, 1, 1, 1]),       // 100% — fine
+      ...many(1, [1, 0, 0, 2]),       // 25%
+      ...many(2, [1, 1, 0, 0, 0]),    // 40%
+      ...many(3, [0, 0, 0, 2]),       // 0% — hardest
+      ...many(4, [1, 1, 1, 0, 0]),    // 60% — on the line, not a gap
+    ];
+    const d = buildDebrief(qs, answers);
+    assert.deepEqual(d.hardest.map(h => h.index), [3, 1, 2]);
+    assert.equal(d.hardest.length, DEBRIEF_MAX);
+    assert.equal(d.judged, 5);
+  });
+
+  it("reports counts per option, who answered, who was right and the most-chosen wrong option", () => {
+    const d = buildDebrief(qs, many(1, [1, 0, 0, 2, 0]));
+    const h = d.hardest[0]!;
+    assert.deepEqual(h.counts, [3, 1, 1]);
+    assert.equal(h.answered, 5);
+    assert.equal(h.correct, 1);
+    assert.equal(h.correctIndex, 1);
+    assert.equal(h.topWrong, 0);
+    assert.equal(h.content, "س2");
+    assert.deepEqual(h.options, ["أ", "ب", "ج"]);
+  });
+
+  it("breaks a tie for the most-chosen wrong option by the lower index", () => {
+    const d = buildDebrief(qs, many(0, [0, 2, 0, 2, 1]));
+    assert.equal(d.hardest[0]!.topWrong, 0);
+  });
+
+  it("breaks a tie in difficulty by question order", () => {
+    const d = buildDebrief(qs, [...many(3, [0, 0, 0]), ...many(1, [2, 2, 2])]);
+    assert.deepEqual(d.hardest.map(h => h.index), [1, 3]);
+  });
+
+  it("says nothing about a question with too few answers", () => {
+    const few = many(0, Array(DEBRIEF_MIN_ANSWERS - 1).fill(0));
+    const d = buildDebrief(qs, few);
+    assert.deepEqual(d.hardest, []);
+    assert.equal(d.judged, 0);
+  });
+
+  it("a class that did well has judged questions and no hardest ones", () => {
+    const d = buildDebrief(qs, [...many(0, [1, 1, 1, 0]), ...many(1, [1, 1, 1])]);
+    assert.deepEqual(d.hardest, []);
+    assert.equal(d.judged, 2);
+  });
+
+  it("a game nobody answered is not a good game", () => {
+    assert.deepEqual(buildDebrief(qs, []), { hardest: [], judged: 0 });
+  });
+
+  it("ignores an answer for a question that does not exist or an option out of range", () => {
+    const d = buildDebrief(qs, [
+      ...many(0, [0, 0, 0]),
+      { questionIndex: 9, choice: 0 }, { questionIndex: -1, choice: 0 },
+      { questionIndex: 0, choice: 7 }, { questionIndex: 0, choice: -1 },
+    ]);
+    assert.equal(d.hardest.length, 1);
+    assert.equal(d.hardest[0]!.answered, 3);
+    assert.deepEqual(d.hardest[0]!.counts, [3, 0, 0]);
   });
 });
