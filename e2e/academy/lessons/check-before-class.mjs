@@ -3,7 +3,9 @@ import { getT } from '../../../artifacts/mobile/services/i18n.ts';
 import { resolveLessonPrepContext, toolParamsFor } from '../../../artifacts/mobile/services/lessonPrep.ts';
 
 const t = getT('ar');
-const LESSON = 'kbl-math-s1-nccd-u1_l1';
+// A lesson with no book figures: the others show a book-figure tile above the paper, and the figure images do not load
+// from the recorder's sandbox (they read as a broken image).
+const LESSON = 'kbl-math-s1-nccd-u1_l3';
 const ctx = resolveLessonPrepContext(LESSON, 'ar');
 const q = new URLSearchParams(toolParamsFor({ topic: ctx.topic, lessonId: LESSON }, 'ar'));
 // Park the pointer and drop focus, so no step image shows a hover tint or the browser's focus ring.
@@ -31,44 +33,51 @@ const SHOW_Y = 685;
 
 // The worksheet generator draws its questions at random. This lesson holds still frames of the paper, so Math.random is
 // seeded and the page shows the same questions on every recording.
-// The question whose text is read and edited in scene 3: Arabic words with plain numbers and units, which render correctly.
-const PLOT = (rec) => rec.page.getByText('قطعة أرض مستطيلة').first();
+// The frames are cut to questions 6 to 9 (two multiple-choice ones with the answer ticked, two written), whose lines are
+// plain. The worked example, the half-solved question, question 5 and the key mix Arabic and maths in one line, which the
+// web prints scrambled, so they stay out of frame: the page is placed so the first of these frames starts under the top
+// edge and ends above the key.
+const FIRST = (rec) => rec.page.getByText(/^احسب قيمة/).nth(1);
+const WRITTEN = (rec) => rec.page.getByText('بالصورة الأسية').first();
 
 export default {
   id: 'check-before-class',
   initScript: seedRandom(7),
   startPath: `/ai-tools/worksheet?${q}`,
+  // The lesson starts from a paper that has just been made, so making it is not part of the recording.
+  prepare: async (page) => {
+    await page.getByText(t('createWorksheetBtn'), { exact: true }).first().click();
+    await page.getByText(t('showAnswers'), { exact: true }).first().waitFor({ state: 'visible', timeout: 30000 });
+    // The page scrolls itself down to the new paper; wait for that, then go back up to the header.
+    await page.waitForTimeout(2000);
+    for (let i = 0; i < 4; i++) {
+      await page.mouse.move(195, 400);
+      await page.mouse.wheel(0, -4000);
+      await page.waitForTimeout(600);
+    }
+    await page.mouse.move(2, 2);
+    await page.evaluate(() => document.activeElement?.blur());
+  },
   scenes: [
-    { caption: `اقرأ شارة المصدر في رأس الأداة: «${t('demoModeBadge')}» تعني محتوى تجريبيًا`, hold: 2600, run: async (rec) => {
-      // The badge says how the material was made, so it is read after a paper exists (no step for making it).
-      await rec.page.getByText(t('createWorksheetBtn'), { exact: true }).first().click();
-      await rec.waitFor(t('showAnswers'), 30000);
-      // The page scrolls itself down to the new paper; wait for that, then go back up to the header.
-      await rec.wait(1500);
-      for (let i = 0; i < 4; i++) {
-        await rec.page.mouse.move(195, 400);
-        await rec.page.mouse.wheel(0, -4000);
-        await rec.wait(600);
-      }
-      await park(rec);
+    { caption: `اقرَأ شارة المصدر في رأس الأداة: «${t('demoModeBadge')}»`, hold: 2600, run: async (rec) => {
       await rec.show();
     } },
-    { caption: `اضغط «${t('showAnswers')}» واقرأ كل إجابة في المفتاح`, hold: 2200, run: async (rec) => {
+    { caption: `اضغط «${t('showAnswers')}» لتظهر الإجابة الصحيحة في كل سؤال`, hold: 2200, run: async (rec) => {
       await placeAt(rec, t('showAnswers'), SHOW_Y);
       await park(rec);
       await rec.tap(t('showAnswers'));
-      // The questions are read from the land-plot one on: the lines above and below it are plain Arabic with plain numbers.
-      await placeAt(rec, PLOT(rec), 90);
+      // Bring the later questions up, where the ticked answers show.
+      await placeAt(rec, FIRST(rec), 60);
+      await park(rec);
     } },
-    { caption: 'إن وجدت خطأً فاضغط النص وصحّحه مكانه', hold: 2200, run: async (rec) => {
-      await park(rec);
-      await park(rec);
-      await rec.tap(PLOT(rec));
+    { caption: 'اضغط نص السؤال لتفتح محرّره وتصحّح فيه', hold: 2200, run: async (rec) => {
+      await rec.tap(WRITTEN(rec));
       await rec.wait(900);
-      await park(rec);
+      // The editor stays open for the hold (blurring it would close it): only the pointer is moved away.
+      await rec.page.mouse.move(2, 2);
     } },
-    { caption: `أو اضغط «${t('regenerateBtn')}» لتحصل على نسخة جديدة`, hold: 2400, run: async (rec) => {
-      await placeAt(rec, t('regenerateBtn'), 150);
+    { caption: `اضغط «${t('regenerateBtn')}» لتحصل على نسخة جديدة`, hold: 2400, run: async (rec) => {
+      await placeAt(rec, t('regenerateBtn'), 170);
       await park(rec);
       await rec.tap(t('regenerateBtn'));
       // The new paper replaces the old one; end on its header (the badge again), not on the loading card.

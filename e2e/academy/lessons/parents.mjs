@@ -22,12 +22,23 @@ const CONTACTS = {
   ],
 };
 
+// Sending in the app starts a conversation with the parent and posts the letter into it, so the conversations list the
+// teacher opens afterwards (scene 6) holds it. Reset at the start of the lesson.
+const state = { sent: false };
+const SENT_AT = () => new Date().toISOString();
+const THREAD = () => ({
+  id: 'th1', type: 'direct', title: 'Parent', titleAr: 'محمود أبو عيشة', createdBy: 'u-teacher',
+  otherParticipant: { userId: 'u-p2', firstName: 'محمود', lastName: 'أبو عيشة', role: 'parent', aboutStudents: [STUDENT] },
+  lastMessage: { id: 'm1', threadId: 'th1', senderId: 'u-teacher', senderName: null, body: 'شكرًا لتعاونكم الدائم.', attachmentKind: null, attachmentMime: null, attachmentUrl: null, createdAt: SENT_AT() },
+  unreadCount: 0, updatedAt: SENT_AT(),
+});
 const overrides = (p, method) => {
   if (p === '/messaging/contacts') return CONTACTS;
-  if (p === '/messaging/threads' && method === 'GET') return { threads: [] };
+  if (p === '/messaging/threads' && method === 'GET') return { threads: state.sent ? [THREAD()] : [] };
   if (p === '/messaging/threads' && method === 'POST') return { thread: { id: 'th1' } };
   if (p === '/messaging/threads/th1/messages' && method === 'POST') {
-    return { message: { id: 'm1', threadId: 'th1', senderId: 'u-teacher', body: 'x', createdAt: new Date().toISOString() } };
+    state.sent = true;
+    return { message: { id: 'm1', threadId: 'th1', senderId: 'u-teacher', body: 'x', createdAt: SENT_AT() } };
   }
   return undefined;
 };
@@ -38,6 +49,7 @@ export default {
   overrides,
   scenes: [
     { caption: `في «${t('tabTools')}» افتح «${t('toolParentMsgTitle')}»`, run: async (rec) => {
+      state.sent = false;
       await park(rec);
       await rec.tap(t('toolParentMsgTitle'));
     } },
@@ -84,7 +96,7 @@ export default {
       await rec.waitFor(t('parentMsgSentInApp'), 10000);
       await park(rec);
     } },
-    { caption: `ولرسالة واحدة إلى كثيرين: «${t('tabAlerts')}» ← «${t('messagingBroadcastTitle')}» ← «${t('messagingPickMembers')}»`, hold: 2200, run: async (rec) => {
+    { caption: `افتح «${t('tabAlerts')}» واضغط «${t('messagingBroadcastTitle')}» لرسالة تصل إلى كثيرين`, hold: 1800, run: async (rec) => {
       await rec.wait(1800);
       await rec.page.goBack();
       await rec.page.getByText(t('tabAlerts'), { exact: true }).last().click();
@@ -92,6 +104,8 @@ export default {
       await rec.wait(800);
       await park(rec);
       await rec.tap(t('messagingBroadcastTitle'));
+    } },
+    { caption: `اضغط «${t('messagingPickMembers')}» لتختار المستلمين`, hold: 2200, run: async (rec) => {
       await rec.waitFor(t('messagingPickMembers'), 10000);
       await rec.wait(700);
       await park(rec);

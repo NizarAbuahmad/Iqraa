@@ -7,6 +7,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { installDemoApi, launchChromium, seedDemoSession } from '../fixtures/demoApi.mjs';
 import { SCALE, VIEWPORT } from './dims.mjs';
+import { isFullFrame, lessonInitScript } from './frames.mjs';
 
 export { SCALE, VIEWPORT };
 const FIND_MS = 8000;
@@ -121,16 +122,22 @@ export async function recordLesson(lesson, { base, outDir }) {
   await installDemoApi(ctx, { rich: true, overrides: lesson.overrides });
   // Optional, per lesson: a function run in every page before the app loads. A lesson whose generator picks
   // its questions at random seeds Math.random here, so the recording shows the same paper every time.
-  if (lesson.initScript) await ctx.addInitScript(lesson.initScript);
+  const initScript = lessonInitScript(lesson);
+  if (initScript) await ctx.addInitScript(initScript);
   const page = await ctx.newPage();
   const cdp = await ctx.newCDPSession(page);
   const frames = [];
   let frameError = null;
   cdp.on('Page.screencastFrame', async ({ data, metadata, sessionId }) => {
     try {
-      const file = `${outDir}/raw/f${String(frames.length).padStart(5, '0')}.jpg`;
-      writeFileSync(file, Buffer.from(data, 'base64'));
-      frames.push({ file, t: metadata.timestamp });
+      // The screencast starts before the first navigation, and Chrome may then send a frame at a partial size
+      // (780x301). It is acknowledged below like any other, but never written: libx264 rejects its odd height.
+      const jpg = Buffer.from(data, 'base64');
+      if (isFullFrame(jpg)) {
+        const file = `${outDir}/raw/f${String(frames.length).padStart(5, '0')}.jpg`;
+        writeFileSync(file, jpg);
+        frames.push({ file, t: metadata.timestamp });
+      }
     } catch (err) {
       frameError ??= err; // surfaced after the lesson; a listener cannot throw into the run
     } finally {
@@ -145,6 +152,9 @@ export async function recordLesson(lesson, { base, outDir }) {
     await page.goto(base + lesson.startPath, { waitUntil: 'networkidle', timeout: 30000 });
     await waitForSplash(page);
     if (!frames.length) throw new Error(`[${lesson.id}] the screencast produced no frames`);
+    // Optional, per lesson: set-up the first scene starts from. It runs before the clock starts, so the video (which
+    // is cut from startMs) and the walkthrough begin after it, with nothing of it on screen.
+    if (lesson.prepare) await lesson.prepare(page);
     const startAbs = Date.now();
     const rec = makeRec(page, lesson.id, outDir, steps);
     for (const scene of lesson.scenes) {

@@ -56,6 +56,12 @@ export default {
       await park(rec);
     } },
     { caption: `اضغط «${t('save')}» فيراه طلبة الشعبة وأولياء أمورهم`, hold: 2200, run: async (rec) => {
+      // The form posts to the class chat on save while this box is ticked (it is, by default). Scene 6 shows the
+      // separate share button, so the box is cleared here and the homework is posted once, there.
+      const post = rec.page.getByRole('checkbox', { name: t('hwShareToChat') });
+      if ((await post.getAttribute('aria-checked')) === 'true') await post.click();
+      await rec.wait(300);
+      await park(rec);
       await rec.tap(rec.page.getByRole('button', { name: t('save'), exact: true }).last());
       await rec.waitFor(TITLE, 10000);
     } },

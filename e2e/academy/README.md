@@ -68,7 +68,7 @@ contract in a browser: a signed-in teacher opening `/register?next=/ai-tools/qui
 on the quiz, a `next` outside the allowlist ends on Today, and the destination is
 honoured once.
 
-Tests that need no browser: `node --test e2e/academy/check.test.mjs e2e/academy/assemble.test.mjs`.
+Tests that need no browser: `node --test e2e/academy/*.test.mjs`.
 
 ## Rules
 

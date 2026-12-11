@@ -265,15 +265,21 @@ const EVALUABLE = {
   difficulties: ['basic', 'standard', 'advanced'],
 };
 
-// Three of the fixture's stems quote an equation inside an Arabic sentence, which prints scrambled on web (the bidi
+// Some of the fixture's stems quote an equation inside an Arabic sentence, which prints scrambled on web (the bidi
 // trap in CLAUDE.md). An Academy recording must not show such a line, so a lesson that lists the exam's questions
-// passes them through this: the same five questions, the three worded without the equation. Additive: the shared
+// passes them through this: the same five questions, four of them worded without the equation. Additive: the shared
 // fixture (and every screenshot made from it) keeps its own wording.
+// Each is fully determined by its words: the roots, the shape of the curves and the numbers are all said, so the
+// options and the key still hold with no equation on the screen. The fifth also corrects the fixture's own numbers:
+// a width of 5 and a length of 8 give the volume 240 with a height of 6, but 8 exceeds 5 by 3, not by 2.
 const PLAIN_STEM = {
-  0: 'اختر مجموعة الحل الصحيحة لمعادلة حلّها بإخراج العامل المشترك الأكبر',
-  1: 'ما عدد حلول نظام مكوَّن من معادلة خطية ومعادلة تربيعية؟',
+  0: 'معادلة حلولها الحقيقية هي الصفر والعدد الذي مربعه أربعة، موجبًا وسالبًا. اختر مجموعة الحل الصحيحة',
+  1: 'نظام مكوَّن من معادلة خط مستقيم ومعادلة قطع مكافئ، والمستقيم يقطع القطع المكافئ في نقطتين مختلفتين. ما عدد حلول النظام؟',
 };
-const PLAIN_PROMPT = { 3: 'اكتب العدد ذا الأس النسبي في أبسط صورة جذرية مع توضيح خطوات الحل.' };
+const PLAIN_PROMPT = {
+  3: 'اكتب العدد اثنين مرفوعًا إلى الأس ثلاثة أنصاف في أبسط صورة جذرية مع توضيح خطوات الحل.',
+  4: 'صندوق على شكل متوازي مستطيلات حجمه 240 سم³ وطوله يزيد على عرضه بمقدار 3 سم وارتفاعه 6 سم. جد بُعدَي قاعدته، ووضّح خطوات الحل كاملة.',
+};
 export const plainQuestions = (questions) => questions.map((qu, i) => (
   PLAIN_STEM[i] ? { ...qu, body: { ...qu.body, stem: PLAIN_STEM[i] } }
     : PLAIN_PROMPT[i] ? { ...qu, body: { ...qu.body, prompt: PLAIN_PROMPT[i] } } : qu

@@ -46,21 +46,23 @@ export default {
       await rec.wait(800);
       await park(rec);
     } },
-    { caption: `اكتب بـ«${t('penTool')}» ثم امسح بـ«${t('boardEraser')}»`, hold: 1800, run: async (rec) => {
+    { caption: `اكتب على الصفحة بـ«${t('penTool')}»`, hold: 1200, run: async (rec) => {
       await rec.tap(button(rec, t('penTool')));
       await park(rec);
       await drawCircle(rec);
       await park(rec);
+    } },
+    { caption: `امسح ما كتبت بـ«${t('boardEraser')}»`, hold: 1500, run: async (rec) => {
       await rec.tap(button(rec, t('boardEraser')));
       await wipe(rec);
       await park(rec);
     } },
-    { caption: `واختر الخلفية «${t('boardBgGrid')}»`, hold: 1800, run: async (rec) => {
+    { caption: `اختر الخلفية «${t('boardBgGrid')}»`, hold: 1800, run: async (rec) => {
       await rec.tap(t('boardBgGrid'));
       await rec.wait(600);
       await park(rec);
     } },
-    { caption: `لرسم دالة اضغط «${t('boardGraphTool')}»`, hold: 1800, run: async (rec) => {
+    { caption: `اضغط «${t('boardGraphTool')}» لترسم دالة`, hold: 1800, run: async (rec) => {
       await rec.tap(button(rec, t('boardGraphTool')));
       await rec.page.getByRole('textbox').first().waitFor({ state: 'visible', timeout: 10000 });
       await rec.wait(500);
@@ -74,10 +76,12 @@ export default {
       await rec.wait(1200);
       await park(rec);
     } },
-    { caption: `اضغط «${t('boardSave')}» فتجدها في «${t('myWorkspace')}»`, hold: 2400, run: async (rec) => {
+    { caption: `اضغط «${t('boardSave')}» لتحفظ السبورة`, hold: 1500, run: async (rec) => {
       await rec.tap(button(rec, t('boardSave')));
       await rec.wait(800);
       await park(rec);
+    } },
+    { caption: `اضغط «${t('boardSaveConfirm')}» فتجد السبورة في «${t('myWorkspace')}»`, hold: 2400, run: async (rec) => {
       await rec.tap(rec.page.getByText(t('boardSaveConfirm'), { exact: true }).last());
       await rec.waitFor(t('boardSaved'), 10000);
       await park(rec);
