@@ -10,8 +10,6 @@ import { chartModesFor, chartClauseFor, figureKindsFor } from "../figurePrompt.t
 import { MORE_CHART_EXAMPLES, MORE_CHART_MODES, chartMoreFormatAr, chartMoreFormatEn } from "../chartMorePrompt.ts";
 import { sanitizeWorksheetExtras } from "../generationShape.ts";
 import { worksheetPromptAr, quizPromptAr } from "../prompts.ts";
-import { parseGeneratedQuestions, type LlmGenerationRequest } from "../../modules/assessment/llmGenerator.ts";
-import type { CurriculumObjective } from "@workspace/curriculum";
 
 const withFlag = <T>(fn: () => T): T => { const b = process.env["QUESTION_FIGURES_LIVE"]; process.env["QUESTION_FIGURES_LIVE"] = "true"; try { return fn(); } finally { if (b === undefined) delete process.env["QUESTION_FIGURES_LIVE"]; else process.env["QUESTION_FIGURES_LIVE"] = b; } };
 const body = (g: number, topic: string) => ({ subject: "الرياضيات", grade: `Grade ${g}`, topic, figures: true });
@@ -98,22 +96,5 @@ describe("slice 4c: sanitize", () => {
   });
 });
 
-describe("slice 4c: the exam generator", () => {
-  const objective = { id: "obj-1", description: "Objective obj-1", descriptionAr: "نتاج obj-1", effectiveBloomsLevel: "Apply", inferredBloomsLevel: null, bloomsSource: "authored", lessonTitle: "Lesson", lessonTitleAr: "الدرس", subjectId: "mathematics" } as unknown as CurriculumObjective;
-  const req: LlmGenerationRequest = { objectives: [objective], assessmentTypes: ["multiple_choice"], count: 1, difficulty: "standard", language: "ar" };
-  const mcq = (visual: unknown) => ({
-    questions: [{
-      type: "multiple_choice", objectiveId: "obj-1", competencyKey: "application", marks: 2, skill: "graphs",
-      body: { stem: "ما مشتقة الاقتران f(س) = س² − ٤؟", multiSelect: false, options: [{ id: "a", text: "٢س" }, { id: "b", text: "س" }] },
-      expectedAnswer: { optionIds: ["a"] }, visual,
-    }],
-  });
-  it("still drops the ogive and the frequency-density histogram with its existing reason; the question stays", () => {
-    for (const m of ["ogive", "density-histogram"] as const) {
-      const out = parseGeneratedQuestions(mcq(JSON.parse(MORE_CHART_EXAMPLES[m])), req, { model: "test-model" });
-      assert.equal(out.questions.length, 1, m);
-      assert.equal("visual" in out.questions[0]!.body, false, m);
-      assert.deepEqual(out.visualsDropped, [{ index: 0, reason: "only function graphs and vectors are offered on an exam" }], m);
-    }
-  });
-});
+// The exam drop of the ogive and the density-histogram is asserted with every other chart mode in
+// `modules/assessment/__tests__/llmGeneratorVisual.test.ts` ("a chart drawing (any mode) is not accepted on an exam either").

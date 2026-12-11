@@ -738,6 +738,29 @@ describe('the hooks', () => {
     assert.ok(width > 100, `the class-width question is still asked, in words: ${width}`);
   });
 
+  it('the density families reached through the real histogram_g9 hook are answer-checked too: the key is recomputed from the figure\'s own numbers (final fix round)', () => {
+    type Dens = Extract<ChartFigure, { mode: 'density-histogram' }>;
+    const checked = new Set<string>();
+    for (let s = 0; s < 3000; s++) {
+      const d = make('histogram_g9', 9, TIERS[s % 3]!, s, true);
+      if (d.visual?.kind !== 'chart' || !/^chart dens_/.test(d.eq)) continue;
+      const family = d.eq.split(' ')[1]!;
+      const f = d.visual as Dens;
+      assert.deepEqual(resolveFigure(f), f, d.eq);
+      const freq = f.densities.map((v, i) => v * (f.edges[i + 1]! - f.edges[i]!));
+      const top = f.densities.indexOf(Math.max(...f.densities));
+      const key = family === 'dens_total' ? String(freq.reduce((a, b) => a + b, 0))
+        : family === 'dens_freq' ? String(freq[f.edges.indexOf(Number(/from (\d+) to under/.exec(d.en)![1]))])
+        : `${f.edges[top]}–${f.edges[top + 1]}`;
+      assert.equal(d.answer, key, `${family}: ${d.ar} ${JSON.stringify(f)}`);
+      assert.equal([d.answer, ...d.wrongs].filter(o => o === d.answer).length, 1, d.eq);
+      assert.equal(figureAnswerAgrees(f, d.answer), true, d.eq);
+      assert.equal(figureLeaksAnswer(f, d.answer), false, d.eq);
+      checked.add(family);
+    }
+    assert.deepEqual([...checked].sort(), ['dens_densest', 'dens_freq', 'dens_total']);
+  });
+
   it('a hooked figure draw is the family\'s own draft (key, options and figure agree) and the share is about the constant', () => {
     // sector kinds 2 and 4 are 2 of 5; histogram kinds 0 to 2 and (slice 4c) 4 are 6 of 7 (the draw's own weights: ≈ 343); each hooked at the constant
     for (const [id, grade, lo, hi] of [['line_graph_g5', 5, 330, 470], ['double_bar_g5', 5, 330, 470], ['read_data_tally_g2', 2, 60, 150], ['sector_fraction', 6, 110, 220], ['g8_quartiles', 8, 40, 160], ['histogram_g9', 9, 270, 420]] as const) {

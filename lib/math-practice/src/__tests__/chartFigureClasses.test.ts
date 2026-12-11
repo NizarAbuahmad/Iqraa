@@ -188,6 +188,16 @@ describe('the hooks', () => {
       if (/^width /.test(h.eq)) assert.equal(h.visual, undefined);
     }
   });
+  it('grouped_g6: a figures-on draw that is not a chart family (kinds 0 and 3) stays words, and such draws still turn up', () => {
+    let words = 0;
+    for (let s = 0; s < 1500; s++) {
+      const d = make('grouped_g6', 6, s, true);
+      if (/^chart /.test(d.eq)) continue;
+      words++;
+      assert.equal(d.visual, undefined, d.eq);
+    }
+    assert.ok(words > 500, `the words kinds are still drawn: ${words}`);
+  });
   it('the share of drawn questions is about the constant times the hooked kinds\' weight', () => {
     const share = (id: string, grade: number) => { let n = 0; for (let s = 0; s < 1000; s++) if (make(id, grade, s, true).visual?.kind === 'chart') n++; return n; };
     // grouped_g6: kinds 1 and 2 are 2 of 4 → ~200; cumulative: kind 0 is 1 of 5 → ~80

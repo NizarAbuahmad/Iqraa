@@ -140,6 +140,9 @@ describe("the slice 4b chart lessons follow the same key rule, and a mode is not
     { grade: "الصف السادس", topic: "القطاعات الدائرية" },
     { grade: "الصف الثامن", topic: "الربيعيات" },
     { grade: "الصف التاسع", topic: "المدرجات التكرارية" },
+    // slice 4c: the class-interval lessons
+    { grade: "الصف السادس", topic: "الجداول والمخططات التكرارية ذات الفئات" },
+    { grade: "الصف العاشر", topic: "المنحنى التكراري التراكمي" },
   ].map(b => ({ subject: "رياضيات", language: "arabic", ...b }));
   it("flag OFF: every key is what it was", () => {
     withFlag(undefined, () => {
@@ -160,7 +163,7 @@ describe("the slice 4b chart lessons follow the same key rule, and a mode is not
         const arcs = { subject: "رياضيات", language: "arabic", grade: "الصف العاشر", topic: "الأقواس والقطاعات الدائرية" };
         assert.deepEqual(k(kind, { ...arcs, figures: true }), k(kind, arcs), `${kind} arcs and sectors`);
         const bits = { ...LESSONS[0]!, topic: "مقاييس التشتت للجداول التكرارية ذات الفئات" };
-        assert.deepEqual(k(kind, { ...bits, figures: true }), k(kind, bits), `${kind} cumulative`);
+        assert.deepEqual(k(kind, { ...bits, figures: true }), k(kind, bits), `${kind} dispersion of a frequency table`);
       }
     });
   });
