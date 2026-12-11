@@ -10,6 +10,62 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Music room, slice 3: the staff, delayed stress and two-line reading (Grades 4–5) — 2026-12-11
+
+**What.** Three more lessons in the arts corner's music room, 18 hand-written activities, three new kinds. Grade 4
+«المدرّج الموسيقي ومفتاح (صول)» has six `staff-read` items (name a note, line or space, place a note by tapping the
+staff then «تأكيد», pick the treble clef). Grade 5 «النبر المتأخر» has six `stress-id` items (hear two cards that differ
+only in where the accent falls; read a bar drawn with accent marks). Grade 5 «القراءة الإيقاعية من خطين» has six
+`two-line-read` items (hear two lines together, pick the bottom line). Content and the pure rules are in
+`lib/curriculum/src/music/` (`staff.ts`, `stress.ts`, `activities.ts`); pure sound and layout in
+`artifacts/mobile/services/music/`; the screens are `StaffReadView`, `StressView`, `TwoLineView` and `StaffNotation` in
+`components/music/`, wired into `app/curriculum/arts/[lessonId].tsx`. The hub subtitle no longer says rhythm only, and
+a «ما الجديد» entry (`music-room-staff`) announces the lessons. No schema, API, native module or env key changed: a web
+deploy plus an OTA, no `app.json` `version` bump. A review fix went in with the wiring: the staff and stress screens
+now guard `onDone` against a double tap in one frame (a `doneRef`, as `TwoLineView` has), and a position the child has
+already tried wrongly in `place` mode is struck with a faint dashed line on the staff.
+
+**Verified.**
+- `pnpm run typecheck` (whole monorepo): clean, run again after the last edit.
+- `lib/curriculum`: `pnpm test` 1004 tests, 1004 pass, 0 fail; `pnpm run verify` 0 errors (2400 gaps, the existing
+  count of lessons without official outcomes, not this change).
+- `artifacts/mobile` `pnpm test`: the full suite was run twice (before and after the staff geometry change below):
+  0 failures, 0 cancelled both times (first run 10972 tests, 10962 pass, 10 skipped).
+- api-server: not run; `git diff --stat origin/main -- artifacts/api-server` is empty.
+- Real app, in a browser: `pnpm run dev:mobile:web` and headless Chromium (Playwright). The API was not running; the
+  session was a teacher account planted in `localStorage` (token + saved profile) with every `/api` call refused, so the
+  music room, which needs no API, opened normally. All 18 activities were played to completion in English on a
+  390×844 phone viewport, and again on 1280×800, with the «Well done!» message checked after each (the clef and two-line
+  answers were found by trying the choices, so those finished with more than one attempt). Screenshots of a staff
+  `name`, `place` (before, with the ghost note after tapping a band, and after a wrong confirm), line-or-space and
+  `clef` item, a stress `hear` (with a card lit) and `read` item, and two-line items were looked at. The first
+  activity of each lesson was also opened in Arabic on the phone viewport. What the screenshots showed: the tap bands
+  line up with the drawn positions (the band tapped is the position that was drawn and graded); the ghost note is
+  faint and in the corner colour; nothing is mirrored under Arabic (the staff, bars and clef read left to right, the
+  Arabic text right to left); the accent mark sits over its beat; the two lines of a two-line item are aligned beat for
+  beat; text is readable. **A defect was found and fixed:** the treble clef's top loop was cut flat at the top of its
+  box (the clef was taller than the staff view). The staff view is now 219 tall with the bottom line at 162
+  (`STAFF_VIEW` in `services/music/staff.ts`) and the whole clef shows.
+
+**Not verified / known limits.**
+- The treble clef is a hand-drawn path. Its look was checked only as stated above, on a screen in a desktop browser; it
+  was never compared with the book's page or seen on a phone, and the bass and reversed clefs (the wrong choices) were
+  looked at the same way and no more.
+- **The solfège names (دو ري مي فا صول لا سي) are inferred from the lesson title «مفتاح (صول)».** The arts book's text
+  is not in the repo, so someone with the book must confirm them.
+- Whether the delayed accent can be heard on a phone speaker is unknown: the accent's gain 0.95 against 0.35 and its
+  length 0.9 against 0.5 of a beat are first guesses. In the browser check the sound played without an error, but no
+  one listened.
+- Two-line alignment is proven in pure code (`musicLayout.test.ts`) and was seen on screen only in the browser check
+  above, not on a device.
+- Place-mode tap targets are about 21–23 points high on a phone (the staff is 14 units per position in a 240-unit
+  box); select-then-confirm is the mitigation, and tap comfort on a real device is untested. A mouse click was the
+  only input used in the browser check.
+- Drawing the clef and writing dictated notes (objectives 2 and 3 of the staff lesson) are replaced by recognising and
+  placing notes, so the staff lesson is **not** claimed to be covered.
+- Grade 5 u2_l5 (Saidi / Sengin) is deliberately not built (slice 4; it needs a source a music teacher has reviewed).
+- The «ما الجديد» entry is dated 2026-12-11; re-date it if the PR merges on a later day.
+
 ## Live game: «ما يحتاج إلى مراجعة؟» — what the class got wrong, and a button to play it again — 2026-12-11
 
 **What.** When a live game ends, the host's screen shows a card under the podium (above the long player list) with up

@@ -5,7 +5,7 @@
 import { staffHz, STAFF_POSITIONS } from '@workspace/curriculum/music';
 import type { Phrase } from './phrases.ts';
 
-export const STAFF_VIEW = { W: 240, H: 205, CLEF_W: 130, LEFT: 8, RIGHT: 232, BOTTOM_Y: 148, STEP: 14, NOTE_X: 170 } as const;
+export const STAFF_VIEW = { W: 240, H: 219, CLEF_W: 130, LEFT: 8, RIGHT: 232, BOTTOM_Y: 162, STEP: 14, NOTE_X: 170 } as const;
 export const CLEF_SCALE = 1.75;
 
 export function staffGeometry(pos: number): { y: number; onLine: boolean } {
