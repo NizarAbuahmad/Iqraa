@@ -66,8 +66,10 @@ not a shelf fed by `library_resources`, and has no admin upload. (Staff can stil
 The questions must come from a source whose answer is not a model's guess, and
 each must say honestly what it is.
 
-1. **Book items first** (`takeBookItem`, Grade 10 maths only today; kinds
-   `exercise` and `unit-test`, never the multiple-choice kind). Cited with
+1. **Book items first** (`takeBookItem`, Grade 10 maths only today; kind
+   `exercise` only. The end-of-unit test, `unit-test` and `unit-test-mcq`, is
+   never drawn: its answers are printed in the teacher's guide alone, and a
+   student's app does not hand them out). Cited with
    `bookCitation`. `bookStatusLabel` is the only status text: it gives a caveat
    for `computed` («الحل محسوب من نص السؤال») and for `book-key`, and nothing for
    `verified`. No screen text says «تم التحقق».
