@@ -12,6 +12,7 @@ export * from './countersLayout.ts';
 export * from './chart.ts';
 export * from './chartLayout.ts';
 export * from './chartLayout2.ts';
+export * from './chartLayout3.ts';
 export * from './hundredChart.ts';
 export * from './hundredChartLayout.ts';
 export * from './factTriangle.ts';

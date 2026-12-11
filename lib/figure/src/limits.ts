@@ -109,6 +109,13 @@ export const FIGURE_LIMITS = {
   chartHistFromMax: 900,
   chartHistWidthMax: 100,
   chartHistEnd: 1000,
+  /** Cumulative frequency curves (G10): 3-8 classes of one width (1-100) from `from` (0-900), ending at or below 1000; cumulative values 0-200 on the scale (`chartSteps`, at most `chartMaxIntervals - 1` steps up to the total). */
+  chartOgiveMin: 3,
+  chartOgiveMax: 8,
+  chartOgiveFromMax: 900,
+  chartOgiveWidthMax: 100,
+  chartOgiveEnd: 1000,
+  chartOgiveValueMax: 200,
   /** Box plots: an axis of integers 0-200 labelled at every tick (1, 2, 5 or 10), at most 12 intervals; the five marks are multiples of the tick. */
   chartBoxAxisMax: 200,
   chartBoxTicks: [1, 2, 5, 10],

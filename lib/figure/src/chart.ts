@@ -22,7 +22,9 @@
  * `pie`, `histogram` and `box` follow the same rule apart from the pie's shares: a histogram prints its scale and its class
  * labels (never a count on a bar), a box plot its axis (never a value on the five marks: a mark is read against the axis).
  *
- * Modes: `bar`, `picto`, `dot`, `stem-leaf`, `tally`, `line`, `double-bar`, `pie`, `histogram` and `box`; any other mode is refused by `resolveChart`
+ * An `ogive` (cumulative frequency curve) prints its scale and its class boundaries, never a cumulative value.
+ *
+ * Modes: `bar`, `picto`, `dot`, `stem-leaf`, `tally`, `line`, `double-bar`, `pie`, `histogram`, `box` and `ogive`; any other mode is refused by `resolveChart`
  * and judged false by `chartAnswerAgrees`: fail closed, never half-handled. Both functions switch on `mode`, so a new mode
  * is one new branch in each.
  */
@@ -41,6 +43,7 @@ type DbarChart = Extract<ChartFigure, { mode: 'double-bar' }>;
 type PieChart = Extract<ChartFigure, { mode: 'pie' }>;
 type HistChart = Extract<ChartFigure, { mode: 'histogram' }>;
 type BoxChart = Extract<ChartFigure, { mode: 'box' }>;
+type OgiveChart = Extract<ChartFigure, { mode: 'ogive' }>;
 
 const BAR_KEYS = new Set(['kind', 'mode', 'step', 'items']);
 const BAR_ITEM_KEYS = new Set(['name', 'value']);
@@ -56,6 +59,7 @@ const DBAR_ITEM_KEYS = new Set(['name', 'a', 'b']);
 const PIE_KEYS = new Set(['kind', 'mode', 'unit', 'items', 'unknown', 'total']);
 const HIST_KEYS = new Set(['kind', 'mode', 'step', 'from', 'width', 'counts']);
 const BOX_KEYS = new Set(['kind', 'mode', 'from', 'to', 'tick', 'min', 'q1', 'median', 'q3', 'max']);
+const OGIVE_KEYS = new Set(['kind', 'mode', 'step', 'from', 'width', 'cum']);
 
 // `-0` is refused: it compares equal to 0 but is not `Object.is`-equal, so a figure holding it would not survive a JSON round trip unchanged.
 const isInt = (v: unknown): v is number => isNum(v) && Number.isInteger(v) && !Object.is(v, -0);
@@ -292,6 +296,31 @@ function resolveHist(raw: Rec): HistChart | null {
   return { kind: 'chart', mode: 'histogram', step, from, width, counts };
 }
 
+/**
+ * A cumulative frequency curve. Every point sits on a gridline (a multiple of the step), so it is read exactly; a value never falls
+ * (a cumulative frequency only grows); the total is at least one step and leaves the scale its one gridline above it.
+ */
+function resolveOgive(raw: Rec): OgiveChart | null {
+  if (!onlyKeys(raw, OGIVE_KEYS)) return null;
+  const step = readStep(raw['step']);
+  if (step === null) return null;
+  const from = raw['from'];
+  const width = raw['width'];
+  if (!isInt(from) || from < 0 || from > L.chartOgiveFromMax || !isInt(width) || width < 1 || width > L.chartOgiveWidthMax) return null;
+  const list = raw['cum'];
+  if (!Array.isArray(list) || list.length < L.chartOgiveMin || list.length > L.chartOgiveMax) return null;
+  if (from + list.length * width > L.chartOgiveEnd) return null;
+  const cum: number[] = [];
+  for (const v of list) {
+    if (!isInt(v) || v < 0 || v > L.chartOgiveValueMax || v % step !== 0) return null;
+    if (cum.length > 0 && v < cum[cum.length - 1]!) return null;
+    cum.push(v);
+  }
+  const total = cum[cum.length - 1]!;
+  if (total === 0 || !scaleFits(total, step)) return null;
+  return { kind: 'chart', mode: 'ogive', step, from, width, cum };
+}
+
 function resolveBox(raw: Rec): BoxChart | null {
   if (!onlyKeys(raw, BOX_KEYS)) return null;
   const tick = raw['tick'];
@@ -326,6 +355,7 @@ export function resolveChart(raw: unknown): ChartFigure | null {
   if (mode === 'pie') return resolvePie(raw);
   if (mode === 'histogram') return resolveHist(raw);
   if (mode === 'box') return resolveBox(raw);
+  if (mode === 'ogive') return resolveOgive(raw);
   // Any other mode is not a chart this build knows.
   return null;
 }
@@ -519,6 +549,17 @@ function boxDetermined(f: BoxChart): Set<number> {
   return ok;
 }
 
+/**
+ * What a cumulative frequency curve determines (R-O): the cumulative frequency at each printed upper boundary (the last is the
+ * total) and one class's frequency (two neighbouring points). Nothing read BETWEEN points (a median, a quartile, a percentile) is
+ * here: it is an estimate no gate can call wrong, so a bare-number key for it drops the drawing.
+ */
+function ogiveDetermined(f: OgiveChart): Set<number> {
+  const ok = new Set<number>(f.cum);
+  f.cum.forEach((c, i) => ok.add(c - (i === 0 ? 0 : f.cum[i - 1]!)));
+  return ok;
+}
+
 const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 /**
  * A key made only of digits, separators (`. , ٫ ، ٬`), signs, degree marks, whitespace, a slash and a percent sign: it IS a number, or
@@ -601,6 +642,7 @@ export function chartAnswerAgrees(f: ChartFigure, answer: string): boolean {
     : mode === 'pie' ? pieDetermined(f as PieChart)
     : mode === 'histogram' ? histDetermined(f as HistChart)
     : mode === 'box' ? boxDetermined(f as BoxChart)
+    : mode === 'ogive' ? ogiveDetermined(f as OgiveChart)
     : null;
   if (determined === null) return false;
   const n = readNumber(t);

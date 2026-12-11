@@ -90,7 +90,7 @@ const CHART_SYMBOL = { star: { ar: 'نجمة', en: 'star' }, circle: { ar: 'دا
  * scale is its step and a picture graph's key is what one symbol stands for, a dot plot's is its axis range and a
  * stem-and-leaf plot's the number of stems, and nothing else carries a digit. A tally chart has no scale and so no digit at
  * all; a line graph states its step like a bar chart and a double bar graph its step and its legend (the two series names).
- * A pie states its names, which sector is unknown and the total its caption prints (a given), never a share; a histogram its span and step, a box plot its tick.
+ * A pie states its names, which sector is unknown and the total its caption prints (a given), never a share; a histogram its span and step, a box plot its tick, an ogive its axis and step.
  * The cost is that a reader who cannot see the figure needs the question read aloud.
  */
 function chartAlt(f: ChartFigure, lang: 'ar' | 'en'): string {
@@ -106,6 +106,14 @@ function chartAlt(f: ChartFigure, lang: 'ar' | 'en'): string {
     return ar
       ? `مدرج تكراري للفئات من ${num(f.from, lang)} إلى ${num(last, lang)}. تدريج المحور الرأسي ${num(f.step, lang)}`
       : `Histogram of the classes from ${f.from} to ${last}. The vertical scale goes up in steps of ${f.step}`;
+  }
+  // A cumulative frequency curve states its axis (the first lower and the last upper boundary) and its vertical scale, never a
+  // cumulative value, a class frequency or the number of classes.
+  if (f.mode === 'ogive') {
+    const end = f.from + f.cum.length * f.width;
+    return ar
+      ? `منحنى تكراري تراكمي على محور من ${num(f.from, lang)} إلى ${num(end, lang)}. تدريج المحور الرأسي ${num(f.step, lang)}`
+      : `Cumulative frequency curve on an axis from ${f.from} to ${end}. The vertical scale goes up in steps of ${f.step}`;
   }
   if (f.mode === 'box') return ar ? `مخطط الصندوق والعارضتين على محور تدريجه ${num(f.tick, lang)}` : `Box-and-whisker plot on an axis marked in steps of ${f.tick}`;
   const names = f.items.map(i => i.name).join(ar ? '، ' : ', ');

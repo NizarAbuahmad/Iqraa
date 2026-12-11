@@ -63,6 +63,8 @@ function figureNumbers(f: ChartFigure): Set<number> {
     case 'pie': return new Set([...f.items.map(i => i.value), f.items.length, ...(f.total === undefined ? [] : [f.total])]);
     case 'histogram': return new Set([...f.counts, f.counts.length, f.width]);
     case 'box': return new Set([f.min, f.q1, f.median, f.q3, f.max]);
+    // An ogive's plotted data are its cumulative values (and the class frequencies they differ by); its boundaries are printed, so a stem may state them.
+    case 'ogive': return new Set([...f.cum, ...f.cum.map((c, i) => c - (i === 0 ? 0 : f.cum[i - 1]!)), f.cum.length]);
     default: {
       const unhandled: never = f;
       throw new Error(`figureNumbers: no branch for ${JSON.stringify(unhandled)}`);

@@ -271,3 +271,22 @@ export function randomBox(seed: number): Extract<ChartFigure, { mode: 'box' }> {
     min: at(ks[0]!), q1: at(ks[1]!), median: at(ks[2]!), q3: at(ks[3]!), max: at(ks[4]!),
   };
 }
+
+/** Marks of 40 pupils in classes of 10 from 20: frequencies 5, 5, 10, 10, 10 → cumulative 5, 10, 20, 30, 40 on a scale of 5 (8 steps; the axis runs to 45). */
+export const OGIVE_MARKS = { kind: 'chart', mode: 'ogive', step: 5, from: 20, width: 10, cum: [5, 10, 20, 30, 40] };
+/** Eight classes of 20 from 0 with an empty first and last class (flat segments), total 90 = 9 steps of 10: the gate's edge. */
+export const OGIVE_FLAT = { kind: 'chart', mode: 'ogive', step: 10, from: 0, width: 20, cum: [0, 10, 10, 40, 60, 80, 90, 90] };
+
+/** A random VALID ogive: 3-8 classes, a step from the set, non-decreasing multiples of the step, the total 1-9 steps and at most 200. */
+export function randomOgive(seed: number): Extract<ChartFigure, { mode: 'ogive' }> {
+  const r = rng(seed);
+  const n = r.int(3, 8);
+  const step = r.pick([1, 2, 5, 10, 20] as const);
+  const width = r.pick([1, 2, 5, 10, 20, 25, 50] as const);
+  const from = 10 * r.int(0, Math.floor((1000 - n * width) / 10 / 2));
+  const topSteps = Math.min(9, Math.floor(200 / step));
+  const total = r.int(1, topSteps);
+  const marks = Array.from({ length: n - 1 }, () => r.int(0, total)).sort((a, b) => a - b);
+  const cum = [...marks, total].map(k => k * step);
+  return { kind: 'chart', mode: 'ogive', step, from, width, cum };
+}

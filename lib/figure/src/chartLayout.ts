@@ -30,6 +30,7 @@
  */
 import { BAR_MAX_W, BAR_TOP, bestFit, cnt, columnPath, DEFAULT_BOX, empty, f1, looseStep, midLine, nameOf, rect, records, scaleFrame, textW, type Attempt } from './chartFrame.ts';
 import { layoutBox, layoutHistogram, layoutPie } from './chartLayout2.ts';
+import { layoutOgive } from './chartLayout3.ts';
 import { mathText, type Drawing, type Prim } from './drawing.ts';
 import type { Box } from './geometry.ts';
 import type { ChartFigure } from './types.ts';
@@ -44,6 +45,7 @@ type DbarChart = Extract<ChartFigure, { mode: 'double-bar' }>;
 type PieChart = Extract<ChartFigure, { mode: 'pie' }>;
 type HistChart = Extract<ChartFigure, { mode: 'histogram' }>;
 type BoxChart = Extract<ChartFigure, { mode: 'box' }>;
+type OgiveChart = Extract<ChartFigure, { mode: 'ogive' }>;
 
 function star(cx: number, cy: number, r: number): string {
   // Ten vertices, outer and inner, point up; the star's box is centred on (cx, cy).
@@ -393,5 +395,6 @@ export function layoutChart(f: ChartFigure, box: Box = DEFAULT_BOX, lang: 'ar' |
   if (mode === 'pie') return layoutPie(f as PieChart, box, lang);
   if (mode === 'histogram') return layoutHistogram(f as HistChart, box, lang);
   if (mode === 'box') return layoutBox(f as BoxChart, box, lang);
+  if (mode === 'ogive') return layoutOgive(f as OgiveChart, box, lang);
   return empty(box);
 }
