@@ -21,6 +21,7 @@ import { LessonMediaPanel } from '@/components/ui/LessonMediaPanel';
 import { ReadAloudPracticePanel } from '@/components/ui/ReadAloudPracticePanel';
 import { LessonShelfPanel } from '@/components/ui/LessonShelfPanel';
 import { LessonExplanationButton } from '@/components/ui/LessonExplanationButton';
+import { LessonSummaryButton } from '@/components/ui/LessonSummaryButton';
 import { VirtualLabCard } from '@/components/ui/VirtualLabCard';
 import { askAboutLessonHandoff } from '@/services/lessonShelf';
 import { BookFiguresPanel } from '@/components/ui/BookFiguresPanel';
@@ -162,7 +163,10 @@ export default function LessonDetailScreen() {
             gets the stored, admin-approved explanation, which costs nothing to
             serve and cannot start a generation. */}
         {isStudentRole(user?.role) ? (
-          <LessonExplanationButton lessonId={lesson.id} accent={color} fill={colorFill} />
+          <>
+            <LessonExplanationButton lessonId={lesson.id} accent={color} fill={colorFill} />
+            <LessonSummaryButton lessonId={lesson.id} accent={color} />
+          </>
         ) : null}
 
         {/*
