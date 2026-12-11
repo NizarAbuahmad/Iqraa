@@ -14,9 +14,9 @@ import { iqrraPalette } from './iqrraTokens.ts';
 //  Still decided here, and passed through untouched:
 //    brand  #00A99D — the logo colour. Decorative only: 2.9:1 on white.
 //    hero / ink     — solid header bands that carry white text.
-//    accent         — light mint, AI element highlights on ink, never text.
-//    live           — saffron: «ابدأ الحصة», the class happening now. `cta` (from the tokens) is the
-//                     same saffron for every primary button; one per screen (Ink and saffron, 2026-12-10).
+//    accent         — light lilac, AI element highlights on ink, never text.
+//    live           — coral: «ابدأ الحصة», the class happening now. `cta` (from the tokens) is the
+//                     same coral for every primary button; one per screen (Indigo and coral, 2026-12-11).
 //    info
 //
 //  Rules that hold for every pair: text on a selected fill is `foreground`,
@@ -38,12 +38,12 @@ const legacy = {
     selected:            '#CDE9E3',   // a chosen option/row/tab: a fill a projector can't wash out (a 7–10% tint can); primary 4.85:1, muted 4.53:1 on it
     muted:               '#EFEDE7',
     mutedForeground:     '#5C6675',
-    accent:              '#8FD6B8',   // light mint — AI element highlights on ink, never text
-    accentForeground:    '#0C3B2E',
+    accent:              '#B6B1FF',   // light lilac — AI element highlights on ink, never text
+    accentForeground:    '#1E1B5E',
     brand:               '#00A99D',   // logo teal — decoration only
-    hero:                '#0C3B2E',   // solid header bands (ink emerald); white text on it
-    ink:                 '#0C3B2E',   // ink emerald as a SURFACE: header bands, splash, login
-    live:                '#F2A93B',   // saffron — «ابدأ الحصة», the class happening now; ink text on it 6.5:1 (palette.cta is the same hue)
+    hero:                '#1E1B5E',   // solid header bands (ink indigo); white text on it
+    ink:                 '#1E1B5E',   // ink indigo as a SURFACE: header bands, splash, login
+    live:                '#FF7A59',   // coral — «ابدأ الحصة», the class happening now; ink text on it 5.96:1 (palette.cta is the same hue)
     destructive:         '#C4281C',
     destructiveForeground: '#FFFFFF',
     border:              '#E6E3DB',
@@ -52,8 +52,8 @@ const legacy = {
     success:             '#067647',
     warning:             '#B54708',
     info:                '#2B5A85',
-    cta:                 '#F2A93B',   // overwritten by iqrraPalette
-    ctaForeground:       '#0C3B2E',
+    cta:                 '#FF7A59',   // overwritten by iqrraPalette
+    ctaForeground:       '#1E1B5E',
   },
   dark: {
     text:                '#E8EEF4',
@@ -69,12 +69,12 @@ const legacy = {
     selected:            '#14403F',   // primary 6.15:1, foreground 9.79:1, muted 4.78:1 on it
     muted:               '#16243B',
     mutedForeground:     '#9AA9BC',
-    accent:              '#8FD6B8',
-    accentForeground:    '#0C3B2E',
+    accent:              '#B6B1FF',
+    accentForeground:    '#1E1B5E',
     brand:               '#00A99D',
-    hero:                '#1B6B50',   // white on it is 6.4:1; primary here is too light for that
-    ink:                 '#14251D',   // a band must still read as a band on the dark page
-    live:                '#F2A93B',   // saffron, ink text on it, in both schemes
+    hero:                '#3A3598',   // white on it is ~10:1; primary here is too light for that
+    ink:                 '#15143A',   // a band must still read as a band on the dark page
+    live:                '#FF7A59',   // coral, ink text on it, in both schemes
     destructive:         '#F87171',
     destructiveForeground: '#2A0A0A',
     border:              '#1F3050',
@@ -83,8 +83,8 @@ const legacy = {
     success:             '#34D399',
     warning:             '#FBBF24',
     info:                '#9CC4E6',
-    cta:                 '#F2A93B',
-    ctaForeground:       '#0C3B2E',
+    cta:                 '#FF7A59',
+    ctaForeground:       '#1E1B5E',
   },
   radius: 12,
 };
