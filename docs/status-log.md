@@ -10,6 +10,41 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Post-result feedback pop-up — 2026-12-11
+
+The inline «هل كان هذا مفيدًا؟» card under a generated result was easy to scroll past. It is now a pop-up.
+
+**What changed.** `components/ui/FeedbackWidget.tsx` keeps its props (`materialType`, `toolId`) and its call sites (five mount
+points: `GeneratorResultActions`, which serves quiz, worksheet and homework, lesson plan and activity, plus slides,
+prompt-slides, lesson-flow and the lesson-prep panel), but renders a `<Modal>` instead of a card. Every one mounts it only while a result is on screen, so one mount is one
+result: it opens `PROMPT_DELAY_MS` (3 s) after the result appears, and a regenerate asks again. «أعجبتني» sends `up` at
+once; «لم تعجبني» shows quick-pick reasons and an optional comment, then Send (`down`). «لاحقًا» closes it for this
+result; «عدم الإظهار مرة أخرى» turns it off for this account **on this device**
+(`@iqra_feedback_prompt_off_v1:<userId>`, per account like the tour's done flag). Profile has a switch
+(«اسألني عن رأيي في النتائج», teachers) that turns it back on. The rules and the request body are pure
+(`services/feedbackPrompt.ts`, `feedbackPromptStorage.ts` binds AsyncStorage). A store that cannot be read counts as
+OFF, so a device that cannot remember never nags.
+
+No API or schema change: it posts to the existing `POST /feedback`. The quick-pick reasons ride in front of the comment as
+`[reasons: wrong_answers, too_hard] text` (capped at the API's 2000), so the admin read-outs, which count `up`/`down`, are
+unchanged.
+
+**Verified.** `feedbackPrompt.test.ts` (written first, watched failing), and the full mobile suite (9729 pass, 0 fail) and
+the monorepo typecheck. In a real browser (Playwright, Chromium, 390×844, demo mode, a throwaway Postgres): the pop-up is
+absent on first view and opens after the delay; not happy → two reasons + comment → Send stores
+`quiz / quiz / down / [reasons: wrong_answers, too_hard] Needs easier numbers` (read back from `feedback`); a new
+result asks again; «عدم الإظهار» stores the flag and the next result stays quiet; the Profile switch is off, turning it
+on brings the pop-up back. That run found a bug the unit tests could not: with the backdrop as the card's parent
+`Pressable`, a click in the text input reached the backdrop and closed the pop-up mid-typing; the backdrop is now a
+sibling behind the card.
+
+**Not verified.** Android and iOS (the keyboard lift inside the Modal rests on `KeyboardSafeView`, as in
+`ReportProblemSheet`); Arabic/RTL and dark mode on a screen (only English, light, was driven); every screen
+but the quiz (worksheet, lesson plan, activity, slides, prompt-slides, lesson-flow and the lesson-prep panel were not
+each opened; they share the one component). The pop-up and a result's own modal (the «بلّغ عن مشكلة» sheet) can in principle open together; not tried.
+`ReportProblemSheet` uses the same parent-`Pressable` backdrop that failed here; it was not tested on web and may have the
+same fault.
+
 ## Prior-knowledge review: the English quick-oral-questions heading, checked on production — 2026-12-10
 
 **What.** A check, not a change. The entry «Prior-knowledge review: the quick-oral-questions heading, checked on

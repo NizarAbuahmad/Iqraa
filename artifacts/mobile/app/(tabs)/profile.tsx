@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -17,6 +17,7 @@ import { PressableScale } from '@/components/ui/PressableScale';
 import { useSurface } from '@/components/ui/Surface';
 import { IconTile } from '@/components/ui/IconTile';
 import { useReplayTour } from '@/hooks/useTour';
+import { isFeedbackPromptOff, setFeedbackPromptOff } from '@/services/feedbackPromptStorage';
 import { GRADES, SUBJECTS } from '@/services/curriculumData';
 import { AR_LATIN } from '@/services/dateLabels';
 import { openExternal } from '@/services/externalLinks';
@@ -55,6 +56,38 @@ function SettingRow({ icon, glyph, label, onPress, destructive, isRTL, colors }:
       </Text>
       {!destructive && <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={16} color={colors.mutedForeground} />}
     </PressableScale>
+  );
+}
+
+/** «اسألني عن رأيي في النتائج» — turns the post-result feedback pop-up back on (or off). */
+function FeedbackPromptRow({ userId, isRTL, colors }: { userId: string; isRTL: boolean; colors: ReturnType<typeof useColors> }) {
+  const { t } = useLanguage();
+  const surface = useSurface();
+  // null until read: a store that cannot be read counts as "off" (fail closed).
+  const [on, setOn] = useState<boolean | null>(null);
+  React.useEffect(() => {
+    let cancelled = false;
+    void isFeedbackPromptOff(userId).then(off => { if (!cancelled) setOn(!off); });
+    return () => { cancelled = true; };
+  }, [userId]);
+  const toggle = (next: boolean) => {
+    setOn(next);
+    void setFeedbackPromptOff(userId, !next);
+  };
+  return (
+    <View style={[styles.settingRow, surface, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+      <IconTile icon="chatbubble-ellipses-outline" color={colors.primary} size={36} />
+      <Text style={[styles.settingLabel, { color: colors.foreground, fontFamily: 'ReadexPro_500Medium', flex: 1, textAlign: isRTL ? 'right' : 'left' }]}>
+        {t('feedbackPromptSetting')}
+      </Text>
+      <Switch
+        value={on === true}
+        disabled={on === null}
+        onValueChange={toggle}
+        accessibilityLabel={t('feedbackPromptSetting')}
+        trackColor={{ true: colors.primary }}
+      />
+    </View>
   );
 }
 
@@ -463,6 +496,7 @@ export default function ProfileScreen() {
               colors={colors}
             />
           ) : null}
+          {isTeacherRole(user?.role) && user?.id ? <FeedbackPromptRow userId={user.id} isRTL={isRTL} colors={colors} /> : null}
           <SettingRow
             icon="bulb-outline"
             label={t('suggestFeature')}
