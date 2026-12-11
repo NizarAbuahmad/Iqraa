@@ -10,7 +10,7 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
-## «أكاديمية إقرأ» على الموقع: three recorded lessons, a clickable walkthrough's data, and the «جرّبها» link — 2026-12-09
+## «أكاديمية إقرأ» على الموقع: sixteen recorded lessons, a clickable walkthrough's data, and the «جرّبها» link — 2026-12-09
 
 **What:** the app and tooling half of putting the Academy on the public website (spec
 `docs/superpowers/specs/2026-12-08-public-academy-design.md`, plan `docs/superpowers/plans/2026-12-09-public-academy.md`).
@@ -32,8 +32,19 @@ The website's own pages are Site_Iqra work and are **not** in this PR. Tasks 1-9
   showed a big teal one), and the **controls gutter** exists because the browser's native `<video controls>` bar covers the bottom
   ~90 px of a paused video, which hid caption 1 from the start. Video and poster are both 780x2024.
 - **Three pilot lessons recorded:** `quiz`, `lesson-plan`, `mistakes` (12-14 s each, 0.28-0.67 MB, 4/4/5 steps).
+- **All sixteen lessons are now recorded** (added after the pilot, in three batches): `today`, `classes`, `files`, `slides`,
+  `worksheet`, `activity`, `evaluation`, `results`, `homework`, `parents`, `check-before-class`, `games`, `whiteboard`. Each is one script
+  in `e2e/academy/lessons/`, 4-11 steps, every video under 1 MB at 780x2024. Recorder additions: a lesson may carry `initScript`
+  (`seedRandom` from `e2e/academy/seed.mjs`, so a generated paper or a game draws the same on every recording), `prepare(page)` (set-up
+  kept out of the video), and `overrides(path, method, url, request)` (the request body, for a screen that starts a sitting for the
+  student it was asked about); the recorder drops any screencast frame that is not 780x1688 (a Chrome relayout produced one 780x301 frame
+  that broke ffmpeg). The shared fixture changed in small, additive ways (a class code that the share-code alphabet excludes, so it
+  can never be a live code; the class list and class page agree on 8 students; `plainQuestions` words the sample exam without equations,
+  because Arabic with Latin maths prints scrambled on web). `check-before-class`, `games` and `whiteboard` are **partial**: each ends
+  on a caption that says what is not filmed and points to the text step (`بلّغ عن مشكلة`; playing on students' devices with «رمز اللعبة»;
+  «تصدير PDF» and «مشاركة السبورة برابط»).
 - **`publish.mjs`** copies only the named outputs of each recorded lesson into a Site_Iqra checkout's `academy/media/<id>/` and writes
-  `data/academy.json` (16 lessons: 3 with `media`, 13 with `media: null`; paths site-absolute). `e2e/academy/README.md` has the whole
+  `data/academy.json` (16 lessons: 3 with `media`, 13 with `media: null` at the pilot, all 16 with `media` now; paths site-absolute). `e2e/academy/README.md` has the whole
   order of commands, the rules and the spike decision.
 - No «ما الجديد» entry: nothing changes for an existing account (a `next` only exists on a link from the website).
 
@@ -64,9 +75,18 @@ The website's own pages are Site_Iqra work and are **not** in this PR. Tasks 1-9
 - **A native-speaker read of the captions.** They were written from the app's strings and read by us; fluent Arabic reads fine either way
   (see CLAUDE.md), so an Arabic-speaking teacher should read all of them before the site goes public.
 - **Android.** Nothing here was run on a device.
+- **The thirteen later lessons** share those gaps (no native-speaker read of their captions, live site never opened, no fresh-account
+  sign-up-to-tool run, no device), and were checked by reading step images and contact sheets of video frames, not on a device.
 
 **Limits:**
-- Only **3 of 16** lessons are recorded. The rest publish nothing until someone adds a script (README, «Adding a lesson»).
+- The recordings show **fixture data** (a demo class, demo marks, a demo parent thread), the lesson page says so, and the whiteboard
+  lesson draws its circle and its erasing with **scripted pointer strokes**, not a hand.
+- **CI does not run `e2e/academy/*.test.mjs`** (`node --test e2e/academy/*.test.mjs`, 19 tests, no browser); wiring it is a follow-up.
+- The **worksheet** lesson is unseeded: its questions change with every recording, so a re-record needs its frames looked at again.
+- During auto-scroll, `worksheet`, `files` and `check-before-class` show transient 0.1-0.3 s frames with a book-figure tile (the figure
+  images load from a bucket the recorder cannot reach, so they read as grey tiles) or a mixed Arabic/maths line that web prints scrambled.
+  The held frames and step images are clean; these are not.
+- `quiz`, `lesson-plan` and `mistakes` (pilots) still have byte-identical consecutive step images.
 - The recordings are demo mode: durations of 12-14 s come from fixture answers that arrive at once; a live generation takes longer.
 - **`next` works on web only.** On Android a «جرّبها» link opens the website, not the app, so it never reaches the pending destination.
 - Every recording shows **fixture data**, and the `mistakes` lesson has **no demo badge** in frame. The website's lesson pages carry a

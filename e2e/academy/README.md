@@ -40,8 +40,9 @@ pnpm --filter @workspace/mobile run export:academy -- "$PWD/e2e/academy/out/acad
 
 (run from the repo root; `$PWD` is the root there)
 
-**4. Record** one lesson or all of them (`LESSONS` in `record.mjs`: `quiz`,
-`lesson-plan`, `mistakes`). It records, burns the captions, writes the poster and the
+**4. Record** one lesson or all of them (`LESSONS` in `record.mjs`: all 16 lessons,
+`today`, `classes`, `files`, `quiz`, `lesson-plan`, `mistakes`, `worksheet`, `slides`, `activity`,
+`evaluation`, `results`, `homework`, `parents`, `check-before-class`, `games`, `whiteboard`). It records, burns the captions, writes the poster and the
 step images, and runs `check.mjs`; a lesson that fails a check is reported and exits 1:
 
 ```bash
@@ -94,13 +95,29 @@ Tests that need no browser: `node --test e2e/academy/*.test.mjs`.
 
 ## Adding a lesson
 
-1. Write `lessons/<id>.mjs`: a default export `{ id, startPath, scenes }` (and
-   `overrides` for fixture changes), modelled on `lessons/quiz.mjs`. Each scene is
-   `{ caption, hold?, run(rec) }`. `rec.tap(target)` is one walkthrough step **and** a
-   ringed tap in the video, so the two cannot disagree; `rec.show()` is a step with no
-   tap.
-2. Add the id to `LESSONS` in `record.mjs`.
-3. The id must be a lesson id in `artifacts/mobile/services/academy.ts`, or `publish.mjs`
+1. Write `lessons/<id>.mjs`: a default export `{ id, startPath, scenes }`, modelled on
+   `lessons/quiz.mjs`. Each scene is `{ caption, hold?, run(rec) }`. `rec.tap(target)` is
+   one walkthrough step **and** a ringed tap in the video, so the two cannot disagree;
+   `rec.show()` is a step with no tap. A plain `page.click()` inside a scene adds no step.
+   Every `rec.tap` or `rec.show` in a scene makes a step that carries that scene's caption,
+   so two steps that need two captions need two scenes.
+2. Optional keys on the lesson object:
+   - `overrides(path, method, url, request)`: fixture changes for this lesson, asked before
+     the shared stubs. `url` is the parsed URL (for a query string); `request` is Playwright's
+     request (`request.postData()` for a body, e.g. which student a sitting is started for).
+     Return `undefined` to fall through to the shared stub.
+   - `initScript`: JavaScript run before every page load. Use `seedRandom(seed)` from
+     `seed.mjs` for a screen that draws at random (a generated paper, a game), so the frames
+     are the same on every recording. A lesson without one is unseeded: the **worksheet**
+     lesson is, so its questions change with each recording.
+   - `prepare(page)`: set-up that must not be in the video (making a paper before the lesson
+     starts). It runs after the app has loaded and before the recording clock starts.
+3. A lesson that does not film every step of its site text ends with a **final `rec.show()`
+   scene** whose caption says what is not in the video and points to the text steps below
+   (`لم يُصوَّر هنا: «…». اقرَأ الخطوة N أدناه.`), on a clean frame. `check-before-class`,
+   `games` and `whiteboard` are partial in this way.
+4. Add the id to `LESSONS` in `record.mjs`.
+5. The id must be a lesson id in `artifacts/mobile/services/academy.ts`, or `publish.mjs`
    has no lesson to attach it to.
 
 ## When a screen changes
