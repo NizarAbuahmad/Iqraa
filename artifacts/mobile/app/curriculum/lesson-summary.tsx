@@ -166,7 +166,7 @@ export default function LessonSummaryScreen() {
         style={[align, {
           color: report === 'failed' ? colors.destructive : colors.mutedForeground,
           fontFamily: 'Almarai_400Regular',
-          fontSize: 13,
+          fontSize: TYPE.caption,
           textDecorationLine: report === 'sent' ? 'none' : 'underline',
         }]}
       >
@@ -244,10 +244,10 @@ const styles = StyleSheet.create({
   retry: { paddingHorizontal: 24, paddingVertical: 12 },
   scroll: { padding: 20, paddingBottom: 48, gap: 16 },
   card: { borderWidth: 1, padding: 16, gap: 12 },
-  cardLabel: { fontSize: 13 },
+  cardLabel: { fontSize: TYPE.caption },
   item: { gap: 6 },
   itemTitle: { fontSize: TYPE.body, lineHeight: 24 },
-  sourceLabel: { fontSize: 12 },
+  sourceLabel: { fontSize: TYPE.caption },
   body: { fontSize: TYPE.body, lineHeight: 25 },
   strong: { fontFamily: 'ReadexPro_500Medium' },
   revealed: { padding: 12, gap: 4 },

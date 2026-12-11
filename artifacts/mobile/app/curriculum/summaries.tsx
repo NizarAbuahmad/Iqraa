@@ -120,5 +120,5 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: TYPE.bodyLg, lineHeight: 26 },
   row: { borderWidth: 1, paddingVertical: 12, paddingHorizontal: 16, minHeight: 44, alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   rowTitle: { flex: 1, fontSize: TYPE.body, lineHeight: 24 },
-  soon: { fontSize: 12 },
+  soon: { fontSize: TYPE.dense },
 });
