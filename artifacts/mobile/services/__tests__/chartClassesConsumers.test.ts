@@ -21,7 +21,7 @@ import { figureAltText, resolveFigure, type Figure } from '@workspace/figure';
 
 // The slice's fixtures, from the lib's own tests (a relative `.ts` path, so nothing is re-declared).
 import {
-  OGIVE_MARKS, OGIVE_FLAT, randomOgive, DENSITY_TV, DENSITY_WIDE, randomDensity,
+  HIST_HEIGHTS, HIST_EDGE, OGIVE_MARKS, OGIVE_FLAT, randomOgive, DENSITY_TV, DENSITY_WIDE, randomDensity,
   randomTally, randomLine as randomLineChart, randomDbar, randomPie, randomHist, randomBox,
   randomBar, randomPicto, randomDot, randomStem,
 } from '../../../../lib/figure/src/__tests__/chartGen.ts';
@@ -71,7 +71,7 @@ const captionOf = (raw: Raw, isAr: boolean): string => raw.mode === 'ogive'
  * The scale is THINNED when a small plot cannot keep its numbers apart (`scaleNumbers`): a gridline sits `H / I` apart (the baseline
  * and the topmost dashed gridline are in the svg), a number is 1.15 times its font size plus 2 tall, and every `every`-th gridline
  * counting down from nothing is labelled, with the top one always. Read from the printed svg and restated here, so the scale must be
- * EXACTLY what that gives: a number printed twice, one off the scale, or a scale thinned when its gridlines are far enough apart fail.
+ * EXACTLY what that gives (it reads the spacing from the svg under test, so it checks the thinning rule, not the layout's geometry): a number printed twice, one off the scale, or a scale thinned when its gridlines are far enough apart fail.
  */
 function expectedScale(raw: Raw, svg: string): number[] {
   const scale = scaleOf(topOf(raw), raw.step);
@@ -220,6 +220,36 @@ describe('every new chart fixture prints on a worksheet and a quiz', () => {
   it('every new mode is exercised by a fixture', () => {
     assert.deepEqual([...new Set(FIXTURES.map(f => f.raw.mode))].sort(), [...NEW_MODES].sort());
   });
+});
+
+describe('a Grade 6 histogram\'s class option «a–b» (the existing histogram mode, the new G6 family) prints as one plain range too', () => {
+  // `g6HistDraft` keys `${a}–${a + w - 1}` (`chartFigureClasses.ts`), the same label the drawing writes under each class.
+  for (const fx of [{ name: 'histogram, five classes of ten', raw: HIST_HEIGHTS }, { name: 'histogram, eight classes ending at 995', raw: HIST_EDGE }] as { name: string; raw: Raw }[]) {
+    for (const isAr of [true, false]) {
+      it(`${fx.name} ${isAr ? 'ar' : 'en'}`, async () => {
+        const fig = figureOf(fx.raw);
+        const options = (fx.raw.counts as number[]).map((_, i) => `${fx.raw.from + i * fx.raw.width}–${fx.raw.from + (i + 1) * fx.raw.width - 1}`);
+        for (const o of options) assert.ok(isNumericOnlyOption(o), `«${o}» is a bare range`);
+        const q = { text: isAr ? 'ما الفئة التي يمثلها أطول عمود؟' : 'Which class has the tallest bar?', options, points: 1, visual: fig };
+        const ws = { title: 'w', instructions: '', sections: [{ title: 's', questions: [q] }], answerKey: [{ num: 1, answer: options[0] }] } as unknown as WorksheetOutput;
+        const page = buildWorksheetHTML(ws, 'w', meta, isAr, [], true);
+        for (const o of options) assert.ok(page.includes(`<span><bdi dir="ltr">${o}</bdi></span>`), `the printed option «${o}»`);
+        assert.ok(page.includes(`<bdi dir="ltr">${options[0]}</bdi>`), 'the key line too');
+        // Each option is also a class label of the drawing, in the paper's digits.
+        const texts = svgTexts(page);
+        for (const o of options) assert.ok(texts.includes(isAr ? toArabicDigits(o) : o), `the option «${o}» labels a class of the drawing`);
+        const text = formatWorksheetText(ws, 'w', meta, isAr, true);
+        for (const o of options) assert.ok(text.includes(o), `the exported option «${o}»`);
+        assert.ok(!/[\u202A-\u202E\u2066-\u2069]/.test(text), 'no bidi control in the text export');
+        const qz = { title: 'w', duration: 10, totalPoints: 1, questions: [{ id: 'q1', type: 'multiple_choice', text: q.text, options, correctAnswer: options[0], points: 1, explanation: '', visual: fig }] } as unknown as QuizOutput;
+        const xml = documentXmlOf(await docx.Packer.toBuffer(buildQuizDocx(qz, 'q', meta, isAr, true, docx)));
+        for (const o of options) {
+          assert.ok(xml.includes(isAr ? `\u2066${o}\u2069` : o), `the Word option «${o}»`);
+          if (!isAr) assert.ok(!xml.includes(`\u2066${o}\u2069`), 'English is not isolated');
+        }
+      });
+    }
+  }
 });
 
 describe('a density histogram\'s densest-class option «a–b» prints as one plain range, on paper, in Word and in the text export', () => {
@@ -532,16 +562,37 @@ describe('no consumer special-cases a chart mode by name, and the on-screen char
     ['services', 'exportHtml.ts'], ['services', 'exportText.ts'], ['services', 'classDeck.ts'], ['services', 'visualAlt.ts'],
     ['services', 'worksheetAssignment.ts'], ['services', 'worksheetEdits.ts'], ['services', 'quizEdits.ts'],
     ['components', 'ui', 'DrawingView.tsx'], ['components', 'ui', 'FigureView.tsx'], ['components', 'ui', 'QuestionFigure.tsx'],
+    // The other files that import the figure lib.
+    ['components', 'ui', 'QuestionVisual.tsx'], ['services', 'quizDocx.ts'], ['services', 'deckVisuals.ts'], ['services', 'formatPrintHtml.ts'],
+    ['services', 'mathViewport.ts'], ['services', 'lessonExplanationCards.ts'],
   ];
+  /** The code with its comments taken out (a block comment, a line comment that starts a line or follows a space: never the `//` of a URL). */
+  const codeOf = (src: string): string => src.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|\s)\/\/[^\n]*/g, '$1');
+  /**
+   * How a source names a new mode in CODE: in any quote form (so `startsWith('ogive')`, `=== "ogive"` and a template literal all
+   * count), as a `case`, or as a bare word. Each check stands on its own: the quoted-literal one does not stand in for the others.
+   */
+  const modeMentions = (src: string): string[] => {
+    const code = codeOf(src);
+    const found: string[] = [];
+    if (/['"`](ogive|density-histogram)['"`]/.test(code)) found.push('a quoted mode name');
+    if (/\bcase\s*['"`]?\s*(ogive|density-histogram)\b/.test(code)) found.push('a case on a mode');
+    if (/\.mode\s*[=!]==?\s*[^;)\n]*\b(ogive|density-histogram)\b/.test(code)) found.push('a comparison with a mode');
+    if (/(^|[^\w$-])(ogive|density-histogram)([^\w$-]|$)/.test(code)) found.push('the bare mode name');
+    return found;
+  };
+  it('the scanner itself catches every form and ignores a comment', () => {
+    for (const bad of [
+      "if (f.mode === 'ogive') {}", 'if (f.mode === "ogive") {}', 'if (f.mode !== `density-histogram`) {}', "m.startsWith('ogive')",
+      "switch (m) { case 'density-histogram': break; }", "switch (m) { case\"ogive\": break; }", 'const m = ogive;',
+    ]) assert.ok(modeMentions(bad).length > 0, `not caught: ${bad}`);
+    for (const ok of [
+      "// the ogive is drawn like every chart\nconst x = 1;", "/* the density-histogram\n   mode */ const x = 1;", "const x = 1; // an ogive here",
+      "const url = 'https://example.com/ogive-guide'; const y = isOgive;",
+    ]) assert.deepEqual(modeMentions(ok), [], `flagged: ${ok}`);
+  });
   it('no consumer file names a new mode', () => {
-    for (const p of CONSUMERS) {
-      const src = at(...p);
-      for (const mode of ['ogive', 'density-histogram']) {
-        assert.ok(!new RegExp(`['"\`]${mode}['"\`]`).test(src), `${p.join('/')} names the mode «${mode}»`);
-      }
-      assert.ok(!/mode\s*[=!]==?\s*['"`](ogive|density-histogram)['"`]/.test(src), `${p.join('/')} branches on a chart mode`);
-      assert.ok(!/\bcase\s+['"`](ogive|density-histogram)['"`]\s*:/.test(src), `${p.join('/')} switches on a chart mode`);
-    }
+    for (const p of CONSUMERS) assert.deepEqual(modeMentions(at(...p)), [], `${p.join('/')} names a new mode in code`);
   });
   const src = at('components', 'ui', 'DrawingView.tsx');
   // The opening <Svg …> tag, read to its own closing `>`: braces and strings inside an attribute (an arrow's `=>`) do not end it.
