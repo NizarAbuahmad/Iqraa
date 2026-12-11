@@ -689,7 +689,8 @@ describe('the hooks', () => {
     assert.deepEqual(familiesOf('double_bar_g5', 5), ['dbar_gap', 'dbar_lead', 'dbar_total', 'dbar_widest']);
     assert.deepEqual(familiesOf('sector_fraction', 6), ['pie_count', 'pie_missing']);
     assert.deepEqual(familiesOf('g8_quartiles', 8), ['box_iqr', 'box_median', 'box_range']);
-    assert.deepEqual(familiesOf('histogram_g9', 9), ['hist_from', 'hist_tallest', 'hist_total']);
+    // kinds 0-2 are the equal-class histogram (slice 4b); kind 4 became the density histogram in slice 4c (`chartFigureClasses.test.ts`)
+    assert.deepEqual(familiesOf('histogram_g9', 9), ['dens_densest', 'dens_freq', 'dens_total', 'hist_from', 'hist_tallest', 'hist_total']);
   });
 
   it('the pie hooks kind 2 (a count from an angle) and kind 4 (the missing sector) only: the angle and fraction kinds stay words', () => {
@@ -724,10 +725,11 @@ describe('the hooks', () => {
     assert.ok(share > 0, 'the share kind is still drawn with figures off');
   });
 
-  it('the histogram hooks kinds 0 to 2 (total, tallest class, from / below a mark): the class-width kind (3) and the unequal-class density kind (4) stay words', () => {
+  it('the histogram hooks kinds 0 to 2 and (slice 4c) kind 4; the class-width kind (3) stays words', () => {
     let density = 0, width = 0;
     for (let s = 0; s < 1500; s++) {
       const d = make('histogram_g9', 9, TIERS[s % 3]!, s, true);
+      if (d.visual?.kind === 'chart' && /^chart dens_/.test(d.eq)) assert.equal((d.visual as ChartFigure).mode, 'density-histogram');
       if (/^(density|freq) /.test(d.eq)) { density++; assert.equal(d.visual, undefined, d.eq); }
       // the class-width question is words with figures on too (its key is a number the drawing's alt text nearly states: final review M7)
       if (/^width /.test(d.eq)) { width++; assert.equal(d.visual, undefined, d.eq); }
@@ -737,8 +739,8 @@ describe('the hooks', () => {
   });
 
   it('a hooked figure draw is the family\'s own draft (key, options and figure agree) and the share is about the constant', () => {
-    // sector kinds 2 and 4 are 2 of 5 and histogram kinds 0 to 3 are 4 of 7 (the draw's own weights), each hooked at the constant
-    for (const [id, grade, lo, hi] of [['line_graph_g5', 5, 330, 470], ['double_bar_g5', 5, 330, 470], ['read_data_tally_g2', 2, 60, 150], ['sector_fraction', 6, 110, 220], ['g8_quartiles', 8, 40, 160], ['histogram_g9', 9, 150, 300]] as const) {
+    // sector kinds 2 and 4 are 2 of 5; histogram kinds 0 to 2 and (slice 4c) 4 are 6 of 7 (the draw's own weights: ≈ 343); each hooked at the constant
+    for (const [id, grade, lo, hi] of [['line_graph_g5', 5, 330, 470], ['double_bar_g5', 5, 330, 470], ['read_data_tally_g2', 2, 60, 150], ['sector_fraction', 6, 110, 220], ['g8_quartiles', 8, 40, 160], ['histogram_g9', 9, 270, 420]] as const) {
       let seen = 0;
       const total = 1000;
       for (let s = 0; s < total; s++) {
@@ -746,6 +748,7 @@ describe('the hooks', () => {
         if (d.visual?.kind !== 'chart') continue;
         seen++;
         const family = d.eq.split(' ')[1] as MoreFamily;
+        if (family.startsWith('dens_')) continue; // slice 4c's density families: recomputed in `chartFigureClasses.test.ts`
         assert.ok(MORE_FAMILIES.includes(family), `${id}: ${d.eq}`);
         assert.equal(d.answer, recompute(family, d), `${id}: ${d.ar}`);
         assert.deepEqual(resolveFigure(d.visual), d.visual);
