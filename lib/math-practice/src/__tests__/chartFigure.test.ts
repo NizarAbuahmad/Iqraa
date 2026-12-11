@@ -54,6 +54,8 @@ function figureNumbers(f: ChartFigure): Set<number> {
     case 'box': return new Set([f.min, f.q1, f.median, f.q3, f.max]);
     // An ogive's plotted data are its cumulative values (and the class frequencies they differ by); its boundaries are printed, so a stem may state them.
     case 'ogive': return new Set([...f.cum, ...f.cum.map((c, i) => c - (i === 0 ? 0 : f.cum[i - 1]!)), f.cum.length]);
+    // A density histogram's plotted data are its densities (and the frequencies they give, and the total); its edges are printed, so a stem may state them.
+    case 'density-histogram': { const fr = f.densities.map((d, i) => d * (f.edges[i + 1]! - f.edges[i]!)); return new Set([...f.densities, ...fr, fr.reduce((a, b) => a + b, 0), f.densities.length]); }
     default: {
       const unhandled: never = f;
       throw new Error(`figureNumbers: no branch for ${JSON.stringify(unhandled)}`);

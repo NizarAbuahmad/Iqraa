@@ -93,4 +93,29 @@ export function layoutOgive(f: OgiveChart, box: Box = DEFAULT_BOX, lang: 'ar' | 
   return bestFit(box, size => ogiveAttempt(f, box, lang, size));
 }
 
-void columnPath; // used by the density histogram (Task 2)
+type DensityChart = Extract<ChartFigure, { mode: 'density-histogram' }>;
+
+function densityAttempt(f: DensityChart, box: Box, lang: 'ar' | 'en', size: number): Attempt {
+  // A figure that skipped the gate: keep only edges that increase, and one density per class between them.
+  const rawE = (f as { edges?: unknown }).edges;
+  const edges: number[] = [];
+  for (const v of (Array.isArray(rawE) ? rawE : []).slice(0, 7)) {
+    const n = cnt(v, 1000);
+    if (edges.length === 0 || n > edges[edges.length - 1]!) edges.push(n);
+  }
+  const rawD = (f as { densities?: unknown }).densities;
+  const dens = (Array.isArray(rawD) ? rawD : []).slice(0, Math.max(0, edges.length - 1)).map(v => cnt(v, 100));
+  if (dens.length === 0) return { drawing: empty(box), fits: true };
+  const step = looseStep(f);
+  const used = edges.slice(0, dens.length + 1);
+  const fr = edgeFrame(used, step, Math.max(...dens), CLASS_CAPTION.density[lang], box, lang, size);
+  // The bars TOUCH and each is as wide as its class: area is the frequency, which is what the lesson is about.
+  const prims: Prim[] = [...fr.prims];
+  dens.forEach((v, i) => prims.push(columnPath('vertical', fr.xAt(used[i]!), fr.yAt(Math.min(fr.I, v / step)), fr.xAt(used[i + 1]!), fr.baseY)));
+  prims.push(...fr.texts);
+  return { drawing: { w: box.w, h: box.h, prims }, fits: fr.fits };
+}
+
+export function layoutDensity(f: DensityChart, box: Box = DEFAULT_BOX, lang: 'ar' | 'en' = 'en'): Drawing {
+  return bestFit(box, size => densityAttempt(f, box, lang, size));
+}

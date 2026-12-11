@@ -82,3 +82,44 @@ describe('ogive: layout', () => {
     // guarded by every existing chartLayout.test.ts case passing unchanged; nothing to add here beyond running them
   });
 });
+
+import { DENSITY_TV, DENSITY_WIDE, randomDensity } from './chartGen.ts';
+
+describe('density-histogram: layout', () => {
+  it('prints exactly the density scale and the edges; every edge printed; caption present; in the box; no overlap', () => {
+    for (let s = 0; s < 200; s++) {
+      const f = randomDensity(s);
+      for (const box of BOXES) for (const lang of ['ar', 'en'] as const) {
+        const d = layoutChart(f, box, lang);
+        const printed = numbersIn(d.prims);
+        const allowed = new Set([...scaleOf(Math.max(...f.densities), f.step), ...f.edges]);
+        for (const n of printed) assert.ok(allowed.has(n), `${s} ${lang}: ${n}`);
+        for (const e of f.edges) assert.ok(printed.includes(e), `${s} ${lang}: edge ${e}`);
+        assert.ok(texts(d.prims).some(t => /الكثافة التكرارية|Frequency density/.test(t.s)));
+      }
+    }
+  });
+  it('bars touch, each as wide as its class to scale and as tall as its density within 1 px, left to right in both languages', () => {
+    for (const raw of [DENSITY_TV, DENSITY_WIDE, ...Array.from({ length: 50 }, (_, s) => randomDensity(s))]) {
+      const f = resolveChart(raw) as Extract<ChartFigure, { mode: 'density-histogram' }>;
+      for (const lang of ['ar', 'en'] as const) {
+        const d = layoutChart(f, { w: 300, h: 240 }, lang);
+        const bars = d.prims.filter((p): p is Extract<Prim, { t: 'path' }> => p.t === 'path').map(p => {
+          const n = p.d.split(/[ML ]+/).filter(Boolean).slice(0, 8).map(Number); // the outline rect: x0 y0 x1 y0 x1 y1 x0 y1
+          return { x0: n[0]!, yTop: n[1]!, x1: n[2]!, base: n[5]! };
+        });
+        assert.equal(bars.length, f.densities.length);
+        const span = f.edges[f.edges.length - 1]! - f.edges[0]!;
+        const plotW = bars[bars.length - 1]!.x1 - bars[0]!.x0;
+        const lines = d.prims.filter((p): p is Extract<Prim, { t: 'line' }> => p.t === 'line');
+        const grid = lines.filter(l => l.dash).map(l => l.a.y);
+        const I = grid.length, topY = Math.min(...grid);
+        bars.forEach((b, i) => {
+          if (i > 0) assert.ok(Math.abs(b.x0 - bars[i - 1]!.x1) <= 0.1, 'touching');
+          assert.ok(Math.abs((b.x1 - b.x0) - ((f.edges[i + 1]! - f.edges[i]!) / span) * plotW) <= 1, 'width to scale');
+          assert.ok(Math.abs((b.base - b.yTop) - (f.densities[i]! / (f.step * I)) * (b.base - topY)) <= 1, 'height = density');
+        });
+      }
+    }
+  });
+});

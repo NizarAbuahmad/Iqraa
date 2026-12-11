@@ -125,6 +125,12 @@ export type ChartFigure =
    *  Integers 0-200, each a multiple of `step`, never smaller than the one before; the last (the total) at least one step and at most 9 steps.
    *  Prints the scale, the caption and every class boundary, and NO cumulative value. */
   | { kind: 'chart'; mode: 'ogive'; step: number; from: number; width: number; cum: number[] }
+  /** A histogram of unequal classes: class i runs from edges[i] up to (not including) edges[i + 1]; 3-6 classes, `edges` 4-7 strictly
+   *  increasing integers 0-1000, widths not all equal, the widest at most 4 times the narrowest. A bar's height is `densities[i]`
+   *  (integers 0-100, multiples of `step`, the tallest at most 9 steps, not all 0); its area densities[i] × width is the class's
+   *  frequency (a whole number by construction); the total frequency is at most 999. Prints the density scale, the caption and every
+   *  edge, and NO density or frequency. */
+  | { kind: 'chart'; mode: 'density-histogram'; step: number; edges: number[]; densities: number[] }
   /** A box-and-whisker plot on an axis `from`..`to` (integers 0-200, `to` > `from`) with a label at every `tick` (1, 2, 5 or 10; at most 12 intervals); min <= q1 <= median <= q3 <= max integers inside the axis, each a multiple of `tick`, min < max. Prints the axis and no value on the five marks. */
   | { kind: 'chart'; mode: 'box'; from: number; to: number; tick: number; min: number; q1: number; median: number; q3: number; max: number };
 

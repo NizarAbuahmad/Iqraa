@@ -90,7 +90,7 @@ const CHART_SYMBOL = { star: { ar: 'نجمة', en: 'star' }, circle: { ar: 'دا
  * scale is its step and a picture graph's key is what one symbol stands for, a dot plot's is its axis range and a
  * stem-and-leaf plot's the number of stems, and nothing else carries a digit. A tally chart has no scale and so no digit at
  * all; a line graph states its step like a bar chart and a double bar graph its step and its legend (the two series names).
- * A pie states its names, which sector is unknown and the total its caption prints (a given), never a share; a histogram its span and step, a box plot its tick, an ogive its axis and step.
+ * A pie states its names, which sector is unknown and the total its caption prints (a given), never a share; a histogram its span and step, a box plot its tick, an ogive its axis and step, a density histogram its axis span and density step.
  * The cost is that a reader who cannot see the figure needs the question read aloud.
  */
 function chartAlt(f: ChartFigure, lang: 'ar' | 'en'): string {
@@ -114,6 +114,15 @@ function chartAlt(f: ChartFigure, lang: 'ar' | 'en'): string {
     return ar
       ? `منحنى تكراري تراكمي على محور من ${num(f.from, lang)} إلى ${num(end, lang)}. تدريج المحور الرأسي ${num(f.step, lang)}`
       : `Cumulative frequency curve on an axis from ${f.from} to ${end}. The vertical scale goes up in steps of ${f.step}`;
+  }
+  // A density histogram says it draws frequency density over unequal classes, its axis span and its density scale; never a density,
+  // a frequency, an edge in between or the number of classes.
+  if (f.mode === 'density-histogram') {
+    const a = f.edges[0]!;
+    const b = f.edges[f.edges.length - 1]!;
+    return ar
+      ? `مدرج تكراري بالكثافة التكرارية لفئات غير متساوية الطول على محور من ${num(a, lang)} إلى ${num(b, lang)}. تدريج الكثافة ${num(f.step, lang)}`
+      : `Frequency density histogram of unequal classes on an axis from ${a} to ${b}. The density scale goes up in steps of ${f.step}`;
   }
   if (f.mode === 'box') return ar ? `مخطط الصندوق والعارضتين على محور تدريجه ${num(f.tick, lang)}` : `Box-and-whisker plot on an axis marked in steps of ${f.tick}`;
   const names = f.items.map(i => i.name).join(ar ? '، ' : ', ');

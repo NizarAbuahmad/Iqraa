@@ -290,3 +290,26 @@ export function randomOgive(seed: number): Extract<ChartFigure, { mode: 'ogive' 
   const cum = [...marks, total].map(k => k * step);
   return { kind: 'chart', mode: 'ogive', step, from, width, cum };
 }
+
+/** Television time in minutes: classes 0–10, 10–20, 20–40, 40–60 (widths 10, 10, 20, 20), densities 2, 5, 4, 1 → frequencies 20, 50, 80, 20 (total 170). The densest class (10–20) is NOT the one with the most (20–40): the lesson's point. */
+export const DENSITY_TV = { kind: 'chart', mode: 'density-histogram', step: 1, edges: [0, 10, 20, 40, 60], densities: [2, 5, 4, 1] };
+/** Six classes from 100 to 500 (widths 50, 50, 100, 100, 50, 50), an empty last class, total 900: the class-count and total edges. */
+export const DENSITY_WIDE = { kind: 'chart', mode: 'density-histogram', step: 1, edges: [100, 150, 200, 300, 400, 450, 500], densities: [1, 2, 4, 3, 1, 0] };
+
+/** A random VALID density histogram: 3-6 classes of widths unit × (1..4), not all equal; densities multiples of the step, not all zero; total ≤ 999. */
+export function randomDensity(seed: number): Extract<ChartFigure, { mode: 'density-histogram' }> {
+  const r = rng(seed);
+  for (;;) {
+    const n = r.int(3, 6);
+    const unit = r.pick([1, 2, 5, 10] as const);
+    const mult = Array.from({ length: n }, () => r.int(1, 4));
+    if (mult.every(m => m === mult[0])) continue;
+    const edges = [5 * r.int(0, 20)];
+    for (const m of mult) edges.push(edges[edges.length - 1]! + m * unit);
+    const step = r.pick([1, 2, 5, 10] as const);
+    const densities = Array.from({ length: n }, () => r.int(0, 9) * step);
+    if (densities.every(d => d === 0)) continue;
+    if (densities.reduce((s, d, i) => s + d * (edges[i + 1]! - edges[i]!), 0) > 999) continue;
+    return { kind: 'chart', mode: 'density-histogram', step, edges, densities };
+  }
+}
