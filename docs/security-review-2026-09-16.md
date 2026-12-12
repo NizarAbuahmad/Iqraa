@@ -14,7 +14,7 @@
 >
 > | | status |
 > |---|---|
-> | M-1 refresh token in `localStorage` on production web | **OPEN.** The stale comment is corrected; the 30-day lifetime, reuse detection and `script-src` CSP are not done. |
+> | M-1 refresh token in `localStorage` on production web | **OPEN.** The stale comment is corrected. A `script-src` CSP landed 2026-12-12 (see the status log); web refresh tokens are now 7 days (`WEB_REFRESH_TTL_MS`) and `refreshPolicy.ts` checks reuse. Tokens still sit in `localStorage`. |
 > | M-2 wildcard CORS | Fixed — `app.ts` now takes an origin allowlist. |
 > | M-3 no security headers on the API | Fixed — `helmet` plus `Cache-Control: no-store`. |
 > | M-4 web `_headers` incomplete | Fixed — HSTS, nosniff, Referrer-Policy and Permissions-Policy all present. |

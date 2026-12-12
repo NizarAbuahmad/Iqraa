@@ -19,11 +19,37 @@ const CODE = "123456";
  * runner, or a step that clicks on Today, would otherwise race it.
  */
 export async function pinLocale(ctx: BrowserContext, { tour = false }: { tour?: boolean } = {}) {
+  await recordCspViolations(ctx);
   await ctx.addInitScript((tourOn) => {
     localStorage.setItem("@iqra_language", "en");
     localStorage.setItem("@iqra_intro_seen_v1", "1");
     if (!tourOn) localStorage.setItem("@iqra_tour_off_v1", "1");
   }, tour);
+}
+
+/**
+ * Every page in the context reports a `securitypolicyviolation` here. The web build is served
+ * with the real `_headers` (serve.mjs), so a script the Content-Security-Policy blocks —
+ * a third-party tag nobody added to `script-src`, an inline handler — shows up as a violation
+ * instead of as a feature that quietly does nothing. Read it with `cspViolations(ctx)`.
+ */
+const violations = new WeakMap<BrowserContext, string[]>();
+
+async function recordCspViolations(ctx: BrowserContext) {
+  const seen: string[] = [];
+  violations.set(ctx, seen);
+  await ctx.exposeBinding("__reportCsp", (_source, line: string) => { seen.push(line); });
+  await ctx.addInitScript(() => {
+    document.addEventListener("securitypolicyviolation", (e) => {
+      (window as unknown as { __reportCsp(line: string): void }).__reportCsp(
+        `${e.violatedDirective} blocked ${e.blockedURI || "inline"} on ${location.pathname}`,
+      );
+    });
+  });
+}
+
+export function cspViolations(ctx: BrowserContext): string[] {
+  return violations.get(ctx) ?? [];
 }
 
 export async function signUpAndVerify(page: Page, email: string) {
