@@ -137,6 +137,18 @@ kinds fails the new «the end-of-unit test is never served» test.
   no HTTP test for the new route's 200 and 400 shapes.
 
 **STATUS.md.** Read; no line in it stopped being true, so it is unchanged.
+## Android 1.7.0 (versionCode 17): the first production build with the Indigo and coral palette, uploaded to Play as a draft — 2026-12-11
+
+**What happened.** Iqraa#1682 (merged 2026-12-11) changed the app palette to Indigo and coral, but no production build carried it:
+the latest, 1.7.0 versionCode 16 (2026-12-07), was built from a branch four days earlier. `mobile-update.yml` publishes every merge to
+the `preview` channel only, and production OTAs are published by hand and reach only a 1.7.0 binary, so phones on 1.6.0 could not get the
+palette that way. Splash and icon colours in `app.json` are native and need a binary anyway.
+
+- **Build:** Mobile Android build run 13, `production` profile, from `main` at `9fca38af` (an ancestor check confirms `4a6e10e7`, the palette commit, is in it): EAS build `1a398f31-4a8e-4f77-8e65-7c44b5755da6`, version 1.7.0, versionCode 17 (EAS incremented it from 16), an app bundle. It also carries everything merged to `main` since 2026-12-07.
+- **Submit:** Mobile Android submit run 7, `build_id` above, `send_for_review=false`: «Submitted your app to Google Play Store», release status DRAFT on the production track.
+- **Why run 6 had failed:** it reused versionCode 16, which run 5 had already uploaded as a draft, and Google answered «This version code was already uploaded». The key and secrets were fine.
+
+**Not verified.** Play Console was not opened: that the draft shows versionCode 17, that the old versionCode 16 draft was discarded, release notes, and sending for review are all still to do by hand. The build was not installed on a phone; the internal APK on the `preview` channel carries the same JS and is the practical check. Which version is on users' phones is still not known from here.
 
 ## Live game: «ما يحتاج إلى مراجعة؟» — what the class got wrong, and a button to play it again — 2026-12-11
 
