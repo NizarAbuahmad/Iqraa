@@ -38,3 +38,30 @@ test('the lesson screen routes all four kinds', () => {
   const src = readFileSync(join(root, 'app', 'curriculum', 'arabic', '[lessonId].tsx'), 'utf8');
   for (const k of ['letter-find', 'position', 'syllable', 'word-pick']) assert.match(src, new RegExp(`'${k}'`), `lesson screen lacks ${k}`);
 });
+
+const read = (...p: string[]) => readFileSync(join(root, ...p), 'utf8');
+
+test('ChoiceFrame declares its state and marks done before it reports', () => {
+  const frame = read('components', 'arabic', 'ChoiceFrame.tsx');
+  assert.match(frame, /aria-selected=/, 'no aria-selected');
+  assert.match(frame, /aria-disabled=/, 'no aria-disabled');
+  assert.match(frame, /doneRef\.current = true;[\s\S]*?onDone\(/, 'doneRef must be set before onDone is called');
+});
+
+test('the lesson screen keys every view by the activity id', () => {
+  const src = read('app', 'curriculum', 'arabic', '[lessonId].tsx');
+  for (const v of views) assert.match(src, new RegExp(`<${v}\\b[^>]*key=\\{activity!\\.id\\}`), `${v} is not keyed by activity!.id`);
+});
+
+test('SyllableView picks tanween prompts by the lesson rule', () => {
+  const src = read('components', 'arabic', 'SyllableView.tsx');
+  for (const k of ['Fatha', 'Damma', 'Kasra']) {
+    assert.match(src, new RegExp(`arabicAskTanween${k}`), `arabicAskTanween${k} is not referenced`);
+    assert.match(src, new RegExp(`arabicAskSyllable${k}`), `arabicAskSyllable${k} is not referenced`);
+  }
+  assert.match(src, /kind === 'tanween'/, 'SyllableView does not tell tanween lessons by their row');
+});
+
+test('ListenButton returns null only after the audibility check', () => {
+  assert.match(read('components', 'arabic', 'ListenButton.tsx'), /arabicClipAudible\([\s\S]*?\)\)\s*return null/, 'return null is not behind arabicClipAudible');
+});

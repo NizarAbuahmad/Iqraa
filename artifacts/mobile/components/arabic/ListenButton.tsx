@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
 import { ICON } from '@/constants/icons';
+import { RADIUS } from '@/constants/theme';
 import { ARABIC_AUDIO_BASE_URL, ARABIC_AUDIO_REVIEWED, arabicClipAudible } from '@/services/arabic/audioGate';
 import { playArabicClip } from '@/services/arabicAudio';
 
@@ -20,7 +21,7 @@ export function ListenButton({ slug }: { slug: string }) {
       onPress={() => void playArabicClip(slug)}
       accessibilityRole="button"
       accessibilityLabel={t('arabicListen')}
-      style={{ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 12, borderWidth: 2, borderColor: colors.primary }}
+      style={{ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center', borderRadius: RADIUS.md, borderWidth: 2, borderColor: colors.primary }}
     >
       <Ionicons name="volume-high" size={ICON.lg} color={colors.primary} />
     </Pressable>

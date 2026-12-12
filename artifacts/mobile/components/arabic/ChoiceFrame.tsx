@@ -75,7 +75,7 @@ export function ChoiceFrame({ prompt, stage, choices, labels, glyphs, answer, on
                 accessibilityRole="button"
                 accessibilityLabel={shown}
                 aria-selected={isRight}
-                aria-disabled={isWrong || solved !== null}
+                aria-disabled={isWrong || (solved !== null && !isRight)}
                 style={{
                   minHeight: 64,
                   minWidth: 88,
