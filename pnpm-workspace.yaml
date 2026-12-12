@@ -101,6 +101,16 @@ overrides:
   # those are build tooling and never reach an image or a bundle. This one
   # runs in production on every request.
   qs: "^6.16.0"
+  # Same reasoning, found by the 2026-12-10 security review (`pnpm audit --prod`).
+  # body-parser < 2.4.0: a compressed request body with trailing bytes can be
+  # made to hang the parser — every API request goes through it, and the
+  # endpoints that take no token (`/take`, `/auth/*`) are reachable by anyone.
+  body-parser: "^2.4.0"
+  # proxy-addr < 2.0.8: IPv4-mapped-IPv6 trust-subnet spoofing. This app uses
+  # `trust proxy 1` (a hop count, not a subnet list), so it is not believed
+  # reachable here; the bump is cheap and closes it for any future change to
+  # the setting.
+  proxy-addr: "^2.0.8"
 
 allowBuilds:
   # Pulled in by @react-native-firebase/app. Neither script matters in a React

@@ -555,6 +555,45 @@ Rotating a credential retires its old value from those revisions too, which is
 the real fix. `gcloud secrets versions access` prints the value by design — it
 is the one command that should, so never run it into a transcript.
 
+### The verifier's shared key (`MATH_VERIFIER_API_KEY`) — manual, once
+
+`iqraa-verifier` is deployed `--allow-unauthenticated`, so without this anyone on
+the internet can POST to it and every call occupies its single SymPy worker (found by
+the 2026-12-10 security review). Setting `MATH_VERIFIER_API_KEY` on **both** services
+makes the verifier answer 404 to a caller that does not send the same value in
+`X-Verifier-Key`; the API sends it automatically (`lib/mathVerifierClient.ts`).
+Unset on either side means no header and an open verifier — exactly the behaviour
+before this existed — so merging the code changes nothing until you do the steps.
+`/healthz` stays open for Cloud Run's own probe. Nothing in `deploy.yml` refers to the
+secret, for the reason in the previous section (a `--update-secrets` ref to a secret
+that does not exist yet fails every deploy).
+
+**Order matters: the API first, then the verifier.** The other way round, the verifier
+starts refusing an API that has no key yet and every badge disappears until the second
+step lands. Run in one shell, and never echo `$KEY`:
+
+```bash
+P=--project=iqraa-auth-507315
+KEY=$(openssl rand -hex 32)
+printf %s "$KEY" | gcloud secrets create MATH_VERIFIER_API_KEY --data-file=- $P
+gcloud secrets add-iam-policy-binding MATH_VERIFIER_API_KEY $P \
+  --member=serviceAccount:613126375862-compute@developer.gserviceaccount.com \
+  --role=roles/secretmanager.secretAccessor
+# 1. The API (sends the header; the verifier still ignores it).
+gcloud run services update iqraa-api --region europe-west1 $P \
+  --update-secrets=MATH_VERIFIER_API_KEY=MATH_VERIFIER_API_KEY:latest
+# 2. The verifier (starts requiring it).
+gcloud run services update iqraa-verifier --region europe-west1 $P \
+  --update-secrets=MATH_VERIFIER_API_KEY=MATH_VERIFIER_API_KEY:latest
+# 3. Check: the API's own probe must still say ok, and a bare call must now be refused.
+curl -sS https://iqraa-api-613126375862.europe-west1.run.app/api/healthz/verifier
+curl -sS -o /dev/null -w '%{http_code}\n' -X POST -H 'Content-Type: application/json' \
+  -d '{"question":"x**2","answer":"2*x"}' <verifier-url>/verify/derivative   # expect 404
+unset KEY
+```
+
+Rotate by adding a secret version and rolling **API then verifier** again.
+
 ### The homework reminder (Cloud Scheduler) — manual, once
 
 `POST /api/internal/homework-reminders` sends the day-before homework reminder

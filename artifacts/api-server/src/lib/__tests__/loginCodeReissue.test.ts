@@ -10,7 +10,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { canReissueLoginCode } from "../loginCodeReissue.ts";
+import { canReissueLoginCode, reissueRefusal } from "../loginCodeReissue.ts";
 
 const codeOnly = { loginCodeHash: "h", passwordHash: null, googleId: null, emailVerified: false };
 
@@ -33,5 +33,25 @@ describe("canReissueLoginCode", () => {
 
   it("refuses an account that never had a login code", () => {
     assert.equal(canReissueLoginCode({ ...codeOnly, loginCodeHash: null }), false);
+  });
+});
+
+describe("reissueRefusal", () => {
+  it("allows a student or parent whose links are all this teacher's", () => {
+    assert.equal(reissueRefusal({ role: "parent" }, false), null);
+    assert.equal(reissueRefusal({ role: "student" }, false), null);
+  });
+
+  it("refuses an account that is also linked to another teacher's student", () => {
+    // Otherwise the teacher gets a session that reads the other teacher's child.
+    assert.equal(reissueRefusal({ role: "parent" }, true), "shared_account");
+    assert.equal(reissueRefusal({ role: "student" }, true), "shared_account");
+  });
+
+  it("refuses any role that is not a family's, shared or not", () => {
+    for (const role of ["teacher", "school_admin", "system_admin", ""]) {
+      assert.equal(reissueRefusal({ role }, false), "not_a_family_account");
+      assert.equal(reissueRefusal({ role }, true), "not_a_family_account");
+    }
   });
 });
