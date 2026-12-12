@@ -8,6 +8,7 @@ import { resolve } from 'node:path';
 import { installDemoApi, launchChromium, seedDemoSession } from '../fixtures/demoApi.mjs';
 import { SCALE, VIEWPORT } from './dims.mjs';
 import { isFullFrame, lessonInitScript } from './frames.mjs';
+import { loadVoice, VOICE_PAD_MS } from './voice.mjs';
 
 export { SCALE, VIEWPORT };
 const FIND_MS = 8000;
@@ -157,11 +158,15 @@ export async function recordLesson(lesson, { base, outDir }) {
     if (lesson.prepare) await lesson.prepare(page);
     const startAbs = Date.now();
     const rec = makeRec(page, lesson.id, outDir, steps);
-    for (const scene of lesson.scenes) {
+    const voice = loadVoice(lesson);
+    for (const [i, scene] of lesson.scenes.entries()) {
       rec.caption = scene.caption;
-      marks.push({ caption: scene.caption, at: Date.now() });
+      const sceneStart = Date.now();
+      marks.push({ caption: scene.caption, at: sceneStart });
       await scene.run(rec);
-      await page.waitForTimeout(scene.hold ?? 1800);
+      // With a voice the scene lasts at least as long as its lines (+ a pause), so the next scene never talks over them.
+      const spoken = voice ? (voice.cuts[i][1] - voice.cuts[i][0]) * 1000 + VOICE_PAD_MS - (Date.now() - sceneStart) : 0;
+      await page.waitForTimeout(Math.max(scene.hold ?? 1800, spoken));
     }
     const endAbs = Date.now();
     await cdp.send('Page.stopScreencast');
