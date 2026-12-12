@@ -21,6 +21,7 @@
  * limit then costs the room nothing.
  */
 import type { NextFunction, Request, Response } from "express";
+import { clientIpKey } from "./clientIpKey.ts";
 import { logger } from "./logger.ts";
 import { pgRateLimitStore, type RateLimitStore } from "./rateLimitStore.ts";
 
@@ -40,7 +41,7 @@ export function createRateLimiter(opts: {
   RATE_LIMITS.set(opts.name, { windowMs: opts.windowMs, max: opts.max });
 
   return async function rateLimit(req: Request, res: Response, next: NextFunction): Promise<void> {
-    const caller = opts.key?.(req) ?? req.ip ?? "unknown";
+    const caller = opts.key?.(req) ?? clientIpKey(req.ip);
     // Namespaced by limiter, or one caller's login attempts and message sends
     // would share a row and throttle each other.
     const bucketKey = `${opts.name}:${caller}`;

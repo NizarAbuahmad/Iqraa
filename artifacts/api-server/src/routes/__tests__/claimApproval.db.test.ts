@@ -1,6 +1,7 @@
 /**
- * A student who picks a name off the CLASS code waits for the teacher; every
- * other way of claiming is unchanged. Real database, real HTTP.
+ * A student who picks a name off the CLASS code waits for the teacher, and a
+ * parent cannot use the class code at all; every other way of claiming is
+ * unchanged. Real database, real HTTP.
  *
  * Fixture (seedFamilyWorld): class c1 (teacher t1) holds Sara (sA1, already has a
  * student account) and Adam (aA, a guardian but no student account). Extra
@@ -150,12 +151,19 @@ describeDb("class-code claims wait for the teacher, over HTTP, against a real da
       assert.equal((await selfLinks(row)).length, 1);
     });
 
-    it("a parent picking a name off the class list links at once", async () => {
+    it("a parent picking a name off the class list is refused: the class code is not a parent's credential", async () => {
+      // Used to link at once, so a classmate who registered as a "parent" could take
+      // any child that had no parent yet. A parent uses the code written for the child.
       const row = await newRow("سلمى");
       const res = await call(on, "POST", "/auth/claim", w.users.parentB, { claimCode: CLASS_CODE, studentId: row });
-      assert.equal(res.status, 201, on.logs().slice(-1500));
-      assert.equal(res.json.relation, "guardian");
+      assert.equal(res.status, 400, on.logs().slice(-1500));
+      assert.equal(res.json.code, "claim_parent_needs_student_code");
       assert.deepEqual(await requests(row), []);
+      assert.deepEqual(
+        await q(`SELECT 1 FROM roster_links WHERE student_id = $1`, [row]),
+        [],
+        "nothing was linked",
+      );
     });
   });
 

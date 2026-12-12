@@ -34,6 +34,20 @@ export function normaliseVerifierUrl(raw: string | undefined): string {
 }
 
 const DEFAULT_URL = normaliseVerifierUrl(process.env.MATH_VERIFIER_URL);
+
+/**
+ * Headers for a call to the verifier.
+ *
+ * The verifier is reachable from the internet, so when MATH_VERIFIER_API_KEY is
+ * set on both services it refuses a caller that does not present the value
+ * (artifacts/math-verifier/app.py, `require_verifier_key`). Read per call, not
+ * at module scope, so attaching the secret takes a new revision and nothing
+ * else. Unset on either side means no header and an open verifier, as before.
+ */
+export function verifierHeaders(env: NodeJS.ProcessEnv = process.env): Record<string, string> {
+  const key = env.MATH_VERIFIER_API_KEY;
+  return key ? { "Content-Type": "application/json", "X-Verifier-Key": key } : { "Content-Type": "application/json" };
+}
 /**
  * Budget for one API→verifier call, sized to survive a cold start.
  *
@@ -73,7 +87,7 @@ export async function verifyDerivative(
   try {
     const res = await fetch(`${DEFAULT_URL}/verify/derivative`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: verifierHeaders(),
       body: JSON.stringify({ question, answer, topic, distractors }),
       signal: controller.signal,
     });
@@ -129,7 +143,7 @@ export async function relateAnswerKey(
   try {
     const res = await fetch(`${DEFAULT_URL}/verify/answer-key`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: verifierHeaders(),
       body: JSON.stringify({ topic, question, answer }),
       signal: controller.signal,
     });
