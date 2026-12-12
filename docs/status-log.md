@@ -162,6 +162,68 @@ interface was not re-checked after this change.
 
 **Cleanup.** Demo account logged out and its saved session deleted. The only thing created on production is the
 generated plan.
+## The Arabic corner, slice 1: Grade 1 semester 1 letters (لغتي) — 2026-12-12
+
+**What.** A new corner, «لغتي» (`/curriculum/arabic`), with a tile in the library. It holds the 28 letter and tanween
+lessons of the Grade 1 semester 1 Arabic catalog (`kbl-g1-arabic-s1-nccd-*`, five units, in catalog order), 168
+generated activities (six per lesson) in four kinds: `letter-find` (pick the letter among others, then pick its form),
+`position` (where in the word: start, middle or end; the target letter is coloured and underlined), `syllable` (pick the
+syllable by its vowel mark; in the tanween lessons, pick the word by its tanween) and `word-pick` (which word has the
+letter). Content and the pure rules are in `lib/curriculum/src/arabic/`; the audio plan, the silent-by-default gate
+(`services/arabic/audioGate.ts`), progress (`services/arabic/progress.ts`, stars kept per activity) and the highlight
+cutter (`services/arabic/highlight.ts`) are in `artifacts/mobile/services/`; the screens are
+`app/curriculum/arabic/{_layout,index,[lessonId]}.tsx` and `components/arabic/` (`ChoiceFrame`, four views,
+`ListenButton`). The corner's colour is one row in `constants/corners.ts`. A wrong tap disables only that choice; the
+first right tap ends the activity with 1 to 3 stars. A «ما الجديد» entry (`arabic-corner-letters`, teacher and student,
+dated 2026-12-12) announces it. No schema, API, native module or env key changed: a web deploy plus an OTA, no
+`app.json` `version` bump.
+
+**Silent by design.** No sound ships. `ARABIC_AUDIO_REVIEWED` is empty and `ARABIC_AUDIO_BASE_URL` is unset, so
+`arabicClipAudible` is false for every clip and the «استمع» button draws nothing; the hub says so in a line («الأنشطة
+صامتة الآن، وسيُضاف الصوت بعد مراجعته»). The script that generates the clips is slice 2.
+
+**Verified.**
+- `pnpm run typecheck` (whole monorepo): clean, run again after the last edit.
+- `lib/curriculum`: `pnpm test` 1030 tests, 1030 pass, 0 fail; `pnpm run verify` 0 errors (2400 gaps, the existing
+  count of lessons without official outcomes).
+- `artifacts/mobile` `pnpm test`: 11021 tests, 11011 pass, 0 fail, 0 cancelled, 10 skipped. That run began before the
+  two small view edits below; the `arabic*` mobile tests (22) were re-run after them and pass.
+- api-server: `pnpm build` then `pnpm test`: 3646 tests, 3646 pass, 0 fail. `artifacts/math-verifier`
+  `python -X utf8 test_equations.py`: 124/124 checks passed (the sandbox had no `sympy`; it was installed with pip to
+  run this).
+- Real app, in a browser: `pnpm run dev:mobile:web` with `EXPO_PUBLIC_DEMO_MODE=true` and headless Chromium
+  (Playwright), a planted teacher session and the demo API stubs of `e2e/fixtures/demoApi.mjs`. The library tile opens
+  the hub; the hub (phone and 1280x800, light, dark, Arabic and English) shows the silent note, units 1 to 5 and
+  28 rows with «0 من 18 نجمة». Played to the finished card, all six activities each: u1_l6 ب (letter-find, form,
+  position, word-pick, two syllable items) on the phone in Arabic and English and on 1280x800; u2_l6 «تنوين الضم»
+  (six tanween word picks) on the phone in Arabic, English and dark; u2_l4 د (a non-joining letter: isolated and final
+  forms) on the phone in Arabic and dark. In every activity a wrong tap disabled only that choice and the others
+  stayed live; the right tap disabled all, showed «أحسنت!» and the «التالي» button; the last «التالي» gave the done card
+  and «العودة إلى الدروس». Choices measured 88x70 (letters and syllables) and 108-194x64-70 (words, positions), above
+  the 44-point floor. No «استمع»/«Listen» text or button appeared anywhere. Isolated, initial, final and non-joining
+  forms and the harakat read correctly and none was mirrored.
+- **Two defects were found and fixed** (`components/arabic/`): (1) the position screen's target letter was bold, and
+  a bold face is another face of the font, so the letter drew thicker than the rest of the word and its join to the
+  next letter changed; it is now colour plus underline, no weight, and the word's shapes match an unhighlighted copy
+  of the same word. (2) The choice row was laid out left to right in Arabic (the web document is pinned LTR and rows
+  flip themselves), so the first choice sat on the left; it now follows `isRTL` like the app's other rows.
+
+**Not verified / known limits.**
+- **The example words are the author's own choices.** The book's text is not in the repo: the words a letter's
+  activities use (بَيْتٌ, دُبٌّ, كِتَابٌ...) are not taken from the book. A teacher must confirm them against the Grade 1
+  book before this is called «by the book».
+- **Letter names and the vowel marks each lesson teaches are inferred from the catalog titles** (for example which
+  of fatha, damma, kasra a lesson drills), not read from the book.
+- **No audio clip exists or has been heard.** The corner is silent until `ARABIC_AUDIO_REVIEWED` is filled and
+  `ARABIC_AUDIO_BASE_URL` is set; the generator script is slice 2. The prompt-and-choice Listen wiring has never run
+  with a real clip.
+- Dark mode was looked at on the lesson screens (u2_l6, u2_l4) and the hub only; real-phone rendering was not seen:
+  every screenshot is desktop Chromium, so the system Arabic fallback face, the handwritten-style forms and the
+  underline under the target letter (faint on web, it skips the ink) are unchecked on iOS and Android. On native the
+  nested `Text` span for the target letter is untested.
+- Digits in «النشاط 1 من 6» and «0 من 18 نجمة» are Latin in the Arabic UI.
+- Only Grade 1 semester 1 is built; the semester 2 lessons and the generator script for the audio are later slices.
+- The «ما الجديد» entry is dated 2026-12-12; re-date it if the PR merges on a later day.
 
 ## Prior-knowledge review: the re-teach covers its title, an oral question stays with its concept — 2026-12-11
 
