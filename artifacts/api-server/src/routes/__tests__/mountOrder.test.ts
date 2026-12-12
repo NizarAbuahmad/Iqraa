@@ -297,12 +297,17 @@ describe("API mount order", { skip: built ? false : "run `pnpm build` first" }, 
     assert.ok(["ok", "unreachable"].includes(body.verifier));
   });
 
-  it("keeps the AI test-budget status public", async () => {
-    const res = await fetch(`${base}/healthz/ai-budget`);
-    assert.equal(res.status, 200);
-    const body = (await res.json()) as { liveMode: boolean; limitUsd: number };
-    assert.equal(typeof body.liveMode, "boolean");
-    assert.equal(typeof body.limitUsd, "number");
+  it("hides the AI budget status without ADMIN_DEBUG_KEY", async () => {
+    // It was public until 2026-12-12: spend, remaining budget and the model
+    // names tell an attacker when exhausting the shared budget is cheap. It is
+    // the operator's, so it is gated like /healthz/errors and /healthz/pool.
+    // 404 whatever header is sent, and the body must not carry any budget field.
+    for (const headers of [{}, { "X-Admin-Key": "guess" }, { "X-Admin-Key": "" }]) {
+      const res = await fetch(`${base}/healthz/ai-budget`, { headers });
+      assert.equal(res.status, 404);
+      const text = await res.text();
+      assert.ok(!/limitUsd|spentUsd|liveMode|Model/.test(text), `leaked budget fields: ${text}`);
+    }
   });
 
   it("hides the recent-errors endpoint without ADMIN_DEBUG_KEY set", async () => {
