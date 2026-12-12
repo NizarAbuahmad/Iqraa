@@ -15,7 +15,7 @@
  * (#5C6675) on the chip, which fails before the primary does.
  */
 import type { GlyphId } from './glyphs.ts';
-export type CornerId = 'math' | 'english' | 'lab' | 'quran' | 'play' | 'skills' | 'arts';
+export type CornerId = 'math' | 'english' | 'lab' | 'quran' | 'play' | 'skills' | 'arts' | 'arabic';
 export type MotifId = 'grid' | 'bubbles' | 'hex' | 'stars' | 'confetti' | 'leaf' | 'nodes' | 'staff';
 
 export type CornerTokens = {
@@ -96,7 +96,14 @@ export const CORNERS: Record<CornerId, Corner> = {
     light: light('#86198F', '#A21CAF', '#FAF0FB', '#F5E1F7'),
     dark: dark('#86198F', '#F0ABFC', '#341238', '#4A1A52'),
   },
+  // «لغتي»: Grade 1 letters. Rose, apart from the arts magenta, English orange and the play pink.
+  // Reuses the English drawing and the bubbles motif on purpose.
+  arabic: {
+    id: 'arabic', route: '/curriculum/arabic', icon: 'text-outline', drawing: 'english', motif: 'bubbles', motifOpacity: 0.10, glyph: 'ع',
+    light: light('#9F1239', '#BE123C', '#FDF1F4', '#FADCE4'),
+    dark: dark('#9F1239', '#FDA4AF', '#3A1220', '#5A1A30'),
+  },
 };
 
 /** Library tile order. Append, never insert (see CLAUDE.md on picker order). */
-export const CORNER_IDS = ['math', 'english', 'lab', 'quran', 'play', 'skills', 'arts'] as const satisfies readonly CornerId[];
+export const CORNER_IDS = ['math', 'english', 'lab', 'quran', 'play', 'skills', 'arts', 'arabic'] as const satisfies readonly CornerId[];
