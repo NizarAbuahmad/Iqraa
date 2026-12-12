@@ -10,6 +10,32 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## `/healthz/ai-budget` is operator-only — 2026-12-12
+
+**What.** The route was public and unauthenticated «because it holds no secrets». It holds no keys, but it told anyone
+how much of the shared AI budget was spent and left (when draining it is cheap), whether live mode was on, which models
+were in use and whether the artifact cache was failing (security review, 2026-12-10, the shared-AI-budget findings).
+It now answers like `/healthz/errors` and `/healthz/pool`: `x-admin-key` equal to `ADMIN_DEBUG_KEY`, else
+**404** (not 401), and 404 for everyone while `ADMIN_DEBUG_KEY` is unset. The compare moved out of `routes/health.ts`
+into `lib/adminDebugKey.ts` (`requireAdminDebugKey`, mounted per route, never as a bare `router.use`), so the three
+routes cannot drift apart.
+
+**What `/site/ask` already had, and was left alone.** Per-IP 20/h, a global 100/h, a daily spend ceiling
+(`SITE_BOT_BUDGET_USD_DAILY`, default $1), a gate that closes while ledger inserts fail, and reviewed fixed answers
+that cost nothing. The review's remaining point stands as documented in `routes/siteAsk.ts`: the bot's spend still adds
+to the shared month-to-date total that `AI_BUDGET_USD` caps, so at the defaults it can use up to about $30 a month of it.
+
+**Verified.** `adminDebugKey.test.ts` (6: right key through; wrong, missing, repeated-header and wrong-length keys 404
+without throwing; unset and empty key closed to everyone); `mountOrder.test.ts` now asserts 404 with no header, a wrong
+one and an empty one, with no budget field in the body (it failed before the change); the built bundle, booted with
+`ADMIN_DEBUG_KEY` set, answered 404 / 404 / 200 for none / wrong / right key on both `ai-budget` and `errors`.
+api-server `pnpm build` + `pnpm test`, and the monorepo typecheck, are clean.
+
+**Not verified / limits.** Nothing in the repo, its workflows or the docs calls the route (grepped); an outside monitor
+or a bookmark would now see 404. Production must have `ADMIN_DEBUG_KEY` set for the route to be readable at all —
+`docs/deploying.md` lists it among the Cloud Run secrets, but I did not read production's env. `STATUS.md` line 62
+describes a past read-back of `limitUsd`; that was true when written and is left as history.
+
 ## «أنقذ أخطاءك»: fresh practice on the lessons a student missed, from their exam review — 2026-12-12
 
 **What.** On «راجع إجاباتك» (`/exam-review/[id]`), a student who missed questions on an exam sees a card under the
