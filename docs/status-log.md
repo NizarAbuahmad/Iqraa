@@ -10,6 +10,27 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Prior-knowledge review: the re-teach covers its title, an oral question stays with its concept — 2026-12-11
+
+**What.** Two rough edges the first live plans showed («Prior-knowledge review: two live lesson plans read on
+production», 2026-12-10), fixed in the live prompt only (`PRIOR_REVIEW_SHAPE_AR`/`_EN`, `prompts.ts`):
+- A re-teach could skip what its concept's title promised (a concept titled «…ومراحل اكتشافها» taught without the
+  discovery). Step 2 now says the re-teach covers all that the title promises, not part of it.
+- Quick oral questions could be filed under one concept while testing another (two questions under known concepts that
+  belonged to the missed periodic-table concept). The prompt now says to name the concept before each oral question and
+  keep the question about that concept alone, never filing one concept's question under another.
+
+`PRIOR_REVIEW_CLAUSE_VERSION` moves to 2026-12-11, so only plans that ask for a review are generated afresh (no other
+lesson plan's pool restarts). The offline review (`lpPriorReview`) needs no change: it already names every concept in
+its oral line and writes no per-concept question to misfile.
+
+**Verified.** A new `prompts.test.ts` case pins the three sentences in Arabic and English, with and without readiness
+results; it failed before the edit and passes after. API build, the full API suite (3,621 pass, 0 fail) and
+`pnpm run typecheck` (0 errors). Not run locally: the mobile suite, curriculum and math-verifier (not touched).
+
+**Not verified:** no live plan has been generated with the new wording yet. Whether the model now covers the whole title
+and keeps each oral question with its concept is unmeasured; one live plan after the deploy is the check. No «ما
+الجديد»: the plan's content changes only in how two lines are written.
 ## Lesson summary for students — 2026-12-11
 
 **Why.** Parents said the books do not talk to students in a smart way and asked for ملخصات in the library.
@@ -116,6 +137,18 @@ kinds fails the new «the end-of-unit test is never served» test.
   no HTTP test for the new route's 200 and 400 shapes.
 
 **STATUS.md.** Read; no line in it stopped being true, so it is unchanged.
+## Android 1.7.0 (versionCode 17): the first production build with the Indigo and coral palette, uploaded to Play as a draft — 2026-12-11
+
+**What happened.** Iqraa#1682 (merged 2026-12-11) changed the app palette to Indigo and coral, but no production build carried it:
+the latest, 1.7.0 versionCode 16 (2026-12-07), was built from a branch four days earlier. `mobile-update.yml` publishes every merge to
+the `preview` channel only, and production OTAs are published by hand and reach only a 1.7.0 binary, so phones on 1.6.0 could not get the
+palette that way. Splash and icon colours in `app.json` are native and need a binary anyway.
+
+- **Build:** Mobile Android build run 13, `production` profile, from `main` at `9fca38af` (an ancestor check confirms `4a6e10e7`, the palette commit, is in it): EAS build `1a398f31-4a8e-4f77-8e65-7c44b5755da6`, version 1.7.0, versionCode 17 (EAS incremented it from 16), an app bundle. It also carries everything merged to `main` since 2026-12-07.
+- **Submit:** Mobile Android submit run 7, `build_id` above, `send_for_review=false`: «Submitted your app to Google Play Store», release status DRAFT on the production track.
+- **Why run 6 had failed:** it reused versionCode 16, which run 5 had already uploaded as a draft, and Google answered «This version code was already uploaded». The key and secrets were fine.
+
+**Not verified.** Play Console was not opened: that the draft shows versionCode 17, that the old versionCode 16 draft was discarded, release notes, and sending for review are all still to do by hand. The build was not installed on a phone; the internal APK on the `preview` channel carries the same JS and is the practical check. Which version is on users' phones is still not known from here.
 ## Music room, slice 3: the staff, delayed stress and two-line reading (Grades 4–5) — 2026-12-11
 
 **What.** Three more lessons in the arts corner's music room, 18 hand-written activities, three new kinds. Grade 4
