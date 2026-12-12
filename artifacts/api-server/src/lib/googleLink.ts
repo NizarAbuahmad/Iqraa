@@ -22,7 +22,7 @@
  * is one request, weeks earlier.
  *
  * So: a row that had not proved its own address does not keep its password
- * through the link. The account survives, the sign-in works, and
+ * (or its login code) through the link. The account survives, the sign-in works, and
  * `/auth/forgot-password` will set a real password later — that route mails
  * the address, which by then is proven.
  *
@@ -32,7 +32,7 @@
 
 export interface GoogleLinkDecision {
   /** Fields to set on the existing row. */
-  update: { googleId: string; emailVerified: true; passwordHash?: null };
+  update: { googleId: string; emailVerified: true; passwordHash?: null; loginCodeHash?: null };
   /**
    * Whether the pre-link credentials have to be torn down too: refresh tokens
    * revoked and unused verification codes burned. True exactly when the row
@@ -53,7 +53,11 @@ export function decideGoogleLink(
     update: {
       googleId: googleSub,
       emailVerified: true,
-      ...(wasUnverified ? { passwordHash: null } : {}),
+      // The password AND the personal login code: either is a way in that was
+      // chosen on behalf of whoever pre-created the row. A code-only account can
+      // attach an unverified email (`/auth/add-email`) and keep its code, so a
+      // holder of that code could otherwise outlive the real owner's Google link.
+      ...(wasUnverified ? { passwordHash: null, loginCodeHash: null } : {}),
     },
     revokeExistingCredentials: wasUnverified,
   };

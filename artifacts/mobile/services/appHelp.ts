@@ -43,6 +43,8 @@ const ID_IS_A_WORD = new Set(['classroom']);
 const TOOL_KEYWORDS: Record<string, string[]> = {
   slides: ['عرض', 'شرائح', 'بوربوينت', 'باوربوينت', 'بريزنتيشن', 'slides', 'presentation', 'deck'],
   'lesson-plan': ['خطه درس', 'تحضير', 'تحضير درس', 'lesson plan'],
+  // «طريقة تدريس» is how a teacher says it; «استراتيجية» is the word the Ministry uses.
+  'teaching-methods': ['طريقه تدريس', 'طرق تدريس', 'طرق التدريس', 'طريقه التدريس', 'استراتيجيه تدريس', 'استراتيجيات تدريس', 'استراتيجيه التدريس', 'استراتيجيات التدريس', 'teaching method', 'teaching methods', 'teaching strategy', 'teaching strategies'],
   worksheet: ['ورقه عمل', 'اوراق عمل', 'worksheet'],
   classroom: ['تحدي', 'تحديات', 'غرفه الهروب', 'بنغو', 'الحصه التفاعليه', 'escape', 'bingo', 'interactive class'],
   game: ['لعبه', 'مسابقه', 'مسابقات', 'game', 'quiz game'],
