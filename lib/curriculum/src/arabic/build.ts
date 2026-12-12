@@ -82,8 +82,18 @@ function letterActivities(row: LetterRow, rows: readonly Row[]): ArabicActivity[
         cands.push({ rowKey: r.key, text: contextual(r), dots: dotsOf(r.glyph) });
       }
     }
-    // The target's own glyph and alts are never distractors.
-    const exclude = new Set<string>([target, row.glyph, ...(row.alts ?? [])]);
+    // This lesson's own variant shapes (ى beside ا) are taught here too and look different, so they
+    // may stand as distractors; without them the first lesson, with nothing taught before it, would
+    // be a one-choice question. A variant has no joining forms of its own, so its contextual shape
+    // is the tatweel form, and only for a letter that has no initial form.
+    if (!row.forms.initial) {
+      for (const g of row.alts ?? []) {
+        const text = form === 'isolated' ? g : `ـ${g}`;
+        cands.push({ rowKey: `${row.key}:${g}`, text, dots: dotsOf(g) });
+      }
+    }
+    // The target itself is never a distractor.
+    const exclude = new Set<string>([target, row.glyph]);
     const need = Math.min(3, cands.length + 1) - 1;
     const distractors = pickDistractors(id, cands, dotsOf(row.glyph), need, exclude);
     const s = shuffled(id, [target, ...distractors], 0);
