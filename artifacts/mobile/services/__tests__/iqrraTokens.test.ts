@@ -197,7 +197,7 @@ for (const scheme of SCHEMES) {
       ['primaryForeground', 'primary'], ['secondaryForeground', 'secondary'],
       ['mutedForeground', 'background'], ['mutedForeground', 'card'], ['mutedForeground', 'muted'],
       ['primary', 'background'], ['primary', 'card'], ['primary', 'selected'], ['foreground', 'selected'],
-      // Ink and saffron (2026-12-10): the dark selected fill is darker, so muted text reads there too.
+      // Ink and saffron then Indigo and coral (2026-12-11): the dark selected fill is darker, so muted text reads there too.
       ['mutedForeground', 'selected'],
       ['destructiveForeground', 'destructive'], ['destructive', 'background'], ['destructive', 'card'],
       ['success', 'background'], ['success', 'card'], ['warning', 'background'], ['warning', 'card'],
@@ -266,7 +266,7 @@ test('the shared controls draw their edge with controlBorder, not the hairline',
 test('RULE rationale: dark muted text on a selected row now reaches AA (it did not under the old teal palette)', () => {
   const d = IQRRA_ROLES.dark;
   // Under the Material teal it was 3.36:1, which is why captions on a selected row had to use foreground or
-  // primary. Ink and saffron's darker container lifts it past AA; the rule stays as the safe default, but it
+  // primary. the darker Indigo container lifts it past AA; the rule stays as the safe default, but it
   // is no longer forced. If this drops below AA again, the rule is binding again.
   atLeast(AA, d.onSurfaceVariant, d.primaryContainer, 'dark muted-on-selected');
 });

@@ -80,6 +80,21 @@ export function parseLanguage(value: unknown): "arabic" | "english" {
   return value === "english" ? "english" : "arabic";
 }
 
+/** The most lessons one availability check may ask about. */
+export const MAX_AVAILABILITY_IDS = 100;
+
+/**
+ * `?lessonIds=a,b,c` as a de-duplicated list of lesson refs, or null when the
+ * value is absent, empty, over the cap, or holds anything that is not a ref.
+ * One bad id refuses the whole list: a caller that sends a malformed id has a bug.
+ */
+export function parseLessonIds(value: unknown): string[] | null {
+  if (typeof value !== "string") return null;
+  const ids = [...new Set(value.split(",").map(s => s.trim()).filter(s => s.length > 0))];
+  if (ids.length === 0 || ids.length > MAX_AVAILABILITY_IDS) return null;
+  return ids.every(isLessonRef) ? ids : null;
+}
+
 export const APPROVE_MAX = 200;
 
 /** `{ variantIds: string[] }` with 1..200 uuids; lower-cased and de-duplicated. */
