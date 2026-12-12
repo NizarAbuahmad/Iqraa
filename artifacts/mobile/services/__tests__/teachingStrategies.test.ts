@@ -22,6 +22,7 @@ import {
   validateStrategies,
   type TeachingStrategy,
 } from '../teachingStrategies.ts';
+import { LIBRARY_ARTICLE, TEACHING_METHODS, libraryTarget } from '../teachingMethods.ts';
 
 test('the shipped library has no problems', () => {
   assert.deepEqual(validateStrategies(STRATEGIES), []);
@@ -42,9 +43,56 @@ test('every trend says when it was last reviewed', () => {
   }
 });
 
+test('every strategy cites the source it rests on, checked on a stated day', () => {
+  for (const s of STRATEGIES) {
+    assert.ok(s.source.cite.trim().length > 20, s.id);
+    assert.match(s.source.cite, /\(\d{4}\)/, `${s.id}: the cite has its year in brackets`);
+    assert.match(s.source.verifiedOn, /^\d{4}-\d{2}-\d{2}$/, s.id);
+  }
+});
+
+test('the dropped article stays dropped: no source could be confirmed for it', () => {
+  // «الصفوف المكتظة» (2026-12-03) had no reference an authoritative page confirmed; its id is not reused.
+  assert.ok(!strategyById('large-classes'));
+});
+
+test('«اقترح طريقة تدريس» points every method at a real library article', () => {
+  const methodIds = TEACHING_METHODS.map(m => m.id);
+  assert.deepEqual(Object.keys(LIBRARY_ARTICLE).sort(), [...methodIds].sort());
+  for (const m of TEACHING_METHODS) {
+    const target = libraryTarget(m);
+    assert.ok(target, m.id);
+    assert.ok(strategyById(target!.params.id), `${m.id} → ${target!.params.id} is not a library article`);
+  }
+});
+
+test('the library page links back to the advisor, and the article page shows its source and the caveat', () => {
+  const dir = join(import.meta.dirname, '..', '..', 'app', 'teaching-strategies');
+  const list = readFileSync(join(dir, 'index.tsx'), 'utf8');
+  assert.match(list, /router\.push\('\/ai-tools\/teaching-methods'\)/);
+  const page = readFileSync(join(dir, '[id].tsx'), 'utf8');
+  assert.match(page, /strategy\.source\.cite/);
+  assert.match(page, /t\('strategiesSourceNote'\)/);
+  for (const lang of ['ar', 'en'] as const) {
+    const t = getT(lang);
+    for (const k of ['strategiesSource', 'strategiesSourceNote', 'strategiesAdvisorTitle', 'strategiesAdvisorBody', 'tmReadMore'] as const) {
+      assert.ok(t(k) && t(k) !== k, `${lang}: ${k}`);
+    }
+  }
+});
+
 // ─── the checks themselves ──────────────────────────────────────────────────
 
 const good: TeachingStrategy = STRATEGIES.find(s => s.category !== 'trends')!;
+
+test('the validator catches a missing source and a bad check date', () => {
+  const none = validateStrategies([{ ...good, id: 'x-bad', source: { cite: ' ', verifiedOn: '2026-12-12' } }]);
+  assert.ok(none.some(p => p.includes('needs a source')), none.join('\n'));
+  const undated = validateStrategies([{ ...good, id: 'x-bad', source: { cite: 'Someone, A. (2010). A book.', verifiedOn: '12/12/2026' } }]);
+  assert.ok(undated.some(p => p.includes('verifiedOn')), undated.join('\n'));
+  const yearless = validateStrategies([{ ...good, id: 'x-bad', source: { cite: 'Someone, A. A book with no year.', verifiedOn: '2026-12-12' } }]);
+  assert.ok(yearless.some(p => p.includes('year')), yearless.join('\n'));
+});
 
 test('the validator catches a duplicate id', () => {
   const problems = validateStrategies([good, good]);

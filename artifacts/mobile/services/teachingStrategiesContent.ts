@@ -7,10 +7,18 @@
  * or chemistry lesson, named by its book title (lib/curriculum/src/data), wherever
  * one fits — and the pitfalls a teacher meets. A trend carries `reviewedOn`:
  * whoever edits one re-reads it and moves the date.
+ *
+ * Every entry also carries a `source`: a reference confirmed on an authoritative page
+ * (ERIC, Open Library), as «اقترح طريقة تدريس» does. The article's claims stay inside
+ * what that source supports; its numbers and practical details are classroom practice,
+ * and the article page says so. An article no source could be confirmed for was dropped
+ * («large-classes», 2026-12-12) — never reuse its id for something else.
  */
 import type { TeachingStrategy } from './teachingStrategies.ts';
 
 const REVIEWED = '2026-12-03';
+/** The day every `source` below was confirmed on ERIC or Open Library. */
+const SOURCES_CHECKED = '2026-12-12';
 
 export const STRATEGIES: readonly TeachingStrategy[] = [
   // ─── Teaching strategies ─────────────────────────────────────────────────
@@ -43,6 +51,7 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
     ],
     minutes: [15, 25],
     groupSize: 'whole-class',
+    source: { cite: 'Pearson, P. D. & Gallagher, M. C. (1983). The instruction of reading comprehension. Contemporary Educational Psychology, 8(3), 317–344.', verifiedOn: SOURCES_CHECKED },
   },
   {
     id: 'think-pair-share',
@@ -73,6 +82,7 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
     ],
     minutes: [5, 10],
     groupSize: 'pairs',
+    source: { cite: 'Shih, Y.-C. & Reynolds, B. L. (2015). Teaching adolescents EFL by integrating think-pair-share and reading strategy instruction: A quasi-experimental study. RELC Journal, 46(3), 221–235.', verifiedOn: SOURCES_CHECKED },
   },
   {
     id: 'jigsaw',
@@ -104,6 +114,7 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
     ],
     minutes: [30, 45],
     groupSize: 'groups',
+    source: { cite: 'Aronson, E. et al. (1978). The Jigsaw Classroom. Beverly Hills, CA: Sage Publications.', verifiedOn: SOURCES_CHECKED },
   },
   {
     id: 'gallery-walk',
@@ -134,6 +145,7 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
     ],
     minutes: [20, 35],
     groupSize: 'groups',
+    source: { cite: 'Francek, M. (2006). Promoting discussion in the science classroom using gallery walks. Journal of College Science Teaching, 36(1), 27–31.', verifiedOn: SOURCES_CHECKED },
   },
   {
     id: 'five-e',
@@ -165,6 +177,7 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
     ],
     minutes: [40, 90],
     groupSize: 'groups',
+    source: { cite: 'Polanin, J. R., Austin, M., Taylor, J. A., Steingut, R. R., Rodgers, M. A. & Williams, R. (2024). Effects of the 5E instructional model: A systematic review and meta-analysis. AERA Open, 10(1).', verifiedOn: SOURCES_CHECKED },
   },
   {
     id: 'problem-based',
@@ -195,6 +208,7 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
     ],
     minutes: [45, 135],
     groupSize: 'groups',
+    source: { cite: 'Hmelo-Silver, C. E. (2004). Problem-based learning: What and how do students learn? Educational Psychology Review, 16(3), 235–266.', verifiedOn: SOURCES_CHECKED },
   },
   {
     id: 'flipped-classroom',
@@ -224,6 +238,7 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
     ],
     minutes: [45, 45],
     groupSize: 'individual',
+    source: { cite: 'Bergmann, J. & Sams, A. (2012). Flip Your Classroom: Reach Every Student in Every Class Every Day. Eugene, OR: International Society for Technology in Education; ASCD.', verifiedOn: SOURCES_CHECKED },
   },
 
   // ─── Assessment for learning ─────────────────────────────────────────────
@@ -255,6 +270,7 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
     ],
     minutes: [3, 5],
     groupSize: 'individual',
+    source: { cite: 'Black, P. & Wiliam, D. (1998). Inside the black box: Raising standards through classroom assessment. Phi Delta Kappan, 80(2), 139–144.', verifiedOn: SOURCES_CHECKED },
   },
   {
     id: 'mini-whiteboards',
@@ -284,6 +300,7 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
     ],
     minutes: [2, 5],
     groupSize: 'whole-class',
+    source: { cite: 'Heward, W. L. et al. (1996). Everyone participates in this class: Using response cards to increase active student response. TEACHING Exceptional Children, 28(2), 4–10.', verifiedOn: SOURCES_CHECKED },
   },
   {
     id: 'questioning',
@@ -314,6 +331,7 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
     ],
     minutes: [1, 10],
     groupSize: 'whole-class',
+    source: { cite: 'Rowe, M. B. (1986). Wait times: Slowing down may be a way of speeding up. Journal of Teacher Education, 37(1), 43–50.', verifiedOn: SOURCES_CHECKED },
   },
   {
     id: 'success-criteria',
@@ -344,6 +362,7 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
     ],
     minutes: [3, 5],
     groupSize: 'whole-class',
+    source: { cite: 'Wiliam, D. (2011). Embedded Formative Assessment. Bloomington, IN: Solution Tree Press.', verifiedOn: SOURCES_CHECKED },
   },
   {
     id: 'peer-feedback',
@@ -374,6 +393,7 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
     ],
     minutes: [10, 15],
     groupSize: 'pairs',
+    source: { cite: 'Double, K. S., McGrane, J. A. & Hopfenbeck, T. N. (2020). The impact of peer assessment on academic performance: A meta-analysis of control group studies. Educational Psychology Review, 32(2), 481–509.', verifiedOn: SOURCES_CHECKED },
   },
 
   // ─── Differentiation & class management ──────────────────────────────────
@@ -405,6 +425,7 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
     ],
     minutes: [20, 40],
     groupSize: 'individual',
+    source: { cite: 'Tomlinson, C. A. (2001). How to Differentiate Instruction in Mixed-Ability Classrooms (2nd ed.). Alexandria, VA: ASCD.', verifiedOn: SOURCES_CHECKED },
   },
   {
     id: 'flexible-grouping',
@@ -435,43 +456,15 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
     ],
     minutes: [15, 45],
     groupSize: 'groups',
-  },
-  {
-    id: 'large-classes',
-    category: 'differentiation',
-    title: { ar: 'التدريس في الصفوف المزدحمة', en: 'Teaching large classes' },
-    summary: {
-      ar: 'إجراءات تجعل صفًا من أربعين طالبًا يعمل ويشارك كأنه أصغر.',
-      en: 'Routines that make a class of forty work and take part as if it were smaller.',
-    },
-    whenToUse: {
-      ar: 'في الصفوف التي يزيد عدد طلبتها على ٣٥، ومع ضيق المساحة وصعوبة الحركة بين المقاعد.',
-      en: 'In classes above 35 students, with little space and hard movement between desks.',
-    },
-    steps: [
-      { ar: 'قسّم الصف إلى «مناطق» ثابتة لكل منها قائد يجمع الأوراق ويوزّعها.', en: 'Divide the room into fixed "zones", each with a leader who collects and hands out papers.' },
-      { ar: 'استعمل أعمال الأزواج مع الجار بدل المجموعات التي تحتاج إلى تحريك المقاعد.', en: 'Use pair work with neighbours instead of groups that need furniture moved.' },
-      { ar: 'استبدل أسئلة الصف كله بإجابات جماعية: رفع إصبع إلى أربعة أصابع لخيارات الاختيار من متعدّد، أو السبّورات الصغيرة.', en: 'Replace whole-class questions with collective answers: fingers (1–4) for multiple choice, or mini-whiteboards.' },
-      { ar: 'صحّح عيّنة: اقرأ دفاتر منطقة واحدة كل يوم بدل كل الدفاتر مرة واحدة.', en: 'Mark a sample: read one zone’s notebooks each day instead of every notebook at once.' },
-    ],
-    example: {
-      ar: 'في مراجعة الروابط الكيميائية لصف من ٤٢ طالبًا: تعرض ثمانية مركّبات على اللوح، ويرفع الطلبة إصبعًا للأيونية وإصبعين للتساهمية، ثم يلتفت كل طالب إلى جاره ليشرح الحالات التي اختلف فيها الصف.',
-      en: 'Reviewing chemical bonds with 42 students: you show eight compounds, students raise one finger for ionic and two for covalent, then each turns to a neighbour to explain the ones the class split on.',
-    },
-    pitfalls: [
-      { ar: 'الاعتماد على المتطوّعين في الصفوف الأمامية: من في الخلف يختفي.', en: 'Relying on volunteers in the front rows: the back of the room disappears.' },
-      { ar: 'تعليمات طويلة شفهية؛ اكتبها على اللوح في ثلاث خطوات.', en: 'Long spoken instructions; write them on the board in three steps.' },
-    ],
-    minutes: [45, 45],
-    groupSize: 'whole-class',
+    source: { cite: 'Tomlinson, C. A. (2001). How to Differentiate Instruction in Mixed-Ability Classrooms (2nd ed.). Alexandria, VA: ASCD.', verifiedOn: SOURCES_CHECKED },
   },
   {
     id: 'routines',
     category: 'differentiation',
     title: { ar: 'روتين الصف والانتقالات', en: 'Classroom routines and transitions' },
     summary: {
-      ar: 'إجراءات ثابتة لبداية الحصة ونهايتها والانتقال بين الأنشطة توفّر دقائق كل يوم.',
-      en: 'Fixed routines for starting, ending and moving between activities save minutes every day.',
+      ar: 'إجراءات ثابتة لبداية الحصة ونهايتها والانتقال بين الأنشطة، يعرفها الطلبة فلا تحتاج إلى شرح كل مرة.',
+      en: 'Fixed routines for starting, ending and moving between activities, which students know without being told each time.',
     },
     whenToUse: {
       ar: 'من أول أسبوع في السنة، ومن جديد كلما شعرت أن الانتقالات تأكل وقت الحصة.',
@@ -489,10 +482,11 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
     },
     pitfalls: [
       { ar: 'تغيير الإشارة أو الروتين كثيرًا؛ قوّته في ثباته.', en: 'Changing the signal or routine often; its power is in staying the same.' },
-      { ar: 'روتين لم يُدرَّب عليه يُنسى بعد يومين.', en: 'A routine that was never practised is forgotten in two days.' },
+      { ar: 'إعلان الروتين دون التدرّب عليه؛ درّبوا عليه في الأسبوع الأول حتى يصير عادة.', en: 'Announcing a routine without practising it; practise it in the first week until it becomes a habit.' },
     ],
     minutes: [5, 10],
     groupSize: 'whole-class',
+    source: { cite: 'Marzano, R. J., Marzano, J. S. & Pickering, D. J. (2003). Classroom Management That Works: Research-Based Strategies for Every Teacher. Alexandria, VA: ASCD.', verifiedOn: SOURCES_CHECKED },
   },
   {
     id: 'positive-behaviour',
@@ -522,6 +516,7 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
     ],
     minutes: [1, 5],
     groupSize: 'whole-class',
+    source: { cite: 'Rhodes, I. & Long, M. (2019). Improving Behaviour in Schools: Guidance Report. London: Education Endowment Foundation.', verifiedOn: SOURCES_CHECKED },
   },
 
   // ─── Trends & digital tools ──────────────────────────────────────────────
@@ -531,8 +526,8 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
     reviewedOn: REVIEWED,
     title: { ar: 'الذكاء الاصطناعي في الصف، وكيف تستفيد من «إقرأ»', en: 'AI in the classroom, and getting the most from Iqrra' },
     summary: {
-      ar: 'استعمل الذكاء الاصطناعي ليوفّر وقت التحضير، وراجع كل ما يُنتجه قبل أن يصل إلى الطلبة.',
-      en: 'Use AI to save preparation time, and check everything it produces before it reaches students.',
+      ar: 'استعمل الذكاء الاصطناعي مساعدًا في التحضير، وأبقِ القرار لك: راجع كل ما يُنتجه قبل أن يصل إلى الطلبة.',
+      en: 'Use AI as an assistant in preparation and keep the decisions yours: check everything it produces before it reaches students.',
     },
     whenToUse: {
       ar: 'في التحضير: خطط الدروس، وأوراق العمل بمستويات مختلفة، وبنوك الأسئلة، ورسائل أولياء الأمور.',
@@ -540,7 +535,7 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
     },
     steps: [
       { ar: 'ابدأ من الدرس لا من موضوع عام: اختر الصف والمبحث والدرس في «إقرأ» ليُبنى المحتوى على كتاب المنهاج.', en: 'Start from the lesson, not a general topic: pick the grade, subject and lesson in Iqrra so the content is built on the curriculum book.' },
-      { ar: 'اطلب أكثر من نسخة: ورقة عمل سهلة وأخرى أصعب للهدف نفسه، فهذا التمايز بلا جهد إضافي.', en: 'Ask for more than one version: an easy and a harder worksheet for the same objective — differentiation at no extra effort.' },
+      { ar: 'اطلب أكثر من نسخة: ورقة عمل سهلة وأخرى أصعب للهدف نفسه، ثم راجع النسختين كلتيهما.', en: 'Ask for more than one version: an easy and a harder worksheet for the same objective, then check both.' },
       { ar: 'راجع كل سؤال وكل إجابة بنفسك قبل الطباعة؛ النص العربي المنساب لا يعني أن الإجابة صحيحة.', en: 'Check every question and answer yourself before printing; fluent Arabic does not mean a correct answer.' },
       { ar: 'علّم الطلبة استعمالًا أمينًا: الذكاء الاصطناعي يشرح ويقترح، لكن الحلّ والتفكير لهم.', en: 'Teach students honest use: AI can explain and suggest, but the solving and thinking are theirs.' },
     ],
@@ -554,6 +549,7 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
     ],
     minutes: [10, 30],
     groupSize: 'individual',
+    source: { cite: 'Office of Educational Technology, U.S. Department of Education (2023). Artificial Intelligence and the Future of Teaching and Learning: Insights and Recommendations. Washington, DC.', verifiedOn: SOURCES_CHECKED },
   },
   {
     id: 'gamification',
@@ -561,8 +557,8 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
     reviewedOn: REVIEWED,
     title: { ar: 'التلعيب: عناصر اللعب في التعلّم', en: 'Gamification: game elements in learning' },
     summary: {
-      ar: 'تستعير من الألعاب التحدّي والنقاط والمستويات والتغذية الراجعة الفورية لتزيد الدافعية.',
-      en: 'You borrow challenge, points, levels and instant feedback from games to raise motivation.',
+      ar: 'تستعير من الألعاب التحدّي والنقاط والمستويات والتغذية الراجعة الفورية، وتوظّفها في تدريب على هدف الدرس.',
+      en: 'You borrow challenge, points, levels and instant feedback from games and put them to work on the lesson’s objective.',
     },
     whenToUse: {
       ar: 'في التدريب والمراجعة، حين يحتاج الطلبة إلى تكرار مهارة دون ملل.',
@@ -579,11 +575,12 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
       en: 'Reviewing the sine and cosine rules with Iqrra’s «Class challenge» tool: groups compete in rounds that get harder, with a bonus point for the group that explains why a wrong answer was wrong.',
     },
     pitfalls: [
-      { ar: 'المنافسة الدائمة على الترتيب تحبط الطلبة الأضعف.', en: 'Constant competition on rank discourages weaker students.' },
+      { ar: 'منافسة فردية على الترتيب وحدها؛ اجمع المنافسة مع التعاون، كأن تتنافس فرق يعمل أفرادها معًا.', en: 'Individual competition on rank alone; combine competition with collaboration, such as teams whose members work together.' },
       { ar: 'لعبة ممتعة لا تتدرّب فيها على هدف الدرس.', en: 'A fun game that does not practise the lesson’s objective.' },
     ],
     minutes: [10, 25],
     groupSize: 'groups',
+    source: { cite: 'Sailer, M. & Homner, L. (2020). The gamification of learning: A meta-analysis. Educational Psychology Review, 32(1), 77–112.', verifiedOn: SOURCES_CHECKED },
   },
   {
     id: 'blended-learning',
@@ -614,6 +611,7 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
     ],
     minutes: [40, 45],
     groupSize: 'groups',
+    source: { cite: 'Means, B., Toyama, Y., Murphy, R. F. & Baki, M. (2013). The effectiveness of online and blended learning: A meta-analysis of the empirical literature. Teachers College Record, 115(3).', verifiedOn: SOURCES_CHECKED },
   },
   {
     id: 'social-emotional-learning',
@@ -621,8 +619,8 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
     reviewedOn: REVIEWED,
     title: { ar: 'التعلّم الاجتماعي العاطفي', en: 'Social and emotional learning (SEL)' },
     summary: {
-      ar: 'تبني في الحصة مهارات إدارة المشاعر والعمل مع الآخرين، فيتحسّن التعلّم معها.',
-      en: 'You build skills for managing emotions and working with others inside the lesson, and learning improves with them.',
+      ar: 'تبني في الحصة مهارات إدارة المشاعر والعمل مع الآخرين، جزءًا من تعليم المادة لا حصةً بجانبها.',
+      en: 'You build skills for managing emotions and working with others inside the lesson, as part of teaching the subject rather than beside it.',
     },
     whenToUse: {
       ar: 'قبل الاختبارات وفي أوقات الضغط، ومع الطلبة الذين يقولون «أنا لا أفهم الرياضيات».',
@@ -639,11 +637,12 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
       en: 'Before the unit test: students spend a minute writing down a worry and fold the paper; you say "if you get stuck, move on and come back", and the paper opens with a question everyone can do.',
     },
     pitfalls: [
-      { ar: 'تحويلها إلى حصة منفصلة عن المادة؛ أثرها الأكبر داخل الدرس نفسه.', en: 'Turning it into a lesson separate from the subject; it works best inside the lesson itself.' },
+      { ar: 'لحظات متفرّقة بلا خطة؛ البرامج التي ظهر أثرها كانت متسلسلة وتسمّي المهارة التي تعلّمها صراحةً.', en: 'Scattered moments with no plan; the programmes that showed an effect were sequenced and named the skill they taught explicitly.' },
       { ar: 'إجبار الطلبة على مشاركة مشاعرهم أمام الصف.', en: 'Forcing students to share feelings in front of the class.' },
     ],
     minutes: [2, 10],
     groupSize: 'whole-class',
+    source: { cite: 'Durlak, J. A., Weissberg, R. P., Dymnicki, A. B., Taylor, R. D. & Schellinger, K. B. (2011). The impact of enhancing students’ social and emotional learning: A meta-analysis of school-based universal interventions. Child Development, 82(1), 405–432.', verifiedOn: SOURCES_CHECKED },
   },
   {
     id: 'steam',
@@ -675,5 +674,6 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
     ],
     minutes: [90, 180],
     groupSize: 'groups',
+    source: { cite: 'White, D. & Delaney, S. (2021). Full STEAM ahead, but who has the map for integration? A PRISMA systematic review on the incorporation of interdisciplinary learning into schools. LUMAT, 9(2), 9–32.', verifiedOn: SOURCES_CHECKED },
   },
 ];

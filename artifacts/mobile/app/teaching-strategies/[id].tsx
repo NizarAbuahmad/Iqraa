@@ -132,6 +132,16 @@ export default function TeachingStrategyScreen() {
             </View>,
           )}
 
+          {section(
+            'book-outline',
+            t('strategiesSource'),
+            <View style={styles.steps}>
+              {/* A citation is Latin text inside Arabic copy: it keeps its own direction, as the advisor's does. */}
+              <Text style={[styles.cite, { color: colors.foreground }]}>{strategy.source.cite}</Text>
+              <Text style={[styles.reviewed, align, { color: colors.mutedForeground }]}>{t('strategiesSourceNote')}</Text>
+            </View>,
+          )}
+
           {strategy.reviewedOn ? (
             <Text style={[styles.reviewed, align, { color: colors.mutedForeground }]}>
               {/* A readable date, never a bare «٢٠٢٦-١٢-٠٣» (its digits and hyphens reorder in Arabic). Noon, so no zone moves the day. */}
@@ -174,6 +184,7 @@ const styles = StyleSheet.create({
   stepText: { flex: 1 },
   bullet: { marginTop: SPACE.xs },
   reviewed: { fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption },
+  cite: { fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, lineHeight: 20, textAlign: 'left', writingDirection: 'ltr' },
   planBox: { gap: SPACE.sm },
   planHint: { fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, textAlign: 'center' },
   missing: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: SPACE.md, padding: SPACE.xl },

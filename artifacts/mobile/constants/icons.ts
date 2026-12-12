@@ -63,10 +63,12 @@ export const CONCEPTS = {
   'prompt-slides': { icon: 'sparkles-outline', color: '#1D4ED8' },
   geogebra: { icon: 'analytics-outline', color: '#990000' },
   /**
-   * The teaching-strategies library (`app/teaching-strategies`). Deep navy: the greens
-   * a "growth" colour wants sit within ΔE2000 7 of the audio shelf and the games hub.
+   * The teaching-strategies library (`app/teaching-strategies`): a shelf of articles to read, where
+   * «اقترح طريقة تدريس» (`teaching-methods`, the bulb) picks a method for one lesson. Deep plum: navy
+   * sat ΔE2000 5.6 from the advisor's indigo, the greens within 7 of the audio shelf and the games hub,
+   * and a wine #6B1D3A 4.8 from the lesson game's spot accent (gameAmber.test.ts).
    */
-  'teaching-strategies': { icon: 'bulb-outline', color: '#1E3A8A' },
+  'teaching-strategies': { icon: 'library-outline', color: '#4C1D3D' },
 } as const satisfies Record<string, Concept>;
 
 export type ConceptId = keyof typeof CONCEPTS;

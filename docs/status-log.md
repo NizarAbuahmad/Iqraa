@@ -18,8 +18,10 @@ setting in the lesson-plan generator. Design: `docs/superpowers/specs/2026-12-03
 **What changed.**
 - A teacher-only library at `/teaching-strategies`, reached from a new last card on the Tools tab, with a «ما الجديد» entry that puts
   «جديد» on the card.
-- 22 articles in four areas: teaching strategies, assessment for learning, differentiation and class management, and trends and
+- 21 articles in four areas: teaching strategies, assessment for learning, differentiation and class management, and trends and
   digital tools. Each article has:
+  - a published source, confirmed on ERIC or Open Library on 2026-12-12 and shown under «المصدر» with a note that the numbers
+    and practical details are classroom practice, not research findings (the list is in the spec, *Sources*),
   - an Arabic and an English version,
   - when to use it,
   - steps,
@@ -31,19 +33,40 @@ setting in the lesson-plan generator. Design: `docs/superpowers/specs/2026-12-03
   cost.
 - Eleven strategies name one of the lesson-plan styles. Their page has «خطّط درسًا بهذه الاستراتيجية», which opens
   `/ai-tools/lesson-plan?styleIdx=N` with that style picked. The generators are unchanged.
-- New concept `teaching-strategies` (navy `#1E3A8A`).
+- New concept `teaching-strategies` (deep plum `#4C1D3D`, `library-outline`).
 - Usage minutes count under `tools`.
 
+**Brought up to date with `main` on 2026-12-12** (the PR was 232 commits behind and in conflict). `main` had meanwhile shipped
+«اقترح طريقة تدريس», which overlaps this library. With the product owner:
+- **Both stay, linked.** Each advisor method has «المزيد عنها في دليل الاستراتيجيات», opening its article (`LIBRARY_ARTICLE` in
+  `services/teachingMethods.ts`), and the library's list ends with a card that opens the advisor. Help search now sends
+  «استراتيجيات التدريس» / «teaching strategies» to the library, its name; «طريقة تدريس» / «teaching method» still find the advisor.
+  The help test that sent «وين استراتيجيات التدريس» to the advisor now expects the library, deliberately.
+- **Sources, to the advisor's standard.** `validateStrategies` refuses an article with no cite, no year or no check date.
+  `large-classes` had no source an authoritative page confirmed and was dropped (its id is not reused), and four articles had
+  claims trimmed to what their sources say: AI in the classroom, gamification, SEL and routines (details in the spec).
+- **New colour.** The navy sat ΔE2000 5.6 from the advisor's indigo, so `iconSystem.test.ts` failed after the merge; a wine
+  tried next sat 4.8 from the lesson game's spot accent (`gameAmber.test.ts`). Plum clears both by a wide margin.
+- The merge: `services/i18n.ts` had been split into `services/locales/ar.ts` and `en.ts` on `main`, so this PR's strings moved
+  there; the «ما الجديد» entry and this log entry stay on top, re-dated 2026-12-12.
+
 **Verified.**
-- `teachingStrategies.test.ts` (26 tests, watched failing first) covers:
+- `teachingStrategies.test.ts` (31 tests, watched failing first) covers:
   - the shipped library passing `validateStrategies`,
-  - each check catching a bad fixture,
+  - each check catching a bad fixture, including a missing source, a cite with no year and a bad check date,
+  - every article citing a source, and `large-classes` staying gone,
+  - every advisor method pointing at a real article, the list linking to the advisor, and the article page showing its cite
+    and the caveat,
   - that `LESSON_STYLE_IDS` matches the `STYLE_IDS` written in `lesson-plan.tsx`,
   - that every style is reachable,
   - the folded Arabic search,
   - the formula wrapping (powers written as superscripts and «(h, k)» stay one run),
   - the Arabic minutes label («من ٥ إلى ١٠ دقائق», «من ١٥ إلى ٢٥ دقيقة»).
-- The full mobile suite (9,754 tests) and the root typecheck are green.
+- After the merge with `main` (2026-12-12): the root typecheck, the full mobile suite (11,060 tests, 0 failing, 10 skipped) and api-server
+  `pnpm build && pnpm test` (3,670 tests) are green.
+- In a browser on the 2026-12-12 build (phone, light and dark, Arabic and English): the «المصدر» section shows the cite left to
+  right with the caveat under it; the library's last card opens `/ai-tools/teaching-methods`; there, after «اقترح», the direct
+  instruction card's «المزيد عنها في دليل الاستراتيجيات» opens `/teaching-strategies/gradual-release`. No page errors.
 - In a browser, a web build with the API stubbed in Playwright to answer as a teacher:
   - the list and an article on a phone and on desktop, light and dark, Arabic and English,
   - area filter,
@@ -66,6 +89,10 @@ setting in the lesson-plan generator. Design: `docs/superpowers/specs/2026-12-03
 - The review date's digits are Latin in Arabic, as the app's other list dates are.
 - The articles were written here and not read by a Jordanian teacher or a native-speaking reviewer. The examples name lessons by
   topic in prose and are not linked to curriculum ids.
+- The sources were confirmed as existing references whose abstracts or catalogue entries fit the strategy. Nobody read the full
+  papers or books against every step, and Crossref, UNESCO and the EEF site could not be reached to cross-check.
+- The advisor ↔ library links were opened in a browser for the direct instruction card only; the other two are covered by the
+  test that every method maps to a real article.
 - Not published to the `production` OTA channel (manual, after merge).
 
 ## Web: a `script-src` Content-Security-Policy, and the e2e journey now runs under it — 2026-12-12

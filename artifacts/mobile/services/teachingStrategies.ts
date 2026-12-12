@@ -59,6 +59,21 @@ export type TeachingStrategy = {
   lessonStyle?: LessonStyle;
   /** `YYYY-MM-DD`. Required for a trend, which dates; shown as «آخر مراجعة». */
   reviewedOn?: string;
+  /**
+   * The published work the strategy rests on, as «اقترح طريقة تدريس» cites its methods: a
+   * reference confirmed on an authoritative page (ERIC, the publisher, Open Library) on
+   * `verifiedOn`. It backs the strategy itself; the article's numbers and practical details are
+   * classroom practice, and the page says so. An article no source could be confirmed for is
+   * not shipped.
+   */
+  source: StrategySource;
+};
+
+export type StrategySource = {
+  /** Author, year, title, where published — in the source's own language, shown left to right. */
+  cite: string;
+  /** `YYYY-MM-DD`: the day the reference was checked on an authoritative page. */
+  verifiedOn: string;
 };
 
 export const STRATEGY_CATEGORIES: readonly StrategyCategory[] = [
@@ -183,6 +198,9 @@ export function validateStrategies(catalog: readonly TeachingStrategy[]): string
       problems.push(`${who}: a trend needs reviewedOn as YYYY-MM-DD`);
     }
     if (s.reviewedOn !== undefined && !DAY.test(s.reviewedOn)) problems.push(`${who}: reviewedOn must be YYYY-MM-DD`);
+    if (!s.source?.cite?.trim()) problems.push(`${who}: needs a source (a confirmed reference)`);
+    else if (!/\(\d{4}\)/.test(s.source.cite)) problems.push(`${who}: source cite needs its year in brackets, e.g. (2011)`);
+    if (!DAY.test(s.source?.verifiedOn ?? '')) problems.push(`${who}: source.verifiedOn must be YYYY-MM-DD`);
 
     const fields: [string, Bilingual][] = [
       ['title', s.title],

@@ -38,6 +38,7 @@ import {
 type Filter = 'all' | StrategyCategoryId;
 
 const ACCENT = conceptOf('teaching-strategies').color;
+const ADVISOR = conceptOf('teaching-methods');
 
 export default function TeachingStrategiesScreen() {
   const colors = useColors();
@@ -163,6 +164,21 @@ export default function TeachingStrategiesScreen() {
               })}
             </View>
           )}
+
+          {/* The library explains; «اقترح طريقة تدريس» picks one method for one lesson. Each points to the other. */}
+          <PressableScale
+            onPress={() => router.push('/ai-tools/teaching-methods')}
+            accessibilityLabel={t('strategiesAdvisorTitle')}
+            accessibilityHint={t('strategiesAdvisorBody')}
+            style={[styles.card, surface, row]}
+          >
+            <IconTile icon={ADVISOR.icon} color={ADVISOR.color} size={44} />
+            <View style={styles.cardText}>
+              <Text style={[styles.cardTitle, align, { color: colors.foreground }]}>{t('strategiesAdvisorTitle')}</Text>
+              <Text style={[styles.cardSummary, align, { color: colors.mutedForeground }]}>{t('strategiesAdvisorBody')}</Text>
+            </View>
+            <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={ICON.lg} color={colors.mutedForeground} />
+          </PressableScale>
         </View>
       </ScrollView>
     </View>
