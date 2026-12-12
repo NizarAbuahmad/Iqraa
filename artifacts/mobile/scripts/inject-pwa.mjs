@@ -91,8 +91,8 @@ const SHARE_IMAGE = 'https://www.iqrra.com/img/og.jpg';
 const TAGS = `
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="build-commit" content="${buildCommit}" />
-    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0D2247" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#FAF8F5" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0F0E26" media="(prefers-color-scheme: dark)" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="إقرأ" />
