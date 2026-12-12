@@ -11,7 +11,7 @@
  */
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
@@ -22,6 +22,9 @@ import { CONTENT_MAX_WIDTH } from '@/constants/layout';
 import { SPACE, TYPE } from '@/constants/theme';
 import { BackButton } from '@/components/ui/BackButton';
 import { AnswerReviewCard, FeedbackAnswersLaterNote } from '@/components/AnswerReviewCard';
+import { RescueCard } from '@/components/RescueCard';
+import { rescueCards } from '@/services/examRescue';
+import { exerciseLessonPath, resolveExerciseLesson } from '@/services/mathExercises';
 
 const ACCENT = palette.primary;
 
@@ -75,6 +78,13 @@ export default function ExamReviewScreen() {
         ) : (
           <>
             {review.mode === 'feedback' ? <FeedbackAnswersLaterNote /> : null}
+            <RescueCard
+              cards={rescueCards(review.rescue, lessonId => {
+                const lesson = resolveExerciseLesson(lessonId);
+                return lesson ? { id: lesson.id, titleAr: lesson.titleAr, titleEn: lesson.titleEn } : null;
+              })}
+              onPractice={lessonId => router.push(`${exerciseLessonPath(lessonId)}?mode=test` as never)}
+            />
             {review.items.map(item => (
               <AnswerReviewCard key={item.questionId} item={item} />
             ))}

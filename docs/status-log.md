@@ -18,6 +18,54 @@ Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
 **Verified / not.** `whatsNew.test.ts` and the locale tests pass. Not read by a native Arabic speaker: the Arabic sentence is mine. When `QUESTION_FIGURES_LIVE` is turned on, the sentence becomes false and the flag-on PR must remove it from all seven entries (listed in `docs/question-figures-live-checklist.md`).
 
+## «أنقذ أخطاءك»: fresh practice on the lessons a student missed, from their exam review — 2026-12-12
+
+**What.** On «راجع إجاباتك» (`/exam-review/[id]`), a student who missed questions on an exam sees a card under the
+header: «أنقذ أخطاءك — جرّب أسئلة جديدة عن الدروس التي أخطأت فيها. هذا تدريب وليس علامات». One row per lesson they missed
+(«أخطأت في سؤالين عن «حل معادلات خاصة»»), at most three, most missed first, each with «تدرّب على هذا الدرس». The button
+opens that lesson's existing Math Corner exercises on «اختبر نفسك» with a fresh set (`?mode=test`). It is practice: nothing
+here writes a mark, feeds mastery, unlocks a lesson or counts a streak, and no student ranking exists.
+
+**Missed** means the question's verdict is `incorrect` or `unanswered`. A partly right answer is not a miss and an
+unmarked one has no verdict yet. It shows in both review modes (full, and the open exam's «تغذية راجعة فورية»), because
+right and wrong is all either shows and a lesson id gives nothing the items do not.
+
+**How.**
+- API: `rescueLessons` in `modules/assessment/answerReview.ts` is pure (the lesson lookup is injected, like
+  `lessonProgress.ts`). The review response gains `rescue: [{ lessonId, missed }]`, computed from the sitting's own
+  question snapshot: each question's `objectiveId`, mapped to its lesson by `lessonIdsForObjectiveIds`. **`evaluations.lessonId`
+  is always null, so there is no fallback to the exam's lesson**: a question whose objective names no lesson is left out, never
+  guessed. Walks the paper, not the items, so ties fall in paper order. Only a lesson id and a count leave the server. No
+  schema change, no migration.
+- App: `services/examRescue.ts` (`rescueCards`, pure and a leaf) keeps the lessons the Math Corner has exercises for
+  (`resolveExerciseLesson`, injected), drops a repeat or a non-positive count, caps at `RESCUE_MAX` = 3 after that filter.
+  `components/RescueCard.tsx` draws it. `exerciseStartMode` (`services/mathExercises.ts`) lets the exercise screen open in
+  test mode on `?mode=test`; only the exact word counts. Strings in `ar.ts`/`en.ts` (`rescue*`); «ما الجديد» entry
+  `rescue-mistakes` (students, `/my-exams`, dated 2026-12-12).
+
+**Verified.**
+- API: `answerReview.test.ts` 29/29 (six `rescueLessons` cases: counts and order, partial/unmarked not counted, tie by
+  paper order, unmapped objective skipped, unknown question skipped, exact field set). `answerReview.db.test.ts` and
+  `instantFeedback.db.test.ts` against a real Postgres 20/20, including the new case that the review names the lesson of a
+  missed question.
+- Mobile: `examRescue.test.ts` 5/5, `mathExercises.test.ts` (`exerciseStartMode`), `whatsNew`, `i18n`, terminology pass;
+  monorepo typecheck clean. Full suites: see the PR.
+- **In a real browser, against a real sitting:** a throwaway Postgres seeded with a student whose closed, released exam
+  has one missed question on a Grade 10 maths objective; the review screen at 420 px, Arabic and English, showed the
+  card, and the button landed on `/curriculum/math/exercises/<lesson>?mode=test` with «اختبر نفسك» selected and a fresh
+  set. No console errors on either screen.
+
+**Not verified.**
+- Dark mode, a desktop width, and a native build were not looked at.
+- Which lessons actually offer exercises was not audited across the catalog: a missed question in a lesson without a
+  bank simply shows no card (by design, but a student sees nothing rather than a reason).
+- Practice finished from this button is not reported anywhere (no homework attached); the device keeps the best score as
+  it always has.
+- The wording of the Arabic strings was not read by a second person.
+
+**Left out on purpose.** Subjects other than maths (no verified question source a student may be served), replaying the
+exact missed questions, spaced repetition, and anything the teacher sees.
+
 ## Question figures, slice 4c — class-interval histograms, the cumulative frequency curve, frequency density — 2026-12-11
 
 (Dated by the day the PR went up; **re-date it to the day it merges.**)
