@@ -44,7 +44,8 @@ const read = (...p: string[]) => readFileSync(join(root, ...p), 'utf8');
 test('ChoiceFrame declares its state and marks done before it reports', () => {
   const frame = read('components', 'arabic', 'ChoiceFrame.tsx');
   assert.match(frame, /aria-selected=/, 'no aria-selected');
-  assert.match(frame, /aria-disabled=/, 'no aria-disabled');
+  assert.match(frame, /aria-disabled=\{off\}/, 'aria-disabled must mirror the Pressable disabled');
+  assert.match(frame, /disabled=\{off\}/, 'disabled and aria-disabled must share one value');
   assert.match(frame, /doneRef\.current = true;[\s\S]*?onDone\(/, 'doneRef must be set before onDone is called');
 });
 
@@ -63,5 +64,5 @@ test('SyllableView picks tanween prompts by the lesson rule', () => {
 });
 
 test('ListenButton returns null only after the audibility check', () => {
-  assert.match(read('components', 'arabic', 'ListenButton.tsx'), /arabicClipAudible\([\s\S]*?\)\)\s*return null/, 'return null is not behind arabicClipAudible');
+  assert.match(read('components', 'arabic', 'ListenButton.tsx'), /if \(!arabicClipAudible\([^)]*\)\)\s*return null/, 'return null is not behind arabicClipAudible');
 });

@@ -67,15 +67,16 @@ export function ChoiceFrame({ prompt, stage, choices, labels, glyphs, answer, on
           const isWrong = wrong.includes(i);
           const isRight = solved === i;
           const shown = labels?.[i] ?? choice;
+          const off = isWrong || solved !== null;
           return (
             <View key={i} style={{ gap: SPACE.xs, alignItems: 'center' }}>
               <Pressable
                 onPress={() => pick(i)}
-                disabled={isWrong || solved !== null}
+                disabled={off}
                 accessibilityRole="button"
                 accessibilityLabel={shown}
                 aria-selected={isRight}
-                aria-disabled={isWrong || (solved !== null && !isRight)}
+                aria-disabled={off}
                 style={{
                   minHeight: 64,
                   minWidth: 88,

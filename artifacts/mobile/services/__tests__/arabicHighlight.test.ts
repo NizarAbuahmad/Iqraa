@@ -15,11 +15,30 @@ test('over every real word: runs rejoin to the word, hits match occurrences, no 
       words++;
       const runs = highlightRuns(w.text, letters);
       assert.equal(runs.map(r => r.text).join(''), w.text, `${w.text} was altered`);
-      const occurrences = [...w.text].filter(c => targets.has(bare(c))).length;
-      const hitText = runs.filter(r => r.hit).map(r => r.text).join('');
-      assert.equal([...hitText].filter(c => !MARK.test(c)).length, occurrences, `${w.text}: hit letters != occurrences`);
-      assert.ok(occurrences >= 1, `${w.text} has no ${row.glyph}`);
-      if (occurrences === 1) assert.equal(runs.filter(r => r.hit).length, 1, `${w.text}: expected one hit run`);
+      // Expected hit groups, computed independently: maximal consecutive target letters with their attached marks.
+      const chars = [...w.text];
+      const expected: string[] = [];
+      let cur = '';
+      let inHit = false;
+      for (const c of chars) {
+        if (MARK.test(c)) {
+          if (inHit || cur) cur += c;
+          continue;
+        }
+        if (targets.has(bare(c))) {
+          cur = inHit ? cur + c : c;
+          inHit = true;
+        } else {
+          if (inHit) expected.push(cur);
+          cur = '';
+          inHit = false;
+        }
+      }
+      if (inHit) expected.push(cur);
+      const hits = runs.filter(r => r.hit);
+      assert.deepEqual(hits.map(r => r.text), expected, `${w.text}: hit runs differ`);
+      assert.ok(expected.length >= 1, `${w.text} has no ${row.glyph}`);
+      for (const r of hits) assert.ok(targets.has(bare([...r.text].find(c => !MARK.test(c))!)), `${w.text}: a hit run does not start on the letter`);
       for (const r of runs) assert.ok(!MARK.test([...r.text][0]), `${w.text}: a run starts with a mark`);
     }
   }
