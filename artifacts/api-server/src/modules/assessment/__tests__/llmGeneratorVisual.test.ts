@@ -101,6 +101,9 @@ describe("a question's drawing", () => {
       { kind: "chart", mode: "pie", unit: "percent", items: [{ name: "كرة", value: 60 }, { name: "سباحة", value: 40 }], unknown: 1 },
       { kind: "chart", mode: "histogram", step: 5, from: 140, width: 10, counts: [5, 15, 30, 20, 10] },
       { kind: "chart", mode: "box", from: 0, to: 50, tick: 5, min: 5, q1: 15, median: 25, q3: 35, max: 45 },
+      // slice 4c: the cumulative frequency curve (G10) and the unequal-class histogram (G9, frequency density)
+      { kind: "chart", mode: "ogive", step: 10, from: 15, width: 10, cum: [20, 30, 40, 60, 80] },
+      { kind: "chart", mode: "density-histogram", step: 1, edges: [0, 10, 20, 40, 60], densities: [2, 5, 4, 1] },
     ];
     for (const visual of charts) {
       const out = parseGeneratedQuestions(mcq({ visual }), req("mathematics"), META);

@@ -35,6 +35,10 @@ const PIE_DEGREES = { kind: "chart", mode: "pie", unit: "degree", items: [{ name
 const PIE_TWO = { kind: "chart", mode: "pie", unit: "percent", items: [{ name: "نعم", value: 65 }, { name: "لا", value: 35 }] };
 const HIST_HEIGHTS = { kind: "chart", mode: "histogram", step: 5, from: 140, width: 10, counts: [5, 15, 30, 20, 10] };
 const BOX_MARKS = { kind: "chart", mode: "box", from: 0, to: 50, tick: 5, min: 5, q1: 15, median: 25, q3: 35, max: 45 };
+const OGIVE_MARKS = { kind: "chart", mode: "ogive", step: 5, from: 20, width: 10, cum: [5, 10, 20, 30, 40] };
+/** The live ogive example: no cumulative value is a printed boundary (final review M3). */
+const OGIVE_LIVE = { kind: "chart", mode: "ogive", step: 10, from: 15, width: 10, cum: [20, 30, 40, 60, 80] };
+const DENSITY_TV = { kind: "chart", mode: "density-histogram", step: 1, edges: [0, 10, 20, 40, 60], densities: [2, 5, 4, 1] };
 
 const withFlag = <T>(value: string | undefined, fn: () => T): T => {
   const before = process.env["QUESTION_FIGURES_LIVE"];
@@ -63,7 +67,7 @@ const SERVED: [number, string, MoreChartMode[]][] = [
   [5, "التمثيل بالأعمدة المزدوجة", ["double-bar"]],
   [6, "القطاعات الدائرية", ["pie"]],
   [8, "الربيعيات", ["box"]],
-  [9, "المدرجات التكرارية", ["histogram"]],
+  [9, "المدرجات التكرارية", ["histogram", "density-histogram"]],
 ];
 const ENGLISH: [number, string, MoreChartMode[]][] = [
   [2, "Interpreting Data Represented in a Tally Chart", ["tally"]],
@@ -71,7 +75,7 @@ const ENGLISH: [number, string, MoreChartMode[]][] = [
   [5, "Double Bar Graphs", ["double-bar"]],
   [6, "Pie Charts", ["pie"]],
   [8, "Box plots and quartiles", ["box"]],
-  [9, "Histograms", ["histogram"]],
+  [9, "Histograms", ["histogram", "density-histogram"]],
 ];
 const OLD_MODES = ["bar", "picto", "dot", "stem-leaf"];
 
@@ -106,12 +110,12 @@ describe("the lessons the six new modes serve: the kind, the modes, and nothing 
       }
     });
   });
-  it("the lessons that stay words get no chart, vowelled or plain: cumulative frequency, scatter, arcs and sectors, circle geometry, density, class intervals, «بالصورة»", () => {
+  it("the lessons that stay words get no chart, vowelled or plain: scatter, arcs and sectors, circle geometry, density, frequency tables, «بالصورة»", () => {
     withFlag("true", () => {
       const NONE: [number, string][] = [
-        [10, "المنحنى التكراري التراكمي"], [10, "الأقواس والقطاعات الدائرية"], [10, "معادلة الدائرة"], [10, "الزوايا في الدائرة"], [10, "أوتار الدائرة وأقطارها ومماساتها"],
+        [10, "الأقواس والقطاعات الدائرية"], [10, "معادلة الدائرة"], [10, "الزوايا في الدائرة"], [10, "أوتار الدائرة وأقطارها ومماساتها"],
         [10, "أشكال الانتشار"], [10, "مقاييس التشتت للجداول التكرارية ذات الفئات"], [9, "الجداول التكرارية ذات الفئات"], [9, "الكثافة التكرارية"],
-        [6, "الجداول والمخططات التكرارية ذات الفئات"], [6, "الجداول التكرارية"], [6, "الدائرة وأجزاؤها"],
+        [6, "الجداول التكرارية"], [6, "الدائرة وأجزاؤها"],
         [7, "كتابة العدد النسبي بالصورة العشرية"], [8, "المعادلة الخطية بالصورة القياسية"], [4, "الخطوط، والأشعة، والزوايا"], [7, "محيط الدائرة"], [7, "مساحة الدائرة"],
       ];
       for (const [g, plain] of NONE) {
@@ -119,7 +123,7 @@ describe("the lessons the six new modes serve: the kind, the modes, and nothing 
         for (const t of [vowelled, plain]) assert.ok(!figureKindsFor(body(g, t)).includes("chart"), `${g} ${t}`);
         assert.deepEqual(chartModesFor(plain), [], plain);
       }
-      for (const t of ["Cumulative Frequency Curves", "Scatter Plots", "Arcs and Sectors", "Equation of a Circle", "Frequency Tables and Diagrams with Class Intervals", "Writing a Rational Number in Decimal Form"]) {
+      for (const t of ["Scatter Plots", "Arcs and Sectors", "Equation of a Circle", "Writing a Rational Number in Decimal Form"]) {
         assert.ok(!figureKindsFor({ ...body(10, t), subject: "Mathematics" }).includes("chart"), t);
       }
     });
@@ -140,7 +144,7 @@ describe("the lessons the six new modes serve: the kind, the modes, and nothing 
         assert.equal(chartClauseFor(t, "en"), chartFormatEn(), `${t} English, byte for byte`);
       }
       assert.deepEqual(chartModesFor("التمثيل بالخطوط والقطاعات الدائرية"), ["line"], "«والقطاعات» is not the lesson's word");
-      assert.deepEqual(chartModesFor("الربيعيات والمدرجات التكرارية"), ["histogram", "box"], "clause order, not title order");
+      assert.deepEqual(chartModesFor("الربيعيات والمدرجات التكرارية"), ["histogram", "box", "density-histogram"], "clause order, not title order");
       // a topic that is slice 4's AND a new lesson's: the four-mode clause, then the new one
       const mixed = "تفسير البيانات بجدول الإشارات والتمثيل بالصور";
       assert.deepEqual(chartModesFor(mixed), [...OLD_MODES, "tally"]);
@@ -166,7 +170,7 @@ describe("the clause lists only the modes its topic needs (R-J)", () => {
     }
   });
   it("a topic that names two of the lessons gets both and shares the rules once", () => {
-    const both = chartMoreFormatEn(["histogram", "box"]);
+    const both = chartMoreFormatEn(["histogram", "box", "density-histogram"]);
     assert.equal(chartClauseFor("الربيعيات والمدرجات التكرارية", "en"), both);
     assert.equal(count(both, "Examples:"), 1);
     assert.equal(count(both, "ONE drawing"), 1);
@@ -183,14 +187,14 @@ describe("every worked example is one the gate returns unchanged", () => {
   it("the copies above are lib/figure's own fixtures (a computed path keeps tsc from pulling that package's source into this one's rootDir)", async () => {
     const path = fileURLToPath(new URL("../../../../../lib/figure/src/__tests__/chartGen.ts", import.meta.url));
     const lib: Record<string, unknown> = await import(path);
-    const copies: Record<string, unknown> = { TALLY_CARS, LINE_TEMP, DBAR_SPORTS, PIE_SPORTS, PIE_DEGREES, PIE_TWO, HIST_HEIGHTS, BOX_MARKS };
+    const copies: Record<string, unknown> = { TALLY_CARS, LINE_TEMP, DBAR_SPORTS, PIE_SPORTS, PIE_DEGREES, PIE_TWO, HIST_HEIGHTS, BOX_MARKS, OGIVE_MARKS, OGIVE_LIVE, DENSITY_TV };
     for (const [name, copy] of Object.entries(copies)) {
       assert.ok(name in lib, `${name} no longer exists in lib/figure's chartGen.ts: update this copy`);
       assert.deepEqual(copy, lib[name], `${name} differs from lib/figure's fixture: update this copy`);
     }
   });
   it("one per mode, and each is the library's own fixture", () => {
-    const fixtures: Record<MoreChartMode, unknown> = { tally: TALLY_CARS, line: LINE_TEMP, "double-bar": DBAR_SPORTS, pie: PIE_SPORTS, histogram: HIST_HEIGHTS, box: BOX_MARKS };
+    const fixtures: Record<MoreChartMode, unknown> = { tally: TALLY_CARS, line: LINE_TEMP, "double-bar": DBAR_SPORTS, pie: PIE_SPORTS, histogram: HIST_HEIGHTS, box: BOX_MARKS, "density-histogram": DENSITY_TV, ogive: OGIVE_LIVE };
     assert.deepEqual(Object.keys(MORE_CHART_EXAMPLES).sort(), [...MORE_CHART_MODES].sort());
     for (const m of MORE_CHART_MODES) {
       const raw = JSON.parse(MORE_CHART_EXAMPLES[m]);
@@ -204,13 +208,16 @@ describe("every worked example is one the gate returns unchanged", () => {
 describe("every limit the clause prints, generated at call time", () => {
   // Which modes' clause prints each chart limit (`null`: slice 4's clause only; the new clauses must NOT change with it).
   const PRINTED_BY: Record<string, MoreChartMode[] | null> = {
-    chartNameMax: null, chartValueMax: ["line", "double-bar", "histogram"], chartSteps: ["line", "double-bar", "histogram"], chartMaxIntervals: ["line", "double-bar", "histogram"],
+    chartNameMax: null, chartValueMax: ["line", "double-bar", "histogram", "density-histogram"], chartSteps: ["line", "double-bar", "histogram", "density-histogram", "ogive"], chartMaxIntervals: ["line", "double-bar", "histogram", "density-histogram", "ogive"],
     chartTallyMin: ["tally"], chartTallyMax: ["tally"], chartTallyNameMax: ["tally"], chartTallyN: ["tally"], chartTallyTotal: ["tally"],
     chartLineMin: ["line"], chartLineMax: ["line"], chartLineNameMax: ["line"],
     chartDbarMin: ["double-bar"], chartDbarMax: ["double-bar"], chartDbarNameMax: ["double-bar"], chartDbarSeriesMax: ["double-bar"],
     chartPieMin: ["pie"], chartPieMax: ["pie"], chartPieNameMax: ["pie"], chartPiePercent: ["pie"], chartPieDegrees: ["pie"], chartPieDegreeStep: ["pie"], chartPieTotalMax: ["pie"],
     chartHistMin: ["histogram"], chartHistMax: ["histogram"], chartHistFromMax: ["histogram"], chartHistWidthMax: ["histogram"], chartHistEnd: ["histogram"],
     chartBoxAxisMax: ["box"], chartBoxTicks: ["box"], chartBoxMaxIntervals: ["box"],
+    // slice 4c: the cumulative frequency curve has its own value ceiling (200), so it does not print `chartValueMax`
+    chartOgiveMin: ["ogive"], chartOgiveMax: ["ogive"], chartOgiveFromMax: ["ogive"], chartOgiveWidthMax: ["ogive"], chartOgiveEnd: ["ogive"], chartOgiveValueMax: ["ogive"],
+    chartDensityMin: ["density-histogram"], chartDensityMax: ["density-histogram"], chartDensityEnd: ["density-histogram"], chartDensityWidthRatio: ["density-histogram"], chartDensityTotalMax: ["density-histogram"],
     chartBarNameMax: null, chartBarMin: null, chartBarMax: null,
     chartPictoMin: null, chartPictoMax: null, chartPictoN: null, chartEach: null, chartPictoTotal: null, chartSymbols: null,
     chartDotAxisMax: null, chartDotSpanMin: null, chartDotSpanMax: null, chartDotCount: null, chartDotTotal: null,
@@ -250,6 +257,8 @@ describe("every limit the clause prints, generated at call time", () => {
       ["pie", [`${L.chartPieMin} to ${L.chartPieMax} sectors`, `at most ${L.chartPieNameMax} characters`, `from 1 to ${L.chartPiePercent - 1}`, `add up to exactly ${L.chartPiePercent}`, `multiple of ${L.chartPieDegreeStep} from ${L.chartPieDegreeStep} to ${L.chartPieDegrees - L.chartPieDegreeStep}`, `add up to exactly ${L.chartPieDegrees}`, `from 1 to ${L.chartPieTotalMax}`]],
       ["histogram", [`${L.chartHistMin} to ${L.chartHistMax} classes`, `from 1 to ${L.chartHistWidthMax}`, `from 0 to ${L.chartHistFromMax}`, `is at most ${L.chartHistEnd}`, `one of ${steps}`, `at most ${high} steps high`]],
       ["box", [`from 0 to ${L.chartBoxAxisMax}`, `one of ${ticks}`, `at most ${L.chartBoxMaxIntervals} intervals`, "multiples of \"tick\""]],
+      ["density-histogram", [`${L.chartDensityMin} to ${L.chartDensityMax} classes`, `from 0 to ${L.chartDensityEnd}`, `at most ${L.chartDensityWidthRatio} times the narrowest`, `one of ${steps}`, `from 0 to ${L.chartValueMax}`, `at most ${high} steps high`, `at most ${L.chartDensityTotalMax}`]],
+      ["ogive", [`${L.chartOgiveMin} to ${L.chartOgiveMax} classes`, `from 1 to ${L.chartOgiveWidthMax}`, `from 0 to ${L.chartOgiveFromMax}`, `is at most ${L.chartOgiveEnd}`, `one of ${steps}`, `from 0 to ${L.chartOgiveValueMax}`, `at most ${high} steps high`]],
     ];
     const ar: [MoreChartMode, string[]][] = [
       ["tally", [`من ${L.chartTallyMin} إلى ${L.chartTallyMax} صفوف`, `من 0 إلى ${L.chartTallyN}`, `${L.chartTallyTotal} خطًّا على الأكثر`, `${L.chartTallyNameMax} أحرف على الأكثر`]],
@@ -258,6 +267,8 @@ describe("every limit the clause prints, generated at call time", () => {
       ["pie", [`من ${L.chartPieMin} إلى ${L.chartPieMax} قطاعات`, `${L.chartPieNameMax} أحرف على الأكثر`, `من 1 إلى ${L.chartPiePercent - 1}`, `${L.chartPiePercent} بالضبط`, `من مضاعفات ${L.chartPieDegreeStep} من ${L.chartPieDegreeStep} إلى ${L.chartPieDegrees - L.chartPieDegreeStep}`, `${L.chartPieDegrees} بالضبط`, `من 1 إلى ${L.chartPieTotalMax}`]],
       ["histogram", [`من ${L.chartHistMin} إلى ${L.chartHistMax} فئات`, `من 1 إلى ${L.chartHistWidthMax}`, `من 0 إلى ${L.chartHistFromMax}`, `${L.chartHistEnd} على الأكثر`, `${high} خطوات على الأكثر`]],
       ["box", [`من 0 إلى ${L.chartBoxAxisMax}`, `واحدة من ${ticks}`, `${L.chartBoxMaxIntervals} فترة على الأكثر`, "من مضاعفات \"tick\""]],
+      ["density-histogram", [`من ${L.chartDensityMin} إلى ${L.chartDensityMax} فئات`, `من 0 إلى ${L.chartDensityEnd}`, `${L.chartDensityWidthRatio} أمثال أقصرها على الأكثر`, `واحدة من ${steps}`, `من 0 إلى ${L.chartValueMax}`, `${high} خطوات على الأكثر`, `${L.chartDensityTotalMax} على الأكثر`]],
+      ["ogive", [`من ${L.chartOgiveMin} إلى ${L.chartOgiveMax} فئات`, `من 1 إلى ${L.chartOgiveWidthMax}`, `من 0 إلى ${L.chartOgiveFromMax}`, `${L.chartOgiveEnd} على الأكثر`, `واحدة من ${steps}`, `من 0 إلى ${L.chartOgiveValueMax}`, `${high} خطوات على الأكثر`]],
     ];
     for (const [m, phrases] of en) for (const p of phrases) assert.ok(chartMoreFormatEn([m]).includes(p), `en ${m}: «${p}»`);
     for (const [m, phrases] of ar) for (const p of phrases) assert.ok(chartMoreFormatAr([m]).includes(p), `ar ${m}: «${p}»`);
@@ -313,8 +324,8 @@ describe("what a clause tells the model, in both languages", () => {
     }
     // a topic of two lessons states both limits once, in the one sentence
     assert.ok(chartMoreFormatEn(["line", "pie"]).includes(`${en[1]![1]}, ${en[3]![1]}`));
-    // a histogram or a box plot has no names: no name sentence at all, and none of the limits
-    for (const m of ["histogram", "box"] as const) {
+    // a histogram, a box plot, a frequency-density histogram or a cumulative frequency curve has no names: no name sentence at all, and none of the limits
+    for (const m of ["histogram", "box", "density-histogram", "ogive"] as const) {
       assert.ok(!chartMoreFormatEn([m]).includes("A name ("), m);
       assert.ok(!chartMoreFormatAr([m]).includes("الاسم (لصف"), m);
     }
@@ -348,7 +359,7 @@ describe("what a clause tells the model, in both languages", () => {
       ["line", /A line graph determines: .*largest rise between two neighbouring points/, /ويحدد التمثيل بالخطوط: .*أكبر ارتفاع بين نقطتين متجاورتين/],
       ["double-bar", /A double bar graph determines: .*the sum or the difference of the two columns of a category/, /ويحدد التمثيل بالأعمدة المزدوجة: .*ومجموع عمودي فئة أو الفرق بينهما/],
       ["pie", /A pie chart determines: the value of the unknown sector/, /ويحدد التمثيل بالقطاعات الدائرية: قيمة القطاع المجهول/],
-      ["histogram", /A histogram determines: .*running sum/, /ويحدد المدرج التكراري: .*مجموع تراكمي/],
+      ["histogram", /A histogram of equal classes determines: .*running sum/, /ويحدد المدرج التكراري ذو الفئات المتساوية: .*مجموع تراكمي/],
       ["box", /A box plot determines: each of the five marks, the range \(max - min\), the interquartile range \(q3 - q1\)/, /ويحدد مخطط الصندوق: كل علامة من العلامات الخمس/],
     ];
     for (const [m, en, ar] of probes) {
@@ -380,19 +391,37 @@ describe("what a clause tells the model, in both languages", () => {
   });
   it("histogram: a class is answered with its label written as the drawing prints it, lo-hi, a hyphen or an en dash (final review I1)", () => {
     const en = chartMoreFormatEn(["histogram"]);
-    assert.match(en, /A question about WHICH class is answered with the class's own label, written exactly as the drawing prints it/);
+    assert.match(en, /For a histogram of equal classes, a question about WHICH class is answered with the class's own label, written exactly as the drawing prints it/);
     assert.match(en, /"lo-hi" with lo = from \+ i \* width and hi = lo \+ width - 1/);
     assert.match(en, /"140-149", a hyphen or an en dash/);
     assert.match(en, /any other range, or a class that is not drawn, drops the drawing/);
     const ar = chartMoreFormatAr(["histogram"]);
-    assert.match(ar, /والسؤال عن أي فئة جوابه تسمية الفئة نفسها مكتوبة كما يكتبها الرسم تمامًا/);
+    assert.match(ar, /والسؤال عن أي فئة في المدرج ذي الفئات المتساوية جوابه تسمية الفئة نفسها مكتوبة كما يكتبها الرسم تمامًا/);
     assert.match(ar, /«lo-hi» حيث «lo = from \+ i \* width» و«hi = lo \+ width - 1»/);
     assert.match(ar, /«140-149»، بشرطة أو شرطة قصيرة/);
-    for (const m of MORE_CHART_MODES) if (m !== "histogram") assert.ok(!chartMoreFormatEn([m]).includes("lo-hi") && !chartMoreFormatAr([m]).includes("lo-hi"), m);
+    // the frequency-density histogram also names its densest class as «lo-hi» (slice 4c), in its own sentence
+    for (const m of MORE_CHART_MODES) if (m !== "histogram" && m !== "density-histogram") assert.ok(!chartMoreFormatEn([m]).includes("lo-hi") && !chartMoreFormatAr([m]).includes("lo-hi"), m);
     // the label the clause teaches is one the gate agrees with
     const f = resolveFigure(HIST_HEIGHTS)!;
     for (const key of ["140-149", "140–149", "180-189"]) assert.equal(figureAnswerAgrees(f, key), true, key);
     for (const key of ["140-150", "141-150", "190-199"]) assert.equal(figureAnswerAgrees(f, key), false, key);
+  });
+  it("G9 lists both histograms: each «lo-hi» rule is attributed to its own mode, and the equal-class sentences do not read as covering the density chart (final review M1)", () => {
+    const en = chartMoreFormatEn(["histogram", "density-histogram"]);
+    const ar = chartMoreFormatAr(["histogram", "density-histogram"]);
+    const sentenceWith = (text: string, needle: string) => text.split(/(?<=\.|؛) /).find(x => x.includes(needle)) ?? "";
+    // histogram: hi = lo + width - 1, in the sentence about a histogram of EQUAL classes; density: hi is the neighbouring edge, in the sentence about UNEQUAL classes
+    assert.match(sentenceWith(en, "hi = lo + width - 1"), /^For a histogram of equal classes, /);
+    assert.match(sentenceWith(en, "two neighbouring edges"), /^For a histogram of unequal classes, /);
+    assert.doesNotMatch(sentenceWith(en, "two neighbouring edges"), /width - 1/);
+    assert.match(sentenceWith(en, "the highest or the lowest count"), /^A histogram of equal classes determines: /);
+    assert.equal(en.split("the highest or the lowest count").length - 1, 1, "only the equal-class histogram speaks of a highest count");
+    assert.match(ar, /في المدرج ذي الفئات المتساوية جوابه[^؛]*«hi = lo \+ width - 1»/);
+    assert.match(ar, /في المدرج ذي الفئات غير المتساوية جوابه[^؛]*حدّان متجاوران/);
+    assert.match(ar, /ويحدد المدرج التكراري ذو الفئات المتساوية: .*وأعلى تكرار أو أدناه/);
+    // the density clause alone says hi is the next edge, never the edge less one
+    assert.match(chartMoreFormatEn(["density-histogram"]), /hi is the next edge, never the edge less 1/);
+    assert.match(chartMoreFormatAr(["density-histogram"]), /hi الحدّ التالي لا «الحدّ - 1»/);
   });
   it("tally: strokes in groups of five, no number printed; line and histogram: no value on a point or a bar; double bar: a legend", () => {
     assert.match(chartMoreFormatEn(["tally"]), /groups of five \(four strokes crossed by a fifth\) and prints no number at all/);
@@ -486,14 +515,14 @@ describe("the four prompts and the topic's clause", () => {
   });
   it("flag ON, a lesson that stays words: no chart clause (identical to off unless it is a shape lesson, whose shape clause stays)", () => {
     withFlag("true", () => {
-      for (const [g, t] of [[10, "المنحنى التكراري التراكمي"], [10, "الأقواس والقطاعات الدائرية"], [10, "معادلة الدائرة"], [7, "كتابة العدد النسبي بالصورة العشرية"], [9, "الكثافة التكرارية"]] as const) {
+      for (const [g, t] of [[10, "أشكال الانتشار"], [10, "الأقواس والقطاعات الدائرية"], [10, "معادلة الدائرة"], [7, "كتابة العدد النسبي بالصورة العشرية"], [9, "الكثافة التكرارية"]] as const) {
         for (const f of [worksheetPromptAr, quizPromptAr]) {
           const p = f({ ...ar(g, t), figures: true });
           assert.ok(!p.includes('"kind":"chart"'), `${f.name} ${t}`);
           if (!figureKindsFor(body(g, t)).length) assert.equal(p, f(ar(g, t)), `${f.name} ${t}`);
         }
       }
-      for (const t of ["المنحنى التكراري التراكمي", "الكثافة التكرارية", "كتابة العدد النسبي بالصورة العشرية"]) assert.deepEqual(figureKindsFor(body(9, t)), [], t);
+      for (const t of ["أشكال الانتشار", "الكثافة التكرارية", "كتابة العدد النسبي بالصورة العشرية"]) assert.deepEqual(figureKindsFor(body(9, t)), [], t);
     });
   });
   it("a lesson of slice 4 still gets its four-mode clause byte for byte, through the real prompt", () => {
@@ -517,7 +546,7 @@ describe("the four prompts and the topic's clause", () => {
           assert.deepEqual(k(kind, { ...chem, figures: true }), k(kind, chem), `${kind} non-maths`);
         }
       }
-      const cum = { subject: "رياضيات", grade: "الصف العاشر", topic: "المنحنى التكراري التراكمي", language: "arabic" };
+      const cum = { subject: "رياضيات", grade: "الصف العاشر", topic: "أشكال الانتشار", language: "arabic" };
       assert.deepEqual(k("quiz", { ...cum, figures: true }), k("quiz", cum), "a lesson with no chart keeps the plain key");
     });
   });
@@ -619,11 +648,13 @@ describe("sanitize: a figure of each new mode goes through the same gate and the
       ["التمثيل بالخطوط", ["line"]],
       ["التمثيل بالأعمدة المزدوجة", ["double-bar"]],
       ["القطاعات الدائرية", ["pie"]],
-      ["المدرجات التكرارية", ["histogram"]],
+      ["المدرجات التكرارية", ["histogram", "density-histogram"]],
       ["الربيعيات", ["box"]],
+      ["الجداول والمخططات التكرارية ذات الفئات", ["histogram"]], // slice 4c: G6 (equal classes)
+      ["المنحنى التكراري التراكمي", ["ogive"]], // slice 4c: G10
     ];
     const fixtures = (m: string) => (LEGACY as readonly string[]).includes(m) ? legacy[m] : FIG(m as MoreChartMode);
-    const keys = (m: string) => (LEGACY as readonly string[]).includes(m) ? keyOf[m]! : ({ tally: "7", line: "25", "double-bar": "30", pie: "20", histogram: "30", box: "25" } as Record<string, string>)[m]!;
+    const keys = (m: string) => (LEGACY as readonly string[]).includes(m) ? keyOf[m]! : ({ tally: "7", line: "25", "double-bar": "30", pie: "20", histogram: "30", box: "25", "density-histogram": "170", ogive: "40" } as Record<string, string>)[m]!;
     for (const [topic, offered] of lessons) {
       const chartModes = chartModesFor(topic);
       assert.deepEqual([...chartModes].sort(), [...offered].sort(), topic);

@@ -55,6 +55,7 @@ Read all of them; the figure may be on only some.
 | Counters | G1–G2 «الآحاد والعشرات», «تمثيل الأعداد ضمن منزلتين», «مكونات العدد 10», «الطرح بإيجاد عشرة», «الجمع بالإكمال إلى العشرة» | a counters drawing has **no text at all**: the count is the question |
 | Charts, slice 4 | G1–G2 pictographs, G3–G4 bar graphs, G4 dot plots, G7 stem-and-leaf | no value on a bar, no count under a row, no worked value on a leaf |
 | Charts, slice 4b | G2 tally, G5 line graph, G5 double bar, G6 pie chart, G8 box plot, G9 histogram | the six new modes; each lesson is offered only its own mode |
+| Charts, slice 4c | G6 «الجداول والمخططات التكرارية ذات الفئات», G9 «المدرجات التكرارية» (both its modes), G10 «المنحنى التكراري التراكمي» | an ogive key must be a point, the total or one class (never a median read off the curve); a density key must be a frequency (density × width) or the densest class, never a density |
 
 **Arguable titles** — the harakat fold draws a figure for these, and whether a figure
 *suits* the lesson is a judgement only a person can make. Generate one paper each and
@@ -119,8 +120,27 @@ nobody read.
   stop being served (their key says `figures`), they are not deleted. A bad paper that
   was already served is retired the usual way: «بلّغ عن مشكلة», approved by an admin.
 - **After turning it on:** generate one paper per kind in production and read it. The
-  «ما الجديد» entries for the figures say the drawings exist; they are true for the
-  offline path today and become true for live papers only from this moment.
+  «ما الجديد» entries for the figures say the drawings exist; they are true only when the
+  app falls back to the offline bank, because production worksheets and quizzes go through
+  `/generate/*` and the live model's drawings need `QUESTION_FIGURES_LIVE`; they become
+  true for live papers from this moment.
+- **Watch for answer keys written in words (flag on).** The live guard judges a bare number,
+  a class label, and (final fix round of slice 4c, for the histogram, the frequency-density
+  histogram and the cumulative curve) a class range or an approximate or unit-carrying number
+  wrapped in words («الفئة 20-40», «≈35», «35 students»). It still **does not judge a key with
+  words BEFORE its number** («الإجابة 35», "total 35") on any mode, nor a words key with a
+  number in it on the earlier modes: such a key keeps the drawing. While reading the first live papers, check the answer key of every figured
+  question against its drawing, not only the stem.
+- **The slice-4c «ما الجديد» entry is not shipped yet.** The PR that turns
+  `QUESTION_FIGURES_LIVE` on adds the entry `question-figures-charts-classes` (the
+  class-interval histogram, the cumulative frequency curve and the frequency-density
+  histogram), dated the day that PR merges. Its Arabic and English copy was written in
+  commit `0920d4aa` and removed again in `c1638f16` (it over-promised while live papers
+  have no drawings): recover it with
+  `git show 0920d4aa -- artifacts/mobile/services/whatsNew.ts artifacts/mobile/services/locales`,
+  re-read it against what the flag then does, and keep it the newest entry in
+  `WHATS_NEW` (`whatsNew.test.ts` checks the order). The earlier slices' entries use the
+  same unconditional wording as that copy did; they were not changed.
 
 ## Sign-off
 
@@ -133,12 +153,14 @@ Record the result here, in the PR that turns the flag on, not in chat.
 | Number line and counters |  |  |  |  |  |  |  |
 | Charts (slice 4) |  |  |  |  |  |  |  |
 | Charts (slice 4b) |  |  |  |  |  |  |  |
+| Charts (slice 4c) |  |  |  |  |  |  |  |
 | Arguable titles |  |  |  |  |  |  |  |
 
 ## Not covered by this read (still true after it)
 
 Android rendering and the native drawing path; the Word and class-deck alt lines for a
 chart; the app's own «Export PDF» button (the same HTML builders were printed in the
-sweeps instead); a pie of more than 6 sectors, a tally of more than 6 rows, the Grade 10
-cumulative curve, histograms of unequal classes and the Grade 6 class-interval lesson
-(none has a drawing). The full per-slice limits are in `docs/status-log.md`.
+sweeps instead); a pie of more than 6 sectors, a tally of more than 6 rows, interpolated
+readings off the cumulative curve (median, quartiles, percentiles: words only), and
+densities that are not whole numbers (refused). The full per-slice limits are in
+`docs/status-log.md`.
