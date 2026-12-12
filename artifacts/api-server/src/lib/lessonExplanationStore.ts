@@ -83,3 +83,29 @@ export async function markApprovedForStudents(ids: string[]): Promise<number> {
     .returning({ id: aiArtifacts.id });
   return updated.length;
 }
+
+/**
+ * Which of these lesson refs have a live, approved explanation in this
+ * language. One query for the whole list, so the library's lesson list does
+ * not probe lesson by lesson. Same three filters as the other student reads.
+ */
+export async function readAvailableLessonRefs(
+  lessonRefs: readonly string[],
+  language: "arabic" | "english",
+): Promise<string[]> {
+  const { db, aiArtifacts } = await import("@workspace/db");
+  const { and, eq, inArray, isNotNull, isNull } = await import("drizzle-orm");
+  const rows = await db
+    .selectDistinct({ lessonRef: aiArtifacts.lessonRef })
+    .from(aiArtifacts)
+    .where(
+      and(
+        eq(aiArtifacts.kind, "lesson-teaching"),
+        eq(aiArtifacts.language, language),
+        inArray(aiArtifacts.lessonRef, [...lessonRefs]),
+        isNull(aiArtifacts.retiredAt),
+        isNotNull(aiArtifacts.studentApprovedAt),
+      ),
+    );
+  return rows.map(r => r.lessonRef).filter((r): r is string => typeof r === "string");
+}
