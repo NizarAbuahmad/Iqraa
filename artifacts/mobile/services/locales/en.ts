@@ -3543,6 +3543,8 @@ export const en = {
   whatsNewStudentPathBody: 'For students in Grades 5–10: on School there is now a «Your path» card showing the next lesson your teacher is waiting on, and how many of the unit\'s lessons you have done. Open it to see every lesson in the unit and what you have finished.',
   whatsNewLessonSummaryTitle: 'A lesson summary for revising',
   whatsNewLessonSummaryBody: 'On any lesson that has an explanation, tap «Summarise this lesson»: what you need to know, a worked example, common mistakes, then «Test yourself» questions to revise with. Every summary is also under Library → Lesson summaries.',
+  whatsNewArabicTitle: 'Arabic: Grade 1 letters',
+  whatsNewArabicBody: '28 lessons to practise letters, syllables and words, following the Grade 1 Arabic (Lughati) book, semester 1.',
   firstRunTitle: 'The road to your first result',
   firstRunHeadline: 'Four short steps, and your first result about your class arrives.',
   firstRunHeadlineReady: 'All set. Waiting for your students’ answers.',
