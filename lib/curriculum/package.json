@@ -16,7 +16,7 @@
     "./prior-knowledge": "./src/priorKnowledge.ts",
     "./skills": "./src/skills.ts",
     "./arabic": "./src/arabic/index.ts",
-    "./music":"./src/music/index.ts",
+    "./music": "./src/music/index.ts",
     "./math-formulas": "./src/mathFormulas.ts",
     "./quran-titles": "./src/quranTitles.ts",
     "./quran-memorize": "./src/quranMemorize.ts",
