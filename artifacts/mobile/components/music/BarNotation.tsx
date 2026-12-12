@@ -11,12 +11,10 @@
 import React from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, Ellipse, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
-import { UNITS, type Bar, type RhythmEvent, type TimeSig } from '@workspace/curriculum/music';
+import type { Bar, RhythmEvent, TimeSig } from '@workspace/curriculum/music';
 import { useColors } from '@/hooks/useColors';
+import { PAD_L, barWidth, symbolXs } from '@/services/music/notationLayout';
 
-const UNIT_W = 16;
-const PAD_L = 36;
-const PAD_R = 10;
 const H = 84;
 const LINE = 54;
 
@@ -61,19 +59,18 @@ function NoteSymbol({ e, cx, ink }: { e: RhythmEvent; cx: number; ink: string })
   );
 }
 
-export function BarNotation({ bar, sig, active = -1, label }: { bar: Bar; sig: TimeSig; active?: number; label: string }) {
+export function BarNotation({ bar, sig, active = -1, label, accents = [] }: { bar: Bar; sig: TimeSig; active?: number; label: string; accents?: readonly number[] }) {
   const colors = useColors();
   const ink = colors.foreground;
-  const total = bar.reduce((n, e) => n + UNITS[e.value], 0);
-  const W = PAD_L + total * UNIT_W + PAD_R;
-  let at = 0;
+  const W = barWidth(bar);
+  const xs = symbolXs(bar);
   const symbols = bar.map((e, i) => {
-    const cx = PAD_L + at * UNIT_W + 9;
-    at += UNITS[e.value];
+    const cx = xs[i]!;
     return (
       <React.Fragment key={i}>
         {i === active ? <Rect x={cx - 12} y={8} width={26} height={H - 16} rx={8} fill={colors.selected} /> : null}
         <NoteSymbol e={e} cx={cx} ink={ink} />
+        {accents.includes(i) ? <Path d={`M${cx - 4} 4 L${cx + 8} 9 L${cx - 4} 14`} fill="none" stroke={ink} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" /> : null}
       </React.Fragment>
     );
   });
