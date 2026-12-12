@@ -169,6 +169,8 @@ describe("API mount order", { skip: built ? false : "run `pnpm build` first" }, 
     // existing /student routes.
     const read = await fetch(`${base}/student/lesson-explanation/kbl-x`);
     assert.equal(read.status, 401);
+    const available = await fetch(`${base}/student/lesson-explanation?lessonIds=kbl-x`);
+    assert.equal(available.status, 401);
     const report = await fetch(
       `${base}/student/lesson-explanation/00000000-0000-4000-8000-000000000000/report`,
       { method: "POST" },
