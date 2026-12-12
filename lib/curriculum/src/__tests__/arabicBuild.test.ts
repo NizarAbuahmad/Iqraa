@@ -146,18 +146,23 @@ test('word-pick: an alt counts as the target letter', () => {
     assert.ok(!a.choices.includes('مَكْتَبَةٌ'), a.id);
     assert.equal(a.choices.length, 3, a.id); // target + مَاءٌ + سَمَكٌ
   }
-  // and the alt itself identifies a word of the row as a valid key
-  const hAlt = mkAlt('h2', 'ه', [{ text: 'مَدْرَسَةٌ', pos: 'final' }], ['ة']);
-  const key = buildActivities(hAlt, [M, hAlt]).find(a => a.kind === 'word-pick')!;
-  assert.equal(key.choices[key.answer], 'مَدْرَسَةٌ');
-  assert.ok(!key.choices.includes('مَكْتَبَةٌ'));
+  // a row word holding ONLY the alt (no ه) is a valid key, and another word holding the alt is no distractor
+  const hAlt = mkAlt('h2', 'ه', [{ text: 'مَدْرَسَةٌ', pos: 'final' }, { text: 'هِلَالٌ', pos: 'final' }], ['ة']);
+  assert.ok(!bare('مَدْرَسَةٌ').includes('ه'), 'fixture: the word holds only the alt');
+  const picks = buildActivities(hAlt, [M, hAlt]).filter(a => a.kind === 'word-pick');
+  const onAlt = picks.filter(a => a.choices[a.answer] === 'مَدْرَسَةٌ');
+  assert.ok(onAlt.length >= 1, 'the alt-only word is used as a key');
+  for (const a of onAlt) assert.ok(!a.choices.includes('مَكْتَبَةٌ'), a.id);
+  for (const a of picks) {
+    assert.ok(hAlt.words.some(w => w.text === a.choices[a.answer]), a.id);
+    assert.ok(!a.choices.includes('مَكْتَبَةٌ'), a.id);
+  }
 });
 
 test('letter-find on later rows offers only taught letters and respects the alts', () => {
   const letters = TABLE.filter((x): x is LetterRow => x.kind === 'letter');
   for (let i = 1; i < letters.length; i++) {
     const r = letters[i]!;
-    if (r.key === 'z') continue;
     const taught = new Set(letters.slice(0, i + 1).flatMap(x => [x.glyph, ...(x.alts ?? [])].map(baseOf)));
     const own = new Set([r.glyph, ...(r.alts ?? [])].map(baseOf));
     for (const a of buildActivities(r, TABLE)) {
@@ -213,11 +218,15 @@ test('tanween rows of every mark key the form that carries the mark', () => {
     });
     // the stem ending in ا takes the fatha mark alone
     const alone = acts[2]!;
-    if (mark === 'fatha') assert.equal(alone.choices[alone.answer], 'عَصَاً');
-    else assert.ok(alone.choices.includes('عَصَاً'));
+    assert.equal(alone.kind, 'syllable');
+    const choices: string[] = alone.choices;
+    if (mark === 'fatha') assert.equal(choices[alone.answer], 'عَصَاً');
+    else assert.ok(choices.includes('عَصَاً'));
   }
 });
 
 test('buildActivities is deterministic', () => {
-  for (const r of TABLE) assert.deepEqual(buildActivities(r, TABLE), buildActivities(r, TABLE), r.key);
+  const tan: TanweenRow = { kind: 'tanween', key: 't1', lessonId: 'kbl-g1-arabic-s1-nccd-t1', name: 't', mark: 'kasra',
+    stems: ['كِتَاب', 'قَلَم', 'عَصَا', 'بَاب', 'بَيْت', 'نَهْر'] };
+  for (const r of [...TABLE, tan]) assert.deepEqual(buildActivities(r, [...TABLE, tan]), buildActivities(r, [...TABLE, tan]), r.key);
 });
