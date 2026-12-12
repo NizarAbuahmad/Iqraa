@@ -22,3 +22,27 @@ export function canReissueLoginCode(target: {
   if (target.passwordHash && target.emailVerified) return false;
   return true;
 }
+
+/**
+ * Why a teacher may not reissue THIS account's code even though it is a code
+ * account, or null when they may.
+ *
+ * A reissue deletes the account's sessions and hands the teacher a fresh code
+ * that signs in as it. That is fair for the family of the teacher's own
+ * student. It is not fair for an account that is also linked to another
+ * teacher's student — a parent of two children taught by two teachers is one
+ * account with two roster links — because the teacher would then hold a
+ * session that reads the OTHER teacher's child's marks, homework and messages.
+ * Nor for a role that is not a family's: a code-only account is only ever a
+ * student or a parent.
+ */
+export type ReissueRefusal = "not_a_family_account" | "shared_account";
+
+export function reissueRefusal(
+  target: { role: string },
+  linkedToAnotherTeachersStudent: boolean,
+): ReissueRefusal | null {
+  if (target.role !== "student" && target.role !== "parent") return "not_a_family_account";
+  if (linkedToAnotherTeachersStudent) return "shared_account";
+  return null;
+}
