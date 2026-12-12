@@ -10,6 +10,59 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Web: a `script-src` Content-Security-Policy, and the e2e journey now runs under it — 2026-12-12
+
+**What.** `artifacts/mobile/public/_headers` had `frame-ancestors 'none'` as its whole CSP, and said a script policy was
+"a separate change". The web build keeps the session tokens in `localStorage`, so one XSS bug anywhere could read them
+(security review, «Web tokens in localStorage and no `script-src` CSP»). The `/*` block now sends
+`script-src 'self'` + Google Sign-In (`accounts.google.com/gsi/client`, the one path), the Contentsquare tag
+(`t.contentsquare.net`, `*.contentsquare.net`, `*.contentsquare.com`) and Cloudflare's own beacon
+(`static.cloudflareinsights.com`); `worker-src 'self' blob:`; `object-src 'none'`; `base-uri 'self'`; and the existing
+`frame-ancestors 'none'`. No `'unsafe-inline'`, no `'unsafe-eval'`. **Not restricted, on purpose:** `default-src`,
+`style-src` (react-native-web and Expo write inline styles), `img-src`, `connect-src`, `frame-src`, `font-src`,
+`media-src` — teachers' content comes from many hosts and narrowing those is a separate, far riskier change for much less
+protection. With `script-src` in place an injected `<script>`, an inline `onerror=`/`onclick=` handler, a `javascript:`
+link, a script from another host, a `<base>` tag and `eval()` do not run.
+
+**Audit that made it safe** (against a real `expo export --platform web`): `index.html` has one `<script src>` (the entry
+bundle) and no inline script; no source file writes a `<script>` into generated HTML (exports, print views and the PDF
+capture write into an iframe/popup, which inherits this policy); no bundle runs `eval()`/`new Function()` on a path a browser
+takes (Metro's dev chunk loader and `function-bind`/`setImmediate` fallbacks behind feature tests); the only scripts added at
+run time are the Google button (`GoogleSignInButton.tsx`) and the Contentsquare tag (`contentsquare.ts`). PostHog is
+`posthog-react-native` and loads no script. The earlier `_headers` comment said the app has no `<iframe>`; it embeds
+YouTube in two places — irrelevant to `frame-ancestors` (that is about being framed) and unaffected here, but corrected.
+
+**Verified.**
+- Served the production-mode build with this exact header in Chromium: `/`, `/login`, `/register`, `/join-class`,
+  `/take/ABCDEF` render with **0** `securitypolicyviolation` events and no page errors; an injected inline script, a foreign
+  script, an inline `onerror`, a `javascript:` link, an injected `<base>` and `eval('1+1')` are all blocked; a blob worker runs.
+- The **full e2e journey** (teacher signs up, makes a class, publishes an exam, a student with no account hands it in, the
+  teacher sees it) passes against a local Postgres with the real `_headers` applied: 0 violations on either side.
+  `e2e/serve.mjs` now sends the `/*` block of the build's `_headers` (it sent none, so CI never exercised any header), and
+  `pinLocale` installs a violation recorder; `teacher-to-student.spec.ts` fails on any. A throwaway spec confirmed the
+  recorder sees a blocked script.
+- `services/__tests__/cspPolicy.test.ts` (6 tests): script-src has `'self'` and none of `'unsafe-inline'`, `'unsafe-eval'`, `*`,
+  `data:`, `blob:`, `http:`/`https:`; objects, `<base>` and framing are shut; the set of files that create a `<script>` is exactly the two
+  above, and the URLs they load match the policy (with a matcher that rejects `accounts.google.com/other.js` and
+  `accounts.google.com.evil.example`); no `<script` in any template; no `eval(`/`new Function(` in source. Removing
+  Contentsquare from the policy makes it fail. Whole-monorepo typecheck clean.
+
+**Not verified.**
+- **Google Sign-In, Contentsquare and the Cloudflare beacon were not run** (this sandbox cannot reach those hosts). The policy
+  was checked to *permit* their exact URLs in a browser (no violation event), but nothing was loaded from them. Google's
+  button also needs `frame-src`/`connect-src`/`style-src` for `accounts.google.com`, which this policy does not restrict;
+  if one is ever added, Google's documented list must be included. The Contentsquare host list is from memory of its
+  docs, not tested; if its tag loads from a host not listed, analytics stop and the browser console says
+  `script-src-elem`. Check the Contentsquare dashboard still receives sessions after deploy.
+- Chromium only; Safari and Firefox not run. Android/iOS are unaffected (no browser).
+- Cloudflare applying `_headers` as written: the file's syntax is unchanged from what already works there, but the new header
+  has not been seen on app.iqrra.com. After deploy: `curl -sI https://app.iqrra.com/ | grep -i content-security`, then open
+  the site signed in once with the console open.
+- Not a fix for the tokens being in `localStorage`; it makes the way in narrower.
+
+**Roll back.** One line: restore `Content-Security-Policy: frame-ancestors 'none'` in `public/_headers`. It deploys as a
+web-bundle-only change.
+
 ## Code-guessing: hourly ceilings on the three unauthenticated code lookups — 2026-12-11
 
 **What.** Follow-up to the security review entry below («Enumerable 6-character codes»). `GET /auth/join/:code`
