@@ -40,6 +40,15 @@ const ALL_ROLES: readonly TourRole[] = ['teacher', 'student', 'parent'];
 /** Newest first. Append above the top entry; never edit an `id` that has shipped. */
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: 'arabic-corner-letters',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-12',
+    roles: ['teacher', 'student'],
+    titleKey: 'whatsNewArabicTitle',
+    bodyKey: 'whatsNewArabicBody',
+    route: '/curriculum/arabic',
+  },
+  {
     // No `route`: the dialog opens on the student's home, and the tile is in the library.
     id: 'lesson-summary',
     // The day it merges — a later day stays hidden until it comes; re-date it if the merge is another day.
@@ -47,6 +56,15 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     roles: ['student'],
     titleKey: 'whatsNewLessonSummaryTitle',
     bodyKey: 'whatsNewLessonSummaryBody',
+  },
+  {
+    id: 'music-room-staff',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-11',
+    roles: ['teacher', 'student'],
+    titleKey: 'whatsNewMusicStaffTitle',
+    bodyKey: 'whatsNewMusicStaffBody',
+    route: '/curriculum/arts',
   },
   {
     // No `route`: a live game starts from a deck's presenter, there is no screen to jump to.

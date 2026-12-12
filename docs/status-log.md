@@ -68,6 +68,221 @@ Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
 **No defect found by looking** in this slice's drawings. The look was done before the final fix round above, which changed the offline stream of the three families with figures on (contexts, spans and options): the stems it produces were read (about a dozen, in Arabic) but the browser and print passes were **not** repeated.
 
+## Web: a `script-src` Content-Security-Policy, and the e2e journey now runs under it — 2026-12-12
+
+**What.** `artifacts/mobile/public/_headers` had `frame-ancestors 'none'` as its whole CSP, and said a script policy was
+"a separate change". The web build keeps the session tokens in `localStorage`, so one XSS bug anywhere could read them
+(security review, «Web tokens in localStorage and no `script-src` CSP»). The `/*` block now sends
+`script-src 'self'` + Google Sign-In (`accounts.google.com/gsi/client`, the one path), the Contentsquare tag
+(`t.contentsquare.net`, `*.contentsquare.net`, `*.contentsquare.com`) and Cloudflare's own beacon
+(`static.cloudflareinsights.com`); `worker-src 'self' blob:`; `object-src 'none'`; `base-uri 'self'`; and the existing
+`frame-ancestors 'none'`. No `'unsafe-inline'`, no `'unsafe-eval'`. **Not restricted, on purpose:** `default-src`,
+`style-src` (react-native-web and Expo write inline styles), `img-src`, `connect-src`, `frame-src`, `font-src`,
+`media-src` — teachers' content comes from many hosts and narrowing those is a separate, far riskier change for much less
+protection. With `script-src` in place an injected `<script>`, an inline `onerror=`/`onclick=` handler, a `javascript:`
+link, a script from another host, a `<base>` tag and `eval()` do not run.
+
+**Audit that made it safe** (against a real `expo export --platform web`): `index.html` has one `<script src>` (the entry
+bundle) and no inline script; no source file writes a `<script>` into generated HTML (exports, print views and the PDF
+capture write into an iframe/popup, which inherits this policy); no bundle runs `eval()`/`new Function()` on a path a browser
+takes (Metro's dev chunk loader and `function-bind`/`setImmediate` fallbacks behind feature tests); the only scripts added at
+run time are the Google button (`GoogleSignInButton.tsx`) and the Contentsquare tag (`contentsquare.ts`). PostHog is
+`posthog-react-native` and loads no script. The earlier `_headers` comment said the app has no `<iframe>`; it embeds
+YouTube in two places — irrelevant to `frame-ancestors` (that is about being framed) and unaffected here, but corrected.
+
+**Verified.**
+- Served the production-mode build with this exact header in Chromium: `/`, `/login`, `/register`, `/join-class`,
+  `/take/ABCDEF` render with **0** `securitypolicyviolation` events and no page errors; an injected inline script, a foreign
+  script, an inline `onerror`, a `javascript:` link, an injected `<base>` and `eval('1+1')` are all blocked; a blob worker runs.
+- The **full e2e journey** (teacher signs up, makes a class, publishes an exam, a student with no account hands it in, the
+  teacher sees it) passes against a local Postgres with the real `_headers` applied: 0 violations on either side.
+  `e2e/serve.mjs` now sends the `/*` block of the build's `_headers` (it sent none, so CI never exercised any header), and
+  `pinLocale` installs a violation recorder; `teacher-to-student.spec.ts` fails on any. A throwaway spec confirmed the
+  recorder sees a blocked script.
+- `services/__tests__/cspPolicy.test.ts` (6 tests): script-src has `'self'` and none of `'unsafe-inline'`, `'unsafe-eval'`, `*`,
+  `data:`, `blob:`, `http:`/`https:`; objects, `<base>` and framing are shut; the set of files that create a `<script>` is exactly the two
+  above, and the URLs they load match the policy (with a matcher that rejects `accounts.google.com/other.js` and
+  `accounts.google.com.evil.example`); no `<script` in any template; no `eval(`/`new Function(` in source. Removing
+  Contentsquare from the policy makes it fail. Whole-monorepo typecheck clean.
+
+**Not verified.**
+- **Google Sign-In, Contentsquare and the Cloudflare beacon were not run** (this sandbox cannot reach those hosts). The policy
+  was checked to *permit* their exact URLs in a browser (no violation event), but nothing was loaded from them. Google's
+  button also needs `frame-src`/`connect-src`/`style-src` for `accounts.google.com`, which this policy does not restrict;
+  if one is ever added, Google's documented list must be included. The Contentsquare host list is from memory of its
+  docs, not tested; if its tag loads from a host not listed, analytics stop and the browser console says
+  `script-src-elem`. Check the Contentsquare dashboard still receives sessions after deploy.
+- Chromium only; Safari and Firefox not run. Android/iOS are unaffected (no browser).
+- Cloudflare applying `_headers` as written: the file's syntax is unchanged from what already works there, but the new header
+  has not been seen on app.iqrra.com. After deploy: `curl -sI https://app.iqrra.com/ | grep -i content-security`, then open
+  the site signed in once with the console open.
+- Not a fix for the tokens being in `localStorage`; it makes the way in narrower.
+
+**Roll back.** One line: restore `Content-Security-Policy: frame-ancestors 'none'` in `public/_headers`. It deploys as a
+web-bundle-only change.
+
+## Code-guessing: hourly ceilings on the three unauthenticated code lookups — 2026-12-11
+
+**What.** Follow-up to the security review entry below («Enumerable 6-character codes»). `GET /auth/join/:code`
+(returns a class's roster names), `/take/*` (exam share codes) and `POST /live/:code/join` each had only a per-minute
+per-IP limit, sized for a classroom behind one NAT: 60, 240 and 240 a minute — 86,400, 345,600 and 345,600 guesses a day
+from one address. Each now also has an hourly ceiling (`lib/codeLookupLimits.ts`): 600, 3,000 and 2,000 an hour, i.e. 14,400,
+72,000 and 48,000 a day. The per-minute limits are unchanged and run first. Tripping one answers the same 429
+`rate_limited` as before.
+
+**Verified.** `codeLookupLimits.test.ts` pins that each ceiling is an hour window, below what its per-minute limit
+allows in an hour, at least 400 (a class of 40 with retries), and that the names are distinct so the buckets do not share
+a row. Typecheck clean; api-server `pnpm build` then `pnpm test`: 3,644 pass. I read the routes under the `/take` ceiling:
+only `GET /take/:code` and `POST /take/:code/claim` (the sitting, `/take/attempt/*`, is excluded as before) and nothing in
+the app polls either.
+
+**Not verified / limits.** The ceilings are sized by reasoning, not by traffic: no production request counts were read, so
+a school whose whole building sits one exam through one address could still trip `take-hour` — raise it in
+`codeLookupLimits.ts` if a teacher reports it. This is a speed bump on one address, not a wall: guessing from many addresses
+is not slowed. `/auth/redeem`, `/auth/claim` and the response differences between «no such code» and «expired» are untouched.
+The 429 for an hourly ceiling carries the same `Retry-After` header, up to an hour.
+
+## Security review, 2026-12-10: the findings fixed in code, and the ones that are not — 2026-12-11
+
+**What.** A read-through of the API, verifier, web/mobile client, CI and dependencies for security faults, then fixes
+for the ones that were confirmed and cheap to close safely. Nothing here changes what a teacher sees, except that a
+parent can no longer link to a child through the class code (item 3).
+
+**Fixed.**
+1. **Verifier exhaustion (`artifacts/math-verifier`).** The service is deployed `--allow-unauthenticated`. The input
+   gate stopped code execution but not `9**9**9**9`, `10**10**8` or `factorial(999999999)`, each of which runs to the
+   2 s timeout, which kills the single worker and makes the next request re-import SymPy. `verify_core._assert_cheap` now
+   refuses power towers, exponent literals of 5+ digits and a `factorial` argument that is not a short integer or one
+   letter; `x^2y^2`, `(x+1)^2 + (x-1)^2`, `2^10`, `factorial(5)` and `12500` still pass (`test_equations.py`).
+   Request bodies are bounded (`/compute/derivative` was an unbounded `dict`; distractors cap at 12). An optional
+   shared key, `MATH_VERIFIER_API_KEY`, is checked in constant time and answers 404; **unset it stays open**, so
+   merging changes nothing until `docs/deploying.md` «The verifier's shared key» is done (API first, then verifier).
+2. **Shared-pool poisoning (`routes/generate.ts`).** A teacher's free-text `avoid` went into the prompt but is not in
+   the pool key, so the result was stored and served to every teacher asking for that lesson. A request that will be
+   stored now gets only server-derived `avoid` (`clientAvoidFor`); one that will not (own material, pool full) keeps it.
+3. **Parent on the class code (`lib/claimDecision.ts`).** Anyone can register as a parent, and a class-code claim by a
+   parent linked at once, to any child with no parent yet. `decideClaim` now refuses it with
+   `claim_parent_needs_student_code` (the app already translates it), before asking for a name. A parent uses the code
+   the teacher wrote for the child, as `/auth/redeem` already required. **Product change**: parents who joined this way
+   before are unaffected; new ones need the child's own code.
+4. **IPv6 rate-limit bypass (`lib/clientIpKey.ts`).** The default limiter key was the raw address, so an IPv6 client
+   had a fresh bucket per address in its /64. IPv6 now keys on the /64; IPv4 and IPv4-mapped are unchanged.
+5. **Login-code reissue (`routes/roster.ts`).** A teacher could reissue the code of a code-only parent also linked to
+   another teacher's student and so sign in as them. Refused with `shared_account`, and for any role but student/parent.
+6. **Google link (`lib/googleLink.ts`).** Linking Google to an unverified row cleared the password but kept the login code.
+7. **Dependencies.** `body-parser` 2.3.0 → 2.4.0 and `proxy-addr` 2.0.7 → 2.0.8 by override, as for `qs`.
+
+**Verified.** `pnpm run typecheck` (whole monorepo) clean; api-server build then `pnpm test`: 3637 pass, 0 fail;
+`python -X utf8 test_equations.py`: 153/153; the verifier's HTTP layer exercised with FastAPI's test client (key unset =
+open, set = 404 without/with a wrong header, 200 with the right one, 422 on oversize bodies, a tower refused in 0.00 s).
+
+**Not verified.** The `*.db.test.ts` suites (they need a database, which this session did not have): the one that asserted
+a parent links at once through the class code was rewritten by reading, in `claimApproval.db.test.ts`, and has not run. The
+mobile suite was not run (no mobile file changed). Nothing was deployed; the verifier key is not set anywhere.
+
+**Found and NOT fixed** (so they are not lost).
+- Web keeps tokens in `localStorage` and `_headers` has no `script-src` CSP (documented in `secureStorage.ts`).
+- The 6-character class and student codes are still enumerable at a rate bounded only by the per-IP limits; the join
+  and take previews return a roster of minors' names, and the responses distinguish a live class code from a student code.
+- `zod` is 3.x in the workspace and the advisory is fixed only in 4.6.6 (a major migration).
+- `/healthz/ai-budget` is public (spend, limit, models) and anonymous `/site/ask` spends from the same monthly budget.
+- `/media/unsplash-photo` and `/media/youtube-video` have no per-user limit; dictation `audioUrl` and class-resource
+  `thumbnailUrl` accept any https host; `/generate/*` free-text fields are not clamped; uploads trust the declared MIME.
+- `POST /take/:code/claim` lets a code holder claim a name that has a linked account; the rate limiter fails open if its
+  store errors; `school_admin` is in `ADMIN_ROLES` with unscoped reads (assigned to nobody today).
+- Actions are pinned to tags, not SHAs; the API image runs as root and `.dockerignore` does not list `.env*`.
+
+## Prior-knowledge review: the re-teach / oral-question fix, checked on production — 2026-12-12
+
+**What.** One live Arabic lesson plan generated on production after #1692 deployed (API served `ff037ec`), to see
+whether the two prompt changes of «the re-teach covers its title, an oral question stays with its concept»
+(2026-12-11) show up in a real reply. Same lesson as the earlier checks (نظرية بور لذرة الهيدروجين, Grade 10
+chemistry), Arabic interface, review option on, demo account, no readiness results. A fresh variant
+(`119ac1f1-…`), so the pool restart worked. Docs only.
+
+**Read and found.**
+- **Oral questions stay with their concept: yes.** Each is named for its concept and asks about it:
+  «استكشاف الذرة ومراحل اكتشافها» → who found the positive nucleus; «أهمية التجريب في الكيمياء» → why
+  theories rest on experiments; «ترتيب العناصر وخصائصها في الجدول الدوري» → atomic size down a group.
+  None filed under another concept.
+- **Re-teach covers its title: two of three.** «مكوّنات الذرة» (three particles and where they sit; sodium
+  worked) and «التوزيع الإلكتروني» (carbon worked in four steps) do. The third, «الجدول الدوري … ميلها إلى فقد
+  الإلكترونات أو اكتسابها», names losing and gaining; its worked example shows only sodium losing, and gaining
+  appears only in the check question (chlorine). Better than before, not complete.
+- **Answer keys, all checked by hand and correct:** Na 11 protons/11 electrons, O 8; Na `1s² 2s² 2p⁶ 3s¹`,
+  C `1s² 2s² 2p²`, Ne `1s² 2s² 2p⁶`; Li loses, F gains, Cl gains; atomic size increases down a group.
+- «سطر أخير» absent. The Rutherford question has no key: the plan says the book text does not name him and to
+  accept the answer from earlier grades — honest, left as is.
+
+**Not verified.** One plan, one lesson, one language: it shows the fix works, not that it always does. The third
+concept's worked example not covering «اكتسابها» is a remaining rough edge and is not fixed. The English
+interface was not re-checked after this change.
+
+**Cleanup.** Demo account logged out and its saved session deleted. The only thing created on production is the
+generated plan.
+## The Arabic corner, slice 1: Grade 1 semester 1 letters (لغتي) — 2026-12-12
+
+**What.** A new corner, «لغتي» (`/curriculum/arabic`), with a tile in the library. It holds the 28 letter and tanween
+lessons of the Grade 1 semester 1 Arabic catalog (`kbl-g1-arabic-s1-nccd-*`, five units, in catalog order), 168
+generated activities (six per lesson) in four kinds: `letter-find` (pick the letter among others, then pick its form),
+`position` (where in the word: start, middle or end; the target letter is coloured and underlined), `syllable` (pick the
+syllable by its vowel mark; in the tanween lessons, pick the word by its tanween) and `word-pick` (which word has the
+letter). Content and the pure rules are in `lib/curriculum/src/arabic/`; the audio plan, the silent-by-default gate
+(`services/arabic/audioGate.ts`), progress (`services/arabic/progress.ts`, stars kept per activity) and the highlight
+cutter (`services/arabic/highlight.ts`) are in `artifacts/mobile/services/`; the screens are
+`app/curriculum/arabic/{_layout,index,[lessonId]}.tsx` and `components/arabic/` (`ChoiceFrame`, four views,
+`ListenButton`). The corner's colour is one row in `constants/corners.ts`. A wrong tap disables only that choice; the
+first right tap ends the activity with 1 to 3 stars. A «ما الجديد» entry (`arabic-corner-letters`, teacher and student,
+dated 2026-12-12) announces it. No schema, API, native module or env key changed: a web deploy plus an OTA, no
+`app.json` `version` bump.
+
+**Silent by design.** No sound ships. `ARABIC_AUDIO_REVIEWED` is empty and `ARABIC_AUDIO_BASE_URL` is unset, so
+`arabicClipAudible` is false for every clip and the «استمع» button draws nothing; the hub says so in a line («الأنشطة
+صامتة الآن، وسيُضاف الصوت بعد مراجعته»). The script that generates the clips is slice 2.
+
+**Verified.**
+- `pnpm run typecheck` (whole monorepo): clean, run again after the last edit.
+- `lib/curriculum`: `pnpm test` 1030 tests, 1030 pass, 0 fail; `pnpm run verify` 0 errors (2400 gaps, the existing
+  count of lessons without official outcomes).
+- `artifacts/mobile` `pnpm test`: 11021 tests, 11011 pass, 0 fail, 0 cancelled, 10 skipped. That run began before the
+  two small view edits below; the `arabic*` mobile tests (22) were re-run after them and pass.
+- api-server: `pnpm build` then `pnpm test`: 3646 tests, 3646 pass, 0 fail. `artifacts/math-verifier`
+  `python -X utf8 test_equations.py`: 124/124 checks passed (the sandbox had no `sympy`; it was installed with pip to
+  run this).
+- Real app, in a browser: `pnpm run dev:mobile:web` with `EXPO_PUBLIC_DEMO_MODE=true` and headless Chromium
+  (Playwright), a planted teacher session and the demo API stubs of `e2e/fixtures/demoApi.mjs`. The library tile opens
+  the hub; the hub (phone and 1280x800, light, dark, Arabic and English) shows the silent note, units 1 to 5 and
+  28 rows with «0 من 18 نجمة». Played to the finished card, all six activities each: u1_l6 ب (letter-find, form,
+  position, word-pick, two syllable items) on the phone in Arabic and English and on 1280x800; u2_l6 «تنوين الضم»
+  (six tanween word picks) on the phone in Arabic, English and dark; u2_l4 د (a non-joining letter: isolated and final
+  forms) on the phone in Arabic and dark. In every activity a wrong tap disabled only that choice and the others
+  stayed live; the right tap disabled all, showed «أحسنت!» and the «التالي» button; the last «التالي» gave the done card
+  and «العودة إلى الدروس». Choices measured 88x70 (letters and syllables) and 108-194x64-70 (words, positions), above
+  the 44-point floor. No «استمع»/«Listen» text or button appeared anywhere. Isolated, initial, final and non-joining
+  forms and the harakat read correctly and none was mirrored.
+- **Two defects were found and fixed** (`components/arabic/`): (1) the position screen's target letter was bold, and
+  a bold face is another face of the font, so the letter drew thicker than the rest of the word and its join to the
+  next letter changed; it is now colour plus underline, no weight, and the word's shapes match an unhighlighted copy
+  of the same word. (2) The choice row was laid out left to right in Arabic (the web document is pinned LTR and rows
+  flip themselves), so the first choice sat on the left; it now follows `isRTL` like the app's other rows.
+
+**Not verified / known limits.**
+- **The example words are the author's own choices.** The book's text is not in the repo: the words a letter's
+  activities use (بَيْتٌ, دُبٌّ, كِتَابٌ...) are not taken from the book. A teacher must confirm them against the Grade 1
+  book before this is called «by the book».
+- **Letter names and the vowel marks each lesson teaches are inferred from the catalog titles** (for example which
+  of fatha, damma, kasra a lesson drills), not read from the book.
+- **No audio clip exists or has been heard.** The corner is silent until `ARABIC_AUDIO_REVIEWED` is filled and
+  `ARABIC_AUDIO_BASE_URL` is set; the generator script is slice 2. The prompt-and-choice Listen wiring has never run
+  with a real clip.
+- Dark mode was looked at on the lesson screens (u2_l6, u2_l4) and the hub only; real-phone rendering was not seen:
+  every screenshot is desktop Chromium, so the system Arabic fallback face, the handwritten-style forms and the
+  underline under the target letter (faint on web, it skips the ink) are unchecked on iOS and Android. On native the
+  nested `Text` span for the target letter is untested.
+- Digits in «النشاط 1 من 6» and «0 من 18 نجمة» are Latin in the Arabic UI.
+- Only Grade 1 semester 1 is built; the semester 2 lessons and the generator script for the audio are later slices.
+- The «ما الجديد» entry is dated 2026-12-12; re-date it if the PR merges on a later day.
+
 ## Prior-knowledge review: the re-teach covers its title, an oral question stays with its concept — 2026-12-11
 
 **What.** Two rough edges the first live plans showed («Prior-knowledge review: two live lesson plans read on
@@ -195,6 +410,75 @@ kinds fails the new «the end-of-unit test is never served» test.
   no HTTP test for the new route's 200 and 400 shapes.
 
 **STATUS.md.** Read; no line in it stopped being true, so it is unchanged.
+## Android 1.7.0 (versionCode 17): the first production build with the Indigo and coral palette, uploaded to Play as a draft — 2026-12-11
+
+**What happened.** Iqraa#1682 (merged 2026-12-11) changed the app palette to Indigo and coral, but no production build carried it:
+the latest, 1.7.0 versionCode 16 (2026-12-07), was built from a branch four days earlier. `mobile-update.yml` publishes every merge to
+the `preview` channel only, and production OTAs are published by hand and reach only a 1.7.0 binary, so phones on 1.6.0 could not get the
+palette that way. Splash and icon colours in `app.json` are native and need a binary anyway.
+
+- **Build:** Mobile Android build run 13, `production` profile, from `main` at `9fca38af` (an ancestor check confirms `4a6e10e7`, the palette commit, is in it): EAS build `1a398f31-4a8e-4f77-8e65-7c44b5755da6`, version 1.7.0, versionCode 17 (EAS incremented it from 16), an app bundle. It also carries everything merged to `main` since 2026-12-07.
+- **Submit:** Mobile Android submit run 7, `build_id` above, `send_for_review=false`: «Submitted your app to Google Play Store», release status DRAFT on the production track.
+- **Why run 6 had failed:** it reused versionCode 16, which run 5 had already uploaded as a draft, and Google answered «This version code was already uploaded». The key and secrets were fine.
+
+**Not verified.** Play Console was not opened: that the draft shows versionCode 17, that the old versionCode 16 draft was discarded, release notes, and sending for review are all still to do by hand. The build was not installed on a phone; the internal APK on the `preview` channel carries the same JS and is the practical check. Which version is on users' phones is still not known from here.
+## Music room, slice 3: the staff, delayed stress and two-line reading (Grades 4–5) — 2026-12-11
+
+**What.** Three more lessons in the arts corner's music room, 18 hand-written activities, three new kinds. Grade 4
+«المدرّج الموسيقي ومفتاح (صول)» has six `staff-read` items (name a note, line or space, place a note by tapping the
+staff then «تأكيد», pick the treble clef). Grade 5 «النبر المتأخر» has six `stress-id` items (hear two cards that differ
+only in where the accent falls; read a bar drawn with accent marks). Grade 5 «القراءة الإيقاعية من خطين» has six
+`two-line-read` items (hear two lines together, pick the bottom line). Content and the pure rules are in
+`lib/curriculum/src/music/` (`staff.ts`, `stress.ts`, `activities.ts`); pure sound and layout in
+`artifacts/mobile/services/music/`; the screens are `StaffReadView`, `StressView`, `TwoLineView` and `StaffNotation` in
+`components/music/`, wired into `app/curriculum/arts/[lessonId].tsx`. The hub subtitle no longer says rhythm only, and
+a «ما الجديد» entry (`music-room-staff`) announces the lessons. No schema, API, native module or env key changed: a web
+deploy plus an OTA, no `app.json` `version` bump. A review fix went in with the wiring: the staff and stress screens
+now guard `onDone` against a double tap in one frame (a `doneRef`, as `TwoLineView` has), and a position the child has
+already tried wrongly in `place` mode is struck with a faint dashed line on the staff.
+
+**Verified.**
+- `pnpm run typecheck` (whole monorepo): clean, run again after the last edit.
+- `lib/curriculum`: `pnpm test` 1004 tests, 1004 pass, 0 fail; `pnpm run verify` 0 errors (2400 gaps, the existing
+  count of lessons without official outcomes, not this change).
+- `artifacts/mobile` `pnpm test`: the full suite was run twice (before and after the staff geometry change below):
+  0 failures, 0 cancelled both times (first run 10972 tests, 10962 pass, 10 skipped).
+- api-server: not run; `git diff --stat origin/main -- artifacts/api-server` is empty.
+- Real app, in a browser: `pnpm run dev:mobile:web` and headless Chromium (Playwright). The API was not running; the
+  session was a teacher account planted in `localStorage` (token + saved profile) with every `/api` call refused, so the
+  music room, which needs no API, opened normally. All 18 activities were played to completion in English on a
+  390×844 phone viewport, and again on 1280×800, with the «Well done!» message checked after each (the clef and two-line
+  answers were found by trying the choices, so those finished with more than one attempt). Screenshots of a staff
+  `name`, `place` (before, with the ghost note after tapping a band, and after a wrong confirm), line-or-space and
+  `clef` item, a stress `hear` (with a card lit) and `read` item, and two-line items were looked at. The first
+  activity of each lesson was also opened in Arabic on the phone viewport. What the screenshots showed: the tap bands
+  line up with the drawn positions (the band tapped is the position that was drawn and graded); the ghost note is
+  faint and in the corner colour; nothing is mirrored under Arabic (the staff, bars and clef read left to right, the
+  Arabic text right to left); the accent mark sits over its beat; the two lines of a two-line item are aligned beat for
+  beat; text is readable. **A defect was found and fixed:** the treble clef's top loop was cut flat at the top of its
+  box (the clef was taller than the staff view). The staff view is now 219 tall with the bottom line at 162
+  (`STAFF_VIEW` in `services/music/staff.ts`) and the whole clef shows.
+
+**Not verified / known limits.**
+- Dark mode was not looked at: every screenshot above is light mode, so the clef, ghost note and tap-band strike are
+  unchecked on the dark card.
+- The treble clef is a hand-drawn path. Its look was checked only as stated above, on a screen in a desktop browser; it
+  was never compared with the book's page or seen on a phone, and the bass and reversed clefs (the wrong choices) were
+  looked at the same way and no more.
+- **The solfège names (دو ري مي فا صول لا سي) are inferred from the lesson title «مفتاح (صول)».** The arts book's text
+  is not in the repo, so someone with the book must confirm them.
+- Whether the delayed accent can be heard on a phone speaker is unknown: the accent's gain 0.95 against 0.35 and its
+  length 0.9 against 0.5 of a beat are first guesses. In the browser check the sound played without an error, but no
+  one listened.
+- Two-line alignment is proven in pure code (`musicLayout.test.ts`) and was seen on screen only in the browser check
+  above, not on a device.
+- Place-mode tap targets are about 21–23 points high on a phone (the staff is 14 units per position in a 240-unit
+  box); select-then-confirm is the mitigation, and tap comfort on a real device is untested. A mouse click was the
+  only input used in the browser check.
+- Drawing the clef and writing dictated notes (objectives 2 and 3 of the staff lesson) are replaced by recognising and
+  placing notes, so the staff lesson is **not** claimed to be covered.
+- Grade 5 u2_l5 (Saidi / Sengin) is deliberately not built (slice 4; it needs a source a music teacher has reviewed).
+- The «ما الجديد» entry is dated 2026-12-11; re-date it if the PR merges on a later day.
 
 ## Live game: «ما يحتاج إلى مراجعة؟» — what the class got wrong, and a button to play it again — 2026-12-11
 

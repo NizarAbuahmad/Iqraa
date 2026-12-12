@@ -27,6 +27,7 @@ import { authMiddleware, TEACHER_ROLES, type AuthenticatedRequest } from "../mid
 import { parseTeacherProfile, teacherProfileOf } from "../lib/teacherProfile.ts";
 import { logger } from "../lib/logger.js";
 import { createRateLimiter } from "../lib/rateLimit.js";
+import { JOIN_LOOKUP_HOURLY } from "../lib/codeLookupLimits.ts";
 import { emailKey } from "../lib/rateLimitKeys.js";
 import { deleteObject, deletePublicObject, isPublicR2Configured, newAvatarKey, publicUrl, putPublicObject } from "../lib/r2.js";
 import { googleClientIds } from "../lib/googleClients.js";
@@ -1380,8 +1381,11 @@ router.post("/role", authMiddleware, roleSwitchLimiter, async (req: Authenticate
  * live code at once, not per code.
  */
 const joinLookupLimiter = createRateLimiter({ windowMs: 60 * 1000, max: 60, name: "join-lookup" });
+// Per minute alone allowed 86,400 guesses a day from one address; see
+// lib/codeLookupLimits.ts for why this number and what it does not stop.
+const joinLookupHourlyLimiter = createRateLimiter(JOIN_LOOKUP_HOURLY);
 
-router.get("/join/:code", joinLookupLimiter, async (req, res) => {
+router.get("/join/:code", joinLookupLimiter, joinLookupHourlyLimiter, async (req, res) => {
   try {
     if (!studentAccountsEnabled()) {
       res.status(403).json({

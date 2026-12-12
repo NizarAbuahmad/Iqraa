@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { resetRateLimits } from "../helpers/db";
-import { pinLocale, signUpAndVerify } from "../helpers/journey";
+import { cspViolations, pinLocale, signUpAndVerify } from "../helpers/journey";
 
 /**
  * The journey a teacher actually takes, end to end, against the real API and
@@ -165,6 +165,11 @@ test("teacher publishes an exam and a student hands it in", async ({ browser }) 
     await expect(teacher.getByText("1 of 1 students marked")).toBeVisible({ timeout: 60_000 });
     await expect(teacher.getByText(STUDENTS[0]!, { exact: true })).toBeVisible();
   });
+
+  // The build is served with the real Content-Security-Policy (serve.mjs): nothing a teacher
+  // or a student did above may have been blocked by it.
+  expect(cspViolations(teacherCtx), "CSP violations on the teacher's pages").toEqual([]);
+  expect(cspViolations(studentCtx), "CSP violations on the student's pages").toEqual([]);
 
   await teacherCtx.close();
   await studentCtx.close();
