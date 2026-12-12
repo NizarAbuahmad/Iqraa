@@ -204,13 +204,13 @@ Checked 2026-10-22:
   neither that nor the student deleting their account deletes the recordings in R2 (privacy §6
   says so). They go only with a re-take, a quiz retake, the teacher deleting the attempt, or the
   teacher's account. To decide: purge them on archive and/or with the student's account.
-- **Uploaded images keep the metadata the device wrote, which can include where a photo was
-  taken.** The client re-encodes a photo only when it shrinks it (long edge over 1600 px): on the
-  web through a canvas, which writes no metadata; on a phone through `expo-image-manipulator`,
-  whose output was not checked for metadata. A smaller photo, or one whose resize fails, is sent as
-  its file's own bytes, and the server stores them as received. That covers
-  project photos, chat images and lesson media. Privacy §1 now says an attached image may carry its
-  own metadata. To do: strip EXIF/GPS on the server, or always re-encode on the client.
+- **The API strips EXIF/GPS, XMP, IPTC, comments and PNG text from JPEG and PNG uploads before storing
+  them (`lib/imageMetadata.ts`, applied in `putObject` / `putPublicObject`).** The picture bytes are
+  copied, not re-encoded, and a JPEG keeps only its orientation tag. **Not covered:** WebP, HEIC and
+  GIF are stored as received, and a JPEG or PNG the stripper cannot walk to its end is stored as
+  received. Not checked against a real phone photo or R2. Privacy §1 still says an attached image may
+  carry its own metadata; the wording was not changed. Entry: «Uploaded photos lose their location
+  metadata before they are stored» in the log.
 - **Neon is on Launch (applied 2026-10-23 by the owner); two checks remain.** Autoscaling 0.25-0.5
   CU, scale to zero on: about $10 a month expected, about $39 at most (estimates; read Neon's
   Usage page weekly for a month). Check `pooled` on `GET /api/healthz/pool` (admin key) once this
