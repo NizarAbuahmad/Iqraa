@@ -50,6 +50,15 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     toolId: 'teaching-strategies',
   },
   {
+    id: 'rescue-mistakes',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-12',
+    roles: ['student'],
+    titleKey: 'whatsNewRescueTitle',
+    bodyKey: 'whatsNewRescueBody',
+    route: '/my-exams',
+  },
+  {
     id: 'arabic-corner-letters',
     // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
     date: '2026-12-12',

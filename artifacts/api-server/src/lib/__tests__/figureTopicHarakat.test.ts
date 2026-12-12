@@ -61,8 +61,10 @@ const REAL: [number, string, string, string[]][] = [
   [6, "الصف السادس", "القِطاعاتُ الدّائِرِيَّةُ", ["chart"]],
   [8, "الصف الثامن", "الرُّبَيعيّات", ["chart"]],
   [9, "الصف التاسع", "المدرجات التكرارية", ["chart"]],
+  // slice 4c: the class-interval histogram (G6) and the cumulative frequency curve (G10)
+  [6, "الصف السادس", "الجَداوِلُ وَالمُخَطَّطاتُ التَّكْرارِيَّةُ ذاتُ الفِئاتِ", ["chart"]],
+  [10, "الصف العاشر", "المنحنى التكراري التراكمي", ["chart"]],
   // not drawn: no template draws them, and «بالصورة» (in the form of) is not «بالصور» (with pictures)
-  [10, "الصف العاشر", "المنحنى التكراري التراكمي", []],
   [10, "الصف العاشر", "الأقواس والقطاعات الدائرية", []],
   [10, "الصف العاشر", "معادلة الدائرة", ["shape"]], // a circle-geometry lesson: its shape clause, no chart
   [9, "الصف التاسع", "الجداول التكرارية ذات الفئات", []],
