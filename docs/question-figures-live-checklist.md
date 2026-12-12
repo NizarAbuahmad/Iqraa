@@ -125,7 +125,10 @@ nobody read.
   «ما الجديد» entries for the figures say the drawings exist; they are true only when the
   app falls back to the offline bank, because production worksheets and quizzes go through
   `/generate/*` and the live model's drawings need `QUESTION_FIGURES_LIVE`; they become
-  true for live papers from this moment.
+  true for live papers from this moment. Since 2026-12-12 seven of them (`question-figures-`
+  `triangle`, `hundred`, `charts`, `charts-more`, `early`, `shapes`, `angles`) end with a
+  sentence saying exactly that — **the PR that turns the flag on must remove that sentence
+  from all seven, in both languages**, or it will say the opposite of what is true.
 - **Watch for answer keys written in words (flag on).** The live guard judges a bare number,
   a class label, and (final fix round of slice 4c, for the histogram, the frequency-density
   histogram and the cumulative curve) a class range or an approximate or unit-carrying number
