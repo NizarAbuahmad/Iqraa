@@ -2,8 +2,9 @@
  * What the charts that draw on a scale share: the text-width model, the fit loop (`bestFit`), and the frame of a bar chart
  * (`scaleFrame`: gridlines, scale numbers, names under equal slots) with its column (`columnPath`). `chartLayout.ts` draws the
  * first seven modes with it and imports `chartLayout2.ts`, which draws the histogram, the pie and the box plot; `chartLayout2.ts`
- * imports only this file and `drawing.ts`, never `chartLayout.ts`, so the graph is a chain with no cycle. Not re-exported from
- * the package: these are the layout's internals.
+ * imports only this file and `drawing.ts`, never `chartLayout.ts`, so the graph is a chain with no cycle. `chartLayout3.ts` draws the
+ * ogive and the density histogram with `scaleNumbers` and its own boundary axis. Not re-exported from the package: these are the
+ * layout's internals.
  */
 import { mathText, type Drawing, type Prim } from './drawing.ts';
 import type { Box } from './geometry.ts';
@@ -75,6 +76,25 @@ export type Frame = {
 };
 
 /**
+ * The scale's numbers, one at each gridline, thinned only when a small box cannot keep neighbours apart. Thinned, the top gridline
+ * and the baseline stay labelled and the ones between keep their distance from the top (a scale without its top is no scale).
+ * `scale[k]` is the text of gridline k. Shared by `scaleFrame` and the boundary charts (`chartLayout3.ts`).
+ */
+export function scaleNumbers(scale: string[], left: number, H: number, yAt: (k: number) => number, size: number): Prim[] {
+  const I = scale.length - 1;
+  const labels: Prim[] = [];
+  const every = Math.max(1, Math.ceil((1.15 * size + 2) / (H / I || 1)));
+  for (let k = 0; k <= I; k++) {
+    if (every > 1) {
+      const kept = k === I || (k % every === 0 && I - k >= every && (k > 0 || I >= every));
+      if (!kept) continue;
+    }
+    labels.push({ t: 'text', at: { x: f1(left - 4), y: f1(midLine(yAt(k), size)) }, s: scale[k]!, tone: 'ink', anchor: 'end', ...(size !== 14 ? { size } : {}) });
+  }
+  return labels;
+}
+
+/**
  * The scale every chart with one shares: a number at each gridline (0 up to ONE STEP ABOVE the tallest value, so the top label
  * is never the maximum and the scale alone does not answer «what is the highest?»), a baseline, dashed gridlines, and a name
  * under each of `names.length` equal slots. `topY` is where the top gridline sits (the double bar graph's legend is above it).
@@ -116,17 +136,8 @@ export function scaleFrame(names: string[], step: number, top: number, box: Box,
   frame.push({ t: 'line', a: { x: f1(left), y: f1(baseY) }, b: { x: f1(left), y: f1(yAt(I)) }, tone: 'ink' });
   for (let k = 1; k <= I; k++) frame.push({ t: 'line', a: { x: f1(left), y: f1(yAt(k)) }, b: { x: f1(x1), y: f1(yAt(k)) }, tone: 'muted', dash: true });
 
-  // The scale: a number at each gridline, thinned only when a small box cannot keep neighbours apart. Thinned, the top gridline
-  // and the baseline stay labelled and the ones between keep their distance from the top (a scale without its top is no scale).
-  const labels: Prim[] = [];
-  const every = Math.max(1, Math.ceil((1.15 * size + 2) / (H / I || 1)));
-  for (let k = 0; k <= I; k++) {
-    if (every > 1) {
-      const kept = k === I || (k % every === 0 && I - k >= every && (k > 0 || I >= every));
-      if (!kept) continue;
-    }
-    labels.push({ t: 'text', at: { x: f1(left - 4), y: f1(midLine(yAt(k), size)) }, s: scale[k]!, tone: 'ink', anchor: 'end', ...(size !== 14 ? { size } : {}) });
-  }
+  // The scale: a number at each gridline, thinned only when a small box cannot keep neighbours apart (see `scaleNumbers`).
+  const labels: Prim[] = scaleNumbers(scale, left, H, yAt, size);
   for (const nm of placed) {
     labels.push({ t: 'text', at: { x: f1(nm.cx), y: f1(baseY + 8 + 0.86 * size + nm.row * pitch) }, s: nm.s, tone: 'ink', anchor: 'middle', ...(size !== 14 ? { size } : {}) });
   }
