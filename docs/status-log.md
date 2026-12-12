@@ -10,6 +10,35 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Prior-knowledge review: the re-teach / oral-question fix, checked on production — 2026-12-12
+
+**What.** One live Arabic lesson plan generated on production after #1692 deployed (API served `ff037ec`), to see
+whether the two prompt changes of «the re-teach covers its title, an oral question stays with its concept»
+(2026-12-11) show up in a real reply. Same lesson as the earlier checks (نظرية بور لذرة الهيدروجين, Grade 10
+chemistry), Arabic interface, review option on, demo account, no readiness results. A fresh variant
+(`119ac1f1-…`), so the pool restart worked. Docs only.
+
+**Read and found.**
+- **Oral questions stay with their concept: yes.** Each is named for its concept and asks about it:
+  «استكشاف الذرة ومراحل اكتشافها» → who found the positive nucleus; «أهمية التجريب في الكيمياء» → why
+  theories rest on experiments; «ترتيب العناصر وخصائصها في الجدول الدوري» → atomic size down a group.
+  None filed under another concept.
+- **Re-teach covers its title: two of three.** «مكوّنات الذرة» (three particles and where they sit; sodium
+  worked) and «التوزيع الإلكتروني» (carbon worked in four steps) do. The third, «الجدول الدوري … ميلها إلى فقد
+  الإلكترونات أو اكتسابها», names losing and gaining; its worked example shows only sodium losing, and gaining
+  appears only in the check question (chlorine). Better than before, not complete.
+- **Answer keys, all checked by hand and correct:** Na 11 protons/11 electrons, O 8; Na `1s² 2s² 2p⁶ 3s¹`,
+  C `1s² 2s² 2p²`, Ne `1s² 2s² 2p⁶`; Li loses, F gains, Cl gains; atomic size increases down a group.
+- «سطر أخير» absent. The Rutherford question has no key: the plan says the book text does not name him and to
+  accept the answer from earlier grades — honest, left as is.
+
+**Not verified.** One plan, one lesson, one language: it shows the fix works, not that it always does. The third
+concept's worked example not covering «اكتسابها» is a remaining rough edge and is not fixed. The English
+interface was not re-checked after this change.
+
+**Cleanup.** Demo account logged out and its saved session deleted. The only thing created on production is the
+generated plan.
+
 ## Prior-knowledge review: the re-teach covers its title, an oral question stays with its concept — 2026-12-11
 
 **What.** Two rough edges the first live plans showed («Prior-knowledge review: two live lesson plans read on
