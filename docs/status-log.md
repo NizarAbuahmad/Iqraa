@@ -10,6 +10,34 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Per-user limits on the deck builder's photo and video lookups — 2026-12-12
+
+**What.** `GET /media/unsplash-photo` and `GET /media/youtube-video` share one Unsplash key and one YouTube key across the
+whole app, and `/media` is guarded by `authMiddleware` alone, so any signed-in account of any role (a student or parent
+included) could call them with no limit at all (security review, 2026-12-10). A YouTube search costs 100 quota units
+against a default 10,000 a day — 100 searches for the entire app — so one account in a loop could spend the day's quota,
+after which every teacher's deck silently lost its video slide (the route turns a refusal into an empty result). Unsplash's
+hourly allowance (50 on a demo key) goes the same way. Now, per user (not per address: a school is one NAT):
+photos 150 an hour; videos 15 an hour **and** 30 a day. A deck is about a dozen photo lookups and one video search, so a
+teacher building ten decks an hour or thirty in a day is inside them. Over a limit the route answers 429 `rate_limited`,
+which `searchDeckPhoto` / `searchDeckVideos` already read as «no result» (they never throw).
+
+**How.** `lib/mediaLookupLimits.ts` holds the specs, the per-user key and `createMediaLimiters(store?)`; `routes/media.ts`
+is now `createMediaRouter(limiters)` (the default export is the one the API mounts, so the mount is unchanged) and puts each
+limiter on its own route, never as a bare `router.use` (this router has no path prefix). Its relative imports now carry `.ts`
+so the router loads under `node --test`.
+
+**Verified.** `mediaLookupLimits.test.ts` (spec shape, per-user key, address fallback); `mediaLimits.test.ts` mounts the real
+router with an in-memory counter and checks 429 past the ceiling on each route, one user's burst not limiting another, and
+the two routes' counters being separate. Removing the photo limiter from the route made its test fail; restored. api-server
+`pnpm build` + `pnpm test` (3679 pass, 0 fail) and the monorepo typecheck are clean.
+
+**Not verified / limits.** The numbers are sized by reasoning from the deck builder's call pattern, not from traffic: a
+teacher who regenerates photos very heavily could meet 150 an hour (they would see missing photos until the hour turns).
+This bounds ONE account, not the quota: three accounts can still spend what one cannot, and 100 YouTube searches a day is
+small for honest use on a busy day. The remedy for that is a higher quota on the Google project, which is not something this
+change can do. The route still applies no role check: students and parents may search, as before.
+
 ## `/healthz/ai-budget` is operator-only — 2026-12-12
 
 **What.** The route was public and unauthenticated «because it holds no secrets». It holds no keys, but it told anyone
