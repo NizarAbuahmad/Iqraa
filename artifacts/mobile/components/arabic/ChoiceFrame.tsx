@@ -35,7 +35,7 @@ export type ChoiceFrameProps = {
  */
 export function ChoiceFrame({ prompt, stage, choices, labels, glyphs, answer, onDone, promptSlug, choiceSlugs }: ChoiceFrameProps) {
   const colors = useColors();
-  const { t } = useLanguage();
+  const { t, isRTL } = useLanguage();
   const [wrong, setWrong] = useState<number[]>([]);
   const [solved, setSolved] = useState<number | null>(null);
   const attempts = useRef(0);
@@ -62,7 +62,7 @@ export function ChoiceFrame({ prompt, stage, choices, labels, glyphs, answer, on
         {promptSlug ? <ListenButton slug={promptSlug} /> : null}
       </View>
       {stage}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: SPACE.md }}>
+      <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', flexWrap: 'wrap', justifyContent: 'center', gap: SPACE.md }}>
         {choices.map((choice, i) => {
           const isWrong = wrong.includes(i);
           const isRight = solved === i;

@@ -7,7 +7,7 @@ import { highlightRuns } from '@/services/arabic/highlight';
 import type { Stars } from '@/services/music/taps';
 import { ChoiceFrame } from './ChoiceFrame';
 
-/** The word is shown this large; its target letter is picked out by colour and weight, never redrawn. */
+/** The word is shown this large; its target letter is picked out by colour and underline, never redrawn. */
 const WORD_SIZE = 48;
 const WORD_LINE_HEIGHT = 80;
 
@@ -29,7 +29,8 @@ export function PositionView({ activity, onDone }: { activity: PositionAsk; onDo
         <View style={{ alignItems: 'center' }}>
           <Text style={{ color: colors.foreground, fontSize: WORD_SIZE, lineHeight: WORD_LINE_HEIGHT, textAlign: 'center', writingDirection: 'rtl' }}>
             {runs.map((r, i) => (
-              <Text key={i} style={r.hit ? { color: colors.primary, fontWeight: '700' } : undefined}>
+              // Colour + underline, never a weight: a bold face swaps the font mid-word and can break the joining.
+              <Text key={i} style={r.hit ? { color: colors.primary, textDecorationLine: 'underline' } : undefined}>
                 {r.text}
               </Text>
             ))}
