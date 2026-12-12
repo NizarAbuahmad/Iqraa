@@ -10,6 +10,209 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Prior-knowledge review: the re-teach covers its title, an oral question stays with its concept — 2026-12-11
+
+**What.** Two rough edges the first live plans showed («Prior-knowledge review: two live lesson plans read on
+production», 2026-12-10), fixed in the live prompt only (`PRIOR_REVIEW_SHAPE_AR`/`_EN`, `prompts.ts`):
+- A re-teach could skip what its concept's title promised (a concept titled «…ومراحل اكتشافها» taught without the
+  discovery). Step 2 now says the re-teach covers all that the title promises, not part of it.
+- Quick oral questions could be filed under one concept while testing another (two questions under known concepts that
+  belonged to the missed periodic-table concept). The prompt now says to name the concept before each oral question and
+  keep the question about that concept alone, never filing one concept's question under another.
+
+`PRIOR_REVIEW_CLAUSE_VERSION` moves to 2026-12-11, so only plans that ask for a review are generated afresh (no other
+lesson plan's pool restarts). The offline review (`lpPriorReview`) needs no change: it already names every concept in
+its oral line and writes no per-concept question to misfile.
+
+**Verified.** A new `prompts.test.ts` case pins the three sentences in Arabic and English, with and without readiness
+results; it failed before the edit and passes after. API build, the full API suite (3,621 pass, 0 fail) and
+`pnpm run typecheck` (0 errors). Not run locally: the mobile suite, curriculum and math-verifier (not touched).
+
+**Not verified:** no live plan has been generated with the new wording yet. Whether the model now covers the whole title
+and keeps each oral question with its concept is unmeasured; one live plan after the deploy is the check. No «ما
+الجديد»: the plan's content changes only in how two lines are written.
+## Lesson summary for students — 2026-12-11
+
+**Why.** Parents said the books do not talk to students in a smart way and asked for ملخصات in the library.
+The app already had an admin-approved student «شرح الدرس» per lesson and a bank of practice questions; this
+turns the explanation into a revision page that ends in self-testing. Design:
+`docs/superpowers/specs/2026-12-11-lesson-summary-design.md` (status now «implemented»); plan:
+`docs/superpowers/plans/2026-12-11-lesson-summary.md`.
+
+**What changed** (no schema change, so no migration; students only):
+1. **API, availability.** `GET /student/lesson-explanation?lessonIds=a,b&language=…` → `{available}`, up to 100
+   ids per call, reading only approved rows (`student_approved_at`), like the sibling route
+   (`api-server/src/routes/studentLessonExplanation.ts`, `lib/lessonExplanationStore.ts`,
+   `lib/lessonExplanation.ts`, `routes/__tests__/mountOrder.test.ts`, `lib/__tests__/lessonExplanationAvailability.test.ts`).
+2. **Cards.** `services/lessonSummaryCards.ts` builds «ما يجب أن تعرفه», «مثال محلول» and «أخطاء شائعة» from the
+   approved explanation (hook and practice text are left out), and `services/lessonSummaryList.ts` chunks ids
+   and builds the list rows. The worked example is the explanation's own `example` card
+   (`buildExplanationCards`), not a second copy of its rules, so it carries the same drawn figure (`visual`) and
+   the screen draws it with `FigureView`, after the steps and before the answer, as «شرح الدرس» does.
+3. **Self-test.** `services/lessonSelfTest.ts` picks «جرّب نفسك» questions: real book `exercise` items first
+   where the lesson has them, else generated bank items. **The end-of-unit test is not drawn** (`unit-test` and
+   `unit-test-mcq`): its answers are printed in the teacher's guide alone, so a student's app must not serve them
+   (decision at the final review). Each is labelled where it came from (a book citation with its
+   caveat, or «تمرين مولَّد»); nothing in the self-test says «تم التحقق», and the answer shown is the
+   `computedAnswer`, never the flattened printed one.
+4. **Screens.** `app/curriculum/lesson-summary.tsx` (the summary), `components/ui/LessonSummaryButton.tsx`
+   («لخّص لي الدرس» under «اشرح لي الدرس» on `lesson-detail.tsx`, students only, disabled as «ملخص الدرس قريبًا»
+   when the lesson has no approved explanation), `app/curriculum/summaries.tsx` (the list, grouped by subject,
+   lessons with no summary muted as «قريبًا») and a student-only library tile in `app/curriculum/resources.tsx`;
+   both routes registered in `app/_layout.tsx`. The tile text is «راجع الدرس ثم جرّب نفسك» (the first copy,
+   «…في دقيقتين…», clipped to two lines on a 420px phone), and the «ما الجديد» dialog says «جرّب نفسك» too, so the
+   tile, the dialog and the card heading use one name for the self-test.
+   **The mastery lock applies to the summary** (decision at the final review): `lesson-summary.tsx` runs the
+   lesson page's own `lockState` over the lesson's unit and, for a locked lesson, shows the same screen
+   (`components/ui/LessonLockedView.tsx`, extracted from `lesson-detail.tsx` so both say the same thing), so a
+   summary reached from the list, a deep link or the back stack is shut like the lesson. `summaries.tsx` marks
+   such rows «مقفل» and does not open them (same `useMasteryProgress` and `lockState`; one hook call for the
+   screen). Like the lesson page, the lock **fails open** while progress is loading or unreadable.
+   **One request per explanation.** The lesson page mounts two buttons that both ask for the explanation, and
+   the server counts every serve (`times_served`), so each page view counted two. Concurrent callers for one
+   lesson and language now share one in-flight request (`services/lessonExplanationLoader.ts`, removed when it
+   settles, so a failure is never kept; `lessonExplanationLoader.test.ts`). The list's availability chunks
+   are asked together (`Promise.all`; any failed chunk still fails the whole call).
+5. **«ما الجديد».** Entry `lesson-summary` (students, no route, dated 2026-12-11) in `services/whatsNew.ts`,
+   strings in `services/locales/ar.ts` and `en.ts`; the body names the first card «ما يجب أن تعرفه», as the
+   screen does. The lesson's own title always comes from the KB id the
+   screen was opened with, never re-derived from a title.
+
+**Verified.** `pnpm run typecheck` at the root: clean (0 errors). api-server `pnpm build` then `pnpm test`:
+3623 pass, 0 fail, 0 skipped (the mount-order suite ran). Mobile `pnpm test` before the final-review fixes: 10943 tests, 10933 pass, 0 fail, 10 skipped. The first run failed
+`typeFloor.test.ts` («literal font sizes under 14 do not grow», 628 against the ceiling of 625, which stays
+625): the summary screens had added four literal sizes under 14, now `TYPE.caption` / `TYPE.dense` (commit
+`9d33b9b`; the source line under a self-test question went 12 → 14, the small labels 13 → 14), and the suite was run
+again in full. Those four size changes came after the browser checks below and were not looked at again. The
+focused run for the «ما الجديد» entry (`whatsNew.test.ts`, `i18n.test.ts`): 47 pass. In the browser
+(`pnpm run dev:mobile:web`, Playwright,
+Arabic RTL, light and dark, phone 390x844; the summary screen also at desktop 1280x800): the button, the three
+card groups, the self-test reveal (`aria-expanded` toggles), the unavailable state, the list (445 Grade 10
+lessons → 5 availability requests), the retry on a failed chunk, and no tile for teacher or parent. Math next
+to Arabic (6.022×10²³, x², 2x) read in the right order.
+
+After the final-review fixes (figure on the example, one request per explanation, the lock on the summary,
+no unit-test items, copy and reveal-key changes; commits after `491223f`): `npx tsc --noEmit` in
+`artifacts/mobile` and `pnpm run typecheck` at the root clean; mobile `pnpm test`: 10952 tests, 10942 pass, 0
+fail, 10 skipped (api-server untouched, not re-run). Mutation check: putting `unit-test` back into the book
+kinds fails the new «the end-of-unit test is never served» test.
+
+**Not verified / limits.**
+- **The final-review fixes were not looked at in a browser or on a device.** The lock screen on the summary and
+  the «مقفل» rows (needs a student with a mastery quiz that is not passed), the figure inside the solution
+  reveal, and the new wording were checked by typecheck and unit tests only; the lock is not covered by a test at
+  all (the screens cannot load under bare `node --test`; `lockState` itself has its own tests).
+- **The browser checks used a stubbed API.** There was no local API or database: `/auth/me` and every
+  `/student/lesson-explanation` call were faked, and the explanation shown was invented. No real admin-approved
+  «شرح الدرس» was ever rendered on these screens, so how a real one reads in the cards is unseen. The new API
+  route was tested in code, not over HTTP, and its SQL not against a real Postgres.
+- **Not checked at all:** English / LTR visuals, desktop width for the list and the tile, a real phone or
+  tablet, keyboard and Escape reach of the reveal buttons (only a Tab press was tried), and dark-mode contrast of
+  the accent-coloured headings and reveal text on cards and of the muted «قريبًا» rows (opacity 0.6) — the same
+  accent-on-card pattern as the existing explanation screen, not measured.
+- **Coverage is whatever has an approved explanation.** The screen has nothing to summarise without one, and
+  no check here could count them in production. The last number on record is `STATUS.md`'s 2026-11-03 line (55
+  approved plus 25 more awaiting the owner's approval, 11 lessons with none), which is old. A student on an
+  older app simply has no button; the API route ships with the API job, the screens with the web build and OTA.
+- **The self-test is thin.** Only 3 of the 37 Grade 10 maths lessons (`kbl-math-s1-nccd-u1_l1`, `u1_l2` and
+  `kbl-math-s2-nccd-u6_l2`, 22 `exercise` items between them, all `computed`) get real book items, the same
+  three as before the unit-test items were dropped; the rest get
+  «تمرين مولَّد» bank items, which are never «تم التحقق». A chemistry lesson whose family is not detected gets no self-test card at all (not an empty one).
+  Book question text comes from the same text layer as other book items and may carry flattened exponents or
+  split fractions, so the stems matter, not only the answers. What was checked: the final review ran
+  `pickSelfTest` with 40 rng seeds over the three lessons served *at that time* (`u1_l1`, `u1_l2`, `u6_l2`,
+  which still included unit-test items) and all 28 served stems were clean (exponents as ², ³, no split
+  fractions); that was before the unit-test items were dropped. After the drop, a probe over every Grade 10
+  maths lesson with 40 seeds served the 22 `exercise` items, and their stems and answers read clean (². ³, no
+  split fractions); `lessonSelfTest.test.ts` now asserts that no stem or answer from `u1_l1`, `u1_l2`, `u6_l2`
+  matches a flattened digit-space-digit or a `^`. It is a read of 22 items by eye plus those patterns, not a
+  verification of the stems. One cosmetic slip seen: the instruction of `bi-math-s2-exercise-book-u6l2-15`
+  prints «f′(-1)» with an ASCII hyphen (the instruction is not passed through `displayMath`).
+- **The format itself is a bet.** The research behind summary-then-self-test is mixed and partly vendor-sourced;
+  nothing here measures whether students revise better.
+- **Known deferred minors** (none blocks): a student with no grade sees the empty
+  state (the client's `isStudentRole` and the server's `requireRole("student")` do agree: both accept exactly `student`); a dead
+  `fill` prop on `LessonSummaryButton`; `chunkIds(ids, 0)` would loop forever (only the default size is used);
+  numbered steps such as «1.» show as «.1» in the browser's visual order, as on the existing explanation screen;
+  no HTTP test for the new route's 200 and 400 shapes.
+
+**STATUS.md.** Read; no line in it stopped being true, so it is unchanged.
+## Android 1.7.0 (versionCode 17): the first production build with the Indigo and coral palette, uploaded to Play as a draft — 2026-12-11
+
+**What happened.** Iqraa#1682 (merged 2026-12-11) changed the app palette to Indigo and coral, but no production build carried it:
+the latest, 1.7.0 versionCode 16 (2026-12-07), was built from a branch four days earlier. `mobile-update.yml` publishes every merge to
+the `preview` channel only, and production OTAs are published by hand and reach only a 1.7.0 binary, so phones on 1.6.0 could not get the
+palette that way. Splash and icon colours in `app.json` are native and need a binary anyway.
+
+- **Build:** Mobile Android build run 13, `production` profile, from `main` at `9fca38af` (an ancestor check confirms `4a6e10e7`, the palette commit, is in it): EAS build `1a398f31-4a8e-4f77-8e65-7c44b5755da6`, version 1.7.0, versionCode 17 (EAS incremented it from 16), an app bundle. It also carries everything merged to `main` since 2026-12-07.
+- **Submit:** Mobile Android submit run 7, `build_id` above, `send_for_review=false`: «Submitted your app to Google Play Store», release status DRAFT on the production track.
+- **Why run 6 had failed:** it reused versionCode 16, which run 5 had already uploaded as a draft, and Google answered «This version code was already uploaded». The key and secrets were fine.
+
+**Not verified.** Play Console was not opened: that the draft shows versionCode 17, that the old versionCode 16 draft was discarded, release notes, and sending for review are all still to do by hand. The build was not installed on a phone; the internal APK on the `preview` channel carries the same JS and is the practical check. Which version is on users' phones is still not known from here.
+
+## Live game: «ما يحتاج إلى مراجعة؟» — what the class got wrong, and a button to play it again — 2026-12-11
+
+**What.** When a live game ends, the host's screen shows a card under the podium (above the long player list) with up
+to three questions the class mostly got wrong: the question, how many chose each option with the key marked ✓, how many
+of those who answered got it right («أصاب ٣ من ١٢»), and the wrong option most chosen («اختار ٧ من الطلبة الخيار «أ»»).
+If nothing is under the line it says the class did well — «في كل أسئلة اللعبة» only when every question had enough
+answers, otherwise «(٢ من ١٠)» of the questions that did, so a game ended early never reads as "every question"; if too
+few answered it says it cannot tell. (It was first titled «ماذا تعلّم الصف؟»; a review pointed out that says the
+opposite of a list of errors and nearly repeats Create's «ماذا فهم الصف؟», so it was renamed.) It is counts only
+(no player name or id), about this game only (the subtitle says «وليست علامات»), and never feeds mastery or marks,
+which `liveGames.ts` already promises.
+
+**The replay button «العب الأسئلة الصعبة مرة أخرى».** On the same card, when there is a gap, one tap starts a NEW game
+(new code, lobby, nobody joined) from the questions the class missed: every gap question, topped up to 3 with the
+next-hardest judged ones, in their original order, titled «مراجعة: …» (or "Review: …"), same language and seconds.
+The old game is left as it was. The host screen then moves to the new lobby with `router.replace`, and
+`LiveHostScreen` is keyed by the game id so «ended» state and refs cannot leak from one game into the next.
+
+**How.**
+- API: `buildDebrief` in `modules/live/rules.ts` is pure. A question counts as a gap when fewer than 60% of those who
+  answered it got it right (the app's usual 60, copied rather than imported so the live game does not depend on the
+  assessment module), with at least 3 answers (`DEBRIEF_MIN_ANSWERS`); 3 of 5 is exactly 60% and is not a gap
+  (integer arithmetic). Worst first, then question order; at most 3. `hostView` carries `debrief` only when the game
+  has ended (an expired game reads as ended) and only when the route passed the answers; `playerView` has none.
+  `loadAllAnswers` (`modules/live/store.ts`) selects question and choice only, kicked players left out, and
+  `routes/liveHost.ts` calls it only for a finished game. No schema change, no migration.
+- Replay: `replayQuestions` (same file; shares one private `judge()` with `buildDebrief`, so the card and the replay
+  cannot disagree about what a gap is) returns `{content, options, correctIndex}` and nothing else, or `null` with no
+  gap or fewer than `MIN_QUESTIONS` (3) judged questions; `debrief.canReplay` mirrors that. `POST
+  /live-host/games/:id/replay` (`routes/liveHost.ts`, behind `createLimiter`): 404 for a game that is not the caller's,
+  409 `game_not_over`, 409 `nothing_to_replay`, otherwise 201 `{id, code}`. It shares `insertGame` (the 5-attempt
+  unique-code retry) with the create route.
+- App: `components/live/DebriefCard.tsx`, drawn from `debriefMode` in `services/liveGame.ts` (`gaps` / `good` / `few`,
+  `null` when an older API sent none). The button shows only for `mode === 'gaps' && canReplay === true`, so an app
+  talking to an older API shows the card without it. Reuses `OptionTile` and `LiveText`. Strings in `ar.ts` and `en.ts`;
+  «ما الجديد» entry `live-game-debrief` (teachers, dated 2026-12-11, no route) mentions the button. The replay is
+  counted as `game_started` with `game: 'live-replay'`.
+
+**Verified.**
+- API: `rules.test.ts` 51/51 (threshold, order, ties, too few answers, out-of-range answers, debrief only when ended,
+  the debrief's exact field set, the 60 pinned equal to `STUDENT_GAP_PERCENT`, and six `replayQuestions` cases).
+  `live.db.test.ts` against a real Postgres 25/25, and again with `LIVE_TEST_RLS=on`: no debrief in the lobby; 409
+  before the end; the debrief after the end with kicked players' answers not counted and no name or id in it; the replay
+  creating a lobby game with the expected questions and zero players; 401 / 403 (student, parent) / 404 (other teacher,
+  bad id); 409 with too few judged questions. Full api-server suite 4373/4373 after `pnpm build`.
+- Mobile: full suite 10930 tests, 10920 pass, 0 fail, 10 skipped; monorepo typecheck clean.
+- **In a real browser, against a real finished game.** A throwaway Postgres, the built API and Expo web: a teacher and
+  a 5-question game with 6 players and 3 kicked ones were seeded, the game was ended through the API, and the host
+  screen opened in Chromium (English UI, 1100 px). The card listed question 4 («٠ من ٦») then question 2 («٢ من ٦»), not
+  the kicked players' question; the button posted `/replay`, got 201, and the screen landed on a new lobby titled
+  «مراجعة: لعبة الصف العاشر» with a new code and "Waiting for students to join…". No console errors.
+
+**Not verified.**
+- Dark mode, the projector scale above 1.3, and a game in English with the replay (the browser run was an Arabic game
+  in an English UI).
+- The replay's tap target was clicked with the mouse only; no phone, and nothing on a native build.
+- The non-key options are no longer dimmed (their counts were unreadable at 35% opacity); the ✓ and ✕ icons and a
+  border carry the key and the most-chosen wrong option, so the hierarchy is weaker than on the reveal screen.
+- The wording of the Arabic strings was not read by a second person.
+- A replay game starts a second 7-day-retention row; nothing limits how many a teacher makes beyond `createLimiter`.
+
+**Left out on purpose.** Team mode (needs a `team` column and changes to joining, scoring and the projector).
+
 ## «أكاديمية إقرأ» in the app: a «شاهد الفيديو» link to each lesson's recording — 2026-12-11
 
 The in-app Academy (`app.iqrra.com/academy`) showed no videos: the public-academy spec left

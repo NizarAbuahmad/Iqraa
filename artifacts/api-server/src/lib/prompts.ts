@@ -306,15 +306,15 @@ const teacherVoiceAr = (b: any, hasPriorReview: boolean) => `صيغة النص �
  */
 const PRIOR_REVIEW_SHAPE_AR = `اجعل المراجعة درسًا قصيرًا يُنفَّذ، لا قائمة عناوين. لكل مفهوم (ثلاثة مفاهيم على الأكثر، هي الألزم لدرس اليوم؛ وما زاد عنها فاجمعه بعد آخر مفهوم تحت العنوان «أسئلة شفهية سريعة:» بسؤال شفهي سريع لكل منها مع إجابته) اكتب بالترتيب:
 1) تحقّق: سؤال قصير أطرحه على الطلبة، بنصّه بين «» ومعه إجابته الصحيحة، لأعرف من يتقن المفهوم.
-2) إعادة شرح: شرح موجز لمن لم يُجب صحيحًا، فيه مثال محلول خطوة بخطوة.
+2) إعادة شرح: شرح موجز لمن لم يُجب صحيحًا، يغطي ما يعد به عنوان المفهوم كله (لا جزءًا منه)، فيه مثال محلول خطوة بخطوة.
 3) تأكيد: سؤال مشابه بأرقام أو أمثلة أخرى، بنصّه بين «» ومعه إجابته.
-ابدأ كل مفهوم برقمه في سطر جديد، واختم بجملة تربط المراجعة بدرس اليوم. تحقّق بنفسك من صحة كل إجابة وكل مثال.`;
+ابدأ كل مفهوم برقمه في سطر جديد، واختم بجملة تربط المراجعة بدرس اليوم. اكتب اسم المفهوم قبل كل سؤال شفهي سريع، واجعل السؤال عن ذلك المفهوم وحده؛ لا تنقل سؤال مفهوم إلى مفهوم آخر. تحقّق بنفسك من صحة كل إجابة وكل مثال.`;
 
 const PRIOR_REVIEW_SHAPE_EN = `Make the review a short lesson that can be taught, not a list of headings. For each concept (at most three — the ones today's lesson needs most; gather any others after the last concept under the heading "Quick oral questions:", each with one quick oral question and its answer) write, in order:
 1) Check: a short question I ask the class, quoted exactly, with its correct answer, so I can see who has the concept.
-2) Re-teach: a brief explanation for those who missed it, with one example worked step by step.
+2) Re-teach: a brief explanation for those who missed it, covering all of what the concept's title promises (not only part of it), with one example worked step by step.
 3) Confirm: a similar question with different numbers or examples, quoted exactly, with its answer.
-Start each concept on a new line with its number, and end with one sentence linking the review to today's lesson. Check every answer and example yourself.`;
+Start each concept on a new line with its number, and end with one sentence linking the review to today's lesson. Name the concept before each oral question and keep the question about that concept alone; never file one concept's question under another. Check every answer and example yourself.`;
 
 /**
  * At or below this share of the class missing a concept on the readiness
