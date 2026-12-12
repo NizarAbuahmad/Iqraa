@@ -53,6 +53,8 @@ Read all of them; the figure may be on only some.
 | Shapes | G3 perimeter, G3–G4 area of a rectangle, G6 area of a triangle, G7 circle circumference and area, G8 Pythagoras | six lessons; the unknown is a letter and its value must be in no stem |
 | Number line | G1 «الجمع / الطرح باستعمال خط الأعداد», G2 «تمثيل الأعداد على خط الأعداد» | grade is read from the request; a request with no readable grade gets no drawing (check this too) |
 | Counters | G1–G2 «الآحاد والعشرات», «تمثيل الأعداد ضمن منزلتين», «مكونات العدد 10», «الطرح بإيجاد عشرة», «الجمع بالإكمال إلى العشرة» | a counters drawing has **no text at all**: the count is the question |
+| Hundred chart | G1–G2 «لوحة الأعداد» | the empty cell is the answer and is printed nowhere; the stem names no digit; a window never shows a number past 90 |
+| Fact triangle | G1 addition and G3 multiplication «الحقائق المترابطة» | one corner is empty and is the answer; the two bottom numbers differ; the stem states no digit; the slide path never carries a triangle (it always has an empty corner) |
 | Charts, slice 4 | G1–G2 pictographs, G3–G4 bar graphs, G4 dot plots, G7 stem-and-leaf | no value on a bar, no count under a row, no worked value on a leaf |
 | Charts, slice 4b | G2 tally, G5 line graph, G5 double bar, G6 pie chart, G8 box plot, G9 histogram | the six new modes; each lesson is offered only its own mode |
 
@@ -131,6 +133,7 @@ Record the result here, in the PR that turns the flag on, not in chat.
 | Angles |  |  |  |  |  |  |  |
 | Shapes |  |  |  |  |  |  |  |
 | Number line and counters |  |  |  |  |  |  |  |
+| Hundred chart and fact triangle |  |  |  |  |  |  |  |
 | Charts (slice 4) |  |  |  |  |  |  |  |
 | Charts (slice 4b) |  |  |  |  |  |  |  |
 | Arguable titles |  |  |  |  |  |  |  |
