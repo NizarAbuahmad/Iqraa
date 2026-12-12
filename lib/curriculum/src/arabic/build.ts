@@ -71,7 +71,7 @@ function letterActivities(row: LetterRow, rows: readonly Row[]): ArabicActivity[
     return `g1-${row.key}-${kind}-${count[kind]}`;
   };
 
-  const find = (form: 'isolated' | 'contextual'): void => {
+  const find = (form: 'isolated' | 'contextual'): boolean => {
     const id = nextId('letter-find');
     const target = form === 'isolated' ? row.forms.isolated : contextual(row);
     const cands: Cand[] = [];
@@ -82,22 +82,16 @@ function letterActivities(row: LetterRow, rows: readonly Row[]): ArabicActivity[
         cands.push({ rowKey: r.key, text: contextual(r), dots: dotsOf(r.glyph) });
       }
     }
-    // This lesson's own variant shapes (ى beside ا) are taught here too and look different, so they
-    // may stand as distractors; without them the first lesson, with nothing taught before it, would
-    // be a one-choice question. A variant has no joining forms of its own, so its contextual shape
-    // is the tatweel form, and only for a letter that has no initial form.
-    if (!row.forms.initial) {
-      for (const g of row.alts ?? []) {
-        const text = form === 'isolated' ? g : `ـ${g}`;
-        cands.push({ rowKey: `${row.key}:${g}`, text, dots: dotsOf(g) });
-      }
-    }
     // The target itself is never a distractor.
     const exclude = new Set<string>([target, row.glyph]);
     const need = Math.min(3, cands.length + 1) - 1;
     const distractors = pickDistractors(id, cands, dotsOf(row.glyph), need, exclude);
+    // A row's own alts (ى beside ا) are the same letter taught here, never a wrong choice. With no earlier
+    // taught letter there is nothing to offer, so the caller swaps this item for a word or position one.
+    if (distractors.length === 0) { count['letter-find']!--; return false; }
     const s = shuffled(id, [target, ...distractors], 0);
     out.push({ id, lessonId: row.lessonId, kind: 'letter-find', name: row.name, form, choices: s.choices, answer: s.answer });
+    return true;
   };
 
   const letters = [row.glyph, ...(row.alts ?? [])].map(bare);
@@ -142,8 +136,8 @@ function letterActivities(row: LetterRow, rows: readonly Row[]): ArabicActivity[
     out.push({ id, lessonId: row.lessonId, kind: 'syllable', ask, choices: s.choices, answer: s.answer });
   };
 
-  find('isolated');
-  find('contextual');
+  if (!find('isolated')) wordOrPosition();
+  if (!find('contextual')) wordOrPosition();
   wordOrPosition();
   wordPick();
   if (row.syllables) {

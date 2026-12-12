@@ -43,6 +43,14 @@ test('a letter row builds six activities with the key among the choices exactly 
   assert.equal(syl[1]!.choices[syl[1]!.answer], `ل${DAMMA}`);
 });
 
+test('a first row with an alt and no earlier letter swaps both finds for word or position items', () => {
+  const F = mkAlt('f', 'ا', [{ text: 'أَسَدٌ', pos: 'initial' }, { text: 'بَابٌ', pos: 'medial' }, { text: 'عَصَا', pos: 'final' }, { text: 'مُوسَى', pos: 'final' }], ['ى'], false);
+  const acts = buildActivities(F, [F, B]);
+  assert.equal(acts.length, 6);
+  assert.ok(!acts.some(a => a.kind === 'letter-find'));
+  assertIds(F, acts);
+});
+
 test('letter-find never offers a letter that is not yet taught', () => {
   const acts = buildActivities(ROWS[0]!, ROWS).filter(a => a.kind === 'letter-find');
   for (const a of acts) for (const c of a.choices) assert.ok(c.includes('ب'), `${a.id}: ${c}`);
@@ -114,7 +122,8 @@ test('position: word is one of the row words, choices fixed, answer is the word 
       assert.equal(a.choices[a.answer], w!.pos);
     }
   }
-  assert.equal(seen, 5, 'one position item for each of B, A, M, N, H');
+  // B is first in the table (no earlier letter), so its two finds became position items: 3 there, 1 each for A, M, N, H.
+  assert.equal(seen, 7);
   // a row with no variety of position never gets a position item
   assert.ok(buildActivities(Z, TABLE).every(a => a.kind !== 'position'));
 });

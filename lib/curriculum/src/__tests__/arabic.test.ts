@@ -84,19 +84,37 @@ test('every letter-find has 2 or 3 choices, and a look-alike distractor from the
     return d!;
   };
   const finds = ARABIC_ACTIVITIES.filter(x => x.kind === 'letter-find');
-  assert.equal(finds.length, letters.length * 2);
+  // A first row with no earlier taught letter has nothing to offer and swaps its two finds for other items.
+  const noPool = letters.filter(r => ARABIC_ROWS.indexOf(r) === 0).length;
+  assert.equal(finds.length, (letters.length - noPool) * 2);
   for (const a of finds) {
     assert.ok(a.choices.length >= 2 && a.choices.length <= 3, `${a.id} has ${a.choices.length} choices`);
     const row = letters.find(r => a.id.startsWith(`g1-${r.key}-`))!;
     const keyDots = dotsOf(row.glyph);
     const at = ARABIC_ROWS.findIndex(r => r.key === row.key);
-    // Taught pool: earlier rows' letters, plus this lesson's own variant shapes (ى beside ا).
-    const pool = [...letters.filter(r => ARABIC_ROWS.indexOf(r) < at).flatMap(r => [r.glyph, ...(r.alts ?? [])]), ...(row.alts ?? [])]
+    // Taught pool: earlier rows' letters only; a row's own variant shapes (ى beside ا) are the key, not a distractor.
+    const pool = [...letters.filter(r => ARABIC_ROWS.indexOf(r) < at).flatMap(r => [r.glyph, ...(r.alts ?? [])])]
       .filter(g => g !== row.glyph);
     const available = pool.some(g => dotsOf(g) === keyDots);
     const sameDot = a.choices.filter((_, i) => i !== a.answer).some(c => dotsOf(c) === keyDots);
     if (available) assert.ok(sameDot, `${a.id}: a same-dot distractor exists in the pool but was not chosen`);
   }
+});
+
+test('no letter-find offers one of its own row\'s alts as a choice', () => {
+  for (const a of ARABIC_ACTIVITIES.filter(x => x.kind === 'letter-find')) {
+    const row = letters.find(r => a.id.startsWith(`g1-${r.key}-`))!;
+    for (const alt of row.alts ?? []) {
+      for (const c of a.choices) assert.notEqual(bare(c).replace(/ـ/g, ''), bare(alt), `${a.id} offers ${alt}`);
+    }
+  }
+});
+
+test('the first lesson (no earlier letter) has no letter-find and still six activities', () => {
+  const first = ARABIC_ROWS[0]!;
+  const acts = ARABIC_ACTIVITIES.filter(a => a.lessonId === first.lessonId);
+  assert.equal(acts.length, 6);
+  assert.ok(!acts.some(a => a.kind === 'letter-find'));
 });
 
 test('activitiesForLesson returns the six of a lesson and nothing for an unknown id', () => {
