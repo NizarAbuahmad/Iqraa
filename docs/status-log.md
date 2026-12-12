@@ -10,6 +10,14 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## «ما الجديد»: the question-figure entries now say where the drawings appear — 2026-12-12
+
+**What changed.** Seven shipped entries (`question-figures-triangle`, `-hundred`, `-charts`, `-charts-more`, `-early`, `-shapes`, `-angles`) said the drawings "now come" in worksheets and quizzes. Production runs `AI_LIVE_MODE=true`, so those papers go through `/generate/*` and the live model path asks for no drawings while `QUESTION_FIGURES_LIVE` is off (it is off). The offline question bank, which makes the drawings, is only the fallback. Each entry's Arabic and English body now ends with one sentence saying so: the drawings appear today in papers built from the question bank, including when AI generation is unavailable, and papers written by the AI model do not carry them yet. Only `locales/ar.ts` and `locales/en.ts` changed: no entry id, date, role, route or key.
+
+**Not changed.** `question-figures-slides` already says «may». Devices that already saw an entry do not see it again (the id is remembered); the new sentence shows in Profile → «ما الجديد» and for accounts that have not opened it yet.
+
+**Verified / not.** `whatsNew.test.ts` and the locale tests pass. Not read by a native Arabic speaker: the Arabic sentence is mine. When `QUESTION_FIGURES_LIVE` is turned on, the sentence becomes false and the flag-on PR must remove it from all seven entries (listed in `docs/question-figures-live-checklist.md`).
+
 ## Question figures, slice 4c — class-interval histograms, the cumulative frequency curve, frequency density — 2026-12-11
 
 (Dated by the day the PR went up; **re-date it to the day it merges.**)
