@@ -7,6 +7,7 @@ import { readFileSync, statSync, writeFileSync, unlinkSync, readdirSync } from '
 import { createRequire } from 'node:module';
 import { launchChromium } from '../fixtures/demoApi.mjs';
 import { BAND, CONTROLS_GUTTER, SCALE, VIEWPORT } from './dims.mjs';
+import { loadVoice } from './voice.mjs';
 
 const W = VIEWPORT.width * SCALE;   // 780
 const H = VIEWPORT.height * SCALE;  // 1688
@@ -76,7 +77,7 @@ export function makePoster(outDir, capFile = `${outDir}/cap-1.png`) {
 
 const iso = (sec) => `PT${Math.round(sec)}S`;
 
-export async function assemble(outDir) {
+export async function assemble(outDir, lesson) {
   const tl = JSON.parse(readFileSync(`${outDir}/timeline.json`, 'utf8'));
   const steps = JSON.parse(readFileSync(`${outDir}/steps.json`, 'utf8'));
   const caps = await renderCaptions(outDir, tl.scenes);
@@ -92,9 +93,21 @@ export async function assemble(outDir) {
     const b = (i + 1 < tl.scenes.length ? at(tl.scenes[i + 1].at) : dur).toFixed(2);
     graph += `;[v${i}][${i + 1}:v]overlay=0:${H}:enable='between(t,${a},${b})'[v${i + 1}]`;
   });
+  // The narration: each scene's lines are cut out of the lesson's one recording and placed where its scene starts.
+  const voice = lesson ? loadVoice(lesson) : null;
+  let audioArgs = ['-an'];
+  if (voice) {
+    inputs.push('-i', voice.mp3);
+    const vi = caps.length + 1;
+    const parts = voice.cuts.map(([a, b], i) =>
+      `[${vi}:a]atrim=${a}:${b},asetpts=PTS-STARTPTS,adelay=${Math.round(at(tl.scenes[i].at) * 1000)}:all=1[s${i}]`);
+    graph += `;${parts.join(';')};${voice.cuts.map((_, i) => `[s${i}]`).join('')}amix=inputs=${voice.cuts.length}:normalize=0,apad[a]`;
+    audioArgs = ['-map', '[a]', '-c:a', 'aac', '-b:a', '56k', '-ac', '1', '-ar', '44100'];
+  }
   runTool('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', ...inputs,
-    '-filter_complex', graph, '-map', `[v${tl.scenes.length}]`, '-t', dur.toFixed(2),
-    '-c:v', 'libx264', '-preset', 'slow', '-crf', '28', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an',
+    '-filter_complex', graph, '-map', `[v${tl.scenes.length}]`, ...(voice ? audioArgs.slice(0, 2) : []), '-t', dur.toFixed(2),
+    '-c:v', 'libx264', '-preset', 'slow', '-crf', '28', '-pix_fmt', 'yuv420p', '-movflags', '+faststart',
+    ...(voice ? audioArgs.slice(2) : audioArgs),
     `${outDir}/video.mp4`]);
   makePoster(outDir, caps[0]);
   for (const s of steps) {
