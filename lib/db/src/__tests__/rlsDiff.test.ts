@@ -174,13 +174,14 @@ describe("turning row-level security on changes nothing a user can see or cause"
       "/auth/me", "/classes", `/classes/${i.classA}`, `/classes/${i.classA}/mastery`, `/classes/${i.classA}/support-groups`,
       `/classes/${i.classA}/resources`, `/classes/${i.classA}/parent-contacts`, "/students",
       `/students/${i.studentA}/parent-contacts`, `/students/${i.studentA}/claim-code`,
-      `/classes/${i.classA}/students/${i.studentA}/record`, "/evaluations", `/evaluations/${i.evalA}`,
+      `/classes/${i.classA}/students/${i.studentA}/record`, `/classes/${i.classA}/students/${i.studentA}/report`,
+      `/classes/${i.classA}/skill-ratings`, "/evaluations", `/evaluations/${i.evalA}`,
       `/evaluations/${i.evalA}/attempts`, `/evaluations/${i.evalA}/coverage`, `/evaluations/${i.evalA}/insights`,
       `/attempts/${i.attemptA}`, "/messaging/contacts", "/messaging/threads", `/messaging/threads/${i.threadDirect}`,
       `/messaging/threads/${i.threadDirect}/messages`, `/messaging/threads/class/${i.classA}`,
       "/exam-calendar?from=2026-01-01&to=2026-12-31", "/schedule", "/teaching-plans", "/workspace/items",
     ]],
-    teacherB: ["teacher", ["/students", "/evaluations", `/evaluations/${i.evalA}`, `/attempts/${i.attemptA}`, `/classes/${i.classA}`, `/messaging/threads/${i.threadDirect}`, "/messaging/threads"]],
+    teacherB: ["teacher", ["/students", "/evaluations", `/evaluations/${i.evalA}`, `/attempts/${i.attemptA}`, `/classes/${i.classA}`, `/classes/${i.classA}/students/${i.studentA}/report`, `/messaging/threads/${i.threadDirect}`, "/messaging/threads"]],
     parentA: ["parent", [
       "/auth/me", "/parent/exams", "/student/exams", "/student/grades", "/student/progress", "/messaging/contacts",
       "/messaging/threads", `/messaging/threads/${i.threadDirect}`, `/messaging/threads/${i.threadDirect}/messages`,
@@ -265,6 +266,8 @@ describe("turning row-level security on changes nothing a user can see or cause"
       signups: await count(`SELECT count(*) n FROM site_signups WHERE email = 'rls-${i.teacherA}@rls.test'`),
       retakeSittings: await count(`SELECT count(*) n FROM attempts WHERE evaluation_id IN (SELECT id FROM evaluations WHERE teacher_id = ANY($1::uuid[]) AND id <> '${i.evalA}')`),
       retakes: await count(`SELECT count(*) n FROM attempt_retakes WHERE student_id IN (SELECT id FROM students WHERE teacher_id = ANY($1::uuid[]))`),
+      skillRatings: await count(`SELECT count(*) n FROM student_skill_ratings WHERE rated_by = ANY($1::uuid[])`),
+      reportNotes: await count(`SELECT count(*) n FROM student_report_notes WHERE updated_by = ANY($1::uuid[])`),
     };
   }
 
@@ -398,6 +401,8 @@ describe("turning row-level security on changes nothing a user can see or cause"
     const waiting = await step("teacher reads the bell's join requests", "teacher", "GET", "/classes/link-requests");
     steps.push(`join requests waiting: ${JSON.stringify(waiting.json["total"])}`);
     await step("teacher reissues a parent's login code", "teacher", "POST", `/students/${i.studentA}/links/${i.parentA}/login-code`);
+    await step("teacher rates a skill", "teacher", "PUT", `/classes/${i.classA}/students/${i.studentA}/skill-ratings/teamwork`, { semester: 1, level: 3 });
+    await step("teacher writes a report note", "teacher", "PUT", `/classes/${i.classA}/students/${i.studentA}/report-note`, { semester: 1, note: "note" });
     await step("teacher removes a student from the class", "teacher", "DELETE", `/classes/${i.classA}/students/${i.studentA}`);
     await step("teacher unlinks a parent", "teacher", "DELETE", `/students/${i.studentA}/links/${i.parentA}`);
     await step("admin sets a password", "admin", "POST", `/admin/users/${i.parentA}/password`, { password: "RlsDiff-Passw0rd-2026!" });

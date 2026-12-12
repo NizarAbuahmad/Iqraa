@@ -64,6 +64,8 @@ import {
   maskYmd,
   projectSubmittedText,
   requiresSubmissionPatch,
+  feedbackSwitchStart,
+  instantFeedbackPatch,
   resourceBody,
   resourceKey,
   type HomeworkGameResource,
@@ -88,8 +90,10 @@ type Draft = {
   resources: DraftResource[];
   /** Students hand it in as a project. Locked once any student has started (`TeacherHomework.requiresSubmissionLocked`). */
   requiresSubmission: boolean;
+  /** «تغذية راجعة فورية» for the linked exam; ON for a newly linked one (`feedbackSwitchStart`). */
+  instantFeedback: boolean;
 };
-const EMPTY_DRAFT: Draft = { title: '', instructions: '', dueDate: '', evaluationId: null, resources: [], requiresSubmission: false };
+const EMPTY_DRAFT: Draft = { title: '', instructions: '', dueDate: '', evaluationId: null, resources: [], requiresSubmission: false, instantFeedback: true };
 /** The server's cap (RESOURCES_MAX in the API's homework rules). */
 const MAX_RESOURCES = 10;
 
@@ -120,6 +124,8 @@ export function HomeworkTab({
 
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<TeacherHomework | null>(null);
+  /** Where the feedback switch started on an edit, so an untouched save sends nothing (`instantFeedbackPatch`). */
+  const [storedFeedback, setStoredFeedback] = useState(true);
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
   const [fieldError, setFieldError] = useState<'title' | 'dueDate' | null>(null);
   const [modalError, setModalError] = useState('');
@@ -192,6 +198,10 @@ export function HomeworkTab({
     setOpen(true);
   };
 
+  /** Where the feedback switch starts when this homework is opened for editing. */
+  const feedbackStartFor = (item: TeacherHomework) =>
+    item.evaluationId ? feedbackSwitchStart(item.evaluationId, item.evaluationId, exams) : true;
+
   const openEdit = (item: TeacherHomework) => {
     setEditing(item);
     setDraft({
@@ -201,7 +211,9 @@ export function HomeworkTab({
       evaluationId: item.evaluationId,
       resources: item.resources.map(r => ({ key: resourceKey(r), title: resourceLabel(r), body: resourceBody(r) })),
       requiresSubmission: item.requiresSubmission,
+      instantFeedback: feedbackStartFor(item),
     });
+    setStoredFeedback(feedbackStartFor(item));
     setFieldError(null);
     setModalError('');
     setNotice('');
@@ -283,6 +295,7 @@ export function HomeworkTab({
           resources: draft.resources.map(r => r.body),
           // Only when it changed: a locked homework's save must never carry a flag change (409 submission_locked).
           ...requiresSubmissionPatch(editing.requiresSubmission, draft.requiresSubmission),
+          ...instantFeedbackPatch({ evaluationId: editing.evaluationId, instantFeedback: storedFeedback }, draft),
         });
       } else {
         await createHomework({
@@ -293,6 +306,7 @@ export function HomeworkTab({
           ...(draft.evaluationId ? { evaluationId: draft.evaluationId } : {}),
           ...(draft.resources.length > 0 ? { resources: draft.resources.map(r => r.body) } : {}),
           requiresSubmission: draft.requiresSubmission,
+          ...instantFeedbackPatch(null, draft),
           shareToChat,
         });
       }
@@ -563,7 +577,7 @@ export function HomeworkTab({
                           aria-selected={on}
                           style={[
                             styles.chip,
-                            { borderColor: on ? ACCENT : colors.border, backgroundColor: on ? ACCENT + '16' : colors.card },
+                            { borderColor: on ? ACCENT : colors.controlBorder, backgroundColor: on ? ACCENT + '16' : colors.card },
                           ]}
                         >
                           <Text
@@ -613,14 +627,19 @@ export function HomeworkTab({
                     return (
                       <Pressable
                         key={opt.id ?? 'none'}
-                        onPress={() => patch({ evaluationId: opt.id })}
+                        onPress={() =>
+                          patch({
+                            evaluationId: opt.id,
+                            ...(opt.id ? { instantFeedback: feedbackSwitchStart(editing?.evaluationId ?? null, opt.id, exams) } : {}),
+                          })
+                        }
                         accessibilityRole="button"
                         aria-selected={on}
                         style={[
                           styles.pick,
                           {
                             flexDirection: rowDir,
-                            borderColor: on ? ACCENT : colors.border,
+                            borderColor: on ? ACCENT : colors.controlBorder,
                             backgroundColor: on ? ACCENT + '16' : colors.card,
                           },
                         ]}
@@ -642,6 +661,28 @@ export function HomeworkTab({
                     );
                   })}
                 </View>
+
+                {/* «تغذية راجعة فورية»: ON for a newly linked exam; saving sets it on the exam itself. */}
+                {draft.evaluationId ? (
+                  <View style={{ gap: SPACE.xs }}>
+                    <View style={[styles.switchRow, { flexDirection: rowDir }]}>
+                      <Text style={{ flex: 1, color: colors.foreground, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.label, textAlign: align }}>
+                        {t('hwInstantFeedback')}
+                      </Text>
+                      <Switch
+                        value={draft.instantFeedback}
+                        onValueChange={on => patch({ instantFeedback: on })}
+                        accessibilityLabel={t('hwInstantFeedback')}
+                        accessibilityHint={t('hwInstantFeedbackHint')}
+                        aria-checked={draft.instantFeedback}
+                        trackColor={{ true: ACCENT_FILL, false: colors.border }}
+                      />
+                    </View>
+                    <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, lineHeight: 20, textAlign: align }}>
+                      {t('hwInstantFeedbackHint')}
+                    </Text>
+                  </View>
+                ) : null}
 
                 <View style={{ gap: SPACE.xs }}>
                   <Text style={labelStyle}>{t('hwFieldResources')}</Text>

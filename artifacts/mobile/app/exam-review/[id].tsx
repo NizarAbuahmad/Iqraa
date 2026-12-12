@@ -54,7 +54,7 @@ export default function ExamReviewScreen() {
           {t(review?.mode === 'feedback' ? 'feedbackTitle' : 'reviewTitle')}
         </Text>
         {title ? (
-          <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, marginTop: 4, textAlign: align }}>
+          <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, marginTop: 4, textAlign: align }}>
             {title}
           </Text>
         ) : null}
@@ -65,7 +65,7 @@ export default function ExamReviewScreen() {
       >
         {error ? (
           <View style={{ alignItems: 'center', gap: SPACE.md, marginTop: 40 }}>
-            <Text style={{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, textAlign: 'center' }}>{error}</Text>
+            <Text style={{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: 'center' }}>{error}</Text>
             <Pressable onPress={load} accessibilityRole="button" hitSlop={8}>
               <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: 14, textDecorationLine: 'underline' }}>{t('retry')}</Text>
             </Pressable>

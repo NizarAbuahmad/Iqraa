@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, ViewStyle } from 'react-native';
 import * as Haptics from 'expo-haptics';
+import { RADIUS } from '@/constants/theme';
 import { useColors } from '@/hooks/useColors';
 import { textOn } from '@/services/readableColor';
 
@@ -36,7 +37,7 @@ export function Button({ label, onPress, variant = 'primary', size = 'md', disab
   const bgColor = inactive
     ? (variant === 'ghost' ? 'transparent' : variant === 'primary' ? colors.secondary : colors.muted)
     : fill ?? {
-      primary: colors.primary,
+      primary: colors.cta,
       secondary: colors.secondary,
       ghost: 'transparent',
       destructive: colors.destructive,
@@ -45,7 +46,7 @@ export function Button({ label, onPress, variant = 'primary', size = 'md', disab
   const textColor = inactive
     ? (variant === 'primary' ? colors.secondaryForeground : colors.mutedForeground)
     : fill ? textOn(fill) : {
-      primary: colors.primaryForeground,
+      primary: colors.ctaForeground,
       secondary: colors.secondaryForeground,
       ghost: colors.foreground,
       destructive: colors.destructiveForeground,
@@ -78,7 +79,7 @@ export function Button({ label, onPress, variant = 'primary', size = 'md', disab
           borderWidth: variant === 'secondary' ? 1 : 0,
           paddingHorizontal: paddingH,
           paddingVertical: paddingV,
-          borderRadius: colors.radius,
+          borderRadius: RADIUS.pill,
           opacity: pressed ? 0.75 : loading ? 0.5 : hovered && !inactive ? 0.9 : 1,
           ...(fullWidth ? { width: '100%' } : {}),
         },

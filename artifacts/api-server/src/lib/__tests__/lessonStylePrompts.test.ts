@@ -84,3 +84,50 @@ describe("each style's clause states what that style requires", () => {
     assert.match(lessonStyleClauseAr({ teachingStyle: "collaborative" }), /مساءلة فردية/);
   });
 });
+
+describe("a blended style has its own clause", () => {
+  const BLENDS = ["discover-consolidate", "teach-collaborate"] as const;
+
+  for (const [name, build] of [["ar", lessonPlanPromptAr], ["en", lessonPlanPromptEn]] as const) {
+    it(`${name}: both blends and the three styles all produce different prompts`, () => {
+      const prompts = [...STYLES, ...BLENDS].map(teachingStyle => build({ ...base, teachingStyle }));
+      assert.equal(new Set(prompts).size, prompts.length);
+    });
+  }
+
+  it("discover-consolidate: inquiry opens, the teacher consolidates, no group cards", () => {
+    const ar = lessonStyleClauseAr({ teachingStyle: "discover-consolidate" });
+    assert.match(ar, /استقصاء ثم تثبيت مباشر/);
+    assert.match(ar, /ممنوع: أن تبدأ الحصة بتعريف القاعدة/);
+    assert.match(ar, /حُلَّ مع الطلبة مثالًا واحدًا يوجّهون كل خطوة فيه/);
+    const en = lessonStyleClauseEn({ teachingStyle: "discover-consolidate" });
+    assert.match(en, /Forbidden: opening the lesson by stating the rule/);
+    assert.match(en, /one shared example/);
+  });
+
+  it("teach-collaborate: direct first, then four cards, then an individual sheet", () => {
+    const ar = lessonStyleClauseAr({ teachingStyle: "teach-collaborate" });
+    assert.match(ar, /شرح مباشر ثم تعلّم تعاوني/);
+    assert.match(ar, /أربع بطاقات مهام \*\*مختلفة\*\*/);
+    assert.match(ar, /مساءلة فردية \*\*بعد\*\* العمل الجماعي/);
+    const en = lessonStyleClauseEn({ teachingStyle: "teach-collaborate" });
+    assert.match(en, /four \*\*different\*\* task cards/);
+    assert.match(en, /Individual accountability \*\*after\*\* the group work/);
+    // The main activity holds back the collaborative TASK, not every kind of group work (offline direct plans use groups there).
+    assert.match(ar, /ولا ينفّذ الطلبة المهمة التعاونية \(بطاقات المهام الأربع\) بعد/);
+    assert.match(en, /students do not do the collaborative task \(the four task cards\) yet/);
+    assert.doesNotMatch(en, /do not work in groups/);
+  });
+
+  it("both clauses still say they govern every field of the plan", () => {
+    for (const teachingStyle of BLENDS) {
+      assert.match(lessonStyleClauseAr({ teachingStyle }), /في كل حقول الخطة/);
+      assert.match(lessonStyleClauseEn({ teachingStyle }), /across EVERY field of the plan/);
+    }
+  });
+
+  it("a single style's clause is byte-for-byte what it was", () => {
+    assert.match(lessonStyleClauseEn({ teachingStyle: "inquiry" }), /^Teaching style: inquiry\nThe structure this style requires/);
+    assert.match(lessonStyleClauseAr({ teachingStyle: "collaborative" }), /^أسلوب التدريس: تعاوني\n/);
+  });
+});

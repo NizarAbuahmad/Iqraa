@@ -74,7 +74,7 @@ describe('answerAppHelp', () => {
   it('names the path to the place and offers it as a button', () => {
     const a = answerAppHelp('وين ألاقي الاختبارات؟', 'ar', t);
     assert.equal(a.places[0]!.id, 'tool:evaluations');
-    assert.match(a.text, /<tabTools> ← <toolsAfterClass> ← <evaluations>/);
+    assert.match(a.text, /<tabCreate> ← <tabTools> ← <toolsAfterClass> ← <evaluations>/);
   });
 
   it('falls back to the FAQ when nothing matched', () => {
@@ -2785,3 +2785,26 @@ describe('the forty-third live pass — wordings the matcher missed', () => {
   });
 });
 
+
+describe('«اقترح طريقة تدريس» is found by what a teacher calls it (2026-12-11)', () => {
+  const asks = [
+    'وين ألاقي طرق التدريس؟',
+    'أين أجد اقتراح طريقة تدريس',
+    'وين استراتيجيات التدريس',
+    'where can I find the teaching methods tool',
+  ];
+  for (const q of asks) {
+    it(q, () => {
+      assert.equal(top(q), 'tool:teaching-methods');
+      assert.equal(isAppHelpQuery(q), true);
+    });
+  }
+
+  it('a question about HOW to teach is the chat\'s, not a place in the app', () => {
+    assert.equal(isAppHelpQuery('which teaching method should I use for fractions'), false);
+  });
+
+  it('does not steal the lesson plan', () => {
+    assert.equal(top('where is the lesson plan'), 'tool:lesson-plan');
+  });
+});

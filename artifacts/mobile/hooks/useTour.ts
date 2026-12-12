@@ -8,6 +8,7 @@ import { Platform } from 'react-native';
 import { router, usePathname } from 'expo-router';
 import { useAuth } from '@/context/AuthContext';
 import { useViewportWidth } from '@/hooks/useViewportWidth';
+import { usePendingSnapshot } from '@/hooks/usePendingDestination';
 import { DESKTOP_BREAKPOINT } from '@/constants/layout';
 import { homeHrefFor, isTourHome, tourBlocker, tourRoleOf, type TourLayout } from '@/services/tour';
 import {
@@ -21,7 +22,7 @@ import { hasTarget } from '@/services/tourRegistry';
 import { hasDoneTour, isTourSuppressed, markTourDone } from '@/services/tourStorage';
 
 /** The route has to hold still this long (past `Entrance`'s motion and any redirect) before the tour starts. */
-const STABLE_MS = 700;
+export const STABLE_MS = 700;
 /** A replay that never reaches the home screen (a stalled navigation) is dropped after this, not kept for later. */
 const REPLAY_GIVE_UP_MS = 8000;
 
@@ -61,7 +62,10 @@ export function useTourAutostart(): void {
     return () => { alive = false; };
   }, []);
 
-  const blocker = tourBlocker({ user, pathname, layout, isLoading, gradeSetupSkipped, done, suppressed, now: Date.now() });
+  const pending = usePendingSnapshot();
+  const pendingDestination = pending === undefined ? null : pending !== null;
+
+  const blocker = tourBlocker({ user, pathname, layout, isLoading, gradeSetupSkipped, done, suppressed, pendingDestination, now: Date.now() });
   const role = tourRoleOf(user?.role);
 
   useEffect(() => {

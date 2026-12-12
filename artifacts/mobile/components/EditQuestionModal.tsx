@@ -7,6 +7,7 @@
  *
  * Mounted only while open, so its state starts from the question every time.
  */
+import { TYPE } from '@/constants/theme';
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
@@ -152,7 +153,7 @@ export function EditQuestionModal({
     <Pressable
       key={key}
       onPress={onPress}
-      style={[styles.chip, { borderColor: selected ? ACCENT : colors.border, backgroundColor: selected ? palette.selected : colors.card }]}
+      style={[styles.chip, { borderColor: selected ? ACCENT : colors.controlBorder, backgroundColor: selected ? palette.selected : colors.card }]}
     >
       <Text style={{ color: selected ? ACCENT : colors.foreground, fontFamily: 'ReadexPro_500Medium', fontSize: 13 }}>{text}</Text>
     </Pressable>
@@ -269,7 +270,7 @@ export function EditQuestionModal({
       <View style={styles.backdrop}>
         <View style={[styles.sheet, { backgroundColor: colors.background }]}>
           <View style={[styles.header, row, { borderColor: colors.border }]}>
-            <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 17 }}>
+            <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.bodyLg }}>
               {t(question ? 'questionEditTitle' : 'questionAddTitle')}
             </Text>
             <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t('close')}>
@@ -317,10 +318,10 @@ export function EditQuestionModal({
                       onPress={() => setObjectiveId(id)}
                       accessibilityRole="radio"
                       aria-checked={on}
-                      style={[row, styles.objectiveRow, { borderColor: on ? ACCENT : colors.border, backgroundColor: on ? palette.selected : colors.card }]}
+                      style={[row, styles.objectiveRow, { borderColor: on ? ACCENT : colors.controlBorder, backgroundColor: on ? palette.selected : colors.card }]}
                     >
                       <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={20} color={on ? ACCENT : colors.mutedForeground} />
-                      <Text numberOfLines={2} style={{ flex: 1, color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, textAlign: align }}>
+                      <Text numberOfLines={2} style={{ flex: 1, color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: align }}>
                         {objectiveLabel(id, lang) ?? t('readAloudObjectiveN', String(i + 1))}
                       </Text>
                     </Pressable>
@@ -348,7 +349,7 @@ export function EditQuestionModal({
               {busy ? (
                 <ActivityIndicator color="#fff" size="small" />
               ) : (
-                <Text style={{ color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>{t('questionSaveBtn')}</Text>
+                <Text style={{ color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>{t('questionSaveBtn')}</Text>
               )}
             </Pressable>
           </ScrollView>
@@ -365,7 +366,7 @@ const styles = StyleSheet.create({
   header: { alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 16, borderBottomWidth: 1 },
   label: { fontFamily: 'ReadexPro_600SemiBold', fontSize: 14, marginTop: 6 },
   hint: { fontFamily: 'Almarai_400Regular', fontSize: 13, lineHeight: 22 },
-  input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15, fontFamily: 'Almarai_400Regular' },
+  input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: TYPE.body, fontFamily: 'Almarai_400Regular' },
   multiline: { minHeight: 80, textAlignVertical: 'top' },
   wrap: { flexWrap: 'wrap', gap: 8 },
   chip: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },

@@ -203,3 +203,62 @@ describeDb("instant feedback over HTTP, against a real database", () => {
     assert.equal(refused.json.code, "instant_feedback", refused.text);
   });
 });
+
+describeDb("homework turns instant feedback on for the exam it links", () => {
+  let db: TestDb;
+  let on: TestServer;
+  let w: FamilyWorld;
+  let x: ExamWorld;
+  const due = new Date(Date.now() + 3 * 3600_000 + 30 * 86_400_000).toISOString().slice(0, 10);
+  const examRow = async (id: string) =>
+    (
+      await db.pool.query<{ instant_feedback: boolean; release_results_to_student: boolean }>(
+        `SELECT instant_feedback, release_results_to_student FROM evaluations WHERE id = $1`,
+        [id],
+      )
+    ).rows[0]!;
+  const post = (body: Record<string, unknown>) =>
+    call(on, "POST", "/homework", w.users.t1, { classGroupId: w.classes.c1, title: "واجب", dueDate: due, ...body });
+
+  before(async () => {
+    db = await setupTestDb();
+    w = await seedFamilyWorld(db.pool);
+    x = await seedExams(db.pool, w);
+    on = await startServer({ databaseUrl: db.url });
+  });
+  after(async () => {
+    await on?.stop();
+    await db?.drop();
+  });
+
+  it("is ON by default for a new homework's exam, and releases its results", async () => {
+    assert.deepEqual(await examRow(x.exams.exUnreleased), { instant_feedback: false, release_results_to_student: false });
+    const r = await post({ evaluationId: x.exams.exUnreleased });
+    assert.equal(r.status, 201, r.text);
+    assert.deepEqual(await examRow(x.exams.exUnreleased), { instant_feedback: true, release_results_to_student: true });
+  });
+
+  it("stays off when the teacher's switch says so", async () => {
+    const r = await post({ evaluationId: x.exams.exMixed, instantFeedback: false });
+    assert.equal(r.status, 201, r.text);
+    assert.equal((await examRow(x.exams.exMixed)).instant_feedback, false);
+  });
+
+  it("an edit that resends the same exam does not turn it back on; the switch does", async () => {
+    const created = await post({ evaluationId: x.exams.exGroup, instantFeedback: false });
+    const id = created.json.homework.id as string;
+    const same = await call(on, "PATCH", `/homework/${id}`, w.users.t1, { title: "واجب ٢", evaluationId: x.exams.exGroup });
+    assert.equal(same.status, 200, same.text);
+    assert.equal((await examRow(x.exams.exGroup)).instant_feedback, false);
+    const flip = await call(on, "PATCH", `/homework/${id}`, w.users.t1, { instantFeedback: true });
+    assert.equal(flip.status, 200, flip.text);
+    assert.equal((await examRow(x.exams.exGroup)).instant_feedback, true);
+  });
+
+  it("a homework with no exam touches no exam, and a bad switch is a 400", async () => {
+    const before = await examRow(x.exams.exDated);
+    assert.equal((await post({ instantFeedback: true })).status, 201);
+    assert.deepEqual(await examRow(x.exams.exDated), before);
+    assert.equal((await post({ evaluationId: x.exams.exDated, instantFeedback: "yes" })).status, 400);
+  });
+});

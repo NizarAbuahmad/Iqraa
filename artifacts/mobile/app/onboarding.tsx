@@ -1,3 +1,4 @@
+import { TYPE } from '@/constants/theme';
 import React, { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -251,7 +252,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   langBtnText: { fontSize: 13 },
-  skipText: { fontSize: 15 },
+  skipText: { fontSize: TYPE.body },
 
   content: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, alignSelf: 'center', width: '100%', maxWidth: 440 },
   stage: { width: '100%', maxWidth: 340, marginTop: 18 },

@@ -2,6 +2,7 @@
  * Spot-the-different-square. Three lives; each correct tap advances the
  * round and the odd square gets a little closer in shade to the rest.
  */
+import { TYPE } from '@/constants/theme';
 import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useColors } from '@/hooks/useColors';
@@ -51,7 +52,7 @@ export function ColorSpotGame() {
       onReplay={replay}
     >
       <View style={{ flex: 1, padding: 20, gap: 20 }}>
-        <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, textAlign: 'center' }}>
+        <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: 'center' }}>
           {t('playColorsInstructions')}
         </Text>
         <View style={styles.grid}>

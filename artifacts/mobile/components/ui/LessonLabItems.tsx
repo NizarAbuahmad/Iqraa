@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
 import { deckableLabItems } from '@/services/labSlides';
+import { TYPE } from '@/constants/theme';
 
 type Props = {
   /** The grounded lesson's KB id — empty until the topic resolves to a lesson, in which case nothing renders. */
@@ -32,11 +33,11 @@ export function LessonLabItems({ lessonId, isAr, picks, onChange }: Props) {
     <View style={[styles.box, { borderColor: colors.border, backgroundColor: colors.card }]}>
       <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8 }}>
         <Ionicons name="flask-outline" size={20} color={colors.primary} />
-        <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15, flex: 1, textAlign: align }}>
+        <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body, flex: 1, textAlign: align }}>
           {t('slidesFromLab')}
         </Text>
       </View>
-      <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 13, textAlign: align }}>
+      <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, textAlign: align }}>
         {t('slidesFromLabHint')}
       </Text>
       {items.map(item => {

@@ -1,3 +1,4 @@
+import { TYPE } from '@/constants/theme';
 import React, { useCallback, useMemo, useState } from 'react';
 import {
   Pressable, ScrollView, StyleSheet, Text, TextInput, View,
@@ -101,7 +102,7 @@ export default function ClassroomHubScreen() {
               <Pressable
                 key={f.key}
                 onPress={() => { setFilter(f.key); Haptics.selectionAsync(); }}
-                style={[styles.chip, { backgroundColor: active ? ACCENT : colors.muted, borderColor: active ? ACCENT : colors.border }]}
+                style={[styles.chip, { backgroundColor: active ? ACCENT : colors.muted, borderColor: active ? ACCENT : colors.controlBorder }]}
               >
                 <Text style={[styles.chipText, { color: active ? palette.primaryForeground : colors.mutedForeground, fontFamily: active ? 'ReadexPro_600SemiBold' : 'Almarai_400Regular' }]}>
                   {t(f.labelKey as any)}
@@ -242,7 +243,7 @@ const styles = StyleSheet.create({
   chipText:      { fontSize: 13 },
   section:       { paddingHorizontal: 16, marginBottom: 8 },
   sectionHeader: { alignItems: 'center', gap: 6, marginBottom: 12 },
-  sectionLabel:  { fontSize: 15 },
+  sectionLabel:  { fontSize: TYPE.body },
   // Featured
   featuredCard:  { overflow: 'hidden' },
   featuredTop:   { alignItems: 'center', padding: 20, paddingBottom: 16 },

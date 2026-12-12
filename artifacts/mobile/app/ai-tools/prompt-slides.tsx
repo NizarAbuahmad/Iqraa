@@ -24,6 +24,7 @@
  * of "edit this text" placeholders, which teachers read as a broken feature, so
  * a failed generation now shows an error instead of fabricating a deck.
  */
+import { TYPE } from '@/constants/theme';
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -385,7 +386,7 @@ export default function PromptSlidesScreen() {
               <Text style={{ color: '#fff', fontFamily: 'ReadexPro_700Bold', fontSize: 20, textAlign: isRTL ? 'right' : 'left' }}>
                 {t('promptSlidesTitle')}
               </Text>
-              <Text style={{ color: 'rgba(255,255,255,0.95)', fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 23, marginTop: 4, textAlign: isRTL ? 'right' : 'left' }}>
+              <Text style={{ color: 'rgba(255,255,255,0.95)', fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 23, marginTop: 4, textAlign: isRTL ? 'right' : 'left' }}>
                 {t('promptSlidesSubtitle')}
               </Text>
             </View>
@@ -428,7 +429,7 @@ export default function PromptSlidesScreen() {
             }]}
           />
           {error && !prompt.trim() ? (
-            <Text style={{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, marginBottom: 8, textAlign: isRTL ? 'right' : 'left' }}>
+            <Text style={{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, marginBottom: 8, textAlign: isRTL ? 'right' : 'left' }}>
               {error}
             </Text>
           ) : null}
@@ -525,7 +526,7 @@ export default function PromptSlidesScreen() {
                           accessibilityRole="radio"
                           aria-selected={on}
                           style={[styles.answerChip, {
-                            borderColor: on ? ACCENT : colors.border,
+                            borderColor: on ? ACCENT : colors.controlBorder,
                             backgroundColor: on ? ACCENT : 'transparent',
                             borderRadius: 999,
                           }]}
@@ -657,13 +658,13 @@ const styles = StyleSheet.create({
   emptyTitle: { fontSize: 16, textAlign: 'center' },
   emptyHint: { fontSize: 13, lineHeight: 21, textAlign: 'center' },
   form: { padding: 20 },
-  promptInput: { borderWidth: 1.5, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, minHeight: 96, textAlignVertical: 'top', marginBottom: 8 },
+  promptInput: { borderWidth: 1.5, paddingHorizontal: 14, paddingVertical: 12, fontSize: TYPE.body, minHeight: 96, textAlignVertical: 'top', marginBottom: 8 },
   fieldLabel: { fontSize: 13, marginBottom: 6, marginTop: 4 },
   sourceToggle: { alignItems: 'center', gap: 6, paddingVertical: 8, marginBottom: 2 },
-  sourceInput: { borderWidth: 1.5, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, minHeight: 120, textAlignVertical: 'top', marginBottom: 6 },
+  sourceInput: { borderWidth: 1.5, paddingHorizontal: 14, paddingVertical: 12, fontSize: TYPE.body, minHeight: 120, textAlignVertical: 'top', marginBottom: 6 },
   sourceHint: { fontSize: 13, marginBottom: 12, lineHeight: 20, fontFamily: 'Almarai_400Regular' },
-  slideCountInput: { borderWidth: 1.5, paddingHorizontal: 14, paddingVertical: 10, fontSize: 15, marginBottom: 16, width: 100 },
+  slideCountInput: { borderWidth: 1.5, paddingHorizontal: 14, paddingVertical: 10, fontSize: TYPE.body, marginBottom: 16, width: 100 },
   previewCard: { borderWidth: 1, padding: 16, marginBottom: 12 },
-  previewTitle: { fontSize: 17 },
+  previewTitle: { fontSize: TYPE.bodyLg },
   previewMeta: { fontSize: 12 },
 });
