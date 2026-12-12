@@ -45,7 +45,7 @@ test('ChoiceFrame declares its state and marks done before it reports', () => {
   const frame = read('components', 'arabic', 'ChoiceFrame.tsx');
   assert.match(frame, /aria-selected=/, 'no aria-selected');
   assert.match(frame, /aria-disabled=\{off\}/, 'aria-disabled must mirror the Pressable disabled');
-  assert.match(frame, /disabled=\{off\}/, 'disabled and aria-disabled must share one value');
+  assert.match(frame, /\sdisabled=\{off\}/, 'disabled and aria-disabled must share one value');
   assert.match(frame, /doneRef\.current = true;[\s\S]*?onDone\(/, 'doneRef must be set before onDone is called');
 });
 

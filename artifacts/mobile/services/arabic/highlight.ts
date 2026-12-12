@@ -8,8 +8,8 @@ import { bare } from '@workspace/curriculum/arabic';
 const MARKS = /[ً-ْٰ]/;
 
 /**
- * Every occurrence of a target letter (compared with the builder's own `bare()` rule, so أ إ آ fold to ا) is its own
- * run, with its harakat kept on it. Neighbouring runs of the same kind are joined.
+ * A target letter (compared with the builder's own `bare()` rule, so أ إ آ fold to ا) is a hit, with its harakat kept
+ * on it. Consecutive hits are merged into one hit run, and consecutive non-hits into one plain run.
  */
 export function highlightRuns(word: string, letters: readonly string[]): { text: string; hit: boolean }[] {
   const targets = new Set(letters.map(bare));
