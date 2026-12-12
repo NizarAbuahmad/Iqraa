@@ -208,6 +208,17 @@ export function exerciseGradeOfClass(gradeId: string | null | undefined): number
   return (EXERCISE_GRADES as readonly number[]).includes(n) ? n : null;
 }
 
+/**
+ * Which tab a lesson's exercises open on. A homework sends a student straight to
+ * «اختبر نفسك»; so does «أنقذ أخطاءك» (`?mode=test`), which wants a fresh set,
+ * not the solved list. The param is untrusted route input: only the exact word
+ * `test` counts.
+ */
+export function exerciseStartMode(fromHomework: boolean, modeParam: string | string[] | undefined): 'learn' | 'test' {
+  const mode = Array.isArray(modeParam) ? modeParam[0] : modeParam;
+  return fromHomework || mode === 'test' ? 'test' : 'learn';
+}
+
 export function exerciseLessonPath(lessonId: string): string {
   return `${EXERCISES_ROUTE}/${encodeURIComponent(lessonId)}`;
 }
