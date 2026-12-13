@@ -10,7 +10,6 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
-<<<<<<< HEAD
 ## Teaching-methods advisor: worked examples, retrieval practice and a 15-minute session — 2026-12-13
 
 Restores two of the three methods cut on 2026-12-04 and the 15-minute length. Mobile only; no API, schema or model call.
@@ -26,7 +25,7 @@ Restores two of the three methods cut on 2026-12-04 and the 15-minute length. Mo
 - **Verified:** `teachingMethods`, screen, tool catalog and what's-new tests, and the monorepo typecheck.
 - **Not verified:** the screen in a browser; the Arabic step text has not been read by a teacher. At 15 minutes only
   two methods fit, so most goals show one method there.
-=======
+
 ## WebP and HEIC uploads lose their metadata too — 2026-12-13
 
 **What:** `stripImageMetadata` (`artifacts/api-server/src/lib/imageMetadata.ts`, from «Uploaded photos lose their location
@@ -481,7 +480,6 @@ mobile suite was not run (no mobile file changed). Nothing was deployed; the ver
 - `POST /take/:code/claim` lets a code holder claim a name that has a linked account; the rate limiter fails open if its
   store errors; `school_admin` is in `ADMIN_ROLES` with unscoped reads (assigned to nobody today).
 - Actions are pinned to tags, not SHAs; the API image runs as root and `.dockerignore` does not list `.env*`.
->>>>>>> origin/main
 
 ## Prior-knowledge review: the re-teach / oral-question fix, checked on production — 2026-12-12
 
