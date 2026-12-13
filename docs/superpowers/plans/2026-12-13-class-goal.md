@@ -388,7 +388,6 @@ In `mountOrder.test.ts`, after the `"guards Math Corner practice…"` test:
     for (const [method, p] of [
       ["GET", `/classes/${id}/homework-goal`],
       ["PUT", `/classes/${id}/homework-goal`],
-      ["GET", "/student/class-goals"],
     ] as const) {
       const res = await fetch(`${base}${p}`, { method });
       assert.equal(res.status, 401, `${method} ${p} must require a token`);
@@ -573,8 +572,9 @@ Expected: the new tests FAIL (404 for every route; mountOrder's `/classes/…/ho
 /**
  * The one query behind «هدف الصف»: for a class and a week, how many on-time ticks were possible and made.
  * The connection is an argument: the teacher's route passes `db`, the student's (routes/studentClassGoals.ts,
- * pinned in systemDbFiles.test.ts) passes `systemDb`, because a student's identity cannot read the other
- * students' completions and under row-level security the count would quietly come back short.
+ * which is pinned in the list of files that use the owner connection) passes that owner connection, because a
+ * student's identity cannot read the other students' completions and under row-level security the count would
+ * quietly come back short. (Do not write that connection's name in a comment here: the pin test greps for it.)
  *
  * Counted students are the class's live members with a `self` link (`hasSelfLink`, the same predicate as
  * `classSizes`); a child with no account cannot tick, so is never counted as missing. A completion counts when
@@ -712,7 +712,7 @@ Run:
 cd artifacts/api-server && pnpm build
 TEST_DATABASE_URL=<throwaway> node --experimental-strip-types --test src/routes/__tests__/classGoal.db.test.ts src/routes/__tests__/mountOrder.test.ts
 ```
-Expected: the classGoal tests pass; in `mountOrder` the new test still fails only on `GET /student/class-goals` (Task 4 adds it). If the `possible`/`done` numbers differ, fix the query, never the expectation, unless the spec's rule is what is wrong, which must be raised, not edited around.
+Expected: the classGoal tests and the new `mountOrder` test pass. If the `possible`/`done` numbers differ, fix the query, never the expectation, unless the spec's rule is what is wrong, which must be raised, not edited around.
 
 - [ ] **Step 8: Commit**
 
@@ -893,12 +893,12 @@ cd artifacts/api-server && pnpm build
 TEST_DATABASE_URL=<throwaway> node --experimental-strip-types --test src/routes/__tests__/classGoal.db.test.ts src/routes/__tests__/mountOrder.test.ts
 node --experimental-strip-types --test src/lib/__tests__/systemDbFiles.test.ts
 ```
-Expected: all pass, including `mountOrder`'s new test.
+Expected: all pass. First add `["GET", "/student/class-goals"],` to the list inside the `"guards the class goal routes"` test in `mountOrder.test.ts` (Task 3 left it out because the route did not exist yet), and see it pass with the rest.
 
 - [ ] **Step 6: Commit**
 
 ```bash
-git add artifacts/api-server/src/routes/studentClassGoals.ts artifacts/api-server/src/routes/index.ts artifacts/api-server/src/lib/__tests__/systemDbFiles.test.ts artifacts/api-server/src/routes/__tests__/classGoal.db.test.ts
+git add artifacts/api-server/src/routes/studentClassGoals.ts artifacts/api-server/src/routes/index.ts artifacts/api-server/src/lib/__tests__/systemDbFiles.test.ts artifacts/api-server/src/routes/__tests__/classGoal.db.test.ts artifacts/api-server/src/routes/__tests__/mountOrder.test.ts
 git diff --cached --stat
 git commit -m "feat(api): the student's class goal route, percentages only"
 ```
