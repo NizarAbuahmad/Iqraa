@@ -15,8 +15,8 @@ import type { TranslationKey } from './i18n.ts';
 export const METHOD_GOALS = ['newConcept', 'practice', 'review', 'apply'] as const;
 export type MethodGoal = typeof METHOD_GOALS[number];
 
-/** No verified method fits a 15-minute session, so none is offered. */
-export const SESSION_MINUTES = [25, 45] as const;
+/** Session lengths the advisor offers. The screen opens on the last (longest). */
+export const SESSION_MINUTES = [15, 25, 45] as const;
 
 /** The lesson-plan screen's own `STYLE_IDS`, in its order (a test reads the screen and compares). */
 export const LESSON_STYLE_IDS = ['direct', 'inquiry', 'collaborative'] as const;
@@ -70,6 +70,28 @@ export const TEACHING_METHODS: readonly TeachingMethod[] = [
       verifiedOn: '2026-12-04',
     },
     opens: { tool: 'lesson-plan', style: 'inquiry' },
+  },
+  {
+    id: 'worked-examples',
+    nameKey: 'tmWorkedName', stepsKey: 'tmWorkedSteps', whenNotKey: 'tmWorkedWhenNot',
+    fit: { newConcept: 3, practice: 2, review: 0, apply: 0 },
+    minMinutes: 15,
+    source: {
+      cite: 'Sweller, J. & Cooper, G. A. (1985). The Use of Worked Examples as a Substitute for Problem Solving in Learning Algebra. Cognition and Instruction, 2(1), 59-89. DOI 10.1207/s1532690xci0201_3.',
+      verifiedOn: '2026-12-13',
+    },
+    opens: { tool: 'lesson-plan', style: 'direct' },
+  },
+  {
+    id: 'retrieval-practice',
+    nameKey: 'tmRetrievalName', stepsKey: 'tmRetrievalSteps', whenNotKey: 'tmRetrievalWhenNot',
+    fit: { newConcept: 0, practice: 2, review: 3, apply: 1 },
+    minMinutes: 10,
+    source: {
+      cite: 'Roediger, H. L. & Karpicke, J. D. (2006). Test-Enhanced Learning. Psychological Science, 17(3), 249-255. DOI 10.1111/j.1467-9280.2006.01693.x.',
+      verifiedOn: '2026-12-13',
+    },
+    opens: { tool: 'activity', activityType: 'individual' },
   },
 ];
 

@@ -10,6 +10,22 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Teaching-methods advisor: worked examples, retrieval practice and a 15-minute session — 2026-12-13
+
+Restores two of the three methods cut on 2026-12-04 and the 15-minute length. Mobile only; no API, schema or model call.
+
+- **Sources checked on Crossref (2026-12-13):** worked examples = Sweller & Cooper (1985), *Cognition and Instruction*
+  2(1), 59-89, DOI 10.1207/s1532690xci0201_3; retrieval practice = Roediger & Karpicke (2006), *Psychological Science*
+  17(3), 249-255, DOI 10.1111/j.1467-9280.2006.01693.x. The earlier plan cited Dunlosky et al. (2013) for retrieval
+  practice; that was not checked, so it is not used.
+- **Library** (`services/teachingMethods.ts`): `worked-examples` (opens the lesson plan in the direct style, 15 min)
+  and `retrieval-practice` (opens an individual activity, 10 min), appended after the original three. Fit scores are our
+  judgement. `SESSION_MINUTES` is now `[15, 25, 45]`; the screen still opens on 45.
+- **Not restored:** think-pair-share (Lyman, 1981). Crossref has only 2021/2023 chapters by Lyman, not the original.
+- **Verified:** `teachingMethods`, screen, tool catalog and what's-new tests, and the monorepo typecheck.
+- **Not verified:** the screen in a browser; the Arabic step text has not been read by a teacher. At 15 minutes only
+  two methods fit, so most goals show one method there.
+
 ## Prior-knowledge review: the re-teach / oral-question fix, checked on production — 2026-12-12
 
 **What.** One live Arabic lesson plan generated on production after #1692 deployed (API served `ff037ec`), to see
