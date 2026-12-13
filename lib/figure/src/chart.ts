@@ -22,7 +22,10 @@
  * `pie`, `histogram` and `box` follow the same rule apart from the pie's shares: a histogram prints its scale and its class
  * labels (never a count on a bar), a box plot its axis (never a value on the five marks: a mark is read against the axis).
  *
- * Modes: `bar`, `picto`, `dot`, `stem-leaf`, `tally`, `line`, `double-bar`, `pie`, `histogram` and `box`; any other mode is refused by `resolveChart`
+ * An `ogive` (cumulative frequency curve) prints its scale and its class boundaries, never a cumulative value. A `density-histogram`
+ * (unequal classes) prints its density scale and every edge, never a density or a frequency.
+ *
+ * Modes: `bar`, `picto`, `dot`, `stem-leaf`, `tally`, `line`, `double-bar`, `pie`, `histogram`, `box`, `ogive` and `density-histogram`; any other mode is refused by `resolveChart`
  * and judged false by `chartAnswerAgrees`: fail closed, never half-handled. Both functions switch on `mode`, so a new mode
  * is one new branch in each.
  */
@@ -41,6 +44,8 @@ type DbarChart = Extract<ChartFigure, { mode: 'double-bar' }>;
 type PieChart = Extract<ChartFigure, { mode: 'pie' }>;
 type HistChart = Extract<ChartFigure, { mode: 'histogram' }>;
 type BoxChart = Extract<ChartFigure, { mode: 'box' }>;
+type OgiveChart = Extract<ChartFigure, { mode: 'ogive' }>;
+type DensityChart = Extract<ChartFigure, { mode: 'density-histogram' }>;
 
 const BAR_KEYS = new Set(['kind', 'mode', 'step', 'items']);
 const BAR_ITEM_KEYS = new Set(['name', 'value']);
@@ -56,6 +61,8 @@ const DBAR_ITEM_KEYS = new Set(['name', 'a', 'b']);
 const PIE_KEYS = new Set(['kind', 'mode', 'unit', 'items', 'unknown', 'total']);
 const HIST_KEYS = new Set(['kind', 'mode', 'step', 'from', 'width', 'counts']);
 const BOX_KEYS = new Set(['kind', 'mode', 'from', 'to', 'tick', 'min', 'q1', 'median', 'q3', 'max']);
+const OGIVE_KEYS = new Set(['kind', 'mode', 'step', 'from', 'width', 'cum']);
+const DENSITY_KEYS = new Set(['kind', 'mode', 'step', 'edges', 'densities']);
 
 // `-0` is refused: it compares equal to 0 but is not `Object.is`-equal, so a figure holding it would not survive a JSON round trip unchanged.
 const isInt = (v: unknown): v is number => isNum(v) && Number.isInteger(v) && !Object.is(v, -0);
@@ -292,6 +299,66 @@ function resolveHist(raw: Rec): HistChart | null {
   return { kind: 'chart', mode: 'histogram', step, from, width, counts };
 }
 
+/**
+ * A cumulative frequency curve. Every point sits on a gridline (a multiple of the step), so it is read exactly; a value never falls
+ * (a cumulative frequency only grows); the total is at least one step and leaves the scale its one gridline above it.
+ */
+function resolveOgive(raw: Rec): OgiveChart | null {
+  if (!onlyKeys(raw, OGIVE_KEYS)) return null;
+  const step = readStep(raw['step']);
+  if (step === null) return null;
+  const from = raw['from'];
+  const width = raw['width'];
+  if (!isInt(from) || from < 0 || from > L.chartOgiveFromMax || !isInt(width) || width < 1 || width > L.chartOgiveWidthMax) return null;
+  const list = raw['cum'];
+  if (!Array.isArray(list) || list.length < L.chartOgiveMin || list.length > L.chartOgiveMax) return null;
+  if (from + list.length * width > L.chartOgiveEnd) return null;
+  const cum: number[] = [];
+  for (const v of list) {
+    if (!isInt(v) || v < 0 || v > L.chartOgiveValueMax || v % step !== 0) return null;
+    if (cum.length > 0 && v < cum[cum.length - 1]!) return null;
+    cum.push(v);
+  }
+  const total = cum[cum.length - 1]!;
+  if (total === 0 || !scaleFits(total, step)) return null;
+  return { kind: 'chart', mode: 'ogive', step, from, width, cum };
+}
+
+/**
+ * A histogram of unequal classes (R-P): bar height = frequency density, area = frequency. Densities are whole numbers on the bar
+ * chart's scale (plan finding F2: a decimal scale label is printed nowhere today), so a class's frequency, density × width, is a
+ * whole number by construction. Equal widths are the `histogram` mode and are refused here.
+ */
+function resolveDensity(raw: Rec): DensityChart | null {
+  if (!onlyKeys(raw, DENSITY_KEYS)) return null;
+  const step = readStep(raw['step']);
+  if (step === null) return null;
+  const e = raw['edges'];
+  const d = raw['densities'];
+  if (!Array.isArray(e) || !Array.isArray(d) || d.length < L.chartDensityMin || d.length > L.chartDensityMax || e.length !== d.length + 1) return null;
+  const edges: number[] = [];
+  for (const v of e) {
+    if (!isInt(v) || v < 0 || v > L.chartDensityEnd || (edges.length > 0 && v <= edges[edges.length - 1]!)) return null;
+    edges.push(v);
+  }
+  const widths = edges.slice(1).map((v, i) => v - edges[i]!);
+  const narrow = Math.min(...widths);
+  const wide = Math.max(...widths);
+  if (narrow === wide || wide > L.chartDensityWidthRatio * narrow) return null;
+  const densities: number[] = [];
+  let top = 0;
+  let total = 0;
+  for (let i = 0; i < d.length; i++) {
+    const v = d[i];
+    if (!isStepped(v, step)) return null;
+    top = Math.max(top, v);
+    total += v * widths[i]!;
+    densities.push(v);
+  }
+  if (top === 0 || !scaleFits(top, step) || total > L.chartDensityTotalMax) return null;
+  return { kind: 'chart', mode: 'density-histogram', step, edges, densities };
+}
+
 function resolveBox(raw: Rec): BoxChart | null {
   if (!onlyKeys(raw, BOX_KEYS)) return null;
   const tick = raw['tick'];
@@ -326,6 +393,8 @@ export function resolveChart(raw: unknown): ChartFigure | null {
   if (mode === 'pie') return resolvePie(raw);
   if (mode === 'histogram') return resolveHist(raw);
   if (mode === 'box') return resolveBox(raw);
+  if (mode === 'ogive') return resolveOgive(raw);
+  if (mode === 'density-histogram') return resolveDensity(raw);
   // Any other mode is not a chart this build knows.
   return null;
 }
@@ -519,6 +588,31 @@ function boxDetermined(f: BoxChart): Set<number> {
   return ok;
 }
 
+/**
+ * What a cumulative frequency curve determines (R-O): the cumulative frequency at each printed upper boundary (the last is the
+ * total) and one class's frequency (two neighbouring points). Nothing read BETWEEN points (a median, a quartile, a percentile) is
+ * here: it is an estimate no gate can call wrong, so a bare-number key for it drops the drawing.
+ */
+function ogiveDetermined(f: OgiveChart): Set<number> {
+  const ok = new Set<number>(f.cum);
+  f.cum.forEach((c, i) => ok.add(c - (i === 0 ? 0 : f.cum[i - 1]!)));
+  return ok;
+}
+
+/** Each class's frequency: its density times its width. */
+const densityFrequencies = (f: DensityChart): number[] => f.densities.map((v, i) => v * (f.edges[i + 1]! - f.edges[i]!));
+/** What a density histogram determines as a number (R-P): each class's frequency and the total. A density alone is not here. */
+function densityDetermined(f: DensityChart): Set<number> {
+  const fr = densityFrequencies(f);
+  return new Set<number>([...fr, sums(fr)]);
+}
+/** The index of the ONE tallest bar, or null when two tie. */
+function densestIndex(f: DensityChart): number | null {
+  const top = Math.max(...f.densities);
+  const at = f.densities.indexOf(top);
+  return f.densities.lastIndexOf(top) === at ? at : null;
+}
+
 const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 /**
  * A key made only of digits, separators (`. , ٫ ، ٬`), signs, degree marks, whitespace, a slash and a percent sign: it IS a number, or
@@ -569,12 +663,74 @@ const CLASS_RANGE = /^\s*([0-9٠-٩]+)\s*([-–—−])\s*([0-9٠-٩]+)\s*$/;
  */
 function classLabelKey(f: HistChart, t: string): boolean | null {
   const m = CLASS_RANGE.exec(t);
-  if (!m) return null;
+  if (!m) return wrappedLabelKey(t, (lo, hi) => histClass(f, lo, hi));
   const digits = (s: string) => Number(s.replace(/[٠-٩]/g, d => String(ARABIC_DIGITS.indexOf(d))));
-  const lo = digits(m[1]!), hi = digits(m[3]!);
-  if ((m[2] !== '-' && m[2] !== '–') || f.width < 2 || hi !== lo + f.width - 1) return false;
+  if (m[2] !== '-' && m[2] !== '–') return false;
+  return histClass(f, digits(m[1]!), digits(m[3]!));
+}
+/** Is `lo–hi` one of the histogram's own class labels (`hi = lo + width − 1`; a width-1 class is one number, never a range)? */
+function histClass(f: HistChart, lo: number, hi: number): boolean {
+  if (f.width < 2 || hi !== lo + f.width - 1) return false;
   const i = (lo - f.from) / f.width;
   return Number.isInteger(i) && i >= 0 && i < f.counts.length;
+}
+
+/**
+ * «Which class has the greatest frequency density?» is answered with the class's two edges as the drawing prints them, «lo–hi»
+ * (a hyphen or an en dash). True only for the unique densest class; false for any other range; null when the key is not
+ * range-shaped (the number rules judge it).
+ */
+function densityLabelKey(f: DensityChart, t: string): boolean | null {
+  const m = CLASS_RANGE.exec(t);
+  if (!m) return wrappedLabelKey(t, (lo, hi) => densityClass(f, lo, hi));
+  if (m[2] !== '-' && m[2] !== '–') return false;
+  const digits = (s: string) => Number(s.replace(/[٠-٩]/g, c => String(ARABIC_DIGITS.indexOf(c))));
+  return densityClass(f, digits(m[1]!), digits(m[3]!));
+}
+/** Are `lo` and `hi` the two edges of the ONE densest class? */
+function densityClass(f: DensityChart, lo: number, hi: number): boolean {
+  const i = f.edges.indexOf(lo);
+  return i >= 0 && f.edges[i + 1] === hi && densestIndex(f) === i;
+}
+
+const latinDigits = (s: string): string => s.replace(/[٠-٩]/g, d => String(ARABIC_DIGITS.indexOf(d)));
+/**
+ * A class range written anywhere in a key that also holds words: «الفئة 20-40», «20-40 دقيقة», «the class 20–40», «من 20 إلى 40»,
+ * «from 20 to under 40», «between 20 and 40», «بين 20 و 40». Applied to Latin digits. Final fix round I4: the bare-range rule is
+ * anchored, so a wrong or non-existent class wrapped in words used to count as «words» and keep the drawing.
+ */
+const WRAPPED_RANGE = /(\d+)\s*(?:([-–—−])|(?:إلى|الى|حتى|to|until)\s*(?:(?:أقل|اقل)\s+من\s*|under\s+|below\s+|less\s+than\s+)?)\s*(\d+)|(?:بين|between)\s+(\d+)\s+(?:و|and)\s*(\d+)/gi;
+/**
+ * The same label rule for a key that holds words and a range: `null` when it holds no range (the other rules judge it) and for a key
+ * made only of digits and separators (the number rules read that, exactly as before); otherwise every range it names must be the
+ * same one and a real class label (a hyphen or an en dash, never an em dash or a minus sign, as for a bare range). Two different
+ * ranges name two classes, which is no one answer.
+ */
+function wrappedLabelKey(t: string, isLabel: (lo: number, hi: number) => boolean): boolean | null {
+  const s = latinDigits(t);
+  if (NUMERIC_ONLY.test(s)) return null;
+  const found = [...s.matchAll(WRAPPED_RANGE)].map(m => ({ lo: Number(m[1] ?? m[4]), hi: Number(m[3] ?? m[5]), dashOk: m[2] === undefined || m[2] === '-' || m[2] === '–' }));
+  if (found.length === 0) return null;
+  const { lo, hi } = found[0]!;
+  return found.every(r => r.dashOk && r.lo === lo && r.hi === hi) && isLabel(lo, hi);
+}
+/** An approximation marker anywhere in a key: «≈ ~ ≃ تقريبًا تقريبا حوالي نحو approx approximately about around». */
+const APPROXIMATION = /[≈~≃]|تقريب|حوالي|نحو|\bapprox(?:imately)?\b|\babout\b|\baround\b/i;
+/** A number FOLLOWED by a word: «35 students», «35 طالبًا», «35 min», «35 (approx.)». A word BEFORE the number («a = b = 4») is not this. */
+const NUMBER_THEN_WORD = /^\s*[-−–+]?\d+(?:[.,٫]\d+)?\s*[(\[]?\s*[A-Za-z\u0600-\u06FF]/;
+/**
+ * A key of an `ogive` or a `density-histogram` that carries an approximation marker or a unit word after its number («≈35», «حوالي 35»,
+ * «35 students», «35 (approx.)») is judged as the NUMBER inside it, not passed as «words» (final fix round I4): `null` when the key is
+ * neither (or holds no digit), `NaN` when it holds more than one number or a percent or fraction (one value it is not: never agrees),
+ * else the number as `readNumber` reads it. A word before the number («الإجابة 35», «a = b = 4») is still not judged.
+ */
+function numberInWords(t: string): number | null {
+  const s = latinDigits(t);
+  if (!APPROXIMATION.test(s) && !NUMBER_THEN_WORD.test(s)) return null;
+  const tokens = s.match(/[-−–+]?\d+(?:[.,٫]\d+)?/g);
+  if (tokens === null) return null;
+  if (tokens.length > 1 || /[%٪\/]/.test(s)) return NaN;
+  return readNumber(tokens[0]!);
 }
 
 /**
@@ -591,6 +747,10 @@ export function chartAnswerAgrees(f: ChartFigure, answer: string): boolean {
     const label = classLabelKey(f as HistChart, t);
     if (label !== null) return label;
   }
+  if (mode === 'density-histogram') {
+    const label = densityLabelKey(f as DensityChart, t);
+    if (label !== null) return label;
+  }
   const determined = mode === 'bar' ? barDetermined(f as BarChart)
     : mode === 'picto' ? pictoDetermined(f as PictoChart)
     : mode === 'dot' ? dotDetermined(f as DotChart)
@@ -601,10 +761,16 @@ export function chartAnswerAgrees(f: ChartFigure, answer: string): boolean {
     : mode === 'pie' ? pieDetermined(f as PieChart)
     : mode === 'histogram' ? histDetermined(f as HistChart)
     : mode === 'box' ? boxDetermined(f as BoxChart)
+    : mode === 'ogive' ? ogiveDetermined(f as OgiveChart)
+    : mode === 'density-histogram' ? densityDetermined(f as DensityChart)
     : null;
   if (determined === null) return false;
   const n = readNumber(t);
-  if (n === null) return true;
+  if (n === null) {
+    // the two class-interval modes judge a key that wraps a number in words by the number (final fix round I4)
+    const inWords = mode === 'ogive' || mode === 'density-histogram' ? numberInWords(t) : null;
+    return inWords === null ? true : Number.isFinite(inWords) && determined.has(inWords);
+  }
   return Number.isFinite(n) && determined.has(n);
 }
 

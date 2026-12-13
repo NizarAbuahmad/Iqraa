@@ -30,6 +30,260 @@ stored as received; a JPEG or PNG that cannot be walked to its end is stored as 
 already stored are not rewritten. A PNG's own orientation is not kept (PNG has none in practice). The privacy policy
 text (§1) was not changed. Merging redeploys the API; no app change, so no «ما الجديد».
 
+## Teaching strategies library («دليل استراتيجيات التدريس») — 2026-12-13
+
+Teachers asked for a part of the app that helps them teach better (trends, tools and styles). Until now, teaching style was only a
+setting in the lesson-plan generator. Design: `docs/superpowers/specs/2026-12-03-teaching-strategies-library-design.md`.
+
+**What changed.**
+- A teacher-only library at `/teaching-strategies`, reached from a new last card on the Tools tab, with a «ما الجديد» entry that puts
+  «جديد» on the card.
+- 21 articles in four areas: teaching strategies, assessment for learning, differentiation and class management, and trends and
+  digital tools. Each article has:
+  - a published source, confirmed on ERIC or Open Library on 2026-12-12 and shown under «المصدر» with a note that the numbers
+    and practical details are classroom practice, not research findings (the list is in the spec, *Sources*),
+  - an Arabic and an English version,
+  - when to use it,
+  - steps,
+  - an example from a real class, most of them a Grade 10 maths or chemistry lesson named by its book title,
+  - pitfalls,
+  - time and group size,
+  - a «آخر مراجعة» date on every trend.
+- The library is in-app data (`services/teachingStrategies.ts` and `teachingStrategiesContent.ts`): no server, no database, no AI
+  cost.
+- Eleven strategies name one of the lesson-plan styles. Their page has «خطّط درسًا بهذه الاستراتيجية», which opens
+  `/ai-tools/lesson-plan?styleIdx=N` with that style picked. The generators are unchanged.
+- New concept `teaching-strategies` (deep plum `#4C1D3D`, `library-outline`).
+- Usage minutes count under `tools`.
+
+**Brought up to date with `main` on 2026-12-12** (the PR was 232 commits behind and in conflict). `main` had meanwhile shipped
+«اقترح طريقة تدريس», which overlaps this library. With the product owner:
+- **Both stay, linked.** Each advisor method has «المزيد عنها في دليل الاستراتيجيات», opening its article (`LIBRARY_ARTICLE` in
+  `services/teachingMethods.ts`), and the library's list ends with a card that opens the advisor. Help search now sends
+  «استراتيجيات التدريس» / «teaching strategies» to the library, its name; «طريقة تدريس» / «teaching method» still find the advisor.
+  The help test that sent «وين استراتيجيات التدريس» to the advisor now expects the library, deliberately.
+- **Sources, to the advisor's standard.** `validateStrategies` refuses an article with no cite, no year or no check date.
+  `large-classes` had no source an authoritative page confirmed and was dropped (its id is not reused), and four articles had
+  claims trimmed to what their sources say: AI in the classroom, gamification, SEL and routines (details in the spec).
+- **New colour.** The navy sat ΔE2000 5.6 from the advisor's indigo, so `iconSystem.test.ts` failed after the merge; a wine
+  tried next sat 4.8 from the lesson game's spot accent (`gameAmber.test.ts`). Plum clears both by a wide margin.
+- The merge: `services/i18n.ts` had been split into `services/locales/ar.ts` and `en.ts` on `main`, so this PR's strings moved
+  there; the «ما الجديد» entry and this log entry stay on top, re-dated 2026-12-13 when the branch was last brought up to date.
+
+**Verified.**
+- `teachingStrategies.test.ts` (31 tests, watched failing first) covers:
+  - the shipped library passing `validateStrategies`,
+  - each check catching a bad fixture, including a missing source, a cite with no year and a bad check date,
+  - every article citing a source, and `large-classes` staying gone,
+  - every advisor method pointing at a real article, the list linking to the advisor, and the article page showing its cite
+    and the caveat,
+  - that `LESSON_STYLE_IDS` matches the `STYLE_IDS` written in `lesson-plan.tsx`,
+  - that every style is reachable,
+  - the folded Arabic search,
+  - the formula wrapping (powers written as superscripts and «(h, k)» stay one run),
+  - the Arabic minutes label («من ٥ إلى ١٠ دقائق», «من ١٥ إلى ٢٥ دقيقة»).
+- After the merge with `main` (2026-12-12): the root typecheck, the full mobile suite (11,060 tests, 0 failing, 10 skipped) and api-server
+  `pnpm build && pnpm test` (3,670 tests) are green.
+- In a browser on the 2026-12-12 build (phone, light and dark, Arabic and English): the «المصدر» section shows the cite left to
+  right with the caveat under it; the library's last card opens `/ai-tools/teaching-methods`; there, after «اقترح», the direct
+  instruction card's «المزيد عنها في دليل الاستراتيجيات» opens `/teaching-strategies/gradual-release`. No page errors.
+- In a browser, a web build with the API stubbed in Playwright to answer as a teacher:
+  - the list and an article on a phone and on desktop, light and dark, Arabic and English,
+  - area filter,
+  - «بطاقه الخروج» finds «بطاقة الخروج»,
+  - the five-E button opens the lesson plan with «التعلم الاستقصائي» selected,
+  - a student account sent to `/teaching-strategies` lands on `/notifications`.
+- Two display bugs were found that way and fixed:
+  - «٣٠–٤٥ دقيقة» read in the wrong order, and is now «من ٣٠ إلى ٤٥ دقيقة»;
+  - an equation wrapped mid-formula, and the formula now takes no-break spaces.
+- A code review before merge led to these fixes:
+  - examples that were not Grade 10 lessons now name one, such as «حل المعادلة الأسية», «معادلة الدائرة» and «المول والكتلة المولية»;
+  - the minutes noun now follows the count;
+  - the review date shows as a day («آخر مراجعة: 3 كانون الأول 2026») rather than an ISO string;
+  - digit–dash ranges inside the articles are written in words, and the validator now rejects them;
+  - several grammar fixes;
+  - invisible direction marks that a shell edit had left in the source are gone (the source builds them from code points).
+
+**Not verified.**
+- Not opened on an Android or iOS device, and not against a real API or account.
+- The review date's digits are Latin in Arabic, as the app's other list dates are.
+- The articles were written here and not read by a Jordanian teacher or a native-speaking reviewer. The examples name lessons by
+  topic in prose and are not linked to curriculum ids.
+- The sources were confirmed as existing references whose abstracts or catalogue entries fit the strategy. Nobody read the full
+  papers or books against every step, and Crossref, UNESCO and the EEF site could not be reached to cross-check.
+- The advisor ↔ library links were opened in a browser for the direct instruction card only; the other two are covered by the
+  test that every method maps to a real article.
+- Not published to the `production` OTA channel (manual, after merge).
+
+## Per-user limits on the deck builder's photo and video lookups — 2026-12-12
+
+**What.** `GET /media/unsplash-photo` and `GET /media/youtube-video` share one Unsplash key and one YouTube key across the
+whole app, and `/media` is guarded by `authMiddleware` alone, so any signed-in account of any role (a student or parent
+included) could call them with no limit at all (security review, 2026-12-10). A YouTube search costs 100 quota units
+against a default 10,000 a day — 100 searches for the entire app — so one account in a loop could spend the day's quota,
+after which every teacher's deck silently lost its video slide (the route turns a refusal into an empty result). Unsplash's
+hourly allowance (50 on a demo key) goes the same way. Now, per user (not per address: a school is one NAT):
+photos 150 an hour; videos 15 an hour **and** 30 a day. A deck is about a dozen photo lookups and one video search, so a
+teacher building ten decks an hour or thirty in a day is inside them. Over a limit the route answers 429 `rate_limited`,
+which `searchDeckPhoto` / `searchDeckVideos` already read as «no result» (they never throw).
+
+**How.** `lib/mediaLookupLimits.ts` holds the specs, the per-user key and `createMediaLimiters(store?)`; `routes/media.ts`
+is now `createMediaRouter(limiters)` (the default export is the one the API mounts, so the mount is unchanged) and puts each
+limiter on its own route, never as a bare `router.use` (this router has no path prefix). Its relative imports now carry `.ts`
+so the router loads under `node --test`.
+
+**Verified.** `mediaLookupLimits.test.ts` (spec shape, per-user key, address fallback); `mediaLimits.test.ts` mounts the real
+router with an in-memory counter and checks 429 past the ceiling on each route, one user's burst not limiting another, and
+the two routes' counters being separate. Removing the photo limiter from the route made its test fail; restored. api-server
+`pnpm build` + `pnpm test` (3679 pass, 0 fail) and the monorepo typecheck are clean.
+
+**Not verified / limits.** The numbers are sized by reasoning from the deck builder's call pattern, not from traffic: a
+teacher who regenerates photos very heavily could meet 150 an hour (they would see missing photos until the hour turns).
+This bounds ONE account, not the quota: three accounts can still spend what one cannot, and 100 YouTube searches a day is
+small for honest use on a busy day. The remedy for that is a higher quota on the Google project, which is not something this
+change can do. The route still applies no role check: students and parents may search, as before.
+
+## «ما الجديد»: the question-figure entries now say where the drawings appear — 2026-12-12
+
+**What changed.** Seven shipped entries (`question-figures-triangle`, `-hundred`, `-charts`, `-charts-more`, `-early`, `-shapes`, `-angles`) said the drawings "now come" in worksheets and quizzes. Production runs `AI_LIVE_MODE=true`, so those papers go through `/generate/*` and the live model path asks for no drawings while `QUESTION_FIGURES_LIVE` is off (it is off). The offline question bank, which makes the drawings, is only the fallback. Each entry's Arabic and English body now ends with one sentence saying so: the drawings appear today in papers built from the question bank, including when AI generation is unavailable, and papers written by the AI model do not carry them yet. Only `locales/ar.ts` and `locales/en.ts` changed: no entry id, date, role, route or key.
+
+**Not changed.** `question-figures-slides` already says «may». Devices that already saw an entry do not see it again (the id is remembered); the new sentence shows in Profile → «ما الجديد» and for accounts that have not opened it yet.
+
+**Verified / not.** `whatsNew.test.ts` and the locale tests pass. Not read by a native Arabic speaker: the Arabic sentence is mine. When `QUESTION_FIGURES_LIVE` is turned on, the sentence becomes false and the flag-on PR must remove it from all seven entries (listed in `docs/question-figures-live-checklist.md`).
+
+
+## `/healthz/ai-budget` is operator-only — 2026-12-12
+
+**What.** The route was public and unauthenticated «because it holds no secrets». It holds no keys, but it told anyone
+how much of the shared AI budget was spent and left (when draining it is cheap), whether live mode was on, which models
+were in use and whether the artifact cache was failing (security review, 2026-12-10, the shared-AI-budget findings).
+It now answers like `/healthz/errors` and `/healthz/pool`: `x-admin-key` equal to `ADMIN_DEBUG_KEY`, else
+**404** (not 401), and 404 for everyone while `ADMIN_DEBUG_KEY` is unset. The compare moved out of `routes/health.ts`
+into `lib/adminDebugKey.ts` (`requireAdminDebugKey`, mounted per route, never as a bare `router.use`), so the three
+routes cannot drift apart.
+
+**What `/site/ask` already had, and was left alone.** Per-IP 20/h, a global 100/h, a daily spend ceiling
+(`SITE_BOT_BUDGET_USD_DAILY`, default $1), a gate that closes while ledger inserts fail, and reviewed fixed answers
+that cost nothing. The review's remaining point stands as documented in `routes/siteAsk.ts`: the bot's spend still adds
+to the shared month-to-date total that `AI_BUDGET_USD` caps, so at the defaults it can use up to about $30 a month of it.
+
+**Verified.** `adminDebugKey.test.ts` (6: right key through; wrong, missing, repeated-header and wrong-length keys 404
+without throwing; unset and empty key closed to everyone); `mountOrder.test.ts` now asserts 404 with no header, a wrong
+one and an empty one, with no budget field in the body (it failed before the change); the built bundle, booted with
+`ADMIN_DEBUG_KEY` set, answered 404 / 404 / 200 for none / wrong / right key on both `ai-budget` and `errors`.
+api-server `pnpm build` + `pnpm test`, and the monorepo typecheck, are clean.
+
+**Not verified / limits.** Nothing in the repo, its workflows or the docs calls the route (grepped); an outside monitor
+or a bookmark would now see 404. Production must have `ADMIN_DEBUG_KEY` set for the route to be readable at all —
+`docs/deploying.md` lists it among the Cloud Run secrets, but I did not read production's env. `STATUS.md` line 62
+describes a past read-back of `limitUsd`; that was true when written and is left as history.
+
+## «أنقذ أخطاءك»: fresh practice on the lessons a student missed, from their exam review — 2026-12-12
+
+**What.** On «راجع إجاباتك» (`/exam-review/[id]`), a student who missed questions on an exam sees a card under the
+header: «أنقذ أخطاءك — جرّب أسئلة جديدة عن الدروس التي أخطأت فيها. هذا تدريب وليس علامات». One row per lesson they missed
+(«أخطأت في سؤالين عن «حل معادلات خاصة»»), at most three, most missed first, each with «تدرّب على هذا الدرس». The button
+opens that lesson's existing Math Corner exercises on «اختبر نفسك» with a fresh set (`?mode=test`). It is practice: nothing
+here writes a mark, feeds mastery, unlocks a lesson or counts a streak, and no student ranking exists.
+
+**Missed** means the question's verdict is `incorrect` or `unanswered`. A partly right answer is not a miss and an
+unmarked one has no verdict yet. It shows in both review modes (full, and the open exam's «تغذية راجعة فورية»), because
+right and wrong is all either shows and a lesson id gives nothing the items do not.
+
+**How.**
+- API: `rescueLessons` in `modules/assessment/answerReview.ts` is pure (the lesson lookup is injected, like
+  `lessonProgress.ts`). The review response gains `rescue: [{ lessonId, missed }]`, computed from the sitting's own
+  question snapshot: each question's `objectiveId`, mapped to its lesson by `lessonIdsForObjectiveIds`. **`evaluations.lessonId`
+  is always null, so there is no fallback to the exam's lesson**: a question whose objective names no lesson is left out, never
+  guessed. Walks the paper, not the items, so ties fall in paper order. Only a lesson id and a count leave the server. No
+  schema change, no migration.
+- App: `services/examRescue.ts` (`rescueCards`, pure and a leaf) keeps the lessons the Math Corner has exercises for
+  (`resolveExerciseLesson`, injected), drops a repeat or a non-positive count, caps at `RESCUE_MAX` = 3 after that filter.
+  `components/RescueCard.tsx` draws it. `exerciseStartMode` (`services/mathExercises.ts`) lets the exercise screen open in
+  test mode on `?mode=test`; only the exact word counts. Strings in `ar.ts`/`en.ts` (`rescue*`); «ما الجديد» entry
+  `rescue-mistakes` (students, `/my-exams`, dated 2026-12-12).
+
+**Verified.**
+- API: `answerReview.test.ts` 29/29 (six `rescueLessons` cases: counts and order, partial/unmarked not counted, tie by
+  paper order, unmapped objective skipped, unknown question skipped, exact field set). `answerReview.db.test.ts` and
+  `instantFeedback.db.test.ts` against a real Postgres 20/20, including the new case that the review names the lesson of a
+  missed question.
+- Mobile: `examRescue.test.ts` 5/5, `mathExercises.test.ts` (`exerciseStartMode`), `whatsNew`, `i18n`, terminology pass;
+  monorepo typecheck clean. Full suites: see the PR.
+- **In a real browser, against a real sitting:** a throwaway Postgres seeded with a student whose closed, released exam
+  has one missed question on a Grade 10 maths objective; the review screen at 420 px, Arabic and English, showed the
+  card, and the button landed on `/curriculum/math/exercises/<lesson>?mode=test` with «اختبر نفسك» selected and a fresh
+  set. No console errors on either screen.
+
+**Not verified.**
+- Dark mode, a desktop width, and a native build were not looked at.
+- Which lessons actually offer exercises was not audited across the catalog: a missed question in a lesson without a
+  bank simply shows no card (by design, but a student sees nothing rather than a reason).
+- Practice finished from this button is not reported anywhere (no homework attached); the device keeps the best score as
+  it always has.
+- The wording of the Arabic strings was not read by a second person.
+
+**Left out on purpose.** Subjects other than maths (no verified question source a student may be served), replaying the
+exact missed questions, spaced repetition, and anything the teacher sees.
+
+## Question figures, slice 4c — class-interval histograms, the cumulative frequency curve, frequency density — 2026-12-11
+
+(Dated by the day the PR went up; **re-date it to the day it merges.**)
+
+**What:** a worksheet or quiz question about **class-interval data in Grade 6** («الجداول والمخططات التكرارية ذات الفئات»), the **cumulative frequency curve in Grade 10** («المنحنى التكراري التراكمي») or the **histogram in Grade 9** («المدرجات التكرارية», including its unequal-class half) can now carry a drawing. Nothing is a new kind of figure: both new shapes are modes of the existing `chart` figure.
+- **`lib/figure`:** two new `chart` modes. `ogive` is a cumulative frequency curve: class boundaries on the horizontal axis, a point per boundary joined by one polyline, rising left to right in Arabic too (the plot is drawn left-to-right as every chart is), the vertical axis captioned «التكرار التراكمي» / "Cumulative frequency" at the **left top** of the plot, no value printed on a point. `density-histogram` is a histogram of **unequal classes**: bars touch, each bar's width follows its class, its height is the **frequency density**, the axis is captioned «الكثافة التكرارية» / "Frequency density", and no value is printed on a bar. Limits are in `FIGURE_LIMITS`: an ogive has 3–8 classes of one width (1–100) from 0–900 and ending at or below 1000, with cumulative values up to 200; a density histogram has 3–6 classes between integer edges 0–1000, the widest at most 4× the narrowest and not all equal, densities on the bar chart's scale and a total frequency of at most 999. Class-label edges that would touch stagger into rows instead of overprinting. Alt text names the kind, the axis span and the scale and omits the data (never a cumulative value, a frequency, a density or the number of classes). `chartLeaksAnswer` stays `false` for both modes, because nothing printed is a datum; what a key may agree with (R-O, R-P below) is enforced by `chartAnswerAgrees`.
+- **Offline bank (`lib/math-practice/src/chartFigureClasses.ts`):** the families sit behind the same request-level `figures: true` opt-in as every earlier slice; the offline path never sets `verified` or `check` on them. Three hooks: `grouped` (Grade 6 only — Grade 9's `grouped_g9` keeps its words-only stream), `cumulative` (kind 0) and `histogram_g9` (kind 4, the unequal-class kind). The Grade 6 lesson draws the **existing `histogram` mode** (R-N), with class labels «٣٠–٣٩»-style.
+- **Live path (`artifacts/api-server`):** behind `QUESTION_FIGURES_LIVE`, **which is off in production**. The clause tells the model which modes its topic may draw (`chartModesFor(topic)`: Grade 6 `histogram` only, Grade 10 `ogive` only, Grade 9 both `histogram` and `density-histogram`), what each stem may and may not state, and the key rule for each mode. A drawing in a mode its topic's lesson does not draw is dropped.
+- **Mobile:** no consumer code changed; `chartClassesConsumers.test.ts` pins print, text export, slides, class decks, send-to-class and the edit rules for the new fixtures in both languages.
+- **«ما الجديد»: no entry ships in this PR.** The entry `question-figures-charts-classes` was written and then removed in `c1638f16` because it promised teachers a drawing that production does not yet draw live. It is to be added by **the PR that turns `QUESTION_FIGURES_LIVE` on**; its title and body copy is in `0920d4aa` (`git show 0920d4aa -- artifacts/mobile/services/whatsNew.ts artifacts/mobile/services/locales`). The turn-on steps in `docs/question-figures-live-checklist.md` now say so. The earlier slices' entries use the same unconditional wording and were not changed here.
+
+**Before this ships to teachers (read this):** with `AI_LIVE_MODE=true` production worksheets and quizzes go through `/generate/*`, and the offline bank is only the **fallback when that server call fails**. `QUESTION_FIGURES_LIVE` is off, so **in production today teachers get these drawings only when the app falls back to the offline bank.** The live-model drawings for these three lessons are untested against a real model. Before the flag goes on, the real-model read in `docs/question-figures-live-checklist.md` must include papers for **each of the three lessons** (a Grade 6 histogram, a Grade 10 ogive, a Grade 9 unequal-class histogram), read stem against figure against key by a person.
+
+**Rulings and findings (one line each; the full text is in `docs/superpowers/specs/2026-12-11-question-figures-slice-4c-design.md` and `docs/superpowers/plans/2026-12-11-question-figures-slice-4c.md`):**
+- **R-N.** The Grade 6 lesson's classes are equal width, so it reuses the `histogram` mode; no new mode for it.
+- **R-O.** The ogive judges only what a printed point fixes: the **total**, the **value at a printed boundary**, or **one class's frequency** (a difference of two printed points). A median, a quartile or a percentile read off the curve is interpolation and stays words.
+- **R-P.** Unequal classes draw **frequency density**, not frequency; its key is a class's frequency (density × width), the total, or the label of the densest class, never a density as such.
+- **R-Q.** Per-topic modes: each lesson's live clause lists only the modes that lesson draws.
+- **F1.** The Grade 6 hook is inside `grouped` (which `grouped_g9` shares), not a new `lessonFits.ts` topic, which would have replaced the generator and moved its figures-off random stream.
+- **F2.** Densities are **whole numbers**: a decimal scale label (6.5) is printed nowhere in the chart helpers today; a fractional density is refused.
+- **F3.** A density histogram's total frequency is at most **999**, because a key of 1000 or more is spelled «1,200», which `readNumber` refuses.
+- **F4.** Every ogive value sits on a **gridline**, so each point is read exactly; the offline families therefore redraw the Grade 10 template's tables on a scale of 5 or 10.
+- **F5.** «المدرجات التكرارية» teaches both halves, so Grade 9 gets both modes; slice 4b's flag-on tests that pinned Grade 9 to `histogram` alone were updated, and flag-off pins were captured at the base.
+- **F6.** Existing tests that asserted «stays words» for these templates (and the topic-kind fixtures) had to change in the task that changed the behaviour.
+
+**Verified:**
+- **Counts, from the per-task runs** (the last runs on the commits named; **the final-tree run of the whole suite is the controller's, not this entry's**): baselines before the slice: `lib/figure` 1942, `lib/math-practice` 1747, `lib/curriculum` 977 (+ `verify`, 0 errors, 200 files, 3369 lessons), api-server 3620, mobile 10946 of 10956 (10 skipped), verifier 124/124. After the tasks: `lib/figure` **2002** pass / 0 fail, `lib/math-practice` **1762** / 0, api-server **3634** / 0 (including 13 new prompt tests and the 20-pin flag-off file), mobile **11013** pass of 11023 (10 skipped), 0 fail at `c1638f16`; root typecheck exit 0 at each head; the web entry bundle was 15.18 MiB (limit 23) at Task 5.
+- **Goldens and flag-off pins.** The golden draw for the three hooked templates was recorded at `e890c4d5`, **before** the hooks existed (`grouped_g6`, `grouped_g9`, `cumulative`; `histogram_g9` is pinned by the existing `chartMoreGolden`): with figures off the streams are unchanged. `chartFlagOffPins.test.ts` is unchanged (110 pins). `chartClassesFlagOffPins.test.ts` adds **20 pins** for the Grade 6 and Grade 10 lessons, captured at `424f742c` in `31175fde` before any API edit.
+- **In a browser** (`pnpm run dev:mobile:web`, `EXPO_PUBLIC_DEMO_MODE=true`, Playwright, `deviceScaleFactor: 2`, the API mocked at the network layer): **96 papers** through the real worksheet and quiz screens (2 tools × Arabic/English × light/dark × 390 and 1280 px × the 3 lessons × 2 draws; 6 generations in each of 16 configurations) holding **346 figures** (Grade 6 histogram 133, Grade 10 ogive 58, Grade 9 histogram 92, Grade 9 density 63). Read from the DOM and looked at: all text inside its figure, no anchor against its position wrong; the ogive and density captions are `start`-anchored at the left top of the plot in all 121 such figures (30+28 ogive, 31+32 density, Arabic+English); the ogive rises left to right in 58/58; bars touch (largest gap 0) and the 63 density figures all have visibly unequal widths; the stem names no datum; the density option «٢٠–٣٠» reads left to right.
+- **Extremes, in the real app renderer** (a saved material opened at `/workspace/view`, Arabic and English × light and dark × 390 px × worksheet and quiz; 19 figures a run, 152 figure checks): an 8-class ogive with an empty first and last class (flat at 0 and at the total), an ogive from 100 with three-digit boundaries, an ogive from 400 to 1000 with a four-digit last label, a 6-class density histogram with a **4×** width ratio (the widest label «١٠٠» drops to a second row), a density histogram whose narrow class puts two edge labels within 20 px (edges 100, 102, 104, 112…: «١٠٢» staggers to a second row, no overlap), single-digit labels 17 px apart (fit on one row), an empty last class. 0 text outside the box, 0 anchor mismatches, every curve rises left to right, bars touch. (A first draft of the narrow-class fixture had a width ratio of 8 and was **correctly refused** by the gate: the two questions drew no figure and kept their text, which is the intended failure.)
+- **Answer keys, by arithmetic from the figure and never through the library** (an independent checker that reads each question's drawing and recomputes the key from it, importing nothing from the repo): **216 papers** (3 lessons × Arabic/English × worksheet/quiz × 3 difficulties × 6 draws), **3,348 questions, 1,295 figured and checked** (Grade 6 histogram 449, Grade 10 ogive 274, Grade 9 density 214, Grade 9 histogram 358): **0 mismatches**, 0 unclassified, 0 stem-datum violations (every number in a stem is a printed boundary or the step), 0 option problems (the right value present exactly once, no duplicates), 0 worksheet answer-key problems. **Corrupted-keys copy** (a first draw of 216 papers, 1,263 figured questions; each key changed: number +1, another option, a changed label digit, a flipped true/false): **1,263 / 1,263 flagged**. A second corruption, of the figure instead of the key, changed the expected key of 919 questions and flagged 884; the 35 not flagged are true/false items that were false and stay false, which is consistent.
+- **Printed figures** (`printed-svg` check over the 1,295 figured questions): 0 numbers inside the plot, 0 numbers outside the printed boundaries and scale, exactly one caption each, left-anchored, none end-anchored at the right; a mutation of the boundaries (+5) was flagged 4,875 times, so the check can fail.
+- **Print / PDF** (the real `buildWorksheetHTML` / `buildQuizHTML` through Chromium to PDF, each card's start, figure and end read back from the PDF text): the 216 papers, **1,845 pages, 4,194 question cards, 1,621 with a figure: 0 split across a page, 0 with the figure above its stem, 0 with options or answer lines above the figure**; 23,553 SVG text nodes checked for anchor against position, 0 mismatches. Pages were also looked at as images: the ogive caption at the top left of the plot, the curve rising left to right, the figure after the stem and before the options.
+
+**Final review fix round (after the whole-slice review, on top of the six tasks):**
+- **I2, believable worlds.** `chartFigureClasses.ts` now picks the context AFTER the span, from the worlds the span fits in: test marks and ages stay at or below 100 (ages also at most 20 wide), parcel masses at most 60, waiting times at most 120, viewing times at most 240, and a new taxi-distance world (at most 200) takes every ogive span. Before, 17% of ogive draws printed marks past 100 and ages ran to 170. Each family and each difficulty is still reached (4000 seeds each, no draw failed; the least-drawn world in any family × difficulty cell was 253 of 4000: dens_total/hard parcels).
+- **I3, no «0» option.** The count options of the class-interval families drop non-positive candidates (the review counted 463 of 3000 `g6hist_from` and 402 of 3000 `ogive_at` drafts offering «0»); there are still four distinct options.
+- **I4, keys in words.** `chartAnswerAgrees` now judges a class range written ANYWHERE in a key that holds words («الفئة 20-40», «20-40 دقيقة», «from 20 to 40», «between 20 and 40») by the same label rule as a bare range, for `histogram` and `density-histogram`: a wrong or non-existent class no longer passes as «words». On `ogive` and `density-histogram`, a key with an approximation marker («≈35», «حوالي 35») or a unit word after its number («35 students», «35 (approx.)») is judged as the number inside it. **Not fixed:** a words key with the number AFTER words («الإجابة 35»), and a words key on the earlier modes; the checklist has a watch item. Bare numeric and range keys and every other mode are byte for byte as before.
+- **M1, M3.** The G9 clause attributes each «lo-hi» rule to its own histogram (equal classes: hi = lo + width − 1; unequal classes: hi is the next edge), and the equal-class «highest or lowest count» sentence is scoped to equal classes. The live ogive example is now from 15, width 10, step 10, cumulative 20, 30, 40, 60, 80, so no value is a printed boundary or the step.
+- **Coverage.** `grouped_g6` kinds 0 and 3 stay words with figures on; the density families through the real `histogram_g9` hook are answer-checked; the two new lessons are in `figuresKey.test.ts`'s flag-on table; the exam-drop list covers an ogive and a density histogram. The golden fixtures were not touched and stay green; the figures-on offline stream changed.
+- **Final-tree counts (head after this round, whole suites, 2026-12-11):** root typecheck exit 0; `lib/figure` 2017 / 0; `lib/math-practice` 1783 / 0; `lib/curriculum` 977 / 0 (+ `verify`, 0 errors); api-server 3635 / 0 after `pnpm build`; mobile 11013 pass of 11023 (10 skipped) / 0 fail; verifier 124/124; web build ok, entry bundle 15.18 MiB (limit 23).
+- **Counts for this round (per-fix-round runs):** `lib/figure` 2017 / 0 (was 2002), `lib/math-practice` 1783 / 0 (was 1762), `lib/curriculum` 977 / 0 (+ `verify`, 0 errors), api-server 3635 / 0 (was 3634), mobile 11013 pass of 11023 (10 skipped) / 0 fail (unchanged), root typecheck exit 0.
+
+**Not verified / known limits:**
+- **Not looked at:** Android, the native `react-native-svg` render path (the web build and Chromium print were looked at; the drawing code is shared), the Word quiz and class-deck **alt lines** for the two new modes (consumer tests only), the app's own «Export PDF» button (the print builders were run, not the button), and **the live model path against a real model**: only the prompts, the gate, the pool key and the flag are tested.
+- **The final-tree full-suite run** of this slice is not in this entry; see the PR body.
+- **Interpolated ogive readings stay words** (R-O): a median, quartile or percentile read off the curve, and any question that needs the position of a point between boundaries.
+- **Densities are whole numbers (F2)**, a density histogram's total is at most **999 (F3)**, and **ogive points sit on gridlines (F4)**, so the offline families redraw a template's table on a scale of 5 or 10 and a question's numbers differ from the same template with figures off.
+- **A key can equal a class-label end number in a `histogram`** (found by the key check, not fixed): the guards keep a key from equalling a class start, the span ends or the step, but not the upper end of a class label, so on Grade 6 24 of 449 histogram questions and 37 of the Grade 9 histogram ones in an earlier draw have a numeric key that is also a printed «hi». The key is correct and the stem states no datum; it is only a coincidence a pupil could use. It is slice 4b's convention for `histogram`, unchanged here; 0 occurrences in `ogive` and `density-histogram`.
+- **Live stems rest on the prompt alone:** nothing checks that a live stem states no datum, and a live key is the model's (the gate judges a bare number or a one-«=» key; a key in a spelling the guard does not read stays unjudged and the drawing stays, as in 4b).
+- **Alt text omits the data** (kind, axis span and scale only), so a reader who cannot see the figure needs the question read aloud.
+- **Values are drawn to scale** and can be measured with a ruler; the gate stops them being *printed*. The figure payload also holds the data (`body.visual` in a stored exam, the `visual` in a send payload), so the drawn data is recoverable from a stored paper.
+- **Polish, described and left:** the y-scale «0» and the first boundary label overlap by at most 3 px in their line boxes in 66 of the 346 figures (no glyph touches: checked in zoomed crops, Arabic three-digit «٤٠٠» and Latin "0"/"40"); a worksheet's first page can be mostly blank because its first section, a header plus a tall card block, moves whole to page 2 (pre-existing, not specific to figures); in the in-app worksheet preview the figure sits under the stem's answer lines (pre-existing for every figure kind; print orders it correctly); the app console shows React's «does not recognize the prop on a DOM element» warnings, which are not from the figures.
+- **Carried over from 1a–4b and still true:** English papers show Arabic category names in a figure; the offline stems print no unit; the sanitizer is boolean, not per kind; a pie prints its shares by design; the figure limits of earlier slices stand. See those entries below.
+- **Not covered:** a scatter plot, a pie of more than 6 sectors, a tally of more than 6 rows, interpolated readings off the cumulative curve, and densities that are not whole numbers (refused).
+
+**No defect found by looking** in this slice's drawings. The look was done before the final fix round above, which changed the offline stream of the three families with figures on (contexts, spans and options): the stems it produces were read (about a dozen, in Arabic) but the browser and print passes were **not** repeated.
+
 ## Web: a `script-src` Content-Security-Policy, and the e2e journey now runs under it — 2026-12-12
 
 **What.** `artifacts/mobile/public/_headers` had `frame-ancestors 'none'` as its whole CSP, and said a script policy was

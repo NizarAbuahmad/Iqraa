@@ -52,6 +52,10 @@ function figureNumbers(f: ChartFigure): Set<number> {
     case 'pie': return new Set([...f.items.map(i => i.value), f.items.length, ...(f.total === undefined ? [] : [f.total])]);
     case 'histogram': return new Set([...f.counts, f.counts.length, f.width]);
     case 'box': return new Set([f.min, f.q1, f.median, f.q3, f.max]);
+    // An ogive's plotted data are its cumulative values (and the class frequencies they differ by); its boundaries are printed, so a stem may state them.
+    case 'ogive': return new Set([...f.cum, ...f.cum.map((c, i) => c - (i === 0 ? 0 : f.cum[i - 1]!)), f.cum.length]);
+    // A density histogram's plotted data are its densities (and the frequencies they give, and the total); its edges are printed, so a stem may state them.
+    case 'density-histogram': { const fr = f.densities.map((d, i) => d * (f.edges[i + 1]! - f.edges[i]!)); return new Set([...f.densities, ...fr, fr.reduce((a, b) => a + b, 0), f.densities.length]); }
     default: {
       const unhandled: never = f;
       throw new Error(`figureNumbers: no branch for ${JSON.stringify(unhandled)}`);
@@ -446,7 +450,9 @@ describe('the hooks', () => {
 
   it('a template that is not hooked never draws a chart, and a hooked kind that stays words stays words', () => {
     // `read_data_tally_g2` is the same factory, hooked for its kind 11 by slice 4b (`chartFigureMore.test.ts`)
-    const hooked = new Set(['picto_read_g1', 'picto_make_g1', 'read_data_g12', 'read_data_g34', 'read_data_tally_g2', 'dot_plot_g4', 'stem_leaf']);
+    const hooked = new Set(['picto_read_g1', 'picto_make_g1', 'read_data_g12', 'read_data_g34', 'read_data_tally_g2', 'dot_plot_g4', 'stem_leaf',
+      // hooked by slice 4c (`chartFigureClasses.test.ts`): `grouped_g6` (kinds 1 and 2, Grade 6 only) and `cumulative` (kind 0)
+      'grouped_g6', 'cumulative']);
     for (const t of ALL) {
       if (hooked.has(t.id)) continue;
       for (let s = 0; s < 20; s++) {
