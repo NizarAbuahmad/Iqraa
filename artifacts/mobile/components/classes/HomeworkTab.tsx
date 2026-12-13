@@ -138,6 +138,8 @@ export function HomeworkTab({
   const [resultsFor, setResultsFor] = useState<TeacherHomework | null>(null);
   const [notice, setNotice] = useState('');
 
+  const [goalKey, setGoalKey] = useState(0);
+  const goalReadOnce = useRef(false);
   const load = useCallback(async () => {
     const seq = ++loadSeq.current;
     try {
@@ -145,6 +147,10 @@ export function HomeworkTab({
       if (seq !== loadSeq.current) return;
       setItems(data.homework);
       setListError('');
+      // «هدف الصف» counts what this list holds: tell its card to read again. Not for the first read of a class,
+      // which the card makes itself on mount.
+      if (goalReadOnce.current) setGoalKey(k => k + 1);
+      goalReadOnce.current = true;
     } catch (e) {
       if (seq !== loadSeq.current) return;
       setListError(apiErrorMessage(e, 'hwLoadFailed', t));
@@ -158,6 +164,7 @@ export function HomeworkTab({
     return () => {
       // Drops a response that lands after the tab (or class) is gone.
       loadSeq.current++;
+      goalReadOnce.current = false;
     };
   }, [load]);
 
@@ -378,7 +385,7 @@ export function HomeworkTab({
         contentContainerStyle={[styles.list, { alignSelf: 'center', width: '100%', maxWidth: CONTENT_MAX_WIDTH }]}
         showsVerticalScrollIndicator={false}
       >
-        <ClassGoalCard classId={classId} />
+        <ClassGoalCard classId={classId} refreshKey={goalKey} />
         {listError ? (
           <View
             style={[

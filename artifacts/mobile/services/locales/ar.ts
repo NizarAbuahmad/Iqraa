@@ -3246,7 +3246,6 @@ export const ar = {
   classGoalLastWeek: (p: number | null) => (p === null ? 'الأسبوع الماضي: لا واجبات' : `الأسبوع الماضي: ${p}٪`),
   classGoalNoHomework: 'لا واجبات تستحق هذا الأسبوع',
   classGoalReached: 'وصل الصف إلى الهدف',
-  classGoalLoadFailed: 'تعذّر تحميل هدف الصف.',
   classGoalSaveFailed: 'تعذّر حفظ هدف الصف.',
   classGoalBar: (target: number, now: number | null) => (now === null ? `هدف الصف ${target}٪ · لا واجبات هذا الأسبوع` : `هدف الصف ${target}٪ · الآن ${now}٪`),
   whatsNewClassGoalTitle: 'هدف الصف',

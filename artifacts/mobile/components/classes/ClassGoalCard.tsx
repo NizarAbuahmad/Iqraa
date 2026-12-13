@@ -20,7 +20,12 @@ import { SPACE, TYPE } from '@/constants/theme';
 import { DEFAULT_GOAL, GOAL_TARGETS, goalIndex, goalState, type TeacherGoal } from '@/services/classGoal';
 import { getClassGoal, setClassGoal } from '@/services/classGoalApi';
 
-export function ClassGoalCard({ classId }: { classId: string }) {
+/**
+ * `refreshKey` is bumped by the homework tab each time its list is read again (a create, edit, delete, or a
+ * return to the class page): what counts as «possible» this week changes with them. A re-read keeps showing the
+ * last good goal and, if it fails, keeps it silently.
+ */
+export function ClassGoalCard({ classId, refreshKey = 0 }: { classId: string; refreshKey?: number }) {
   const colors = useColors();
   const surface = useSurface();
   const { t, isRTL } = useLanguage();
@@ -29,15 +34,17 @@ export function ClassGoalCard({ classId }: { classId: string }) {
   const [saveError, setSaveError] = useState('');
   const [saving, setSaving] = useState(false);
   const seq = useRef(0);
+  const savingRef = useRef(false);
 
-  const load = useCallback(async () => {
+  // `refresh` re-reads over the card that is showing: it never blanks it, and a failure keeps it.
+  const load = useCallback(async (refresh: boolean) => {
     const mine = ++seq.current;
     try {
       const g = await getClassGoal(classId);
       if (mine === seq.current) setGoal(g);
     } catch {
-      // No card: an unreadable goal must never sit over the homework list.
-      if (mine === seq.current) setGoal(null);
+      // First read: no card — an unreadable goal must never sit over the homework list.
+      if (mine === seq.current && !refresh) setGoal(null);
     }
   }, [classId]);
 
@@ -45,14 +52,25 @@ export function ClassGoalCard({ classId }: { classId: string }) {
     setGoal(null);
     setSaveError('');
     setSaving(false);
-    void load();
+    savingRef.current = false;
+    void load(false);
     return () => {
       seq.current++;
     };
   }, [load]);
 
+  const lastKey = useRef(refreshKey);
+  useEffect(() => {
+    if (lastKey.current === refreshKey) return;
+    lastKey.current = refreshKey;
+    // A save in flight answers with the server's fresh view itself; a read started now would only race it.
+    if (savingRef.current) return;
+    void load(true);
+  }, [refreshKey, load]);
+
   const save = async (percent: number | null) => {
-    if (saving) return;
+    if (savingRef.current) return;
+    savingRef.current = true;
     const mine = ++seq.current;
     setSaving(true);
     try {
@@ -64,7 +82,10 @@ export function ClassGoalCard({ classId }: { classId: string }) {
     } catch {
       if (mine === seq.current) setSaveError(t('classGoalSaveFailed'));
     } finally {
-      if (mine === seq.current) setSaving(false);
+      if (mine === seq.current) {
+        savingRef.current = false;
+        setSaving(false);
+      }
     }
   };
 
@@ -88,13 +109,16 @@ export function ClassGoalCard({ classId }: { classId: string }) {
         </>
       ) : (
         <>
-          <Stepper
-            label={t('classGoalTargetLabel')}
-            options={GOAL_TARGETS.map(n => t('classGoalTarget', n))}
-            index={index}
-            onChange={i => void save(GOAL_TARGETS[i] ?? DEFAULT_GOAL)}
-            accent={colors.primary}
-          />
+          {/* The shared Stepper has no disabled prop: while a save is in flight it is dimmed and takes no touches. */}
+          <View pointerEvents={saving ? 'none' : 'auto'} aria-disabled={saving} style={{ opacity: saving ? 0.5 : 1 }}>
+            <Stepper
+              label={t('classGoalTargetLabel')}
+              options={GOAL_TARGETS.map(n => t('classGoalTarget', n))}
+              index={index}
+              onChange={i => void save(GOAL_TARGETS[i] ?? DEFAULT_GOAL)}
+              accent={colors.primary}
+            />
+          </View>
           {state === 'noHomework' || !w ? (
             <Text style={[styles.body, { color: colors.mutedForeground, textAlign: align }]}>{t('classGoalNoHomework')}</Text>
           ) : (
@@ -132,5 +156,5 @@ const styles = StyleSheet.create({
   card: { padding: SPACE.md, gap: SPACE.sm },
   title: { fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body },
   body: { fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption },
-  note: { fontFamily: 'Almarai_400Regular', fontSize: TYPE.dense },
+  note: { fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption },
 });

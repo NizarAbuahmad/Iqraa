@@ -3109,7 +3109,6 @@ export const en = {
   classGoalLastWeek: (p: number | null) => (p === null ? 'Last week: no homework' : `Last week: ${p}%`),
   classGoalNoHomework: 'No homework due this week',
   classGoalReached: 'The class reached its goal',
-  classGoalLoadFailed: 'Could not load the class goal.',
   classGoalSaveFailed: 'Could not save the class goal.',
   classGoalBar: (target: number, now: number | null) => (now === null ? `Class goal ${target}% · no homework this week` : `Class goal ${target}% · now ${now}%`),
   whatsNewClassGoalTitle: 'Class goal',

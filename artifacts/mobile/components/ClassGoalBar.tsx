@@ -31,8 +31,8 @@ export function ClassGoalBar({ goals }: { goals: StudentGoal[] }) {
             key={g.classGroupId}
             accessible
             accessibilityRole="progressbar"
-            accessibilityLabel={`${className}: ${line}`}
-            accessibilityValue={{ min: 0, max: 100, now: clampPercent(g.percent) }}
+            accessibilityLabel={className ? `${className}: ${line}` : line}
+            accessibilityValue={g.percent === null ? undefined : { min: 0, max: 100, now: clampPercent(g.percent) }}
             style={[surface, styles.card]}
           >
             {/* With one class the line is enough; with several, which class a bar is for is not obvious. */}
@@ -51,5 +51,5 @@ export function ClassGoalBar({ goals }: { goals: StudentGoal[] }) {
 const styles = StyleSheet.create({
   card: { padding: SPACE.md, gap: SPACE.xs },
   line: { fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption },
-  note: { fontFamily: 'Almarai_400Regular', fontSize: TYPE.dense },
+  note: { fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption },
 });
