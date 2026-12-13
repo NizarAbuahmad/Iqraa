@@ -242,5 +242,50 @@ describeDb("the weekly class goal over HTTP, against a real database", () => {
       await db.pool.query(`UPDATE class_groups SET archived_at = now() WHERE id = $1`, [a.c]);
       assert.deepEqual((await list(a.kids[0]!.userId!)).json.goals, []);
     });
+
+    it("shows nothing when only four of five members have an account (four counted students)", async () => {
+      const c = await classWithStudents(4, "goal-four-of-five");
+      await addStudent(db.pool, c.t, c.c, "goal-four-of-five-no-account", false);
+      await put(c.t, c.c, { percent: 80 });
+      assert.equal((await list(c.kids[0]!.userId!)).json.goals.find((g: any) => g.classGroupId === c.c), undefined);
+    });
+
+    it("is refused to a parent", async () => {
+      assert.equal((await list(w.users.parentA)).status, 403);
+    });
+
+    describe("with the feature flag off and with row-level security on", () => {
+      let off: TestServer;
+      let enforcing: TestServer;
+      before(async () => {
+        off = await startServer({ databaseUrl: db.url, env: { STUDENT_ACCOUNTS: undefined } });
+        enforcing = await startServer({ databaseUrl: db.url, env: { RLS_ENFORCE: "on" } });
+      });
+      after(async () => {
+        await off?.stop();
+        await enforcing?.stop();
+      });
+
+      it("answers student_accounts_disabled while the flag is off", async () => {
+        const r = await call(off, "GET", "/student/class-goals", w.users.studentA);
+        assert.equal(r.status, 403);
+        assert.equal(r.json.code, "student_accounts_disabled");
+      });
+
+      it("counts the OTHER students' ticks when row-level security is enforced", async () => {
+        // The reason the route reads on the owner connection: a student's own identity cannot read the other
+        // students' completions, so under enforcement an app-role read would come back short, not fail.
+        const { t, c, kids, hw } = await classWithStudents(5, "goal-rls");
+        await put(t, c, { percent: 80 });
+        const early = new Date(dueThisWeek().getTime() - 3600_000);
+        for (const k of kids.slice(0, 3)) await tick(db.pool, hw, k.studentId, early);
+        // Seen by a student who did NOT tick: the three ticks are all other children's.
+        const r = await call(enforcing, "GET", "/student/class-goals", kids[4]!.userId!);
+        assert.equal(r.status, 200, JSON.stringify(r.json));
+        const goal = r.json.goals.find((g: any) => g.classGroupId === c);
+        assert.ok(goal, "the class is listed");
+        assert.equal(goal.thisWeek.percent, 60, "3 of 5 on time, counted from other students' rows");
+      });
+    });
   });
 });
