@@ -27,6 +27,23 @@ texts that must not change, idempotence); mobile typecheck and suite.
 model still writes the paragraph and the client breaks it. Lists numbered some other way («بطاقة 1: … بطاقة 2:», «أولًا،
 ثانيًا») stay on one line.
 
+## WebP and HEIC uploads lose their metadata too — 2026-12-13
+
+**What:** `stripImageMetadata` (`artifacts/api-server/src/lib/imageMetadata.ts`, from «Uploaded photos lose their location
+metadata before they are stored») now also handles `image/webp`, `image/heic` and `image/heif`. WebP: the `EXIF` and `XMP `
+chunks are dropped, their flags in `VP8X` cleared, the RIFF size rewritten, and a one-tag `EXIF` chunk added back only when the
+photo is not stored upright. HEIC/HEIF: the Exif item and the XMP (`mime`, `rdf+xml`) item are found through `iinf` + `iloc`
+and their bytes overwritten with zeros in place, so no offset moves; a file whose `iloc` uses anything but file offsets
+(construction method ≠ 0), a zero-length extent, or runs past the end is stored as received.
+
+**Verified:** 14 tests in `imageMetadata.test.ts` (6 new): WebP loses EXIF/XMP and keeps picture, alpha flag and orientation; no
+EXIF chunk for an upright photo; truncated/foreign WebP unchanged; a hand-built HEIC loses both items, keeps length, layout and
+picture, a file with no Exif item and a cut-off one are unchanged. Full api-server suite and root typecheck run before the PR.
+
+**Not verified:** against a real WebP or HEIC from a phone, a real libheif/Preview decode of the zeroed file, or R2. HEIC is only
+accepted for teacher lesson media (homework rejects it) so reach is small. GIF is still stored as received. Merging redeploys the
+API; no app change, so no «ما الجديد».
+
 ## Lesson plans no longer show markdown asterisks — 2026-12-13
 
 **What:** the plan view showed «**مختلفة**» with its asterisks: the offline blueprints (`lessonPlanBlueprints.ts`, the
