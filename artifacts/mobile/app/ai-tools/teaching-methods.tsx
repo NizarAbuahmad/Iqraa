@@ -22,7 +22,7 @@ import { readableOn } from '@/services/readableColor';
 import { trackEvent } from '@/services/analytics';
 import { loadLessonPick, type HomeLessonPick } from '@/services/lessonContext';
 import {
-  METHOD_GOALS, SESSION_MINUTES, lessonIdFor, openTarget, suggestMethods, whyLine,
+  METHOD_GOALS, SESSION_MINUTES, lessonIdFor, libraryTarget, openTarget, suggestMethods, whyLine,
   type MethodGoal, type TeachingMethod,
 } from '@/services/teachingMethods';
 
@@ -83,6 +83,13 @@ export default function TeachingMethodsScreen() {
     trackEvent('teaching_method_built', { method: method.id, opens: method.opens.tool });
     const target = openTarget(method, base);
     router.push({ pathname: target.pathname as any, params: target.params });
+  };
+
+  const readMore = (method: TeachingMethod) => {
+    const target = libraryTarget(method);
+    if (!target) return;
+    trackEvent('teaching_method_read_more', { method: method.id, article: target.params.id });
+    router.push(target);
   };
 
   return (
@@ -151,6 +158,9 @@ export default function TeachingMethodsScreen() {
                   </View>
 
                   <Button label={t('tmBuild')} onPress={() => build(method)} fill={accent} fullWidth />
+                  {libraryTarget(method) ? (
+                    <Button label={t('tmReadMore')} onPress={() => readMore(method)} variant="ghost" fullWidth />
+                  ) : null}
                 </View>
               ))}
               <Text style={[styles.note, { color: colors.mutedForeground, textAlign: align }]}>{t('tmCaveat')}</Text>
