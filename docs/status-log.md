@@ -10,6 +10,117 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## «هدف الصف»: a standing weekly homework goal for a class — 2026-12-13
+
+(Dated by the day the PR went up; **re-date it, and the `class-goal` «ما الجديد» entry, to the day it merges.**)
+Design: `docs/superpowers/specs/2026-12-13-class-goal-design.md`; plan: `docs/superpowers/plans/2026-12-13-class-goal.md`.
+
+**What was built.** A teacher sets one target per class (50, 60, 70, 80, 90 or 100 percent). Each week the app counts the
+homework that fell due that week and how much of it the class ticked **on time**, against that target. Nothing in it touches
+marks, mastery, the path, streaks or rankings, and it names no student.
+- **Schema:** one nullable column, `class_groups.homework_goal_percent` (null = no goal), migration `0037_colossal_scorpion`
+  (`ADD COLUMN` only, so no `destructive-migration: ok`). The database does not enforce the six values; the API does.
+- **API (three routes):** `PUT /classes/:id/homework-goal` `{ percent: 50..100 | null }` and `GET /classes/:id/homework-goal` for the
+  class's teacher (`{ target, thisWeek, lastWeek }`, each week `{ weekStart, done, possible, percent, reached }`; a class that is not
+  the caller's, is missing or archived is a 404, a bad percent a 400), and `GET /student/class-goals` for a student account
+  (`{ goals: [{ classGroupId, name, nameAr, target, thisWeek: { weekStart, percent, reached }, lastWeek: { weekStart, percent } }] }`,
+  percentages only: no `done`, `possible`, student id or name). Code: `modules/homework/classGoal.ts` (pure),
+  `lib/classGoalCounts.ts` (the one query), `routes/classGoal.ts`, `routes/studentClassGoals.ts`.
+- **App:** `ClassGoalCard` at the top of the class screen's «الواجبات» tab (`components/classes/HomeworkTab.tsx`): «ضع هدفًا للصف»,
+  then a stepper over the six targets, the week's bar with «N من M» and the target marked on it, last week's percent, and
+  «إيقاف الهدف». `ClassGoalBar` is one line above the homework list on «المدرسة» (`app/(tabs)/school.tsx`): «هدف الصف 80٪ · الآن 60٪»
+  with a thin bar, one per class. `services/classGoal.ts` (pure) turns the payloads into display states; `classGoalApi.ts` fetches.
+  «ما الجديد» entry `class-goal` (teachers and students, route `/school`, dated 2026-12-13). Not a tool, so no `toolId`. No native
+  module, so `app.json`'s `version` is not bumped.
+
+**How it works.**
+- **Computed on read.** The only stored value is the target. There is no weekly job and no results table; every number comes from
+  `homework` and `homework_completions` at the moment it is asked for.
+- **The week** is Sunday 00:00 to Saturday 23:59:59.999 Asia/Amman (fixed UTC+3), named by its Sunday as `YYYY-MM-DD`. A homework
+  belongs to the week its Amman due day falls in. Last week is the same rule on the Sunday seven days earlier.
+- **On time** means `done_at <= due_at`. A project hand-in counts through the same row. A tick taken back and made again after the due
+  moment is late, as it already was.
+- **Who is counted** is the class's *trackable* students: live roster rows that are members of the class **and** have a `self` link.
+  A child with no account cannot tick, so is never counted as missing; a child who left the class stops counting at once.
+  `possible` = homework in the week × trackable students; `done` is bounded by it (ticks of counted students only).
+- **Percent** is `floor(done × 100 / possible)`, null when `possible` is 0 (so a week with no homework is never «0%»). **`reached`** is the
+  integer test `done × 100 >= target × possible`, never the rounded percent, so 79.9% is not «80».
+- **Privacy:** the student route answers nothing for a class with fewer than 5 trackable students (`CLASS_GOAL_MIN_STUDENTS`), or with no
+  goal. The teacher still sees the class whatever its size. Parents are served nothing: no route, and the school tab does not even ask.
+- **The student route is the one new reader through the owner connection (`systemDb`).** A student's own identity cannot read the other
+  students' `homework_completions` under row-level security, so the same query on their connection would quietly count only their own
+  ticks. The class ids it queries come only from the account's own `self` links, resolved first, and only the aggregate leaves the file.
+  `studentClassGoals.ts` is added to the pinned list in `systemDbFiles.test.ts` with that reason. The teacher route uses `db`.
+- **The roster-consent gate is inherited.** The PUT and the GET sit under `/classes`, so a teacher who never attested to roster consent
+  gets a 403 (as on every other write there) and the card stays hidden.
+
+**Verified.**
+- Pure module: `modules/homework/__tests__/classGoal.test.ts`, 15 tests (week boundaries, including an instant that is already
+  tomorrow in Amman but still today in UTC; `reached` at the exact line; no homework; `done_at` a millisecond either side of `due_at`).
+- Real Postgres, against the built bundle: `routes/__tests__/classGoal.db.test.ts`, 15 tests: who may call, 404 for another teacher's /
+  a missing / an archived class and 400 for a bad percent, set and clear, an account-less child not counted, a child who left not counted,
+  an archived homework not counted, a late tick not counted, a child counted once when a parent is linked as well, no percent for an empty
+  week, the student view as percentages only with its exact key set, nothing for 4 trackable students (also 4 of 5 members with an
+  account), the 5-student floor, a student sees only their own classes, a parent is refused, the flag-off answer, and a test with
+  **row-level security enforced** that the student route counts the OTHER students' ticks. **Mutation check:** pointing the route at `db`
+  instead of the owner connection and rebuilding made exactly that test fail (14 of 15 passed); the restored route passes it.
+- `mountOrder.test.ts` (an unowned path is a 404, not a 401, for the goal paths) and the `systemDbFiles.test.ts` pin, both green.
+- Mobile: `services/__tests__/classGoal.test.ts`, 9 tests; `whatsNew.test.ts`, `i18n.test.ts` and `i18nTerminology.test.ts` 62/62 with
+  the new entry (the entry's route had to be `/school`; `/(tabs)/school` is refused by the test as a route a student cannot open).
+- **In a real browser, against a throwaway Postgres** (38 migrations applied, the built API, `dev:mobile:web`; users seeded in SQL
+  with minted tokens): a class of 5 trackable students with 3 homework due this week and 9 on-time ticks plus 1 late one. The database
+  said possible 15, done 9, so **60%, and the card said «9 من 15»**; the late tick was not counted (the homework list's own «أنجزه
+  5 من 5» does count it, as designed). Last week 3 of 5 = 60% matched. The stepper moved through the six values only and the DB value
+  followed (80, then 70; at 50 the card added «وصل الصف إلى الهدف»); «إيقاف الهدف» set it back to null. **Adding a homework due this
+  week from the same screen took the card from 9/15 to 9/20, and deleting it took it back to 9/15, with no reload.** Arabic: the bar
+  fills from the right and the target mark sits at the matching offset; English: from the left; both at 390 px and 1280 px with no
+  horizontal overflow; light and dark. A student of that class saw «هدف الصف 80٪ · الآن 60٪» (and «Class goal 80% · now 60%»); the
+  payload held only the percentage fields. A class of 4 trackable students (and the same class after one member was removed) returned
+  `{"goals":[]}` and drew no bar; a parent linked to a student drew no line and made no request. A class with no homework due this week
+  showed «هدف الصف 80٪ · لا واجبات هذا الأسبوع» to the student and «لا واجبات تستحق هذا الأسبوع» to the teacher, never «0%».
+  No `pageerror`, no failed request, no 4xx from the goal routes; the one new console line is the dev-only
+  `props.pointerEvents is deprecated` (33 other call sites already raise it).
+- The whole-monorepo typecheck and the full api-server and mobile suites are recorded on the next line.
+
+**FULL-SUITE TOTALS: <to be filled by the controller>**
+
+**Not verified.**
+- A real device (iOS or Android), or the web app against production.
+- The production over-the-air update: nothing has been published to the `preview` or `production` channel, and the migration has not
+  run on production.
+- A class of exactly 5 on production data; every 5-student case above is seeded.
+- The teacher with no roster consent getting a 403 and no card, in a browser (only the API test covers it).
+- The student's «goal reached» state in a browser (the teacher's «وصل الصف إلى الهدف» was seen; the student bar has no such wording).
+- Dark mode was checked by emulating the system scheme, because the app has no in-app switch.
+- The Arabic strings were not read by a second person.
+
+**Left out on purpose.** Parents seeing it; a history of past weeks, a results table or a weekly job; notifications («وصل الصف إلى
+هدفه»); a `Celebrate` moment (it has five fixed moments, a sixth needs its own design); goals on practice or quiz mastery, per-homework
+targets or dated challenges; any per-student view, ranking or streak; and checking that a tick means the work was done (the app never
+has for homework ticks).
+
+**Known limits.**
+- **Last week is computed live**, so it can still move: a tick taken back, a roster change, an archived homework, a rewritten `done_at`.
+- **A small week swings hard.** One homework × five students is five ticks, so one child moves the bar by 20 points. That is why the
+  teacher card shows «N من M» and the student bar does not.
+- **The percent is ticks the students recorded, not checked work.** Nothing says a student did the homework.
+- **A teacher who never attested to roster consent gets no card** (the 403 above), the same as the rest of the class screen's writes.
+- **The student bar has no «reached» wording by design:** a student who met the goal sees the bar at or past the mark, no words and no
+  celebration.
+- **Digits are Latin with «٪»,** as the rest of the Arabic UI and `hwDoneCount` do, not the Arabic-Indic «٨٠٪ · ٦٣٪» of the spec's example.
+- **«ما الجديد» route.** The entry opens `/school`, the only screen the test accepts for both roles, but that tab is hidden for a
+  teacher (`tabVisibility.ts`: `school` is `!isTeacher`), so a teacher's «جرّبها» lands on the student/parent school screen. The
+  teacher's own card is on a class's «الواجبات» tab.
+- **Small leftovers from the browser check and the reviews** (none blocking):
+  - Within the Arabic teacher card the stepper's «80٪» and last week's «٪60» put the percent sign on different sides (both valid bidi).
+  - The bars carry `aria-label` but no `aria-valuenow` on web (react-native-web does not map `accessibilityValue`).
+  - The empty-week wording differs: «لا واجبات تستحق هذا الأسبوع» on the teacher card, «لا واجبات هذا الأسبوع» on the student bar.
+  - A refresh skipped because a save was failing is lost until the next homework list read; the card pops in after loading, with no
+    reserved height.
+  - The goal's `Executor` is narrowed to `Pick<typeof db, "select">`, and the three reads behind a week are not in one transaction
+    (`done <= possible` holds by the unique constraints, not by a snapshot).
+  - Untested: a due moment exactly on the week's first or last millisecond, and the `students.archived_at` filters.
+
 ## Play Console: versionCode 17 and the new screenshots are live; versionCode 16 was never left as a draft — 2026-12-13
 
 **What happened.** The 2026-12-11 entry below says versionCode 17 was a draft «not yet sent for review» and that versionCode 16 was
