@@ -23,7 +23,7 @@
 import type { NextFunction, Request, Response } from "express";
 import { clientIpKey } from "./clientIpKey.ts";
 import { logger } from "./logger.ts";
-import { pgRateLimitStore, type RateLimitStore } from "./rateLimitStore.ts";
+import { pgRateLimitStore, type PeekableRateLimitStore, type RateLimitStore } from "./rateLimitStore.ts";
 
 /** Every limiter this process created, by name — read by the admin dashboard so
  *  its "limits" table is the real configuration, not a copy that drifts. */
@@ -75,5 +75,73 @@ export function createRateLimiter(opts: {
     }
 
     next();
+  };
+}
+
+/**
+ * A limiter that counts only the attempts that FAILED.
+ *
+ * `createRateLimiter` counts every request, so its ceiling has to be high
+ * enough for the honest burst: thirty children redeeming a class code in one
+ * lesson are one school address and thirty correct requests. That same ceiling
+ * is what someone walking random 6-character codes gets. Correct attempts
+ * almost never fail, and a guesser almost always does, so counting only the
+ * failures lets the honest case through untouched and the guessing case be
+ * bounded far tighter.
+ *
+ * Two halves, because the check has to come BEFORE the code is looked at and
+ * the count AFTER it is known to be wrong:
+ *   - `guard` is middleware: it reads the caller's miss count without counting,
+ *     and refuses with 429 once it has reached `max`. It refuses whatever the
+ *     request would have been, so a lucky guess is turned away along with the
+ *     rest.
+ *   - `recordMiss(req)` is called by the handler when the attempt turned out to
+ *     be a miss.
+ *
+ * Fails open like every limiter here (see createRateLimiter's note): the routes
+ * using it need the database for their real work anyway. The bucket name is
+ * namespaced, so it never shares a row with a request-counting limiter.
+ */
+export function createMissLimiter(opts: {
+  windowMs: number;
+  max: number;
+  name: string;
+  key?: (req: Request) => string;
+  /** Injectable for tests. Production always uses the shared Postgres counter. */
+  store?: PeekableRateLimitStore;
+}) {
+  const store = opts.store ?? pgRateLimitStore;
+  RATE_LIMITS.set(`${opts.name}:misses`, { windowMs: opts.windowMs, max: opts.max });
+  const bucketOf = (req: Request) => `${opts.name}:misses:${opts.key?.(req) ?? clientIpKey(req.ip)}`;
+
+  return {
+    async guard(req: Request, res: Response, next: NextFunction): Promise<void> {
+      const bucketKey = bucketOf(req);
+      let current;
+      try {
+        current = await store.peek(bucketKey);
+      } catch (err) {
+        logger.error({ err, limiter: opts.name }, "rate limit store unavailable — allowing request");
+        next();
+        return;
+      }
+      if (current && current.count >= opts.max) {
+        const retryAfterSec = Math.max(1, Math.ceil((current.resetAt.getTime() - Date.now()) / 1000));
+        logger.warn({ key: bucketKey, limiter: opts.name, retryAfterSec }, "rate limit exceeded");
+        res.setHeader("Retry-After", String(retryAfterSec));
+        res.status(429).json({ error: "Too many attempts. Please try again later.", code: "rate_limited" });
+        return;
+      }
+      next();
+    },
+
+    /** Count one failed attempt. Never throws: a counter that cannot be written must not fail the request. */
+    async recordMiss(req: Request): Promise<void> {
+      try {
+        await store.hit(bucketOf(req), opts.windowMs);
+      } catch (err) {
+        logger.error({ err, limiter: opts.name }, "rate limit store unavailable — miss not counted");
+      }
+    },
   };
 }

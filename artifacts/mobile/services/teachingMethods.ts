@@ -104,6 +104,8 @@ export const LIBRARY_ARTICLE: Readonly<Record<string, string>> = {
   'direct-instruction': 'gradual-release',
   jigsaw: 'jigsaw',
   'guided-inquiry': 'five-e',
+  'worked-examples': 'worked-examples',
+  'retrieval-practice': 'retrieval-practice',
 };
 
 /** The library page for a method, or null when it has none. */
