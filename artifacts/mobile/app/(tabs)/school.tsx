@@ -78,6 +78,9 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { NoClassPrompt } from '@/components/NoClassPrompt';
 import { Celebrate } from '@/components/ui/Celebrate';
 import { PathCard } from '@/components/school/PathCard';
+import { ClassGoalBar } from '@/components/ClassGoalBar';
+import { getMyClassGoals } from '@/services/classGoalApi';
+import type { StudentGoal } from '@/services/classGoal';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { justCompleted } from '@/services/celebration';
 
@@ -110,6 +113,7 @@ export default function SchoolScreen() {
   const hwInFlight = useRef<Set<string>>(new Set());
   const [celebrateHw, setCelebrateHw] = useState(false);
   const [hwSaving, setHwSaving] = useState<ReadonlySet<string>>(new Set());
+  const [goals, setGoals] = useState<StudentGoal[]>([]);
 
   // Exams have their own list, error and sequence, like homework: one failing
   // never blanks the other. A parent's rows are per roster row; grouped by the
@@ -148,6 +152,20 @@ export default function SchoolScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isParent, user?.id]);
 
+  // «هدف الصف»: a student's line above the homework list. A failure draws nothing — the list never waits on it.
+  const goalSeq = useRef(0);
+  const loadGoals = useCallback(async () => {
+    if (!user || isParent) return;
+    const seq = ++goalSeq.current;
+    try {
+      const next = await getMyClassGoals();
+      if (seq === goalSeq.current) setGoals(next);
+    } catch {
+      if (seq === goalSeq.current) setGoals([]);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isParent, user?.id]);
+
   const examSeq = useRef(0);
   const loadExams = useCallback(async () => {
     if (!user) return;
@@ -169,15 +187,16 @@ export default function SchoolScreen() {
     useCallback(() => {
       void load();
       void loadHomework();
+      void loadGoals();
       void loadExams();
-    }, [load, loadHomework, loadExams]),
+    }, [load, loadHomework, loadGoals, loadExams]),
   );
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    await Promise.all([load(), loadHomework(), loadExams()]);
+    await Promise.all([load(), loadHomework(), loadGoals(), loadExams()]);
     setRefreshing(false);
-  }, [load, loadHomework, loadExams]);
+  }, [load, loadHomework, loadGoals, loadExams]);
 
   const toggleDone = useCallback(
     async (childKey: string, item: FamilyHomework) => {
@@ -354,6 +373,8 @@ export default function SchoolScreen() {
               </Pressable>
             </View>
           ) : null}
+
+          {isParent ? null : <ClassGoalBar goals={goals} />}
 
           {hwEmpty ? (
             <EmptyState

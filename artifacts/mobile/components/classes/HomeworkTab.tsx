@@ -42,6 +42,7 @@ import { RADIUS, SPACE, TYPE } from '@/constants/theme';
 import { KeyboardSafeView } from '@/components/ui/KeyboardSafeView';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { ClassGoalCard } from '@/components/classes/ClassGoalCard';
 import { LibraryPickerSheet } from '@/components/classes/LibraryPickerSheet';
 import { MaterialPickerSheet } from '@/components/classes/MaterialPickerSheet';
 import { GamePickerSheet } from '@/components/classes/GamePickerSheet';
@@ -377,6 +378,7 @@ export function HomeworkTab({
         contentContainerStyle={[styles.list, { alignSelf: 'center', width: '100%', maxWidth: CONTENT_MAX_WIDTH }]}
         showsVerticalScrollIndicator={false}
       >
+        <ClassGoalCard classId={classId} />
         {listError ? (
           <View
             style={[
