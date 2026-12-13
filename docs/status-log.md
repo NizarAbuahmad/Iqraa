@@ -10,6 +10,26 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Lesson plans no longer show markdown asterisks — 2026-12-13
+
+**What:** the plan view showed «**مختلفة**» with its asterisks: the offline blueprints (`lessonPlanBlueprints.ts`, the
+inquiry and collaborative styles and the teach-collaborate blend, since 2026-11-03) write `**bold**`, and nothing on the
+plan path renders markdown (the view, Word/PDF, the Ministry form). The activity tool had the same bug and already strips
+it (`activityText.ts`); the plan now goes through the same function, `plainLessonPlan`, where it enters the app — the live
+path (`RemoteAIService.generateLessonPlan`, which also covers a model that writes `**`), the offline one
+(`MockAIService.generateLessonPlan`) — and where a saved plan is reopened (`app/ai-tools/lesson-plan.tsx`,
+`app/workspace/view.tsx`), so plans saved before this fix read clean too. Only a closed pair on one line is removed; a
+lone `*` (multiplication) stays. The blueprints still hold the markers.
+
+**Verified:** `lessonPlanPlainText.test.ts` generates every style and blend offline in Arabic and English and finds no
+`**` (it fails on the offline path without the fix), and checks a saved plan is cleaned without losing lines or a `2 * 3`;
+mobile typecheck and suite.
+
+**Not verified:** not checked in a browser; the live path is covered by the code alone, no live plan was generated. A plan
+saved before the fix keeps its asterisks in storage; it is cleaned only when opened on those two screens. Chat builds
+its plans through the same `generateLessonPlan` (`chatArtifacts.ts`), so new chat plans are clean, but a plan already in
+a chat's history still shows the asterisks.
+
 ## Play Console: versionCode 17 and the new screenshots are live; versionCode 16 was never left as a draft — 2026-12-13
 
 **What happened.** The 2026-12-11 entry below says versionCode 17 was a draft «not yet sent for review» and that versionCode 16 was
