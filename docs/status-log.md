@@ -10,6 +10,40 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## `/auth/redeem` counts guesses that missed, not just requests — 2026-12-13
+
+**What.** `POST /auth/redeem` creates an account linked to a child from a per-student code (a student self-link, or a guardian
+link), so it is the one code route where a correct guess is worth something (security review, 2026-12-10). It already had two
+limits: 300 requests an hour per address and 100 an hour per code. Both count every request, and the first is loose because a
+class of about thirty redeems through one school address. A guesser never gets near 300 misses a minute, so for them the
+ceiling was effectively an hour of 300 free guesses, round the clock. Now a third limit counts **only the misses** (a code that
+is unknown, expired or archived, which the route already answers alike as 400 `claim_code_invalid`), 60 an hour per address,
+and refuses before the code is looked at. A correct code costs nothing, so a room redeeming its codes never feels it; a loop
+over the code space is all misses and runs out after 60. Over it the answer is 429 `rate_limited` with `Retry-After`, **a
+correct code included**: otherwise the refusal would itself say which guesses were right.
+
+**How.** `createMissLimiter` (`lib/rateLimit.ts`) returns `{ guard, recordMiss }`. `guard` reads the count without changing it
+(`peek`, new on the Postgres store in `lib/rateLimitStore.ts`: read-only, never creates or extends a row), `recordMiss` adds
+one. The spec is `REDEEM_GUESSES_HOURLY` in `lib/codeLookupLimits.ts`. In `routes/auth.ts` the guard sits after the two
+existing limiters and `recordMiss` runs only when `resolveClaimCode` answers `claim_code_invalid`.
+
+**Verified.** `missLimiter.test.ts` (6: only misses count, exactly `max` allowed then 429 with `Retry-After`, per caller, resets
+with the window, a store error fails open and never rejects, bucket namespaced apart from `createRateLimiter`);
+`codeLookupLimits.test.ts` (the ceiling is at least three times tighter than the request limit and still at least 40). Against
+the built API on a throwaway Postgres: 60 distinct bad codes answered 400, the 61st 429 `rate_limited`; the miss bucket read 60
+(the refusal did not increment it) while the request limiter read 61. api-server 3715 tests pass, monorepo typecheck clean.
+
+**Not verified / limits.** The 60 is my own sizing (a class of thirty with two typos each), not traffic data: a school that
+mistypes more than that in an hour is refused until the window ends. It is still an address limit, so someone with many
+addresses is not stopped. A correct code was not exercised against a seeded database here; the counting rule is one condition
+on the refusal code, and the unit test covers "not recorded, not counted". `/auth/claim` is unchanged (authenticated, 10 an
+hour per user).
+
+**Left as is on purpose.** A live class code with no name answers `claim_needs_name`, and a parent on a class code
+`claim_parent_needs_student_code`. Both say the code is live, but `GET /auth/join/:code` already confirms a live class code
+and returns its roster (itself capped hourly since #1691), so these add no oracle, and hiding them would only confuse a child
+who forgot to pick a name. Unknown, expired and archived codes were already indistinguishable.
+
 ## Per-user limits on the deck builder's photo and video lookups — 2026-12-12
 
 **What.** `GET /media/unsplash-photo` and `GET /media/youtube-video` share one Unsplash key and one YouTube key across the
