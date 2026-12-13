@@ -1,7 +1,7 @@
 /**
- * Plain text for an activity.
+ * Plain text for an activity and a lesson plan.
  *
- * Nothing on the activity path renders markdown — the screen, the PDF and
+ * Nothing on either path renders markdown — the screen, the PDF and
  * slide exports, Word and the plain-text export all print a string as it
  * stands — so a `**bold**` in a step showed up as literal asterisks. The
  * offline blueprints wrote them, and the live prompt's own examples use them,
@@ -10,7 +10,7 @@
  *
  * Free of react-native so `node --test` can load it.
  */
-import type { ActivityOutput } from './AIService.ts';
+import type { ActivityOutput, LessonPlanOutput } from './AIService.ts';
 
 /**
  * `**word**` → `word`. Only a closed pair on one line counts as emphasis: a
@@ -32,4 +32,13 @@ function plain<T>(value: T): T {
 /** The activity with markdown emphasis removed from every string it holds. */
 export function plainActivity(activity: ActivityOutput): ActivityOutput {
   return plain(activity);
+}
+
+/**
+ * The lesson plan with markdown emphasis removed from every string it holds.
+ * The plan view, its Word/PDF exports and the Ministry form print fields as
+ * they stand, and the offline blueprints wrote «**مختلفة**» into them.
+ */
+export function plainLessonPlan(plan: LessonPlanOutput): LessonPlanOutput {
+  return plain(plan);
 }
