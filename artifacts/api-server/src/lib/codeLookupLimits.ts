@@ -33,6 +33,23 @@ export const TAKE_HOURLY: LimitSpec = { windowMs: HOUR, max: 3000, name: "take-h
 /** `POST /live/:code/join`. */
 export const LIVE_JOIN_HOURLY: LimitSpec = { windowMs: HOUR, max: 2000, name: "live-join-hour" };
 
+/**
+ * `POST /auth/redeem`, counting only the requests the code did not resolve.
+ *
+ * `/redeem` is the one route here where a hit is worth something: a per-student
+ * code makes an account linked to that child. So it gets a ceiling on *misses*
+ * (an unknown, expired or archived code, all answered alike), checked before the
+ * code is looked at. A correct code costs nothing, which is why this can sit far
+ * below the 300 requests an hour the route allows in total: a class redeeming its
+ * codes in one lesson is thirty hits and a handful of typos, while someone walking
+ * the code space is nothing but misses. Past it the address is refused for the rest
+ * of the window, a correct code included — otherwise the refusal would itself say
+ * which guesses were right.
+ */
+export const REDEEM_GUESSES_HOURLY: LimitSpec = { windowMs: HOUR, max: 60, name: "redeem-guess" };
+/** The route's own per-address limit on every request, hit or miss (`routes/auth.ts`). */
+export const REDEEM_REQUESTS_HOURLY: LimitSpec = { windowMs: HOUR, max: 300, name: "redeem" };
+
 /** The per-minute limits these sit on top of, so a test can check the ceiling really tightens. */
 export const PER_MINUTE: Record<string, LimitSpec> = {
   [JOIN_LOOKUP_HOURLY.name]: { windowMs: 60_000, max: 60, name: "join-lookup" },
