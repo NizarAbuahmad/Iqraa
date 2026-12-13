@@ -186,4 +186,61 @@ describeDb("the weekly class goal over HTTP, against a real database", () => {
       assert.equal(r.thisWeek.reached, false);
     });
   });
+
+  describe("the student's view", () => {
+    const list = (userId: string | undefined) => call(server, "GET", "/student/class-goals", userId);
+
+    async function classWithStudents(n: number, name: string) {
+      const t = w.users.t1;
+      const c = await newClass(db.pool, t, name);
+      const kids = [];
+      for (let i = 0; i < n; i++) kids.push(await addStudent(db.pool, t, c, `${name}-${i}`, true));
+      const hw = await addHomework(db.pool, t, c, `${name}-hw`, dueThisWeek());
+      return { t, c, kids, hw };
+    }
+
+    it("is refused without a token and to a teacher", async () => {
+      assert.equal((await list(undefined)).status, 401);
+      assert.equal((await list(w.users.t1)).status, 403);
+    });
+
+    it("shows a class with a goal and at least five students, as percentages only", async () => {
+      const { t, c, kids, hw } = await classWithStudents(5, "goal-five");
+      await put(t, c, { percent: 80 });
+      await tick(db.pool, hw, kids[0]!.studentId, new Date(dueThisWeek().getTime() - 3600_000));
+      await tick(db.pool, hw, kids[1]!.studentId, new Date(dueThisWeek().getTime() - 3600_000));
+      const r = await list(kids[0]!.userId!);
+      assert.equal(r.status, 200);
+      const goal = r.json.goals.find((g: any) => g.classGroupId === c);
+      assert.ok(goal, "the class is listed");
+      assert.equal(goal.target, 80);
+      assert.equal(goal.thisWeek.percent, 40);
+      assert.equal(goal.thisWeek.reached, false);
+      // No counts, no names, no ids of any student — only these keys.
+      assert.deepEqual(Object.keys(goal).sort(), ["classGroupId", "lastWeek", "name", "nameAr", "target", "thisWeek"]);
+      assert.deepEqual(Object.keys(goal.thisWeek).sort(), ["percent", "reached", "weekStart"]);
+      assert.deepEqual(Object.keys(goal.lastWeek).sort(), ["percent", "weekStart"]);
+      const text = JSON.stringify(r.json);
+      for (const k of kids) assert.ok(!text.includes(k.studentId), "no roster id in the payload");
+    });
+
+    it("shows nothing for a class with four students, and nothing for a class with no goal", async () => {
+      const small = await classWithStudents(4, "goal-four");
+      await put(small.t, small.c, { percent: 80 });
+      assert.equal((await list(small.kids[0]!.userId!)).json.goals.find((g: any) => g.classGroupId === small.c), undefined);
+      const none = await classWithStudents(5, "goal-none");
+      assert.equal((await list(none.kids[0]!.userId!)).json.goals.find((g: any) => g.classGroupId === none.c), undefined);
+    });
+
+    it("shows a student only the classes their own roster rows are in, and not an archived class", async () => {
+      const a = await classWithStudents(5, "goal-own-a");
+      const b = await classWithStudents(5, "goal-own-b");
+      await put(a.t, a.c, { percent: 70 });
+      await put(b.t, b.c, { percent: 70 });
+      const ids = (await list(a.kids[0]!.userId!)).json.goals.map((g: any) => g.classGroupId);
+      assert.deepEqual(ids, [a.c]);
+      await db.pool.query(`UPDATE class_groups SET archived_at = now() WHERE id = $1`, [a.c]);
+      assert.deepEqual((await list(a.kids[0]!.userId!)).json.goals, []);
+    });
+  });
 });

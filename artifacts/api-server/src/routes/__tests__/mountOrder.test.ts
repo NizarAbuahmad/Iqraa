@@ -873,6 +873,7 @@ describe("API mount order", { skip: built ? false : "run `pnpm build` first" }, 
     for (const [method, p] of [
       ["GET", `/classes/${id}/homework-goal`],
       ["PUT", `/classes/${id}/homework-goal`],
+      ["GET", "/student/class-goals"],
     ] as const) {
       const res = await fetch(`${base}${p}`, { method });
       assert.equal(res.status, 401, `${method} ${p} must require a token`);

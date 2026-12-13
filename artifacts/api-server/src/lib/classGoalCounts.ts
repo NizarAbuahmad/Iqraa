@@ -18,7 +18,8 @@ import { and, count, countDistinct, eq, gte, inArray, isNull, lte } from "drizzl
 import { hasSelfLink } from "./homeworkSubmission.ts";
 import { weekBounds, type WeekCounts } from "../modules/homework/classGoal.ts";
 
-export type Executor = typeof db;
+/** Only `select` is used, so the app connection and the owner connection (a different pool type) both fit. */
+export type Executor = Pick<typeof db, "select">;
 
 export interface ClassWeek extends WeekCounts {
   /** The counted students, kept for the privacy floor; never sent to a student. */
