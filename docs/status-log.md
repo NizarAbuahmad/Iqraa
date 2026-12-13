@@ -10,6 +10,26 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Play Console: versionCode 17 and the new screenshots are live; versionCode 16 was never left as a draft — 2026-12-13
+
+**What happened.** The 2026-12-11 entry below says versionCode 17 was a draft «not yet sent for review» and that versionCode 16 was
+a draft. Play Console, opened on 2026-12-13, says otherwise for 16, and the draft for 17 is now out.
+
+- **versionCode 16:** Play submission 23, 2026-12-09 20:10, «Production», Published. It was the live 1.7.0 (old look) until 17 replaced it.
+- **versionCode 17:** Arabic and English release notes entered in the release's «Edit release details» dialog (both languages saved).
+  In the default store listing, the 8 Arabic and 5 English phone screenshots (the English ones were 540×1200, under Play's 1080 px
+  promotion size) were replaced by five 1080×1920 captures of the app in the Indigo and coral palette (intro, tools, lesson plan, worksheet,
+  slides), in that order, in both languages, and saved. Play submission 24, 2026-12-13 11:44, «Production, Store Listing», Published;
+  the production track shows version code 17 «Available on Google Play», released 2026-12-13 11:53. Managed publishing is off, so no
+  separate «send for review» click was needed (and none was made).
+- **Screenshots come from the local app in demo mode**, so two of them carry the «وضع العرض · محتوى تجريبي» badge and the content is the mock
+  generator's, not live AI. They were captured against a throwaway local database with a test teacher account.
+
+**Not verified / unchanged.** The teal logo, the app icon, the feature graphic (old teal «IQRA» image) and the promo video link were not touched; the video
+was not opened. No phone was checked for the update. The Play listing screenshots were not re-read from the public store page.
+
+**STATUS.md.** The «Latest production build» line in Mobile is corrected to the above.
+
 ## Uploaded photos lose their location metadata before they are stored — 2026-12-12
 
 **What:** `putObject` and `putPublicObject` (`artifacts/api-server/src/lib/r2.ts`) now pass every body through
