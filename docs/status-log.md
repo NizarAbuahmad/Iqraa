@@ -30,6 +30,26 @@ was not opened. No phone was checked for the update. The Play listing screenshot
 
 **STATUS.md.** The «Latest production build» line in Mobile is corrected to the above.
 
+## Uploaded photos lose their location metadata before they are stored — 2026-12-12
+
+**What:** `putObject` and `putPublicObject` (`artifacts/api-server/src/lib/r2.ts`) now pass every body through
+`stripImageMetadata` (`lib/imageMetadata.ts`), so every upload route is covered at once (chat images, lesson media,
+homework project photos, avatars, library files, generated images). For a JPEG it drops EXIF (with its GPS), XMP, IPTC
+(APP13) and comments; for a PNG, `eXIf`, `tEXt`, `zTXt`, `iTXt` and `tIME`. The picture data and every other segment are
+copied byte for byte, so nothing is re-encoded. A JPEG's orientation is kept as a minimal EXIF block holding that one
+tag (written after a leading JFIF header), because phones often store the way the photo is held there and dropping it
+would show those photos sideways.
+
+**Verified:** `imageMetadata.test.ts` (8 tests) builds JPEGs and PNGs with GPS-style EXIF, XMP, IPTC, comments and
+text chunks and checks they are gone, the scan data is identical, orientation survives in both byte orders and an
+upright photo gets no block, and that truncated, non-image and other-content-type bodies come back untouched. The
+api-server suite passes (3,678), `pnpm run typecheck` is clean.
+
+**Not verified / limits:** not run against a real phone photo, a real R2 bucket or a device. WebP, HEIC and GIF are
+stored as received; a JPEG or PNG that cannot be walked to its end is stored as received (as before this change). Photos
+already stored are not rewritten. A PNG's own orientation is not kept (PNG has none in practice). The privacy policy
+text (§1) was not changed. Merging redeploys the API; no app change, so no «ما الجديد».
+
 ## Teaching strategies library («دليل استراتيجيات التدريس») — 2026-12-13
 
 Teachers asked for a part of the app that helps them teach better (trends, tools and styles). Until now, teaching style was only a
