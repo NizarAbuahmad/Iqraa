@@ -2790,12 +2790,19 @@ describe('«اقترح طريقة تدريس» is found by what a teacher calls 
   const asks = [
     'وين ألاقي طرق التدريس؟',
     'أين أجد اقتراح طريقة تدريس',
-    'وين استراتيجيات التدريس',
     'where can I find the teaching methods tool',
   ];
   for (const q of asks) {
     it(q, () => {
       assert.equal(top(q), 'tool:teaching-methods');
+      assert.equal(isAppHelpQuery(q), true);
+    });
+  }
+
+  // «استراتيجيات التدريس» is the library's name since «دليل استراتيجيات التدريس» (2026-12-12).
+  for (const q of ['وين استراتيجيات التدريس', 'أين دليل استراتيجيات التدريس', 'where are the teaching strategies']) {
+    it(`${q} → the strategies library`, () => {
+      assert.equal(top(q), 'tool:teaching-strategies');
       assert.equal(isAppHelpQuery(q), true);
     });
   }

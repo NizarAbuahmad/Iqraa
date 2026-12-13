@@ -44,6 +44,151 @@ hour per user).
 and returns its roster (itself capped hourly since #1691), so these add no oracle, and hiding them would only confuse a child
 who forgot to pick a name. Unknown, expired and archived codes were already indistinguishable.
 
+## Lesson plans no longer show markdown asterisks — 2026-12-13
+
+**What:** the plan view showed «**مختلفة**» with its asterisks: the offline blueprints (`lessonPlanBlueprints.ts`, the
+inquiry and collaborative styles and the teach-collaborate blend, since 2026-11-03) write `**bold**`, and nothing on the
+plan path renders markdown (the view, Word/PDF, the Ministry form). The activity tool had the same bug and already strips
+it (`activityText.ts`); the plan now goes through the same function, `plainLessonPlan`, where it enters the app — the live
+path (`RemoteAIService.generateLessonPlan`, which also covers a model that writes `**`), the offline one
+(`MockAIService.generateLessonPlan`) — and where a saved plan is reopened (`app/ai-tools/lesson-plan.tsx`,
+`app/workspace/view.tsx`), so plans saved before this fix read clean too. Only a closed pair on one line is removed; a
+lone `*` (multiplication) stays. The blueprints still hold the markers.
+
+**Verified:** `lessonPlanPlainText.test.ts` generates every style and blend offline in Arabic and English and finds no
+`**` (it fails on the offline path without the fix), and checks a saved plan is cleaned without losing lines or a `2 * 3`;
+mobile typecheck and suite.
+
+**Not verified:** not checked in a browser; the live path is covered by the code alone, no live plan was generated. A plan
+saved before the fix keeps its asterisks in storage; it is cleaned only when opened on those two screens. Chat builds
+its plans through the same `generateLessonPlan` (`chatArtifacts.ts`), so new chat plans are clean, but a plan already in
+a chat's history still shows the asterisks.
+
+## Play Console: versionCode 17 and the new screenshots are live; versionCode 16 was never left as a draft — 2026-12-13
+
+**What happened.** The 2026-12-11 entry below says versionCode 17 was a draft «not yet sent for review» and that versionCode 16 was
+a draft. Play Console, opened on 2026-12-13, says otherwise for 16, and the draft for 17 is now out.
+
+- **versionCode 16:** Play submission 23, 2026-12-09 20:10, «Production», Published. It was the live 1.7.0 (old look) until 17 replaced it.
+- **versionCode 17:** Arabic and English release notes entered in the release's «Edit release details» dialog (both languages saved).
+  In the default store listing, the 8 Arabic and 5 English phone screenshots (the English ones were 540×1200, under Play's 1080 px
+  promotion size) were replaced by five 1080×1920 captures of the app in the Indigo and coral palette (intro, tools, lesson plan, worksheet,
+  slides), in that order, in both languages, and saved. Play submission 24, 2026-12-13 11:44, «Production, Store Listing», Published;
+  the production track shows version code 17 «Available on Google Play», released 2026-12-13 11:53. Managed publishing is off, so no
+  separate «send for review» click was needed (and none was made).
+- **Screenshots come from the local app in demo mode**, so two of them carry the «وضع العرض · محتوى تجريبي» badge and the content is the mock
+  generator's, not live AI. They were captured against a throwaway local database with a test teacher account.
+
+**Not verified / unchanged.** The teal logo, the app icon, the feature graphic (old teal «IQRA» image) and the promo video link were not touched; the video
+was not opened. No phone was checked for the update. The Play listing screenshots were not re-read from the public store page.
+
+**STATUS.md.** The «Latest production build» line in Mobile is corrected to the above.
+
+## Uploaded photos lose their location metadata before they are stored — 2026-12-12
+
+**What:** `putObject` and `putPublicObject` (`artifacts/api-server/src/lib/r2.ts`) now pass every body through
+`stripImageMetadata` (`lib/imageMetadata.ts`), so every upload route is covered at once (chat images, lesson media,
+homework project photos, avatars, library files, generated images). For a JPEG it drops EXIF (with its GPS), XMP, IPTC
+(APP13) and comments; for a PNG, `eXIf`, `tEXt`, `zTXt`, `iTXt` and `tIME`. The picture data and every other segment are
+copied byte for byte, so nothing is re-encoded. A JPEG's orientation is kept as a minimal EXIF block holding that one
+tag (written after a leading JFIF header), because phones often store the way the photo is held there and dropping it
+would show those photos sideways.
+
+**Verified:** `imageMetadata.test.ts` (8 tests) builds JPEGs and PNGs with GPS-style EXIF, XMP, IPTC, comments and
+text chunks and checks they are gone, the scan data is identical, orientation survives in both byte orders and an
+upright photo gets no block, and that truncated, non-image and other-content-type bodies come back untouched. The
+api-server suite passes (3,678), `pnpm run typecheck` is clean.
+
+**Not verified / limits:** not run against a real phone photo, a real R2 bucket or a device. WebP, HEIC and GIF are
+stored as received; a JPEG or PNG that cannot be walked to its end is stored as received (as before this change). Photos
+already stored are not rewritten. A PNG's own orientation is not kept (PNG has none in practice). The privacy policy
+text (§1) was not changed. Merging redeploys the API; no app change, so no «ما الجديد».
+
+## Teaching strategies library («دليل استراتيجيات التدريس») — 2026-12-13
+
+Teachers asked for a part of the app that helps them teach better (trends, tools and styles). Until now, teaching style was only a
+setting in the lesson-plan generator. Design: `docs/superpowers/specs/2026-12-03-teaching-strategies-library-design.md`.
+
+**What changed.**
+- A teacher-only library at `/teaching-strategies`, reached from a new last card on the Tools tab, with a «ما الجديد» entry that puts
+  «جديد» on the card.
+- 21 articles in four areas: teaching strategies, assessment for learning, differentiation and class management, and trends and
+  digital tools. Each article has:
+  - a published source, confirmed on ERIC or Open Library on 2026-12-12 and shown under «المصدر» with a note that the numbers
+    and practical details are classroom practice, not research findings (the list is in the spec, *Sources*),
+  - an Arabic and an English version,
+  - when to use it,
+  - steps,
+  - an example from a real class, most of them a Grade 10 maths or chemistry lesson named by its book title,
+  - pitfalls,
+  - time and group size,
+  - a «آخر مراجعة» date on every trend.
+- The library is in-app data (`services/teachingStrategies.ts` and `teachingStrategiesContent.ts`): no server, no database, no AI
+  cost.
+- Eleven strategies name one of the lesson-plan styles. Their page has «خطّط درسًا بهذه الاستراتيجية», which opens
+  `/ai-tools/lesson-plan?styleIdx=N` with that style picked. The generators are unchanged.
+- New concept `teaching-strategies` (deep plum `#4C1D3D`, `library-outline`).
+- Usage minutes count under `tools`.
+
+**Brought up to date with `main` on 2026-12-12** (the PR was 232 commits behind and in conflict). `main` had meanwhile shipped
+«اقترح طريقة تدريس», which overlaps this library. With the product owner:
+- **Both stay, linked.** Each advisor method has «المزيد عنها في دليل الاستراتيجيات», opening its article (`LIBRARY_ARTICLE` in
+  `services/teachingMethods.ts`), and the library's list ends with a card that opens the advisor. Help search now sends
+  «استراتيجيات التدريس» / «teaching strategies» to the library, its name; «طريقة تدريس» / «teaching method» still find the advisor.
+  The help test that sent «وين استراتيجيات التدريس» to the advisor now expects the library, deliberately.
+- **Sources, to the advisor's standard.** `validateStrategies` refuses an article with no cite, no year or no check date.
+  `large-classes` had no source an authoritative page confirmed and was dropped (its id is not reused), and four articles had
+  claims trimmed to what their sources say: AI in the classroom, gamification, SEL and routines (details in the spec).
+- **New colour.** The navy sat ΔE2000 5.6 from the advisor's indigo, so `iconSystem.test.ts` failed after the merge; a wine
+  tried next sat 4.8 from the lesson game's spot accent (`gameAmber.test.ts`). Plum clears both by a wide margin.
+- The merge: `services/i18n.ts` had been split into `services/locales/ar.ts` and `en.ts` on `main`, so this PR's strings moved
+  there; the «ما الجديد» entry and this log entry stay on top, re-dated 2026-12-13 when the branch was last brought up to date.
+
+**Verified.**
+- `teachingStrategies.test.ts` (31 tests, watched failing first) covers:
+  - the shipped library passing `validateStrategies`,
+  - each check catching a bad fixture, including a missing source, a cite with no year and a bad check date,
+  - every article citing a source, and `large-classes` staying gone,
+  - every advisor method pointing at a real article, the list linking to the advisor, and the article page showing its cite
+    and the caveat,
+  - that `LESSON_STYLE_IDS` matches the `STYLE_IDS` written in `lesson-plan.tsx`,
+  - that every style is reachable,
+  - the folded Arabic search,
+  - the formula wrapping (powers written as superscripts and «(h, k)» stay one run),
+  - the Arabic minutes label («من ٥ إلى ١٠ دقائق», «من ١٥ إلى ٢٥ دقيقة»).
+- After the merge with `main` (2026-12-12): the root typecheck, the full mobile suite (11,060 tests, 0 failing, 10 skipped) and api-server
+  `pnpm build && pnpm test` (3,670 tests) are green.
+- In a browser on the 2026-12-12 build (phone, light and dark, Arabic and English): the «المصدر» section shows the cite left to
+  right with the caveat under it; the library's last card opens `/ai-tools/teaching-methods`; there, after «اقترح», the direct
+  instruction card's «المزيد عنها في دليل الاستراتيجيات» opens `/teaching-strategies/gradual-release`. No page errors.
+- In a browser, a web build with the API stubbed in Playwright to answer as a teacher:
+  - the list and an article on a phone and on desktop, light and dark, Arabic and English,
+  - area filter,
+  - «بطاقه الخروج» finds «بطاقة الخروج»,
+  - the five-E button opens the lesson plan with «التعلم الاستقصائي» selected,
+  - a student account sent to `/teaching-strategies` lands on `/notifications`.
+- Two display bugs were found that way and fixed:
+  - «٣٠–٤٥ دقيقة» read in the wrong order, and is now «من ٣٠ إلى ٤٥ دقيقة»;
+  - an equation wrapped mid-formula, and the formula now takes no-break spaces.
+- A code review before merge led to these fixes:
+  - examples that were not Grade 10 lessons now name one, such as «حل المعادلة الأسية», «معادلة الدائرة» and «المول والكتلة المولية»;
+  - the minutes noun now follows the count;
+  - the review date shows as a day («آخر مراجعة: 3 كانون الأول 2026») rather than an ISO string;
+  - digit–dash ranges inside the articles are written in words, and the validator now rejects them;
+  - several grammar fixes;
+  - invisible direction marks that a shell edit had left in the source are gone (the source builds them from code points).
+
+**Not verified.**
+- Not opened on an Android or iOS device, and not against a real API or account.
+- The review date's digits are Latin in Arabic, as the app's other list dates are.
+- The articles were written here and not read by a Jordanian teacher or a native-speaking reviewer. The examples name lessons by
+  topic in prose and are not linked to curriculum ids.
+- The sources were confirmed as existing references whose abstracts or catalogue entries fit the strategy. Nobody read the full
+  papers or books against every step, and Crossref, UNESCO and the EEF site could not be reached to cross-check.
+- The advisor ↔ library links were opened in a browser for the direct instruction card only; the other two are covered by the
+  test that every method maps to a real article.
+- Not published to the `production` OTA channel (manual, after merge).
+
 ## Per-user limits on the deck builder's photo and video lookups — 2026-12-12
 
 **What.** `GET /media/unsplash-photo` and `GET /media/youtube-video` share one Unsplash key and one YouTube key across the
