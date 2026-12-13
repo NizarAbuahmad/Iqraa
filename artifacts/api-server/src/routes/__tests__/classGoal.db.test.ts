@@ -97,6 +97,21 @@ describeDb("the weekly class goal over HTTP, against a real database", () => {
     });
   });
 
+  describe("a teacher who has not attested to roster consent", () => {
+    it("can read the goal (reads are not gated) but the PUT answers 403 roster_consent_required, and nothing is stored", async () => {
+      // A teacher of their own, so no other test's consent state is touched. `roster_consent_at` stays null.
+      const u = await one<{ id: string }>(db.pool, `INSERT INTO users (first_name, last_name, role) VALUES ('no-consent', 'T', 'teacher') RETURNING id`, []);
+      const c = await newClass(db.pool, u.id, "goal-no-consent");
+      const read = await get(u.id, c);
+      assert.equal(read.status, 200);
+      assert.equal(read.json.target, null);
+      const write = await put(u.id, c, { percent: 80 });
+      assert.equal(write.status, 403);
+      assert.equal(write.json.code, "roster_consent_required");
+      assert.equal((await get(u.id, c)).json.target, null, "the refused write stored nothing");
+    });
+  });
+
   describe("setting and clearing", () => {
     it("stores the target, returns the view and clears it with null", async () => {
       const c = await newClass(db.pool, w.users.t1, "goal-set");
@@ -138,6 +153,43 @@ describeDb("the weekly class goal over HTTP, against a real database", () => {
       assert.equal(r.thisWeek.reached, true, "2 × 100 >= 50 × 4");
       assert.equal(r.lastWeek.possible, 2, "the one homework due last week × 2 students");
       assert.equal(r.lastWeek.done, 0);
+    });
+
+    it("counts a tick 1 ms before the due moment and at it, and not a tick 1 ms after it", async () => {
+      // Its own class, homework and students, so the counts above do not move. `done_at` is written in SQL, to the
+      // millisecond (a timestamptz keeps microseconds, so one millisecond is well inside its resolution).
+      const t = w.users.t1;
+      const c = await newClass(db.pool, t, "goal-ms");
+      const before = await addStudent(db.pool, t, c, "before", true);
+      const at = await addStudent(db.pool, t, c, "at", true);
+      const after = await addStudent(db.pool, t, c, "after", true);
+      const due = dueThisWeek();
+      const hw = await addHomework(db.pool, t, c, "hw", due);
+      const dueSql = `(SELECT due_at FROM homework WHERE id = $1)`;
+      await db.pool.query(`INSERT INTO homework_completions (homework_id, student_id, done_at) VALUES ($1, $2, ${dueSql} - interval '1 millisecond')`, [hw, before.studentId]);
+      await db.pool.query(`INSERT INTO homework_completions (homework_id, student_id, done_at) VALUES ($1, $2, ${dueSql})`, [hw, at.studentId]);
+      await db.pool.query(`INSERT INTO homework_completions (homework_id, student_id, done_at) VALUES ($1, $2, ${dueSql} + interval '1 millisecond')`, [hw, after.studentId]);
+
+      const r = (await get(t, c)).json;
+      assert.equal(r.thisWeek.possible, 3);
+      assert.equal(r.thisWeek.done, 2, "1 ms before and exactly at the due moment count; 1 ms after does not");
+    });
+
+    it("does not count a student whose roster row is archived, though still a member with an account", async () => {
+      const t = w.users.t1;
+      const c = await newClass(db.pool, t, "goal-archived-student");
+      const a = await addStudent(db.pool, t, c, "a", true);
+      const gone = await addStudent(db.pool, t, c, "archived", true);
+      await db.pool.query(`UPDATE students SET archived_at = now() WHERE id = $1`, [gone.studentId]);
+      const due = dueThisWeek();
+      const early = new Date(due.getTime() - 3600_000);
+      const hw = await addHomework(db.pool, t, c, "hw", due);
+      await tick(db.pool, hw, a.studentId, early);
+      await tick(db.pool, hw, gone.studentId, early); // still a membership and a self link, but archived
+
+      const r = (await get(t, c)).json;
+      assert.equal(r.thisWeek.possible, 1, "only the live student is possible");
+      assert.equal(r.thisWeek.done, 1, "the archived student's tick is not counted");
     });
 
     it("never lets done pass possible: a tick of a student with no account is not counted", async () => {

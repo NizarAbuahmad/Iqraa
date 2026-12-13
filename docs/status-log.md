@@ -51,19 +51,29 @@ marks, mastery, the path, streaks or rankings, and it names no student.
   students' `homework_completions` under row-level security, so the same query on their connection would quietly count only their own
   ticks. The class ids it queries come only from the account's own `self` links, resolved first, and only the aggregate leaves the file.
   `studentClassGoals.ts` is added to the pinned list in `systemDbFiles.test.ts` with that reason. The teacher route uses `db`.
-- **The roster-consent gate is inherited.** The PUT and the GET sit under `/classes`, so a teacher who never attested to roster consent
-  gets a 403 (as on every other write there) and the card stays hidden.
+- **The roster-consent gate is inherited, for writes only.** `requireRosterConsent` refuses a roster *write* and lets reads through, so
+  the PUT answers 403 `roster_consent_required` to a teacher who never attested, as on every other write under `/classes`, and the
+  GET is **not** gated. Such a teacher would see the card, and saving would fail with the generic «تعذّر حفظ هدف الصف.» (the card does
+  not branch on the 403). In practice that is unreachable: making a class is itself a write behind the same gate.
 
 **Verified.**
 - Pure module: `modules/homework/__tests__/classGoal.test.ts`, 15 tests (week boundaries, including an instant that is already
-  tomorrow in Amman but still today in UTC; `reached` at the exact line; no homework; `done_at` a millisecond either side of `due_at`).
-- Real Postgres, against the built bundle: `routes/__tests__/classGoal.db.test.ts`, 15 tests: who may call, 404 for another teacher's /
-  a missing / an archived class and 400 for a bad percent, set and clear, an account-less child not counted, a child who left not counted,
-  an archived homework not counted, a late tick not counted, a child counted once when a parent is linked as well, no percent for an empty
-  week, the student view as percentages only with its exact key set, nothing for 4 trackable students (also 4 of 5 members with an
-  account), the 5-student floor, a student sees only their own classes, a parent is refused, the flag-off answer, and a test with
-  **row-level security enforced** that the student route counts the OTHER students' ticks. **Mutation check:** pointing the route at `db`
-  instead of the owner connection and rebuilding made exactly that test fail (14 of 15 passed); the restored route passes it.
+  tomorrow in Amman but still today in UTC; `reached` at the exact line; no homework). The `done_at` / `due_at` boundary is not in the
+  pure module: it is the SQL predicate, so it is tested in the database suite below.
+- Real Postgres, against the built bundle: `routes/__tests__/classGoal.db.test.ts`, 18 tests: who may call, 404 for another teacher's /
+  a missing / an archived class and 400 for a bad percent, a teacher with no `roster_consent_at` (GET 200, PUT 403 `roster_consent_required`,
+  nothing stored), set and clear, an account-less child not counted, a child who left not counted, an archived homework not counted, a late
+  tick not counted, **a tick 1 ms before `due_at` and one exactly at it counted and one 1 ms after it not**, **a student whose roster row is
+  archived (still a member, still self-linked) in neither `possible` nor `done`**, a child counted once when a parent is linked as well, no
+  percent for an empty week, the student view as percentages only with its exact key set, nothing for 4 trackable students (also 4 of 5
+  members with an account), the 5-student floor, a student sees only their own classes, a parent is refused, the flag-off answer, and a test
+  with **row-level security enforced** that the student route counts the OTHER students' ticks.
+  **Mutation checks** (each rebuilt, run, restored, rebuilt, green): (1) `lte(done_at, due_at)` → `lte(done_at, due_at + 1 ms)` failed the
+  1 ms test alone (`expected: 2, actual: 3`); (2) dropping both `isNull(students.archivedAt)` filters failed the archived-student test
+  alone (`expected: 1, actual: 2`); (3) pointing the student route at `db` instead of the owner connection made the row-level-security
+  test fail (14 of the then 15 passed). That third one fails at the class listing, because the student's own identity cannot read
+  `class_groups` or the completions under row-level security: it proves the owner connection is needed, not that the 60% line itself
+  is read wrongly. The restored route passes.
 - `mountOrder.test.ts` (an unowned path is a 404, not a 401, for the goal paths) and the `systemDbFiles.test.ts` pin, both green.
 - Mobile: `services/__tests__/classGoal.test.ts`, 9 tests; `whatsNew.test.ts`, `i18n.test.ts` and `i18nTerminology.test.ts` 62/62 with
   the new entry (no `route`: `/school` is the only one the test accepts for both roles, and a teacher's tab bar hides it).
@@ -77,14 +87,16 @@ marks, mastery, the path, streaks or rankings, and it names no student.
   horizontal overflow; light and dark. A student of that class saw «هدف الصف 80٪ · الآن 60٪» (and «Class goal 80% · now 60%»); the
   payload held only the percentage fields. A class of 4 trackable students (and the same class after one member was removed) returned
   `{"goals":[]}` and drew no bar; a parent linked to a student drew no line and made no request. A class with no homework due this week
-  showed «هدف الصف 80٪ · لا واجبات هذا الأسبوع» to the student and «لا واجبات تستحق هذا الأسبوع» to the teacher, never «0%».
+  showed «هدف الصف 80٪ · لا واجبات هذا الأسبوع» to the student and the teacher card's empty-week line, never «0%». (The teacher's
+  line read «لا واجبات تستحق هذا الأسبوع» in that run; it was reworded afterwards to «لا واجبات موعدها هذا الأسبوع», a string change
+  that was not re-seen in a browser.)
   No `pageerror`, no failed request, no 4xx from the goal routes; the one new console line is the dev-only
   `props.pointerEvents is deprecated` (33 other call sites already raise it).
 - The whole-monorepo typecheck and the full api-server and mobile suites are recorded on the next line.
 
 **Full local suites on the final head:** root `pnpm run typecheck` exit 0 (the five known stale-generated-route errors on the mobile
-package did not appear on this last run); api-server `pnpm build` then `pnpm test` against a throwaway Postgres 4481/4481 pass;
-mobile `pnpm test` 11143 tests, 11133 pass, 0 fail, 10 skipped. Not run locally: the curriculum `test`/`verify`, the math-verifier
+package did not appear on this last run); api-server `pnpm build` then `pnpm test` against a throwaway Postgres 4484/4484 pass (re-run after the final-review fixes, which added three DB tests);
+mobile `pnpm test` 11143 tests, 11133 pass, 0 fail, 10 skipped (also re-run after the fixes). Not run locally: the curriculum `test`/`verify`, the math-verifier
 tests and the Playwright smoke test (nothing in them was touched); CI on the PR head is the authoritative check.
 
 **Not verified.**
@@ -92,7 +104,10 @@ tests and the Playwright smoke test (nothing in them was touched); CI on the PR 
 - The production over-the-air update: nothing has been published to the `preview` or `production` channel, and the migration has not
   run on production.
 - A class of exactly 5 on production data; every 5-student case above is seeded.
-- The teacher with no roster consent getting a 403 and no card, in a browser (only the API test covers it).
+- A teacher with no roster consent, in a browser: the API test covers GET 200 and PUT 403, but the card's own path (it shows, and saving
+  ends on the generic «تعذّر حفظ هدف الصف.») is covered by neither a test nor a browser run.
+- The student screen's `loadGoals` clearing on an account change, and its `console.warn` on a failed request, were not exercised
+  in a browser or by a test (`school.tsx` imports react-native, so the mobile runner cannot load it).
 - The student's «goal reached» state in a browser (the teacher's «وصل الصف إلى الهدف» was seen; the student bar has no such wording).
 - Dark mode was checked by emulating the system scheme, because the app has no in-app switch.
 - The Arabic strings were not read by a second person.
@@ -107,7 +122,8 @@ has for homework ticks).
 - **A small week swings hard.** One homework × five students is five ticks, so one child moves the bar by 20 points. That is why the
   teacher card shows «N من M» and the student bar does not.
 - **The percent is ticks the students recorded, not checked work.** Nothing says a student did the homework.
-- **A teacher who never attested to roster consent gets no card** (the 403 above), the same as the rest of the class screen's writes.
+- **A teacher who never attested to roster consent** is refused only on the PUT (403 `roster_consent_required`); the card still shows and
+  the save ends on the generic failure line. Practically unreachable (making a class is behind the same gate); see above.
 - **The student bar has no «reached» wording by design:** a student who met the goal sees the bar at or past the mark, no words and no
   celebration.
 - **Digits are Latin with «٪»,** as the rest of the Arabic UI and `hwDoneCount` do, not the Arabic-Indic «٨٠٪ · ٦٣٪» of the spec's example.
@@ -117,12 +133,16 @@ has for homework ticks).
 - **Small leftovers from the browser check and the reviews** (none blocking):
   - Within the Arabic teacher card the stepper's «80٪» and last week's «٪60» put the percent sign on different sides (both valid bidi).
   - The bars carry `aria-label` but no `aria-valuenow` on web (react-native-web does not map `accessibilityValue`).
-  - The empty-week wording differs: «لا واجبات تستحق هذا الأسبوع» on the teacher card, «لا واجبات هذا الأسبوع» on the student bar.
   - A refresh skipped because a save was failing is lost until the next homework list read; the card pops in after loading, with no
     reserved height.
   - The goal's `Executor` is narrowed to `Pick<typeof db, "select">`, and the three reads behind a week are not in one transaction
     (`done <= possible` holds by the unique constraints, not by a snapshot).
-  - Untested: a due moment exactly on the week's first or last millisecond, and the `students.archived_at` filters.
+  - Untested: a due moment exactly on the week's first or last millisecond.
+  - **The floor counts roster rows, not distinct people:** one account self-linked to two rows of the same class is counted twice in
+    `trackable` (and in `possible`), so it can lift a class over the 5-student floor.
+  - **No test for a project hand-in counting.** By construction it ticks the same `homework_completions` row (so it should count when on
+    time), but no test hands a project in and reads the goal.
+  - **`pointerEvents` as a prop** in the stepper wrapper raises react-native-web's deprecation warning; 33 other call sites do too.
 
 ## Play Console: versionCode 17 and the new screenshots are live; versionCode 16 was never left as a draft — 2026-12-13
 

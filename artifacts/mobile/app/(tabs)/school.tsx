@@ -23,7 +23,7 @@
  * Not a Stack screen: it sits under the tab layout, which already pays for the
  * status bar — so no `insets.top` here, same as notifications.tsx.
  */
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -155,16 +155,26 @@ export default function SchoolScreen() {
   // «هدف الصف»: a student's line above the homework list. A failure draws nothing — the list never waits on it.
   const goalSeq = useRef(0);
   const loadGoals = useCallback(async () => {
-    if (!user || isParent) return;
+    // Any load, even one that returns at once, retires the one still in flight: a late answer must not land on
+    // another account or role.
     const seq = ++goalSeq.current;
+    if (!user || user.role !== 'student') {
+      setGoals([]);
+      return;
+    }
     try {
       const next = await getMyClassGoals();
       if (seq === goalSeq.current) setGoals(next);
-    } catch {
+    } catch (err) {
+      console.warn('[school] class goals load failed', err);
       if (seq === goalSeq.current) setGoals([]);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isParent, user?.id]);
+  }, [user?.id, user?.role]);
+  // Another account on the same device must never briefly see the previous account's class percent.
+  useEffect(() => {
+    setGoals([]);
+  }, [user?.id]);
 
   const examSeq = useRef(0);
   const loadExams = useCallback(async () => {

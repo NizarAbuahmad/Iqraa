@@ -4,9 +4,11 @@
  * and last week's number. Owns its state; the tab only mounts it. The numbers are the server's: nothing here
  * recomputes a percentage.
  *
- * A failed READ draws nothing at all — no card, no banner — so a teacher without roster consent (403) or on a
- * server without the route simply sees the homework list. A failed SAVE keeps the last good view and adds one
- * line, never an error over the homework list.
+ * A failed READ draws nothing at all — no card, no banner — so a teacher on a server without the route simply
+ * sees the homework list. (The roster-consent gate only refuses WRITES, so the read is not gated: a teacher who
+ * has not attested still sees the card, and only the save answers 403 `roster_consent_required`, which shows
+ * the generic save-failed line below.) A failed SAVE keeps the last good view and adds one line, never an error
+ * over the homework list.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';

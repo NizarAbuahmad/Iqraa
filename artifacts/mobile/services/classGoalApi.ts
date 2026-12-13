@@ -3,7 +3,7 @@
  * list (`/student/class-goals`). Split from `classGoal.ts` because `apiClient` pulls in react-native and
  * expo-secure-store at module scope, which `node --test` cannot load.
  *
- * A non-ok answer (including the roster-consent 403) throws `ApiError` from `apiJson`, carrying `status` and
+ * A non-ok answer (including the PUT's roster-consent 403; the GET is not gated) throws `ApiError` from `apiJson`, carrying `status` and
  * the server's `code`; the screen treats a failed load as "no card" and chooses its own wording for a failed save.
  */
 import { apiJson } from './apiClient.ts';

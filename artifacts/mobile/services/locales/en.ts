@@ -3112,7 +3112,7 @@ export const en = {
   classGoalSaveFailed: 'Could not save the class goal.',
   classGoalBar: (target: number, now: number | null) => (now === null ? `Class goal ${target}% · no homework this week` : `Class goal ${target}% · now ${now}%`),
   whatsNewClassGoalTitle: 'Class goal',
-  whatsNewClassGoalBody: 'A teacher can now set a weekly goal for homework handed in on time (from the Homework tab of a class). Students see one bar with the class\'s percentage and its goal on their homework list, with no names and no ranking. It does not change marks.',
+  whatsNewClassGoalBody: 'A teacher can now set a weekly goal for homework handed in on time (from the Homework tab of a class). Students see a bar on their homework list for each class that has a goal, showing the class\'s percentage and its goal, with no names and no ranking. It does not change marks.',
   hwNoAccountCount: (n: number) => `${enCountStudents(n)} without an account`,
   // Leading LRM: the Text is dir="auto", so the first strong character picks the
   // paragraph direction, and an Arabic name there would lay the whole English

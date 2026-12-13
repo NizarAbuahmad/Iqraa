@@ -4,7 +4,9 @@
  * every week is computed (lib/classGoalCounts.ts, modules/homework/classGoal.ts).
  *
  * The guards are on the routes: these paths live under `/classes`, which the roster router already guards, and an
- * extra router-level `use("/classes")` here would be the unscoped middleware CLAUDE.md warns about.
+ * extra router-level `use("/classes")` here would be the unscoped middleware CLAUDE.md warns about. The PUT
+ * therefore inherits the `/classes` write consent gate (403 `roster_consent_required` for a teacher who has not
+ * attested); the GET does not, because `requireRosterConsent` lets reads through.
  */
 import { Router } from "express";
 import { db, classGroups } from "@workspace/db";
