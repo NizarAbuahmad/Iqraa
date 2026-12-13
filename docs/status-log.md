@@ -30,7 +30,7 @@ marks, mastery, the path, streaks or rankings, and it names no student.
   then a stepper over the six targets, the week's bar with «N من M» and the target marked on it, last week's percent, and
   «إيقاف الهدف». `ClassGoalBar` is one line above the homework list on «المدرسة» (`app/(tabs)/school.tsx`): «هدف الصف 80٪ · الآن 60٪»
   with a thin bar, one per class. `services/classGoal.ts` (pure) turns the payloads into display states; `classGoalApi.ts` fetches.
-  «ما الجديد» entry `class-goal` (teachers and students, route `/school`, dated 2026-12-13). Not a tool, so no `toolId`. No native
+  «ما الجديد» entry `class-goal` (teachers and students, no `route`, dated 2026-12-13). Not a tool, so no `toolId`. No native
   module, so `app.json`'s `version` is not bumped.
 
 **How it works.**
@@ -66,7 +66,7 @@ marks, mastery, the path, streaks or rankings, and it names no student.
   instead of the owner connection and rebuilding made exactly that test fail (14 of 15 passed); the restored route passes it.
 - `mountOrder.test.ts` (an unowned path is a 404, not a 401, for the goal paths) and the `systemDbFiles.test.ts` pin, both green.
 - Mobile: `services/__tests__/classGoal.test.ts`, 9 tests; `whatsNew.test.ts`, `i18n.test.ts` and `i18nTerminology.test.ts` 62/62 with
-  the new entry (the entry's route had to be `/school`; `/(tabs)/school` is refused by the test as a route a student cannot open).
+  the new entry (no `route`: `/school` is the only one the test accepts for both roles, and a teacher's tab bar hides it).
 - **In a real browser, against a throwaway Postgres** (38 migrations applied, the built API, `dev:mobile:web`; users seeded in SQL
   with minted tokens): a class of 5 trackable students with 3 homework due this week and 9 on-time ticks plus 1 late one. The database
   said possible 15, done 9, so **60%, and the card said «9 من 15»**; the late tick was not counted (the homework list's own «أنجزه
@@ -82,7 +82,10 @@ marks, mastery, the path, streaks or rankings, and it names no student.
   `props.pointerEvents is deprecated` (33 other call sites already raise it).
 - The whole-monorepo typecheck and the full api-server and mobile suites are recorded on the next line.
 
-**FULL-SUITE TOTALS: <to be filled by the controller>**
+**Full local suites on the final head:** root `pnpm run typecheck` exit 0 (the five known stale-generated-route errors on the mobile
+package did not appear on this last run); api-server `pnpm build` then `pnpm test` against a throwaway Postgres 4481/4481 pass;
+mobile `pnpm test` 11143 tests, 11133 pass, 0 fail, 10 skipped. Not run locally: the curriculum `test`/`verify`, the math-verifier
+tests and the Playwright smoke test (nothing in them was touched); CI on the PR head is the authoritative check.
 
 **Not verified.**
 - A real device (iOS or Android), or the web app against production.
@@ -108,9 +111,9 @@ has for homework ticks).
 - **The student bar has no «reached» wording by design:** a student who met the goal sees the bar at or past the mark, no words and no
   celebration.
 - **Digits are Latin with «٪»,** as the rest of the Arabic UI and `hwDoneCount` do, not the Arabic-Indic «٨٠٪ · ٦٣٪» of the spec's example.
-- **«ما الجديد» route.** The entry opens `/school`, the only screen the test accepts for both roles, but that tab is hidden for a
-  teacher (`tabVisibility.ts`: `school` is `!isTeacher`), so a teacher's «جرّبها» lands on the student/parent school screen. The
-  teacher's own card is on a class's «الواجبات» tab.
+- **«ما الجديد» has no «جرّبها» button.** `/school` is the only screen the test accepts for both roles, but that tab is hidden for a
+  teacher (`tabVisibility.ts`: `school` is `!isTeacher`), so a route would drop a teacher on the student/parent screen. The
+  entry carries none; the teacher's card is on a class's «الواجبات» tab.
 - **Small leftovers from the browser check and the reviews** (none blocking):
   - Within the Arabic teacher card the stepper's «80٪» and last week's «٪60» put the percent sign on different sides (both valid bidi).
   - The bars carry `aria-label` but no `aria-valuenow` on web (react-native-web does not map `accessibilityValue`).

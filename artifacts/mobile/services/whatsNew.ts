@@ -46,7 +46,8 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     roles: ['teacher', 'student'],
     titleKey: 'whatsNewClassGoalTitle',
     bodyKey: 'whatsNewClassGoalBody',
-    route: '/school',
+    // No `route`: the only screen both roles may open is `/school`, which a teacher's tab bar hides, and
+    // the teacher's card lives on a class's «الواجبات» tab. The dialog just tells them; the card is where they look.
   },
   {
     id: 'teaching-strategies',
