@@ -144,6 +144,94 @@ has for homework ticks).
     time), but no test hands a project in and reads the goal.
   - **`pointerEvents` as a prop** in the stepper wrapper raises react-native-web's deprecation warning; 33 other call sites do too.
 
+## Lesson plans: each numbered step on its own line — 2026-12-13
+
+**What:** a live plan (Grade 5 digital skills, Direct + Collaborative, checked on `app.iqrra.com` after the asterisk fix)
+wrote its main activity as one paragraph, «… بعد. 1) سأفتح المتصفح … 2) سأكتب …», and the plan view prints a field as
+one paragraph per line. `breakInlineSteps` (`services/ai/activityText.ts`) now puts each step on its own line, and
+`plainLessonPlan` runs it on every field, so it applies wherever the asterisks are stripped: generation (live and offline,
+chat included) and reopening a saved plan. Only a real list is broken: markers of one style («1)» or «1.», latin or
+Arabic-Indic digits) after a space, counting up from 1, at least two of them. A sentence ending «صفحة 3.», a decimal, «(1)»,
+a lone «1)» or a list already one per line is left alone; a second run changes nothing.
+
+**Verified:** `lessonPlanPlainText.test.ts` (the live paragraph above, both marker styles, Arabic-Indic digits, six
+texts that must not change, idempotence); mobile typecheck and suite.
+
+**Not verified:** not checked in a browser or on a live plan after the change. The live prompt is unchanged, so the
+model still writes the paragraph and the client breaks it. Lists numbered some other way («بطاقة 1: … بطاقة 2:», «أولًا،
+ثانيًا») stay on one line.
+
+## `/auth/redeem` counts guesses that missed, not just requests — 2026-12-13
+
+**What.** `POST /auth/redeem` creates an account linked to a child from a per-student code (a student self-link, or a guardian
+link), so it is the one code route where a correct guess is worth something (security review, 2026-12-10). It already had two
+limits: 300 requests an hour per address and 100 an hour per code. Both count every request, and the first is loose because a
+class of about thirty redeems through one school address. A guesser never gets near 300 misses a minute, so for them the
+ceiling was effectively an hour of 300 free guesses, round the clock. Now a third limit counts **only the misses** (a code that
+is unknown, expired or archived, which the route already answers alike as 400 `claim_code_invalid`), 60 an hour per address,
+and refuses before the code is looked at. A correct code costs nothing, so a room redeeming its codes never feels it; a loop
+over the code space is all misses and runs out after 60. Over it the answer is 429 `rate_limited` with `Retry-After`, **a
+correct code included**: otherwise the refusal would itself say which guesses were right.
+
+**How.** `createMissLimiter` (`lib/rateLimit.ts`) returns `{ guard, recordMiss }`. `guard` reads the count without changing it
+(`peek`, new on the Postgres store in `lib/rateLimitStore.ts`: read-only, never creates or extends a row), `recordMiss` adds
+one. The spec is `REDEEM_GUESSES_HOURLY` in `lib/codeLookupLimits.ts`. In `routes/auth.ts` the guard sits after the two
+existing limiters and `recordMiss` runs only when `resolveClaimCode` answers `claim_code_invalid`.
+
+**Verified.** `missLimiter.test.ts` (6: only misses count, exactly `max` allowed then 429 with `Retry-After`, per caller, resets
+with the window, a store error fails open and never rejects, bucket namespaced apart from `createRateLimiter`);
+`codeLookupLimits.test.ts` (the ceiling is at least three times tighter than the request limit and still at least 40). Against
+the built API on a throwaway Postgres: 60 distinct bad codes answered 400, the 61st 429 `rate_limited`; the miss bucket read 60
+(the refusal did not increment it) while the request limiter read 61. api-server 3715 tests pass, monorepo typecheck clean.
+
+**Not verified / limits.** The 60 is my own sizing (a class of thirty with two typos each), not traffic data: a school that
+mistypes more than that in an hour is refused until the window ends. It is still an address limit, so someone with many
+addresses is not stopped. A correct code was not exercised against a seeded database here; the counting rule is one condition
+on the refusal code, and the unit test covers "not recorded, not counted". `/auth/claim` is unchanged (authenticated, 10 an
+hour per user).
+
+**Left as is on purpose.** A live class code with no name answers `claim_needs_name`, and a parent on a class code
+`claim_parent_needs_student_code`. Both say the code is live, but `GET /auth/join/:code` already confirms a live class code
+and returns its roster (itself capped hourly since #1691), so these add no oracle, and hiding them would only confuse a child
+who forgot to pick a name. Unknown, expired and archived codes were already indistinguishable.
+
+## WebP and HEIC uploads lose their metadata too — 2026-12-13
+
+**What:** `stripImageMetadata` (`artifacts/api-server/src/lib/imageMetadata.ts`, from «Uploaded photos lose their location
+metadata before they are stored») now also handles `image/webp`, `image/heic` and `image/heif`. WebP: the `EXIF` and `XMP `
+chunks are dropped, their flags in `VP8X` cleared, the RIFF size rewritten, and a one-tag `EXIF` chunk added back only when the
+photo is not stored upright. HEIC/HEIF: the Exif item and the XMP (`mime`, `rdf+xml`) item are found through `iinf` + `iloc`
+and their bytes overwritten with zeros in place, so no offset moves; a file whose `iloc` uses anything but file offsets
+(construction method ≠ 0), a zero-length extent, or runs past the end is stored as received.
+
+**Verified:** 14 tests in `imageMetadata.test.ts` (6 new): WebP loses EXIF/XMP and keeps picture, alpha flag and orientation; no
+EXIF chunk for an upright photo; truncated/foreign WebP unchanged; a hand-built HEIC loses both items, keeps length, layout and
+picture, a file with no Exif item and a cut-off one are unchanged. Full api-server suite and root typecheck run before the PR.
+
+**Not verified:** against a real WebP or HEIC from a phone, a real libheif/Preview decode of the zeroed file, or R2. HEIC is only
+accepted for teacher lesson media (homework rejects it) so reach is small. GIF is still stored as received. Merging redeploys the
+API; no app change, so no «ما الجديد».
+
+## Lesson plans no longer show markdown asterisks — 2026-12-13
+
+**What:** the plan view showed «**مختلفة**» with its asterisks: the offline blueprints (`lessonPlanBlueprints.ts`, the
+inquiry and collaborative styles and the teach-collaborate blend, since 2026-11-03) write `**bold**`, and nothing on the
+plan path renders markdown (the view, Word/PDF, the Ministry form). The activity tool had the same bug and already strips
+it (`activityText.ts`); the plan now goes through the same function, `plainLessonPlan`, where it enters the app — the live
+path (`RemoteAIService.generateLessonPlan`, which also covers a model that writes `**`), the offline one
+(`MockAIService.generateLessonPlan`) — and where a saved plan is reopened (`app/ai-tools/lesson-plan.tsx`,
+`app/workspace/view.tsx`), so plans saved before this fix read clean too. Only a closed pair on one line is removed; a
+lone `*` (multiplication) stays. The blueprints still hold the markers.
+
+**Verified:** `lessonPlanPlainText.test.ts` generates every style and blend offline in Arabic and English and finds no
+`**` (it fails on the offline path without the fix), and checks a saved plan is cleaned without losing lines or a `2 * 3`;
+mobile typecheck and suite.
+
+**Not verified:** not checked in a browser; the live path is covered by the code alone, no live plan was generated. A plan
+saved before the fix keeps its asterisks in storage; it is cleaned only when opened on those two screens. Chat builds
+its plans through the same `generateLessonPlan` (`chatArtifacts.ts`), so new chat plans are clean, but a plan already in
+a chat's history still shows the asterisks.
+
 ## Play Console: versionCode 17 and the new screenshots are live; versionCode 16 was never left as a draft — 2026-12-13
 
 **What happened.** The 2026-12-11 entry below says versionCode 17 was a draft «not yet sent for review» and that versionCode 16 was

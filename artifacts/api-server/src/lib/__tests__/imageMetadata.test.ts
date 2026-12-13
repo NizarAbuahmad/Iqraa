@@ -134,3 +134,145 @@ describe("stripImageMetadata: everything else", () => {
     assert.equal(stripImageMetadata(body, "application/pdf"), body);
   });
 });
+
+// ---- WebP and HEIC ----
+
+function riffChunk(type: string, payload: Buffer): Buffer {
+  const head = Buffer.alloc(8);
+  head.write(type, 0, "latin1");
+  head.writeUInt32LE(payload.length, 4);
+  return Buffer.concat([head, payload, payload.length & 1 ? Buffer.alloc(1) : Buffer.alloc(0)]);
+}
+
+function webp(chunks: Buffer[]): Buffer {
+  const body = Buffer.concat(chunks);
+  const head = Buffer.alloc(12);
+  head.write("RIFF", 0, "latin1");
+  head.writeUInt32LE(4 + body.length, 4);
+  head.write("WEBP", 8, "latin1");
+  return Buffer.concat([head, body]);
+}
+
+const PIXELS = Buffer.from("PIXELDATA-1234567");
+
+describe("stripImageMetadata: WebP", () => {
+  it("drops EXIF and XMP, clears their flags, keeps the picture and the orientation", () => {
+    const vp8x = Buffer.alloc(10);
+    vp8x[0] = 0x08 | 0x04 | 0x10; // EXIF + XMP + alpha
+    const exifPayload = Buffer.concat([Buffer.from("GPS-SECRET-LOCATION"), Buffer.alloc(1)]);
+    const input = webp([
+      riffChunk("VP8X", vp8x),
+      riffChunk("VP8 ", PIXELS),
+      riffChunk("EXIF", exif(6, true)),
+      riffChunk("XMP ", Buffer.from("<x:xmpmeta>GPS-XMP</x:xmpmeta>")),
+      riffChunk("EXIF", exifPayload),
+    ]);
+    const out = stripImageMetadata(input, "image/webp");
+    assert.ok(!out.includes("GPS-SECRET-LOCATION"));
+    assert.ok(!out.includes("GPS-XMP"));
+    assert.ok(out.includes(PIXELS));
+    assert.equal(out.toString("latin1", 0, 4), "RIFF");
+    assert.equal(out.readUInt32LE(4), out.length - 8);
+    const flags = out[12 + 8];
+    assert.equal(flags & 0x10, 0x10, "alpha flag kept");
+    assert.equal(flags & 0x08, 0x08, "EXIF flag set again for the orientation chunk");
+    assert.equal(flags & 0x04, 0, "XMP flag cleared");
+    const at = out.indexOf("EXIF");
+    assert.equal(out.readUInt32LE(at + 4), 26);
+    assert.equal(out.readUInt16BE(at + 8 + 18), 6);
+  });
+
+  it("writes no EXIF chunk when the photo is upright, and clears both flags", () => {
+    const vp8x = Buffer.alloc(10);
+    vp8x[0] = 0x08;
+    const input = webp([riffChunk("VP8X", vp8x), riffChunk("VP8 ", PIXELS), riffChunk("EXIF", exif(1, false))]);
+    const out = stripImageMetadata(input, "image/webp");
+    assert.ok(!out.includes("EXIF"));
+    assert.equal(out[12 + 8] & 0x0c, 0);
+    assert.ok(out.includes(PIXELS));
+  });
+
+  it("returns a truncated or foreign file unchanged", () => {
+    const good = webp([riffChunk("VP8 ", PIXELS)]);
+    const cut = good.subarray(0, good.length - 5);
+    assert.equal(stripImageMetadata(cut, "image/webp"), cut);
+    const junk = Buffer.from("not a webp at all, just text");
+    assert.equal(stripImageMetadata(junk, "image/webp"), junk);
+  });
+});
+
+function isoBox(type: string, payload: Buffer): Buffer {
+  const head = Buffer.alloc(8);
+  head.writeUInt32BE(8 + payload.length, 0);
+  head.write(type, 4, "latin1");
+  return Buffer.concat([head, payload]);
+}
+
+/** A tiny HEIC: item 1 = picture, item 2 = Exif, item 3 = XMP; all bytes live in mdat. */
+function heic(): { file: Buffer; picture: Buffer } {
+  const picture = Buffer.from("HEVC-PICTURE-BYTES");
+  const exifItem = Buffer.from("\0\0\0\0Exif-GPS-LOCATION-HERE");
+  const xmpItem = Buffer.from("<x:xmpmeta>XMP-SECRET</x:xmpmeta>");
+  const infe = (id: number, type: string, extra = Buffer.alloc(0)) => {
+    const p = Buffer.alloc(4 + 2 + 2 + 4);
+    p[0] = 2;
+    p.writeUInt16BE(id, 4);
+    p.write(type, 8, "latin1");
+    return isoBox("infe", Buffer.concat([p, extra]));
+  };
+  const iinfPayload = Buffer.concat([
+    Buffer.from([0, 0, 0, 0, 0, 3]),
+    infe(1, "hvc1"),
+    infe(2, "Exif"),
+    infe(3, "mime", Buffer.from("\0application/rdf+xml\0")),
+  ]);
+  const ftyp = isoBox("ftyp", Buffer.from("heic\0\0\0\0mif1heic"));
+  const build = (mdatStart: number) => {
+    const row = (id: number, off: number, len: number) => {
+      const e = Buffer.alloc(2 + 2 + 2 + 4 + 4);
+      e.writeUInt16BE(id, 0);
+      e.writeUInt16BE(0, 2);
+      e.writeUInt16BE(1, 4);
+      e.writeUInt32BE(off, 6);
+      e.writeUInt32BE(len, 10);
+      return e;
+    };
+    const ilocPayload = Buffer.concat([
+      Buffer.from([0, 0, 0, 0, 0x44, 0x00, 0, 3]),
+      row(1, mdatStart, picture.length),
+      row(2, mdatStart + picture.length, exifItem.length),
+      row(3, mdatStart + picture.length + exifItem.length, xmpItem.length),
+    ]);
+    return isoBox("meta", Buffer.concat([Buffer.alloc(4), isoBox("iinf", iinfPayload), isoBox("iloc", ilocPayload)]));
+  };
+  const metaLen = build(0).length;
+  const mdatStart = ftyp.length + metaLen + 8;
+  const file = Buffer.concat([ftyp, build(mdatStart), isoBox("mdat", Buffer.concat([picture, exifItem, xmpItem]))]);
+  return { file, picture };
+}
+
+describe("stripImageMetadata: HEIC", () => {
+  it("zeroes the Exif and XMP items in place and leaves the picture and the layout alone", () => {
+    const { file, picture } = heic();
+    const out = stripImageMetadata(file, "image/heic");
+    assert.equal(out.length, file.length);
+    assert.ok(!out.includes("GPS-LOCATION"));
+    assert.ok(!out.includes("XMP-SECRET"));
+    assert.ok(out.includes(picture));
+    const at = file.indexOf(picture);
+    assert.deepEqual(out.subarray(0, at), file.subarray(0, at), "everything before mdat's payload is unchanged");
+  });
+
+  it("works for image/heif too, and leaves a file with no Exif item as received", () => {
+    const { file } = heic();
+    assert.ok(!stripImageMetadata(file, "image/heif").includes("GPS-LOCATION"));
+    const plain = Buffer.concat([isoBox("ftyp", Buffer.from("heic\0\0\0\0mif1")), isoBox("mdat", Buffer.from("x"))]);
+    assert.equal(stripImageMetadata(plain, "image/heic"), plain);
+  });
+
+  it("returns a damaged file unchanged", () => {
+    const { file } = heic();
+    const cut = file.subarray(0, file.length - 20);
+    assert.equal(stripImageMetadata(cut, "image/heic"), cut);
+  });
+});

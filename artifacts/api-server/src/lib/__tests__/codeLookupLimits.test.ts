@@ -21,3 +21,23 @@ describe("code lookup hourly ceilings", () => {
     assert.equal(new Set(names).size, 3);
   });
 });
+
+describe("redeem guess ceiling", () => {
+  it("is an hourly window over misses, far below what the request limiter allows", async () => {
+    const { REDEEM_GUESSES_HOURLY, REDEEM_REQUESTS_HOURLY } = await import("../codeLookupLimits.ts");
+    assert.equal(REDEEM_GUESSES_HOURLY.windowMs, 60 * 60 * 1000);
+    assert.ok(REDEEM_GUESSES_HOURLY.max * 3 <= REDEEM_REQUESTS_HOURLY.max, "at least three times tighter than counting every request");
+  });
+
+  it("still leaves room for a room of children, a few of whom mistype", async () => {
+    // Only misses count, so thirty correct redemptions cost nothing. This is the
+    // headroom for typos across a couple of classes behind one school address.
+    const { REDEEM_GUESSES_HOURLY } = await import("../codeLookupLimits.ts");
+    assert.ok(REDEEM_GUESSES_HOURLY.max >= 40);
+  });
+
+  it("has its own bucket name", async () => {
+    const { REDEEM_GUESSES_HOURLY, REDEEM_REQUESTS_HOURLY } = await import("../codeLookupLimits.ts");
+    assert.notEqual(REDEEM_GUESSES_HOURLY.name, REDEEM_REQUESTS_HOURLY.name);
+  });
+});

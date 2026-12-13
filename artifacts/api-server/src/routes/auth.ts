@@ -26,8 +26,8 @@ import { eq, and, asc, desc, gt, inArray, isNotNull, isNull, lt, ne, sql } from 
 import { authMiddleware, TEACHER_ROLES, type AuthenticatedRequest } from "../middlewares/auth.js";
 import { parseTeacherProfile, teacherProfileOf } from "../lib/teacherProfile.ts";
 import { logger } from "../lib/logger.js";
-import { createRateLimiter } from "../lib/rateLimit.js";
-import { JOIN_LOOKUP_HOURLY } from "../lib/codeLookupLimits.ts";
+import { createRateLimiter, createMissLimiter } from "../lib/rateLimit.js";
+import { JOIN_LOOKUP_HOURLY, REDEEM_GUESSES_HOURLY } from "../lib/codeLookupLimits.ts";
 import { emailKey } from "../lib/rateLimitKeys.js";
 import { deleteObject, deletePublicObject, isPublicR2Configured, newAvatarKey, publicUrl, putPublicObject } from "../lib/r2.js";
 import { googleClientIds } from "../lib/googleClients.js";
@@ -176,6 +176,12 @@ const redeemCodeLimiter = createRateLimiter({
     return normalized || "no-code";
   },
 });
+// The third ceiling counts only the guesses that missed (an unknown, expired or
+// archived code), against a much lower number than the 300 above: a hit costs
+// nothing, so a room of children never feels it, while a loop over the code space
+// is all misses. See REDEEM_GUESSES_HOURLY for the sizing and for why a correct
+// code is refused too once the address is over.
+const redeemGuessLimiter = createMissLimiter(REDEEM_GUESSES_HOURLY);
 // The login code is 31^12; nobody walks that, so the ceiling only has to stop
 // floods. Loose on purpose — a school is one address.
 const codeLoginLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 200, name: "code-login" });
@@ -1510,7 +1516,7 @@ class RedeemRefused extends Error {
  * (a student's `claim_already_linked`) and the child asks the teacher to unlink
  * and reissue. Add an idempotency key if that turns out to be common.
  */
-router.post("/redeem", redeemIpLimiter, redeemCodeLimiter, async (req, res) => {
+router.post("/redeem", redeemIpLimiter, redeemCodeLimiter, redeemGuessLimiter.guard, async (req, res) => {
   try {
     // Closed for the same reason /register and /claim are.
     if (!studentAccountsEnabled()) {
@@ -1556,6 +1562,9 @@ router.post("/redeem", redeemIpLimiter, redeemCodeLimiter, async (req, res) => {
       crypto.randomUUID(),
     );
     if (!resolved.ok) {
+      // Only a code that did not resolve is a guess. The other refusals (a name
+      // to pick, a parent on a class code) already know the code is live.
+      if (resolved.code === "claim_code_invalid") await redeemGuessLimiter.recordMiss(req);
       res.status(resolved.status).json({ error: resolved.error, code: resolved.code });
       return;
     }
