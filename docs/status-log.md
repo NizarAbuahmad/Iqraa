@@ -54,7 +54,7 @@ marks, mastery, the path, streaks or rankings, and it names no student.
 - **The roster-consent gate is inherited, for writes only.** `requireRosterConsent` refuses a roster *write* and lets reads through, so
   the PUT answers 403 `roster_consent_required` to a teacher who never attested, as on every other write under `/classes`, and the
   GET is **not** gated. Such a teacher would see the card, and saving would fail with the generic «تعذّر حفظ هدف الصف.» (the card does
-  not branch on the 403). In practice that is unreachable: making a class is itself a write behind the same gate.
+  not branch on the 403). Rare, but not impossible: reads stay open so that a teacher whose classes pre-date the gate keeps working.
 
 **Verified.**
 - Pure module: `modules/homework/__tests__/classGoal.test.ts`, 15 tests (week boundaries, including an instant that is already
@@ -123,7 +123,7 @@ has for homework ticks).
   teacher card shows «N من M» and the student bar does not.
 - **The percent is ticks the students recorded, not checked work.** Nothing says a student did the homework.
 - **A teacher who never attested to roster consent** is refused only on the PUT (403 `roster_consent_required`); the card still shows and
-  the save ends on the generic failure line. Practically unreachable (making a class is behind the same gate); see above.
+  the save ends on the generic failure line. Rare (a teacher whose classes pre-date the gate); see above.
 - **The student bar has no «reached» wording by design:** a student who met the goal sees the bar at or past the mark, no words and no
   celebration.
 - **Digits are Latin with «٪»,** as the rest of the Arabic UI and `hwDoneCount` do, not the Arabic-Indic «٨٠٪ · ٦٣٪» of the spec's example.
