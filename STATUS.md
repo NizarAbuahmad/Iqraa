@@ -72,11 +72,15 @@ Checked 2026-10-22:
   module, «Firebase Analytics in the Android app» in the log), so `main`'s OTA runtime is `1.7.0` and a phone
   on a 1.6.0 binary gets no OTA from `main` until it installs 1.7.0. **Latest production build (2026-12-11):
   1.7.0, versionCode 17**, EAS build `1a398f31-4a8e-4f77-8e65-7c44b5755da6`, from `main` at `9fca38af`, the first build with the
-  Indigo and coral palette (Mobile Android build run 13, success); **uploaded to Google Play as a draft release**
-  (Mobile Android submit run 7, «draft release», success), **not yet sent for review**: that is done in Play Console, and
-  whether it has been is not known from here. It replaces versionCode 16 (2026-12-07, `1445a28c-d36c-4a21-8172-e852f2932740`,
-  built before the palette change), which went to Play as a draft on 2026-12-08 (submit run 5); a «send for review» run for it
-  (run 6) failed with «This version code was already uploaded», nothing was sent.
+  Indigo and coral palette (Mobile Android build run 13, success); uploaded to Google Play as a draft release
+  (Mobile Android submit run 7, «draft release», success) and **live on Google Play since 2026-12-13 11:53**, seen in Play
+  Console («Available on Google Play», version code 17, Play submission 24, «Production, Store Listing», Published), with
+  Arabic and English release notes and five new phone screenshots in both store listings. Managed publishing is off for the
+  app, so saved Console changes go out without a separate «send for review» click. It replaces versionCode 16 (2026-12-07,
+  `1445a28c-d36c-4a21-8172-e852f2932740`, built before the palette change), which went to Play as a draft on 2026-12-08
+  (submit run 5) and was **published through Play Console on 2026-12-09 20:10** (Play submission 23), not left as a draft;
+  a «send for review» run for it (run 6) failed with «This version code was already uploaded», nothing was sent.
+  Whether phones have updated is not known from here (Play showed 672 installs on the production track).
   Before that, `1.6.0` (bumped
   2026-10-29 for PostHog session replay's native module). **Previous production build (2026-11-21): 1.6.0, versionCode 15**, EAS build
   `735f7858-a355-486c-be10-5c4bf999b62c`, from `main` at `de31781` (Mobile Android build run 11), **sent
@@ -204,13 +208,15 @@ Checked 2026-10-22:
   neither that nor the student deleting their account deletes the recordings in R2 (privacy §6
   says so). They go only with a re-take, a quiz retake, the teacher deleting the attempt, or the
   teacher's account. To decide: purge them on archive and/or with the student's account.
-- **Uploaded images keep the metadata the device wrote, which can include where a photo was
-  taken.** The client re-encodes a photo only when it shrinks it (long edge over 1600 px): on the
-  web through a canvas, which writes no metadata; on a phone through `expo-image-manipulator`,
-  whose output was not checked for metadata. A smaller photo, or one whose resize fails, is sent as
-  its file's own bytes, and the server stores them as received. That covers
-  project photos, chat images and lesson media. Privacy §1 now says an attached image may carry its
-  own metadata. To do: strip EXIF/GPS on the server, or always re-encode on the client.
+- **The API strips EXIF/GPS, XMP, IPTC, comments and PNG text from JPEG, PNG and WebP uploads, and
+  blanks the EXIF/XMP items of HEIC/HEIF ones, before storing them (`lib/imageMetadata.ts`, applied in
+  `putObject` / `putPublicObject`).** The picture bytes are copied, not re-encoded; JPEG and WebP keep
+  only an orientation tag, and HEIC's EXIF/XMP bytes are zeroed in place (its rotation is a property
+  box, so it survives). **Not covered:** GIF is stored as received, and so is any file the stripper
+  cannot walk to its end. Not checked against a real phone photo or R2. Privacy §1 still says an
+  attached image may carry its own metadata; the wording was not changed. Entries: «Uploaded photos
+  lose their location metadata before they are stored» and «WebP and HEIC uploads lose their metadata
+  too» in the log.
 - **Neon is on Launch (applied 2026-10-23 by the owner); two checks remain.** Autoscaling 0.25-0.5
   CU, scale to zero on: about $10 a month expected, about $39 at most (estimates; read Neon's
   Usage page weekly for a month). Check `pooled` on `GET /api/healthz/pool` (admin key) once this

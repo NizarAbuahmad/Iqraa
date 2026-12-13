@@ -79,7 +79,7 @@ import {
 } from "../lib/artifactCache.ts";
 import { notifyAdminsOfArtifactReport } from "../lib/adminNotify.ts";
 import { normalizeReportReason } from "../lib/reportReason.ts";
-import { decideServe } from "../lib/variantPolicy.ts";
+import { clientAvoidFor, decideServe } from "../lib/variantPolicy.ts";
 import { SingleFlight } from "../lib/singleFlight.ts";
 import {
   OVERLAP_REJECT_ABOVE,
@@ -467,7 +467,9 @@ async function generateContentWith(args: GenerateArgs & { model: string }): Prom
   const avoid = regenerate
     ? dedupe([
         ...pool.variants.filter((v) => seenIds.has(v.id)).flatMap((v) => signatureLines(v.content)),
-        ...normalizeAvoidInput(body.avoid),
+        // Client text never reaches a prompt whose output is stored for other
+        // teachers — see clientAvoidFor.
+        ...clientAvoidFor(decision.store, normalizeAvoidInput(body.avoid)),
       ])
     : [];
 

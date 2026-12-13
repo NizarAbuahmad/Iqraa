@@ -310,7 +310,8 @@ export function generationKeys(
     // Only on a worksheet, homework or quiz that takes a drawing (`wantsFigures`: the live-figures env flag
     // on, maths, an angles or plane-shape topic, a Grade 1-2 number-line / counters topic, or a chart topic of
     // any grade (bar / picture / dot / stem-and-leaf, and since slice 4b tally / line / double bar / pie / box plot /
-    // histogram), `figures: true`; the key says "figures", never which mode: the mode follows the topic, which is in the key):
+    // histogram, and since slice 4c the G6 class-interval histogram, the G9 frequency-density histogram and the G10 cumulative
+    // frequency curve), `figures: true`; the key says "figures", never which mode: the mode follows the topic, which is in the key):
     // its prompt carries the drawing format and its questions may carry a `visual`. A figure-bearing artifact must never be served to a request that did not
     // ask for figures (its consumers would drop the drawing and print a stem that leans on it), nor a plain one
     // to a request that did. Absent otherwise, so with the flag off (the default) no key changes, whatever

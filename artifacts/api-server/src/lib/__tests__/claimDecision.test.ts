@@ -57,6 +57,10 @@ describe("per-student claim codes", () => {
 });
 
 describe("class join codes", () => {
+  // A parent can no longer link through a class code (see "a parent never links
+  // through a class code" below), so the mechanics of picking a name off the
+  // list are a student's, and are tested as one.
+  const decide = (over: Partial<ClaimInput>) => decideClaim({ ...base, role: "student", ...over });
   const classGroup = { id: "cls-1", expiresAt: LIVE };
   const inClass: Partial<ClaimInput> = { classGroup, isMember: async () => true };
 
@@ -78,7 +82,7 @@ describe("class join codes", () => {
 
   it("resolves a member name", async () => {
     const got = await decide({ ...inClass, requestedStudentId: "stu-1" });
-    assert.deepEqual(got, { ok: true, studentId: "stu-1", relation: "guardian", viaClassCode: true, classGroupId: classGroup.id });
+    assert.deepEqual(got, { ok: true, studentId: "stu-1", relation: "self", viaClassCode: true, classGroupId: classGroup.id });
   });
 
   it("refuses an expired class code even when the name is a real member", async () => {
@@ -131,28 +135,13 @@ describe("one account per student", () => {
     assert.equal(got.ok === false && got.status, 409);
   });
 
-  it("a student account does not stop a parent claiming the same name", async () => {
+  it("a student account does not stop a parent claiming the same name with the child's own code", async () => {
     const got = await decide({
       role: "parent",
-      classGroup,
-      requestedStudentId: "stu-1",
-      isMember: async () => true,
+      student: { id: "stu-1", expiresAt: LIVE },
       hasSelfLink: async () => true,
     });
-    assert.deepEqual(got, { ok: true, studentId: "stu-1", relation: "guardian", viaClassCode: true, classGroupId: classGroup.id });
-  });
-
-  it("refuses a second parent on a name picked off the class list, with 409", async () => {
-    const got = await decide({
-      role: "parent",
-      classGroup,
-      requestedStudentId: "stu-1",
-      isMember: async () => true,
-      hasGuardianLink: async () => true,
-    });
-    assert.equal(got.ok, false);
-    assert.equal(got.ok === false && got.status, 409);
-    assert.equal(got.ok === false && got.code, "claim_guardian_taken");
+    assert.deepEqual(got, { ok: true, studentId: "stu-1", relation: "guardian", viaClassCode: false });
   });
 
   it("still lets a teacher add the second parent with that child's own code", async () => {
@@ -179,31 +168,23 @@ describe("one account per student", () => {
     assert.equal(asked, false);
   });
 
-  it("asks about the picked name, and only after membership is proven", async () => {
-    const seen: string[] = [];
-    await decide({
+  it("never asks about a roster name for a parent on the class code, so the list leaks nothing about parents", async () => {
+    const asked: string[] = [];
+    const got = await decide({
       role: "parent",
       classGroup,
       requestedStudentId: "stu-7",
-      isMember: async () => false,
+      isMember: async id => {
+        asked.push(`member:${id}`);
+        return true;
+      },
       hasGuardianLink: async id => {
-        seen.push(id);
+        asked.push(`guardian:${id}`);
         return false;
       },
     });
-    assert.equal(seen.length, 0, "a name that is not on the list must not leak whether it has a parent");
-
-    await decide({
-      role: "parent",
-      classGroup,
-      requestedStudentId: "stu-7",
-      isMember: async () => true,
-      hasGuardianLink: async id => {
-        seen.push(id);
-        return false;
-      },
-    });
-    assert.deepEqual(seen, ["stu-7"]);
+    assert.equal(got.ok === false && got.code, "claim_parent_needs_student_code");
+    assert.deepEqual(asked, []);
   });
 
   it("guards the per-student code path too", async () => {
@@ -239,12 +220,52 @@ describe("no code at all", () => {
   });
 });
 
+describe("a parent never links through a class code", () => {
+  // The class code is one string written on a board, and anyone can register an
+  // account as a parent. Without this, a classmate could pick any child that had
+  // no parent yet and be linked at once, with no teacher in the loop.
+  const classGroup = { id: "cls-1", expiresAt: LIVE };
+
+  it("is refused with a code the app already translates, whatever name is picked", async () => {
+    for (const requestedStudentId of ["stu-1", undefined]) {
+      const got = await decide({ role: "parent", classGroup, requestedStudentId, isMember: async () => true });
+      assert.equal(got.ok, false);
+      assert.equal(got.ok === false && got.status, 400);
+      assert.equal(got.ok === false && got.code, "claim_parent_needs_student_code");
+    }
+  });
+
+  it("is told so before being asked for a name", async () => {
+    const got = await decide({ role: "parent", classGroup });
+    assert.equal(got.ok === false && got.code, "claim_parent_needs_student_code");
+  });
+
+  it("still gets 'invalid' for a code that matches nothing, so the refusal is not an oracle for live class codes", async () => {
+    const got = await decide({ role: "parent", requestedStudentId: "stu-1" });
+    assert.equal(got.ok === false && got.code, "claim_code_invalid");
+    const expired = await decide({ role: "parent", classGroup: { id: "cls-1", expiresAt: DEAD } });
+    assert.equal(expired.ok === false && expired.code, "claim_code_invalid");
+  });
+
+  it("links with the child's own code, as before", async () => {
+    const got = await decide({ role: "parent", student: { id: "stu-1", expiresAt: LIVE } });
+    assert.deepEqual(got, { ok: true, studentId: "stu-1", relation: "guardian", viaClassCode: false });
+  });
+
+  it("does not change a student on the class code", async () => {
+    const got = await decide({ role: "student", classGroup, requestedStudentId: "stu-1", isMember: async () => true });
+    assert.equal(got.ok, true);
+  });
+});
+
 describe("machine-readable rejection codes", () => {
   // The app is Arabic-first and this server answers in English, so every
   // rejection carries a `code` the screen can translate. Without one the
   // client had nothing to branch on and printed the English sentence — which
   // is how "Choose your name from the class list" reached a parent in the
   // middle of an otherwise Arabic screen.
+  // Class-code mechanics are a student's; the parent's refusal has its own case below.
+  const decide = (over: Partial<ClaimInput>) => decideClaim({ ...base, role: "student", ...over });
   const classGroup = { id: "cls-1", expiresAt: LIVE };
   const codeOf = (got: Awaited<ReturnType<typeof decide>>) =>
     got.ok === false ? got.code : undefined;
@@ -277,15 +298,14 @@ describe("machine-readable rejection codes", () => {
     assert.equal(codeOf(got), "claim_already_linked");
   });
 
-  it("codes a name a parent already holds distinctly from one a student holds", async () => {
+  it("codes a parent on a class code as needing the child's own code", async () => {
     const got = await decide({
       role: "parent",
       classGroup,
       requestedStudentId: "stu-1",
       isMember: async () => true,
-      hasGuardianLink: async () => true,
     });
-    assert.equal(codeOf(got), "claim_guardian_taken");
+    assert.equal(codeOf(got), "claim_parent_needs_student_code");
   });
 });
 

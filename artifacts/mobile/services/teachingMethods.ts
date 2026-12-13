@@ -96,6 +96,23 @@ export const TEACHING_METHODS: readonly TeachingMethod[] = [
 ];
 
 /**
+ * The «دليل استراتيجيات التدريس» article that explains each method at length (an id in
+ * services/teachingStrategiesContent.ts). The advisor picks a method for one lesson; the library
+ * is where a teacher reads how to run it. teachingStrategies.test.ts checks every id on both sides.
+ */
+export const LIBRARY_ARTICLE: Readonly<Record<string, string>> = {
+  'direct-instruction': 'gradual-release',
+  jigsaw: 'jigsaw',
+  'guided-inquiry': 'five-e',
+};
+
+/** The library page for a method, or null when it has none. */
+export function libraryTarget(method: Pick<TeachingMethod, 'id'>): { pathname: '/teaching-strategies/[id]'; params: { id: string } } | null {
+  const id = LIBRARY_ARTICLE[method.id];
+  return id ? { pathname: '/teaching-strategies/[id]', params: { id } } : null;
+}
+
+/**
  * Up to 3 methods for a goal and a session length:
  * 1. drop methods the session cannot hold; 2. rank by fit for the goal, library order breaking ties (so the
  * same input always gives the same list); 3. keep those with fit >= 2, up to three; if that leaves fewer than
