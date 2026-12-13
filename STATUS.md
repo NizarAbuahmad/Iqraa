@@ -208,13 +208,15 @@ Checked 2026-10-22:
   neither that nor the student deleting their account deletes the recordings in R2 (privacy §6
   says so). They go only with a re-take, a quiz retake, the teacher deleting the attempt, or the
   teacher's account. To decide: purge them on archive and/or with the student's account.
-- **The API strips EXIF/GPS, XMP, IPTC, comments and PNG text from JPEG and PNG uploads before storing
-  them (`lib/imageMetadata.ts`, applied in `putObject` / `putPublicObject`).** The picture bytes are
-  copied, not re-encoded, and a JPEG keeps only its orientation tag. **Not covered:** WebP, HEIC and
-  GIF are stored as received, and a JPEG or PNG the stripper cannot walk to its end is stored as
-  received. Not checked against a real phone photo or R2. Privacy §1 still says an attached image may
-  carry its own metadata; the wording was not changed. Entry: «Uploaded photos lose their location
-  metadata before they are stored» in the log.
+- **The API strips EXIF/GPS, XMP, IPTC, comments and PNG text from JPEG, PNG and WebP uploads, and
+  blanks the EXIF/XMP items of HEIC/HEIF ones, before storing them (`lib/imageMetadata.ts`, applied in
+  `putObject` / `putPublicObject`).** The picture bytes are copied, not re-encoded; JPEG and WebP keep
+  only an orientation tag, and HEIC's EXIF/XMP bytes are zeroed in place (its rotation is a property
+  box, so it survives). **Not covered:** GIF is stored as received, and so is any file the stripper
+  cannot walk to its end. Not checked against a real phone photo or R2. Privacy §1 still says an
+  attached image may carry its own metadata; the wording was not changed. Entries: «Uploaded photos
+  lose their location metadata before they are stored» and «WebP and HEIC uploads lose their metadata
+  too» in the log.
 - **Neon is on Launch (applied 2026-10-23 by the owner); two checks remain.** Autoscaling 0.25-0.5
   CU, scale to zero on: about $10 a month expected, about $39 at most (estimates; read Neon's
   Usage page weekly for a month). Check `pooled` on `GET /api/healthz/pool` (admin key) once this
