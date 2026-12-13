@@ -10,7 +10,7 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
-## Teaching strategies library («دليل استراتيجيات التدريس») — 2026-12-12
+## Teaching strategies library («دليل استراتيجيات التدريس») — 2026-12-13
 
 Teachers asked for a part of the app that helps them teach better (trends, tools and styles). Until now, teaching style was only a
 setting in the lesson-plan generator. Design: `docs/superpowers/specs/2026-12-03-teaching-strategies-library-design.md`.
@@ -48,7 +48,7 @@ setting in the lesson-plan generator. Design: `docs/superpowers/specs/2026-12-03
 - **New colour.** The navy sat ΔE2000 5.6 from the advisor's indigo, so `iconSystem.test.ts` failed after the merge; a wine
   tried next sat 4.8 from the lesson game's spot accent (`gameAmber.test.ts`). Plum clears both by a wide margin.
 - The merge: `services/i18n.ts` had been split into `services/locales/ar.ts` and `en.ts` on `main`, so this PR's strings moved
-  there; the «ما الجديد» entry and this log entry stay on top, re-dated 2026-12-12.
+  there; the «ما الجديد» entry and this log entry stay on top, re-dated 2026-12-13 when the branch was last brought up to date.
 
 **Verified.**
 - `teachingStrategies.test.ts` (31 tests, watched failing first) covers:

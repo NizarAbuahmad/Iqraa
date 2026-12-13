@@ -42,7 +42,7 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
     id: 'teaching-strategies',
     // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
-    date: '2026-12-12',
+    date: '2026-12-13',
     roles: ['teacher'],
     titleKey: 'whatsNewTeachingStrategiesTitle',
     bodyKey: 'whatsNewTeachingStrategiesBody',
