@@ -868,6 +868,20 @@ describe("API mount order", { skip: built ? false : "run `pnpm build` first" }, 
     }
   });
 
+  it("guards the class goal routes", async () => {
+    const id = "00000000-0000-0000-0000-000000000000";
+    for (const [method, p] of [
+      ["GET", `/classes/${id}/homework-goal`],
+      ["PUT", `/classes/${id}/homework-goal`],
+    ] as const) {
+      const res = await fetch(`${base}${p}`, { method });
+      assert.equal(res.status, 401, `${method} ${p} must require a token`);
+    }
+    // The new routers must not have installed a guard for everything after them.
+    const unowned = await fetch(`${base}/no-such-class-goal-path/${id}`);
+    assert.equal(unowned.status, 404);
+  });
+
   it("keeps the class join-code lookup public, and closed while student accounts are off", async () => {
     // The trap this guards: roster.ts mounts
     // `router.use(["/classes","/students"], authMiddleware, …)`, and Express
