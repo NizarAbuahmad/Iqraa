@@ -9,7 +9,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { aiService } from '@/services/ai/generators.ts';
-import { plainLessonPlan } from '@/services/ai/activityText.ts';
+import { breakInlineSteps, plainLessonPlan } from '@/services/ai/activityText.ts';
 import type { AIRequest, LessonPlanOutput } from '@/services/ai/AIService.ts';
 
 const STYLES = ['direct', 'inquiry', 'collaborative', 'discover-consolidate', 'teach-collaborate'] as const;
@@ -49,5 +49,41 @@ describe('lesson plan has no markdown emphasis', () => {
     assert.equal(plain.mainActivity, 'سأوزّع أربع بطاقات مختلفة:\n1. أ\n2. ب');
     assert.deepEqual(plain.objectives, ['يحسب كل الحالات', '2 * 3']);
     assert.equal(plain.duration, 45);
+  });
+});
+
+describe('numbered steps get a line each', () => {
+  it('breaks a live plan\'s inline steps, keeping the lead-in on its line', () => {
+    const live = 'شرح مباشر (أنا أفعل): سأنفّذ الخطوات. 1) سأفتح المتصفح. 2) سأكتب العنوان. 3) سأبحث بكلمتين.';
+    assert.equal(breakInlineSteps(live),
+      'شرح مباشر (أنا أفعل): سأنفّذ الخطوات.\n1) سأفتح المتصفح.\n2) سأكتب العنوان.\n3) سأبحث بكلمتين.');
+  });
+
+  it('reads «1.» lists and Arabic-Indic digits', () => {
+    assert.equal(breakInlineSteps('الخطوات: 1. أقرأ 2. أحل'), 'الخطوات:\n1. أقرأ\n2. أحل');
+    assert.equal(breakInlineSteps('الخطوات: ١) أقرأ ٢) أحل'), 'الخطوات:\n١) أقرأ\n٢) أحل');
+  });
+
+  it('leaves text alone that is not a list, or is already one', () => {
+    for (const text of [
+      'افتح الكتاب صفحة 3. ثم حلّ',            // a sentence ending in a number
+      'القيمة 2.5 تقريبًا',                    // a decimal
+      'خطوة واحدة: 1) سأفتح المتصفح',          // one marker is not a list
+      'اختر (1) أو (2) من القائمة',            // bracketed numbers
+      'سأبدأ:\n1) أ\n2) ب',                    // already one per line
+      '2) ب 3) ج',                             // does not count from 1
+    ]) assert.equal(breakInlineSteps(text), text, text);
+  });
+
+  it('does not join a «1)» list with a «1.» list, and is idempotent', () => {
+    const mixed = 'أ 1) س 2. ص';
+    assert.equal(breakInlineSteps(mixed), mixed);
+    const once = breakInlineSteps('مقدمة 1) أ 2) ب');
+    assert.equal(breakInlineSteps(once), once);
+  });
+
+  it('plainLessonPlan applies it to every field', () => {
+    const plan = plainLessonPlan({ mainActivity: 'ابدأ: 1) **أ** 2) ب' } as unknown as LessonPlanOutput) as unknown as Record<string, string>;
+    assert.equal(plan.mainActivity, 'ابدأ:\n1) أ\n2) ب');
   });
 });

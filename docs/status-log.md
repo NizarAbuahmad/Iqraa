@@ -10,6 +10,23 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Lesson plans: each numbered step on its own line — 2026-12-13
+
+**What:** a live plan (Grade 5 digital skills, Direct + Collaborative, checked on `app.iqrra.com` after the asterisk fix)
+wrote its main activity as one paragraph, «… بعد. 1) سأفتح المتصفح … 2) سأكتب …», and the plan view prints a field as
+one paragraph per line. `breakInlineSteps` (`services/ai/activityText.ts`) now puts each step on its own line, and
+`plainLessonPlan` runs it on every field, so it applies wherever the asterisks are stripped: generation (live and offline,
+chat included) and reopening a saved plan. Only a real list is broken: markers of one style («1)» or «1.», latin or
+Arabic-Indic digits) after a space, counting up from 1, at least two of them. A sentence ending «صفحة 3.», a decimal, «(1)»,
+a lone «1)» or a list already one per line is left alone; a second run changes nothing.
+
+**Verified:** `lessonPlanPlainText.test.ts` (the live paragraph above, both marker styles, Arabic-Indic digits, six
+texts that must not change, idempotence); mobile typecheck and suite.
+
+**Not verified:** not checked in a browser or on a live plan after the change. The live prompt is unchanged, so the
+model still writes the paragraph and the client breaks it. Lists numbered some other way («بطاقة 1: … بطاقة 2:», «أولًا،
+ثانيًا») stay on one line.
+
 ## Lesson plans no longer show markdown asterisks — 2026-12-13
 
 **What:** the plan view showed «**مختلفة**» with its asterisks: the offline blueprints (`lessonPlanBlueprints.ts`, the
