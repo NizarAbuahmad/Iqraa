@@ -1,0 +1,116 @@
+/**
+ * Checks, trims, levels and re-encodes the Arabic corner's raw clips (`<slug>.mp3`
+ * in `<inDir>`, voiced by hand) into the app's public directory, and records how
+ * each was made in `_manifest.json`. Same pipeline as the English corner, with
+ * the Arabic speech-length floor (`arabicClipVerdict`).
+ *
+ *   node --experimental-strip-types scripts/process-arabic-audio.ts <inDir> [--out <dir>] [--only a,b] [--dry-run]
+ *
+ * Exit 1 if any input clip was rejected, 2 on bad usage, else 0.
+ */
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  ARABIC_AUDIO_PLAN,
+  ARABIC_VOICE,
+  arabicClipVerdict,
+  mergeManifest,
+  voicingOrder,
+  type Manifest,
+  type ManifestEntry,
+} from '../src/arabic/index.ts';
+import { PROCESS_VERSION, processedVerdict } from '../src/englishAudioProcess.ts';
+import { assertFfmpeg, measureClip, processClip } from './audioFfmpeg.ts';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const DEFAULT_OUT = path.resolve(here, '../../../artifacts/mobile/public/arabic-audio');
+
+const args = process.argv.slice(2);
+const flag = (n: string) => args.includes(n);
+const value = (n: string): string | undefined => {
+  const i = args.indexOf(n);
+  return i >= 0 ? args[i + 1] : undefined;
+};
+const valueFlags = new Set(['--out', '--only']);
+const inDirArg = args.find((a, i) => !a.startsWith('--') && !valueFlags.has(args[i - 1] ?? ''));
+if (!inDirArg) {
+  console.error('usage: process-arabic-audio.ts <inDir> [--out <dir>] [--only a,b] [--dry-run]');
+  process.exit(2);
+}
+const inDir = path.resolve(inDirArg);
+const outDir = path.resolve(value('--out') ?? DEFAULT_OUT);
+const dry = flag('--dry-run');
+const only = value('--only')?.split(',').map(s => s.trim()).filter(Boolean);
+
+const plan = voicingOrder();
+const known = new Set(plan.map(c => c.slug));
+if (only) {
+  const bad = only.filter(s => !known.has(s));
+  if (bad.length) {
+    console.error(`--only: not in the plan: ${bad.join(', ')}`);
+    process.exit(2);
+  }
+}
+const wanted = plan.filter(c => !only || only.includes(c.slug));
+
+const files = readdirSync(inDir).filter(f => f.endsWith('.mp3'));
+for (const f of files) {
+  if (!known.has(f.slice(0, -4))) console.log(`ignored (not a plan slug): ${f}`);
+}
+
+assertFfmpeg();
+
+const kept: ManifestEntry[] = [];
+const rejected: string[] = [];
+const missing: string[] = [];
+let sawInput = 0;
+for (const c of wanted) {
+  const file = path.join(inDir, `${c.slug}.mp3`);
+  if (!existsSync(file)) {
+    missing.push(`${c.slug} ${c.text}`);
+    continue;
+  }
+  sawInput++;
+  const raw = readFileSync(file);
+  const stats = await measureClip(raw);
+  const v = arabicClipVerdict(stats);
+  if (!v.ok) {
+    rejected.push(`${c.slug} ${c.text}: ${v.reason} (speech ${stats.speechS.toFixed(3)}s, max ${stats.maxDb.toFixed(1)} dB)`);
+    continue;
+  }
+  const { out, before, after } = await processClip(raw);
+  const pv = processedVerdict(before, after);
+  if (!pv.ok) {
+    rejected.push(`${c.slug} ${c.text}: ${pv.reason}: ${pv.detail}`);
+    continue;
+  }
+  kept.push({
+    slug: c.slug,
+    text: c.text,
+    kind: c.kind,
+    voiceId: ARABIC_VOICE.voiceId,
+    modelId: ARABIC_VOICE.modelId,
+    processVersion: PROCESS_VERSION,
+    speechSeconds: after.speechS,
+    bytes: out.length,
+  });
+  if (!dry) {
+    mkdirSync(outDir, { recursive: true });
+    writeFileSync(path.join(outDir, `${c.slug}.mp3`), out);
+  }
+  console.log(`kept ${c.slug} ${c.text}: speech ${before.speechS.toFixed(3)}s -> ${after.speechS.toFixed(3)}s, ${raw.length} -> ${out.length} bytes`);
+}
+
+if (!dry && kept.length) {
+  const mf = path.join(outDir, '_manifest.json');
+  const old: Manifest = existsSync(mf) ? (JSON.parse(readFileSync(mf, 'utf8')) as Manifest) : {};
+  const merged = mergeManifest(old, kept);
+  writeFileSync(mf + '.tmp', JSON.stringify(merged, null, 1) + '\n', 'utf8');
+  renameSync(mf + '.tmp', mf);
+}
+
+console.log(`\n${dry ? '[dry run] ' : ''}kept ${kept.length}, rejected ${rejected.length}, missing ${missing.length} of ${wanted.length} (plan ${ARABIC_AUDIO_PLAN.length}), input files ${sawInput}`);
+if (rejected.length) console.log('REJECTED:\n  ' + rejected.join('\n  '));
+if (missing.length) console.log('MISSING:\n  ' + missing.join('\n  '));
+process.exit(rejected.length ? 1 : 0);
