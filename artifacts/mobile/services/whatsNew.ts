@@ -40,6 +40,16 @@ const ALL_ROLES: readonly TourRole[] = ['teacher', 'student', 'parent'];
 /** Newest first. Append above the top entry; never edit an `id` that has shipped. */
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: 'class-goal',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-16',
+    roles: ['teacher', 'student'],
+    titleKey: 'whatsNewClassGoalTitle',
+    bodyKey: 'whatsNewClassGoalBody',
+    // No `route`: the only screen both roles may open is `/school`, which a teacher's tab bar hides, and
+    // the teacher's card lives on a class's «الواجبات» tab. The dialog just tells them; the card is where they look.
+  },
+  {
     id: 'teaching-strategies',
     // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
     date: '2026-12-13',
