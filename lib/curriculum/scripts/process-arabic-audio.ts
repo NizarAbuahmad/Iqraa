@@ -15,12 +15,13 @@ import {
   ARABIC_AUDIO_PLAN,
   ARABIC_VOICE,
   arabicClipVerdict,
+  arabicProcessedVerdict,
   mergeManifest,
   voicingOrder,
   type Manifest,
   type ManifestEntry,
 } from '../src/arabic/index.ts';
-import { PROCESS_VERSION, processedVerdict } from '../src/englishAudioProcess.ts';
+import { PROCESS_VERSION } from '../src/englishAudioProcess.ts';
 import { assertFfmpeg, measureClip, processClip } from './audioFfmpeg.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -80,7 +81,7 @@ for (const c of wanted) {
     continue;
   }
   const { out, before, after } = await processClip(raw);
-  const pv = processedVerdict(before, after);
+  const pv = arabicProcessedVerdict(before, after);
   if (!pv.ok) {
     rejected.push(`${c.slug} ${c.text}: ${pv.reason}: ${pv.detail}`);
     continue;

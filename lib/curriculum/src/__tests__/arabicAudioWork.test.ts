@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  ARABIC_AUDIO_PLAN, ARABIC_VOICE, ARABIC_MIN_SPEECH_S, arabicClipVerdict, voicingOrder,
+  ARABIC_AUDIO_PLAN, ARABIC_VOICE, ARABIC_MIN_SPEECH_S, arabicClipVerdict, arabicProcessedVerdict, voicingOrder,
   mergeManifest, parseReview, reviewFlag, reviewOrder, type ManifestEntry, type ReviewRow,
 } from '../arabic/index.ts';
 
@@ -69,4 +69,18 @@ test('reviewOrder: flagged first, then letters, syllables, words, by slug', () =
     ({ slug, text: slug, kind, flag, speechS: 0.5, dataUri: '' });
   const out = reviewOrder([r('w1', 'word', null), r('l1', 'letter', null), r('s1', 'syllable', 'syllable'), r('w0', 'word', 'long')]).map(x => x.slug);
   assert.deepEqual(out, ['s1', 'w0', 'l1', 'w1']);
+});
+
+test('arabicProcessedVerdict: the hot 0.28 s probe passes; real damage still fails', () => {
+  const before = stats({ speechS: 0.28, leadS: 0.04, trailS: 0.02, meanDb: -12, maxDb: -0.85 });
+  const after = stats({ speechS: 0.15, leadS: 0.05, trailS: 0.138, meanDb: -21.8, maxDb: -13.3 });
+  assert.deepEqual(arabicProcessedVerdict(before, after), { ok: true });
+  const long = stats({ speechS: 1.0 });
+  assert.equal(arabicProcessedVerdict(long, stats({ speechS: 0.7, leadS: 0.05, trailS: 0.1, maxDb: -6 })).ok, false);
+  const r = arabicProcessedVerdict(before, stats({ speechS: 0.09, leadS: 0.05, trailS: 0.1, maxDb: -6 }));
+  assert.deepEqual(r, { ok: false, reason: 'processing', detail: 'result is too-short' });
+  const ok = { speechS: 0.28, leadS: 0.05, trailS: 0.1, maxDb: -6 };
+  assert.equal(arabicProcessedVerdict(before, stats({ ...ok, leadS: 0.2 })).ok, false);
+  assert.equal(arabicProcessedVerdict(before, stats({ ...ok, trailS: 0.3 })).ok, false);
+  assert.equal(arabicProcessedVerdict(before, stats({ ...ok, maxDb: 0 })).ok, false);
 });

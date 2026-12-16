@@ -1,6 +1,9 @@
 // Pure helpers for producing and reviewing the Arabic corner's clips. No I/O.
 import { ARABIC_AUDIO_PLAN, type Clip } from './audioPlan.ts';
-import { BLANK_MAX_DB, MAX_SPEECH_S, type ClipStats, type ClipVerdict } from '../englishAudioProcess.ts';
+import {
+  BLANK_MAX_DB, MAX_PROCESSED_LEAD_S, MAX_PROCESSED_TRAIL_S, MAX_SPEECH_LOSS_S, MAX_SPEECH_S, PEAK_CEILING_DB,
+  PEAK_TOLERANCE_DB, type ClipStats, type ClipVerdict, type ProcessedVerdict,
+} from '../englishAudioProcess.ts';
 
 export const ARABIC_VOICE = {
   voiceId: 'AaPQgKx5hTECmrEMhiZn',
@@ -16,6 +19,28 @@ export function arabicClipVerdict(stats: ClipStats): ClipVerdict {
   if (stats.maxDb < BLANK_MAX_DB || stats.speechS === 0) return { ok: false, reason: 'blank' };
   if (stats.speechS < ARABIC_MIN_SPEECH_S) return { ok: false, reason: 'too-short' };
   if (stats.speechS > MAX_SPEECH_S) return { ok: false, reason: 'too-long' };
+  return { ok: true };
+}
+
+/** The most speech a hot short clip may lose to attenuation. */
+export const MAX_SHORT_CLIP_LOSS_S = 0.2;
+
+/**
+ * `processedVerdict` for Arabic: the same checks, but the result is judged by `arabicClipVerdict`
+ * and the allowed speech loss is the larger of the fixed limit and half the raw speech, capped at
+ * `MAX_SHORT_CLIP_LOSS_S` so a long clip cannot lose a third of itself. Attenuating
+ * a hot, very short clip pushes its quiet edges under the fixed speech threshold (0.28 s -> 0.15 s).
+ */
+export function arabicProcessedVerdict(before: ClipStats, after: ClipStats): ProcessedVerdict {
+  const fail = (detail: string): ProcessedVerdict => ({ ok: false, reason: 'processing', detail });
+  const v = arabicClipVerdict(after);
+  if (!v.ok) return fail(`result is ${v.reason}`);
+  if (after.speechS < before.speechS - Math.max(MAX_SPEECH_LOSS_S, Math.min(0.5 * before.speechS, MAX_SHORT_CLIP_LOSS_S))) {
+    return fail(`speech ${before.speechS.toFixed(2)} s \u2192 ${after.speechS.toFixed(2)} s`);
+  }
+  if (after.leadS > MAX_PROCESSED_LEAD_S) return fail(`${after.leadS.toFixed(2)} s of silence left before the speech`);
+  if (after.trailS > MAX_PROCESSED_TRAIL_S) return fail(`${after.trailS.toFixed(2)} s of silence left after the speech`);
+  if (after.maxDb > PEAK_CEILING_DB + PEAK_TOLERANCE_DB) return fail(`peak ${after.maxDb.toFixed(1)} dBFS`);
   return { ok: true };
 }
 
