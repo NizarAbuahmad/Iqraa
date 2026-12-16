@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use subagent-driven-development (recommended) or executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Voice the 139 clips in `ARABIC_AUDIO_PLAN`, process them, host them in the web bundle, and ship a review sheet so a person's ear decides which clips become audible.
+**Goal:** Voice the 141 clips in `ARABIC_AUDIO_PLAN`, process them, host them in the web bundle, and ship a review sheet so a person's ear decides which clips become audible.
 
 **Architecture:** Pure helpers in `lib/curriculum/src/arabic/` (voicing order, Arabic clip verdict, manifest, review file, review page, gate-source rewriting), four thin scripts in `lib/curriculum/scripts/` that wire them to the filesystem and to the English corner's existing ffmpeg processing, and one small fix to the mobile audio gate. The clips themselves are voiced from the Claude session (ElevenLabs tools), not by a script, so Task 5 is controller-run.
 
@@ -442,7 +442,7 @@ Paths: clips directory `artifacts/mobile/public/arabic-audio/` (repo-relative fr
 ```
 
 - [ ] **Step 6: Smoke run and calibration** (report all output)
-  Put the probe clip `/tmp/claude-0/s/169957949787/scratchpad/arabic-probe/ba.mp3` into a fresh empty folder under the scratchpad as `<audioSlug('بَ')>.mp3`. Run the worklist (expect 139 lines, first entries letters), then `arabic-audio-process <that folder> --out <a scratchpad out dir> --dry-run` and without `--dry-run`, then `ffprobe` the output (expect mono, 24 kHz, about 40 kbps, shorter than the 0.37 s input, speech kept). Run `arabic-audio-review --clips <out dir> --out <scratchpad>/review.html` and confirm the file opens (size > 0, contains the slug). Run `apply-arabic-review` with a hand-written `{ "approved": ["<that slug>"], "redo": [] }` and `--dry-run`, then **restore nothing** (dry run writes nothing; confirm `git diff --stat artifacts/mobile` is empty). If the probe clip is rejected as `too-short`/`processing`, stop and report the stats: the verdict floor may need to change, which is a ruling for the controller, not a silent edit.
+  Put the probe clip `/tmp/claude-0/s/169957949787/scratchpad/arabic-probe/ba.mp3` into a fresh empty folder under the scratchpad as `<audioSlug('بَ')>.mp3`. Run the worklist (expect 141 lines, first entries letters), then `arabic-audio-process <that folder> --out <a scratchpad out dir> --dry-run` and without `--dry-run`, then `ffprobe` the output (expect mono, 24 kHz, about 40 kbps, shorter than the 0.37 s input, speech kept). Run `arabic-audio-review --clips <out dir> --out <scratchpad>/review.html` and confirm the file opens (size > 0, contains the slug). Run `apply-arabic-review` with a hand-written `{ "approved": ["<that slug>"], "redo": [] }` and `--dry-run`, then **restore nothing** (dry run writes nothing; confirm `git diff --stat artifacts/mobile` is empty). If the probe clip is rejected as `too-short`/`processing`, stop and report the stats: the verdict floor may need to change, which is a ruling for the controller, not a silent edit.
   Run `cd lib/curriculum && pnpm test && pnpm run verify && pnpm run typecheck`.
 
 - [ ] **Step 7: Commit**
@@ -484,7 +484,7 @@ git commit -m "fix(arabic): clip URL no longer doubles a trailing slash"
 
 ---
 
-### Task 5: Voice, download and process the 139 clips (controller-run)
+### Task 5: Voice, download and process the 141 clips (controller-run)
 
 Not dispatched to a subagent: it uses the session's ElevenLabs tools and spends credits (about 1–4 per clip).
 
@@ -492,7 +492,7 @@ Not dispatched to a subagent: it uses the session's ElevenLabs tools and spends 
 - [ ] **Step 2:** On one flow, voice each clip with `AaPQgKx5hTECmrEMhiZn`, model `eleven_v3`, `generations_count: 1`, prompt = the clip's exact `text`, in `voicingOrder`. Never repeat a call to retry a failed one without checking `creative_get_flow_run_status`. Record `slug → content_url` as clips complete.
 - [ ] **Step 3:** Download each into a fresh scratchpad folder as `<slug>.mp3` (`curl -s -m 30`; the URLs expire, so download as each batch completes).
 - [ ] **Step 4:** Run `arabic-audio-process <folder>`; re-voice any rejected clip once with a pronunciation hint only if the text is genuinely ambiguous; list the rest as failures.
-- [ ] **Step 5:** `ffprobe` a sample; check `_manifest.json` has 139 entries and `public/arabic-audio/` holds 139 files plus the manifest, about 1 MB; check the web build copies them (`ls artifacts/mobile/dist/arabic-audio` after `pnpm run build:web`, or state that it was not checked).
+- [ ] **Step 5:** `ffprobe` a sample; check `_manifest.json` has 141 entries and `public/arabic-audio/` holds 141 files plus the manifest, about 1 MB; check the web build copies them (`ls artifacts/mobile/dist/arabic-audio` after `pnpm run build:web`, or state that it was not checked).
 - [ ] **Step 6:** Commit `artifacts/mobile/public/arabic-audio/` (clips and manifest). Gate stays empty, so nothing is audible.
 
 ---

@@ -4,7 +4,7 @@ Date: 2026-12-16. Follows `2026-12-12-arabic-corner-slice-1-design.md` (slice 1 
 
 ## Goal
 
-Give the Grade 1 semester 1 Arabic corner its voice: the 139 clips in `ARABIC_AUDIO_PLAN`
+Give the Grade 1 semester 1 Arabic corner its voice: the 141 clips in `ARABIC_AUDIO_PLAN`
 (letter names, syllables, words), reviewed by a person's ear before any of them is audible.
 
 ## Why this is its own slice
@@ -22,7 +22,7 @@ slugs a person has approved.
   files downloaded from `elevenlabsusercontent.com`, which the environment already allows. Nobody has listened
   to them yet.
 - **Hosting:** the repo, not R2. Processed clips live in `artifacts/mobile/public/arabic-audio/<slug>.mp3`
-  (about 1 MB for 139), which the web build copies into the Cloudflare Pages bundle, so they are served at
+  (about 1 MB for 141), which the web build copies into the Cloudflare Pages bundle, so they are served at
   `https://app.iqrra.com/arabic-audio/<slug>.mp3`. No R2 credential, no upload step; the clips ship with a normal merge.
 - **Review:** by ear, by the owner or a teacher, against a generated review sheet. The English corner's
   automatic speech-to-text check is not reused: it would transcribe vowelled isolated letters poorly and its
@@ -83,7 +83,7 @@ not-verified item until done.
 
 ## Not verified at the time of writing
 
-- That `eleven_v3` says each of the 139 texts correctly. Letter names and isolated short-vowel syllables are the
+- That `eleven_v3` says each of the 141 texts correctly. Letter names and isolated short-vowel syllables are the
   likeliest failures (an extra vowel, a breathy sound, a name that is not the one the book teaches); the review
   sheet puts them first and a clip marked redo is re-voiced once with a pronunciation hint.
 - That the example words, letter names and vowel marks themselves match the printed book (a teacher's job; the
