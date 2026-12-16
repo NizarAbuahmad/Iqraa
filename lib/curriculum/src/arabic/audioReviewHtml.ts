@@ -1,0 +1,46 @@
+// The by-ear review page: one self-contained file (clips inlined as data URIs). Pure.
+import { reviewOrder, type ReviewRow } from './audioWork.ts';
+
+const esc = (s: string): string =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+const FLAG_LABEL: Record<string, string> = { syllable: 'مقطع منفرد', short: 'قصير جدًا', long: 'طويل على غير العادة' };
+const KIND_LABEL: Record<string, string> = { letter: 'اسم حرف', syllable: 'مقطع', word: 'كلمة' };
+
+export function buildReviewHtml(rows: readonly ReviewRow[]): string {
+  const items = reviewOrder(rows)
+    .map(r => `<li data-slug="${esc(r.slug)}" class="${r.flag ? 'flag' : ''}">
+  <div class="t">${esc(r.text)}</div>
+  <div class="m">${KIND_LABEL[r.kind] ?? r.kind}${r.flag ? ` · ${FLAG_LABEL[r.flag]}` : ''} · ${r.speechS.toFixed(2)}s · ${esc(r.slug)}</div>
+  <audio controls preload="none" src="${r.dataUri}"></audio>
+  <label><input type="radio" name="r-${esc(r.slug)}" value="approve"> مقبول</label>
+  <label><input type="radio" name="r-${esc(r.slug)}" value="redo"> إعادة</label>
+</li>`)
+    .join('\n');
+  return `<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>مراجعة مقاطع لغتي</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:16px;line-height:1.5}
+li{list-style:none;border:1px solid #ccc;border-radius:8px;padding:10px;margin:8px 0}
+li.flag{border-color:#BE123C}
+.t{font-size:40px}.m{color:#555;font-size:14px}
+label{margin-inline-end:16px;font-size:18px}
+button{font-size:18px;padding:10px 18px}
+</style></head><body>
+<h1>مراجعة المقاطع الصوتية</h1>
+<p>استمع إلى كل مقطع واختر «مقبول» إذا نُطق النص تمامًا كما هو مكتوب، وإلا اختر «إعادة». المقاطع المؤطرة بالأحمر تُسمع أولًا.</p>
+<p><span id="n">0</span> من ${rows.length} تم اختيارها <button id="x" type="button">تصدير reviewed.json</button></p>
+<ul style="padding:0">
+${items}
+</ul>
+<script>
+function pick(){var a=[],r=[],n=0;document.querySelectorAll('li[data-slug]').forEach(function(li){
+var c=li.querySelector('input:checked');if(!c)return;n++;(c.value==='approve'?a:r).push(li.getAttribute('data-slug'));});
+document.getElementById('n').textContent=n;return{approved:a,redo:r};}
+document.addEventListener('change',pick);
+document.getElementById('x').addEventListener('click',function(){
+var b=new Blob([JSON.stringify(pick(),null,2)],{type:'application/json'});
+var u=URL.createObjectURL(b),l=document.createElement('a');l.href=u;l.download='reviewed.json';l.click();});
+</script></body></html>
+`;
+}
