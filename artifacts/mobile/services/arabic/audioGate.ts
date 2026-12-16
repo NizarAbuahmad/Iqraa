@@ -14,4 +14,5 @@ export const ARABIC_AUDIO_BASE_URL: string = '';
 export const arabicClipAudible = (slug: string, reviewed: ReadonlySet<string>, baseUrl: string): boolean =>
   baseUrl !== '' && reviewed.has(slug);
 
-export const arabicClipUrl = (slug: string, baseUrl: string): string => `${baseUrl}/${slug}.mp3`;
+export const arabicClipUrl = (slug: string, baseUrl: string): string =>
+  `${baseUrl.replace(/\/+$/, '')}/${slug}.mp3`;

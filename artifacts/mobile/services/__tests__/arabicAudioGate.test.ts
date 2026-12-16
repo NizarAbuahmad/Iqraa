@@ -14,3 +14,8 @@ test('a clip is audible only when it is reviewed and a base URL is set', () => {
   assert.equal(arabicClipAudible('aaaaaaaa', rev, ''), false);
   assert.equal(arabicClipUrl('aaaaaaaa', 'https://x.test/arabic-audio'), 'https://x.test/arabic-audio/aaaaaaaa.mp3');
 });
+test('arabicClipUrl never doubles the slash', () => {
+  assert.equal(arabicClipUrl('aaaaaaaa', 'https://x.test/arabic-audio/'), 'https://x.test/arabic-audio/aaaaaaaa.mp3');
+  assert.equal(arabicClipUrl('aaaaaaaa', 'https://x.test/arabic-audio//'), 'https://x.test/arabic-audio/aaaaaaaa.mp3');
+  assert.equal(arabicClipUrl('aaaaaaaa', 'https://x.test/arabic-audio'), 'https://x.test/arabic-audio/aaaaaaaa.mp3');
+});
