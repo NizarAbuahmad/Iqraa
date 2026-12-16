@@ -10,6 +10,23 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Privacy policy: uploaded images are stripped of device data — 2026-12-16
+
+**What:** the §1 sentence in `artifacts/mobile/constants/legal.ts` (both languages) said an attached image "may be stored as your
+device produced it, with the metadata embedded in it". It now says the device's embedded data (including where the photo was taken)
+is removed before storing, only the orientation is kept, and that this holds for JPEG, PNG, WebP and HEIC uploaded since
+2026-12-13; other formats such as GIF, a file we cannot read, and images uploaded before that date are unchanged. `LEGAL_LAST_UPDATED`
+and `LEGAL_VERSION` moved to 2026-12-16 (`legalVersion.test.ts` keeps them together), so a NEW sign-up records the new version;
+nothing asks an existing account to accept it.
+
+**Verified:** `legalDocs.test.ts` and `legalVersion.test.ts` pass (8 tests). The claim matches `lib/imageMetadata.ts` (#1703, #1712)
+as deployed.
+
+**Not verified / for the owner:** the text was written by a model and not reviewed by a lawyer, like the rest of the policy. The
+claim is only as true as the stripper: no real phone photo has been checked yet. The version bump is a judgement call (a change
+in the user's favour); revert those two lines if you would rather not move the version. No «ما الجديد»: a policy sentence is not a
+feature.
+
 ## «هدف الصف»: a standing weekly homework goal for a class — 2026-12-16
 
 (The PR went up on 2026-12-13; this entry and the `class-goal` «ما الجديد» entry were re-dated to the day it merged, 2026-12-16.)
