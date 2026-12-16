@@ -10,9 +10,9 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
-## «هدف الصف»: a standing weekly homework goal for a class — 2026-12-13
+## «هدف الصف»: a standing weekly homework goal for a class — 2026-12-16
 
-(Dated by the day the PR went up; **re-date it, and the `class-goal` «ما الجديد» entry, to the day it merges.**)
+(The PR went up on 2026-12-13; this entry and the `class-goal` «ما الجديد» entry were re-dated to the day it merged, 2026-12-16.)
 Design: `docs/superpowers/specs/2026-12-13-class-goal-design.md`; plan: `docs/superpowers/plans/2026-12-13-class-goal.md`.
 
 **What was built.** A teacher sets one target per class (50, 60, 70, 80, 90 or 100 percent). Each week the app counts the
@@ -30,7 +30,7 @@ marks, mastery, the path, streaks or rankings, and it names no student.
   then a stepper over the six targets, the week's bar with «N من M» and the target marked on it, last week's percent, and
   «إيقاف الهدف». `ClassGoalBar` is one line above the homework list on «المدرسة» (`app/(tabs)/school.tsx`): «هدف الصف 80٪ · الآن 60٪»
   with a thin bar, one per class. `services/classGoal.ts` (pure) turns the payloads into display states; `classGoalApi.ts` fetches.
-  «ما الجديد» entry `class-goal` (teachers and students, no `route`, dated 2026-12-13). Not a tool, so no `toolId`. No native
+  «ما الجديد» entry `class-goal` (teachers and students, no `route`, dated 2026-12-16). Not a tool, so no `toolId`. No native
   module, so `app.json`'s `version` is not bumped.
 
 **How it works.**
