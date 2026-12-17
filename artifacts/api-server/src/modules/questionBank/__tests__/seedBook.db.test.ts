@@ -8,6 +8,7 @@
 import { after, before, it } from "node:test";
 import assert from "node:assert/strict";
 
+import { rmSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 import { describeDb } from "../../../test-support/gate.ts";
@@ -15,7 +16,8 @@ import { setupTestDb, type TestDb } from "../../../test-support/testDb.ts";
 
 describeDb("question bank book seed", () => {
   let db: TestDb;
-  let seedBookItems: () => Promise<{ inserted: number; updated: number; skipped: number }>;
+  let seedBookItems: () => Promise<{ inserted: number; updated: number; unchanged: number; skipped: number; basisChanged: Array<{ originRef: string; from: string; to: string }> }>;
+  let outFile = "";
   let closePool: () => Promise<void>;
   before(async () => {
     db = await setupTestDb();
@@ -29,6 +31,7 @@ describeDb("question bank book seed", () => {
       },
       outName: "seedBook.db.test-bundle.mjs",
     });
+    outFile = out;
     const mod = await import(pathToFileURL(out).href);
     seedBookItems = mod.seedBookItems;
     closePool = async () => {
@@ -38,6 +41,7 @@ describeDb("question bank book seed", () => {
   });
   after(async () => {
     await closePool?.();
+    if (outFile) rmSync(outFile, { force: true });
     await db?.drop();
   });
 
@@ -61,12 +65,45 @@ describeDb("question bank book seed", () => {
     assert.equal(bad.rows[0].n, 0);
   });
 
-  it("never un-retires a row on re-seed", async () => {
-    const one = await db.pool.query(`SELECT id FROM bank_questions WHERE origin='book' LIMIT 1`);
-    await db.pool.query(`UPDATE bank_questions SET status='retired', body = '{}'::jsonb WHERE id = $1`, [one.rows[0].id]);
-    await seedBookItems();
-    const r = await db.pool.query(`SELECT status, body FROM bank_questions WHERE id = $1`, [one.rows[0].id]);
-    assert.equal(r.rows[0].status, "retired");
-    assert.notDeepEqual(r.rows[0].body, {}); // content refreshed, status kept
+  it("second run is a true no-op", async () => {
+    const sample = await db.pool.query(`SELECT id, updated_at FROM bank_questions WHERE origin='book' ORDER BY origin_ref LIMIT 1`);
+    const r = await seedBookItems();
+    assert.deepEqual(
+      { inserted: r.inserted, updated: r.updated, unchanged: r.unchanged, basisChanged: r.basisChanged },
+      { inserted: 0, updated: 0, unchanged: 237, basisChanged: [] },
+    );
+    const after = await db.pool.query(`SELECT updated_at FROM bank_questions WHERE id = $1`, [sample.rows[0].id]);
+    assert.equal(after.rows[0].updated_at.getTime(), sample.rows[0].updated_at.getTime());
+  });
+
+  it("an admin's status survives a re-seed (retired and draft), while content refreshes", async () => {
+    const rows = await db.pool.query(`SELECT id FROM bank_questions WHERE origin='book' ORDER BY origin_ref LIMIT 2`);
+    const [a, b] = rows.rows.map(r => r.id);
+    await db.pool.query(`UPDATE bank_questions SET status='retired', body='{}'::jsonb WHERE id=$1`, [a]);
+    await db.pool.query(`UPDATE bank_questions SET status='draft' WHERE id=$1`, [b]);
+    const r = await seedBookItems();
+    assert.equal(r.updated, 1);
+    const got = await db.pool.query(`SELECT id, status, body FROM bank_questions WHERE id = ANY($1)`, [[a, b]]);
+    const by = new Map(got.rows.map(x => [x.id, x]));
+    assert.equal(by.get(a).status, "retired");
+    assert.equal(by.get(b).status, "draft");
+    assert.notDeepEqual(by.get(a).body, {});
+    await db.pool.query(`UPDATE bank_questions SET status='approved' WHERE id = ANY($1)`, [[a, b]]);
+  });
+
+  it("reports a key-basis change loudly and follows the data; a verified item stays verified", async () => {
+    const comp = await db.pool.query(`SELECT id, origin_ref FROM bank_questions WHERE origin='book' AND key_basis='computed' LIMIT 1`);
+    await db.pool.query(`UPDATE bank_questions SET key_basis='verified' WHERE id=$1`, [comp.rows[0].id]);
+    const r = await seedBookItems();
+    assert.deepEqual(r.basisChanged, [{ originRef: comp.rows[0].origin_ref, from: "verified", to: "computed" }]);
+    const back = await db.pool.query(`SELECT key_basis FROM bank_questions WHERE id=$1`, [comp.rows[0].id]);
+    assert.equal(back.rows[0].key_basis, "computed");
+
+    const ver = await db.pool.query(`SELECT count(*)::int AS n FROM bank_questions WHERE origin='book' AND key_basis='verified'`);
+    const again = await seedBookItems();
+    assert.deepEqual(again.basisChanged, []);
+    const ver2 = await db.pool.query(`SELECT count(*)::int AS n FROM bank_questions WHERE origin='book' AND key_basis='verified'`);
+    assert.equal(ver2.rows[0].n, ver.rows[0].n);
+    assert.ok(ver.rows[0].n > 0);
   });
 });
