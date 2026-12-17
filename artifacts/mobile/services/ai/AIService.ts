@@ -101,6 +101,13 @@ export interface AIRequest {
    */
   remedial?: { stem: string; wrongChoice?: string }[];
   /**
+   * Worksheet only: a remedial («علاجية», for students who have not got the idea) or enrichment («إثرائية», for
+   * those who have) paper. Absent is the plain worksheet. The screen also sends the matching `difficulty`
+   * (easy / hard), which is what the offline generator reads; the live prompt adds a clause
+   * (`api-server/src/lib/worksheetPurpose.ts`) and the pool keys it. Not for homework.
+   */
+  purpose?: 'remedial' | 'enrichment';
+  /**
    * The teacher asked for a replacement for what is on screen, not another
    * copy of it.
    *

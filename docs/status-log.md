@@ -10,6 +10,36 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Worksheets: remedial and enrichment papers, picked on the worksheet screen — 2026-12-17
+
+**Why:** at the December workshop teachers asked for remedial worksheets with feedback and enrichment worksheets for
+strong students. A remedial worksheet already existed, but only through a quiz's results (`remedial` facts, the quiz-to-remedial loop),
+and there was no enrichment paper at all. The same feedback asked for a black-and-white print option: it already exists
+(`services/printStyle.ts`, «شكل ورقة PDF» → «أبيض وأسود» in the export menu of worksheets and quizzes), so nothing was built for it.
+
+**What:** the worksheet screen (not homework) has a «نوع الورقة» control: عادية / علاجية / إثرائية. The request carries
+`purpose: 'remedial' | 'enrichment'` (absent for the plain paper) and the screen also sends `difficulty` easy / hard, hides the
+level control and the «ثلاثة مستويات» button while a purpose is picked, and names the purpose in the summary. The control is
+not offered on a paper opened from quiz results (already remedial; no purpose is sent there).
+- API: `lib/worksheetPurpose.ts` (closed set, four fixed clauses). `worksheetPromptAr/En` add the clause after the remedial
+  one, never for homework. Remedial: grows in small steps, a «تلميح:» line per question, a key that explains why and names
+  the common mistake. Enrichment: new situations, links, reasons, one open question with a model answer, a hard closing challenge.
+- Cache: `purpose` is in the shared part of the generation key (both strict and coarse), worksheet kind only, so the three
+  papers never share a slot and no existing key moves.
+- «ما الجديد»: `worksheet-purpose`, 2026-12-17, teachers.
+
+**Verified:** `worksheetPurpose.test.ts` (API): the plain prompt is byte-identical to the stored baseline whatever shape the
+field takes, each clause appears in both languages and changes nothing else, homework ignores it, keys differ per purpose and
+do not move for the plain request. `worksheetPurposeRequest.test.ts` (mobile): the field rides only when set. Typecheck clean.
+
+**Not verified / limits:** no live model has written a remedial or enrichment paper, so whether the hints and the key's «why»
+come out as asked, and whether the Arabic reads well and each answer key is right, is **unread** — read a Grade 10 maths and a
+chemistry paper of each kind before announcing it. The offline generator (live AI off, or a failed call) only shifts the
+difficulty band: it has no hints and no explained key, and the content looks the same as a plain easy/hard paper. The purpose is
+not saved with a paper (a reopened one shows the plain control). The screen was not opened in a browser or on a phone.
+A printed sheet cannot give «immediate» feedback; the hint and the explained key are the closest, and live feedback would
+belong to the homework screen (not done).
+
 ## Lesson plans: the live prompt asks for a «جادّ» question too — 2026-12-17
 
 **What:** the copy review on 2026-12-08 (#1642) changed the offline collaborative step's «سؤالًا واحدًا حقيقيًا»

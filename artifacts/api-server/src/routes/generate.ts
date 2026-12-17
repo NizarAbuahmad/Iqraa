@@ -67,6 +67,7 @@ import { completeAi } from "../lib/aiComplete.ts";
 import { normalizeEscapeCodes } from "../lib/escapeCodes.ts";
 import { withGrounding, type Grounding } from "../lib/grounding.ts";
 import { parseRemedial } from "../lib/remedial.ts";
+import { parsePurpose } from "../lib/worksheetPurpose.ts";
 import { chartModesFor, slideFigureKindsFor, wantsFigures } from "../lib/figurePrompt.ts";
 import { gateTeachingVisuals } from "../lib/slideFigures.ts";
 import { PROMPT_VERSION, generationKeys, hasBookFigures, normalizeText, promptVersionFor, scopeKeyOf } from "../lib/generationKey.ts";
@@ -803,6 +804,10 @@ generateRouter.post("/generate/worksheet", async (req: AuthenticatedRequest, res
     const rawBody: Record<string, unknown> = { ...req.body };
     if (remedial.length > 0) { rawBody.remedial = remedial; rawBody.contextSource = "teacher"; }
     else delete rawBody.remedial;
+    // A closed set: a worksheet may be remedial or enrichment; homework (this route too) never is.
+    const purpose = rawBody.homework ? undefined : parsePurpose(rawBody.purpose);
+    if (purpose) rawBody.purpose = purpose;
+    else delete rawBody.purpose;
     const { body, grounding } = withGrounding(rawBody, isAr);
     const prompt = isAr ? worksheetPromptAr(body) : worksheetPromptEn(body);
     const result = await generateContent({

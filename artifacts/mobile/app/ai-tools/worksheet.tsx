@@ -123,6 +123,12 @@ const DIFFICULTY_MAP: Record<DifficultyLevel, Difficulty> = {
   high: 'medium',
   difficult: 'hard',
 };
+// The paper's purpose, in the control's order (plain first). Not persisted, so a position may be added later,
+// but append, never insert. A remedial paper is the easy band and an enrichment one the hard band: the offline
+// generator reads only `difficulty`, and the live prompt gets both that and a clause of its own.
+const PURPOSE_IDS = ['plain', 'remedial', 'enrichment'] as const;
+type PurposeId = (typeof PURPOSE_IDS)[number];
+const PURPOSE_DIFFICULTY: Partial<Record<PurposeId, Difficulty>> = { remedial: 'easy', enrichment: 'hard' };
 // 25 and 30 are appended (saved positions keep their meaning) and shown only on a wide scope.
 const NUM_Q_OPTIONS = ALL_QUESTION_COUNTS;
 /**
@@ -172,6 +178,7 @@ export default function WorksheetScreen() {
   const subjects = getPickerSubjects();
   const gradeNames = grades.map(g => uiLang === 'ar' ? g.nameAr : g.name);
   const diffLabels = [t('difficultyNormal'), t('difficultyHigh'), t('difficultyDifficult')];
+  const purposeLabels = [t('worksheetPurposePlain'), t('worksheetPurposeRemedial'), t('worksheetPurposeEnrichment')];
   const numQLabels = NUM_Q_OPTIONS.map(n => String(n));
 
   const parseTypes = (raw?: string): Set<QType> => {
@@ -237,6 +244,7 @@ export default function WorksheetScreen() {
   const effNumQIdx = clampCountIndex(numQIdx, wideScope.isWide);
   const [selectedTypes, setSelectedTypes] = useState<Set<QType>>(parseTypes(params.selectedTypes));
   const [includePriorReview, setIncludePriorReview] = useState(false);
+  const [purposeIdx, setPurposeIdx] = useState(0);
   // What the class got wrong, carried in from the quiz results. State only: clearing it does not
   // touch a saved paper until the teacher saves again.
   const [carriedRemedial, setRemedial] = useState<RemedialItem[]>(() => (isHomework ? [] : parseRemedialParam(params.remedial)));
@@ -248,6 +256,12 @@ export default function WorksheetScreen() {
     pickedLessonId: pickedLesson.lessonId,
     wide: wideScope.isWide,
   }) ? carriedRemedial : [];
+  // A worksheet picks its purpose; homework has none, and a paper opened from quiz results is already remedial
+  // (its banner says so), so the control is not offered there and no purpose is sent.
+  const showPurpose = !isHomework && remedial.length === 0;
+  const purpose: PurposeId = showPurpose ? (PURPOSE_IDS[purposeIdx] ?? 'plain') : 'plain';
+  // What the summary and the footer name as the paper's level: its purpose when it has one.
+  const levelLabel = purpose === 'plain' ? diffLabels[diffIdx]! : purposeLabels[PURPOSE_IDS.indexOf(purpose)]!;
   // Whether a generation has run on THIS screen: the last record is global, and one from another screen
   // says nothing about this paper.
   const [generatedHere, setGeneratedHere] = useState(false);
@@ -543,7 +557,8 @@ export default function WorksheetScreen() {
         subjectName: subjects[subjectIdx].name,
         topic,
         lang,
-        difficulty: DIFFICULTY_MAP[DIFFICULTY_IDS[diffIdx]],
+        difficulty: PURPOSE_DIFFICULTY[purpose] ?? DIFFICULTY_MAP[DIFFICULTY_IDS[diffIdx]],
+        ...(purpose === 'plain' ? {} : { purpose }),
         numQuestions: NUM_Q_OPTIONS[effNumQIdx],
         questionTypes: Array.from(sanitizeQuestionTypes(selectedTypes, tickCtx)),
         // The checkbox is hidden on a wide scope; a stale tick must not split the cache key.
@@ -846,7 +861,7 @@ export default function WorksheetScreen() {
   // wide scope's hidden ones are not claimed, and the line is true to the paper.
   const requestTypes = sanitizeQuestionTypes(selectedTypes, tickCtx);
   const ticked = ALL_Q_TYPES.filter(type => requestTypes.has(type));
-  const summary = summaryLine({ questions: NUM_Q_OPTIONS[effNumQIdx], kinds: ticked.length, level: diffLabels[diffIdx] }, uiLang);
+  const summary = summaryLine({ questions: NUM_Q_OPTIONS[effNumQIdx], kinds: ticked.length, level: levelLabel }, uiLang);
   const preview = previewRows(ticked, NUM_Q_OPTIONS[effNumQIdx]!, 6);
   // A grade/subject pair with no book: the note that says so lives in the lesson card's body,
   // so the card stays open for as long as it applies (the same test `StrandedSelectionNote` makes).
@@ -891,7 +906,7 @@ export default function WorksheetScreen() {
       // The same paper at every difficulty, for a class that is not one
       // level. Costs three generations the first time a lesson is asked
       // for; every teacher after that is served from the pools.
-      secondary={{ label: t('worksheetThreeLevelsBtn'), onPress: () => generate({ levels: true }), disabled: !topic.trim() }}
+      secondary={purpose === 'plain' ? { label: t('worksheetThreeLevelsBtn'), onPress: () => generate({ levels: true }), disabled: !topic.trim() } : undefined}
       accent={ACCENT}
       docked={docked}
       hidden={docked && saveBarVisible}
@@ -946,7 +961,20 @@ export default function WorksheetScreen() {
       {/* In three-level mode the difficulty IS the active tab, so the control
           switches papers instead of relabelling the one on screen — which
           filed it under the wrong level on the next tab tap. */}
-      <SegmentedControl label={t('difficultyLabel')} options={diffLabels} index={diffIdx} onChange={i => (levels ? showLevel(i) : setDiffIdx(i))} accent={ACCENT} />
+      {showPurpose ? (
+        <View style={{ gap: SPACE.xs }}>
+          <SegmentedControl label={t('worksheetPurposeLabel')} options={purposeLabels} index={purposeIdx} onChange={setPurposeIdx} accent={ACCENT} />
+          {purpose !== 'plain' ? (
+            <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, lineHeight: 19, textAlign: isRTL ? 'right' : 'left' }}>
+              {t(purpose === 'remedial' ? 'worksheetPurposeRemedialHint' : 'worksheetPurposeEnrichmentHint')}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+      {/* The purpose sets the level (remedial easy, enrichment hard), so the level control is only for the plain paper. */}
+      {purpose === 'plain' ? (
+        <SegmentedControl label={t('difficultyLabel')} options={diffLabels} index={diffIdx} onChange={i => (levels ? showLevel(i) : setDiffIdx(i))} accent={ACCENT} />
+      ) : null}
 
       <View style={{ gap: SPACE.xs }}>
         <Stepper label={t('numQuestionsLabel')} options={numQLabels.slice(0, visibleCountOptions(wideScope.isWide))} index={effNumQIdx} onChange={setNumQIdx} accent={ACCENT} />
@@ -1010,7 +1038,7 @@ export default function WorksheetScreen() {
         subtitle={`${topic.trim() || t('selectLesson')} · ${gradeNames[gradeIdx]}`}
         rows={preview.rows.map(r => ({ n: r.n, tag: r.type ? typeLabels[r.type] : null }))}
         more={moreRowsLabel(preview.remainder, uiLang)}
-        footer={[summaryLine({ questions: NUM_Q_OPTIONS[effNumQIdx] }, uiLang), diffLabels[diffIdx]!]}
+        footer={[summaryLine({ questions: NUM_Q_OPTIONS[effNumQIdx] }, uiLang), levelLabel]}
         note={t(isHomework ? 'genPreviewHomeworkNote' : 'genPreviewWorksheetNote')}
         accent={ACCENT}
       />

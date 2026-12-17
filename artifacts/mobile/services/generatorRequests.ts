@@ -39,6 +39,7 @@ export type WorksheetForm = {
   questionTypes: NonNullable<AIRequest['questionTypes']>;
   includePriorReview: boolean;
   remedial?: RemedialItem[];
+  purpose?: 'remedial' | 'enrichment';
   regenerate?: boolean;
   previous?: unknown;
 };
@@ -72,6 +73,7 @@ export function buildWorksheetRequest(form: WorksheetForm, grounding: GeneratorG
     ...noLessonField(grounding.grounded),
     contextSource: (remedial ? 'teacher' : 'curriculum') as 'curriculum' | 'teacher',
     ...(remedial ? { remedial } : {}),
+    ...(form.purpose ? { purpose: form.purpose } : {}),
     ...regenerationFields(form.regenerate === true, form.previous),
     includePriorReview: usePrior,
     priorKnowledge: usePrior ? unitPrior : undefined,

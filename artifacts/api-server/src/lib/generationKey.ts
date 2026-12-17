@@ -21,6 +21,7 @@ import { hasEarlyMathWording, isFirstGrade, isSecondGrade, isThirdGrade } from "
 import { slideFigureKindsFor, wantsFigures } from "./figurePrompt.ts";
 import { EARLY_DIFFICULTY_KINDS, EARLY_DIFFICULTY_VERSION, earlyGradeOf } from "./earlyGrade.ts";
 import { parseRemedial } from "./remedial.ts";
+import { parsePurpose } from "./worksheetPurpose.ts";
 
 /**
  * The kinds whose prompt carries the Grade 1 clause (`firstGrade.ts`), and the
@@ -322,6 +323,9 @@ export function generationKeys(
     // example may carry a `visual`. Never served to a request that was not offered them, nor the reverse; absent
     // otherwise, so with the flag off (the default) no key changes and no existing pool is orphaned.
     slideFigures: kind === "lesson-teaching" && slideFigureKindsFor("lesson-teaching", body).length > 0 ? true : undefined,
+    // Only on a worksheet that asks to be remedial or enrichment (`worksheetPurpose.ts`): its prompt carries a clause, so the
+    // plain paper and each purpose are three artifacts, in the coarse key too. Absent otherwise, so no existing key moves.
+    purpose: kind === "worksheet" ? parsePurpose(body.purpose) : undefined,
     // Only on a lesson plan that asks for a prior-knowledge review.
     priorReview: kind === "lesson-plan" && asksForPriorReview(body) ? PRIOR_REVIEW_CLAUSE_VERSION : undefined,
   };
