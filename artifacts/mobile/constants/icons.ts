@@ -69,6 +69,12 @@ export const CONCEPTS = {
    * and a wine #6B1D3A 4.8 from the lesson game's spot accent (gameAmber.test.ts).
    */
   'teaching-strategies': { icon: 'library-outline', color: '#4C1D3D' },
+  /**
+   * «بنك الأسئلة» (`app/ai-tools/question-bank`): a shelf of ready questions to pick from. Dark leather brown: the one
+   * hue family no concept used, ΔE2000 18 from the nearest concept (the geogebra red), and not amber (low saturation).
+   * A deep petrol #0F4C5C passed the concept pins but sat 5.4 from the lesson-flow step colours (#20576F).
+   */
+  'question-bank': { icon: 'albums-outline', color: '#6B4423' },
 } as const satisfies Record<string, Concept>;
 
 export type ConceptId = keyof typeof CONCEPTS;
