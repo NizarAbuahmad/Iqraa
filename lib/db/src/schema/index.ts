@@ -66,3 +66,6 @@ export * from "./usage";
 
 // The whole-student report: teacher skill ratings and a semester note — see studentReport.ts
 export * from "./studentReport";
+
+// Reusable questions: the shared catalog and a teacher's own — see bankQuestions.ts
+export * from "./bankQuestions";

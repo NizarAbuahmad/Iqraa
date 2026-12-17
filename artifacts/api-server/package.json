@@ -8,6 +8,7 @@
     "build": "node ./build.mjs",
     "start": "node --enable-source-maps ./dist/index.mjs",
     "seed:test-accounts": "node ./scripts/seed-test-accounts.mjs",
+    "seed:question-bank": "node ./scripts/run-bundled.mjs scripts/seed-question-bank.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.scripts.json --noEmit",
     "test": "node --experimental-strip-types --test \"src/**/__tests__/**/*.test.ts\""
   },

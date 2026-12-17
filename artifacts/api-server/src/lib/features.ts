@@ -64,3 +64,8 @@ export function masteryGateEnabled(): boolean {
 export function guardianApprovalEnabled(): boolean {
   return process.env.GUARDIAN_APPROVAL === "true";
 }
+
+/** The question bank (`/question-bank/*`). Off unless QUESTION_BANK_ENABLED=true; read per call so a deploy can flip it. */
+export function questionBankEnabled(): boolean {
+  return process.env.QUESTION_BANK_ENABLED === "true";
+}

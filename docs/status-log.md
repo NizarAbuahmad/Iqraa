@@ -10,6 +10,53 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Question bank, PR 1 — schema, book seed and read API — 2026-12-17
+
+**What:** the first of three PRs for a shared bank of reusable questions (design:
+`docs/superpowers/specs/2026-12-17-question-bank-design.md`). This one is storage and a read path; nothing a
+user can see.
+- Table `bank_questions` (`lib/db/src/schema`, migration `0038_curvy_krista_starr`), additive, with row-level security:
+  the select policy lets a teacher read approved catalog rows (owner NULL) and their own rows (any status), and the write
+  policies let them write only their own private rows. `origin_ref` is unique per origin among catalog rows only, so a
+  teacher's private rows never clash on it; a CHECK (`bank_questions_catalog_origin_chk`) keeps origins `book` and
+  `ai_batch` on catalog rows, so a teacher cannot plant a private row that the seed would then adopt.
+- `modules/questionBank/fromBookItem.ts` maps the book items of `lib/curriculum` to bank rows. A book item's status
+  becomes `key_basis` unchanged — 117 `verified`, 120 `computed`, 237 in all — and a `computed` item is never upgraded.
+  `seedBook.ts` writes them idempotently (re-running skips unchanged rows, leaves an admin's `status` alone and
+  reports a changed key).
+- `GET /question-bank/questions` (teacher roles; `lessonId` required; `scope`, `type`, `difficulty`, `limit`, `offset`),
+  behind `QUESTION_BANK_ENABLED`, **off by default** (404 for a signed-in teacher while off). The route also states the
+  select policy in its own WHERE clause, so isolation does not depend on `RLS_ENFORCE`; RLS is the second wall. The reply
+  carries no owner id, hash or approval fields.
+- **The seed is a manual step**, run by a person and never from `deploy.yml`:
+  `pnpm --filter @workspace/api-server run seed:question-bank` with `DATABASE_URL` pointing at the target database.
+
+**For PR 2:** RLS cannot stop a teacher writing `key_basis = 'verified'` on their own private row, so the write path must
+force `key_basis` to `teacher` / `ai_unchecked` for teacher-written rows. Copying a bank question into an evaluation
+must build the short-answer rubric itself: bank rows keep `rubric` null.
+Saving and de-duplicating must use one stem key: the spec names `questionStemKey` (which strips «الإجابة المقترحة» on a
+true/false item) while PR 1's `stemHash` uses its own normaliser, so PR 2 reconciles the two before any save path exists.
+
+**Verified:** run in a worktree on a throwaway local Postgres, 2026-12-17:
+- `pnpm run typecheck` — clean.
+- `artifacts/api-server`: `pnpm build` then `pnpm test` without any database variable — 3,766 pass, 0 fail, 0 skipped;
+  with `DATABASE_URL`, `RLS_TEST_DATABASE_URL` and `TEST_DATABASE_URL` set — 4,534 pass, 0 fail, 0 skipped.
+- `lib/db` `pnpm test` with the database — 89 pass, 0 fail (the throwaway database was dropped and migrated from scratch first;
+  `drizzle-kit generate` then reports no schema changes).
+- `lib/curriculum` `pnpm test` — 1,033 pass, 0 fail.
+- `artifacts/mobile` `pnpm test` (untouched by this PR) — 11,151 tests, 11,141 pass, 0 fail, 10 skipped.
+- The route's own database test (`routes/__tests__/questionBank.db.test.ts`, built bundle) covers: 401 with the flag off,
+  404 for a teacher with it off, 403 for a parent, 400s, the catalog plus only the caller's own rows (their draft
+  included, their retired row not), narrowing filters with a matching total, no owner identity in the reply, and, on a
+  second server with `RLS_ENFORCE` off, that no one else's private, draft or retired row appears.
+- The book copy test asserts that every non-quarantined item becomes exactly one bank row.
+
+**Not verified:** the migration and the seed ran only on a throwaway local Postgres — not on production or Neon, and
+the seed has not been run against any real database. RLS under `RLS_ENFORCE` in production is not exercised. The flag is
+off and nothing user-visible changed, so there is no «ما الجديد» entry. No browser or mobile surface exists yet.
+`artifacts/math-verifier`'s `test_equations.py` was not run (its Python dependencies, sympy among them, are not
+installed here); this PR does not touch it.
+
 ## Lesson plans: the live prompt asks for a «جادّ» question too — 2026-12-17
 
 **What:** the copy review on 2026-12-08 (#1642) changed the offline collaborative step's «سؤالًا واحدًا حقيقيًا»
