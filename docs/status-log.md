@@ -10,6 +10,22 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Lesson plans: the live prompt asks for a «جادّ» question too — 2026-12-17
+
+**What:** the copy review on 2026-12-08 (#1642) changed the offline collaborative step's «سؤالًا واحدًا حقيقيًا»
+to «جادًّا», but the live prompt (`LESSON_STYLE_RULES_AR` in `artifacts/api-server/src/lib/prompts.ts`) still asked for
+«سؤال حقيقي» in the `collaborative` clause and «سؤالًا حقيقيًا» in the `teach-collaborate` clause, and the model copied
+those words into the plan. A production plan (Grade 5 digital skills, direct + collaborative, 2026-12-13) showed it.
+Both clauses now say «جادّ» / «جادًّا». The other «حقيقي» uses in the prompts («اعتماد متبادل حقيقي», «اختبار مدرسي
+حقيقي», «أدوات حقيقية») were not part of that review and stay.
+
+**Verified:** a new test in `lessonStylePrompts.test.ts` fails both styles on the old prompt and passes on the new one. API
+build and the full API suite pass (3,747 tests), and the monorepo typecheck is clean.
+
+**Not verified:** no live plan has been generated with the new prompt. The model is asked for the word, not forced to
+use it, so a plan can still say «حقيقيًا». Plans already saved keep their text. No «ما الجديد»: a one-word change
+to the prompt is not a feature.
+
 ## Privacy policy: uploaded images are stripped of device data — 2026-12-16
 
 **What:** the §1 sentence in `artifacts/mobile/constants/legal.ts` (both languages) said an attached image "may be stored as your
