@@ -50,12 +50,18 @@ test('the required keys are all there, one error string per failure kind', () =>
   assert.equal(ar.qbBadgeOwned, 'لي');
 });
 
-test('count strings read naturally for 1, 2, 5 and 12', () => {
-  const sel = ar.qbSelectedCount as (n: number) => string;
-  const add = ar.qbAdded as (n: number) => string;
-  for (const n of [1, 2, 5, 12]) {
-    assert.ok(sel(n).length > 0 && add(n).length > 0);
-    assert.doesNotMatch(sel(n), /undefined|NaN/);
-  }
-  assert.equal(sel(2), 'سؤالان مختاران');
+test('count strings are exact for 1, 2, 5 and 12, in both languages', () => {
+  const f = (t: Record<string, unknown>, k: string) => t[k] as (n: number) => string;
+  const got = (t: Record<string, unknown>, k: string) => [1, 2, 5, 12].map(n => f(t, k)(n));
+  assert.deepEqual(got(ar, 'qbSelectedCount'), ['سؤال واحد مختار', 'سؤالان مختاران', '٥ أسئلة مختارة', '١٢ سؤالًا مختارًا']);
+  assert.deepEqual(got(ar, 'qbAdded'), ['أُضيف سؤال واحد إلى التقييم', 'أُضيف سؤالان إلى التقييم', 'أُضيفت ٥ أسئلة إلى التقييم', 'أُضيف ١٢ سؤالًا إلى التقييم']);
+  assert.deepEqual(got(en, 'qbSelectedCount'), ['1 question selected', '2 questions selected', '5 questions selected', '12 questions selected']);
+  assert.deepEqual(got(en, 'qbAdded'), ['1 question added to the evaluation', '2 questions added to the evaluation', '5 questions added to the evaluation', '12 questions added to the evaluation']);
+});
+
+test('qbErrTooMany takes the cap, so the number is never hardcoded', () => {
+  assert.equal((ar.qbErrTooMany as Function).length, 1);
+  assert.equal((en.qbErrTooMany as Function).length, 1);
+  assert.match((en.qbErrTooMany as (n: number) => string)(20), /\b20\b/);
+  assert.match((en.qbErrTooMany as (n: number) => string)(7), /\b7\b/);
 });
