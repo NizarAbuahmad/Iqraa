@@ -19,6 +19,7 @@ import { isLessonBlendId } from "@workspace/lesson-style";
 import { QUIZ_TYPE_ORDER, type QuizType } from "./generationShape.ts";
 import { coverageClauseAr, coverageClauseEn } from "./coverage.ts";
 import { parseRemedial, remedialClauseAr, remedialClauseEn } from "./remedial.ts";
+import { parsePurpose, purposeClauseAr, purposeClauseEn } from "./worksheetPurpose.ts";
 import { revisionClauseAr, revisionClauseEn } from "./revision.ts";
 import { FIRST_GRADE_DIFFICULTY_AR, FIRST_GRADE_DIFFICULTY_EN, firstGradeClauseAr, firstGradeClauseEn, isFirstGrade } from "./firstGrade.ts";
 import { earlyDifficultyAr, earlyDifficultyEn, earlyGradeOf } from "./earlyGrade.ts";
@@ -554,13 +555,14 @@ export function worksheetPromptAr(b: any): string {
     ? b.priorKnowledge
     : null;
   const remedial = isHW ? [] : parseRemedial(b.remedial);
+  const purpose = isHW ? undefined : parsePurpose(b.purpose);
   return `أنشئ ${isHW ? "واجبًا منزليًا" : "ورقة عمل"} لمادة ${b.subject} للصف ${b.grade} حول "${b.topic}".
 عدد الأسئلة: ${n}
 أنواع الأسئلة المطلوبة (لا تستعمل غيرها، ووزّع الأسئلة عليها): ${types.join(", ")}
 ${worksheetTypeShapesAr(types)}
 ${difficultyClauseAr(b)}
 ${wantsWP ? "\nيجب تضمين مسألة حياتية واحدة على الأقل (سيناريو واقعي يتطلب تطبيق مفاهيم الدرس، بأسلوب «حل مسائل حياتية»)." : ""}
-${prior ? `\nابدأ بقسم «مراجعة سابقة» فيه سؤالان أو ثلاثة فقط مبنية حرفيًا على هذه المفاهيم السابقة (لا تختلق غيرها):\n- ${prior.join("\n- ")}` : ""}${coverageClauseAr(b, !!example)}${remedialClauseAr(remedial)}
+${prior ? `\nابدأ بقسم «مراجعة سابقة» فيه سؤالان أو ثلاثة فقط مبنية حرفيًا على هذه المفاهيم السابقة (لا تختلق غيرها):\n- ${prior.join("\n- ")}` : ""}${coverageClauseAr(b, !!example)}${remedialClauseAr(remedial)}${purposeClauseAr(purpose)}
 ${b.additionalContext ? `\nسياق الكتاب المدرسي (استخدمه لصياغة أسئلة دقيقة ومرتبطة بالمنهج):\n${b.additionalContext}` : ""}
 ${example ? workedExampleRuleAr(n) : isHW ? "" : worksheetKindRuleAr(b, n)}${firstGradeClauseAr(b, "paper")}${figureClausesAr(b)}
 أعد JSON بالشكل الآتي (بالعربية):
@@ -599,13 +601,14 @@ export function worksheetPromptEn(b: any): string {
     ? b.priorKnowledge
     : null;
   const remedial = isHW ? [] : parseRemedial(b.remedial);
+  const purpose = isHW ? undefined : parsePurpose(b.purpose);
   return `Create a ${isHW ? "homework assignment" : "worksheet"} for ${b.subject}, ${b.grade}, on "${b.topic}".
 Number of questions: ${n}
 ${difficultyClauseEn(b)}
 Question types requested (use no others, and spread the questions across them): ${types.join(", ")}
 ${worksheetTypeShapesEn(types)}
 ${wantsWP ? "\nInclude at least one real-life word problem (a realistic scenario that requires applying the lesson concepts)." : ""}
-${prior ? `\nStart with a "Prior knowledge review" section of 2–3 questions drawn only from these concepts (do not invent others):\n- ${prior.join("\n- ")}` : ""}${coverageClauseEn(b, !!example)}${remedialClauseEn(remedial)}
+${prior ? `\nStart with a "Prior knowledge review" section of 2–3 questions drawn only from these concepts (do not invent others):\n- ${prior.join("\n- ")}` : ""}${coverageClauseEn(b, !!example)}${remedialClauseEn(remedial)}${purposeClauseEn(purpose)}
 ${b.additionalContext ? `\nTextbook context (use this to craft accurate, curriculum-aligned questions):\n${b.additionalContext}` : ""}
 ${example ? workedExampleRuleEn(n) : isHW ? "" : worksheetKindRuleEn(b, n)}${firstGradeClauseEn(b, "paper")}${figureClausesEn(b)}
 Return JSON in this exact shape:

@@ -412,7 +412,8 @@ test('the worksheet screen keeps the worked-example note for the worksheet only'
 
 test('both generate actions are in the docked spot, and neither can start while there is no lesson', () => {
   assert.match(worksheetCode, /onPress=\{\(\) => generate\(\)\}/);
-  assert.match(worksheetCode, /secondary=\{\{ label: t\('worksheetThreeLevelsBtn'\), onPress: \(\) => generate\(\{ levels: true \}\), disabled: !topic\.trim\(\) \}\}/);
+  // The three-level button is the plain paper's: a remedial or enrichment paper has one level, set by its purpose.
+  assert.match(worksheetCode, /secondary=\{purpose === 'plain' \? \{ label: t\('worksheetThreeLevelsBtn'\), onPress: \(\) => generate\(\{ levels: true \}\), disabled: !topic\.trim\(\) \} : undefined\}/);
   assert.match(worksheetCode, /disabled=\{!topic\.trim\(\)\}/);
   // Not needTopicHint: it says «أعلاه»/"above", wrong when the button is in the desktop side column.
   assert.match(worksheetCode, /hint=\{t\('genNeedLessonHint'\)\}/);
@@ -493,7 +494,9 @@ test('a stranded grade/subject pair keeps the worksheet lesson card open, so its
 test('the summary counts the types the request will carry, not the chips ticked', () => {
   assert.match(worksheetCode, /const requestTypes = sanitizeQuestionTypes\(selectedTypes, tickCtx\);/);
   assert.match(worksheetCode, /const ticked = ALL_Q_TYPES\.filter\(type => requestTypes\.has\(type\)\);/);
-  assert.match(worksheetCode, /summaryLine\(\{ questions: NUM_Q_OPTIONS\[effNumQIdx\], kinds: ticked\.length, level: diffLabels\[diffIdx\] \}, uiLang\)/);
+  assert.match(worksheetCode, /summaryLine\(\{ questions: NUM_Q_OPTIONS\[effNumQIdx\], kinds: ticked\.length, level: levelLabel \}, uiLang\)/);
+  // The level named is the purpose's when the paper has one, else the difficulty picked.
+  assert.match(worksheetCode, /const levelLabel = purpose === 'plain' \? diffLabels\[diffIdx\]! : purposeLabels\[PURPOSE_IDS\.indexOf\(purpose\)\]!;/);
 });
 
 // ── Review fixes: ink on a card, the primary label, the repeated refusal ────
@@ -1453,4 +1456,17 @@ test('both lesson-plan screens draw the style hint / sequence line from one shar
   assert.match(noteCode, /isRTL \? ' ← ' : ' → '/);
   assert.match(noteCode, /choiceChips\(choice\)/);
   assert.doesNotMatch(noteCode, /\bpalette\b/);
+});
+
+test('the worksheet purpose: a control for the plain screen only, and the level follows it', () => {
+  // Offered on a worksheet with no carried quiz facts; homework and a paper opened from results have none.
+  assert.match(worksheetCode, /const showPurpose = !isHomework && remedial\.length === 0;/);
+  assert.match(worksheetCode, /const purpose: PurposeId = showPurpose \? \(PURPOSE_IDS\[purposeIdx\] \?\? 'plain'\) : 'plain';/);
+  // Remedial is the easy band and enrichment the hard one (the offline generator reads only `difficulty`),
+  // and the plain request carries no `purpose` field at all.
+  assert.match(worksheetCode, /const PURPOSE_DIFFICULTY: Partial<Record<PurposeId, Difficulty>> = \{ remedial: 'easy', enrichment: 'hard' \};/);
+  assert.match(worksheetCode, /difficulty: PURPOSE_DIFFICULTY\[purpose\] \?\? DIFFICULTY_MAP\[DIFFICULTY_IDS\[diffIdx\]\],/);
+  assert.match(worksheetCode, /\.\.\.\(purpose === 'plain' \? \{\} : \{ purpose \}\),/);
+  // The positions are a list the control indexes: appended, never inserted.
+  assert.match(worksheetCode, /const PURPOSE_IDS = \['plain', 'remedial', 'enrichment'\] as const;/);
 });
