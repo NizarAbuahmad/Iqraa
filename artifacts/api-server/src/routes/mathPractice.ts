@@ -6,6 +6,9 @@
  *   `self`-linked roster row of the account (`math_practice_results`), keeping the
  *   best ratio; each call is an attempt. An account with no roster row gets
  *   `{ saved: false }`: its score stays on the device, which is not an error.
+ * - `GET /student/math-practice` — the student's own best score per lesson, read from
+ *   the account's `self`-linked roster rows (best ratio across them); `{ results: [] }`
+ *   with no roster row. The Student Path draws it as a marker, never as mastery.
  * - `GET /classes/:id/math-practice` — the live members of the teacher's live class
  *   who practised, one row per (student, lesson).
  *
@@ -15,13 +18,13 @@
  */
 import { Router } from "express";
 import { db, classMemberships, mathPracticeResults, students } from "@workspace/db";
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { authMiddleware, requireRole, TEACHER_ROLES, type AuthenticatedRequest } from "../middlewares/auth.js";
 import { studentAccountsEnabled } from "../lib/features.js";
 import { findLiveClass } from "../lib/classOwnership.js";
 import { selfLinkedStudentIds } from "../lib/familyAccess.ts";
 import { logger } from "../lib/logger";
-import { parsePractice } from "../modules/mathPractice/practice.ts";
+import { bestPerLesson, parsePractice } from "../modules/mathPractice/practice.ts";
 
 const router = Router();
 
@@ -62,6 +65,31 @@ router.put("/student/math-practice", async (req: AuthenticatedRequest, res) => {
   } catch (err) {
     logger.error({ err }, "math practice save failed");
     res.status(500).json({ error: "Failed to save your result" });
+  }
+});
+
+// A student reads their own best score per lesson (the Student Path draws it as a
+// marker beside a lesson; it never counts as mastery). Own rows only: the ids come
+// from the account's self-linked roster rows, never from the request.
+router.get("/student/math-practice", async (req: AuthenticatedRequest, res) => {
+  try {
+    if (!studentAccountsEnabled()) {
+      res.status(403).json({ code: "student_accounts_disabled", error: "Parent and student accounts are not available yet." });
+      return;
+    }
+    const rows = await selfLinkedStudentIds(req.user!.id);
+    if (rows.length === 0) {
+      res.json({ results: [] });
+      return;
+    }
+    const found = await db
+      .select({ lessonId: mathPracticeResults.lessonId, correct: mathPracticeResults.correct, total: mathPracticeResults.total })
+      .from(mathPracticeResults)
+      .where(inArray(mathPracticeResults.studentId, rows));
+    res.json({ results: bestPerLesson(found) });
+  } catch (err) {
+    logger.error({ err }, "math practice read failed");
+    res.status(500).json({ error: "Failed to load your practice" });
   }
 });
 

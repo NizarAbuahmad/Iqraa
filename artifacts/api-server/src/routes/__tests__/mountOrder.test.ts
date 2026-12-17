@@ -169,6 +169,8 @@ describe("API mount order", { skip: built ? false : "run `pnpm build` first" }, 
     // existing /student routes.
     const read = await fetch(`${base}/student/lesson-explanation/kbl-x`);
     assert.equal(read.status, 401);
+    const available = await fetch(`${base}/student/lesson-explanation?lessonIds=kbl-x`);
+    assert.equal(available.status, 401);
     const report = await fetch(
       `${base}/student/lesson-explanation/00000000-0000-4000-8000-000000000000/report`,
       { method: "POST" },
@@ -295,12 +297,17 @@ describe("API mount order", { skip: built ? false : "run `pnpm build` first" }, 
     assert.ok(["ok", "unreachable"].includes(body.verifier));
   });
 
-  it("keeps the AI test-budget status public", async () => {
-    const res = await fetch(`${base}/healthz/ai-budget`);
-    assert.equal(res.status, 200);
-    const body = (await res.json()) as { liveMode: boolean; limitUsd: number };
-    assert.equal(typeof body.liveMode, "boolean");
-    assert.equal(typeof body.limitUsd, "number");
+  it("hides the AI budget status without ADMIN_DEBUG_KEY", async () => {
+    // It was public until 2026-12-12: spend, remaining budget and the model
+    // names tell an attacker when exhausting the shared budget is cheap. It is
+    // the operator's, so it is gated like /healthz/errors and /healthz/pool.
+    // 404 whatever header is sent, and the body must not carry any budget field.
+    for (const headers of [{}, { "X-Admin-Key": "guess" }, { "X-Admin-Key": "" }]) {
+      const res = await fetch(`${base}/healthz/ai-budget`, { headers });
+      assert.equal(res.status, 404);
+      const text = await res.text();
+      assert.ok(!/limitUsd|spentUsd|liveMode|Model/.test(text), `leaked budget fields: ${text}`);
+    }
   });
 
   it("hides the recent-errors endpoint without ADMIN_DEBUG_KEY set", async () => {
@@ -334,6 +341,10 @@ describe("API mount order", { skip: built ? false : "run `pnpm build` first" }, 
       body: "{}",
     });
     assert.equal(assign.status, 401, "assigning a school must require a token");
+    const mySchool = await fetch(`${base}/school/me`);
+    assert.equal(mySchool.status, 401, "a teacher's school must require a token");
+    const notSchool = await fetch(`${base}/school-nothing-lives-here`);
+    assert.equal(notSchool.status, 404, "the /school guard must not swallow other paths");
     const unowned = await fetch(`${base}/exam-calendar-nothing-lives-here`);
     assert.equal(unowned.status, 404);
   });
@@ -408,6 +419,16 @@ describe("API mount order", { skip: built ? false : "run `pnpm build` first" }, 
     const id = "00000000-0000-0000-0000-000000000000";
     const res = await fetch(`${base}/classes/${id}/students/${id}/record`);
     assert.equal(res.status, 401, "a student's record must require a token");
+  });
+
+  it("guards the whole-student report", async () => {
+    // routes/studentReport.ts carries its own guards per route (it is mounted at
+    // the root, so a bare `router.use` there would guard every later router).
+    // Like the record, it also sits under the roster's guarded prefix, so this
+    // passes before the route exists; a 404 would mean that prefix was lost.
+    const id = "00000000-0000-0000-0000-000000000000";
+    const res = await fetch(`${base}/classes/${id}/students/${id}/report`);
+    assert.equal(res.status, 401, "a student's report must require a token");
   });
 
   it("guards the class mark book", async () => {
@@ -839,11 +860,27 @@ describe("API mount order", { skip: built ? false : "run `pnpm build` first" }, 
     const id = "00000000-0000-0000-0000-000000000000";
     for (const [method, p] of [
       ["PUT", "/student/math-practice"],
+      ["GET", "/student/math-practice"],
       ["GET", `/classes/${id}/math-practice`],
     ] as const) {
       const res = await fetch(`${base}${p}`, { method });
       assert.equal(res.status, 401, `${method} ${p} must require a token`);
     }
+  });
+
+  it("guards the class goal routes", async () => {
+    const id = "00000000-0000-0000-0000-000000000000";
+    for (const [method, p] of [
+      ["GET", `/classes/${id}/homework-goal`],
+      ["PUT", `/classes/${id}/homework-goal`],
+      ["GET", "/student/class-goals"],
+    ] as const) {
+      const res = await fetch(`${base}${p}`, { method });
+      assert.equal(res.status, 401, `${method} ${p} must require a token`);
+    }
+    // The new routers must not have installed a guard for everything after them.
+    const unowned = await fetch(`${base}/no-such-class-goal-path/${id}`);
+    assert.equal(unowned.status, 404);
   });
 
   it("keeps the class join-code lookup public, and closed while student accounts are off", async () => {

@@ -13,6 +13,7 @@
  * It also lets the open action be properly `disabled` for a gone row without
  * swallowing the ✕.
  */
+import { TYPE } from '@/constants/theme';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -88,6 +89,6 @@ export function ClassResourceRow({
 const styles = StyleSheet.create({
   row: { alignItems: 'center', gap: 12, padding: 14, borderRadius: 12, borderWidth: 1 },
   icon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  name: { fontSize: 15 },
+  name: { fontSize: TYPE.body },
   meta: { fontSize: 13, lineHeight: 21, marginTop: 2 },
 });

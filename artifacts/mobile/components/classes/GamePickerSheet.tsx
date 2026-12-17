@@ -78,7 +78,7 @@ export function GamePickerSheet({
                 {g.lessons.map(l => {
                   const on = openId === l.id;
                   return (
-                    <View key={l.id} style={[styles.lesson, { borderColor: on ? colors.primary : colors.border }]}>
+                    <View key={l.id} style={[styles.lesson, { borderColor: on ? colors.primary : colors.controlBorder }]}>
                       <Pressable
                         onPress={() => setOpenId(on ? null : l.id)}
                         accessibilityRole="button"

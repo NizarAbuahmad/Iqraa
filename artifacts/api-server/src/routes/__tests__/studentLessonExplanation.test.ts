@@ -45,7 +45,7 @@ describe("student lesson-explanation modules make no model call", () => {
       const next = source.indexOf("export async function", start + 1);
       return source.slice(start, next === -1 ? undefined : next);
     };
-    for (const name of ["readApprovedExplanations", "isStudentVisibleExplanation"]) {
+    for (const name of ["readApprovedExplanations", "isStudentVisibleExplanation", "readAvailableLessonRefs"]) {
       const fn = body(name);
       assert.ok(fn.includes("isNotNull(aiArtifacts.studentApprovedAt)"), `${name} must filter on studentApprovedAt`);
       assert.ok(fn.includes("isNull(aiArtifacts.retiredAt)"), `${name} must exclude retired rows`);

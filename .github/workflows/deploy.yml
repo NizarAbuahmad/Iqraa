@@ -482,6 +482,13 @@ jobs:
           EXPO_PUBLIC_DEMO_MODE: "false"
         run: pnpm run build:web
 
+      # Pages rejects any file over 25 MiB («Pages only supports files up to 25
+      # MiB in size», runs 1068 and 1069). Say so here, once, before the upload
+      # below tries five times; the same check runs on every PR in e2e.yml.
+      - name: Web bundle fits Cloudflare Pages
+        working-directory: artifacts/mobile
+        run: node scripts/check-web-bundle-size.mjs dist 23
+
       # Direct Upload: Cloudflare receives artifacts/mobile/dist as-is and runs
       # no build of its own, which keeps its build quota out of the picture.
       #

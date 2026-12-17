@@ -29,6 +29,7 @@ import {
   academyLook,
   academyNavMode,
   academyTryHref,
+  academyVideoUrl,
   nextAcademyLesson,
 } from '@/services/academy';
 import { useAcademy, useAcademyActiveLesson } from '@/hooks/useAcademy';
@@ -182,6 +183,15 @@ export default function AcademyLessonScreen() {
               onPress={() => {
                 trackEvent('help_video_opened', { id: video.id, role: 'teacher', surface: 'academy' });
                 void openExternal(helpVideoPlayUrl(video));
+              }}
+            />
+          ) : academyVideoUrl(lesson) ? (
+            <Button
+              label={t('academyWatchVideo')}
+              variant="secondary"
+              onPress={() => {
+                trackEvent('academy_video_opened', { id: lesson.id });
+                void openExternal(academyVideoUrl(lesson)!);
               }}
             />
           ) : null}

@@ -49,6 +49,7 @@ import { and, asc, eq, isNull } from "drizzle-orm";
 import { lessonIdsForObjectiveIds } from "@workspace/curriculum";
 import { logger } from "../lib/logger";
 import { createRateLimiter } from "../lib/rateLimit";
+import { TAKE_HOURLY } from "../lib/codeLookupLimits.ts";
 import {
   AiBudgetExceededError,
   AiLiveModeOffError,
@@ -108,9 +109,12 @@ const router = Router();
  * per-IP ceiling on top so spraying random tokens still costs something.
  */
 const codeLimiter = createRateLimiter({ windowMs: 60_000, max: 240, name: "take" });
+// Hourly as well: 240/min alone is 14,400 code guesses an hour from one address
+// (lib/codeLookupLimits.ts). Not applied to /take/attempt, the sitting itself.
+const codeHourlyLimiter = createRateLimiter(TAKE_HOURLY);
 router.use("/take", (req, res, next) => {
   if (req.path.startsWith("/attempt")) return next();
-  return codeLimiter(req, res, next);
+  return codeLimiter(req, res, (err?: unknown) => (err ? next(err) : codeHourlyLimiter(req, res, next)));
 });
 router.use("/take/attempt", createRateLimiter({ windowMs: 60_000, max: 1500, name: "take-attempt-ip" }));
 router.use("/take/attempt", createRateLimiter({ windowMs: 60_000, max: 240, name: "take-attempt", key: bearerOrIp }));

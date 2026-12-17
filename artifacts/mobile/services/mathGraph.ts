@@ -20,9 +20,10 @@ export type CurveInput =
   | { ok: true; kind: 'vertical'; x: number }
   | { ok: false; reason: 'empty' | 'implicit-unsupported' | 'bad-vertical' };
 
-const EXPLICIT_LHS = /^(?:y|[fgh]\(x\))$/i;
+/** `y`, `f(x)`, `g(x)`, `h(x)`, and the names a Jordanian textbook gives a function: «ق(س)», «ك(س)», «هـ(س)», «د(س)» (the س is already x here). */
+const EXPLICIT_LHS = /^(?:y|[fgh]\(x\)|[قكهد]\u0640?\(x\))$/i;
 
-/** `y = …`, `f(x) = …`, a bare expression, or `x = number`. Anything else is refused. */
+/** `y = …`, `f(x) = …` (or «ق(س) = …»), a bare expression, or `x = number`. Anything else is refused. */
 export function parseCurveInput(src: string): CurveInput {
   const s = normaliseInput(src).replace(/ص/g, 'y');
   if (s === '') return { ok: false, reason: 'empty' };

@@ -83,6 +83,6 @@ const styles = StyleSheet.create({
   row: { alignItems: 'center', gap: SPACE.sm },
   main: { flex: 1, alignItems: 'center', gap: SPACE.md, minHeight: 44 },
   label: { fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption },
-  title: { fontFamily: 'Almarai_700Bold', fontSize: TYPE.body, marginTop: 2 },
+  title: { fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body, marginTop: 2 },
   close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 });

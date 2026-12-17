@@ -57,10 +57,11 @@ describe("getPersistenceFailure", () => {
   });
 
   it("can only ever be an operation name, never a driver message", () => {
-    // /healthz/ai-budget is public and unauthenticated on the stated grounds
-    // that it holds no secrets. A Drizzle error stringifies to the whole
-    // failing query, its parameters and the connection target, so this type
-    // being narrow is what keeps that endpoint honest.
+    // /healthz/ai-budget is behind ADMIN_DEBUG_KEY (it was public until
+    // 2026-12-12), but status endpoints get read by tools and pasted into
+    // tickets. A Drizzle error stringifies to the whole failing query, its
+    // parameters and the connection target, so this type being narrow is what
+    // keeps that endpoint honest.
     const value = getPersistenceFailure();
     assert.ok(value === null || value === "read" || value === "insert");
   });

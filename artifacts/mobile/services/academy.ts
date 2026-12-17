@@ -172,6 +172,17 @@ export const ACADEMY_LESSONS: readonly AcademyLesson[] = [
     minutes: 3,
   },
   {
+    id: 'mistakes',
+    track: 'assess',
+    titleKey: 'academyMistakesTitle',
+    summaryKey: 'academyMistakesSummary',
+    stepKeys: ['academyMistakesStep1', 'academyMistakesStep2', 'academyMistakesStep3', 'academyMistakesStep4'],
+    tipKeys: ['academyMistakesTip1', 'academyMistakesTip2', 'academyMistakesTip3'],
+    icon: 'analytics-outline',
+    route: '/evaluations',
+    minutes: 2,
+  },
+  {
     id: 'homework',
     track: 'communicate',
     titleKey: 'academyHomeworkTitle',
@@ -215,6 +226,17 @@ export const ACADEMY_LESSONS: readonly AcademyLesson[] = [
     toolId: 'game',
     minutes: 2,
   },
+  {
+    id: 'whiteboard',
+    track: 'smart',
+    titleKey: 'academyWhiteboardTitle',
+    summaryKey: 'academyWhiteboardSummary',
+    stepKeys: ['academyWhiteboardStep1', 'academyWhiteboardStep2', 'academyWhiteboardStep3', 'academyWhiteboardStep4'],
+    tipKeys: ['academyWhiteboardTip1', 'academyWhiteboardTip2', 'academyWhiteboardTip3'],
+    concept: 'whiteboard',
+    toolId: 'whiteboard',
+    minutes: 2,
+  },
 ];
 
 /** How a lesson is drawn: its tool's concept, or its own icon in the brand colour (`primary`). */
@@ -231,6 +253,22 @@ export function academyLook(
 
 export function academyLesson(id: string): AcademyLesson | null {
   return ACADEMY_LESSONS.find(l => l.id === id) ?? null;
+}
+
+/**
+ * Lessons that have a recorded page on www.iqrra.com/academy (generated in the Site_Iqra
+ * repo from `academyExport` plus the recordings in `e2e/academy/`). A lesson that is not
+ * listed has no video link; one is added here only once its site page is live.
+ */
+export const RECORDED_LESSON_IDS: ReadonlySet<string> = new Set([
+  'today', 'classes', 'files', 'lesson-plan', 'slides', 'worksheet', 'activity', 'quiz',
+  'evaluation', 'results', 'mistakes', 'homework', 'parents', 'check-before-class',
+  'games', 'whiteboard',
+]);
+
+/** The lesson's recorded walkthrough on the public site, or null when it has none yet. */
+export function academyVideoUrl(lesson: Pick<AcademyLesson, 'id'>): string | null {
+  return RECORDED_LESSON_IDS.has(lesson.id) ? `https://www.iqrra.com/academy/${lesson.id}` : null;
 }
 
 export function academyLessonsIn(track: AcademyTrackId): AcademyLesson[] {

@@ -515,7 +515,7 @@ export function MathSketchpad() {
               <Ionicons name={x.icon} size={20} color={active ? colors.primaryForeground : colors.primary} />
               <Text
                 numberOfLines={1}
-                style={{ color: active ? colors.primaryForeground : colors.primary, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.micro }}
+                style={{ color: active ? colors.primaryForeground : colors.primary, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.dense }}
               >
                 {t(x.label)}
               </Text>

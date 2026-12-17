@@ -44,6 +44,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { TYPE } from '@/constants/theme';
 
 type Props = {
   /** Index-aligned with the picker's full option list — the same array passed to the picker. */
@@ -94,5 +95,5 @@ const styles = StyleSheet.create({
     marginTop: -4,
     marginBottom: 16,
   },
-  text: { flex: 1, fontSize: 13, lineHeight: 20 },
+  text: { flex: 1, fontSize: TYPE.caption, lineHeight: 20 },
 });

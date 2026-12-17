@@ -400,7 +400,7 @@ const styles = StyleSheet.create({
   scroll: { flexGrow: 1, paddingHorizontal: 24 },
   icon: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginBottom: 20 },
   title: { fontSize: 22, marginBottom: 8, lineHeight: 30 },
-  desc: { fontSize: 15, lineHeight: 24, marginBottom: 20 },
+  desc: { fontSize: TYPE.body, lineHeight: 24, marginBottom: 20 },
   savedTitle: { fontSize: 14, marginBottom: 8 },
   roleButton: { marginTop: 12, borderWidth: 1.5, paddingVertical: 12, paddingHorizontal: 14, alignItems: 'center', gap: 10 },
   roleButtonText: { flex: 1, fontSize: 14 },
@@ -411,5 +411,5 @@ const styles = StyleSheet.create({
   roleLink: { fontSize: 13, marginTop: 10 },
   roleActions: { gap: 8, alignItems: 'center' },
   errorBanner: { alignItems: 'center', gap: 8, padding: 12, borderWidth: 1, marginTop: 16 },
-  errorText: { flex: 1, fontSize: 15, lineHeight: 24 },
+  errorText: { flex: 1, fontSize: TYPE.body, lineHeight: 24 },
 });

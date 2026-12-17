@@ -1,9 +1,10 @@
-// Each of the six moments mounts the shared Celebrate overlay
-// (docs/superpowers/specs/2026-10-22-celebrations-design.md; the fifth, a
-// homework project handed in on time, since 2026-10-30; the sixth, the last
-// Academy lesson finished, since 2026-12-03). The firing rules
+// Each of the five moments mounts the shared Celebrate overlay
+// (docs/superpowers/specs/2026-10-22-celebrations-design.md; the fourth, a
+// homework project handed in on time, since 2026-10-30; the fifth, the last
+// Academy lesson finished, since 2026-12-03; a sixth, «الدرس جاهز» on Create's
+// readiness board, went with the board on 2026-12-09). The firing rules
 // are pinned in celebration.test.ts and homeworkProject.test.ts; these pin
-// that each screen uses them. A seventh moment needs a test here, and every
+// that each screen uses them. A sixth moment needs a test here, and every
 // screen that mounts Celebrate must be one of the listed moments.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -99,15 +100,13 @@ test('finishing the last Academy lesson is celebrated once, on the crossing, nev
   assert.match(hook, /return crossed;/);
 });
 
-test('every screen that mounts Celebrate is one of the six moments', () => {
+test('every screen that mounts Celebrate is one of the five moments', () => {
   const MOMENTS = [
     'app/take/[code].tsx',
     'components/publicGames/GameShell.tsx',
     'app/(tabs)/school.tsx',
-    'app/(tabs)/index.tsx',
-    'components/today/PhoneToday.tsx',
     'app/homework-project/[id].tsx',
-    // The sixth (2026-12-03): the last lesson of «أكاديمية إقرأ».
+    // The fifth (2026-12-03): the last lesson of «أكاديمية إقرأ».
     'app/academy/[id].tsx',
   ];
   const mounts: string[] = [];
@@ -122,21 +121,14 @@ test('every screen that mounts Celebrate is one of the six moments', () => {
   assert.deepEqual(mounts.sort(), [...MOMENTS].sort(), 'a new celebration is a design decision: add it to CLAUDE.md, the celebrations spec and this file');
 });
 
-test('a prep checklist reaching all ready is celebrated, on the phone and on desktop', () => {
+test('Create no longer holds a celebration: the readiness board and its «الدرس جاهز» moment are gone', () => {
   const hook = read('hooks', 'useTodayLesson.ts');
-  assert.match(hook, /prepCrossing\(/, 'the hook decides the crossing with prepCrossing');
-  assert.doesNotMatch(hook, /justCompleted\(/, 'the hook must not re-implement the decision');
-  assert.match(hook, /getAllItemsChecked\(\)/, 'the board reads materials with the checked read, not getAllItems');
-  assert.doesNotMatch(hook, /\bgetAllItems\(/);
-  assert.match(hook, /authoritative: loaded/, 'only an authoritative read is judged');
-  assert.match(hook, /if \(!fromServer\) prevPrep\.current = null/, 'a degraded read drops the baseline');
-  assert.match(hook, /setLoaded\(fromServer\)/);
-  assert.match(hook, /prepJustReady/);
-  assert.match(hook, /screenFocused\.current\) reload\(\)/, 'the web window-focus reload only runs while Today is focused');
-  assert.match(hook, /skipKeyNow\.current === skipKey/, 'a skip save that resolves after a lesson change is ignored');
+  assert.doesNotMatch(hook, /prepCrossing|prepJustReady|Celebrate/);
+  // The web window-focus reload only runs while Today is focused; without the
+  // guard every tab's focus event would reload materials, classes and timetable.
+  assert.match(hook, /screenFocused\.current\) reload\(\)/, 'the web window-focus reload must stay guarded by screenFocused');
   for (const f of [['components', 'today', 'PhoneToday.tsx'], ['app', '(tabs)', 'index.tsx']]) {
     const src = read(...f);
-    assert.match(src, /<Celebrate\b/, `${f.join('/')} does not mount Celebrate`);
-    assert.match(src, /celebratePrepReady/, `${f.join('/')} does not say «الدرس جاهز»`);
+    assert.doesNotMatch(src, /<Celebrate\b|celebratePrepReady/, `${f.join('/')} still celebrates`);
   }
 });

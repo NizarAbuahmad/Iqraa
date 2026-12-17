@@ -6,6 +6,7 @@
  * product language is Arabic, the one screen a teacher reaches when something
  * has already gone wrong was the one screen that stopped speaking to them.
  */
+import { TYPE } from '@/constants/theme';
 import { Stack, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -56,7 +57,7 @@ export default function NotFoundScreen() {
                 {
                   flexDirection: rowDir,
                   backgroundColor: d.primary ? colors.primary : colors.card,
-                  borderColor: d.primary ? colors.primary : colors.border,
+                  borderColor: d.primary ? colors.primary : colors.controlBorder,
                   opacity: pressed ? 0.88 : 1,
                 },
               ]}
@@ -109,7 +110,7 @@ const styles = StyleSheet.create({
   },
   body: {
     fontFamily: 'Almarai_400Regular',
-    fontSize: 15,
+    fontSize: TYPE.body,
     lineHeight: 26,
     maxWidth: 340,
   },

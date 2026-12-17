@@ -130,7 +130,7 @@ const styles = StyleSheet.create({
   progress: { marginTop: SPACE.md, gap: SPACE.xs },
   track: { height: 8, borderRadius: 4, overflow: 'hidden' },
   fill: { position: 'absolute', top: 0, bottom: 0, borderRadius: 4 },
-  progressText: { fontFamily: 'Almarai_700Bold', fontSize: TYPE.caption },
+  progressText: { fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption },
   body: { padding: SPACE.lg },
   // The same reading column as the FAQ and «ما الجديد».
   column: { width: '100%', maxWidth: 760, alignSelf: 'center' },
@@ -139,6 +139,6 @@ const styles = StyleSheet.create({
   trackTitle: { fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.bodyLg },
   card: { paddingHorizontal: SPACE.md },
   lessonRow: { alignItems: 'center', gap: SPACE.md, paddingVertical: SPACE.md, minHeight: 64 },
-  lessonTitle: { fontFamily: 'Almarai_700Bold', fontSize: TYPE.body },
+  lessonTitle: { fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body },
   lessonMeta: { fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, marginTop: 2 },
 });

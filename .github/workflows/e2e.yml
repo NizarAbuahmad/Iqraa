@@ -85,6 +85,11 @@ jobs:
           EXPO_PUBLIC_DEMO_MODE: 'true'
         run: pnpm run build:web
 
+      # Cloudflare Pages refuses a file over 25 MiB; fail here, on the PR, not in Deploy.
+      - name: Web bundle fits Cloudflare Pages
+        working-directory: artifacts/mobile
+        run: node scripts/check-web-bundle-size.mjs dist 23
+
       - name: Install the browser
         run: pnpm --filter @workspace/e2e run install-browsers
 

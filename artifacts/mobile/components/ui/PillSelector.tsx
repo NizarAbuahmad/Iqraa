@@ -22,6 +22,7 @@ interface Colors {
   foreground: string;
   card: string;
   border: string;
+  controlBorder: string;
   mutedForeground: string;
   radius: number;
 }
@@ -111,7 +112,7 @@ function Pill<T extends string | number>({
         pillStyle,
         {
           backgroundColor: active ? accent : hovered ? colors.border : colors.card,
-          borderColor: active ? accent : colors.border,
+          borderColor: active ? accent : colors.controlBorder,
           borderRadius: colors.radius,
         },
       ]}

@@ -21,6 +21,7 @@ import {
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { randomUUID } from "node:crypto";
+import { stripImageMetadata } from "./imageMetadata.ts";
 
 let cachedClient: S3Client | null | undefined;
 
@@ -133,7 +134,9 @@ export function newHomeworkSubmissionKey(homeworkId: string, studentId: string, 
 export async function putObject(key: string, body: Buffer, contentType: string): Promise<void> {
   const client = r2Client();
   if (!client) throw new Error("R2 is not configured");
-  await client.send(new PutObjectCommand({ Bucket: bucket(), Key: key, Body: body, ContentType: contentType }));
+  await client.send(
+    new PutObjectCommand({ Bucket: bucket(), Key: key, Body: stripImageMetadata(body, contentType), ContentType: contentType }),
+  );
 }
 
 /** Like `putObject`, but into the anonymous-read bucket — for content meant to be linked directly, not signed. */
@@ -141,7 +144,12 @@ export async function putPublicObject(key: string, body: Buffer, contentType: st
   const client = r2Client();
   if (!client) throw new Error("R2 is not configured");
   await client.send(
-    new PutObjectCommand({ Bucket: publicBucket(), Key: key, Body: body, ContentType: contentType }),
+    new PutObjectCommand({
+      Bucket: publicBucket(),
+      Key: key,
+      Body: stripImageMetadata(body, contentType),
+      ContentType: contentType,
+    }),
   );
 }
 

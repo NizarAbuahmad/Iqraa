@@ -9,12 +9,12 @@
  * a PDF to print instead — the Library screen's rule, and its code.
  */
 import { router } from 'expo-router';
-import { allPremade } from '@workspace/curriculum/premade';
-import { getSubjectsForGrade, getVisibleGrades } from '@workspace/curriculum';
+import { allPremade, loadPremade } from '@workspace/curriculum/premade';
 import { readPrintStyle } from '@/hooks/usePrintStyle';
 import { openTargetFor } from './classResources';
 import type { HomeworkGameResource, HomeworkMaterialResource } from './homework';
 import { openExternal } from './externalLinks';
+import { premadeDocument } from './premadeDoc';
 import { buildWorksheetHTML, exportAsPDF } from './share';
 
 export function openResource(
@@ -51,7 +51,7 @@ export function openResource(
   else if (target.kind === 'premade') {
     // `as never`: the typed route has no `premade` param, as in the Library screen.
     if (opts.teacher) router.push({ pathname: '/workspace/view' as never, params: { premade: target.id } });
-    else void printPremadeSheet(target.id, resource.title, opts.isAr);
+    else void printPremadeSheet(target.id, resource.title);
   }
   // `as never`: the lab routes are typed per-id, as the premade branch above is.
   else if (target.kind === 'lab') router.push(target.path as never);
@@ -61,23 +61,23 @@ export function openResource(
  * A frozen sheet has no URL: it is rendered on the spot and handed to the
  * print/share sheet, the same path the worksheet generator's PDF export takes.
  * No export menu on this path, so it prints in the style last picked in one.
+ *
+ * The page is laid out in the sheet's language, not the UI's (`premadeDoc.ts`);
+ * `fileTitle` names the downloaded file only.
  */
-export async function printPremadeSheet(sheetId: string, title: string, isAr: boolean): Promise<void> {
+export async function printPremadeSheet(sheetId: string, fileTitle: string): Promise<void> {
+  await loadPremade();
   const sheet = allPremade().find(s => s.id === sheetId);
   if (!sheet) return;
-  const grade = getVisibleGrades().find(g => g.id === sheet.gradeId);
-  const subject = getSubjectsForGrade(sheet.gradeId).find(s => s.id === sheet.subjectId);
+  const doc = premadeDocument(sheet);
   const html = buildWorksheetHTML(
     sheet.content,
-    title,
-    {
-      subject: subject ? (isAr ? subject.nameAr : subject.name) : '',
-      grade: grade ? (isAr ? grade.nameAr : grade.name) : '',
-    },
-    isAr,
+    doc.title,
+    { subject: doc.subject, grade: doc.grade },
+    doc.isAr,
     [],
     true,
     await readPrintStyle(),
   );
-  void exportAsPDF(html, `${title}.pdf`);
+  void exportAsPDF(html, `${fileTitle}.pdf`);
 }
