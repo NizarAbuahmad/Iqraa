@@ -1,0 +1,98 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { keyBasisForSave, stemText } from "../keyBasis.ts";
+import { stemHash } from "../stemHash.ts";
+
+const ok = { verified: true, code: "verified", source: "sympy" };
+const evq = (over: Record<string, unknown> = {}) =>
+  ({
+    kind: "evaluation_question",
+    source: "ai",
+    verification: null,
+    aiMetadata: null,
+    ...over,
+  }) as Parameters<typeof keyBasisForSave>[0];
+
+test("a client never yields verified, computed or an admin basis", () => {
+  assert.equal(keyBasisForSave({ kind: "client", origin: "typed" }), "teacher");
+  assert.equal(keyBasisForSave({ kind: "client", origin: "saved_from_paper" }), "ai_unchecked");
+  // Extra fields a hostile client might add are not part of the input type and change nothing.
+  const sneaky = { kind: "client", origin: "saved_from_paper", verification: ok, keyBasis: "verified" } as never;
+  assert.equal(keyBasisForSave(sneaky), "ai_unchecked");
+  for (const origin of ["typed", "saved_from_paper"] as const) {
+    const b = keyBasisForSave({ kind: "client", origin });
+    assert.ok(!["verified", "computed", "book-key", "admin_approved_ai"].includes(b));
+  }
+});
+
+test("teacher-authored evaluation question is teacher", () => {
+  assert.equal(keyBasisForSave(evq({ source: "teacher" })), "teacher");
+  assert.equal(keyBasisForSave(evq({ source: "teacher", verification: ok })), "teacher");
+});
+
+test("ai question with a stored verifier success is verified", () => {
+  assert.equal(keyBasisForSave(evq({ verification: ok })), "verified");
+});
+
+test("verified needs verified===true AND code==='verified' (strictly)", () => {
+  assert.equal(keyBasisForSave(evq({ verification: { verified: true, code: "answer_mismatch" } })), "ai_unchecked");
+  assert.equal(keyBasisForSave(evq({ verification: { verified: "true", code: "verified" } })), "ai_unchecked");
+  assert.equal(keyBasisForSave(evq({ verification: { verified: true } })), "ai_unchecked");
+  assert.equal(keyBasisForSave(evq({ verification: { verified: false, code: "verified" } })), "ai_unchecked");
+  assert.equal(keyBasisForSave(evq({ verification: {} })), "ai_unchecked");
+  assert.equal(keyBasisForSave(evq({ verification: null })), "ai_unchecked");
+});
+
+test("ai_edited with a stored verified:true is ai_unchecked", () => {
+  assert.equal(keyBasisForSave(evq({ source: "ai_edited", verification: ok })), "ai_unchecked");
+});
+
+test("unknown source is ai_unchecked", () => {
+  assert.equal(keyBasisForSave(evq({ source: "mystery", verification: ok })), "ai_unchecked");
+});
+
+test("book computed item is computed; other book statuses are not", () => {
+  const book = (bookStatus: unknown) => ({ generator: "book", bookStatus });
+  assert.equal(keyBasisForSave(evq({ aiMetadata: book("computed") })), "computed");
+  assert.equal(keyBasisForSave(evq({ aiMetadata: book("verified") })), "ai_unchecked");
+  assert.equal(keyBasisForSave(evq({ aiMetadata: { generator: "llm", bookStatus: "computed" } })), "ai_unchecked");
+  // an edited book question no longer carries the book's key
+  assert.equal(keyBasisForSave(evq({ source: "ai_edited", aiMetadata: book("computed") })), "ai_unchecked");
+});
+
+test("never book-key or admin_approved_ai, whatever the stored metadata says", () => {
+  const all = [
+    evq({ aiMetadata: { generator: "book", bookStatus: "verified", keyBasis: "book-key" } }),
+    evq({ aiMetadata: { keyBasis: "admin_approved_ai" }, verification: ok }),
+    evq({ source: "teacher", aiMetadata: { keyBasis: "admin_approved_ai" } }),
+  ];
+  for (const s of all) assert.ok(!["book-key", "admin_approved_ai"].includes(keyBasisForSave(s)));
+});
+
+test("stemText per type", () => {
+  assert.equal(stemText("multiple_choice", { stem: "س؟", options: [] }), "س؟");
+  assert.equal(stemText("true_false", { statement: "ص" }), "ص");
+  assert.equal(stemText("fill_blank", { template: "٢ + ___" }), "٢ + ___");
+  assert.equal(
+    stemText("matching", { left: [{ id: "l1", text: "أ" }, { id: "l2", text: "ب" }], right: [{ id: "r1", text: "ج" }] }),
+    "أ|ب|ج",
+  );
+  assert.equal(stemText("short_answer", { prompt: "اشرح" }), "اشرح");
+  assert.equal(stemText("open_ended", { prompt: "ناقش" }), "ناقش");
+  assert.equal(stemText("practical_task", { prompt: "نفّذ" }), "نفّذ");
+  assert.equal(stemText("problem_solving", { prompt: "احسب", scenario: "حقل" }), "احسب\nحقل");
+  assert.equal(stemText("problem_solving", { prompt: "احسب" }), "احسب");
+});
+
+test("stemText tolerates missing or malformed bodies", () => {
+  assert.equal(stemText("multiple_choice", {}), "");
+  assert.equal(stemText("matching", { left: "x", right: [null, { text: 5 }] }), "");
+  assert.equal(stemText("true_false", { statement: 5 }), "");
+});
+
+test("the same question built two ways hashes the same", () => {
+  const a = stemText("multiple_choice", { stem: "  ما  ناتج 2+2؟ ", options: [{ id: "a", text: "4" }] });
+  const b = stemText("multiple_choice", { stem: "ما ناتج 2+2؟", options: [] });
+  assert.equal(stemHash(a), stemHash(b));
+  assert.notEqual(stemHash(stemText("multiple_choice", { stem: "ما ناتج 2+3؟" })), stemHash(b));
+});
