@@ -96,3 +96,27 @@ test("the same question built two ways hashes the same", () => {
   assert.equal(stemHash(a), stemHash(b));
   assert.notEqual(stemHash(stemText("multiple_choice", { stem: "ما ناتج 2+3؟" })), stemHash(b));
 });
+
+test("a problem_solving question hashes the same whichever save path rebuilt it", async () => {
+  const { rebuildQuestion } = await import("../rebuild.ts");
+  const raw = {
+    type: "problem_solving",
+    body: { prompt: " احسب مساحة الحقل ", scenario: "حقل مستطيل طوله 20 م وعرضه 15 م", visual: { evil: true } },
+    expectedAnswer: { modelAnswer: "300 م²", keyConcepts: ["المساحة"] },
+    rubric: { criteria: [{ name: "الحل", marks: 2 }] },
+    difficulty: "standard",
+  };
+  // As saveToBank reads an evaluation question: numeric marks come back as a string.
+  const fromEvaluation = rebuildQuestion({ ...raw, marks: Number("2.00") });
+  // As the route reads a client's content save.
+  const fromContent = rebuildQuestion({ ...raw, marks: 2, keyBasis: "verified" });
+  assert.ok(fromEvaluation.ok && fromContent.ok);
+  if (!fromEvaluation.ok || !fromContent.ok) return;
+  const a = stemHash(stemText(fromEvaluation.value.type, fromEvaluation.value.body));
+  const b = stemHash(stemText(fromContent.value.type, fromContent.value.body));
+  assert.equal(a, b);
+  // The scenario is part of the identity: a different scenario is a different question.
+  const other = rebuildQuestion({ ...raw, body: { ...raw.body, scenario: "حقل مربع" } });
+  assert.ok(other.ok);
+  if (other.ok) assert.notEqual(stemHash(stemText(other.value.type, other.value.body)), a);
+});

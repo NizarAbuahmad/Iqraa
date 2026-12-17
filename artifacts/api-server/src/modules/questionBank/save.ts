@@ -25,6 +25,15 @@ export type SaveResult =
 
 const notFound: SaveResult = { ok: false, status: 404, error: "Question not found", code: "not_found" };
 
+/** The caller's own private row that is still live: what patch and retire may touch. */
+const ownLive = (userId: string, id: string) =>
+  and(
+    eq(bankQuestions.id, id),
+    eq(bankQuestions.ownerId, userId),
+    eq(bankQuestions.visibility, "private"),
+    ne(bankQuestions.status, "retired"),
+  );
+
 export async function saveToBank(userId: string, input: SaveInput): Promise<SaveResult> {
   let q: RebuiltQuestion;
   let basis: ReturnType<typeof keyBasisForSave>;
@@ -61,7 +70,7 @@ export async function saveToBank(userId: string, input: SaveInput): Promise<Save
       marks: Number(row.marks),
     });
     if (!rebuilt.ok) {
-      return { ok: false, status: 400, error: rebuilt.error, code: "invalid_question" };
+      return { ok: false, status: 400, error: rebuilt.error, code: rebuilt.code };
     }
     q = rebuilt.value;
     origin = "saved_from_paper";
@@ -84,46 +93,52 @@ export async function saveToBank(userId: string, input: SaveInput): Promise<Save
   }
 
   const hash = stemHash(stemText(q.type, q.body));
+  // Everything a save decides. A revived row takes all of it, so its key basis always describes the key it holds.
+  const content = {
+    type: q.type,
+    body: q.body,
+    expectedAnswer: q.expectedAnswer,
+    rubric: q.rubric,
+    difficulty: q.difficulty,
+    marks: String(q.marks),
+    gradingMode,
+    objectiveId,
+    competencyKey,
+    keyBasis: basis,
+    verification,
+    status: "approved" as const,
+    origin,
+    originRef,
+  };
   try {
     const [row] = await db
       .insert(bankQuestions)
-      .values({
-        ownerId: userId,
-        visibility: "private",
-        lessonId: input.lessonId,
-        type: q.type,
-        body: q.body,
-        expectedAnswer: q.expectedAnswer,
-        rubric: q.rubric,
-        difficulty: q.difficulty,
-        marks: String(q.marks),
-        gradingMode,
-        objectiveId,
-        competencyKey,
-        keyBasis: basis,
-        verification,
-        status: "approved",
-        origin,
-        originRef,
-        stemHash: hash,
-      })
+      .values({ ownerId: userId, visibility: "private", lessonId: input.lessonId, stemHash: hash, ...content })
       .returning();
     return { ok: true, created: true, row: row! };
   } catch (e) {
     if (!isUniqueViolation(e)) throw e;
-    const [existing] = await db
-      .select()
-      .from(bankQuestions)
-      .where(
-        and(
-          eq(bankQuestions.ownerId, userId),
-          eq(bankQuestions.lessonId, input.lessonId),
-          eq(bankQuestions.stemHash, hash),
-        ),
-      )
-      .limit(1);
+    const sameStem = and(
+      eq(bankQuestions.ownerId, userId),
+      eq(bankQuestions.lessonId, input.lessonId),
+      eq(bankQuestions.stemHash, hash),
+    );
+    const [existing] = await db.select().from(bankQuestions).where(sameStem).limit(1);
     if (!existing) throw e;
-    return { ok: true, created: false, row: existing };
+    if (existing.status !== "retired") return { ok: true, created: false, row: existing };
+    // The teacher retired this stem and is saving it again. The unique index keeps the retired row,
+    // which no read shows and no patch reaches, so bring it back with this save's content. Only a
+    // retired row is overwritten; a live duplicate above is returned untouched.
+    const [revived] = await db
+      .update(bankQuestions)
+      .set({ ...content, updatedAt: new Date() })
+      .where(and(eq(bankQuestions.id, existing.id), eq(bankQuestions.ownerId, userId), eq(bankQuestions.status, "retired")))
+      .returning();
+    if (revived) return { ok: true, created: true, row: revived };
+    // Another request revived it first: it is a live duplicate now.
+    const [now] = await db.select().from(bankQuestions).where(eq(bankQuestions.id, existing.id)).limit(1);
+    if (!now) throw e;
+    return { ok: true, created: false, row: now };
   }
 }
 
@@ -157,11 +172,3 @@ export async function retireBankQuestion(userId: string, id: string): Promise<bo
     .returning({ id: bankQuestions.id });
   return rows.length > 0;
 }
-
-const ownLive = (userId: string, id: string) =>
-  and(
-    eq(bankQuestions.id, id),
-    eq(bankQuestions.ownerId, userId),
-    eq(bankQuestions.visibility, "private"),
-    ne(bankQuestions.status, "retired"),
-  );
