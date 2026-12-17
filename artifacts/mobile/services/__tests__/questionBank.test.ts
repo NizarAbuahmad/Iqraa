@@ -13,6 +13,10 @@ import {
   splitObjectives,
   COMPETENCY_CHOICES,
   saveLessonId,
+  saveTargetLesson,
+  bankFailureKey,
+  bankScreenParams,
+  type BankFailure,
   type BankKeyBasis,
 } from '../questionBank.ts';
 
@@ -177,5 +181,49 @@ describe('choosing an objective for a copy', () => {
   });
   it('offers the four competencies the server accepts', () => {
     assert.deepEqual(COMPETENCY_CHOICES.map(c => c.key), ['knowledge', 'understanding', 'application', 'critical_thinking']);
+  });
+});
+
+describe('saveTargetLesson', () => {
+  const objective = 'o-nccd-chem-s1-u1_l2-0';
+  const q = (over: Record<string, unknown>) => ({ type: 'multiple_choice', objectiveId: objective, body: { stem: 'س؟' }, ...over });
+  it('is the lesson of the question\'s objective for a saveable question', () => {
+    assert.equal(saveTargetLesson(q({})), 'kbl-chem-s1-nccd-u1_l2');
+  });
+  it('is undefined for a type the bank cannot hold', () => {
+    assert.equal(saveTargetLesson(q({ type: 'read_aloud' })), undefined);
+    assert.equal(saveTargetLesson(q({ type: 'dictation' })), undefined);
+  });
+  it('is undefined for a paper question (no text to save)', () => {
+    assert.equal(saveTargetLesson(q({ type: 'open_ended', body: {} })), undefined);
+  });
+  it('is undefined when the objective has no curriculum lesson', () => {
+    assert.equal(saveTargetLesson(q({ objectiveId: 'prior:x' })), undefined);
+  });
+});
+
+describe('bankFailureKey', () => {
+  it('maps every failure to a qb string, the same ones the screen shows', () => {
+    const table: Array<[BankFailure, string]> = [
+      ['disabled', 'qbErrDisabled'], ['not_found', 'qbErrNotFound'], ['not_draft', 'qbErrNotDraft'],
+      ['objective_required', 'qbErrObjective'], ['competency_required', 'qbErrCompetency'], ['paper_full', 'qbErrPaperFull'],
+      ['rate_limited', 'qbErrRate'], ['offline', 'qbErrOffline'], ['other', 'qbErrOther'],
+    ];
+    for (const [f, key] of table) assert.equal(bankFailureKey(f), key, f);
+  });
+});
+
+describe('bankScreenParams', () => {
+  it('carries the evaluation and, when a lesson resolves, that lesson with its picker positions', () => {
+    const p = bankScreenParams('ev-1', ['o-nccd-chem-s1-u1_l1-0', 'o-nccd-chem-s1-u1_l2-0'], 'ar');
+    assert.equal(p.evaluationId, 'ev-1');
+    assert.equal(p.lessonId, 'kbl-chem-s1-nccd-u1_l1');
+    assert.ok(p.topic && p.topic.length > 0, 'the lesson title travels with the id');
+    assert.equal(typeof p.gradeIdx, 'string');
+    assert.equal(typeof p.subjectIdx, 'string');
+  });
+  it('is the evaluation alone when no objective resolves to a lesson', () => {
+    assert.deepEqual(bankScreenParams('ev-1', ['prior:x'], 'ar'), { evaluationId: 'ev-1' });
+    assert.deepEqual(bankScreenParams('ev-1', [], 'en'), { evaluationId: 'ev-1' });
   });
 });

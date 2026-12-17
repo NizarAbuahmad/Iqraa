@@ -7,6 +7,9 @@ import { getObjectiveById, lessonIdsForObjectiveIds } from '@workspace/curriculu
 import { bookItemNote } from './bookItemNote.ts';
 import { questionText } from './evaluationQuestionText.ts';
 import type { EvaluationQuestion } from './evaluations.ts';
+import { isPaperQuestion } from './paperQuestion.ts';
+import { lessonPickerParams } from './lessonPrep.ts';
+import { carriedLessonTopic } from './pickedLesson.ts';
 
 export type BankType =
   | 'multiple_choice'
@@ -123,6 +126,15 @@ export function isBankSaveable(type: string): type is BankType {
   return BANK_TYPES.includes(type);
 }
 
+/**
+ * The lesson an editor question would be saved under, or undefined when the bank cannot take it: a type outside the
+ * eight, a paper question (an empty body: nothing to save), or an objective with no curriculum lesson.
+ */
+export function saveTargetLesson(q: { type: string; objectiveId: string; body?: Record<string, unknown> | null }): string | undefined {
+  if (!isBankSaveable(q.type) || isPaperQuestion(q)) return undefined;
+  return saveLessonId(q.objectiveId);
+}
+
 export type BankFailure =
   | 'disabled'
   | 'not_found'
@@ -150,6 +162,40 @@ export function classifyBankError(err: unknown): BankFailure {
     if (code === 'too_many_questions') return 'paper_full'; // the evaluation holds 50; the 20-per-call cap is the screen's own
   }
   return 'other';
+}
+
+/** The `qb*` string that explains a failure, shared by every place a bank call can fail. */
+export function bankFailureKey(f: BankFailure):
+  'qbErrDisabled' | 'qbErrNotFound' | 'qbErrNotDraft' | 'qbErrObjective' | 'qbErrCompetency' | 'qbErrPaperFull' | 'qbErrRate' | 'qbErrOffline' | 'qbErrOther' {
+  switch (f) {
+    case 'disabled': return 'qbErrDisabled';
+    case 'not_found': return 'qbErrNotFound';
+    case 'not_draft': return 'qbErrNotDraft';
+    case 'objective_required': return 'qbErrObjective';
+    case 'competency_required': return 'qbErrCompetency';
+    case 'paper_full': return 'qbErrPaperFull';
+    case 'rate_limited': return 'qbErrRate';
+    case 'offline': return 'qbErrOffline';
+    default: return 'qbErrOther';
+  }
+}
+
+/**
+ * Route params for «من البنك»: the evaluation to add to and, when its objectives resolve to a lesson, that lesson (the first,
+ * in the evaluation's own order) with its title and the picker positions that open the screen on it. With none, the evaluation alone.
+ */
+export function bankScreenParams(
+  evaluationId: string,
+  objectiveIds: readonly string[],
+  lang: 'ar' | 'en',
+): { evaluationId: string; lessonId?: string; topic?: string; gradeIdx?: string; subjectIdx?: string } {
+  const lessonId = lessonCandidates(objectiveIds)[0];
+  if (!lessonId) return { evaluationId };
+  // A lesson without picker positions would open on the default scope (the first grade and subject): carry none rather than a mismatch.
+  const picker = lessonPickerParams(lessonId, lang);
+  // The screen takes a carried lesson only together with its topic (the same pair every `/ai-tools/*` screen is opened with).
+  const topic = carriedLessonTopic(lessonId, lang);
+  return picker && topic ? { evaluationId, lessonId, topic, ...picker } : { evaluationId };
 }
 
 export const COMPETENCY_CHOICES = [

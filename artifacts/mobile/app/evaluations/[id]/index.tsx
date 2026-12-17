@@ -5,13 +5,13 @@
  * add their own (`EditQuestionModal`). Once published it is read-only — the
  * server refuses question writes then, since students may be sitting it.
  */
-import React, { useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { isReadinessObjectives } from '@/services/readinessQuestions';
 import { arMarksPhrase, enMarksPhrase } from '@/services/arCount';
 import { examBlockMarks, examBlocks } from '@/services/examBlocks';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
@@ -49,6 +49,9 @@ import { EditQuestionModal } from '@/components/EditQuestionModal';
 import { isEditableQuestion } from '@/services/questionDraft';
 import { isPaperQuestion } from '@/services/paperQuestion';
 import { ClassPickerSheet } from '@/components/ui/ClassPickerSheet';
+import { Toast } from '@/components/ui/Toast';
+import { FromBankButton, SaveToBankButton } from '@/components/QuestionBankEditorButtons';
+import { useQuestionBankStatus } from '@/hooks/useQuestionBankEnabled';
 import { BookFiguresPanel } from '@/components/ui/BookFiguresPanel';
 import { QuestionFigure } from '@/components/ui/QuestionFigure';
 import { QuestionVisual } from '@/components/ui/QuestionVisual';
@@ -124,6 +127,10 @@ export default function EvaluationDetailScreen() {
   );
 
   const queryClient = useQueryClient();
+  // The question bank: its two buttons render only once the server's flag is resolved ON for a teacher.
+  const bank = useQuestionBankStatus();
+  const bankOn = bank.enabled && !bank.loading;
+  const [toast, setToast] = useState<{ message: string; n: number } | null>(null);
   const {
     data,
     isLoading: loading,
@@ -136,6 +143,15 @@ export default function EvaluationDetailScreen() {
     staleTime: EVALUATION_STALE_MS,
     enabled: !!id,
   });
+  // Coming back from the bank screen the paper has grown: the screen invalidates this key, and a refocus asks again in
+  // case the editor was not the one holding the observer. The first focus is the load above, not a return.
+  const focusedOnce = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (focusedOnce.current && bankOn && id) void refetch();
+      focusedOnce.current = true;
+    }, [bankOn, id, refetch]),
+  );
   const evaluation = data?.evaluation ?? null;
   const isReadinessPaper = !!evaluation && isReadinessObjectives(evaluation.objectiveIds);
   const questions = data?.questions ?? [];
@@ -445,6 +461,7 @@ export default function EvaluationDetailScreen() {
   }
 
   return (
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
     <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={{ paddingBottom: 60 }}>
       <View style={[styles.header, { backgroundColor: ACCENT_FILL, paddingTop: insets.top + 12 }]}>
         <BackButton color="#fff" style={{ alignSelf: isRTL ? 'flex-end' : 'flex-start' }} />
@@ -894,6 +911,9 @@ export default function EvaluationDetailScreen() {
                 ))}
               </View>
             ) : null}
+            {bankOn && (
+              <SaveToBankButton question={q} onToast={message => setToast(prev => ({ message, n: (prev?.n ?? 0) + 1 }))} />
+            )}
           </View>
           </React.Fragment>
         ))}
@@ -966,6 +986,9 @@ export default function EvaluationDetailScreen() {
               {t('addOwnQuestionBtn')}
             </Text>
           </Pressable>
+          {bankOn && (
+            <FromBankButton evaluationId={id} objectiveIds={evaluation?.objectiveIds ?? []} disabled={!!busy} />
+          )}
           {/* Hand-written questions, this one included, are appended and
               survive "regenerate": it replaces only generated questions.
               Read-aloud and إملاء only make sense in a language subject. */}
@@ -1050,6 +1073,8 @@ export default function EvaluationDetailScreen() {
         }}
       />
     </ScrollView>
+    {toast ? <Toast key={toast.n} visible message={toast.message} onHide={() => setToast(null)} /> : null}
+    </View>
   );
 }
 
