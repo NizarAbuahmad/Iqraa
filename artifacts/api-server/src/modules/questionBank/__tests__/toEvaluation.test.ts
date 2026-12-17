@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import type { BankQuestionRow } from "@workspace/db";
-import { bankRowToEvaluationValues } from "../toEvaluation.ts";
+import { aiMetadataAfterEdit, bankRowToEvaluationValues } from "../toEvaluation.ts";
 import { buildRubric } from "../../assessment/mockGenerator.ts";
 import { QUESTION_TYPES } from "../../assessment/questionTypes.ts";
 
@@ -163,5 +163,45 @@ describe("bankRowToEvaluationValues", () => {
     assert.equal(v.type, "multiple_choice");
     assert.deepEqual(v.body, r.body);
     assert.deepEqual(v.expectedAnswer, r.expectedAnswer);
+  });
+});
+
+describe("aiMetadataAfterEdit: a rewritten bank copy stops claiming the book", () => {
+  const bookCopy = {
+    bookItemId: "g10-u6l2-t15",
+    bookStatus: "computed",
+    citationAr: "كتاب الطالب ص ٧٧",
+    bookCitationAr: "كتاب الطالب ص ٧٧",
+    bookCitationEn: "Student book p.77",
+    bookLabelAr: "الحل محسوب",
+    bookLabelEn: "Key computed",
+    generator: "book",
+    bankQuestionId: "11111111-1111-4111-8111-111111111111",
+    bankKeyBasis: "computed",
+  };
+
+  it("drops the note keys and the key basis, keeps the item id (no repeats) and the bank id", () => {
+    const out = aiMetadataAfterEdit(bookCopy);
+    assert.ok(out);
+    assert.equal(out["generator"], "bank_edited");
+    for (const k of ["bookCitationAr", "bookCitationEn", "bookLabelAr", "bookLabelEn", "bankKeyBasis"]) {
+      assert.equal(k in out, false, k);
+    }
+    assert.equal(out["bookItemId"], "g10-u6l2-t15");
+    assert.equal(out["bankQuestionId"], bookCopy.bankQuestionId);
+    assert.equal(bookCopy.generator, "book", "the input is not mutated");
+  });
+
+  it("does the same for a teacher's own bank copy", () => {
+    const out = aiMetadataAfterEdit({ generator: "bank", bankQuestionId: "x", bankKeyBasis: "verified" });
+    assert.deepEqual(out, { generator: "bank_edited", bankQuestionId: "x" });
+  });
+
+  it("leaves everything that is not a bank copy alone", () => {
+    assert.equal(aiMetadataAfterEdit(null), null);
+    assert.equal(aiMetadataAfterEdit({ generator: "llm" }), null);
+    // A book question the generator drew (no bank id) is the generator's own; its edit is marked by source.
+    assert.equal(aiMetadataAfterEdit({ generator: "book", bookItemId: "g10-x" }), null);
+    assert.equal(aiMetadataAfterEdit({ generator: "bank_edited", bankQuestionId: "x" }), null);
   });
 });

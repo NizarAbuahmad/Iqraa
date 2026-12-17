@@ -41,7 +41,7 @@ import {
 } from "../middlewares/auth.js";
 import { logger } from "../lib/logger";
 import { masteryGateEnabled, questionBankEnabled } from "../lib/features.js";
-import { bankRowToEvaluationValues } from "../modules/questionBank/toEvaluation.ts";
+import { aiMetadataAfterEdit, bankRowToEvaluationValues } from "../modules/questionBank/toEvaluation.ts";
 import { isSchemaMissing } from "../lib/schemaMissing.js";
 import { resolveExamPatch } from "../lib/examDate.js";
 import { passedLessonIds, unlockState } from "../modules/assessment/lessonProgress.ts";
@@ -1983,6 +1983,9 @@ router.patch(
             patch["rubric"] = nextRubric;
             // The verdict was about the question as generated, not as edited.
             patch["verification"] = verificationAfterEdit(existing.verification);
+            // A rewritten bank copy (source "teacher", so no ai_edited) must stop citing the book.
+            const meta = aiMetadataAfterEdit(existing.aiMetadata);
+            if (meta) patch["aiMetadata"] = meta;
           }
 
           // Mark the provenance honestly: this is no longer purely AI output.

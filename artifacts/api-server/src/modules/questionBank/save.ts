@@ -11,9 +11,9 @@ import { db, bankQuestions, evaluationQuestions, evaluations } from "@workspace/
 import type { BankQuestionRow, CompetencyKey, Difficulty } from "@workspace/db";
 import { isUniqueViolation } from "../../lib/pgErrors";
 import { QUESTION_TYPES } from "../assessment/questionTypes.ts";
-import { keyBasisForSave, stemText } from "./keyBasis.ts";
+import { studentVisual } from "../assessment/questionVisual.ts";
+import { keyBasisForSave, questionIdentityHash } from "./keyBasis.ts";
 import { rebuildQuestion, type RebuiltQuestion } from "./rebuild.ts";
-import { stemHash } from "./stemHash.ts";
 
 export type SaveInput =
   | { from: "evaluation_question"; evaluationQuestionId: string; lessonId: string }
@@ -85,6 +85,16 @@ export async function saveToBank(userId: string, input: SaveInput): Promise<Save
       aiMetadata: row.aiMetadata,
     });
     verification = { fromEvaluationQuestionId: row.id, evaluationVerification: row.verification ?? null };
+    // The rebuild drops `visual` (a client's drawing is never taken). A stored one comes back only as the
+    // figure gate rebuilds it, the same door every student-facing question passes (questionVisual.ts).
+    // One the gate now refuses is gone, and the key was checked against the question WITH it, so the
+    // copy no longer claims what the verifier or the book said.
+    const storedVisual = (row.body as Record<string, unknown>)["visual"];
+    if (storedVisual !== undefined && storedVisual !== null) {
+      const figure = studentVisual(row.body);
+      if (figure) q = { ...q, body: { ...q.body, visual: figure } };
+      else if (basis === "verified" || basis === "computed") basis = "ai_unchecked";
+    }
   } else {
     q = input.question;
     origin = input.origin;
@@ -92,7 +102,7 @@ export async function saveToBank(userId: string, input: SaveInput): Promise<Save
     gradingMode = QUESTION_TYPES[q.type].defaultGradingMode;
   }
 
-  const hash = stemHash(stemText(q.type, q.body));
+  const hash = questionIdentityHash(q.type, q.body);
   // Everything a save decides. A revived row takes all of it, so its key basis always describes the key it holds.
   const content = {
     type: q.type,

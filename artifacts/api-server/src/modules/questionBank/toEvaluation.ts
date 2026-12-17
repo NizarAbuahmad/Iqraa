@@ -111,3 +111,23 @@ export function bankRowToEvaluationValues(
     },
   };
 }
+
+/** What the app's book note reads, and the bank's claim about the key: neither holds once the question is rewritten. */
+const STALE_AFTER_EDIT = ["bookCitationAr", "bookCitationEn", "bookLabelAr", "bookLabelEn", "bankKeyBasis"];
+
+/**
+ * A bank copy's `aiMetadata` after the teacher changes its body, key or rubric; null when there is
+ * nothing to change. A copy is `source: "teacher"`, so the edit is not marked by `ai_edited` and the
+ * app's book note (`bookItemNote`, which reads `generator === "book"` and the four `book*` keys) would
+ * go on citing the book over a question the book never printed. `generator` becomes `bank_edited`;
+ * `bookItemId` stays, so `previousBookItemIds` still does not draw that item again, and so does
+ * `bankQuestionId` (where the copy came from). A book question the generator drew itself (no
+ * `bankQuestionId`) is not a copy and is left alone.
+ */
+export function aiMetadataAfterEdit(meta: Record<string, unknown> | null | undefined): Record<string, unknown> | null {
+  if (!isRecord(meta) || typeof meta["bankQuestionId"] !== "string") return null;
+  if (meta["generator"] !== "book" && meta["generator"] !== "bank") return null;
+  const out: Record<string, unknown> = { ...meta, generator: "bank_edited" };
+  for (const k of STALE_AFTER_EDIT) delete out[k];
+  return out;
+}

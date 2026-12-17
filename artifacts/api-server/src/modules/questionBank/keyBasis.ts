@@ -6,7 +6,10 @@
  * the caller's OWN evaluation question — a verifier result, or the book's own status. 'book-key'
  * and 'admin_approved_ai' are never produced here; an admin sets the latter (PR 3).
  */
+import { createHash } from "node:crypto";
 import type { QuestionType } from "@workspace/db";
+import { canonical, studentVisual } from "../assessment/questionVisual.ts";
+import { normalizeStem, stemHash } from "./stemHash.ts";
 
 export type SaveKeyBasis = "verified" | "computed" | "ai_unchecked" | "teacher";
 
@@ -56,4 +59,18 @@ export function stemText(type: QuestionType, body: Record<string, unknown>): str
     default:
       return str(body["prompt"]);
   }
+}
+
+/**
+ * A teacher's bank row's identity (`stem_hash`): the normalised stem, and the drawing when the
+ * question carries one the figure gate accepts. Two figure questions often share one stock stem
+ * («ما العدد المجهول؟»), and they are different questions with different keys. With no drawing it
+ * is exactly `stemHash(stemText(...))`, which the catalog seed (`fromBookItem.ts`) uses, so rows
+ * without a drawing keep their identity.
+ */
+export function questionIdentityHash(type: QuestionType, body: Record<string, unknown>): string {
+  const stem = stemText(type, body);
+  const visual = studentVisual(body);
+  if (!visual) return stemHash(stem);
+  return createHash("sha256").update(`${normalizeStem(stem)}\u0000visual:${canonical(visual)}`).digest("hex");
 }

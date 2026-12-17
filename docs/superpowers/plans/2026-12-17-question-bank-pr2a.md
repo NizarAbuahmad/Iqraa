@@ -23,7 +23,7 @@
 - Rate limit: `createRateLimiter({ windowMs: 60_000, max: 60, name: "question-bank-write", key: user id })`, registered wherever `RATE_LIMITS` names are listed (read `lib/rateLimit.ts`).
 - The copy keeps provenance honest: `evaluation_questions.verification` stays `null` (a bank copy makes no verifier claim); the key's basis travels in `ai_metadata` (`bankQuestionId`, `bankKeyBasis`, and for book-origin rows `generator:"book"`, `bookItemId`, `bookStatus`, citation/label fields so `previousBookItemIds` and the existing badge keep working).
 - Short-answer rows keep `rubric` null in the bank; the copy builds the rubric with `buildRubric(competencyKey, marks)` (export it from `mockGenerator.ts`).
-- Work in `/home/user/wt-qb-pr2a` (branch `claude/question-bank-pr2a`). Stage named paths only. Never push without the controller's say-so. A throwaway Postgres is at `<throwaway>` (recreate/migrate it if empty: `DATABASE_URL=… pnpm --filter @workspace/db run migrate -- --from-env`); DB tests also read `TEST_DATABASE_URL` (`…/postgres`).
+- Work in `/home/user/wt-qb-pr2a` (branch `claude/question-bank-pr2a`). Stage named paths only. Never push without the controller's say-so. Use a throwaway Postgres, `<throwaway>` (migrate it if empty: `DATABASE_URL=<throwaway> pnpm --filter @workspace/db run migrate -- --from-env`); DB tests also read `TEST_DATABASE_URL` (the same server's admin database).
 - Write-up goes at the TOP of `docs/status-log.md`. No «ما الجديد» entry in this PR (flag off, no UI) — say so in the PR body.
 
 ## File Structure

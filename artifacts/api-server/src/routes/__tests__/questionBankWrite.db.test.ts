@@ -410,6 +410,87 @@ describeDb("the question bank write routes", () => {
     });
   });
 
+  describe("drawings", () => {
+    const line = (to: number) => ({
+      kind: "number-line",
+      from: 0,
+      to,
+      step: 1,
+      labels: "ends",
+      points: [{ at: 3, show: "unknown", letter: "?" }],
+    });
+    const withVisual = (visual: unknown) => ({ ...mc("ما العدد المجهول؟"), body: { ...mc("ما العدد المجهول؟").body, visual } });
+
+    it("keeps a stored drawing the gate accepts, and a different drawing under the same stem is another row", async () => {
+      const a = await user();
+      const first = await save(on, a, { evaluationQuestionId: await evq(a, withVisual(line(10)), { verification: SYMPY_OK }), lessonId: "L1" });
+      assert.equal(first.status, 201, first.text);
+      const row = await stored(first.json.item.id);
+      assert.deepEqual(row.body.visual, line(10));
+      assert.equal(row.key_basis, "verified");
+      assert.deepEqual(first.json.item.body.visual, line(10));
+
+      const other = await save(on, a, { evaluationQuestionId: await evq(a, withVisual(line(20)), { verification: SYMPY_OK }), lessonId: "L1" });
+      assert.equal(other.status, 201, other.text);
+      assert.notEqual(other.json.item.id, first.json.item.id);
+
+      const same = await save(on, a, { evaluationQuestionId: await evq(a, withVisual(line(10))), lessonId: "L1" });
+      assert.equal(same.status, 200, same.text);
+      assert.equal(same.json.item.id, first.json.item.id);
+
+      // The same stem with no drawing is a third question.
+      const bare = await save(on, a, { lessonId: "L1", question: mc("ما العدد المجهول؟") });
+      assert.equal(bare.status, 201, bare.text);
+    });
+
+    it("drops a stored drawing the gate refuses, and the key it was checked against stops claiming verified", async () => {
+      const a = await user();
+      const res = await save(on, a, {
+        evaluationQuestionId: await evq(a, withVisual({ kind: "number-line", from: 0, to: 0 }), { verification: SYMPY_OK }),
+        lessonId: "L1",
+      });
+      assert.equal(res.status, 201, res.text);
+      const row = await stored(res.json.item.id);
+      assert.equal("visual" in row.body, false);
+      assert.equal(row.key_basis, "ai_unchecked");
+      const book = await save(on, a, {
+        evaluationQuestionId: await evq(a, { ...withVisual({ kind: "nope" }), body: { ...withVisual({ kind: "nope" }).body, stem: "كتاب بشكل" } }, {
+          aiMetadata: { generator: "book", bookStatus: "computed" },
+        }),
+        lessonId: "L1",
+      });
+      assert.equal(book.status, 201, book.text);
+      assert.equal((await stored(book.json.item.id)).key_basis, "ai_unchecked");
+    });
+
+    it("never takes a drawing from a client's content", async () => {
+      const a = await user();
+      const res = await save(on, a, { lessonId: "L1", origin: "typed", question: { ...withVisual(line(10)), body: { ...withVisual(line(10)).body, stem: "شكل من العميل" } } });
+      assert.equal(res.status, 201, res.text);
+      assert.equal("visual" in (await stored(res.json.item.id)).body, false);
+    });
+
+    it("a copy back onto a paper carries the drawing", async () => {
+      const a = await user();
+      const saved = await save(on, a, {
+        evaluationQuestionId: await evq(a, { ...withVisual(line(10)), body: { ...withVisual(line(10)).body, stem: "انسخ الشكل" } }),
+        lessonId: "L1",
+      });
+      assert.equal(saved.status, 201, saved.text);
+      const ev = (
+        await db.pool.query<{ id: string }>(
+          `INSERT INTO evaluations (teacher_id, grade_id, subject_id, book_id, lesson_id, objective_ids)
+           VALUES ($1, 'grade-10', 'mathematics', 'book-1', 'L1', '["obj-7"]'::jsonb) RETURNING id`,
+          [a],
+        )
+      ).rows[0]!.id;
+      const copied = await call(on, "POST", `/evaluations/${ev}/questions/from-bank`, a, { bankQuestionIds: [saved.json.item.id] });
+      assert.equal(copied.status, 201, copied.text);
+      const q = (await db.pool.query(`SELECT body FROM evaluation_questions WHERE evaluation_id = $1`, [ev])).rows[0];
+      assert.deepEqual(q.body.visual, line(10));
+    });
+  });
+
   describe("editing and retiring", () => {
     it("edits only the four metadata fields of the caller's own row", async () => {
       const a = await user();

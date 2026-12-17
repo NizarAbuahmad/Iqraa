@@ -29,7 +29,15 @@ buttons, PR 3 the AI batch, admin approval and the report endpoint. Stacked on P
   verifier**: the `check` is not stored on an evaluation question, so `verified` can only be inherited from the result the
   paper already holds.
 - A save of the same lesson and stem again returns the existing row (`created: false`). A stem the teacher had retired is
-  revived with the new content and key basis (the unique index would otherwise hand back an invisible row).
+  revived with the new content and key basis (the unique index would otherwise hand back an invisible row). The identity
+  (`stem_hash`) is `stemHash` — `normalizeStem` of the type's stem text (`stemText`) — plus the canonical drawing when the
+  question carries one (`questionIdentityHash`), so two figure questions under one stock stem are two rows. It is **not**
+  `questionStemKey`: the true/false «الإجابة المقترحة» line and work-space tails are not stripped by the API, so 2b must strip
+  them before it saves quiz content.
+- A drawing (`body.visual`) is kept only on a save from an evaluation question, and only as the figure gate rebuilds it
+  (`studentVisual`, the door every student-facing question passes). A stored drawing the gate now refuses is dropped and the
+  key basis falls from `verified` / `computed` to `ai_unchecked` (that key was checked against the question with it). A
+  client's content never brings a drawing. A copy back onto a paper carries the drawing.
 - `PATCH /question-bank/questions/:id` changes difficulty, marks, objective or competency of an own row; `DELETE` retires
   it. Another teacher's row, a catalog row, a missing row and a malformed id are all the same 404. Writes are rate limited
   (60 a minute, `question-bank-write`).
@@ -38,23 +46,33 @@ buttons, PR 3 the AI batch, admin approval and the report endpoint. Stacked on P
   questions, total marks recomputed. Visible means approved catalog or own and not retired (the select policy also lets a
   teacher see their own retired rows, so the route filters them out itself). A copy is `source: 'teacher'` with
   `verification: null` and the key's basis in `ai_metadata`; a book question keeps `generator: 'book'`, its item id and
-  citation so the existing badge, note and «don't repeat» logic keep working; a short-answer row's rubric is built with
-  `buildRubric`.
+  citation so the note and «don't repeat» keep working (a copy has `verification: null`, so «تم التحقق» never shows on it);
+  a short-answer row's rubric is built with `buildRubric`.
+- When the teacher then changes a copy's body, key or rubric (`PATCH /evaluations/:id/questions/:qid`), its `ai_metadata`
+  becomes `generator: 'bank_edited'` without the four `book*` note keys and `bankKeyBasis` (`aiMetadataAfterEdit`): a copy is
+  `source: 'teacher'`, so the app's «edited» test (`source === 'ai_edited'`) never fired and the book note stayed over a
+  question the book never printed. `bookItemId` stays (the item is still not drawn again) and so does `bankQuestionId`. A
+  marks, difficulty or tag edit leaves `ai_metadata` alone. This is the only change to `routes/evaluations.ts`' edit route.
 
 **Verified:** in a worktree on a throwaway local Postgres 16, 2026-12-17. Root `pnpm run typecheck` clean. api-server
-`pnpm build && pnpm test` with the database and `REQUIRE_DB_TESTS=true`: 4617 of 4617. Without a database the new suites
+`pnpm build && pnpm test` with the database and `REQUIRE_DB_TESTS=true`: 4628 of 4628 (after the final-review fixes). Without a database the new suites
 skip and the rest pass (3821 of 3821 at the last task). The new tests assert the stored columns, run on a server with row-level
-security on and (for the ownership cases) off, and include a concurrent double save. Mutation checks: removing the retired
-filter in the copy route, the flag check, and the revive condition each made a test fail.
+security on and (for the ownership cases) off, and include a concurrent double save. Mutation checks, each made a test
+fail: the retired filter in the copy route, the flag check, the visibility filter turned into `visibility OR true`, the
+revive's early return for a live duplicate, and the downgrade of a key whose drawing the gate refuses. The revive UPDATE's
+own `status = 'retired'` guard is defence in depth and is not pinned by a mutation.
 
 **Not verified:** no browser or app (there is no UI yet). No real verifier call and no Arabic question was read by a person.
 `lib/db` `pnpm test`: 89 tests; the row-level-security diff test (`rlsDiff.test.ts`, «every read answers the same with
-enforcement on and off») failed in 2 of 4 runs here with nothing in `lib/db` changed — the same shape as the intermittent
-failure noted in CLAUDE.md, but not investigated in this PR. Math-verifier tests not run (no sympy here). PR 1's migration
+enforcement on and off») failed in 2 of the runs here, the difference being the order of roster links / thread participants
+(an ordering difference, not a missing row). Nothing in `lib/db` changed in this PR; not investigated, and not known to be
+the push race CLAUDE.md describes. Math-verifier tests not run (no sympy here). PR 1's migration
 and seed are not on production, so none of this has run against it.
 
-**Known limits:** a saved question's wording cannot be edited — save a new one. Identity is the stem alone, so the same stem with
-a different key returns the first row. A stem with no `origin: 'typed'` is stored as `saved_from_paper` / `ai_unchecked`, so the
+**Known limits:** a saved question's wording cannot be edited — save a new one. Identity is the stem (and drawing) alone, so the
+same stem with a different key returns the first row. A mark above 20 (a paper rescaled to a teacher's target total) cannot be
+saved: the save refuses it. `lessonId` is taken from the client and must be the KB lesson id (2b carries it; a title is not
+one). A copy of a catalog book row, saved back to the bank from the paper, becomes `teacher` (the copy is `source: 'teacher'`). A stem with no `origin: 'typed'` is stored as `saved_from_paper` / `ai_unchecked`, so the
 screen (2b) must send `typed` for questions a teacher writes. A question copied out of a paper written from a worksheet (source
 `teacher`) is labelled `teacher`, which means «owned», not «checked». Drafts do not exist yet; PR 3 must decide how a duplicate of a
 draft behaves. A revive clears an earlier objective / competency tag when the save is from content.

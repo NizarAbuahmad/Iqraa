@@ -263,6 +263,40 @@ describeDb("copying bank questions into an evaluation", () => {
     }
   });
 
+  it("a rewritten copy stops citing the book; a marks-only edit leaves its provenance alone", async () => {
+    const a = await user();
+    const ev = await evaluation(a);
+    const book = await bookRow("g10-u6l2-t20");
+    const own = await bankRow({ owner: a });
+    const res = await copy(on, a, ev, { bankQuestionIds: [book, own] });
+    assert.equal(res.status, 201, res.text);
+    const [bookQ, ownQ] = await live(ev);
+    const before = bookQ.ai_metadata;
+    assert.equal(before.generator, "book");
+
+    const marks = await call(on, "PATCH", `/evaluations/${ev}/questions/${bookQ.id}`, a, { marks: 2 });
+    assert.equal(marks.status, 200, marks.text);
+    assert.deepEqual((await live(ev))[0].ai_metadata, before);
+
+    const edited = await call(on, "PATCH", `/evaluations/${ev}/questions/${bookQ.id}`, a, {
+      body: { prompt: "سؤال كتبه المعلم من جديد" },
+    });
+    assert.equal(edited.status, 200, edited.text);
+    const meta = (await live(ev))[0].ai_metadata;
+    assert.equal(meta.generator, "bank_edited");
+    for (const k of ["bookCitationAr", "bookCitationEn", "bookLabelAr", "bookLabelEn", "bankKeyBasis"]) {
+      assert.equal(k in meta, false, k);
+    }
+    assert.equal(meta.bookItemId, "g10-u6l2-t20");
+    assert.equal(meta.bankQuestionId, book);
+
+    const ownEdit = await call(on, "PATCH", `/evaluations/${ev}/questions/${ownQ.id}`, a, {
+      expectedAnswer: { modelAnswer: "4", keyConcepts: ["4"] },
+    });
+    assert.equal(ownEdit.status, 200, ownEdit.text);
+    assert.deepEqual((await live(ev))[1].ai_metadata, { generator: "bank_edited", bankQuestionId: own });
+  });
+
   it("is 404 with the flag off, and inserts nothing", async () => {
     const a = await user();
     const ev = await evaluation(a);

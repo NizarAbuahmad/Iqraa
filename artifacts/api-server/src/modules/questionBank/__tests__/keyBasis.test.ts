@@ -1,6 +1,6 @@
-import { test } from "node:test";
+import { describe, it, test } from "node:test";
 import assert from "node:assert/strict";
-import { keyBasisForSave, stemText } from "../keyBasis.ts";
+import { keyBasisForSave, questionIdentityHash, stemText } from "../keyBasis.ts";
 import { stemHash } from "../stemHash.ts";
 
 const ok = { verified: true, code: "verified", source: "sympy" };
@@ -119,4 +119,30 @@ test("a problem_solving question hashes the same whichever save path rebuilt it"
   const other = rebuildQuestion({ ...raw, body: { ...raw.body, scenario: "حقل مربع" } });
   assert.ok(other.ok);
   if (other.ok) assert.notEqual(stemHash(stemText(other.value.type, other.value.body)), a);
+});
+
+describe("questionIdentityHash: the stem, plus the drawing when there is one", () => {
+  const line = (to: number) => ({ kind: "number-line", from: 0, to, step: 1, labels: "ends", points: [{ at: 3, show: "unknown", letter: "?" }] });
+  const body = (visual?: unknown) => ({ stem: "ما العدد المجهول؟", options: [], ...(visual === undefined ? {} : { visual }) });
+
+  it("is the plain stem hash for a question with no drawing (catalog and earlier rows keep their identity)", () => {
+    assert.equal(questionIdentityHash("multiple_choice", body()), stemHash(stemText("multiple_choice", body())));
+  });
+
+  it("tells two drawings under one stem apart, and ignores key order", () => {
+    const ten = questionIdentityHash("multiple_choice", body(line(10)));
+    assert.notEqual(ten, questionIdentityHash("multiple_choice", body(line(20))));
+    assert.notEqual(ten, questionIdentityHash("multiple_choice", body()));
+    const reordered = Object.fromEntries(Object.entries(line(10)).reverse());
+    assert.equal(questionIdentityHash("multiple_choice", body(reordered)), ten);
+    // The stem is still normalised.
+    assert.equal(questionIdentityHash("multiple_choice", { ...body(line(10)), stem: "  ما العدد  المجهول؟ " }), ten);
+  });
+
+  it("treats a drawing the gate refuses as no drawing", () => {
+    assert.equal(
+      questionIdentityHash("multiple_choice", body({ kind: "number-line", from: 0, to: 0 })),
+      questionIdentityHash("multiple_choice", body()),
+    );
+  });
 });

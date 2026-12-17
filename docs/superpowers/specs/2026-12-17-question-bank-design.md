@@ -35,7 +35,7 @@ One new table, `bank_questions`, one migration, nothing destructive.
 | `verification` | the verifier's raw verdict, jsonb |
 | `status` | `draft`, `approved`, `retired`. A teacher sees only `approved` catalog rows plus their own |
 | `origin`, `origin_ref` | `book` / `ai_batch` / `saved_from_paper` / `typed`, and the book item id or saved paper id. `origin_ref` is unique per `origin` among catalog rows only (owner NULL), so a teacher can save several questions from one paper; a CHECK keeps `book` and `ai_batch` on catalog rows |
-| `stem_hash` | from `questionStemKey`. Unique on (`owner_id`, `lesson_id`, `stem_hash`): a repeat save returns the existing row |
+| `stem_hash` | `stemHash`: `normalizeStem` of the type's stem text, plus the canonical drawing when there is one (decided in PR 2a; not `questionStemKey`, so the API does not strip a true/false «الإجابة المقترحة» line or work-space tails — 2b strips them before it saves quiz content). Unique on (`owner_id`, `lesson_id`, `stem_hash`): a repeat save returns the existing row |
 | `approved_by`, `approved_at`, `created_at`, `updated_at` | |
 
 The 237 book items are copied in by an **idempotent seed script** as approved catalog rows, keeping their `verified` / `computed`
