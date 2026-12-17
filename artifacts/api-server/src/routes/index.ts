@@ -20,6 +20,7 @@ import examCalendarRouter from "./examCalendar";
 import schoolRouter from "./school";
 import evaluationsRouter from "./evaluations";
 import readinessRouter from "./readiness";
+import questionBankRouter from "./questionBank";
 import attemptsRouter from "./attempts";
 import guardianConsentRouter from "./guardianConsent";
 import emailPreferencesRouter from "./emailPreferences";
@@ -121,6 +122,8 @@ router.use(schoolRouter);
 router.use(evaluationsRouter);
 // The readiness check (/readiness/*): guarded inside, path-scoped.
 router.use(readinessRouter);
+// The question bank (/question-bank/*): guarded inside, path-scoped, off by default.
+router.use(questionBankRouter);
 router.use(attemptsRouter);
 // The student exam link — deliberately public, and the only unauthenticated
 // write surface in the API. It carries its own rate limiter and its own

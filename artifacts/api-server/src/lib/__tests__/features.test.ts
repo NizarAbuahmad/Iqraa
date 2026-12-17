@@ -10,7 +10,7 @@
 import { afterEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { studentAccountsEnabled } from "../features.ts";
+import { questionBankEnabled, studentAccountsEnabled } from "../features.ts";
 
 const original = process.env.STUDENT_ACCOUNTS;
 
@@ -43,5 +43,27 @@ describe("studentAccountsEnabled", () => {
     assert.equal(studentAccountsEnabled(), false);
     process.env.STUDENT_ACCOUNTS = "true";
     assert.equal(studentAccountsEnabled(), true);
+  });
+});
+
+describe("questionBankEnabled", () => {
+  const was = process.env.QUESTION_BANK_ENABLED;
+  afterEach(() => {
+    if (was === undefined) delete process.env.QUESTION_BANK_ENABLED;
+    else process.env.QUESTION_BANK_ENABLED = was;
+  });
+
+  it("is off when nothing is set", () => {
+    delete process.env.QUESTION_BANK_ENABLED;
+    assert.equal(questionBankEnabled(), false);
+  });
+
+  it("is on only for the exact string 'true', read at call time", () => {
+    for (const value of ["false", "1", "TRUE", "", " true "]) {
+      process.env.QUESTION_BANK_ENABLED = value;
+      assert.equal(questionBankEnabled(), false, JSON.stringify(value));
+    }
+    process.env.QUESTION_BANK_ENABLED = "true";
+    assert.equal(questionBankEnabled(), true);
   });
 });

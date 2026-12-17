@@ -326,6 +326,16 @@ describe("API mount order", { skip: built ? false : "run `pnpm build` first" }, 
     }
   });
 
+  it("guards the question bank before its flag, and leaves unowned paths alone", async () => {
+    // The harness has a dead database, so it cannot sign in a teacher: the flag-off/on cases live in
+    // questionBank.db.test.ts. Here: no token is a 401 whatever the flag says (auth runs first), and a
+    // path that merely starts with the prefix is nobody's, so a 404 and not a 401.
+    const list = await fetch(`${base}/question-bank/questions?lessonId=x`);
+    assert.equal(list.status, 401, "the question bank must require a token");
+    const unowned = await fetch(`${base}/question-bankz/x`);
+    assert.equal(unowned.status, 404, "a path the bank does not own must fall through, not be guarded");
+  });
+
   it("guards the exam calendar and school assignment, and leaves unowned paths alone", async () => {
     // The calendar is the one route where a teacher reads a colleague's data,
     // and school assignment decides who counts as a colleague. Neither may be
