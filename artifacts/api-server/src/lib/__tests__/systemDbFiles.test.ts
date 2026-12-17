@@ -48,6 +48,7 @@ const ALLOWED: Record<string, string> = {
   "lib/adminNotify.ts": "notifies every system admin from a public, unauthenticated request",
   "lib/emailSuppression.ts": "the unsubscribe link has no user, and a mail is checked against the list on behalf of whoever caused it (a child's sign-up mails their parent); the table has no app-role grant",
   "modules/assessment/attemptGrading.ts": "server-side grading writes the grade tables, which only a teacher's identity may write directly",
+  "modules/questionBank/seedBook.ts": "seeds the shared question catalog, which has no owner and no app-role write grant; runs from a script with no user",
 };
 
 function sources(dir: string): string[] {
