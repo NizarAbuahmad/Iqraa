@@ -19,7 +19,7 @@
  * only to widen one read — a colleague's exam dates, `GET /exam-calendar` — and
  * grants no access to anything in this file.
  */
-import { pgTable, text, timestamp, uuid, index, unique, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, uuid, index, unique, jsonb, integer } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { users } from "./users";
@@ -81,6 +81,12 @@ export const classGroups = pgTable(
     joinCode: text("join_code").unique(),
     joinCodeExpiresAt: timestamp("join_code_expires_at", { withTimezone: true }),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
+    /**
+     * «هدف الصف»: the class's weekly on-time-homework target, one of 50/60/70/80/90/100, or null for
+     * no goal. Only the target is stored; each week's numbers are computed from homework and
+     * homework_completions (docs/superpowers/specs/2026-12-13-class-goal-design.md).
+     */
+    homeworkGoalPercent: integer("homework_goal_percent"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },

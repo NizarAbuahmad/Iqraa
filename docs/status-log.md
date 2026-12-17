@@ -29,6 +29,207 @@ Restores two of the three methods cut on 2026-12-04 and the 15-minute length. Mo
 - **Not verified:** the screen in a browser; the Arabic step text has not been read by a teacher. At 15 minutes only
   two methods fit, so most goals show one method there.
 
+## Lesson plans: labelled cards («بطاقة 1: …») get a line each too — 2026-12-17
+
+**What:** `breakInlineSteps` (`artifacts/mobile/services/ai/activityText.ts`, #1713) put a live plan's «1) … 2) …»
+steps on their own lines, but a run of labelled cards written as one paragraph («بطاقة 1: … بطاقة 2: …») stayed on one
+line. It now breaks those too: one word, a number and a colon («بطاقة 1:», «البطاقة ٢:», «Card 3:»), the same label
+(«البطاقة» and «بطاقة» count as one) counting up from 1, at least two of them. A single label, two different labels,
+a run that does not start at 1 and a reference with no colon («الصفحة 1 ثم الصفحة 2») are left alone, and a label
+that already starts a line is not touched, so it stays idempotent. It runs through `plainLessonPlan` like the steps,
+so live, offline and reopened plans all get it.
+
+**Verified:** four new tests in `lessonPlanPlainText.test.ts`, which fail without the change. Offline plans of all five
+styles in both languages, three topics each, were scanned: their only labels are the English «Card N:» lines, already
+one per line, so they come out unchanged. The full mobile suite and the monorepo typecheck pass.
+
+**Not verified:** not checked against a new live plan. A two-item list the model writes as «السؤال 1: … السؤال 2: …»
+inside a sentence is now split too, which is intended. No «ما الجديد»: a line break in plan text is not a feature.
+
+## Lesson plans: the live prompt asks for a «جادّ» question too — 2026-12-17
+
+**What:** the copy review on 2026-12-08 (#1642) changed the offline collaborative step's «سؤالًا واحدًا حقيقيًا»
+to «جادًّا», but the live prompt (`LESSON_STYLE_RULES_AR` in `artifacts/api-server/src/lib/prompts.ts`) still asked for
+«سؤال حقيقي» in the `collaborative` clause and «سؤالًا حقيقيًا» in the `teach-collaborate` clause, and the model copied
+those words into the plan. A production plan (Grade 5 digital skills, direct + collaborative, 2026-12-13) showed it.
+Both clauses now say «جادّ» / «جادًّا». The other «حقيقي» uses in the prompts («اعتماد متبادل حقيقي», «اختبار مدرسي
+حقيقي», «أدوات حقيقية») were not part of that review and stay.
+
+**Verified:** a new test in `lessonStylePrompts.test.ts` fails both styles on the old prompt and passes on the new one. API
+build and the full API suite pass (3,747 tests), and the monorepo typecheck is clean.
+
+**Not verified:** no live plan has been generated with the new prompt. The model is asked for the word, not forced to
+use it, so a plan can still say «حقيقيًا». Plans already saved keep their text. No «ما الجديد»: a one-word change
+to the prompt is not a feature.
+
+## Privacy policy: uploaded images are stripped of device data — 2026-12-16
+
+**What:** the §1 sentence in `artifacts/mobile/constants/legal.ts` (both languages) said an attached image "may be stored as your
+device produced it, with the metadata embedded in it". It now says the device's embedded data (including where the photo was taken)
+is removed before storing, only the orientation is kept, and that this holds for JPEG, PNG, WebP and HEIC uploaded since
+2026-12-13; other formats such as GIF, a file we cannot read, and images uploaded before that date are unchanged. `LEGAL_LAST_UPDATED`
+and `LEGAL_VERSION` moved to 2026-12-16 (`legalVersion.test.ts` keeps them together), so a NEW sign-up records the new version;
+nothing asks an existing account to accept it.
+
+**Verified:** `legalDocs.test.ts` and `legalVersion.test.ts` pass (8 tests). The claim matches `lib/imageMetadata.ts` (#1703, #1712)
+as deployed.
+
+**Not verified / for the owner:** the text was written by a model and not reviewed by a lawyer, like the rest of the policy. The
+claim is only as true as the stripper: no real phone photo has been checked yet. The version bump is a judgement call (a change
+in the user's favour); revert those two lines if you would rather not move the version. No «ما الجديد»: a policy sentence is not a
+feature.
+
+## «هدف الصف»: a standing weekly homework goal for a class — 2026-12-16
+
+(The PR went up on 2026-12-13; this entry and the `class-goal` «ما الجديد» entry were re-dated to the day it merged, 2026-12-16.)
+Design: `docs/superpowers/specs/2026-12-13-class-goal-design.md`; plan: `docs/superpowers/plans/2026-12-13-class-goal.md`.
+
+**What was built.** A teacher sets one target per class (50, 60, 70, 80, 90 or 100 percent). Each week the app counts the
+homework that fell due that week and how much of it the class ticked **on time**, against that target. Nothing in it touches
+marks, mastery, the path, streaks or rankings, and it names no student.
+- **Schema:** one nullable column, `class_groups.homework_goal_percent` (null = no goal), migration `0037_colossal_scorpion`
+  (`ADD COLUMN` only, so no `destructive-migration: ok`). The database does not enforce the six values; the API does.
+- **API (three routes):** `PUT /classes/:id/homework-goal` `{ percent: 50..100 | null }` and `GET /classes/:id/homework-goal` for the
+  class's teacher (`{ target, thisWeek, lastWeek }`, each week `{ weekStart, done, possible, percent, reached }`; a class that is not
+  the caller's, is missing or archived is a 404, a bad percent a 400), and `GET /student/class-goals` for a student account
+  (`{ goals: [{ classGroupId, name, nameAr, target, thisWeek: { weekStart, percent, reached }, lastWeek: { weekStart, percent } }] }`,
+  percentages only: no `done`, `possible`, student id or name). Code: `modules/homework/classGoal.ts` (pure),
+  `lib/classGoalCounts.ts` (the one query), `routes/classGoal.ts`, `routes/studentClassGoals.ts`.
+- **App:** `ClassGoalCard` at the top of the class screen's «الواجبات» tab (`components/classes/HomeworkTab.tsx`): «ضع هدفًا للصف»,
+  then a stepper over the six targets, the week's bar with «N من M» and the target marked on it, last week's percent, and
+  «إيقاف الهدف». `ClassGoalBar` is one line above the homework list on «المدرسة» (`app/(tabs)/school.tsx`): «هدف الصف 80٪ · الآن 60٪»
+  with a thin bar, one per class. `services/classGoal.ts` (pure) turns the payloads into display states; `classGoalApi.ts` fetches.
+  «ما الجديد» entry `class-goal` (teachers and students, no `route`, dated 2026-12-16). Not a tool, so no `toolId`. No native
+  module, so `app.json`'s `version` is not bumped.
+
+**How it works.**
+- **Computed on read.** The only stored value is the target. There is no weekly job and no results table; every number comes from
+  `homework` and `homework_completions` at the moment it is asked for.
+- **The week** is Sunday 00:00 to Saturday 23:59:59.999 Asia/Amman (fixed UTC+3), named by its Sunday as `YYYY-MM-DD`. A homework
+  belongs to the week its Amman due day falls in. Last week is the same rule on the Sunday seven days earlier.
+- **On time** means `done_at <= due_at`. A project hand-in counts through the same row. A tick taken back and made again after the due
+  moment is late, as it already was.
+- **Who is counted** is the class's *trackable* students: live roster rows that are members of the class **and** have a `self` link.
+  A child with no account cannot tick, so is never counted as missing; a child who left the class stops counting at once.
+  `possible` = homework in the week × trackable students; `done` is bounded by it (ticks of counted students only).
+- **Percent** is `floor(done × 100 / possible)`, null when `possible` is 0 (so a week with no homework is never «0%»). **`reached`** is the
+  integer test `done × 100 >= target × possible`, never the rounded percent, so 79.9% is not «80».
+- **Privacy:** the student route answers nothing for a class with fewer than 5 trackable students (`CLASS_GOAL_MIN_STUDENTS`), or with no
+  goal. The teacher still sees the class whatever its size. Parents are served nothing: no route, and the school tab does not even ask.
+- **The student route is the one new reader through the owner connection (`systemDb`).** A student's own identity cannot read the other
+  students' `homework_completions` under row-level security, so the same query on their connection would quietly count only their own
+  ticks. The class ids it queries come only from the account's own `self` links, resolved first, and only the aggregate leaves the file.
+  `studentClassGoals.ts` is added to the pinned list in `systemDbFiles.test.ts` with that reason. The teacher route uses `db`.
+- **The roster-consent gate is inherited, for writes only.** `requireRosterConsent` refuses a roster *write* and lets reads through, so
+  the PUT answers 403 `roster_consent_required` to a teacher who never attested, as on every other write under `/classes`, and the
+  GET is **not** gated. Such a teacher would see the card, and saving would fail with the generic «تعذّر حفظ هدف الصف.» (the card does
+  not branch on the 403). Rare, but not impossible: reads stay open so that a teacher whose classes pre-date the gate keeps working.
+
+**Verified.**
+- Pure module: `modules/homework/__tests__/classGoal.test.ts`, 15 tests (week boundaries, including an instant that is already
+  tomorrow in Amman but still today in UTC; `reached` at the exact line; no homework). The `done_at` / `due_at` boundary is not in the
+  pure module: it is the SQL predicate, so it is tested in the database suite below.
+- Real Postgres, against the built bundle: `routes/__tests__/classGoal.db.test.ts`, 18 tests: who may call, 404 for another teacher's /
+  a missing / an archived class and 400 for a bad percent, a teacher with no `roster_consent_at` (GET 200, PUT 403 `roster_consent_required`,
+  nothing stored), set and clear, an account-less child not counted, a child who left not counted, an archived homework not counted, a late
+  tick not counted, **a tick 1 ms before `due_at` and one exactly at it counted and one 1 ms after it not**, **a student whose roster row is
+  archived (still a member, still self-linked) in neither `possible` nor `done`**, a child counted once when a parent is linked as well, no
+  percent for an empty week, the student view as percentages only with its exact key set, nothing for 4 trackable students (also 4 of 5
+  members with an account), the 5-student floor, a student sees only their own classes, a parent is refused, the flag-off answer, and a test
+  with **row-level security enforced** that the student route counts the OTHER students' ticks.
+  **Mutation checks** (each rebuilt, run, restored, rebuilt, green): (1) `lte(done_at, due_at)` → `lte(done_at, due_at + 1 ms)` failed the
+  1 ms test alone (`expected: 2, actual: 3`); (2) dropping both `isNull(students.archivedAt)` filters failed the archived-student test
+  alone (`expected: 1, actual: 2`); (3) pointing the student route at `db` instead of the owner connection made the row-level-security
+  test fail (14 of the then 15 passed). That third one fails at the class listing, because the student's own identity cannot read
+  `class_groups` or the completions under row-level security: it proves the owner connection is needed, not that the 60% line itself
+  is read wrongly. The restored route passes.
+- `mountOrder.test.ts` (an unowned path is a 404, not a 401, for the goal paths) and the `systemDbFiles.test.ts` pin, both green.
+- Mobile: `services/__tests__/classGoal.test.ts`, 9 tests; `whatsNew.test.ts`, `i18n.test.ts` and `i18nTerminology.test.ts` 62/62 with
+  the new entry (no `route`: `/school` is the only one the test accepts for both roles, and a teacher's tab bar hides it).
+- **In a real browser, against a throwaway Postgres** (38 migrations applied, the built API, `dev:mobile:web`; users seeded in SQL
+  with minted tokens): a class of 5 trackable students with 3 homework due this week and 9 on-time ticks plus 1 late one. The database
+  said possible 15, done 9, so **60%, and the card said «9 من 15»**; the late tick was not counted (the homework list's own «أنجزه
+  5 من 5» does count it, as designed). Last week 3 of 5 = 60% matched. The stepper moved through the six values only and the DB value
+  followed (80, then 70; at 50 the card added «وصل الصف إلى الهدف»); «إيقاف الهدف» set it back to null. **Adding a homework due this
+  week from the same screen took the card from 9/15 to 9/20, and deleting it took it back to 9/15, with no reload.** Arabic: the bar
+  fills from the right and the target mark sits at the matching offset; English: from the left; both at 390 px and 1280 px with no
+  horizontal overflow; light and dark. A student of that class saw «هدف الصف 80٪ · الآن 60٪» (and «Class goal 80% · now 60%»); the
+  payload held only the percentage fields. A class of 4 trackable students (and the same class after one member was removed) returned
+  `{"goals":[]}` and drew no bar; a parent linked to a student drew no line and made no request. A class with no homework due this week
+  showed «هدف الصف 80٪ · لا واجبات هذا الأسبوع» to the student and the teacher card's empty-week line, never «0%». (The teacher's
+  line read «لا واجبات تستحق هذا الأسبوع» in that run; it was reworded afterwards to «لا واجبات موعدها هذا الأسبوع», a string change
+  that was not re-seen in a browser.)
+  No `pageerror`, no failed request, no 4xx from the goal routes; the one new console line is the dev-only
+  `props.pointerEvents is deprecated` (33 other call sites already raise it).
+- The whole-monorepo typecheck and the full api-server and mobile suites are recorded on the next line.
+
+**Full local suites on the final head:** root `pnpm run typecheck` exit 0 (the five known stale-generated-route errors on the mobile
+package did not appear on this last run); api-server `pnpm build` then `pnpm test` against a throwaway Postgres 4484/4484 pass (re-run after the final-review fixes, which added three DB tests);
+mobile `pnpm test` 11143 tests, 11133 pass, 0 fail, 10 skipped (also re-run after the fixes). Not run locally: the curriculum `test`/`verify`, the math-verifier
+tests and the Playwright smoke test (nothing in them was touched); CI on the PR head is the authoritative check.
+
+**Not verified.**
+- A real device (iOS or Android), or the web app against production.
+- The production over-the-air update: nothing has been published to the `preview` or `production` channel, and the migration has not
+  run on production.
+- A class of exactly 5 on production data; every 5-student case above is seeded.
+- A teacher with no roster consent, in a browser: the API test covers GET 200 and PUT 403, but the card's own path (it shows, and saving
+  ends on the generic «تعذّر حفظ هدف الصف.») is covered by neither a test nor a browser run.
+- The student screen's `loadGoals` clearing on an account change, and its `console.warn` on a failed request, were not exercised
+  in a browser or by a test (`school.tsx` imports react-native, so the mobile runner cannot load it).
+- The student's «goal reached» state in a browser (the teacher's «وصل الصف إلى الهدف» was seen; the student bar has no such wording).
+- Dark mode was checked by emulating the system scheme, because the app has no in-app switch.
+- The Arabic strings were not read by a second person.
+
+**Left out on purpose.** Parents seeing it; a history of past weeks, a results table or a weekly job; notifications («وصل الصف إلى
+هدفه»); a `Celebrate` moment (it has five fixed moments, a sixth needs its own design); goals on practice or quiz mastery, per-homework
+targets or dated challenges; any per-student view, ranking or streak; and checking that a tick means the work was done (the app never
+has for homework ticks).
+
+**Known limits.**
+- **Last week is computed live**, so it can still move: a tick taken back, a roster change, an archived homework, a rewritten `done_at`.
+- **A small week swings hard.** One homework × five students is five ticks, so one child moves the bar by 20 points. That is why the
+  teacher card shows «N من M» and the student bar does not.
+- **The percent is ticks the students recorded, not checked work.** Nothing says a student did the homework.
+- **A teacher who never attested to roster consent** is refused only on the PUT (403 `roster_consent_required`); the card still shows and
+  the save ends on the generic failure line. Rare (a teacher whose classes pre-date the gate); see above.
+- **The student bar has no «reached» wording by design:** a student who met the goal sees the bar at or past the mark, no words and no
+  celebration.
+- **Digits are Latin with «٪»,** as the rest of the Arabic UI and `hwDoneCount` do, not the Arabic-Indic «٨٠٪ · ٦٣٪» of the spec's example.
+- **«ما الجديد» has no «جرّبها» button.** `/school` is the only screen the test accepts for both roles, but that tab is hidden for a
+  teacher (`tabVisibility.ts`: `school` is `!isTeacher`), so a route would drop a teacher on the student/parent screen. The
+  entry carries none; the teacher's card is on a class's «الواجبات» tab.
+- **Small leftovers from the browser check and the reviews** (none blocking):
+  - Within the Arabic teacher card the stepper's «80٪» and last week's «٪60» put the percent sign on different sides (both valid bidi).
+  - The bars carry `aria-label` but no `aria-valuenow` on web (react-native-web does not map `accessibilityValue`).
+  - A refresh skipped because a save was failing is lost until the next homework list read; the card pops in after loading, with no
+    reserved height.
+  - The goal's `Executor` is narrowed to `Pick<typeof db, "select">`, and the three reads behind a week are not in one transaction
+    (`done <= possible` holds by the unique constraints, not by a snapshot).
+  - Untested: a due moment exactly on the week's first or last millisecond.
+  - **The floor counts roster rows, not distinct people:** one account self-linked to two rows of the same class is counted twice in
+    `trackable` (and in `possible`), so it can lift a class over the 5-student floor.
+  - **No test for a project hand-in counting.** By construction it ticks the same `homework_completions` row (so it should count when on
+    time), but no test hands a project in and reads the goal.
+  - **`pointerEvents` as a prop** in the stepper wrapper raises react-native-web's deprecation warning; 33 other call sites do too.
+
+## Lesson plans: each numbered step on its own line — 2026-12-13
+
+**What:** a live plan (Grade 5 digital skills, Direct + Collaborative, checked on `app.iqrra.com` after the asterisk fix)
+wrote its main activity as one paragraph, «… بعد. 1) سأفتح المتصفح … 2) سأكتب …», and the plan view prints a field as
+one paragraph per line. `breakInlineSteps` (`services/ai/activityText.ts`) now puts each step on its own line, and
+`plainLessonPlan` runs it on every field, so it applies wherever the asterisks are stripped: generation (live and offline,
+chat included) and reopening a saved plan. Only a real list is broken: markers of one style («1)» or «1.», latin or
+Arabic-Indic digits) after a space, counting up from 1, at least two of them. A sentence ending «صفحة 3.», a decimal, «(1)»,
+a lone «1)» or a list already one per line is left alone; a second run changes nothing.
+
+**Verified:** `lessonPlanPlainText.test.ts` (the live paragraph above, both marker styles, Arabic-Indic digits, six
+texts that must not change, idempotence); mobile typecheck and suite.
+
+**Not verified:** not checked in a browser or on a live plan after the change. The live prompt is unchanged, so the
+model still writes the paragraph and the client breaks it. Lists numbered some other way («بطاقة 1: … بطاقة 2:», «أولًا،
+ثانيًا») stay on one line.
+
 ## `/auth/redeem` counts guesses that missed, not just requests — 2026-12-13
 
 **What.** `POST /auth/redeem` creates an account linked to a child from a per-student code (a student self-link, or a guardian

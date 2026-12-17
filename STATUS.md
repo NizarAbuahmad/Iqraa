@@ -162,7 +162,7 @@ Checked 2026-10-22:
   running, and whether masking hides their photos is unverified, like every other screen. The
   teacher's screens are reached from the tracked class page, so on the web a Contentsquare
   recording is usually already running when they open and only the body-level mask protects the
-  photos; Android replay has `maskAllImages` true. The policy (`LEGAL_VERSION` 2026-11-19 now; its recording text dates from 2026-10-30, its «time in the app» and optional-teacher-details lines from 2026-11-19, «Admin user insights» in the log) was written by a model and **not reviewed by a
+  photos; Android replay has `maskAllImages` true. The policy (`LEGAL_VERSION` 2026-12-16 now; its image-metadata sentence (§1) from 2026-12-16; its recording text dates from 2026-10-30, its «time in the app» and optional-teacher-details lines from 2026-11-19, «Admin user insights» in the log) was written by a model and **not reviewed by a
   lawyer**; Contentsquare's data location was not checked (PostHog's settings say «EU Cloud»),
   and the Contentsquare plan shows a 200K sessions a month cap.
   Entry: «Screen recordings: Contentsquare on the web, PostHog replay on Android» in the log.
@@ -213,8 +213,8 @@ Checked 2026-10-22:
   `putObject` / `putPublicObject`).** The picture bytes are copied, not re-encoded; JPEG and WebP keep
   only an orientation tag, and HEIC's EXIF/XMP bytes are zeroed in place (its rotation is a property
   box, so it survives). **Not covered:** GIF is stored as received, and so is any file the stripper
-  cannot walk to its end. Not checked against a real phone photo or R2. Privacy §1 still says an
-  attached image may carry its own metadata; the wording was not changed. Entries: «Uploaded photos
+  cannot walk to its end. Not checked against a real phone photo or R2. Privacy §1 says what is stripped
+  and what is not (reworded 2026-12-16, in a draft PR until the owner has read it). Entries: «Uploaded photos
   lose their location metadata before they are stored» and «WebP and HEIC uploads lose their metadata
   too» in the log.
 - **Neon is on Launch (applied 2026-10-23 by the owner); two checks remain.** Autoscaling 0.25-0.5
