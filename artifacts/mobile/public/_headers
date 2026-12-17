@@ -21,19 +21,47 @@
 # `expo export --platform web` copies public/ verbatim into dist/, which is
 # why this sits beside _redirects rather than in some build config.
 
-# Clickjacking, for the same single rule below: app.iqrra.com is a signed-in
-# tool and nothing frames it. There is no <iframe> and no WebView anywhere in
-# the app — the only two WebView mentions in the codebase are comments saying
-# it deliberately carries no such dependency — so the strict answer is the
-# correct one, and nobody can overlay an invisible copy of a teacher's session
-# to harvest clicks on whatever sits under the cursor, «حذف الحساب» included.
+# Clickjacking, for the single rule below: app.iqrra.com is a signed-in
+# tool and nothing frames it, so the strict answer is the correct one, and
+# nobody can overlay an invisible copy of a teacher's session to harvest clicks
+# on whatever sits under the cursor, «حذف الحساب» included. (The app does frame
+# OTHER pages — a YouTube embed in the lesson media panel and the presentation
+# view — but that is the app embedding, not being embedded, and
+# frame-ancestors says nothing about it.)
 #
-# frame-ancestors only, deliberately NOT a full CSP. A script-src/style-src
-# policy over a React Native Web bundle is worth doing and is a separate
-# change: Expo emits inline styles, and the bundle's own eval-shaped paths
-# would need auditing first. A CSP that breaks the app is worse than no CSP.
-# This directive governs who may embed the page and says nothing about what
-# the page may load, so it cannot break rendering.
+# Script policy (since 2026-12-12): script-src names every place the app is
+# allowed to run script FROM, and has no 'unsafe-inline' and no 'unsafe-eval'.
+# This is the control that matters for the web build's one real exposure: the
+# session tokens live in localStorage (react-native-web has no httpOnly store),
+# so a single cross-site-scripting bug anywhere in the app could read and send
+# them. With this policy an injected <script>, an inline `onerror=` handler or a
+# `javascript:` link does not run, and a script from another host does not load.
+# Audited before it went in, against a real `expo export --platform web`:
+#   - index.html has one <script src>, the entry bundle, same origin, no inline
+#     script anywhere in it or in any HTML the app generates (exports, print);
+#   - no bundle calls eval()/new Function() on a path that runs in a browser:
+#     the hits are Metro's dev-only chunk loader and library fallbacks
+#     (function-bind, setImmediate) behind feature tests;
+#   - the only scripts the app adds at run time are Google Sign-In
+#     (components/ui/GoogleSignInButton.tsx) and the Contentsquare tag
+#     (services/contentsquare.ts, which loads more from its own hosts).
+# `style-src` is NOT restricted: react-native-web and Expo write inline styles
+# and the exported pages carry <style>. Style injection is not script execution,
+# and a policy that breaks rendering is worse than none. default-src is not set
+# either, so images, fonts, media, frames and fetch() are unchanged — teachers'
+# content comes from many hosts (Unsplash, R2, YouTube) and narrowing those is a
+# separate, much riskier change for far less protection.
+#
+# A script the app starts to load that is not listed here is BLOCKED, not
+# warned about — `cspPolicy.test.ts` reads the source for it and fails first.
+# To add one: put its host in script-src below AND in the test.
+#   accounts.google.com/gsi/client   Google Sign-In (Google's documented CSP)
+#   *.contentsquare.net / .com       the usage-analytics tag and what it loads
+#   static.cloudflareinsights.com    Cloudflare's own beacon, injected at the
+#                                    edge when Web Analytics is switched on
+# object-src 'none': no plugin content. base-uri 'self': an injected <base> tag
+# cannot redirect every relative URL (the bundle, /assets) to another host.
+# worker-src: workers from the app or a blob: (a recording tag may start one).
 #
 # Both spellings, because they are not the same coverage: frame-ancestors is
 # the modern one, X-Frame-Options is what older browsers still honour.
@@ -61,7 +89,7 @@
 /*
   X-Robots-Tag: noindex, nofollow
   X-Frame-Options: DENY
-  Content-Security-Policy: frame-ancestors 'none'
+  Content-Security-Policy: script-src 'self' https://accounts.google.com/gsi/client https://t.contentsquare.net https://*.contentsquare.net https://*.contentsquare.com https://static.cloudflareinsights.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   Strict-Transport-Security: max-age=31536000
   Referrer-Policy: strict-origin-when-cross-origin

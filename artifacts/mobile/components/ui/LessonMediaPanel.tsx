@@ -24,6 +24,7 @@
  * courtesy — see the three export paths that silently dropped it until the
  * attribution fix.
  */
+import { TYPE } from '@/constants/theme';
 import React, { useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
@@ -170,10 +171,10 @@ export function LessonMediaPanel({ lessonId, accent }: { lessonId: string; accen
 const styles = StyleSheet.create({
   section: { marginTop: 18, gap: 8 },
   header: { alignItems: 'center', gap: 8, paddingHorizontal: 20 },
-  title: { fontSize: 15 },
+  title: { fontSize: TYPE.body },
   body: { marginHorizontal: 20, borderWidth: 1, borderRadius: 14, padding: 14, gap: 18 },
   item: { gap: 6 },
-  itemTitle: { fontSize: 15, lineHeight: 24 },
+  itemTitle: { fontSize: TYPE.body, lineHeight: 24 },
   frame: {
     width: '100%',
     aspectRatio: 16 / 9,

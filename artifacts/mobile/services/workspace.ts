@@ -354,21 +354,6 @@ export async function getAllItems(): Promise<SavedMaterial[]> {
   return getItems({});
 }
 
-/**
- * `getAllItems` plus whether the list can be trusted as the whole truth.
- * `getItems` never rejects: a failed, timed-out or non-OK server read quietly
- * becomes the device-only list, which looks like any other list. A caller that
- * judges the list's content (a progress board deciding "everything is ready")
- * must not treat that fallback as a measurement.
- *
- * `fromServer` is true when the server answered, and also when nobody is signed
- * in: with no server to ask, the device list IS the workspace. It is false only
- * for a signed-in user whose read failed.
- */
-export async function getAllItemsChecked(): Promise<{ items: SavedMaterial[]; fromServer: boolean }> {
-  return readItems({});
-}
-
 /** Return the N most recently saved items across all types. */
 export async function getRecentItems(n: number): Promise<SavedMaterial[]> {
   const all = await getAllItems();

@@ -20,11 +20,12 @@
  * undetectably degraded is not.
  *
  * What is exposed is the *operation* that failed, never the driver's message.
- * `/healthz/ai-budget` is deliberately public and unauthenticated, on the
- * stated grounds that it carries no secrets; a Drizzle error stringifies to
- * the full failing query, its parameters and the connection target, so
- * returning one there would quietly turn a health check into a schema leak.
- * The message goes to the log, where it is already gated.
+ * `/healthz/ai-budget` was public until 2026-12-12 and is now behind
+ * `ADMIN_DEBUG_KEY`, but a status endpoint is read by more people and tools
+ * than a log is, and a Drizzle error stringifies to the full failing query,
+ * its parameters and the connection target, so returning one there would
+ * quietly turn a health check into a schema leak. The message goes to the
+ * log, where it is already gated.
  */
 import { logger } from "./logger.ts";
 import { currentPlatform } from "./requestPlatform.ts";

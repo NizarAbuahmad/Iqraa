@@ -1,3 +1,4 @@
+import { TYPE } from '@/constants/theme';
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -22,7 +23,7 @@ export function Input({
   const colors = useColors();
   const [focused, setFocused] = useState(false);
 
-  const borderColor = error ? colors.destructive : focused ? colors.primary : colors.border;
+  const borderColor = error ? colors.destructive : focused ? colors.primary : colors.controlBorder;
 
   return (
     <View style={styles.container}>
@@ -106,7 +107,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     minHeight: 50,
   },
-  input: { fontSize: 15, paddingHorizontal: 14, paddingVertical: 12 },
+  input: { fontSize: TYPE.body, paddingHorizontal: 14, paddingVertical: 12 },
   leftIcon: { marginLeft: 12 },
   rightIcon: { marginRight: 12 },
   rightIconBtn: { paddingRight: 12, padding: 4 },

@@ -132,10 +132,10 @@ export default function LessonGamesScreen() {
             <Text style={{ color: colors.mutedForeground, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.caption, textAlign: 'center' }}>
               {t('lessonGameMeaningPrompt')}
             </Text>
-            <Text style={{ color: colors.foreground, fontFamily: 'Almarai_700Bold', fontSize: TYPE.bodyLg, lineHeight: 28, textAlign: 'center' }}>
+            <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.bodyLg, lineHeight: 28, textAlign: 'center' }}>
               {q.definition}
             </Text>
-            <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.micro, textAlign: 'center' }}>
+            <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.dense, textAlign: 'center' }}>
               {t(q.source === 'book-glossary' ? 'lessonGameMeaningSource' : 'lessonGameMeaningDraftSource')}
             </Text>
           </View>
@@ -147,7 +147,7 @@ export default function LessonGamesScreen() {
   return (
     <CornerFrame title={t('lessonGamesTitle')} subtitle={title}>
       {games.length === 0 ? (
-        <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 15, textAlign: 'center', padding: 24 }}>
+        <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, textAlign: 'center', padding: 24 }}>
           {t('lessonGamesNone')}
         </Text>
       ) : (

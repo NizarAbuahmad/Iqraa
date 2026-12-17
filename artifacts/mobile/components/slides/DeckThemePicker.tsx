@@ -54,7 +54,7 @@ export function DeckThemePicker({ deck, setDeck, isRTL, isAr, colors, t }: {
               style={{
                 flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: SPACE.sm,
                 paddingHorizontal: SPACE.md, paddingVertical: SPACE.sm, borderRadius: RADIUS.pill,
-                borderWidth: 2, borderColor: on ? theme.primary : colors.border,
+                borderWidth: 2, borderColor: on ? theme.primary : colors.controlBorder,
                 backgroundColor: on ? theme.bg : 'transparent',
               }}
             >

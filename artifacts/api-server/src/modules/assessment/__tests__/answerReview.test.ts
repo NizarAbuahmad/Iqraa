@@ -7,6 +7,7 @@ import {
   feedbackReady,
   instantFeedbackDecision,
   reviewItems,
+  rescueLessons,
   solutionsDecision,
   studentReviewReady,
   yourAnswerText,
@@ -270,5 +271,47 @@ describe("instantFeedbackDecision", () => {
       const d = instantFeedbackDecision(body);
       assert.equal(!d.ok && d.code, "invalid_input");
     }
+  });
+});
+
+describe("rescueLessons", () => {
+  // «أنقذ أخطاءك»: which lessons the questions a student missed belong to. The
+  // lesson comes from the question's own objective (`evaluations.lessonId` is
+  // always null), injected here so the test needs no catalog.
+  const lessonOf = (o: string) => ({ o1: "L1", o2: "L1", o3: "L2", o4: "L3" } as Record<string, string>)[o];
+  const q = (id: string, objectiveId: string) => ({ id, objectiveId });
+  const snapshot = [q("a", "o1"), q("b", "o2"), q("c", "o3"), q("d", "o4"), q("e", "o9")];
+  const v = (questionId: string, verdict: string | null) => ({ questionId, verdict });
+
+  it("counts the incorrect and unanswered questions per lesson, most missed first", () => {
+    const items = [v("a", "incorrect"), v("b", "unanswered"), v("c", "incorrect"), v("d", "correct"), v("e", "correct")];
+    assert.deepEqual(rescueLessons(items, snapshot, lessonOf), [
+      { lessonId: "L1", missed: 2 },
+      { lessonId: "L2", missed: 1 },
+    ]);
+  });
+
+  it("does not count a right answer, a partly right one, or one nobody has marked yet", () => {
+    const items = [v("a", "correct"), v("b", "partial"), v("c", null), v("d", "correct"), v("e", "correct")];
+    assert.deepEqual(rescueLessons(items, snapshot, lessonOf), []);
+  });
+
+  it("breaks a tie by the order the lessons first appear in the paper", () => {
+    const items = [v("c", "incorrect"), v("a", "incorrect")];
+    assert.deepEqual(rescueLessons(items, snapshot, lessonOf).map(r => r.lessonId), ["L1", "L2"]);
+  });
+
+  it("skips a missed question whose objective maps to no lesson, never guesses one", () => {
+    const items = [v("e", "incorrect"), v("d", "incorrect")];
+    assert.deepEqual(rescueLessons(items, snapshot, lessonOf), [{ lessonId: "L3", missed: 1 }]);
+  });
+
+  it("skips an item whose question is not in the snapshot", () => {
+    assert.deepEqual(rescueLessons([v("zzz", "incorrect")], snapshot, lessonOf), []);
+  });
+
+  it("carries a lesson id and a count and nothing else", () => {
+    const [r] = rescueLessons([v("a", "incorrect")], snapshot, lessonOf);
+    assert.deepEqual(Object.keys(r!).sort(), ["lessonId", "missed"]);
   });
 });

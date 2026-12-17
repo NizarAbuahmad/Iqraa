@@ -1,3 +1,4 @@
+import { TYPE } from '@/constants/theme';
 import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -300,7 +301,7 @@ export function LessonShelfPanel({ lessonId, accent }: Props) {
 const styles = StyleSheet.create({
   section: { marginBottom: 20 },
   sectionHeader: { alignItems: 'center', gap: 6, marginBottom: 10 },
-  sectionTitle: { fontSize: 15 },
+  sectionTitle: { fontSize: TYPE.body },
   countPill: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
   countText: { fontSize: 11 },
   sectionBody: { padding: 16, borderWidth: 1, borderRadius: 12, gap: 8 },
@@ -309,7 +310,7 @@ const styles = StyleSheet.create({
   group: { gap: 8 },
   row: { alignItems: 'center', gap: 10, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 10 },
   rowBody: { flex: 1, gap: 2 },
-  rowTitle: { fontSize: 15, lineHeight: 21 },
+  rowTitle: { fontSize: TYPE.body, lineHeight: 24 },
   rowAuthor: { fontSize: 11, lineHeight: 18 },
   kindPill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, borderWidth: 1 },
   kindText: { fontSize: 11 },

@@ -23,6 +23,7 @@
  * either side importing the other, and nothing here can quietly start
  * depending on a field the API server has no way to supply.
  */
+import type { Figure } from '@workspace/figure';
 import { CHEM_BANK, detectChemFamily, type ChemFamily } from './chemistry.ts';
 import { subjectIdFromName } from './subjects.ts';
 import { stepsFor } from './steps.ts';
@@ -44,6 +45,8 @@ export { MISSTEPS, misstepsFor } from './missteps.ts';
 export { ORDER_SAFE } from './orderSafe.ts';
 export { pickForFormat, formatSupported } from './formatsBank.ts';
 export type { FormatKind, MatchPick, OrderPick, SpotErrorPick, GraphPick } from './formatsBank.ts';
+export { drawAnglesLesson, pickDraw } from './drawBank.ts';
+export type { DrawPick, DrawKind } from './drawBank.ts';
 export type { Misstep } from './missteps.ts';
 export { detectElementaryOp, elementaryOpsForTitle } from './elementary.ts';
 export { topicFor } from './topics.ts';
@@ -86,6 +89,8 @@ export interface PracticeWQ {
    * whose family has no story left.
    */
   story?: boolean;
+  /** A drawing the question is about (`@workspace/figure`); present only where the bank built it from the same numbers as the answer. */
+  visual?: Figure;
 }
 
 /**
@@ -142,6 +147,8 @@ export interface ConcreteItem {
    * GeoGebra task (`g-h3`) and a number puzzle (`lq-w1`) as well.
    */
   story?: true;
+  /** A drawing the question is about; copied onto the `PracticeWQ` by `takeFromBank`. */
+  visual?: Figure;
 }
 
 // ─── Session dedupe (one generation pass) ────────────────────────────────────
@@ -870,7 +877,14 @@ function withoutWriteAndSolve(stem: string): string {
     .replace(/\s*Write and solve(?: an? [a-z ]*equation)?\.?\s*$/i, '');
 }
 
-function formatItem(item: ConcreteItem, lang: Lang, type: QType): { text: string; options?: string[]; answer: string } {
+/** What a slot prints for an item. `visual` rides along so every take* path forwards the figure from this one place. */
+type FormattedItem = { text: string; options?: string[]; answer: string; visual?: Figure };
+
+function formatItem(item: ConcreteItem, lang: Lang, type: QType): FormattedItem {
+  return { ...formatBody(item, lang, type), ...(item.visual ? { visual: item.visual } : {}) };
+}
+
+function formatBody(item: ConcreteItem, lang: Lang, type: QType): { text: string; options?: string[]; answer: string } {
   const isAr = lang === 'ar';
   const stem = itemStem(item, isAr);
 
@@ -949,7 +963,7 @@ function formatItem(item: ConcreteItem, lang: Lang, type: QType): { text: string
  * One bank item as a question of the given type, exactly as a worksheet or quiz
  * receives it. Exported for the tests that pin what a slot prints.
  */
-export function formatConcreteItem(item: ConcreteItem, lang: Lang, type: QType): { text: string; options?: string[]; answer: string } {
+export function formatConcreteItem(item: ConcreteItem, lang: Lang, type: QType): FormattedItem {
   return formatItem(item, lang, type);
 }
 
@@ -1085,6 +1099,15 @@ function takeFromBank(
 }
 
 /**
+ * Options for the take* paths that reach a lesson's own generator.
+ *
+ * `figures`: the caller draws `PracticeWQ.visual` next to the question, so a generator may return a
+ * figure-bearing item (stem «في الشكل المجاور…», numbers in the drawing). Off unless asked: a caller that
+ * rebuilds a question from `text`/`options`/`answer` would print that stem with no figure.
+ */
+export interface MathItemOptions { figures?: boolean }
+
+/**
  * Take one unused concrete math item for this session.
  * Prefers matching family + difficulty; falls back within family then to algebra.
  */
@@ -1108,6 +1131,8 @@ export function takeConcreteMath(
   session?: Set<string>,
   /** See `takeFromBank` — false for the worksheet path, true everywhere else. */
   allowRepeat: boolean = true,
+  /** See `MathItemOptions`. */
+  opts: MathItemOptions = {},
 ): PracticeWQ | null {
   // The thin Grade 10 lessons are served by their own generator, ahead of the
   // family they share with a sibling lesson (`G10_LESSON_FIRST`). A generator
@@ -1122,7 +1147,7 @@ export function takeConcreteMath(
   const ownStoryLeft = type === 'word_problem' && family !== null && BANK.some(i =>
     i.family === family && i.story === true && (!focus || (i.focus !== undefined && focus.includes(i.focus))) && !itemSpent(i, used));
   if (!ownStoryLeft) {
-    const own = takeG10LessonMath(type, topic, kb, diff, lang, points, session);
+    const own = takeG10LessonMath(type, topic, kb, diff, lang, points, session, opts);
     if (own) return own;
   }
   if (!family) return null;
@@ -1155,10 +1180,11 @@ export function takeG10LessonMath(
   lang: Lang,
   points: number,
   session?: Set<string>,
+  opts: MathItemOptions = {},
 ): PracticeWQ | null {
   const gen = g10LessonFirst(topic, kb);
   if (!gen) return null;
-  return { ...formatItem(makeTopicItem(gen, 10, diff, session ?? usedIds), lang, type), points };
+  return { ...formatItem(makeTopicItem(gen, 10, diff, session ?? usedIds, Math.random, opts.figures ? { figures: true } : {}), lang, type), points };
 }
 
 /**
@@ -1177,6 +1203,7 @@ export function takeElementaryMath(
   lang: Lang,
   points: number,
   session?: Set<string>,
+  opts: MathItemOptions = {},
 ): PracticeWQ | null {
   const title = lessonTitleBlob(topic, kb);
   // A lesson with a generator of its own gets it before the grade's generic
@@ -1195,7 +1222,7 @@ export function takeElementaryMath(
   // A word-problem slot asks the generator for a story (`Ctx.word`); one that
   // writes them returns one, rather than a bare «60 + ___ = 80» with «اكتب الحل
   // موضّحًا الخطوات» under it. Generators without stories ignore the flag.
-  const item = makeTopicItem(gen, grade, diff, session ?? usedIds, Math.random, { word: type === 'word_problem' });
+  const item = makeTopicItem(gen, grade, diff, session ?? usedIds, Math.random, { word: type === 'word_problem', ...(opts.figures ? { figures: true } : {}) });
   return { ...formatItem(item, lang, type), points };
 }
 

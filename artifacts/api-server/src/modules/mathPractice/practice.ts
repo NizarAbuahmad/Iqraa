@@ -32,3 +32,21 @@ export function parsePractice(body: unknown): { ok: true; value: PracticeInput }
   }
   return { ok: true, value: { lessonId, correct: correct as number, total: total as number } };
 }
+
+export interface PracticeRow { lessonId: string; correct: number; total: number }
+
+/**
+ * One row per lesson: the best ratio across a student's linked roster rows, the
+ * first on a tie. The same comparison the write uses in SQL (cross-multiplied,
+ * so 2 of 2 beats 9 of 10). Sorted by lesson id so the response is stable.
+ */
+export function bestPerLesson(rows: readonly PracticeRow[]): PracticeRow[] {
+  const best = new Map<string, PracticeRow>();
+  for (const r of rows) {
+    const cur = best.get(r.lessonId);
+    if (!cur || r.correct * cur.total > cur.correct * r.total) {
+      best.set(r.lessonId, { lessonId: r.lessonId, correct: r.correct, total: r.total });
+    }
+  }
+  return [...best.values()].sort((a, b) => (a.lessonId < b.lessonId ? -1 : a.lessonId > b.lessonId ? 1 : 0));
+}

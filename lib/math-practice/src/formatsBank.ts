@@ -12,6 +12,7 @@ import {
 import { stepsFor } from './steps.ts';
 import { misstepsFor } from './missteps.ts';
 import { ORDER_SAFE } from './orderSafe.ts';
+import { drawAnglesLesson, pickDraw, type DrawPick } from './drawBank.ts';
 
 export type FormatKind = 'match' | 'order' | 'spot_error' | 'graph';
 export interface MatchPick { pairs: { problem: string; answer: string }[] }
@@ -62,7 +63,7 @@ export function formatSupported(kind: FormatKind, topic: string, kb: KBLesson | 
   if (kind === 'match') return matchCandidates(items, none).length >= 4;
   if (kind === 'order') return orderCandidates(items, none).length > 0;
   if (kind === 'spot_error') return spotCandidates(items, none, maths).length > 0;
-  return graphCandidates(items, none, maths).length > 0;
+  return graphCandidates(items, none, maths).length > 0 || drawAnglesLesson(topic, kb, subject);
 }
 
 function windowFor(answer: string): GraphPick['window'] {
@@ -79,7 +80,7 @@ function windowFor(answer: string): GraphPick['window'] {
 
 export function pickForFormat(
   kind: FormatKind, topic: string, kb: KBLesson | null, lang: Lang, session: Set<string>, subject?: string,
-): MatchPick | OrderPick | SpotErrorPick | GraphPick | null {
+): MatchPick | OrderPick | SpotErrorPick | GraphPick | DrawPick | null {
   const { items, maths } = pool(topic, kb, subject);
   const ar = lang === 'ar';
   if (kind === 'match') {
@@ -109,7 +110,8 @@ export function pickForFormat(
     return { problem: itemStem(c, ar), steps, wrongStep: m.stepIndex, correctLine: real[m.stepIndex]!, why: ar ? m.whyAr : m.whyEn, answer: c.answer };
   }
   const c = shuffle(graphCandidates(items, session, maths))[0];
-  if (!c) return null;
+  // The coordinate graph wins whenever the lesson has a graph item; the two are disjoint in practice.
+  if (!c) return drawAnglesLesson(topic, kb, subject) ? pickDraw(topic, kb, lang, session) : null;
   spendItem(c, session);
   const exprs = [c.eq, c.eq2].filter((e): e is string => !!e).map(e => e.replace(/^\s*y\s*=\s*/, ''));
   return { problem: itemStem(c, ar), exprs, answer: c.answer, window: windowFor(c.answer) };

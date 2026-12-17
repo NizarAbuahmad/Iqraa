@@ -33,5 +33,5 @@ export function SourceCredit({ style }: { style?: object }) {
 }
 
 const styles = StyleSheet.create({
-  text: { fontSize: TYPE.micro, lineHeight: 18, marginTop: SPACE.sm },
+  text: { fontSize: TYPE.dense, lineHeight: 18, marginTop: SPACE.sm },
 });

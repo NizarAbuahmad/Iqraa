@@ -13,6 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import type { SlideEditor } from '@/hooks/useSlideEditor';
 import type { TranslationKey } from '@/services/i18n';
 import type { useColors } from '@/hooks/useColors';
+import { TYPE } from '@/constants/theme';
 import { DECK_ACCENT as ACCENT, DECK_ACCENT_FILL as ACCENT_FILL, deckStyles as styles } from './deckStyles';
 
 export function SlideEditModal({ editor, onSuggestVideo, loadingSuggestion = false, isRTL, colors, t }: {
@@ -84,7 +85,7 @@ export function SlideEditModal({ editor, onSuggestVideo, loadingSuggestion = fal
                         accessibilityRole="button"
                       >
                         <Ionicons name="trash-outline" size={16} color="#B25E02" />
-                        <Text style={{ color: '#B25E02', fontFamily: 'ReadexPro_600SemiBold', fontSize: 13 }}>{t('slidePictureRemove')}</Text>
+                        <Text style={{ color: '#B25E02', fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption }}>{t('slidePictureRemove')}</Text>
                       </Pressable>
                     )}
                   </View>
@@ -102,7 +103,7 @@ export function SlideEditModal({ editor, onSuggestVideo, loadingSuggestion = fal
                     accessibilityRole="button"
                   >
                     <Ionicons name="image-outline" size={16} color={ACCENT} />
-                    <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: 13 }}>{t('slidePictureUpload')}</Text>
+                    <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption }}>{t('slidePictureUpload')}</Text>
                   </Pressable>
                   <Pressable
                     onPress={() => { void editor.suggestPicture(); }}
@@ -113,7 +114,7 @@ export function SlideEditModal({ editor, onSuggestVideo, loadingSuggestion = fal
                     {editor.pictureBusy
                       ? <ActivityIndicator size="small" color={ACCENT} />
                       : <Ionicons name="shuffle-outline" size={16} color={ACCENT} />}
-                    <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: 13 }}>
+                    <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption }}>
                       {t(editor.picture ? 'slidePictureSuggestAnother' : 'slidePictureSuggest')}
                     </Text>
                   </Pressable>
@@ -186,7 +187,7 @@ export function SlideEditModal({ editor, onSuggestVideo, loadingSuggestion = fal
                     {loadingSuggestion
                       ? <ActivityIndicator size="small" color={ACCENT} />
                       : <Ionicons name="shuffle-outline" size={16} color={ACCENT} />}
-                    <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: 13 }}>
+                    <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption }}>
                       {t('suggestAnotherVideo')}
                     </Text>
                   </Pressable>
@@ -216,13 +217,13 @@ export function SlideEditModal({ editor, onSuggestVideo, loadingSuggestion = fal
               onPress={editor.close}
               style={[styles.secondaryBtn, { borderColor: colors.border, borderRadius: colors.radius }]}
             >
-              <Text style={{ color: colors.mutedForeground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 13 }}>{t('cancel')}</Text>
+              <Text style={{ color: colors.mutedForeground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption }}>{t('cancel')}</Text>
             </Pressable>
             <Pressable
               onPress={editor.applyEdit}
               style={[styles.secondaryBtn, { borderColor: ACCENT, backgroundColor: ACCENT_FILL, borderRadius: colors.radius }]}
             >
-              <Text style={{ color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: 13 }}>{t('save')}</Text>
+              <Text style={{ color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption }}>{t('save')}</Text>
             </Pressable>
           </View>
         </View>

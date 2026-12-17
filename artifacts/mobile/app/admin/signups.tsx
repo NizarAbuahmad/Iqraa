@@ -304,7 +304,7 @@ export default function AdminSignupsScreen() {
                     <Pressable
                       key={p}
                       onPress={() => { setPurpose(p); setAudience(null); setMailResult(''); }}
-                      style={[styles.chip, { borderRadius: colors.radius, backgroundColor: purpose === p ? ACCENT : colors.card, borderColor: purpose === p ? ACCENT : colors.border, opacity: closed ? 0.5 : 1 }]}
+                      style={[styles.chip, { borderRadius: colors.radius, backgroundColor: purpose === p ? ACCENT : colors.card, borderColor: purpose === p ? ACCENT : colors.controlBorder, opacity: closed ? 0.5 : 1 }]}
                     >
                       <Text style={{ color: purpose === p ? '#fff' : colors.mutedForeground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 13 }}>{ar ? a : e}</Text>
                     </Pressable>
@@ -379,7 +379,7 @@ export default function AdminSignupsScreen() {
               <Pressable
                 key={k}
                 onPress={() => setKind(k)}
-                style={[styles.chip, { borderRadius: colors.radius, backgroundColor: kind === k ? ACCENT : colors.card, borderColor: kind === k ? ACCENT : colors.border }]}
+                style={[styles.chip, { borderRadius: colors.radius, backgroundColor: kind === k ? ACCENT : colors.card, borderColor: kind === k ? ACCENT : colors.controlBorder }]}
               >
                 <Text style={{ color: kind === k ? '#fff' : colors.mutedForeground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 13 }}>{ar ? a : e}</Text>
               </Pressable>
@@ -397,7 +397,7 @@ export default function AdminSignupsScreen() {
               <Pressable
                 key={k}
                 onPress={() => setStatus(k)}
-                style={[styles.chip, { borderRadius: colors.radius, backgroundColor: status === k ? ACCENT : colors.card, borderColor: status === k ? ACCENT : colors.border }]}
+                style={[styles.chip, { borderRadius: colors.radius, backgroundColor: status === k ? ACCENT : colors.card, borderColor: status === k ? ACCENT : colors.controlBorder }]}
               >
                 <Text style={{ color: status === k ? '#fff' : colors.mutedForeground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 13 }}>{ar ? a : e}</Text>
               </Pressable>

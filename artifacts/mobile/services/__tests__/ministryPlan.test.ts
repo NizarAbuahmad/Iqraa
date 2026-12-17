@@ -188,3 +188,23 @@ describe('learnerRoles', () => {
     assert.ok(learnerRoles({ lang: 'en' })[1].trim() !== '');
   });
 });
+
+describe('learnerRoles for a blend', () => {
+  for (const lang of ['ar', 'en'] as const) {
+    it(`${lang}: engage and explain are the first style's, extend and consolidate the second's`, () => {
+      const dc = learnerRoles({ lang, style: 'discover-consolidate', topic: 'T' });
+      const inquiry = learnerRoles({ lang, style: 'inquiry', topic: 'T' });
+      const direct = learnerRoles({ lang, style: 'direct', topic: 'T' });
+      assert.deepEqual(dc, [inquiry[0], inquiry[1], direct[2], direct[3]]);
+
+      const tc = learnerRoles({ lang, style: 'teach-collaborate', topic: 'T' });
+      const collaborative = learnerRoles({ lang, style: 'collaborative', topic: 'T' });
+      assert.deepEqual(tc, [direct[0], direct[1], collaborative[2], collaborative[3]]);
+    });
+  }
+
+  it('a single style and an unknown one are unchanged', () => {
+    assert.deepEqual(learnerRoles({ lang: 'en', style: 'socratic-seminar' }), learnerRoles({ lang: 'en', style: 'direct' }));
+    assert.equal(learnerRoles({ lang: 'ar', style: 'inquiry' }).length, 4);
+  });
+});

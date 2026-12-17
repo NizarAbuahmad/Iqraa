@@ -50,7 +50,9 @@ import type { GuardianUserLike } from './guardianApproval.ts';
  */
 // `/guardian`: a parent opens the approval link from an email on a device where nobody is signed in.
 // `/m` is a teacher's material opened from its share link (app/m/[code].tsx): no account needed.
-const PUBLIC_ROUTES = ['/take', '/legal', '/play', '/curriculum/english', '/suggest-feature', '/live', '/guardian', '/m'];
+// `/manager-guide` is sent to a principal before their school starts, so it is opened cold like `/legal`:
+// it calls no API and holds nothing private (pure content from services/managerGuide.ts).
+const PUBLIC_ROUTES = ['/take', '/legal', '/play', '/curriculum/english', '/suggest-feature', '/live', '/guardian', '/m', '/manager-guide'];
 
 export function isPublicRoute(pathname: string | null | undefined): boolean {
   if (!pathname) return false;
@@ -106,6 +108,8 @@ const NON_TEACHER_ROUTES = [
   '/my-exams',
   // «راجع إجاباتك», opened from a row of «اختباراتي» — the student's own paper.
   '/exam-review',
+  // «مسارك», opened from the card on «المدرسة» (a Grade 5–10 student's lesson path).
+  '/student-path',
   // «المدرسة» — the parent/student tab: the weekly timetable (and, later,
   // homework). One screen, reading /student/schedule or /parent/schedule by role.
   '/school',

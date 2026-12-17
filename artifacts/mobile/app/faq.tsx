@@ -13,6 +13,7 @@
  * questions are, and how they are grouped and searched, lives in
  * `services/faqContent.ts` so it can be tested.
  */
+import { TYPE } from '@/constants/theme';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
@@ -33,6 +34,7 @@ import * as Haptics from 'expo-haptics';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
 import { HelpVideoShelf } from '@/components/help/HelpVideoShelf';
+import { isTeacherRole, useAuth } from '@/context/AuthContext';
 import { goBack } from '@/services/navigation';
 import { IQRA_CHAT_ENABLED } from '@/services/features';
 import {
@@ -64,6 +66,7 @@ export default function FaqScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { t, isRTL } = useLanguage();
+  const { user } = useAuth();
   // The first question is open on arrival, so the screen shows an answer rather
   // than a list of closed rows that all look like buttons.
   const [open, setOpen] = useState<string | null>('faqQ1');
@@ -235,6 +238,18 @@ export default function FaqScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.column}>
+          {/* A teacher new to the app is better served by the course than by a list of answers. */}
+          {isTeacherRole(user?.role) ? (
+            <Pressable
+              onPress={() => router.push('/academy' as never)}
+              accessibilityRole="link"
+              style={[styles.academyLink, { flexDirection: rowDir, backgroundColor: colors.card, borderColor: colors.border }]}
+            >
+              <Ionicons name="school-outline" size={20} color={colors.primary} />
+              <Text style={[styles.academyLinkText, { color: colors.foreground, textAlign: align }]}>{t('academyHelpLink')}</Text>
+              <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={16} color={colors.mutedForeground} />
+            </Pressable>
+          ) : null}
           <HelpVideoShelf query={query} />
           <View
             style={[
@@ -242,7 +257,7 @@ export default function FaqScreen() {
               {
                 flexDirection: rowDir,
                 backgroundColor: colors.card,
-                borderColor: focused ? colors.primary : colors.border,
+                borderColor: focused ? colors.primary : colors.controlBorder,
               },
             ]}
           >
@@ -329,7 +344,7 @@ export default function FaqScreen() {
                     {
                       flexDirection: rowDir,
                       backgroundColor: selected ? colors.primary : colors.card,
-                      borderColor: selected ? colors.primary : colors.border,
+                      borderColor: selected ? colors.primary : colors.controlBorder,
                       opacity: pressed ? 0.75 : 1,
                     },
                   ]}
@@ -431,10 +446,12 @@ const styles = StyleSheet.create({
   backBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   heroBadge: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   title: { fontFamily: 'ReadexPro_700Bold', fontSize: 21 },
-  subtitle: { fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 23, marginTop: 4 },
+  subtitle: { fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 23, marginTop: 4 },
   body: { padding: 16 },
   // Matches the chat column so the page does not sprawl on a desktop browser.
   column: { width: '100%', maxWidth: 760, alignSelf: 'center' },
+  academyLink: { alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 16, paddingHorizontal: 16, minHeight: 52, marginBottom: 16 },
+  academyLinkText: { flex: 1, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body },
 
   search: {
     alignItems: 'center',
@@ -444,7 +461,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     minHeight: 48,
   },
-  searchInput: { flex: 1, fontFamily: 'Almarai_400Regular', fontSize: 15, paddingVertical: 10 },
+  searchInput: { flex: 1, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, paddingVertical: 10 },
   clearBtn: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
 
   quick: { marginTop: 18 },
@@ -480,18 +497,18 @@ const styles = StyleSheet.create({
   card: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 4 },
   qRow: { alignItems: 'center', gap: 12, paddingVertical: 12, minHeight: 56 },
   badge: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  question: { fontFamily: 'ReadexPro_600SemiBold', fontSize: 15, lineHeight: 24 },
+  question: { fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body, lineHeight: 24 },
   answerWrap: { gap: 12, paddingBottom: 14, paddingTop: 2 },
   rule: { width: 3, borderRadius: 2 },
-  answer: { flex: 1, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 25 },
+  answer: { flex: 1, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 25 },
 
   empty: { alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 16, padding: 28 },
-  emptyTitle: { fontFamily: 'ReadexPro_700Bold', fontSize: 15 },
+  emptyTitle: { fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.body },
   emptyHint: { fontFamily: 'Almarai_400Regular', fontSize: 13, textAlign: 'center' },
 
   still: { marginTop: 28, borderWidth: 1, borderRadius: 20, padding: 18, gap: 6 },
   stillTitle: { fontFamily: 'ReadexPro_700Bold', fontSize: 16 },
-  stillBody: { fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 23 },
+  stillBody: { fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 23 },
   stillActions: { gap: 10, marginTop: 10, flexWrap: 'wrap' },
   cta: {
     alignItems: 'center',

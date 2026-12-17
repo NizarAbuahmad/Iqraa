@@ -29,6 +29,10 @@ describe("decideGoogleLink", () => {
     // The takeover-closing line: a password nobody proved does not survive.
     assert.equal(decision.update.passwordHash, null);
     assert.ok("passwordHash" in decision.update);
+    // So does a personal login code: a code account can attach an unverified
+    // email and keep its code, which would outlive the real owner's Google link.
+    assert.equal(decision.update.loginCodeHash, null);
+    assert.ok("loginCodeHash" in decision.update);
     assert.equal(decision.update.emailVerified, true);
     assert.equal(decision.update.googleId, "google-sub-1");
     assert.equal(decision.revokeExistingCredentials, true);
@@ -41,6 +45,7 @@ describe("decideGoogleLink", () => {
     // an explicit `passwordHash: undefined` here would still be a column in
     // the statement. The key has to be missing.
     assert.equal("passwordHash" in decision.update, false);
+    assert.equal("loginCodeHash" in decision.update, false);
     assert.equal(decision.update.emailVerified, true);
     assert.equal(decision.update.googleId, "google-sub-2");
     assert.equal(decision.revokeExistingCredentials, false);

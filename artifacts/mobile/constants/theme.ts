@@ -10,13 +10,18 @@
  * Pure data with no imports, so `node --test` can read it.
  */
 
-/** Font sizes. Body is Almarai 15, captions 13, Readex labels 14. */
+/**
+ * Font sizes. Nothing people read is under 14: `caption` is 14. `dense` (12) is the one
+ * smaller step, for badges, chart axes, counters and table cells, and nothing else.
+ * Body is Plex 16 (large body 18), captions 14, labels 14.
+ * (docs/superpowers/specs/2026-12-06-type-floor-design.md)
+ */
 export const TYPE = {
-  micro: 11,
-  caption: 13,
+  dense: 12,
+  caption: 14,
   label: 14,
-  body: 15,
-  bodyLg: 17,
+  body: 16,
+  bodyLg: 18,
   title: 20,
   headline: 24,
   display: 28,

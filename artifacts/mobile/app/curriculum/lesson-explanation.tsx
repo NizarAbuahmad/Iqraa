@@ -1,3 +1,4 @@
+import { TYPE } from '@/constants/theme';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
@@ -221,7 +222,7 @@ export default function LessonExplanationScreen() {
         <View style={styles.center}>
           <Text style={[styles.notice, { color: colors.mutedForeground, fontFamily: 'Almarai_400Regular' }]}>{t('lessonExplainError')}</Text>
           <Pressable accessibilityRole="button" onPress={() => void load()} style={[styles.retry, { backgroundColor: accentFill, borderRadius: colors.radius }]}>
-            <Text style={{ color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>{t('lessonExplainRetry')}</Text>
+            <Text style={{ color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>{t('lessonExplainRetry')}</Text>
           </Pressable>
         </View>
       ) : phase === 'soon' ? (
@@ -249,16 +250,16 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: 20, paddingBottom: 12, borderBottomWidth: 1 },
   backBtn: { padding: 4, marginBottom: 4 },
   title: { fontSize: 24, marginBottom: 2 },
-  subtitle: { fontSize: 15, lineHeight: 22 },
+  subtitle: { fontSize: TYPE.body, lineHeight: 22 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 16 },
-  notice: { fontSize: 15, lineHeight: 24, textAlign: 'center' },
+  notice: { fontSize: TYPE.body, lineHeight: 24, textAlign: 'center' },
   retry: { paddingHorizontal: 24, paddingVertical: 12 },
   scroll: { padding: 20, paddingBottom: 48, gap: 16 },
   card: { borderWidth: 1, padding: 16, gap: 8 },
   cardLabel: { fontSize: 13 },
-  cardTitle: { fontSize: 17, lineHeight: 26 },
-  body: { fontSize: 15, lineHeight: 25 },
-  hook: { fontSize: 17, lineHeight: 28 },
+  cardTitle: { fontSize: TYPE.bodyLg, lineHeight: 26 },
+  body: { fontSize: TYPE.body, lineHeight: 25 },
+  hook: { fontSize: TYPE.bodyLg, lineHeight: 28 },
   strong: { fontFamily: 'ReadexPro_500Medium' },
   revealed: { padding: 12, gap: 4 },
   revealBtn: { borderWidth: 1, paddingVertical: 12, minHeight: 44, alignItems: 'center', justifyContent: 'center' },

@@ -121,8 +121,8 @@ Shipping to production: [`docs/deploying.md`](./docs/deploying.md).
   «ما الجديد» lists them all. Never change a shipped entry's `id` — devices remember
   it as seen. `whatsNew.test.ts` checks the keys, the date and that the route is
   one every named role may open. **A new tool's entry also names it** (`toolId`,
-  a `toolCatalog.ts` id, roles including `teacher`): its card on the Tools tab and
-  in the chat "+" menu then wears «جديد» until the teacher first opens the tool —
+  a `toolCatalog.ts` id, roles including `teacher`): its card on the Create screen's
+  tools grid (and the Tools screen's) and in the chat "+" menu then wears «جديد» until the teacher first opens the tool —
   by any way in, since the root watches the path (`useClearNewToolOnVisit`) — or
   30 days pass (`NEW_TOOL_DAYS`). A tool's fixed `badgeKey` wins over it.
 - Arabic is the product language; the UI is RTL-first. Compute maths in latin
@@ -306,7 +306,9 @@ sweep in your staged files.
   `.equals() → None` into `False`, so anything needing "undecidable" as a
   distinct outcome must use `_relation`, not `expr_equiv`.
 - **An activity format lives in two places and both must move.** Each of the
-  five activity types (plus `warmup`) has a blueprint in
+  seventeen activity types (plus `warmup`; `debate`, `role-play`, `presentation`,
+  `peer-teaching` and `think-pair-share` were added 2026-12-04, `press-conference`
+  2026-12-05, `gallery-walk`, `fishbowl` and `numbered-heads` 2026-12-06, `reciprocal` 2026-12-08, `jigsaw` and `inside-outside` 2026-12-09) has a blueprint in
   `artifacts/mobile/services/ai/activityBlueprints.ts` for the offline path and
   a structure clause in `ACTIVITY_FORMAT_RULES_AR`/`_EN`
   (`artifacts/api-server/src/lib/prompts.ts`) for the live one. Change one
@@ -316,6 +318,11 @@ sweep in your staged files.
   so the tests that pin them apart (`activityBlueprints.test.ts`,
   `activityPrompts.test.ts`) assert *every field differs from every other
   type*; a new format needs its own entry in both files or they fail.
+  Grades 1–3 are a third place: `activityFirstGrade.ts` (offline; an id it does
+  not handle falls through to the warm-up) and, for formats a young class cannot
+  do as written, a line in `artifacts/api-server/src/lib/firstGrade.ts`
+  (`SPEAKING_AR`/`_EN`). The picker's ids are `ACTIVITY_TYPE_IDS`
+  (`constants/activityType.ts`) — append, never insert: positions are persisted.
 - **"Same question" is the stem, with its numbers kept (found 2026-10-15).** A
   true/false item's «الإجابة المقترحة» is not part of its question —
   `questionStemKey` strips it, or one item prints twice (once per type) and
@@ -334,7 +341,12 @@ sweep in your staged files.
   existing verification pass would badge it «تم التحقق», which says the stem was
   read correctly and nothing has checked that. `verified` exists for book items
   only where the guide prints the answer (the `unit-test` items 6-11 on
-  teacher-guide p.47, 5 of 6): the printed answers come in a different order from
+  teacher-guide p.47, 5 of 6; and since 2026-11-21 the 13 unit-6 derivatives of the
+  semester-2 student book, from the s2 guide's copies of student pp.68, 69, 77,
+  matched by function name and value — `pair_derivatives`; a student-book item
+  cites «كتاب الطالب» (a unit-test one with its page, since printings renumber the
+  test), and its unit-test items' ids carry a `t`, `…-u6l2-t15`, because
+  the test's numbers overlap the lesson's): the printed answers come in a different order from
   the items, so the extractor pairs by VALUE (printed entry equals SymPy's answer
   for the stem it read; a misread stem finds no answer), never by position, and
   leaves an unmatched entry `computed` and listed in `report.json`
@@ -345,7 +357,47 @@ sweep in your staged files.
   hand-written reading (`READINGS`) that is trusted for nothing: it must keep
   exactly the page's characters and brackets and leave exactly one correct
   option, or the item is quarantined. A reading is evidence about a layout, never
-  a key. `SERVED_STATUSES` is the one place
+  a key. The s2 student book's unit-6 multiple choice (pp.76-77) is read the same way
+  (`SB2_READINGS`, keyed by page and number; `«…»` marks sentence residue the gate
+  checks but the stem never serves), and stays `computed`: the guide circles its key.
+  Lesson 6.3's max/min exercises (p.74, `solve_extrema`) are `computed` too, and their
+  key is the one family allowed Arabic beyond «لا يوجد حل»: five fixed labels, each a
+  whole line apart from the maths (`EXTREMA_*_AR`, mirrored in `bookItems.test.ts`).
+  The unit test's max/min (p.77 items 20-22) are `verified` by `pair_extrema` only
+  where the guide's `)n` line holds EXACTLY the computed answer; a constant has none,
+  as the guide says (strict extrema only). A book item may carry a `visual` (a
+  `lib/figure` drawing, in the gate's canonical form) only where the question itself
+  fixes the curve (p.77 items 29, 32-34; `solve_figure` checks the drawing against the
+  question); `buildBookQuestion` puts it in `body.visual`. A graph whose curve the book
+  never states (26-28) is not drawn: a curve of ours would not be the book's picture.
+  The unit test's word problems (p.76-77, `solve_applied`) are restated in our Arabic with
+  every number checked on the page, and `pair_applied` verifies one only when EVERY part
+  of its key equals a printed entry (exact value, same unit, same name if printed); a
+  bare number is never an entry (axis labels), and an entry two items fit verifies neither
+  unless the page prints it as often as they need it. Lesson 6.1's slopes (p.61-62) use the
+  same machinery: the stem keeps the book's «أقدّر» and the key is the exact value; a guide
+  estimate is an entry only with its own words around it («8 أي إجابة قريبة من», «تقريبًا. 1.2»).
+  So do the lessons' own word problems (p.68-69, p.74). A printed part that NAMES the answer
+  may leave its unit out (`t = 2` for `t = 2 s`); a bare one still never counts. A line
+  matches as a line (`y - 5 = 9(x-1)`), and a worked line `v(10) = -98 + 147 = 49 m/s` only
+  when its arithmetic holds. Unit 5's sequences (lesson 5.5, p.48-49, `solve_sequence`) read a
+  pattern only where it is not a guess (a constant AND confirmed difference row, or a constant
+  ratio; else refused); their class is one of three fixed labels (`SEQ_LABELS`), a whole key line.
+  Lesson 5.3's compositions (p.30-31, `solve_composition`) are the one place a BARE number may
+  answer: only rows that opt in (`bare`, guide p.43, which holds no graph), only from a whole line.
+  Lesson 5.1's «is it a polynomial?» items (p.16) key five fixed labels (`POLY_LABELS`), each a
+  whole line, and test the function as written: `(5x^2 + 2x)/x` is not a polynomial.
+  Lesson 5.4's inverses (p.40-41, `solve_inverse`) keep only the branch that undoes f on its whole
+  domain (else refused), and an inverse holding a root is never verified: the guide's `√` loses its reach.
+  Lesson 5.2's division and rational functions (p.23-24, `solve_rational`) key «ناتج القسمة:» / «الباقي:» and
+  «جميع الأعداد الحقيقية» as whole lines; the guide is read only in its own templates, and every part of a key must be printed.
+  The unit-5 test (p.50-51) serves each item to its own lesson; the guide's bare polynomial line verifies only once and
+  only for one item, its `dividend = quotient + remainder` line only when the arithmetic holds, and an inverse's domain must match too.
+  Lesson 7.1's vectors (p.86-87, `solve_vector`) key `AB = 〈2, -6〉`; a bare vector never verifies, like a bare number (the guide
+  prints the figure items' answers beside them), so only a vector paired with its magnitude, or a named value, does. Each point of a stem has its own line.
+  A new book item must not be a near-duplicate (`stemSimilarity` > 0.85) of another
+  in its lesson, or the book plan promises a question the draw cannot deliver —
+  `bookQuestions.test.ts` catches it, but only for draw orders it happens to try. `SERVED_STATUSES` is the one place
   that decides what a paper may draw. Only the API's evaluation generator uses
   book items: the mock path (live AI off), and the live model path only when
   `BOOK_ITEMS_LIVE=true` (off by default, read per request; production runs
@@ -566,6 +618,30 @@ sweep in your staged files.
   screen in a browser, not just in tests (see STATUS.md «Math Corner»).
 - **Extensionless relative imports only work through esbuild.** Anything loaded
   directly by `node --test` needs an explicit `.ts` extension.
+- **An import cycle can crash the dev bundle while the production build and every
+  test pass (found 2026-12-04).** Metro's dev runtime reads each module's exports
+  the moment it finishes (`registerExportsForReactRefresh`), getters included.
+  Inside a cycle a module can finish while the one it re-exports from is still
+  running, so a re-exported `const` is read in its temporal dead zone:
+  `elementary.ts → earlyDifficulty.ts → topicKit.ts → elementary.ts`, with
+  `topicKit.ts` re-exporting `gcd`, made `pnpm run dev:mobile:web` die at load
+  with «Cannot access 'gcd' before initialization». `build:web` has no React
+  Refresh and native ESM reads nothing eagerly, so neither saw it. Put helpers
+  several files share in a leaf that imports nothing (`lib/math-practice/src/arith.ts`),
+  never re-export from a module that imports you back.
+  `lib/math-practice/src/__tests__/devLoadOrder.test.ts` reproduces Metro's read
+  under Node, from every module as the entry; other packages have no such test.
+- **The web entry bundle has a hard ceiling (found 2026-12-05).** Cloudflare Pages
+  refuses any one file over 25 MiB, and says so only at upload, after the merge: from
+  #1597 every web deploy failed while the API kept shipping. A JSON or data module the
+  app imports statically lands in `entry-*.js`, so whole content (sheets, corpora)
+  belongs behind `import()`. The ready-made sheets are the worked example
+  (`loadPremade` in `lib/curriculum/src/premade.ts`, `usePremadeReady`; #1609).
+  `scripts/check-web-bundle-size.mjs` fails a PR's web build over 23 MiB (E2E) and
+  checks again in `deploy.yml`. The web export writes Arabic as UTF-8, not as
+  six-byte `\u06xx` escapes (`ascii_only: false`, web only, in `metro.config.js`):
+  that took the entry from 21.99 to 14.98 MiB on 2026-12-06, and the same script
+  fails a build whose JavaScript holds more than 10,000 such escapes.
 - **The OpenAI client throws at module scope without a key**, which makes
   importing pure helpers in the same file impossible. Import it lazily inside
   the function that calls a model.
@@ -684,7 +760,7 @@ sweep in your staged files.
   someone else's. `services/classScanSave.ts` is the worked example.
 - **A corner's colour lives in one table (since 2026-10-21).** `constants/corners.ts`
   holds each corner's tokens; `CornerThemeProvider` (mounted only by the
-  `_layout.tsx` of a corner directory — all five: math, lab, quran, english, play) puts them in context and `useColors()`
+  `_layout.tsx` of a corner directory — all eight: math, lab, quran, english, play, skills, arts, arabic) puts them in context and `useColors()`
   spreads them over the palette, so a shared button or chip inside a corner is
   that corner's colour with no edit. Corner code must take
   colours from `useColors()`, never from the global `palette`, whether read at
@@ -695,7 +771,7 @@ sweep in your staged files.
   `backgroundColor` style, which leaves the variant's label on it (navy on every
   game accent in dark mode); `gameAccents.test.ts` fails the style form.
   `cornerTheme.test.ts` fails any file in a wired corner (or
-  `components/{math,lab,quran,corners,englishHub,publicGames}`) that imports `palette`, and any
+  `components/{math,lab,quran,corners,englishHub,publicGames,skills,music,arabic}`) that imports `palette`, and any
   `_layout.tsx` outside a corner directory that mounts `CornerThemeProvider`.
   The library (`/curriculum/resources`) is deliberately **not** a corner — its
   tiles borrow each corner's colour, its own chrome is brand teal.
@@ -720,27 +796,30 @@ sweep in your staged files.
     `statusBar.test.ts` fails one that does not.
   - `designScale.test.ts` counts hand-written `shadowColor`, so new depth
     comes from the tokens.
-  A teacher's phone lands on Today (`components/today/PhoneToday.tsx`), which
+  A teacher's phone lands on Create (`components/today/PhoneToday.tsx`: Today's lesson
+  band, with the tools grid under it; the lesson-readiness board that sat between
+  them was removed on 2026-12-09), which
   shares `useTodayLesson()` with the desktop workspace — change the lesson
   logic there, never in one layout; tab visibility and the lesson-bar rule live
   in `services/tabVisibility.ts`.
   Today's band wears the lesson's subject (`subjectTheme` in
   `services/subjectTheme.ts`): a corner subject borrows its corner, any other its
-  catalog colour deepened for white text; each prep row has its own hue
-  (`PREP_ROWS[].color`).
+  catalog colour deepened for white text; on the chat screen's own readiness board
+  (hidden while the chat is off) each prep row has its own hue (`PREP_ROWS[].color`).
   Progress is celebrated by `Celebrate` (`components/ui/Celebrate.tsx`) at five
-  moments only — exam handed in, game over, last homework ticked, prep checklist
-  all ready, a homework project handed in on time (since 2026-10-30). The exam fires on a successful hand-in the student made (never the
+  moments only — exam handed in, game over, last homework ticked, a homework project
+  handed in on time (since 2026-10-30), and the last
+  «أكاديمية إقرأ» lesson finished (since 2026-12-03; the crossing is
+  `academyCrossing` in `services/academy.ts`, decided before the write, never on an
+  unread or unreadable store). The exam fires on a successful hand-in the student made (never the
   forced one when time runs out or the exam closes); the project fires only on
   its first hand-in made on that screen, and never for a late one or a second
-  hand-in (`celebratesHandIn` in `services/homeworkProject.ts`); the other three fire only
-  on the crossing into done (`justCompleted` / `prepCrossing` in
+  hand-in (`celebratesHandIn` in `services/homeworkProject.ts`); the game and the
+  homework list fire only on the crossing into done (`justCompleted` in
   `services/celebration.ts`), never on opening a screen that is already done.
-  `celebrateMoments.test.ts` lists the five; a sixth needs an entry there.
-  A load that failed or fell back to the device list is never the baseline:
-  `getItems` does not reject, so the prep board reads `getAllItemsChecked()` and
-  drops its baseline on a degraded read, or the next good read at 5 of 5 would
-  celebrate on opening Today.
+  `celebrateMoments.test.ts` lists the five; a sixth needs an entry there. (A sixth
+  existed until 2026-12-09, «الدرس جاهز» on Create's readiness board; it went with
+  the board, and with `prepCrossing` and `getAllItemsChecked()`.)
   **Amber (`palette.live`) means *now*** (start class, due today, live) and
   nothing else.
 - **Icons take a scale size, and a concept's icon and colour come from `CONCEPTS`
@@ -763,11 +842,11 @@ sweep in your staged files.
   white at 4.5:1, Tools-tab pairs are at least CIEDE2000 8 apart on the light card
   and on the dark one, and none is amber; the catalog and the prep board read from
   `CONCEPTS`; ✓ ✕ ✗ ⚠ 💡 ✅ ❌ are absent from `.tsx` chrome; `relatedResourcesDone`
-  has no leading emoji; the Tools tab, Today and the chat menu use `readableOn` on
-  the tool glyph. **Not tested, only convention:** outline for actions and filled
+  has no leading emoji; the tools grid (`ToolsGrid.tsx`) and the chat menu (`ComposerToolsMenu.tsx`)
+  use `readableOn` on the tool glyph. **Not tested, only convention:** outline for actions and filled
   for status, and which rows use `IconTile`.
   **Iqraa draws its own icons for the main concepts (since 2026-10-23).**
-  `constants/glyphs.ts` holds twenty approved drawings (24 grid, 1.75 stroke,
+  `constants/glyphs.ts` holds twenty-one approved drawings (24 grid, 1.75 stroke,
   outline + 18% tint), drawn by `Glyph` / `ConceptIcon` (`components/ui/Glyph.tsx`,
   react-native-svg). The tab bar and the desktop sidebar draw their tabs with
   `tabIcon(name)` in `app/(tabs)/_layout.tsx`: outline when idle, tinted when
@@ -821,7 +900,7 @@ sweep in your staged files.
   the filters of `GET /classes/:id/link-requests` and `findOwnRequest`).
 - **The first-run tour points at an element by NAME, and the name lives in two places
   (since 2026-10-26).** `services/tour.ts` says what each role's steps ring
-  (`today-lesson`, `tab-ai-tools`, `nav-profile`…); the screen that owns the element
+  (`today-lesson`, `create-tools`, `nav-profile`…); the screen that owns the element
   registers the same string (`<TourTarget id>` / `useTourTarget`, the tab bar's
   `TourTabButton`, the sidebar rows). A rename on one side leaves a step that is
   silently dropped at run time, which is why `tourTargets.test.ts` reads both sides.

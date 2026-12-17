@@ -42,7 +42,7 @@ export function SegmentedControl({ label, options, index, onChange, accent }: Se
         accessibilityLabel={label}
         style={[
           styles.track,
-          { backgroundColor: colors.muted, borderColor: colors.border, flexDirection: isRTL ? 'row-reverse' : 'row' },
+          { backgroundColor: colors.muted, borderColor: colors.controlBorder, flexDirection: isRTL ? 'row-reverse' : 'row' },
         ]}
       >
         {options.map((option, i) => {

@@ -203,16 +203,16 @@ export default function MyExamsScreen() {
             <View style={[styles.emptyIcon, { backgroundColor: ACCENT + '1F' }]}>
               <Ionicons name="document-text-outline" size={32} color={ACCENT} />
             </View>
-            <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 17, textAlign: 'center' }}>
+            <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.bodyLg, textAlign: 'center' }}>
               {t('myExamsEmptyTitle')}
             </Text>
-            <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, textAlign: 'center' }}>
+            <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: 'center' }}>
               {t(isParent ? 'childResultsEmptyDesc' : 'myExamsEmptyDesc')}
             </Text>
             {/* An email student has no class until they enter a teacher's code. */}
             {user?.role === 'student' && user.hasRosterLink === false ? (
               <Pressable onPress={() => router.push('/join-class')} accessibilityRole="button" hitSlop={8}>
-                <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15, textDecorationLine: 'underline' }}>
+                <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body, textDecorationLine: 'underline' }}>
                   {t('joinAClass')}
                 </Text>
               </Pressable>
@@ -570,9 +570,9 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: 20, paddingBottom: 16, borderBottomWidth: StyleSheet.hairlineWidth },
   backBtn: { padding: 4, marginBottom: 8 },
   title: { fontSize: 22 },
-  desc: { fontSize: 15, lineHeight: 24, marginTop: 4 },
+  desc: { fontSize: TYPE.body, lineHeight: 24, marginTop: 4 },
   errorBanner: { alignItems: 'center', gap: 8, padding: 12, borderWidth: 1 },
-  errorText: { flex: 1, fontSize: 15, lineHeight: 24 },
+  errorText: { flex: 1, fontSize: TYPE.body, lineHeight: 24 },
   empty: { alignItems: 'center', gap: 10, paddingHorizontal: 24, paddingTop: 48 },
   emptyIcon: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
   card: { borderWidth: 1, padding: 14 },

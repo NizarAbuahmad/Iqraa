@@ -7,6 +7,7 @@ import {
 } from '@/services/ai/aiProvenance';
 import { useLanguage } from '@/context/LanguageContext';
 import { useColors } from '@/hooks/useColors';
+import { TYPE } from '@/constants/theme';
 
 type Props = {
   /** Use on dark colored headers (teal/purple). */
@@ -94,6 +95,6 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(217,119,6,0.16)',
   },
   text: {
-    fontSize: 10, lineHeight: 16,
+    fontSize: TYPE.dense, lineHeight: 17,
   },
 });
