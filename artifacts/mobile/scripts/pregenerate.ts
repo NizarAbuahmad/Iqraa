@@ -85,7 +85,9 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
-import { figureAltText, figureSvg, resolveFigure } from '@workspace/figure';
+import { figureAltText, figureSvg } from '@workspace/figure';
+import { buildExplanationCards } from '../services/lessonExplanationCards.ts';
+import type { LessonTeachingOutput } from '../services/ai/AIService.ts';
 import { getPickerGrades, getPickerSubjects } from '../services/curriculumData.ts';
 import { getLessonsForUnit, getUnitsForSubjectGrade } from '../services/knowledgeBase.ts';
 import { resolveGeneratorGrounding } from '../services/kbContext.ts';
@@ -410,18 +412,17 @@ async function refreshed(env: Credentials): Promise<string> {
   return login(env);
 }
 
-/** The drawings a student would see in this explanation, as files an admin can open. */
+/**
+ * The drawings a student would see in this explanation, as files an admin can open. They are read off the
+ * student's own cards (`buildExplanationCards`), not off the raw section, so the admin reviews exactly what
+ * the student's screen draws: a drawing the cards refuse (a concept's drawing with something left to find) is
+ * never offered for approval as if it were shown.
+ */
 export function reviewFigures(entry: ReviewEntry): { name: string; svg: string; alt: string }[] {
-  const c = entry.content as { concepts?: unknown; workedExample?: unknown } | null;
-  if (!c || typeof c !== 'object') return [];
-  const raws: unknown[] = [
-    ...(Array.isArray(c.concepts) ? c.concepts.map(x => (x as { visual?: unknown } | null)?.visual) : []),
-    (c.workedExample as { visual?: unknown } | null | undefined)?.visual,
-  ];
   const out: { name: string; svg: string; alt: string }[] = [];
-  for (const raw of raws) {
-    const figure = resolveFigure(raw);
-    if (figure) out.push({ name: `${entry.lessonId}-${out.length + 1}.svg`, svg: figureSvg(figure, { lang: 'ar' }), alt: figureAltText(figure, 'ar') });
+  for (const card of buildExplanationCards(entry.content as LessonTeachingOutput | null)) {
+    if ((card.kind !== 'concept' && card.kind !== 'example') || !card.visual) continue;
+    out.push({ name: `${entry.lessonId}-${out.length + 1}.svg`, svg: figureSvg(card.visual, { lang: 'ar' }), alt: figureAltText(card.visual, 'ar') });
   }
   return out;
 }

@@ -73,6 +73,8 @@ const TOP: Record<string, UsageArea> = {
   'm': 'workspace',
   'messaging': 'messaging',
   'school': 'school',
+  // The student's «مسارك» (app/student-path), opened from the card on «المدرسة».
+  'student-path': 'school',
   // A teacher's own school (joining, and running it as its manager) is account
   // settings — not the students' «المدرسة» tab, which is `school`.
   'my-school': 'profile',
@@ -92,6 +94,9 @@ const TOP: Record<string, UsageArea> = {
   'onboarding': 'profile',
   'whats-new': 'profile',
   'faq': 'profile',
+  // The teaching-strategies library is a Tools-tab card that generates nothing, so it
+  // counts with the tab rather than as a generator (and needs no new area on the API).
+  'teaching-strategies': 'tools',
   'legal': 'profile',
   'suggest-feature': 'profile',
   'add-email': 'profile',

@@ -7,7 +7,7 @@
  * `resolveSkillParam`, or the screen says it could not find the routine.
  */
 import { TYPE } from '@/constants/theme';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -31,6 +31,10 @@ export default function SkillRoutineScreen() {
   const [prepOpen, setPrepOpen] = useState(true);
   const [index, setIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
+  const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (copiedTimer.current) clearTimeout(copiedTimer.current);
+  }, []);
 
   const routine = resolveSkillParam(routineId);
   if (!routine) {
@@ -62,7 +66,8 @@ export default function SkillRoutineScreen() {
     try {
       await copyToClipboard(skillsShareUrl(routine.id));
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      if (copiedTimer.current) clearTimeout(copiedTimer.current);
+      copiedTimer.current = setTimeout(() => setCopied(false), 2000);
     } catch {
       // Clipboard can be refused (insecure origin, permissions): the button simply does not confirm.
     }

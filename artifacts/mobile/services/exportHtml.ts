@@ -33,7 +33,7 @@ import { esc, escAttr, escLines } from './htmlEscape.ts';
 import { PDF_LOCKUP_WIDTH, brandLockupSvg } from './brandLockup.ts';
 import { labQrSvg } from './labQr.ts';
 import { printStyleCss, type PrintStyle } from './printStyle.ts';
-import { FORMAT_CSS, figureBoxHTML, formatBodyHTML, formatKeyExtraHTML } from './formatPrintHtml.ts';
+import { FORMAT_CSS, figureBoxHTML, formatBodyHTML, formatKeyExtraHTML, holdsKeyFigure, keyFigureHTML } from './formatPrintHtml.ts';
 import { blankLine, hasOwnBlanks, optionColumns, unattachedFigures, worksheetInstructions, worksheetPointsTotal } from './worksheetPaper.ts';
 import { displayObjective } from './objectiveDisplay.ts';
 import { COMPETENCY_LABELS, SKILL_KEYS, type LevelName, type StudentReport } from '@workspace/student-report';
@@ -655,7 +655,9 @@ export function buildWorksheetHTML(
   const flat = ws.sections.flatMap(sec => sec.questions);
   const akRows = includeAnswers
     ? ws.answerKey?.map(item => {
-      const extra = formatKeyExtraHTML(flat[item.num - 1]?.format ?? null, isAr);
+      // A graph or a draw's finished figure, and the question's own drawing with its answer written in (only a hundred chart
+      // with a blank and a fact triangle have one: `hasAnswerView`).
+      const extra = formatKeyExtraHTML(flat[item.num - 1]?.format ?? null, isAr) + keyFigureHTML(flat[item.num - 1]?.visual, isAr);
       // A row carrying a drawn graph is one unbreakable block, so the web PDF
       // never cuts the graph across two pages.
       const row = extra ? 'answer-row ak-graph' : 'answer-row';
@@ -796,7 +798,12 @@ export function buildQuizHTML(
   // cutting it off by hand.
   const akRows = quiz.questions.map((q, i) => {
     const { letter, text } = labelAnswerParts(q.options, q.correctAnswer, isAr);
-    return `<div class="answer-row"><span class="answer-num">${i + 1}.</span><span>${letter ? `${letter} ` : ''}${optionTextHTML(text)}</span></div>`;
+    const answer = `<span>${letter ? `${letter} ` : ''}${optionTextHTML(text)}</span>`;
+    // A hundred chart's blanks or a fact triangle's corner, filled in: the key redraws only these two kinds.
+    const drawn = keyFigureHTML(q.visual, isAr);
+    return drawn
+      ? `<div class="answer-row ak-graph"><span class="answer-num">${i + 1}.</span><div class="answer-body">${answer}${drawn}</div></div>`
+      : `<div class="answer-row"><span class="answer-num">${i + 1}.</span>${answer}</div>`;
   }).join('');
   const answerKey = includeAnswers
     ? `<div class="key-page"><div class="answer-key"><div class="section-title">${L('مفتاح الإجابات', 'Answer Key')}</div>${akRows}</div></div>`
@@ -1265,7 +1272,7 @@ export function buildWorksheetSlidesHTML(
   // the drawn curve is only ever built here, and only when answers are shown.
   const flat = ws.sections.flatMap(sec => sec.questions);
   const akRow = (item: { num: number; answer: string; solution?: string[] }) => {
-    const extra = formatKeyExtraHTML(flat[item.num - 1]?.format ?? null, isAr);
+    const extra = formatKeyExtraHTML(flat[item.num - 1]?.format ?? null, isAr) + keyFigureHTML(flat[item.num - 1]?.visual, isAr);
     // The working, as print renders it: an order's steps, a spot-the-error's
     // reason and corrected solution.
     const working = item.solution?.length
@@ -1425,7 +1432,8 @@ export function planKeySlides(ws: WorksheetOutput): WorksheetOutput['answerKey']
   for (const item of ws.answerKey ?? []) {
     // A draw's finished figure is a drawing on the key slide, as tall as a graph.
     const kind = flat[item.num - 1]?.format?.kind;
-    const graph = kind === 'graph' || kind === 'draw';
+    // A hundred chart's or a fact triangle's key drawing is as tall as a graph on the key slide.
+    const graph = kind === 'graph' || kind === 'draw' || holdsKeyFigure(flat[item.num - 1]?.visual);
     const lines = (item.solution?.length ?? 0) + item.answer.split('\n').length - 1;
     const wide = graph || lines > 0;
     const cost = wide

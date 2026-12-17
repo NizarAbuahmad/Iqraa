@@ -172,6 +172,7 @@ describe('isNonTeacherRoute', () => {
       '/delete-account',
       '/my-exams',
       '/exam-review/e1',
+      '/student-path',
       '/school',
       '/school/anything',
       // A homework's project hand-in, opened from a row of «المدرسة».

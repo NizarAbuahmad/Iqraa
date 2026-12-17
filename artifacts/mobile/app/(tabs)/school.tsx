@@ -23,7 +23,7 @@
  * Not a Stack screen: it sits under the tab layout, which already pays for the
  * status bar — so no `insets.top` here, same as notifications.tsx.
  */
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -77,6 +77,10 @@ import { ICON } from '@/constants/icons';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { NoClassPrompt } from '@/components/NoClassPrompt';
 import { Celebrate } from '@/components/ui/Celebrate';
+import { PathCard } from '@/components/school/PathCard';
+import { ClassGoalBar } from '@/components/ClassGoalBar';
+import { getMyClassGoals } from '@/services/classGoalApi';
+import type { StudentGoal } from '@/services/classGoal';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { justCompleted } from '@/services/celebration';
 
@@ -109,6 +113,7 @@ export default function SchoolScreen() {
   const hwInFlight = useRef<Set<string>>(new Set());
   const [celebrateHw, setCelebrateHw] = useState(false);
   const [hwSaving, setHwSaving] = useState<ReadonlySet<string>>(new Set());
+  const [goals, setGoals] = useState<StudentGoal[]>([]);
 
   // Exams have their own list, error and sequence, like homework: one failing
   // never blanks the other. A parent's rows are per roster row; grouped by the
@@ -147,6 +152,30 @@ export default function SchoolScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isParent, user?.id]);
 
+  // «هدف الصف»: a student's line above the homework list. A failure draws nothing — the list never waits on it.
+  const goalSeq = useRef(0);
+  const loadGoals = useCallback(async () => {
+    // Any load, even one that returns at once, retires the one still in flight: a late answer must not land on
+    // another account or role.
+    const seq = ++goalSeq.current;
+    if (!user || user.role !== 'student') {
+      setGoals([]);
+      return;
+    }
+    try {
+      const next = await getMyClassGoals();
+      if (seq === goalSeq.current) setGoals(next);
+    } catch (err) {
+      console.warn('[school] class goals load failed', err);
+      if (seq === goalSeq.current) setGoals([]);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, user?.role]);
+  // Another account on the same device must never briefly see the previous account's class percent.
+  useEffect(() => {
+    setGoals([]);
+  }, [user?.id]);
+
   const examSeq = useRef(0);
   const loadExams = useCallback(async () => {
     if (!user) return;
@@ -168,15 +197,16 @@ export default function SchoolScreen() {
     useCallback(() => {
       void load();
       void loadHomework();
+      void loadGoals();
       void loadExams();
-    }, [load, loadHomework, loadExams]),
+    }, [load, loadHomework, loadGoals, loadExams]),
   );
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    await Promise.all([load(), loadHomework(), loadExams()]);
+    await Promise.all([load(), loadHomework(), loadGoals(), loadExams()]);
     setRefreshing(false);
-  }, [load, loadHomework, loadExams]);
+  }, [load, loadHomework, loadGoals, loadExams]);
 
   const toggleDone = useCallback(
     async (childKey: string, item: FamilyHomework) => {
@@ -354,6 +384,8 @@ export default function SchoolScreen() {
             </View>
           ) : null}
 
+          {isParent ? null : <ClassGoalBar goals={goals} />}
+
           {hwEmpty ? (
             <EmptyState
               icon="book-outline"
@@ -427,6 +459,8 @@ export default function SchoolScreen() {
             <UpcomingExamRow key={exam.evaluationId} exam={exam} today={hwToday} parent={isParent} colors={colors} isRTL={isRTL} lang={lang} t={t} />
           ))}
         </View>
+
+        <PathCard />
 
         <View style={{ gap: SPACE.md, marginTop: SPACE.md }}>
           <View style={{ gap: SPACE.xs }}>

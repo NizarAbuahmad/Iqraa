@@ -64,7 +64,7 @@
             "fixAr": "x = 5 - 1 = 4",
             "fixEn": "x = 5 - 1 = 4"
           },
-          "answerAr": "الخطأ في الخطوة الرابعة: من x + 1 = 5 نطرح 1 من الطرفين، لكن الحل أضاف 1. الصحيح x = 4، والتحقق: 2^(4+1) = 2^5 = 32.",
+          "answerAr": "الخطأ في الخطوة الرابعة: من x + 1 = 5 نطرح 1 من الطرفين، لكن الحل أضاف 1. الصحيح x = 4، والتحقق: 2^(4+1) = 2^5 = 32",
           "answerEn": "The mistake is in step 4: from x + 1 = 5 we subtract 1 from both sides, but the solution added 1. The answer is x = 4. Check: 2^(4+1) = 2^5 = 32."
         },
         {
@@ -89,7 +89,7 @@
             "fixAr": "f'(2) = 3(4) - 4 = 12 - 4",
             "fixEn": "f'(2) = 3(4) - 4 = 12 - 4"
           },
-          "answerAr": "الخطأ في الخطوة الثالثة: رُبِّع حاصل ضرب 3 في 2 بدل تربيع 2 وحده. الأسّ يُحسب قبل الضرب: 3(2)^2 = 3 × 4 = 12. والخطوة الرابعة خاطئة لأنها بُنيت على الخطوة الثالثة. الجواب الصحيح f'(2) = 8.",
+          "answerAr": "الخطأ في الخطوة الثالثة: رُبِّع حاصل ضرب 3 في 2 بدل تربيع 2 وحده. الأسّ يُحسب قبل الضرب: 3(2)^2 = 3 × 4 = 12. والخطوة الرابعة خاطئة لأنها بُنيت على الخطوة الثالثة. الجواب الصحيح f'(2) = 8",
           "answerEn": "The mistake is in step 3: it squared 3 × 2 instead of squaring 2 alone. Powers come before multiplication: 3(2)^2 = 3 × 4 = 12. Step 4 is wrong because it builds on step 3. The answer is f'(2) = 8."
         },
         {
@@ -139,7 +139,7 @@
             "fixAr": "نضع 2 أمام الهيدروجين: 2H2 + O2 → 2H2O",
             "fixEn": "Put 2 in front of hydrogen: 2H2 + O2 → 2H2O"
           },
-          "answerAr": "الخطأ في الخطوة الرابعة: الأكسجين موزون، لكن الهيدروجين ليس كذلك: ذرتان في المتفاعلات و4 ذرات في النواتج. المعادلة الموزونة: 2H2 + O2 → 2H2O.",
+          "answerAr": "الخطأ في الخطوة الرابعة: الأكسجين موزون، لكن الهيدروجين ليس كذلك: ذرتان في المتفاعلات و4 ذرات في النواتج. المعادلة الموزونة: 2H2 + O2 → 2H2O",
           "answerEn": "The mistake is in step 4: oxygen balances, but hydrogen does not: 2 atoms in the reactants and 4 in the products. The balanced equation is 2H2 + O2 → 2H2O."
         }
       ]
@@ -191,7 +191,7 @@
           "subjectId": "mathematics",
           "promptAr": "مثلث فيه ضلعان طولاهما 6 سم و8 سم، والزاوية بينهما 30°. قال الذكاء الاصطناعي إن مساحته 48 سم². هل هذا معقول؟",
           "promptEn": "A triangle has two sides of 6 cm and 8 cm with a 30° angle between them. An AI said its area is 48 cm². Does that make sense?",
-          "answerAr": "غير معقول. أكبر مساحة ممكنة لضلعين طولاهما 6 و8 تكون حين تكون الزاوية بينهما قائمة: (1/2) × 6 × 8 = 24 سم². المساحة الصحيحة: (1/2) × 6 × 8 × sin 30° = 12 سم².",
+          "answerAr": "غير معقول. أكبر مساحة ممكنة لضلعين طولاهما 6 و8 تكون حين تكون الزاوية بينهما قائمة: (1/2) × 6 × 8 = 24 سم². المساحة الصحيحة: (1/2) × 6 × 8 × sin 30° = 12 سم²",
           "answerEn": "No. The largest possible area for sides 6 and 8 is when the angle between them is a right angle: (1/2) × 6 × 8 = 24 cm². The correct area is (1/2) × 6 × 8 × sin 30° = 12 cm²."
         },
         {
@@ -199,7 +199,7 @@
           "subjectId": "chemistry",
           "promptAr": "الكتلة المولية لكلوريد الصوديوم NaCl تساوي 58.5 غ/مول. قال الذكاء الاصطناعي إن كتلة 0.5 مول منه تساوي 117 غ. هل هذا معقول؟",
           "promptEn": "The molar mass of sodium chloride, NaCl, is 58.5 g/mol. An AI said 0.5 mol of it has a mass of 117 g. Does that make sense?",
-          "answerAr": "غير معقول. نصف مول كتلته أقل من كتلة مول كامل (58.5 غ). الصحيح: 0.5 × 58.5 = 29.25 غ. الجواب المعروض ضرب في 2 بدل أن يضرب في 0.5.",
+          "answerAr": "غير معقول. نصف مول كتلته أقل من كتلة مول كامل (58.5 غ). الصحيح: 0.5 × 58.5 = 29.25 غ الجواب المعروض ضرب في 2 بدل أن يضرب في 0.5.",
           "answerEn": "No. Half a mole must weigh less than a whole mole (58.5 g). The correct mass is 0.5 × 58.5 = 29.25 g. The answer shown multiplied by 2 instead of by 0.5."
         }
       ]
@@ -497,7 +497,7 @@
           "subjectId": "chemistry",
           "promptAr": "أيّها لا ينتمي؟\nNaCl\nMgO\nH2O\nKBr",
           "promptEn": "Which one doesn't belong?\nNaCl\nMgO\nH2O\nKBr",
-          "answerAr": "H2O لا ينتمي لأن روابطه تساهمية، والبقية مركبات أيونية. ويمكن الدفاع عن MgO: هو الوحيد الذي شحنة أيوناته ثنائية (Mg²⁺ و O²⁻).",
+          "answerAr": "H2O لا ينتمي لأن روابطه تساهمية، والبقية مركبات أيونية. ويمكن الدفاع عن MgO: هو الوحيد الذي شحنة أيوناته ثنائية (Mg²⁺ و O²⁻)",
           "answerEn": "H2O doesn't belong because its bonds are covalent; the others are ionic compounds. MgO can be defended too: it is the only one whose ions carry a charge of 2 (Mg²⁺ and O²⁻)."
         }
       ]

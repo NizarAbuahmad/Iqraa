@@ -303,7 +303,7 @@ export function buildDeckSlidesHTML(deck: ClassroomActivity, isAr: boolean): str
   const slidePlot = (slide: ActivitySlide, answerShown = false) => {
     if (slide.visualOnReveal && !answerShown) return '';
     const visual = visualForSlide(slide);
-    const svg = visual ? visualToSvg(visual, 640, 320) : '';
+    const svg = visual ? visualToSvg(visual, 640, 320, isAr ? 'ar' : 'en') : '';
     return svg ? `<div class="deck-plot">${svg}</div>` : '';
   };
 
@@ -319,7 +319,7 @@ export function buildDeckSlidesHTML(deck: ClassroomActivity, isAr: boolean): str
     // fetch and race.
     const svg = (() => {
       const visual = visualForSlide(slide);
-      return visual ? visualToSvg(visual, 640, 320) : '';
+      return visual ? visualToSvg(visual, 640, 320, isAr ? 'ar' : 'en') : '';
     })();
     return `<div class="deck-slide">
       ${deckHeader(slide.title, accent, slide.icon)}
@@ -864,6 +864,7 @@ html[dir="rtl"] .deck-flow-arrow svg { transform:scaleX(-1); }
    side margins, which stop a flex item stretching, so on a content slide it used
    to shrink to the SVG's own intrinsic size — a pie the size of a thumbnail. */
 .deck-plot { width:100%; margin:14px auto 0; max-width:660px; }
+.deck-plot svg { width:100%; height:auto; }
 .deck-verified { margin-top:12px; font-size:11px; font-weight:600; display:flex; flex-direction:column; align-items:center; gap:4px; }
 .deck-evidence { font-size:10px; color:${T.muted}; font-weight:400; }
 .deck-options { display:flex; flex-direction:column; gap:10px; margin-top:22px; min-width:560px; }

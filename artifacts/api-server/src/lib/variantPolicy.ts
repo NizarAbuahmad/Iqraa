@@ -76,3 +76,24 @@ export function decideServe(args: DecideArgs): ServeDecision {
     store: args.readable && args.variants.length < args.poolMax,
   };
 }
+
+/**
+ * Which client-supplied "avoid these" lines may reach the prompt.
+ *
+ * `avoid` is free text from the request body, pasted into the model's prompt
+ * under "do not reuse these", and it is NOT part of the pool key. If the
+ * result is then stored, whatever the lines said is served — as an ordinary
+ * paper for that lesson — to every teacher who later asks for it: one teacher
+ * could write instructions into their own request and have them printed for
+ * everyone else's class. Only the server may speak into a prompt whose output
+ * is kept for other people, so a request that will be stored gets none of it.
+ * A request that will not be stored (own material, pool full, pool unreadable)
+ * is the asking teacher's own copy, and their lines still steer it.
+ *
+ * The stems of variants this teacher has already been served come from the
+ * pool itself (`signatureLines`), not from here, so a stored regenerate is
+ * still told what to avoid.
+ */
+export function clientAvoidFor(store: boolean, clientLines: readonly string[]): string[] {
+  return store ? [] : [...clientLines];
+}

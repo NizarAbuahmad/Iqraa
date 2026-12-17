@@ -1,4 +1,4 @@
-import { plainActivity } from './activityText.ts';
+import { plainActivity, plainLessonPlan } from './activityText.ts';
 import { firstStyleOf } from '@workspace/lesson-style';
 import type { Figure } from '@workspace/figure';
 import { AIService, isRevisionRequest } from './AIService.ts';
@@ -1436,7 +1436,7 @@ export class MockAIService extends AIService {
     await this.delay();
     // A revision plan is deterministic: redrawing 300 times cannot change it, so one
     // draw is enough and `repeated` still reports it honestly.
-    return freshOnRegenerate('lessonPlan', req, () => this.lessonPlanOnce(req), lessonPlanSections, isRevisionRequest(req) ? 1 : 300);
+    return freshOnRegenerate('lessonPlan', req, async () => plainLessonPlan(await this.lessonPlanOnce(req)), lessonPlanSections, isRevisionRequest(req) ? 1 : 300);
   }
 
   private async lessonPlanOnce(req: AIRequest): Promise<LessonPlanOutput> {

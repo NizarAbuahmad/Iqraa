@@ -21,6 +21,7 @@ import {
   ActivityOutput, ActivityStep, ClassroomActivity, LessonFlowOutput, LessonPlanOutput,
   QuizOutput, WorksheetOutput,
 } from '@/services/ai/AIService';
+import { plainLessonPlan } from '@/services/ai/activityText';
 import { isEditableMaterial, looksLikeActivityContent } from '@/services/materialShape';
 import { arCountPhrase } from '@/services/arCount';
 // One map, not two. This screen kept its own copy of the same five colours;
@@ -62,7 +63,7 @@ import { RADIUS, SPACE, TYPE } from '@/constants/theme';
 import { allPremade, loadPremade } from '@workspace/curriculum/premade';
 import { PREMADE_LANG, premadeDocument } from '@/services/premadeDoc';
 import { BackButton } from '@/components/ui/BackButton';
-import { DrawnFigure } from '@/components/ui/QuestionVisual';
+import { DrawnFigure, KeyFigure } from '@/components/ui/QuestionVisual';
 import { BoardViewer } from '@/components/classroom/BoardViewer';
 import { buildBoardHTML } from '@/services/boardExportHtml';
 
@@ -208,11 +209,13 @@ export default function WorkspaceViewScreen() {
     );
   }
 
-  const content = parseContent(item.content) as
+  const parsed = parseContent(item.content) as
     | LessonPlanOutput | WorksheetOutput | QuizOutput | ClassroomActivity | ActivityOutput
     | null;
 
-  const kind = viewKind(item, content);
+  const kind = viewKind(item, parsed);
+  // A plan saved before generation stripped `**bold**` still holds the asterisks.
+  const content = kind === 'lesson' && parsed ? plainLessonPlan(parsed as LessonPlanOutput) : parsed;
   // The material reads in its own language: English is prepared in English
   // whatever the UI, and its stored language says which copy this is. A
   // ready-made sheet is Arabic whatever the UI; laid out LTR, its brackets and
@@ -865,6 +868,8 @@ function WorksheetView({ ws, lessonId, colors, isRTL, t, accent }: {
               <Text style={{ color: accent, fontFamily: 'ReadexPro_600SemiBold', fontSize: 13, width: 22 }}>{item.num}.</Text>
               <View style={{ flex: 1 }}>
                 <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: isRTL ? 'right' : 'left' }}>{item.answer}</Text>
+                {/* Key rows map to questions by flat position; only a hundred chart's blanks and a fact triangle's corner are redrawn. */}
+                <KeyFigure figure={ws.sections.flatMap(sec => sec.questions)[item.num - 1]?.visual} lang={isRTL ? 'ar' : 'en'} />
                 {item.solution?.map((line, li) => (
                   <Text key={li} style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 13, lineHeight: 21, textAlign: isRTL ? 'right' : 'left' }}>{`${li + 1}) ${line}`}</Text>
                 ))}
@@ -940,7 +945,7 @@ function QuizView({ quiz, colors, isRTL, t, accent, lang }: {
 // ─── Lesson Flow renderer ─────────────────────────────────────────────────────
 
 const FLOW_TEAL = palette.primary;
-const FLOW_NAVY = '#081B3A';
+const FLOW_NAVY = '#1E1B5E';
 // The steps' icons and colours: constants/lessonFlowSteps.ts, shared with the builder (ai-tools/lesson-flow.tsx).
 const WARMUP = flowStepColor('warmup', FLOW_NAVY);
 const ACTIVITY = flowStepColor('activity', FLOW_NAVY);

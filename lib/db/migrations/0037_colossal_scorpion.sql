@@ -1,0 +1,1 @@
+ALTER TABLE "class_groups" ADD COLUMN "homework_goal_percent" integer;

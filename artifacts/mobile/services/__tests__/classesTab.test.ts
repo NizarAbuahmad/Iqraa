@@ -27,3 +27,9 @@ test('the shared list can run embedded in a tab', () => {
 test('no tab file may be named classes.tsx', () => {
   assert.equal(existsSync(join(root, 'app', '(tabs)', 'classes.tsx')), false);
 });
+
+test('the header count comes from countClasses, not a hand-written template', () => {
+  const src = read('components', 'classes', 'ClassesList.tsx');
+  assert.match(src, /countClasses\(classes\.length, lang\)/);
+  assert.doesNotMatch(src, /\$\{classes\.length\} (classes|شعبة)/, '"1 classes" / "1 شعبة" came from a template');
+});

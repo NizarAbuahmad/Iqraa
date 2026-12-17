@@ -23,6 +23,19 @@ export async function loadScoreboard(gameId: string): Promise<Scored[]> {
   return rows.map(r => ({ id: r.id, name: r.name, score: Number(r.score), signedIn: r.userId !== null }));
 }
 
+/**
+ * Every answer of a finished game, for the host's debrief. Question and choice
+ * only: no player id leaves this function, so nothing built from it can name a
+ * child. Kicked players are left out, as they are from the scoreboard.
+ */
+export async function loadAllAnswers(gameId: string): Promise<{ questionIndex: number; choice: number }[]> {
+  return db
+    .select({ questionIndex: liveAnswers.questionIndex, choice: liveAnswers.choice })
+    .from(liveAnswers)
+    .innerJoin(livePlayers, eq(livePlayers.id, liveAnswers.playerId))
+    .where(and(eq(liveAnswers.gameId, gameId), isNull(livePlayers.kickedAt)));
+}
+
 /** Answers to one question, for the host's bar chart and the "answered" ticks. */
 export async function loadAnswersFor(gameId: string, questionIndex: number) {
   return db

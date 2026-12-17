@@ -87,7 +87,9 @@ export default function MusicRoomScreen() {
     const g = VISIBLE_GRADES.find(x => x.id === id);
     return g ? (lang === 'ar' ? g.nameAr : g.name) : t('grade');
   };
-  const shown = MUSIC_LESSONS.filter(l => l.gradeId === gradeId);
+  // Book order: `MUSIC_LESSONS` follows the order activities were added, so a later slice's lesson 5 comes after lesson 6.
+  const lessonNo = (id: string) => Number(/_l(\d+)$/.exec(id)?.[1] ?? 0);
+  const shown = MUSIC_LESSONS.filter(l => l.gradeId === gradeId).sort((a, b) => lessonNo(a.lessonId) - lessonNo(b.lessonId));
 
   return (
     <CornerFrame title={t('musicTitle')} subtitle={t('musicIntro')}>

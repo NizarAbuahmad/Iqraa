@@ -25,7 +25,9 @@ import {
   academyProgress,
   academyShouldMark,
   academyTryHref,
+  academyVideoUrl,
   nextAcademyLesson,
+  RECORDED_LESSON_IDS,
 } from '../academy.ts';
 import { getT, type Lang } from '../i18n.ts';
 import { AFTER_CLASS, BEFORE_CLASS, DURING_CLASS } from '../toolCatalog.ts';
@@ -132,6 +134,14 @@ describe('academy content', () => {
   it('names only videos that exist on the shelf', () => {
     const ids = new Set(HELP_VIDEOS.map(v => v.id));
     for (const l of ACADEMY_LESSONS) if (l.videoId) assert.ok(ids.has(l.videoId), `${l.id}: ${l.videoId}`);
+  });
+
+  it('links a recorded lesson to its public page, and only real lessons are listed', () => {
+    for (const id of RECORDED_LESSON_IDS) assert.ok(academyLesson(id), `${id} is not a lesson`);
+    for (const l of ACADEMY_LESSONS) {
+      assert.equal(academyVideoUrl(l), RECORDED_LESSON_IDS.has(l.id) ? `https://www.iqrra.com/academy/${l.id}` : null);
+    }
+    assert.equal(academyVideoUrl({ id: 'no-such-lesson' }), null);
   });
 
   it('finds a lesson by id, and nothing for an unknown one', () => {

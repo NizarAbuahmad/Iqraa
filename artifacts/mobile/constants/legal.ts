@@ -72,7 +72,7 @@
 export const LEGAL_CONTACT_EMAIL = 'info@iqrra.com';
 
 /** Shown on both documents. Bump when the text below changes materially. */
-export const LEGAL_LAST_UPDATED = { ar: '19 تشرين الثاني 2026', en: '19 November 2026' };
+export const LEGAL_LAST_UPDATED = { ar: '16 كانون الأول 2026', en: '16 December 2026' };
 
 /**
  * The same date, as the version a new account records it accepted
@@ -86,7 +86,7 @@ export const LEGAL_LAST_UPDATED = { ar: '19 تشرين الثاني 2026', en: '
  * new version: there is no re-acceptance flow, so a bump changes what the
  * next sign-ups record and nothing else.
  */
-export const LEGAL_VERSION = '2026-11-19';
+export const LEGAL_VERSION = '2026-12-16';
 
 export type LegalSection = { heading: string; body: string[] };
 export type LegalDoc = { title: string; intro: string; sections: LegalSection[] };
@@ -110,7 +110,7 @@ const PRIVACY_AR: LegalDoc = {
         'وقت الاستخدام: ما دمت مسجَّل الدخول والتطبيق أمامك وقد لمسته في آخر دقيقتين، يُرسل التطبيق إلينا مرّة كل دقيقة تقريبًا اسمَ القسم الذي أنت فيه (مثل «مولّد الاختبارات» أو «الصفوف» أو «المحادثة»)، فنجمعه دقائقَ لكل قسم في كل يوم مع نوع الجهاز (أندرويد أو iOS أو الويب). لا نسجّل الشاشة بعينها ولا الدرس ولا الطالب ولا أيّ محتوى. يُجمع هذا لكل الحسابات، ولا يتوقّف على مفتاح التحليلات، ويراه فريق «إقرأ» في لوحة الإدارة لمعرفة أين يقضي المستخدمون وقتهم. ويُحذف مع حذف الحساب.',
         'معلومات اختيارية عن المعلّم: يستطيع المعلّم، إن شاء، أن يذكر جنسه وفئته العمرية ومحافظته وسنوات خبرته في التدريس، باختيار واحد من خيارات محدّدة. لا نطرح هذه الأسئلة على الطلبة ولا على أولياء الأمور. يراها فريق «إقرأ» في لوحة الإدارة، ويمكن تخطّيها أو مسحها في أيّ وقت من «الملف الشخصي».',
         'تسجيلات الشاشة: قد نسجّل ما يظهر على شاشتك وأين تلمس أو تنقر أثناء استخدامك التطبيق، لنفهم أين يتعثّر المستخدمون. يشمل ذلك المعلّمين والطلبة وأولياء الأمور، وصفحة الاختبار التي يفتحها الطالب من رابط. يتولّى ذلك على الويب Contentsquare (التي أصبحت Hotjar جزءًا منها)، وعلى أندرويد PostHog. تُحجب النصوص المعروضة وحقول الإدخال والصور في التسجيلات، فلا يظهر فيها اسم طالب ولا علامة ولا إجابة ولا رسالة. لا نسجّل صفحة موافقة وليّ الأمر لأنّ رابطها يحمل رمز الموافقة. لا يُسجَّل شيء ما لم تكن هذه الأدوات مضبوطة في النسخة التي تستخدمها.',
-        'لا نطلب موقعك الجغرافي ولا نستخدمه، ولا نصل إلى الكاميرا. يطلب التطبيق الإذن بالوصول إلى صور جهازك عند إرفاق صورة بنفسك فقط، والصورة التي ترفقها قد تُحفظ كما أنتجها جهازك، ومعها البيانات المضمَّنة فيها، وقد تشمل مكان التقاطها إن كان هاتفك يضيفه.',
+        'لا نطلب موقعك الجغرافي ولا نستخدمه، ولا نصل إلى الكاميرا. يطلب التطبيق الإذن بالوصول إلى صور جهازك عند إرفاق صورة بنفسك فقط، وقبل حفظ الصورة التي ترفقها نحذف منها البيانات التي أضافها جهازك، ومنها مكان التقاطها إن كان هاتفك يضيفه، ونُبقي اتجاه الصورة فقط كي لا تظهر مقلوبة. ينطبق هذا على صور JPEG وPNG وWebP وHEIC المرفوعة منذ 13 كانون الأول 2026؛ أمّا الصيغ الأخرى (مثل GIF) أو ملفّ لا نستطيع قراءته فيُحفظ كما وصلنا، والصور المرفوعة قبل ذلك التاريخ لم تتغيّر.',
         'الميكروفون: يطلب التطبيق الإذن به حين يضغط الطالب زرّ التسجيل، ولا يسجّل إلّا من تلك الضغطة حتى يوقفه الطالب أو تنتهي مدّة التسجيل. تمرين النطق في ركن الإنجليزية يُبقي التسجيل على الجهاز ليسمعه الطالب، ولا يُرفع إلينا. وتمرين القراءة الجهرية في الدرس يُرسل التسجيل إلى OpenAI ليُحوَّل إلى نصّ يُقارَن بالنصّ المقروء، ولا نحفظ منه شيئًا. أمّا سؤال القراءة الجهرية في الاختبار فنحفظ تسجيله في مخزن الملفات الخاصّ (Cloudflare R2)، ومعه النصّ الذي تستخرجه OpenAI منه، ولا يستمع إليه داخل التطبيق إلّا معلّم الاختبار.',
       ],
     },
@@ -211,7 +211,7 @@ const PRIVACY_EN: LegalDoc = {
         'Time in the app: while you are signed in, the app is in front of you and you have touched it in the last two minutes, the app sends us, about once a minute, the name of the area you are in (such as "quiz generator", "classes" or "chat"). We add these up into minutes per area per day, with the kind of device (Android, iOS or web). We do not record the exact screen, the lesson, the student or any content. This is collected for every account, whether or not an analytics key is configured, and the Iqrra team sees it on the admin dashboard to learn where people spend their time. It is deleted with the account.',
         'Optional teacher details: a teacher may, if they choose, give their gender, age range, governorate and years teaching, each picked from a fixed list. Students and parents are never asked. The Iqrra team sees these on the admin dashboard, and they can be skipped or cleared at any time from Profile.',
         'Screen recordings: we may record what appears on your screen and where you tap or click while you use the app, to see where people get stuck. This includes teachers, students and parents, and the exam page a student opens from a link. On the web this is done by Contentsquare (of which Hotjar is now part), on Android by PostHog. Displayed text, input fields and images are masked in the recordings, so no student name, mark, answer or message appears in them. We do not record the parent consent page, because its link carries the approval token. Nothing is recorded unless these tools are configured in the build you are using.',
-        'We do not ask for or use your location, and we do not access your camera. The app asks for photo library access only when you attach an image yourself. An image you attach may be stored as your device produced it, with the metadata embedded in it, which can include where it was taken if your phone adds that.',
+        'We do not ask for or use your location, and we do not access your camera. The app asks for photo library access only when you attach an image yourself. Before we store an image you attach, we remove the data your device embedded in it, including where it was taken if your phone adds that, and keep only its orientation so it does not appear sideways. This applies to JPEG, PNG, WebP and HEIC images uploaded since 13 December 2026; other formats (such as GIF), and a file we cannot read, are stored as received, and images uploaded before that date were not changed.',
         'Microphone: the app asks for it when a student presses record, and records only from that press until the student stops it or the time limit is reached. Speaking practice in the English corner keeps the recording on the device for the student to play back; it is never uploaded. Read-aloud practice in a lesson sends the recording to OpenAI to be turned into text and compared with the passage, and we keep nothing of it. For a read-aloud question in an exam we keep the recording in private file storage (Cloudflare R2), with the text OpenAI makes of it, and in the app only the exam\'s teacher can listen to it.',
       ],
     },

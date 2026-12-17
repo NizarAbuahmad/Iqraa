@@ -45,6 +45,12 @@ export const FIGURE_LIMITS = {
   maxGroupN: 20,
   maxGroupTotal: 20,
   counterShapes: ['circle', 'square', 'star'],
+  /** Hundred chart: the 10 x 10 board has 10 rows; a question blanks a handful of cells and shades a short run. */
+  hundredRows: 10,
+  hundredMaxHidden: 10,
+  hundredMaxShaded: 20,
+  /** Fact triangle: every corner is a whole number 0 to this (a Grade 3 product of two single digits is at most 81). */
+  triangleMax: 100,
   /** Charts: a category name is 1-14 letters and single spaces (8 in a bar, whose column is about 40 px wide). */
   chartNameMax: 14,
   chartBarNameMax: 8,
@@ -103,6 +109,19 @@ export const FIGURE_LIMITS = {
   chartHistFromMax: 900,
   chartHistWidthMax: 100,
   chartHistEnd: 1000,
+  /** Cumulative frequency curves (G10): 3-8 classes of one width (1-100) from `from` (0-900), ending at or below 1000; cumulative values 0-200 on the scale (`chartSteps`, at most `chartMaxIntervals - 1` steps up to the total). */
+  chartOgiveMin: 3,
+  chartOgiveMax: 8,
+  chartOgiveFromMax: 900,
+  chartOgiveWidthMax: 100,
+  chartOgiveEnd: 1000,
+  chartOgiveValueMax: 200,
+  /** Frequency-density histograms (G9, unequal classes): 3-6 classes between integer edges 0-1000, the widest at most 4 times the narrowest and not all equal; densities on the bar chart's scale (0-`chartValueMax`, `chartSteps`); the total frequency at most 999 (a larger key is spelled «1,200», which `readNumber` refuses). */
+  chartDensityMin: 3,
+  chartDensityMax: 6,
+  chartDensityEnd: 1000,
+  chartDensityWidthRatio: 4,
+  chartDensityTotalMax: 999,
   /** Box plots: an axis of integers 0-200 labelled at every tick (1, 2, 5 or 10), at most 12 intervals; the five marks are multiples of the tick. */
   chartBoxAxisMax: 200,
   chartBoxTicks: [1, 2, 5, 10],

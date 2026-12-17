@@ -25,6 +25,7 @@ const ALLOWED: Record<string, string> = {
   "routes/studentAttempt.ts": "a student takes an exam from a share link with no login, so no identity",
   "routes/messaging.ts": "a recipient's blocks and push tokens belong to the recipient, and a phone handed to another account re-registers a token that still belongs to the last one",
   "routes/roster.ts": "reissuing a login code revokes that account's refresh tokens, and a rename re-derives a linked account's name — both write another user's row, which the app role cannot",
+  "routes/studentClassGoals.ts": "a student's class-goal percentage is made of the OTHER students' homework completions, which a student's identity cannot read (row-level security would return fewer rows, not an error); the class ids come only from the account's own self links, and only percentages leave the file",
   "lib/evaluationAudience.ts": "read for link-based exams (no identity); an empty read means 'everyone', so it must not be filtered",
   "lib/inboxSummary.ts": "unreadTotals counts each recipient's whole inbox and honours their blocks for the push badge, run under the sender's identity, who cannot see either",
   "lib/classThread.ts": "reconciles who is in a class thread (a student claiming cannot see the thread or the other members' links) and, after an unlink, removes the unlinked account from the teacher's direct chat and groups, which are the account's own participant rows",

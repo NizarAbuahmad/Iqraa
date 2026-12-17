@@ -344,9 +344,14 @@ describe('each format carries the structure that defines it', () => {
 
   it('inside-outside: the two cards are different items', async () => {
     const a = await aiService.generateActivity({ ...req, activityType: 'inside-outside' } as AIRequest);
-    const keys = [...a.steps[1]!.description.matchAll(/الإجابة: ([^]*?)\.\)/g)].map((m) => m[1]);
+    const d = a.steps[1]!.description;
+    const keys = [...d.matchAll(/الإجابة: ([^]*?)\.\)/g)].map((m) => m[1]);
     assert.equal(keys.length, 2, 'both keys are printed');
-    assert.notEqual(keys[0], keys[1]);
+    // Compare the questions, not the keys: two different items can share an
+    // answer (two Law of Sines draws both came to 5√2 and failed CI).
+    const cards = [...d.matchAll(/\((?:أ|ب)\):\n([^]*?)\n\(للمعلم/g)].map((m) => m[1]);
+    assert.equal(cards.length, 2, 'both cards are printed');
+    assert.notEqual(cards[0], cards[1]);
   });
 
   // Solution chain (2026-12-10): one step per voice, «قف» to ask why, no writing until the answer.
@@ -372,9 +377,14 @@ describe('each format carries the structure that defines it', () => {
 
   it('jigsaw: the two cards are different items', async () => {
     const a = await aiService.generateActivity({ ...req, activityType: 'jigsaw' } as AIRequest);
-    const keys = [...a.steps[1]!.description.matchAll(/الإجابة: ([^]*?)\.\)/g)].map((m) => m[1]);
+    const d = a.steps[1]!.description;
+    const keys = [...d.matchAll(/الإجابة: ([^]*?)\.\)/g)].map((m) => m[1]);
     assert.equal(keys.length, 2, 'both keys are printed');
-    assert.notEqual(keys[0], keys[1]);
+    // Compare the questions, not the keys: two different items can share an
+    // answer (two Law of Sines draws both came to 5√2 and failed CI).
+    const cards = [...d.matchAll(/\((?:أ|ب)\):\n([^]*?)\n\(للمعلم/g)].map((m) => m[1]);
+    assert.equal(cards.length, 2, 'both cards are printed');
+    assert.notEqual(cards[0], cards[1]);
   });
 
   it('gallery-walk: the two cards are different items', async () => {

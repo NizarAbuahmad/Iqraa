@@ -62,7 +62,7 @@ import { AiFallbackNotice } from '@/components/ui/AiFallbackNotice';
 import { isolateForeignRuns, prettifySymPy } from '@/services/mathRender';
 import { buildWorksheetHTML, buildWorksheetSlidesHTML, formatWorksheetText } from '@/services/share';
 import { EditableText } from '@/components/ui/Editable';
-import { DrawnFigure } from '@/components/ui/QuestionVisual';
+import { DrawnFigure, KeyFigure } from '@/components/ui/QuestionVisual';
 import { MathParagraph } from '@/components/ui/MathParagraph';
 import { optionLetter } from '@/services/optionLabels';
 import { confirm } from '@/services/confirm';
@@ -1407,6 +1407,8 @@ export default function WorksheetScreen() {
                         isRTL={outRTL}
                         placeholder={t('editPlaceholder')}
                       />
+                      {/* A hundred chart's blanks or a fact triangle's corner, written in; nothing for any other drawing. */}
+                      {pos ? <KeyFigure figure={result.sections[pos.si]?.questions[pos.qi]?.visual} lang={outLang === 'en' ? 'en' : 'ar'} /> : null}
                       {item.solution?.length ? (
                         <View style={{ marginTop: 4 }}>
                           <Text style={{ color: colors.mutedForeground, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.caption, textAlign: isRTL ? 'right' : 'left' }}>

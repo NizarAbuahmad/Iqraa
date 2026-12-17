@@ -21,6 +21,8 @@ import { LessonMediaPanel } from '@/components/ui/LessonMediaPanel';
 import { ReadAloudPracticePanel } from '@/components/ui/ReadAloudPracticePanel';
 import { LessonShelfPanel } from '@/components/ui/LessonShelfPanel';
 import { LessonExplanationButton } from '@/components/ui/LessonExplanationButton';
+import { LessonSummaryButton } from '@/components/ui/LessonSummaryButton';
+import { LessonLockedView } from '@/components/ui/LessonLockedView';
 import { VirtualLabCard } from '@/components/ui/VirtualLabCard';
 import { askAboutLessonHandoff } from '@/services/lessonShelf';
 import { BookFiguresPanel } from '@/components/ui/BookFiguresPanel';
@@ -28,7 +30,6 @@ import { bookPagesForLesson } from '@/services/bookFigures';
 import { VocabularyPracticePanel } from '@/components/ui/VocabularyPracticePanel';
 import { hubLessonVisible } from '@workspace/curriculum/englishGrammar';
 import { bookFigureRefsForLesson } from '@/services/bookFigureUri';
-import { goBack } from '@/services/navigation';
 import { readableOn } from '@/services/readableColor';
 import { palette } from '@/constants/colors';
 import { BackButton } from '@/components/ui/BackButton';
@@ -93,30 +94,7 @@ export default function LessonDetailScreen() {
     );
   }
 
-  if (lessonLocked) {
-    return (
-      <View style={{ flex: 1, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 14 }}>
-        <Ionicons name="lock-closed" size={40} color={colors.mutedForeground} />
-        <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.bodyLg, textAlign: 'center' }}>
-          {t(lock?.awaiting ? 'masteryAwaitingTitle' : 'masteryLockedTitle')}
-        </Text>
-        <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 14, lineHeight: 22, textAlign: 'center' }}>
-          {t(lock?.awaiting ? 'masteryAwaitingBody' : 'masteryLockedBody')}
-        </Text>
-        <Pressable
-          onPress={() => router.replace('/my-exams' as never)}
-          style={{ backgroundColor: colors.primary, paddingHorizontal: 22, paddingVertical: 12, borderRadius: colors.radius }}
-        >
-          <Text style={{ color: colors.primaryForeground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
-            {t('masteryGoToExams')}
-          </Text>
-        </Pressable>
-        <Pressable accessibilityRole="button" onPress={() => goBack()} hitSlop={10}>
-          <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 14 }}>{t('masteryClose')}</Text>
-        </Pressable>
-      </View>
-    );
-  }
+  if (lessonLocked) return <LessonLockedView awaiting={lock?.awaiting ?? false} />;
 
   const objectivesArr = lang === 'ar' ? (lesson.objectivesAr || lesson.objectives) : lesson.objectives;
   const keywordsArr = lang === 'ar' ? (lesson.keywordsAr || lesson.keywords) : lesson.keywords;
@@ -162,7 +140,10 @@ export default function LessonDetailScreen() {
             gets the stored, admin-approved explanation, which costs nothing to
             serve and cannot start a generation. */}
         {isStudentRole(user?.role) ? (
-          <LessonExplanationButton lessonId={lesson.id} accent={color} fill={colorFill} />
+          <>
+            <LessonExplanationButton lessonId={lesson.id} accent={color} fill={colorFill} />
+            <LessonSummaryButton lessonId={lesson.id} accent={color} />
+          </>
         ) : null}
 
         {/*

@@ -275,7 +275,7 @@ test('a tool glyph on a card goes through readableOn', () => {
 // ---------------------------------------------------------------- strings that sit beside an icon
 
 test('relatedResourcesDone has no leading emoji: its panel draws a checkmark-circle', () => {
-  const i18n = readFileSync(join(root, 'services', 'i18n.ts'), 'utf8');
+  const i18n = ['ar.ts', 'en.ts'].map(f => readFileSync(join(root, 'services', 'locales', f), 'utf8')).join('\n');
   const found = [...i18n.matchAll(/relatedResourcesDone:\s*'([^']*)'/g)].map(m => m[1]!);
   assert.equal(found.length, 2, 'one string in Arabic and one in English');
   for (const text of found) assert.doesNotMatch(text, /^\s*[✅✓✔\p{Extended_Pictographic}]/u, `«${text}» starts with an emoji`);

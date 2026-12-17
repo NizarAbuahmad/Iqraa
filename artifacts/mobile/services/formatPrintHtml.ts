@@ -13,7 +13,7 @@
  * only place a curve (or a `draw`'s finished figure) is drawn, and is only
  * called for the teacher's key.
  */
-import { figureSvg, resolveFigure, type Figure } from '@workspace/figure';
+import { figureSvg, hasAnswerView, resolveFigure, type Figure, type FigureSide } from '@workspace/figure';
 import type { WorksheetQuestionFormat } from './ai/AIService.ts';
 import { normalizePlotExpr } from './ai/worksheetFormats.ts';
 import { samplePlot } from './deckVisuals.ts';
@@ -37,8 +37,25 @@ const FIGURE_BOX = { width: 300, height: 200 } as const;
  * A gated figure as a centred SVG box on the paper — the one drawing path for a question's `visual`
  * (`questionVisualHTML` in exportHtml.ts) and the draw format's blank and finished figures.
  */
-export function figureBoxHTML(figure: Figure, isAr: boolean): string {
-  return `<div class="q-visual">${figureSvg(figure, { lang: isAr ? 'ar' : 'en', ...FIGURE_BOX })}</div>`;
+export function figureBoxHTML(figure: Figure, isAr: boolean, side: FigureSide = 'question'): string {
+  return `<div class="q-visual">${figureSvg(figure, { lang: isAr ? 'ar' : 'en', side, ...FIGURE_BOX })}</div>`;
+}
+
+/**
+ * The teacher's key for a question's drawing: the SAME figure with its answer written in (`hasAnswerView`: a hundred chart's
+ * blank cells, a fact triangle's hidden corner). '' for every other kind, which keeps main's rule that the key shows no figure,
+ * and for a `visual` that fails the gate (a saved paper is read directly, so it is gated again here). Only the key builders
+ * call this; the student's copy never does.
+ */
+export function keyFigureHTML(visual: unknown, isAr: boolean): string {
+  const figure = resolveFigure(visual);
+  return figure && hasAnswerView(figure) ? `<div class="fmt-key">${figureBoxHTML(figure, isAr, 'answer')}</div>` : '';
+}
+
+/** Does the key redraw this question's drawing? The pagination of a key slide reads this, so a drawing is never a surprise to it. */
+export function holdsKeyFigure(visual: unknown): boolean {
+  const figure = resolveFigure(visual);
+  return !!figure && hasAnswerView(figure);
 }
 
 /** Print CSS for the four layouts, interpolated into the base stylesheet. */

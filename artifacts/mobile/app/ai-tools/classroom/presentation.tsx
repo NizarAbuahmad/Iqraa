@@ -58,6 +58,7 @@ import { toArabicDigits } from '@/services/labFormat';
 import { playGameCue, type GameCue } from '@/services/gameSounds';
 import { MathText } from '@/components/classroom/MathText';
 import { VerifiedBadge } from '@/components/classroom/VerifiedBadge';
+import { FigureView } from '@/components/ui/FigureView';
 import { ImageViewerModal } from '@/components/ui/ImageViewer';
 import { PEN_COLORS, PenCanvas, PenPalette, type Stroke } from '@/components/classroom/PenLayer';
 import { bindOperators, hasRenderableMath, isolateForeignRuns } from '@/services/mathRender';
@@ -104,11 +105,21 @@ async function openExternalMedia(url: string): Promise<void> {
 // ─── Visual block (plot / chart) ──────────────────────────────────────────────
 // Draws the same spec the PDF and PPTX draw, via react-native-svg, so the three
 // surfaces cannot drift into showing different pictures of the same data.
-function VisualView({ slide }: { slide: ActivitySlide }) {
+function VisualView({ slide, rtl = true }: { slide: ActivitySlide; rtl?: boolean }) {
   const T = useContext(ThemeContext);
   const { styles } = sheetsFor(T);
   const visual = visualForSlide(slide);
   if (!visual) return null;
+
+  // A built-in drawing (number line, counters, hundred chart, fact triangle): drawn on its own card by the
+  // component every other screen uses. `visualForSlide` has already gated it for this slide's role.
+  if (visual.kind === 'figure') {
+    return (
+      <View style={styles.visualWrap}>
+        <FigureView figure={visual.figure} lang={rtl ? 'ar' : 'en'} />
+      </View>
+    );
+  }
 
   const W = 640;
   const H = 320;
@@ -2011,7 +2022,7 @@ export default function PresentationScreen() {
           {/* An explicit visual — a finance chart, a stats bar. Graph slides are
               excluded because GraphView draws the same VisualView itself, under
               the command pills; rendering it here too would double the plot. */}
-          {slide.type !== 'graph' && (!slide.visualOnReveal || answerVisible) && <VisualView slide={slide} />}
+          {slide.type !== 'graph' && (!slide.visualOnReveal || answerVisible) && <VisualView slide={slide} rtl={slideRTL} />}
           {slide.type === 'media' && (
             <MediaView slide={slide} isRTL={isRTL} t={t} zoomed={zoomed} setZoomed={setZoomed} />
           )}

@@ -46,6 +46,7 @@ import { className, classNameFor } from '@/services/materialClass';
 import { todayLabel } from '@/services/dateLabels';
 import { palette } from '@/constants/colors';
 import { PhoneToday } from '@/components/today/PhoneToday';
+import { CreateResultSlot } from '@/components/today/CreateResultSlot';
 import { SchoolWaitingCard } from '@/components/today/SchoolWaitingCard';
 import { TourTarget, measureInWindow } from '@/components/tour/TourTarget';
 import { ToolsGrid } from '@/components/tools/ToolsGrid';
@@ -158,9 +159,9 @@ function LessonWorkspace() {
             accessibilityLabel={t('startClass')}
           >
             {startingClass
-              ? <ActivityIndicator size="small" color="#fff" />
-              : <Ionicons name="tv-outline" size={16} color="#fff" />}
-            <Text style={s.btnText}>{t('startClass')}</Text>
+              ? <ActivityIndicator size="small" color={palette.ctaForeground} />
+              : <Ionicons name="tv-outline" size={16} color={palette.ctaForeground} />}
+            <Text style={[s.btnText, { color: palette.ctaForeground }]}>{t('startClass')}</Text>
           </Pressable>
           <Pressable
             onPress={openLessonPicker}
@@ -267,6 +268,15 @@ function LessonWorkspace() {
             ) : null}
           </View>
           ) : null}
+
+          {/* «ماذا فهم الصف؟» once a class has a marked paper; until then the first-run checklist. */}
+          <CreateResultSlot
+            classes={classes}
+            openOnId={next?.classGroupId ?? null}
+            hasMaterial={today.hasMaterial}
+            listsRead={today.listsRead}
+            toolParams={toolParams}
+          />
 
           {/* Tools: the whole catalog, on this lesson */}
           <Text style={[s.sectionTitle, { color: colors.foreground, textAlign: align }]}>{t('tabTools')}</Text>

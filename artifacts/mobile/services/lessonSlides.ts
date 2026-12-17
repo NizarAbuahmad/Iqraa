@@ -26,7 +26,7 @@ import type {
 import type { KBLesson } from './knowledgeBase.ts';
 import { CONCEPTS_CAP, type RevisionUnit } from './revisionScope.ts';
 import { buildChartSlide, buildGraphSlide, referencesShownVisual, scanGraphCommands } from './classMedia.ts';
-import { chartForLesson, usableChartVisual, visualForSlide } from './deckVisuals.ts';
+import { chartForLesson, usableChartVisual, usableSlideVisual, visualForSlide, type VisualBlock } from './deckVisuals.ts';
 import { type BookFigure, bookPagesForLesson, figuresForLesson } from './bookFigures.ts';
 import { figureNote as defaultFigureNote, type FigureNote, type FigureNoteReader } from './bookFigureNotes.ts';
 import { exerciseReference, exercisesForLesson } from './bookExercises.ts';
@@ -174,7 +174,9 @@ const PHOTO_QUERY = /^[\x20-\x7E]{3,60}$/;
  * `isSectionIconName`, `usableChartVisual`). One bad extra is dropped alone; the
  * points always stay as the slide's words, so a refused shape is a list.
  * A chart and a shape never share a slide (the shape fills it), and a photo goes
- * only where neither is.
+ * only where neither is. A built-in drawing (a number line, counters, a hundred chart) goes where neither a
+ * shape nor a chart is, keeps the photo off the slide too, and must be complete: a concept explains, so a drawing
+ * with something left to find (an unknown point, an empty cell, a fact triangle) is refused here as it is on the server.
  */
 function conceptExtras(raw: unknown, title: string, points: string[]): Partial<ActivitySlide> {
   const c = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
@@ -186,6 +188,10 @@ function conceptExtras(raw: unknown, title: string, points: string[]): Partial<A
     const chart = usableChartVisual(c.chart);
     if (chart) out.visual = chart;
   }
+  if (!out.layout && !out.visual) {
+    const figure = usableSlideVisual(c.visual, false);
+    if (figure) out.visual = figure;
+  }
   const photo = typeof c.photo === 'string' ? c.photo.trim() : '';
   if (!out.layout && !out.visual && PHOTO_QUERY.test(photo)) out.mediaPrompt = photo;
   return out;
@@ -195,7 +201,7 @@ function conceptExtras(raw: unknown, title: string, points: string[]): Partial<A
 export interface UsableTeaching {
   hook: { question: string; teacherNote: string } | null;
   concepts: { title: string; points: string[]; teacherNote: string; misconception: string; extras: Partial<ActivitySlide> }[];
-  workedExample: { problem: string; steps: string[]; answer: string } | null;
+  workedExample: { problem: string; steps: string[]; answer: string; visual?: VisualBlock } | null;
   practice: { problem: string; hint: string; answer: string } | null;
   mistake: { claim: string; hint: string; answer: string } | null;
 }
@@ -238,6 +244,9 @@ export function usableTeaching(raw: LessonTeachingOutput | null | undefined): Us
   const squashedAnswer = answer.replace(/\s+/g, '');
   const answerShown = squashedAnswer.length >= 3
     && problem.replace(/\s+/g, '').includes(squashedAnswer);
+  // The example is an attempt first (a challenge slide, answer behind the reveal), so its drawing is gated as a
+  // question: it may leave the corner or the point the class is asked for blank.
+  const exampleFigure = usableSlideVisual(raw?.workedExample?.visual, true);
   const practiceProblem = str(raw?.practice?.problem);
   // A wrong solution with no correction is a slide that teaches the mistake.
   const mistakeClaim = str(raw?.mistake?.claim);
@@ -246,7 +255,7 @@ export function usableTeaching(raw: LessonTeachingOutput | null | undefined): Us
     hook: hookQ ? { question: hookQ, teacherNote: str(raw?.hook?.teacherNote) } : null,
     concepts,
     workedExample: problem && answer && steps.length > 0 && !answerShown
-      ? { problem, steps, answer }
+      ? { problem, steps, answer, ...(exampleFigure ? { visual: exampleFigure } : {}) }
       : null,
     practice: practiceProblem
       ? { problem: practiceProblem, hint: str(raw?.practice?.hint), answer: realAnswer(raw?.practice?.answer) }
@@ -1008,6 +1017,7 @@ export function buildLessonDeck(
       type: 'challenge',
       title: L('مثال 1', 'Example 1'),
       content: generatedExample.problem,
+      ...(generatedExample.visual ? { visual: generatedExample.visual } : {}),
       durationSeconds: EXAMPLE_THINK_SECONDS,
       answer: generatedExample.answer,
       teacher: {

@@ -211,7 +211,7 @@ const LESSON_STYLE_RULES_AR: Record<string, string> = {
 ممنوع: أن تبدأ الحصة بتعريف القاعدة أو باسم المصطلح.`,
   collaborative: `أسلوب تعاوني باعتماد متبادل حقيقي:
 - "mainActivity": أربع بطاقات مهمة **مختلفة** لكل مجموعة، بطاقة لكل فرد، ثم يشرح كل فرد بطاقته لمجموعته، ولا تكتمل إجابة المجموعة بغياب أي جزء.
-- "guidedPractice": نقد متبادل بين المجموعات (تبادل الألواح، نقطة قوة وسؤال حقيقي، ثم ردّ أمام الصف) — لا حل نموذجي من المعلم.
+- "guidedPractice": نقد متبادل بين المجموعات (تبادل الألواح، نقطة قوة وسؤال جادّ، ثم ردّ أمام الصف) — لا حل نموذجي من المعلم.
 - "independentPractice": مساءلة فردية **بعد** العمل الجماعي: ورقة قصيرة يجيب عنها كل طالب وحده وتغطي البطاقات الأربع كلها.
 ممنوع تمامًا: أي عبارة تمنع النقاش بين الطلبة («المناقشة بين الطلبة مؤجّلة») — فهي تناقض الأسلوب الذي بُنيت عليه الحصة.`,
   "discover-consolidate": `أسلوب مركّب: استقصاء ثم تثبيت مباشر. تسير الحصة بهذا التسلسل ولا تحيد عنه:
@@ -222,7 +222,7 @@ const LESSON_STYLE_RULES_AR: Record<string, string> = {
 ممنوع: أن تبدأ الحصة بتعريف القاعدة أو باسم المصطلح. وممنوع ذكر بطاقات مهام أو ألواح مجموعات أو نقد متبادل بين المجموعات.`,
   "teach-collaborate": `أسلوب مركّب: شرح مباشر ثم تعلّم تعاوني. تسير الحصة بهذا التسلسل ولا تحيد عنه:
 - "mainActivity": شرح مباشر بأمثلة محلولة كاملة («أنا أفعل»)، ولا ينفّذ الطلبة المهمة التعاونية (بطاقات المهام الأربع) بعد.
-- "guidedPractice": تعلّم تعاوني في مجموعات 3-4: أربع بطاقات مهام **مختلفة** حول ما شُرح للتو، بطاقة لكل فرد، يشرح كل فرد بطاقته لمجموعته، وتكتب المجموعة إجابة واحدة كاملة على لوح، ثم تتبادل كل مجموعتين لوحيهما وتكتبان نقطة قوة وسؤالًا حقيقيًا. دورك إدارة الحوار لا تقديم الإجابة.
+- "guidedPractice": تعلّم تعاوني في مجموعات 3-4: أربع بطاقات مهام **مختلفة** حول ما شُرح للتو، بطاقة لكل فرد، يشرح كل فرد بطاقته لمجموعته، وتكتب المجموعة إجابة واحدة كاملة على لوح، ثم تتبادل كل مجموعتين لوحيهما وتكتبان نقطة قوة وسؤالًا جادًّا. دورك إدارة الحوار لا تقديم الإجابة.
 - "independentPractice": مساءلة فردية **بعد** العمل الجماعي: ورقة قصيرة يجيب عنها كل طالب وحده وتغطي البطاقات الأربع كلها.
 - "assessment": يُقيَّم الفرد الذي سُحب رقمه، لا أفضل أفراد المجموعة.
 ممنوع: أي عبارة تمنع النقاش بين الطلبة في "guidedPractice"، وممنوع إخفاء القاعدة عنهم — القاعدة تُشرح أولًا في هذا الأسلوب.`,
@@ -304,17 +304,17 @@ const teacherVoiceAr = (b: any, hasPriorReview: boolean) => `صيغة النص �
  * bumps `PRIOR_REVIEW_CLAUSE_VERSION` (`generationKey.ts`), or plans pooled
  * with the old review keep being served.
  */
-const PRIOR_REVIEW_SHAPE_AR = `اجعل المراجعة درسًا قصيرًا يُنفَّذ، لا قائمة عناوين. لكل مفهوم (ثلاثة مفاهيم على الأكثر، هي الألزم لدرس اليوم؛ وما زاد عنها فاذكره في سطر أخير مع سؤال شفهي سريع لكل منها) اكتب بالترتيب:
+const PRIOR_REVIEW_SHAPE_AR = `اجعل المراجعة درسًا قصيرًا يُنفَّذ، لا قائمة عناوين. لكل مفهوم (ثلاثة مفاهيم على الأكثر، هي الألزم لدرس اليوم؛ وما زاد عنها فاجمعه بعد آخر مفهوم تحت العنوان «أسئلة شفهية سريعة:» بسؤال شفهي سريع لكل منها مع إجابته) اكتب بالترتيب:
 1) تحقّق: سؤال قصير أطرحه على الطلبة، بنصّه بين «» ومعه إجابته الصحيحة، لأعرف من يتقن المفهوم.
-2) إعادة شرح: شرح موجز لمن لم يُجب صحيحًا، فيه مثال محلول خطوة بخطوة.
+2) إعادة شرح: شرح موجز لمن لم يُجب صحيحًا، يغطي ما يعد به عنوان المفهوم كله (لا جزءًا منه)، فيه مثال محلول خطوة بخطوة.
 3) تأكيد: سؤال مشابه بأرقام أو أمثلة أخرى، بنصّه بين «» ومعه إجابته.
-ابدأ كل مفهوم برقمه في سطر جديد، واختم بجملة تربط المراجعة بدرس اليوم. تحقّق بنفسك من صحة كل إجابة وكل مثال.`;
+ابدأ كل مفهوم برقمه في سطر جديد، واختم بجملة تربط المراجعة بدرس اليوم. اكتب اسم المفهوم قبل كل سؤال شفهي سريع، واجعل السؤال عن ذلك المفهوم وحده؛ لا تنقل سؤال مفهوم إلى مفهوم آخر. تحقّق بنفسك من صحة كل إجابة وكل مثال.`;
 
-const PRIOR_REVIEW_SHAPE_EN = `Make the review a short lesson that can be taught, not a list of headings. For each concept (at most three — the ones today's lesson needs most; name any others on a last line, each with one quick oral question) write, in order:
+const PRIOR_REVIEW_SHAPE_EN = `Make the review a short lesson that can be taught, not a list of headings. For each concept (at most three — the ones today's lesson needs most; gather any others after the last concept under the heading "Quick oral questions:", each with one quick oral question and its answer) write, in order:
 1) Check: a short question I ask the class, quoted exactly, with its correct answer, so I can see who has the concept.
-2) Re-teach: a brief explanation for those who missed it, with one example worked step by step.
+2) Re-teach: a brief explanation for those who missed it, covering all of what the concept's title promises (not only part of it), with one example worked step by step.
 3) Confirm: a similar question with different numbers or examples, quoted exactly, with its answer.
-Start each concept on a new line with its number, and end with one sentence linking the review to today's lesson. Check every answer and example yourself.`;
+Start each concept on a new line with its number, and end with one sentence linking the review to today's lesson. Name the concept before each oral question and keep the question about that concept alone; never file one concept's question under another. Check every answer and example yourself.`;
 
 /**
  * At or below this share of the class missing a concept on the readiness
@@ -357,7 +357,7 @@ function readinessClauseAr(b: any, priorConcepts: readonly string[] | null): str
   return `
 نتائج اختبار الجاهزية الذي قدّمه الصف قبل الدرس (${r.studentCount} من الطلبة):
 ${r.rows.map(x => `- «${x.text}»: أخطأ ${x.missed} من ${x.answered}`).join("\n")}
-رتّب المراجعة بحسب هذه النتائج: ابدأ بالمفهوم الذي أخطأ فيه أكبر نسبة من الطلبة، واذكر العدد في أول سطر المفهوم بنصّه (مثل «أخطأ 14 من 22 طالبًا في هذا المفهوم في اختبار الجاهزية»). المفهوم الذي أخطأ فيه ${Math.round(READINESS_WELL_KNOWN_SHARE * 100)}% من الطلبة أو أقل أتقنه معظم الصف: لا تعطه الخطوات الثلاث، بل سؤالًا شفهيًا سريعًا واحدًا في السطر الأخير. لا تذكر نتيجة لمفهوم لم يرد هنا.`;
+رتّب المراجعة بحسب هذه النتائج: ابدأ بالمفهوم الذي أخطأ فيه أكبر نسبة من الطلبة، واذكر العدد في أول سطر المفهوم بنصّه (مثل «أخطأ 14 من 22 طالبًا في هذا المفهوم في اختبار الجاهزية»). المفهوم الذي أخطأ فيه ${Math.round(READINESS_WELL_KNOWN_SHARE * 100)}% من الطلبة أو أقل أتقنه معظم الصف: لا تعطه الخطوات الثلاث، بل سؤالًا شفهيًا سريعًا واحدًا تحت العنوان «أسئلة شفهية سريعة:». لا تذكر نتيجة لمفهوم لم يرد هنا.`;
 }
 
 function readinessClauseEn(b: any, priorConcepts: readonly string[] | null): string {
@@ -366,7 +366,7 @@ function readinessClauseEn(b: any, priorConcepts: readonly string[] | null): str
   return `
 Results of the readiness check the class took before the lesson (${r.studentCount} students):
 ${r.rows.map(x => `- "${x.text}": ${x.missed} of ${x.answered} missed it`).join("\n")}
-Order the review by these results: start with the concept the largest share of students missed, and state the count on that concept's first line (e.g. "14 of 22 students missed this on the readiness check"). A concept ${Math.round(READINESS_WELL_KNOWN_SHARE * 100)}% or fewer missed is one most of the class knows: give it no three-step routine, only one quick oral question on the last line. Give no result for a concept not listed here.`;
+Order the review by these results: start with the concept the largest share of students missed, and state the count on that concept's first line (e.g. "14 of 22 students missed this on the readiness check"). A concept ${Math.round(READINESS_WELL_KNOWN_SHARE * 100)}% or fewer missed is one most of the class knows: give it no three-step routine, only one quick oral question under the heading "Quick oral questions:". Give no result for a concept not listed here.`;
 }
 
 // ─── Prompt builders ─────────────────────────────────────────────────────────

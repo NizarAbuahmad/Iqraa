@@ -199,7 +199,7 @@ function addBlobs(s: PptxSlide, blobHex: string): void {
  */
 function addPlotChart(
   s: PptxSlide,
-  plot: VisualBlock,
+  plot: Exclude<VisualBlock, { kind: 'figure' }>,
   box: { x: number; y: number; w: number; h: number },
 ): void {
   // A check may carry a data chart rather than a curve («according to the
