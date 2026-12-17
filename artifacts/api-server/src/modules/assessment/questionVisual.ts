@@ -20,7 +20,7 @@ export function studentVisual(body: Rec): Figure | null {
 }
 
 /** JSON with sorted keys, so two bodies that differ only in key order are equal. */
-function canonical(value: unknown): string {
+export function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
   if (value && typeof value === "object") {
     const rec = value as Rec;
