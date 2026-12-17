@@ -26,7 +26,7 @@ import { getLessonById } from '@/services/knowledgeBase';
 import { buildDayAgenda, dayHasAgenda, isInMonth, monthGridDates } from '@/services/scheduleCalendar';
 import { todayISO } from '@/services/planEntries';
 import { palette } from '@/constants/colors';
-import { RADIUS, SPACE } from '@/constants/theme';
+import { RADIUS, SPACE, TYPE } from '@/constants/theme';
 import { LoadError } from '@/components/ui/LoadError';
 import { CONTENT_MAX_WIDTH } from '@/constants/layout';
 import { dateLocale } from '@/services/dateLabels';
@@ -186,7 +186,7 @@ export default function CalendarScreen() {
               <Pressable onPress={isRTL ? goNextMonth : goPrevMonth} hitSlop={10}>
                 <Ionicons name="chevron-back" size={20} color={colors.foreground} style={isRTL ? { transform: [{ scaleX: -1 }] } : undefined} />
               </Pressable>
-              <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>{monthLabel}</Text>
+              <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>{monthLabel}</Text>
               <Pressable onPress={isRTL ? goPrevMonth : goNextMonth} hitSlop={10}>
                 <Ionicons name="chevron-forward" size={20} color={colors.foreground} style={isRTL ? { transform: [{ scaleX: -1 }] } : undefined} />
               </Pressable>
@@ -289,7 +289,7 @@ export default function CalendarScreen() {
             </Text>
 
             {selectedAgenda.periods.length === 0 && selectedAgenda.lessons.length === 0 && selectedExams.length === 0 ? (
-              <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, textAlign: align }}>
+              <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: align }}>
                 {t('calendarNoActivity')}
               </Text>
             ) : (
@@ -350,7 +350,7 @@ export default function CalendarScreen() {
                         <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: 13 }}>
                           {p.startTime || t('schedulePeriodNumber', p.periodNumber)}
                         </Text>
-                        <Text style={{ flex: 1, color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, textAlign: align }}>
+                        <Text style={{ flex: 1, color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: align }}>
                           {periodClassLabel(classNameFor(p.classGroupId), p.subjectId, lang)}
                         </Text>
                         {p.schoolName ? (

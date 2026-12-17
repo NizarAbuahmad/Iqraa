@@ -150,13 +150,13 @@ export function RankRow({
         {
           flexDirection: lang === 'ar' ? 'row-reverse' : 'row',
           backgroundColor: me ? colors.selected : colors.card,
-          borderColor: me ? colors.primary : colors.border,
+          borderColor: me ? colors.primary : colors.controlBorder,
           paddingVertical: Math.round(SPACE.sm * scale),
           paddingHorizontal: Math.round(SPACE.md * scale),
         },
       ]}
     >
-      <Text style={{ width: Math.round(36 * scale), textAlign: 'center', color: colors.mutedForeground, fontSize: size, fontFamily: 'ReadexPro_700Bold' }}>
+      <Text style={{ width: Math.round(36 * scale), textAlign: 'center', color: me ? colors.foreground : colors.mutedForeground, fontSize: size, fontFamily: 'ReadexPro_700Bold' }}>
         {liveNum(rank, lang)}
       </Text>
       <Text

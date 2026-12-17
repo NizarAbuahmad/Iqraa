@@ -28,6 +28,12 @@
       "path": "./lib/exam-paper"
     },
     {
+      "path": "./lib/lesson-style"
+    },
+    {
+      "path": "./lib/student-report"
+    },
+    {
       "path": "./lib/figure"
     },
     {

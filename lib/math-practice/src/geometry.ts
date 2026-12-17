@@ -9,10 +9,14 @@
  * Lengths are in cm and areas in cm² throughout, written into the stem, so an
  * answer is a bare number (or «Nπ» when the lesson works in terms of π).
  */
+import { anglesFigureDraft } from './anglesFigure.ts';
+import { CHART_FIGURE_P } from './chartFigure.ts';
+import { SURVEY_TOTALS, chartMoreDraft } from './chartFigureMore.ts';
+import { PI, PYTH_TRIPLES, SHAPE_FIGURE_P, piOpts, pos, shapeFigureDraft } from './shapesFigure.ts';
 import { gcd, int, nz, pick, sfrac, signed, tamyiz, tier, wrongsFrom, type Draft, type Rng, type Topic } from './topicKit.ts';
 
 type D = 'easy' | 'medium' | 'hard';
-type Gen = (c: { rng: Rng; diff: D; grade: number }) => Draft;
+type Gen = (c: { rng: Rng; diff: D; grade: number; figures?: boolean }) => Draft;
 const T = (id: string, match: RegExp, grades: [number, number], make: Gen): Topic => ({ id, match, grades, make });
 
 const shuffle = <X,>(rng: Rng, xs: X[]) => {
@@ -20,14 +24,10 @@ const shuffle = <X,>(rng: Rng, xs: X[]) => {
   for (let i = a.length - 1; i > 0; i--) { const j = int(rng, 0, i); [a[i], a[j]] = [a[j]!, a[i]!]; }
   return a;
 };
-/** Positive whole-number options. */
-const pos = (ans: number, cands: number[]) =>
-  wrongsFrom(String(ans), cands.filter(c => Number.isInteger(c) && c > 0).map(String), k => String(ans + Math.abs(k)));
+// `pos`, `PI` and `piOpts` (positive whole-number options, «Nπ» and its options) live in `shapesFigure.ts`,
+// which the figure branches of this file's perimeter, area, circle and Pythagoras templates share.
 const deg = (ans: number, cands: number[]) =>
   wrongsFrom(`${ans}°`, cands.filter(c => Number.isInteger(c) && c > 0).map(c => `${c}°`), k => `${ans + Math.abs(k)}°`);
-const PI = (k: number) => (k === 1 ? 'π' : `${k}π`);
-const piOpts = (ans: number, cands: number[]) =>
-  wrongsFrom(PI(ans), cands.filter(c => Number.isInteger(c) && c > 0).map(PI), k => PI(ans + Math.abs(k)));
 /** «(−3, 4)» — the Latin comma: see latinCommaPoints.test.ts. */
 const pt = (x: number, y: number) => `(${signed(x)}, ${signed(y)})`;
 const ptOpts = (ans: [number, number], cands: Array<[number, number]>) =>
@@ -49,8 +49,11 @@ const isIntPt = (c: [number, number]) => Number.isInteger(c[0]) && Number.isInte
 
 // ─── Grades 3–6: perimeter and area ─────────────────────────────────────────
 
-const perimeter = T('perimeter', /^المحيط$/, [3, 4], ({ rng, diff, grade }) => {
+const perimeter = T('perimeter', /^المحيط$/, [3, 4], ({ rng, diff, grade, figures }) => {
   const m = grade === 3 ? span(diff, 8, 12, 15) : span(diff, 15, 25, 40);
+  // A rectangle drawn with its sides (2026-12-08). Before any other draw, so a default draw is unchanged.
+  // The missing side from the perimeter is Grade 4's objective, not Grade 3's.
+  if (figures && rng() < SHAPE_FIGURE_P) return shapeFigureDraft(rng, diff, grade >= 4 ? pick(rng, ['rect_perimeter', 'rect_perimeter', 'rect_missing'] as const) : 'rect_perimeter', { max: m });
   // Grade 4's objective is the perimeter of a «مربع أو مستطيل» and an estimate on a square grid (u9_l5):
   // a third of its items were triangles, which are Grade 3's. It now asks a square or rectangle, the
   // missing side, an L-shape cut from a rectangle, and a rectangle on a grid (2026-11-21).
@@ -92,8 +95,10 @@ const perimeter = T('perimeter', /^المحيط$/, [3, 4], ({ rng, diff, grade }
   return { eq: `${P}, ${l}`, answer: String(w), wrongs: pos(w, [P - l, P / 2 + l, P - 2 * l, w + l]), ar: `محيط مستطيل ${P} سم وطوله ${l} سم. ما عرضه؟`, en: `A rectangle has perimeter ${P} cm and length ${l} cm. What is its width?` };
 });
 
-const area = T('area_rect', /^(?:المساحه|مساحه المستطيل)$/, [3, 4], ({ rng, diff, grade }) => {
+const area = T('area_rect', /^(?:المساحه|مساحه المستطيل)$/, [3, 4], ({ rng, diff, grade, figures }) => {
   const m = grade === 3 ? span(diff, 6, 9, 12) : span(diff, 9, 15, 25);
+  // The area of a rectangle whose sides are in the drawing: the kind `k = 0` asks in words.
+  if (figures && rng() < SHAPE_FIGURE_P) return shapeFigureDraft(rng, diff, 'rect_area', { max: m });
   // 3: count unit squares, 4: a room's floor, 5 (Grade 4): compare a rectangle with a square.
   const k = pick(rng, grade >= 4 ? [0, 1, 2, 3, 4, 5, 6] : [0, 1, 2, 3, 4]);
   if (k === 6) {
@@ -188,7 +193,8 @@ const parallelogramArea = T('area_parallelogram', /^مساحه متوازي ال
   return { eq: `${b}, ${h}`, answer: String(b * h), wrongs: pos(b * h, [(b * h) / 2, b + h, b * (h + s), 2 * (b + h)]), ar: `ما مساحة متوازي أضلاع طول قاعدته ${b} سم وارتفاعه ${h} سم؟`, en: `What is the area of a parallelogram with base ${b} cm and height ${h} cm?` };
 });
 
-const triangleArea = T('area_triangle', /^مساحه المثلث$/, [6, 6], ({ rng, diff }) => {
+const triangleArea = T('area_triangle', /^مساحه المثلث$/, [6, 6], ({ rng, diff, figures }) => {
+  if (figures && rng() < SHAPE_FIGURE_P) return shapeFigureDraft(rng, diff, pick(rng, ['triangle_area', 'triangle_area', 'triangle_height'] as const));
   const b = int(rng, 4, span(diff, 12, 18, 24)), h = int(rng, 3, span(diff, 10, 14, 20));
   const bb = (b * h) % 2 === 0 ? b : b + 1;
   // 0 area, 1 height from the area, 2 a right triangle from its legs, 3 a sail.
@@ -309,12 +315,13 @@ const constructions = T('constructions', /^انشاءات هندسيه$/, [6, 6]
 });
 
 const SECTOR_ANGLES = [30, 45, 60, 72, 90, 120, 180, 240, 270];
-/** Survey sizes whose name agrees as «N طالبًا» (last two digits 11–99). */
-const SURVEY_TOTALS = [36, 60, 72, 120, 180, 240, 360];
-const sector = T('sector_fraction', /^القطاعات الدائريه$/, [6, 6], ({ rng }) => {
+// `SURVEY_TOTALS` (survey sizes whose name agrees as «N طالبًا») lives in `chartFigureMore.ts`, which the pie figure shares.
+const sector = T('sector_fraction', /^القطاعات الدائريه$/, [6, 6], ({ rng, diff, figures }) => {
   const a = pick(rng, SECTOR_ANGLES);
   // 0 angle → fraction, 1 fraction → angle; reading a pie chart: 2 a count from an angle, 3 an angle from a count, 4 the missing sector.
   const k = pick(rng, [0, 1, 2, 3, 4]);
+  // with a drawing the pie is the question: kinds 2 and 4 (the angle → fraction kinds and kind 3 stay words). `figures` off draws nothing here.
+  if ((k === 2 || k === 4) && figures && rng() < CHART_FIGURE_P) return chartMoreDraft(rng, diff, k === 2 ? 'pie_count' : 'pie_missing', { grade: 6 });
   if (k === 2 || k === 3) {
     const N = pick(rng, SURVEY_TOTALS.filter(t => (t * a) % 360 === 0));
     const c = (N * a) / 360;
@@ -333,7 +340,8 @@ const sector = T('sector_fraction', /^القطاعات الدائريه$/, [6, 6
   return { eq: f, answer: `${a}°`, wrongs: deg(a, [360 - a, a * 2, 180 - a, a / 2, a + 30]), ar: `قطاع دائري يمثل ${f} من الدائرة. ما قياس زاويته المركزية؟`, en: `A circular sector is ${f} of the circle. What is its central angle?` };
 });
 
-const circumference = T('circle_circumference', /^محيط الدائره$/, [7, 7], ({ rng, diff }) => {
+const circumference = T('circle_circumference', /^محيط الدائره$/, [7, 7], ({ rng, diff, figures }) => {
+  if (figures && rng() < SHAPE_FIGURE_P) return shapeFigureDraft(rng, diff, 'circle_circumference');
   const r = int(rng, 2, span(diff, 9, 15, 25));
   // 0 from the radius, 1 from the diameter, 2 the radius back; 3 a wheel's distance over several turns, 4 a semicircle's perimeter (both with π ≈ 22/7).
   const k = pick(rng, [0, 1, 2, 3, 4]);
@@ -351,7 +359,8 @@ const circumference = T('circle_circumference', /^محيط الدائره$/, [7,
   return { eq: PI(2 * r), answer: String(r), wrongs: pos(r, [2 * r, 4 * r, r * r, r + 2]), ar: `محيط دائرة ${PI(2 * r)} سم. ما طول نصف قطرها؟`, en: `A circle has circumference ${PI(2 * r)} cm. What is its radius?` };
 });
 
-const circleArea = T('circle_area', /^مساحه الدائره$/, [7, 7], ({ rng, diff }) => {
+const circleArea = T('circle_area', /^مساحه الدائره$/, [7, 7], ({ rng, diff, figures }) => {
+  if (figures && rng() < SHAPE_FIGURE_P) return shapeFigureDraft(rng, diff, 'circle_area');
   const r = int(rng, 2, span(diff, 9, 15, 25));
   // 0 from the radius, 1 from the diameter, 2 the radius back; 3 a ring between two circles with one centre, 4 the area from the circumference.
   const k = pick(rng, [0, 1, 2, 3, 4]);
@@ -705,7 +714,10 @@ const symmetry = T('symmetry_lines', /^التماثل$/, [4, 4], ({ rng }) => {
   return { eq: ar, answer: String(k), wrongs: pos(k, [k + 1, k - 1, 2 * k, k + 2, 4]), ar: `كم محور تماثل في ${ar}؟`, en: `How many lines of symmetry does a ${en} have?` };
 });
 
-const complement = T('angle_relations', /^العلاقات بين الزوايا$/, [7, 7], ({ rng, diff }) => {
+const complement = T('angle_relations', /^العلاقات بين الزوايا$/, [7, 7], ({ rng, diff, figures }) => {
+  // For a caller that can show one, about half the draws are about a figure: the givens are in the drawing and
+  // the unknown is a letter on it. Off by default, and `rng` is not touched then, so a default draw is what it was.
+  if (figures && rng() < (diff === 'easy' ? 0.4 : 0.5)) return anglesFigureDraft(rng, diff);
   // 0–2 the other angle of a pair, 3–4 x from a pair in x; 5 the larger of a pair from the difference between them, 6 the supplement of a complement (two steps).
   const k = pick(rng, diff === 'easy' ? [0, 1, 2, 5, 6] : [0, 1, 2, 3, 4, 5, 6]);
   if (k === 5) {
@@ -724,7 +736,7 @@ const complement = T('angle_relations', /^العلاقات بين الزوايا
   const c1 = int(rng, 1, 15), total = k === 3 ? 90 : 180;
   // (p x + c1) + (q x + c2) = total, c2 chosen so x is the solution
   const c2 = total - (p + q) * x - c1;
-  if (c2 <= 0) return complement.make({ rng, diff, grade: 7 });
+  if (c2 <= 0) return complement.make({ rng, diff, grade: 7, ...(figures ? { figures: true } : {}) });
   const kind = k === 3 ? ['متتامتين', 'complementary'] : ['متكاملتين', 'supplementary'];
   const A = `${p === 1 ? '' : p}x + ${c1}`, B = `${q === 1 ? '' : q}x + ${c2}`;
   return { eq: `${A}, ${B}`, answer: String(x), wrongs: pos(x, [total - c1 - c2, x + 5, x - 5, Math.round(total / (p + q))]), ar: `قياسا زاويتين ${kind[0]} هما (${A})° و (${B})°. ما قيمة x؟`, en: `Two ${kind[1]} angles measure (${A})° and (${B})°. What is x?` };
@@ -803,12 +815,16 @@ const parallelogram = T('parallelogram_props', /^متوازي الاضلاع$/, 
   return { eq: `${l}, ${w}`, answer: String(2 * (l + w)), wrongs: pos(2 * (l + w), [l + w, l * w, 2 * l + w, 4 * l]), ar: `في متوازي الأضلاع ABCD، AB = ${l} سم و BC = ${w} سم. ما محيطه؟`, en: `In parallelogram ABCD, AB = ${l} cm and BC = ${w} cm. What is its perimeter?` };
 });
 
+// Each condition must prove the shape: one pair of equal sides, one pair of equal angles or
+// one diagonal halved does not, and seven in ten questions gave only that (held back from
+// the ready-made sheets, 2026-11-20). The given part now completes a test the lesson teaches:
+// a pair of sides both parallel and equal, both pairs of opposite angles, diagonals that bisect.
 const parallelogramTest = T('parallelogram_test', /^تمييز متوازي الاضلاع$/, [8, 8], ({ rng, diff }) => {
   const x = int(rng, 3, 15), p = int(rng, 2, 5), q = int(rng, 1, p - 1);
   const c = int(rng, 1, 12), d = (p - q) * x + c;
   // 0 opposite sides, 1 opposite angles, 2 diagonals bisecting each other, 3 the fourth vertex in the plane.
   const kind = pick(rng, diff === 'easy' ? [0, 2, 3] : [0, 1, 2, 3]);
-  if (kind === 2) return { eq: `diag ${p}, ${c}, ${q}, ${d}`, answer: String(x), wrongs: pos(x, [x + 2, x - 2, d - c, (d + c) / (p + q) | 0]), ar: `في الشكل الرباعي ABCD يتقاطع القطران AC و BD في النقطة M. ما قيمة x التي تجعل الشكل ABCD متوازي أضلاع إذا كان AM = ${lin(p, c)} و MC = ${lin(q, d)}؟`, en: `In quadrilateral ABCD the diagonals AC and BD meet at M. For what x is ABCD a parallelogram if AM = ${lin(p, c)} and MC = ${lin(q, d)}?` };
+  if (kind === 2) return { eq: `diag ${p}, ${c}, ${q}, ${d}`, answer: String(x), wrongs: pos(x, [x + 2, x - 2, d - c, (d + c) / (p + q) | 0]), ar: `في الشكل الرباعي ABCD يتقاطع القطران AC و BD في النقطة M، و BM = MD. ما قيمة x التي تجعل الشكل ABCD متوازي أضلاع إذا كان AM = ${lin(p, c)} و MC = ${lin(q, d)}؟`, en: `In quadrilateral ABCD the diagonals AC and BD meet at M, and BM = MD. For what x is ABCD a parallelogram if AM = ${lin(p, c)} and MC = ${lin(q, d)}?` };
   if (kind === 3) {
     let A: [number, number] = [0, 0], B: [number, number] = [0, 0], C: [number, number] = [0, 0];
     do {
@@ -820,9 +836,9 @@ const parallelogramTest = T('parallelogram_test', /^تمييز متوازي ال
   if (kind === 1) {
     const P = int(rng, 2, 4), Q = int(rng, 1, P - 1), c1 = int(rng, 2, 20), c2 = (P - Q) * x + c1;
     if (P * x + c1 >= 170 || Q * x >= 170) return parallelogramTest.make({ rng, diff, grade: 8 });
-    return { eq: `${P}, ${c1}, ${Q}, ${c2}`, answer: String(x), wrongs: pos(x, [x + 3, x - 3, c2 - c1, P * x + c1]), ar: `ما قيمة x التي تجعل الشكل ABCD متوازي أضلاع إذا كان A = (${P}x + ${c1})° و C = (${Q}x + ${c2})°؟`.replace(`${Q}x + ${c2}`, `${Q === 1 ? '' : Q}x + ${c2}`).replace(`${P}x + ${c1}`, `${P}x + ${c1}`).replace('(' + (Q === 1 ? '' : String(Q)) + 'x + ' + c2 + ')', '(' + (Q === 1 ? '' : String(Q)) + 'x + ' + c2 + ')'), en: `For what x is ABCD a parallelogram if A = (${P}x + ${c1})° and C = (${Q === 1 ? '' : Q}x + ${c2})°?` };
+    return { eq: `${P}, ${c1}, ${Q}, ${c2}`, answer: String(x), wrongs: pos(x, [x + 3, x - 3, c2 - c1, P * x + c1]), ar: `في الشكل الرباعي ABCD، ∠B = ∠D. ما قيمة x التي تجعل الشكل ABCD متوازي أضلاع إذا كان ∠A = (${P}x + ${c1})° و ∠C = (${Q === 1 ? '' : Q}x + ${c2})°؟`.replace(`${Q}x + ${c2}`, `${Q === 1 ? '' : Q}x + ${c2}`).replace(`${P}x + ${c1}`, `${P}x + ${c1}`).replace('(' + (Q === 1 ? '' : String(Q)) + 'x + ' + c2 + ')', '(' + (Q === 1 ? '' : String(Q)) + 'x + ' + c2 + ')'), en: `In quadrilateral ABCD, ∠B = ∠D. For what x is ABCD a parallelogram if ∠A = (${P}x + ${c1})° and ∠C = (${Q === 1 ? '' : Q}x + ${c2})°?` };
   }
-  return { eq: `${p}, ${c}, ${q}, ${d}`, answer: String(x), wrongs: pos(x, [x + 2, x - 2, d - c, (d + c) / (p + q) | 0]), ar: `ما قيمة x التي تجعل الشكل ABCD متوازي أضلاع إذا كان AB = ${p}x + ${c} و CD = ${q === 1 ? '' : q}x + ${d}؟`, en: `For what x is ABCD a parallelogram if AB = ${p}x + ${c} and CD = ${q === 1 ? '' : q}x + ${d}?` };
+  return { eq: `${p}, ${c}, ${q}, ${d}`, answer: String(x), wrongs: pos(x, [x + 2, x - 2, d - c, (d + c) / (p + q) | 0]), ar: `في الشكل الرباعي ABCD، AB ∥ CD. ما قيمة x التي تجعل الشكل ABCD متوازي أضلاع إذا كان AB = ${p}x + ${c} و CD = ${q === 1 ? '' : q}x + ${d}؟`, en: `In quadrilateral ABCD, AB ∥ CD. For what x is ABCD a parallelogram if AB = ${p}x + ${c} and CD = ${q === 1 ? '' : q}x + ${d}?` };
 });
 
 const SPECIAL_PGRAMS_NAMES = ['مستطيل', 'معين', 'مربع', 'متوازي أضلاع'];
@@ -1017,9 +1033,10 @@ const similarity = T('similar_triangles', /^تشابه المثلثات$/, [8, 8
   return { eq: `${P}, ${k}`, answer: String(P * k), wrongs: pos(P * k, [P + k, P * k * k, P / k | 0, P * k + k]), ar: `المثلثان ABC و DEF متشابهان، وطول كل ضلع في DEF يساوي ${k} أمثال طول الضلع المناظر في ABC، ومحيط ABC يساوي ${P} سم. ما محيط DEF؟`, en: `Triangles ABC and DEF are similar, each side of DEF is ${k} times the matching side of ABC, and the perimeter of ABC is ${P} cm. What is the perimeter of DEF?` };
 });
 
-const pyth = T('pythagoras', /^نظريه فيثاغورس$/, [8, 8], ({ rng, diff }) => {
-  const TRIPLES: Array<[number, number, number]> = [[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25], [6, 8, 10], [9, 12, 15], [20, 21, 29]];
-  const [a, b, c] = pick(rng, TRIPLES);
+const pyth = T('pythagoras', /^نظريه فيثاغورس$/, [8, 8], ({ rng, diff, figures }) => {
+  // A right triangle with its sides drawn, from the same triples (a hypotenuse, or the other leg).
+  if (figures && rng() < SHAPE_FIGURE_P) return shapeFigureDraft(rng, diff, pick(rng, ['pythagoras_hyp', 'pythagoras_leg'] as const));
+  const [a, b, c] = pick(rng, PYTH_TRIPLES);
   const k = pick(rng, diff === 'easy' ? [0, 1] : [0, 1, 2, 3]);
   if (k === 0) return { eq: `${a}, ${b}`, answer: String(c), wrongs: pos(c, [a + b, b - a, a * b, c + 1]), ar: `مثلث قائم الزاوية طولا ضلعيه القائمين ${a} سم و ${b} سم. ما طول وتره؟`, en: `A right triangle has legs ${a} cm and ${b} cm. What is the length of its hypotenuse?` };
   if (k === 1) return { eq: `${c}, ${a}`, answer: String(b), wrongs: pos(b, [c - a, c + a, c * a, b + 1]), ar: `مثلث قائم الزاوية وتره ${c} سم وأحد ضلعيه القائمين ${a} سم. ما طول الضلع القائم الآخر؟`, en: `A right triangle has hypotenuse ${c} cm and one leg ${a} cm. What is the other leg?` };

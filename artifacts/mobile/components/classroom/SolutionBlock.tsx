@@ -43,7 +43,7 @@ export function SolutionBlock({ solution, shown, scale, isRTL, labels }: {
     const inner = { w: (SOLUTION_BOX.w - 2 * SOLUTION_PAD) * scale, h: (SOLUTION_BOX.h - 2 * SOLUTION_PAD) * scale };
     return layoutSolution(solutionItems(solution, { ai, verified, unchecked, understoodAs }, solution.steps.length), inner, {
       maxFont: TYPE.display * scale,
-      minFont: Math.max(TYPE.micro, TYPE.label * scale),
+      minFont: Math.max(TYPE.dense, TYPE.label * scale),
     }).fontSize;
   }, [solution, ai, verified, unchecked, understoodAs, scale]);
   if (!(scale > 0)) return null;
@@ -78,7 +78,7 @@ function Line({ item, first, fontSize, solution, isRTL }: {
   isRTL: boolean;
 }) {
   const small = item.kind === 'ai' || item.kind === 'understood';
-  const size = small ? Math.max(TYPE.micro, fontSize * 0.8) : fontSize;
+  const size = small ? Math.max(TYPE.dense, fontSize * 0.8) : fontSize;
   const bold = item.kind === 'problem' || item.kind === 'answer' || item.kind === 'verdict';
   const color =
     item.kind === 'ai' || item.kind === 'understood' ? DECK_MUTED

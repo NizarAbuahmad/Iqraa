@@ -81,6 +81,8 @@ export function instantFeedbackDecision(body: unknown): InstantFeedbackDecision 
 
 export interface ReviewQuestion {
   id: string;
+  /** Present on a stored snapshot (it is the question row); `rescueLessons` reads it. */
+  objectiveId?: string;
   type: string;
   marks: unknown;
   body: Record<string, unknown> | null | undefined;
@@ -241,4 +243,38 @@ export function feedbackItems(input: Parameters<typeof reviewItems>[0] & { attem
     const shown = sanitizeQuestionForStudent({ id: q.id, orderIndex: i, type: q.type, marks: q.marks, body: q.body }, attemptId);
     return { ...item, body: shown.body, correctAnswer: null, steps: null };
   });
+}
+
+/**
+ * «أنقذ أخطاءك»: the lessons behind the questions a student missed, so the app
+ * can offer fresh practice on them.
+ *
+ * Missed is `incorrect` or `unanswered`. A partly right answer is not a miss
+ * and an unmarked one has no verdict yet. The lesson comes from the question's
+ * own objective — an exam's `lessonId` is always null (see
+ * `lessonIdsForObjectiveIds`) — and a question whose objective names no lesson
+ * is left out rather than guessed. `lessonOf` is injected so this stays free of
+ * the catalog, like `lessonProgress.ts`.
+ *
+ * Most missed first, ties by where the lesson first appears in the paper. Only
+ * a lesson id and a count leave the server: no question, no answer, no key. The
+ * app decides which of these lessons it has exercises for.
+ */
+export function rescueLessons(
+  items: { questionId: string; verdict: string | null }[],
+  snapshot: { id: string; objectiveId?: string }[],
+  lessonOf: (objectiveId: string) => string | undefined,
+): { lessonId: string; missed: number }[] {
+  const verdictOf = new Map(items.map(i => [i.questionId, i.verdict]));
+  const counts = new Map<string, number>();
+  // Walk the paper, not the items, so ties fall in paper order whatever order they arrive in.
+  for (const q of snapshot) {
+    const verdict = verdictOf.get(q.id);
+    if (verdict !== "incorrect" && verdict !== "unanswered") continue;
+    const lessonId = q.objectiveId ? lessonOf(q.objectiveId) : undefined;
+    if (!lessonId) continue;
+    counts.set(lessonId, (counts.get(lessonId) ?? 0) + 1);
+  }
+  // Map keeps insertion order, and a stable sort keeps it for ties.
+  return [...counts].map(([lessonId, missed]) => ({ lessonId, missed })).sort((a, b) => b.missed - a.missed);
 }

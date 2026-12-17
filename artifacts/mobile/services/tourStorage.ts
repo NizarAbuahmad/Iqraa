@@ -8,7 +8,23 @@
  * the tour once more on a later launch.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { TOUR_OFF_KEY, tourDoneKey } from './tour.ts';
+import { TOUR_OFF_KEY, managerTourDoneKey, tourDoneKey } from './tour.ts';
+
+export async function hasDoneManagerTour(userId: string): Promise<boolean> {
+  try {
+    return (await AsyncStorage.getItem(managerTourDoneKey(userId))) === '1';
+  } catch {
+    return true;
+  }
+}
+
+export async function markManagerTourDone(userId: string): Promise<void> {
+  try {
+    await AsyncStorage.setItem(managerTourDoneKey(userId), '1');
+  } catch {
+    // best-effort, as markTourDone
+  }
+}
 
 export async function hasDoneTour(userId: string): Promise<boolean> {
   try {

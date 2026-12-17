@@ -15,6 +15,7 @@
  * the fingerprint runtime version means that cannot arrive over the air —
  * so native says so rather than offering a control that fails on tap.
  */
+import { TYPE } from '@/constants/theme';
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -173,7 +174,7 @@ function PassageCard({ passage }: { passage: PracticePassage }) {
       <Text
         style={{
           color: colors.foreground,
-          fontSize: 17,
+          fontSize: TYPE.bodyLg,
           lineHeight: 30,
           textAlign: 'left',
           writingDirection: 'ltr',
@@ -209,7 +210,7 @@ function PassageCard({ passage }: { passage: PracticePassage }) {
             size={20}
             color="#fff"
           />
-          <Text style={{ color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>
+          <Text style={{ color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
             {phase === 'recording'
               ? t('readAloudStop', formatDuration(elapsedMs))
               : phase === 'working'
@@ -291,7 +292,7 @@ export function ReadAloudPracticePanel({ lessonId, accent }: { lessonId: string;
 const styles = StyleSheet.create({
   section: { marginTop: 18, gap: 8 },
   header: { alignItems: 'center', gap: 8, paddingHorizontal: 20 },
-  title: { fontSize: 15 },
+  title: { fontSize: TYPE.body },
   card: { borderWidth: 1, borderRadius: 14, padding: 16, gap: 12 },
   credit: { fontSize: 11, lineHeight: 18 },
   note: { fontSize: 13, lineHeight: 22, fontFamily: 'Almarai_400Regular' },

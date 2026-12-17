@@ -6,6 +6,7 @@
  * blanking to a spinner on every focus, and a failed load says so rather
  * than showing an empty list that looks like "no evaluations yet".
  */
+import { TYPE } from '@/constants/theme';
 import React, { useCallback } from 'react';
 import { ActivityIndicator, FlatList, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
@@ -20,6 +21,10 @@ import { EvaluationError, listEvaluations, type Evaluation } from '@/services/ev
 import { bookLabel, formatListDate } from '@/services/evaluationRow';
 import type { TranslationKey } from '@/services/i18n';
 import { palette } from '@/constants/colors';
+import { useAuth } from '@/context/AuthContext';
+import { useMySchool } from '@/hooks/useMySchool';
+import { useMyReviews } from '@/hooks/useMyReviews';
+import { ReviewBadge } from '@/components/school/ReviewBadge';
 import { LoadError } from '@/components/ui/LoadError';
 import { Button } from '@/components/ui/Button';
 import { BackButton } from '@/components/ui/BackButton';
@@ -47,6 +52,9 @@ const STATUS_COLOR: Record<Evaluation['status'], string> = {
 
 export default function EvaluationsScreen() {
   const colors = useColors();
+  const { user: authUser } = useAuth();
+  const { data: mySchool } = useMySchool(authUser?.role === 'teacher');
+  const { reviews: myReviews } = useMyReviews(authUser?.role === 'teacher' && !!mySchool?.school);
   const insets = useSafeAreaInsets();
   const { t, isRTL, lang } = useLanguage();
   const align = isRTL ? 'right' : 'left';
@@ -173,6 +181,8 @@ export default function EvaluationsScreen() {
                     </Text>
                   </View>
                 </View>
+                {/* No updatedAt on a list row: only «معتمد» shows here, never «نسخة سابقة». */}
+                <ReviewBadge kind="evaluation" sourceId={item.id} reviews={myReviews} />
                 {/* What the row was missing: which exam this actually is.
                     Book and date both come back on every list row and were
                     simply not rendered, which is how seven exams came to look
@@ -235,7 +245,7 @@ export default function EvaluationsScreen() {
 const styles = StyleSheet.create({
   hero: { paddingHorizontal: 20, paddingBottom: 14, gap: 8 },
   heroTitle: { fontSize: 26, color: '#fff' },
-  heroSub: { fontSize: 15, lineHeight: 24 },
+  heroSub: { fontSize: TYPE.body, lineHeight: 24 },
   deskHeader: {
     alignItems: 'flex-end',
     justifyContent: 'space-between',
@@ -245,7 +255,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   deskTitle: { fontSize: 26, marginTop: 8 },
-  deskSub: { fontSize: 15, lineHeight: 24 },
+  deskSub: { fontSize: TYPE.body, lineHeight: 24 },
   deskNewBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -258,7 +268,7 @@ const styles = StyleSheet.create({
   card: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 14, borderWidth: 1 },
   cardTop: { alignItems: 'center', gap: 8 },
   cardTitle: { fontSize: 16, flex: 1 },
-  cardMeta: { fontSize: 15, lineHeight: 24, marginTop: 4 },
+  cardMeta: { fontSize: TYPE.body, lineHeight: 24, marginTop: 4 },
   statusPill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 20 },
   fab: { position: 'absolute', alignSelf: 'center', width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
 });

@@ -5,6 +5,7 @@
  * Read-only on purpose — unlike `LessonPlanView` there is nothing a teacher
  * edits line by line here; they regenerate or export it.
  */
+import { TYPE } from '@/constants/theme';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -101,7 +102,7 @@ const styles = StyleSheet.create({
   section: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: 14, paddingVertical: 10, gap: 4 },
   sectionHead: { alignItems: 'center', gap: 8, marginBottom: 2 },
   iconDot: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  heading: { flex: 1, fontFamily: 'ReadexPro_700Bold', fontSize: 15 },
+  heading: { flex: 1, fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.body },
   point: { gap: 6, alignItems: 'flex-start' },
   bullet: { fontFamily: 'ReadexPro_700Bold', fontSize: 14, lineHeight: 22 },
   pointText: { flex: 1, fontFamily: 'ReadexPro_500Medium', fontSize: 14, lineHeight: 22 },

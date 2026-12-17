@@ -170,7 +170,7 @@ export default function PlayHubScreen() {
           <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 16, textAlign: 'center' }}>
             {t('playCtaHeading')}
           </Text>
-          <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 15, textAlign: 'center', lineHeight: 23 }}>
+          <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, textAlign: 'center', lineHeight: 23 }}>
             {t('playCtaBody')}
           </Text>
           <Button

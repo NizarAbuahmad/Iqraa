@@ -14,10 +14,13 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { allPremade, type PremadeWorksheetContent } from '@workspace/curriculum/premade';
+import { allPremade, loadPremade, type PremadeWorksheetContent } from '@workspace/curriculum/premade';
 import type { WorksheetOutput } from '../ai/AIService.ts';
 import { unanswerableQuestions } from '../premadeSheetGate.ts';
 import { getLessonById } from '../knowledgeBase.ts';
+
+// The manifest is a lazy chunk on web (premade.ts): load it before any reader.
+await loadPremade();
 
 /**
  * Compile-time assignability. If `PremadeWorksheetContent` stops satisfying

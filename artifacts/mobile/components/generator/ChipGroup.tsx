@@ -97,7 +97,7 @@ export function ChipGroup<T extends string>({ label, options, selected, onToggle
                 { flexDirection: isRTL ? 'row-reverse' : 'row', opacity: off ? 0.5 : 1 },
                 on
                   ? { backgroundColor: selectedFill, borderColor: ink }
-                  : { backgroundColor: colors.card, borderColor: colors.border },
+                  : { backgroundColor: colors.card, borderColor: colors.controlBorder },
               ]}
             >
               {on ? <Ionicons name="checkmark" size={ICON.md} color={ink} /> : null}

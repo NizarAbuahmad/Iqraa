@@ -31,6 +31,7 @@ import {
 import { figuresForLesson } from './bookFigures.ts';
 import { buildSupportResourcesContext } from './mathSupportResources.ts';
 import { isNccdUnitId } from '@workspace/curriculum';
+import { getPriorKnowledgeForUnit } from '@workspace/curriculum/prior-knowledge';
 import { rankedInAskScope, topHitHoldsTopic, type AskScope } from './kbSuggestion.ts';
 
 // ─── Generator KB context ────────────────────────────────────────────────────
@@ -448,15 +449,15 @@ export function nccdUnitId(unitId: string | null | undefined): string | undefine
 
 /**
  * Unit-level "تعلمت سابقًا" / prior-knowledge concepts for a grounded lesson.
- * Returns [] when the unit has no `prior_knowledge` in NCCD JSON yet.
+ * Returns [] when the unit has no `prior_knowledge` in its curriculum JSON.
  * Does not fabricate content.
+ *
+ * Every book that prints the box is indexed in `@workspace/curriculum/prior-knowledge`,
+ * keyed by the lesson's own `unitId`. This used to ask the two Grade 10 maths
+ * catalogs only, so chemistry and grades 4–9 had the review greyed out.
  */
 export function getUnitPriorKnowledge(lessonKbId: string): string[] {
-  const s1 = findNccdSem1UnitByLessonKbId(lessonKbId);
-  if (s1?.prior_knowledge?.length) return [...s1.prior_knowledge];
-  const s2 = findNccdUnitByLessonKbId(lessonKbId);
-  if (s2?.prior_knowledge?.length) return [...s2.prior_knowledge];
-  return [];
+  return getPriorKnowledgeForUnit(getKbLessonById(lessonKbId)?.unitId);
 }
 
 // ─── Subject ambiguity detection ─────────────────────────────────────────────

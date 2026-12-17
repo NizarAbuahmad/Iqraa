@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
+import { TYPE } from '@/constants/theme';
 
 /**
  * «This paper is shorter than you asked for».
@@ -46,5 +47,5 @@ export function ShortPaperNotice({ shortfall, repeated, repeatedUnit = 'question
 
 const styles = StyleSheet.create({
   box: { alignItems: 'flex-start', gap: 12, borderWidth: 1, paddingHorizontal: 16, paddingVertical: 12, marginBottom: 12 },
-  text: { flex: 1, fontFamily: 'Almarai_400Regular', fontSize: 13, lineHeight: 20 },
+  text: { flex: 1, fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, lineHeight: 20 },
 });

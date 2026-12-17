@@ -5,6 +5,7 @@ import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
 import { coverageSummary, type CoverageLesson } from '@/services/coveragePlan';
 import { coveredNamesText } from '@/services/coverageNoticeText';
+import { TYPE } from '@/constants/theme';
 
 /**
  * «الدروس المغطاة» — which lessons of a wide scope the paper's questions are about.
@@ -44,5 +45,5 @@ export function CoverageNotice({ lessons, questions, modelReported }: {
 
 const styles = StyleSheet.create({
   box: { alignItems: 'flex-start', gap: 12, borderWidth: 1, paddingHorizontal: 16, paddingVertical: 12, marginBottom: 12 },
-  text: { flex: 1, fontSize: 13, lineHeight: 20, fontFamily: 'Almarai_400Regular' },
+  text: { flex: 1, fontSize: TYPE.caption, lineHeight: 20, fontFamily: 'Almarai_400Regular' },
 });

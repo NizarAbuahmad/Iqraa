@@ -9,12 +9,18 @@
  * `router.push('/iqra')` still lands; Today's ask card is the way in. Desktop
  * keeps the chat in the sidebar beside Today.
  *
+ * Since 2026-12-08 a teacher has four tabs — Create (the old Today with the
+ * tools under it), Classes (`my-classes`, because `(tabs)/classes` would
+ * collide with the `/classes` stack screens), Library, Profile. Tools and
+ * Messages leave their bar but stay registered, hidden, so every push to them
+ * still lands (Messages is one tap from the bell).
+ *
  * Since 2026-11-22 the chat is off everywhere (`IQRA_CHAT_ENABLED` in
  * features.ts), so it leaves the desktop sidebar too.
  */
 import { IQRA_CHAT_ENABLED } from './features.ts';
 
-export type TabName = 'index' | 'iqra' | 'school' | 'curriculum' | 'ai-tools' | 'notifications' | 'profile';
+export type TabName = 'index' | 'iqra' | 'school' | 'my-classes' | 'curriculum' | 'ai-tools' | 'notifications' | 'profile';
 export type NavContext = {
   isTeacher: boolean;
   isDesktop: boolean;
@@ -27,9 +33,12 @@ export function tabVisible(name: TabName, { isTeacher, isDesktop, chatEnabled = 
     case 'index': return isTeacher;
     case 'iqra': return isTeacher && isDesktop && chatEnabled;
     case 'school': return !isTeacher;
-    case 'ai-tools': return isTeacher;
+    case 'my-classes': return isTeacher;
+    // Never a tab since 2026-12-08: the grid lives on Create. The route stays registered (hidden).
+    case 'ai-tools': return false;
+    // A teacher reaches Messages from the bell; students and parents keep the tab.
+    case 'notifications': return !isTeacher;
     case 'curriculum':
-    case 'notifications':
     case 'profile':
       return true;
   }

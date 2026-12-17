@@ -78,7 +78,7 @@ export function LabPeriodicTable() {
                     aria-selected={on}
                     style={[
                       styles.cell,
-                      { backgroundColor: on ? colors.primary : colors.card, borderColor: on ? colors.primary : colors.border },
+                      { backgroundColor: on ? colors.primary : colors.card, borderColor: on ? colors.primary : colors.controlBorder },
                     ]}
                   >
                     <Text style={[styles.cellZ, { color: on ? colors.primaryForeground : colors.mutedForeground }]}>{e.z}</Text>

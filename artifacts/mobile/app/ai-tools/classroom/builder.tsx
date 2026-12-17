@@ -1,3 +1,4 @@
+import { TYPE } from '@/constants/theme';
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -453,7 +454,7 @@ const styles = StyleSheet.create({
   readyBanner: { alignItems: 'center', gap: 8, padding: 14, borderWidth: 1, marginBottom: 14 },
   readyText: { fontSize: 14 },
   previewCard: { borderWidth: 1, padding: 16, marginBottom: 12 },
-  previewTitle: { fontSize: 17, marginBottom: 6 },
+  previewTitle: { fontSize: TYPE.bodyLg, marginBottom: 6 },
   previewObj: { fontSize: 13, lineHeight: 20, marginBottom: 14 },
   statsRow: { borderTopWidth: 1, paddingTop: 12, flexDirection: 'row', gap: 16 },
   sectionCard: { borderWidth: 1, padding: 14, marginBottom: 12 },
