@@ -18,7 +18,8 @@ const built = existsSync(entry);
 type Features = { studentAccounts: boolean; questionBank: boolean };
 
 async function featuresWith(questionBank: string | undefined): Promise<Features> {
-  const port = 8500 + Math.floor(Math.random() * 400);
+  // 8900+: mountOrder.test.ts draws from 8500-8899, and the two files run side by side.
+  const port = 8900 + Math.floor(Math.random() * 400);
   const env: NodeJS.ProcessEnv = {
     ...process.env,
     PORT: String(port),
@@ -29,6 +30,8 @@ async function featuresWith(questionBank: string | undefined): Promise<Features>
   if (questionBank === undefined) delete env.QUESTION_BANK_ENABLED;
   else env.QUESTION_BANK_ENABLED = questionBank;
   const child = spawn(process.execPath, [entry], { env, stdio: "ignore" });
+  let died: string | null = null;
+  child.on("exit", (code, signal) => { died = `code ${String(code)} signal ${String(signal)}`; });
   try {
     const base = `http://127.0.0.1:${port}/api`;
     const deadline = Date.now() + 20_000;
@@ -38,6 +41,7 @@ async function featuresWith(questionBank: string | undefined): Promise<Features>
       } catch {
         /* not listening yet */
       }
+      if (died) throw new Error(`the API process exited before it answered (${died})`);
       if (Date.now() > deadline) throw new Error("server did not start");
       await new Promise((r) => setTimeout(r, 150));
     }

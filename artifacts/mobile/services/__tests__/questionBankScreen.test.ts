@@ -55,6 +55,13 @@ function violations(code: string): string[] {
   no('any-lesson objective fallback', /fallbackObjective/);
   yes('chosen draft is read in full', /fetchQuery\(\{\s*queryKey: \['evaluation', targetId\]/);
   yes('double-submit latch', /if \(selected\.size === 0 \|\| addingRef\.current\) return;[\s\S]*addingRef\.current = true;/);
+  yes('checking state has a way out', /function Checking\(\) \{(?:(?!\nfunction )[\s\S])*?<StateFrame>/);
+  yes('failed state has a way out', /function CheckFailed\((?:(?!\nfunction )[\s\S])*?<StateFrame>/);
+  yes('unavailable state has a way out', /function Unavailable\(\) \{(?:(?!\nfunction )[\s\S])*?<StateFrame>/);
+  yes('frame draws a back button', /function StateFrame[\s\S]*?<BackButton\b/);
+  no('failed state claims no internet', /function CheckFailed\([\s\S]*?qbErrOffline[\s\S]*?function Unavailable/);
+  yes('prior objective labelled by its text', /resolvePriorObjective\(id\)\?\.text/);
+  yes('retire latch', /if \(retiringRef\.current\) return;\s*retiringRef\.current = true;[\s\S]*?finally \{\s*retiringRef\.current = false;/);
   yes('role checkbox', /accessibilityRole="checkbox"/);
   yes('aria-checked', /aria-checked=\{/);
   yes('44-point target', /minHeight: 44/);
@@ -90,6 +97,10 @@ test('each pin catches the edit it exists for (mutated copies of the source)', (
     ['choice cleared on a new list', /setChoice\(null\);\n/, ''],
     ['stale answers ignored', /ticket !== requestRef\.current/, 'false'],
     ['drafts close when the choose step opens', /setChooserOpen\(false\);\n          setNeed\(\{ targetId, objectiveIds, missing: 'objective' \}\)/, "setNeed({ targetId, objectiveIds, missing: 'objective' })"],
+    ['checking state has a way out', /function Checking\(\) \{\n  const colors = useColors\(\);\n  return \(\n    <StateFrame>/, 'function Checking() {\n  const colors = useColors();\n  return (\n    <View>'],
+    ['failed state claims no internet', /t\('qbLoadFailed'\)/, "t('qbErrOffline')"],
+    ['prior objective labelled by its text', /resolvePriorObjective\(id\)\?\.text/, 'undefined'],
+    ['retire latch', /retiringRef\.current = true;/, ''],
     ['three-state flag hook', /useQuestionBankStatus\(\);/, 'useQuestionBankEnabled();'],
   ];
   for (const [name, from, to] of cases) {

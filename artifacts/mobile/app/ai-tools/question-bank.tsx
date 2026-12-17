@@ -30,6 +30,7 @@ import { carriedLessonTopic } from '@/services/pickedLesson';
 import { readableOn, textOn } from '@/services/readableColor';
 import { confirm } from '@/services/confirm';
 import { getObjectiveById } from '@workspace/curriculum';
+import { resolvePriorObjective } from '@workspace/curriculum/prior-knowledge';
 import { getEvaluation, listEvaluations } from '@/services/evaluations';
 import {
   bankBookNote,
@@ -47,6 +48,7 @@ import {
 } from '@/services/questionBank';
 import { questionBankApi } from '@/services/questionBankApi.default';
 import { ToolHeader } from '@/components/ui/ToolHeader';
+import { BackButton } from '@/components/ui/BackButton';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { LoadError } from '@/components/ui/LoadError';
@@ -110,33 +112,48 @@ export default function QuestionBankScreen() {
   return <Unavailable />;
 }
 
-function Checking() {
+/** The way out of a state that has no header of its own: a deep link must never be a dead end. */
+function StateFrame({ children }: { children: React.ReactNode }) {
   const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const { isRTL } = useLanguage();
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background, justifyContent: 'center', alignItems: 'center' }}>
-      <ActivityIndicator color={colors.primary} />
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <View style={{ paddingTop: insets.top + SPACE.sm, paddingHorizontal: SPACE.lg, alignItems: isRTL ? 'flex-end' : 'flex-start' }}>
+        <BackButton color={colors.foreground} />
+      </View>
+      <View style={{ flex: 1, justifyContent: 'center' }}>{children}</View>
     </View>
   );
 }
 
-/** The features check itself failed (offline, a cold start): say so and offer a retry, not «not available». */
-function CheckFailed({ onRetry }: { onRetry: () => void }) {
+function Checking() {
   const colors = useColors();
+  return (
+    <StateFrame>
+      <ActivityIndicator color={colors.primary} />
+    </StateFrame>
+  );
+}
+
+/** The features check itself failed (offline, a cold start, a server error): offer a retry, not «not available», and never claim a cause. */
+function CheckFailed({ onRetry }: { onRetry: () => void }) {
   const { t } = useLanguage();
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background, justifyContent: 'center', padding: SPACE.lg }}>
-      <LoadError message={t('qbErrOffline')} onRetry={onRetry} />
-    </View>
+    <StateFrame>
+      <View style={{ padding: SPACE.lg }}>
+        <LoadError message={t('qbLoadFailed')} onRetry={onRetry} />
+      </View>
+    </StateFrame>
   );
 }
 
 function Unavailable() {
-  const colors = useColors();
   const { t } = useLanguage();
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background, justifyContent: 'center' }}>
+    <StateFrame>
       <EmptyState icon="lock-closed-outline" title={t('qbUnavailable')} body={t('qbErrDisabled')} />
-    </View>
+    </StateFrame>
   );
 }
 
@@ -368,7 +385,17 @@ function BankScreen() {
     else setChooserOpen(open => !open);
   };
 
+  const retiringRef = useRef(false);
   const retire = async (q: BankQuestion) => {
+    if (retiringRef.current) return;
+    retiringRef.current = true;
+    try {
+      await retireOnce(q);
+    } finally {
+      retiringRef.current = false;
+    }
+  };
+  const retireOnce = async (q: BankQuestion) => {
     const ok = await confirm({
       title: t('qbRetire'),
       message: t('qbRetireConfirm'),
@@ -447,7 +474,7 @@ function BankScreen() {
     );
   };
 
-  const emptyBody = scope === 'mine' ? t('qbEmptyMine') : t('qbEmpty');
+  const emptyBody = scope === 'mine' ? t('qbEmptyMine') : type === 'all' && level === 'all' ? t('qbEmptyAll') : t('qbEmpty');
   const actionLabel = evaluationId ? t('qbAddToThisEvaluation') : t('qbAddToEvaluation');
   const barPad = Math.max(insets.bottom, SPACE.md);
 
@@ -566,6 +593,8 @@ function BankScreen() {
                 const other = mappable ? split.other : [];
                 const rowFor = (id: string) => {
                   const o = getObjectiveById(id);
+                  // A prior-grade concept (`prior:…`, a readiness check's) reads as its own text, never as the raw id.
+                  const prior = resolvePriorObjective(id)?.text;
                   const on = pendingObjective === id;
                   return (
                     <Pressable
@@ -577,7 +606,7 @@ function BankScreen() {
                     >
                       <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={ICON.lg} color={on ? ink : colors.mutedForeground} />
                       <Text style={[styles.draftTitle, { color: colors.foreground, textAlign: align }]} numberOfLines={3}>
-                        {(uiLang === 'ar' ? o?.descriptionAr || o?.description : o?.description) ?? id}
+                        {prior ?? (uiLang === 'ar' ? o?.descriptionAr || o?.description : o?.description) ?? id}
                       </Text>
                     </Pressable>
                   );

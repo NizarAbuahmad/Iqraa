@@ -35,6 +35,7 @@ function violationsButtons(code: string): string[] {
   if ((code.match(/t\('qbFromBank'\)/g) ?? []).length < 2) bad.push('from-bank label');
   yes('navigates to the bank screen', /pathname: '\/ai-tools\/question-bank'/);
   yes('screen params from the helper', /params: bankScreenParams\(evaluationId, objectiveIds, lang\)/);
+  yes('open latch', /if \(pushedRef\.current\) return;\s*pushedRef\.current = true;/);
   yes('role button', /accessibilityRole="button"/);
   return bad;
 }
@@ -70,8 +71,11 @@ function violationsEditor(code: string): string[] {
     const ownAt = code.indexOf("t('addOwnQuestionBtn')");
     if (!insideDraftGate(code, fromAt)) bad.push('from-bank button inside the draft gate');
     if (ownAt < 0 || Math.abs(fromAt - ownAt) > 1200) bad.push('from-bank button next to addOwnQuestionBtn');
-    if (!/bankOn\s*&&\s*\(?\s*<FromBankButton/.test(code)) bad.push('from-bank button behind the flag');
+    if (!/bankOn\s*&&\s*(!isReadinessPaper\s*&&\s*)?\(?\s*<FromBankButton/.test(code)) bad.push('from-bank button behind the flag');
   }
+  yes('not on a readiness paper', /bankOn && !isReadinessPaper && \(\s*<FromBankButton/);
+  yes('flag read through a ref in the focus refetch', /bankOnRef\.current = bankOn;[\s\S]*?useFocusEffect\([\s\S]*?bankOnRef\.current/);
+  no('flag in the focus deps', /\[bankOn,/);
   yes('toast shown', /<Toast\b/);
   yes('evaluation query key unchanged', /const evaluationQueryKey = \(id: string\) => \['evaluation', id\] as const;/);
   yes('refetch on return', /useFocusEffect\(/);
@@ -109,6 +113,7 @@ test('each button pin catches the edit it exists for (mutated copies of the sour
     ['saveable test', /if \(!lessonId\) return null;/, ''],
     ['save label', /t\('qbSaveToMyBank'\)/, "'احفظ'"],
     ['from-bank label', /t\('qbFromBank'\)/, "'من البنك'"],
+    ['open latch', /pushedRef\.current = true;/, ''],
     ['screen params from the helper', /params: bankScreenParams\(evaluationId, objectiveIds, lang\)/, 'params: { evaluationId }'],
   ];
   for (const [name, from, to] of cases) {
@@ -129,7 +134,10 @@ test('each editor pin catches the edit it exists for (mutated copies of the sour
     ['save button outside the draft gate', /\{bankOn && \(\s*<SaveToBankButton/, "{evaluation?.status === 'draft' && (\n<SaveToBankButton"],
     ['save button behind the flag', /\{bankOn && \(\s*<SaveToBankButton/, '{(<SaveToBankButton'],
     ['from-bank button inside the draft gate', /\{evaluation\?\.status === 'draft' && \(\n        <View style=\{\{ paddingHorizontal: 20, gap: 10 \}\}>/, "{evaluation?.status === 'published' && (\n        <View style={{ paddingHorizontal: 20, gap: 10 }}>"],
-    ['from-bank button behind the flag', /\{bankOn && \(\s*<FromBankButton/, '{(<FromBankButton'],
+    ['from-bank button behind the flag', /\{bankOn && !isReadinessPaper && \(\s*<FromBankButton/, '{(<FromBankButton'],
+    ['not on a readiness paper', /bankOn && !isReadinessPaper && \(/, 'bankOn && ('],
+    ['flag read through a ref in the focus refetch', /bankOnRef\.current = bankOn;/, ''],
+    ['flag in the focus deps', /\[id, refetch, queryClient\]/, '[bankOn, id, refetch]'],
     ['toast shown', /<Toast\b/, '<Text'],
     ['refetch on return', /useFocusEffect\(/, 'useEffect('],
   ];

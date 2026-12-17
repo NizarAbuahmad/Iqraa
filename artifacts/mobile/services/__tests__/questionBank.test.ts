@@ -197,6 +197,10 @@ describe('saveTargetLesson', () => {
   it('is undefined for a paper question (no text to save)', () => {
     assert.equal(saveTargetLesson(q({ type: 'open_ended', body: {} })), undefined);
   });
+  it('is undefined for a question that was copied from the bank', () => {
+    assert.equal(saveTargetLesson(q({ aiMetadata: { bankQuestionId: 'bq-1', bankKeyBasis: 'verified' } })), undefined);
+    assert.equal(saveTargetLesson(q({ aiMetadata: { other: 1 } })), 'kbl-chem-s1-nccd-u1_l2');
+  });
   it('is undefined when the objective has no curriculum lesson', () => {
     assert.equal(saveTargetLesson(q({ objectiveId: 'prior:x' })), undefined);
   });

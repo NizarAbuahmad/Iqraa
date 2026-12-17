@@ -128,10 +128,14 @@ export function isBankSaveable(type: string): type is BankType {
 
 /**
  * The lesson an editor question would be saved under, or undefined when the bank cannot take it: a type outside the
- * eight, a paper question (an empty body: nothing to save), or an objective with no curriculum lesson.
+ * eight, a paper question (an empty body: nothing to save), a copy that came from the bank, or an objective with no curriculum lesson.
  */
-export function saveTargetLesson(q: { type: string; objectiveId: string; body?: Record<string, unknown> | null }): string | undefined {
+export function saveTargetLesson(
+  q: { type: string; objectiveId: string; body?: Record<string, unknown> | null; aiMetadata?: Record<string, unknown> | null },
+): string | undefined {
   if (!isBankSaveable(q.type) || isPaperQuestion(q)) return undefined;
+  // A question that came from the bank is already there: offering to save it back is noise.
+  if (typeof q.aiMetadata?.['bankQuestionId'] === 'string') return undefined;
   return saveLessonId(q.objectiveId);
 }
 

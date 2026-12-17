@@ -45,10 +45,11 @@ test('the required keys are all there, one error string per failure kind', () =>
     'qbPickEvaluation', 'qbNoDraftEvaluations', 'qbAdded', 'qbSaveToMyBank', 'qbSaved', 'qbAlreadySaved', 'qbFromBank',
     'qbRetire', 'qbRetireConfirm', 'qbLoadMore', 'qbUnavailable', 'qbErrDisabled', 'qbErrNotFound', 'qbErrNotDraft',
     'qbErrObjective', 'qbErrCompetency', 'qbErrTooMany', 'qbErrRate', 'qbErrOffline', 'qbErrOther',
-    'qbBadgeBookKey', 'qbErrPaperFull', 'qbScopeLabel', 'qbChooseObjectiveTitle', 'qbChooseObjectiveOther', 'qbChooseCompetencyTitle', 'qbChooseAdd', 'qbChooseCancel'];
+    'qbEmptyAll', 'qbLoadFailed', 'qbBadgeBookKey', 'qbErrPaperFull', 'qbScopeLabel', 'qbChooseObjectiveTitle', 'qbChooseObjectiveOther', 'qbChooseCompetencyTitle', 'qbChooseAdd', 'qbChooseCancel'];
   for (const k of need) assert.ok(k in ar && k in en, k);
   assert.equal(ar.qbTitle, 'بنك الأسئلة');
-  assert.equal(ar.qbBadgeOwned, 'لي');
+  assert.equal(ar.qbBadgeOwned, 'سؤالي');
+  assert.equal(en.qbBadgeOwned, 'Mine');
   assert.equal(ar.qbBadgeBookKey, 'مفتاح من دليل المعلم');
   assert.equal(en.qbBadgeBookKey, 'Teacher-guide key');
   assert.equal(ar.qbErrPaperFull, 'التقييم ممتلئ — لا يتسع لهذه الأسئلة.');

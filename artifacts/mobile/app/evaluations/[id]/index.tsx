@@ -146,11 +146,18 @@ export default function EvaluationDetailScreen() {
   // Coming back from the bank screen the paper has grown: the screen invalidates this key, and a refocus asks again in
   // case the editor was not the one holding the observer. The first focus is the load above, not a return.
   const focusedOnce = useRef(false);
+  const bankOnRef = useRef(false);
+  bankOnRef.current = bankOn;
   useFocusEffect(
     useCallback(() => {
-      if (focusedOnce.current && bankOn && id) void refetch();
+      if (focusedOnce.current && bankOnRef.current && id) {
+        // The bank screen invalidates this key before it goes back, which already starts a refetch: only ask again when
+        // the paper was marked stale and nothing is fetching it.
+        const key = evaluationQueryKey(id);
+        if (!queryClient.isFetching({ queryKey: key }) && queryClient.getQueryState(key)?.isInvalidated) void refetch();
+      }
       focusedOnce.current = true;
-    }, [bankOn, id, refetch]),
+    }, [id, refetch, queryClient]),
   );
   const evaluation = data?.evaluation ?? null;
   const isReadinessPaper = !!evaluation && isReadinessObjectives(evaluation.objectiveIds);
@@ -986,7 +993,7 @@ export default function EvaluationDetailScreen() {
               {t('addOwnQuestionBtn')}
             </Text>
           </Pressable>
-          {bankOn && (
+          {bankOn && !isReadinessPaper && (
             <FromBankButton evaluationId={id} objectiveIds={evaluation?.objectiveIds ?? []} disabled={!!busy} />
           )}
           {/* Hand-written questions, this one included, are appended and

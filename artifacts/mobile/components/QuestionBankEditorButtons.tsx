@@ -70,16 +70,24 @@ export function FromBankButton({
 }: { evaluationId: string; objectiveIds: readonly string[]; disabled: boolean }) {
   const colors = useColors();
   const { t, isRTL, lang } = useLanguage();
+  // One push per press burst: a second tap before the screen opens would stack two bank screens.
+  const pushedRef = useRef(false);
+  const open = () => {
+    if (pushedRef.current) return;
+    pushedRef.current = true;
+    setTimeout(() => { pushedRef.current = false; }, 1000);
+    router.push({ pathname: '/ai-tools/question-bank', params: bankScreenParams(evaluationId, objectiveIds, lang) });
+  };
   return (
     <Pressable
-      onPress={() => router.push({ pathname: '/ai-tools/question-bank', params: bankScreenParams(evaluationId, objectiveIds, lang) })}
+      onPress={open}
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={t('qbFromBank')}
       style={[styles.fromBtn, { borderColor: colors.primary, opacity: disabled ? 0.6 : 1, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
     >
       <Ionicons name="library-outline" size={ICON.md} color={colors.primary} />
-      <Text style={{ color: colors.primary, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>{t('qbFromBank')}</Text>
+      <Text style={{ color: colors.primary, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.label }}>{t('qbFromBank')}</Text>
     </Pressable>
   );
 }
