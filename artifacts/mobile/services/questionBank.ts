@@ -5,6 +5,8 @@
  */
 import { getObjectiveById, lessonIdsForObjectiveIds } from '@workspace/curriculum';
 import { bookItemNote } from './bookItemNote.ts';
+import { questionText } from './evaluationQuestionText.ts';
+import type { EvaluationQuestion } from './evaluations.ts';
 
 export type BankType =
   | 'multiple_choice'
@@ -79,31 +81,18 @@ export function bankBookNote(q: Pick<BankQuestion, 'origin' | 'verification'>, l
   );
 }
 
-const str = (v: unknown): string => (typeof v === 'string' ? v : '');
-const textsOf = (v: unknown): string[] =>
-  Array.isArray(v)
-    ? v.map(x => (x && typeof x === 'object' ? str((x as Record<string, unknown>)['text']) : '')).filter(Boolean)
-    : [];
-
-/** The text to show on a card. Never throws: a body of the wrong shape gives ''. */
-export function bankQuestionStem(q: Pick<BankQuestion, 'type' | 'body'>, isAr: boolean): string {
-  const b = q.body && typeof q.body === 'object' ? q.body : {};
-  switch (q.type) {
-    case 'multiple_choice':
-      return str(b['stem']);
-    case 'true_false':
-      return str(b['statement']);
-    case 'fill_blank':
-      return str(b['template']);
-    case 'matching': {
-      const left = textsOf(b['left']);
-      const right = textsOf(b['right']);
-      return left.map((l, i) => (right[i] ? `${l} ↔ ${right[i]}` : l)).join(isAr ? '، ' : ', ');
-    }
-    case 'problem_solving':
-      return [str(b['prompt']), str(b['scenario'])].filter(Boolean).join('\n');
-    default:
-      return str(b['prompt']);
+/**
+ * The text to show on a card: exactly what the evaluation review screen prints for the same body
+ * (`questionText`), so a question reads the same in the bank and on the paper. Never throws: a body of the wrong
+ * shape gives ''.
+ */
+export function bankQuestionStem(q: Pick<BankQuestion, 'type' | 'body'> | null | undefined, isAr: boolean): string {
+  if (!q || !q.body || typeof q.body !== 'object') return '';
+  try {
+    const text = questionText({ type: q.type, body: q.body, expectedAnswer: {} } as unknown as EvaluationQuestion, isAr);
+    return typeof text === 'string' ? text : '';
+  } catch {
+    return '';
   }
 }
 
@@ -146,11 +135,12 @@ export type BankFailure =
 
 export function classifyBankError(err: unknown): BankFailure {
   if (err instanceof TypeError) return 'offline';
+  if (err && typeof err === 'object' && (err as { name?: unknown }).name === 'AbortError') return 'offline';
   if (!err || typeof err !== 'object') return 'other';
   const status = (err as { status?: unknown }).status;
   const code = (err as { code?: unknown }).code;
   if (typeof status !== 'number') return 'other';
-  if (status === 404) return typeof code === 'string' && code ? 'not_found' : 'disabled';
+  if (status === 404) return typeof code === 'string' && code ? 'not_found' : 'disabled'; // evaluation_not_found is a coded 404 too
   if (status === 409) return 'not_draft';
   if (status === 429) return 'rate_limited';
   if (status === 400) {

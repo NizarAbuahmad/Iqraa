@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
+import { questionText } from '../evaluationQuestionText.ts';
 import {
   bankBookNote,
   bankQuestionStem,
@@ -38,13 +39,12 @@ describe('bankBookNote', () => {
   const verification = { citationAr: 'كتاب الطالب ص 61', citationEn: 'Student book p. 61', labelAr: 'محسوبة', labelEn: 'Computed' };
   it('reads the Arabic citation and label', () => {
     const n = bankBookNote({ origin: 'book', verification }, 'ar');
-    assert.ok(n?.includes('كتاب الطالب ص 61'));
-    assert.ok(n?.includes('محسوبة'));
+    assert.equal(n, 'كتاب الطالب ص 61 · محسوبة');
   });
   it('reads the English ones', () => {
     const n = bankBookNote({ origin: 'book', verification }, 'en');
-    assert.ok(n?.includes('Student book p. 61'));
-    assert.ok(!n?.includes('كتاب'));
+    assert.equal(n, 'Student book p. 61 · Computed');
+    assert.equal(bankBookNote({ origin: 'book', verification: { citationAr: 'ص 5' } }, 'ar'), 'ص 5');
   });
   it('is null for a typed row, a null verification or no citation', () => {
     assert.equal(bankBookNote({ origin: 'teacher', verification }, 'ar'), null);
@@ -53,22 +53,41 @@ describe('bankBookNote', () => {
   });
 });
 
+// The editor wraps Latin letters in a left-to-right isolate (U+2066 … U+2069); built from code points, not typed.
+const LRI = String.fromCodePoint(0x2066);
+const PDI = String.fromCodePoint(0x2069);
+
 describe('bankQuestionStem', () => {
-  const cases: Array<[Parameters<typeof bankQuestionStem>[0]['type'], Record<string, unknown>, string]> = [
-    ['multiple_choice', { stem: 'س؟' }, 'س؟'],
-    ['true_false', { statement: 'عبارة' }, 'عبارة'],
-    ['fill_blank', { template: 'ا ___ ب' }, 'ا ___ ب'],
-    ['matching', { left: [{ text: 'a' }], right: [{ text: 'b' }] }, 'a'],
-    ['short_answer', { prompt: 'p' }, 'p'],
-    ['open_ended', { prompt: 'p' }, 'p'],
-    ['problem_solving', { prompt: 'p', scenario: 'sc' }, 'p'],
-    ['practical_task', { prompt: 'p' }, 'p'],
-  ];
-  for (const [type, body, expect] of cases) {
-    it(type, () => {
-      assert.ok(bankQuestionStem({ type, body }, true).includes(expect));
-    });
-  }
+  it('matching: the stem, then left numbered and right lettered, never paired', () => {
+    const body = { stem: 'صِل', left: [{ text: 'أ' }, { text: 'ب' }], right: [{ text: 'س' }, { text: 'ص' }] };
+    const out = bankQuestionStem({ type: 'matching', body }, false);
+    assert.equal(out, ['صِل', '1) أ', '2) ب', '', `${LRI}A${PDI}) س`, `${LRI}B${PDI}) ص`].join('\n'));
+    assert.ok(!out.includes('↔'));
+  });
+  it('fill_blank hides the {{n}} tokens', () => {
+    assert.equal(bankQuestionStem({ type: 'fill_blank', body: { template: 'ا {{1}} ب {{2}}' } }, true), 'ا ______ (1) ب ______ (2)');
+    assert.equal(bankQuestionStem({ type: 'fill_blank', body: { template: 'ا {{1}}' } }, true), 'ا ______');
+  });
+  it('matches the editor on the same bodies for all 8 types', () => {
+    const bodies: Array<[Parameters<typeof bankQuestionStem>[0] & object, Record<string, unknown>]> = [
+      [{ type: 'multiple_choice', body: { stem: 'س؟' } }, {}],
+      [{ type: 'true_false', body: { statement: 'عبارة' } }, {}],
+      [{ type: 'fill_blank', body: { template: 'ا {{1}} ب {{2}}' } }, {}],
+      [{ type: 'matching', body: { stem: 'صِل', left: [{ text: 'أ' }], right: [{ text: 'س' }] } }, {}],
+      [{ type: 'matching', body: { left: [{ text: 'أ' }, { text: 'ب' }] } }, {}],
+      [{ type: 'short_answer', body: { prompt: 'p' } }, {}],
+      [{ type: 'open_ended', body: { prompt: 'p' } }, {}],
+      [{ type: 'problem_solving', body: { prompt: 'p', scenario: 's' } }, {}],
+      [{ type: 'practical_task', body: { prompt: 'p' } }, {}],
+    ];
+    for (const [q] of bodies) {
+      for (const isAr of [true, false]) {
+        const expected = questionText({ type: q.type, body: q.body, expectedAnswer: {} } as never, isAr);
+        assert.equal(bankQuestionStem(q, isAr), expected, q.type);
+        assert.ok(expected.length > 0);
+      }
+    }
+  });
   it('never throws on odd bodies', () => {
     for (const type of ['multiple_choice', 'true_false', 'fill_blank', 'matching', 'short_answer', 'problem_solving'] as const) {
       for (const body of [{}, { stem: 5, statement: null, template: [], prompt: {}, left: 'x', right: [null, 3] }] as Record<string, unknown>[]) {
@@ -76,6 +95,8 @@ describe('bankQuestionStem', () => {
       }
       assert.equal(bankQuestionStem({ type, body: null as unknown as Record<string, unknown> }, true), '');
     }
+    assert.equal(bankQuestionStem(null, true), '');
+    assert.equal(bankQuestionStem(undefined, true), '');
     assert.equal(bankQuestionStem({ type: 'multiple_choice', body: {} }, true), '');
   });
 });
@@ -111,6 +132,7 @@ describe('classifyBankError', () => {
   it('maps the server contract', () => {
     assert.equal(classifyBankError(e(404, 'bank_question_not_found')), 'not_found');
     assert.equal(classifyBankError(e(404, 'not_found')), 'not_found');
+    assert.equal(classifyBankError(e(404, 'evaluation_not_found')), 'not_found');
     assert.equal(classifyBankError(e(404)), 'disabled');
     assert.equal(classifyBankError(e(409, 'no_longer_draft')), 'not_draft');
     assert.equal(classifyBankError(e(409)), 'not_draft');
@@ -123,6 +145,7 @@ describe('classifyBankError', () => {
   });
   it('network failures are offline; junk is other', () => {
     assert.equal(classifyBankError(new TypeError('Network request failed')), 'offline');
+    assert.equal(classifyBankError(Object.assign(new Error('x'), { name: 'AbortError' })), 'offline');
     assert.equal(classifyBankError(new Error('boom')), 'other');
     assert.equal(classifyBankError(null), 'other');
     assert.equal(classifyBankError('x'), 'other');

@@ -89,7 +89,16 @@ export function makeQuestionBankApi(deps: QuestionBankApiDeps) {
         headers: JSON_HEADERS,
         body: JSON.stringify(args),
       });
-      const json = await readJson(res, 'Adding the questions');
+      let json: Record<string, unknown>;
+      try {
+        json = await readJson(res, 'Adding the questions');
+      } catch (e) {
+        // The route's own 404 («Evaluation not found») carries no code; only the list call's code-less 404 means «feature off».
+        if (e instanceof QuestionBankError && e.status === 404 && !e.code) {
+          throw new QuestionBankError(e.message, 404, 'evaluation_not_found');
+        }
+        throw e;
+      }
       if (!Array.isArray(json['created'])) throw new QuestionBankError('Unexpected response', res.status);
       return { created: json['created'], totalMarks: typeof json['totalMarks'] === 'number' ? json['totalMarks'] : 0 };
     },

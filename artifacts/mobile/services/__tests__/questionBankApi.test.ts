@@ -103,6 +103,17 @@ describe('copyToEvaluation', () => {
     assert.equal(out.totalMarks, 7);
     assert.equal(out.created.length, 1);
   });
+  it('a code-less 404 (evaluation missing) is evaluation_not_found, not a disabled feature', async () => {
+    const { api } = harness(() => ({ status: 404, body: { error: 'Evaluation not found' } }));
+    const e = await rejection(api.copyToEvaluation('e', { bankQuestionIds: ['a'] }));
+    assert.equal(e.status, 404);
+    assert.equal(e.code, 'evaluation_not_found');
+  });
+  it('a coded 404 keeps its code', async () => {
+    const { api } = harness(() => ({ status: 404, body: { error: 'Question not found', code: 'bank_question_not_found' } }));
+    const e = await rejection(api.copyToEvaluation('e', { bankQuestionIds: ['a'] }));
+    assert.equal(e.code, 'bank_question_not_found');
+  });
   it('carries the 400 code', async () => {
     const { api } = harness(() => ({ status: 400, body: { error: 'x', code: 'objective_required', bankQuestionId: 'a' } }));
     const e = await rejection(api.copyToEvaluation('e', { bankQuestionIds: ['a'] }));
