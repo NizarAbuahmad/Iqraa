@@ -234,6 +234,23 @@ and other-tier tests now use the typed mean-and-median topic, which still has tw
 - Only the offline generator changed. The live path (`worksheetPromptAr/En`) is the model's, and production runs live
   AI, so a teacher sees this paper only when live generation is off or fails.
 
+## Lesson plans: labelled cards («بطاقة 1: …») get a line each too — 2026-12-17
+
+**What:** `breakInlineSteps` (`artifacts/mobile/services/ai/activityText.ts`, #1713) put a live plan's «1) … 2) …»
+steps on their own lines, but a run of labelled cards written as one paragraph («بطاقة 1: … بطاقة 2: …») stayed on one
+line. It now breaks those too: one word, a number and a colon («بطاقة 1:», «البطاقة ٢:», «Card 3:»), the same label
+(«البطاقة» and «بطاقة» count as one) counting up from 1, at least two of them. A single label, two different labels,
+a run that does not start at 1 and a reference with no colon («الصفحة 1 ثم الصفحة 2») are left alone, and a label
+that already starts a line is not touched, so it stays idempotent. It runs through `plainLessonPlan` like the steps,
+so live, offline and reopened plans all get it.
+
+**Verified:** four new tests in `lessonPlanPlainText.test.ts`, which fail without the change. Offline plans of all five
+styles in both languages, three topics each, were scanned: their only labels are the English «Card N:» lines, already
+one per line, so they come out unchanged. The full mobile suite and the monorepo typecheck pass.
+
+**Not verified:** not checked against a new live plan. A two-item list the model writes as «السؤال 1: … السؤال 2: …»
+inside a sentence is now split too, which is intended. No «ما الجديد»: a line break in plan text is not a feature.
+
 ## Lesson plans: the live prompt asks for a «جادّ» question too — 2026-12-17
 
 **What:** the copy review on 2026-12-08 (#1642) changed the offline collaborative step's «سؤالًا واحدًا حقيقيًا»
