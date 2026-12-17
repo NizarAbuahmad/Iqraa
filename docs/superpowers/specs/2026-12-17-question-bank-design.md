@@ -107,6 +107,9 @@ evaluation builders. A «ما الجديد» entry with `toolId` ships with it.
 
 1. Schema, migration, book-item seed, read API, RLS tests. Flag off.
 2. The teacher screen: browse, «احفظ في بنكي», add to evaluation / quiz / worksheet, «ما الجديد».
+   Delivered as **2a** (the write API: save, edit, retire, copy into a draft evaluation; it never calls the verifier, because the `check` is not
+   stored on evaluation questions, so `verified` is only inherited from a result the paper already holds) and **2b** (the screen, the buttons, the
+   concept card, «ما الجديد»). The report endpoint moves to PR 3.
 3. The AI batch and the admin approval screen. Until it ships, teachers see book items plus their own saves.
 
 ## Out of scope

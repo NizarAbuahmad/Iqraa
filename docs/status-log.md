@@ -10,6 +10,55 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Question bank, PR 2a — save, edit and copy API — 2026-12-17
+
+**What:** the write half of the question bank, API only (design:
+`docs/superpowers/specs/2026-12-17-question-bank-design.md`). PR 2 is split: **2a is this**, 2b is the teacher screen and
+buttons, PR 3 the AI batch, admin approval and the report endpoint. Stacked on PR 1 (it needs migration 0038). Still behind
+`QUESTION_BANK_ENABLED`, off by default; nothing a user can see, so no «ما الجديد» entry.
+- `POST /question-bank/questions` saves a question to the teacher's own bank, either from one of their own evaluation
+  questions (`{ evaluationQuestionId, lessonId }`) or from content (`{ lessonId, origin, question }`).
+  Everything stored is rebuilt server-side (`modules/questionBank/rebuild.ts`: a whitelist per type, control and bidi
+  characters stripped, caps of 4000 for a stem and 500 for an option / pair / blank, at most 12 of each, rubric at most 8 KB
+  of UTF-8; `read_aloud` and `dictation` are refused). A client-sent `key_basis`, `status`, `visibility`, owner, `verification`
+  or `origin: 'book'` is never read.
+- **`key_basis` is decided by the server** (`keyBasis.ts`): typed → `teacher`; a content save marked `saved_from_paper` →
+  `ai_unchecked`; from an evaluation question: a teacher-written one → `teacher`, an unedited book `computed` item →
+  `computed`, an `ai` question whose stored verifier result says `verified` → `verified`, anything else (including every
+  `ai_edited` question) → `ai_unchecked`. `book-key` and `admin_approved_ai` are unreachable here. **2a never calls the
+  verifier**: the `check` is not stored on an evaluation question, so `verified` can only be inherited from the result the
+  paper already holds.
+- A save of the same lesson and stem again returns the existing row (`created: false`). A stem the teacher had retired is
+  revived with the new content and key basis (the unique index would otherwise hand back an invisible row).
+- `PATCH /question-bank/questions/:id` changes difficulty, marks, objective or competency of an own row; `DELETE` retires
+  it. Another teacher's row, a catalog row, a missing row and a malformed id are all the same 404. Writes are rate limited
+  (60 a minute, `question-bank-write`).
+- `POST /evaluations/:id/questions/from-bank` (`{ bankQuestionIds, objectiveId?, competencyKey? }`, 1–20 ids) copies bank
+  questions into the teacher's own draft evaluation, all or nothing in one transaction, appended after the existing
+  questions, total marks recomputed. Visible means approved catalog or own and not retired (the select policy also lets a
+  teacher see their own retired rows, so the route filters them out itself). A copy is `source: 'teacher'` with
+  `verification: null` and the key's basis in `ai_metadata`; a book question keeps `generator: 'book'`, its item id and
+  citation so the existing badge, note and «don't repeat» logic keep working; a short-answer row's rubric is built with
+  `buildRubric`.
+
+**Verified:** in a worktree on a throwaway local Postgres 16, 2026-12-17. Root `pnpm run typecheck` clean. api-server
+`pnpm build && pnpm test` with the database and `REQUIRE_DB_TESTS=true`: 4617 of 4617. Without a database the new suites
+skip and the rest pass (3821 of 3821 at the last task). The new tests assert the stored columns, run on a server with row-level
+security on and (for the ownership cases) off, and include a concurrent double save. Mutation checks: removing the retired
+filter in the copy route, the flag check, and the revive condition each made a test fail.
+
+**Not verified:** no browser or app (there is no UI yet). No real verifier call and no Arabic question was read by a person.
+`lib/db` `pnpm test`: 89 tests; the row-level-security diff test (`rlsDiff.test.ts`, «every read answers the same with
+enforcement on and off») failed in 2 of 4 runs here with nothing in `lib/db` changed — the same shape as the intermittent
+failure noted in CLAUDE.md, but not investigated in this PR. Math-verifier tests not run (no sympy here). PR 1's migration
+and seed are not on production, so none of this has run against it.
+
+**Known limits:** a saved question's wording cannot be edited — save a new one. Identity is the stem alone, so the same stem with
+a different key returns the first row. A stem with no `origin: 'typed'` is stored as `saved_from_paper` / `ai_unchecked`, so the
+screen (2b) must send `typed` for questions a teacher writes. A question copied out of a paper written from a worksheet (source
+`teacher`) is labelled `teacher`, which means «owned», not «checked». Drafts do not exist yet; PR 3 must decide how a duplicate of a
+draft behaves. A revive clears an earlier objective / competency tag when the save is from content.
+
 ## Question bank, PR 1 — schema, book seed and read API — 2026-12-17
 
 **What:** the first of three PRs for a shared bank of reusable questions (design:
