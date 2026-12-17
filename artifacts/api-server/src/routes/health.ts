@@ -6,7 +6,7 @@ import { getBudgetStatus } from "../lib/aiBudget.ts";
 import { getRecentErrors } from "../lib/errorLog.ts";
 import { createRateLimiter } from "../lib/rateLimit.ts";
 import { hashingStatus } from "../lib/passwordHash.ts";
-import { studentAccountsEnabled } from "../lib/features.js";
+import { questionBankEnabled, studentAccountsEnabled } from "../lib/features.js";
 import { requireAdminDebugKey } from "../lib/adminDebugKey.ts";
 
 const router: IRouter = Router();
@@ -178,7 +178,7 @@ router.get("/healthz/ai-budget", requireAdminDebugKey, (_req, res) => {
  * signup door that comes back 403 — or hide one that works.
  */
 router.get("/healthz/features", (_req, res) => {
-  res.json({ studentAccounts: studentAccountsEnabled() });
+  res.json({ studentAccounts: studentAccountsEnabled(), questionBank: questionBankEnabled() });
 });
 
 /**

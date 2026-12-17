@@ -52,10 +52,10 @@ export const IQRA_CHAT_ENABLED = false;
 
 import { useEffect, useState } from 'react';
 
-export type Features = { studentAccounts: boolean; /** True only for the fail-closed answer: the server was never reached. */ failed?: true };
+export type Features = { studentAccounts: boolean; /** The teacher question bank; off unless the server says exactly `true`. */ questionBank: boolean; /** True only for the fail-closed answer: the server was never reached. */ failed?: true };
 
 /** Fails closed. Offering a signup door that answers 403 is worse than hiding one that works. */
-const CLOSED: Features = { studentAccounts: false, failed: true };
+const CLOSED: Features = { studentAccounts: false, questionBank: false, failed: true };
 
 /**
  * Failing closed has a cost: the role picker on /register and /setup-subjects
@@ -82,7 +82,7 @@ export async function fetchFeatures(
       const res = await load();
       // Only a success is cached: caching a network blip would hide the feature
       // for the rest of the session with no way back short of a restart.
-      cached = { studentAccounts: res.studentAccounts === true };
+      cached = { studentAccounts: res.studentAccounts === true, questionBank: res.questionBank === true };
       return cached;
     } catch {
       if (attempt >= delaysMs.length) return CLOSED;
@@ -137,4 +137,23 @@ export function useStudentAccountsStatus(): { enabled: boolean; loading: boolean
 
 export function useStudentAccountsEnabled(): boolean {
   return useStudentAccountsStatus().enabled;
+}
+
+/**
+ * The server's `questionBank` answer, false until it arrives and on any
+ * failure (fails closed, like the signup door). The role check lives in
+ * `hooks/useQuestionBankEnabled.ts`: this file must load under bare node.
+ */
+export function useQuestionBankFeature(): boolean {
+  const [on, setOn] = useState<boolean>(() => cached?.questionBank === true);
+  useEffect(() => {
+    let live = true;
+    fetchFeatures().then(f => {
+      if (live) setOn(f.questionBank);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  return on;
 }
