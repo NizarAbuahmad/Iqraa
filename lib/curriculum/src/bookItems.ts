@@ -82,6 +82,11 @@ const ALL: readonly BookItem[] = [exerciseS1, exerciseS2, guideS1, studentS2].fl
   f => (f as unknown as { items: BookItem[] }).items,
 );
 
+/** Every book item whatever its status. For seeding the question bank; a paper draws through `takeBookItem`. */
+export function allBookItems(): readonly BookItem[] {
+  return ALL;
+}
+
 const BY_LESSON: ReadonlyMap<string, readonly BookItem[]> = (() => {
   const out = new Map<string, BookItem[]>();
   for (const item of ALL) {
