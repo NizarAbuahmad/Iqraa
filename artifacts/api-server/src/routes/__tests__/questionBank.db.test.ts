@@ -63,6 +63,8 @@ describeDb("the question bank read route", () => {
     await row(null, "L1", "catalog retired", { status: "retired" });
     await row(null, "L1", "catalog draft", { status: "draft" });
     await row(teacherA, "L1", "A's own");
+    await row(teacherA, "L1", "A's draft", { status: "draft" });
+    await row(teacherA, "L1", "A's retired", { status: "retired" });
     await row(teacherB, "L1", "B's own");
     await row(null, "L2", "other lesson");
   });
@@ -94,13 +96,13 @@ describeDb("the question bank read route", () => {
     const res = await call(on, "GET", path("lessonId=L1"), teacherA);
     assert.equal(res.status, 200, res.text);
     const prompts = res.json.items.map((i: { body: { prompt: string } }) => i.body.prompt).sort();
-    assert.deepEqual(prompts, ["A's own", "catalog one", "catalog two"]);
-    assert.equal(res.json.total, 3);
+    assert.deepEqual(prompts, ["A's draft", "A's own", "catalog one", "catalog two"]);
+    assert.equal(res.json.total, 4);
   });
 
   it("scope and filters only narrow, and total follows them", async () => {
     const mine = await call(on, "GET", path("lessonId=L1&scope=mine"), teacherA);
-    assert.equal(mine.json.total, 1);
+    assert.equal(mine.json.total, 2);
     assert.equal(mine.json.items[0].mine, true);
     const cat = await call(on, "GET", path("lessonId=L1&scope=catalog"), teacherA);
     assert.equal(cat.json.total, 2);
@@ -111,7 +113,7 @@ describeDb("the question bank read route", () => {
     assert.equal(hard.json.total, 1);
     const page = await call(on, "GET", path("lessonId=L1&limit=1&offset=1"), teacherA);
     assert.equal(page.json.items.length, 1);
-    assert.equal(page.json.total, 3);
+    assert.equal(page.json.total, 4);
   });
 
   it("exposes no owner identity", async () => {
@@ -129,8 +131,8 @@ describeDb("the question bank read route", () => {
     const res = await call(noRls, "GET", path("lessonId=L1"), teacherA);
     assert.equal(res.status, 200, res.text);
     const prompts = res.json.items.map((i: { body: { prompt: string } }) => i.body.prompt).sort();
-    assert.deepEqual(prompts, ["A's own", "catalog one", "catalog two"]);
-    assert.equal(res.json.total, 3);
+    assert.deepEqual(prompts, ["A's draft", "A's own", "catalog one", "catalog two"]);
+    assert.equal(res.json.total, 4);
     assert.equal((await call(noRls, "GET", path("lessonId=L1&scope=mine"), teacherB)).json.total, 1);
   });
 

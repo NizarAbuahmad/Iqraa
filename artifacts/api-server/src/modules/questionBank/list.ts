@@ -1,7 +1,8 @@
 /**
- * Reads the question bank for the route. Uses the RLS-scoped `db`, so a teacher
- * sees the approved catalog plus their own rows and nothing else; the filters
- * below only narrow that. Never the owner connection (the pinned-files test greps for its name).
+ * Reads the question bank for the route. The WHERE clause mirrors the table's select policy explicitly
+ * (approved catalog rows, plus the caller's own non-retired rows), so isolation holds even when
+ * RLS_ENFORCE is off; RLS through the scoped `db` is the second wall. The filters below only narrow that.
+ * Never the owner connection (the pinned-files test greps for its name).
  */
 import { and, asc, eq, isNull, ne, or, sql } from "drizzle-orm";
 import { db, bankQuestions, type BankQuestionRow } from "@workspace/db";

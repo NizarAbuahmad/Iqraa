@@ -18,7 +18,7 @@ describe("bookItemToBankRow", () => {
     const nulls = items.filter(i => i.status !== "quarantined" && !bookItemToBankRow(i)).map(i => i.id);
     const rows = items.map(bookItemToBankRow).filter(Boolean);
     const expected = items.filter(i => i.status !== "quarantined").length;
-    assert.ok(rows.length <= expected && rows.length >= expected - 5, `${rows.length} of ${expected}; null: ${nulls.join(",")}`);
+    assert.equal(rows.length, expected, `${rows.length} of ${expected}; null: ${nulls.join(",")}`);
     const refs = rows.map(r => r!.originRef);
     assert.equal(new Set(refs).size, refs.length);
   });
