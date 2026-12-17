@@ -44,16 +44,17 @@ export interface BankListQuery {
   offset?: number;
 }
 
-export type BadgeKind = 'checked' | 'computed' | 'owned' | 'unchecked' | 'approved';
+export type BadgeKind = 'checked' | 'computed' | 'teacher-key' | 'owned' | 'unchecked' | 'approved';
 /** Declared here, not as `TranslationKey`: the locale entries arrive in a later change, which pins that each exists. */
-export type BankBadgeLabelKey = 'qbBadgeChecked' | 'qbBadgeComputed' | 'qbBadgeOwned' | 'qbBadgeUnchecked' | 'qbBadgeApproved';
+export type BankBadgeLabelKey = 'qbBadgeChecked' | 'qbBadgeComputed' | 'qbBadgeBookKey' | 'qbBadgeOwned' | 'qbBadgeUnchecked' | 'qbBadgeApproved';
 
 /** What a card says about its key. A teacher's own key is «owned», never «checked»: nothing verified it. */
 export function keyBasisBadge(keyBasis: BankKeyBasis): { kind: BadgeKind; labelKey: BankBadgeLabelKey } {
   switch (keyBasis) {
     case 'verified':
-    case 'book-key':
       return { kind: 'checked', labelKey: 'qbBadgeChecked' };
+    case 'book-key': // the guide prints this answer; nothing here re-checked it, so it never wears «checked»
+      return { kind: 'teacher-key', labelKey: 'qbBadgeBookKey' };
     case 'computed':
       return { kind: 'computed', labelKey: 'qbBadgeComputed' };
     case 'teacher':
@@ -128,7 +129,7 @@ export type BankFailure =
   | 'not_draft'
   | 'objective_required'
   | 'competency_required'
-  | 'too_many'
+  | 'paper_full'
   | 'rate_limited'
   | 'offline'
   | 'other';
@@ -146,7 +147,33 @@ export function classifyBankError(err: unknown): BankFailure {
   if (status === 400) {
     if (code === 'objective_required') return 'objective_required';
     if (code === 'competency_required') return 'competency_required';
-    if (code === 'too_many_questions') return 'too_many';
+    if (code === 'too_many_questions') return 'paper_full'; // the evaluation holds 50; the 20-per-call cap is the screen's own
   }
   return 'other';
+}
+
+export const COMPETENCY_CHOICES = [
+  { key: 'knowledge', labelKey: 'competencyKnowledge' },
+  { key: 'understanding', labelKey: 'competencyUnderstanding' },
+  { key: 'application', labelKey: 'competencyApplication' },
+  { key: 'critical_thinking', labelKey: 'competencyCriticalThinking' },
+] as const;
+export type CompetencyChoice = (typeof COMPETENCY_CHOICES)[number]['key'];
+
+/** The evaluation's objective that belongs to the lesson being browsed, if it has one. Never any other: a guess files a question under the wrong outcome. */
+export function objectiveForLesson(objectiveIds: readonly string[] | undefined, lessonId: string | undefined): string | undefined {
+  if (!lessonId) return undefined;
+  return objectiveIds?.find(id => saveLessonId(id) === lessonId);
+}
+
+/** An evaluation's objectives split for the choose step: those of the browsed lesson first, the rest after; ids with no curriculum lesson are dropped. */
+export function splitObjectives(objectiveIds: readonly string[] | undefined, lessonId: string | undefined): { here: string[]; other: string[] } {
+  const here: string[] = [];
+  const other: string[] = [];
+  for (const id of objectiveIds ?? []) {
+    const lesson = saveLessonId(id);
+    if (lesson === undefined) continue;
+    (lesson === lessonId ? here : other).push(id);
+  }
+  return { here, other };
 }

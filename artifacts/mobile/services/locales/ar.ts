@@ -4580,4 +4580,12 @@ export const ar = {
   qbErrRate: 'طلبات كثيرة في وقت قصير. انتظر قليلًا ثم حاول مرة أخرى.',
   qbErrOffline: 'لا يوجد اتصال بالإنترنت. تحقق من الشبكة وحاول مرة أخرى.',
   qbErrOther: 'تعذّر إكمال العملية. حاول مرة أخرى بعد قليل.',
+  qbBadgeBookKey: 'مفتاح من دليل المعلم',
+  qbErrPaperFull: 'التقييم ممتلئ — لا يتسع لهذه الأسئلة.',
+  qbScopeLabel: 'مصدر الأسئلة',
+  qbChooseObjectiveTitle: 'اختر الناتج التعليمي الذي تقيسه هذه الأسئلة',
+  qbChooseObjectiveOther: 'نواتج أخرى في هذا التقييم',
+  qbChooseCompetencyTitle: 'اختر الكفاية التي تقيسها هذه الأسئلة',
+  qbChooseAdd: 'أضف',
+  qbDraftOtherLesson: 'لا يضم ناتجًا من هذا الدرس',
 } as const;

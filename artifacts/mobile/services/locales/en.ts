@@ -4422,4 +4422,12 @@ export const en = {
   qbErrRate: 'Too many requests in a short time. Wait a moment and try again.',
   qbErrOffline: 'No internet connection. Check your network and try again.',
   qbErrOther: 'Something went wrong. Try again in a moment.',
+  qbBadgeBookKey: 'Teacher-guide key',
+  qbErrPaperFull: "This evaluation is full — it can't take these questions.",
+  qbScopeLabel: 'Source',
+  qbChooseObjectiveTitle: 'Choose the learning outcome these questions assess',
+  qbChooseObjectiveOther: 'Other outcomes in this evaluation',
+  qbChooseCompetencyTitle: 'Choose the competency these questions assess',
+  qbChooseAdd: 'Add',
+  qbDraftOtherLesson: 'Has no outcome from this lesson',
 } as const;

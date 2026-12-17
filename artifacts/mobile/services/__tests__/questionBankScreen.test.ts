@@ -17,49 +17,75 @@ test('a student or parent is bounced from the screen', () => {
   assert.equal(isNonTeacherRoute('/profile'), true);
 });
 
-test('colour comes from the theme: no palette import, no hex, no rgba', () => {
-  assert.doesNotMatch(src, /from '@\/constants\/colors'/);
-  assert.doesNotMatch(src, /\bpalette\b/);
-  assert.doesNotMatch(src, /#[0-9a-fA-F]{3,8}\b/);
-  assert.doesNotMatch(src, /rgba?\(/);
+/** Every source-level pin that can be broken by an edit, as a list of what is wrong; empty when the source is fine. */
+function violations(code: string): string[] {
+  const bad: string[] = [];
+  const no = (name: string, re: RegExp) => { if (re.test(code)) bad.push(name); };
+  const yes = (name: string, re: RegExp) => { if (!re.test(code)) bad.push(name); };
+  no('palette import', /from '@\/constants\/colors'/);
+  no('palette word', /\bpalette\b/);
+  no('hex literal', /#[0-9a-fA-F]{3,8}\b/);
+  no('alpha-suffix hex', /\+ '[0-9a-fA-F]{2}'/);
+  no('rgba', /rgba?\(/);
+  no('KeyboardAvoidingView', /KeyboardAvoidingView/);
+  if ((code.match(/<TopicSelector\b/g) ?? []).length !== 1) bad.push('TopicSelector count');
+  yes('TopicSelector inside LessonCard', /<LessonCard[\s\S]*<TopicSelector\b[\s\S]*<\/LessonCard>/);
+  no('lessonOpen conditional', /lessonOpen\s*(\?|&&)/);
+  no('conditional TopicSelector/LessonCard', /(\?|&&)\s*\(?\s*<(TopicSelector|LessonCard)/);
+  yes('picked lesson detail', /onSelectionDetail=\{pickedLesson\.onSelectionDetail\}/);
+  yes('usePickedLesson', /usePickedLesson\(/);
+  yes('lessonId to list', /questionBankApi\.list\(\{[\s\S]*?lessonId\b/);
+  yes('query waits for a lesson', /enabled:\s*!!lessonId/);
+  yes('three-state flag hook', /useQuestionBankStatus\(\)/);
+  yes('unavailable state', /qbUnavailable/);
+  if ((code.match(/export const BANK_COPY_LIMIT = 20;/g) ?? []).length !== 1) bad.push('cap constant');
+  yes('cap read by string', /t\('qbErrTooMany', BANK_COPY_LIMIT\)/);
+  if (/(>=|===|<=|<|>|,|\()\s*20\b/.test(code.replace(/export const BANK_COPY_LIMIT = 20;/, ''))) bad.push('literal 20 as a cap');
+  yes('invalidate the target', /invalidateQueries\(\{ queryKey: \['evaluation', targetId\] \}\)/);
+  yes('back or replace', /router\.canGoBack\(\)[\s\S]*router\.back\(\)[\s\S]*router\.replace\(/);
+  yes('objective_required handled', /objective_required/);
+  yes('competency_required handled', /competency_required/);
+  yes('objective only of the browsed lesson', /objectiveForLesson\(objectiveIds, lessonId\)/);
+  no('any-lesson objective fallback', /fallbackObjective/);
+  yes('chosen draft is read in full', /fetchQuery\(\{\s*queryKey: \['evaluation', targetId\]/);
+  yes('double-submit latch', /if \(selected\.size === 0 \|\| addingRef\.current\) return;[\s\S]*addingRef\.current = true;/);
+  yes('role checkbox', /accessibilityRole="checkbox"/);
+  yes('aria-checked', /aria-checked=\{/);
+  yes('44-point target', /minHeight: 44/);
+  return bad;
+}
+
+test('the shipped screen breaks no pin', () => {
+  assert.deepEqual(violations(src), []);
 });
 
-test('no KeyboardAvoidingView (the root layout already lifts every screen)', () => {
-  assert.doesNotMatch(src, /KeyboardAvoidingView/);
-});
-
-test('TopicSelector is mounted inside the lesson card, never behind a condition', () => {
-  assert.equal((src.match(/<TopicSelector\b/g) ?? []).length, 1);
-  assert.match(src, /<LessonCard[\s\S]*<TopicSelector\b[\s\S]*<\/LessonCard>/);
-  assert.doesNotMatch(src, /lessonOpen\s*(\?|&&)/);
-  assert.doesNotMatch(src, /(\?|&&)\s*<TopicSelector/);
-  assert.match(src, /onSelectionDetail=\{pickedLesson\.onSelectionDetail\}/);
-});
-
-test('the lesson is carried by id: usePickedLesson, and that id is what the list call gets', () => {
-  assert.match(src, /usePickedLesson\(/);
-  assert.match(src, /questionBankApi\.list\(\{[\s\S]*?lessonId\b/);
-  assert.match(src, /enabled:\s*!!lessonId/);
-});
-
-test('the screen is hidden while the flag is off', () => {
-  assert.match(src, /useQuestionBankEnabled\(\)/);
-  assert.match(src, /qbUnavailable/);
-});
-
-test('the 20 cap is one exported constant, and the too-many string reads it', () => {
-  assert.equal((src.match(/export const BANK_COPY_LIMIT = 20;/g) ?? []).length, 1);
-  assert.match(src, /t\('qbErrTooMany', BANK_COPY_LIMIT\)/);
-  assert.doesNotMatch(src.replace(/export const BANK_COPY_LIMIT = 20;/, ''), /(>=|===|<=|<|>|,|\()\s*20\b/, 'the cap is read from the constant');
-});
-
-test('pick mode refreshes the evaluation and goes back; the failures that need a choice keep the selection', () => {
-  assert.match(src, /invalidateQueries\(\{ queryKey: \['evaluation', targetId\] \}\)/);
-  assert.match(src, /router\.back\(\)/);
-  assert.match(src, /objective_required/);
-  assert.match(src, /competency_required/);
-  assert.match(src, /fallbackObjective\(objectiveIds\)/);
-  assert.match(src, /\{ objectiveId \}/);
+test('each pin catches the edit it exists for (mutated copies of the source)', () => {
+  const mutate = (from: string | RegExp, to: string) => {
+    const out = src.replace(from, to);
+    assert.notEqual(out, src, `mutation target missing: ${String(from)}`);
+    return out;
+  };
+  const cases: Array<[string, string, string | RegExp, string]> = [
+    ['palette import', "import { palette } from '@/constants/colors';\n", /^/, "import { palette } from '@/constants/colors';\n"],
+    ['hex literal', '', /color: colors\.destructive/, "color: '#C4281C'"],
+    ['alpha-suffix hex', '', /borderColor: colors\.border/, "borderColor: colors.primary + '14'"],
+    ['rgba', '', /color: colors\.destructive/, "color: 'rgba(0,0,0,0.5)'"],
+    ['KeyboardAvoidingView', '', /<View style=\{\{ flex: 1, backgroundColor: colors\.background \}\}>/, '<KeyboardAvoidingView>'],
+    ['conditional TopicSelector/LessonCard', '', /<TopicSelector/, '{lessonId && <TopicSelector'],
+    ['conditional TopicSelector/LessonCard', '', /<TopicSelector/, '{ok ? (<TopicSelector'],
+    ['conditional TopicSelector/LessonCard', '', /<LessonCard/, '{ok && (<LessonCard'],
+    ['lessonOpen conditional', '', /<TopicSelector/, 'lessonOpen ? null : <TopicSelector'],
+    ['query waits for a lesson', '', /enabled: !!lessonId/, 'enabled: true'],
+    ['any-lesson objective fallback', '', /objectiveForLesson\(objectiveIds, lessonId\)/, 'fallbackObjective(objectiveIds)'],
+    ['double-submit latch', '', /addingRef\.current = true;/, ''],
+    ['cap constant', '', /BANK_COPY_LIMIT = 20/, 'BANK_COPY_LIMIT = 25'],
+    ['back or replace', '', /router\.replace\(/, 'router.push('],
+    ['three-state flag hook', '', /useQuestionBankStatus\(\);/, 'useQuestionBankEnabled();'],
+  ];
+  for (const [name, , from, to] of cases) {
+    const broken = violations(mutate(from, to));
+    assert.ok(broken.length > 0, `no pin caught: ${name} -> ${to}`);
+  }
 });
 
 test('rows are checkboxes with aria-checked and a 44-point target', () => {

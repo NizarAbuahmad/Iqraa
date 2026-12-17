@@ -15,18 +15,18 @@ const qbKeys = (t: Record<string, unknown>) => Object.keys(t).filter(k => k.star
 test('every label keyBasisBadge can return exists in both languages', () => {
   const bases: BankKeyBasis[] = ['verified', 'computed', 'book-key', 'admin_approved_ai', 'ai_unchecked', 'teacher'];
   const labels = new Set(bases.map(b => keyBasisBadge(b).labelKey));
-  assert.deepEqual([...labels].sort(), ['qbBadgeApproved', 'qbBadgeChecked', 'qbBadgeComputed', 'qbBadgeOwned', 'qbBadgeUnchecked']);
+  assert.deepEqual([...labels].sort(), ['qbBadgeApproved', 'qbBadgeBookKey', 'qbBadgeChecked', 'qbBadgeComputed', 'qbBadgeOwned', 'qbBadgeUnchecked']);
   for (const k of labels) {
     assert.equal(typeof ar[k], 'string', `ar ${k}`);
     assert.equal(typeof en[k], 'string', `en ${k}`);
   }
 });
 
-test('the helper\'s label union is the five literals, no more', () => {
+test('the helper\'s label union is the six literals, no more', () => {
   const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'questionBank.ts'), 'utf8');
   const m = src.match(/export type BankBadgeLabelKey = ([^;]+);/);
   assert.ok(m);
-  assert.equal([...m![1]!.matchAll(/'(qb\w+)'/g)].length, 5);
+  assert.equal([...m![1]!.matchAll(/'(qb\w+)'/g)].length, 6);
 });
 
 test('every qb* key exists in both languages with the same kind and arity', () => {
@@ -44,10 +44,14 @@ test('the required keys are all there, one error string per failure kind', () =>
     'qbPickLesson', 'qbEmpty', 'qbEmptyMine', 'qbSelectedCount', 'qbAddToEvaluation', 'qbAddToThisEvaluation',
     'qbPickEvaluation', 'qbNoDraftEvaluations', 'qbAdded', 'qbSaveToMyBank', 'qbSaved', 'qbAlreadySaved', 'qbFromBank',
     'qbRetire', 'qbRetireConfirm', 'qbLoadMore', 'qbUnavailable', 'qbErrDisabled', 'qbErrNotFound', 'qbErrNotDraft',
-    'qbErrObjective', 'qbErrCompetency', 'qbErrTooMany', 'qbErrRate', 'qbErrOffline', 'qbErrOther'];
+    'qbErrObjective', 'qbErrCompetency', 'qbErrTooMany', 'qbErrRate', 'qbErrOffline', 'qbErrOther',
+    'qbBadgeBookKey', 'qbErrPaperFull', 'qbScopeLabel', 'qbChooseObjectiveTitle', 'qbChooseObjectiveOther', 'qbChooseCompetencyTitle', 'qbChooseAdd', 'qbDraftOtherLesson'];
   for (const k of need) assert.ok(k in ar && k in en, k);
   assert.equal(ar.qbTitle, 'بنك الأسئلة');
   assert.equal(ar.qbBadgeOwned, 'لي');
+  assert.equal(ar.qbBadgeBookKey, 'مفتاح من دليل المعلم');
+  assert.equal(en.qbBadgeBookKey, 'Teacher-guide key');
+  assert.equal(ar.qbErrPaperFull, 'التقييم ممتلئ — لا يتسع لهذه الأسئلة.');
 });
 
 test('count strings are exact for 1, 2, 5 and 12, in both languages', () => {

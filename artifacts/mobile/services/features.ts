@@ -145,15 +145,22 @@ export function useStudentAccountsEnabled(): boolean {
  * `hooks/useQuestionBankEnabled.ts`: this file must load under bare node.
  */
 export function useQuestionBankFeature(): boolean {
-  const [on, setOn] = useState<boolean>(() => cached?.questionBank === true);
+  return useQuestionBankFeatureStatus().on;
+}
+
+/** The same answer with «still asking» told apart from «asked, and off»: a deep link must not flash «not available» while the request is in flight. */
+export function useQuestionBankFeatureStatus(): { on: boolean; loading: boolean } {
+  const [state, setState] = useState<{ on: boolean; loading: boolean }>(() =>
+    cached ? { on: cached.questionBank === true, loading: false } : { on: false, loading: true },
+  );
   useEffect(() => {
     let live = true;
     fetchFeatures().then(f => {
-      if (live) setOn(f.questionBank);
+      if (live) setState({ on: f.questionBank, loading: false });
     });
     return () => {
       live = false;
     };
   }, []);
-  return on;
+  return state;
 }

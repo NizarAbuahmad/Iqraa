@@ -4,10 +4,15 @@
  * server says, and an unreachable server hides it (`fetchFeatures` fails closed).
  */
 import { isTeacherRole, useAuth } from '@/context/AuthContext';
-import { useQuestionBankFeature } from '@/services/features';
+import { useQuestionBankFeatureStatus } from '@/services/features';
 
 export function useQuestionBankEnabled(): boolean {
-  const { user } = useAuth();
-  const featureOn = useQuestionBankFeature();
-  return featureOn && isTeacherRole(user?.role);
+  return useQuestionBankStatus().enabled;
+}
+
+/** `loading` is true until the features answer (and until the signed-in user is known): show nothing yet, not «not available». */
+export function useQuestionBankStatus(): { enabled: boolean; loading: boolean } {
+  const { user, isLoading: authLoading } = useAuth();
+  const { on, loading } = useQuestionBankFeatureStatus();
+  return { enabled: on && isTeacherRole(user?.role), loading: loading || authLoading };
 }

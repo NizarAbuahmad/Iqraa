@@ -9,6 +9,9 @@ import {
   isBankSaveable,
   keyBasisBadge,
   lessonCandidates,
+  objectiveForLesson,
+  splitObjectives,
+  COMPETENCY_CHOICES,
   saveLessonId,
   type BankKeyBasis,
 } from '../questionBank.ts';
@@ -16,7 +19,7 @@ import {
 describe('keyBasisBadge', () => {
   const table: Array<[BankKeyBasis, string, string]> = [
     ['verified', 'checked', 'qbBadgeChecked'],
-    ['book-key', 'checked', 'qbBadgeChecked'],
+    ['book-key', 'teacher-key', 'qbBadgeBookKey'],
     ['computed', 'computed', 'qbBadgeComputed'],
     ['teacher', 'owned', 'qbBadgeOwned'],
     ['ai_unchecked', 'unchecked', 'qbBadgeUnchecked'],
@@ -27,6 +30,10 @@ describe('keyBasisBadge', () => {
       assert.deepEqual(keyBasisBadge(basis), { kind, labelKey });
     });
   }
+  it('a book key is not «checked»: only the verifier\'s own word is', () => {
+    assert.notEqual(keyBasisBadge('book-key').kind, 'checked');
+    assert.equal(keyBasisBadge('verified').kind, 'checked');
+  });
   it('a teacher key is never «checked»', () => {
     assert.notEqual(keyBasisBadge('teacher').kind, 'checked');
   });
@@ -138,7 +145,7 @@ describe('classifyBankError', () => {
     assert.equal(classifyBankError(e(409)), 'not_draft');
     assert.equal(classifyBankError(e(400, 'objective_required')), 'objective_required');
     assert.equal(classifyBankError(e(400, 'competency_required')), 'competency_required');
-    assert.equal(classifyBankError(e(400, 'too_many_questions')), 'too_many');
+    assert.equal(classifyBankError(e(400, 'too_many_questions')), 'paper_full');
     assert.equal(classifyBankError(e(429)), 'rate_limited');
     assert.equal(classifyBankError(e(500)), 'other');
     assert.equal(classifyBankError(e(400, 'invalid_request')), 'other');
@@ -149,5 +156,25 @@ describe('classifyBankError', () => {
     assert.equal(classifyBankError(new Error('boom')), 'other');
     assert.equal(classifyBankError(null), 'other');
     assert.equal(classifyBankError('x'), 'other');
+  });
+});
+
+describe('choosing an objective for a copy', () => {
+  it('finds only an objective of the browsed lesson, never "any with a lesson"', () => {
+    const lessonId = 'kbl-math-s2-nccd-u6_l2';
+    assert.equal(objectiveForLesson(['o-nccd-u6_l2-2'], lessonId), 'o-nccd-u6_l2-2');
+    assert.equal(objectiveForLesson(['o-nccd-u6_l2-2'], 'kbl-math-s2-nccd-u6_l1'), undefined, 'another lesson\'s objective is not a match');
+    assert.equal(objectiveForLesson(['prior:x'], lessonId), undefined);
+    assert.equal(objectiveForLesson(undefined, lessonId), undefined);
+    assert.equal(objectiveForLesson(['whatever'], undefined), undefined);
+  });
+  it('splits an evaluation\'s objectives by the browsed lesson and drops ids with no lesson', () => {
+    assert.deepEqual(splitObjectives(['prior:a', 'nope'], 'x'), { here: [], other: [] });
+    assert.deepEqual(splitObjectives(['prior:a', 'o-nccd-u6_l2-2'], 'kbl-math-s2-nccd-u6_l2'), { here: ['o-nccd-u6_l2-2'], other: [] });
+    assert.deepEqual(splitObjectives(['o-nccd-u6_l2-2'], 'elsewhere'), { here: [], other: ['o-nccd-u6_l2-2'] });
+    assert.deepEqual(splitObjectives(undefined, 'x'), { here: [], other: [] });
+  });
+  it('offers the four competencies the server accepts', () => {
+    assert.deepEqual(COMPETENCY_CHOICES.map(c => c.key), ['knowledge', 'understanding', 'application', 'critical_thinking']);
   });
 });
