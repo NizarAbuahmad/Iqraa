@@ -110,6 +110,8 @@ export function parseWorksheetRequest(body: unknown): Parsed {
         points,
         ...(Array.isArray(options) && options.length ? { options: options as string[] } : {}),
         ...(figure ? { figure } : {}),
+        // Carried raw: the gate in `convertWorksheet` is the check, the parser never trusts it.
+        ...(isObject(q["visual"]) ? { visual: q["visual"] } : {}),
         ...(format ? { format } : {}),
       });
     }

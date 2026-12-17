@@ -191,7 +191,7 @@ const styles = StyleSheet.create({
     padding: SPACE.md,
   },
   icon: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  rowTitle: { fontSize: 15 },
+  rowTitle: { fontSize: TYPE.body },
   rowMeta: { fontSize: TYPE.caption, marginTop: 2 },
 });
 

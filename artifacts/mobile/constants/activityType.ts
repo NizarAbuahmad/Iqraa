@@ -9,7 +9,13 @@
  */
 import type { TranslationKey } from '@/services/i18n';
 
-export const ACTIVITY_TYPE_IDS = ['individual', 'group', 'discussion', 'hands-on', 'game'] as const;
+// APPEND only: positions are persisted in formState and route URLs
+// (`activityTypeIdx`), so inserting would reopen saved links on another type.
+export const ACTIVITY_TYPE_IDS = [
+  'individual', 'group', 'discussion', 'hands-on', 'game',
+  'debate', 'role-play', 'presentation', 'peer-teaching', 'think-pair-share',
+  'press-conference', 'gallery-walk', 'fishbowl', 'numbered-heads', 'reciprocal', 'jigsaw', 'inside-outside',
+] as const;
 
 export type ActivityTypeId = typeof ACTIVITY_TYPE_IDS[number];
 
@@ -19,6 +25,18 @@ export const ACTIVITY_TYPE_LABEL_KEY: Record<ActivityTypeId, TranslationKey> = {
   discussion: 'activityTypeDiscussion',
   'hands-on': 'activityTypeHandsOn',
   game: 'activityTypeGame',
+  debate: 'activityTypeDebate',
+  'role-play': 'activityTypeRolePlay',
+  presentation: 'activityTypePresentation',
+  'peer-teaching': 'activityTypePeerTeaching',
+  'think-pair-share': 'activityTypeThinkPairShare',
+  'press-conference': 'activityTypePressConference',
+  'gallery-walk': 'activityTypeGalleryWalk',
+  fishbowl: 'activityTypeFishbowl',
+  'numbered-heads': 'activityTypeNumberedHeads',
+  reciprocal: 'activityTypeReciprocal',
+  jigsaw: 'activityTypeJigsaw',
+  'inside-outside': 'activityTypeInsideOutside',
 };
 
 /**

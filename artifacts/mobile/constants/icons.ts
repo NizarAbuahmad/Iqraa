@@ -54,14 +54,28 @@ export const CONCEPTS = {
   /** The public games hub. */
   games: { icon: 'game-controller-outline', color: '#15803D', glyph: 'games' },
   classroom: { icon: 'grid-outline', color: '#3F6212' },
-  /** «غلق الدرس»: the classroom builder opened on its exit-ticket activity. Plum, the furthest free hue from every other concept. */
-  'exit-ticket': { icon: 'ticket-outline', color: '#702459' },
+  /**
+   * «غلق الدرس»: the classroom builder opened on its exit-ticket activity. Muted sage: the first pick, plum
+   * #702459, sat 6.7 from teaching-strategies #4C1D3D on the dark card once that arrived, and stone was the
+   * document shelf's own colour. ΔE2000 at least 15.4 from every concept on both cards, 12.3 from every shelf
+   * and lesson-flow colour of its own, outside the amber hues.
+   */
+  'exit-ticket': { icon: 'ticket-outline', color: '#405040' },
   /** The board tool and a saved board (`MATERIAL_CONCEPT.board`): slate, the neutral. */
   whiteboard: { icon: 'easel-outline', color: '#475569' },
   'parent-msg': { icon: 'mail-outline', color: '#A21CAF' },
   'lesson-flow': { icon: 'git-branch-outline', color: '#4D7C0F' },
+  /** «اقترح طريقة تدريس»: a method suggested for a lesson. */
+  'teaching-methods': { icon: 'bulb-outline', color: '#312E81' },
   'prompt-slides': { icon: 'sparkles-outline', color: '#1D4ED8' },
   geogebra: { icon: 'analytics-outline', color: '#990000' },
+  /**
+   * The teaching-strategies library (`app/teaching-strategies`): a shelf of articles to read, where
+   * «اقترح طريقة تدريس» (`teaching-methods`, the bulb) picks a method for one lesson. Deep plum: navy
+   * sat ΔE2000 5.6 from the advisor's indigo, the greens within 7 of the audio shelf and the games hub,
+   * and a wine #6B1D3A 4.8 from the lesson game's spot accent (gameAmber.test.ts).
+   */
+  'teaching-strategies': { icon: 'library-outline', color: '#4C1D3D' },
 } as const satisfies Record<string, Concept>;
 
 export type ConceptId = keyof typeof CONCEPTS;

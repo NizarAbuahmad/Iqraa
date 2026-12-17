@@ -12,6 +12,7 @@
  * happens at display time (CLAUDE.md).
  */
 import type { ConcreteItem, DiffTier } from './index.ts';
+import { gcd, int, type Rng } from './arith.ts';
 import { FRESH_DRAWS, servedFrames, spreadScore, stemFrame } from './stemFrame.ts';
 import { EARLY_CHOICE, EARLY_DRAWS, choosesByDifficulty, pickByDifficulty } from './earlyDifficulty.ts';
 
@@ -142,9 +143,6 @@ const TIER_SCALE: Record<DiffTier, number> = { easy: 0.1, medium: 0.5, hard: 1 }
 /** Grade 1 compares and orders two-digit numbers: 10 up to this, by tier. */
 const G1_COMPARE_MAX: Record<DiffTier, number> = { easy: 30, medium: 60, hard: 99 };
 
-export type Rng = () => number;
-export const int = (rng: Rng, lo: number, hi: number) => lo + Math.floor(rng() * (hi - lo + 1));
-
 /** Three distinct plausible wrong answers around a numeric answer. */
 function numericWrongs(answer: number, rng: Rng, spread: number[]): string[] {
   const out = new Set<string>();
@@ -162,7 +160,6 @@ function numericWrongs(answer: number, rng: Rng, spread: number[]): string[] {
   return [...out].slice(0, 3);
 }
 
-export const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
 export const frac = (n: number, d: number) => {
   const g = gcd(n, d);
   return d / g === 1 ? `${n / g}` : `${n / g}/${d / g}`;

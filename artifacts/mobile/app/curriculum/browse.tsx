@@ -1,3 +1,4 @@
+import { TYPE } from '@/constants/theme';
 import React, { useEffect, useState } from 'react';
 import {
   FlatList, Platform, Pressable, ScrollView, StyleSheet, Text,
@@ -296,10 +297,10 @@ const styles = StyleSheet.create({
   hubBanner: { alignItems: 'center', gap: 12, padding: 14, marginBottom: 12 },
   backBtn: { padding: 4, marginBottom: 4 },
   title: { fontSize: 28, marginBottom: 4 },
-  subtitle: { fontSize: 15, lineHeight: 24, marginBottom: 6 },
-  intro: { fontSize: 15, lineHeight: 22, marginBottom: 14 },
+  subtitle: { fontSize: TYPE.body, lineHeight: 24, marginBottom: 6 },
+  intro: { fontSize: TYPE.body, lineHeight: 22, marginBottom: 14 },
   searchRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 10, gap: 8 },
-  searchInput: { flex: 1, fontSize: 15, paddingVertical: 0 },
+  searchInput: { flex: 1, fontSize: TYPE.body, paddingVertical: 0 },
   gradeBar: { borderBottomWidth: 1 },
   gradeFixed: { paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row' },
   gradeScroll: { paddingHorizontal: 16, paddingVertical: 12, gap: 8 },
@@ -312,5 +313,5 @@ const styles = StyleSheet.create({
   subjectIcon: { width: 60, height: 60, alignItems: 'center', justifyContent: 'center' },
   subjectName: { fontSize: 13 },
   empty: { alignItems: 'center', paddingTop: 48, gap: 10 },
-  emptyText: { fontSize: 15, lineHeight: 24 },
+  emptyText: { fontSize: TYPE.body, lineHeight: 24 },
 });

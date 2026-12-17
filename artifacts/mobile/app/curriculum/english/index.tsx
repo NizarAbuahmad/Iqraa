@@ -129,7 +129,7 @@ export default function EnglishHubScreen() {
               onPress={() => setGrade(g)}
               accessibilityRole="button"
               aria-selected={on}
-              style={[styles.chip, { borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primary : colors.card }]}
+              style={[styles.chip, { borderColor: on ? colors.primary : colors.controlBorder, backgroundColor: on ? colors.primary : colors.card }]}
             >
               <Text style={{ color: on ? colors.primaryForeground : colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption }}>
                 {t('hubGrade', g)}

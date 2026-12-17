@@ -22,7 +22,7 @@
  * small enough to carry everywhere, this is content and grows with the
  * curriculum. Import it by subpath, the way `passages.ts` is imported:
  *
- *   import { premadeForLesson } from '@workspace/curriculum/premade';
+ *   import { loadPremade, premadeForLesson } from '@workspace/curriculum/premade';
  *
  * `PremadeWorksheetContent` mirrors `WorksheetOutput`
  * (`artifacts/mobile/services/ai/AIService.ts`) structurally, because `lib/`
@@ -32,8 +32,6 @@
  * compile-time assignability guard. If the two shapes drift, that guard fails
  * rather than the printing silently losing a field.
  */
-import raw from './data/premade_worksheets.json' with { type: 'json' };
-
 /**
  * Difficulty band, index-aligned with the worksheet generator's own `Level`.
  * Exported as a value so callers can validate without restating the union.
@@ -135,16 +133,53 @@ interface PremadeManifest {
   sheets: PremadeWorksheet[];
 }
 
-const MANIFEST = raw as PremadeManifest;
+/**
+ * The manifest is 3+ MiB of JSON, and Cloudflare Pages refuses any single file
+ * over 25 MiB: statically imported, it sat in the web app's one entry bundle
+ * and (with everything else) pushed it over, so the web deploy failed. It is
+ * loaded with `import()` instead, which Metro splits into its own chunk on web
+ * (on native it stays in the bundle). So the sync readers below need
+ * `await loadPremade()` first, and THROW before it rather than answer `[]`:
+ * an empty library looks like a working screen with nothing in it.
+ */
+let MANIFEST: PremadeManifest | null = null;
+let loading: Promise<PremadeManifest> | null = null;
+
+/** Loads the frozen sheets once; every later call returns the same list. */
+export function loadPremade(): Promise<PremadeWorksheet[]> {
+  if (MANIFEST) return Promise.resolve(MANIFEST.sheets);
+  loading ??= import('./premadeData.ts').then(
+    mod => {
+      MANIFEST = (mod.default ?? mod) as unknown as PremadeManifest;
+      return MANIFEST;
+    },
+    err => {
+      // A failed chunk fetch must not poison every later try.
+      loading = null;
+      throw err;
+    },
+  );
+  return loading.then(m => m.sheets);
+}
+
+/** True once `loadPremade()` has resolved, so the sync readers may be used. */
+export function premadeLoaded(): boolean {
+  return MANIFEST !== null;
+}
+
+function loadedManifest(): PremadeManifest {
+  if (!MANIFEST) throw new Error('premade sheets are not loaded: await loadPremade() first');
+  return MANIFEST;
+}
 
 /** Every sheet in the manifest, in committed order (sorted by id). */
 export function allPremade(): PremadeWorksheet[] {
-  return MANIFEST.sheets;
+  return loadedManifest().sheets;
 }
 
 /** The sheets for one lesson — usually one per level, often just `medium`. */
 export function premadeForLesson(lessonId: string): PremadeWorksheet[] {
-  return MANIFEST.sheets.filter(sheet => sheet.lessonId === lessonId);
+  return loadedManifest().sheets.filter(sheet => sheet.lessonId === lessonId);
 }
 
 /** Everything published for a grade and subject, for the resources tab. */
@@ -152,7 +187,7 @@ export function premadeForGradeSubject(
   gradeId: string,
   subjectId: string,
 ): PremadeWorksheet[] {
-  return MANIFEST.sheets.filter(
+  return loadedManifest().sheets.filter(
     sheet => sheet.gradeId === gradeId && sheet.subjectId === subjectId,
   );
 }

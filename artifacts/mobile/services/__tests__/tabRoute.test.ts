@@ -28,3 +28,10 @@ test('a sibling route that merely shares a prefix is not the tab', () => {
   assert.equal(isTabActive('/ai-tools-x', 'ai-tools'), false);
   assert.equal(isTabActive('/iqraa', 'iqra'), false);
 });
+
+test('the Classes tab lives at /my-classes, never /classes (that is the stack screen)', () => {
+  assert.equal(tabHref('my-classes'), '/my-classes');
+  assert.equal(isTabActive('/my-classes', 'my-classes'), true);
+  assert.equal(isTabActive('/classes/abc', 'my-classes'), false);
+  assert.equal(isTabActive('/my-classes-x', 'my-classes'), false);
+});

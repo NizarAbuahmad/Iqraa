@@ -24,7 +24,7 @@ import {
 } from "@workspace/db";
 import type { Attempt, EvaluationQuestion } from "@workspace/db";
 import { and, eq, ne } from "drizzle-orm";
-import { resolveObjectiveIds } from "@workspace/curriculum";
+import { objectiveTitles } from "../../lib/objectiveTitles.ts";
 import {
   gradeAttempt,
   scorePersistedGrades,
@@ -134,16 +134,9 @@ export async function recomputeResult(attempt: Attempt) {
  */
 export async function refreshRecommendations(attemptId: string, score: AttemptScore) {
   const objectiveIds = score.objectiveScores.map(o => o.objectiveId);
-  const { found } = resolveObjectiveIds(objectiveIds);
-  const byId = new Map(found.map(o => [o.id, o]));
-  const drafts = recommendationsFor(score, id => {
-    const objective = byId.get(id);
-    if (!objective) return undefined;
-    return {
-      title: objective.description ?? "",
-      titleAr: objective.descriptionAr || objective.description || "",
-    };
-  });
+  // A readiness check's `prior:` concepts are titled too (`objectiveTitles`).
+  const byId = objectiveTitles(objectiveIds);
+  const drafts = recommendationsFor(score, id => byId.get(id));
 
   await db
     .delete(recommendations)

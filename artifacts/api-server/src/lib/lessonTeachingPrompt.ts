@@ -29,7 +29,7 @@
 
 import { DECK_ICON_NAMES, diagramLimitsAr, diagramLimitsEn } from "./promptSlidesPrompt.ts";
 import { PROMPT_EXAMPLE_CHECKS } from "./lessonTeachingChecks.ts";
-import { figureFormatAr, figureFormatEn } from "./figurePrompt.ts";
+import { figureFormatAr, figureFormatEn, slideFigureBlockAr, slideFigureBlockEn, slideFigureKindsFor } from "./figurePrompt.ts";
 import { isMathContext } from "@workspace/math-practice";
 import { firstGradeClauseAr, firstGradeClauseEn } from "./firstGrade.ts";
 
@@ -107,7 +107,7 @@ ${b.additionalContext ? `\nمحتوى الكتاب المدرسي لهذا ال�
    - لا تضع check إن لم يناسب أحد هذه المواضيع، ولا تكتب check لا يطابق ما حسبتَه فعلًا؛ غيابه أفضل من فحص لسؤال آخر.
    - لا تضع check إلا حين تكون الإجابة عددًا أو تعبيرًا أو أزواجًا مرتبة؛ والإجابة الوصفية (تفسير، تعريف، تركيب إلكتروني، مقارنة) لا check لها لأنها ليست عددًا. ولا تنسخ المثال أعلاه: "question" هو ما حسبتَه أنت في هذه المسألة.
 ${isMathContext(b.topic, null, b.subject) ? `16. رسم بياني أو متجهات (لدروس الرياضيات فقط): يجوز أن يحمل "concept" أو "workedExample" حقلًا اختياريًّا واحدًا اسمه "visual"، وبحدٍّ أقصى ${LESSON_VISUALS_MAX} في القسم كله. اكتب في "points" أو "problem" كل ما يحتاجه الطالب (الاقتران مكتوبًا أو مركّبات المتجه): الرسم يوضّح ولا يحمل المعلومة وحده.
-${figureFormatAr()}
+${figureFormatAr()}${slideFigureBlockAr(slideFigureKindsFor("lesson-teaching", b), "lesson-teaching")}
 ` : ''}
 أعد JSON بهذا الشكل فقط:
 {
@@ -177,7 +177,7 @@ Mandatory rules:
    - Omit "check" when none of these fits, and never write a check that is not what you actually computed; no check is better than a check of a different question.
    - Write a "check" only when the answer is a number, an expression or ordered pairs; a descriptive answer (an explanation, a definition, an electron configuration, a comparison) has no check, because it is no number. Do not copy the example above: "question" is what you computed in this problem.
 ${isMathContext(b.topic, null, b.subject) ? `16. A graph or vectors (maths lessons only): a "concept" or the "workedExample" may carry one optional "visual", at most ${LESSON_VISUALS_MAX} in the whole section. Write everything the student needs in "points" or "problem" (the function written out, the vector's components): the drawing illustrates and never carries the information alone.
-${figureFormatEn()}
+${figureFormatEn()}${slideFigureBlockEn(slideFigureKindsFor("lesson-teaching", b), "lesson-teaching")}
 ` : ''}
 Return only JSON in this shape:
 {

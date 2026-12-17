@@ -9,6 +9,8 @@
  * it from here, so a renamed tab cannot leave one of them pointing at the old
  * path.
  *
+ * `my-classes` is `/my-classes` (the tab) — `/classes` and `/classes/[id]` are stack screens above the tabs.
+ *
  * Pure TypeScript so `node --test` can run it.
  */
 

@@ -30,6 +30,7 @@ import { todayISO } from '@/services/planEntries';
 import { defaultLessonIdFor } from '@/services/lessonCopilot';
 import { lessonPickerParams, resolveLessonPrepContext, scopePickerParams } from '@/services/lessonPrep';
 import { showLessonBar, tabVisible, type TabName } from '@/services/tabVisibility';
+import { TYPE } from '@/constants/theme';
 
 /**
  * Ionicons name per tab, for surfaces that need the name rather than the
@@ -38,9 +39,10 @@ import { showLessonBar, tabVisible, type TabName } from '@/services/tabVisibilit
  */
 function iconNameFor(name: string): string {
   switch (name) {
-    case 'index': return 'grid-outline';
+    case 'index': return 'sparkles-outline';
     case 'iqra': return 'chatbubble-ellipses-outline';
     case 'school': return 'school-outline';
+    case 'my-classes': return 'people-outline';
     case 'curriculum': return 'library-outline';
     case 'ai-tools': return 'sparkles-outline';
     case 'notifications': return 'mail-outline';
@@ -82,15 +84,16 @@ function buildTabEntries(isTeacher: boolean, isDesktop: boolean, unread: number)
   return [
     {
       /*
-        The teacher's landing on both sizes: the lesson and what is still
-        missing from it — the two-column workspace on desktop, PhoneToday on a
-        phone (see index.tsx). A parent or student never sees it; index.tsx
-        forwards them.
+        Create — the teacher's landing on both sizes: the lesson, what is still
+        missing from it, and the tools to make it (the two-column workspace on
+        desktop, PhoneToday on a phone; see index.tsx). It was «اليوم» until
+        2026-12-08, when Today and Tools merged. A parent or student never sees
+        it; index.tsx forwards them.
       */
       name: 'index',
-      titleKey: 'tabToday',
+      titleKey: 'tabCreate',
       visible: tabVisible('index', { isTeacher, isDesktop }),
-      icon: tabIcon('today'),
+      icon: tabIcon('tools'),
     },
     {
       // Desktop sidebar only. On a phone the route stays registered (hidden), so
@@ -99,6 +102,13 @@ function buildTabEntries(isTeacher: boolean, isDesktop: boolean, unread: number)
       titleKey: 'tabIqra',
       visible: tabVisible('iqra', { isTeacher, isDesktop }),
       icon: tabIcon('ask'),
+    },
+    {
+      // The class list inside the bar. The URL is /my-classes — see my-classes.tsx.
+      name: 'my-classes',
+      titleKey: 'tabClasses',
+      visible: tabVisible('my-classes', { isTeacher, isDesktop }),
+      icon: tabIcon('classes'),
     },
     {
       // Parents and students only: the weekly timetable (homework joins it
@@ -117,6 +127,7 @@ function buildTabEntries(isTeacher: boolean, isDesktop: boolean, unread: number)
       icon: tabIcon('library'),
     },
     {
+      // Hidden: the grid is on Create. Registered so /ai-tools (and a class's «أنشئ مادة جديدة») still lands.
       name: 'ai-tools',
       titleKey: 'tabTools',
       visible: tabVisible('ai-tools', { isTeacher, isDesktop }),
@@ -268,13 +279,13 @@ function ClassicTabLayout() {
               style={[StyleSheet.absoluteFill, { backgroundColor: colors.card }]}
             />
           ) : null,
-        tabBarLabelStyle: { fontFamily: 'ReadexPro_600SemiBold', fontSize: 11 },
+        tabBarLabelStyle: { fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption },
       }}
     >
       {/*
         ── Landing ──────────────────────────────────────────
         "index" is the route Expo Router lands on. For a teacher, on any size,
-        it is Today («اليوم»): the workspace on desktop, PhoneToday on a phone.
+        it is Create («أنشئ»): the workspace on desktop, PhoneToday on a phone.
         For a parent or student it forwards (see index.tsx) and stays out of the
         bar — which is why it is an ordinary entry in `tabEntries`, with
         `visible` doing the deciding, rather than a hard-coded hidden screen.
@@ -296,7 +307,9 @@ function ClassicTabLayout() {
                     ? {}
                     : { tabBarButton: (props: BottomTabBarButtonProps) => <TourTabButton tabName={entry.name} {...props} /> }),
                 }
-              : HIDDEN
+              // Still titled: the web document title (and the header, where there is one) falls back
+              // to the raw route name («ai-tools», «notifications») for a screen with no `title`.
+              : { ...HIDDEN, title: t(entry.titleKey) }
           }
         />
       ))}
@@ -338,7 +351,7 @@ function ClassicTabLayout() {
     // Not on iQra or Today — CurrentLessonCard and Today's lesson panel already
     // do this job there, full-width and with the Start Class action; a second
     // copy stacked above either would just be the same line twice.
-    // Teachers get the bell beside the lesson bar (on Today it sits in the
+    // Teachers get the bell beside the lesson bar (on Create it sits in the
     // band instead); parents and students have no bar, so they get a slim
     // header carrying just the bell.
     const bell = <NotificationBell />;

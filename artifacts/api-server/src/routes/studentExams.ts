@@ -49,6 +49,7 @@ import {
 import { audioKeysForAttempt, deleteAttemptAudio } from "../lib/attemptAudio.ts";
 import { retakeDecision } from "../modules/assessment/retake.ts";
 import { examVisibleTo } from "../modules/assessment/audience.ts";
+import { notReadinessPaper } from "../modules/assessment/readinessFilter.ts";
 import { assignedStudentsByEvaluation } from "../lib/evaluationAudience.ts";
 import { guardianLinkedStudents, selfLinkedStudentIds } from "../lib/familyAccess.ts";
 import { paperExamIdsFromFlags } from "../modules/assessment/paperExam.ts";
@@ -56,6 +57,7 @@ import {
   feedbackItems,
   feedbackReady,
   reviewItems,
+  rescueLessons,
   studentReviewReady,
   type ReviewQuestion,
 } from "../modules/assessment/answerReview.ts";
@@ -111,7 +113,7 @@ async function loadRetakeCandidates(studentIds: string[], now: Date): Promise<Re
     .from(attempts)
     .innerJoin(evaluations, eq(evaluations.id, attempts.evaluationId))
     .leftJoin(attemptResults, eq(attemptResults.attemptId, attempts.id))
-    .where(and(inArray(attempts.studentId, studentIds), isNotNull(attempts.submittedAt)));
+    .where(and(inArray(attempts.studentId, studentIds), isNotNull(attempts.submittedAt), notReadinessPaper));
 
   const used = await db
     .select({
@@ -228,7 +230,8 @@ async function examRowsFor(studentIds: string[]): Promise<StudentExamRow[]> {
       examTime: evaluations.examTime,
     })
     .from(evaluations)
-    .where(where);
+    // A readiness check is the teacher's alone (readinessFilter.ts).
+    .where(and(where, notReadinessPaper));
 
   // A group check is listed only for its students (support groups); a sitting
   // the student already holds keeps it listed whatever the group.
@@ -362,7 +365,13 @@ router.get("/student/progress", async (req: AuthenticatedRequest, res) => {
               shareCodeExpiresAt: evaluations.shareCodeExpiresAt,
             })
             .from(evaluations)
-            .where(and(inArray(evaluations.classGroupId, [...new Set(classIds)]), eq(evaluations.status, "published")))
+            .where(
+              and(
+                inArray(evaluations.classGroupId, [...new Set(classIds)]),
+                eq(evaluations.status, "published"),
+                notReadinessPaper,
+              ),
+            )
         ).filter(e => !e.shareCodeExpiresAt || e.shareCodeExpiresAt.getTime() > now.getTime())
       : [];
     // A group check never holds back a student outside the group.
@@ -383,7 +392,7 @@ router.get("/student/progress", async (req: AuthenticatedRequest, res) => {
             .from(attempts)
             .leftJoin(attemptResults, eq(attemptResults.attemptId, attempts.id))
             .innerJoin(evaluations, eq(evaluations.id, attempts.evaluationId))
-            .where(and(inArray(attempts.studentId, studentIds), isNotNull(attempts.submittedAt)))
+            .where(and(inArray(attempts.studentId, studentIds), isNotNull(attempts.submittedAt), notReadinessPaper))
         ).map(s => ({ ...s, isProvisional: s.isProvisional ?? true }))
       : [];
     const lessons = studentLessonProgress(sittings, lessonIdsForObjectiveIds);
@@ -539,6 +548,7 @@ router.get("/student/exams/:evaluationId/review", async (req: AuthenticatedReque
           eq(attempts.evaluationId, evaluationId),
           inArray(attempts.studentId, studentIds),
           isNotNull(attempts.submittedAt),
+          notReadinessPaper,
         ),
       )
       .limit(1);
@@ -579,6 +589,15 @@ router.get("/student/exams/:evaluationId/review", async (req: AuthenticatedReque
         : Promise.resolve([]),
     ]);
 
+    const input = {
+      snapshot,
+      answers,
+      grades,
+      stepsById: new Map(live.map(q => [q.id, q.workedSteps])),
+      isAr: row.evaluation.language !== "en",
+    };
+    const items = full ? reviewItems(input) : feedbackItems({ ...input, attemptId: row.attempt.id });
+
     res.json({
       evaluationId,
       title: row.evaluation.title,
@@ -586,16 +605,11 @@ router.get("/student/exams/:evaluationId/review", async (req: AuthenticatedReque
       subjectId: row.evaluation.subjectId,
       // "feedback": right and wrong only, the answers come once the exam closes.
       mode: full ? "full" : "feedback",
-      items: (() => {
-        const input = {
-          snapshot,
-          answers,
-          grades,
-          stepsById: new Map(live.map(q => [q.id, q.workedSteps])),
-          isAr: row.evaluation.language !== "en",
-        };
-        return full ? reviewItems(input) : feedbackItems({ ...input, attemptId: row.attempt.id });
-      })(),
+      items,
+      // «أنقذ أخطاءك»: the lessons behind the questions missed, a lesson id and a
+      // count each. Right and wrong is all the feedback mode shows too, so it
+      // needs no gate of its own and gives nothing the items do not.
+      rescue: rescueLessons(items, snapshot, objectiveId => lessonIdsForObjectiveIds([objectiveId])[0]),
     });
   } catch (err) {
     logger.error({ err }, "student answer review failed");

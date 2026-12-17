@@ -26,6 +26,7 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { sourceCitationLine } from '@/services/kbContext';
+import { TYPE } from '@/constants/theme';
 
 type GroundedSource = {
   titleAr: string;
@@ -132,6 +133,6 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     marginBottom: 12,
   },
-  title: { fontSize: 13, lineHeight: 19 },
-  hint: { fontSize: 13, lineHeight: 20 },
+  title: { fontSize: TYPE.caption, lineHeight: 20 },
+  hint: { fontSize: TYPE.caption, lineHeight: 20 },
 });

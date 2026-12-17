@@ -17,6 +17,7 @@ import type { LessonPlanOutput } from '@/services/ai/AIService';
 import { EditableList, EditableText } from '@/components/ui/Editable';
 import { MathParagraph } from '@/components/ui/MathParagraph';
 import { displayObjective } from '@/services/objectiveDisplay';
+import { TYPE } from '@/constants/theme';
 
 type Colors = {
   foreground: string;
@@ -190,7 +191,7 @@ function Section({
 
 const styles = StyleSheet.create({
   header: { alignItems: 'center', gap: 6, marginBottom: 6 },
-  headerTitle: { fontSize: 13 },
+  headerTitle: { fontSize: TYPE.caption },
   body: { borderWidth: 1, padding: 12, gap: 6 },
   bulletRow: { alignItems: 'flex-start', gap: 8 },
   bulletDot: { width: 5, height: 5, borderRadius: 3, marginTop: 8 },

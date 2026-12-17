@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { isMathsLesson, parsePractice, PRACTICE_TOTAL_MAX } from "../practice.ts";
+import { bestPerLesson, isMathsLesson, parsePractice, PRACTICE_TOTAL_MAX } from "../practice.ts";
 
 const MATHS = "kbl-g5-math-s1-nccd-u2_l3";
 
@@ -24,5 +24,35 @@ describe("parsePractice", () => {
       assert.equal(parsePractice({ lessonId: MATHS, correct, total }).ok, false, `${correct}/${total}`);
     }
     assert.equal(parsePractice(null).ok, false);
+  });
+});
+
+describe("bestPerLesson", () => {
+  it("keeps one row per lesson: the best ratio, the first on a tie", () => {
+    const rows = [
+      { lessonId: "b", correct: 5, total: 10 },
+      { lessonId: "a", correct: 3, total: 10 },
+      { lessonId: "a", correct: 8, total: 10 },
+      { lessonId: "b", correct: 1, total: 2 },
+      { lessonId: "a", correct: 4, total: 5 },
+    ];
+    assert.deepEqual(bestPerLesson(rows), [
+      { lessonId: "a", correct: 8, total: 10 },
+      { lessonId: "b", correct: 5, total: 10 },
+    ]);
+  });
+
+  it("compares ratios, not raw counts (2 of 2 beats 9 of 10)", () => {
+    assert.deepEqual(
+      bestPerLesson([{ lessonId: "a", correct: 9, total: 10 }, { lessonId: "a", correct: 2, total: 2 }]),
+      [{ lessonId: "a", correct: 2, total: 2 }],
+    );
+  });
+
+  it("is empty for no rows and does not mutate its input", () => {
+    assert.deepEqual(bestPerLesson([]), []);
+    const rows = [{ lessonId: "a", correct: 1, total: 2 }];
+    bestPerLesson(rows);
+    assert.deepEqual(rows, [{ lessonId: "a", correct: 1, total: 2 }]);
   });
 });
