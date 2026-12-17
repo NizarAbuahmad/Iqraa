@@ -10,6 +10,24 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Grade 4 «قياس الزوايا ورسمها»: measure and name the type, not angles on a line — 2026-12-17
+
+**What:** one of the eight kinds of `angle_measure` (`lib/math-practice/src/early.ts`) asked for the angle next to
+one on a straight line («زاوية على مستقيم قياسها x°…»). That is Grade 5's lesson «مجموع الزوايا على مستقيم وحول
+نقطة», and the limit was left open in «The 15 held-back Grades 1–9 maths lessons get their ready-made sheets». It now
+asks the book's own task (student book p.93, «أستعمل المنقلة لإيجاد قياس الزوايا… وأحدد نوعها»; the four types by
+measure are lesson 1's, p.88): «قاس طالب زاوية بالمنقلة فوجد أن قياسها x°. ما نوع هذه الزاوية؟», keyed حادة,
+قائمة, منفرجة or مستقيمة. The ready-made sheet `pw-kbl-g4-math-s1-nccd-u5_l2-medium` was rebuilt with `--only`; no
+other sheet changed.
+
+**Verified:** `grade4SecondPass.test.ts` recomputes the new kind's key from the printed measure and requires all four
+types across the draws; `early.test.ts` fails any `angle_measure` stem with «على مستقيم». math-practice 1783 of 1783,
+mobile sheet tests (`mathLessonKinds`, `premade*`, `library*`) 43 of 43, monorepo typecheck clean. All 10 questions
+of the rebuilt sheet read and their keys checked by hand.
+
+**Not done:** the sheet still has one «تتمم زاوية قائمة» question (kind `k === 2`: the angle that makes up a right
+angle). That is not in this lesson's objective either, but it was not the flagged item and is left as it was.
+
 ## Lesson plans: the live prompt asks for a «جادّ» question too — 2026-12-17
 
 **What:** the copy review on 2026-12-08 (#1642) changed the offline collaborative step's «سؤالًا واحدًا حقيقيًا»
