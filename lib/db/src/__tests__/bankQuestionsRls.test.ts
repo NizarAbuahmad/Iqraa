@@ -20,11 +20,11 @@ describe("bank_questions row-level security", { skip: !TEST_URL && "RLS_TEST_DAT
   const run = randomUUID().slice(0, 8);
   const h = (name: string) => `${name}-${run}`;
 
-  const insertAsOwner = async (ownerId: string | null, vis: "catalog" | "private", status: string, hash: string) => {
+  const insertAsOwner = async (ownerId: string | null, vis: "catalog" | "private", status: string, hash: string, marks = 1) => {
     const r = await owner.query(
-      `INSERT INTO bank_questions (owner_id, visibility, lesson_id, type, body, expected_answer, key_basis, status, origin, stem_hash)
-       VALUES ($1,$2,'kb-test-lesson','short_answer','{"prompt":"p"}','{"modelAnswer":"a"}','teacher',$3,'typed',$4) RETURNING id`,
-      [ownerId, vis, status, h(hash)]);
+      `INSERT INTO bank_questions (owner_id, visibility, lesson_id, type, body, expected_answer, key_basis, status, origin, stem_hash, marks)
+       VALUES ($1,$2,'kb-test-lesson','short_answer','{"prompt":"p"}','{"modelAnswer":"a"}','teacher',$3,'typed',$4,$5) RETURNING id`,
+      [ownerId, vis, status, h(hash), marks]);
     created.push(r.rows[0].id);
     return r.rows[0].id as string;
   };
@@ -67,16 +67,21 @@ describe("bank_questions row-level security", { skip: !TEST_URL && "RLS_TEST_DAT
     assert.deepEqual(await col(`SELECT id FROM bank_questions WHERE id = ANY($1)`, [created]), []);
   });
 
-  test("a student account reads no catalog row", () =>
-    as("studentUser", "student", async () => {
-      assert.deepEqual(await col(`SELECT id FROM bank_questions WHERE owner_id IS NULL AND id = ANY($1)`, [created]), []);
-    }));
+  test("a student account reads no catalog row", async () => {
+    const cat = await insertAsOwner(null, "catalog", "approved", "h-stu-cat");
+    await as("teacherA", "teacher", async () => {
+      assert.deepEqual(await col(`SELECT id FROM bank_questions WHERE id = $1`, [cat]), [cat], "a teacher would see it");
+    });
+    await as("studentUser", "student", async () => {
+      assert.deepEqual(await col(`SELECT id FROM bank_questions WHERE id = $1`, [cat]), []);
+    });
+  });
 
   test("a teacher inserts their own private row, and cannot insert a catalog row or one in another's name", () =>
     as("teacherA", "teacher", async () => {
       const ok = await scoped.query(insertSql, [ids.teacherA, "private", h("h-ins")]);
       assert.equal(ok.rowCount, 1);
-      await assert.rejects(scoped.query(insertSql, [null, "catalog", h("h-cat2")]), /row-level security|violates/);
+      await assert.rejects(scoped.query(insertSql, [null, "catalog", h("h-cat2")]), /row-level security/);
       await assert.rejects(scoped.query(insertSql, [ids.teacherB, "private", h("h-x")]), /row-level security/);
     }));
 
@@ -86,8 +91,8 @@ describe("bank_questions row-level security", { skip: !TEST_URL && "RLS_TEST_DAT
     }));
 
   test("a teacher cannot update or delete a catalog row or another teacher's row", async () => {
-    const cat = await insertAsOwner(null, "catalog", "approved", "h-cat3");
-    const other = await insertAsOwner(ids.teacherB, "private", "approved", "h-b2");
+    const cat = await insertAsOwner(null, "catalog", "approved", "h-cat3", 7.5);
+    const other = await insertAsOwner(ids.teacherB, "private", "approved", "h-b2", 7.5);
     await as("teacherA", "teacher", async () => {
       for (const id of [cat, other]) {
         const u = await scoped.query(`UPDATE bank_questions SET marks = 9 WHERE id = $1`, [id]);
@@ -96,8 +101,11 @@ describe("bank_questions row-level security", { skip: !TEST_URL && "RLS_TEST_DAT
         assert.equal(d.rowCount, 0);
       }
     });
-    const still = await owner.query(`SELECT count(*)::int AS n FROM bank_questions WHERE id = ANY($1)`, [[cat, other]]);
-    assert.equal(still.rows[0].n, 2);
+    const still = await owner.query(`SELECT id, marks::text AS marks, owner_id FROM bank_questions WHERE id = ANY($1) ORDER BY owner_id NULLS FIRST`, [[cat, other]]);
+    assert.deepEqual(still.rows, [
+      { id: cat, marks: "7.50", owner_id: null },
+      { id: other, marks: "7.50", owner_id: ids.teacherB },
+    ]);
   });
 
   test("a teacher can update and delete their own private row", async () => {
@@ -113,8 +121,10 @@ describe("bank_questions row-level security", { skip: !TEST_URL && "RLS_TEST_DAT
     await as("teacherA", "teacher", async () => {
       await assert.rejects(
         scoped.query(`UPDATE bank_questions SET visibility = 'catalog', owner_id = NULL WHERE id = $1`, [mine]),
-        /row-level security|violates/);
+        /row-level security/);
     });
+    const row = await owner.query(`SELECT visibility, owner_id FROM bank_questions WHERE id = $1`, [mine]);
+    assert.deepEqual(row.rows, [{ visibility: "private", owner_id: ids.teacherA }]);
   });
 
   test("a teacher cannot give their private row to another teacher by update", async () => {
