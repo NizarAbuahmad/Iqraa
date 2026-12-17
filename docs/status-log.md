@@ -10,6 +10,64 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Question bank, PR 2b — the screen and buttons — 2026-12-17
+
+**What:** the teacher-facing half of the question bank (design: `docs/superpowers/specs/2026-12-17-question-bank-design.md`).
+Stacked on 2a (the write API). Still behind `QUESTION_BANK_ENABLED`, off by default, and **hidden even when the flag is on**:
+the Tools card is declared `hidden: true`, so nothing reaches a teacher until the enabling PR flips the flag, un-hides the
+card and adds its «ما الجديد» entry (with `toolId`) — which is why this PR has none. That PR must also update the appHelp
+text `howQuestionBank` and its rule in `appHelpRules.ts`, which still say there is no question bank.
+- `GET /healthz/features` now also reports `questionBank` (true only for exactly `QUESTION_BANK_ENABLED=true`, read per call,
+  no sign-in). The app reads it strictly (`=== true`, false on any failure) in `services/features.ts`;
+  `useQuestionBankStatus` is three-state (loading / on / off / failed with retry) so the screen never flashes «غير متاح».
+- `services/questionBank.ts` + `questionBankApi.ts`: the client — list, save from an evaluation question, retire, copy to a
+  draft; `classifyBankError` maps the server's codes (a code-less 404 on the list = flag off; on the copy route it can mean
+  flag off or a missing evaluation, so `qbErrNotFound` is worded for both).
+- **The screen `/ai-tools/question-bank`** («بنك الأسئلة»): the generators' lesson picker (KB `lessonId` carried, never
+  re-derived), filters (source: all / ready-made / mine; type; level), 50 per page with «المزيد», a checkbox card per
+  question (stem, figure, type, marks, key badge, book note, «حذف» on the teacher's own rows), up to 20 ticked, and either
+  «أضف إلى هذا التقييم» (opened from an evaluation) or «أضف إلى تقييم» (a chooser of the teacher's drafts). A copy needs an
+  objective on the paper and a competency; **ready-made rows carry neither**, so a copy that comes back `objective_required` /
+  `competency_required` opens a small choose panel (objectives of this lesson first; the four competencies) and retries.
+  An objective is sent without asking only when exactly one objective on the paper belongs to the browsed lesson, and a
+  choice is tied to the evaluation and the lesson it was made for.
+- **Badges say only what the key basis says**: `verified` → «تم التحقق» (shield, success colour — the only one that uses it);
+  `computed` → «محسوبة»; `book-key` → «مفتاح من دليل المعلم» (neutral; the book prints that answer, the verifier did not
+  judge it); `teacher` → «سؤالي»; `admin_approved_ai` → «معتمد من الإدارة»; anything else → «غير متحقق منه».
+- **Evaluation editor:** «احفظ في بنكي» on each saveable question card (outside the draft-only gate; not for paper questions,
+  questions without a curriculum lesson, or questions that were themselves copied from the bank) and «من البنك» next to
+  «أضِف سؤالًا من إعدادك» in the draft block (hidden on readiness papers; passes the evaluation, and the lesson when the paper
+  has one: the app's `bankScreenParams` sends `lessonId` **and** `topic`, because the screen only accepts a carried lesson with
+  its `topic`). The editor refetches its evaluation on return.
+- A hand-typed question in the editor is `source: 'teacher'` and saved through the evaluation-question route, so no
+  `origin: 'typed'` content save exists in 2b; the API's content-save path stays unused by the app. 2c (not started): export
+  from the bank to a quiz or worksheet (the quiz has only four types), a save button on generator results; PR 3: AI batch,
+  admin approval, the report endpoint.
+- `services/locales`: 49 `qb*` keys in both languages; `CONCEPTS['question-bank']` (colour `#6B4423`, chosen because the
+  first pick failed the ΔE pin against another tool).
+
+**Verified:**
+- Root `pnpm run typecheck`: clean. `artifacts/mobile pnpm test`: 11216 tests, 11206 pass, 0 fail, 10 skipped.
+  `artifacts/api-server pnpm build && pnpm test` against a throwaway local Postgres with `REQUIRE_DB_TESTS=true`: 4630 / 4630.
+- Against the **real API** (flag on, seeded bank, a throwaway teacher) in a browser with Playwright: the screen on phone
+  (light and dark), a catalog copy through the choose panel for a same-lesson and an other-lesson draft (request bodies and
+  `evaluation_questions` counts checked), the editor's save (201, then 200 «محفوظ من قبل», a double click sent one POST) and
+  «من البنك» → pick two → back in the editor with both added; English LTR and a desktop width on the editor.
+- Reviews: every task had a spec + quality review except Task 4's second fix round and Task 5, which got the final
+  whole-branch review; each review's findings were fixed (the largest: ready-made rows could never be copied; `book-key`
+  wore the verified badge; a stale choice could file a question under another lesson's objective).
+
+**Not verified:** a phone or tablet; the last fix commit's screens in a browser (source pins and unit tests only); the
+«مفتاح من دليل المعلم» badge and the «paper full» message on screen (no such rows in the browsed lesson); failure toasts in
+the editor (offline, rate limit); the desktop layout of the bank screen after the fix rounds; the Arabic of the seeded
+questions themselves.
+
+**Known limits:** the choose step asks for the objective and the competency one after the other, so a draft of another lesson
+asks twice; a copy of a catalog row into a paper becomes `source: 'teacher'` and cannot be re-saved from the editor (the button
+is hidden to avoid a duplicate); the drafts chooser does not say which draft covers this lesson (`GET /evaluations` returns no
+objectives); the book note under a `book-key` card may repeat «من دليل المعلم»; `howQuestionBank` help text goes stale when the
+flag is enabled.
+
 ## Question bank, PR 2a — save, edit and copy API — 2026-12-17
 
 **What:** the write half of the question bank, API only (design:
