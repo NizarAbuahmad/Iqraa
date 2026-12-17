@@ -241,6 +241,15 @@ const AFTER_CLASS_ALL: ToolDef[] = [
     ...look('teaching-strategies'),
     route: '/teaching-strategies',
   },
+  // hidden until QUESTION_BANK_ENABLED is turned on: the enabling PR removes this and adds the ما الجديد entry
+  {
+    id: 'question-bank',
+    titleKey: 'qbTitle',
+    descKey: 'qbSubtitle',
+    route: '/ai-tools/question-bank',
+    hidden: true,
+    ...look('question-bank'),
+  },
 ];
 
 /**

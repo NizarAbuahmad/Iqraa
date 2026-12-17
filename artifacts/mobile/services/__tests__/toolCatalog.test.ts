@@ -32,6 +32,9 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import {
   AFTER_CLASS, ALL_TOOLS, BEFORE_CLASS, CHAT_MENU_TOOLS, CHAT_NATIVE_TOOLS, DURING_CLASS, TAB_TOOLS, WORKFLOW,
@@ -97,6 +100,19 @@ describe('toolCatalog — the offered surface', () => {
       const owner = byRoute.get(tool.route);
       assert.equal(owner, undefined, `${tool.id} shares ${tool.route} with ${owner}`);
       byRoute.set(tool.route, tool.id);
+    }
+  });
+});
+
+describe('toolCatalog — the hidden question bank', () => {
+  // The bank's card stays out of every list until QUESTION_BANK_ENABLED is on; the enabling PR deletes the
+  // `hidden` line and adds the «ما الجديد» entry. Until then the catalog source must still declare it, so the
+  // card cannot silently go missing or silently appear.
+  it('is declared hidden in the catalog source and on no menu', () => {
+    const text = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'toolCatalog.ts'), 'utf8');
+    assert.match(text, /id: 'question-bank',[\s\S]*?route: '\/ai-tools\/question-bank',\s*hidden: true,/);
+    for (const list of [ALL_TOOLS, TAB_TOOLS, CHAT_MENU_TOOLS, BEFORE_CLASS, DURING_CLASS, AFTER_CLASS]) {
+      assert.ok(!list.some(t => t.id === 'question-bank'));
     }
   });
 });
