@@ -267,6 +267,13 @@
       "when": 1797186249900,
       "tag": "0037_colossal_scorpion",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797499906527,
+      "tag": "0038_yellow_black_tom",
+      "breakpoints": true
     }
   ]
 }
