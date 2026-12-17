@@ -1,0 +1,521 @@
+/**
+ * «بنك الأسئلة» — browse the questions the bank holds for one lesson (ready-made ones and the teacher's own),
+ * tick some and add them to a draft evaluation. Nothing here calls a model.
+ *
+ * Two ways in. From an evaluation's editor (`evaluationId` param, "pick mode") the one action adds to that
+ * evaluation and goes back. From the Tools tab there is no evaluation yet, so the action lists the teacher's
+ * draft evaluations and adds to the chosen one.
+ *
+ * The lesson is a KB id carried by `usePickedLesson`, never re-derived from a title. The screen renders its
+ * «not available» state while the server flag is off, so a deep link then shows nothing useful.
+ */
+import React, { useEffect, useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useLocalSearchParams, router } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useColors } from '@/hooks/useColors';
+import { useLanguage } from '@/context/LanguageContext';
+import { useTeacherScope } from '@/hooks/useTeacherScope';
+import { usePickedLesson } from '@/hooks/usePickedLesson';
+import { useQuestionBankEnabled } from '@/hooks/useQuestionBankEnabled';
+import { CONTENT_MAX_WIDTH } from '@/constants/layout';
+import { ICON, conceptOf } from '@/constants/icons';
+import { RADIUS, SPACE, TYPE } from '@/constants/theme';
+import { getPickerGrades, getPickerSubjects } from '@/services/curriculumData';
+import { scopeFromParams, subjectPickerLabels, topicForScope } from '@/services/lessonPrep';
+import { contentLang, topicInLang } from '@/services/contentLanguage';
+import { carriedLessonTopic } from '@/services/pickedLesson';
+import { readableOn, textOn } from '@/services/readableColor';
+import { confirm } from '@/services/confirm';
+import { getEvaluation, listEvaluations, type Evaluation } from '@/services/evaluations';
+import {
+  bankBookNote,
+  bankQuestionStem,
+  classifyBankError,
+  keyBasisBadge,
+  saveLessonId,
+  type BadgeKind,
+  type BankFailure,
+  type BankQuestion,
+  type BankType,
+} from '@/services/questionBank';
+import { questionBankApi } from '@/services/questionBankApi.default';
+import { ToolHeader } from '@/components/ui/ToolHeader';
+import { Button } from '@/components/ui/Button';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { LoadError } from '@/components/ui/LoadError';
+import { Toast } from '@/components/ui/Toast';
+import { useSurface } from '@/components/ui/Surface';
+import { PickerField } from '@/components/ui/PickerField';
+import { StrandedSelectionNote } from '@/components/ui/StrandedSelectionNote';
+import { TopicSelector } from '@/components/ui/TopicSelector';
+import { QuestionFigure } from '@/components/ui/QuestionFigure';
+import { QuestionVisual } from '@/components/ui/QuestionVisual';
+import { LessonCard } from '@/components/generator/LessonCard';
+import { SegmentedControl } from '@/components/generator/SegmentedControl';
+import { ChipGroup } from '@/components/generator/ChipGroup';
+
+/** The most questions one copy may carry: the API's `MAX_FROM_BANK`. */
+export const BANK_COPY_LIMIT = 20;
+const PAGE_SIZE = 50;
+
+const SCOPES = ['all', 'catalog', 'mine'] as const;
+type Scope = (typeof SCOPES)[number];
+
+const TYPES: readonly BankType[] = [
+  'multiple_choice', 'true_false', 'matching', 'fill_blank', 'short_answer', 'open_ended', 'problem_solving', 'practical_task',
+];
+const TYPE_LABEL = {
+  multiple_choice: 'typeMultipleChoice',
+  true_false: 'typeTrueFalse',
+  matching: 'typeMatching',
+  fill_blank: 'typeFillBlank',
+  short_answer: 'typeShortAnswer',
+  open_ended: 'typeOpenEnded',
+  problem_solving: 'typeProblemSolving',
+  practical_task: 'typePracticalTask',
+} as const satisfies Record<BankType, string>;
+
+const LEVELS = ['basic', 'standard', 'advanced'] as const;
+type Level = (typeof LEVELS)[number];
+const LEVEL_LABEL = {
+  basic: 'evalDifficultyBasic',
+  standard: 'evalDifficultyStandard',
+  advanced: 'evalDifficultyAdvanced',
+} as const satisfies Record<Level, string>;
+
+const BADGE_ICON: Record<BadgeKind, keyof typeof Ionicons.glyphMap> = {
+  checked: 'shield-checkmark',
+  computed: 'calculator-outline',
+  owned: 'person-outline',
+  unchecked: 'help-circle-outline',
+  approved: 'ribbon-outline',
+};
+
+/** The evaluation's own learning outcome to file a copied question under when the bank row's is not one of them (the server prefers the row's). */
+function fallbackObjective(objectiveIds: readonly string[] | undefined): string | undefined {
+  return objectiveIds?.find(id => saveLessonId(id) !== undefined);
+}
+
+export default function QuestionBankScreen() {
+  const enabled = useQuestionBankEnabled();
+  if (!enabled) return <Unavailable />;
+  return <BankScreen />;
+}
+
+function Unavailable() {
+  const colors = useColors();
+  const { t } = useLanguage();
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.background, justifyContent: 'center' }}>
+      <EmptyState icon="lock-closed-outline" title={t('qbUnavailable')} body={t('qbErrDisabled')} />
+    </View>
+  );
+}
+
+function BankScreen() {
+  const colors = useColors();
+  const { t, lang: uiLang, isRTL } = useLanguage();
+  const insets = useSafeAreaInsets();
+  const topPad = insets.top + (insets.top === 0 ? 16 : 0);
+  const surface = useSurface();
+  const queryClient = useQueryClient();
+  const params = useLocalSearchParams<{
+    lessonId?: string; topic?: string; gradeIdx?: string; subjectIdx?: string; evaluationId?: string;
+  }>();
+  const evaluationId = typeof params.evaluationId === 'string' && params.evaluationId ? params.evaluationId : undefined;
+
+  const accent = conceptOf('question-bank').color;
+  const ink = readableOn(accent, colors.card);
+  const align = isRTL ? 'right' : 'left';
+  const row = isRTL ? 'row-reverse' : 'row';
+
+  // --- the lesson: grade, subject, topic and the KB id (the same wiring as the quiz screen) ---
+  const grades = getPickerGrades();
+  const subjects = getPickerSubjects();
+  const gradeNames = grades.map(g => (uiLang === 'ar' ? g.nameAr : g.name));
+  const teacherScope = useTeacherScope();
+  const [initialScope] = useState(() => scopeFromParams(params, uiLang, teacherScope.defaultScope, teacherScope));
+  const [gradeIdx, setGradeIdx] = useState(initialScope.gradeIdx);
+  const [subjectIdx, setSubjectIdx] = useState(initialScope.subjectIdx);
+  const subjectHidden = teacherScope.subjectHiddenFor(grades[gradeIdx]!.id);
+  const subjectNames = subjectPickerLabels(grades[gradeIdx]!.id, uiLang);
+  const lang = contentLang(subjects[subjectIdx]!.id, uiLang);
+  const [topic, setTopic] = useState(() => {
+    const initial = topicForScope(params, uiLang, teacherScope.defaultScope, teacherScope);
+    const initialLang = contentLang(subjects[initialScope.subjectIdx]!.id, uiLang);
+    return (initial.trim() && carriedLessonTopic(params.lessonId, initialLang)) || topicInLang(
+      initial, uiLang, initialLang,
+      { gradeId: grades[initialScope.gradeIdx]!.id, subjectId: subjects[initialScope.subjectIdx]!.id },
+    );
+  });
+  const kbScope = { gradeId: grades[gradeIdx]!.id, subjectId: subjects[subjectIdx]!.id };
+  const pickedLesson = usePickedLesson(params.lessonId, topic, kbScope);
+  const lessonId = pickedLesson.lessonId;
+  const [lessonOpen, setLessonOpen] = useState(() => !topic.trim());
+  useEffect(() => { if (!topic.trim()) setLessonOpen(true); }, [topic]);
+
+  // --- filters ---
+  const [scopeIdx, setScopeIdx] = useState(0);
+  const scope: Scope = SCOPES[scopeIdx]!;
+  const [type, setType] = useState<BankType | 'all'>('all');
+  const [level, setLevel] = useState<Level | 'all'>('all');
+
+  const scopeLabels = [t('qbScopeAll'), t('qbScopeCatalog'), t('qbScopeMine')];
+  const typeOptions = [{ id: 'all' as const, label: t('qbTypeAll') }, ...TYPES.map(id => ({ id, label: t(TYPE_LABEL[id]) }))];
+  const levelOptions = [{ id: 'all' as const, label: t('qbDifficultyAll') }, ...LEVELS.map(id => ({ id, label: t(LEVEL_LABEL[id]) }))];
+
+  // --- the list: only once a lesson exists, 50 at a time ---
+  const listKey = ['question-bank', lessonId, scope, type, level] as const;
+  const list = useInfiniteQuery({
+    queryKey: listKey,
+    enabled: !!lessonId,
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) => questionBankApi.list({
+      lessonId: lessonId!,
+      scope,
+      type: type === 'all' ? undefined : type,
+      difficulty: level === 'all' ? undefined : level,
+      limit: PAGE_SIZE,
+      offset: pageParam,
+    }),
+    getNextPageParam: (last, all) => {
+      const loaded = all.reduce((n, p) => n + p.items.length, 0);
+      return last.items.length > 0 && loaded < last.total ? loaded : undefined;
+    },
+    retry: false,
+  });
+  const items: BankQuestion[] = useMemo(() => list.data?.pages.flatMap(p => p.items) ?? [], [list.data]);
+  const listFailure: BankFailure | null = list.isError ? classifyBankError(list.error) : null;
+
+  // --- selection, capped at what one copy may carry ---
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => { setSelected(new Set()); }, [lessonId]);
+  const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null);
+  const [toast, setToast] = useState('');
+  const [toastVisible, setToastVisible] = useState(false);
+  const say = (message: string) => { setToast(message); setToastVisible(true); };
+
+  const failureText = (f: BankFailure): string => {
+    switch (f) {
+      case 'disabled': return t('qbErrDisabled');
+      case 'not_found': return t('qbErrNotFound');
+      case 'not_draft': return t('qbErrNotDraft');
+      case 'objective_required': return t('qbErrObjective');
+      case 'competency_required': return t('qbErrCompetency');
+      case 'too_many': return t('qbErrTooMany', BANK_COPY_LIMIT);
+      case 'rate_limited': return t('qbErrRate');
+      case 'offline': return t('qbErrOffline');
+      default: return t('qbErrOther');
+    }
+  };
+
+  const toggle = (id: string) => {
+    setNotice(null);
+    setSelected(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) { next.delete(id); return next; }
+      if (next.size >= BANK_COPY_LIMIT) {
+        setNotice({ text: t('qbErrTooMany', BANK_COPY_LIMIT), error: true });
+        return prev;
+      }
+      next.add(id);
+      return next;
+    });
+  };
+
+  // --- the target evaluation ---
+  const pickedEvaluation = useQuery({
+    queryKey: ['evaluation', evaluationId] as const,
+    queryFn: () => getEvaluation(evaluationId!),
+    enabled: !!evaluationId,
+  });
+  const [chooserOpen, setChooserOpen] = useState(false);
+  const drafts = useQuery({
+    queryKey: ['evaluations', 'drafts'] as const,
+    queryFn: async () => (await listEvaluations()).filter(e => e.status === 'draft'),
+    enabled: chooserOpen && !evaluationId,
+  });
+  const [adding, setAdding] = useState(false);
+
+  const addTo = async (targetId: string, objectiveIds: readonly string[] | undefined) => {
+    if (selected.size === 0 || adding) return;
+    setAdding(true);
+    setNotice(null);
+    try {
+      const objectiveId = fallbackObjective(objectiveIds);
+      const res = await questionBankApi.copyToEvaluation(targetId, {
+        bankQuestionIds: [...selected],
+        ...(objectiveId ? { objectiveId } : {}),
+      });
+      await queryClient.invalidateQueries({ queryKey: ['evaluation', targetId] });
+      await queryClient.invalidateQueries({ queryKey: ['evaluations'] });
+      if (evaluationId) {
+        router.back();
+        return;
+      }
+      setChooserOpen(false);
+      setSelected(new Set());
+      say(t('qbAdded', res.created.length));
+    } catch (e) {
+      // Whatever failed, the selection stays: the teacher can fix the cause and press again.
+      setNotice({ text: failureText(classifyBankError(e)), error: true });
+    } finally {
+      setAdding(false);
+    }
+  };
+
+  const onAction = () => {
+    if (selected.size === 0) return;
+    if (evaluationId) void addTo(evaluationId, pickedEvaluation.data?.evaluation.objectiveIds);
+    else setChooserOpen(open => !open);
+  };
+
+  const retire = async (q: BankQuestion) => {
+    const ok = await confirm({
+      title: t('qbRetire'),
+      message: t('qbRetireConfirm'),
+      confirmLabel: t('qbRetire'),
+      cancelLabel: t('cancel'),
+      destructive: true,
+    });
+    if (!ok) return;
+    try {
+      await questionBankApi.retire(q.id);
+      setSelected(prev => { const next = new Set(prev); next.delete(q.id); return next; });
+      await queryClient.invalidateQueries({ queryKey: ['question-bank'] });
+      say(t('qbRetired'));
+    } catch (e) {
+      setNotice({ text: failureText(classifyBankError(e)), error: true });
+    }
+  };
+
+  const badgeInk = (kind: BadgeKind): string => {
+    // Only a checked key wears the success colour; a teacher's own and an unchecked one never do.
+    switch (kind) {
+      case 'checked': return readableOn(colors.success, colors.card);
+      case 'unchecked': return readableOn(colors.warning, colors.card);
+      case 'owned': return colors.mutedForeground;
+      default: return readableOn(colors.primary, colors.card);
+    }
+  };
+
+  const renderCard = (q: BankQuestion) => {
+    const checked = selected.has(q.id);
+    const badge = keyBasisBadge(q.keyBasis);
+    const bi = badgeInk(badge.kind);
+    const stem = bankQuestionStem(q, uiLang === 'ar');
+    const note = bankBookNote(q, uiLang === 'ar' ? 'ar' : 'en');
+    return (
+      <View key={q.id} style={[surface, styles.card, checked && { borderColor: ink }]}>
+        <Pressable
+          onPress={() => toggle(q.id)}
+          accessibilityRole="checkbox"
+          aria-checked={checked}
+          style={[styles.cardRow, { flexDirection: row }]}
+        >
+          <View style={[styles.box, { borderColor: checked ? ink : colors.mutedForeground, backgroundColor: checked ? ink : colors.card }]}>
+            {checked ? <Ionicons name="checkmark" size={ICON.lg} color={textOn(ink)} /> : null}
+          </View>
+          <View style={styles.cardBody}>
+            <View style={[styles.chips, { flexDirection: row }]}>
+              <Text style={[styles.chip, { color: ink, borderColor: ink }]}>{t(TYPE_LABEL[q.type])}</Text>
+              <Text style={[styles.meta, { color: colors.mutedForeground }]}>{t('marksAbbrev', String(q.marks))}</Text>
+              <Text style={[styles.meta, { color: colors.mutedForeground }]}>{t(LEVEL_LABEL[q.difficulty])}</Text>
+              <View style={[styles.badge, { flexDirection: row }]}>
+                <Ionicons name={BADGE_ICON[badge.kind]} size={ICON.md} color={bi} />
+                <Text style={[styles.meta, { color: bi }]}>{t(badge.labelKey)}</Text>
+              </View>
+            </View>
+            <Text style={[styles.stem, { color: colors.foreground, textAlign: align }]}>{stem}</Text>
+            <QuestionFigure body={q.body} captionColor={colors.mutedForeground} />
+            <QuestionVisual body={q.body} lang={uiLang === 'ar' ? 'ar' : 'en'} />
+            {note ? <Text style={[styles.meta, { color: colors.mutedForeground, textAlign: align }]}>{note}</Text> : null}
+          </View>
+        </Pressable>
+        {q.mine ? (
+          <Pressable
+            onPress={() => { void retire(q); }}
+            accessibilityRole="button"
+            style={[styles.retire, { alignSelf: isRTL ? 'flex-start' : 'flex-end' }]}
+          >
+            <Ionicons name="trash-outline" size={ICON.md} color={colors.destructive} />
+            <Text style={[styles.meta, { color: colors.destructive }]}>{t('qbRetire')}</Text>
+          </Pressable>
+        ) : null}
+      </View>
+    );
+  };
+
+  const emptyBody = scope === 'mine' ? t('qbEmptyMine') : t('qbEmpty');
+  const actionLabel = evaluationId ? t('qbAddToThisEvaluation') : t('qbAddToEvaluation');
+  const barPad = Math.max(insets.bottom, SPACE.md);
+
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: SPACE.page, width: '100%', maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' }}
+        keyboardShouldPersistTaps="handled"
+      >
+        <ToolHeader
+          topPad={topPad}
+          isRTL={isRTL}
+          title={t('qbTitle')}
+          subtitle={t('qbSubtitle')}
+          concept="question-bank"
+          sourceBadge={false}
+        />
+
+        <View style={styles.body}>
+          <LessonCard
+            gradeLabel={gradeNames[gradeIdx]!}
+            subjectLabel={subjectNames[subjectIdx]!}
+            subjectId={subjects[subjectIdx]!.id}
+            topic={topic}
+            grounded={!!lessonId}
+            expanded={lessonOpen}
+            locked={!topic.trim()}
+            onToggle={() => setLessonOpen(open => !open)}
+          >
+            <PickerField label={t('grade')} value={gradeNames[gradeIdx]!} options={gradeNames} onChange={setGradeIdx} hidden={teacherScope.gradeHidden} colors={colors} isRTL={isRTL} accent={ink} />
+            <StrandedSelectionNote hidden={subjectHidden} index={subjectIdx} message={t(teacherScope.strandedNoteKey(grades[gradeIdx]!.id, subjectIdx))} isRTL={isRTL} colors={colors} />
+            <PickerField label={t('subjects')} value={subjectNames[subjectIdx]!} options={subjectNames} onChange={setSubjectIdx} colors={colors} isRTL={isRTL} accent={ink} hidden={subjectHidden} />
+            <TopicSelector
+              subjectId={subjects[subjectIdx]!.id}
+              gradeId={grades[gradeIdx]!.id}
+              value={topic}
+              onChange={text => setTopic(text)}
+              onSelectionDetail={pickedLesson.onSelectionDetail}
+              allowedKinds={['lesson']}
+              lang={lang}
+              isRTL={isRTL}
+              colors={colors}
+              accent={ink}
+              t={t}
+            />
+          </LessonCard>
+
+          <SegmentedControl label={t('qbTitle')} options={scopeLabels} index={scopeIdx} onChange={setScopeIdx} accent={accent} />
+          <ChipGroup
+            label={t('questionTypesLabel')}
+            options={typeOptions}
+            selected={new Set<BankType | 'all'>([type])}
+            onToggle={id => setType(id)}
+            single
+            accent={accent}
+          />
+          <ChipGroup
+            label={t('evalDifficultyLabel')}
+            options={levelOptions}
+            selected={new Set<Level | 'all'>([level])}
+            onToggle={id => setLevel(id)}
+            single
+            accent={accent}
+          />
+
+          {!lessonId ? (
+            <Text style={[styles.hint, { color: colors.mutedForeground, textAlign: align }]}>{t('qbPickLesson')}</Text>
+          ) : list.isPending ? (
+            <Text style={[styles.hint, { color: colors.mutedForeground, textAlign: align }]}>{t('loading')}</Text>
+          ) : listFailure === 'disabled' ? (
+            <EmptyState icon="lock-closed-outline" title={t('qbUnavailable')} body={t('qbErrDisabled')} style={styles.flush} />
+          ) : listFailure ? (
+            <LoadError message={failureText(listFailure)} onRetry={() => { void list.refetch(); }} />
+          ) : items.length === 0 ? (
+            <EmptyState icon="albums-outline" title={emptyBody} style={styles.flush} />
+          ) : (
+            <View style={styles.list}>
+              {items.map(renderCard)}
+              {list.hasNextPage ? (
+                <Button
+                  label={t('qbLoadMore')}
+                  variant="secondary"
+                  onPress={() => { void list.fetchNextPage(); }}
+                  loading={list.isFetchingNextPage}
+                  fullWidth
+                />
+              ) : null}
+            </View>
+          )}
+        </View>
+      </ScrollView>
+
+      {/* Outside the scroll area, next to the button that caused it: a failure above the fold went unseen. */}
+      {notice ? (
+        <View style={[styles.notice, { borderColor: colors.destructive, backgroundColor: colors.card }]} accessibilityRole="alert">
+          <Text style={[styles.noticeText, { color: colors.destructive, textAlign: align }]}>{notice.text}</Text>
+        </View>
+      ) : null}
+
+      {chooserOpen && !evaluationId ? (
+        <View style={[styles.chooser, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Text style={[styles.chooserTitle, { color: colors.foreground, textAlign: align }]}>{t('qbPickEvaluation')}</Text>
+          {drafts.isPending ? (
+            <Text style={[styles.hint, { color: colors.mutedForeground, textAlign: align }]}>{t('loading')}</Text>
+          ) : drafts.isError ? (
+            <LoadError message={failureText(classifyBankError(drafts.error))} onRetry={() => { void drafts.refetch(); }} />
+          ) : (drafts.data ?? []).length === 0 ? (
+            <Text style={[styles.hint, { color: colors.mutedForeground, textAlign: align }]}>{t('qbNoDraftEvaluations')}</Text>
+          ) : (
+            <ScrollView style={styles.chooserList}>
+              {(drafts.data ?? []).map((e: Evaluation) => (
+                <Pressable
+                  key={e.id}
+                  onPress={() => { void addTo(e.id, e.objectiveIds); }}
+                  disabled={adding}
+                  accessibilityRole="button"
+                  style={[styles.draftRow, { borderColor: colors.border, flexDirection: row, opacity: adding ? 0.6 : 1 }]}
+                >
+                  <Text style={[styles.draftTitle, { color: colors.foreground, textAlign: align }]} numberOfLines={2}>
+                    {uiLang === 'ar' ? e.titleAr || e.title : e.title}
+                  </Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          )}
+        </View>
+      ) : null}
+
+      <View style={[styles.bar, { backgroundColor: colors.card, borderColor: colors.border, paddingBottom: barPad, flexDirection: row }]}>
+        <Text style={[styles.barCount, { color: colors.foreground, textAlign: align }]}>{t('qbSelectedCount', selected.size)}</Text>
+        <Button
+          label={actionLabel}
+          onPress={onAction}
+          fill={accent}
+          disabled={selected.size === 0}
+          loading={adding}
+        />
+      </View>
+
+      <Toast visible={toastVisible} message={toast} onHide={() => setToastVisible(false)} bottomOffset={96} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  body: { padding: SPACE.lg, gap: SPACE.lg },
+  list: { gap: SPACE.md },
+  flush: { paddingTop: 0, paddingHorizontal: 0 },
+  hint: { fontSize: TYPE.body, lineHeight: 24, fontFamily: 'Almarai_400Regular' },
+  notice: { borderWidth: 1, borderRadius: RADIUS.md, padding: SPACE.md, marginHorizontal: SPACE.lg, marginBottom: SPACE.sm },
+  noticeText: { fontSize: TYPE.body, lineHeight: 24, fontFamily: 'Almarai_400Regular' },
+  card: { padding: SPACE.md, gap: SPACE.sm },
+  cardRow: { alignItems: 'flex-start', gap: SPACE.md, minHeight: 44 },
+  box: { width: 24, height: 24, borderRadius: RADIUS.sm, borderWidth: 2, alignItems: 'center', justifyContent: 'center', marginTop: SPACE.xs },
+  cardBody: { flex: 1, gap: SPACE.sm },
+  chips: { flexWrap: 'wrap', alignItems: 'center', gap: SPACE.sm },
+  chip: { fontSize: TYPE.caption, fontFamily: 'ReadexPro_500Medium', borderWidth: 1, borderRadius: RADIUS.pill, paddingHorizontal: SPACE.sm, paddingVertical: SPACE.xxs },
+  meta: { fontSize: TYPE.caption, lineHeight: 20, fontFamily: 'Almarai_400Regular' },
+  badge: { alignItems: 'center', gap: SPACE.xs },
+  stem: { fontSize: TYPE.body, lineHeight: 26, fontFamily: 'Almarai_400Regular' },
+  retire: { flexDirection: 'row', alignItems: 'center', gap: SPACE.xs, minHeight: 44, paddingHorizontal: SPACE.sm },
+  chooser: { borderTopWidth: 1, padding: SPACE.lg, gap: SPACE.sm, maxHeight: 280 },
+  chooserTitle: { fontSize: TYPE.body, fontFamily: 'ReadexPro_600SemiBold' },
+  chooserList: { flexGrow: 0 },
+  draftRow: { minHeight: 44, borderBottomWidth: 1, alignItems: 'center', paddingVertical: SPACE.sm },
+  draftTitle: { flex: 1, fontSize: TYPE.body, lineHeight: 24, fontFamily: 'Almarai_400Regular' },
+  bar: { borderTopWidth: 1, paddingHorizontal: SPACE.lg, paddingTop: SPACE.md, alignItems: 'center', justifyContent: 'space-between', gap: SPACE.md },
+  barCount: { flex: 1, fontSize: TYPE.body, fontFamily: 'ReadexPro_500Medium' },
+});
