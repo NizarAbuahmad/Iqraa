@@ -185,3 +185,112 @@ test("wrongly-typed fields fail validation rather than throw", () => {
   assert.equal(r.ok, false);
   if (!r.ok) assert.equal(r.code, "invalid_question");
 });
+
+// ---- fix round 1 ----
+const mcq = (options: unknown[], ids = ["a"]) => ({
+  type: "multiple_choice",
+  body: { stem: "s", options },
+  expectedAnswer: { optionIds: ids },
+});
+const optN = (n: number, text = "t") =>
+  Array.from({ length: n }, (_, i) => ({ id: `o${i}`, text: `${text}${i}` }));
+const tooLarge = (raw: unknown) => {
+  const r = rebuildQuestion(raw);
+  assert.equal(r.ok, false);
+  if (!r.ok) assert.equal(r.code, "too_large");
+};
+
+test("option text cap is 500", () => {
+  const o = optN(3);
+  o[0] = { id: "o0", text: "x".repeat(501) };
+  tooLarge(mcq(o, ["o0"]));
+  o[0] = { id: "o0", text: "x".repeat(500) };
+  assert.ok(rebuildQuestion(mcq(o, ["o0"])).ok);
+});
+
+test("12 options ok, 13 too_large", () => {
+  assert.ok(rebuildQuestion(mcq(optN(12), ["o0"])).ok);
+  tooLarge(mcq(optN(13), ["o0"]));
+});
+
+test("13 pairs and 13 blanks are too_large; 12 ok", () => {
+  const items = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `${i}`, text: `t${i}` }));
+  const pairs = (n: number) => Array.from({ length: n }, (_, i) => ({ left: `${i}`, right: `${i}` }));
+  const m = (n: number) => ({
+    type: "matching",
+    body: { left: items(n), right: items(n) },
+    expectedAnswer: { pairs: pairs(n) },
+  });
+  assert.ok(rebuildQuestion(m(12)).ok);
+  tooLarge(m(13));
+  const f = (n: number) => ({
+    type: "fill_blank",
+    body: { template: Array.from({ length: n }, (_, i) => `{{${i + 1}}}`).join(" ") },
+    expectedAnswer: { blanks: Array.from({ length: n }, () => ({ accept: ["a"] })) },
+  });
+  assert.ok(rebuildQuestion(f(12)).ok);
+  tooLarge(f(13));
+});
+
+test("list-item texts cap at 500", () => {
+  tooLarge(sa({ expectedAnswer: { modelAnswer: "m", keyConcepts: ["k".repeat(501)] } }));
+  tooLarge({
+    type: "practical_task",
+    body: { prompt: "p", steps: ["s".repeat(501)] },
+    expectedAnswer: { successCriteria: ["c"] },
+  });
+  tooLarge({
+    type: "practical_task",
+    body: { prompt: "p" },
+    expectedAnswer: { successCriteria: ["c".repeat(501)] },
+  });
+  tooLarge({
+    type: "fill_blank",
+    body: { template: "{{1}}" },
+    expectedAnswer: { blanks: [{ accept: ["a".repeat(501)] }] },
+  });
+});
+
+test("id cap is 100", () => {
+  const o = optN(3);
+  o[0] = { id: "i".repeat(101), text: "t" };
+  tooLarge(mcq(o, ["o1"]));
+});
+
+test("a 20,000-deep rubric never throws", () => {
+  const deep = JSON.parse("[".repeat(20000) + "]".repeat(20000));
+  let r: ReturnType<typeof rebuildQuestion> | undefined;
+  assert.doesNotThrow(() => {
+    r = rebuildQuestion(sa({ rubric: { d: deep } }));
+  });
+  assert.equal(r?.ok, false);
+});
+
+test("rebuildQuestion never throws on hostile input", () => {
+  const hostile = {
+    get type(): string {
+      throw new Error("boom");
+    },
+  };
+  assert.doesNotThrow(() => rebuildQuestion(hostile));
+  const r = rebuildQuestion(hostile);
+  assert.equal(r.ok, false);
+});
+
+test("__proto__ keys (even with a bidi char) never reach the rubric", () => {
+  const rubric = JSON.parse('{"__pro\\u200eto__":{"polluted":1},"__proto__":{"p2":1},"constructor":1,"ok":1}');
+  const r = rebuildQuestion(sa({ rubric }));
+  assert.ok(r.ok);
+  if (r.ok) {
+    assert.deepEqual(Object.keys(r.value.rubric ?? {}), ["ok"]);
+    assert.equal(Object.getPrototypeOf(r.value.rubric), Object.prototype);
+    assert.equal(({} as Record<string, unknown>)["polluted"], undefined);
+  }
+});
+
+test("rubric size counts UTF-8 bytes", () => {
+  const ar = "ع".repeat(2100);
+  const rubric = { a: ar, b: ar, c: ar }; // ~6.3k chars, ~12.6k bytes
+  assert.ok(JSON.stringify(rubric).length < 8192);
+  tooLarge(sa({ rubric }));
+});

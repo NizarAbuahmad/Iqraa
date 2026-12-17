@@ -45,6 +45,8 @@ export type RebuildResult =
 const MAX_TEXT = 4000;
 const MAX_ID = 100;
 const MAX_LIST = 20;
+const MAX_ITEM_TEXT = 500;
+const MAX_STRUCT = 12;
 const MAX_RUBRIC_BYTES = 8 * 1024;
 const MAX_RUBRIC_DEPTH = 6;
 const MAX_MARKS = 20;
@@ -71,17 +73,17 @@ function cleanText(v: unknown, max = MAX_TEXT): string {
 const obj = (v: unknown): Record<string, unknown> =>
   v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
 
-function list(v: unknown): unknown[] {
+function list(v: unknown, max = MAX_LIST): unknown[] {
   if (!Array.isArray(v)) return [];
-  if (v.length > MAX_LIST) throw new Rejected("too_large", `A list has more than ${MAX_LIST} entries`);
+  if (v.length > max) throw new Rejected("too_large", `A list has more than ${max} entries`);
   return v;
 }
 
-const texts = (v: unknown): string[] => list(v).map(x => cleanText(x)).filter(Boolean);
+const texts = (v: unknown): string[] => list(v).map(x => cleanText(x, MAX_ITEM_TEXT)).filter(Boolean);
 
 const idText = (v: unknown, textKey = "text") => {
   const o = obj(v);
-  return { id: cleanText(o["id"], MAX_ID), [textKey]: cleanText(o[textKey]) };
+  return { id: cleanText(o["id"], MAX_ID), [textKey]: cleanText(o[textKey], MAX_ITEM_TEXT) };
 };
 
 type Builder = (body: Record<string, unknown>, answer: Record<string, unknown>) => {
@@ -106,7 +108,7 @@ const BUILDERS: Partial<Record<QuestionType, Builder>> = {
     body: {
       stem: cleanText(body["stem"]),
       ...(body["multiSelect"] === true ? { multiSelect: true } : {}),
-      options: list(body["options"]).map(o => idText(o)),
+      options: list(body["options"], MAX_STRUCT).map(o => idText(o)),
     },
     expectedAnswer: { optionIds: list(answer["optionIds"]).map(i => cleanText(i, MAX_ID)).filter(Boolean) },
   }),
@@ -120,11 +122,11 @@ const BUILDERS: Partial<Record<QuestionType, Builder>> = {
     return {
       body: {
         ...(stem ? { stem } : {}),
-        left: list(body["left"]).map(o => idText(o)),
-        right: list(body["right"]).map(o => idText(o)),
+        left: list(body["left"], MAX_STRUCT).map(o => idText(o)),
+        right: list(body["right"], MAX_STRUCT).map(o => idText(o)),
       },
       expectedAnswer: {
-        pairs: list(answer["pairs"]).map(p => {
+        pairs: list(answer["pairs"], MAX_STRUCT).map(p => {
           const o = obj(p);
           return { left: cleanText(o["left"], MAX_ID), right: cleanText(o["right"], MAX_ID) };
         }),
@@ -134,7 +136,7 @@ const BUILDERS: Partial<Record<QuestionType, Builder>> = {
   fill_blank: (body, answer) => ({
     body: { template: cleanText(body["template"]) },
     expectedAnswer: {
-      blanks: list(answer["blanks"]).map(b => ({ accept: texts(obj(b)["accept"]) })),
+      blanks: list(answer["blanks"], MAX_STRUCT).map(b => ({ accept: texts(obj(b)["accept"]) })),
     },
   }),
   short_answer: open([]),
@@ -161,9 +163,10 @@ function cleanJson(v: unknown, depth: number): unknown {
   if (v && typeof v === "object") {
     const out: Record<string, unknown> = {};
     for (const [k, val] of Object.entries(v)) {
-      if (k === "__proto__") continue;
       if (val === undefined) continue;
-      out[cleanText(k, MAX_ID)] = cleanJson(val, depth + 1);
+      const key = cleanText(k, MAX_ID);
+      if (key === "__proto__" || key === "constructor" || key === "prototype") continue;
+      out[key] = cleanJson(val, depth + 1);
     }
     return out;
   }
@@ -172,11 +175,9 @@ function cleanJson(v: unknown, depth: number): unknown {
 
 function rebuildRubric(raw: unknown): Record<string, unknown> | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
-  if (JSON.stringify(raw).length > MAX_RUBRIC_BYTES) {
-    throw new Rejected("too_large", "Rubric is larger than 8 KB");
-  }
+  // Depth-limited copy first: stringifying a hostile 20,000-deep object overflows the stack.
   const cleaned = cleanJson(raw, 0) as Record<string, unknown>;
-  if (JSON.stringify(cleaned).length > MAX_RUBRIC_BYTES) {
+  if (Buffer.byteLength(JSON.stringify(cleaned), "utf8") > MAX_RUBRIC_BYTES) {
     throw new Rejected("too_large", "Rubric is larger than 8 KB");
   }
   return cleaned;
@@ -194,7 +195,16 @@ function rebuildMarks(raw: unknown): number {
   return marks;
 }
 
+/** Never throws: any unexpected failure on hostile input is an invalid question. */
 export function rebuildQuestion(raw: unknown): RebuildResult {
+  try {
+    return rebuildUnsafe(raw);
+  } catch {
+    return { ok: false, code: "invalid_question", error: "Question could not be read" };
+  }
+}
+
+function rebuildUnsafe(raw: unknown): RebuildResult {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
     return { ok: false, code: "invalid_question", error: "Question must be an object" };
   }
@@ -221,6 +231,6 @@ export function rebuildQuestion(raw: unknown): RebuildResult {
     return { ok: true, value: { type: qType, body, expectedAnswer, rubric, difficulty, marks } };
   } catch (e) {
     if (e instanceof Rejected) return { ok: false, code: e.code, error: e.message };
-    throw e;
+    return { ok: false, code: "invalid_question", error: "Question could not be read" };
   }
 }
