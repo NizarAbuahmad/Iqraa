@@ -373,7 +373,7 @@ const DIFFICULTY_RUBRIC_AR: Record<CompetencyKey, string> = {
  * The floor was there to avoid a partial band worth 0, identical to the
  * "incorrect" band; the honest answer to that is no partial band at all.
  */
-function buildRubric(competency: CompetencyKey, marks: number): Record<string, unknown> {
+export function buildRubric(competency: CompetencyKey, marks: number): Record<string, unknown> {
   const full = marks;
   const partial = Math.round(marks / 2);
   const partialIsReal = partial > 0 && partial < full;

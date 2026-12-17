@@ -13,6 +13,7 @@ import { db } from "@workspace/db";
 import {
   attemptResults,
   attempts,
+  bankQuestions,
   classMemberships,
   evaluations,
   evaluationQuestions,
@@ -21,7 +22,7 @@ import {
   students,
 } from "@workspace/db";
 import type { Difficulty, QuestionType } from "@workspace/db";
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import {
   getBookById,
@@ -39,7 +40,8 @@ import {
   type AuthenticatedRequest,
 } from "../middlewares/auth.js";
 import { logger } from "../lib/logger";
-import { masteryGateEnabled } from "../lib/features.js";
+import { masteryGateEnabled, questionBankEnabled } from "../lib/features.js";
+import { bankRowToEvaluationValues } from "../modules/questionBank/toEvaluation.ts";
 import { isSchemaMissing } from "../lib/schemaMissing.js";
 import { resolveExamPatch } from "../lib/examDate.js";
 import { passedLessonIds, unlockState } from "../modules/assessment/lessonProgress.ts";
@@ -1732,6 +1734,147 @@ router.post("/evaluations/:id/questions", async (req: AuthenticatedRequest, res)
   } catch (err) {
     logger.error({ err }, "add question failed");
     res.status(500).json({ error: "Failed to add the question" });
+  }
+});
+
+/** How many bank questions one request may copy. */
+const MAX_FROM_BANK = 20;
+
+/**
+ * Copy questions from the question bank onto a draft (off unless QUESTION_BANK_ENABLED=true).
+ * Body `{ bankQuestionIds: uuid[] (1–20; a repeat is copied once), objectiveId?, competencyKey? }`;
+ * the two optional fields fill in a row whose own objective is not on this paper or whose
+ * competency is unset. 201 `{ created, totalMarks }`.
+ *
+ * All or nothing: every id must be a row the caller may see (an approved catalog row or their own
+ * live one) — any other is 404 `bank_question_not_found` for the whole request, so a teacher cannot
+ * tell another teacher's private question from a missing one. The copies are appended in the order
+ * asked for, under the same lock and cap as adding one question. What a copy carries is decided in
+ * `modules/questionBank/toEvaluation.ts`. The same bank question may be copied again by a later
+ * request: a teacher may repeat a question on purpose.
+ */
+router.post("/evaluations/:id/questions/from-bank", async (req: AuthenticatedRequest, res) => {
+  if (!questionBankEnabled()) {
+    res.status(404).json({ error: "Not found" });
+    return;
+  }
+  try {
+    const evaluation = await ownedEvaluation(req.params["id"] as string, req.user!.id);
+    if (!evaluation) {
+      res.status(404).json({ error: "Evaluation not found" });
+      return;
+    }
+
+    const rawIds: unknown = req.body?.bankQuestionIds;
+    if (
+      !Array.isArray(rawIds) ||
+      rawIds.length < 1 ||
+      rawIds.length > MAX_FROM_BANK ||
+      !rawIds.every(id => isUuid(id))
+    ) {
+      res.status(400).json({
+        error: `bankQuestionIds must list 1 to ${MAX_FROM_BANK} question ids`,
+        code: "invalid_request",
+      });
+      return;
+    }
+    const ids = [...new Set(rawIds.map(id => id.toLowerCase()))];
+    const objectiveId = trimmed(req.body?.objectiveId) || undefined;
+    const competencyKey = (trimmed(req.body?.competencyKey) || undefined) as CompetencyKey | undefined;
+
+    if (evaluation.status !== "draft") {
+      noLongerDraft(res);
+      return;
+    }
+
+    const userId = req.user!.id;
+    const outcome = await withLockedDraft(
+      evaluation.id,
+      async (
+        tx,
+      ): Promise<
+        | { fail: { status: number; error: string; code: string; bankQuestionId?: string } }
+        | { created: (typeof evaluationQuestions.$inferSelect)[]; totalMarks: number }
+      > => {
+        // The select policy spelled out (as in modules/questionBank/list.ts), so this holds with
+        // RLS_ENFORCE off too; with it on, the scoped connection is the second wall.
+        const found = await tx
+          .select()
+          .from(bankQuestions)
+          .where(
+            and(
+              inArray(bankQuestions.id, ids),
+              or(
+                and(
+                  isNull(bankQuestions.ownerId),
+                  eq(bankQuestions.visibility, "catalog"),
+                  eq(bankQuestions.status, "approved"),
+                ),
+                and(eq(bankQuestions.ownerId, userId), ne(bankQuestions.status, "retired")),
+              ),
+            ),
+          );
+        const byId = new Map(found.map(r => [r.id, r]));
+        if (ids.some(id => !byId.has(id))) {
+          return { fail: { status: 404, error: "Question not found", code: "bank_question_not_found" } };
+        }
+
+        const values = [];
+        for (const id of ids) {
+          const copied = bankRowToEvaluationValues(byId.get(id)!, evaluation, { objectiveId, competencyKey });
+          if (!copied.ok) {
+            return { fail: { status: 400, error: copied.error, code: copied.code, bankQuestionId: id } };
+          }
+          values.push(copied.values);
+        }
+
+        const existing = await tx
+          .select({ orderIndex: evaluationQuestions.orderIndex })
+          .from(evaluationQuestions)
+          .where(and(eq(evaluationQuestions.evaluationId, evaluation.id), isNull(evaluationQuestions.deletedAt)));
+        if (existing.length + values.length > MAX_QUESTIONS) {
+          return {
+            fail: {
+              status: 400,
+              error: `An evaluation may hold ${MAX_QUESTIONS} questions`,
+              code: "too_many_questions",
+            },
+          };
+        }
+
+        // Appended after the highest live position, as adding one question does.
+        const start = Math.max(-1, ...existing.map(q => q.orderIndex)) + 1;
+        const created = await tx
+          .insert(evaluationQuestions)
+          .values(
+            values.map((v, i) => ({
+              ...v,
+              // The jsonb columns' types; a bank row's content was validated for its type when it was saved.
+              body: v.body as Record<string, unknown>,
+              expectedAnswer: v.expectedAnswer as Record<string, unknown>,
+              rubric: v.rubric as Record<string, unknown> | null,
+              evaluationId: evaluation.id,
+              orderIndex: start + i,
+            })),
+          )
+          .returning();
+        created.sort((x, y) => x.orderIndex - y.orderIndex);
+        return { created, totalMarks: await recomputeTotalIn(tx, evaluation.id) };
+      },
+    );
+    if (!outcome.ok) {
+      noLongerDraft(res);
+      return;
+    }
+    if ("fail" in outcome.value) {
+      const { status, ...body } = outcome.value.fail;
+      res.status(status).json(body);
+      return;
+    }
+    res.status(201).json(outcome.value);
+  } catch (err) {
+    logger.error({ err }, "copy bank questions failed");
+    res.status(500).json({ error: "Failed to add the questions" });
   }
 });
 
