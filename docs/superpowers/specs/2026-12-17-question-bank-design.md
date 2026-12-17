@@ -14,7 +14,7 @@ Today no teacher can browse, save or reuse a single question:
 
 ## Decisions already made with the owner
 
-1. **Both** a ready-made bank (Iqraa supplies) and a personal bank (each teacher builds), in that order of delivery.
+1. **Both** a ready-made bank (Iqrra supplies) and a personal bank (each teacher builds), in that order of delivery.
 2. Where no verified book item exists, the ready-made bank holds **admin-approved AI questions**, labelled by how their key was established. Unreviewed AI is out.
 3. A teacher's own questions are **private**. The schema reserves school-level sharing; the API refuses it for now.
 4. **Approach A:** one `bank_questions` table, not two, and not a view over existing stores.
@@ -34,7 +34,7 @@ One new table, `bank_questions`, one migration, nothing destructive.
 | `key_basis` | `verified`, `computed`, `book-key`, `admin_approved_ai`, `ai_unchecked`, `teacher`. `verified` is set only from a verifier result or a printed key, never from code (CLAUDE.md: «`verified` means the verifier confirmed it») |
 | `verification` | the verifier's raw verdict, jsonb |
 | `status` | `draft`, `approved`, `retired`. A teacher sees only `approved` catalog rows plus their own |
-| `origin`, `origin_ref` | `book` / `ai_batch` / `saved_from_paper` / `typed`, and the book item id or saved paper id |
+| `origin`, `origin_ref` | `book` / `ai_batch` / `saved_from_paper` / `typed`, and the book item id or saved paper id. `origin_ref` is unique per `origin` among catalog rows only (owner NULL), so a teacher can save several questions from one paper; a CHECK keeps `book` and `ai_batch` on catalog rows |
 | `stem_hash` | from `questionStemKey`. Unique on (`owner_id`, `lesson_id`, `stem_hash`): a repeat save returns the existing row |
 | `approved_by`, `approved_at`, `created_at`, `updated_at` | |
 

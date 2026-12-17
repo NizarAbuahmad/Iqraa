@@ -42,7 +42,8 @@ export async function seedBookItems(): Promise<SeedResult> {
         .values(row)
         .onConflictDoUpdate({
           target: [bankQuestions.origin, bankQuestions.originRef],
-          targetWhere: sql`${bankQuestions.originRef} is not null`,
+          // must equal the unique index's predicate (catalog-scoped), or Postgres cannot infer the index
+          targetWhere: sql`${bankQuestions.originRef} is not null and ${bankQuestions.ownerId} is null`,
           set: {
             lessonId: row.lessonId, type: row.type, body: row.body, expectedAnswer: row.expectedAnswer,
             rubric: row.rubric ?? null, difficulty: row.difficulty, gradingMode: row.gradingMode,

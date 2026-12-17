@@ -66,7 +66,11 @@ export const bankQuestions = pgTable(
       t.lessonId,
       t.stemHash,
     ),
-    uniqueIndex("bank_questions_origin_ref_uq").on(t.origin, t.originRef).where(sql`${t.originRef} is not null`),
+    // origin_ref identifies a catalog item (the book item id) and nothing else: scoped to the catalog, a teacher's
+    // private rows (e.g. several questions saved from one paper) never clash with it or with each other.
+    uniqueIndex("bank_questions_origin_ref_uq")
+      .on(t.origin, t.originRef)
+      .where(sql`${t.originRef} is not null and ${t.ownerId} is null`),
     index("bank_questions_lesson_idx").on(t.lessonId, t.status),
     index("bank_questions_owner_idx").on(t.ownerId),
     check("bank_questions_visibility_chk", sql`${t.visibility} in ('catalog','private')`),
@@ -76,6 +80,8 @@ export const bankQuestions = pgTable(
       sql`${t.keyBasis} in ('verified','computed','book-key','admin_approved_ai','ai_unchecked','teacher')`,
     ),
     check("bank_questions_origin_chk", sql`${t.origin} in ('book','ai_batch','saved_from_paper','typed')`),
+    // book and ai_batch questions exist only in the catalog; a private row can never claim them.
+    check("bank_questions_catalog_origin_chk", sql`${t.origin} not in ('book','ai_batch') or ${t.visibility} = 'catalog'`),
     // catalog rows have no owner; private rows must have one.
     check(
       "bank_questions_owner_visibility_chk",

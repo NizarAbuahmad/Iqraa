@@ -1,3 +1,4 @@
+SET LOCAL lock_timeout = '5s';--> statement-breakpoint
 CREATE TABLE "bank_questions" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"owner_id" uuid,
@@ -26,13 +27,14 @@ CREATE TABLE "bank_questions" (
 	CONSTRAINT "bank_questions_status_chk" CHECK ("bank_questions"."status" in ('draft','approved','retired')),
 	CONSTRAINT "bank_questions_key_basis_chk" CHECK ("bank_questions"."key_basis" in ('verified','computed','book-key','admin_approved_ai','ai_unchecked','teacher')),
 	CONSTRAINT "bank_questions_origin_chk" CHECK ("bank_questions"."origin" in ('book','ai_batch','saved_from_paper','typed')),
+	CONSTRAINT "bank_questions_catalog_origin_chk" CHECK ("bank_questions"."origin" not in ('book','ai_batch') or "bank_questions"."visibility" = 'catalog'),
 	CONSTRAINT "bank_questions_owner_visibility_chk" CHECK (("bank_questions"."visibility" = 'catalog' and "bank_questions"."owner_id" is null) or ("bank_questions"."visibility" = 'private' and "bank_questions"."owner_id" is not null))
 );
 --> statement-breakpoint
 ALTER TABLE "bank_questions" ADD CONSTRAINT "bank_questions_owner_id_users_id_fk" FOREIGN KEY ("owner_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "bank_questions" ADD CONSTRAINT "bank_questions_approved_by_users_id_fk" FOREIGN KEY ("approved_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 CREATE UNIQUE INDEX "bank_questions_owner_lesson_stem_uq" ON "bank_questions" USING btree (coalesce("owner_id", '00000000-0000-0000-0000-000000000000'::uuid),"lesson_id","stem_hash");--> statement-breakpoint
-CREATE UNIQUE INDEX "bank_questions_origin_ref_uq" ON "bank_questions" USING btree ("origin","origin_ref") WHERE "bank_questions"."origin_ref" is not null;--> statement-breakpoint
+CREATE UNIQUE INDEX "bank_questions_origin_ref_uq" ON "bank_questions" USING btree ("origin","origin_ref") WHERE "bank_questions"."origin_ref" is not null and "bank_questions"."owner_id" is null;--> statement-breakpoint
 CREATE INDEX "bank_questions_lesson_idx" ON "bank_questions" USING btree ("lesson_id","status");--> statement-breakpoint
 CREATE INDEX "bank_questions_owner_idx" ON "bank_questions" USING btree ("owner_id");--> statement-breakpoint
 ALTER TABLE "bank_questions" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint

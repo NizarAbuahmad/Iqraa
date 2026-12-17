@@ -142,4 +142,39 @@ describe("bank_questions row-level security", { skip: !TEST_URL && "RLS_TEST_DAT
     await insertAsOwner(null, "catalog", "approved", "h-dup");
     await assert.rejects(insertAsOwner(null, "catalog", "approved", "h-dup"), /unique|duplicate/);
   });
+
+  const refSql = `INSERT INTO bank_questions (owner_id, visibility, lesson_id, type, body, expected_answer, key_basis, origin, origin_ref, stem_hash)
+         VALUES ($1,$2,'kb-test-lesson','short_answer','{}','{}',$3,$4,$5,$6) RETURNING id`;
+
+  test("a teacher cannot plant a private row with a catalog-only origin (book, ai_batch)", async () => {
+    await as("teacherA", "teacher", async () => {
+      for (const origin of ["book", "ai_batch"]) {
+        await assert.rejects(
+          scoped.query(refSql, [ids.teacherA, "private", "verified", origin, `ref-${run}`, h(`h-co-${origin}`)]),
+          /bank_questions_catalog_origin_chk/,
+          origin,
+        );
+      }
+    });
+  });
+
+  test("origin_ref is unique within the catalog only: private saved_from_paper rows may share it", async () => {
+    const ref = `paper-${run}`;
+    await as("teacherA", "teacher", async () => {
+      const a = await scoped.query(refSql, [ids.teacherA, "private", "teacher", "saved_from_paper", ref, h("h-sp-1")]);
+      const b = await scoped.query(refSql, [ids.teacherA, "private", "teacher", "saved_from_paper", ref, h("h-sp-2")]);
+      created.push(a.rows[0].id, b.rows[0].id);
+    });
+    await as("teacherB", "teacher", async () => {
+      const c = await scoped.query(refSql, [ids.teacherB, "private", "teacher", "saved_from_paper", ref, h("h-sp-1")]);
+      created.push(c.rows[0].id);
+    });
+  });
+
+  test("the catalog still refuses a second book row with the same origin_ref", async () => {
+    const ref = `book-${run}`;
+    const first = await owner.query(refSql, [null, "catalog", "book-key", "book", ref, h("h-bk-1")]);
+    created.push(first.rows[0].id);
+    await assert.rejects(owner.query(refSql, [null, "catalog", "book-key", "book", ref, h("h-bk-2")]), /bank_questions_origin_ref_uq/);
+  });
 });

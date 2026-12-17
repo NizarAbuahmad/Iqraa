@@ -1,5 +1,5 @@
 {
-  "id": "b307b920-7ed8-4d52-b6ea-e31d700dbfe5",
+  "id": "aa6b2614-d951-4d0e-86f0-418453a07cb6",
   "prevId": "a148594f-63ab-4fcd-b801-77a26d69cc88",
   "version": "7",
   "dialect": "postgresql",
@@ -8410,7 +8410,7 @@
             }
           ],
           "isUnique": true,
-          "where": "\"bank_questions\".\"origin_ref\" is not null",
+          "where": "\"bank_questions\".\"origin_ref\" is not null and \"bank_questions\".\"owner_id\" is null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -8499,6 +8499,10 @@
         "bank_questions_origin_chk": {
           "name": "bank_questions_origin_chk",
           "value": "\"bank_questions\".\"origin\" in ('book','ai_batch','saved_from_paper','typed')"
+        },
+        "bank_questions_catalog_origin_chk": {
+          "name": "bank_questions_catalog_origin_chk",
+          "value": "\"bank_questions\".\"origin\" not in ('book','ai_batch') or \"bank_questions\".\"visibility\" = 'catalog'"
         },
         "bank_questions_owner_visibility_chk": {
           "name": "bank_questions_owner_visibility_chk",

@@ -15,8 +15,11 @@ Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 **What:** the first of three PRs for a shared bank of reusable questions (design:
 `docs/superpowers/specs/2026-12-17-question-bank-design.md`). This one is storage and a read path; nothing a
 user can see.
-- Table `bank_questions` (`lib/db/src/schema`, migration `0038`), additive, with row-level security: a teacher reads
-  the approved catalog (owner NULL) plus their own non-retired rows, and may write only their own private rows.
+- Table `bank_questions` (`lib/db/src/schema`, migration `0038_curvy_krista_starr`), additive, with row-level security:
+  the select policy lets a teacher read approved catalog rows (owner NULL) and their own rows (any status), and the write
+  policies let them write only their own private rows. `origin_ref` is unique per origin among catalog rows only, so a
+  teacher's private rows never clash on it; a CHECK (`bank_questions_catalog_origin_chk`) keeps origins `book` and
+  `ai_batch` on catalog rows, so a teacher cannot plant a private row that the seed would then adopt.
 - `modules/questionBank/fromBookItem.ts` maps the book items of `lib/curriculum` to bank rows. A book item's status
   becomes `key_basis` unchanged — 117 `verified`, 120 `computed`, 237 in all — and a `computed` item is never upgraded.
   `seedBook.ts` writes them idempotently (re-running skips unchanged rows, leaves an admin's `status` alone and
@@ -31,12 +34,15 @@ user can see.
 **For PR 2:** RLS cannot stop a teacher writing `key_basis = 'verified'` on their own private row, so the write path must
 force `key_basis` to `teacher` / `ai_unchecked` for teacher-written rows. Copying a bank question into an evaluation
 must build the short-answer rubric itself: bank rows keep `rubric` null.
+Saving and de-duplicating must use one stem key: the spec names `questionStemKey` (which strips «الإجابة المقترحة» on a
+true/false item) while PR 1's `stemHash` uses its own normaliser, so PR 2 reconciles the two before any save path exists.
 
 **Verified:** run in a worktree on a throwaway local Postgres, 2026-12-17:
 - `pnpm run typecheck` — clean.
 - `artifacts/api-server`: `pnpm build` then `pnpm test` without any database variable — 3,766 pass, 0 fail, 0 skipped;
-  with `DATABASE_URL`, `RLS_TEST_DATABASE_URL` and `TEST_DATABASE_URL` set — 4,533 pass, 0 fail, 0 skipped.
-- `lib/db` `pnpm test` with the database — 86 pass, 0 fail.
+  with `DATABASE_URL`, `RLS_TEST_DATABASE_URL` and `TEST_DATABASE_URL` set — 4,534 pass, 0 fail, 0 skipped.
+- `lib/db` `pnpm test` with the database — 89 pass, 0 fail (the throwaway database was dropped and migrated from scratch first;
+  `drizzle-kit generate` then reports no schema changes).
 - `lib/curriculum` `pnpm test` — 1,033 pass, 0 fail.
 - `artifacts/mobile` `pnpm test` (untouched by this PR) — 11,151 tests, 11,141 pass, 0 fail, 10 skipped.
 - The route's own database test (`routes/__tests__/questionBank.db.test.ts`, built bundle) covers: 401 with the flag off,

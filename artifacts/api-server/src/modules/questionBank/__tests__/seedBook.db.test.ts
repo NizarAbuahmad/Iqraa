@@ -45,6 +45,28 @@ describeDb("question bank book seed", () => {
     await db?.drop();
   });
 
+  it("a private saved_from_paper row whose origin_ref equals a book item id does not touch the seed", async () => {
+    const { allBookItems } = await import("@workspace/curriculum/bookItems");
+    const someId = allBookItems().find(i => i.status !== "quarantined")!.id;
+    const u = await db.pool.query(
+      `INSERT INTO users (first_name, last_name, role, email, email_verified)
+       VALUES ('T', 'Teacher', 'teacher', $1, true) RETURNING id`,
+      [`seed-${Date.now()}@example.test`],
+    );
+    const planted = await db.pool.query(
+      `INSERT INTO bank_questions (owner_id, visibility, lesson_id, type, body, expected_answer, key_basis, status, origin, origin_ref, stem_hash)
+       VALUES ($1,'private','L','short_answer','{}','{}','teacher','approved','saved_from_paper',$2,'planted') RETURNING id`,
+      [u.rows[0].id, someId],
+    );
+    const r = await seedBookItems();
+    assert.equal(r.inserted, 237);
+    const n = await db.pool.query(`SELECT count(*)::int AS n FROM bank_questions WHERE origin='book' AND owner_id IS NULL`);
+    assert.equal(n.rows[0].n, 237);
+    const still = await db.pool.query(`SELECT origin, key_basis, owner_id FROM bank_questions WHERE id=$1`, [planted.rows[0].id]);
+    assert.deepEqual(still.rows[0], { origin: "saved_from_paper", key_basis: "teacher", owner_id: u.rows[0].id });
+    await db.pool.query(`DELETE FROM bank_questions WHERE origin='book'`);
+  });
+
   it("inserts the catalog once and is a no-op the second time", async () => {
     const first = await seedBookItems();
     assert.ok(first.inserted > 200, `inserted ${first.inserted}`);

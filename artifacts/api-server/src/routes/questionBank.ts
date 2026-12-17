@@ -3,8 +3,8 @@
  * QUESTION_BANK_ENABLED=true.
  *
  * - `GET /question-bank/questions?lessonId=&scope=&type=&difficulty=&limit=&offset=`
- *   — the approved catalog plus the caller's own questions (row-level security
- *   decides which rows exist for them), `{ items, total }`.
+ *   — the approved catalog plus the caller's own non-retired questions, `{ items, total }`. The query's
+ *   WHERE mirrors the select policy, so this holds without RLS_ENFORCE; row-level security is the second wall.
  *
  * Auth runs first, so an unauthenticated caller gets 401 whatever the flag says;
  * a teacher gets 404 while the flag is off.
