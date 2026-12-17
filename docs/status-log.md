@@ -10,6 +10,14 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Question figures: the «ما الجديد» entries for the flag-on release — 2026-12-17
+
+**What this is.** The mobile half of turning `QUESTION_FIGURES_LIVE` on: it adds the entry `question-figures-charts-classes` (histograms, frequency density, the cumulative frequency curve; copy from commit `0920d4aa`) and removes, from the seven figure entries softened on 2026-12-12 (`question-figures-triangle`, `-hundred`, `-charts`, `-charts-more`, `-early`, `-shapes`, `-angles`), the sentence saying the drawings appear only from the question bank, in Arabic and English. No id, date, role, route or other key of a shipped entry changes.
+
+**Order matters.** The flag itself is an environment variable on Cloud Run (`docs/deploying.md`), not part of this change. **Merge this only after the flag is on and the real-model read in `docs/question-figures-live-checklist.md` has been done**: merged earlier, the entries say the model's papers carry drawings when they do not. The entry's date is the day this was written; re-date it to the merge day.
+
+**Verified / not.** `whatsNew.test.ts`, the locale tests and typecheck pass. Not done: the real-model read, a native Arabic read of the slice-4c copy, the flag itself, a device check.
+
 ## Lesson plans: labelled cards («بطاقة 1: …») get a line each too — 2026-12-17
 
 **What:** `breakInlineSteps` (`artifacts/mobile/services/ai/activityText.ts`, #1713) put a live plan's «1) … 2) …»
