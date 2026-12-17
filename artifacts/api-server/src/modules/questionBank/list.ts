@@ -3,7 +3,7 @@
  * sees the approved catalog plus their own rows and nothing else; the filters
  * below only narrow that. Never the owner connection (the pinned-files test greps for its name).
  */
-import { and, asc, eq, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, ne, or, sql } from "drizzle-orm";
 import { db, bankQuestions, type BankQuestionRow } from "@workspace/db";
 import type { ListQuery } from "./listQuery.ts";
 
@@ -48,7 +48,13 @@ export async function listBankQuestions(
   userId: string,
   q: ListQuery,
 ): Promise<{ items: BankQuestionDto[]; total: number }> {
-  const conds = [eq(bankQuestions.lessonId, q.lessonId), ne(bankQuestions.status, "retired")];
+  // Isolation does not rest on RLS alone (RLS_ENFORCE may be off, and then `db` is the owner connection):
+  // the same rule as the select policy is spelled out here, and RLS stays the second wall.
+  const visible = or(
+    and(isNull(bankQuestions.ownerId), eq(bankQuestions.visibility, "catalog"), eq(bankQuestions.status, "approved")),
+    and(eq(bankQuestions.ownerId, userId), ne(bankQuestions.status, "retired")),
+  );
+  const conds = [eq(bankQuestions.lessonId, q.lessonId), visible];
   if (q.type) conds.push(eq(bankQuestions.type, q.type));
   if (q.difficulty) conds.push(eq(bankQuestions.difficulty, q.difficulty));
   if (q.scope === "catalog") conds.push(isNull(bankQuestions.ownerId));

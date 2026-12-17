@@ -28,4 +28,13 @@ describe("parseListQuery", () => {
     assert.equal(parseListQuery({ lessonId: "kbl-1", limit: "ten" }).ok, false);
     assert.equal(parseListQuery({ lessonId: "kbl-1", offset: "1.5" }).ok, false);
   });
+  it("bounds offset: 100000 is fine, 100001 and a 20-digit value are 400, never a 500 downstream", () => {
+    assert.equal(parseListQuery({ lessonId: "kbl-1", offset: "100000" }).ok, true);
+    assert.equal(parseListQuery({ lessonId: "kbl-1", offset: "100001" }).ok, false);
+    assert.equal(parseListQuery({ lessonId: "kbl-1", offset: "99999999999999999999" }).ok, false);
+  });
+  it("bounds lessonId to 100 characters", () => {
+    assert.equal(parseListQuery({ lessonId: "a".repeat(100) }).ok, true);
+    assert.equal(parseListQuery({ lessonId: "a".repeat(101) }).ok, false);
+  });
 });

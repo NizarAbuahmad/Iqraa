@@ -22,6 +22,8 @@ const SCOPES: readonly ListScope[] = ["catalog", "mine", "all"];
 const DIFFICULTIES: readonly Difficulty[] = ["basic", "standard", "advanced"];
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 100;
+const MAX_OFFSET = 100_000;
+const MAX_LESSON_ID = 100;
 
 /** A query value as one string, or undefined when absent; an array or object is not a value. */
 function one(v: unknown): string | undefined | null {
@@ -39,7 +41,7 @@ export function parseListQuery(
   q: Record<string, unknown>,
 ): { ok: true; value: ListQuery } | { ok: false; error: string } {
   const lessonId = one(q["lessonId"]);
-  if (!lessonId) return { ok: false, error: "lessonId is required" };
+  if (!lessonId || lessonId.length > MAX_LESSON_ID) return { ok: false, error: "lessonId is required (at most 100 characters)" };
 
   const scopeRaw = one(q["scope"]);
   const scope = scopeRaw === undefined ? "all" : scopeRaw;
@@ -59,6 +61,7 @@ export function parseListQuery(
   const limit = limitRaw === null ? null : int(limitRaw, DEFAULT_LIMIT);
   const offset = offsetRaw === null ? null : int(offsetRaw, 0);
   if (limit === null || offset === null) return { ok: false, error: "limit and offset must be whole numbers" };
+  if (offset > MAX_OFFSET) return { ok: false, error: "offset is too large" };
 
   return {
     ok: true,

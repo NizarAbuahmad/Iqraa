@@ -18,6 +18,7 @@ describeDb("the question bank read route", () => {
   let db: TestDb;
   let on: TestServer;
   let off: TestServer;
+  let noRls: TestServer;
   let teacherA: string;
   let teacherB: string;
   let parent: string;
@@ -52,6 +53,7 @@ describeDb("the question bank read route", () => {
   before(async () => {
     db = await setupTestDb();
     on = await startServer({ databaseUrl: db.url, env: { QUESTION_BANK_ENABLED: "true", RLS_ENFORCE: "on" } });
+    noRls = await startServer({ databaseUrl: db.url, env: { QUESTION_BANK_ENABLED: "true", RLS_ENFORCE: undefined } });
     off = await startServer({ databaseUrl: db.url, env: { QUESTION_BANK_ENABLED: undefined } });
     teacherA = await user();
     teacherB = await user();
@@ -67,6 +69,7 @@ describeDb("the question bank read route", () => {
   after(async () => {
     await on?.stop();
     await off?.stop();
+    await noRls?.stop();
     await db?.drop();
   });
 
@@ -120,5 +123,19 @@ describeDb("the question bank read route", () => {
       assert.equal(typeof item.marks, "number");
     }
     assert.doesNotMatch(res.text, new RegExp(teacherB));
+  });
+
+  it("does not depend on RLS: with enforcement off, no one else's private, draft or retired row appears", async () => {
+    const res = await call(noRls, "GET", path("lessonId=L1"), teacherA);
+    assert.equal(res.status, 200, res.text);
+    const prompts = res.json.items.map((i: { body: { prompt: string } }) => i.body.prompt).sort();
+    assert.deepEqual(prompts, ["A's own", "catalog one", "catalog two"]);
+    assert.equal(res.json.total, 3);
+    assert.equal((await call(noRls, "GET", path("lessonId=L1&scope=mine"), teacherB)).json.total, 1);
+  });
+
+  it("answers a huge offset or an over-long lessonId with 400, not 500", async () => {
+    assert.equal((await call(on, "GET", path("lessonId=L1&offset=99999999999999999999"), teacherA)).status, 400);
+    assert.equal((await call(on, "GET", path(`lessonId=${"a".repeat(101)}`), teacherA)).status, 400);
   });
 });
