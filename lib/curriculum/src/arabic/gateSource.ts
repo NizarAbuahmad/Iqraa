@@ -15,3 +15,16 @@ export function withBaseUrl(source: string, url: string): string {
   if (url.includes("'")) throw new Error('base URL must not contain a quote');
   return source.replace(BASE_RE, () => `export const ARABIC_AUDIO_BASE_URL: string = '${url}';`);
 }
+
+/** The slugs now in the gate's reviewed set, in file order. */
+export function reviewedSlugs(source: string): string[] {
+  const m = REVIEWED_RE.exec(source);
+  if (!m) throw new Error('ARABIC_AUDIO_REVIEWED declaration not found');
+  return [...m[0].matchAll(/^\s*'([^']+)',/gm)].map(x => x[1]);
+}
+
+export function baseUrlOf(source: string): string {
+  const m = /export const ARABIC_AUDIO_BASE_URL: string = '([^']*)';/.exec(source);
+  if (!m) throw new Error('ARABIC_AUDIO_BASE_URL declaration not found');
+  return m[1];
+}

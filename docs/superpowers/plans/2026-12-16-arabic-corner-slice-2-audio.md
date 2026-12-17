@@ -19,7 +19,7 @@
 - Reuse, never edit, the English corner's `src/englishAudioProcess.ts` and `scripts/audioFfmpeg.ts` (their constants are pinned by English tests). Arabic differences go in `src/arabic/audioWork.ts`.
 - Voice `AaPQgKx5hTECmrEMhiZn` («Mahmoud - Arabic Teacher»), model `eleven_v3`, one take per clip. Voice and model ids are data in `_manifest.json`, not secrets. No API keys anywhere.
 - No schema, API, native module or `EXPO_PUBLIC_*` change; `app.json` `version` unchanged.
-- The Latin product name is «Iqrra»; no model names in code, docs, commits or PR text. Commit trailers: `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>` and `Claude-Session: https://claude.ai/code/session_01VikuhbvfoawebLLmt7X48x`. `git add` named paths only.
+- The Latin product name is «Iqrra»; no model names in code, docs, commits or PR text. Commit trailers: the ones the session reminder gives. `git add` named paths only.
 
 ---
 
@@ -412,7 +412,7 @@ git commit -m "feat(arabic): review page and audio-gate source rewriting"
 
 **Files:**
 - Create: `lib/curriculum/scripts/arabic-audio-worklist.ts`, `process-arabic-audio.ts`, `arabic-audio-review.ts`, `apply-arabic-review.ts`
-- Modify: `lib/curriculum/package.json` (four script entries), root `.gitignore` (ignore `.superpowers/` outputs are already ignored; add nothing unless `git status` shows an output file)
+- Modify: `lib/curriculum/package.json` (four script entries), root `.gitignore` (add `.superpowers/`: it was not covered, so the review page showed up untracked)
 - Test: none beyond a smoke run (these only wire files to the tested helpers); the report must show the commands and output.
 
 **Interfaces:**
@@ -442,7 +442,7 @@ Paths: clips directory `artifacts/mobile/public/arabic-audio/` (repo-relative fr
 ```
 
 - [ ] **Step 6: Smoke run and calibration** (report all output)
-  Put the probe clip `/tmp/claude-0/s/169957949787/scratchpad/arabic-probe/ba.mp3` into a fresh empty folder under the scratchpad as `<audioSlug('بَ')>.mp3`. Run the worklist (expect 141 lines, first entries letters), then `arabic-audio-process <that folder> --out <a scratchpad out dir> --dry-run` and without `--dry-run`, then `ffprobe` the output (expect mono, 24 kHz, about 40 kbps, shorter than the 0.37 s input, speech kept). Run `arabic-audio-review --clips <out dir> --out <scratchpad>/review.html` and confirm the file opens (size > 0, contains the slug). Run `apply-arabic-review` with a hand-written `{ "approved": ["<that slug>"], "redo": [] }` and `--dry-run`, then **restore nothing** (dry run writes nothing; confirm `git diff --stat artifacts/mobile` is empty). If the probe clip is rejected as `too-short`/`processing`, stop and report the stats: the verdict floor may need to change, which is a ruling for the controller, not a silent edit.
+  Put the probe clip `<scratchpad>/arabic-probe/ba.mp3` into a fresh empty folder under the scratchpad as `<audioSlug('بَ')>.mp3`. Run the worklist (expect 141 lines, first entries letters), then `arabic-audio-process <that folder> --out <a scratchpad out dir> --dry-run` and without `--dry-run`, then `ffprobe` the output (expect mono, 24 kHz, about 40 kbps, shorter than the 0.37 s input, speech kept). Run `arabic-audio-review --clips <out dir> --out <scratchpad>/review.html` and confirm the file opens (size > 0, contains the slug). Run `apply-arabic-review` with a hand-written `{ "approved": ["<that slug>"], "redo": [] }` and `--dry-run`, then **restore nothing** (dry run writes nothing; confirm `git diff --stat artifacts/mobile` is empty). If the probe clip is rejected as `too-short`/`processing`, stop and report the stats: the verdict floor may need to change, which is a ruling for the controller, not a silent edit.
   Run `cd lib/curriculum && pnpm test && pnpm run verify && pnpm run typecheck`.
 
 - [ ] **Step 7: Commit**
@@ -500,7 +500,7 @@ Not dispatched to a subagent: it uses the session's ElevenLabs tools and spends 
 ### Task 6: Review hand-off and the switch (after the owner's review)
 
 - [ ] **Step 1:** Run `arabic-audio-review`; give the owner the page (publish it as a private artifact or point to `.superpowers/arabic-audio-review.html`) and wait for `reviewed.json`. A redo list goes back to Task 5's voicing step for those slugs only, then re-review of just those.
-- [ ] **Step 2:** `arabic-audio-apply <reviewed.json> --base-url https://app.iqrra.com/arabic-audio`.
+- [ ] **Step 2:** `arabic-audio-apply <reviewed.json> --base-url https://app.iqrra.com/arabic-audio`. The review file carries a `hashes` map (sha-256 of each approved clip as heard); apply refuses an approval whose hash is missing or differs from the manifest or the file on disk, so rebuild the page after any re-processing. The reviewed set is the gate's current slugs plus approved minus redo, so a later small review never drops earlier approvals; `arabic-audio-process` will not overwrite a reviewed slug without `--force`.
 - [ ] **Step 3:** Update `arabicAudioGate.test.ts`: the "ships silent: size 0 / base URL ''" test becomes pins that every reviewed slug is in `ARABIC_AUDIO_PLAN` and has a file and manifest entry in `public/arabic-audio/`, and that a base URL is set only when at least one slug is reviewed. Keep the polarity tests.
 - [ ] **Step 4:** Add a «ما الجديد» entry (`arabic-corner-audio`, dated the merge day, teacher and student, route `/curriculum/arabic`, ar and en keys) saying the lessons now speak; add the status-log entry at the top of `docs/status-log.md` with a «Not verified» list (phone playback, first-play latency, the example words and letter names against the book, any clip approved from the page alone); update the line in `STATUS.md` only if it says the Arabic corner is silent.
 - [ ] **Step 5:** Run what CI runs (typecheck, curriculum `test` and `verify`, mobile `pnpm test`, api-server build and test, math-verifier), open the draft PR with the repo's headings and the caveats, watch it, and merge only when the owner says so. The production OTA is a separate go-ahead.

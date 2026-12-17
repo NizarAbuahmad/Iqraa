@@ -7,7 +7,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.58,
-  "bytes": 4437
+  "bytes": 4437,
+  "sha256": "ada9541bed094a8456233f40a280246d6b083bc9305d171a43b9e51a18e70828"
  },
  "a1fa1ed5a": {
   "slug": "a1fa1ed5a",
@@ -17,7 +18,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.55,
-  "bytes": 4317
+  "bytes": 4317,
+  "sha256": "6d8edb41f706f0dafb398bb63187e0c3f3634770fc9e29414c313ad8f09efd10"
  },
  "a3ba2b0d5": {
   "slug": "a3ba2b0d5",
@@ -27,7 +29,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.69,
-  "bytes": 5037
+  "bytes": 5037,
+  "sha256": "7bdeec52e5385bd5814461de43f75186f9acad985f491e3a3e76284ca9b9b84d"
  },
  "a48e8709b": {
   "slug": "a48e8709b",
@@ -37,7 +40,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.52,
-  "bytes": 4077
+  "bytes": 4077,
+  "sha256": "fd7471b81cae5593038fc7306570dedf1f8b14d0c64439dd28e484b93cec30fd"
  },
  "a57c89ac4": {
   "slug": "a57c89ac4",
@@ -47,7 +51,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.55,
-  "bytes": 4317
+  "bytes": 4317,
+  "sha256": "93f3660d9756610242c0ebe5ef5a5c1d8405ff25b514822cc9e5f01e1f84ac51"
  },
  "a5e3d9cc2": {
   "slug": "a5e3d9cc2",
@@ -57,7 +62,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.5,
-  "bytes": 3957
+  "bytes": 3957,
+  "sha256": "9926b4a17b0d7af7cdd891a4d70fcb635318200b47443b705c04219cca3d63f7"
  },
  "a601322d1": {
   "slug": "a601322d1",
@@ -67,7 +73,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.67,
-  "bytes": 4917
+  "bytes": 4917,
+  "sha256": "9ae84e4ad05ba3b9f64b645cb77036504a4b42ff20676b3b3168b418d8f934f2"
  },
  "a85f0cf85": {
   "slug": "a85f0cf85",
@@ -77,7 +84,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.91,
-  "bytes": 5637
+  "bytes": 5637,
+  "sha256": "97dbe4b61a4136d3fe96fdb931c93b2aa50484ae3933572dd9ffa8508e0a3f02"
  },
  "a87221e70": {
   "slug": "a87221e70",
@@ -87,7 +95,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.52,
-  "bytes": 4197
+  "bytes": 4197,
+  "sha256": "1346d171ad542951e528e69f8414ef8cdb1fe4b2ae344db142860e5b216dd322"
  },
  "a8f312801": {
   "slug": "a8f312801",
@@ -97,7 +106,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 1.47,
-  "bytes": 8877
+  "bytes": 8877,
+  "sha256": "2c32273f6923167bcbd8c14e2a89520d7ba25af227e8224a6f9ebe11be6e1cca"
  },
  "a9ad60437": {
   "slug": "a9ad60437",
@@ -107,7 +117,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.99,
-  "bytes": 5997
+  "bytes": 5997,
+  "sha256": "f6765b2a8f03456a4a92f262abed06184f64be012dd99248f53c5cb009f79621"
  },
  "aa5a8fb6e": {
   "slug": "aa5a8fb6e",
@@ -117,7 +128,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.62,
-  "bytes": 4077
+  "bytes": 4077,
+  "sha256": "cc718efe01cbc91224fb73cc0f2e7185bd7bc300eeefd297bd48f37a22c4f9d6"
  },
  "ab3e85e96": {
   "slug": "ab3e85e96",
@@ -127,7 +139,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.64,
-  "bytes": 4677
+  "bytes": 4677,
+  "sha256": "647f83d39bd046df1833c56b5411d65a21574dc56076757dbfa113b1a12761cd"
  },
  "acb22d8a8": {
   "slug": "acb22d8a8",
@@ -137,7 +150,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.45,
-  "bytes": 3837
+  "bytes": 3837,
+  "sha256": "d73047fe56770d4b3a9caebc5acd32dea7957b1dc88c3874f2e4afab8ff02ad9"
  },
  "ada169e6b": {
   "slug": "ada169e6b",
@@ -147,7 +161,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.42,
-  "bytes": 3717
+  "bytes": 3717,
+  "sha256": "f3704ba2dbc2c55287cd99e9b873879bf4c0e9dac42cf0f6c21758b903e91665"
  },
  "adbc7cad9": {
   "slug": "adbc7cad9",
@@ -157,7 +172,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.55,
-  "bytes": 4317
+  "bytes": 4317,
+  "sha256": "ddb0ba552100afecd52ee2043e0ebb80901b849676ed26c32bfa720c8147d11e"
  },
  "ae20fdac2": {
   "slug": "ae20fdac2",
@@ -167,7 +183,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.59,
-  "bytes": 4437
+  "bytes": 4437,
+  "sha256": "fe86155241921560ef0e5a627c9f06410a88b4a1fd891c08aec2199c0196dac3"
  },
  "aefe87c1b": {
   "slug": "aefe87c1b",
@@ -177,7 +194,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.6,
-  "bytes": 4557
+  "bytes": 4557,
+  "sha256": "fa2f65ea3d368a66a43359ef06c7d80aef0c47fca8470ec3e7fbbcdc9fc9d3c0"
  },
  "af4248960": {
   "slug": "af4248960",
@@ -187,7 +205,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.58,
-  "bytes": 4437
+  "bytes": 4437,
+  "sha256": "83cb43dbb331f2957a69ffba9fa5a05dd82cfe01c2905cb80fb399eb0c7748fe"
  },
  "afaf5c199": {
   "slug": "afaf5c199",
@@ -197,7 +216,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 1.25,
-  "bytes": 7797
+  "bytes": 7797,
+  "sha256": "58337d3f6d5cf7a9afe611d3c7948dfa03a4e47af0909d76547ce77f8c85f699"
  },
  "a1bda684a": {
   "slug": "a1bda684a",
@@ -207,7 +227,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.29,
-  "bytes": 2877
+  "bytes": 2877,
+  "sha256": "e0164233536529de3e670a4c13726d8e7b69463c5f126c47b9c450d6adfd5c98"
  },
  "a1be9aea6": {
   "slug": "a1be9aea6",
@@ -217,7 +238,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.57,
-  "bytes": 3957
+  "bytes": 3957,
+  "sha256": "eeb96dcf1721598df8e337439f64010ffcdc5d5608aceecf2d9da29f465c6e65"
  },
  "a1cda69dd": {
   "slug": "a1cda69dd",
@@ -227,7 +249,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.18,
-  "bytes": 2517
+  "bytes": 2517,
+  "sha256": "e60fa1d22419361ebd840f38f310e71e71fdef42fa0a3bfe8147b7010104c996"
  },
  "a1ce566fe": {
   "slug": "a1ce566fe",
@@ -237,7 +260,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.2,
-  "bytes": 2637
+  "bytes": 2637,
+  "sha256": "5032afee46a51fe6c9012387e351f478989fc54973916f988e968036f9af6b6e"
  },
  "a1ce9b039": {
   "slug": "a1ce9b039",
@@ -247,7 +271,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.2,
-  "bytes": 2397
+  "bytes": 2397,
+  "sha256": "570d597db78d6a4aa443dffecc224bea0c2109bb1cf6e28f711d88e1da8b3407"
  },
  "a1cf7b8e4": {
   "slug": "a1cf7b8e4",
@@ -257,7 +282,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.22,
-  "bytes": 2637
+  "bytes": 2637,
+  "sha256": "dfc186745f9c59ba0bece301a3cd84da3af1e5ef6c6b0cfb0c5d4a6de01aa82a"
  },
  "a1dd11acc": {
   "slug": "a1dd11acc",
@@ -267,7 +293,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.43,
-  "bytes": 3717
+  "bytes": 3717,
+  "sha256": "1ee0d70187e8c17aebd3d939666fd7ebcdc043ffdd568b430adfa61ebbc2b4da"
  },
  "a1dda6b70": {
   "slug": "a1dda6b70",
@@ -277,7 +304,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.32,
-  "bytes": 3117
+  "bytes": 3117,
+  "sha256": "28157abb72f2d9a26a470dca0bd05f55fd37f72b7da347e0adc3114d44d947e5"
  },
  "a1de56891": {
   "slug": "a1de56891",
@@ -287,7 +315,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.4,
-  "bytes": 3597
+  "bytes": 3597,
+  "sha256": "54d725e4503eb38a7bc27d8734afa209eaedf0cab6b5ffa226d2453cd7957edc"
  },
  "a1deab2b2": {
   "slug": "a1deab2b2",
@@ -297,7 +326,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.19,
-  "bytes": 2517
+  "bytes": 2517,
+  "sha256": "405cb0a0c3a242b0da55b39d00d8fa6e0e35cf0cb0cd2bf92ddd8352721cfd5b"
  },
  "a1df7ba77": {
   "slug": "a1df7ba77",
@@ -307,7 +337,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.2,
-  "bytes": 2637
+  "bytes": 2637,
+  "sha256": "37f3b118218323162b6d983f26e1ce3f247a418d67d52c81a6053f410d96b762"
  },
  "a1ed11c5f": {
   "slug": "a1ed11c5f",
@@ -317,7 +348,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.47,
-  "bytes": 3717
+  "bytes": 3717,
+  "sha256": "139fb36fee641788c1452c5e9cf183b5f03a8d31c38c68cbac4b1f523cc74751"
  },
  "a1eeab445": {
   "slug": "a1eeab445",
@@ -327,7 +359,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.31,
-  "bytes": 3117
+  "bytes": 3117,
+  "sha256": "d0be735ace5c9a43c54c5a909058a7a191dbfddf584f8f89420b14e91c18dedc"
  },
  "a1eeefd80": {
   "slug": "a1eeefd80",
@@ -337,7 +370,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.32,
-  "bytes": 3117
+  "bytes": 3117,
+  "sha256": "3d9929f8b48edeb2e11997226d696ae1d81e67c378135ae2548f3457f95d0386"
  },
  "a22f7c256": {
   "slug": "a22f7c256",
@@ -347,7 +381,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.35,
-  "bytes": 2997
+  "bytes": 2997,
+  "sha256": "b77d76fb29d80b971174882cb5297d9d729320143c05321edd286bb9f9e940c9"
  },
  "a23d66779": {
   "slug": "a23d66779",
@@ -357,7 +392,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.33,
-  "bytes": 2637
+  "bytes": 2637,
+  "sha256": "4621ca5e48d4ce4ac81439ae50af74bd5c4d3afda4fea2b100806839c21db4d7"
  },
  "a27e5784f": {
   "slug": "a27e5784f",
@@ -367,7 +403,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.6,
-  "bytes": 4557
+  "bytes": 4557,
+  "sha256": "3e7b4950fff1e288495106f5504a93efd52c27080358a28ef7ae9845856d11ee"
  },
  "a28fa0a5f": {
   "slug": "a28fa0a5f",
@@ -377,7 +414,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.31,
-  "bytes": 2877
+  "bytes": 2877,
+  "sha256": "33b4c5c29380d622974e10c99e1f924774d4ed897baab8c1596a2d2a224b5aa2"
  },
  "a2cdbbfc5": {
   "slug": "a2cdbbfc5",
@@ -387,7 +425,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.44,
-  "bytes": 3117
+  "bytes": 3117,
+  "sha256": "459d2e1572a1f51809e9ae98c46bac3ebc1c0ee8f5fd7e4944736b8b5637cbd8"
  },
  "a30ead09b": {
   "slug": "a30ead09b",
@@ -397,7 +436,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.27,
-  "bytes": 2637
+  "bytes": 2637,
+  "sha256": "3ae85d05d877b149d1174578480c4b816d4cfc64cbb0d12fee71b2d099a34633"
  },
  "a34d13f01": {
   "slug": "a34d13f01",
@@ -407,7 +447,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.41,
-  "bytes": 2997
+  "bytes": 2997,
+  "sha256": "43964ec57d06f07a7df50aed17d05f3827bcca585323038c5e7d8dbd962b4a3c"
  },
  "a35e9d794": {
   "slug": "a35e9d794",
@@ -417,7 +458,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.35,
-  "bytes": 3117
+  "bytes": 3117,
+  "sha256": "09d6e051cf63b16b5f3a45f83019332da5f8ed1df08f1c678cbb8c0a0e6e57cf"
  },
  "a36fffca4": {
   "slug": "a36fffca4",
@@ -427,7 +469,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.44,
-  "bytes": 2997
+  "bytes": 2997,
+  "sha256": "aee22ab538780c1fe1bdafcea60dbf43bba0325c377213f1eedb86e892cc3e7f"
  },
  "a3ae66b0a": {
   "slug": "a3ae66b0a",
@@ -437,7 +480,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.29,
-  "bytes": 2757
+  "bytes": 2757,
+  "sha256": "90bbdc6a4a4fa44278c318db689cd92ec59774fe25a8516623a4ab0cc435b14f"
  },
  "a3cd68ed4": {
   "slug": "a3cd68ed4",
@@ -447,7 +491,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.21,
-  "bytes": 2517
+  "bytes": 2517,
+  "sha256": "ba1977233dab242e0a60065e140dc2ece08fd9cad4798f15c0ab87e333e0a478"
  },
  "a3ce66e30": {
   "slug": "a3ce66e30",
@@ -457,7 +502,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.31,
-  "bytes": 2757
+  "bytes": 2757,
+  "sha256": "5cd97648604532a447eb5f94ea0e641611a2c51d83e2914491783e94155a053c"
  },
  "a3cef2cba": {
   "slug": "a3cef2cba",
@@ -467,7 +513,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.99,
-  "bytes": 6117
+  "bytes": 6117,
+  "sha256": "4fcccced796cc6c4de68bfcb55678ceaafae4df921e6d8064dacefb5e7df8db9"
  },
  "a3d000616": {
   "slug": "a3d000616",
@@ -477,7 +524,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.57,
-  "bytes": 4197
+  "bytes": 4197,
+  "sha256": "ba680326c700502ef80b74aa206c744c963b67b97608b8f3fa69396148b3006a"
  },
  "a3dd69067": {
   "slug": "a3dd69067",
@@ -487,7 +535,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.27,
-  "bytes": 2757
+  "bytes": 2757,
+  "sha256": "fdc9ac926d483aa1c1705ca89762d3f409181c7521211034b7892719ce41d495"
  },
  "a3ddbda88": {
   "slug": "a3ddbda88",
@@ -497,7 +546,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.22,
-  "bytes": 2517
+  "bytes": 2517,
+  "sha256": "4ddb5f05242279cd943ab30a1243e38bec4a185758a51553f79583d22606a040"
  },
  "a3de66fc3": {
   "slug": "a3de66fc3",
@@ -507,7 +557,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.21,
-  "bytes": 2517
+  "bytes": 2517,
+  "sha256": "a3ac5a7970062010c7e179b7173393246e8c39903c886a95e9ffb73da7b20289"
  },
  "a3def2e4d": {
   "slug": "a3def2e4d",
@@ -517,7 +568,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.26,
-  "bytes": 2637
+  "bytes": 2637,
+  "sha256": "bced2226eece807fa70eb1d765e28122fdb3ea4411d5e482d58225c8cbea2130"
  },
  "a3dfa2b6e": {
   "slug": "a3dfa2b6e",
@@ -527,7 +579,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.22,
-  "bytes": 2517
+  "bytes": 2517,
+  "sha256": "774fbd7255d483b8c1302db90837ac5df651737971f4f32811917e833cb237c8"
  },
  "a3e0007a9": {
   "slug": "a3e0007a9",
@@ -537,7 +590,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.21,
-  "bytes": 2517
+  "bytes": 2517,
+  "sha256": "135ce14a8303f4f2695a70b388574c8f5ba3281b36f58f7d42a002ec84995f0a"
  },
  "a3edbdc1b": {
   "slug": "a3edbdc1b",
@@ -547,7 +601,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.32,
-  "bytes": 2997
+  "bytes": 2997,
+  "sha256": "8e3225b946aef8834198f6295e391f159a535e8a42e4fe6e46d8806b805a1a72"
  },
  "a3efa2d01": {
   "slug": "a3efa2d01",
@@ -557,7 +612,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.58,
-  "bytes": 3837
+  "bytes": 3837,
+  "sha256": "a2d3983c9cc746b1c3588e9f8d1822e9996bc6ae051b5b1fd94ada6815517e83"
  },
  "a5deb5344": {
   "slug": "a5deb5344",
@@ -567,7 +623,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.26,
-  "bytes": 2877
+  "bytes": 2877,
+  "sha256": "f5fa7bcd2daaba8bc45ee151cebf0b69e75b3dda18f27123fae1df54d64579ed"
  },
  "a5eeb54d7": {
   "slug": "a5eeb54d7",
@@ -577,7 +634,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.49,
-  "bytes": 3957
+  "bytes": 3957,
+  "sha256": "ecddb4ea2c5f6602dc413be44f9012f5606f04e6cf118f897ef48f707bd8ffaf"
  },
  "a61e84e06": {
   "slug": "a61e84e06",
@@ -587,7 +645,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.21,
-  "bytes": 2037
+  "bytes": 2037,
+  "sha256": "e1d057a6d1288579aebebb84ea28b20fa56be5c771b6ce97004f27e02dbdb8aa"
  },
  "a64eb5e49": {
   "slug": "a64eb5e49",
@@ -597,7 +656,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.38,
-  "bytes": 3357
+  "bytes": 3357,
+  "sha256": "723224cd9b9b66f96bda69a644e5d7bf984cf8557fbe6caf25f09e785fecf621"
  },
  "a670737ec": {
   "slug": "a670737ec",
@@ -607,7 +667,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.42,
-  "bytes": 2877
+  "bytes": 2877,
+  "sha256": "1bfbf9707980fc8e224eb49e6067df5f42c5903f30e474358a7e093c3b6c31e3"
  },
  "a6aeda652": {
   "slug": "a6aeda652",
@@ -617,7 +678,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.28,
-  "bytes": 2877
+  "bytes": 2877,
+  "sha256": "3bc83885beb79623d912e16f63f78c0d6ccf904ba6b7070b7da35fa23cdb3e69"
  },
  "a6ecf5bb8": {
   "slug": "a6ecf5bb8",
@@ -627,7 +689,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.55,
-  "bytes": 3837
+  "bytes": 3837,
+  "sha256": "61c715756c0446e693f5da04d74442e24d1a1f86657629758a77f915ae267731"
  },
  "a6fd5104b": {
   "slug": "a6fd5104b",
@@ -637,7 +700,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.25,
-  "bytes": 2637
+  "bytes": 2637,
+  "sha256": "b255564473dab34599dc492085d785a78314bc6c8e1f3275b8528fd027abd6ed"
  },
  "a78f39897": {
   "slug": "a78f39897",
@@ -647,7 +711,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.26,
-  "bytes": 2877
+  "bytes": 2877,
+  "sha256": "78cebf733720aa4b762302ce68c5b817ae4396c3523cf717b705b0f417ba4bfb"
  },
  "a7be876f4": {
   "slug": "a7be876f4",
@@ -657,7 +722,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.43,
-  "bytes": 3117
+  "bytes": 3117,
+  "sha256": "01c14c0588b704182dc1f5ae3e90712190ae7ccd9ae7d3048cb66e51081161ef"
  },
  "a7ccf71c2": {
   "slug": "a7ccf71c2",
@@ -667,7 +733,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.29,
-  "bytes": 2757
+  "bytes": 2757,
+  "sha256": "a7deb0dd449b3cf8b87db015c6f29aad2261641e00e5e91c40c9aa9352345849"
  },
  "a7cd524c2": {
   "slug": "a7cd524c2",
@@ -677,7 +744,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.21,
-  "bytes": 2517
+  "bytes": 2517,
+  "sha256": "1b004918c17ae4493e206e1dd59f0e183201916707cb5158a7ba81ebac6a206e"
  },
  "a7ce87887": {
   "slug": "a7ce87887",
@@ -687,7 +755,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.26,
-  "bytes": 2877
+  "bytes": 2877,
+  "sha256": "4e6c8ead0d3092ac4e521e4cbbc7f09b361a7bb51b0683a28cf207bd79ac4f16"
  },
  "a7cedc2a8": {
   "slug": "a7cedc2a8",
@@ -697,7 +766,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.47,
-  "bytes": 3957
+  "bytes": 3957,
+  "sha256": "54998348b0ddbef461a8872b862073e89f3067897617e22ec245006e147c919d"
  },
  "a7d075a8e": {
   "slug": "a7d075a8e",
@@ -707,7 +777,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.59,
-  "bytes": 4197
+  "bytes": 4197,
+  "sha256": "9f8f347f5f8d18a50f6381e925e8c25b825b80b44e5becb847d5761af0557f15"
  },
  "a7dcf7355": {
   "slug": "a7dcf7355",
@@ -717,7 +788,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.19,
-  "bytes": 2517
+  "bytes": 2517,
+  "sha256": "6b1ecb4b91f24c43b9b9f784f2d69bd5758c3b886546bb6e24924629385a8feb"
  },
  "a7dd52655": {
   "slug": "a7dd52655",
@@ -727,7 +799,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.28,
-  "bytes": 2637
+  "bytes": 2637,
+  "sha256": "6b22535351e50ee38b64b09004c9359954fcad6923cfba747ba565c06ea49dd5"
  },
  "a7dedc43b": {
   "slug": "a7dedc43b",
@@ -737,7 +810,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.16,
-  "bytes": 2397
+  "bytes": 2397,
+  "sha256": "5f9206b3c13ec61864f72a69674353cfd617bcce2f65b85ae3b12335d27c8533"
  },
  "a7df3a076": {
   "slug": "a7df3a076",
@@ -747,7 +821,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.16,
-  "bytes": 2397
+  "bytes": 2397,
+  "sha256": "b05d1daf211799131f15174b700568bb619f4820b229df4fc7e05c79f9068b67"
  },
  "a7e075c21": {
   "slug": "a7e075c21",
@@ -757,7 +832,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.19,
-  "bytes": 2517
+  "bytes": 2517,
+  "sha256": "01156613b6acb353da6ffbe02b72a20453500247069da01a16d3afb6e5af00af"
  },
  "a7ef3a209": {
   "slug": "a7ef3a209",
@@ -767,7 +843,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.35,
-  "bytes": 2757
+  "bytes": 2757,
+  "sha256": "061a02a34552d1ec10e3ea0f4de26cd963ca9a9884ac32f0709dda8d63f0db1c"
  },
  "a00f6a0c7": {
   "slug": "a00f6a0c7",
@@ -777,7 +854,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.64,
-  "bytes": 4797
+  "bytes": 4797,
+  "sha256": "f537da2a8b99540bfc2c735a57c1a58c2688ada0792396d23355a149033cf232"
  },
  "a025eed3e": {
   "slug": "a025eed3e",
@@ -787,7 +865,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.74,
-  "bytes": 5157
+  "bytes": 5157,
+  "sha256": "8ae10e6625c8c718cbd62228ed5850ed9e29ea510827391f2e44b61ccd590473"
  },
  "a035eeed1": {
   "slug": "a035eeed1",
@@ -797,7 +876,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.61,
-  "bytes": 4317
+  "bytes": 4317,
+  "sha256": "4402c0185f01329e2766d8adfeeed4b2aa93de72e9a4c6969af29747ea63a809"
  },
  "a0522104c": {
   "slug": "a0522104c",
@@ -807,7 +887,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.73,
-  "bytes": 5037
+  "bytes": 5037,
+  "sha256": "e4e48bf55369208e005da6a51a2ff0f8d47e19ccd7aa9d7c46e1800d40154c7a"
  },
  "a063862de": {
   "slug": "a063862de",
@@ -817,7 +898,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.76,
-  "bytes": 5277
+  "bytes": 5277,
+  "sha256": "95301eec34879d12497f599b3898750011afe6f775892d62b734fe991fc6ffb5"
  },
  "a0a39549b": {
   "slug": "a0a39549b",
@@ -827,7 +909,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 1.05,
-  "bytes": 6597
+  "bytes": 6597,
+  "sha256": "3a599d5d054bd8566bbdced89641d90ccf83fbdb3506a62a72c5cd0f40d49c63"
  },
  "a0e5f15ae": {
   "slug": "a0e5f15ae",
@@ -837,7 +920,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 1.08,
-  "bytes": 6957
+  "bytes": 6957,
+  "sha256": "1a5b487fb8e7f4da427b072d5eb9a1aeeb85ba2769fb8b30b5f65804009d5769"
  },
  "a10f2ec6e": {
   "slug": "a10f2ec6e",
@@ -847,7 +931,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 1.11,
-  "bytes": 7077
+  "bytes": 7077,
+  "sha256": "263c62dbb6abc1e833728e2af0811163facf1d1ea74ed094ec48ea19e48cabdf"
  },
  "a17b04e6e": {
   "slug": "a17b04e6e",
@@ -857,7 +942,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.51,
-  "bytes": 4077
+  "bytes": 4077,
+  "sha256": "a956b320ec048fab851526f723e6eeeb17ef41fae355661214e9dc5ba1827dd5"
  },
  "a18324cf3": {
   "slug": "a18324cf3",
@@ -867,7 +953,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.88,
-  "bytes": 5637
+  "bytes": 5637,
+  "sha256": "5fdbf33d0aba4af93f81c524e57e7181f19f1770965e43c42b16a2a6316bc713"
  },
  "a1f352291": {
   "slug": "a1f352291",
@@ -877,7 +964,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.51,
-  "bytes": 4077
+  "bytes": 4077,
+  "sha256": "b4e6b81d603004e9a73da32450dbdd164fc79c22a4783c8b409f7e728cfff598"
  },
  "a247dab79": {
   "slug": "a247dab79",
@@ -887,7 +975,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.61,
-  "bytes": 4437
+  "bytes": 4437,
+  "sha256": "d6491a47e5204fb32e677f78c7c9d39448cc4d2694c7d8f7e2630edf72a79300"
  },
  "a2ede6d96": {
   "slug": "a2ede6d96",
@@ -897,7 +986,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.4,
-  "bytes": 3597
+  "bytes": 3597,
+  "sha256": "6d23f934950ab3e25fdd97b40e3fb26d3dfd62ddcce594a16e32f3cadc0d4420"
  },
  "a315aee85": {
   "slug": "a315aee85",
@@ -907,7 +997,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.71,
-  "bytes": 5157
+  "bytes": 5157,
+  "sha256": "3f5974782072d7d3f7d922db83f9eb18fe87704908856c4fd0f4c2e9da11c551"
  },
  "a31e478d3": {
   "slug": "a31e478d3",
@@ -917,7 +1008,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 1.11,
-  "bytes": 6957
+  "bytes": 6957,
+  "sha256": "914a68ce6b14819c6025cc1ad1d614a26b757724a66a9fea409885727c3a78f5"
  },
  "a38442503": {
   "slug": "a38442503",
@@ -927,7 +1019,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.46,
-  "bytes": 3597
+  "bytes": 3597,
+  "sha256": "11b953d2c562dfad3b202b0e9e43cda51c2c608edde5d013d9add5e8ae2a5eec"
  },
  "a3d413a93": {
   "slug": "a3d413a93",
@@ -937,7 +1030,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.84,
-  "bytes": 5637
+  "bytes": 5637,
+  "sha256": "ae9d491b6281b0f43f3ee1d402178e8eb6ce7d8511a481c26dd6c6ca93152f90"
  },
  "a4274676f": {
   "slug": "a4274676f",
@@ -947,7 +1041,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.84,
-  "bytes": 5637
+  "bytes": 5637,
+  "sha256": "e0ed25489c81b1be6fdd3f4706eadc38c7afc31d8136b6f2d89db382073729c6"
  },
  "a4f12ee4a": {
   "slug": "a4f12ee4a",
@@ -957,7 +1052,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.58,
-  "bytes": 4437
+  "bytes": 4437,
+  "sha256": "061796a3a23e04b6dea28fd215f0fd8f2af4993e86e76736f4d5c57c60cf57b5"
  },
  "a5012efdd": {
   "slug": "a5012efdd",
@@ -967,7 +1063,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.56,
-  "bytes": 4317
+  "bytes": 4317,
+  "sha256": "4208f9a9d5ae69169c2f6e850b99fb7f9a0e791e79411e7f85eaae2188e0975e"
  },
  "a55ee1b44": {
   "slug": "a55ee1b44",
@@ -977,7 +1074,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.39,
-  "bytes": 3477
+  "bytes": 3477,
+  "sha256": "82e1a3a6a8cda4cb76a4c6545c4276fe113767d67843e79875d851c737b158cc"
  },
  "a5e73adb2": {
   "slug": "a5e73adb2",
@@ -987,7 +1085,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.91,
-  "bytes": 5997
+  "bytes": 5997,
+  "sha256": "e8dc3502d8c5630c5700ba71cafa12d4629b89b0c9737798225f0a4b7bfa2c7e"
  },
  "a5f73af45": {
   "slug": "a5f73af45",
@@ -997,7 +1096,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.81,
-  "bytes": 5277
+  "bytes": 5277,
+  "sha256": "7dfbe741d55a65dd48b8e6ff3f6b647182ccf19c12c128d902951cf9af813575"
  },
  "a5f83f484": {
   "slug": "a5f83f484",
@@ -1007,7 +1107,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 1.11,
-  "bytes": 7077
+  "bytes": 7077,
+  "sha256": "3e9c794c34332b73c2df96d06e4be6aab0a431df9cd5e6981815fe38a20365e1"
  },
  "a6171974a": {
   "slug": "a6171974a",
@@ -1017,7 +1118,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 1.01,
-  "bytes": 6477
+  "bytes": 6477,
+  "sha256": "47e7dd29807ae5a42d0a2a866d52961dca4f3d0842eaba0a427ff540b9dc7ff9"
  },
  "a622f5bde": {
   "slug": "a622f5bde",
@@ -1027,7 +1129,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.7,
-  "bytes": 5037
+  "bytes": 5037,
+  "sha256": "966829f99e013530c40b2d145dec6d2a942ce99af9e097292bec552123ceded1"
  },
  "a92475d46": {
   "slug": "a92475d46",
@@ -1037,7 +1140,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.56,
-  "bytes": 4317
+  "bytes": 4317,
+  "sha256": "3e526f3bd84503b0af267640789ab58f770c78425c6413c4379a2b21abd2dbc7"
  },
  "a92bb28c0": {
   "slug": "a92bb28c0",
@@ -1047,7 +1151,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.66,
-  "bytes": 4797
+  "bytes": 4797,
+  "sha256": "e4e727d672a71fb2d7fd7c05f27c71159b88d8b2877db0547cb39b55e0c7eed9"
  },
  "aa488869d": {
   "slug": "aa488869d",
@@ -1057,7 +1162,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.54,
-  "bytes": 4077
+  "bytes": 4077,
+  "sha256": "d2616c9a83f3a8ce7f1fea4549f1e70a423689172db80e7d7a619a50d6155d17"
  },
  "aa508a825": {
   "slug": "aa508a825",
@@ -1067,7 +1173,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.84,
-  "bytes": 5517
+  "bytes": 5517,
+  "sha256": "b6ea50a772ed7d5eac73ef6e93f7f106c3d0e35119bb0277fcf80ca1b85256cd"
  },
  "aa77f2d02": {
   "slug": "aa77f2d02",
@@ -1077,7 +1184,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.56,
-  "bytes": 4077
+  "bytes": 4077,
+  "sha256": "a676b6aa2e6ec97984ed612cb12b9d3a8197410bbc05abc78c95cc48383d122b"
  },
  "ab29ba090": {
   "slug": "ab29ba090",
@@ -1087,7 +1195,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 1.04,
-  "bytes": 6477
+  "bytes": 6477,
+  "sha256": "c3d037f6d23a7d43e7f55eef1f5fb07192e22e0d5cbb949afa786b3b83421018"
  },
  "ab88e5b73": {
   "slug": "ab88e5b73",
@@ -1097,7 +1206,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.57,
-  "bytes": 4437
+  "bytes": 4437,
+  "sha256": "cda29f876e974d380d1ec406179d486ec51f4e814dd307e5c19b2131a71a85e2"
  },
  "abb32688c": {
   "slug": "abb32688c",
@@ -1107,7 +1217,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.76,
-  "bytes": 5397
+  "bytes": 5397,
+  "sha256": "3222ab816837102e7096de03487a645f7d325a8d7e453da6b34fe7f44abd6d71"
  },
  "abc326a1f": {
   "slug": "abc326a1f",
@@ -1117,7 +1228,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.8,
-  "bytes": 5277
+  "bytes": 5277,
+  "sha256": "ac6bcd05faeb962fb8a84d8274c731cf62759a238501e7ffbf4ef4a47c21ab1d"
  },
  "abc777ec9": {
   "slug": "abc777ec9",
@@ -1127,7 +1239,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.82,
-  "bytes": 5517
+  "bytes": 5517,
+  "sha256": "5c5fcff766851f37e236a2089fe75d899581ce54d4b5ce5212f2e6f820e8a994"
  },
  "ac2e87902": {
   "slug": "ac2e87902",
@@ -1137,7 +1250,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 1.63,
-  "bytes": 8997
+  "bytes": 8997,
+  "sha256": "d289817df70165ece0b925a2eafc952a9653643a2591be1216d70ea83e993109"
  },
  "ac3a9ad8c": {
   "slug": "ac3a9ad8c",
@@ -1147,7 +1261,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.6,
-  "bytes": 4557
+  "bytes": 4557,
+  "sha256": "91a115d83a5210a89515607a2d1da3a8c46056ab6c5df21bc2b19793887f5eb7"
  },
  "acb523f53": {
   "slug": "acb523f53",
@@ -1157,7 +1272,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.71,
-  "bytes": 5157
+  "bytes": 5157,
+  "sha256": "3b5849d1e24a554c69abcf01df06a63c063eebeb22a526aa887d4109ddcf6fa7"
  },
  "acb892a0b": {
   "slug": "acb892a0b",
@@ -1167,7 +1283,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 1.18,
-  "bytes": 7077
+  "bytes": 7077,
+  "sha256": "5a219beddaff6de1d37575e9ef566d055020442c4cff3ac893b1b89bbee54550"
  },
  "ad458208c": {
   "slug": "ad458208c",
@@ -1177,7 +1294,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.78,
-  "bytes": 5397
+  "bytes": 5397,
+  "sha256": "a99e20525dc59bec037d510075b2a741f82d7f88cebce2ff90492a3f9259bcd8"
  },
  "ad676782e": {
   "slug": "ad676782e",
@@ -1187,7 +1305,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.6,
-  "bytes": 4437
+  "bytes": 4437,
+  "sha256": "75cc13d15acf402ec453330d0b49eaaee31ec5bc7372cbc901a3faba6f4e4ff7"
  },
  "ad91a6b52": {
   "slug": "ad91a6b52",
@@ -1197,7 +1316,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.71,
-  "bytes": 4797
+  "bytes": 4797,
+  "sha256": "2dd8e71661fe7d5d5316b5e41e307ac4752087cdd4db0e1ebd794c795d5bd67a"
  },
  "adbb2a420": {
   "slug": "adbb2a420",
@@ -1207,7 +1327,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.71,
-  "bytes": 4917
+  "bytes": 4917,
+  "sha256": "94694384d479e15cf8edfc505e3c1437781e7eabe4a74feb4fca1468208ba56f"
  },
  "adf6eb819": {
   "slug": "adf6eb819",
@@ -1217,7 +1338,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.89,
-  "bytes": 5877
+  "bytes": 5877,
+  "sha256": "5978e3ce111ac9ebc0bb52470914f37f9f42b24959fee0cbc2f006205859312a"
  },
  "adfce94e0": {
   "slug": "adfce94e0",
@@ -1227,7 +1349,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.79,
-  "bytes": 5397
+  "bytes": 5397,
+  "sha256": "67dafc6e214bdc0d8945dca0e04ce3da7896a98480730e027d65c0c153030c38"
  },
  "ae333b3e2": {
   "slug": "ae333b3e2",
@@ -1237,7 +1360,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.53,
-  "bytes": 4197
+  "bytes": 4197,
+  "sha256": "114d8d8f020cb6c9af4e65f1296bffc2a44be3fb5133123beeaed639f3175803"
  },
  "ae73478f3": {
   "slug": "ae73478f3",
@@ -1247,7 +1371,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.85,
-  "bytes": 5517
+  "bytes": 5517,
+  "sha256": "b6889a80fbbf455bc659400f7fa35f3d1e1a78624530bd0cfb8dae30c862d038"
  },
  "ae7b717a4": {
   "slug": "ae7b717a4",
@@ -1257,7 +1382,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.59,
-  "bytes": 4557
+  "bytes": 4557,
+  "sha256": "7af14fe1eb3ea2bdda43d0d6762840b0495273cfc995333996da7af9e53b0eb3"
  },
  "ae99a4f40": {
   "slug": "ae99a4f40",
@@ -1267,7 +1393,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.55,
-  "bytes": 4317
+  "bytes": 4317,
+  "sha256": "d276756adc0d9ad23f28568f6930037c26530ce6679b6e9b8223c76dc07e7abd"
  },
  "aea8926d7": {
   "slug": "aea8926d7",
@@ -1277,7 +1404,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.68,
-  "bytes": 4917
+  "bytes": 4917,
+  "sha256": "5f59eacf9d908fc5ee3b3064eb0202002d27335d68d374fa158601e3bcd26ce2"
  },
  "aeb65ab23": {
   "slug": "aeb65ab23",
@@ -1287,7 +1415,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.69,
-  "bytes": 4677
+  "bytes": 4677,
+  "sha256": "73b188be5dbef6f95fba019e9ab13f8232ba616f367d1064193a9f795dc1780a"
  },
  "aec3fe4e4": {
   "slug": "aec3fe4e4",
@@ -1297,7 +1426,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.95,
-  "bytes": 5757
+  "bytes": 5757,
+  "sha256": "0eb1b17865088d22043012598d835a6e120b6972a0aff348d676cd43658db83f"
  },
  "aecaec748": {
   "slug": "aecaec748",
@@ -1307,7 +1437,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.33,
-  "bytes": 3117
+  "bytes": 3117,
+  "sha256": "55cb2f6f49a85216fc564de77ca8b3afc9e16d28bebf36e83f2ca28a8e0cdc71"
  },
  "aedaec8db": {
   "slug": "aedaec8db",
@@ -1317,7 +1448,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.34,
-  "bytes": 3237
+  "bytes": 3237,
+  "sha256": "e5113f65324babeb0f100723b96f07a951fa4404ed5cda1ae18feb7b832a46c8"
  },
  "afcd89bea": {
   "slug": "afcd89bea",
@@ -1327,7 +1459,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.81,
-  "bytes": 5517
+  "bytes": 5517,
+  "sha256": "59e5aee40e26999d7a9c814d245101960f61bf088e4ead88972f4ba76f4f8091"
  },
  "afcffffe2": {
   "slug": "afcffffe2",
@@ -1337,7 +1470,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.55,
-  "bytes": 4317
+  "bytes": 4317,
+  "sha256": "54d3e3c0ebc06f23bd024d27f527d03fea1c0dc52b6bf838e9de8308f4e64d5b"
  },
  "afdd89d7d": {
   "slug": "afdd89d7d",
@@ -1347,7 +1481,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.73,
-  "bytes": 5157
+  "bytes": 5157,
+  "sha256": "a3efb7b5c0fed2de1286c0d68138881b4398ba87631ae7813a159d9bfd1c258e"
  },
  "a6038557f": {
   "slug": "a6038557f",
@@ -1357,7 +1492,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.72,
-  "bytes": 5157
+  "bytes": 5157,
+  "sha256": "1df8cdc525fa27042246f25f45d4fa9751bab396392ff07625d813be62850793"
  },
  "af761f60a": {
   "slug": "af761f60a",
@@ -1367,7 +1503,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.48,
-  "bytes": 3837
+  "bytes": 3837,
+  "sha256": "b2f22cd225c9303eb84df8712e76cbe6382d13c91c419b30094e6f1821cda6c7"
  },
  "affc4d079": {
   "slug": "affc4d079",
@@ -1377,7 +1514,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.5,
-  "bytes": 3717
+  "bytes": 3717,
+  "sha256": "10543ee725c4c465ffdf52caedf9c8654fd8b5e9fe43140505631ba456667df2"
  },
  "aa6a08f1a": {
   "slug": "aa6a08f1a",
@@ -1387,7 +1525,8 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.45,
-  "bytes": 3837
+  "bytes": 3837,
+  "sha256": "ae9483f619a11c2cb02f98ed2fb9873ac4a9e369ec35553e9769371db24ded9d"
  },
  "aaf253b59": {
   "slug": "aaf253b59",
@@ -1397,6 +1536,7 @@
   "modelId": "eleven_v3",
   "processVersion": 1,
   "speechSeconds": 0.83,
-  "bytes": 5637
+  "bytes": 5637,
+  "sha256": "b2da93ae63f2f070f731dbf41bab116f39b83ffe0a146794d93ade6d194675b7"
  }
 }

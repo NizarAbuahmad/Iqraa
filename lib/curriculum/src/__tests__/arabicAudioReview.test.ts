@@ -1,9 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildReviewHtml, withReviewed, withBaseUrl, type ReviewRow } from '../arabic/index.ts';
+import { type ReviewRow } from '../arabic/audioWork.ts';
+import { buildReviewHtml } from '../arabic/audioReviewHtml.ts';
+import { withReviewed, withBaseUrl, reviewedSlugs, baseUrlOf } from '../arabic/gateSource.ts';
 
 const row = (slug: string, text: string, flag: ReviewRow['flag'] = null): ReviewRow =>
-  ({ slug, text, kind: 'word', flag, speechS: 0.5, dataUri: 'data:audio/mpeg;base64,AAAA' });
+  ({ slug, text, kind: 'word', flag, speechS: 0.5, sha256: 'deadbeef', dataUri: 'data:audio/mpeg;base64,AAAA' });
 
 test('the page lists every clip with its audio, text and both choices, and escapes text', () => {
   const html = buildReviewHtml([row('a0000001', 'بَابٌ'), row('a0000002', '<b>&"x', 'syllable')]);
@@ -48,4 +50,24 @@ test('withBaseUrl sets the URL and leaves the rest alone', () => {
   assert.ok(out.includes('new Set<string>();'));
   assert.throws(() => withBaseUrl('export const x = 1;', 'u'), /ARABIC_AUDIO_BASE_URL/);
   assert.throws(() => withReviewed('export const x = 1;', []), /ARABIC_AUDIO_REVIEWED/);
+});
+
+test('the page carries each row\'s hash and exports hashes for approved slugs', () => {
+  const html = buildReviewHtml([row('a0000001', 'x')]);
+  assert.ok(html.includes('data-sha="deadbeef"'));
+  assert.ok(html.includes('hashes:h'));
+  assert.ok(html.includes('claude:search'));
+});
+
+test('a trimmed clip is labelled on the page', () => {
+  assert.ok(buildReviewHtml([row('a0000001', 'x', 'trimmed')]).includes('قُصّ منه'));
+});
+
+test('reviewedSlugs reads the gate back; baseUrlOf reads the URL', () => {
+  assert.deepEqual(reviewedSlugs(GATE), []);
+  const out = withReviewed(GATE, [{ slug: 'a0000001', text: 'بَ' }, { slug: 'a0000002', text: 'بَابٌ' }]);
+  assert.deepEqual(reviewedSlugs(out), ['a0000001', 'a0000002']);
+  assert.equal(baseUrlOf(GATE), '');
+  assert.equal(baseUrlOf(withBaseUrl(GATE, 'https://x/y')), 'https://x/y');
+  assert.throws(() => reviewedSlugs('export const x = 1;'), /ARABIC_AUDIO_REVIEWED/);
 });

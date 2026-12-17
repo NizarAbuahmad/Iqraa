@@ -24,6 +24,8 @@ slugs a person has approved.
 - **Hosting:** the repo, not R2. Processed clips live in `artifacts/mobile/public/arabic-audio/<slug>.mp3`
   (about 1 MB for 141), which the web build copies into the Cloudflare Pages bundle, so they are served at
   `https://app.iqrra.com/arabic-audio/<slug>.mp3`. No R2 credential, no upload step; the clips ship with a normal merge.
+  If the clips merge before approval, the unreviewed files are fetchable at `/arabic-audio/` (nothing links to them,
+  `X-Robots-Tag` noindex); the gate keeps them silent.
 - **Review:** by ear, by the owner or a teacher, against a generated review sheet. The English corner's
   automatic speech-to-text check is not reused: it would transcribe vowelled isolated letters poorly and its
   verdicts would only look like review.
@@ -74,8 +76,8 @@ No schema, API, native module or `EXPO_PUBLIC_*` key. `expo-audio` is already in
 
 ## Testing
 
-Pure logic in `lib/curriculum` is tested there (`__tests__/arabicAudioProcess.test.ts`,
-`arabicAudioWorklist.test.ts`, `arabicAudioReview.test.ts`). The gate change is tested in
+Pure logic in `lib/curriculum` is tested there (`__tests__/arabicAudioWork.test.ts`,
+`arabicAudioReview.test.ts`). The gate change is tested in
 `artifacts/mobile/services/__tests__/arabicAudioGate.test.ts` (slash handling, a reviewed slug is audible only
 with a base URL, an unreviewed one never). The generated MP3s are verified by measurement (`ffprobe`: duration,
 bitrate, level) but **only a person can say a clip is right**; that is the review, and it is a stated

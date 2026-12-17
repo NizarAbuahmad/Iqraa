@@ -5,7 +5,7 @@
  *   pnpm --filter @workspace/curriculum run arabic-audio-worklist [-- --out <file>]
  */
 import { writeFileSync } from 'node:fs';
-import { voicingOrder } from '../src/arabic/index.ts';
+import { voicingOrder } from '../src/arabic/audioWork.ts';
 
 const args = process.argv.slice(2);
 const oi = args.indexOf('--out');

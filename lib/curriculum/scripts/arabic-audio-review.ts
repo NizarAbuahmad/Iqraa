@@ -7,13 +7,20 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildReviewHtml, reviewFlag, voicingOrder, type Manifest, type ReviewRow } from '../src/arabic/index.ts';
+import { createHash } from 'node:crypto';
+import { reviewFlag, voicingOrder, type Manifest, type ReviewRow } from '../src/arabic/audioWork.ts';
+import { buildReviewHtml } from '../src/arabic/audioReviewHtml.ts';
+import { flagValue } from '../src/arabic/cliArgs.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const value = (n: string): string | undefined => {
-  const i = args.indexOf(n);
-  return i >= 0 ? args[i + 1] : undefined;
+  try {
+    return flagValue(args, n);
+  } catch (e) {
+    console.error((e as Error).message);
+    process.exit(2);
+  }
 };
 const clipsDir = path.resolve(value('--clips') ?? path.resolve(here, '../../../artifacts/mobile/public/arabic-audio'));
 const outFile = path.resolve(value('--out') ?? path.resolve(here, '../../../.superpowers/arabic-audio-review.html'));
@@ -30,13 +37,15 @@ for (const c of voicingOrder()) {
     continue;
   }
   const speechS = manifest[c.slug]?.speechSeconds ?? 0;
+  const bytes = readFileSync(file);
   rows.push({
     slug: c.slug,
     text: c.text,
     kind: c.kind,
-    flag: reviewFlag(c, speechS),
+    flag: reviewFlag(c, speechS, manifest[c.slug]?.rawSpeechSeconds),
     speechS,
-    dataUri: `data:audio/mpeg;base64,${readFileSync(file).toString('base64')}`,
+    sha256: createHash('sha256').update(bytes).digest('hex'),
+    dataUri: `data:audio/mpeg;base64,${bytes.toString('base64')}`,
   });
 }
 mkdirSync(path.dirname(outFile), { recursive: true });

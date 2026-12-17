@@ -60,7 +60,11 @@ export interface ManifestEntry {
   modelId: string;
   processVersion: number;
   speechSeconds: number;
+  /** Speech length of the raw take, before trimming and levelling. Absent on entries made before it was recorded. */
+  rawSpeechSeconds?: number;
   bytes: number;
+  /** Hex sha-256 of the final mp3: an approval belongs to these exact bytes. */
+  sha256: string;
 }
 export type Manifest = Record<string, ManifestEntry>;
 
@@ -73,6 +77,18 @@ export function mergeManifest(old: Manifest, fresh: readonly ManifestEntry[]): M
 export interface ReviewFile {
   approved: string[];
   redo: string[];
+  /** sha-256 of the clip file the reviewer heard, for each approved slug. Absent on a page from before hashes. */
+  hashes?: Record<string, string>;
+}
+
+/** Fill `sha256` on entries that lack it from the bytes on disk. Entries with no file are left as they are. */
+export function backfillHashes(manifest: Manifest, hashOf: (slug: string) => string | undefined): Manifest {
+  const out: Manifest = {};
+  for (const [slug, e] of Object.entries(manifest)) {
+    const h = e.sha256 ? undefined : hashOf(slug);
+    out[slug] = h ? { ...e, sha256: h } : e;
+  }
+  return out;
 }
 
 /** Validate what the review page exported. Throws a message naming the problem. */
@@ -101,16 +117,32 @@ export function parseReview(raw: unknown, plan: readonly Clip[] = ARABIC_AUDIO_P
     if (redoSeen.has(s)) throw new Error(`duplicate slug ${s}`);
     redoSeen.add(s);
   }
-  return { approved, redo };
+  const hashes = o.hashes;
+  if (hashes === undefined) return { approved, redo };
+  if (typeof hashes !== 'object' || hashes === null || Array.isArray(hashes) || Object.values(hashes).some(h => typeof h !== 'string')) {
+    throw new Error('hashes must be an object of slug to sha256');
+  }
+  const approvedSet = new Set(approved);
+  for (const k of Object.keys(hashes)) {
+    if (!approvedSet.has(k)) throw new Error(`hash given for ${k}, which is not approved`);
+  }
+  return { approved, redo, hashes: hashes as Record<string, string> };
 }
 
-export type ReviewFlag = 'syllable' | 'short' | 'long' | null;
+export type ReviewFlag = 'syllable' | 'short' | 'long' | 'trimmed' | null;
 
-/** Why a clip should be heard first. Every isolated syllable is flagged; so is any odd length. */
-export function reviewFlag(clip: Clip, speechS: number): ReviewFlag {
+/** Speech the processing may remove before the clip is flagged `trimmed` (seconds). */
+export const TRIMMED_FLAG_S = 0.1;
+
+/**
+ * Why a clip should be heard first. Every isolated syllable is flagged; so is any odd length,
+ * and any clip whose speech was cut by processing (`rawSpeechS` known and more than 0.1 s above `speechS`).
+ */
+export function reviewFlag(clip: Clip, speechS: number, rawSpeechS?: number): ReviewFlag {
   if (clip.kind === 'syllable') return 'syllable';
   if (speechS < 0.2) return 'short';
-  if (speechS > (clip.kind === 'word' ? 3 : 2)) return 'long';
+  if (speechS > (clip.kind === 'word' ? 1.5 : 2)) return 'long';
+  if (rawSpeechS !== undefined && rawSpeechS - speechS > TRIMMED_FLAG_S) return 'trimmed';
   return null;
 }
 
@@ -120,6 +152,7 @@ export interface ReviewRow {
   kind: Clip['kind'];
   flag: ReviewFlag;
   speechS: number;
+  sha256: string;
   dataUri: string;
 }
 
