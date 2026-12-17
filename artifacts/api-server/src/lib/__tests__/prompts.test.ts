@@ -185,11 +185,14 @@ describe("lessonPlanPrompt — the review is a taught routine", () => {
       assert.ok(p.includes("ما يعد به عنوان المفهوم"), "re-teach covers what the concept's title promises");
       assert.ok(p.includes("اكتب اسم المفهوم قبل كل سؤال شفهي"), "each oral question names its concept");
       assert.ok(p.includes("لا تنقل سؤال مفهوم إلى مفهوم آخر"), "an oral question stays with its concept");
+      // A title naming two cases («فقد الإلكترونات أو اكتسابها») got a worked example of one only.
+      assert.ok(p.includes("فاجعل المثال أو مثالًا ثانيًا قصيرًا يغطي كلًّا منها"), "every case a title names is worked");
     }
     for (const p of [lessonPlanPromptEn(req), lessonPlanPromptEn(withReadiness)]) {
       assert.ok(p.includes("what the concept's title promises"));
       assert.ok(p.includes("Name the concept before each oral question"));
       assert.ok(p.includes("never file one concept's question under another"));
+      assert.ok(p.includes("make the example, or a short second one, work each of them"));
     }
   });
 
