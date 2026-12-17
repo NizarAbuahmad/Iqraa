@@ -34,6 +34,9 @@ export type QuestionType =
 export type Difficulty = 'basic' | 'standard' | 'advanced';
 export type EvaluationStatus = 'draft' | 'published' | 'closed';
 
+/** A row of `GET /evaluations`: it does not carry `objectiveIds` (only `GET /evaluations/:id` does). */
+export type EvaluationListRow = Omit<Evaluation, 'objectiveIds'>;
+
 export interface Evaluation {
   id: string;
   /** The class the teacher attached this exam to, or null. */
@@ -195,10 +198,10 @@ export async function listEvaluableBooks(): Promise<{
  * rather than filtering client-side is what keeps an exam already attached
  * elsewhere from looking attachable here.
  */
-export async function listEvaluations(opts: { classId?: string } = {}): Promise<Evaluation[]> {
+export async function listEvaluations(opts: { classId?: string } = {}): Promise<EvaluationListRow[]> {
   const query = opts.classId ? `?classId=${encodeURIComponent(opts.classId)}` : '';
   const res = await apiFetch(`/evaluations${query}`);
-  const data = await readJson<{ evaluations: Evaluation[] }>(res, 'Loading evaluations');
+  const data = await readJson<{ evaluations: EvaluationListRow[] }>(res, 'Loading evaluations');
   return data.evaluations;
 }
 

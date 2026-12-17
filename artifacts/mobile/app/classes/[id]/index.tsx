@@ -74,7 +74,7 @@ import { useTeacherScope } from '@/hooks/useTeacherScope';
 import { copyToClipboard, shareAsText } from '@/services/share';
 import { Toast } from '@/components/ui/Toast';
 import { getItems, updateItem, type SavedMaterial } from '@/services/workspace';
-import { EvaluationError, listEvaluations, setEvaluationClass, type Evaluation } from '@/services/evaluations';
+import { EvaluationError, listEvaluations, setEvaluationClass, type EvaluationListRow } from '@/services/evaluations';
 import {
   MATERIAL_COLOR,
   MATERIAL_ICON,
@@ -157,9 +157,9 @@ export default function ClassDetailScreen() {
   const [showAdd, setShowAdd] = useState(false);
   const [namesText, setNamesText] = useState('');
   const [saving, setSaving] = useState(false);
-  const [exams, setExams] = useState<Evaluation[]>([]);
+  const [exams, setExams] = useState<EvaluationListRow[]>([]);
   const [showAttachExam, setShowAttachExam] = useState(false);
-  const [attachableExams, setAttachableExams] = useState<Evaluation[]>([]);
+  const [attachableExams, setAttachableExams] = useState<EvaluationListRow[]>([]);
   const [examCount, setExamCount] = useState(0);
   const [attachingExamId, setAttachingExamId] = useState<string | null>(null);
   const [showAttach, setShowAttach] = useState(false);
@@ -618,7 +618,7 @@ export default function ClassDetailScreen() {
     setAttachableExams(free);
   };
 
-  const onAttachExam = async (exam: Evaluation) => {
+  const onAttachExam = async (exam: EvaluationListRow) => {
     if (!id || attachingExamId) return;
     setAttachingExamId(exam.id);
     try {
@@ -633,7 +633,7 @@ export default function ClassDetailScreen() {
     }
   };
 
-  const onDetachExam = async (exam: Evaluation) => {
+  const onDetachExam = async (exam: EvaluationListRow) => {
     const title = (lang === 'ar' ? exam.titleAr : exam.title) || t('newEvaluation');
     const ok = await confirm({
       title: t('detachExam'),

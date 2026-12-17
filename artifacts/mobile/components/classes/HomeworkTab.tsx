@@ -52,7 +52,7 @@ import { addBodyFor } from '@/services/classResources';
 import type { ResourceItem } from '@/services/resourceCatalog';
 import { apiErrorMessage } from '@/services/apiErrorKey';
 import { confirm } from '@/services/confirm';
-import type { Evaluation } from '@/services/evaluations';
+import type { EvaluationListRow } from '@/services/evaluations';
 import {
   ammanToday,
   clampedDone,
@@ -110,7 +110,7 @@ export function HomeworkTab({
   classId: string;
   /** What the Library picker offers: the class's grade and subjects, as on the class shelf. */
   libraryGroup: { gradeId: string; subjectIds: readonly string[] };
-  exams: Evaluation[];
+  exams: EvaluationListRow[];
   colors: ReturnType<typeof useColors>;
   isRTL: boolean;
   lang: 'ar' | 'en';
@@ -189,7 +189,7 @@ export function HomeworkTab({
   const published = exams.filter(e => e.status === 'published');
   // Once any student has ticked it or saved project work, the switch cannot change (the server answers 409).
   const locked = editing?.requiresSubmissionLocked === true;
-  const examTitle = (e: Evaluation) => (lang === 'ar' ? e.titleAr : e.title) || e.title || t('newEvaluation');
+  const examTitle = (e: EvaluationListRow) => (lang === 'ar' ? e.titleAr : e.title) || e.title || t('newEvaluation');
   // The exam rows of the picker; plus the current link when it is not offered.
   const linkedMissing =
     editing?.evaluationId && !published.some(e => e.id === editing.evaluationId)

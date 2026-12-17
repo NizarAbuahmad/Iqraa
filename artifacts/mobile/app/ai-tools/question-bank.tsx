@@ -30,14 +30,13 @@ import { carriedLessonTopic } from '@/services/pickedLesson';
 import { readableOn, textOn } from '@/services/readableColor';
 import { confirm } from '@/services/confirm';
 import { getObjectiveById } from '@workspace/curriculum';
-import { getEvaluation, listEvaluations, type Evaluation } from '@/services/evaluations';
+import { getEvaluation, listEvaluations } from '@/services/evaluations';
 import {
   bankBookNote,
   bankQuestionStem,
   classifyBankError,
   COMPETENCY_CHOICES,
   keyBasisBadge,
-  lessonCandidates,
   objectiveForLesson,
   splitObjectives,
   type BadgeKind,
@@ -101,12 +100,13 @@ const BADGE_ICON: Record<BadgeKind, keyof typeof Ionicons.glyphMap> = {
 };
 
 export default function QuestionBankScreen() {
-  const { enabled, loading } = useQuestionBankStatus();
+  const { enabled, loading, failed, retry } = useQuestionBankStatus();
   // Once the bank has been on, a later failed refetch must not unmount the screen and drop the teacher's selection.
   const wasOn = useRef(false);
   if (enabled) wasOn.current = true;
   if (wasOn.current) return <BankScreen />;
   if (loading) return <Checking />;
+  if (failed) return <CheckFailed onRetry={retry} />;
   return <Unavailable />;
 }
 
@@ -115,6 +115,17 @@ function Checking() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.background, justifyContent: 'center', alignItems: 'center' }}>
       <ActivityIndicator color={colors.primary} />
+    </View>
+  );
+}
+
+/** The features check itself failed (offline, a cold start): say so and offer a retry, not «not available». */
+function CheckFailed({ onRetry }: { onRetry: () => void }) {
+  const colors = useColors();
+  const { t } = useLanguage();
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.background, justifyContent: 'center', padding: SPACE.lg }}>
+      <LoadError message={t('qbErrOffline')} onRetry={onRetry} />
     </View>
   );
 }
@@ -212,7 +223,9 @@ function BankScreen() {
     setSelected(new Set());
     setNotice(null);
     setNeed(null);
+    setChoice(null);
     setChooserOpen(false);
+    requestRef.current += 1; // an answer still in flight belongs to the old list
   }, [lessonId, scope, type, level]);
   const [toast, setToast] = useState('');
   const [toastVisible, setToastVisible] = useState(false);
@@ -259,17 +272,10 @@ function BankScreen() {
     enabled: chooserOpen && !evaluationId,
   });
   const [adding, setAdding] = useState(false);
-  // Drafts that hold an outcome of this lesson first. Only when the list says what each holds: `GET /evaluations` may not.
-  const orderedDrafts = useMemo(() => {
-    const rows = (drafts.data ?? []).map((e: Evaluation) => ({
-      e,
-      elsewhere: !!lessonId && Array.isArray(e.objectiveIds) && e.objectiveIds.length > 0 && !lessonCandidates(e.objectiveIds).includes(lessonId),
-    }));
-    return [...rows.filter(r => !r.elsewhere), ...rows.filter(r => r.elsewhere)];
-  }, [drafts.data, lessonId]);
   const addingRef = useRef(false);
+  const requestRef = useRef(0);
   // What the teacher chose in the «choose» step, kept for the rest of this add and dropped when the target changes.
-  const [choice, setChoice] = useState<{ forEval: string; objectiveId?: string; competencyKey?: CompetencyChoice } | null>(null);
+  const [choice, setChoice] = useState<{ forEval: string; forLesson: string | undefined; objectiveId?: string; competencyKey?: CompetencyChoice } | null>(null);
   // The choose step: which evaluation, its objectives, and which of the two the server said it still lacks.
   const [need, setNeed] = useState<{ targetId: string; objectiveIds: readonly string[]; missing: 'objective' | 'competency' } | null>(null);
   const [pendingObjective, setPendingObjective] = useState<string | undefined>();
@@ -282,6 +288,7 @@ function BankScreen() {
   ) => {
     if (selected.size === 0 || addingRef.current) return;
     addingRef.current = true;
+    const ticket = requestRef.current;
     setAdding(true);
     setNotice(null);
     try {
@@ -291,7 +298,8 @@ function BankScreen() {
         queryFn: () => getEvaluation(targetId),
         staleTime: 0,
       })).evaluation.objectiveIds;
-      const kept = choice && choice.forEval === targetId ? choice : null;
+      // A choice belongs to one evaluation AND one lesson: another lesson's outcome must not file these questions.
+      const kept = choice && choice.forEval === targetId && choice.forLesson === lessonId ? choice : null;
       // Only an outcome of the lesson being browsed is sent unasked; any other is the teacher's call (the choose step).
       const objectiveId = chosen.objectiveId ?? kept?.objectiveId ?? objectiveForLesson(objectiveIds, lessonId);
       const competencyKey = chosen.competencyKey ?? kept?.competencyKey;
@@ -304,13 +312,17 @@ function BankScreen() {
         });
       } catch (e) {
         const f = classifyBankError(e);
-        if (f === 'objective_required' && splitObjectives(objectiveIds, lessonId).here.length + splitObjectives(objectiveIds, lessonId).other.length > 0) {
+        if (ticket !== requestRef.current) return; // the lesson or filter changed meanwhile
+        // Any objective on the paper is acceptable to the server, so the panel never has nothing to offer unless the paper has none.
+        if (f === 'objective_required' && objectiveIds.length > 0) {
           setPendingObjective(undefined);
+          setChooserOpen(false);
           setNeed({ targetId, objectiveIds, missing: 'objective' });
           return;
         }
         if (f === 'competency_required') {
           setPendingCompetency(undefined);
+          setChooserOpen(false);
           setNeed({ targetId, objectiveIds, missing: 'competency' });
           return;
         }
@@ -341,7 +353,8 @@ function BankScreen() {
     if (!need) return;
     const next = {
       forEval: need.targetId,
-      ...(choice && choice.forEval === need.targetId ? choice : {}),
+      forLesson: lessonId,
+      ...(choice && choice.forEval === need.targetId && choice.forLesson === lessonId ? choice : {}),
       ...(need.missing === 'objective' ? { objectiveId: pendingObjective } : { competencyKey: pendingCompetency }),
     };
     setChoice(next);
@@ -546,7 +559,11 @@ function BankScreen() {
             <ScrollView style={styles.chooserList}>
               <Text style={[styles.chooserTitle, { color: colors.foreground, textAlign: align }]}>{t('qbChooseObjectiveTitle')}</Text>
               {(() => {
-                const { here, other } = splitObjectives(need.objectiveIds, lessonId);
+                const split = splitObjectives(need.objectiveIds, lessonId);
+                // None maps to a curriculum lesson: offer every objective on the paper, labelled as well as we can.
+                const mappable = split.here.length + split.other.length > 0;
+                const here = mappable ? split.here : [...need.objectiveIds];
+                const other = mappable ? split.other : [];
                 const rowFor = (id: string) => {
                   const o = getObjectiveById(id);
                   const on = pendingObjective === id;
@@ -595,6 +612,7 @@ function BankScreen() {
             disabled={adding || (need.missing === 'objective' ? !pendingObjective : !pendingCompetency)}
             loading={adding}
           />
+          <Button label={t('qbChooseCancel')} variant="ghost" onPress={() => setNeed(null)} disabled={adding} />
         </View>
       ) : null}
 
@@ -609,7 +627,7 @@ function BankScreen() {
             <Text style={[styles.hint, { color: colors.mutedForeground, textAlign: align }]}>{t('qbNoDraftEvaluations')}</Text>
           ) : (
             <ScrollView style={styles.chooserList}>
-              {orderedDrafts.map(({ e, elsewhere }) => (
+              {(drafts.data ?? []).map(e => (
                 <Pressable
                   key={e.id}
                   onPress={() => { void addTo(e.id, undefined); }}
@@ -620,7 +638,6 @@ function BankScreen() {
                   <Text style={[styles.draftTitle, { color: colors.foreground, textAlign: align }]} numberOfLines={2}>
                     {uiLang === 'ar' ? e.titleAr || e.title : e.title}
                   </Text>
-                  {elsewhere ? <Text style={[styles.meta, { color: colors.mutedForeground }]}>{t('qbDraftOtherLesson')}</Text> : null}
                 </Pressable>
               ))}
             </ScrollView>

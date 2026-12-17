@@ -164,6 +164,7 @@ describe('choosing an objective for a copy', () => {
     const lessonId = 'kbl-math-s2-nccd-u6_l2';
     assert.equal(objectiveForLesson(['o-nccd-u6_l2-2'], lessonId), 'o-nccd-u6_l2-2');
     assert.equal(objectiveForLesson(['o-nccd-u6_l2-2'], 'kbl-math-s2-nccd-u6_l1'), undefined, 'another lesson\'s objective is not a match');
+    assert.equal(objectiveForLesson(['o-nccd-u6_l2-2', 'o-nccd-u6_l2-3'], lessonId), undefined, 'two of this lesson: the teacher chooses');
     assert.equal(objectiveForLesson(['prior:x'], lessonId), undefined);
     assert.equal(objectiveForLesson(undefined, lessonId), undefined);
     assert.equal(objectiveForLesson(['whatever'], undefined), undefined);

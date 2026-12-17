@@ -4429,5 +4429,5 @@ export const en = {
   qbChooseObjectiveOther: 'Other outcomes in this evaluation',
   qbChooseCompetencyTitle: 'Choose the competency these questions assess',
   qbChooseAdd: 'Add',
-  qbDraftOtherLesson: 'Has no outcome from this lesson',
+  qbChooseCancel: 'Cancel',
 } as const;

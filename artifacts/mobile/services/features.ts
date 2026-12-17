@@ -149,18 +149,23 @@ export function useQuestionBankFeature(): boolean {
 }
 
 /** The same answer with «still asking» told apart from «asked, and off»: a deep link must not flash «not available» while the request is in flight. */
-export function useQuestionBankFeatureStatus(): { on: boolean; loading: boolean } {
-  const [state, setState] = useState<{ on: boolean; loading: boolean }>(() =>
-    cached ? { on: cached.questionBank === true, loading: false } : { on: false, loading: true },
+export function useQuestionBankFeatureStatus(): { on: boolean; loading: boolean; failed: boolean; retry: () => void } {
+  const [state, setState] = useState<{ on: boolean; loading: boolean; failed: boolean }>(() =>
+    cached ? { on: cached.questionBank === true, loading: false, failed: false } : { on: false, loading: true, failed: false },
   );
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let live = true;
     fetchFeatures().then(f => {
-      if (live) setState({ on: f.questionBank, loading: false });
+      if (live) setState({ on: f.questionBank, loading: false, failed: f.failed === true });
     });
     return () => {
       live = false;
     };
-  }, []);
-  return state;
+  }, [attempt]);
+  const retry = () => {
+    setState({ on: false, loading: true, failed: false });
+    setAttempt(n => n + 1);
+  };
+  return { ...state, retry };
 }

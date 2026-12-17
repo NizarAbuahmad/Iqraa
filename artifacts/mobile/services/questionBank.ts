@@ -160,10 +160,14 @@ export const COMPETENCY_CHOICES = [
 ] as const;
 export type CompetencyChoice = (typeof COMPETENCY_CHOICES)[number]['key'];
 
-/** The evaluation's objective that belongs to the lesson being browsed, if it has one. Never any other: a guess files a question under the wrong outcome. */
+/**
+ * The evaluation's objective that belongs to the lesson being browsed, only when there is exactly one. Never any other, and
+ * never a pick among several: a guess files a question under the wrong outcome, so the teacher chooses.
+ */
 export function objectiveForLesson(objectiveIds: readonly string[] | undefined, lessonId: string | undefined): string | undefined {
   if (!lessonId) return undefined;
-  return objectiveIds?.find(id => saveLessonId(id) === lessonId);
+  const here = objectiveIds?.filter(id => saveLessonId(id) === lessonId) ?? [];
+  return here.length === 1 ? here[0] : undefined;
 }
 
 /** An evaluation's objectives split for the choose step: those of the browsed lesson first, the rest after; ids with no curriculum lesson are dropped. */

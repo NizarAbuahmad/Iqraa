@@ -46,6 +46,12 @@ function violations(code: string): string[] {
   yes('objective_required handled', /objective_required/);
   yes('competency_required handled', /competency_required/);
   yes('objective only of the browsed lesson', /objectiveForLesson\(objectiveIds, lessonId\)/);
+  if ((code.match(/choice\.forLesson === lessonId/g) ?? []).length < 2) bad.push('choice keyed by lesson');
+  yes('choice cleared on a new list', /setChoice\(null\);\s*setChooserOpen\(false\);\s*requestRef\.current \+= 1;/);
+  yes('stale answers ignored', /ticket !== requestRef\.current/);
+  if ((code.match(/setChooserOpen\(false\);\s*setNeed\(\{/g) ?? []).length < 2) bad.push('drafts close when the choose step opens');
+  yes('choose step can be dismissed', /qbChooseCancel/);
+  no('dead draft sort', /qbDraftOtherLesson|orderedDrafts/);
   no('any-lesson objective fallback', /fallbackObjective/);
   yes('chosen draft is read in full', /fetchQuery\(\{\s*queryKey: \['evaluation', targetId\]/);
   yes('double-submit latch', /if \(selected\.size === 0 \|\| addingRef\.current\) return;[\s\S]*addingRef\.current = true;/);
@@ -65,26 +71,30 @@ test('each pin catches the edit it exists for (mutated copies of the source)', (
     assert.notEqual(out, src, `mutation target missing: ${String(from)}`);
     return out;
   };
-  const cases: Array<[string, string, string | RegExp, string]> = [
-    ['palette import', "import { palette } from '@/constants/colors';\n", /^/, "import { palette } from '@/constants/colors';\n"],
-    ['hex literal', '', /color: colors\.destructive/, "color: '#C4281C'"],
-    ['alpha-suffix hex', '', /borderColor: colors\.border/, "borderColor: colors.primary + '14'"],
-    ['rgba', '', /color: colors\.destructive/, "color: 'rgba(0,0,0,0.5)'"],
-    ['KeyboardAvoidingView', '', /<View style=\{\{ flex: 1, backgroundColor: colors\.background \}\}>/, '<KeyboardAvoidingView>'],
-    ['conditional TopicSelector/LessonCard', '', /<TopicSelector/, '{lessonId && <TopicSelector'],
-    ['conditional TopicSelector/LessonCard', '', /<TopicSelector/, '{ok ? (<TopicSelector'],
-    ['conditional TopicSelector/LessonCard', '', /<LessonCard/, '{ok && (<LessonCard'],
-    ['lessonOpen conditional', '', /<TopicSelector/, 'lessonOpen ? null : <TopicSelector'],
-    ['query waits for a lesson', '', /enabled: !!lessonId/, 'enabled: true'],
-    ['any-lesson objective fallback', '', /objectiveForLesson\(objectiveIds, lessonId\)/, 'fallbackObjective(objectiveIds)'],
-    ['double-submit latch', '', /addingRef\.current = true;/, ''],
-    ['cap constant', '', /BANK_COPY_LIMIT = 20/, 'BANK_COPY_LIMIT = 25'],
-    ['back or replace', '', /router\.replace\(/, 'router.push('],
-    ['three-state flag hook', '', /useQuestionBankStatus\(\);/, 'useQuestionBankEnabled();'],
+  const cases: Array<[string, string | RegExp, string]> = [
+    ['palette import', /^/, "import { palette } from '@/constants/colors';\n"],
+    ['hex literal', /color: colors\.destructive/, "color: '#C4281C'"],
+    ['alpha-suffix hex', /borderColor: colors\.border/, "borderColor: colors.primary + '14'"],
+    ['rgba', /color: colors\.destructive/, "color: 'rgba(0,0,0,0.5)'"],
+    ['KeyboardAvoidingView', /<View style=\{\{ flex: 1, backgroundColor: colors\.background \}\}>/, '<KeyboardAvoidingView>'],
+    ['conditional TopicSelector/LessonCard', /<TopicSelector/, '{lessonId && <TopicSelector'],
+    ['conditional TopicSelector/LessonCard', /<TopicSelector/, '{ok ? (<TopicSelector'],
+    ['conditional TopicSelector/LessonCard', /<LessonCard/, '{ok && (<LessonCard'],
+    ['lessonOpen conditional', /<TopicSelector/, 'lessonOpen ? null : <TopicSelector'],
+    ['query waits for a lesson', /enabled: !!lessonId/, 'enabled: true'],
+    ['any-lesson objective fallback', /objectiveForLesson\(objectiveIds, lessonId\)/, 'fallbackObjective(objectiveIds)'],
+    ['double-submit latch', /addingRef\.current = true;/, ''],
+    ['cap constant', /BANK_COPY_LIMIT = 20/, 'BANK_COPY_LIMIT = 25'],
+    ['back or replace', /router\.replace\(/, 'router.push('],
+    ['choice keyed by lesson', /choice\.forLesson === lessonId \? choice : null/, 'choice.forEval === targetId ? choice : null'],
+    ['choice cleared on a new list', /setChoice\(null\);\n/, ''],
+    ['stale answers ignored', /ticket !== requestRef\.current/, 'false'],
+    ['drafts close when the choose step opens', /setChooserOpen\(false\);\n          setNeed\(\{ targetId, objectiveIds, missing: 'objective' \}\)/, "setNeed({ targetId, objectiveIds, missing: 'objective' })"],
+    ['three-state flag hook', /useQuestionBankStatus\(\);/, 'useQuestionBankEnabled();'],
   ];
-  for (const [name, , from, to] of cases) {
+  for (const [name, from, to] of cases) {
     const broken = violations(mutate(from, to));
-    assert.ok(broken.length > 0, `no pin caught: ${name} -> ${to}`);
+    assert.ok(broken.includes(name), `pin "${name}" did not catch ${to}; broke: ${broken.join(', ') || 'nothing'}`);
   }
 });
 

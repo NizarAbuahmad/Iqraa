@@ -11,8 +11,8 @@ export function useQuestionBankEnabled(): boolean {
 }
 
 /** `loading` is true until the features answer (and until the signed-in user is known): show nothing yet, not «not available». */
-export function useQuestionBankStatus(): { enabled: boolean; loading: boolean } {
+export function useQuestionBankStatus(): { enabled: boolean; loading: boolean; failed: boolean; retry: () => void } {
   const { user, isLoading: authLoading } = useAuth();
-  const { on, loading } = useQuestionBankFeatureStatus();
-  return { enabled: on && isTeacherRole(user?.role), loading: loading || authLoading };
+  const { on, loading, failed, retry } = useQuestionBankFeatureStatus();
+  return { enabled: on && isTeacherRole(user?.role), loading: loading || authLoading, failed, retry };
 }
