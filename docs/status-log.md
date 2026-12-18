@@ -83,6 +83,18 @@ read, the limit falls back to once per instance. Tapped, the pushes open `/admin
 was exercised against fakes, not `rate_limit_buckets`. EXIF removal and Android orientation after the re-encode were
 not checked on a geotagged photo. Retry timing was not tried on bad wifi.
 
+## The Arabic corner, slice 2: spoken clips (لغتي) — 2026-12-18
+
+**What.** The Grade 1, semester 1 lessons of «لغتي» now speak: 140 recorded clips (letter names, syllables, words, a calm teacher's voice, one take per clip, the English corner's processing rules reused, then slowed 15% with ffmpeg `atempo`). Clips are static files in `artifacts/mobile/public/arabic-audio/` (about 0.9 MB, `_manifest.json` with voice, speech seconds, bytes and sha256 per clip) and are fetched from `https://app.iqrra.com/arabic-audio/`. Approval is by ear: the review page is `pnpm --filter @workspace/curriculum run arabic-audio-review`, and `arabic-audio-apply` writes the approved slugs into `ARABIC_AUDIO_REVIEWED` (`services/arabic/audioGate.ts`). An approval is bound to the clip's sha256, so a re-voiced clip cannot ride on an old approval. The hub's «silent» note hides once the set is non-empty. A «ما الجديد» entry (`arabic-corner-audio`) announces it.
+
+**Where.** `lib/curriculum/src/arabic/audioWork.ts`, `audioReviewHtml.ts`, `gateSource.ts`, `cliArgs.ts`; scripts `arabic-audio-worklist|process|review|apply` and `backfill-arabic-hashes`; design `docs/superpowers/specs/2026-12-16-arabic-corner-slice-2-audio-design.md`, plan beside it.
+
+**Verified.** lib/curriculum tests 1052 pass, `verify` 0 errors; mobile guard tests (`whatsNew`, `arabicAudioGate`, i18n) pass after merging main; every reviewed slug has an mp3, a manifest entry and a plan entry, and every file's hash matches its manifest entry. The product owner listened to all 140 slowed clips and approved them ("all good").
+
+**Not verified.** That the web build copies `public/arabic-audio` into `dist` and Cloudflare Pages serves `.mp3` as audio ahead of the SPA catch-all (inferred, not fetched); playback on a phone and first-play latency; that the example words and vowel marks match the printed book (a teacher's job; lessons u1_l3–u1_l5 were flagged in slice 1).
+
+**Known limits.** One word, مَعْطَفٌ, has no clip: it failed the speech-loss rule twice and stays silent (140 of the plan's 141). The slowdown was applied by `atempo`, not by re-voicing. Six clips (الصاد, الياء, الحاء, فَ, مَرِيضٌ, ظَبْيٌ) were encoded twice. The 140 manifest entries lack `rawSpeechSeconds`. No on-device cache: every play is a network fetch (slice 3). Deferred minors: the apply comment for a non-plan gate slug, the unreviewed count includes non-plan slugs, `process --gate` is read even on a dry run.
+
 ## Fourteenth activity format: say it back «أعِد ما سمعت» (2026-12-18)
 
 **What.** A new type in the Activity tool, `say-it-back`, and the first one that trains listening. Pairs of speaker and listener: the speaker says aloud how they understand and would solve a card; the listener may not add, ask or disagree until they have said it back («سمعتك تقول…») and the speaker has said «صحيح» (or «لا، قلت…» and the listener tries again). Then the roles swap on the second card, nothing is written, each pair tells where a restatement was not accepted the first time, and the teacher fixes the answers. It differs from think-pair-share (no silent round, no sharing in place of the restatement), peer teaching (no fresh-item test), inside-outside (the partner stays) and the solution chain (one pair, a whole explanation).
@@ -92,6 +104,7 @@ not checked on a geotagged photo. Retry timing was not tried on bad wifi.
 **Verified.** Typecheck, mobile suite, api-server build and suite (see the PR).
 
 **Not verified.** A live-model run of the new prompt clauses, the printed answer keys against the bank, a browser look.
+
 
 ## Academy videos: Arabic voiceover for all 16 lessons (2026-12-18)
 
