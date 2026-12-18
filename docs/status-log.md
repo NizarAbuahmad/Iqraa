@@ -42,7 +42,7 @@ button stays disabled, with the reason, until every team has two. A child's wait
   The 100-player cap is unchanged.
 - Views (`modules/live/rules.ts`; the server leaves the fields out, the screen never hides them): the player view of a team game has
   `team: { index }` and `teams: [{ index, score, rank, size }]`, `me` is `{ name }` only, `top` is empty, and `reveal.myPoints` stays; a game
-  without teams has no team key and is byte for byte what it was. The host view has `teamCount` and `teams`, and its `players` carry `teamIndex`
+  without teams has no team key and has the same fields and values as before (only the JSON key order of `me` and `top` changed). The host view has `teamCount` and `teams`, and its `players` carry `teamIndex`
   and **no score**, and are in **name order** (a list sorted by score would rank the children anyway). `debrief` is unchanged.
 
 **App:** `services/liveTeams.ts` (the six looks: names «الفريق الأحمر / الأزرق / الأخضر / البنفسجي / الأصفر / البرتقالي», fills, glyphs
@@ -50,7 +50,7 @@ button stays disabled, with the reason, until every team has two. A child's wait
 `dealTeams` in `liveGameApi.ts`, `TeamsLobbyCard` and `TeamRow` (`components/live/`), the team branches of the host screen
 (`app/ai-tools/classroom/live-host.tsx`: lobby, reveal, team podium on the end screen with the debrief card and replay button kept) and of the
 player screen (`app/live/[code].tsx`: team-coloured waiting screen, a thin strip under the question, standings with the own team ringed, own points
-kept, team end screen). A player screen that meets a payload without `me.rank` or `top` (a tab opened before the deploy) shows nothing for them.
+kept, team end screen). The new player screen tolerates a missing team or team index (`playerTeam`, pinned by a test) and, in a game without teams, a missing `me.rank` or `me.score` (it falls back to `?? 0`).
 The `game_started` and `game_finished` events carry `teams` (0 when off). «ما الجديد» entry `live-team-mode` (teachers, no route, dated
 2026-12-18: re-date it if the PR merges on a later day), two sentences in the chat help's live-game answers, and the locale keys in `ar.ts` and `en.ts`.
 
@@ -70,7 +70,7 @@ The `game_started` and `game_finished` events carry `teams` (0 when off). «ما
   a 12-player, 6-team game in Arabic light and in English dark; and a game without teams in both languages. The Arabic 1280 px light game was run again on the final build, after the two fixes below. Seen:
   - Lobby: with 1, 2 and 3 players the team card says four are needed and offers no deal; with 6 the stepper stops at 3; «وزّع الفرق» colours
     the chips and groups the names under the team's colour; «أعد التوزيع» gave a different grouping on the first press every time; «بلا فرق» cleared
-    `team_count` and every `team_index`; after a kick left a team of one, the lobby showed «في كل فريق لاعبان على الأقل…», Start was disabled
+    `team_count` and every `team_index`; after a kick left a team of one, the lobby showed «يلزم لاعبان على الأقل في كل فريق…», Start was disabled
     (`aria-disabled`), a forced click did not start the game (state stayed `lobby`), and a re-deal fixed it.
   - A child's waiting screen is the team's colour with the shape and «أنت في الفريق …» (checked for all six teams). A join after the deal went to
     the one team with a single member (sizes `[2,2,1]` → `[2,2,2]` up to the team's index, in every run). A kicked child's page says «أخرجك المعلم من اللعبة».
@@ -100,9 +100,9 @@ option buttons on every phone.
 - The teacher sees no individual scores in a team game: that is the decision. Nothing is lost from a record, a live game never touches marks.
 - A kick mid-game can leave a team of one: the start gate checks only at the start (and unlocked).
 - A random deal does not balance ability or keep friends apart; the reshuffle button is the answer.
-- A student tab opened before the deploy reads `me.rank` and `top`, which a team game no longer sends: it shows no rank (tolerated, pinned by a test).
+- A student tab opened before the deploy runs the old bundle, which reads `me.rank` and `me.score`, and a team game no longer sends them: at the reveal and at the end it shows «المركز undefined من …» and «مجموع نقاطك: undefined» ("Rank undefined of …", "Your score: undefined") until the page is reloaded. It does not crash. Only a teacher who has the new bundle can start a team game, but a child's tab can be older.
 - The replay game has no teams in this version; a game started before the deploy has `team_count` null and stays individual.
-- The «في كل فريق لاعبان…» reason shows twice in the lobby (in the card and above Start).
+- The «يلزم لاعبان على الأقل في كل فريق…» reason shows twice in the lobby (in the card and above Start).
 
 ## Teaching-methods advisor: worked examples, retrieval practice and a 15-minute session — 2026-12-13
 

@@ -97,7 +97,7 @@ The views are the privacy boundary, so the change is in `hostView` and `playerVi
   no `team` key at all.
 - `me` is `{ name }` only: no `score`, no `rank`. `top` is empty. `reveal.myPoints` stays (the
   child's own points for the question, which is theirs to see). `playerCount` stays.
-- A game without teams returns exactly what it returns today, byte for byte.
+- A game without teams returns the same fields and values it returns today (only the JSON key order of `me` and `top` changed).
 
 **Host (`hostView`), in team mode**
 - Adds `teamCount` and `teams: [{ index, score, rank, size }]`, best first.
