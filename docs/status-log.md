@@ -10,6 +10,49 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Question bank, PR 2c — quiz from the bank — 2026-12-17
+
+**What:** the teacher can turn ticked bank questions into a «ورقة اختبار» (design: `docs/superpowers/specs/2026-12-17-question-bank-quiz-export-design.md`,
+plan: `docs/superpowers/plans/2026-12-17-question-bank-pr2c.md`). Stacked on 2b. Still behind `QUESTION_BANK_ENABLED` (off by default)
+and the Tools card is still `hidden: true`, so nothing reaches a teacher yet — which is why this PR has **no «ما الجديد» entry**.
+The enabling PR adds it, flips the flag, and updates `howQuestionBank` and its rule in `appHelpRules.ts`.
+- `services/questionBankQuiz.ts` (pure): `quizQuestionFromBank`, `bankRowsToQuiz`, `quizDurationMinutes`, `uniformSkipReason`,
+  `quizLanguageForRows`. Only four shapes convert: multiple choice with exactly one correct option and at least two distinct
+  non-empty options, true/false, fill-blank with exactly one blank, short answer. Everything else is skipped with a reason
+  (`type`, `multi_select`, `options`, `key`, `blanks`, `text`, `marks`). Marks are the row's marks; `explanation` is empty; a row's
+  `visual` is carried; papers are put in `QUIZ_TYPE_ORDER`. It never sets `fromBank` (that flag means the old offline bank) or a lesson.
+- `app/ai-tools/question-bank.tsx`: in the standalone screen (not when opened from an evaluation) a «ورقة اختبار (n من m)» button
+  and a line naming what was left out and why. It saves an ordinary `quiz` material via `saveItem` and opens `/ai-tools/quiz?savedId=…`,
+  so the quiz screen, its edit and its exports are unchanged. The saved `language`, title and topic follow
+  `contentLang(subject, uiLang)` exactly as `quiz.tsx` computes it; the rows only choose the صح/خطأ versus True/False pair.
+  Five new `qbQuiz*` locale keys in both languages.
+
+**Verified:**
+- Root `pnpm run typecheck`: clean. `artifacts/mobile pnpm test`: 11242 tests, 11232 pass, 0 fail, 10 skipped.
+  `artifacts/api-server pnpm build && pnpm test` against a throwaway local Postgres with `REQUIRE_DB_TESTS=true`: 4630 / 4630
+  (the API is untouched; this only shows no regression).
+- Real API (flag on, seeded bank, throwaway teacher) in a browser, before the last fix round: 8 mixed questions ticked → paper of
+  5 plus the skipped line; the quiz screen showed them in ministry order with marks 1,1,2,2,1 (total 7) and each answer key read
+  correct; English UI; dark; reopened from «ملفاتي»; the export sheet opened; the mixed-reason, uniform and nothing-eligible
+  states of the skipped line.
+- Reviews: converter and screen task reviews, then a final whole-branch review on the strongest model. Its findings were fixed in
+  `0499c4c5`: a paper on an English-subject lesson could be saved as Arabic, and the quiz screen's English refresh would then have
+  regenerated it over the teacher's questions; plus a dual-agreement grammar slip and notation-only rows counting as English.
+
+**Not verified:** the last fix round in a browser (source pins and unit tests only); the PDF print preview; a phone; the toast
+offset on screen.
+
+**Known limits:**
+- Multi-select, multi-blank, matching and open questions never reach a quiz.
+- No per-question provenance: a `verified` bank row becomes an ordinary quiz question (understated, never overstated).
+- The duration is derived (`max(10, ceil(2n/5)·5)`). The reopened form shows its defaults while the header shows the real paper.
+- A bank-made quiz is an ordinary saved material: editing it does not touch the bank.
+- Saved `subject` / `grade` are English catalog names, as for any quiz made on the quiz screen.
+- `quiz.tsx` ignores a saved paper's `language`, so an English UI over an Arabic bank can show English chrome around Arabic stems.
+- The header source badge reflects the device's last generation, as for every reopened quiz.
+- Pre-existing, not touched: `app/workspace/view.tsx` `TYPE_LABEL` lacks `fill_blank`.
+- Later: a worksheet export and a save button on generator results; PR 3 (AI batch, admin approval, report endpoint).
+
 ## Question bank, PR 2b — the screen and buttons — 2026-12-17
 
 **What:** the teacher-facing half of the question bank (design: `docs/superpowers/specs/2026-12-17-question-bank-design.md`).
