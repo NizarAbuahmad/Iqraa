@@ -78,7 +78,9 @@ Checked 2026-10-22:
   (Mobile Android submit run 7, «draft release», success) and **live on Google Play since 2026-12-13 11:53**, seen in Play
   Console («Available on Google Play», version code 17, Play submission 24, «Production, Store Listing», Published), with
   Arabic and English release notes and five new phone screenshots in both store listings. Managed publishing is off for the
-  app, so saved Console changes go out without a separate «send for review» click. It replaces versionCode 16 (2026-12-07,
+  app, so saved Console changes are sent on their own once Play's quick checks pass, with no «send for review» click. The
+  new Indigo and coral **feature graphic** (1024×500, both languages) was saved on 2026-12-18 and sent as Play submission 25
+  («Store Listing», **In review** when last read); it is not confirmed live. It replaces versionCode 16 (2026-12-07,
   `1445a28c-d36c-4a21-8172-e852f2932740`, built before the palette change), which went to Play as a draft on 2026-12-08
   (submit run 5) and was **published through Play Console on 2026-12-09 20:10** (Play submission 23), not left as a draft;
   a «send for review» run for it (run 6) failed with «This version code was already uploaded», nothing was sent.
