@@ -14,6 +14,12 @@ Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
 Eight changes from a review of the parent side (the first four written 2026-11-13, the fifth 2026-11-20, the sixth 2026-11-25, the seventh and eighth 2026-11-27).
 
+**Brought up to date with `main` on 2026-12-18** (289 commits). Main's «أنقذ أخطاءك» (#1706) and its readiness-paper
+filter now live in the shared review loader; a parent gets the child's paper with no practice offered (`rescue` is
+empty on the parent route and the card is hidden). Main moved the dictionary into `services/locales/{ar,en}.ts`, and
+this PR's 54 new keys and 7 reworded ones were moved there by key. Its six «ما الجديد» entries are re-dated to
+2026-12-18 so they open on top rather than a month down the list.
+
 **What changed.**
 - **«ما أُتقن وما يحتاج إلى مراجعة» under every released result** (the owner's call, 2026-11-27), for the student and the
   parent alike, on the shared `StudentResultCard` (the hand-in screen, «اختباراتي», «نتائج أبنائي»). It reverses a
