@@ -23,8 +23,11 @@ test('every method has a source and the date it was checked', () => {
   }
 });
 
-test('the library is the three verified methods, in tie-break order', () => {
-  assert.deepEqual(TEACHING_METHODS.map(m => m.id), ['direct-instruction', 'jigsaw', 'guided-inquiry']);
+test('the library is the five verified methods, in tie-break order', () => {
+  assert.deepEqual(
+    TEACHING_METHODS.map(m => m.id),
+    ['direct-instruction', 'jigsaw', 'guided-inquiry', 'worked-examples', 'retrieval-practice'],
+  );
 });
 
 test('ids are unique and fits are 0-3', () => {
@@ -34,12 +37,13 @@ test('ids are unique and fits are 0-3', () => {
   }
 });
 
-test('every goal x length returns one to three methods; 45 min returns two or three', () => {
+test('every goal x length returns one to three methods; 25 and 45 min return two or three', () => {
   for (const g of METHOD_GOALS) {
     for (const minutes of SESSION_MINUTES) {
       const n = suggestMethods(g, minutes).length;
       assert.ok(n >= 1 && n <= 3, `${g} @ ${minutes} min returned ${n}`);
-      if (minutes === 45) assert.ok(n >= 2, `${g} @ 45 min returned ${n}`);
+      // Only two methods hold 15 minutes, so a 15-minute list may honestly be one long.
+      if (minutes >= 25) assert.ok(n >= 2, `${g} @ ${minutes} min returned ${n}`);
     }
   }
 });
@@ -49,7 +53,7 @@ test('a method never appears in a session shorter than it needs', () => {
     for (const minutes of SESSION_MINUTES) {
       for (const m of suggestMethods(g, minutes)) assert.ok(m.minMinutes <= minutes, `${m.id} in ${minutes}`);
     }
-    assert.deepEqual(suggestMethods(g, 25).map(m => m.id), ['direct-instruction'], `${g} @ 25`);
+    for (const m of suggestMethods(g, 15)) assert.ok(['worked-examples', 'retrieval-practice'].includes(m.id), `${m.id} in 15`);
   }
 });
 

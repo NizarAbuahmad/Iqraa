@@ -652,6 +652,8 @@ describe('book items — the committed data', () => {
       'bi-math-s2-student-book-u6l3-t10', 'bi-math-s2-student-book-u6l3-t23',
       // lesson 7.1's answers the guide prints only bare
       ...[14, 15, 16, 17, 18, 19, 22, 24, 25, 26, 27, 28].map(n => `bi-math-s2-student-book-u7l1-${n}`),
+      // lesson 7.2: bare in the guide, or in an answer appendix the source has no text for
+      ...[12, 13, 14, 15, 20, 21, 22, 23, 25, 27, 33].map(n => `bi-math-s2-student-book-u7l2-${n}`),
     ]);
     for (const [id, note] of Object.entries(report.notes)) {
       assert.equal(items.find(i => i.id === id)?.status, 'computed', id);
@@ -1410,6 +1412,104 @@ describe('book items — the reader', () => {
     assert.deepEqual(verifiedDisagreements([...lesson]), []);
     assert.equal(bookCitation(t(1), 'ar'), 'كتاب الطالب ص ٨٦، س ١');
     assert.equal(bookCitation(t(29), 'ar'), 'كتاب الطالب ص ٨٧، س ٢٩');
+  });
+
+  it('re-derives lesson 7.2’s vector sums, lengths, system and trip from their own stems, and catches corruption', () => {
+    const lesson = bookItemsForLesson('kbl-math-s2-nccd-u7_l2');
+    const t = (n: number) => lesson.find(i => i.source.number === n)!;
+    assert.deepEqual(lesson.map(i => i.source.number).sort((a, b) => a - b),
+      [12, 13, 14, 15, 20, 21, 22, 23, 25, 27, 33]);
+    for (const i of lesson) {
+      // nothing here is verified: the guide prints 12-15 bare and sends the rest to an appendix with no text
+      assert.deepEqual([i.kind, i.status, i.check, i.printedAnswer], ['exercise', 'computed', null, null], i.id);
+      assert.equal(ARABIC.test(i.stem), false, i.id);
+    }
+    const num = (s: string) => {
+      const v = radicalValue(s);
+      assert.notEqual(v, null, s);
+      return v!;
+    };
+    /** Evaluate `4d - 3e` (or `1/3 e`) over the stem's written vectors, by splitting at the signs. */
+    const evalExpr = (expr: string, defs: Record<string, readonly [number, number]>) => {
+      let x = 0;
+      let y = 0;
+      for (const term of expr.replace(/\s+/g, '').match(/[+-]?[^+-]+/g)!) {
+        const m = /^([+-]?)([\d./]*)([a-z])$/.exec(term)!;
+        const k = (m[1] === '-' ? -1 : 1) * (m[2] ? num(m[2]) : 1);
+        x += k * defs[m[3]!]![0];
+        y += k * defs[m[3]!]![1];
+      }
+      return [x, y] as const;
+    };
+    const near = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) < 1e-9, `${what}: ${a} ≠ ${b}`);
+    /** The answer of an `ops` item recomputed from its stem; the list of the lines that disagree with the key. */
+    const opsDisagreements = (stem: string, key: string) => {
+      const defs: Record<string, readonly [number, number]> = {};
+      const wants: string[] = [];
+      for (const line of stem.split('\n')) {
+        const m = /^([a-z]) = 〈(.+?), (.+)〉$/.exec(line);
+        if (m) defs[m[1]!] = [num(m[2]!), num(m[3]!)];
+        else wants.push(line);
+      }
+      const keyLines = key.split('\n');
+      const bad: string[] = [];
+      if (keyLines.length !== wants.length) return ['lines'];
+      wants.forEach((w, i) => {
+        const bars = /^\|.*\|$/.test(w);
+        const [x, y] = evalExpr(bars ? w.slice(1, -1) : w, defs);
+        const got = keyLines[i]!;
+        if (!got.startsWith(`${w} = `)) return void bad.push(w);
+        const rhs = got.slice(w.length + 3);
+        if (bars) {
+          if (Math.abs(num(rhs) - Math.hypot(x, y)) > 1e-9) bad.push(w);
+        } else {
+          const m = /^〈(.+?), (.+)〉$/.exec(rhs);
+          if (!m || Math.abs(num(m[1]!) - x) > 1e-9 || Math.abs(num(m[2]!) - y) > 1e-9) bad.push(w);
+        }
+      });
+      return bad;
+    };
+    for (const n of [12, 13, 14, 15, 21, 22, 23, 25, 27]) {
+      assert.deepEqual(opsDisagreements(t(n).stem, t(n).computedAnswer), [], String(n));
+    }
+    // a stem keeps only the vectors its expressions use
+    for (const n of [12, 13, 14, 15, 21, 22, 23, 25, 27]) {
+      const lines = t(n).stem.split('\n');
+      const rest = lines.filter(l => !l.includes('〈')).join('');
+      for (const l of lines.filter(l => l.includes('〈'))) assert.ok(rest.includes(l[0]!), `${n}: ${l}`);
+    }
+    // the book's own data, read straight from the stems
+    assert.equal(t(12).computedAnswer, 'a + c = 〈43, -87〉');
+    assert.equal(t(15).computedAnswer, 'a + b - 2c = 〈-49, -67〉');
+    assert.equal(t(27).computedAnswer, '|1/3 e| = √185/3\n|4d - 3e| = √3769');
+    // each corruption is caught: a sign, a swapped component, another coefficient, another length, a missing line
+    assert.deepEqual(opsDisagreements(t(13).stem, 'b - a = 〈-99, -103〉'), ['b - a']);
+    assert.deepEqual(opsDisagreements(t(13).stem, 'b - a = 〈103, -99〉'), ['b - a']);
+    assert.deepEqual(opsDisagreements(t(14).stem, '3c + b = 〈-38, 29〉'), ['3c + b']);
+    assert.deepEqual(opsDisagreements(t(27).stem, '|1/3 e| = √185/3\n|4d - 3e| = √3770'), ['|4d - 3e|']);
+    assert.deepEqual(opsDisagreements(t(27).stem, '|1/3 e| = √185'), ['lines']);
+    assert.deepEqual(opsDisagreements(t(23).stem, 'f - e = 〈5, 6〉'), ['e - f']);      // the wrong expression
+    // 24 is 23 with its operands swapped and 26 repeats 21's givens: both left out, as near-duplicates
+    assert.ok(!lesson.some(i => [24, 26].includes(i.source.number)));
+    // 20: the two pairs solve both equations, and they are every real solution (y = 3x - 7, x² - 3x + 2 = 0)
+    const pairs = t(20).computedAnswer.split('\n').map(l => {
+      const m = /^x = (-?\d+), y = (-?\d+)$/.exec(l)!;
+      return [Number(m[1]), Number(m[2])] as const;
+    });
+    for (const [x, y] of pairs) {
+      near(3 * x - y, 7, `20: 3x - y at ${x}`);
+      near(y - x * x, -5, `20: y - x² at ${x}`);
+    }
+    assert.deepEqual(pairs.map(p => p[0]), [(3 - Math.sqrt(9 - 8)) / 2, (3 + Math.sqrt(9 - 8)) / 2]);
+    assert.match(t(20).stem, /〈7, -5〉 = 〈3x - y, y - x\^2〉/);
+    // 33: 40 km south then 70 km east is 〈70, -40〉, and its length is √(70² + 40²) = 10√65
+    assert.match(t(33).instruction, /40 km جنوبًا \(S\).*70 km.*\(E\)/);
+    assert.equal(t(33).stem, 'S 40 km\nE 70 km');
+    assert.equal(t(33).computedAnswer, '〈70, -40〉 km\n|v| = 10√65 km');
+    near(10 * Math.sqrt(65), Math.hypot(70, 40), '33 |v|');
+    assert.equal(bookCitation(t(12), 'ar'), 'كتاب الطالب ص ٩٤، س ١٢');
+    assert.equal(bookCitation(t(33), 'ar'), 'كتاب الطالب ص ٩٥، س ٣٣');
+    assert.deepEqual(verifiedDisagreements([...lesson]), []);
   });
 
   it('draws only the graph questions whose curve the question fixes, and never verifies them', () => {
