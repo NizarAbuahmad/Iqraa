@@ -10,6 +10,19 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+
+## «ما الجديد» for admin accounts — 2026-12-18
+
+**What:** Profile → «ما الجديد» now shows for `school_admin` and `system_admin`. Before, the row was gated on a
+tour role (`canReplay`), which an admin does not have, and `/whats-new` listed nothing for them. An admin now reads
+the **teacher** entries as plain notes (`profileWhatsNewFor` in `services/whatsNew.ts`): no «جرّبها» link, because
+those routes are teacher screens an admin may not open, and nothing is marked seen (the dialog never shows for an admin).
+Which entries an admin should see was not decided with the product owner; teacher entries is the stand-in.
+
+**Verified:** `whatsNew.test.ts` (33 pass) incl. a new test of who gets which list. **Not verified:** the screen in a
+browser as an admin; the mobile typecheck on this checkout reports typed-route errors only in `teaching-strategies` /
+`teaching-methods` files this change does not touch (stale generated route types), CI decides.
+
 ## Lesson plans: labelled cards («بطاقة 1: …») get a line each too — 2026-12-17
 
 **What:** `breakInlineSteps` (`artifacts/mobile/services/ai/activityText.ts`, #1713) put a live plan's «1) … 2) …»
