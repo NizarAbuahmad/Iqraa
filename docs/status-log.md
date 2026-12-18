@@ -10,6 +10,28 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Play Console: new feature graphic sent for review in both languages — 2026-12-18
+
+**What.** The Play listing's feature graphic was still the old teal «IQRA» image while the screenshots under it were already in
+the Indigo and coral palette. A new 1024×500 graphic was designed and saved in both the Arabic (default) and English (en-US)
+listings, replacing the old one in each. Ink-indigo background, two phones showing the real app (lesson plan in front, intro
+behind), the white «إقرأ» wordmark with its teal marks (lifted from the old graphic, background made transparent), the headline
+«حضّر حصتك في دقائق», the line «درس · اختبار · ورقة عمل · شرائح» and a coral chip «وفق المنهاج الأردني». Font IBM Plex Sans Arabic,
+the app's own. No «download» style call to action, which Play's graphic rules do not allow.
+
+**State.** Saved in the Console, reloaded, and both languages kept the new file (`feature-graphic-1024x500.png`, 1024×500).
+Publishing overview then listed the two changes; Submission activity shows **submission 25, 2026-12-18 9:45 am, «Store Listing»,
+In review**. Nothing was clicked to send it: the Console sent it itself once its quick checks passed.
+
+**Not verified.** Whether review has finished or the public store page shows the new graphic (last read: In review). How Play
+crops the graphic on a phone. The promo video link and the app icon are untouched, and the video still shows the old look. The
+listing's «AI asset declaration» was left as it was («Label assets as created or edited using AI»); the graphic itself is a
+composition of real screenshots and the existing logo, not generated art. The old file in `marketing/play-store/` is unchanged,
+and the new design is not in the repo (a copy is in the owner's Documents folder with the screenshots).
+
+**STATUS.md.** The «Latest production build» line in Mobile now mentions it, and no longer says a saved Console change goes out
+with no sending step: submission 25 went out the same way, but only after Play's quick checks.
+
 ## Teaching-methods advisor: worked examples, retrieval practice and a 15-minute session — 2026-12-13
 
 Restores two of the three methods cut on 2026-12-04 and the 15-minute length. Mobile only; no API, schema or model call.
