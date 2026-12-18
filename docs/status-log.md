@@ -32,6 +32,69 @@ of the rebuilt sheet read and their keys checked by hand.
 **Not done:** nothing known on this lesson. The «مسألة حياتية» slot still appends «اكتب الحل موضّحًا الخطوات» to
 whatever question it holds (generic sheet assembly).
 
+## Fourteenth activity format: say it back «أعِد ما سمعت» (2026-12-18)
+
+**What.** A new type in the Activity tool, `say-it-back`, and the first one that trains listening. Pairs of speaker and listener: the speaker says aloud how they understand and would solve a card; the listener may not add, ask or disagree until they have said it back («سمعتك تقول…») and the speaker has said «صحيح» (or «لا، قلت…» and the listener tries again). Then the roles swap on the second card, nothing is written, each pair tells where a restatement was not accepted the first time, and the teacher fixes the answers. It differs from think-pair-share (no silent round, no sharing in place of the restatement), peer teaching (no fresh-item test), inside-outside (the partner stays) and the solution chain (one pair, a whole explanation).
+
+**Where.** Offline blueprint and registry (`activityBlueprints.ts`), Grades 1–3 «أقولها بعدك» (`activityFirstGrade.ts`), live clauses `ACTIVITY_FORMAT_RULES_AR/_EN`, `typeLabel` and `SPEAKING_AR/_EN` (api-server), `ACTIVITY_TYPE_IDS` (appended), the `activityType` union, i18n (`locales/`), a «ما الجديد» entry and the tests that pin formats apart.
+
+**Verified.** Typecheck, mobile suite, api-server build and suite (see the PR).
+
+**Not verified.** A live-model run of the new prompt clauses, the printed answer keys against the bank, a browser look.
+
+## Academy videos: Arabic voiceover for all 16 lessons (2026-12-18)
+
+**What.** Each «أكاديمية إقرأ» lesson video now carries an Arabic narration of its burned-in captions (the captions stay, for sound-off viewing). One ElevenLabs generation per lesson (`eleven_v4`, voice «Mahmoud - Arabic Teacher», a male MSA voice) is committed under `e2e/academy/voice/<id>.mp3`, with `<id>.json` holding the scene `cuts` (`[start, end]` seconds, read by hand from the per-word timings). The recorder holds each scene for max(`hold`, narration length + 600 ms), and `assemble.mjs` cuts each scene's slice, delays it to the scene's start and encodes AAC mono 56 kbps. A lesson without a voice file stays silent.
+
+**Spoken form differs from the caption only where reading aloud needs it**: «PDF» is «بي دي إف», «PPTX» «بوربوينت», «⋯» «النقاط الثلاث», «الخطوة 4» «الخطوة الرابعة».
+
+**Where.** `e2e/academy/voice.mjs` (new, `loadVoice` checks the cut count equals the scene count), `recorder.mjs`, `assemble.mjs`, `record.mjs`, `voice/`. Published to Site_Iqra by `publish.mjs` as before; the site rebuild is Site_Iqra#60. Recorder tooling only: nothing in the app changes, so no «ما الجديد» entry.
+
+**Verified.** All 16 lessons recorded and passed `check.mjs` (≤ 3 MB, 780x2024); every video has an audio stream; every scene lasts at least its narration plus 0.6 s; typecheck and CI green.
+
+**Not verified.** The Arabic pronunciation and tone were judged by the product owner by ear on five lessons (quiz, evaluation, games, parents, whiteboard), not all sixteen. Playback with sound in a browser was not tested. Known blemishes that ship as they are: the results card shows 94.5% on a pending paper, and one caption line is clipped on the check-before-class closing frame. Re-narrating a lesson spends ElevenLabs credits, so edit `voice/<id>.*` only on purpose.
+
+## Prior-knowledge review: a title that names two cases has each worked — 2026-12-17
+
+**What.** The one rough edge left by «the re-teach / oral-question fix, checked on production» (2026-12-12): a
+concept titled «… ميلها إلى فقد الإلكترونات أو اكتسابها» got a worked example of losing only. The re-teach clause
+(`PRIOR_REVIEW_SHAPE_AR`/`_EN`, `prompts.ts`) now adds: if the title names two or more cases, the example, or a
+short second one, works each. Live prompt only; the offline `lpPriorReview` writes no worked example, so it needed
+nothing. `PRIOR_REVIEW_CLAUSE_VERSION` bumped to `2026-12-17`, so only the pools of plans that ask for a review
+restart.
+
+**Verified.** The new assertion (AR and EN, with and without readiness results) failed before the edit and passes
+after. API `pnpm build` then `pnpm test`: 3,747 pass, 0 fail, 0 skipped; `pnpm run typecheck` clean.
+
+**Not verified.** No live plan read yet: whether a model now works both cases is unchecked on production. Not run
+locally: mobile suite, curriculum, math-verifier (none touched).
+## Thirteenth activity format: solution chain «سلسلة الحل» (2026-12-17)
+
+**What.** A new type in the Activity tool, `solution-chain`. Groups of four share one speaking baton (a pen). The holder says ONE step of the solution in the form «الخطوة… لأن…» and passes it on; any student may say «قف» and ask «لماذا؟», and the speaker must justify the step or change it. Nobody writes until the chain reaches the answer; then one student writes it as it was said and the others check. The second card starts the chain from another student; each group tells where someone said «قف»; the teacher fixes the answers. It differs from reciprocal teaching (the roles speak before calculating, not during it), numbered heads (no draw) and inside-outside (the group stays together).
+
+**Where.** Offline blueprint and registry (`activityBlueprints.ts`), Grades 1–3 «نكمل معًا» (`activityFirstGrade.ts`), live clauses `ACTIVITY_FORMAT_RULES_AR/_EN`, `typeLabel` and `SPEAKING_AR/_EN` (api-server), `ACTIVITY_TYPE_IDS` (appended), the `activityType` union, i18n, a «ما الجديد» entry and the tests that pin formats apart.
+
+**Verified.** Typecheck, mobile suite, api-server build and suite (see the PR).
+
+**Not verified.** A live-model run of the new prompt clauses, the printed answer keys against the bank, a browser look.
+
+## Lesson plans: labelled cards («بطاقة 1: …») get a line each too — 2026-12-17
+
+**What:** `breakInlineSteps` (`artifacts/mobile/services/ai/activityText.ts`, #1713) put a live plan's «1) … 2) …»
+steps on their own lines, but a run of labelled cards written as one paragraph («بطاقة 1: … بطاقة 2: …») stayed on one
+line. It now breaks those too: one word, a number and a colon («بطاقة 1:», «البطاقة ٢:», «Card 3:»), the same label
+(«البطاقة» and «بطاقة» count as one) counting up from 1, at least two of them. A single label, two different labels,
+a run that does not start at 1 and a reference with no colon («الصفحة 1 ثم الصفحة 2») are left alone, and a label
+that already starts a line is not touched, so it stays idempotent. It runs through `plainLessonPlan` like the steps,
+so live, offline and reopened plans all get it.
+
+**Verified:** four new tests in `lessonPlanPlainText.test.ts`, which fail without the change. Offline plans of all five
+styles in both languages, three topics each, were scanned: their only labels are the English «Card N:» lines, already
+one per line, so they come out unchanged. The full mobile suite and the monorepo typecheck pass.
+
+**Not verified:** not checked against a new live plan. A two-item list the model writes as «السؤال 1: … السؤال 2: …»
+inside a sentence is now split too, which is intended. No «ما الجديد»: a line break in plan text is not a feature.
+
 ## Lesson plans: the live prompt asks for a «جادّ» question too — 2026-12-17
 
 **What:** the copy review on 2026-12-08 (#1642) changed the offline collaborative step's «سؤالًا واحدًا حقيقيًا»

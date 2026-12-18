@@ -40,6 +40,22 @@ const ALL_ROLES: readonly TourRole[] = ['teacher', 'student', 'parent'];
 /** Newest first. Append above the top entry; never edit an `id` that has shipped. */
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: 'say-it-back-activity',
+    date: '2026-12-18',
+    roles: ['teacher'],
+    titleKey: 'whatsNewSayItBackTitle',
+    bodyKey: 'whatsNewSayItBackBody',
+    route: '/ai-tools/activity',
+  },
+  {
+    id: 'solution-chain-activity',
+    date: '2026-12-17',
+    roles: ['teacher'],
+    titleKey: 'whatsNewSolutionChainTitle',
+    bodyKey: 'whatsNewSolutionChainBody',
+    route: '/ai-tools/activity',
+  },
+  {
     id: 'class-goal',
     // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
     date: '2026-12-16',

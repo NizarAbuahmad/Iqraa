@@ -87,3 +87,34 @@ describe('numbered steps get a line each', () => {
     assert.equal(plan.mainActivity, 'ابدأ:\n1) أ\n2) ب');
   });
 });
+
+describe('labelled cards get a line each', () => {
+  it('breaks «بطاقة 1: … بطاقة 2: …» written as one paragraph', () => {
+    const live = 'سأوزّع أربع بطاقات: بطاقة 1: عرّف المتصفح. بطاقة 2: اذكر محركي بحث. بطاقة 3: ابحث بكلمتين.';
+    assert.equal(breakInlineSteps(live),
+      'سأوزّع أربع بطاقات:\nبطاقة 1: عرّف المتصفح.\nبطاقة 2: اذكر محركي بحث.\nبطاقة 3: ابحث بكلمتين.');
+  });
+
+  it('reads «البطاقة» with or without the article, Arabic-Indic digits and English labels', () => {
+    assert.equal(breakInlineSteps('المهام: البطاقة ١: أ البطاقة ٢: ب'), 'المهام:\nالبطاقة ١: أ\nالبطاقة ٢: ب');
+    assert.equal(breakInlineSteps('المهام: البطاقة 1: أ بطاقة 2: ب'), 'المهام:\nالبطاقة 1: أ\nبطاقة 2: ب');
+    assert.equal(breakInlineSteps('Cards: Card 1: a. Card 2: b.'), 'Cards:\nCard 1: a.\nCard 2: b.');
+  });
+
+  it('leaves text alone that is not a labelled list, or is already one', () => {
+    for (const text of [
+      'افتح الكتاب صفحة 3: التمارين',           // one label is not a list
+      'بطاقة 1: أ المجموعة 2: ب',               // two different labels
+      'بطاقة 2: أ بطاقة 3: ب',                  // does not count from 1
+      'الصفحة 1 ثم الصفحة 2',                   // no colon: a reference, not a heading
+      'سأوزّع:\nبطاقة 1: أ\nبطاقة 2: ب',       // already one per line
+    ]) assert.equal(breakInlineSteps(text), text, text);
+  });
+
+  it('works beside a numbered list, and is idempotent', () => {
+    const text = 'خطوات: 1) أوزّع البطاقات 2) أراقب. بطاقة 1: أ بطاقة 2: ب';
+    const once = breakInlineSteps(text);
+    assert.equal(once, 'خطوات:\n1) أوزّع البطاقات\n2) أراقب.\nبطاقة 1: أ\nبطاقة 2: ب');
+    assert.equal(breakInlineSteps(once), once);
+  });
+});
