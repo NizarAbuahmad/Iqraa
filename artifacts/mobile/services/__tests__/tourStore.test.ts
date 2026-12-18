@@ -180,3 +180,52 @@ test('the snapshot only changes identity when the tour does, so useSyncExternalS
   nextStep();
   assert.notEqual(getTourSnapshot(), before);
 });
+
+test('a manager tour begins with its own steps and reports its kind', () => {
+  beginTour({ kind: 'manager', role: 'teacher', layout: 'phone', source: 'auto' });
+  const s = getTourSnapshot();
+  assert.equal(s?.kind, 'manager');
+  assert.equal(s?.steps[0].id, 'welcome');
+  assert.equal(events[0][0], 'tour_started');
+  assert.equal(events[0][1]?.kind, 'manager');
+  skipTour();
+});
+
+test('a manager tour with nothing on screen to point at is not started', () => {
+  beginTour({ kind: 'manager', role: 'teacher', layout: 'phone', source: 'auto', isAvailable: () => false });
+  assert.equal(getTourSnapshot(), null);
+});
+
+test('the first-run tour still reports no kind change and starts as before', () => {
+  beginTour({ role: 'teacher', layout: 'phone', source: 'auto' });
+  assert.notEqual(getTourSnapshot()?.kind, 'manager');
+  assert.equal(events[0][1]?.kind, undefined);
+  skipTour();
+});
+
+test('every event of a manager tour carries kind manager; a home tour carries none', () => {
+  const stepEvents = (names: string[]) => events.filter(([e]) => names.includes(e));
+  const isAvail = () => true;
+
+  beginTour({ kind: 'manager', role: 'teacher', layout: 'phone', source: 'auto', isAvailable: isAvail });
+  reportStepShown();
+  nextStep();
+  reportStepShown();
+  skipTour();
+  const skipped = stepEvents(['tour_step', 'tour_skipped']);
+  assert.equal(skipped.length, 3);
+  for (const [, p] of skipped) assert.equal(p?.['kind'], 'manager');
+
+  events = [];
+  beginTour({ kind: 'manager', role: 'teacher', layout: 'phone', source: 'auto', isAvailable: isAvail });
+  for (let i = 0; i < 20 && isTourActive(); i++) nextStep();
+  const completed = events.find(([e]) => e === 'tour_completed');
+  assert.equal(completed?.[1]?.['kind'], 'manager');
+
+  events = [];
+  beginTour({ role: 'parent', layout: 'phone', source: 'auto' });
+  reportStepShown();
+  skipTour();
+  for (const [e, p] of stepEvents(['tour_step', 'tour_skipped'])) assert.ok(!p || !('kind' in p), e);
+  assert.ok(events.length >= 3);
+});

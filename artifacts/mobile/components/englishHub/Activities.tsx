@@ -5,6 +5,7 @@
  * Audio is always started from a tap. Browsers refuse `play()` that no gesture
  * started, so "Next" plays the next word rather than a mount effect doing it.
  */
+import { TYPE } from '@/constants/theme';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -168,7 +169,7 @@ export function ListenChoose({ words, onFinish }: { words: HubWord[]; onFinish: 
       </View>
       {picked !== null ? (
         <>
-          <Text style={{ color: picked === q.answerIndex ? RIGHT : WRONG, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>
+          <Text style={{ color: picked === q.answerIndex ? RIGHT : WRONG, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
             {picked === q.answerIndex ? t('hubCorrect') : t('hubWrong', q.word.en)} · {q.word.ar}
           </Text>
           <Pressable onPress={next} style={[styles.primary, { backgroundColor: colors.primary }]}>
@@ -239,7 +240,7 @@ export function MatchMeaning({ words, onFinish }: { words: HubWord[]; onFinish: 
             style={{
               color: colors.foreground,
               fontFamily: c.lang === 'ar' ? 'Almarai_400Regular' : 'ReadexPro_600SemiBold',
-              fontSize: 15,
+              fontSize: TYPE.body,
               textAlign: 'center',
               writingDirection: c.lang === 'ar' ? 'rtl' : 'ltr',
             }}
@@ -360,7 +361,7 @@ export function SpellIt({ words, onFinish }: { words: HubWord[]; onFinish: Finis
         </Pressable>
       ) : (
         <>
-          <Text style={{ color: result ? RIGHT : WRONG, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>
+          <Text style={{ color: result ? RIGHT : WRONG, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
             {result ? t('hubCorrect') : t('hubWrong', w.en)}
           </Text>
           <Pressable onPress={next} style={[styles.primary, { backgroundColor: colors.primary }]}>
@@ -462,7 +463,7 @@ export function Scramble({ words, onFinish }: { words: HubWord[]; onFinish: Fini
 
       {result !== null ? (
         <>
-          <Text style={{ color: result ? RIGHT : WRONG, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>
+          <Text style={{ color: result ? RIGHT : WRONG, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
             {result ? t('hubCorrect') : t('hubWrong', q.word.en)}
           </Text>
           <Pressable onPress={next} style={[styles.primary, { backgroundColor: colors.primary }]}>
@@ -514,7 +515,7 @@ export function PictureMatch({ words, onFinish }: { words: HubWord[]; onFinish: 
           c.kind === 'emoji' ? (
             <Text style={{ fontSize: 32 }}>{c.text}</Text>
           ) : (
-            <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15, textAlign: 'center' }}>{c.text}</Text>
+            <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body, textAlign: 'center' }}>{c.text}</Text>
           )
         }
         state={c => ({ done: matched.has(c.pairId), bad: miss.includes(c.id), on: selected?.id === c.id })}
@@ -575,7 +576,7 @@ export function Speaking({ words }: { words: HubWord[] }) {
           </Pressable>
         ) : null}
       </View>
-      <Text style={{ color: colors.mutedForeground, fontSize: 15, fontFamily: 'Almarai_400Regular', textAlign: 'center' }}>
+      <Text style={{ color: colors.mutedForeground, fontSize: TYPE.body, fontFamily: 'Almarai_400Regular', textAlign: 'center' }}>
         {rec.phase === 'denied' ? t('hubMicDenied') : rec.phase === 'recording' ? t('hubRecording') : rec.uri ? t('hubHearYourself') : t('hubTapMicToRecord')}
       </Text>
       <View style={{ flexDirection: row, alignItems: 'center', gap: 20 }}>

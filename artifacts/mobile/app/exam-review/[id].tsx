@@ -16,7 +16,7 @@
  */
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
@@ -28,6 +28,9 @@ import { CONTENT_MAX_WIDTH } from '@/constants/layout';
 import { SPACE, TYPE } from '@/constants/theme';
 import { BackButton } from '@/components/ui/BackButton';
 import { AnswerReviewCard, FeedbackAnswersLaterNote } from '@/components/AnswerReviewCard';
+import { RescueCard } from '@/components/RescueCard';
+import { rescueCards } from '@/services/examRescue';
+import { exerciseLessonPath, resolveExerciseLesson } from '@/services/mathExercises';
 
 const ACCENT = palette.primary;
 
@@ -64,7 +67,7 @@ export default function ExamReviewScreen() {
           {child ? t('reviewTitleChild', childName) : t(review?.mode === 'feedback' ? 'feedbackTitle' : 'reviewTitle')}
         </Text>
         {title ? (
-          <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, marginTop: 4, textAlign: align }}>
+          <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, marginTop: 4, textAlign: align }}>
             {title}
           </Text>
         ) : null}
@@ -75,7 +78,7 @@ export default function ExamReviewScreen() {
       >
         {error ? (
           <View style={{ alignItems: 'center', gap: SPACE.md, marginTop: 40 }}>
-            <Text style={{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, textAlign: 'center' }}>{error}</Text>
+            <Text style={{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: 'center' }}>{error}</Text>
             <Pressable onPress={load} accessibilityRole="button" hitSlop={8}>
               <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: 14, textDecorationLine: 'underline' }}>{t('retry')}</Text>
             </Pressable>
@@ -85,6 +88,16 @@ export default function ExamReviewScreen() {
         ) : (
           <>
             {review.mode === 'feedback' ? <FeedbackAnswersLaterNote /> : null}
+            {/* «أنقذ أخطاءك» is the child's practice; a parent's view never offers it (the parent route sends none either). */}
+            {child ? null : (
+              <RescueCard
+                cards={rescueCards(review.rescue, lessonId => {
+                  const lesson = resolveExerciseLesson(lessonId);
+                  return lesson ? { id: lesson.id, titleAr: lesson.titleAr, titleEn: lesson.titleEn } : null;
+                })}
+                onPractice={lessonId => router.push(`${exerciseLessonPath(lessonId)}?mode=test` as never)}
+              />
+            )}
             {review.items.map(item => (
               <AnswerReviewCard key={item.questionId} item={item} parent={Boolean(child)} />
             ))}

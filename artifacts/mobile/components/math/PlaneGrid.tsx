@@ -39,7 +39,7 @@ export function PlaneGrid({
   const axisY = origin.y >= 0 && origin.y <= vp.h ? origin.y : null;
   const xLabelY = Math.min(vp.h - 4, Math.max(14, (axisY ?? vp.h) + 14));
   const yLabelX = Math.min(vp.w - 28, Math.max(4, (axisX ?? 0) + 5));
-  const label = { fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.micro, fill: colors.mutedForeground };
+  const label = { fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.dense, fill: colors.mutedForeground };
 
   return (
     <>
@@ -64,7 +64,7 @@ export function PlaneGrid({
         </SvgText>
       ))}
       {/* A tick at the top edge keeps its gridline but not its number: the text would sit above the box. */}
-      {ys.filter(t => t.value !== 0 && t.px - 3 >= TYPE.micro).map(t => (
+      {ys.filter(t => t.value !== 0 && t.px - 3 >= TYPE.dense).map(t => (
         <SvgText key={`ly${t.value}`} x={yLabelX} y={t.px - 3} textAnchor="start" {...label}>
           {axisLabel(t.value, lang, false)}
         </SvgText>

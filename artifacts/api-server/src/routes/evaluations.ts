@@ -61,8 +61,17 @@ import {
 } from "../modules/assessment/mockGenerator";
 import { validateGenerated } from "../modules/assessment/validator";
 import { inPaperOrder } from "../modules/assessment/paperOrder";
+import { shuffleChoices } from "../modules/assessment/choiceOrder.ts";
+import { fitToTotal, scaleRubric } from "../modules/assessment/marksTotal.ts";
 import { FIRST_GRADE_DEFAULT_TYPES, evaluationTypesForGrade } from "@workspace/exam-paper";
-import { contradictionWarning, verificationAfterEdit, verifyAnswerKeys } from "../modules/assessment/keyVerification.ts";
+import {
+  contradictionWarning,
+  contradictionWarningAr,
+  verificationAfterEdit,
+  verifyAnswerKeys,
+} from "../modules/assessment/keyVerification.ts";
+import * as notes from "../modules/assessment/generationNotes.ts";
+import type { Note } from "../modules/assessment/generationNotes.ts";
 import {
   assembleLivePaper,
   drawBookQuestions,
@@ -81,8 +90,10 @@ import {
   remainingQuota,
   type CompetencyKey,
 } from "../modules/assessment/competency";
-import { convertWorksheet } from "../modules/assessment/fromWorksheet.ts";
+import { convertWorksheet, type ConvertResult } from "../modules/assessment/fromWorksheet.ts";
+import { convertQuiz } from "../modules/assessment/fromQuiz.ts";
 import { parseWorksheetRequest } from "../modules/assessment/worksheetRequest.ts";
+import { parseQuizRequest } from "../modules/assessment/quizRequest.ts";
 import { isPaperQuestion, parsePaperRows } from "../modules/assessment/paperExam";
 import { partitionForRegeneration } from "../modules/assessment/regeneration";
 import { aggregateClass, finishedAttempts } from "../modules/assessment/classInsights";
@@ -103,14 +114,24 @@ import {
   assertLiveModeEnabled,
   assertUserQuotaAvailable,
   getGenerationModel,
+  getPricing,
   isAiLiveModeOn,
   recordUsage,
 } from "../lib/aiBudget.ts";
 import { extractJSON } from "../lib/generationShape.ts";
+import { DIAGNOSE_KIND, createDiagnoseSpendGate, isDiagnoseEnabled } from "../lib/diagnoseBudget.ts";
+import { DIAGNOSE_PROMPT_VERSION } from "../lib/diagnosePrompts.ts";
+import { estimateCostUsd } from "../lib/siteAskBudget.ts";
+import { tallyClass } from "../modules/assessment/distractors";
+import { loadDistractorSource } from "../modules/assessment/distractorData";
+import { createDiagnoseCache, diagnoseObjective } from "../modules/assessment/diagnose";
+import { diagnoseReply } from "../modules/assessment/diagnoseReply";
+import { safeDistractors } from "../modules/assessment/distractorSafe";
 import { groundingForObjectives } from "../lib/grounding.ts";
 import { claimGeneration, releaseBeforeResponding } from "../lib/generationClaim.ts";
 import { completeAi } from "../lib/aiComplete.ts";
 import { recommendationsFor } from "../modules/assessment/recommend";
+import { objectiveTitles } from "../lib/objectiveTitles.ts";
 import {
   buildScanPrompt,
   parseNameRead,
@@ -136,8 +157,10 @@ import {
   workedStepsSystemPrompt,
 } from "../modules/assessment/workedSteps.ts";
 import { correctAnswerText, instantFeedbackDecision, solutionsDecision } from "../modules/assessment/answerReview.ts";
+import { isReadinessPaper } from "../modules/assessment/readinessFilter.ts";
 import { announceResultsRelease } from "../lib/resultsReleaseNotify.ts";
 import { pushWithin } from "../lib/pushWithin.ts";
+import { applyInstantFeedback } from "../lib/instantFeedback.ts";
 import { announceExamDate, announcePaperResults } from "../lib/familyPushEvents.ts";
 import { isUniqueViolation } from "../lib/pgErrors.ts";
 import { examDateNotice, publishNotice } from "../modules/notifications/examDateNotice.ts";
@@ -215,6 +238,8 @@ const NOT_AI_GENERATABLE: readonly QuestionType[] = ["read_aloud", "dictation"];
 const GENERATABLE_TYPES = ALL_TYPES.filter(t => !NOT_AI_GENERATABLE.includes(t));
 const DIFFICULTIES: Difficulty[] = ["basic", "standard", "advanced"];
 const MAX_QUESTIONS = 50;
+/** The largest total a teacher may ask a paper to be out of. */
+const MAX_TARGET_TOTAL = 200;
 
 /**
  * How long a published exam's link stays open, from the most recent publish.
@@ -379,6 +404,20 @@ router.post("/evaluations", async (req: AuthenticatedRequest, res) => {
       return;
     }
 
+    // Optional. Whole marks, at least one per question (`marksTotal.ts`).
+    const rawTotal = req.body?.targetTotalMarks;
+    const targetTotalMarks = rawTotal === undefined || rawTotal === null || rawTotal === "" ? null : Number(rawTotal);
+    if (
+      targetTotalMarks !== null
+      && (!Number.isInteger(targetTotalMarks) || targetTotalMarks < count || targetTotalMarks > MAX_TARGET_TOTAL)
+    ) {
+      res.status(400).json({
+        error: `The paper's total must be a whole number from ${count} (one mark a question) to ${MAX_TARGET_TOTAL}`,
+        code: "target_total_marks",
+      });
+      return;
+    }
+
     const [defaultScale] = await db
       .select({ id: levelScales.id })
       .from(levelScales)
@@ -412,6 +451,7 @@ router.post("/evaluations", async (req: AuthenticatedRequest, res) => {
         objectiveIds,
         difficulty,
         targetQuestionCount: count,
+        targetTotalMarks,
         assessmentTypes: requestedTypes,
         // English is examined in English whatever the app's UI language.
         language: book.subjectId === "english" ? "en" : trimmed(req.body?.language) || "ar",
@@ -425,6 +465,123 @@ router.post("/evaluations", async (req: AuthenticatedRequest, res) => {
     res.status(500).json({ error: "Failed to create evaluation" });
   }
 });
+
+/** What a paper sent to a class needs beyond its converted questions. */
+interface PaperToSend {
+  objectiveId: string;
+  classGroupId: string;
+  title: string;
+  language: "ar" | "en";
+  /** Which generator the evaluation row records, and the params that make it reproducible. */
+  generator: "worksheet" | "quiz";
+  generationParams: Record<string, unknown>;
+  /** The converter, run once the book's grade is known (Grade 1 keeps to its own types). */
+  convert: (opts: { firstGrade: boolean }) => ConvertResult;
+}
+
+/**
+ * Shared by `from-worksheet` and `from-quiz`: check the objective and the class,
+ * convert, validate every question against the type registry, and store a draft
+ * evaluation and its questions in one transaction. Writes the response itself.
+ */
+async function sendPaperToClass(req: AuthenticatedRequest, res: Response, p: PaperToSend): Promise<void> {
+  const objective = getObjectiveById(p.objectiveId);
+  const book = objective ? getBookById(objective.bookId) : undefined;
+  if (!objective || !book || !getEvaluableBookIds().includes(book.id)) {
+    res.status(400).json({ error: "Unknown objective" });
+    return;
+  }
+  if (!(await findLiveClass(p.classGroupId, req.user!.id))) {
+    res.status(404).json({ error: "Class not found" });
+    return;
+  }
+
+  // A Grade 1 paper holds only the types a six-year-old can answer (`fromWorksheet.ts`).
+  const converted = p.convert({ firstGrade: book.gradeId === "grade-1" });
+  if (!converted.ok) {
+    res.status(400).json({ error: "Some questions have no answer in the key", missingKey: converted.missingKey });
+    return;
+  }
+  // The converter's tests prove this; the route still does not store what
+  // the registry would refuse to put in front of a student.
+  const problems = converted.questions.flatMap((q, i) =>
+    QUESTION_TYPES[q.type].validate({ ...q, rubric: null }).map(pr => `Q${i + 1}: ${pr}`),
+  );
+  if (problems.length > 0) {
+    res.status(400).json({ error: problems.join("; ") });
+    return;
+  }
+
+  const [defaultScale] = await db
+    .select({ id: levelScales.id })
+    .from(levelScales)
+    .where(and(eq(levelScales.scope, "system"), eq(levelScales.isDefault, true)))
+    .limit(1);
+  if (!defaultScale) {
+    res.status(409).json({
+      error:
+        "No level scale is configured. Seed the assessment configuration before creating evaluations.",
+      code: "no_level_scale",
+    });
+    return;
+  }
+
+  const competencyKey = competencyForBlooms(objective.effectiveBloomsLevel);
+  const total = converted.questions.reduce((sum, q) => sum + q.marks, 0);
+
+  const evaluation = await db.transaction(async tx => {
+    const [row] = await tx
+      .insert(evaluations)
+      .values({
+        teacherId: req.user!.id,
+        title: p.title,
+        titleAr: p.title,
+        gradeId: book.gradeId,
+        subjectId: book.subjectId,
+        bookId: book.id,
+        unitId: objective.unitId,
+        lessonId: objective.lessonId,
+        objectiveIds: [p.objectiveId],
+        difficulty: "standard",
+        targetQuestionCount: converted.questions.length,
+        // The converter already keeps a Grade 1 paper to its types; this is the backstop.
+        assessmentTypes: evaluationTypesForGrade(book.gradeId, [...new Set(converted.questions.map(q => q.type))]),
+        language: book.subjectId === "english" ? "en" : p.language,
+        levelScaleId: defaultScale.id,
+        classGroupId: p.classGroupId,
+        generator: p.generator,
+        generationParams: p.generationParams,
+        totalMarks: total.toFixed(2),
+        // A paper sent to the class is practice: students see where they
+        // went wrong the moment they hand it in (the teacher can turn it off).
+        instantFeedback: true,
+      })
+      .returning();
+    await tx.insert(evaluationQuestions).values(
+      converted.questions.map((q, i) => ({
+        evaluationId: row!.id,
+        orderIndex: i,
+        type: q.type,
+        body: q.body,
+        expectedAnswer: q.expectedAnswer,
+        rubric: null,
+        objectiveId: p.objectiveId,
+        competencyKey,
+        marks: q.marks.toFixed(2),
+        difficulty: "standard" as const,
+        gradingMode: QUESTION_TYPES[q.type].defaultGradingMode,
+        source: "teacher" as const,
+      })),
+    );
+    return row!;
+  });
+
+  res.status(201).json({
+    evaluation,
+    autoMarked: converted.autoMarked,
+    teacherMarked: converted.teacherMarked,
+  });
+}
 
 /**
  * A worksheet the teacher generated or saved, sent to one of their classes as a
@@ -448,106 +605,47 @@ router.post("/evaluations/from-worksheet", async (req: AuthenticatedRequest, res
       return;
     }
     const { worksheet, objectiveId, classGroupId, title, language } = parsed.value;
-
-    const objective = getObjectiveById(objectiveId);
-    const book = objective ? getBookById(objective.bookId) : undefined;
-    if (!objective || !book || !getEvaluableBookIds().includes(book.id)) {
-      res.status(400).json({ error: "Unknown objective" });
-      return;
-    }
-    if (!(await findLiveClass(classGroupId, req.user!.id))) {
-      res.status(404).json({ error: "Class not found" });
-      return;
-    }
-
-    // A Grade 1 paper holds only the types a six-year-old can answer (`fromWorksheet.ts`).
-    const converted = convertWorksheet(worksheet, language, { firstGrade: book.gradeId === "grade-1" });
-    if (!converted.ok) {
-      res.status(400).json({ error: "Some questions have no answer in the key", missingKey: converted.missingKey });
-      return;
-    }
-    // The converter's tests prove this; the route still does not store what
-    // the registry would refuse to put in front of a student.
-    const problems = converted.questions.flatMap((q, i) =>
-      QUESTION_TYPES[q.type].validate({ ...q, rubric: null }).map(p => `Q${i + 1}: ${p}`),
-    );
-    if (problems.length > 0) {
-      res.status(400).json({ error: problems.join("; ") });
-      return;
-    }
-
-    const [defaultScale] = await db
-      .select({ id: levelScales.id })
-      .from(levelScales)
-      .where(and(eq(levelScales.scope, "system"), eq(levelScales.isDefault, true)))
-      .limit(1);
-    if (!defaultScale) {
-      res.status(409).json({
-        error:
-          "No level scale is configured. Seed the assessment configuration before creating evaluations.",
-        code: "no_level_scale",
-      });
-      return;
-    }
-
-    const competencyKey = competencyForBlooms(objective.effectiveBloomsLevel);
-    const total = converted.questions.reduce((sum, q) => sum + q.marks, 0);
-
-    const evaluation = await db.transaction(async tx => {
-      const [row] = await tx
-        .insert(evaluations)
-        .values({
-          teacherId: req.user!.id,
-          title,
-          titleAr: title,
-          gradeId: book.gradeId,
-          subjectId: book.subjectId,
-          bookId: book.id,
-          unitId: objective.unitId,
-          lessonId: objective.lessonId,
-          objectiveIds: [objectiveId],
-          difficulty: "standard",
-          targetQuestionCount: converted.questions.length,
-          // The converter already keeps a Grade 1 paper to its types; this is the backstop.
-          assessmentTypes: evaluationTypesForGrade(book.gradeId, [...new Set(converted.questions.map(q => q.type))]),
-          language: book.subjectId === "english" ? "en" : language,
-          levelScaleId: defaultScale.id,
-          classGroupId,
-          generator: "worksheet",
-          generationParams: { fromWorksheet: true },
-          totalMarks: total.toFixed(2),
-          // A worksheet sent to the class is practice: students see where they
-          // went wrong the moment they hand it in (the teacher can turn it off).
-          instantFeedback: true,
-        })
-        .returning();
-      await tx.insert(evaluationQuestions).values(
-        converted.questions.map((q, i) => ({
-          evaluationId: row!.id,
-          orderIndex: i,
-          type: q.type,
-          body: q.body,
-          expectedAnswer: q.expectedAnswer,
-          rubric: null,
-          objectiveId,
-          competencyKey,
-          marks: q.marks.toFixed(2),
-          difficulty: "standard" as const,
-          gradingMode: QUESTION_TYPES[q.type].defaultGradingMode,
-          source: "teacher" as const,
-        })),
-      );
-      return row!;
-    });
-
-    res.status(201).json({
-      evaluation,
-      autoMarked: converted.autoMarked,
-      teacherMarked: converted.teacherMarked,
+    await sendPaperToClass(req, res, {
+      objectiveId,
+      classGroupId,
+      title,
+      language,
+      generator: "worksheet",
+      generationParams: { fromWorksheet: true },
+      convert: opts => convertWorksheet(worksheet, language, opts),
     });
   } catch (err) {
     logger.error({ err }, "evaluation from worksheet failed");
     res.status(500).json({ error: "Failed to send the worksheet" });
+  }
+});
+
+/**
+ * A generated quiz sent to one of the teacher's classes as a draft evaluation —
+ * the quiz twin of `from-worksheet`. The quiz is adapted to the worksheet shape
+ * (`fromQuiz.ts`) and the same converter decides what is marked automatically.
+ * Nothing the phone sends can mark a question verified.
+ */
+router.post("/evaluations/from-quiz", async (req: AuthenticatedRequest, res) => {
+  try {
+    const parsed = parseQuizRequest(req.body);
+    if (!parsed.ok) {
+      res.status(400).json({ error: parsed.error });
+      return;
+    }
+    const { quiz, objectiveId, classGroupId, title, language } = parsed.value;
+    await sendPaperToClass(req, res, {
+      objectiveId,
+      classGroupId,
+      title,
+      language,
+      generator: "quiz",
+      generationParams: { fromQuiz: true },
+      convert: opts => convertQuiz(quiz, language, opts),
+    });
+  } catch (err) {
+    logger.error({ err }, "evaluation from quiz failed");
+    res.status(500).json({ error: "Failed to send the quiz" });
   }
 });
 
@@ -749,6 +847,13 @@ router.patch("/evaluations/:id", async (req: AuthenticatedRequest, res) => {
       res.status(400).json({ error: "classGroupId, examDate or examTime is required" });
       return;
     }
+    // A readiness check is the teacher's alone (readinessFilter.ts): a date
+    // would be announced to families and shown on colleagues' calendars.
+    // Clearing one is still allowed.
+    if (isReadinessPaper(evaluation) && (req.body?.examDate != null || req.body?.examTime != null)) {
+      res.status(409).json({ error: "A readiness check has no exam date.", code: "readiness_no_exam_date" });
+      return;
+    }
 
     // The planned sitting (examDate/examTime) is independent of the class: either
     // may arrive alone. A message string thrown here is a 400, not a 500.
@@ -852,6 +957,16 @@ router.post("/evaluations/:id/generate", aiLimiter, async (req: AuthenticatedReq
       assessmentTypes: gradeTypes.length > 0 ? gradeTypes : [...FIRST_GRADE_DEFAULT_TYPES] as QuestionType[],
     };
 
+    // A readiness check (`routes/readiness.ts`) is on earlier grades' concepts, which
+    // are not curriculum objectives: there is nothing to generate from, and saying
+    // "no longer exist in the curriculum" would be wrong.
+    if ((stored.generationParams as Record<string, unknown> | null)?.["readiness"]) {
+      res.status(409).json({
+        error: "A readiness check's questions are edited by the teacher, not generated",
+        code: "readiness_not_generated",
+      });
+      return;
+    }
     const { found: objectives, missing } = resolveObjectiveIds(evaluation.objectiveIds);
     if (objectives.length === 0) {
       res.status(400).json({
@@ -894,12 +1009,12 @@ router.post("/evaluations/:id/generate", aiLimiter, async (req: AuthenticatedReq
     let result: GenerationResult;
     let generator: "mock" | "llm" = "mock";
     let modelId: string | null = null;
-    const generationNotes: string[] = [];
+    // Each note in English and Arabic (`generationNotes.ts`): the app shows the
+    // teacher's language from `warningsAr` / `warnings`.
+    const generationNotes: Note[] = [];
     const dropped = stored.assessmentTypes.filter(t => !evaluation.assessmentTypes.includes(t));
     if (dropped.length > 0) {
-      generationNotes.push(
-        `Grade 1: generated with ${evaluation.assessmentTypes.join(", ")}; ${dropped.join(", ")} ask for written answers a Grade 1 child cannot give.`,
-      );
+      generationNotes.push(notes.firstGradeTypesDropped(evaluation.assessmentTypes, dropped));
     }
 
     // The exact request handed to the generator, stored on the evaluation —
@@ -923,17 +1038,11 @@ router.post("/evaluations/:id/generate", aiLimiter, async (req: AuthenticatedReq
       // and the prompt then omits the section entirely.
       const grounding = groundingForObjectives(objectives, evaluation.language !== "en");
       if (grounding) {
-        generationNotes.push(
-          `Grounded on ${grounding.sources.map(s => `${s.titleAr} p${s.page}`).join(", ")}.`,
-        );
+        generationNotes.push(notes.groundedOn(grounding.sources));
       } else {
         // Say so, loudly. A paper written without the book reading exactly
         // like one written from it is how ungrounded content slips through.
-        generationNotes.push(
-          "No official-book passages are extracted for these objectives' units — "
-            + "the model wrote from the objectives alone. Review against the book "
-            + "before publishing.",
-        );
+        generationNotes.push(notes.notGrounded());
       }
 
       // What this teacher was already shown, if this is a regeneration — the
@@ -983,17 +1092,23 @@ router.post("/evaluations/:id/generate", aiLimiter, async (req: AuthenticatedReq
             ),
           }
         : undefined;
+      // How many of each competency the model writes, and with it the fixed
+      // marks per competency: the book's quota when the book supplies questions,
+      // otherwise the paper's own target mix (`allocateQuestions`).
+      const quota = supplied?.newByCompetency
+        ?? allocateQuestions(modelCount, evaluation.difficulty);
       // One value for the usage rows and the stored params: every batch of this
-      // paper (first, retry, top-up) carries the same `supplied` or none.
-      const promptVersion = generationPromptVersion({ supplied });
+      // paper (first, retry, top-up) carries the same `supplied` or none, and a quota.
+      const promptVersion = generationPromptVersion({ supplied, quota });
 
-      // `count` defaults to the model's share; the top-up below passes what is missing
-      // and a `suppliedFor` whose quota is rescaled to that count.
+      // `count` defaults to the model's share; the top-up below passes what is missing,
+      // the quota rescaled to it, and a `suppliedFor` whose quota is rescaled the same way.
       const runLlm = (
         avoidList: readonly string[],
         insistent: boolean,
         count = modelCount,
         suppliedFor: LlmSupplied | undefined = supplied,
+        quotaFor: Record<CompetencyKey, number> = quota,
       ) => generateWithModel(
         {
           objectives,
@@ -1006,6 +1121,7 @@ router.post("/evaluations/:id/generate", aiLimiter, async (req: AuthenticatedReq
           avoid: avoidList,
           insistent,
           ...(suppliedFor ? { supplied: suppliedFor } : {}),
+          quota: suppliedFor?.newByCompetency ?? quotaFor,
         },
         async prompt => {
           const completion = await completeAi({
@@ -1088,9 +1204,11 @@ router.post("/evaluations/:id/generate", aiLimiter, async (req: AuthenticatedReq
               // The prompt then says the quota is what remains of the model's share.
               alreadyWritten: llm.questions.length,
             },
+            remainingQuota(quota, llm.questions, missing),
           );
           llm.questions.push(...more.questions);
           llm.notes.push(...more.notes);
+          llm.notesAr.push(...more.notesAr);
         } catch (err) {
           logger.warn({ err, evaluationId: evaluation.id }, "evaluation top-up failed - serving the short paper");
         }
@@ -1103,7 +1221,7 @@ router.post("/evaluations/:id/generate", aiLimiter, async (req: AuthenticatedReq
       generationParams["groundingSources"] = grounding
         ? grounding.sources.map(s => ({ sourceId: s.sourceId, page: s.page }))
         : [];
-      generationNotes.push(...llm.notes);
+      generationNotes.push(...llm.notes.map((en, i) => ({ en, ar: llm.notesAr[i] ?? en })));
 
       // The model's surplus is cut to its share first, then the book's questions
       // are drawn and appended (see assembleLivePaper). With a book share the paper
@@ -1139,19 +1257,13 @@ router.post("/evaluations/:id/generate", aiLimiter, async (req: AuthenticatedReq
         });
       }
       if (assembled.trimmed > 0) {
-        generationNotes.push(
-          `The generator returned ${assembled.trimmed} more question${assembled.trimmed === 1 ? "" : "s"} than the ${modelCount} asked of it; the extra ${assembled.trimmed === 1 ? "one was" : "ones were"} left out.`,
-        );
+        generationNotes.push(notes.modelSurplusTrimmed(assembled.trimmed, modelCount));
       }
       if (assembled.drawn > 0) {
-        generationNotes.push(
-          `${assembled.drawn} question${assembled.drawn === 1 ? " is a" : "s are"} real item${assembled.drawn === 1 ? "" : "s"} from the NCCD books; each is labelled with how its answer was established.`,
-        );
+        generationNotes.push(notes.bookItemsDrawn(assembled.drawn));
       }
       if (assembled.drawn < bookPlanned) {
-        generationNotes.push(
-          `Only ${assembled.drawn} of ${bookPlanned} planned book question${bookPlanned === 1 ? "" : "s"} could be added (the rest of the book's questions repeat ones already on the paper or the model's).`,
-        );
+        generationNotes.push(notes.bookItemsShort(assembled.drawn, bookPlanned));
       }
       result = {
         questions: assembled.questions,
@@ -1161,6 +1273,7 @@ router.post("/evaluations/:id/generate", aiLimiter, async (req: AuthenticatedReq
         unavailableTypes: [],
         shortfall: Math.max(0, evaluation.targetQuestionCount - assembled.questions.length),
         notes: [],
+        notesAr: [],
         // Still worth carrying: the bank pointer answers "where else could I
         // look", which is useful whether or not the generator declined
         // anything. It just is not a consolation prize here.
@@ -1183,7 +1296,10 @@ router.post("/evaluations/:id/generate", aiLimiter, async (req: AuthenticatedReq
       generationParams["seed"] = result.seed;
     }
 
-    const validation = validateGenerated(result.questions, {
+    // Before the validator, which counts answer positions only among what was
+    // left in its writer's order. The offline generator shuffles on its own seed
+    // (so `generationParams.seed` still replays the paper); live output here.
+    const validation = validateGenerated(live ? shuffleChoices(result.questions) : result.questions, {
       allowedObjectiveIds: evaluation.objectiveIds,
       allowedTypes: evaluation.assessmentTypes,
     });
@@ -1203,9 +1319,7 @@ router.post("/evaluations/:id/generate", aiLimiter, async (req: AuthenticatedReq
     const surplus = keyCheck.kept.length - evaluation.targetQuestionCount;
     if (surplus > 0) {
       keyCheck.kept.splice(evaluation.targetQuestionCount);
-      generationNotes.push(
-        `The generator returned ${surplus} more question${surplus === 1 ? "" : "s"} than the ${evaluation.targetQuestionCount} requested; the extra ${surplus === 1 ? "one was" : "ones were"} left out.`,
-      );
+      generationNotes.push(notes.surplusTrimmed(surplus, evaluation.targetQuestionCount));
     }
     // Stored as a ministry paper: one block per type, in the usual order. After
     // the surplus trim above, so which questions were dropped is still the
@@ -1214,7 +1328,9 @@ router.post("/evaluations/:id/generate", aiLimiter, async (req: AuthenticatedReq
     // After the trim AND the sort, so the warning never names a question that is
     // not on the paper and its positions are the ones the review screen shows.
     const contradiction = contradictionWarning(keyCheck.kept);
-    if (contradiction) generationNotes.push(contradiction);
+    if (contradiction) {
+      generationNotes.push({ en: contradiction, ar: contradictionWarningAr(keyCheck.kept) ?? contradiction });
+    }
     generationParams["keysChecked"] = keyCheck.checked;
     generationParams["keysVerified"] = keyCheck.verified;
     generationParams["keysContradicted"] = keyCheck.contradicted;
@@ -1233,10 +1349,7 @@ router.post("/evaluations/:id/generate", aiLimiter, async (req: AuthenticatedReq
       && keyCheck.warnings.length === 0
       && paperIsMathematics(objectives)
     ) {
-      generationNotes.push(
-        "No answer key on this maths paper could be checked — the generator supplied none in a form "
-          + "the verifier reads, so every question here is unverified.",
-      );
+      generationNotes.push(notes.noKeyChecked());
     }
 
     // Replace rather than append: generating twice should not silently double
@@ -1282,6 +1395,17 @@ router.post("/evaluations/:id/generate", aiLimiter, async (req: AuthenticatedReq
           .where(eq(evaluationQuestions.id, q.id));
       }
 
+      // The teacher's chosen total, met by the generated questions alone: the
+      // teacher's own questions keep the marks they gave them.
+      const fitted = fitToTotal(
+        keyCheck.kept.map(k => k.question.marks),
+        keep.reduce((s, q) => s + Number(q.marks), 0),
+        evaluation.targetTotalMarks,
+        evaluation.targetQuestionCount,
+      );
+      if (fitted.note) generationNotes.push({ en: fitted.note, ar: fitted.noteAr ?? fitted.note });
+      if (evaluation.targetTotalMarks !== null) generationParams["targetTotalMarks"] = evaluation.targetTotalMarks;
+
       if (keyCheck.kept.length > 0) {
         await tx.insert(evaluationQuestions).values(
           keyCheck.kept.map(({ question: q, verification }, i) => ({
@@ -1290,12 +1414,13 @@ router.post("/evaluations/:id/generate", aiLimiter, async (req: AuthenticatedReq
             type: q.type,
             body: q.body,
             expectedAnswer: q.expectedAnswer,
-            rubric: q.rubric,
+            // Its criteria carry marks on the question's scale, so they follow it.
+            rubric: scaleRubric(q.rubric, q.marks, fitted.marks[i]!),
             objectiveId: q.objectiveId,
             competencyKey: q.competencyKey,
             skill: q.skill,
             difficulty: q.difficulty,
-            marks: q.marks.toFixed(2),
+            marks: fitted.marks[i]!.toFixed(2),
             gradingMode: q.gradingMode as never,
             source: "ai" as const,
             // The column the schema has described since Phase 3 and nothing
@@ -1352,9 +1477,16 @@ router.post("/evaluations/:id/generate", aiLimiter, async (req: AuthenticatedReq
       rejected: validation.rejected,
       warnings: [
         ...result.notes,
-        ...generationNotes,
+        ...generationNotes.map(n => n.en),
         ...validation.warnings,
         ...keyCheck.warnings,
+      ],
+      // The same warnings in Arabic, one for one and in the same order.
+      warningsAr: [
+        ...result.notesAr,
+        ...generationNotes.map(n => n.ar),
+        ...validation.warningsAr,
+        ...keyCheck.warningsAr,
       ],
     });
   } catch (err) {
@@ -2080,6 +2212,13 @@ router.post("/evaluations/:id/results-release", async (req: AuthenticatedRequest
       res.status(decision.status).json({ error: decision.error, code: decision.code });
       return;
     }
+    if (isReadinessPaper(evaluation) && decision.released) {
+      res.status(409).json({
+        error: "A readiness check's results are for the teacher only.",
+        code: "readiness_results_private",
+      });
+      return;
+    }
     // A release is announced at the moment it turns on. Conditional on the
     // old value so two presses racing each other cannot both see "off" and
     // announce twice; an un-release, or a release that was already on, falls
@@ -2131,29 +2270,18 @@ router.post("/evaluations/:id/instant-feedback", async (req: AuthenticatedReques
       res.status(decision.status).json({ error: decision.error, code: decision.code });
       return;
     }
+    if (isReadinessPaper(evaluation) && decision.enabled) {
+      res.status(409).json({
+        error: "A readiness check's results are for the teacher only.",
+        code: "readiness_results_private",
+      });
+      return;
+    }
     if (evaluation.archivedAt) {
       res.status(409).json({ error: "This evaluation was removed from your list", code: "archived" });
       return;
     }
-    const live = evaluation.status === "published" || evaluation.status === "closed";
-    const [turnedOn] =
-      decision.enabled && live
-        ? await db
-            .update(evaluations)
-            .set({ instantFeedback: true, releaseResultsToStudent: true, updatedAt: new Date() })
-            .where(and(eq(evaluations.id, evaluation.id), eq(evaluations.releaseResultsToStudent, false)))
-            .returning()
-        : [];
-    const [updated] = turnedOn
-      ? [turnedOn]
-      : await db
-          .update(evaluations)
-          .set({ instantFeedback: decision.enabled, updatedAt: new Date() })
-          .where(eq(evaluations.id, evaluation.id))
-          .returning();
-    // Before answering, not after: work after `res.json` may never run on Cloud
-    // Run (CLAUDE.md, «Work after `res.json`…»). Capped and never throws.
-    if (turnedOn) await pushWithin("instant feedback released results", () => announceResultsRelease(turnedOn));
+    const updated = await applyInstantFeedback(evaluation, decision.enabled);
     res.json({ evaluation: updated });
   } catch (err) {
     logger.error({ err }, "instant feedback toggle failed");
@@ -2715,27 +2843,27 @@ router.get("/evaluations/:id/insights", async (req: AuthenticatedRequest, res) =
     // report a partial denominator as a class percentage.
     const insights = aggregateClass(finishedAttempts(marked));
 
-    const { found } = resolveObjectiveIds(insights.objectiveScores.map(o => o.objectiveId));
-    const byId = new Map(found.map(o => [o.id, o]));
-    const nextSteps = recommendationsFor(insights, id => {
-      const objective = byId.get(id);
-      if (!objective) return undefined;
-      return {
-        title: objective.description ?? "",
-        titleAr: objective.descriptionAr || objective.description || "",
-      };
-    });
+    // Curriculum objectives and a readiness check's `prior:` concepts alike.
+    const byId = objectiveTitles(insights.objectiveScores.map(o => o.objectiveId));
+    const nextSteps = recommendationsFor(insights, id => byId.get(id));
+
+    // The free half of answer diagnosis: counts only, no model. `aiAvailable`
+    // lets the screen offer the button only where pressing it can work.
+    // Guarded on its own: a failure here must not turn the insights into a 500.
+    const distractors = await safeDistractors(
+      evaluation.id,
+      loadDistractorSource,
+      () => isDiagnoseEnabled() && isAiLiveModeOn(),
+      (fields, msg) => logger.error(fields, msg),
+    );
 
     res.json({
       insights: {
         ...insights,
         objectiveScores: insights.objectiveScores.map(o => ({
           ...o,
-          title: byId.get(o.objectiveId)?.description ?? "",
-          titleAr:
-            byId.get(o.objectiveId)?.descriptionAr ||
-            byId.get(o.objectiveId)?.description ||
-            "",
+          title: byId.get(o.objectiveId)?.title ?? "",
+          titleAr: byId.get(o.objectiveId)?.titleAr ?? "",
         })),
       },
       // Computed per request, not stored: `recommendations` is keyed by
@@ -2747,10 +2875,101 @@ router.get("/evaluations/:id/insights", async (req: AuthenticatedRequest, res) =
         subjectId: evaluation.subjectId,
         bookId: evaluation.bookId,
       },
+      distractors,
     });
   } catch (err) {
     logger.error({ err }, "class insights failed");
     res.status(500).json({ error: "Failed to load class insights" });
+  }
+});
+
+const diagnoseCache = createDiagnoseCache();
+const diagnoseGate = createDiagnoseSpendGate();
+
+/**
+ * Why did the class choose that wrong answer, and how could it be reteached?
+ *
+ * One objective, on a teacher's tap. The counts come from code (the same tally
+ * the insights route returns) and are never taken from the model; the model
+ * only explains the pattern. With the flag off, live AI off, a daily cap
+ * reached, a small class or no pattern, nothing is sent to a model and the
+ * answer says why. The reply never carries mock text.
+ *
+ * Teacher-only like everything under /evaluations (router.use above), and
+ * owned-or-404.
+ */
+router.post("/evaluations/:id/diagnose", async (req: AuthenticatedRequest, res) => {
+  try {
+    const evaluation = await ownedEvaluation(req.params["id"] as string, req.user!.id);
+    if (!evaluation) {
+      res.status(404).json({ error: "Evaluation not found" });
+      return;
+    }
+    const objectiveId = trimmed(req.body?.objectiveId);
+    if (!objectiveId) {
+      res.status(400).json({ error: "objectiveId is required" });
+      return;
+    }
+    const lang = req.body?.lang === "en" ? "en" : "ar";
+
+    const source = await loadDistractorSource(evaluation.id);
+    if (!source.questions.some(q => q.objectiveId === objectiveId)) {
+      res.status(404).json({ error: "Objective not in this evaluation" });
+      return;
+    }
+    const tally = tallyClass(source.questions, source.answers, source.classPapers);
+    const found = resolveObjectiveIds([objectiveId]).found[0];
+
+    const result = await diagnoseObjective(
+      {
+        evaluationId: evaluation.id,
+        objectiveId,
+        lang,
+        objectiveTitle:
+          (lang === "en"
+            ? found?.description || found?.descriptionAr
+            : found?.descriptionAr || found?.description) || "",
+        gradeId: evaluation.gradeId,
+        subjectId: evaluation.subjectId,
+        tally,
+      },
+      {
+        enabled: isDiagnoseEnabled,
+        liveOn: isAiLiveModeOn,
+        capOpen: () => diagnoseGate.isOpen(),
+        cache: diagnoseCache,
+        complete: async messages => {
+          assertBudgetAvailable();
+          await assertUserQuotaAvailable(req.user!.id);
+          const startedAt = Date.now();
+          const completion = await completeAi({
+            model: getGenerationModel(),
+            maxTokens: 2500,
+            messages: [
+              { role: "system", content: messages.system },
+              { role: "user", content: messages.user },
+            ],
+          });
+          recordUsage(completion.usage, completion.model, {
+            kind: DIAGNOSE_KIND,
+            promptVersion: DIAGNOSE_PROMPT_VERSION,
+            userId: req.user!.id,
+            durationMs: Date.now() - startedAt,
+          });
+          diagnoseGate.add(estimateCostUsd(completion.usage, getPricing(completion.model)));
+          return { text: completion.text, model: completion.model };
+        },
+      },
+    );
+
+    // The result's `cause` is for the log only; `diagnoseReply` builds the
+    // body field by field and the result is never spread into it.
+    const reply = diagnoseReply(result);
+    if (reply.logCause !== undefined) logger.error({ err: reply.logCause }, "diagnose failed");
+    res.status(reply.httpStatus).json(reply.body);
+  } catch (err) {
+    logger.error({ err }, "diagnose failed");
+    res.status(500).json({ error: "Failed to diagnose" });
   }
 });
 

@@ -21,10 +21,19 @@ math answer keys (`artifacts/math-verifier`), RTL/Arabic-first UX.
 
 Checked 2026-10-22:
 
-- **API** `iqraa-api` (Cloud Run, europe-west1, project `iqraa-auth-507315`): commit `3f2a969` (instant
-  feedback, #1558, with migration `0032`), deployed by Deploy run 1039 on 2026-11-26, whose «Verify the deployed
-  commit» step passed. Not read from `/api/healthz/version` by hand this time (the host was not reachable from the
-  session that wrote this); the revision name and the traffic split were not read.
+- **API** `iqraa-api` and **web** `iqraa-web` (Cloud Run, europe-west1, project `iqraa-auth-507315`; Cloudflare
+  Pages), as of 2026-12-06 18:43 UTC: commit `523286d` (#1622, the fishbowl activity), deployed by Deploy run
+  1087, whose migrations, `iqraa-api` and `iqraa-web` jobs finished green. The verifier last shipped in 1073
+  (`3c47a55`, #1609). Both change several times a day; the Deploy workflow's run list is the live answer. Read
+  from the runs' job lists; not read from
+  `/api/healthz/version` by hand, `app.iqrra.com` was not loaded to see the served commit, and the revision
+  name and traffic split were not read. The web had stopped deploying: runs 1068 (#1597) and 1069 failed
+  («Pages only supports files up to 25 MiB in size»). #1609 split the ready-made sheets out of the entry
+  bundle (25.05 → 21.8 MiB), and `scripts/check-web-bundle-size.mjs` now fails a PR whose build has a file
+  over 23 MiB. #1620 keeps the web export's Arabic as UTF-8 instead of `\u06xx` escapes (`metro.config.js`):
+  the entry went from 21.99 to 14.99 MiB in run 1080, and #1621 (part of `appHelp` behind `import()`) took it
+  to 14.60 MiB in run 1087 («The web bundle keeps
+  Arabic as UTF-8» in the log).
 - **Site assistant «اسأل إقرأ»** (checked 2026-10-26 by command): `POST /api/site/ask` is live
   and the widget is on `www.iqrra.com` (`Site_Iqra`). The three starter questions are answered from
   fixed answers (`source: "curated"`); anything else goes to the AI path, capped by
@@ -59,17 +68,32 @@ Checked 2026-10-22:
   call failed while the app showed sample content (see «OpenAI credit ran out» in the log).
 - **Credentials:** 11 are Secret Manager references, 18 are plain config. Rotation:
   [`docs/deploying.md`](./docs/deploying.md), «Rotating a secret».
-- **Mobile:** `app.json` version `1.6.0` (bumped 2026-10-29 for PostHog session replay's native
-  module). **Latest production build (2026-11-21): 1.6.0, versionCode 15**, EAS build
+- **Mobile:** `app.json` version `1.7.0` (bumped 2026-12-06 for `@react-native-firebase/analytics`'s native
+  module, «Firebase Analytics in the Android app» in the log), so `main`'s OTA runtime is `1.7.0` and a phone
+  on a 1.6.0 binary gets no OTA from `main` until it installs 1.7.0. **Latest production build (2026-12-11):
+  1.7.0, versionCode 17**, EAS build `1a398f31-4a8e-4f77-8e65-7c44b5755da6`, from `main` at `9fca38af`, the first build with the
+  Indigo and coral palette (Mobile Android build run 13, success); uploaded to Google Play as a draft release
+  (Mobile Android submit run 7, «draft release», success) and **live on Google Play since 2026-12-13 11:53**, seen in Play
+  Console («Available on Google Play», version code 17, Play submission 24, «Production, Store Listing», Published), with
+  Arabic and English release notes and five new phone screenshots in both store listings. Managed publishing is off for the
+  app, so saved Console changes go out without a separate «send for review» click. It replaces versionCode 16 (2026-12-07,
+  `1445a28c-d36c-4a21-8172-e852f2932740`, built before the palette change), which went to Play as a draft on 2026-12-08
+  (submit run 5) and was **published through Play Console on 2026-12-09 20:10** (Play submission 23), not left as a draft;
+  a «send for review» run for it (run 6) failed with «This version code was already uploaded», nothing was sent.
+  Whether phones have updated is not known from here (Play showed 672 installs on the production track).
+  Before that, `1.6.0` (bumped
+  2026-10-29 for PostHog session replay's native module). **Previous production build (2026-11-21): 1.6.0, versionCode 15**, EAS build
   `735f7858-a355-486c-be10-5c4bf999b62c`, from `main` at `de31781` (Mobile Android build run 11), **sent
   to Google Play for review** (Mobile Android submit run 4, «send for review», success). Google's review
   outcome and the rollout were not checked. Earlier 1.6.0 production builds: versionCode 12 (2026-11-13)
   and two on 2026-11-14, submitted to Play (submit runs 2–3). Which version is on users' phones is not
   known from here: a phone still on 1.5.0 gets no OTA from `main`, whose runtime is 1.6.0 (CLAUDE.md,
   «`app.json`'s `version` is the OTA compatibility key»). OTAs reach the `production` channel only when
-  published by hand (`mobile-update.yml`, `branch=production`); the latest is from `3f2a969` (run 1230,
-  2026-11-26, instant feedback, #1558, its «Publish update» step passed). `preview` got the same commit from
-  run 1229.
+  published by hand (`mobile-update.yml`, `branch=production`); the latest is from `3b73416` (taps
+  tracked on the library picks under a finished material, #1605, after #1604, the math-practice fix #1593 and
+  homework instant feedback #1594), published by run 1267 on 2026-12-04; its log reads «Branch production», «Runtime
+  version 1.6.0». `preview` is published by every merge to
+  `main` on its own.
 - **The AI chat «اسأل إقرأ» is hidden** (`IQRA_CHAT_ENABLED = false` in
   `artifacts/mobile/services/features.ts`, #1535): on the web since deploy run 1022 and on 1.6.0 phones since
   production OTA run 1207, both 2026-11-23. `/iqra` only hosts the change-lesson sheet; the chat's API route is
@@ -96,6 +120,7 @@ Checked 2026-10-22:
 
 ## Open
 
+- 2026-11-27 — Grade 10 physics book figures have drafted explanations (S1 32, S2 64, one skipped) that show on no slide until a teacher approves them; next are the review page, the teacher's review, running `applyFigureReviews.ts`, then PR 2 with the approved notes, the PDF/PowerPoint caption fix (line break kept, taller caption boxes) and «ما الجديد» («Physics book figures can carry a teacher-approved explanation…» in the log)
 - 2026-11-13 — Grade 3: Arabic S2, maths S2 and science S2 book pages corrected (re-pointed on `main` at the images already in the bucket); no Grade 3 book text is extracted, so live generation has no book passages for Grade 3; Grade 5 social S1/S2 and Grade 8 Arabic S2 lessons whose right pages sit inside another lesson's images were withdrawn and could be re-pointed the same way («Grade 3 review…» in the log)
 - 2026-11-13 — Grade 10 checked against its books and corrected; history, civics and art text now grounds live prompts (it never did); vocational S1 added; what is left needs the PDFs or a book (PE S2, financial literacy S2, vocational S2, the «حل معادلات خاصة» figures to map and upload) and the same English word-list fix for Grade 9 («Grade 10 checked against its books, and corrected» in the log)
 - 2026-11-13 — Grade 9 checked against its books and corrected; what is left needs the PDFs (nccd.gov.jo does not answer from cloud sessions): figures for 16 books, book pages for art / vocational / history S2, two missing download links, and a page check of the 11 books with no extracted text («Grade 9 checked against its books, and corrected» in the log)
@@ -137,7 +162,7 @@ Checked 2026-10-22:
   running, and whether masking hides their photos is unverified, like every other screen. The
   teacher's screens are reached from the tracked class page, so on the web a Contentsquare
   recording is usually already running when they open and only the body-level mask protects the
-  photos; Android replay has `maskAllImages` true. The policy (`LEGAL_VERSION` 2026-11-19 now; its recording text dates from 2026-10-30, its «time in the app» and optional-teacher-details lines from 2026-11-19, «Admin user insights» in the log) was written by a model and **not reviewed by a
+  photos; Android replay has `maskAllImages` true. The policy (`LEGAL_VERSION` 2026-12-16 now; its image-metadata sentence (§1) from 2026-12-16; its recording text dates from 2026-10-30, its «time in the app» and optional-teacher-details lines from 2026-11-19, «Admin user insights» in the log) was written by a model and **not reviewed by a
   lawyer**; Contentsquare's data location was not checked (PostHog's settings say «EU Cloud»),
   and the Contentsquare plan shows a 200K sessions a month cap.
   Entry: «Screen recordings: Contentsquare on the web, PostHog replay on Android» in the log.
@@ -184,13 +209,15 @@ Checked 2026-10-22:
   neither that nor the student deleting their account deletes the recordings in R2 (privacy §6
   says so). They go only with a re-take, a quiz retake, the teacher deleting the attempt, or the
   teacher's account. To decide: purge them on archive and/or with the student's account.
-- **Uploaded images keep the metadata the device wrote, which can include where a photo was
-  taken.** The client re-encodes a photo only when it shrinks it (long edge over 1600 px): on the
-  web through a canvas, which writes no metadata; on a phone through `expo-image-manipulator`,
-  whose output was not checked for metadata. A smaller photo, or one whose resize fails, is sent as
-  its file's own bytes, and the server stores them as received. That covers
-  project photos, chat images and lesson media. Privacy §1 now says an attached image may carry its
-  own metadata. To do: strip EXIF/GPS on the server, or always re-encode on the client.
+- **The API strips EXIF/GPS, XMP, IPTC, comments and PNG text from JPEG, PNG and WebP uploads, and
+  blanks the EXIF/XMP items of HEIC/HEIF ones, before storing them (`lib/imageMetadata.ts`, applied in
+  `putObject` / `putPublicObject`).** The picture bytes are copied, not re-encoded; JPEG and WebP keep
+  only an orientation tag, and HEIC's EXIF/XMP bytes are zeroed in place (its rotation is a property
+  box, so it survives). **Not covered:** GIF is stored as received, and so is any file the stripper
+  cannot walk to its end. Not checked against a real phone photo or R2. Privacy §1 says what is stripped
+  and what is not (reworded 2026-12-16, in a draft PR until the owner has read it). Entries: «Uploaded photos
+  lose their location metadata before they are stored» and «WebP and HEIC uploads lose their metadata
+  too» in the log.
 - **Neon is on Launch (applied 2026-10-23 by the owner); two checks remain.** Autoscaling 0.25-0.5
   CU, scale to zero on: about $10 a month expected, about $39 at most (estimates; read Neon's
   Usage page weekly for a month). Check `pooled` on `GET /api/healthz/pool` (admin key) once this

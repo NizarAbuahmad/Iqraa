@@ -11,6 +11,8 @@
 import { after, before, it } from "node:test";
 import assert from "node:assert/strict";
 
+import { getAllObjectives } from "@workspace/curriculum";
+
 import { describeDb } from "../../test-support/gate.ts";
 import { setupTestDb, type TestDb } from "../../test-support/testDb.ts";
 import { startServer, type TestServer } from "../../test-support/startServer.ts";
@@ -24,6 +26,8 @@ const BODY = {
 };
 const KEY = { optionIds: ["b"] };
 const STEPS = ["اطرح 1 من الطرفين: 2x = 6", "اقسم على 2: x = 3"];
+// A real catalog objective, so the review can say which lesson a missed question belongs to.
+const OBJECTIVE = getAllObjectives()[0]!;
 
 describeDb("answer review over HTTP, against a real database", () => {
   let db: TestDb;
@@ -69,7 +73,7 @@ describeDb("answer review over HTTP, against a real database", () => {
       `UPDATE evaluation_questions SET body = $2::jsonb, expected_answer = $3::jsonb, worked_steps = $4::jsonb WHERE id = $1`,
       [qid, JSON.stringify(BODY), JSON.stringify(KEY), JSON.stringify(STEPS)],
     );
-    const snapshot = [{ id: qid, type: "multiple_choice", marks: "10.00", body: BODY, expectedAnswer: KEY }];
+    const snapshot = [{ id: qid, objectiveId: OBJECTIVE.id, type: "multiple_choice", marks: "10.00", body: BODY, expectedAnswer: KEY }];
     await db.pool.query(`UPDATE attempts SET question_snapshot = $2::jsonb WHERE id = $1`, [
       x.attempts.saraReleased,
       JSON.stringify(snapshot),
@@ -135,7 +139,9 @@ describeDb("answer review over HTTP, against a real database", () => {
     const mine = await reviewFor(w.users.studentA);
     const r = await parentReview(w.users.parentA, await keyOf(w.users.parentA, CHILDREN.sara));
     assert.equal(r.status, 200, on.logs().slice(-1500));
-    assert.deepEqual(r.json, mine.json, "exactly what the child sees");
+    // Exactly what the child sees, but for «أنقذ أخطاءك», which is the child's practice to do.
+    assert.deepEqual({ ...r.json, rescue: undefined }, { ...mine.json, rescue: undefined }, "the child's paper");
+    assert.deepEqual(r.json.rescue, [], "no practice offered on the parent's account");
     assert.deepEqual(r.json.items[0].steps, STEPS);
     assert.ok(!r.text.includes("optionIds"));
   });
@@ -182,6 +188,13 @@ describeDb("answer review over HTTP, against a real database", () => {
     // The route is the parent's: a student or a teacher is refused by role.
     assert.equal((await parentReview(w.users.studentA, saraKey)).status, 403);
     assert.equal((await parentReview(w.users.t1, saraKey)).status, 403);
+  });
+
+  it("names the lesson of a missed question, and carries nothing else of it", async () => {
+    const r = await reviewFor(w.users.studentA);
+    assert.equal(r.status, 200, on.logs().slice(-1500));
+    // «أنقذ أخطاءك»: one lesson id and a count. The question, the answer and the key stay in `items`.
+    assert.deepEqual(r.json.rescue, [{ lessonId: OBJECTIVE.lessonId, missed: 1 }]);
   });
 
   it("is the student's own paper only", async () => {

@@ -1,4 +1,4 @@
-// The amber that means "now" (`palette.live`, #B45309) is only for now: «ابدأ الحصة»,
+// The coral that means "now" (`palette.live`, #FF7A59 since Indigo and coral, 2026-12-11; it was amber #B45309) is only for now: «ابدأ الحصة»,
 // a class happening this minute. The multiplication game (hub tile and drill) and the
 // lesson "spot the term" game wore exactly that hex as their accent, so a student saw
 // "now" on a game tile. These tests keep every game accent out of the amber family,
@@ -37,7 +37,7 @@ function hueSat(h: string): { hue: number; sat: number } {
 function amberProblem(color: string): string | null {
   const { hue, sat } = hueSat(color);
   if (hue >= 25 && hue <= 50 && sat > 0.6) return `${color} is in the amber hue band (${hue.toFixed(0)}°)`;
-  for (const amber of ['#B54708', '#B45309']) {
+  for (const amber of ['#B54708', '#B45309', '#FF7A59']) {
     if (deltaE2000(color, amber) < 3) return `${color} is within ΔE2000 3 of the amber ${amber}`;
   }
   return null;
@@ -101,7 +101,7 @@ function allAccents(): Array<{ where: string; hex: string }> {
 }
 
 test('the accent tables are found (a renamed constant must not empty these tests)', () => {
-  assert.equal(LIVE, '#B45309', 'palette.live moved: re-read this file');
+  assert.equal(LIVE, '#FF7A59', 'palette.live moved: re-read this file');
   assert.equal(WARNING, '#B54708');
   assert.ok(ELEMENTS_ACCENT, 'ELEMENTS_ACCENT not found');
   assert.equal(Object.keys(hubAccents()).length, PLAY_GAME_IDS.length, 'every registered game has a hub tile');

@@ -23,7 +23,7 @@
  * Not a Stack screen: it sits under the tab layout, which already pays for the
  * status bar — so no `insets.top` here, same as notifications.tsx.
  */
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -81,6 +81,10 @@ import { ICON } from '@/constants/icons';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { NoClassPrompt } from '@/components/NoClassPrompt';
 import { Celebrate } from '@/components/ui/Celebrate';
+import { PathCard } from '@/components/school/PathCard';
+import { ClassGoalBar } from '@/components/ClassGoalBar';
+import { getMyClassGoals } from '@/services/classGoalApi';
+import type { StudentGoal } from '@/services/classGoal';
 import { PressableScale } from '@/components/ui/PressableScale';
 import { justCompleted } from '@/services/celebration';
 import { childGlance, glanceHasContent, type ChildGlance } from '@/services/childGlance';
@@ -114,6 +118,7 @@ export default function SchoolScreen() {
   const hwInFlight = useRef<Set<string>>(new Set());
   const [celebrateHw, setCelebrateHw] = useState(false);
   const [hwSaving, setHwSaving] = useState<ReadonlySet<string>>(new Set());
+  const [goals, setGoals] = useState<StudentGoal[]>([]);
 
   // Exams have their own list, error and sequence, like homework: one failing
   // never blanks the other. A parent's rows are per roster row; grouped by the
@@ -152,6 +157,30 @@ export default function SchoolScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isParent, user?.id]);
 
+  // «هدف الصف»: a student's line above the homework list. A failure draws nothing — the list never waits on it.
+  const goalSeq = useRef(0);
+  const loadGoals = useCallback(async () => {
+    // Any load, even one that returns at once, retires the one still in flight: a late answer must not land on
+    // another account or role.
+    const seq = ++goalSeq.current;
+    if (!user || user.role !== 'student') {
+      setGoals([]);
+      return;
+    }
+    try {
+      const next = await getMyClassGoals();
+      if (seq === goalSeq.current) setGoals(next);
+    } catch (err) {
+      console.warn('[school] class goals load failed', err);
+      if (seq === goalSeq.current) setGoals([]);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, user?.role]);
+  // Another account on the same device must never briefly see the previous account's class percent.
+  useEffect(() => {
+    setGoals([]);
+  }, [user?.id]);
+
   const examSeq = useRef(0);
   const loadExams = useCallback(async () => {
     if (!user) return;
@@ -173,15 +202,16 @@ export default function SchoolScreen() {
     useCallback(() => {
       void load();
       void loadHomework();
+      void loadGoals();
       void loadExams();
-    }, [load, loadHomework, loadExams]),
+    }, [load, loadHomework, loadGoals, loadExams]),
   );
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    await Promise.all([load(), loadHomework(), loadExams()]);
+    await Promise.all([load(), loadHomework(), loadGoals(), loadExams()]);
     setRefreshing(false);
-  }, [load, loadHomework, loadExams]);
+  }, [load, loadHomework, loadGoals, loadExams]);
 
   const toggleDone = useCallback(
     async (childKey: string, item: FamilyHomework) => {
@@ -328,7 +358,7 @@ export default function SchoolScreen() {
                   }}
                   style={[
                     styles.chip,
-                    { backgroundColor: on ? ACCENT : colors.card, borderColor: on ? ACCENT : colors.border },
+                    { backgroundColor: on ? ACCENT : colors.card, borderColor: on ? ACCENT : colors.controlBorder },
                   ]}
                 >
                   {/* The fill is the palette's primary (light teal in dark mode), so the label is its own foreground, never white. */}
@@ -383,6 +413,8 @@ export default function SchoolScreen() {
               </Pressable>
             </View>
           ) : null}
+
+          {isParent ? null : <ClassGoalBar goals={goals} />}
 
           {hwEmpty ? (
             <EmptyState
@@ -459,6 +491,8 @@ export default function SchoolScreen() {
           ))}
         </View>
 
+        <PathCard />
+
         <View style={{ gap: SPACE.md, marginTop: SPACE.md }}>
           <View style={{ gap: SPACE.xs }}>
             <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.bodyLg, textAlign: align }}>
@@ -481,7 +515,7 @@ export default function SchoolScreen() {
                 {error}
               </Text>
               <Pressable onPress={() => void load()} hitSlop={8} accessibilityRole="button">
-                <Text style={{ color: colors.destructive, fontFamily: 'ReadexPro_600SemiBold', fontSize: 13, textDecorationLine: 'underline' }}>
+                <Text style={{ color: colors.destructive, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption, textDecorationLine: 'underline' }}>
                   {t('retry')}
                 </Text>
               </Pressable>
@@ -500,7 +534,7 @@ export default function SchoolScreen() {
           {child?.schedule.days.map(day => (
             <View
               key={day.dayOfWeek}
-              style={[styles.dayCard, { backgroundColor: colors.card, borderColor: day.dayOfWeek === today ? ACCENT : colors.border, borderRadius: colors.radius }]}
+              style={[styles.dayCard, { backgroundColor: colors.card, borderColor: day.dayOfWeek === today ? ACCENT : colors.controlBorder, borderRadius: colors.radius }]}
             >
               <View style={{ flexDirection: rowDir, alignItems: 'center', gap: 8 }}>
                 <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.bodyLg, textAlign: align }}>
@@ -535,7 +569,7 @@ export default function SchoolScreen() {
           ]}
         >
           <Ionicons name="document-text-outline" size={20} color={ACCENT} />
-          <Text style={{ flex: 1, color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15, textAlign: align }}>
+          <Text style={{ flex: 1, color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body, textAlign: align }}>
             {t(isParent ? 'childResultsTitle' : 'myExamsTitle')}
           </Text>
           <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={20} color={colors.mutedForeground} />
@@ -631,11 +665,11 @@ function PeriodRow({
         <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_700Bold', fontSize: 14 }}>{period.periodNumber}</Text>
       </View>
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15, textAlign: align }}>
+        <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body, textAlign: align }}>
           {subject ?? t('schoolPeriodN', period.periodNumber)}
         </Text>
         {meta ? (
-          <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 13, lineHeight: 21, textAlign: align }}>
+          <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, lineHeight: 21, textAlign: align }}>
             {meta}
           </Text>
         ) : null}
@@ -687,8 +721,8 @@ function UpcomingExamRow({
     >
       {/* A calendar tile: the day number and the month are the first thing a parent looks for. */}
       <View style={[styles.dayTile, { backgroundColor: tileColor + '1A' }]}>
-        <Text style={{ color: tileText, fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.title, lineHeight: 26 }}>{parts?.day ?? ''}</Text>
-        <Text style={{ color: tileText, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.micro, textAlign: 'center' }}>{parts?.month ?? ''}</Text>
+        <Text style={{ color: tileText, fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.title, lineHeight: 28 }}>{parts?.day ?? ''}</Text>
+        <Text style={{ color: tileText, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.dense, textAlign: 'center' }}>{parts?.month ?? ''}</Text>
       </View>
       <View style={{ flex: 1, gap: SPACE.xs }}>
         {showSubject ? (
@@ -944,9 +978,9 @@ function HomeworkRow({
 const styles = StyleSheet.create({
   header: { paddingHorizontal: 20, paddingBottom: 16, borderBottomWidth: StyleSheet.hairlineWidth },
   title: { fontSize: TYPE.title },
-  desc: { fontSize: 15, lineHeight: 24, marginTop: 4 },
+  desc: { fontSize: TYPE.body, lineHeight: 24, marginTop: 4 },
   errorBanner: { alignItems: 'center', gap: 8, padding: 12, borderWidth: 1 },
-  errorText: { flex: 1, fontSize: 15, lineHeight: 24 },
+  errorText: { flex: 1, fontSize: TYPE.body, lineHeight: 24 },
   chip: { borderWidth: 1, borderRadius: 999, paddingHorizontal: SPACE.lg, paddingVertical: 8 },
   dayCard: { borderWidth: 1, padding: SPACE.lg },
   todayChip: { borderRadius: 999, paddingHorizontal: SPACE.md, paddingVertical: 2 },

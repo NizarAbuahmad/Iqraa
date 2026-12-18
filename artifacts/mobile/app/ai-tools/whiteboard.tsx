@@ -8,19 +8,28 @@ import { goBack } from '@/services/navigation';
 import { DECK_ACCENT, DECK_BG, DECK_CARD_BG } from '@/services/deckTheme';
 import { getItem, saveItem, updateItem } from '@/services/workspace';
 import { boardFileOf, boardFileVersionOf, docOfFile, isBoardDirty, parseBoard, serializeBoard } from '@/services/boardFile';
-import { PenCanvas } from '@/components/classroom/PenLayer';
+import { PenCanvas, type PenCanvasHandle } from '@/components/classroom/PenLayer';
+import { SelectionBar } from '@/components/classroom/SelectionBar';
 import { BOARD_PEN_COLORS, BOARD_PEN_LABEL_KEYS } from '@/services/penColors';
 import { boardScope } from '@/services/boardScope';
 import { BoardBackground } from '@/components/classroom/BoardBackground';
 import { exportAsPDF } from '@/services/share';
 import { shareMaterialLink } from '@/services/materialShareAction';
+import { shareSvgAsImage } from '@/services/boardImage';
+import type { ShapeKind } from '@/services/boardShapes';
+import { NO_INSTRUMENTS, defaultProtractor, defaultRuler, type Instruments } from '@/services/boardInstruments';
+import { toArabicDigits } from '@/services/labFormat';
 import { exportFilename } from '@/services/exportFilename';
-import { buildBoardHTML } from '@/services/boardExportHtml';
+import { buildBoardHTML, buildBoardPageSVG } from '@/services/boardExportHtml';
 import { BoardToolbar, type BoardTool } from '@/components/classroom/BoardToolbar';
 import { TextLayer } from '@/components/classroom/TextLayer';
 import { TextDialog, type TextDialogResult } from '@/components/classroom/TextDialog';
 import { BoardSaveDialog } from '@/components/classroom/BoardSaveDialog';
 import { SolveDialog } from '@/components/classroom/SolveDialog';
+import { GraphDialog } from '@/components/classroom/GraphDialog';
+import { MATH_ERROR_KEY } from '@/components/math/mathErrors';
+import type { TranslationKey } from '@/services/i18n';
+import { graphStrokes, type BoardGraphFailure } from '@/services/boardGraph';
 import { SolutionBlock } from '@/components/classroom/SolutionBlock';
 import { Toast } from '@/components/ui/Toast';
 import type { BoardSolution } from '@workspace/math-verify';
@@ -45,7 +54,10 @@ import {
   canRedo,
   canUndo,
   clearBoard,
+  commitInk,
   commitStrokes,
+  duplicatePage,
+  movePage,
   currentPage,
   docHasInk,
   docHasSolution,
@@ -69,7 +81,9 @@ import {
   updateText,
   type BoardBackground as BoardBackgroundKind,
   type BoardDoc,
+  type TextItem,
 } from '@/services/whiteboardModel';
+import { NO_PICK, type Pick } from '@/services/boardInk';
 
 type Saved = { id: string; title: string; json: string };
 
@@ -115,6 +129,9 @@ export default function WhiteboardScreen() {
   const [color, setColor] = useState(BOARD_PEN_COLORS[0]!);
   const [width, setWidth] = useState(BOARD_DEFAULT_WIDTH);
   const [tool, setTool] = useState<BoardTool>('pen');
+  const [shapeKind, setShapeKind] = useState<ShapeKind>('line');
+  // The ruler and protractor laid on the page: tools, not ink, so they are never saved, exported or shared.
+  const [instruments, setInstruments] = useState<Instruments>(NO_INSTRUMENTS);
   // The text being typed or edited: a new one at a spot of the page (`index` null), or an existing one.
   const [textDraft, setTextDraft] = useState<null | { seq: number; index: number | null; x: number; y: number; initial: string; color: string; size: number }>(null);
   // Each draft gets the next number, which is the dialog's `key`: it starts fresh for every text.
@@ -124,6 +141,13 @@ export default function WhiteboardScreen() {
   const [saved, setSaved] = useState<Saved | null>(null);
   const [askTitle, setAskTitle] = useState(false);
   const [askSolve, setAskSolve] = useState(false);
+  const [askGraph, setAskGraph] = useState(false);
+  // The select tool's pick, told to us by the canvas, and the handle its selection bar acts through.
+  const penRef = useRef<PenCanvasHandle>(null);
+  const [picked, setPicked] = useState<Pick>(NO_PICK);
+  /** The texts as a picked one is being dragged, so the text layer follows the finger (null when nothing is). */
+  const [textPreview, setTextPreview] = useState<readonly TextItem[] | null>(null);
+  const [graphError, setGraphError] = useState<string | null>(null);
   const [solveBusy, setSolveBusy] = useState(false);
   const [solveError, setSolveError] = useState<string | null>(null);
   const solveAbort = useRef<AbortController | null>(null);
@@ -153,6 +177,8 @@ export default function WhiteboardScreen() {
   askTitleRef.current = askTitle;
   const askSolveRef = useRef(askSolve);
   askSolveRef.current = askSolve;
+  const askGraphRef = useRef(askGraph);
+  askGraphRef.current = askGraph;
   const askTextRef = useRef(textDraft !== null);
   askTextRef.current = textDraft !== null;
 
@@ -167,7 +193,7 @@ export default function WhiteboardScreen() {
   const dirty = useMemo(() => isBoardDirty(doc, saved?.json ?? null), [doc, saved]);
 
   const leave = useCallback(async () => {
-    if (busy.current || askTitleRef.current || askSolveRef.current || askTextRef.current) return;
+    if (busy.current || askTitleRef.current || askSolveRef.current || askGraphRef.current || askTextRef.current) return;
     if (!isBoardDirty(docRef.current, savedRef.current?.json ?? null)) {
       goBack();
       return;
@@ -202,7 +228,7 @@ export default function WhiteboardScreen() {
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || askTitleRef.current || askSolveRef.current || askTextRef.current) return;
+      if (e.key !== 'Escape' || askTitleRef.current || askSolveRef.current || askGraphRef.current || askTextRef.current) return;
       e.preventDefault();
       void leave();
     };
@@ -332,6 +358,29 @@ export default function WhiteboardScreen() {
       setSolveBusy(false);
     }
   }, [lang, t]);
+
+  // One curve is ONE history step, however many pieces it breaks into. The page's axes are what it is
+  // drawn against, so a blank or grid page is switched to them.
+  const onGraph = useCallback((equation: string, mark: boolean) => {
+    const r = graphStrokes(equation, { color, width }, { mark, lang });
+    if (!r.ok) {
+      setGraphError(t(graphErrorKey(r.reason)));
+      return;
+    }
+    // The curve, its dots and their labels are one history step. Labels that would pass the page's text limit are dropped.
+    setDoc(d => updateCurrent(d, p => {
+      const room = Math.max(0, MAX_TEXTS_PER_PAGE - p.board.texts.length);
+      const labels = r.texts.slice(0, room);
+      return {
+        ...p,
+        background: 'axes',
+        board: commitInk(p.board, [...p.board.strokes, ...r.strokes], labels.length > 0 ? [...p.board.texts, ...labels] : p.board.texts),
+      };
+    }));
+    setAskGraph(false);
+    setGraphError(null);
+    setTool('pen');
+  }, [color, width, t]);
 
   const onCancelSolve = useCallback(() => {
     solveAbort.current?.abort();
@@ -471,6 +520,30 @@ export default function WhiteboardScreen() {
     if (key) showToast(t(key));
   }, [lang, loading, showToast, t]);
 
+  // The page on screen as a PNG, from the in-memory document like the PDF, so it needs no save first.
+  const onShareImage = useCallback(async () => {
+    if (exporting.current || loading) return;
+    const svg = buildBoardPageSVG(boardFileOf(docRef.current), docRef.current.current, lang === 'ar', {
+      ai: t('solveAiLabel'),
+      verified: t('solveVerifiedLabel'),
+      unchecked: t('solveUncheckedLabel'),
+      understoodAs: t('solveUnderstoodAs'),
+    });
+    if (!svg) {
+      showToast(t('boardExportFailed'));
+      return;
+    }
+    exporting.current = true;
+    try {
+      const how = await shareSvgAsImage(svg, exportFilename(savedRef.current?.title ?? defaultTitle(), '', 'whiteboard'));
+      if (how === 'saved') showToast(t('boardImageSaved'));
+    } catch {
+      showToast(t('boardExportFailed'));
+    } finally {
+      exporting.current = false;
+    }
+  }, [defaultTitle, lang, loading, showToast, t]);
+
   // From the in-memory document, so a board can be exported before it is saved.
   // `buildBoardHTML` validates what it is given, so a bug in `boardFileOf`
   // cannot put anything unchecked into the markup.
@@ -545,6 +618,12 @@ export default function WhiteboardScreen() {
     if (draft?.index != null) onEraseText(draft.index);
   }, [textDraft, onEraseText]);
 
+  // The picked strokes' colours (an index from a page that has since changed is skipped).
+  const pickedColors = [
+    ...picked.strokes.flatMap(i => (page.board.strokes[i] ? [page.board.strokes[i]!.color] : [])),
+    ...picked.texts.flatMap(i => (page.board.texts[i] ? [page.board.texts[i]!.color] : [])),
+  ];
+
   const pageLabel = `${localizeDigits(String(doc.current + 1), lang)} / ${localizeDigits(String(doc.pages.length), lang)}`;
 
   return (
@@ -566,12 +645,22 @@ export default function WhiteboardScreen() {
             middle page keeps `current` unchanged, so no remount — the canvas
             just receives the next page's strokes. */}
         <PenCanvas
+          ref={penRef}
+          onSelect={setPicked}
+          instruments={instruments}
+          onInstruments={setInstruments}
+          digits={n => (lang === 'ar' ? toArabicDigits(String(n)) : String(n))}
+          texts={page.board.texts}
+          onTextPreview={setTextPreview}
+          onChangeInk={(nextStrokes, nextTexts) => setDoc(d => updateCurrent(d, p => ({ ...p, board: commitInk(p.board, nextStrokes, nextTexts) })))}
           key={doc.current}
           strokes={page.board.strokes}
           color={color}
           width={width}
           strokeScale={stage.scale > 0 ? stage.scale : 1}
           erase={tool === 'erase'}
+          shape={tool === 'shape' ? shapeKind : null}
+          select={tool === 'select'}
           active={!loading && tool !== 'text'}
           onChange={next => {
             if (firstInk(drawnReported.current, next.length > 0)) {
@@ -582,7 +671,7 @@ export default function WhiteboardScreen() {
           }}
         />
         <TextLayer
-          texts={page.board.texts}
+          texts={textPreview ?? page.board.texts}
           scale={stage.scale}
           mode={loading ? 'none' : tool === 'text' ? 'text' : tool === 'erase' ? 'erase' : 'none'}
           onTapEmpty={onTapEmpty}
@@ -597,6 +686,34 @@ export default function WhiteboardScreen() {
           </View>
         )}
       </View>
+      {tool === 'select' && pickedColors.length > 0 ? (
+        <SelectionBar
+          isRTL={isRTL}
+          top={insets.top + 64}
+          count={picked.strokes.length + picked.texts.length}
+          color={pickedColors.every(c => c === pickedColors[0]) ? pickedColors[0]! : null}
+          onColor={c => penRef.current?.recolor(c)}
+          onDuplicate={() => penRef.current?.duplicate()}
+          onRemove={() => penRef.current?.remove()}
+          onAlign={m => penRef.current?.align(m)}
+          onDistribute={a => penRef.current?.distribute(a)}
+          labels={{
+            duplicate: t('boardSelDuplicate'),
+            remove: t('boardSelRemove'),
+            colors: BOARD_PEN_LABEL_KEYS.map(k => t(k)),
+            align: {
+              left: t('boardSelAlignLeft'),
+              centerX: t('boardSelAlignCenterX'),
+              right: t('boardSelAlignRight'),
+              top: t('boardSelAlignTop'),
+              middle: t('boardSelAlignMiddle'),
+              bottom: t('boardSelAlignBottom'),
+            },
+            distributeH: t('boardSelDistributeH'),
+            distributeV: t('boardSelDistributeV'),
+          }}
+        />
+      ) : null}
       <BoardToolbar
         isRTL={isRTL}
         topInset={insets.top}
@@ -607,6 +724,12 @@ export default function WhiteboardScreen() {
         onWidth={setWidth}
         tool={tool}
         onTool={setTool}
+        shapeKind={shapeKind}
+        onShapeKind={setShapeKind}
+        rulerOn={!!instruments.ruler}
+        onRuler={() => setInstruments(i => ({ ...i, ruler: i.ruler ? null : defaultRuler() }))}
+        protractorOn={!!instruments.protractor}
+        onProtractor={() => setInstruments(i => ({ ...i, protractor: i.protractor ? null : defaultProtractor() }))}
         canUndo={canUndo(page.board)}
         onUndo={() => setDoc(d => updateCurrent(d, p => ({ ...p, board: undoBoard(p.board) })))}
         canRedo={canRedo(page.board)}
@@ -625,15 +748,22 @@ export default function WhiteboardScreen() {
         onNextPage={() => setDoc(d => goToPage(d, d.current + 1))}
         onAddPage={() => setDoc(d => addPage(d))}
         onDeletePage={onDeletePage}
+        canDuplicatePage={doc.pages.length < MAX_PAGES}
+        onDuplicatePage={() => setDoc(d => duplicatePage(d))}
+        canMovePageEarlier={doc.current > 0}
+        canMovePageLater={doc.current < doc.pages.length - 1}
+        onMovePage={by => setDoc(d => movePage(d, by))}
         onSave={onSave}
         canSave={!loading && dirty}
         saveDirty={dirty}
         saveBusy={saveBusy}
         onExport={onExport}
         onShare={onShare}
+        onShareImage={Platform.OS === 'web' ? onShareImage : undefined}
         canExport={!loading && (docHasInk(doc) || docHasSolution(doc))}
         exportBusy={exportBusy}
         onSolve={() => void onOpenSolve()}
+        onGraph={() => { setGraphError(null); setAskGraph(true); }}
         canSolve={!loading && !solveBusy}
         solution={page.solution ? {
           shown: shownOf(page.solution),
@@ -648,6 +778,12 @@ export default function WhiteboardScreen() {
           pen: t('penTool'),
           eraser: t('boardEraser'),
           text: t('boardTextTool'),
+          shapes: t('boardShapesTool'),
+          select: t('boardSelectTool'),
+          ruler: t('boardRulerTool'),
+          protractor: t('boardProtractorTool'),
+          graph: t('boardGraphTool'),
+          shapeKinds: { line: t('boardShapeLine'), arrow: t('boardShapeArrow'), rect: t('boardShapeRect'), ellipse: t('boardShapeEllipse'), compass: t('boardShapeCompass') },
           undo: t('penUndo'),
           redo: t('penRedo'),
           clear: t('penClear'),
@@ -659,9 +795,13 @@ export default function WhiteboardScreen() {
           nextPage: t('boardNextPage'),
           addPage: t('boardAddPage'),
           deletePage: t('boardDeletePage'),
+          duplicatePage: t('boardDuplicatePage'),
+          movePageEarlier: t('boardMovePageEarlier'),
+          movePageLater: t('boardMovePageLater'),
           save: t('boardSave'),
           exportPdf: t('boardExportPdf'),
           shareLink: t('boardShareLink'),
+          shareImage: t('boardShareImage'),
           solve: t('boardSolve'),
           solveNext: t('solveNextStep'),
           solveHideAll: t('solveHideAll'),
@@ -707,9 +847,28 @@ export default function WhiteboardScreen() {
         onSubmit={problem => void onSolve(problem)}
         onCancel={onCancelSolve}
       />
+      <GraphDialog
+        visible={askGraph}
+        isRTL={isRTL}
+        error={graphError}
+        labels={{
+          title: t('boardGraphTitle'), fieldLabel: t('boardGraphField'), placeholder: t('boardGraphPlaceholder'),
+          submit: t('boardGraphSubmit'), cancel: t('cancel'), hint: t('boardGraphHint'), mark: t('boardGraphMark'),
+        }}
+        onSubmit={onGraph}
+        onCancel={() => { setAskGraph(false); setGraphError(null); }}
+      />
       <Toast visible={toast.visible} message={toast.msg} onHide={() => setToast(s => ({ ...s, visible: false }))} />
     </View>
   );
+}
+
+/** The message for a curve that could not be drawn: the grapher's own wording where it has one. */
+function graphErrorKey(reason: BoardGraphFailure): TranslationKey {
+  if (reason === 'implicit-unsupported') return 'mathGraphUnsupported';
+  if (reason === 'bad-vertical') return 'mathGraphBadVertical';
+  if (reason === 'nothing-visible') return 'boardGraphNothing';
+  return MATH_ERROR_KEY[reason];
 }
 
 const styles = StyleSheet.create({

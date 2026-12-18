@@ -38,7 +38,7 @@ import {
   type ParentContactChannel,
 } from "@workspace/db";
 import { and, asc, count, desc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
-import { getObjectiveById, resolveObjectiveIds } from "@workspace/curriculum";
+import { getObjectiveById } from "@workspace/curriculum";
 import { studentRecord } from "../modules/assessment/studentRecord.ts";
 import { aggregateClass, finishedAttempts } from "../modules/assessment/classInsights.ts";
 import { supportGroups } from "../modules/assessment/supportGroups.ts";
@@ -53,7 +53,7 @@ import { logger } from "../lib/logger";
 import { isSchemaMissing } from "../lib/schemaMissing.js";
 import { generateShareCode } from "../modules/assessment/studentView.ts";
 import { generateLoginCode, hashLoginCode } from "../lib/loginCode.ts";
-import { canReissueLoginCode } from "../lib/loginCodeReissue.ts";
+import { canReissueLoginCode, reissueRefusal, type ReissueRefusal } from "../lib/loginCodeReissue.ts";
 import { isCodeLive } from "../lib/claimDecision.ts";
 import { letterReadState } from "../lib/parentContactRead.ts";
 import { requireRosterConsent } from "../lib/rosterConsent.js";
@@ -81,6 +81,7 @@ import { labClassResourceSnapshot, parseLabClassResourceInput } from "../lib/lab
 import { subjectColumns, withSubjectIds } from "../lib/classSubjects.js";
 import { nameKey, nameTakenBy, renamedAccountNames } from "../lib/rosterRename.ts";
 import { checkNameAr, MAX_NAME_AR_LENGTH } from "../lib/studentNameAr.ts";
+import { objectiveTitles } from "../lib/objectiveTitles.ts";
 
 const router = Router();
 
@@ -381,13 +382,12 @@ router.get("/classes/:id/mastery", async (req: AuthenticatedRequest, res) => {
       byStudent.set(row.studentId, entry);
     }
 
-    const { found } = resolveObjectiveIds(classRollup.objectiveScores.map(o => o.objectiveId));
-    const byId = new Map(found.map(o => [o.id, o]));
+    // Curriculum objectives and readiness checks' `prior:` concepts alike.
+    const byId = objectiveTitles(classRollup.objectiveScores.map(o => o.objectiveId));
     const titled = <T extends ObjectiveScore>(o: T) => ({
       ...o,
-      title: byId.get(o.objectiveId)?.description ?? "",
-      titleAr:
-        byId.get(o.objectiveId)?.descriptionAr || byId.get(o.objectiveId)?.description || "",
+      title: byId.get(o.objectiveId)?.title ?? "",
+      titleAr: byId.get(o.objectiveId)?.titleAr ?? "",
     });
 
     res.json({
@@ -2038,7 +2038,7 @@ router.post("/students/:id/links/:userId/login-code", async (req: AuthenticatedR
 
     const loginCode = generateLoginCode();
     // systemDb: it deletes the account's refresh tokens, which the app role cannot touch.
-    const reissued = await systemDb.transaction(async tx => {
+    const reissued = await systemDb.transaction(async (tx): Promise<boolean | ReissueRefusal> => {
       // Locked, so a sign-in racing this either finishes before the old code
       // dies or waits and finds the old code gone — never mints a session after.
       const [target] = await tx
@@ -2047,16 +2047,39 @@ router.post("/students/:id/links/:userId/login-code", async (req: AuthenticatedR
           passwordHash: users.passwordHash,
           googleId: users.googleId,
           emailVerified: users.emailVerified,
+          role: users.role,
         })
         .from(users)
         .where(eq(users.id, linkedUserId))
         .for("update");
       if (!target || !canReissueLoginCode(target)) return false;
 
+      // Another teacher's student on the same account? Then this teacher must not
+      // end up holding a session that reads that teacher's class (reissueRefusal).
+      const [elsewhere] = await tx
+        .select({ id: rosterLinks.id })
+        .from(rosterLinks)
+        .innerJoin(students, eq(students.id, rosterLinks.studentId))
+        .where(and(eq(rosterLinks.userId, linkedUserId), ne(students.teacherId, req.user!.id)))
+        .limit(1);
+      const refusal = reissueRefusal(target, !!elsewhere);
+      if (refusal) return refusal;
+
       await tx.update(users).set({ loginCodeHash: hashLoginCode(loginCode)! }).where(eq(users.id, linkedUserId));
       await tx.delete(refreshTokens).where(eq(refreshTokens.userId, linkedUserId));
       return true;
     });
+    if (reissued === "shared_account" || reissued === "not_a_family_account") {
+      logger.warn({ teacherId: req.user!.id, studentId, userId: linkedUserId, reason: reissued }, "login code reissue refused");
+      res.status(409).json({
+        error:
+          reissued === "shared_account"
+            ? "This account is also linked to another teacher's student, so only the account holder can reset it"
+            : "Only a student or parent account can be given a new code",
+        code: reissued,
+      });
+      return;
+    }
     if (!reissued) {
       res.status(409).json({
         error: "This account signs in with an email and password, so it can reset its own",

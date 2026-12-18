@@ -49,6 +49,7 @@ import {
 import { audioKeysForAttempt, deleteAttemptAudio } from "../lib/attemptAudio.ts";
 import { retakeDecision } from "../modules/assessment/retake.ts";
 import { examVisibleTo } from "../modules/assessment/audience.ts";
+import { notReadinessPaper } from "../modules/assessment/readinessFilter.ts";
 import { assignedStudentsByEvaluation } from "../lib/evaluationAudience.ts";
 import { guardianLinkedStudents, selfLinkedStudentIds } from "../lib/familyAccess.ts";
 import { paperExamIdsFromFlags } from "../modules/assessment/paperExam.ts";
@@ -105,7 +106,7 @@ async function loadRetakeCandidates(studentIds: string[], now: Date): Promise<Re
     .from(attempts)
     .innerJoin(evaluations, eq(evaluations.id, attempts.evaluationId))
     .leftJoin(attemptResults, eq(attemptResults.attemptId, attempts.id))
-    .where(and(inArray(attempts.studentId, studentIds), isNotNull(attempts.submittedAt)));
+    .where(and(inArray(attempts.studentId, studentIds), isNotNull(attempts.submittedAt), notReadinessPaper));
 
   const used = await db
     .select({
@@ -222,7 +223,8 @@ async function examRowsFor(studentIds: string[]): Promise<StudentExamRow[]> {
       examTime: evaluations.examTime,
     })
     .from(evaluations)
-    .where(where);
+    // A readiness check is the teacher's alone (readinessFilter.ts).
+    .where(and(where, notReadinessPaper));
 
   // A group check is listed only for its students (support groups); a sitting
   // the student already holds keeps it listed whatever the group.
@@ -356,7 +358,13 @@ router.get("/student/progress", async (req: AuthenticatedRequest, res) => {
               shareCodeExpiresAt: evaluations.shareCodeExpiresAt,
             })
             .from(evaluations)
-            .where(and(inArray(evaluations.classGroupId, [...new Set(classIds)]), eq(evaluations.status, "published")))
+            .where(
+              and(
+                inArray(evaluations.classGroupId, [...new Set(classIds)]),
+                eq(evaluations.status, "published"),
+                notReadinessPaper,
+              ),
+            )
         ).filter(e => !e.shareCodeExpiresAt || e.shareCodeExpiresAt.getTime() > now.getTime())
       : [];
     // A group check never holds back a student outside the group.
@@ -377,7 +385,7 @@ router.get("/student/progress", async (req: AuthenticatedRequest, res) => {
             .from(attempts)
             .leftJoin(attemptResults, eq(attemptResults.attemptId, attempts.id))
             .innerJoin(evaluations, eq(evaluations.id, attempts.evaluationId))
-            .where(and(inArray(attempts.studentId, studentIds), isNotNull(attempts.submittedAt)))
+            .where(and(inArray(attempts.studentId, studentIds), isNotNull(attempts.submittedAt), notReadinessPaper))
         ).map(s => ({ ...s, isProvisional: s.isProvisional ?? true }))
       : [];
     const lessons = studentLessonProgress(sittings, lessonIdsForObjectiveIds);
@@ -598,7 +606,8 @@ router.get("/parent/exams/:evaluationId/review", async (req: AuthenticatedReques
       res.status(404).json({ code: "no_review", error: "There is no answer review for this exam." });
       return;
     }
-    res.json(review);
+    // «أنقذ أخطاءك» is practice for the child to do, not something to open from a parent's account.
+    res.json({ ...review, rescue: [] });
   } catch (err) {
     logger.error({ err }, "parent answer review failed");
     res.status(500).json({ error: "Failed to load the answer review" });

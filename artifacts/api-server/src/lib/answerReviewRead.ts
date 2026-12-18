@@ -38,14 +38,17 @@ import {
   systemDb,
 } from "@workspace/db";
 import { and, eq, inArray, isNotNull } from "drizzle-orm";
+import { lessonIdsForObjectiveIds } from "@workspace/curriculum";
 import {
   feedbackItems,
   feedbackReady,
+  rescueLessons,
   reviewItems,
   studentReviewReady,
   type ReviewItem,
   type ReviewQuestion,
 } from "../modules/assessment/answerReview.ts";
+import { notReadinessPaper } from "../modules/assessment/readinessFilter.ts";
 
 export interface AnswerReview {
   evaluationId: string;
@@ -55,6 +58,11 @@ export interface AnswerReview {
   /** "full": with the answers and steps. "feedback": right and wrong only; the answers come once the exam closes. */
   mode: "full" | "feedback";
   items: ReviewItem[];
+  /**
+   * «أنقذ أخطاءك» (#1706): the lessons behind the questions missed, a lesson id and a count each
+   * (`rescueLessons`). Nothing the items do not already show. The parent route sends it empty.
+   */
+  rescue: ReturnType<typeof rescueLessons>;
 }
 
 export async function loadAnswerReview(
@@ -74,6 +82,8 @@ export async function loadAnswerReview(
         eq(attempts.evaluationId, evaluationId),
         inArray(attempts.studentId, [...studentIds]),
         isNotNull(attempts.submittedAt),
+        // A readiness check is the teacher's, not a paper the family reviews (readinessFilter.ts).
+        notReadinessPaper,
       ),
     )
     .limit(1);
@@ -118,12 +128,14 @@ export async function loadAnswerReview(
     stepsById: new Map(live.map(q => [q.id, q.workedSteps])),
     isAr: row.evaluation.language !== "en",
   };
+  const items = full ? reviewItems(input) : feedbackItems({ ...input, attemptId: row.attempt.id });
   return {
     evaluationId,
     title: row.evaluation.title,
     titleAr: row.evaluation.titleAr,
     subjectId: row.evaluation.subjectId,
     mode: full ? "full" : "feedback",
-    items: full ? reviewItems(input) : feedbackItems({ ...input, attemptId: row.attempt.id }),
+    items,
+    rescue: rescueLessons(items, snapshot, objectiveId => lessonIdsForObjectiveIds([objectiveId])[0]),
   };
 }

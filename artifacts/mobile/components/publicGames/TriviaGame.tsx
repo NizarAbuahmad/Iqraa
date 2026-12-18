@@ -203,7 +203,7 @@ export function TriviaBoard<Q extends { options: TriviaOption[]; correctId: stri
 
         {selected ? (
           <Pressable onPress={next} style={[styles.nextBtn, { backgroundColor: accent }]}>
-            <Text style={{ color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>{t('playNext')}</Text>
+            <Text style={{ color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>{t('playNext')}</Text>
           </Pressable>
         ) : null}
       </ScrollView>

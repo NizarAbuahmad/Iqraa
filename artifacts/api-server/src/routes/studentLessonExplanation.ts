@@ -23,12 +23,14 @@ import {
   isLessonRef,
   isUuid,
   parseLanguage,
+  parseLessonIds,
   pickExplanation,
   stripTeacherNotes,
 } from "../lib/lessonExplanation.ts";
 import {
   isStudentVisibleExplanation,
   readApprovedExplanations,
+  readAvailableLessonRefs,
 } from "../lib/lessonExplanationStore.ts";
 
 const router = Router();
@@ -40,6 +42,27 @@ const one = (value: string | string[] | undefined): string | undefined =>
   Array.isArray(value) ? value[0] : value;
 
 const NOT_AVAILABLE = { error: "No explanation is available for this lesson.", code: "not_available" } as const;
+
+/**
+ * GET /student/lesson-explanation?lessonIds=a,b,c&language=arabic|english
+ *
+ * Which of up to 100 lessons have an approved explanation, for the library's
+ * summaries list. Same guard as the rest of this prefix (the `router.use` above).
+ */
+router.get("/student/lesson-explanation", async (req: AuthenticatedRequest, res) => {
+  const ids = parseLessonIds(one(req.query["lessonIds"] as string | undefined));
+  if (!ids) {
+    res.status(400).json({ error: "lessonIds must be 1 to 100 lesson ids, comma-separated." });
+    return;
+  }
+  try {
+    const available = await readAvailableLessonRefs(ids, parseLanguage(one(req.query["language"] as string | undefined)));
+    res.json({ available });
+  } catch (err) {
+    logger.error({ err }, "student lesson-explanation availability failed");
+    res.status(500).json({ error: "Failed to check the lessons." });
+  }
+});
 
 /** GET /student/lesson-explanation/:lessonId?language=arabic|english */
 router.get("/student/lesson-explanation/:lessonId", async (req: AuthenticatedRequest, res) => {

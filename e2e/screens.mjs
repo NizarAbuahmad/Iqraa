@@ -6,23 +6,38 @@
 // `OUT=/tmp/shots node screens.mjs`.
 import { chromium } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
+import { seedDemoSession, installDemoApi, launchChromium } from './fixtures/demoApi.mjs';
 
 const OUT = process.env.OUT ?? './screens-out';
 const BASE = process.env.BASE ?? 'http://localhost:8098';
 mkdirSync(OUT, { recursive: true });
 
-const teacher = {
-  id: 'u-teacher', firstName: 'سارة', lastName: 'الخطيب', name: 'سارة الخطيب', email: 't@example.com',
-  role: 'teacher', preferredLanguage: 'ar', avatarUrl: null, createdAt: '2026-01-01T00:00:00Z',
-  gradeIds: ['grade-10'], subjectIds: ['mathematics'], rosterConsentAt: '2026-01-01T00:00:00Z',
+// A route is [name, path] or [name, path, { rich, setup }]: `rich` serves the data in fixtures/demoApi.mjs,
+// `setup(page)` runs after the page settles and before the shot (a tab to open, a row to expand).
+const clickText = (...texts) => async (page) => {
+  for (const text of texts) {
+    if (await page.getByText(text, { exact: true }).count()) {
+      await page.getByText(text, { exact: true }).first().click({ timeout: 5000 }).catch(() => {});
+      break;
+    }
+  }
+  await page.waitForTimeout(500);
 };
-
-// Two classes of different subjects, so the classes list shows its subject-coloured tiles.
-const CLASSES = [
-  { id: 'c1', name: 'Grade 10 A', nameAr: 'العاشر أ', gradeId: 'grade-10', subjectId: 'mathematics', subjectIds: ['mathematics'], academicYear: '2026', createdAt: '2026-01-01T00:00:00Z', studentCount: 24 },
-  { id: 'c2', name: 'Grade 10 B', nameAr: 'العاشر ب', gradeId: 'grade-10', subjectId: 'chemistry', subjectIds: ['chemistry'], academicYear: '2026', createdAt: '2026-01-01T00:00:00Z', studentCount: 18 },
-  { id: 'c3', name: 'Grade 9 A', nameAr: 'التاسع أ', gradeId: 'grade-9', subjectId: 'english', subjectIds: ['english'], academicYear: '2026', createdAt: '2026-01-01T00:00:00Z', studentCount: 21 },
-];
+const RICH = { rich: true };
+/** Brings what is below the fold into view (the page scrolls inside react-native-web's own scroller). */
+const scrollToText = (text) => async (page) => {
+  // A substring, not the whole line: maths inside a question is wrapped in bidi isolates that break an exact match.
+  await page.getByText(text).first().scrollIntoViewIfNeeded({ timeout: 5000 }).catch(() => {});
+  await page.waitForTimeout(400);
+};
+/** Picks three tiny photos through the web file chooser, so the class scan shows its review rows. */
+const PNG_1PX = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+const pickPhotos = async (page) => {
+  const button = page.getByText('اختر الصور', { exact: true }).first();
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser', { timeout: 8000 }), button.click({ timeout: 5000 })]).catch(() => [null]);
+  if (chooser) await chooser.setFiles([1, 2, 3].map((i) => ({ name: `paper-${i}.png`, mimeType: 'image/png', buffer: PNG_1PX })));
+  await page.waitForTimeout(2500);
+};
 
 const ROUTES = [
   ['library', '/curriculum/resources'],
@@ -38,13 +53,37 @@ const ROUTES = [
   ['play-flags', '/play/flags'],
   ['profile', '/profile'],
   ['today', '/'],
+  ['create', '/'], // the same page since 2026-12-08: the teacher's landing is the Create tab
+  ['my-classes', '/my-classes'], // the Classes tab inside the bar (/classes is the stack screen)
+  ['library-tab', '/curriculum'], // the Library tab
   ['tools', '/ai-tools'],
   ['plans', '/teaching-plans'],
-  ['evaluations', '/evaluations'],
+  ['evaluations', '/evaluations', RICH],
   ['settings', '/settings'],
   ['classes', '/classes'],
   ['quiz-tool', '/ai-tools/quiz'],
   ['slides-tool', '/ai-tools/slides'],
+  ['worksheet-tool', '/ai-tools/worksheet'],
+  ['plan-tool', '/ai-tools/lesson-plan'],
+  ['activity-tool', '/ai-tools/activity'],
+  // Class and exam screens, with data (see the rich stubs above).
+  ['class-detail', '/classes/c1', RICH],
+  ['class-detail-roster', '/classes/c1', { ...RICH, setup: scrollToText('محمد عبد الرحمن الخطيب العلي') }],
+  ['class-detail-skills', '/classes/c1?tab=skills', RICH],
+  ['class-detail-materials', '/classes/c1', { ...RICH, setup: clickText('الملفات', 'Files') }],
+  ['class-detail-exams', '/classes/c1', { ...RICH, setup: clickText('الامتحانات', 'Exams') }],
+  ['class-detail-homework', '/classes/c1?tab=homework', RICH],
+  ['class-student', '/classes/c1/student/s5', RICH],
+  ['exam-new', '/evaluations/new', { ...RICH, setup: clickText('الرياضيات – الصف العاشر – الفصل الأول') }],
+  ['exam-detail', '/evaluations/ev1', RICH],
+  ['exam-detail-questions', '/evaluations/ev1', { ...RICH, setup: scrollToText('ثم اختر مجموعة الحل الصحيحة') }],
+  ['exam-results', '/evaluations/ev1/results', { ...RICH, setup: clickText('تفاصيل الأخطاء', 'Where the answers went wrong') }],
+  ['exam-results-rows', '/evaluations/ev1/results', { ...RICH, setup: scrollToText('سلمى هاني عيسى البطاينة') }],
+  ['exam-answers-list', '/evaluations/ev1/answers', { ...RICH, setup: clickText('العاشر أ') }],
+  ['exam-answers', '/evaluations/ev1/answers/s1?classId=c1', RICH],
+  ['exam-answers-questions', '/evaluations/ev1/answers/s1?classId=c1', { ...RICH, setup: scrollToText('جد بُعدَي قاعدته') }],
+  ['scan-class', '/evaluations/ev-paper/scan-class', RICH],
+  ['scan-class-rows', '/evaluations/ev-paper/scan-class', { ...RICH, setup: pickPhotos }],
 ];
 // ONLY=library,profile shoots a subset. REDUCED=1 emulates prefers-reduced-motion
 // and shoots as soon as the splash is gone: with reduced motion nothing may still
@@ -55,41 +94,32 @@ const REDUCED = process.env.REDUCED === '1';
 const SCROLL = Number(process.env.SCROLL ?? 0);
 // UI_LANG=en shoots the English (left-to-right) UI; the file names then carry `-en`.
 const UI_LANG = process.env.UI_LANG === 'en' ? 'en' : 'ar';
+// PHONE360=1 adds a 360-wide phone, the narrowest the bar has to fit in.
 const VIEWPORTS = [
   { name: 'phone', width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
+  ...(process.env.PHONE360 === '1' ? [{ name: 'phone360', width: 360, height: 780, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }] : []),
   { name: 'desktop', width: 1366, height: 860, isMobile: false, hasTouch: false, deviceScaleFactor: 1 },
 ];
 
-let browser;
-try { browser = await chromium.launch(); }
-catch { browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' }); }
+const browser = await launchChromium(chromium);
 
 for (const colorScheme of ['light', 'dark']) {
   for (const vp of VIEWPORTS) {
-    for (const [name, path] of ROUTES) {
+    for (const [name, path, opts = {}] of ROUTES) {
       if (ONLY && !ONLY.has(name)) continue;
       const { name: _vpName, width, height, ...device } = vp;
       const ctx = await browser.newContext({
         ...device, viewport: { width, height }, locale: UI_LANG === 'en' ? 'en-US' : 'ar-JO', colorScheme,
         reducedMotion: REDUCED ? 'reduce' : 'no-preference',
       });
-      await ctx.addInitScript(([who, lang]) => {
-        localStorage.setItem('@iqra_language', lang);
-        localStorage.setItem('@iqra_intro_seen_v1', '1');
-        localStorage.setItem('@iqra_tour_off_v1', '1'); // the first-run tour would dim every screenshot
-        localStorage.setItem('iqra_access_token', 'fake');
-        localStorage.setItem('iqra_refresh_token', 'fake');
-        localStorage.setItem('@iqra_user_snapshot_v1', JSON.stringify(who));
-      }, [teacher, UI_LANG]);
-      await ctx.route('**/api/**', (route) => {
-        const p = new URL(route.request().url()).pathname.replace(/^\/api/, '');
-        // /library is a list too (resources.tsx maps it) though its path does not end in s
-        // A few endpoints wrap their list; the rest are bare lists (/…s, /library) or objects.
-        const SHAPED = { '/auth/me': teacher, '/schedule': { periods: [], slots: [] }, '/classes': { classes: CLASSES }, '/evaluations': { evaluations: [] }, '/teaching-plans': { plans: [] } };
-        const body = p in SHAPED ? SHAPED[p] : (/s$/.test(p) || p === '/library') ? [] : {};
-        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
-      });
+      await seedDemoSession(ctx, UI_LANG);
+      await installDemoApi(ctx, { rich: !!opts.rich });
       const page = await ctx.newPage();
+      // DEBUG=1 prints uncaught page errors: a stub with the wrong shape shows as «Something went wrong».
+      if (process.env.DEBUG === '1') {
+        page.on('pageerror', (e) => console.log(`  pageerror ${name}: ${String(e.message).slice(0, 200)}`));
+        page.on('console', (m) => { if (m.type() === 'error') console.log(`  console ${name}: ${m.text().slice(0, 300)}`); });
+      }
       try {
         await page.goto(BASE + path, { waitUntil: 'networkidle', timeout: 30000 });
         // AppSplash stays >= MIN_VISIBLE_MS (800), fades FADE_OUT_MS (280), then unmounts
@@ -99,6 +129,7 @@ for (const colorScheme of ['light', 'dark']) {
         // Entrance staggers up to 6 × 40ms + 220ms; 500ms covers it. Reduced motion gets no wait.
         if (!REDUCED) await page.waitForTimeout(500);
         const stuck = (await splash.count()) > 0;
+        if (opts.setup) await opts.setup(page);
         if (SCROLL) {
           await page.mouse.move(width / 2, height / 2);
           await page.mouse.wheel(0, SCROLL);

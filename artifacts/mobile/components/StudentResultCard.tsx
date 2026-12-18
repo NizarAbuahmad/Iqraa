@@ -10,6 +10,7 @@
  * three each way, no numbers); the per-objective scores stay the teacher's. A parent
  * reads the same card in «نتائج أبنائي», so its wording speaks to neither.
  */
+import { TYPE } from '@/constants/theme';
 import React from 'react';
 import { Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -82,7 +83,7 @@ export function StudentResultCard({
           {t(levelKey)}
         </Text>
       )}
-      <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 15 }}>
+      <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body }}>
         {t('marksLabel')}: {result.earnedMarks} / {result.totalMarks}
         {' '}({result.percent}%)
       </Text>
@@ -91,7 +92,7 @@ export function StudentResultCard({
           const c = result.competencyScores[key];
           return (
             <View key={key} style={{ flexDirection: isRTL ? 'row-reverse' : 'row', justifyContent: 'space-between' }}>
-              <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 15 }}>
+              <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body }}>
                 {t(COMPETENCY_LABEL_KEY[key])}
               </Text>
               <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 13 }}>
