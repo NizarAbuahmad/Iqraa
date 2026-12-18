@@ -197,6 +197,20 @@ RTL and dark mode.
 not signed R2 links (the route itself is covered by the API's own tests). Whether replay masking hides the photos is
 unverified, as for the student's and the teacher's project screens (STATUS.md, «Screen recording»).
 
+## Prior-knowledge review: a title that names two cases has each worked — 2026-12-17
+
+**What.** The one rough edge left by «the re-teach / oral-question fix, checked on production» (2026-12-12): a
+concept titled «… ميلها إلى فقد الإلكترونات أو اكتسابها» got a worked example of losing only. The re-teach clause
+(`PRIOR_REVIEW_SHAPE_AR`/`_EN`, `prompts.ts`) now adds: if the title names two or more cases, the example, or a
+short second one, works each. Live prompt only; the offline `lpPriorReview` writes no worked example, so it needed
+nothing. `PRIOR_REVIEW_CLAUSE_VERSION` bumped to `2026-12-17`, so only the pools of plans that ask for a review
+restart.
+
+**Verified.** The new assertion (AR and EN, with and without readiness results) failed before the edit and passes
+after. API `pnpm build` then `pnpm test`: 3,747 pass, 0 fail, 0 skipped; `pnpm run typecheck` clean.
+
+**Not verified.** No live plan read yet: whether a model now works both cases is unchecked on production. Not run
+locally: mobile suite, curriculum, math-verifier (none touched).
 ## Thirteenth activity format: solution chain «سلسلة الحل» (2026-12-17)
 
 **What.** A new type in the Activity tool, `solution-chain`. Groups of four share one speaking baton (a pen). The holder says ONE step of the solution in the form «الخطوة… لأن…» and passes it on; any student may say «قف» and ask «لماذا؟», and the speaker must justify the step or change it. Nobody writes until the chain reaches the answer; then one student writes it as it was said and the others check. The second card starts the chain from another student; each group tells where someone said «قف»; the teacher fixes the answers. It differs from reciprocal teaching (the roles speak before calculating, not during it), numbered heads (no draw) and inside-outside (the group stays together).
