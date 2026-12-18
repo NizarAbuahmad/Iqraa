@@ -41,11 +41,19 @@ const ALL_ROLES: readonly TourRole[] = ['teacher', 'student', 'parent'];
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
     id: 'lab-physics-laws',
-    date: '2026-12-17',
+    date: '2026-12-18',
     roles: ['teacher', 'student'],
     titleKey: 'whatsNewLabLawsTitle',
     bodyKey: 'whatsNewLabLawsBody',
     route: '/curriculum/lab',
+  },
+  {
+    id: 'solution-chain-activity',
+    date: '2026-12-17',
+    roles: ['teacher'],
+    titleKey: 'whatsNewSolutionChainTitle',
+    bodyKey: 'whatsNewSolutionChainBody',
+    route: '/ai-tools/activity',
   },
   {
     id: 'class-goal',

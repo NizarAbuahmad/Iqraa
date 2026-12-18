@@ -10,7 +10,7 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
-## Science Lab: physics formula cards for Grades 9 and 10 — 2026-12-17
+## Science Lab: physics formula cards for Grades 9 and 10 — 2026-12-18
 
 PR 2 of `docs/superpowers/specs/2026-11-13-lab-expansion-design.md`.
 
@@ -24,7 +24,7 @@ PR 2 of `docs/superpowers/specs/2026-11-13-lab-expansion-design.md`.
 - Type chips follow the grade and subject (`labKindIds`), so Grade 9 and Grade 5 no longer offer types they have none of.
 - Spec correction: `g` is whatever the tool's own book uses in that lesson (Grade 10 projectile: 9.8 m/s²), not
   10 m/s² everywhere.
-- A «ما الجديد» entry, `lab-physics-laws`, dated 2026-12-17, at the top.
+- A «ما الجديد» entry, `lab-physics-laws`, dated 2026-12-18, at the top.
 - The item screen draws each equation of a multi-equation card on its own line (`lawEquations` in `lib/curriculum/src/lab.ts`,
   which also feeds the deck's `lawFormulaLines`), so the lever no longer wraps mid-equation; this also fixes
   `law-vector-resultant`, whose three equations were joined the same way.
@@ -45,6 +45,33 @@ terms, book figures). That first pass showed the lever's formula wrapping mid-eq
 the speed as `v`; the Grade 9 text layer shows `ν` — to be confirmed against the printed page by a physics teacher.
 Grade 5 images are still links until ingested. In the Arabic UI the quantity names on a card's item screen are
 English (`nameEn` only); an Arabic name field would be a later change.
+
+## Thirteenth activity format: solution chain «سلسلة الحل» (2026-12-17)
+
+**What.** A new type in the Activity tool, `solution-chain`. Groups of four share one speaking baton (a pen). The holder says ONE step of the solution in the form «الخطوة… لأن…» and passes it on; any student may say «قف» and ask «لماذا؟», and the speaker must justify the step or change it. Nobody writes until the chain reaches the answer; then one student writes it as it was said and the others check. The second card starts the chain from another student; each group tells where someone said «قف»; the teacher fixes the answers. It differs from reciprocal teaching (the roles speak before calculating, not during it), numbered heads (no draw) and inside-outside (the group stays together).
+
+**Where.** Offline blueprint and registry (`activityBlueprints.ts`), Grades 1–3 «نكمل معًا» (`activityFirstGrade.ts`), live clauses `ACTIVITY_FORMAT_RULES_AR/_EN`, `typeLabel` and `SPEAKING_AR/_EN` (api-server), `ACTIVITY_TYPE_IDS` (appended), the `activityType` union, i18n, a «ما الجديد» entry and the tests that pin formats apart.
+
+**Verified.** Typecheck, mobile suite, api-server build and suite (see the PR).
+
+**Not verified.** A live-model run of the new prompt clauses, the printed answer keys against the bank, a browser look.
+
+## Lesson plans: labelled cards («بطاقة 1: …») get a line each too — 2026-12-17
+
+**What:** `breakInlineSteps` (`artifacts/mobile/services/ai/activityText.ts`, #1713) put a live plan's «1) … 2) …»
+steps on their own lines, but a run of labelled cards written as one paragraph («بطاقة 1: … بطاقة 2: …») stayed on one
+line. It now breaks those too: one word, a number and a colon («بطاقة 1:», «البطاقة ٢:», «Card 3:»), the same label
+(«البطاقة» and «بطاقة» count as one) counting up from 1, at least two of them. A single label, two different labels,
+a run that does not start at 1 and a reference with no colon («الصفحة 1 ثم الصفحة 2») are left alone, and a label
+that already starts a line is not touched, so it stays idempotent. It runs through `plainLessonPlan` like the steps,
+so live, offline and reopened plans all get it.
+
+**Verified:** four new tests in `lessonPlanPlainText.test.ts`, which fail without the change. Offline plans of all five
+styles in both languages, three topics each, were scanned: their only labels are the English «Card N:» lines, already
+one per line, so they come out unchanged. The full mobile suite and the monorepo typecheck pass.
+
+**Not verified:** not checked against a new live plan. A two-item list the model writes as «السؤال 1: … السؤال 2: …»
+inside a sentence is now split too, which is intended. No «ما الجديد»: a line break in plan text is not a feature.
 
 ## Lesson plans: the live prompt asks for a «جادّ» question too — 2026-12-17
 
