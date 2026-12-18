@@ -71,6 +71,38 @@ recall but its digit makes it application. The maths bank's own fallbacks (to a 
 are unchanged; only chemistry was measured drifting. The template questions («ما المفاهيم الأساسية التي يقوم عليها…»)
 are as before. The live path is untouched.
 
+## Teaching-methods advisor: worked examples, retrieval practice and a 15-minute session — 2026-12-13
+
+Restores two of the three methods cut on 2026-12-04 and the 15-minute length. Mobile only; no API, schema or model call.
+
+- **Sources checked on Crossref (2026-12-13):** worked examples = Sweller & Cooper (1985), *Cognition and Instruction*
+  2(1), 59-89, DOI 10.1207/s1532690xci0201_3; retrieval practice = Roediger & Karpicke (2006), *Psychological Science*
+  17(3), 249-255, DOI 10.1111/j.1467-9280.2006.01693.x. The earlier plan cited Dunlosky et al. (2013) for retrieval
+  practice; that was not checked, so it is not used.
+- **Library** (`services/teachingMethods.ts`): `worked-examples` (opens the lesson plan in the direct style, 15 min)
+  and `retrieval-practice` (opens an individual activity, 10 min), appended after the original three. Fit scores are our
+  judgement. `SESSION_MINUTES` is now `[15, 25, 45]`; the screen still opens on 45.
+- **Not restored:** think-pair-share (Lyman, 1981). Crossref has only 2021/2023 chapters by Lyman, not the original.
+- **Library articles:** the new `teachingStrategies.test.ts` (from #1582) requires every method to point at a library article, so
+  `worked-examples` and `retrieval-practice` each got an article in `teachingStrategiesContent.ts` with the same checked source.
+  Their minutes, group size and example are classroom practice, as the page says.
+- **Verified:** `teachingMethods`, screen, tool catalog, library, what's-new and app-help tests (1612/1612 on the files I ran), and the monorepo typecheck. The first push failed CI on exactly that library test; the full mobile suite had not been run before it.
+- **Not verified:** the screen in a browser; the Arabic step text has not been read by a teacher. At 15 minutes only
+  two methods fit, so most goals show one method there.
+
+
+## The Arabic corner, slice 2: spoken clips (لغتي) — 2026-12-18
+
+**What.** The Grade 1, semester 1 lessons of «لغتي» now speak: 140 recorded clips (letter names, syllables, words, a calm teacher's voice, one take per clip, the English corner's processing rules reused, then slowed 15% with ffmpeg `atempo`). Clips are static files in `artifacts/mobile/public/arabic-audio/` (about 0.9 MB, `_manifest.json` with voice, speech seconds, bytes and sha256 per clip) and are fetched from `https://app.iqrra.com/arabic-audio/`. Approval is by ear: the review page is `pnpm --filter @workspace/curriculum run arabic-audio-review`, and `arabic-audio-apply` writes the approved slugs into `ARABIC_AUDIO_REVIEWED` (`services/arabic/audioGate.ts`). An approval is bound to the clip's sha256, so a re-voiced clip cannot ride on an old approval. The hub's «silent» note hides once the set is non-empty. A «ما الجديد» entry (`arabic-corner-audio`) announces it.
+
+**Where.** `lib/curriculum/src/arabic/audioWork.ts`, `audioReviewHtml.ts`, `gateSource.ts`, `cliArgs.ts`; scripts `arabic-audio-worklist|process|review|apply` and `backfill-arabic-hashes`; design `docs/superpowers/specs/2026-12-16-arabic-corner-slice-2-audio-design.md`, plan beside it.
+
+**Verified.** lib/curriculum tests 1052 pass, `verify` 0 errors; mobile guard tests (`whatsNew`, `arabicAudioGate`, i18n) pass after merging main; every reviewed slug has an mp3, a manifest entry and a plan entry, and every file's hash matches its manifest entry. The product owner listened to all 140 slowed clips and approved them ("all good").
+
+**Not verified.** That the web build copies `public/arabic-audio` into `dist` and Cloudflare Pages serves `.mp3` as audio ahead of the SPA catch-all (inferred, not fetched); playback on a phone and first-play latency; that the example words and vowel marks match the printed book (a teacher's job; lessons u1_l3–u1_l5 were flagged in slice 1).
+
+**Known limits.** One word, مَعْطَفٌ, has no clip: it failed the speech-loss rule twice and stays silent (140 of the plan's 141). The slowdown was applied by `atempo`, not by re-voicing. Six clips (الصاد, الياء, الحاء, فَ, مَرِيضٌ, ظَبْيٌ) were encoded twice. The 140 manifest entries lack `rawSpeechSeconds`. No on-device cache: every play is a network fetch (slice 3). Deferred minors: the apply comment for a non-plan gate slug, the unreviewed count includes non-plan slugs, `process --gate` is read even on a dry run.
+
 ## Fourteenth activity format: say it back «أعِد ما سمعت» (2026-12-18)
 
 **What.** A new type in the Activity tool, `say-it-back`, and the first one that trains listening. Pairs of speaker and listener: the speaker says aloud how they understand and would solve a card; the listener may not add, ask or disagree until they have said it back («سمعتك تقول…») and the speaker has said «صحيح» (or «لا، قلت…» and the listener tries again). Then the roles swap on the second card, nothing is written, each pair tells where a restatement was not accepted the first time, and the teacher fixes the answers. It differs from think-pair-share (no silent round, no sharing in place of the restatement), peer teaching (no fresh-item test), inside-outside (the partner stays) and the solution chain (one pair, a whole explanation).
@@ -80,6 +112,7 @@ are as before. The live path is untouched.
 **Verified.** Typecheck, mobile suite, api-server build and suite (see the PR).
 
 **Not verified.** A live-model run of the new prompt clauses, the printed answer keys against the bank, a browser look.
+
 
 ## Academy videos: Arabic voiceover for all 16 lessons (2026-12-18)
 
@@ -1469,14 +1502,14 @@ class knew.
 recur. Plan A may have been served from the pool rather than generated for this request; it follows the new routine, so
 it was written by the new prompt either way.
 
-## Book items: the semester-2 student book's unit 6 (derivatives, max/min, the test's multiple choice, graphs, word problems, lesson 6.1's slopes, the lessons' word problems) unit 5's sequences, compositions, polynomials, inverses, rational functions and end-of-unit test, and unit 7's lesson 7.1 (vectors) — 2026-11-21
+## Book items: the semester-2 student book's unit 6 (derivatives, max/min, the test's multiple choice, graphs, word problems, lesson 6.1's slopes, the lessons' word problems) unit 5's sequences, compositions, polynomials, inverses, rational functions and end-of-unit test, and unit 7's lessons 7.1 (vectors) and 7.2 (adding and scaling vectors) — 2026-11-21
 
 `scripts/extract_book_items.py` now reads the NCCD Grade 10 maths **student book**, semester 2
 (`math-s2-student-book`), not only the exercise books and the s1 guide. **Unit 5, lesson 5.5 (sequences):
 24 items, all `verified`; lesson 5.3 (composition): 9 `verified`, 8 `computed`; lesson 5.1 (polynomial
 functions): 6 `verified`, 10 `computed`; lesson 5.4 (inverse functions): 5 `verified`, 13 `computed`; lesson 5.2 (division and rational functions): 12 `verified`,
 3 `computed`; the unit-5 test (p.50–51): 7 `verified`, 13 `computed`, each in its lesson; unit 7, lesson 7.1
-(vectors): 8 `verified`, 12 `computed`** (below). Unit 6: **41 `verified`
+(vectors): 8 `verified`, 12 `computed`; lesson 7.2 (adding and scaling vectors): 11 `computed`** (below). Unit 6: **41 `verified`
 (13 derivatives, 3 of the unit test's 4 open max/min questions, 5 of its 9 word problems, 7 of lesson 6.1's
 11 slope exercises, 13 of the lessons' own 18 word problems); 33 `computed` (lesson 6.3's 9 max/min exercises,
 the test's other max/min question, its 6 multiple choice, 4 graph questions that carry a drawing, its other 4
@@ -1862,6 +1895,45 @@ family (`solve_vector`, `pair_vector`).
 - No existing item changed. The TS suite re-derives every key in JavaScript (B − A and Pythagoras, the midpoint,
   r(cos θ, sin θ) to two places, the legs, 29's and 30's equations) with its own reader of the printed forms
   (`vectorOf`), and is fed seven corruptions; five mutations of `pair_vector`'s guards each fail the Python tests.
+
+**Unit 7, lesson 7.2: adding, subtracting and scaling vectors (student p.94–95), 11 computed, none verified.** Served to
+`kbl-math-s2-nccd-u7_l2` as `exercise`, from two more kinds of the `vector` family (`ops`, `vector_equation`) and
+`legs` with a distance. The guide's copy of the pages is p.139–140.
+
+| Item | Key | Guide prints | State |
+| --- | --- | --- | --- |
+| 12–15 | `a + c = 〈43, -87〉`, `b - a = 〈-99, 103〉`, `3c + b = 〈-38, 14〉`, `a + b - 2c = 〈-49, -67〉` | the four vectors, bare | computed |
+| 20 | `x = 1, y = -4` / `x = 2, y = -1` | «y = 4, x = 1», «y = -1, x = 2» | computed |
+| 21–23, 25 | `e + f = 〈-1, 2〉`, `3f = 〈6, 12〉`, `e - f = 〈-5, -6〉`, `4e = 〈-12, -8〉` | nothing (an answer appendix with no text) | computed |
+| 27 | `\|1/3 e\| = √185/3` / `\|4d - 3e\| = √3769` | nothing (the appendix) | computed |
+| 33 | `〈70, -40〉 km` / `\|v\| = 10√65 km` | nothing (the appendix) | computed |
+
+- **Nothing here verifies, and the report says why for each.** 12–15 are the guide's bare vectors, which never count
+  (rule A of 7.1). 21–27 and 33 are sent to an answer appendix the source has no text for. **Item 20's printed pair
+  disagrees with the system:** 3x − y = 7 and y − x² = −5 give (1, −4) and (2, −1); the guide prints «y = 4, x = 1» (one
+  sign short, possibly lost by the text layer) and «y = -1, x = 2». It stays computed and the note says so.
+- **A stem keeps only the vectors its expression uses** (`solve_vector` refuses an unused or undefined one), so
+  12–15 and 21–25 do not all carry the same givens: with all three vectors in each, 12–15 would have scored 1.0
+  against each other.
+- **Restated:** 21–26 ask the student to draw the result on the plane; we ask for the vector in coordinates.
+  27's `|1/3 e|` is the book's stacked fraction. **33 is read, not seen:** the text layer scrambles the order of the two
+  legs, and the PDF we were given is a different printing (its item 33 is a car on bearings 040° and 050°, and its
+  12–15 are numbered 7–10, 20 is 14, 21–26 are 15–20). The data of 12–15, 20 and 21–26 match that printing; the boat is
+  read as 40 km south, then 70 km east, so the vector is 〈70, -40〉 (its length, 10√65, is the same either way).
+- **Checked in Chromium** through `isolateForeignRuns` in a right-to-left block: every stem and key reads in order.
+  Not checked in the app itself.
+- Left out: 1–11, 16–19, 28–32 (a figure or a drawing), 34–47 (grid positions, ratios, proofs), and **24 and 26 as
+  near-duplicates** (24 is 23 with its operands swapped, 1.00; 26 scores 0.92 against 21). The kept pairs peak at
+  0.846 (21/23). The p.93 «أتحقق من فهمي» items have no number and are left to their own slice; the guide prints
+  their answers with names, so they would verify (its d), `4a + 3c = 〈12, -1〉`, is a digit short of the correct
+  〈12, -11〉, and would stay computed).
+- The TS suite re-derives every `ops` key in JavaScript (by splitting the expression at its signs, not with the
+  extractor's reader), 20's pairs against both equations and against the roots of x² − 3x + 2, and 33's vector and
+  length, and is fed six corruptions.
+- **Run locally (the last two suites after `main` was merged in):** extractor 208 tests OK; curriculum 1034 pass, `verify`
+  exit 0; monorepo typecheck clean; math verifier 153/153; api-server 3748 pass; mobile 11147 pass, 10 skipped, 0 fail.
+  **Not verified:** the app itself (the Chromium check covered the stems and keys through `isolateForeignRuns`, not a screen),
+  and the boat item 33 is read from the extractor's text, not seen on the uploaded PDF, which is another printing.
 
 **Unit 5's end-of-unit test (student p.50–51): 7 verified, 13 computed.** Answers on the guide's copies of the two
 pages (p.65–66). Each item is served to its own lesson as `unit-test` / `unit-test-mcq`, with a `t` in its id
