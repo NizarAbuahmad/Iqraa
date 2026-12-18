@@ -58,6 +58,14 @@ question's label is its kind's; and the average paper is at least 13.5 of 15 (it
 alone, before the top-up). Each was watched failing first. Two regenerated papers (Bohr's model, the law of cosines)
 were read and every key checked by hand. api-server build + tests: 3752 pass.
 
+**The browser smoke test needed its option click anchored.** Its exam is a Grade 10 maths lesson, multiple choice
+only, which used to come out at 4 questions of the 10 asked; it now comes out at 10, all on the lesson. Some of the
+new questions have short options («1», «0») that also occur in their stems, and the test clicked the first element
+containing the option's text, which was then the stem: the question stayed unanswered (CI failed twice at «You have
+answered every question.»). `e2e/tests/teacher-to-student.spec.ts` now matches the option's whole text node
+(`^…$`, bidi marks allowed). Run locally against a throwaway Postgres: the old test failed 4 of 8 repeats, the fixed
+one passed 8 of 8, and the full e2e suite passed.
+
 **Not verified / known limits.** `bankDemand` is coarse: «كم مستوى فرعيًا في المستوى الرئيس الثالث (n = 3)؟» is
 recall but its digit makes it application. The maths bank's own fallbacks (to a generic family or any unused item)
 are unchanged; only chemistry was measured drifting. The template questions («ما المفاهيم الأساسية التي يقوم عليها…»)
