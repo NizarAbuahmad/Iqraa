@@ -55,11 +55,11 @@ export function TeamsLobbyCard({
           <Text style={[styles.hint, { color: colors.foreground, fontSize: S(TYPE.bodyLg), flex: 1, textAlign: align }]}>{t('liveTeamsCount')}</Text>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`${t('liveTeamsCount')} −`}
+            accessibilityLabel={t('liveTeamsFewer')}
             aria-disabled={!canDown}
             disabled={!canDown}
             onPress={() => onPick(count - 1)}
-            style={[styles.stepBtn, { backgroundColor: colors.secondary, opacity: canDown ? 1 : 0.4, minWidth: S(48), minHeight: S(48) }]}
+            style={[styles.stepBtn, { backgroundColor: colors.secondary, opacity: canDown ? 1 : 0.4, minWidth: Math.max(44, S(48)), minHeight: Math.max(44, S(48)) }]}
           >
             <Text style={{ color: colors.secondaryForeground, fontSize: S(TYPE.title), fontFamily: 'ReadexPro_700Bold' }}>−</Text>
           </Pressable>
@@ -68,11 +68,11 @@ export function TeamsLobbyCard({
           </Text>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`${t('liveTeamsCount')} +`}
+            accessibilityLabel={t('liveTeamsMore')}
             aria-disabled={!canUp}
             disabled={!canUp}
             onPress={() => onPick(count + 1)}
-            style={[styles.stepBtn, { backgroundColor: colors.secondary, opacity: canUp ? 1 : 0.4, minWidth: S(48), minHeight: S(48) }]}
+            style={[styles.stepBtn, { backgroundColor: colors.secondary, opacity: canUp ? 1 : 0.4, minWidth: Math.max(44, S(48)), minHeight: Math.max(44, S(48)) }]}
           >
             <Text style={{ color: colors.secondaryForeground, fontSize: S(TYPE.title), fontFamily: 'ReadexPro_700Bold' }}>+</Text>
           </Pressable>
@@ -107,7 +107,7 @@ export function TeamsLobbyCard({
                 </Text>
                 {members.length > 0 && (
                   <Text style={{ color: look.fg, fontSize: S(TYPE.body), fontFamily: 'ReadexPro_500Medium', textAlign: align }}>
-                    {members.map(m => m.name).join('، ')}
+                    {members.map(m => m.name).join(lang === 'ar' ? '، ' : ', ')}
                   </Text>
                 )}
               </View>

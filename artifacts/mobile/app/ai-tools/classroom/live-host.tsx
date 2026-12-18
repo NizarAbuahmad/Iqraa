@@ -135,6 +135,14 @@ function LiveHostGame({ gameId }: { gameId: string }) {
   // Team mode, lobby only: how many teams the stepper shows, and the deal itself. The server deals and refuses
   // what cannot work; a failed deal leaves the old teams on screen and says so.
   const [teamPick, setTeamPick] = useState(2);
+  // A host who reloads with teams already dealt sees that count, not 2 — synced once, so later +/- presses stand.
+  const teamPickSynced = useRef(false);
+  const dealtCount = game?.teamCount;
+  useEffect(() => {
+    if (teamPickSynced.current || typeof dealtCount !== 'number') return;
+    teamPickSynced.current = true;
+    setTeamPick(dealtCount);
+  }, [dealtCount]);
   const [teamBusy, setTeamBusy] = useState(false);
   const [teamError, setTeamError] = useState('');
   const deal = async (n: number | null) => {

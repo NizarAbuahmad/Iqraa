@@ -4294,6 +4294,8 @@ export const en = {
   liveTeamsTitle: 'Play in teams',
   liveTeamsHint: 'The app deals the players into teams at random, and each team scores the average of its members.',
   liveTeamsCount: 'Number of teams',
+  liveTeamsFewer: 'Fewer teams',
+  liveTeamsMore: 'More teams',
   liveTeamsDeal: 'Deal teams',
   liveTeamsReshuffle: 'Reshuffle',
   liveTeamsOff: 'No teams',

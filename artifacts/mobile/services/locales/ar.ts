@@ -4450,6 +4450,8 @@ export const ar = {
   liveTeamsTitle: 'اللعب بفرق',
   liveTeamsHint: 'يوزّع التطبيق اللاعبين على الفرق عشوائيًا، ويُحسب لكل فريق معدّل نقاط أعضائه.',
   liveTeamsCount: 'عدد الفرق',
+  liveTeamsFewer: 'أنقص عدد الفرق',
+  liveTeamsMore: 'زد عدد الفرق',
   liveTeamsDeal: 'وزّع الفرق',
   liveTeamsReshuffle: 'أعد التوزيع',
   liveTeamsOff: 'بلا فرق',
