@@ -395,6 +395,10 @@ sweep in your staged files.
   only for one item, its `dividend = quotient + remainder` line only when the arithmetic holds, and an inverse's domain must match too.
   Lesson 7.1's vectors (p.86-87, `solve_vector`) key `AB = 〈2, -6〉`; a bare vector never verifies, like a bare number (the guide
   prints the figure items' answers beside them), so only a vector paired with its magnitude, or a named value, does. Each point of a stem has its own line.
+  Lesson 7.2's vector arithmetic (student p.94-95, `solve_vector` `ops` / `vector_equation` / `legs` with `distance`) is all `computed`:
+  the guide prints 12-15 only as bare vectors and gives no text for the rest, and item 20's printed «y = 4, x = 1» disagrees with the
+  system's (1, -4) (a row `note` says so). A stem holds only the vectors its expression uses; 24 and 26 are left out as near-duplicates
+  of 23 and 21 (1.00 and 0.92).
   A new book item must not be a near-duplicate (`stemSimilarity` > 0.85) of another
   in its lesson, or the book plan promises a question the draw cannot deliver —
   `bookQuestions.test.ts` catches it, but only for draw orders it happens to try. `SERVED_STATUSES` is the one place
