@@ -18,7 +18,7 @@ import {
 } from '@/services/ai/activityBlueprints.ts';
 import type { ActivityOutput, AIRequest } from '@/services/ai/AIService.ts';
 
-const TYPES = ['individual', 'group', 'discussion', 'hands-on', 'game', 'debate', 'role-play', 'presentation', 'peer-teaching', 'think-pair-share', 'press-conference', 'gallery-walk', 'fishbowl', 'numbered-heads', 'reciprocal', 'jigsaw', 'inside-outside'] as const;
+const TYPES = ['individual', 'group', 'discussion', 'hands-on', 'game', 'debate', 'role-play', 'presentation', 'peer-teaching', 'think-pair-share', 'press-conference', 'gallery-walk', 'fishbowl', 'numbered-heads', 'reciprocal', 'jigsaw', 'inside-outside', 'solution-chain'] as const;
 
 /** Lessons chosen to cover both generator paths: the concrete math bank, and
  *  the concept path a chemistry lesson takes. */
@@ -344,16 +344,47 @@ describe('each format carries the structure that defines it', () => {
 
   it('inside-outside: the two cards are different items', async () => {
     const a = await aiService.generateActivity({ ...req, activityType: 'inside-outside' } as AIRequest);
-    const keys = [...a.steps[1]!.description.matchAll(/الإجابة: ([^]*?)\.\)/g)].map((m) => m[1]);
+    const d = a.steps[1]!.description;
+    const keys = [...d.matchAll(/الإجابة: ([^]*?)\.\)/g)].map((m) => m[1]);
     assert.equal(keys.length, 2, 'both keys are printed');
-    assert.notEqual(keys[0], keys[1]);
+    // Compare the questions, not the keys: two different items can share an
+    // answer (two Law of Sines draws both came to 5√2 and failed CI).
+    const cards = [...d.matchAll(/\((?:أ|ب)\):\n([^]*?)\n\(للمعلم/g)].map((m) => m[1]);
+    assert.equal(cards.length, 2, 'both cards are printed');
+    assert.notEqual(cards[0], cards[1]);
+  });
+
+  // Solution chain (2026-12-10): one step per voice, «قف» to ask why, no writing until the answer.
+  it('solution-chain: one step per voice, a «قف» to ask why, nothing written until the answer', async () => {
+    const a = await aiService.generateActivity({ ...req, activityType: 'solution-chain' } as AIRequest);
+    const text = blob(a);
+    assert.equal(a.steps.length, 5);
+    assert.match(a.steps[0]!.description, /خطوة واحدة/);
+    assert.match(a.steps[0]!.description, /قف/);
+    assert.match(a.steps[0]!.description, /لا يكتب أحد/);
+    assert.match(a.steps[2]!.description, /طالب آخر/);
+    assert.match(text, /الإجابة:/, 'the teacher gets the key to both cards');
+    assert.ok(!/تصويت|الفائز|نقاط/.test(text), 'no vote, winner or points');
+  });
+
+  it('solution-chain: the two cards are different items', async () => {
+    const a = await aiService.generateActivity({ ...req, activityType: 'solution-chain' } as AIRequest);
+    const k1 = /الإجابة: ([^]*?)\.\)/.exec(a.steps[1]!.description);
+    const k2 = /الإجابة: ([^]*?)\.\)/.exec(a.steps[2]!.description);
+    assert.ok(k1 && k2, 'both keys are printed');
+    assert.notEqual(k1![1], k2![1]);
   });
 
   it('jigsaw: the two cards are different items', async () => {
     const a = await aiService.generateActivity({ ...req, activityType: 'jigsaw' } as AIRequest);
-    const keys = [...a.steps[1]!.description.matchAll(/الإجابة: ([^]*?)\.\)/g)].map((m) => m[1]);
+    const d = a.steps[1]!.description;
+    const keys = [...d.matchAll(/الإجابة: ([^]*?)\.\)/g)].map((m) => m[1]);
     assert.equal(keys.length, 2, 'both keys are printed');
-    assert.notEqual(keys[0], keys[1]);
+    // Compare the questions, not the keys: two different items can share an
+    // answer (two Law of Sines draws both came to 5√2 and failed CI).
+    const cards = [...d.matchAll(/\((?:أ|ب)\):\n([^]*?)\n\(للمعلم/g)].map((m) => m[1]);
+    assert.equal(cards.length, 2, 'both cards are printed');
+    assert.notEqual(cards[0], cards[1]);
   });
 
   it('gallery-walk: the two cards are different items', async () => {
@@ -377,7 +408,7 @@ describe('each format carries the structure that defines it', () => {
   });
 
   it('the speaking formats work in English and for a subject with no item bank', async () => {
-    for (const activityType of ['debate', 'role-play', 'presentation', 'peer-teaching', 'think-pair-share', 'press-conference', 'gallery-walk', 'fishbowl', 'numbered-heads', 'reciprocal', 'jigsaw', 'inside-outside']) {
+    for (const activityType of ['debate', 'role-play', 'presentation', 'peer-teaching', 'think-pair-share', 'press-conference', 'gallery-walk', 'fishbowl', 'numbered-heads', 'reciprocal', 'jigsaw', 'inside-outside', 'solution-chain']) {
       for (const r of [
         { ...BASE, topic: 'Law of Sines', subject: 'Mathematics', language: 'english' as const },
         { ...BASE, topic: 'الروابط الأيونية', subject: 'الكيمياء', language: 'arabic' as const },
