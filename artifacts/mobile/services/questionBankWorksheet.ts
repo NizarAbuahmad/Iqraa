@@ -42,6 +42,12 @@ const ANSWER_SPACE = {
   en: '\n\nAnswer:\n_________________________________\n_________________________________',
 } as const;
 
+// Mirrors the generator's guard: a stem that already has a blank, or its own «الإجابة: ____» line, is answered there.
+const ANSWER_LINE = /(?:الإجابة|Answer):\s*_{3,}\s*$/;
+function hasBlank(text: string): boolean {
+  return ANSWER_LINE.test(text) || /_{3,}/.test(text);
+}
+
 function sectionTitle(type: SectionType, place: number, points: number, lang: 'ar' | 'en'): string {
   return lang === 'ar'
     ? `${ORDINAL_AR[place]} – ${LABEL_AR[type]} [${points} نقطة]`
@@ -62,9 +68,9 @@ export function bankRowsToWorksheet(
       continue;
     }
     const type = q.type as SectionType;
-    const written = type === 'fill_blank' || type === 'short_answer';
+    const withSpace = type === 'fill_blank' || type === 'short_answer';
     const wq: WorksheetQuestion = {
-      text: written ? q.text + ANSWER_SPACE[opts.lang] : q.text,
+      text: withSpace && !hasBlank(q.text) ? q.text + ANSWER_SPACE[opts.lang] : q.text,
       answer: q.correctAnswer,
       points: q.points,
     };
@@ -86,7 +92,7 @@ export function bankRowsToWorksheet(
   }
   const answerKey: WorksheetAnswerKeyItem[] = sections
     .flatMap(s => s.questions)
-    .map((q, i) => ({ num: i + 1, answer: q.answer ?? '' }));
+    .map((q, i) => ({ num: i + 1, answer: q.answer as string }));
   return {
     worksheet: { title: opts.title, instructions: opts.instructions, sections, answerKey },
     skipped,

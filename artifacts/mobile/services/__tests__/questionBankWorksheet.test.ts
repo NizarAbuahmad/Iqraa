@@ -43,7 +43,9 @@ const fbRow = (extra: Partial<BankQuestion> = {}) =>
 const saRow = (extra: Partial<BankQuestion> = {}) =>
   row({ type: 'short_answer', body: { prompt: 'اشرح' }, expectedAnswer: { modelAnswer: 'شرح' }, ...extra });
 
-const O = { pairLang: 'ar' as const, lang: 'ar' as const, title: 'T', instructions: 'I' };
+const O: { pairLang: 'ar' | 'en'; lang: 'ar' | 'en'; title: string; instructions: string } = {
+  pairLang: 'ar', lang: 'ar', title: 'T', instructions: 'I',
+};
 
 test('reuses the quiz rules: same skipped ids and reasons', () => {
   const rows = [
@@ -96,19 +98,64 @@ test('english titles for all four types', () => {
   ]);
 });
 
-test('answer space on fill-blank and short answer only', () => {
-  const arSpace = '\n\nالإجابة:\n_________________________________\n_________________________________';
-  const enSpace = '\n\nAnswer:\n_________________________________\n_________________________________';
+const arSpace = '\n\nالإجابة:\n_________________________________\n_________________________________';
+const enSpace = '\n\nAnswer:\n_________________________________\n_________________________________';
+
+test('answer space on short answer only; never MC, true/false, or a stem that has its blank', () => {
   const ar = bankRowsToWorksheet([mcRow(), saRow(), fbRow(), tfRow()], O).worksheet!;
   const [mc, tf, fb, sa] = ar.sections.map(s => s.questions[0]!);
   assert.equal(mc!.text, 'سؤال');
   assert.equal(tf!.text, 'عبارة');
   assert.equal(sa!.text, 'اشرح' + arSpace);
-  assert.equal(fb!.text, 'الناتج ______' + arSpace);
-  const en = bankRowsToWorksheet([saRow(), fbRow()], { ...O, lang: 'en' }).worksheet!;
-  assert.deepEqual(en.sections.map(s => s.type), ['fill_blank', 'short_answer']);
+  assert.equal(fb!.text, 'الناتج ______');
+  const en = bankRowsToWorksheet([saRow()], { ...O, lang: 'en' }).worksheet!;
   assert.ok(en.sections[0]!.questions[0]!.text.endsWith(enSpace));
-  assert.ok(en.sections[1]!.questions[0]!.text.endsWith(enSpace));
+});
+
+test('the guard: an existing blank or answer line suppresses the box', () => {
+  const sa = (prompt: string) => saRow({ body: { prompt } });
+  const texts = (rows: BankQuestion[], o = O) => bankRowsToWorksheet(rows, o).worksheet!.sections[0]!.questions.map(q => q.text);
+  assert.deepEqual(texts([sa('احسب ___ هنا')]), ['احسب ___ هنا']);
+  assert.deepEqual(texts([sa('ما الناتج؟\nالإجابة: ____')]), ['ما الناتج؟\nالإجابة: ____']);
+  assert.deepEqual(texts([sa('Solve.\nAnswer: ____  ')], { ...O, lang: 'en' }), ['Solve.\nAnswer: ____']);
+  assert.deepEqual(texts([sa('اشرح __')]), ['اشرح __' + arSpace]);
+  // a fill-blank whose template has no gap token is skipped by the quiz rules, so it never reaches here
+  assert.equal(bankRowsToWorksheet([fbRow({ body: { template: 'بلا فراغ' } })], O).worksheet, null);
+});
+
+test('lang drives titles and answer space; pairLang drives the true/false pair', () => {
+  const rows = [tfRow(true), saRow()];
+  const a = bankRowsToWorksheet(rows, { ...O, lang: 'ar', pairLang: 'en' }).worksheet!;
+  assert.equal(a.sections[0]!.title, 'أولًا – صح أو خطأ [2 نقطة]');
+  assert.deepEqual(a.sections[0]!.questions[0]!.options, ['True', 'False']);
+  assert.equal(a.sections[0]!.questions[0]!.answer, 'True');
+  assert.ok(a.sections[1]!.questions[0]!.text.endsWith(arSpace));
+  const b = bankRowsToWorksheet(rows, { ...O, lang: 'en', pairLang: 'ar' }).worksheet!;
+  assert.equal(b.sections[0]!.title, 'Section A – True or False [2 pts]');
+  assert.deepEqual(b.sections[0]!.questions[0]!.options, ['صح', 'خطأ']);
+  assert.equal(b.sections[0]!.questions[0]!.answer, 'صح');
+  assert.ok(b.sections[1]!.questions[0]!.text.endsWith(enSpace));
+});
+
+test('three of one type: one section, summed points, keys 1..3; fractional totals print as is', () => {
+  const ws = bankRowsToWorksheet([mcRow('a'), mcRow('b'), mcRow('c')], O).worksheet!;
+  assert.equal(ws.sections.length, 1);
+  assert.equal(ws.sections[0]!.questions.length, 3);
+  assert.equal(ws.sections[0]!.title, 'أولًا – اختيار متعدد [6 نقطة]');
+  assert.deepEqual(ws.answerKey.map(k => k.num), [1, 2, 3]);
+  const frac = bankRowsToWorksheet([mcRow('a', { marks: 1.5 }), mcRow('b', { marks: 0.5 }), mcRow('c', { marks: 0.5 })], O).worksheet!;
+  assert.equal(frac.sections[0]!.title, 'أولًا – اختيار متعدد [2.5 نقطة]');
+});
+
+test('titles and answer space are the generator\'s own wording (read from generators.ts)', () => {
+  const gen = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'ai', 'generators.ts'), 'utf8');
+  for (const w of ['اختيار متعدد', 'إجابة قصيرة', 'إكمال الفراغات', 'صح أو خطأ', ' – Multiple Choice', ' – Short Answer', ' – Fill in the Blanks', ' – True or False']) {
+    assert.ok(gen.includes(w), w);
+  }
+  for (const o of ['أولًا', 'ثانيًا', 'ثالثًا', 'رابعًا', 'Section A', 'Section B', 'Section C', 'Section D']) assert.ok(gen.includes(o), o);
+  assert.ok(gen.includes('[${pts} نقطة]') && gen.includes('[${pts} pts]'));
+  assert.ok(gen.includes("'\\n\\nالإجابة:\\n_________________________________\\n_________________________________'"));
+  assert.ok(gen.includes("'\\n\\nAnswer:\\n_________________________________\\n_________________________________'"));
 });
 
 test('answer is the quiz correctAnswer; options kept for MC and true/false', () => {

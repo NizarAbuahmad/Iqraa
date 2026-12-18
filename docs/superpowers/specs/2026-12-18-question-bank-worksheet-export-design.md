@@ -24,7 +24,7 @@ disagree about which rows are usable, why a row is skipped, or what its key is. 
 
 | from a converted quiz question | worksheet question |
 |---|---|
-| `text` (with the screen's answer space appended for fill-blank / short answer, as the offline generator does; none for MC / true-false) | `text` |
+| `text` (with the screen's answer space appended for short answer, and for fill-blank only if its stem has no blank, as the offline generator guards it; none for MC / true-false) | `text` |
 | `options` (MC and true/false) | `options` |
 | `correctAnswer` | `answer` and the matching `answerKey` entry |
 | `points`, `visual` | `points`, `visual` |
@@ -56,7 +56,7 @@ includes the type), `saveItem({ type: 'worksheet', title, subject, grade, topic,
 
 ## Testing
 
-Converter unit tests (reuse of the quiz rules, sections and their order, answer-space on fill-blank/short answer only, key numbering and
+Converter unit tests (reuse of the quiz rules, sections and their order, answer space on short answer (fill-blank only if its stem has no blank), never MC / true-false, key numbering and
 text, `points`, `visual`, no forbidden fields, nothing-converts, source pin); locale keys with exact strings; a screen source-pin test with
 mutations; the real-API browser run (ticked mixed rows → worksheet in the right order, key correct, English UI, dark, reopened from
 «ملفاتي», export sheet and print preview); status-log entry.
