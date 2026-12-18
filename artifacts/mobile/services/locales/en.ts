@@ -4436,9 +4436,9 @@ export const en = {
   qbQuizSkipped: (n: number, reason: 'type' | 'multi_select' | 'options' | 'key' | 'blanks' | 'text' | 'marks' | null) => {
     const one = n === 1;
     const head = one ? '1 selected question' : `${n} selected questions`;
-    if (!reason) return `${head} can't go in a quiz as ${one ? 'it is' : 'they are'}.`;
+    if (!reason) return `${head} can't go on the paper as ${one ? 'it is' : 'they are'}.`;
     const why = {
-      type: ['its type is not allowed in a quiz', 'their type is not allowed in a quiz'],
+      type: ['its type is not allowed on the paper', 'their type is not allowed on the paper'],
       multi_select: ['it has more than one correct answer', 'they have more than one correct answer'],
       options: ['its answer options are missing or repeated', 'their answer options are missing or repeated'],
       key: ['its answer key is unclear', 'their answer key is unclear'],
@@ -4446,13 +4446,13 @@ export const en = {
       text: ['its question text is empty', 'their question text is empty'],
       marks: ['its marks are not valid', 'their marks are not valid'],
     }[reason][one ? 0 : 1];
-    return `${head} can't go in a quiz: ${why}.`;
+    return `${head} can't go on the paper: ${why}.`;
   },
-  qbQuizNone: 'None of the selected questions can go in a quiz.',
+  qbQuizNone: 'None of the selected questions can go on a quiz or a worksheet.',
   qbQuizFailed: 'Could not create the quiz. Try again.',
   qbQuizTitle: (topic: string) => `Quiz: ${topic}`,
   qbWorksheetAction: (eligible: number, ticked: number) => (eligible === ticked ? 'Worksheet' : `Worksheet (${eligible} of ${ticked})`),
   qbWorksheetTitle: (topic: string) => `Worksheet: ${topic}`,
-  qbWorksheetInstructions: 'Answer each question in the space provided.',
+  qbWorksheetInstructions: 'Answer the following questions.',
   qbWorksheetFailed: 'Could not create the worksheet. Try again.',
 } as const;

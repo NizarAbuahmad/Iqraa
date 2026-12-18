@@ -18,14 +18,14 @@ function violations(code: string): string[] {
   yes('converter import', /import \{ bankRowsToWorksheet \} from '@\/services\/questionBankWorksheet'/);
   yes('saved as a worksheet', /saveItem\(\{\s*type: 'worksheet'/);
   yes('worksheet opened by saved id', /router\.push\(\{\s*pathname: '\/ai-tools\/worksheet',\s*params: \{\s*savedId,/);
-  yes('lesson id carried', /type: 'worksheet'[\s\S]*?formState: \{[^}]*\.\.\.\(lessonId \? \{ lessonId \} : \{\}\)/);
+  yes('lesson id carried', /type: 'worksheet',(?:(?!formState)[\s\S])*?formState: \{[^}]*\.\.\.\(lessonId \? \{ lessonId \} : \{\}\)/);
   yes('lesson id passed on', /pathname: '\/ai-tools\/worksheet',\s*params: \{[^}]*\.\.\.\(lessonId \? \{ lessonId \} : \{\}\)/);
-  yes('saved in the subject language', /type: 'worksheet'[\s\S]*?language: lang,/);
-  yes('saved topic is the paper topic', /type: 'worksheet'[\s\S]*?topic: paperTopic,\s*language: lang,/);
+  yes('saved in the subject language', /type: 'worksheet',(?:(?!formState)[\s\S])*?language: lang,/);
+  yes('saved topic is the paper topic', /type: 'worksheet',(?:(?!formState)[\s\S])*?topic: paperTopic,\s*language: lang,/);
   yes('title in the paper language', /getT\(lang\)\('qbWorksheetTitle', paperTopic\)/);
   yes('instructions in the paper language', /getT\(lang\)\('qbWorksheetInstructions'\)/);
   yes('pair and language passed', /bankRowsToWorksheet\(tickedRows, \{\s*pairLang,\s*lang,/);
-  yes('one shared latch', /if \(paperRef\.current \|\| !worksheetPlan\.worksheet\) return;\s*paperRef\.current = true;[\s\S]*?finally \{\s*paperRef\.current = false;/);
+  yes('one shared latch', /if \(paperRef\.current \|\| !worksheetPlan\.worksheet\) return;\s*paperRef\.current = true;(?:(?!const make)[\s\S])*?finally \{\s*paperRef\.current = false;\s*setMakingWorksheet\(false\);/);
   yes('quiz uses the same latch', /if \(paperRef\.current \|\| !quizPlan\.quiz\) return;/);
   no('a second latch', /\b(worksheetRef|wsRef)\b/);
   yes('only in standalone mode', /\{!evaluationId \? \(\s*<>(?:(?!<\/>)[\s\S])*?qbWorksheetAction/);
@@ -64,6 +64,7 @@ test('each worksheet pin catches the edit it exists for (mutated copies of the s
     ['instructions in the paper language', /getT\(lang\)\('qbWorksheetInstructions'\)/, "t('qbWorksheetInstructions')"],
     ['pair and language passed', /bankRowsToWorksheet\(tickedRows, \{(\s*)pairLang,/, 'bankRowsToWorksheet(tickedRows, {$1'],
     ['one shared latch', /paperRef\.current = true;\n(\s*)setMakingWorksheet/, '\n$1setMakingWorksheet'],
+    ['one shared latch', /paperRef\.current = false;\n(\s*)setMakingWorksheet\(false\);/, '\n$1setMakingWorksheet(false);'],
     ['quiz uses the same latch', /if \(paperRef\.current \|\| !quizPlan\.quiz\) return;/, 'if (makingQuiz || !quizPlan.quiz) return;'],
     ['a second latch', /const paperRef = useRef\(false\);/, 'const paperRef = useRef(false);\n  const worksheetRef = useRef(false);'],
     ['only in standalone mode', /\{!evaluationId \? \(\n(\s*)<>/, '{true ? (\n$1<>'],

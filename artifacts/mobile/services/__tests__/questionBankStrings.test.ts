@@ -97,7 +97,7 @@ test('qbQuizAction is plain when everything ticked converts, and counts otherwis
 test('qbQuizSkipped is exact for every reason at 1, 2 and 5, and for the mixed line', () => {
   const s = (t: Record<string, unknown>, n: number, r: string | null) => (t.qbQuizSkipped as (n: number, r: string | null) => string)(n, r);
   const AR: Record<string, [string, string, string]> = {
-    type: ['نوعه لا يدخل في ورقة الاختبار', 'نوعهما لا يدخل في ورقة الاختبار', 'نوعها لا يدخل في ورقة الاختبار'],
+    type: ['نوعه لا يدخل في الورقة', 'نوعهما لا يدخل في الورقة', 'نوعها لا يدخل في الورقة'],
     multi_select: ['فيه أكثر من إجابة صحيحة', 'فيهما أكثر من إجابة صحيحة', 'فيها أكثر من إجابة صحيحة'],
     options: ['خيارات الإجابة فيه ناقصة أو مكررة', 'خيارات الإجابة فيهما ناقصة أو مكررة', 'خيارات الإجابة فيها ناقصة أو مكررة'],
     key: ['مفتاح الإجابة فيه غير واضح', 'مفتاح الإجابة فيهما غير واضح', 'مفتاح الإجابة فيها غير واضح'],
@@ -110,11 +110,11 @@ test('qbQuizSkipped is exact for every reason at 1, 2 and 5, and for the mixed l
     [1, 2, 5].forEach((n, k) => assert.equal(s(ar, n, reason), `${heads[k]}: ${why[k]}.`, `ar ${reason} ${n}`));
   }
   assert.equal(s(ar, 12, 'text'), 'لن يدخل الورقةَ ١٢ سؤالًا من الأسئلة المختارة: نصوصها فارغة.');
-  assert.equal(s(ar, 1, null), 'لن يدخل الورقةَ سؤال واحد من الأسئلة المختارة، لأن ورقة الاختبار لا تقبله بصيغته الحالية.');
-  assert.equal(s(ar, 2, null), 'لن يدخل الورقةَ سؤالان من الأسئلة المختارة، لأن ورقة الاختبار لا تقبلهما بصيغتهما الحالية.');
-  assert.equal(s(ar, 5, null), 'لن يدخل الورقةَ ٥ أسئلة من الأسئلة المختارة، لأن ورقة الاختبار لا تقبلها بصيغتها الحالية.');
+  assert.equal(s(ar, 1, null), 'لن يدخل الورقةَ سؤال واحد من الأسئلة المختارة، لأن الورقة لا تقبله بصيغته الحالية.');
+  assert.equal(s(ar, 2, null), 'لن يدخل الورقةَ سؤالان من الأسئلة المختارة، لأن الورقة لا تقبلهما بصيغتهما الحالية.');
+  assert.equal(s(ar, 5, null), 'لن يدخل الورقةَ ٥ أسئلة من الأسئلة المختارة، لأن الورقة لا تقبلها بصيغتها الحالية.');
   const EN: Record<string, [string, string]> = {
-    type: ['its type is not allowed in a quiz', 'their type is not allowed in a quiz'],
+    type: ['its type is not allowed on the paper', 'their type is not allowed on the paper'],
     multi_select: ['it has more than one correct answer', 'they have more than one correct answer'],
     options: ['its answer options are missing or repeated', 'their answer options are missing or repeated'],
     key: ['its answer key is unclear', 'their answer key is unclear'],
@@ -123,16 +123,16 @@ test('qbQuizSkipped is exact for every reason at 1, 2 and 5, and for the mixed l
     marks: ['its marks are not valid', 'their marks are not valid'],
   };
   for (const [reason, why] of Object.entries(EN)) {
-    assert.equal(s(en, 1, reason), `1 selected question can't go in a quiz: ${why[0]}.`, `en ${reason} 1`);
-    for (const n of [2, 5]) assert.equal(s(en, n, reason), `${n} selected questions can't go in a quiz: ${why[1]}.`, `en ${reason} ${n}`);
+    assert.equal(s(en, 1, reason), `1 selected question can't go on the paper: ${why[0]}.`, `en ${reason} 1`);
+    for (const n of [2, 5]) assert.equal(s(en, n, reason), `${n} selected questions can't go on the paper: ${why[1]}.`, `en ${reason} ${n}`);
   }
-  assert.equal(s(en, 1, null), "1 selected question can't go in a quiz as it is.");
-  assert.equal(s(en, 5, null), "5 selected questions can't go in a quiz as they are.");
+  assert.equal(s(en, 1, null), "1 selected question can't go on the paper as it is.");
+  assert.equal(s(en, 5, null), "5 selected questions can't go on the paper as they are.");
 });
 
 test('the other quiz-action strings are exact', () => {
-  assert.equal(ar.qbQuizNone, 'لا يمكن وضع أي من الأسئلة المختارة في ورقة اختبار.');
-  assert.equal(en.qbQuizNone, 'None of the selected questions can go in a quiz.');
+  assert.equal(ar.qbQuizNone, 'لا يمكن وضع أي من الأسئلة المختارة في ورقة اختبار أو ورقة عمل.');
+  assert.equal(en.qbQuizNone, 'None of the selected questions can go on a quiz or a worksheet.');
   assert.equal(ar.qbQuizFailed, 'تعذّر إنشاء ورقة الاختبار. حاول مرة أخرى.');
   assert.equal(en.qbQuizFailed, 'Could not create the quiz. Try again.');
   assert.equal((ar.qbQuizTitle as (t: string) => string)('الاشتقاق'), 'اختبار: الاشتقاق');
@@ -152,8 +152,8 @@ test('the worksheet-action strings are exact, with the same arity in both langua
   assert.equal(w(en, 'qbWorksheetAction')(7, 9), 'Worksheet (7 of 9)');
   assert.equal(w(ar, 'qbWorksheetTitle')('الاشتقاق'), 'ورقة عمل: الاشتقاق');
   assert.equal(w(en, 'qbWorksheetTitle')('Derivatives'), 'Worksheet: Derivatives');
-  assert.equal(ar.qbWorksheetInstructions, 'أجب عن الأسئلة الآتية في المساحة المخصصة لكل سؤال.');
-  assert.equal(en.qbWorksheetInstructions, 'Answer each question in the space provided.');
+  assert.equal(ar.qbWorksheetInstructions, 'أجب عن الأسئلة الآتية.');
+  assert.equal(en.qbWorksheetInstructions, 'Answer the following questions.');
   assert.equal(ar.qbWorksheetFailed, 'تعذّر إنشاء ورقة العمل. حاول مرة أخرى.');
   assert.equal(en.qbWorksheetFailed, 'Could not create the worksheet. Try again.');
 });

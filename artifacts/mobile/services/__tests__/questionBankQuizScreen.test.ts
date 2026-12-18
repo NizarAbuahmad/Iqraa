@@ -25,7 +25,7 @@ function violations(code: string): string[] {
   yes('lesson id carried', /type: 'quiz',(?:(?!formState)[\s\S])*?formState: \{[^}]*\.\.\.\(lessonId \? \{ lessonId \} : \{\}\)/);
   yes('lesson id passed on', /pathname: '\/ai-tools\/quiz',\s*params: \{[^}]*\.\.\.\(lessonId \? \{ lessonId \} : \{\}\)/);
   yes('only in standalone mode', /\{!evaluationId \? \(\s*(?:<>\s*)?<Button\b(?:(?!<\/Button>|\/>)[\s\S])*?qbQuizAction/);
-  yes('quiz latch', /if \(paperRef\.current \|\| !quizPlan\.quiz\) return;\s*paperRef\.current = true;[\s\S]*?finally \{\s*paperRef\.current = false;/);
+  yes('quiz latch', /if \(paperRef\.current \|\| !quizPlan\.quiz\) return;\s*paperRef\.current = true;(?:(?!const makeWorksheet)[\s\S])*?finally \{\s*paperRef\.current = false;\s*setMakingQuiz\(false\);/);
   yes('title in the paper language', /getT\(lang\)\('qbQuizTitle', paperTopic\)/);
   yes('title topic by lesson id', /carriedLessonTopic\(lessonId, lang\)/);
   yes('true/false pair from the rows', /quizLanguageForRows\(tickedRows, lang\)/);
@@ -76,6 +76,7 @@ test('each quiz pin catches the edit it exists for (mutated copies of the source
     ['lesson id passed on', /params: \{ savedId, \.\.\.\(lessonId \? \{ lessonId \} : \{\}\),/, 'params: { savedId,'],
     ['only in standalone mode', /\{!evaluationId \? \(/, '{true ? ('],
     ['quiz latch', /paperRef\.current = true;/, ''],
+    ['quiz latch', /paperRef\.current = false;\n(\s*)setMakingQuiz\(false\);/, '\n$1setMakingQuiz(false);'],
     ['title in the paper language', /getT\(lang\)\('qbQuizTitle', paperTopic\)/, "t('qbQuizTitle', paperTopic)"],
     ['title topic by lesson id', /carriedLessonTopic\(lessonId, lang\)/, 'topic'],
     ['true/false pair from the rows', /quizLanguageForRows\(tickedRows, lang\)/, "(lang === 'en' ? 'en' : 'ar')"],
