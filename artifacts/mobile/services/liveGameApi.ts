@@ -57,6 +57,16 @@ export async function kickPlayer(id: string, playerId: string): Promise<void> {
   });
 }
 
+/**
+ * Deal the joined players into `count` teams (2 to 6), or turn teams off with
+ * `null`. Lobby only. Pressing it again reshuffles. Answers the host view.
+ */
+export const dealTeams = (id: string, count: number | null): Promise<HostGame> =>
+  apiJson(`/live-host/games/${encodeURIComponent(id)}/teams`, {
+    method: 'POST',
+    body: JSON.stringify({ count }),
+  });
+
 // ─── Player (no account) ────────────────────────────────────────────────────
 
 export class LiveApiError extends Error {
