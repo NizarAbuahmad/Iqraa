@@ -47,6 +47,9 @@ import {
   type CompetencyChoice,
 } from '@/services/questionBank';
 import { questionBankApi } from '@/services/questionBankApi.default';
+import { bankRowsToQuiz, dominantSkipReason } from '@/services/questionBankQuiz';
+import { saveItem } from '@/services/workspace';
+import { getT } from '@/services/i18n';
 import { ToolHeader } from '@/components/ui/ToolHeader';
 import { BackButton } from '@/components/ui/BackButton';
 import { Button } from '@/components/ui/Button';
@@ -385,6 +388,47 @@ function BankScreen() {
     else setChooserOpen(open => !open);
   };
 
+  // --- «ورقة اختبار»: the ticked rows as an ordinary quiz, saved and opened on the quiz screen (standalone mode only) ---
+  // Rows come from the loaded pages, so a tick that spans «load more» pages is found.
+  const tickedRows = useMemo(() => items.filter(q => selected.has(q.id)), [items, selected]);
+  const quizPlan = useMemo(
+    () => bankRowsToQuiz(tickedRows, { lang: lang === 'en' ? 'en' : 'ar', title: getT(lang)('qbQuizTitle', topic) }),
+    [tickedRows, lang, topic],
+  );
+  const skipReason = dominantSkipReason(quizPlan.skipped);
+  const [makingQuiz, setMakingQuiz] = useState(false);
+  const quizRef = useRef(false);
+  const makeQuiz = async () => {
+    if (quizRef.current || !quizPlan.quiz) return;
+    quizRef.current = true;
+    setMakingQuiz(true);
+    setNotice(null);
+    try {
+      // The payload shape of the quiz screen's own save, so reopening it by id works.
+      const saved = await saveItem({
+        type: 'quiz',
+        title: quizPlan.quiz.title,
+        subject: subjects[subjectIdx]!.name,
+        grade: grades[gradeIdx]!.name,
+        topic,
+        language: lang,
+        content: JSON.stringify(quizPlan.quiz),
+        formState: { gradeIdx, subjectIdx, topic, ...(lessonId ? { lessonId } : {}) },
+      });
+      router.push({
+        pathname: '/ai-tools/quiz',
+        params: { savedId: saved.id, ...(lessonId ? { lessonId } : {}), gradeIdx: String(gradeIdx), subjectIdx: String(subjectIdx), topic },
+      });
+      setSelected(new Set());
+    } catch {
+      // The selection stays: the teacher can press again.
+      setNotice({ text: t('qbQuizFailed') });
+    } finally {
+      quizRef.current = false;
+      setMakingQuiz(false);
+    }
+  };
+
   const retiringRef = useRef(false);
   const retire = async (q: BankQuestion) => {
     if (retiringRef.current) return;
@@ -674,15 +718,32 @@ function BankScreen() {
         </View>
       ) : null}
 
-      <View style={[styles.bar, { backgroundColor: colors.card, borderColor: colors.border, paddingBottom: barPad, flexDirection: row }]}>
+      <View style={[styles.bar, { backgroundColor: colors.card, borderColor: colors.border, paddingBottom: barPad }]}>
         <Text style={[styles.barCount, { color: colors.foreground, textAlign: align }]}>{t('qbSelectedCount', selected.size)}</Text>
-        <Button
-          label={actionLabel}
-          onPress={onAction}
-          fill={accent}
-          disabled={selected.size === 0 || !evaluationReady}
-          loading={adding}
-        />
+        {!evaluationId && selected.size > 0 && quizPlan.eligible === 0 ? (
+          <Text style={[styles.meta, { color: colors.mutedForeground, textAlign: align }]}>{t('qbQuizNone')}</Text>
+        ) : null}
+        {!evaluationId && skipReason ? (
+          <Text style={[styles.meta, { color: colors.mutedForeground, textAlign: align }]}>{t('qbQuizSkipped', quizPlan.skipped.length, skipReason)}</Text>
+        ) : null}
+        <View style={[styles.barActions, { flexDirection: row }]}>
+          {!evaluationId ? (
+            <Button
+              label={t('qbQuizAction', quizPlan.eligible, selected.size)}
+              onPress={() => { void makeQuiz(); }}
+              variant="secondary"
+              disabled={quizPlan.eligible === 0 || makingQuiz}
+              loading={makingQuiz}
+            />
+          ) : null}
+          <Button
+            label={actionLabel}
+            onPress={onAction}
+            fill={accent}
+            disabled={selected.size === 0 || !evaluationReady}
+            loading={adding}
+          />
+        </View>
       </View>
 
       <Toast visible={toastVisible} message={toast} onHide={() => setToastVisible(false)} bottomOffset={96} />
@@ -712,6 +773,7 @@ const styles = StyleSheet.create({
   chooserList: { flexGrow: 0 },
   draftRow: { minHeight: 44, borderBottomWidth: 1, alignItems: 'center', paddingVertical: SPACE.sm },
   draftTitle: { flex: 1, fontSize: TYPE.body, lineHeight: 24, fontFamily: 'Almarai_400Regular' },
-  bar: { borderTopWidth: 1, paddingHorizontal: SPACE.lg, paddingTop: SPACE.md, alignItems: 'center', justifyContent: 'space-between', gap: SPACE.md },
-  barCount: { flex: 1, fontSize: TYPE.body, fontFamily: 'ReadexPro_500Medium' },
+  bar: { borderTopWidth: 1, paddingHorizontal: SPACE.lg, paddingTop: SPACE.md, gap: SPACE.sm },
+  barCount: { fontSize: TYPE.body, fontFamily: 'ReadexPro_500Medium' },
+  barActions: { flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: SPACE.md },
 });

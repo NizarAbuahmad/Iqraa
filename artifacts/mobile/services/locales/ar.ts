@@ -4590,4 +4590,15 @@ export const ar = {
   qbChooseCompetencyTitle: 'اختر الكفاية التي تقيسها هذه الأسئلة',
   qbChooseAdd: 'أضف',
   qbChooseCancel: 'إلغاء',
+  qbQuizAction: (eligible: number, ticked: number) => (eligible === ticked ? 'ورقة اختبار' : `ورقة اختبار (${liveAr(eligible)} من ${liveAr(ticked)})`),
+  qbQuizSkipped: (n: number, reason: 'type' | 'multi_select' | 'options' | 'key' | 'blanks' | 'text') => `تركنا ${n === 1 ? 'سؤالًا واحدًا' : n === 2 ? 'سؤالين' : n <= 10 ? `${liveAr(n)} أسئلة` : `${liveAr(n)} سؤالًا`} من الأسئلة المحددة: ${
+    reason === 'type' ? 'هذا النوع لا يدخل في ورقة الاختبار'
+      : reason === 'multi_select' ? 'ورقة الاختبار تقبل إجابة صحيحة واحدة فقط'
+        : reason === 'options' ? 'خيارات الإجابة فيها ناقصة أو مكررة'
+          : reason === 'key' ? 'مفتاح الإجابة فيها غير واضح'
+            : reason === 'blanks' ? 'ورقة الاختبار تقبل فراغًا واحدًا في السؤال'
+              : 'نص السؤال فيها فارغ'}.`,
+  qbQuizNone: 'لا يمكن وضع أي من الأسئلة المحددة في ورقة اختبار.',
+  qbQuizFailed: 'تعذّر إنشاء ورقة الاختبار. حاول مرة أخرى.',
+  qbQuizTitle: (topic: string) => `اختبار: ${topic}`,
 } as const;

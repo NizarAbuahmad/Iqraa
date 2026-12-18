@@ -4432,4 +4432,15 @@ export const en = {
   qbChooseCompetencyTitle: 'Choose the competency these questions assess',
   qbChooseAdd: 'Add',
   qbChooseCancel: 'Cancel',
+  qbQuizAction: (eligible: number, ticked: number) => (eligible === ticked ? 'Quiz' : `Quiz (${eligible} of ${ticked})`),
+  qbQuizSkipped: (n: number, reason: 'type' | 'multi_select' | 'options' | 'key' | 'blanks' | 'text') => `${n === 1 ? '1 selected question was' : `${n} selected questions were`} left out: ${
+    reason === 'type' ? 'this type cannot go in a quiz'
+      : reason === 'multi_select' ? 'a quiz takes one correct answer only'
+        : reason === 'options' ? 'the answer options are missing or repeated'
+          : reason === 'key' ? 'the answer key is unclear'
+            : reason === 'blanks' ? 'a quiz question takes exactly one blank'
+              : 'the question text is empty'}.`,
+  qbQuizNone: 'None of the selected questions can go in a quiz.',
+  qbQuizFailed: 'Could not create the quiz. Try again.',
+  qbQuizTitle: (topic: string) => `Quiz: ${topic}`,
 } as const;
