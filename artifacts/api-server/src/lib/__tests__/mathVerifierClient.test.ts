@@ -16,7 +16,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { normaliseVerifierUrl } from "../mathVerifierClient.ts";
+import { normaliseVerifierUrl, verifierHeaders } from "../mathVerifierClient.ts";
 
 describe("normaliseVerifierUrl", () => {
   it("uses http for a Render internal host:port", () => {
@@ -64,5 +64,19 @@ describe("normaliseVerifierUrl", () => {
       "https://iqraa-verifier.onrender.com",
     );
     assert.equal(normaliseVerifierUrl("iqraa-verifier:10000//"), "http://iqraa-verifier:10000");
+  });
+});
+
+describe("verifierHeaders", () => {
+  it("sends no key header while MATH_VERIFIER_API_KEY is unset, so an unconfigured deploy keeps working", () => {
+    assert.deepEqual(verifierHeaders({}), { "Content-Type": "application/json" });
+    assert.deepEqual(verifierHeaders({ MATH_VERIFIER_API_KEY: "" }), { "Content-Type": "application/json" });
+  });
+
+  it("sends the shared secret in X-Verifier-Key once it is set", () => {
+    assert.deepEqual(verifierHeaders({ MATH_VERIFIER_API_KEY: "s3cret" }), {
+      "Content-Type": "application/json",
+      "X-Verifier-Key": "s3cret",
+    });
   });
 });

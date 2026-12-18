@@ -21,6 +21,7 @@ import {
   ActivityOutput, ActivityStep, ClassroomActivity, LessonFlowOutput, LessonPlanOutput,
   QuizOutput, WorksheetOutput,
 } from '@/services/ai/AIService';
+import { plainLessonPlan } from '@/services/ai/activityText';
 import { isEditableMaterial, looksLikeActivityContent } from '@/services/materialShape';
 import { arCountPhrase } from '@/services/arCount';
 // One map, not two. This screen kept its own copy of the same five colours;
@@ -208,11 +209,13 @@ export default function WorkspaceViewScreen() {
     );
   }
 
-  const content = parseContent(item.content) as
+  const parsed = parseContent(item.content) as
     | LessonPlanOutput | WorksheetOutput | QuizOutput | ClassroomActivity | ActivityOutput
     | null;
 
-  const kind = viewKind(item, content);
+  const kind = viewKind(item, parsed);
+  // A plan saved before generation stripped `**bold**` still holds the asterisks.
+  const content = kind === 'lesson' && parsed ? plainLessonPlan(parsed as LessonPlanOutput) : parsed;
   // The material reads in its own language: English is prepared in English
   // whatever the UI, and its stored language says which copy this is. A
   // ready-made sheet is Arabic whatever the UI; laid out LTR, its brackets and
@@ -942,7 +945,7 @@ function QuizView({ quiz, colors, isRTL, t, accent, lang }: {
 // ─── Lesson Flow renderer ─────────────────────────────────────────────────────
 
 const FLOW_TEAL = palette.primary;
-const FLOW_NAVY = '#081B3A';
+const FLOW_NAVY = '#1E1B5E';
 // The steps' icons and colours: constants/lessonFlowSteps.ts, shared with the builder (ai-tools/lesson-flow.tsx).
 const WARMUP = flowStepColor('warmup', FLOW_NAVY);
 const ACTIVITY = flowStepColor('activity', FLOW_NAVY);

@@ -118,7 +118,7 @@ Without an OpenAI key, the API process will not start (AI client initializes at 
 | `AI_MODEL_DOCUMENTS` | unset (documents use `AI_MODEL_GENERATE`) | Model for lesson plans, worksheets, quizzes and slide decks only. Set to `claude-sonnet-5-5` to have Claude write them; needs `ANTHROPIC_API_KEY`, otherwise it is ignored with one warning. Not `AI_MODEL_GENERATE`, which exam generation and grading send straight to OpenAI |
 | `ANTHROPIC_API_KEY` | unset (no Claude calls) | Key for the Claude models above. Read when a call is made, never at start-up. On Cloud Run it is a Secret Manager reference — recipe in `docs/deploying.md`, «Claude for documents» |
 | `AI_CLAUDE_EFFORT` | `medium` | `low`, `medium`, `high`, `xhigh` or `max` for Claude calls. `medium` is what the comparison measured; anything else is ignored |
-| `ADMIN_DEBUG_KEY` | unset (endpoint 404s) | Set to see recent server errors at `GET /api/healthz/errors` (header `x-admin-key`) |
+| `ADMIN_DEBUG_KEY` | unset (endpoint 404s) | Set to read `GET /api/healthz/errors`, `/healthz/pool` and `/healthz/ai-budget` (header `x-admin-key`) |
 | `UNSPLASH_ACCESS_KEY` | unset (Slides Maker skips the image slide) | Free Unsplash "Demo" key — Slides Maker fetches one topic photo per deck when set |
 | `YOUTUBE_API_KEY` | unset (Slides Maker skips the video slide) | Free YouTube Data API key — Slides Maker searches for one real explainer video per lesson when set |
 | `R2_ENDPOINT` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` / `R2_BUCKET` | unset (R2 simply not used) | Cloudflare R2 (S3-compatible), `R2_BUCKET` defaults to `iqraa-media`. See "Hosting source PDFs on R2" below |
@@ -134,7 +134,9 @@ OpenAI unless you deliberately flip both switches:
    (mobile — copy into `artifacts/mobile/.env` too) and restart both dev
    servers.
 3. Watch spend at any time: `GET http://localhost:8080/api/healthz/ai-budget`
-   → `{ liveMode, model, spentUsd, limitUsd, remainingUsd }`.
+   with the header `x-admin-key: $ADMIN_DEBUG_KEY` (set it in `.env`; without
+   it the route answers 404) → `{ liveMode, generationModel, chatModel,
+   spentUsd, limitUsd, remainingUsd, … }`.
 4. Once `spentUsd` reaches `AI_BUDGET_USD`, the AI routes stop calling
    OpenAI and return `429`; the mobile client falls back to mocked content
    automatically (same path it uses for any AI-service error). It says so:

@@ -21,6 +21,16 @@ export interface RateLimitStore {
   hit(key: string, windowMs: number): Promise<RateLimitHit>;
 }
 
+/**
+ * A store that can also be read without counting — what a limiter that counts
+ * only some requests (`createMissLimiter`) needs to ask "is this caller already
+ * over?" before the request is handled. `null` means no live bucket: the key
+ * has never been counted, or its window has ended.
+ */
+export interface PeekableRateLimitStore extends RateLimitStore {
+  peek(key: string): Promise<RateLimitHit | null>;
+}
+
 async function loadDb() {
   const [{ db, rateLimitBuckets }, { sql }] = await Promise.all([
     import("@workspace/db"),
@@ -43,7 +53,18 @@ async function loadDb() {
  * container's: instances share no wall clock, and a skewed one would hand out
  * a fresh allowance early.
  */
-export const pgRateLimitStore: RateLimitStore = {
+export const pgRateLimitStore: PeekableRateLimitStore = {
+  /** Read-only: never creates, extends or increments a bucket. An expired row reads as absent. */
+  async peek(key: string): Promise<RateLimitHit | null> {
+    const { db, rateLimitBuckets, sql } = await loadDb();
+    const [row] = await db
+      .select({ count: rateLimitBuckets.count, resetAt: rateLimitBuckets.resetAt })
+      .from(rateLimitBuckets)
+      .where(sql`${rateLimitBuckets.key} = ${key} AND ${rateLimitBuckets.resetAt} > now()`)
+      .limit(1);
+    return row ? { count: row.count, resetAt: row.resetAt } : null;
+  },
+
   async hit(key: string, windowMs: number): Promise<RateLimitHit> {
     const { db, rateLimitBuckets, sql } = await loadDb();
     const windowSecs = windowMs / 1000;

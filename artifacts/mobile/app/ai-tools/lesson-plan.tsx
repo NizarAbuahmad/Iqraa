@@ -14,6 +14,7 @@ import { remoteAIService as aiService } from '@/services/ai/RemoteAIService';
 import { getUnitPriorKnowledge, resolveGeneratorGrounding, type GeneratorGrounding } from '@/services/kbContext';
 import { pooledVariantId } from '@/services/ai/regeneration';
 import { LessonPlanOutput } from '@/services/ai/AIService';
+import { plainLessonPlan } from '@/services/ai/activityText';
 import { getPickerGrades, getPickerSubjects } from '@/services/curriculumData';
 import { getLessonById, getLessonsForUnit, getUnitForLesson } from '@/services/knowledgeBase';
 import { stagesFromLessonPlan } from '@/services/ministryPlan';
@@ -325,8 +326,8 @@ export default function LessonPlanScreen() {
       getItem(params.savedId).then(item => {
         if (item) {
           try {
-            const parsed = JSON.parse(item.content) as LessonPlanOutput;
-            setResult(parsed);
+            // Saved before the asterisks were stripped on generation.
+            setResult(plainLessonPlan(JSON.parse(item.content) as LessonPlanOutput));
           } catch { /* noop */ }
           setFavorited(item.isFavorite);
         }

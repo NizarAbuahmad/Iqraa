@@ -10,18 +10,17 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
-## Eight fixes from the 2026-11-27 app review — 2026-11-27
+## Eight fixes from the 2026-11-27 app review — 2026-12-18
 
-A read-only review of the whole app (five parallel reviews: teacher tools, classroom and assessment, students and
-parents, curriculum and admin, platform) listed eight small items that were bugs or risks rather than features. Each
-is its own commit on this PR.
+A read-only review of the whole app on 2026-11-27 (five parallel reviews: teacher tools, classroom and assessment,
+students and parents, curriculum and admin, platform) listed eight small items that were bugs or risks rather than
+features. Seven ship in this PR (#1580), each its own commit.
 
-**1. Privacy policy names Anthropic, Crashlytics and the photo scans** (`constants/legal.ts`, `LEGAL_VERSION`
-2026-11-27). Since 2026-11-21 Claude writes lesson plans, worksheets, quizzes, slides and student explanations, and
-either provider backs the other up; §3 and the provider list named only OpenAI. Firebase Crashlytics (Android, since
-1.5.0) was not listed. And a teacher's photo of a marked paper (`POST /attempts/:id/scan-marks`) or of a printed exam
-(`POST /evaluations/scan-paper`) goes to the model and is not kept — it can show a student's name and marks; §3 now
-says so. **Not reviewed by a lawyer**, and the Play Console data-safety form was not checked against it.
+**1. The privacy policy is not in this PR.** It does not name Anthropic (Claude writes lesson plans, worksheets,
+quizzes, slides and student explanations since 2026-11-21, and either provider backs the other up), Firebase
+Crashlytics (Android, since 1.5.0), or that a teacher's photo of a marked paper or a printed exam goes to the model.
+That text was split into its own draft PR on 2026-12-18 so it can wait for a lawyer and the Play Console data-safety
+form without holding the code fixes back.
 
 **2. Saved materials are filed under the lesson they were grounded on.** Quiz, worksheet/homework, lesson plan and
 activity saved no `lessonId`, so `saveItem` re-derived it from the title with no grade or subject — a repeated title
@@ -62,7 +61,8 @@ the web; both write pixels only (read from the manipulator's 14.0.8 source: `UII
 PNG, GIF and WebP are re-encoded only when too big, so transparency and animation survive. A JPEG/HEIC that cannot
 be re-encoded is not sent (callers read it as a cancelled pick, with no message) rather than sent with its location.
 **Not covered:** `pickTeachingImages` and the `image/*` option of `pickTeachingDocuments`
-(`services/documents/pick.ts`) still pass raw files.
+(`services/documents/pick.ts`) still pass raw files; since #1716 and its follow-up the API strips their metadata
+before storing them («Uploaded photos lose their location metadata before they are stored»).
 
 **8. Admins are alerted when live AI breaks or its budget runs low** (`lib/aiAlerts.ts`, `lib/providerFallback.ts`,
 `lib/aiBudget.ts`). The 2026-11-20 OpenAI credit outage alerted nobody. A provider account error (401/402/403/404,
@@ -82,6 +82,1313 @@ read, the limit falls back to once per instance. Tapped, the pushes open `/admin
 **Not verified.** Nothing was opened in a browser or on a phone. No real push or email was sent; the alert dedupe
 was exercised against fakes, not `rate_limit_buckets`. EXIF removal and Android orientation after the re-encode were
 not checked on a geotagged photo. Retry timing was not tried on bad wifi.
+
+## Academy videos: Arabic voiceover for all 16 lessons (2026-12-18)
+
+**What.** Each «أكاديمية إقرأ» lesson video now carries an Arabic narration of its burned-in captions (the captions stay, for sound-off viewing). One ElevenLabs generation per lesson (`eleven_v4`, voice «Mahmoud - Arabic Teacher», a male MSA voice) is committed under `e2e/academy/voice/<id>.mp3`, with `<id>.json` holding the scene `cuts` (`[start, end]` seconds, read by hand from the per-word timings). The recorder holds each scene for max(`hold`, narration length + 600 ms), and `assemble.mjs` cuts each scene's slice, delays it to the scene's start and encodes AAC mono 56 kbps. A lesson without a voice file stays silent.
+
+**Spoken form differs from the caption only where reading aloud needs it**: «PDF» is «بي دي إف», «PPTX» «بوربوينت», «⋯» «النقاط الثلاث», «الخطوة 4» «الخطوة الرابعة».
+
+**Where.** `e2e/academy/voice.mjs` (new, `loadVoice` checks the cut count equals the scene count), `recorder.mjs`, `assemble.mjs`, `record.mjs`, `voice/`. Published to Site_Iqra by `publish.mjs` as before; the site rebuild is Site_Iqra#60. Recorder tooling only: nothing in the app changes, so no «ما الجديد» entry.
+
+**Verified.** All 16 lessons recorded and passed `check.mjs` (≤ 3 MB, 780x2024); every video has an audio stream; every scene lasts at least its narration plus 0.6 s; typecheck and CI green.
+
+**Not verified.** The Arabic pronunciation and tone were judged by the product owner by ear on five lessons (quiz, evaluation, games, parents, whiteboard), not all sixteen. Playback with sound in a browser was not tested. Known blemishes that ship as they are: the results card shows 94.5% on a pending paper, and one caption line is clipped on the check-before-class closing frame. Re-narrating a lesson spends ElevenLabs credits, so edit `voice/<id>.*` only on purpose.
+
+## Prior-knowledge review: a title that names two cases has each worked — 2026-12-17
+
+**What.** The one rough edge left by «the re-teach / oral-question fix, checked on production» (2026-12-12): a
+concept titled «… ميلها إلى فقد الإلكترونات أو اكتسابها» got a worked example of losing only. The re-teach clause
+(`PRIOR_REVIEW_SHAPE_AR`/`_EN`, `prompts.ts`) now adds: if the title names two or more cases, the example, or a
+short second one, works each. Live prompt only; the offline `lpPriorReview` writes no worked example, so it needed
+nothing. `PRIOR_REVIEW_CLAUSE_VERSION` bumped to `2026-12-17`, so only the pools of plans that ask for a review
+restart.
+
+**Verified.** The new assertion (AR and EN, with and without readiness results) failed before the edit and passes
+after. API `pnpm build` then `pnpm test`: 3,747 pass, 0 fail, 0 skipped; `pnpm run typecheck` clean.
+
+**Not verified.** No live plan read yet: whether a model now works both cases is unchecked on production. Not run
+locally: mobile suite, curriculum, math-verifier (none touched).
+## Thirteenth activity format: solution chain «سلسلة الحل» (2026-12-17)
+
+**What.** A new type in the Activity tool, `solution-chain`. Groups of four share one speaking baton (a pen). The holder says ONE step of the solution in the form «الخطوة… لأن…» and passes it on; any student may say «قف» and ask «لماذا؟», and the speaker must justify the step or change it. Nobody writes until the chain reaches the answer; then one student writes it as it was said and the others check. The second card starts the chain from another student; each group tells where someone said «قف»; the teacher fixes the answers. It differs from reciprocal teaching (the roles speak before calculating, not during it), numbered heads (no draw) and inside-outside (the group stays together).
+
+**Where.** Offline blueprint and registry (`activityBlueprints.ts`), Grades 1–3 «نكمل معًا» (`activityFirstGrade.ts`), live clauses `ACTIVITY_FORMAT_RULES_AR/_EN`, `typeLabel` and `SPEAKING_AR/_EN` (api-server), `ACTIVITY_TYPE_IDS` (appended), the `activityType` union, i18n, a «ما الجديد» entry and the tests that pin formats apart.
+
+**Verified.** Typecheck, mobile suite, api-server build and suite (see the PR).
+
+**Not verified.** A live-model run of the new prompt clauses, the printed answer keys against the bank, a browser look.
+
+## Lesson plans: labelled cards («بطاقة 1: …») get a line each too — 2026-12-17
+
+**What:** `breakInlineSteps` (`artifacts/mobile/services/ai/activityText.ts`, #1713) put a live plan's «1) … 2) …»
+steps on their own lines, but a run of labelled cards written as one paragraph («بطاقة 1: … بطاقة 2: …») stayed on one
+line. It now breaks those too: one word, a number and a colon («بطاقة 1:», «البطاقة ٢:», «Card 3:»), the same label
+(«البطاقة» and «بطاقة» count as one) counting up from 1, at least two of them. A single label, two different labels,
+a run that does not start at 1 and a reference with no colon («الصفحة 1 ثم الصفحة 2») are left alone, and a label
+that already starts a line is not touched, so it stays idempotent. It runs through `plainLessonPlan` like the steps,
+so live, offline and reopened plans all get it.
+
+**Verified:** four new tests in `lessonPlanPlainText.test.ts`, which fail without the change. Offline plans of all five
+styles in both languages, three topics each, were scanned: their only labels are the English «Card N:» lines, already
+one per line, so they come out unchanged. The full mobile suite and the monorepo typecheck pass.
+
+**Not verified:** not checked against a new live plan. A two-item list the model writes as «السؤال 1: … السؤال 2: …»
+inside a sentence is now split too, which is intended. No «ما الجديد»: a line break in plan text is not a feature.
+
+## Lesson plans: the live prompt asks for a «جادّ» question too — 2026-12-17
+
+**What:** the copy review on 2026-12-08 (#1642) changed the offline collaborative step's «سؤالًا واحدًا حقيقيًا»
+to «جادًّا», but the live prompt (`LESSON_STYLE_RULES_AR` in `artifacts/api-server/src/lib/prompts.ts`) still asked for
+«سؤال حقيقي» in the `collaborative` clause and «سؤالًا حقيقيًا» in the `teach-collaborate` clause, and the model copied
+those words into the plan. A production plan (Grade 5 digital skills, direct + collaborative, 2026-12-13) showed it.
+Both clauses now say «جادّ» / «جادًّا». The other «حقيقي» uses in the prompts («اعتماد متبادل حقيقي», «اختبار مدرسي
+حقيقي», «أدوات حقيقية») were not part of that review and stay.
+
+**Verified:** a new test in `lessonStylePrompts.test.ts` fails both styles on the old prompt and passes on the new one. API
+build and the full API suite pass (3,747 tests), and the monorepo typecheck is clean.
+
+**Not verified:** no live plan has been generated with the new prompt. The model is asked for the word, not forced to
+use it, so a plan can still say «حقيقيًا». Plans already saved keep their text. No «ما الجديد»: a one-word change
+to the prompt is not a feature.
+
+## Privacy policy: uploaded images are stripped of device data — 2026-12-16
+
+**What:** the §1 sentence in `artifacts/mobile/constants/legal.ts` (both languages) said an attached image "may be stored as your
+device produced it, with the metadata embedded in it". It now says the device's embedded data (including where the photo was taken)
+is removed before storing, only the orientation is kept, and that this holds for JPEG, PNG, WebP and HEIC uploaded since
+2026-12-13; other formats such as GIF, a file we cannot read, and images uploaded before that date are unchanged. `LEGAL_LAST_UPDATED`
+and `LEGAL_VERSION` moved to 2026-12-16 (`legalVersion.test.ts` keeps them together), so a NEW sign-up records the new version;
+nothing asks an existing account to accept it.
+
+**Verified:** `legalDocs.test.ts` and `legalVersion.test.ts` pass (8 tests). The claim matches `lib/imageMetadata.ts` (#1703, #1712)
+as deployed.
+
+**Not verified / for the owner:** the text was written by a model and not reviewed by a lawyer, like the rest of the policy. The
+claim is only as true as the stripper: no real phone photo has been checked yet. The version bump is a judgement call (a change
+in the user's favour); revert those two lines if you would rather not move the version. No «ما الجديد»: a policy sentence is not a
+feature.
+
+## «هدف الصف»: a standing weekly homework goal for a class — 2026-12-16
+
+(The PR went up on 2026-12-13; this entry and the `class-goal` «ما الجديد» entry were re-dated to the day it merged, 2026-12-16.)
+Design: `docs/superpowers/specs/2026-12-13-class-goal-design.md`; plan: `docs/superpowers/plans/2026-12-13-class-goal.md`.
+
+**What was built.** A teacher sets one target per class (50, 60, 70, 80, 90 or 100 percent). Each week the app counts the
+homework that fell due that week and how much of it the class ticked **on time**, against that target. Nothing in it touches
+marks, mastery, the path, streaks or rankings, and it names no student.
+- **Schema:** one nullable column, `class_groups.homework_goal_percent` (null = no goal), migration `0037_colossal_scorpion`
+  (`ADD COLUMN` only, so no `destructive-migration: ok`). The database does not enforce the six values; the API does.
+- **API (three routes):** `PUT /classes/:id/homework-goal` `{ percent: 50..100 | null }` and `GET /classes/:id/homework-goal` for the
+  class's teacher (`{ target, thisWeek, lastWeek }`, each week `{ weekStart, done, possible, percent, reached }`; a class that is not
+  the caller's, is missing or archived is a 404, a bad percent a 400), and `GET /student/class-goals` for a student account
+  (`{ goals: [{ classGroupId, name, nameAr, target, thisWeek: { weekStart, percent, reached }, lastWeek: { weekStart, percent } }] }`,
+  percentages only: no `done`, `possible`, student id or name). Code: `modules/homework/classGoal.ts` (pure),
+  `lib/classGoalCounts.ts` (the one query), `routes/classGoal.ts`, `routes/studentClassGoals.ts`.
+- **App:** `ClassGoalCard` at the top of the class screen's «الواجبات» tab (`components/classes/HomeworkTab.tsx`): «ضع هدفًا للصف»,
+  then a stepper over the six targets, the week's bar with «N من M» and the target marked on it, last week's percent, and
+  «إيقاف الهدف». `ClassGoalBar` is one line above the homework list on «المدرسة» (`app/(tabs)/school.tsx`): «هدف الصف 80٪ · الآن 60٪»
+  with a thin bar, one per class. `services/classGoal.ts` (pure) turns the payloads into display states; `classGoalApi.ts` fetches.
+  «ما الجديد» entry `class-goal` (teachers and students, no `route`, dated 2026-12-16). Not a tool, so no `toolId`. No native
+  module, so `app.json`'s `version` is not bumped.
+
+**How it works.**
+- **Computed on read.** The only stored value is the target. There is no weekly job and no results table; every number comes from
+  `homework` and `homework_completions` at the moment it is asked for.
+- **The week** is Sunday 00:00 to Saturday 23:59:59.999 Asia/Amman (fixed UTC+3), named by its Sunday as `YYYY-MM-DD`. A homework
+  belongs to the week its Amman due day falls in. Last week is the same rule on the Sunday seven days earlier.
+- **On time** means `done_at <= due_at`. A project hand-in counts through the same row. A tick taken back and made again after the due
+  moment is late, as it already was.
+- **Who is counted** is the class's *trackable* students: live roster rows that are members of the class **and** have a `self` link.
+  A child with no account cannot tick, so is never counted as missing; a child who left the class stops counting at once.
+  `possible` = homework in the week × trackable students; `done` is bounded by it (ticks of counted students only).
+- **Percent** is `floor(done × 100 / possible)`, null when `possible` is 0 (so a week with no homework is never «0%»). **`reached`** is the
+  integer test `done × 100 >= target × possible`, never the rounded percent, so 79.9% is not «80».
+- **Privacy:** the student route answers nothing for a class with fewer than 5 trackable students (`CLASS_GOAL_MIN_STUDENTS`), or with no
+  goal. The teacher still sees the class whatever its size. Parents are served nothing: no route, and the school tab does not even ask.
+- **The student route is the one new reader through the owner connection (`systemDb`).** A student's own identity cannot read the other
+  students' `homework_completions` under row-level security, so the same query on their connection would quietly count only their own
+  ticks. The class ids it queries come only from the account's own `self` links, resolved first, and only the aggregate leaves the file.
+  `studentClassGoals.ts` is added to the pinned list in `systemDbFiles.test.ts` with that reason. The teacher route uses `db`.
+- **The roster-consent gate is inherited, for writes only.** `requireRosterConsent` refuses a roster *write* and lets reads through, so
+  the PUT answers 403 `roster_consent_required` to a teacher who never attested, as on every other write under `/classes`, and the
+  GET is **not** gated. Such a teacher would see the card, and saving would fail with the generic «تعذّر حفظ هدف الصف.» (the card does
+  not branch on the 403). Rare, but not impossible: reads stay open so that a teacher whose classes pre-date the gate keeps working.
+
+**Verified.**
+- Pure module: `modules/homework/__tests__/classGoal.test.ts`, 15 tests (week boundaries, including an instant that is already
+  tomorrow in Amman but still today in UTC; `reached` at the exact line; no homework). The `done_at` / `due_at` boundary is not in the
+  pure module: it is the SQL predicate, so it is tested in the database suite below.
+- Real Postgres, against the built bundle: `routes/__tests__/classGoal.db.test.ts`, 18 tests: who may call, 404 for another teacher's /
+  a missing / an archived class and 400 for a bad percent, a teacher with no `roster_consent_at` (GET 200, PUT 403 `roster_consent_required`,
+  nothing stored), set and clear, an account-less child not counted, a child who left not counted, an archived homework not counted, a late
+  tick not counted, **a tick 1 ms before `due_at` and one exactly at it counted and one 1 ms after it not**, **a student whose roster row is
+  archived (still a member, still self-linked) in neither `possible` nor `done`**, a child counted once when a parent is linked as well, no
+  percent for an empty week, the student view as percentages only with its exact key set, nothing for 4 trackable students (also 4 of 5
+  members with an account), the 5-student floor, a student sees only their own classes, a parent is refused, the flag-off answer, and a test
+  with **row-level security enforced** that the student route counts the OTHER students' ticks.
+  **Mutation checks** (each rebuilt, run, restored, rebuilt, green): (1) `lte(done_at, due_at)` → `lte(done_at, due_at + 1 ms)` failed the
+  1 ms test alone (`expected: 2, actual: 3`); (2) dropping both `isNull(students.archivedAt)` filters failed the archived-student test
+  alone (`expected: 1, actual: 2`); (3) pointing the student route at `db` instead of the owner connection made the row-level-security
+  test fail (14 of the then 15 passed). That third one fails at the class listing, because the student's own identity cannot read
+  `class_groups` or the completions under row-level security: it proves the owner connection is needed, not that the 60% line itself
+  is read wrongly. The restored route passes.
+- `mountOrder.test.ts` (an unowned path is a 404, not a 401, for the goal paths) and the `systemDbFiles.test.ts` pin, both green.
+- Mobile: `services/__tests__/classGoal.test.ts`, 9 tests; `whatsNew.test.ts`, `i18n.test.ts` and `i18nTerminology.test.ts` 62/62 with
+  the new entry (no `route`: `/school` is the only one the test accepts for both roles, and a teacher's tab bar hides it).
+- **In a real browser, against a throwaway Postgres** (38 migrations applied, the built API, `dev:mobile:web`; users seeded in SQL
+  with minted tokens): a class of 5 trackable students with 3 homework due this week and 9 on-time ticks plus 1 late one. The database
+  said possible 15, done 9, so **60%, and the card said «9 من 15»**; the late tick was not counted (the homework list's own «أنجزه
+  5 من 5» does count it, as designed). Last week 3 of 5 = 60% matched. The stepper moved through the six values only and the DB value
+  followed (80, then 70; at 50 the card added «وصل الصف إلى الهدف»); «إيقاف الهدف» set it back to null. **Adding a homework due this
+  week from the same screen took the card from 9/15 to 9/20, and deleting it took it back to 9/15, with no reload.** Arabic: the bar
+  fills from the right and the target mark sits at the matching offset; English: from the left; both at 390 px and 1280 px with no
+  horizontal overflow; light and dark. A student of that class saw «هدف الصف 80٪ · الآن 60٪» (and «Class goal 80% · now 60%»); the
+  payload held only the percentage fields. A class of 4 trackable students (and the same class after one member was removed) returned
+  `{"goals":[]}` and drew no bar; a parent linked to a student drew no line and made no request. A class with no homework due this week
+  showed «هدف الصف 80٪ · لا واجبات هذا الأسبوع» to the student and the teacher card's empty-week line, never «0%». (The teacher's
+  line read «لا واجبات تستحق هذا الأسبوع» in that run; it was reworded afterwards to «لا واجبات موعدها هذا الأسبوع», a string change
+  that was not re-seen in a browser.)
+  No `pageerror`, no failed request, no 4xx from the goal routes; the one new console line is the dev-only
+  `props.pointerEvents is deprecated` (33 other call sites already raise it).
+- The whole-monorepo typecheck and the full api-server and mobile suites are recorded on the next line.
+
+**Full local suites on the final head:** root `pnpm run typecheck` exit 0 (the five known stale-generated-route errors on the mobile
+package did not appear on this last run); api-server `pnpm build` then `pnpm test` against a throwaway Postgres 4484/4484 pass (re-run after the final-review fixes, which added three DB tests);
+mobile `pnpm test` 11143 tests, 11133 pass, 0 fail, 10 skipped (also re-run after the fixes). Not run locally: the curriculum `test`/`verify`, the math-verifier
+tests and the Playwright smoke test (nothing in them was touched); CI on the PR head is the authoritative check.
+
+**Not verified.**
+- A real device (iOS or Android), or the web app against production.
+- The production over-the-air update: nothing has been published to the `preview` or `production` channel, and the migration has not
+  run on production.
+- A class of exactly 5 on production data; every 5-student case above is seeded.
+- A teacher with no roster consent, in a browser: the API test covers GET 200 and PUT 403, but the card's own path (it shows, and saving
+  ends on the generic «تعذّر حفظ هدف الصف.») is covered by neither a test nor a browser run.
+- The student screen's `loadGoals` clearing on an account change, and its `console.warn` on a failed request, were not exercised
+  in a browser or by a test (`school.tsx` imports react-native, so the mobile runner cannot load it).
+- The student's «goal reached» state in a browser (the teacher's «وصل الصف إلى الهدف» was seen; the student bar has no such wording).
+- Dark mode was checked by emulating the system scheme, because the app has no in-app switch.
+- The Arabic strings were not read by a second person.
+
+**Left out on purpose.** Parents seeing it; a history of past weeks, a results table or a weekly job; notifications («وصل الصف إلى
+هدفه»); a `Celebrate` moment (it has five fixed moments, a sixth needs its own design); goals on practice or quiz mastery, per-homework
+targets or dated challenges; any per-student view, ranking or streak; and checking that a tick means the work was done (the app never
+has for homework ticks).
+
+**Known limits.**
+- **Last week is computed live**, so it can still move: a tick taken back, a roster change, an archived homework, a rewritten `done_at`.
+- **A small week swings hard.** One homework × five students is five ticks, so one child moves the bar by 20 points. That is why the
+  teacher card shows «N من M» and the student bar does not.
+- **The percent is ticks the students recorded, not checked work.** Nothing says a student did the homework.
+- **A teacher who never attested to roster consent** is refused only on the PUT (403 `roster_consent_required`); the card still shows and
+  the save ends on the generic failure line. Rare (a teacher whose classes pre-date the gate); see above.
+- **The student bar has no «reached» wording by design:** a student who met the goal sees the bar at or past the mark, no words and no
+  celebration.
+- **Digits are Latin with «٪»,** as the rest of the Arabic UI and `hwDoneCount` do, not the Arabic-Indic «٨٠٪ · ٦٣٪» of the spec's example.
+- **«ما الجديد» has no «جرّبها» button.** `/school` is the only screen the test accepts for both roles, but that tab is hidden for a
+  teacher (`tabVisibility.ts`: `school` is `!isTeacher`), so a route would drop a teacher on the student/parent screen. The
+  entry carries none; the teacher's card is on a class's «الواجبات» tab.
+- **Small leftovers from the browser check and the reviews** (none blocking):
+  - Within the Arabic teacher card the stepper's «80٪» and last week's «٪60» put the percent sign on different sides (both valid bidi).
+  - The bars carry `aria-label` but no `aria-valuenow` on web (react-native-web does not map `accessibilityValue`).
+  - A refresh skipped because a save was failing is lost until the next homework list read; the card pops in after loading, with no
+    reserved height.
+  - The goal's `Executor` is narrowed to `Pick<typeof db, "select">`, and the three reads behind a week are not in one transaction
+    (`done <= possible` holds by the unique constraints, not by a snapshot).
+  - Untested: a due moment exactly on the week's first or last millisecond.
+  - **The floor counts roster rows, not distinct people:** one account self-linked to two rows of the same class is counted twice in
+    `trackable` (and in `possible`), so it can lift a class over the 5-student floor.
+  - **No test for a project hand-in counting.** By construction it ticks the same `homework_completions` row (so it should count when on
+    time), but no test hands a project in and reads the goal.
+  - **`pointerEvents` as a prop** in the stepper wrapper raises react-native-web's deprecation warning; 33 other call sites do too.
+
+## Lesson plans: each numbered step on its own line — 2026-12-13
+
+**What:** a live plan (Grade 5 digital skills, Direct + Collaborative, checked on `app.iqrra.com` after the asterisk fix)
+wrote its main activity as one paragraph, «… بعد. 1) سأفتح المتصفح … 2) سأكتب …», and the plan view prints a field as
+one paragraph per line. `breakInlineSteps` (`services/ai/activityText.ts`) now puts each step on its own line, and
+`plainLessonPlan` runs it on every field, so it applies wherever the asterisks are stripped: generation (live and offline,
+chat included) and reopening a saved plan. Only a real list is broken: markers of one style («1)» or «1.», latin or
+Arabic-Indic digits) after a space, counting up from 1, at least two of them. A sentence ending «صفحة 3.», a decimal, «(1)»,
+a lone «1)» or a list already one per line is left alone; a second run changes nothing.
+
+**Verified:** `lessonPlanPlainText.test.ts` (the live paragraph above, both marker styles, Arabic-Indic digits, six
+texts that must not change, idempotence); mobile typecheck and suite.
+
+**Not verified:** not checked in a browser or on a live plan after the change. The live prompt is unchanged, so the
+model still writes the paragraph and the client breaks it. Lists numbered some other way («بطاقة 1: … بطاقة 2:», «أولًا،
+ثانيًا») stay on one line.
+
+## `/auth/redeem` counts guesses that missed, not just requests — 2026-12-13
+
+**What.** `POST /auth/redeem` creates an account linked to a child from a per-student code (a student self-link, or a guardian
+link), so it is the one code route where a correct guess is worth something (security review, 2026-12-10). It already had two
+limits: 300 requests an hour per address and 100 an hour per code. Both count every request, and the first is loose because a
+class of about thirty redeems through one school address. A guesser never gets near 300 misses a minute, so for them the
+ceiling was effectively an hour of 300 free guesses, round the clock. Now a third limit counts **only the misses** (a code that
+is unknown, expired or archived, which the route already answers alike as 400 `claim_code_invalid`), 60 an hour per address,
+and refuses before the code is looked at. A correct code costs nothing, so a room redeeming its codes never feels it; a loop
+over the code space is all misses and runs out after 60. Over it the answer is 429 `rate_limited` with `Retry-After`, **a
+correct code included**: otherwise the refusal would itself say which guesses were right.
+
+**How.** `createMissLimiter` (`lib/rateLimit.ts`) returns `{ guard, recordMiss }`. `guard` reads the count without changing it
+(`peek`, new on the Postgres store in `lib/rateLimitStore.ts`: read-only, never creates or extends a row), `recordMiss` adds
+one. The spec is `REDEEM_GUESSES_HOURLY` in `lib/codeLookupLimits.ts`. In `routes/auth.ts` the guard sits after the two
+existing limiters and `recordMiss` runs only when `resolveClaimCode` answers `claim_code_invalid`.
+
+**Verified.** `missLimiter.test.ts` (6: only misses count, exactly `max` allowed then 429 with `Retry-After`, per caller, resets
+with the window, a store error fails open and never rejects, bucket namespaced apart from `createRateLimiter`);
+`codeLookupLimits.test.ts` (the ceiling is at least three times tighter than the request limit and still at least 40). Against
+the built API on a throwaway Postgres: 60 distinct bad codes answered 400, the 61st 429 `rate_limited`; the miss bucket read 60
+(the refusal did not increment it) while the request limiter read 61. api-server 3715 tests pass, monorepo typecheck clean.
+
+**Not verified / limits.** The 60 is my own sizing (a class of thirty with two typos each), not traffic data: a school that
+mistypes more than that in an hour is refused until the window ends. It is still an address limit, so someone with many
+addresses is not stopped. A correct code was not exercised against a seeded database here; the counting rule is one condition
+on the refusal code, and the unit test covers "not recorded, not counted". `/auth/claim` is unchanged (authenticated, 10 an
+hour per user).
+
+**Left as is on purpose.** A live class code with no name answers `claim_needs_name`, and a parent on a class code
+`claim_parent_needs_student_code`. Both say the code is live, but `GET /auth/join/:code` already confirms a live class code
+and returns its roster (itself capped hourly since #1691), so these add no oracle, and hiding them would only confuse a child
+who forgot to pick a name. Unknown, expired and archived codes were already indistinguishable.
+
+## WebP and HEIC uploads lose their metadata too — 2026-12-13
+
+**What:** `stripImageMetadata` (`artifacts/api-server/src/lib/imageMetadata.ts`, from «Uploaded photos lose their location
+metadata before they are stored») now also handles `image/webp`, `image/heic` and `image/heif`. WebP: the `EXIF` and `XMP `
+chunks are dropped, their flags in `VP8X` cleared, the RIFF size rewritten, and a one-tag `EXIF` chunk added back only when the
+photo is not stored upright. HEIC/HEIF: the Exif item and the XMP (`mime`, `rdf+xml`) item are found through `iinf` + `iloc`
+and their bytes overwritten with zeros in place, so no offset moves; a file whose `iloc` uses anything but file offsets
+(construction method ≠ 0), a zero-length extent, or runs past the end is stored as received.
+
+**Verified:** 14 tests in `imageMetadata.test.ts` (6 new): WebP loses EXIF/XMP and keeps picture, alpha flag and orientation; no
+EXIF chunk for an upright photo; truncated/foreign WebP unchanged; a hand-built HEIC loses both items, keeps length, layout and
+picture, a file with no Exif item and a cut-off one are unchanged. Full api-server suite and root typecheck run before the PR.
+
+**Not verified:** against a real WebP or HEIC from a phone, a real libheif/Preview decode of the zeroed file, or R2. HEIC is only
+accepted for teacher lesson media (homework rejects it) so reach is small. GIF is still stored as received. Merging redeploys the
+API; no app change, so no «ما الجديد».
+
+## Lesson plans no longer show markdown asterisks — 2026-12-13
+
+**What:** the plan view showed «**مختلفة**» with its asterisks: the offline blueprints (`lessonPlanBlueprints.ts`, the
+inquiry and collaborative styles and the teach-collaborate blend, since 2026-11-03) write `**bold**`, and nothing on the
+plan path renders markdown (the view, Word/PDF, the Ministry form). The activity tool had the same bug and already strips
+it (`activityText.ts`); the plan now goes through the same function, `plainLessonPlan`, where it enters the app — the live
+path (`RemoteAIService.generateLessonPlan`, which also covers a model that writes `**`), the offline one
+(`MockAIService.generateLessonPlan`) — and where a saved plan is reopened (`app/ai-tools/lesson-plan.tsx`,
+`app/workspace/view.tsx`), so plans saved before this fix read clean too. Only a closed pair on one line is removed; a
+lone `*` (multiplication) stays. The blueprints still hold the markers.
+
+**Verified:** `lessonPlanPlainText.test.ts` generates every style and blend offline in Arabic and English and finds no
+`**` (it fails on the offline path without the fix), and checks a saved plan is cleaned without losing lines or a `2 * 3`;
+mobile typecheck and suite.
+
+**Not verified:** not checked in a browser; the live path is covered by the code alone, no live plan was generated. A plan
+saved before the fix keeps its asterisks in storage; it is cleaned only when opened on those two screens. Chat builds
+its plans through the same `generateLessonPlan` (`chatArtifacts.ts`), so new chat plans are clean, but a plan already in
+a chat's history still shows the asterisks.
+
+## Play Console: versionCode 17 and the new screenshots are live; versionCode 16 was never left as a draft — 2026-12-13
+
+**What happened.** The 2026-12-11 entry below says versionCode 17 was a draft «not yet sent for review» and that versionCode 16 was
+a draft. Play Console, opened on 2026-12-13, says otherwise for 16, and the draft for 17 is now out.
+
+- **versionCode 16:** Play submission 23, 2026-12-09 20:10, «Production», Published. It was the live 1.7.0 (old look) until 17 replaced it.
+- **versionCode 17:** Arabic and English release notes entered in the release's «Edit release details» dialog (both languages saved).
+  In the default store listing, the 8 Arabic and 5 English phone screenshots (the English ones were 540×1200, under Play's 1080 px
+  promotion size) were replaced by five 1080×1920 captures of the app in the Indigo and coral palette (intro, tools, lesson plan, worksheet,
+  slides), in that order, in both languages, and saved. Play submission 24, 2026-12-13 11:44, «Production, Store Listing», Published;
+  the production track shows version code 17 «Available on Google Play», released 2026-12-13 11:53. Managed publishing is off, so no
+  separate «send for review» click was needed (and none was made).
+- **Screenshots come from the local app in demo mode**, so two of them carry the «وضع العرض · محتوى تجريبي» badge and the content is the mock
+  generator's, not live AI. They were captured against a throwaway local database with a test teacher account.
+
+**Not verified / unchanged.** The teal logo, the app icon, the feature graphic (old teal «IQRA» image) and the promo video link were not touched; the video
+was not opened. No phone was checked for the update. The Play listing screenshots were not re-read from the public store page.
+
+**STATUS.md.** The «Latest production build» line in Mobile is corrected to the above.
+
+## Uploaded photos lose their location metadata before they are stored — 2026-12-12
+
+**What:** `putObject` and `putPublicObject` (`artifacts/api-server/src/lib/r2.ts`) now pass every body through
+`stripImageMetadata` (`lib/imageMetadata.ts`), so every upload route is covered at once (chat images, lesson media,
+homework project photos, avatars, library files, generated images). For a JPEG it drops EXIF (with its GPS), XMP, IPTC
+(APP13) and comments; for a PNG, `eXIf`, `tEXt`, `zTXt`, `iTXt` and `tIME`. The picture data and every other segment are
+copied byte for byte, so nothing is re-encoded. A JPEG's orientation is kept as a minimal EXIF block holding that one
+tag (written after a leading JFIF header), because phones often store the way the photo is held there and dropping it
+would show those photos sideways.
+
+**Verified:** `imageMetadata.test.ts` (8 tests) builds JPEGs and PNGs with GPS-style EXIF, XMP, IPTC, comments and
+text chunks and checks they are gone, the scan data is identical, orientation survives in both byte orders and an
+upright photo gets no block, and that truncated, non-image and other-content-type bodies come back untouched. The
+api-server suite passes (3,678), `pnpm run typecheck` is clean.
+
+**Not verified / limits:** not run against a real phone photo, a real R2 bucket or a device. WebP, HEIC and GIF are
+stored as received; a JPEG or PNG that cannot be walked to its end is stored as received (as before this change). Photos
+already stored are not rewritten. A PNG's own orientation is not kept (PNG has none in practice). The privacy policy
+text (§1) was not changed. Merging redeploys the API; no app change, so no «ما الجديد».
+
+## Teaching strategies library («دليل استراتيجيات التدريس») — 2026-12-13
+
+Teachers asked for a part of the app that helps them teach better (trends, tools and styles). Until now, teaching style was only a
+setting in the lesson-plan generator. Design: `docs/superpowers/specs/2026-12-03-teaching-strategies-library-design.md`.
+
+**What changed.**
+- A teacher-only library at `/teaching-strategies`, reached from a new last card on the Tools tab, with a «ما الجديد» entry that puts
+  «جديد» on the card.
+- 21 articles in four areas: teaching strategies, assessment for learning, differentiation and class management, and trends and
+  digital tools. Each article has:
+  - a published source, confirmed on ERIC or Open Library on 2026-12-12 and shown under «المصدر» with a note that the numbers
+    and practical details are classroom practice, not research findings (the list is in the spec, *Sources*),
+  - an Arabic and an English version,
+  - when to use it,
+  - steps,
+  - an example from a real class, most of them a Grade 10 maths or chemistry lesson named by its book title,
+  - pitfalls,
+  - time and group size,
+  - a «آخر مراجعة» date on every trend.
+- The library is in-app data (`services/teachingStrategies.ts` and `teachingStrategiesContent.ts`): no server, no database, no AI
+  cost.
+- Eleven strategies name one of the lesson-plan styles. Their page has «خطّط درسًا بهذه الاستراتيجية», which opens
+  `/ai-tools/lesson-plan?styleIdx=N` with that style picked. The generators are unchanged.
+- New concept `teaching-strategies` (deep plum `#4C1D3D`, `library-outline`).
+- Usage minutes count under `tools`.
+
+**Brought up to date with `main` on 2026-12-12** (the PR was 232 commits behind and in conflict). `main` had meanwhile shipped
+«اقترح طريقة تدريس», which overlaps this library. With the product owner:
+- **Both stay, linked.** Each advisor method has «المزيد عنها في دليل الاستراتيجيات», opening its article (`LIBRARY_ARTICLE` in
+  `services/teachingMethods.ts`), and the library's list ends with a card that opens the advisor. Help search now sends
+  «استراتيجيات التدريس» / «teaching strategies» to the library, its name; «طريقة تدريس» / «teaching method» still find the advisor.
+  The help test that sent «وين استراتيجيات التدريس» to the advisor now expects the library, deliberately.
+- **Sources, to the advisor's standard.** `validateStrategies` refuses an article with no cite, no year or no check date.
+  `large-classes` had no source an authoritative page confirmed and was dropped (its id is not reused), and four articles had
+  claims trimmed to what their sources say: AI in the classroom, gamification, SEL and routines (details in the spec).
+- **New colour.** The navy sat ΔE2000 5.6 from the advisor's indigo, so `iconSystem.test.ts` failed after the merge; a wine
+  tried next sat 4.8 from the lesson game's spot accent (`gameAmber.test.ts`). Plum clears both by a wide margin.
+- The merge: `services/i18n.ts` had been split into `services/locales/ar.ts` and `en.ts` on `main`, so this PR's strings moved
+  there; the «ما الجديد» entry and this log entry stay on top, re-dated 2026-12-13 when the branch was last brought up to date.
+
+**Verified.**
+- `teachingStrategies.test.ts` (31 tests, watched failing first) covers:
+  - the shipped library passing `validateStrategies`,
+  - each check catching a bad fixture, including a missing source, a cite with no year and a bad check date,
+  - every article citing a source, and `large-classes` staying gone,
+  - every advisor method pointing at a real article, the list linking to the advisor, and the article page showing its cite
+    and the caveat,
+  - that `LESSON_STYLE_IDS` matches the `STYLE_IDS` written in `lesson-plan.tsx`,
+  - that every style is reachable,
+  - the folded Arabic search,
+  - the formula wrapping (powers written as superscripts and «(h, k)» stay one run),
+  - the Arabic minutes label («من ٥ إلى ١٠ دقائق», «من ١٥ إلى ٢٥ دقيقة»).
+- After the merge with `main` (2026-12-12): the root typecheck, the full mobile suite (11,060 tests, 0 failing, 10 skipped) and api-server
+  `pnpm build && pnpm test` (3,670 tests) are green.
+- In a browser on the 2026-12-12 build (phone, light and dark, Arabic and English): the «المصدر» section shows the cite left to
+  right with the caveat under it; the library's last card opens `/ai-tools/teaching-methods`; there, after «اقترح», the direct
+  instruction card's «المزيد عنها في دليل الاستراتيجيات» opens `/teaching-strategies/gradual-release`. No page errors.
+- In a browser, a web build with the API stubbed in Playwright to answer as a teacher:
+  - the list and an article on a phone and on desktop, light and dark, Arabic and English,
+  - area filter,
+  - «بطاقه الخروج» finds «بطاقة الخروج»,
+  - the five-E button opens the lesson plan with «التعلم الاستقصائي» selected,
+  - a student account sent to `/teaching-strategies` lands on `/notifications`.
+- Two display bugs were found that way and fixed:
+  - «٣٠–٤٥ دقيقة» read in the wrong order, and is now «من ٣٠ إلى ٤٥ دقيقة»;
+  - an equation wrapped mid-formula, and the formula now takes no-break spaces.
+- A code review before merge led to these fixes:
+  - examples that were not Grade 10 lessons now name one, such as «حل المعادلة الأسية», «معادلة الدائرة» and «المول والكتلة المولية»;
+  - the minutes noun now follows the count;
+  - the review date shows as a day («آخر مراجعة: 3 كانون الأول 2026») rather than an ISO string;
+  - digit–dash ranges inside the articles are written in words, and the validator now rejects them;
+  - several grammar fixes;
+  - invisible direction marks that a shell edit had left in the source are gone (the source builds them from code points).
+
+**Not verified.**
+- Not opened on an Android or iOS device, and not against a real API or account.
+- The review date's digits are Latin in Arabic, as the app's other list dates are.
+- The articles were written here and not read by a Jordanian teacher or a native-speaking reviewer. The examples name lessons by
+  topic in prose and are not linked to curriculum ids.
+- The sources were confirmed as existing references whose abstracts or catalogue entries fit the strategy. Nobody read the full
+  papers or books against every step, and Crossref, UNESCO and the EEF site could not be reached to cross-check.
+- The advisor ↔ library links were opened in a browser for the direct instruction card only; the other two are covered by the
+  test that every method maps to a real article.
+- Not published to the `production` OTA channel (manual, after merge).
+
+## Per-user limits on the deck builder's photo and video lookups — 2026-12-12
+
+**What.** `GET /media/unsplash-photo` and `GET /media/youtube-video` share one Unsplash key and one YouTube key across the
+whole app, and `/media` is guarded by `authMiddleware` alone, so any signed-in account of any role (a student or parent
+included) could call them with no limit at all (security review, 2026-12-10). A YouTube search costs 100 quota units
+against a default 10,000 a day — 100 searches for the entire app — so one account in a loop could spend the day's quota,
+after which every teacher's deck silently lost its video slide (the route turns a refusal into an empty result). Unsplash's
+hourly allowance (50 on a demo key) goes the same way. Now, per user (not per address: a school is one NAT):
+photos 150 an hour; videos 15 an hour **and** 30 a day. A deck is about a dozen photo lookups and one video search, so a
+teacher building ten decks an hour or thirty in a day is inside them. Over a limit the route answers 429 `rate_limited`,
+which `searchDeckPhoto` / `searchDeckVideos` already read as «no result» (they never throw).
+
+**How.** `lib/mediaLookupLimits.ts` holds the specs, the per-user key and `createMediaLimiters(store?)`; `routes/media.ts`
+is now `createMediaRouter(limiters)` (the default export is the one the API mounts, so the mount is unchanged) and puts each
+limiter on its own route, never as a bare `router.use` (this router has no path prefix). Its relative imports now carry `.ts`
+so the router loads under `node --test`.
+
+**Verified.** `mediaLookupLimits.test.ts` (spec shape, per-user key, address fallback); `mediaLimits.test.ts` mounts the real
+router with an in-memory counter and checks 429 past the ceiling on each route, one user's burst not limiting another, and
+the two routes' counters being separate. Removing the photo limiter from the route made its test fail; restored. api-server
+`pnpm build` + `pnpm test` (3679 pass, 0 fail) and the monorepo typecheck are clean.
+
+**Not verified / limits.** The numbers are sized by reasoning from the deck builder's call pattern, not from traffic: a
+teacher who regenerates photos very heavily could meet 150 an hour (they would see missing photos until the hour turns).
+This bounds ONE account, not the quota: three accounts can still spend what one cannot, and 100 YouTube searches a day is
+small for honest use on a busy day. The remedy for that is a higher quota on the Google project, which is not something this
+change can do. The route still applies no role check: students and parents may search, as before.
+
+## «ما الجديد»: the question-figure entries now say where the drawings appear — 2026-12-12
+
+**What changed.** Seven shipped entries (`question-figures-triangle`, `-hundred`, `-charts`, `-charts-more`, `-early`, `-shapes`, `-angles`) said the drawings "now come" in worksheets and quizzes. Production runs `AI_LIVE_MODE=true`, so those papers go through `/generate/*` and the live model path asks for no drawings while `QUESTION_FIGURES_LIVE` is off (it is off). The offline question bank, which makes the drawings, is only the fallback. Each entry's Arabic and English body now ends with one sentence saying so: the drawings appear today in papers built from the question bank, including when AI generation is unavailable, and papers written by the AI model do not carry them yet. Only `locales/ar.ts` and `locales/en.ts` changed: no entry id, date, role, route or key.
+
+**Not changed.** `question-figures-slides` already says «may». Devices that already saw an entry do not see it again (the id is remembered); the new sentence shows in Profile → «ما الجديد» and for accounts that have not opened it yet.
+
+**Verified / not.** `whatsNew.test.ts` and the locale tests pass. Not read by a native Arabic speaker: the Arabic sentence is mine. When `QUESTION_FIGURES_LIVE` is turned on, the sentence becomes false and the flag-on PR must remove it from all seven entries (listed in `docs/question-figures-live-checklist.md`).
+
+
+## `/healthz/ai-budget` is operator-only — 2026-12-12
+
+**What.** The route was public and unauthenticated «because it holds no secrets». It holds no keys, but it told anyone
+how much of the shared AI budget was spent and left (when draining it is cheap), whether live mode was on, which models
+were in use and whether the artifact cache was failing (security review, 2026-12-10, the shared-AI-budget findings).
+It now answers like `/healthz/errors` and `/healthz/pool`: `x-admin-key` equal to `ADMIN_DEBUG_KEY`, else
+**404** (not 401), and 404 for everyone while `ADMIN_DEBUG_KEY` is unset. The compare moved out of `routes/health.ts`
+into `lib/adminDebugKey.ts` (`requireAdminDebugKey`, mounted per route, never as a bare `router.use`), so the three
+routes cannot drift apart.
+
+**What `/site/ask` already had, and was left alone.** Per-IP 20/h, a global 100/h, a daily spend ceiling
+(`SITE_BOT_BUDGET_USD_DAILY`, default $1), a gate that closes while ledger inserts fail, and reviewed fixed answers
+that cost nothing. The review's remaining point stands as documented in `routes/siteAsk.ts`: the bot's spend still adds
+to the shared month-to-date total that `AI_BUDGET_USD` caps, so at the defaults it can use up to about $30 a month of it.
+
+**Verified.** `adminDebugKey.test.ts` (6: right key through; wrong, missing, repeated-header and wrong-length keys 404
+without throwing; unset and empty key closed to everyone); `mountOrder.test.ts` now asserts 404 with no header, a wrong
+one and an empty one, with no budget field in the body (it failed before the change); the built bundle, booted with
+`ADMIN_DEBUG_KEY` set, answered 404 / 404 / 200 for none / wrong / right key on both `ai-budget` and `errors`.
+api-server `pnpm build` + `pnpm test`, and the monorepo typecheck, are clean.
+
+**Not verified / limits.** Nothing in the repo, its workflows or the docs calls the route (grepped); an outside monitor
+or a bookmark would now see 404. Production must have `ADMIN_DEBUG_KEY` set for the route to be readable at all —
+`docs/deploying.md` lists it among the Cloud Run secrets, but I did not read production's env. `STATUS.md` line 62
+describes a past read-back of `limitUsd`; that was true when written and is left as history.
+
+## «أنقذ أخطاءك»: fresh practice on the lessons a student missed, from their exam review — 2026-12-12
+
+**What.** On «راجع إجاباتك» (`/exam-review/[id]`), a student who missed questions on an exam sees a card under the
+header: «أنقذ أخطاءك — جرّب أسئلة جديدة عن الدروس التي أخطأت فيها. هذا تدريب وليس علامات». One row per lesson they missed
+(«أخطأت في سؤالين عن «حل معادلات خاصة»»), at most three, most missed first, each with «تدرّب على هذا الدرس». The button
+opens that lesson's existing Math Corner exercises on «اختبر نفسك» with a fresh set (`?mode=test`). It is practice: nothing
+here writes a mark, feeds mastery, unlocks a lesson or counts a streak, and no student ranking exists.
+
+**Missed** means the question's verdict is `incorrect` or `unanswered`. A partly right answer is not a miss and an
+unmarked one has no verdict yet. It shows in both review modes (full, and the open exam's «تغذية راجعة فورية»), because
+right and wrong is all either shows and a lesson id gives nothing the items do not.
+
+**How.**
+- API: `rescueLessons` in `modules/assessment/answerReview.ts` is pure (the lesson lookup is injected, like
+  `lessonProgress.ts`). The review response gains `rescue: [{ lessonId, missed }]`, computed from the sitting's own
+  question snapshot: each question's `objectiveId`, mapped to its lesson by `lessonIdsForObjectiveIds`. **`evaluations.lessonId`
+  is always null, so there is no fallback to the exam's lesson**: a question whose objective names no lesson is left out, never
+  guessed. Walks the paper, not the items, so ties fall in paper order. Only a lesson id and a count leave the server. No
+  schema change, no migration.
+- App: `services/examRescue.ts` (`rescueCards`, pure and a leaf) keeps the lessons the Math Corner has exercises for
+  (`resolveExerciseLesson`, injected), drops a repeat or a non-positive count, caps at `RESCUE_MAX` = 3 after that filter.
+  `components/RescueCard.tsx` draws it. `exerciseStartMode` (`services/mathExercises.ts`) lets the exercise screen open in
+  test mode on `?mode=test`; only the exact word counts. Strings in `ar.ts`/`en.ts` (`rescue*`); «ما الجديد» entry
+  `rescue-mistakes` (students, `/my-exams`, dated 2026-12-12).
+
+**Verified.**
+- API: `answerReview.test.ts` 29/29 (six `rescueLessons` cases: counts and order, partial/unmarked not counted, tie by
+  paper order, unmapped objective skipped, unknown question skipped, exact field set). `answerReview.db.test.ts` and
+  `instantFeedback.db.test.ts` against a real Postgres 20/20, including the new case that the review names the lesson of a
+  missed question.
+- Mobile: `examRescue.test.ts` 5/5, `mathExercises.test.ts` (`exerciseStartMode`), `whatsNew`, `i18n`, terminology pass;
+  monorepo typecheck clean. Full suites: see the PR.
+- **In a real browser, against a real sitting:** a throwaway Postgres seeded with a student whose closed, released exam
+  has one missed question on a Grade 10 maths objective; the review screen at 420 px, Arabic and English, showed the
+  card, and the button landed on `/curriculum/math/exercises/<lesson>?mode=test` with «اختبر نفسك» selected and a fresh
+  set. No console errors on either screen.
+
+**Not verified.**
+- Dark mode, a desktop width, and a native build were not looked at.
+- Which lessons actually offer exercises was not audited across the catalog: a missed question in a lesson without a
+  bank simply shows no card (by design, but a student sees nothing rather than a reason).
+- Practice finished from this button is not reported anywhere (no homework attached); the device keeps the best score as
+  it always has.
+- The wording of the Arabic strings was not read by a second person.
+
+**Left out on purpose.** Subjects other than maths (no verified question source a student may be served), replaying the
+exact missed questions, spaced repetition, and anything the teacher sees.
+
+## Question figures, slice 4c — class-interval histograms, the cumulative frequency curve, frequency density — 2026-12-11
+
+(Dated by the day the PR went up; **re-date it to the day it merges.**)
+
+**What:** a worksheet or quiz question about **class-interval data in Grade 6** («الجداول والمخططات التكرارية ذات الفئات»), the **cumulative frequency curve in Grade 10** («المنحنى التكراري التراكمي») or the **histogram in Grade 9** («المدرجات التكرارية», including its unequal-class half) can now carry a drawing. Nothing is a new kind of figure: both new shapes are modes of the existing `chart` figure.
+- **`lib/figure`:** two new `chart` modes. `ogive` is a cumulative frequency curve: class boundaries on the horizontal axis, a point per boundary joined by one polyline, rising left to right in Arabic too (the plot is drawn left-to-right as every chart is), the vertical axis captioned «التكرار التراكمي» / "Cumulative frequency" at the **left top** of the plot, no value printed on a point. `density-histogram` is a histogram of **unequal classes**: bars touch, each bar's width follows its class, its height is the **frequency density**, the axis is captioned «الكثافة التكرارية» / "Frequency density", and no value is printed on a bar. Limits are in `FIGURE_LIMITS`: an ogive has 3–8 classes of one width (1–100) from 0–900 and ending at or below 1000, with cumulative values up to 200; a density histogram has 3–6 classes between integer edges 0–1000, the widest at most 4× the narrowest and not all equal, densities on the bar chart's scale and a total frequency of at most 999. Class-label edges that would touch stagger into rows instead of overprinting. Alt text names the kind, the axis span and the scale and omits the data (never a cumulative value, a frequency, a density or the number of classes). `chartLeaksAnswer` stays `false` for both modes, because nothing printed is a datum; what a key may agree with (R-O, R-P below) is enforced by `chartAnswerAgrees`.
+- **Offline bank (`lib/math-practice/src/chartFigureClasses.ts`):** the families sit behind the same request-level `figures: true` opt-in as every earlier slice; the offline path never sets `verified` or `check` on them. Three hooks: `grouped` (Grade 6 only — Grade 9's `grouped_g9` keeps its words-only stream), `cumulative` (kind 0) and `histogram_g9` (kind 4, the unequal-class kind). The Grade 6 lesson draws the **existing `histogram` mode** (R-N), with class labels «٣٠–٣٩»-style.
+- **Live path (`artifacts/api-server`):** behind `QUESTION_FIGURES_LIVE`, **which is off in production**. The clause tells the model which modes its topic may draw (`chartModesFor(topic)`: Grade 6 `histogram` only, Grade 10 `ogive` only, Grade 9 both `histogram` and `density-histogram`), what each stem may and may not state, and the key rule for each mode. A drawing in a mode its topic's lesson does not draw is dropped.
+- **Mobile:** no consumer code changed; `chartClassesConsumers.test.ts` pins print, text export, slides, class decks, send-to-class and the edit rules for the new fixtures in both languages.
+- **«ما الجديد»: no entry ships in this PR.** The entry `question-figures-charts-classes` was written and then removed in `c1638f16` because it promised teachers a drawing that production does not yet draw live. It is to be added by **the PR that turns `QUESTION_FIGURES_LIVE` on**; its title and body copy is in `0920d4aa` (`git show 0920d4aa -- artifacts/mobile/services/whatsNew.ts artifacts/mobile/services/locales`). The turn-on steps in `docs/question-figures-live-checklist.md` now say so. The earlier slices' entries use the same unconditional wording and were not changed here.
+
+**Before this ships to teachers (read this):** with `AI_LIVE_MODE=true` production worksheets and quizzes go through `/generate/*`, and the offline bank is only the **fallback when that server call fails**. `QUESTION_FIGURES_LIVE` is off, so **in production today teachers get these drawings only when the app falls back to the offline bank.** The live-model drawings for these three lessons are untested against a real model. Before the flag goes on, the real-model read in `docs/question-figures-live-checklist.md` must include papers for **each of the three lessons** (a Grade 6 histogram, a Grade 10 ogive, a Grade 9 unequal-class histogram), read stem against figure against key by a person.
+
+**Rulings and findings (one line each; the full text is in `docs/superpowers/specs/2026-12-11-question-figures-slice-4c-design.md` and `docs/superpowers/plans/2026-12-11-question-figures-slice-4c.md`):**
+- **R-N.** The Grade 6 lesson's classes are equal width, so it reuses the `histogram` mode; no new mode for it.
+- **R-O.** The ogive judges only what a printed point fixes: the **total**, the **value at a printed boundary**, or **one class's frequency** (a difference of two printed points). A median, a quartile or a percentile read off the curve is interpolation and stays words.
+- **R-P.** Unequal classes draw **frequency density**, not frequency; its key is a class's frequency (density × width), the total, or the label of the densest class, never a density as such.
+- **R-Q.** Per-topic modes: each lesson's live clause lists only the modes that lesson draws.
+- **F1.** The Grade 6 hook is inside `grouped` (which `grouped_g9` shares), not a new `lessonFits.ts` topic, which would have replaced the generator and moved its figures-off random stream.
+- **F2.** Densities are **whole numbers**: a decimal scale label (6.5) is printed nowhere in the chart helpers today; a fractional density is refused.
+- **F3.** A density histogram's total frequency is at most **999**, because a key of 1000 or more is spelled «1,200», which `readNumber` refuses.
+- **F4.** Every ogive value sits on a **gridline**, so each point is read exactly; the offline families therefore redraw the Grade 10 template's tables on a scale of 5 or 10.
+- **F5.** «المدرجات التكرارية» teaches both halves, so Grade 9 gets both modes; slice 4b's flag-on tests that pinned Grade 9 to `histogram` alone were updated, and flag-off pins were captured at the base.
+- **F6.** Existing tests that asserted «stays words» for these templates (and the topic-kind fixtures) had to change in the task that changed the behaviour.
+
+**Verified:**
+- **Counts, from the per-task runs** (the last runs on the commits named; **the final-tree run of the whole suite is the controller's, not this entry's**): baselines before the slice: `lib/figure` 1942, `lib/math-practice` 1747, `lib/curriculum` 977 (+ `verify`, 0 errors, 200 files, 3369 lessons), api-server 3620, mobile 10946 of 10956 (10 skipped), verifier 124/124. After the tasks: `lib/figure` **2002** pass / 0 fail, `lib/math-practice` **1762** / 0, api-server **3634** / 0 (including 13 new prompt tests and the 20-pin flag-off file), mobile **11013** pass of 11023 (10 skipped), 0 fail at `c1638f16`; root typecheck exit 0 at each head; the web entry bundle was 15.18 MiB (limit 23) at Task 5.
+- **Goldens and flag-off pins.** The golden draw for the three hooked templates was recorded at `e890c4d5`, **before** the hooks existed (`grouped_g6`, `grouped_g9`, `cumulative`; `histogram_g9` is pinned by the existing `chartMoreGolden`): with figures off the streams are unchanged. `chartFlagOffPins.test.ts` is unchanged (110 pins). `chartClassesFlagOffPins.test.ts` adds **20 pins** for the Grade 6 and Grade 10 lessons, captured at `424f742c` in `31175fde` before any API edit.
+- **In a browser** (`pnpm run dev:mobile:web`, `EXPO_PUBLIC_DEMO_MODE=true`, Playwright, `deviceScaleFactor: 2`, the API mocked at the network layer): **96 papers** through the real worksheet and quiz screens (2 tools × Arabic/English × light/dark × 390 and 1280 px × the 3 lessons × 2 draws; 6 generations in each of 16 configurations) holding **346 figures** (Grade 6 histogram 133, Grade 10 ogive 58, Grade 9 histogram 92, Grade 9 density 63). Read from the DOM and looked at: all text inside its figure, no anchor against its position wrong; the ogive and density captions are `start`-anchored at the left top of the plot in all 121 such figures (30+28 ogive, 31+32 density, Arabic+English); the ogive rises left to right in 58/58; bars touch (largest gap 0) and the 63 density figures all have visibly unequal widths; the stem names no datum; the density option «٢٠–٣٠» reads left to right.
+- **Extremes, in the real app renderer** (a saved material opened at `/workspace/view`, Arabic and English × light and dark × 390 px × worksheet and quiz; 19 figures a run, 152 figure checks): an 8-class ogive with an empty first and last class (flat at 0 and at the total), an ogive from 100 with three-digit boundaries, an ogive from 400 to 1000 with a four-digit last label, a 6-class density histogram with a **4×** width ratio (the widest label «١٠٠» drops to a second row), a density histogram whose narrow class puts two edge labels within 20 px (edges 100, 102, 104, 112…: «١٠٢» staggers to a second row, no overlap), single-digit labels 17 px apart (fit on one row), an empty last class. 0 text outside the box, 0 anchor mismatches, every curve rises left to right, bars touch. (A first draft of the narrow-class fixture had a width ratio of 8 and was **correctly refused** by the gate: the two questions drew no figure and kept their text, which is the intended failure.)
+- **Answer keys, by arithmetic from the figure and never through the library** (an independent checker that reads each question's drawing and recomputes the key from it, importing nothing from the repo): **216 papers** (3 lessons × Arabic/English × worksheet/quiz × 3 difficulties × 6 draws), **3,348 questions, 1,295 figured and checked** (Grade 6 histogram 449, Grade 10 ogive 274, Grade 9 density 214, Grade 9 histogram 358): **0 mismatches**, 0 unclassified, 0 stem-datum violations (every number in a stem is a printed boundary or the step), 0 option problems (the right value present exactly once, no duplicates), 0 worksheet answer-key problems. **Corrupted-keys copy** (a first draw of 216 papers, 1,263 figured questions; each key changed: number +1, another option, a changed label digit, a flipped true/false): **1,263 / 1,263 flagged**. A second corruption, of the figure instead of the key, changed the expected key of 919 questions and flagged 884; the 35 not flagged are true/false items that were false and stay false, which is consistent.
+- **Printed figures** (`printed-svg` check over the 1,295 figured questions): 0 numbers inside the plot, 0 numbers outside the printed boundaries and scale, exactly one caption each, left-anchored, none end-anchored at the right; a mutation of the boundaries (+5) was flagged 4,875 times, so the check can fail.
+- **Print / PDF** (the real `buildWorksheetHTML` / `buildQuizHTML` through Chromium to PDF, each card's start, figure and end read back from the PDF text): the 216 papers, **1,845 pages, 4,194 question cards, 1,621 with a figure: 0 split across a page, 0 with the figure above its stem, 0 with options or answer lines above the figure**; 23,553 SVG text nodes checked for anchor against position, 0 mismatches. Pages were also looked at as images: the ogive caption at the top left of the plot, the curve rising left to right, the figure after the stem and before the options.
+
+**Final review fix round (after the whole-slice review, on top of the six tasks):**
+- **I2, believable worlds.** `chartFigureClasses.ts` now picks the context AFTER the span, from the worlds the span fits in: test marks and ages stay at or below 100 (ages also at most 20 wide), parcel masses at most 60, waiting times at most 120, viewing times at most 240, and a new taxi-distance world (at most 200) takes every ogive span. Before, 17% of ogive draws printed marks past 100 and ages ran to 170. Each family and each difficulty is still reached (4000 seeds each, no draw failed; the least-drawn world in any family × difficulty cell was 253 of 4000: dens_total/hard parcels).
+- **I3, no «0» option.** The count options of the class-interval families drop non-positive candidates (the review counted 463 of 3000 `g6hist_from` and 402 of 3000 `ogive_at` drafts offering «0»); there are still four distinct options.
+- **I4, keys in words.** `chartAnswerAgrees` now judges a class range written ANYWHERE in a key that holds words («الفئة 20-40», «20-40 دقيقة», «from 20 to 40», «between 20 and 40») by the same label rule as a bare range, for `histogram` and `density-histogram`: a wrong or non-existent class no longer passes as «words». On `ogive` and `density-histogram`, a key with an approximation marker («≈35», «حوالي 35») or a unit word after its number («35 students», «35 (approx.)») is judged as the number inside it. **Not fixed:** a words key with the number AFTER words («الإجابة 35»), and a words key on the earlier modes; the checklist has a watch item. Bare numeric and range keys and every other mode are byte for byte as before.
+- **M1, M3.** The G9 clause attributes each «lo-hi» rule to its own histogram (equal classes: hi = lo + width − 1; unequal classes: hi is the next edge), and the equal-class «highest or lowest count» sentence is scoped to equal classes. The live ogive example is now from 15, width 10, step 10, cumulative 20, 30, 40, 60, 80, so no value is a printed boundary or the step.
+- **Coverage.** `grouped_g6` kinds 0 and 3 stay words with figures on; the density families through the real `histogram_g9` hook are answer-checked; the two new lessons are in `figuresKey.test.ts`'s flag-on table; the exam-drop list covers an ogive and a density histogram. The golden fixtures were not touched and stay green; the figures-on offline stream changed.
+- **Final-tree counts (head after this round, whole suites, 2026-12-11):** root typecheck exit 0; `lib/figure` 2017 / 0; `lib/math-practice` 1783 / 0; `lib/curriculum` 977 / 0 (+ `verify`, 0 errors); api-server 3635 / 0 after `pnpm build`; mobile 11013 pass of 11023 (10 skipped) / 0 fail; verifier 124/124; web build ok, entry bundle 15.18 MiB (limit 23).
+- **Counts for this round (per-fix-round runs):** `lib/figure` 2017 / 0 (was 2002), `lib/math-practice` 1783 / 0 (was 1762), `lib/curriculum` 977 / 0 (+ `verify`, 0 errors), api-server 3635 / 0 (was 3634), mobile 11013 pass of 11023 (10 skipped) / 0 fail (unchanged), root typecheck exit 0.
+
+**Not verified / known limits:**
+- **Not looked at:** Android, the native `react-native-svg` render path (the web build and Chromium print were looked at; the drawing code is shared), the Word quiz and class-deck **alt lines** for the two new modes (consumer tests only), the app's own «Export PDF» button (the print builders were run, not the button), and **the live model path against a real model**: only the prompts, the gate, the pool key and the flag are tested.
+- **The final-tree full-suite run** of this slice is not in this entry; see the PR body.
+- **Interpolated ogive readings stay words** (R-O): a median, quartile or percentile read off the curve, and any question that needs the position of a point between boundaries.
+- **Densities are whole numbers (F2)**, a density histogram's total is at most **999 (F3)**, and **ogive points sit on gridlines (F4)**, so the offline families redraw a template's table on a scale of 5 or 10 and a question's numbers differ from the same template with figures off.
+- **A key can equal a class-label end number in a `histogram`** (found by the key check, not fixed): the guards keep a key from equalling a class start, the span ends or the step, but not the upper end of a class label, so on Grade 6 24 of 449 histogram questions and 37 of the Grade 9 histogram ones in an earlier draw have a numeric key that is also a printed «hi». The key is correct and the stem states no datum; it is only a coincidence a pupil could use. It is slice 4b's convention for `histogram`, unchanged here; 0 occurrences in `ogive` and `density-histogram`.
+- **Live stems rest on the prompt alone:** nothing checks that a live stem states no datum, and a live key is the model's (the gate judges a bare number or a one-«=» key; a key in a spelling the guard does not read stays unjudged and the drawing stays, as in 4b).
+- **Alt text omits the data** (kind, axis span and scale only), so a reader who cannot see the figure needs the question read aloud.
+- **Values are drawn to scale** and can be measured with a ruler; the gate stops them being *printed*. The figure payload also holds the data (`body.visual` in a stored exam, the `visual` in a send payload), so the drawn data is recoverable from a stored paper.
+- **Polish, described and left:** the y-scale «0» and the first boundary label overlap by at most 3 px in their line boxes in 66 of the 346 figures (no glyph touches: checked in zoomed crops, Arabic three-digit «٤٠٠» and Latin "0"/"40"); a worksheet's first page can be mostly blank because its first section, a header plus a tall card block, moves whole to page 2 (pre-existing, not specific to figures); in the in-app worksheet preview the figure sits under the stem's answer lines (pre-existing for every figure kind; print orders it correctly); the app console shows React's «does not recognize the prop on a DOM element» warnings, which are not from the figures.
+- **Carried over from 1a–4b and still true:** English papers show Arabic category names in a figure; the offline stems print no unit; the sanitizer is boolean, not per kind; a pie prints its shares by design; the figure limits of earlier slices stand. See those entries below.
+- **Not covered:** a scatter plot, a pie of more than 6 sectors, a tally of more than 6 rows, interpolated readings off the cumulative curve, and densities that are not whole numbers (refused).
+
+**No defect found by looking** in this slice's drawings. The look was done before the final fix round above, which changed the offline stream of the three families with figures on (contexts, spans and options): the stems it produces were read (about a dozen, in Arabic) but the browser and print passes were **not** repeated.
+
+## Web: a `script-src` Content-Security-Policy, and the e2e journey now runs under it — 2026-12-12
+
+**What.** `artifacts/mobile/public/_headers` had `frame-ancestors 'none'` as its whole CSP, and said a script policy was
+"a separate change". The web build keeps the session tokens in `localStorage`, so one XSS bug anywhere could read them
+(security review, «Web tokens in localStorage and no `script-src` CSP»). The `/*` block now sends
+`script-src 'self'` + Google Sign-In (`accounts.google.com/gsi/client`, the one path), the Contentsquare tag
+(`t.contentsquare.net`, `*.contentsquare.net`, `*.contentsquare.com`) and Cloudflare's own beacon
+(`static.cloudflareinsights.com`); `worker-src 'self' blob:`; `object-src 'none'`; `base-uri 'self'`; and the existing
+`frame-ancestors 'none'`. No `'unsafe-inline'`, no `'unsafe-eval'`. **Not restricted, on purpose:** `default-src`,
+`style-src` (react-native-web and Expo write inline styles), `img-src`, `connect-src`, `frame-src`, `font-src`,
+`media-src` — teachers' content comes from many hosts and narrowing those is a separate, far riskier change for much less
+protection. With `script-src` in place an injected `<script>`, an inline `onerror=`/`onclick=` handler, a `javascript:`
+link, a script from another host, a `<base>` tag and `eval()` do not run.
+
+**Audit that made it safe** (against a real `expo export --platform web`): `index.html` has one `<script src>` (the entry
+bundle) and no inline script; no source file writes a `<script>` into generated HTML (exports, print views and the PDF
+capture write into an iframe/popup, which inherits this policy); no bundle runs `eval()`/`new Function()` on a path a browser
+takes (Metro's dev chunk loader and `function-bind`/`setImmediate` fallbacks behind feature tests); the only scripts added at
+run time are the Google button (`GoogleSignInButton.tsx`) and the Contentsquare tag (`contentsquare.ts`). PostHog is
+`posthog-react-native` and loads no script. The earlier `_headers` comment said the app has no `<iframe>`; it embeds
+YouTube in two places — irrelevant to `frame-ancestors` (that is about being framed) and unaffected here, but corrected.
+
+**Verified.**
+- Served the production-mode build with this exact header in Chromium: `/`, `/login`, `/register`, `/join-class`,
+  `/take/ABCDEF` render with **0** `securitypolicyviolation` events and no page errors; an injected inline script, a foreign
+  script, an inline `onerror`, a `javascript:` link, an injected `<base>` and `eval('1+1')` are all blocked; a blob worker runs.
+- The **full e2e journey** (teacher signs up, makes a class, publishes an exam, a student with no account hands it in, the
+  teacher sees it) passes against a local Postgres with the real `_headers` applied: 0 violations on either side.
+  `e2e/serve.mjs` now sends the `/*` block of the build's `_headers` (it sent none, so CI never exercised any header), and
+  `pinLocale` installs a violation recorder; `teacher-to-student.spec.ts` fails on any. A throwaway spec confirmed the
+  recorder sees a blocked script.
+- `services/__tests__/cspPolicy.test.ts` (6 tests): script-src has `'self'` and none of `'unsafe-inline'`, `'unsafe-eval'`, `*`,
+  `data:`, `blob:`, `http:`/`https:`; objects, `<base>` and framing are shut; the set of files that create a `<script>` is exactly the two
+  above, and the URLs they load match the policy (with a matcher that rejects `accounts.google.com/other.js` and
+  `accounts.google.com.evil.example`); no `<script` in any template; no `eval(`/`new Function(` in source. Removing
+  Contentsquare from the policy makes it fail. Whole-monorepo typecheck clean.
+
+**Not verified.**
+- **Google Sign-In, Contentsquare and the Cloudflare beacon were not run** (this sandbox cannot reach those hosts). The policy
+  was checked to *permit* their exact URLs in a browser (no violation event), but nothing was loaded from them. Google's
+  button also needs `frame-src`/`connect-src`/`style-src` for `accounts.google.com`, which this policy does not restrict;
+  if one is ever added, Google's documented list must be included. The Contentsquare host list is from memory of its
+  docs, not tested; if its tag loads from a host not listed, analytics stop and the browser console says
+  `script-src-elem`. Check the Contentsquare dashboard still receives sessions after deploy.
+- Chromium only; Safari and Firefox not run. Android/iOS are unaffected (no browser).
+- Cloudflare applying `_headers` as written: the file's syntax is unchanged from what already works there, but the new header
+  has not been seen on app.iqrra.com. After deploy: `curl -sI https://app.iqrra.com/ | grep -i content-security`, then open
+  the site signed in once with the console open.
+- Not a fix for the tokens being in `localStorage`; it makes the way in narrower.
+
+**Roll back.** One line: restore `Content-Security-Policy: frame-ancestors 'none'` in `public/_headers`. It deploys as a
+web-bundle-only change.
+
+## Code-guessing: hourly ceilings on the three unauthenticated code lookups — 2026-12-11
+
+**What.** Follow-up to the security review entry below («Enumerable 6-character codes»). `GET /auth/join/:code`
+(returns a class's roster names), `/take/*` (exam share codes) and `POST /live/:code/join` each had only a per-minute
+per-IP limit, sized for a classroom behind one NAT: 60, 240 and 240 a minute — 86,400, 345,600 and 345,600 guesses a day
+from one address. Each now also has an hourly ceiling (`lib/codeLookupLimits.ts`): 600, 3,000 and 2,000 an hour, i.e. 14,400,
+72,000 and 48,000 a day. The per-minute limits are unchanged and run first. Tripping one answers the same 429
+`rate_limited` as before.
+
+**Verified.** `codeLookupLimits.test.ts` pins that each ceiling is an hour window, below what its per-minute limit
+allows in an hour, at least 400 (a class of 40 with retries), and that the names are distinct so the buckets do not share
+a row. Typecheck clean; api-server `pnpm build` then `pnpm test`: 3,644 pass. I read the routes under the `/take` ceiling:
+only `GET /take/:code` and `POST /take/:code/claim` (the sitting, `/take/attempt/*`, is excluded as before) and nothing in
+the app polls either.
+
+**Not verified / limits.** The ceilings are sized by reasoning, not by traffic: no production request counts were read, so
+a school whose whole building sits one exam through one address could still trip `take-hour` — raise it in
+`codeLookupLimits.ts` if a teacher reports it. This is a speed bump on one address, not a wall: guessing from many addresses
+is not slowed. `/auth/redeem`, `/auth/claim` and the response differences between «no such code» and «expired» are untouched.
+The 429 for an hourly ceiling carries the same `Retry-After` header, up to an hour.
+
+## Security review, 2026-12-10: the findings fixed in code, and the ones that are not — 2026-12-11
+
+**What.** A read-through of the API, verifier, web/mobile client, CI and dependencies for security faults, then fixes
+for the ones that were confirmed and cheap to close safely. Nothing here changes what a teacher sees, except that a
+parent can no longer link to a child through the class code (item 3).
+
+**Fixed.**
+1. **Verifier exhaustion (`artifacts/math-verifier`).** The service is deployed `--allow-unauthenticated`. The input
+   gate stopped code execution but not `9**9**9**9`, `10**10**8` or `factorial(999999999)`, each of which runs to the
+   2 s timeout, which kills the single worker and makes the next request re-import SymPy. `verify_core._assert_cheap` now
+   refuses power towers, exponent literals of 5+ digits and a `factorial` argument that is not a short integer or one
+   letter; `x^2y^2`, `(x+1)^2 + (x-1)^2`, `2^10`, `factorial(5)` and `12500` still pass (`test_equations.py`).
+   Request bodies are bounded (`/compute/derivative` was an unbounded `dict`; distractors cap at 12). An optional
+   shared key, `MATH_VERIFIER_API_KEY`, is checked in constant time and answers 404; **unset it stays open**, so
+   merging changes nothing until `docs/deploying.md` «The verifier's shared key» is done (API first, then verifier).
+2. **Shared-pool poisoning (`routes/generate.ts`).** A teacher's free-text `avoid` went into the prompt but is not in
+   the pool key, so the result was stored and served to every teacher asking for that lesson. A request that will be
+   stored now gets only server-derived `avoid` (`clientAvoidFor`); one that will not (own material, pool full) keeps it.
+3. **Parent on the class code (`lib/claimDecision.ts`).** Anyone can register as a parent, and a class-code claim by a
+   parent linked at once, to any child with no parent yet. `decideClaim` now refuses it with
+   `claim_parent_needs_student_code` (the app already translates it), before asking for a name. A parent uses the code
+   the teacher wrote for the child, as `/auth/redeem` already required. **Product change**: parents who joined this way
+   before are unaffected; new ones need the child's own code.
+4. **IPv6 rate-limit bypass (`lib/clientIpKey.ts`).** The default limiter key was the raw address, so an IPv6 client
+   had a fresh bucket per address in its /64. IPv6 now keys on the /64; IPv4 and IPv4-mapped are unchanged.
+5. **Login-code reissue (`routes/roster.ts`).** A teacher could reissue the code of a code-only parent also linked to
+   another teacher's student and so sign in as them. Refused with `shared_account`, and for any role but student/parent.
+6. **Google link (`lib/googleLink.ts`).** Linking Google to an unverified row cleared the password but kept the login code.
+7. **Dependencies.** `body-parser` 2.3.0 → 2.4.0 and `proxy-addr` 2.0.7 → 2.0.8 by override, as for `qs`.
+
+**Verified.** `pnpm run typecheck` (whole monorepo) clean; api-server build then `pnpm test`: 3637 pass, 0 fail;
+`python -X utf8 test_equations.py`: 153/153; the verifier's HTTP layer exercised with FastAPI's test client (key unset =
+open, set = 404 without/with a wrong header, 200 with the right one, 422 on oversize bodies, a tower refused in 0.00 s).
+
+**Not verified.** The `*.db.test.ts` suites (they need a database, which this session did not have): the one that asserted
+a parent links at once through the class code was rewritten by reading, in `claimApproval.db.test.ts`, and has not run. The
+mobile suite was not run (no mobile file changed). Nothing was deployed; the verifier key is not set anywhere.
+
+**Found and NOT fixed** (so they are not lost).
+- Web keeps tokens in `localStorage` and `_headers` has no `script-src` CSP (documented in `secureStorage.ts`).
+- The 6-character class and student codes are still enumerable at a rate bounded only by the per-IP limits; the join
+  and take previews return a roster of minors' names, and the responses distinguish a live class code from a student code.
+- `zod` is 3.x in the workspace and the advisory is fixed only in 4.6.6 (a major migration).
+- `/healthz/ai-budget` is public (spend, limit, models) and anonymous `/site/ask` spends from the same monthly budget.
+- `/media/unsplash-photo` and `/media/youtube-video` have no per-user limit; dictation `audioUrl` and class-resource
+  `thumbnailUrl` accept any https host; `/generate/*` free-text fields are not clamped; uploads trust the declared MIME.
+- `POST /take/:code/claim` lets a code holder claim a name that has a linked account; the rate limiter fails open if its
+  store errors; `school_admin` is in `ADMIN_ROLES` with unscoped reads (assigned to nobody today).
+- Actions are pinned to tags, not SHAs; the API image runs as root and `.dockerignore` does not list `.env*`.
+
+## Prior-knowledge review: the re-teach / oral-question fix, checked on production — 2026-12-12
+
+**What.** One live Arabic lesson plan generated on production after #1692 deployed (API served `ff037ec`), to see
+whether the two prompt changes of «the re-teach covers its title, an oral question stays with its concept»
+(2026-12-11) show up in a real reply. Same lesson as the earlier checks (نظرية بور لذرة الهيدروجين, Grade 10
+chemistry), Arabic interface, review option on, demo account, no readiness results. A fresh variant
+(`119ac1f1-…`), so the pool restart worked. Docs only.
+
+**Read and found.**
+- **Oral questions stay with their concept: yes.** Each is named for its concept and asks about it:
+  «استكشاف الذرة ومراحل اكتشافها» → who found the positive nucleus; «أهمية التجريب في الكيمياء» → why
+  theories rest on experiments; «ترتيب العناصر وخصائصها في الجدول الدوري» → atomic size down a group.
+  None filed under another concept.
+- **Re-teach covers its title: two of three.** «مكوّنات الذرة» (three particles and where they sit; sodium
+  worked) and «التوزيع الإلكتروني» (carbon worked in four steps) do. The third, «الجدول الدوري … ميلها إلى فقد
+  الإلكترونات أو اكتسابها», names losing and gaining; its worked example shows only sodium losing, and gaining
+  appears only in the check question (chlorine). Better than before, not complete.
+- **Answer keys, all checked by hand and correct:** Na 11 protons/11 electrons, O 8; Na `1s² 2s² 2p⁶ 3s¹`,
+  C `1s² 2s² 2p²`, Ne `1s² 2s² 2p⁶`; Li loses, F gains, Cl gains; atomic size increases down a group.
+- «سطر أخير» absent. The Rutherford question has no key: the plan says the book text does not name him and to
+  accept the answer from earlier grades — honest, left as is.
+
+**Not verified.** One plan, one lesson, one language: it shows the fix works, not that it always does. The third
+concept's worked example not covering «اكتسابها» is a remaining rough edge and is not fixed. The English
+interface was not re-checked after this change.
+
+**Cleanup.** Demo account logged out and its saved session deleted. The only thing created on production is the
+generated plan.
+## The Arabic corner, slice 1: Grade 1 semester 1 letters (لغتي) — 2026-12-12
+
+**What.** A new corner, «لغتي» (`/curriculum/arabic`), with a tile in the library. It holds the 28 letter and tanween
+lessons of the Grade 1 semester 1 Arabic catalog (`kbl-g1-arabic-s1-nccd-*`, five units, in catalog order), 168
+generated activities (six per lesson) in four kinds: `letter-find` (pick the letter among others, then pick its form),
+`position` (where in the word: start, middle or end; the target letter is coloured and underlined), `syllable` (pick the
+syllable by its vowel mark; in the tanween lessons, pick the word by its tanween) and `word-pick` (which word has the
+letter). Content and the pure rules are in `lib/curriculum/src/arabic/`; the audio plan, the silent-by-default gate
+(`services/arabic/audioGate.ts`), progress (`services/arabic/progress.ts`, stars kept per activity) and the highlight
+cutter (`services/arabic/highlight.ts`) are in `artifacts/mobile/services/`; the screens are
+`app/curriculum/arabic/{_layout,index,[lessonId]}.tsx` and `components/arabic/` (`ChoiceFrame`, four views,
+`ListenButton`). The corner's colour is one row in `constants/corners.ts`. A wrong tap disables only that choice; the
+first right tap ends the activity with 1 to 3 stars. A «ما الجديد» entry (`arabic-corner-letters`, teacher and student,
+dated 2026-12-12) announces it. No schema, API, native module or env key changed: a web deploy plus an OTA, no
+`app.json` `version` bump.
+
+**Silent by design.** No sound ships. `ARABIC_AUDIO_REVIEWED` is empty and `ARABIC_AUDIO_BASE_URL` is unset, so
+`arabicClipAudible` is false for every clip and the «استمع» button draws nothing; the hub says so in a line («الأنشطة
+صامتة الآن، وسيُضاف الصوت بعد مراجعته»). The script that generates the clips is slice 2.
+
+**Verified.**
+- `pnpm run typecheck` (whole monorepo): clean, run again after the last edit.
+- `lib/curriculum`: `pnpm test` 1030 tests, 1030 pass, 0 fail; `pnpm run verify` 0 errors (2400 gaps, the existing
+  count of lessons without official outcomes).
+- `artifacts/mobile` `pnpm test`: 11021 tests, 11011 pass, 0 fail, 0 cancelled, 10 skipped. That run began before the
+  two small view edits below; the `arabic*` mobile tests (22) were re-run after them and pass.
+- api-server: `pnpm build` then `pnpm test`: 3646 tests, 3646 pass, 0 fail. `artifacts/math-verifier`
+  `python -X utf8 test_equations.py`: 124/124 checks passed (the sandbox had no `sympy`; it was installed with pip to
+  run this).
+- Real app, in a browser: `pnpm run dev:mobile:web` with `EXPO_PUBLIC_DEMO_MODE=true` and headless Chromium
+  (Playwright), a planted teacher session and the demo API stubs of `e2e/fixtures/demoApi.mjs`. The library tile opens
+  the hub; the hub (phone and 1280x800, light, dark, Arabic and English) shows the silent note, units 1 to 5 and
+  28 rows with «0 من 18 نجمة». Played to the finished card, all six activities each: u1_l6 ب (letter-find, form,
+  position, word-pick, two syllable items) on the phone in Arabic and English and on 1280x800; u2_l6 «تنوين الضم»
+  (six tanween word picks) on the phone in Arabic, English and dark; u2_l4 د (a non-joining letter: isolated and final
+  forms) on the phone in Arabic and dark. In every activity a wrong tap disabled only that choice and the others
+  stayed live; the right tap disabled all, showed «أحسنت!» and the «التالي» button; the last «التالي» gave the done card
+  and «العودة إلى الدروس». Choices measured 88x70 (letters and syllables) and 108-194x64-70 (words, positions), above
+  the 44-point floor. No «استمع»/«Listen» text or button appeared anywhere. Isolated, initial, final and non-joining
+  forms and the harakat read correctly and none was mirrored.
+- **Two defects were found and fixed** (`components/arabic/`): (1) the position screen's target letter was bold, and
+  a bold face is another face of the font, so the letter drew thicker than the rest of the word and its join to the
+  next letter changed; it is now colour plus underline, no weight, and the word's shapes match an unhighlighted copy
+  of the same word. (2) The choice row was laid out left to right in Arabic (the web document is pinned LTR and rows
+  flip themselves), so the first choice sat on the left; it now follows `isRTL` like the app's other rows.
+
+**Not verified / known limits.**
+- **The example words are the author's own choices.** The book's text is not in the repo: the words a letter's
+  activities use (بَيْتٌ, دُبٌّ, كِتَابٌ...) are not taken from the book. A teacher must confirm them against the Grade 1
+  book before this is called «by the book».
+- **Letter names and the vowel marks each lesson teaches are inferred from the catalog titles** (for example which
+  of fatha, damma, kasra a lesson drills), not read from the book.
+- **No audio clip exists or has been heard.** The corner is silent until `ARABIC_AUDIO_REVIEWED` is filled and
+  `ARABIC_AUDIO_BASE_URL` is set; the generator script is slice 2. The prompt-and-choice Listen wiring has never run
+  with a real clip.
+- Dark mode was looked at on the lesson screens (u2_l6, u2_l4) and the hub only; real-phone rendering was not seen:
+  every screenshot is desktop Chromium, so the system Arabic fallback face, the handwritten-style forms and the
+  underline under the target letter (faint on web, it skips the ink) are unchecked on iOS and Android. On native the
+  nested `Text` span for the target letter is untested.
+- Digits in «النشاط 1 من 6» and «0 من 18 نجمة» are Latin in the Arabic UI.
+- Only Grade 1 semester 1 is built; the semester 2 lessons and the generator script for the audio are later slices.
+- The «ما الجديد» entry is dated 2026-12-12; re-date it if the PR merges on a later day.
+
+## Prior-knowledge review: the re-teach covers its title, an oral question stays with its concept — 2026-12-11
+
+**What.** Two rough edges the first live plans showed («Prior-knowledge review: two live lesson plans read on
+production», 2026-12-10), fixed in the live prompt only (`PRIOR_REVIEW_SHAPE_AR`/`_EN`, `prompts.ts`):
+- A re-teach could skip what its concept's title promised (a concept titled «…ومراحل اكتشافها» taught without the
+  discovery). Step 2 now says the re-teach covers all that the title promises, not part of it.
+- Quick oral questions could be filed under one concept while testing another (two questions under known concepts that
+  belonged to the missed periodic-table concept). The prompt now says to name the concept before each oral question and
+  keep the question about that concept alone, never filing one concept's question under another.
+
+`PRIOR_REVIEW_CLAUSE_VERSION` moves to 2026-12-11, so only plans that ask for a review are generated afresh (no other
+lesson plan's pool restarts). The offline review (`lpPriorReview`) needs no change: it already names every concept in
+its oral line and writes no per-concept question to misfile.
+
+**Verified.** A new `prompts.test.ts` case pins the three sentences in Arabic and English, with and without readiness
+results; it failed before the edit and passes after. API build, the full API suite (3,621 pass, 0 fail) and
+`pnpm run typecheck` (0 errors). Not run locally: the mobile suite, curriculum and math-verifier (not touched).
+
+**Not verified:** no live plan has been generated with the new wording yet. Whether the model now covers the whole title
+and keeps each oral question with its concept is unmeasured; one live plan after the deploy is the check. No «ما
+الجديد»: the plan's content changes only in how two lines are written.
+## Lesson summary for students — 2026-12-11
+
+**Why.** Parents said the books do not talk to students in a smart way and asked for ملخصات in the library.
+The app already had an admin-approved student «شرح الدرس» per lesson and a bank of practice questions; this
+turns the explanation into a revision page that ends in self-testing. Design:
+`docs/superpowers/specs/2026-12-11-lesson-summary-design.md` (status now «implemented»); plan:
+`docs/superpowers/plans/2026-12-11-lesson-summary.md`.
+
+**What changed** (no schema change, so no migration; students only):
+1. **API, availability.** `GET /student/lesson-explanation?lessonIds=a,b&language=…` → `{available}`, up to 100
+   ids per call, reading only approved rows (`student_approved_at`), like the sibling route
+   (`api-server/src/routes/studentLessonExplanation.ts`, `lib/lessonExplanationStore.ts`,
+   `lib/lessonExplanation.ts`, `routes/__tests__/mountOrder.test.ts`, `lib/__tests__/lessonExplanationAvailability.test.ts`).
+2. **Cards.** `services/lessonSummaryCards.ts` builds «ما يجب أن تعرفه», «مثال محلول» and «أخطاء شائعة» from the
+   approved explanation (hook and practice text are left out), and `services/lessonSummaryList.ts` chunks ids
+   and builds the list rows. The worked example is the explanation's own `example` card
+   (`buildExplanationCards`), not a second copy of its rules, so it carries the same drawn figure (`visual`) and
+   the screen draws it with `FigureView`, after the steps and before the answer, as «شرح الدرس» does.
+3. **Self-test.** `services/lessonSelfTest.ts` picks «جرّب نفسك» questions: real book `exercise` items first
+   where the lesson has them, else generated bank items. **The end-of-unit test is not drawn** (`unit-test` and
+   `unit-test-mcq`): its answers are printed in the teacher's guide alone, so a student's app must not serve them
+   (decision at the final review). Each is labelled where it came from (a book citation with its
+   caveat, or «تمرين مولَّد»); nothing in the self-test says «تم التحقق», and the answer shown is the
+   `computedAnswer`, never the flattened printed one.
+4. **Screens.** `app/curriculum/lesson-summary.tsx` (the summary), `components/ui/LessonSummaryButton.tsx`
+   («لخّص لي الدرس» under «اشرح لي الدرس» on `lesson-detail.tsx`, students only, disabled as «ملخص الدرس قريبًا»
+   when the lesson has no approved explanation), `app/curriculum/summaries.tsx` (the list, grouped by subject,
+   lessons with no summary muted as «قريبًا») and a student-only library tile in `app/curriculum/resources.tsx`;
+   both routes registered in `app/_layout.tsx`. The tile text is «راجع الدرس ثم جرّب نفسك» (the first copy,
+   «…في دقيقتين…», clipped to two lines on a 420px phone), and the «ما الجديد» dialog says «جرّب نفسك» too, so the
+   tile, the dialog and the card heading use one name for the self-test.
+   **The mastery lock applies to the summary** (decision at the final review): `lesson-summary.tsx` runs the
+   lesson page's own `lockState` over the lesson's unit and, for a locked lesson, shows the same screen
+   (`components/ui/LessonLockedView.tsx`, extracted from `lesson-detail.tsx` so both say the same thing), so a
+   summary reached from the list, a deep link or the back stack is shut like the lesson. `summaries.tsx` marks
+   such rows «مقفل» and does not open them (same `useMasteryProgress` and `lockState`; one hook call for the
+   screen). Like the lesson page, the lock **fails open** while progress is loading or unreadable.
+   **One request per explanation.** The lesson page mounts two buttons that both ask for the explanation, and
+   the server counts every serve (`times_served`), so each page view counted two. Concurrent callers for one
+   lesson and language now share one in-flight request (`services/lessonExplanationLoader.ts`, removed when it
+   settles, so a failure is never kept; `lessonExplanationLoader.test.ts`). The list's availability chunks
+   are asked together (`Promise.all`; any failed chunk still fails the whole call).
+5. **«ما الجديد».** Entry `lesson-summary` (students, no route, dated 2026-12-11) in `services/whatsNew.ts`,
+   strings in `services/locales/ar.ts` and `en.ts`; the body names the first card «ما يجب أن تعرفه», as the
+   screen does. The lesson's own title always comes from the KB id the
+   screen was opened with, never re-derived from a title.
+
+**Verified.** `pnpm run typecheck` at the root: clean (0 errors). api-server `pnpm build` then `pnpm test`:
+3623 pass, 0 fail, 0 skipped (the mount-order suite ran). Mobile `pnpm test` before the final-review fixes: 10943 tests, 10933 pass, 0 fail, 10 skipped. The first run failed
+`typeFloor.test.ts` («literal font sizes under 14 do not grow», 628 against the ceiling of 625, which stays
+625): the summary screens had added four literal sizes under 14, now `TYPE.caption` / `TYPE.dense` (commit
+`9d33b9b`; the source line under a self-test question went 12 → 14, the small labels 13 → 14), and the suite was run
+again in full. Those four size changes came after the browser checks below and were not looked at again. The
+focused run for the «ما الجديد» entry (`whatsNew.test.ts`, `i18n.test.ts`): 47 pass. In the browser
+(`pnpm run dev:mobile:web`, Playwright,
+Arabic RTL, light and dark, phone 390x844; the summary screen also at desktop 1280x800): the button, the three
+card groups, the self-test reveal (`aria-expanded` toggles), the unavailable state, the list (445 Grade 10
+lessons → 5 availability requests), the retry on a failed chunk, and no tile for teacher or parent. Math next
+to Arabic (6.022×10²³, x², 2x) read in the right order.
+
+After the final-review fixes (figure on the example, one request per explanation, the lock on the summary,
+no unit-test items, copy and reveal-key changes; commits after `491223f`): `npx tsc --noEmit` in
+`artifacts/mobile` and `pnpm run typecheck` at the root clean; mobile `pnpm test`: 10952 tests, 10942 pass, 0
+fail, 10 skipped (api-server untouched, not re-run). Mutation check: putting `unit-test` back into the book
+kinds fails the new «the end-of-unit test is never served» test.
+
+**Not verified / limits.**
+- **The final-review fixes were not looked at in a browser or on a device.** The lock screen on the summary and
+  the «مقفل» rows (needs a student with a mastery quiz that is not passed), the figure inside the solution
+  reveal, and the new wording were checked by typecheck and unit tests only; the lock is not covered by a test at
+  all (the screens cannot load under bare `node --test`; `lockState` itself has its own tests).
+- **The browser checks used a stubbed API.** There was no local API or database: `/auth/me` and every
+  `/student/lesson-explanation` call were faked, and the explanation shown was invented. No real admin-approved
+  «شرح الدرس» was ever rendered on these screens, so how a real one reads in the cards is unseen. The new API
+  route was tested in code, not over HTTP, and its SQL not against a real Postgres.
+- **Not checked at all:** English / LTR visuals, desktop width for the list and the tile, a real phone or
+  tablet, keyboard and Escape reach of the reveal buttons (only a Tab press was tried), and dark-mode contrast of
+  the accent-coloured headings and reveal text on cards and of the muted «قريبًا» rows (opacity 0.6) — the same
+  accent-on-card pattern as the existing explanation screen, not measured.
+- **Coverage is whatever has an approved explanation.** The screen has nothing to summarise without one, and
+  no check here could count them in production. The last number on record is `STATUS.md`'s 2026-11-03 line (55
+  approved plus 25 more awaiting the owner's approval, 11 lessons with none), which is old. A student on an
+  older app simply has no button; the API route ships with the API job, the screens with the web build and OTA.
+- **The self-test is thin.** Only 3 of the 37 Grade 10 maths lessons (`kbl-math-s1-nccd-u1_l1`, `u1_l2` and
+  `kbl-math-s2-nccd-u6_l2`, 22 `exercise` items between them, all `computed`) get real book items, the same
+  three as before the unit-test items were dropped; the rest get
+  «تمرين مولَّد» bank items, which are never «تم التحقق». A chemistry lesson whose family is not detected gets no self-test card at all (not an empty one).
+  Book question text comes from the same text layer as other book items and may carry flattened exponents or
+  split fractions, so the stems matter, not only the answers. What was checked: the final review ran
+  `pickSelfTest` with 40 rng seeds over the three lessons served *at that time* (`u1_l1`, `u1_l2`, `u6_l2`,
+  which still included unit-test items) and all 28 served stems were clean (exponents as ², ³, no split
+  fractions); that was before the unit-test items were dropped. After the drop, a probe over every Grade 10
+  maths lesson with 40 seeds served the 22 `exercise` items, and their stems and answers read clean (². ³, no
+  split fractions); `lessonSelfTest.test.ts` now asserts that no stem or answer from `u1_l1`, `u1_l2`, `u6_l2`
+  matches a flattened digit-space-digit or a `^`. It is a read of 22 items by eye plus those patterns, not a
+  verification of the stems. One cosmetic slip seen: the instruction of `bi-math-s2-exercise-book-u6l2-15`
+  prints «f′(-1)» with an ASCII hyphen (the instruction is not passed through `displayMath`).
+- **The format itself is a bet.** The research behind summary-then-self-test is mixed and partly vendor-sourced;
+  nothing here measures whether students revise better.
+- **Known deferred minors** (none blocks): a student with no grade sees the empty
+  state (the client's `isStudentRole` and the server's `requireRole("student")` do agree: both accept exactly `student`); a dead
+  `fill` prop on `LessonSummaryButton`; `chunkIds(ids, 0)` would loop forever (only the default size is used);
+  numbered steps such as «1.» show as «.1» in the browser's visual order, as on the existing explanation screen;
+  no HTTP test for the new route's 200 and 400 shapes.
+
+**STATUS.md.** Read; no line in it stopped being true, so it is unchanged.
+## Android 1.7.0 (versionCode 17): the first production build with the Indigo and coral palette, uploaded to Play as a draft — 2026-12-11
+
+**What happened.** Iqraa#1682 (merged 2026-12-11) changed the app palette to Indigo and coral, but no production build carried it:
+the latest, 1.7.0 versionCode 16 (2026-12-07), was built from a branch four days earlier. `mobile-update.yml` publishes every merge to
+the `preview` channel only, and production OTAs are published by hand and reach only a 1.7.0 binary, so phones on 1.6.0 could not get the
+palette that way. Splash and icon colours in `app.json` are native and need a binary anyway.
+
+- **Build:** Mobile Android build run 13, `production` profile, from `main` at `9fca38af` (an ancestor check confirms `4a6e10e7`, the palette commit, is in it): EAS build `1a398f31-4a8e-4f77-8e65-7c44b5755da6`, version 1.7.0, versionCode 17 (EAS incremented it from 16), an app bundle. It also carries everything merged to `main` since 2026-12-07.
+- **Submit:** Mobile Android submit run 7, `build_id` above, `send_for_review=false`: «Submitted your app to Google Play Store», release status DRAFT on the production track.
+- **Why run 6 had failed:** it reused versionCode 16, which run 5 had already uploaded as a draft, and Google answered «This version code was already uploaded». The key and secrets were fine.
+
+**Not verified.** Play Console was not opened: that the draft shows versionCode 17, that the old versionCode 16 draft was discarded, release notes, and sending for review are all still to do by hand. The build was not installed on a phone; the internal APK on the `preview` channel carries the same JS and is the practical check. Which version is on users' phones is still not known from here.
+## Music room, slice 3: the staff, delayed stress and two-line reading (Grades 4–5) — 2026-12-11
+
+**What.** Three more lessons in the arts corner's music room, 18 hand-written activities, three new kinds. Grade 4
+«المدرّج الموسيقي ومفتاح (صول)» has six `staff-read` items (name a note, line or space, place a note by tapping the
+staff then «تأكيد», pick the treble clef). Grade 5 «النبر المتأخر» has six `stress-id` items (hear two cards that differ
+only in where the accent falls; read a bar drawn with accent marks). Grade 5 «القراءة الإيقاعية من خطين» has six
+`two-line-read` items (hear two lines together, pick the bottom line). Content and the pure rules are in
+`lib/curriculum/src/music/` (`staff.ts`, `stress.ts`, `activities.ts`); pure sound and layout in
+`artifacts/mobile/services/music/`; the screens are `StaffReadView`, `StressView`, `TwoLineView` and `StaffNotation` in
+`components/music/`, wired into `app/curriculum/arts/[lessonId].tsx`. The hub subtitle no longer says rhythm only, and
+a «ما الجديد» entry (`music-room-staff`) announces the lessons. No schema, API, native module or env key changed: a web
+deploy plus an OTA, no `app.json` `version` bump. A review fix went in with the wiring: the staff and stress screens
+now guard `onDone` against a double tap in one frame (a `doneRef`, as `TwoLineView` has), and a position the child has
+already tried wrongly in `place` mode is struck with a faint dashed line on the staff.
+
+**Verified.**
+- `pnpm run typecheck` (whole monorepo): clean, run again after the last edit.
+- `lib/curriculum`: `pnpm test` 1004 tests, 1004 pass, 0 fail; `pnpm run verify` 0 errors (2400 gaps, the existing
+  count of lessons without official outcomes, not this change).
+- `artifacts/mobile` `pnpm test`: the full suite was run twice (before and after the staff geometry change below):
+  0 failures, 0 cancelled both times (first run 10972 tests, 10962 pass, 10 skipped).
+- api-server: not run; `git diff --stat origin/main -- artifacts/api-server` is empty.
+- Real app, in a browser: `pnpm run dev:mobile:web` and headless Chromium (Playwright). The API was not running; the
+  session was a teacher account planted in `localStorage` (token + saved profile) with every `/api` call refused, so the
+  music room, which needs no API, opened normally. All 18 activities were played to completion in English on a
+  390×844 phone viewport, and again on 1280×800, with the «Well done!» message checked after each (the clef and two-line
+  answers were found by trying the choices, so those finished with more than one attempt). Screenshots of a staff
+  `name`, `place` (before, with the ghost note after tapping a band, and after a wrong confirm), line-or-space and
+  `clef` item, a stress `hear` (with a card lit) and `read` item, and two-line items were looked at. The first
+  activity of each lesson was also opened in Arabic on the phone viewport. What the screenshots showed: the tap bands
+  line up with the drawn positions (the band tapped is the position that was drawn and graded); the ghost note is
+  faint and in the corner colour; nothing is mirrored under Arabic (the staff, bars and clef read left to right, the
+  Arabic text right to left); the accent mark sits over its beat; the two lines of a two-line item are aligned beat for
+  beat; text is readable. **A defect was found and fixed:** the treble clef's top loop was cut flat at the top of its
+  box (the clef was taller than the staff view). The staff view is now 219 tall with the bottom line at 162
+  (`STAFF_VIEW` in `services/music/staff.ts`) and the whole clef shows.
+
+**Not verified / known limits.**
+- Dark mode was not looked at: every screenshot above is light mode, so the clef, ghost note and tap-band strike are
+  unchecked on the dark card.
+- The treble clef is a hand-drawn path. Its look was checked only as stated above, on a screen in a desktop browser; it
+  was never compared with the book's page or seen on a phone, and the bass and reversed clefs (the wrong choices) were
+  looked at the same way and no more.
+- **The solfège names (دو ري مي فا صول لا سي) are inferred from the lesson title «مفتاح (صول)».** The arts book's text
+  is not in the repo, so someone with the book must confirm them.
+- Whether the delayed accent can be heard on a phone speaker is unknown: the accent's gain 0.95 against 0.35 and its
+  length 0.9 against 0.5 of a beat are first guesses. In the browser check the sound played without an error, but no
+  one listened.
+- Two-line alignment is proven in pure code (`musicLayout.test.ts`) and was seen on screen only in the browser check
+  above, not on a device.
+- Place-mode tap targets are about 21–23 points high on a phone (the staff is 14 units per position in a 240-unit
+  box); select-then-confirm is the mitigation, and tap comfort on a real device is untested. A mouse click was the
+  only input used in the browser check.
+- Drawing the clef and writing dictated notes (objectives 2 and 3 of the staff lesson) are replaced by recognising and
+  placing notes, so the staff lesson is **not** claimed to be covered.
+- Grade 5 u2_l5 (Saidi / Sengin) is deliberately not built (slice 4; it needs a source a music teacher has reviewed).
+- The «ما الجديد» entry is dated 2026-12-11; re-date it if the PR merges on a later day.
+
+## Live game: «ما يحتاج إلى مراجعة؟» — what the class got wrong, and a button to play it again — 2026-12-11
+
+**What.** When a live game ends, the host's screen shows a card under the podium (above the long player list) with up
+to three questions the class mostly got wrong: the question, how many chose each option with the key marked ✓, how many
+of those who answered got it right («أصاب ٣ من ١٢»), and the wrong option most chosen («اختار ٧ من الطلبة الخيار «أ»»).
+If nothing is under the line it says the class did well — «في كل أسئلة اللعبة» only when every question had enough
+answers, otherwise «(٢ من ١٠)» of the questions that did, so a game ended early never reads as "every question"; if too
+few answered it says it cannot tell. (It was first titled «ماذا تعلّم الصف؟»; a review pointed out that says the
+opposite of a list of errors and nearly repeats Create's «ماذا فهم الصف؟», so it was renamed.) It is counts only
+(no player name or id), about this game only (the subtitle says «وليست علامات»), and never feeds mastery or marks,
+which `liveGames.ts` already promises.
+
+**The replay button «العب الأسئلة الصعبة مرة أخرى».** On the same card, when there is a gap, one tap starts a NEW game
+(new code, lobby, nobody joined) from the questions the class missed: every gap question, topped up to 3 with the
+next-hardest judged ones, in their original order, titled «مراجعة: …» (or "Review: …"), same language and seconds.
+The old game is left as it was. The host screen then moves to the new lobby with `router.replace`, and
+`LiveHostScreen` is keyed by the game id so «ended» state and refs cannot leak from one game into the next.
+
+**How.**
+- API: `buildDebrief` in `modules/live/rules.ts` is pure. A question counts as a gap when fewer than 60% of those who
+  answered it got it right (the app's usual 60, copied rather than imported so the live game does not depend on the
+  assessment module), with at least 3 answers (`DEBRIEF_MIN_ANSWERS`); 3 of 5 is exactly 60% and is not a gap
+  (integer arithmetic). Worst first, then question order; at most 3. `hostView` carries `debrief` only when the game
+  has ended (an expired game reads as ended) and only when the route passed the answers; `playerView` has none.
+  `loadAllAnswers` (`modules/live/store.ts`) selects question and choice only, kicked players left out, and
+  `routes/liveHost.ts` calls it only for a finished game. No schema change, no migration.
+- Replay: `replayQuestions` (same file; shares one private `judge()` with `buildDebrief`, so the card and the replay
+  cannot disagree about what a gap is) returns `{content, options, correctIndex}` and nothing else, or `null` with no
+  gap or fewer than `MIN_QUESTIONS` (3) judged questions; `debrief.canReplay` mirrors that. `POST
+  /live-host/games/:id/replay` (`routes/liveHost.ts`, behind `createLimiter`): 404 for a game that is not the caller's,
+  409 `game_not_over`, 409 `nothing_to_replay`, otherwise 201 `{id, code}`. It shares `insertGame` (the 5-attempt
+  unique-code retry) with the create route.
+- App: `components/live/DebriefCard.tsx`, drawn from `debriefMode` in `services/liveGame.ts` (`gaps` / `good` / `few`,
+  `null` when an older API sent none). The button shows only for `mode === 'gaps' && canReplay === true`, so an app
+  talking to an older API shows the card without it. Reuses `OptionTile` and `LiveText`. Strings in `ar.ts` and `en.ts`;
+  «ما الجديد» entry `live-game-debrief` (teachers, dated 2026-12-11, no route) mentions the button. The replay is
+  counted as `game_started` with `game: 'live-replay'`.
+
+**Verified.**
+- API: `rules.test.ts` 51/51 (threshold, order, ties, too few answers, out-of-range answers, debrief only when ended,
+  the debrief's exact field set, the 60 pinned equal to `STUDENT_GAP_PERCENT`, and six `replayQuestions` cases).
+  `live.db.test.ts` against a real Postgres 25/25, and again with `LIVE_TEST_RLS=on`: no debrief in the lobby; 409
+  before the end; the debrief after the end with kicked players' answers not counted and no name or id in it; the replay
+  creating a lobby game with the expected questions and zero players; 401 / 403 (student, parent) / 404 (other teacher,
+  bad id); 409 with too few judged questions. Full api-server suite 4373/4373 after `pnpm build`.
+- Mobile: full suite 10930 tests, 10920 pass, 0 fail, 10 skipped; monorepo typecheck clean.
+- **In a real browser, against a real finished game.** A throwaway Postgres, the built API and Expo web: a teacher and
+  a 5-question game with 6 players and 3 kicked ones were seeded, the game was ended through the API, and the host
+  screen opened in Chromium (English UI, 1100 px). The card listed question 4 («٠ من ٦») then question 2 («٢ من ٦»), not
+  the kicked players' question; the button posted `/replay`, got 201, and the screen landed on a new lobby titled
+  «مراجعة: لعبة الصف العاشر» with a new code and "Waiting for students to join…". No console errors.
+
+**Not verified.**
+- Dark mode, the projector scale above 1.3, and a game in English with the replay (the browser run was an Arabic game
+  in an English UI).
+- The replay's tap target was clicked with the mouse only; no phone, and nothing on a native build.
+- The non-key options are no longer dimmed (their counts were unreadable at 35% opacity); the ✓ and ✕ icons and a
+  border carry the key and the most-chosen wrong option, so the hierarchy is weaker than on the reveal screen.
+- The wording of the Arabic strings was not read by a second person.
+- A replay game starts a second 7-day-retention row; nothing limits how many a teacher makes beyond `createLimiter`.
+
+**Left out on purpose.** Team mode (needs a `team` column and changes to joining, scoring and the projector).
+
+## «أكاديمية إقرأ» in the app: a «شاهد الفيديو» link to each lesson's recording — 2026-12-11
+
+The in-app Academy (`app.iqrra.com/academy`) showed no videos: the public-academy spec left
+videos inside the app out of scope, and the only video hook was `videoId` → `HELP_VIDEOS`,
+which is empty. Each lesson screen now shows «شاهد الفيديو» when the lesson is in
+`RECORDED_LESSON_IDS` (`services/academy.ts`), opening `https://www.iqrra.com/academy/<id>`
+(`academyVideoUrl`). A `HELP_VIDEOS` video, if one is ever added, still wins.
+
+**Order matters:** 13 of the 16 pages exist only in Site_Iqra#55 (a draft). Merging this
+before that PR is live gives 13 links that 404, so this PR stays a draft until the site is merged.
+
+Verified: `academy.test.ts` (31 pass), `pnpm run typecheck`. **Not** verified: the button in
+a browser or on a device, and the links against the live site (the pages are not live yet).
+No «ما الجديد» entry: one button on an existing screen.
+
+## «اقترح طريقة تدريس» — teaching-methods advisor — 2026-12-04
+
+A teacher picks a lesson plan's style or an activity's type, but nothing said why one fits a lesson better than
+another, or where the method comes from. «اقترح طريقة تدريس» takes a session goal and a length and shows one to
+three methods from a fixed, reviewed library: the steps, when it does not fit, one line quoting the lesson's own
+outcome, the source, and a button that opens the real generator with that method preselected. No model call, no
+API, no schema change: mobile only. Spec: `docs/superpowers/specs/2026-12-04-teaching-methods-advisor-design.md`.
+PR #1587 (draft).
+
+**What changed.**
+- Library `services/teachingMethods.ts` (pure, no `react-native`): three methods in tie-break order, direct
+  instruction (20 min, opens the lesson plan with `direct`), jigsaw (35 min, the activity as `group`), guided
+  inquiry (35 min, the lesson plan with `inquiry`). Each has fit scores for the four goals, a `source.cite` and
+  `verifiedOn`. `suggestMethods(goal, minutes)`, `whyLine(lessonId, lang)`, `openTarget(method, base)`.
+  Sessions are 25 or 45 minutes: 25 returns only direct instruction, 45 returns two or three.
+- Screen `app/ai-tools/teaching-methods.tsx`. The lesson is not picked on the screen: it arrives as
+  route params from the Tools tab (`topic` and picker positions, which carry no `lessonId`), so the screen reads the
+  id from the stored lesson pick, only when that pick's topic is the topic carried (`lessonIdFor`, unit-tested),
+  and passes it on to the generators, which read `lessonId` the same way. It shows the title, or says the
+  suggestions are general when none came. The goal is a single-choice `ChipGroup` (default «مفهوم جديد»), the
+  length a `SegmentedControl` (default 45). The «ابنِ الحصة بهذه الطريقة» button goes through `openTarget`, with
+  the activity position derived from `ACTIVITY_TYPE_IDS` and the lesson style from the lesson-plan screen's own
+  list. Teacher-only (not in `NON_TEACHER_ROUTES`).
+- Tool card on the Tools tab under «قبل الحصة» (`toolCatalog.ts`; it is not in the chat "+" menu, which lists five
+  tools, and nothing on the lesson bar routes to it), a `CONCEPTS` entry
+  (`bulb-outline`, #312E81), and a «ما الجديد» entry `teaching-methods` (teachers, dated 2026-12-10, `toolId` so
+  the card wears «جديد»). Arabic and English strings in `i18n.ts`; the Arabic went through a copy-review pass
+  (one calque fixed).
+
+**Verified.**
+- `teachingMethods.test.ts` (11) and `teachingMethodsScreen.test.ts` (6) pass. They pin: source and date on
+  every method; library order; all 8 goal x length combinations return one to three methods (45 min two or
+  three; 25 min exactly direct instruction); no method in a session shorter than it needs; same input, same
+  list; every `opens` names a real style or activity type by index into the real list; `whyLine` quotes the
+  lesson's own outcome or key concept and never invents one; copy in both languages; the screen's controls,
+  44-point button, theme colours and `tm*` keys; a student or parent is bounced from the route; the catalog and
+  the «ما الجديد» entry open this route.
+- CI-equivalent suites at the branch head: root `pnpm run typecheck` clean; mobile `pnpm test` 9776 tests, 9766
+  pass, 0 fail, 10 skipped; api-server `pnpm build` then `pnpm test` 3137 pass, 0 fail; lib/curriculum `test`
+  937 pass, 0 fail and `verify` 0 errors; math-verifier `test_equations.py` 124/124 (run in a throwaway venv
+  from `requirements.txt`). The API, curriculum and verifier are untouched by this change.
+- Browser pass, exactly as it happened: the web bundle built with `EXPO_PUBLIC_DEMO_MODE=true`, served by
+  `e2e/serve.mjs`, driven by Playwright (chromium) as a fake teacher with every `/api` call stubbed, and the
+  route opened directly. Default «مفهوم جديد» and 45 minutes gave 3 cards; 25 minutes gave 1; the source line
+  rendered left-to-right; the jigsaw button opened the activity with «جماعي» selected; the direct-instruction
+  button opened the lesson plan with «التعليم المباشر» selected; with a real lesson id, «لماذا تناسب هذا الدرس» (since relabelled
+  «من نتاجات الدرس», because the line is the lesson's own first outcome and is the same on every card)
+  quoted that lesson's first outcome, seen with a hand-made `lessonId` URL. At 390px the four goal labels clipped in the `SegmentedControl`
+  («تطبيق وحل ...»); moving the goal to `ChipGroup` fixed it, and all four chips were seen complete on two rows
+  at 390px, Arabic and English, light mode.
+
+**Not verified.**
+- No real sign-in and no real API: not reached through the Tools tab, and the generators it opens were not run
+  against a real API. Not in the chat menu and not reached from the lesson bar (there is no route to it there).
+- The outcome line depends on the stored lesson pick matching the topic the Tools tab carries; that path
+  (`loadLessonPick` then `lessonIdFor`) is unit-tested but was not seen in the browser, where the line was seen
+  only with a hand-made `lessonId` URL. A class context's `classId` is not forwarded.
+- Dark mode and desktop were not re-shot after the `ChipGroup` change (they were rendered, with 3 cards, before
+  it, and only one of those shots was looked at by eye). The mobile suite was run on the final head.
+- No teacher has used it. The fit scores are our judgement, not a measurement.
+
+**Sources.** Three were confirmed on 2026-12-04 and are the library. Direct instruction: Rosenshine,
+"Principles of Instruction", *American Educator*, Spring 2012 (publisher page and full text at aft.org).
+Jigsaw: Aronson et al., *The Jigsaw Classroom*, Sage, 1978, seen only as an Open Library catalogue record, so it
+supports naming the method and citing the book, not any claim about outcomes; the co-authors are not named
+because the catalogue does not name them. Guided inquiry: Kirschner, Sweller & Clark, "Why Minimal Guidance
+during Instruction Does Not Work", *Educational Psychologist*, 2006 (ERIC EJ736299); it supports guidance only,
+never unguided discovery. Three were cut: worked example (Sweller & Cooper 1985) and retrieval practice
+(Dunlosky et al. 2013), whose publisher pages answered 403 and have no ERIC record from this environment, and
+think-pair-share (Lyman 1981), with no primary record found. The owner chose to ship the three-method library
+rather than keep hunting; the cut methods return when their sources are verified.
+
+**Rulings taken during the build.** Sessions are 25 and 45 minutes only (no verified method fits 15). Direct
+instruction's `apply` fit is 1, not 0, because Rosenshine's principles include guided and independent practice,
+so a 25-minute apply session still returns it. The concept colour is #312E81: the planned purple failed the
+dark-card distance check and the other fallbacks failed `iconSystem` or collided with the lesson-game "spot"
+accent. The tool was not added to `appHelp` keywords (no registry lists every tool, and `lesson-flow` is absent
+too), so app help cannot find it by keyword. `tmCaveat` says a shorter session fits fewer methods, so one card
+at 25 minutes is explained.
+
+**Known limits.** It recommends by goal and length only and does not know the class (said on the screen). The
+lesson cannot be picked inside the screen. Out-of-classroom forms (flipped, field, project-based) are not
+covered: they need a new activity format, which lives in two places. Three methods are a narrow library, and
+there is no method for 10-15 minute sessions. Nothing is stored (no favourites, no "which method I used").
+The guided-inquiry source (Kirschner, Sweller & Clark 2006) argues FOR guidance, so its card shows a citation that
+reads as against unguided discovery. The «ما الجديد» date is 2026-12-10 (moved from 12-04 when `main`
+gained 12-05 entries; `whatsNew.test.ts` needs the list newest first) and must be moved again to the real merge day
+if the merge slips (never the entry's id).
+
+## «أكاديمية إقرأ» على الموقع: sixteen recorded lessons, a clickable walkthrough's data, and the «جرّبها» link — 2026-12-09
+
+**What:** the app and tooling half of putting the Academy on the public website (spec
+`docs/superpowers/specs/2026-12-08-public-academy-design.md`, plan `docs/superpowers/plans/2026-12-09-public-academy.md`).
+The website's own pages are Site_Iqra work and are **not** in this PR. Tasks 1-9:
+- **The try link, in the app.** `/register?next=/ai-tools/quiz` (or `/login?next=…`) keeps the destination through sign-up and
+  opens it once, after the account is ready (`services/pendingDestination.ts`, `pendingDestinationStore.ts`,
+  `hooks/usePendingDestination.ts`, mounted in `_layout.tsx`). `next` is an **allowlist** — it must equal one Academy lesson's own try
+  path — never a pattern, and is re-checked when read back. The first-run tour waits for it (`tourBlocker` has a new
+  `pending-destination` state), so the tour does not open on top of the tool the visitor came for.
+- **The Academy export** (`services/academyExport.ts`, `pnpm --filter @workspace/mobile run export:academy -- <abs path>`): the
+  course's tracks and lessons, in Arabic, from the app's own strings, written to `e2e/academy/out/academy.base.json`.
+- **The recorder** (`e2e/academy/`): one script per lesson, driven against the demo-mode web build with the shared fixtures
+  (`e2e/fixtures/demoApi.mjs`, which `screens.mjs` now also uses). It records a CDP screencast at a real 2x (780x1688; Playwright's
+  `recordVideo` ignores the device scale factor and was dropped after a spike), burns Chrome-rendered Arabic captions into a 240 px
+  band under the app plus a 96 px navy gutter below it (780x2024, IBM Plex Sans Arabic; ffmpeg never draws Arabic), and writes the video
+  (max 3 MB), a poster and one `.webp` per tap or look as walkthrough steps with a hotspot in percent. `check.mjs` gates every lesson.
+  Two fixes came out of the final whole-branch review: the **poster** is now step 1's own screenshot stacked over caption 1 and the
+  gutter (it was a frame cut at 0.5 s from the video, which caught a tap ring: the class-mistakes poster, the /academy index card,
+  showed a big teal one), and the **controls gutter** exists because the browser's native `<video controls>` bar covers the bottom
+  ~90 px of a paused video, which hid caption 1 from the start. Video and poster are both 780x2024.
+- **Three pilot lessons recorded:** `quiz`, `lesson-plan`, `mistakes` (12-14 s each, 0.28-0.67 MB, 4/4/5 steps).
+- **All sixteen lessons are now recorded** (added after the pilot, in three batches): `today`, `classes`, `files`, `slides`,
+  `worksheet`, `activity`, `evaluation`, `results`, `homework`, `parents`, `check-before-class`, `games`, `whiteboard`. Each is one script
+  in `e2e/academy/lessons/`, 4-11 steps, every video under 1 MB at 780x2024. Recorder additions: a lesson may carry `initScript`
+  (`seedRandom` from `e2e/academy/seed.mjs`, so a generated paper or a game draws the same on every recording), `prepare(page)` (set-up
+  kept out of the video), and `overrides(path, method, url, request)` (the request body, for a screen that starts a sitting for the
+  student it was asked about); the recorder drops any screencast frame that is not 780x1688 (a Chrome relayout produced one 780x301 frame
+  that broke ffmpeg). The shared fixture changed in small, additive ways (a class code that the share-code alphabet excludes, so it
+  can never be a live code; the class list and class page agree on 8 students; `plainQuestions` words the sample exam without equations,
+  because Arabic with Latin maths prints scrambled on web). `check-before-class`, `games` and `whiteboard` are **partial**: each ends
+  on a caption that says what is not filmed and points to the text step (`بلّغ عن مشكلة`; playing on students' devices with «رمز اللعبة»;
+  «تصدير PDF» and «مشاركة السبورة برابط»).
+- **`publish.mjs`** copies only the named outputs of each recorded lesson into a Site_Iqra checkout's `academy/media/<id>/` and writes
+  `data/academy.json` (16 lessons: 3 with `media`, 13 with `media: null` at the pilot, all 16 with `media` now; paths site-absolute). `e2e/academy/README.md` has the whole
+  order of commands, the rules and the spike decision.
+- No «ما الجديد» entry: nothing changes for an existing account (a `next` only exists on a link from the website).
+
+**Verified:**
+- Unit tests: `pendingDestination`, `tour` (the new blocker), `academyExport`, and `node --test e2e/academy/*.test.mjs` (19 pass at
+  the end of the sixteen-lesson work, including a pixel check that the poster is step 1 over the caption band over the gutter at the video size,
+  and the recorder's frame-size filter). `pnpm run typecheck` is clean; the mobile suite: 10,178 tests, 10,168 pass, 0 fail, 10 skipped —
+  those two were run at the pilot commit; the sixteen-lesson work touched no app code, so they were not run again.
+- `e2e/academy/check-try.mjs` in a browser against the demo build: a signed-in teacher opening `/register?next=/ai-tools/quiz` ends on
+  the quiz, `next=https://evil.example` ends on Today, the stored destination is cleared after use, and reopening the app stays on Today.
+- The recorded frames and videos were actually watched, not only gated by size: the implementer read the pilot videos' frames at 25, 50
+  and 75 % and one per scene, plus the posters and step images; after the poster and gutter fixes the three re-assembled posters and a
+  2 s frame each of the quiz and mistakes videos were read again (caption band visible with the gutter below it, no ring in any poster). The controller read the
+  screenshots of the website pages.
+- **The website pages** (Site_Iqra draft branch `claude/academy-pages`; its draft PR is opened by the controller) were checked in a
+  browser, Chromium at 390 and 1366 px wide: the video loads, the walkthrough steps through, the try-links point at the app, reduced
+  motion and JS-off both work. This was a local static server, not the live site.
+- `publish.mjs` run against a throwaway copy of the website checkout (including one with no `data/` folder): 16 lessons, 3 with media,
+  13 `null`, and the media folders hold only `video.mp4`, `poster.jpg` and the `step-N.webp`. At the sixteen-lesson stage it was run
+  into a real Site_Iqra branch: 16 of 16 with media, the site builder wrote 16 pages, and the site's own tests passed (57/57). All 16
+  pages were opened in Chromium at 390 px against a local static server: video and poster present, walkthrough steps present, no broken
+  image, no horizontal scroll, no console error except the blocked analytics hosts. The 13 later pages were **not** re-checked at 1366 px,
+  with reduced motion, or with JS off (the three pilot pages were).
+
+**Not verified:**
+- **The live site.** The pages exist on the Site_Iqra draft branch `claude/academy-pages` and were checked in a browser (see Verified),
+  but they are not merged or deployed, so nothing was checked on www.iqrra.com, and the link from the site into the app was only
+  exercised from hand-written and locally served URLs.
+- **The fresh-account run, by eye.** Registering a new teacher from a `/register?next=/ai-tools/quiz` link, verifying the e-mail,
+  doing the first-time set-up, landing in the tool and seeing that the tour was not consumed (spec «Testing») was **not** done.
+  `check-try.mjs` covers only an already signed-in, already set-up demo teacher, and its foreign-URL case (`next=https://evil.example`)
+  passes almost trivially, because a refused value is never stored in the first place.
+- **A real sign-up end to end on production**: `next` through a real e-mail verification, on the real API.
+- **A native-speaker read of the captions.** They were written from the app's strings and read by us; fluent Arabic reads fine either way
+  (see CLAUDE.md), so an Arabic-speaking teacher should read all of them before the site goes public.
+- **Android.** Nothing here was run on a device.
+- **The thirteen later lessons** share those gaps (no native-speaker read of their captions, live site never opened, no fresh-account
+  sign-up-to-tool run, no device), and were checked by reading step images and contact sheets of video frames, not on a device.
+
+**Limits:**
+- The recordings show **fixture data** (a demo class, demo marks, a demo parent thread), the lesson page says so, and the whiteboard
+  lesson draws its circle and its erasing with **scripted pointer strokes**, not a hand.
+- **CI does not run `e2e/academy/*.test.mjs`** (`node --test e2e/academy/*.test.mjs`, 19 tests, no browser); wiring it is a follow-up.
+- The **worksheet** lesson is unseeded: its questions change with every recording, so a re-record needs its frames looked at again.
+- During auto-scroll, `worksheet`, `files` and `check-before-class` show transient 0.1-0.3 s frames with a book-figure tile (the figure
+  images load from a bucket the recorder cannot reach, so they read as grey tiles) or a mixed Arabic/maths line that web prints scrambled.
+  The step images and the held scenes were read and are clean; these transient frames are not.
+- Small blemishes left in: the `results` lesson's paper card reads «47.25 / 50 (94.5%)» (and the list row 94.5%) for a paper still
+  awaiting review, because the fixture's totals do not add up with the marks shown (about 1.5 s in the video, and in step 4's list row);
+  the `check-before-class` closing frame shows a clipped line of plain Arabic under the bottom bar; the `evaluation` question-count
+  dropdown is open for about 1 s in the video; `games` step 9 is nearly the same screen as step 8; a focus ring shows while typing in
+  a few videos; the whiteboard's default board name prints its date as «11-12-2026».
+- `quiz`, `lesson-plan` and `mistakes` (pilots) still have byte-identical consecutive step images.
+- The recordings are demo mode: durations of 12-14 s come from fixture answers that arrive at once; a live generation takes longer.
+- **`next` works on web only.** On Android a «جرّبها» link opens the website, not the app, so it never reaches the pending destination.
+- Every recording shows **fixture data**, and the `mistakes` lesson has **no demo badge** in frame. The website's lesson pages carry a
+  «recording shows demo data» note for that reason (the README says so); nothing in this repo enforces it.
+- The logout path now clears a pending destination, and the capture at module load is spent after its first save, so a Fast Refresh
+  remount cannot put a consumed destination back. Both are small and covered only by the existing `pendingDestination` unit tests
+  and the typecheck, not by a browser run.
+- A tap's step image is the screen *before* the tap, so a step that follows a look (`show`) can be the same picture; that is intended.
+- `STATUS.md` needed no edit: no line in it became untrue.
+
+## Prior-knowledge review: the English quick-oral-questions heading, checked on production — 2026-12-10
+
+**What.** A check, not a change. The entry «Prior-knowledge review: the quick-oral-questions heading, checked on
+production» read the Arabic plan; its «Not verified» said the English heading ("Quick oral questions:") had not been
+exercised live. One English plan has now been: the demo teacher opened the same lesson («نظرية بور لذرة الهيدروجين»,
+`kbl-chem-s1-nccd-u1_l1`) with the interface in English, switched on «Include a review of prior curriculum knowledge»
+and prepared the plan (`includePriorReview` true, `priorReadiness` null, request language `english`), against the API
+serving ad03e8e (which contains #1676).
+
+**Found.**
+- The review teaches three concepts as Check / Re-teach / Confirm, each with a worked example in steps, then puts the
+  remaining two under «Quick oral questions:», each with its question and answer, and ends with a "Link:" line to the
+  day's lesson. "Last line" appears nowhere in the plan.
+- Every answer key was checked by hand and is correct: particle charges and places, neutral sodium (11 protons, 11
+  electrons), the configurations of oxygen, carbon and magnesium, group 1 losing and chlorine (seven outer electrons)
+  gaining.
+- Two small wording quirks, neither a defect in the heading: the title keeps the lesson's Arabic name in brackets (the
+  lesson's own title), and one quick question opens «What did the book say scientists noticed…», which reads oddly.
+
+**How it was driven.** With the English topic text in the URL the review option stayed disabled (the lesson was not
+matched); the lesson's Arabic title with the interface in English enabled it. That concerns how the check was driven,
+not a teacher picking the lesson from the list, and it was not investigated further.
+
+**Cleanup.** Nothing was created besides the generated plan; the session was logged out and its token deleted.
+
+**Not verified:** one plan, one lesson, one subject, no readiness results. It shows the English wording can be followed,
+not how often it is.
 
 ## Prior-knowledge review: the quick-oral-questions heading, checked on production — 2026-12-10
 
@@ -163,6 +1470,524 @@ class knew.
 **Not verified:** one lesson only, one subject, Arabic only; two samples say nothing about how often the rough edges
 recur. Plan A may have been served from the pool rather than generated for this request; it follows the new routine, so
 it was written by the new prompt either way.
+
+## Book items: the semester-2 student book's unit 6 (derivatives, max/min, the test's multiple choice, graphs, word problems, lesson 6.1's slopes, the lessons' word problems) unit 5's sequences, compositions, polynomials, inverses, rational functions and end-of-unit test, and unit 7's lesson 7.1 (vectors) — 2026-11-21
+
+`scripts/extract_book_items.py` now reads the NCCD Grade 10 maths **student book**, semester 2
+(`math-s2-student-book`), not only the exercise books and the s1 guide. **Unit 5, lesson 5.5 (sequences):
+24 items, all `verified`; lesson 5.3 (composition): 9 `verified`, 8 `computed`; lesson 5.1 (polynomial
+functions): 6 `verified`, 10 `computed`; lesson 5.4 (inverse functions): 5 `verified`, 13 `computed`; lesson 5.2 (division and rational functions): 12 `verified`,
+3 `computed`; the unit-5 test (p.50–51): 7 `verified`, 13 `computed`, each in its lesson; unit 7, lesson 7.1
+(vectors): 8 `verified`, 12 `computed`** (below). Unit 6: **41 `verified`
+(13 derivatives, 3 of the unit test's 4 open max/min questions, 5 of its 9 word problems, 7 of lesson 6.1's
+11 slope exercises, 13 of the lessons' own 18 word problems); 33 `computed` (lesson 6.3's 9 max/min exercises,
+the test's other max/min question, its 6 multiple choice, 4 graph questions that carry a drawing, its other 4
+word problems, lesson 6.1's other 4 and the lessons' other 5 word problems)**, written to
+`lib/curriculum/src/data/book-items/math-s2-student-book.json` and served to lessons 6.1–6.3
+(`kbl-math-s2-nccd-u6_l1` … `u6_l3`).
+
+| Page | Items | Kind | Result |
+| --- | --- | --- | --- |
+| 61 | 10–16 slope at a point (6.1) | `exercise` | 5 verified (10–13, 15); 2 computed (14, 16: the guide prints them bare) |
+| 68 | 10–15 word problems (6.2) | `exercise` | 2 verified (13, 15); 3 computed (10, 11, 14); 12 left out |
+| 69 | 16–30 word problems (6.2) | `exercise` | 8 verified (16, 17, 19, 20, 22, 27, 29, 30); 2 computed (21, 28); 18, 23 left out |
+| 74 | 11–13 word problems (6.3) | `exercise` | 3 verified |
+| 62 | 21, 24–26 (6.1) | `exercise` | 2 verified (21, 24); 2 computed (25, 26) |
+| 68 | 1–6 «أجد مشتقة» | `exercise` | 6 verified |
+| 68 | 7–9 f′(−2) | — | quarantined: split fractions (7 `not_a_function_definition`, 9) and `x99` (8, `exponent_out_of_range`) |
+| 69 | 24–26 products | `exercise` | 3 verified |
+| 74 | 1, 3–10 local max/min (6.3) | `exercise` | 9 computed; 2 left out (a near-duplicate of 1, 0.89) |
+| 77 | unit test 14–19 «أجد مشتقة» | `unit-test` | 4 verified (15, 16, 18, 19); 14 (`2π/3`) quarantined; 17 left out (below) |
+| 77 | unit test 20–23, max/min (6.3) | `unit-test` | 3 verified (20, 21, 22); 23 computed (its max is printed rounded) |
+| 77 | unit test 29, 32–34, graph questions | `unit-test` + `visual` | 4 computed, each with a drawing (6.1, 6.2, 6.2, 6.3); 26–28 left out |
+| 76 | unit test 5–7, 9–12, word problems | `unit-test` | 3 verified (9, 11, 12); 4 computed (5, 6, 7, 10); 8 and 13 left out |
+| 77 | unit test 24–25, word problems | `unit-test` | 2 verified |
+| 76 | unit test 1–4, multiple choice | `unit-test-mcq` | 4 computed: slope at a point (6.1), a derivative (6.2), the x of a maximum (6.3), a velocity (6.2) |
+| 77 | unit test 30–31, multiple choice | `unit-test-mcq` | 2 computed: all local extrema, the number of critical points (6.3) |
+
+**Item 17, `f(x) = x`, is left out on purpose.** Its prompt is so short that the shared instruction makes it a
+near-duplicate (0.86, over the validator's 0.85) of four other derivative items in lesson 6.2, so no paper can
+carry it beside them, and the plan — a dry run with one seed — promised a question the draw then did not
+deliver. `bookQuestions.test.ts` («a draw of the planned size delivers exactly the plan») caught it once the
+multiple choice changed the draw order; it had passed before only because the old order never hit it.
+
+**The multiple choice is read, not parsed.** The text layer splits every fraction in these options (`-7/3`)
+and drops two exponents onto their own lines (item 3's `(x-3)²`, item 31's), and the guide marks its key by
+circling it, which the text layer does not carry. So each item has a hand-written reading (`SB2_READINGS`,
+keyed by page and number) that passes the existing gates or is quarantined: the same characters and bracket
+pairs as the page, and exactly one option correct under SymPy. New pieces:
+- `split_choices` cuts the block after «أضع دائرة حول رمز الإجابة» at each `d)` line, keeping the bare-number
+  lines after it (option d)'s split denominator, p.76 item 3). Heading lines cannot cut these pages: item 2's
+  number also ends another line, item 4's is followed by a diacritic, and item 31's function is printed above
+  its heading. A chunk without exactly one heading carrying its own number is not cut.
+- «Residue» in a reading (`«t s»`, `«m/s»`): sentence words left in the Latin text. The character gate still
+  checks them in place; `served_stem` removes them. The served stem is derived, never written separately, so
+  it cannot drop the end of an expression.
+- Six SymPy checks (`curve_option_holds`): `slope_at`, `velocity_at`, `derivative`, `max_at` (refuses
+  f″ = 0), `extrema_at` and `critical_count` (polynomials only; a local extremum is a real root of f′ of odd
+  multiplicity, so item 30's 0 is not one).
+- The option-label stripper also takes a label after a digit and a space («3 b) - 5», a split fraction's
+  denominator beside the next label); guide p.47's output is unchanged.
+
+A reading's gates are evidence, not proof: read flat, item 31 is `2(x-3)`, which has no critical point, and
+the gate would accept option a). Its exponent, like each reading, was compared by eye with the printed page.
+
+**Lesson 6.3's max/min exercises (p.74) are solved, not verified.** «أستعمل المشتقة لإيجاد القيم العظمى والقيم
+الصغرى المحلية (إن وجدت)»: all ten stems are clean in the text layer, but the guide's copy of p.74 carries no
+answer in its text, and the appendix (guide p.117) only split, rounded fragments for 9 and 10 (`3 , 47.48)`),
+which would need rounding to count as agreement — so all are `computed`. `solve_extrema` (polynomials only):
+a real root of f′ is an extremum iff its multiplicity is odd, classified by the sign of the first non-zero
+derivative of f′ there, so item 8's `2x³ + 7` has none and `x⁴` would have a minimum; values are exact (item 9:
+`f(-√6/3) = 4√6/9 + 4`, item 10: `f(4/3) = 1282/27`; decimals where the stem has them, item 4: `40.5`). A root
+only a CRootOf can name, or a sign SymPy cannot decide, is refused. **The key is words as well as maths**, so it
+is one of five fixed Arabic labels per line («قيمة عظمى محلية:», «قيمة صغرى محلية:», «لا توجد قيمة عظمى محلية»,
+«لا توجد قيمة صغرى محلية», «لا توجد قيم عظمى أو صغرى محلية») with each `f(a) = v` on its own line: a line
+mixing Arabic and Latin maths scrambles under the bidi algorithm on web. `bookItems.test.ts` allows exactly
+those five lines as Arabic in a key and nothing else. Item 2 (`x² + 6x - 3`) is left out as a near-duplicate
+of item 1 (0.89), for the same reason as item 17 below; a probe of lessons 6.1–6.3's whole pools afterwards
+finds no pair above 0.82.
+
+**The unit test's open max/min questions (p.77 items 20–23) are verified where the guide allows.** The guide's
+copy of p.77 (p.112) prints each answer on a line ending in its item number: «لا توجد قيم عظمى وقيم صغرى. )20»,
+the same for 21, «: صغرى.(2.5, -0.25) )22», and for 23 only a split, rounded fragment, `3 , 1.296) )23`.
+`printed_extrema` reads that line alone, and `pair_extrema` verifies an item only when the line holds **exactly**
+the computed answer: the same kinds and the same exact points (`2.5` = 5/2, `−0.25` = −1/4), or the «none»
+phrase for none. A line holding part of an answer, a rounded value or anything else beside whole points
+verifies nothing. So 20, 21 and 22 are `verified`, and 23 (max f(1/3) = 35/27; the guide's 1.296 is rounded)
+stays `computed` with a note in `report.json`. The TS suite re-reads every pair independently (`extrema` in
+`bookItems.test.ts`, exact rationals only) and is fed three corruptions — a rounded value, a missing point,
+another item's label — to show it catches each. Two smaller changes came with it:
+- **A constant has no extrema**, as the guide answers item 20 (`f(x) = 17`): `solve_extrema` used to refuse
+  f′ ≡ 0 and now answers «لا توجد قيم عظمى أو صغرى محلية». Every point of a constant is a non-strict
+  extremum; the school counts strict ones only, and the key follows the book.
+- **Item 23's stem is broken over two lines** by the text layer (`2x3 -4x2` / `+2x+1`). That row alone sets
+  `join`, which joins a line starting with `+` or `−` onto the one before (`join_continued`); a line starting
+  with a digit, like a split fraction's denominator, is never joined.
+
+**The unit test's graph questions are drawn, where the question fixes the curve.** A graph question cannot be
+asked without its graph, and no crop of the book's picture can reach a paper from here (no figure crop exists
+for p.77, and book items were text only). But `lib/figure` already draws a `function-graph` and the app already
+renders a question's `body.visual` (the exam a student takes, the teacher's evaluation, the answer review). So
+a `BookItem` may now carry a `visual`, and `buildBookQuestion` puts it in `body.visual`, where `studentVisual`
+gates it again as it does a model's drawing. Four items qualify, all `computed` (the guide's answers on p.112
+are unlabelled or split):
+
+| Item | Drawing | Key | Lesson |
+| --- | --- | --- | --- |
+| 29 | the line `2 - x/3` through P(0, 2) and Q(6, 0) | f′(x) = −1/3 | 6.1 |
+| 32 | `x^3 - 12x + 17`, A, B, C at x = −2, 0, 2 | f′(x) = 3x² − 12 | 6.2 |
+| 33 | the same | slope at B: −12 | 6.2 |
+| 34 | the same | A(−2, 33), C(2, 1) | 6.3 |
+
+A drawing is trusted for nothing (`solve_figure`): its curve must be the stated one (`drawing_is_another_curve`),
+each stated point must lie on it (29: the line was derived from its two labelled points, and both are checked),
+the stated data must be on the page (`require_on_page`), and every label the answer names must sit where the
+answer is (34: A at the computed maximum, C at the minimum, else `drawing_labels_disagree`). The drawings are in
+the figure gate's canonical form, and the API suite checks `resolveFigure` returns each one unchanged. A drawn
+label may not hold a value, so 29's points are drawn as P and Q and its stem states their coordinates.
+Following the newer printing (and the picture), 32–34 call the minimum C; the guide and the 2021 text call it B.
+
+**Items 26–28 are left out.** Their curve is drawn through four labelled points with no formula, and no simple
+curve fits them (a cubic turning at −2 and 2 passes (−5, −35.9) and (3, 13.1), not the book's −42 and 14). A
+curve of ours would be a different picture in a question about reading the book's.
+
+**Seen, not only tested.** Both drawings were rendered with `figureSvg` and compared with the book's picture:
+the line through P and Q, and the cubic with A at its maximum, B on the y-axis and C at its minimum. **Known
+limit:** the drawing has a numbered grid the book's picture does not, so a student could read item 34's
+A ≈ (−2, 33) off it rather than compute it — the same answer, by an easier road.
+
+**The unit test's word problems are restated, solved, and verified part by part.** Each item's Arabic is ours
+(the book's line is scrambled), its maths sits in the stem, and every number the restatement carries
+(`6 m/s`, `14.7`, `P(-1, c)`, `x = -1`, the stated function) must be found on the page (`require_on_page`).
+`solve_applied` has one small solver per shape, each refusing what it cannot decide (`identity_fails`,
+`time_not_unique`, `maximum_not_unique`, `parameter_not_unique`):
+
+| Item | Stem | Key | Guide prints (p.111 / p.112) | State |
+| --- | --- | --- | --- | --- |
+| 5 | `h(x) = 2x^2 + x` | h′(x) = 4x + 1 (the identity x(1 + h′) = 2h is checked) | «انظر الهامش» | computed |
+| 6 | `f(x) = 5x^2 + 2` | c = 7, f′(−1) = −10 < 0 | `c = 7`, «الميل سالب.» | computed |
+| 7 | `f(x) = 4x^3 + 2` | y = 12x + 10 | «انظر الهامش» | computed |
+| 9 | `V(x) = 200x - 4/3 x^3` | x = 5√2 | `x = √50` | verified |
+| 10 | the same | V = 2000√2/3 cm³ | `942.8 cm3` (rounded) | computed |
+| 11 | `s(t) = t^2 + 1` | v(2) = 4 m/s, t = 3 s | `4 m/s ⇥ t = 3 s` | verified |
+| 12 | `s(t) = (t - 10)^2` | v(2) = −16 m/s | `-16 m/s` | verified |
+| 24 | `s(t) = 0.6t^3 - 1.5t - 0.9` | t = 3 s (t ≥ 0) | `t = 3 s` | verified |
+| 25 | `f(x) = kx - x^3` | k = 3 | `k = 3` | verified |
+
+`pair_applied` verifies an item only when **every part** of its key equals a printed entry on the guide's copy of
+the page: the same exact value (`√50` = 5√2, never `942.8` for 2000√2/3), the same unit, and the same name where
+the entry prints one. A bare number is never an entry (the pages carry axis labels such as `3`, which would
+otherwise "verify" `k = 3`), and an entry two items could take verifies neither. Item 6 stays computed: half its
+printed answer is a sentence. The TS suite re-reads every pair independently (`sameParts` in `bookItems.test.ts`,
+exact surds only) and is fed four corruptions — another surd, another unit, a missing part, another name. Left out:
+**8** («show that V(x) = 200x − 4/3 x³»: the answer is in the question, the dimensions in the figure) and **13** (a
+near-duplicate of 12, 0.89). The shared curve pattern now takes an upper-case name (`V(x)`), which changes no
+earlier output. In the 2021 printing these items are numbered one higher and write `d(t)` for `s(t)`.
+
+**Lesson 6.1's exercises (estimating slope, p.61–62) are keyed with the exact value.** The book asks
+«أقدّر» (estimate), by drawing a tangent, and the guide accepts «أي إجابة قريبة» (any close answer). The served
+question keeps the book's «أقدّر» (a lesson 6.1 student has no derivatives yet), and the key is the exact
+slope, which is the number the guide prints wherever it prints one; the teacher marking a short answer is
+the one who accepts a close estimate, as the guide does. Eleven items, all `exercise`, tiered by position in the
+lesson's 27:
+
+| Item | Stem | Key | Guide prints | State |
+| --- | --- | --- | --- | --- |
+| 10 | `f(x) = 0.1x^3`, (2, 0.8) | 1.2 | «تقريبًا. 1.2» (p.94) | verified |
+| 11–13, 15 | `y = 4x^2 + 1` (1, 5), `y = 3 + 2x^2` (−1, 5), `y = 1 - x^2` (−1, 0), `y = 9 - x^2` (2, 5) | 8, −4, 2, −4 | «8 أي إجابة قريبة من», … (p.94) | verified |
+| 14, 16 | `y = 5x^3 + 1` (0, 1), `y = 8 - 2x` (1, 6) | 0, −2 | a bare `0`, `-2` (p.94) | computed |
+| 21 | the bike's table, [1, 3] | 8 m/s (average velocity) | `8 m/s` (p.95) | verified |
+| 24 | `s(t) = at + bt^2` and the car's table | a = 4, b = 1 | the working's `a = 4`, `b = 1` (p.116) | verified |
+| 25 | `s(t) = 3t - t^2`, t = 2 | v(2) = −1 m/s | «قريبة من -1» in a sentence (p.116) | computed |
+| 26 | `f(x) = x^2 - 6x - 16` | f′(−2) = −10, f′(8) = 10, f′(0) = −6 | inside prose (p.116) | computed |
+
+New pieces, all in the word-problem machinery (`solve_applied`, `pair_applied`):
+- Four asks: `slope_at_point` (the stem's point must lie on its curve, else `point_not_on_curve`),
+  `average_velocity` (read off the stem's table), `fit_table` (the constants that pass every table row, once,
+  else `table_not_fitted_once`) and `intercept_slopes` (rational x-intercepts only). A curve may be named
+  `y = …`, and a stem's later lines carry its point, table or interval (`(1, 5)`, `t: 0, 1, 2`, `[1, 3]`), so no
+  Latin sits inside the Arabic instruction. `require_on_page` checks each point together with its curve.
+- **An estimate is an entry only with the guide's own words around it** («8 أي إجابة قريبة من», «تقريبًا. 1.2»,
+  `ESTIMATE_ENTRY`). The same number alone on a line is still treated as an axis label, so 14 and 16 stay
+  `computed` (the design expected them verified; the bare-number rule won).
+- **A value printed twice can verify two items.** 12 and 15 both have −4, and the guide prints −4 twice. An
+  entry several items' parts could match is now used where the page prints it at least as often as those items
+  need it (before: never). Printed once for two items, it still verifies neither. No earlier item changed.
+- **Item 24's answer is in the working**, so its row opts in (`prose`) to `PROSE_RESULT`: a `name = value` the
+  working states, never the right-hand end of an equation (`a + b = 5`, `2a + 4b = 12` give nothing).
+
+The TS suite re-derives every lesson 6.1 key from its own stem, written apart from SymPy (a small polynomial
+reader: the point is on the curve, the slope is the key, the table fits `4t + t²`), and is fed four
+corruptions (a dropped sign, 1.3 for 1.2, another unit, another b). A probe of the lesson's whole pool finds no
+pair above 0.65. Left out: 1–3 (read off a drawn curve the text never gives), 4, 5, 8, 9, 17, 18, 22 (drawing),
+6–7 (a function known only from a table; the guide's 1.9 and (1, 1.5) are readings of a sketch), 19, 20 and 23
+(a curve known only from a table; for 23 the guide's 10.5 is an estimate and the fitted curve gives 10) and 27
+(open). **Printing:** p.61 of the 2021 copy matches the app's text item for item; its **p.62 is a different page**
+(a car problem `x = at² + bt⁴` with other numbers, no average-velocity item, items numbered one lower). Items
+21–26 follow the app's newer text, which the guide's copy (p.95, appendix p.116) reproduces and which fits
+exactly (`a = 4`, `b = 1`); no image of the newer p.62 was seen.
+
+**The lessons' own word problems (p.68 10–15, p.69 16–30, p.74 11–13) ride the same machinery.** Each is
+restated in our Arabic with its numbers checked on the page; the guide's copies are p.102, p.103 and p.109,
+with 28–30 in the appendix (p.117).
+
+| Item | Stem | Key | Guide prints | State |
+| --- | --- | --- | --- | --- |
+| 6.2 10 | `f(x) = 2x^2 - 10`, slope 12 | (3, 8) | only `x = 3` | computed |
+| 6.2 11, 14 | `s(t) = t^3 - 6t + 3` | v(t) = 3t² − 6; a(t) = 6t | `v(t)=3t 2 - 6`, `a(t) = 6t` (function answers are not read) | computed |
+| 6.2 13 | the same, v = 6 m/s | t = 2 s | `t = 2` | verified |
+| 6.2 15 | the same, t = 5 | a(5) = 30 m/s² | `30 m/s 2` | verified |
+| 6.2 16, 17 | `f(x) = 0.5x^3 - 3x^2 + 4x` | f′(x) = 1.5x² − 6x + 4; f′(0) = 4, f′(2) = −2, f′(4) = 4 | the same (17 labelled `17)`) | verified |
+| 6.2 19 | `f(x) = 3x^3 + 2`, x = 1 | y = 9x − 4 | `y - 5 = 9(x-1)` | verified |
+| 6.2 20, 21 | `g(x) = 3x^3 - x^2 - 7x + 4` | b = −10; x = −7/9, x = 1 | `b = -10`; a split fraction | 20 verified, 21 computed |
+| 6.2 22 | `y = x^3 - 2ax`, slope −12 at x = 2 | a = 12 | `a = 12` | verified |
+| 6.2 27 | `f(x) = kx(x - 4)`, slope 2 at (4, 0) | k = 1/2 | `k = 0.5` | verified |
+| 6.2 28 | `f(x) = 1/3 x^3 - 5x + 4`, f′ = 4 | (−3, 10), (3, −2) | inside a sentence (p.117) | computed |
+| 6.2 29 | `y = ax^3 + bx^2 + 5`, slope 0 at (2, −3) | a = 2, b = −6 | the working's `b = -6`, `a = 2` (p.117) | verified |
+| 6.2 30 | `s(t) = -4.9t^2 + 147t`, s = 980 m | v(10) = 49 m/s, v(20) = −49 m/s | `v(10) = -98 + 147 = 49 m/s`, … (p.117) | verified |
+| 6.3 11–13 | the arrow `h(t) = 1.2 + 19.6t - 4.9t^2`; `A(x) = x(50 - x)` | v(3) = −9.8 m/s; h = 20.8 m; A = 625 m² | `-9.8 m/s`, `20.8 m`, `625 m 2` | verified |
+
+New reader pieces, each limited to `pair_applied` (no earlier item changed):
+- **Units m, m² and m/s²**, read with their flattened exponent at the end of a part (`m 2`, `m/s 2`).
+- **A printed part that names the answer may leave its unit out** (13's `t = 2` for `t = 2 s`): the name says
+  what it is. A part with neither name nor unit is still bare, and a printed unit must still be the key's. Agreed
+  as a deliberate loosening of the earlier rule ("never the unit").
+- **A line is compared as a line** (`line_part`): two sides in x and y, linear, never a space between x and a
+  digit (a flattened exponent is refused, not read as a product).
+- **A worked line** (`chained_part`, `v(10) = -98 + 147 = 49 m/s`) counts only when every step between the
+  name and the last value is arithmetic equal to that value; `s(t) = -4.9t2 + 147t = 980` is not one.
+- **An entry's item label and trailing comma are dropped** (`17) f '(0) = 4,` is `f'(0) = 4`).
+- Item 16's key is an `f′(x)`, so it goes to the derivative reader (`pair_derivatives`) like p.69's products;
+  with decimals in the stem, keys keep decimal coefficients (`1.5x^2`, `fmt_poly`), and velocities and maxima
+  print `-9.8`, not `-49/5`.
+- Solvers: `points_with_slope`, `zero_slope_x`, `point_value`, `derivative_function`, `acceleration_at`,
+  `x_intercept_slopes`, `fit_point_slope`, `velocity_at_position`; `param_critical` takes a slope other than 0.
+
+The TS suite re-reads every pair apart from SymPy (a line by its y at three x, a worked line by its arithmetic,
+decimal derivative coefficients) and is fed nine corruptions: another value, a bare value, m/s for m/s², m for
+m², another line, a flattened exponent, a wrong step in the working, another derivative, another slope. Every key
+was also re-derived by hand. Left out: **12** (a near-duplicate of 15, 0.89), **23** (of 22, 0.857: one condition,
+two asks), **18** («أحدد على المنحنى», a drawing task; the guide's `x = 2 ± √2` fits a slope of 1, not the −0.5
+the text asks, so one of the two is misprinted), the «أتحقق من فهمي» boxes (not exercises). A probe of lessons
+6.1–6.3's whole pools finds no pair above 0.83.
+
+**Unit 5, lesson 5.5: sequences (p.48–49), all 24 verified.** Answers on the guide's copies, p.63 (and p.64 for
+31), served to `kbl-math-s2-nccd-u5_l5` as `exercise`:
+
+| Items | Ask | Key, e.g. | Guide prints |
+| --- | --- | --- | --- |
+| 1–7, 9 | the next three terms | `26, 31, 36` | `26, 31, 36` … `8, 4, 2` |
+| 10–18 | the first five terms and the class | `4, 5, 6, 7, 8` + a line «خطية» | `: خطية. 4,5,6,7,8` |
+| 19–24 | the general term | `T(n) = 0.5n^2 - 3` | `T(n) = 0.5n2 - 3` |
+| 31 | a, b in `T(n) = an + bn²` from 6, 16, 30, 48, 70 | `a = 4, b = 2` | `a = 4, b = 2` (p.64) |
+
+- **A pattern is read only where it is not a guess** (`sequence_rule`): four or five terms always fit SOME cubic,
+  so the solver takes the lowest difference row that is constant AND confirmed (two equal entries or more), or a
+  ratio constant over every pair, and refuses anything else, or both at once. Item **8** (3, 8, 18, 38: its
+  differences double) is refused, and the guide prints it as `78.158, 318` anyway.
+- **A list is an entry as a whole** (three numbers or more); a question's list is not, since it ends in `...` or,
+  where the text layer split a fraction (`2 , -1 , 3` from item 22), sets a space before the comma, which no
+  answer list does. A single number is still an axis label.
+- **The class is one of three fixed labels** (`SEQ_LABELS`: «خطية», «تربيعية», «تكعيبية»), a whole key line apart
+  from the terms, as the max/min labels are; `bookItems.test.ts` allows exactly these. A printed `T(n) = n2 + 9` is
+  read with the flattened-exponent rule and compared by value; `a = 4, b = 2` on one line is split into named parts.
+- **10–18 carry a short instruction on purpose** («أكتب أول خمسة حدود وأصنّف المتتالية»). With the book's long one,
+  their one-line stems made four pairs near-duplicates (0.90); the short one keeps all nine at 0.833 or less.
+- 3 and 22 are written by hand (the text layer splits their fractions) and checked against the page; every stem was
+  compared with the printed pages (the 2021 copy numbers p.49 one lower: its 30 is the app's 31). The TS suite
+  re-derives every key apart from SymPy (differences, ratios, T(n) evaluated) and is fed seven corruptions.
+- Left out: 8 (above), 25–30 (the pattern is in a drawing), 32 (two answers: 1, 4, 7 and 7, 4, 1), 33 (open).
+
+**Unit 5, lesson 5.3: composition (p.30–31), 9 verified, 8 computed.** Answers on the guide's copy p.43 (1–10, 14)
+and the appendix (p.76: 11–13, 20; p.77: 22–27), served to `kbl-math-s2-nccd-u5_l3` as `exercise`. A stem holds the
+definitions, one per line, then what is asked (`(f◦g)(4)`, `(d◦c)(x)`, `h(x) = …`, `(f◦g)(x) = -4`);
+`solve_composition` composes right to left and keys a value, a rule (a polynomial highest power first, a fraction as
+one fraction with its denominator factored), a domain `{x | x ≠ …}` (rational functions only: each inner stage's
+exclusions and where it lands on an outer one's) or the composition that makes h.
+
+| Item | Key | Guide prints | State |
+| --- | --- | --- | --- |
+| 1, 2, 4, 5 | `(f◦g)(4) = 9`, `5.5`, `17`, `27` | a bare `9`, `5.5`, `17`, `27` (p.43) | verified |
+| 3 | `(g◦g)(-2) = -0.5` | `- 1` over `2` | computed |
+| 8 | `(d◦c)(x) = 2x^3 - 3` | `(d◦c)(x) = 2x3 - 3` | verified |
+| 9, 10 | `{x \| x ≠ 5, x ≠ 16/3}`, `{x \| x ≠ -7, x ≠ -2}` | 9's `16/3` split; `{x\|x ≠ -7, x ≠ -2}` | 9 computed, 10 verified |
+| 11, 12, 13 | both rules `x - 3`; `2^(3x + 4)`, `1/32`; `(-10x + 42)/(x - 4)` and `{x \| x ≠ 4}` | working, an exponent flattened, a fraction split | computed |
+| 14 | `h(x) = (f◦g)(x)` | `(f◦g)(x)` on its own | verified |
+| 20, 23, 26 | `575t^2 + 65t - 31.25`; `(x^2 + 6x + 10)/(x + 3)^2`; `(-x - 2)/(3x + 5)` and its domain | working, fractions split | computed |
+| 22, 27 | `a = 4, b = -3`; `x = 5` | `22) a = 4, b = -3`; `⇒ x = 5` in the working | verified |
+
+- **Bare numbers, agreed as an exception.** Guide p.43 prints items 1–6's values one to a line, and the rule is that a
+  bare number is never an entry (pages carry axis labels). p.43 holds no graph, so its rows 1–5 opt in (`bare`): a
+  bare number answers only a row that opts in, only from a WHOLE line (never a cell of a reproduced question, `f(x) =
+  ⇥1`), never from the page's own number (its first two lines), and under the same rule for an entry two items could
+  take. The page's other bare lines are split pieces (`2`, `3`) no key equals.
+- New readers: a composition rule `(d◦c)(x) = 2x3 - 3` (flattened exponents read by the stem rule; refused when the
+  next line continues it, as 7's `(2x - 3)` over `3`), a domain set compared as a set, and a composition named on its
+  own, compared exactly. Item 27's row reads its working's `x = 5` (`prose`).
+- The printed pages fix what the text layer cannot: g(x) = x/2 for 1–4 (`x` over `2`), and f(x) = 2ˣ for 12 (`2x`).
+- Left out: 6, 7, 15 (near-duplicates of 5, 8, 14 on drafted stems: 0.857, 0.857, 0.933; the twin that verifies is
+  kept), 16, 17, 25 (open), 18, 24 (a reasoned sentence), 19 (the lesson's opening problem), 21 (rounded on purpose).
+  The lesson's closest pair is 0.846. The TS suite evaluates every stem's functions in JavaScript (values, rules at
+  three points, 10's domain stage by stage, 14, 22, 27) and is fed seven corruptions.
+
+**Unit 5, lesson 5.4: inverse functions (p.40–41), 5 verified, 13 computed.** Answers on the guide's copy of p.40
+(p.54) and in its appendix (p.77–78), served to `kbl-math-s2-nccd-u5_l4` as `exercise` (`solve_inverse`).
+
+| Item | Key | Guide prints | State |
+| --- | --- | --- | --- |
+| 2 | `h⁻¹ = {(0, 0), (1, 1), (16, 2), (81, 3)}` | the same set | verified |
+| 5–8 | `f(-2) = 9`, `f(4) = 18`, `f⁻¹(9) = -2`, `f⁻¹(18) = 4` | bare numbers beside a mapping diagram's own | computed |
+| 9, 11 | `f⁻¹(x) = x - 7`, `f⁻¹(x) = 2x - 12` | `f -1 (x) = x - 7`, `f -1 (x) = 2(x-6)` | verified |
+| 10, 12, 13 | `x/8`, `(5x + 6)/3`, `∛(x/4)` | a fraction split over lines, a root | computed |
+| 14–16 | the inverse with its domain (`g⁻¹(x) = 8/(5x + 3), x ≠ -3/5`, `j⁻¹(x) = √(x - 4) + 2, x ≥ 4`) | split, or a root | computed |
+| 18 | `(f◦f)(x) = x` (f is its own inverse) | working | computed |
+| 21 | `f⁻¹(x) = 1 - √(x - 4), 4 ≤ x ≤ 20` | a root | computed |
+| 22 | `n(C) = (125 - 500C)/(5C - 3), n(0.5) = 250 mL` | split | computed |
+| 25 | `f⁻¹(x) = x^3` | `f -1 (x) = x3` | verified |
+| 28 | `x = 0.6` (`(f◦g)(x) = g⁻¹(34)`, `x > 0`) | `x = 0.6` | verified |
+
+- **The inverse is the branch that undoes f** (`invert`): SymPy solves y = f(x) for x, and only a branch that gives
+  back every sample of f's domain is kept; two branches, or none, is `not_one_to_one`, and the item is refused. Its
+  domain is f's range on f's domain (`function_range`), written as a condition after the rule.
+- **A root is never read from the guide** (`inverse_entries` refuses an entry holding `√` or `∛`): the text layer
+  loses how far the radical reaches. Nor is an entry the next line continues (a split fraction). An entry answers
+  only its own function name, and `pair_inverse` verifies only on exactly one match.
+- Left out: 1, 3, 4 («no inverse», mapping diagrams), 17 (√ of a square under a domain), 19 (words), 20 (a drawing),
+  23 (the lesson's opening problem), 24 (rounded), 26 (reasoning; the newer text puts the zero at x = 4, the
+  guide's appendix answers for x = 3), 27 (open). The lesson's closest pair is 0.846 (5–8).
+- The TS suite re-reads the printed `f -1 (x) = …` by its values at four points and the pairs as a set
+  (`inverseOf`), checks every inverse both ways on samples of both domains (so a domain too wide or too narrow
+  fails), re-derives 5–8, 18, 22 and 28, and is fed seven corruptions.
+
+**Unit 5, lesson 5.2: division and rational functions (p.23–24), 12 verified, 3 computed.** Answers on the guide's
+copies of p.23 (p.35) and p.24 (p.74–76), served to `kbl-math-s2-nccd-u5_l2` as `exercise` (`solve_rational`).
+
+| Item | Key | Guide prints | State |
+| --- | --- | --- | --- |
+| 1–6 | «ناتج القسمة:» / quotient / «الباقي:» / remainder, four whole lines | `5 ، والباقي: x + 6 الناتج:` (its own template) | verified |
+| 7 | `{x \| x ≠ 0}` | the same set | verified |
+| 8 | `{x \| x ≠ 1/2, x ≠ 1}` | the ½ split over lines | computed |
+| 9 | «جميع الأعداد الحقيقية» (a whole line) | words | computed |
+| 10–12 | `x = c`, `y = d`, the domain and the range, four lines | the asymptote sentence and both sets | verified |
+| 13, 15 | `f(x) = x - 1, x ≠ -4`, `f(x) = 3x^2, x ≠ -1` | the same | verified |
+| 19 | `a = 20` | inside an Arabic sentence (p.76) | computed |
+
+- **Restated, as agreed:** 10–12 ask «graph it»; we serve «أجد خطوط التقارب لمنحنى الاقتران الآتي، ومجاله، ومداه», what
+  the guide answers. 13 and 15 serve «أكتب الاقتران الآتي في أبسط صورة، وأحدد أين تقع الفجوة في منحناه». 19's area and
+  length are stated in our words, every number on the page.
+- **What the solver refuses:** an asymptote item needs exactly one vertical and one finite horizontal asymptote (limits
+  at ±∞); a hole item a factor that cancels (`no_hole`); 19 a unique `a` making every remainder coefficient zero; a
+  domain whose excluded zero is irrational. The range is `function_range` over ℝ minus the undefined points.
+- **The guide is read only in its own templates** (`DIVISION_LINE`, `ASYMPTOTE_LINE`, `HOLE_LINE`, a set line that
+  starts with `{` and closes its brace), after stripping harakat, tatweel and the control characters p.74 puts before
+  its sets. `pair_rational` verifies an item only when EVERY part of its key has a hit; a part two items need (7's and
+  another's `{x | x ≠ 0}`) must be printed as often as they need it, or it verifies neither.
+- Left out: 14 (no hole, and its fraction split), 16–18 (matching graphs), 20 (reasoning), 21 (open). The lesson's
+  closest pair is 0.625 (10–11).
+- The TS suite re-reads each printed form (`rationalOf`): the division identity at sample points with the remainder's
+  degree below the divisor's, the domains by where the function is not finite, the asymptotes and range, the holes
+  (undefined in f, finite in the reduced rule), and 19 (the area and its slope vanish at −2; `a = 19` leaves a
+  remainder). It is fed eight corruptions.
+
+**Unit 7, lesson 7.1: vectors in the coordinate plane (student p.86–87), 8 verified, 12 computed.** Answers on the
+guide's copies of the two pages (p.130–131), served to `kbl-math-s2-nccd-u7_l1` as `exercise`, from a new `vector`
+family (`solve_vector`, `pair_vector`).
+
+| Item | Key | Guide prints | State |
+| --- | --- | --- | --- |
+| 1–6 | `AB = 〈2, -6〉` / `\|AB\| = 2√10` | `〈2 , -6〉 \|u\| = 2 √10`, one line (6's fractions stacked over three) | verified |
+| 14–19 | `\|v\| = 2√10` … `\|v\| = 0` | `2 √10  √113  √2`, bare | computed |
+| 22 | `OM = 〈3, 4〉` | `〈3, 4〉`, bare | computed |
+| 24 | `v = 〈27, 25〉 km/h` | `〈27, 25〉`, bare | computed |
+| 25, 27 | `F = 〈350 cos 63°, 350 sin 63°〉 ≈ 〈158.90, 311.85〉 N`, `v = 〈10 cos 320°, …〉 ≈ 〈7.66, -6.43〉` | the rounded pair, bare | computed |
+| 26 | `v = 〈0, 27〉` | `〈0 , 27〉`, bare | computed |
+| 28 | `〈248, -562〉 m` | `〈248 , -562〉`, bare | computed |
+| 29 | `B(3, -1)` / `B(3, 5)` | «إذن، إحداثيا B هما: (3, 5)، أو (3,-1)» | verified |
+| 30 | `b = -3, b = 3` | `b = ±3` | verified |
+
+- **Rule (A), as agreed: a bare vector never verifies, like a bare number.** An entry must pair the value with
+  another (a vector with its magnitude on one line) or name it (`b = ±3`, the sentence naming B). On p.86 the guide
+  also prints the figure items' answers, so `〈-2, 4〉` and `〈2, -4〉` stand there twice each; a bare vector cannot say
+  which item it answers. Item 6's stacked fractions (`〈4, 1` / `3 〉 |u| = √145` / `3`) are joined only in that layout.
+- **Notation.** Keys use the book's `〈p, q〉` (the guide's U+2329/A are U+3008/9 under NFKC). A two-letter vector is
+  named in words in the instruction and without an arrow in the key, since plain text cannot draw one over two
+  letters. 25 and 27 keep the exact `r cos θ, r sin θ` with the two-place values after `≈`; 26's cosine is exact.
+- **Restated:** 1–6's two unnamed points become A (start, as the guide reads them) and B; 24, 25 and 28 put their
+  prose in the instruction and their numbers in the stem; 28's legs are `E 248 m` / `S 562 m`, the compass letters
+  the page's own rose prints (a stem is Latin maths).
+- **Checked in Chromium** through the evaluation screen's own `isolateForeignRuns`, in a right-to-left block: every
+  stem and key reads in order. Two layouts did not and were changed: `A(2, 5), B(4, -1)` printed «B(4, −1) ,A(2, 5)»
+  (each point now has its own line) and `E: 248 m` printed «248 m :E». Not checked in the app itself.
+- Left out: 7–13 and 23 (the answer is in the figure), 31 (find the error), 32 (open), and 20–21: FG and GF score
+  1.00 against OM (22), whose stem differs only in the two-letter name. The lesson's closest pair is 0.789 (26/27).
+  (The design said 24 needed the figure; it does not: its two components are in the text.)
+- No existing item changed. The TS suite re-derives every key in JavaScript (B − A and Pythagoras, the midpoint,
+  r(cos θ, sin θ) to two places, the legs, 29's and 30's equations) with its own reader of the printed forms
+  (`vectorOf`), and is fed seven corruptions; five mutations of `pair_vector`'s guards each fail the Python tests.
+
+**Unit 5's end-of-unit test (student p.50–51): 7 verified, 13 computed.** Answers on the guide's copies of the two
+pages (p.65–66). Each item is served to its own lesson as `unit-test` / `unit-test-mcq`, with a `t` in its id
+(`bi-math-s2-student-book-u5l5-t15`) and the citation «كتاب الطالب ص ٥٠، اختبار نهاية الوحدة ٥، س ١».
+
+| Item | Lesson | Key | Guide prints | State |
+| --- | --- | --- | --- | --- |
+| 1–3, 5–9 (multiple choice) | 5.5, 5.1, 5.1, 5.3, 5.4, 5.2, 5.5, 5.2 | the one option that holds | the circled letter (not in the text layer) | computed |
+| 10, 11 | 5.1 | `x^2f(x) + g(x) = 2x^4 + …`, `h(x) · j(x) = 12x^5 - …` | the polynomial alone, a whole line | verified |
+| 12 | 5.2 | «ناتج القسمة:» `4x^2 - 6x + 15` «الباقي:» `-50` | `8x3 + 12x – 5 = 4x2 -6x + 15 + -50` over `2x + 3` | verified |
+| 13 | 5.2 | `x = 2`, `y = 0`, `{x \| x ≠ 2}`, `{y \| y ≠ 0}` | the asymptote sentence and two sets | verified |
+| 14, 16, 17 | 5.5 | `T(4) = 14, T(5) = 17`, `T(13) = 41`, `n = 66` | bare numbers (`41`, `طاولة. 66`) | computed |
+| 15 | 5.5 | `T(n) = 3n + 2` | the same | verified |
+| 18 | 5.4 | `g⁻¹(x) = (3 - x)/(x - 2), x ≠ 2` | split over three lines | computed |
+| 19 | 5.3 | `(f◦f)(x) = 16x - 15` | the same | verified |
+| 20 | 5.3 | `(g◦f)(x) = (8x - 3)/(2(2x - 1))` | `1` over `4x-2 + 2`, split | computed |
+| 21 | 5.4 | `f⁻¹(x) = 4 - x^2, x ≥ 0` | `f -1` over `(x) = -x2 + 4, x ≥ 0` | verified |
+
+- **The multiple choice is read by hand** (`SB2_READINGS`, keys `(50, n)`), through the same gate as unit 6's: the
+  page's characters and brackets kept, exactly one option correct. New checks (`unit5_option_holds`): a general or
+  nth term (only a polynomial rule that `sequence_rule` reads without guessing), a value (`f(-2)`, `(h◦f)(3)`, `f⁻¹(4)`),
+  an expression in the definitions, the horizontal asymptote, the domain. Two layout fixes in `split_choices`: item 4's
+  Arabic option labels (`. (d`) now end a chunk like `d)` does (`LAST_OPTION`), and an Arabic heading whose brackets
+  are printed mirrored (`) Tn (`) is swapped only when that balances it (`unmirror`). **Item 7 has a rival reading**
+  (`3/(4 - 3x + 7)`) that also keeps the page's characters and leaves one correct option (y = 0); the printed page
+  decides it (the 7 sits outside the fraction bar), and a test records that the gate alone cannot.
+- **Restated, as agreed:** 13 serves lesson 5.2's asymptotes-domain-range wording (the graph is not asked); 14–17's
+  table is served as the sequence `5, 8, 11, ...` with `T(n)` named in our Arabic and every number on the page; 21
+  serves «أجد الاقتران العكسي للاقتران الآتي، مُحدِّدًا مجاله», with `f`'s natural domain (`natural_domain`) giving the
+  inverse's written `x ≥ 0`. 19's stem leaves out `g`, which it does not use; with it, 19 and 20 differ by one token.
+- **New readers on the guide, each in its own template:** a whole polynomial line with no left side
+  (`pair_poly_lines`: exactly one line equal by value, no other item needing it, never a line without x); the division
+  written `dividend = quotient + remainder` with the divisor alone on the next line, read only when dividend = quotient
+  · divisor + remainder holds, and answering only the division it names (`DIVISION_EQ`); the asymptote sentence's
+  «لهذا الاقتران» and a set that closes a sentence (`.{x|x ≠ 2} ؛ أي`, `SET_SENTENCE`); an inverse with its written
+  domain, which must now match too (`, x ≥ 0`). A definition may carry its domain (`g(x) = 1/(x + 1) + 2, x ≠ -1`;
+  `comp_defs` drops it from the rule). The sequence solver gains `terms_at` and `least_n` (the first n whose term
+  reaches a value, increasing linear rules only); their keys are never paired, since the guide prints them bare.
+- Left out: 4 (its options are Arabic words), 22–23 (the line's intercept, 200, is only in the figure), 24–26 (the
+  card pattern is only in drawings). The closest pair in any lesson is 0.733 (12/13 against 5.2's item 10).
+- No existing item changed: the student-book data gained only lines. The TS suite re-derives every key from its own
+  stem (the multiple choice by computing each option), re-reads the new printed forms (`polyAt` for the division's
+  arithmetic, the inverse's domain in `inverseOf`), and is fed nine corruptions.
+
+**Unit 5, lesson 5.1: polynomial functions (p.16–17), 6 verified, 10 computed.** Answers in the guide's appendix
+(p.73–74) and on its copy of p.16 (p.27), served to `kbl-math-s2-nccd-u5_l1` as `exercise`.
+
+| Item | Key | Guide prints | State |
+| --- | --- | --- | --- |
+| 1–8 | the standard form, leading coefficient, degree and constant term under fixed labels, or «ليس كثير حدود» (2, 6, 7) | scrambled prose (p.73) | computed |
+| 13, 15, 17 | `h(x) + g(x) = x^4 - 2x^3 + 3x - 2`, `f(x) · h(x) = …`, `(f(x))^2 - g(x) = …` | `13) h(x) +g(x) = x4 -2x3` over `+3x-2` … | verified |
+| 19, 20 | `s(0) = -6 m`, `s(4) = 18 m` | `-6 m`, `18 m` (p.27) | verified |
+| 21 | `t = 3 s` | inside an Arabic sentence | computed |
+| 23 | `V(x) = 6x^3 + 11x^2 + 6x + 1` | only inside working | computed |
+| 29 | `x = -2, x = 1, x = 2` | `x = 1, x = 2, x = -2` | verified |
+
+- **1–8 carry five fixed labels** (`POLY_LABELS`, agreed): «الصورة القياسية:», «المعامل الرئيس:», «الدرجة:», «الحد
+  الثابت:», each a whole line with its maths on the next, and «ليس كثير حدود». The test is on the function AS
+  WRITTEN, as the book and guide have it: `(5x^2 + 2x)/x` is not a polynomial though it simplifies to one. The book's
+  `√7 t` is read as sqrt(7)·t (`roots_to_sqrt`; the safe parser would multiply a lone `√` in) and keyed `√7 t`.
+- **13–18's answers are labelled lines** (`labelled_rules`): read with the stem rule, a next line that starts with a
+  sign joined on as the tail, and paired by LABEL and value, so an entry answers only the item its number names.
+- **Near-duplicates:** 13–18 share their functions; with each item's own two definitions they fall into three
+  pairs-of-functions groups, and one item per group is kept (13, 15, 17; 14, 16, 18 scored 1.00, 0.889, 0.941).
+  19 and 20 are worded apart on purpose («أين يكون الجسم لحظة بدء حركته؟», «أحدد موقعه بعد 4 ثوان…»): one wording
+  scored 0.862. The lesson's closest pair is now 0.80.
+- 23 (a cube of edge a with a square hole of side b through it) has its own small solver (`cube_hole`), so its stem
+  gives the two lengths and not the method. Left out: 9–12 (graphing; the guide's appendix also gives 9 and 10 the
+  domain «all real numbers» though the questions fix an interval), 22 (yes or no, with a reason), 24 (the lesson's
+  opening problem), 25–27 (read off a graph), 28, 30 (open, reasoning).
+- **Printing:** the 2021 copy matches items 1–18 on its p.15; its 19–20 are other word problems and its lesson 2 is
+  polynomial division, so 19–29 follow the app's newer text, which the guide reproduces. The TS suite evaluates every
+  stem in JavaScript (each standard form at three points, its constant, its leading coefficient and degree by finite
+  differences, 13/15/17, 19–21, 23, 29) and is fed five corruptions.
+
+**How they are verified.** The s2 teacher guide reproduces each student page with its answers printed on
+it (guide p.102 for student p.68, p.103 for p.69, p.112 for p.77). `printed_derivatives` reads every
+`name '(x) = value` there (with its `)15` item number when printed), and `pair_derivatives` verifies an item
+only when the **function name**, the **value** (SymPy) and any printed number agree. Nothing pairs by
+position. `printed_derivatives` fails closed on three layouts a review found (none fired on these pages, but
+each could one day let a cut-off answer verify a misread stem): an entry the next line continues
+(`CONTINUES`: a bare number, an operator then a space as in p.112's `3x 2` over `- 12`, or `1` over `3 x2`;
+deliberately not every line starting with a digit or sign, since p.102 prints the next answer, `-26.8`, on
+the next line); a tab inside a value (a column gap, never an exponent); and, on a page where any entry
+carries an item number, every entry without one. Labelled entries are tried first. The TS suite re-checks
+every verified pair independently, comparing polynomial coefficients (`derivative` in `bookItems.test.ts`),
+because the guide prints terms in its own order (`-2 + 2x` for `2x - 2`); it rejects a lone or doubled sign
+and a printed number that is another item's.
+
+**Smaller changes that came with it.**
+- The book names its functions g, r, i, v, t: `parse_f` takes any one letter and the answer keeps it
+  (`g'(x) = 27x^8`). The existing outputs are byte-identical.
+- A student-book `exercise` cites «كتاب الطالب ص ٦٨، س ٢» / "Student book p. 68, Q2" (`bookCitation`); it
+  would have said «كتاب التمارين». A student-book unit-test question cites its page too, «كتاب الطالب ص ٧٧،
+  اختبار نهاية الوحدة ٦، س ١٥», because the 2021 printing numbers that test one higher.
+- Unit-test ids carry a `t` (`bi-math-s2-student-book-u6l2-t15`): the test's 14–19 overlap the lesson's own
+  practice numbers, which run to 30.
+- An `Entry` takes `page` for a source with no exercise index, `answers` (the guide page) and `unit_test`.
+
+**Verified.** The Python tests failed first, then passed (144; 150 with lesson 6.1; 159 with the lessons' word problems; 165 with lesson 5.5; 170 with lesson 5.3; 175 with lesson 5.1; 179 with lesson 5.4; 183 with lesson 5.2; 194 with the unit-5 test; 202 with lesson 7.1). Every stem was compared by eye with the
+printed pages of a copy of the book: pp.68, 69, 74 and 76 match. **That copy is an older printing (2021): its
+p.77 numbers the derivatives 15–20 (with `2π³` where the app's text, reprinted 2021–2025, has `2π/3` at 14)
+and the multiple choice 31–32, and its p.76 item 4 says `d(t)` where the app's text says `s(t)`.** The
+guide's labels `)14`…`)19` agree with the app's newer numbering, which is what is cited. Every answer key was
+also re-derived by hand. Curriculum `test` (948 with lesson 6.1, 949 with the word problems; 990 with lesson 5.5, after main grew; 991 with lesson 5.3; 992 with lesson 5.1; 993 with lesson 5.4; 994 with lesson 5.2; 995 with the unit-5 test; 996 with lesson 7.1) and `verify`, monorepo typecheck, api-server build + test
+(3092 after the latest merge of main, unchanged by lesson 6.1 and the word problems; three fixtures updated: lesson 6.2 now has open unit-test questions and two choice items) and the
+mobile suite (9540 after the latest merge of main, 0 failing; the app does not import book items) pass. A
+`password hasher` failure (its event-loop timing assertion) appeared once while the mobile suite ran in
+parallel; the API suite re-run alone passed 3021/3021, and this branch does not touch that code. **Not checked:** how a multi-line
+max/min key looks in the teacher's paper view in a browser (it is shown as `modelAnswer`, newlines kept).
+
+**API test fixtures that changed, and why.** `bookQuestions.test.ts`: «is never more than what is eligible»
+counted only `exercise` as a short answer — a `unit-test` open question is one too; «on a regeneration the
+dry run avoids what the teacher was shown» assumed lesson 6.2 had no multiple choice, so «shown» is now every
+choice item of both its lessons. Neither assertion was loosened: both still compare exact numbers.
+
+**Not checked:** a drawn book question in a browser end to end (the take screen, the teacher's evaluation, the
+answer review render `body.visual`; nothing else was looked at, and a printed or exported paper may show the
+question without its drawing).
+
+**Not done.** The unit test's graph questions 26–28 (no formula, above) and word problem 8, lesson 6.1's
+figure and table-only exercises (above), the lessons' word problems 12, 18 and 23 (above), unit 5's test, lesson 5.3's 21 (rounded on purpose), and units 7, 8. Users
+see none of this in production yet: book items reach a paper only on the mock path or with
+`BOOK_ITEMS_LIVE=true`, which is off.
 
 ## Grade 1–3 maths: counting wording in the live prompts — 2026-12-10
 

@@ -13,12 +13,7 @@
  * beside the key in every build, see `posthogProject.test.ts`, plus
  * Android session replay), `services/contentsquare.ts` (Contentsquare, web only),
  * `services/pushTokens.ts` (Expo), `routes/auth.ts` (Google Sign-In), `lib/email.ts`
- * (Resend), the OpenAI client in `lib/aiBudget.ts`, the Anthropic client in `lib/claude.ts`
- * (`AI_MODEL_DOCUMENTS`, and the other provider's backup — `lib/providerFallback.ts`) and
- * Firebase Crashlytics (`services/crashReporting.native.ts`, Android; what it sends is in
- * `crashReportingCore.ts`). The photo scans (`routes/attempts.ts` scan-marks,
- * `routes/evaluations.ts` scan-paper) send a paper's photo to the model and keep nothing.
- * The data inventory is `lib/db/src/schema`.
+ * (Resend) and the OpenAI client in `lib/aiBudget.ts`. The data inventory is `lib/db/src/schema`.
  * If one of those changes, this file is part of the same change — a policy
  * that describes a system that no longer exists is worse than none, because
  * it is a published false statement rather than a missing one.
@@ -77,7 +72,7 @@
 export const LEGAL_CONTACT_EMAIL = 'info@iqrra.com';
 
 /** Shown on both documents. Bump when the text below changes materially. */
-export const LEGAL_LAST_UPDATED = { ar: '27 تشرين الثاني 2026', en: '27 November 2026' };
+export const LEGAL_LAST_UPDATED = { ar: '16 كانون الأول 2026', en: '16 December 2026' };
 
 /**
  * The same date, as the version a new account records it accepted
@@ -91,7 +86,7 @@ export const LEGAL_LAST_UPDATED = { ar: '27 تشرين الثاني 2026', en: '
  * new version: there is no re-acceptance flow, so a bump changes what the
  * next sign-ups record and nothing else.
  */
-export const LEGAL_VERSION = '2026-11-27';
+export const LEGAL_VERSION = '2026-12-16';
 
 export type LegalSection = { heading: string; body: string[] };
 export type LegalDoc = { title: string; intro: string; sections: LegalSection[] };
@@ -115,7 +110,7 @@ const PRIVACY_AR: LegalDoc = {
         'وقت الاستخدام: ما دمت مسجَّل الدخول والتطبيق أمامك وقد لمسته في آخر دقيقتين، يُرسل التطبيق إلينا مرّة كل دقيقة تقريبًا اسمَ القسم الذي أنت فيه (مثل «مولّد الاختبارات» أو «الصفوف» أو «المحادثة»)، فنجمعه دقائقَ لكل قسم في كل يوم مع نوع الجهاز (أندرويد أو iOS أو الويب). لا نسجّل الشاشة بعينها ولا الدرس ولا الطالب ولا أيّ محتوى. يُجمع هذا لكل الحسابات، ولا يتوقّف على مفتاح التحليلات، ويراه فريق «إقرأ» في لوحة الإدارة لمعرفة أين يقضي المستخدمون وقتهم. ويُحذف مع حذف الحساب.',
         'معلومات اختيارية عن المعلّم: يستطيع المعلّم، إن شاء، أن يذكر جنسه وفئته العمرية ومحافظته وسنوات خبرته في التدريس، باختيار واحد من خيارات محدّدة. لا نطرح هذه الأسئلة على الطلبة ولا على أولياء الأمور. يراها فريق «إقرأ» في لوحة الإدارة، ويمكن تخطّيها أو مسحها في أيّ وقت من «الملف الشخصي».',
         'تسجيلات الشاشة: قد نسجّل ما يظهر على شاشتك وأين تلمس أو تنقر أثناء استخدامك التطبيق، لنفهم أين يتعثّر المستخدمون. يشمل ذلك المعلّمين والطلبة وأولياء الأمور، وصفحة الاختبار التي يفتحها الطالب من رابط. يتولّى ذلك على الويب Contentsquare (التي أصبحت Hotjar جزءًا منها)، وعلى أندرويد PostHog. تُحجب النصوص المعروضة وحقول الإدخال والصور في التسجيلات، فلا يظهر فيها اسم طالب ولا علامة ولا إجابة ولا رسالة. لا نسجّل صفحة موافقة وليّ الأمر لأنّ رابطها يحمل رمز الموافقة. لا يُسجَّل شيء ما لم تكن هذه الأدوات مضبوطة في النسخة التي تستخدمها.',
-        'لا نطلب موقعك الجغرافي ولا نستخدمه، ولا نصل إلى الكاميرا. يطلب التطبيق الإذن بالوصول إلى صور جهازك عند إرفاق صورة بنفسك فقط، والصورة التي ترفقها قد تُحفظ كما أنتجها جهازك، ومعها البيانات المضمَّنة فيها، وقد تشمل مكان التقاطها إن كان هاتفك يضيفه.',
+        'لا نطلب موقعك الجغرافي ولا نستخدمه، ولا نصل إلى الكاميرا. يطلب التطبيق الإذن بالوصول إلى صور جهازك عند إرفاق صورة بنفسك فقط، وقبل حفظ الصورة التي ترفقها نحذف منها البيانات التي أضافها جهازك، ومنها مكان التقاطها إن كان هاتفك يضيفه، ونُبقي اتجاه الصورة فقط كي لا تظهر مقلوبة. ينطبق هذا على صور JPEG وPNG وWebP وHEIC المرفوعة منذ 13 كانون الأول 2026؛ أمّا الصيغ الأخرى (مثل GIF) أو ملفّ لا نستطيع قراءته فيُحفظ كما وصلنا، والصور المرفوعة قبل ذلك التاريخ لم تتغيّر.',
         'الميكروفون: يطلب التطبيق الإذن به حين يضغط الطالب زرّ التسجيل، ولا يسجّل إلّا من تلك الضغطة حتى يوقفه الطالب أو تنتهي مدّة التسجيل. تمرين النطق في ركن الإنجليزية يُبقي التسجيل على الجهاز ليسمعه الطالب، ولا يُرفع إلينا. وتمرين القراءة الجهرية في الدرس يُرسل التسجيل إلى OpenAI ليُحوَّل إلى نصّ يُقارَن بالنصّ المقروء، ولا نحفظ منه شيئًا. أمّا سؤال القراءة الجهرية في الاختبار فنحفظ تسجيله في مخزن الملفات الخاصّ (Cloudflare R2)، ومعه النصّ الذي تستخرجه OpenAI منه، ولا يستمع إليه داخل التطبيق إلّا معلّم الاختبار.',
       ],
     },
@@ -132,8 +127,7 @@ const PRIVACY_AR: LegalDoc = {
     {
       heading: '3) الذكاء الاصطناعي',
       body: [
-        'حين تطلب توليد خطة درس أو ورقة عمل أو اختبار أو عرض شرائح، يُرسَل نصّ طلبك — ومعه ما اخترته من الدرس والمنهاج، وأيّ مادة ألصقتها بنفسك في حقل السياق — إلى مزوّد نماذج لغوية خارجي لمعالجته وإعادة النتيجة. نستخدم مزوّدَين: OpenAI وAnthropic (نماذج Claude)، وقد يُرسَل الطلب إلى أحدهما أو إلى الآخر إن تعذّر الأوّل.',
-        'حين يصوّر المعلّم ورقة اختبار صحّحها ليقرأ التطبيق علاماتها، أو ورقة اختبار مطبوعة ليحوّلها إلى أسئلة، تُرسَل الصورة إلى المزوّد نفسه لقراءتها ولا نحفظها. قد تُظهر ورقة الطالب اسمه وإجاباته وعلاماته.',
+        'حين تطلب توليد خطة درس أو ورقة عمل أو اختبار، يُرسَل نصّ طلبك — ومعه ما اخترته من الدرس والمنهاج، وأيّ مادة ألصقتها بنفسك في حقل السياق — إلى مزوّد نماذج لغوية خارجي (OpenAI) لمعالجته وإعادة النتيجة.',
         'لا تُرسَل أسماء الطلبة ولا علاماتهم ولا ملاحظات المعلّم عنهم إلى هذا المزوّد ضمن طلبات التوليد.',
         'وتُرسَل إليه تسجيلات القراءة الجهرية لتحويلها إلى نصّ فقط، كما في البند الأوّل.',
         'المحتوى المولَّد قد يكون خاطئًا. المعلّم هو من يراجعه قبل استخدامه مع الطلبة، ومفاتيح إجابات الرياضيات وحدها تمرّ على مُتحقِّق رمزيّ مستقلّ يُظهر التطبيق نتيجته صراحةً.',
@@ -142,7 +136,7 @@ const PRIVACY_AR: LegalDoc = {
     {
       heading: '4) مع من تُشارَك',
       body: [
-        'مزوّدو خدمة يعالجون البيانات نيابةً عنّا، لا أكثر: Neon لقاعدة البيانات (تُستضاف في فرانكفورت داخل الاتحاد الأوروبي)، وCloudflare R2 لتخزين الملفات والصور، وGoogle Cloud Run لتشغيل الخادم (أوروبا الغربية)، وCloudflare Pages لاستضافة نسخة الويب، وContentsquare لتسجيل الشاشة على نسخة الويب، وOpenAI لتوليد المحتوى وتحويل التسجيلات الصوتية إلى نصّ، وAnthropic لتوليد المحتوى، وFirebase Crashlytics من Google لتقارير أعطال تطبيق أندرويد (نوع الجهاز ونظامه ونسخة التطبيق وتفاصيل العطل، دون اسم أو بريد إلكتروني)، وExpo لإيصال الإشعارات، وResend لإرسال البريد الإلكتروني، وPostHog لقياس الاستخدام وتسجيل الشاشة على أندرويد (خوادمها في الاتحاد الأوروبي)، وGoogle لخدمة الدخول بحساب Google.',
+        'مزوّدو خدمة يعالجون البيانات نيابةً عنّا، لا أكثر: Neon لقاعدة البيانات (تُستضاف في فرانكفورت داخل الاتحاد الأوروبي)، وCloudflare R2 لتخزين الملفات والصور، وGoogle Cloud Run لتشغيل الخادم (أوروبا الغربية)، وCloudflare Pages لاستضافة نسخة الويب، وContentsquare لتسجيل الشاشة على نسخة الويب، وOpenAI لتوليد المحتوى وتحويل التسجيلات الصوتية إلى نصّ، وExpo لإيصال الإشعارات، وResend لإرسال البريد الإلكتروني، وPostHog لقياس الاستخدام وتسجيل الشاشة على أندرويد (خوادمها في الاتحاد الأوروبي)، وGoogle لخدمة الدخول بحساب Google.',
         'ويعني ذلك أنّ بعض بياناتك تُعالَج خارج الأردن وخارج الاتحاد الأوروبي.',
         'قد نُفصح عن بيانات إذا ألزمنا القانون بذلك، أو لحماية سلامة شخص ما.',
       ],
@@ -217,7 +211,7 @@ const PRIVACY_EN: LegalDoc = {
         'Time in the app: while you are signed in, the app is in front of you and you have touched it in the last two minutes, the app sends us, about once a minute, the name of the area you are in (such as "quiz generator", "classes" or "chat"). We add these up into minutes per area per day, with the kind of device (Android, iOS or web). We do not record the exact screen, the lesson, the student or any content. This is collected for every account, whether or not an analytics key is configured, and the Iqrra team sees it on the admin dashboard to learn where people spend their time. It is deleted with the account.',
         'Optional teacher details: a teacher may, if they choose, give their gender, age range, governorate and years teaching, each picked from a fixed list. Students and parents are never asked. The Iqrra team sees these on the admin dashboard, and they can be skipped or cleared at any time from Profile.',
         'Screen recordings: we may record what appears on your screen and where you tap or click while you use the app, to see where people get stuck. This includes teachers, students and parents, and the exam page a student opens from a link. On the web this is done by Contentsquare (of which Hotjar is now part), on Android by PostHog. Displayed text, input fields and images are masked in the recordings, so no student name, mark, answer or message appears in them. We do not record the parent consent page, because its link carries the approval token. Nothing is recorded unless these tools are configured in the build you are using.',
-        'We do not ask for or use your location, and we do not access your camera. The app asks for photo library access only when you attach an image yourself. An image you attach may be stored as your device produced it, with the metadata embedded in it, which can include where it was taken if your phone adds that.',
+        'We do not ask for or use your location, and we do not access your camera. The app asks for photo library access only when you attach an image yourself. Before we store an image you attach, we remove the data your device embedded in it, including where it was taken if your phone adds that, and keep only its orientation so it does not appear sideways. This applies to JPEG, PNG, WebP and HEIC images uploaded since 13 December 2026; other formats (such as GIF), and a file we cannot read, are stored as received, and images uploaded before that date were not changed.',
         'Microphone: the app asks for it when a student presses record, and records only from that press until the student stops it or the time limit is reached. Speaking practice in the English corner keeps the recording on the device for the student to play back; it is never uploaded. Read-aloud practice in a lesson sends the recording to OpenAI to be turned into text and compared with the passage, and we keep nothing of it. For a read-aloud question in an exam we keep the recording in private file storage (Cloudflare R2), with the text OpenAI makes of it, and in the app only the exam\'s teacher can listen to it.',
       ],
     },
@@ -234,8 +228,7 @@ const PRIVACY_EN: LegalDoc = {
     {
       heading: '3) Artificial intelligence',
       body: [
-        'When you ask for a lesson plan, worksheet, test or slide deck, the text of your request — along with the lesson and curriculum you selected, and any material you pasted into the context field yourself — is sent to an external language model provider to be processed and returned. We use two providers, OpenAI and Anthropic (Claude models), and a request may go to either one, or to the other if the first cannot answer.',
-        'When a teacher photographs a paper they have marked so the app can read its marks, or a printed exam so the app can turn it into questions, the photo is sent to the same provider to be read and is not kept. A student\'s paper may show their name, answers and marks.',
+        'When you ask for a lesson plan, worksheet or test, the text of your request — along with the lesson and curriculum you selected, and any material you pasted into the context field yourself — is sent to an external language model provider (OpenAI) to be processed and returned.',
         'Student names, marks and teacher notes about students are not sent to that provider as part of generation requests.',
         'Read-aloud recordings are sent to it only to be turned into text, as described in section 1.',
         'Generated content can be wrong. The teacher reviews it before using it with students. Mathematics answer keys alone are additionally checked by an independent symbolic verifier, whose result the app shows explicitly.',
@@ -244,7 +237,7 @@ const PRIVACY_EN: LegalDoc = {
     {
       heading: '4) Who it is shared with',
       body: [
-        'Service providers that process data on our behalf, and nothing more: Neon for the database (hosted in Frankfurt, in the EU), Cloudflare R2 for file and image storage, Google Cloud Run to run the server (western Europe), Cloudflare Pages to host the web version, Contentsquare for screen recording on the web version, OpenAI for content generation and speech-to-text, Anthropic for content generation, Google\'s Firebase Crashlytics for crash reports from the Android app (device model, operating system, app version and the details of the crash, with no name or email), Expo to deliver notifications, Resend to send email, PostHog for usage measurement and screen recording on Android (its servers are in the European Union), and Google for Google Sign-In.',
+        'Service providers that process data on our behalf, and nothing more: Neon for the database (hosted in Frankfurt, in the EU), Cloudflare R2 for file and image storage, Google Cloud Run to run the server (western Europe), Cloudflare Pages to host the web version, Contentsquare for screen recording on the web version, OpenAI for content generation and speech-to-text, Expo to deliver notifications, Resend to send email, PostHog for usage measurement and screen recording on Android (its servers are in the European Union), and Google for Google Sign-In.',
         'This means some of your data is processed outside Jordan and outside the EU.',
         'We may disclose data where the law requires it, or to protect someone\'s safety.',
       ],
