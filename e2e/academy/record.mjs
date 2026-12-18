@@ -23,7 +23,7 @@ for (const id of ids) {
       if (/«[a-z][A-Za-z]+»/.test(s.caption)) throw new Error(`caption quotes a missing string: ${s.caption}`);
     }
     await recordLesson(lesson, { base: BASE, outDir });
-    const meta = await assemble(outDir);
+    const meta = await assemble(outDir, lesson);
     const problems = checkLesson(outDir);
     if (problems.length) throw new Error(problems.join('; '));
     console.log(`ok   ${id}: ${meta.duration}, ${meta.steps} steps, ${(meta.bytes / 1024 / 1024).toFixed(2)} MB`);
