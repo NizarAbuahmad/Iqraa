@@ -14,13 +14,20 @@ export async function loadScoreboard(gameId: string): Promise<Scored[]> {
       id: livePlayers.id,
       name: livePlayers.name,
       userId: livePlayers.userId,
+      teamIndex: livePlayers.teamIndex,
       score: sql<number>`coalesce(sum(${liveAnswers.points}), 0)::int`,
     })
     .from(livePlayers)
     .leftJoin(liveAnswers, eq(liveAnswers.playerId, livePlayers.id))
     .where(and(eq(livePlayers.gameId, gameId), isNull(livePlayers.kickedAt)))
     .groupBy(livePlayers.id);
-  return rows.map(r => ({ id: r.id, name: r.name, score: Number(r.score), signedIn: r.userId !== null }));
+  return rows.map(r => ({
+    id: r.id,
+    name: r.name,
+    score: Number(r.score),
+    signedIn: r.userId !== null,
+    teamIndex: r.teamIndex,
+  }));
 }
 
 /**
@@ -49,4 +56,16 @@ export async function loadAnswersFor(gameId: string, questionIndex: number) {
         isNull(livePlayers.kickedAt),
       ),
     );
+}
+
+/**
+ * The team index of every player still in the game (null: not dealt). Used by the
+ * start gate; names and scores never leave this function.
+ */
+export async function loadTeamIndexes(gameId: string): Promise<(number | null)[]> {
+  const rows = await db
+    .select({ teamIndex: livePlayers.teamIndex })
+    .from(livePlayers)
+    .where(and(eq(livePlayers.gameId, gameId), isNull(livePlayers.kickedAt)));
+  return rows.map(r => r.teamIndex);
 }

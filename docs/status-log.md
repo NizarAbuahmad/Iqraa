@@ -10,6 +10,100 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Live game: team mode — the class plays as teams, only teams are ranked — 2026-12-18
+
+Design: `docs/superpowers/specs/2026-12-17-live-team-mode-design.md`; plan: `docs/superpowers/plans/2026-12-17-live-team-mode.md`.
+
+**What:** a teacher hosting a live game («العب مباشرة على الأجهزة») can turn on teams. Three decisions, taken with the owner on
+2026-12-17: the **server deals** the joined players into 2 to 6 teams at random (the lobby has «وزّع الفرق», «أعد التوزيع» and
+«بلا فرق»; students join as before, with a code and a name); a team's score is the **average of its members' points**, not the
+sum; and **only teams are ranked**: no personal rank, no individual list, on the projector or on a student's phone. The questions,
+the timer, the key and each child's points per question are untouched. In the lobby the teacher picks a number of teams (the
+stepper runs from 2 to `floor(players ÷ 2)`, at most 6, and the card says four players are needed until there are four), presses
+«وزّع الفرق», sees the children's chips take their team's colour and shape, and the players grouped under each team; the Start
+button stays disabled, with the reason, until every team has two. A child's waiting screen turns the team's colour with its shape and
+«أنت في الفريق الأحمر». The reveal and the end show the team standings; the child's own team is ringed. The replay button
+(«العب الأسئلة الصعبة مرة أخرى») makes a game without teams.
+
+**Server:**
+- `lib/db`: migration `0038_dear_george_stacy` — `live_games.team_count` and `live_players.team_index`, both nullable integers, plus
+  `CHECK (team_count IS NULL OR team_count BETWEEN 2 AND 6)`. Additive (no `DROP`, `RENAME`, `SET NOT NULL` or type change), so no
+  `destructive-migration: ok`. A game is in team mode exactly when `team_count` is not null, and a team mode game has always been dealt.
+- `modules/live/teams.ts` (pure): `dealTeams` (a balanced permutation: sizes differ by at most one), `teamScore`
+  (`floor((2 × sum + size) / (2 × size))`, so half rounds up and a member who never answers counts as 0), `teamStandings` (rank = 1 + the
+  number of strictly better teams, so ties share a rank; a team with no live member is left out), `maxTeamsFor`, `teamsReady`, `smallestTeam`.
+- Route `POST /live-host/games/:id/teams`, body `{ "count": 2..6 }` or `{ "count": null }` (off). Host only (another teacher gets the
+  same 404), lobby only (409 `bad_transition`), at least two players per team (409 `too_few_players`), 30 a minute per teacher. It runs
+  in one transaction under the join route's row lock (`SELECT … FOR UPDATE` on the game), resets every `team_index`, and deals the non-kicked
+  players again from scratch, so pressing it twice is the reshuffle. It answers the host view.
+- Start gate: `advance` with `start` in a team game needs two non-kicked members in every team, else 409 `teams_not_ready`. It is checked
+  on its own, not under the lock.
+- Placement: a join after the deal, under the lock the join route already takes, goes to the smallest team (the lowest index on a tie).
+  The 100-player cap is unchanged.
+- Views (`modules/live/rules.ts`; the server leaves the fields out, the screen never hides them): the player view of a team game has
+  `team: { index }` and `teams: [{ index, score, rank, size }]`, `me` is `{ name }` only, `top` is empty, and `reveal.myPoints` stays; a game
+  without teams has no team key and has the same fields and values as before (only the JSON key order of `me` and `top` changed). The host view has `teamCount` and `teams`, and its `players` carry `teamIndex`
+  and **no score**, and are in **name order** (a list sorted by score would rank the children anyway). `debrief` is unchanged.
+
+**App:** `services/liveTeams.ts` (the six looks: names «الفريق الأحمر / الأزرق / الأخضر / البنفسجي / الأصفر / البرتقالي», fills, glyphs
+♥ ♣ ♠ ☾ ☀ ☂, none of them an answer option's ▲ ◆ ● ■ ★ ✚; label colour from `textOn`; `maxTeamsFor`, `teamsReadyFor`, `playerTeam`),
+`dealTeams` in `liveGameApi.ts`, `TeamsLobbyCard` and `TeamRow` (`components/live/`), the team branches of the host screen
+(`app/ai-tools/classroom/live-host.tsx`: lobby, reveal, team podium on the end screen with the debrief card and replay button kept) and of the
+player screen (`app/live/[code].tsx`: team-coloured waiting screen, a thin strip under the question, standings with the own team ringed, own points
+kept, team end screen). The new player screen tolerates a missing team or team index (`playerTeam`, pinned by a test) and, in a game without teams, a missing `me.rank` or `me.score` (it falls back to `?? 0`).
+The `game_started` and `game_finished` events carry `teams` (0 when off). «ما الجديد» entry `live-team-mode` (teachers, no route, dated
+2026-12-18: re-date it if the PR merges on a later day), two sentences in the chat help's live-game answers, and the locale keys in `ar.ts` and `en.ts`.
+
+**Verified:**
+- Unit and database suites (from the task reports, each run on the commit named there): `lib/db` 16 tests pass (the RLS matrix skips
+  without `RLS_TEST_DATABASE_URL`); `teams.test.ts` 13/13; `rules.test.ts` with `teams.test.ts` 69/69; `live.db.test.ts` +
+  `mountOrder.test.ts` + `rules.test.ts` 164/164 against a real Postgres, and `live.db.test.ts` alone with `LIVE_TEST_RLS=on`
+  35/35 (this includes the 100-player cap and the join/deal race). The migration applies to an empty Postgres (39 migrations applied
+  on the browser run's database).
+- Re-run on the final commit of this PR: mobile `pnpm test` 11171 tests, 11161 pass, 0 fail, 10 skipped (after merging main; the two new source-pin tests are in it); api-server
+  `pnpm build` then `pnpm test` with `TEST_DATABASE_URL` set, 4531 tests, 4531 pass, 0 fail; `live.db.test.ts` with `LIVE_TEST_RLS=on` 35/35; root
+  `pnpm run typecheck` 0 errors. `lib/curriculum` `test` and `verify` and the math verifier's `test_equations.py` were not re-run: nothing in this PR touches them.
+- **A real browser run** (Chromium through Playwright, the built API with `AI_LIVE_MODE=false` and a throwaway Postgres, the web bundle built as
+  `e2e.yml` builds it and served by `e2e/serve.mjs`): a teacher, a game made with `POST /live-host/games`, the host screen at
+  `/ai-tools/classroom/live-host?id=…`, one browser context per player at 390 px at `/live/<code>`. Full games of 3 questions with 6 players
+  and a late joiner were played in Arabic at 1280 px light, Arabic at 390 px, Arabic dark at 1280 px, English at 1280 px and English dark at 390 px;
+  a 12-player, 6-team game in Arabic light and in English dark; and a game without teams in both languages. The Arabic 1280 px light game was run again on the final build, after the two fixes below. Seen:
+  - Lobby: with 1, 2 and 3 players the team card says four are needed and offers no deal; with 6 the stepper stops at 3; «وزّع الفرق» colours
+    the chips and groups the names under the team's colour; «أعد التوزيع» gave a different grouping on the first press every time; «بلا فرق» cleared
+    `team_count` and every `team_index`; after a kick left a team of one, the lobby showed «يلزم لاعبان على الأقل في كل فريق…», Start was disabled
+    (`aria-disabled`), a forced click did not start the game (state stayed `lobby`), and a re-deal fixed it.
+  - A child's waiting screen is the team's colour with the shape and «أنت في الفريق …» (checked for all six teams). A join after the deal went to
+    the one team with a single member (sizes `[2,2,1]` → `[2,2,2]` up to the team's index, in every run). A kicked child's page says «أخرجك المعلم من اللعبة».
+  - All six glyphs ♥ ♣ ♠ ☾ ☀ ☂ rendered as symbols, on the host (lobby, reveal, podium, rows) and on the phones, and a canvas test found none of them
+    is the missing-glyph box. The yellow team's label is dark on yellow and readable, in light and dark; orange and the other fills carry their `textOn` label.
+  - Reveal: standings on the host and on the 390 px phone, the own team ringed, «+٨٦٣ نقطة» kept for the question and «فريقك في المركز ١ من ٣»,
+    with no personal rank or total. End: team podium on the host with the debrief card and, when a question was missed by most, the replay
+    button; team end screen on the phone. Arabic digits next to «+» read in order.
+  - **No individual score, rank or other child's name** appeared on any player page or on the host screen during the reveal and end states
+    of any team game: in the six 3-question, 6-player runs the page text of the host and of every phone was searched after every reveal and at the end for each child's running
+    total (no hit except a child's own first-question points, which equal their running total and are their own to see) and for the other children's names (none). A team's average was never a child's total in these runs.
+  - A game without teams: host reveal shows the top five with scores, the end shows the individual podium and «كل اللاعبين», a phone shows «المركز ٢ من ٦»
+    and «مجموع نقاطك»; as before.
+  - Two real defects were found by this run and fixed in `7212053`: the lobby's players card collapsed to its padding on the web (the chips overflowed it and the
+    teams card covered them, so a child could not be seen or removed), and on the end screen the debrief card sat between the podium and teams 4 to 6.
+    `liveTeams.test.ts` pins both by reading the screen's source.
+  - Web fonts and CDN assets are not reachable from this environment; the page used the bundled fonts. No page errors were logged.
+
+**Not verified:** a real classroom of about 30 devices (the biggest game here was 12 players, from one machine); a QR code scanned by a camera;
+Android and iOS devices — only Chromium on the web was driven, so **the status bar over the team-coloured waiting screen is unchecked** (the player screen paints the team's
+colour behind the status bar; it now asks for light icons when the label on that fill is white, red, blue, green and purple, but that was not seen on a phone, and on the yellow team in a dark theme the icons stay light on yellow, which the hook cannot change); the dark-mode ring on the yellow
+team was seen but not measured; no real student device with a tab open across a deploy; the full-page flows were driven with answers sent by API calls, not by tapping the
+option buttons on every phone.
+
+**Known limits:**
+- A late joiner dilutes their team's average (they count from zero); the price of never refusing a child.
+- The teacher sees no individual scores in a team game: that is the decision. Nothing is lost from a record, a live game never touches marks.
+- A kick mid-game can leave a team of one: the start gate checks only at the start (and unlocked).
+- A random deal does not balance ability or keep friends apart; the reshuffle button is the answer.
+- A student tab opened before the deploy runs the old bundle, which reads `me.rank` and `me.score`, and a team game no longer sends them: at the reveal and at the end it shows «المركز undefined من …» and «مجموع نقاطك: undefined» ("Rank undefined of …", "Your score: undefined") until the page is reloaded. It does not crash. Only a teacher who has the new bundle can start a team game, but a child's tab can be older.
+- The replay game has no teams in this version; a game started before the deploy has `team_count` null and stays individual.
+- The «يلزم لاعبان على الأقل في كل فريق…» reason shows twice in the lobby (in the card and above Start).
+
 ## Play Console: new feature graphic sent for review in both languages — 2026-12-18
 
 **What.** The Play listing's feature graphic was still the old teal «IQRA» image while the screenshots under it were already in
