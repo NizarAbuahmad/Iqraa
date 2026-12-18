@@ -9,7 +9,9 @@ import {
   bankRowsToQuiz,
   dominantSkipReason,
   quizDurationMinutes,
+  quizLanguageForRows,
   quizQuestionFromBank,
+  uniformSkipReason,
   type QuizSkip,
 } from '../questionBankQuiz.ts';
 
@@ -177,7 +179,7 @@ test('dominantSkipReason', () => {
 
 test('marks must be a positive finite number (the API returns a number, so a string is refused)', () => {
   for (const marks of [0, -1, NaN, Infinity, '1']) {
-    assert.equal(quizQuestionFromBank({ ...okMc(), marks: marks as unknown as number }, 'ar'), 'key', String(marks));
+    assert.equal(quizQuestionFromBank({ ...okMc(), marks: marks as unknown as number }, 'ar'), 'marks', String(marks));
   }
 });
 
@@ -220,4 +222,29 @@ test('source stays pure', () => {
   const specifiers = [...src.matchAll(/(?:from\s+|import\s+|require\()\s*['"]([^'"]+)['"]/g)].map(m => m[1]!);
   assert.ok(specifiers.length > 0);
   for (const spec of specifiers) assert.equal(/(^|[^@\w])expo/.test(spec), false, spec);
+});
+
+test('uniformSkipReason is the shared reason, or null when mixed or empty', () => {
+  const s = (...reasons: QuizSkip['reason'][]): QuizSkip[] => reasons.map((reason, i) => ({ id: `${i}`, reason }));
+  assert.equal(uniformSkipReason([]), null);
+  assert.equal(uniformSkipReason(s('marks')), 'marks');
+  assert.equal(uniformSkipReason(s('type', 'type', 'type')), 'type');
+  assert.equal(uniformSkipReason(s('type', 'key')), null);
+  assert.equal(uniformSkipReason(s('blanks', 'type', 'blanks')), null);
+});
+
+test('quizLanguageForRows follows the rows: Arabic, English, mixed, empty, notation with Arabic words', () => {
+  const ar = (text: string) => mc({ stem: text, options: opts }, { optionIds: ['a'] });
+  const en = (text: string) => mc({ stem: text, options: opts }, { optionIds: ['a'] });
+  assert.equal(quizLanguageForRows([]), 'en');
+  assert.equal(quizLanguageForRows([ar('ما قيمة س؟'), ar('احسب المشتقة')]), 'ar');
+  assert.equal(quizLanguageForRows([en('What is x?'), en('Differentiate f(x)')]), 'en');
+  // exactly half Arabic counts as Arabic; fewer than half does not
+  assert.equal(quizLanguageForRows([ar('ما قيمة س؟'), en('What is x?')]), 'ar');
+  assert.equal(quizLanguageForRows([ar('ما قيمة س؟'), en('a'), en('b')]), 'en');
+  assert.equal(quizLanguageForRows([ar('أجد قيمة f(x) = x^2 - 4x + 3 عند x = 2')]), 'ar');
+  // each type reads its own main field
+  assert.equal(quizLanguageForRows([row({ type: 'true_false', body: { statement: 'العبارة صحيحة' }, expectedAnswer: { value: true } })]), 'ar');
+  assert.equal(quizLanguageForRows([row({ type: 'fill_blank', body: { template: 'الناتج {{1}}' }, expectedAnswer: {} })]), 'ar');
+  assert.equal(quizLanguageForRows([row({ type: 'short_answer', body: { prompt: 'Explain' }, expectedAnswer: {} })]), 'en');
 });

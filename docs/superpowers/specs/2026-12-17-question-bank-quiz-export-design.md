@@ -38,14 +38,23 @@ A row converts only when it can be a quiz question without guessing; otherwise i
 - **Provenance:** none is added to a quiz question. `fromBank` is **never** set (it means the offline bank, not this one), and the
   quiz carries no badges. A paper's absent flag is read by the screens as "nobody reviewed this answer", so a `verified` bank row is
   understated, never overstated. `lessonId` is not set per question (the quiz-level `lessonId` rides in the route).
+- **Paper language follows the rows, not the UI (since the PR 2c review).** `quizLanguageForRows(rows)` returns `'ar'` when at least half
+  of the rows' main text (stem / statement / template / prompt, the field the converter reads for the type) contains Arabic script
+  (`/[\u0600-\u06FF]/`, so maths notation with Arabic words counts), else `'en'`; no rows gives `'en'`. The screen uses it for the
+  converter's `lang` (the true/false pair), the saved `language` and the title, because the maths and chemistry bank is Arabic and an
+  English-UI teacher must not get an «English» paper with Arabic stems.
+- **Skip reasons:** `type`, `multi_select`, `options`, `key`, `blanks`, `text`, and `marks` (a missing, zero, negative or non-finite
+  mark; it used to fold into `key`). The screen's skipped line names the reason only when every skipped row shares it
+  (`uniformSkipReason`, correct singular/dual/plural agreement); with mixed reasons it uses a neutral line. It is not shown when nothing
+  is eligible: then only «لا يمكن وضع أي من الأسئلة المختارة في ورقة اختبار» shows.
 - Nothing is converted from the question text: `questionText` isolation (bidi) is applied by the quiz screen as for any quiz.
 
 ## The screen (`app/ai-tools/question-bank.tsx`)
 
 - In **standalone mode only** (no `evaluationId`), the bottom bar shows «ورقة اختبار (٧ من ٩)» beside «أضف إلى تقييم»: the eligible
   count of the ticked rows out of all ticked. Pick mode (opened from an evaluation) shows no quiz action.
-- Disabled when no ticked row is eligible. When some are skipped, a one-line notice says how many and that their types can't be in a
-  quiz (with the most common reason).
+- Disabled when no ticked row is eligible. When some are skipped, a one-line notice says how many can't go in and, when they all share one
+  reason, why (a neutral line otherwise).
 - Press: convert → `saveItem({ type: 'quiz', title, subject, grade, topic, language, content: JSON.stringify(quiz), formState })` →
   `router.push('/ai-tools/quiz', { savedId, lessonId, … })`. `formState` carries `gradeIdx`, `subjectIdx`, `topic` of the picked lesson
   so the quiz screen reopens on the right scope (`readIndexParam` falls back safely for the pickers it does not set). The language is

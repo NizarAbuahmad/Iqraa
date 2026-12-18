@@ -94,34 +94,44 @@ test('qbQuizAction is plain when everything ticked converts, and counts otherwis
   assert.equal(a(en, 0, 2), 'Quiz (0 of 2)');
 });
 
-test('qbQuizSkipped has a line per reason and handles 1, 2, 5 and 12', () => {
-  const s = (t: Record<string, unknown>, n: number, r: string) => (t.qbQuizSkipped as (n: number, r: string) => string)(n, r);
-  assert.deepEqual([1, 2, 5, 12].map(n => s(ar, n, 'type')), [
-    'تركنا سؤالًا واحدًا من الأسئلة المحددة: هذا النوع لا يدخل في ورقة الاختبار.',
-    'تركنا سؤالين من الأسئلة المحددة: هذا النوع لا يدخل في ورقة الاختبار.',
-    'تركنا ٥ أسئلة من الأسئلة المحددة: هذا النوع لا يدخل في ورقة الاختبار.',
-    'تركنا ١٢ سؤالًا من الأسئلة المحددة: هذا النوع لا يدخل في ورقة الاختبار.',
-  ]);
-  assert.deepEqual([1, 2, 5, 12].map(n => s(en, n, 'type')), [
-    '1 selected question was left out: this type cannot go in a quiz.',
-    '2 selected questions were left out: this type cannot go in a quiz.',
-    '5 selected questions were left out: this type cannot go in a quiz.',
-    '12 selected questions were left out: this type cannot go in a quiz.',
-  ]);
-  assert.equal(s(ar, 2, 'multi_select'), 'تركنا سؤالين من الأسئلة المحددة: ورقة الاختبار تقبل إجابة صحيحة واحدة فقط.');
-  assert.equal(s(ar, 2, 'options'), 'تركنا سؤالين من الأسئلة المحددة: خيارات الإجابة فيها ناقصة أو مكررة.');
-  assert.equal(s(ar, 2, 'key'), 'تركنا سؤالين من الأسئلة المحددة: مفتاح الإجابة فيها غير واضح.');
-  assert.equal(s(ar, 2, 'blanks'), 'تركنا سؤالين من الأسئلة المحددة: ورقة الاختبار تقبل فراغًا واحدًا في السؤال.');
-  assert.equal(s(ar, 2, 'text'), 'تركنا سؤالين من الأسئلة المحددة: نص السؤال فيها فارغ.');
-  assert.equal(s(en, 2, 'multi_select'), '2 selected questions were left out: a quiz takes one correct answer only.');
-  assert.equal(s(en, 2, 'options'), '2 selected questions were left out: the answer options are missing or repeated.');
-  assert.equal(s(en, 2, 'key'), '2 selected questions were left out: the answer key is unclear.');
-  assert.equal(s(en, 2, 'blanks'), '2 selected questions were left out: a quiz question takes exactly one blank.');
-  assert.equal(s(en, 2, 'text'), '2 selected questions were left out: the question text is empty.');
+test('qbQuizSkipped is exact for every reason at 1, 2 and 5, and for the mixed line', () => {
+  const s = (t: Record<string, unknown>, n: number, r: string | null) => (t.qbQuizSkipped as (n: number, r: string | null) => string)(n, r);
+  const AR: Record<string, [string, string, string]> = {
+    type: ['نوعه لا يدخل في ورقة الاختبار', 'نوعهما لا يدخل في ورقة الاختبار', 'نوعها لا يدخل في ورقة الاختبار'],
+    multi_select: ['فيه أكثر من إجابة صحيحة', 'فيهما أكثر من إجابة صحيحة', 'فيها أكثر من إجابة صحيحة'],
+    options: ['خيارات الإجابة فيه ناقصة أو مكررة', 'خيارات الإجابة فيهما ناقصة أو مكررة', 'خيارات الإجابة فيها ناقصة أو مكررة'],
+    key: ['مفتاح الإجابة فيه غير واضح', 'مفتاح الإجابة فيهما غير واضح', 'مفتاح الإجابة فيها غير واضح'],
+    blanks: ['عدد الفراغات فيه ليس واحدًا', 'عدد الفراغات فيهما ليس واحدًا', 'عدد الفراغات فيها ليس واحدًا'],
+    text: ['نصّه فارغ', 'نصّاهما فارغان', 'نصوصها فارغة'],
+    marks: ['درجته غير صالحة', 'درجتاهما غير صالحتان', 'درجاتها غير صالحة'],
+  };
+  const heads = ['لن يدخل الورقةَ سؤال واحد من الأسئلة المختارة', 'لن يدخل الورقةَ سؤالان من الأسئلة المختارة', 'لن يدخل الورقةَ ٥ أسئلة من الأسئلة المختارة'];
+  for (const [reason, why] of Object.entries(AR)) {
+    [1, 2, 5].forEach((n, k) => assert.equal(s(ar, n, reason), `${heads[k]}: ${why[k]}.`, `ar ${reason} ${n}`));
+  }
+  assert.equal(s(ar, 12, 'text'), 'لن يدخل الورقةَ ١٢ سؤالًا من الأسئلة المختارة: نصوصها فارغة.');
+  assert.equal(s(ar, 1, null), 'لن يدخل الورقةَ سؤال واحد من الأسئلة المختارة، لأن ورقة الاختبار لا تقبله بصيغته الحالية.');
+  assert.equal(s(ar, 2, null), 'لن يدخل الورقةَ سؤالان من الأسئلة المختارة، لأن ورقة الاختبار لا تقبلهما بصيغتهما الحالية.');
+  assert.equal(s(ar, 5, null), 'لن يدخل الورقةَ ٥ أسئلة من الأسئلة المختارة، لأن ورقة الاختبار لا تقبلها بصيغتها الحالية.');
+  const EN: Record<string, [string, string]> = {
+    type: ['its type is not allowed in a quiz', 'their type is not allowed in a quiz'],
+    multi_select: ['it has more than one correct answer', 'they have more than one correct answer'],
+    options: ['its answer options are missing or repeated', 'their answer options are missing or repeated'],
+    key: ['its answer key is unclear', 'their answer key is unclear'],
+    blanks: ['it does not have exactly one blank', 'they do not have exactly one blank'],
+    text: ['its question text is empty', 'their question text is empty'],
+    marks: ['its marks are not valid', 'their marks are not valid'],
+  };
+  for (const [reason, why] of Object.entries(EN)) {
+    assert.equal(s(en, 1, reason), `1 selected question can't go in a quiz: ${why[0]}.`, `en ${reason} 1`);
+    for (const n of [2, 5]) assert.equal(s(en, n, reason), `${n} selected questions can't go in a quiz: ${why[1]}.`, `en ${reason} ${n}`);
+  }
+  assert.equal(s(en, 1, null), "1 selected question can't go in a quiz as it is.");
+  assert.equal(s(en, 5, null), "5 selected questions can't go in a quiz as they are.");
 });
 
 test('the other quiz-action strings are exact', () => {
-  assert.equal(ar.qbQuizNone, 'لا يمكن وضع أي من الأسئلة المحددة في ورقة اختبار.');
+  assert.equal(ar.qbQuizNone, 'لا يمكن وضع أي من الأسئلة المختارة في ورقة اختبار.');
   assert.equal(en.qbQuizNone, 'None of the selected questions can go in a quiz.');
   assert.equal(ar.qbQuizFailed, 'تعذّر إنشاء ورقة الاختبار. حاول مرة أخرى.');
   assert.equal(en.qbQuizFailed, 'Could not create the quiz. Try again.');

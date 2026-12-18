@@ -47,7 +47,7 @@ import {
   type CompetencyChoice,
 } from '@/services/questionBank';
 import { questionBankApi } from '@/services/questionBankApi.default';
-import { bankRowsToQuiz, dominantSkipReason } from '@/services/questionBankQuiz';
+import { bankRowsToQuiz, quizLanguageForRows, uniformSkipReason } from '@/services/questionBankQuiz';
 import { saveItem } from '@/services/workspace';
 import { getT } from '@/services/i18n';
 import { ToolHeader } from '@/components/ui/ToolHeader';
@@ -249,6 +249,8 @@ function BankScreen() {
   }, [lessonId, scope, type, level]);
   const [toast, setToast] = useState('');
   const [toastVisible, setToastVisible] = useState(false);
+  // The bar grows with its hint lines, so the toast sits above whatever height it has now.
+  const [barHeight, setBarHeight] = useState(96);
   const say = (message: string) => { setToast(message); setToastVisible(true); };
 
   const failureText = (f: BankFailure): string => {
@@ -391,11 +393,26 @@ function BankScreen() {
   // --- «ورقة اختبار»: the ticked rows as an ordinary quiz, saved and opened on the quiz screen (standalone mode only) ---
   // Rows come from the loaded pages, so a tick that spans «load more» pages is found.
   const tickedRows = useMemo(() => items.filter(q => selected.has(q.id)), [items, selected]);
+  // The paper's language follows its rows (the maths and chemistry bank is Arabic), never the UI language.
+  const paperLang = useMemo(() => quizLanguageForRows(tickedRows), [tickedRows]);
+  // The title names the lesson in the paper's language, by its KB id (never by re-grounding the title).
+  const titleTopic = (lessonId && carriedLessonTopic(lessonId, paperLang)) || topic;
   const quizPlan = useMemo(
-    () => bankRowsToQuiz(tickedRows, { lang: lang === 'en' ? 'en' : 'ar', title: getT(lang)('qbQuizTitle', topic) }),
-    [tickedRows, lang, topic],
+    () => bankRowsToQuiz(tickedRows, { lang: paperLang, title: getT(paperLang)('qbQuizTitle', titleTopic) }),
+    [tickedRows, paperLang, titleTopic],
   );
-  const skipReason = dominantSkipReason(quizPlan.skipped);
+  const skipReason = uniformSkipReason(quizPlan.skipped);
+  // A copy already saved for exactly this paper is opened again, never saved twice.
+  const savedQuizRef = useRef<{ id: string; content: string } | null>(null);
+  // Ticks whose row is no longer loaded (a refetch dropped it) go, so the count and the buttons agree.
+  useEffect(() => {
+    if (list.isPending) return;
+    const have = new Set(items.map(q => q.id));
+    setSelected(prev => {
+      if ([...prev].every(id => have.has(id))) return prev;
+      return new Set([...prev].filter(id => have.has(id)));
+    });
+  }, [items, list.isPending]);
   const [makingQuiz, setMakingQuiz] = useState(false);
   const quizRef = useRef(false);
   const makeQuiz = async () => {
@@ -404,25 +421,35 @@ function BankScreen() {
     setMakingQuiz(true);
     setNotice(null);
     try {
-      // The payload shape of the quiz screen's own save, so reopening it by id works.
-      const saved = await saveItem({
-        type: 'quiz',
-        title: quizPlan.quiz.title,
-        subject: subjects[subjectIdx]!.name,
-        grade: grades[gradeIdx]!.name,
-        topic,
-        language: lang,
-        content: JSON.stringify(quizPlan.quiz),
-        formState: { gradeIdx, subjectIdx, topic, ...(lessonId ? { lessonId } : {}) },
-      });
+      const content = JSON.stringify(quizPlan.quiz);
+      let savedId = savedQuizRef.current?.content === content ? savedQuizRef.current.id : undefined;
+      if (!savedId) {
+        try {
+          // The payload shape of the quiz screen's own save, so reopening it by id works.
+          const saved = await saveItem({
+            type: 'quiz',
+            title: quizPlan.quiz.title,
+            subject: subjects[subjectIdx]!.name,
+            grade: grades[gradeIdx]!.name,
+            topic,
+            language: paperLang,
+            content,
+            formState: { gradeIdx, subjectIdx, topic, ...(lessonId ? { lessonId } : {}) },
+          });
+          savedId = saved.id;
+          savedQuizRef.current = { id: saved.id, content };
+        } catch {
+          // The selection stays: the teacher can press again.
+          setNotice({ text: t('qbQuizFailed') });
+          return;
+        }
+      }
       router.push({
         pathname: '/ai-tools/quiz',
-        params: { savedId: saved.id, ...(lessonId ? { lessonId } : {}), gradeIdx: String(gradeIdx), subjectIdx: String(subjectIdx), topic },
+        params: { savedId, ...(lessonId ? { lessonId } : {}), gradeIdx: String(gradeIdx), subjectIdx: String(subjectIdx), topic },
       });
+      savedQuizRef.current = null; // a later press is a new paper, not this one again
       setSelected(new Set());
-    } catch {
-      // The selection stays: the teacher can press again.
-      setNotice({ text: t('qbQuizFailed') });
     } finally {
       quizRef.current = false;
       setMakingQuiz(false);
@@ -718,12 +745,15 @@ function BankScreen() {
         </View>
       ) : null}
 
-      <View style={[styles.bar, { backgroundColor: colors.card, borderColor: colors.border, paddingBottom: barPad }]}>
+      <View
+        onLayout={e => setBarHeight(Math.round(e.nativeEvent.layout.height))}
+        style={[styles.bar, { backgroundColor: colors.card, borderColor: colors.border, paddingBottom: barPad }]}
+      >
         <Text style={[styles.barCount, { color: colors.foreground, textAlign: align }]}>{t('qbSelectedCount', selected.size)}</Text>
         {!evaluationId && selected.size > 0 && quizPlan.eligible === 0 ? (
           <Text style={[styles.meta, { color: colors.mutedForeground, textAlign: align }]}>{t('qbQuizNone')}</Text>
         ) : null}
-        {!evaluationId && skipReason ? (
+        {!evaluationId && quizPlan.eligible > 0 && quizPlan.skipped.length > 0 ? (
           <Text style={[styles.meta, { color: colors.mutedForeground, textAlign: align }]}>{t('qbQuizSkipped', quizPlan.skipped.length, skipReason)}</Text>
         ) : null}
         <View style={[styles.barActions, { flexDirection: row }]}>
@@ -746,7 +776,7 @@ function BankScreen() {
         </View>
       </View>
 
-      <Toast visible={toastVisible} message={toast} onHide={() => setToastVisible(false)} bottomOffset={96} />
+      <Toast visible={toastVisible} message={toast} onHide={() => setToastVisible(false)} bottomOffset={barHeight + SPACE.sm} />
     </View>
   );
 }

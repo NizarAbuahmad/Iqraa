@@ -16,7 +16,7 @@ import type { QuizOutput, QuizQuestion } from './ai/AIService.ts';
 import type { BankQuestion } from './questionBank.ts';
 import { countBlanks, showBlanks } from './evaluationBlanks.ts';
 
-export type QuizSkipReason = 'type' | 'multi_select' | 'options' | 'key' | 'blanks' | 'text';
+export type QuizSkipReason = 'type' | 'multi_select' | 'options' | 'key' | 'blanks' | 'text' | 'marks';
 export interface QuizSkip {
   id: string;
   reason: QuizSkipReason;
@@ -27,7 +27,7 @@ export interface BankQuiz {
   eligible: number;
 }
 
-const SKIP_ORDER: readonly QuizSkipReason[] = ['type', 'multi_select', 'options', 'key', 'blanks', 'text'];
+const SKIP_ORDER: readonly QuizSkipReason[] = ['type', 'multi_select', 'options', 'key', 'blanks', 'text', 'marks'];
 
 function str(v: unknown): string {
   return typeof v === 'string' ? v.trim() : '';
@@ -97,7 +97,7 @@ function convertBody(row: BankQuestion, lang: 'ar' | 'en'): Core | QuizSkipReaso
 export function quizQuestionFromBank(row: BankQuestion, lang: 'ar' | 'en'): QuizQuestion | QuizSkipReason {
   const core = convertBody(row, lang);
   if (typeof core === 'string') return core;
-  if (typeof row.marks !== 'number' || !Number.isFinite(row.marks) || row.marks <= 0) return 'key';
+  if (typeof row.marks !== 'number' || !Number.isFinite(row.marks) || row.marks <= 0) return 'marks';
   const q: QuizQuestion = { id: '', ...core, points: row.marks, explanation: '' };
   const visual = isRecord(row.body) ? row.body['visual'] : undefined;
   // Already in the figure gate's canonical form; the row's body is untyped JSON, so this one cast is the boundary.
@@ -144,4 +144,31 @@ export function dominantSkipReason(skipped: readonly QuizSkip[]): QuizSkipReason
     }
   }
   return best;
+}
+
+/** The one reason every skipped row shares, or null when they differ (or none were skipped). */
+export function uniformSkipReason(skipped: readonly QuizSkip[]): QuizSkipReason | null {
+  const first = skipped[0];
+  if (!first) return null;
+  return skipped.every(s => s.reason === first.reason) ? first.reason : null;
+}
+
+const ARABIC = /[\u0600-\u06FF]/;
+
+/** The text a row's question is made of, by the same field the converter reads for its type. */
+function mainText(row: BankQuestion): string {
+  const body = isRecord(row.body) ? row.body : {};
+  const field = { multiple_choice: 'stem', true_false: 'statement', fill_blank: 'template', short_answer: 'prompt' }[row.type as string] ?? 'stem';
+  return str(body[field]) || str(body['stem']) || str(body['prompt']) || str(body['statement']) || str(body['template']);
+}
+
+/**
+ * The language of a paper made from bank rows follows the rows, not the UI: the maths and chemistry
+ * bank is Arabic, so an English-UI teacher's paper must not be labelled English. 'ar' when at least
+ * half of the rows' main text holds Arabic script (maths notation with Arabic words counts), else 'en'.
+ */
+export function quizLanguageForRows(rows: readonly BankQuestion[]): 'ar' | 'en' {
+  if (rows.length === 0) return 'en';
+  const arabic = rows.filter(r => ARABIC.test(mainText(r))).length;
+  return arabic * 2 >= rows.length ? 'ar' : 'en';
 }
