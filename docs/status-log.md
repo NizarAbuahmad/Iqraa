@@ -10,6 +10,16 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Fourteenth activity format: say it back «أعِد ما سمعت» (2026-12-18)
+
+**What.** A new type in the Activity tool, `say-it-back`, and the first one that trains listening. Pairs of speaker and listener: the speaker says aloud how they understand and would solve a card; the listener may not add, ask or disagree until they have said it back («سمعتك تقول…») and the speaker has said «صحيح» (or «لا، قلت…» and the listener tries again). Then the roles swap on the second card, nothing is written, each pair tells where a restatement was not accepted the first time, and the teacher fixes the answers. It differs from think-pair-share (no silent round, no sharing in place of the restatement), peer teaching (no fresh-item test), inside-outside (the partner stays) and the solution chain (one pair, a whole explanation).
+
+**Where.** Offline blueprint and registry (`activityBlueprints.ts`), Grades 1–3 «أقولها بعدك» (`activityFirstGrade.ts`), live clauses `ACTIVITY_FORMAT_RULES_AR/_EN`, `typeLabel` and `SPEAKING_AR/_EN` (api-server), `ACTIVITY_TYPE_IDS` (appended), the `activityType` union, i18n (`locales/`), a «ما الجديد» entry and the tests that pin formats apart.
+
+**Verified.** Typecheck, mobile suite, api-server build and suite (see the PR).
+
+**Not verified.** A live-model run of the new prompt clauses, the printed answer keys against the bank, a browser look.
+
 ## Thirteenth activity format: solution chain «سلسلة الحل» (2026-12-17)
 
 **What.** A new type in the Activity tool, `solution-chain`. Groups of four share one speaking baton (a pen). The holder says ONE step of the solution in the form «الخطوة… لأن…» and passes it on; any student may say «قف» and ask «لماذا؟», and the speaker must justify the step or change it. Nobody writes until the chain reaches the answer; then one student writes it as it was said and the others check. The second card starts the chain from another student; each group tells where someone said «قف»; the teacher fixes the answers. It differs from reciprocal teaching (the roles speak before calculating, not during it), numbered heads (no draw) and inside-outside (the group stays together).
