@@ -175,10 +175,49 @@ test('dominantSkipReason', () => {
   assert.equal(dominantSkipReason(s('blanks', 'type', 'blanks', 'type')), 'type');
 });
 
+test('marks must be a positive finite number (the API returns a number, so a string is refused)', () => {
+  for (const marks of [0, -1, NaN, Infinity, '1']) {
+    assert.equal(quizQuestionFromBank({ ...okMc(), marks: marks as unknown as number }, 'ar'), 'key', String(marks));
+  }
+});
+
+test('option with a missing or empty id skips as options', () => {
+  const noId = mc({ stem: 's', options: [{ text: 'أ' }, { id: 'b', text: 'ب' }] }, { optionIds: ['b'] });
+  const emptyId = mc({ stem: 's', options: [{ id: '', text: 'أ' }, { id: 'b', text: 'ب' }] }, { optionIds: [''] });
+  assert.equal(quizQuestionFromBank(noId, 'ar'), 'options');
+  assert.equal(quizQuestionFromBank(emptyId, 'ar'), 'options');
+});
+
+// Intended order (plan): multi_select, options, key, text for multiple choice; text before key for the others;
+// blanks before key for fill_blank. Each row below has TWO faults, so reordering the checks fails a test.
+test('skip precedence with two faults per row', () => {
+  const one = [opts[0]];
+  assert.equal(
+    quizQuestionFromBank(mc({ stem: 's', options: one, multiSelect: true }, { optionIds: ['a'] }), 'ar'),
+    'multi_select',
+  );
+  assert.equal(quizQuestionFromBank(mc({ stem: 's', options: one }, { optionIds: ['a', 'b'] }), 'ar'), 'options');
+  assert.equal(quizQuestionFromBank(mc({ stem: '', options: opts }, { optionIds: ['a', 'b'] }), 'ar'), 'key');
+  assert.equal(
+    quizQuestionFromBank(row({ type: 'true_false', body: { statement: '' }, expectedAnswer: { value: 'true' } }), 'ar'),
+    'text',
+  );
+  assert.equal(
+    quizQuestionFromBank(
+      row({ type: 'fill_blank', body: { template: '{{1}} {{2}}' }, expectedAnswer: { blanks: [{ accept: [] }] } }),
+      'ar',
+    ),
+    'blanks',
+  );
+});
+
 test('source stays pure', () => {
   const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'questionBankQuiz.ts'), 'utf8');
   for (const bad of ['fromBank', 'react-native', 'apiClient', 'palette']) {
     assert.equal(src.includes(bad), false, bad);
   }
-  assert.equal(/from ['"]expo/.test(src), false, 'expo import');
+  // Only import / require specifiers: the word "export" must not trip it.
+  const specifiers = [...src.matchAll(/(?:from\s+|import\s+|require\()\s*['"]([^'"]+)['"]/g)].map(m => m[1]!);
+  assert.ok(specifiers.length > 0);
+  for (const spec of specifiers) assert.equal(/(^|[^@\w])expo/.test(spec), false, spec);
 });

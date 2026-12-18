@@ -50,7 +50,11 @@ function convertBody(row: BankQuestion, lang: 'ar' | 'en'): Core | QuizSkipReaso
       for (const o of raw) {
         if (!isRecord(o)) continue;
         const text = str(o['text']);
-        if (text) options.push({ id: String(o['id'] ?? ''), text });
+        if (!text) continue;
+        // An option with no id could never be matched by the key (and '' must not match an '' in optionIds).
+        const id = typeof o['id'] === 'string' ? o['id'] : '';
+        if (!id) return 'options';
+        options.push({ id, text });
       }
       if (options.length < 2 || new Set(options.map(o => o.text)).size !== options.length) return 'options';
       const ids = Array.isArray(key['optionIds']) ? key['optionIds'] : [];
