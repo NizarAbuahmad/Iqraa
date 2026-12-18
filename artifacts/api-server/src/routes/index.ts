@@ -32,6 +32,8 @@ import familyScheduleRouter from "./familySchedule";
 import familyHomeworkRouter from "./familyHomework";
 import homeworkSubmissionsRouter from "./homeworkSubmissions";
 import mathPracticeRouter from "./mathPractice";
+import classGoalRouter from "./classGoal";
+import studentClassGoalsRouter from "./studentClassGoals";
 import studentLessonExplanationRouter from "./studentLessonExplanation";
 import mediaRouter from "./media";
 import practiceRouter from "./practice";
@@ -158,6 +160,10 @@ router.use(homeworkSubmissionsRouter);
 // Math Corner practice — path-scoped to /student/math-practice (students save
 // their best score) and /classes/:id/math-practice (the teacher reads it).
 router.use(mathPracticeRouter);
+// «هدف الصف», teacher side — path-scoped inside the router (guards on the routes).
+router.use(classGoalRouter);
+// «هدف الصف», student side — path-scoped inside the router; the one reader of this feature on the owner connection.
+router.use(studentClassGoalsRouter);
 // «اشرح لي الدرس» — authenticated, student-only, path-scoped to
 // /student/lesson-explanation. Read-only over the pool; makes no model call.
 router.use(studentLessonExplanationRouter);
