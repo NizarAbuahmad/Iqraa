@@ -38,11 +38,14 @@ A row converts only when it can be a quiz question without guessing; otherwise i
 - **Provenance:** none is added to a quiz question. `fromBank` is **never** set (it means the offline bank, not this one), and the
   quiz carries no badges. A paper's absent flag is read by the screens as "nobody reviewed this answer", so a `verified` bank row is
   understated, never overstated. `lessonId` is not set per question (the quiz-level `lessonId` rides in the route).
-- **Paper language follows the rows, not the UI (since the PR 2c review).** `quizLanguageForRows(rows)` returns `'ar'` when at least half
-  of the rows' main text (stem / statement / template / prompt, the field the converter reads for the type) contains Arabic script
-  (`/[\u0600-\u06FF]/`, so maths notation with Arabic words counts), else `'en'`; no rows gives `'en'`. The screen uses it for the
-  converter's `lang` (the true/false pair), the saved `language` and the title, because the maths and chemistry bank is Arabic and an
-  English-UI teacher must not get an «English» paper with Arabic stems.
+- **Saved language is the quiz screen's; the rows decide only the true/false pair (final, after the PR 2c reviews).** The saved `language`,
+  the title and the topic (also `formState.topic` and the route's `topic`) use `contentLang(subject id, uiLang)` and the lesson's title in
+  that language by KB id, exactly what `quiz.tsx` computes as `outLang`. A paper saved with any other language is wrong: `useEnglishRefresh`
+  redoes an English-subject material saved as `'ar'` and overwrites it. `quizLanguageForRows(rows, fallback)` only picks the pair
+  (`['صح','خطأ']` vs `['True','False']`): a row votes only if its main text (stem / statement / template / prompt) has a word of two or more
+  letters, so pure notation (`2^3 = 8`) abstains; `'ar'` when at least half the voters hold Arabic script (`/[\u0600-\u06FF]/`), else `'en'`;
+  with no voter it is `fallback` (the subject's language). **Known limit:** an English UI over the Arabic maths/chemistry bank can show English
+  chrome around Arabic stems, because `quiz.tsx` ignores `item.language` when it reopens a material.
 - **Skip reasons:** `type`, `multi_select`, `options`, `key`, `blanks`, `text`, and `marks` (a missing, zero, negative or non-finite
   mark; it used to fold into `key`). The screen's skipped line names the reason only when every skipped row shares it
   (`uniformSkipReason`, correct singular/dual/plural agreement); with mixed reasons it uses a neutral line. It is not shown when nothing

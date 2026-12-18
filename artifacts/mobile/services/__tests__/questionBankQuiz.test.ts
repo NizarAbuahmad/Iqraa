@@ -233,18 +233,23 @@ test('uniformSkipReason is the shared reason, or null when mixed or empty', () =
   assert.equal(uniformSkipReason(s('blanks', 'type', 'blanks')), null);
 });
 
-test('quizLanguageForRows follows the rows: Arabic, English, mixed, empty, notation with Arabic words', () => {
-  const ar = (text: string) => mc({ stem: text, options: opts }, { optionIds: ['a'] });
-  const en = (text: string) => mc({ stem: text, options: opts }, { optionIds: ['a'] });
-  assert.equal(quizLanguageForRows([]), 'en');
-  assert.equal(quizLanguageForRows([ar('ما قيمة س؟'), ar('احسب المشتقة')]), 'ar');
-  assert.equal(quizLanguageForRows([en('What is x?'), en('Differentiate f(x)')]), 'en');
+test('quizLanguageForRows picks the true/false pair: Arabic, English, mixed, empty, notation, fallback', () => {
+  const q = (text: string) => mc({ stem: text, options: opts }, { optionIds: ['a'] });
+  assert.equal(quizLanguageForRows([], 'en'), 'en');
+  assert.equal(quizLanguageForRows([], 'ar'), 'ar');
+  assert.equal(quizLanguageForRows([q('ما قيمة س؟'), q('احسب المشتقة')], 'en'), 'ar');
+  assert.equal(quizLanguageForRows([q('What is x?'), q('Differentiate f(x)')], 'ar'), 'en');
   // exactly half Arabic counts as Arabic; fewer than half does not
-  assert.equal(quizLanguageForRows([ar('ما قيمة س؟'), en('What is x?')]), 'ar');
-  assert.equal(quizLanguageForRows([ar('ما قيمة س؟'), en('a'), en('b')]), 'en');
-  assert.equal(quizLanguageForRows([ar('أجد قيمة f(x) = x^2 - 4x + 3 عند x = 2')]), 'ar');
+  assert.equal(quizLanguageForRows([q('ما قيمة س؟'), q('What is x?')], 'en'), 'ar');
+  assert.equal(quizLanguageForRows([q('ما قيمة س؟'), q('What a'), q('Is it b')], 'ar'), 'en');
+  assert.equal(quizLanguageForRows([q('أجد قيمة f(x) = x^2 - 4x + 3 عند x = 2')], 'en'), 'ar');
+  // pure notation abstains: it neither tips a paper nor counts against it
+  assert.equal(quizLanguageForRows([q('2^3 = 8'), q('f(x)=x^2'), q('ما قيمة س؟')], 'en'), 'ar');
+  assert.equal(quizLanguageForRows([q('2^3 = 8'), q('f(x)=x^2'), q('What is x?')], 'ar'), 'en');
+  assert.equal(quizLanguageForRows([q('2^3 = 8'), q('f(x)=x^2')], 'ar'), 'ar');
+  assert.equal(quizLanguageForRows([q('2^3 = 8'), q('f(x)=x^2')], 'en'), 'en');
   // each type reads its own main field
-  assert.equal(quizLanguageForRows([row({ type: 'true_false', body: { statement: 'العبارة صحيحة' }, expectedAnswer: { value: true } })]), 'ar');
-  assert.equal(quizLanguageForRows([row({ type: 'fill_blank', body: { template: 'الناتج {{1}}' }, expectedAnswer: {} })]), 'ar');
-  assert.equal(quizLanguageForRows([row({ type: 'short_answer', body: { prompt: 'Explain' }, expectedAnswer: {} })]), 'en');
+  assert.equal(quizLanguageForRows([row({ type: 'true_false', body: { statement: 'العبارة صحيحة' }, expectedAnswer: { value: true } })], 'en'), 'ar');
+  assert.equal(quizLanguageForRows([row({ type: 'fill_blank', body: { template: 'الناتج {{1}}' }, expectedAnswer: {} })], 'en'), 'ar');
+  assert.equal(quizLanguageForRows([row({ type: 'short_answer', body: { prompt: 'Explain' }, expectedAnswer: {} })], 'ar'), 'en');
 });

@@ -393,16 +393,19 @@ function BankScreen() {
   // --- «ورقة اختبار»: the ticked rows as an ordinary quiz, saved and opened on the quiz screen (standalone mode only) ---
   // Rows come from the loaded pages, so a tick that spans «load more» pages is found.
   const tickedRows = useMemo(() => items.filter(q => selected.has(q.id)), [items, selected]);
-  // The paper's language follows its rows (the maths and chemistry bank is Arabic), never the UI language.
-  const paperLang = useMemo(() => quizLanguageForRows(tickedRows), [tickedRows]);
-  // The title names the lesson in the paper's language, by its KB id (never by re-grounding the title).
-  const titleTopic = (lessonId && carriedLessonTopic(lessonId, paperLang)) || topic;
+  // The saved language, title and topic are what the quiz screen computes for this subject (`lang`, from
+  // `contentLang`): an English-subject paper saved as 'ar' would be regenerated over by `useEnglishRefresh`.
+  // The rows decide only the true/false pair, because the maths and chemistry bank is Arabic in any UI.
+  const pairLang = useMemo(() => quizLanguageForRows(tickedRows, lang), [tickedRows, lang]);
+  // The lesson's name in that language, by its KB id (never by re-grounding the title).
+  const paperTopic = (lessonId && carriedLessonTopic(lessonId, lang)) || topic;
   const quizPlan = useMemo(
-    () => bankRowsToQuiz(tickedRows, { lang: paperLang, title: getT(paperLang)('qbQuizTitle', titleTopic) }),
-    [tickedRows, paperLang, titleTopic],
+    () => bankRowsToQuiz(tickedRows, { lang: pairLang, title: getT(lang)('qbQuizTitle', paperTopic) }),
+    [tickedRows, pairLang, lang, paperTopic],
   );
   const skipReason = uniformSkipReason(quizPlan.skipped);
-  // A copy already saved for exactly this paper is opened again, never saved twice.
+  // Only for a press that saved the paper but could not open it (router.push failed): the next press opens that copy
+  // instead of saving a second one. Cleared once the push has been made.
   const savedQuizRef = useRef<{ id: string; content: string } | null>(null);
   // Ticks whose row is no longer loaded (a refetch dropped it) go, so the count and the buttons agree.
   useEffect(() => {
@@ -431,10 +434,10 @@ function BankScreen() {
             title: quizPlan.quiz.title,
             subject: subjects[subjectIdx]!.name,
             grade: grades[gradeIdx]!.name,
-            topic,
-            language: paperLang,
+            topic: paperTopic,
+            language: lang,
             content,
-            formState: { gradeIdx, subjectIdx, topic, ...(lessonId ? { lessonId } : {}) },
+            formState: { gradeIdx, subjectIdx, topic: paperTopic, ...(lessonId ? { lessonId } : {}) },
           });
           savedId = saved.id;
           savedQuizRef.current = { id: saved.id, content };
@@ -446,7 +449,7 @@ function BankScreen() {
       }
       router.push({
         pathname: '/ai-tools/quiz',
-        params: { savedId, ...(lessonId ? { lessonId } : {}), gradeIdx: String(gradeIdx), subjectIdx: String(subjectIdx), topic },
+        params: { savedId, ...(lessonId ? { lessonId } : {}), gradeIdx: String(gradeIdx), subjectIdx: String(subjectIdx), topic: paperTopic },
       });
       savedQuizRef.current = null; // a later press is a new paper, not this one again
       setSelected(new Set());

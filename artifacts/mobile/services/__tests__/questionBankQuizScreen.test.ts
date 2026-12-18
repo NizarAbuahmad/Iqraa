@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getT, type Lang } from '../i18n.ts';
+import { contentLang } from '../contentLanguage.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const src = readFileSync(join(root, 'app', 'ai-tools', 'question-bank.tsx'), 'utf8');
@@ -25,11 +26,15 @@ function violations(code: string): string[] {
   yes('lesson id passed on', /params: \{[^}]*\.\.\.\(lessonId \? \{ lessonId \} : \{\}\)/);
   yes('only in standalone mode', /\{!evaluationId \? \(\s*<Button\b(?:(?!<\/Button>|\/>)[\s\S])*?qbQuizAction/);
   yes('quiz latch', /if \(quizRef\.current \|\| !quizPlan\.quiz\) return;\s*quizRef\.current = true;[\s\S]*?finally \{\s*quizRef\.current = false;/);
-  yes('title in the paper language', /getT\(paperLang\)\('qbQuizTitle', titleTopic\)/);
-  yes('title topic by lesson id', /carriedLessonTopic\(lessonId, paperLang\)/);
-  yes('paper language from the rows', /quizLanguageForRows\(tickedRows\)/);
-  no('paper language from the UI', /language: lang\b|lang: lang\b|getT\(lang\)\('qbQuizTitle'|contentLang\([^)]*\)[^;\n]*qbQuiz/);
-  yes('saved in the paper language', /language: paperLang,/);
+  yes('title in the paper language', /getT\(lang\)\('qbQuizTitle', paperTopic\)/);
+  yes('title topic by lesson id', /carriedLessonTopic\(lessonId, lang\)/);
+  yes('true/false pair from the rows', /quizLanguageForRows\(tickedRows, lang\)/);
+  yes('pair passed to the converter', /bankRowsToQuiz\(tickedRows, \{ lang: pairLang,/);
+  yes('lang is the quiz screen\'s', /const lang = contentLang\(subjects\[subjectIdx\]!\.id, uiLang\);/);
+  no('saved language from the rows or the UI', /language: (pairLang|uiLang|quizLanguageForRows)|language: '(ar|en)'/);
+  yes('saved in the subject language', /language: lang,/);
+  yes('saved topic is the paper topic', /topic: paperTopic,\s*language: lang,/);
+  yes('formState topic is the paper topic', /formState: \{ gradeIdx, subjectIdx, topic: paperTopic/);
   yes('uniform skip reason', /uniformSkipReason\(quizPlan\.skipped\)/);
   no('dominant skip reason', /dominantSkipReason/);
   yes('skipped line only with something eligible', /quizPlan\.eligible > 0 && quizPlan\.skipped\.length > 0/);
@@ -67,16 +72,20 @@ test('each quiz pin catches the edit it exists for (mutated copies of the source
     ['language import', /import \{ bankRowsToQuiz, quizLanguageForRows, uniformSkipReason \} from '@\/services\/questionBankQuiz';/, "import { bankRowsToQuiz, uniformSkipReason } from '@/services/questionBankQuiz';"],
     ['saved as a quiz', /type: 'quiz'/, "type: 'worksheet'"],
     ['quiz opened by saved id', /params: \{ savedId,/, 'params: { topic,'],
-    ['lesson id carried', /formState: \{ gradeIdx, subjectIdx, topic, \.\.\.\(lessonId \? \{ lessonId \} : \{\}\) \}/, 'formState: { gradeIdx, subjectIdx, topic }'],
+    ['lesson id carried', /formState: \{ gradeIdx, subjectIdx, topic: paperTopic, \.\.\.\(lessonId \? \{ lessonId \} : \{\}\) \}/, 'formState: { gradeIdx, subjectIdx, topic: paperTopic }'],
     ['lesson id passed on', /params: \{ savedId, \.\.\.\(lessonId \? \{ lessonId \} : \{\}\),/, 'params: { savedId,'],
     ['only in standalone mode', /\{!evaluationId \? \(/, '{true ? ('],
     ['quiz latch', /quizRef\.current = true;/, ''],
-    ['title in the paper language', /getT\(paperLang\)\('qbQuizTitle', titleTopic\)/, "t('qbQuizTitle', titleTopic)"],
-    ['title topic by lesson id', /carriedLessonTopic\(lessonId, paperLang\)/, 'topic'],
-    ['paper language from the rows', /quizLanguageForRows\(tickedRows\)/, "(lang === 'en' ? 'en' : 'ar')"],
-    ['paper language from the UI', /language: paperLang,/, 'language: lang,'],
-    ['paper language from the UI', /getT\(paperLang\)\('qbQuizTitle'/, "getT(lang)('qbQuizTitle'"],
-    ['saved in the paper language', /language: paperLang,/, "language: 'ar',"],
+    ['title in the paper language', /getT\(lang\)\('qbQuizTitle', paperTopic\)/, "t('qbQuizTitle', paperTopic)"],
+    ['title topic by lesson id', /carriedLessonTopic\(lessonId, lang\)/, 'topic'],
+    ['true/false pair from the rows', /quizLanguageForRows\(tickedRows, lang\)/, "(lang === 'en' ? 'en' : 'ar')"],
+    ['pair passed to the converter', /bankRowsToQuiz\(tickedRows, \{ lang: pairLang,/, "bankRowsToQuiz(tickedRows, { lang: lang,"],
+    ['lang is the quiz screen\'s', /const lang = contentLang\(subjects\[subjectIdx\]!\.id, uiLang\);/, "const lang = uiLang;"],
+    ['saved language from the rows or the UI', /language: lang,/, 'language: pairLang,'],
+    ['saved language from the rows or the UI', /language: lang,/, 'language: uiLang,'],
+    ['saved in the subject language', /language: lang,/, "language: 'ar',"],
+    ['saved topic is the paper topic', /topic: paperTopic,\n(\s*)language/, 'topic,\n$1language'],
+    ['formState topic is the paper topic', /formState: \{ gradeIdx, subjectIdx, topic: paperTopic/, 'formState: { gradeIdx, subjectIdx, topic'],
     ['uniform skip reason', /uniformSkipReason\(quizPlan\.skipped\)/, 'dominantSkipReason(quizPlan.skipped)'],
     ['dominant skip reason', /uniformSkipReason\(quizPlan\.skipped\)/, 'dominantSkipReason(quizPlan.skipped)'],
     ['skipped line only with something eligible', /quizPlan\.eligible > 0 && quizPlan\.skipped\.length > 0/, 'quizPlan.skipped.length > 0'],
@@ -103,6 +112,13 @@ test('each quiz pin catches the edit it exists for (mutated copies of the source
     const broken = violations(mutate(from, to));
     assert.ok(broken.includes(name), `pin "${name}" did not catch ${to}; broke: ${broken.join(', ') || 'nothing'}`);
   }
+});
+
+test('an English-subject paper is never saved as Arabic: the saved language is contentLang, the quiz screen\'s own', () => {
+  // quiz.tsx redoes an 'ar' English-subject material over the saved one (isPreEnglishMaterial), so it must be 'en'.
+  for (const ui of ['ar', 'en'] as Lang[]) assert.equal(contentLang('english', ui), 'en', `english in ${ui}`);
+  const quizSrc = readFileSync(join(root, 'app', 'ai-tools', 'quiz.tsx'), 'utf8');
+  assert.match(quizSrc, /const outLang = contentLang\(subjects\[scope\.subjectIdx\]\.id, uiLang\);/);
 });
 
 test('every qb* string the screen uses exists in Arabic and English', () => {

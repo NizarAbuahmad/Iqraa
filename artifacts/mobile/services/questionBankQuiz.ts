@@ -163,12 +163,15 @@ function mainText(row: BankQuestion): string {
 }
 
 /**
- * The language of a paper made from bank rows follows the rows, not the UI: the maths and chemistry
- * bank is Arabic, so an English-UI teacher's paper must not be labelled English. 'ar' when at least
- * half of the rows' main text holds Arabic script (maths notation with Arabic words counts), else 'en'.
+ * Which true/false pair a paper made from bank rows should carry. The maths and chemistry bank is Arabic,
+ * so an English-UI teacher's rows may be Arabic while the paper's own language (what the quiz screen computes
+ * from the subject, and what is saved) stays `fallback`. A row votes only if its main text holds a word of
+ * two or more letters; pure notation (`2^3 = 8`, `f(x)=x^2`) abstains. 'ar' when at least half of the voters
+ * hold Arabic script, else 'en'; with no voter (or no rows) it is `fallback`.
  */
-export function quizLanguageForRows(rows: readonly BankQuestion[]): 'ar' | 'en' {
-  if (rows.length === 0) return 'en';
-  const arabic = rows.filter(r => ARABIC.test(mainText(r))).length;
-  return arabic * 2 >= rows.length ? 'ar' : 'en';
+export function quizLanguageForRows(rows: readonly BankQuestion[], fallback: 'ar' | 'en'): 'ar' | 'en' {
+  const voters = rows.map(mainText).filter(text => /\p{L}{2,}/u.test(text));
+  if (voters.length === 0) return fallback;
+  const arabic = voters.filter(text => ARABIC.test(text)).length;
+  return arabic * 2 >= voters.length ? 'ar' : 'en';
 }
