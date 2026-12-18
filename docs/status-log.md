@@ -10,7 +10,34 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
-## «غلق الدرس» is a card in Create → Tools — 2026-12-17
+## Thirteenth activity format: solution chain «سلسلة الحل» (2026-12-17)
+
+**What.** A new type in the Activity tool, `solution-chain`. Groups of four share one speaking baton (a pen). The holder says ONE step of the solution in the form «الخطوة… لأن…» and passes it on; any student may say «قف» and ask «لماذا؟», and the speaker must justify the step or change it. Nobody writes until the chain reaches the answer; then one student writes it as it was said and the others check. The second card starts the chain from another student; each group tells where someone said «قف»; the teacher fixes the answers. It differs from reciprocal teaching (the roles speak before calculating, not during it), numbered heads (no draw) and inside-outside (the group stays together).
+
+**Where.** Offline blueprint and registry (`activityBlueprints.ts`), Grades 1–3 «نكمل معًا» (`activityFirstGrade.ts`), live clauses `ACTIVITY_FORMAT_RULES_AR/_EN`, `typeLabel` and `SPEAKING_AR/_EN` (api-server), `ACTIVITY_TYPE_IDS` (appended), the `activityType` union, i18n, a «ما الجديد» entry and the tests that pin formats apart.
+
+**Verified.** Typecheck, mobile suite, api-server build and suite (see the PR).
+
+**Not verified.** A live-model run of the new prompt clauses, the printed answer keys against the bank, a browser look.
+
+## Lesson plans: labelled cards («بطاقة 1: …») get a line each too — 2026-12-17
+
+**What:** `breakInlineSteps` (`artifacts/mobile/services/ai/activityText.ts`, #1713) put a live plan's «1) … 2) …»
+steps on their own lines, but a run of labelled cards written as one paragraph («بطاقة 1: … بطاقة 2: …») stayed on one
+line. It now breaks those too: one word, a number and a colon («بطاقة 1:», «البطاقة ٢:», «Card 3:»), the same label
+(«البطاقة» and «بطاقة» count as one) counting up from 1, at least two of them. A single label, two different labels,
+a run that does not start at 1 and a reference with no colon («الصفحة 1 ثم الصفحة 2») are left alone, and a label
+that already starts a line is not touched, so it stays idempotent. It runs through `plainLessonPlan` like the steps,
+so live, offline and reopened plans all get it.
+
+**Verified:** four new tests in `lessonPlanPlainText.test.ts`, which fail without the change. Offline plans of all five
+styles in both languages, three topics each, were scanned: their only labels are the English «Card N:» lines, already
+one per line, so they come out unchanged. The full mobile suite and the monorepo typecheck pass.
+
+**Not verified:** not checked against a new live plan. A two-item list the model writes as «السؤال 1: … السؤال 2: …»
+inside a sentence is now split too, which is intended. No «ما الجديد»: a line break in plan text is not a feature.
+
+## «غلق الدرس» is a card in Create → Tools — 2026-12-18
 
 The exit ticket has been one of the classroom builder's activity cards all along
 (`exit-ticket` in `classroomRouting.ts`, `generators.ts` and `classroomPrompts.ts`: three
@@ -49,8 +76,9 @@ catalog — builder + `exit-ticket` clears it, builder + `bingo` does not — an
 params, visibility and entry) and `iconSystem.test.ts` (the new colour against every pair rule);
 the full mobile suite; `pnpm run typecheck`.
 **Not verified:** the card and the builder it opens were not seen in a browser or on a phone.
-The entry is dated 2026-12-17 (the PR was opened on 2026-11-27 and brought up to date then); if
+The entry is dated 2026-12-18 (the PR was opened on 2026-11-27 and brought up to date since); if
 this merges later, move the date to the merge day.
+
 
 ## Lesson plans: the live prompt asks for a «جادّ» question too — 2026-12-17
 

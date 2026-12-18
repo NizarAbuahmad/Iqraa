@@ -42,12 +42,20 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
     id: 'exit-ticket-in-tools',
     // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
-    date: '2026-12-17',
+    date: '2026-12-18',
     roles: ['teacher'],
     titleKey: 'whatsNewExitTicketTitle',
     bodyKey: 'whatsNewExitTicketBody',
     route: '/ai-tools/classroom/builder?activityType=exit-ticket',
     toolId: 'exit-ticket',
+  },
+  {
+    id: 'solution-chain-activity',
+    date: '2026-12-17',
+    roles: ['teacher'],
+    titleKey: 'whatsNewSolutionChainTitle',
+    bodyKey: 'whatsNewSolutionChainBody',
+    route: '/ai-tools/activity',
   },
   {
     id: 'class-goal',
