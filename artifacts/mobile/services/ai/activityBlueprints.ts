@@ -35,7 +35,7 @@ import { sameKind, stemFrame } from '@workspace/math-practice';
 export const ACTIVITY_BLUEPRINT_IDS = [
   'individual', 'group', 'discussion', 'hands-on', 'game', 'warmup',
   'debate', 'role-play', 'presentation', 'peer-teaching', 'think-pair-share',
-  'press-conference', 'gallery-walk', 'fishbowl', 'numbered-heads', 'reciprocal', 'jigsaw', 'inside-outside', 'solution-chain',
+  'press-conference', 'gallery-walk', 'fishbowl', 'numbered-heads', 'reciprocal', 'jigsaw', 'inside-outside', 'solution-chain', 'say-it-back',
 ] as const;
 
 export type ActivityBlueprintId = typeof ACTIVITY_BLUEPRINT_IDS[number];
@@ -2148,6 +2148,77 @@ function solutionChainEn(ctx: ActivityBlueprintContext): ActivityBlueprint {
   };
 }
 
+// ─── Say it back ─────────────────────────────────────────────────────────────
+//
+// Added 2026-12-18. The format that trains LISTENING: a student may not reply to
+// their partner until they have said back what they heard («سمعتك تقول…») and
+// the speaker has certified it («صحيح») or corrected it. Not think-pair-share
+// (no silent thinking round and no sharing with the class in place of the
+// restatement), not peer teaching (nobody teaches a partner to solve a fresh
+// item; the speaker only says their own way aloud), not inside-outside (the
+// partner stays the same) and not the solution chain (one pair, a whole
+// explanation, not one step per voice).
+//
+// | `say-it-back` | pairs; the speaker says their way aloud, the listener may not add or ask anything until they have said it back («سمعتك تقول…») and the speaker has certified it («صحيح») or corrected it; then roles swap on the second card; nothing is written; the teacher fixes the answers |
+
+function sayItBackAr(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const [a, b] = teachCards(ctx);
+  const mins = distributeMinutes(ctx.duration, [1.0, 2.6, 2.6, 1.4, 0.9]);
+  return {
+    titleSuffix: 'أعِد ما سمعت',
+    groupSize: 'أزواج: متكلم ومستمع، ثم يتبادلان',
+    objective: `أن يستمع الطالب إلى طريقة زميله في ${ctx.topic} ويعيد ما سمعه بكلماته ويتأكد منه قبل أن يضيف إليه أو يعترض عليه`,
+    materials: [
+      'بطاقتا السؤالين (أ) و(ب) من الدرس',
+      'بلا أوراق ولا أقلام: الكلام وحده',
+    ],
+    steps: steps([
+      ['قاعدة الإعادة', 'قسّم الصف أزواجًا: متكلم ومستمع. أعلن القاعدة الوحيدة: لا يضيف المستمع رأيه ولا يسأل ولا يعترض حتى يعيد ما سمعه بجملة تبدأ بـ«سمعتك تقول…». فإن كانت إعادته صحيحة قال المتكلم «صحيح»، وإن لم تكن قال «لا، قلت…» وأعاد كلامه، ويعيد المستمع من جديد. ولا يكتب أحد شيئًا.'],
+      ['الجولة الأولى: البطاقة (أ)', `يقول المتكلم بصوت مسموع كيف يفهم السؤال وكيف سيحلّه، من غير أن يكتب. ثم يعيد المستمع كلامه بقاعدة الإعادة، فإذا قال المتكلم «صحيح» حقّ للمستمع أن يضيف شيئًا أو يسأل سؤالًا واحدًا.\n${a.learn}\n(للمعلم — الإجابة: ${a.key}.)`],
+      ['الجولة الثانية: يتبادلان', `يتبادل الزميلان الدورين على البطاقة الثانية، والقاعدة نفسها: إعادة قبل أي رد، و«صحيح» قبل الإضافة.\n${b.learn}\n(للمعلم — الإجابة: ${b.key}.)`],
+      ['أين اختلف ما قيل عمّا سُمع؟', 'يحكي كل زوج للصف موضعًا لم تُقبل فيه الإعادة من أول مرة: ما الذي قاله المتكلم وما الذي سمعه المستمع. لا يلوم أحد زميله؛ المقصود أن نرى كيف يتغيّر المعنى حين نسمع بسرعة.'],
+      ['الإجابة الصحيحة', 'أعلن الإجابة الصحيحة للبطاقتين. اسأل: «متى غيّرت الإعادةُ ما كنتَ ستقوله؟» واطلب من كل طالب أن يتم جملة واحدة: «حين أسمع زميلي جيدًا، أنتبه إلى…».'],
+    ], mins),
+    teacherTips: [
+      'قاعدة «أعد قبل أن تردّ» هي النشاط كله: يسمع الطالب فعلًا حين يعرف أنه سيُسأل عمّا قاله زميله، لا عمّا سيقوله هو.',
+      'ابدأ بنموذج أمام الصف: اطلب من طالب أن يقول جملة وأعدها أنت بخطأ صغير ليقول لك «لا، قلت…»، فيفهم الطلبة أن التصحيح مقصود وليس إحراجًا.',
+      'لا تصحّح الحل أثناء الجولتين؛ إن سألك زوج فقل: «أعيدا ما سمعتما أولًا».',
+      'إذا طالت الإعادة فاطلب «بجملة واحدة»؛ فالإعادة ليست تسجيلًا حرفيًا.',
+    ],
+    differentiation: 'للمتردّدين: بطاقة بابتداء الجمل («سمعتك تقول…»، «صحيح»، «لا، قلت…»)، وتُترك لهم البطاقة الأقصر. للمتقدمين: يعيدون كلام زميلهم بجملة واحدة ثم يضيفون سؤالًا يكشف خطوة غير واضحة، أو يعيدون كلامه مع ذكر السبب الذي قاله.',
+    assessment: 'ما سمعته أثناء التجوّل: هل تبدأ كل إعادة بـ«سمعتك تقول…»؟ وهل قال المتكلم «صحيح» أو صحّح؟ وهل جاءت الإضافة بعد «صحيح»؟ والجملة التي أتمّها كل طالب عن الاستماع، وصحة الحلّ تحكم عليها أنت بمفتاح البطاقتين.',
+  };
+}
+
+function sayItBackEn(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const [a, b] = teachCards(ctx);
+  const mins = distributeMinutes(ctx.duration, [1.0, 2.6, 2.6, 1.4, 0.9]);
+  return {
+    titleSuffix: 'Say it back',
+    groupSize: 'Pairs: a speaker and a listener, who then swap',
+    objective: `Each student listens to a partner’s way of working on ${ctx.topic}, says it back in their own words and checks it, before adding to it or disagreeing with it`,
+    materials: [
+      'Cards for questions (A) and (B) from the lesson',
+      'No paper and no pens: speech only',
+    ],
+    steps: steps([
+      ['The say-it-back rule', 'Split the class into pairs: a speaker and a listener. Announce the one rule: the listener may not add an opinion, ask or disagree until they have said back what they heard in a sentence that begins “I heard you say…”. If it is right, the speaker says “Right”; if not, the speaker says “No, I said…” and repeats it, and the listener says it back again. Nobody writes anything.'],
+      ['The first round: card (A)', `The speaker says aloud how they understand the question and how they would solve it, without writing. The listener says it back by the rule, and once the speaker says “Right” the listener may add one thing or ask one question.\n${a.learn}\n(For the teacher — answer: ${a.key}.)`],
+      ['The second round: swap', `The partners swap roles on the second card, under the same rule: say it back before any reply, and “Right” before any addition.\n${b.learn}\n(For the teacher — answer: ${b.key}.)`],
+      ['Where did what was said differ from what was heard?', 'Each pair tells the class one place where the restatement was not accepted the first time: what the speaker said and what the listener heard. Nobody blames a partner; the point is to see how the meaning changes when we listen quickly.'],
+      ['The correct answer', 'Give the correct answer to both cards. Ask: “When did saying it back change what you were going to say?” and ask each student to finish one sentence: “When I listen to my partner well, I notice…”.'],
+    ], mins),
+    teacherTips: [
+      'The rule “say it back before you reply” is the whole activity: students really listen when they know they will be asked about what their partner said, not what they will say themselves.',
+      'Start with a model in front of the class: ask a student to say a sentence and say it back yourself with a small mistake so they say “No, I said…”; they see that correcting is intended, not embarrassing.',
+      'Do not correct the solution during the two rounds; if a pair asks you, say “Say back what you heard first.”',
+      'If a restatement runs long, ask for “one sentence”; saying it back is not a word-for-word recording.',
+    ],
+    differentiation: 'Support: a card with sentence starters (“I heard you say…”, “Right”, “No, I said…”), and they take the shorter card. Stretch: they say back their partner’s words in one sentence and then add a question that exposes an unclear step, or say back the reason their partner gave.',
+    assessment: 'What you heard while walking round: does every restatement begin “I heard you say…”? Did the speaker say “Right” or correct it? Did the addition come after “Right”? The sentence each student finished about listening; the correctness of the solution you judge against the key to the two cards.',
+  };
+}
+
 const BUILDERS: Record<ActivityBlueprintId, Record<Lang, (ctx: ActivityBlueprintContext) => ActivityBlueprint>> = {
   individual: { ar: individualAr, en: individualEn },
   group: { ar: groupAr, en: groupEn },
@@ -2168,6 +2239,7 @@ const BUILDERS: Record<ActivityBlueprintId, Record<Lang, (ctx: ActivityBlueprint
   jigsaw: { ar: jigsawAr, en: jigsawEn },
   'inside-outside': { ar: insideOutsideAr, en: insideOutsideEn },
   'solution-chain': { ar: solutionChainAr, en: solutionChainEn },
+  'say-it-back': { ar: sayItBackAr, en: sayItBackEn },
 };
 
 export function isActivityBlueprintId(value: unknown): value is ActivityBlueprintId {
