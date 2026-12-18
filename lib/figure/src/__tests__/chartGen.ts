@@ -271,3 +271,47 @@ export function randomBox(seed: number): Extract<ChartFigure, { mode: 'box' }> {
     min: at(ks[0]!), q1: at(ks[1]!), median: at(ks[2]!), q3: at(ks[3]!), max: at(ks[4]!),
   };
 }
+
+/** Marks of 40 pupils in classes of 10 from 20: frequencies 5, 5, 10, 10, 10 → cumulative 5, 10, 20, 30, 40 on a scale of 5 (8 steps; the axis runs to 45). */
+export const OGIVE_MARKS = { kind: 'chart', mode: 'ogive', step: 5, from: 20, width: 10, cum: [5, 10, 20, 30, 40] };
+/** The live clause's worked example (`MORE_CHART_EXAMPLES.ogive`): classes of 10 from 15, a scale of 10, frequencies 20, 10, 10, 20, 20. No cumulative value is a printed boundary (15, 25 … 65) or the step. */
+export const OGIVE_LIVE = { kind: 'chart', mode: 'ogive', step: 10, from: 15, width: 10, cum: [20, 30, 40, 60, 80] };
+/** Eight classes of 20 from 0 with an empty first and last class (flat segments), total 90 = 9 steps of 10: the gate's edge. */
+export const OGIVE_FLAT = { kind: 'chart', mode: 'ogive', step: 10, from: 0, width: 20, cum: [0, 10, 10, 40, 60, 80, 90, 90] };
+
+/** A random VALID ogive: 3-8 classes, a step from the set, non-decreasing multiples of the step, the total 1-9 steps and at most 200. */
+export function randomOgive(seed: number): Extract<ChartFigure, { mode: 'ogive' }> {
+  const r = rng(seed);
+  const n = r.int(3, 8);
+  const step = r.pick([1, 2, 5, 10, 20] as const);
+  const width = r.pick([1, 2, 5, 10, 20, 25, 50] as const);
+  const from = 10 * r.int(0, Math.floor((1000 - n * width) / 10 / 2));
+  const topSteps = Math.min(9, Math.floor(200 / step));
+  const total = r.int(1, topSteps);
+  const marks = Array.from({ length: n - 1 }, () => r.int(0, total)).sort((a, b) => a - b);
+  const cum = [...marks, total].map(k => k * step);
+  return { kind: 'chart', mode: 'ogive', step, from, width, cum };
+}
+
+/** Television time in minutes: classes 0–10, 10–20, 20–40, 40–60 (widths 10, 10, 20, 20), densities 2, 5, 4, 1 → frequencies 20, 50, 80, 20 (total 170). The densest class (10–20) is NOT the one with the most (20–40): the lesson's point. */
+export const DENSITY_TV = { kind: 'chart', mode: 'density-histogram', step: 1, edges: [0, 10, 20, 40, 60], densities: [2, 5, 4, 1] };
+/** Six classes from 100 to 500 (widths 50, 50, 100, 100, 50, 50), an empty last class, total 900: the class-count and total edges. */
+export const DENSITY_WIDE = { kind: 'chart', mode: 'density-histogram', step: 1, edges: [100, 150, 200, 300, 400, 450, 500], densities: [1, 2, 4, 3, 1, 0] };
+
+/** A random VALID density histogram: 3-6 classes of widths unit × (1..4), not all equal; densities multiples of the step, not all zero; total ≤ 999. */
+export function randomDensity(seed: number): Extract<ChartFigure, { mode: 'density-histogram' }> {
+  const r = rng(seed);
+  for (;;) {
+    const n = r.int(3, 6);
+    const unit = r.pick([1, 2, 5, 10] as const);
+    const mult = Array.from({ length: n }, () => r.int(1, 4));
+    if (mult.every(m => m === mult[0])) continue;
+    const edges = [5 * r.int(0, 20)];
+    for (const m of mult) edges.push(edges[edges.length - 1]! + m * unit);
+    const step = r.pick([1, 2, 5, 10] as const);
+    const densities = Array.from({ length: n }, () => r.int(0, 9) * step);
+    if (densities.every(d => d === 0)) continue;
+    if (densities.reduce((s, d, i) => s + d * (edges[i + 1]! - edges[i]!), 0) > 999) continue;
+    return { kind: 'chart', mode: 'density-histogram', step, edges, densities };
+  }
+}

@@ -40,6 +40,79 @@ const ALL_ROLES: readonly TourRole[] = ['teacher', 'student', 'parent'];
 /** Newest first. Append above the top entry; never edit an `id` that has shipped. */
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: 'solution-chain-activity',
+    date: '2026-12-17',
+    roles: ['teacher'],
+    titleKey: 'whatsNewSolutionChainTitle',
+    bodyKey: 'whatsNewSolutionChainBody',
+    route: '/ai-tools/activity',
+  },
+  {
+    id: 'class-goal',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-16',
+    roles: ['teacher', 'student'],
+    titleKey: 'whatsNewClassGoalTitle',
+    bodyKey: 'whatsNewClassGoalBody',
+    // No `route`: the only screen both roles may open is `/school`, which a teacher's tab bar hides, and
+    // the teacher's card lives on a class's «الواجبات» tab. The dialog just tells them; the card is where they look.
+  },
+  {
+    id: 'teaching-strategies',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-13',
+    roles: ['teacher'],
+    titleKey: 'whatsNewTeachingStrategiesTitle',
+    bodyKey: 'whatsNewTeachingStrategiesBody',
+    route: '/teaching-strategies',
+    toolId: 'teaching-strategies',
+  },
+  {
+    id: 'rescue-mistakes',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-12',
+    roles: ['student'],
+    titleKey: 'whatsNewRescueTitle',
+    bodyKey: 'whatsNewRescueBody',
+    route: '/my-exams',
+  },
+  {
+    id: 'arabic-corner-letters',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-12',
+    roles: ['teacher', 'student'],
+    titleKey: 'whatsNewArabicTitle',
+    bodyKey: 'whatsNewArabicBody',
+    route: '/curriculum/arabic',
+  },
+  {
+    // No `route`: the dialog opens on the student's home, and the tile is in the library.
+    id: 'lesson-summary',
+    // The day it merges — a later day stays hidden until it comes; re-date it if the merge is another day.
+    date: '2026-12-11',
+    roles: ['student'],
+    titleKey: 'whatsNewLessonSummaryTitle',
+    bodyKey: 'whatsNewLessonSummaryBody',
+  },
+  {
+    id: 'music-room-staff',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-11',
+    roles: ['teacher', 'student'],
+    titleKey: 'whatsNewMusicStaffTitle',
+    bodyKey: 'whatsNewMusicStaffBody',
+    route: '/curriculum/arts',
+  },
+  {
+    // No `route`: a live game starts from a deck's presenter, there is no screen to jump to.
+    id: 'live-game-debrief',
+    // The day it merges — a later day stays hidden until it comes; re-date it if the merge is another day.
+    date: '2026-12-11',
+    roles: ['teacher'],
+    titleKey: 'whatsNewLiveDebriefTitle',
+    bodyKey: 'whatsNewLiveDebriefBody',
+  },
+  {
     id: 'teaching-methods',
     date: '2026-12-10',
     roles: ['teacher'],

@@ -172,6 +172,27 @@ describe("lessonPlanPrompt — the review is a taught routine", () => {
     }
   });
 
+  // Two rough edges from the first live plans (status-log, 2026-12-10): a
+  // re-teach that skipped what its concept's title promised («…ومراحل
+  // اكتشافها» taught without the discovery), and quick oral questions filed
+  // under one concept that belonged to another. The prompt now says both.
+  it("ties the re-teach and each quick oral question to the concept it is under", () => {
+    const withReadiness = {
+      ...req,
+      priorReadiness: { studentCount: 20, concepts: [{ text: "حل معادلات خطية", missed: 1, answered: 20 }] },
+    };
+    for (const p of [lessonPlanPromptAr(req), lessonPlanPromptAr(withReadiness)]) {
+      assert.ok(p.includes("ما يعد به عنوان المفهوم"), "re-teach covers what the concept's title promises");
+      assert.ok(p.includes("اكتب اسم المفهوم قبل كل سؤال شفهي"), "each oral question names its concept");
+      assert.ok(p.includes("لا تنقل سؤال مفهوم إلى مفهوم آخر"), "an oral question stays with its concept");
+    }
+    for (const p of [lessonPlanPromptEn(req), lessonPlanPromptEn(withReadiness)]) {
+      assert.ok(p.includes("what the concept's title promises"));
+      assert.ok(p.includes("Name the concept before each oral question"));
+      assert.ok(p.includes("never file one concept's question under another"));
+    }
+  });
+
   it("adds the routine only when a review was asked for", () => {
     assert.ok(!lessonPlanPromptAr(BASE).includes("إعادة شرح"));
     assert.ok(!lessonPlanPromptEn(BASE).includes("Re-teach"));

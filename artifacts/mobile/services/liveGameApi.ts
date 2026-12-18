@@ -33,6 +33,14 @@ export function createLiveGame(body: {
   return apiJson('/live-host/games', { method: 'POST', body: JSON.stringify(body) });
 }
 
+/**
+ * A new game from the questions the class mostly got wrong in this finished one.
+ * The server picks them from the stored game, so the body is empty. Students join
+ * the returned code afresh.
+ */
+export const replayLiveGame = (id: string): Promise<{ id: string; code: string }> =>
+  apiJson(`/live-host/games/${encodeURIComponent(id)}/replay`, { method: 'POST' });
+
 export const getHostGame = (id: string): Promise<HostGame> =>
   apiJson(`/live-host/games/${encodeURIComponent(id)}`);
 

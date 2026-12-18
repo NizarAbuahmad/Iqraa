@@ -1,7 +1,13 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { STUDENT_GAP_PERCENT } from "../../assessment/classInsights.ts";
 import {
+  DEBRIEF_GAP_PERCENT,
+  DEBRIEF_MAX,
+  DEBRIEF_MIN_ANSWERS,
   MAX_PLAYERS,
+  buildDebrief,
+  replayQuestions,
   hasRoom,
   hostView,
   isEnded,
@@ -286,5 +292,177 @@ describe("projection", () => {
     const lobby = hostView(game("lobby"), players, [], NOW);
     assert.equal(lobby.current, null);
     assert.deepEqual(lobby.answerCounts, []);
+  });
+
+  it("the debrief exists only once the game has ended, and only for the host", () => {
+    const all = [{ questionIndex: 0, choice: 0 }, { questionIndex: 0, choice: 0 }, { questionIndex: 0, choice: 2 }];
+    for (const state of ["lobby", "question", "reveal"] as const) {
+      assert.equal(hostView(game(state), players, [], NOW, all).debrief, null, state);
+    }
+    const ended = hostView(game("ended"), players, [], NOW, all);
+    assert.equal(ended.debrief?.hardest[0]?.index, 0);
+    // An expired game reads as ended, so it gets one too.
+    const old = game("question", { createdAt: new Date("2026-10-22T01:00:00Z") });
+    assert.ok(hostView(old, players, [], NOW, all).debrief);
+    // No answers supplied (the route did not load them): no debrief rather than an empty claim.
+    assert.equal(hostView(game("ended"), players, [], NOW).debrief, null);
+    // A player never gets one.
+    assert.ok(!("debrief" in playerView(game("ended"), me, players, null, NOW)));
+  });
+
+  it("a debrief holds exactly these fields, so a player id or name cannot be added by accident", () => {
+    // `buildDebrief` is never given a name, so a "does not contain Zed" check could not fail. What could leak is a
+    // new field on the debrief or a wider select in `loadAllAnswers`: pin the shape instead.
+    const d = buildDebrief([Q(1), Q(2), Q(3)], [
+      { questionIndex: 0, choice: 0 }, { questionIndex: 0, choice: 0 }, { questionIndex: 0, choice: 2 },
+    ]);
+    assert.deepEqual(Object.keys(d).sort(), ["canReplay", "hardest", "judged"]);
+    assert.deepEqual(
+      Object.keys(d.hardest[0]!).sort(),
+      ["answered", "content", "correct", "correctIndex", "counts", "index", "options", "topWrong"],
+    );
+  });
+
+  it("uses the same gap line as the app's other class views", () => {
+    // Copied, not imported, in rules.ts so the live game does not depend on the assessment module; this is the
+    // one place the two meet, so a change to either fails here.
+    assert.equal(DEBRIEF_GAP_PERCENT, STUDENT_GAP_PERCENT);
+  });
+});
+
+describe("replayQuestions", () => {
+  const qs = [Q(1), Q(2), Q(3), Q(4), Q(5)];
+  const many = (questionIndex: number, choices: number[]) => choices.map(choice => ({ questionIndex, choice }));
+
+  it("takes every question under the line, not just the three the card shows, in the game's own order", () => {
+    const all = [0, 1, 2, 3, 4].flatMap(i => many(i, [0, 0, 0, 1]));   // 25% each: five gaps
+    assert.equal(buildDebrief(qs, all).hardest.length, DEBRIEF_MAX);
+    const r = replayQuestions(qs, all);
+    assert.deepEqual(r?.map(q => q.content), ["س1", "س2", "س3", "س4", "س5"]);
+  });
+
+  it("tops a short list up to the three-question minimum with the next hardest judged questions", () => {
+    const answers = [
+      ...many(0, [0, 0, 0, 0]),   // 0%   — the only gap
+      ...many(1, [1, 1, 1, 0]),   // 75%
+      ...many(2, [1, 1, 0]),      // 67%  — next hardest
+      ...many(3, [1, 1, 1, 1]),   // 100%
+    ];
+    // Gap q0, plus q2 (67%) and q1 (75%) to reach three; q3 (100%) is left out. Original order.
+    assert.deepEqual(replayQuestions(qs, answers)?.map(q => q.content), ["س1", "س2", "س3"]);
+  });
+
+  it("never pads with a question too few players answered", () => {
+    const answers = [
+      ...many(0, [0, 0, 0]),      // gap
+      ...many(1, [1, 1, 1]),      // judged, fine
+      ...many(2, [0, 0]),         // two answers: not judged, so not a candidate even though it is 0%
+    ];
+    assert.equal(replayQuestions(qs, answers), null, "two judged questions cannot make a three-question game");
+  });
+
+  it("is null with no gap, with too few judged questions, and with no answers at all", () => {
+    assert.equal(replayQuestions(qs, [0, 1, 2].flatMap(i => many(i, [1, 1, 1]))), null);
+    assert.equal(replayQuestions(qs, [...many(0, [0, 0, 0]), ...many(1, [0, 0, 0])]), null);
+    assert.equal(replayQuestions(qs, []), null);
+  });
+
+  it("returns the questions exactly as stored — text, options and key — and nothing else", () => {
+    const stored = [
+      { content: "ما ناتج ٢+٢؟", options: ["٣", "٤", "٥"], correctIndex: 1 },
+      { content: "ب", options: ["x", "y"], correctIndex: 0 },
+      { content: "ج", options: ["x", "y", "z", "w"], correctIndex: 3 },
+    ];
+    const answers = [0, 1, 2].flatMap(i => many(i, [0, 0, 0]));
+    // q1's key is 0, so choosing 0 is right there: only q0 and q2 are gaps; q1 is topped up.
+    const r = replayQuestions(stored, answers)!;
+    assert.deepEqual(r, stored);
+    for (const q of r) assert.deepEqual(Object.keys(q).sort(), ["content", "correctIndex", "options"]);
+  });
+
+  it("makes a game the create route would accept", () => {
+    const answers = [0, 1, 2].flatMap(i => many(i, [0, 0, 0]));
+    const r = replayQuestions(qs, answers)!;
+    assert.ok(validateCreate({ title: "مراجعة", lang: "ar", questions: r }).ok);
+  });
+});
+
+describe("buildDebrief", () => {
+  // Q(i) is correct at index 1 of three options. Answers are {questionIndex, choice}.
+  const qs = [Q(1), Q(2), Q(3), Q(4), Q(5)];
+  const many = (questionIndex: number, choices: number[]) => choices.map(choice => ({ questionIndex, choice }));
+
+  it("keeps only questions under 60% right, hardest first, at most three", () => {
+    const answers = [
+      ...many(0, [1, 1, 1, 1]),       // 100% — fine
+      ...many(1, [1, 0, 0, 2]),       // 25%
+      ...many(2, [1, 1, 0, 0, 0]),    // 40%
+      ...many(3, [0, 0, 0, 2]),       // 0% — hardest
+      ...many(4, [1, 1, 1, 0, 0]),    // 60% — on the line, not a gap
+    ];
+    const d = buildDebrief(qs, answers);
+    assert.deepEqual(d.hardest.map(h => h.index), [3, 1, 2]);
+    assert.equal(d.hardest.length, DEBRIEF_MAX);
+    assert.equal(d.judged, 5);
+  });
+
+  it("reports counts per option, who answered, who was right and the most-chosen wrong option", () => {
+    const d = buildDebrief(qs, many(1, [1, 0, 0, 2, 0]));
+    const h = d.hardest[0]!;
+    assert.deepEqual(h.counts, [3, 1, 1]);
+    assert.equal(h.answered, 5);
+    assert.equal(h.correct, 1);
+    assert.equal(h.correctIndex, 1);
+    assert.equal(h.topWrong, 0);
+    assert.equal(h.content, "س2");
+    assert.deepEqual(h.options, ["أ", "ب", "ج"]);
+  });
+
+  it("breaks a tie for the most-chosen wrong option by the lower index", () => {
+    const d = buildDebrief(qs, many(0, [0, 2, 0, 2, 1]));
+    assert.equal(d.hardest[0]!.topWrong, 0);
+  });
+
+  it("breaks a tie in difficulty by question order", () => {
+    const d = buildDebrief(qs, [...many(3, [0, 0, 0]), ...many(1, [2, 2, 2])]);
+    assert.deepEqual(d.hardest.map(h => h.index), [1, 3]);
+  });
+
+  it("says nothing about a question with too few answers", () => {
+    const few = many(0, Array(DEBRIEF_MIN_ANSWERS - 1).fill(0));
+    const d = buildDebrief(qs, few);
+    assert.deepEqual(d.hardest, []);
+    assert.equal(d.judged, 0);
+  });
+
+  it("a class that did well has judged questions and no hardest ones", () => {
+    const d = buildDebrief(qs, [...many(0, [1, 1, 1, 0]), ...many(1, [1, 1, 1])]);
+    assert.deepEqual(d.hardest, []);
+    assert.equal(d.judged, 2);
+  });
+
+  it("a game nobody answered is not a good game", () => {
+    assert.deepEqual(buildDebrief(qs, []), { hardest: [], judged: 0, canReplay: false });
+  });
+
+  it("says a replay is possible only with a gap and enough judged questions to make a game", () => {
+    // Three judged questions, one a gap: a replay (the gap plus the two next hardest) can be made.
+    const ok = buildDebrief(qs, [...many(0, [0, 0, 0]), ...many(1, [1, 1, 1]), ...many(2, [1, 1, 1])]);
+    assert.equal(ok.canReplay, true);
+    // Only two judged questions: a game needs three.
+    assert.equal(buildDebrief(qs, [...many(0, [0, 0, 0]), ...many(1, [0, 0, 0])]).canReplay, false);
+    // Three judged, no gap: the class did well, nothing to replay.
+    assert.equal(buildDebrief(qs, [...many(0, [1, 1, 1]), ...many(1, [1, 1, 1]), ...many(2, [1, 1, 1])]).canReplay, false);
+  });
+
+  it("ignores an answer for a question that does not exist or an option out of range", () => {
+    const d = buildDebrief(qs, [
+      ...many(0, [0, 0, 0]),
+      { questionIndex: 9, choice: 0 }, { questionIndex: -1, choice: 0 },
+      { questionIndex: 0, choice: 7 }, { questionIndex: 0, choice: -1 },
+    ]);
+    assert.equal(d.hardest.length, 1);
+    assert.equal(d.hardest[0]!.answered, 3);
+    assert.deepEqual(d.hardest[0]!.counts, [3, 0, 0]);
   });
 });
