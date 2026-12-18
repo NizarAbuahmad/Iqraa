@@ -18,7 +18,7 @@ import assert from "node:assert/strict";
 
 import { activityPromptAr, activityPromptEn } from "../prompts.ts";
 
-const FORMATS = ["individual", "group", "discussion", "hands-on", "game", "debate", "role-play", "presentation", "peer-teaching", "think-pair-share", "press-conference", "gallery-walk", "fishbowl", "numbered-heads", "reciprocal", "jigsaw", "inside-outside", "solution-chain"] as const;
+const FORMATS = ["individual", "group", "discussion", "hands-on", "game", "debate", "role-play", "presentation", "peer-teaching", "think-pair-share", "press-conference", "gallery-walk", "fishbowl", "numbered-heads", "reciprocal", "jigsaw", "inside-outside", "solution-chain", "say-it-back"] as const;
 
 const baseBody = {
   subject: "الرياضيات",
@@ -203,6 +203,13 @@ describe("each format's clause names what that format requires", () => {
     const en = activityPromptEn({ ...baseBody, activityType: "inside-outside" });
     for (const re of [/الدائرتان/, /ولا يكتب أحد حتى تنتهي الجولات/, /شريك جديد/, /لم يقله شريكك السابق/, /ممنوع: أن يقف الزوج ذاته/]) assert.match(ar, re);
     for (const re of [/INSIDE-OUTSIDE CIRCLES/, /nobody writes until the rounds are over/, /new partner/, /something your last partner did not/, /Forbidden: the same pair staying together/]) assert.match(en, re);
+  });
+
+  it("say-it-back demands a restatement before any reply, a Right, and nothing written", () => {
+    const ar = activityPromptAr({ ...baseBody, activityType: "say-it-back" });
+    const en = activityPromptEn({ ...baseBody, activityType: "say-it-back" });
+    for (const re of [/أعِد ما سمعت/, /سمعتك تقول…/, /صحيح/, /لا يكتب أحد شيئًا/, /ممنوع: أن يردّ المستمع قبل أن يعيد ما سمعه/]) assert.match(ar, re);
+    for (const re of [/SAY IT BACK/, /I heard you say…/, /Right/, /nobody writes anything/, /Forbidden: the listener replying before saying back what they heard/]) assert.match(en, re);
   });
 
   it("solution-chain demands one step per voice, a Stop to ask why and no writing before the answer", () => {
