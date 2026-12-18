@@ -325,7 +325,7 @@ function LiveHostGame({ gameId }: { gameId: string }) {
         </View>
 
         <View style={styles.lobbyCol}>
-          <View style={[surface, styles.playersCard, { padding: S(SPACE.xl), flex: 0 }]}>
+          <View style={[surface, styles.playersCard, { padding: S(SPACE.xl) }]}>
             <Text style={[styles.sectionTitle, { color: colors.foreground, fontSize: S(TYPE.title), textAlign: isRTL ? 'right' : 'left' }]}>
               {players.length === 0 ? t('liveNoPlayers') : t('liveJoinedN', players.length)}
             </Text>
@@ -497,8 +497,9 @@ function LiveHostGame({ gameId }: { gameId: string }) {
           })}
         </View>
         <Text style={[styles.hint, { color: colors.mutedForeground, fontSize: S(TYPE.caption), textAlign: 'center' }]}>{t('liveTeamAvgNote')}</Text>
-        {debrief}
+        {/* Teams 4 to 6 are at most three short rows: they stay with the podium, and the debrief follows them. */}
         {teams.slice(3).map(team => <TeamRow key={team.index} team={team} lang={lang} scale={k} />)}
+        {debrief}
       </View>
     ) : (
       <View style={styles.stack}>
@@ -570,7 +571,9 @@ const styles = StyleSheet.create({
   lobby: { gap: SPACE.lg, alignItems: 'stretch' },
   lobbyCol: { flex: 1, gap: SPACE.lg },
   joinCard: { flex: 1, alignItems: 'center', gap: SPACE.sm },
-  playersCard: { flex: 1, gap: SPACE.md },
+  // No `flex`: it sits in `lobbyCol` above the teams card, and a flexed card collapsed to its padding on the web
+  // (the chips overflowed it and the teams card covered them). It is as tall as its chips.
+  playersCard: { gap: SPACE.md },
   centerText: { textAlign: 'center', fontFamily: 'ReadexPro_600SemiBold' },
   ltr: { writingDirection: 'ltr' },
   qrBox: { backgroundColor: '#FFFFFF', borderRadius: RADIUS.md },

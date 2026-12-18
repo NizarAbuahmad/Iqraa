@@ -1,5 +1,8 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { LIVE_OPTION_SHAPES } from '../liveGame.ts';
 import {
   LIVE_TEAM_FILLS,
@@ -76,5 +79,28 @@ describe('playerTeam', () => {
     const teams = [{ index: 0, score: 0, rank: 1, size: 2 }];
     assert.deepEqual(playerTeam({ team: { index: null }, teams }), { teams, standing: null });
     assert.deepEqual(playerTeam({ teams }), { teams, standing: null });
+  });
+});
+
+// Layout facts found in a real browser run (2026-12-18) that no pure function can see, pinned by reading the
+// screen's source, as `paperOrder.test.ts` does for the quiz picker.
+describe('the host screen\'s team layout', () => {
+  const src = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../app/ai-tools/classroom/live-host.tsx'), 'utf8');
+
+  it('gives the lobby\'s players card no flex: a flexed card collapsed to its padding on the web, so the chips overflowed it and the teams card covered them', () => {
+    const style = /playersCard:\s*\{([^}]*)\}/.exec(src);
+    assert.ok(style, 'styles.playersCard is gone: update this test');
+    assert.ok(!/\bflex\b/.test(style[1]!), 'styles.playersCard must not set flex');
+    const use = /styles\.playersCard,\s*\{([^}]*)\}/.exec(src);
+    assert.ok(use, 'the players card\'s inline style is gone: update this test');
+    assert.ok(!/\bflex\b/.test(use[1]!), 'the players card must not be given flex inline either');
+  });
+
+  it('keeps teams four to six with the podium, ahead of the debrief card', () => {
+    const arm = src.slice(src.indexOf('body = teamGame ?'));
+    const rest = arm.indexOf('teams.slice(3)');
+    const debrief = arm.indexOf('{debrief}');
+    assert.ok(rest > 0 && debrief > 0, 'the ended team arm changed: update this test');
+    assert.ok(rest < debrief, 'the debrief card must come after the last team row');
   });
 });
