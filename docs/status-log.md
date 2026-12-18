@@ -10,6 +10,24 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Privacy policy names Anthropic, Crashlytics and the photo scans — 2026-12-18
+
+Split out of the 2026-11-27 review fixes (#1580) so it can wait for a lawyer without holding the code back.
+`constants/legal.ts`, `LEGAL_VERSION` 2026-12-18 (on top of 2026-12-16's image-metadata sentence, which is kept).
+
+**What changed.** Since 2026-11-21 Claude writes lesson plans, worksheets, quizzes, slides and student explanations,
+and either provider backs the other up; §3 and the provider list named only OpenAI and now name Anthropic too, with
+the fallback. Firebase Crashlytics (Android, since 1.5.0) joins the provider list with what it sends (device model,
+OS, app version, crash details; no name or email). §3 also says that a teacher's photo of a marked paper
+(`POST /attempts/:id/scan-marks`) or of a printed exam (`POST /evaluations/scan-paper`) goes to the model to be read
+and is not kept, and may show a student's name and marks. Slide decks join the list of what is generated.
+
+**Verified.** `legalVersion.test.ts` and the legal/i18n tests; the two dates agree.
+
+**Not verified / owner's steps.** Written by a model and **not reviewed by a lawyer**. The Play Console data-safety
+form must list Anthropic and Firebase Crashlytics by hand; nothing in the repo checks it. Merging deploys the web
+app, and new sign-ups then record 2026-12-18; existing accounts are not asked again (no re-acceptance flow).
+
 ## Teaching-methods advisor: worked examples, retrieval practice and a 15-minute session — 2026-12-13
 
 Restores two of the three methods cut on 2026-12-04 and the 15-minute length. Mobile only; no API, schema or model call.
