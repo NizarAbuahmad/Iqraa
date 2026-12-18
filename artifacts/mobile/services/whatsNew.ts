@@ -49,6 +49,15 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     route: '/curriculum/arabic',
   },
   {
+    id: 'say-it-back-activity',
+    date: '2026-12-18',
+    roles: ['teacher'],
+    titleKey: 'whatsNewSayItBackTitle',
+    bodyKey: 'whatsNewSayItBackBody',
+    route: '/ai-tools/activity',
+
+  },
+  {
     id: 'solution-chain-activity',
     date: '2026-12-17',
     roles: ['teacher'],
