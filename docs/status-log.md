@@ -28,6 +28,26 @@ and is not kept, and may show a student's name and marks. Slide decks join the l
 form must list Anthropic and Firebase Crashlytics by hand; nothing in the repo checks it. Merging deploys the web
 app, and new sign-ups then record 2026-12-18; existing accounts are not asked again (no re-acceptance flow).
 
+## Teaching-methods advisor: worked examples, retrieval practice and a 15-minute session — 2026-12-13
+
+Restores two of the three methods cut on 2026-12-04 and the 15-minute length. Mobile only; no API, schema or model call.
+
+- **Sources checked on Crossref (2026-12-13):** worked examples = Sweller & Cooper (1985), *Cognition and Instruction*
+  2(1), 59-89, DOI 10.1207/s1532690xci0201_3; retrieval practice = Roediger & Karpicke (2006), *Psychological Science*
+  17(3), 249-255, DOI 10.1111/j.1467-9280.2006.01693.x. The earlier plan cited Dunlosky et al. (2013) for retrieval
+  practice; that was not checked, so it is not used.
+- **Library** (`services/teachingMethods.ts`): `worked-examples` (opens the lesson plan in the direct style, 15 min)
+  and `retrieval-practice` (opens an individual activity, 10 min), appended after the original three. Fit scores are our
+  judgement. `SESSION_MINUTES` is now `[15, 25, 45]`; the screen still opens on 45.
+- **Not restored:** think-pair-share (Lyman, 1981). Crossref has only 2021/2023 chapters by Lyman, not the original.
+- **Library articles:** the new `teachingStrategies.test.ts` (from #1582) requires every method to point at a library article, so
+  `worked-examples` and `retrieval-practice` each got an article in `teachingStrategiesContent.ts` with the same checked source.
+  Their minutes, group size and example are classroom practice, as the page says.
+- **Verified:** `teachingMethods`, screen, tool catalog, library, what's-new and app-help tests (1612/1612 on the files I ran), and the monorepo typecheck. The first push failed CI on exactly that library test; the full mobile suite had not been run before it.
+- **Not verified:** the screen in a browser; the Arabic step text has not been read by a teacher. At 15 minutes only
+  two methods fit, so most goals show one method there.
+
+
 ## The Arabic corner, slice 2: spoken clips (لغتي) — 2026-12-18
 
 **What.** The Grade 1, semester 1 lessons of «لغتي» now speak: 140 recorded clips (letter names, syllables, words, a calm teacher's voice, one take per clip, the English corner's processing rules reused, then slowed 15% with ffmpeg `atempo`). Clips are static files in `artifacts/mobile/public/arabic-audio/` (about 0.9 MB, `_manifest.json` with voice, speech seconds, bytes and sha256 per clip) and are fetched from `https://app.iqrra.com/arabic-audio/`. Approval is by ear: the review page is `pnpm --filter @workspace/curriculum run arabic-audio-review`, and `arabic-audio-apply` writes the approved slugs into `ARABIC_AUDIO_REVIEWED` (`services/arabic/audioGate.ts`). An approval is bound to the clip's sha256, so a re-voiced clip cannot ride on an old approval. The hub's «silent» note hides once the set is non-empty. A «ما الجديد» entry (`arabic-corner-audio`) announces it.
