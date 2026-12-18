@@ -10,7 +10,7 @@
  * three each way, no numbers); the per-objective scores stay the teacher's. A parent
  * reads the same card in «نتائج أبنائي», so its wording speaks to neither.
  */
-import { TYPE } from '@/constants/theme';
+import { SPACE, TYPE } from '@/constants/theme';
 import React from 'react';
 import { Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -19,7 +19,6 @@ import { useLanguage } from '@/context/LanguageContext';
 import { resultTopicLines } from '@/services/resultTopics';
 import { isolateForeignRuns } from '@/services/mathRender';
 import { ICON } from '@/constants/icons';
-import { SPACE } from '@/constants/theme';
 import type { TranslationKey } from '@/services/i18n';
 import { palette } from '@/constants/colors';
 import type { useColors } from '@/hooks/useColors';
@@ -60,7 +59,7 @@ export function StudentResultCard({
   const align = isRTL ? 'right' : 'left';
   const topicList = (title: TranslationKey, items: string[], icon: keyof typeof Ionicons.glyphMap, color: string) => (
     <View style={{ gap: SPACE.xs }}>
-      <Text style={{ color: colors.mutedForeground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 13, textAlign: align }}>{t(title)}</Text>
+      <Text style={{ color: colors.mutedForeground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption, textAlign: align }}>{t(title)}</Text>
       {items.map((line, n) => (
         <View key={n} style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'flex-start', gap: SPACE.sm }}>
           <Ionicons name={icon} size={ICON.md} color={color} style={{ marginTop: SPACE.xxs }} />

@@ -2011,7 +2011,7 @@ function JoinStatusSection({
           style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8, minHeight: 44 }}
         >
           <Ionicons name="key-outline" size={16} color={ACCENT} />
-          <Text style={{ flex: 1, color: ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: 13, textAlign: align }}>{t('parentCodesOpen')}</Text>
+          <Text style={{ flex: 1, color: ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption, textAlign: align }}>{t('parentCodesOpen')}</Text>
           <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={16} color={colors.mutedForeground} />
         </Pressable>
       ) : null}
