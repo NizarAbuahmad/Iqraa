@@ -53,7 +53,7 @@ import { logger } from "../lib/logger";
 import { isSchemaMissing } from "../lib/schemaMissing.js";
 import { generateShareCode } from "../modules/assessment/studentView.ts";
 import { generateLoginCode, hashLoginCode } from "../lib/loginCode.ts";
-import { canReissueLoginCode } from "../lib/loginCodeReissue.ts";
+import { canReissueLoginCode, reissueRefusal, type ReissueRefusal } from "../lib/loginCodeReissue.ts";
 import { isCodeLive } from "../lib/claimDecision.ts";
 import { letterReadState } from "../lib/parentContactRead.ts";
 import { requireRosterConsent } from "../lib/rosterConsent.js";
@@ -1920,7 +1920,7 @@ router.post("/students/:id/links/:userId/login-code", async (req: AuthenticatedR
 
     const loginCode = generateLoginCode();
     // systemDb: it deletes the account's refresh tokens, which the app role cannot touch.
-    const reissued = await systemDb.transaction(async tx => {
+    const reissued = await systemDb.transaction(async (tx): Promise<boolean | ReissueRefusal> => {
       // Locked, so a sign-in racing this either finishes before the old code
       // dies or waits and finds the old code gone — never mints a session after.
       const [target] = await tx
@@ -1929,16 +1929,39 @@ router.post("/students/:id/links/:userId/login-code", async (req: AuthenticatedR
           passwordHash: users.passwordHash,
           googleId: users.googleId,
           emailVerified: users.emailVerified,
+          role: users.role,
         })
         .from(users)
         .where(eq(users.id, linkedUserId))
         .for("update");
       if (!target || !canReissueLoginCode(target)) return false;
 
+      // Another teacher's student on the same account? Then this teacher must not
+      // end up holding a session that reads that teacher's class (reissueRefusal).
+      const [elsewhere] = await tx
+        .select({ id: rosterLinks.id })
+        .from(rosterLinks)
+        .innerJoin(students, eq(students.id, rosterLinks.studentId))
+        .where(and(eq(rosterLinks.userId, linkedUserId), ne(students.teacherId, req.user!.id)))
+        .limit(1);
+      const refusal = reissueRefusal(target, !!elsewhere);
+      if (refusal) return refusal;
+
       await tx.update(users).set({ loginCodeHash: hashLoginCode(loginCode)! }).where(eq(users.id, linkedUserId));
       await tx.delete(refreshTokens).where(eq(refreshTokens.userId, linkedUserId));
       return true;
     });
+    if (reissued === "shared_account" || reissued === "not_a_family_account") {
+      logger.warn({ teacherId: req.user!.id, studentId, userId: linkedUserId, reason: reissued }, "login code reissue refused");
+      res.status(409).json({
+        error:
+          reissued === "shared_account"
+            ? "This account is also linked to another teacher's student, so only the account holder can reset it"
+            : "Only a student or parent account can be given a new code",
+        code: reissued,
+      });
+      return;
+    }
     if (!reissued) {
       res.status(409).json({
         error: "This account signs in with an email and password, so it can reset its own",
