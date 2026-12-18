@@ -54,6 +54,67 @@ export const STRATEGIES: readonly TeachingStrategy[] = [
     source: { cite: 'Pearson, P. D. & Gallagher, M. C. (1983). The instruction of reading comprehension. Contemporary Educational Psychology, 8(3), 317–344.', verifiedOn: SOURCES_CHECKED },
   },
   {
+    id: 'worked-examples',
+    category: 'strategies',
+    lessonStyle: 'direct',
+    title: { ar: 'الأمثلة المحلولة', en: 'Worked examples' },
+    summary: {
+      ar: 'تعرض على الطلبة مسألة محلولة بخطواتها كاملة ليدرسوها، ثم تنقلهم إلى مسائل يحلّونها بأنفسهم.',
+      en: 'Students study a problem already solved in full, then move on to problems they solve themselves.',
+    },
+    whenToUse: {
+      ar: 'عند تعليم إجراء جديد في الجبر أو غيره، وقبل أن يحلّ الطلبة أول مسألة وحدهم.',
+      en: 'When teaching a new procedure in algebra or elsewhere, before students solve their first problem alone.',
+    },
+    steps: [
+      { ar: 'اعرض مسألة محلولة بكل خطواتها، واكتب بجانب كل خطوة سببها.', en: 'Show a solved problem with every step, and write the reason beside each one.' },
+      { ar: 'اطلب من الطلبة أن يشرحوا الخطوات بكلماتهم لزميل قبل أن يحلّوا شيئًا.', en: 'Ask students to explain the steps in their own words to a partner before they solve anything.' },
+      { ar: 'أعطهم مسألة مشابهة نصف محلولة ليكملوا خطواتها الأخيرة.', en: 'Give a similar problem half solved for them to finish.' },
+      { ar: 'ثم أعطهم مسألة كاملة يحلّونها وحدهم، وغيّر الأعداد أو الشكل قليلًا.', en: 'Then give a full problem to solve alone, with the numbers or the form changed a little.' },
+    ],
+    example: {
+      ar: 'في درس «حل المعادلة الأسية»: تعرض حلّ ٢ˣ = ٣٢ مكتوبًا بخطواته وسبب كل خطوة، ثم يشرحه الطلبة لزميلهم، ثم يكملون حلّ ٣ˣ⁺¹ = ٨١ وقد كُتبت خطوتاه الأوليان، ثم يحلّون ٥²ˣ⁻¹ = ١٢٥ وحدهم.',
+      en: 'In «solving exponential equations»: you show 2ˣ = 32 solved with each step and its reason, students explain it to a partner, then finish 3ˣ⁺¹ = 81 with its first two steps written, then solve 5²ˣ⁻¹ = 125 alone.',
+    },
+    pitfalls: [
+      { ar: 'عرض الحل دون سبب كل خطوة: يحفظ الطلبة الشكل ولا يفهمون متى يستخدمونه.', en: 'Showing the solution without the reason for each step: students memorise the look of it and not when to use it.' },
+      { ar: 'الاكتفاء بأمثلة محلولة طوال الحصة: لا بد أن ينتقل الطلبة إلى الحلّ بأنفسهم.', en: 'Staying on solved examples all lesson: students still have to move on to solving for themselves.' },
+    ],
+    minutes: [10, 20],
+    groupSize: 'whole-class',
+    source: { cite: 'Sweller, J. & Cooper, G. A. (1985). The Use of Worked Examples as a Substitute for Problem Solving in Learning Algebra. Cognition and Instruction, 2(1), 59–89.', verifiedOn: '2026-12-13' },
+  },
+  {
+    id: 'retrieval-practice',
+    category: 'strategies',
+    title: { ar: 'الاسترجاع من الذاكرة', en: 'Retrieval practice' },
+    summary: {
+      ar: 'يحاول الطلبة أن يتذكروا ما تعلّموه دون النظر إلى الكتاب، ثم يصحّحون ويكملون ما نقص.',
+      en: 'Students try to recall what they learned without looking at the book, then check and fill in what is missing.',
+    },
+    whenToUse: {
+      ar: 'في مراجعة درس تعلّموه من قبل، وقبل الاختبار القصير، وفي أول الحصة عن الحصة السابقة.',
+      en: 'When reviewing a lesson they have already learned, before a short test, and at the start of a class about the last one.',
+    },
+    steps: [
+      { ar: 'اطلب من الطلبة إغلاق الكتب والدفاتر.', en: 'Ask students to close their books and notebooks.' },
+      { ar: 'اطرح عليهم سؤالًا أو سؤالين عن الدرس السابق، أو اطلب أن يكتبوا كل ما يتذكرونه عنه.', en: 'Ask one or two questions about the previous lesson, or ask them to write everything they remember about it.' },
+      { ar: 'صحّحوا الإجابات معًا، وأكملوا ما نقص أو أخطأ فيه الطلبة.', en: 'Check the answers together and fill in what is missing or wrong.' },
+      { ar: 'أعد الأسئلة نفسها بعد أيام لترى ما بقي في ذاكرتهم.', en: 'Ask the same questions again after a few days to see what has stayed.' },
+    ],
+    example: {
+      ar: 'في بداية الحصة التي تلي درس «قانون جيب التمام»: يغلق الطلبة كتبهم ويكتبون القانون ومتى يُستخدم بدل قانون الجيوب، ثم تصحّحون معًا على السبورة.',
+      en: 'At the start of the lesson after «the cosine rule»: students close their books and write the rule and when it is used instead of the sine rule, then you check together on the board.',
+    },
+    pitfalls: [
+      { ar: 'استخدامه في أول لقاء بالمفهوم: لا يستطيع الطلبة أن يسترجعوا ما لم يتعلّموه بعد.', en: 'Using it at the first meeting with a concept: students cannot recall what they have not yet learned.' },
+      { ar: 'وضع علامات عليه: يجب أن يبقى تدريبًا قليل الخطورة لا اختبارًا.', en: 'Grading it: it should stay low-stakes practice, not a test.' },
+    ],
+    minutes: [5, 10],
+    groupSize: 'individual',
+    source: { cite: 'Roediger, H. L. & Karpicke, J. D. (2006). Test-Enhanced Learning. Psychological Science, 17(3), 249–255.', verifiedOn: '2026-12-13' },
+  },
+  {
     id: 'think-pair-share',
     category: 'strategies',
     lessonStyle: 'collaborative',

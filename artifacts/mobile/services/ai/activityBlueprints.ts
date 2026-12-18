@@ -35,7 +35,7 @@ import { sameKind, stemFrame } from '@workspace/math-practice';
 export const ACTIVITY_BLUEPRINT_IDS = [
   'individual', 'group', 'discussion', 'hands-on', 'game', 'warmup',
   'debate', 'role-play', 'presentation', 'peer-teaching', 'think-pair-share',
-  'press-conference', 'gallery-walk', 'fishbowl', 'numbered-heads', 'reciprocal', 'jigsaw', 'inside-outside',
+  'press-conference', 'gallery-walk', 'fishbowl', 'numbered-heads', 'reciprocal', 'jigsaw', 'inside-outside', 'solution-chain', 'say-it-back',
 ] as const;
 
 export type ActivityBlueprintId = typeof ACTIVITY_BLUEPRINT_IDS[number];
@@ -2074,6 +2074,151 @@ function insideOutsideEn(ctx: ActivityBlueprintContext): ActivityBlueprint {
   };
 }
 
+// ─── Solution chain ──────────────────────────────────────────────────────────
+//
+// Added 2026-12-10. The format where the solution is built one step per voice.
+// Groups of four share one baton (a pen); only its holder speaks, and says ONE
+// step with its reason, then passes it on. Anyone may say «قف» to ask why, and
+// the speaker must justify the step or change it. Nobody writes until the chain
+// has reached the answer. The second card starts the chain from another seat, so
+// every student speaks a different step. Not reciprocal teaching (four roles say
+// their lines BEFORE anyone calculates; here the calculation itself is spoken),
+// not numbered heads (nobody is drawn, one answer is not pooled) and not
+// inside-outside (the group stays together, the partner does not change).
+//
+// | `solution-chain` | groups of 4 sharing one baton; the holder says ONE step of the solution and why, then passes it on, and anyone may say «قف» to ask why, so the speaker must justify the step or change it; nobody writes until the chain reaches the answer; the second card starts from another seat; the teacher fixes the answers |
+
+function solutionChainAr(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const [a, b] = teachCards(ctx);
+  const mins = distributeMinutes(ctx.duration, [1.0, 2.6, 2.6, 1.4, 0.9]);
+  return {
+    titleSuffix: 'سلسلة الحل',
+    groupSize: 'مجموعات من أربعة طلبة حول عصا كلام واحدة',
+    objective: `أن يبني الطلبة حلّ سؤال في ${ctx.topic} بصوت مسموع، كلٌّ منهم يقول خطوة واحدة مع سببها، وأن يسأل بعضهم بعضًا «لماذا؟» قبل قبول أي خطوة`,
+    materials: [
+      'بطاقتا السؤالين (أ) و(ب) من الدرس',
+      'قلم واحد لكل مجموعة يُستعمل عصا للكلام',
+      'ورقة وقلم لكل مجموعة لا يُستعملان إلا بعد انتهاء السلسلة',
+    ],
+    steps: steps([
+      ['القاعدتان', 'قسّم الصف إلى مجموعات من أربعة طلبة، وأعطِ كل مجموعة قلمًا واحدًا يكون عصا الكلام. أعلن قاعدتين: (1) لا يتكلم إلا من يمسك العصا، ويقول خطوة واحدة فقط من الحل بجملة «الخطوة… لأن…» ثم يمرّر العصا. (2) لأيّ طالب أن يقول «قف» ويسأل «لماذا؟»، فيجب أن يبرّر صاحب الخطوة خطوته أو يغيّرها قبل أن تكمل السلسلة. ولا يكتب أحد شيئًا حتى تصل السلسلة إلى الجواب.'],
+      ['السلسلة الأولى: البطاقة (أ)', `يقرأ طالب السؤال بصوت مسموع، ثم يبدأ صاحب العصا بالخطوة الأولى، وتسير العصا من طالب إلى آخر حتى يقول أحدهم الجواب. بعد ذلك فقط يكتب طالب واحد الحل كاملًا كما قيل في السلسلة، ويراجعه الباقون.\n${a.learn}\n(للمعلم — الإجابة: ${a.key}.)`],
+      ['السلسلة الثانية: من مقعد آخر', `تبدأ السلسلة هذه المرة من طالب آخر في المجموعة، فيقول كل طالب خطوة غير التي قالها في الجولة الأولى. والقاعدتان نفسهما: خطوة واحدة مع سببها، و«قف» لمن لم يقتنع، ولا كتابة قبل الجواب.\n${b.learn}\n(للمعلم — الإجابة: ${b.key}.)`],
+      ['أين قال أحدهم «قف»؟', 'تحكي كل مجموعة للصف موضعًا قال فيه أحد الطلبة «قف»: ما الخطوة التي سُئل عنها، وماذا كان السبب، وهل بقيت كما هي أم تغيّرت. لا يحكم أحد على صحة الحل في هذه الخطوة.'],
+      ['الإجابة الصحيحة', 'أعلن الإجابة الصحيحة للبطاقتين وقارنها بما كتبته المجموعات. اسأل: «أيّ سؤال «لماذا؟» كشف خطوة غير دقيقة قبل أن نصل إلى الجواب؟». واطلب من كل طالب أن يقول سؤالًا سيسأله لنفسه حين يحلّ مسألة وحده.'],
+    ], mins),
+    teacherTips: [
+      'يتعلم الطالب من هذه الطريقة أن كل خطوة لها سبب: من يضطر أن يقول «لأن…» بصوت عالٍ يكتشف بنفسه الخطوة التي حفظها دون أن يفهمها.',
+      'علّم الطلبة أن «قف» سؤال وليست اتهامًا؛ ابدأ بنفسك بسؤال «لماذا؟» عن خطوة في مثال على السبورة قبل بدء المجموعات.',
+      'لا تؤكد صحة خطوة أثناء السلسلة؛ إن سألتك مجموعة فقل «ما سبب الخطوة؟ اسألوا بعضكم».',
+      'إذا كان في المجموعة طالب لا يتكلم، فاجعله يمسك العصا في الخطوة الأخيرة، فهي أقصر الخطوات عادة.',
+    ],
+    differentiation: 'للمتردّدين: بطاقة تحمل بداية الجملة («الخطوة هي…»، «لأن…»، «قف، لماذا…؟») ويقولون الخطوة الأخيرة. للمتقدمين: يبدؤون السلسلة، وعليهم أن يقولوا خطوتين بسببيهما إن طلبت المجموعة، أو يسألوا «قف» مرة واحدة على الأقل في كل سلسلة.',
+    assessment: 'ما سمعته أثناء التجوّل: هل لكل خطوة سبب بعد «لأن»؟ وهل أدّى «قف» إلى تبرير أو تغيير؟ والحل المكتوب لكل مجموعة، وصحته تحكم عليها أنت بمفتاح البطاقتين، والسؤال الذي اختاره كل طالب ليسأله لنفسه.',
+  };
+}
+
+function solutionChainEn(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const [a, b] = teachCards(ctx);
+  const mins = distributeMinutes(ctx.duration, [1.0, 2.6, 2.6, 1.4, 0.9]);
+  return {
+    titleSuffix: 'Solution chain',
+    groupSize: 'Groups of four round one speaking baton',
+    objective: `Students build the solution to a question on ${ctx.topic} aloud, each saying one step with its reason, and ask one another “why?” before any step is accepted`,
+    materials: [
+      'Cards for questions (A) and (B) from the lesson',
+      'One pen per group, used as the speaking baton',
+      'A sheet and pen per group, used only after the chain is finished',
+    ],
+    steps: steps([
+      ['The two rules', 'Split the class into groups of four and give each group one pen as the speaking baton. Announce two rules: (1) only the holder of the baton speaks, and says one step of the solution only, in the form “The step is… because…”, then passes the baton on. (2) Any student may say “Stop” and ask “why?”, and the speaker must justify the step or change it before the chain goes on. Nobody writes anything until the chain reaches the answer.'],
+      ['The first chain: card (A)', `A student reads the question aloud, then the holder of the baton says the first step, and the baton goes from student to student until one of them says the answer. Only then does one student write the whole solution as it was said in the chain, and the others check it.\n${a.learn}\n(For the teacher — answer: ${a.key}.)`],
+      ['The second chain: from another seat', `This time the chain starts from a different student, so each says a different step from the one they said in the first round. The same two rules: one step with its reason, “Stop” for anyone not convinced, and no writing before the answer.\n${b.learn}\n(For the teacher — answer: ${b.key}.)`],
+      ['Where did someone say “Stop”?', 'Each group tells the class one place where a student said “Stop”: which step was questioned, what the reason was, and whether the step stayed as it was or changed. Nobody judges whether a solution is right in this step.'],
+      ['The correct answer', 'Give the correct answer to both cards and compare it with what the groups wrote. Ask: “Which “why?” exposed an inexact step before we reached the answer?” and ask each student to say a question they will ask themselves when they solve a problem alone.'],
+    ], mins),
+    teacherTips: [
+      'Students learn from this that every step has a reason: someone who has to say “because…” aloud discovers for themselves the step they had memorised without understanding.',
+      'Teach “Stop” as a question, not an accusation; begin by asking “why?” yourself about a step in an example on the board before the groups start.',
+      'Do not confirm a step during the chain; if a group asks you, say “What is the reason for the step? Ask each other.”',
+      'If a student in the group never speaks, give them the baton for the last step, which is usually the shortest.',
+    ],
+    differentiation: 'Support: a card carrying the start of the sentence (“The step is…”, “because…”, “Stop, why…?”), and they say the last step. Stretch: they start the chain, and must say two steps with their reasons if the group asks, or call “Stop” at least once in every chain.',
+    assessment: 'What you heard while walking round: does every step have a reason after “because”? Did a “Stop” lead to a justification or a change? Each group’s written solution, whose correctness you judge against the key to the two cards, and the question each student chose to ask themselves.',
+  };
+}
+
+// ─── Say it back ─────────────────────────────────────────────────────────────
+//
+// Added 2026-12-18. The format that trains LISTENING: a student may not reply to
+// their partner until they have said back what they heard («سمعتك تقول…») and
+// the speaker has certified it («صحيح») or corrected it. Not think-pair-share
+// (no silent thinking round and no sharing with the class in place of the
+// restatement), not peer teaching (nobody teaches a partner to solve a fresh
+// item; the speaker only says their own way aloud), not inside-outside (the
+// partner stays the same) and not the solution chain (one pair, a whole
+// explanation, not one step per voice).
+//
+// | `say-it-back` | pairs; the speaker says their way aloud, the listener may not add or ask anything until they have said it back («سمعتك تقول…») and the speaker has certified it («صحيح») or corrected it; then roles swap on the second card; nothing is written; the teacher fixes the answers |
+
+function sayItBackAr(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const [a, b] = teachCards(ctx);
+  const mins = distributeMinutes(ctx.duration, [1.0, 2.6, 2.6, 1.4, 0.9]);
+  return {
+    titleSuffix: 'أعِد ما سمعت',
+    groupSize: 'أزواج: متكلم ومستمع، ثم يتبادلان',
+    objective: `أن يستمع الطالب إلى طريقة زميله في ${ctx.topic} ويعيد ما سمعه بكلماته ويتأكد منه قبل أن يضيف إليه أو يعترض عليه`,
+    materials: [
+      'بطاقتا السؤالين (أ) و(ب) من الدرس',
+      'بلا أوراق ولا أقلام: الكلام وحده',
+    ],
+    steps: steps([
+      ['قاعدة الإعادة', 'قسّم الصف أزواجًا: متكلم ومستمع. أعلن القاعدة الوحيدة: لا يضيف المستمع رأيه ولا يسأل ولا يعترض حتى يعيد ما سمعه بجملة تبدأ بـ«سمعتك تقول…». فإن كانت إعادته صحيحة قال المتكلم «صحيح»، وإن لم تكن قال «لا، قلت…» وأعاد كلامه، ويعيد المستمع من جديد. ولا يكتب أحد شيئًا.'],
+      ['الجولة الأولى: البطاقة (أ)', `يقول المتكلم بصوت مسموع كيف يفهم السؤال وكيف سيحلّه، من غير أن يكتب. ثم يعيد المستمع كلامه بقاعدة الإعادة، فإذا قال المتكلم «صحيح» حقّ للمستمع أن يضيف شيئًا أو يسأل سؤالًا واحدًا.\n${a.learn}\n(للمعلم — الإجابة: ${a.key}.)`],
+      ['الجولة الثانية: يتبادلان', `يتبادل الزميلان الدورين على البطاقة الثانية، والقاعدة نفسها: إعادة قبل أي رد، و«صحيح» قبل الإضافة.\n${b.learn}\n(للمعلم — الإجابة: ${b.key}.)`],
+      ['أين اختلف ما قيل عمّا سُمع؟', 'يحكي كل زوج للصف موضعًا لم تُقبل فيه الإعادة من أول مرة: ما الذي قاله المتكلم وما الذي سمعه المستمع. لا يلوم أحد زميله؛ المقصود أن نرى كيف يتغيّر المعنى حين نسمع بسرعة.'],
+      ['الإجابة الصحيحة', 'أعلن الإجابة الصحيحة للبطاقتين. اسأل: «متى غيّرت الإعادةُ ما كنتَ ستقوله؟» واطلب من كل طالب أن يتم جملة واحدة: «حين أسمع زميلي جيدًا، أنتبه إلى…».'],
+    ], mins),
+    teacherTips: [
+      'قاعدة «أعد قبل أن تردّ» هي النشاط كله: يسمع الطالب فعلًا حين يعرف أنه سيُسأل عمّا قاله زميله، لا عمّا سيقوله هو.',
+      'ابدأ بنموذج أمام الصف: اطلب من طالب أن يقول جملة وأعدها أنت بخطأ صغير ليقول لك «لا، قلت…»، فيفهم الطلبة أن التصحيح مقصود وليس إحراجًا.',
+      'لا تصحّح الحل أثناء الجولتين؛ إن سألك زوج فقل: «أعيدا ما سمعتما أولًا».',
+      'إذا طالت الإعادة فاطلب «بجملة واحدة»؛ فالإعادة ليست تسجيلًا حرفيًا.',
+    ],
+    differentiation: 'للمتردّدين: بطاقة بابتداء الجمل («سمعتك تقول…»، «صحيح»، «لا، قلت…»)، وتُترك لهم البطاقة الأقصر. للمتقدمين: يعيدون كلام زميلهم بجملة واحدة ثم يضيفون سؤالًا يكشف خطوة غير واضحة، أو يعيدون كلامه مع ذكر السبب الذي قاله.',
+    assessment: 'ما سمعته أثناء التجوّل: هل تبدأ كل إعادة بـ«سمعتك تقول…»؟ وهل قال المتكلم «صحيح» أو صحّح؟ وهل جاءت الإضافة بعد «صحيح»؟ والجملة التي أتمّها كل طالب عن الاستماع، وصحة الحلّ تحكم عليها أنت بمفتاح البطاقتين.',
+  };
+}
+
+function sayItBackEn(ctx: ActivityBlueprintContext): ActivityBlueprint {
+  const [a, b] = teachCards(ctx);
+  const mins = distributeMinutes(ctx.duration, [1.0, 2.6, 2.6, 1.4, 0.9]);
+  return {
+    titleSuffix: 'Say it back',
+    groupSize: 'Pairs: a speaker and a listener, who then swap',
+    objective: `Each student listens to a partner’s way of working on ${ctx.topic}, says it back in their own words and checks it, before adding to it or disagreeing with it`,
+    materials: [
+      'Cards for questions (A) and (B) from the lesson',
+      'No paper and no pens: speech only',
+    ],
+    steps: steps([
+      ['The say-it-back rule', 'Split the class into pairs: a speaker and a listener. Announce the one rule: the listener may not add an opinion, ask or disagree until they have said back what they heard in a sentence that begins “I heard you say…”. If it is right, the speaker says “Right”; if not, the speaker says “No, I said…” and repeats it, and the listener says it back again. Nobody writes anything.'],
+      ['The first round: card (A)', `The speaker says aloud how they understand the question and how they would solve it, without writing. The listener says it back by the rule, and once the speaker says “Right” the listener may add one thing or ask one question.\n${a.learn}\n(For the teacher — answer: ${a.key}.)`],
+      ['The second round: swap', `The partners swap roles on the second card, under the same rule: say it back before any reply, and “Right” before any addition.\n${b.learn}\n(For the teacher — answer: ${b.key}.)`],
+      ['Where did what was said differ from what was heard?', 'Each pair tells the class one place where the restatement was not accepted the first time: what the speaker said and what the listener heard. Nobody blames a partner; the point is to see how the meaning changes when we listen quickly.'],
+      ['The correct answer', 'Give the correct answer to both cards. Ask: “When did saying it back change what you were going to say?” and ask each student to finish one sentence: “When I listen to my partner well, I notice…”.'],
+    ], mins),
+    teacherTips: [
+      'The rule “say it back before you reply” is the whole activity: students really listen when they know they will be asked about what their partner said, not what they will say themselves.',
+      'Start with a model in front of the class: ask a student to say a sentence and say it back yourself with a small mistake so they say “No, I said…”; they see that correcting is intended, not embarrassing.',
+      'Do not correct the solution during the two rounds; if a pair asks you, say “Say back what you heard first.”',
+      'If a restatement runs long, ask for “one sentence”; saying it back is not a word-for-word recording.',
+    ],
+    differentiation: 'Support: a card with sentence starters (“I heard you say…”, “Right”, “No, I said…”), and they take the shorter card. Stretch: they say back their partner’s words in one sentence and then add a question that exposes an unclear step, or say back the reason their partner gave.',
+    assessment: 'What you heard while walking round: does every restatement begin “I heard you say…”? Did the speaker say “Right” or correct it? Did the addition come after “Right”? The sentence each student finished about listening; the correctness of the solution you judge against the key to the two cards.',
+  };
+}
+
 const BUILDERS: Record<ActivityBlueprintId, Record<Lang, (ctx: ActivityBlueprintContext) => ActivityBlueprint>> = {
   individual: { ar: individualAr, en: individualEn },
   group: { ar: groupAr, en: groupEn },
@@ -2093,6 +2238,8 @@ const BUILDERS: Record<ActivityBlueprintId, Record<Lang, (ctx: ActivityBlueprint
   reciprocal: { ar: reciprocalAr, en: reciprocalEn },
   jigsaw: { ar: jigsawAr, en: jigsawEn },
   'inside-outside': { ar: insideOutsideAr, en: insideOutsideEn },
+  'solution-chain': { ar: solutionChainAr, en: solutionChainEn },
+  'say-it-back': { ar: sayItBackAr, en: sayItBackEn },
 };
 
 export function isActivityBlueprintId(value: unknown): value is ActivityBlueprintId {
