@@ -1800,6 +1800,10 @@ family (`solve_vector`, `pair_vector`).
 - The TS suite re-derives every `ops` key in JavaScript (by splitting the expression at its signs, not with the
   extractor's reader), 20's pairs against both equations and against the roots of x² − 3x + 2, and 33's vector and
   length, and is fed six corruptions.
+- **Run locally (the last two suites after `main` was merged in):** extractor 208 tests OK; curriculum 1034 pass, `verify`
+  exit 0; monorepo typecheck clean; math verifier 153/153; api-server 3748 pass; mobile 11147 pass, 10 skipped, 0 fail.
+  **Not verified:** the app itself (the Chromium check covered the stems and keys through `isolateForeignRuns`, not a screen),
+  and the boat item 33 is read from the extractor's text, not seen on the uploaded PDF, which is another printing.
 
 **Unit 5's end-of-unit test (student p.50–51): 7 verified, 13 computed.** Answers on the guide's copies of the two
 pages (p.65–66). Each item is served to its own lesson as `unit-test` / `unit-test-mcq`, with a `t` in its id
