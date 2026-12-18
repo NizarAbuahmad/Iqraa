@@ -2,7 +2,7 @@
  * The rules of a live game, as pure functions — no database, no clock of their
  * own (every one takes `now`), so each can be pinned by a unit test.
  *
- * Two properties matter more than the rest:
+ * Three properties matter more than the rest:
  *
  * 1. **The server clock decides.** An answer's points come from
  *    `now − questionStartedAt`, never from anything a device sends.
@@ -17,7 +17,7 @@
  *    drops every player's `score` and lists players in name order (a list in
  *    score order would rank the children anyway). A player's own points for the
  *    question they just answered (`reveal.myPoints`) are still sent. A game
- *    without teams is projected exactly as before.
+ *    without teams is projected with the same fields and values as before.
  */
 import type { LiveGameState, LiveQuestion } from "@workspace/db";
 import { teamStandings, type TeamStanding } from "./teams.ts";

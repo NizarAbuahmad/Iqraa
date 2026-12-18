@@ -4316,7 +4316,7 @@ export const en = {
   liveTeamStandings: 'Team standings',
   liveTeamAvgNote: "Average of each team's members",
   liveYouAreTeam: (team: string) => `You are in the ${team}`,
-  liveTeamRank: (rank: number, total: number) => `Your team is ${rank} of ${total}`,
+  liveTeamRank: (rank: number, total: number) => `Your team: rank ${rank} of ${total}`,
   liveQuestionOf: (i: number, n: number) => `Question ${i} of ${n}`,
   liveAnsweredOf: (a: number, n: number) => `${a} of ${n} answered`,
   liveRevealAnswer: 'Reveal answer',

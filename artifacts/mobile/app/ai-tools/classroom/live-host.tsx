@@ -12,6 +12,11 @@
  *            counts only, with a button to play them again as a new game)
  *            and the full list
  *
+ * In a team game (`teamCount` set, dealt in the lobby) nobody is ranked as a
+ * person: the reveal shows the team standings instead of the top 5, and the
+ * ended screen a team podium (and the other teams) instead of the individual
+ * podium and full list; the debrief card and the replay button stay.
+ *
  * The countdown is anchored to the server's clock (`remainingMs`), and a
  * question is closed once — when time runs out or every joined player has
  * answered — by `shouldAutoReveal`, with a ref so a slow response cannot send
