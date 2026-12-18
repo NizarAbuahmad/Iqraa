@@ -60,8 +60,8 @@ The `game_started` and `game_finished` events carry `teams` (0 when off). «ما
   `mountOrder.test.ts` + `rules.test.ts` 164/164 against a real Postgres, and `live.db.test.ts` alone with `LIVE_TEST_RLS=on`
   35/35 (this includes the 100-player cap and the join/deal race). The migration applies to an empty Postgres (39 migrations applied
   on the browser run's database).
-- Re-run on the final commit of this PR: mobile `pnpm test` 11162 tests, 11152 pass, 0 fail, 10 skipped (the two new source-pin tests are in it); api-server
-  `pnpm build` then `pnpm test` with `TEST_DATABASE_URL` set, 4529 tests, 4529 pass, 0 fail; `live.db.test.ts` with `LIVE_TEST_RLS=on` 35/35; root
+- Re-run on the final commit of this PR: mobile `pnpm test` 11171 tests, 11161 pass, 0 fail, 10 skipped (after merging main; the two new source-pin tests are in it); api-server
+  `pnpm build` then `pnpm test` with `TEST_DATABASE_URL` set, 4531 tests, 4531 pass, 0 fail; `live.db.test.ts` with `LIVE_TEST_RLS=on` 35/35; root
   `pnpm run typecheck` 0 errors. `lib/curriculum` `test` and `verify` and the math verifier's `test_equations.py` were not re-run: nothing in this PR touches them.
 - **A real browser run** (Chromium through Playwright, the built API with `AI_LIVE_MODE=false` and a throwaway Postgres, the web bundle built as
   `e2e.yml` builds it and served by `e2e/serve.mjs`): a teacher, a game made with `POST /live-host/games`, the host screen at
