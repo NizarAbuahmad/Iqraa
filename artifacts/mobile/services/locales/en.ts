@@ -4451,4 +4451,8 @@ export const en = {
   qbQuizNone: 'None of the selected questions can go in a quiz.',
   qbQuizFailed: 'Could not create the quiz. Try again.',
   qbQuizTitle: (topic: string) => `Quiz: ${topic}`,
+  qbWorksheetAction: (eligible: number, ticked: number) => (eligible === ticked ? 'Worksheet' : `Worksheet (${eligible} of ${ticked})`),
+  qbWorksheetTitle: (topic: string) => `Worksheet: ${topic}`,
+  qbWorksheetInstructions: 'Answer each question in the space provided.',
+  qbWorksheetFailed: 'Could not create the worksheet. Try again.',
 } as const;

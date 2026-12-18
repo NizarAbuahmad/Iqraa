@@ -138,3 +138,22 @@ test('the other quiz-action strings are exact', () => {
   assert.equal((ar.qbQuizTitle as (t: string) => string)('الاشتقاق'), 'اختبار: الاشتقاق');
   assert.equal((en.qbQuizTitle as (t: string) => string)('Derivatives'), 'Quiz: Derivatives');
 });
+
+test('the worksheet-action strings are exact, with the same arity in both languages', () => {
+  const w = (t: Record<string, unknown>, k: string) => t[k] as (...a: unknown[]) => string;
+  assert.equal(w(ar, 'qbWorksheetAction').length, 2);
+  assert.equal(w(en, 'qbWorksheetAction').length, 2);
+  assert.equal(w(ar, 'qbWorksheetTitle').length, 1);
+  assert.equal(w(en, 'qbWorksheetTitle').length, 1);
+  assert.equal(w(ar, 'qbWorksheetAction')(3, 3), 'ورقة عمل');
+  assert.equal(w(ar, 'qbWorksheetAction')(7, 9), 'ورقة عمل (٧ من ٩)');
+  assert.equal(w(ar, 'qbWorksheetAction')(0, 2), 'ورقة عمل (٠ من ٢)');
+  assert.equal(w(en, 'qbWorksheetAction')(3, 3), 'Worksheet');
+  assert.equal(w(en, 'qbWorksheetAction')(7, 9), 'Worksheet (7 of 9)');
+  assert.equal(w(ar, 'qbWorksheetTitle')('الاشتقاق'), 'ورقة عمل: الاشتقاق');
+  assert.equal(w(en, 'qbWorksheetTitle')('Derivatives'), 'Worksheet: Derivatives');
+  assert.equal(ar.qbWorksheetInstructions, 'أجب عن الأسئلة الآتية في المساحة المخصصة لكل سؤال.');
+  assert.equal(en.qbWorksheetInstructions, 'Answer each question in the space provided.');
+  assert.equal(ar.qbWorksheetFailed, 'تعذّر إنشاء ورقة العمل. حاول مرة أخرى.');
+  assert.equal(en.qbWorksheetFailed, 'Could not create the worksheet. Try again.');
+});

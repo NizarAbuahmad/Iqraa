@@ -22,19 +22,19 @@ function violations(code: string): string[] {
   yes('language import', /import \{[^}]*\bquizLanguageForRows\b[^}]*\} from '@\/services\/questionBankQuiz'/);
   yes('saved as a quiz', /saveItem\(\{\s*type: 'quiz'/);
   yes('quiz opened by saved id', /router\.push\(\{\s*pathname: '\/ai-tools\/quiz',\s*params: \{\s*savedId,/);
-  yes('lesson id carried', /formState: \{[^}]*\.\.\.\(lessonId \? \{ lessonId \} : \{\}\)/);
-  yes('lesson id passed on', /params: \{[^}]*\.\.\.\(lessonId \? \{ lessonId \} : \{\}\)/);
-  yes('only in standalone mode', /\{!evaluationId \? \(\s*<Button\b(?:(?!<\/Button>|\/>)[\s\S])*?qbQuizAction/);
-  yes('quiz latch', /if \(quizRef\.current \|\| !quizPlan\.quiz\) return;\s*quizRef\.current = true;[\s\S]*?finally \{\s*quizRef\.current = false;/);
+  yes('lesson id carried', /type: 'quiz',(?:(?!formState)[\s\S])*?formState: \{[^}]*\.\.\.\(lessonId \? \{ lessonId \} : \{\}\)/);
+  yes('lesson id passed on', /pathname: '\/ai-tools\/quiz',\s*params: \{[^}]*\.\.\.\(lessonId \? \{ lessonId \} : \{\}\)/);
+  yes('only in standalone mode', /\{!evaluationId \? \(\s*(?:<>\s*)?<Button\b(?:(?!<\/Button>|\/>)[\s\S])*?qbQuizAction/);
+  yes('quiz latch', /if \(paperRef\.current \|\| !quizPlan\.quiz\) return;\s*paperRef\.current = true;[\s\S]*?finally \{\s*paperRef\.current = false;/);
   yes('title in the paper language', /getT\(lang\)\('qbQuizTitle', paperTopic\)/);
   yes('title topic by lesson id', /carriedLessonTopic\(lessonId, lang\)/);
   yes('true/false pair from the rows', /quizLanguageForRows\(tickedRows, lang\)/);
   yes('pair passed to the converter', /bankRowsToQuiz\(tickedRows, \{ lang: pairLang,/);
   yes('lang is the quiz screen\'s', /const lang = contentLang\(subjects\[subjectIdx\]!\.id, uiLang\);/);
   no('saved language from the rows or the UI', /language: (pairLang|uiLang|quizLanguageForRows)|language: '(ar|en)'/);
-  yes('saved in the subject language', /language: lang,/);
-  yes('saved topic is the paper topic', /topic: paperTopic,\s*language: lang,/);
-  yes('formState topic is the paper topic', /formState: \{ gradeIdx, subjectIdx, topic: paperTopic/);
+  yes('saved in the subject language', /type: 'quiz',(?:(?!formState)[\s\S])*?language: lang,/);
+  yes('saved topic is the paper topic', /type: 'quiz',(?:(?!formState)[\s\S])*?topic: paperTopic,\s*language: lang,/);
+  yes('formState topic is the paper topic', /type: 'quiz',(?:(?!formState)[\s\S])*?formState: \{ gradeIdx, subjectIdx, topic: paperTopic/);
   yes('uniform skip reason', /uniformSkipReason\(quizPlan\.skipped\)/);
   no('dominant skip reason', /dominantSkipReason/);
   yes('skipped line only with something eligible', /quizPlan\.eligible > 0 && quizPlan\.skipped\.length > 0/);
@@ -46,7 +46,7 @@ function violations(code: string): string[] {
   yes('nothing-to-convert hint', /qbQuizNone/);
   yes('failure shown, selection kept', /catch \{(?:\s*\/\/[^\n]*)?\s*setNotice\(\{ text: t\('qbQuizFailed'\) \}\);\s*return;/);
   yes('selection cleared after navigating', /router\.push\([\s\S]*?\);\s*savedQuizRef\.current = null;[^\n]*\s*setSelected\(new Set\(\)\);/);
-  yes('disabled with nothing to convert', /disabled=\{quizPlan\.eligible === 0 \|\| makingQuiz\}/);
+  yes('disabled with nothing to convert', /disabled=\{quizPlan\.eligible === 0 \|\| busy\}/);
   no('provenance flag', /fromBank/);
   no('palette word', /\bpalette\b/);
   no('hex literal', /#[0-9a-fA-F]{3,8}\b/);
@@ -75,7 +75,7 @@ test('each quiz pin catches the edit it exists for (mutated copies of the source
     ['lesson id carried', /formState: \{ gradeIdx, subjectIdx, topic: paperTopic, \.\.\.\(lessonId \? \{ lessonId \} : \{\}\) \}/, 'formState: { gradeIdx, subjectIdx, topic: paperTopic }'],
     ['lesson id passed on', /params: \{ savedId, \.\.\.\(lessonId \? \{ lessonId \} : \{\}\),/, 'params: { savedId,'],
     ['only in standalone mode', /\{!evaluationId \? \(/, '{true ? ('],
-    ['quiz latch', /quizRef\.current = true;/, ''],
+    ['quiz latch', /paperRef\.current = true;/, ''],
     ['title in the paper language', /getT\(lang\)\('qbQuizTitle', paperTopic\)/, "t('qbQuizTitle', paperTopic)"],
     ['title topic by lesson id', /carriedLessonTopic\(lessonId, lang\)/, 'topic'],
     ['true/false pair from the rows', /quizLanguageForRows\(tickedRows, lang\)/, "(lang === 'en' ? 'en' : 'ar')"],
@@ -96,8 +96,8 @@ test('each quiz pin catches the edit it exists for (mutated copies of the source
     ['skipped line', /quizPlan\.skipped\.length, skipReason\)/, "quizPlan.skipped.length, 'type')"],
     ['nothing-to-convert hint', /qbQuizNone/g, 'qbQuizSkipped'],
     ['failure shown, selection kept', /t\('qbQuizFailed'\)/, "t('qbErrOther')"],
-    ['selection cleared after navigating', /\s*setSelected\(new Set\(\)\);\n    \} finally \{\n      quizRef/, '\n    } finally {\n      quizRef'],
-    ['disabled with nothing to convert', /disabled=\{quizPlan\.eligible === 0 \|\| makingQuiz\}/, 'disabled={makingQuiz}'],
+    ['selection cleared after navigating', /\s*setSelected\(new Set\(\)\);\n    \} finally \{\n      paperRef/, '\n    } finally {\n      paperRef'],
+    ['disabled with nothing to convert', /disabled=\{quizPlan\.eligible === 0 \|\| busy\}/, 'disabled={busy}'],
     ['provenance flag', /type: 'quiz',/, "type: 'quiz', fromBank: true,"],
     ['palette word', /\buseColors\(\);/, 'useColors(); const p = palette;'],
     ['hex literal', /color: colors\.destructive/, "color: '#C4281C'"],

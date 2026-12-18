@@ -4612,4 +4612,8 @@ export const ar = {
   qbQuizNone: 'لا يمكن وضع أي من الأسئلة المختارة في ورقة اختبار.',
   qbQuizFailed: 'تعذّر إنشاء ورقة الاختبار. حاول مرة أخرى.',
   qbQuizTitle: (topic: string) => `اختبار: ${topic}`,
+  qbWorksheetAction: (eligible: number, ticked: number) => (eligible === ticked ? 'ورقة عمل' : `ورقة عمل (${liveAr(eligible)} من ${liveAr(ticked)})`),
+  qbWorksheetTitle: (topic: string) => `ورقة عمل: ${topic}`,
+  qbWorksheetInstructions: 'أجب عن الأسئلة الآتية في المساحة المخصصة لكل سؤال.',
+  qbWorksheetFailed: 'تعذّر إنشاء ورقة العمل. حاول مرة أخرى.',
 } as const;
