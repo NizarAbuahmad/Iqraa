@@ -44,7 +44,7 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
     // Merge this only AFTER `QUESTION_FIGURES_LIVE` is on in production: until then the drawings reach teachers
     // only when the app falls back to the offline bank (docs/question-figures-live-checklist.md).
-    date: '2026-12-17',
+    date: '2026-12-18',
     roles: ['teacher'],
     titleKey: 'whatsNewFiguresChartsClassesTitle',
     bodyKey: 'whatsNewFiguresChartsClassesBody',
