@@ -91,7 +91,7 @@ The `game_started` and `game_finished` events carry `teams` (0 when off). «ما
 
 **Not verified:** a real classroom of about 30 devices (the biggest game here was 12 players, from one machine); a QR code scanned by a camera;
 Android and iOS devices — only Chromium on the web was driven, so **the status bar over the team-coloured waiting screen is unchecked** (the player screen paints the team's
-colour behind the status bar and does not call `useLightStatusBar`, so on a phone the icons may be dark on red, blue, green and purple); the dark-mode ring on the yellow
+colour behind the status bar; it now asks for light icons when the label on that fill is white, red, blue, green and purple, but that was not seen on a phone, and on the yellow team in a dark theme the icons stay light on yellow, which the hook cannot change); the dark-mode ring on the yellow
 team was seen but not measured; no real student device with a tab open across a deploy; the full-page flows were driven with answers sent by API calls, not by tapping the
 option buttons on every phone.
 
