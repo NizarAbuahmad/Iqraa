@@ -31,7 +31,7 @@ function violations(code: string): string[] {
   if ((code.match(/<TopicSelector\b/g) ?? []).length !== 1) bad.push('TopicSelector count');
   yes('TopicSelector inside LessonCard', /<LessonCard[\s\S]*<TopicSelector\b[\s\S]*<\/LessonCard>/);
   no('lessonOpen conditional', /lessonOpen\s*(\?|&&)/);
-  no('conditional TopicSelector/LessonCard', /(\?|&&)\s*\(?\s*<(TopicSelector|LessonCard)/);
+  no('conditional TopicSelector/LessonCard', /(\?|&&)\s*\(?\s*<(TopicSelector|LessonCard)|:\s*\(?\s*<(TopicSelector|LessonCard)\b/);
   yes('picked lesson detail', /onSelectionDetail=\{pickedLesson\.onSelectionDetail\}/);
   yes('usePickedLesson', /usePickedLesson\(/);
   yes('lessonId to list', /questionBankApi\.list\(\{[\s\S]*?lessonId\b/);
@@ -87,6 +87,8 @@ test('each pin catches the edit it exists for (mutated copies of the source)', (
     ['conditional TopicSelector/LessonCard', /<TopicSelector/, '{lessonId && <TopicSelector'],
     ['conditional TopicSelector/LessonCard', /<TopicSelector/, '{ok ? (<TopicSelector'],
     ['conditional TopicSelector/LessonCard', /<LessonCard/, '{ok && (<LessonCard'],
+    ['conditional TopicSelector/LessonCard', /<TopicSelector/, '{ok ? null : <TopicSelector'],
+    ['conditional TopicSelector/LessonCard', /<TopicSelector/, '{ok ? <View /> : <TopicSelector'],
     ['lessonOpen conditional', /<TopicSelector/, 'lessonOpen ? null : <TopicSelector'],
     ['query waits for a lesson', /enabled: !!lessonId/, 'enabled: true'],
     ['any-lesson objective fallback', /objectiveForLesson\(objectiveIds, lessonId\)/, 'fallbackObjective(objectiveIds)'],
