@@ -4466,7 +4466,7 @@ export const ar = {
   liveTeamsReshuffle: 'أعد التوزيع',
   liveTeamsOff: 'بلا فرق',
   liveTeamsNeedPlayers: 'يلزم أربعة لاعبين على الأقل لتكوين فريقين.',
-  liveTeamsNotReady: 'في كل فريق لاعبان على الأقل. أعد التوزيع أولًا.',
+  liveTeamsNotReady: 'يلزم لاعبان على الأقل في كل فريق. أعد التوزيع أولًا.',
   liveTeamsFailed: 'تعذّر توزيع الفرق. حاول مرة أخرى.',
   liveTeamSize: (n: number) => (n === 0 ? 'بلا لاعبين' : n === 1 ? 'لاعب واحد' : n === 2 ? 'لاعبان' : n <= 10 ? `${liveAr(n)} لاعبين` : `${liveAr(n)} لاعبًا`),
   liveTeamStandings: 'ترتيب الفرق',
