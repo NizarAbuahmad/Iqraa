@@ -101,8 +101,9 @@ The views are the privacy boundary, so the change is in `hostView` and `playerVi
 
 **Host (`hostView`), in team mode**
 - Adds `teamCount` and `teams: [{ index, score, rank, size }]`, best first.
-- `players` entries carry `teamIndex` and drop `score`. `answeredCurrent`, `signedIn`, `id` and
-  `name` stay: the host needs the names to remove a child, and "answered" is not a ranking.
+- `players` entries carry `teamIndex` and drop `score`, and the list is in **name order**, not score order (a list
+  sorted by score would rank the children anyway). `answeredCurrent`, `signedIn`, `id` and `name` stay: the host
+  needs the names to remove a child, and "answered" is not a ranking.
 - `debrief` is unchanged: it was already aggregates only.
 - A game without teams is unchanged.
 

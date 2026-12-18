@@ -11,8 +11,16 @@
  *    (and `ended`'s leaderboard carries names and scores, nothing else).
  *    `liveRules.test.ts` serialises the whole view in lobby/question and asserts
  *    the key is not in it.
+ * 3. **In a team game nobody is ranked as a person.** When `teamCount` is set,
+ *    `playerView` sends the player their name, their team and the team standings
+ *    — no personal score or rank, and no `top` list of names — and `hostView`
+ *    drops every player's `score` and lists players in name order (a list in
+ *    score order would rank the children anyway). A player's own points for the
+ *    question they just answered (`reveal.myPoints`) are still sent. A game
+ *    without teams is projected exactly as before.
  */
 import type { LiveGameState, LiveQuestion } from "@workspace/db";
+import { teamStandings, type TeamStanding } from "./teams.ts";
 
 export const GAME_TTL_MS = 6 * 60 * 60 * 1000;
 export const ANSWER_GRACE_SECONDS = 2;
@@ -193,6 +201,8 @@ export interface GameRow {
   questionStartedAt: Date | null;
   createdAt: Date;
   endedAt: Date | null;
+  /** Set (2 to 6) in a team game; null for a game of individuals. */
+  teamCount: number | null;
 }
 
 export interface Scored {
@@ -200,6 +210,8 @@ export interface Scored {
   name: string;
   score: number;
   signedIn: boolean;
+  /** The player's team, or null when not dealt (or the game has no teams). */
+  teamIndex: number | null;
 }
 
 /** Score desc, then name — one order for the host list, rank and top five. */
@@ -214,6 +226,19 @@ function effectiveState(game: GameRow, now: Date): LiveGameState {
 
 const iso = (d: Date | null): string | null => (d ? d.toISOString() : null);
 
+/** One player as the host's screen gets them. `score` is absent in team mode, `teamIndex` absent without teams. */
+export interface HostPlayerView {
+  id: string;
+  name: string;
+  score?: number;
+  teamIndex?: number | null;
+  answeredCurrent: boolean;
+  signedIn: boolean;
+}
+
+const byName = (a: { name: string }, b: { name: string }): number =>
+  a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
+
 export function hostView(
   game: GameRow,
   players: readonly Scored[],
@@ -223,6 +248,7 @@ export function hostView(
   allAnswers?: readonly { questionIndex: number; choice: number }[],
 ) {
   const state = effectiveState(game, now);
+  const teamMode = game.teamCount !== null;
   const open = state === "question" || state === "reveal";
   const q = open ? game.questions[game.currentIndex] : undefined;
   const counts = q ? q.options.map(() => 0) : [];
@@ -248,13 +274,26 @@ export function hostView(
     answerCounts: counts,
     answeredCount: players.filter(p => answered.has(p.id)).length,
     debrief: state === "ended" && allAnswers ? buildDebrief(game.questions, allAnswers) : null,
-    players: rankPlayers(players).map(p => ({
-      id: p.id,
-      name: p.name,
-      score: p.score,
-      answeredCurrent: answered.has(p.id),
-      signedIn: p.signedIn,
-    })),
+    // Team mode: no individual score is sent, and the list is in name order, because a list in score order
+    // would rank the children anyway. The host needs the names to remove a child and the team to show them.
+    players: teamMode
+      ? [...players]
+          .sort(byName)
+          .map((p): HostPlayerView => ({
+            id: p.id,
+            name: p.name,
+            teamIndex: p.teamIndex,
+            answeredCurrent: answered.has(p.id),
+            signedIn: p.signedIn,
+          }))
+      : rankPlayers(players).map((p): HostPlayerView => ({
+          id: p.id,
+          name: p.name,
+          score: p.score,
+          answeredCurrent: answered.has(p.id),
+          signedIn: p.signedIn,
+        })),
+    ...(teamMode ? { teamCount: game.teamCount, teams: teamStandings(players) } : {}),
   };
 }
 
@@ -402,13 +441,47 @@ export interface MyAnswer {
   points: number;
 }
 
+/** `score` and `rank` are absent in team mode: a child sees their team's rank, never their own. */
+export interface PlayerViewMe {
+  name: string;
+  score?: number;
+  rank?: number;
+}
+export interface PlayerViewTop {
+  name: string;
+  score: number;
+}
+
+export interface PlayerViewBase {
+  state: LiveGameState;
+  title: string;
+  lang: string;
+  currentIndex: number;
+  questionCount: number;
+  seconds: number;
+  questionStartedAt: string | null;
+  serverNow: string;
+  question: { content: string; options: string[] } | null;
+  answered: boolean;
+  reveal: { correctIndex: number; myChoice: number | null; myCorrect: boolean; myPoints: number } | null;
+  playerCount: number;
+}
+
+/** `team` and `teams` are present only in a team game. */
+export type PlayerViewResult = PlayerViewBase & {
+  me: PlayerViewMe;
+  top: PlayerViewTop[];
+  team?: { index: number | null };
+  teams?: TeamStanding[];
+};
+
 export function playerView(
   game: GameRow,
   me: { id: string; name: string },
   players: readonly Scored[],
   myAnswer: MyAnswer | null,
   now: Date,
-) {
+): PlayerViewResult {
   const state = effectiveState(game, now);
   const ranked = rankPlayers(players);
   const mine = ranked.find(p => p.id === me.id);
@@ -417,7 +490,7 @@ export function playerView(
   const open = state === "question" || state === "reveal";
   const q = open ? game.questions[game.currentIndex] : undefined;
 
-  return {
+  const base: PlayerViewBase = {
     state,
     title: game.title,
     lang: game.lang,
@@ -438,9 +511,23 @@ export function playerView(
             myPoints: myAnswer ? myAnswer.points : 0,
           }
         : null,
-    me: { name: me.name, score, rank },
     // `players` is the scoreboard, which already leaves out kicked players.
     playerCount: players.length,
+  };
+
+  if (game.teamCount !== null) {
+    // Team mode: the standings and the player's team, never a personal score, rank or list of names.
+    return {
+      ...base,
+      me: { name: me.name },
+      top: [],
+      team: { index: mine?.teamIndex ?? null },
+      teams: teamStandings(players),
+    };
+  }
+  return {
+    ...base,
+    me: { name: me.name, score, rank },
     top: state === "reveal" || state === "ended" ? ranked.slice(0, 5).map(p => ({ name: p.name, score: p.score })) : [],
   };
 }
