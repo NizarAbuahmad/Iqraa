@@ -57,6 +57,7 @@ import {
   feedbackItems,
   feedbackReady,
   reviewItems,
+  rescueLessons,
   studentReviewReady,
   type ReviewQuestion,
 } from "../modules/assessment/answerReview.ts";
@@ -588,6 +589,15 @@ router.get("/student/exams/:evaluationId/review", async (req: AuthenticatedReque
         : Promise.resolve([]),
     ]);
 
+    const input = {
+      snapshot,
+      answers,
+      grades,
+      stepsById: new Map(live.map(q => [q.id, q.workedSteps])),
+      isAr: row.evaluation.language !== "en",
+    };
+    const items = full ? reviewItems(input) : feedbackItems({ ...input, attemptId: row.attempt.id });
+
     res.json({
       evaluationId,
       title: row.evaluation.title,
@@ -595,16 +605,11 @@ router.get("/student/exams/:evaluationId/review", async (req: AuthenticatedReque
       subjectId: row.evaluation.subjectId,
       // "feedback": right and wrong only, the answers come once the exam closes.
       mode: full ? "full" : "feedback",
-      items: (() => {
-        const input = {
-          snapshot,
-          answers,
-          grades,
-          stepsById: new Map(live.map(q => [q.id, q.workedSteps])),
-          isAr: row.evaluation.language !== "en",
-        };
-        return full ? reviewItems(input) : feedbackItems({ ...input, attemptId: row.attempt.id });
-      })(),
+      items,
+      // «أنقذ أخطاءك»: the lessons behind the questions missed, a lesson id and a
+      // count each. Right and wrong is all the feedback mode shows too, so it
+      // needs no gate of its own and gives nothing the items do not.
+      rescue: rescueLessons(items, snapshot, objectiveId => lessonIdsForObjectiveIds([objectiveId])[0]),
     });
   } catch (err) {
     logger.error({ err }, "student answer review failed");

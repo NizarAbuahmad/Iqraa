@@ -10,6 +10,7 @@ import {
   buildExerciseSet,
   exerciseGradeOf,
   exerciseLessonPath,
+  exerciseStartMode,
   exerciseUnits,
   exerciseGradeOfClass,
   normalizeClassPractice,
@@ -141,5 +142,22 @@ describe('resolveExerciseLesson', () => {
   });
   it('builds the lesson path under the Math Corner', () => {
     assert.equal(exerciseLessonPath('a b'), '/curriculum/math/exercises/a%20b');
+  });
+});
+
+describe('exerciseStartMode', () => {
+  // «أنقذ أخطاءك» opens a lesson with ?mode=test so the student lands on a fresh
+  // «اختبر نفسك», not the solved list. The param is untrusted route input.
+  it('starts in test mode from a homework, or when the route asks for it', () => {
+    assert.equal(exerciseStartMode(true, undefined), 'test');
+    assert.equal(exerciseStartMode(false, 'test'), 'test');
+    assert.equal(exerciseStartMode(false, ['test']), 'test');
+  });
+
+  it('starts in learn mode otherwise, whatever else the route says', () => {
+    assert.equal(exerciseStartMode(false, undefined), 'learn');
+    assert.equal(exerciseStartMode(false, 'learn'), 'learn');
+    assert.equal(exerciseStartMode(false, 'TEST'), 'learn');
+    assert.equal(exerciseStartMode(false, ''), 'learn');
   });
 });

@@ -82,9 +82,9 @@ describe("the chart format the model is told", () => {
       chartDotAxisMax: 101, chartDotSpanMin: 2, chartDotSpanMax: 13, chartDotCount: 9, chartDotTotal: 41,
       chartStemMin: 3, chartStemMax: 9, chartStemValueMax: 98, chartLeafMax: 8, chartLeavesPerRow: 11, chartLeafTotal: 42,
     };
-    // The limits of slice 4b's six modes are printed by THEIR clause (`chartMoreFigurePrompt.test.ts` classifies each one) and by none of this one:
+    // The limits of slice 4b's six modes and slice 4c's two (ogive, density-histogram) are printed by THEIR clause (`chartMoreFigurePrompt.test.ts` classifies each one) and by none of this one:
     // a four-mode topic's clause must not move when a pie chart's limit does.
-    const MORE = /^chart(Tally|Line|Dbar|Pie|Hist|Box)/;
+    const MORE = /^chart(Tally|Line|Dbar|Pie|Hist|Box|Ogive|Density)/;
     const all = Object.keys(L).filter(k => k.startsWith("chart") && !MORE.test(k));
     for (const name of all) assert.ok(name in printed, `${name} is a chart limit: print it in the clause and list it here`);
     for (const name of Object.keys(L).filter(k => MORE.test(k))) {
@@ -398,7 +398,7 @@ describe("the four prompts and the chart clause", () => {
   });
   it("flag ON, a topic that is not a chart or an excluded chart: identical to off", () => {
     withFlag("true", () => {
-      for (const t of ["المنحنى التكراري التراكمي", "مخطط الانتشار", "الكسور"]) {
+      for (const t of ["أشكال الانتشار", "مخطط الانتشار", "الكسور"]) {
         for (const f of [worksheetPromptAr, quizPromptAr]) assert.equal(f({ ...ar("الصف الخامس", t), figures: true }), f(ar("الصف الخامس", t)), `${f.name} ${t}`);
       }
       for (const f of [worksheetPromptAr, quizPromptAr]) assert.equal(f({ ...ar("الصف الثالث", G3_BAR) }), f(ar("الصف الثالث", G3_BAR)), "figures not requested");

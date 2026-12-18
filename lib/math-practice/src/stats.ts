@@ -16,6 +16,7 @@
 import { gcd, int, numWrongs, pick, sfrac, signed, tamyiz, tier, wrongsFrom, type Draft, type Rng, type Topic } from './topicKit.ts';
 import { CHART_FIGURE_P, chartFigureDraft, readDataChartFamilies } from './chartFigure.ts';
 import { chartMoreDraft, readDataMoreFamilies } from './chartFigureMore.ts';
+import { classChartDraft, groupedClassFamilies, OGIVE_FAMILIES } from './chartFigureClasses.ts';
 
 type D = 'easy' | 'medium' | 'hard';
 type Gen = (c: { rng: Rng; diff: D; grade: number; figures?: boolean }) => Draft;
@@ -757,9 +758,14 @@ const classOf = (w: number, lo: number, v: number) => { const a = lo + Math.floo
  * histogram (the total, the tallest bar) and — Grade 9 — a class midpoint and
  * the mean estimated from midpoints.
  */
-const grouped = (id: string, match: RegExp, grades: [number, number]) => T(id, match, grades, ({ rng, diff, grade }) => {
+const grouped = (id: string, match: RegExp, grades: [number, number]) => T(id, match, grades, ({ rng, diff, grade, figures }) => {
   const w = pick(rng, [5, 10]), lo = 0;
   const kind = pick(rng, grade >= 9 ? [0, 0, 1, 2, 3, 4] : [0, 0, 1, 2]);
+  // Grade 6 only (slice 4c, R-N): kinds 1 (from / below a mark) and 2 (a histogram's total, its tallest bar) may become a histogram
+  // drawing. `figures &&` and `grade === 6` short-circuit first, so a draw without figures, and EVERY Grade 9 draw, consume exactly the
+  // random numbers they always did (`chartClassesGolden.ts` pins `grouped_g6` and `grouped_g9`).
+  const g6 = figures && grade === 6 ? groupedClassFamilies(kind) : [];
+  if (g6.length > 0 && rng() < CHART_FIGURE_P) return classChartDraft(rng, diff, pick(rng, g6));
   if (kind > 0) {
     const s0 = w * int(rng, 0, 3), size = span(diff, 4, 5, 5);
     const starts = Array.from({ length: size }, (_, i) => s0 + i * w);
@@ -927,8 +933,11 @@ const scatter = T('scatter', /^اشكال الانتشار$/, [10, 10], ({ rng }
  * lesson: the position of a quartile, the interquartile range, and a percentile
  * rank read off the curve.
  */
-const cumulative = T('cumulative', /^المنحني التكراري التراكمي$/, [10, 10], ({ rng, diff }) => {
+const cumulative = T('cumulative', /^المنحني التكراري التراكمي$/, [10, 10], ({ rng, diff, figures }) => {
   const k = pick(rng, [0, 1, 2, 3, 4]);
+  // Kind 0 (a cumulative frequency at a class's end) may become the curve itself (slice 4c, R-O). The median class, a quartile's
+  // position, the IQR and the percentile rank stay words: read off the curve they are estimates no gate can judge.
+  if (k === 0 && figures && rng() < CHART_FIGURE_P) return classChartDraft(rng, diff, pick(rng, OGIVE_FAMILIES));
   if (k === 3) {
     const q1 = int(rng, 20, 55), q3 = q1 + int(rng, 8, 30), d = q3 - q1;
     return { eq: `${q1}, ${q3}`, answer: String(d), wrongs: countOpts(d, [q1 + q3, q3, q1, Math.round((q1 + q3) / 2)]), ar: `من المنحنى التكراري التراكمي لعلامات طلبة صف: الربيع الأول Q1 = ${q1} والربيع الثالث Q3 = ${q3}. ما المدى الربيعي؟`, en: `From the cumulative frequency curve of a class's marks, Q1 = ${q1} and Q3 = ${q3}. What is the interquartile range?` };

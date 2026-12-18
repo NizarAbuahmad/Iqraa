@@ -1,4 +1,3 @@
-import crypto from "node:crypto";
 import { Router, type IRouter } from "express";
 import { HealthCheckResponse } from "@workspace/api-zod";
 import { verifyDerivative } from "../lib/mathVerifierClient.ts";
@@ -8,6 +7,7 @@ import { getRecentErrors } from "../lib/errorLog.ts";
 import { createRateLimiter } from "../lib/rateLimit.ts";
 import { hashingStatus } from "../lib/passwordHash.ts";
 import { studentAccountsEnabled } from "../lib/features.js";
+import { requireAdminDebugKey } from "../lib/adminDebugKey.ts";
 
 const router: IRouter = Router();
 
@@ -154,13 +154,17 @@ router.get("/healthz/unsplash", unsplashProbeLimiter, async (_req, res) => {
 });
 
 /**
- * Is real AI testing on, and how much of the test budget is left?
+ * Is real AI testing on, and how much of the budget is left?
  *
- * Public and unauthenticated, same reasoning as /healthz/verifier above: no
- * secrets in the response, and whether AI_LIVE_MODE is on is exactly the
- * thing to check first when a test session isn't calling OpenAI as expected.
+ * Operator-only since 2026-12-12 (`ADMIN_DEBUG_KEY`, 404 otherwise, like
+ * /healthz/errors and /healthz/pool). It was public on the grounds that it
+ * holds no secrets, and that was true of keys but not of what it tells an
+ * attacker: how much of the shared budget is spent and left (when draining it
+ * is cheap), whether live mode is on, and which models are in use. Nothing
+ * that hits it from outside the team exists; read it with
+ * `curl -H "X-Admin-Key: $ADMIN_DEBUG_KEY" …/api/healthz/ai-budget`.
  */
-router.get("/healthz/ai-budget", (_req, res) => {
+router.get("/healthz/ai-budget", requireAdminDebugKey, (_req, res) => {
   res.json(getBudgetStatus());
 });
 
@@ -186,12 +190,7 @@ router.get("/healthz/features", (_req, res) => {
  * `@workspace/db` is imported inside the handler for the reason health.ts's
  * neighbours do it — importing it at module scope throws without DATABASE_URL.
  */
-router.get("/healthz/pool", async (req, res) => {
-  const adminKey = process.env.ADMIN_DEBUG_KEY;
-  if (!adminKey || !matchesAdminKey(req.headers["x-admin-key"], adminKey)) {
-    res.status(404).json({ error: "Not found" });
-    return;
-  }
+router.get("/healthz/pool", requireAdminDebugKey, async (_req, res) => {
   const { poolStats } = await import("@workspace/db");
   // `hashing.degraded: true` means password hashing fell back to the main
   // thread (see lib/passwordHash.ts): sign-ups work but stall the instance again.
@@ -213,33 +212,8 @@ router.get("/healthz/pool", async (req, res) => {
  * existence isn't itself a signal to anyone probing without the key. If
  * ADMIN_DEBUG_KEY isn't set, this endpoint is unreachable, full stop.
  */
-router.get("/healthz/errors", (req, res) => {
-  const adminKey = process.env.ADMIN_DEBUG_KEY;
-  if (!adminKey || !matchesAdminKey(req.headers["x-admin-key"], adminKey)) {
-    res.status(404).json({ error: "Not found" });
-    return;
-  }
+router.get("/healthz/errors", requireAdminDebugKey, (_req, res) => {
   res.json({ errors: getRecentErrors() });
 });
-
-/**
- * Constant-time compare for the debug key.
- *
- * `!==` returns as soon as two bytes differ, so the time it takes to answer
- * leaks how much of a guess was right. Over the internet that signal is buried
- * in jitter and this was never the weak point here — but the fix is four
- * lines, and "too noisy to exploit today" is a property of the network, not of
- * the code.
- *
- * Both sides are hashed to a fixed 32 bytes first, because `timingSafeEqual`
- * throws on a length mismatch — and a comparison that throws on the wrong
- * length is a length oracle, which is the thing being closed.
- */
-function matchesAdminKey(supplied: unknown, expected: string): boolean {
-  if (typeof supplied !== "string") return false;
-  const a = crypto.createHash("sha256").update(supplied).digest();
-  const b = crypto.createHash("sha256").update(expected).digest();
-  return crypto.timingSafeEqual(a, b);
-}
 
 export default router;

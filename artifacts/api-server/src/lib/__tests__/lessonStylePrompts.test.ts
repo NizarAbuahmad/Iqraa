@@ -131,3 +131,16 @@ describe("a blended style has its own clause", () => {
     assert.match(lessonStyleClauseAr({ teachingStyle: "collaborative" }), /^أسلوب التدريس: تعاوني\n/);
   });
 });
+
+// The model copies the prompt's own words into the plan, so «سؤالًا حقيقيًا» came
+// back in live plans after the offline text had moved to «جادًّا» (copy review,
+// 2026-12-08). The board swap asks for a serious question, worded the same both ways.
+describe("the board swap asks for a «جادّ» question, not a «حقيقي» one", () => {
+  for (const teachingStyle of ["collaborative", "teach-collaborate"]) {
+    it(teachingStyle, () => {
+      const clause = lessonStyleClauseAr({ teachingStyle });
+      assert.match(clause, /سؤال(?:ًا)? جاد(?:ًّا|ّ)/);
+      assert.doesNotMatch(clause, /سؤال(?:ًا)? حقيقي/);
+    });
+  }
+});

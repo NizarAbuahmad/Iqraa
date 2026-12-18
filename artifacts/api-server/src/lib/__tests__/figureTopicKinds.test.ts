@@ -60,17 +60,19 @@ describe("every real maths lesson title: its drawing kinds are pinned", () => {
       for (const [g, t] of titles) assert.deepEqual(kinds(g, t), FIXTURE[`${g}|${t}`] ?? [], `${g}|${t}`);
     });
   });
-  it("slice 4b: the six data lessons are pinned as chart; the ones no template draws are pinned as no chart", () => {
+  it("slice 4b's six data lessons and slice 4c's two are pinned as chart; the ones no template draws are pinned as no chart", () => {
     const plain = new Map(realTitles().map(([g, t]) => [`${g}|${t.replace(TASHKEEL, "")}`, `${g}|${t}`]));
     for (const key of ["2|تفسير البيانات الممثلة بجدول الإشارات", "5|التمثيل بالخطوط", "5|التمثيل بالأعمدة المزدوجة", "6|القطاعات الدائرية", "8|الربيعيات", "9|المدرجات التكرارية"]) {
       assert.deepEqual(FIXTURE[plain.get(key) ?? "missing"], ["chart"], key);
     }
-    for (const key of ["10|المنحنى التكراري التراكمي", "10|الأقواس والقطاعات الدائرية", "10|أشكال الانتشار", "9|الجداول التكرارية ذات الفئات", "6|الجداول والمخططات التكرارية ذات الفئات", "6|الجداول التكرارية"]) {
+    for (const key of ["10|الأقواس والقطاعات الدائرية", "10|أشكال الانتشار", "9|الجداول التكرارية ذات الفئات", "6|الجداول التكرارية"]) {
       assert.ok(plain.has(key), `${key} is a real title`);
       assert.ok(!(FIXTURE[plain.get(key)!] ?? []).includes("chart"), key);
     }
-    // the chart lessons are exactly slice 4's nine (`figureTopicHarakat.test.ts`) and these six, no others
-    assert.equal(Object.values(FIXTURE).filter(k => k.includes("chart")).length, 9 + 6);
+    // slice 4c adds two more lessons: the G6 class-interval histogram and the G10 cumulative frequency curve (G9's histogram lesson is one of the six)
+    for (const key of ["6|الجداول والمخططات التكرارية ذات الفئات", "10|المنحنى التكراري التراكمي"]) assert.deepEqual(FIXTURE[plain.get(key) ?? "missing"], ["chart"], key);
+    // the chart lessons are exactly slice 4's nine (`figureTopicHarakat.test.ts`), these six and slice 4c's two, no others
+    assert.equal(Object.values(FIXTURE).filter(k => k.includes("chart")).length, 9 + 6 + 2);
   });
   it("English titles: each real lesson title gets exactly its pinned kinds, and a chart exactly when its Arabic lesson does", () => {
     withFlag(() => {
@@ -86,10 +88,11 @@ describe("every real maths lesson title: its drawing kinds are pinned", () => {
       for (const key of Object.keys(FIXTURE_EN)) assert.ok(seen.has(key), `${key} is a real English title`);
     });
   });
-  it("only the six slice-4b lessons (and slice 4's nine) gain a chart: no lesson title or unit title, in either language, vowelled or plain, adds another", () => {
+  it("only the six slice-4b lessons, slice 4c's two (and slice 4's nine) gain a chart: no lesson title or unit title, in either language, vowelled or plain, adds another", () => {
     withFlag(() => {
       const rows = allRows();
-      const MORE = new Set(["2|تفسير البيانات الممثلة بجدول الإشارات", "5|التمثيل بالخطوط", "5|التمثيل بالأعمدة المزدوجة", "6|القطاعات الدائرية", "8|الربيعيات", "9|المدرجات التكرارية"]);
+      const MORE = new Set(["2|تفسير البيانات الممثلة بجدول الإشارات", "5|التمثيل بالخطوط", "5|التمثيل بالأعمدة المزدوجة", "6|القطاعات الدائرية", "8|الربيعيات", "9|المدرجات التكرارية",
+        "6|الجداول والمخططات التكرارية ذات الفئات", "10|المنحنى التكراري التراكمي"]);
       let more = 0;
       for (const r of rows) {
         const isMore = MORE.has(`${r.g}|${r.ar.replace(TASHKEEL, "")}`);
@@ -101,7 +104,7 @@ describe("every real maths lesson title: its drawing kinds are pinned", () => {
         for (const t of [r.unitAr, r.unitAr.replace(TASHKEEL, "")]) if (t) assert.ok(!kinds(r.g, t).includes("chart"), `unit ${r.g}|${t}`);
         if (r.unitEn) assert.ok(!kindsEn(r.g, r.unitEn).includes("chart"), `unit ${r.g}|${r.unitEn}`);
       }
-      assert.equal(more, 6, "each of the six lessons is found once");
+      assert.equal(more, 8, "each of the eight lessons is found once");
     });
   });
   it("its plain spelling (harakat stripped) gets the same kinds as the vowelled title", () => {
