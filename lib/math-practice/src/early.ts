@@ -1286,7 +1286,13 @@ const angleArithmetic = T('angle_measure', /^قياس الزوايا ورسمه�
     const x = t === 0 ? 5 * int(rng, 2, 17) : t === 1 ? 90 : t === 2 ? 5 * int(rng, 19, 35) : 180;
     return { eq: `type ${x}`, answer: TYPES[t]!, wrongs: TYPES.filter((_, i) => i !== t), ar: `قاس طالب زاوية بالمنقلة فوجد أن قياسها ${x}°. ما نوع هذه الزاوية؟`, en: `A pupil measured an angle with a protractor and found ${x}°. What kind of angle is it? (حادة = acute, قائمة = right, منفرجة = obtuse, مستقيمة = straight)` };
   }
-  if (k === 2) { const x = 5 * int(rng, 2, 17); return { eq: `${x}`, answer: `${90 - x}°`, wrongs: wrongsFrom(`${90 - x}°`, [`${180 - x}°`, `${x}°`, `${90 + x}°`], j => `${90 - x + 5 * Math.abs(j)}°`), ar: `زاوية قياسها ${x}° تتمم زاوية قائمة. ما قياس الزاوية المتمّمة؟`, en: `An angle of ${x}° is placed next to another to make a right angle. What does the other measure?` }; }
+  if (k === 2) {
+    // an obtuse angle read on the wrong scale (student book p.93 Q6, «يقول معتز إن قياس ∠ABC… 130°.
+    // هل قوله صواب؟»). It asked for the angle that makes up a right angle until 2026-12-18, which
+    // is not this lesson's objective either.
+    const x = 5 * int(rng, 2, 17), right = 180 - x;
+    return { eq: `misread ${x}`, answer: `${right}°`, wrongs: wrongsFrom(`${right}°`, [`${x}°`, `${right + 10}°`, `${right - 10}°`], j => `${right + 5 * Math.abs(j)}°`), ar: `قاس معتز زاوية منفرجة بالمنقلة فقال إن قياسها ${x}°، لكنه قرأ العدد على التدريج الآخر. ما القياس الصحيح للزاوية؟`, en: `Mutaz measured an obtuse angle with a protractor and said it was ${x}°, but he read the number on the other scale. What is the correct measure?` };
+  }
   const hi = Math.max(a, b), lo = Math.min(a, b);
   if (hi === lo) return angleArithmetic.make({ rng, diff: 'easy', grade: 4 });
   return { eq: `${hi}, ${lo}`, answer: `${hi - lo}°`, wrongs: wrongsFrom(`${hi - lo}°`, [`${hi + lo}°`, `${hi}°`, `${lo}°`], j => `${hi - lo + 5 * Math.abs(j)}°`), ar: `ما الفرق بين زاويتين قياسهما ${hi}° و ${lo}°؟`, en: `What is the difference between angles of ${hi}° and ${lo}°?` };
