@@ -10,6 +10,53 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Question bank, PR 2d — worksheet from the bank — 2026-12-18
+
+**What:** the teacher can turn ticked bank questions into a «ورقة عمل», beside 2c's «ورقة اختبار» (design:
+`docs/superpowers/specs/2026-12-18-question-bank-worksheet-export-design.md`, plan: `docs/superpowers/plans/2026-12-18-question-bank-pr2d.md`).
+Stacked on 2c (#1736). Still behind `QUESTION_BANK_ENABLED` (off by default) and the hidden Tools card, so there is **no «ما الجديد» entry**;
+the enabling PR adds it.
+- `services/questionBankWorksheet.ts` (pure): `bankRowsToWorksheet` maps each row through 2c's `quizQuestionFromBank`, so the two papers
+  can never disagree about which rows are usable, why one is skipped, or what its key is. Sections are per type in `QUIZ_TYPE_ORDER`
+  (multiple choice, true/false, fill-in, short answer) with the worksheet generator's own title wording and place-based ordinals
+  (a paper with no multiple choice starts at «أولًا» with true/false); the answer key is numbered across sections, option text for multiple
+  choice, no working lines. A short answer gets the generator's «الإجابة:» box; a fill-in does not, because a bank stem already holds its
+  blank (the generator's own guard). The wording is pinned to `generators.ts` by a test that reads it as text. Never set: `fromBank`,
+  `workedExample`, `lessonId`, `lesson`, `shortfall`, `sources`, `lab`, `solution`.
+- `app/ai-tools/question-bank.tsx`: a «ورقة عمل (n من m)» button beside «ورقة اختبار» (standalone mode only). Both buttons share one press
+  latch and one `busy` flag; each has its own saved-copy ref. It saves an ordinary `worksheet` material (`saveItem`) and opens
+  `/ai-tools/worksheet?savedId=…`, so the worksheet screen, its editing and exports are unchanged. Saved language, title and topic follow
+  `contentLang(subject, uiLang)` as in 2c; the rows only choose the true/false pair.
+- The skipped-questions line and «nothing can go in» line are now neutral («الورقة» / "the paper"), since both buttons share them; four new
+  `qbWorksheet*` locale keys.
+
+**Verified:**
+- Root `pnpm run typecheck`: clean. `artifacts/mobile pnpm test`: 11261 tests, 11251 pass, 0 fail, 10 skipped.
+  `artifacts/api-server pnpm build && pnpm test` against a throwaway local Postgres with `REQUIRE_DB_TESTS=true`: 4630 / 4630
+  (the API is untouched; this only shows no regression).
+- Real API (flag on, seeded bank, throwaway teacher), Expo web at 390 px, before the last wording/test-only fix round: 8 rows ticked
+  (1 multiple choice, 2 true/false, 1 fill-in, 2 short answer, 1 matching, 1 multi-select) → «ورقة عمل (٦ من ٨)»; the worksheet opened with
+  the four sections in order and the points in their titles; the answer key read against the source rows was correct for all six; the
+  fill-in got no extra box; short answers got the box; English dark view; reopened from «ملفاتي»; export sheet and the PDF download
+  (student copy without the key, teacher copy ending in «مفتاح الإجابات»); both buttons pressed in the same tick saved one paper.
+- Reviews: converter (fixed: the doubled answer box, pins tied to the generator), screen and whole-branch (fixed: a latch pin that the
+  other button's code satisfied, quiz-only wording on the shared lines).
+
+**Not verified:** evaluation mode in a browser (source pin only); the save-failure path in a browser; PDF print preview and a phone;
+Arabic dark worksheet screen; the three-button bar after the wording change (the add button wraps to a second row at 390 px: readable,
+not pretty).
+
+**Known limits:**
+- Same as 2c: multi-select, multi-blank, matching and open questions never reach a paper (matching has a native worksheet format; left
+  for later); no per-question provenance; a bank-made worksheet is an ordinary saved material, editing it never touches the bank; a
+  reopened worksheet's form shows its defaults; `worksheet.tsx` ignores a saved paper's `language`.
+- Section titles reuse the generator's wording, so a section of three prints «[3 نقطة]» and one point «[1 pts]» in English — existing
+  wording, to be fixed in the generator and here together.
+- The paper has no worked example and no working lines: the bank holds none and none is invented.
+- `/workspace/view` restarts numbering at 1 in each section while the worksheet screen numbers straight through (existing viewer behaviour).
+- `formState` omits `materialKind`; every reader falls back on the saved type, and the first Save on the worksheet screen writes it.
+- Later: the generator-result «احفظ في بنكي» button; PR 3 (AI batch, admin approval, report endpoint).
+
 ## Question bank, PR 2c — quiz from the bank — 2026-12-17
 
 **What:** the teacher can turn ticked bank questions into a «ورقة اختبار» (design: `docs/superpowers/specs/2026-12-17-question-bank-quiz-export-design.md`,
