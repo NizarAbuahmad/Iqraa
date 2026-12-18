@@ -4,13 +4,14 @@ import { arabicClipAudible, arabicClipUrl, ARABIC_AUDIO_REVIEWED, ARABIC_AUDIO_B
 
 test('every reviewed clip is a plan clip with a file and a manifest entry, and a base URL is set only then', async () => {
   const { readFileSync, existsSync } = await import('node:fs');
+  const { join } = await import('node:path');
   const { ARABIC_AUDIO_PLAN } = await import('@workspace/curriculum/arabic');
-  const dir = new URL('../../public/arabic-audio/', import.meta.url);
-  const manifest = JSON.parse(readFileSync(new URL('_manifest.json', dir), 'utf8'));
+  const dir = join(import.meta.dirname, '..', '..', 'public', 'arabic-audio');
+  const manifest = JSON.parse(readFileSync(join(dir, '_manifest.json'), 'utf8'));
   const plan = new Set(ARABIC_AUDIO_PLAN.map((c: { slug: string }) => c.slug));
   for (const slug of ARABIC_AUDIO_REVIEWED) {
     assert.ok(plan.has(slug), slug + ' is not in the plan');
-    assert.ok(existsSync(new URL(slug + '.mp3', dir)), slug + ' has no clip file');
+    assert.ok(existsSync(join(dir, slug + '.mp3')), slug + ' has no clip file');
     assert.ok(manifest[slug], slug + ' has no manifest entry');
   }
   assert.equal(ARABIC_AUDIO_BASE_URL !== '', ARABIC_AUDIO_REVIEWED.size > 0);
