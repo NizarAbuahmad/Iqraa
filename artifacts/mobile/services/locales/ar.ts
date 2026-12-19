@@ -58,6 +58,7 @@ export const ar = {
   errAlreadyVerified: 'هذا البريد مُفعَّل مسبقًا. سجّل الدخول.',
   errSameEmail: 'هذا هو البريد المسجّل في الحساب أصلًا.',
   errGoogleFailed: 'تعذّر تسجيل الدخول عبر Google. حاول مرة أخرى.',
+  errGoogleRoleRequired: 'لا يوجد حساب بهذا البريد بعد. اضغط «إنشاء حساب»، واختر نوع حسابك (معلم أو طالب/ة أو وليّ أمر)، ثم تابع عبر Google.',
   errStudentAccountsDisabled: 'حسابات الطلبة وأولياء الأمور غير متاحة بعد.',
   errTermsRequired: 'وافق على شروط الاستخدام وسياسة الخصوصية لإنشاء الحساب.',
   registerAcceptTermsFirst: 'ضع علامة الموافقة على الشروط أعلاه أولًا.',
