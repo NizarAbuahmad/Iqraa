@@ -44,11 +44,20 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
     // Merge this only AFTER `QUESTION_FIGURES_LIVE` is on in production: until then the drawings reach teachers
     // only when the app falls back to the offline bank (docs/question-figures-live-checklist.md).
-    date: '2026-12-18',
+    date: '2026-12-19',
     roles: ['teacher'],
     titleKey: 'whatsNewFiguresChartsClassesTitle',
     bodyKey: 'whatsNewFiguresChartsClassesBody',
     route: '/ai-tools/worksheet',
+  },
+  {
+    id: 'live-team-mode',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-18',
+    roles: ['teacher'],
+    titleKey: 'whatsNewLiveTeamsTitle',
+    bodyKey: 'whatsNewLiveTeamsBody',
+    // No `route`: a live game starts from a deck's presenter, there is no screen to jump to.
   },
   {
     id: 'arabic-corner-audio',
@@ -782,6 +791,26 @@ export function entriesFor(role: TourRole, now: number, entries: readonly WhatsN
   return entries
     .filter(e => e.roles.includes(role) && entryTime(e.date) <= now)
     .sort((a, b) => entryTime(b.date) - entryTime(a.date));
+}
+
+/**
+ * What Profile → «ما الجديد» lists for an account. A teacher, student or parent gets
+ * their own role's entries and can open each one. An admin has no tour role, so the
+ * list used to be empty; they read the teacher entries (the product's main surface)
+ * as plain notes, with no «جرّبها» link, because the routes are teacher screens an
+ * admin account may not be allowed to open. The dialog never shows for an admin.
+ */
+export function profileWhatsNewFor(
+  userRole: string | null | undefined,
+  now: number,
+  entries: readonly WhatsNewEntry[] = offeredWhatsNew(),
+): { entries: WhatsNewEntry[]; canTry: boolean } {
+  const role = tourRoleOf(userRole);
+  if (role) return { entries: entriesFor(role, now, entries), canTry: true };
+  if (userRole === 'school_admin' || userRole === 'system_admin') {
+    return { entries: entriesFor('teacher', now, entries), canTry: false };
+  }
+  return { entries: [], canTry: false };
 }
 
 /**

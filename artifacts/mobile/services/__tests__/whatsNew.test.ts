@@ -10,6 +10,7 @@ import {
   WHATS_NEW_MAX_AGE_DAYS,
   WHATS_NEW_MAX_SHOWN,
   entriesFor,
+  profileWhatsNewFor,
   entryTime,
   newToolIds,
   newToolOpenedKey,
@@ -362,4 +363,19 @@ test('with the chat off, entries that open the chat are not announced', () => {
   ];
   assert.deepEqual(offeredWhatsNew(list, false).map(e => e.id), ['tool', 'plain']);
   assert.deepEqual(offeredWhatsNew(list, true).map(e => e.id), ['chat', 'tool', 'plain']);
+});
+
+test('Profile list: an admin reads the teacher entries as plain notes, never a student-only one', () => {
+  const list = [entry('t', '2026-11-01', ['teacher']), entry('s', '2026-11-02', ['student']), entry('all', '2026-11-03')];
+  const now = entryTime('2026-12-01');
+  for (const role of ['school_admin', 'system_admin']) {
+    const got = profileWhatsNewFor(role, now, list);
+    assert.deepEqual(got.entries.map(e => e.id), ['all', 't'], role);
+    assert.equal(got.canTry, false, role);
+  }
+  const teacher = profileWhatsNewFor('teacher', now, list);
+  assert.deepEqual(teacher.entries.map(e => e.id), ['all', 't']);
+  assert.equal(teacher.canTry, true);
+  assert.deepEqual(profileWhatsNewFor('student', now, list).entries.map(e => e.id), ['all', 's']);
+  assert.deepEqual(profileWhatsNewFor(undefined, now, list), { entries: [], canTry: false });
 });
