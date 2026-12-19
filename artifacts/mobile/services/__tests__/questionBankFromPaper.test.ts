@@ -40,11 +40,15 @@ test('multiple choice: id of the option equal to the answer', () => {
 
 test('multiple choice skips: options, key', () => {
   assert.equal(bankQuestionFromPaper(quiz({ type: 'multiple_choice', options: ['أ'], correctAnswer: 'أ' })), 'options');
+  // the server needs three or more options
+  assert.equal(bankQuestionFromPaper(quiz({ type: 'multiple_choice', options: ['أ', 'ب'], correctAnswer: 'أ' })), 'options');
+  assert.equal(bankQuestionFromPaper(quiz({ type: 'multiple_choice', options: ['صح', 'خطأ'], correctAnswer: 'صح' })), 'options');
+  assert.equal(bankQuestionFromPaper(ws({ options: ['صح', 'خطأ'], answer: 'صح' }, { sectionType: 'multiple_choice' })), 'options');
   assert.equal(bankQuestionFromPaper(quiz({ type: 'multiple_choice', options: ['أ', 'أ'], correctAnswer: 'أ' })), 'options');
   assert.equal(bankQuestionFromPaper(quiz({ type: 'multiple_choice', options: ['أ', ''], correctAnswer: 'أ' })), 'options');
-  assert.equal(bankQuestionFromPaper(quiz({ type: 'multiple_choice', options: ['أ', 'ب'], correctAnswer: 'ج' })), 'key');
-  assert.equal(bankQuestionFromPaper(quiz({ type: 'multiple_choice', options: ['أ', 'ب'], correctAnswer: '' })), 'key');
-  assert.equal(bankQuestionFromPaper(quiz({ type: 'multiple_choice', text: ' ', options: ['أ', 'ب'], correctAnswer: 'أ' })), 'text');
+  assert.equal(bankQuestionFromPaper(quiz({ type: 'multiple_choice', options: ['أ', 'ب', 'ج'], correctAnswer: 'د' })), 'key');
+  assert.equal(bankQuestionFromPaper(quiz({ type: 'multiple_choice', options: ['أ', 'ب', 'ج'], correctAnswer: '' })), 'key');
+  assert.equal(bankQuestionFromPaper(quiz({ type: 'multiple_choice', text: ' ', options: ['أ', 'ب', 'ج'], correctAnswer: 'أ' })), 'text');
 });
 
 test('true/false: ar and en pairs', () => {
@@ -63,7 +67,11 @@ test('fill blank: one underscore run becomes {{1}}', () => {
   assert.equal(ok(quiz({ type: 'fill_blank', text: 'x __________ y', correctAnswer: '3' })).body['template'], 'x {{1}} y');
 });
 
-test('fill blank skips: none, several, no key', () => {
+test('fill blank skips: none, several, no key, only a blank, too long', () => {
+  assert.equal(bankQuestionFromPaper(quiz({ type: 'fill_blank', text: ' ______ ', correctAnswer: 'a' })), 'text');
+  assert.equal(bankQuestionFromPaper(quiz({ type: 'fill_blank', text: 'x'.repeat(4001) + ' ___', correctAnswer: 'a' })), 'text');
+  assert.equal(bankQuestionFromPaper(quiz({ text: 'x'.repeat(4001) })), 'text');
+  assert.equal(bankQuestionFromPaper(quiz({ type: 'multiple_choice', options: ['a'.repeat(501), 'b', 'c'], correctAnswer: 'b' })), 'text');
   assert.equal(bankQuestionFromPaper(quiz({ type: 'fill_blank', text: 'لا فراغ', correctAnswer: 'a' })), 'blanks');
   assert.equal(bankQuestionFromPaper(quiz({ type: 'fill_blank', text: '______ و ______', correctAnswer: 'a' })), 'blanks');
   assert.equal(bankQuestionFromPaper(quiz({ type: 'fill_blank', text: 'a ______', correctAnswer: ' ' })), 'key');
@@ -72,7 +80,7 @@ test('fill blank skips: none, several, no key', () => {
 test('short answer', () => {
   const q = ok(quiz({}));
   assert.deepEqual(q.body, { prompt: 'ما عاصمة الأردن؟' });
-  assert.deepEqual(q.expectedAnswer, { modelAnswer: 'عمّان' });
+  assert.deepEqual(q.expectedAnswer, { modelAnswer: 'عمّان', keyConcepts: ['عمّان'] });
   assert.equal(bankQuestionFromPaper(quiz({ text: '' })), 'text');
   assert.equal(bankQuestionFromPaper(quiz({ correctAnswer: '' })), 'key');
 });
@@ -99,7 +107,8 @@ test('worksheet answer space is removed (ar, en, trailing spaces)', () => {
 });
 
 test('worksheet types are read from shape when no section type is passed', () => {
-  assert.equal(ok(ws({ options: ['أ', 'ب'], answer: 'ب' })).type, 'multiple_choice');
+  assert.equal(ok(ws({ options: ['أ', 'ب', 'ج'], answer: 'ب' })).type, 'multiple_choice');
+  assert.equal(bankQuestionFromPaper(ws({ options: ['أ', 'ب'], answer: 'ب' })), 'options');
   assert.equal(ok(ws({ options: ['صح', 'خطأ'], answer: 'صح' })).type, 'true_false');
   assert.equal(ok(ws({ options: ['True', 'False'], answer: 'False' })).type, 'true_false');
   assert.equal(ok(ws({ text: 'القلب هو ________', answer: 'عضلة' })).type, 'fill_blank');
@@ -153,7 +162,7 @@ function row(partial: Partial<BankQuestion>): BankQuestion {
   } as BankQuestion;
 }
 const rows: BankQuestion[] = [
-  row({ type: 'multiple_choice', body: { stem: 'ما ناتج 2 + 2؟', options: [{ id: 'a', text: '3' }, { id: 'b', text: '4' }] }, expectedAnswer: { optionIds: ['b'] } }),
+  row({ type: 'multiple_choice', body: { stem: 'ما ناتج 2 + 2؟', options: [{ id: 'a', text: '3' }, { id: 'b', text: '4' }, { id: 'c', text: '5' }] }, expectedAnswer: { optionIds: ['b'] } }),
   row({ type: 'true_false', body: { statement: 'الأرض كروية' }, expectedAnswer: { value: true } }),
   row({ type: 'fill_blank', body: { template: 'عاصمة الأردن {{1}}' }, expectedAnswer: { blanks: [{ accept: ['عمّان'] }] } }),
   row({ type: 'short_answer', body: { prompt: 'عرّف الذرة' }, expectedAnswer: { modelAnswer: 'أصغر وحدة' } }),
@@ -203,7 +212,11 @@ test('a paper from bankRowsToQuiz is recognised as from the bank', () => {
 
 test('source pin: pure, and claims nothing about the key', () => {
   const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'questionBankFromPaper.ts'), 'utf8');
-  for (const bad of ["'react-native", "'expo", 'apiClient', 'palette', 'verified', 'computed', 'keyBasis', 'key_basis', 'verification', 'origin']) {
+  for (const bad of ["'react-native", "'expo", 'apiClient', 'palette']) {
     assert.ok(!src.includes(bad), `questionBankFromPaper.ts must not mention ${bad}`);
+  }
+  // Assignments and keys, not words: the comments may talk about them.
+  for (const bad of [/\borigin\s*:/, /\bkeyBasis\b/, /\bkey_basis\b/, /\bverified\s*:/, /\bcomputed\s*:/, /\bverification\s*:/]) {
+    assert.ok(!bad.test(src), `questionBankFromPaper.ts must not set ${bad}`);
   }
 });

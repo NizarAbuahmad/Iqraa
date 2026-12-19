@@ -40,6 +40,9 @@ export interface BankSaveQuestion {
 }
 
 const MAX_MARKS = 20;
+// The server refuses longer text outright (rebuild.ts); skipping here keeps one long question from costing a request.
+const MAX_TEXT = 4000;
+const MAX_OPTION = 500;
 const TIER: Record<PaperQuestionInput['tier'], BankSaveQuestion['difficulty']> = {
   easy: 'basic',
   medium: 'standard',
@@ -87,10 +90,10 @@ function convertCore(q: QuizQuestion | WorksheetQuestion, type: string, answerRa
   switch (type) {
     case 'multiple_choice': {
       const options = (Array.isArray(q.options) ? q.options : []).map(str);
-      if (options.some(o => !o) || options.length < 2 || new Set(options).size !== options.length) return 'options';
+      if (options.some(o => !o) || options.length < 3 || new Set(options).size !== options.length) return 'options';
       const hit = options.filter(o => o === answer);
       if (!answer || hit.length !== 1) return 'key';
-      if (!rawText) return 'text';
+      if (!rawText || rawText.length > MAX_TEXT || options.some(o => o.length > MAX_OPTION)) return 'text';
       const list = options.map((text, i) => ({ id: `o${i + 1}`, text }));
       return {
         type: 'multiple_choice',
@@ -99,7 +102,7 @@ function convertCore(q: QuizQuestion | WorksheetQuestion, type: string, answerRa
       };
     }
     case 'true_false': {
-      if (!rawText) return 'text';
+      if (!rawText || rawText.length > MAX_TEXT) return 'text';
       const pair = PAIRS.find(p => p.yes === answer || p.no === answer);
       if (!pair) return 'key';
       return { type: 'true_false', body: { statement: rawText }, expectedAnswer: { value: answer === pair.yes } };
@@ -107,18 +110,21 @@ function convertCore(q: QuizQuestion | WorksheetQuestion, type: string, answerRa
     case 'fill_blank': {
       const runs = rawText.match(BLANK_RUN)?.length ?? 0;
       if (runs !== 1) return 'blanks';
+      const template = rawText.replace(BLANK_RUN, '{{1}}');
+      if (template === '{{1}}' || template.length > MAX_TEXT) return 'text';
       if (!answer) return 'key';
       return {
         type: 'fill_blank',
-        body: { template: rawText.replace(BLANK_RUN, '{{1}}') },
+        body: { template },
         expectedAnswer: { blanks: [{ accept: [answer] }] },
       };
     }
     case 'short_answer': {
       const prompt = withoutAnswerSpace(rawText).text;
-      if (!prompt) return 'text';
+      if (!prompt || prompt.length > MAX_TEXT) return 'text';
       if (!answer) return 'key';
-      return { type: 'short_answer', body: { prompt }, expectedAnswer: { modelAnswer: answer } };
+      // The server's open-response check needs key concepts to grade meaning against; the answer is the only one a paper has.
+      return { type: 'short_answer', body: { prompt }, expectedAnswer: { modelAnswer: answer, keyConcepts: [answer] } };
     }
     default:
       return 'type';
