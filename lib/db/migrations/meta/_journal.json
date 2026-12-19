@@ -267,6 +267,13 @@
       "when": 1797186249900,
       "tag": "0037_colossal_scorpion",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797576039181,
+      "tag": "0038_dear_george_stacy",
+      "breakpoints": true
     }
   ]
 }

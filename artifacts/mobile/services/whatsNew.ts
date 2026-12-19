@@ -42,11 +42,20 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
     id: 'exam-close-collects',
     // The day it merges — re-date it if the merge is another day.
-    date: '2026-12-18',
+    date: '2026-12-19',
     roles: ['teacher'],
     titleKey: 'whatsNewCloseCollectTitle',
     bodyKey: 'whatsNewCloseCollectBody',
     route: '/evaluations',
+  },
+  {
+    id: 'live-team-mode',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-18',
+    roles: ['teacher'],
+    titleKey: 'whatsNewLiveTeamsTitle',
+    bodyKey: 'whatsNewLiveTeamsBody',
+    // No `route`: a live game starts from a deck's presenter, there is no screen to jump to.
   },
   {
     id: 'arabic-corner-audio',

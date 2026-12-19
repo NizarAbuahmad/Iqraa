@@ -515,6 +515,217 @@ describeDb("live games over HTTP, against a real database", () => {
     });
   });
 
+  describe("team mode", () => {
+    let tala: string;
+    const asTala = (method: string, path: string, body?: unknown) => call(method, path, { userId: tala, body });
+    const deal = (gid: string, count: unknown, userId: string | undefined = tala) =>
+      call("POST", `/live-host/games/${gid}/teams`, { userId, body: { count } });
+    const hostGame = (gid: string) => asTala("GET", `/live-host/games/${gid}`);
+    const newTeamGame = () => newGame(tala);
+    const joinTeam = async (gameCode: string, name: string) => {
+      const r = await call("POST", `/live/${gameCode}/join`, { body: { name } });
+      assert.equal(r.status, 201, `${name} joins`);
+      return { token: r.json.playerToken as string, id: r.json.playerId as string };
+    };
+    const seedNamed = (gid: string, prefix: string, n: number) =>
+      sql(
+        `INSERT INTO live_players (game_id, name, name_key, token_hash)
+         SELECT $1::uuid, $2::text || i, lower($2::text) || i, 'seed-' || $1::text || '-' || $2::text || '-' || i
+         FROM generate_series(1, $3::int) AS i`,
+        [gid, prefix, n],
+      );
+    const teamsOf = async (gid: string) =>
+      (await sql(`SELECT name, team_index FROM live_players WHERE game_id = $1 AND kicked_at IS NULL ORDER BY name`, [gid]))
+        .rows as { name: string; team_index: number | null }[];
+    const sizesOf = (rows: { team_index: number | null }[], count: number) =>
+      Array.from({ length: count }, (_, i) => rows.filter(r => r.team_index === i).length);
+
+    before(async () => {
+      tala = await user("teacher", "Tala");
+    });
+
+    it("deals only for the hosting teacher, and only with two players per team", async () => {
+      const g = await newTeamGame();
+      await seedNamed(g.id, "a", 3);
+      // (`deal(g.id, 2, undefined)` would fall back to the default teacher, so the anonymous call is spelled out.)
+      assert.equal((await call("POST", `/live-host/games/${g.id}/teams`, { body: { count: 2 } })).status, 401);
+      assert.equal((await deal(g.id, 2, otherTeacher)).status, 404, "another teacher sees no such game");
+      assert.equal((await deal("00000000-0000-4000-8000-000000000000", 2)).status, 404);
+      const few = await deal(g.id, 2);
+      assert.equal(few.status, 409);
+      assert.equal(few.json.code, "too_few_players");
+    });
+
+    it("refuses a count that is not 2 to 6", async () => {
+      const g = await newTeamGame();
+      await seedNamed(g.id, "a", 12);
+      for (const bad of [1, 7, 0, 2.5, "3", undefined, true]) {
+        const r = await deal(g.id, bad);
+        assert.equal(r.status, 400, String(bad));
+        assert.equal(r.json.code, "invalid");
+      }
+    });
+
+    it("deals balanced teams, reshuffles on a second press, and turns teams off with null", async () => {
+      const g = await newTeamGame();
+      await seedNamed(g.id, "a", 7);
+      const first = await deal(g.id, 3);
+      assert.equal(first.status, 200);
+      assert.equal(first.json.teamCount, 3);
+      assert.deepEqual(first.json.teams.map((t: { index: number }) => t.index).sort(), [0, 1, 2]);
+      assert.deepEqual(sizesOf(await teamsOf(g.id), 3).sort(), [2, 2, 3]);
+      assert.ok(first.json.players.every((p: { score?: number }) => !("score" in p)), "the host view carries no individual score");
+
+      const again = await deal(g.id, 2);
+      assert.equal(again.json.teamCount, 2, "a second press can change the count");
+      assert.deepEqual(sizesOf(await teamsOf(g.id), 2).sort(), [3, 4]);
+      assert.ok((await teamsOf(g.id)).every(r => r.team_index === 0 || r.team_index === 1));
+
+      const off = await deal(g.id, null);
+      assert.equal(off.status, 200);
+      assert.ok(!("teamCount" in off.json), "no teamCount once teams are off");
+      assert.ok((await teamsOf(g.id)).every(r => r.team_index === null));
+      assert.ok(off.json.players.every((p: { score?: number }) => typeof p.score === "number"), "scores are back");
+    });
+
+    it("leaves kicked players out of the deal, and clears the team a kicked child held", async () => {
+      const g = await newTeamGame();
+      await seedNamed(g.id, "a", 6);
+      assert.equal((await deal(g.id, 2)).status, 200);
+      assert.deepEqual(sizesOf(await teamsOf(g.id), 2), [3, 3]);
+      // Two children are kicked AFTER they were dealt, so each still holds a team_index.
+      await sql(`UPDATE live_players SET kicked_at = now() WHERE game_id = $1 AND name IN ('a5', 'a6')`, [g.id]);
+      const held = (await sql(`SELECT team_index FROM live_players WHERE game_id = $1 AND kicked_at IS NOT NULL`, [g.id])).rows;
+      assert.ok(held.every(k => k.team_index !== null), "precondition: the kicked rows still hold a team");
+      const r = await deal(g.id, 2);
+      assert.equal(r.status, 200);
+      assert.deepEqual(sizesOf(await teamsOf(g.id), 2), [2, 2]);
+      const kicked = (await sql(`SELECT team_index FROM live_players WHERE game_id = $1 AND kicked_at IS NOT NULL`, [g.id])).rows;
+      assert.equal(kicked.length, 2);
+      assert.ok(kicked.every(k => k.team_index === null), "a kicked child is not dealt, and keeps no stale team");
+    });
+
+    it("will not start until every team has two, starts after a re-deal, and then will not deal again", async () => {
+      const g = await newTeamGame();
+      await seedNamed(g.id, "a", 4);
+      assert.equal((await deal(g.id, 2)).status, 200);
+      // A kick in the lobby leaves one team with a single child.
+      const victim = (await teamsOf(g.id))[0]!;
+      await sql(`UPDATE live_players SET kicked_at = now() WHERE game_id = $1 AND name = $2`, [g.id, victim.name]);
+      const blocked = await asTala("POST", `/live-host/games/${g.id}/advance`, { action: "start" });
+      assert.equal(blocked.status, 409);
+      assert.equal(blocked.json.code, "teams_not_ready");
+      assert.equal((await hostGame(g.id)).json.state, "lobby", "still in the lobby");
+
+      // Three players cannot make two teams of two.
+      assert.equal((await deal(g.id, 2)).json.code, "too_few_players");
+      await seedNamed(g.id, "b", 3); // 3 + 3 live players
+      assert.equal((await deal(g.id, 3)).status, 200);
+      const started = await asTala("POST", `/live-host/games/${g.id}/advance`, { action: "start" });
+      assert.equal(started.status, 200);
+      assert.equal(started.json.state, "question");
+      const late = await deal(g.id, 2);
+      assert.equal(late.status, 409);
+      assert.equal(late.json.code, "bad_transition");
+    });
+
+    it("starts a game without teams exactly as before", async () => {
+      const g = await newTeamGame();
+      await seedNamed(g.id, "a", 1);
+      const started = await asTala("POST", `/live-host/games/${g.id}/advance`, { action: "start" });
+      assert.equal(started.status, 200);
+      assert.ok(!("teamCount" in started.json) && !("teams" in started.json));
+    });
+
+    it("puts a child who joins after the deal in the smallest team, lowest index on a tie", async () => {
+      const g = await newTeamGame();
+      await seedNamed(g.id, "a", 6);
+      assert.equal((await deal(g.id, 3)).status, 200); // 2, 2, 2
+      await joinTeam(g.code, "Late1");
+      let rows = await teamsOf(g.id);
+      assert.deepEqual(sizesOf(rows, 3), [3, 2, 2]);
+      assert.equal(rows.find(r => r.name === "Late1")!.team_index, 0, "a three-way tie goes to team 0");
+      await joinTeam(g.code, "Late2");
+      rows = await teamsOf(g.id);
+      assert.equal(rows.find(r => r.name === "Late2")!.team_index, 1, "now team 1 is the first smallest");
+      assert.deepEqual(sizesOf(rows, 3), [3, 3, 2]);
+    });
+
+    it("leaves a join into a game without teams with no team", async () => {
+      const g = await newTeamGame();
+      await joinTeam(g.code, "Solo");
+      assert.equal((await teamsOf(g.id))[0]!.team_index, null);
+    });
+
+    it("keeps balance when joins and a deal happen together", async () => {
+      const g = await newTeamGame();
+      await seedNamed(g.id, "a", 8);
+      const results = await Promise.all([
+        deal(g.id, 2),
+        ...Array.from({ length: 6 }, (_, i) => call("POST", `/live/${g.code}/join`, { body: { name: `Racer${i}` } })),
+      ]);
+      assert.equal(results[0]!.status, 200);
+      const rows = await teamsOf(g.id);
+      const sizes = sizesOf(rows, 2);
+      assert.equal(sizes[0]! + sizes[1]!, rows.length, "no child is left without a team");
+      assert.ok(Math.abs(sizes[0]! - sizes[1]!) <= 1, `balanced: ${sizes.join(",")}`);
+    });
+
+    it("plays a team game: standings over HTTP carry team averages and no personal rank", async () => {
+      const g = await newTeamGame();
+      const names = ["Ann", "Ben", "Cy", "Di"];
+      const players = await Promise.all(names.map(n => joinTeam(g.code, n)));
+      assert.equal((await deal(g.id, 2)).status, 200);
+      const rows = await teamsOf(g.id);
+      const teamOf = (name: string) => rows.find(r => r.name === name)!.team_index as number;
+      const byTeam = (t: number) => names.filter(n => teamOf(n) === t);
+      assert.equal(byTeam(0).length, 2);
+      assert.equal(byTeam(1).length, 2);
+      const idOf = (name: string) => players[names.indexOf(name)]!.id;
+      const stateOf = (name: string) =>
+        call("GET", `/live/${g.code}/state`, { live: players[names.indexOf(name)]!.token });
+
+      const lobbyState = await stateOf("Ann");
+      assert.equal(lobbyState.json.team.index, teamOf("Ann"), "a player is told their team in the lobby");
+
+      assert.equal((await asTala("POST", `/live-host/games/${g.id}/advance`, { action: "start" })).status, 200);
+      assert.equal((await asTala("POST", `/live-host/games/${g.id}/advance`, { action: "reveal" })).status, 200);
+      // Team 0: (900 + 700) / 2 = 800; team 1: (600 + 0) / 2 = 300. Seed the points straight in.
+      const [a0, a1] = byTeam(0) as [string, string];
+      const [b0] = byTeam(1) as [string, string];
+      for (const [name, points] of [[a0, 900], [a1, 700], [b0, 600]] as const) {
+        await sql(
+          `INSERT INTO live_answers (game_id, player_id, question_index, choice, correct, points) VALUES ($1, $2, 0, 1, true, $3)`,
+          [g.id, idOf(name), points],
+        );
+      }
+
+      const expectedTeams = [
+        { index: 0, score: 800, rank: 1, size: 2 },
+        { index: 1, score: 300, rank: 2, size: 2 },
+      ];
+      for (const name of ["Ann", "Cy"]) {
+        const v = (await stateOf(name)).json;
+        assert.deepEqual(v.teams, expectedTeams);
+        assert.deepEqual(v.me, { name }, "no personal score or rank");
+        assert.deepEqual(v.top, []);
+        assert.equal(v.team.index, teamOf(name));
+        assert.ok(!JSON.stringify(v).includes('"score":900'), "another child's points are not in the view");
+      }
+      const hostView = (await hostGame(g.id)).json;
+      assert.deepEqual(hostView.teams, expectedTeams);
+      assert.ok(hostView.players.every((p: { score?: number }) => !("score" in p)));
+      const hostNames = hostView.players.map((p: { name: string }) => p.name);
+      assert.deepEqual(hostNames, [...hostNames].sort(), "host list is in name order");
+
+      // A kick takes the child out of the average at once.
+      const kick = await asTala("POST", `/live-host/games/${g.id}/kick`, { playerId: idOf(a1) });
+      assert.equal(kick.status, 204);
+      const afterKick = (await hostGame(g.id)).json;
+      assert.deepEqual(afterKick.teams.find((t: { index: number }) => t.index === 0), { index: 0, score: 900, rank: 1, size: 1 });
+    });
+  });
+
   it("treats a game older than six hours as gone for players and ended for the host", async () => {
     const g = await call("POST", "/live-host/games", { userId: teacher, body: GAME });
     const oldCode = g.json.code as string;
