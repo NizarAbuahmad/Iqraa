@@ -675,6 +675,20 @@ describe("API mount order", { skip: built ? false : "run `pnpm build` first" }, 
     assert.equal(resolve.status, 401, "resolving an artifact report must require a token");
   });
 
+  it("guards the question-bank approval queue, and a look-alike path is not claimed by it", async () => {
+    const id = "00000000-0000-0000-0000-000000000000";
+    const drafts = await fetch(`${base}/moderation/question-bank/drafts`);
+    assert.equal(drafts.status, 401, "the approval queue must require a token");
+    for (const action of ["approve", "retire"]) {
+      const res = await fetch(`${base}/moderation/question-bank/${action}`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: [id] }),
+      });
+      assert.equal(res.status, 401, `${action} must require a token`);
+    }
+    const lookalike = await fetch(`${base}/moderation/question-banks`);
+    assert.equal(lookalike.status, 404, "a path that only starts like the queue must stay unowned (404, not 401)");
+  });
+
   it("guards roster, evaluation, attempt and workspace routes", async () => {
     for (const route of ["/students", "/classes", "/evaluations", "/attempts", "/workspace/items"]) {
       const res = await fetch(`${base}${route}`);
