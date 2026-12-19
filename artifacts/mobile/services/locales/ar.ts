@@ -4649,7 +4649,9 @@ export const ar = {
   qbAdminApprove: 'اعتمد المحدد',
   qbAdminRetire: 'اسحب المحدد',
   qbAdminApproveConfirm: (n: number) => `${n === 1 ? 'سيُتاح السؤال المحدد' : `ستُتاح الأسئلة المحددة (${liveAr(arQuestionsPhrase(n))})`} لكل المعلمين في بنك الأسئلة. الاعتماد لا يعني أن مدقّقًا فحص المفتاح. هل قرأت الصياغة والمفتاح؟`,
-  qbAdminRetireConfirm: (n: number) => `${n === 1 ? 'سيُسحب السؤال المحدد' : `ستُسحب الأسئلة المحددة (${liveAr(arQuestionsPhrase(n))})`} من بنك الأسئلة ولن يراه المعلمون بعد ذلك. أي نسخة منه وُضعت في تقييم من قبل تبقى كما هي.`,
+  qbAdminRetireConfirm: (n: number) => (n === 1
+    ? 'سيُسحب السؤال المحدد من بنك الأسئلة ولن يراه المعلمون بعد ذلك. أي نسخة منه وُضعت في تقييم من قبل تبقى كما هي.'
+    : `ستُسحب الأسئلة المحددة (${liveAr(arQuestionsPhrase(n))}) من بنك الأسئلة ولن يراها المعلمون بعد ذلك. أي نسخة منها وُضعت في تقييم من قبل تبقى كما هي.`),
   qbAdminApproved: (done: number, requested: number) => (done === requested
     ? (done === 1 ? 'اعتُمد سؤال واحد' : done === 2 ? 'اعتُمد سؤالان' : done <= 10 ? `اعتُمدت ${liveAr(done)} أسئلة` : `اعتُمد ${liveAr(done)} سؤالًا`)
     : done === 0

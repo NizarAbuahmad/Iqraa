@@ -51,7 +51,8 @@ test('the counted messages agree and say what a partial result means', () => {
   assert.equal(r(4, 4), 'سُحبت ٤ أسئلة');
   assert.match(r(1, 3), /١ من ٣/);
   const c = ar.qbAdminRetireConfirm as (n: number) => string;
-  assert.match(c(1), /تبقى كما هي/);
+  assert.match(c(1), /منه وُضعت/);
+  assert.match(c(7), /منها وُضعت/);
   assert.match(c(7), /٧ أسئلة/);
   assert.match(c(7), /تبقى كما هي/);
   assert.match((en.qbAdminRetireConfirm as (n: number) => string)(2), /already placed in an exam stays/);
