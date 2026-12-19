@@ -19,7 +19,7 @@ import { WhatsNewItem } from '@/components/whatsNew/WhatsNewItem';
 import { goBack } from '@/services/navigation';
 import { trackEvent } from '@/services/analytics';
 import { tourRoleOf } from '@/services/tour';
-import { entriesFor, type WhatsNewEntry } from '@/services/whatsNew';
+import { profileWhatsNewFor, type WhatsNewEntry } from '@/services/whatsNew';
 import { markWhatsNewSeen } from '@/services/whatsNewStorage';
 
 export default function WhatsNewScreen() {
@@ -28,12 +28,13 @@ export default function WhatsNewScreen() {
   const { t, isRTL } = useLanguage();
   const { user } = useAuth();
   const role = tourRoleOf(user?.role);
-  const entries = useMemo(() => (role ? entriesFor(role, Date.now()) : []), [role]);
+  const { entries, canTry } = useMemo(() => profileWhatsNewFor(user?.role, Date.now()), [user?.role]);
   const align = isRTL ? 'right' : 'left';
 
   useEffect(() => {
-    if (user?.id && entries.length > 0) void markWhatsNewSeen(user.id, entries.map(e => e.id));
-  }, [user?.id, entries]);
+    // An admin only reads the list; marking the teacher entries seen would be wrong for them.
+    if (role && user?.id && entries.length > 0) void markWhatsNewSeen(user.id, entries.map(e => e.id));
+  }, [role, user?.id, entries]);
 
   const tryIt = (entry: WhatsNewEntry) => {
     trackEvent('whats_new_opened', { id: entry.id, source: 'screen' });
@@ -69,7 +70,7 @@ export default function WhatsNewScreen() {
           ) : (
             entries.map(entry => (
               <Surface key={entry.id} style={styles.card}>
-                <WhatsNewItem entry={entry} onTry={tryIt} />
+                <WhatsNewItem entry={entry} onTry={canTry ? tryIt : undefined} />
               </Surface>
             ))
           )}
