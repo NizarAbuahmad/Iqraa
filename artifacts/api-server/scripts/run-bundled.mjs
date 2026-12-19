@@ -18,6 +18,9 @@ export async function bundleTs({ entry, stdin, outName }) {
     bundle: true,
     format: "esm",
     logLevel: "warning",
+    // lib/logger starts pino's worker-thread transport outside production; bundled, that worker cannot be
+    // found and the script dies at import. Left external, pino loads from node_modules as it does in dev.
+    external: ["pino", "pino-pretty"],
     // Same shim as build.mjs: bundled CJS packages (pg) call require.
     banner: {
       js: `import { createRequire as __bannerCrReq } from 'node:module';
@@ -32,6 +35,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const script = process.argv[2];
   if (!script) throw new Error("usage: run-bundled.mjs <script.ts>");
   const out = await bundleTs({ entry: script, outName: `${path.basename(script, ".ts")}.mjs` });
-  const r = spawnSync(process.execPath, [out], { stdio: "inherit", env: process.env });
+  const r = spawnSync(process.execPath, [out, ...process.argv.slice(3)], { stdio: "inherit", env: process.env });
   process.exit(r.status ?? 1);
 }

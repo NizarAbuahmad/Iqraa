@@ -21,7 +21,7 @@ const ALLOWED: Record<string, string> = {
   "routes/auth.ts": "sign-in, sign-up, refresh, password reset and claim run before — or without — a user identity; they own the token tables",
   "routes/admin.ts": "admin-only routes that read and revoke across every user, plus public site-signup ingestion",
   "routes/adminInsights.ts": "system-admin-only usage insights: counts and ranks every user's activity, time spent and profile answers",
-  "routes/moderation.ts": "admin-only: reads the reported thread's messages, which the admin is not a participant of",
+  "routes/moderation.ts": "admin-only: reads the reported thread's messages, which the admin is not a participant of; and the question-bank approval queue reads and moves the shared catalog's AI rows, which a teacher's identity can neither see (a draft) nor write",
   "routes/studentAttempt.ts": "a student takes an exam from a share link with no login, so no identity",
   "routes/messaging.ts": "a recipient's blocks and push tokens belong to the recipient, and a phone handed to another account re-registers a token that still belongs to the last one",
   "routes/roster.ts": "reissuing a login code revokes that account's refresh tokens, and a rename re-derives a linked account's name — both write another user's row, which the app role cannot",
@@ -48,6 +48,7 @@ const ALLOWED: Record<string, string> = {
   "lib/adminNotify.ts": "notifies every system admin from a public, unauthenticated request",
   "lib/emailSuppression.ts": "the unsubscribe link has no user, and a mail is checked against the list on behalf of whoever caused it (a child's sign-up mails their parent); the table has no app-role grant",
   "modules/assessment/attemptGrading.ts": "server-side grading writes the grade tables, which only a teacher's identity may write directly",
+  "modules/questionBank/aiBatchStore.ts": "writes AI-batch drafts into the shared catalog (owner NULL), which the app role's row-level security refuses; runs from a script with no user",
   "modules/questionBank/seedBook.ts": "seeds the shared question catalog, which has no owner: the app role's row-level security policies refuse every catalog write, so only the owner connection can; runs from a script with no user",
 };
 

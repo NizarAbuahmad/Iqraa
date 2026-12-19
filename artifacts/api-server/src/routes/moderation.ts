@@ -26,6 +26,7 @@ import { artifactReportLabel } from "../lib/artifactReportLabel.ts";
 import {
   aiArtifacts,
   aiArtifactReports,
+  bankQuestions,
   chatMessages,
   chatReports,
   chatThreads,
@@ -34,13 +35,16 @@ import {
   type ArtifactReportStatus,
   type ChatReportStatus,
 } from "@workspace/db";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, like, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { authMiddleware, requireRole, type AuthenticatedRequest } from "../middlewares/auth.js";
 import { logger } from "../lib/logger.js";
 import { retireVariant } from "../lib/artifactCache.ts";
 import { APPROVE_MAX, parseApproveBody } from "../lib/lessonExplanation.ts";
 import { markApprovedForStudents } from "../lib/lessonExplanationStore.ts";
+import {
+  parseIdsBody, parseDraftsQuery, lessonLabelOf, groundingOf, subjectOf, SUBJECT_PREFIX,
+} from "../modules/questionBank/adminBody.ts";
 
 const router = Router();
 const ADMIN_ROLES = ["school_admin", "system_admin"];
@@ -460,6 +464,161 @@ router.post(
     } catch (err) {
       logger.error({ err }, "approve lesson explanations failed");
       res.status(500).json({ error: "Failed to approve" });
+    }
+  },
+);
+
+/**
+ * The question bank's approval queue. `system_admin` only, and NOT behind QUESTION_BANK_ENABLED: an admin
+ * reviews the AI batch's drafts while the bank is still off. Per-route guards only, never a `router.use`
+ * (this router is mounted without a prefix). Everything goes through the owner connection: catalog rows
+ * have no owner, and a teacher's identity can neither see a draft nor write the catalog.
+ */
+const AI_CATALOG = and(
+  isNull(bankQuestions.ownerId),
+  eq(bankQuestions.visibility, "catalog"),
+  eq(bankQuestions.origin, "ai_batch"),
+);
+
+/**
+ * GET /moderation/question-bank/drafts?status=draft|approved&subject=math|chem&lessonId=&limit=&offset=
+ *
+ * `total` follows the filters; `openCount` is every draft whatever they are. A lesson's label is read from the
+ * catalog by its id, never derived from a title.
+ */
+router.get(
+  "/moderation/question-bank/drafts",
+  authMiddleware,
+  requireRole(...ARTIFACT_ADMIN_ROLES),
+  async (req, res) => {
+    const parsed = parseDraftsQuery(req.query as Record<string, unknown>);
+    if (!parsed.ok) {
+      res.status(400).json({ error: parsed.error, code: "invalid_query" });
+      return;
+    }
+    const q = parsed.value;
+    try {
+      const where = and(
+        AI_CATALOG,
+        eq(bankQuestions.status, q.status),
+        q.subject ? like(bankQuestions.lessonId, `${SUBJECT_PREFIX[q.subject]}%`) : undefined,
+        q.lessonId ? eq(bankQuestions.lessonId, q.lessonId) : undefined,
+      );
+      const rows = await db
+        .select({
+          id: bankQuestions.id,
+          lessonId: bankQuestions.lessonId,
+          type: bankQuestions.type,
+          body: bankQuestions.body,
+          expectedAnswer: bankQuestions.expectedAnswer,
+          difficulty: bankQuestions.difficulty,
+          marks: bankQuestions.marks,
+          keyBasis: bankQuestions.keyBasis,
+          verification: bankQuestions.verification,
+          status: bankQuestions.status,
+          model: sql<string | null>`${bankQuestions.verification}->'batch'->>'model'`,
+          createdAt: bankQuestions.createdAt,
+        })
+        .from(bankQuestions)
+        .where(where)
+        .orderBy(asc(bankQuestions.lessonId), asc(bankQuestions.createdAt), asc(bankQuestions.id))
+        .limit(q.limit)
+        .offset(q.offset);
+      const [total] = await db.select({ n: sql<number>`count(*)::int` }).from(bankQuestions).where(where);
+      const [open] = await db
+        .select({ n: sql<number>`count(*)::int` })
+        .from(bankQuestions)
+        .where(and(AI_CATALOG, eq(bankQuestions.status, "draft")));
+      res.json({
+        items: rows.map(r => ({
+          ...r,
+          marks: Number(r.marks),
+          subject: subjectOf(r.lessonId),
+          lessonLabel: lessonLabelOf(r.lessonId),
+          grounding: groundingOf(r.verification),
+        })),
+        total: total?.n ?? 0,
+        openCount: open?.n ?? 0,
+      });
+    } catch (err) {
+      logger.error({ err }, "question bank drafts list failed");
+      res.status(500).json({ error: "Failed to load drafts" });
+    }
+  },
+);
+
+/**
+ * POST /moderation/question-bank/approve   Body: { ids: uuid[1..200] }
+ *
+ * One statement. It can only move a catalog `ai_batch` DRAFT, so a book row, a private row, a retired row and an
+ * already-approved row are out of its reach and a repeat approves nothing. Approval never downgrades `verified`
+ * (the verifier's word outranks an admin's reading), and the raw verdict stays in `verification`.
+ */
+router.post(
+  "/moderation/question-bank/approve",
+  authMiddleware,
+  requireRole(...ARTIFACT_ADMIN_ROLES),
+  async (req: AuthenticatedRequest, res) => {
+    const ids = parseIdsBody(req.body);
+    if (!ids) {
+      res.status(400).json({ error: "ids must be 1-200 question ids", code: "invalid_ids" });
+      return;
+    }
+    try {
+      const done = await db
+        .update(bankQuestions)
+        .set({
+          status: "approved",
+          approvedBy: req.user!.id,
+          approvedAt: sql`now()`,
+          updatedAt: sql`now()`,
+          keyBasis: sql`CASE WHEN ${bankQuestions.keyBasis} = 'verified' THEN 'verified' ELSE 'admin_approved_ai' END`,
+        })
+        .where(and(inArray(bankQuestions.id, ids), eq(bankQuestions.status, "draft"), AI_CATALOG))
+        .returning({ id: bankQuestions.id });
+      logger.info({ moderatorId: req.user!.id, requested: ids.length, approved: done.length }, "question bank drafts approved");
+      res.json({ requested: ids.length, approved: done.length });
+    } catch (err) {
+      logger.error({ err }, "approve question bank drafts failed");
+      res.status(500).json({ error: "Failed to approve" });
+    }
+  },
+);
+
+/**
+ * POST /moderation/question-bank/retire   Body: { ids: uuid[1..200] }
+ *
+ * Soft: the row stays (its stem keeps its slot, so a re-run of the batch does not bring it back) and a copy
+ * already on an evaluation or a saved paper is a snapshot and does not change. A teacher's private row is out of
+ * reach (they retire their own). Any CATALOG row can be retired here, a book row included; the screen lists only
+ * `ai_batch` rows.
+ */
+router.post(
+  "/moderation/question-bank/retire",
+  authMiddleware,
+  requireRole(...ARTIFACT_ADMIN_ROLES),
+  async (req: AuthenticatedRequest, res) => {
+    const ids = parseIdsBody(req.body);
+    if (!ids) {
+      res.status(400).json({ error: "ids must be 1-200 question ids", code: "invalid_ids" });
+      return;
+    }
+    try {
+      const done = await db
+        .update(bankQuestions)
+        .set({ status: "retired", updatedAt: sql`now()` })
+        .where(and(
+          inArray(bankQuestions.id, ids),
+          isNull(bankQuestions.ownerId),
+          eq(bankQuestions.visibility, "catalog"),
+          inArray(bankQuestions.status, ["draft", "approved"]),
+        ))
+        .returning({ id: bankQuestions.id });
+      logger.info({ moderatorId: req.user!.id, requested: ids.length, retired: done.length }, "question bank rows retired");
+      res.json({ requested: ids.length, retired: done.length });
+    } catch (err) {
+      logger.error({ err }, "retire question bank rows failed");
+      res.status(500).json({ error: "Failed to retire" });
     }
   },
 );

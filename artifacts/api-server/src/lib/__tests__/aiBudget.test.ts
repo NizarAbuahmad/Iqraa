@@ -24,6 +24,7 @@ import {
   getPromptSlidesModel,
   getUserBudgetLimitUsd,
   isClaudeModel,
+  isSpendHydrated,
   MAX_USER_BUDGET_OVERRIDE_USD,
   parseUserBudgetOverride,
   pickUserBudgetLimitUsd,
@@ -457,4 +458,25 @@ describe("cachedPromptTokensOf", () => {
     const log = readFileSync(new URL("../aiUsageLog.ts", import.meta.url), "utf8");
     assert.match(log, /cachedPromptTokens: row\.cachedPromptTokens \?\? 0/);
   });
+});
+
+describe("isSpendHydrated", () => {
+  it("is false until the month's total has been loaded from the store", () => {
+    assert.equal(isSpendHydrated(), false);
+  });
+});
+
+describe("awaitPendingLedgerWrites", () => { it("waits for tracked writes, survives a rejection, and is capped", async () => {
+  const { trackLedgerWrite, awaitPendingLedgerWrites } = await import("../aiBudget.ts");
+  await awaitPendingLedgerWrites(50); // nothing pending: returns at once
+  let done = false;
+  trackLedgerWrite(new Promise<void>(r => setTimeout(() => { done = true; r(); }, 30)));
+  trackLedgerWrite(Promise.reject(new Error("db down")));
+  await awaitPendingLedgerWrites(2000);
+  assert.equal(done, true);
+  trackLedgerWrite(new Promise<void>(() => {})); // never settles
+  const t0 = Date.now();
+  await awaitPendingLedgerWrites(80);
+  assert.ok(Date.now() - t0 < 1000);
+});
 });

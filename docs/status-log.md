@@ -10,6 +10,45 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Question bank, PR 3a — AI batch and approval — 2026-12-20
+
+**What:** an operator can generate AI draft questions for the bank, and a `system_admin` can read, approve or retire them
+(design: `docs/superpowers/specs/2026-12-20-question-bank-ai-batch-design.md`, plan:
+`docs/superpowers/plans/2026-12-20-question-bank-pr3a.md`). Stacked on 2e (#1741). Still behind `QUESTION_BANK_ENABLED` and the hidden
+Tools card; the screen is admin-only, so there is **no «ما الجديد» entry**. No schema change. **No real batch has been run.**
+- `scripts/generate-question-bank.ts` (`pnpm --filter @workspace/api-server run generate:question-bank`, via `run-bundled.mjs`): in-process, so
+  no route reaches it. Dry run by default (no model call, no write, no verifier call). `--go` needs `--cap=<usd>` and loads the month's spend
+  first (refuses if it did not load); it checks `AI_LIVE_MODE` and `AI_BUDGET_USD` before each call, stops on the cap, prices a reply with no
+  `usage` at the per-call upper bound, records usage under no user, and writes a review-sample file (outside the repo) of what this run inserted.
+  Before spending it probes the maths verifier and refuses unless `--allow-unverified`. Exit codes: 0 done or dry run, 1 failure, 2 refused
+  before spend, 3 stopped early (cap, budget, live mode off, verifier down).
+- `modules/questionBank/aiBatch.ts`: reuses the paper generator (`generateWithModel`), `validateGenerated`, `verifyAnswerKeys`. Lessons are the
+  Grade 10 maths and chemistry knowledge-base lessons (54, 5 without objectives). A **contradicted** key is dropped (the paper generator keeps
+  and flags it; a bank draft has no teacher to read the flag). Figure questions are dropped (the bank drops a figure on rebuild). Chemistry has
+  no verifier and every chemistry draft is `ai_unchecked`; chemistry lessons without book excerpts are skipped. Near-duplicates of the lesson's
+  bank rows and book items are dropped before the verifier is called. Rows are catalog drafts, `origin = ai_batch`, `ON CONFLICT DO NOTHING`, so
+  a re-run never resurrects a retired stem. `key_basis` is `verified` only from a verifier result, else `ai_unchecked`.
+- Admin routes in `routes/moderation.ts` (`system_admin` only): `GET /moderation/question-bank/drafts`, `POST …/approve` (draft AI catalog rows
+  only; sets `admin_approved_ai` **unless the row is already `verified`**), `POST …/retire` (soft; a copy already in an evaluation or saved paper is
+  unchanged). Screen: `app/admin/question-bank.tsx`, listed on the admin dashboard.
+- Also changed: a teacher's copy of an approved AI row, saved back to «بنكي», used to be labelled `teacher`; it now keeps the source row's basis
+  only if the body is unedited, else `ai_unchecked` (`keyBasis.ts`, `save.ts`). `run-bundled.mjs` forwards its arguments and treats `pino` as
+  external (local scripts and DB tests only; the Cloud Run build is untouched). `aiBudget.ts` gains `isSpendHydrated()` and an awaitable ledger.
+
+**Verified:** root typecheck; the question-bank API, route, RLS and mount-order tests against a throwaway Postgres; mobile suites for the new
+screen and strings. Browser (real API, throwaway DB, 59 planted drafts): list, filters, paging, approve (a verified row kept «تم التحقق»),
+retire, a teacher refused with no requests, Arabic RTL, English, dark, Latin maths in an option. A dry run printed 54 lessons / 49 planned
+calls and wrote nothing; `--go` without `--cap` exits 2.
+
+**Not verified:**
+- **No `--go` run:** no real model call, no real verifier, no real ledger write; the probe and the mid-run stop are tested with fakes. Cost is only the
+  script's estimate (about $0.3 upper bound for all 49 calls at the default model's price). Real Arabic quality, the chemistry grounding hit rate and
+  how many drafts survive are unknown. **A person must read the review sample before the flag is turned on** (CLAUDE.md).
+- Not seen: the dashboard tile, a real partial approve notice, the step-back after emptying the last page, the stale-response guard, devices.
+- The figure rule drops a stem that points at a figure; a stem like «في الشكل» used in another sense is dropped too (fails safe, counted in the report).
+- Retire can retire a ready-made book row if called by hand; the screen lists only AI rows.
+- PR 3b (teacher «بلّغ عن مشكلة» report, its table and queue) is not built.
+
 ## Question bank, PR 2e — save from a generated paper — 2026-12-19
 
 **What:** a teacher can put the questions of a generated quiz or worksheet into their own question bank, from the result screen

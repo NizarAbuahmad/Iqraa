@@ -1,6 +1,6 @@
 import { describe, it, test } from "node:test";
 import assert from "node:assert/strict";
-import { keyBasisForSave, questionIdentityHash, stemText } from "../keyBasis.ts";
+import { keyBasisForSave, keyBasisForBankCopy, isBankCopy, questionIdentityHash, stemText } from "../keyBasis.ts";
 import { stemHash } from "../stemHash.ts";
 
 const ok = { verified: true, code: "verified", source: "sympy" };
@@ -144,5 +144,32 @@ describe("questionIdentityHash: the stem, plus the drawing when there is one", (
       questionIdentityHash("multiple_choice", body({ kind: "number-line", from: 0, to: 0 })),
       questionIdentityHash("multiple_choice", body()),
     );
+  });
+});
+
+describe("a copy of a bank row saved back from a paper", () => {
+  const H = "a".repeat(64);
+  const src = (keyBasis: string, stemHash = H) => ({ keyBasis, stemHash });
+  it("is recognised by the generator the bank stamped on it, edited or not", () => {
+    assert.equal(isBankCopy({ generator: "bank", bankQuestionId: "x" }), true);
+    assert.equal(isBankCopy({ generator: "bank_edited", bankQuestionId: "x" }), true);
+    assert.equal(isBankCopy({ generator: "book" }), true);
+    assert.equal(isBankCopy({ generator: "openai" }), false);
+    assert.equal(isBankCopy(null), false);
+  });
+  it("carries an honest basis only while the copy is the very question", () => {
+    for (const b of ["verified", "computed", "book-key", "admin_approved_ai"] as const) {
+      assert.equal(keyBasisForBankCopy(src(b), H), b);
+      assert.equal(keyBasisForBankCopy(src(b), "b".repeat(64)), "ai_unchecked", `${b} edited`);
+    }
+  });
+  it("never upgrades and never says a person wrote what a model did", () => {
+    assert.equal(keyBasisForBankCopy(src("ai_unchecked"), H), "ai_unchecked");
+    assert.equal(keyBasisForBankCopy(src("something_new"), H), "ai_unchecked");
+    assert.equal(keyBasisForBankCopy(null, H), "ai_unchecked");
+  });
+  it("keeps teacher for a teacher's own row, edited or not", () => {
+    assert.equal(keyBasisForBankCopy(src("teacher"), H), "teacher");
+    assert.equal(keyBasisForBankCopy(src("teacher"), "b".repeat(64)), "teacher");
   });
 });

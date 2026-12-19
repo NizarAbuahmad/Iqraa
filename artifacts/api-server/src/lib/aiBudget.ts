@@ -184,7 +184,7 @@ function recordFixedCost(
   );
   // Not awaited, for the reason `recordUsage` gives. `recordGeneration`
   // never rejects.
-  void recordGeneration({
+  trackLedgerWrite(recordGeneration({
     userId: userId ?? null,
     kind,
     model,
@@ -199,7 +199,7 @@ function recordFixedCost(
     promptTokens: 0,
     completionTokens: 0,
     costUsd: cost,
-  });
+  }));
 }
 
 /**
@@ -252,6 +252,33 @@ let spentUsd = 0;
 let hydrated = false;
 /** Which UTC month `spentUsd` covers, so a rollover zeroes it. */
 let periodStart = currentPeriodStart();
+
+/**
+ * Ledger writes are not awaited by `recordUsage` (a request must not wait on its own bookkeeping), so a
+ * short-lived process such as the question-bank batch has nothing to wait on before it exits. They are
+ * remembered here instead; `awaitPendingLedgerWrites` settles them.
+ */
+const pendingLedgerWrites = new Set<Promise<unknown>>();
+export function trackLedgerWrite(write: Promise<unknown>): void {
+  const settled = write.then(() => undefined, () => undefined); // never rejects, and never throws here either
+  pendingLedgerWrites.add(settled);
+  void settled.then(() => pendingLedgerWrites.delete(settled));
+}
+/** Resolves once every ledger write started so far has settled, or after `timeoutMs`, whichever is first. */
+export async function awaitPendingLedgerWrites(timeoutMs = 5000): Promise<void> {
+  if (pendingLedgerWrites.size === 0) return;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([
+    Promise.all([...pendingLedgerWrites]),
+    new Promise<void>(resolve => { timer = setTimeout(resolve, timeoutMs); }),
+  ]);
+  clearTimeout(timer);
+}
+
+/** Whether the month's total was loaded from the store (a batch run refuses to spend on a guess). */
+export function isSpendHydrated(): boolean {
+  return hydrated;
+}
 
 const DEFAULT_MODEL = "gpt-4o-mini";
 
@@ -664,7 +691,7 @@ export function recordUsage(
   // artifact is already in hand; making the teacher wait on a metrics insert,
   // or failing their request when it errors, would trade something that
   // matters for something that does not. recordGeneration never rejects.
-  void recordGeneration({
+  trackLedgerWrite(recordGeneration({
     userId: detail.userId ?? null,
     kind: detail.kind,
     model,
@@ -679,7 +706,7 @@ export function recordUsage(
     completionTokens,
     costUsd: cost,
     durationMs: detail.durationMs ?? null,
-  });
+  }));
 }
 
 /**
@@ -692,7 +719,7 @@ export function recordUsage(
  * next regeneration handing them the same paper back.
  */
 export function recordCacheHit(model: string, detail: GenerationDetail): void {
-  void recordGeneration({
+  trackLedgerWrite(recordGeneration({
     userId: detail.userId ?? null,
     kind: detail.kind,
     model,
@@ -705,7 +732,7 @@ export function recordCacheHit(model: string, detail: GenerationDetail): void {
     promptTokens: 0,
     completionTokens: 0,
     costUsd: 0,
-  });
+  }));
 }
 
 export function getBudgetStatus(): {
