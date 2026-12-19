@@ -1,6 +1,8 @@
 /**
  * A Kahoot-style live game: a teacher hosts on a projector, students join from
- * any browser with a 6-character code and a typed name — no account.
+ * any browser with a 6-character code and a typed name — no account. Team mode
+ * (modules/live/teams.ts) adds team_count and team_index, both nullable: a game
+ * without teams never sets them.
  *
  * Three small tables, all classified DEFERRED for row-level security
  * (rlsCoverage.test.ts): the join route is unauthenticated, so there is no
@@ -12,7 +14,8 @@
  * question opens, and an answer's points come from now() minus that. Nothing a
  * device sends can move a score.
  */
-import { boolean, index, integer, jsonb, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, index, integer, jsonb, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { users } from "./users";
 
 /** One question as stored. `correctIndex` never reaches a player while the question is open. */
@@ -39,6 +42,8 @@ export const liveGames = pgTable(
     questionStartedAt: timestamp("question_started_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     endedAt: timestamp("ended_at", { withTimezone: true }),
+    /** Null: a game without teams. 2 to 6 once the host has dealt teams (routes/liveHost.ts). */
+    teamCount: integer("team_count"),
   },
   t => [
     index("live_games_host_idx").on(t.hostId),
@@ -46,6 +51,7 @@ export const liveGames = pgTable(
     // game holds children's typed names (live_players), so the sweep must stay
     // cheap. See routes/liveHost.ts.
     index("live_games_created_idx").on(t.createdAt),
+    check("live_games_team_count_range", sql`${t.teamCount} IS NULL OR ${t.teamCount} BETWEEN 2 AND 6`),
   ],
 );
 
@@ -63,6 +69,8 @@ export const livePlayers = pgTable(
     tokenHash: text("token_hash").notNull().unique(),
     joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
     kickedAt: timestamp("kicked_at", { withTimezone: true }),
+    /** Null until the host deals teams, or in a game without teams. `0 .. team_count - 1` otherwise. */
+    teamIndex: integer("team_index"),
   },
   t => [unique("live_players_game_name_unique").on(t.gameId, t.nameKey)],
 );

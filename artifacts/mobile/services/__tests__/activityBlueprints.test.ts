@@ -18,7 +18,7 @@ import {
 } from '@/services/ai/activityBlueprints.ts';
 import type { ActivityOutput, AIRequest } from '@/services/ai/AIService.ts';
 
-const TYPES = ['individual', 'group', 'discussion', 'hands-on', 'game', 'debate', 'role-play', 'presentation', 'peer-teaching', 'think-pair-share', 'press-conference', 'gallery-walk', 'fishbowl', 'numbered-heads', 'reciprocal', 'jigsaw', 'inside-outside', 'solution-chain'] as const;
+const TYPES = ['individual', 'group', 'discussion', 'hands-on', 'game', 'debate', 'role-play', 'presentation', 'peer-teaching', 'think-pair-share', 'press-conference', 'gallery-walk', 'fishbowl', 'numbered-heads', 'reciprocal', 'jigsaw', 'inside-outside', 'solution-chain', 'say-it-back'] as const;
 
 /** Lessons chosen to cover both generator paths: the concrete math bank, and
  *  the concept path a chemistry lesson takes. */
@@ -367,6 +367,27 @@ describe('each format carries the structure that defines it', () => {
     assert.ok(!/تصويت|الفائز|نقاط/.test(text), 'no vote, winner or points');
   });
 
+  // Say it back (2026-12-18): restate before replying, «صحيح» before adding, nothing written.
+  it('say-it-back: a restatement «سمعتك تقول…» before any reply, a «صحيح», nothing written', async () => {
+    const a = await aiService.generateActivity({ ...req, activityType: 'say-it-back' } as AIRequest);
+    const text = blob(a);
+    assert.equal(a.steps.length, 5);
+    assert.match(a.steps[0]!.description, /سمعتك تقول…/);
+    assert.match(a.steps[0]!.description, /صحيح/);
+    assert.match(a.steps[0]!.description, /لا يكتب أحد/);
+    assert.match(a.steps[2]!.description, /يتبادل/);
+    assert.match(text, /الإجابة:/, 'the teacher gets the key to both cards');
+    assert.ok(!/تصويت|الفائز|نقاط/.test(text), 'no vote, winner or points');
+  });
+
+  it('say-it-back: the two cards are different items', async () => {
+    const a = await aiService.generateActivity({ ...req, activityType: 'say-it-back' } as AIRequest);
+    const k1 = /الإجابة: ([^]*?)\.\)/.exec(a.steps[1]!.description);
+    const k2 = /الإجابة: ([^]*?)\.\)/.exec(a.steps[2]!.description);
+    assert.ok(k1 && k2, 'both keys are printed');
+    assert.notEqual(k1![1], k2![1]);
+  });
+
   it('solution-chain: the two cards are different items', async () => {
     const a = await aiService.generateActivity({ ...req, activityType: 'solution-chain' } as AIRequest);
     const k1 = /الإجابة: ([^]*?)\.\)/.exec(a.steps[1]!.description);
@@ -408,7 +429,7 @@ describe('each format carries the structure that defines it', () => {
   });
 
   it('the speaking formats work in English and for a subject with no item bank', async () => {
-    for (const activityType of ['debate', 'role-play', 'presentation', 'peer-teaching', 'think-pair-share', 'press-conference', 'gallery-walk', 'fishbowl', 'numbered-heads', 'reciprocal', 'jigsaw', 'inside-outside', 'solution-chain']) {
+    for (const activityType of ['debate', 'role-play', 'presentation', 'peer-teaching', 'think-pair-share', 'press-conference', 'gallery-walk', 'fishbowl', 'numbered-heads', 'reciprocal', 'jigsaw', 'inside-outside', 'solution-chain', 'say-it-back']) {
       for (const r of [
         { ...BASE, topic: 'Law of Sines', subject: 'Mathematics', language: 'english' as const },
         { ...BASE, topic: 'الروابط الأيونية', subject: 'الكيمياء', language: 'arabic' as const },

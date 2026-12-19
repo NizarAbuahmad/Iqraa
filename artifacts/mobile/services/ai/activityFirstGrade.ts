@@ -751,6 +751,36 @@ Then I sit the children in groups of four round a picture, give each group a sma
           ? 'أسجّل في قائمة الصف من قال جملة جديدة بعد جملة صديقه، ومن انتظر دوره حتى جاءته اللعبة.'
           : 'I note on the class list who said a new sentence after a friend’s, and who waited for the toy to come to them.',
       };
+    // Say it back (2026-12-18) at this age: two friends; one says a short sentence
+    // about a picture, the other says it back («سمعتك تقول…») and the first nods
+    // or says it again. Nothing is written.
+    case 'say-it-back':
+      return {
+        titleSuffix: ar ? 'أقولها بعدك' : 'I say it after you',
+        groupSize: ar ? 'أزواج من الأصدقاء' : 'Pairs of friends',
+        objective: ar ? `أن يسمع الطفل جملة صديقه عن «${t}» ويقولها بعده قبل أن يقول جملته` : `Each child hears a friend’s sentence about “${t}” and says it after them before saying their own`,
+        materials: [...materials, ar ? 'صورة من الدرس لكل زوج' : 'A picture from the lesson for each pair'],
+        steps: mk(ar ? [
+          ['أقولها بعدك', `${c.show.ar}
+ثم أجلس الأطفال أزواجًا حول صورة وأقول: «يقول صديقك جملة عن الصورة، وأنت تقولها بعده: سمعتك تقول…. ثم تقول جملتك».`],
+          ['الدور الأول', 'يقول الطفل الأول جملة قصيرة عن الصورة، فيقولها صديقه بعده. إن كانت كما قالها هزّ رأسه وقال «نعم»، وإن لم تكن قالها من جديد ببطء. بعد «نعم» يقول الصديق جملته هو.'],
+          ['نتبادل', 'يتبادل الصديقان الدورين مع صورة أخرى. أمرّ بين الأزواج وأقول الجمل معهم بصوت منخفض.'],
+          ['نحكي ما سمعنا', 'يقول كل طفل للصف جملة صديقه بصوت عالٍ، ويصفّق الجميع له. أقول لهم في النهاية ما في الصورة.'],
+        ] : [
+          ['I say it after you', `${c.show.en}
+Then I sit the children in pairs round a picture and say: “Your friend says a sentence about the picture, and you say it after them: I heard you say…. Then you say your own sentence.”`],
+          ['The first turn', 'The first child says a short sentence about the picture and their friend says it after them. If it is how they said it they nod and say “Yes”, and if not they say it again slowly. After “Yes” the friend says their own sentence.'],
+          ['We swap', 'The two friends swap turns with another picture. I walk among the pairs and say the sentences quietly with them.'],
+          ['We tell what we heard', 'Each child tells the class their friend’s sentence in a loud voice, and everyone claps for them. At the end I tell them what is in the picture.'],
+        ], [3, 4, 4, 3]),
+        teacherTips: [tip(1), ar ? 'أقبل أي إعادة قريبة من الجملة؛ فالطفل الصغير يتعلّم أن يستمع إلى صديقه قبل أن يتكلم.' : 'I accept any restatement close to the sentence; a young child is learning to listen to a friend before speaking.'],
+        differentiation: ar
+          ? 'دعم: أبدأ الإعادة للطفل المتردّد («سمعتك تقول…») وهو يكملها. تحدٍّ: يعيد الطفل المتمكّن جملتين متتاليتين من كلام صديقه.'
+          : 'Support: I begin the restatement for a hesitant child (“I heard you say…”) and they finish it. Challenge: a confident child says back two sentences in a row from their friend.',
+        assessment: ar
+          ? 'أسجّل في قائمة الصف من أعاد جملة صديقه قبل أن يقول جملته، ومن انتظر حتى قال صديقه «نعم».'
+          : 'I note on the class list who said their friend’s sentence back before their own, and who waited until their friend said “Yes”.',
+      };
     case 'warmup':
     default:
       if (ctx.revision) {
