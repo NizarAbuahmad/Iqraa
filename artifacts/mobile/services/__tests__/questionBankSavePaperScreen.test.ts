@@ -33,7 +33,8 @@ function screenViolations(code: string, kind: 'quiz' | 'worksheet'): string[] {
   yes('toast goes through the screen\'s own', /useSavePaperToBank\(showToast\)/);
   yes('lesson id from the picked lesson', /const bankLessonId = pickedLesson\.lessonId && scope\.lesson\?\.id === pickedLesson\.lessonId \? pickedLesson\.lessonId : undefined;/);
   no('lesson id from the title', /\btopic\b/, b.replace(/\bscope\.topic\b/g, ''));
-  yes('plan only when bank on, lesson known, paper present', /const paperPlan = bankStatus\.enabled && bankLessonId && result/);
+  yes('plan only when bank on, lesson known, paper present', /const paperPlan = useMemo\(\s*\(\) => \(bankStatus\.enabled && bankLessonId && result/);
+  yes('plan memoised on what it reads', /\[bankStatus\.enabled, bankLessonId, result, diffIdx(, fromBankPaper)?\],/);
   yes('action rendered only from the plan', /\{showSavePaper && paperPlan \? \(/);
   yes('hidden while generating', /const showSavePaper = !!paperPlan && !loading/);
   yes('button import', /import \{ SavePaperToBankButton \} from '@\/components\/generator\/SavePaperToBankButton';/, code);
@@ -68,8 +69,9 @@ function hookViolations(code: string): string[] {
   yes('latch checked and taken', /if \(latch\.current \|\| !lessonId\) return;\s*latch\.current = true;/);
   yes('latch released in finally', /finally \{\s*latch\.current = false;\s*setBusy\(false\);/);
   yes('sequential save helper', /savePaperQuestions\(plan\.questions, question => questionBankApi\.saveContent\(\{ lessonId, question \}\)\)/);
-  yes('one toast per outcome', /t\('qbSavePaperNone'\)[\s\S]*t\('qbSavePaperFailed'\)[\s\S]*t\('qbSavePaperDone', outcome\.saved, outcome\.already, outcome\.skipped\)/);
+  yes('one toast per outcome', /t\('qbSavePaperNone'\)[\s\S]*t\('qbSavePaperFailed'\)[\s\S]*t\('qbSavePaperDone', outcome\.saved, outcome\.already, outcome\.skipped, outcome\.failed\)/);
   yes('a thrown error still answers', /catch \{\s*onToast\(t\('qbSavePaperFailed'\)\);/);
+  yes('press-time capture noted', /at press time/);
   no('parallel saves', /Promise\.all|\.map\(/);
   no('origin or key basis sent', /origin|keyBasis|key_basis/);
   no('verification words', /verified|computed|verification/);
@@ -100,6 +102,7 @@ test('each screen pin catches the edit it exists for (mutated copies)', () => {
     add('button import', "import { SavePaperToBankButton } from '@/components/generator/SavePaperToBankButton';\n", '');
     add('raw Button on a generator screen', '<SavePaperToBankButton', '<Button');
     add('pressing saves this plan under the lesson', 'void savePaper(bankLessonId, paperPlan)', 'void savePaper(topic, paperPlan)');
+    add('plan memoised on what it reads', 'result, diffIdx', 'result');
     add('tier from the picker', 'paperTier(DIFFICULTY_MAP[DIFFICULTY_IDS[diffIdx]])', "'medium'");
     add('writes the saved id', 'const showSavePaper = ', 'const touch = () => setSavedId(undefined); const showSavePaper = ');
     add('verification words', 'const showSavePaper = ', "const note = 'verified'; const showSavePaper = ");
@@ -130,7 +133,8 @@ test('each hook pin catches the edit it exists for (mutated copies)', () => {
     ['latch released in finally', /\} finally \{/, '} /* finally */ {'],
     ['sequential save helper', 'savePaperQuestions(plan.questions,', 'Promise.all(plan.questions.map(q => q.question).map('],
     ['parallel saves', 'savePaperQuestions(plan.questions,', 'Promise.all(plan.questions.map(x => x)); savePaperQuestions(plan.questions,'],
-    ['one toast per outcome', "t('qbSavePaperDone', outcome.saved, outcome.already, outcome.skipped)", "t('qbSavePaperDone', outcome.saved, 0, 0)"],
+    ['press-time capture noted', 'at press time', 'later'],
+    ['one toast per outcome', "t('qbSavePaperDone', outcome.saved, outcome.already, outcome.skipped, outcome.failed)", "t('qbSavePaperDone', outcome.saved, 0, 0, 0)"],
     ['a thrown error still answers', "catch {\n      onToast(t('qbSavePaperFailed'));", 'catch {\n      '],
     ['origin or key basis sent', 'questionBankApi.saveContent({ lessonId, question })', "questionBankApi.saveContent({ lessonId, question, origin: 'paper' })"],
     ['verification words', 'const latch', "const note = 'verified'; const latch"],

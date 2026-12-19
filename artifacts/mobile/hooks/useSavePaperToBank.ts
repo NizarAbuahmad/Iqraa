@@ -18,6 +18,8 @@ export function useSavePaperToBank(onToast: (message: string) => void) {
   const latch = useRef(false);
   const [busy, setBusy] = useState(false);
 
+  // The plan and the lesson id are the ones passed at press time: a picker moved or a paper regenerated while the
+  // saves run cannot change what is being saved.
   const savePaper = async (lessonId: string | undefined, plan: Plan) => {
     if (latch.current || !lessonId) return;
     latch.current = true;
@@ -27,7 +29,7 @@ export function useSavePaperToBank(onToast: (message: string) => void) {
       const outcome = paperSaveOutcome(counts, plan.skipped.length);
       if (outcome.kind === 'none') onToast(t('qbSavePaperNone'));
       else if (outcome.kind === 'failed') onToast(t('qbSavePaperFailed'));
-      else onToast(t('qbSavePaperDone', outcome.saved, outcome.already, outcome.skipped));
+      else onToast(t('qbSavePaperDone', outcome.saved, outcome.already, outcome.skipped, outcome.failed));
     } catch {
       onToast(t('qbSavePaperFailed'));
     } finally {

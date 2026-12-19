@@ -370,9 +370,12 @@ export default function WorksheetScreen() {
   const bankStatus = useQuestionBankStatus();
   const { savePaper, busy: savingPaper } = useSavePaperToBank(showToast);
   const bankLessonId = pickedLesson.lessonId && scope.lesson?.id === pickedLesson.lessonId ? pickedLesson.lessonId : undefined;
-  const paperPlan = bankStatus.enabled && bankLessonId && result && !fromBankPaper
-    ? bankQuestionsFromPaper(worksheetPaperInputs(result, paperTier(DIFFICULTY_MAP[DIFFICULTY_IDS[diffIdx]]), false))
-    : null;
+  const paperPlan = useMemo(
+    () => (bankStatus.enabled && bankLessonId && result && !fromBankPaper
+      ? bankQuestionsFromPaper(worksheetPaperInputs(result, paperTier(DIFFICULTY_MAP[DIFFICULTY_IDS[diffIdx]]), false))
+      : null),
+    [bankStatus.enabled, bankLessonId, result, diffIdx, fromBankPaper],
+  );
   const showSavePaper = !!paperPlan && !loading;
   // qb-save-paper:end
 

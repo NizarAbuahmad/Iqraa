@@ -160,8 +160,8 @@ test('the worksheet-action strings are exact, with the same arity in both langua
 
 test('the save-paper strings are exact, with the same arity in both languages', () => {
   const done = (t: Record<string, unknown>) => t['qbSavePaperDone'] as (...a: number[]) => string;
-  assert.equal(done(ar).length, 3);
-  assert.equal(done(en).length, 3);
+  assert.equal(done(ar).length, 4);
+  assert.equal(done(en).length, 4);
   assert.equal(ar.qbSavePaperAction, 'احفظ أسئلة الورقة في بنكي');
   assert.equal(en.qbSavePaperAction, "Save this paper's questions to my bank");
   assert.equal(ar.qbSavePaperNone, 'لا يمكن وضع أي سؤال من هذه الورقة في بنكي.');
@@ -176,11 +176,16 @@ test('the save-paper strings are exact, with the same arity in both languages', 
   assert.equal(done(ar)(5, 2, 1), 'حُفظت في بنكي ٥ أسئلة، وسؤالان في بنكي من قبل، وسؤال واحد لا يدخل في بنكي.');
   assert.equal(done(ar)(0, 1, 2), 'سؤال واحد في بنكي من قبل، وسؤالان لا يدخلان في بنكي.');
   assert.equal(done(ar)(1, 0, 4), 'حُفظ في بنكي سؤال واحد، و٤ أسئلة لا تدخل في بنكي.');
+  assert.equal(done(ar)(2, 0, 0, 1), 'حُفظ في بنكي سؤالان، وسؤال واحد لم يُحفظ. حاول مرة أخرى.');
+  assert.equal(done(ar)(0, 1, 0, 2), 'سؤال واحد في بنكي من قبل، وسؤالان لم يُحفظا. حاول مرة أخرى.');
+  assert.equal(done(ar)(1, 0, 1, 5), 'حُفظ في بنكي سؤال واحد، وسؤال واحد لا يدخل في بنكي، و٥ أسئلة لم تُحفظ. حاول مرة أخرى.');
+  assert.equal(done(ar)(1, 0, 0, 12), 'حُفظ في بنكي سؤال واحد، و١٢ سؤالًا لم يُحفظ. حاول مرة أخرى.');
+  assert.equal(done(en)(2, 0, 0, 1), 'Saved 2 questions to your bank, 1 question could not be saved. Try again.');
   assert.equal(done(en)(1, 0, 0), 'Saved 1 question to your bank.');
   assert.equal(done(en)(5, 2, 1), "Saved 5 questions to your bank, 2 questions already in your bank, 1 question can't go in your bank.");
   assert.equal(done(en)(0, 3, 0), '3 questions already in your bank.');
   // Saving to the bank never claims a check.
-  for (const text of [done(ar)(3, 1, 1), done(en)(3, 1, 1), ar.qbSavePaperFailed, en.qbSavePaperFailed, ar.qbSavePaperNone, en.qbSavePaperNone] as string[]) {
+  for (const text of [done(ar)(3, 1, 1, 1), done(en)(3, 1, 1, 1), ar.qbSavePaperFailed, en.qbSavePaperFailed, ar.qbSavePaperNone, en.qbSavePaperNone] as string[]) {
     assert.doesNotMatch(text, /تم التحقق|verified|checked/i);
   }
 });

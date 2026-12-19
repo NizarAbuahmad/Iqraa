@@ -4617,14 +4617,15 @@ export const ar = {
   qbWorksheetInstructions: 'أجب عن الأسئلة الآتية.',
   qbWorksheetFailed: 'تعذّر إنشاء ورقة العمل. حاول مرة أخرى.',
   qbSavePaperAction: 'احفظ أسئلة الورقة في بنكي',
-  qbSavePaperDone: (saved: number, already: number, skipped: number) => {
+  qbSavePaperDone: (saved: number, already: number, skipped: number, failed: number) => {
     // Each part is a whole phrase that agrees with its own count; the parts are joined with «، و».
     const count = (n: number) => (n === 1 ? 'سؤال واحد' : n === 2 ? 'سؤالان' : n <= 10 ? `${liveAr(n)} أسئلة` : `${liveAr(n)} سؤالًا`);
     const parts: string[] = [];
     if (saved > 0) parts.push(`${saved >= 3 && saved <= 10 ? 'حُفظت' : 'حُفظ'} في بنكي ${count(saved)}`);
     if (already > 0) parts.push(`${count(already)} في بنكي من قبل`);
     if (skipped > 0) parts.push(`${count(skipped)} ${skipped === 2 ? 'لا يدخلان' : skipped >= 3 && skipped <= 10 ? 'لا تدخل' : 'لا يدخل'} في بنكي`);
-    return `${parts.join('، و')}.`;
+    if (failed > 0) parts.push(`${count(failed)} لم ${failed === 2 ? 'يُحفظا' : failed >= 3 && failed <= 10 ? 'تُحفظ' : 'يُحفظ'}`);
+    return `${parts.join('، و')}.${failed > 0 ? ' حاول مرة أخرى.' : ''}`;
   },
   qbSavePaperNone: 'لا يمكن وضع أي سؤال من هذه الورقة في بنكي.',
   qbSavePaperFailed: 'تعذّر حفظ أسئلة الورقة في بنكي، وقد يكون بعضها قد حُفظ. حاول مرة أخرى.',

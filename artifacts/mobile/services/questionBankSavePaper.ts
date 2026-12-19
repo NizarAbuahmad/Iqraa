@@ -38,18 +38,31 @@ export function worksheetPaperInputs(sheet: WorksheetOutput, tier: Tier, fromBan
 
 export interface PaperSaveCounts { saved: number; already: number; failed: number }
 
-/** One at a time, in paper order. A failure on one question is counted and the rest still go. */
+/** After this many failures in a row the rest are not tried: the network or the server is down, and each try waits. */
+export const MAX_CONSECUTIVE_FAILURES = 3;
+
+/**
+ * One at a time, in paper order. A failure on one question is counted and the rest still go, until
+ * `MAX_CONSECUTIVE_FAILURES` in a row: then the questions not yet tried count as failed, not as attempted.
+ */
 export async function savePaperQuestions(
   questions: readonly { question: BankSaveQuestion }[],
   save: (question: BankSaveQuestion) => Promise<{ created: boolean }>,
 ): Promise<PaperSaveCounts> {
   const counts: PaperSaveCounts = { saved: 0, already: 0, failed: 0 };
-  for (const { question } of questions) {
+  let streak = 0;
+  for (const [i, { question }] of questions.entries()) {
+    if (streak >= MAX_CONSECUTIVE_FAILURES) {
+      counts.failed += questions.length - i;
+      break;
+    }
     try {
       const { created } = await save(question);
+      streak = 0;
       if (created) counts.saved += 1;
       else counts.already += 1;
     } catch {
+      streak += 1;
       counts.failed += 1;
     }
   }
@@ -57,14 +70,14 @@ export async function savePaperQuestions(
 }
 
 /**
- * Which message the result earns. `skipped` is what the converter left out; a question whose request failed
- * counts with it once anything reached the bank, and alone earns the «try again» message.
+ * Which message the result earns. `skipped` is what the converter left out (a retry will not help); `failed` is a
+ * request that did not go through (a retry may). Everything failed earns the «try again» message alone.
  */
 export function paperSaveOutcome(
   counts: PaperSaveCounts,
   skipped: number,
-): { kind: 'none' } | { kind: 'failed' } | { kind: 'done'; saved: number; already: number; skipped: number } {
+): { kind: 'none' } | { kind: 'failed' } | { kind: 'done'; saved: number; already: number; skipped: number; failed: number } {
   if (counts.saved + counts.already + counts.failed === 0) return { kind: 'none' };
   if (counts.saved + counts.already === 0) return { kind: 'failed' };
-  return { kind: 'done', saved: counts.saved, already: counts.already, skipped: skipped + counts.failed };
+  return { kind: 'done', saved: counts.saved, already: counts.already, skipped, failed: counts.failed };
 }

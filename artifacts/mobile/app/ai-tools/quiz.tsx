@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -295,9 +295,12 @@ export default function QuizScreen() {
   const bankStatus = useQuestionBankStatus();
   const { savePaper, busy: savingPaper } = useSavePaperToBank(showToast);
   const bankLessonId = pickedLesson.lessonId && scope.lesson?.id === pickedLesson.lessonId ? pickedLesson.lessonId : undefined;
-  const paperPlan = bankStatus.enabled && bankLessonId && result
-    ? bankQuestionsFromPaper(quizPaperInputs(result.questions, paperTier(DIFFICULTY_MAP[DIFFICULTY_IDS[diffIdx]])))
-    : null;
+  const paperPlan = useMemo(
+    () => (bankStatus.enabled && bankLessonId && result
+      ? bankQuestionsFromPaper(quizPaperInputs(result.questions, paperTier(DIFFICULTY_MAP[DIFFICULTY_IDS[diffIdx]])))
+      : null),
+    [bankStatus.enabled, bankLessonId, result, diffIdx],
+  );
   const showSavePaper = !!paperPlan && !loading && !paperPlan.skipped.some(s => s.reason === 'from_bank');
   // qb-save-paper:end
 

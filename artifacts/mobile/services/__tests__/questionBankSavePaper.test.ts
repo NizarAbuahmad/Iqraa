@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import type { QuizQuestion, WorksheetOutput } from '../ai/AIService.ts';
 import type { BankSaveQuestion } from '../questionBankFromPaper.ts';
 import { bankQuestionsFromPaper } from '../questionBankFromPaper.ts';
-import { paperSaveOutcome, paperTier, quizPaperInputs, savePaperQuestions, worksheetPaperInputs } from '../questionBankSavePaper.ts';
+import { MAX_CONSECUTIVE_FAILURES, paperSaveOutcome, paperTier, quizPaperInputs, savePaperQuestions, worksheetPaperInputs } from '../questionBankSavePaper.ts';
 
 const q = (over: Partial<BankSaveQuestion> = {}): { question: BankSaveQuestion } => ({
   question: { type: 'short_answer', body: { prompt: 'p' }, expectedAnswer: { modelAnswer: 'a', keyConcepts: ['a'] }, difficulty: 'standard', marks: 1, ...over },
@@ -45,11 +45,27 @@ test('saves one at a time in paper order, counting created, already there and fa
   assert.deepEqual(counts, { saved: 2, already: 1, failed: 1 });
 });
 
-test('the outcome: nothing to save, everything failed, or a done line that folds failures into the skipped', () => {
+test('stops after three failures in a row; the questions not tried count as failed, and a success resets the streak', async () => {
+  assert.equal(MAX_CONSECUTIVE_FAILURES, 3);
+  let calls = 0;
+  const down = await savePaperQuestions(Array.from({ length: 10 }, () => q()), async () => { calls += 1; throw new Error('x'); });
+  assert.equal(calls, 3);
+  assert.deepEqual(down, { saved: 0, already: 0, failed: 10 });
+  const pattern = ['fail', 'fail', 'ok', 'fail', 'fail', 'ok'];
+  let n = 0;
+  const mixed = await savePaperQuestions(pattern.map(() => q()), async () => {
+    if (pattern[n++] === 'fail') throw new Error('x');
+    return { created: true };
+  });
+  assert.equal(n, 6);
+  assert.deepEqual(mixed, { saved: 2, already: 0, failed: 4 });
+});
+
+test('the outcome: nothing to save, everything failed, or a done line that keeps failed apart from skipped', () => {
   assert.deepEqual(paperSaveOutcome({ saved: 0, already: 0, failed: 0 }, 3), { kind: 'none' });
   assert.deepEqual(paperSaveOutcome({ saved: 0, already: 0, failed: 2 }, 0), { kind: 'failed' });
-  assert.deepEqual(paperSaveOutcome({ saved: 2, already: 1, failed: 1 }, 2), { kind: 'done', saved: 2, already: 1, skipped: 3 });
-  assert.deepEqual(paperSaveOutcome({ saved: 0, already: 2, failed: 0 }, 0), { kind: 'done', saved: 0, already: 2, skipped: 0 });
+  assert.deepEqual(paperSaveOutcome({ saved: 2, already: 1, failed: 1 }, 2), { kind: 'done', saved: 2, already: 1, skipped: 2, failed: 1 });
+  assert.deepEqual(paperSaveOutcome({ saved: 0, already: 2, failed: 0 }, 0), { kind: 'done', saved: 0, already: 2, skipped: 0, failed: 0 });
 });
 
 test('quiz inputs carry the quiz kind and the tier', () => {
