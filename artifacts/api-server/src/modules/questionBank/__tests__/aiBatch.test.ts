@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import {
   getBooksForSubjectGrade, getUnitsForBook, getLessonsForUnit, getObjectivesForLesson,
 } from "@workspace/curriculum";
@@ -286,6 +288,55 @@ test("a question carrying a drawing is dropped, not stored without it", async ()
   assert.equal(r.droppedVisual, 1);
   assert.equal(h.written.length, 1);
   assert.ok(!JSON.stringify(h.written[0]!.body).includes("function-graph"));
+});
+
+test("a drawing the parser removes (a shape) still drops the question; so does a stem that points at a figure", async () => {
+  const lesson = MATH[0]!;
+  const shape: RawQ = {
+    ...mcq(lesson, "احسب مساحة الدائرة التي نصف قطرها خمسة سنتيمترات تقريبًا", "٧٨٫٥"),
+    visual: { kind: "shape", shape: "circle", unit: "cm", measure: "radius", len: { value: 5, show: "given" } },
+  };
+  const inBody: RawQ = mcq(lesson, "جد قيمة المقدار العددي الآتي بعد التبسيط الكامل للحدود", "جواب ب");
+  (inBody["body"] as Record<string, unknown>)["visual"] = { kind: "function-graph", functions: [{ expr: "x" }], x: [-5, 5] };
+  const pointsAtFigure = mcq(lesson, "اعتمادًا على الشكل المجاور ما قيمة الزاوية المجهولة في المثلث", "جواب ج");
+  const keep = mcq(lesson, "سؤال سليم عن المشتقة الأولى لكثير حدود من الدرجة الثالثة", "جواب د");
+  const h = harness({ replies: () => [shape, inBody, pointsAtFigure, keep], lessonsInOrder: [lesson] });
+  const r = await runBatch(go([lesson]), h.deps);
+  assert.equal(r.droppedVisual, 3);
+  assert.equal(h.written.length, 1);
+  assert.ok(JSON.stringify(h.written[0]!.body).includes("جواب د"));
+});
+
+test("duplicates cost no verifier call", async () => {
+  const lesson = MATH[0]!;
+  const dup = mcq(lesson, simStem(20), "3x^2 - 4", deriv("3x^2 - 4"));
+  const h = harness({ replies: () => [dup], existing: [simStem(20)], lessonsInOrder: [lesson] });
+  const r = await runBatch(go([lesson]), h.deps);
+  assert.equal(r.droppedDuplicate, 1);
+  assert.equal(h.calls.relate, 0);
+  assert.equal(h.written.length, 0);
+});
+
+test("chemistry never reaches the verifier, even when the model sends a check", async () => {
+  const lesson = CHEM[0]!;
+  const withCheck = mcq(lesson, "ما مشتقة الدالة التي ذكرها الكتاب في هذا الدرس الكيميائي؟", "3x^2 - 4", deriv("3x^2 - 4"));
+  const h = harness({
+    replies: () => [withCheck], lessonsInOrder: [lesson], grounding: () => ({ block: "نص من الكتاب المدرسي" }),
+  });
+  await runBatch(go([lesson]), h.deps);
+  assert.equal(h.calls.relate, 0);
+  assert.equal(h.written.length, 1);
+  assert.equal(h.written[0]!.keyBasis, "ai_unchecked");
+  assert.equal((h.written[0]!.verification as { key: { code: string } }).key.code, "no_key");
+});
+
+test("aiBatch.ts loads in a bare child process with no environment", () => {
+  const file = fileURLToPath(new URL("../aiBatch.ts", import.meta.url));
+  const out = spawnSync(process.execPath, ["--experimental-strip-types", "-e", `import(${JSON.stringify(file)}).then(m => console.log(typeof m.runBatch))`], {
+    env: { PATH: process.env["PATH"] ?? "" }, encoding: "utf8",
+  });
+  assert.equal(out.status, 0, out.stderr);
+  assert.match(out.stdout, /function/);
 });
 
 // ---------------------------------------------------------------- idempotence

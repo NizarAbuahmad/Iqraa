@@ -75,7 +75,11 @@ export function parseBatchArgs(argv: readonly string[]): ParsedArgs {
   return { ok: true, args };
 }
 
-/** Is `file` the repository root or something under it? (A sample must never land in the checkout.) */
+/**
+ * Is `file` the repository root or something under it? Purely lexical: it is NOT symlink-safe. The
+ * caller must `fs.realpathSync` the sample's parent directory (and the root) before asking.
+ * A sample must never land in the checkout.
+ */
 export function insideRepo(file: string, repoRoot: string): boolean {
   const rel = path.relative(path.resolve(repoRoot), path.resolve(file));
   if (rel === "") return true;

@@ -180,10 +180,16 @@ export function toDraftRow(args: {
     },
     status: "draft",
     origin: "ai_batch",
+    // Idempotence does NOT rest on this: the model is part of it, so a re-run on another model gets a
+    // fresh originRef. What stops it is the per-lesson stem-hash unique index (a catalog stem keeps its
+    // slot, even once retired) and the existing-stems near-duplicate filter before generation.
     originRef: `${model}:${lessonId}:${hash}`,
     stemHash: hash,
   };
 }
+
+/** A stem that refers to a figure the bank does not store (we drop drawings), so it cannot stand alone. */
+const FIGURE_WORDS = /الرسم|الشكل|المخطط|المجاور|the figure|diagram|graph shown/i;
 
 const emptyReport = (lessons: number): BatchReport => ({
   lessons, skipped: { no_objectives: 0, no_excerpts: 0, full: 0 }, calls: 0, generated: 0, rejected: 0,
@@ -246,36 +252,49 @@ export async function runBatch(
     report.calls++;
     report.estimatedUsd += reply.costUsd;
 
-    // 4. structure, types, marks, in-reply near-duplicates
-    const parsed = parseGeneratedQuestions(reply.parsed, request, { model: reply.model });
-    report.generated += parsed.questions.length;
-    report.rejected += parsed.discarded.length;
-    const validated = validateGenerated(parsed.questions, {
+    // 4. parse one reply item at a time, so a drawing the parser removed (an angle or shape drawing,
+    //    one tucked inside `body`, an answer readable off it) is attributable to ITS question: the
+    //    question would otherwise be stored without the figure it was written around.
+    const rawItems = (reply.parsed as { questions?: unknown } | null)?.questions;
+    const parsedQs: GeneratedQuestion[] = [];
+    for (const item of Array.isArray(rawItems) ? rawItems : []) {
+      const one = parseGeneratedQuestions({ questions: [item] }, request, { model: reply.model });
+      report.rejected += one.discarded.length;
+      report.generated += one.questions.length;
+      if (one.questions.length === 0) continue;
+      if (one.visualsDropped.length > 0) { report.droppedVisual++; continue; }
+      parsedQs.push(one.questions[0]!);
+    }
+    // structure, types, marks, in-reply near-duplicates
+    const validated = validateGenerated(parsedQs, {
       allowedObjectiveIds: lesson.objectives.map(o => o.id),
       allowedTypes: BATCH_TYPES,
     });
     report.rejected += validated.rejected.length;
 
-    // 5. a question with a drawing
-    const drawn = (q: GeneratedQuestion) => "visual" in q.body;
+    // 5. a question that carries a drawing, or whose stem points at one
+    const drawn = (q: GeneratedQuestion) => "visual" in q.body || FIGURE_WORDS.test(questionStem(q.body) ?? "");
     report.droppedVisual += validated.accepted.filter(drawn).length;
     const plain = validated.accepted.filter(q => !drawn(q));
 
-    // 6-7. the key check, then drop what the verifier contradicts
-    const checked = await verifyAnswerKeys(plain, deps.relate);
-    report.unreachable += checked.kept.filter(k => k.verification.code === "verifier_unreachable").length;
-    const notContradicted = checked.kept.filter(k => k.verification.code !== "contradicted");
-    report.droppedContradicted += checked.kept.length - notContradicted.length;
-
-    // 8. near-duplicates of what the bank holds, and of earlier survivors of this lesson
+    // 6. near-duplicates of what the bank holds, and of earlier survivors of this lesson,
+    //    before the verifier so a duplicate costs no SymPy call
     const seen = [...existing];
-    const survivors: typeof notContradicted = [];
-    for (const k of notContradicted) {
-      const stem = questionStem(k.question.body) ?? "";
-      if (seen.some(s => stemSimilarity(s, stem) > DUPLICATE_THRESHOLD)) { report.droppedDuplicate++; continue; }
+    const fresh: GeneratedQuestion[] = [];
+    for (const q of plain) {
+      const stem = questionStem(q.body) ?? "";
+      if (seen.some(x => stemSimilarity(x, stem) > DUPLICATE_THRESHOLD)) { report.droppedDuplicate++; continue; }
       seen.push(stem);
-      survivors.push(k);
+      fresh.push(q);
     }
+
+    // 7. the key check, then drop what the verifier contradicts. Chemistry has no verifier: its
+    //    `check` is removed so it can never be judged (let alone verified) by a maths solver.
+    const toVerify = lesson.subject === "chem" ? fresh.map(q => ({ ...q, check: null })) : fresh;
+    const checked = await verifyAnswerKeys(toVerify, deps.relate);
+    report.unreachable += checked.kept.filter(k => k.verification.code === "verifier_unreachable").length;
+    const survivors = checked.kept.filter(k => k.verification.code !== "contradicted");
+    report.droppedContradicted += checked.kept.length - survivors.length;
 
     // 9. does the book page support what the key says
     const verdicts = grounding
