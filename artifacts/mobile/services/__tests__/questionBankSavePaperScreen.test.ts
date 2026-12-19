@@ -1,0 +1,161 @@
+// Pins «احفظ أسئلة الورقة في بنكي» on the quiz and worksheet screens and its hook. The screens' source is read between
+// the `qb-save-paper:begin` / `end` markers, so a pin cannot be satisfied by an unrelated line elsewhere in a 1,500-line
+// file. How it LOOKS is checked in the browser, not here.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { getT, type Lang } from '../i18n.ts';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const read = (...p: string[]) => readFileSync(join(root, ...p), 'utf8');
+const quizSrc = read('app', 'ai-tools', 'quiz.tsx');
+const sheetSrc = read('app', 'ai-tools', 'worksheet.tsx');
+const bankSrc = read('app', 'ai-tools', 'question-bank.tsx');
+const hookSrc = read('hooks', 'useSavePaperToBank.ts');
+
+/** Every marked block of the file, joined: the logic block and the JSX block. */
+function blocks(code: string): string {
+  return [...code.matchAll(/qb-save-paper:begin([\s\S]*?)qb-save-paper:end/g)].map(m => m[1]).join('\n----\n');
+}
+
+function screenViolations(code: string, kind: 'quiz' | 'worksheet'): string[] {
+  const bad: string[] = [];
+  const b = blocks(code);
+  const no = (name: string, re: RegExp, within = b) => { if (re.test(within)) bad.push(name); };
+  const yes = (name: string, re: RegExp, within = b) => { if (!re.test(within)) bad.push(name); };
+  yes('two marked blocks', /----/);
+  yes('converter import', /import \{ bankQuestionsFromPaper \} from '@\/services\/questionBankFromPaper';/, code);
+  yes('status hook import', /import \{ useQuestionBankStatus \} from '@\/hooks\/useQuestionBankEnabled';/, code);
+  yes('save hook import', /import \{ useSavePaperToBank \} from '@\/hooks\/useSavePaperToBank';/, code);
+  yes('status hook used', /const bankStatus = useQuestionBankStatus\(\);/);
+  yes('toast goes through the screen\'s own', /useSavePaperToBank\(showToast\)/);
+  yes('lesson id from the picked lesson', /const bankLessonId = pickedLesson\.lessonId && scope\.lesson\?\.id === pickedLesson\.lessonId \? pickedLesson\.lessonId : undefined;/);
+  no('lesson id from the title', /\btopic\b/, b.replace(/\bscope\.topic\b/g, ''));
+  yes('plan only when bank on, lesson known, paper present', /const paperPlan = bankStatus\.enabled && bankLessonId && result/);
+  yes('action rendered only from the plan', /\{showSavePaper && paperPlan \? \(/);
+  yes('hidden while generating', /const showSavePaper = !!paperPlan && !loading/);
+  yes('button import', /import \{ SavePaperToBankButton \} from '@\/components\/generator\/SavePaperToBankButton';/, code);
+  yes('label', /<SavePaperToBankButton\s+label=\{t\('qbSavePaperAction'\)\}/);
+  yes('busy shown', /busy=\{savingPaper\}/);
+  no('raw Button on a generator screen', /<Button\b/, code);
+  yes('pressing saves this plan under the lesson', /void savePaper\(bankLessonId, paperPlan\)/);
+  yes('tier from the picker', /paperTier\(DIFFICULTY_MAP\[DIFFICULTY_IDS\[diffIdx\]\]\)/);
+  if (kind === 'quiz') {
+    yes('quiz inputs', /quizPaperInputs\(result\.questions,/);
+    yes('quiz bank paper recognised by the converter', /paperPlan\.skipped\.some\(s => s\.reason === 'from_bank'\)/);
+  } else {
+    yes('worksheet inputs', /worksheetPaperInputs\(result,/);
+    yes('worksheet bank flag from the route', /useState\(params\.bank === '1'\)/);
+    yes('bank paper hidden', /result && !fromBankPaper/);
+    yes('flag cleared on regenerate', /setLoading\(true\); setResult\(null\); setOutcomes\(null\); setFromBankPaper\(false\);/, code);
+    yes('flag restored when the run fails', /setFromBankPaper\(held\.fromBankPaper\);/, code);
+  }
+  // Saving to the bank never touches the paper or claims a check.
+  no('writes the saved id', /setSavedId|setSaveLabel|setEditedQuestions|setEditedFlatIndexes|setResult|setGenerated/);
+  no('verification words', /verified|computed|key_?[Bb]asis|keyBasis|تم التحقق/);
+  no('palette word', /\bpalette\b/);
+  no('hex literal', /#[0-9a-fA-F]{3,8}\b/);
+  no('rgba', /rgba?\(/);
+  return bad;
+}
+
+function hookViolations(code: string): string[] {
+  const bad: string[] = [];
+  const no = (name: string, re: RegExp) => { if (re.test(code)) bad.push(name); };
+  const yes = (name: string, re: RegExp) => { if (!re.test(code)) bad.push(name); };
+  yes('latch checked and taken', /if \(latch\.current \|\| !lessonId\) return;\s*latch\.current = true;/);
+  yes('latch released in finally', /finally \{\s*latch\.current = false;\s*setBusy\(false\);/);
+  yes('sequential save helper', /savePaperQuestions\(plan\.questions, question => questionBankApi\.saveContent\(\{ lessonId, question \}\)\)/);
+  yes('one toast per outcome', /t\('qbSavePaperNone'\)[\s\S]*t\('qbSavePaperFailed'\)[\s\S]*t\('qbSavePaperDone', outcome\.saved, outcome\.already, outcome\.skipped\)/);
+  yes('a thrown error still answers', /catch \{\s*onToast\(t\('qbSavePaperFailed'\)\);/);
+  no('parallel saves', /Promise\.all|\.map\(/);
+  no('origin or key basis sent', /origin|keyBasis|key_basis/);
+  no('verification words', /verified|computed|verification/);
+  no('palette word', /\bpalette\b/);
+  return bad;
+}
+
+test('the shipped quiz screen breaks no save-paper pin', () => assert.deepEqual(screenViolations(quizSrc, 'quiz'), []));
+test('the shipped worksheet screen breaks no save-paper pin', () => assert.deepEqual(screenViolations(sheetSrc, 'worksheet'), []));
+test('the shipped hook breaks no save-paper pin', () => assert.deepEqual(hookViolations(hookSrc), []));
+
+test('each screen pin catches the edit it exists for (mutated copies)', () => {
+  const cases: Array<['quiz' | 'worksheet', string, string | RegExp, string]> = [];
+  for (const kind of ['quiz', 'worksheet'] as const) {
+    const add = (name: string, from: string | RegExp, to: string) => cases.push([kind, name, from, to]);
+    add('converter import', "import { bankQuestionsFromPaper } from '@/services/questionBankFromPaper';\n", '');
+    add('status hook import', "import { useQuestionBankStatus } from '@/hooks/useQuestionBankEnabled';\n", '');
+    add('save hook import', "import { useSavePaperToBank } from '@/hooks/useSavePaperToBank';\n", '');
+    add('status hook used', 'const bankStatus = useQuestionBankStatus();', 'const bankStatus = { enabled: true };');
+    add('lesson id from the picked lesson', 'pickedLesson.lessonId && scope.lesson?.id === pickedLesson.lessonId ? pickedLesson.lessonId : undefined', 'scope.lesson?.id');
+    add('lesson id from the title', 'const bankLessonId = ', 'const bankLessonId = carriedLessonTopic(topic, uiLang) ?? ');
+    add('plan only when bank on, lesson known, paper present', 'bankStatus.enabled && bankLessonId && result', 'bankLessonId && result');
+    add('plan only when bank on, lesson known, paper present', 'bankStatus.enabled && bankLessonId && result', 'bankStatus.enabled && result');
+    add('hidden while generating', '!!paperPlan && !loading', '!!paperPlan');
+    add('action rendered only from the plan', '{showSavePaper && paperPlan ? (', '{true ? (');
+    add('label', "t('qbSavePaperAction')", "t('qbSave')");
+    add('busy shown', 'busy={savingPaper}', 'busy={false}');
+    add('button import', "import { SavePaperToBankButton } from '@/components/generator/SavePaperToBankButton';\n", '');
+    add('raw Button on a generator screen', '<SavePaperToBankButton', '<Button');
+    add('pressing saves this plan under the lesson', 'void savePaper(bankLessonId, paperPlan)', 'void savePaper(topic, paperPlan)');
+    add('tier from the picker', 'paperTier(DIFFICULTY_MAP[DIFFICULTY_IDS[diffIdx]])', "'medium'");
+    add('writes the saved id', 'const showSavePaper = ', 'const touch = () => setSavedId(undefined); const showSavePaper = ');
+    add('verification words', 'const showSavePaper = ', "const note = 'verified'; const showSavePaper = ");
+    add('palette word', '<SavePaperToBankButton', '<SavePaperToBankButton tint={palette.primary}');
+    add('hex literal', '<SavePaperToBankButton', "<SavePaperToBankButton tint='#C4281C'");
+  }
+  cases.push(['quiz', 'quiz inputs', 'quizPaperInputs(result.questions,', 'quizPaperInputs(result.questions.slice(1),']);
+  cases.push(['quiz', 'quiz bank paper recognised by the converter', "s.reason === 'from_bank'", "s.reason === 'type'"]);
+  cases.push(['worksheet', 'worksheet inputs', 'worksheetPaperInputs(result,', 'worksheetPaperInputs(result!,']);
+  cases.push(['worksheet', 'worksheet bank flag from the route', "params.bank === '1'", 'false']);
+  cases.push(['worksheet', 'bank paper hidden', 'result && !fromBankPaper', 'result']);
+  cases.push(['worksheet', 'flag cleared on regenerate', ' setFromBankPaper(false);', '']);
+  cases.push(['worksheet', 'flag restored when the run fails', 'setFromBankPaper(held.fromBankPaper);', '']);
+  for (const [kind, name, from, to] of cases) {
+    const src = kind === 'quiz' ? quizSrc : sheetSrc;
+    const out = src.replace(from, to);
+    assert.notEqual(out, src, `${kind}: mutation target missing for "${name}": ${String(from)}`);
+    const broken = screenViolations(out, kind);
+    assert.ok(broken.includes(name), `${kind}: pin "${name}" did not catch ${JSON.stringify(to)}; broke: ${broken.join(', ') || 'nothing'}`);
+  }
+});
+
+test('each hook pin catches the edit it exists for (mutated copies)', () => {
+  const cases: Array<[string, string | RegExp, string]> = [
+    ['latch checked and taken', 'latch.current = true;', ''],
+    ['latch checked and taken', 'if (latch.current || !lessonId) return;', 'if (!lessonId) return;'],
+    ['latch released in finally', /finally \{\n      latch\.current = false;/, 'finally {\n      '],
+    ['latch released in finally', /\} finally \{/, '} /* finally */ {'],
+    ['sequential save helper', 'savePaperQuestions(plan.questions,', 'Promise.all(plan.questions.map(q => q.question).map('],
+    ['parallel saves', 'savePaperQuestions(plan.questions,', 'Promise.all(plan.questions.map(x => x)); savePaperQuestions(plan.questions,'],
+    ['one toast per outcome', "t('qbSavePaperDone', outcome.saved, outcome.already, outcome.skipped)", "t('qbSavePaperDone', outcome.saved, 0, 0)"],
+    ['a thrown error still answers', "catch {\n      onToast(t('qbSavePaperFailed'));", 'catch {\n      '],
+    ['origin or key basis sent', 'questionBankApi.saveContent({ lessonId, question })', "questionBankApi.saveContent({ lessonId, question, origin: 'paper' })"],
+    ['verification words', 'const latch', "const note = 'verified'; const latch"],
+    ['palette word', 'const latch', 'const p = palette; const latch'],
+  ];
+  for (const [name, from, to] of cases) {
+    const out = hookSrc.replace(from, to);
+    assert.notEqual(out, hookSrc, `mutation target missing for "${name}": ${String(from)}`);
+    const broken = hookViolations(out);
+    assert.ok(broken.includes(name), `hook pin "${name}" did not catch ${JSON.stringify(to)}; broke: ${broken.join(', ') || 'nothing'}`);
+  }
+});
+
+test('the bank screen tells the worksheet it made the paper, and the quiz needs no such flag (its ids say so)', () => {
+  assert.match(bankSrc, /pathname: '\/ai-tools\/worksheet',\s*params: \{ savedId, \.\.\.\(lessonId \? \{ lessonId \} : \{\}\), bank: '1',/);
+  assert.doesNotMatch(bankSrc, /pathname: '\/ai-tools\/quiz',\s*params: \{[^}]*bank: '1'/);
+});
+
+test('every qb* string the action uses exists in Arabic and English', () => {
+  for (const lang of ['ar', 'en'] as Lang[]) {
+    const t = getT(lang) as (k: string, ...a: unknown[]) => unknown;
+    for (const k of ['qbSavePaperAction', 'qbSavePaperDone', 'qbSavePaperNone', 'qbSavePaperFailed']) {
+      const v = t(k, 3, 1, 1);
+      assert.ok(typeof v === 'string' && v !== k && v.length > 0, `${lang}: ${k}`);
+      assert.ok(hookSrc.includes(k) || quizSrc.includes(k), `${k} unused`);
+    }
+  }
+});

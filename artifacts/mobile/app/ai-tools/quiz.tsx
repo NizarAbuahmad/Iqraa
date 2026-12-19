@@ -71,6 +71,11 @@ import { ExamKindSwitch } from '@/components/ui/ExamKindSwitch';
 import { palette } from '@/constants/colors';
 import { useWarmGrounding } from '@/hooks/useWarmGrounding';
 import { usePickedLesson } from '@/hooks/usePickedLesson';
+import { SavePaperToBankButton } from '@/components/generator/SavePaperToBankButton';
+import { useQuestionBankStatus } from '@/hooks/useQuestionBankEnabled';
+import { useSavePaperToBank } from '@/hooks/useSavePaperToBank';
+import { bankQuestionsFromPaper } from '@/services/questionBankFromPaper';
+import { paperTier, quizPaperInputs } from '@/services/questionBankSavePaper';
 import { carriedLessonTopic } from '@/services/pickedLesson';
 import { nextFrame } from '@/services/nextFrame';
 import { QUIZ_TYPE_ORDER, type QuizType } from '@workspace/exam-paper';
@@ -284,6 +289,17 @@ export default function QuizScreen() {
   const showToast = (msg: string) => { setToastMsg(msg); setToastVisible(true); };
   const { favorited, setFavorited, toggle: handleToggleFavorite } =
     useFavorite(savedId, key => showToast(t(key)));
+  // qb-save-paper:begin — «احفظ أسئلة الورقة في بنكي». Reads the paper; never writes to it, so `savedId` and the
+  // changed-since-saved state are untouched. The lesson is the picked one (by id) and only while the paper on
+  // screen was made for it: a picker moved after generating must not file the paper under another lesson.
+  const bankStatus = useQuestionBankStatus();
+  const { savePaper, busy: savingPaper } = useSavePaperToBank(showToast);
+  const bankLessonId = pickedLesson.lessonId && scope.lesson?.id === pickedLesson.lessonId ? pickedLesson.lessonId : undefined;
+  const paperPlan = bankStatus.enabled && bankLessonId && result
+    ? bankQuestionsFromPaper(quizPaperInputs(result.questions, paperTier(DIFFICULTY_MAP[DIFFICULTY_IDS[diffIdx]])))
+    : null;
+  const showSavePaper = !!paperPlan && !loading && !paperPlan.skipped.some(s => s.reason === 'from_bank');
+  // qb-save-paper:end
 
   useEffect(() => {
     if (params.savedId) {
@@ -1064,6 +1080,15 @@ export default function QuizScreen() {
         </View>
       )}
 
+      {/* qb-save-paper:begin */}
+      {showSavePaper && paperPlan ? (
+        <SavePaperToBankButton
+          label={t('qbSavePaperAction')}
+          busy={savingPaper}
+          onPress={() => { void savePaper(bankLessonId, paperPlan); }}
+        />
+      ) : null}
+      {/* qb-save-paper:end */}
       {result && !loading && (
         <GeneratorResultActions
           accent={accentInk}
