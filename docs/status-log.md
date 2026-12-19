@@ -10,6 +10,67 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Offline exams: a question is labelled for what it asks, and chemistry keeps to its lesson — 2026-12-18
+
+The two offline-generator problems left over from the 2026-11-13 exam review (see «Exams: the live prompt states the
+competency mix and marks…»). The offline generator runs when live AI is off: local development and the browser
+smoke test.
+
+**What was wrong.**
+- **Labels came from the slot.** A bank or book question took the competency of the slot it filled, so «ما حالات
+  المادة الثلاث الشائعة؟» went out as critical thinking for 4 marks and a law-of-sines calculation as knowledge for 1.
+  Competency levels are marks-weighted, so a student's level rested on labels nothing had checked.
+- **Chemistry drifted off the lesson.** The chemistry bank chose its topic family from each objective's own wording.
+  24 of the 77 chemistry objectives (in 13 of 20 lessons) name no family it knows and fell to the catch-all
+  `general_chem` (mixtures, density, states of matter); a spent family then fell to any unused item in the bank. Over
+  147 Grade 10 papers, 247 of 536 chemistry bank questions were off their lesson. Taken over the whole lesson (title,
+  key words, every objective), no chemistry lesson is catch-all.
+
+**What changed (`modules/assessment/mockGenerator.ts`).**
+- A bank question is labelled by `bankDemand`: a digit in its stem or options makes it a calculation, application;
+  anything else is recall, knowledge. Its marks are that competency's (1/3). It fills a knowledge or application slot
+  of its own demand; one drawn for the other is kept for a later slot of its kind. Understanding and critical thinking
+  slots go to the templates, unless the paper has no open type (then an item fills the slot, still labelled for what
+  it asks). A paper still short at the end is topped up from the kept items and fresh draws.
+- A book question carries its kind's competency, as the live path does: the kind table moved from `bookQuestions.ts`
+  to `competency.ts` as `bookItemSlot` (so the generator reads it without an import cycle; `liveSlot` is now that
+  function). Book items are drawn only into a slot of their kind's competency: multiple choice into understanding,
+  exercises into application.
+- The chemistry draw passes the lesson as a whole (`chemLessonOf`) and `allowRepeat: false`, so a spent family hands
+  the slot back to the templates, never to the catch-all or the whole bank.
+
+**Measured** (147 Grade 10 maths and chemistry papers, 15 questions, all six types, three difficulties):
+
+| | before | after |
+| --- | --- | --- |
+| chemistry bank questions off their lesson | 247 of 536 | 0 of 284 |
+| papers with a competency missing entirely | 7 | 0 |
+| questions per paper (average) | 13.9 | 14.3 |
+| papers short of 15 | 65 | 41 |
+| share of marks: knowledge / understanding / application / critical thinking | 18 / 25 / 28 / 29 % | 12 / 20 / 42 / 26 % |
+
+The marks now lean to application because that is what the bank's calculations are; the old split was the slots'
+target, worn by questions that did not match it.
+
+**Verified.** `mockHonestPaper.test.ts`: every chemistry bank question of every Grade 9 and 10 chemistry lesson comes
+from its lesson's family; every bank question's label is `bankDemand`'s at that competency's marks; every book
+question's label is its kind's; and the average paper is at least 13.5 of 15 (it fell to 12.2 with honest labels
+alone, before the top-up). Each was watched failing first. Two regenerated papers (Bohr's model, the law of cosines)
+were read and every key checked by hand. api-server build + tests: 3752 pass.
+
+**The browser smoke test needed its option click anchored.** Its exam is a Grade 10 maths lesson, multiple choice
+only, which used to come out at 4 questions of the 10 asked; it now comes out at 10, all on the lesson. Some of the
+new questions have short options («1», «0») that also occur in their stems, and the test clicked the first element
+containing the option's text, which was then the stem: the question stayed unanswered (CI failed twice at «You have
+answered every question.»). `e2e/tests/teacher-to-student.spec.ts` now matches the option's whole text node
+(`^…$`, bidi marks allowed). Run locally against a throwaway Postgres: the old test failed 4 of 8 repeats, the fixed
+one passed 8 of 8, and the full e2e suite passed.
+
+**Not verified / known limits.** `bankDemand` is coarse: «كم مستوى فرعيًا في المستوى الرئيس الثالث (n = 3)؟» is
+recall but its digit makes it application. The maths bank's own fallbacks (to a generic family or any unused item)
+are unchanged; only chemistry was measured drifting. The template questions («ما المفاهيم الأساسية التي يقوم عليها…»)
+are as before. The live path is untouched.
+
 ## Slides exports keep each answer for the next slide (2026-12-19)
 
 The open item from «Slides PPTX and PDF exports: answer options in reading order…» below. Both exports printed every
