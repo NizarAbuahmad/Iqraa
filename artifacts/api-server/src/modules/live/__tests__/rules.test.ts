@@ -212,14 +212,14 @@ describe("transitions", () => {
 
 describe("projection", () => {
   const players: Scored[] = [
-    { id: "a", name: "Zed", score: 900, signedIn: false },
-    { id: "b", name: "Amy", score: 900, signedIn: true },
-    { id: "c", name: "Bob", score: 100, signedIn: false },
+    { id: "a", name: "Zed", score: 900, signedIn: false, teamIndex: null },
+    { id: "b", name: "Amy", score: 900, signedIn: true, teamIndex: null },
+    { id: "c", name: "Bob", score: 100, signedIn: false, teamIndex: null },
   ];
   const game = (state: GameRow["state"], over: Partial<GameRow> = {}): GameRow => ({
     id: "g", code: "ABCDEF", title: "t", lang: "ar", questions: [Q(1), Q(2), Q(3)], seconds: 20,
     state, currentIndex: state === "lobby" ? -1 : 1, questionStartedAt: new Date("2026-10-22T10:00:00Z"),
-    createdAt: new Date("2026-10-22T09:00:00Z"), endedAt: state === "ended" ? new Date("2026-10-22T10:30:00Z") : null, ...over,
+    createdAt: new Date("2026-10-22T09:00:00Z"), endedAt: state === "ended" ? new Date("2026-10-22T10:30:00Z") : null, teamCount: null, ...over,
   });
   const NOW = new Date("2026-10-22T10:00:05Z");
   const me = { id: "c", name: "Bob" };
@@ -269,7 +269,7 @@ describe("projection", () => {
   });
 
   it("caps top at five", () => {
-    const many = Array.from({ length: 9 }, (_, i): Scored => ({ id: `p${i}`, name: `n${i}`, score: i, signedIn: false }));
+    const many = Array.from({ length: 9 }, (_, i): Scored => ({ id: `p${i}`, name: `n${i}`, score: i, signedIn: false, teamIndex: null }));
     assert.equal(playerView(game("ended"), { id: "p0", name: "n0" }, many, null, NOW).top.length, 5);
   });
 
@@ -327,6 +327,78 @@ describe("projection", () => {
     // Copied, not imported, in rules.ts so the live game does not depend on the assessment module; this is the
     // one place the two meet, so a change to either fails here.
     assert.equal(DEBRIEF_GAP_PERCENT, STUDENT_GAP_PERCENT);
+  });
+
+  describe("team mode", () => {
+    // Four players on two teams; the team race is Red 800 (900+700) vs Blue 300 (600+0).
+    const teamPlayers: Scored[] = [
+      { id: "a", name: "Zed", score: 900, signedIn: false, teamIndex: 0 },
+      { id: "b", name: "Amy", score: 700, signedIn: true, teamIndex: 0 },
+      { id: "c", name: "Bob", score: 600, signedIn: false, teamIndex: 1 },
+      { id: "d", name: "Cat", score: 0, signedIn: false, teamIndex: 1 },
+    ];
+    const teamGame = (state: GameRow["state"]) => game(state, { teamCount: 2 });
+    const STATES = ["lobby", "question", "reveal", "ended"] as const;
+    const meBob = { id: "c", name: "Bob" };
+
+    it("sends a player their team and the standings, and no personal score, rank or list", () => {
+      for (const state of STATES) {
+        const v = playerView(teamGame(state), meBob, teamPlayers, null, NOW);
+        assert.deepEqual(v.me, { name: "Bob" }, state);
+        assert.deepEqual(v.top, [], state);
+        assert.deepEqual(v.team, { index: 1 }, state);
+        assert.deepEqual(v.teams, [
+          { index: 0, score: 800, rank: 1, size: 2 },
+          { index: 1, score: 300, rank: 2, size: 2 },
+        ], state);
+        const json = JSON.stringify(v);
+        // Nobody's individual points or the names of others appear anywhere in the view.
+        for (const leaked of ['"score":900', '"score":700', '"score":600', "Zed", "Amy", "Cat"]) {
+          assert.ok(!json.includes(leaked), `${state} leaked ${leaked}`);
+        }
+        assert.ok(!("rank" in v.me), `${state}: me has a rank`);
+      }
+    });
+
+    it("still tells a player their own points for the question, and keeps the key out until the reveal", () => {
+      const reveal = playerView(teamGame("reveal"), meBob, teamPlayers, { choice: 1, correct: true, points: 800 }, NOW);
+      assert.equal(reveal.reveal?.myPoints, 800);
+      assert.equal(reveal.reveal?.correctIndex, 1);
+      const open = JSON.stringify(playerView(teamGame("question"), meBob, teamPlayers, null, NOW));
+      assert.ok(!open.includes("correctIndex"));
+    });
+
+    it("sends the host the standings and the players without their scores, in name order", () => {
+      for (const state of STATES) {
+        const v = hostView(teamGame(state), teamPlayers, [], NOW);
+        assert.equal(v.teamCount, 2, state);
+        assert.deepEqual(v.teams, [
+          { index: 0, score: 800, rank: 1, size: 2 },
+          { index: 1, score: 300, rank: 2, size: 2 },
+        ], state);
+        assert.ok(v.players.every(p => !("score" in p)), `${state}: a player carries a score`);
+        // Name order, not score order: Amy (700), Bob (600), Cat (0), Zed (900). Score order would put Zed first.
+        assert.deepEqual(v.players.map(p => p.name), ["Amy", "Bob", "Cat", "Zed"], state);
+        assert.deepEqual(v.players.map(p => p.teamIndex), [0, 1, 1, 0], state);
+        assert.ok(!JSON.stringify(v).includes('"score":900'), `${state}: an individual score is in the host view`);
+      }
+    });
+
+    it("keeps the debrief, which holds no player data, in a team game", () => {
+      const all = [1, 1, 0, 0, 0].map(choice => ({ questionIndex: 0, choice }));
+      assert.ok(hostView(teamGame("ended"), teamPlayers, [], NOW, all).debrief);
+    });
+
+    it("leaves a game without teams exactly as it was: no team keys, the same shape", () => {
+      const p = playerView(game("reveal"), me, players, null, NOW);
+      const h = hostView(game("reveal"), players, [], NOW);
+      for (const key of ["team", "teams"]) assert.ok(!(key in p), `player view has ${key}`);
+      for (const key of ["teamCount", "teams"]) assert.ok(!(key in h), `host view has ${key}`);
+      assert.equal(typeof p.me.score, "number");
+      assert.equal(typeof p.me.rank, "number");
+      assert.ok(h.players.every(x => typeof x.score === "number"));
+      assert.ok(!JSON.stringify(h.players).includes("teamIndex"));
+    });
   });
 });
 
