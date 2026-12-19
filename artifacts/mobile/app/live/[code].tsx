@@ -19,8 +19,9 @@ import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
 import { useSurface } from '@/components/ui/Surface';
 import { Button } from '@/components/ui/Button';
-import { LiveText, OptionTile, RankRow, type OptionMark } from '@/components/live/LiveBits';
+import { LiveText, OptionTile, RankRow, TeamRow, type OptionMark } from '@/components/live/LiveBits';
 import { useLivePoll, useNow } from '@/hooks/useLivePoll';
+import { useLightStatusBar } from '@/hooks/useLightStatusBar';
 import {
   LiveApiError,
   clearLiveToken,
@@ -35,6 +36,7 @@ import {
   remainingSeconds,
   type PlayerState,
 } from '@/services/liveGame';
+import { liveTeamLook, playerTeam } from '@/services/liveTeams';
 import { RADIUS, SPACE, TYPE } from '@/constants/theme';
 
 export default function LivePlayScreen() {
@@ -65,6 +67,12 @@ export default function LivePlayScreen() {
   useEffect(() => { if (game?.state === 'ended') setEnded(true); }, [game?.state]);
   // A refused token is no use next time either; a kick or a closed game leaves nothing to resume.
   useEffect(() => { if (fatal) void clearLiveToken(code); }, [fatal, code]);
+
+  // The waiting screen is the team's colour right up under the status bar. When white is the label on that fill the
+  // fill is dark, and the system's dark icons would vanish on it (CLAUDE.md, «A band under the status bar»). Asked for
+  // unconditionally, above every early return; true only for a team's lobby, so a game without teams is unchanged.
+  const lobbyStanding = game && game.state === 'lobby' ? playerTeam(game)?.standing ?? null : null;
+  useLightStatusBar(!!game && !!lobbyStanding && liveTeamLook(lobbyStanding.index, game.lang).fg === '#FFFFFF');
 
   const asking = game?.state === 'question';
   const now = useNow(asking);
@@ -135,17 +143,27 @@ export default function LivePlayScreen() {
     <Text style={[styles.banner, { backgroundColor: colors.warning, color: colors.background }]}>{t('liveReconnecting')}</Text>
   ) : null;
   const q = game.question;
+  // Null in a game without teams. `standing` is this child's own team line, or null when the server did not say.
+  const team = playerTeam(game);
+  const myLook = team?.standing ? liveTeamLook(team.standing.index, lang) : null;
 
   // ── waiting for the teacher ──
   if (game.state === 'lobby') {
+    // Once the child has a team the whole screen is its colour, with the team's shape and name:
+    // never the colour alone.
     return (
-      <View style={pageStyle}>
+      <View style={[pageStyle, myLook && { backgroundColor: myLook.fill }]}>
         {offlineBanner}
         <View style={[styles.center, { flex: 1, padding: SPACE.xl }]}>
-          <ActivityIndicator color={colors.primary} size="large" />
-          <Text style={[styles.title, { color: colors.foreground }]}>{t('liveWaiting')}</Text>
-          <Text style={[styles.name, { color: colors.primary }]}>{t('liveYouAre', game.me.name)}</Text>
-          <Text style={[styles.sub, { color: colors.mutedForeground }]}>{t('liveWatchScreen')}</Text>
+          {myLook
+            ? <Text style={{ fontSize: TYPE.hero * 2, color: myLook.fg }}>{myLook.shape}</Text>
+            : <ActivityIndicator color={colors.primary} size="large" />}
+          <Text style={[styles.title, { color: myLook ? myLook.fg : colors.foreground }]}>{t('liveWaiting')}</Text>
+          <Text style={[styles.name, { color: myLook ? myLook.fg : colors.primary }]}>
+            {myLook ? t('liveYouAreTeam', myLook.name) : t('liveYouAre', game.me.name)}
+          </Text>
+          {myLook && <Text style={[styles.sub, { color: myLook.fg }]}>{t('liveYouAre', game.me.name)}</Text>}
+          <Text style={[styles.sub, { color: myLook ? myLook.fg : colors.mutedForeground }]}>{t('liveWatchScreen')}</Text>
         </View>
       </View>
     );
@@ -168,6 +186,14 @@ export default function LivePlayScreen() {
               {t('liveSecondsShort', leftSec)}
             </Text>
           </View>
+          {myLook && (
+            <View
+              accessibilityLabel={myLook.name}
+              style={[styles.teamStrip, { backgroundColor: myLook.fill }]}
+            >
+              <Text style={[styles.teamStripText, { color: myLook.fg }]}>{myLook.shape} {myLook.name}</Text>
+            </View>
+          )}
           <View style={[styles.track, { backgroundColor: colors.muted }]}>
             <View style={[styles.fill, { backgroundColor: urgent ? colors.warning : colors.primary, width: `${Math.round(fraction * 100)}%` }, isRTL ? { alignSelf: 'flex-end' } : null]} />
           </View>
@@ -227,8 +253,16 @@ export default function LivePlayScreen() {
             {!!r && r.myPoints > 0 && (
               <Text style={[styles.points, { color: colors.primary }]}>{t('livePointsGained', r.myPoints)}</Text>
             )}
-            <Text style={[styles.rank, { color: colors.foreground }]}>{t('liveRank', game.me.rank, game.playerCount)}</Text>
-            <Text style={[styles.sub, { color: colors.mutedForeground }]}>{t('liveTotalScore', game.me.score)}</Text>
+            {team ? (
+              team.standing && (
+                <Text style={[styles.rank, { color: colors.foreground }]}>{t('liveTeamRank', team.standing.rank, team.teams.length)}</Text>
+              )
+            ) : (
+              <>
+                <Text style={[styles.rank, { color: colors.foreground }]}>{t('liveRank', game.me.rank ?? 0, game.playerCount)}</Text>
+                <Text style={[styles.sub, { color: colors.mutedForeground }]}>{t('liveTotalScore', game.me.score ?? 0)}</Text>
+              </>
+            )}
           </View>
           {q && (
             <>
@@ -238,7 +272,43 @@ export default function LivePlayScreen() {
               ))}
             </>
           )}
+          {team && (
+            <>
+              <Text style={[styles.sectionTitle, { color: colors.foreground, textAlign: isRTL ? 'right' : 'left' }]}>{t('liveTeamStandings')}</Text>
+              {team.teams.map(tm => (
+                <TeamRow key={tm.index} team={tm} lang={lang} me={tm.index === team.standing?.index} />
+              ))}
+              <Text style={[styles.sub, { color: colors.mutedForeground }]}>{t('liveTeamAvgNote')}</Text>
+            </>
+          )}
           <Text style={[styles.sub, { color: colors.mutedForeground }]}>{t('liveWatchScreen')}</Text>
+        </ScrollView>
+      </View>
+    );
+  }
+
+  // ── the end, in a team game: the child's team, never their own rank ──
+  if (team) {
+    const tr = team.standing?.rank;
+    const medal = tr === 1 ? '🥇' : tr === 2 ? '🥈' : tr === 3 ? '🥉' : '🏁';
+    return (
+      <View style={pageStyle}>
+        {offlineBanner}
+        <ScrollView contentContainerStyle={scroll} showsVerticalScrollIndicator={false}>
+          <View style={[surface, styles.resultCard]}>
+            <Text style={[styles.title, { color: colors.foreground }]}>{t('liveEndedTitle')}</Text>
+            <Text style={{ fontSize: TYPE.hero * 1.5 }}>{medal}</Text>
+            {team.standing && (
+              <Text style={[styles.rank, { color: colors.primary }]}>{t('liveTeamRank', team.standing.rank, team.teams.length)}</Text>
+            )}
+          </View>
+          <Text style={[styles.sectionTitle, { color: colors.foreground, textAlign: isRTL ? 'right' : 'left' }]}>{t('liveTeamStandings')}</Text>
+          {team.teams.map(tm => (
+            <TeamRow key={tm.index} team={tm} lang={lang} me={tm.index === team.standing?.index} />
+          ))}
+          <Text style={[styles.sub, { color: colors.mutedForeground }]}>{t('liveTeamAvgNote')}</Text>
+          <Button label={t('livePlayAgain')} size="lg" onPress={() => void playAgain()} />
+          <Text style={[styles.sub, { color: colors.mutedForeground, textAlign: 'center' }]}>{game.title}</Text>
         </ScrollView>
       </View>
     );
@@ -253,8 +323,8 @@ export default function LivePlayScreen() {
         <View style={[surface, styles.resultCard]}>
           <Text style={[styles.title, { color: colors.foreground }]}>{t('liveEndedTitle')}</Text>
           <Text style={{ fontSize: TYPE.hero * 1.5 }}>{game.me.rank === 1 ? '🥇' : game.me.rank === 2 ? '🥈' : game.me.rank === 3 ? '🥉' : '🏁'}</Text>
-          <Text style={[styles.rank, { color: colors.primary }]}>{t('liveRank', game.me.rank, game.playerCount)}</Text>
-          <Text style={[styles.sub, { color: colors.mutedForeground }]}>{t('liveTotalScore', game.me.score)}</Text>
+          <Text style={[styles.rank, { color: colors.primary }]}>{t('liveRank', game.me.rank ?? 0, game.playerCount)}</Text>
+          <Text style={[styles.sub, { color: colors.mutedForeground }]}>{t('liveTotalScore', game.me.score ?? 0)}</Text>
         </View>
         <Text style={[styles.sectionTitle, { color: colors.foreground, textAlign: isRTL ? 'right' : 'left' }]}>{t('liveTopFive')}</Text>
         {game.top.map((p, i) => (
@@ -294,4 +364,6 @@ const styles = StyleSheet.create({
   points: { fontSize: TYPE.headline, fontFamily: 'ReadexPro_700Bold' },
   rank: { fontSize: TYPE.title, fontFamily: 'ReadexPro_700Bold' },
   sectionTitle: { fontSize: TYPE.bodyLg, fontFamily: 'ReadexPro_700Bold' },
+  teamStrip: { borderRadius: RADIUS.pill, paddingVertical: SPACE.xs, alignItems: 'center' },
+  teamStripText: { fontSize: TYPE.label, fontFamily: 'ReadexPro_700Bold' },
 });
