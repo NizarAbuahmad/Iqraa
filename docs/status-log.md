@@ -14,9 +14,44 @@ Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
 **What this is.** The mobile half of turning `QUESTION_FIGURES_LIVE` on: it adds the entry `question-figures-charts-classes` (histograms, frequency density, the cumulative frequency curve; copy from commit `0920d4aa`) and removes, from the seven figure entries softened on 2026-12-12 (`question-figures-triangle`, `-hundred`, `-charts`, `-charts-more`, `-early`, `-shapes`, `-angles`), the sentence saying the drawings appear only from the question bank, in Arabic and English. No id, date, role, route or other key of a shipped entry changes.
 
-**Order matters.** The flag itself is an environment variable on Cloud Run (`docs/deploying.md`), not part of this change. **Merge this only after the flag is on and the real-model read in `docs/question-figures-live-checklist.md` has been done**: merged earlier, the entries say the model's papers carry drawings when they do not. The entry's date is the day this was written; re-date it to the merge day.
+**Order matters.** The flag itself is an environment variable on Cloud Run (`docs/deploying.md`), not part of this change. **Merge this only after the flag is on and the real-model read in `docs/question-figures-live-checklist.md` has been done**: merged earlier, the entries say the model's papers carry drawings when they do not. The entry's date is the day this was written; re-date it to the merge day. On 2026-12-19 the flag was reported on in production (by the owner, not checked from here); that the real-model read in the checklist was done was not confirmed.
 
 **Verified / not.** `whatsNew.test.ts`, the locale tests and typecheck pass. Not done: the real-model read, a native Arabic read of the slice-4c copy, the flag itself, a device check.
+
+## Slides exports keep each answer for the next slide (2026-12-19)
+
+The open item from «Slides PPTX and PDF exports: answer options in reading order…» below. Both exports printed every
+answer on the slide that asks: a multiple-choice slide arrived with its correct option ticked, and a challenge (a
+worked example, an «ارسم», a spot-the-mistake) with its answer card open. The code called the file "the teacher's
+copy", but a teacher presents the PowerPoint, its Google Slides import and the PDF to the class. The in-app presenter
+holds the same answers back until «إظهار الإجابة».
+
+**Fix:** each such slide is exported twice, in the order a presenter clicks through it. The first copy is the ask, with
+nothing marked. The second is the same slide with its answer and keeps the same slide number.
+- `services/deckReveal.ts`: `hasAnswerReveal` / `exportPages`, the one rule both exports loop over. A challenge with an
+  answer and a question with a valid `correctIndex` get two pages. The title slide, other types and slides drawn in a
+  layout keep one, since none of them ever printed an answer.
+- The ask page also drops the verified line and the verifier's own computed value (it states the answer), and an
+  «ارسم» curve (`visualOnReveal`, which is the answer): `visualForExport` takes `showAnswer`.
+- Speaker notes (PPTX) and the teacher-notes pages (PDF) are unchanged; the notes are on both copies.
+- A «ما الجديد» entry (`slides-export-answer-reveal`, teachers, to `/ai-tools/slides`) tells teachers where the answer
+  went.
+
+**Verified:**
+- New `deckReveal.test.ts` and reveal cases in `deckSlidesHtml.test.ts`. `slideFigures.test.ts` now counts three
+  drawings, because the question's figure is on both of its pages.
+- Mobile suite and root typecheck pass.
+- A 5-slide Arabic deck (question, worked example, «ارسم», summary) exported through the real `exportDeckAsPptx` gives
+  8 slides. LibreOffice shows the ask slides with nothing marked, and the «ارسم» chart only on its answer slide
+  (checked in the XML). The PDF's HTML in Chromium shows the same 8 pages.
+
+**Not verified / known limits:**
+- Not opened in desktop PowerPoint, Keynote or Google Slides this time. Nothing new is asked of them: the file is
+  simply longer.
+- A teacher who prints the PDF as a handout now gets every check twice. Nobody has asked for a handout version.
+- Other slide types that carry an `answer` (a relay problem, say) never printed it in either export, and still don't.
+- Unchanged from the reading-order entry (2026-11-27): a coordinate inside an Arabic sentence can still read reversed in the PowerPoint
+  file. The «ارسم» answer «رأسه (0, -4)» shows it.
 
 ## Live game: team mode — the class plays as teams, only teams are ranked — 2026-12-18
 
@@ -203,6 +238,7 @@ after. API `pnpm build` then `pnpm test`: 3,747 pass, 0 fail, 0 skipped; `pnpm r
 
 **Not verified.** No live plan read yet: whether a model now works both cases is unchecked on production. Not run
 locally: mobile suite, curriculum, math-verifier (none touched).
+
 ## Thirteenth activity format: solution chain «سلسلة الحل» (2026-12-17)
 
 **What.** A new type in the Activity tool, `solution-chain`. Groups of four share one speaking baton (a pen). The holder says ONE step of the solution in the form «الخطوة… لأن…» and passes it on; any student may say «قف» and ask «لماذا؟», and the speaker must justify the step or change it. Nobody writes until the chain reaches the answer; then one student writes it as it was said and the others check. The second card starts the chain from another student; each group tells where someone said «قف»; the teacher fixes the answers. It differs from reciprocal teaching (the roles speak before calculating, not during it), numbered heads (no draw) and inside-outside (the group stays together).

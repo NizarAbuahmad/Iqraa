@@ -42,13 +42,20 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
     id: 'question-figures-charts-classes',
     // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
-    // Merge this only AFTER `QUESTION_FIGURES_LIVE` is on in production: until then the drawings reach teachers
-    // only when the app falls back to the offline bank (docs/question-figures-live-checklist.md).
     date: '2026-12-19',
     roles: ['teacher'],
     titleKey: 'whatsNewFiguresChartsClassesTitle',
     bodyKey: 'whatsNewFiguresChartsClassesBody',
     route: '/ai-tools/worksheet',
+  },
+  {
+    id: 'slides-export-answer-reveal',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-19',
+    roles: ['teacher'],
+    titleKey: 'whatsNewExportRevealTitle',
+    bodyKey: 'whatsNewExportRevealBody',
+    route: '/ai-tools/slides',
   },
   {
     id: 'live-team-mode',

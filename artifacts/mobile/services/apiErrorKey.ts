@@ -26,6 +26,8 @@ const BY_CODE = {
   same_email: 'errSameEmail',
   invalid_google_credential: 'errGoogleFailed',
   student_accounts_disabled: 'errStudentAccountsDisabled',
+  // Google sign-in for an address with no account yet, sent with no role.
+  role_required: 'errGoogleRoleRequired',
   terms_required: 'errTermsRequired',
   age_confirmation_required: 'errAgeConfirmRequired',
   // Parent approval for email students.
