@@ -197,6 +197,18 @@ RTL and dark mode.
 not signed R2 links (the route itself is covered by the API's own tests). Whether replay masking hides the photos is
 unverified, as for the student's and the teacher's project screens (STATUS.md, «Screen recording»).
 
+## The Arabic corner, slice 3: clips saved on the phone (لغتي) — 2026-12-19
+
+**What.** A phone now keeps the Arabic clips it plays. `playArabicClip` plays the saved copy when there is one; otherwise it streams as before and saves a copy in the background. The lesson screen fetches that lesson's reviewed clips ahead (`prefetchArabicLesson`), so the activities play without the network and a second play is instant. It reuses the English cache's machinery (`createAudioCache`: size cap, truncated-download rejection, two download slots) with its own folder: `createAudioCache` takes a new optional `root`, and the Arabic cache uses `arabic-audio`. Before, every cache swept "other versions" inside one fixed `english-audio` folder, so a second cache sharing it would have deleted the other's clips. English behaves exactly as before. No native change: `expo-audio` and `expo-file-system` were already in the binary, so no `app.json` version bump.
+
+**Where.** `services/audioCache.ts` (`root`), `services/audioCacheStore.ts` (`arabicAudioCache`), `services/arabicAudio.ts`, `app/curriculum/arabic/[lessonId].tsx`.
+
+**Verified.** `audioCache.test.ts` gains a root-isolation test (English and Arabic saves land in their own folders, and sweeping one root leaves the other); `arabicAudioGate.test.ts` checks every lesson prefetches only reviewed clips, the one gap being مَعْطَفٌ; typecheck shows only the three older typed-route errors.
+
+**Not verified.** Anything on a real phone: that a clip is saved and played from the file, that a lesson is fetched ahead, that it plays offline, and what a full cache or a failed download looks like. The file system and the player cannot run under `node --test`. No «ما الجديد» entry: nothing visible changes except clips starting faster.
+
+**Known limits.** On web nothing is saved (the browser has its own cache). مَعْطَفٌ still has no clip.
+
 ## Slides exports keep each answer for the next slide (2026-12-19)
 
 The open item from «Slides PPTX and PDF exports: answer options in reading order…» below. Both exports printed every
@@ -231,6 +243,8 @@ nothing marked. The second is the same slide with its answer and keeps the same 
 - Other slide types that carry an `answer` (a relay problem, say) never printed it in either export, and still don't.
 - Unchanged from the reading-order entry (2026-11-27): a coordinate inside an Arabic sentence can still read reversed in the PowerPoint
   file. The «ارسم» answer «رأسه (0, -4)» shows it.
+
+
 
 ## Live game: team mode — the class plays as teams, only teams are ranked — 2026-12-18
 
