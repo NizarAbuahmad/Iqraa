@@ -783,6 +783,26 @@ export function entriesFor(role: TourRole, now: number, entries: readonly WhatsN
 }
 
 /**
+ * What Profile → «ما الجديد» lists for an account. A teacher, student or parent gets
+ * their own role's entries and can open each one. An admin has no tour role, so the
+ * list used to be empty; they read the teacher entries (the product's main surface)
+ * as plain notes, with no «جرّبها» link, because the routes are teacher screens an
+ * admin account may not be allowed to open. The dialog never shows for an admin.
+ */
+export function profileWhatsNewFor(
+  userRole: string | null | undefined,
+  now: number,
+  entries: readonly WhatsNewEntry[] = offeredWhatsNew(),
+): { entries: WhatsNewEntry[]; canTry: boolean } {
+  const role = tourRoleOf(userRole);
+  if (role) return { entries: entriesFor(role, now, entries), canTry: true };
+  if (userRole === 'school_admin' || userRole === 'system_admin') {
+    return { entries: entriesFor('teacher', now, entries), canTry: false };
+  }
+  return { entries: [], canTry: false };
+}
+
+/**
  * What the dialog would show this account: its role's entries that arrived after
  * the account was made, are not too old, and have not been seen.
  */
