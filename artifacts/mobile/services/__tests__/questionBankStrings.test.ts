@@ -158,6 +158,22 @@ test('the worksheet-action strings are exact, with the same arity in both langua
   assert.equal(en.qbWorksheetFailed, 'Could not create the worksheet. Try again.');
 });
 
+test('the save-one strings are exact in both languages', () => {
+  assert.equal(ar.qbSaveOneAction, 'احفظ في بنكي');
+  assert.equal(en.qbSaveOneAction, 'Save to my bank');
+  assert.equal(ar.qbSaveOneDone, 'حُفظ في بنكي');
+  assert.equal(en.qbSaveOneDone, 'Saved to your bank');
+  assert.equal(ar.qbSaveOneAlready, 'محفوظ في بنكي من قبل');
+  assert.equal(en.qbSaveOneAlready, 'Already in your bank');
+  assert.equal(ar.qbSaveOneCannot, 'لا يمكن وضع هذا السؤال في بنكي.');
+  assert.equal(en.qbSaveOneCannot, "This question can't go in your bank.");
+  assert.equal(ar.qbSaveOneFailed, 'تعذّر حفظ السؤال في بنكي. حاول مرة أخرى.');
+  assert.equal(en.qbSaveOneFailed, 'Could not save the question to your bank. Try again.');
+  for (const k of ['qbSaveOneAction', 'qbSaveOneDone', 'qbSaveOneAlready', 'qbSaveOneCannot', 'qbSaveOneFailed']) {
+    assert.doesNotMatch(String(ar[k]) + String(en[k]), /تم التحقق|verified|checked/i);
+  }
+});
+
 test('the save-paper strings are exact, with the same arity in both languages', () => {
   const done = (t: Record<string, unknown>) => t['qbSavePaperDone'] as (...a: number[]) => string;
   assert.equal(done(ar).length, 4);

@@ -72,9 +72,10 @@ import { palette } from '@/constants/colors';
 import { useWarmGrounding } from '@/hooks/useWarmGrounding';
 import { usePickedLesson } from '@/hooks/usePickedLesson';
 import { SavePaperToBankButton } from '@/components/generator/SavePaperToBankButton';
+import { SaveOneToBankButton } from '@/components/generator/SaveOneToBankButton';
 import { useQuestionBankStatus } from '@/hooks/useQuestionBankEnabled';
 import { useSavePaperToBank } from '@/hooks/useSavePaperToBank';
-import { bankQuestionsFromPaper } from '@/services/questionBankFromPaper';
+import { bankQuestionFromPaper, bankQuestionsFromPaper } from '@/services/questionBankFromPaper';
 import { paperTier, quizPaperInputs } from '@/services/questionBankSavePaper';
 import { carriedLessonTopic } from '@/services/pickedLesson';
 import { nextFrame } from '@/services/nextFrame';
@@ -293,7 +294,7 @@ export default function QuizScreen() {
   // changed-since-saved state are untouched. The lesson is the picked one (by id) and only while the paper on
   // screen was made for it: a picker moved after generating must not file the paper under another lesson.
   const bankStatus = useQuestionBankStatus();
-  const { savePaper, busy: savingPaper } = useSavePaperToBank(showToast);
+  const { savePaper, saveOne, isSaved, busy: savingPaper } = useSavePaperToBank(showToast);
   const bankLessonId = pickedLesson.lessonId && scope.lesson?.id === pickedLesson.lessonId ? pickedLesson.lessonId : undefined;
   const paperPlan = useMemo(
     () => (bankStatus.enabled && bankLessonId && result
@@ -301,6 +302,8 @@ export default function QuizScreen() {
       : null),
     [bankStatus.enabled, bankLessonId, result, diffIdx],
   );
+  /** Why the converter left each question out, by its position on the paper. */
+  const oneSkip = useMemo(() => new Map((paperPlan?.skipped ?? []).map(s => [s.index, s.reason] as const)), [paperPlan]);
   const showSavePaper = !!paperPlan && !loading && !paperPlan.skipped.some(s => s.reason === 'from_bank');
   // qb-save-paper:end
 
@@ -1077,6 +1080,20 @@ export default function QuizScreen() {
                     />
                   </View>
                 )}
+                {/* qb-save-paper:begin */}
+                {showSavePaper && !['type', 'figure', 'from_bank'].includes(oneSkip.get(i) ?? '') ? (
+                  <SaveOneToBankButton
+                    label={t('qbSaveOneAction')}
+                    busy={savingPaper}
+                    saved={isSaved(bankLessonId, `${i}|${q.text}`)}
+                    rtl={outRTL}
+                    onPress={() => {
+                      const tier = paperTier(DIFFICULTY_MAP[DIFFICULTY_IDS[diffIdx]]);
+                      void saveOne(bankLessonId, `${i}|${q.text}`, bankQuestionFromPaper(quizPaperInputs([q], tier)[0]!));
+                    }}
+                  />
+                ) : null}
+                {/* qb-save-paper:end */}
               </View>
             );
           })}

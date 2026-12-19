@@ -26,7 +26,7 @@ function screenViolations(code: string, kind: 'quiz' | 'worksheet'): string[] {
   const no = (name: string, re: RegExp, within = b) => { if (re.test(within)) bad.push(name); };
   const yes = (name: string, re: RegExp, within = b) => { if (!re.test(within)) bad.push(name); };
   yes('two marked blocks', /----/);
-  yes('converter import', /import \{ bankQuestionsFromPaper \} from '@\/services\/questionBankFromPaper';/, code);
+  yes('converter import', /import \{ bankQuestionFromPaper, bankQuestionsFromPaper \} from '@\/services\/questionBankFromPaper';/, code);
   yes('status hook import', /import \{ useQuestionBankStatus \} from '@\/hooks\/useQuestionBankEnabled';/, code);
   yes('save hook import', /import \{ useSavePaperToBank \} from '@\/hooks\/useSavePaperToBank';/, code);
   yes('status hook used', /const bankStatus = useQuestionBankStatus\(\);/);
@@ -37,9 +37,17 @@ function screenViolations(code: string, kind: 'quiz' | 'worksheet'): string[] {
   yes('plan memoised on what it reads', /\[bankStatus\.enabled, bankLessonId, result, diffIdx(, fromBankPaper)?\],/);
   yes('action rendered only from the plan', /\{showSavePaper && paperPlan \? \(/);
   yes('hidden while generating', /const showSavePaper = !!paperPlan && !loading/);
+  yes('one button import', /import \{ SaveOneToBankButton \} from '@\/components\/generator\/SaveOneToBankButton';/, code);
+  yes('one button hidden for types the bank cannot hold', /showSavePaper && !\['type', 'figure', 'from_bank'\]\.includes\(oneSkip\.get\((i|flatIndex)\) \?\? ''\)/);
+  yes('skip reasons by position', /const oneSkip = useMemo\(\(\) => new Map\(\(paperPlan\?\.skipped \?\? \[\]\)\.map\(s => \[s\.index, s\.reason\] as const\)\), \[paperPlan\]\);/);
+  yes('one label', /<SaveOneToBankButton\s+label=\{t\('qbSaveOneAction'\)\}/);
+  yes('one busy is the shared latch\'s', /busy=\{savingPaper\}\s+saved=/);
+  yes('saved state keyed by position and text', /saved=\{isSaved\(bankLessonId, `\$\{(i|flatIndex)\}\|\$\{q\.text\}`\)\}/);
+  yes('one press saves under the lesson with the same key', /void saveOne\(bankLessonId, `\$\{(i|flatIndex)\}\|\$\{q\.text\}`, bankQuestionFromPaper\(/);
+  yes('one converted at press time from the current question', /bankQuestionFromPaper\((quizPaperInputs\(\[q\], tier\)\[0\]!|one)\)/);
   yes('button import', /import \{ SavePaperToBankButton \} from '@\/components\/generator\/SavePaperToBankButton';/, code);
   yes('label', /<SavePaperToBankButton\s+label=\{t\('qbSavePaperAction'\)\}/);
-  yes('busy shown', /busy=\{savingPaper\}/);
+  yes('busy shown', /label=\{t\('qbSavePaperAction'\)\}\s+busy=\{savingPaper\}/);
   no('raw Button on a generator screen', /<Button\b/, code);
   yes('pressing saves this plan under the lesson', /void savePaper\(bankLessonId, paperPlan\)/);
   yes('tier from the picker', /paperTier\(DIFFICULTY_MAP\[DIFFICULTY_IDS\[diffIdx\]\]\)/);
@@ -67,11 +75,18 @@ function hookViolations(code: string): string[] {
   const no = (name: string, re: RegExp) => { if (re.test(code)) bad.push(name); };
   const yes = (name: string, re: RegExp) => { if (!re.test(code)) bad.push(name); };
   yes('latch checked and taken', /if \(latch\.current \|\| !lessonId\) return;\s*latch\.current = true;/);
-  yes('latch released in finally', /finally \{\s*latch\.current = false;\s*setBusy\(false\);/);
+  yes('latch released in finally', /finally \{\s*latch\.current = false;\s*setBusy\(false\);[\s\S]*finally \{\s*latch\.current = false;\s*setBusy\(false\);/);
   yes('sequential save helper', /savePaperQuestions\(plan\.questions, question => questionBankApi\.saveContent\(\{ lessonId, question \}\)\)/);
   yes('one toast per outcome', /t\('qbSavePaperNone'\)[\s\S]*t\('qbSavePaperFailed'\)[\s\S]*t\('qbSavePaperDone', outcome\.saved, outcome\.already, outcome\.skipped, outcome\.failed\)/);
   yes('a thrown error still answers', /catch \{\s*onToast\(t\('qbSavePaperFailed'\)\);/);
   yes('press-time capture noted', /at press time/);
+  yes('one latch shared with the paper', /saveOne = async[\s\S]*?if \(latch\.current \|\| !lessonId\) return;[\s\S]*?latch\.current = true;[\s\S]*?finally \{\s*latch\.current = false;/);
+  yes('cannot answered before the latch', /typeof converted === 'string'\) \{ onToast\(t\('qbSaveOneCannot'\)\); return; \}/);
+  yes('already answered without posting', /savedKeys\.has\(full\)\) \{ onToast\(t\('qbSaveOneAlready'\)\); return; \}/);
+  yes('saved key holds the lesson and the position+text key', /const full = `\$\{lessonId\}\\u0000\$\{key\}`;/);
+  yes('remembered only after the server answered', /= await questionBankApi\.saveContent\(\{ lessonId, question: converted \}\);\s*setSavedKeys/);
+  yes('created or already toast', /t\(created \? 'qbSaveOneDone' : 'qbSaveOneAlready'\)/);
+  yes('failure toast', /onToast\(t\('qbSaveOneFailed'\)\)/);
   no('parallel saves', /Promise\.all|\.map\(/);
   no('origin or key basis sent', /origin|keyBasis|key_basis/);
   no('verification words', /verified|computed|verification/);
@@ -87,7 +102,7 @@ test('each screen pin catches the edit it exists for (mutated copies)', () => {
   const cases: Array<['quiz' | 'worksheet', string, string | RegExp, string]> = [];
   for (const kind of ['quiz', 'worksheet'] as const) {
     const add = (name: string, from: string | RegExp, to: string) => cases.push([kind, name, from, to]);
-    add('converter import', "import { bankQuestionsFromPaper } from '@/services/questionBankFromPaper';\n", '');
+    add('converter import', "import { bankQuestionFromPaper, bankQuestionsFromPaper } from '@/services/questionBankFromPaper';\n", '');
     add('status hook import', "import { useQuestionBankStatus } from '@/hooks/useQuestionBankEnabled';\n", '');
     add('save hook import', "import { useSavePaperToBank } from '@/hooks/useSavePaperToBank';\n", '');
     add('status hook used', 'const bankStatus = useQuestionBankStatus();', 'const bankStatus = { enabled: true };');
@@ -98,12 +113,17 @@ test('each screen pin catches the edit it exists for (mutated copies)', () => {
     add('hidden while generating', '!!paperPlan && !loading', '!!paperPlan');
     add('action rendered only from the plan', '{showSavePaper && paperPlan ? (', '{true ? (');
     add('label', "t('qbSavePaperAction')", "t('qbSave')");
-    add('busy shown', 'busy={savingPaper}', 'busy={false}');
+    add('busy shown', /(qbSavePaperAction'\)\}\s+)busy=\{savingPaper\}/, '$1busy={false}');
     add('button import', "import { SavePaperToBankButton } from '@/components/generator/SavePaperToBankButton';\n", '');
     add('raw Button on a generator screen', '<SavePaperToBankButton', '<Button');
     add('pressing saves this plan under the lesson', 'void savePaper(bankLessonId, paperPlan)', 'void savePaper(topic, paperPlan)');
+    add('one button import', "import { SaveOneToBankButton } from '@/components/generator/SaveOneToBankButton';\n", '');
+    add('one button hidden for types the bank cannot hold', "['type', 'figure', 'from_bank'].includes(", "['type', 'figure'].includes(");
+    add('skip reasons by position', '[s.index, s.reason] as const', '[s.index, s.reason]');
+    add('one label', "t('qbSaveOneAction')", "t('qbSaveOneDone')");
+    add('one busy is the shared latch\'s', /busy=\{savingPaper\}(\s+)saved=/, 'busy={false}$1saved=');
     add('plan memoised on what it reads', 'result, diffIdx', 'result');
-    add('tier from the picker', 'paperTier(DIFFICULTY_MAP[DIFFICULTY_IDS[diffIdx]])', "'medium'");
+    add('tier from the picker', /paperTier\(DIFFICULTY_MAP\[DIFFICULTY_IDS\[diffIdx\]\]\)/g, "'medium'");
     add('writes the saved id', 'const showSavePaper = ', 'const touch = () => setSavedId(undefined); const showSavePaper = ');
     add('verification words', 'const showSavePaper = ', "const note = 'verified'; const showSavePaper = ");
     add('palette word', '<SavePaperToBankButton', '<SavePaperToBankButton tint={palette.primary}');
@@ -134,6 +154,13 @@ test('each hook pin catches the edit it exists for (mutated copies)', () => {
     ['sequential save helper', 'savePaperQuestions(plan.questions,', 'Promise.all(plan.questions.map(q => q.question).map('],
     ['parallel saves', 'savePaperQuestions(plan.questions,', 'Promise.all(plan.questions.map(x => x)); savePaperQuestions(plan.questions,'],
     ['press-time capture noted', 'at press time', 'later'],
+    ['one latch shared with the paper', 'latch.current = true;\n    setBusy(true);\n    try {\n      const { created }', 'setBusy(true);\n    try {\n      const { created }'],
+    ['cannot answered before the latch', "onToast(t('qbSaveOneCannot')); return;", 'return;'],
+    ['already answered without posting', "savedKeys.has(full)) { onToast(t('qbSaveOneAlready')); return; }", 'false) { }'],
+    ['saved key holds the lesson and the position+text key', 'const full = `${lessonId}\\u0000${key}`;', 'const full = key;'],
+    ['remembered only after the server answered', '= await questionBankApi.saveContent({ lessonId, question: converted });', '= questionBankApi.saveContent({ lessonId, question: converted }).catch(() => undefined);'],
+    ['created or already toast', "t(created ? 'qbSaveOneDone' : 'qbSaveOneAlready')", "t('qbSaveOneDone')"],
+    ['failure toast', "onToast(t('qbSaveOneFailed'))", "onToast(t('qbSavePaperFailed'))"],
     ['one toast per outcome', "t('qbSavePaperDone', outcome.saved, outcome.already, outcome.skipped, outcome.failed)", "t('qbSavePaperDone', outcome.saved, 0, 0, 0)"],
     ['a thrown error still answers', "catch {\n      onToast(t('qbSavePaperFailed'));", 'catch {\n      '],
     ['origin or key basis sent', 'questionBankApi.saveContent({ lessonId, question })', "questionBankApi.saveContent({ lessonId, question, origin: 'paper' })"],

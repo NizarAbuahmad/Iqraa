@@ -4465,6 +4465,11 @@ export const en = {
     if (failed > 0) parts.push(`${q(failed)} could not be saved`);
     return `${parts.join(', ')}.${failed > 0 ? ' Try again.' : ''}`;
   },
+  qbSaveOneAction: 'Save to my bank',
+  qbSaveOneDone: 'Saved to your bank',
+  qbSaveOneAlready: 'Already in your bank',
+  qbSaveOneCannot: "This question can't go in your bank.",
+  qbSaveOneFailed: 'Could not save the question to your bank. Try again.',
   qbSavePaperNone: "None of this paper's questions can go in your bank.",
   qbSavePaperFailed: 'Could not save the paper\'s questions to your bank, and some may have been saved. Try again.',
 } as const;

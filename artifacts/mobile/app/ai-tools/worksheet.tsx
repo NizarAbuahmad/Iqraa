@@ -81,9 +81,10 @@ import { optionMarkerState } from '@/services/quizEdits';
 import { useWarmGrounding } from '@/hooks/useWarmGrounding';
 import { usePickedLesson } from '@/hooks/usePickedLesson';
 import { SavePaperToBankButton } from '@/components/generator/SavePaperToBankButton';
+import { SaveOneToBankButton } from '@/components/generator/SaveOneToBankButton';
 import { useQuestionBankStatus } from '@/hooks/useQuestionBankEnabled';
 import { useSavePaperToBank } from '@/hooks/useSavePaperToBank';
-import { bankQuestionsFromPaper } from '@/services/questionBankFromPaper';
+import { bankQuestionFromPaper, bankQuestionsFromPaper } from '@/services/questionBankFromPaper';
 import { paperTier, worksheetPaperInputs } from '@/services/questionBankSavePaper';
 import { carriedLessonTopic } from '@/services/pickedLesson';
 import { nextFrame } from '@/services/nextFrame';
@@ -368,7 +369,7 @@ export default function WorksheetScreen() {
   // picked one (by id) and only while the paper on screen was made for it.
   const [fromBankPaper, setFromBankPaper] = useState(params.bank === '1');
   const bankStatus = useQuestionBankStatus();
-  const { savePaper, busy: savingPaper } = useSavePaperToBank(showToast);
+  const { savePaper, saveOne, isSaved, busy: savingPaper } = useSavePaperToBank(showToast);
   const bankLessonId = pickedLesson.lessonId && scope.lesson?.id === pickedLesson.lessonId ? pickedLesson.lessonId : undefined;
   const paperPlan = useMemo(
     () => (bankStatus.enabled && bankLessonId && result && !fromBankPaper
@@ -376,6 +377,8 @@ export default function WorksheetScreen() {
       : null),
     [bankStatus.enabled, bankLessonId, result, diffIdx, fromBankPaper],
   );
+  /** Why the converter left each question out, by its position on the paper. */
+  const oneSkip = useMemo(() => new Map((paperPlan?.skipped ?? []).map(s => [s.index, s.reason] as const)), [paperPlan]);
   const showSavePaper = !!paperPlan && !loading;
   // qb-save-paper:end
 
@@ -1394,6 +1397,21 @@ export default function WorksheetScreen() {
                         <Ionicons name="trash-outline" size={16} color={colors.mutedForeground} />
                       </Pressable>
                     </View>
+                    {/* qb-save-paper:begin */}
+                    {showSavePaper && !['type', 'figure', 'from_bank'].includes(oneSkip.get(flatIndex) ?? '') ? (
+                      <SaveOneToBankButton
+                        label={t('qbSaveOneAction')}
+                        busy={savingPaper}
+                        saved={isSaved(bankLessonId, `${flatIndex}|${q.text}`)}
+                        rtl={outRTL}
+                        onPress={() => {
+                          const tier = paperTier(DIFFICULTY_MAP[DIFFICULTY_IDS[diffIdx]]);
+                          const one = worksheetPaperInputs({ ...result, sections: [{ ...sec, questions: [q] }] }, tier, false)[0]!;
+                          void saveOne(bankLessonId, `${flatIndex}|${q.text}`, bankQuestionFromPaper(one));
+                        }}
+                      />
+                    ) : null}
+                    {/* qb-save-paper:end */}
                   </View>
                 </View>
                 );

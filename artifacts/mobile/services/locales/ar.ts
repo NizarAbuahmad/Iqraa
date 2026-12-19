@@ -4627,6 +4627,11 @@ export const ar = {
     if (failed > 0) parts.push(`${count(failed)} لم ${failed === 2 ? 'يُحفظا' : failed >= 3 && failed <= 10 ? 'تُحفظ' : 'يُحفظ'}`);
     return `${parts.join('، و')}.${failed > 0 ? ' حاول مرة أخرى.' : ''}`;
   },
+  qbSaveOneAction: 'احفظ في بنكي',
+  qbSaveOneDone: 'حُفظ في بنكي',
+  qbSaveOneAlready: 'محفوظ في بنكي من قبل',
+  qbSaveOneCannot: 'لا يمكن وضع هذا السؤال في بنكي.',
+  qbSaveOneFailed: 'تعذّر حفظ السؤال في بنكي. حاول مرة أخرى.',
   qbSavePaperNone: 'لا يمكن وضع أي سؤال من هذه الورقة في بنكي.',
   qbSavePaperFailed: 'تعذّر حفظ أسئلة الورقة في بنكي، وقد يكون بعضها قد حُفظ. حاول مرة أخرى.',
 } as const;
