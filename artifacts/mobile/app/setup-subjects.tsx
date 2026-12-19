@@ -45,6 +45,7 @@ import { PillSelector } from '@/components/ui/PillSelector';
 import { CheckRow } from '@/components/ui/CheckRow';
 import { ApiError } from '@/services/apiClient';
 import { guardianConfigStale, switchNeedsAgeConfirmation } from '@/services/signupMethod';
+import { teacherSetupOpen } from '@/services/setupRole';
 import { resetGuardianConfigCache, useGuardianConfig } from '@/services/guardianConfig';
 import { TYPE } from '@/constants/theme';
 import { useStudentAccountsEnabled } from '@/services/features';
@@ -118,9 +119,9 @@ export default function SetupSubjectsScreen() {
   const { mode } = useLocalSearchParams<{ mode?: string }>();
   const editMode = mode === 'edit';
 
-  // Every new teacher account lands here first — including ones that never saw
-  // the register screen's role picker (Google from the login screen creates a
-  // teacher). So ask once more. Picking parent/student switches right away;
+  // Every new teacher account lands here first — including ones made before
+  // Google sign-in asked for a role (it used to make a teacher of anyone with
+  // no account yet). So ask once more. Picking parent/student switches right away;
   // the routing gate then sends the account to /claim-required, which has its
   // own way back to teacher.
   const studentAccounts = useStudentAccountsEnabled();
@@ -178,7 +179,10 @@ export default function SetupSubjectsScreen() {
   const remainingGrades = grades.filter(g => !addedGradeIds.has(g.id)).sort((x, y) => y.level - x.level);
   // A grade card with no subjects picked isn't a valid entry, so it's dropped
   // at save time instead of blocking the whole form — see handleSubmit.
-  const canSubmit = assignments.some(a => a.subjectIds.length > 0) && !saving;
+  // While «طالب» is picked but not confirmed the account is still a teacher, so the teacher's own form
+  // closes — otherwise «متابعة» below kept a student a teacher (services/setupRole.ts).
+  const teacherOpen = teacherSetupOpen({ editMode, pickerShown: !editMode && studentAccounts, studentPending });
+  const canSubmit = teacherOpen && assignments.some(a => a.subjectIds.length > 0) && !saving;
 
   const addGrade = (gradeId: string) => {
     Haptics.selectionAsync();
@@ -276,6 +280,8 @@ export default function SetupSubjectsScreen() {
           </View>
         ) : null}
 
+        {teacherOpen ? (
+        <>
         <Text style={[styles.title, { color: colors.foreground, fontFamily: 'ReadexPro_700Bold', textAlign: align }]}>
           {editMode ? t('editTeachingTitle') : t('teacherSetupTitle')}
         </Text>
@@ -351,6 +357,8 @@ export default function SetupSubjectsScreen() {
             </View>
           </>
         ) : null}
+        </>
+        ) : null}
 
         {error ? (
           <View style={[styles.errorBanner, { backgroundColor: colors.destructive + '18', borderColor: colors.destructive + '44', borderRadius: colors.radius, flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
@@ -361,20 +369,24 @@ export default function SetupSubjectsScreen() {
           </View>
         ) : null}
 
-        {!saving && assignments.length === 0 ? (
-          <Text style={[styles.hint, { color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', textAlign: align }]}>
-            {t('teacherSetupNoGradesYet')}
-          </Text>
-        ) : null}
+        {teacherOpen ? (
+          <>
+            {!saving && assignments.length === 0 ? (
+              <Text style={[styles.hint, { color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', textAlign: align }]}>
+                {t('teacherSetupNoGradesYet')}
+              </Text>
+            ) : null}
 
-        <Button
-          label={editMode ? t('teacherSetupSave') : t('teacherSetupContinue')}
-          onPress={handleSubmit}
-          loading={saving}
-          disabled={!canSubmit}
-          fullWidth
-          style={{ marginTop: 24 }}
-        />
+            <Button
+              label={editMode ? t('teacherSetupSave') : t('teacherSetupContinue')}
+              onPress={handleSubmit}
+              loading={saving}
+              disabled={!canSubmit}
+              fullWidth
+              style={{ marginTop: 24 }}
+            />
+          </>
+        ) : null}
       </ScrollView>
     </View>
   );
