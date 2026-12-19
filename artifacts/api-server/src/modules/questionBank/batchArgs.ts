@@ -5,6 +5,7 @@
  * A dry run is the default; `--go` is refused without `--cap`, so no run can be started that
  * has no spending ceiling of its own.
  */
+import fs from "node:fs";
 import path from "node:path";
 
 export interface BatchArgs {
@@ -32,6 +33,7 @@ export function parseBatchArgs(argv: readonly string[]): ParsedArgs {
     go: false, capUsd: null, lessons: [], subject: null, count: 10, samplePath: null, sampleSize: 30,
   };
   for (const token of argv) {
+    if (token === "--") continue; // `pnpm run … -- flags` may hand the separator on
     if (token === "--go") { args.go = true; continue; }
     const eq = token.indexOf("=");
     const name = eq < 0 ? token : token.slice(0, eq);
@@ -84,4 +86,25 @@ export function insideRepo(file: string, repoRoot: string): boolean {
   const rel = path.relative(path.resolve(repoRoot), path.resolve(file));
   if (rel === "") return true;
   return rel !== ".." && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);
+}
+
+/** The nearest ancestor of `p` that exists, resolved through symlinks, with the missing tail put back. */
+function realish(p: string): string {
+  const missing: string[] = [];
+  let cur = path.resolve(p);
+  for (;;) {
+    try {
+      return path.join(fs.realpathSync(cur), ...missing.reverse());
+    } catch {
+      const parent = path.dirname(cur);
+      if (parent === cur) return path.resolve(p);
+      missing.push(path.basename(cur));
+      cur = parent;
+    }
+  }
+}
+
+/** `insideRepo` after both paths are resolved through symlinks (the parent directory need not exist yet). */
+export function insideRepoReal(file: string, repoRoot: string): boolean {
+  return insideRepo(realish(file), realish(repoRoot));
 }

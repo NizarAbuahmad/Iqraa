@@ -48,6 +48,7 @@ const ALLOWED: Record<string, string> = {
   "lib/adminNotify.ts": "notifies every system admin from a public, unauthenticated request",
   "lib/emailSuppression.ts": "the unsubscribe link has no user, and a mail is checked against the list on behalf of whoever caused it (a child's sign-up mails their parent); the table has no app-role grant",
   "modules/assessment/attemptGrading.ts": "server-side grading writes the grade tables, which only a teacher's identity may write directly",
+  "modules/questionBank/aiBatchStore.ts": "writes AI-batch drafts into the shared catalog (owner NULL), which the app role's row-level security refuses; runs from a script with no user",
   "modules/questionBank/seedBook.ts": "seeds the shared question catalog, which has no owner: the app role's row-level security policies refuse every catalog write, so only the owner connection can; runs from a script with no user",
 };
 

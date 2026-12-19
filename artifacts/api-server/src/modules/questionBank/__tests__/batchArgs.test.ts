@@ -1,6 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseBatchArgs, insideRepo } from "../batchArgs.ts";
+import { mkdtempSync, mkdirSync, symlinkSync, rmSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { parseBatchArgs, insideRepo, insideRepoReal } from "../batchArgs.ts";
 
 const ok = (argv: string[]) => {
   const r = parseBatchArgs(argv);
@@ -50,6 +53,10 @@ test("--lesson repeats, must start kbl-, and an unknown flag is an error", () =>
   assert.deepEqual(ok(["--lesson=kbl-a", "--lesson=kbl-b", "--lesson=kbl-a"]).lessons, ["kbl-a", "kbl-b"]);
 });
 
+test("a bare -- separator is ignored", () => {
+  assert.equal(ok(["--", "--count=3"]).count, 3);
+});
+
 test("--sample takes a path", () => {
   assert.equal(ok(["--sample=/tmp/s.txt"]).samplePath, "/tmp/s.txt");
   err(["--sample="]);
@@ -61,4 +68,20 @@ test("insideRepo is path-relative, true for the root itself", () => {
   assert.equal(insideRepo("/tmp/x", "/r"), false);
   assert.equal(insideRepo("/r/../x", "/r"), false);
   assert.equal(insideRepo("/rr/x", "/r"), false);
+});
+
+test("insideRepoReal sees through a symlinked directory and a not-yet-existing file", () => {
+  const root = mkdtempSync(path.join(os.tmpdir(), "repo-"));
+  const outside = mkdtempSync(path.join(os.tmpdir(), "out-"));
+  try {
+    mkdirSync(path.join(root, "sub"));
+    symlinkSync(root, path.join(outside, "link"));
+    assert.equal(insideRepoReal(path.join(outside, "link", "sub", "s.txt"), root), true);
+    assert.equal(insideRepoReal(path.join(root, "sub", "s.txt"), root), true);
+    assert.equal(insideRepoReal(path.join(outside, "s.txt"), root), false);
+    assert.equal(insideRepoReal(path.join(outside, "missing-dir", "s.txt"), root), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+    rmSync(outside, { recursive: true, force: true });
+  }
 });
