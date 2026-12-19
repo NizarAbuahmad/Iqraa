@@ -47,6 +47,7 @@ import {
   type CompetencyChoice,
 } from '@/services/questionBank';
 import { questionBankApi } from '@/services/questionBankApi.default';
+import { bankRowsToWorksheet } from '@/services/questionBankWorksheet';
 import { bankRowsToQuiz, quizLanguageForRows, uniformSkipReason } from '@/services/questionBankQuiz';
 import { saveItem } from '@/services/workspace';
 import { getT } from '@/services/i18n';
@@ -403,10 +404,22 @@ function BankScreen() {
     () => bankRowsToQuiz(tickedRows, { lang: pairLang, title: getT(lang)('qbQuizTitle', paperTopic) }),
     [tickedRows, pairLang, lang, paperTopic],
   );
+  // The worksheet from the same rows: the same eligible set and skip reasons (it converts through the quiz's), so one skipped line serves both.
+  const worksheetPlan = useMemo(
+    () => bankRowsToWorksheet(tickedRows, {
+      pairLang,
+      lang,
+      title: getT(lang)('qbWorksheetTitle', paperTopic),
+      instructions: getT(lang)('qbWorksheetInstructions'),
+    }),
+    [tickedRows, pairLang, lang, paperTopic],
+  );
   const skipReason = uniformSkipReason(quizPlan.skipped);
   // Only for a press that saved the paper but could not open it (router.push failed): the next press opens that copy
   // instead of saving a second one. Cleared once the push has been made.
   const savedQuizRef = useRef<{ id: string; content: string } | null>(null);
+  // The worksheet's own copy of the same idea; separate, so a quiz and a worksheet of the same rows never collide.
+  const savedWorksheetRef = useRef<{ id: string; content: string } | null>(null);
   // Ticks whose row is no longer loaded (a refetch dropped it) go, so the count and the buttons agree.
   useEffect(() => {
     if (list.isPending) return;
@@ -417,10 +430,13 @@ function BankScreen() {
     });
   }, [items, list.isPending]);
   const [makingQuiz, setMakingQuiz] = useState(false);
-  const quizRef = useRef(false);
+  const [makingWorksheet, setMakingWorksheet] = useState(false);
+  const busy = makingQuiz || makingWorksheet;
+  // One latch for both papers: they cannot be made at once.
+  const paperRef = useRef(false);
   const makeQuiz = async () => {
-    if (quizRef.current || !quizPlan.quiz) return;
-    quizRef.current = true;
+    if (paperRef.current || !quizPlan.quiz) return;
+    paperRef.current = true;
     setMakingQuiz(true);
     setNotice(null);
     try {
@@ -454,8 +470,49 @@ function BankScreen() {
       savedQuizRef.current = null; // a later press is a new paper, not this one again
       setSelected(new Set());
     } finally {
-      quizRef.current = false;
+      paperRef.current = false;
       setMakingQuiz(false);
+    }
+  };
+
+  const makeWorksheet = async () => {
+    if (paperRef.current || !worksheetPlan.worksheet) return;
+    paperRef.current = true;
+    setMakingWorksheet(true);
+    setNotice(null);
+    try {
+      const content = JSON.stringify(worksheetPlan.worksheet);
+      let savedId = savedWorksheetRef.current?.content === content ? savedWorksheetRef.current.id : undefined;
+      if (!savedId) {
+        try {
+          // The payload shape of the worksheet screen's own save, so reopening it by id works.
+          const saved = await saveItem({
+            type: 'worksheet',
+            title: worksheetPlan.worksheet.title,
+            subject: subjects[subjectIdx]!.name,
+            grade: grades[gradeIdx]!.name,
+            topic: paperTopic,
+            language: lang,
+            content,
+            formState: { gradeIdx, subjectIdx, topic: paperTopic, ...(lessonId ? { lessonId } : {}) },
+          });
+          savedId = saved.id;
+          savedWorksheetRef.current = { id: saved.id, content };
+        } catch {
+          // The selection stays: the teacher can press again.
+          setNotice({ text: t('qbWorksheetFailed') });
+          return;
+        }
+      }
+      router.push({
+        pathname: '/ai-tools/worksheet',
+        params: { savedId, ...(lessonId ? { lessonId } : {}), gradeIdx: String(gradeIdx), subjectIdx: String(subjectIdx), topic: paperTopic },
+      });
+      savedWorksheetRef.current = null; // a later press is a new paper, not this one again
+      setSelected(new Set());
+    } finally {
+      paperRef.current = false;
+      setMakingWorksheet(false);
     }
   };
 
@@ -761,13 +818,22 @@ function BankScreen() {
         ) : null}
         <View style={[styles.barActions, { flexDirection: row }]}>
           {!evaluationId ? (
-            <Button
-              label={t('qbQuizAction', quizPlan.eligible, selected.size)}
-              onPress={() => { void makeQuiz(); }}
-              variant="secondary"
-              disabled={quizPlan.eligible === 0 || makingQuiz}
-              loading={makingQuiz}
-            />
+            <>
+              <Button
+                label={t('qbQuizAction', quizPlan.eligible, selected.size)}
+                onPress={() => { void makeQuiz(); }}
+                variant="secondary"
+                disabled={quizPlan.eligible === 0 || busy}
+                loading={makingQuiz}
+              />
+              <Button
+                label={t('qbWorksheetAction', worksheetPlan.eligible, selected.size)}
+                onPress={() => { void makeWorksheet(); }}
+                variant="secondary"
+                disabled={worksheetPlan.eligible === 0 || busy}
+                loading={makingWorksheet}
+              />
+            </>
           ) : null}
           <Button
             label={actionLabel}
