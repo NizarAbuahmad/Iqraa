@@ -506,7 +506,7 @@ function BankScreen() {
       }
       router.push({
         pathname: '/ai-tools/worksheet',
-        params: { savedId, ...(lessonId ? { lessonId } : {}), gradeIdx: String(gradeIdx), subjectIdx: String(subjectIdx), topic: paperTopic },
+        params: { savedId, ...(lessonId ? { lessonId } : {}), bank: '1', gradeIdx: String(gradeIdx), subjectIdx: String(subjectIdx), topic: paperTopic },
       });
       savedWorksheetRef.current = null; // a later press is a new paper, not this one again
       setSelected(new Set());

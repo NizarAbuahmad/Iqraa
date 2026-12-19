@@ -80,6 +80,12 @@ import {
 import { optionMarkerState } from '@/services/quizEdits';
 import { useWarmGrounding } from '@/hooks/useWarmGrounding';
 import { usePickedLesson } from '@/hooks/usePickedLesson';
+import { SavePaperToBankButton } from '@/components/generator/SavePaperToBankButton';
+import { SaveOneToBankButton } from '@/components/generator/SaveOneToBankButton';
+import { useQuestionBankStatus } from '@/hooks/useQuestionBankEnabled';
+import { useSavePaperToBank } from '@/hooks/useSavePaperToBank';
+import { bankQuestionFromPaper, bankQuestionsFromPaper } from '@/services/questionBankFromPaper';
+import { ONE_HIDDEN_REASONS, paperQuestionKey, paperTier, worksheetPaperInputs, worksheetQuestionInput } from '@/services/questionBankSavePaper';
 import { carriedLessonTopic } from '@/services/pickedLesson';
 import { nextFrame } from '@/services/nextFrame';
 import { buildWorksheetRequest } from '@/services/generatorRequests';
@@ -158,6 +164,8 @@ export default function WorksheetScreen() {
     lessonId?: string;
     // The class's missed questions (quiz results → «ورقة علاجية»); worksheet only.
     remedial?: string;
+    // '1' when the question bank's «ورقة عمل» action made this paper: its questions are already in the bank.
+    bank?: string;
   }>();
   const scrollRef = useRef<ScrollView>(null);
   const isHomework = readHomeworkParam(params.isHomework);
@@ -355,6 +363,36 @@ export default function WorksheetScreen() {
   const showToast = (msg: string) => { setToastMsg(msg); setToastVisible(true); };
   const { favorited, setFavorited, toggle: handleToggleFavorite } =
     useFavorite(savedId, key => showToast(t(key)));
+  // qb-save-paper:begin — «احفظ أسئلة الورقة في بنكي». Reads the paper; never writes to it, so `savedId` and the
+  // changed-since-saved state are untouched. A saved worksheet carries no mark of where it came from, so a paper the
+  // bank's own action opened is told apart by the `bank` route param and forgotten on a regenerate. The lesson is the
+  // picked one (by id) and only while the paper on screen was made for it.
+  const [fromBankPaper, setFromBankPaper] = useState(params.bank === '1');
+  const bankStatus = useQuestionBankStatus();
+  const { savePaper, saveOne, isSaved, busy: savingPaper } = useSavePaperToBank(showToast);
+  const bankLessonId = pickedLesson.lessonId && scope.lesson?.id === pickedLesson.lessonId ? pickedLesson.lessonId : undefined;
+  // The difficulty the paper on screen was generated at (not the picker, which can move afterwards) is its bank tier.
+  // In three-level mode the tab shown IS the paper's level, so there it follows the tab.
+  const [paperDiffIdx, setPaperDiffIdx] = useState(diffIdx);
+  const paperTierNow = paperTier(DIFFICULTY_MAP[DIFFICULTY_IDS[levels ? diffIdx : paperDiffIdx]]);
+  const paperPlan = useMemo(
+    () => (bankStatus.enabled && bankLessonId && result && !fromBankPaper
+      ? bankQuestionsFromPaper(worksheetPaperInputs(result, paperTierNow, false))
+      : null),
+    [bankStatus.enabled, bankLessonId, result, paperTierNow, fromBankPaper],
+  );
+  /** Each question's saved-state key, by flat position: position, text, its answer-key entry and options. */
+  const paperKeys = useMemo(() => {
+    const keys: string[] = [];
+    (result?.sections ?? []).forEach((sec, si) => sec.questions.forEach((q, qi) => {
+      keys.push(paperQuestionKey(keys.length, q.text, answerFor(result!, si, qi), q.options));
+    }));
+    return keys;
+  }, [result]);
+  /** Why the converter left each question out, by its position on the paper. */
+  const oneSkip = useMemo(() => new Map((paperPlan?.skipped ?? []).map(s => [s.index, s.reason] as const)), [paperPlan]);
+  const showSavePaper = !!paperPlan && !loading;
+  // qb-save-paper:end
 
   // The lesson the topic grounds to, in the picked grade/subject. Resolved once
   // per render: prior-knowledge availability and the format ticks both read it.
@@ -503,7 +541,7 @@ export default function WorksheetScreen() {
     // badges, edits and levels, and the scope it was generated under. It
     // used to be cleared up front and never restored, so Cancel on a
     // regenerate threw away the unsaved paper the teacher was looking at.
-    const held = { result, outcomes, editedFlatIndexes, levels, savedId, generated, wideFrozen, coverageInfo };
+    const held = { result, outcomes, editedFlatIndexes, levels, savedId, generated, wideFrozen, coverageInfo, fromBankPaper };
     if (!topic.trim()) { setError(t('topicRequired')); return; }
     // A topic that grounds to another subject's lesson cannot make an honest
     // paper — the KB serves that lesson's own content while the header claims
@@ -524,7 +562,7 @@ export default function WorksheetScreen() {
     setError(''); setCancelled(false);
     const controller = new AbortController();
     abortRef.current = controller;
-    setLoading(true); setResult(null); setOutcomes(null);
+    setLoading(true); setResult(null); setOutcomes(null); setFromBankPaper(false);
     verifyRef.current.drop();
     setEditedFlatIndexes(new Set());
     // ponytail: Regenerate inside three-level mode regenerates the active
@@ -594,6 +632,7 @@ export default function WorksheetScreen() {
       setWideFrozen(wide ? { sel: wideScope.scopeSel!, distribution: wideScope.distribution } : null);
       setCoverageInfo(wide ? { lessons: wide.lessons, modelReported: getLastGeneration()?.source === 'live' } : null);
       setResult(out);
+      setPaperDiffIdx(diffIdx);
       setGeneratedHere(true);
       setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 200);
       verifyKeys(out);
@@ -616,6 +655,7 @@ export default function WorksheetScreen() {
         setGenerated(held.generated);
         setWideFrozen(held.wideFrozen);
         setCoverageInfo(held.coverageInfo);
+        setFromBankPaper(held.fromBankPaper);
         if (held.outcomes) verifyRef.current.begin(held.result);
       }
     } finally {
@@ -1370,6 +1410,22 @@ export default function WorksheetScreen() {
                         <Ionicons name="trash-outline" size={16} color={colors.mutedForeground} />
                       </Pressable>
                     </View>
+                    {/* qb-save-paper:begin */}
+                    {/* `from_bank` is not listed: a bank-made paper has no plan at all, so no card reaches this. */}
+                    {showSavePaper && !ONE_HIDDEN_REASONS.includes(oneSkip.get(flatIndex) ?? 'key') ? (
+                      <SaveOneToBankButton
+                        label={t('qbSaveOneAction')}
+                        savedLabel={t('qbSaveOneAlready')}
+                        busy={savingPaper}
+                        saved={isSaved(bankLessonId, paperKeys[flatIndex]!)}
+                        rtl={outRTL}
+                        onPress={() => {
+                          // From the whole paper and this question's REAL indexes: its key is the answer key's entry at its position.
+                          void saveOne(bankLessonId, paperKeys[flatIndex]!, bankQuestionFromPaper(worksheetQuestionInput(result, si, i, paperTierNow, false)));
+                        }}
+                      />
+                    ) : null}
+                    {/* qb-save-paper:end */}
                   </View>
                 </View>
                 );
@@ -1448,6 +1504,15 @@ export default function WorksheetScreen() {
         </View>
       )}
 
+      {/* qb-save-paper:begin */}
+      {showSavePaper && paperPlan ? (
+        <SavePaperToBankButton
+          label={t('qbSavePaperAction')}
+          busy={savingPaper}
+          onPress={() => { void savePaper(bankLessonId, paperPlan, index => paperKeys[index]!); }}
+        />
+      ) : null}
+      {/* qb-save-paper:end */}
       {result && !loading && (
         <GeneratorResultActions
           accent={accentInk}

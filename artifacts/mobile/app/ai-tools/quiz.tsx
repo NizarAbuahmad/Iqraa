@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -71,6 +71,12 @@ import { ExamKindSwitch } from '@/components/ui/ExamKindSwitch';
 import { palette } from '@/constants/colors';
 import { useWarmGrounding } from '@/hooks/useWarmGrounding';
 import { usePickedLesson } from '@/hooks/usePickedLesson';
+import { SavePaperToBankButton } from '@/components/generator/SavePaperToBankButton';
+import { SaveOneToBankButton } from '@/components/generator/SaveOneToBankButton';
+import { useQuestionBankStatus } from '@/hooks/useQuestionBankEnabled';
+import { useSavePaperToBank } from '@/hooks/useSavePaperToBank';
+import { bankQuestionFromPaper, bankQuestionsFromPaper } from '@/services/questionBankFromPaper';
+import { ONE_HIDDEN_REASONS, paperQuestionKey, paperTier, quizPaperInputs } from '@/services/questionBankSavePaper';
 import { carriedLessonTopic } from '@/services/pickedLesson';
 import { nextFrame } from '@/services/nextFrame';
 import { QUIZ_TYPE_ORDER, type QuizType } from '@workspace/exam-paper';
@@ -284,6 +290,30 @@ export default function QuizScreen() {
   const showToast = (msg: string) => { setToastMsg(msg); setToastVisible(true); };
   const { favorited, setFavorited, toggle: handleToggleFavorite } =
     useFavorite(savedId, key => showToast(t(key)));
+  // qb-save-paper:begin — «احفظ أسئلة الورقة في بنكي». Reads the paper; never writes to it, so `savedId` and the
+  // changed-since-saved state are untouched. The lesson is the picked one (by id) and only while the paper on
+  // screen was made for it: a picker moved after generating must not file the paper under another lesson.
+  const bankStatus = useQuestionBankStatus();
+  const { savePaper, saveOne, isSaved, busy: savingPaper } = useSavePaperToBank(showToast);
+  const bankLessonId = pickedLesson.lessonId && scope.lesson?.id === pickedLesson.lessonId ? pickedLesson.lessonId : undefined;
+  // The difficulty the paper on screen was generated at (not the picker, which can move afterwards) is its bank tier.
+  const [paperDiffIdx, setPaperDiffIdx] = useState(diffIdx);
+  const paperTierNow = paperTier(DIFFICULTY_MAP[DIFFICULTY_IDS[paperDiffIdx]]);
+  const paperPlan = useMemo(
+    () => (bankStatus.enabled && bankLessonId && result
+      ? bankQuestionsFromPaper(quizPaperInputs(result.questions, paperTierNow))
+      : null),
+    [bankStatus.enabled, bankLessonId, result, paperTierNow],
+  );
+  /** Each question's saved-state key, by position: position, text, answer and options, so an edit makes it new again. */
+  const paperKeys = useMemo(
+    () => (result?.questions ?? []).map((q, i) => paperQuestionKey(i, q.text, q.correctAnswer, q.options)),
+    [result],
+  );
+  /** Why the converter left each question out, by its position on the paper. */
+  const oneSkip = useMemo(() => new Map((paperPlan?.skipped ?? []).map(s => [s.index, s.reason] as const)), [paperPlan]);
+  const showSavePaper = !!paperPlan && !loading && !paperPlan.skipped.some(s => s.reason === 'from_bank');
+  // qb-save-paper:end
 
   useEffect(() => {
     if (params.savedId) {
@@ -499,6 +529,7 @@ export default function QuizScreen() {
       // on the way in, before this ever reaches the editor or the exporter.
       const normalized = { ...out, questions: out.questions.map(normalizeQuestionOptions) };
       setResult(normalized);
+      setPaperDiffIdx(diffIdx);
       setGenerated(captureGenerationScope({ gradeIdx, subjectIdx, topic }, grounding));
       setWideFrozen(wide ? { sel: wideScope.scopeSel!, distribution: wideScope.distribution } : null);
       setCoverageInfo(wide ? { lessons: wide.lessons, modelReported: getLastGeneration()?.source === 'live' } : null);
@@ -1058,12 +1089,36 @@ export default function QuizScreen() {
                     />
                   </View>
                 )}
+                {/* qb-save-paper:begin */}
+                {/* `from_bank` is not listed: a bank-made paper has no plan at all, so no card reaches this. */}
+                {showSavePaper && !ONE_HIDDEN_REASONS.includes(oneSkip.get(i) ?? 'key') ? (
+                  <SaveOneToBankButton
+                    label={t('qbSaveOneAction')}
+                    savedLabel={t('qbSaveOneAlready')}
+                    busy={savingPaper}
+                    saved={isSaved(bankLessonId, paperKeys[i]!)}
+                    rtl={outRTL}
+                    onPress={() => {
+                      void saveOne(bankLessonId, paperKeys[i]!, bankQuestionFromPaper(quizPaperInputs([q], paperTierNow)[0]!));
+                    }}
+                  />
+                ) : null}
+                {/* qb-save-paper:end */}
               </View>
             );
           })}
         </View>
       )}
 
+      {/* qb-save-paper:begin */}
+      {showSavePaper && paperPlan ? (
+        <SavePaperToBankButton
+          label={t('qbSavePaperAction')}
+          busy={savingPaper}
+          onPress={() => { void savePaper(bankLessonId, paperPlan, index => paperKeys[index]!); }}
+        />
+      ) : null}
+      {/* qb-save-paper:end */}
       {result && !loading && (
         <GeneratorResultActions
           accent={accentInk}

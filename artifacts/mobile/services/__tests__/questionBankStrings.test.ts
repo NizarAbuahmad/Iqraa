@@ -157,3 +157,53 @@ test('the worksheet-action strings are exact, with the same arity in both langua
   assert.equal(ar.qbWorksheetFailed, 'تعذّر إنشاء ورقة العمل. حاول مرة أخرى.');
   assert.equal(en.qbWorksheetFailed, 'Could not create the worksheet. Try again.');
 });
+
+test('the save-one strings are exact in both languages', () => {
+  assert.equal(ar.qbSaveOneAction, 'احفظ في بنكي');
+  assert.equal(en.qbSaveOneAction, 'Save to my bank');
+  assert.equal(ar.qbSaveOneDone, 'حُفظ في بنكي');
+  assert.equal(en.qbSaveOneDone, 'Saved to your bank');
+  assert.equal(ar.qbSaveOneAlready, 'محفوظ في بنكي من قبل');
+  assert.equal(en.qbSaveOneAlready, 'Already in your bank');
+  assert.equal(ar.qbSaveOneCannot, 'لا يمكن وضع هذا السؤال في بنكي.');
+  assert.equal(en.qbSaveOneCannot, "This question can't go in your bank.");
+  assert.equal(ar.qbSaveOneFailed, 'تعذّر حفظ السؤال في بنكي. حاول مرة أخرى.');
+  assert.equal(en.qbSaveOneFailed, 'Could not save the question to your bank. Try again.');
+  for (const k of ['qbSaveOneAction', 'qbSaveOneDone', 'qbSaveOneAlready', 'qbSaveOneCannot', 'qbSaveOneFailed']) {
+    assert.doesNotMatch(String(ar[k]) + String(en[k]), /تم التحقق|verified|checked/i);
+  }
+});
+
+test('the save-paper strings are exact, with the same arity in both languages', () => {
+  const done = (t: Record<string, unknown>) => t['qbSavePaperDone'] as (...a: number[]) => string;
+  assert.equal(done(ar).length, 4);
+  assert.equal(done(en).length, 4);
+  assert.equal(ar.qbSavePaperAction, 'احفظ أسئلة الورقة في بنكي');
+  assert.equal(en.qbSavePaperAction, "Save this paper's questions to my bank");
+  assert.equal(ar.qbSavePaperNone, 'لا يمكن وضع أي سؤال من هذه الورقة في بنكي.');
+  assert.equal(en.qbSavePaperNone, "None of this paper's questions can go in your bank.");
+  assert.equal(ar.qbSavePaperFailed, 'تعذّر حفظ أسئلة الورقة في بنكي، وقد يكون بعضها قد حُفظ. حاول مرة أخرى.');
+  assert.equal(en.qbSavePaperFailed, "Could not save the paper's questions to your bank, and some may have been saved. Try again.");
+  // Arabic: every part agrees with its own count, and zero parts are left out.
+  assert.equal(done(ar)(1, 0, 0), 'حُفظ في بنكي سؤال واحد.');
+  assert.equal(done(ar)(2, 0, 0), 'حُفظ في بنكي سؤالان.');
+  assert.equal(done(ar)(5, 0, 0), 'حُفظت في بنكي ٥ أسئلة.');
+  assert.equal(done(ar)(12, 0, 0), 'حُفظ في بنكي ١٢ سؤالًا.');
+  assert.equal(done(ar)(5, 2, 1), 'حُفظت في بنكي ٥ أسئلة، وسؤالان في بنكي من قبل، وسؤال واحد لا يمكن حفظه في بنكي.');
+  assert.equal(done(ar)(0, 1, 2), 'سؤال واحد في بنكي من قبل، وسؤالان لا يمكن حفظهما في بنكي.');
+  assert.equal(done(ar)(1, 0, 4), 'حُفظ في بنكي سؤال واحد، و٤ أسئلة لا يمكن حفظها في بنكي.');
+  assert.equal(done(ar)(0, 1, 12, 0), 'سؤال واحد في بنكي من قبل، و١٢ سؤالًا لا يمكن حفظه في بنكي.');
+  assert.equal(done(ar)(0, 1, 7, 0), 'سؤال واحد في بنكي من قبل، و٧ أسئلة لا يمكن حفظها في بنكي.');
+  assert.equal(done(ar)(2, 0, 0, 1), 'حُفظ في بنكي سؤالان، وسؤال واحد لم يُحفظ. حاول مرة أخرى.');
+  assert.equal(done(ar)(0, 1, 0, 2), 'سؤال واحد في بنكي من قبل، وسؤالان لم يُحفظا. حاول مرة أخرى.');
+  assert.equal(done(ar)(1, 0, 1, 5), 'حُفظ في بنكي سؤال واحد، وسؤال واحد لا يمكن حفظه في بنكي، و٥ أسئلة لم تُحفظ. حاول مرة أخرى.');
+  assert.equal(done(ar)(1, 0, 0, 12), 'حُفظ في بنكي سؤال واحد، و١٢ سؤالًا لم يُحفظ. حاول مرة أخرى.');
+  assert.equal(done(en)(2, 0, 0, 1), 'Saved 2 questions to your bank, 1 question could not be saved. Try again.');
+  assert.equal(done(en)(1, 0, 0), 'Saved 1 question to your bank.');
+  assert.equal(done(en)(5, 2, 1), "Saved 5 questions to your bank, 2 questions already in your bank, 1 question can't go in your bank.");
+  assert.equal(done(en)(0, 3, 0), '3 questions already in your bank.');
+  // Saving to the bank never claims a check.
+  for (const text of [done(ar)(3, 1, 1, 1), done(en)(3, 1, 1, 1), ar.qbSavePaperFailed, en.qbSavePaperFailed, ar.qbSavePaperNone, en.qbSavePaperNone] as string[]) {
+    assert.doesNotMatch(text, /تم التحقق|verified|checked/i);
+  }
+});
