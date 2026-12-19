@@ -121,3 +121,31 @@ describe('copyToEvaluation', () => {
     assert.equal(e.code, 'objective_required');
   });
 });
+
+describe('saveContent', () => {
+  const question = {
+    type: 'short_answer' as const, body: { prompt: 'p' }, expectedAnswer: { modelAnswer: 'a' }, difficulty: 'standard' as const, marks: 2,
+  };
+  it('POSTs { lessonId, question } only; 201 created, 200 already there', async () => {
+    for (const [status, created] of [[201, true], [200, false]] as const) {
+      const { api, calls } = harness(() => ({ status, body: { item: { id: 'b1' }, created } }));
+      const out = await api.saveContent({ lessonId: 'l1', question });
+      assert.equal(out.created, created);
+      assert.equal(calls[0]!.path, '/question-bank/questions');
+      assert.equal(calls[0]!.init?.method, 'POST');
+      const sent = JSON.parse(String(calls[0]!.init?.body));
+      assert.deepEqual(sent, { lessonId: 'l1', question });
+      assert.ok(!('origin' in sent));
+    }
+  });
+  it('a 400 surfaces its code', async () => {
+    const { api } = harness(() => ({ status: 400, body: { error: 'x', code: 'type_not_supported' } }));
+    const e = await rejection(api.saveContent({ lessonId: 'l1', question }));
+    assert.equal(e.status, 400);
+    assert.equal(e.code, 'type_not_supported');
+  });
+  it('a 2xx without an item throws', async () => {
+    const { api } = harness(() => ({ status: 201, body: {} }));
+    await rejection(api.saveContent({ lessonId: 'l1', question }));
+  });
+});

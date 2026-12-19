@@ -7,6 +7,7 @@
  * on the list call is the feature being off (`questionBankEnabled()`), which `classifyBankError` reads as «disabled».
  */
 import type { BankListQuery, BankQuestion } from './questionBank.ts';
+import type { BankSaveQuestion } from './questionBankFromPaper.ts';
 
 export class QuestionBankError extends Error {
   readonly status: number;
@@ -68,6 +69,21 @@ export function makeQuestionBankApi(deps: QuestionBankApiDeps) {
         method: 'POST',
         headers: JSON_HEADERS,
         body: JSON.stringify({ evaluationQuestionId: args.evaluationQuestionId, lessonId: args.lessonId }),
+      });
+      const json = await readJson(res, 'Saving the question');
+      if (!isRecord(json['item'])) throw new QuestionBankError('Unexpected response', res.status);
+      return { item: json['item'] as unknown as BankQuestion, created: json['created'] === true };
+    },
+
+    /**
+     * Saves a question from a generated paper. Sends only `{ lessonId, question }`: no origin and no key basis
+     * (the server stores a paper's question as unchecked and ignores such fields anyway). 201 and 200 both resolve.
+     */
+    async saveContent(args: { lessonId: string; question: BankSaveQuestion }): Promise<{ item: BankQuestion; created: boolean }> {
+      const res = await deps.apiFetch('/question-bank/questions', {
+        method: 'POST',
+        headers: JSON_HEADERS,
+        body: JSON.stringify({ lessonId: args.lessonId, question: args.question }),
       });
       const json = await readJson(res, 'Saving the question');
       if (!isRecord(json['item'])) throw new QuestionBankError('Unexpected response', res.status);
