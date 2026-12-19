@@ -40,6 +40,15 @@ const ALL_ROLES: readonly TourRole[] = ['teacher', 'student', 'parent'];
 /** Newest first. Append above the top entry; never edit an `id` that has shipped. */
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: 'live-team-mode',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-18',
+    roles: ['teacher'],
+    titleKey: 'whatsNewLiveTeamsTitle',
+    bodyKey: 'whatsNewLiveTeamsBody',
+    // No `route`: a live game starts from a deck's presenter, there is no screen to jump to.
+  },
+  {
     id: 'arabic-corner-audio',
     // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
     date: '2026-12-18',
