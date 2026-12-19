@@ -21,3 +21,16 @@ test("the script is wired into package.json and never lets --go slip past parseB
   assert.equal(pkg.scripts["generate:question-bank"], "node ./scripts/run-bundled.mjs scripts/generate-question-bank.ts");
   assert.ok(!script.includes("process.argv.includes(\"--go\")"));
 });
+
+test("the script refuses an unhydrated spend total, probes the sample directory first and always finishes in a finally", () => {
+  assert.ok(script.includes("isSpendHydrated"));
+  assert.ok(script.indexOf("isSpendHydrated") < script.indexOf("await runBatch"));
+  assert.ok(script.indexOf("mkdirSync") < script.indexOf("await runBatch"));
+  assert.match(script, /try\s*\{[\s\S]*await runBatch[\s\S]*\}\s*finally\s*\{/);
+});
+
+test("the exit codes are documented in the header and used", () => {
+  const header = script.split("import ")[0]!;
+  for (const code of ["0", "1", "2", "3"]) assert.ok(new RegExp(`\\b${code}\\b`).test(header), `exit ${code}`);
+  assert.ok(script.includes("process.exit(3)"));
+});

@@ -253,6 +253,11 @@ let hydrated = false;
 /** Which UTC month `spentUsd` covers, so a rollover zeroes it. */
 let periodStart = currentPeriodStart();
 
+/** Whether the month's total was loaded from the store (a batch run refuses to spend on a guess). */
+export function isSpendHydrated(): boolean {
+  return hydrated;
+}
+
 const DEFAULT_MODEL = "gpt-4o-mini";
 
 /**

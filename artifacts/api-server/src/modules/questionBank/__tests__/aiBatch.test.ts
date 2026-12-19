@@ -7,7 +7,7 @@ import {
   getBooksForSubjectGrade, getUnitsForBook, getLessonsForUnit, getObjectivesForLesson,
 } from "@workspace/curriculum";
 import {
-  BATCH_TYPES, BATCH_KIND, planLessons, runBatch, toDraftRow, estimateUpperBoundUsd,
+  BATCH_TYPES, BATCH_KIND, planLessons, runBatch, toDraftRow, estimateUpperBoundUsd, completionCostUsd,
   type BatchDeps, type BatchLesson,
 } from "../aiBatch.ts";
 import { AiBudgetExceededError, AiLiveModeOffError } from "../../../lib/aiBudget.ts";
@@ -503,6 +503,60 @@ test("the request carries the objectives, the excerpts, the avoid list and the q
   for (const [k, n] of Object.entries(quota)) assert.ok(text.includes(`${k} ${n}`), `${k} ${n}`);
   assert.ok(text.includes("Grade 10"));
   for (const t of BATCH_TYPES) assert.ok(text.includes(t), t);
+});
+
+test("an unreadable reply is counted, not silently a call with no questions", async () => {
+  const lessons = [MATH[0]!, MATH[1]!];
+  let n = 0;
+  const h = harness({
+    replies: () => [], lessonsInOrder: lessons,
+    callModel: async () => {
+      n++;
+      return { parsed: n === 1 ? null : { questions: [] }, model: MODEL, costUsd: 0.01 };
+    },
+  });
+  const r = await runBatch(go(lessons), h.deps);
+  assert.equal(r.calls, 2);
+  assert.equal(r.unreadableReplies, 1);
+});
+
+test("completionCostUsd prices the usage, and a missing usage costs the per-call upper bound", () => {
+  const exact = completionCostUsd({ prompt_tokens: 1_000_000, completion_tokens: 1_000_000 }, MODEL, 10);
+  assert.deepEqual(exact, { costUsd: 12, usageMissing: false }); // $2 in + $10 out per million
+  for (const usage of [undefined, null]) {
+    const missing = completionCostUsd(usage, MODEL, 10);
+    assert.equal(missing.usageMissing, true);
+    assert.equal(missing.costUsd, estimateUpperBoundUsd(MODEL, 1, 10));
+    assert.ok(missing.costUsd > 0);
+  }
+});
+
+test("with a missing usage priced at the upper bound the cap still trips", async () => {
+  const lessons = [MATH[0]!, MATH[1]!];
+  const bound = completionCostUsd(null, MODEL, 10).costUsd;
+  const h = harness({
+    replies: () => [], lessonsInOrder: lessons,
+    callModel: async () => ({ parsed: { questions: [] }, model: MODEL, costUsd: bound }),
+  });
+  const r = await runBatch(go(lessons, { capUsd: bound / 2 }), h.deps);
+  assert.equal(r.stopped, "cap");
+  assert.equal(r.calls, 1);
+});
+
+test("rows written before a later failure are still handed to the sink", async () => {
+  const lessons = [MATH[0]!, MATH[1]!];
+  let n = 0;
+  const sink: Parameters<typeof runBatch>[0]["sink"] = [];
+  const h = harness({
+    replies: () => [], lessonsInOrder: lessons,
+    callModel: async () => {
+      n++;
+      if (n === 2) throw new TypeError("boom");
+      return { parsed: { questions: [tfQ(lessons[0]!, "عبارة فريدة عن المشتقات تكفي لأن تُحفظ في العينة")] }, model: MODEL, costUsd: 0.01 };
+    },
+  });
+  await assert.rejects(runBatch({ ...go(lessons), sink }, h.deps), TypeError);
+  assert.equal(sink!.length, 1);
 });
 
 // ---------------------------------------------------------------- toDraftRow

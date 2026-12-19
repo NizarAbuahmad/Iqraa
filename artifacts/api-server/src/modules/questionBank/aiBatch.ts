@@ -116,6 +116,8 @@ export interface BatchReport {
   calls: number;
   generated: number;
   rejected: number;
+  /** Replies the model sent that held no readable `questions` list at all. */
+  unreadableReplies: number;
   droppedVisual: number;
   droppedContradicted: number;
   droppedDuplicate: number;
@@ -191,8 +193,25 @@ export function toDraftRow(args: {
 /** A stem that refers to a figure the bank does not store (we drop drawings), so it cannot stand alone. */
 const FIGURE_WORDS = /الرسم|الشكل|المخطط|المجاور|the figure|diagram|graph shown/i;
 
+/**
+ * What one completion cost. A provider reply with no `usage` is NOT free: it is priced at the per-call
+ * upper bound, so the cap still trips, and flagged so the report can say how often it happened.
+ */
+export function completionCostUsd(
+  usage: { prompt_tokens?: number; completion_tokens?: number } | null | undefined,
+  model: string,
+  count: number,
+): { costUsd: number; usageMissing: boolean } {
+  if (!usage) return { costUsd: estimateUpperBoundUsd(model, 1, count), usageMissing: true };
+  const p = getPricing(model);
+  return {
+    costUsd: ((usage.prompt_tokens ?? 0) * p.input + (usage.completion_tokens ?? 0) * p.output) / 1_000_000,
+    usageMissing: false,
+  };
+}
+
 const emptyReport = (lessons: number): BatchReport => ({
-  lessons, skipped: { no_objectives: 0, no_excerpts: 0, full: 0 }, calls: 0, generated: 0, rejected: 0,
+  lessons, skipped: { no_objectives: 0, no_excerpts: 0, full: 0 }, calls: 0, generated: 0, rejected: 0, unreadableReplies: 0,
   droppedVisual: 0, droppedContradicted: 0, droppedDuplicate: 0, unreachable: 0, inserted: 0, conflicted: 0,
   estimatedUsd: 0, stopped: null, inserted_rows: [],
 });
@@ -204,7 +223,7 @@ function stopReason(e: unknown): "budget" | "live_off" {
 }
 
 export async function runBatch(
-  args: { lessons: readonly BatchLesson[]; count: number; capUsd: number | null; go: boolean; model?: string },
+  args: { lessons: readonly BatchLesson[]; count: number; capUsd: number | null; go: boolean; model?: string; sink?: SampleRow[] },
   deps: BatchDeps,
 ): Promise<BatchReport> {
   const report = emptyReport(args.lessons.length);
@@ -256,6 +275,7 @@ export async function runBatch(
     //    one tucked inside `body`, an answer readable off it) is attributable to ITS question: the
     //    question would otherwise be stored without the figure it was written around.
     const rawItems = (reply.parsed as { questions?: unknown } | null)?.questions;
+    if (!Array.isArray(rawItems)) report.unreadableReplies++;
     const parsedQs: GeneratedQuestion[] = [];
     for (const item of Array.isArray(rawItems) ? rawItems : []) {
       const one = parseGeneratedQuestions({ questions: [item] }, request, { model: reply.model });
@@ -321,12 +341,14 @@ export async function runBatch(
       const made = new Set(res.insertedRefs);
       for (const row of rows) {
         if (!made.has(row.originRef!)) continue;
-        report.inserted_rows.push({
+        const sampleRow: SampleRow = {
           lessonId: lesson.lessonId, lessonTitleAr: lesson.titleAr, type: row.type,
           body: row.body as Record<string, unknown>,
           expectedAnswer: row.expectedAnswer as Record<string, unknown>,
           keyBasis: row.keyBasis, verification: row.verification as Record<string, unknown>,
-        });
+        };
+        report.inserted_rows.push(sampleRow);
+        args.sink?.push(sampleRow); // survives a later throw, so a failed run can still write its sample
       }
     }
   }

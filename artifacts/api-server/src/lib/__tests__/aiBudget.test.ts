@@ -24,6 +24,7 @@ import {
   getPromptSlidesModel,
   getUserBudgetLimitUsd,
   isClaudeModel,
+  isSpendHydrated,
   MAX_USER_BUDGET_OVERRIDE_USD,
   parseUserBudgetOverride,
   pickUserBudgetLimitUsd,
@@ -456,5 +457,11 @@ describe("cachedPromptTokensOf", () => {
     assert.match(body[1]!, /\(promptTokens \/ 1_000_000\) \* input/, "cost must still price every input token");
     const log = readFileSync(new URL("../aiUsageLog.ts", import.meta.url), "utf8");
     assert.match(log, /cachedPromptTokens: row\.cachedPromptTokens \?\? 0/);
+  });
+});
+
+describe("isSpendHydrated", () => {
+  it("is false until the month's total has been loaded from the store", () => {
+    assert.equal(isSpendHydrated(), false);
   });
 });
