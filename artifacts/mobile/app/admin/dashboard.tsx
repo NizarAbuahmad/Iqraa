@@ -270,6 +270,7 @@ export default function AdminDashboardScreen() {
                 ['/admin/moderation', 'flag-outline', 'بلاغات الرسائل', 'Message reports'],
                 ['/admin/insights', 'analytics-outline', 'رؤى المستخدمين', 'User insights'],
                 ['/admin/artifact-reports', 'document-text-outline', 'بلاغات المحتوى', 'Content reports'],
+                ['/admin/question-bank', 'checkmark-done-outline', 'مراجعة بنك الأسئلة', 'Question bank review'],
                 ['/admin/users', 'people-outline', 'المستخدمون والحظر', 'Users & blocking'],
                 ['/admin/schools', 'business-outline', 'المدارس', 'Schools'],
                 ['/admin/signups', 'mail-outline', 'البريد المجمّع', 'Collected emails'],

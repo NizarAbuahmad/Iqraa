@@ -1,0 +1,217 @@
+/**
+ * The admin's calls to the AI-drafted question bank (api-server `routes/moderation.ts`, `/moderation/question-bank/*`)
+ * and the view-model of a draft's card. Pure: dependencies are injected so `node --test` can load it; the bound
+ * instance is `questionBankAdmin.default.ts`.
+ *
+ * What a card says about its key is decided here and nowhere else. The checked label is reachable only for a row
+ * whose stored key basis is the verifier's own word; an approved-by-an-admin row says so and nothing more.
+ */
+import { QuestionBankError } from './questionBankApi.ts';
+import { bankQuestionStem, keyBasisBadge, type BankBadgeLabelKey, type BankKeyBasis, type BankType } from './questionBank.ts';
+
+export const ADMIN_PAGE_SIZE = 50;
+
+export interface AdminDraft {
+  id: string;
+  lessonId: string;
+  lessonLabel: { ar: string; en: string; unitAr: string; unitEn: string } | null;
+  subject: 'math' | 'chem' | null;
+  type: BankType;
+  body: Record<string, unknown>;
+  expectedAnswer: Record<string, unknown>;
+  difficulty: 'basic' | 'standard' | 'advanced';
+  marks: number;
+  keyBasis: BankKeyBasis;
+  verification: Record<string, unknown> | null;
+  grounding: { status: 'supported' | 'weak' | 'uncheckable'; support?: number } | null;
+  status: 'draft' | 'approved';
+  model: string | null;
+  createdAt: string;
+}
+
+export interface AdminListQuery {
+  status?: 'draft' | 'approved';
+  subject?: 'math' | 'chem';
+  lessonId?: string;
+  limit?: number;
+  offset?: number;
+}
+
+export interface QuestionBankAdminApiDeps {
+  apiFetch(path: string, init?: RequestInit): Promise<Response>;
+}
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** The parsed body, or a `QuestionBankError` carrying the status and the server's `code`; a non-JSON body yields only the status. */
+async function readJson(res: Response, action: string): Promise<Record<string, unknown>> {
+  let body: unknown = null;
+  try {
+    body = await res.json();
+  } catch {
+    /* not JSON */
+  }
+  const json = isRecord(body) ? body : {};
+  if (!res.ok) {
+    throw new QuestionBankError(
+      typeof json['error'] === 'string' && json['error'] ? json['error'] : `${action} failed (${res.status})`,
+      res.status,
+      typeof json['code'] === 'string' ? json['code'] : undefined,
+    );
+  }
+  return json;
+}
+
+const count = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+
+export function makeQuestionBankAdminApi(deps: QuestionBankAdminApiDeps) {
+  const post = async (path: string, ids: readonly string[], action: string) => {
+    const res = await deps.apiFetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids }),
+    });
+    return readJson(res, action);
+  };
+  return {
+    async list(q: AdminListQuery): Promise<{ items: AdminDraft[]; total: number; openCount: number }> {
+      const parts: string[] = [];
+      if (q.status) parts.push(`status=${encodeURIComponent(q.status)}`);
+      if (q.subject) parts.push(`subject=${encodeURIComponent(q.subject)}`);
+      if (q.lessonId) parts.push(`lessonId=${encodeURIComponent(q.lessonId)}`);
+      parts.push(`limit=${encodeURIComponent(String(q.limit ?? ADMIN_PAGE_SIZE))}`);
+      parts.push(`offset=${encodeURIComponent(String(q.offset ?? 0))}`);
+      const res = await deps.apiFetch(`/moderation/question-bank/drafts?${parts.join('&')}`);
+      const json = await readJson(res, 'Loading the drafts');
+      if (!Array.isArray(json['items'])) throw new QuestionBankError('Unexpected response', res.status);
+      return { items: json['items'] as AdminDraft[], total: count(json['total']), openCount: count(json['openCount']) };
+    },
+
+    async approve(ids: readonly string[]): Promise<{ requested: number; approved: number }> {
+      const json = await post('/moderation/question-bank/approve', ids, 'Approving');
+      return { requested: count(json['requested']), approved: count(json['approved']) };
+    },
+
+    async retire(ids: readonly string[]): Promise<{ requested: number; retired: number }> {
+      const json = await post('/moderation/question-bank/retire', ids, 'Retiring');
+      return { requested: count(json['requested']), retired: count(json['retired']) };
+    },
+  };
+}
+
+export type VerdictKey =
+  | 'qbAdminVerdictVerified'
+  | 'qbAdminVerdictNoKey'
+  | 'qbAdminVerdictUnreachable'
+  | 'qbAdminVerdictUndecided'
+  | 'qbAdminVerdictUnlinked'
+  | 'qbAdminVerdictNone';
+export type GroundingKey = 'qbAdminGroundingSupported' | 'qbAdminGroundingWeak' | 'qbAdminGroundingUncheckable';
+
+export interface DraftView {
+  id: string;
+  lessonTitle: string;
+  stem: string;
+  options: { id: string; text: string; correct: boolean }[] | null;
+  keyText: string | null;
+  marks: number;
+  basisLabelKey: BankBadgeLabelKey;
+  checkedByVerifier: boolean;
+  verdictKey: VerdictKey;
+  groundingKey: GroundingKey | null;
+  weakGrounding: boolean;
+  chemistryNoVerifier: boolean;
+}
+
+const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+const obj = (v: unknown): Record<string, unknown> => (isRecord(v) ? v : {});
+
+function mcqOptions(d: AdminDraft): { id: string; text: string; correct: boolean }[] {
+  const keys = new Set(arr(obj(d.expectedAnswer)['optionIds']).map(String));
+  return arr(obj(d.body)['options']).map((o) => {
+    const opt = obj(o);
+    const id = String(opt['id'] ?? '');
+    return { id, text: str(opt['text']), correct: keys.has(id) };
+  });
+}
+
+function keyTextOf(d: AdminDraft, options: DraftView['options'], lang: 'ar' | 'en'): string | null {
+  const e = obj(d.expectedAnswer);
+  let text: string;
+  switch (d.type) {
+    case 'multiple_choice':
+      text = (options ?? []).filter((o) => o.correct).map((o) => o.text).join(lang === 'ar' ? '، ' : ', ');
+      break;
+    case 'true_false':
+      if (typeof e['value'] !== 'boolean') return null;
+      return e['value'] ? (lang === 'ar' ? 'صح' : 'True') : lang === 'ar' ? 'خطأ' : 'False';
+    case 'fill_blank':
+      text = arr(e['blanks'])
+        .map((b) => str(arr(obj(b)['accept'])[0]))
+        .filter(Boolean)
+        .join(lang === 'ar' ? '، ' : ', ');
+      break;
+    default:
+      text = str(e['modelAnswer']);
+  }
+  return text ? text : null;
+}
+
+function verdictOf(d: AdminDraft): VerdictKey {
+  // Only a row whose stored key basis is the verifier's word says so; its raw verdict code is never enough alone.
+  if (d.keyBasis === 'verified') return 'qbAdminVerdictVerified';
+  const key = obj(obj(d.verification)['key']);
+  switch (key['code']) {
+    case 'no_key': return 'qbAdminVerdictNoKey';
+    case 'verifier_unreachable': return 'qbAdminVerdictUnreachable';
+    case 'undecided': return 'qbAdminVerdictUndecided';
+    case 'key_unlinked': return 'qbAdminVerdictUnlinked';
+    default: return 'qbAdminVerdictNone';
+  }
+}
+
+const GROUNDING_KEY: Record<'supported' | 'weak' | 'uncheckable', GroundingKey> = {
+  supported: 'qbAdminGroundingSupported',
+  weak: 'qbAdminGroundingWeak',
+  uncheckable: 'qbAdminGroundingUncheckable',
+};
+
+/** One card's words and flags. Never throws: a body of the wrong shape gives empty text, not an error. */
+export function draftView(d: AdminDraft, lang: 'ar' | 'en'): DraftView {
+  const isMcq = d.type === 'multiple_choice';
+  const options = isMcq ? mcqOptions(d) : null;
+  const label = d.lessonLabel;
+  const checked = d.keyBasis === 'verified';
+  return {
+    id: d.id,
+    lessonTitle: label ? (lang === 'ar' ? label.ar : label.en) : d.lessonId,
+    stem: bankQuestionStem(d, lang === 'ar'),
+    options,
+    keyText: keyTextOf(d, options, lang),
+    marks: Number.isFinite(d.marks) ? d.marks : 0,
+    basisLabelKey: keyBasisBadge(d.keyBasis).labelKey,
+    checkedByVerifier: checked,
+    verdictKey: verdictOf(d),
+    groundingKey: d.grounding ? GROUNDING_KEY[d.grounding.status] ?? null : null,
+    weakGrounding: d.grounding?.status === 'weak',
+    chemistryNoVerifier: d.subject === 'chem' && !checked,
+  };
+}
+
+export function toggleSelection(selected: ReadonlySet<string>, id: string): Set<string> {
+  const next = new Set(selected);
+  if (next.has(id)) next.delete(id);
+  else next.add(id);
+  return next;
+}
+
+/** Adds every id of the page (`all`), or removes them, leaving other pages' picks alone. */
+export function selectPage(selected: ReadonlySet<string>, ids: readonly string[], all: boolean): Set<string> {
+  const next = new Set(selected);
+  for (const id of ids) {
+    if (all) next.add(id);
+    else next.delete(id);
+  }
+  return next;
+}

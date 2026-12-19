@@ -4634,4 +4634,50 @@ export const ar = {
   qbSaveOneFailed: 'تعذّر حفظ السؤال في بنكي. حاول مرة أخرى.',
   qbSavePaperNone: 'لا يمكن وضع أي سؤال من هذه الورقة في بنكي.',
   qbSavePaperFailed: 'تعذّر حفظ أسئلة الورقة في بنكي، وقد يكون بعضها قد حُفظ. حاول مرة أخرى.',
+  // Question bank review (admin)
+  qbAdminTitle: 'بنك الأسئلة — المراجعة',
+  qbAdminDraftsChip: 'مسودات',
+  qbAdminApprovedChip: 'معتمدة',
+  qbAdminSubjectAll: 'كل المواد',
+  qbAdminSubjectMath: 'الرياضيات',
+  qbAdminSubjectChem: 'الكيمياء',
+  qbAdminLessonAll: 'كل الدروس',
+  qbAdminSelectPage: 'حدد كل أسئلة هذه الصفحة',
+  qbAdminSelectOne: 'حدد هذا السؤال',
+  qbAdminClearSelection: 'ألغِ التحديد',
+  qbAdminSelected: (n: number) => (n === 0 ? 'لم تحدد شيئًا بعد' : n === 1 ? 'سؤال واحد محدد' : n === 2 ? 'سؤالان محددان' : n <= 10 ? `${liveAr(n)} أسئلة محددة` : `${liveAr(n)} سؤالًا محددًا`),
+  qbAdminApprove: 'اعتمد المحدد',
+  qbAdminRetire: 'اسحب المحدد',
+  qbAdminApproveConfirm: (n: number) => `${n === 1 ? 'سيُتاح السؤال المحدد' : `ستُتاح الأسئلة المحددة (${liveAr(arQuestionsPhrase(n))})`} لكل المعلمين في بنك الأسئلة. الاعتماد لا يعني أن مدقّقًا فحص المفتاح. هل قرأت الصياغة والمفتاح؟`,
+  qbAdminRetireConfirm: (n: number) => `${n === 1 ? 'سيُسحب السؤال المحدد' : `ستُسحب الأسئلة المحددة (${liveAr(arQuestionsPhrase(n))})`} من بنك الأسئلة ولن يراه المعلمون بعد ذلك. أي نسخة منه وُضعت في تقييم من قبل تبقى كما هي.`,
+  qbAdminApproved: (done: number, requested: number) => (done === requested
+    ? (done === 1 ? 'اعتُمد سؤال واحد' : done === 2 ? 'اعتُمد سؤالان' : done <= 10 ? `اعتُمدت ${liveAr(done)} أسئلة` : `اعتُمد ${liveAr(done)} سؤالًا`)
+    : done === 0
+      ? 'لم يُعتمد أي سؤال، فقد تغيّرت حالتها قبل أن تضغط. أعدنا تحميل القائمة.'
+      : `اعتُمد ${liveAr(done)} من ${liveAr(requested)} فقط، فالباقي تغيّرت حالته قبل أن تضغط. أعدنا تحميل القائمة.`),
+  qbAdminRetired: (done: number, requested: number) => (done === requested
+    ? (done === 1 ? 'سُحب سؤال واحد' : done === 2 ? 'سُحب سؤالان' : done <= 10 ? `سُحبت ${liveAr(done)} أسئلة` : `سُحب ${liveAr(done)} سؤالًا`)
+    : done === 0
+      ? 'لم يُسحب أي سؤال، فقد تغيّرت حالتها قبل أن تضغط. أعدنا تحميل القائمة.'
+      : `سُحب ${liveAr(done)} من ${liveAr(requested)} فقط، فالباقي تغيّرت حالته قبل أن تضغط. أعدنا تحميل القائمة.`),
+  qbAdminEmpty: 'لا توجد أسئلة بهذه الشروط.',
+  qbAdminLoadFailed: 'تعذّر تحميل الأسئلة. حاول مرة أخرى.',
+  qbAdminActionFailed: 'تعذّر تنفيذ ذلك. أعدنا تحميل القائمة لترى ما تغيّر فعلًا.',
+  qbAdminForbidden: 'هذه الصفحة لمدير النظام فقط.',
+  qbAdminKeyLabel: 'المفتاح',
+  qbAdminMarks: (n: number) => liveAr(arMarksPhrase(n)),
+  qbAdminVerdictVerified: 'دقّق مدقّق الرياضيات هذا المفتاح',
+  qbAdminVerdictNone: 'لم يدقّقه مدقّق',
+  qbAdminVerdictNoKey: 'لا يوجد مفتاح قابل للفحص',
+  qbAdminVerdictUnreachable: 'تعذّر الوصول إلى المدقّق وقت التوليد، فلم يُفحص المفتاح',
+  qbAdminVerdictUndecided: 'لم يستطع المدقّق الحكم على هذا المفتاح',
+  qbAdminVerdictUnlinked: 'المفتاح لا يطابق ما يسأل عنه السؤال مباشرة، فلم يفحصه المدقّق',
+  qbAdminChemNoVerifier: 'لا يوجد مدقّق للكيمياء — اقرَأ المفتاح بنفسك',
+  qbAdminGroundingSupported: 'يسنده نص الكتاب',
+  qbAdminGroundingWeak: 'سند ضعيف في نص الكتاب، فاقرَأ الصياغة بعناية',
+  qbAdminGroundingUncheckable: 'تعذّر قياس سنده في نص الكتاب',
+  qbAdminPrev: 'السابق',
+  qbAdminNext: 'التالي',
+  qbAdminPage: (from: number, to: number, total: number) => `${liveAr(from)}–${liveAr(to)} من ${liveAr(total)}`,
+  qbAdminDashboardTile: 'مراجعة بنك الأسئلة',
 } as const;
