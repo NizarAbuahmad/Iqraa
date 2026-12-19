@@ -85,7 +85,7 @@ import { SaveOneToBankButton } from '@/components/generator/SaveOneToBankButton'
 import { useQuestionBankStatus } from '@/hooks/useQuestionBankEnabled';
 import { useSavePaperToBank } from '@/hooks/useSavePaperToBank';
 import { bankQuestionFromPaper, bankQuestionsFromPaper } from '@/services/questionBankFromPaper';
-import { paperTier, worksheetPaperInputs } from '@/services/questionBankSavePaper';
+import { ONE_HIDDEN_REASONS, paperQuestionKey, paperTier, worksheetPaperInputs, worksheetQuestionInput } from '@/services/questionBankSavePaper';
 import { carriedLessonTopic } from '@/services/pickedLesson';
 import { nextFrame } from '@/services/nextFrame';
 import { buildWorksheetRequest } from '@/services/generatorRequests';
@@ -371,12 +371,24 @@ export default function WorksheetScreen() {
   const bankStatus = useQuestionBankStatus();
   const { savePaper, saveOne, isSaved, busy: savingPaper } = useSavePaperToBank(showToast);
   const bankLessonId = pickedLesson.lessonId && scope.lesson?.id === pickedLesson.lessonId ? pickedLesson.lessonId : undefined;
+  // The difficulty the paper on screen was generated at (not the picker, which can move afterwards) is its bank tier.
+  // In three-level mode the tab shown IS the paper's level, so there it follows the tab.
+  const [paperDiffIdx, setPaperDiffIdx] = useState(diffIdx);
+  const paperTierNow = paperTier(DIFFICULTY_MAP[DIFFICULTY_IDS[levels ? diffIdx : paperDiffIdx]]);
   const paperPlan = useMemo(
     () => (bankStatus.enabled && bankLessonId && result && !fromBankPaper
-      ? bankQuestionsFromPaper(worksheetPaperInputs(result, paperTier(DIFFICULTY_MAP[DIFFICULTY_IDS[diffIdx]]), false))
+      ? bankQuestionsFromPaper(worksheetPaperInputs(result, paperTierNow, false))
       : null),
-    [bankStatus.enabled, bankLessonId, result, diffIdx, fromBankPaper],
+    [bankStatus.enabled, bankLessonId, result, paperTierNow, fromBankPaper],
   );
+  /** Each question's saved-state key, by flat position: position, text, its answer-key entry and options. */
+  const paperKeys = useMemo(() => {
+    const keys: string[] = [];
+    (result?.sections ?? []).forEach((sec, si) => sec.questions.forEach((q, qi) => {
+      keys.push(paperQuestionKey(keys.length, q.text, answerFor(result!, si, qi), q.options));
+    }));
+    return keys;
+  }, [result]);
   /** Why the converter left each question out, by its position on the paper. */
   const oneSkip = useMemo(() => new Map((paperPlan?.skipped ?? []).map(s => [s.index, s.reason] as const)), [paperPlan]);
   const showSavePaper = !!paperPlan && !loading;
@@ -620,6 +632,7 @@ export default function WorksheetScreen() {
       setWideFrozen(wide ? { sel: wideScope.scopeSel!, distribution: wideScope.distribution } : null);
       setCoverageInfo(wide ? { lessons: wide.lessons, modelReported: getLastGeneration()?.source === 'live' } : null);
       setResult(out);
+      setPaperDiffIdx(diffIdx);
       setGeneratedHere(true);
       setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 200);
       verifyKeys(out);
@@ -1398,16 +1411,17 @@ export default function WorksheetScreen() {
                       </Pressable>
                     </View>
                     {/* qb-save-paper:begin */}
-                    {showSavePaper && !['type', 'figure', 'from_bank'].includes(oneSkip.get(flatIndex) ?? '') ? (
+                    {/* `from_bank` is not listed: a bank-made paper has no plan at all, so no card reaches this. */}
+                    {showSavePaper && !ONE_HIDDEN_REASONS.includes(oneSkip.get(flatIndex) ?? 'key') ? (
                       <SaveOneToBankButton
                         label={t('qbSaveOneAction')}
+                        savedLabel={t('qbSaveOneAlready')}
                         busy={savingPaper}
-                        saved={isSaved(bankLessonId, `${flatIndex}|${q.text}`)}
+                        saved={isSaved(bankLessonId, paperKeys[flatIndex]!)}
                         rtl={outRTL}
                         onPress={() => {
-                          const tier = paperTier(DIFFICULTY_MAP[DIFFICULTY_IDS[diffIdx]]);
-                          const one = worksheetPaperInputs({ ...result, sections: [{ ...sec, questions: [q] }] }, tier, false)[0]!;
-                          void saveOne(bankLessonId, `${flatIndex}|${q.text}`, bankQuestionFromPaper(one));
+                          // From the whole paper and this question's REAL indexes: its key is the answer key's entry at its position.
+                          void saveOne(bankLessonId, paperKeys[flatIndex]!, bankQuestionFromPaper(worksheetQuestionInput(result, si, i, paperTierNow, false)));
                         }}
                       />
                     ) : null}
@@ -1495,7 +1509,7 @@ export default function WorksheetScreen() {
         <SavePaperToBankButton
           label={t('qbSavePaperAction')}
           busy={savingPaper}
-          onPress={() => { void savePaper(bankLessonId, paperPlan); }}
+          onPress={() => { void savePaper(bankLessonId, paperPlan, index => paperKeys[index]!); }}
         />
       ) : null}
       {/* qb-save-paper:end */}

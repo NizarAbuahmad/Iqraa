@@ -4,14 +4,15 @@
  * `finally`), so a press while another save runs does nothing and the two actions can never overlap.
  *
  * It reads the paper and never writes to it, so saving to the bank cannot mark the paper changed or touch its saved
- * copy. A question that is saved is remembered here by lesson + position + text: pressing again says it is already
- * there without posting, and editing the text changes the key, so an edited question is a new one.
+ * copy. A question that is saved (one at a time, or as part of the whole paper) is remembered here by lesson + its key
+ * (position, text, answer, options): pressing again says it is already there without posting, and editing any of those
+ * changes the key, so an edited question is a new one.
  */
 import { useRef, useState } from 'react';
 import { useLanguage } from '@/context/LanguageContext';
 import type { BankSaveQuestion, PaperSkipReason, bankQuestionsFromPaper } from '@/services/questionBankFromPaper';
 import { questionBankApi } from '@/services/questionBankApi.default';
-import { paperSaveOutcome, savePaperQuestions } from '@/services/questionBankSavePaper';
+import { isPermanentRejection, paperSaveOutcome, savePaperQuestions } from '@/services/questionBankSavePaper';
 
 type Plan = ReturnType<typeof bankQuestionsFromPaper>;
 
@@ -21,14 +22,22 @@ export function useSavePaperToBank(onToast: (message: string) => void) {
   const [busy, setBusy] = useState(false);
   const [savedKeys, setSavedKeys] = useState<ReadonlySet<string>>(new Set());
 
-  // The plan and the lesson id are the ones passed at press time: a picker moved or a paper regenerated while the
-  // saves run cannot change what is being saved.
-  const savePaper = async (lessonId: string | undefined, plan: Plan) => {
+  // The plan, the lesson id and the keys are the ones taken at press time: a picker moved or a paper regenerated while
+  // the saves run cannot change what is being saved or what is marked saved. `keyOf` maps a question's position on the
+  // paper to its saved-state key.
+  const savePaper = async (lessonId: string | undefined, plan: Plan, keyOf: (index: number) => string) => {
     if (latch.current || !lessonId) return;
     latch.current = true;
     setBusy(true);
     try {
-      const counts = await savePaperQuestions(plan.questions, question => questionBankApi.saveContent({ lessonId, question }));
+      const keys = plan.questions.map(q => `${lessonId}\u0000${keyOf(q.index)}`);
+      const done: string[] = [];
+      const counts = await savePaperQuestions(
+        plan.questions,
+        question => questionBankApi.saveContent({ lessonId, question }),
+        position => { done.push(keys[position]!); },
+      );
+      if (done.length > 0) setSavedKeys(prev => new Set([...prev, ...done]));
       const outcome = paperSaveOutcome(counts, plan.skipped.length);
       if (outcome.kind === 'none') onToast(t('qbSavePaperNone'));
       else if (outcome.kind === 'failed') onToast(t('qbSavePaperFailed'));
@@ -53,8 +62,9 @@ export function useSavePaperToBank(onToast: (message: string) => void) {
       const { created } = await questionBankApi.saveContent({ lessonId, question: converted });
       setSavedKeys(prev => new Set(prev).add(full));
       onToast(t(created ? 'qbSaveOneDone' : 'qbSaveOneAlready'));
-    } catch {
-      onToast(t('qbSaveOneFailed'));
+    } catch (e) {
+      // A refusal the server will give again is not a failure to retry: the question cannot go in the bank.
+      onToast(t(isPermanentRejection(e) ? 'qbSaveOneCannot' : 'qbSaveOneFailed'));
     } finally {
       latch.current = false;
       setBusy(false);

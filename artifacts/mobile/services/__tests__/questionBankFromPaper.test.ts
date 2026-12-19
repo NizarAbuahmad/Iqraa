@@ -7,6 +7,7 @@ import type { QuizQuestion, WorksheetQuestion } from '../ai/AIService.ts';
 import type { BankQuestion } from '../questionBank.ts';
 import { quizQuestionFromBank, bankRowsToQuiz } from '../questionBankQuiz.ts';
 import { bankRowsToWorksheet } from '../questionBankWorksheet.ts';
+import { worksheetPaperInputs } from '../questionBankSavePaper.ts';
 import {
   bankQuestionFromPaper,
   bankQuestionsFromPaper,
@@ -23,6 +24,8 @@ const ws = (q: Partial<WorksheetQuestion>, extra: Partial<PaperQuestionInput> = 
   kind: 'worksheet',
   tier: 'medium',
   question: { text: 'ما عاصمة الأردن؟', answer: 'عمّان', points: 2, ...q },
+  // The converter reads a worksheet's key from `answer` on the input (the screen's answer-key lookup), not from the question.
+  answer: 'answer' in q ? q.answer : 'عمّان',
   ...extra,
 });
 const ok = (i: PaperQuestionInput): BankSaveQuestion => {
@@ -196,9 +199,9 @@ test('round trip bank -> worksheet -> bank (section type and shape-only)', () =>
   const sheet = bankRowsToWorksheet(rows, { pairLang: 'ar', lang: 'ar', title: 't', instructions: 'i' }).worksheet!;
   const originals = [...rows].sort((a, b) => ['multiple_choice', 'true_false', 'fill_blank', 'short_answer'].indexOf(a.type) - ['multiple_choice', 'true_false', 'fill_blank', 'short_answer'].indexOf(b.type));
   for (const withSection of [true, false]) {
-    const flat = sheet.sections.flatMap(s => s.questions.map(question => ({ question, sectionType: s.type })));
-    flat.forEach(({ question, sectionType }) => {
-      const out = ok({ kind: 'worksheet', tier: 'medium', question, ...(withSection ? { sectionType } : {}) });
+    // The inputs the screen builds: the answer comes from the answer key by position, not from the question.
+    worksheetPaperInputs(sheet, 'medium', false).forEach(input => {
+      const out = ok(withSection ? input : { ...input, sectionType: undefined });
       const orig = originals.find(r => r.type === out.type)!;
       assert.equal(meaning(out), meaning({ type: orig.type, body: orig.body, expectedAnswer: orig.expectedAnswer, marks: orig.marks }));
     });
@@ -219,4 +222,42 @@ test('source pin: pure, and claims nothing about the key', () => {
   for (const bad of [/\borigin\s*:/, /\bkeyBasis\b/, /\bkey_basis\b/, /\bverified\s*:/, /\bcomputed\s*:/, /\bverification\s*:/]) {
     assert.ok(!bad.test(src), `questionBankFromPaper.ts must not set ${bad}`);
   }
+});
+
+test('a worksheet question is keyed by the input answer only; its own answer field is never read', () => {
+  assert.equal(bankQuestionFromPaper({ ...ws({ answer: 'خطأ قديم' }), answer: undefined }), 'key');
+  const out = ok({ ...ws({ answer: 'خطأ قديم' }), answer: 'عمّان' });
+  assert.deepEqual(out.expectedAnswer, { modelAnswer: 'عمّان', keyConcepts: ['عمّان'] });
+});
+
+test('skips what the server would refuse: answers and accepted answers over 500 characters, more than 12 options', () => {
+  const long = 'ب'.repeat(501);
+  assert.equal(bankQuestionFromPaper(quiz({ correctAnswer: long })), 'text');
+  assert.equal(bankQuestionFromPaper(quiz({ correctAnswer: 'ب'.repeat(500) })) !== 'text', true);
+  assert.equal(bankQuestionFromPaper(quiz({ type: 'fill_blank', text: 'x + ______ = 3', correctAnswer: long })), 'text');
+  const many = Array.from({ length: 13 }, (_, i) => `خيار ${i}`);
+  assert.equal(bankQuestionFromPaper(quiz({ type: 'multiple_choice', options: many, correctAnswer: many[0] })), 'options');
+  const twelve = many.slice(0, 12);
+  assert.equal(typeof bankQuestionFromPaper(quiz({ type: 'multiple_choice', options: twelve, correctAnswer: twelve[0] })), 'object');
+});
+
+test('a half-solved question is a scaffold, and ordinary questions are not', () => {
+  const scaffolds = [
+    'Find the derivative of f(x) = 5x.\n\nComplete the solution:\n1) Power rule: the derivative of x is 1\n2) __________\n3) __________',
+    'أوجد مشتقة f(x) = x + 7.\n\nأكمل الحل:\n١) نشتق كل حد على حدة\n٢) __________\n٣) __________',
+    'حل 2x+3=7\n1) 2x = 4\n2) __________',
+    'حل المعادلة\nأكمل الحل:\n1) ____',
+  ];
+  for (const text of scaffolds) assert.equal(bankQuestionFromPaper(quiz({ text })), 'scaffold', text);
+  const ordinary = [
+    'ما عاصمة الأردن؟',
+    'Fill: 1) 2 + 3 = ___ 2) 4 + 5 = ___',
+    'احسب المشتقة.\n\nالإجابة:\n____\n____',
+    '1) ما هو المشتق؟\n2) اشرح',
+  ];
+  for (const text of ordinary) assert.notEqual(bankQuestionFromPaper(quiz({ text })), 'scaffold', text);
+});
+
+test('a prior-review question is another lesson\'s', () => {
+  assert.equal(bankQuestionFromPaper({ ...ws({}), priorReview: true }), 'other_lesson');
 });

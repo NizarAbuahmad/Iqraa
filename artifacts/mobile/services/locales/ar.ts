@@ -4623,7 +4623,7 @@ export const ar = {
     const parts: string[] = [];
     if (saved > 0) parts.push(`${saved >= 3 && saved <= 10 ? 'حُفظت' : 'حُفظ'} في بنكي ${count(saved)}`);
     if (already > 0) parts.push(`${count(already)} في بنكي من قبل`);
-    if (skipped > 0) parts.push(`${count(skipped)} ${skipped === 2 ? 'لا يدخلان' : skipped >= 3 && skipped <= 10 ? 'لا تدخل' : 'لا يدخل'} في بنكي`);
+    if (skipped > 0) parts.push(`${count(skipped)} ${skipped === 2 ? 'لا يمكن حفظهما' : skipped >= 3 && skipped <= 10 ? 'لا يمكن حفظها' : 'لا يمكن حفظه'} في بنكي`);
     if (failed > 0) parts.push(`${count(failed)} لم ${failed === 2 ? 'يُحفظا' : failed >= 3 && failed <= 10 ? 'تُحفظ' : 'يُحفظ'}`);
     return `${parts.join('، و')}.${failed > 0 ? ' حاول مرة أخرى.' : ''}`;
   },
