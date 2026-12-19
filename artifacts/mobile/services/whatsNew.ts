@@ -42,11 +42,38 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
     id: 'slides-export-answer-reveal',
     // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
-    date: '2026-12-18',
+    date: '2026-12-19',
     roles: ['teacher'],
     titleKey: 'whatsNewExportRevealTitle',
     bodyKey: 'whatsNewExportRevealBody',
     route: '/ai-tools/slides',
+  },
+  {
+    id: 'live-team-mode',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-18',
+    roles: ['teacher'],
+    titleKey: 'whatsNewLiveTeamsTitle',
+    bodyKey: 'whatsNewLiveTeamsBody',
+    // No `route`: a live game starts from a deck's presenter, there is no screen to jump to.
+  },
+  {
+    id: 'arabic-corner-audio',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-18',
+    roles: ['teacher', 'student'],
+    titleKey: 'whatsNewArabicAudioTitle',
+    bodyKey: 'whatsNewArabicAudioBody',
+    route: '/curriculum/arabic',
+  },
+  {
+    id: 'say-it-back-activity',
+    date: '2026-12-18',
+    roles: ['teacher'],
+    titleKey: 'whatsNewSayItBackTitle',
+    bodyKey: 'whatsNewSayItBackBody',
+    route: '/ai-tools/activity',
+
   },
   {
     id: 'solution-chain-activity',
@@ -65,6 +92,7 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     bodyKey: 'whatsNewClassGoalBody',
     // No `route`: the only screen both roles may open is `/school`, which a teacher's tab bar hides, and
     // the teacher's card lives on a class's «الواجبات» tab. The dialog just tells them; the card is where they look.
+
   },
   {
     id: 'teaching-strategies',

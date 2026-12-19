@@ -442,7 +442,8 @@ class UnitOpenPage(unittest.TestCase):
             'bi-math-s2-student-book-u6l2-t5', 'bi-math-s2-student-book-u6l2-t6', 'bi-math-s2-student-book-u6l2-t7',
             'bi-math-s2-student-book-u6l3-t10', 'bi-math-s2-student-book-u6l3-t23',
             # lesson 7.1: answers the guide prints only bare (magnitudes, vectors, rounded components)
-            *[f'bi-math-s2-student-book-u7l1-{n}' for n in (14, 15, 16, 17, 18, 19, 22, 24, 25, 26, 27, 28)]])
+            *[f'bi-math-s2-student-book-u7l1-{n}' for n in (14, 15, 16, 17, 18, 19, 22, 24, 25, 26, 27, 28)],
+            *[f'bi-math-s2-student-book-u7l2-{n}' for n in (12, 13, 14, 15, 20, 21, 22, 23, 25, 27, 33)]])
 
     def test_nothing_unit_open_carries_a_check(self):
         for n in range(6, 12):
@@ -736,7 +737,7 @@ class Readings(unittest.TestCase):
         # the unit-5 test: its 8 multiple choice computed; open items 7 verified (10, 11, 12, 13, 15,
         # 19, 21), 5 computed (14, 16, 17, 18, 20);
         # lesson 7.1's vectors: 8 verified (1-6, 29, 30), 12 computed (14-19, 22, 24-28)
-        self.assertEqual((counts['verified'], counts['computed']), (117, 120))
+        self.assertEqual((counts['verified'], counts['computed']), (117, 131))
 
 
 class RivalReadings(unittest.TestCase):
@@ -2139,6 +2140,100 @@ class StudentBookVectors(unittest.TestCase):
             s('A(1, 2)\nB(3, y)\n|AB| = 1', ask='end_from_length')
         self.assertEqual(s('v = 〈4, b〉\n|v| = 5', ask='component_from_length', name='v'), 'b = -3, b = 3')
         self.assertEqual(s('v = 〈4, b〉\n|v| = 4', ask='component_from_length', name='v'), 'b = 0')
+
+
+class StudentBookVectorOps(unittest.TestCase):
+    """Lesson 7.2 (student p.94-95): sums, multiples and lengths of written vectors. None verifies: the
+    guide prints 12-15 only as bare vectors and refers the rest to an answer appendix with no text."""
+
+    KEYS = {
+        12: 'a + c = 〈43, -87〉', 13: 'b - a = 〈-99, 103〉', 14: '3c + b = 〈-38, 14〉',
+        15: 'a + b - 2c = 〈-49, -67〉',
+        20: 'x = 1, y = -4\nx = 2, y = -1',
+        21: 'e + f = 〈-1, 2〉', 22: '3f = 〈6, 12〉', 23: 'e - f = 〈-5, -6〉', 25: '4e = 〈-12, -8〉',
+        27: '|1/3 e| = √185/3\n|4d - 3e| = √3769',
+        33: '〈70, -40〉 km\n|v| = 10√65 km',
+    }
+
+    @classmethod
+    def setUpClass(cls):
+        cls.by_source, cls.rejects = x.build()
+        cls.items = {r['source']['number']: r for r in cls.by_source.get('math-s2-student-book', [])
+                     if '-u7l2-' in r['id']}
+        cls.g94 = x.page_text(x.G2, 139).split('\n')
+
+    def test_every_item_its_key_state_and_lesson(self):
+        self.assertEqual(sorted(self.items), sorted(self.KEYS))
+        for n, key in self.KEYS.items():
+            with self.subTest(item=n):
+                r = self.items[n]
+                self.assertEqual(r['lessonId'], 'kbl-math-s2-nccd-u7_l2')
+                self.assertEqual((r['kind'], r['tierSource']), ('exercise', 'position'))
+                self.assertEqual((r['computedAnswer'], r['status'], r['check'], r['printedAnswer']),
+                                 (key, 'computed', None, None))
+                self.assertEqual(r['source']['page'], 95 if n == 33 else 94)
+
+    def test_the_figure_and_proof_items_are_not_quarantined(self):
+        ids = {q['id'] for q in self.rejects}
+        for n in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 16, 17, 18, 19, 24, 26, 28, 29, 30, 31, 32, 34, 40, 47):
+            with self.subTest(item=n):
+                self.assertNotIn(n, self.items)
+                self.assertNotIn(f'bi-math-s2-student-book-u7l2-{n}', ids)
+
+    def test_a_stem_holds_only_the_vectors_its_expression_uses(self):
+        for n, r in self.items.items():
+            if n in (12, 13, 14, 15, 21, 22, 23, 25, 27):
+                lines = r['stem'].split('\n')
+                used = ''.join(l for l in lines if '〈' not in l)
+                for l in lines:
+                    if '〈' in l:
+                        self.assertIn(l[0], used, (n, l))
+
+    def test_the_guides_bare_vectors_never_verify_and_say_so(self):
+        notes = x.build_all()[2]['notes']
+        for n in (12, 13, 14, 15):
+            with self.subTest(item=n):
+                rid = self.items[n]['id']
+                self.assertIsNone(x.vector_key(self.items[n]['computedAnswer']))
+                self.assertIn('bare', notes[rid])
+        printed = ['〈43, -87〉', '〈-99, 103〉', '〈-38, 14〉', '〈-49, -67〉']
+        page = x.nfkc('\n'.join(self.g94)).translate(x.MINUS)
+        for v in printed:                                   # the page does print them, bare
+            self.assertIn(v, page)
+        self.assertEqual(x.vector_entries(printed), [])
+
+    def test_every_other_computed_item_says_why(self):
+        notes = x.build_all()[2]['notes']
+        for n in (20, 21, 22, 23, 25, 27, 33):
+            with self.subTest(item=n):
+                self.assertIn(self.items[n]['id'], notes)
+        self.assertIn('y = 4', notes[self.items[20]['id']])      # the guide's pair, one sign short
+        self.assertIn('appendix', notes[self.items[21]['id']])
+
+    def test_the_solvers(self):
+        s = lambda stem, **p: x.solve_vector(stem, p)
+        A, B, C = 'a = 〈3, 1〉\n', 'b = 〈-2, 7〉\n', 'c = 〈0, -5〉\n'
+        self.assertEqual(s(B + '-b', ask='ops'), '-b = 〈2, -7〉')
+        self.assertEqual(s(C + '4c', ask='ops'), '4c = 〈0, -20〉')
+        self.assertEqual(s(B + C + 'b - c', ask='ops'), 'b - c = 〈-2, 12〉')
+        self.assertEqual(s(A + C + '4a + 3c', ask='ops'), '4a + 3c = 〈12, -11〉')   # the guide's p.93 d) prints 〈12, -1〉
+        self.assertEqual(s('e = 〈6, 3〉\n1/3 e', ask='ops'), '1/3 e = 〈2, 1〉')
+        self.assertEqual(s('e = 〈3, 4〉\n|e|\n|2e|', ask='ops'), '|e| = 5\n|2e| = 10')
+        for bad in ('a = 〈1, 2〉\nb = 〈3, 4〉\na + c',          # c is not defined
+                    'a = 〈1, 2〉\nb = 〈3, 4〉\na',               # b is defined and never used
+                    'a = 〈1, 2〉\nb = 〈3, 4〉\na b',             # a term with no sign
+                    'a = 〈1, 2〉\n2',                            # no vector in the expression
+                    'a = 〈1, 2〉\n|a + 1|',
+                    'a = 〈1, 2〉\na + 2 3'):
+            with self.subTest(stem=bad):
+                with self.assertRaises(x.Reject):
+                    s(bad, ask='ops')
+        self.assertEqual(s('〈7, -5〉 = 〈3x - y, y - x^2〉', ask='vector_equation'), 'x = 1, y = -4\nx = 2, y = -1')
+        self.assertEqual(s('〈2, 0〉 = 〈x + y, x - y〉', ask='vector_equation'), 'x = 1, y = 1')
+        with self.assertRaises(x.Reject):                   # no real solution
+            s('〈1, 1〉 = 〈x^2 + 1, x^2 + 3〉', ask='vector_equation')
+        self.assertEqual(s('S 40 km\nE 70 km', ask='legs', distance=True), '〈70, -40〉 km\n|v| = 10√65 km')
+        self.assertEqual(s('E 3 km\nN 4 km', ask='legs', distance=True), '〈3, 4〉 km\n|v| = 5 km')
 
 
 if __name__ == '__main__':
