@@ -7,6 +7,7 @@
  * whose stored key basis is the verifier's own word; an approved-by-an-admin row says so and nothing more.
  */
 import { QuestionBankError } from './questionBankApi.ts';
+import { isolateForeignRuns } from './mathRender.ts';
 import { bankQuestionStem, keyBasisBadge, type BankBadgeLabelKey, type BankKeyBasis, type BankType } from './questionBank.ts';
 
 export const ADMIN_PAGE_SIZE = 50;
@@ -155,7 +156,7 @@ function keyTextOf(d: AdminDraft, options: DraftView['options'], lang: 'ar' | 'e
     default:
       text = str(e['modelAnswer']);
   }
-  return text ? text : null;
+  return text ? isolateForeignRuns(text) : null;
 }
 
 function verdictOf(d: AdminDraft): VerdictKey {
@@ -187,7 +188,7 @@ export function draftView(d: AdminDraft, lang: 'ar' | 'en'): DraftView {
     id: d.id,
     lessonTitle: label ? (lang === 'ar' ? label.ar : label.en) : d.lessonId,
     stem: bankQuestionStem(d, lang === 'ar'),
-    options,
+    options: options ? options.map((o) => ({ ...o, text: isolateForeignRuns(o.text) })) : null,
     keyText: keyTextOf(d, options, lang),
     marks: Number.isFinite(d.marks) ? d.marks : 0,
     basisLabelKey: keyBasisBadge(d.keyBasis).labelKey,
@@ -197,6 +198,16 @@ export function draftView(d: AdminDraft, lang: 'ar' | 'en'): DraftView {
     weakGrounding: d.grounding?.status === 'weak',
     chemistryNoVerifier: d.subject === 'chem' && !checked,
   };
+}
+
+/**
+ * After a reload, a page past the end (the last page was approved or retired away) is empty while rows remain
+ * earlier: the offset of the last non-empty page, or 0. Null when the page is fine (or already the first).
+ */
+export function pageAfterEmptyReload(offset: number, itemCount: number, total: number): number | null {
+  if (itemCount > 0 || offset <= 0) return null;
+  const last = total > 0 ? Math.floor((total - 1) / ADMIN_PAGE_SIZE) * ADMIN_PAGE_SIZE : 0;
+  return Math.min(last, Math.max(0, offset - ADMIN_PAGE_SIZE));
 }
 
 export function toggleSelection(selected: ReadonlySet<string>, id: string): Set<string> {

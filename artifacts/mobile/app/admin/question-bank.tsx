@@ -27,7 +27,7 @@ import { useSurface } from '@/components/ui/Surface';
 import { QuestionBankError } from '@/services/questionBankApi';
 import { questionBankAdminApi } from '@/services/questionBankAdmin.default';
 import {
-  ADMIN_PAGE_SIZE, draftView, selectPage, toggleSelection, type AdminDraft, type AdminListQuery,
+  ADMIN_PAGE_SIZE, draftView, pageAfterEmptyReload, selectPage, toggleSelection, type AdminDraft, type AdminListQuery,
 } from '@/services/questionBankAdmin';
 import type { BankType } from '@/services/questionBank';
 
@@ -66,11 +66,16 @@ function useAdminDrafts() {
   const [loadFailed, setLoadFailed] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
   const latch = useRef(false);
+  const seq = useRef(0);
 
   const load = useCallback(async () => {
     setLoadFailed(false);
+    const mine = ++seq.current;
     try {
       const page = await questionBankAdminApi.list({ status, subject, lessonId, limit: ADMIN_PAGE_SIZE, offset });
+      if (mine !== seq.current) return; // a newer request (a quick filter tap) owns the screen now
+      const back = pageAfterEmptyReload(offset, page.items.length, page.total);
+      if (back !== null) { setOffset(back); return; } // the last page emptied: the offset change reloads
       setItems(page.items);
       setTotal(page.total);
       setLessons(prev => {
@@ -79,6 +84,7 @@ function useAdminDrafts() {
         return next;
       });
     } catch (e) {
+      if (mine !== seq.current) return;
       setItems([]);
       setTotal(0);
       if (e instanceof QuestionBankError && e.status === 403) setForbidden(true);

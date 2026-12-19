@@ -46,10 +46,13 @@ test('the counted messages agree and say what a partial result means', () => {
   assert.equal(a(12, 12), 'اعتُمد ١٢ سؤالًا');
   assert.match(a(3, 5), /٣ من ٥/);
   assert.match(a(0, 2), /لم يُعتمد/);
+  for (const n of [1, 2, 5]) assert.match(a(0, n), /حالة المحدد/, `approve zero of ${n}`);
+  for (const n of [1, 2, 5]) assert.doesNotMatch(a(0, n), /حالتها/);
   const r = ar.qbAdminRetired as (d: number, r: number) => string;
   assert.equal(r(1, 1), 'سُحب سؤال واحد');
   assert.equal(r(4, 4), 'سُحبت ٤ أسئلة');
   assert.match(r(1, 3), /١ من ٣/);
+  for (const n of [1, 2, 5]) assert.match(r(0, n), /حالة المحدد/, `retire zero of ${n}`);
   const c = ar.qbAdminRetireConfirm as (n: number) => string;
   assert.match(c(1), /منه وُضعت/);
   assert.match(c(7), /منها وُضعت/);

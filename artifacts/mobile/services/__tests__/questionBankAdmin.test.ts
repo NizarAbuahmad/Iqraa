@@ -5,9 +5,10 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
-  ADMIN_PAGE_SIZE, draftView, makeQuestionBankAdminApi, selectPage, toggleSelection, type AdminDraft,
+  ADMIN_PAGE_SIZE, draftView, makeQuestionBankAdminApi, pageAfterEmptyReload, selectPage, toggleSelection, type AdminDraft,
 } from '../questionBankAdmin.ts';
 import { QuestionBankError } from '../questionBankApi.ts';
+import { isolateForeignRuns } from '../mathRender.ts';
 
 type Call = { path: string; init?: RequestInit };
 
@@ -106,11 +107,11 @@ describe('draftView', () => {
   it('a multiple-choice card shows its options and marks exactly the key', () => {
     const v = draftView(draft(), 'ar');
     assert.deepEqual(v.options, [
-      { id: 'a', text: '2x', correct: true },
-      { id: 'b', text: 'x', correct: false },
-      { id: 'c', text: '2', correct: false },
+      { id: 'a', text: isolateForeignRuns('2x'), correct: true },
+      { id: 'b', text: isolateForeignRuns('x'), correct: false },
+      { id: 'c', text: isolateForeignRuns('2'), correct: false },
     ]);
-    assert.equal(v.keyText, '2x');
+    assert.equal(v.keyText, isolateForeignRuns('2x'));
     assert.equal(v.stem, 'ما مشتقة الدالة؟');
     assert.equal(v.lessonTitle, 'المشتقة');
     assert.equal(draftView(draft(), 'en').lessonTitle, 'The derivative');
@@ -123,7 +124,7 @@ describe('draftView', () => {
     assert.equal(tf.options, null);
     assert.equal(draftView(draft({ type: 'true_false', body: { statement: 's' }, expectedAnswer: { value: true } }), 'en').keyText, 'True');
     const fb = draftView(draft({ type: 'fill_blank', body: { template: 'a __ b __' }, expectedAnswer: { blanks: [{ accept: ['2', 'two'] }, { accept: ['3'] }] } }), 'en');
-    assert.equal(fb.keyText, '2, 3');
+    assert.equal(fb.keyText, isolateForeignRuns('2, 3'));
     const sa = draftView(draft({ type: 'short_answer', body: { prompt: 'p' }, expectedAnswer: { modelAnswer: 'جواب' } }), 'ar');
     assert.equal(sa.keyText, 'جواب');
   });
@@ -191,6 +192,35 @@ describe('draftView', () => {
     assert.equal(s.groundingKey, 'qbAdminGroundingSupported');
     assert.equal(draftView(draft({ grounding: { status: 'uncheckable' } }), 'ar').groundingKey, 'qbAdminGroundingUncheckable');
     assert.equal(draftView(draft({ grounding: null }), 'ar').groundingKey, null);
+  });
+});
+
+describe('pageAfterEmptyReload', () => {
+  it('leaves a non-empty page and the first page alone', () => {
+    assert.equal(pageAfterEmptyReload(50, 3, 53), null);
+    assert.equal(pageAfterEmptyReload(0, 0, 0), null);
+  });
+  it('steps back to the last non-empty page boundary', () => {
+    assert.equal(pageAfterEmptyReload(100, 0, 100), 50); // 100 rows: pages at 0 and 50
+    assert.equal(pageAfterEmptyReload(100, 0, 60), 50);
+    assert.equal(pageAfterEmptyReload(150, 0, 60), 50); // never jumps forward, lands on the last page
+    assert.equal(pageAfterEmptyReload(50, 0, 0), 0); // nothing left at all
+    assert.equal(pageAfterEmptyReload(50, 0, 50), 0);
+  });
+});
+
+describe('foreign runs in options and keys', () => {
+  it('a Latin run inside Arabic is isolated in options and in the key, like the stem', () => {
+    const d = draft({
+      body: { stem: 'ما الناتج؟', options: [{ id: 'a', text: 'الناتج 2x+1 هنا' }, { id: 'b', text: 'لا شيء' }] },
+      expectedAnswer: { optionIds: ['a'] },
+    });
+    const v = draftView(d, 'ar');
+    assert.match(v.options![0]!.text, /\u2066[^\u2069]*2x\+1[^\u2069]*\u2069/);
+    assert.equal(v.options![1]!.text, 'لا شيء');
+    assert.match(v.keyText!, /\u2066/);
+    const sa = draftView(draft({ type: 'short_answer', body: { prompt: 'p' }, expectedAnswer: { modelAnswer: 'الجواب x^2 تمامًا' } }), 'ar');
+    assert.match(sa.keyText!, /\u2066/);
   });
 });
 

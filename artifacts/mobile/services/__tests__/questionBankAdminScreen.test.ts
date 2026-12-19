@@ -41,6 +41,8 @@ function violations(code: string): string[] {
   yes('selection cleared, then list reloaded', /setSelected\(new Set\(\)\);\s*await load\(\);/);
   yes('filter change starts with nothing picked', /const reset = \(apply: \(\) => void\) => \{ apply\(\); setOffset\(0\); setSelected\(new Set\(\)\);/);
   yes('paging clears the pick', /const goToPage = \(next: number\) => \{ setOffset\(next\); setSelected\(new Set\(\)\);/);
+  yes('stale answers dropped', /const mine = \+\+seq\.current;[\s\S]*?if \(mine !== seq\.current\) return;[\s\S]*?\} catch \(e\) \{\s*if \(mine !== seq\.current\) return;/);
+  yes('an emptied last page steps back', /const back = pageAfterEmptyReload\(offset, page\.items\.length, page\.total\);\s*if \(back !== null\) \{ setOffset\(back\); return; \}/);
   yes('page size from the service', /limit: ADMIN_PAGE_SIZE/);
   yes('approve only on the drafts tab', /const canApprove = s\.status === 'draft';/, code);
   yes('approve button behind canApprove', /\{canApprove \? \(/, code);
@@ -91,6 +93,10 @@ test('each pin catches the edit it exists for (mutated copies)', () => {
     ['result counts reported', "t('qbAdminApproved', r.approved, r.requested)", "t('qbAdminApproved', r.requested, r.requested)"],
     ['a failed call still answers', "catch {\n        setNotice({ text: t('qbAdminActionFailed')", 'catch {\n        setNotice({ text: t(\'qbAdminLoadFailed\')'],
     ['selection cleared, then list reloaded', 'setSelected(new Set());\n      await load();', 'await load();'],
+    ['stale answers dropped', 'if (mine !== seq.current) return; // a newer', '// a newer'],
+    ['stale answers dropped', 'const mine = ++seq.current;', 'const mine = seq.current;'],
+    ['an emptied last page steps back', 'if (back !== null) { setOffset(back); return; }', ''],
+    ['an emptied last page steps back', 'pageAfterEmptyReload(offset, page.items.length, page.total)', 'null as number | null'],
     ['filter change starts with nothing picked', 'setOffset(0); setSelected(new Set());', 'setOffset(0);'],
     ['paging clears the pick', 'setOffset(next); setSelected(new Set());', 'setOffset(next);'],
     ['approve only on the drafts tab', "s.status === 'draft'", 'true'],
