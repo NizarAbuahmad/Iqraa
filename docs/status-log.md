@@ -10,6 +10,53 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Question bank, PR 2e — save from a generated paper — 2026-12-19
+
+**What:** a teacher can put the questions of a generated quiz or worksheet into their own question bank, from the result screen
+(design: `docs/superpowers/specs/2026-12-19-question-bank-save-from-paper-design.md`, plan:
+`docs/superpowers/plans/2026-12-19-question-bank-pr2e.md`). Stacked on 2d (#1739). Still behind `QUESTION_BANK_ENABLED` (off by default)
+and the hidden Tools card, so there is **no «ما الجديد» entry**; the enabling PR adds it. No server change: it uses the existing
+`POST /question-bank/questions` content route.
+- `services/questionBankFromPaper.ts` (pure): the inverse of 2c/2d's converters. A paper question becomes a bank question or a skip reason
+  (`type`, `figure`, `from_bank`, `options`, `key`, `blanks`, `text`, `marks`, `scaffold`, `other_lesson`). Multiple choice needs three or
+  more options and exactly one that equals the key; true/false needs the pair; a fill-in needs exactly one blank run and other text; a
+  short answer sends `keyConcepts: [answer]` (the server refuses an empty list). The half-solved «أكمل الحل:» question and the
+  prior-knowledge review section are skipped. Limits mirror `rebuild.ts` (4000 characters of text, 500 per option/answer, 12 options).
+  The payload is `{ lessonId, question }` only: **no origin, no key basis, nothing claiming verification**. The server stores it
+  `saved_from_paper`, `ai_unchecked`, private to the teacher.
+- `services/questionBankSavePaper.ts`, `hooks/useSavePaperToBank.ts`: sequential saves under one latch (released in `finally`); a failed
+  request is counted apart from a skipped question, a 4xx refusal counts as skipped (a retry cannot help), and three failures in a row
+  stop the run. A worksheet's key is read by position from `answerKey` (via `answerFor`), so a key the teacher corrected is the key
+  saved, and a live-AI worksheet works.
+- `app/ai-tools/quiz.tsx`, `worksheet.tsx`: «احفظ أسئلة الورقة في بنكي» above the result actions and «احفظ في بنكي» on each question
+  card. Both show only when the bank is on for a teacher, a lesson id was carried (`usePickedLesson`, and equal to the lesson the paper
+  was generated under; a wide-scope paper has none), the paper is shown, and it was not itself made from the bank. Quiz papers from
+  the bank are recognised by their `bq-N` ids; a bank-made worksheet by the `bank: '1'` route param that «ورقة عمل» now sends. The
+  difficulty saved is the paper's, frozen at generation.
+- Toasts say «في بنكي» and never «تم التحقق»; 12 new locale keys.
+
+**Verified:**
+- Real API (flag on, seeded bank, throwaway Postgres), Expo web at 390 px, lesson `kbl-math-s2-nccd-u6_l3`, offline generation: the quiz
+  showed 10 per-question buttons, the worksheet 9; flag off showed none. One press → «حُفظ في بنكي», again → «محفوظ في بنكي من قبل»;
+  the whole paper → «حُفظت في بنكي ٩ أسئلة، وسؤال واحد في بنكي من قبل.», again → none new. Bank rows 0 → 10 (quiz) → 18 (worksheet, one
+  duplicate stem), all `saved_from_paper`, `ai_unchecked`, shown as «غير متحقق منه»; every saved key recomputed by hand matched the
+  paper. English and Arabic, light and dark, RTL.
+- Tests: new pure and source-pin suites, plus `fromPaperShapes.test.ts` in the API, which runs literal fixtures of every emitted shape
+  through the real `rebuildQuestion` (the mobile tests alone had missed two server refusals).
+- Review caught, before this PR: short answers refused for lack of `keyConcepts`, two-option multiple choice, worksheet keys read from
+  the wrong field (all live-AI worksheets skipped; a corrected key saved as the old one), scaffold and prior-review questions filed
+  under the lesson.
+
+**Not verified / known limits:**
+- The browser run was before the last fix round (keys by position, scaffold and review skips, limits, accessible saved label); those are
+  covered by tests on real generator output, not seen on screen. No device. The «لا يمكن حفظ هذا النوع» answer (a matching/graph
+  question) was never seen live, only pinned.
+- A live-AI paper end to end was not run (`AI_LIVE_MODE=false`).
+- The server dedups on `(type, body)`: a corrected key on a question already in the bank comes back «محفوظ من قبل» and keeps the old key.
+- A bank-made worksheet reopened from «موادي» has lost its `bank` param, so the action reappears; pressing it answers «already in your
+  bank» (bank rows include catalog items, which could become a private unchecked copy). It fails safe: the copy is labelled unchecked.
+- Console on load shows React's «does not recognize the prop on a DOM element»; not traced, not shown to come from this change.
+
 ## Question bank, PR 2d — worksheet from the bank — 2026-12-18
 
 **What:** the teacher can turn ticked bank questions into a «ورقة عمل», beside 2c's «ورقة اختبار» (design:
