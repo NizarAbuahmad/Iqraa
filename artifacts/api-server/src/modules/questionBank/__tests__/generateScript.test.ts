@@ -34,3 +34,11 @@ test("the exit codes are documented in the header and used", () => {
   for (const code of ["0", "1", "2", "3"]) assert.ok(new RegExp(`\\b${code}\\b`).test(header), `exit ${code}`);
   assert.ok(script.includes("process.exit(3)"));
 });
+
+test("a --go run probes the verifier before any spend unless --allow-unverified, and names the settings to fix", () => {
+  assert.ok(script.includes("verifierReachable"));
+  assert.ok(script.includes("allowUnverified"));
+  assert.ok(script.includes("MATH_VERIFIER_URL") && script.includes("MATH_VERIFIER_API_KEY"));
+  assert.ok(script.indexOf("verifierReachable") < script.indexOf("await runBatch"));
+  assert.ok(script.includes("stopAfterUnreachableLessons"));
+});

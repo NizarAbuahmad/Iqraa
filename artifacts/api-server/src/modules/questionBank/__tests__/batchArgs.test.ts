@@ -18,7 +18,7 @@ const err = (argv: string[]) => {
 
 test("defaults are a dry run, 10 per lesson, a sample of 30", () => {
   assert.deepEqual(ok([]), {
-    go: false, capUsd: null, lessons: [], subject: null, count: 10, samplePath: null, sampleSize: 30,
+    go: false, capUsd: null, lessons: [], subject: null, count: 10, samplePath: null, sampleSize: 30, allowUnverified: false,
   });
 });
 
@@ -51,6 +51,11 @@ test("--lesson repeats, must start kbl-, and an unknown flag is an error", () =>
   err(["--frobnicate"]);
   err(["--go=yes"]);
   assert.deepEqual(ok(["--lesson=kbl-a", "--lesson=kbl-b", "--lesson=kbl-a"]).lessons, ["kbl-a", "kbl-b"]);
+});
+
+test("--allow-unverified is a plain switch and takes no value", () => {
+  assert.equal(ok(["--allow-unverified"]).allowUnverified, true);
+  err(["--allow-unverified=yes"]);
 });
 
 test("a bare -- separator is ignored", () => {

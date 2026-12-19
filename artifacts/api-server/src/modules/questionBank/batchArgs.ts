@@ -16,6 +16,8 @@ export interface BatchArgs {
   count: number;
   samplePath: string | null;
   sampleSize: number;
+  /** Let a `--go` run proceed with no reachable verifier: every maths draft is then `ai_unchecked`. */
+  allowUnverified: boolean;
 }
 
 export type ParsedArgs = { ok: true; args: BatchArgs } | { ok: false; error: string };
@@ -30,11 +32,12 @@ function wholeNumber(raw: string, min: number, max: number): number | null {
 
 export function parseBatchArgs(argv: readonly string[]): ParsedArgs {
   const args: BatchArgs = {
-    go: false, capUsd: null, lessons: [], subject: null, count: 10, samplePath: null, sampleSize: 30,
+    go: false, capUsd: null, lessons: [], subject: null, count: 10, samplePath: null, sampleSize: 30, allowUnverified: false,
   };
   for (const token of argv) {
     if (token === "--") continue; // `pnpm run … -- flags` may hand the separator on
     if (token === "--go") { args.go = true; continue; }
+    if (token === "--allow-unverified") { args.allowUnverified = true; continue; }
     const eq = token.indexOf("=");
     const name = eq < 0 ? token : token.slice(0, eq);
     const value = eq < 0 ? "" : token.slice(eq + 1);

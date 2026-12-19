@@ -7,7 +7,7 @@ import {
   getBooksForSubjectGrade, getUnitsForBook, getLessonsForUnit, getObjectivesForLesson,
 } from "@workspace/curriculum";
 import {
-  BATCH_TYPES, BATCH_KIND, planLessons, runBatch, toDraftRow, estimateUpperBoundUsd, completionCostUsd,
+  BATCH_TYPES, BATCH_KIND, planLessons, runBatch, toDraftRow, estimateUpperBoundUsd, completionCostUsd, verifierReachable,
   type BatchDeps, type BatchLesson,
 } from "../aiBatch.ts";
 import { AiBudgetExceededError, AiLiveModeOffError } from "../../../lib/aiBudget.ts";
@@ -557,6 +557,70 @@ test("rows written before a later failure are still handed to the sink", async (
   });
   await assert.rejects(runBatch({ ...go(lessons), sink }, h.deps), TypeError);
   assert.equal(sink!.length, 1);
+});
+
+test("only a phrase that points at a figure drops a question; the word alone does not", async () => {
+  const lesson = MATH[0]!;
+  const kept = [
+    "ما الصيغة التي تدل على الشكل العام للمعادلة التربيعية في المتغير س؟",
+    "أي العبارات تصف الشكل الهندسي للجزيء في المركب المذكور بالدرس؟",
+  ];
+  const dropped = [
+    "جد قيمة الزاوية المجهولة في الشكل المجاور للمثلث القائم",
+    "اعتمادًا على الشكل الآتي احسب محيط المستطيل المعطى",
+    "ما ميل المستقيم في الرسم البياني المجاور للدالة الخطية",
+    "انظر إلى الشكل ثم حدد نوع المثلث من حيث الزوايا",
+    "اعتمادًا على الرسم أدناه جد مساحة الدائرة المعطاة",
+    "Using the figure above, find the unknown angle in the triangle",
+    "Read the graph shown and state the slope of the line drawn",
+  ];
+  const h = harness({
+    replies: l => [...kept, ...dropped].map((stem, i) => mcq(l!, stem, `جواب ${i}`)), lessonsInOrder: [lesson],
+  });
+  const r = await runBatch(go([lesson], { count: 20 }), h.deps);
+  assert.equal(r.droppedVisual, dropped.length);
+  const stems = h.written.map(row => (row.body as { stem: string }).stem);
+  for (const s of kept) assert.ok(stems.includes(s), s);
+  for (const s of dropped) assert.ok(!stems.includes(s), s);
+});
+
+test("verifierReachable is true only for a clean equivalent answer", async () => {
+  const mk = (r: KeyRelationResult) => async () => r;
+  assert.deepEqual(await verifierReachable(mk({ relation: "equivalent", computed_answer: "2*x" })), { ok: true });
+  for (const bad of [
+    { relation: "error", computed_answer: null, error: "timeout" },
+    { relation: "error", computed_answer: null, error: "client_error:fetch failed" },
+    { relation: "error", computed_answer: null, error: "http_401" },
+    { relation: "distinct", computed_answer: "3" },
+  ] as KeyRelationResult[]) {
+    assert.equal((await verifierReachable(mk(bad))).ok, false, JSON.stringify(bad));
+  }
+  assert.equal((await verifierReachable(async () => { throw new Error("down"); })).ok, false);
+});
+
+test("a verifier that stays down stops the run after N lessons in a row; one judged lesson resets the count", async () => {
+  const lessons = [MATH[0]!, MATH[1]!, MATH[2]!, MATH[3]!, MATH[4]!];
+  const reply = (l: BatchLesson | undefined) => [
+    mcq(l!, `سؤال فريد عن ${l!.lessonId} يتضمن قاعدة القوة للمشتقات في الدرس`, "3x^2 - 4", deriv("3x^2 - 4")),
+  ];
+  const down = harness({ replies: reply, lessonsInOrder: lessons, relate: () => ({ relation: "error", computed_answer: null, error: "timeout" }) });
+  const r = await runBatch({ ...go(lessons), stopAfterUnreachableLessons: 3 }, down.deps);
+  assert.equal(r.stopped, "verifier_down");
+  assert.equal(r.calls, 3);
+
+  const free = harness({ replies: reply, lessonsInOrder: lessons, relate: () => ({ relation: "error", computed_answer: null, error: "timeout" }) });
+  const all = await runBatch(go(lessons), free.deps);
+  assert.equal(all.stopped, null);
+  assert.equal(all.calls, 5);
+
+  let n = 0;
+  const flaky = harness({
+    replies: reply, lessonsInOrder: lessons,
+    relate: a => (++n === 3 ? { relation: "equivalent", computed_answer: a } : { relation: "error", computed_answer: null, error: "timeout" }),
+  });
+  const rr = await runBatch({ ...go(lessons), stopAfterUnreachableLessons: 3 }, flaky.deps);
+  assert.equal(rr.calls, 5); // down, down, judged (reset), down, down
+  assert.equal(rr.stopped, null);
 });
 
 // ---------------------------------------------------------------- toDraftRow

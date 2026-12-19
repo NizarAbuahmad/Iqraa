@@ -12,7 +12,7 @@ import type { BankQuestionRow, CompetencyKey, Difficulty } from "@workspace/db";
 import { isUniqueViolation } from "../../lib/pgErrors";
 import { QUESTION_TYPES } from "../assessment/questionTypes.ts";
 import { studentVisual } from "../assessment/questionVisual.ts";
-import { keyBasisForSave, questionIdentityHash } from "./keyBasis.ts";
+import { keyBasisForSave, keyBasisForBankCopy, isBankCopy, questionIdentityHash } from "./keyBasis.ts";
 import { rebuildQuestion, type RebuiltQuestion } from "./rebuild.ts";
 
 export type SaveInput =
@@ -94,6 +94,22 @@ export async function saveToBank(userId: string, input: SaveInput): Promise<Save
       const figure = studentVisual(row.body);
       if (figure) q = { ...q, body: { ...q.body, visual: figure } };
       else if (basis === "verified" || basis === "computed") basis = "ai_unchecked";
+    }
+    // A copy the bank handed out is stored as `teacher`; which is not what it is. Take the basis from
+    // the bank row it came from, kept only while the copy is still that question.
+    const meta = row.aiMetadata as Record<string, unknown> | null;
+    if (basis === "teacher" && isBankCopy(meta)) {
+      const sourceId = meta?.["bankQuestionId"];
+      let source: { keyBasis: string; stemHash: string } | null = null;
+      if (typeof sourceId === "string" && /^[0-9a-f-]{36}$/i.test(sourceId)) {
+        const [found] = await db
+          .select({ keyBasis: bankQuestions.keyBasis, stemHash: bankQuestions.stemHash })
+          .from(bankQuestions)
+          .where(eq(bankQuestions.id, sourceId))
+          .limit(1);
+        source = found ?? null;
+      }
+      basis = keyBasisForBankCopy(source, questionIdentityHash(q.type, q.body));
     }
   } else {
     q = input.question;

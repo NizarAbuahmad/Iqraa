@@ -126,7 +126,7 @@ export interface BatchReport {
   conflicted: number;
   /** A dry run: an upper bound. A real run: the cost of the calls made so far. */
   estimatedUsd: number;
-  stopped: null | "cap" | "budget" | "live_off";
+  stopped: null | "cap" | "budget" | "live_off" | "verifier_down";
   inserted_rows: SampleRow[];
 }
 
@@ -190,8 +190,21 @@ export function toDraftRow(args: {
   };
 }
 
-/** A stem that refers to a figure the bank does not store (we drop drawings), so it cannot stand alone. */
-const FIGURE_WORDS = /الرسم|الشكل|المخطط|المجاور|the figure|diagram|graph shown/i;
+/**
+ * A stem that POINTS at a figure the bank does not store (we drop drawings), so it cannot stand alone.
+ * Only reference phrases count: a bare «الشكل» is ordinary maths and chemistry vocabulary
+ * («الشكل العام للمعادلة», «الشكل الهندسي للجزيء») and must not cost a good question.
+ */
+const FIGURE_REFS = new RegExp([
+  "الشكل\\s+(?:المجاور|التالي|الآتي|الاتي|أدناه|ادناه|أعلاه|اعلاه|السابق)",
+  "في\\s+الشكل",
+  "(?:الرسم|المخطط)(?:\\s+البياني)?\\s+(?:المجاور|التالي|الآتي|الاتي|أدناه|ادناه|أعلاه|اعلاه|السابق)",
+  "انظر\\s+(?:إلى|الى)\\s+(?:الشكل|الرسم|المخطط)",
+  "(?:اعتمادًا|اعتمادا|بالاعتماد)\\s+على\\s+(?:الشكل|الرسم|المخطط)",
+  "(?:the|this)\\s+(?:figure|diagram|graph|chart)\\s+(?:shown|above|below|given|on)",
+  "(?:figure|diagram|graph|chart)\\s+(?:shown|above|below)",
+  "(?:using|from|in|see)\\s+the\\s+(?:figure|diagram|graph|chart)",
+].join("|"), "i");
 
 /**
  * What one completion cost. A provider reply with no `usage` is NOT free: it is priced at the per-call
@@ -222,8 +235,23 @@ function stopReason(e: unknown): "budget" | "live_off" {
   throw e;
 }
 
+/** A trivially checkable relation (d/dx x^2 = 2x) asked of the verifier before a paid run starts. */
+export async function verifierReachable(relate: RelateKeyFn): Promise<{ ok: true } | { ok: false; reason: string }> {
+  try {
+    const r = await relate("derivative_polynomial", "x^2", "2x");
+    if (r.relation === "equivalent") return { ok: true };
+    return { ok: false, reason: r.error ? `verifier answered ${r.error}` : `verifier answered "${r.relation}" to a known-equivalent pair` };
+  } catch (e) {
+    return { ok: false, reason: `verifier call threw: ${e instanceof Error ? e.message : String(e)}` };
+  }
+}
+
 export async function runBatch(
-  args: { lessons: readonly BatchLesson[]; count: number; capUsd: number | null; go: boolean; model?: string; sink?: SampleRow[] },
+  args: {
+    lessons: readonly BatchLesson[]; count: number; capUsd: number | null; go: boolean; model?: string; sink?: SampleRow[];
+    /** Stop (`stopped: "verifier_down"`) after this many maths lessons in a row whose keys the verifier could not be asked about. Off when absent. */
+    stopAfterUnreachableLessons?: number;
+  },
   deps: BatchDeps,
 ): Promise<BatchReport> {
   const report = emptyReport(args.lessons.length);
@@ -231,6 +259,7 @@ export async function runBatch(
   const quota = allocateQuestions(args.count, "standard");
   const promptVersion = generationPromptVersion({ quota });
 
+  let unreachableStreak = 0;
   for (const lesson of args.lessons) {
     if (lesson.objectives.length === 0) { report.skipped.no_objectives++; continue; }
     const grounding = deps.grounding(lesson.objectives);
@@ -293,7 +322,7 @@ export async function runBatch(
     report.rejected += validated.rejected.length;
 
     // 5. a question that carries a drawing, or whose stem points at one
-    const drawn = (q: GeneratedQuestion) => "visual" in q.body || FIGURE_WORDS.test(questionStem(q.body) ?? "");
+    const drawn = (q: GeneratedQuestion) => "visual" in q.body || FIGURE_REFS.test(questionStem(q.body) ?? "");
     report.droppedVisual += validated.accepted.filter(drawn).length;
     const plain = validated.accepted.filter(q => !drawn(q));
 
@@ -312,7 +341,13 @@ export async function runBatch(
     //    `check` is removed so it can never be judged (let alone verified) by a maths solver.
     const toVerify = lesson.subject === "chem" ? fresh.map(q => ({ ...q, check: null })) : fresh;
     const checked = await verifyAnswerKeys(toVerify, deps.relate);
-    report.unreachable += checked.kept.filter(k => k.verification.code === "verifier_unreachable").length;
+    const unreachableHere = checked.kept.filter(k => k.verification.code === "verifier_unreachable").length;
+    report.unreachable += unreachableHere;
+    if (lesson.subject === "math" && toVerify.some(q => q.check)) {
+      // a lesson the verifier actually judged resets the streak; one it could not be asked about extends it
+      if (unreachableHere > 0) unreachableStreak++;
+      else if (checked.kept.some(k => k.verification.code !== "no_key")) unreachableStreak = 0;
+    }
     const survivors = checked.kept.filter(k => k.verification.code !== "contradicted");
     report.droppedContradicted += checked.kept.length - survivors.length;
 
@@ -350,6 +385,12 @@ export async function runBatch(
         report.inserted_rows.push(sampleRow);
         args.sink?.push(sampleRow); // survives a later throw, so a failed run can still write its sample
       }
+    }
+
+    // A verifier that stays down turns every maths draft into an unchecked one at full price: stop.
+    if (args.stopAfterUnreachableLessons && unreachableStreak >= args.stopAfterUnreachableLessons) {
+      report.stopped = "verifier_down";
+      break;
     }
   }
 
