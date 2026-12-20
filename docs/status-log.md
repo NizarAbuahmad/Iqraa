@@ -10,6 +10,26 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Wave lab (مختبر الموجات) added to Grade 10 Physics S2 (u6_l1) — 2026-12-20
+
+**What.** A static, Arabic RTL, canvas + WebAudio lab at `artifacts/mobile/public/lessons/grade-10/physics/u6_l1-waves/`
+(served at `/lessons/grade-10/physics/u6_l1-waves/`), for lesson «الموجات وصفاتها». Five stages: energy not matter
+(cork and boat in a tank), wave properties with `T = 1/f`, `λ = v/f` and two graphs, transverse vs longitudinal,
+sound (air / water / vacuum, with a real tone), and a six-question quiz. It has generative music, effects that follow the
+controls, and Arabic narration by the browser's speech voice. No new dependency; no change to `_headers` (the
+`/lessons/*` block from #1746 already allows a same-origin script and framing).
+
+**Verified.** Headless Chrome, desktop 1100×900 and phone 390×844: no script errors; every stage renders; the readouts
+satisfy `λ × f = v`; the stage-4 oscillator runs at the slider frequency and its gain is 0 in vacuum; answering the
+quiz correctly (read from the page's own state) scores 6/6 and the printed working matches the key for the three numeric
+questions. Screenshots of every stage were read.
+
+**Not verified.** How it sounds: nothing was listened to (headless has no output device), so levels and the music mix are
+untested by ear. Arabic speech depends on the device having an Arabic voice; the headless browser had none, so narration
+was never heard here (the page shows a note and the text instead). A real phone and GPU were not tried. The values 340 m/s
+(air) and 1500 m/s (water) and the cork-moves-only-vertically simplification have not been checked against the NCCD book.
+An ElevenLabs voice was tried for narration, but the sandbox cannot download its audio files, so none are shipped.
+
 ## Mu'tah interactive film added to Grade 10 Islamic (u4_l5) — 2026-12-20
 
 **What.** A six-minute Arabic RTL Three.js film about the battle of Mu'tah, as a static page at
