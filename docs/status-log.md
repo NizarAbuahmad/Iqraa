@@ -37,14 +37,19 @@ API, native module or env key changed: a web deploy plus an OTA, no `app.json` `
 - api-server: not run; `git diff --stat origin/main -- artifacts/api-server` is empty.
 - Real app, in a browser: `pnpm run dev:mobile:web` and headless Chromium (Playwright). The API was not running; the
   session was the demo teacher account of `e2e/fixtures/demoApi.mjs` planted in `localStorage` with every `/api` call
-  answered by an empty stub, so the art room (which needs no API) opened normally. **Every one of the 90 activities was
-  played to the end in all eight combinations of 390×844 phone / 1280×800 desktop × light / dark × Arabic / English
-  (720 plays, 0 failures)**: in each, a wrong choice first (checked: «Try again» appears, a pick's wrong choice is
-  `aria-disabled`, a sort's first touch is deliberately the wrong group), then the right one, «Well done!», then «Next»,
-  and the lesson's «You finished…» message. The stored stars after each of those runs were 2 for all 90 activities. A
-  ninth run played all 90 first-try (phone, light, English): 3 stars for all 90. Screenshots at deviceScaleFactor 2 of
-  every activity's wrong-then-greyed state in the phone-light-Arabic and phone-dark-English runs were looked at (and a
-  sample of the 1280 ones). Also checked in the browser: the hub (art chip, Grades 1–3, real Arabic and English lesson
+  answered by an empty stub, so the art room (which needs no API) opened normally. **All 90 activities (18 lessons) were
+  played to the end in eight runs (720 plays, 0 failures, 0 console errors).** Seven runs went wrong choice first, then the
+  right one, then «Next»: 390×844 light Arabic, 390 dark English, 390 dark Arabic, 1280×800 light Arabic, 1280 light
+  English, 1280 dark English, 1280 dark Arabic; the stored stars after each were 2 for all 90 activities. The eighth run
+  played all 90 first-try at 390 light English: 3 stars for all 90. **The wrong-then-right path (grey-out, 2 stars) was not
+  run at 390 light English.** The driver asserted, per activity: the «Try again» text after the wrong touch (pick, mix and
+  the first item of a sort), «Well done!» after the right one, «Next» after finishing, and the lesson's finished message;
+  it asserted `aria-disabled` on the wrong choice for the pick-figure activities only, not for mixes or sorts. The sort's
+  first touch is deliberately the wrong group; that the same item stays showing was seen in screenshots, not asserted.
+  Screenshots at deviceScaleFactor 2 that were looked at: the wrong-then-greyed state of every lesson (a strip of its five
+  activities) in the 390 light Arabic run; for 390 dark English only lessons G1 L4, G2 L4, G3 L1 and G2 L6; and three
+  single 1280 shots (light Arabic G3 L1, dark English a G3 L5 sort and a G2 L5 gradation) plus the 1280 dark Arabic hub.
+  The 390 dark Arabic, 1280 light English and the other 1280 runs were not looked at beyond that. Also checked in the browser: the hub (art chip, Grades 1–3, real Arabic and English lesson
   titles, «0 of 15 stars»); after playing G1 lesson 1 first-try and «Back to lessons» the hub shows «15 of 15 stars»
   (English phone, and Arabic desktop in dark); the room switch returns to the music list with its chips; a deep link to
   `/curriculum/arts/art/kbl-g2-arts-s1-nccd-u1_l4` opens that lesson, and was played to the end (mixes and the sort);
@@ -57,12 +62,12 @@ API, native module or env key changed: a web deploy plus an OTA, no `app.json` `
   Grade 1); a deep-linked lesson has no history, so «Back to lessons» (and the header arrow) go to `/curriculum/arts`,
   which opens the music room, not the art room; the art lesson's header band still draws the music room's staff lines and
   note; a sort's two group buttons are not mirrored under Arabic (the first group is on the left); `/curriculum/resources`
-  logs two React «does not recognize the prop» warnings in the console (not from the art pages; the page's only change
-  here is the tile text).
+  logs two React «does not recognize the prop» warnings in the console (not from the art pages; not checked on main, so
+  they may pre-exist; the branch's only change to that page is the tile text).
 
 **Not verified / known limits.**
-- A browser only: no real phone, no touch input beyond Chromium's, no screen reader, and nobody looked at all 720
-  screens one by one — the whole set was played by script and a sample of each activity kind and figure kind was looked at.
+- A browser only: no real phone, no touch input beyond Chromium's, no screen reader. The 720 plays were scripted and only
+  the screenshots listed above were looked at by eye; the rest were judged by the script's checks alone.
 - The keys are consistent with the figures; they were **not** checked against the book's own exercises. The activities
   are hand-written from what each lesson teaches.
 - The texture lessons (G1 «الملمس القاسي والليّن», G3 «الملمس الناعم والخشن») and the craft and culture lessons
