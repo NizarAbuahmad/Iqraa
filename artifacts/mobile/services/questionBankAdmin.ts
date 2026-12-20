@@ -38,6 +38,35 @@ export interface AdminListQuery {
   offset?: number;
 }
 
+export type ReportStatus = 'open' | 'approved' | 'dismissed';
+
+/** One teacher's report on a catalog question, with the question it names (`GET /moderation/question-bank/reports`). */
+export interface AdminReport {
+  id: string;
+  status: ReportStatus;
+  createdAt: string;
+  reason: string;
+  reporterName: string;
+  /** Open reports on this question, whatever the list's status filter. */
+  openCount: number;
+  questionId: string;
+  lessonId: string;
+  lessonLabel: AdminDraft['lessonLabel'];
+  type: BankType;
+  body: Record<string, unknown>;
+  expectedAnswer: Record<string, unknown>;
+  keyBasis: BankKeyBasis;
+  verification: Record<string, unknown> | null;
+  origin: string;
+  questionStatus: 'approved' | 'retired';
+}
+
+export interface AdminReportsQuery {
+  status: ReportStatus;
+  limit?: number;
+  offset?: number;
+}
+
 export interface QuestionBankAdminApiDeps {
   apiFetch(path: string, init?: RequestInit): Promise<Response>;
 }
@@ -86,6 +115,29 @@ export function makeQuestionBankAdminApi(deps: QuestionBankAdminApiDeps) {
       const json = await readJson(res, 'Loading the drafts');
       if (!Array.isArray(json['items'])) throw new QuestionBankError('Unexpected response', res.status);
       return { items: json['items'] as AdminDraft[], total: count(json['total']), openCount: count(json['openCount']) };
+    },
+
+    async listReports(q: AdminReportsQuery): Promise<{ items: AdminReport[]; total: number; openCount: number }> {
+      const parts = [
+        `status=${encodeURIComponent(q.status)}`,
+        `limit=${encodeURIComponent(String(q.limit ?? ADMIN_PAGE_SIZE))}`,
+        `offset=${encodeURIComponent(String(q.offset ?? 0))}`,
+      ];
+      const res = await deps.apiFetch(`/moderation/question-bank/reports?${parts.join('&')}`);
+      const json = await readJson(res, 'Loading the reports');
+      if (!Array.isArray(json['items'])) throw new QuestionBankError('Unexpected response', res.status);
+      return { items: json['items'] as AdminReport[], total: count(json['total']), openCount: count(json['openCount']) };
+    },
+
+    /** `approved` retires the question and closes every open report on it; `dismissed` closes this one. A 409 `already_resolved` means someone got there first. */
+    async resolveReport(id: string, outcome: 'approved' | 'dismissed'): Promise<{ retired: boolean; closed: number }> {
+      const res = await deps.apiFetch(`/moderation/question-bank/reports/${encodeURIComponent(id)}/resolve`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ outcome }),
+      });
+      const json = await readJson(res, 'Resolving the report');
+      return { retired: json['retired'] === true, closed: count(json['closed']) };
     },
 
     async approve(ids: readonly string[]): Promise<{ requested: number; approved: number }> {
@@ -197,6 +249,64 @@ export function draftView(d: AdminDraft, lang: 'ar' | 'en'): DraftView {
     groundingKey: d.grounding ? GROUNDING_KEY[d.grounding.status] ?? null : null,
     weakGrounding: d.grounding?.status === 'weak',
     chemistryNoVerifier: d.subject === 'chem' && !checked,
+  };
+}
+
+export interface ReportView {
+  id: string;
+  lessonTitle: string;
+  stem: string;
+  options: DraftView['options'];
+  keyText: string | null;
+  basisLabelKey: BankBadgeLabelKey;
+  checkedByVerifier: boolean;
+  verdictKey: VerdictKey;
+  reporterName: string;
+  /** The teacher's words, or null when they gave none (the screen then says so). */
+  reason: string | null;
+  openCount: number;
+  /** The question is already out of the bank (an earlier approval, or the retire screen). */
+  retired: boolean;
+  open: boolean;
+}
+
+/** A report card's words. The question part is the draft card's own, so the key, basis and verdict read the same in both queues. */
+export function reportView(r: AdminReport, lang: 'ar' | 'en'): ReportView {
+  const d = draftView(
+    {
+      id: r.questionId,
+      lessonId: r.lessonId,
+      lessonLabel: r.lessonLabel,
+      subject: null,
+      type: r.type,
+      body: r.body,
+      expectedAnswer: r.expectedAnswer,
+      difficulty: 'standard',
+      marks: 0,
+      keyBasis: r.keyBasis,
+      verification: r.verification,
+      grounding: null,
+      status: 'approved',
+      model: null,
+      createdAt: r.createdAt,
+    },
+    lang,
+  );
+  const reason = str(r.reason).trim();
+  return {
+    id: r.id,
+    lessonTitle: d.lessonTitle,
+    stem: d.stem,
+    options: d.options,
+    keyText: d.keyText,
+    basisLabelKey: d.basisLabelKey,
+    checkedByVerifier: d.checkedByVerifier,
+    verdictKey: d.verdictKey,
+    reporterName: str(r.reporterName),
+    reason: reason ? isolateForeignRuns(reason) : null,
+    openCount: Number.isFinite(r.openCount) ? r.openCount : 0,
+    retired: r.questionStatus === 'retired',
+    open: r.status === 'open',
   };
 }
 

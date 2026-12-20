@@ -33,6 +33,10 @@ describe('routeFromNotificationData', () => {
     assert.equal(routeFromNotificationData({ screen: 'artifact-reports' }), '/admin/artifact-reports');
   });
 
+  it('opens the question bank review for a first-report push', () => {
+    assert.equal(routeFromNotificationData({ screen: 'question-bank' }), '/admin/question-bank');
+  });
+
   it('opens «اختباراتي» for a results-release push', () => {
     assert.equal(routeFromNotificationData({ screen: 'my-exams' }), '/my-exams');
   });

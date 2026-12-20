@@ -76,3 +76,42 @@ test('no admin string claims a check, and none uses a banned word', () => {
     }
   }
 });
+
+const REPORT_KEYS = [
+  'qbReportAction', 'qbReportTitle', 'qbReportHint', 'qbReportReasonLabel', 'qbReportSend', 'qbReportCancel',
+  'qbReportSent', 'qbReportGone', 'qbReportFailed',
+  'qbAdminTabDrafts', 'qbAdminTabReports', 'qbAdminReportsEmpty', 'qbAdminReportApprove', 'qbAdminReportDismiss',
+  'qbAdminReportBy', 'qbAdminReportReason', 'qbAdminReportNoReason', 'qbAdminReportOpenCount', 'qbAdminReportRetired',
+  'qbAdminReportResolvedApproved', 'qbAdminReportResolvedDismissed',
+];
+const textOf = (v: unknown) => (typeof v === 'function' ? [0, 1, 2, 3, 11].map(n => (v as (...a: unknown[]) => string)('س', n, n)).join('\n') : String(v));
+
+test('every report key exists in both locales, the same kind and arity', () => {
+  for (const k of REPORT_KEYS) {
+    assert.ok(k in ar && k in en, k);
+    assert.equal(typeof ar[k], typeof en[k], k);
+    if (typeof ar[k] === 'function') assert.equal((ar[k] as Function).length, (en[k] as Function).length, `${k} arity`);
+    else assert.ok((ar[k] as string).length > 0 && (en[k] as string).length > 0, k);
+  }
+});
+
+test('report strings pass the terminology bans and never claim a check', () => {
+  for (const [lang, t] of [['ar', ar], ['en', en]] as const) {
+    for (const k of REPORT_KEYS) {
+      const text = textOf(t[k]);
+      assert.doesNotMatch(text, /تم التحقق/, `${lang}.${k}`);
+      assert.doesNotMatch(text, /طلاب/, `${lang}.${k}`);
+      assert.doesNotMatch(text, /اقرأ/, `${lang}.${k}`);
+      assert.doesNotMatch(text, /رمز الصف|منزلي/, `${lang}.${k}`);
+      assert.doesNotMatch(text, /please |Iqraa/i, `${lang}.${k}`);
+    }
+  }
+});
+
+test('qbAdminReportOpenCount agrees with the number', () => {
+  const f = ar.qbAdminReportOpenCount as (n: number) => string;
+  assert.equal(f(1), 'بلاغ واحد مفتوح');
+  assert.equal(f(2), 'بلاغان مفتوحان');
+  assert.equal(f(5), '٥ بلاغات مفتوحة');
+  assert.equal(f(12), '١٢ بلاغًا مفتوحًا');
+});

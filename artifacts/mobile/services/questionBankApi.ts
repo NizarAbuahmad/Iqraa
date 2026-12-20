@@ -96,6 +96,18 @@ export function makeQuestionBankApi(deps: QuestionBankApiDeps) {
       await readJson(res.status === 204 ? new Response('{}', { status: 200 }) : res, 'Removing the question');
     },
 
+    /** Reports an approved catalog question. 201 (first report) and 200 (the teacher already had one open) both resolve. */
+    async report(id: string, reason?: string): Promise<{ created: boolean }> {
+      const trimmed = reason?.trim();
+      const res = await deps.apiFetch(`/question-bank/questions/${encodeURIComponent(id)}/report`, {
+        method: 'POST',
+        headers: JSON_HEADERS,
+        body: JSON.stringify(trimmed ? { reason: trimmed } : {}),
+      });
+      const json = await readJson(res, 'Reporting the question');
+      return { created: json['created'] === true };
+    },
+
     async copyToEvaluation(
       evaluationId: string,
       args: { bankQuestionIds: string[]; objectiveId?: string; competencyKey?: string },

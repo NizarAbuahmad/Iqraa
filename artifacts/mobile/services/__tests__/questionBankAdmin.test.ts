@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
-  ADMIN_PAGE_SIZE, draftView, makeQuestionBankAdminApi, pageAfterEmptyReload, selectPage, toggleSelection, type AdminDraft,
+  ADMIN_PAGE_SIZE, draftView, makeQuestionBankAdminApi, pageAfterEmptyReload, reportView, selectPage, toggleSelection, type AdminDraft, type AdminReport,
 } from '../questionBankAdmin.ts';
 import { QuestionBankError } from '../questionBankApi.ts';
 import { isolateForeignRuns } from '../mathRender.ts';
@@ -242,6 +242,86 @@ describe('selection helpers', () => {
     const none = selectPage(all, ['a', 'b'], false);
     assert.deepEqual([...none], ['x']);
     assert.deepEqual([...all].sort(), ['a', 'b', 'x']);
+  });
+});
+
+const report = (over: Partial<AdminReport> = {}): AdminReport => ({
+  id: 'r1',
+  status: 'open',
+  createdAt: '2026-12-20T00:00:00Z',
+  reason: 'المفتاح خاطئ',
+  reporterName: 'سارة أحمد',
+  openCount: 2,
+  questionId: 'q1',
+  lessonId: 'kbl-math-10-1',
+  lessonLabel: { ar: 'المشتقة', en: 'The derivative', unitAr: 'الوحدة', unitEn: 'Unit' },
+  type: 'multiple_choice',
+  body: draft().body,
+  expectedAnswer: { optionIds: ['a'] },
+  keyBasis: 'ai_unchecked',
+  verification: null,
+  origin: 'ai_batch',
+  questionStatus: 'approved',
+  ...over,
+});
+
+describe('questionBankAdmin reports api', () => {
+  it('listReports builds the query string and returns items, total and openCount', async () => {
+    const { api, calls } = harness(() => ({ body: { items: [{ id: 'r1' }], total: 3, openCount: 2 } }));
+    const out = await api.listReports({ status: 'open' });
+    assert.equal(calls[0]!.path, '/moderation/question-bank/reports?status=open&limit=50&offset=0');
+    assert.deepEqual([out.items.length, out.total, out.openCount], [1, 3, 2]);
+    await api.listReports({ status: 'dismissed', limit: 10, offset: 20 });
+    assert.equal(calls[1]!.path, '/moderation/question-bank/reports?status=dismissed&limit=10&offset=20');
+  });
+  it('listReports rejects a reply with no items', async () => {
+    const { api } = harness(() => ({ body: {} }));
+    await rejection(api.listReports({ status: 'open' }));
+  });
+  it('resolveReport POSTs {outcome} to the encoded id and returns retired and closed', async () => {
+    const { api, calls } = harness(() => ({ body: { report: { id: 'r 1', status: 'approved' }, retired: true, closed: 3 } }));
+    assert.deepEqual(await api.resolveReport('r 1', 'approved'), { retired: true, closed: 3 });
+    assert.equal(calls[0]!.path, '/moderation/question-bank/reports/r%201/resolve');
+    assert.equal(calls[0]!.init?.method, 'POST');
+    assert.deepEqual(JSON.parse(String(calls[0]!.init?.body)), { outcome: 'approved' });
+  });
+  it('resolveReport keeps the 409 already_resolved code', async () => {
+    const { api } = harness(() => ({ status: 409, body: { error: 'x', code: 'already_resolved' } }));
+    const e = await rejection(api.resolveReport('r1', 'dismissed'));
+    assert.equal(e.status, 409);
+    assert.equal(e.code, 'already_resolved');
+  });
+});
+
+describe('reportView', () => {
+  it('reuses the draft card\'s stem, options and key, and carries the report fields', () => {
+    const v = reportView(report(), 'ar');
+    const d = draftView(draft(), 'ar');
+    assert.equal(v.stem, d.stem);
+    assert.deepEqual(v.options, d.options);
+    assert.equal(v.keyText, d.keyText);
+    assert.equal(v.lessonTitle, 'المشتقة');
+    assert.equal(v.reporterName, 'سارة أحمد');
+    assert.equal(v.reason, 'المفتاح خاطئ');
+    assert.equal(v.openCount, 2);
+    assert.equal(v.retired, false);
+  });
+  it('an empty or blank reason is null, so the screen shows the no-reason text', () => {
+    assert.equal(reportView(report({ reason: '' }), 'ar').reason, null);
+    assert.equal(reportView(report({ reason: '  ' }), 'en').reason, null);
+  });
+  it('marks a retired question', () => {
+    assert.equal(reportView(report({ questionStatus: 'retired' }), 'en').retired, true);
+  });
+  it('only a verifier-checked key wears the checked label', () => {
+    assert.equal(reportView(report(), 'ar').checkedByVerifier, false);
+    assert.equal(reportView(report({ keyBasis: 'verified' }), 'ar').checkedByVerifier, true);
+    assert.equal(reportView(report({ keyBasis: 'admin_approved_ai' }), 'ar').basisLabelKey, 'qbBadgeApproved');
+  });
+  it('falls back to the lesson id with no label, and never throws on a bad body', () => {
+    assert.equal(reportView(report({ lessonLabel: null }), 'en').lessonTitle, 'kbl-math-10-1');
+    const v = reportView(report({ body: null as unknown as Record<string, unknown>, expectedAnswer: null as unknown as Record<string, unknown> }), 'ar');
+    assert.equal(v.stem, '');
   });
 });
 

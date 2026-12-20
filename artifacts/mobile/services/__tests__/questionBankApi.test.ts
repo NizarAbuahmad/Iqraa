@@ -149,3 +149,28 @@ describe('saveContent', () => {
     await rejection(api.saveContent({ lessonId: 'l1', question }));
   });
 });
+
+describe('report', () => {
+  it('POSTs {reason} to the question\'s report path, encoded, and maps 201 to created', async () => {
+    const { api, calls } = harness(() => ({ status: 201, body: { reported: true, created: true } }));
+    assert.deepEqual(await api.report('q 1', 'المفتاح خطأ'), { created: true });
+    assert.equal(calls[0]!.path, '/question-bank/questions/q%201/report');
+    assert.equal(calls[0]!.init?.method, 'POST');
+    assert.deepEqual(JSON.parse(String(calls[0]!.init?.body)), { reason: 'المفتاح خطأ' });
+  });
+  it('omits the reason when empty or blank, and maps 200 to created false', async () => {
+    const { api, calls } = harness(() => ({ status: 200, body: { reported: true, created: false } }));
+    assert.deepEqual(await api.report('q1', '   '), { created: false });
+    assert.deepEqual(JSON.parse(String(calls[0]!.init?.body)), {});
+    await api.report('q1');
+    assert.deepEqual(JSON.parse(String(calls[1]!.init?.body)), {});
+  });
+  it('404 and 400 throw a QuestionBankError with status and code', async () => {
+    const { api } = harness(() => ({ status: 404, body: { error: 'x', code: 'not_found' } }));
+    const e = await rejection(api.report('q1'));
+    assert.equal(e.status, 404);
+    assert.equal(e.code, 'not_found');
+    const { api: api2 } = harness(() => ({ status: 400, body: { code: 'invalid_reason' } }));
+    assert.equal((await rejection(api2.report('q1', 'x'))).code, 'invalid_reason');
+  });
+});
