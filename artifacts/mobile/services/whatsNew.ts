@@ -42,7 +42,7 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
     id: 'exam-close-collects',
     // The day it merges — re-date it if the merge is another day.
-    date: '2026-12-19',
+    date: '2026-12-20',
     roles: ['teacher'],
     titleKey: 'whatsNewCloseCollectTitle',
     bodyKey: 'whatsNewCloseCollectBody',

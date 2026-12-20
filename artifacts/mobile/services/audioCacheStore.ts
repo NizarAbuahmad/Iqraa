@@ -66,3 +66,11 @@ export function englishAudioCache(urlFor: (slug: string) => string): AudioCache 
   if (!shared) shared = createAudioCache({ fs: expoFs, urlFor });
   return shared;
 }
+
+let sharedArabic: AudioCache | null = null;
+
+/** The Arabic corner's own cache: its own folder, so it and the English one never sweep each other. */
+export function arabicAudioCache(urlFor: (slug: string) => string): AudioCache {
+  if (!sharedArabic) sharedArabic = createAudioCache({ fs: expoFs, urlFor, root: 'arabic-audio' });
+  return sharedArabic;
+}
