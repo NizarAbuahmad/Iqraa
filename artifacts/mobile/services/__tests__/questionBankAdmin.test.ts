@@ -310,6 +310,16 @@ describe('reportView', () => {
     assert.equal(reportView(report({ reason: '' }), 'ar').reason, null);
     assert.equal(reportView(report({ reason: '  ' }), 'en').reason, null);
   });
+  it('warns that a chemistry key is never machine-checked, from the lesson id prefix', () => {
+    assert.equal(reportView(report({ lessonId: 'kbl-chem-10-1' }), 'ar').chemistryNoVerifier, true);
+    assert.equal(reportView(report({ lessonId: 'kbl-math-10-1' }), 'ar').chemistryNoVerifier, false);
+    assert.equal(reportView(report({ lessonId: 'other-1' }), 'ar').chemistryNoVerifier, false);
+    assert.equal(reportView(report({ lessonId: 'kbl-chem-10-1', keyBasis: 'verified' }), 'ar').chemistryNoVerifier, false);
+  });
+  it('isolates a Latin run in the reporter name, and tolerates a null reason', () => {
+    assert.equal(reportView(report({ reporterName: 'سارة Smith' }), 'ar').reporterName, isolateForeignRuns('سارة Smith'));
+    assert.equal(reportView(report({ reason: null }), 'ar').reason, null);
+  });
   it('marks a retired question', () => {
     assert.equal(reportView(report({ questionStatus: 'retired' }), 'en').retired, true);
   });

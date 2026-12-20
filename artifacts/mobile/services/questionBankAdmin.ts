@@ -45,7 +45,7 @@ export interface AdminReport {
   id: string;
   status: ReportStatus;
   createdAt: string;
-  reason: string;
+  reason: string | null;
   reporterName: string;
   /** Open reports on this question, whatever the list's status filter. */
   openCount: number;
@@ -268,6 +268,14 @@ export interface ReportView {
   /** The question is already out of the bank (an earlier approval, or the retire screen). */
   retired: boolean;
   open: boolean;
+  chemistryNoVerifier: boolean;
+}
+
+/** Mirrors the server's `subjectOf` (api-server `modules/questionBank/adminBody.ts`): the subject is the lesson id's prefix. */
+function subjectOfLesson(lessonId: string): 'math' | 'chem' | null {
+  if (lessonId.startsWith('kbl-math-')) return 'math';
+  if (lessonId.startsWith('kbl-chem-')) return 'chem';
+  return null;
 }
 
 /** A report card's words. The question part is the draft card's own, so the key, basis and verdict read the same in both queues. */
@@ -277,7 +285,7 @@ export function reportView(r: AdminReport, lang: 'ar' | 'en'): ReportView {
       id: r.questionId,
       lessonId: r.lessonId,
       lessonLabel: r.lessonLabel,
-      subject: null,
+      subject: subjectOfLesson(r.lessonId),
       type: r.type,
       body: r.body,
       expectedAnswer: r.expectedAnswer,
@@ -302,11 +310,12 @@ export function reportView(r: AdminReport, lang: 'ar' | 'en'): ReportView {
     basisLabelKey: d.basisLabelKey,
     checkedByVerifier: d.checkedByVerifier,
     verdictKey: d.verdictKey,
-    reporterName: str(r.reporterName),
+    reporterName: isolateForeignRuns(str(r.reporterName)),
     reason: reason ? isolateForeignRuns(reason) : null,
     openCount: Number.isFinite(r.openCount) ? r.openCount : 0,
     retired: r.questionStatus === 'retired',
     open: r.status === 'open',
+    chemistryNoVerifier: d.chemistryNoVerifier,
   };
 }
 

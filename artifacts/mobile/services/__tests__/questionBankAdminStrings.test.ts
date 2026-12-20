@@ -108,6 +108,11 @@ test('report strings pass the terminology bans and never claim a check', () => {
   }
 });
 
+test('fixed report Arabic reads as intended', () => {
+  assert.equal((ar.qbAdminReportBy as (n: string) => string)('سارة'), 'بلاغ من سارة');
+  assert.equal(ar.qbReportCancel, 'إلغاء');
+});
+
 test('qbAdminReportOpenCount agrees with the number', () => {
   const f = ar.qbAdminReportOpenCount as (n: number) => string;
   assert.equal(f(1), 'بلاغ واحد مفتوح');
