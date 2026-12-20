@@ -727,7 +727,12 @@ router.post(
           const done = await tx
             .update(bankQuestions)
             .set({ status: "retired", updatedAt: sql`now()` })
-            .where(and(eq(bankQuestions.id, report.questionId), sql`${bankQuestions.status} <> 'retired'`))
+            .where(and(
+              eq(bankQuestions.id, report.questionId),
+              isNull(bankQuestions.ownerId),
+              eq(bankQuestions.visibility, "catalog"),
+              sql`${bankQuestions.status} <> 'retired'`,
+            ))
             .returning({ id: bankQuestions.id });
           retired = done.length > 0;
         }

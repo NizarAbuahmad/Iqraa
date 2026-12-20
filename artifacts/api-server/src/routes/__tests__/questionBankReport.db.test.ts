@@ -126,6 +126,15 @@ describeDb("the question bank report route", () => {
         assert.equal((await reports(q)).length, 2);
       });
 
+      it("lets a system_admin file a report (201); whether admins are told is `shouldNotifyAdminsOfBankReport`, pinned in bankReportPush.test.ts", async () => {
+        const admin = await user("system_admin");
+        const q = await row();
+        const res = await report(server(), admin, q, { reason: "x" });
+        assert.equal(res.status, 201, res.text);
+        assert.deepEqual(res.json, { reported: true, created: true });
+        assert.equal((await reports(q)).length, 1);
+      });
+
       it("never changes the question", async () => {
         const t = await user();
         const q = await row();

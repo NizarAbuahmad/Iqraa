@@ -30,6 +30,8 @@ import { patchBankQuestion, retireBankQuestion, saveToBank, type SaveInput } fro
 import { isUuid, parsePatchBody, parseSaveBody } from "../modules/questionBank/writeBody.ts";
 import { getLessonById } from "@workspace/curriculum";
 import { notifyAdminsOfBankQuestionReport } from "../lib/adminNotify.ts";
+import { shouldNotifyAdminsOfBankReport } from "../lib/bankReportPush.ts";
+import { pushWithin } from "../lib/pushWithin.ts";
 import { reportBankQuestion } from "../modules/questionBank/report.ts";
 import { parseReportBody } from "../modules/questionBank/reportBody.ts";
 import { createRateLimiter } from "../lib/rateLimit.js";
@@ -162,11 +164,12 @@ router.post("/question-bank/questions/:id/report", writeLimiter, async (req: Aut
       notFound(res);
       return;
     }
-    if (result.created) {
-      // Awaited, like the artifact report: work after `res.json` may never run on Cloud Run.
+    if (shouldNotifyAdminsOfBankReport({ created: result.created, role: req.user!.role })) {
+      // Awaited, but capped at 4 s: Cloud Run throttles CPU once the response is sent, so work left running
+      // after `res.json` can stall until the next request. `pushWithin` never throws.
       const lessonLabel = getLessonById(result.lessonId)?.title ?? result.lessonId;
-      await notifyAdminsOfBankQuestionReport({ lessonLabel, reason: reason || undefined }).catch(err =>
-        logger.error({ err }, "question bank report notice failed"),
+      await pushWithin("question bank report notice", () =>
+        notifyAdminsOfBankQuestionReport({ lessonLabel, reason: reason || undefined }),
       );
     }
     res.status(result.created ? 201 : 200).json({ reported: true, created: result.created });
