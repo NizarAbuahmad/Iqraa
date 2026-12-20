@@ -3,9 +3,10 @@
 import { systemDb as db, users, devicePushTokens } from "@workspace/db";
 import { eq, inArray } from "drizzle-orm";
 import { sendExpoPush, deadTokensFrom, PUSH_CHANNEL } from "./pushNotifications.ts";
-import { sendArtifactReportedEmail } from "./email.ts";
+import { sendArtifactReportedEmail, sendBankQuestionReportedEmail } from "./email.ts";
 import { logger } from "./logger.ts";
 import { waitlistPush } from "./waitlistPush.ts";
+import { bankReportPush } from "./bankReportPush.ts";
 import { artifactReportLabel } from "./artifactReportLabel.ts";
 
 /**
@@ -85,5 +86,42 @@ export async function notifyAdminsOfArtifactReport(args: {
     );
   } catch (err) {
     logger.error({ err }, "notifyAdminsOfArtifactReport failed");
+  }
+}
+
+/**
+ * Pushes + emails every `system_admin` when a teacher reports a question-bank question. The push carries the
+ * lesson label alone; the email adds the reporter's own words. Never the question text, its key or who
+ * reported it. Never throws, like
+ * `notifyAdminsOfArtifactReport`: the report is already stored.
+ */
+export async function notifyAdminsOfBankQuestionReport(args: { lessonLabel: string; reason?: string }): Promise<void> {
+  try {
+    const admins = await db
+      .select({ id: users.id, email: users.email })
+      .from(users)
+      .where(eq(users.role, "system_admin"));
+    if (admins.length === 0) return;
+
+    const tokenRows = await db
+      .select({ expoPushToken: devicePushTokens.expoPushToken })
+      .from(devicePushTokens)
+      .where(inArray(devicePushTokens.userId, admins.map((a) => a.id)));
+
+    // The reason goes in the email only: a push shows on a lock screen.
+    const push = bankReportPush({ lessonLabel: args.lessonLabel });
+    const results = await sendExpoPush(
+      tokenRows.map((t) => ({ to: t.expoPushToken, ...push, channelId: PUSH_CHANNEL.admin })),
+    );
+    const dead = deadTokensFrom(results);
+    if (dead.length > 0) {
+      await db.delete(devicePushTokens).where(inArray(devicePushTokens.expoPushToken, dead));
+    }
+
+    await Promise.all(
+      admins.flatMap((a) => (a.email ? [sendBankQuestionReportedEmail(a.email, args)] : [])),
+    );
+  } catch (err) {
+    logger.error({ err }, "notifyAdminsOfBankQuestionReport failed");
   }
 }

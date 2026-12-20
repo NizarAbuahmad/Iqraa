@@ -33,6 +33,14 @@ describe('routeFromNotificationData', () => {
     assert.equal(routeFromNotificationData({ screen: 'artifact-reports' }), '/admin/artifact-reports');
   });
 
+  it('opens the question bank reports tab for a first-report push', () => {
+    assert.equal(routeFromNotificationData({ screen: 'question-bank-reports' }), '/admin/question-bank?tab=reports');
+  });
+
+  it('does not open the admin screen for the bare teacher tool id', () => {
+    assert.equal(routeFromNotificationData({ screen: 'question-bank' }), null);
+  });
+
   it('opens «اختباراتي» for a results-release push', () => {
     assert.equal(routeFromNotificationData({ screen: 'my-exams' }), '/my-exams');
   });

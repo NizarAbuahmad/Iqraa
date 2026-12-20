@@ -117,6 +117,23 @@ test('rows are checkboxes with aria-checked and a 44-point target', () => {
   assert.match(src, /minHeight: 44/);
 });
 
+test('the report action is offered only on a catalog row (the `!q.mine` branch), never on a teacher\'s own', () => {
+  assert.equal((src.match(/setReporting\(q\)/g) ?? []).length, 1, 'one place opens the report modal');
+  // `q.mine ? (<retire>) : (<report>)`: the report Pressable is the else branch.
+  const m = /\{q\.mine \? \(([\s\S]*?)\) : \(\s*(<Pressable[\s\S]*?setReporting\(q\)[\s\S]*?)\)\}/.exec(src);
+  assert.ok(m, 'the row has a q.mine ? retire : report ternary');
+  assert.doesNotMatch(m[1]!, /setReporting/, 'the own-row branch has no report action');
+  assert.match(m[1]!, /retire\(q\)/);
+});
+
+test('the report modal keeps the keyboard off its fields and takes colours from the theme', () => {
+  const modal = readFileSync(join(root, 'components', 'ReportQuestionModal.tsx'), 'utf8');
+  assert.match(modal, /<KeyboardSafeView>[\s\S]*<\/KeyboardSafeView>/);
+  assert.doesNotMatch(modal, /KeyboardAvoidingView/);
+  assert.doesNotMatch(modal, /\bpalette\b/);
+  assert.doesNotMatch(modal, /from '@\/constants\/colors'/);
+});
+
 test('every qb* string the screen uses exists in Arabic and English', () => {
   const keys = [...new Set([...src.matchAll(/\b(qb[A-Z][A-Za-z]+)\b/g)].map(m => m[1]!))];
   assert.ok(keys.length >= 20, `only ${keys.length} qb keys found`);

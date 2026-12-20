@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  ADMIN_IDS_MAX, parseIdsBody, parseDraftsQuery, SUBJECT_PREFIX, lessonLabelOf, groundingOf, subjectOf,
+  ADMIN_IDS_MAX, parseIdsBody, parseDraftsQuery, parseReportsQuery, parseResolveBody, SUBJECT_PREFIX, lessonLabelOf, groundingOf, subjectOf,
 } from "../adminBody.ts";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -51,4 +51,25 @@ test("groundingOf reads verification.grounding and nothing else", () => {
   assert.equal(groundingOf(null), null);
   assert.equal(groundingOf({ grounding: { status: "fine" } }), null);
   assert.equal(groundingOf({ grounding: "supported" }), null);
+});
+
+test("parseReportsQuery defaults, clamps the limit, and rejects what is not a plain value", () => {
+  assert.deepEqual(parseReportsQuery({}), { ok: true, value: { status: "open", limit: 50, offset: 0 } });
+  assert.deepEqual(parseReportsQuery({ status: "dismissed", limit: "7", offset: "3" }), { ok: true, value: { status: "dismissed", limit: 7, offset: 3 } });
+  assert.deepEqual(parseReportsQuery({ status: "approved" }), { ok: true, value: { status: "approved", limit: 50, offset: 0 } });
+  const clamp = (limit: string) => (parseReportsQuery({ limit }) as { ok: true; value: { limit: number } }).value.limit;
+  assert.equal(clamp("0"), 1);
+  assert.equal(clamp("500"), 200);
+  for (const bad of [
+    { status: "draft" }, { status: "x" }, { status: ["open"] }, { status: { a: 1 } }, { limit: ["5"] }, { limit: "abc" },
+    { limit: "1.5" }, { offset: "-1" }, { offset: ["1"] }, { offset: "x" },
+  ]) assert.equal(parseReportsQuery(bad).ok, false, JSON.stringify(bad));
+});
+
+test("parseResolveBody takes only approved or dismissed", () => {
+  assert.equal(parseResolveBody({ outcome: "approved" }), "approved");
+  assert.equal(parseResolveBody({ outcome: "dismissed" }), "dismissed");
+  for (const bad of [{ outcome: "open" }, { outcome: "APPROVED" }, { outcome: ["approved"] }, {}, null, "approved", [], { outcome: 1 }]) {
+    assert.equal(parseResolveBody(bad), null, JSON.stringify(bad));
+  }
 });

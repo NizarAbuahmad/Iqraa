@@ -69,3 +69,6 @@ export * from "./studentReport";
 
 // Reusable questions: the shared catalog and a teacher's own — see bankQuestions.ts
 export * from "./bankQuestions";
+
+// Teacher reports on a bank question, resolved by an admin — see bankQuestionReports.ts
+export * from "./bankQuestionReports";
