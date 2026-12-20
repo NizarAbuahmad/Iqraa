@@ -10,6 +10,29 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Prior-knowledge review: a title that names two cases, checked on production — 2026-12-18
+
+**What.** One live Arabic lesson plan generated on production after #1724 deployed (API served `6ae7009`), to see
+whether the re-teach clause of «a title that names two cases has each worked» (2026-12-17) shows in a real reply.
+Same lesson as the earlier checks (نظرية بور لذرة الهيدروجين, Grade 10 chemistry), Arabic interface, review option
+on, demo account, no readiness results. A fresh variant (`bdd07845-…`), so the pool restart worked. Docs only.
+
+**Read and found.**
+- **Both cases worked: yes.** The third concept («الجدول الدوري وميل العناصر إلى فقد الإلكترونات أو اكتسابها»)
+  re-teaches sodium (11) losing its one outer electron to become Na⁺ and chlorine (17), `3s² 3p⁵`, gaining one to
+  become Cl⁻. The 2026-12-12 plan worked losing only.
+- **Answer keys, all checked by hand and correct:** H one proton and one electron, Li 3 and 3, Na 11 electrons;
+  C `1s² 2s² 2p²`, N `1s² 2s² 2p³`, O `1s² 2s² 2p⁴` (sums to 8); `3s¹` loses, F (9) gains.
+- **The earlier fixes hold:** quick oral questions sit under «أسئلة شفهية سريعة:», each named for its own concept;
+  no «سطر أخير».
+- A rough edge left: the second oral question, «ما الذي تضيفه كل نظرية جديدة عن الذرة إلى سابقتها؟», is vague (its
+  answer is correct and it stays with its concept). Not changed.
+
+**Not verified.** One plan, one lesson, one language: it shows the fix works, not that it always does. The English
+interface was not re-checked.
+
+**Cleanup.** Demo account logged out and its saved session deleted. The only thing created on production is the
+generated plan.
 ## Question figures: the «ما الجديد» entries for the flag-on release — 2026-12-17
 
 **What this is.** The mobile half of turning `QUESTION_FIGURES_LIVE` on: it adds the entry `question-figures-charts-classes` (histograms, frequency density, the cumulative frequency curve; copy from commit `0920d4aa`) and removes, from the seven figure entries softened on 2026-12-12 (`question-figures-triangle`, `-hundred`, `-charts`, `-charts-more`, `-early`, `-shapes`, `-angles`), the sentence saying the drawings appear only from the question bank, in Arabic and English. No id, date, role, route or other key of a shipped entry changes.
