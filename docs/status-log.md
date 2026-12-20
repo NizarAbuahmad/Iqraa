@@ -10,6 +10,25 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Mu'tah interactive film added to Grade 10 Islamic (u4_l5) — 2026-12-20
+
+**What.** A six-minute Arabic RTL Three.js film about the battle of Mu'tah, as a static page at
+`artifacts/mobile/public/lessons/grade-10/islamic/u4_l5-mutah/` (served at
+`/lessons/grade-10/islamic/u4_l5-mutah/`). Filed under Grade 10 Islamic S1 unit 4 lesson 5, the Khalid ibn al-Walid
+lesson, because that is where the book names Mu'tah for Grade 10. Three.js r128 is vendored and the film's code is
+`app.js`, since the app's CSP is `script-src 'self'` with no inline script. `public/_headers` gets a `/lessons/*`
+block that detaches the app's `X-Frame-Options: DENY` and CSP and states its own (same-origin framing, own-origin
+script only).
+
+**Verified.** `cspPolicy.test.ts` passes (6 of 6). Served the folder over HTTP and loaded it in headless Chrome (software GL): Three.js reports 128, no
+script errors, loader reaches the start button. Earlier renders of every scene in landscape and portrait, and a full
+auto-advance run through all nine scenes, had no errors.
+
+**Not verified.** Not wired into any screen (no iframe or link yet). The `/lessons/*` headers rule has not been
+deployed or tried on Cloudflare Pages; No real GPU or phone, no audio output. Which
+Grade 10 lesson the book ties Mu'tah to was not checked against the PDF, and the enemy-size and "returning group"
+details are hedged in the film, not confirmed.
+
 ## Prior-knowledge review: a title that names two cases, checked on production — 2026-12-18
 
 **What.** One live Arabic lesson plan generated on production after #1724 deployed (API served `6ae7009`), to see
