@@ -13,6 +13,8 @@
  * - `PATCH /question-bank/questions/:id` — difficulty, marks, objectiveId, competencyKey only.
  * - `DELETE /question-bank/questions/:id` — retire it, 204.
  * Another teacher's row, a catalog row or a retired one is 404 to all three, never 403.
+ * - `POST /question-bank/questions/:id/report` — report an approved catalog question (`{ reason? }`), 201
+ *   `{ reported, created: true }`, or 200 `created: false` for a repeat. Anything else is 404.
  *
  * Auth runs first, so an unauthenticated caller gets 401 whatever the flag says;
  * a teacher gets 404 while the flag is off.
@@ -26,6 +28,10 @@ import { parseListQuery } from "../modules/questionBank/listQuery.ts";
 import { rebuildQuestion } from "../modules/questionBank/rebuild.ts";
 import { patchBankQuestion, retireBankQuestion, saveToBank, type SaveInput } from "../modules/questionBank/save.ts";
 import { isUuid, parsePatchBody, parseSaveBody } from "../modules/questionBank/writeBody.ts";
+import { getLessonById } from "@workspace/curriculum";
+import { notifyAdminsOfBankQuestionReport } from "../lib/adminNotify.ts";
+import { reportBankQuestion } from "../modules/questionBank/report.ts";
+import { parseReportBody } from "../modules/questionBank/reportBody.ts";
 import { createRateLimiter } from "../lib/rateLimit.js";
 
 const router = Router();
@@ -135,6 +141,38 @@ router.delete("/question-bank/questions/:id", writeLimiter, async (req: Authenti
   } catch (err) {
     logger.error({ err }, "question bank retire failed");
     res.status(500).json({ error: "Could not remove the question" });
+  }
+});
+
+router.post("/question-bank/questions/:id/report", writeLimiter, async (req: AuthenticatedRequest, res: Response) => {
+  const id = req.params["id"];
+  if (!isUuid(id)) {
+    notFound(res);
+    return;
+  }
+  const parsed = parseReportBody(req.body);
+  if (!parsed.ok) {
+    res.status(400).json({ error: parsed.error, code: parsed.code });
+    return;
+  }
+  try {
+    const { reason } = parsed.value;
+    const result = await reportBankQuestion(req.user!.id, id, reason);
+    if (!result.ok) {
+      notFound(res);
+      return;
+    }
+    if (result.created) {
+      // Awaited, like the artifact report: work after `res.json` may never run on Cloud Run.
+      const lessonLabel = getLessonById(result.lessonId)?.title ?? result.lessonId;
+      await notifyAdminsOfBankQuestionReport({ lessonLabel, reason: reason || undefined }).catch(err =>
+        logger.error({ err }, "question bank report notice failed"),
+      );
+    }
+    res.status(result.created ? 201 : 200).json({ reported: true, created: result.created });
+  } catch (err) {
+    logger.error({ err }, "question bank report failed");
+    res.status(500).json({ error: "Could not file the report" });
   }
 });
 

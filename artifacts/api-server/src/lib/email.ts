@@ -319,6 +319,56 @@ export function artifactReportedBodyHtml(info: { kind: string; lessonRef: string
 }
 
 /**
+ * Tells a `system_admin` a teacher reported a question-bank question. The lesson label and the reporter's
+ * own words only: never the question, its key or who reported it. Same failure posture as the artifact
+ * report notice: no key means no send, logged and swallowed.
+ */
+export async function sendBankQuestionReportedEmail(
+  to: string,
+  info: { lessonLabel: string; reason?: string },
+): Promise<boolean> {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) {
+    logger.warn({ to }, "RESEND_API_KEY not set — question-bank report notice not sent");
+    return false;
+  }
+  return deliver(
+    apiKey,
+    {
+      to,
+      subject: "بلاغ عن سؤال في بنك الأسئلة بانتظار المراجعة / A question-bank report awaits review",
+      bodyHtml: bankQuestionReportedBodyHtml(info),
+      kind: "general",
+    },
+    "question-bank report notice",
+  );
+}
+
+export function bankQuestionReportedBodyHtml(info: { lessonLabel: string; reason?: string }): string {
+  const lesson = escapeHtml(info.lessonLabel || "—");
+  // Escaped first, then line breaks restored, so a typed `<` can never become markup.
+  const reasonHtml = info.reason ? escapeHtml(info.reason).replace(/\r?\n/g, "<br />") : "";
+  const reasonAr = reasonHtml ? `<p><strong>سبب البلاغ:</strong> ${reasonHtml}</p>` : "";
+  const reasonEn = reasonHtml ? `<p><strong>Reason given:</strong> ${reasonHtml}</p>` : "";
+  const link = "https://app.iqrra.com/admin/question-bank";
+  return `
+    <div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;font-size:15px;color:#0B1220;line-height:1.7;margin-bottom:24px;">
+      <p>أبلغ معلّم عن سؤال في بنك الأسئلة، والبلاغ بانتظار مراجعتك.</p>
+      <p><strong>الدرس:</strong> ${lesson}</p>
+      ${reasonAr}
+      <p><a href="${link}">افتح البلاغ وراجع السؤال</a></p>
+    </div>
+    <hr style="border:none;border-top:1px solid #E2E8F0;" />
+    <div dir="ltr" style="font-family:Arial,sans-serif;font-size:15px;color:#0B1220;line-height:1.7;margin-top:24px;">
+      <p>A teacher reported a question in the question bank, awaiting your review.</p>
+      <p><strong>Lesson:</strong> ${lesson}</p>
+      ${reasonEn}
+      <p><a href="${link}">Open the report and read the question</a></p>
+    </div>
+  `;
+}
+
+/**
  * The Android invite an admin sends to someone who asked for it (a waitlist
  * row, or any address typed into the admin signups screen). `APP_INVITE_URL`
  * lets the link change — the closed-test opt-in link, then the public store
