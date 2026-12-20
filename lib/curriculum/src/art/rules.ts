@@ -1,6 +1,6 @@
 /**
  * What each ask means, computed from the figure. An activity stores no answer: it lists its choices and an ask, and the
- * answer is the one choice for which `matches` is true. `activityKey` checks that exactly one is.
+ * answer is the one choice for which `matches` is true. `answerIndex` returns that choice's index, or -1 unless exactly one matches.
  */
 import { PRIMARY, SECONDARY, luminance, temperature, toneHex, type ColourName } from './colours.ts';
 import { figuresEqual, type Figure, type Orientation, type Point, type ShapeName, type StrokeStyle, type Token } from './figure.ts';
