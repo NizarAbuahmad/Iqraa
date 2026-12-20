@@ -57,6 +57,8 @@ import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { LoadError } from '@/components/ui/LoadError';
 import { Toast } from '@/components/ui/Toast';
+import { ReportQuestionModal } from '@/components/ReportQuestionModal';
+import { classifyReportError, markReported } from '@/services/questionBankReport';
 import { useSurface } from '@/components/ui/Surface';
 import { PickerField } from '@/components/ui/PickerField';
 import { StrandedSelectionNote } from '@/components/ui/StrandedSelectionNote';
@@ -545,6 +547,28 @@ function BankScreen() {
     }
   };
 
+  // Catalog questions this teacher reported during this visit; never persisted.
+  const [reported, setReported] = useState<ReadonlySet<string>>(new Set());
+  const [reporting, setReporting] = useState<BankQuestion | null>(null);
+  const submitReport = async (reason: string) => {
+    const q = reporting;
+    if (!q) return;
+    try {
+      await questionBankApi.report(q.id, reason);
+    } catch (e) {
+      if (classifyReportError(e) === 'gone') {
+        setReporting(null);
+        say(t('qbReportGone'));
+        await queryClient.invalidateQueries({ queryKey: ['question-bank'] });
+        return;
+      }
+      throw e; // the modal stays open with its retry line
+    }
+    setReported(prev => markReported(prev, q.id));
+    setReporting(null);
+    say(t('qbReportSent'));
+  };
+
   const badgeInk = (kind: BadgeKind): string => {
     // Only a checked key wears the success colour; a teacher's own and an unchecked one never do.
     switch (kind) {
@@ -600,7 +624,19 @@ function BankScreen() {
             <Ionicons name="trash-outline" size={ICON.md} color={colors.destructive} />
             <Text style={[styles.meta, { color: colors.destructive }]}>{t('qbRetire')}</Text>
           </Pressable>
-        ) : null}
+        ) : (
+          <Pressable
+            onPress={() => setReporting(q)}
+            disabled={reported.has(q.id)}
+            accessibilityRole="button"
+            accessibilityLabel={`${reported.has(q.id) ? t('qbReportSent') : t('qbReportAction')}: ${stem.slice(0, 40)}`}
+            aria-disabled={reported.has(q.id)}
+            style={[styles.retire, { flexDirection: row, alignSelf: isRTL ? 'flex-start' : 'flex-end', opacity: reported.has(q.id) ? 0.6 : 1 }]}
+          >
+            <Ionicons name={reported.has(q.id) ? 'checkmark-circle' : 'flag-outline'} size={ICON.md} color={colors.mutedForeground} />
+            <Text style={[styles.meta, { color: colors.mutedForeground }]}>{reported.has(q.id) ? t('qbReportSent') : t('qbReportAction')}</Text>
+          </Pressable>
+        )}
       </View>
     );
   };
@@ -845,6 +881,7 @@ function BankScreen() {
         </View>
       </View>
 
+      {reporting ? <ReportQuestionModal visible onClose={() => setReporting(null)} onSubmit={submitReport} /> : null}
       <Toast visible={toastVisible} message={toast} onHide={() => setToastVisible(false)} bottomOffset={barHeight + SPACE.sm} />
     </View>
   );
