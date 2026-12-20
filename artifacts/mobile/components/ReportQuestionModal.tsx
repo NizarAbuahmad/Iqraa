@@ -4,7 +4,8 @@
  * The reason is optional and capped at 500 characters. `onSubmit` throws to keep the sheet open for a retry; the
  * screen decides what a failure means (see `services/questionBankReport.ts`). Mounted only while open.
  */
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
+import { displayLtr } from '@/services/mathCalc';
 import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { KeyboardSafeView } from '@/components/ui/KeyboardSafeView';
 import { useColors } from '@/hooks/useColors';
@@ -30,8 +31,10 @@ export function ReportQuestionModal({
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
 
+  const inFlight = useRef(false);
   const send = async () => {
-    if (busy) return;
+    if (inFlight.current) return;
+    inFlight.current = true;
     setBusy(true);
     setFailed(false);
     try {
@@ -39,6 +42,7 @@ export function ReportQuestionModal({
     } catch {
       setFailed(true);
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   };
@@ -51,7 +55,7 @@ export function ReportQuestionModal({
       <KeyboardSafeView>
         <View style={styles.root}>
           <Pressable
-            style={[StyleSheet.absoluteFill, { backgroundColor: colors.foreground, opacity: 0.45 }]}
+            style={[StyleSheet.absoluteFill, styles.scrim]}
             onPress={close}
             accessibilityRole="button"
             accessibilityLabel={t('qbReportCancel')}
@@ -69,13 +73,12 @@ export function ReportQuestionModal({
               maxLength={REPORT_REASON_MAX}
               editable={!busy}
               accessibilityLabel={t('qbReportReasonLabel')}
-              placeholderTextColor={colors.mutedForeground}
               style={[
                 styles.input,
                 { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.card, textAlign: align, writingDirection: isRTL ? 'rtl' : 'ltr' },
               ]}
             />
-            <Text style={[styles.counter, { color: colors.mutedForeground, textAlign: align }]}>{`${count} / ${max}`}</Text>
+            <Text style={[styles.counter, { color: colors.mutedForeground, textAlign: align }]}>{displayLtr(`${count} / ${max}`)}</Text>
             {failed ? (
               <Text style={[styles.hint, { color: colors.destructive, textAlign: align }]} accessibilityRole="alert">
                 {t('qbReportFailed')}
@@ -114,6 +117,7 @@ export function ReportQuestionModal({
 
 const styles = StyleSheet.create({
   root: { flex: 1, justifyContent: 'flex-end' },
+  scrim: { backgroundColor: 'rgba(0,0,0,0.45)' },
   sheet: { padding: SPACE.lg, gap: SPACE.sm, borderTopLeftRadius: RADIUS.lg, borderTopRightRadius: RADIUS.lg },
   title: { fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.bodyLg },
   hint: { fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24 },

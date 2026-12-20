@@ -4521,6 +4521,7 @@ export const en = {
   qbReportSend: 'Send report',
   qbReportCancel: 'Cancel',
   qbReportSent: 'Your report was sent, thank you',
+  qbReportSentState: 'Report sent',
   qbReportGone: 'This question is no longer in the bank',
   qbReportFailed: 'The report could not be sent. Try again.',
   qbAdminTabDrafts: 'Drafts',

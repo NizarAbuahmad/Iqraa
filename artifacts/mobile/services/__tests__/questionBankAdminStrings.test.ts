@@ -79,7 +79,7 @@ test('no admin string claims a check, and none uses a banned word', () => {
 
 const REPORT_KEYS = [
   'qbReportAction', 'qbReportTitle', 'qbReportHint', 'qbReportReasonLabel', 'qbReportSend', 'qbReportCancel',
-  'qbReportSent', 'qbReportGone', 'qbReportFailed',
+  'qbReportSent', 'qbReportSentState', 'qbReportGone', 'qbReportFailed',
   'qbAdminTabDrafts', 'qbAdminTabReports', 'qbAdminReportsEmpty', 'qbAdminReportApprove', 'qbAdminReportDismiss',
   'qbAdminReportBy', 'qbAdminReportReason', 'qbAdminReportNoReason', 'qbAdminReportOpenCount', 'qbAdminReportRetired',
   'qbAdminReportResolvedApproved', 'qbAdminReportResolvedDismissed',

@@ -587,6 +587,8 @@ function BankScreen() {
     const bi = badgeInk(badge.kind);
     const stem = bankQuestionStem(q, uiLang === 'ar');
     const note = bankBookNote(q, uiLang === 'ar' ? 'ar' : 'en');
+    const sent = reported.has(q.id);
+    const reportLabel = sent ? t('qbReportSentState') : t('qbReportAction');
     return (
       <View key={q.id} style={[surface, styles.card, checked && { borderColor: ink }]}>
         <Pressable
@@ -627,14 +629,14 @@ function BankScreen() {
         ) : (
           <Pressable
             onPress={() => setReporting(q)}
-            disabled={reported.has(q.id)}
+            disabled={sent}
             accessibilityRole="button"
-            accessibilityLabel={`${reported.has(q.id) ? t('qbReportSent') : t('qbReportAction')}: ${stem.slice(0, 40)}`}
-            aria-disabled={reported.has(q.id)}
-            style={[styles.retire, { flexDirection: row, alignSelf: isRTL ? 'flex-start' : 'flex-end', opacity: reported.has(q.id) ? 0.6 : 1 }]}
+            accessibilityLabel={`${reportLabel}: ${stem.slice(0, 40)}`}
+            aria-disabled={sent}
+            style={[styles.retire, { flexDirection: row, alignSelf: isRTL ? 'flex-start' : 'flex-end', opacity: sent ? 0.6 : 1 }]}
           >
-            <Ionicons name={reported.has(q.id) ? 'checkmark-circle' : 'flag-outline'} size={ICON.md} color={colors.mutedForeground} />
-            <Text style={[styles.meta, { color: colors.mutedForeground }]}>{reported.has(q.id) ? t('qbReportSent') : t('qbReportAction')}</Text>
+            <Ionicons name={sent ? 'checkmark-circle' : 'flag-outline'} size={ICON.md} color={colors.mutedForeground} />
+            <Text style={[styles.meta, { color: colors.mutedForeground }]}>{reportLabel}</Text>
           </Pressable>
         )}
       </View>

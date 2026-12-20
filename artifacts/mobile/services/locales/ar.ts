@@ -4689,6 +4689,7 @@ export const ar = {
   qbReportSend: 'أرسل البلاغ',
   qbReportCancel: 'إلغاء',
   qbReportSent: 'وصل بلاغك، شكرًا لك',
+  qbReportSentState: 'تم إرسال بلاغك',
   qbReportGone: 'هذا السؤال لم يعد في البنك',
   qbReportFailed: 'تعذّر إرسال البلاغ. حاول مرة أخرى.',
   qbAdminTabDrafts: 'المسودات',
