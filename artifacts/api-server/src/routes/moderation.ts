@@ -27,6 +27,7 @@ import {
   aiArtifacts,
   aiArtifactReports,
   bankQuestions,
+  bankQuestionReports,
   chatMessages,
   chatReports,
   chatThreads,
@@ -43,8 +44,9 @@ import { retireVariant } from "../lib/artifactCache.ts";
 import { APPROVE_MAX, parseApproveBody } from "../lib/lessonExplanation.ts";
 import { markApprovedForStudents } from "../lib/lessonExplanationStore.ts";
 import {
-  parseIdsBody, parseDraftsQuery, lessonLabelOf, groundingOf, subjectOf, SUBJECT_PREFIX,
+  parseIdsBody, parseDraftsQuery, parseReportsQuery, parseResolveBody, lessonLabelOf, groundingOf, subjectOf, SUBJECT_PREFIX,
 } from "../modules/questionBank/adminBody.ts";
+import { isUuid } from "../modules/questionBank/writeBody.ts";
 
 const router = Router();
 const ADMIN_ROLES = ["school_admin", "system_admin"];
@@ -619,6 +621,140 @@ router.post(
     } catch (err) {
       logger.error({ err }, "retire question bank rows failed");
       res.status(500).json({ error: "Failed to retire" });
+    }
+  },
+);
+
+/**
+ * GET /moderation/question-bank/reports?status=open|approved|dismissed&limit=&offset=
+ *
+ * Teachers' reports on a catalog question, newest first. `total` follows the status filter; `openCount` is every
+ * open report, and each item's `openCount` is the open reports on that question, whatever the filter. Read through
+ * the owner connection: the app role sees only a teacher's own reports. The lesson label comes from the catalog
+ * by id, as in the drafts list.
+ */
+router.get(
+  "/moderation/question-bank/reports",
+  authMiddleware,
+  requireRole(...ARTIFACT_ADMIN_ROLES),
+  async (req, res) => {
+    const parsed = parseReportsQuery(req.query as Record<string, unknown>);
+    if (!parsed.ok) {
+      res.status(400).json({ error: parsed.error, code: "invalid_query" });
+      return;
+    }
+    const q = parsed.value;
+    try {
+      const where = eq(bankQuestionReports.status, q.status);
+      const rows = await db
+        .select({
+          id: bankQuestionReports.id,
+          status: bankQuestionReports.status,
+          createdAt: bankQuestionReports.createdAt,
+          reason: bankQuestionReports.reason,
+          reporterName: sql<string>`${users.firstName} || ' ' || ${users.lastName}`,
+          openCount: sql<number>`(SELECT count(*)::int FROM bank_question_reports o WHERE o.question_id = ${bankQuestionReports.questionId} AND o.status = 'open')`,
+          questionId: bankQuestions.id,
+          lessonId: bankQuestions.lessonId,
+          type: bankQuestions.type,
+          body: bankQuestions.body,
+          expectedAnswer: bankQuestions.expectedAnswer,
+          keyBasis: bankQuestions.keyBasis,
+          verification: bankQuestions.verification,
+          origin: bankQuestions.origin,
+          questionStatus: bankQuestions.status,
+        })
+        .from(bankQuestionReports)
+        .innerJoin(bankQuestions, eq(bankQuestions.id, bankQuestionReports.questionId))
+        .innerJoin(users, eq(users.id, bankQuestionReports.reporterUserId))
+        .where(where)
+        .orderBy(desc(bankQuestionReports.createdAt), desc(bankQuestionReports.id))
+        .limit(q.limit)
+        .offset(q.offset);
+      const [total] = await db.select({ n: sql<number>`count(*)::int` }).from(bankQuestionReports).where(where);
+      const [open] = await db
+        .select({ n: sql<number>`count(*)::int` })
+        .from(bankQuestionReports)
+        .where(eq(bankQuestionReports.status, "open"));
+      res.json({
+        items: rows.map(r => ({ ...r, lessonLabel: lessonLabelOf(r.lessonId) })),
+        total: total?.n ?? 0,
+        openCount: open?.n ?? 0,
+      });
+    } catch (err) {
+      logger.error({ err }, "question bank reports list failed");
+      res.status(500).json({ error: "Failed to load reports" });
+    }
+  },
+);
+
+/**
+ * POST /moderation/question-bank/reports/:id/resolve   Body: { outcome: 'approved' | 'dismissed' }
+ *
+ * One transaction. The report row is locked first, so two admins (or a double tap) cannot both resolve it: the
+ * second sees it closed and gets 409. `dismissed` closes that report only. `approved` soft-retires the question
+ * (as the retire route does: the stem keeps its slot) and closes EVERY open report on it; a question already
+ * retired still closes them. If either write fails the transaction rolls back and the report stays open.
+ */
+router.post(
+  "/moderation/question-bank/reports/:id/resolve",
+  authMiddleware,
+  requireRole(...ARTIFACT_ADMIN_ROLES),
+  async (req: AuthenticatedRequest, res) => {
+    const id = String(req.params["id"] ?? "");
+    if (!isUuid(id)) {
+      res.status(404).json({ error: "Report not found", code: "not_found" });
+      return;
+    }
+    const outcome = parseResolveBody(req.body);
+    if (!outcome) {
+      res.status(400).json({ error: "outcome must be approved or dismissed", code: "invalid_outcome" });
+      return;
+    }
+    const adminId = req.user!.id;
+    try {
+      const result = await db.transaction(async tx => {
+        const [report] = await tx
+          .select({ id: bankQuestionReports.id, questionId: bankQuestionReports.questionId, status: bankQuestionReports.status })
+          .from(bankQuestionReports)
+          .where(eq(bankQuestionReports.id, id))
+          .for("update");
+        if (!report) return { kind: "not_found" as const };
+        if (report.status !== "open") return { kind: "already_resolved" as const };
+
+        let retired = false;
+        if (outcome === "approved") {
+          const done = await tx
+            .update(bankQuestions)
+            .set({ status: "retired", updatedAt: sql`now()` })
+            .where(and(eq(bankQuestions.id, report.questionId), sql`${bankQuestions.status} <> 'retired'`))
+            .returning({ id: bankQuestions.id });
+          retired = done.length > 0;
+        }
+        const closedRows = await tx
+          .update(bankQuestionReports)
+          .set({ status: outcome, resolvedAt: sql`now()`, resolvedBy: adminId })
+          .where(
+            outcome === "approved"
+              ? and(eq(bankQuestionReports.questionId, report.questionId), eq(bankQuestionReports.status, "open"))
+              : and(eq(bankQuestionReports.id, id), eq(bankQuestionReports.status, "open")),
+          )
+          .returning({ id: bankQuestionReports.id });
+        return { kind: "ok" as const, retired, closed: closedRows.length };
+      });
+      if (result.kind === "not_found") {
+        res.status(404).json({ error: "Report not found", code: "not_found" });
+        return;
+      }
+      if (result.kind === "already_resolved") {
+        res.status(409).json({ error: "Report already resolved", code: "already_resolved" });
+        return;
+      }
+      logger.info({ moderatorId: adminId, reportId: id, outcome, retired: result.retired, closed: result.closed }, "question bank report resolved");
+      res.json({ report: { id, status: outcome }, retired: result.retired, closed: result.closed });
+    } catch (err) {
+      logger.error({ err }, "resolve question bank report failed");
+      res.status(500).json({ error: "Failed to resolve report" });
     }
   },
 );

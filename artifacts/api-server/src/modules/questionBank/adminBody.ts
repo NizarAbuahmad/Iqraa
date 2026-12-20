@@ -64,6 +64,31 @@ export function parseDraftsQuery(q: Record<string, unknown>): { ok: true; value:
   };
 }
 
+export type ReportStatus = "open" | "approved" | "dismissed";
+export interface ReportsQuery { status: ReportStatus; limit: number; offset: number }
+
+/** `?status=open|approved|dismissed&limit=&offset=`. The limit is clamped to 1..200; anything but a plain string is an error. */
+export function parseReportsQuery(q: Record<string, unknown>): { ok: true; value: ReportsQuery } | { ok: false; error: string } {
+  const fail = (error: string) => ({ ok: false as const, error });
+  const statusRaw = one(q["status"]);
+  const status = statusRaw === undefined ? "open" : statusRaw;
+  if (status !== "open" && status !== "approved" && status !== "dismissed") return fail("status must be open, approved or dismissed");
+  const limitRaw = one(q["limit"]);
+  if (limitRaw === null || (limitRaw !== undefined && !/^\d+$/.test(limitRaw))) return fail("limit must be a whole number");
+  const offsetRaw = one(q["offset"]);
+  if (offsetRaw === null || (offsetRaw !== undefined && !/^\d+$/.test(offsetRaw))) return fail("offset must be a whole number");
+  const limit = limitRaw === undefined ? 50 : Math.min(200, Math.max(1, Number(limitRaw)));
+  const offset = offsetRaw === undefined ? 0 : Math.min(1_000_000, Number(offsetRaw));
+  return { ok: true, value: { status, limit, offset } };
+}
+
+/** `{ outcome: 'approved' | 'dismissed' }`; anything else is null. */
+export function parseResolveBody(body: unknown): "approved" | "dismissed" | null {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return null;
+  const outcome = (body as Record<string, unknown>)["outcome"];
+  return outcome === "approved" || outcome === "dismissed" ? outcome : null;
+}
+
 /** Lesson and unit titles read from the catalog by id; null for an id it does not hold. */
 export function lessonLabelOf(lessonId: string): { ar: string; en: string; unitAr: string; unitEn: string } | null {
   const lesson = getLessonById(lessonId);

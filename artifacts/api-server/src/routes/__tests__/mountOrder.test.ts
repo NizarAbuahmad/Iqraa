@@ -685,6 +685,12 @@ describe("API mount order", { skip: built ? false : "run `pnpm build` first" }, 
       });
       assert.equal(res.status, 401, `${action} must require a token`);
     }
+    const reports = await fetch(`${base}/moderation/question-bank/reports`);
+    assert.equal(reports.status, 401, "the report queue must require a token");
+    const resolve = await fetch(`${base}/moderation/question-bank/reports/${id}/resolve`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ outcome: "dismissed" }),
+    });
+    assert.equal(resolve.status, 401, "resolving a question report must require a token");
     const lookalike = await fetch(`${base}/moderation/question-banks`);
     assert.equal(lookalike.status, 404, "a path that only starts like the queue must stay unowned (404, not 401)");
   });
