@@ -18,6 +18,7 @@ const PROTECTED = [
   "evaluation_assignments", "evaluation_questions", "evaluations", "grade_overrides", "grading_jobs",
   "homework_submissions", "mastery_overrides", "parent_contacts", "recommendations", "roster_links", "roster_link_requests", "students",
   "student_report_notes", "student_skill_ratings", "bank_questions",
+  "bank_question_reports",
 ] as const;
 
 /** RLS on, no policy, and no grant: only the owner connection (systemDb) can read them. */
