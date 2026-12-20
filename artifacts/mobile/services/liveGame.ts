@@ -44,9 +44,20 @@ export interface LiveQuestion {
 export interface HostPlayer {
   id: string;
   name: string;
-  score: number;
+  /** Absent in a team game: the server sends no individual score there. */
+  score?: number;
+  /** Set in a team game: the child's team (0-based). */
+  teamIndex?: number | null;
   answeredCurrent: boolean;
   signedIn: boolean;
+}
+
+/** One team in the race. Teams are only an index; their look is in services/liveTeams.ts. */
+export interface TeamStanding {
+  index: number;
+  score: number;
+  rank: number;
+  size: number;
 }
 
 /** A time the server sent: epoch ms, or an ISO string. Either is read. */
@@ -106,6 +117,10 @@ export interface HostGame {
   /** Only once the game has ended; absent from an older API. */
   debrief?: LiveDebrief | null;
   players: HostPlayer[];
+  /** Present only in a game with teams (2 to 6); absent from an older API. */
+  teamCount?: number;
+  /** The race, best first. Present only in a game with teams. */
+  teams?: TeamStanding[];
 }
 
 export interface PlayerReveal {
@@ -127,10 +142,14 @@ export interface PlayerState {
   question: { content: string; options: string[] } | null;
   answered: boolean;
   reveal: PlayerReveal | null;
-  me: { name: string; score: number; rank: number };
+  /** `score` and `rank` are absent in a team game: a child sees their team's rank, never their own. */
+  me: { name: string; score?: number; rank?: number };
   top: Array<{ name: string; score: number }>;
   /** Not in the contract today; shown as «من N» when the server sends it. */
   playerCount?: number;
+  /** Present only in a game with teams. `index` is null only if the server could not place the child. */
+  team?: { index: number | null };
+  teams?: TeamStanding[];
 }
 
 // ─── Deck → questions ───────────────────────────────────────────────────────

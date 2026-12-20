@@ -454,7 +454,7 @@ export default function ProfileScreen() {
           {canReplay ? (
             <SettingRow icon="compass-outline" label={t('tourReplayTitle')} onPress={replay} isRTL={isRTL} colors={colors} />
           ) : null}
-          {canReplay ? (
+          {canReplay || user?.role === 'school_admin' || user?.role === 'system_admin' ? (
             <SettingRow
               icon="sparkles-outline"
               label={t('whatsNewTitle')}

@@ -33,6 +33,156 @@ interface was not re-checked.
 
 **Cleanup.** Demo account logged out and its saved session deleted. The only thing created on production is the
 generated plan.
+## Question figures: the «ما الجديد» entries for the flag-on release — 2026-12-17
+
+**What this is.** The mobile half of turning `QUESTION_FIGURES_LIVE` on: it adds the entry `question-figures-charts-classes` (histograms, frequency density, the cumulative frequency curve; copy from commit `0920d4aa`) and removes, from the seven figure entries softened on 2026-12-12 (`question-figures-triangle`, `-hundred`, `-charts`, `-charts-more`, `-early`, `-shapes`, `-angles`), the sentence saying the drawings appear only from the question bank, in Arabic and English. No id, date, role, route or other key of a shipped entry changes.
+
+**Order matters.** The flag itself is an environment variable on Cloud Run (`docs/deploying.md`), not part of this change. **Merge this only after the flag is on and the real-model read in `docs/question-figures-live-checklist.md` has been done**: merged earlier, the entries say the model's papers carry drawings when they do not. The entry's date is the day this was written; re-date it to the merge day. On 2026-12-19 the flag was reported on in production (by the owner, not checked from here); that the real-model read in the checklist was done was not confirmed.
+
+**Verified / not.** `whatsNew.test.ts`, the locale tests and typecheck pass. Not done: the real-model read, a native Arabic read of the slice-4c copy, the flag itself, a device check.
+
+## The Arabic corner, slice 3: clips saved on the phone (لغتي) — 2026-12-19
+
+**What.** A phone now keeps the Arabic clips it plays. `playArabicClip` plays the saved copy when there is one; otherwise it streams as before and saves a copy in the background. The lesson screen fetches that lesson's reviewed clips ahead (`prefetchArabicLesson`), so the activities play without the network and a second play is instant. It reuses the English cache's machinery (`createAudioCache`: size cap, truncated-download rejection, two download slots) with its own folder: `createAudioCache` takes a new optional `root`, and the Arabic cache uses `arabic-audio`. Before, every cache swept "other versions" inside one fixed `english-audio` folder, so a second cache sharing it would have deleted the other's clips. English behaves exactly as before. No native change: `expo-audio` and `expo-file-system` were already in the binary, so no `app.json` version bump.
+
+**Where.** `services/audioCache.ts` (`root`), `services/audioCacheStore.ts` (`arabicAudioCache`), `services/arabicAudio.ts`, `app/curriculum/arabic/[lessonId].tsx`.
+
+**Verified.** `audioCache.test.ts` gains a root-isolation test (English and Arabic saves land in their own folders, and sweeping one root leaves the other); `arabicAudioGate.test.ts` checks every lesson prefetches only reviewed clips, the one gap being مَعْطَفٌ; typecheck shows only the three older typed-route errors.
+
+**Not verified.** Anything on a real phone: that a clip is saved and played from the file, that a lesson is fetched ahead, that it plays offline, and what a full cache or a failed download looks like. The file system and the player cannot run under `node --test`. No «ما الجديد» entry: nothing visible changes except clips starting faster.
+
+**Known limits.** On web nothing is saved (the browser has its own cache). مَعْطَفٌ still has no clip.
+
+## Slides exports keep each answer for the next slide (2026-12-19)
+
+The open item from «Slides PPTX and PDF exports: answer options in reading order…» below. Both exports printed every
+answer on the slide that asks: a multiple-choice slide arrived with its correct option ticked, and a challenge (a
+worked example, an «ارسم», a spot-the-mistake) with its answer card open. The code called the file "the teacher's
+copy", but a teacher presents the PowerPoint, its Google Slides import and the PDF to the class. The in-app presenter
+holds the same answers back until «إظهار الإجابة».
+
+**Fix:** each such slide is exported twice, in the order a presenter clicks through it. The first copy is the ask, with
+nothing marked. The second is the same slide with its answer and keeps the same slide number.
+- `services/deckReveal.ts`: `hasAnswerReveal` / `exportPages`, the one rule both exports loop over. A challenge with an
+  answer and a question with a valid `correctIndex` get two pages. The title slide, other types and slides drawn in a
+  layout keep one, since none of them ever printed an answer.
+- The ask page also drops the verified line and the verifier's own computed value (it states the answer), and an
+  «ارسم» curve (`visualOnReveal`, which is the answer): `visualForExport` takes `showAnswer`.
+- Speaker notes (PPTX) and the teacher-notes pages (PDF) are unchanged; the notes are on both copies.
+- A «ما الجديد» entry (`slides-export-answer-reveal`, teachers, to `/ai-tools/slides`) tells teachers where the answer
+  went.
+
+**Verified:**
+- New `deckReveal.test.ts` and reveal cases in `deckSlidesHtml.test.ts`. `slideFigures.test.ts` now counts three
+  drawings, because the question's figure is on both of its pages.
+- Mobile suite and root typecheck pass.
+- A 5-slide Arabic deck (question, worked example, «ارسم», summary) exported through the real `exportDeckAsPptx` gives
+  8 slides. LibreOffice shows the ask slides with nothing marked, and the «ارسم» chart only on its answer slide
+  (checked in the XML). The PDF's HTML in Chromium shows the same 8 pages.
+
+**Not verified / known limits:**
+- Not opened in desktop PowerPoint, Keynote or Google Slides this time. Nothing new is asked of them: the file is
+  simply longer.
+- A teacher who prints the PDF as a handout now gets every check twice. Nobody has asked for a handout version.
+- Other slide types that carry an `answer` (a relay problem, say) never printed it in either export, and still don't.
+- Unchanged from the reading-order entry (2026-11-27): a coordinate inside an Arabic sentence can still read reversed in the PowerPoint
+  file. The «ارسم» answer «رأسه (0, -4)» shows it.
+
+
+
+## Live game: team mode — the class plays as teams, only teams are ranked — 2026-12-18
+
+Design: `docs/superpowers/specs/2026-12-17-live-team-mode-design.md`; plan: `docs/superpowers/plans/2026-12-17-live-team-mode.md`.
+
+**What:** a teacher hosting a live game («العب مباشرة على الأجهزة») can turn on teams. Three decisions, taken with the owner on
+2026-12-17: the **server deals** the joined players into 2 to 6 teams at random (the lobby has «وزّع الفرق», «أعد التوزيع» and
+«بلا فرق»; students join as before, with a code and a name); a team's score is the **average of its members' points**, not the
+sum; and **only teams are ranked**: no personal rank, no individual list, on the projector or on a student's phone. The questions,
+the timer, the key and each child's points per question are untouched. In the lobby the teacher picks a number of teams (the
+stepper runs from 2 to `floor(players ÷ 2)`, at most 6, and the card says four players are needed until there are four), presses
+«وزّع الفرق», sees the children's chips take their team's colour and shape, and the players grouped under each team; the Start
+button stays disabled, with the reason, until every team has two. A child's waiting screen turns the team's colour with its shape and
+«أنت في الفريق الأحمر». The reveal and the end show the team standings; the child's own team is ringed. The replay button
+(«العب الأسئلة الصعبة مرة أخرى») makes a game without teams.
+
+**Server:**
+- `lib/db`: migration `0038_dear_george_stacy` — `live_games.team_count` and `live_players.team_index`, both nullable integers, plus
+  `CHECK (team_count IS NULL OR team_count BETWEEN 2 AND 6)`. Additive (no `DROP`, `RENAME`, `SET NOT NULL` or type change), so no
+  `destructive-migration: ok`. A game is in team mode exactly when `team_count` is not null, and a team mode game has always been dealt.
+- `modules/live/teams.ts` (pure): `dealTeams` (a balanced permutation: sizes differ by at most one), `teamScore`
+  (`floor((2 × sum + size) / (2 × size))`, so half rounds up and a member who never answers counts as 0), `teamStandings` (rank = 1 + the
+  number of strictly better teams, so ties share a rank; a team with no live member is left out), `maxTeamsFor`, `teamsReady`, `smallestTeam`.
+- Route `POST /live-host/games/:id/teams`, body `{ "count": 2..6 }` or `{ "count": null }` (off). Host only (another teacher gets the
+  same 404), lobby only (409 `bad_transition`), at least two players per team (409 `too_few_players`), 30 a minute per teacher. It runs
+  in one transaction under the join route's row lock (`SELECT … FOR UPDATE` on the game), resets every `team_index`, and deals the non-kicked
+  players again from scratch, so pressing it twice is the reshuffle. It answers the host view.
+- Start gate: `advance` with `start` in a team game needs two non-kicked members in every team, else 409 `teams_not_ready`. It is checked
+  on its own, not under the lock.
+- Placement: a join after the deal, under the lock the join route already takes, goes to the smallest team (the lowest index on a tie).
+  The 100-player cap is unchanged.
+- Views (`modules/live/rules.ts`; the server leaves the fields out, the screen never hides them): the player view of a team game has
+  `team: { index }` and `teams: [{ index, score, rank, size }]`, `me` is `{ name }` only, `top` is empty, and `reveal.myPoints` stays; a game
+  without teams has no team key and has the same fields and values as before (only the JSON key order of `me` and `top` changed). The host view has `teamCount` and `teams`, and its `players` carry `teamIndex`
+  and **no score**, and are in **name order** (a list sorted by score would rank the children anyway). `debrief` is unchanged.
+
+**App:** `services/liveTeams.ts` (the six looks: names «الفريق الأحمر / الأزرق / الأخضر / البنفسجي / الأصفر / البرتقالي», fills, glyphs
+♥ ♣ ♠ ☾ ☀ ☂, none of them an answer option's ▲ ◆ ● ■ ★ ✚; label colour from `textOn`; `maxTeamsFor`, `teamsReadyFor`, `playerTeam`),
+`dealTeams` in `liveGameApi.ts`, `TeamsLobbyCard` and `TeamRow` (`components/live/`), the team branches of the host screen
+(`app/ai-tools/classroom/live-host.tsx`: lobby, reveal, team podium on the end screen with the debrief card and replay button kept) and of the
+player screen (`app/live/[code].tsx`: team-coloured waiting screen, a thin strip under the question, standings with the own team ringed, own points
+kept, team end screen). The new player screen tolerates a missing team or team index (`playerTeam`, pinned by a test) and, in a game without teams, a missing `me.rank` or `me.score` (it falls back to `?? 0`).
+The `game_started` and `game_finished` events carry `teams` (0 when off). «ما الجديد» entry `live-team-mode` (teachers, no route, dated
+2026-12-18: re-date it if the PR merges on a later day), two sentences in the chat help's live-game answers, and the locale keys in `ar.ts` and `en.ts`.
+
+**Verified:**
+- Unit and database suites (from the task reports, each run on the commit named there): `lib/db` 16 tests pass (the RLS matrix skips
+  without `RLS_TEST_DATABASE_URL`); `teams.test.ts` 13/13; `rules.test.ts` with `teams.test.ts` 69/69; `live.db.test.ts` +
+  `mountOrder.test.ts` + `rules.test.ts` 164/164 against a real Postgres, and `live.db.test.ts` alone with `LIVE_TEST_RLS=on`
+  35/35 (this includes the 100-player cap and the join/deal race). The migration applies to an empty Postgres (39 migrations applied
+  on the browser run's database).
+- Re-run on the final commit of this PR: mobile `pnpm test` 11171 tests, 11161 pass, 0 fail, 10 skipped (after merging main; the two new source-pin tests are in it); api-server
+  `pnpm build` then `pnpm test` with `TEST_DATABASE_URL` set, 4531 tests, 4531 pass, 0 fail; `live.db.test.ts` with `LIVE_TEST_RLS=on` 35/35; root
+  `pnpm run typecheck` 0 errors. `lib/curriculum` `test` and `verify` and the math verifier's `test_equations.py` were not re-run: nothing in this PR touches them.
+- **A real browser run** (Chromium through Playwright, the built API with `AI_LIVE_MODE=false` and a throwaway Postgres, the web bundle built as
+  `e2e.yml` builds it and served by `e2e/serve.mjs`): a teacher, a game made with `POST /live-host/games`, the host screen at
+  `/ai-tools/classroom/live-host?id=…`, one browser context per player at 390 px at `/live/<code>`. Full games of 3 questions with 6 players
+  and a late joiner were played in Arabic at 1280 px light, Arabic at 390 px, Arabic dark at 1280 px, English at 1280 px and English dark at 390 px;
+  a 12-player, 6-team game in Arabic light and in English dark; and a game without teams in both languages. The Arabic 1280 px light game was run again on the final build, after the two fixes below. Seen:
+  - Lobby: with 1, 2 and 3 players the team card says four are needed and offers no deal; with 6 the stepper stops at 3; «وزّع الفرق» colours
+    the chips and groups the names under the team's colour; «أعد التوزيع» gave a different grouping on the first press every time; «بلا فرق» cleared
+    `team_count` and every `team_index`; after a kick left a team of one, the lobby showed «يلزم لاعبان على الأقل في كل فريق…», Start was disabled
+    (`aria-disabled`), a forced click did not start the game (state stayed `lobby`), and a re-deal fixed it.
+  - A child's waiting screen is the team's colour with the shape and «أنت في الفريق …» (checked for all six teams). A join after the deal went to
+    the one team with a single member (sizes `[2,2,1]` → `[2,2,2]` up to the team's index, in every run). A kicked child's page says «أخرجك المعلم من اللعبة».
+  - All six glyphs ♥ ♣ ♠ ☾ ☀ ☂ rendered as symbols, on the host (lobby, reveal, podium, rows) and on the phones, and a canvas test found none of them
+    is the missing-glyph box. The yellow team's label is dark on yellow and readable, in light and dark; orange and the other fills carry their `textOn` label.
+  - Reveal: standings on the host and on the 390 px phone, the own team ringed, «+٨٦٣ نقطة» kept for the question and «فريقك في المركز ١ من ٣»,
+    with no personal rank or total. End: team podium on the host with the debrief card and, when a question was missed by most, the replay
+    button; team end screen on the phone. Arabic digits next to «+» read in order.
+  - **No individual score, rank or other child's name** appeared on any player page or on the host screen during the reveal and end states
+    of any team game: in the six 3-question, 6-player runs the page text of the host and of every phone was searched after every reveal and at the end for each child's running
+    total (no hit except a child's own first-question points, which equal their running total and are their own to see) and for the other children's names (none). A team's average was never a child's total in these runs.
+  - A game without teams: host reveal shows the top five with scores, the end shows the individual podium and «كل اللاعبين», a phone shows «المركز ٢ من ٦»
+    and «مجموع نقاطك»; as before.
+  - Two real defects were found by this run and fixed in `7212053`: the lobby's players card collapsed to its padding on the web (the chips overflowed it and the
+    teams card covered them, so a child could not be seen or removed), and on the end screen the debrief card sat between the podium and teams 4 to 6.
+    `liveTeams.test.ts` pins both by reading the screen's source.
+  - Web fonts and CDN assets are not reachable from this environment; the page used the bundled fonts. No page errors were logged.
+
+**Not verified:** a real classroom of about 30 devices (the biggest game here was 12 players, from one machine); a QR code scanned by a camera;
+Android and iOS devices — only Chromium on the web was driven, so **the status bar over the team-coloured waiting screen is unchecked** (the player screen paints the team's
+colour behind the status bar; it now asks for light icons when the label on that fill is white, red, blue, green and purple, but that was not seen on a phone, and on the yellow team in a dark theme the icons stay light on yellow, which the hook cannot change); the dark-mode ring on the yellow
+team was seen but not measured; no real student device with a tab open across a deploy; the full-page flows were driven with answers sent by API calls, not by tapping the
+option buttons on every phone.
+
+**Known limits:**
+- A late joiner dilutes their team's average (they count from zero); the price of never refusing a child.
+- The teacher sees no individual scores in a team game: that is the decision. Nothing is lost from a record, a live game never touches marks.
+- A kick mid-game can leave a team of one: the start gate checks only at the start (and unlocked).
+- A random deal does not balance ability or keep friends apart; the reshuffle button is the answer.
+- A student tab opened before the deploy runs the old bundle, which reads `me.rank` and `me.score`, and a team game no longer sends them: at the reveal and at the end it shows «المركز undefined من …» and «مجموع نقاطك: undefined» ("Rank undefined of …", "Your score: undefined") until the page is reloaded. It does not crash. Only a teacher who has the new bundle can start a team game, but a child's tab can be older.
+- The replay game has no teams in this version; a game started before the deploy has `team_count` null and stays individual.
+- The «يلزم لاعبان على الأقل في كل فريق…» reason shows twice in the lobby (in the card and above Start).
 
 ## Play Console: new feature graphic sent for review in both languages — 2026-12-18
 
@@ -125,6 +275,7 @@ after. API `pnpm build` then `pnpm test`: 3,747 pass, 0 fail, 0 skipped; `pnpm r
 
 **Not verified.** No live plan read yet: whether a model now works both cases is unchecked on production. Not run
 locally: mobile suite, curriculum, math-verifier (none touched).
+
 ## Thirteenth activity format: solution chain «سلسلة الحل» (2026-12-17)
 
 **What.** A new type in the Activity tool, `solution-chain`. Groups of four share one speaking baton (a pen). The holder says ONE step of the solution in the form «الخطوة… لأن…» and passes it on; any student may say «قف» and ask «لماذا؟», and the speaker must justify the step or change it. Nobody writes until the chain reaches the answer; then one student writes it as it was said and the others check. The second card starts the chain from another student; each group tells where someone said «قف»; the teacher fixes the answers. It differs from reciprocal teaching (the roles speak before calculating, not during it), numbered heads (no draw) and inside-outside (the group stays together).
@@ -134,6 +285,19 @@ locally: mobile suite, curriculum, math-verifier (none touched).
 **Verified.** Typecheck, mobile suite, api-server build and suite (see the PR).
 
 **Not verified.** A live-model run of the new prompt clauses, the printed answer keys against the bank, a browser look.
+
+
+## «ما الجديد» for admin accounts — 2026-12-18
+
+**What:** Profile → «ما الجديد» now shows for `school_admin` and `system_admin`. Before, the row was gated on a
+tour role (`canReplay`), which an admin does not have, and `/whats-new` listed nothing for them. An admin now reads
+the **teacher** entries as plain notes (`profileWhatsNewFor` in `services/whatsNew.ts`): no «جرّبها» link, because
+those routes are teacher screens an admin may not open, and nothing is marked seen (the dialog never shows for an admin).
+Which entries an admin should see was not decided with the product owner; teacher entries is the stand-in.
+
+**Verified:** `whatsNew.test.ts` (33 pass) incl. a new test of who gets which list. **Not verified:** the screen in a
+browser as an admin; the mobile typecheck on this checkout reports typed-route errors only in `teaching-strategies` /
+`teaching-methods` files this change does not touch (stale generated route types), CI decides.
 
 ## Lesson plans: labelled cards («بطاقة 1: …») get a line each too — 2026-12-17
 
