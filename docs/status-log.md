@@ -10,6 +10,22 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Energy lab (مختبر طاقة التفاعلات) added to Grade 10 Chemistry S2 (u5_l1) — 2026-12-20
+
+**What.** A static Arabic RTL canvas + WebAudio lab at `artifacts/mobile/public/lessons/grade-10/chemistry/u5_l1-energy/`
+(served at `/lessons/grade-10/chemistry/u5_l1-energy/`) for lesson «تغيرات الطاقة في التفاعلات الكيميائية»: four mixing
+experiments with a thermometer (the book's NH4Cl, Mg + HCl, HCl + NaOH, NaHCO3 + HCl), an enthalpy diagram for exothermic vs
+endothermic with the sign of ΔH, water's changes of state with the book's molar energies, and a six-question quiz. Music,
+effects and browser Arabic narration as in the wave lab. No new dependency, no `_headers` change.
+
+**Verified.** Headless Chrome, desktop 1100×900 and phone 390×844: no script errors; each of the four experiments ends
+warm or cold in the direction the book shows; stage 2 and 3 readouts follow the controls (e.g. 3 × −40.7 = −122.1 kJ);
+quiz answered from its own state scores 6/6 and the printed working matches the key. Screenshots of every stage were read.
+
+**Not verified.** Sound, music and speech by ear (headless has no output or Arabic voice). The temperatures drawn are
+illustrative, only their direction is from the book (pp.47-48); water's +6.01/+40.7 kJ are from the figure on p.51.
+Not tried on a real phone.
+
 ## Wave lab (مختبر الموجات) added to Grade 10 Physics S2 (u6_l1) — 2026-12-20
 
 **What.** A static, Arabic RTL, canvas + WebAudio lab at `artifacts/mobile/public/lessons/grade-10/physics/u6_l1-waves/`
