@@ -144,6 +144,11 @@ test('the reports tab is wired through the pure helper and reads its card from r
   must('an emptied last page steps back', /reportsOffsetAfterReload\(offset, page\.items\.length, page\.total\);\s*if \(back !== null\)/);
   must('a second tap while resolving does nothing', /if \(resolving\.current\) return;[^\n]*\n\s*resolving\.current = true;/);
   must('resolving latch released in finally', /finally \{\s*resolving\.current = false;\s*setResolvingId\(null\);/);
+  must('approve is confirmed, destructively, before the call', /outcome === 'approved'\) \{\s*const ok = await confirm\(\{[\s\S]*?destructive: true,\s*\}\);\s*if \(!ok\) return;[\s\S]*?resolveReport\(id, outcome\)/);
+  must('the reload after a resolve uses the latest load', /const loadRef = useRef\(load\);\s*loadRef\.current = load;/);
+  must('post-resolve reload goes through the ref', /await loadRef\.current\(\)/);
+  must('status chips disabled while resolving', /`rs-\$\{st\}`, r\.resolvingId !== null\)/);
+  must('pager disabled while resolving', /disabled=\{r\.offset === 0 \|\| r\.resolvingId !== null\}[\s\S]*disabled=\{reportsEnd >= r\.total \|\| r\.resolvingId !== null\}/);
   must('the notice comes from the helper', /resolveReportNotice\(outcome, failure\)/);
   must('403 is the forbidden state', /if \(r\.forbidden\) return forbiddenView;/);
   must('card words come from reportView', /const v = reportView\(rep, uiLang\);/);

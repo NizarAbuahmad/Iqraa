@@ -83,6 +83,7 @@ const REPORT_KEYS = [
   'qbAdminTabDrafts', 'qbAdminTabReports', 'qbAdminReportsEmpty', 'qbAdminReportApprove', 'qbAdminReportDismiss',
   'qbAdminReportBy', 'qbAdminReportReason', 'qbAdminReportNoReason', 'qbAdminReportOpenCount', 'qbAdminReportRetired',
   'qbAdminReportResolvedApproved', 'qbAdminReportResolvedDismissed', 'qbAdminReportAlreadyResolved',
+  'qbAdminReportApproveConfirmTitle', 'qbAdminReportApproveConfirmBody',
   'qbAdminReportStatusOpen', 'qbAdminReportStatusApproved', 'qbAdminReportStatusDismissed',
 ];
 const textOf = (v: unknown) => (typeof v === 'function' ? [0, 1, 2, 3, 11].map(n => (v as (...a: unknown[]) => string)('س', n, n)).join('\n') : String(v));
@@ -107,6 +108,15 @@ test('report strings pass the terminology bans and never claim a check', () => {
       assert.doesNotMatch(text, /please |Iqraa/i, `${lang}.${k}`);
     }
   }
+});
+
+test('the approve button and its confirmation say the question leaves the bank', () => {
+  assert.match(ar.qbAdminReportApprove as string, /من البنك/);
+  assert.match(en.qbAdminReportApprove as string, /from the bank/);
+  assert.match(ar.qbAdminReportApproveConfirmBody as string, /جميع المعلمين/);
+  assert.match(ar.qbAdminReportApproveConfirmBody as string, /البلاغات المفتوحة/);
+  assert.match(en.qbAdminReportApproveConfirmBody as string, /every teacher/);
+  assert.match(en.qbAdminReportApproveConfirmBody as string, /other open reports/);
 });
 
 test('fixed report Arabic reads as intended', () => {

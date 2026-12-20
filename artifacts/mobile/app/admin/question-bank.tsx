@@ -194,6 +194,9 @@ function useAdminReports(enabled: boolean) {
     }
   }, [status, offset]);
 
+  const loadRef = useRef(load);
+  loadRef.current = load;
+
   useEffect(() => {
     if (!enabled) return;
     setLoading(true);
@@ -208,6 +211,16 @@ function useAdminReports(enabled: boolean) {
     resolving.current = true;
     setResolvingId(id);
     try {
+      if (outcome === 'approved') {
+        const ok = await confirm({
+          title: t('qbAdminReportApproveConfirmTitle'),
+          message: t('qbAdminReportApproveConfirmBody'),
+          confirmLabel: t('qbAdminReportApprove'),
+          cancelLabel: t('cancel'),
+          destructive: true,
+        });
+        if (!ok) return;
+      }
       let failure: unknown = null;
       try {
         await questionBankAdminApi.resolveReport(id, outcome);
@@ -216,7 +229,7 @@ function useAdminReports(enabled: boolean) {
       }
       const said = resolveReportNotice(outcome, failure);
       setNotice({ text: t(said.key), error: said.error });
-      if (said.reload) await load();
+      if (said.reload) await loadRef.current(); // the latest load, never the one captured at tap time
     } finally {
       resolving.current = false;
       setResolvingId(null);
@@ -265,15 +278,17 @@ export default function QuestionBankAdminScreen() {
   }
   if (r.forbidden) return forbiddenView; // the reports route answered 403: same state as the drafts tab
 
-  const chip = (label: string, on: boolean, onPress: () => void, key: string) => (
+  const chip = (label: string, on: boolean, onPress: () => void, key: string, off = false) => (
     <Pressable
       key={key}
       onPress={onPress}
+      disabled={off}
       accessibilityRole="button"
       aria-pressed={on}
+      aria-disabled={off}
       style={[
         styles.chip,
-        { backgroundColor: on ? colors.primary : colors.card, borderColor: on ? colors.primary : colors.border },
+        { backgroundColor: on ? colors.primary : colors.card, borderColor: on ? colors.primary : colors.border, opacity: off ? 0.5 : 1 },
       ]}
     >
       <Text style={[styles.chipText, { color: on ? colors.primaryForeground : colors.foreground }]}>{label}</Text>
@@ -460,20 +475,20 @@ export default function QuestionBankAdminScreen() {
           <View style={[styles.pager, { flexDirection: row }]}>
             <Pressable
               onPress={() => r.goToPage(Math.max(0, r.offset - ADMIN_PAGE_SIZE))}
-              disabled={r.offset === 0}
+              disabled={r.offset === 0 || r.resolvingId !== null}
               accessibilityRole="button"
-              aria-disabled={r.offset === 0}
-              style={[styles.pagerBtn, { borderColor: colors.border, opacity: r.offset === 0 ? 0.4 : 1 }]}
+              aria-disabled={r.offset === 0 || r.resolvingId !== null}
+              style={[styles.pagerBtn, { borderColor: colors.border, opacity: r.offset === 0 || r.resolvingId !== null ? 0.4 : 1 }]}
             >
               <Text style={[styles.chipText, { color: colors.foreground }]}>{t('qbAdminPrev')}</Text>
             </Pressable>
             <Text style={[styles.meta, { color: colors.mutedForeground }]}>{t('qbAdminPage', r.offset + 1, reportsEnd, r.total)}</Text>
             <Pressable
               onPress={() => r.goToPage(r.offset + ADMIN_PAGE_SIZE)}
-              disabled={reportsEnd >= r.total}
+              disabled={reportsEnd >= r.total || r.resolvingId !== null}
               accessibilityRole="button"
-              aria-disabled={reportsEnd >= r.total}
-              style={[styles.pagerBtn, { borderColor: colors.border, opacity: reportsEnd >= r.total ? 0.4 : 1 }]}
+              aria-disabled={reportsEnd >= r.total || r.resolvingId !== null}
+              style={[styles.pagerBtn, { borderColor: colors.border, opacity: reportsEnd >= r.total || r.resolvingId !== null ? 0.4 : 1 }]}
             >
               <Text style={[styles.chipText, { color: colors.foreground }]}>{t('qbAdminNext')}</Text>
             </Pressable>
@@ -503,7 +518,7 @@ export default function QuestionBankAdminScreen() {
           </View>
           {tabSwitch}
           <View style={[styles.filters, { flexDirection: row }]}>
-            {REPORT_STATUSES.map(st => chip(t(REPORT_STATUS_LABEL[st]), r.status === st, () => r.pickStatus(st), `rs-${st}`))}
+            {REPORT_STATUSES.map(st => chip(t(REPORT_STATUS_LABEL[st]), r.status === st, () => r.pickStatus(st), `rs-${st}`, r.resolvingId !== null))}
           </View>
           {r.notice ? (
             <Text
