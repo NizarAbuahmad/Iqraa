@@ -20,15 +20,20 @@ export function SortView({ activity, onDone }: { activity: SortActivity; onDone:
   const colors = useColors();
   const { t } = useLanguage();
   const [index, setIndex] = useState(0);
-  const [wrongCount, setWrongCount] = useState(0);
+  const [, setWrongCount] = useState(0);
   const [lastWrong, setLastWrong] = useState(false);
   const [solved, setSolved] = useState(false);
   const doneRef = useRef(false);
+  // The position and the wrong-touch count live in refs so two touches in one frame each see the other's effect; state only re-renders.
+  const indexRef = useRef(0);
+  const wrongRef = useRef(0);
   const labels = BIN_KEYS[activity.rule.type];
   const item = activity.items[Math.min(index, activity.items.length - 1)]!;
   const colour = item.kind === 'swatch' || item.kind === 'poly' || item.kind === 'ramp' ? item.colour : item.kind === 'shape' || item.kind === 'scene' ? item.token.colour : null;
 
   useEffect(() => {
+    indexRef.current = 0;
+    wrongRef.current = 0;
     setIndex(0);
     setWrongCount(0);
     setLastWrong(false);
@@ -38,18 +43,21 @@ export function SortView({ activity, onDone }: { activity: SortActivity; onDone:
 
   const choose = (bin: 0 | 1) => {
     if (solved || doneRef.current) return;
-    if (binOf(activity.rule, item) !== bin) {
-      setWrongCount(n => n + 1);
+    const current = activity.items[Math.min(indexRef.current, activity.items.length - 1)]!;
+    if (binOf(activity.rule, current) !== bin) {
+      wrongRef.current += 1;
+      setWrongCount(wrongRef.current);
       setLastWrong(true);
       return;
     }
     setLastWrong(false);
-    if (index + 1 >= activity.items.length) {
+    if (indexRef.current + 1 >= activity.items.length) {
       doneRef.current = true;
       setSolved(true);
-      onDone(starsForAttempts(wrongCount + 1));
+      onDone(starsForAttempts(wrongRef.current + 1));
     } else {
-      setIndex(i => i + 1);
+      indexRef.current += 1;
+      setIndex(indexRef.current);
     }
   };
 
