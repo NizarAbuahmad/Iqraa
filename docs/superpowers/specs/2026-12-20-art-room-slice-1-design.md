@@ -42,20 +42,21 @@ knowledge-base form the music room already uses (`kbl-g{n}-arts-s1-nccd-u1_l{m}`
 
 | Grade | Lessons (unit 1) | Activity kinds |
 | --- | --- | --- |
-| G1 | l1 horizontal and vertical line, l2 shapes, l3 near and far, l4 primary colours, l6 dark and light, l7 similar and different | `pick-figure`, `sort` |
+| G1 | l1 horizontal and vertical line, l2 shapes, l3 near and far, l4 primary colours, l6 dark and light, l7 similar and different (odd one out) | `pick-figure` |
 | G2 | l1 curved and zigzag line, l2 symmetrical shapes, l3 near and far, l4 secondary colours, l5 colour gradation, l6 repetition, l7 rhythm in size and shape | `pick-figure`, `colour-mix`, `sort` |
-| G3 | l1 thick, thin and dotted lines, l2 symmetrical and asymmetrical shapes, l3 size and depth, l5 warm and cool colours, l6 colour shades | `pick-figure`, `colour-mix`, `sort` |
+| G3 | l1 thick, thin and dotted lines, l2 symmetrical and asymmetrical shapes, l3 size and depth, l5 warm and cool colours, l6 colour shades | `pick-figure`, `sort` |
 
-That is 19 lessons, 5 hand-written activities each (about 95). The exact per-lesson activity list is written
-in the plan, not here.
+That is 18 lessons (6 + 7 + 5), 5 hand-written activities each: 90. (An earlier draft of this spec said 19 and
+about 95; the table above adds to 18.) The activities themselves are in the plan.
 
 ### Activity kinds
 
 - `pick-figure` — the app asks for a property in words («أيّ الخطّين متعرّج؟»), shows 2–4 figures, the
   student taps one.
 - `colour-mix` — two swatches are shown, the student picks the colour they make from 3–4 choices.
-- `sort` — items are shown one at a time (or as a tray) and the student puts each into one of two groups
-  (warm / cool, light / dark, similar / different).
+- `sort` — items are shown one at a time and the student puts each into one of two groups: warm / cool
+  (Grade 3) or primary / secondary (Grade 2). Similar / different (Grade 1) is a `pick-figure` («which one is
+  different?»), not a sort.
 
 ## Architecture
 
@@ -97,8 +98,10 @@ against the derived answer. The music room's `sound-contrast` works the same way
   lower score on a retry never replaces it (as `recordStars` does for music). «التالي» appears only after the
   activity is done.
 - **Stars:** 3 on a first-try answer, 2 after one wrong try, 1 after more. A wrong choice greys out.
-- **Colour questions** label their swatches with the colour's name as text, so no activity depends on seeing
-  colour alone.
+- **Colour names as text.** A colour-mix shows the two colours and each choice with its name, and a sort shows the
+  item's name, so those questions do not depend on seeing colour alone. A «touch the red one» or «which is darkest»
+  question deliberately has no name labels: a label would hand over the answer. (This is narrower than the
+  first draft, which labelled every swatch.)
 - **Progress:** `@iqra_art_v1:<accountId>`, a new key, on the device only. A `useArtProgress` hook like
   `useMusicProgress`.
 - **Touch targets** are at least 44 points; interactive state uses `aria-*`.
@@ -130,7 +133,9 @@ Tests live inside the existing globs (`lib/curriculum` `src/**/__tests__/`; mobi
 - Every `lessonId` exists in the catalog; ids are unique and stable.
 - The symmetry, nearer, mix, warm/cool and luminance rules, each on positive and negative cases.
 - Stars and progress (best kept, lower retry ignored, corrupt store).
-- Every figure colour name is in the table; contrast of swatches against the paper panel.
+- Every figure colour name is in the table; every figure stays inside its drawing box; the ink outline reads
+  against the paper (≥ 7:1). A swatch's own contrast against the paper is not tested: the outline is what keeps a
+  pale colour like yellow visible.
 - The `cornerTheme` guard covers `components/art`; i18n has every new string in `ar` and `en`.
 
 Before merge: `pnpm run typecheck`; `lib/curriculum` `test` and `verify`; mobile `test`; api-server is
