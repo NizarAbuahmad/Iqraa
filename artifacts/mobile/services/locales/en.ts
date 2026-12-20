@@ -4536,4 +4536,8 @@ export const en = {
   qbAdminReportRetired: 'This question was already removed from the bank',
   qbAdminReportResolvedApproved: 'Question removed and its reports closed',
   qbAdminReportResolvedDismissed: 'Report closed, the question stays in the bank',
+  qbAdminReportAlreadyResolved: 'This report was closed a moment ago. The list has been refreshed.',
+  qbAdminReportStatusOpen: 'Open',
+  qbAdminReportStatusApproved: 'Question removed',
+  qbAdminReportStatusDismissed: 'Closed, kept',
 } as const;

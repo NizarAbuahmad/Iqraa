@@ -133,6 +133,27 @@ test('each pin catches the edit it exists for (mutated copies)', () => {
   }
 });
 
+test('the reports tab is wired through the pure helper and reads its card from reportView', () => {
+  const code = noComments(screenSrc);
+  const must = (name: string, re: RegExp) => assert.match(code, re, name);
+  must('tab switch offers both tabs', /t\('qbAdminTabDrafts'\)[\s\S]*t\('qbAdminTabReports'\)/);
+  must('reports start on the helper default', /useState<ReportStatus>\(REPORTS_INITIAL_STATUS\)/);
+  must('reports load only while the tab shows', /useAdminReports\(s\.isAdmin && tab === 'reports'\)/);
+  must('reports through the service', /questionBankAdminApi\.listReports\(\{ status, limit: ADMIN_PAGE_SIZE, offset \}\)/);
+  must('stale answers dropped through the helper', /const mine = \+\+seq\.current;[\s\S]*?isStaleReportsResponse\(mine, seq\.current\)\) return;/);
+  must('an emptied last page steps back', /reportsOffsetAfterReload\(offset, page\.items\.length, page\.total\);\s*if \(back !== null\)/);
+  must('a second tap while resolving does nothing', /if \(resolving\.current\) return;[^\n]*\n\s*resolving\.current = true;/);
+  must('resolving latch released in finally', /finally \{\s*resolving\.current = false;\s*setResolvingId\(null\);/);
+  must('the notice comes from the helper', /resolveReportNotice\(outcome, failure\)/);
+  must('403 is the forbidden state', /if \(r\.forbidden\) return forbiddenView;/);
+  must('card words come from reportView', /const v = reportView\(rep, uiLang\);/);
+  must('chemistry warning shown', /noVerifier \? \(/);
+  must('both actions disabled while one is in flight', /disabled=\{inFlight\}[\s\S]*disabled=\{inFlight\}/);
+  must('open reports only get actions', /\{v\.open \? \(/);
+  must('no-reason fallback', /v\.reason \?\? t\('qbAdminReportNoReason'\)/);
+  assert.doesNotMatch(code, /تم التحقق/);
+});
+
 test('the dashboard links the screen, next to the content reports', () => {
   assert.match(dashSrc, /\['\/admin\/artifact-reports', 'document-text-outline', 'بلاغات المحتوى', 'Content reports'\],\s*\['\/admin\/question-bank', 'checkmark-done-outline', 'مراجعة بنك الأسئلة', 'Question bank review'\],/);
 });

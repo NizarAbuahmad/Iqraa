@@ -4704,4 +4704,8 @@ export const ar = {
   qbAdminReportRetired: 'سُحب هذا السؤال من البنك قبل الآن',
   qbAdminReportResolvedApproved: 'سُحب السؤال وأُغلقت بلاغاته',
   qbAdminReportResolvedDismissed: 'أُغلق البلاغ وبقي السؤال في البنك',
+  qbAdminReportAlreadyResolved: 'أُغلق هذا البلاغ قبل لحظات، وحُدّثت القائمة.',
+  qbAdminReportStatusOpen: 'مفتوحة',
+  qbAdminReportStatusApproved: 'سُحب سؤالها',
+  qbAdminReportStatusDismissed: 'أُغلقت دون سحب',
 } as const;
