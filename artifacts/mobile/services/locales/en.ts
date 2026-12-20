@@ -4496,6 +4496,7 @@ export const en = {
     : `Only ${done} of ${requested} retired: the rest changed state before you pressed. The list has been reloaded.`),
   qbAdminEmpty: 'No questions match these filters.',
   qbAdminLoadFailed: 'Could not load the questions. Try again.',
+  qbAdminReportsLoadFailed: 'Could not load the reports. Try again.',
   qbAdminActionFailed: 'That did not go through. The list has been reloaded so you can see what actually changed.',
   qbAdminForbidden: 'This page is for the system admin only.',
   qbAdminKeyLabel: 'Key',

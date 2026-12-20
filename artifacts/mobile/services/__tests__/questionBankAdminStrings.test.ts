@@ -85,6 +85,7 @@ const REPORT_KEYS = [
   'qbAdminReportResolvedApproved', 'qbAdminReportResolvedDismissed', 'qbAdminReportAlreadyResolved',
   'qbAdminReportApproveConfirmTitle', 'qbAdminReportApproveConfirmBody',
   'qbAdminReportStatusOpen', 'qbAdminReportStatusApproved', 'qbAdminReportStatusDismissed',
+  'qbAdminReportsLoadFailed',
 ];
 const textOf = (v: unknown) => (typeof v === 'function' ? [0, 1, 2, 3, 11].map(n => (v as (...a: unknown[]) => string)('س', n, n)).join('\n') : String(v));
 

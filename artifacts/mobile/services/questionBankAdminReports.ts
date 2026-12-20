@@ -9,6 +9,13 @@ import { pageAfterEmptyReload, type ReportStatus } from './questionBankAdmin.ts'
 export const REPORTS_INITIAL_STATUS: ReportStatus = 'open';
 export const REPORT_STATUSES: readonly ReportStatus[] = ['open', 'approved', 'dismissed'];
 
+export type AdminTab = 'drafts' | 'reports';
+
+/** The admin push opens `?tab=reports`; any other value (or none, or a repeated param) opens the drafts tab. */
+export function initialAdminTab(param: string | string[] | undefined): AdminTab {
+  return param === 'reports' ? 'reports' : 'drafts';
+}
+
 /** A response whose request is no longer the latest one (a quick filter tap) must not touch the screen. */
 export function isStaleReportsResponse(mine: number, latest: number): boolean {
   return mine !== latest;

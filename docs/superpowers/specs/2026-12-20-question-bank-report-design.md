@@ -25,9 +25,10 @@ Filing one retires nothing; the row keeps serving until an admin resolves the re
   created: false }`. A first report: `201 { reported: true, created: true }`. Neither response carries the report id
   or any other teacher's data.
 - Filing a report does **not** touch `bank_questions`.
-- After a first report (not a repeat) the admins are told by email, best effort, never failing the call, awaited like
-  the artifact report: lesson label and the reporter's reason only — never the question text, the key or the reporter's
-  identity beyond what the existing artifact-report email already sends.
+- After a first report (not a repeat, and not one an admin filed) the admins are told by push and email, best effort,
+  never failing the call. It is awaited under `pushWithin` (4 s cap: Cloud Run throttles CPU after the response). The
+  push has the lesson label only; the email adds the reporter's reason — never the question text, the key or the
+  reporter's identity beyond what the existing artifact-report email already sends.
 
 ## Data
 
@@ -87,8 +88,13 @@ the catalog by id, as the drafts list does), `type`, `body`, `expectedAnswer`, `
 - `services/questionBankAdmin.ts`: `listReports`, `resolveReport`, `ReportView`, `reportView(r, lang)`.
 - `app/admin/question-bank.tsx`: a top switch «المسودات / البلاغات». The reports tab lists reports with the question
   card (stem, key, how it was established — reusing 3a's view helpers), the reporter's reason and name, and, for an open
-  report, «اعتمد البلاغ (سحب السؤال)» / «تجاهل». Same paging, stale-response `seq` guard and
+  report, «اسحب السؤال من البنك» (approve; a destructive confirm, «سحب السؤال من البنك», comes first) / «أغلق البلاغ»
+  (dismiss). Same paging, stale-response `seq` guard and
   `pageAfterEmptyReload` step-back as the drafts tab. The dashboard tile's count stays drafts-only (unchanged).
+  The admin push carries the lesson label only (the teacher's reason is in the email, never on a lock screen), is not
+  sent when the reporter is a `system_admin`, and opens the screen with `?tab=reports`
+  (`data.screen: "question-bank-reports"`); any other `tab` value opens the drafts tab. The reports tab's load failure
+  has its own string, `qbAdminReportsLoadFailed`.
 - Strings in `locales/ar.ts` and `en.ts`: `qbReport*` (teacher) and `qbAdminReport*` (admin); the existing
   `i18nTerminology` bans apply (no «طلاب», no plain «اقرأ», no «رمز الصف», no "please ").
 - Arabic digits only at display time; maths in the stem is shown as the bank already shows it.

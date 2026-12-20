@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { QuestionBankError } from '../questionBankApi.ts';
 import { ADMIN_PAGE_SIZE } from '../questionBankAdmin.ts';
 import {
-  REPORTS_INITIAL_STATUS, REPORT_STATUSES, isForbiddenReportsError, isStaleReportsResponse, reportsOffsetAfterReload, resolveReportNotice,
+  REPORTS_INITIAL_STATUS, REPORT_STATUSES, initialAdminTab, isForbiddenReportsError, isStaleReportsResponse, reportsOffsetAfterReload, resolveReportNotice,
 } from '../questionBankAdminReports.ts';
 
 test('the tab opens on open reports, and offers the three statuses', () => {
@@ -52,5 +52,12 @@ test('any other failure keeps the item and shows the failure notice', () => {
     new Error('offline'),
   ]) {
     assert.deepEqual(resolveReportNotice('dismissed', e), { key: 'qbAdminActionFailed', error: true, reload: true });
+  }
+});
+
+test('the screen opens on the reports tab only for ?tab=reports', () => {
+  assert.equal(initialAdminTab('reports'), 'reports');
+  for (const other of [undefined, '', 'drafts', 'Reports', 'x', ['reports', 'drafts']]) {
+    assert.equal(initialAdminTab(other), 'drafts');
   }
 });

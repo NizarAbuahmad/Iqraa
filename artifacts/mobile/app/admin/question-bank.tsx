@@ -9,6 +9,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
 import { useColors } from '@/hooks/useColors';
@@ -31,7 +32,8 @@ import {
   type AdminDraft, type AdminListQuery, type AdminReport, type ReportStatus,
 } from '@/services/questionBankAdmin';
 import {
-  REPORTS_INITIAL_STATUS, REPORT_STATUSES, isForbiddenReportsError, isStaleReportsResponse, reportsOffsetAfterReload, resolveReportNotice,
+  REPORTS_INITIAL_STATUS, REPORT_STATUSES, initialAdminTab, isForbiddenReportsError, isStaleReportsResponse, reportsOffsetAfterReload,
+  resolveReportNotice, type AdminTab,
 } from '@/services/questionBankAdminReports';
 import type { BankType } from '@/services/questionBank';
 
@@ -246,7 +248,8 @@ export default function QuestionBankAdminScreen() {
   const insets = useSafeAreaInsets();
   const surface = useSurface();
   const s = useAdminDrafts();
-  const [tab, setTab] = useState<'drafts' | 'reports'>('drafts');
+  const params = useLocalSearchParams<{ tab?: string | string[] }>();
+  const [tab, setTab] = useState<AdminTab>(() => initialAdminTab(params.tab));
   const r = useAdminReports(s.isAdmin && tab === 'reports');
   const align = isRTL ? 'right' : 'left';
   const row = isRTL ? 'row-reverse' : 'row';
@@ -466,7 +469,7 @@ export default function QuestionBankAdminScreen() {
       {r.loading ? (
         <ActivityIndicator color={colors.primary} style={{ marginTop: SPACE.section }} />
       ) : r.loadFailed ? (
-        <LoadError message={t('qbAdminLoadFailed')} onRetry={() => { void r.load(); }} />
+        <LoadError message={t('qbAdminReportsLoadFailed')} onRetry={() => { void r.load(); }} />
       ) : r.items.length === 0 ? (
         <EmptyState icon="checkmark-done-outline" title={t('qbAdminReportsEmpty')} />
       ) : (
