@@ -10,6 +10,40 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Question bank, PR 3b — teacher report flow — 2026-12-20
+
+**What:** a teacher can report a problem with an approved bank question, and a `system_admin` works the reports in a new «البلاغات» tab
+(design: `docs/superpowers/specs/2026-12-20-question-bank-report-design.md`, plan: `docs/superpowers/plans/2026-12-20-question-bank-pr3b.md`).
+Stacked on 3a (#1742). Still behind `QUESTION_BANK_ENABLED` and the hidden Tools card, so **no «ما الجديد» entry**: nobody outside the flag can see it.
+- Table `bank_question_reports` (migration `0039`, additive, starts with `SET LOCAL lock_timeout = '5s'`): one open report per (question, reporter)
+  by a partial unique index; RLS PROTECTED, a teacher reads and inserts only their own, no UPDATE/DELETE policy (admin writes go through `systemDb`).
+- `POST /question-bank/questions/:id/report` `{reason?}` (trimmed, ≤500 chars): only an approved catalog row is reportable. Own rows, other teachers'
+  rows, drafts, retired rows, unknown and malformed ids all answer the same 404 `not_found`. First report 201 `created:true`, a repeat 200
+  `created:false`; neither carries an id. A report never touches `bank_questions`.
+- After a first report the admins get a push and an email, awaited but capped (`pushWithin`), skipped when the reporter is a `system_admin`. The push
+  body is the lesson label only; the reason goes in the email only. The tap opens `/admin/question-bank?tab=reports`.
+- `GET /moderation/question-bank/reports?status=` and `POST …/reports/:id/resolve {outcome}` (`system_admin` only). `approved` runs in one
+  transaction (`FOR UPDATE` on the report), soft-retires the question and closes every open sibling report; `dismissed` closes that one report.
+  400 bad outcome, 404 unknown id, 409 `already_resolved`.
+- App: a «أبلغ عن مشكلة» action on bank rows that are not the teacher's own (modal with a 500-character counter, sent state per screen), and the
+  admin tab with status chips, a pager, and a destructive confirm before «اسحب السؤال من البنك».
+
+**Verified:** root typecheck; api-server build + test 4761/4761, 0 skipped (throwaway Postgres, `REQUIRE_DB_TESTS=true`); lib/db 96/96; mobile
+11365 pass, 0 fail, 10 skipped. Browser (real API built bundle with the flag on, throwaway DB, web build, 390×844): a teacher reported a row (modal,
+counter «57 / 500» with mixed Arabic/Latin text, the «Report sent» state, row stored `open`; English UI); the admin tab listed it with the reason, then **dismiss** closed
+the report and kept the question, **approve** showed the confirm, retired the row, closed the report, and the teacher's list no longer showed it;
+Arabic RTL dark, English light.
+
+**Not verified:** a device (touch, real keyboard, safe-area); a real push or email (tests drive the built bundle, so the notifier cannot be spied
+on; the admin-skip is proven by a predicate test plus a 201 case); the push deep link on an already-mounted admin screen (the tab is read at mount);
+the teacher modal in Arabic and in dark, and the admin tab in English dark, were not looked at (the admin tab was seen in Arabic dark and English light). The confirm's red button wraps to three lines in English at 390 px.
+
+**Known limits:** approving retires the question for everyone, including a teacher who already used it (a saved paper is unchanged); there is no
+un-retire route; a retire from the 3a drafts screen leaves open reports on that row open; two admins approving different reports on the same
+question at the same moment can deadlock (one gets a 500 and rolls back, nothing half-written); the reports list clamps `limit`/`offset` where the
+3a drafts list answers 400; there is no concurrent double-resolve test; the screen pins are source-text scans; the Arabic open-count label
+(`qbAdminReportOpenCount`) uses the singular form for 100 and 200; no real batch has been run.
+
 ## Question bank, PR 3a — AI batch and approval — 2026-12-20
 
 **What:** an operator can generate AI draft questions for the bank, and a `system_admin` can read, approve or retire them
