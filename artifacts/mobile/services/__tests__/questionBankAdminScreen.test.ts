@@ -163,6 +163,8 @@ test('the dashboard links the screen, next to the content reports', () => {
   assert.match(dashSrc, /\['\/admin\/artifact-reports', 'document-text-outline', 'بلاغات المحتوى', 'Content reports'\],\s*\['\/admin\/question-bank', 'checkmark-done-outline', 'مراجعة بنك الأسئلة', 'Question bank review'\],/);
 });
 
-test('this change adds no «ما الجديد» entry (admin-only, bank flagged off)', () => {
-  assert.doesNotMatch(read('services', 'whatsNew.ts'), /question-bank|بنك الأسئلة — المراجعة/);
+test('«ما الجديد» announces the teacher bank only, never the admin review screen', () => {
+  const src = read('services', 'whatsNew.ts');
+  assert.doesNotMatch(src, /\/admin\/question-bank|بنك الأسئلة — المراجعة/);
+  assert.match(src, /id: 'question-bank',[\s\S]*?roles: \['teacher'\],[\s\S]*?route: '\/ai-tools\/question-bank',\s*toolId: 'question-bank',/);
 });

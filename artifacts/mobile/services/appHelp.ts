@@ -231,7 +231,7 @@ const SCREENS: AppPlace[] = [
   { id: 'import-students', route: '/classes', labelKey: 'myClasses', pathKeys: ['tabProfile'], isTool: false, keywords: [], howKey: 'howImportStudents' },
   { id: 'attendance', route: '/classes', labelKey: 'myClasses', pathKeys: ['tabProfile'], isTool: false, keywords: [], howKey: 'howAttendance' },
   { id: 'offline', route: '/faq', labelKey: 'faqTitle', pathKeys: [], isTool: false, keywords: [], howKey: 'howOffline' },
-  { id: 'question-bank', route: '/evaluations', labelKey: 'evaluations', pathKeys: ['tabCreate', 'tabTools', 'toolsAfterClass'], isTool: false, keywords: [], howKey: 'howQuestionBank' },
+  { id: 'question-bank', route: '/ai-tools/question-bank', labelKey: 'qbTitle', pathKeys: ['tabCreate', 'tabTools', 'toolsAfterClass'], isTool: true, keywords: [], howKey: 'howQuestionBank' },
   { id: 'exam-reminder', route: '/evaluations', labelKey: 'evaluations', pathKeys: ['tabCreate', 'tabTools', 'toolsAfterClass'], isTool: false, keywords: [], howKey: 'howExamReminder' },
   // The tenth live pass (2026-10-20). The lab, the math corner and the Quran corner
   // are tiles on the Library tab, found by anchored rules only: «chemistry lab» alone

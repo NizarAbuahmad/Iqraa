@@ -40,6 +40,16 @@ const ALL_ROLES: readonly TourRole[] = ['teacher', 'student', 'parent'];
 /** Newest first. Append above the top entry; never edit an `id` that has shipped. */
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: 'question-bank',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-21',
+    roles: ['teacher'],
+    titleKey: 'whatsNewQuestionBankTitle',
+    bodyKey: 'whatsNewQuestionBankBody',
+    route: '/ai-tools/question-bank',
+    toolId: 'question-bank',
+  },
+  {
     id: 'class-goal',
     // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
     date: '2026-12-16',

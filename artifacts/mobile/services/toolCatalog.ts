@@ -241,13 +241,13 @@ const AFTER_CLASS_ALL: ToolDef[] = [
     ...look('teaching-strategies'),
     route: '/teaching-strategies',
   },
-  // hidden until QUESTION_BANK_ENABLED is turned on: the enabling PR removes this and adds the ما الجديد entry
+  // The bank answers only while the server's QUESTION_BANK_ENABLED is on; the screen says «not available» while it is
+  // off, so turn the flag on (and seed the book questions) before this reaches a device. See docs/deploying.md.
   {
     id: 'question-bank',
     titleKey: 'qbTitle',
     descKey: 'qbSubtitle',
     route: '/ai-tools/question-bank',
-    hidden: true,
     ...look('question-bank'),
   },
 ];
