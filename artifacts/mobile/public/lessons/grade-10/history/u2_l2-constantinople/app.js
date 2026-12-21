@@ -213,6 +213,12 @@
     g.lineTo(x2 - h * Math.cos(a + 0.45), y2 - h * Math.sin(a + 0.45)); g.closePath(); g.fill();
   }
   function clear() { g.fillStyle = '#0a1b2b'; g.fillRect(0, 0, cw, ch); }
+  function rrect(x, y, w, h, r) {
+    g.beginPath(); g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r);
+    g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r);
+    g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.closePath();
+  }
 
   /* ============================================================ STEPS + UI */
   function fmt(x, d) { return (+x).toFixed(d == null ? 0 : d); }
@@ -259,12 +265,10 @@
     ctlEl.appendChild(d); d.querySelector('button').addEventListener('click', fn);
   }
 
-  /* ============================================================ MAP (schematic) */
+  /* ============================================================ MAP (schematic, animated) */
   // World coordinates 0..100 (x, right) by 0..80 (y, down). West = Europe, east = Asia. Not to scale.
   var W = { s: 1, ox: 0, oy: 0 };
-  function view() {
-    W.s = Math.min(cw / 100, ch / 80); W.ox = (cw - 100 * W.s) / 2; W.oy = 0;
-  }
+  function view() { W.s = Math.min(cw / 100, ch / 80); W.ox = (cw - 100 * W.s) / 2; W.oy = 0; }
   function X(x) { return W.ox + x * W.s; }
   function Y(y) { return W.oy + y * W.s; }
   function path(pts, close) {
@@ -275,113 +279,268 @@
     path(pts); g.lineWidth = w * W.s; g.strokeStyle = col; g.lineCap = 'round'; g.lineJoin = 'round';
     g.setLineDash(dash ? dash.map(function (d) { return d * W.s; }) : []); g.stroke(); g.setLineDash([]);
   }
-  var SEA = '#12527a', LAND = '#1b2f28', OTT = 'rgba(205,70,60,.32)', BYZ = 'rgba(214,190,120,.34)';
+  function rnd(i) { var x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+  function frac(x) { return x - Math.floor(x); }
+  var SEA = '#0f4c75', SEA2 = '#12608f', LAND = '#26382a', OTT = 'rgba(205,70,60,.26)', BYZ = 'rgba(214,190,120,.30)';
   var BOS = [[62, 5], [60, 18], [57, 30], [56, 40], [55, 49]];
   var GH = [[56, 42], [47, 39.5], [37, 36.5], [27, 34.5]];
   var CITY = [[22, 36], [26, 34.5], [37, 36.5], [47, 39.5], [55, 43], [55, 56], [50, 59], [22, 59]];
+  var MARMARA = [[0, 61], [30, 57], [52, 60], [70, 63], [100, 59], [100, 80], [0, 80]];
+  var DOMES = [[37, 49, 3.4], [30, 46, 1.9], [45, 46, 2], [43, 54.5, 1.7], [30, 54, 1.6], [49, 51, 1.5]];
+  function pip(x, y, poly) {
+    var inside = false;
+    for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      var xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1];
+      if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  }
+  var HOUSES = null;
+  function makeHouses() {
+    HOUSES = [];
+    for (var i = 0; i < 400 && HOUSES.length < 80; i++) {
+      var x = 24 + rnd(i) * 30, y = 37 + rnd(i + 999) * 22;
+      if (!pip(x, y, CITY)) continue;
+      var near = false; DOMES.forEach(function (d) { if (Math.hypot(x - d[0], y - d[1]) < d[2] + 1.6) near = true; });
+      if (near) continue;
+      HOUSES.push([x, y, 1.2 + rnd(i + 5) * 1.2, 1 + rnd(i + 9) * 1.1, rnd(i + 3)]);
+    }
+  }
   function bez(p0, p1, p2, k) {
     var a = 1 - k; return [a * a * p0[0] + 2 * a * k * p1[0] + k * k * p2[0], a * a * p0[1] + 2 * a * k * p1[1] + k * k * p2[1]];
   }
-  function ship(x, y, ang, col, sc) {
-    var s = (sc || 1) * W.s * 1.6; g.save(); g.translate(X(x), Y(y)); g.rotate(ang || 0);
-    g.fillStyle = col || '#e9d9b0'; g.beginPath(); g.moveTo(-s, 0); g.lineTo(s, 0); g.lineTo(s * 0.6, s * 0.55); g.lineTo(-s * 0.6, s * 0.55); g.closePath(); g.fill();
-    g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, -s * 1.1); g.lineTo(s * 0.7, -s * 0.1); g.lineTo(0, -s * 0.1); g.closePath(); g.fill();
-    g.restore();
-  }
   function label(s, x, y, size, col, al) { txt(s, X(x), Y(y), Math.max(10, size * W.s), col || '#cfe3ef', al || 'center', false, 600); }
 
-  // o: { goals:[idx..] highlighted, fort, fleet, treaty (0..1), way, aroundT, bumpT, day, fallen, hot }
+  // a top-down sailing ship; bow points along +x before rotation
+  function ship(x, y, ang, sc, col) {
+    var s = (sc || 1) * W.s * 1.9; g.save(); g.translate(X(x), Y(y)); g.rotate(ang || 0);
+    g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = Math.max(1, 0.22 * s); g.lineCap = 'round';
+    g.beginPath(); g.moveTo(-s * 1.1, -s * 0.25); g.lineTo(-s * 2.7, -s * 0.55); g.moveTo(-s * 1.1, s * 0.25); g.lineTo(-s * 2.7, s * 0.55); g.stroke();
+    g.beginPath(); g.moveTo(s * 1.35, 0); g.quadraticCurveTo(s * 0.4, -s * 0.7, -s * 1.1, -s * 0.52);
+    g.lineTo(-s * 1.1, s * 0.52); g.quadraticCurveTo(s * 0.4, s * 0.7, s * 1.35, 0); g.closePath();
+    g.fillStyle = '#6a4727'; g.fill(); g.lineWidth = Math.max(1, 0.12 * s); g.strokeStyle = '#2a1a0c'; g.stroke();
+    g.save(); g.scale(0.8, 0.7); g.beginPath(); g.moveTo(s * 1.3, 0); g.quadraticCurveTo(s * 0.4, -s * 0.7, -s * 1.1, -s * 0.52);
+    g.lineTo(-s * 1.1, s * 0.52); g.quadraticCurveTo(s * 0.4, s * 0.7, s * 1.3, 0); g.fillStyle = '#a57d4c'; g.fill(); g.restore();
+    [-0.35, 0.45].forEach(function (k) {
+      g.beginPath(); g.moveTo(k * s, -s * 1.0); g.quadraticCurveTo(k * s + s * 0.42, 0, k * s, s * 1.0);
+      g.lineTo(k * s - s * 0.14, s * 1.0); g.quadraticCurveTo(k * s + s * 0.24, 0, k * s - s * 0.14, -s * 1.0); g.closePath();
+      g.fillStyle = '#f4ecd8'; g.fill();
+    });
+    g.fillStyle = col || '#d4382f'; g.fillRect(s * 1.0, -s * 0.12, s * 0.35, s * 0.24);
+    g.restore();
+  }
+  function figure(x, y, col, sc, weapon, turban) {
+    var s = W.s * (sc || 1), px = X(x), py = Y(y) + Math.sin(st.t * 9 + x * 5) * 0.12 * s;
+    g.fillStyle = col; g.fillRect(px - 0.45 * s, py - 1.2 * s, 0.9 * s, 1.5 * s);
+    g.fillStyle = '#e8c9a0'; g.beginPath(); g.arc(px, py - 1.7 * s, 0.45 * s, 0, TAU); g.fill();
+    g.fillStyle = turban || col; g.beginPath(); g.arc(px, py - 1.85 * s, 0.52 * s, Math.PI, TAU); g.fill();
+    if (weapon) { g.strokeStyle = '#d8c89a'; g.lineWidth = Math.max(1, 0.18 * s); g.beginPath(); g.moveTo(px + 0.75 * s, py + 0.3 * s); g.lineTo(px + 0.75 * s, py - 3 * s); g.stroke(); }
+  }
+  function flag(x, y, h, col) {
+    var s = W.s, px = X(x), py = Y(y);
+    g.strokeStyle = '#e9e2cf'; g.lineWidth = Math.max(1, 0.22 * s); g.beginPath(); g.moveTo(px, py); g.lineTo(px, py - h * s); g.stroke();
+    var w = h * 0.62 * s, fh = h * 0.38 * s, top = py - h * s;
+    g.beginPath(); g.moveTo(px, top);
+    for (var i = 0; i <= 10; i++) g.lineTo(px + w * i / 10, top + Math.sin(st.t * 4 + i * 0.7) * 0.12 * fh);
+    for (var j = 10; j >= 0; j--) g.lineTo(px + w * j / 10, top + fh + Math.sin(st.t * 4 + j * 0.7) * 0.12 * fh);
+    g.closePath(); g.fillStyle = col || '#c0392b'; g.fill();
+    var cx = px + w * 0.4, cy = top + fh / 2, r = fh * 0.3;
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.fill();
+    g.fillStyle = col || '#c0392b'; g.beginPath(); g.arc(cx + r * 0.35, cy, r * 0.82, 0, TAU); g.fill();
+  }
+  function cannon(fireK) {
+    var s = W.s, kick = fireK < 0.1 ? (1 - fireK / 0.1) * 0.9 : 0, bx = 4 - kick, by = 52;
+    g.fillStyle = '#4a3320'; g.beginPath(); g.arc(X(bx + 1.5), Y(by + 1.6), 1.7 * s, 0, TAU); g.fill();
+    g.fillStyle = '#7a5530'; g.beginPath(); g.arc(X(bx + 1.5), Y(by + 1.6), 0.9 * s, 0, TAU); g.fill();
+    g.save(); g.translate(X(bx + 1.5), Y(by + 0.6)); g.rotate(-0.1);
+    g.fillStyle = '#2f3438'; g.fillRect(0, -1.1 * s, 8.2 * s, 2.2 * s);
+    g.fillStyle = '#4b5258'; g.fillRect(0, -1.1 * s, 8.2 * s, 0.6 * s);
+    g.fillStyle = '#1b1e21'; g.fillRect(7.6 * s, -1.4 * s, 1 * s, 2.8 * s);
+    g.restore();
+  }
+  var MUZ = [12.6, 51.2], IMP = [21.4, 49];
+
+  // o: { goals, fort, fleet, treaty (0..1), siege, way, aroundT, bumpT, day, fallen, sort }
   function drawMap(o) {
-    view(); clear();
-    g.fillStyle = LAND; g.fillRect(0, 0, cw, ch);
-    // Ottoman lands: Europe side (north-west) and Asia side (east)
+    view(); clear(); if (!HOUSES) makeHouses();
+    var t = st.t, fl = o.fallen || 0, day = o.day || 1;
+    // land
+    var lg = g.createLinearGradient(0, 0, 0, ch); lg.addColorStop(0, '#2b4030'); lg.addColorStop(1, '#223024');
+    g.fillStyle = lg; g.fillRect(0, 0, cw, ch);
+    for (var i = 0; i < 90; i++) { g.fillStyle = 'rgba(255,255,255,' + (0.025 + rnd(i + 40) * 0.03) + ')'; g.beginPath(); g.arc(X(rnd(i) * 100), Y(8 + rnd(i + 7) * 52), (0.25 + rnd(i + 2) * 0.5) * W.s, 0, TAU); g.fill(); }
     g.fillStyle = OTT; path([[0, 6], [58, 6], [60, 18], [57, 30], [26, 33], [18, 36], [18, 80], [0, 80]], true); g.fill();
     path([[64, 5], [100, 5], [100, 80], [56, 80], [58, 49], [57, 30], [60, 18]], true); g.fill();
-    // seas
+    // seas with moving waves
     g.fillStyle = SEA; g.fillRect(0, 0, cw, Y(5.5));
-    g.beginPath(); g.moveTo(X(0), Y(61)); g.quadraticCurveTo(X(30), Y(57), X(52), Y(60)); g.quadraticCurveTo(X(70), Y(63), X(100), Y(59)); g.lineTo(X(100), Y(80)); g.lineTo(X(0), Y(80)); g.closePath(); g.fill();
-    line(BOS, 6.5, SEA); line(GH, 3.2, SEA);
+    path(MARMARA, true); g.fillStyle = SEA; g.fill();
+    g.save(); path(MARMARA, true); g.clip();
+    for (var r = 0; r < 7; r++) {
+      g.beginPath();
+      for (var xx = 0; xx <= 100; xx += 2) { var yy = 62 + r * 2.6 + Math.sin(xx * 0.22 + t * 1.2 + r * 1.7) * 0.5; if (xx) g.lineTo(X(xx), Y(yy)); else g.moveTo(X(xx), Y(yy)); }
+      g.strokeStyle = 'rgba(255,255,255,.09)'; g.lineWidth = 0.25 * W.s; g.stroke();
+    }
+    g.restore();
+    for (var r2 = 0; r2 < 2; r2++) {
+      g.beginPath();
+      for (var x2 = 0; x2 <= 100; x2 += 2) { var y2 = 1.8 + r2 * 1.6 + Math.sin(x2 * 0.25 + t * 1.1 + r2) * 0.4; if (x2) g.lineTo(X(x2), Y(y2)); else g.moveTo(X(x2), Y(y2)); }
+      g.strokeStyle = 'rgba(255,255,255,.1)'; g.lineWidth = 0.25 * W.s; g.stroke();
+    }
+    line(BOS, 6.5, SEA); line(BOS, 3.2, SEA2); line(GH, 3.2, SEA);
+    for (var w = 0; w < 6; w++) { var kk = frac(t * 0.08 + w / 6), bp = bez([62, 5], [57, 30], [55, 49], kk); g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(X(bp[0] + 1), Y(bp[1]), 1.4 * W.s, 0.22 * W.s); }
+    // sultan's hill
+    g.fillStyle = '#34553c'; g.beginPath(); g.ellipse(X(9), Y(31), 6.5 * W.s, 3.6 * W.s, 0, 0, TAU); g.fill();
+    g.fillStyle = '#3f6a49'; g.beginPath(); g.ellipse(X(9), Y(30.4), 4.6 * W.s, 2.4 * W.s, 0, 0, TAU); g.fill();
     // the city
-    var fl = o.fallen || 0;
+    path(CITY, true); g.fillStyle = '#5d5436'; g.fill();
     path(CITY, true); g.fillStyle = BYZ; g.fill();
+    HOUSES.forEach(function (h) { g.fillStyle = h[4] > 0.5 ? '#a98a63' : '#8c6f4d'; g.fillRect(X(h[0]), Y(h[1]), h[2] * W.s, h[3] * W.s); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(X(h[0]), Y(h[1] + h[3] * 0.7), h[2] * W.s, h[3] * 0.3 * W.s); });
+    DOMES.forEach(function (d, k) {
+      var cx = X(d[0]), cy = Y(d[1]), rr = d[2] * W.s;
+      g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.arc(cx + rr * 0.15, cy + rr * 0.2, rr, 0, TAU); g.fill();
+      var dg = g.createRadialGradient(cx - rr * 0.3, cy - rr * 0.3, rr * 0.1, cx, cy, rr); dg.addColorStop(0, '#f1d58a'); dg.addColorStop(1, k === 0 ? '#9a6b24' : '#a8844a');
+      g.fillStyle = dg; g.beginPath(); g.arc(cx, cy, rr, 0, TAU); g.fill();
+      g.strokeStyle = '#7a5a28'; g.lineWidth = Math.max(1, 0.12 * W.s); g.stroke();
+    });
     if (fl > 0) { path(CITY, true); g.fillStyle = 'rgba(205,70,60,' + (0.5 * fl) + ')'; g.fill(); }
-    g.lineWidth = 1.2 * W.s; g.strokeStyle = 'rgba(220,205,160,.6)'; g.stroke();
-    // land walls (west side) and sea walls
-    line([[22, 36], [22, 59]], 1.7, '#d9cfa8');
-    for (var k = 0; k < 6; k++) { g.fillStyle = '#d9cfa8'; g.fillRect(X(21), Y(37 + k * 3.8), 2 * W.s, 1.6 * W.s); }
-    line([[26, 34.8], [37, 36.8], [47, 39.8], [55, 43.2]], 0.7, '#d9cfa8');
+    g.lineWidth = 1.1 * W.s; g.strokeStyle = 'rgba(220,205,160,.7)'; path(CITY, true); g.stroke();
+    // land wall: towers, cracks, breach
+    line([[22, 36], [22, 59]], 1.5, '#cdbf93');
+    for (var k = 0; k < 6; k++) {
+      var ty = 37 + k * 3.8; g.fillStyle = '#e0d5ab'; g.fillRect(X(20.9), Y(ty), 2.2 * W.s, 2.4 * W.s);
+      g.fillStyle = '#9c8f66'; for (var c = 0; c < 3; c++) g.fillRect(X(20.9 + c * 0.85), Y(ty - 0.5), 0.5 * W.s, 0.6 * W.s);
+    }
+    line([[26, 34.8], [37, 36.8], [47, 39.8], [55, 43.2]], 0.7, '#cdbf93');
+    var dmg = o.siege ? clamp((day - 1) / 53, 0, 1) : 0;
+    if (dmg > 0) {
+      var nc = Math.floor(dmg * 8);
+      for (var c2 = 0; c2 < nc; c2++) {
+        var cy0 = 38 + rnd(c2 + 60) * 19; g.beginPath(); g.moveTo(X(21.2), Y(cy0));
+        for (var z = 1; z <= 4; z++) g.lineTo(X(21.2 + z * 0.45 + rnd(c2 * 7 + z) * 0.3), Y(cy0 + (z % 2 ? 0.9 : -0.2) + z * 0.4));
+        g.strokeStyle = '#2a2418'; g.lineWidth = 0.28 * W.s; g.stroke();
+      }
+      if (dmg > 0.85 || fl > 0) {
+        g.fillStyle = '#5d5436'; g.fillRect(X(20.6), Y(48), 2.9 * W.s, 4 * W.s);
+        for (var rb = 0; rb < 9; rb++) { g.fillStyle = rb % 2 ? '#bfb28a' : '#8f835f'; g.beginPath(); g.arc(X(19.8 + rnd(rb + 20) * 3.8), Y(48.4 + rnd(rb + 30) * 3.6), 0.5 * W.s, 0, TAU); g.fill(); }
+      }
+    }
     // labels
     label('البحر الأسود', 30, 3, 2.6, '#9cc4dc'); label('بحر مرمرة', 40, 70, 2.8, '#9cc4dc');
-    label('مضيق البسفور', 70, 24, 2.3, '#9cc4dc', 'left'); label('الخليج (القرن الذهبي)', 32, 31, 2, '#9cc4dc');
-    label('أوروبا', 8, 14, 3.2, 'rgba(255,255,255,.55)'); label('آسيا', 84, 14, 3.2, 'rgba(255,255,255,.55)');
-    label(fl > 0.5 ? 'إسطنبول' : 'القسطنطينية', 38, 50, 3.4, fl > 0.5 ? '#ffd9d4' : '#f3e7bd');
-    label('أسوار برية', 15, 48, 2, '#d9cfa8');
-    g.fillStyle = 'rgba(255,255,255,.55)'; g.font = '600 ' + Math.max(10, 2 * W.s) + 'px ' + FONT; g.textAlign = 'center';
-    label('الأراضي العثمانية', 10, 24, 2.1, '#ffb3aa'); label('الأراضي العثمانية', 84, 40, 2.1, '#ffb3aa');
-    // goals highlights (stage 0)
-    var gl = o.goals || [];
-    if (gl.indexOf(0) >= 0) { // borders and influence: arrows outward from both sides
-      arrow(X(14), Y(20), X(6), Y(14), '#ffd37a', 2.4); arrow(X(88), Y(30), X(96), Y(24), '#ffd37a', 2.4);
-    }
-    if (gl.indexOf(1) >= 0) { // byzantine threat: arrows from the city into Ottoman land
-      arrow(X(24), Y(44), X(10), Y(44), '#ff6b6b', 2.4); arrow(X(54), Y(47), X(70), Y(52), '#ff6b6b', 2.4);
-    }
-    if (gl.indexOf(2) >= 0) { // gateway to Europe / Balkans
-      arrow(X(34), Y(34), X(20), Y(12), '#7ad3ff', 2.4); label('البلقان', 22, 9, 2.2, '#7ad3ff');
-    }
+    label('مضيق البسفور', 72, 24, 2.3, '#9cc4dc', 'left'); label('الخليج (القرن الذهبي)', 32, 31, 2, '#9cc4dc');
+    label('أوروبا', 8, 10, 3.2, 'rgba(255,255,255,.55)'); label('آسيا', 84, 12, 3.2, 'rgba(255,255,255,.55)');
+    label(fl > 0.5 ? 'إسطنبول' : 'القسطنطينية', 38, 57.4, 2.8, fl > 0.5 ? '#ffd9d4' : '#f3e7bd');
+    label('أسوار برية', 15, 61, 2, '#d9cfa8');
+    label('الأراضي العثمانية', 12, 18, 2.1, '#ffb3aa'); label('الأراضي العثمانية', 84, 42, 2.1, '#ffb3aa');
+    // sultan and banner on the hill (not on the sorting screen)
+    if (!o.sort) { flag(11.5, 30, 7, '#c0392b'); figure(8.6, 31.2, '#6a2a8c', 1.7, false, '#f5f0e0'); }
+    // goal arrows (pulsing)
+    var gl = o.goals || [], pul = 2.2 + Math.sin(t * 4) * 0.7;
+    if (gl.indexOf(0) >= 0) { arrow(X(15), Y(21), X(6), Y(15), '#ffd37a', pul); arrow(X(88), Y(30), X(96), Y(24), '#ffd37a', pul); }
+    if (gl.indexOf(1) >= 0) { arrow(X(24), Y(45), X(10), Y(45), '#ff6b6b', pul); arrow(X(54), Y(47), X(70), Y(52), '#ff6b6b', pul); }
+    if (gl.indexOf(2) >= 0) { arrow(X(34), Y(34), X(20), Y(12), '#7ad3ff', pul); label('البلقان', 22, 8, 2.2, '#7ad3ff'); }
     // preparations
     var pf = o.fort || 0, pe = o.fleet || 0, pt = o.treaty || 0;
     if (pf > 0) {
-      var a = ease(pf); g.globalAlpha = a; g.fillStyle = '#e8dcc0';
-      g.fillRect(X(53.2), Y(21 - 3 * a), 3 * W.s, 3 * a * W.s); g.fillRect(X(53.2), Y(18 - 3 * a), 0.8 * W.s, 1.2 * W.s); g.fillRect(X(55.4), Y(18 - 3 * a), 0.8 * W.s, 1.2 * W.s);
-      g.globalAlpha = 1; label('قلعة الروملي', 48, 17, 2, '#f3e7bd');
+      var a = ease(pf); g.globalAlpha = a; var fx = 51.8, fy = 17.5, fs = 4.6 * a;
+      g.fillStyle = '#e6dcc0'; g.fillRect(X(fx), Y(fy - fs / 2), fs * W.s, fs * W.s);
+      g.strokeStyle = '#8f835f'; g.lineWidth = 0.2 * W.s; g.strokeRect(X(fx), Y(fy - fs / 2), fs * W.s, fs * W.s);
+      [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(function (c4) { g.fillStyle = '#f4ecd0'; g.beginPath(); g.arc(X(fx + c4[0] * fs), Y(fy - fs / 2 + c4[1] * fs), 1.1 * a * W.s, 0, TAU); g.fill(); g.strokeStyle = '#8f835f'; g.stroke(); });
+      g.fillStyle = '#9c8f66'; g.fillRect(X(fx + fs * 0.35), Y(fy - fs * 0.1), fs * 0.3 * W.s, fs * 0.4 * W.s);
+      g.globalAlpha = 1; label('قلعة الروملي', 46, 12.5, 2, '#f3e7bd');
     }
-    if (pe > 0) {
-      for (var i = 0; i < 5; i++) { g.globalAlpha = ease(pe * 5 - i); ship(61.5 + (i % 2) * 1.6, 12 + i * 4.2, Math.PI / 2 + 0.2, '#e9d9b0', 1); }
+    if (pe > 0 && !o.siege) {
+      for (var i3 = 0; i3 < 5; i3++) { g.globalAlpha = ease(pe * 5 - i3); ship(61.2 + (i3 % 2) * 1.6, 12 + i3 * 4.2, Math.PI / 2 + 0.12, 1, '#d4382f'); }
       g.globalAlpha = 1;
-      for (var j = 0; j < 8; j++) { g.globalAlpha = ease(pe * 8 - j); g.fillStyle = '#e66'; g.fillRect(X(8 + (j % 4) * 3), Y(40 + Math.floor(j / 4) * 4), 1.8 * W.s, 1.8 * W.s); }
-      g.globalAlpha = 1; label('الأسطول', 69, 16, 2, '#f3e7bd');
+      var nsol = Math.round(18 * pe);
+      for (var j = 0; j < nsol; j++) { figure(5 + (j % 6) * 2.4, 36 + Math.floor(j / 6) * 3.4, '#b83b2e', 0.95, true, '#f0e6d0'); }
+      g.globalAlpha = ease(pe); cannon(1); g.globalAlpha = 1;
+      label('الأسطول', 69, 16, 2, '#f3e7bd'); label('الجيش', 11, 34, 2, '#f3e7bd');
     }
     if (pt > 0) {
-      g.globalAlpha = ease(pt); line([[8, 66], [30, 70], [52, 68], [76, 66]], 0.6, '#f5d27a', [2, 1.4]); g.globalAlpha = 1;
-      label('معاهدات', 40, 75, 2.2, '#f5d27a');
+      g.globalAlpha = ease(pt); line([[8, 66], [30, 70], [52, 68], [76, 66]], 0.5, '#f5d27a', [2, 1.4]);
+      [[8, 66], [52, 68], [76, 66]].forEach(function (p) { g.fillStyle = '#f4ecd8'; g.fillRect(X(p[0]) - W.s, Y(p[1]) - 0.7 * W.s, 2 * W.s, 1.4 * W.s); g.fillStyle = '#c0392b'; g.beginPath(); g.arc(X(p[0]), Y(p[1]), 0.4 * W.s, 0, TAU); g.fill(); });
+      g.globalAlpha = 1; label('معاهدات', 40, 75, 2.2, '#f5d27a');
     }
-    // siege (stage 2)
+    // the siege
     if (o.siege) {
-      var day = o.day || 1, camp = Math.min(1, 0.25 + day / 20);
-      for (var c = 0; c < 10; c++) {
-        if (c / 10 > camp) break;
-        g.fillStyle = '#e66'; var cx = 7 + (c % 5) * 2.6, cy = 40 + Math.floor(c / 5) * 5; g.beginPath(); g.moveTo(X(cx), Y(cy - 1.4)); g.lineTo(X(cx + 1.2), Y(cy + 0.8)); g.lineTo(X(cx - 1.2), Y(cy + 0.8)); g.closePath(); g.fill();
+      var camp = Math.min(1, 0.3 + day / 18), nAtt = Math.round(5 + camp * 9);
+      for (var q = 0; q < nAtt; q++) {
+        var px = 12 + 8 * frac(t * 0.16 + q * 0.137), py = 37 + (q % 9) * 2.3;
+        if (px > 19.6) continue; figure(px, py, '#b83b2e', 0.95, true, '#f0e6d0');
       }
-      // chain across the mouth of the Golden Horn
-      line([[54.2, 40.2], [54.2, 45]], 0.6, '#b9c0c8', [0.8, 0.5]); label('السلسلة', 60, 47, 2, '#cfd6dc', 'left');
-      // fleet in the Bosphorus
-      var bump = o.bumpT || 0, ar = o.aroundT || 0;
-      for (var n = 0; n < 5; n++) {
-        var px = 59.5 + (n % 2) * 1.8, py = 30 + n * 2.6, ang = Math.PI / 2;
-        if (o.way === 'direct') { py = 30 + n * 2.6; px = 59.5 - ease(Math.min(1, bump * 1.4)) * (4.5 + n * 0.4) + (n % 2) * 1.2; py = py + ease(bump) * (8 - n); ang = Math.PI; }
-        if (o.way === 'around') {
-          var k2 = clamp(ar * 1.35 - n * 0.12, 0, 1); var p = bez([59.5, 33], [46, 25], [36, 35.5], k2); px = p[0]; py = p[1]; ang = lerp(Math.PI * 0.8, Math.PI * 0.95, k2);
+      for (var q2 = 0; q2 < 6; q2++) figure(5 + (q2 % 3) * 2.6, 36 + Math.floor(q2 / 3) * 3.4, '#8f2d24', 0.95, true, '#f0e6d0');
+      if (!fl) { var nd = Math.max(2, 7 - Math.floor(day / 10)); for (var d = 0; d < nd; d++) figure(24.2, 38 + d * 2.9, '#c9a227', 0.85, true, '#e8d9a0'); }
+      var fk = (t % 2.6) / 2.6, shot = Math.floor(t / 2.6);
+      var live = !o.fallen && !st.ended;
+      cannon(live ? fk : 1);
+      if (live) {
+        var mx = X(MUZ[0]), my = Y(MUZ[1]);
+        if (fk < 0.08) { var fr = 2.4 * (1 - fk / 0.08) * W.s; var fg = g.createRadialGradient(mx, my, 0, mx, my, fr); fg.addColorStop(0, '#fff6c8'); fg.addColorStop(1, 'rgba(255,150,40,0)'); g.fillStyle = fg; g.beginPath(); g.arc(mx, my, fr, 0, TAU); g.fill(); }
+        for (var sm = 0; sm < 4; sm++) {
+          var p = clamp((fk - 0.02 - sm * 0.05) / 0.5, 0, 1); if (p <= 0 || p >= 1) continue;
+          g.fillStyle = 'rgba(210,210,210,' + (0.4 * (1 - p)) + ')'; g.beginPath(); g.arc(mx + (p * 3 + sm * 0.6) * W.s, my - p * 2.8 * W.s, (1 + p * 3.2) * W.s, 0, TAU); g.fill();
         }
-        ship(px, py, ang, '#e9d9b0', 1);
+        if (fk > 0.05 && fk < 0.25) {
+          var pk = (fk - 0.05) / 0.2, ix = lerp(MUZ[0], IMP[0], pk), iy = lerp(MUZ[1], IMP[1] + (rnd(shot) - 0.5) * 4, pk) - Math.sin(pk * Math.PI) * 3;
+          g.fillStyle = '#3a3a3a'; g.beginPath(); g.arc(X(ix), Y(iy), 0.7 * W.s, 0, TAU); g.fill();
+        }
+        if (fk >= 0.25 && fk < 0.7) {
+          var pi2 = (fk - 0.25) / 0.45, ty2 = IMP[1] + (rnd(shot) - 0.5) * 4;
+          g.fillStyle = 'rgba(205,190,150,' + (0.5 * (1 - pi2)) + ')'; g.beginPath(); g.arc(X(IMP[0] + 1), Y(ty2), (1 + pi2 * 3) * W.s, 0, TAU); g.fill();
+          for (var db = 0; db < 5; db++) { g.fillStyle = 'rgba(160,150,120,' + (1 - pi2) + ')'; g.beginPath(); g.arc(X(IMP[0] + 1 + (rnd(db + shot) - 0.3) * pi2 * 5), Y(ty2 + (rnd(db + 9) - 0.5) * pi2 * 5 + pi2 * pi2 * 2), 0.35 * W.s, 0, TAU); g.fill(); }
+        }
       }
-      if (o.way === 'around') { line([[59.5, 33], [52, 27], [46, 26], [41, 29], [36, 35.5]], 0.5, 'rgba(255,230,160,.6)', [1.2, 1]); label('التفاف الأسطول', 46, 22.5, 2, '#ffe6a0'); }
-      if (o.way === 'direct' && bump > 0.6) { label('✕', 54.2, 42.6, 4, '#ff6b6b'); }
-      // attack on the walls grows with the days
-      var pw = Math.min(1, day / 54);
-      for (var m = 0; m < 4; m++) { arrow(X(15), Y(40 + m * 5), X(21.5), Y(40 + m * 5), 'rgba(255,120,100,' + (0.35 + 0.5 * pw) + ')', 1.6 + pw * 2); }
-      if (day >= 54 && o.way === 'around') { /* the flag */
-        var fx = X(36), fy = Y(48); g.strokeStyle = '#fff'; g.lineWidth = 0.5 * W.s; g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx, fy - 8 * W.s); g.stroke();
-        g.fillStyle = '#d4382f'; g.fillRect(fx, fy - 8 * W.s, 5 * W.s, 3 * W.s);
+      // the chain
+      var bump = o.bumpT || 0, ar = o.aroundT || 0, hit = o.way === 'direct' && bump > 0.55 && bump < 1;
+      var n = 11;
+      for (var l = 0; l <= n; l++) {
+        var cy2 = lerp(39.6, 45.6, l / n), cx2 = 54.3 + Math.sin(Math.PI * l / n) * 0.5;
+        g.beginPath(); g.ellipse(X(cx2), Y(cy2), 0.55 * W.s, 0.3 * W.s, l % 2 ? 0 : Math.PI / 2, 0, TAU);
+        g.strokeStyle = hit ? '#ff6b6b' : '#c3cbd3'; g.lineWidth = Math.max(1, 0.2 * W.s); g.stroke();
+      }
+      label('السلسلة', 60, 47.5, 2, '#cfd6dc', 'left');
+      for (var s2 = 0; s2 < 5; s2++) {
+        var sx = 59.5 + (s2 % 2) * 1.8, sy = 30 + s2 * 2.6, sang = Math.PI / 2;
+        if (o.way === 'direct') { sx = 59.5 - ease(Math.min(1, bump * 1.4)) * (4.5 + s2 * 0.4) + (s2 % 2) * 1.2; sy = sy + ease(bump) * (8 - s2); sang = Math.PI * 0.85; }
+        if (o.way === 'around') { var k2 = clamp(ar * 1.35 - s2 * 0.12, 0, 1); var pp = bez([59.5, 33], [46, 25], [36, 35.5], k2); sx = pp[0]; sy = pp[1]; sang = lerp(Math.PI * 0.8, Math.PI * 0.95, k2); }
+        ship(sx, sy, sang, 1, '#d4382f');
+      }
+      if (o.way === 'around') { line([[59.5, 33], [52, 27], [46, 26], [41, 29], [36, 35.5]], 0.45, 'rgba(255,230,160,.55)', [1.2, 1]); label('التفاف الأسطول', 46, 22.5, 2, '#ffe6a0'); }
+      if (hit) {
+        var ring = (bump - 0.55) / 0.45; g.strokeStyle = 'rgba(255,107,107,' + (1 - ring) + ')'; g.lineWidth = 0.4 * W.s; g.beginPath(); g.arc(X(54.3), Y(42.6), (1 + ring * 5) * W.s, 0, TAU); g.stroke();
+        label('✕', 54.3, 42.6, 4, '#ff6b6b');
+      }
+      // day to night tint
+      var kd = (day - 1) / 53, tf = 1 - fl;
+      g.fillStyle = 'rgba(255,170,80,' + (0.12 * (1 - kd) * tf) + ')'; g.fillRect(0, 0, cw, ch);
+      g.fillStyle = 'rgba(8,16,48,' + (0.4 * kd * tf) + ')'; g.fillRect(0, 0, cw, ch);
+    }
+    // the fall: banner, sparks, title card
+    if (fl > 0) {
+      g.globalAlpha = Math.min(1, fl * 1.5); flag(37, 49.5, 12, '#c0392b'); g.globalAlpha = 1;
+      for (var sp = 0; sp < 18; sp++) {
+        var life = frac(t * 0.5 + rnd(sp) * 3), sxp = 24 + rnd(sp + 70) * 30, syp = 58 - life * 22;
+        g.fillStyle = 'rgba(255,' + Math.round(170 + 60 * rnd(sp + 5)) + ',80,' + (fl * (1 - life)) + ')'; g.beginPath(); g.arc(X(sxp), Y(syp), 0.35 * W.s, 0, TAU); g.fill();
+      }
+      if (fl > 0.4) {
+        var ca = clamp((fl - 0.4) / 0.4, 0, 1); g.globalAlpha = ca;
+        var bw = 46 * W.s, bh = 15 * W.s, bx = X(50) - bw / 2, by = Y(6);
+        g.fillStyle = 'rgba(8,16,30,.82)'; rrect(bx, by, bw, bh, 1.4 * W.s); g.fill(); g.strokeStyle = '#ffd37a'; g.lineWidth = 0.35 * W.s; g.stroke();
+        txt('سقطت القسطنطينية', X(50), by + bh * 0.36, 4.4 * W.s, '#ffd37a', 'center', false, 700);
+        txt('عام 1453م · اليوم 54', X(50), by + bh * 0.74, 2.8 * W.s, '#f3ead0', 'center', false, 600);
+        g.globalAlpha = 1;
       }
     }
-    // sorting stage: two big boxes
+    // sorting screen
     if (o.sort) {
       var cnt = o.sort;
       g.fillStyle = '#0a1b2b'; g.fillRect(0, 0, cw, ch);
       g.fillStyle = 'rgba(205,70,60,.25)'; g.fillRect(X(4), Y(8), 44 * W.s, 52 * W.s); g.fillStyle = 'rgba(79,209,232,.18)'; g.fillRect(X(52), Y(8), 44 * W.s, 52 * W.s);
       label('داخل الدولة العثمانية', 26, 14, 3, '#ffb3aa'); label('في العالم', 74, 14, 3, '#9fe3f2');
-      label(cnt[0] + ' من 4', 26, 24, 5, '#fff'); label(cnt[1] + ' من 4', 74, 24, 5, '#fff');
+      label(cnt[0] + ' من 4', 26, 30, 6, '#fff'); label(cnt[1] + ' من 4', 74, 30, 6, '#fff');
+      g.globalAlpha = 0.9; DOMES.slice(0, 1).forEach(function () { var cx = X(26), cy = Y(46), rr = 7 * W.s; var dg = g.createRadialGradient(cx - rr * 0.3, cy - rr * 0.3, rr * 0.1, cx, cy, rr); dg.addColorStop(0, '#f1d58a'); dg.addColorStop(1, '#9a6b24'); g.fillStyle = dg; g.beginPath(); g.arc(cx, cy, rr, 0, TAU); g.fill(); });
+      g.beginPath(); g.arc(X(74), Y(46), 7 * W.s, 0, TAU); g.fillStyle = '#12608f'; g.fill(); g.strokeStyle = '#7ad3ff'; g.lineWidth = 0.4 * W.s; g.stroke();
+      g.beginPath(); g.ellipse(X(74), Y(46), 7 * W.s, 2.6 * W.s, 0, 0, TAU); g.stroke(); g.beginPath(); g.ellipse(X(74), Y(46), 2.6 * W.s, 7 * W.s, 0, 0, TAU); g.stroke();
+      g.globalAlpha = 1;
     }
     return o;
   }

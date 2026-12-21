@@ -17,6 +17,8 @@ the student is Sultan Mehmed II and decides, in five steps, the goals of the con
 chain on the Golden Horn, then sorts the consequences and takes a six-question quiz. Plain canvas + WebAudio, RTL Arabic.
 Music and effects only: **no voice-over code at all** (the labs lost theirs in the same week).
 
+- **Look:** an animated canvas map (waves, ships, a cannon firing at the walls, marching soldiers, the sultan with a banner, growing wall cracks,
+  day-to-night tint, banner and title card on the fall). Figures and ships are generic drawings, not portraits.
 - **From the book** (History S1 pp.43-48): 1453, Mehmed II, 54-day siege, Constantine Palaiologos, Bayezid I's earlier siege,
   three goals, three preparations, the fleet going round the chain, the name إسلامبول/إسطنبول, the consequences.
 - **Illustrative, and the screen says so:** the map is schematic; the failed frontal attack and the pace inside the 54 days.

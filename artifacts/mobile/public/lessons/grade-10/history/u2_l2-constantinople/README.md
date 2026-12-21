@@ -11,6 +11,10 @@ An Arabic, right-to-left game where the student is Sultan Mehmed II. Plain canva
 4. **النتائج** — sort eight consequences into «داخل الدولة العثمانية» and «في العالم».
 5. **اختبر نفسك** — six questions from the lesson.
 
+The map is drawn in canvas with animation: moving waves, sailing ships, a cannon that fires at the walls (flash, smoke, stone, dust),
+marching soldiers, defenders, the sultan on a hill with a banner, cracks that grow in the wall, a day-to-night tint over the 54 days,
+and a banner and title card when the city falls.
+
 Served at `/lessons/grade-10/history/u2_l2-constantinople/`. Files: `index.html`, `app.js`, `thumb.jpg` (1200x630).
 
 ## Sound
