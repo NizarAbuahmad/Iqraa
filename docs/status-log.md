@@ -32,6 +32,25 @@ of the rebuilt sheet read and their keys checked by hand.
 **Not done:** nothing known on this lesson. The «مسألة حياتية» slot still appends «اكتب الحل موضّحًا الخطوات» to
 whatever question it holds (generic sheet assembly).
 
+## فتح القسطنطينية: a playable siege game for Grade 10 History — 2026-12-21
+
+A static page at `/lessons/grade-10/history/u2_l2-constantinople/` (`artifacts/mobile/public/lessons/...`, like the three labs):
+the student is Sultan Mehmed II and decides, in five steps, the goals of the conquest, the preparations, how the fleet passes the
+chain on the Golden Horn, then sorts the consequences and takes a six-question quiz. Plain canvas + WebAudio, RTL Arabic.
+Music and effects only: **no voice-over code at all** (the labs lost theirs in the same week).
+
+- **Look:** an animated canvas map (waves, ships, a cannon firing at the walls, marching soldiers, the sultan with a banner, growing wall cracks,
+  day-to-night tint, banner and title card on the fall). Figures and ships are generic drawings, not portraits.
+- **From the book** (History S1 pp.43-48): 1453, Mehmed II, 54-day siege, Constantine Palaiologos, Bayezid I's earlier siege,
+  three goals, three preparations, the fleet going round the chain, the name إسلامبول/إسطنبول, the consequences.
+- **Illustrative, and the screen says so:** the map is schematic; the failed frontal attack and the pace inside the 54 days.
+- **Verified:** headless Chrome, desktop 1100x900 and phone 390x844, every stage played to the end, 0 page errors, 0
+  `speechSynthesis` calls; CSP test (`cspPolicy.test.ts`) passes. **Not verified:** real devices and headphones; the book is OCR,
+  so the content should be read against the printed book (the Hijri year and wall figures were left out on purpose).
+- No «ما الجديد» entry: a library item, not a new app tool. Library entry is added by hand in `/admin/library` after the merge.
+
+
+
 ## Voice-over removed from the three Grade 10 labs — 2026-12-21
 
 The user found the narration poor, so `speechSynthesis` narration is switched off in the waves (`u6_l1`), energy
