@@ -83,6 +83,110 @@ read, the limit falls back to once per instance. Tapped, the pushes open `/admin
 was exercised against fakes, not `rate_limit_buckets`. EXIF removal and Android orientation after the re-encode were
 not checked on a geotagged photo. Retry timing was not tried on bad wifi.
 
+## Specific-heat lab (مختبر الحرارة النوعية) added to Grade 10 Chemistry S2 (u5_l2) — 2026-12-20
+
+**What.** A static Arabic RTL canvas + WebAudio lab at `artifacts/mobile/public/lessons/grade-10/chemistry/u5_l2-heat/`
+(served at `/lessons/grade-10/chemistry/u5_l2-heat/`) for lesson «الطاقة الممتصة والطاقة المنبعثة من المادة»: the same energy
+given to a chosen substance and to water (two thermometers, two tones), `q = s × m × Δt` with the book's three worked
+examples as presets, the calorimeter experiment that measures copper's specific heat (with a heat-loss slider), and a
+six-question quiz (four generated with fresh numbers). Same engine as the other labs. No new dependency, no `_headers` change.
+
+**Verified.** Headless Chrome, desktop 1100×900 and phone 390×844: no script errors (only the sandbox's blocked Google Fonts
+request and a favicon 404); the three presets give 418, 337.5 and −19 J, as printed on pp.55-56 of the book; with no loss the
+calorimeter returns exactly 0.38 J/g·°C and with 10 % loss 0.342; the audio context runs; quiz answered from its own state
+scores 6/6 on both viewports. Screenshots of every stage were read, and two overlaps found on the phone were fixed.
+
+**Not verified.** Sound, music and speech by ear (headless has no output or Arabic voice); a real phone. The specific heats,
+the formula and the examples are from student book S2 pp.54-61; the masses, energies, the ball's mass and the heat-loss
+percentage are illustrative and the screen says so. The book's «أتحقق» question 1 (150 g aluminium) was not used because its
+start temperature is missing from the extracted text.
+
+## Energy lab (مختبر طاقة التفاعلات) added to Grade 10 Chemistry S2 (u5_l1) — 2026-12-20
+
+**What.** A static Arabic RTL canvas + WebAudio lab at `artifacts/mobile/public/lessons/grade-10/chemistry/u5_l1-energy/`
+(served at `/lessons/grade-10/chemistry/u5_l1-energy/`) for lesson «تغيرات الطاقة في التفاعلات الكيميائية»: four mixing
+experiments with a thermometer (the book's NH4Cl, Mg + HCl, HCl + NaOH, NaHCO3 + HCl), an enthalpy diagram for exothermic vs
+endothermic with the sign of ΔH, water's changes of state with the book's molar energies, and a six-question quiz. Music,
+effects and browser Arabic narration as in the wave lab. No new dependency, no `_headers` change.
+
+**Verified.** Headless Chrome, desktop 1100×900 and phone 390×844: no script errors; each of the four experiments ends
+warm or cold in the direction the book shows; stage 2 and 3 readouts follow the controls (e.g. 3 × −40.7 = −122.1 kJ);
+quiz answered from its own state scores 6/6 and the printed working matches the key. Screenshots of every stage were read.
+
+**Not verified.** Sound, music and speech by ear (headless has no output or Arabic voice). The temperatures drawn are
+illustrative, only their direction is from the book (pp.47-48); water's +6.01/+40.7 kJ are from the figure on p.51.
+Not tried on a real phone.
+
+## Wave lab (مختبر الموجات) added to Grade 10 Physics S2 (u6_l1) — 2026-12-20
+
+**What.** A static, Arabic RTL, canvas + WebAudio lab at `artifacts/mobile/public/lessons/grade-10/physics/u6_l1-waves/`
+(served at `/lessons/grade-10/physics/u6_l1-waves/`), for lesson «الموجات وصفاتها». Five stages: energy not matter
+(cork and boat in a tank), wave properties with `T = 1/f`, `λ = v/f` and two graphs, transverse vs longitudinal,
+sound (air / water / vacuum, with a real tone), and a six-question quiz. It has generative music, effects that follow the
+controls, and Arabic narration by the browser's speech voice. No new dependency; no change to `_headers` (the
+`/lessons/*` block from #1746 already allows a same-origin script and framing).
+
+**Verified.** Headless Chrome, desktop 1100×900 and phone 390×844: no script errors; every stage renders; the readouts
+satisfy `λ × f = v`; the stage-4 oscillator runs at the slider frequency and its gain is 0 in vacuum; answering the
+quiz correctly (read from the page's own state) scores 6/6 and the printed working matches the key for the three numeric
+questions. Screenshots of every stage were read.
+
+**Not verified.** How it sounds: nothing was listened to (headless has no output device), so levels and the music mix are
+untested by ear. Arabic speech depends on the device having an Arabic voice; the headless browser had none, so narration
+was never heard here (the page shows a note and the text instead). A real phone and GPU were not tried. The values 340 m/s
+(air) and 1500 m/s (water) and the cork-moves-only-vertically simplification have not been checked against the NCCD book.
+An ElevenLabs voice was tried for narration, but the sandbox cannot download its audio files, so none are shipped.
+
+## Mu'tah interactive film added to Grade 10 Islamic (u4_l5) — 2026-12-20
+
+**What.** A six-minute Arabic RTL Three.js film about the battle of Mu'tah, as a static page at
+`artifacts/mobile/public/lessons/grade-10/islamic/u4_l5-mutah/` (served at
+`/lessons/grade-10/islamic/u4_l5-mutah/`). Filed under Grade 10 Islamic S1 unit 4 lesson 5, the Khalid ibn al-Walid
+lesson, because that is where the book names Mu'tah for Grade 10. Three.js r128 is vendored and the film's code is
+`app.js`, since the app's CSP is `script-src 'self'` with no inline script. `public/_headers` gets a `/lessons/*`
+block that detaches the app's `X-Frame-Options: DENY` and CSP and states its own (same-origin framing, own-origin
+script only).
+
+**Verified.** `cspPolicy.test.ts` passes (6 of 6). Served the folder over HTTP and loaded it in headless Chrome (software GL): Three.js reports 128, no
+script errors, loader reaches the start button. Earlier renders of every scene in landscape and portrait, and a full
+auto-advance run through all nine scenes, had no errors.
+
+**Not verified.** Not wired into any screen (no iframe or link yet). The `/lessons/*` headers rule has not been
+deployed or tried on Cloudflare Pages; No real GPU or phone, no audio output. Which
+Grade 10 lesson the book ties Mu'tah to was not checked against the PDF, and the enemy-size and "returning group"
+details are hedged in the film, not confirmed.
+
+## Prior-knowledge review: a title that names two cases, checked on production — 2026-12-18
+
+**What.** One live Arabic lesson plan generated on production after #1724 deployed (API served `6ae7009`), to see
+whether the re-teach clause of «a title that names two cases has each worked» (2026-12-17) shows in a real reply.
+Same lesson as the earlier checks (نظرية بور لذرة الهيدروجين, Grade 10 chemistry), Arabic interface, review option
+on, demo account, no readiness results. A fresh variant (`bdd07845-…`), so the pool restart worked. Docs only.
+
+**Read and found.**
+- **Both cases worked: yes.** The third concept («الجدول الدوري وميل العناصر إلى فقد الإلكترونات أو اكتسابها»)
+  re-teaches sodium (11) losing its one outer electron to become Na⁺ and chlorine (17), `3s² 3p⁵`, gaining one to
+  become Cl⁻. The 2026-12-12 plan worked losing only.
+- **Answer keys, all checked by hand and correct:** H one proton and one electron, Li 3 and 3, Na 11 electrons;
+  C `1s² 2s² 2p²`, N `1s² 2s² 2p³`, O `1s² 2s² 2p⁴` (sums to 8); `3s¹` loses, F (9) gains.
+- **The earlier fixes hold:** quick oral questions sit under «أسئلة شفهية سريعة:», each named for its own concept;
+  no «سطر أخير».
+- A rough edge left: the second oral question, «ما الذي تضيفه كل نظرية جديدة عن الذرة إلى سابقتها؟», is vague (its
+  answer is correct and it stays with its concept). Not changed.
+
+**Not verified.** One plan, one lesson, one language: it shows the fix works, not that it always does. The English
+interface was not re-checked.
+
+**Cleanup.** Demo account logged out and its saved session deleted. The only thing created on production is the
+generated plan.
+## Question figures: the «ما الجديد» entries for the flag-on release — 2026-12-17
+
+**What this is.** The mobile half of turning `QUESTION_FIGURES_LIVE` on: it adds the entry `question-figures-charts-classes` (histograms, frequency density, the cumulative frequency curve; copy from commit `0920d4aa`) and removes, from the seven figure entries softened on 2026-12-12 (`question-figures-triangle`, `-hundred`, `-charts`, `-charts-more`, `-early`, `-shapes`, `-angles`), the sentence saying the drawings appear only from the question bank, in Arabic and English. No id, date, role, route or other key of a shipped entry changes.
+
+**Order matters.** The flag itself is an environment variable on Cloud Run (`docs/deploying.md`), not part of this change. **Merge this only after the flag is on and the real-model read in `docs/question-figures-live-checklist.md` has been done**: merged earlier, the entries say the model's papers carry drawings when they do not. The entry's date is the day this was written; re-date it to the merge day. On 2026-12-19 the flag was reported on in production (by the owner, not checked from here); that the real-model read in the checklist was done was not confirmed.
+
+**Verified / not.** `whatsNew.test.ts`, the locale tests and typecheck pass. Not done: the real-model read, a native Arabic read of the slice-4c copy, the flag itself, a device check.
+
 ## The Arabic corner, slice 3: clips saved on the phone (لغتي) — 2026-12-19
 
 **What.** A phone now keeps the Arabic clips it plays. `playArabicClip` plays the saved copy when there is one; otherwise it streams as before and saves a copy in the background. The lesson screen fetches that lesson's reviewed clips ahead (`prefetchArabicLesson`), so the activities play without the network and a second play is instant. It reuses the English cache's machinery (`createAudioCache`: size cap, truncated-download rejection, two download slots) with its own folder: `createAudioCache` takes a new optional `root`, and the Arabic cache uses `arabic-audio`. Before, every cache swept "other versions" inside one fixed `english-audio` folder, so a second cache sharing it would have deleted the other's clips. English behaves exactly as before. No native change: `expo-audio` and `expo-file-system` were already in the binary, so no `app.json` version bump.
