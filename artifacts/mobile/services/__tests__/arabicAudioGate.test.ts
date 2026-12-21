@@ -28,3 +28,14 @@ test('arabicClipUrl never doubles the slash', () => {
   assert.equal(arabicClipUrl('aaaaaaaa', 'https://x.test/arabic-audio//'), 'https://x.test/arabic-audio/aaaaaaaa.mp3');
   assert.equal(arabicClipUrl('aaaaaaaa', 'https://x.test/arabic-audio'), 'https://x.test/arabic-audio/aaaaaaaa.mp3');
 });
+test('every lesson prefetches only clips that exist; the one unvoiced word is the only gap', async () => {
+  const { clipsForLesson, ARABIC_ACTIVITIES } = await import('@workspace/curriculum/arabic');
+  const lessons = new Set<string>(ARABIC_ACTIVITIES.map((a: { lessonId: string }) => a.lessonId));
+  const missing = new Set<string>();
+  for (const id of lessons) {
+    const slugs = clipsForLesson(id);
+    assert.ok(slugs.length > 0, id + ' has no clips');
+    for (const s of slugs) if (!ARABIC_AUDIO_REVIEWED.has(s)) missing.add(s);
+  }
+  assert.deepEqual([...missing], ['a22251c09']);
+});

@@ -170,8 +170,14 @@ describe('signupReadiness', () => {
       parentOk: true,
       plan: signupPlan('teacher', null, false),
       optionsLoading: false,
+      roleChosen: true,
       ...over,
     });
+
+  it('holds Google (and the form) until a role is picked, and names that first: Google used to make a teacher of anyone who had not', () => {
+    assert.deepEqual(ready({ roleChosen: false }), { google: false, submit: false, googleMissing: 'role', submitMissing: 'role' });
+    assert.equal(ready({ roleChosen: false, termsAccepted: false }).googleMissing, 'role');
+  });
 
   it('lets a teacher with the terms ticked use either way, with nothing missing', () => {
     assert.deepEqual(ready(), { google: true, submit: true, googleMissing: null, submitMissing: null });
