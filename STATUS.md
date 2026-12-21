@@ -63,7 +63,9 @@ Checked 2026-10-22:
   set on the service, not in `deploy.yml`, and deploys keep it), per user `1`, per
   student `0.20` (a system admin can give one account its own limit on the admin Users screen —
   `users.ai_budget_usd`, optionally ending after `ai_budget_until`; deploys do not reset it; two of the owner's
-  accounts have $20 since 2026-11-20); `STUDENT_ACCOUNTS=true`; `MASTERY_GATE=true`. **These caps are the app's own
+  accounts have $20 since 2026-11-20); `STUDENT_ACCOUNTS=true`; `MASTERY_GATE=true`. `QUESTION_BANK_ENABLED` is off by default and `deploy.yml` does not set it
+  (read from the code, not read back from the service): the launch steps are in `docs/deploying.md`, «The question bank».
+  **These caps are the app's own
   tracking, not money:** the OpenAI account must hold the credit. On 2026-11-20 its balance ran out and every live
   call failed while the app showed sample content (see «OpenAI credit ran out» in the log).
 - **Credentials:** 11 are Secret Manager references, 18 are plain config. Rotation:

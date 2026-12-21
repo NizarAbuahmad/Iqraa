@@ -43,7 +43,7 @@ import {
 const OFFERED_TOOLS = [
   'slides', 'lesson-plan', 'teaching-methods',                              // before
   'worksheet', 'whiteboard', 'classroom', 'game', 'activity', 'games',     // during
-  'quiz', 'evaluations', 'parent-msg', 'teaching-strategies',             // after
+  'quiz', 'evaluations', 'parent-msg', 'teaching-strategies', 'question-bank', // after
 ];
 
 /** Parked on 2026-08-18 and still parked — none of these may reach a menu. */
@@ -104,16 +104,21 @@ describe('toolCatalog — the offered surface', () => {
   });
 });
 
-describe('toolCatalog — the hidden question bank', () => {
-  // The bank's card stays out of every list until QUESTION_BANK_ENABLED is on; the enabling PR deletes the
-  // `hidden` line and adds the «ما الجديد» entry. Until then the catalog source must still declare it, so the
-  // card cannot silently go missing or silently appear.
-  it('is declared hidden in the catalog source and on no menu', () => {
+describe('toolCatalog — the question bank', () => {
+  // The bank is a live tool since the enabling PR: its card is on the Tools tab, in the after-class stage, and it is
+  // no longer parked. It is not a chat tool (the chat "+" menu holds only what the chat carries out itself). The
+  // server flag decides whether the screen answers.
+  it('is on the Tools tab, in the after-class stage, and not parked', () => {
     const text = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'toolCatalog.ts'), 'utf8');
-    assert.match(text, /id: 'question-bank',[\s\S]*?route: '\/ai-tools\/question-bank',\s*hidden: true,/);
-    for (const list of [ALL_TOOLS, TAB_TOOLS, CHAT_MENU_TOOLS, BEFORE_CLASS, DURING_CLASS, AFTER_CLASS]) {
+    assert.doesNotMatch(text, /id: 'question-bank',[\s\S]*?hidden: true/);
+    assert.ok(!CHAT_MENU_TOOLS.some(t => t.id === 'question-bank'));
+    for (const list of [ALL_TOOLS, TAB_TOOLS, AFTER_CLASS]) {
+      assert.equal(list.filter(t => t.id === 'question-bank').length, 1);
+    }
+    for (const list of [BEFORE_CLASS, DURING_CLASS]) {
       assert.ok(!list.some(t => t.id === 'question-bank'));
     }
+    assert.equal(ALL_TOOLS.find(t => t.id === 'question-bank')?.route, '/ai-tools/question-bank');
   });
 });
 

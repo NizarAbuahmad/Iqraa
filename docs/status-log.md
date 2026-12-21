@@ -10,6 +10,31 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Question bank — enabling PR, the card, «ما الجديد» and help — 2026-12-21
+
+**What:** the question bank stops being hidden on the client. Stacked on 3b (#1747), so it can only merge after the chain below it.
+The server flag stays the real switch: `QUESTION_BANK_ENABLED` is **not** turned on by this PR and I did not touch Cloud Run or the production database.
+- `toolCatalog.ts`: the `question-bank` card loses `hidden: true`; it is on the Tools tab and in the after-class stage (not in the chat «+» menu,
+  which holds only what the chat carries out itself). `toolCatalog.test.ts` now pins it on, and the offered list includes it.
+- «ما الجديد» entry `question-bank` (teacher, `toolId: 'question-bank'`, route `/ai-tools/question-bank`, dated 2026-12-21; re-date it if the merge
+  lands later). The card wears «جديد» for 30 days or until first opened. The 3a test that pinned «no entry» now pins «teacher bank only, never the
+  admin review screen».
+- Help: `howQuestionBank` said «there is no question bank» in both languages; it now says where the tool is and what it does. The `question-bank`
+  entry in `appHelp.ts` points at the tool (`/ai-tools/question-bank`, `isTool`) instead of Evaluations.
+- Docs: `docs/deploying.md` «The question bank» is the launch runbook (seed → look at the `computed` rows → flag → merge); `STATUS.md` says the flag is
+  off by default.
+
+**Launch order is yours and manual:** 1) `seed:question-bank` against production, 2) read a sample of the 120 `computed` book rows against the
+printed book, 3) `QUESTION_BANK_ENABLED=true` on `iqraa-api` and read it back from `/api/healthz/features`, 4) merge. Merged first, the card opens a
+screen that says «not available». The bank holds no AI-written question until a batch is run and approved.
+
+**Verified:** root typecheck; mobile suite 11365 pass, 0 fail, 10 skipped (the first run had one failure, the stale 3a «no entry» pin, fixed). No api-server code changed. Browser (real API with the flag on, throwaway DB, web build, 390 px): the card with «New» / «جديد» on the Tools tab, English
+light and Arabic dark; it opens the tool; the «ما الجديد» dialog lists the bank first with «Try it» (English light and Arabic dark); the help
+answers are covered by the appHelp tests, not looked at in the app.
+
+**Not verified:** a device; production (no seed, no flag, no read-back); that the 120 `computed` rows are right against the printed book (that is
+step 2 above, a person's); the card on desktop width; the chat assistant's live answer to «how do I make a question bank».
+
 ## Question bank, PR 3b — teacher report flow — 2026-12-20
 
 **What:** a teacher can report a problem with an approved bank question, and a `system_admin` works the reports in a new «البلاغات» tab

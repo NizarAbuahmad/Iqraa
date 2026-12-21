@@ -360,6 +360,23 @@ comparable. Then generate one
 maths evaluation and check it; see "Real book items on the live model path" in
 `STATUS.md`.
 
+**The question bank** (`QUESTION_BANK_ENABLED`, a flag on `iqraa-api`) is launched by hand, in this order, and
+the merge of its enabling PR is the last step, not the first:
+1. **Seed the book questions** into the production database: `pnpm --filter @workspace/api-server run seed:question-bank`
+   with `DATABASE_URL` pointing at production. Never from `deploy.yml`; it is idempotent (a re-run skips unchanged
+   rows and leaves an admin's `status` alone). Until it runs the bank holds only what teachers save themselves.
+2. **Look at what teachers will see.** The seed brings 237 book questions, 117 `verified` (the guide prints the
+   answer) and 120 `computed` (a key SymPy worked out from a stem read off a text layer; the card says «محسوبة», never
+   «تم التحقق»). Read a sample of the `computed` ones against the printed book first, as for `BOOK_ITEMS_LIVE`.
+3. **Turn the flag on:** exact string `true`, read per request, no rebuild; a new revision from
+   `--update-env-vars` is enough, and `deploy.yml` does not set it. Read it back from
+   `GET /api/healthz/features` (`questionBank: true`) and check that traffic is on the new revision (below).
+4. **Merge the enabling PR** so the Tools card, the «ما الجديد» dialog and the help text reach devices once the
+   server answers. Merged earlier, the card opens a screen that says «not available».
+No AI-written question is in the bank until someone runs `generate:question-bank` with `--go` and a cost cap and an
+admin approves the drafts; a report from a teacher lands in the admin's «البلاغات» tab (the admin must be a
+`system_admin`). Switching the flag off hides everything again and deletes nothing.
+
 **Check that the new revision actually took traffic.** This file used to say
 traffic is `latestRevision: true` so it happens by itself. That is the normal
 state, not a guarantee, and when it is not true nothing tells you: a
