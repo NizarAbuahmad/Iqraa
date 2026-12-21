@@ -206,7 +206,7 @@ describe('document shape', () => {
     hostile.questions[0]!.text = '<script>alert(1)</script>';
     const html = buildQuizHTML(hostile, 'اختبار', meta, true);
     assert.ok(!html.includes('<script>alert(1)</script>'), 'question text was not escaped');
-    assert.ok(html.includes('&lt;script&gt;'));
+    assert.ok(html.replace(/[\u2066\u2069]/g, '').includes('&lt;script&gt;'));
   });
 });
 

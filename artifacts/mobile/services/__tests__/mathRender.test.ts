@@ -218,6 +218,27 @@ describe('isolateForeignRuns', () => {
     assert.equal(stripped, original);
   });
 
+  it('keeps an Arabic-variable equation in one run', () => {
+    assert.equal(isolateForeignRuns('حلّ النظام: ص = 2س ، س + ص = 9'), 'حلّ النظام: ⁦ص = 2س⁩ ، ⁦س + ص = 9⁩');
+  });
+
+  it('does not isolate an operator dangling off Arabic-side maths', () => {
+    assert.equal(isolateForeignRuns('أ ج = د و = 5 سم'), 'أ ج = د و = ⁦5⁩ سم');
+  });
+
+  it('keeps a negative sign glued to its number, en dash and minus sign included', () => {
+    assert.equal(isolateForeignRuns('العدد -2 و –8 و −3'), 'العدد ⁦-2⁩ و ⁦–8⁩ و ⁦−3⁩');
+  });
+
+  it('never pulls variable letters out of Arabic words', () => {
+    const line = 'عند سيارة نصف';
+    assert.equal(isolateForeignRuns(line), line);
+  });
+
+  it('isolates a digits-only equation whole', () => {
+    assert.equal(isolateForeignRuns('1944 = 6 × 324'), '⁦1944 = 6 × 324⁩');
+  });
+
   it('handles an empty line', () => {
     assert.equal(isolateForeignRuns(''), '');
   });

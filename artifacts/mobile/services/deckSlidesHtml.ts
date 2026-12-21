@@ -19,7 +19,7 @@
 import { visualForSlide, visualToSvg } from './deckVisuals.ts';
 import { isBulletLine, looksLikeEquation, splitEmoji, stripBullet } from './deckText.ts';
 import type { ActivitySlide, ClassroomActivity } from './ai/AIService.ts';
-import { hasRenderableMath, mathLineToHtml, MATH_HTML_STYLES, prettifySymPy } from './mathRender.ts';
+import { hasRenderableMath, isolateForeignRuns, mathLineToHtml, MATH_HTML_STYLES, prettifySymPy } from './mathRender.ts';
 
 import {
   DECK_ACCENT, DECK_BG, DECK_BLOB, DECK_BORDER, DECK_CARD_BG, DECK_MUTED,
@@ -34,7 +34,10 @@ function deckSlideEmoji(type: ActivitySlide['type']): string {
   return '🎯';
 }
 
-const esc = (s: string) => (s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+/** Rendered maths when the line has any, else bidi-isolated text. */
+const mathOrText = (s: string) => (hasRenderableMath(s) ? mathLineToHtml(s) : esc(s));
+const escAttr = (s: string) => (s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const esc = (s: string) => isolateForeignRuns(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /**
  * The slide header: section glyph in a chip, title on the reading edge, accent
@@ -86,7 +89,7 @@ function deckBodyLine(line: string, accent: string): string {
 function deckContentLine(line: string, isEquation: boolean): string {
   if (!line.trim()) return '';
   const cls = isEquation && hasRenderableMath(line) ? 'deck-eq' : 'deck-line';
-  const html = isEquation && hasRenderableMath(line) ? mathLineToHtml(line) : (line ?? '')
+  const html = isEquation && hasRenderableMath(line) ? mathLineToHtml(line) : isolateForeignRuns(line ?? '')
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   return `<div class="${cls}">${html}</div>`;
 }
@@ -187,7 +190,7 @@ export function buildDeckSlidesHTML(deck: ClassroomActivity, isAr: boolean): str
         ${slide.answer ? `
           <div class="deck-answer" style="border-color:${accent}44">
             <div class="deck-answer-label" style="color:${accent}">${L('الإجابة', 'Answer')}</div>
-            <div class="deck-eq">${mathLineToHtml(slide.answer)}</div>
+            <div class="deck-eq">${mathOrText(slide.answer)}</div>
             ${verifiedBadge}
           </div>` : ''}
       </div>
@@ -199,7 +202,7 @@ export function buildDeckSlidesHTML(deck: ClassroomActivity, isAr: boolean): str
     return `<div class="deck-slide">
       ${deckHeader(slide.title, accent, '🖼️')}
       <div class="deck-body deck-body-center deck-body-media">
-        <img class="deck-media-img" src="${esc(slide.mediaUrl ?? '')}" alt="${esc(slide.mediaCaption ?? '')}" />
+        <img class="deck-media-img" src="${escAttr(slide.mediaUrl ?? '')}" alt="${escAttr(slide.mediaCaption ?? '')}" />
         ${slide.mediaCaption ? `<div class="deck-media-caption">${esc(slide.mediaCaption)}</div>` : ''}
       </div>
       ${footer(num)}</div>`;
@@ -218,8 +221,8 @@ export function buildDeckSlidesHTML(deck: ClassroomActivity, isAr: boolean): str
       ${deckHeader(slide.title, accent, '🎬')}
       <div class="deck-body deck-body-center">
         ${slide.mediaCaption ? `<div class="deck-video-title">${esc(slide.mediaCaption)}</div>` : ''}
-        <a class="deck-video-link" style="border-color:${accent}66;color:${accent}" href="${esc(url)}">▶ ${L('شاهد الفيديو', 'Watch the video')}</a>
-        <div class="deck-video-url">${esc(url)}</div>
+        <a class="deck-video-link" style="border-color:${accent}66;color:${accent}" href="${escAttr(url)}">▶ ${L('شاهد الفيديو', 'Watch the video')}</a>
+        <div class="deck-video-url">${escAttr(url)}</div>
         ${slide.content ? `<div class="deck-video-note">${esc(slide.content)}</div>` : ''}
       </div>
       ${footer(num)}</div>`;
@@ -254,7 +257,7 @@ export function buildDeckSlidesHTML(deck: ClassroomActivity, isAr: boolean): str
             const correct = i === slide.correctIndex;
             return `<div class="deck-option${correct ? ' deck-option-correct' : ''}"${correct ? ` style="border-color:${accent}"` : ''}>
               <span class="deck-option-letter" style="color:${accent}">${letters[i] ?? String(i + 1)}</span>
-              <span class="deck-option-text">${mathLineToHtml(opt)}</span>
+              <span class="deck-option-text">${mathOrText(opt)}</span>
               ${correct ? `<span class="deck-option-tick" style="color:${accent}">✓</span>` : ''}
             </div>`;
           }).join('')}

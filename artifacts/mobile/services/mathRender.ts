@@ -222,11 +222,32 @@ export function hasRenderableMath(line: string): boolean {
  * starts or ends on a space, so it never eats into the Arabic word-spacing
  * around it.
  */
-const FOREIGN_CHAR = "A-Za-z0-9()=+\\-./^√×÷∘′'¹²³⁰⁴-⁹⁺⁻ⁿ";
-const FOREIGN_RUN_RE = new RegExp(`[${FOREIGN_CHAR}](?:[${FOREIGN_CHAR} ]*[${FOREIGN_CHAR}])?`, 'g');
+const FOREIGN_CHAR = "A-Za-z0-9٠-٩()=+\\-–−./^√×÷∘′'¹²³⁰⁴-⁹⁺⁻ⁿ";
+// س ص ع ن are this curriculum's variables (see VAR). They only count as a
+// variable when standing alone — «عند» or «سيارة» must never be pulled in.
+const ARABIC_LETTER = '\\u0621-\\u064A\\u0671-\\u06D3';
+const VAR_ATOM = `(?<![${ARABIC_LETTER}])[سصعن](?![${ARABIC_LETTER}])`;
+const ATOM = `(?:[${FOREIGN_CHAR}]|${VAR_ATOM})`;
+const FOREIGN_RUN_RE = new RegExp(`${ATOM}(?:(?:[${FOREIGN_CHAR} ]|${VAR_ATOM})*${ATOM})?`, 'gu');
+const HAS_LATIN = /[A-Za-z]/;
+const HAS_OPERAND = /[0-9٠-٩A-Za-zسصعن]/;
+
+function isolateRun(m: string): string {
+  if (HAS_LATIN.test(m)) return `⁦${m}⁩`;
+  // No Latin letters: this is Arabic-side maths («ص = 2س», «د و = 5 سم»). Keep
+  // a sign glued to its number inside the isolate, but leave a dangling
+  // operator OUTSIDE it — «= 5» isolated whole reads «5 =» to an Arabic eye.
+  let core = m;
+  let lead = '';
+  let trail = '';
+  while (core && (/^[=+×÷./^ ]/.test(core) || /^[-–−](?=\s|$)/.test(core))) { lead += core[0]; core = core.slice(1); }
+  while (core && /[=+×÷^/ \-–−.]$/.test(core)) { trail = core[core.length - 1] + trail; core = core.slice(0, -1); }
+  if (!HAS_OPERAND.test(core) || core.length < 2 && !/[0-9٠-٩]/.test(core)) return m;
+  return `${lead}⁦${core}⁩${trail}`;
+}
 
 export function isolateForeignRuns(line: string): string {
-  return (line ?? '').replace(FOREIGN_RUN_RE, m => `⁦${m}⁩`);
+  return (line ?? '').replace(FOREIGN_RUN_RE, isolateRun);
 }
 
 /**

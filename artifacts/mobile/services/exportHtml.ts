@@ -21,6 +21,7 @@
  * and note this is the opposite of the rule in React Native components, where
  * `row-reverse` is correct because RN has no document direction to inherit.
  */
+import { isolateForeignRuns } from './mathRender.ts';
 import { labelAnswer, labelOption, labelOptionLine } from './optionLabels.ts';
 import type {
   ActivityOutput,
@@ -100,8 +101,14 @@ function htmlBase(content: string, isRTL: boolean, title: string): string {
 </html>`;
 }
 
-function esc(s: string): string {
+function escAttr(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+/** Text for the page body: escaped, with maths runs bidi-isolated so equations
+ *  keep their reading order inside Arabic prose. Not for attribute values. */
+function esc(s: string): string {
+  return escAttr(isolateForeignRuns(s));
 }
 
 /**
@@ -154,7 +161,7 @@ function figuresSectionHTML(figures: readonly BookFigureRef[], isAr: boolean): s
   const shown = figures.slice(0, EXPORT_FIGURE_MAX);
   const cards = shown.map(f => `
       <div style="break-inside:avoid;page-break-inside:avoid;border:1px solid #e5e7eb;border-radius:6px;padding:10px;text-align:center;background:#fafafa">
-        <img src="${esc(f.uri)}" alt="${esc(f.caption)}" style="max-width:100%;max-height:260px;object-fit:contain" />
+        <img src="${escAttr(f.uri)}" alt="${escAttr(f.caption)}" style="max-width:100%;max-height:260px;object-fit:contain" />
         <div style="font-size:11px;color:#666;margin-top:6px">${esc(f.caption)}</div>
       </div>`).join('');
   const note = isAr
