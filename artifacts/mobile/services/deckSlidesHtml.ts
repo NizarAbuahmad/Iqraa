@@ -21,6 +21,7 @@ import { isBulletLine, looksLikeEquation, splitEmoji, stripBullet, workingSteps 
 import { asPhotoHero, resolveSlideLayout } from './slideLayout.ts';
 import { deckIconSvg, iconForGlyph, isSectionIconName, type DeckIconName } from './deckIcons.ts';
 import { slideTeacherNotes } from './deckNotes.ts';
+import { exportPages } from './deckReveal.ts';
 import type { ActivitySlide, ClassroomActivity } from './ai/AIService.ts';
 import { creditSegments, type PhotoCredit } from './photoCredit.ts';
 import { splitFigureCaption } from './figureCaption.ts';
@@ -337,7 +338,9 @@ export function buildDeckSlidesHTML(deck: ClassroomActivity, isAr: boolean): str
       ${footer(num)}</div>`;
   };
 
-  const challengeSlide = (slide: ActivitySlide, num: number) => {
+  // `showAnswer` false is the ask page of `exportPages`: the stem alone, the
+  // answer card on the page after it.
+  const challengeSlide = (slide: ActivitySlide, num: number, showAnswer: boolean) => {
     const accent = deckSlideAccent('challenge', T);
     const verifiedBadge = slide.verified ? `
       <div class="deck-verified" style="color:${slide.verifiedBy === 'symbolic' ? '#22C55E' : T.muted}">
@@ -350,7 +353,7 @@ export function buildDeckSlidesHTML(deck: ClassroomActivity, isAr: boolean): str
       <div class="deck-body deck-body-center">
         ${deckStem(slide.content)}
         ${slidePlot(slide)}
-        ${slide.answer ? `
+        ${slide.answer && showAnswer ? `
           <div class="deck-answer" style="border-color:${accent}44">
             <div class="deck-answer-label" style="color:${accent}">${L('الإجابة', 'Answer')}</div>
             ${deckAnswerBody(slide.answer, accent)}
@@ -434,11 +437,11 @@ export function buildDeckSlidesHTML(deck: ClassroomActivity, isAr: boolean): str
    * a bare stem: the projected deck asked the class to answer by letter and
    * the PDF showed no letters to answer with.
    *
-   * The correct option is marked, matching what `challengeSlide` already does
-   * with worked-example answers — the exported file is the teacher's copy,
-   * and the live presenter is where the reveal is held back.
+   * The correct option is marked only on the answer page `exportPages` adds
+   * after it (`showAnswer`), as the live presenter marks it only on reveal: the
+   * PDF is projected to the class, and it used to give every answer away.
    */
-  const questionSlide = (slide: ActivitySlide, num: number) => {
+  const questionSlide = (slide: ActivitySlide, num: number, showAnswer: boolean) => {
     const accent = deckSlideAccent('question', T);
     const options = slide.options ?? [];
     const letters = isAr ? ['أ', 'ب', 'ج', 'د', 'هـ'] : ['A', 'B', 'C', 'D', 'E'];
@@ -454,7 +457,7 @@ export function buildDeckSlidesHTML(deck: ClassroomActivity, isAr: boolean): str
         ${slidePlot(slide)}
         <div class="deck-options">
           ${options.map((opt, i) => {
-            const correct = i === slide.correctIndex;
+            const correct = showAnswer && i === slide.correctIndex;
             return `<div class="deck-option${correct ? ' deck-option-correct' : ''}"${correct ? ` style="border-color:${accent}"` : ''}>
               <span class="deck-option-letter" style="color:${accent}">${letters[i] ?? String(i + 1)}</span>
               <span class="deck-option-text">${deckOptionText(opt)}</span>
@@ -462,7 +465,7 @@ export function buildDeckSlidesHTML(deck: ClassroomActivity, isAr: boolean): str
             </div>`;
           }).join('')}
         </div>
-        ${verifiedBadge}
+        ${showAnswer ? verifiedBadge : ''}
       </div>
       ${footer(num)}</div>`;
   };
@@ -654,7 +657,9 @@ export function buildDeckSlidesHTML(deck: ClassroomActivity, isAr: boolean): str
       ${footer(num)}</div>`;
   };
 
-  const slidesHtml = deck.slides.map((slide, i) => {
+  // A check is printed twice, ask then answer (`exportPages`); the answer page
+  // keeps the slide's number.
+  const slidesHtml = exportPages(deck.slides).map(({ slide, index: i, showAnswer }) => {
     const num = i + 1;
     if (i === 0) return titleSlide(slide, num);
     // Above the type branches, because a layout is a request about drawing and
@@ -665,8 +670,8 @@ export function buildDeckSlidesHTML(deck: ClassroomActivity, isAr: boolean): str
     const shaped = layoutSlide(slide, num);
     if (shaped) return shaped;
     if (slide.type === 'graph') return graphSlide(slide, num);
-    if (slide.type === 'challenge') return challengeSlide(slide, num);
-    if (slide.type === 'question') return questionSlide(slide, num);
+    if (slide.type === 'challenge') return challengeSlide(slide, num, showAnswer);
+    if (slide.type === 'question') return questionSlide(slide, num, showAnswer);
     if (slide.type === 'media' && slide.mediaKind === 'image') return mediaSlide(slide, num);
     if (slide.type === 'media' && slide.mediaKind === 'video') return videoSlide(slide, num);
     if (slide.type === 'media' && slide.mediaKind === 'audio') return audioSlide(slide, num);
