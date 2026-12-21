@@ -60,8 +60,9 @@ export const EARLY_MATH_WORDING_VERSION = "2026-12-05";
  * سريعة:», instead of "a last line", which a live plan copied as a label.
  * 2026-12-11: the re-teach covers all its concept's title promises, and each
  * quick oral question is named for, and stays with, its own concept.
+ * 2026-12-17: a title that names two cases (losing or gaining) has each worked.
  */
-export const PRIOR_REVIEW_CLAUSE_VERSION = "2026-12-11";
+export const PRIOR_REVIEW_CLAUSE_VERSION = "2026-12-17";
 
 export function asksForPriorReview(body: Record<string, unknown>): boolean {
   const concepts = Boolean(body.includePriorReview)

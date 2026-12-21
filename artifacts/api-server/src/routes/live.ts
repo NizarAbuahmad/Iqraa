@@ -36,6 +36,7 @@ import { LIVE_JOIN_HOURLY } from "../lib/codeLookupLimits.ts";
 import { hashAccessToken, issueAccessToken, normalizeShareCode } from "../modules/assessment/studentView";
 import { hasRoom, isEnded, isExpired, normalizeName, playerView, scoreAnswer } from "../modules/live/rules.ts";
 import { loadScoreboard } from "../modules/live/store.ts";
+import { smallestTeam, teamSizes } from "../modules/live/teams.ts";
 import { isUniqueViolation } from "../lib/pgErrors.ts";
 
 const router = Router();
@@ -129,17 +130,29 @@ router.post("/live/:code/join", joinLimiter, joinHourlyLimiter, async (req, res)
        * The cap is counted under a lock on the game row, so two joins at 99
        * players cannot both get in: the second waits for the first to commit,
        * then counts again in a fresh statement. A kicked player frees a seat.
+       * The team count is read under the same lock, so a join and a deal
+       * cannot interleave.
        */
       const player = await db.transaction(async tx => {
         await tx.execute(sql`SELECT 1 FROM live_games WHERE id = ${game.id} FOR UPDATE`);
-        const [{ n } = { n: 0 }] = await tx
-          .select({ n: sql<number>`count(*)::int` })
+        // Read under the lock: the host may have dealt teams since `gameByCode`.
+        const [locked] = await tx
+          .select({ teamCount: liveGames.teamCount })
+          .from(liveGames)
+          .where(eq(liveGames.id, game.id))
+          .limit(1);
+        const members = await tx
+          .select({ teamIndex: livePlayers.teamIndex })
           .from(livePlayers)
           .where(and(eq(livePlayers.gameId, game.id), isNull(livePlayers.kickedAt)));
-        if (!hasRoom(Number(n))) return null;
+        if (!hasRoom(members.length)) return null;
+        // A game in team mode puts a late joiner in the smallest team; a game without teams leaves it null.
+        const teamCount = locked?.teamCount ?? null;
+        const teamIndex =
+          teamCount === null ? null : smallestTeam(teamSizes(members.map(m => m.teamIndex), teamCount));
         const [created] = await tx
           .insert(livePlayers)
-          .values({ gameId: game.id, name: name.name, nameKey: name.key, userId, tokenHash: hash })
+          .values({ gameId: game.id, name: name.name, nameKey: name.key, userId, tokenHash: hash, teamIndex })
           .returning({ id: livePlayers.id });
         return created ?? null;
       });

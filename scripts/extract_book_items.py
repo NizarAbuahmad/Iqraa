@@ -648,6 +648,48 @@ TABLE: list[Entry] = [
     Entry(SB2, 's2', 7, 1, 1, 32, 'vector', 'أجد قيم b التي يكون عندها مقدار المتجه v كما يأتي', page=87, answers=131,
           numbers=(30,), params={'stem': 'v = 〈4, b〉\n|v| = 5', 'ask': 'component_from_length', 'name': 'v',
                                  'on_page': ['〈4, b〉', '5']}),
+    # Lesson 7.2, adding, subtracting and scaling vectors (student p.94-95), every item `computed`: the guide
+    # prints 12-15 only as bare vectors (never an entry) and sends 20-27 and 33 to an answer appendix that has no
+    # text. Only the numbered exercises with a fixed stem: not 1-11, 16-19, 28-32 (a figure or a drawing) nor 34-47
+    # (grid positions, ratios, proofs). A stem keeps only the vectors its expression uses (`solve_vector` refuses
+    # another), so 12-15 and 21-26 do not repeat their givens. 21-26 ask the student to draw the result: we ask
+    # for the vector. Not 24 (23 with its operands swapped: 1.00) nor 26 (0.92 against 21). The p.93 «أتحقق من
+    # فهمي» items have no number and are left to their own slice.
+    *[Entry(SB2, 's2', 7, 2, 1, 47, 'vector', 'أجد ناتج العملية الآتية على المتجهات المعطاة، وأكتبه بالصورة الإحداثية',
+            page=94, answers=139, numbers=(n,), params={'stem': stem, 'ask': 'ops', 'on_page': frags})
+      for n, stem, frags in (
+          (12, 'a = 〈34, -86〉\nc = 〈9, -1〉\na + c', ['〈34,-86〉', '〈9, -1〉', 'a + c']),
+          (13, 'a = 〈34, -86〉\nb = 〈-65, 17〉\nb - a', ['〈34,-86〉', '〈-65, 17〉', 'b-a']),
+          (14, 'b = 〈-65, 17〉\nc = 〈9, -1〉\n3c + b', ['〈-65, 17〉', '〈9, -1〉', '3 c + b']),
+          (15, 'a = 〈34, -86〉\nb = 〈-65, 17〉\nc = 〈9, -1〉\na + b - 2c',
+           ['〈34,-86〉', '〈-65, 17〉', '〈9, -1〉', 'a + b - 2c']))],
+    Entry(SB2, 's2', 7, 2, 1, 47, 'vector', 'أجد قيمة كل من x وy إذا كان المتجهان الآتيان متساويين',
+          page=94, numbers=(20,),
+          params={'stem': '〈7, -5〉 = 〈3x - y, y - x^2〉', 'ask': 'vector_equation',
+                  'on_page': ['〈7, -5〉 = 〈3x-y, y-x2'],
+                  'note': 'guide p.94 prints «y = 4, x = 1» and «y = -1, x = 2»: the system gives (1, -4) and (2, -1), '
+                          'so the first pair is one sign short (the text layer may have dropped the minus) and is not an entry'}),
+    *[Entry(SB2, 's2', 7, 2, 1, 47, 'vector', 'أجد المتجه الآتي، وأكتبه بالصورة الإحداثية',
+            page=94, numbers=(n,),
+            params={'stem': stem, 'ask': 'ops', 'on_page': frags,
+                    'note': 'the guide sends this answer to its answer appendix, which has no text in the source'})
+      for n, stem, frags in (
+          (21, 'e = 〈-3, -2〉\nf = 〈2, 4〉\ne + f', ['〈-3, -2〉', '〈2, 4〉', 'e + f']),
+          (22, 'f = 〈2, 4〉\n3f', ['〈2, 4〉', '3 f']),
+          (23, 'e = 〈-3, -2〉\nf = 〈2, 4〉\ne - f', ['〈-3, -2〉', '〈2, 4〉', 'e - f']),
+          (25, 'e = 〈-3, -2〉\n4e', ['〈-3, -2〉', '4 e']))],
+    Entry(SB2, 's2', 7, 2, 1, 47, 'vector', 'أجد مقدار كل من المتجهين الآتيين',
+          page=94, numbers=(27,),
+          params={'stem': 'd = 〈5, 9〉\ne = 〈11, -8〉\n|1/3 e|\n|4d - 3e|', 'ask': 'ops',
+                  'on_page': ['〈5, 9〉', '〈11, -8〉', '| 1\n3 e |', '4 d-3 e'],
+                  'note': 'the guide sends this answer to its answer appendix, which has no text in the source'}),
+    Entry(SB2, 's2', 7, 2, 1, 47, 'vector',
+          'أبحر قارب سياحي مسافة 40 km جنوبًا (S)، ثم تحرك مسافة 70 km في اتجاه الشرق (E). '
+          'أستعمل جمع المتجهات لأكتب متجهًا يمثل محصلة رحلة القارب، وأجد بعده عن نقطة انطلاقه',
+          page=95, numbers=(33,),
+          params={'stem': 'S 40 km\nE 70 km', 'ask': 'legs', 'distance': True, 'on_page': ['70 km', '40 km'],
+                  'note': 'the guide sends this answer to its answer appendix, which has no text in the source; '
+                          'the text layer scrambles the order of the two legs, read here as 40 km south then 70 km east'}),
 ]
 MAX_EXP = {'system': 12, 'derivative': 9, 'derivative_at': 9, 'extrema': 9, 'mcq_pair': 9, 'unit_open': 9, 'reading': 0}
 
@@ -2844,6 +2886,29 @@ def _number_after(stem: str, label: str) -> tuple:
     return (sqrt(value) if m.group(1) else value), m.group(3) or ''
 
 
+_TERM = re.compile(r'\s*([+-])?\s*(\d+(?:\.\d+)?(?:/\d+)?)?\s*([a-z])\s*')
+
+
+def _combine(expr: str, defs: dict) -> tuple:
+    """`4d - 3e` over the written vectors -> the sum. A later term needs its sign, a name must be defined."""
+    total, pos, used = [Integer(0), Integer(0)], 0, set()
+    while pos < len(expr):
+        m = _TERM.match(expr, pos)
+        if not m or m.end() == pos or (pos > 0 and not m.group(1)):
+            raise Reject('expression_not_read')
+        if m.group(3) not in defs:
+            raise Reject('vector_not_defined')
+        k = parse(m.group(2)) if m.group(2) else Integer(1)
+        k = -k if m.group(1) == '-' else k
+        total[0] += k * defs[m.group(3)][0]
+        total[1] += k * defs[m.group(3)][1]
+        used.add(m.group(3))
+        pos = m.end()
+    if not used:
+        raise Reject('no_vector_in_expression')
+    return (total[0], total[1]), used
+
+
 def solve_vector(stem: str, params: dict) -> str:
     from sympy import cos, pi, sin
     ask = params['ask']
@@ -2884,7 +2949,10 @@ def solve_vector(stem: str, params: dict) -> str:
             units.add(m.group(3))
         if len(units) != 1:
             raise Reject('legs_in_two_units')
-        return f'{fmt_vec(total)} {units.pop()}'
+        unit = units.pop()
+        if params.get('distance'):           # and how far the end is from the start
+            return f'{fmt_vec(total)} {unit}\n|v| = {fmt(simplify(_magnitude(total)))} {unit}'
+        return f'{fmt_vec(total)} {unit}'
     if ask == 'polar':                      # |v| and the angle with the positive x axis
         name = params['name']
         r, unit = _number_after(stem, f'|{name}|')
@@ -2908,6 +2976,36 @@ def solve_vector(stem: str, params: dict) -> str:
         if not sols:
             raise Reject('no_real_point')
         return '\n'.join(f'{e}({fmt(b[0].subs(unknown, x))}, {fmt(b[1].subs(unknown, x))})' for x in sols)
+    if ask == 'ops':                        # `a = 〈x, y〉` lines, then expressions on them (`3c + b`, `|4d - 3e|`)
+        defs, wanted = {}, []
+        for line in stem.strip().split('\n'):
+            m = re.fullmatch(r'([a-z]) = 〈\s*(-?[\d./]+)\s*,\s*(-?[\d./]+)\s*〉', line.strip())
+            if m:
+                defs[m.group(1)] = (parse(m.group(2)), parse(m.group(3)))
+            else:
+                wanted.append(line.strip())
+        if not wanted:
+            raise Reject('no_expression')
+        out, used = [], set()
+        for w in wanted:
+            bars = len(w) > 2 and w[0] == '|' and w[-1] == '|'
+            v, names = _combine(w[1:-1] if bars else w, defs)
+            used |= names
+            out.append(f'{w} = {fmt(simplify(_magnitude(v)))}' if bars else f'{w} = {fmt_vec(v)}')
+        if used != set(defs):                # a stem keeps only the vectors its expressions use
+            raise Reject('vector_not_used')
+        return '\n'.join(out)
+    if ask == 'vector_equation':            # `〈7, -5〉 = 〈3x - y, y - x^2〉`: the unknowns, over the reals
+        m = re.fullmatch(r'〈\s*(-?[\d./]+)\s*,\s*(-?[\d./]+)\s*〉\s*=\s*〈([^,〈〉]+),([^,〈〉]+)〉', stem.strip())
+        if not m:
+            raise Reject('equation_not_read')
+        vx, vy = parse('x'), parse('y')
+        sols = [r for r in solve([Eq(parse(m.group(3)), parse(m.group(1))), Eq(parse(m.group(4)), parse(m.group(2)))],
+                                 (vx, vy), dict=True) if all(r.get(v) is not None and r[v].is_real for v in (vx, vy))]
+        if not sols:
+            raise Reject('no_real_solution')
+        sols.sort(key=lambda r: (float(r[vx]), float(r[vy])))
+        return '\n'.join(f'x = {fmt(r[vx])}, y = {fmt(r[vy])}' for r in sols)
     if ask == 'component_from_length':      # the unknown component, from |v|
         name = params['name']
         v = _vec_line(stem, name)
@@ -3227,6 +3325,7 @@ def build_all() -> tuple[dict[str, list[dict]], list[dict], dict]:
     poly_line_items: dict[int, list[dict]] = {}            # s2 guide page -> records its bare polynomial lines answer
     inverse_items: dict[int, list[dict]] = {}              # s2 guide page -> inverse records it answers
     vector_items: dict[int, list[dict]] = {}               # s2 guide page -> lesson-7.1 records it answers
+    row_notes: list[tuple[dict, str]] = []                  # a note a row carries itself (`params['note']`)
     rational_items: dict[tuple, list[dict]] = {}           # s2 guide pages -> lesson-5.2 records they answer
     for e in TABLE:
         lesson_id = curriculum_lesson_id(e.semester, e.unit, e.lesson)
@@ -3341,6 +3440,8 @@ def build_all() -> tuple[dict[str, list[dict]], list[dict], dict]:
                 by_source.setdefault(e.source, []).append(record)
                 if e.family == 'unit_open':
                     open_items.setdefault((e.source, e.page), []).append(record)
+                if e.family == 'vector' and e.params.get('note'):
+                    row_notes.append((record, e.params['note']))
                 if e.answers is not None and e.family == 'applied' and e.params.get('pair') == 'derivative':
                     derivative_items.setdefault(e.answers, []).append(record)   # an f'(x) key: the derivative reader
                 elif e.answers is not None and e.family == 'vector':
@@ -3381,6 +3482,9 @@ def build_all() -> tuple[dict[str, list[dict]], list[dict], dict]:
                 notes[rec['id']] = f'guide p.{page} prints this answer only bare (no name, no pair), which is never an entry'
             elif rec['status'] == 'computed':
                 notes[rec['id']] = f'no entry on guide p.{page} names or pairs the computed answer'
+    for rec, text in row_notes:
+        if rec['status'] == 'computed':
+            notes[rec['id']] = text
     for page, records in inverse_items.items():
         pair_inverse(records, page_text(G2, page).split('\n'))
         for rec in records:

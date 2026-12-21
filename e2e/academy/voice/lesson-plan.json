@@ -1,0 +1,5 @@
+{
+  "voice": "AaPQgKx5hTECmrEMhiZn",
+  "model": "eleven_v4",
+  "cuts": [[0, 5.52], [5.92, 8.64], [8.76, 13.76], [13.88, 17.52]]
+}
