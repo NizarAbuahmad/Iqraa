@@ -16,6 +16,8 @@
  */
 import type { BloomsLevel } from "@workspace/curriculum";
 
+import type { BookItemKind } from "@workspace/curriculum/bookItems";
+
 export type CompetencyKey =
   | "knowledge"
   | "understanding"
@@ -254,3 +256,21 @@ export function remainingQuota(
   }
   return out;
 }
+
+/**
+ * A textbook item's competency and marks, by its kind. Nominal, and stated as
+ * such: a book item's cognitive demand is not read from the book. Solving a
+ * system is application; picking the satisfying pair is understanding. Both the
+ * live path (`liveSlot`, `bookQuestions.ts`) and the offline generator label a
+ * book item with this, never with the slot it fills.
+ */
+const BOOK_SLOT: Record<BookItemKind, CompetencyKey> = {
+  exercise: "application",
+  // An open question from the unit test: solving, like an exercise.
+  "unit-test": "application",
+  "unit-test-mcq": "understanding",
+};
+export const bookItemSlot = (kind: BookItemKind): { competency: CompetencyKey; marks: number } => ({
+  competency: BOOK_SLOT[kind],
+  marks: MARKS_BY_COMPETENCY[BOOK_SLOT[kind]],
+});
