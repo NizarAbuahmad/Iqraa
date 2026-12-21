@@ -26,8 +26,11 @@ import { asPhotoHero, resolveSlideLayout } from './slideLayout.ts';
 import { diagramGeometry, isDiagram } from './diagramGeometry.ts';
 import { drawPptxDiagram } from './pptxDiagram.ts';
 import { slideTeacherNotesText } from './deckNotes.ts';
+import { textDefaults, withTextDefaults } from './pptxText.ts';
+import { exportPages } from './deckReveal.ts';
 import { saveBlob } from './webSave.ts';
 import { creditSegments, type PhotoCredit } from './photoCredit.ts';
+import { splitFigureCaption } from './figureCaption.ts';
 import type { ActivitySlide, ClassroomActivity } from '@/services/ai/AIService';
 import { mathLineToUnicode, prettifySymPy } from '@/services/mathRender';
 import { trackEvent } from '@/services/analytics';
@@ -84,6 +87,7 @@ async function addSideImage(
   x: number,
   w: number,
   mutedHex: string,
+  textHex: string,
 ): Promise<void> {
   const dataUrl = await fetchAsDataUrl(slide.sideImageUrl!);
   if (!dataUrl) return;
@@ -91,9 +95,13 @@ async function addSideImage(
   const y = 1.35;
   s.addImage({ data: dataUrl, x, y, w, h, sizing: { type: 'contain', w, h } });
   if (slide.sideImageCaption) {
-    s.addText(captionRuns(slide.sideImageCaption, slide.sideImageCredit), {
-      x, y: y + h + 0.1, w, h: 0.35,
-      align: 'center', fontSize: 10, color: mutedHex,
+    // Tall enough for a figure note above its book citation (bookFigureNotes.ts):
+    // the side column is under 3 inches wide, so a 140-character note at 12 pt
+    // wraps to four or five lines before the citation. Top-aligned, so a
+    // one-line caption still sits right under the picture.
+    s.addText(figureCaptionRuns(slide.sideImageCaption, slide.sideImageCredit, 12, textHex), {
+      x, y: y + h + 0.1, w, h: 1.15,
+      align: 'center', valign: 'top', fit: 'shrink', fontSize: 10, color: mutedHex,
     });
   }
 }
@@ -139,6 +147,27 @@ function captionRuns(caption: string, credit?: PhotoCredit): Parameters<PptxSlid
 }
 
 /**
+ * A figure's caption as PowerPoint runs: an approved note (`splitFigureCaption`)
+ * at `noteSize` in the slide's text colour, then the citation on its own line
+ * at the box's small caption size. A caption with no note is `captionRuns`
+ * exactly, so photo credits and bare citations are unchanged.
+ */
+function figureCaptionRuns(
+  caption: string,
+  credit: PhotoCredit | undefined,
+  noteSize: number,
+  noteHex: string,
+): Parameters<PptxSlide['addText']>[0] {
+  const { note, citation } = splitFigureCaption(caption);
+  if (!note) return captionRuns(caption, credit);
+  const cite = captionRuns(citation, credit);
+  return [
+    { text: note, options: { fontSize: noteSize, color: noteHex, breakLine: true } },
+    ...(typeof cite === 'string' ? [{ text: cite }] : cite),
+  ];
+}
+
+/**
  * The scrim under a hero photo — its own constant, NOT `DECK_BG`. It was
  * `DECK_BG` while the deck was near-black, and when the palette went cream the
  * scrim went with it: a 75%-opaque cream wash with white text on top, which is
@@ -171,7 +200,7 @@ function addBlobs(s: PptxSlide, blobHex: string): void {
  */
 function addPlotChart(
   s: PptxSlide,
-  plot: VisualBlock,
+  plot: Exclude<VisualBlock, { kind: 'figure' }>,
   box: { x: number; y: number; w: number; h: number },
 ): void {
   // A check may carry a data chart rather than a curve («according to the
@@ -251,10 +280,12 @@ export async function exportDeckAsPptx(
   // The app's real typefaces instead of Arial. PowerPoint cannot embed a font
   // from pptxgenjs — this NAMES them, so the deck renders correctly wherever
   // Readex Pro/Almarai are installed and falls back to a system Arabic face
-  // otherwise, which is no worse than the Arial it printed before. It also
-  // covers the Google Slides route: both are Google Fonts, so a .pptx
-  // uploaded there resolves them from Google's own catalogue.
-  // Set on the theme rather than per-run so no addText call can be missed.
+  // otherwise, which is no worse than the Arial it printed before. Uploaded to
+  // Google Slides (checked 2026-11-27), Readex Pro comes through but Almarai
+  // is substituted with Arial, although every run names it.
+  // The theme names them for Latin text only — it has no complex-script face,
+  // which is the one PowerPoint draws Arabic in — so every text box also gets
+  // its face per run, in the addText wrapper below (`withTextDefaults`).
   pptx.theme = { headFontFace: HEAD_FONT, bodyFontFace: BODY_FONT };
 
   const rtlAlign: 'right' | 'left' = isAr ? 'right' : 'left';
@@ -263,7 +294,9 @@ export async function exportDeckAsPptx(
   // itself now (see its comment) — forEach can't be awaited, so the fetch
   // would still be in flight when pptx.write() below runs and the image
   // would silently never make it into the file.
-  for (const [i, slide] of deck.slides.entries()) {
+  // A check becomes two slides, ask then answer (`exportPages`), so a teacher
+  // presenting the file reveals the answer with a click, as in the app.
+  for (const { slide, index: i, showAnswer } of exportPages(deck.slides)) {
     const s = pptx.addSlide();
     s.background = { color: P.bg };
     // The teacher's notes go in the speaker-notes pane, where PowerPoint's
@@ -271,19 +304,16 @@ export async function exportDeckAsPptx(
     // here, before the per-type branches, because most of those `continue`.
     const notes = slideTeacherNotesText(slide, isAr);
     if (notes) s.addNotes(notes);
-    // pptxgenjs writes a paragraph's `rtl="1"` only from that text's own
-    // `rtlMode`; the presentation-level flag above reaches the root element and
-    // nothing else. Without it Arabic is right-aligned but laid out LTR —
-    // punctuation, digits, bullets and Latin terms land on the wrong side.
-    // Defaulted here, once, so no individual addText call can be missed. A run
-    // array needs it on each run — the outer options never reach the first one.
-    if (isAr) {
+    // Every text box's direction, typeface and language, defaulted here once so
+    // no individual addText call can be missed — see `withTextDefaults`. An
+    // Arabic line is laid out right-to-left (without it Arabic is
+    // right-aligned but laid out LTR, punctuation and bullets on the wrong
+    // side); a line with no Arabic letter left-to-right, or «(2, 0)» prints
+    // as «(0 ,2)».
+    {
       const addText = s.addText.bind(s) as (text: unknown, opts?: object) => unknown;
-      s.addText = ((text: unknown, opts?: object) =>
-        addText(
-          Array.isArray(text) ? text.map(r => ({ ...r, options: { rtlMode: true, ...r.options } })) : text,
-          { rtlMode: true, ...opts },
-        )) as typeof s.addText;
+      s.addText = ((text: unknown, opts?: Record<string, unknown>) =>
+        addText(...withTextDefaults(text, opts, isAr, BODY_FONT))) as typeof s.addText;
     }
 
     if (i === 0) {
@@ -490,15 +520,17 @@ export async function exportDeckAsPptx(
         const head = inReadingOrder(layout.headers).map(h => ({
           text: h,
           options: {
-            bold: true, color: 'FFFFFF', fill: { color: accent }, fontFace: HEAD_FONT, fontSize: 16,
-            align: rtlAlign, valign: 'middle' as const, rtlMode: isAr,
+            bold: true, color: 'FFFFFF', fill: { color: accent }, fontSize: 16,
+            align: rtlAlign, valign: 'middle' as const, ...textDefaults(h, isAr, HEAD_FONT),
           },
         }));
+        // A table does not go through the addText wrapper, so its cells take
+        // the same defaults here: a «-2» cell laid out right-to-left read «2-».
         const body = layout.rows.map((row, ri) => inReadingOrder(row).map(c => ({
           text: c,
           options: {
-            color: P.text, fill: { color: ri % 2 === 0 ? P.card : P.bg }, fontFace: BODY_FONT, fontSize: 14,
-            align: rtlAlign, valign: 'middle' as const, rtlMode: isAr,
+            color: P.text, fill: { color: ri % 2 === 0 ? P.card : P.bg }, fontSize: 14,
+            align: rtlAlign, valign: 'middle' as const, ...textDefaults(c, isAr, BODY_FONT),
           },
         })));
         s.addTable([head, ...body], {
@@ -654,8 +686,8 @@ export async function exportDeckAsPptx(
     // a content slide reached neither export until this existed — the drawing
     // was only ever wired into the graph branch above.
     // `visualForExport`: ارسم's curve (`visualOnReveal`) is its answer, so it
-    // is drawn only on a challenge slide that prints the answer beside it.
-    const slideVisual = visualForExport(slide);
+    // is drawn only on a challenge's answer slide.
+    const slideVisual = visualForExport(slide, showAnswer);
     // A plotted curve on a question or challenge slide: a check whose stem
     // says «في الرسم البياني الظاهر…» carries the commands for that figure
     // (see lessonSlides.ts), and those branches lay themselves out around it
@@ -697,8 +729,10 @@ export async function exportDeckAsPptx(
         });
       }
       if (slide.mediaCaption) {
-        s.addText(slide.mediaCaption, {
-          x: 0.8, y: 4.75, w: 8.4, h: 0.4, align: 'center', fontSize: 10, color: P.muted,
+        // Room for a figure note (14 pt, up to two lines) above its citation;
+        // see addSideImage. Top-aligned so a one-line caption keeps its place.
+        s.addText(figureCaptionRuns(slide.mediaCaption, undefined, 14, P.text), {
+          x: 0.8, y: 4.66, w: 8.4, h: 0.88, align: 'center', valign: 'top', fit: 'shrink', fontSize: 10, color: P.muted,
         });
       }
       continue;
@@ -792,7 +826,8 @@ export async function exportDeckAsPptx(
       });
       if (slidePlot) addPlotChart(s, slidePlot, { x: 2.4, y: 1.85, w: 5.2, h: 1.7 });
       const answerTop = slidePlot ? 3.65 : 2.4;
-      if (slide.answer) {
+      // The ask slide stops at the stem; the answer card is on the next one.
+      if (slide.answer && showAnswer) {
         // The book's working-then-result chain, one numbered line per step
         // with the result beneath — see `workingSteps`. Not under a plot: the
         // card has no height to give once the curve has taken its share.
@@ -840,8 +875,9 @@ export async function exportDeckAsPptx(
      * and printed its stem with no options, so the deck asked the class to
      * answer by letter and then showed no letters to answer with.
      *
-     * The correct option is marked, matching the challenge branch above —
-     * the exported file is the teacher's copy.
+     * The correct option is marked only on the answer slide that follows
+     * (`showAnswer`): the file is presented to the class, and it used to give
+     * every answer away.
      */
     if (slide.type === 'question') {
       const options = slide.options ?? [];
@@ -858,7 +894,7 @@ export async function exportDeckAsPptx(
       const rowGap = slidePlot ? 0.07 : 0.12;
       const top = slidePlot ? 3.3 : 2.15;
       options.forEach((opt, i) => {
-        const correct = i === slide.correctIndex;
+        const correct = showAnswer && i === slide.correctIndex;
         const y = top + i * (rowH + rowGap);
         s.addShape('roundRect', {
           x: 2.0, y, w: 6.0, h: rowH,
@@ -866,16 +902,18 @@ export async function exportDeckAsPptx(
           line: { color: correct ? accent : P.border, width: correct ? 1.5 : 1 },
           rectRadius: 0.08,
         });
+        // White on the correct row's fill: in the accent colour it sat on a
+        // fill of nearly the same blue, and «أ» vanished.
         s.addText(`${letters[i] ?? String(i + 1)}`, {
           x: 2.15, y, w: 0.5, h: rowH, align: 'center', valign: 'middle',
-          fontSize: 12, color: accent, bold: true,
+          fontSize: 12, color: correct ? 'FFFFFF' : accent, bold: true,
         });
         s.addText(`${pptxLine(opt, true)}${correct ? '   ✓' : ''}`, {
           x: 2.65, y, w: 5.2, h: rowH, align: rtlAlign, valign: 'middle',
           fontSize: 13, color: correct ? 'FFFFFF' : P.text, bold: correct,
         });
       });
-      if (slide.verified) {
+      if (slide.verified && showAnswer) {
         const verifiedColor = slide.verifiedBy === 'symbolic' ? '22C55E' : P.muted;
         s.addText(
           slide.verifiedBy === 'symbolic'
@@ -946,7 +984,7 @@ export async function exportDeckAsPptx(
         })),
         { x: textX0, y: 1.15, w: 8.4 * COL, h: 4.0, align: rtlAlign, valign: 'top' },
       );
-      if (hasSide) await addSideImage(s, slide, sideX, sideW, P.muted);
+      if (hasSide) await addSideImage(s, slide, sideX, sideW, P.muted, P.text);
       continue;
     }
 
@@ -989,7 +1027,7 @@ export async function exportDeckAsPptx(
       }
       y += h + GAP;
     }
-    if (hasSide) await addSideImage(s, slide, sideX, sideW, P.muted);
+    if (hasSide) await addSideImage(s, slide, sideX, sideW, P.muted, P.text);
   }
 
   const outFilename = `${filename}.pptx`;

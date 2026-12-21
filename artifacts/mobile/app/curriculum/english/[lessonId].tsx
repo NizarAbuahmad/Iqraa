@@ -25,7 +25,7 @@ import { BuildSentence, GrammarChoose, TrueFalse, YesNo } from '@/components/eng
 import { FirstLetter, ReadFind, ReadSentence, StartsWith } from '@/components/englishHub/ReadingActivities';
 import { BADGE_META } from '@/components/englishHub/badgeMeta';
 import { CornerFrame } from '@/components/corners/CornerFrame';
-import { SPACE } from '@/constants/theme';
+import { SPACE, TYPE } from '@/constants/theme';
 
 const META: Record<HubActivity, { icon: keyof typeof Ionicons.glyphMap; title: TranslationKey; desc: TranslationKey }> = {
   flashcards: { icon: 'albums-outline', title: 'hubFlashcards', desc: 'hubFlashcardsDesc' },
@@ -119,7 +119,7 @@ export default function EnglishHubLessonScreen() {
         <View style={styles.done}>
           <Text style={{ fontSize: 44 }}>{'⭐'.repeat(result.stars) || '🙂'}</Text>
           <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_700Bold', fontSize: 22 }}>{t('hubDone')}</Text>
-          <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 15 }}>
+          <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body }}>
             {activity === 'match' || activity === 'picture' ? t('hubMoves', result.total) : t('hubScore', result.correct, result.total)}
           </Text>
           {unlocked.length > 0 ? (
@@ -139,7 +139,7 @@ export default function EnglishHubLessonScreen() {
             <Text style={[styles.primaryText, { color: colors.primaryForeground }]}>{t('hubAgain')}</Text>
           </Pressable>
           <Pressable onPress={back} hitSlop={8}>
-            <Text style={{ color: colors.primary, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>{t('hubBackToLesson')}</Text>
+            <Text style={{ color: colors.primary, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>{t('hubBackToLesson')}</Text>
           </Pressable>
         </View>
       );
@@ -224,7 +224,7 @@ export default function EnglishHubLessonScreen() {
 const styles = StyleSheet.create({
   body: { padding: SPACE.xl },
   card: { alignItems: 'center', gap: 12, borderWidth: 1, padding: 14 },
-  section: { fontFamily: 'ReadexPro_700Bold', fontSize: 17, marginTop: 12 },
+  section: { fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.bodyLg, marginTop: 12 },
   icon: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   done: { alignItems: 'center', gap: 12, paddingTop: 24 },
   unlockRow: { flexWrap: 'wrap', justifyContent: 'center', gap: 8 },

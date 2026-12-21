@@ -12,11 +12,14 @@ import curriculumRouter from "./curriculum";
 import bankRouter from "./bank";
 import siteAskRouter from "./siteAsk";
 import rosterRouter from "./roster";
+import studentReportRouter from "./studentReport";
 import homeworkRouter from "./homework";
 import teachingPlansRouter from "./teachingPlans";
 import scheduleRouter from "./schedule";
 import examCalendarRouter from "./examCalendar";
+import schoolRouter from "./school";
 import evaluationsRouter from "./evaluations";
+import readinessRouter from "./readiness";
 import attemptsRouter from "./attempts";
 import guardianConsentRouter from "./guardianConsent";
 import emailPreferencesRouter from "./emailPreferences";
@@ -29,6 +32,8 @@ import familyScheduleRouter from "./familySchedule";
 import familyHomeworkRouter from "./familyHomework";
 import homeworkSubmissionsRouter from "./homeworkSubmissions";
 import mathPracticeRouter from "./mathPractice";
+import classGoalRouter from "./classGoal";
+import studentClassGoalsRouter from "./studentClassGoals";
 import studentLessonExplanationRouter from "./studentLessonExplanation";
 import mediaRouter from "./media";
 import practiceRouter from "./practice";
@@ -104,13 +109,18 @@ router.use(bankRouter);
 // inside the router. Path-prefixed, never bare — it is a public router.
 router.use("/site/ask", siteAskRouter);
 router.use(rosterRouter);
+// The whole-student report: path-scoped routes under /classes, each with its own guards.
+router.use(studentReportRouter);
 // Teacher homework: /homework is guarded inside the router (path-scoped); the class read
 // carries its own guards on the route.
 router.use(homeworkRouter);
 router.use(teachingPlansRouter);
 router.use(scheduleRouter);
 router.use(examCalendarRouter);
+router.use(schoolRouter);
 router.use(evaluationsRouter);
+// The readiness check (/readiness/*): guarded inside, path-scoped.
+router.use(readinessRouter);
 router.use(attemptsRouter);
 // The student exam link — deliberately public, and the only unauthenticated
 // write surface in the API. It carries its own rate limiter and its own
@@ -150,6 +160,10 @@ router.use(homeworkSubmissionsRouter);
 // Math Corner practice — path-scoped to /student/math-practice (students save
 // their best score) and /classes/:id/math-practice (the teacher reads it).
 router.use(mathPracticeRouter);
+// «هدف الصف», teacher side — path-scoped inside the router (guards on the routes).
+router.use(classGoalRouter);
+// «هدف الصف», student side — path-scoped inside the router; the one reader of this feature on the owner connection.
+router.use(studentClassGoalsRouter);
 // «اشرح لي الدرس» — authenticated, student-only, path-scoped to
 // /student/lesson-explanation. Read-only over the pool; makes no model call.
 router.use(studentLessonExplanationRouter);

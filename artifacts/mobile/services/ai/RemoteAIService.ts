@@ -11,7 +11,7 @@
  * Arabic lesson plan either way. A `console.warn` is not a disclosure to a
  * teacher holding the result.
  */
-import { plainActivity } from './activityText';
+import { plainActivity, plainLessonPlan } from './activityText';
 import {
   ActivityOutput, AIRequest, AIService,
   ClassroomActivity, ClassroomActivityRequest,
@@ -129,11 +129,11 @@ export class RemoteAIService extends AIService {
   private fallback = new MockAIService();
 
   async generateLessonPlan(req: AIRequest, opts?: GenerateOptions): Promise<LessonPlanOutput> {
-    return generateWithProvenance(
+    return plainLessonPlan(await generateWithProvenance(
       'lesson-plan',
       () => postJSON<LessonPlanOutput>('/generate/lesson-plan', req, opts, DOCUMENT_TIMEOUT_MS),
       () => this.fallback.generateLessonPlan(req),
-    );
+    ));
   }
 
   async generateWorksheet(req: AIRequest, opts?: GenerateOptions): Promise<WorksheetOutput> {

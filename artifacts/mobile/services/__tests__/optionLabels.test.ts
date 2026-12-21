@@ -62,6 +62,32 @@ describe('stripOptionPrefix', () => {
   it('keeps the original when stripping would leave nothing', () => {
     assert.equal(stripOptionPrefix('أ)'), 'أ)');
   });
+
+  // The histogram question «ما الفئة التي يمثلها أطول عمود؟» offers the drawing's own class labels
+  // («15–19») as its options. «15–» looked like a baked-in marker, so the quiz screen and every
+  // export printed «19» — an option that no longer matches any label on the drawing. A number that
+  // runs straight on into another number (a range, a decimal, a time) is the answer, not a marker.
+  it('keeps a numeric range, a decimal and a time whole — the second number is not the option', () => {
+    for (const text of ['15–19', '0–4', '5-9', '10—14', '٥–٩', '١٥–١٩', '20–29', '3.5', '12.5', '10:30', '1-5']) {
+      assert.equal(stripOptionPrefix(text), text, text);
+    }
+  });
+
+  it('still drops a numeric marker that is followed by the text, with or without a space', () => {
+    assert.equal(stripOptionPrefix('1. 5 تفاحات'), '5 تفاحات');
+    assert.equal(stripOptionPrefix('2) 15–19'), '15–19');
+    assert.equal(stripOptionPrefix('12- الوقت'), 'الوقت');
+    assert.equal(stripOptionPrefix('٣: المال'), 'المال');
+  });
+
+  it('a question whose options are class labels keeps every label and its key', () => {
+    const labels = ['15–19', '0–4', '10–14', '5–9'];
+    const q = normalizeQuestionOptions({ options: labels, correctAnswer: '15–19' });
+    assert.deepEqual(q.options, labels);
+    assert.equal(q.correctAnswer, '15–19');
+    assert.deepEqual(labels.map((l, i) => labelOption(l, i, true).text), labels);
+    assert.equal(labelAnswer(labels, '10–14', true), 'ج. 10–14');
+  });
 });
 
 describe('labelOption', () => {

@@ -45,6 +45,7 @@ import { PillSelector } from '@/components/ui/PillSelector';
 import { CheckRow } from '@/components/ui/CheckRow';
 import { ApiError } from '@/services/apiClient';
 import { guardianConfigStale, switchNeedsAgeConfirmation } from '@/services/signupMethod';
+import { teacherSetupOpen } from '@/services/setupRole';
 import { resetGuardianConfigCache, useGuardianConfig } from '@/services/guardianConfig';
 import { TYPE } from '@/constants/theme';
 import { useStudentAccountsEnabled } from '@/services/features';
@@ -91,7 +92,7 @@ function Chip({ label, selected, onPress, colors, accent, oneLine }: {
         styles.chip,
         {
           backgroundColor: selected ? accent : colors.muted,
-          borderColor: selected ? accent : colors.border,
+          borderColor: selected ? accent : colors.controlBorder,
         },
       ]}
     >
@@ -118,9 +119,9 @@ export default function SetupSubjectsScreen() {
   const { mode } = useLocalSearchParams<{ mode?: string }>();
   const editMode = mode === 'edit';
 
-  // Every new teacher account lands here first — including ones that never saw
-  // the register screen's role picker (Google from the login screen creates a
-  // teacher). So ask once more. Picking parent/student switches right away;
+  // Every new teacher account lands here first — including ones made before
+  // Google sign-in asked for a role (it used to make a teacher of anyone with
+  // no account yet). So ask once more. Picking parent/student switches right away;
   // the routing gate then sends the account to /claim-required, which has its
   // own way back to teacher.
   const studentAccounts = useStudentAccountsEnabled();
@@ -178,7 +179,10 @@ export default function SetupSubjectsScreen() {
   const remainingGrades = grades.filter(g => !addedGradeIds.has(g.id)).sort((x, y) => y.level - x.level);
   // A grade card with no subjects picked isn't a valid entry, so it's dropped
   // at save time instead of blocking the whole form — see handleSubmit.
-  const canSubmit = assignments.some(a => a.subjectIds.length > 0) && !saving;
+  // While «طالب» is picked but not confirmed the account is still a teacher, so the teacher's own form
+  // closes — otherwise «متابعة» below kept a student a teacher (services/setupRole.ts).
+  const teacherOpen = teacherSetupOpen({ editMode, pickerShown: !editMode && studentAccounts, studentPending });
+  const canSubmit = teacherOpen && assignments.some(a => a.subjectIds.length > 0) && !saving;
 
   const addGrade = (gradeId: string) => {
     Haptics.selectionAsync();
@@ -276,6 +280,8 @@ export default function SetupSubjectsScreen() {
           </View>
         ) : null}
 
+        {teacherOpen ? (
+        <>
         <Text style={[styles.title, { color: colors.foreground, fontFamily: 'ReadexPro_700Bold', textAlign: align }]}>
           {editMode ? t('editTeachingTitle') : t('teacherSetupTitle')}
         </Text>
@@ -351,6 +357,8 @@ export default function SetupSubjectsScreen() {
             </View>
           </>
         ) : null}
+        </>
+        ) : null}
 
         {error ? (
           <View style={[styles.errorBanner, { backgroundColor: colors.destructive + '18', borderColor: colors.destructive + '44', borderRadius: colors.radius, flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
@@ -361,20 +369,24 @@ export default function SetupSubjectsScreen() {
           </View>
         ) : null}
 
-        {!saving && assignments.length === 0 ? (
-          <Text style={[styles.hint, { color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', textAlign: align }]}>
-            {t('teacherSetupNoGradesYet')}
-          </Text>
-        ) : null}
+        {teacherOpen ? (
+          <>
+            {!saving && assignments.length === 0 ? (
+              <Text style={[styles.hint, { color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', textAlign: align }]}>
+                {t('teacherSetupNoGradesYet')}
+              </Text>
+            ) : null}
 
-        <Button
-          label={editMode ? t('teacherSetupSave') : t('teacherSetupContinue')}
-          onPress={handleSubmit}
-          loading={saving}
-          disabled={!canSubmit}
-          fullWidth
-          style={{ marginTop: 24 }}
-        />
+            <Button
+              label={editMode ? t('teacherSetupSave') : t('teacherSetupContinue')}
+              onPress={handleSubmit}
+              loading={saving}
+              disabled={!canSubmit}
+              fullWidth
+              style={{ marginTop: 24 }}
+            />
+          </>
+        ) : null}
       </ScrollView>
     </View>
   );
@@ -385,11 +397,11 @@ const styles = StyleSheet.create({
   back: { marginBottom: 12, width: 40 },
   icon: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginBottom: 20 },
   title: { fontSize: 22, marginBottom: 8, lineHeight: 30 },
-  desc: { fontSize: 15, lineHeight: 24, marginBottom: 20 },
+  desc: { fontSize: TYPE.body, lineHeight: 24, marginBottom: 20 },
   sectionLabel: { fontSize: 14, marginBottom: 10 },
   gradeCard: { borderWidth: 1, padding: 14, marginBottom: 12 },
   gradeCardHeader: { alignItems: 'center', marginBottom: 12, gap: 8 },
-  gradeCardTitle: { fontSize: 15 },
+  gradeCardTitle: { fontSize: TYPE.body },
   selectAll: { fontSize: 13 },
   gradeCardHint: { fontSize: 13, lineHeight: 20, marginTop: 10 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
@@ -397,5 +409,5 @@ const styles = StyleSheet.create({
   chipText: { fontSize: 13 },
   hint: { fontSize: 13, lineHeight: 21, marginTop: 10 },
   errorBanner: { alignItems: 'center', gap: 8, padding: 12, borderWidth: 1, marginTop: 16 },
-  errorText: { flex: 1, fontSize: 15, lineHeight: 24 },
+  errorText: { flex: 1, fontSize: TYPE.body, lineHeight: 24 },
 });

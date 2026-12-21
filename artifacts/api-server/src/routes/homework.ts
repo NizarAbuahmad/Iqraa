@@ -47,7 +47,16 @@ import { logger } from "../lib/logger";
 import { hasSelfLink, homeworkIdsWithWork, purgeSubmissions } from "../lib/homeworkSubmission.ts";
 import { pushWithin } from "../lib/pushWithin.ts";
 import { isSchemaMissing } from "../lib/schemaMissing.js";
-import { RESOURCES_MAX, SUBMISSION_LOCKED_CODE, dueAtToDueDate, isUuid, parseCreate, parsePatch } from "../modules/homework/rules.ts";
+import {
+  RESOURCES_MAX,
+  SUBMISSION_LOCKED_CODE,
+  dueAtToDueDate,
+  homeworkFeedbackTarget,
+  isUuid,
+  parseCreate,
+  parsePatch,
+} from "../modules/homework/rules.ts";
+import { applyInstantFeedback } from "../lib/instantFeedback.ts";
 import { GAME_TITLE_MAX, GAMES_TEXT, attachedGames, carryOverGames, gameResourceKey, isGame, knownGamesOf, type GameKind } from "../modules/homework/game.ts";
 import { isMathsLesson } from "../modules/mathPractice/practice.ts";
 import { getLessonById } from "@workspace/curriculum";
@@ -120,6 +129,30 @@ function failHomework(res: Response, err: unknown, action: string): void {
  * for all four ways to fail, so the response cannot be used to probe whether
  * someone else's exam id exists.
  */
+/**
+ * Set the linked exam's «تغذية راجعة فورية» as `homeworkFeedbackTarget` decided.
+ * After the homework is written, and never failing the request: the homework is
+ * the teacher's real work, and a feedback switch that did not take is shown on
+ * the exam screen, where it can be set again. Only the teacher's own exam that is
+ * still on their list (an unchanged link was not re-checked by `examOk`).
+ */
+async function applyHomeworkFeedback(
+  target: { evaluationId: string; enabled: boolean } | null,
+  teacherId: string,
+): Promise<void> {
+  if (!target) return;
+  try {
+    const [exam] = await db
+      .select({ id: evaluations.id, status: evaluations.status })
+      .from(evaluations)
+      .where(and(eq(evaluations.id, target.evaluationId), eq(evaluations.teacherId, teacherId), isNull(evaluations.archivedAt)))
+      .limit(1);
+    if (exam) await applyInstantFeedback(exam, target.enabled);
+  } catch (err) {
+    logger.error({ err, evaluationId: target.evaluationId }, "homework: setting the exam's instant feedback failed");
+  }
+}
+
 async function examOk(evaluationId: string, teacherId: string, classId: string): Promise<boolean> {
   const [row] = await db
     .select({ id: evaluations.id })
@@ -393,6 +426,9 @@ router.post("/homework", async (req: AuthenticatedRequest, res) => {
         requiresSubmission: input.requiresSubmission,
       })
       .returning();
+    // Homework is practice: a linked exam shows students their mistakes on
+    // hand-in unless the teacher's switch said no (homeworkFeedbackTarget).
+    await applyHomeworkFeedback(homeworkFeedbackTarget(null, input), teacherId);
     const [out] = await withCounts([row!]);
     // Tell the class's families before answering — awaited, capped, never
     // failing the post (lib/pushWithin.ts says why not fire-and-forget).
@@ -509,6 +545,7 @@ router.patch("/homework/:id", async (req: AuthenticatedRequest, res) => {
       res.status(404).json(NO_HOMEWORK);
       return;
     }
+    await applyHomeworkFeedback(homeworkFeedbackTarget(existing.evaluationId, patch), teacherId);
     const [out] = await withCounts([row]);
     res.json({ homework: out });
   } catch (err) {

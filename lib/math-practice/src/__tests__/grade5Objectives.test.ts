@@ -224,7 +224,10 @@ describe('Grade 5: each maths lesson asks about its own objective', () => {
   });
 
   it('«ضرب الأعداد العشرية وقسمتها» multiplies and divides by 10, 100, 1000 only', () => {
+    // served by `dec_pow10_g5` (lessonFits.ts); this guards what a teacher sees whichever generator that is
+    assert.equal(topicFor('ضَرْبُ الأَعْدادِ الْعَشْرِيَّةِ وَقِسْمَتُها', 5)?.id, 'dec_pow10_g5');
     const kinds = new Set<string>();
+    const P = [10, 100, 1000];
     for (const { item, stem } of lesson('ضَرْبُ الأَعْدادِ الْعَشْرِيَّةِ وَقِسْمَتُها')) {
       const a = Number(item.answer);
       let m: RegExpMatchArray | null;
@@ -232,21 +235,15 @@ describe('Grade 5: each maths lesson asks about its own objective', () => {
         kinds.add('×'); assert.ok(near(a, Number(m[1]) * Number(m[2])), stem);
       } else if ((m = stem.match(/اقسم العدد (\d+(?:\.\d+)?) على (10|100|1000)\./))) {
         kinds.add('÷'); assert.ok(near(a, Number(m[1]) / Number(m[2])), stem);
-      } else if ((m = stem.match(/(\d+\.\d+) × ؟ = (\d+(?:\.\d+)?)/))) {
-        kinds.add('missing ×'); assert.ok([10, 100, 1000].includes(a) && near(Number(m[1]) * a, Number(m[2])), stem);
-      } else if ((m = stem.match(/(\d+(?:\.\d+)?) ÷ ؟ = (\d+\.\d+)/))) {
-        kinds.add('missing ÷'); assert.ok([10, 100, 1000].includes(a) && near(Number(m[1]) / a, Number(m[2])), stem);
-      } else if ((m = stem.match(/الواحد (\d+\.\d+) دينار.*?ثمن (10|100|1000) /))) {
-        kinds.add('price of many'); assert.ok(near(a, Number(m[1]) * Number(m[2])), stem);
-      } else if ((m = stem.match(/ثمن (10|100|1000) \S+ (\d+(?:\.\d+)?) (\S+)\./))) {
-        kinds.add('price of one'); assert.ok(near(a, Number(m[2]) / Number(m[1])), stem);
-        // after a decimal the noun is «دينار»; after a whole number it agrees with the last two digits
-        const r = Number(m[2]) % 100;
-        const want = m[2]!.includes('.') || (Number(m[2]) >= 100 && r <= 2) ? 'دينار' : r >= 3 && r <= 10 ? 'دنانير' : 'دينارًا';
-        assert.equal(m[3], want, `«${m[2]} ${m[3]}»: the noun does not agree`);
+      } else if ((m = stem.match(/(\d+(?:\.\d+)?) × ؟ = (\d+(?:\.\d+)?)/))) {
+        kinds.add('missing ×'); assert.ok(P.includes(a) && near(Number(m[1]) * a, Number(m[2])), stem);
+      } else if ((m = stem.match(/ثمن القلم (\d+\.\d+) دينار.*?ثمن (?:(10|100|1000) )/))) {
+        kinds.add('price of many pens'); assert.ok(near(a, Number(m[1]) * Number(m[2])), stem);
+      } else if ((m = stem.match(/شريط طوله (\d+(?:\.\d+)?) م إلى (10|100|1000) /))) {
+        kinds.add('ribbon ÷'); assert.ok(near(a, Number(m[1]) / Number(m[2])), stem);
       } else assert.fail(`not ×/÷ by 10, 100, 1000: ${stem}`);
     }
-    assert.deepEqual([...kinds].sort(), ['missing ×', 'missing ÷', 'price of many', 'price of one', '×', '÷']);
+    assert.deepEqual([...kinds].sort(), ['missing ×', 'price of many pens', 'ribbon ÷', '×', '÷']);
   });
 
   it('«الزمن» asks the 24-hour clock, a.m./p.m. and hours as days', () => {

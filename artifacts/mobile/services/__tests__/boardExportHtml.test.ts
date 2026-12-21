@@ -20,7 +20,7 @@ import {
 const stroke = (points: string, extra: Partial<Stroke> = {}): Stroke => ({ color: '#DC2626', points, width: 6, ...extra });
 const docOf = (...pages: Array<[BoardBackground, Stroke[]]>): BoardDoc => ({
   current: 0,
-  pages: pages.map(([background, strokes]) => ({ background, board: { strokes, past: [], future: [] } })),
+  pages: pages.map(([background, strokes]) => ({ background, board: { strokes, texts: [], past: [], future: [] } })),
 });
 const count = (haystack: string, needle: RegExp): number => (haystack.match(needle) ?? []).length;
 
@@ -111,7 +111,7 @@ describe('buildBoardHTML — a page with a solution', () => {
   });
   const docWith = (s: BoardSolution): BoardDoc => ({
     current: 0,
-    pages: [withSolution({ background: 'grid', board: { strokes: [stroke('0.5,0.5 0.5,0.5')], past: [], future: [] } }, s), blankPage()],
+    pages: [withSolution({ background: 'grid', board: { strokes: [stroke('0.5,0.5 0.5,0.5')], texts: [], past: [], future: [] } }, s), blankPage()],
   });
   const html = (s: BoardSolution, isAr = true, l: SolutionLabels | undefined = labels) =>
     buildBoardHTML(boardFileOf(docWith(s)), 't', isAr, l);
@@ -198,5 +198,24 @@ describe('buildBoardHTML — a page with a solution', () => {
   it('a board with no solution prints exactly as before', () => {
     const plain = buildBoardHTML(boardFileOf(docOf(['blank', [stroke('0.1,0.1 0.2,0.2')]])), 't', true)!;
     assert.ok(!plain.includes('<text'));
+  });
+});
+
+describe('a left-to-right text of Arabic-Indic digits and signs', () => {
+  it('is exported as a forced left-to-right run, so «(-٢، ٠)» is not laid out backwards', () => {
+    const d: BoardDoc = {
+      current: 0,
+      pages: [{ background: 'blank', board: { strokes: [], texts: [{ x: 100, y: 100, size: 28, color: '#DC2626', rtl: false, text: '(-٢، ٠)' }], past: [], future: [] } }],
+    };
+    const html = buildBoardHTML(boardFileOf(d), 't', true)!;
+    assert.ok(html.includes('\u202D(-٢، ٠)\u202C'));
+  });
+  it('leaves an English line and a Latin-digit line exactly as typed', () => {
+    const d: BoardDoc = {
+      current: 0,
+      pages: [{ background: 'blank', board: { strokes: [], texts: [{ x: 100, y: 100, size: 28, color: '#DC2626', rtl: false, text: 'Area' }], past: [], future: [] } }],
+    };
+    const html = buildBoardHTML(boardFileOf(d), 't', false)!;
+    assert.ok(html.includes('>Area</text>') && !html.includes('\u202D'));
   });
 });

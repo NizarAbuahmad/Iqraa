@@ -48,7 +48,7 @@ export function JordanMap({ correctId, pickedId, accent }: { correctId: string; 
           ) : null}
         </Svg>
       </View>
-      <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.micro, textAlign: 'center' }}>
+      <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.dense, textAlign: 'center' }}>
         {t('playMapCredit')}
       </Text>
     </View>

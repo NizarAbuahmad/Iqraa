@@ -1,3 +1,4 @@
+import { TYPE } from '@/constants/theme';
 import React, { useState } from 'react';
 import {
   Pressable, ScrollView,
@@ -199,15 +200,15 @@ export default function ForgotPasswordScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  formPanel: { flex: 1, backgroundColor: '#F5F7FA' },
+  formPanel: { flex: 1, backgroundColor: '#FAF8F5' },
   formPanelWide: { flex: 1, justifyContent: 'center' },
   scroll: { flexGrow: 1, paddingHorizontal: 24, width: '100%', alignSelf: 'center' },
   back: { marginBottom: 20, width: 40 },
   heading: { fontSize: 26, marginBottom: 6 },
-  sub: { fontSize: 15, lineHeight: 24, marginBottom: 24 },
+  sub: { fontSize: TYPE.body, lineHeight: 24, marginBottom: 24 },
   card: { padding: 24, borderWidth: 1, marginBottom: 24, gap: 16 },
   banner: { alignItems: 'center', gap: 8, padding: 12, borderWidth: 1 },
-  bannerText: { flex: 1, fontSize: 15, lineHeight: 24 },
+  bannerText: { flex: 1, fontSize: TYPE.body, lineHeight: 24 },
   resendRow: { alignItems: 'center', paddingVertical: 8 },
   resendText: { fontSize: 14 },
 });

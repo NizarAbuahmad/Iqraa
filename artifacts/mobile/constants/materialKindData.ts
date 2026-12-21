@@ -15,6 +15,7 @@
  * a tool with a card of its own and so a concept (slate, as the board always was).
  */
 import { conceptOf, type ConceptId, type IconName } from './icons.ts';
+import { IQRRA_ROLES } from './iqrraTokens.ts';
 import { readableOn } from '../services/readableColor.ts';
 import type { MaterialType } from '@/services/workspace';
 
@@ -42,8 +43,8 @@ const lookOf = (kind: MaterialType): { icon: IconName; color: string } => concep
  */
 export const MATERIAL_FILL = Object.fromEntries(KINDS.map(k => [k, lookOf(k).color])) as Record<MaterialType, string>;
 
-/** `palette.card` in dark mode (constants/colors.ts). */
-export const DARK_CARD = '#111F36';
+/** `palette.card` in dark mode: the Iqrra tokens' surface-low (constants/iqrraTokens.ts, via colors.ts). Read from there, not typed, so it cannot go stale. */
+export const DARK_CARD = IQRRA_ROLES.dark.surfaceLow;
 
 /**
  * The same hues lifted for the dark card: each ≥ 7:1 there. Derived, not

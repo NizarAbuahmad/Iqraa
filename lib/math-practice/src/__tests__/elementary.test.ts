@@ -286,8 +286,6 @@ function solve(p: string): [string, number | string] {
   if (has('اقسم العدد')) return ['shift', n[0]! / n[1]!];
   if (has('العددين العشريين')) return ['dd', n[0]! * n[1]!];
   if (has('على العدد العشري')) return ['dd', n[0]! / n[1]!];
-  if (has('ثمن القلم الواحد')) return ['pens', n[0]! * n[1]!];
-  if (has('ثمن الدفتر الواحد')) return ['notebooks', n[1]! / n[0]!];
   if (has('اشترى') && has('ثمن الكيلوغرام الواحد')) return ['kg', n[1]! / n[0]!];
   if (has('ثمن الكيلوغرام الواحد')) return ['kg', n[0]! * n[1]!];
   if (has('كم مرة نطرح')) return ['repeat', n[1]! / n[0]!];
@@ -344,8 +342,7 @@ describe('every kind of question: the key is recomputed from the printed stem', 
     ['قسمة الكسور', 5, ['drill', 'recip', 'cups', 'bywhole']],
     ['مقارنة الأعداد العشرية وترتيبها', 4, ['sign', 'order', 'extreme']],
     ['جمع الأعداد العشرية وطرحها', 5, ['drill', 'missing', 'word', 'take']],
-    // Grade 5 multiplies and divides by 10, 100, 1000 only (review, 2026-11-20)
-    ['ضرب الأعداد العشرية وقسمتها', 5, ['shift', 'missing', 'pens', 'notebooks']],
+    ['ضرب الأعداد العشرية وقسمتها', 5, ['drill', 'shift', 'dd', 'kg']],
     ['النسبة المئوية', 6, ['drill', 'pfrac', 'grid', 'pword']],
   ];
   for (const [title, grade, kinds] of CASES) {

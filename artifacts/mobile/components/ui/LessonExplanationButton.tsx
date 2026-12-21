@@ -1,3 +1,4 @@
+import { TYPE } from '@/constants/theme';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 import { router } from 'expo-router';
@@ -72,5 +73,5 @@ export function LessonExplanationButton({ lessonId, accent, fill }: { lessonId: 
 
 const styles = StyleSheet.create({
   button: { alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 12, paddingHorizontal: 16, marginBottom: 16 },
-  text: { fontSize: 15 },
+  text: { fontSize: TYPE.body },
 });

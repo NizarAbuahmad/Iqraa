@@ -12,6 +12,7 @@
  * happens at display time (CLAUDE.md).
  */
 import type { ConcreteItem, DiffTier } from './index.ts';
+import { gcd, int, type Rng } from './arith.ts';
 import { FRESH_DRAWS, servedFrames, spreadScore, stemFrame } from './stemFrame.ts';
 import { EARLY_CHOICE, EARLY_DRAWS, choosesByDifficulty, pickByDifficulty } from './earlyDifficulty.ts';
 
@@ -144,9 +145,6 @@ const G1_COMPARE_MAX: Record<DiffTier, number> = { easy: 30, medium: 60, hard: 9
 /** Grade 5 «مقارنة الأعداد وترتيبها» is «ضمن الملايين»: 7 digits, 8 from medium. */
 const G5_COMPARE: Record<DiffTier, [number, number]> = { easy: [1_000_000, 9_999_999], medium: [1_000_000, 99_999_999], hard: [10_000_000, 99_999_999] };
 
-export type Rng = () => number;
-export const int = (rng: Rng, lo: number, hi: number) => lo + Math.floor(rng() * (hi - lo + 1));
-
 /** Three distinct plausible wrong answers around a numeric answer. */
 function numericWrongs(answer: number, rng: Rng, spread: number[]): string[] {
   const out = new Set<string>();
@@ -164,7 +162,6 @@ function numericWrongs(answer: number, rng: Rng, spread: number[]): string[] {
   return [...out].slice(0, 3);
 }
 
-export const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
 export const frac = (n: number, d: number) => {
   const g = gcd(n, d);
   return d / g === 1 ? `${n / g}` : `${n / g}/${d / g}`;
@@ -1016,59 +1013,6 @@ function mixedCompare(base: Base, diff: DiffTier, rng: Rng): ConcreteItem {
     `Which is the ${big ? 'greatest' : 'least'} of these mixed numbers: ${shown.join(', ')}?`);
 }
 
-// ─── Grade 5 decimals × and ÷ by 10, 100, 1000 (review, 2026-11-20) ─────────
-//
-// «ضرب الأعداد العشرية وقسمتها»: «أضرب أعدادًا عشرية في 10, 100, 1000، وأقسمها
-// على 10, 100, 1000» (S2 p. 29). It drew Grade 6's «9.1 × 0.6» and «9.6 ÷ 0.8».
-
-/** A × 10^k, A an integer read with `places` decimals: «3.45» × 100 → «345». */
-const shiftDec = (A: number, places: number, k: number) => (k >= places ? String(A * 10 ** (k - places)) : fmtDec(A, places - k));
-/** No option longer than four decimal places: «0.006932» is a slip no pupil writes. */
-const short = (xs: string[]) => xs.filter(s => !/\.\d{5,}/.test(s));
-const NOTEBOOK = (n: number) => (n === 10 ? '10 دفاتر' : `${n} دفتر`);
-const PEN_G = (n: number) => (n === 10 ? '10 أقلام' : `${n} قلم`);
-function decPowerOfTen(base: Base, op: 'dec_mul' | 'dec_div', diff: DiffTier, rng: Rng): ConcreteItem {
-  const k = choose(rng, diff === 'easy' ? [1, 2] : [1, 2, 3]);
-  const P = 10 ** k;
-  // at most four decimal places in a quotient, as the book's «56.9 ÷ 1000 = 0.0569»
-  const places = Math.min(choose(rng, diff === 'easy' ? [1, 2] : [1, 2, 3]), Math.max(1, 4 - k));
-  let A = int(rng, 11, diff === 'hard' ? 99999 : 9999);
-  while (A % 10 === 0) A = int(rng, 11, 9999); // a last digit of 0 is not written: «3.40» is «3.4»
-  const x = fmtDec(A, places);
-  const kind = int(rng, 0, 2);
-  if (op === 'dec_mul') {
-    const answer = shiftDec(A, places, k);
-    const wrongs = distinctDecimals(answer, short([shiftDec(A, places, k - 1), shiftDec(A, places, k + 1), fmtDec(A, places + k), String(A)]));
-    if (kind === 0) return ask(base, `${x} × ${P}`, answer, wrongs, `اضرب العدد ${x} في ${P}.`, `Multiply ${x} by ${P}.`);
-    if (kind === 1) {
-      return ask(base, `${x} × ؟ = ${answer}`, String(P), wrongStrs(String(P), ['10', '100', '1000', '10000'].filter(s => s !== String(P))),
-        `أوجد العدد المجهول: ${x} × ؟ = ${answer}`, `Find the missing number: ${x} × ? = ${answer}`);
-    }
-    let pc = 5 * int(rng, 3, 99);
-    while (pc % 100 === 0) pc = 5 * int(rng, 3, 99); // a whole price is not a decimal
-    const price = fmtDec(pc, 2);
-    const total = shiftDec(pc, 2, k);
-    return ask(base, `word:${price} × ${P}`, total, distinctDecimals(total, [shiftDec(pc, 2, k - 1), shiftDec(pc, 2, k + 1), price]),
-      `ثمن القلم الواحد ${price} دينار. ما ثمن ${PEN_G(P)} بالدينار؟`,
-      `One pen costs ${price} JD. What do ${P} pens cost, in JD?`, true);
-  }
-  const answer = fmtDec(A, places + k);
-  const wrongs = distinctDecimals(answer, short([fmtDec(A, places + k - 1), fmtDec(A, places + k + 1), shiftDec(A, places, k), fmtDec(A, k)]));
-  if (kind === 0) return ask(base, `${x} ÷ ${P}`, answer, wrongs, `اقسم العدد ${x} على ${P}.`, `Divide ${x} by ${P}.`);
-  if (kind === 1) {
-    return ask(base, `${x} ÷ ؟ = ${answer}`, String(P), wrongStrs(String(P), ['10', '100', '1000', '10000'].filter(s => s !== String(P))),
-      `أوجد العدد المجهول: ${x} ÷ ؟ = ${answer}`, `Find the missing number: ${x} ÷ ? = ${answer}`);
-  }
-  // a notebook costs from about a quarter of a dinar to a dinar, so 1000 of them cost hundreds
-  const t = int(rng, 25 * 10 ** (k - 1), 999 * 10 ** (k - 1));
-  const total = fmtDec(t, 1);
-  const one = fmtDec(t, 1 + k);
-  return ask(base, `word:${total} ÷ ${P}`, one, distinctDecimals(one, short([fmtDec(t, k), fmtDec(t, 2 + k), total])),
-    // a decimal takes «دينار» («7.5 دينار»); a whole number agrees with its last two digits («907 دنانير», «526 دينارًا»)
-    `ثمن ${NOTEBOOK(P)} ${total.includes('.') ? `${total} دينار` : counted(t / 10, DINAR)}. ما ثمن الدفتر الواحد بالدينار؟`,
-    `${P} notebooks cost ${total} JD. What does one notebook cost, in JD?`, true);
-}
-
 function fracMulKinds(base: Base, rng: Rng): ConcreteItem {
   switch (int(rng, 1, 3)) {
     case 1: {
@@ -1516,7 +1460,6 @@ function build(op: ElementaryOp, grade: number, diff: DiffTier, rng: Rng, id: st
         [r + 1, r - 1, r + scale, r - scale]);
     }
     case 'dec_mul': {
-      if (grade === 5) return decPowerOfTen(base, 'dec_mul', diff, rng);
       if (int(rng, 0, 3) > 0) return decMulKinds(base, diff, rng);
       // One decimal place times a whole number: the point has one place in the
       // answer, and the classic slip is to move it.
@@ -1529,7 +1472,6 @@ function build(op: ElementaryOp, grade: number, diff: DiffTier, rng: Rng, id: st
       };
     }
     case 'dec_div': {
-      if (grade === 5) return decPowerOfTen(base, 'dec_div', diff, rng);
       if (int(rng, 0, 3) > 0) return decDivKinds(base, diff, rng);
       const b = int(rng, 2, 9);
       // A dividend whose tenths are 0 prints as a whole number («40 ÷ 8»): not a decimal.

@@ -3,6 +3,7 @@
  * before the clock runs out. Solo, no login, nothing stored — the /play link
  * carries the whole config, which is how a teacher assigns it (see mathDrill.ts).
  */
+import { TYPE } from '@/constants/theme';
 import React, { useEffect, useReducer, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -102,7 +103,7 @@ export function MathDrillGame({ initial }: { initial: DrillConfig }) {
                       onPress={() => { setCopied(false); setConfig(c => ({ ...c, max: m })); }}
                       accessibilityRole="radio"
                       aria-selected={on}
-                      style={[styles.pill, { backgroundColor: on ? ACCENT : colors.card, borderColor: on ? ACCENT : colors.border }]}
+                      style={[styles.pill, { backgroundColor: on ? ACCENT : colors.card, borderColor: on ? ACCENT : colors.controlBorder }]}
                     >
                       <Text style={[styles.chipText, { color: on ? '#fff' : colors.foreground }]}>{m}</Text>
                     </Pressable>
@@ -124,7 +125,7 @@ export function MathDrillGame({ initial }: { initial: DrillConfig }) {
                       onPress={() => toggleTable(n)}
                       accessibilityRole="checkbox"
                       aria-checked={on}
-                      style={[styles.chip, { backgroundColor: on ? ACCENT : colors.card, borderColor: on ? ACCENT : colors.border }]}
+                      style={[styles.chip, { backgroundColor: on ? ACCENT : colors.card, borderColor: on ? ACCENT : colors.controlBorder }]}
                     >
                       <Text style={[styles.chipText, { color: on ? '#fff' : colors.foreground, writingDirection: 'ltr' }]}>
                         {DRILL_SYMBOL[config.op]}{n}
@@ -146,7 +147,7 @@ export function MathDrillGame({ initial }: { initial: DrillConfig }) {
                   onPress={() => { setCopied(false); setConfig(c => ({ ...c, seconds: s })); }}
                   accessibilityRole="radio"
                   aria-selected={on}
-                  style={[styles.pill, { backgroundColor: on ? ACCENT : colors.card, borderColor: on ? ACCENT : colors.border }]}
+                  style={[styles.pill, { backgroundColor: on ? ACCENT : colors.card, borderColor: on ? ACCENT : colors.controlBorder }]}
                 >
                   <Text style={[styles.chipText, { color: on ? '#fff' : colors.foreground }]}>{t('playDrillSecs', s)}</Text>
                 </Pressable>
@@ -282,7 +283,7 @@ function DrillRound({ config, onDone }: { config: DrillConfig; onDone: (r: Resul
 }
 
 const styles = StyleSheet.create({
-  label: { fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 },
+  label: { fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   chip: { width: 58, height: 48, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   pill: { flexGrow: 1, height: 44, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },

@@ -145,6 +145,13 @@ export const evaluations = pgTable(
 
     difficulty: text("difficulty").$type<Difficulty>().notNull().default("standard"),
     targetQuestionCount: integer("target_question_count").notNull().default(10),
+    /**
+     * The total the teacher wants the paper out of (20, 40, 100…), or null to
+     * keep what the generated questions add up to. Generation scales the
+     * generated questions' marks to it (`marksTotal.ts`); a later edit to one
+     * question's marks changes `totalMarks` and not this.
+     */
+    targetTotalMarks: integer("target_total_marks"),
     assessmentTypes: jsonb("assessment_types").$type<QuestionType[]>().notNull().default([]),
     language: text("language").notNull().default("ar"),
 
@@ -182,13 +189,23 @@ export const evaluations = pgTable(
      * read together with `releaseResultsToStudent` (`studentReviewReady`).
      */
     showSolutionsToStudent: boolean("show_solutions_to_student").notNull().default(false),
+    /**
+     * «تغذية راجعة فورية»: a student sees, as soon as they hand in, which
+     * questions they got right and wrong — their own answer and the marks, never
+     * the correct answer or the steps, which still wait for a closed exam and
+     * `showSolutionsToStudent` (`modules/assessment/answerReview.ts`,
+     * `feedbackReady`). A per-question mark is a mark, so it also needs the
+     * results released: turning this on releases them (and publishing an exam
+     * with it on does too), and hiding the results hides the feedback.
+     */
+    instantFeedback: boolean("instant_feedback").notNull().default(false),
 
     /** Denormalized sum of question marks; recomputed on every question write. */
     totalMarks: numeric("total_marks", { precision: 6, scale: 2 }).notNull().default("0"),
 
     /** Exact request handed to the generator — makes a result reproducible. */
     generationParams: jsonb("generation_params").$type<Record<string, unknown>>().notNull().default({}),
-    generator: text("generator").$type<"mock" | "llm" | "worksheet">().notNull().default("mock"),
+    generator: text("generator").$type<"mock" | "llm" | "worksheet" | "quiz">().notNull().default("mock"),
     modelId: text("model_id"),
 
     publishedAt: timestamp("published_at", { withTimezone: true }),

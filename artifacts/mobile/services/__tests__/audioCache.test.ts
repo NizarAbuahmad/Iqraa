@@ -504,3 +504,23 @@ describe('never rejects', () => {
     assert.deepEqual([...s.files.keys()], []);
   });
 });
+
+describe('a second cache with its own root', () => {
+  it('saves under its own folder and never touches the English one, in either direction', async () => {
+    let t = 1_000_000;
+    const now = () => t;
+    const f = fakeFs({}, now);
+    const english = createAudioCache({ fs: f.fs, urlFor: url, now, failures: createFailureMemory(now) });
+    const arabic = createAudioCache({ fs: f.fs, urlFor: url, now, root: 'arabic-audio', failures: createFailureMemory(now) });
+    await english.save('cat');
+    await arabic.save('a00f6a0c7');
+    assert.ok(f.files.has('english-audio/v1/cat.mp3'));
+    assert.ok(f.files.has('arabic-audio/v1/a00f6a0c7.mp3'));
+    // A cache built later sweeps stale versions inside its own root only.
+    const later = createAudioCache({ fs: f.fs, urlFor: url, now, version: 2, root: 'arabic-audio', failures: createFailureMemory(now) });
+    assert.equal(later.localUri('a00f6a0c7'), null);
+    assert.ok(!f.files.has('arabic-audio/v1/a00f6a0c7.mp3'), 'the Arabic v1 folder is swept');
+    assert.ok(f.files.has('english-audio/v1/cat.mp3'), 'the English folder is untouched');
+    assert.equal(english.localUri('cat'), `file:///cache/english-audio/v1/cat.mp3`);
+  });
+});

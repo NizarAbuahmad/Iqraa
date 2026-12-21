@@ -6,6 +6,7 @@
  * server refuses question writes then, since students may be sitting it.
  */
 import React, { useState } from 'react';
+import { isReadinessObjectives } from '@/services/readinessQuestions';
 import { arMarksPhrase, enMarksPhrase } from '@/services/arCount';
 import { examBlockMarks, examBlocks } from '@/services/examBlocks';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -15,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
+import { generationWarnings } from '@/services/generationWarnings';
 import { confirm } from '@/services/confirm';
 import {
   EvaluationError,
@@ -24,6 +26,7 @@ import {
   archiveEvaluation,
   closeEvaluation,
   publishEvaluation,
+  setInstantFeedback,
   setResultsReleased,
   setSolutionsShown,
   prepareWorkedSteps,
@@ -52,6 +55,7 @@ import { QuestionVisual } from '@/components/ui/QuestionVisual';
 import { bookFigureRefsForObjectives } from '@/services/bookFigureUri';
 import type { TranslationKey } from '@/services/i18n';
 import { goBack } from '@/services/navigation';
+import { SendToManager } from '@/components/school/SendToManager';
 import { groupSizeLabel } from '@/services/supportGroups';
 import { palette } from '@/constants/colors';
 import { ICON } from '@/constants/icons';
@@ -109,7 +113,7 @@ export default function EvaluationDetailScreen() {
   /** The question open in the editor; 'new' when writing one from scratch. */
   const [editing, setEditing] = useState<EvaluationQuestion | 'new' | null>(null);
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState<'generate' | 'publish' | 'close' | 'release' | 'solutions' | 'steps' | 'archive' | null>(null);
+  const [busy, setBusy] = useState<'generate' | 'publish' | 'close' | 'release' | 'solutions' | 'instant' | 'steps' | 'archive' | null>(null);
   /** After «جهّز خطوات الحل»: how many questions the model could not explain. */
   const [stepsMissed, setStepsMissed] = useState<number | null>(null);
   // What the generator said while producing this paper ("2 questions removed:
@@ -133,6 +137,7 @@ export default function EvaluationDetailScreen() {
     enabled: !!id,
   });
   const evaluation = data?.evaluation ?? null;
+  const isReadinessPaper = !!evaluation && isReadinessObjectives(evaluation.objectiveIds);
   const questions = data?.questions ?? [];
   const paperExam = isPaperExam(questions);
   const quickPaper = isQuickPaperExam(questions);
@@ -223,7 +228,7 @@ export default function EvaluationDetailScreen() {
     try {
       setGenWarnings([]);
       const gen = await generateEvaluation(id);
-      setGenWarnings(gen.warnings ?? []);
+      setGenWarnings(generationWarnings(gen, lang));
       await refetch();
     } catch (err) {
       const failure = generateFailure(err);
@@ -315,6 +320,35 @@ export default function EvaluationDetailScreen() {
       );
     } catch {
       setError(t('releaseResultsFailed'));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  // «تغذية راجعة فورية» — `feedbackReady` on the server. Turning it on asks
+  // first, because on a published exam it also releases the results; turning
+  // it off does not.
+  const onToggleInstant = async () => {
+    if (!id || busy || !evaluation) return;
+    const enabled = !evaluation.instantFeedback;
+    if (enabled) {
+      const ok = await confirm({
+        title: t('instantFeedbackOnBtn'),
+        message: t('instantFeedbackConfirm'),
+        confirmLabel: t('instantFeedbackOnBtn'),
+        cancelLabel: t('cancel'),
+      });
+      if (!ok) return;
+    }
+    setBusy('instant');
+    setError('');
+    try {
+      const updated = await setInstantFeedback(id, enabled);
+      queryClient.setQueryData<EvaluationData>(evaluationQueryKey(id), prev =>
+        prev ? { ...prev, evaluation: updated } : prev,
+      );
+    } catch {
+      setError(t('instantFeedbackFailed'));
     } finally {
       setBusy(null);
     }
@@ -424,14 +458,14 @@ export default function EvaluationDetailScreen() {
                 {t(STATUS_KEY[evaluation.status])}
               </Text>
             </View>
-            <Text style={{ color: 'rgba(255,255,255,0.9)', fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24 }}>
+            <Text style={{ color: 'rgba(255,255,255,0.9)', fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24 }}>
               {t('evalQuestionCount', questions.length)}
             </Text>
-            <Text style={{ color: 'rgba(255,255,255,0.9)', fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24 }}>
+            <Text style={{ color: 'rgba(255,255,255,0.9)', fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24 }}>
               {t('evalTotalMarks', evaluation.totalMarks)}
             </Text>
             {audience ? (
-              <Text style={{ color: 'rgba(255,255,255,0.9)', fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24 }}>
+              <Text style={{ color: 'rgba(255,255,255,0.9)', fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24 }}>
                 {groupSizeLabel(audience.length, lang === 'ar' ? 'ar' : 'en')}
               </Text>
             ) : null}
@@ -465,8 +499,9 @@ export default function EvaluationDetailScreen() {
       )}
 
       {/* Planned sitting — what colleagues at the same school see on their
-          calendars. Not shown once closed: that exam has been sat. */}
-      {evaluation && evaluation.status !== 'closed' && (
+          calendars. Not shown once closed: that exam has been sat, nor for a
+          readiness check, whose date would be announced to families. */}
+      {evaluation && evaluation.status !== 'closed' && !isReadinessPaper && (
         <ExamDateCard evaluation={evaluation} onSaved={refetch} />
       )}
 
@@ -504,7 +539,7 @@ export default function EvaluationDetailScreen() {
               style={[styles.enterAnswersBtn, { backgroundColor: ACCENT_FILL, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
             >
               <Ionicons name="create-outline" size={20} color="#fff" />
-              <Text style={{ color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>
+              <Text style={{ color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
                 {t('marksGridBtn')}
               </Text>
             </Pressable>
@@ -520,7 +555,7 @@ export default function EvaluationDetailScreen() {
             }
           >
             <Ionicons name="create-outline" size={20} color={quickPaper ? ACCENT : '#fff'} />
-            <Text style={{ color: quickPaper ? ACCENT : '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>
+            <Text style={{ color: quickPaper ? ACCENT : '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
               {t('enterAnswersBtn')}
             </Text>
           </Pressable>
@@ -532,7 +567,7 @@ export default function EvaluationDetailScreen() {
               style={[styles.resultsBtn, { borderColor: ACCENT, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
             >
               <Ionicons name="scan-outline" size={20} color={ACCENT} />
-              <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>
+              <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
                 {t('classScanBtn')}
               </Text>
             </Pressable>
@@ -542,7 +577,7 @@ export default function EvaluationDetailScreen() {
             style={[styles.resultsBtn, { borderColor: ACCENT, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
           >
             <Ionicons name="bar-chart-outline" size={20} color={ACCENT} />
-            <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>
+            <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
               {t('resultsDashboardBtn')}
             </Text>
           </Pressable>
@@ -552,14 +587,61 @@ export default function EvaluationDetailScreen() {
             style={[styles.resultsBtn, { borderColor: colors.border, opacity: busy === 'close' ? 0.6 : 1, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
           >
             <Ionicons name="lock-closed-outline" size={20} color={colors.mutedForeground} />
-            <Text style={{ color: colors.mutedForeground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15, lineHeight: 24, flexShrink: 1, textAlign: 'center' }}>
+            <Text style={{ color: colors.mutedForeground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body, lineHeight: 24, flexShrink: 1, textAlign: 'center' }}>
               {t('closeEvaluationBtn')}
             </Text>
           </Pressable>
         </View>
       )}
 
-      {(evaluation?.status === 'published' || evaluation?.status === 'closed') && (
+      {/* «تغذية راجعة فورية»: any status (a draft keeps it for publishing),
+          never a paper exam — nobody hands one in through the app. */}
+      {/* A readiness check's marks are the teacher's alone: no feedback or
+          release switches (the API refuses them too). */}
+      {isReadinessPaper && (
+        <Text style={{ marginHorizontal: SPACE.xl, marginTop: SPACE.sm, color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, lineHeight: 19, textAlign: align }}>
+          {t('readinessPrivateNote')}
+        </Text>
+      )}
+      {evaluation && !paperExam && !isReadinessPaper && (
+        <View style={{ marginHorizontal: SPACE.xl, marginTop: SPACE.sm, gap: SPACE.sm }}>
+          <Pressable
+            onPress={onToggleInstant}
+            disabled={busy === 'instant'}
+            accessibilityRole="switch"
+            aria-checked={evaluation.instantFeedback === true}
+            aria-busy={busy === 'instant'}
+            style={[
+              styles.resultsBtn,
+              {
+                borderColor: evaluation.instantFeedback ? colors.border : ACCENT,
+                opacity: busy === 'instant' ? 0.6 : 1,
+                flexDirection: isRTL ? 'row-reverse' : 'row',
+              },
+            ]}
+          >
+            <Ionicons
+              name={evaluation.instantFeedback ? 'flash-off-outline' : 'flash-outline'}
+              size={ICON.lg}
+              color={evaluation.instantFeedback ? colors.mutedForeground : ACCENT}
+            />
+            <Text style={{ color: evaluation.instantFeedback ? colors.mutedForeground : ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body, flexShrink: 1, textAlign: 'center' }}>
+              {t(evaluation.instantFeedback ? 'instantFeedbackOffBtn' : 'instantFeedbackOnBtn')}
+            </Text>
+          </Pressable>
+          <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, lineHeight: 19, textAlign: align }}>
+            {t(
+              !evaluation.instantFeedback
+                ? 'instantFeedbackOffNote'
+                : evaluation.status !== 'draft' && !evaluation.releaseResultsToStudent
+                  ? 'instantFeedbackPausedNote'
+                  : 'instantFeedbackOnNote',
+            )}
+          </Text>
+        </View>
+      )}
+
+      {(evaluation?.status === 'published' || evaluation?.status === 'closed') && !isReadinessPaper && (
         <View style={{ marginHorizontal: 20, marginTop: 10, gap: 6 }}>
           <Pressable
             onPress={onToggleRelease}
@@ -579,20 +661,21 @@ export default function EvaluationDetailScreen() {
               size={20}
               color={evaluation.releaseResultsToStudent ? colors.mutedForeground : ACCENT}
             />
-            <Text style={{ color: evaluation.releaseResultsToStudent ? colors.mutedForeground : ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>
+            <Text style={{ color: evaluation.releaseResultsToStudent ? colors.mutedForeground : ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
               {t(evaluation.releaseResultsToStudent ? 'hideResultsBtn' : 'releaseResultsBtn')}
             </Text>
           </Pressable>
           <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 12, lineHeight: 19, textAlign: align }}>
             {t(evaluation.releaseResultsToStudent ? 'resultsReleasedNote' : 'resultsNotReleasedNote')}
           </Text>
+          <SendToManager kind="evaluation" sourceId={evaluation.id} title={(lang === 'ar' ? evaluation.titleAr : evaluation.title) || t('newEvaluation')} />
         </View>
       )}
 
       {/* «راجع إجاباتك»: only once the exam is closed, and never for a paper
           exam — there are no questions to show. Maths gets worked steps the
           teacher prepares, and reads under each question, before showing. */}
-      {evaluation?.status === 'closed' && !paperExam && (
+      {evaluation?.status === 'closed' && !paperExam && !isReadinessPaper && (
         <View style={{ marginHorizontal: 20, marginTop: 12, gap: SPACE.sm }}>
           {evaluation.subjectId === 'mathematics' && (
             <Pressable
@@ -606,7 +689,7 @@ export default function EvaluationDetailScreen() {
               ) : (
                 <Ionicons name="list-outline" size={ICON.lg} color={ACCENT} />
               )}
-              <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>
+              <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
                 {t('prepareStepsBtn')}
               </Text>
             </Pressable>
@@ -634,7 +717,7 @@ export default function EvaluationDetailScreen() {
               size={ICON.lg}
               color={evaluation.showSolutionsToStudent ? colors.mutedForeground : ACCENT}
             />
-            <Text style={{ color: evaluation.showSolutionsToStudent ? colors.mutedForeground : ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>
+            <Text style={{ color: evaluation.showSolutionsToStudent ? colors.mutedForeground : ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
               {t(evaluation.showSolutionsToStudent ? 'hideSolutionsBtn' : 'showSolutionsBtn')}
             </Text>
           </Pressable>
@@ -646,7 +729,7 @@ export default function EvaluationDetailScreen() {
 
       {evaluation?.status === 'closed' && (
         <View style={{ marginHorizontal: 20, marginTop: 16, gap: 10 }}>
-          <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, textAlign: align }}>
+          <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: align }}>
             {t('evaluationClosedNote')}
           </Text>
           {markBookOpen ? (
@@ -656,7 +739,7 @@ export default function EvaluationDetailScreen() {
               style={[styles.enterAnswersBtn, { backgroundColor: ACCENT_FILL, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
             >
               <Ionicons name="create-outline" size={20} color="#fff" />
-              <Text style={{ color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>
+              <Text style={{ color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
                 {t('marksGridBtn')}
               </Text>
             </Pressable>
@@ -666,7 +749,7 @@ export default function EvaluationDetailScreen() {
             style={[styles.resultsBtn, { borderColor: ACCENT, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
           >
             <Ionicons name="bar-chart-outline" size={20} color={ACCENT} />
-            <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>
+            <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
               {t('resultsDashboardBtn')}
             </Text>
           </Pressable>
@@ -676,7 +759,7 @@ export default function EvaluationDetailScreen() {
             style={[styles.resultsBtn, { borderColor: colors.border, opacity: busy === 'publish' ? 0.6 : 1, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
           >
             <Ionicons name="lock-open-outline" size={20} color={colors.mutedForeground} />
-            <Text style={{ color: colors.mutedForeground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>
+            <Text style={{ color: colors.mutedForeground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
               {t('publishEvaluationBtn')}
             </Text>
           </Pressable>
@@ -692,7 +775,7 @@ export default function EvaluationDetailScreen() {
             style={[styles.resultsBtn, { borderColor: colors.destructive, opacity: busy === 'archive' ? 0.6 : 1, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
           >
             <Ionicons name="trash-outline" size={20} color={colors.destructive} />
-            <Text style={{ color: colors.destructive, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>
+            <Text style={{ color: colors.destructive, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
               {t('archiveEvaluationBtn')}
             </Text>
           </Pressable>
@@ -848,11 +931,14 @@ export default function EvaluationDetailScreen() {
             {busy === 'publish' ? (
               <ActivityIndicator color="#fff" size="small" />
             ) : (
-              <Text style={{ color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>
+              <Text style={{ color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
                 {t('publishEvaluationBtn')}
               </Text>
             )}
           </Pressable>
+          {/* A readiness check's questions are on earlier grades' concepts (`prior:` ids), which
+              the generator cannot write for: the teacher edits them instead. */}
+          {isReadinessPaper ? null : (
           <Pressable
             onPress={onRegenerate}
             disabled={!!busy}
@@ -869,6 +955,7 @@ export default function EvaluationDetailScreen() {
               </>
             )}
           </Pressable>
+          )}
           <Pressable
             onPress={() => setEditing('new')}
             disabled={!!busy}
@@ -1062,7 +1149,7 @@ function ShareLinkCard({
     return (
       <View style={{ marginHorizontal: 20, marginTop: 16 }}>
         <View style={[styles.shareCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <Text style={{ color: palette.warning, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, textAlign: align }}>
+          <Text style={{ color: palette.warning, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: align }}>
             {t('marksGridNeedsClass')}
           </Text>
           <Pressable onPress={onAttach} style={[styles.shareBtn, { borderColor: ACCENT, flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
@@ -1089,7 +1176,7 @@ function ShareLinkCard({
 
         {!attachedToClass ? (
           <>
-            <Text style={{ color: palette.warning, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, marginTop: 8, textAlign: align }}>
+            <Text style={{ color: palette.warning, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, marginTop: 8, textAlign: align }}>
               {t('shareExamNeedsClass')}
             </Text>
             {/* Naming the problem without offering the fix is what made this a
@@ -1106,7 +1193,7 @@ function ShareLinkCard({
           </>
         ) : expired ? (
           <>
-            <Text style={{ color: palette.warning, fontFamily: 'Almarai_400Regular', fontSize: 15, lineHeight: 24, marginTop: 8, textAlign: align }}>
+            <Text style={{ color: palette.warning, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, marginTop: 8, textAlign: align }}>
               {t('shareExamExpired')}
             </Text>
             <Pressable
@@ -1165,7 +1252,7 @@ const styles = StyleSheet.create({
   qTop: { alignItems: 'center', gap: 8, marginBottom: 8 },
   qNum: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   typeBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
-  qText: { fontSize: 15, lineHeight: 21 },
+  qText: { fontSize: TYPE.body, lineHeight: 24 },
   verifiedRow: { alignItems: 'center', gap: 5, marginBottom: 6 },
   verifySummary: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10 },
   actionBtn: { alignItems: 'center', justifyContent: 'center', paddingVertical: 15, borderRadius: 10 },

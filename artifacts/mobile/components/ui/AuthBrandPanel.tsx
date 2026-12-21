@@ -10,9 +10,9 @@ import { useViewportWidth } from '@/hooks/useViewportWidth';
 import { useKeyboardVisible } from '@/hooks/useKeyboardVisible';
 import { DESKTOP_BREAKPOINT } from '@/constants/layout';
 
-const NAVY = '#081B3A';
+const NAVY = '#1E1B5E';
 const TEAL = '#00A99D';
-const AQUA = '#34D6C6';
+const AQUA = '#FF7A59'; // coral: the one warm accent on the indigo panel
 
 /**
  * Shared by every screen in `app/(auth)` so the brand identity (and the
@@ -37,7 +37,7 @@ export function AuthBrandPanel({ isWide }: { isWide: boolean }) {
 
   return (
     <LinearGradient
-      colors={[NAVY, '#0B274F', '#0A3A4A']}
+      colors={[NAVY, '#26236E', '#2E2A80']}
       start={{ x: 0.1, y: 0 }}
       end={{ x: 0.9, y: 1 }}
       style={[

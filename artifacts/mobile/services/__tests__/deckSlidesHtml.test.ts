@@ -33,6 +33,9 @@ function stripIsolates(html: string): string {
 // actually *rendered* have to look at the markup only.
 const markup = (html: string) => html.slice(html.lastIndexOf('</style>'));
 
+/** The markup of each printed page, in order (the title page first). */
+const slidePages = (markupHtml: string) => markupHtml.split(/<div class="deck-slide(?=[" ])/).slice(1);
+
 function deck(slides: ActivitySlide[]): ClassroomActivity {
   return {
     activityName: 'الاشتقاق',
@@ -458,11 +461,17 @@ describe('buildDeckSlidesHTML — whole-class MCQ slides', () => {
     assert.match(html, /2x/);
   });
 
-  it('marks the correct option, and only that one', () => {
-    const html = markup(buildDeckSlidesHTML(deck([titleSlide, question]), true));
-    assert.equal((html.match(/deck-option-correct/g) ?? []).length, 1);
-    assert.equal((html.match(/deck-option-tick/g) ?? []).length, 1);
-    assert.equal((html.match(/deck-option-letter/g) ?? []).length, 4, 'one row per option');
+  it('asks first with nothing marked, then marks the correct option, and only that one', () => {
+    // The PDF is projected to the class: the answer waits for the next page.
+    const [ask, answer] = slidePages(markup(buildDeckSlidesHTML(deck([titleSlide, question]), true))).slice(1);
+    assert.ok(ask && answer, 'the question is printed twice');
+    assert.doesNotMatch(ask!, /deck-option-correct|deck-option-tick|deck-verified/);
+    assert.equal((answer!.match(/deck-option-correct/g) ?? []).length, 1);
+    assert.equal((answer!.match(/deck-option-tick/g) ?? []).length, 1);
+    assert.match(answer!, /deck-verified/);
+    for (const page of [ask!, answer!]) {
+      assert.equal((page.match(/deck-option-letter/g) ?? []).length, 4, 'one row per option');
+    }
   });
 
   it('uses Latin response letters in an English deck', () => {
@@ -709,6 +718,48 @@ describe('a visualOnReveal plot in the exports', () => {
     assert.equal(visualForExport(graphQ('(0 ، 0)'))?.kind, 'plot');
     assert.equal(visualForExport({ ...graphQ(), visualOnReveal: undefined })?.kind, 'plot');
   });
+
+  it('is not drawn on the ask page of a challenge that has an answer', () => {
+    const [ask, answer] = slidePages(markup(buildDeckSlidesHTML(deck([titleSlide, graphQ('(0 ، 0)')]), true))).slice(1);
+    assert.doesNotMatch(ask!, /<svg/);
+    assert.match(answer!, /<svg/);
+    // The PowerPoint gate, on its ask slide.
+    assert.equal(visualForExport(graphQ('(0 ، 0)'), false), null);
+    assert.equal(visualForExport({ ...graphQ('(0 ، 0)'), visualOnReveal: undefined }, false)?.kind, 'plot');
+  });
+});
+
+describe('buildDeckSlidesHTML — a challenge holds its answer for the next page', () => {
+  const example: ActivitySlide = {
+    slideNumber: 2, type: 'challenge', title: 'مثال', content: 'جد قيمة x: 2x = 6',
+    answer: 'x = 3', verified: true, verifiedBy: 'symbolic', computedAnswer: '3', durationSeconds: 0,
+  };
+
+  it('prints the stem alone, then the same slide with its answer, both numbered 2', () => {
+    const pages = slidePages(markup(buildDeckSlidesHTML(deck([titleSlide, example]), true)));
+    assert.equal(pages.length, 3, 'title, ask, answer');
+    const [, ask, answer] = pages;
+    for (const page of [ask!, answer!]) {
+      assert.match(page, /2x = 6/);
+      assert.match(page, /2 \/ 2/, 'the answer page keeps the slide number');
+    }
+    // Nothing that gives the answer away on the ask page, the verifier's own
+    // computed value included.
+    assert.doesNotMatch(ask!, /deck-answer|deck-verified|deck-evidence|x = 3/);
+    assert.match(answer!, /deck-answer-label/);
+    assert.match(answer!, /x = 3/);
+    assert.match(answer!, /deck-evidence/);
+  });
+
+  it('a challenge with no answer, and every other slide, is printed once', () => {
+    const { answer: _a, ...bare } = example;
+    const pages = slidePages(markup(buildDeckSlidesHTML(deck([
+      titleSlide,
+      bare as ActivitySlide,
+      { slideNumber: 3, type: 'summary', title: 'الخلاصة', content: '• أ', durationSeconds: 0 },
+    ]), true)));
+    assert.equal(pages.length, 3);
+  });
 });
 
 describe('buildDeckSlidesHTML — themes', () => {
@@ -954,5 +1005,38 @@ describe('buildDeckSlidesHTML — the structure layouts', () => {
   it('the heading carries the slide icon, as on every other content slide', () => {
     const html = render({ ...timeline, icon: 'clock' });
     assert.match(html, /<span class="deck-emoji"><svg class="deck-icon"/);
+  });
+});
+
+describe('buildDeckSlidesHTML — answer options keep their reading order', () => {
+  // In a right-to-left page the bidi algorithm reversed a bare coordinate
+  // pair: «(2, 0)» printed «(0 ,2)», a different point from the answer key.
+  const options = (opts: string[]) => {
+    const html = markup(buildDeckSlidesHTML(deck([titleSlide, {
+      slideNumber: 2, type: 'question', title: 'سؤال سريع', content: 'ما رأس القطع المكافئ؟',
+      options: opts, correctIndex: 0, durationSeconds: 45,
+    }]), true));
+    // The ask page's rows; the answer page after it repeats them.
+    return [...html.matchAll(/<span class="deck-option-text">(.*?)<\/span>\s*(?:<span class="deck-option-tick|<\/div>)/gs)]
+      .map(m => m[1]!)
+      .slice(0, opts.length);
+  };
+
+  it('lays an option with no Arabic letter out left-to-right, its text intact', () => {
+    const got = options(['(0, -4)', '(2, 0)', '-2', 'x² − 4']);
+    assert.equal(got.length, 4);
+    assert.equal(got[0], '<span dir="ltr">(0, -4)</span>');
+    assert.equal(got[1], '<span dir="ltr">(2, 0)</span>');
+    assert.equal(got[2], '<span dir="ltr">-2</span>');
+    assert.match(got[3]!, /^<span dir="ltr">/);
+  });
+
+  it('leaves an Arabic option in the page direction, with its maths isolated', () => {
+    const [word, mixed] = options(['لا يوجد رأس', 'النقطة (2, 0)']);
+    assert.doesNotMatch(word!, /dir="ltr"/);
+    assert.equal(word, 'لا يوجد رأس');
+    assert.doesNotMatch(mixed!, /dir="ltr"/);
+    assert.notEqual(mixed, 'النقطة (2, 0)', 'the pair inside Arabic goes through isolateForeignRuns');
+    assert.equal(stripIsolates(mixed!).replace(/[‪-‮]/g, ''), 'النقطة (2, 0)');
   });
 });

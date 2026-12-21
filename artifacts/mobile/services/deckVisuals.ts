@@ -45,10 +45,31 @@ export type VisualBlock =
       categories: string[];
       values: number[];
       caption?: string;
+    }
+  | {
+      /**
+       * A built-in drawing from `@workspace/figure` (a number line, counters, a hundred chart, a fact triangle),
+       * already gated: build one only through `usableSlideVisual`. A figure has one view, whatever the slide's
+       * reveal state is, so a slide that asks must carry one whose blank stays blank (the gate's question role);
+       * there is no answer view yet.
+       */
+      kind: 'figure';
+      figure: Figure;
     };
 
 /** Kinds this build can draw. Renderers check this before drawing. */
-export const KNOWN_VISUAL_KINDS = ['plot', 'chart'] as const;
+export const KNOWN_VISUAL_KINDS = ['plot', 'chart', 'figure'] as const;
+
+/**
+ * A slide's `visual` as a figure block, or null. `asks` is a question or challenge slide (and the worked
+ * example), which may leave something for the class to find; any other slide teaches and takes only a complete
+ * drawing. The server gates the same way before it stores anything; this is the app's own check of what arrived,
+ * from a pool, a saved deck or a model, and it accepts a bare figure or an already wrapped block.
+ */
+export function usableSlideVisual(raw: unknown, asks: boolean): Extract<VisualBlock, { kind: 'figure' }> | null {
+  const figure = slideFigure(raw, asks ? 'question' : 'teaching');
+  return figure ? { kind: 'figure', figure } : null;
+}
 
 export function isRenderableVisual(v: VisualBlock | undefined): v is VisualBlock {
   return !!v && (KNOWN_VISUAL_KINDS as readonly string[]).includes(v.kind);
@@ -56,7 +77,7 @@ export function isRenderableVisual(v: VisualBlock | undefined): v is VisualBlock
 
 // ─── Expression sampling ─────────────────────────────────────────────────────
 
-import { compileExpression, type CompiledExpression } from '@workspace/figure';
+import { compileExpression, figureSvg, slideFigure, type CompiledExpression, type Figure } from '@workspace/figure';
 export { compileExpression, type CompiledExpression };
 
 export type SampleOptions = {
@@ -446,8 +467,9 @@ function chartSvg(block: Extract<VisualBlock, { kind: 'chart' }>, width: number,
  * silently omits a future block rather than throwing on a deck it did not
  * expect. That degradation is the contract that keeps the union open.
  */
-export function visualToSvg(block: VisualBlock, width = 640, height = 340): string {
+export function visualToSvg(block: VisualBlock, width = 640, height = 340, lang: 'ar' | 'en' = 'ar'): string {
   if (!isRenderableVisual(block)) return '';
+  if (block.kind === 'figure') return figureSvg(block.figure, { lang, width, height });
   const open = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="100%" role="img">`;
 
   if (block.kind === 'chart') {
@@ -499,14 +521,17 @@ export type VisualSource = {
 };
 
 /**
- * The visual an export (PDF slides, PowerPoint) draws for a slide. An export
- * has no reveal, so a `visualOnReveal` visual — ارسم's curve, which IS the
- * answer — is drawn only on a slide that prints its answer too: a challenge
- * slide with an answer, the teacher's copy. Anywhere else it would hand the
- * class the answer on the question face.
+ * The visual an export (PDF slides, PowerPoint) draws for a slide. A
+ * `visualOnReveal` visual — ارسم's curve, which IS the answer — is drawn only
+ * on a page that prints its answer too: a challenge slide with an answer, on
+ * its answer page (`showAnswer`; see `exportPages` in deckReveal.ts). Anywhere
+ * else it would hand the class the answer on the question face.
  */
-export function visualForExport(slide: VisualSource & { answer?: string | undefined }): VisualBlock | null {
-  if (slide.visualOnReveal && !(slide.type === 'challenge' && slide.answer)) return null;
+export function visualForExport(
+  slide: VisualSource & { answer?: string | undefined },
+  showAnswer = true,
+): VisualBlock | null {
+  if (slide.visualOnReveal && !(showAnswer && slide.type === 'challenge' && slide.answer)) return null;
   return visualForSlide(slide);
 }
 
@@ -523,6 +548,9 @@ export function visualForExport(slide: VisualSource & { answer?: string | undefi
  * rather than a wrong one.
  */
 export function visualForSlide(slide: VisualSource): VisualBlock | null {
+  // A figure is re-gated here, with the role its slide plays: a saved or pooled deck is not trusted to hold one
+  // the gate would still accept, and a layout function must never see data it was not built for.
+  if (slide.visual?.kind === 'figure') return usableSlideVisual(slide.visual, slide.type === 'question' || slide.type === 'challenge');
   if (isRenderableVisual(slide.visual)) return slide.visual;
 
   const commands = slide.graphCommands ?? [];

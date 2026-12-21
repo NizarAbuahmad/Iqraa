@@ -6,6 +6,7 @@
  * A second `confirm()` while one is open cancels the first rather than stacking:
  * a double-click on a destructive button must never leave an orphaned promise.
  */
+import { TYPE } from '@/constants/theme';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -139,7 +140,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   title: { fontSize: 18, textAlign: 'center', lineHeight: 28 },
-  message: { fontSize: 15, textAlign: 'center', lineHeight: 24 },
+  message: { fontSize: TYPE.body, textAlign: 'center', lineHeight: 24 },
   // Bounded so a long letter scrolls inside the card instead of pushing the buttons off a phone.
   preview: { alignSelf: 'stretch', maxHeight: 240, borderWidth: 1, borderRadius: 12, marginTop: 4 },
   previewText: { fontSize: 14, lineHeight: 23 },
@@ -152,5 +153,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 12,
   },
-  btnText: { fontSize: 15 },
+  btnText: { fontSize: TYPE.body },
 });

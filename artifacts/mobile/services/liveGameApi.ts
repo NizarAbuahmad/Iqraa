@@ -33,6 +33,14 @@ export function createLiveGame(body: {
   return apiJson('/live-host/games', { method: 'POST', body: JSON.stringify(body) });
 }
 
+/**
+ * A new game from the questions the class mostly got wrong in this finished one.
+ * The server picks them from the stored game, so the body is empty. Students join
+ * the returned code afresh.
+ */
+export const replayLiveGame = (id: string): Promise<{ id: string; code: string }> =>
+  apiJson(`/live-host/games/${encodeURIComponent(id)}/replay`, { method: 'POST' });
+
 export const getHostGame = (id: string): Promise<HostGame> =>
   apiJson(`/live-host/games/${encodeURIComponent(id)}`);
 
@@ -48,6 +56,16 @@ export async function kickPlayer(id: string, playerId: string): Promise<void> {
     body: JSON.stringify({ playerId }),
   });
 }
+
+/**
+ * Deal the joined players into `count` teams (2 to 6), or turn teams off with
+ * `null`. Lobby only. Pressing it again reshuffles. Answers the host view.
+ */
+export const dealTeams = (id: string, count: number | null): Promise<HostGame> =>
+  apiJson(`/live-host/games/${encodeURIComponent(id)}/teams`, {
+    method: 'POST',
+    body: JSON.stringify({ count }),
+  });
 
 // ─── Player (no account) ────────────────────────────────────────────────────
 

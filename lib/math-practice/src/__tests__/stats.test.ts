@@ -639,7 +639,7 @@ describe('statistics: answers recomputed', () => {
         else { scatterKinds.add('predict-x'); assert.equal(Number(item.answer), (Number(p.match(/y = (\d+)؟/)![1]) - b) / m, p); }
         continue;
       }
-      const pts = [...p.matchAll(/\((\d+) ، (\d+)\)/g)].map(m => [Number(m[1]), Number(m[2])] as const);
+      const pts = [...p.matchAll(/\((\d+), (\d+)\)/g)].map(m => [Number(m[1]), Number(m[2])] as const);
       if (has(p, 'ما ميله')) {
         scatterKinds.add('slope');
         const [[x1, y1], [x2, y2]] = pts as [readonly [number, number], readonly [number, number]];
@@ -852,7 +852,7 @@ describe('data and proportion routing', () => {
     ['الوسط الحسابي', 5, 'mean_g5'], ['الوسط الحسابي', 7, 'mean_g7'], ['الوسيط والمنوال', 5, 'median_mode_g5'], ['المدى', 5, 'range_g5'],
     ['الوسيط، والمنوال، والمدى', 7, 'median_mode_range_g7'], ['التمثيل بالساق والورقة', 7, 'stem_leaf'],
     ['تمثيل البيانات بالصور', 2, 'read_data_g12'], ['تمثيل البيانات بالأعمدة', 3, 'read_data_g34'], ['الجداول التكرارية', 6, 'freq_table'],
-    ['الجداول والمخططات التكرارية ذات الفئات', 6, 'grouped_g6'], ['المدرجات التكرارية', 9, 'grouped_g9'], ['مقاييس التشتت', 9, 'dispersion'],
+    ['الجداول والمخططات التكرارية ذات الفئات', 6, 'grouped_g6'], ['المدرجات التكرارية', 9, 'histogram_g9'], ['مقاييس التشتت', 9, 'dispersion'],
     ['أشكال الانتشار', 10, 'scatter'], ['المنحنى التكراري التراكمي', 10, 'cumulative'], ['مقاييس التشتت للجداول التكرارية ذات الفئات', 10, 'grouped_mean'],
     ['معدل الوحدة', 7, 'unit_rate'], ['التناسب', 7, 'proportion'], ['العلاقات التناسبية', 7, 'proportional_relation'], ['التغير الطردي', 7, 'direct_variation'],
     ['التغير العكسي', 7, 'inverse_variation'], ['التقسيم التناسبي', 7, 'proportional_division'], ['تطبيقات مالية', 7, 'financial_math'], ['مقياس الرسم', 7, 'map_scale'],

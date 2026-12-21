@@ -383,6 +383,349 @@ describeDb("live games over HTTP, against a real database", () => {
     assert.equal((await advance("end")).status, 200, "ending twice is harmless");
   });
 
+  describe("after the game: the debrief and the replay", () => {
+    // A five-question game seeded straight into the tables, so every number below is a fixed fact. Its own teacher
+    // keeps the shared one's hourly create budget out of it. Questions all have key index 1.
+    const FIVE = { title: "لعبة المراجعة", lang: "ar", seconds: 20, questions: [1, 2, 3, 4, 5].map(n => Q(n)) };
+    let rana: string;
+    let id: string;
+    let code5: string;
+    const NAMES = ["Ziyad", "Hana", "Sami", "Dalia"];
+    const KICKED = ["Kareem", "Layla", "Majed"];
+    const ids: string[] = [];
+
+    const addPlayer = async (gid: string, name: string, kicked = false) =>
+      (
+        await sql(
+          `INSERT INTO live_players (game_id, name, name_key, token_hash, kicked_at) VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+          [gid, name, name.toLowerCase(), `seed-${gid}-${name}`, kicked ? new Date() : null],
+        )
+      ).rows[0].id as string;
+    const addAnswer = (gid: string, playerId: string, q: number, choice: number) =>
+      sql(
+        `INSERT INTO live_answers (game_id, player_id, question_index, choice, correct, points) VALUES ($1, $2, $3, $4, $5, 0)`,
+        [gid, playerId, q, choice, choice === 1],
+      );
+    const asRana = (method: string, path: string, body?: unknown) => call(method, path, { userId: rana, body });
+    const replay = (gid: string, userId?: string) => call("POST", `/live-host/games/${gid}/replay`, { userId });
+
+    before(async () => {
+      rana = await user("teacher", "Rana");
+      const g = await asRana("POST", "/live-host/games", FIVE);
+      assert.equal(g.status, 201);
+      id = g.json.id;
+      code5 = g.json.code;
+      for (const n of NAMES) ids.push(await addPlayer(id, n));
+      const kicked = [];
+      for (const n of KICKED) kicked.push(await addPlayer(id, n, true));
+      // Per question, the four players' choices (key is 1).
+      const plan: number[][] = [
+        [1, 1, 1, 1], // q0 100%  — but the kicked three chose 0: counted, it would be 4/7 and a gap
+        [1, 0, 0, 2], // q1  25%  gap, most-chosen wrong option 0
+        [1, 1, 1, 1], // q2 100%
+        [0, 0, 0, 0], // q3   0%  gap
+        [1, 1, 1, 0], // q4  75%
+      ];
+      for (let q = 0; q < plan.length; q++) {
+        for (let p = 0; p < 4; p++) await addAnswer(id, ids[p]!, q, plan[q]![p]!);
+      }
+      for (const k of kicked) await addAnswer(id, k, 0, 0);
+    });
+
+    it("has no debrief while the game is still going", async () => {
+      const lobby = await asRana("GET", `/live-host/games/${id}`);
+      assert.equal(lobby.status, 200);
+      assert.equal(lobby.json.debrief, null);
+    });
+
+    it("refuses a replay until the game is over", async () => {
+      const early = await replay(id, rana);
+      assert.equal(early.status, 409);
+      assert.equal(early.json.code, "game_not_over");
+    });
+
+    it("gives the host a debrief once it ends, from stored answers, without the kicked players", async () => {
+      const ended = await asRana("POST", `/live-host/games/${id}/advance`, { action: "end" });
+      assert.equal(ended.status, 200);
+      for (const view of [ended, await asRana("GET", `/live-host/games/${id}`)]) {
+        const d = view.json.debrief;
+        assert.deepEqual(d.hardest.map((h: { index: number }) => h.index), [3, 1], "worst first; q0 is not a gap once kicked players are left out");
+        assert.equal(d.judged, 5);
+        assert.equal(d.canReplay, true);
+        assert.equal(d.hardest[0].answered, 4);
+        assert.equal(d.hardest[0].correct, 0);
+        assert.deepEqual(d.hardest[1].counts, [2, 1, 1]);
+        assert.equal(d.hardest[1].topWrong, 0);
+        // Counts only: no player's name or id anywhere in it.
+        const text = JSON.stringify(d);
+        for (const who of [...NAMES, ...KICKED, ...ids]) assert.ok(!text.includes(who), `the debrief names ${who}`);
+      }
+    });
+
+    it("replays the missed questions as a new game for the same teacher, in the game's order", async () => {
+      const r = await replay(id, rana);
+      assert.equal(r.status, 201);
+      assert.match(r.json.code, /^[A-HJ-NP-Z2-9]{6}$/);
+      assert.notEqual(r.json.id, id);
+      assert.notEqual(r.json.code, code5);
+
+      const row = (await sql(`SELECT title, lang, seconds, state, host_id, questions FROM live_games WHERE id = $1`, [r.json.id])).rows[0];
+      assert.equal(row.title, "مراجعة: لعبة المراجعة");
+      assert.equal(row.lang, "ar");
+      assert.equal(row.seconds, 20);
+      assert.equal(row.state, "lobby");
+      assert.equal(row.host_id, rana);
+      // Gaps q1 and q3, topped up with the next hardest judged question (q4, 75%) to reach three; original order.
+      assert.deepEqual(row.questions.map((q: { content: string }) => q.content), ["سؤال 2", "سؤال 4", "سؤال 5"]);
+      for (const q of row.questions) assert.deepEqual(Object.keys(q).sort(), ["content", "correctIndex", "options"]);
+      // Nobody carries over: students join the new code afresh.
+      assert.equal((await sql(`SELECT count(*)::int AS n FROM live_players WHERE game_id = $1`, [r.json.id])).rows[0].n, 0);
+
+      const lobby = await asRana("GET", `/live-host/games/${r.json.id}`);
+      assert.equal(lobby.status, 200);
+      assert.equal(lobby.json.state, "lobby");
+      assert.equal(lobby.json.questionCount, 3);
+      // A second replay is a second game, not an error.
+      const again = await replay(id, rana);
+      assert.equal(again.status, 201);
+      assert.notEqual(again.json.id, r.json.id);
+    });
+
+    it("is for the hosting teacher only", async () => {
+      assert.equal((await replay(id)).status, 401);
+      assert.equal((await replay(id, studentUser)).status, 403);
+      assert.equal((await replay(id, parentUser)).status, 403);
+      assert.equal((await replay(id, teacher)).status, 404, "another teacher cannot see the game, so cannot replay it");
+      assert.equal((await replay("not-a-uuid", rana)).status, 404);
+    });
+
+    it("makes no replay when too few questions were judged, and says so", async () => {
+      const g = await asRana("POST", "/live-host/games", FIVE);
+      const gid = g.json.id as string;
+      const ps = [];
+      for (const n of NAMES) ps.push(await addPlayer(gid, n));
+      // Only two questions got enough answers; both are gaps. A game needs three.
+      for (const q of [0, 1]) for (const p of ps) await addAnswer(gid, p, q, 0);
+      const ended = await asRana("POST", `/live-host/games/${gid}/advance`, { action: "end" });
+      assert.equal(ended.json.debrief.canReplay, false);
+      assert.equal(ended.json.debrief.judged, 2);
+      const r = await replay(gid, rana);
+      assert.equal(r.status, 409);
+      assert.equal(r.json.code, "nothing_to_replay");
+    });
+  });
+
+  describe("team mode", () => {
+    let tala: string;
+    const asTala = (method: string, path: string, body?: unknown) => call(method, path, { userId: tala, body });
+    const deal = (gid: string, count: unknown, userId: string | undefined = tala) =>
+      call("POST", `/live-host/games/${gid}/teams`, { userId, body: { count } });
+    const hostGame = (gid: string) => asTala("GET", `/live-host/games/${gid}`);
+    const newTeamGame = () => newGame(tala);
+    const joinTeam = async (gameCode: string, name: string) => {
+      const r = await call("POST", `/live/${gameCode}/join`, { body: { name } });
+      assert.equal(r.status, 201, `${name} joins`);
+      return { token: r.json.playerToken as string, id: r.json.playerId as string };
+    };
+    const seedNamed = (gid: string, prefix: string, n: number) =>
+      sql(
+        `INSERT INTO live_players (game_id, name, name_key, token_hash)
+         SELECT $1::uuid, $2::text || i, lower($2::text) || i, 'seed-' || $1::text || '-' || $2::text || '-' || i
+         FROM generate_series(1, $3::int) AS i`,
+        [gid, prefix, n],
+      );
+    const teamsOf = async (gid: string) =>
+      (await sql(`SELECT name, team_index FROM live_players WHERE game_id = $1 AND kicked_at IS NULL ORDER BY name`, [gid]))
+        .rows as { name: string; team_index: number | null }[];
+    const sizesOf = (rows: { team_index: number | null }[], count: number) =>
+      Array.from({ length: count }, (_, i) => rows.filter(r => r.team_index === i).length);
+
+    before(async () => {
+      tala = await user("teacher", "Tala");
+    });
+
+    it("deals only for the hosting teacher, and only with two players per team", async () => {
+      const g = await newTeamGame();
+      await seedNamed(g.id, "a", 3);
+      // (`deal(g.id, 2, undefined)` would fall back to the default teacher, so the anonymous call is spelled out.)
+      assert.equal((await call("POST", `/live-host/games/${g.id}/teams`, { body: { count: 2 } })).status, 401);
+      assert.equal((await deal(g.id, 2, otherTeacher)).status, 404, "another teacher sees no such game");
+      assert.equal((await deal("00000000-0000-4000-8000-000000000000", 2)).status, 404);
+      const few = await deal(g.id, 2);
+      assert.equal(few.status, 409);
+      assert.equal(few.json.code, "too_few_players");
+    });
+
+    it("refuses a count that is not 2 to 6", async () => {
+      const g = await newTeamGame();
+      await seedNamed(g.id, "a", 12);
+      for (const bad of [1, 7, 0, 2.5, "3", undefined, true]) {
+        const r = await deal(g.id, bad);
+        assert.equal(r.status, 400, String(bad));
+        assert.equal(r.json.code, "invalid");
+      }
+    });
+
+    it("deals balanced teams, reshuffles on a second press, and turns teams off with null", async () => {
+      const g = await newTeamGame();
+      await seedNamed(g.id, "a", 7);
+      const first = await deal(g.id, 3);
+      assert.equal(first.status, 200);
+      assert.equal(first.json.teamCount, 3);
+      assert.deepEqual(first.json.teams.map((t: { index: number }) => t.index).sort(), [0, 1, 2]);
+      assert.deepEqual(sizesOf(await teamsOf(g.id), 3).sort(), [2, 2, 3]);
+      assert.ok(first.json.players.every((p: { score?: number }) => !("score" in p)), "the host view carries no individual score");
+
+      const again = await deal(g.id, 2);
+      assert.equal(again.json.teamCount, 2, "a second press can change the count");
+      assert.deepEqual(sizesOf(await teamsOf(g.id), 2).sort(), [3, 4]);
+      assert.ok((await teamsOf(g.id)).every(r => r.team_index === 0 || r.team_index === 1));
+
+      const off = await deal(g.id, null);
+      assert.equal(off.status, 200);
+      assert.ok(!("teamCount" in off.json), "no teamCount once teams are off");
+      assert.ok((await teamsOf(g.id)).every(r => r.team_index === null));
+      assert.ok(off.json.players.every((p: { score?: number }) => typeof p.score === "number"), "scores are back");
+    });
+
+    it("leaves kicked players out of the deal, and clears the team a kicked child held", async () => {
+      const g = await newTeamGame();
+      await seedNamed(g.id, "a", 6);
+      assert.equal((await deal(g.id, 2)).status, 200);
+      assert.deepEqual(sizesOf(await teamsOf(g.id), 2), [3, 3]);
+      // Two children are kicked AFTER they were dealt, so each still holds a team_index.
+      await sql(`UPDATE live_players SET kicked_at = now() WHERE game_id = $1 AND name IN ('a5', 'a6')`, [g.id]);
+      const held = (await sql(`SELECT team_index FROM live_players WHERE game_id = $1 AND kicked_at IS NOT NULL`, [g.id])).rows;
+      assert.ok(held.every(k => k.team_index !== null), "precondition: the kicked rows still hold a team");
+      const r = await deal(g.id, 2);
+      assert.equal(r.status, 200);
+      assert.deepEqual(sizesOf(await teamsOf(g.id), 2), [2, 2]);
+      const kicked = (await sql(`SELECT team_index FROM live_players WHERE game_id = $1 AND kicked_at IS NOT NULL`, [g.id])).rows;
+      assert.equal(kicked.length, 2);
+      assert.ok(kicked.every(k => k.team_index === null), "a kicked child is not dealt, and keeps no stale team");
+    });
+
+    it("will not start until every team has two, starts after a re-deal, and then will not deal again", async () => {
+      const g = await newTeamGame();
+      await seedNamed(g.id, "a", 4);
+      assert.equal((await deal(g.id, 2)).status, 200);
+      // A kick in the lobby leaves one team with a single child.
+      const victim = (await teamsOf(g.id))[0]!;
+      await sql(`UPDATE live_players SET kicked_at = now() WHERE game_id = $1 AND name = $2`, [g.id, victim.name]);
+      const blocked = await asTala("POST", `/live-host/games/${g.id}/advance`, { action: "start" });
+      assert.equal(blocked.status, 409);
+      assert.equal(blocked.json.code, "teams_not_ready");
+      assert.equal((await hostGame(g.id)).json.state, "lobby", "still in the lobby");
+
+      // Three players cannot make two teams of two.
+      assert.equal((await deal(g.id, 2)).json.code, "too_few_players");
+      await seedNamed(g.id, "b", 3); // 3 + 3 live players
+      assert.equal((await deal(g.id, 3)).status, 200);
+      const started = await asTala("POST", `/live-host/games/${g.id}/advance`, { action: "start" });
+      assert.equal(started.status, 200);
+      assert.equal(started.json.state, "question");
+      const late = await deal(g.id, 2);
+      assert.equal(late.status, 409);
+      assert.equal(late.json.code, "bad_transition");
+    });
+
+    it("starts a game without teams exactly as before", async () => {
+      const g = await newTeamGame();
+      await seedNamed(g.id, "a", 1);
+      const started = await asTala("POST", `/live-host/games/${g.id}/advance`, { action: "start" });
+      assert.equal(started.status, 200);
+      assert.ok(!("teamCount" in started.json) && !("teams" in started.json));
+    });
+
+    it("puts a child who joins after the deal in the smallest team, lowest index on a tie", async () => {
+      const g = await newTeamGame();
+      await seedNamed(g.id, "a", 6);
+      assert.equal((await deal(g.id, 3)).status, 200); // 2, 2, 2
+      await joinTeam(g.code, "Late1");
+      let rows = await teamsOf(g.id);
+      assert.deepEqual(sizesOf(rows, 3), [3, 2, 2]);
+      assert.equal(rows.find(r => r.name === "Late1")!.team_index, 0, "a three-way tie goes to team 0");
+      await joinTeam(g.code, "Late2");
+      rows = await teamsOf(g.id);
+      assert.equal(rows.find(r => r.name === "Late2")!.team_index, 1, "now team 1 is the first smallest");
+      assert.deepEqual(sizesOf(rows, 3), [3, 3, 2]);
+    });
+
+    it("leaves a join into a game without teams with no team", async () => {
+      const g = await newTeamGame();
+      await joinTeam(g.code, "Solo");
+      assert.equal((await teamsOf(g.id))[0]!.team_index, null);
+    });
+
+    it("keeps balance when joins and a deal happen together", async () => {
+      const g = await newTeamGame();
+      await seedNamed(g.id, "a", 8);
+      const results = await Promise.all([
+        deal(g.id, 2),
+        ...Array.from({ length: 6 }, (_, i) => call("POST", `/live/${g.code}/join`, { body: { name: `Racer${i}` } })),
+      ]);
+      assert.equal(results[0]!.status, 200);
+      const rows = await teamsOf(g.id);
+      const sizes = sizesOf(rows, 2);
+      assert.equal(sizes[0]! + sizes[1]!, rows.length, "no child is left without a team");
+      assert.ok(Math.abs(sizes[0]! - sizes[1]!) <= 1, `balanced: ${sizes.join(",")}`);
+    });
+
+    it("plays a team game: standings over HTTP carry team averages and no personal rank", async () => {
+      const g = await newTeamGame();
+      const names = ["Ann", "Ben", "Cy", "Di"];
+      const players = await Promise.all(names.map(n => joinTeam(g.code, n)));
+      assert.equal((await deal(g.id, 2)).status, 200);
+      const rows = await teamsOf(g.id);
+      const teamOf = (name: string) => rows.find(r => r.name === name)!.team_index as number;
+      const byTeam = (t: number) => names.filter(n => teamOf(n) === t);
+      assert.equal(byTeam(0).length, 2);
+      assert.equal(byTeam(1).length, 2);
+      const idOf = (name: string) => players[names.indexOf(name)]!.id;
+      const stateOf = (name: string) =>
+        call("GET", `/live/${g.code}/state`, { live: players[names.indexOf(name)]!.token });
+
+      const lobbyState = await stateOf("Ann");
+      assert.equal(lobbyState.json.team.index, teamOf("Ann"), "a player is told their team in the lobby");
+
+      assert.equal((await asTala("POST", `/live-host/games/${g.id}/advance`, { action: "start" })).status, 200);
+      assert.equal((await asTala("POST", `/live-host/games/${g.id}/advance`, { action: "reveal" })).status, 200);
+      // Team 0: (900 + 700) / 2 = 800; team 1: (600 + 0) / 2 = 300. Seed the points straight in.
+      const [a0, a1] = byTeam(0) as [string, string];
+      const [b0] = byTeam(1) as [string, string];
+      for (const [name, points] of [[a0, 900], [a1, 700], [b0, 600]] as const) {
+        await sql(
+          `INSERT INTO live_answers (game_id, player_id, question_index, choice, correct, points) VALUES ($1, $2, 0, 1, true, $3)`,
+          [g.id, idOf(name), points],
+        );
+      }
+
+      const expectedTeams = [
+        { index: 0, score: 800, rank: 1, size: 2 },
+        { index: 1, score: 300, rank: 2, size: 2 },
+      ];
+      for (const name of ["Ann", "Cy"]) {
+        const v = (await stateOf(name)).json;
+        assert.deepEqual(v.teams, expectedTeams);
+        assert.deepEqual(v.me, { name }, "no personal score or rank");
+        assert.deepEqual(v.top, []);
+        assert.equal(v.team.index, teamOf(name));
+        assert.ok(!JSON.stringify(v).includes('"score":900'), "another child's points are not in the view");
+      }
+      const hostView = (await hostGame(g.id)).json;
+      assert.deepEqual(hostView.teams, expectedTeams);
+      assert.ok(hostView.players.every((p: { score?: number }) => !("score" in p)));
+      const hostNames = hostView.players.map((p: { name: string }) => p.name);
+      assert.deepEqual(hostNames, [...hostNames].sort(), "host list is in name order");
+
+      // A kick takes the child out of the average at once.
+      const kick = await asTala("POST", `/live-host/games/${g.id}/kick`, { playerId: idOf(a1) });
+      assert.equal(kick.status, 204);
+      const afterKick = (await hostGame(g.id)).json;
+      assert.deepEqual(afterKick.teams.find((t: { index: number }) => t.index === 0), { index: 0, score: 900, rank: 1, size: 1 });
+    });
+  });
+
   it("treats a game older than six hours as gone for players and ended for the host", async () => {
     const g = await call("POST", "/live-host/games", { userId: teacher, body: GAME });
     const oldCode = g.json.code as string;

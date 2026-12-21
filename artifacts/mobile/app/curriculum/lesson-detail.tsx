@@ -1,3 +1,4 @@
+import { TYPE } from '@/constants/theme';
 import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -20,6 +21,8 @@ import { LessonMediaPanel } from '@/components/ui/LessonMediaPanel';
 import { ReadAloudPracticePanel } from '@/components/ui/ReadAloudPracticePanel';
 import { LessonShelfPanel } from '@/components/ui/LessonShelfPanel';
 import { LessonExplanationButton } from '@/components/ui/LessonExplanationButton';
+import { LessonSummaryButton } from '@/components/ui/LessonSummaryButton';
+import { LessonLockedView } from '@/components/ui/LessonLockedView';
 import { VirtualLabCard } from '@/components/ui/VirtualLabCard';
 import { askAboutLessonHandoff } from '@/services/lessonShelf';
 import { BookFiguresPanel } from '@/components/ui/BookFiguresPanel';
@@ -27,7 +30,6 @@ import { bookPagesForLesson } from '@/services/bookFigures';
 import { VocabularyPracticePanel } from '@/components/ui/VocabularyPracticePanel';
 import { hubLessonVisible } from '@workspace/curriculum/englishGrammar';
 import { bookFigureRefsForLesson } from '@/services/bookFigureUri';
-import { goBack } from '@/services/navigation';
 import { readableOn } from '@/services/readableColor';
 import { palette } from '@/constants/colors';
 import { BackButton } from '@/components/ui/BackButton';
@@ -92,30 +94,7 @@ export default function LessonDetailScreen() {
     );
   }
 
-  if (lessonLocked) {
-    return (
-      <View style={{ flex: 1, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 14 }}>
-        <Ionicons name="lock-closed" size={40} color={colors.mutedForeground} />
-        <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 17, textAlign: 'center' }}>
-          {t(lock?.awaiting ? 'masteryAwaitingTitle' : 'masteryLockedTitle')}
-        </Text>
-        <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 14, lineHeight: 22, textAlign: 'center' }}>
-          {t(lock?.awaiting ? 'masteryAwaitingBody' : 'masteryLockedBody')}
-        </Text>
-        <Pressable
-          onPress={() => router.replace('/my-exams' as never)}
-          style={{ backgroundColor: colors.primary, paddingHorizontal: 22, paddingVertical: 12, borderRadius: colors.radius }}
-        >
-          <Text style={{ color: colors.primaryForeground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15 }}>
-            {t('masteryGoToExams')}
-          </Text>
-        </Pressable>
-        <Pressable accessibilityRole="button" onPress={() => goBack()} hitSlop={10}>
-          <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 14 }}>{t('masteryClose')}</Text>
-        </Pressable>
-      </View>
-    );
-  }
+  if (lessonLocked) return <LessonLockedView awaiting={lock?.awaiting ?? false} />;
 
   const objectivesArr = lang === 'ar' ? (lesson.objectivesAr || lesson.objectives) : lesson.objectives;
   const keywordsArr = lang === 'ar' ? (lesson.keywordsAr || lesson.keywords) : lesson.keywords;
@@ -161,7 +140,10 @@ export default function LessonDetailScreen() {
             gets the stored, admin-approved explanation, which costs nothing to
             serve and cannot start a generation. */}
         {isStudentRole(user?.role) ? (
-          <LessonExplanationButton lessonId={lesson.id} accent={color} fill={colorFill} />
+          <>
+            <LessonExplanationButton lessonId={lesson.id} accent={color} fill={colorFill} />
+            <LessonSummaryButton lessonId={lesson.id} accent={color} />
+          </>
         ) : null}
 
         {/*
@@ -297,7 +279,7 @@ export default function LessonDetailScreen() {
             ]}
           >
             <Ionicons name="headset-outline" size={24} color="#fff" />
-            <Text style={{ flex: 1, color: '#fff', fontFamily: 'ReadexPro_700Bold', fontSize: 15, textAlign: isRTL ? 'right' : 'left' }}>
+            <Text style={{ flex: 1, color: '#fff', fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.body, textAlign: isRTL ? 'right' : 'left' }}>
               {t('hubOpenFromLesson')}
             </Text>
             <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={20} color="#fff" />
@@ -314,7 +296,7 @@ export default function LessonDetailScreen() {
             ]}
           >
             <Ionicons name="game-controller-outline" size={24} color="#fff" />
-            <Text style={{ flex: 1, color: '#fff', fontFamily: 'ReadexPro_700Bold', fontSize: 15, textAlign: isRTL ? 'right' : 'left' }}>
+            <Text style={{ flex: 1, color: '#fff', fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.body, textAlign: isRTL ? 'right' : 'left' }}>
               {t('lessonGamesOpen')}
             </Text>
             <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={20} color="#fff" />
@@ -424,20 +406,20 @@ const styles = StyleSheet.create({
   askIqraBtnText: { fontSize: 13 },
   section: { marginBottom: 20 },
   sectionHeader: { alignItems: 'center', gap: 6, marginBottom: 10 },
-  sectionTitle: { fontSize: 15 },
+  sectionTitle: { fontSize: TYPE.body },
   sectionBody: { padding: 16, borderWidth: 1 },
   bullet: { gap: 10, marginBottom: 8, alignItems: 'flex-start' },
   bulletDot: { width: 6, height: 6, borderRadius: 3, marginTop: 7, flexShrink: 0 },
-  bulletText: { flex: 1, fontSize: 15, lineHeight: 23 },
+  bulletText: { flex: 1, fontSize: TYPE.body, lineHeight: 23 },
   keywords: { flexWrap: 'wrap', gap: 8 },
   keyword: { paddingHorizontal: 10, paddingVertical: 5, borderWidth: 1 },
   keywordText: { fontSize: 12 },
-  noteText: { fontSize: 15, lineHeight: 23 },
+  noteText: { fontSize: TYPE.body, lineHeight: 23 },
   outcomeCard: { padding: 14, marginBottom: 10 },
   outcomeTop: { marginBottom: 8 },
   bloomsBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, alignSelf: 'flex-start' },
   bloomsText: { fontSize: 11 },
-  outcomeDesc: { fontSize: 15, lineHeight: 21, marginBottom: 10 },
+  outcomeDesc: { fontSize: TYPE.body, lineHeight: 24, marginBottom: 10 },
   skills: { flexWrap: 'wrap', gap: 6 },
   skillPill: { paddingHorizontal: 8, paddingVertical: 3, borderWidth: 1 },
   skillText: { fontSize: 11, lineHeight: 18 },

@@ -17,7 +17,8 @@
  * Free of react-native so `node --test` can load it.
  */
 import type { BoardSolution } from '@workspace/math-verify';
-import { parseBoard } from './boardFile.ts';
+import { parseBoard, type BoardFilePage, type BoardFileText } from './boardFile.ts';
+import { ltrNumberLine } from './mathCalc.ts';
 import { DECK_ACCENT, DECK_BORDER, DECK_MUTED, DECK_TEXT } from './deckTheme.ts';
 import { isolateForeignRuns, mathLineToUnicode } from './mathRender.ts';
 import { scaleInkPoints } from './penInk.ts';
@@ -26,6 +27,7 @@ import {
   BOARD_STEP,
   CANVAS_H,
   CANVAS_W,
+  TEXT_LINE_HEIGHT,
   axesGeometry,
   gridLines,
   localizeDigits,
@@ -57,6 +59,35 @@ function paperSVG(background: BoardBackground, lang: string): string {
     })
     .join('');
   return grid + line(axes.xAxis, DECK_MUTED, 3) + line(axes.yAxis, DECK_MUTED, 3) + ticks;
+}
+
+/**
+ * The page's typed texts as SVG, one `<text>` per line, drawn over the ink. A line is placed from
+ * its item's start edge (`x` is the left edge of an English item, the right edge of an Arabic one),
+ * so it needs no measuring and cannot wrap: what runs past the page is clipped, as on the screen.
+ * `text-anchor` is always `start`: it is relative to the line's own direction, so with `direction="rtl"`
+ * the start IS the right edge (`end` would hang the line's left edge from `x` and push an Arabic line
+ * off the page — caught by rendering the export, not by a string test).
+ * The baseline of a line is one font size below its top, the same box the screen's text fills.
+ * Arabic lines isolate their foreign runs (numbers, Latin) like the solution does, so «5 + 3 = 8»
+ * inside an Arabic line is not laid out reversed. Everything typed is escaped; the colour was
+ * validated as hex and every number is computed here.
+ */
+function textsSVG(texts: readonly BoardFileText[]): string {
+  return texts
+    .map(t =>
+      t.text
+        .split('\n')
+        .map((lineText, i) => {
+          if (lineText.trim() === '') return '';
+          // A left-to-right line of Arabic-Indic digits and signs («(-٢، ٠)») is laid out backwards unless forced (`ltrNumberLine`).
+          const shown = t.rtl ? isolateForeignRuns(lineText) : ltrNumberLine(lineText);
+          const y = t.y + t.size * (1 + i * TEXT_LINE_HEIGHT);
+          return `<text x="${num(t.x)}" y="${num(y)}" font-size="${num(t.size)}" fill="${t.color}" direction="${t.rtl ? 'rtl' : 'ltr'}" text-anchor="start" xml:space="preserve">${escapeHtml(shown)}</text>`;
+        })
+        .join(''),
+    )
+    .join('');
 }
 
 /** An unchecked verdict is amber so it cannot be mistaken for the teal ✓. */
@@ -109,6 +140,38 @@ function solutionSVG(s: BoardSolution, labels: SolutionLabels, isAr: boolean): s
 const hasHonestyLabels = (l: SolutionLabels | undefined): l is SolutionLabels =>
   !!l && [l.ai, l.verified, l.unchecked].every(v => typeof v === 'string' && v.trim() !== '');
 
+/**
+ * What is drawn on one page, in drawing order: paper, the solution panel (all steps), ink, typed text.
+ * Null when the solution does not fit the page (the caller refuses rather than lose a label).
+ */
+function pageInnerSVG(page: BoardFilePage, lang: string, isAr: boolean, solutionLabels: SolutionLabels | undefined): string | null {
+  const strokes = page.strokes
+    .map(
+      s =>
+        `<polyline points="${scaleInkPoints(s.points, CANVAS_W)}" fill="none" stroke="${s.color}" stroke-width="${num(s.width)}" stroke-linecap="round" stroke-linejoin="round"/>`,
+    )
+    .join('');
+  const panel = page.solution && solutionLabels ? solutionSVG(page.solution, solutionLabels, isAr) : '';
+  if (panel === null) return null;
+  return `${paperSVG(page.background, lang)}${panel}${strokes}${textsSVG(page.texts ?? [])}`;
+}
+
+/**
+ * One page as a standalone SVG picture on white, for turning into an image to send (a photo of the
+ * board in a class chat). Null for an invalid board, a page that does not exist, or a solution that
+ * would lose its labels, exactly as `buildBoardHTML` refuses them.
+ */
+export function buildBoardPageSVG(content: unknown, pageIndex: number, isAr: boolean, solutionLabels?: SolutionLabels): string | null {
+  const parsed = parseBoard(content);
+  if (!parsed.ok) return null;
+  const page = parsed.file.pages[pageIndex];
+  if (!page) return null;
+  if (page.solution && !hasHonestyLabels(solutionLabels)) return null;
+  const inner = pageInnerSVG(page, isAr ? 'ar' : 'en', isAr, solutionLabels);
+  if (inner === null) return null;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${CANVAS_W}" height="${CANVAS_H}" viewBox="0 0 ${CANVAS_W} ${CANVAS_H}" direction="ltr" style="direction:ltr" font-family="Almarai, 'Noto Naskh Arabic', 'Helvetica Neue', Arial, sans-serif"><rect width="${CANVAS_W}" height="${CANVAS_H}" fill="#FFFFFF"/>${inner}</svg>`;
+}
+
 /** The whole document, or null when `content` is not a valid board. */
 export function buildBoardHTML(content: unknown, title: string, isAr: boolean, solutionLabels?: SolutionLabels): string | null {
   const parsed = parseBoard(content);
@@ -124,18 +187,12 @@ export function buildBoardHTML(content: unknown, title: string, isAr: boolean, s
   let refused = false;
   const slides = parsed.file.pages
     .map((page, i) => {
-      const strokes = page.strokes
-        .map(
-          s =>
-            `<polyline points="${scaleInkPoints(s.points, CANVAS_W)}" fill="none" stroke="${s.color}" stroke-width="${num(s.width)}" stroke-linecap="round" stroke-linejoin="round"/>`,
-        )
-        .join('');
-      const panel = page.solution && solutionLabels ? solutionSVG(page.solution, solutionLabels, isAr) : '';
-      if (panel === null) refused = true;
+      const inner = pageInnerSVG(page, lang, isAr, solutionLabels);
+      if (inner === null) refused = true;
       const label = `${localizeDigits(String(i + 1), lang)} / ${localizeDigits(String(total), lang)}`;
       return `<div class="slide">
   <div class="bar"><span class="title">${safeTitle}</span><span class="num">${label}</span></div>
-  <div class="page"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${CANVAS_W} ${CANVAS_H}" direction="ltr" style="direction:ltr">${paperSVG(page.background, lang)}${panel ?? ''}${strokes}</svg></div>
+  <div class="page"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${CANVAS_W} ${CANVAS_H}" direction="ltr" style="direction:ltr">${inner ?? ''}</svg></div>
 </div>`;
     })
     .join('\n');

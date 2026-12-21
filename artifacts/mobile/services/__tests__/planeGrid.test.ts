@@ -14,7 +14,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const src = readFileSync(join(here, '../../components/math/PlaneGrid.tsx'), 'utf8');
 
 test('a y tick whose number would sit above the box keeps its gridline but loses its number', () => {
-  assert.match(src, /t\.value !== 0 && t\.px - 3 >= TYPE\.micro/);
+  assert.match(src, /t\.value !== 0 && t\.px - 3 >= TYPE\.dense/);
   // The gridlines are drawn from the unfiltered list.
   assert.match(src, /\{ys\.map\(t => \(\s*<Line key=\{`gy\$\{t\.value\}`\}/);
 });
