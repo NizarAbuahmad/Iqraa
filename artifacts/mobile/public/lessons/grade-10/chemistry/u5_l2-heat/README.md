@@ -16,8 +16,8 @@ Served at `/lessons/grade-10/chemistry/u5_l2-heat/`. Files: `index.html`, `app.j
 
 ## Sound
 Same engine as the other labs: generative music, effects, two thermal tones (substance and water) whose pitch follows each
-thermometer, a splash and sizzle when the ball drops, and the browser's Arabic speech voice for narration.
-Toggles: «الموسيقى», «المؤثرات», «المعلّق». Audio starts only after «ابدأ».
+thermometer, and a splash and sizzle when the ball drops. No voice-over (removed 2026-12-21; the stage text is written only).
+Toggles: «الموسيقى», «المؤثرات». Audio starts only after «ابدأ».
 
 ## Content to confirm before students see it
 - **From the book (student book S2, pp.54-61):** the specific heats (water 4.18, ethanol 2.44, aluminium 0.89, iron 0.45,

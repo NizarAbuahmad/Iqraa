@@ -71,6 +71,14 @@ recall but its digit makes it application. The maths bank's own fallbacks (to a 
 are unchanged; only chemistry was measured drifting. The template questions («ما المفاهيم الأساسية التي يقوم عليها…»)
 are as before. The live path is untouched.
 
+## Voice-over removed from the three Grade 10 labs — 2026-12-21
+
+The user found the narration poor, so `speechSynthesis` narration is switched off in the waves (`u6_l1`), energy
+(`u5_l1`) and heat (`u5_l2`) labs: `voice` starts false, the «المعلّق» toggle and «أعد الشرح» button are gone, and the
+page copy says «مع صوت وموسيقى». Music and effects are unchanged, and each stage's text is still shown. The Mu'tah film
+never used speech. Checked in headless Chrome: no page errors, no `speechSynthesis.speak` calls through all stages.
+Not checked: a real phone. «ما الجديد»: none, nothing links to a changed screen.
+
 ## «غلق الدرس» is a card in Create → Tools — 2026-12-21
 
 The exit ticket has been one of the classroom builder's activity cards all along
