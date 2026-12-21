@@ -38,7 +38,7 @@
     sub1: 0, m1: 20, t2: 30,
     // stage 2
     mCu: 100, loss: 0, drop: false, dropT: 0,
-    music: true, sfx: true, voice: true,
+    music: true, sfx: true, voice: false,
     visited: {}, quiz: null
   };
 
@@ -654,10 +654,8 @@
   }
   $('#tgMusic').onclick = function () { ensureAudio(); setTog(this, 'music', !st.music); };
   $('#tgSfx').onclick = function () { ensureAudio(); setTog(this, 'sfx', !st.sfx); if (st.sfx) sfxTick(); };
-  $('#tgVoice').onclick = function () { setTog(this, 'voice', !st.voice); if (st.voice) speak(STAGES[st.stage].say); };
   $('#pp').onclick = function () { st.playing = !st.playing; this.textContent = st.playing ? 'إيقاف مؤقت' : 'تشغيل'; sfxTick(); };
   $('#relaunch').onclick = function () { if (st.stage === 2) resetDrop(); else resetHeat(); sfxTick(); };
-  $('#replay').onclick = function () { ensureAudio(); speak(STAGES[st.stage].say); };
   $('#prev').onclick = function () { goStage(st.stage - 1, true); };
   $('#next').onclick = function () { goStage(st.stage === STAGES.length - 1 ? 0 : st.stage + 1, true); };
   $('#go').onclick = function () {
