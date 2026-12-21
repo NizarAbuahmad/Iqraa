@@ -1,72 +1,173 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Alert, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
+import { useEnglishRefresh } from '@/hooks/useEnglishRefresh';
+import { getT } from '@/services/i18n';
+import { contentLang, topicInLang } from '@/services/contentLanguage';
+import { CONTENT_MAX_WIDTH } from '@/constants/layout';
 import { remoteAIService as aiService } from '@/services/ai/RemoteAIService';
-import { buildAdaptationsDirective, generatorUnitId, getUnitPriorKnowledge, resolveGeneratorGrounding } from '@/services/kbContext';
+import { getUnitPriorKnowledge, resolveGeneratorGrounding, type GeneratorGrounding } from '@/services/kbContext';
+import { pooledVariantId } from '@/services/ai/regeneration';
 import { LessonPlanOutput } from '@/services/ai/AIService';
-import {
-  getPickerGrades, getPickerSubjects, resolvePickerIndex,
-} from '@/services/curriculumData';
-import { groundedSubjectConflict, topicPickerParams } from '@/services/lessonPrep';
+import { plainLessonPlan } from '@/services/ai/activityText';
+import { getPickerGrades, getPickerSubjects } from '@/services/curriculumData';
+import { getLessonById, getLessonsForUnit, getUnitForLesson } from '@/services/knowledgeBase';
+import { stagesFromLessonPlan } from '@/services/ministryPlan';
+import { todayISO } from '@/services/planEntries';
+import { useAuth } from '@/context/AuthContext';
+import { groundedSubjectConflict, scopeWithoutCurriculum, scopeFromParams, topicForScope, subjectPickerLabels } from '@/services/lessonPrep';
+import { useTeacherScope } from '@/hooks/useTeacherScope';
 import { TopicSelector } from '@/components/ui/TopicSelector';
-import { Button } from '@/components/ui/Button';
+import { PickerField as SharedPickerField } from '@/components/ui/PickerField';
+import { StrandedSelectionNote } from '@/components/ui/StrandedSelectionNote';
 import { getItem, saveItem, updateItem } from '@/services/workspace';
 import { useFavorite } from '@/hooks/useFavorite';
 import { useGeneratorExport } from '@/hooks/useGeneratorExport';
 import { ExportMenu } from '@/components/ui/ExportMenu';
 import { Toast } from '@/components/ui/Toast';
 import { GenerationStatus } from '@/components/ui/GenerationStatus';
-import { isAbortError } from '@/services/ai/aiProvenance';
+import { aiErrorText, isAbortError } from '@/services/ai/aiProvenance';
+import { useAbortOnUnmount } from '@/hooks/useAbortOnUnmount';
+import { captureGenerationScope, materialScope, reopenedGenerationScope, type GenerationScope } from '@/services/generationScope';
+import { readIndexParam } from '@/services/materialParams';
 import { GroundingNotice } from '@/components/ui/GroundingNotice';
 import { BookFiguresPanel } from '@/components/ui/BookFiguresPanel';
 import { LessonPlanView } from '@/components/ui/LessonPlanView';
-import { AiSourceBadge } from '@/components/ui/AiSourceBadge';
-import { GeneratorResultActions } from '@/components/ui/GeneratorResultActions';
-import { buildLessonPlanHTML, buildLessonPlanSlidesHTML, formatLessonPlanText } from '@/services/share';
+import { GeneratorResultActions, GeneratorSaveBar } from '@/components/ui/GeneratorResultActions';
+import { AiFallbackNotice } from '@/components/ui/AiFallbackNotice';
+import { ShortPaperNotice } from '@/components/ui/ShortPaperNotice';
+import { buildLessonPlanHTML, buildLessonPlanSlidesHTML, exportMinistryPlanWord, formatLessonPlanText } from '@/services/share';
+import { ToolHeader } from '@/components/ui/ToolHeader';
+import { useWarmGrounding } from '@/hooks/useWarmGrounding';
+import { usePickedLesson } from '@/hooks/usePickedLesson';
+import { carriedLessonTopic } from '@/services/pickedLesson';
+import { nextFrame } from '@/services/nextFrame';
+import { buildLessonPlanRequest, groundLessonPlanTopic } from '@/services/generatorRequests';
+import { useWideScope } from '@/hooks/useWideScope';
+import { scopeLabel, type ScopeSelection } from '@/services/scopeSelection';
+import { lessonPlanExportTitle } from '@/services/exportTitles';
+import { buildWideLessonPlanRequest, scopeFormState } from '@/services/wideScopeRequest';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
+import { conceptOf, ICON } from '@/constants/icons';
+import { RADIUS, SPACE, TYPE } from '@/constants/theme';
+import { readableOn, textOn, selectedRow } from '@/services/readableColor';
+import { generationPhase } from '@/services/generationPhase';
+import { lessonPlanSections, previewRows, summaryLine, type LessonPlanSection } from '@/services/generatorSummary';
+import { SegmentedControl } from '@/components/generator/SegmentedControl';
+import { ChipGroup } from '@/components/generator/ChipGroup';
+import { choiceChips, choiceValue, tapChip } from '@/services/lessonStyleChoice';
+import { StyleSequenceNote } from '@/components/generator/StyleSequenceNote';
+import { isLessonBlendId, type LessonBlendId, type LessonStyleId } from '@workspace/lesson-style';
+import { LessonCard } from '@/components/generator/LessonCard';
+import { DockedAction, DOCKED_BAR_HEIGHT } from '@/components/generator/DockedAction';
+import { toastLift } from '@/services/dockedBar';
+import { useKeyboardVisible } from '@/hooks/useKeyboardVisible';
+import { GeneratorLayout, useIsDesktopGenerator } from '@/components/generator/GeneratorLayout';
+import { PaperPreview } from '@/components/generator/PaperPreview';
+import { PressableScale } from '@/components/ui/PressableScale';
+import { useSurface } from '@/components/ui/Surface';
+import { ReadinessSheet } from '@/components/ui/ReadinessSheet';
+import { getLatestReadiness, type ReadinessLatest } from '@/services/readiness';
+import { priorReadinessFor } from '@/services/readinessOrder';
+import { formatListDate } from '@/services/evaluationRow';
 
-const ACCENT = '#1B6B62';
+/**
+ * The lesson plan's own colour, from the concept list the Tools tab and the prep
+ * board read (`constants/icons.ts`). It carries white at 4.5:1, so it is the fill
+ * for solid buttons and the tint behind a banner; as text, an icon or an outline
+ * on a card the screen uses `accentInk` (`readableOn`), which stays readable on
+ * the dark card.
+ */
+const ACCENT = conceptOf('lesson-plan').color;
+
+/** The i18n title of each section the preview draws, as `LessonPlanView` titles it. */
+const SECTION_LABEL_KEY = {
+  objectives: 'sectionObjectives',
+  materials: 'sectionMaterials',
+  priorReview: 'sectionPriorReview',
+  introduction: 'sectionIntroduction',
+  mainActivity: 'sectionMainActivity',
+  guidedPractice: 'sectionGuidedPractice',
+  independentPractice: 'sectionIndependentPractice',
+  closure: 'sectionClosure',
+  assessment: 'sectionAssessment',
+  differentiation: 'sectionDifferentiation',
+  homework: 'sectionHomework',
+} as const satisfies Record<LessonPlanSection, string>;
 
 const DURATION_VALUES = [30, 45, 60, 90];
 const STYLE_IDS = ['direct', 'inquiry', 'collaborative'] as const;
+/**
+ * What a unit / semester / book plan is anchored to: the scope itself, never one
+ * lesson its label happens to match. A full grounding because `captureGenerationScope`
+ * freezes it; a null lesson means no lesson id, no figures, no Ministry unit.
+ */
+const WIDE_GROUNDING: GeneratorGrounding = { lesson: null, grounded: true, score: 0, context: '', ungroundedNote: '' };
 
 export default function LessonPlanScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { t, isRTL, lang } = useLanguage();
+  const { t, isRTL, lang: uiLang } = useLanguage();
+  const { user } = useAuth();
   const params = useLocalSearchParams<{
     topic?: string; savedId?: string;
-    gradeIdx?: string; subjectIdx?: string; durationIdx?: string; styleIdx?: string; objectives?: string;
+    gradeIdx?: string; subjectIdx?: string; durationIdx?: string; styleIdx?: string; styleBlend?: string; objectives?: string;
     adaptations?: string;
     priorTopicsNotes?: string;
-    simplify?: string;
+   includePriorReview?: string;
+    scope?: string; distribution?: string;
+    // The lesson itself (a lesson page, the lesson bar, a saved plan) — `usePickedLesson`.
+    lessonId?: string;
   }>();
-  const isSimplify = params.simplify === '1';
   const scrollRef = useRef<ScrollView>(null);
+  const accentInk = readableOn(ACCENT, colors.card);
+  const isDesktop = useIsDesktopGenerator();
+  const surface = useSurface();
 
   const grades = getPickerGrades();
   const subjects = getPickerSubjects();
-  const gradeNames = grades.map(g => lang === 'ar' ? g.nameAr : g.name);
-  const subjectNames = subjects.map(s => lang === 'ar' ? s.nameAr : s.name);
+  const gradeNames = grades.map(g => uiLang === 'ar' ? g.nameAr : g.name);
   const durationLabels = DURATION_VALUES.map(d => `${d} ${t('min')}`);
   const styleLabels = [t('teachingStyleDirect'), t('teachingStyleInquiry'), t('teachingStyleCollaborative')];
 
-  // A bare `topic` param (old bookmarks, callers without picker params) says
-  // which grade and subject it belongs to better than picker index 0 does —
-  // ground it instead of opening a math lesson under whatever subject sits
-  // first in the list.
-  const [inferredScope] = useState(() =>
-    params.gradeIdx == null && params.subjectIdx == null
-      ? topicPickerParams(params.topic, lang as 'ar' | 'en')
-      : null,
+  // An index the picker list cannot honour is NOT index 0 — see
+  // `scopeFromParams`. Grounding the topic is what recovers the right scope.
+  // Only the grades/subjects this teacher picked on /setup-subjects are offered.
+  const teacherScope = useTeacherScope();
+  const [initialScope] = useState(() => scopeFromParams(params, uiLang, teacherScope.defaultScope, teacherScope));
+  const [gradeIdx, setGradeIdx] = useState(initialScope.gradeIdx);
+  // Index-aligned flags rather than a pre-filtered `subjects`: these positions
+  // are persisted as subjectIdx, so entries are dropped at render time only.
+  const subjectHidden = teacherScope.subjectHiddenFor(grades[gradeIdx].id);
+  // Labels are per-grade too: Grade 6's creative-arts book has no music
+  // in it, so it must not be offered under the combined name. Same
+  // index alignment as the mask above.
+  const subjectNames = subjectPickerLabels(grades[gradeIdx].id, uiLang);
+  const [subjectIdx, setSubjectIdx] = useState(initialScope.subjectIdx);
+  // The picked subject's material language — English is planned in English.
+  const lang = contentLang(subjects[subjectIdx].id, uiLang);
+  const [topic, setTopic] = useState(() => {
+    const initial = topicForScope(params, uiLang, teacherScope.defaultScope, teacherScope);
+    const initialLang = contentLang(subjects[initialScope.subjectIdx].id, uiLang);
+    return (initial.trim() && carriedLessonTopic(params.lessonId, initialLang)) || topicInLang(
+      initial, uiLang, initialLang,
+      { gradeId: grades[initialScope.gradeIdx].id, subjectId: subjects[initialScope.subjectIdx].id },
+    );
+  });
+  useWarmGrounding(topic, lang);
+  const kbScope = { gradeId: grades[gradeIdx].id, subjectId: subjects[subjectIdx].id };
+  const pickedLesson = usePickedLesson(params.lessonId, topic, kbScope);
+  // The teaching tools ignore `distribution`: a revision session has no question slots.
+  const wideScope = useWideScope(params, { gradeId: grades[gradeIdx].id, subjectId: subjects[subjectIdx].id });
+  /** The wide scope the plan on screen was generated under — what Save records, and what hides the Ministry form. */
+  const [wideFrozen, setWideFrozen] = useState<ScopeSelection | null>(
+    () => (wideScope.isWide ? wideScope.scopeSel! : null),
   );
-  const [gradeIdx, setGradeIdx] = useState(() => resolvePickerIndex(params.gradeIdx ?? inferredScope?.gradeIdx, grades.length));
-  const [subjectIdx, setSubjectIdx] = useState(() => resolvePickerIndex(params.subjectIdx ?? inferredScope?.subjectIdx, subjects.length));
-  const [topic, setTopic] = useState(params.topic ?? '');
 
   // Reset topic when grade or subject changes so stale KB selections are cleared
   const prevGradeRef = React.useRef(gradeIdx);
@@ -74,6 +175,11 @@ export default function LessonPlanScreen() {
   useEffect(() => {
     if (prevGradeRef.current !== gradeIdx || prevSubjectRef.current !== subjectIdx) {
       setTopic('');
+      // A «subject mismatch» refusal is about the old pairing; it used to
+      // stay on screen in red under the now-empty topic field.
+      setError('');
+      // …and a Cancel from the old pairing: «أُلغي» is about a run that no longer matters.
+      setCancelled(false);
       prevGradeRef.current = gradeIdx;
       prevSubjectRef.current = subjectIdx;
     }
@@ -81,10 +187,26 @@ export default function LessonPlanScreen() {
   const [objectives, setObjectives] = useState(params.objectives ?? '');
   const [adaptations, setAdaptations] = useState(params.adaptations ?? '');
   const [priorTopicsNotes, setPriorTopicsNotes] = useState(params.priorTopicsNotes ?? '');
-  const [includePriorReview, setIncludePriorReview] = useState(false);
-  const [durationIdx, setDurationIdx] = useState(params.durationIdx ? parseInt(params.durationIdx, 10) : 1);
-  const [styleIdx, setStyleIdx] = useState(params.styleIdx ? parseInt(params.styleIdx, 10) : 0);
+  // Persisted with the plan (it was not: a reopened plan silently dropped
+  // «راجع المعرفة السابقة»), and the positions range-checked like the rest.
+  const [includePriorReview, setIncludePriorReview] = useState(params.includePriorReview === '1');
+  const [durationIdx, setDurationIdx] = useState(readIndexParam(params.durationIdx, DURATION_VALUES.length, 1));
+  const [styleIdx, setStyleIdx] = useState(readIndexParam(params.styleIdx, STYLE_IDS.length, 0));
+  // Two styles ticked: the blend. `styleIdx` above stays the first chip, so an old URL opens as it always did.
+  const [blend, setBlend] = useState<LessonBlendId | null>(isLessonBlendId(params.styleBlend) ? params.styleBlend : null);
+  const styleChoice = { styleIdx, blend };
+  const styleChips = choiceChips(styleChoice);
+  const onTapStyle = (id: LessonStyleId) => {
+    const next = tapChip(styleChoice, id);
+    setStyleIdx(next.styleIdx);
+    setBlend(next.blend);
+  };
+  const styleSummary = styleChips.map(id => styleLabels[STYLE_IDS.indexOf(id)]!).join(' + ');
   const [loading, setLoading] = useState(false);
+  // Counts presses of generate. The scrolls to the status and to the topic field depend on it as well as
+  // on the phase: a refusal returns before `setError('')`, so pressing again with the same refusal leaves
+  // everything else unchanged and, without this, would show the teacher nothing.
+  const [attempt, setAttempt] = useState(0);
   /**
    * Held across renders so Cancel can reach the in-flight request. A cancel
    * that only cleared the spinner would leave the call running and still
@@ -92,12 +214,44 @@ export default function LessonPlanScreen() {
    * waiting, not the spending.
    */
   const abortRef = useRef<AbortController | null>(null);
+  useAbortOnUnmount(abortRef);
   const [cancelled, setCancelled] = useState(false);
   const [result, setResult] = useState<LessonPlanOutput | null>(null);
-  /** null until first generate; then whether the plan used a confident KB lesson. */
-  const [curriculumGrounded, setCurriculumGrounded] = useState<boolean | null>(null);
-  /** Title of the curriculum lesson the output was anchored to, when grounded. */
-  const [groundedLesson, setGroundedLesson] = useState<string | null>(null);
+  /**
+   * The scope the plan on screen was generated under — pickers, topic and
+   * the grounded lesson, frozen at generation time (or re-derived from the
+   * saved form state on reopen, which is what gives a reopened plan its
+   * grounding notice and the Ministry form its unit back). Save, export and
+   * the Ministry form read this, never the live pickers: changing the
+   * subject clears the topic but keeps the plan, and reading the form at
+   * that point stored it under the new subject as «خطة درس: ».
+   */
+  const [generated, setGenerated] = useState<GenerationScope | null>(
+    () => {
+      if (!params.savedId) return null;
+      // A restored wide plan is anchored to the scope, not to whichever lesson its
+      // label («الفصل الأول كاملًا», a unit title) would ground to if looked up again.
+      if (wideFrozen && topic.trim()) {
+        return captureGenerationScope({ gradeIdx: initialScope.gradeIdx, subjectIdx: initialScope.subjectIdx, topic }, WIDE_GROUNDING);
+      }
+      return reopenedGenerationScope(initialScope, topic, lang, params.lessonId);
+    },
+  );
+  const scope = materialScope(generated, { gradeIdx, subjectIdx, topic });
+  // The plan on screen keeps the language it was generated in, even after the
+  // pickers move on — like everything else read off `scope`.
+  const outLang = contentLang(subjects[scope.subjectIdx].id, uiLang);
+  const outT = getT(outLang);
+  const curriculumGrounded: boolean | null = generated ? generated.grounded : null;
+  // A wide plan has no single lesson: name its scope instead of leaving the notice's tail empty.
+  const groundedLesson: string | null = wideFrozen
+    ? scopeLabel(wideFrozen, outLang)
+    : generated?.lesson
+      ? (outLang === 'ar' ? generated.lesson.titleAr : generated.lesson.titleEn)
+      : null;
+  /** KB id of that lesson — the Ministry form needs its unit and period count. A wide plan has none. */
+  const groundedLessonId: string | null = wideFrozen ? null : (generated?.lesson?.id ?? null);
+  const [loadingMinistry, setLoadingMinistry] = useState(false);
   /**
    * Fields the teacher has changed. Kept so provenance stays honest — a plan
    * that has been edited is no longer purely machine-written, and the save
@@ -107,6 +261,15 @@ export default function LessonPlanScreen() {
   const [error, setError] = useState('');
   const [savedId, setSavedId] = useState<string | undefined>(params.savedId);
   const [saveLabel, setSaveLabel] = useState<'save' | 'saved' | 'updated'>('save');
+  const [showMore, setShowMore] = useState(false);
+  // The lesson card opens by itself while there is no lesson, and when the grade or
+  // subject clears it; typing a title must not fold the field away mid-word, so only
+  // the button (or an empty topic) changes it. Never unmounts the pickers below.
+  const [lessonOpen, setLessonOpen] = useState(() => !topic.trim());
+  useEffect(() => { if (!topic.trim()) setLessonOpen(true); }, [topic]);
+  // The prior-topics field is hidden on a wide scope, so text left in it from before
+  // the switch must not keep the section open around nothing the teacher can see.
+  const moreOpen = showMore || !!(objectives.trim() || adaptations.trim() || (!wideScope.isWide && priorTopicsNotes.trim()));
   const [showExport, setShowExport] = useState(false);
   const [toastMsg, setToastMsg] = useState('');
   const [toastVisible, setToastVisible] = useState(false);
@@ -116,17 +279,46 @@ export default function LessonPlanScreen() {
     useFavorite(savedId, key => showToast(t(key)));
 
   // Prior-knowledge availability for the currently selected lesson (no fabrication)
-  const priorKnowledge = (() => {
-    if (!topic.trim()) return [] as string[];
-    const g = resolveGeneratorGrounding(topic.trim(), lang as 'ar' | 'en');
-    if (!g.lesson) return [] as string[];
-    return getUnitPriorKnowledge(g.lesson.id);
+  const { priorLessonId, priorKnowledge } = (() => {
+    const none = { priorLessonId: '', priorKnowledge: [] as string[] };
+    // A wide scope has no single lesson, and its label must not be looked up as one:
+    // the review option would light up for whichever lesson the label happens to match.
+    if (!topic.trim() || wideScope.isWide) return none;
+    const g = resolveGeneratorGrounding(topic.trim(), lang as 'ar' | 'en', { scope: kbScope, lessonId: pickedLesson.lessonId });
+    if (!g.lesson) return none;
+    return { priorLessonId: g.lesson.id, priorKnowledge: getUnitPriorKnowledge(g.lesson.id) };
   })();
   const priorReviewAvailable = priorKnowledge.length > 0;
 
+  // The class's latest readiness check for this lesson («اختبار جاهزية»): its
+  // results reorder the review and name the counts (`readinessOrder.ts`). Read
+  // per lesson, and again after the sheet sends one. A failed read is no results.
+  const [readinessLatest, setReadinessLatest] = useState<ReadinessLatest | null>(null);
+  const [readinessOpen, setReadinessOpen] = useState(false);
+  const [readinessTick, setReadinessTick] = useState(0);
   useEffect(() => {
-    if (!priorReviewAvailable && includePriorReview) setIncludePriorReview(false);
-  }, [priorReviewAvailable, includePriorReview]);
+    setReadinessLatest(null);
+    if (!user || !priorLessonId || !priorReviewAvailable) return;
+    let alive = true;
+    getLatestReadiness(priorLessonId)
+      .then(latest => { if (alive) setReadinessLatest(latest); })
+      .catch(() => { /* no results: the review keeps the book's order */ });
+    return () => { alive = false; };
+  }, [user, priorLessonId, priorReviewAvailable, readinessTick]);
+  const priorReadiness = priorReadinessFor(readinessLatest, priorKnowledge);
+  const readinessLine = priorReadiness
+    ? t('readinessResultsLine', priorReadiness.studentCount, readinessLatest?.className ?? '', formatListDate(readinessLatest?.createdAt, uiLang) ?? '')
+    : readinessLatest?.status === 'published' && readinessLatest.shareCode
+      ? t('readinessWaitingLine', readinessLatest.shareCode)
+      : readinessLatest?.status === 'draft'
+        ? t('readinessDraftLine')
+        : '';
+
+  // Not on a wide scope: there the box is hidden and the request drops the review
+  // anyway, so a detour through a unit must not cost the teacher their tick.
+  useEffect(() => {
+    if (!wideScope.isWide && !priorReviewAvailable && includePriorReview) setIncludePriorReview(false);
+  }, [wideScope.isWide, priorReviewAvailable, includePriorReview]);
 
   // If editing a saved item, load it and restore its result
   useEffect(() => {
@@ -134,8 +326,8 @@ export default function LessonPlanScreen() {
       getItem(params.savedId).then(item => {
         if (item) {
           try {
-            const parsed = JSON.parse(item.content) as LessonPlanOutput;
-            setResult(parsed);
+            // Saved before the asterisks were stripped on generation.
+            setResult(plainLessonPlan(JSON.parse(item.content) as LessonPlanOutput));
           } catch { /* noop */ }
           setFavorited(item.isFavorite);
         }
@@ -145,73 +337,87 @@ export default function LessonPlanScreen() {
 
   // Reset save label when result changes (new generation)
   useEffect(() => {
-    if (result) setSaveLabel(savedId ? 'updated' : 'save');
+    if (result) setSaveLabel('save');
   }, [result]);
 
   const applyEdit = <K extends keyof LessonPlanOutput>(field: K, value: LessonPlanOutput[K]) => {
     setResult(prev => (prev ? { ...prev, [field]: value } : prev));
     setEditedFields(prev => new Set(prev).add(field as string));
     // Something changed since the last save, so offer to save it again.
-    setSaveLabel(savedId ? 'updated' : 'save');
+    setSaveLabel('save');
   };
 
-  const generate = async () => {
+  /**
+   * `regenerate` is the teacher asking for a replacement, not another copy.
+   *
+   * It used to be the same call: the button re-ran this function with an
+   * identical body, and the same prompt came back as the same content
+   * reworded. The flag lets the server answer from a variant it has already
+   * paid for — free, and certain to be different — and steer a fresh
+   * generation away from what is on screen when it cannot.
+   */
+  const generate = async (opts?: { regenerate?: boolean }) => {
+    // Counted first, before any refusal below returns: the scroll effects depend on it.
+    setAttempt(n => n + 1);
+    // A Cancel leaves `cancelled` set, and it outranks an error in the status block: clear it before any
+    // refusal below can return, or «أُلغي» would be shown over the refusal's own message.
+    setCancelled(false);
+    // Read before any setState clears it — this is what the teacher is
+    // looking at, and what a regeneration must not hand back.
+    const previous = result;
+    // What a failed or cancelled run must hand back. It used to be cleared
+    // up front and never restored, so Cancel on a regenerate threw away the
+    // unsaved plan the teacher was looking at.
+    const held = { result, editedFields, generated, wideFrozen };
     if (!topic.trim()) { setError(t('topicRequired')); return; }
     // A topic that grounds to another subject's lesson cannot make an honest
     // plan — the KB serves that lesson's own content while the header claims
     // the picked subject. Refuse and name the real subject instead.
-    const conflict = groundedSubjectConflict(topic.trim(), lang as 'ar' | 'en', subjects[subjectIdx].id);
-    if (conflict) { setError(t('subjectTopicMismatch', lang === 'ar' ? conflict.nameAr : conflict.name)); return; }
+    const missing = scopeWithoutCurriculum(grades[gradeIdx].id, subjects[subjectIdx].id, uiLang);
+    if (missing) { setError(t('scopeNoCurriculum', missing.grade, missing.subject)); return; }
+    const form = {
+      gradeName: lang === 'ar' ? grades[gradeIdx].nameAr : grades[gradeIdx].name,
+      subjectName: subjects[subjectIdx].name,
+      topic,
+      lang,
+      durationMinutes: DURATION_VALUES[durationIdx],
+      teachingStyle: choiceValue(styleChoice),
+      objectives, adaptations, priorTopicsNotes, includePriorReview, priorReadiness,
+      regenerate: opts?.regenerate === true,
+      previous,
+    };
+    // A wide scope's topic is a label («الفصل الأول كاملًا»), not a lesson: the
+    // subject-conflict check reads a lesson, so it applies to a single lesson only.
+    // A wide scope that cannot be grounded is refused here, never generated mislabeled.
+    const wideSel = wideScope.isWide ? wideScope.scopeSel! : null;
+    const wideReq = wideSel ? buildWideLessonPlanRequest(form, wideSel) : null;
+    if (wideSel && !wideReq) { setError(t('wideScopeUngrounded')); return; }
+    if (!wideReq) {
+      const conflict = groundedSubjectConflict(topic.trim(), lang as 'ar' | 'en', subjects[subjectIdx].id, grades[gradeIdx].id);
+      if (conflict) { setError(t('subjectTopicMismatch', uiLang === 'ar' ? conflict.nameAr : conflict.name)); return; }
+    }
     setError('');
     setCancelled(false);
     const controller = new AbortController();
     abortRef.current = controller;
     setLoading(true);
     setResult(null);
-    setCurriculumGrounded(null);
-    setGroundedLesson(null);
     setEditedFields(new Set());
     setSaveLabel('save');
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    await nextFrame();
     try {
-      const grounding = resolveGeneratorGrounding(topic.trim(), lang as 'ar' | 'en', {
-        teacherObjectives: objectives.trim() || undefined,
-      });
-      const additionalContext = [
-        isSimplify ? 'mode:simplify' : '',
-        grounding.grounded ? grounding.context : grounding.ungroundedNote,
-        buildAdaptationsDirective(adaptations, lang as 'ar' | 'en'),
-      ].filter(Boolean).join('\n') || undefined;
-      const unitPrior = grounding.lesson ? getUnitPriorKnowledge(grounding.lesson.id) : [];
-      const usePrior = includePriorReview && unitPrior.length > 0;
-      const out = await aiService.generateLessonPlan({
-        // Localised: this string is carried into generated content verbatim —
-        // the Arabic worksheet header printed «الصف: Grade 10». `grade` is never
-        // compared anywhere, only displayed and passed through, so translating it
-        // is safe. `subject` is deliberately left in English: it feeds
-        // isMathContext and ~30 other call sites.
-        grade: gradeNames[gradeIdx]!,
-        subject: subjects[subjectIdx].name,
-        topic: isSimplify && !/تبسيط|simplify/i.test(topic)
-          ? (lang === 'ar' ? `تبسيط الشرح: ${topic.trim()}` : `Simplify explanation: ${topic.trim()}`)
-          : topic.trim(),
-        duration: DURATION_VALUES[durationIdx],
-        language: lang === 'ar' ? 'arabic' : 'english',
-        teachingStyle: STYLE_IDS[styleIdx],
-        objectives: isSimplify
-          ? (objectives.trim() || (lang === 'ar' ? 'تبسيط الشرح' : 'Simplify explanation'))
-          : (objectives.trim() || undefined),
-        additionalContext,
-        unitId: generatorUnitId(topic.trim(), lang as 'ar' | 'en'),
-        includePriorReview: usePrior || undefined,
-        priorKnowledge: usePrior ? unitPrior : undefined,
-        priorTopicsNotes: priorTopicsNotes.trim() || undefined,
-      }, { signal: controller.signal });
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      setCurriculumGrounded(grounding.grounded);
-      setGroundedLesson(
-        grounding.lesson ? (lang === 'ar' ? grounding.lesson.titleAr : grounding.lesson.titleEn) : null,
+      // Wide: the topic is never grounded — it is the scope's label.
+      const grounding = wideReq
+        ? WIDE_GROUNDING
+        : groundLessonPlanTopic(form, kbScope, pickedLesson.lessonId);
+      const out = await aiService.generateLessonPlan(
+        wideReq ?? buildLessonPlanRequest(form, grounding),
+        { signal: controller.signal },
       );
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setGenerated(captureGenerationScope({ gradeIdx, subjectIdx, topic }, grounding));
+      setWideFrozen(wideReq ? wideSel : null);
       setResult(out);
       setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 200);
     } catch (e) {
@@ -221,7 +427,15 @@ export default function LessonPlanScreen() {
       // Deliberately not the raw error: "HTTP 500" is not a sentence in any
       // language a teacher reads. The technical text is already recorded in
       // aiProvenance, where the badge carries it for support.
-      else setError(t('generationFailed'));
+      else setError(aiErrorText(e, t));
+      // Hand back what was on screen; a stop or a failure is not a reason to
+      // lose it.
+      if (held.result) {
+        setResult(held.result);
+        setEditedFields(held.editedFields);
+        setGenerated(held.generated);
+        setWideFrozen(held.wideFrozen);
+      }
     } finally {
       abortRef.current = null;
       setLoading(false);
@@ -235,12 +449,35 @@ export default function LessonPlanScreen() {
 
   const handleSave = async () => {
     if (!result) return;
-    const title = lang === 'ar'
-      ? `خطة درس: ${topic.trim()}`
-      : `Lesson Plan: ${topic.trim()}`;
+    const title = getExportTitle();
     const formState = {
-      gradeIdx, subjectIdx, topic: topic.trim(), durationIdx, styleIdx, objectives, adaptations,
-      priorTopicsNotes,
+      gradeIdx: scope.gradeIdx, subjectIdx: scope.subjectIdx, topic: scope.topic,
+      durationIdx, styleIdx, objectives, adaptations,
+      styleBlend: blend ?? '',
+      // A revision has no prior review: its field is hidden and was never sent, so
+      // text typed before the switch to a wide scope is not saved with the plan.
+      priorTopicsNotes: wideFrozen ? '' : priorTopicsNotes,
+      includePriorReview: includePriorReview ? '1' : '0',
+      // From the frozen scope, not the live picker (a teacher can move it after generating).
+      // `distribution` is written by the shared helper and ignored by this tool.
+      ...scopeFormState(wideFrozen, 'balanced'),
+    };
+    // Built once: the two branches below used to each spell out the payload
+    // and its five-line comment.
+    const payload = {
+      title,
+      subject: subjects[scope.subjectIdx].name,
+      // Localised: this string is carried into generated content verbatim —
+      // the Arabic worksheet header printed «الصف: Grade 10». `grade` is never
+      // compared anywhere, only displayed and passed through, so translating it
+      // is safe. `subject` is deliberately left in English: it feeds
+      // isMathContext and ~30 other call sites.
+      grade: outLang === 'ar' ? grades[scope.gradeIdx].nameAr : grades[scope.gradeIdx].name,
+      topic: scope.topic,
+      language: outLang,
+      // `repeated` describes a regenerate, not the plan: reopened later it would be stale.
+      content: JSON.stringify({ ...result, repeated: undefined }),
+      formState,
     };
 
     // `updateItem` answers false when the material is no longer there — the
@@ -249,41 +486,19 @@ export default function LessonPlanScreen() {
     // over a material that no longer existed and the work was never saved
     // again. Folding the call into the condition makes a failed update fall
     // through to creating a fresh one, which is what pressing Save meant.
-    if (savedId && (await updateItem(savedId, {
-        title,
-        subject: subjects[subjectIdx].name,
-        // Localised: this string is carried into generated content verbatim —
-        // the Arabic worksheet header printed «الصف: Grade 10». `grade` is never
-        // compared anywhere, only displayed and passed through, so translating it
-        // is safe. `subject` is deliberately left in English: it feeds
-        // isMathContext and ~30 other call sites.
-        grade: gradeNames[gradeIdx]!,
-        topic: topic.trim(),
-        language: lang,
-        content: JSON.stringify(result),
-        formState,
-      }))) {
+    let id: string;
+    if (savedId && (await updateItem(savedId, payload))) {
+      id = savedId;
       setSaveLabel('updated');
     } else {
-      const saved = await saveItem({
-        type: 'lesson',
-        title,
-        subject: subjects[subjectIdx].name,
-        // Localised: this string is carried into generated content verbatim —
-        // the Arabic worksheet header printed «الصف: Grade 10». `grade` is never
-        // compared anywhere, only displayed and passed through, so translating it
-        // is safe. `subject` is deliberately left in English: it feeds
-        // isMathContext and ~30 other call sites.
-        grade: gradeNames[gradeIdx]!,
-        topic: topic.trim(),
-        language: lang,
-        content: JSON.stringify(result),
-        formState,
-      });
+      const saved = await saveItem({ type: 'lesson', ...payload });
+      id = saved.id;
       setSavedId(saved.id);
       setSaveLabel('saved');
     }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    // The id «مشاركة رابط» shares (useGeneratorExport's `ensureSaved`).
+    return id;
   };
 
 
@@ -291,16 +506,17 @@ export default function LessonPlanScreen() {
     // Localised, like the picker above it. Taking `.name` straight off the
     // catalog put "Mathematics | Grade 10" at the top of an otherwise Arabic
     // plan — the screen showed الرياضيات and the exported file disagreed.
-    subject: subjectNames[subjectIdx]!,
-    grade: gradeNames[gradeIdx]!,
+    // Labels are per grade, so they are read against the generated grade.
+    subject: subjectPickerLabels(grades[scope.gradeIdx].id, outLang)[scope.subjectIdx]!,
+    grade: outLang === 'ar' ? grades[scope.gradeIdx].nameAr : grades[scope.gradeIdx].name,
     duration: DURATION_VALUES[durationIdx],
   });
 
-  const getExportTitle = () => lang === 'ar' ? `خطة درس: ${topic.trim()}` : `Lesson Plan: ${topic.trim()}`;
+  const getExportTitle = () => lessonPlanExportTitle(outLang, scope.topic, !!wideFrozen);
 
   const {
     getExportFigures,
-    handleShareText,
+    handleShareLink,
     handleCopy,
     handlePDF,
     handleWord,
@@ -310,8 +526,11 @@ export default function LessonPlanScreen() {
     loadingSlides,
   } = useGeneratorExport({
     result,
-    topic,
-    lang,
+    topic: scope.topic,
+    lessonId: scope.lesson?.id,
+    // A wide plan has no figures of its own; see `noFigures`.
+    noFigures: wideFrozen !== null,
+    lang: outLang,
     getTitle: getExportTitle,
     getMeta: getExportMeta,
     formatText: formatLessonPlanText,
@@ -319,9 +538,64 @@ export default function LessonPlanScreen() {
     buildSlidesHTML: buildLessonPlanSlidesHTML,
     onError: key => showToast(t(key)),
     onCopied: key => showToast(t(key)),
+    ensureSaved: handleSave,
   });
 
-  const topPad = insets.top + (insets.top === 0 ? 67 : 0);
+  /**
+   * The plan on screen, on the Ministry's «خطة الدرس» form. The form is
+   * Arabic-only, so names come from the Arabic fields whatever the UI
+   * language. The roles come from the plan's own `ministryRoles`, asked for in
+   * the same call so they match what the teacher read. Once the teacher has
+   * edited a field those roles predate it, so the teacher column is then this
+   * plan's phases folded into the four stages and only the learner column
+   * stays the model's. A plan with no roles (offline, an older saved one) gets
+   * the stock per-style lines in `ministryLearnerRoles` for the learner column.
+   */
+  const handleMinistry = async () => {
+    // Hidden for a wide plan (the form needs one lesson's unit, periods and prior learning).
+    if (!result || wideFrozen) return;
+    setLoadingMinistry(true);
+    try {
+      const lesson = groundedLessonId ? getLessonById(groundedLessonId) : undefined;
+      const siblings = lesson ? getLessonsForUnit(lesson.unitId) : [];
+      const at = lesson ? siblings.findIndex(l => l.id === lesson.id) : -1;
+      const page = {
+        subject: subjects[scope.subjectIdx].nameAr,
+        grade: grades[scope.gradeIdx].nameAr,
+        unit: lesson ? (getUnitForLesson(lesson)?.titleAr ?? '') : '',
+        lesson: lesson?.titleAr ?? scope.topic,
+        periods: lesson?.periods ?? null,
+        priorLearning: at > 0 ? siblings[at - 1].titleAr : '',
+        outcomes: result.objectives,
+        section: '',
+        date: todayISO(),
+        teacher: user?.name ?? '',
+        stages: stagesFromLessonPlan(result, {
+          teacherFromPhases: editedFields.size > 0,
+          lang: outLang === 'ar' ? 'ar' : 'en',
+          style: choiceValue(styleChoice),
+          topic: (outLang === 'ar' ? lesson?.titleAr : lesson?.titleEn) ?? scope.topic,
+        }),
+      };
+      const title = getExportTitle();
+      await exportMinistryPlanWord([page], title);
+    } catch {
+      showToast(t('generationFailed'));
+    } finally {
+      setLoadingMinistry(false);
+    }
+  };
+
+  // An English material saved in Arabic (before 2026-10-04) is redone in
+  // English as soon as it opens, and the English copy replaces it.
+  useEnglishRefresh({
+    savedId: params.savedId,
+    current: result,
+    generate: () => generate(),
+    save: async () => { await handleSave(); showToast(t('englishMaterialRedone')); },
+  });
+
+  const topPad = insets.top + (insets.top === 0 ? 16 : 0);
 
   const exportLabels = {
     title: t('exportTitle'),
@@ -330,42 +604,89 @@ export default function LessonPlanScreen() {
     pdfLabel: t('exportPDF'), pdfSub: t('exportPDFSub'),
     wordLabel: t('exportWord'), wordSub: t('exportWordSub'),
     slidesLabel: t('exportSlides'), slidesSub: t('exportSlidesSub'),
+    ministryLabel: t('exportMinistry'), ministrySub: t('exportMinistrySub'),
     cancel: t('cancel'),
   };
 
-  return (
-    <View style={{ flex: 1 }}>
-    <ScrollView
-      ref={scrollRef}
-      style={{ flex: 1, backgroundColor: colors.background }}
-      contentContainerStyle={{ paddingBottom: 60 }}
-      keyboardShouldPersistTaps="handled"
-      showsVerticalScrollIndicator={false}
-    >
-      {/* Header */}
-      <View style={[styles.header, { backgroundColor: ACCENT, paddingTop: topPad + 12 }]}>
-        <Pressable onPress={() => router.back()} style={[styles.backBtn, { alignSelf: isRTL ? 'flex-end' : 'flex-start' }]}>
-          <Ionicons name={isRTL ? 'arrow-forward' : 'arrow-back'} size={22} color="#fff" />
-        </Pressable>
-        <View style={[styles.headerBadge, { flexDirection: isRTL ? 'row-reverse' : 'row', alignSelf: isRTL ? 'flex-end' : 'flex-start' }]}>
-          <Ionicons name="sparkles" size={14} color="#fff" />
-          <Text style={[styles.headerBadgeText, { color: '#fff', fontFamily: 'Cairo_500Medium' }]}>{t('aiLessonPlanBadge')}</Text>
-        </View>
-        <AiSourceBadge onDark isRTL={isRTL} />
-        <Text style={[styles.headerTitle, { color: '#fff', fontFamily: 'Cairo_700Bold', textAlign: isRTL ? 'right' : 'left' }]}>
-          {isSimplify ? t('simplifyExplanationTitle') : t('generateLessonPlanTitle')}
-        </Text>
-        {isSimplify ? (
-          <Text style={[{ color: 'rgba(255,255,255,0.75)', fontFamily: 'Almarai_400Regular', fontSize: 13, marginTop: 4, textAlign: isRTL ? 'right' : 'left' }]}>
-            {t('simplifyExplanationSubtitle')}
-          </Text>
-        ) : null}
-      </View>
+  // What the button will make, said before it is pressed (docked bar on a phone, preview on desktop).
+  // The prior-review section is in the plan only when the teacher asked for one, and never on a wide scope.
+  const withPriorReview = !wideScope.isWide && ((includePriorReview && priorReviewAvailable) || priorTopicsNotes.trim().length > 0);
+  const planSections = lessonPlanSections(withPriorReview);
+  const summary = summaryLine({ minutes: DURATION_VALUES[durationIdx], sections: planSections.length, level: styleSummary }, uiLang);
+  const preview = previewRows(planSections, planSections.length, planSections.length);
+  // The section titles are the plan's own headings, so they are in the language the plan will be written
+  // in (the picked subject's, `lang`), not the interface's: an English plan is headed in English.
+  const previewT = getT(lang);
+  // A grade/subject pair with no book: the note that says so lives in the lesson card's body,
+  // so the card stays open for as long as it applies (the same test `StrandedSelectionNote` makes).
+  const stranded = subjectHidden?.[subjectIdx] === true;
+  // What GenerationStatus shows. Under the form it is out of sight of a docked button, so a
+  // phone scrolls it into view when this leaves 'idle' (a refusal such as scopeNoCurriculum or
+  // subjectTopicMismatch, a network error, the spinner and its Cancel).
+  const statusPhase = generationPhase({ loading, cancelled, failed: !!(error && topic.trim()) });
+  const statusY = useRef(0);
+  const reduceMotion = useReduceMotion();
+  // Layout effect, not effect: the jump is made before the frame is painted, so there is no flash
+  // of the form first. No animated scroll under reduced motion.
+  // (No special case for a topic refusal: `generate` clears `cancelled` first, and a refusal with no topic
+  // is not a generation failure, so the phase is 'idle' and this effect returns by itself.)
+  const topicRefusal = !!error && !topic.trim();
+  useLayoutEffect(() => {
+    if (isDesktop || statusPhase === 'idle') return;
+    scrollRef.current?.scrollTo({ y: Math.max(0, statusY.current - SPACE.lg), animated: !reduceMotion });
+  }, [statusPhase, attempt]);
+  // This screen's button is NOT disabled on an empty topic: pressing it is what shows «اكتب عنوان الدرس»
+  // beside the field. The button is docked away from that field on a phone, and beside the preview on
+  // desktop, so on both the press brings the field into view. The target's place in the scroll content is
+  // the difference of two window positions measured together (so the current scroll offset cancels out);
+  // a second press scrolls again.
+  const contentTopRef = useRef<View>(null);
+  const topicErrorRef = useRef<View>(null);
+  const { height: windowHeight } = useWindowDimensions();
+  useLayoutEffect(() => {
+    if (!topicRefusal) return;
+    const top = contentTopRef.current;
+    const target = topicErrorRef.current;
+    if (!top || !target) return;
+    top.measureInWindow((_x, topY) => {
+      target.measureInWindow((_tx, targetY) => {
+        scrollRef.current?.scrollTo({ y: Math.max(0, targetY - topY - Math.round(windowHeight * 0.4)), animated: !reduceMotion });
+      });
+    });
+  }, [topicRefusal, attempt]);
+  // The result's own save bar takes the bottom of a phone while a fresh plan is unsaved.
+  const saveBarVisible = !!result && !loading && !savedId && saveLabel === 'save';
+  // The toast sits above the docked bar while the bar is really on screen (a phone, not yielded to the screen's own bar, keyboard closed).
+  const keyboardOpen = useKeyboardVisible();
+  const toastBottom = toastLift({ isDesktop, barHidden: saveBarVisible, keyboardOpen });
 
-      {/* Form */}
-      <View style={styles.form}>
-        <PickerField label={t('grade')} value={gradeNames[gradeIdx]} options={gradeNames} onChange={setGradeIdx} colors={colors} isRTL={isRTL} accent={ACCENT} />
-        <PickerField label={t('subjects')} value={subjectNames[subjectIdx]} options={subjectNames} onChange={setSubjectIdx} colors={colors} isRTL={isRTL} accent={ACCENT} />
+  const action = (docked: boolean) => (
+    <DockedAction
+      summary={summary}
+      label={loading ? t('generatingLessonPlan') : t('generateLessonPlanBtn')}
+      onPress={() => generate()}
+      loading={loading}
+      accent={ACCENT}
+      docked={docked}
+      hidden={docked && saveBarVisible}
+    />
+  );
+
+  const form = (
+    <>
+      <LessonCard
+        gradeLabel={gradeNames[gradeIdx]!}
+        subjectLabel={subjectNames[subjectIdx]!}
+        subjectId={subjects[subjectIdx].id}
+        topic={topic}
+        grounded={!!pickedLesson.lessonId || wideScope.isWide}
+        expanded={lessonOpen || stranded}
+        locked={!topic.trim() || stranded}
+        onToggle={() => setLessonOpen(open => !open)}
+      >
+        <PickerField label={t('grade')} value={gradeNames[gradeIdx]} options={gradeNames} onChange={setGradeIdx} hidden={teacherScope.gradeHidden} colors={colors} isRTL={isRTL} accent={accentInk} />
+        <StrandedSelectionNote hidden={subjectHidden} index={subjectIdx} message={t(teacherScope.strandedNoteKey(grades[gradeIdx].id, subjectIdx))} isRTL={isRTL} colors={colors} />
+        <PickerField label={t('subjects')} value={subjectNames[subjectIdx]} options={subjectNames} onChange={setSubjectIdx} colors={colors} isRTL={isRTL} accent={accentInk} hidden={subjectHidden} />
 
         {/* Topic / lesson selector */}
         <TopicSelector
@@ -373,67 +694,143 @@ export default function LessonPlanScreen() {
           gradeId={grades[gradeIdx].id}
           value={topic}
           onChange={text => { setTopic(text); setError(''); }}
-          lang={lang as 'ar' | 'en'}
+          onSelectionDetail={pickedLesson.onSelectionDetail}
+          lang={lang}
           isRTL={isRTL}
           colors={colors}
-          accent={ACCENT}
+          accent={accentInk}
           hasError={!!error && !topic}
+          allowedKinds={['lesson', 'unit', 'semester', 'book']}
+          onScopeChange={wideScope.setScopeSel}
+          offlineWideScope
           t={t}
         />
 
-        {/* Objectives (optional) */}
-        <Text style={[styles.fieldLabel, { color: colors.foreground, fontFamily: 'Cairo_500Medium', textAlign: isRTL ? 'right' : 'left' }]}>
-          {t('objectivesLabel')}
-        </Text>
-        <View style={[styles.inputBox, { backgroundColor: colors.card, borderColor: colors.border, borderRadius: colors.radius }]}>
-          <TextInput
-            style={[styles.textInput, { color: colors.foreground, fontFamily: 'Almarai_400Regular', textAlign: isRTL ? 'right' : 'left', minHeight: 60 }]}
-            placeholder={t('objectivesPlaceholder')}
-            placeholderTextColor={colors.mutedForeground}
-            value={objectives}
-            onChangeText={setObjectives}
-            multiline
-          />
-        </View>
+        {/*
+          The validation error (an empty topic) still belongs here, next to the
+          field it is about. Generation failures moved down to GenerationStatus,
+          beside the spinner they replace — they used to render above the form,
+          out of sight of the button that had just been pressed.
+        */}
+        {error && !topic.trim() ? (
+          <View ref={topicErrorRef} collapsable={false}>
+            <Text style={[{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: isRTL ? 'right' : 'left' }]}>{error}</Text>
+          </View>
+        ) : null}
+      </LessonCard>
 
-        {/* Adaptations / extra instructions (optional).
-            Separate from objectives on purpose: "adapt this for a student with
-            ADHD" is an instruction about how to write the plan, not something
-            a student should be able to do by the end of it. Typed into the
-            objectives box it came back as the lesson's stated objective. */}
-        <Text style={[styles.fieldLabel, { color: colors.foreground, fontFamily: 'Cairo_500Medium', textAlign: isRTL ? 'right' : 'left' }]}>
-          {t('adaptationsLabel')}
-        </Text>
-        <View style={[styles.inputBox, { backgroundColor: colors.card, borderColor: colors.border, borderRadius: colors.radius }]}>
-          <TextInput
-            style={[styles.textInput, { color: colors.foreground, fontFamily: 'Almarai_400Regular', textAlign: isRTL ? 'right' : 'left', minHeight: 60 }]}
-            placeholder={t('adaptationsPlaceholder')}
-            placeholderTextColor={colors.mutedForeground}
-            value={adaptations}
-            onChangeText={setAdaptations}
-            multiline
-          />
-        </View>
+      <SegmentedControl label={t('durationLabel')} options={durationLabels} index={durationIdx} onChange={setDurationIdx} accent={ACCENT} />
+      {/* Three labels, and up to two ticked: a multi-select. A pair that does not hold together as one lesson replaces the selection (`tapChip`). */}
+      <ChipGroup
+        label={t('teachingStyleLabel')}
+        options={STYLE_IDS.map((id, i) => ({ id, label: styleLabels[i]! }))}
+        selected={new Set<LessonStyleId>(styleChips)}
+        min={1}
+        onToggle={onTapStyle}
+        accent={ACCENT}
+      />
+      <StyleSequenceNote choice={styleChoice} labels={styleLabels} />
 
-        {/* Prior topics to re-explain (optional).
-            Separate from adaptations: this is content to revisit at the start
-            of the lesson — earlier material some students haven't grasped —
-            not an instruction about how to deliver today's new material. */}
-        <Text style={[styles.fieldLabel, { color: colors.foreground, fontFamily: 'Cairo_500Medium', textAlign: isRTL ? 'right' : 'left' }]}>
-          {t('priorTopicsLabel')}
-        </Text>
-        <View style={[styles.inputBox, { backgroundColor: colors.card, borderColor: colors.border, borderRadius: colors.radius }]}>
-          <TextInput
-            style={[styles.textInput, { color: colors.foreground, fontFamily: 'Almarai_400Regular', textAlign: isRTL ? 'right' : 'left', minHeight: 60 }]}
-            placeholder={t('priorTopicsPlaceholder')}
-            placeholderTextColor={colors.mutedForeground}
-            value={priorTopicsNotes}
-            onChangeText={setPriorTopicsNotes}
-            multiline
-          />
-        </View>
+      {/* The three optional boxes fold away: nine fields stood between a
+          teacher and the button, and most plans need none of these. Any box
+          that already holds text keeps the section open. */}
+      <PressableScale
+        onPress={() => setShowMore(v => !v)}
+        accessibilityRole="button"
+        aria-expanded={moreOpen}
+        style={[styles.moreToggle, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+      >
+        <Ionicons name={moreOpen ? 'chevron-up' : 'chevron-down'} size={ICON.md} color={accentInk} />
+        <Text style={{ color: accentInk, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.label }}>{t('moreOptionsOptional')}</Text>
+      </PressableScale>
+      {moreOpen ? (
+        <View style={[surface, styles.moreCard]}>
+          {/* Objectives (optional) */}
+          <View style={styles.field}>
+            <Text style={[styles.fieldLabel, { color: colors.foreground, fontFamily: 'ReadexPro_500Medium', textAlign: isRTL ? 'right' : 'left' }]}>
+              {t('objectivesLabel')}
+            </Text>
+            <View style={[styles.inputBox, { backgroundColor: colors.muted, borderColor: colors.border, borderRadius: RADIUS.md }]}>
+              <TextInput
+                style={[styles.textInput, { color: colors.foreground, fontFamily: 'Almarai_400Regular', textAlign: isRTL ? 'right' : 'left', minHeight: 60 }]}
+                placeholder={t('objectivesPlaceholder')}
+                placeholderTextColor={colors.mutedForeground}
+                value={objectives}
+                onChangeText={setObjectives}
+                multiline
+              />
+            </View>
+          </View>
 
-        <View style={[styles.checkboxGroup, { backgroundColor: colors.card, borderColor: colors.border, borderRadius: colors.radius, opacity: priorReviewAvailable ? 1 : 0.55 }]}>
+          {/* Adaptations / extra instructions (optional).
+              Separate from objectives on purpose: "adapt this for a student with
+              ADHD" is an instruction about how to write the plan, not something
+              a student should be able to do by the end of it. Typed into the
+              objectives box it came back as the lesson's stated objective. */}
+          <View style={styles.field}>
+            <Text style={[styles.fieldLabel, { color: colors.foreground, fontFamily: 'ReadexPro_500Medium', textAlign: isRTL ? 'right' : 'left' }]}>
+              {t('adaptationsLabel')}
+            </Text>
+            <View style={[styles.inputBox, { backgroundColor: colors.muted, borderColor: colors.border, borderRadius: RADIUS.md }]}>
+              <TextInput
+                style={[styles.textInput, { color: colors.foreground, fontFamily: 'Almarai_400Regular', textAlign: isRTL ? 'right' : 'left', minHeight: 60 }]}
+                placeholder={t('adaptationsPlaceholder')}
+                placeholderTextColor={colors.mutedForeground}
+                value={adaptations}
+                onChangeText={setAdaptations}
+                multiline
+              />
+            </View>
+            {/* «تبسيط الشرح» used to be its own card routing back to this screen
+                with a `simplify=1` flag no prompt ever read. It is an adaptation —
+                it belongs in the field whose text the prompt applies across every
+                section of the plan. */}
+            <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row' }}>
+              <PressableScale
+                onPress={() => {
+                  const preset = t('adaptationSimplifyPreset');
+                  if (adaptations.includes(preset)) return;
+                  setAdaptations(a => (a.trim() ? `${a.trim()}\n${preset}` : preset));
+                }}
+                style={[styles.presetChip, { borderColor: accentInk, borderRadius: colors.radius, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+              >
+                <Ionicons name="bulb-outline" size={ICON.sm} color={accentInk} />
+                <Text style={{ color: accentInk, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.caption }}>
+                  {t('adaptationSimplifyChip')}
+                </Text>
+              </PressableScale>
+            </View>
+          </View>
+
+          {/* Prior topics to re-explain (optional).
+              Separate from adaptations: this is content to revisit at the start
+              of the lesson — earlier material some students haven't grasped —
+              not an instruction about how to deliver today's new material.
+              Hidden on a wide scope: a revision session has no prior review. */}
+          {wideScope.isWide ? null : (
+            <View style={styles.field}>
+              <Text style={[styles.fieldLabel, { color: colors.foreground, fontFamily: 'ReadexPro_500Medium', textAlign: isRTL ? 'right' : 'left' }]}>
+                {t('priorTopicsLabel')}
+              </Text>
+              <View style={[styles.inputBox, { backgroundColor: colors.muted, borderColor: colors.border, borderRadius: RADIUS.md }]}>
+                <TextInput
+                  style={[styles.textInput, { color: colors.foreground, fontFamily: 'Almarai_400Regular', textAlign: isRTL ? 'right' : 'left', minHeight: 60 }]}
+                  placeholder={t('priorTopicsPlaceholder')}
+                  placeholderTextColor={colors.mutedForeground}
+                  value={priorTopicsNotes}
+                  onChangeText={setPriorTopicsNotes}
+                  multiline
+                />
+              </View>
+            </View>
+          )}
+        </View>
+      ) : null}
+
+      {/* After the fold on purpose: when the review is unavailable its note
+          («priorReviewPlanUnavailableNote») points at the notes field "above". */}
+      {wideScope.isWide ? null : (
+        <View style={[surface, styles.priorCard]}>
           <CheckboxRow
             label={t('includePriorReviewPlanLabel')}
             checked={includePriorReview && priorReviewAvailable}
@@ -447,52 +844,97 @@ export default function LessonPlanScreen() {
             <Text style={{
               color: colors.mutedForeground,
               fontFamily: 'Almarai_400Regular',
-              fontSize: 12,
-              marginTop: 2,
+              fontSize: TYPE.caption, lineHeight: 21,
               textAlign: isRTL ? 'right' : 'left',
             }}>
               {t('priorReviewPlanUnavailableNote')}
             </Text>
+          ) : user ? (
+            <>
+              {readinessLine ? (
+                <Text style={{
+                  color: colors.mutedForeground,
+                  fontFamily: 'Almarai_400Regular',
+                  fontSize: TYPE.caption, lineHeight: 21,
+                  textAlign: isRTL ? 'right' : 'left',
+                }}>
+                  {readinessLine}
+                </Text>
+              ) : null}
+              <PressableScale
+                accessibilityRole="button"
+                onPress={() => setReadinessOpen(true)}
+                style={[styles.readinessButton, { borderColor: accentInk, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+              >
+                <Ionicons name="checkbox-outline" size={ICON.md} color={accentInk} />
+                <Text style={{ color: accentInk, fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.caption }}>
+                  {t('readinessSendButton')}
+                </Text>
+              </PressableScale>
+            </>
           ) : null}
         </View>
+      )}
+    </>
+  );
 
-        {/* Duration picker */}
-        <PickerField label={t('durationLabel')} value={durationLabels[durationIdx]} options={durationLabels} onChange={setDurationIdx} colors={colors} isRTL={isRTL} accent={ACCENT} />
+  const side = (
+    <>
+      <PaperPreview
+        title={t('generateLessonPlanTitle')}
+        subtitle={`${topic.trim() || t('selectLesson')} · ${gradeNames[gradeIdx]}`}
+        rows={preview.rows.map(r => ({ n: r.n, tag: r.type ? previewT(SECTION_LABEL_KEY[r.type]) : null }))}
+        more=""
+        footer={[durationLabels[durationIdx]!, styleSummary]}
+        note={t('genPreviewLessonPlanNote')}
+        accent={ACCENT}
+        nameLine={false}
+      />
+      {action(false)}
+    </>
+  );
 
-        {/* Teaching style picker */}
-        <PickerField label={t('teachingStyleLabel')} value={styleLabels[styleIdx]} options={styleLabels} onChange={setStyleIdx} colors={colors} isRTL={isRTL} accent={ACCENT} />
-
-        {/*
-          The validation error (an empty topic) still belongs here, next to the
-          field it is about. Generation failures moved down to GenerationStatus,
-          beside the spinner they replace — they used to render above the form,
-          out of sight of the button that had just been pressed.
-        */}
-        {error && !topic.trim() ? <Text style={[{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: 13, marginBottom: 8, textAlign: isRTL ? 'right' : 'left' }]}>{error}</Text> : null}
-        <Button
-          label={loading ? t('generatingLessonPlan') : t('generateLessonPlanBtn')}
-          onPress={generate}
-          loading={loading}
-          fullWidth
-        />
+  return (
+    <View style={{ flex: 1 }}>
+    <ScrollView
+      ref={scrollRef}
+      style={{ flex: 1, backgroundColor: colors.background }}
+      contentContainerStyle={{ paddingBottom: DOCKED_BAR_HEIGHT + SPACE.xxl + insets.bottom, width: '100%', maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' }}
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
+    >
+      {/* Header. The wrapper only gives the topic scroll above its origin to measure from. */}
+      <View ref={contentTopRef} collapsable={false}>
+        <ToolHeader topPad={topPad} isRTL={isRTL} title={t('generateLessonPlanTitle')} concept="lesson-plan" eyebrow={{ icon: 'sparkles', label: t('aiLessonPlanBadge') }} />
       </View>
 
+      {/* Form */}
+      <View style={{ padding: isDesktop ? SPACE.xxl : SPACE.xl }}>
+        <GeneratorLayout form={form} side={side} isDesktop={isDesktop} />
+      </View>
+
+      {/* Loading. The wrapper only records where this sits, for the scroll above. */}
+      <View onLayout={e => { statusY.current = e.nativeEvent.layout.y; }}>
       <GenerationStatus
-        phase={loading ? 'loading' : cancelled ? 'cancelled' : (error && topic.trim()) ? 'error' : 'idle'}
+        phase={statusPhase}
         loadingLabel={t('craftingLessonPlan')}
         errorDetail={error}
         onCancel={cancelGenerate}
-        onRetry={generate}
+        onRetry={() => generate()}
         colors={colors}
         isRTL={isRTL}
-        lang={lang as 'ar' | 'en'}
-        accent={ACCENT}
+        lang={uiLang}
+        accent={accentInk}
         t={t}
       />
+      </View>
 
       {/* Grounding status — never present ungrounded output as curriculum-backed */}
       {/* What the material is anchored to. Shown both ways: a teacher needs
           to know it IS tied to the lesson as much as when it isn't. */}
+      {/* Above everything else in the result: when it is the offline sample,
+          the teacher reads that before reading the content. */}
+      {result && !loading && <AiFallbackNotice kinds={['lesson-plan']} onRetry={() => generate()} isRTL={isRTL} />}
       {result && curriculumGrounded !== null && (
         <View style={{ marginHorizontal: 20 }}>
           <GroundingNotice
@@ -519,12 +961,18 @@ export default function LessonPlanScreen() {
       )}
 
       {/* Result */}
+      {result?.repeated && (
+        <View style={{ marginHorizontal: 20 }}>
+          <ShortPaperNotice repeated={result.repeated} repeatedUnit="sections" />
+        </View>
+      )}
       {result && (
         <LessonPlanResult
           plan={result}
+          ink={accentInk}
           colors={colors}
-          isRTL={isRTL}
-          t={t}
+          isRTL={outLang === 'ar'}
+          t={outT}
           onEdit={applyEdit}
           editedFields={editedFields}
         />
@@ -532,42 +980,69 @@ export default function LessonPlanScreen() {
 
       {result && !loading && (
         <GeneratorResultActions
-          accent={ACCENT}
+          accent={accentInk}
           savedId={savedId}
           onToast={showToast}
           saveState={saveLabel}
           onSave={handleSave}
           favorite={{ favorited, onToggle: handleToggleFavorite }}
           onExport={() => setShowExport(true)}
-          onRegenerate={generate}
+          onRegenerate={() => generate({ regenerate: true })}
+          variantId={pooledVariantId(result)}
           materialType="lesson"
-          toolId={isSimplify ? 'simplify' : 'lesson-plan'}
-          topic={topic.trim()}
+          toolId="lesson-plan"
+          topic={scope.topic}
+          title={scope.topic}
+          lessonId={scope.lesson?.id}
+          // Its chips open other tools with this label as a bare topic they re-ground.
+          hideRelated={wideFrozen !== null}
         />
       )}
     </ScrollView>
+    {isDesktop ? null : action(true)}
+    {result && !loading && (
+      <GeneratorSaveBar accent={accentInk} savedId={savedId} saveState={saveLabel} onSave={handleSave} onExport={() => setShowExport(true)} />
+    )}
 
     <ExportMenu
       visible={showExport}
       onClose={() => setShowExport(false)}
-      onShare={handleShareText}
+      onShare={handleShareLink}
       onCopy={handleCopy}
       onPDF={handlePDF}
       onWord={handleWord}
       onSlides={handleSlides}
+      // The Ministry form needs one lesson's unit, periods and prior learning (spec open item 1).
+      onMinistry={wideFrozen ? undefined : handleMinistry}
       isRTL={isRTL}
       loadingPDF={loadingPDF}
       loadingWord={loadingWord}
       loadingSlides={loadingSlides}
       labels={exportLabels}
     />
-    <Toast visible={toastVisible} message={toastMsg} onHide={() => setToastVisible(false)} />
+    <Toast visible={toastVisible} message={toastMsg} onHide={() => setToastVisible(false)} bottomOffset={toastBottom} />
+    {priorLessonId ? (
+      <ReadinessSheet
+        visible={readinessOpen}
+        lessonId={priorLessonId}
+        gradeId={kbScope.gradeId}
+        subjectId={kbScope.subjectId}
+        language={lang as 'ar' | 'en'}
+        accent={ACCENT}
+        accentText={textOn(ACCENT)}
+        colors={colors}
+        onClose={() => setReadinessOpen(false)}
+        onSent={() => setReadinessTick(n => n + 1)}
+      />
+    ) : null}
     </View>
   );
 }
 
-function LessonPlanResult({ plan, colors, isRTL, t, onEdit, editedFields }: {
+function LessonPlanResult({ plan, ink, colors, isRTL, t, onEdit, editedFields }: {
   plan: LessonPlanOutput;
+  /** The accent as text, an icon or an outline on a card (`readableOn`); `ACCENT` itself is for fills and tints. */
+  ink: string;
   colors: ReturnType<typeof useColors>;
   isRTL: boolean;
   t: (k: any, ...a: any[]) => string;
@@ -578,8 +1053,8 @@ function LessonPlanResult({ plan, colors, isRTL, t, onEdit, editedFields }: {
   return (
     <View style={{ paddingHorizontal: 20, paddingTop: 4 }}>
       <View style={[styles.resultHeader, { backgroundColor: ACCENT + '15', borderColor: ACCENT + '30', borderRadius: colors.radius, flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-        <Ionicons name="checkmark-circle" size={20} color={ACCENT} />
-        <Text style={[styles.resultHeaderText, { color: ACCENT, fontFamily: 'Cairo_600SemiBold' }]}>
+        <Ionicons name="checkmark-circle" size={20} color={ink} />
+        <Text style={[styles.resultHeaderText, { color: ink, fontFamily: 'ReadexPro_600SemiBold' }]}>
           {t('lessonPlanReady')}
         </Text>
       </View>
@@ -589,7 +1064,7 @@ function LessonPlanResult({ plan, colors, isRTL, t, onEdit, editedFields }: {
         colors={colors}
         isRTL={isRTL}
         t={t}
-        accent={ACCENT}
+        accent={ink}
         onEdit={onEdit}
         editedFields={editedFields}
       />
@@ -598,83 +1073,55 @@ function LessonPlanResult({ plan, colors, isRTL, t, onEdit, editedFields }: {
 }
 
 
+/**
+ * The one boolean on the form (a prior-knowledge review): a labelled checkbox,
+ * 44 points tall, announced as a checkbox (`aria-checked`). The fill is the
+ * tool's colour and the tick is `textOn` it. A disabled row dims itself.
+ */
 function CheckboxRow({ label, checked, onToggle, accent, colors, isRTL, disabled }: {
   label: string; checked: boolean; onToggle: () => void;
   accent: string; colors: ReturnType<typeof useColors>; isRTL: boolean;
   disabled?: boolean;
 }) {
   return (
-    <Pressable
+    <PressableScale
+      accessibilityRole="checkbox"
+      aria-checked={checked}
+      aria-disabled={!!disabled}
       onPress={disabled ? undefined : onToggle}
       disabled={disabled}
       style={[styles.checkRow, { flexDirection: isRTL ? 'row-reverse' : 'row', opacity: disabled ? 0.6 : 1 }]}
     >
-      <View style={[styles.checkbox, { borderColor: checked ? accent : colors.border, backgroundColor: checked ? accent : 'transparent' }]}>
-        {checked && <Ionicons name="checkmark" size={13} color="#fff" />}
+      <View style={[styles.checkbox, { borderColor: checked ? accent : colors.controlBorder, backgroundColor: checked ? accent : 'transparent' }]}>
+        {checked && <Ionicons name="checkmark" size={ICON.sm} color={textOn(accent)} />}
       </View>
-      <Text style={[{ color: disabled ? colors.mutedForeground : colors.foreground, fontFamily: checked ? 'Cairo_500Medium' : 'Almarai_400Regular', fontSize: 14, flex: 1, textAlign: isRTL ? 'right' : 'left' }]}>{label}</Text>
-    </Pressable>
+      <Text style={[{ color: disabled ? colors.mutedForeground : colors.foreground, fontFamily: checked ? 'ReadexPro_500Medium' : 'Almarai_400Regular', fontSize: TYPE.label, flex: 1, textAlign: isRTL ? 'right' : 'left' }]}>{label}</Text>
+    </PressableScale>
   );
 }
 
-function PickerField({ label, value, options, onChange, colors, isRTL, accent }: {
-  label: string; value: string; options: string[]; onChange: (i: number) => void;
-  colors: ReturnType<typeof useColors>; isRTL: boolean; accent: string;
-}) {
-  const [open, setOpen] = useState(false);
-  return (
-    <View style={{ marginBottom: 16 }}>
-      <Text style={[styles.fieldLabel, { color: colors.foreground, fontFamily: 'Cairo_500Medium', textAlign: isRTL ? 'right' : 'left' }]}>{label}</Text>
-      <Pressable
-        onPress={() => setOpen(o => !o)}
-        style={[styles.pickerBtn, { backgroundColor: colors.card, borderColor: colors.border, borderRadius: colors.radius, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
-      >
-        <Text style={[{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 15, flex: 1, textAlign: isRTL ? 'right' : 'left' }]}>{value}</Text>
-        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
-      </Pressable>
-      {open && (
-        <View style={[styles.pickerDropdown, { backgroundColor: colors.card, borderColor: colors.border, borderRadius: colors.radius }]}>
-          <ScrollView nestedScrollEnabled style={{ maxHeight: 200 }}>
-            {options.map((o, i) => (
-              <Pressable
-                key={i}
-                onPress={() => { onChange(i); setOpen(false); }}
-                style={[styles.pickerOption, { borderBottomColor: colors.border, backgroundColor: o === value ? colors.secondary : 'transparent', flexDirection: isRTL ? 'row-reverse' : 'row' }]}
-              >
-                <Text style={[{ color: o === value ? accent : colors.foreground, fontFamily: o === value ? 'Cairo_500Medium' : 'Almarai_400Regular', fontSize: 14, flex: 1, textAlign: isRTL ? 'right' : 'left' }]}>{o}</Text>
-                {o === value && <Ionicons name="checkmark" size={16} color={accent} />}
-              </Pressable>
-            ))}
-          </ScrollView>
-        </View>
-      )}
-    </View>
-  );
+/**
+ * The shared dropdown, for the two long lists (grade, subject), with the selected
+ * row tinted with the `accent` it is given (the tool's ink) so it is not the fixed
+ * teal of the default.
+ */
+function PickerField(props: React.ComponentProps<typeof SharedPickerField>) {
+  const row = selectedRow(props.accent, props.colors.card);
+  return <SharedPickerField selectedTint={row.fill} {...props} accent={row.ink} />;
 }
 
 const styles = StyleSheet.create({
-  header: { paddingHorizontal: 20, paddingBottom: 28 },
-  backBtn: { width: 40, height: 40, justifyContent: 'center', marginBottom: 8 },
-  headerBadge: { alignItems: 'center', gap: 6, marginBottom: 8 },
-  headerBadgeText: { fontSize: 13 },
-  headerTitle: { fontSize: 24 },
-  form: { padding: 20, paddingBottom: 8 },
-  fieldLabel: { fontSize: 13, marginBottom: 6 },
-  inputBox: { borderWidth: 1.5, padding: 14, marginBottom: 16 },
-  textInput: { fontSize: 15, padding: 0, minHeight: 44 },
-  checkboxGroup: { borderWidth: 1, padding: 14, marginBottom: 16, gap: 4 },
-  checkRow: { alignItems: 'center', gap: 10, paddingVertical: 6 },
-  checkbox: { width: 20, height: 20, borderRadius: 4, borderWidth: 2, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
-  pickerBtn: { alignItems: 'center', borderWidth: 1.5, paddingHorizontal: 14, paddingVertical: 13 },
-  pickerDropdown: { borderWidth: 1, marginTop: -8, marginBottom: 8, overflow: 'hidden' },
-  pickerOption: { alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingVertical: 12, borderBottomWidth: 1 },
+  fieldLabel: { fontSize: TYPE.caption, marginBottom: SPACE.xs },
+  field: { gap: SPACE.sm },
+  moreToggle: { alignItems: 'center', gap: SPACE.sm, minHeight: 44 },
+  moreCard: { padding: SPACE.md, gap: SPACE.lg },
+  inputBox: { borderWidth: 1, padding: SPACE.md },
+  presetChip: { alignItems: 'center', gap: SPACE.xs, minHeight: 44, paddingHorizontal: SPACE.md, borderWidth: 1.5 },
+  textInput: { fontSize: TYPE.body, padding: 0, minHeight: 44 },
+  priorCard: { padding: SPACE.md, gap: SPACE.xs },
+  readinessButton: { alignSelf: 'flex-start', alignItems: 'center', gap: SPACE.xs, borderWidth: 1, borderRadius: RADIUS.md, paddingHorizontal: SPACE.md, minHeight: 44 },
+  checkRow: { alignItems: 'center', gap: SPACE.md, minHeight: 44 },
+  checkbox: { width: 22, height: 22, borderRadius: 4, borderWidth: 2, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   resultHeader: { alignItems: 'center', gap: 8, padding: 14, borderWidth: 1, marginBottom: 20 },
   resultHeaderText: { fontSize: 14 },
-  resultSectionHeader: { alignItems: 'center', gap: 6, marginBottom: 8 },
-  resultSectionTitle: { fontSize: 14 },
-  resultSectionBody: { padding: 14, borderWidth: 1 },
-  bulletRow: { gap: 10, marginBottom: 6, alignItems: 'flex-start' },
-  bulletDot: { width: 6, height: 6, borderRadius: 3, marginTop: 7, flexShrink: 0 },
-  bulletText: { flex: 1, fontSize: 13, lineHeight: 20 },
-  bodyText: { fontSize: 13, lineHeight: 20 },
 });

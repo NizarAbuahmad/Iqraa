@@ -15,17 +15,26 @@ import { describe, it, before } from 'node:test';
 import assert from 'node:assert/strict';
 
 import type { BlockOpts } from '../kbContext.ts';
+import { buildLessonShelf } from '../lessonShelf.ts';
+import { displayTitle } from '../mathSupportResources.ts';
 import {
   buildResponse,
   buildLessonBlock,
   buildAdaptationsDirective,
+  isConfidentSingleSubjectHit,
   resolveGeneratorGrounding,
   sourceCitationLine,
   TRIM_TIERS,
   CONTEXT_CHAR_BUDGET,
   deduplicateByUnit,
 } from '../kbContext.ts';
-import { getLessonById, KB_LESSONS } from '../knowledgeBase.ts';
+import {
+  getBookForLesson,
+  getLessonById,
+  KB_CONFIDENT_SCORE,
+  KB_LESSONS,
+  KB_SUGGEST_SCORE,
+} from '../knowledgeBase.ts';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -306,13 +315,13 @@ describe('generator grounding: teacher objectives', () => {
     // curriculum-grounded than leaving the box empty, and nothing said so.
     const plain = resolveGeneratorGrounding(TOPIC, 'ar');
     assert.equal(plain.grounded, true);
-    assert.match(plain.context, /النتاجات \(من المنهج الرسمي\)/);
+    assert.match(plain.context, /النتاجات \(من المنهاج الرسمي\)/);
 
     const withTeacher = resolveGeneratorGrounding(TOPIC, 'ar', {
       teacherObjectives: 'أن يخطط الطالب لمشروع صغير.',
     });
     assert.match(withTeacher.context, /النتاجات \(من المعلم\)/);
-    assert.match(withTeacher.context, /النتاجات \(من المنهج الرسمي\)/);
+    assert.match(withTeacher.context, /النتاجات \(من المنهاج الرسمي\)/);
     // Every official outcome that survived without the teacher line must still
     // be there with it — the teacher adds, never replaces.
     for (const line of plain.context.split('\n').filter(l => l.startsWith('• '))) {
@@ -328,7 +337,7 @@ describe('buildAdaptationsDirective', () => {
     // with nothing in the body adapted. An adaptation says how to write every
     // section; it is not something a student can demonstrate.
     const out = buildAdaptationsDirective('كيّف الخطة لطالب لديه فرط حركة', 'ar');
-    assert.match(out, /التمايز/);
+    assert.match(out, /فروق فردية/);
     assert.match(out, /لا تُدرجها ضمن الأهداف/);
     assert.match(out, /كيّف الخطة لطالب لديه فرط حركة/);
   });
@@ -369,5 +378,100 @@ describe('sourceCitationLine', () => {
 
   it('is empty for no sources so callers can render conditionally', () => {
     assert.equal(sourceCitationLine([], true), '');
+  });
+});
+
+describe('buildResponse — a document the teacher opened', () => {
+  // The remote path's half of the shelf hand-off. `buildResponse` feeds
+  // `remoteAIService.chat`; the DEMO_MODE reply is covered in
+  // chatHandoffPin.test.ts, and both had to move for the fix to be visible.
+  const fixture = () => {
+    for (const l of KB_LESSONS) {
+      if (getBookForLesson(l)?.subjectId !== 'mathematics') continue;
+      const shelf = buildLessonShelf(l.id);
+      const items = shelf ? shelf.unit.flatMap(g => g.items) : [];
+      if (items.length >= 2) return { lesson: l, items };
+    }
+    throw new Error('no maths lesson with a unit shelf');
+  };
+
+  it('names the opened file in the support block', () => {
+    const { lesson, items } = fixture();
+    const out = buildResponse('اشرح الدرس', [lesson], 'ar', 'teacher', items[0]!.id);
+    assert.ok(out.includes(displayTitle(items[0]!)), out.slice(-400));
+  });
+
+  it('still fits the budget with a pinned file', () => {
+    // The support block is built once, outside the trim tiers, so anything
+    // added to it rides over the budget rather than being trimmed out of it.
+    const { lesson, items } = fixture();
+    for (const r of items) {
+      const out = buildResponse('اشرح الدرس', [lesson], 'ar', 'teacher', r.id);
+      assert.ok(out.length <= CONTEXT_CHAR_BUDGET, `${r.id}: ${out.length}`);
+    }
+  });
+
+  it('is unchanged when nothing was opened', () => {
+    const { lesson } = fixture();
+    assert.equal(
+      buildResponse('اشرح الدرس', [lesson], 'ar', 'teacher', undefined),
+      buildResponse('اشرح الدرس', [lesson], 'ar', 'teacher'),
+    );
+  });
+});
+
+// ─── isConfidentSingleSubjectHit — cross-subject false-confidence regression ──
+
+describe('isConfidentSingleSubjectHit', () => {
+  const mathLesson = fixture('kbl-math-s2-nccd-u6_l2')!;
+  const chemLesson = fixture('kbl-chem-s1-nccd-u1_l2')!;
+
+  it('fixtures really are different subjects', () => {
+    assert.notEqual(
+      getBookForLesson(mathLesson)?.subjectId,
+      getBookForLesson(chemLesson)?.subjectId,
+    );
+  });
+
+  it('accepts an ordinary same-subject confident hit', () => {
+    const otherMath = fixture('kbl-math-s2-nccd-u5_l3')!;
+    assert.equal(
+      isConfidentSingleSubjectHit([
+        { lesson: mathLesson, score: KB_CONFIDENT_SCORE + 5 },
+        { lesson: otherMath, score: KB_SUGGEST_SCORE },
+      ]),
+      true,
+    );
+  });
+
+  it('rejects a top hit contested by a different-subject candidate', () => {
+    // The bug this guards: scoreField sums partial matches across ~10 fields,
+    // so an off-subject lesson can clear KB_SUGGEST_SCORE on generic
+    // vocabulary alone. isConfidentKbHit alone would say "confident" here
+    // because there's no same-subject rival close enough to trip its margin.
+    assert.equal(
+      isConfidentSingleSubjectHit([
+        { lesson: mathLesson, score: KB_CONFIDENT_SCORE + 5 },
+        { lesson: chemLesson, score: KB_SUGGEST_SCORE },
+      ]),
+      false,
+    );
+  });
+
+  it('ignores a different-subject candidate too weak to be worth asking about', () => {
+    assert.equal(
+      isConfidentSingleSubjectHit([
+        { lesson: mathLesson, score: KB_CONFIDENT_SCORE + 5 },
+        { lesson: chemLesson, score: KB_SUGGEST_SCORE - 1 },
+      ]),
+      true,
+    );
+  });
+
+  it('stays false when the top hit was never confident to begin with', () => {
+    assert.equal(
+      isConfidentSingleSubjectHit([{ lesson: mathLesson, score: KB_CONFIDENT_SCORE - 1 }]),
+      false,
+    );
   });
 });

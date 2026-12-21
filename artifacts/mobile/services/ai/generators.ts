@@ -1,4 +1,7 @@
-import { AIService } from './AIService.ts';
+import { plainActivity, plainLessonPlan } from './activityText.ts';
+import { firstStyleOf } from '@workspace/lesson-style';
+import type { Figure } from '@workspace/figure';
+import { AIService, isRevisionRequest } from './AIService.ts';
 import type {
   ActivityOutput, ActivityStep, AIRequest,
   ClassroomActivity, ClassroomActivityRequest,
@@ -7,19 +10,46 @@ import type {
   WorksheetOutput, WorksheetSection,
 } from './AIService.ts';
 import type { KBLesson } from '../knowledgeBase.ts';
-import { getUnitForLesson, resolveGroundedKbLesson } from '../knowledgeBase.ts';
+import { buildInfographicFromLesson, type InfographicOutput } from './infographic.ts';
+import { getBookForLesson, getLessonById, getUnitForLesson, resolveGroundedKbLesson } from '../knowledgeBase.ts';
+import { figuresForLesson } from '../bookFigures.ts';
 import {
   parseDocumentGrounding,
   type DocumentGrounding,
 } from '../documents/grounding.ts';
 import {
   beginMathPracticeSession,
+  hasMathBank,
   isMathContext,
+  subjectIdFromName,
   takeConcreteMath,
   takeConcreteMathBatch,
+  takeSolvedMath,
+  completionSplit,
   type DiffTier,
+  type PracticeWQ,
 } from './mathPractice.ts';
+import { isChemContext, takeConcreteChem, takeConcreteChemBatch, takeSolvedChem, type SolvedItem } from './chemPractice.ts';
+import { buildActivityBlueprint, isActivityBlueprintId } from './activityBlueprints.ts';
+import { buildFirstGradeActivity, firstGradeCheckSlides } from './activityFirstGrade.ts';
+import { buildLessonStyleBlueprint, type LessonDocContext } from './lessonPlanBlueprints.ts';
+import { revisionPlanFromRequest } from './lessonPlanRevision.ts';
+import { arPrefixed, lessonKindFor, type LessonKind } from './lessonPlanKinds.ts';
+import { earlyGradeOf, firstGradePlan } from './lessonPlanFirstGrade.ts';
+import { arMinutes } from './lessonPlanTypes.ts';
 import { classifyVerifiableTopic } from './verifyMathGuards.ts';
+import { QUIZ_TYPE_ORDER } from '../quizPaper.ts';
+import { splitFormatTypes, fitFormats, formatPoints, worksheetTotal, buildFormatSet, formatsHaveNoLesson } from './worksheetFormats.ts';
+import { MISSTEPS, ORDER_SAFE, currentSession, type FormatKind } from '@workspace/math-practice';
+import { ScopeDrawer } from './scopeDraw.ts';
+import { isWellKnown, orderByReadiness, type PriorReadiness } from '../readinessOrder.ts';
+import { planCoverage, type CoverageLesson } from '../coveragePlan.ts';
+import {
+  drawAcrossUnits, revisionActivityLesson, revisionLessonsByUnit,
+  type RevisionDrawLesson, type RevisionLessonGroup,
+} from './activityRevision.ts';
+import { activityRevisionRewords, classroomRevisionRewords, reviseWording } from './revisionWording.ts';
+import { revisionPhrase, scopeFromKey } from '../revisionScope.ts';
 
 /**
  * Symbolic verification, loaded lazily.
@@ -49,10 +79,53 @@ async function verifyIfPossible(
 
 type Lang = 'ar' | 'en';
 type QType = 'multiple_choice' | 'short_answer' | 'fill_blank' | 'true_false' | 'word_problem';
-interface WQ { text: string; options?: string[]; answer: string; points: number }
+interface WQ {
+  text: string; options?: string[]; answer: string; points: number;
+  /** Checked working from the bank; becomes the key's `solution`, never part of the question. */
+  steps?: string[];
+  /** See `WorksheetQuestion.fromBank`. Set by `tryMathPractice` and nowhere it isn't true. */
+  fromBank?: true;
+  /** The KB lesson this question was written for — set on a wide-scope paper. */
+  lessonId?: string;
+  /** A drawing the question is about, from a bank item that carries one (see `WorksheetQuestion.visual`). */
+  visual?: Figure;
+}
+/** Carries a bank item's mark — and its drawing — onto a quiz question, which copies fields one by one. */
+const bankMark = (q: WQ): { fromBank?: true; visual?: Figure } => ({
+  ...(q.fromBank ? { fromBank: true as const } : {}),
+  ...(q.visual ? { visual: q.visual } : {}),
+});
+/**
+ * Two questions are the same question when they ask the same thing of the same numbers. A question
+ * with a drawing keeps its numbers in the drawing, and its stem is one of a handful («في الشكل
+ * المجاور، … ما قياس BOC؟»), so the stem alone would call every second one a repeat: the dedupe
+ * below would refuse them, burn the bank looking for another and cut the paper short.
+ */
+const questionKey = (q: { text: string; visual?: Figure }): string =>
+  q.visual ? `${questionStemKey(q.text)}\u0000${JSON.stringify(q.visual)}` : questionStemKey(q.text);
+/** A question as stored on the paper: the working belongs to the key, not the student's copy. */
+const withoutSteps = ({ steps: _steps, ...rest }: WQ): WQ => rest;
 
-/** KB lesson only when the topic clears the grounding confidence bar. */
-function groundedKb(topic: string, lang: Lang): KBLesson | null {
+/**
+ * The KB lesson to ground on: the id when the caller supplied one, otherwise
+ * the topic if it clears the grounding confidence bar.
+ *
+ * **An id identifies a lesson; a title does not.** Four of the 33 Grade 10
+ * maths lesson titles exist verbatim elsewhere in the curriculum, so resolving
+ * by title alone grounded «النسب المثلثية» and «تبسيط المقادير الأسية» on Grade
+ * 9 lessons, «المتتاليات» on a Grade 7 one, and «جمع المتجهات وطرحها» on Grade
+ * 10 **physics** — a maths worksheet built from physics key terms. Every
+ * `/ai-tools` screen already sends `AIRequest.lessonId`; this path simply threw
+ * it away and asked the semantic search to guess what the caller already knew.
+ *
+ * The title path stays for callers that genuinely only hold a topic string —
+ * chat, and a screen opened with a bare `topic` param.
+ */
+function groundedKb(topic: string, lang: Lang, lessonId?: string): KBLesson | null {
+  if (lessonId) {
+    const byId = getLessonById(lessonId);
+    if (byId) return byId;
+  }
   return resolveGroundedKbLesson(topic, lang);
 }
 
@@ -91,21 +164,81 @@ function pick<T>(arr: T[]): T {
   return arr[Math.floor(Math.random() * arr.length)];
 }
 
+/**
+ * A question template plus the difficulty tier it actually is.
+ *
+ * The tier lives ON each template rather than in a separate index list: a
+ * parallel list of indices silently mismatches the moment someone reorders or
+ * inserts a template, and the failure would look like "difficulty does nothing"
+ * — which is the bug this was written to fix.
+ */
+type TieredTemplate = { tier: DiffTier; make: () => WQ };
+
+/**
+ * Pick a template from the requested tier.
+ *
+ * Falls back to the adjacent tier when a slice is empty, mirroring the shape
+ * `takeConcreteMath` already uses for the math bank (`mathPractice.ts`): a
+ * question from the neighbouring tier beats no question at all, and beats
+ * silently serving every tier from one pool — which is what these factories
+ * did before, with `diff` reaching only the points value.
+ */
+function pickTiered(templates: TieredTemplate[], diff: string): () => WQ {
+  const tier: DiffTier = diff === 'easy' || diff === 'hard' ? diff : 'medium';
+  const fallback: Record<DiffTier, DiffTier[]> = {
+    easy: ['easy', 'medium', 'hard'],
+    medium: ['medium', 'easy', 'hard'],
+    hard: ['hard', 'medium', 'easy'],
+  };
+  for (const t of fallback[tier]) {
+    const slice = templates.filter(x => x.tier === t);
+    if (slice.length > 0) return pick(slice).make;
+  }
+  return templates[0].make;
+}
+
 /** Place `correct` at a random position among the wrongs for MC questions */
 function placeCorrect(correct: string, wrongs: string[]): string[] {
   const pos = Math.floor(Math.random() * (wrongs.length + 1));
   return [...wrongs.slice(0, pos), correct, ...wrongs.slice(pos)];
 }
 
-/** Normalize question stem for duplicate detection (ignore answer-space padding). */
+/**
+ * Normalize question stem for duplicate detection: the answer space, and the
+ * answer a true/false item proposes, are not part of the question. Without the
+ * second, one item asked as multiple choice and again as true/false read as two
+ * different stems, and a quiz printed «دائرة نصف قطرها 10 سم، وفيها وتر طوله
+ * 12 سم…» three times (found 2026-10-15).
+ */
 function questionStemKey(text: string): string {
   return text
-    .replace(/\n\n(?:الإجابة|Answer|مساحة العمل|Work space):[\s\S]*$/u, '')
+    .replace(/\n\n(?:الإجابة المقترحة|Proposed answer|الإجابة|Answer|مساحة العمل|Work space):[\s\S]*$/u, '')
     .replace(/\s+/g, ' ')
     .trim();
 }
 
-/** Shared entry: concrete math practice, else null (caller may use non-math templates). */
+/**
+ * Shared entry: a concrete bank item, else null (caller falls back to the
+ * subject-blind templates below).
+ *
+ * Chemistry was added 2026-09-16. Before that this returned null for every
+ * chemistry lesson — correctly, since `isMathContext` is subject-authoritative
+ * — and every chemistry question came from the generic templates, which name
+ * the topic but ask nothing about it («أيّ مما يلي يُعرِّف {الموضوع} بشكل
+ * صحيح؟», distractor «لا شيء مما ذُكر»). That is the whole of "the exams feel
+ * generic" for chemistry.
+ *
+ * Chemistry is asked first, and the order is load-bearing for exactly one
+ * case: a free-text topic with no lesson picked and no subject passed, where
+ * both fall back to matching words. `MATH_TEXT_RE` contains «معادل» and
+ * «أسس», so «المعادلة الكيميائية» matches it; the chemistry pattern is the
+ * narrower of the two and does not match maths topics. Asking it first means
+ * the specific signal wins. Whenever a subject or a resolved lesson IS present
+ * — which is every path through the app's own forms — the two are exclusive by
+ * construction and the order changes nothing.
+ *
+ * The name is unchanged so the ten call sites below read as they did.
+ */
 function tryMathPractice(
   type: QType,
   topic: string,
@@ -114,102 +247,242 @@ function tryMathPractice(
   lang: Lang,
   points: number,
   subject?: string,
+  /**
+   * Passed straight through to `takeConcreteMath`/`takeConcreteChem` — false
+   * for the worksheet path, so an exhausted family falls through to a
+   * generic topic-templated question instead of repeating a bank item
+   * verbatim on the same printed page. See `takeFromBank`.
+   */
+  allowRepeat: boolean = true,
+  /**
+   * Whether the caller keeps a question whole, `visual` included, and draws it: only the worksheet
+   * and quiz question slots do. Off, a lesson's own generator never returns a question about a
+   * figure — see `MathItemOptions` (lib/math-practice).
+   */
+  figures: boolean = false,
 ): WQ | null {
-  if (!isMathContext(topic, kb, subject)) return null;
   const tier: DiffTier = diff === 'easy' || diff === 'hard' ? diff : 'medium';
-  return takeConcreteMath(type, topic, kb, tier, lang, points);
+  const item = isChemContext(topic, kb, subject)
+    ? takeConcreteChem(type, topic, kb, tier, lang, points, undefined, allowRepeat)
+    : isMathContext(topic, kb, subject)
+      ? takeConcreteMath(type, topic, kb, tier, lang, points, undefined, allowRepeat, figures ? { figures: true } : {})
+      : null;
+  return item ? { ...item, fromBank: true } : null;
+}
+
+/**
+ * Thrown while a quiz or worksheet is being built, when a lesson the bank
+ * covers has no unused item left. The caller stops and returns the questions
+ * it has: a shorter paper, not a paper padded with topic-templated sentences
+ * that read like questions and test nothing.
+ */
+class BankSpentError extends Error {}
+let bankOnly = false;
+
+/** `tryMathPractice`, except that a spent bank is an error while `bankOnly` is set. */
+function takeFromBankOrStop(...args: Parameters<typeof tryMathPractice>): WQ | null {
+  const item = tryMathPractice(...args);
+  if (item === null && bankOnly && (isChemContext(args[1], args[2], args[6]) || isMathContext(args[1], args[2], args[6]))) {
+    throw new BankSpentError();
+  }
+  return item;
 }
 
 // ─── Lesson Plan helpers (Arabic) ────────────────────────────────────────────
 
-function lpObjectivesAr(topic: string, kb: KBLesson | null, custom?: string): string[] {
+/**
+ * Objectives a lesson of this kind can honestly be given when the curriculum
+ * states none. «أن يحل الطالب مسائل متنوعة» was every subject's fallback, which
+ * is a maths objective on a Quran, art or PE lesson. `null` for mathematics,
+ * which keeps its own.
+ */
+function kindObjectives(kind: LessonKind, topic: string, lang: Lang): string[] | null {
+  const ar: Partial<Record<LessonKind, string[]>> = {
+    science: [`أن يلاحظ الطالب ويصف ما يتصل ${arPrefixed('ب', topic)}`, `أن يفسّر الطالب ظاهرة مرتبطة ${arPrefixed('ب', topic)} مستندًا إلى دليل`, 'أن يوظّف الطالب ما تعلّمه في تفسير موقف جديد'],
+    recitation: ['أن يقرأ الطالب ما تقرّر من آيات أو حديث قراءة سليمة', 'أن يبيّن الطالب معاني المفردات والفكرة الرئيسة', 'أن يربط الطالب القيمة المستفادة بسلوك من حياته'],
+    arabic: ['أن يقرأ الطالب النص قراءة سليمة معبّرة', 'أن يوظّف الطالب المفردات الجديدة في جمل مفيدة', 'أن يكتب الطالب فقرة قصيرة سليمة موظّفًا ما تعلّمه'],
+    english: ['أن يفهم الطالب اللغة المستهدفة في الدرس وينطقها نطقًا سليمًا', 'أن يستعمل الطالب اللغة المستهدفة في حوار قصير مع زميله', 'أن ينتج الطالب جملًا صحيحة عن نفسه أو عن محيطه'],
+    social: [`أن يحدّد الطالب الأحداث أو المعالم الأساسية في «${topic}»`, 'أن يفسّر الطالب الأسباب والنتائج بالاستناد إلى مصدر', 'أن يبدي الطالب رأيًا مدعومًا بدليل من الدرس'],
+    movement: ['أن يؤدي الطالب المهارة بنقاط أدائها الأساسية', 'أن يطبّق الطالب المهارة في لعبة أو موقف أداء مع الالتزام بقواعد السلامة', 'أن يقيّم الطالب أداءه ويحدّد نقطة للتحسين'],
+    making: [`أن يتعرّف الطالب إلى المصطلحات والأدوات الأساسية في «${topic}»`, 'أن ينفّذ الطالب العمل المطلوب بخطواته الأساسية وبما يحقق معايير الجودة', 'أن يقيّم الطالب عمله ويقترح تحسينًا'],
+  };
+  const en: Partial<Record<LessonKind, string[]>> = {
+    science: [`Students will observe and describe what relates to ${topic}`, `Students will explain a phenomenon linked to ${topic} using evidence`, 'Students will use what they learned to explain a new situation'],
+    recitation: ['Students will read the set text correctly', 'Students will explain the meanings of the words and the main idea', 'Students will connect the value learned to their own behaviour'],
+    arabic: ['Students will read the text correctly and expressively', 'Students will use the new vocabulary in meaningful sentences', 'Students will write a short, correct paragraph using what they learned'],
+    english: ['Students will understand and say the target language correctly', 'Students will use the target language in a short pair dialogue', 'Students will produce correct sentences about themselves or their surroundings'],
+    social: [`Students will identify the key events or features in “${topic}”`, 'Students will explain causes and consequences using a source', 'Students will give an opinion supported by evidence from the lesson'],
+    movement: ['Students will perform the skill with its key performance points', 'Students will apply the skill in a game or performance task while following the safety rules', 'Students will assess their own performance and name one point to improve'],
+    making: [`Students will recognise the key terms and tools in “${topic}”`, 'Students will carry out the required work through its main steps to the quality criteria', 'Students will evaluate their own work and suggest an improvement'],
+  };
+  return (lang === 'ar' ? ar : en)[kind] ?? null;
+}
+
+function lpObjectivesAr(topic: string, kb: KBLesson | null, custom?: string, kind: LessonKind = 'calc'): string[] {
   if (custom?.trim()) return custom.trim().split('\n').filter(Boolean);
   // Prefer official curriculum outcomes when present on the KB lesson
   if (kb?.objectives?.length) return [...kb.objectives];
+  const own = kindObjectives(kind, topic, 'ar');
+  if (own && (kind === 'movement' || kind === 'making' || kind === 'recitation')) return own;
   if (kb?.keyConceptsAr.length) {
     const c = kb.keyConceptsAr;
     return [
       `أن يُعرِّف الطالب ${c[0]}`,
-      c[1] ? `أن يشرح الطالب ${c[1]} بأمثلة توضيحية` : `أن يطبق مفهوم ${topic} في حل مسائل متنوعة`,
-      `أن يميّز الطالب بين المفاهيم الأساسية المرتبطة بـ${topic} ويقارن بينها`,
+      c[1] ? `أن يشرح الطالب ${c[1]} بأمثلة توضيحية` : (own?.[1] ?? `أن يطبق مفهوم ${topic} في حل مسائل متنوعة`),
+      `أن يميّز الطالب بين المفاهيم الأساسية المرتبطة ${arPrefixed('ب', topic)} ويقارن بينها`,
     ];
   }
-  return [
-    `أن يُعرِّف الطالب المفاهيم الأساسية لـ${topic}`,
+  return own ?? [
+    `أن يُعرِّف الطالب المفاهيم الأساسية ${arPrefixed('ل', topic)}`,
     `أن يشرح الطالب تطبيقات ${topic} في الحياة اليومية`,
     `أن يحل الطالب مسائل متنوعة حول ${topic} بخطوات منهجية`,
   ];
 }
-function lpMaterialsAr(subject: string): string[] {
-  const base = ['الكتاب المدرسي', 'السبورة والأقلام المتعددة الألوان', 'أوراق عمل مطبوعة'];
-  if (/كيمياء|chem/i.test(subject)) return [...base, 'نماذج جزيئية ثلاثية الأبعاد', 'جهاز العرض والشاشة'];
-  if (/رياضيات|math/i.test(subject)) return [...base, 'الآلة الحاسبة العلمية', 'ورق الرسم البياني'];
-  return [...base, 'جهاز العرض والشاشة', 'بطاقات مفاهيم'];
+/**
+ * What the plan may tell a teacher to put on the screen.
+ *
+ * These generators used to say «اعرض صورة ذات صلة» / "Show a visual related
+ * to X" unconditionally — an instruction to go and find a picture the app
+ * never supplied, in the one section a teacher reads while the class is
+ * already sitting down. It is the demo path's version of the same defect the
+ * figure rule fixes on the live path: promising a visual that does not exist.
+ *
+ * It exists now, for the lessons that have one. The deck puts the book's own
+ * figures on their own slides and the export prints them in the «من الكتاب
+ * المدرسي» appendix, so the instruction can name that instead of sending the
+ * teacher looking. Where there are no figures — most subjects; only both
+ * maths, both chemistry and financial literacy have any — it returns '' and
+ * the sentence is simply left out rather than asking for something nobody has.
+ */
+function bookFigureCue(kb: KBLesson | null, lang: Lang): string {
+  if (!kb?.id || figuresForLesson(kb.id).length === 0) return '';
+  return lang === 'ar'
+    ? ' وسأعرض شكل الكتاب المدرسي في شريحة «من كتاب الطالب» وأناقش ما يراه الطلبة فيه.'
+    : " Show the student-book figure on the “From the Student Book” slide and discuss what students notice in it.";
 }
-function lpIntroAr(topic: string, kb: KBLesson | null): string {
+
+/**
+ * Openings that suit the lesson. The generic ones — «التنبؤ والاستكشاف: اعرض
+ * موقفًا حياتيًا واطلب التنبؤ بالتفسير» — are a science hook; on a surah or a
+ * relay race they read as the wrong lesson. Science and social studies had been
+ * left on the generic set; their own openers start from an observation or a
+ * source instead of asking where the topic turns up in daily life.
+ */
+function kindIntro(kind: LessonKind, topic: string, lang: Lang): string[] | null {
+  const ar: Partial<Record<LessonKind, string[]>> = {
+    science: [
+      `سأبدأ بظاهرة قصيرة أو صورة مثيرة مرتبطة بـ«${topic}» دون أن أفسّرها، ثم أسأل: «ماذا ترون؟ وماذا تتوقعون أن يحدث بعد ذلك؟» وسأسجّل التوقعات على السبورة لنعود إليها في نهاية الحصة.`,
+      `سأسأل الطلبة: «أين صادفتم “${topic}” في بيتكم أو في الطبيعة؟» ثم أختار مثالًا واحدًا وأحوّله إلى سؤال يبحث عنه الدرس: «لماذا يحدث هذا؟»`,
+      `سأعرض شيئًا أو صورة مرتبطة بـ«${topic}» وأطلب من كل طالب أن يكتب سؤالًا واحدًا يريد أن يعرف جوابه، ثم أجمع الأسئلة وأعلن أن الحصة ستجيب عن بعضها.`,
+    ],
+    social: [
+      `سأعرض صورة أو خريطة أو سطرًا قصيرًا من مصدر الدرس عن «${topic}»، ثم أسأل: «ماذا نلاحظ؟ وما الذي يثير تساؤلكم؟» وسأدوّن أسئلة الطلبة لنحاول الإجابة عنها خلال الحصة.`,
+      `سأطرح موقفًا قريبًا من حياة الطلبة له علاقة بـ«${topic}» وأسأل: «ماذا كنتم ستفعلون؟ ولماذا؟» ثم أربط إجاباتهم بما سندرسه اليوم.`,
+      `سأسأل: «ماذا نعرف عن “${topic}”؟ ومن أين عرفنا ذلك؟» ثم أميّز مع الطلبة بين ما نعرفه بدليل وما سمعناه فقط، وأعلن أننا سنتحقّق منه بالمصدر.`,
+    ],
+    recitation: [
+      `سأبدأ بتهيئة هادئة: أستمع دقيقتين إلى ما يعرفه الطلبة عن «${topic}»، ثم أعلن هدف الحصة: أن نقرأ قراءة سليمة، ونفهم المعنى، ونعمل بما نتعلّم.`,
+      `سأسأل: «لماذا نتعلّم “${topic}”؟ وماذا نتوقع أن يتغيّر في سلوكنا؟» ثم أخبر الطلبة أنهم سيقرؤون ما تقرّر من آيات أو حديث ثم يتأمّلون معناه معًا.`,
+    ],
+    movement: [
+      `سأبدأ بسؤال: «أين نستعمل مهارة “${topic}” في الألعاب أو في حياتنا؟» ثم أنبّه الطلبة إلى قواعد السلامة قبل الإحماء.`,
+      `سأعرض أداءً سريعًا للمهارة (بنفسي أو بطالب متقن) وأسأل: «ما أهم ما لاحظتموه في الحركة؟» ثم أربط ملاحظاتهم بأهداف الدرس.`,
+    ],
+    arabic: [
+      `سأبدأ بسؤال يهيّئ النص: «ماذا تتوقعون أن يتحدث عنه درس “${topic}”؟» وأدوّن توقعات الطلبة ثم أربطها بعنوان الدرس.`,
+      `سأقرأ جملة أو عنوانًا من الدرس بصوت معبّر وأسأل: «ما الذي لفت انتباهكم؟» ثم أربط إجاباتهم بهدف الحصة.`,
+    ],
+    english: [
+      `سأبدأ بإحماء قصير: أسئلة سريعة أو صورة تستثير مفردات «${topic}» قبل تقديم اللغة الجديدة، وسأشجّع الإجابة بأي لغة يتقنونها.`,
+      `سأسأل بالإنجليزية الميسّرة أو بالإشارة: ماذا نعرف عن «${topic}»؟ وأكتب ما يعرفونه من كلمات على السبورة ليبني عليه الدرس.`,
+    ],
+    making: [
+      `سأعرض عملًا منجزًا يتصل بـ«${topic}» وأسأل: «ما الذي يعجبكم فيه؟ وكيف ترون أنه صُنع؟» ثم أربط ملاحظاتهم بأهداف الدرس.`,
+      `سأسأل: «أين نرى “${topic}” في حياتنا أو حولنا؟» وأدوّن الأمثلة، ثم أعلن ما سيصنعه الطلبة اليوم.`,
+    ],
+  };
+  const en: Partial<Record<LessonKind, string[]>> = {
+    science: [
+      `Start with a short phenomenon or a striking picture linked to “${topic}”, without explaining it, and ask: “What do you see? What do you expect to happen next?” Record the predictions on the board so we can return to them at the end of the lesson.`,
+      `Ask: “Where have you come across “${topic}” at home or in nature?” Then pick one example and turn it into the question the lesson will look into: “Why does this happen?”`,
+      `Show an object or picture linked to “${topic}” and have each student write one question they want answered, then collect them and say the lesson will answer some of them.`,
+    ],
+    social: [
+      `Show a picture, a map or a short line from the lesson’s source about “${topic}” and ask: “What do we notice? What makes you wonder?” Record the students’ questions to try to answer during the lesson.`,
+      `Pose a situation close to students’ lives that relates to “${topic}” and ask: “What would you do, and why?” Then link their answers to what we will study today.`,
+      `Ask: “What do we know about “${topic}”, and how do we know it?” Then separate with students what we know from evidence and what we have only heard, and say we will check it against the source.`,
+    ],
+    recitation: [
+      `Begin with a calm preparation: listen for two minutes to what students already know about “${topic}”, then state the lesson’s aim: to read well, to understand, and to act on what we learn.`,
+      `Ask: “Why do we learn “${topic}”? What do we expect to change in our behaviour?” Then tell students they will read the set text and then understand it together.`,
+    ],
+    movement: [
+      `Open with: “Where do we use the skill “${topic}” in games or in our lives?” Then remind students of the safety rules before the warm-up.`,
+      `Show a quick performance of the skill (yourself or a skilled student) and ask: “What did you notice most about the movement?” Then tie their observations to the lesson aims.`,
+    ],
+    arabic: [
+      `Prepare the text with a question: “What do you expect the lesson “${topic}” to talk about?” Record students’ predictions and tie them to the lesson title.`,
+      `Read a sentence or a heading from the lesson expressively and ask: “What caught your attention?” Then link their answers to the aim of the lesson.`,
+    ],
+    english: [
+      `Start with a short warm-up: quick questions or a picture that brings out the vocabulary of “${topic}” before the new language is introduced, and welcome answers in any language students have.`,
+      `Ask in simple English or by gesture: what do we know about “${topic}”? Write the words they already have on the board for the lesson to build on.`,
+    ],
+    making: [
+      `Show a finished piece of work linked to “${topic}” and ask: “What do you like about it? How do you think it was made?” Then tie their observations to the lesson aims.`,
+      `Ask: “Where do we see “${topic}” in our lives or around us?” Record the examples, then announce what students will make today.`,
+    ],
+  };
+  return (lang === 'ar' ? ar : en)[kind] ?? null;
+}
+
+function lpIntroAr(topic: string, kb: KBLesson | null, kind: LessonKind = 'calc'): string {
+  const own = kindIntro(kind, topic, 'ar');
+  if (own) return pick(own) + bookFigureCue(kb, 'ar');
   if (kb) return pick([
-    `ابدأ بطرح السؤال: "أين نلتقي بـ${topic} في حياتنا اليومية؟" سجّل إجابات الطلاب على السبورة. اعرض صورة ذات صلة بـ${kb.titleAr} وناقش ما يرونه ثم ربط إجاباتهم بأهداف الدرس.`,
-    `لعبة "ما أعرفه / ما أريد تعلّمه": يكتب الطلاب على ورقة ما يعرفونه عن ${kb.titleAr} (دقيقتان). تُشارك بعض الإجابات ثم يُحدد المعلم ما سنكتشفه معًا.`,
-    `"التنبؤ والاستكشاف": اعرض موقفًا حياتيًا مرتبطًا بـ${topic} واطلب من الطلاب التنبؤ بالتفسير. استخدم تنبؤاتهم كنقطة انطلاق لأهداف الدرس.`,
+    `سأبدأ بطرح السؤال: "أين نلتقي ${arPrefixed('ب', topic)} في حياتنا اليومية؟" وأسجّل إجابات الطلبة على السبورة.${bookFigureCue(kb, 'ar')} ثم أربط إجاباتهم بأهداف الدرس.`,
+    `لعبة "ما أعرفه / ما أريد تعلّمه": يكتب الطلبة على ورقة ما يعرفونه عن ${kb.titleAr} (دقيقتان). تُشارك بعض الإجابات ثم أحدّد ما سنكتشفه معًا.`,
+    `"التنبؤ والاستكشاف": سأعرض موقفًا حياتيًا مرتبطًا ${arPrefixed('ب', topic)} وأطلب من الطلبة التنبؤ بالتفسير، ثم أستخدم تنبؤاتهم كنقطة انطلاق لأهداف الدرس.`,
   ]);
   return pick([
-    `ابدأ بسؤال تحفيزي: "كيف يرتبط ${topic} بحياتنا اليومية؟" استمع لمشاركات 3-4 طلاب وسجّلها على السبورة، ثم ابنِ عليها مدخلًا للدرس.`,
+    `سأبدأ بسؤال تحفيزي: "كيف يرتبط ${topic} بحياتنا اليومية؟" وأستمع لمشاركات 3-4 طلبة وأسجّلها على السبورة، ثم أبني عليها مدخلًا للدرس.`,
     `"فكّر – زاوج – شارك": يفكر كل طالب 30 ثانية فيما يعرفه عن ${topic}، يشارك زميله، ثم تُطرح بعض الإجابات على الصف.`,
   ]);
-}
-function lpMainActivityAr(topic: string, kb: KBLesson | null, style: string, dur: number): string {
-  const t = Math.round(dur * 0.3);
-  const conceptLines = kb?.keyConceptsAr.slice(0, 3).map((c, i) => `${i + 1}. اشرح ${c} مع مثال مرئي واضح.`).join('\n')
-    ?? `1. اشرح المفهوم الرئيسي لـ${topic}.\n2. قدّم 2-3 أمثلة متدرجة الصعوبة.\n3. اكتب الخطوات على السبورة مع التفكير الصوتي.`;
-  if (style === 'inquiry') return `(${t} دقيقة) – تعلّم استقصائي:\n\n1. اطرح سؤال التحقيق: "كيف يعمل ${topic}؟"\n2. مجموعات ثلاثية تستكشف ${kb?.keyConceptsAr?.[0] ?? topic} باستخدام المصادر المتاحة.\n3. كل مجموعة تسجّل ملاحظاتها واستنتاجاتها.\n4. مناقشة صفية تبني فهمًا مشتركًا.`;
-  if (style === 'collaborative') return `(${t} دقيقة) – تعلّم تعاوني (مجموعات 3-4):\n\n1. كل مجموعة تتلقى بطاقة مهمة تتناول جانبًا مختلفًا من ${topic}.\n2. يتعاون أفراد المجموعة لدراسة المهمة وإعداد عرض قصير.\n3. كل مجموعة تعرض إجابتها للصف (2 دقائق).\n4. المعلم يلخّص ويصحح المفاهيم الخاطئة.`;
-  return `(${t} دقيقة) – شرح مباشر – نموذج "أنا أفعل":\n\n${conceptLines}`;
-}
-function lpGuidedAr(topic: string, kb: KBLesson | null, dur: number): string {
-  const t = Math.round(dur * 0.22);
-  const termExample = kb?.keyTerms?.[0]?.ar ? `مفهوم ${kb.keyTerms[0].ar}` : topic;
-  return `(${t} دقيقة) – "نحن نفعل":\n\n• حل مثال مشترك على ${termExample} مع مشاركة الطلاب في كل خطوة.\n• طرح أسئلة استرشادية: "ماذا نفعل أولًا؟ لماذا اخترنا هذه الطريقة؟"\n• تصحيح الأخطاء الشائعة فور ظهورها بأسلوب إيجابي.`;
-}
-function lpIndependentAr(dur: number): string {
-  const t = Math.round(dur * 0.18);
-  return `(${t} دقيقة) – "أنت تفعل":\n\n• يعمل كل طالب بشكل فردي على التمارين المحددة.\n• يُسمح بمراجعة الملاحظات؛ المناقشة بين الطلاب مؤجّلة.\n• يطُوف المعلم ويقدّم دعمًا صامتًا (تلميحات مكتوبة).\n• من يُنهي مبكرًا يحل تمرين التحدي الإضافي.`;
 }
 function lpClosureAr(topic: string, dur: number): string {
   const t = Math.round(dur * 0.1);
   return pick([
-    `(${t} دقيقة) بطاقة الخروج:\n• أهم شيء تعلمته اليوم عن ${topic}.\n• سؤال لا يزال يراوده.\nاجمع البطاقات عند الخروج.`,
-    `(${t} دقيقة) "3-2-1":\n• 3 أشياء تعلمتها\n• 2 مفاهيم أريد فهمها أكثر\n• 1 سؤال لديّ عن ${topic}`,
+    `(${arMinutes(t)}) غلق الدرس:\n• أهم شيء تعلمته اليوم عن ${topic}.\n• سؤال لا يزال يراوده.\nوسأجمع البطاقات عند الخروج.`,
+    `(${arMinutes(t)}) "3-2-1": سأطلب من كل طالب أن يكتب قبل الخروج:\n• 3 أشياء تعلمها\n• 2 مفاهيم يريد فهمها أكثر\n• 1 سؤال لديه عن ${topic}`,
   ]);
 }
 
 // ─── Lesson Plan helpers (English) ───────────────────────────────────────────
 
-function lpObjectivesEn(topic: string, kb: KBLesson | null, custom?: string): string[] {
+function lpObjectivesEn(topic: string, kb: KBLesson | null, custom?: string, kind: LessonKind = 'calc'): string[] {
   if (custom?.trim()) return custom.trim().split('\n').filter(Boolean);
   if (kb?.objectives?.length) return [...kb.objectives];
+  const own = kindObjectives(kind, topic, 'en');
+  if (own && (kind === 'movement' || kind === 'making' || kind === 'recitation')) return own;
   if (kb?.keyConceptsEn.length) {
     const c = kb.keyConceptsEn;
     return [
       `Students will define and explain ${c[0]}`,
-      c[1] ? `Students will describe ${c[1]} with real-world examples` : `Students will apply ${topic} to solve varied problems`,
+      c[1] ? `Students will describe ${c[1]} with real-world examples` : (own?.[1] ?? `Students will apply ${topic} to solve varied problems`),
       `Students will compare and contrast the key concepts related to ${topic}`,
     ];
   }
-  return [
+  return own ?? [
     `Students will define key concepts related to ${topic}`,
     `Students will explain real-world applications of ${topic}`,
     `Students will solve problems involving ${topic} using systematic methods`,
   ];
 }
-function lpMaterialsEn(subject: string): string[] {
-  const base = ['Textbook', 'Whiteboard and colored markers', 'Printed worksheets'];
-  if (/chem/i.test(subject)) return [...base, '3D molecular models', 'Projector and screen'];
-  if (/math/i.test(subject)) return [...base, 'Scientific calculator', 'Graph paper'];
-  return [...base, 'Projector and screen', 'Concept cards'];
-}
-function lpIntroEn(topic: string, kb: KBLesson | null): string {
+function lpIntroEn(topic: string, kb: KBLesson | null, kind: LessonKind = 'calc'): string {
+  const own = kindIntro(kind, topic, 'en');
+  if (own) return pick(own) + bookFigureCue(kb, 'en');
   if (kb) return pick([
-    `Open with: "Where do we encounter ${topic} in everyday life?" Record 3-4 student responses on the board. Show a visual related to ${kb.titleEn} and bridge to today's objectives.`,
+    `Open with: "Where do we encounter ${topic} in everyday life?" Record 3-4 student responses on the board.${bookFigureCue(kb, 'en')} Then bridge to today's objectives.`,
     `"Know / Want to Know" activity: Students write what they already know about ${kb.titleEn} (2 min). Share responses, then identify what we'll discover together.`,
     `"Predict & Explore": Present a real-world scenario related to ${topic}. Ask students to predict the explanation. Use their predictions to motivate the lesson.`,
   ]);
@@ -218,23 +491,6 @@ function lpIntroEn(topic: string, kb: KBLesson | null): string {
     `"Think – Pair – Share": Students think for 30 seconds about what they know about ${topic}, share with a partner, then selected pairs share with the class.`,
   ]);
 }
-function lpMainActivityEn(topic: string, kb: KBLesson | null, style: string, dur: number): string {
-  const t = Math.round(dur * 0.3);
-  const conceptLines = kb?.keyConceptsEn.slice(0, 3).map((c, i) => `${i + 1}. Explain ${c} with a clear worked example.`).join('\n')
-    ?? `1. Introduce the key concept of ${topic}.\n2. Present 3 worked examples with increasing difficulty.\n3. Think aloud as you solve each example on the board.`;
-  if (style === 'inquiry') return `(${t} min) – Inquiry-based learning:\n\n1. Pose: "How does ${topic} work? What factors affect it?"\n2. Groups of 3 explore ${kb?.keyConceptsEn?.[0] ?? topic} using available resources.\n3. Each group records observations and conclusions.\n4. Class discussion synthesises findings.`;
-  if (style === 'collaborative') return `(${t} min) – Collaborative learning (groups of 3-4):\n\n1. Each group gets a task card covering a different aspect of ${topic}.\n2. Group members study their aspect and prepare a 2-minute explanation.\n3. Groups present to the class.\n4. Teacher summarises and corrects misconceptions.`;
-  return `(${t} min) – Direct instruction (I-Do model):\n\n${conceptLines}`;
-}
-function lpGuidedEn(topic: string, kb: KBLesson | null, dur: number): string {
-  const t = Math.round(dur * 0.22);
-  const termExample = kb?.keyTerms?.[0]?.en ? `the concept of ${kb.keyTerms[0].en}` : topic;
-  return `(${t} min) – We Do:\n\n• Work through a problem on ${termExample} together, asking students to guide each step.\n• Use guiding questions: "What do we do first? Why did we choose this approach?"\n• Correct misconceptions immediately and positively.`;
-}
-function lpIndependentEn(dur: number): string {
-  const t = Math.round(dur * 0.18);
-  return `(${t} min) – You Do:\n\n• Students work individually on the assigned exercises.\n• Notes are permitted; peer discussion is not.\n• Teacher circulates and provides silent, targeted support (written hints).\n• Early finishers attempt the extension challenge.`;
-}
 function lpClosureEn(topic: string, dur: number): string {
   const t = Math.round(dur * 0.1);
   return pick([
@@ -242,21 +498,31 @@ function lpClosureEn(topic: string, dur: number): string {
     `(${t} min) "3-2-1" reflection:\n• 3 things learned\n• 2 concepts to explore further\n• 1 question about ${topic}`,
   ]);
 }
-function lpAssessment(topic: string, lang: Lang): string {
-  return pick(lang === 'ar' ? [
-    `تكويني: ملاحظة الأداء أثناء التدريب الموجّه وبطاقات الخروج.\nختامي: اختبار نهاية الوحدة يغطي ${topic}.\nبديل: مشروع تطبيقي يربط ${topic} بظاهرة حياتية.`,
-    `تكويني: أسئلة شفهية خلال الحصة ومراجعة التمارين الصفية.\nختامي: اختبار قصير (5 دقائق) في بداية الحصة القادمة.`,
-  ] : [
-    `Formative: Observation during guided practice; exit ticket review.\nSummative: End-of-unit quiz covering ${topic}.\nAlternative: Project linking ${topic} to a real-world phenomenon.`,
-    `Formative: Oral questioning throughout the lesson; classwork review.\nSummative: 5-minute quiz at the start of the next lesson.`,
-  ]);
+/** Homework a lesson of this kind can honestly be given — «بيّن خطوات الحل» is for maths. */
+function kindHomework(kind: LessonKind, topic: string, lang: Lang): string[] | null {
+  const ar: Partial<Record<LessonKind, string[]>> = {
+    science: [`لاحظ في بيتك أو في الطريق ظاهرة مرتبطة ${arPrefixed('ب', topic)}، وسجّل ملاحظتين وتفسيرًا واحدًا مدعومًا بدليل.`, `ارسم مخططًا مبسّطًا يوضّح الفكرة الرئيسة في ${topic}، وسمِّ أجزاءه واكتب تحته جملتين تشرحانه.`],
+    recitation: [`راجع ما قرأناه في الحصة ثلاث مرات مع أحد أفراد أسرتك، وسجّل موقفًا طبّقت فيه القيمة المستفادة من «${topic}».`, `اكتب جملة مفيدة تستعمل فيها كلمتين جديدتين من درس «${topic}»، ثم اقرأها لأحد أفراد أسرتك.`],
+    arabic: [`اكتب فقرة من خمس جمل عن «${topic}»، مستعملًا ثلاث كلمات جديدة من الدرس.`, 'اقرأ نص الدرس بصوت معبّر لأحد أفراد أسرتك، ثم أخبره بالفكرة الرئيسة بكلماتك.'],
+    english: ['اكتب خمس جمل تستعمل فيها اللغة التي تعلّمتها اليوم عن نفسك أو أسرتك، واقرأها بصوت عالٍ لأحد في البيت.', 'اصنع بطاقات للمفردات الجديدة: كلمة وصورة وجملة لكل بطاقة.'],
+    social: [`اختر حدثًا أو مكانًا من درس «${topic}» واكتب فقرة قصيرة تشرح سببه ونتيجته مستعينًا بالكتاب.`, `اسأل أحد كبار أسرتك سؤالًا يتصل ${arPrefixed('ب', topic)} وسجّل إجابته في ثلاث جمل، ثم قارنها بما في الكتاب.`],
+    movement: ['مارس تمرينين من تمارين اليوم عشر دقائق في البيت أو الحديقة، وسجّل ما شعرت به وما تحسّن.', `علِّم أحد أفراد أسرتك الحركة الأساسية في «${topic}» بأسلوب آمن، ولاحظ نقاط الأداء.`],
+    making: ['أكمل عملك أو حسّنه في البيت مستعينًا ببطاقة المعايير، وأحضره أو صوّره للصف.', `ابحث عن مثال واحد من حياتك أو بيئتك يتصل ${arPrefixed('ب', topic)} وصِفه بجملتين.`],
+  };
+  const en: Partial<Record<LessonKind, string[]>> = {
+    science: [`Observe a phenomenon linked to ${topic} at home or on the way, and record two observations and one explanation backed by evidence.`, `Draw a simple diagram of the main idea in ${topic}, label its parts and write two sentences under it explaining it.`],
+    recitation: [`Review what we read in class three times with a family member, and note a situation where you applied the value learned from “${topic}”.`, `Write a meaningful sentence using two new words from “${topic}”, then read it to a family member.`],
+    arabic: [`Write a five-sentence paragraph about ${topic} using three new words from the lesson.`, 'Read the lesson text expressively to a family member, then tell them the main idea in your own words.'],
+    english: ['Write five sentences in the language you learned today about yourself or your family, and read them aloud to someone at home.', 'Make flashcards for the new vocabulary: a word, a picture and a sentence on each card.'],
+    social: [`Choose an event or place from “${topic}” and write a short paragraph explaining its cause and consequence, using the textbook.`, `Ask an older family member a question about ${topic}, write their answer in three sentences, then compare it with the textbook.`],
+    movement: ['Practise two exercises from the lesson for ten minutes at home or in the park, and note how you felt and what improved.', `Teach a family member the basic movement in “${topic}” safely, and watch the performance points.`],
+    making: ['Finish or improve your work at home using the criteria card, and bring it or a photo of it to class.', `Find one example from your life or surroundings linked to ${topic} and describe it in two sentences.`],
+  };
+  return (lang === 'ar' ? ar : en)[kind] ?? null;
 }
-function lpDifferentiation(topic: string, lang: Lang): string {
-  return lang === 'ar'
-    ? `دعم: بطاقات مفاهيم جاهزة ومنظمات بيانية وأمثلة إضافية مبسّطة.\nتحدٍّ: مسائل مفتوحة وبحث إضافي حول تطبيقات ${topic}.\nتنويع: تقديم المحتوى بصريًا وسمعيًا وكتابيًا.`
-    : `Support: Graphic organizers, sentence starters, and additional worked examples.\nChallenge: Open-ended problems and independent research on real-world applications of ${topic}.\nMultiple modalities: Visual, auditory, and written presentation.`;
-}
-function lpHomework(topic: string, lang: Lang): string {
+function lpHomework(topic: string, lang: Lang, kind: LessonKind = 'calc'): string {
+  const own = kindHomework(kind, topic, lang);
+  if (own) return pick(own);
   return pick(lang === 'ar' ? [
     `أجب عن التمارين المحددة من الكتاب المدرسي حول ${topic}. بيّن خطوات الحل كاملة.`,
     `اكتب ملخصًا شخصيًا من 10 جمل عن ${topic}. أضف مثالًا حياتيًا وجدته بنفسك.`,
@@ -270,21 +536,129 @@ function lpHomework(topic: string, lang: Lang): string {
  * concepts (only when `includePriorReview` + a non-empty `priorKnowledge`)
  * and/or the teacher's own free-text notes on topics to re-explain.
  * `undefined` when neither input is present, so callers can omit the field.
+ *
+ * Each concept gets the same three steps as the live prompt
+ * (`PRIOR_REVIEW_SHAPE_AR` in `artifacts/api-server/src/lib/prompts.ts`):
+ * check who has it, re-teach those who do not, confirm. It used to be one
+ * sentence naming the concepts, which a teacher cannot teach from. Offline
+ * there is no model to write the questions, so the steps say what to ask
+ * ABOUT, never a made-up question or answer. At most three concepts get the
+ * routine (5–10 minutes holds no more); the rest get one quick oral question.
  */
-function lpPriorReview(priorConcepts: string[], notes: string, lang: Lang): string | undefined {
-  const hasConcepts = priorConcepts.length > 0;
+export const PRIOR_REVIEW_ROUTINE_MAX = 3;
+
+/**
+ * A count of students as Arabic writes it. `afterMin` is the phrase after «من»
+ * (genitive dual «طالبَين»); otherwise nominative («طالبان»). 3–10 take the
+ * plural, 11–99 the accusative singular, and 100, 101, 102… the genitive
+ * singular («100 طالب»).
+ */
+function studentsAr(n: number, afterMin = false): string {
+  if (n === 1) return 'طالب واحد';
+  if (n === 2) return afterMin ? 'طالبَين' : 'طالبان';
+  const lastTwo = n % 100;
+  if (lastTwo >= 3 && lastTwo <= 10) return `${n} طلاب`;
+  if (n >= 100 && lastTwo <= 2) return `${n} طالب`;
+  return `${n} طالبًا`;
+}
+
+export function lpPriorReview(
+  priorConcepts: string[],
+  notes: string,
+  lang: Lang,
+  topic = '',
+  /**
+   * The class's readiness-check results (`AIRequest.priorReadiness`). With
+   * them, the concepts most of the class missed take the routine first and are
+   * named with the count («أخطأ 14 من 22 طالبًا…»); concepts nearly everyone
+   * knew (`isWellKnown`) drop to the quick oral question.
+   */
+  readiness?: PriorReadiness,
+): string | undefined {
+  const ordered = orderByReadiness(priorConcepts.map(c => c.trim()).filter(Boolean), readiness);
   const hasNotes = notes.trim().length > 0;
-  if (!hasConcepts && !hasNotes) return undefined;
+  if (ordered.length === 0 && !hasNotes) return undefined;
+  const needsWork = ordered.filter(c => !c.result || !isWellKnown(c.result));
+  const known = ordered.filter(c => c.result && isWellKnown(c.result));
+  const taught = needsWork.slice(0, PRIOR_REVIEW_ROUTINE_MAX);
+  const oral = [...needsWork.slice(PRIOR_REVIEW_ROUTINE_MAX), ...known];
+  const today = topic.trim();
+  const countAr = (r: { missed: number; answered: number }) =>
+    `أخطأ ${r.missed} من ${studentsAr(r.answered, true)} في هذا المفهوم في اختبار الجاهزية`;
+  const countEn = (r: { missed: number; answered: number }) =>
+    `${r.missed} of ${r.answered} ${r.answered === 1 ? 'student' : 'students'} missed this on the readiness check`;
+
   if (lang === 'ar') {
-    const parts = ['خصّص 5-10 دقائق في بداية الحصة لمراجعة سريعة قبل الانتقال إلى الدرس الجديد.'];
-    if (hasConcepts) parts.push(`راجع هذه المفاهيم من المنهج: ${priorConcepts.join('، ')}.`);
-    if (hasNotes) parts.push(`بحسب ملاحظات المعلم: ${notes.trim()}`);
-    return parts.join(' ');
+    const lines = ['سأخصّص 5-10 دقائق في بداية الحصة لمراجعة ما يحتاجه الطلبة قبل الدرس الجديد، وسأمرّ بكل مفهوم في ثلاث خطوات: تحقّق، ثم إعادة شرح لمن يحتاج، ثم تأكيد.'];
+    if (readiness) lines.push(`رتّبت المفاهيم بحسب نتائج اختبار الجاهزية (${studentsAr(readiness.studentCount)}): ما أخطأ فيه أكثر الصف أولًا.`);
+    taught.forEach(({ text: c, result }, i) => {
+      lines.push(
+        '',
+        `${i + 1}) «${c}»${result ? ` — ${countAr(result)}.` : ''}`,
+        '• تحقّق (دقيقة): سأكتب على السبورة سؤالًا قصيرًا واحدًا عن هذا المفهوم من الصف السابق، ويجيب كل طالب على ورقته ويرفعها، فأعرف من يتقنه.',
+        '• إعادة شرح (2-3 دقائق، إن أخطأ عدد من الطلبة): سأحلّ مثالًا واحدًا خطوة بخطوة على السبورة، وأسأل بعد كل خطوة: «لماذا فعلنا ذلك؟»',
+        '• تأكيد (دقيقة): سأعطي سؤالًا مشابهًا بأرقام أو أمثلة أخرى، يحلّه الطلبة في أزواج، وأتابع من أخطأ في التحقّق.',
+      );
+    });
+    if (oral.length > 0) {
+      lines.push('', `وسأطرح سؤالًا شفهيًا سريعًا عن كل من: ${oral.map(({ text: c, result }) => `«${c}»${result && isWellKnown(result) ? ` (أتقنه معظم الصف: أخطأ ${result.missed} من ${result.answered})` : ''}`).join('، ')}.`);
+    }
+    if (hasNotes) lines.push('', `بحسب ملاحظات المعلم: ${notes.trim()}`);
+    if (today) lines.push('', `ثم سأربط المراجعة بالدرس الجديد: «سنحتاج ما راجعناه الآن في درس اليوم: ${today}».`);
+    return lines.join('\n');
   }
-  const parts = ['Set aside 5-10 minutes at the start of the lesson for a quick review before moving to new material.'];
-  if (hasConcepts) parts.push(`Review these curriculum concepts: ${priorConcepts.join(', ')}.`);
-  if (hasNotes) parts.push(`Per the teacher's notes: ${notes.trim()}`);
-  return parts.join(' ');
+
+  const lines = ['I will spend 5-10 minutes at the start of the lesson reviewing what students need before the new material, taking each concept in three steps: check, re-teach those who need it, then confirm.'];
+  if (readiness) lines.push(`Concepts are ordered by the readiness check (${readiness.studentCount} ${readiness.studentCount === 1 ? 'student' : 'students'}): what most of the class missed comes first.`);
+  taught.forEach(({ text: c, result }, i) => {
+    lines.push(
+      '',
+      `${i + 1}) “${c}”${result ? ` — ${countEn(result)}.` : ''}`,
+      '• Check (1 min): I will write one short question on this concept from the previous grade on the board; every student answers on paper and holds it up, so I can see who has it.',
+      '• Re-teach (2-3 min, if several students miss it): I will work one example step by step on the board, asking after each step: “Why did we do that?”',
+      '• Confirm (1 min): I will give a similar question with different numbers or examples for students to solve in pairs, and follow up with those who missed the check.',
+    );
+  });
+  if (oral.length > 0) {
+    lines.push('', `I will also ask one quick oral question on each of: ${oral.map(({ text: c, result }) => `“${c}”${result && isWellKnown(result) ? ` (most of the class knew it: ${result.missed} of ${result.answered} missed)` : ''}`).join(', ')}.`);
+  }
+  if (hasNotes) lines.push('', `Per the teacher's notes: ${notes.trim()}`);
+  if (today) lines.push('', `Then I will link the review to the new lesson: “We will need what we just reviewed in today's lesson: ${today}.”`);
+  return lines.join('\n');
+}
+
+// ─── Key-term definitions ─────────────────────────────────────────────────────
+
+/**
+ * A key term's definition, or null when there is not one to use.
+ *
+ * `definitionAr` is frequently an **empty string** rather than absent — 8 of
+ * the 36 Grade 10 maths lessons have one, «المعادلة الأسية» and «قانون جيب
+ * التمام» among them. That matters because `??` does not fire on `''`, so
+ * `t0?.definitionAr?.split(' ').slice(0, 9).join(' ') ?? fallback` evaluated to
+ * `''` and flowed straight through as the answer. The multiple-choice factory
+ * then shipped an item whose *correct option* was the empty string, and the
+ * worksheet's answer key had a blank entry for it — roughly half the
+ * generations on those lessons, because the affected template is one of two in
+ * the easy tier.
+ *
+ * Every site that reads a definition goes through here, so a blank one can only
+ * ever become a stated fallback and never a blank answer.
+ */
+function definitionOf(definition: string | undefined): string | null {
+  const trimmed = definition?.trim();
+  return trimmed ? trimmed : null;
+}
+
+/** First `words` words of a definition, or null when there is no definition. */
+function defWords(definition: string | undefined, words: number): string | null {
+  const full = definitionOf(definition);
+  return full ? full.split(/\s+/).slice(0, words).join(' ') : null;
+}
+
+/** First `chars` characters of a definition, or null when there is none. */
+function defChars(definition: string | undefined, chars: number): string | null {
+  return definitionOf(definition)?.substring(0, chars) ?? null;
 }
 
 // ─── Points helpers ───────────────────────────────────────────────────────────
@@ -296,113 +670,112 @@ function tfPts(_diff: string) { return 2; }
 
 // ─── Arabic question factories — one question per call, random phrasing ───────
 
-function makeMCQ_ar(topic: string, kb: KBLesson | null, diff: string, subject?: string): WQ {
+function makeMCQ_ar(topic: string, kb: KBLesson | null, diff: string, subject?: string, allowRepeat: boolean = true, figures: boolean = false): WQ {
   const pts = mcPts(diff);
-  const math = tryMathPractice('multiple_choice', topic, kb, diff, 'ar', pts, subject);
+  const math = takeFromBankOrStop('multiple_choice', topic, kb, diff, 'ar', pts, subject, allowRepeat, figures);
   if (math) return math;
-  const t0 = kb?.keyTerms?.[0];
-  const t1 = kb?.keyTerms?.[1];
-  const c0 = kb?.keyConceptsAr?.[0] ?? topic;
-  const c1 = kb?.keyConceptsAr?.[1] ?? `تطبيق ${topic}`;
+  const t0 = kb?.keyTerms?.filter(t => t.ar?.trim())[0];
+  const t1 = kb?.keyTerms?.filter(t => t.ar?.trim())[1];
+  const c0 = kb?.keyConceptsAr?.[0]?.trim() || topic;
+  const c1 = kb?.keyConceptsAr?.[1]?.trim() || `تطبيق ${topic}`;
 
-  const correct0 = t0?.definitionAr?.substring(0, 55) ?? `الوصف الصحيح لـ${topic}`;
-  const templates: Array<() => WQ> = [
-    () => ({ text: `أيّ مما يلي يُعرِّف ${t0?.ar ?? topic} بشكل صحيح؟`, options: placeCorrect(correct0, [`مفهوم يختلف عن ${topic}`, 'وصف لظاهرة أخرى', 'لا شيء مما ذُكر']), answer: correct0, points: pts }),
-    () => ({ text: `عند تطبيق ${topic} في مسألة حياتية، ما الخطوة الأولى الصحيحة؟`, options: placeCorrect('تحديد المعطيات والمطلوب بدقة', ['كتابة الإجابة النهائية مباشرة', 'تخمين النتيجة دون تحليل', 'تجاهل البيانات الناقصة']), answer: 'تحديد المعطيات والمطلوب بدقة', points: pts }),
-    () => ({ text: `أيّ مما يلي ليس من خصائص ${c0}؟`, options: placeCorrect('لا يحتاج إلى تدريب سابق', ['له قواعد منهجية ثابتة', 'يرتبط بالمعرفة السابقة', 'يُطبَّق في مواقف متعددة']), answer: 'لا يحتاج إلى تدريب سابق', points: pts }),
-    () => ({ text: `ما الأداة الأنسب لتحليل مسألة تتعلق بـ${topic}؟`, options: placeCorrect('التحليل المنهجي خطوة بخطوة', ['التخمين والتجربة العشوائية', 'الاعتماد الكلي على الذاكرة', 'تجنّب القواعد الأساسية']), answer: 'التحليل المنهجي خطوة بخطوة', points: pts }),
-    () => ({ text: `ما الفرق الرئيسي بين ${c0} و${c1}؟`, options: placeCorrect('يختلفان في الآلية والتطبيق', ['لا فرق بينهما', 'أحدهما أكثر أهمية دائمًا', 'غير مترابطَين بالموضوع']), answer: 'يختلفان في الآلية والتطبيق', points: pts }),
-    () => ({ text: `أيّ العبارات التالية تصف بشكل أدق تطبيق ${topic}؟`, options: placeCorrect('يُستخدم لحل مشكلات حقيقية ومتنوعة', ['مقتصر على النظريات فقط', 'لا يرتبط بمادة أخرى', 'لا يُطبَّق خارج الكتاب']), answer: 'يُستخدم لحل مشكلات حقيقية ومتنوعة', points: pts }),
-    () => ({ text: `إذا أردت إثبات إتقانك لـ${topic}، ما الأسلوب الأفضل؟`, options: placeCorrect('حل مسائل جديدة وشرح خطوات التفكير', ['حفظ التعريفات دون فهم', 'نسخ الأمثلة من الكتاب', 'مشاهدة فيديو حول الموضوع فقط']), answer: 'حل مسائل جديدة وشرح خطوات التفكير', points: pts }),
-    () => ({ text: `أيّ مما يلي يُعدّ مثالًا صحيحًا على تطبيق ${topic}؟`, options: placeCorrect(t1 ? `استخدام ${t1.ar} في تفسير ظاهرة` : `تطبيقه في حل مسألة عملية`, ['مثال غير مرتبط بالموضوع', 'مثال من موضوع مختلف', 'لا يوجد تطبيق حقيقي']), answer: t1 ? `استخدام ${t1.ar} في تفسير ظاهرة` : `تطبيقه في حل مسألة عملية`, points: pts }),
+  const correct0 = defWords(t0?.definitionAr, 9) ?? `الوصف الصحيح لـ${topic}`;
+  const templates: TieredTemplate[] = [
+    { tier: 'easy', make: () => ({ text: `أيّ مما يلي يُعرِّف ${t0?.ar ?? topic} بشكل صحيح؟`, options: placeCorrect(correct0, [`مفهوم يختلف عن ${topic}`, 'وصف لظاهرة أخرى', 'لا شيء مما ذُكر']), answer: correct0, points: pts }) },
+    { tier: 'medium', make: () => ({ text: `عند تطبيق ${topic} في مسألة حياتية، ما الخطوة الأولى الصحيحة؟`, options: placeCorrect('تحديد المعطيات والمطلوب بدقة', ['كتابة الإجابة النهائية مباشرة', 'تخمين النتيجة دون تحليل', 'تجاهل البيانات الناقصة']), answer: 'تحديد المعطيات والمطلوب بدقة', points: pts }) },
+    { tier: 'medium', make: () => ({ text: `أيّ مما يلي ليس من خصائص ${c0}؟`, options: placeCorrect('لا يحتاج إلى تدريب سابق', ['له قواعد منهجية ثابتة', 'يرتبط بالمعرفة السابقة', 'يُطبَّق في مواقف متعددة']), answer: 'لا يحتاج إلى تدريب سابق', points: pts }) },
+    { tier: 'medium', make: () => ({ text: `ما الأداة الأنسب لتحليل مسألة تتعلق بـ${topic}؟`, options: placeCorrect('التحليل المنهجي خطوة بخطوة', ['التخمين والتجربة العشوائية', 'الاعتماد الكلي على الذاكرة', 'تجنّب القواعد الأساسية']), answer: 'التحليل المنهجي خطوة بخطوة', points: pts }) },
+    { tier: 'hard', make: () => ({ text: `ما الفرق الرئيسي بين ${c0} و${c1}؟`, options: placeCorrect('يختلفان في الآلية والتطبيق', ['لا فرق بينهما', 'أحدهما أكثر أهمية دائمًا', 'غير مترابطَين بالموضوع']), answer: 'يختلفان في الآلية والتطبيق', points: pts }) },
+    { tier: 'hard', make: () => ({ text: `أيّ العبارات التالية تصف بشكل أدق تطبيق ${topic}؟`, options: placeCorrect('يُستخدم لحل مشكلات حقيقية ومتنوعة', ['مقتصر على النظريات فقط', 'لا يرتبط بمادة أخرى', 'لا يُطبَّق خارج الكتاب']), answer: 'يُستخدم لحل مشكلات حقيقية ومتنوعة', points: pts }) },
+    { tier: 'hard', make: () => ({ text: `إذا أردت إثبات إتقانك لـ${topic}، ما الأسلوب الأفضل؟`, options: placeCorrect('حل مسائل جديدة وشرح خطوات التفكير', ['حفظ التعريفات دون فهم', 'نسخ الأمثلة من الكتاب', 'مشاهدة فيديو حول الموضوع فقط']), answer: 'حل مسائل جديدة وشرح خطوات التفكير', points: pts }) },
+    { tier: 'easy', make: () => ({ text: `أيّ مما يلي يُعدّ مثالًا صحيحًا على تطبيق ${topic}؟`, options: placeCorrect(t1 ? `استخدام ${t1.ar} في تفسير ظاهرة` : `تطبيقه في حل مسألة عملية`, ['مثال غير مرتبط بالموضوع', 'مثال من موضوع مختلف', 'لا يوجد تطبيق حقيقي']), answer: t1 ? `استخدام ${t1.ar} في تفسير ظاهرة` : `تطبيقه في حل مسألة عملية`, points: pts }) },
   ];
-  return pick(templates)();
+  return pickTiered(templates, diff)();
 }
 
-function makeSAQ_ar(topic: string, kb: KBLesson | null, diff: string, subject?: string): WQ {
+function makeSAQ_ar(topic: string, kb: KBLesson | null, diff: string, subject?: string, allowRepeat: boolean = true, figures: boolean = false): WQ {
   const pts = saPts(diff);
-  const math = tryMathPractice('short_answer', topic, kb, diff, 'ar', pts, subject);
+  const math = takeFromBankOrStop('short_answer', topic, kb, diff, 'ar', pts, subject, allowRepeat, figures);
   if (math) return math;
-  const t0 = kb?.keyTerms?.[0];
-  const t1 = kb?.keyTerms?.[1];
-  const c0 = kb?.keyConceptsAr?.[0] ?? topic;
-  const c1 = kb?.keyConceptsAr?.[1] ?? `تطبيق ${topic}`;
-  const templates: Array<() => WQ> = [
-    () => ({ text: `اشرح بأسلوبك الخاص مفهوم ${t0?.ar ?? topic} مع إعطاء مثال تطبيقي.`, answer: t0 ? `التعريف: ${t0.definitionAr.substring(0, 60)}... + مثال حياتي.` : `التعريف الدقيق + مثال واضح.`, points: pts }),
-    () => ({ text: `صِف الخطوات المنهجية التي تتبعها لحل مسألة تتعلق بـ${topic}. استخدم قائمة مرقّمة.`, answer: 'الخطوات: 1. تحديد المعطيات 2. اختيار الأسلوب 3. التنفيذ 4. التحقق.', points: pts }),
-    () => ({ text: `كيف يرتبط ${topic} بما درسناه سابقًا؟ اذكر ارتباطًا واحدًا على الأقل وفسّره.`, answer: 'ارتباط منطقي موثّق مع وحدة أو مادة سابقة.', points: pts }),
-    () => ({ text: `ما أهمية دراسة ${topic}؟ اذكر فائدتين على الأقل وأعطِ مثالًا لكل منهما.`, answer: 'فائدتان: 1. بناء مهارة… 2. تطبيق على… مع مثالين.', points: pts }),
-    () => ({ text: `قارن بين ${c0} و${c1} من حيث التعريف والتطبيق.`, answer: `${c0} يختلف عن ${c1} في: الآلية / التطبيق / النتيجة.`, points: pts }),
-    () => ({ text: `أعطِ مثالًا حياتيًا على تطبيق ${topic} وفسّر كيف يرتبط بالمفهوم العلمي.`, answer: 'مثال واضح + ربط بالمفهوم: المبدأ العلمي الذي يفسّره.', points: pts }),
-    () => ({ text: t1 ? `ما العلاقة بين ${t0?.ar ?? c0} و${t1.ar}؟ اشرح بمثال.` : `اشرح كيف يساعدك فهم ${topic} في حل مسائل من الحياة اليومية.`, answer: t1 ? `العلاقة: ${t0?.ar ?? c0} يؤدي إلى / يُسبب / يرتبط بـ${t1.ar}.` : 'وصف تطبيق حياتي ملموس مع تفسير.', points: pts }),
+  const t0 = kb?.keyTerms?.filter(t => t.ar?.trim())[0];
+  const t1 = kb?.keyTerms?.filter(t => t.ar?.trim())[1];
+  const c0 = kb?.keyConceptsAr?.[0]?.trim() || topic;
+  const c1 = kb?.keyConceptsAr?.[1]?.trim() || `تطبيق ${topic}`;
+  const templates: TieredTemplate[] = [
+    { tier: 'easy', make: () => ({ text: `اشرح بأسلوبك الخاص مفهوم ${t0?.ar ?? topic} مع إعطاء مثال تطبيقي.`, answer: defWords(t0?.definitionAr, 10) ? `التعريف: ${defWords(t0?.definitionAr, 10)}... + مثال حياتي.` : `التعريف الدقيق + مثال واضح.`, points: pts }) },
+    { tier: 'easy', make: () => ({ text: `صِف الخطوات المنهجية التي تتبعها لحل مسألة تتعلق بـ${topic}. استخدم قائمة مرقّمة.`, answer: 'الخطوات: 1. تحديد المعطيات 2. اختيار الأسلوب 3. التنفيذ 4. التحقق.', points: pts }) },
+    { tier: 'medium', make: () => ({ text: `كيف يرتبط ${topic} بما درسناه سابقًا؟ اذكر ارتباطًا واحدًا على الأقل وفسّره.`, answer: 'ارتباط منطقي موثّق مع وحدة أو مادة سابقة.', points: pts }) },
+    { tier: 'medium', make: () => ({ text: `ما أهمية دراسة ${topic}؟ اذكر فائدتين على الأقل وأعطِ مثالًا لكل منهما.`, answer: 'فائدتان: 1. بناء مهارة… 2. تطبيق على… مع مثالين.', points: pts }) },
+    { tier: 'hard', make: () => ({ text: `قارن بين ${c0} و${c1} من حيث التعريف والتطبيق.`, answer: `${c0} يختلف عن ${c1} في: الآلية / التطبيق / النتيجة.`, points: pts }) },
+    { tier: 'medium', make: () => ({ text: `أعطِ مثالًا حياتيًا على تطبيق ${topic} وفسّر كيف يرتبط بالمفهوم العلمي.`, answer: 'مثال واضح + ربط بالمفهوم: المبدأ العلمي الذي يفسّره.', points: pts }) },
+    { tier: 'hard', make: () => ({ text: t1 ? `ما العلاقة بين ${t0?.ar ?? c0} و${t1.ar}؟ اشرح بمثال.` : `اشرح كيف يساعدك فهم ${topic} في حل مسائل من الحياة اليومية.`, answer: t1 ? `العلاقة: ${t0?.ar ?? c0} يؤدي إلى / يُسبب / يرتبط بـ${t1.ar}.` : 'وصف تطبيق حياتي ملموس مع تفسير.', points: pts }) },
   ];
-  return pick(templates)();
+  return pickTiered(templates, diff)();
 }
 
-function makeFBQ_ar(topic: string, kb: KBLesson | null, diff: string, subject?: string): WQ {
+function makeFBQ_ar(topic: string, kb: KBLesson | null, diff: string, subject?: string, allowRepeat: boolean = true, figures: boolean = false): WQ {
   const pts = fbPts(diff);
-  const math = tryMathPractice('fill_blank', topic, kb, diff, 'ar', pts, subject);
+  const math = takeFromBankOrStop('fill_blank', topic, kb, diff, 'ar', pts, subject, allowRepeat, figures);
   if (math) return math;
-  const t0 = kb?.keyTerms?.[0];
-  const t1 = kb?.keyTerms?.[1];
-  const c0 = kb?.keyConceptsAr?.[0] ?? topic;
-  const templates: Array<() => WQ> = [
-    () => ({ text: `${t0?.ar ?? topic} هو __________ يُعرَّف بأنه __________.`, answer: `${t0?.ar ?? topic} / ${t0?.definitionAr?.split(' ').slice(0, 4).join(' ') ?? 'الإجابة في الكتاب'}`, points: pts }),
-    () => ({ text: `عند تطبيق ${topic}، فإن __________ يتغير نتيجة __________.`, answer: 'المتغير / السبب (راجع الكتاب المدرسي)', points: pts }),
-    () => ({ text: `الخطوات الثلاث الرئيسية لتطبيق ${topic} هي: __________، __________، __________.`, answer: '1. تحديد المعطيات 2. التطبيق 3. التحقق', points: pts }),
-    () => ({ text: `${c0} يرتبط بـ__________ ويؤدي إلى __________.`, answer: `${c0} / الظاهرة أو النتيجة المرتبطة به`, points: pts }),
-    () => ({ text: t1 ? `الفرق الرئيسي بين ${t0?.ar ?? c0} و${t1.ar} هو أن __________ بينما __________.` : `القاعدة الأساسية في ${topic} تنص على أن __________ يؤدي إلى __________.`, answer: t1 ? `${t0?.ar ?? c0}: … / ${t1.ar}: …` : 'القاعدة / النتيجة (راجع الكتاب)', points: pts }),
-    () => ({ text: `عندما يزداد __________ في سياق ${topic}، يتغير __________ وفقًا لذلك.`, answer: 'المتغير المستقل / المتغير التابع', points: pts }),
+  const t0 = kb?.keyTerms?.filter(t => t.ar?.trim())[0];
+  const t1 = kb?.keyTerms?.filter(t => t.ar?.trim())[1];
+  const c0 = kb?.keyConceptsAr?.[0]?.trim() || topic;
+  const templates: TieredTemplate[] = [
+    { tier: 'easy', make: () => ({ text: `أكمل: ${t0?.ar ?? topic} يُعرَّف بأنه __________.`, answer: defWords(t0?.definitionAr, 6) ?? 'راجع تعريف الكتاب المدرسي', points: pts }) },
+    { tier: 'medium', make: () => ({ text: `عند تطبيق ${topic}، فإن __________ يتغير نتيجة __________.`, answer: 'المتغير / السبب (راجع الكتاب المدرسي)', points: pts }) },
+    { tier: 'easy', make: () => ({ text: `الخطوات الثلاث الرئيسية لتطبيق ${topic} هي: __________، __________، __________.`, answer: '1. تحديد المعطيات 2. التطبيق 3. التحقق', points: pts }) },
+    { tier: 'medium', make: () => ({ text: `${c0} يرتبط بمفهوم أساسي ويؤدي إلى نتيجة محددة — اذكرهما.`, answer: 'يذكر الطالب المفهوم المرتبط والنتيجة المترتبة عليه (راجع الكتاب المدرسي)', points: pts }) },
+    { tier: 'hard', make: () => ({ text: t1 ? `الفرق الرئيسي بين ${t0?.ar ?? c0} و${t1.ar} هو أن __________ بينما __________.` : `القاعدة الأساسية في ${topic} تنص على أن __________ يؤدي إلى __________.`, answer: t1 ? `يختلف ${t0?.ar ?? c0} عن ${t1.ar} في التعريف والتطبيق (راجع تعريف كل منهما في الكتاب المدرسي)` : 'القاعدة / النتيجة (راجع الكتاب)', points: pts }) },
+    { tier: 'hard', make: () => ({ text: `عندما يزداد __________ في سياق ${topic}، يتغير __________ وفقًا لذلك.`, answer: 'المتغير المستقل / المتغير التابع', points: pts }) },
   ];
-  return pick(templates)();
+  return pickTiered(templates, diff)();
 }
 
-function makeTFQ_ar(topic: string, kb: KBLesson | null, _diff: string, subject?: string): WQ {
-  const pts = tfPts(_diff);
-  const math = tryMathPractice('true_false', topic, kb, _diff, 'ar', pts, subject);
+function makeTFQ_ar(topic: string, kb: KBLesson | null, diff: string, subject?: string, allowRepeat: boolean = true, figures: boolean = false): WQ {
+  const pts = tfPts(diff);
+  const math = takeFromBankOrStop('true_false', topic, kb, diff, 'ar', pts, subject, allowRepeat, figures);
   if (math) return math;
-  const c0 = kb?.keyConceptsAr?.[0] ?? topic;
-  const c1 = kb?.keyConceptsAr?.[1] ?? `تطبيق ${topic}`;
-  const templates: Array<() => WQ> = [
-    () => ({ text: `${c0} يُعدّ من الأسس الجوهرية في ${topic}.`, options: ['صح', 'خطأ'], answer: 'صح', points: pts }),
-    () => ({ text: `يمكن إتقان ${topic} دون فهم ${c1}.`, options: ['صح', 'خطأ'], answer: 'خطأ', points: pts }),
-    () => ({ text: `${topic} له تطبيقات واسعة في الحياة اليومية خارج الفصل الدراسي.`, options: ['صح', 'خطأ'], answer: 'صح', points: pts }),
-    () => ({ text: `المعرفة السابقة غير ضرورية لفهم ${topic}.`, options: ['صح', 'خطأ'], answer: 'خطأ', points: pts }),
-    () => ({ text: `إتقان ${topic} يتطلب الفهم العميق قبل الحفظ.`, options: ['صح', 'خطأ'], answer: 'صح', points: pts }),
-    () => ({ text: `${topic} مستقل تمامًا ولا يرتبط بمواضيع الوحدات الأخرى.`, options: ['صح', 'خطأ'], answer: 'خطأ', points: pts }),
-    () => ({ text: `تطبيق ${topic} في مسائل جديدة يُعدّ دليلًا على الإتقان الحقيقي.`, options: ['صح', 'خطأ'], answer: 'صح', points: pts }),
-    () => ({ text: `جميع مسائل ${topic} لها أسلوب حل واحد فقط.`, options: ['صح', 'خطأ'], answer: 'خطأ', points: pts }),
+  const c0 = kb?.keyConceptsAr?.[0]?.trim() || topic;
+  const c1 = kb?.keyConceptsAr?.[1]?.trim() || `تطبيق ${topic}`;
+  const templates: TieredTemplate[] = [
+    { tier: 'easy', make: () => ({ text: `${c0} يُعدّ من الأسس الجوهرية في ${topic}.`, options: ['صح', 'خطأ'], answer: 'صح', points: pts }) },
+    { tier: 'medium', make: () => ({ text: `يمكن إتقان ${topic} دون فهم ${c1}.`, options: ['صح', 'خطأ'], answer: 'خطأ', points: pts }) },
+    { tier: 'easy', make: () => ({ text: `${topic} له تطبيقات واسعة في الحياة اليومية خارج الفصل الدراسي.`, options: ['صح', 'خطأ'], answer: 'صح', points: pts }) },
+    { tier: 'easy', make: () => ({ text: `المعرفة السابقة غير ضرورية لفهم ${topic}.`, options: ['صح', 'خطأ'], answer: 'خطأ', points: pts }) },
+    { tier: 'medium', make: () => ({ text: `${topic} مستقل تمامًا ولا يرتبط بمواضيع الوحدات الأخرى.`, options: ['صح', 'خطأ'], answer: 'خطأ', points: pts }) },
+    { tier: 'hard', make: () => ({ text: `تطبيق ${topic} في مسائل جديدة يُعدّ دليلًا على الإتقان الحقيقي.`, options: ['صح', 'خطأ'], answer: 'صح', points: pts }) },
+    { tier: 'hard', make: () => ({ text: `جميع مسائل ${topic} لها أسلوب حل واحد فقط.`, options: ['صح', 'خطأ'], answer: 'خطأ', points: pts }) },
   ];
-  return pick(templates)();
+  return pickTiered(templates, diff)();
 }
 
 /** Real-life word problem aligned with "حل مسائل حياتية" curriculum phrasing. */
-function makeWPQ_ar(topic: string, kb: KBLesson | null, diff: string, subject?: string): WQ {
+function makeWPQ_ar(topic: string, kb: KBLesson | null, diff: string, subject?: string, allowRepeat: boolean = true, figures: boolean = false): WQ {
   const pts = saPts(diff);
-  const math = tryMathPractice('word_problem', topic, kb, diff, 'ar', pts, subject);
+  const math = takeFromBankOrStop('word_problem', topic, kb, diff, 'ar', pts, subject, allowRepeat, figures);
   if (math) return math;
-  const c0 = kb?.keyConceptsAr?.[0] ?? topic;
+  const c0 = kb?.keyConceptsAr?.[0]?.trim() || topic;
   const obj = kb?.objectives?.find(o => /حياتي|مسألة|نمذج/.test(o));
-  const templates: Array<() => WQ> = [
-    () => ({
+  const templates: TieredTemplate[] = [
+    { tier: 'easy', make: () => ({
       text: `مسألة حياتية: يحتاج محلّ تجاري إلى تطبيق «${topic}» لحساب تكلفة عرض ترويجي. اكتب المعطيات اللازمة، ثم حل المسألة مبيّنًا خطواتك.`,
       answer: `نمذجة الموقف بمفاهيم ${topic}، ثم الحل خطوة بخطوة والتحقق من المعقولية.`,
       points: pts,
-    }),
-    () => ({
+    }) },
+    { tier: 'medium', make: () => ({
       text: `مسألة حياتية: تريد عائلة تخطيط ميزانية أسبوعية باستخدام ${c0}. صِغ مسألة من واقع الحياة تتطلب ${topic}، ثم حلّها.`,
       answer: `صياغة موقف حقيقي + تطبيق ${topic} + إجابة عددية مع وحدات إن لزم.`,
       points: pts,
-    }),
-    () => ({
+    }) },
+    { tier: 'hard', make: () => ({
       text: obj
         ? `مسألة حياتية مرتبطة بنتاج الدرس («${obj}»): صف موقفًا يوميًا، ثم حلّه باستعمال ${topic}.`
         : `مسألة حياتية: مهندس يحتاج ${topic} لتقدير كمية مواد لمشروع صغير. اكتب المعطيات وحل المسألة.`,
       answer: `تحديد المعطيات والمطلوب، اختيار الأسلوب المناسب لـ${topic}، الحل والتحقق.`,
       points: pts,
-    }),
+    }) },
   ];
-  return pick(templates)();
+  return pickTiered(templates, diff)();
 }
 
 function makePriorReviewQ_ar(concept: string): WQ {
@@ -415,109 +788,108 @@ function makePriorReviewQ_ar(concept: string): WQ {
 
 // ─── English question factories ───────────────────────────────────────────────
 
-function makeMCQ_en(topic: string, kb: KBLesson | null, diff: string, subject?: string): WQ {
+function makeMCQ_en(topic: string, kb: KBLesson | null, diff: string, subject?: string, allowRepeat: boolean = true, figures: boolean = false): WQ {
   const pts = mcPts(diff);
-  const math = tryMathPractice('multiple_choice', topic, kb, diff, 'en', pts, subject);
+  const math = takeFromBankOrStop('multiple_choice', topic, kb, diff, 'en', pts, subject, allowRepeat, figures);
   if (math) return math;
-  const t0 = kb?.keyTerms?.[0];
-  const t1 = kb?.keyTerms?.[1];
-  const c0 = kb?.keyConceptsEn?.[0] ?? topic;
-  const c1 = kb?.keyConceptsEn?.[1] ?? `application of ${topic}`;
-  const correct0 = t0?.definitionEn?.substring(0, 60) ?? `The correct description of ${topic}`;
-  const templates: Array<() => WQ> = [
-    () => ({ text: `Which of the following correctly defines ${t0?.en ?? topic}?`, options: placeCorrect(correct0, [`An unrelated concept`, 'A description of a different phenomenon', 'None of the above']), answer: correct0, points: pts }),
-    () => ({ text: `When applying ${topic} to a real-world problem, what is the first step?`, options: placeCorrect('Identify what is given and what is asked', ['Write the final answer immediately', 'Guess the answer without analysis', 'Ignore any missing data']), answer: 'Identify what is given and what is asked', points: pts }),
-    () => ({ text: `Which of the following is NOT a characteristic of ${c0}?`, options: placeCorrect('It requires no prior practice', ['It has consistent rules', 'It builds on prior knowledge', 'It applies across multiple contexts']), answer: 'It requires no prior practice', points: pts }),
-    () => ({ text: `What is the most effective approach when analysing a problem involving ${topic}?`, options: placeCorrect('Systematic step-by-step analysis', ['Random guessing', 'Relying solely on memory', 'Avoiding fundamental rules']), answer: 'Systematic step-by-step analysis', points: pts }),
-    () => ({ text: `What is the main difference between ${c0} and ${c1}?`, options: placeCorrect('They differ in mechanism and application', ['There is no difference', 'One is always more important', 'They are unrelated to this topic']), answer: 'They differ in mechanism and application', points: pts }),
-    () => ({ text: `Which statement best captures the application of ${topic}?`, options: placeCorrect('Used to solve real, diverse problems', ['Limited to theory only', 'Unrelated to other subjects', 'Cannot be applied outside the textbook']), answer: 'Used to solve real, diverse problems', points: pts }),
-    () => ({ text: `What is the best way to demonstrate mastery of ${topic}?`, options: placeCorrect('Solve new problems and explain your reasoning', ['Memorise definitions without understanding', 'Copy examples from the textbook', 'Watch a video about the topic only']), answer: 'Solve new problems and explain your reasoning', points: pts }),
-    () => ({ text: `Which of the following is a valid real-world example of ${topic}?`, options: placeCorrect(t1 ? `Using ${t1.en} to explain a phenomenon` : `Applying it to solve a practical problem`, ['An unrelated example', 'An example from a different topic', 'There are no real applications']), answer: t1 ? `Using ${t1.en} to explain a phenomenon` : `Applying it to solve a practical problem`, points: pts }),
+  const t0 = kb?.keyTerms?.filter(t => t.en?.trim())[0];
+  const t1 = kb?.keyTerms?.filter(t => t.en?.trim())[1];
+  const c0 = kb?.keyConceptsEn?.[0]?.trim() || topic;
+  const c1 = kb?.keyConceptsEn?.[1]?.trim() || `application of ${topic}`;
+  const correct0 = defChars(t0?.definitionEn, 60) ?? `The correct description of ${topic}`;
+  const templates: TieredTemplate[] = [
+    { tier: 'easy', make: () => ({ text: `Which of the following correctly defines ${t0?.en ?? topic}?`, options: placeCorrect(correct0, [`An unrelated concept`, 'A description of a different phenomenon', 'None of the above']), answer: correct0, points: pts }) },
+    { tier: 'medium', make: () => ({ text: `When applying ${topic} to a real-world problem, what is the first step?`, options: placeCorrect('Identify what is given and what is asked', ['Write the final answer immediately', 'Guess the answer without analysis', 'Ignore any missing data']), answer: 'Identify what is given and what is asked', points: pts }) },
+    { tier: 'medium', make: () => ({ text: `Which of the following is NOT a characteristic of ${c0}?`, options: placeCorrect('It requires no prior practice', ['It has consistent rules', 'It builds on prior knowledge', 'It applies across multiple contexts']), answer: 'It requires no prior practice', points: pts }) },
+    { tier: 'medium', make: () => ({ text: `What is the most effective approach when analysing a problem involving ${topic}?`, options: placeCorrect('Systematic step-by-step analysis', ['Random guessing', 'Relying solely on memory', 'Avoiding fundamental rules']), answer: 'Systematic step-by-step analysis', points: pts }) },
+    { tier: 'hard', make: () => ({ text: `What is the main difference between ${c0} and ${c1}?`, options: placeCorrect('They differ in mechanism and application', ['There is no difference', 'One is always more important', 'They are unrelated to this topic']), answer: 'They differ in mechanism and application', points: pts }) },
+    { tier: 'hard', make: () => ({ text: `Which statement best captures the application of ${topic}?`, options: placeCorrect('Used to solve real, diverse problems', ['Limited to theory only', 'Unrelated to other subjects', 'Cannot be applied outside the textbook']), answer: 'Used to solve real, diverse problems', points: pts }) },
+    { tier: 'hard', make: () => ({ text: `What is the best way to demonstrate mastery of ${topic}?`, options: placeCorrect('Solve new problems and explain your reasoning', ['Memorise definitions without understanding', 'Copy examples from the textbook', 'Watch a video about the topic only']), answer: 'Solve new problems and explain your reasoning', points: pts }) },
+    { tier: 'easy', make: () => ({ text: `Which of the following is a valid real-world example of ${topic}?`, options: placeCorrect(t1 ? `Using ${t1.en} to explain a phenomenon` : `Applying it to solve a practical problem`, ['An unrelated example', 'An example from a different topic', 'There are no real applications']), answer: t1 ? `Using ${t1.en} to explain a phenomenon` : `Applying it to solve a practical problem`, points: pts }) },
   ];
-  return pick(templates)();
+  return pickTiered(templates, diff)();
 }
 
-function makeSAQ_en(topic: string, kb: KBLesson | null, diff: string, subject?: string): WQ {
+function makeSAQ_en(topic: string, kb: KBLesson | null, diff: string, subject?: string, allowRepeat: boolean = true, figures: boolean = false): WQ {
   const pts = saPts(diff);
-  const math = tryMathPractice('short_answer', topic, kb, diff, 'en', pts, subject);
+  const math = takeFromBankOrStop('short_answer', topic, kb, diff, 'en', pts, subject, allowRepeat, figures);
   if (math) return math;
-  const t0 = kb?.keyTerms?.[0];
-  const t1 = kb?.keyTerms?.[1];
-  const c0 = kb?.keyConceptsEn?.[0] ?? topic;
-  const c1 = kb?.keyConceptsEn?.[1] ?? `application of ${topic}`;
-  const templates: Array<() => WQ> = [
-    () => ({ text: `Explain in your own words what ${t0?.en ?? topic} means and give one real-world example.`, answer: t0 ? `Definition: ${t0.definitionEn.substring(0, 60)}... + real example.` : 'Accurate definition + concrete example.', points: pts }),
-    () => ({ text: `Describe the systematic steps you would follow to solve a problem involving ${topic}. Use a numbered list.`, answer: 'Steps: 1. Identify given/asked 2. Choose method 3. Execute 4. Verify.', points: pts }),
-    () => ({ text: `How is ${topic} connected to what we have studied previously? Give at least one documented connection.`, answer: 'Logical, documented connection to a prior unit or subject.', points: pts }),
-    () => ({ text: `State two benefits of studying ${topic} and give a real-world example for each.`, answer: 'Benefit 1: … example. Benefit 2: … example.', points: pts }),
-    () => ({ text: `Compare ${c0} and ${c1} in terms of definition and application.`, answer: `${c0} differs from ${c1} in: mechanism / application / outcome.`, points: pts }),
-    () => ({ text: `Give a real-world example of ${topic} and explain how it relates to the scientific concept.`, answer: 'Clear example + explanation of the scientific principle it illustrates.', points: pts }),
-    () => ({ text: t1 ? `Explain the relationship between ${t0?.en ?? c0} and ${t1.en}. Illustrate with an example.` : `Explain how understanding ${topic} helps solve everyday problems.`, answer: t1 ? `${t0?.en ?? c0} leads to / causes / relates to ${t1.en}.` : 'Concrete real-world application with explanation.', points: pts }),
+  const t0 = kb?.keyTerms?.filter(t => t.en?.trim())[0];
+  const t1 = kb?.keyTerms?.filter(t => t.en?.trim())[1];
+  const c0 = kb?.keyConceptsEn?.[0]?.trim() || topic;
+  const c1 = kb?.keyConceptsEn?.[1]?.trim() || `application of ${topic}`;
+  const templates: TieredTemplate[] = [
+    { tier: 'easy', make: () => ({ text: `Explain in your own words what ${t0?.en ?? topic} means and give one real-world example.`, answer: defChars(t0?.definitionEn, 60) ? `Definition: ${defChars(t0?.definitionEn, 60)}... + real example.` : 'Accurate definition + concrete example.', points: pts }) },
+    { tier: 'easy', make: () => ({ text: `Describe the systematic steps you would follow to solve a problem involving ${topic}. Use a numbered list.`, answer: 'Steps: 1. Identify given/asked 2. Choose method 3. Execute 4. Verify.', points: pts }) },
+    { tier: 'medium', make: () => ({ text: `How is ${topic} connected to what we have studied previously? Give at least one documented connection.`, answer: 'Logical, documented connection to a prior unit or subject.', points: pts }) },
+    { tier: 'medium', make: () => ({ text: `State two benefits of studying ${topic} and give a real-world example for each.`, answer: 'Benefit 1: … example. Benefit 2: … example.', points: pts }) },
+    { tier: 'hard', make: () => ({ text: `Compare ${c0} and ${c1} in terms of definition and application.`, answer: `${c0} differs from ${c1} in: mechanism / application / outcome.`, points: pts }) },
+    { tier: 'medium', make: () => ({ text: `Give a real-world example of ${topic} and explain how it relates to the scientific concept.`, answer: 'Clear example + explanation of the scientific principle it illustrates.', points: pts }) },
+    { tier: 'hard', make: () => ({ text: t1 ? `Explain the relationship between ${t0?.en ?? c0} and ${t1.en}. Illustrate with an example.` : `Explain how understanding ${topic} helps solve everyday problems.`, answer: t1 ? `${t0?.en ?? c0} leads to / causes / relates to ${t1.en}.` : 'Concrete real-world application with explanation.', points: pts }) },
   ];
-  return pick(templates)();
+  return pickTiered(templates, diff)();
 }
 
-function makeFBQ_en(topic: string, kb: KBLesson | null, diff: string, subject?: string): WQ {
+function makeFBQ_en(topic: string, kb: KBLesson | null, diff: string, subject?: string, allowRepeat: boolean = true, figures: boolean = false): WQ {
   const pts = fbPts(diff);
-  const math = tryMathPractice('fill_blank', topic, kb, diff, 'en', pts, subject);
+  const math = takeFromBankOrStop('fill_blank', topic, kb, diff, 'en', pts, subject, allowRepeat, figures);
   if (math) return math;
-  const t0 = kb?.keyTerms?.[0];
-  const t1 = kb?.keyTerms?.[1];
-  const c0 = kb?.keyConceptsEn?.[0] ?? topic;
-  const templates: Array<() => WQ> = [
-    () => ({ text: `${t0?.en ?? topic} is __________ characterised by __________.`, answer: `${t0?.en ?? topic} / ${t0?.definitionEn?.split(' ').slice(0, 4).join(' ') ?? 'see textbook'}`, points: pts }),
-    () => ({ text: `When applying ${topic}, __________ changes as a result of __________.`, answer: 'The dependent variable / the cause (see textbook)', points: pts }),
-    () => ({ text: `The three main steps for applying ${topic} are: __________, __________, and __________.`, answer: '1. Identify given 2. Apply method 3. Verify', points: pts }),
-    () => ({ text: `${c0} is related to __________ and leads to __________.`, answer: `${c0} / related phenomenon or outcome`, points: pts }),
-    () => ({ text: t1 ? `The main difference between ${t0?.en ?? c0} and ${t1.en} is that __________ while __________.` : `The fundamental rule of ${topic} states that __________ results in __________.`, answer: t1 ? `${t0?.en ?? c0}: … / ${t1.en}: …` : 'The rule / the outcome (see textbook)', points: pts }),
-    () => ({ text: `When __________ increases in the context of ${topic}, __________ changes proportionally.`, answer: 'The independent variable / the dependent variable', points: pts }),
+  const t0 = kb?.keyTerms?.filter(t => t.en?.trim())[0];
+  const t1 = kb?.keyTerms?.filter(t => t.en?.trim())[1];
+  const c0 = kb?.keyConceptsEn?.[0]?.trim() || topic;
+  const templates: TieredTemplate[] = [
+    { tier: 'easy', make: () => ({ text: `${t0?.en ?? topic} is __________ characterised by __________.`, answer: `${t0?.en ?? topic} / ${defWords(t0?.definitionEn, 4) ?? 'see textbook'}`, points: pts }) },
+    { tier: 'medium', make: () => ({ text: `When applying ${topic}, __________ changes as a result of __________.`, answer: 'The dependent variable / the cause (see textbook)', points: pts }) },
+    { tier: 'easy', make: () => ({ text: `The three main steps for applying ${topic} are: __________, __________, and __________.`, answer: '1. Identify given 2. Apply method 3. Verify', points: pts }) },
+    { tier: 'medium', make: () => ({ text: `${c0} is related to __________ and leads to __________.`, answer: `${c0} / related phenomenon or outcome`, points: pts }) },
+    { tier: 'hard', make: () => ({ text: t1 ? `The main difference between ${t0?.en ?? c0} and ${t1.en} is that __________ while __________.` : `The fundamental rule of ${topic} states that __________ results in __________.`, answer: t1 ? `${t0?.en ?? c0}: … / ${t1.en}: …` : 'The rule / the outcome (see textbook)', points: pts }) },
+    { tier: 'hard', make: () => ({ text: `When __________ increases in the context of ${topic}, __________ changes proportionally.`, answer: 'The independent variable / the dependent variable', points: pts }) },
   ];
-  return pick(templates)();
+  return pickTiered(templates, diff)();
 }
 
-function makeTFQ_en(topic: string, kb: KBLesson | null, _diff: string, subject?: string): WQ {
-  const pts = tfPts(_diff);
-  const math = tryMathPractice('true_false', topic, kb, _diff, 'en', pts, subject);
+function makeTFQ_en(topic: string, kb: KBLesson | null, diff: string, subject?: string, allowRepeat: boolean = true, figures: boolean = false): WQ {
+  const pts = tfPts(diff);
+  const math = takeFromBankOrStop('true_false', topic, kb, diff, 'en', pts, subject, allowRepeat, figures);
   if (math) return math;
-  const c0 = kb?.keyConceptsEn?.[0] ?? topic;
-  const c1 = kb?.keyConceptsEn?.[1] ?? `application of ${topic}`;
-  const templates: Array<() => WQ> = [
-    () => ({ text: `${c0} is one of the core foundations of ${topic}.`, options: ['True', 'False'], answer: 'True', points: pts }),
-    () => ({ text: `${topic} can be mastered without understanding ${c1}.`, options: ['True', 'False'], answer: 'False', points: pts }),
-    () => ({ text: `${topic} has broad applications in daily life beyond the classroom.`, options: ['True', 'False'], answer: 'True', points: pts }),
-    () => ({ text: `Prior knowledge is unnecessary for understanding ${topic}.`, options: ['True', 'False'], answer: 'False', points: pts }),
-    () => ({ text: `Mastering ${topic} requires deep understanding before memorisation.`, options: ['True', 'False'], answer: 'True', points: pts }),
-    () => ({ text: `${topic} is completely independent and unrelated to other topics in this unit.`, options: ['True', 'False'], answer: 'False', points: pts }),
-    () => ({ text: `Successfully applying ${topic} to unfamiliar problems demonstrates genuine mastery.`, options: ['True', 'False'], answer: 'True', points: pts }),
-    () => ({ text: `All problems involving ${topic} can be solved using only one fixed method.`, options: ['True', 'False'], answer: 'False', points: pts }),
+  const c0 = kb?.keyConceptsEn?.[0]?.trim() || topic;
+  const c1 = kb?.keyConceptsEn?.[1]?.trim() || `application of ${topic}`;
+  const templates: TieredTemplate[] = [
+    { tier: 'easy', make: () => ({ text: `${c0} is one of the core foundations of ${topic}.`, options: ['True', 'False'], answer: 'True', points: pts }) },
+    { tier: 'medium', make: () => ({ text: `${topic} can be mastered without understanding ${c1}.`, options: ['True', 'False'], answer: 'False', points: pts }) },
+    { tier: 'easy', make: () => ({ text: `${topic} has broad applications in daily life beyond the classroom.`, options: ['True', 'False'], answer: 'True', points: pts }) },
+    { tier: 'easy', make: () => ({ text: `Prior knowledge is unnecessary for understanding ${topic}.`, options: ['True', 'False'], answer: 'False', points: pts }) },
+    { tier: 'medium', make: () => ({ text: `${topic} is completely independent and unrelated to other topics in this unit.`, options: ['True', 'False'], answer: 'False', points: pts }) },
+    { tier: 'hard', make: () => ({ text: `Successfully applying ${topic} to unfamiliar problems demonstrates genuine mastery.`, options: ['True', 'False'], answer: 'True', points: pts }) },
+    { tier: 'hard', make: () => ({ text: `All problems involving ${topic} can be solved using only one fixed method.`, options: ['True', 'False'], answer: 'False', points: pts }) },
   ];
-  return pick(templates)();
+  return pickTiered(templates, diff)();
 }
 
 /** Real-life word problem aligned with curriculum "solve real-life problems" outcomes. */
-function makeWPQ_en(topic: string, kb: KBLesson | null, diff: string, subject?: string): WQ {
+function makeWPQ_en(topic: string, kb: KBLesson | null, diff: string, subject?: string, allowRepeat: boolean = true, figures: boolean = false): WQ {
   const pts = saPts(diff);
-  const math = tryMathPractice('word_problem', topic, kb, diff, 'en', pts, subject);
+  const math = takeFromBankOrStop('word_problem', topic, kb, diff, 'en', pts, subject, allowRepeat, figures);
   if (math) return math;
-  const c0 = kb?.keyConceptsEn?.[0] ?? topic;
-  const templates: Array<() => WQ> = [
-    () => ({
+  const c0 = kb?.keyConceptsEn?.[0]?.trim() || topic;
+  const templates: TieredTemplate[] = [
+    { tier: 'easy', make: () => ({
       text: `Real-life problem: A shop needs to apply “${topic}” to price a promotion. List the given information, then solve step by step.`,
       answer: `Model the situation with ${topic}, solve step by step, and check reasonableness.`,
       points: pts,
-    }),
-    () => ({
+    }) },
+    { tier: 'medium', make: () => ({
       text: `Real-life problem: A family is planning a weekly budget using ${c0}. Write a everyday scenario that requires ${topic}, then solve it.`,
       answer: `Clear real-world setup + application of ${topic} + numerical answer with units if needed.`,
       points: pts,
-    }),
-    () => ({
+    }) },
+    { tier: 'hard', make: () => ({
       text: `Real-life problem: An engineer needs ${topic} to estimate materials for a small project. State the givens and solve.`,
       answer: `Identify givens and goal, choose a ${topic} method, solve and verify.`,
       points: pts,
-    }),
+    }) },
   ];
-  return pick(templates)();
+  return pickTiered(templates, diff)();
 }
 
 function makePriorReviewQ_en(concept: string): WQ {
@@ -550,32 +922,507 @@ function sectionTitleEn(type: QType, pts: number): string {
 }
 
 // ─── Quiz question factories ──────────────────────────────────────────────────
+// Each takes the tier the teacher asked for. These used to pass the literal
+// 'medium' at all six call sites, so the quiz difficulty picker changed
+// nothing at all: on the math path `tryMathPractice` forwards the tier to
+// `takeConcreteMath`, which filters the bank by `item.diff`, so an "easy" quiz
+// and a "difficult" quiz drew from the identical medium slice.
 
-function makeQuizMCQ_ar(topic: string, kb: KBLesson | null, pts: number, id: string, subject?: string): QuizQuestion {
-  const q = makeMCQ_ar(topic, kb, 'medium', subject);
-  return { id, type: 'multiple_choice', text: q.text, options: q.options, correctAnswer: q.answer, points: pts, explanation: `${q.answer} — راجع ${kb?.titleAr ?? topic} في الكتاب المدرسي.` };
+// Every quiz factory below passes `allowRepeat: false`, for the reason the
+// worksheet generator does: a quiz is one paper read top to bottom, so an item
+// served twice is the same question printed twice, not a fresh draw. Once a
+// lesson's concrete-bank family is spent, `takeFromBank` returns null and the
+// factory falls through to its own topic-templated question instead. Left at
+// the default `true`, 84% of chemistry quizzes and 10% of maths quizzes carried
+// a repeated stem (measured across every maths/chemistry lesson, 3 runs each) —
+// 100% for the small families (trig_apps, functions, vectors), worst case three
+// distinct questions out of six. The same measurement gave worksheets 0 in 1,530.
+function makeQuizMCQ_ar(topic: string, kb: KBLesson | null, pts: number, id: string, subject?: string, diff: DiffTier = 'medium', figures: boolean = false): QuizQuestion {
+  const q = makeMCQ_ar(topic, kb, diff, subject, false, figures);
+  return { id, type: 'multiple_choice', text: q.text, options: q.options, correctAnswer: q.answer, points: pts, explanation: `${q.answer} — راجع ${kb?.titleAr ?? topic} في الكتاب المدرسي.`, ...bankMark(q) };
 }
-function makeQuizMCQ_en(topic: string, kb: KBLesson | null, pts: number, id: string, subject?: string): QuizQuestion {
-  const q = makeMCQ_en(topic, kb, 'medium', subject);
-  return { id, type: 'multiple_choice', text: q.text, options: q.options, correctAnswer: q.answer, points: pts, explanation: `${q.answer} — See ${kb?.titleEn ?? topic} in the textbook.` };
+function makeQuizMCQ_en(topic: string, kb: KBLesson | null, pts: number, id: string, subject?: string, diff: DiffTier = 'medium', figures: boolean = false): QuizQuestion {
+  const q = makeMCQ_en(topic, kb, diff, subject, false, figures);
+  return { id, type: 'multiple_choice', text: q.text, options: q.options, correctAnswer: q.answer, points: pts, explanation: `${q.answer} — See ${kb?.titleEn ?? topic} in the textbook.`, ...bankMark(q) };
 }
 
-function makeQuizTF_ar(topic: string, kb: KBLesson | null, pts: number, id: string, subject?: string): QuizQuestion {
-  const q = makeTFQ_ar(topic, kb, 'medium', subject);
-  return { id, type: 'true_false', text: q.text, options: ['صح', 'خطأ'], correctAnswer: q.answer, points: pts, explanation: `الإجابة "${q.answer}" — ${q.text}` };
+function makeQuizTF_ar(topic: string, kb: KBLesson | null, pts: number, id: string, subject?: string, diff: DiffTier = 'medium', figures: boolean = false): QuizQuestion {
+  const q = makeTFQ_ar(topic, kb, diff, subject, false, figures);
+  return { id, type: 'true_false', text: q.text, options: ['صح', 'خطأ'], correctAnswer: q.answer, points: pts, explanation: `الإجابة "${q.answer}" — ${q.text}`, ...bankMark(q) };
 }
-function makeQuizTF_en(topic: string, kb: KBLesson | null, pts: number, id: string, subject?: string): QuizQuestion {
-  const q = makeTFQ_en(topic, kb, 'medium', subject);
-  return { id, type: 'true_false', text: q.text, options: ['True', 'False'], correctAnswer: q.answer, points: pts, explanation: `The answer is "${q.answer}" — ${q.text}` };
+function makeQuizTF_en(topic: string, kb: KBLesson | null, pts: number, id: string, subject?: string, diff: DiffTier = 'medium', figures: boolean = false): QuizQuestion {
+  const q = makeTFQ_en(topic, kb, diff, subject, false, figures);
+  return { id, type: 'true_false', text: q.text, options: ['True', 'False'], correctAnswer: q.answer, points: pts, explanation: `The answer is "${q.answer}" — ${q.text}`, ...bankMark(q) };
 }
 
-function makeQuizSA_ar(topic: string, kb: KBLesson | null, pts: number, id: string, subject?: string): QuizQuestion {
-  const q = makeSAQ_ar(topic, kb, 'medium', subject);
-  return { id, type: 'short_answer', text: q.text, correctAnswer: q.answer, points: pts, explanation: `إجابة كاملة: ${q.answer}` };
+function makeQuizFB_ar(topic: string, kb: KBLesson | null, pts: number, id: string, subject?: string, diff: DiffTier = 'medium', figures: boolean = false): QuizQuestion {
+  const q = makeFBQ_ar(topic, kb, diff, subject, false, figures);
+  return { id, type: 'fill_blank', text: q.text, correctAnswer: q.answer, points: pts, explanation: `الإجابة: ${q.answer}`, ...bankMark(q) };
 }
-function makeQuizSA_en(topic: string, kb: KBLesson | null, pts: number, id: string, subject?: string): QuizQuestion {
-  const q = makeSAQ_en(topic, kb, 'medium', subject);
-  return { id, type: 'short_answer', text: q.text, correctAnswer: q.answer, points: pts, explanation: `Full answer: ${q.answer}` };
+function makeQuizFB_en(topic: string, kb: KBLesson | null, pts: number, id: string, subject?: string, diff: DiffTier = 'medium', figures: boolean = false): QuizQuestion {
+  const q = makeFBQ_en(topic, kb, diff, subject, false, figures);
+  return { id, type: 'fill_blank', text: q.text, correctAnswer: q.answer, points: pts, explanation: `Answer: ${q.answer}`, ...bankMark(q) };
+}
+
+function makeQuizSA_ar(topic: string, kb: KBLesson | null, pts: number, id: string, subject?: string, diff: DiffTier = 'medium', figures: boolean = false): QuizQuestion {
+  const q = makeSAQ_ar(topic, kb, diff, subject, false, figures);
+  return { id, type: 'short_answer', text: q.text, correctAnswer: q.answer, points: pts, explanation: `إجابة كاملة: ${q.answer}`, ...bankMark(q) };
+}
+function makeQuizSA_en(topic: string, kb: KBLesson | null, pts: number, id: string, subject?: string, diff: DiffTier = 'medium', figures: boolean = false): QuizQuestion {
+  const q = makeSAQ_en(topic, kb, diff, subject, false, figures);
+  return { id, type: 'short_answer', text: q.text, correctAnswer: q.answer, points: pts, explanation: `Full answer: ${q.answer}`, ...bankMark(q) };
+}
+
+// ─── No question bank ─────────────────────────────────────────────────────────
+
+/**
+ * The offline generator has real, lesson-specific questions for two subjects:
+ * mathematics and chemistry. Everything else used to fall through to topic-
+ * templated sentences — «أيّ مما يلي يُعرِّف X؟» with «الوصف الصحيح لـX» as the
+ * key — that read like a worksheet and test nothing. Showing that to a teacher
+ * as a finished paper is worse than saying there is no bank yet, so the
+ * question-based generators refuse instead. `code` is what `aiErrorMessageKey`
+ * maps to the on-screen sentence.
+ */
+export class NoQuestionBankError extends Error {
+  readonly code = 'no_question_bank';
+  constructor(topic: string) {
+    super(`No offline question bank for "${topic}"`);
+    this.name = 'NoQuestionBankError';
+  }
+}
+
+/** Tests that exercise the template machinery directly turn this off; nothing else should. */
+export const questionBankPolicy = { required: true };
+
+/**
+ * Whether the offline banks hold real items for this lesson. Chemistry always
+ * does. A maths lesson does only when the bank has items ABOUT it: Grade 7–9
+ * lessons and lessons the generators cannot ask (geometry, data, money…) do
+ * not, and get no stand-in from the grade's default arithmetic.
+ */
+function lessonHasOfflineBank(topic: string, kb: KBLesson | null, subject?: string): boolean {
+  return isChemContext(topic, kb, subject) || (isMathContext(topic, kb, subject) && hasMathBank(topic, kb));
+}
+
+function requireQuestionBank(topic: string, kb: KBLesson | null, subject?: string): void {
+  if (!questionBankPolicy.required || lessonHasOfflineBank(topic, kb, subject)) return;
+  throw new NoQuestionBankError(topic);
+}
+
+// ─── Wide scope ──────────────────────────────────────────────────────────────
+
+/** A lesson of a wide scope as the offline makers need it: its own title and KB row. */
+type OfflineSlotLesson = { id: string; topic: string; kb: KBLesson };
+type OfflineWideScope = {
+  drawer: ScopeDrawer<OfflineSlotLesson>;
+  lessons: OfflineSlotLesson[];
+  /** Lessons dropped because they have no offline bank — reported, not hidden. */
+  skipped: CoverageLesson[];
+};
+
+/** `BankSpentError` is private to this file, so the drawer is told how to recognise it. */
+const spentOpts = {
+  isSpent: (e: unknown) => e instanceof BankSpentError,
+  error: () => new BankSpentError(),
+};
+
+/**
+ * The lessons a wide-scope request names, planned across `count` question slots.
+ *
+ * Null unless the request carries a wide scope and its lesson table: every
+ * other request goes through the single-lesson path exactly as before.
+ *
+ * The plan is re-made HERE from `coverage.lessons`, never read from
+ * `coverage.slots`: a lesson with no offline bank (a geometry lesson, say) must
+ * not make a whole-book paper throw `NoQuestionBankError`, so such lessons are
+ * dropped first and the rest are planned. For a scope whose lessons all have a
+ * bank this is the same plan the live prompt was given.
+ */
+function offlineWideScope(req: AIRequest, lang: Lang, count: number): OfflineWideScope | null {
+  const table = req.coverage?.lessons;
+  if (!req.scope || !table?.length) return null;
+  const usable: OfflineSlotLesson[] = [];
+  const pool: { id: string; unitId: string }[] = [];
+  const skipped: CoverageLesson[] = [];
+  for (const entry of table) {
+    const kb = getLessonById(entry.id);
+    if (!kb) { skipped.push(entry); continue; }
+    const topic = lang === 'ar' ? kb.titleAr : kb.titleEn;
+    try {
+      requireQuestionBank(topic, kb, req.subject);
+    } catch (e) {
+      if (!(e instanceof NoQuestionBankError)) throw e;
+      skipped.push(entry);
+      continue;
+    }
+    usable.push({ id: kb.id, topic, kb });
+    pool.push({ id: kb.id, unitId: entry.unitId });
+  }
+  if (usable.length === 0) throw new NoQuestionBankError(req.topic);
+  const offset = req.regenerate ? Math.floor(Math.random() * pool.length) : 0;
+  const plan = planCoverage(pool, count, req.distribution ?? 'balanced', { offset });
+  return { drawer: new ScopeDrawer(plan.map(i => usable[i]!), usable, spentOpts), lessons: usable, skipped };
+}
+
+// ─── Revision: a wide scope on a teaching tool ───────────────────────────────
+
+/** Where each bank item of a revision came from. Filled only when a test passes one. */
+export type RevisionProbe = { drawn: Array<{ lessonId: string; unitId: string; text: string }> };
+
+/**
+ * A wide-scope request as the offline activity and classroom makers read it.
+ * Null for every other request, which then takes the single-lesson path
+ * exactly as before.
+ */
+type RevisionSource = {
+  /** The scope's phrase in the request's language — «موضوعات الفصل الأول». */
+  phrase: string;
+  phrases: { ar: string; en: string };
+  scopeKey: string;
+  /** The request's lessons grouped by unit, book order. */
+  groups: RevisionLessonGroup[];
+  /** Per unit, in `groups` order: its lessons that have an offline bank; [] for a unit with none. */
+  banked: RevisionDrawLesson[][];
+};
+
+/** Only if a scope key cannot be read back. The screen built it from a selection, so this is never expected. */
+const REVISION_FALLBACK_PHRASES = { ar: 'موضوعات المراجعة', en: 'the revision topics' };
+
+/**
+ * Null unless the request carries a wide scope. A wide request whose lesson
+ * table is missing is still a revision, with nothing to draw on. It is never
+ * turned back into its label grounded to one lesson (a unit title grounds to
+ * another grade's lesson; piece 2 measured 18 of 35).
+ */
+function revisionSource(
+  req: { scope?: AIRequest['scope']; coverage?: AIRequest['coverage']; subject?: string },
+  lang: Lang,
+): RevisionSource | null {
+  if (!isRevisionRequest(req) || !req.scope) return null;
+  const groups = revisionLessonsByUnit((req.coverage?.lessons ?? []).map(l => l.id));
+  const sel = scopeFromKey(req.scope.scopeKey);
+  const phrases = sel ? { ar: revisionPhrase(sel, 'ar'), en: revisionPhrase(sel, 'en') } : REVISION_FALLBACK_PHRASES;
+  const banked = groups.map(g => g.lessons
+    .map(kb => ({ id: kb.id, unitId: g.unitId, topic: lang === 'ar' ? kb.titleAr : kb.titleEn, kb }))
+    .filter(l => lessonHasOfflineBank(l.topic, l.kb, req.subject)));
+  return { phrase: phrases[lang], phrases, scopeKey: req.scope.scopeKey, groups, banked };
+}
+
+/**
+ * `want` bank items for a revision: one unit after another from `startUnit`,
+ * each unit's banked lessons in turn, at the batch functions' tiers (the first
+ * easy, the last hard) unless `tier` says otherwise. Each item comes from its
+ * own lesson's bank — maths or chemistry, by that lesson's own subject. A scope
+ * with no bank gets [], never `NoQuestionBankError`.
+ */
+function revisionPractice(
+  rev: RevisionSource,
+  want: number,
+  startUnit: number,
+  lang: Lang,
+  subject: string | undefined,
+  opts: { type?: 'short_answer' | 'multiple_choice'; tier?: (i: number) => DiffTier; points?: number; probe?: RevisionProbe } = {},
+): PracticeWQ[] {
+  const type = opts.type ?? 'short_answer';
+  const tierAt = opts.tier ?? ((i: number): DiffTier => (i === 0 ? 'easy' : i === want - 1 ? 'hard' : 'medium'));
+  const points = opts.points ?? 4;
+  return drawAcrossUnits(rev.banked, want, startUnit, (l, i) => {
+    const item = isMathContext(l.topic, l.kb, subject)
+      ? takeConcreteMath(type, l.topic, l.kb, tierAt(i), lang, points)
+      : takeConcreteChem(type, l.topic, l.kb, tierAt(i), lang, points);
+    if (item) opts.probe?.drawn.push({ lessonId: l.id, unitId: l.unitId, text: item.text });
+    return item;
+  });
+}
+
+/**
+ * Which version of an activity a request gets.
+ *
+ * A first generation is version 0 — the activity as it always was. Each
+ * Regenerate for the same lesson and format moves one on, so the teacher is
+ * never handed back what is already on screen; a plain request starts over.
+ * Kept in memory, per session: the offline path has no server to remember it,
+ * and a reload merely restarts the count (the next Regenerate is version 1).
+ */
+const activityVariants = new Map<string, number>();
+const MAX_TRACKED_ACTIVITIES = 200;
+
+/**
+ * The regenerate counter's key. A wide scope adds its scope key, because two
+ * grades' «الكتاب كاملًا» share a label (and have no lesson id) and must not
+ * share a counter. A lesson's key is exactly what it always was.
+ */
+export function activityVariantKey(req: AIRequest): string {
+  const kind = req.activityVariant === 'warmup' ? 'warmup' : (req.activityType ?? 'group');
+  const parts = [req.language, kind, req.lessonId ?? '', req.topic];
+  if (req.scope?.scopeKey) parts.push(req.scope.scopeKey);
+  return parts.join('|');
+}
+
+export function nextActivityVariant(req: AIRequest): number {
+  const key = activityVariantKey(req);
+  const next = req.regenerate === true ? (activityVariants.get(key) ?? 0) + 1 : 0;
+  activityVariants.delete(key); // re-insert last, so the oldest entry is the stalest
+  activityVariants.set(key, next);
+  if (activityVariants.size > MAX_TRACKED_ACTIVITIES) {
+    activityVariants.delete(activityVariants.keys().next().value as string);
+  }
+  return next;
+}
+
+/**
+ * The offline activity for a request, at version `variant` (0 = the first).
+ * `MockAIService.generateActivity` adds the simulated latency and picks the
+ * version; this is the part with no delay, so it can be exercised directly.
+ */
+export function buildOfflineActivity(req: AIRequest, variant = 0, probe?: RevisionProbe): ActivityOutput {
+  // The lesson flow generates a warm-up and then the main activity. Both
+  // used to reset the session, so both drew the SAME three problems and the
+  // teacher posed each of them twice in one lesson. `continueMathPractice`
+  // lets the second call carry on from where the first stopped.
+  if (!req.continueMathPractice) beginMathPracticeSession();
+
+  const lang: Lang = req.language === 'arabic' ? 'ar' : 'en';
+  // A unit, a semester or the whole book is a revision session (piece-3 spec
+  // §2). Its concepts, rules, outcomes and items come from every unit in
+  // scope, and its topic is the scope's phrase. Its label («الفصل الأول كاملًا»)
+  // is never grounded: that would land on one lesson, often another grade's.
+  const rev = revisionSource(req, lang);
+  const units = Math.max(1, rev?.groups.length ?? 1);
+  const kb = rev
+    ? revisionActivityLesson(rev.groups, rev.scopeKey, { title: rev.phrases, lang, termsStartUnit: (variant + 1) % units })
+    : groundedKb(req.topic, lang, req.lessonId);
+  const topic = rev ? rev.phrase : req.topic;
+  const isWarmup = req.activityVariant === 'warmup';
+  const actType = isWarmup ? 'warmup' : (req.activityType ?? 'group');
+  const duration = req.duration ?? (isWarmup ? 8 : 30);
+  const math = isMathContext(topic, kb, req.subject);
+  // A warm-up poses one item; the main activity needs three (worked
+  // example, faded item, unaided item / game rounds), the jigsaw four, one
+  // per member of a home group, and peer teaching four: a card to teach and a
+  // fresh check item for each of the pair.
+  const wantItems = isWarmup ? 1 : actType === 'group' || actType === 'peer-teaching' ? 4 : 3;
+  // A revision's items, and its terms, start one unit after the one its lead
+  // concept and outcome come from (the blueprint rotates those by `variant`).
+  // That way even the one-item warm-up touches two units, and each Regenerate
+  // moves everything on by one unit.
+  const practice = rev
+    ? revisionPractice(rev, wantItems, variant + 1, lang, req.subject, { probe })
+    : math
+      ? takeConcreteMathBatch(wantItems, topic, kb, lang, 'medium')
+      : isChemContext(topic, kb, req.subject)
+        ? takeConcreteChemBatch(wantItems, topic, kb, lang, 'medium')
+        : [];
+
+  const subjectForKind = (kb ? getBookForLesson(kb)?.subjectId : undefined) ?? req.subject;
+  // Grades 1 to 3 are six- to eight-year-olds: each format has its own early-grade
+  // version (`activityFirstGrade.ts`), a unit or semester review included (its
+  // composite lesson sits in a real unit, so the book still decides).
+  const early = earlyGradeOf(kb, req.grade);
+  const blueprint = early
+    ? buildFirstGradeActivity(isActivityBlueprintId(actType) ? actType : 'group', {
+      topic, lang, kb, practice, duration, variant, revision: !!rev, grade: early,
+      kind: lessonKindFor((kb ? getBookForLesson(kb)?.subjectId : subjectIdFromName(req.subject)) ?? undefined),
+    })
+    : buildActivityBlueprint(actType, {
+      topic, lang, math, practice, kb, duration, variant,
+      // The lesson's own subject id, else the caller's name — see `handsOnKind`.
+      // A revision's composite lesson sits in a real unit, so this is the scope's.
+      subject: subjectForKind,
+      objective: req.objectives,
+    });
+
+  const activity = plainActivity({
+    title: `${topic} – ${blueprint.titleSuffix}`,
+    // Report the type the caller asked for, verbatim. `activityTypeLabel`
+    // already falls back to the raw value for anything the form never
+    // offered, so an unrecognised type stays honest instead of being
+    // relabelled as the `group` fallback the blueprint used.
+    activityType: actType,
+    // Taken from the steps, not from `duration`: the two disagreed before
+    // (a "10 minute" warm-up whose steps summed to 20), and a request for
+    // fewer minutes than the format has steps cannot be honoured exactly.
+    totalDuration: blueprint.steps.reduce((sum, s) => sum + s.durationMin, 0),
+    objective: req.objectives?.trim() || blueprint.objective,
+    groupSize: blueprint.groupSize,
+    materials: blueprint.materials,
+    steps: blueprint.steps,
+    teacherTips: blueprint.teacherTips,
+    differentiation: blueprint.differentiation,
+    assessment: blueprint.assessment,
+  });
+  // The blueprints were written for one lesson; the few sentences that say so
+  // («من درس …», «من الحصة السابقة») are reworded for a revision. A lesson's
+  // activity is returned exactly as before.
+  return rev ? reviseWording(activity, activityRevisionRewords(rev.phrase, lang)) : activity;
+}
+
+/**
+ * What this service last handed out for a request, so a Regenerate can be
+ * told apart from "the same thing again". Keyed by the request's identity —
+ * everything except the regeneration fields.
+ */
+const lastServed = new Map<string, string>();
+/** The question stems of what was last served, for papers compared by stem. */
+const lastStems = new Map<string, Set<string>>();
+const MAX_TRACKED_REQUESTS = 200;
+/** A draw that cannot vary (a tiny bank, fixed templates) gives up after this. */
+const MAX_FRESH_ATTEMPTS = 20;
+/** Draws tried to find a paper that repeats fewer questions. Offline and instant. */
+const MAX_FRESH_STEM_ATTEMPTS = 80;
+
+/** A short fingerprint (length + FNV-1a), so the table holds hashes, not whole outputs. */
+function fingerprint(out: unknown): string {
+  const text = JSON.stringify(out);
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return `${text.length}:${h.toString(16)}`;
+}
+
+export function requestIdentity(kind: string, req: object): string {
+  const { regenerate: _r, avoid: _a, excludeVariantIds: _e, coverage, ...rest } = req as Record<string, unknown>;
+  // A wide paper's `coverage.slots` is re-planned with a random offset on every
+  // Regenerate, so keeping it in the identity made each Regenerate a "new"
+  // request: nothing was remembered to compare against, and the offline
+  // generator could hand back the paper already on screen. The lesson table
+  // (what the paper is OF) stays; the plan for one draw does not.
+  const stable = coverage && typeof coverage === 'object' ? { ...rest, coverage: { ...coverage, slots: undefined } } : rest;
+  return `${kind}|${JSON.stringify(stable)}`;
+}
+
+/**
+ * Run `produce`, and on a Regenerate keep drawing until the result differs from
+ * what this request was last served.
+ *
+ * The offline generators vary by drawing at random — items from a bank, or one
+ * of a few phrasings — and nothing stopped a draw from landing on exactly what
+ * the teacher was already looking at: over twelve regenerations the lesson plan
+ * repeated its predecessor up to 4 times in 11 and worksheet and homework up
+ * to 5 in 11 (a small bank, like one law-of-sines lesson, makes the odds high),
+ * so «إعادة التوليد» often did nothing visible.
+ *
+ * Bounded: a generator with nothing to vary (fixed templates, a bank with one
+ * possible draw) returns after `MAX_FRESH_ATTEMPTS` rather than looping. A
+ * plain request is never compared — it is free to repeat.
+ */
+async function freshOnRegenerate<T>(
+  kind: string,
+  req: object,
+  produce: () => Promise<T>,
+  /**
+   * For a paper made of questions: how to read its stems. "Different" is then
+   * judged by the questions, not by the whole object — the same questions in
+   * another order, or with the options shuffled, are not a new paper.
+   */
+  stemsOf?: (out: T) => string[],
+  /**
+   * How many draws to try for a paper that shares fewer stems. The loop stops at
+   * the first draw that shares none, so a larger budget costs nothing where that
+   * is reachable (a lesson plan: ~1 draw in 16 changes all eight
+   * sections, and 80 attempts missed it about once in a hundred regenerations).
+   */
+  maxStemDraws: number = MAX_FRESH_STEM_ATTEMPTS,
+): Promise<T> {
+  const key = requestIdentity(kind, req);
+  const previous = lastServed.get(key);
+  const previousStems = lastStems.get(key);
+  let out = await produce();
+  let signature = fingerprint(out);
+  let repeated = 0;
+  if ((req as { regenerate?: boolean }).regenerate === true && previous !== undefined) {
+    if (stemsOf && previousStems) {
+      // Keep the draw that shares the fewest stems with what is on screen, and
+      // stop at the first that shares none. A draw identical to the last one is
+      // never kept while another exists.
+      const overlap = (o: T) => stemsOf(o).filter(s => previousStems.has(s)).length;
+      let best = out;
+      let bestOverlap = overlap(out);
+      let bestSignature = signature;
+      for (let attempt = 1; attempt < maxStemDraws && bestOverlap > 0; attempt++) {
+        const candidate = await produce();
+        const candidateSignature = fingerprint(candidate);
+        const o = overlap(candidate);
+        if (o < bestOverlap || (o === bestOverlap && bestSignature === previous && candidateSignature !== previous)) {
+          best = candidate;
+          bestOverlap = o;
+          bestSignature = candidateSignature;
+        }
+      }
+      out = best;
+      signature = bestSignature;
+      repeated = bestOverlap;
+    }
+    for (let attempt = 1; attempt < MAX_FRESH_ATTEMPTS && signature === previous; attempt++) {
+      out = await produce();
+      signature = fingerprint(out);
+    }
+  }
+  lastServed.delete(key); // re-insert last, so the oldest entry is the stalest
+  lastServed.set(key, signature);
+  lastStems.delete(key);
+  if (stemsOf) lastStems.set(key, new Set(stemsOf(out)));
+  if (lastServed.size > MAX_TRACKED_REQUESTS) {
+    const oldest = lastServed.keys().next().value as string;
+    lastServed.delete(oldest);
+    lastStems.delete(oldest);
+  }
+  const of = stemsOf ? stemsOf(out).length : 0;
+  // Only a paper compared by stem (an object) ever reaches here with repeats.
+  return repeated > 0 ? ({ ...out, repeated: { count: repeated, of } } as T) : out;
+}
+
+/**
+ * One question of a given type, for a printed worksheet or homework.
+ *
+ * `allowRepeat: false` — a printed page is not a fresh draw each time like a
+ * quiz retake. Once a lesson's concrete bank runs out of unused items, the
+ * factories fall through to their own topic-templated question (or, under
+ * `bankOnly`, stop) instead of repeating a bank item verbatim. Shared by the
+ * worksheet and the homework so the two cannot disagree on what a type means.
+ *
+ * `figures`: the worksheet passes `req.figures`. Homework shares this factory and never asks.
+ */
+function makeWorksheetQ(type: QType, lang: Lang, topic: string, kb: KBLesson | null, diff: DiffTier, subject?: string, figures: boolean = false): WQ {
+  if (lang === 'ar') {
+    if (type === 'multiple_choice') return makeMCQ_ar(topic, kb, diff, subject, false, figures);
+    if (type === 'short_answer') return makeSAQ_ar(topic, kb, diff, subject, false, figures);
+    if (type === 'fill_blank') return makeFBQ_ar(topic, kb, diff, subject, false, figures);
+    if (type === 'word_problem') return makeWPQ_ar(topic, kb, diff, subject, false, figures);
+    return makeTFQ_ar(topic, kb, diff, subject, false, figures);
+  }
+  if (type === 'multiple_choice') return makeMCQ_en(topic, kb, diff, subject, false, figures);
+  if (type === 'short_answer') return makeSAQ_en(topic, kb, diff, subject, false, figures);
+  if (type === 'fill_blank') return makeFBQ_en(topic, kb, diff, subject, false, figures);
+  if (type === 'word_problem') return makeWPQ_en(topic, kb, diff, subject, false, figures);
+  return makeTFQ_en(topic, kb, diff, subject, false, figures);
+}
+
+/**
+ * What a teacher reads as «the questions» of a worksheet or homework: the worked
+ * example and every question, so regenerate is judged by those and not by the
+ * order they come in or how their options are shuffled.
+ */
+function worksheetStems(w: WorksheetOutput): string[] {
+  return [
+    ...(w.workedExample ? [questionStemKey(w.workedExample.problem)] : []),
+    ...w.sections.flatMap(sec => sec.questions.map(questionKey)),
+  ];
+}
+
+/**
+ * The plan's narrative sections, which regenerate is judged on. Objectives and
+ * materials are left out on purpose: they come from the lesson in the book, so
+ * repeating them is correct, not a failure to vary.
+ */
+function lessonPlanSections(p: LessonPlanOutput): string[] {
+  return [
+    p.introduction, p.mainActivity, p.guidedPractice, p.independentPractice,
+    p.closure, p.assessment, p.differentiation, p.homework,
+  ].filter(Boolean);
 }
 
 // ─── Main service class ───────────────────────────────────────────────────────
@@ -587,21 +1434,23 @@ export class MockAIService extends AIService {
 
   async generateLessonPlan(req: AIRequest): Promise<LessonPlanOutput> {
     await this.delay();
+    // A revision plan is deterministic: redrawing 300 times cannot change it, so one
+    // draw is enough and `repeated` still reports it honestly.
+    return freshOnRegenerate('lessonPlan', req, async () => plainLessonPlan(await this.lessonPlanOnce(req)), lessonPlanSections, isRevisionRequest(req) ? 1 : 300);
+  }
+
+  private async lessonPlanOnce(req: AIRequest): Promise<LessonPlanOutput> {
+    // A unit, a semester or the whole book: one revision session over the units
+    // in scope, built from the request's lesson ids. It must come before
+    // `groundedKb`, which would ground the scope's LABEL («الفصل الأول كاملًا», a
+    // unit title) to one lesson — another grade's, for a unit title. No prior
+    // review on this path: it belongs to a single lesson's unit.
+    if (isRevisionRequest(req)) return revisionPlanFromRequest(req);
     const lang: Lang = req.language === 'arabic' ? 'ar' : 'en';
     const docs = docsFromReq(req);
     const rawTopic = req.topic;
-    const isSimplify =
-      /تبسيط|بسّط|بسط|simplify/i.test(rawTopic)
-      || /تبسيط|simplify/i.test(req.objectives ?? '')
-      || (/simplify/i.test(req.additionalContext ?? '') && !docs.present);
-    const topic = (
-      docs.present && docs.title
-        ? docs.title
-        : rawTopic
-            .replace(/^(تبسيط\s*الشرح|بسّط\s*الشرح|بسط\s*الشرح|simplify(\s+explanation)?)\s*[:：\-]?\s*/i, '')
-            .trim()
-    ) || rawTopic;
-    const kb = docs.present ? null : groundedKb(topic, lang);
+    const topic = (docs.present && docs.title ? docs.title : rawTopic.trim()) || rawTopic;
+    const kb = docs.present ? null : groundedKb(topic, lang, req.lessonId);
     const dur = req.duration ?? 45;
     const style = req.teachingStyle ?? 'direct';
     const fileLabel = docs.fileNames[0]
@@ -611,129 +1460,133 @@ export class MockAIService extends AIService {
     const exampleLine = docs.examples[0] || docs.plainSnippets[0] || '';
     const docObjectives = lpObjectivesFromDocs(topic, docs, lang);
 
-    if (isSimplify) {
-      if (lang === 'ar') {
-        return {
-          title: `تبسيط الشرح – ${topic}`,
-          grade: req.grade, subject: req.subject, duration: Math.min(dur, 20),
-          objectives: [
-            `يفهم الطالب فكرة «${topic}» بلغة بسيطة`,
-            'يربط المفهوم بمثال من الحياة اليومية',
-            'يعيد شرح الفكرة بجملة أو جملتين',
-          ],
-          materials: ['سبورة', 'مثال بصري بسيط', 'بطاقة جملة مفتاحية'],
-          introduction: `اليوم سنبسّط «${topic}» دون مصطلحات معقّدة. ابدأ بسؤال: ماذا تعرف أصلاً عن هذا الموضوع؟`,
-          mainActivity:
-            `الشرح المبسط لـ«${topic}»:\n`
-            + `1) الفكرة بجملة واحدة: ${kb?.summaryAr ?? docs.summary ?? `«${topic}» تعني فهم العلاقة الأساسية خطوة بخطوة.`}\n`
-            + '2) مثال من الحياة: اختر موقفاً مألوفاً للطلاب واربطه بالفكرة.\n'
-            + '3) قاعدة ذهبية قصيرة يحفظها الطالب.\n'
-            + '4) خطأ شائع واحد وكيف نتجنّبه.',
-          guidedPractice: `معاً: حلّ مثالاً واحداً سهِّلاً على «${topic}» مع تفكير بصوت عالٍ وبكلمات بسيطة فقط.`,
-          independentPractice: 'اطلب من كل طالب إعادة الشرح لزميله بجملتين فقط، ثم صحّح أي تعقيد لغوي.',
-          closure: `اطلب جملة ختامية: «${topic} يعني …» واكتب أفضل صياغة مبسطة على السبورة.`,
-          assessment: 'تحقق سريع شفهي: اسأل 3 طلاب أن يشرحوا الفكرة دون النظر للدفتر.',
-          differentiation: 'للمتعثرين: مثال واحد إضافي بصري. للمتقدمين: اطلب مثالاً حياتياً جديداً من عندهم.',
-          homework: 'اكتب في المنزل شرحاً مبسطاً لـ«' + topic + '» في 4–5 أسطر لمبتدئ.',
-        };
-      }
+    const priorConcepts = req.includePriorReview && req.priorKnowledge?.length ? req.priorKnowledge : [];
+    const priorReview = lpPriorReview(priorConcepts, req.priorTopicsNotes ?? '', lang, topic, req.priorReadiness);
+
+    // The teaching style shapes the whole lesson, not just `mainActivity`, and
+    // it does so on BOTH paths. The document-grounded branch below used to
+    // hardcode direct instruction, so attaching a file silently made the style
+    // picker inert — «تعلّم تعاوني» and «شرح مباشر» returned the same plan.
+    const docCtx: LessonDocContext | null = docs.present
+      ? { label: fileLabel, concepts: docs.concepts, example: exampleLine || null }
+      : null;
+    // What the lesson is MADE of — a recitation, an observation, a source, a
+    // drill — as opposed to how it is taught. The lesson's own book decides;
+    // the caller's subject name is only the fallback for a typed topic.
+    const subjectId = (kb ? getBookForLesson(kb)?.subjectId : subjectIdFromName(req.subject)) ?? undefined;
+    const kind = lessonKindFor(subjectId);
+    // A first generation is variant 0 — the plan as it has always been. A
+    // regenerate may draw either wording of the five style-owned sections;
+    // `freshOnRegenerate` then keeps the draw that differs most from the plan on
+    // screen, so pressing the button again alternates.
+    const variant = req.regenerate === true && Math.random() < 0.5 ? 1 : 0;
+    const styleBlueprint = buildLessonStyleBlueprint(style, {
+      topic, kb, lang, subject: req.subject, duration: dur, doc: docCtx, kind, subjectId, variant,
+    });
+
+    // Document-grounded lesson plan (Demo Mode) — prefer uploaded materials over KB soft pin
+    // A Grade 1 plan built from the teacher's own file: the Grade 1 plan, carrying
+    // the file — named in the materials and the opening, its example in the
+    // modelling step, its objectives when it states them.
+    const earlyDoc = docs.present ? earlyGradeOf(null, req.grade) : null;
+    if (earlyDoc) {
+      // Grade 1–3 plans carry their own per-style prose and know no blend: a blend is read as its first style.
+      const g1 = firstGradePlan({ topic, kb: null, lang, kind, style: firstStyleOf(style), duration: dur, variant, customObjectives: req.objectives, grade: earlyDoc });
+      const ar = lang === 'ar';
       return {
-        title: `Simplified Explanation – ${topic}`,
-        grade: req.grade, subject: req.subject, duration: Math.min(dur, 20),
-        objectives: [
-          `Students understand “${topic}” in plain language`,
-          'Students connect the idea to a real-life example',
-          'Students restate the idea in one or two sentences',
-        ],
-        materials: ['Board', 'Simple visual example', 'Key-sentence card'],
-        introduction: `Today we simplify “${topic}” without heavy jargon. Start with: What do you already know?`,
-        mainActivity:
-          `Plain-language breakdown of “${topic}”:\n`
-          + `1) One-sentence idea: ${kb?.summaryEn ?? docs.summary ?? `“${topic}” means understanding the core relationship step by step.`}\n`
-          + '2) Real-life example students already know.\n'
-          + '3) One golden rule to remember.\n'
-          + '4) One common mistake and how to avoid it.',
-        guidedPractice: `Together: solve one easy example on “${topic}” while thinking aloud in simple words only.`,
-        independentPractice: 'Pair share: each student explains the idea in two sentences; coach away jargon.',
-        closure: `Exit line: “${topic} means …” — capture the clearest student wording on the board.`,
-        assessment: 'Quick oral check: three students explain the idea without notes.',
-        differentiation: 'Support: one extra visual. Stretch: invent a new real-life example.',
-        homework: `At home, write a 4–5 sentence plain explanation of “${topic}” for a beginner.`,
+        title: ar ? `${topic} – خطة درس` : `${topic} – Lesson Plan`,
+        grade: req.grade, subject: req.subject, duration: dur,
+        // the file's concepts, at a six-year-old's level (its generic objectives ask for «تمارين بمستويات متدرجة»)
+        objectives: req.objectives?.trim() || !docs.concepts.length ? g1.objectives
+          : docs.concepts.slice(0, 3).map(c => (ar ? `أن يتعرّف الطفل «${c}» ويسمّيه` : `The child will recognise and name “${c}”`)),
+        materials: [ar ? fileLabel.replace(/^الملف /, 'الملف المرفوع: ') : `Uploaded: ${docs.fileNames[0] ?? 'teacher materials'}`, ...g1.materials.slice(0, 3)],
+        ...(priorReview ? { priorReview } : {}),
+        introduction: (ar ? `اعتمادًا على ${fileLabel}: ` : `Using ${fileLabel}: `) + g1.introduction,
+        mainActivity: g1.mainActivity
+          + (exampleLine ? (ar ? `\n\nمثال من الملف أعرضه بالأشياء أو بالصور:\n• ${exampleLine}` : `\n\nAn example from the file, shown with objects or pictures:\n• ${exampleLine}`) : ''),
+        guidedPractice: g1.guidedPractice,
+        independentPractice: g1.independentPractice,
+        closure: g1.closure,
+        assessment: g1.assessment,
+        differentiation: g1.differentiation,
+        homework: g1.homework,
       };
     }
 
-    const priorConcepts = req.includePriorReview && req.priorKnowledge?.length ? req.priorKnowledge : [];
-    const priorReview = lpPriorReview(priorConcepts, req.priorTopicsNotes ?? '', lang);
-
-    // Document-grounded lesson plan (Demo Mode) — prefer uploaded materials over KB soft pin
     if (docs.present) {
       if (lang === 'ar') {
         return {
           title: `${topic} – خطة درس`,
           grade: req.grade, subject: req.subject, duration: dur,
-          objectives: docObjectives ?? lpObjectivesAr(topic, null, req.objectives),
+          objectives: docObjectives ?? lpObjectivesAr(topic, null, req.objectives, kind),
           materials: [
             fileLabel.replace(/^الملف /, 'الملف المرفوع: ').replace(/^الملف$/, 'المواد المرفوعة'),
-            ...lpMaterialsAr(req.subject).slice(0, 3),
+            ...styleBlueprint.materials.slice(0, 3),
           ],
           ...(priorReview ? { priorReview } : {}),
           introduction:
-            `اعتمادًا على ${fileLabel}: ابدأ بعرض فكرة من الملف واسأل: «ماذا نعرف عن ${topic}؟»`
-            + (conceptLine ? ` سجّل المفاهيم الظاهرة: ${conceptLine}.` : '')
+            `اعتمادًا على ${fileLabel}: سأبدأ بعرض فكرة من الملف وأسأل: «ماذا نعرف عن ${topic}؟»`
+            + (conceptLine ? ` وسأسجّل المفاهيم الظاهرة: ${conceptLine}.` : '')
             + (docs.summary ? ` ملخص الملف: ${docs.summary}` : ''),
-          mainActivity:
-            `(${Math.round(dur * 0.3)} دقيقة) – شرح مباشر من المواد المرفوعة:\n\n`
-            + (conceptLine
-              ? conceptLine.split(' · ').map((c, i) => `${i + 1}. اشرح «${c}» مع مثال من الملف.`).join('\n')
-              : `1. اشرح المفهوم الرئيسي لـ«${topic}» كما يظهر في الملف.\n2. قدّم مثالين متدرجين.\n3. اكتب الخطوات على السبورة.`)
+          mainActivity: styleBlueprint.mainActivity
             + (exampleLine ? `\n\nمثال جاهز من الملف:\n• ${exampleLine}` : ''),
-          guidedPractice:
-            `(${Math.round(dur * 0.22)} دقيقة) – "نحن نفعل":\n\n`
-            + `• حل مثال مشترك مستمد من ${fileLabel} مع مشاركة الطلاب في كل خطوة.\n`
-            + '• أسئلة استرشادية: ماذا نفعل أولًا؟ كيف يرتبط هذا بهدف الدرس؟\n'
-            + '• صحّح المفاهيم الخاطئة فور ظهورها.',
-          independentPractice: lpIndependentAr(dur),
+          guidedPractice: styleBlueprint.guidedPractice,
+          independentPractice: styleBlueprint.independentPractice,
           closure: lpClosureAr(topic, dur),
-          assessment:
-            `تقويم تكويني مرتبط بـ${fileLabel}: سؤالان قصيران على المفاهيم`
+          assessment: `مرتبط ${arPrefixed('ب', fileLabel)}`
             + (conceptLine ? ` (${docs.concepts.slice(0, 2).join(' / ')})` : '')
-            + ' + بطاقة خروج بجملة واحدة.',
-          differentiation: lpDifferentiation(topic, 'ar'),
+            + `.\n${styleBlueprint.assessment}`,
+          differentiation: styleBlueprint.differentiation,
           homework: `واجب قصير من نفس محور ${fileLabel}: تمرينان + جملة تلخيص عن «${topic}».`,
         };
       }
       return {
         title: `${topic} – Lesson Plan`,
         grade: req.grade, subject: req.subject, duration: dur,
-        objectives: docObjectives ?? lpObjectivesEn(topic, null, req.objectives),
+        objectives: docObjectives ?? lpObjectivesEn(topic, null, req.objectives, kind),
         materials: [
           `Uploaded: ${docs.fileNames[0] ?? 'teacher materials'}`,
-          ...lpMaterialsEn(req.subject).slice(0, 3),
+          ...styleBlueprint.materials.slice(0, 3),
         ],
         ...(priorReview ? { priorReview } : {}),
         introduction:
           `Using ${fileLabel}: open with one idea from the file and ask “What do we already know about ${topic}?”`
           + (conceptLine ? ` Capture visible concepts: ${conceptLine}.` : '')
           + (docs.summary ? ` File summary: ${docs.summary}` : ''),
-        mainActivity:
-          `(${Math.round(dur * 0.3)} min) – Direct teach from uploaded materials:\n\n`
-          + (conceptLine
-            ? conceptLine.split(' · ').map((c, i) => `${i + 1}. Explain “${c}” with an example from the file.`).join('\n')
-            : `1. Teach the core idea of “${topic}” as it appears in the file.\n2. Give two progressive examples.\n3. Model steps on the board.`)
+        mainActivity: styleBlueprint.mainActivity
           + (exampleLine ? `\n\nFile-ready example:\n• ${exampleLine}` : ''),
-        guidedPractice:
-          `(${Math.round(dur * 0.22)} min) – We do:\n\n`
-          + `• Work one shared example drawn from ${fileLabel} with student voices at each step.\n`
-          + '• Prompt: What first? How does this link to today’s objective?\n'
-          + '• Correct misconceptions immediately.',
-        independentPractice: lpIndependentEn(dur),
+        guidedPractice: styleBlueprint.guidedPractice,
+        independentPractice: styleBlueprint.independentPractice,
         closure: lpClosureEn(topic, dur),
-        assessment:
-          `Formative check tied to ${fileLabel}: two short items on`
-          + (conceptLine ? ` ${docs.concepts.slice(0, 2).join(' / ')}` : ' key ideas')
-          + ' + one-sentence exit ticket.',
-        differentiation: lpDifferentiation(topic, 'en'),
+        assessment: `Tied to ${fileLabel}`
+          + (conceptLine ? ` (${docs.concepts.slice(0, 2).join(' / ')})` : '')
+          + `.\n${styleBlueprint.assessment}`,
+        differentiation: styleBlueprint.differentiation,
         homework: `Short homework from the same ${fileLabel} thread: two practice items + one summary sentence on “${topic}”.`,
+      };
+    }
+
+    // Grade 1 is six-year-olds learning to read: a plan of its own, every field
+    // of it, instead of the paragraph-and-exit-ticket plan below (see
+    // `lessonPlanFirstGrade.ts`).
+    // Grades 2 and 3 use the same plans, each with its own content and writing (`EarlyGrade`).
+    const earlyPlan = earlyGradeOf(kb, req.grade);
+    if (earlyPlan) {
+      const g1 = firstGradePlan({ topic, kb, lang, kind, style: firstStyleOf(style), duration: dur, variant, customObjectives: req.objectives, grade: earlyPlan });
+      return {
+        title: lang === 'ar' ? `${topic} – خطة درس` : `${topic} – Lesson Plan`,
+        grade: req.grade, subject: req.subject, duration: dur,
+        objectives: g1.objectives,
+        materials: g1.materials,
+        ...(priorReview ? { priorReview } : {}),
+        introduction: g1.introduction,
+        mainActivity: g1.mainActivity,
+        guidedPractice: g1.guidedPractice,
+        independentPractice: g1.independentPractice,
+        closure: g1.closure,
+        assessment: g1.assessment,
+        differentiation: g1.differentiation,
+        homework: g1.homework,
       };
     }
 
@@ -741,60 +1594,181 @@ export class MockAIService extends AIService {
       return {
         title: `${topic} – خطة درس`,
         grade: req.grade, subject: req.subject, duration: dur,
-        objectives: lpObjectivesAr(topic, kb, req.objectives),
-        materials: lpMaterialsAr(req.subject),
+        objectives: lpObjectivesAr(topic, kb, req.objectives, kind),
+        materials: styleBlueprint.materials,
         ...(priorReview ? { priorReview } : {}),
-        introduction: lpIntroAr(topic, kb),
-        mainActivity: lpMainActivityAr(topic, kb, style, dur),
-        guidedPractice: lpGuidedAr(topic, kb, dur),
-        independentPractice: lpIndependentAr(dur),
+        introduction: lpIntroAr(topic, kb, kind),
+        mainActivity: styleBlueprint.mainActivity,
+        guidedPractice: styleBlueprint.guidedPractice,
+        independentPractice: styleBlueprint.independentPractice,
         closure: lpClosureAr(topic, dur),
-        assessment: lpAssessment(topic, 'ar'),
-        differentiation: lpDifferentiation(topic, 'ar'),
-        homework: lpHomework(topic, 'ar'),
+        assessment: styleBlueprint.assessment,
+        differentiation: styleBlueprint.differentiation,
+        homework: lpHomework(topic, 'ar', kind),
       };
     }
     return {
       title: `${topic} – Lesson Plan`,
       grade: req.grade, subject: req.subject, duration: dur,
-      objectives: lpObjectivesEn(topic, kb, req.objectives),
-      materials: lpMaterialsEn(req.subject),
+      objectives: lpObjectivesEn(topic, kb, req.objectives, kind),
+      materials: styleBlueprint.materials,
       ...(priorReview ? { priorReview } : {}),
-      introduction: lpIntroEn(topic, kb),
-      mainActivity: lpMainActivityEn(topic, kb, style, dur),
-      guidedPractice: lpGuidedEn(topic, kb, dur),
-      independentPractice: lpIndependentEn(dur),
+      introduction: lpIntroEn(topic, kb, kind),
+      mainActivity: styleBlueprint.mainActivity,
+      guidedPractice: styleBlueprint.guidedPractice,
+      independentPractice: styleBlueprint.independentPractice,
       closure: lpClosureEn(topic, dur),
-      assessment: lpAssessment(topic, 'en'),
-      differentiation: lpDifferentiation(topic, 'en'),
-      homework: lpHomework(topic, 'en'),
+      assessment: styleBlueprint.assessment,
+      differentiation: styleBlueprint.differentiation,
+      homework: lpHomework(topic, 'en', kind),
     };
   }
 
   async generateWorksheet(req: AIRequest): Promise<WorksheetOutput> {
     await this.delay();
+    return freshOnRegenerate('worksheet', req, () => this.worksheetOnce(req), worksheetStems);
+  }
+
+  private async worksheetOnce(req: AIRequest): Promise<WorksheetOutput> {
     beginMathPracticeSession();
     const lang: Lang = req.language === 'arabic' ? 'ar' : 'en';
     const docs = docsFromReq(req);
     const topic = (docs.present && docs.title) ? docs.title : req.topic;
+    // A wide scope draws each question from the lesson its slot names (never
+    // together with an uploaded document, which has its own grounding).
+    const wide = docs.present ? null : offlineWideScope(req, lang, worksheetTotal(req));
     // Prefer uploaded materials over a weakly matching KB lesson
-    const kb = docs.present ? null : groundedKb(topic, lang);
-    const selectedTypes: QType[] = (req.questionTypes as QType[])?.length
-      ? (req.questionTypes as QType[])
+    const kb = docs.present || wide ? null : groundedKb(topic, lang, req.lessonId);
+    // A paper built from the teacher's own file is grounded in that file.
+    if (!docs.present && !wide) requireQuestionBank(topic, kb, req.subject);
+    const selectedTypes: string[] = req.questionTypes?.length
+      ? req.questionTypes
       : ['multiple_choice', 'short_answer'];
-    const wantsWordProblem = selectedTypes.includes('word_problem');
-    const mainTypes = selectedTypes.filter(t => t !== 'word_problem');
+    // The four structured formats (صِل، رتّب، أين الخطأ؟، ارسم) are built by
+    // `worksheetFormats.ts`, one question each, INSIDE the teacher's total.
+    // They never enter the rotation below, and the live prompt is never asked
+    // for them (`requestWithoutFormats`, `prompts.ts`).
+    const { formats: ticked, rest } = splitFormatTypes(selectedTypes);
+    const restTypes = rest as QType[];
+    const wantsWordProblem = restTypes.includes('word_problem');
+    const mainTypes = restTypes.filter(t => t !== 'word_problem');
     if (mainTypes.length === 0) mainTypes.push('short_answer');
 
     // In-class practice: progressive difficulty (easy → medium → hard)
-    const totalQ = Math.min(12, Math.max(6, req.numQuestions ?? 8));
+    //
+    // The count is the picker's own range (5–30, `NUM_Q_OPTIONS` in
+    // `app/ai-tools/worksheet.tsx`), not a private one. This used to be 6–12, so
+    // asking for 5 gave 6 and asking for 15 or 20 gave 12 while the live prompt
+    // honoured the number — the same teacher got a different paper by whether
+    // live AI was on. 5 is also the smallest the bucket split below can fill
+    // exactly (one easy, one hard, the rest middle, plus the word problem).
+    // A lesson whose bank holds fewer items than this still returns fewer: that
+    // limit is `BankSpentError`, not this line.
+    const totalQ = worksheetTotal(req);
     const priorConcepts = req.includePriorReview && req.priorKnowledge?.length
       ? req.priorKnowledge
       : [];
     const priorCount = priorConcepts.length > 0
       ? Math.min(3, Math.max(2, Math.min(priorConcepts.length, 3)))
       : 0;
-    const mainTotal = Math.max(1, totalQ - (wantsWordProblem ? 1 : 0));
+    // `req.difficulty` SHIFTS the band; it does not flatten it.
+    //
+    // The easy → medium → hard progression is deliberate (worked example →
+    // fading → independent), so honouring "hard" by making all three sections
+    // hard would throw away the scaffolding. It shifts instead — and before
+    // this, `req.difficulty` was not read at all, so the picker on
+    // `app/ai-tools/worksheet.tsx` moved nothing.
+    const BANDS: Record<'easy' | 'medium' | 'hard', [DiffTier, DiffTier, DiffTier]> = {
+      easy: ['easy', 'easy', 'medium'],
+      medium: ['easy', 'medium', 'hard'],
+      hard: ['medium', 'hard', 'hard'],
+    };
+    const requested = req.difficulty === 'easy' || req.difficulty === 'hard' ? req.difficulty : 'medium';
+    const band = BANDS[requested];
+
+    // The worked example, and the half-solved item that follows it — taken
+    // FIRST, so a small bank still opens with a worked example, as the live
+    // paper (which keeps the model's) does.
+    //
+    // Taken before any practice question so the pass's session set spends them:
+    // what the class studies cannot come back as a question two sections later.
+    // Only where a person wrote and checked the working (`steps.ts`) — a lesson
+    // without any, or a teacher's own document, gets the paper it always did.
+    // They count INSIDE `totalQ`, the number the teacher picked, so the page
+    // does not outgrow the period. Homework is a separate generator.
+    //
+    // They steer clear of the items a ticked scarce format needs — «أين الخطأ؟»
+    // has a couple of misstep items a family, «رتّب» only the `ORDER_SAFE`
+    // ones — and fall back to them only when nothing else is left.
+    // A teacher's document or a wide scope has no single lesson to build a format
+    // from: every ticked one is reported, as the live path does (`appendFormats`).
+    const { taken: formats, trimmed } = formatsHaveNoLesson(req)
+      ? { taken: [] as FormatKind[], trimmed: ticked }
+      : fitFormats(ticked, rest, totalQ);
+    const spotIds = new Set(formats.includes('spot_error') ? MISSTEPS.map(m => m.itemId) : []);
+    const formatIds = new Set([...spotIds, ...(formats.includes('order') ? ORDER_SAFE : [])]);
+    const avoidInTurn = [formatIds, spotIds].filter(ids => ids.size > 0);
+
+    // Which question slot the next question fills. The worked example and the
+    // half-solved item are slots 0 and 1; the practice follows.
+    let slot = 0;
+    // The lesson each solved item came from (wide scope only), so the
+    // half-solved question can say which lesson it covers.
+    const solvedLesson = new Map<SolvedItem, string>();
+    const takeSolvedIn = (tier: DiffTier, at: OfflineSlotLesson | null, session?: Set<string>): SolvedItem | null => {
+      if (docs.present) return null;
+      const tp = at ? at.topic : topic;
+      const kbRow = at ? at.kb : kb;
+      if (isChemContext(tp, kbRow, req.subject)) return takeSolvedChem(tp, kbRow, tier, lang, session);
+      if (isMathContext(tp, kbRow, req.subject)) return takeSolvedMath(tp, kbRow, tier, lang, session);
+      return null;
+    };
+    // A wide scope tries the slot's own lesson first, then walks on through the
+    // scope's other lessons as `ScopeDrawer.draw` does: a lesson can have a
+    // question bank but no worked steps (Grade 10 S2's polynomial and rational
+    // functions, given computed generators on 2026-11-13), and when such a
+    // lesson held slot 0 the whole paper lost its worked example and
+    // half-solved item. Whichever lesson supplies the item is the one named.
+    const solvedCandidates = (): (OfflineSlotLesson | null)[] => {
+      if (!wide) return [null];
+      const all = wide.lessons;
+      const start = Math.max(0, all.findIndex(l => l.id === wide.drawer.lessonAt(slot).id));
+      return all.map((_, k) => all[(start + k) % all.length]!);
+    };
+    const takeSolved = (tier: DiffTier): SolvedItem | null => {
+      for (const at of solvedCandidates()) {
+        // Each lesson is read once: the masked passes below try the SAME lesson.
+        let item: SolvedItem | null = null;
+        for (const avoid of avoidInTurn) {
+          item = takeSolvedIn(tier, at, new Set([...currentSession(), ...avoid]));
+          if (item) {
+            currentSession().add(item.id);
+            break;
+          }
+        }
+        item ??= takeSolvedIn(tier, at);
+        if (item) {
+          if (at) { solvedLesson.set(item, at.id); slot += 1; }
+          return item;
+        }
+      }
+      return null;
+    };
+    const exampleItem = takeSolved(band[0]);
+    const completionItem = exampleItem ? takeSolved(band[1]) : null;
+
+    // Then the ticked formats, before any practice question, and only pushed
+    // (in display order) after the word problem. Their bank items are scarce —
+    // «أين الخطأ؟» has two candidates in the exponential-equations family — and
+    // a format that picks last finds them spent by the practice sections, so a
+    // ticked, supported format came back «missing» about half the time.
+    // Formats beyond what the total can hold are trimmed and reported, not
+    // squeezed in (`formatRoom`, the same rule as the live path).
+    // `session: undefined` is the pass's shared session.
+    const { built: builtFormats, missing: unbuilt } = buildFormatSet(formats, { topic, kb, lang, subject: req.subject, session: undefined, points: formatPoints(requested) });
+    const missingFormats: FormatKind[] = [...trimmed, ...unbuilt];
+    const reserved = (exampleItem ? 1 : 0) + (completionItem ? 1 : 0);
+    const mainTotal = Math.max(0, totalQ - reserved - (wantsWordProblem ? 1 : 0) - formats.length);
 
     const answerSpace = lang === 'ar'
       ? '\n\nالإجابة:\n_________________________________\n_________________________________'
@@ -805,40 +1779,54 @@ export class MockAIService extends AIService {
     let qNum = 1;
 
     const usedStems = new Set<string>();
+    if (exampleItem) usedStems.add(questionStemKey(exampleItem.problem));
+    if (completionItem) usedStems.add(questionStemKey(completionItem.problem));
 
-    const makeGenericQ = (type: QType, diff: DiffTier): WQ => {
-      if (lang === 'ar') {
-        if (type === 'multiple_choice') return makeMCQ_ar(topic, kb, diff, req.subject);
-        if (type === 'short_answer') return makeSAQ_ar(topic, kb, diff, req.subject);
-        if (type === 'fill_blank') return makeFBQ_ar(topic, kb, diff, req.subject);
-        if (type === 'word_problem') return makeWPQ_ar(topic, kb, diff, req.subject);
-        return makeTFQ_ar(topic, kb, diff, req.subject);
-      }
-      if (type === 'multiple_choice') return makeMCQ_en(topic, kb, diff, req.subject);
-      if (type === 'short_answer') return makeSAQ_en(topic, kb, diff, req.subject);
-      if (type === 'fill_blank') return makeFBQ_en(topic, kb, diff, req.subject);
-      if (type === 'word_problem') return makeWPQ_en(topic, kb, diff, req.subject);
-      return makeTFQ_en(topic, kb, diff, req.subject);
+    // `allowRepeat: false` — a worksheet is one printed page, not a fresh
+    // draw each time like a quiz retake. Once a lesson's concrete-math bank
+    // runs out of unused items at a family, the math factories fall through
+    // to their own topic-templated question instead of repeating a bank item
+    // verbatim under a different question type. See `takeFromBank`.
+    const makeGenericQ = (type: QType, diff: DiffTier, atSlot: number): WQ => {
+      // Questions about a drawing only for a caller that says it draws and stores `visual`
+      // (`AIRequest.figures`); the worksheet's other callers rebuild questions from their text.
+      const figures = req.figures === true;
+      if (!wide) return makeWorksheetQ(type, lang, topic, kb, diff, req.subject, figures);
+      const { value, lesson } = wide.drawer.draw(atSlot, type, l => makeWorksheetQ(type, lang, l.topic, l.kb, diff, req.subject, figures));
+      return { ...value, lessonId: lesson.id };
     };
 
     /** Main-body question via shared factories (math → concrete practice). Dedup stems. */
     const makeQ = (type: QType, diff: DiffTier): WQ => {
+      // One slot per question, however many attempts the stem dedup needs.
+      const atSlot = slot;
+      slot += 1;
       for (let attempt = 0; attempt < 12; attempt++) {
-        const q = makeGenericQ(type, diff);
-        const key = questionStemKey(q.text);
+        const q = makeGenericQ(type, diff, atSlot);
+        const key = questionKey(q);
         if (!usedStems.has(key)) {
           usedStems.add(key);
           return q;
         }
       }
-      const fallback = makeGenericQ(type, diff);
-      usedStems.add(questionStemKey(fallback.text));
+      // Twelve repeats: the lesson has nothing new left for this paper. A bank
+      // lesson stops short with a shortfall, as the quiz's `pushUnique` does —
+      // printing the draw anyway put «أي مجسم يشبه كرة القدم؟» on one Grade 2
+      // worksheet three times (2026-11-13).
+      if (bankOnly) throw new BankSpentError();
+      const fallback = makeGenericQ(type, diff, atSlot);
+      usedStems.add(questionKey(fallback));
       return fallback;
     };
 
+    // A maths fill-in item already ends with its own «الإجابة: ____» line
+    // (lib/math-practice); a second block printed «الإجابة:» twice.
+    const hasAnswerLine = (text: string) => /(?:الإجابة|Answer):\s*_{3,}\s*$/.test(text);
     const pushQuestion = (type: QType, q: WQ, withSpace: boolean) => {
       let out = q;
-      if (withSpace && type !== 'multiple_choice' && type !== 'true_false') {
+      // A stem that already has its blank («الإجابة: ____», «8 + ___ = 10») is
+      // answered there; a second answer box under it reads as two answers wanted.
+      if (withSpace && type !== 'multiple_choice' && type !== 'true_false' && !hasAnswerLine(q.text) && !/_{3,}/.test(q.text)) {
         out = { ...q, text: `${q.text}${answerSpace}` };
       }
       return out;
@@ -862,112 +1850,281 @@ export class MockAIService extends AIService {
     }
 
     // Distribute main questions across selected types with progressive difficulty
-    const easyN = Math.max(1, Math.floor(mainTotal * 0.35));
-    const hardN = Math.max(1, Math.floor(mainTotal * 0.25));
-    const midN = Math.max(1, mainTotal - easyN - hardN);
+    //
+    // Below three there is no room for a question in each band, and the old
+    // `Math.max(1, …)` per band overshot the total by up to two. Reserving the
+    // worked example and the half-solved item makes totals that small reachable.
+    const splitCounts = (m: number): [number, number, number] => {
+      if (m >= 3) {
+        const easy = Math.max(1, Math.floor(m * 0.35));
+        const hard = Math.max(1, Math.floor(m * 0.25));
+        return [easy, Math.max(1, m - easy - hard), hard];
+      }
+      return m === 2 ? [1, 0, 1] : m === 1 ? [0, 1, 0] : [0, 0, 0];
+    };
+    const [easyN, midN, hardN] = splitCounts(mainTotal);
+
+    // The half-solved item: its first steps written, blanks for the rest.
+    if (completionItem) {
+      const { given, remaining } = completionSplit(completionItem.steps);
+      const blanks = Array.from({ length: remaining }, (_, i) => `${given.length + i + 1}) __________`);
+      const text = [
+        completionItem.problem,
+        '',
+        lang === 'ar' ? 'أكمل الحل:' : 'Complete the solution:',
+        ...given.map((line, i) => `${i + 1}) ${line}`),
+        ...blanks,
+      ].join('\n');
+      sections.push({
+        type: 'short_answer',
+        title: lang === 'ar' ? 'مثال نكمله' : 'Finish the solution',
+        questions: [{
+          text, answer: completionItem.answer, points: saPts(band[1]), fromBank: true,
+          ...(solvedLesson.has(completionItem) ? { lessonId: solvedLesson.get(completionItem)! } : {}),
+        }],
+      });
+      answerKey.push({ num: qNum++, answer: completionItem.answer, solution: completionItem.steps });
+    }
+
+
+    // Titles name the tier the section actually contains, so a "hard"
+    // worksheet does not head its first section «تمارين تمهيدية (سهل)».
+    const TIER_LABEL_AR: Record<DiffTier, string> = { easy: 'سهل', medium: 'متوسط', hard: 'أصعب' };
+    const TIER_LABEL_EN: Record<DiffTier, string> = { easy: 'Easy', medium: 'Medium', hard: 'Harder' };
+    const counts = [easyN, midN, hardN];
     const buckets: Array<{ count: number; diff: DiffTier; title: string }> = lang === 'ar'
       ? [
-          { count: easyN, diff: 'easy', title: 'أ) تمارين تمهيدية (سهل)' },
-          { count: midN, diff: 'medium', title: 'ب) تمارين صفية (متوسط)' },
-          { count: hardN, diff: 'hard', title: 'ج) تحدٍّ سريع (أصعب)' },
+          { count: counts[0], diff: band[0], title: `أ) تمارين تمهيدية (${TIER_LABEL_AR[band[0]]})` },
+          { count: counts[1], diff: band[1], title: `ب) تمارين صفية (${TIER_LABEL_AR[band[1]]})` },
+          { count: counts[2], diff: band[2], title: `ج) تحدٍّ سريع (${TIER_LABEL_AR[band[2]]})` },
         ]
       : [
-          { count: easyN, diff: 'easy', title: 'A) Warm-up practice (Easy)' },
-          { count: midN, diff: 'medium', title: 'B) Class practice (Medium)' },
-          { count: hardN, diff: 'hard', title: 'C) Quick stretch (Harder)' },
+          { count: counts[0], diff: band[0], title: `A) Warm-up practice (${TIER_LABEL_EN[band[0]]})` },
+          { count: counts[1], diff: band[1], title: `B) Class practice (${TIER_LABEL_EN[band[1]]})` },
+          { count: counts[2], diff: band[2], title: `C) Quick stretch (${TIER_LABEL_EN[band[2]]})` },
         ];
 
     let typeIdx = 0;
+    let spent = false;
+    bankOnly = questionBankPolicy.required;
+    try {
     for (const bucket of buckets) {
+      if (spent) break;
       const questions: WQ[] = [];
-      let sectionType: QType = mainTypes[0];
+      // Types rotate WITHIN a bucket, so a section can hold more than one.
+      // `sectionType` used to be reassigned on every iteration and ended up
+      // naming whichever question came last.
+      const typesUsed = new Set<QType>();
       for (let i = 0; i < bucket.count; i++) {
         const type = mainTypes[typeIdx % mainTypes.length];
         typeIdx += 1;
-        sectionType = type;
-        const q = pushQuestion(type, makeQ(type, bucket.diff), true);
-        questions.push(q);
-        answerKey.push({ num: qNum++, answer: q.answer ?? '—' });
+        let q: WQ;
+        try {
+          q = pushQuestion(type, makeQ(type, bucket.diff), true);
+        } catch (e) {
+          // The lesson's bank ran out: this section and the rest stay short.
+          if (!(e instanceof BankSpentError)) throw e;
+          spent = true;
+          break;
+        }
+        typesUsed.add(type);
+        questions.push(withoutSteps(q));
+        answerKey.push({ num: qNum++, answer: q.answer ?? '—', ...(q.steps ? { solution: q.steps } : {}) });
       }
       if (questions.length > 0) {
+        const sectionType = typesUsed.size === 1 ? [...typesUsed][0] : 'mixed';
         sections.push({ type: sectionType, title: bucket.title, questions });
       }
     }
 
-    // At least one life-application word problem when selected
-    if (wantsWordProblem) {
-      const q = pushQuestion('word_problem', makeQ('word_problem', 'medium'), true);
-      sections.push({
-        type: 'word_problem',
-        title: lang === 'ar' ? 'مسألة حياتية' : 'Real-life word problem',
-        questions: [q],
-      });
-      answerKey.push({ num: qNum++, answer: q.answer ?? '—' });
+    // At least one life-application word problem when selected. Its own try:
+    // a word problem the spent bank cannot supply is a shortfall, reported like
+    // any other — it used to escape to the catch below and take every built
+    // format with it, with no note.
+    if (wantsWordProblem && !spent) {
+      try {
+        const q = pushQuestion('word_problem', makeQ('word_problem', 'medium'), true);
+        sections.push({
+          type: 'word_problem',
+          title: lang === 'ar' ? 'مسألة حياتية' : 'Real-life word problem',
+          questions: [withoutSteps(q)],
+        });
+        answerKey.push({ num: qNum++, answer: q.answer ?? '—', ...(q.steps ? { solution: q.steps } : {}) });
+      } catch (e) {
+        if (!(e instanceof BankSpentError)) throw e;
+        spent = true;
+      }
     }
+    } catch (e) {
+      if (!(e instanceof BankSpentError)) throw e;
+      spent = true;
+    } finally {
+      bankOnly = false;
+    }
+
+    // The ticked formats picked above, one question each, after the practice.
+    // Outside the try: they are already built, so nothing the bank does to the
+    // practice sections can cost them.
+    for (const built of builtFormats) {
+      sections.push(built.section);
+      answerKey.push({ num: qNum++, ...built.key });
+    }
+    if (sections.every(sec => sec.questions.length === 0)) throw new NoQuestionBankError(topic);
 
     return {
       title: lang === 'ar'
         ? `ورقة عمل صفية – ${topic}`
         : `In-class Worksheet – ${topic}`,
       instructions: lang === 'ar'
-        ? `الاسم: ________________    الصف: ${req.grade}    التاريخ: ________________\n\nمقدمة قصيرة: هذه ورقة تدريب صفية حول «${topic}». اعمل بهدوء، وابدأ بالأسهل ثم انتقل للأصعب.\n\n• أجب في المساحات المخصصة.\n• بيّن خطوات الحل عند الحاجة.\n• لا حاجة لملاحظات المعلم — هذه ورقة للطالب.`
-        : `Name: ________________    Grade: ${req.grade}    Date: ________________\n\nShort intro: This is an in-class practice sheet on “${topic}”. Work quietly and move from easier to harder items.\n\n• Write in the answer spaces provided.\n• Show working where needed.\n• Student sheet only — no teacher notes.`,
+        ? `مقدمة قصيرة: هذه ورقة تدريب صفية حول «${topic}». اعمل بهدوء، وابدأ بالأسهل ثم انتقل للأصعب.\n\n${exampleItem ? '• ادرس المثال المحلول أولًا، ثم أكمل الحل في السؤال الأول، ثم تابع بقية الأسئلة.\n' : ''}• أجب في المساحات المخصصة.\n• بيّن خطوات الحل عند الحاجة.`
+        : `Short intro: This is an in-class practice sheet on “${topic}”. Work quietly and move from easier to harder items.\n\n${exampleItem ? '• Study the worked example first, then finish the solution in question 1, then carry on.\n' : ''}• Write in the answer spaces provided.\n• Show working where needed.`,
+      ...(exampleItem
+        ? {
+            workedExample: {
+              problem: exampleItem.problem,
+              steps: exampleItem.steps,
+              answer: exampleItem.answer,
+              fromBank: true as const,
+              selfExplain: lang === 'ar'
+                ? 'اشرح بجملة واحدة: لماذا كانت الخطوة الأولى صحيحة؟'
+                : 'In one sentence, explain why the first step was valid.',
+            },
+          }
+        : {}),
       sections,
       answerKey,
+      // The worked example is one of the `totalQ` items the picker promised, so it
+      // is one of the items produced — without it a three-item paper asked of
+      // twelve would be reported as two.
+      ...(spent ? { shortfall: { requested: totalQ, produced: qNum - 1 - priorCount + (exampleItem ? 1 : 0) } } : {}),
+      ...(missingFormats.length ? { missingFormats } : {}),
     };
   }
 
   async generateQuiz(req: AIRequest): Promise<QuizOutput> {
     await this.delay();
+    return freshOnRegenerate('quiz', req, () => this.quizOnce(req), quiz => quiz.questions.map(questionKey));
+  }
+
+  private async quizOnce(req: AIRequest): Promise<QuizOutput> {
     beginMathPracticeSession();
     const lang: Lang = req.language === 'arabic' ? 'ar' : 'en';
-    const kb = groundedKb(req.topic, lang);
+    const types: QType[] = (req.questionTypes as QType[]) ?? ['multiple_choice', 'true_false', 'short_answer'];
+    // Questions about a drawing only for a caller that says it draws and stores `visual`.
+    const figures = req.figures === true;
+    // Teacher-picked count, cycled evenly across the selected types; marks
+    // distributed evenly. Falls back to 2-per-type for callers (e.g. the
+    // classroom mini-quiz) that don't send numQuestions.
+    const numQuestions = Math.max(types.length, req.numQuestions ?? types.length * 2);
+    // A wide scope draws every question from the lesson its slot names; any
+    // other request is the single-lesson path below, unchanged.
+    const wide = offlineWideScope(req, lang, numQuestions);
+    const kb = wide ? null : groundedKb(req.topic, lang, req.lessonId);
     const topic = req.topic;
+    if (!wide) requireQuestionBank(topic, kb, req.subject);
     const totalMarks = req.totalMarks ?? 20;
     const duration = req.duration ?? 20;
-    const types: QType[] = (req.questionTypes as QType[]) ?? ['multiple_choice', 'true_false', 'short_answer'];
+    // A quiz is a flat assessment, so the requested tier applies to every
+    // question — unlike the worksheet, which keeps an easy→hard progression.
+    // `mixed` spreads the tiers across the paper instead of collapsing to
+    // medium, which is what an unrecognised value used to do silently.
+    const quizTier = (t: number): DiffTier => {
+      if (req.difficulty === 'mixed') return (['easy', 'medium', 'hard'] as const)[t % 3];
+      return req.difficulty === 'easy' || req.difficulty === 'hard' ? req.difficulty : 'medium';
+    };
 
-    // 2 questions per selected type, marks distributed evenly
-    const numQuestions = types.length * 2;
+    // Grouped as a ministry paper is, not interleaved: the picked types in
+    // `QUIZ_TYPE_ORDER`. `word_problem` is a written answer, so it joins that
+    // block. Questions are DRAWN one at a time (below) and sorted into blocks
+    // at the end, so a type whose bank runs dry hands its share to the others
+    // instead of ending the paper.
+    const blockTypes = QUIZ_TYPE_ORDER.filter(t =>
+      types.some(x => (x === 'word_problem' ? 'short_answer' : x) === t));
     const basePts = Math.max(1, Math.floor(totalMarks / numQuestions));
 
     const questions: QuizQuestion[] = [];
-    let qIdx = 1;
-    let usedPts = 0;
     const usedStems = new Set<string>();
 
+    // Twelve draws that all repeat a question already on the paper mean this
+    // type has nothing new left for the lesson: it is spent, like a bank that
+    // ran dry (`takeFromBankOrStop`), and the others carry on. This used to
+    // print the thirteenth draw anyway — the same question twice on one paper.
     const pushUnique = (factory: () => QuizQuestion): QuizQuestion => {
       for (let attempt = 0; attempt < 12; attempt++) {
         const q = factory();
-        const key = questionStemKey(q.text);
+        const key = questionKey(q);
         if (!usedStems.has(key)) {
           usedStems.add(key);
           return q;
         }
       }
+      if (bankOnly) throw new BankSpentError();
       const q = factory();
-      usedStems.add(questionStemKey(q.text));
+      usedStems.add(questionKey(q));
       return q;
     };
 
-    for (const type of types) {
-      for (let rep = 0; rep < 2; rep++) {
-        const id = `q${qIdx++}`;
-        // Last question absorbs any rounding difference
-        const isLast = qIdx > numQuestions;
-        const pts = isLast ? Math.max(1, totalMarks - usedPts) : basePts;
-        usedPts += pts;
+    bankOnly = questionBankPolicy.required;
+    /** Types whose bank has nothing left for this lesson. */
+    const spent = new Set<QuizQuestion['type']>();
+    const made = new Map<QuizQuestion['type'], number>();
+    try {
+    while (questions.length < numQuestions) {
+      // The next question goes to the type with the fewest so far, ties to the
+      // earlier ministry block: an even split (the remainder to the earlier
+      // blocks) that a spent type simply drops out of.
+      const live = blockTypes.filter(t => !spent.has(t));
+      if (live.length === 0) break;
+      const type = live.reduce((best, t) => ((made.get(t) ?? 0) < (made.get(best) ?? 0) ? t : best), live[0]!);
+      const id = `q${questions.length + 1}`;
+      // Rounding is settled once, below, so the order questions are drawn in
+      // does not decide which one carries the remainder.
+      const pts = basePts;
 
+      const tier = quizTier(questions.length);
+      try {
+        // `word_problem` falls into the short-answer branch (see `blockTypes` above).
+        // A wide scope draws from the lesson this slot names and, when that
+        // lesson's bank is spent for the type, from the next lesson that has
+        // some; a single lesson draws from `topic` / `kb` as it always did.
+        const draw = (make: (tp: string, k: KBLesson | null) => QuizQuestion): QuizQuestion => {
+          if (!wide) return pushUnique(() => make(topic, kb));
+          const { value, lesson } = wide.drawer.draw(questions.length, type, l => pushUnique(() => make(l.topic, l.kb)));
+          value.lessonId = lesson.id;
+          return value;
+        };
         if (lang === 'ar') {
-          if (type === 'multiple_choice') questions.push(pushUnique(() => makeQuizMCQ_ar(topic, kb, pts, id, req.subject)));
-          else if (type === 'true_false') questions.push(pushUnique(() => makeQuizTF_ar(topic, kb, pts, id, req.subject)));
-          else questions.push(pushUnique(() => makeQuizSA_ar(topic, kb, pts, id, req.subject)));
+          if (type === 'multiple_choice') questions.push(draw((tp, k) => makeQuizMCQ_ar(tp, k, pts, id, req.subject, tier, figures)));
+          else if (type === 'true_false') questions.push(draw((tp, k) => makeQuizTF_ar(tp, k, pts, id, req.subject, tier, figures)));
+          else if (type === 'fill_blank') questions.push(draw((tp, k) => makeQuizFB_ar(tp, k, pts, id, req.subject, tier, figures)));
+          else questions.push(draw((tp, k) => makeQuizSA_ar(tp, k, pts, id, req.subject, tier, figures)));
         } else {
-          if (type === 'multiple_choice') questions.push(pushUnique(() => makeQuizMCQ_en(topic, kb, pts, id, req.subject)));
-          else if (type === 'true_false') questions.push(pushUnique(() => makeQuizTF_en(topic, kb, pts, id, req.subject)));
-          else questions.push(pushUnique(() => makeQuizSA_en(topic, kb, pts, id, req.subject)));
+          if (type === 'multiple_choice') questions.push(draw((tp, k) => makeQuizMCQ_en(tp, k, pts, id, req.subject, tier, figures)));
+          else if (type === 'true_false') questions.push(draw((tp, k) => makeQuizTF_en(tp, k, pts, id, req.subject, tier, figures)));
+          else if (type === 'fill_blank') questions.push(draw((tp, k) => makeQuizFB_en(tp, k, pts, id, req.subject, tier, figures)));
+          else questions.push(draw((tp, k) => makeQuizSA_en(tp, k, pts, id, req.subject, tier, figures)));
         }
+        made.set(type, (made.get(type) ?? 0) + 1);
+      } catch (e) {
+        // This type's bank ran out for the lesson: the others carry on.
+        if (!(e instanceof BankSpentError)) throw e;
+        spent.add(type);
       }
+    }
+    } finally {
+      bankOnly = false;
+    }
+    // Into ministry blocks, stable within a type, and numbered in the order they print.
+    questions.sort((a, b) => QUIZ_TYPE_ORDER.indexOf(a.type) - QUIZ_TYPE_ORDER.indexOf(b.type));
+    questions.forEach((q, i) => { q.id = `q${i + 1}`; });
+    if (questions.length === 0) throw new NoQuestionBankError(topic);
+    const shortfall = questions.length < numQuestions
+      ? { requested: numQuestions, produced: questions.length }
+      : undefined;
+    if (shortfall) {
+      // Spread the marks over the questions that exist.
+      const each = Math.max(1, Math.floor(totalMarks / questions.length));
+      questions.forEach(q => { q.points = each; });
     }
 
     // Ensure totalPoints sums exactly to totalMarks
@@ -981,116 +2138,73 @@ export class MockAIService extends AIService {
       duration,
       totalPoints: questions.reduce((s, q) => s + q.points, 0),
       questions,
+      ...(shortfall ? { shortfall } : {}),
     };
   }
 
+  /**
+   * A single-format classroom activity.
+   *
+   * Each activity type gets its OWN structure from `activityBlueprints.ts` —
+   * this used to be one template with the group-size noun swapped into it, so
+   * all five types came back byte-identical apart from the title. See that
+   * module's header for what each format is built to do.
+   *
+   * `activityVariant: 'warmup'` produces the short prior-knowledge retrieval
+   * the lesson flow opens with, not a compressed copy of the main activity.
+   */
   async generateActivity(req: AIRequest): Promise<ActivityOutput> {
     await this.delay();
-    beginMathPracticeSession();
+    return buildOfflineActivity(req, nextActivityVariant(req));
+  }
+
+  async generateInfographic(req: AIRequest): Promise<InfographicOutput> {
+    await this.delay();
     const lang: Lang = req.language === 'arabic' ? 'ar' : 'en';
-    const kb = groundedKb(req.topic, lang);
-    const topic = req.topic;
-    const actType = req.activityType ?? 'group';
-    const duration = req.duration ?? 30;
-    const stepDur = Math.max(5, Math.round((duration - 10) / 2));
-    const math = isMathContext(topic, kb, req.subject);
-    const practice = math ? takeConcreteMathBatch(3, topic, kb, lang, 'medium') : [];
-
-    if (lang === 'ar') {
-      const groupLabel: Record<string, string> = {
-        individual: 'فردي', group: `3-4 طلاب`, discussion: 'الصف كامل',
-        'hands-on': 'ثنائي أو رباعي', game: 'فرق من 4 طلاب',
-      };
-      const steps: ActivityStep[] = math && practice.length >= 2
-        ? [
-            { stepNumber: 1, title: 'التمهيد', description: `اعرض المسألة التالية على السبورة واطلب من الطلاب محاولة سريعة فردية (دقيقتان):\n${practice[0].text}\n(الإجابة المتوقعة للمعلم: ${practice[0].answer})`, durationMin: 5 },
-            { stepNumber: 2, title: 'النشاط الرئيسي', description: `قسّم الطلاب حسب ${groupLabel[actType] ?? 'مجموعات'}. تحل كل مجموعة المسألتين:\n1) ${practice[1]?.text ?? practice[0].text}\n2) ${practice[2]?.text ?? practice[0].text}\nيكتب المقرر خطوات الحل كاملة.`, durationMin: stepDur },
-            { stepNumber: 3, title: 'العرض والمناقشة', description: `تعرض مجموعتان حلولهما. قارن الطرق (جبري / بياني إن لزم) وصحّح الأخطاء الشائعة دون إعطاء الإجابة مباشرة أولًا.`, durationMin: stepDur },
-            { stepNumber: 4, title: 'التلخيص والتقييم', description: `بطاقة خروج: اكتب حلًا مختصرًا لمسألة شبيهة أو أعد صياغة خطوة واحدة من حل اليوم. الإجابات المرجعية: ${practice.map(p => p.answer).join(' ؛ ')}`, durationMin: 5 },
-          ]
-        : [
-            { stepNumber: 1, title: 'التمهيد', description: `اطرح على الطلاب سؤالاً تحفيزياً: "أين نصادف ${topic} في حياتنا؟" استمع لإجابات 3-4 طلاب وسجّلها على السبورة لبناء الفضول.`, durationMin: 5 },
-            { stepNumber: 2, title: 'النشاط الرئيسي', description: `قسّم الطلاب حسب ${groupLabel[actType] ?? 'مجموعات'}. يتعاون أفراد كل مجموعة على استكشاف ${topic} من خلال المهمة المطروحة، مع تدوين ملاحظاتهم وتوزيع الأدوار بينهم (قائد، كاتب، مقرر).`, durationMin: stepDur },
-            { stepNumber: 3, title: 'العرض والمناقشة', description: `تعرض كل مجموعة نتائجها في 90 ثانية. يسجّل المعلم النقاط الرئيسية على السبورة ويفتح نقاشاً مختصراً حول الاختلافات بين المجموعات.`, durationMin: stepDur },
-            { stepNumber: 4, title: 'التلخيص والتقييم', description: `يكتب كل طالب جملةً واحدة تلخّص أهم ما تعلّمه. تُجمع الأوراق كبطاقة خروج للتقييم البنائي.`, durationMin: 5 },
-          ];
-      return {
-        title: `نشاط "${topic}" – ${actType === 'game' ? 'لعبة تعليمية' : actType === 'discussion' ? 'نقاش' : 'تعلم تعاوني'}`,
-        activityType: actType,
-        totalDuration: duration,
-        objective: req.objectives?.trim() || (math
-          ? `أن يحل الطلاب مسائل محددة حول ${topic} ويشرحوا خطوات الحل`
-          : `أن يطبق الطلاب مفاهيم ${topic} ويناقشوها مع زملائهم لتعزيز الفهم`),
-        groupSize: groupLabel[actType] ?? '3-4 طلاب',
-        materials: ['الكتاب المدرسي', 'أوراق عمل مطبوعة', 'أقلام ملونة', 'لاصق ورقي للبطاقات'],
-        steps,
-        teacherTips: [
-          'وزّع الأدوار داخل كل مجموعة قبل البدء لضمان مشاركة الجميع.',
-          'تجوّل بين المجموعات كل 3 دقائق وقدّم توجيهاً خفيفاً دون إعطاء الإجابات.',
-          'استخدم مؤقتاً مرئياً على السبورة لإدارة الوقت.',
-        ],
-        differentiation: 'للطلاب المتقدمين: قدّم تحدياً إضافياً أو اطلب منهم ربط الموضوع بدرس سابق. للطلاب المحتاجين لدعم: قدّم بطاقة مرجعية تحتوي المصطلحات والصيغ الأساسية.',
-        assessment: math
-          ? `تحقق من صحة حلول المسائل المعروضة. الإجابات: ${practice.map(p => p.answer).join(' ؛ ')}`
-          : 'راقب جودة النقاش داخل المجموعات، وقيّم بطاقات الخروج للتحقق من الفهم، وسجّل ملاحظات عن الطلاب الذين يحتاجون دعماً إضافياً.',
-      };
-    }
-
-    const groupLabel: Record<string, string> = {
-      individual: 'Individual', group: '3-4 students', discussion: 'Whole class',
-      'hands-on': 'Pairs or groups of 4', game: 'Teams of 4',
-    };
-    const steps: ActivityStep[] = math && practice.length >= 2
-      ? [
-          { stepNumber: 1, title: 'Warm-up', description: `Put this problem on the board for a 2-minute individual try:\n${practice[0].text}\n(Teacher key: ${practice[0].answer})`, durationMin: 5 },
-          { stepNumber: 2, title: 'Main Activity', description: `Divide into ${groupLabel[actType] ?? 'groups'}. Each group solves:\n1) ${practice[1]?.text ?? practice[0].text}\n2) ${practice[2]?.text ?? practice[0].text}\nRecorder writes full working.`, durationMin: stepDur },
-          { stepNumber: 3, title: 'Share & Discuss', description: `Two groups present. Compare methods and surface common errors before revealing answers.`, durationMin: stepDur },
-          { stepNumber: 4, title: 'Wrap-up', description: `Exit ticket: briefly solve a similar item or rewrite one solution step. Keys: ${practice.map(p => p.answer).join(' ; ')}`, durationMin: 5 },
-        ]
-      : [
-          { stepNumber: 1, title: 'Warm-up', description: `Ask a thought-provoking question: "Where do we encounter ${topic} in daily life?" Take responses from 3-4 students and note them on the board to build curiosity.`, durationMin: 5 },
-          { stepNumber: 2, title: 'Main Activity', description: `Divide students into ${groupLabel[actType] ?? 'groups'}. Groups collaborate to explore ${topic} through the assigned task, noting findings and distributing roles (leader, recorder, presenter).`, durationMin: stepDur },
-          { stepNumber: 3, title: 'Share & Discuss', description: `Each group presents findings in 90 seconds. Record key points on the board and facilitate a brief discussion around differences between groups.`, durationMin: stepDur },
-          { stepNumber: 4, title: 'Wrap-up', description: `Each student writes one sentence summarising their main learning. Collect as an exit ticket for formative assessment.`, durationMin: 5 },
-        ];
-    return {
-      title: `${topic} – ${actType === 'game' ? 'Learning Game' : actType === 'discussion' ? 'Discussion' : 'Collaborative Activity'}`,
-      activityType: actType,
-      totalDuration: duration,
-      objective: req.objectives?.trim() || (math
-        ? `Students will solve concrete ${topic} problems and explain their steps`
-        : `Students will apply and discuss concepts of ${topic} with peers to deepen understanding`),
-      groupSize: groupLabel[actType] ?? '3-4 students',
-      materials: ['Textbook', 'Printed worksheets', 'Coloured markers', 'Sticky notes'],
-      steps,
-      teacherTips: [
-        'Assign roles inside each group before starting to ensure full participation.',
-        'Circulate every 3 minutes and give light guidance without giving answers.',
-        'Display a visible timer on the board to help manage pacing.',
-      ],
-      differentiation: 'Advanced students: offer an extension challenge or ask them to connect the topic to a previous lesson. Students needing support: provide a reference card with key terms and formulas.',
-      assessment: math
-        ? `Check accuracy of the assigned problems. Keys: ${practice.map(p => p.answer).join(' ; ')}`
-        : 'Monitor quality of group discussion, review exit tickets for comprehension, and note students who need follow-up support.',
-    };
+    return buildInfographicFromLesson(req.topic, groundedKb(req.topic, lang, req.lessonId), lang);
   }
 
   async generateClassroomActivity(req: ClassroomActivityRequest): Promise<ClassroomActivity> {
     await this.delay();
+    return freshOnRegenerate('classroomActivity', req, () => this.classroomActivityOnce(req));
+  }
+
+  private async classroomActivityOnce(req: ClassroomActivityRequest): Promise<ClassroomActivity> {
+    const lang: Lang = req.language === 'arabic' ? 'ar' : 'en';
+    // A unit, a semester or the whole book is a revision (piece-3 spec §3). The
+    // templates below take the scope's phrase and its units' composite lesson,
+    // never the picker's label, and the sentences in them that claim one lesson
+    // are reworded afterwards. A lesson's activity is returned untouched.
+    const rev = revisionSource(req, lang);
+    const out = await this.classroomActivityBody(req, rev);
+    return rev ? reviseWording(out, classroomRevisionRewords(rev.phrase, lang, rev.groups.length)) : out;
+  }
+
+  private async classroomActivityBody(req: ClassroomActivityRequest, rev: RevisionSource | null): Promise<ClassroomActivity> {
     beginMathPracticeSession();
     const isAr = req.language === 'arabic';
-    const topic = req.topic;
-    const kb = groundedKb(topic, isAr ? 'ar' : 'en');
+    const topic = rev ? rev.phrase : req.topic;
+    const kb = rev
+      ? revisionActivityLesson(rev.groups, rev.scopeKey, { title: rev.phrases, lang: isAr ? 'ar' : 'en' })
+      : groundedKb(topic, isAr ? 'ar' : 'en', req.lessonId);
     const dur = req.duration ?? 20;
     const slideDuration = Math.round((dur * 60) / 5);
     const actType = req.activityType ?? 'escape-challenge';
+    // A revision's composite lesson sits in a real unit of the scope's book, so
+    // these read the scope's subject, not the screen's subject name.
     const math = isMathContext(topic, kb, req.subject);
-    const bingoItems = math && actType === 'bingo'
-      ? takeConcreteMathBatch(8, topic, kb, isAr ? 'ar' : 'en', 'medium')
-      : [];
-    const relayItems = math && actType === 'relay'
-      ? takeConcreteMathBatch(4, topic, kb, isAr ? 'ar' : 'en', 'medium')
-      : [];
+    const chem = !math && isChemContext(topic, kb, req.subject);
+    const batch = (n: number) =>
+      rev
+        // One item per unit in turn, from the units' banked lessons.
+        ? revisionPractice(rev, n, 0, isAr ? 'ar' : 'en', req.subject)
+        : math
+          ? takeConcreteMathBatch(n, topic, kb, isAr ? 'ar' : 'en', 'medium')
+          : chem
+            ? takeConcreteChemBatch(n, topic, kb, isAr ? 'ar' : 'en', 'medium')
+            : [];
+    const bingoItems = actType === 'bingo' ? batch(8) : [];
+    const relayItems = actType === 'relay' ? batch(4) : [];
 
     // ── Quick Check (whole-class ABCD response) ────────────────────────────────
     // Every student answers every question (hands raised / mini-whiteboards) —
@@ -1106,9 +2220,17 @@ export class MockAIService extends AIService {
       // bad caller cannot drain the concrete bank in one call.
       const wanted = Math.max(1, Math.min(8, Math.floor(req.numQuestions ?? 4) || 4));
       const mcqs: { text: string; options: string[]; answer: string }[] = [];
-      if (math) {
+      if (rev) {
+        // A revision asks one question per unit in turn, each from its own lesson's bank.
+        const drawn = revisionPractice(rev, wanted, 0, isAr ? 'ar' : 'en', req.subject, {
+          type: 'multiple_choice', tier: () => tier, points: 0,
+        });
+        for (const q of drawn) if (q.options?.length) mcqs.push({ text: q.text, options: q.options, answer: q.answer });
+      } else if (math || chem) {
         for (let i = 0; i < wanted; i++) {
-          const q = takeConcreteMath('multiple_choice', topic, kb, tier, isAr ? 'ar' : 'en', 0);
+          const q = math
+            ? takeConcreteMath('multiple_choice', topic, kb, tier, isAr ? 'ar' : 'en', 0)
+            : takeConcreteChem('multiple_choice', topic, kb, tier, isAr ? 'ar' : 'en', 0);
           if (q?.options?.length) mcqs.push({ text: q.text, options: q.options, answer: q.answer });
         }
       }
@@ -1117,11 +2239,19 @@ export class MockAIService extends AIService {
         // Ask the SymPy verifier to actually prove what it can (derivative
         // slice today). Runs in parallel with a per-item timeout; anything
         // it cannot prove stays labelled as a reviewed bank item.
-        const outcomes = await Promise.all(
-          mcqs.map(q =>
-            verifyIfPossible(q.text, q.answer, q.options.filter(o => o !== q.answer)),
-          ),
-        );
+        // Only maths goes to the symbolic verifier. A chemistry stem can
+        // carry an `=` — «q = m·c·ΔT», «Z = 11» — which is enough for
+        // `classifyVerifiableTopic` to hand it to SymPy as an equation, and a
+        // verdict there renders «تم التحقق من الإجابة رياضيًا»: a claim this
+        // product makes carefully and would be making falsely. A bank item is
+        // labelled as a bank item, which is what it is.
+        const outcomes = math
+          ? await Promise.all(
+              mcqs.map(q =>
+                verifyIfPossible(q.text, q.answer, q.options.filter(o => o !== q.answer)),
+              ),
+            )
+          : mcqs.map(() => BANK_OUTCOME);
 
         const qSlides = mcqs.map((q, i) => {
           const correctIndex = Math.max(0, q.options.indexOf(q.answer));
@@ -1199,6 +2329,43 @@ export class MockAIService extends AIService {
               durationSeconds: 0,
             },
           ],
+        };
+      }
+
+      // Grade 1, no bank: spoken prompts answered all together — never «explain
+      // in your own words» on a board (`activityFirstGrade.ts`).
+      const earlyCheck = earlyGradeOf(kb, req.grade);
+      if (earlyCheck) {
+        const g1Kind = lessonKindFor((kb ? getBookForLesson(kb)?.subjectId : subjectIdFromName(req.subject)) ?? undefined);
+        const g1Slides = firstGradeCheckSlides(g1Kind, topic, kb?.titleAr ?? topic, isAr ? 'ar' : 'en', earlyCheck);
+        return {
+          activityName: isAr ? `تحقق سريع – ${topic}` : `Quick Check – ${topic}`,
+          activityType: 'quick-check',
+          grade: req.grade,
+          subject: req.subject,
+          lesson: topic,
+          duration: dur,
+          difficulty: req.difficulty,
+          groupType: 'whole-class',
+          learningObjective: isAr
+            ? `أن أعرف من فهم ${topic} من إجابات الأطفال معًا بالإشارة وبالصوت`
+            : `See who has understood ${topic} from the children answering together, by pointing and aloud`,
+          materials: isAr ? ['شاشة عرض', 'صور من الدرس'] : ['Projector', 'Pictures from the lesson'],
+          teacherPreparation: isAr
+            ? 'أجهّز صورتين أو ثلاثًا من الدرس. يظهر السؤال، فيجيب الأطفال معًا بالإشارة أو بصوت واحد أو بالإبهام.'
+            : 'Have two or three pictures from the lesson ready. The question appears; the children answer together by pointing, aloud or with thumbs.',
+          teacherNotes: isAr
+            ? ['لا كتابة في هذا التحقق: الطفل في الصف الأول يجيب بالإشارة أو بالكلام']
+            : ['No writing in this check: a Grade 1 child answers by pointing or speaking'],
+          answerKey: g1Slides.filter(s => s.type === 'challenge').map((s, i) => (isAr ? `سؤال ${i + 1}: ${s.teacher?.expectedAnswer ?? ''}` : `Q${i + 1}: ${s.teacher?.expectedAnswer ?? ''}`)),
+          printables: [],
+          assessment: isAr
+            ? 'أنظر إلى الصف كله وهو يجيب، وأسجّل من يحتاج إلى إعادة.'
+            : 'Watch the whole class answer, and note who needs to go over it again.',
+          extensionChallenge: isAr
+            ? 'أطلب من طفل متمكّن أن يسأل الصف سؤالًا مثل أسئلتي'
+            : 'Ask a confident child to ask the class a question like mine',
+          slides: g1Slides,
         };
       }
 
@@ -1334,14 +2501,14 @@ export class MockAIService extends AIService {
           extensionChallenge: `اطلب من الفائز شرح 3 مصطلحات من بطاقته بكلماته الخاصة`,
           slides: [
             { slideNumber: 1, type: 'intro', title: '🎱 بينجو المصطلحات', content: `مرحبًا بكم في بينجو ${topic}!\nلكل طالب بطاقة 5×5 مليئة بالمصطلحات.\nعندما أستدعي مصطلحًا، غطّ المربع المناسب.\nأول من يكمل صفًا أو عمودًا أو قطرًا يصرخ بينجو!`, durationSeconds: 0 },
-            { slideNumber: 2, type: 'bingo-call', title: 'الاستدعاء 1', content: `تعريف: المفهوم الأساسي الأول في ${topic}`, hint: `فكّر في تعريف ${topic}`, answer: `المصطلح 1`, durationSeconds: 30, teacher: { expectedAnswer: `المصطلح المحدد من وحدة ${topic}`, teachingTips: 'امنح الطلاب 20-30 ثانية للبحث في بطاقاتهم', suggestedQuestions: ['هل تتذكر هذا المصطلح من الدرس؟'] } },
-            { slideNumber: 3, type: 'bingo-call', title: 'الاستدعاء 2', content: `خاصية: ${topic} يُستخدم عندما…`, hint: 'فكّر في حالات التطبيق', answer: 'المصطلح 2', durationSeconds: 30, teacher: { expectedAnswer: `تطبيق مباشر من وحدة ${topic}`, teachingTips: 'ذكّر الطلاب بمثال من الكتاب', suggestedQuestions: ['أين طبّقنا هذا في الدرس؟'] } },
+            { slideNumber: 2, type: 'bingo-call', title: 'الاستدعاء 1', content: `تعريف: المفهوم الأساسي الأول في ${topic}`, hint: `فكّر في تعريف ${topic}`, answer: `المصطلح 1`, durationSeconds: 30, teacher: { expectedAnswer: `المصطلح المحدد من وحدة ${topic}`, teachingTips: 'امنح الطلبة 20-30 ثانية للبحث في بطاقاتهم', suggestedQuestions: ['هل تتذكر هذا المصطلح من الدرس؟'] } },
+            { slideNumber: 3, type: 'bingo-call', title: 'الاستدعاء 2', content: `خاصية: ${topic} يُستخدم عندما…`, hint: 'فكّر في حالات التطبيق', answer: 'المصطلح 2', durationSeconds: 30, teacher: { expectedAnswer: `تطبيق مباشر من وحدة ${topic}`, teachingTips: 'ذكّر الطلبة بمثال من الكتاب', suggestedQuestions: ['أين طبّقنا هذا في الدرس؟'] } },
             { slideNumber: 4, type: 'bingo-call', title: 'الاستدعاء 3', content: `قاعدة: إذا كان … في ${topic}، فإن النتيجة هي…`, hint: 'راجع القواعد الأساسية', answer: 'المصطلح 3', durationSeconds: 30, teacher: { expectedAnswer: `القاعدة المرتبطة بـ${topic}`, teachingTips: 'اربط السؤال بخطوة الحل التي درسناها' } },
             { slideNumber: 5, type: 'bingo-call', title: 'الاستدعاء 4', content: `مثال: أوجد نتيجة تطبيق مفهوم من ${topic} في موقف حياتي`, hint: 'تذكّر التطبيقات الحياتية', answer: 'المصطلح 4', durationSeconds: 30, teacher: { expectedAnswer: `مثال حياتي على ${topic}`, teachingTips: 'يمكن قبول أكثر من مصطلح إذا كانت الإجابة منطقية' } },
             { slideNumber: 6, type: 'bingo-call', title: 'الاستدعاء 5', content: `المعادلة: الصيغة الرياضية المرتبطة بـ${topic} هي…`, hint: 'تذكّر صيغ وحدتنا', answer: 'المصطلح 5', durationSeconds: 30, teacher: { expectedAnswer: `الصيغة المرتبطة بـ${topic}`, teachingTips: 'اعرض الصيغة بعد الاستدعاء للتأكيد' } },
-            { slideNumber: 7, type: 'bingo-call', title: 'الاستدعاء 6', content: `ما الفرق بين المفهومين الرئيسيين في ${topic}؟`, hint: 'قارن المفهومين', answer: 'المصطلح 6', durationSeconds: 30, teacher: { expectedAnswer: `الفرق بين مفهومَي ${topic}`, teachingTips: 'ادفع الطلاب للتفكير النقدي هنا' } },
-            { slideNumber: 8, type: 'bingo-call', title: 'الاستدعاء 7', content: `أي خاصية من خصائص ${topic} تنطبق على هذا الموقف: …؟`, hint: 'راجع قائمة الخصائص', answer: 'المصطلح 7', durationSeconds: 30, teacher: { expectedAnswer: `الخاصية المناسبة من ${topic}`, teachingTips: 'أعطِ مثالًا إضافيًا إذا بدا الطلاب متوقفين' } },
-            { slideNumber: 9, type: 'bingo-call', title: 'الاستدعاء 8', content: `الوحدة المستخدمة لقياس كمية مرتبطة بـ${topic} هي…`, hint: 'فكّر في وحدات القياس', answer: 'المصطلح 8', durationSeconds: 30, teacher: { expectedAnswer: `وحدة القياس المرتبطة بـ${topic}`, teachingTips: 'ذكّر الطلاب بجدول الوحدات' } },
+            { slideNumber: 7, type: 'bingo-call', title: 'الاستدعاء 6', content: `ما الفرق بين المفهومين الرئيسيين في ${topic}؟`, hint: 'قارن المفهومين', answer: 'المصطلح 6', durationSeconds: 30, teacher: { expectedAnswer: `الفرق بين مفهومَي ${topic}`, teachingTips: 'ادفع الطلبة للتفكير النقدي هنا' } },
+            { slideNumber: 8, type: 'bingo-call', title: 'الاستدعاء 7', content: `أي خاصية من خصائص ${topic} تنطبق على هذا الموقف: …؟`, hint: 'راجع قائمة الخصائص', answer: 'المصطلح 7', durationSeconds: 30, teacher: { expectedAnswer: `الخاصية المناسبة من ${topic}`, teachingTips: 'أعطِ مثالًا إضافيًا إذا بدا الطلبة متوقفين' } },
+            { slideNumber: 9, type: 'bingo-call', title: 'الاستدعاء 8', content: `الوحدة المستخدمة لقياس كمية مرتبطة بـ${topic} هي…`, hint: 'فكّر في وحدات القياس', answer: 'المصطلح 8', durationSeconds: 30, teacher: { expectedAnswer: `وحدة القياس المرتبطة بـ${topic}`, teachingTips: 'ذكّر الطلبة بجدول الوحدات' } },
             { slideNumber: 10, type: 'summary', title: '🎉 انتهت الجولة!', content: `أحسنتم جميعًا!\nراجعنا اليوم مفردات ${topic} الأساسية.\n\nناقش مع زميلك:\n• أي مصطلح كان الأصعب؟\n• أي مصطلح تريد مراجعته مجددًا؟`, durationSeconds: 0 },
           ],
         };
@@ -1432,7 +2599,7 @@ export class MockAIService extends AIService {
             groupType: req.groupType,
             learningObjective: `حل أربع مسائل محددة في ${topic} ضمن فرق تنافسية`,
             materials: ['السبورة', 'أوراق التتابع المطبوعة', 'مؤقت', 'أقلام ملونة'],
-            teacherPreparation: 'قسّم الطلاب إلى فرق. كل فرد يحل مسألة واحدة ثم يمرّر للالتالي.',
+            teacherPreparation: 'قسّم الطلبة إلى فرق. كل فرد يحل مسألة واحدة ثم يمرّر للالتالي.',
             teacherNotes: ['تحقق من توازن الفرق', 'شجّع التحقق قبل التمرير'],
             answerKey: relayItems.map((item, i) => `المسألة ${i + 1}: ${item.answer}`),
             printables: ['أوراق التتابع', 'لوحة النتائج'],
@@ -1469,7 +2636,7 @@ export class MockAIService extends AIService {
           groupType: req.groupType,
           learningObjective: `تطبيق مهارات ${topic} في سلسلة من المسائل المتصلة ضمن فرق تنافسية`,
           materials: ['السبورة', 'أوراق التتابع المطبوعة', 'مؤقت', 'أقلام ملونة (لون لكل فريق)'],
-          teacherPreparation: 'قسّم الطلاب إلى فرق من 4-5 أفراد. اطبع ورقة تتابع لكل فريق. اشرح آلية التمرير: كل طالب يحل مسألة ويمرر الإجابة للتالي.',
+          teacherPreparation: 'قسّم الطلبة إلى فرق من 4-5 أفراد. اطبع ورقة تتابع لكل فريق. اشرح آلية التمرير: كل طالب يحل مسألة ويمرر الإجابة للتالي.',
           teacherNotes: ['تحقق أن الفرق متوازنة المستوى', 'شجّع التحقق من الإجابة قبل التمرير'],
           answerKey: [
             'المسألة 1: الإجابة الأولى (تُمرَّر للمسألة 2)',
@@ -1488,7 +2655,7 @@ export class MockAIService extends AIService {
               hint: 'ابدأ بتحديد المعطيات وطبّق الخطوة الأولى',
               answer: 'أ = القيمة الأولى',
               durationSeconds: slideDuration,
-              teacher: { expectedAnswer: `القيمة الأولى (أ) من تطبيق ${topic}`, commonMisconceptions: 'قد يخطئ الطلاب في تحديد المعطيات', teachingTips: 'تأكد أن كل فريق يكتب إجابته بوضوح قبل التمرير', suggestedQuestions: ['ما المعطى الذي تستخدمه في الخطوة الأولى؟'] },
+              teacher: { expectedAnswer: `القيمة الأولى (أ) من تطبيق ${topic}`, commonMisconceptions: 'قد يخطئ الطلبة في تحديد المعطيات', teachingTips: 'تأكد أن كل فريق يكتب إجابته بوضوح قبل التمرير', suggestedQuestions: ['ما المعطى الذي تستخدمه في الخطوة الأولى؟'] },
             },
             {
               slideNumber: 3, type: 'relay-problem', title: 'المسألة 2 من 4',
@@ -1589,12 +2756,12 @@ export class MockAIService extends AIService {
           difficulty: req.difficulty, groupType: req.groupType,
           learningObjective: `تحديد الأخطاء الشائعة في حل مسائل ${topic} وتصحيحها بمنهجية`,
           materials: ['السبورة', 'بطاقات الحلول الخاطئة المطبوعة', 'أقلام تصحيح حمراء'],
-          teacherPreparation: 'اطبع 3 حلول خاطئة مسبقًا. اطلب من الطلاب العمل في ثنائيات.',
+          teacherPreparation: 'اطبع 3 حلول خاطئة مسبقًا. اطلب من الطلبة العمل في ثنائيات.',
           teacherNotes: ['ناقش سبب الخطأ وليس فقط الإجابة الصحيحة', 'استخدم أخطاء حقيقية من اختبارات سابقة'],
           answerKey: ['الخطأ 1: إشارة سالبة مفقودة', 'الخطأ 2: قسمة على المتغير بدلاً من إخراجه', 'الخطأ 3: نسيان الجذر السالب'],
           printables: ['بطاقات الحلول الخاطئة', 'نموذج التقرير التحقيقي'],
-          assessment: 'قيّم قدرة الطلاب على تحديد الخطأ وشرح سببه وتقديم الحل الصحيح.',
-          extensionChallenge: `اطلب من الطلاب تصميم خطأ متعمد في حل ${topic} وتبادله مع مجموعة أخرى.`,
+          assessment: 'قيّم قدرة الطلبة على تحديد الخطأ وشرح سببه وتقديم الحل الصحيح.',
+          extensionChallenge: `اطلب من الطلبة تصميم خطأ متعمد في حل ${topic} وتبادله مع مجموعة أخرى.`,
           slides: [
             { slideNumber: 1, type: 'intro', title: '🔍 المحقق الرياضي', content: `مهمتك: اكشف الخطأ في الحلول التالية!\nكل حل يحتوي على خطأ واحد على الأقل.\nحدّد الخطأ، اشرح سببه، وقدّم الحل الصحيح.\n\nعمل ثنائي – دقيقتان لكل بطاقة`, durationSeconds: 0 },
             {
@@ -1604,7 +2771,7 @@ export class MockAIService extends AIService {
               hint: 'هل هناك حالتان لـ√9 ؟',
               answer: 'الخطأ: نسيان الجذر السالب\nالصحيح: س = 3 أو س = -3',
               durationSeconds: slideDuration,
-              teacher: { expectedAnswer: 'نسيان الجذر السالب ± 3', commonMisconceptions: 'الطلاب يعتقدون أن الجذر التربيعي له قيمة موجبة فقط', teachingTips: 'ذكّر: √9 = ±3 دائمًا عند حل المعادلات', suggestedQuestions: ['ما عدد حلول المعادلة التربيعية؟', 'متى تكون الحلول كلاهما موجبة؟'] },
+              teacher: { expectedAnswer: 'نسيان الجذر السالب ± 3', commonMisconceptions: 'الطلبة يعتقدون أن الجذر التربيعي له قيمة موجبة فقط', teachingTips: 'ذكّر: √9 = ±3 دائمًا عند حل المعادلات', suggestedQuestions: ['ما عدد حلول المعادلة التربيعية؟', 'متى تكون الحلول كلاهما موجبة؟'] },
             },
             { slideNumber: 3, type: 'reveal', title: '✅ الحل الصحيح', content: 'الخطأ: أخذ الجذر الموجب فقط\n\nالحل الكامل:\nس² = 9\nس = ±3\n\nإذن: س = 3 أو س = -3\n\n🏅 نقطة لمن اكتشف الخطأ!', durationSeconds: 0 },
             {
@@ -1614,7 +2781,7 @@ export class MockAIService extends AIService {
               hint: 'ماذا يحدث عند القسمة على المتغير؟',
               answer: 'الخطأ: القسمة على (س) تُفقد الحل س = 0\nالصحيح: س(3س - 6) = 0، إذن س = 0 أو س = 2',
               durationSeconds: slideDuration,
-              teacher: { expectedAnswer: 'قسمة طرفي المعادلة على (س) تُضيّع الحل س = 0', commonMisconceptions: 'الطلاب يقسمون على المتغير ظنًا أنه مبسّط', teachingTips: 'القاعدة الذهبية: لا تقسم على متغير، بل أخرجه عاملاً', suggestedQuestions: ['لماذا لا يجوز القسمة على س؟', 'كيف تتحقق أن س = 0 حل صحيح؟'] },
+              teacher: { expectedAnswer: 'قسمة طرفي المعادلة على (س) تُضيّع الحل س = 0', commonMisconceptions: 'الطلبة يقسمون على المتغير ظنًا أنه مبسّط', teachingTips: 'القاعدة الذهبية: لا تقسم على متغير، بل أخرجه عاملاً', suggestedQuestions: ['لماذا لا يجوز القسمة على س؟', 'كيف تتحقق أن س = 0 حل صحيح؟'] },
             },
             { slideNumber: 5, type: 'reveal', title: '✅ الحل الصحيح', content: 'الخطأ: القسمة على (س) تُفقد الحل الثاني\n\nالطريقة الصحيحة:\n3س² - 6س = 0\nس(3س - 6) = 0\nس = 0  أو  3س - 6 = 0\nس = 0  أو  س = 2\n\n⚠️ لا تقسم أبدًا على متغير!', durationSeconds: 0 },
             {
@@ -1700,8 +2867,8 @@ export class MockAIService extends AIService {
           slides: [
             { slideNumber: 1, type: 'intro', title: '🖼️ جولة المعارض', content: `مرحبًا بكم في معرض ${topic}!\n\n5 محطات تعليمية حول الفصل.\nكل مجموعة تتنقل بين المحطات وتناقش المسألة.\nوقت كل محطة: 3-4 دقائق.\n\nاستعدوا — الجولة تبدأ الآن!`, durationSeconds: 0 },
             { slideNumber: 2, type: 'challenge', title: '📌 المحطة 1 – الأساس', content: `المسألة الأساسية:\nطبّق التعريف الأساسي لـ${topic} لحل هذه المسألة.\n\nاكتبوا حلّكم الجماعي على الورقة.\nأضيفوا: هل تتفقون مع المجموعة السابقة؟`, hint: 'ابدأ بتحديد ما يُطلب', answer: 'انظر إلى الورقة الكبيرة في المحطة', durationSeconds: slideDuration, teacher: { expectedAnswer: `تطبيق مباشر للتعريف الأساسي لـ${topic}`, teachingTips: 'تأكد أن المجموعات تكتب على الورقة وليس فقط تناقش شفهيًا' } },
-            { slideNumber: 3, type: 'challenge', title: '📌 المحطة 2 – التطبيق', content: `مسألة تطبيقية:\nكيف يُستخدم ${topic} لحل هذا الموقف الحياتي؟\n\nناقش مع مجموعتك وسجّل خطوات الحل.\nما الفرق بين هذه المسألة والمحطة 1؟`, hint: 'ابحث عن الرابط بين ${topic} والموقف الحياتي', answer: 'انظر إلى الورقة الكبيرة في المحطة', durationSeconds: slideDuration, teacher: { expectedAnswer: `ربط ${topic} بسياق حياتي حقيقي`, teachingTips: 'شجّع المجموعات على ذكر أمثلة خاصة بهم' } },
-            { slideNumber: 4, type: 'challenge', title: '📌 المحطة 3 – التحليل', content: `مسألة تحليلية:\nما أوجه التشابه والاختلاف بين مفهومين رئيسيين في ${topic}؟\n\narسم مخطط فِن (Venn) على الورقة.\nأضف على الأقل 2 تشابه و2 اختلاف.`, hint: 'فكّر في التعريفات والخصائص', answer: 'انظر إلى الورقة الكبيرة في المحطة', durationSeconds: slideDuration, teacher: { expectedAnswer: `مقارنة المفاهيم الرئيسية في ${topic}`, teachingTips: 'ساعد المجموعات على بدء مخطط فِن إذا احتاجوا' } },
+            { slideNumber: 3, type: 'challenge', title: '📌 المحطة 2 – التطبيق', content: `مسألة تطبيقية:\nكيف يُستخدم ${topic} لحل هذا الموقف الحياتي؟\n\nناقش مع مجموعتك وسجّل خطوات الحل.\nما الفرق بين هذه المسألة والمحطة 1؟`, hint: `ابحث عن الرابط بين ${topic} والموقف الحياتي`, answer: 'انظر إلى الورقة الكبيرة في المحطة', durationSeconds: slideDuration, teacher: { expectedAnswer: `ربط ${topic} بسياق حياتي حقيقي`, teachingTips: 'شجّع المجموعات على ذكر أمثلة خاصة بهم' } },
+            { slideNumber: 4, type: 'challenge', title: '📌 المحطة 3 – التحليل', content: `مسألة تحليلية:\nما أوجه التشابه والاختلاف بين مفهومين رئيسيين في ${topic}؟\n\nارسم مخطط فِن (Venn) على الورقة.\nأضف على الأقل 2 تشابه و2 اختلاف.`, hint: 'فكّر في التعريفات والخصائص', answer: 'انظر إلى الورقة الكبيرة في المحطة', durationSeconds: slideDuration, teacher: { expectedAnswer: `مقارنة المفاهيم الرئيسية في ${topic}`, teachingTips: 'ساعد المجموعات على بدء مخطط فِن إذا احتاجوا' } },
             { slideNumber: 5, type: 'challenge', title: '📌 المحطة 4 – التقييم', content: `مسألة تقييمية:\nهل الحل التالي صحيح أم خاطئ؟ اشرح لماذا.\n\nحل مقترح لمسألة في ${topic}:\n[انظر الورقة الكبيرة]\n\nقيّم الحل وصحّح أي خطأ.`, hint: 'تحقق خطوة بخطوة', answer: 'انظر إلى الورقة الكبيرة في المحطة', durationSeconds: slideDuration, teacher: { expectedAnswer: `تقييم نقدي لحل خاطئ في ${topic}`, teachingTips: 'تعمّد وضع خطأ شائع في الحل المقترح' } },
             { slideNumber: 6, type: 'challenge', title: '📌 المحطة 5 – الإبداع', content: `تحدي إبداعي:\nصمّم مسألتك الخاصة في ${topic}!\n\nاكتب مسألة جديدة وقدّم حلّها.\nستقرأ المجموعات الأخرى مسألتك!`, hint: 'اختر موقفًا حياتيًا مثيرًا للاهتمام', answer: 'المسائل الإبداعية تختلف لكل مجموعة', durationSeconds: slideDuration, teacher: { expectedAnswer: `مسألة إبداعية ذات صلة بـ${topic}`, teachingTips: 'اطلب من المجموعات قراءة مسائل بعضها في الختام' } },
             { slideNumber: 7, type: 'summary', title: '🎨 الجولة اكتملت!', content: `أحسنتم! زرتم جميع محطات معرض ${topic}.\n\nلنستعرض أبرز ما كتبتموه:\n• أجمل إجابة في المحطة 1؟\n• أكثر مسألة حياتية في المحطة 2؟\n• أفضل مسألة إبداعية في المحطة 5؟\n\nناقشوا معًا: ما أكثر ما تعلمتم؟`, durationSeconds: 0 },
@@ -1737,20 +2904,20 @@ export class MockAIService extends AIService {
     if (actType === 'exit-ticket') {
       if (isAr) {
         return {
-          activityName: `بطاقة الخروج – ${topic}`,
+          activityName: `غلق الدرس – ${topic}`,
           activityType: 'exit-ticket',
           grade: req.grade, subject: req.subject, lesson: topic, duration: dur,
           difficulty: req.difficulty, groupType: req.groupType,
-          learningObjective: `التحقق من مستوى فهم الطلاب لـ${topic} في نهاية الحصة`,
-          materials: ['ورقة بطاقة الخروج المطبوعة (1 لكل طالب)', 'قلم'],
-          teacherPreparation: 'اطبع بطاقة الخروج (3-4 أسئلة). خصّص 5-7 دقائق في نهاية الحصة.',
+          learningObjective: `التحقق من مستوى فهم الطلبة لـ${topic} في نهاية الحصة`,
+          materials: ['ورقة غلق الدرس المطبوعة (1 لكل طالب)', 'قلم'],
+          teacherPreparation: 'اطبع ورقة غلق الدرس (3-4 أسئلة). خصّص 5-7 دقائق في نهاية الحصة.',
           teacherNotes: ['اجمع البطاقات عند الباب', 'راجعها قبل الحصة القادمة لتعديل خطة التدريس'],
           answerKey: ['السؤال 1: التعريف الأساسي', 'السؤال 2: التطبيق', 'السؤال 3: التفكير الناقد', 'السؤال 4: التقييم الذاتي'],
-          printables: ['بطاقة الخروج (نسخة لكل طالب)'],
+          printables: ['ورقة غلق الدرس (نسخة لكل طالب)'],
           assessment: 'افرز البطاقات إلى 3 مجموعات: فهم كامل / فهم جزئي / يحتاج دعمًا.',
           extensionChallenge: `استخدم نتائج البطاقة لتصميم نشاط علاجي في بداية الحصة القادمة.`,
           slides: [
-            { slideNumber: 1, type: 'intro', title: '🎫 بطاقة الخروج', content: `الوقت المتبقي: ${dur} دقائق\n\nقبل أن تغادر الفصل اليوم،\nأثبت ما تعلمته عن ${topic}.\n\n3 أسئلة سريعة — عمل فردي\nاجمع ورقتك عند الباب عند انتهاء الوقت.`, durationSeconds: 0 },
+            { slideNumber: 1, type: 'intro', title: '🎫 غلق الدرس', content: `الوقت المتبقي: ${dur} دقائق\n\nقبل أن تغادر الفصل اليوم،\nأثبت ما تعلمته عن ${topic}.\n\n3 أسئلة سريعة — عمل فردي\nاجمع ورقتك عند الباب عند انتهاء الوقت.`, durationSeconds: 0 },
             {
               slideNumber: 2, type: 'challenge',
               title: '❓ السؤال 1 – تذكّر',
@@ -1842,8 +3009,8 @@ export class MockAIService extends AIService {
         groupType: req.groupType,
         learningObjective: `حل معادلات ${topic} بأساليب متنوعة ضمن فريق`,
         materials: ['السبورة', 'أوراق التحديات المطبوعة', 'مؤقت', 'أقلام ملونة'],
-        teacherPreparation: 'اطبع بطاقات التحديات الخمسة مسبقًا. رتّب الطلاب في مجموعات من 3-4 أفراد. اكتب الأكواد على السبورة عند الانتهاء من كل تحدٍّ.',
-        teacherNotes: ['راقب المجموعات وقدّم تلميحات إضافية عند الحاجة', 'شجّع الطلاب على مناقشة أساليب الحل المختلفة'],
+        teacherPreparation: 'اطبع بطاقات التحديات الخمسة مسبقًا. رتّب الطلبة في مجموعات من 3-4 أفراد. اكتب الأكواد على السبورة عند الانتهاء من كل تحدٍّ.',
+        teacherNotes: ['راقب المجموعات وقدّم تلميحات إضافية عند الحاجة', 'شجّع الطلبة على مناقشة أساليب الحل المختلفة'],
         answerKey: [
           'التحدي 1: س = -3، س = -4',
           'التحدي 2: س = 2، س = 3',
@@ -1877,10 +3044,10 @@ export class MockAIService extends AIService {
             durationSeconds: slideDuration,
             teacher: {
               expectedAnswer: 'س² + 7س + 12 = (س + 3)(س + 4) = 0، إذن س = -3 أو س = -4',
-              commonMisconceptions: 'قد ينسى الطلاب الإشارة السالبة عند كتابة الجذور',
-              teachingTips: 'ذكّر الطلاب بأن حاصل ضرب العاملين = 12 ومجموعهما = 7',
+              commonMisconceptions: 'قد ينسى الطلبة الإشارة السالبة عند كتابة الجذور',
+              teachingTips: 'ذكّر الطلبة بأن حاصل ضرب العاملين = 12 ومجموعهما = 7',
               suggestedQuestions: ['ما العاملان اللذان حاصل ضربهما 12 ومجموعهما 7؟', 'كيف نتحقق من الإجابة؟'],
-              differentiationTips: 'للطلاب المتقدمين: استخدم القانون العام للتحقق',
+              differentiationTips: 'للطلبة المتقدمين: استخدم القانون العام للتحقق',
             },
           },
           {
@@ -1901,9 +3068,9 @@ export class MockAIService extends AIService {
             teacher: {
               expectedAnswer: '(س - 2)(س - 3) = 0، إذن س = 2 أو س = 3',
               commonMisconceptions: 'خلط الإشارات عند التحليل',
-              teachingTips: 'اطلب من الطلاب رسم جدول بسيط للعاملين المحتملة',
+              teachingTips: 'اطلب من الطلبة رسم جدول بسيط للعاملين المحتملة',
               suggestedQuestions: ['ما علامة الجذرين هنا ولماذا؟'],
-              differentiationTips: 'للطلاب الأقل تقدمًا: ارسم الدالة التربيعية وحدد نقاط التقاطع مع المحور السيني',
+              differentiationTips: 'للطلبة الأقل تقدمًا: ارسم الدالة التربيعية وحدد نقاط التقاطع مع المحور السيني',
             },
           },
           {
@@ -1947,7 +3114,7 @@ export class MockAIService extends AIService {
             teacher: {
               expectedAnswer: '2س(س - 4) = 0، إذن س = 0 أو س = 4',
               commonMisconceptions: 'قسمة طرفي المعادلة على س وإهمال الحل س = 0',
-              teachingTips: 'نبّه الطلاب إلى خطأ القسمة على المجهول',
+              teachingTips: 'نبّه الطلبة إلى خطأ القسمة على المجهول',
               suggestedQuestions: ['لماذا لا يمكن القسمة على س مباشرةً؟'],
               differentiationTips: 'للمتقدمين: طبّق القانون العام وقارن النتائج',
             },
@@ -2156,41 +3323,88 @@ export class MockAIService extends AIService {
 
   async generateHomework(req: AIRequest): Promise<WorksheetOutput> {
     await this.delay();
+    return freshOnRegenerate('homework', req, () => this.homeworkOnce(req), worksheetStems);
+  }
+
+  private async homeworkOnce(req: AIRequest): Promise<WorksheetOutput> {
     beginMathPracticeSession();
     const lang: Lang = req.language === 'arabic' ? 'ar' : 'en';
-    const kb = groundedKb(req.topic, lang);
+    const count = Math.min(30, Math.max(3, req.numQuestions ?? 5));
+    const wide = offlineWideScope(req, lang, count);
+    const kb = wide ? null : groundedKb(req.topic, lang, req.lessonId);
     const topic = req.topic;
+    if (!wide) requireQuestionBank(topic, kb, req.subject);
     const estMinutes = 25;
-    const math = isMathContext(topic, kb, req.subject);
 
     const workSpace = lang === 'ar'
       ? '\n\nمساحة العمل:\n_________________________________\n_________________________________\n_________________________________'
       : '\n\nWork space:\n_________________________________\n_________________________________\n_________________________________';
 
+    // The number the teacher picked is the number of questions on the page. The
+    // challenge and the reflection are two of them, so the independent practice
+    // holds the rest — which for the picker's smallest value (5) is the three
+    // this generator used to produce for EVERY value: asking for 15 got 5, and
+    // the types ticked on the screen were ignored (always short answer).
+    const total = count;
+    const coreN = Math.max(1, total - 2);
+    const picked = ((req.questionTypes as QType[] | undefined) ?? []).filter(Boolean);
+    const coreTypes: QType[] = picked.length ? picked : ['short_answer'];
+
     const usedStems = new Set<string>();
     const core: WQ[] = [];
-    for (let i = 0; i < 3; i++) {
-      let q: WQ | null = null;
-      for (let attempt = 0; attempt < 12; attempt++) {
-        const candidate = lang === 'ar' ? makeSAQ_ar(topic, kb, 'medium', req.subject) : makeSAQ_en(topic, kb, 'medium', req.subject);
-        const key = questionStemKey(candidate.text);
-        if (!usedStems.has(key)) {
-          usedStems.add(key);
-          q = candidate;
-          break;
+    const coreKey: WorksheetAnswerKeyItem[] = [];
+    const coreKinds = new Set<QType>();
+    let spent = false;
+    bankOnly = questionBankPolicy.required;
+    try {
+      for (let i = 0; i < coreN; i++) {
+        const type = coreTypes[i % coreTypes.length]!;
+        const make = (tp: string, k: KBLesson | null, diff: DiffTier) => makeWorksheetQ(type, lang, tp, k, diff, req.subject);
+        // A wide scope draws from slot i's lesson (falling to the next lesson
+        // when that bank is spent for this type); a lesson from `topic` / `kb`.
+        const drawn = (diff: DiffTier): WQ => {
+          if (!wide) return make(topic, kb, diff);
+          const { value, lesson } = wide.drawer.draw(i, type, l => make(l.topic, l.kb, diff));
+          return { ...value, lessonId: lesson.id };
+        };
+        let q: WQ | null = null;
+        for (let attempt = 0; attempt < 12; attempt++) {
+          const candidate = drawn('medium');
+          const key = questionStemKey(candidate.text);
+          if (!usedStems.has(key)) {
+            usedStems.add(key);
+            q = candidate;
+            break;
+          }
         }
+        if (!q) q = drawn('hard');
+        // Room to write only where the answer is written; a choice is circled.
+        const written = type !== 'multiple_choice' && type !== 'true_false';
+        core.push({
+          ...withoutSteps(q),
+          text: written ? `${q.text}${workSpace}` : q.text,
+          points: type === 'multiple_choice' ? 4 : type === 'true_false' ? 2 : type === 'fill_blank' ? 3 : 8,
+        });
+        coreKey.push({ num: coreKey.length + 1, answer: q.answer ?? '—', ...(q.steps ? { solution: q.steps } : {}) });
+        coreKinds.add(type);
       }
-      if (!q) q = lang === 'ar' ? makeSAQ_ar(topic, kb, 'hard', req.subject) : makeSAQ_en(topic, kb, 'hard', req.subject);
-      core.push({
-        ...q,
-        text: `${q.text}${workSpace}`,
-        points: 8,
-      });
+    } catch (e) {
+      // The lesson's bank ran out: the practice stays short, and the page says so.
+      if (!(e instanceof BankSpentError)) throw e;
+      spent = true;
+    } finally {
+      bankOnly = false;
     }
+    if (core.length === 0) throw new NoQuestionBankError(topic);
 
-    const challengePractice = math
-      ? takeConcreteMath('short_answer', topic, kb, 'hard', lang, 12)
-      : null;
+    const challengeLesson = wide ? wide.drawer.lessonAt(coreN) : null;
+    const cTopic = challengeLesson ? challengeLesson.topic : topic;
+    const cKb = challengeLesson ? challengeLesson.kb : kb;
+    const challengePractice = isMathContext(cTopic, cKb, req.subject)
+      ? takeConcreteMath('short_answer', cTopic, cKb, 'hard', lang, 12)
+      : isChemContext(cTopic, cKb, req.subject)
+        ? takeConcreteChem('short_answer', cTopic, cKb, 'hard', lang, 12)
+        : null;
     const challenge: WQ = challengePractice
       ? {
           text: lang === 'ar'
@@ -2198,6 +3412,7 @@ export class MockAIService extends AIService {
             : `Challenge question (optional but graded):\n${challengePractice.text}${workSpace}`,
           points: 12,
           answer: challengePractice.answer,
+          ...(challengeLesson ? { lessonId: challengeLesson.id } : {}),
         }
       : lang === 'ar'
         ? {
@@ -2225,14 +3440,14 @@ export class MockAIService extends AIService {
 
     return {
       title: lang === 'ar'
-        ? `واجب منزلي – ${topic}`
+        ? `واجب بيتي – ${topic}`
         : `Homework Assignment – ${topic}`,
       instructions: lang === 'ar'
         ? `تعليمات للطالب\n• أنجز هذا الواجب بمفردك في المنزل (بدون ورقة عمل صفية).\n• الوقت التقديري: حوالي ${estMinutes} دقيقة.\n• الموعد: الحصة القادمة.\n• ابدأ بالتمارين المستقلة، ثم حاول سؤال التحدي.\n• أظهر خطواتك — الجودة أهم من السرعة.`
         : `Student instructions\n• Complete this assignment independently at home (not an in-class worksheet).\n• Estimated time: about ${estMinutes} minutes.\n• Due: next class.\n• Start with the independent practice, then try the challenge.\n• Show your steps — clarity matters more than speed.`,
       sections: [
         {
-          type: 'short_answer',
+          type: coreKinds.size === 1 ? [...coreKinds][0]! : 'mixed',
           title: lang === 'ar' ? '١) تدريب مستقل' : '1) Independent practice',
           questions: core,
         },
@@ -2248,10 +3463,13 @@ export class MockAIService extends AIService {
         },
       ],
       answerKey: [
-        ...core.map((q, i) => ({ num: i + 1, answer: q.answer ?? '—' })),
+        ...coreKey,
         { num: core.length + 1, answer: challenge.answer ?? '—' },
         { num: core.length + 2, answer: reflection.answer ?? '—' },
       ],
+      // The challenge and the reflection are two of the `total` questions the
+      // picker promised, so they are two of the questions produced.
+      ...(spent ? { shortfall: { requested: total, produced: core.length + 2 } } : {}),
     };
   }
 }

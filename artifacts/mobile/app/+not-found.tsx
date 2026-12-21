@@ -6,6 +6,7 @@
  * product language is Arabic, the one screen a teacher reaches when something
  * has already gone wrong was the one screen that stopped speaking to them.
  */
+import { TYPE } from '@/constants/theme';
 import { Stack, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -36,7 +37,7 @@ export default function NotFoundScreen() {
       <Stack.Screen options={{ title: t('notFoundTitle') }} />
       <View style={[styles.container, { backgroundColor: colors.background }]}>
         <View style={[styles.iconWrap, { backgroundColor: colors.muted }]}>
-          <Ionicons name="compass-outline" size={30} color={colors.mutedForeground} />
+          <Ionicons name="compass-outline" size={32} color={colors.mutedForeground} />
         </View>
 
         <Text style={[styles.title, { color: colors.foreground, textAlign: 'center' }]}>
@@ -56,7 +57,7 @@ export default function NotFoundScreen() {
                 {
                   flexDirection: rowDir,
                   backgroundColor: d.primary ? colors.primary : colors.card,
-                  borderColor: d.primary ? colors.primary : colors.border,
+                  borderColor: d.primary ? colors.primary : colors.controlBorder,
                   opacity: pressed ? 0.88 : 1,
                 },
               ]}
@@ -65,7 +66,7 @@ export default function NotFoundScreen() {
             >
               <Ionicons
                 name={d.icon}
-                size={17}
+                size={20}
                 color={d.primary ? colors.primaryForeground || '#fff' : colors.foreground}
               />
               <Text
@@ -104,13 +105,13 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   title: {
-    fontFamily: 'Cairo_700Bold',
+    fontFamily: 'ReadexPro_700Bold',
     fontSize: 19,
   },
   body: {
     fontFamily: 'Almarai_400Regular',
-    fontSize: 14,
-    lineHeight: 24,
+    fontSize: TYPE.body,
+    lineHeight: 26,
     maxWidth: 340,
   },
   actions: {
@@ -129,7 +130,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   actionText: {
-    fontFamily: 'Cairo_600SemiBold',
+    fontFamily: 'ReadexPro_600SemiBold',
     fontSize: 14,
   },
 });

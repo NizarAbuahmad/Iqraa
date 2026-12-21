@@ -13,14 +13,19 @@
  * importing from the specific module in new code.
  */
 
+import { fetchWithTimeout } from './fetchWithTimeout';
 import { Platform, Share } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { File, Paths } from 'expo-file-system';
 
-import { classifyDocLines, docLineText } from './docxOutline.ts';
+import { buildWordDocument } from './docxBuild.ts';
+import { buildMinistryPlanDocx, type MinistryLessonPage } from './ministryPlan.ts';
 import { trackEvent } from '@/services/analytics';
+import { capturePdf } from './pdfCapture';
+import { saveBlob } from './webSave.ts';
+import { shareOrCopy, type ShareOutcome } from './shareText.ts';
 
 // Re-exported here so existing callers (`import { buildDeckSlidesHTML } from
 // '@/services/share'`) don't need to know it actually lives in its own pure
@@ -58,21 +63,21 @@ export async function copyToClipboard(text: string): Promise<void> {
 // ─── Share as text (native share sheet) ──────────────────────────────────────
 
 /**
+ * Opens the share sheet and always copies the text to the clipboard too, on
+ * web and in the app. See `shareText.ts` for why, and for what each outcome
+ * means. Callers say which happened: `copied` means the text is only on the
+ * clipboard, and `both` means a toast should say it was copied as well.
+ *
  * `Share.share` throws "Share is not supported in this browser" on
- * react-native-web whenever `navigator.share` is missing — true of most
- * desktop browsers, not an edge case. Same failure shape `Alert.alert` has on
- * web (see `services/confirm.ts`): looks fine on a phone, throws in the
- * browser teachers are actually demoed on. Falls back to the clipboard rather
- * than crashing the screen, and says which one happened so the caller can
- * tell the teacher correctly.
+ * react-native-web whenever `navigator.share` is missing. That is true of most
+ * desktop browsers, so there the copy is all that happens.
  */
-export async function shareAsText(text: string, title: string): Promise<'shared' | 'copied'> {
-  if (Platform.OS === 'web' && typeof navigator !== 'undefined' && !('share' in navigator)) {
-    await copyToClipboard(text);
-    return 'copied';
-  }
-  await Share.share({ message: text, title });
-  return 'shared';
+export async function shareAsText(text: string, title: string): Promise<ShareOutcome> {
+  return shareOrCopy(text, title, {
+    canShare: Platform.OS !== 'web' || (typeof navigator !== 'undefined' && 'share' in navigator),
+    copy: copyToClipboard,
+    share: (message, t) => Share.share({ message, title: t }),
+  });
 }
 
 // ─── PDF export ───────────────────────────────────────────────────────────────
@@ -152,6 +157,16 @@ export async function exportAsPDF(html: string, filename: string): Promise<void>
     // hero over a school connection, short enough that a dead link doesn't
     // look like a hung export. Raise it if teachers report missing photos.
     await Promise.all([waitForImages(doc, 5000), waitForFonts(doc, 2500)]);
+    // Download the PDF directly; the browser print dialog is only the
+    // fallback for when rendering it ourselves throws.
+    try {
+      await capturePdf(iframe, filename);
+      document.body.removeChild(iframe);
+      return;
+    } catch (e) {
+      console.warn('Direct PDF export failed, falling back to print dialog', e);
+    }
+    iframe.style.width = '1123px';
     iframe.contentWindow!.print();
     // Remove the iframe after the dialog has had time to open.
     setTimeout(() => document.body.removeChild(iframe), 3000);
@@ -160,6 +175,44 @@ export async function exportAsPDF(html: string, filename: string): Promise<void>
   // Native: printToFileAsync creates a proper temp PDF file.
   const { uri } = await Print.printToFileAsync({ html, base64: false });
   await Sharing.shareAsync(uri, { mimeType: 'application/pdf', dialogTitle: filename });
+}
+
+// ─── Remote image download (chat attachments) ────────────────────────────────
+
+/**
+ * Saves an already-hosted image (a chat attachment's R2 URL) to the device.
+ * Same web-vs-native split as `exportAsWord` above: on web there is no file
+ * system to write into, so a fetched blob becomes a synthetic `<a download>`
+ * click; natively the blob is written to cache and handed to the share sheet,
+ * which is where "Save Image" actually lives on both iOS and Android.
+ */
+export async function saveRemoteImage(url: string, filename: string): Promise<void> {
+  let blob: Blob;
+  try {
+    const res = await fetchWithTimeout(url, {}, 20_000);
+    if (!res.ok) throw new Error(`Failed to download image (${res.status})`);
+    blob = await res.blob();
+  } catch (e) {
+    // A host without CORS headers (figures bucket, stock photos) blocks the
+    // fetch on web; opening the image in a tab still lets the user save it.
+    if (Platform.OS === 'web') { window.open(url, '_blank', 'noopener'); return; }
+    throw e;
+  }
+
+  if (Platform.OS === 'web') {
+    await saveBlob(blob, filename);
+    return;
+  }
+
+  const b64 = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => resolve((reader.result as string).split(',')[1] ?? '');
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+  const file = new File(Paths.cache, filename);
+  file.write(b64, { encoding: 'base64' });
+  await Sharing.shareAsync(file.uri, { mimeType: blob.type || 'image/jpeg', dialogTitle: filename });
 }
 
 // ─── Word (.docx) export ──────────────────────────────────────────────────────
@@ -171,69 +224,43 @@ export async function exportAsWord(
 ): Promise<void> {
   trackEvent('material_exported', { format: 'word' });
   // Dynamic import to avoid startup cost
-  const { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType } = await import('docx');
+  const docx = await import('docx');
+  await saveDocx(buildWordDocument(text, isAr, docx), filename);
+}
 
-  const align = isAr ? AlignmentType.RIGHT : AlignmentType.LEFT;
-  const lines = text.split('\n');
-  const kinds = classifyDocLines(lines);
+/**
+ * A generator's own Word layout — the quiz's exam paper (`quizDocx.ts`) —
+ * rather than its share text run through `buildWordDocument`. `build` gets
+ * the lazily imported `docx` module, as `buildMinistryPlanDocx` does.
+ */
+export async function exportBuiltWord(
+  build: (docx: typeof import('docx')) => import('docx').Document,
+  filename: string,
+): Promise<void> {
+  trackEvent('material_exported', { format: 'word' });
+  const docx = await import('docx');
+  await saveDocx(build(docx), filename);
+}
 
-  const children = lines.map((line, i) => {
-    const kind = kinds[i]!;
-    const content = docLineText(line, kind);
+/**
+ * The Ministry lesson-plan form as an editable Word file — see
+ * `ministryPlan.ts`. Word because teachers fill the form in after exporting.
+ */
+export async function exportMinistryPlanWord(pages: readonly MinistryLessonPage[], filename: string): Promise<void> {
+  trackEvent('material_exported', { format: 'word' });
+  const docx = await import('docx');
+  await saveDocx(buildMinistryPlanDocx(pages, docx), filename);
+}
 
-    switch (kind) {
-      case 'blank':
-        return new Paragraph({ children: [new TextRun('')] });
-      // The underline belonging to the heading above has already done its
-      // job by marking it; printing it would just draw dashes in the doc.
-      case 'rule':
-        return new Paragraph({ children: [new TextRun({ text: '', break: 1 })] });
-      case 'title':
-        return new Paragraph({
-          heading: HeadingLevel.HEADING_1,
-          alignment: align,
-          children: [new TextRun({ text: content, bold: true, size: 32 })],
-        });
-      case 'heading':
-        return new Paragraph({
-          heading: HeadingLevel.HEADING_2,
-          alignment: align,
-          children: [new TextRun({ text: content, bold: true, size: 24 })],
-        });
-      case 'bullet':
-        return new Paragraph({
-          alignment: align,
-          bullet: { level: 0 },
-          children: [new TextRun({ text: content, size: 22 })],
-        });
-      default:
-        return new Paragraph({
-          alignment: align,
-          children: [new TextRun({ text: content, size: 22 })],
-        });
-    }
-  });
-
-  const doc = new Document({
-    sections: [{
-      properties: {},
-      children,
-    }],
-  });
-
+/** Download (web) or write-and-share (native) a built Word document. */
+async function saveDocx(doc: import('docx').Document, filename: string): Promise<void> {
+  const { Packer } = await import('docx');
   const MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
   if (Platform.OS === 'web') {
     // On web, expo-file-system File API and expo-sharing are unavailable.
     // Generate a Blob and trigger a browser download instead.
-    const blob = await Packer.toBlob(doc);
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${filename}.docx`;
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1000);
+    await saveBlob(await Packer.toBlob(doc), `${filename}.docx`);
     return;
   }
 

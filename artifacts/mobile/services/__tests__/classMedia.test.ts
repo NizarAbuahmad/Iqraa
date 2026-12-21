@@ -32,8 +32,35 @@ import {
   videoCaption,
   youtubeEmbedUrl,
   youtubeIdFrom,
+  unitPhotoTargets,
 } from '../classMedia.ts';
 import type { ActivitySlide } from '../ai/AIService.ts';
+
+describe('unitPhotoTargets', () => {
+  const brk = (title: string, over: Partial<ActivitySlide> = {}): ActivitySlide => ({
+    slideNumber: 1, type: 'divider', title, content: '', durationSeconds: 0, ...over,
+  });
+
+  it('gives each recognisable unit break an English query, in deck order', () => {
+    const got = unitPhotoTargets([brk('الحركة والقوة'), brk('علوم الأرض والفضاء'), brk('الطاقة والحرارة')]);
+    assert.deepEqual(got.map(t => t.title), ['الحركة والقوة', 'علوم الأرض والفضاء', 'الطاقة والحرارة']);
+    for (const t of got) assert.doesNotMatch(t.query, /[؀-ۿ]/, 'Unsplash is an English index');
+  });
+
+  it('skips breaks that name nothing, that are not breaks, or that already have a photo', () => {
+    const intro: ActivitySlide = { slideNumber: 1, type: 'intro', title: 'الحركة والقوة', content: 'x', durationSeconds: 0 };
+    const got = unitPhotoTargets([brk('غلق الحصة'), brk('وحدة عامة'), intro, brk('الحركة والقوة', { mediaUrl: 'https://img/a.jpg' })]);
+    assert.deepEqual(got, []);
+  });
+
+  it('never repeats a query, and stops at the cap', () => {
+    // two units that both read as physics would show the same picture twice
+    assert.equal(unitPhotoTargets([brk('الحركة والقوة'), brk('الكهرباء والمغناطيس')]).length, 1);
+    const many = ['الحركة', 'الأرض', 'الطاقة', 'النبات', 'الماء', 'الحاسوب'].map(t => brk(t));
+    assert.equal(unitPhotoTargets(many).length, 4);
+    assert.equal(unitPhotoTargets(many, 2).length, 2);
+  });
+});
 
 describe('youtubeIdFrom', () => {
   it('reads watch, short, embed and shorts links', () => {
@@ -94,6 +121,11 @@ describe('extractGraphCommands', () => {
       extractGraphCommands('y = 2x + 1 and then some english prose follows'),
       ['y=2x + 1'],
     );
+  });
+
+  it('reads a function name only where a word starts', () => {
+    assert.deepEqual(extractGraphCommands('The total energy = 2x + 5 joules'), []);
+    assert.deepEqual(extractGraphCommands('length = 3x + 2'), []);
   });
 
   it('drops a trailing full stop, which is punctuation not maths', () => {
@@ -388,6 +420,8 @@ describe('insertLessonResources', () => {
   const items = [
     { kind: 'video' as const, url: 'https://youtu.be/dQw4w9WgXcQ', caption: 'فيديو المعلم' },
     { kind: 'image' as const, url: 'https://example.com/diagram.png', caption: 'مخطط' },
+    { kind: 'audio' as const, url: 'https://example.com/note.mp3', caption: 'ملاحظة صوتية' },
+    { kind: 'document' as const, url: 'https://example.com/handout.pdf', caption: 'ورقة عمل' },
   ];
 
   it('lands after the teaching and before the worked examples', () => {
@@ -403,7 +437,7 @@ describe('insertLessonResources', () => {
     // first `challenge` slide.
     const out = insertLessonResources(deck, items, true);
     const kinds = out.filter(s => s.type === 'media').map(s => s.mediaKind);
-    assert.deepEqual(kinds, ['video', 'image']);
+    assert.deepEqual(kinds, ['video', 'image', 'audio', 'document']);
   });
 
   it('renumbers so the deck stays consecutive', () => {
@@ -421,6 +455,19 @@ describe('insertLessonResources', () => {
 
   it('changes nothing when nothing is attached', () => {
     assert.deepEqual(insertLessonResources(deck, [], true), deck);
+  });
+});
+
+describe('buildMediaSlide', () => {
+  it('titles every kind distinctly from the others', () => {
+    const kinds = ['image', 'video', 'audio', 'document'] as const;
+    const titles = kinds.map(k => buildMediaSlide(k, 'https://x', 'caption', true, 1).title);
+    assert.equal(new Set(titles).size, kinds.length, 'every title is unique');
+  });
+
+  it('sets mediaKind to document for a document attachment', () => {
+    const doc = buildMediaSlide('document', 'https://example.com/handout.pdf', 'caption', true, 1);
+    assert.equal(doc.mediaKind, 'document');
   });
 });
 

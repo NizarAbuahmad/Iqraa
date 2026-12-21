@@ -6,6 +6,8 @@ import {
   AiGenerationRecord, aiSourceBadgeState, getLastGeneration, subscribeToGenerations,
 } from '@/services/ai/aiProvenance';
 import { useLanguage } from '@/context/LanguageContext';
+import { useColors } from '@/hooks/useColors';
+import { TYPE } from '@/constants/theme';
 
 type Props = {
   /** Use on dark colored headers (teal/purple). */
@@ -14,7 +16,7 @@ type Props = {
 };
 
 /** `getLastGeneration` returns the same object until a new one is recorded. */
-function useLastGeneration(): AiGenerationRecord | null {
+export function useLastGeneration(): AiGenerationRecord | null {
   return React.useSyncExternalStore(
     subscribeToGenerations,
     getLastGeneration,
@@ -33,6 +35,7 @@ function useLastGeneration(): AiGenerationRecord | null {
  */
 export function AiSourceBadge({ onDark = false, isRTL }: Props) {
   const { t, isRTL: ctxRtl } = useLanguage();
+  const colors = useColors();
   const rtl = isRTL ?? ctxRtl;
   const state = aiSourceBadgeState(DEMO_MODE, useLastGeneration());
 
@@ -42,8 +45,10 @@ export function AiSourceBadge({ onDark = false, isRTL }: Props) {
 
   // The warning has to out-shout a header it sits on top of; the other states
   // stay secondary to the IQRA brand, as the demo badge always did.
-  const quiet = onDark ? 'rgba(255,255,255,0.55)' : '#8BA0B8';
-  const tint = warn ? (onDark ? '#FFD8A8' : '#B25E02') : quiet;
+  // It says the content is sample content, so it has to be legible: the old
+  // greys were 2.4:1 on both the header band and the page.
+  const quiet = onDark ? 'rgba(255,255,255,0.92)' : colors.mutedForeground;
+  const tint = warn ? (onDark ? '#FFD8A8' : colors.warning) : quiet;
 
   return (
     <View
@@ -53,7 +58,7 @@ export function AiSourceBadge({ onDark = false, isRTL }: Props) {
         { flexDirection: rtl ? 'row-reverse' : 'row', alignSelf: rtl ? 'flex-end' : 'flex-start' },
       ]}
     >
-      <Ionicons name={state.icon} size={11} color={tint} />
+      <Ionicons name={state.icon} size={14} color={tint} />
       <Text
         style={[
           styles.text,
@@ -81,7 +86,7 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   wrapDark: {
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: 'rgba(0,0,0,0.18)',
   },
   wrapLight: {
     backgroundColor: 'rgba(139,160,184,0.12)',
@@ -90,7 +95,6 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(217,119,6,0.16)',
   },
   text: {
-    fontSize: 10,
-    letterSpacing: 0.1,
+    fontSize: TYPE.dense, lineHeight: 17,
   },
 });

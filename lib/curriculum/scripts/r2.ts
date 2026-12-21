@@ -17,7 +17,7 @@
  * so a checkout without R2 configured behaves exactly as it did before this
  * file existed.
  */
-import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { GetObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 
 let cachedClient: S3Client | null | undefined;
 
@@ -86,7 +86,48 @@ export async function uploadToR2(key: string, body: Buffer, contentType = 'appli
   return true;
 }
 
+/**
+ * Every object key in the bucket, paginated.
+ *
+ * The other helpers address one key at a time, which is fine for extraction
+ * (it knows the `<sourceId>.pdf` it wants) but useless for the opposite
+ * question — *what is in there that the manifest has never heard of?* A book
+ * uploaded through the Cloudflare dashboard leaves no trace in the repo, so
+ * without a listing the only way to notice it is to already know its name.
+ * `audit-r2.ts` turns this into that answer.
+ *
+ * Returns `null` — not `[]` — when R2 is unconfigured, so a caller can tell
+ * "no credentials" apart from "bucket is empty".
+ */
+export async function listR2Keys(bucketName = bucket()): Promise<string[] | null> {
+  const client = r2Client();
+  if (!client) return null;
+
+  const keys: string[] = [];
+  let ContinuationToken: string | undefined;
+  do {
+    const page = await client.send(
+      new ListObjectsV2Command({ Bucket: bucketName, ContinuationToken }),
+    );
+    for (const o of page.Contents ?? []) if (o.Key) keys.push(o.Key);
+    ContinuationToken = page.IsTruncated ? page.NextContinuationToken : undefined;
+  } while (ContinuationToken);
+  return keys.sort();
+}
+
 /** True when all three R2 env vars are set — the same check `r2Client()` makes, exposed for callers that want to log/skip up front. */
 export function isR2Configured(): boolean {
   return r2Client() !== null;
+}
+
+/**
+ * A Git-LFS pointer is a ~130-byte text file, not the document it stands
+ * for — an LFS-thin checkout has one at the real file's path, so
+ * `existsSync` alone reads it as "the file is here" when it isn't. Lives
+ * here (not in `extract-text.ts`, which has a top-level `await main()` that
+ * would run on import) so both it and `extraction.test.ts` can check for
+ * this without re-implementing it.
+ */
+export function isLfsPointer(buf: Buffer): boolean {
+  return buf.length < 1024 && buf.subarray(0, 40).toString('utf8').startsWith('version https://git-lfs');
 }

@@ -8,6 +8,10 @@
  * `share.ts`, which re-exports them.
  */
 import { labelAnswer, labelOptionLine } from './optionLabels.ts';
+import { arCountPhrase } from './arCount.ts';
+import { quizBlockPoints, quizBlocks, quizStudentFields } from './quizPaper.ts';
+import { worksheetInstructions } from './worksheetPaper.ts';
+import { keyWorkingNote, workingProvenance } from './worksheetWorking.ts';
 import type {
   ActivityOutput,
   LessonPlanOutput,
@@ -15,6 +19,8 @@ import type {
   WorksheetOutput,
 } from './ai/AIService.ts';
 import type { AttemptResult, CompetencyKey, LevelKey } from './evaluations.ts';
+import { displayObjective } from './objectiveDisplay.ts';
+import { drawBlankAltLine, visualAltLine } from './visualAlt.ts';
 
 export function formatLessonPlanText(
   plan: LessonPlanOutput,
@@ -27,11 +33,11 @@ export function formatLessonPlanText(
   const H = (label: string) => `\n${label}\n${'─'.repeat(label.length)}`;
 
   lines.push(title);
-  lines.push(`${meta.subject} | ${meta.grade}${meta.duration ? ` | ${meta.duration} ${isAr ? 'دقيقة' : 'min'}` : ''}`);
+  lines.push(`${meta.subject} | ${meta.grade}${meta.duration ? ` | ${isAr ? arCountPhrase(meta.duration, 'دقيقة', 'دقيقتان', 'دقائق') : `${meta.duration} min`}` : ''}`);
   lines.push(SEP);
 
   lines.push(H(isAr ? 'الأهداف' : 'Objectives'));
-  plan.objectives.forEach(o => lines.push(`• ${o}`));
+  plan.objectives.forEach(o => lines.push(`• ${displayObjective(o)}`));
 
   lines.push(H(isAr ? 'المواد اللازمة' : 'Materials Needed'));
   plan.materials.forEach(m => lines.push(`• ${m}`));
@@ -59,10 +65,10 @@ export function formatLessonPlanText(
   lines.push(H(isAr ? 'التقييم' : 'Assessment'));
   lines.push(plan.assessment);
 
-  lines.push(H(isAr ? 'التمايز' : 'Differentiation'));
+  lines.push(H(isAr ? 'فروق فردية' : 'Differentiation'));
   lines.push(plan.differentiation);
 
-  lines.push(H(isAr ? 'الواجب المنزلي' : 'Homework'));
+  lines.push(H(isAr ? 'الواجب البيتي' : 'Homework'));
   lines.push(plan.homework);
 
   lines.push('\n' + SEP);
@@ -76,30 +82,63 @@ export function formatWorksheetText(
   title: string,
   meta: { subject: string; grade: string },
   isAr: boolean,
+  includeAnswers = true,
 ): string {
   const SEP = '═══════════════════════════════';
   const lines: string[] = [];
 
   lines.push(title);
   lines.push(`${meta.subject} | ${meta.grade}`);
+  // The paper's name line, written here rather than read from `instructions`,
+  // which no longer carries it; an old saved sheet's copy is dropped below.
+  lines.push(quizStudentFields(isAr).map(f => `${f}: ____________`).join('    '));
   lines.push(SEP);
-  if (ws.instructions) lines.push(`\n${ws.instructions}\n`);
+  const { intro, bullets } = worksheetInstructions(ws.instructions);
+  if (intro.length || bullets.length) {
+    lines.push(`\n${[...intro, ...bullets.map(b => `• ${b}`)].join('\n')}\n`);
+  }
+
+  if (ws.lab) {
+    lines.push(`\n${isAr ? 'المحاكاة' : 'SIMULATION'}: ${ws.lab.simName}`);
+    lines.push(ws.lab.url);
+    lines.push(ws.lab.attribution);
+    ws.lab.steps.forEach((s, i) => lines.push(`${i + 1}. ${s}`));
+  }
+
+  // Studied, not answered, so it stays when the key is left out.
+  if (ws.workedExample) {
+    const ex = ws.workedExample;
+    lines.push(`\n${isAr ? 'مثال محلول' : 'WORKED EXAMPLE'}`);
+    lines.push(ex.problem);
+    ex.steps.forEach((step, i) => lines.push(`${i + 1}. ${step}`));
+    if (ex.selfExplain) lines.push(`\n${ex.selfExplain}`);
+  }
 
   let qNum = 1;
   ws.sections.forEach(sec => {
     lines.push(`\n${sec.title.toUpperCase()}`);
     lines.push('─'.repeat(sec.title.length));
     sec.questions.forEach(q => {
-      lines.push(`\n${qNum}. ${q.text} (${q.points} ${isAr ? 'نقطة' : 'pts'})`);
+      lines.push(`\n${qNum}. ${q.text} (${isAr ? arCountPhrase(q.points, 'نقطة', 'نقطتان', 'نقاط') : `${q.points} pts`})`);
+      // Text cannot carry the picture; say which figure, so it can be found.
+      if (q.figure) lines.push(`   [${isAr ? 'الشكل' : 'Figure'}: ${q.figure.caption}]`);
+      const drawn = visualAltLine(q.visual, isAr) || drawBlankAltLine(q.format, isAr);
+      if (drawn) lines.push(`   ${drawn}`);
       q.options?.forEach(o => lines.push(`   ○ ${o}`));
       qNum++;
     });
   });
 
-  if (ws.answerKey && ws.answerKey.length > 0) {
+  if (includeAnswers && ws.answerKey && ws.answerKey.length > 0) {
     lines.push(`\n${SEP}`);
     lines.push(isAr ? 'مفتاح الإجابات' : 'ANSWER KEY');
-    ws.answerKey.forEach(item => lines.push(`${item.num}. ${item.answer}`));
+    // Working a model wrote is not working a person checked; the key is the
+    // teacher's section, so the warning stands here and nowhere else.
+    if (workingProvenance(ws).unreviewedKeyLines > 0) lines.push(`⚠ ${keyWorkingNote(isAr)}`);
+    ws.answerKey.forEach(item => {
+      lines.push(`${item.num}. ${item.answer}`);
+      item.solution?.forEach((step, i) => lines.push(`   ${i + 1}) ${step}`));
+    });
   }
 
   lines.push('\n' + SEP);
@@ -112,30 +151,35 @@ export function formatQuizText(
   title: string,
   meta: { subject: string; grade: string },
   isAr: boolean,
+  includeAnswers = true,
 ): string {
   const SEP = '═══════════════════════════════';
   const lines: string[] = [];
 
   lines.push(title);
   lines.push(`${meta.subject} | ${meta.grade}`);
-  lines.push(`${isAr ? 'المدة' : 'Duration'}: ${quiz.duration} ${isAr ? 'دقيقة' : 'min'} | ${isAr ? 'المجموع' : 'Total'}: ${quiz.totalPoints} ${isAr ? 'نقطة' : 'pts'}`);
+  lines.push(`${isAr ? 'المدة' : 'Duration'}: ${isAr ? arCountPhrase(quiz.duration, 'دقيقة', 'دقيقتان', 'دقائق') : `${quiz.duration} min`} | ${isAr ? 'المجموع' : 'Total'}: ${isAr ? arCountPhrase(quiz.totalPoints, 'نقطة', 'نقطتان', 'نقاط') : `${quiz.totalPoints} pts`}`);
   lines.push(SEP);
 
-  quiz.questions.forEach((q, i) => {
-    const typeLabel = q.type === 'multiple_choice'
-      ? (isAr ? 'اختيار متعدد' : 'MCQ')
-      : q.type === 'true_false'
-        ? (isAr ? 'صح/خطأ' : 'T/F')
-        : (isAr ? 'قصير' : 'Short');
-    lines.push(`\n${i + 1}. [${typeLabel}] ${q.text} (${q.points} ${isAr ? 'نقطة' : 'pts'})`);
-    q.options?.forEach((opt, oi) => lines.push(`   ${labelOptionLine(opt, oi, isAr)}`));
+  quizBlocks(quiz.questions, isAr).forEach(block => {
+    const pts = quizBlockPoints(block);
+    lines.push(`
+${block.heading} (${isAr ? arCountPhrase(pts, 'علامة', 'علامتان', 'علامات') : `${pts} marks`})`);
+    block.questions.forEach((q, bi) => {
+      lines.push(`${block.start + bi + 1}. ${q.text} (${isAr ? arCountPhrase(q.points, 'نقطة', 'نقطتان', 'نقاط') : `${q.points} pts`})`);
+      const drawn = visualAltLine(q.visual, isAr);
+      if (drawn) lines.push(`   ${drawn}`);
+      q.options?.forEach((opt, oi) => lines.push(`   ${labelOptionLine(opt, oi, isAr)}`));
+    });
   });
 
-  lines.push(`\n${SEP}`);
-  lines.push(isAr ? 'مفتاح الإجابات' : 'ANSWER KEY');
-  quiz.questions.forEach((q, i) => {
-    lines.push(`${i + 1}. ${labelAnswer(q.options, q.correctAnswer, isAr)}${q.explanation ? ` — ${q.explanation}` : ''}`);
-  });
+  if (includeAnswers) {
+    lines.push(`\n${SEP}`);
+    lines.push(isAr ? 'مفتاح الإجابات' : 'ANSWER KEY');
+    quiz.questions.forEach((q, i) => {
+      lines.push(`${i + 1}. ${labelAnswer(q.options, q.correctAnswer, isAr)}${q.explanation ? ` — ${q.explanation}` : ''}`);
+    });
+  }
 
   lines.push('\n' + SEP);
   lines.push(isAr ? 'أُنشئ بواسطة إقرأ — مساعد التدريس الذكي' : 'Generated by Iqra — AI Teaching Assistant');
@@ -144,7 +188,7 @@ export function formatQuizText(
 
 // ─── Evaluation result formatter ───────────────────────────────────────────────
 
-const LEVEL_LABEL: Record<LevelKey, { ar: string; en: string }> = {
+export const LEVEL_LABEL: Record<LevelKey, { ar: string; en: string }> = {
   beginner: { ar: 'مبتدئ', en: 'Beginner' },
   developing: { ar: 'نامٍ', en: 'Developing' },
   proficient: { ar: 'متمكّن', en: 'Proficient' },
@@ -185,8 +229,8 @@ export function formatAttemptResultText(
     if (result.isProvisional) {
       lines.push(
         isAr
-          ? 'نتيجة أولية — بعض الأسئلة تحتاج تصحيحًا يدويًا لم يُبنَ بعد.'
-          : "Provisional — some questions still need manual grading, which isn't built yet.",
+          ? 'نتيجة أولية — بعض الأسئلة ما زالت تحتاج تصحيحًا يدويًا من المعلم.'
+          : 'Provisional — some questions still need manual grading from the teacher.',
       );
     }
 
@@ -217,7 +261,7 @@ export function formatActivityText(
   const H = (label: string) => `\n${label}\n${'─'.repeat(label.length)}`;
 
   lines.push(title);
-  lines.push(`${meta.subject} | ${meta.grade} | ${activity.totalDuration} ${isAr ? 'دقيقة' : 'min'}`);
+  lines.push(`${meta.subject} | ${meta.grade} | ${isAr ? arCountPhrase(activity.totalDuration, 'دقيقة', 'دقيقتان', 'دقائق') : `${activity.totalDuration} min`}`);
   lines.push(SEP);
 
   lines.push(H(isAr ? 'الهدف' : 'Objective'));
@@ -237,7 +281,7 @@ export function formatActivityText(
   lines.push(H(isAr ? 'نصائح للمعلم' : 'Teacher Tips'));
   activity.teacherTips.forEach(tip => lines.push(`• ${tip}`));
 
-  lines.push(H(isAr ? 'التمايز' : 'Differentiation'));
+  lines.push(H(isAr ? 'فروق فردية' : 'Differentiation'));
   lines.push(activity.differentiation);
 
   lines.push(H(isAr ? 'التقييم' : 'Assessment'));

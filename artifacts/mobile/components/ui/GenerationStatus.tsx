@@ -16,11 +16,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { countSeconds } from '@/services/i18n';
+import type { GenerationPhase } from '@/services/generationPhase';
+import { TYPE } from '@/constants/theme';
 
 /** How long before we admit this is slower than usual. */
 const SLOW_AFTER_SECONDS = 15;
 
-export type GenerationPhase = 'idle' | 'loading' | 'error' | 'cancelled';
+export type { GenerationPhase };
 
 type Colors = {
   card: string;
@@ -100,6 +102,7 @@ export function GenerationStatus({
               accessibilityLiveRegion="polite"
             >
               {t('genElapsed', countSeconds(elapsed, lang))}
+              {slow ? '' : ` · ${t('genTypicalHint')}`}
             </Text>
           </View>
           {onCancel ? (
@@ -130,7 +133,7 @@ export function GenerationStatus({
     return (
       <View style={shell(colors.border, colors.card)} accessibilityRole="alert">
         <View style={[styles.row, { flexDirection: rowDir }]}>
-          <Ionicons name="stop-circle-outline" size={18} color={colors.mutedForeground} />
+          <Ionicons name="stop-circle-outline" size={20} color={colors.mutedForeground} />
           <Text style={[styles.title, { color: colors.mutedForeground, textAlign: align, flex: 1 }]}>
             {t('genCancelled')}
           </Text>
@@ -139,10 +142,15 @@ export function GenerationStatus({
     );
   }
 
+  // «No question bank» is the same answer every time — a retry button would
+  // only invite the teacher to ask again.
+  // Nor does a spent monthly allowance.
+  const retryable = onRetry && ![t('noQuestionBank'), t('aiQuotaSpent'), t('slidesBookOnlyQuota')].includes(errorDetail ?? '');
+
   return (
     <View style={shell(colors.destructive, colors.destructive + '10')} accessibilityRole="alert">
       <View style={[styles.row, { flexDirection: rowDir }]}>
-        <Ionicons name="alert-circle-outline" size={18} color={colors.destructive} />
+        <Ionicons name="alert-circle" size={20} color={colors.destructive} />
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={[styles.title, { color: colors.destructive, textAlign: align }]}>
             {t('genFailedTitle')}
@@ -154,7 +162,7 @@ export function GenerationStatus({
           ) : null}
         </View>
       </View>
-      {onRetry ? (
+      {retryable ? (
         <Pressable
           onPress={onRetry}
           style={({ pressed }) => [
@@ -164,7 +172,7 @@ export function GenerationStatus({
           accessibilityRole="button"
           accessibilityLabel={t('genRetry')}
         >
-          <Ionicons name="refresh-outline" size={15} color={colors.destructive} />
+          <Ionicons name="refresh-outline" size={16} color={colors.destructive} />
           <Text style={[styles.retryText, { color: colors.destructive }]}>{t('genRetry')}</Text>
         </Pressable>
       ) : null}
@@ -182,14 +190,14 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   row: { alignItems: 'center', gap: 10 },
-  title: { fontFamily: 'Cairo_600SemiBold', fontSize: 13, lineHeight: 20 },
-  meta: { fontFamily: 'Almarai_400Regular', fontSize: 12, lineHeight: 18 },
-  hint: { fontFamily: 'Almarai_400Regular', fontSize: 12, lineHeight: 18 },
+  title: { fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption, lineHeight: 20 },
+  meta: { fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, lineHeight: 20 },
+  hint: { fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption, lineHeight: 20 },
   cancelBtn: { paddingHorizontal: 12, paddingVertical: 6, borderWidth: 1 },
-  cancelText: { fontFamily: 'Cairo_600SemiBold', fontSize: 12 },
+  cancelText: { fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption },
   retryBtn: {
     alignItems: 'center', justifyContent: 'center', gap: 6,
     paddingVertical: 9, borderWidth: 1,
   },
-  retryText: { fontFamily: 'Cairo_600SemiBold', fontSize: 13 },
+  retryText: { fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption },
 });

@@ -27,10 +27,19 @@ import {
   getLessonById,
   itemsForUnit,
   usePolicy,
+  type BankUsePolicy,
   type CurriculumObjective,
   type CurriculumSource,
   type SourceKind,
 } from "@workspace/curriculum";
+import {
+  type BookItem,
+  type BookItemKind,
+  bookCitation,
+  bookStatusLabel,
+  displayMath,
+  takeBookItem,
+} from "@workspace/curriculum/bookItems";
 import type { Difficulty, QuestionType } from "@workspace/db";
 import {
   allocateQuestions,
@@ -39,7 +48,14 @@ import {
   type CompetencyKey,
 } from "./competency.ts";
 import type { AnswerKeyCheck } from "@workspace/math-verify";
+import { takeConcreteChem, takeConcreteMath, takeElementaryMath, takeG10LessonMath, type DiffTier } from "@workspace/math-practice";
 import { mockableTypes, QUESTION_TYPES } from "./questionTypes.ts";
+import { shuffleChoices } from "./choiceOrder.ts";
+import { arDigits } from "./arabicNotes.ts";
+import { typeListAr } from "./generationNotes.ts";
+// A runtime import, not a cycle: validator.ts takes `GeneratedQuestion` from
+// this file with `import type`, which is erased.
+import { DUPLICATE_THRESHOLD, promptOf, stemSimilarity } from "./validator.ts";
 
 export interface GeneratedQuestion {
   type: QuestionType;
@@ -75,6 +91,19 @@ export interface GenerationRequest {
    * the result so `generationParams` can make the paper reproducible.
    */
   seed?: number;
+  /**
+   * The evaluation's subject. Only `"mathematics"` unlocks the concrete bank
+   * below, because that is the only subject it holds items for — and a bank
+   * item is the one way this generator can produce a question whose answer it
+   * actually knows.
+   */
+  subjectId?: string;
+  /**
+   * The evaluation's grade ("grade-1".."grade-12"). A Grade 1–6 maths paper
+   * draws generated arithmetic sized to the grade; the concrete bank is
+   * Grade 10 and used to hand a Grade 2 class «x² = 49».
+   */
+  gradeId?: string;
 }
 
 export interface GenerationResult {
@@ -87,6 +116,8 @@ export interface GenerationResult {
   /** Set when fewer questions were produced than asked for. */
   shortfall: number;
   notes: string[];
+  /** The same notes in Arabic, one for one and in the same order. */
+  notesAr: string[];
   /**
    * What the knowledge bank holds for these objectives' units.
    *
@@ -113,7 +144,10 @@ export interface BankContext {
     title: string;
     kind: SourceKind;
     authorAr: string | null;
-    usePolicy: "quotable" | "reference-only";
+    // The union, not a copy of its members: spelling them out here meant this
+    // file silently claimed to know every policy the bank would ever have, and
+    // adding one broke it here rather than where the decision was made.
+    usePolicy: BankUsePolicy;
   }>;
   total: number;
   /**
@@ -199,6 +233,28 @@ function bankNote(ctx: BankContext): string | null {
     : "";
   return `The library holds ${counts} for these units — real items to draw on, `
     + `but nothing has been extracted from them yet.${caveat}`;
+}
+
+/** `bankNote` in Arabic, from the same context so the two always say the same thing. */
+const KIND_WORDS_AR: Record<string, string> = {
+  "question-bank": "بنك أسئلة",
+  exam: "امتحان سابق",
+  "answer-key": "مفتاح إجابة",
+};
+function bankNoteAr(ctx: BankContext): string | null {
+  if (!ctx.suggested.length) return null;
+  const counts = ITEM_SOURCE_KINDS
+    .map(k => {
+      const n = ctx.byKind[k];
+      return n ? `${KIND_WORDS_AR[k]} (${arDigits(n)})` : null;
+    })
+    .filter(Boolean)
+    .join("، ");
+  const caveat = ctx.referenceOnly > 0
+    ? ` ومن وثائق هذه الوحدات (${arDigits(ctx.total)}) ما عدده ${arDigits(ctx.referenceOnly)} من عمل معلم بعينه، فلا يجوز نسخه حرفيًا.`
+    : "";
+  return `في المكتبة لهذه الوحدات: ${counts}؛ ففيها أسئلة حقيقية يمكن الرجوع إليها، `
+    + `لكن لم يُستخرج منها شيء بعد.${caveat}`;
 }
 
 /**
@@ -302,9 +358,25 @@ const DIFFICULTY_RUBRIC_AR: Record<CompetencyKey, string> = {
   critical_thinking: "عمق التحليل وقوة التعليل",
 };
 
+/**
+ * The printed mark scheme for one open-response question.
+ *
+ * Nothing grades against these bands — a teacher reads them while marking by
+ * hand — so a wrong band is quieter than a wrong grader and no less costly:
+ * it moves real marks, and nothing on screen contradicts it.
+ *
+ * The partial band therefore only exists where a mark strictly between 0 and
+ * full can be awarded. `knowledge` questions are worth 1 (MARKS_BY_COMPETENCY),
+ * and the old `Math.max(1, Math.round(marks / 2))` floor made their
+ * "partially correct" band worth **the full mark** — a rubric instructing a
+ * teacher to award everything for an answer that same rubric calls incomplete.
+ * The floor was there to avoid a partial band worth 0, identical to the
+ * "incorrect" band; the honest answer to that is no partial band at all.
+ */
 function buildRubric(competency: CompetencyKey, marks: number): Record<string, unknown> {
   const full = marks;
-  const half = Math.max(1, Math.round(marks / 2));
+  const partial = Math.round(marks / 2);
+  const partialIsReal = partial > 0 && partial < full;
   return {
     criteria: [
       {
@@ -313,7 +385,9 @@ function buildRubric(competency: CompetencyKey, marks: number): Record<string, u
         marks: full,
         levels: [
           { marks: full, descriptor_ar: "إجابة كاملة وصحيحة" },
-          { marks: half, descriptor_ar: "إجابة صحيحة جزئيًا تنقصها بعض العناصر" },
+          ...(partialIsReal
+            ? [{ marks: partial, descriptor_ar: "إجابة صحيحة جزئيًا تنقصها بعض العناصر" }]
+            : []),
           { marks: 0, descriptor_ar: "إجابة غير صحيحة أو غير متصلة بالسؤال" },
         ],
       },
@@ -336,6 +410,224 @@ function keyConceptsFor(objective: CurriculumObjective): string[] {
   return [...new Set([...vocabulary.slice(0, 6), ...fromObjective])].slice(0, 8);
 }
 
+/** Difficulty as the practice bank tiers it. */
+const BANK_TIER: Record<Difficulty, DiffTier> = {
+  basic: "easy",
+  standard: "medium",
+  advanced: "hard",
+};
+
+/**
+ * A multiple-choice question drawn from a concrete bank.
+ *
+ * This is the only route by which this generator produces a self-marking
+ * question, and it works for exactly one reason: the bank's items are built so
+ * the answer is known by construction, with real misconception distractors
+ * rather than invented ones. Everything else here restates an objective in
+ * prose and leaves the marking to a teacher.
+ *
+ * Returns null rather than guessing whenever the item does not map cleanly —
+ * too few options, or an answer that is not among them. A wrong `optionIds`
+ * here would not look like a bug; it would silently mark a correct student
+ * answer wrong, automatically, for the whole class.
+ */
+function bankMultipleChoice(
+  objective: CurriculumObjective,
+  difficulty: Difficulty,
+  marks: number,
+  session: Set<string>,
+  // Optional for the same reason it is on the request: an evaluation created
+  // before subjects were recorded has none, and that falls to the maths bank
+  // exactly as it did before chemistry existed.
+  subjectId: string | undefined,
+  gradeId: string | undefined,
+): { body: Record<string, unknown>; expectedAnswer: Record<string, unknown> } | null {
+  const topic = objective.descriptionAr || objective.description;
+  // Which bank is decided by the evaluation's own subject, never by the
+  // objective text: a chemistry objective mentioning «المعادلة الكيميائية»
+  // would otherwise reach the maths bank's family detection and come back
+  // with a quadratic.
+  const primary = Number(gradeId?.match(/^grade-(\d+)$/)?.[1]);
+  // A thin Grade 10 lesson is served by its own generator ahead of the family
+  // it shares (`G10_LESSON_FIRST` in lib/math-practice), found by the lesson's
+  // title: `topic` is the objective's wording, which no generator matches.
+  const own = subjectId !== "chemistry" && primary === 10
+    ? takeG10LessonMath("multiple_choice", objective.lessonTitleAr ?? "", null, BANK_TIER[difficulty], "ar", marks, session)
+    : null;
+  const banked = own ?? (subjectId !== "chemistry" && primary >= 1 && primary <= 9
+    ? takeElementaryMath("multiple_choice", topic, null, primary, BANK_TIER[difficulty], "ar", marks, session)
+    : (subjectId === "chemistry" ? takeConcreteChem : takeConcreteMath)(
+      "multiple_choice",
+      topic,
+      null,
+      BANK_TIER[difficulty],
+      "ar",
+      marks,
+      session,
+    ));
+  // Grade 10: a lesson none of the banked families is about may still have a generator
+  const item = banked ?? (subjectId !== "chemistry" && primary === 10
+    ? takeElementaryMath("multiple_choice", topic, null, 10, BANK_TIER[difficulty], "ar", marks, session)
+    : null);
+  if (!item?.options || item.options.length < 3) return null;
+
+  const texts = item.options.map(o => o.trim()).filter(Boolean);
+  if (texts.length !== item.options.length) return null;
+  if (new Set(texts).size !== texts.length) return null;
+
+  const correctIndex = texts.indexOf(item.answer.trim());
+  if (correctIndex < 0) return null;
+
+  const options = texts.map((text, i) => ({ id: `o${i}`, text }));
+  return {
+    body: { stem: item.text, multiSelect: false, options },
+    expectedAnswer: { optionIds: [options[correctIndex]!.id] },
+  };
+}
+
+/**
+ * A real question from the NCCD books, for the objective's own lesson.
+ *
+ * Joined by `objective.lessonId`, never by title. Unit-test multiple choice
+ * self-marks; an exercise or a unit-test open question becomes a short answer
+ * the teacher marks against the key. None carries a `check`: only `verified`
+ * items may reach the verification pass, and a `computed` key proves nothing about whether the
+ * stem was read correctly — so it must not earn the «تم التحقق» badge.
+ *
+ * Returns null whenever the lesson has no item of a requested shape, so the
+ * caller falls through to the generated bank exactly as it did before.
+ */
+export function bookQuestion(args: {
+  objective: CurriculumObjective;
+  difficulty: Difficulty;
+  /**
+   * Competency and marks for the item that was actually drawn. A function of
+   * the kind because the kind is only known once an item is taken: the mock
+   * path fixes both by slot, the live path by kind (see `bookQuestions.ts`).
+   */
+  slot: (kind: BookItemKind) => { competency: CompetencyKey; marks: number };
+  wantChoice: boolean;
+  wantShort: boolean;
+  session: Set<string>;
+  rng: () => number;
+  /**
+   * Questions already accepted for this paper. A book item the validator would
+   * reject as a near-duplicate of one of these is skipped here instead, so the
+   * paper is not shortened by a rejection. (Until 2026-10-15 the similarity
+   * dropped every number, so two different systems scored ~1.00 and this was
+   * the only thing keeping the second one off the paper with a false reason.)
+   */
+  accepted: readonly GeneratedQuestion[];
+  /**
+   * Draw from this list instead of the lesson's served items — for callers (and
+   * tests) that hold their own. Absent means the lesson's items, as always.
+   */
+  pool?: readonly BookItem[];
+}): GeneratedQuestion | null {
+  const { objective, difficulty, session, rng, accepted, pool } = args;
+  const lessonId = objective.lessonId;
+  if (!lessonId) return null;
+  const tier = BANK_TIER[difficulty];
+  // Each pass spends one item, so this is bounded by the lesson's pool.
+  for (;;) {
+    // A short answer is wanted: an exercise and a unit-test open question both
+    // answer that, so they are drawn from their union (one `rng()` call either
+    // way, so a pool holding only exercises draws what it always drew).
+    const item =
+      (args.wantChoice && takeBookItem({ lessonId, kind: "unit-test-mcq", tier, session, rng, ...(pool ? { pool } : {}) })) ||
+      (args.wantShort && takeBookItem({ lessonId, kind: ["exercise", "unit-test"], tier, session, rng, ...(pool ? { pool } : {}) })) ||
+      null;
+    if (!item) return null;
+    const { competency, marks } = args.slot(item.kind);
+    const built = buildBookQuestion(item, objective, competency, difficulty, marks);
+    // A malformed item is spent and the slot falls through, as before.
+    if (!built) return null;
+    // The validator's own measure and threshold, imported rather than copied.
+    const prompt = promptOf(built);
+    const clash = accepted.some(a => stemSimilarity(promptOf(a), prompt) > DUPLICATE_THRESHOLD);
+    if (!clash) return built;
+  }
+}
+
+/**
+ * Unit-test multiple choice becomes a self-marking choice question; `exercise`
+ * and `unit-test` (an open question from the same test) become a short answer.
+ */
+function buildBookQuestion(
+  item: BookItem,
+  objective: CurriculumObjective,
+  competency: CompetencyKey,
+  difficulty: Difficulty,
+  marks: number,
+): GeneratedQuestion | null {
+  // Stored Latin, shown converted (x² / −): see displayMath. The instruction
+  // too — one of them carries maths («أجد قيمة f′(-1)»).
+  const prompt = displayMath(`${item.instruction}\n${item.stem}`);
+  const common = {
+    objectiveId: objective.id,
+    competencyKey: competency,
+    difficulty,
+    marks,
+    skill: objective.skills?.[0] ?? null,
+    check: null,
+    aiMetadata: {
+      generator: "book",
+      note: `from the NCCD ${bookCitation(item, "en")}; not model-authored`,
+      bookItemId: item.id,
+      bookStatus: item.status,
+      bookCitationAr: bookCitation(item, "ar"),
+      bookCitationEn: bookCitation(item, "en"),
+      bookLabelAr: bookStatusLabel(item, "ar"),
+      bookLabelEn: bookStatusLabel(item, "en"),
+      objectiveBloomsSource: objective.bloomsSource,
+    },
+  };
+
+  // A graph question's drawing (the book item's own `visual`, written only where the question
+  // fixes the curve). The student view gates it again (`studentVisual`), as for a model's.
+  const visual = item.visual ? { visual: item.visual } : {};
+
+  if (item.kind === "unit-test-mcq") {
+    // Find the key among the RAW strings, then convert for display: matching
+    // the converted text against the raw answer would never find it.
+    const raw = item.options ?? [];
+    const correct = raw.findIndex(o => o === item.computedAnswer);
+    const options = raw.map((text, i) => ({ id: `o${i}`, text: displayMath(text) }));
+    // An answer not among the options would mark a correct student wrong, for
+    // the whole class, with nothing to show why. Spend the item and fall through.
+    if (options.length < 3 || correct < 0) return null;
+    return {
+      ...common,
+      type: "multiple_choice",
+      body: { stem: prompt, multiSelect: false, options, ...visual },
+      expectedAnswer: { optionIds: [options[correct]!.id] },
+      rubric: null,
+      gradingMode: QUESTION_TYPES["multiple_choice"].defaultGradingMode,
+    };
+  }
+  return {
+    ...common,
+    type: "short_answer",
+    body: { prompt, ...visual },
+    expectedAnswer: {
+      modelAnswer: displayMath(item.computedAnswer),
+      keyConcepts: [displayMath(item.computedAnswer)],
+    },
+    rubric: buildRubric(competency, marks),
+    gradingMode: QUESTION_TYPES["short_answer"].defaultGradingMode,
+  };
+}
+
+/**
+ * The objective's wording as a template sentence takes it. Objectives end with a
+ * full stop (a few with a question mark), and the templates add their own
+ * punctuation after the topic, so stems printed «…وكيفية تشكلها.؟ اذكرها.» and
+ * «…بالصيغ الكيميائية.، مع مثال».
+ */
+function stemTopic(objective: CurriculumObjective): string {
+  return (objective.descriptionAr || objective.description).trim().replace(/[\s.،,؛;:?؟!]+$/u, "");
+}
+
 /**
  * Open-response type best suited to a competency. Recall and comprehension fit
  * a short answer; application and analysis need room to show working.
@@ -355,9 +647,31 @@ function pickType(
 
 export function generateMockEvaluation(req: GenerationRequest): GenerationResult {
   const notes: string[] = [];
+  const notesAr: string[] = [];
   const seed = req.seed ?? Math.floor(Math.random() * 0xffffffff);
   const rng = mulberry32(seed);
-  const available = mockableTypes(req.assessmentTypes);
+  /*
+    Maths and chemistry unlock multiple choice. `mockable: false` on that type
+    is the right default — distractors cannot be invented from an objective's
+    title — but it stops being true when there is a bank of items whose answers
+    are known by construction, which is exactly what these banks are.
+    Bank-backed types are added here rather than by flipping the flag, because
+    the flag describes the general case and this is the exception to it.
+
+    This is what makes a self-marking evaluation possible with live AI off. For
+    every other subject the banks hold nothing, so nothing changes.
+  */
+  const bankBacked: QuestionType[] =
+    req.subjectId === "mathematics" || req.subjectId === "chemistry"
+      ? ["multiple_choice"]
+      : [];
+  // Per-request, never the bank module's own set — see takeConcreteMath.
+  const bankSession = new Set<string>();
+
+  const available = [
+    ...mockableTypes(req.assessmentTypes),
+    ...req.assessmentTypes.filter(t => bankBacked.includes(t)),
+  ];
   const unavailableTypes = req.assessmentTypes.filter(t => !available.includes(t));
 
   if (req.objectives.length === 0) {
@@ -367,6 +681,7 @@ export function generateMockEvaluation(req: GenerationRequest): GenerationResult
       unavailableTypes,
       shortfall: req.count,
       notes: ["No learning objectives were provided, so nothing could be generated."],
+      notesAr: ["لم تُختر أي نتاجات تعلّم، فلم يُكتب أي سؤال."],
       // No objectives means no units, so nothing to scope the bank by. An
       // empty context, not the whole bank.
       bankContext: bankContextFor([]),
@@ -377,6 +692,7 @@ export function generateMockEvaluation(req: GenerationRequest): GenerationResult
 
   if (available.length === 0) {
     const pointer = bankNote(bankContext);
+    const pointerAr = bankNoteAr(bankContext);
     return {
       questions: [],
       seed,
@@ -388,6 +704,11 @@ export function generateMockEvaluation(req: GenerationRequest): GenerationResult
           "hand, or switch the generator to a real model.",
         ...(pointer ? [pointer] : []),
       ],
+      notesAr: [
+        "لا يمكن كتابة أيٍّ من أنواع الأسئلة المطلوبة دون اختلاق محتوى علمي. "
+          + "أضف نوعًا من الأسئلة ذات الإجابة المفتوحة، أو اكتب هذه الأسئلة بيدك، أو شغّل التوليد بالذكاء الاصطناعي.",
+        ...(pointerAr ? [pointerAr] : []),
+      ],
       bankContext,
     };
   }
@@ -397,8 +718,14 @@ export function generateMockEvaluation(req: GenerationRequest): GenerationResult
       `Skipped ${unavailableTypes.join(", ")}: these need distractors or factual ` +
         `statements that cannot be derived from the curriculum text alone.`,
     );
+    notesAr.push(
+      `لم تُكتب أسئلة ${typeListAr(unavailableTypes)}: فهي تحتاج إلى بدائل خاطئة مقنعة أو عبارات علمية `
+        + "لا يمكن استخراجها من نص المنهاج وحده.",
+    );
     const pointer = bankNote(bankContext);
     if (pointer) notes.push(pointer);
+    const pointerAr = bankNoteAr(bankContext);
+    if (pointerAr) notesAr.push(pointerAr);
   }
 
   const allocation = allocateQuestions(req.count, req.difficulty);
@@ -417,10 +744,32 @@ export function generateMockEvaluation(req: GenerationRequest): GenerationResult
   }
 
   let objectiveCursor = 0;
+  // Which objectives already have a template question at each competency. The
+  // phrasings of one competency are one ask in different verbs — «اذكر
+  // المفاهيم…» and «ما المفاهيم… اذكرها» — so a second template question on the
+  // same objective at the same level is the same question again, however it is
+  // worded. A paper asking for more than the objectives can supply used to fill
+  // the gap with exactly that: a 20-question paper on a one-objective lesson
+  // restated it in every phrasing there is (found 2026-10-15).
+  const templated = new Map<CompetencyKey, Set<string>>(COMPETENCY_KEYS.map(c => [c, new Set<string>()]));
+  let restatementsSkipped = 0;
+  const mcqAvailable = available.includes("multiple_choice");
+  // Real book items fill at most half a paper, so a quiz does not become a
+  // photocopy of the exercise book; the generated bank fills the rest. Only
+  // maths has book items. They share `bookSession` with nothing else: the
+  // generated bank's own session set spends bank ids, not these.
+  const bookQuota = req.subjectId === "mathematics" ? Math.floor(req.count / 2) : 0;
+  const bookSession = new Set<string>();
+  let bookUsed = 0;
+
   for (const competency of COMPETENCY_KEYS) {
     const wanted = allocation[competency];
     const type = pickType(competency, available);
-    if (!type) continue;
+    // `pickType` only ever returns an open-response type. Without this second
+    // condition a request for self-marking types alone — which is precisely
+    // what the quick-evaluation preset sends — fell through every competency
+    // and produced an empty paper.
+    if (!type && !mcqAvailable) continue;
 
     // A random starting phrasing, then cycle: consecutive questions of the
     // same competency never share a stem wording, and regenerating re-rolls
@@ -430,12 +779,83 @@ export function generateMockEvaluation(req: GenerationRequest): GenerationResult
     const variantOffset = Math.floor(rng() * variants.length);
 
     for (let i = 0; i < wanted; i += 1) {
-      const objective = objectives[objectiveCursor % objectives.length]!;
+      // Book and bank items are distinct questions whatever their objective, so
+      // they take the slot's own; only the template may move on to an objective
+      // it has not yet asked about at this competency (see `templated` above).
+      let objective = objectives[objectiveCursor % objectives.length]!;
       objectiveCursor += 1;
       const variant = variants[(variantOffset + i) % variants.length]!;
-
-      const topic = objective.descriptionAr || objective.description;
       const marks = MARKS_BY_COMPETENCY[competency];
+
+      if (bookUsed < bookQuota) {
+        const book = bookQuestion({
+          objective,
+          difficulty: req.difficulty,
+          slot: () => ({ competency, marks }),
+          wantChoice: mcqAvailable,
+          wantShort: available.includes("short_answer"),
+          session: bookSession,
+          rng,
+          accepted: questions,
+        });
+        if (book) {
+          questions.push(book);
+          bookUsed += 1;
+          continue;
+        }
+      }
+
+      // The bank first, when the subject has one. A question that marks itself
+      // is worth more to a teacher than a prose prompt they mark by hand, so
+      // this only falls through to the templates when the bank has nothing
+      // left for the objective.
+      if (mcqAvailable) {
+        const mcq = bankMultipleChoice(
+          objective,
+          req.difficulty,
+          marks,
+          bankSession,
+          req.subjectId,
+          req.gradeId,
+        );
+        if (mcq) {
+          questions.push({
+            type: "multiple_choice",
+            body: mcq.body,
+            expectedAnswer: mcq.expectedAnswer,
+            rubric: null,
+            objectiveId: objective.id,
+            competencyKey: competency,
+            difficulty: req.difficulty,
+            marks,
+            skill: objective.skills?.[0] ?? null,
+            gradingMode: QUESTION_TYPES["multiple_choice"].defaultGradingMode,
+            aiMetadata: {
+              generator: "mock",
+              // Deliberately different wording from the template note below:
+              // this one is a real item with a known answer, not a restated
+              // objective, and a teacher reviewing the paper should be able to
+              // tell those apart.
+              note: "drawn from the curated concrete maths bank; not model-authored",
+              objectiveBloomsSource: objective.bloomsSource,
+            },
+          });
+          continue;
+        }
+      }
+
+      if (!type) continue;
+      const askedHere = templated.get(competency)!;
+      if (askedHere.has(objective.id)) {
+        const fresh = objectives.find(o => !askedHere.has(o.id));
+        if (!fresh) {
+          restatementsSkipped += 1;
+          continue;
+        }
+        objective = fresh;
+      }
+      askedHere.add(objective.id);
+      const topic = stemTopic(objective);
       const typeModule = QUESTION_TYPES[type];
       const needsRubric = typeModule.defaultGradingMode === "ai_rubric";
 
@@ -484,7 +904,22 @@ export function generateMockEvaluation(req: GenerationRequest): GenerationResult
   const shortfall = req.count - questions.length;
   if (shortfall > 0) {
     notes.push(`Produced ${questions.length} of ${req.count} requested questions.`);
+    notesAr.push(`كُتب من الأسئلة ${arDigits(questions.length)} من أصل ${arDigits(req.count)} طلبتها.`);
+  }
+  if (restatementsSkipped > 0) {
+    notes.push(
+      `${restatementsSkipped} question${restatementsSkipped === 1 ? " was" : "s were"} left out rather than ` +
+        `asking about the same objective at the same level a second time in other words. ` +
+        `Choose more objectives, or switch the generator to a real model, for a longer paper.`,
+    );
+    notesAr.push(
+      `تُركت أسئلة عددها ${arDigits(restatementsSkipped)} بدل أن يُسأل عن النتاج نفسه في المستوى نفسه مرة ثانية بكلمات أخرى. `
+        + "اختر نتاجات أكثر، أو شغّل التوليد بالذكاء الاصطناعي، لاختبار أطول.",
+    );
   }
 
-  return { questions, seed, unavailableTypes, shortfall: Math.max(0, shortfall), notes, bankContext };
+  // Shuffled here, on the paper's own seed, so replaying the seed replays the
+  // option order and the keyed ids too (the route shuffles only live output).
+  const shuffled = shuffleChoices(questions, mulberry32((seed ^ 0x9e3779b9) >>> 0));
+  return { questions: shuffled, seed, unavailableTypes, shortfall: Math.max(0, shortfall), notes, notesAr, bankContext };
 }

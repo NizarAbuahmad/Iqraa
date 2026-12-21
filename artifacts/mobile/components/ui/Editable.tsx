@@ -9,17 +9,19 @@
  *
  * Editing happens in place rather than behind an edit mode. Mode switches are
  * where people lose work: you forget which mode you are in, or you leave
- * without saving. Tap the text, change it, tap away.
+ * without saving. Tap the text, change it, tap the checkmark (or tap away).
  *
  * Every edit reports itself so the caller can record that a field is no longer
  * purely machine-written. What a teacher changes is also the most honest signal
  * this product can collect about generation quality — which objective always
  * gets rewritten, which question always gets deleted.
  */
+import { TYPE } from '@/constants/theme';
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { MathParagraph } from './MathParagraph';
+import { useLanguage } from '@/context/LanguageContext';
 
 type Colors = {
   foreground: string;
@@ -76,26 +78,35 @@ export function EditableText({
 
   if (editing) {
     return (
-      <TextInput
-        ref={inputRef}
-        value={draft}
-        onChangeText={setDraft}
-        onBlur={commit}
-        autoFocus
-        multiline
-        placeholder={placeholder}
-        placeholderTextColor={colors.mutedForeground}
-        style={[
-          styles.input,
-          {
-            color: colors.foreground,
-            backgroundColor: colors.card,
-            borderColor: colors.primary,
-            fontFamily: 'Almarai_400Regular',
-            textAlign: align,
-          },
-        ]}
-      />
+      <View style={[styles.editingRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+        <TextInput
+          ref={inputRef}
+          value={draft}
+          onChangeText={setDraft}
+          onBlur={commit}
+          autoFocus
+          multiline
+          placeholder={placeholder}
+          placeholderTextColor={colors.mutedForeground}
+          style={[
+            styles.input,
+            {
+              flex: 1,
+              color: colors.foreground,
+              backgroundColor: colors.card,
+              borderColor: colors.primary,
+              fontFamily: 'Almarai_400Regular',
+              textAlign: align,
+            },
+          ]}
+        />
+        {/* onBlur alone leaves no visible way out on a mobile keyboard —
+            a multiline input has no return-to-submit and tapping blank space
+            doesn't blur it. This button is that exit. */}
+        <Pressable onPress={commit} hitSlop={8} accessibilityRole="button" accessibilityLabel={placeholder}>
+          <Ionicons name="checkmark-circle" size={24} color={colors.primary} />
+        </Pressable>
+      </View>
     );
   }
 
@@ -136,6 +147,7 @@ export function EditableList({
   addLabel: string;
   editedIndexes?: ReadonlySet<number>;
 }) {
+  const { t } = useLanguage();
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState('');
   const rowDir = isRTL ? 'row-reverse' : 'row';
@@ -174,9 +186,9 @@ export function EditableList({
             onPress={() => removeAt(i)}
             hitSlop={8}
             accessibilityRole="button"
-            accessibilityLabel={`${item} — ✕`}
+            accessibilityLabel={`${item} — ${t('remove')}`}
           >
-            <Ionicons name="close" size={15} color={colors.mutedForeground} />
+            <Ionicons name="close" size={16} color={colors.mutedForeground} />
           </Pressable>
         </View>
       ))}
@@ -207,12 +219,12 @@ export function EditableList({
           accessibilityRole="button"
           style={[styles.addRow, { flexDirection: rowDir }]}
         >
-          <Ionicons name="add" size={15} color={colors.mutedForeground} />
+          <Ionicons name="add" size={16} color={colors.mutedForeground} />
           <Text
             style={{
               color: colors.mutedForeground,
               fontFamily: 'Almarai_400Regular',
-              fontSize: 12.5,
+              fontSize: TYPE.body, lineHeight: 23,
             }}
           >
             {addLabel}
@@ -228,26 +240,27 @@ function EditAffordance({ colors, edited }: { colors: Colors; edited?: boolean }
   return (
     <View style={styles.affordance}>
       {edited ? <View style={[styles.editedDot, { backgroundColor: colors.primary }]} /> : null}
-      <Ionicons name="pencil" size={12} color={colors.mutedForeground} style={{ opacity: 0.5 }} />
+      <Ionicons name="pencil" size={14} color={colors.mutedForeground} style={{ opacity: 0.5 }} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  readRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
-  body: { flex: 1, fontSize: 13.5, lineHeight: 22 },
+  readRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  editingRow: { alignItems: 'flex-end', gap: 8 },
+  body: { flex: 1, fontSize: 14, lineHeight: 22 },
   input: {
-    fontSize: 13.5,
-    lineHeight: 22,
+    fontSize: TYPE.body,
+    lineHeight: 24,
     borderWidth: 1,
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 8,
     minHeight: 40,
   },
-  listRow: { alignItems: 'flex-start', gap: 8 },
+  listRow: { alignItems: 'flex-start', gap: 12 },
   bullet: { width: 5, height: 5, borderRadius: 3, marginTop: 9 },
-  addRow: { alignItems: 'center', gap: 6, paddingVertical: 6 },
+  addRow: { alignItems: 'center', gap: 8, paddingVertical: 8 },
   affordance: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 5 },
   editedDot: { width: 5, height: 5, borderRadius: 3 },
 });

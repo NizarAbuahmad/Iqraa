@@ -1,0 +1,549 @@
+{
+ "sourceId": "bio-s2-student-book",
+ "figures": [
+  {
+   "file": "p010-v2.png",
+   "sourceId": "bio-s2-student-book",
+   "pdfPage": 10,
+   "rect": [
+    81.8,
+    429.9,
+    396.0,
+    640.0
+   ],
+   "unit": 3,
+   "lesson": 5,
+   "lessonTitleEn": null,
+   "lessonTitleAr": null,
+   "lessonStartPage": 10
+  },
+  {
+   "file": "p011.png",
+   "sourceId": "bio-s2-student-book",
+   "pdfPage": 11,
+   "rect": [
+    130.1,
+    0,
+    623.6,
+    258.2
+   ],
+   "unit": 3,
+   "lesson": 5,
+   "lessonTitleEn": null,
+   "lessonTitleAr": null,
+   "lessonStartPage": 10
+  },
+  {
+   "file": "p011b.png",
+   "sourceId": "bio-s2-student-book",
+   "pdfPage": 11,
+   "rect": [
+    109.6,
+    246.8,
+    537.6,
+    373.8
+   ],
+   "unit": 3,
+   "lesson": 5,
+   "lessonTitleEn": null,
+   "lessonTitleAr": null,
+   "lessonStartPage": 10
+  },
+  {
+   "file": "p011c.png",
+   "sourceId": "bio-s2-student-book",
+   "pdfPage": 11,
+   "rect": [
+    34.7,
+    362.1,
+    490.4,
+    494.3
+   ],
+   "unit": 3,
+   "lesson": 5,
+   "lessonTitleEn": null,
+   "lessonTitleAr": null,
+   "lessonStartPage": 10
+  },
+  {
+   "file": "p011d.png",
+   "sourceId": "bio-s2-student-book",
+   "pdfPage": 11,
+   "rect": [
+    34.2,
+    487.1,
+    385.1,
+    791.9
+   ],
+   "unit": 3,
+   "lesson": 5,
+   "lessonTitleEn": null,
+   "lessonTitleAr": null,
+   "lessonStartPage": 10
+  },
+  {
+   "file": "p012.png",
+   "sourceId": "bio-s2-student-book",
+   "pdfPage": 12,
+   "rect": [
+    24.3,
+    431.8,
+    421.9,
+    788.7
+   ],
+   "unit": 3,
+   "lesson": 5,
+   "lessonTitleEn": null,
+   "lessonTitleAr": null,
+   "lessonStartPage": 10
+  },
+  {
+   "file": "p013.png",
+   "sourceId": "bio-s2-student-book",
+   "pdfPage": 13,
+   "rect": [
+    27.4,
+    342,
+    579.4,
+    758.6
+   ],
+   "unit": 3,
+   "lesson": 5,
+   "lessonTitleEn": null,
+   "lessonTitleAr": null,
+   "lessonStartPage": 10
+  },
+  {
+   "file": "p016.png",
+   "sourceId": "bio-s2-student-book",
+   "pdfPage": 16,
+   "rect": [
+    75.5,
+    35.1,
+    592,
+    321.4
+   ],
+   "unit": 3,
+   "lesson": 6,
+   "lessonTitleEn": null,
+   "lessonTitleAr": null,
+   "lessonStartPage": 15
+  },
+  {
+   "file": "p017.png",
+   "sourceId": "bio-s2-student-book",
+   "pdfPage": 17,
+   "rect": [
+    41.5,
+    468.9,
+    554.3,
+    752.1
+   ],
+   "unit": 3,
+   "lesson": 6,
+   "lessonTitleEn": null,
+   "lessonTitleAr": null,
+   "lessonStartPage": 15
+  },
+  {
+   "file": "p018.png",
+   "sourceId": "bio-s2-student-book",
+   "pdfPage": 18,
+   "rect": [
+    75.5,
+    46.8,
+    576.4,
+    338.7
+   ],
+   "unit": 3,
+   "lesson": 6,
+   "lessonTitleEn": null,
+   "lessonTitleAr": null,
+   "lessonStartPage": 15
+  },
+  {
+   "file": "p020.png",
+   "sourceId": "bio-s2-student-book",
+   "pdfPage": 20,
+   "rect": [
+    289.4,
+    46.5,
+    576.4,
+    428.7
+   ],
+   "unit": 3,
+   "lesson": 6,
+   "lessonTitleEn": null,
+   "lessonTitleAr": null,
+   "lessonStartPage": 15
+  },
+  {
+   "file": "p021-v2.png",
+   "sourceId": "bio-s2-student-book",
+   "pdfPage": 21,
+   "rect": [
+    67.8,
+    315.7,
+    539.2,
+    579.4
+   ],
+   "unit": 3,
+   "lesson": 6,
+   "lessonTitleEn": null,
+   "lessonTitleAr": null,
+   "lessonStartPage": 15
+  },
+  {
+   "file": "p021b-v2.png",
+   "sourceId": "bio-s2-student-book",
+   "pdfPage": 21,
+   "rect": [
+    123.5,
+    533.3,
+    536.5,
+    739.8
+   ],
+   "unit": 3,
+   "lesson": 6,
+   "lessonTitleEn": null,
+   "lessonTitleAr": null,
+   "lessonStartPage": 15
+  },
+  {
+   "file": "p022.png",
+   "sourceId": "bio-s2-student-book",
+   "pdfPage": 22,
+   "rect": [
+    406.3,
+    47.2,
+    592.7,
+    370.9
+   ],
+   "unit": 3,
+   "lesson": 6,
+   "lessonTitleEn": null,
+   "lessonTitleAr": null,
+   "lessonStartPage": 15
+  },
+  {
+   "file": "p022b-v2.png",
+   "sourceId": "bio-s2-student-book",
+   "pdfPage": 22,
+   "rect": [
+    364.9,
+    575.2,
+    572.0,
+    745.9
+   ],
+   "unit": 3,
+   "lesson": 6,
+   "lessonTitleEn": null,
+   "lessonTitleAr": null,
+   "lessonStartPage": 15
+  },
+  {
+   "file": "p022c-v2.png",
+   "sourceId": "bio-s2-student-book",
+   "pdfPage": 22,
+   "rect": [
+    75.2,
+    575.2,
+    346.2,
+    725.6
+   ],
+   "unit": 3,
+   "lesson": 6,
+   "lessonTitleEn": null,
+   "lessonTitleAr": null,
+   "lessonStartPage": 15
+  },
+  {
+   "file": "p027.png",
+   "sourceId": "bio-s2-student-book",
+   "pdfPage": 27,
+   "rect": [
+    47.2,
+    35,
+    548.1,
+    216
+   ],
+   "unit": 3,
+   "lesson": 6,
+   "lessonTitleEn": null,
+   "lessonTitleAr": null,
+   "lessonStartPage": 15
+  },
+  {
+   "file": "p027b.png",
+   "sourceId": "bio-s2-student-book",
+   "pdfPage": 27,
+   "rect": [
+    47.2,
+    565.9,
+    548.1,
+    785.3
+   ],
+   "unit": 3,
+   "lesson": 6,
+   "lessonTitleEn": null,
+   "lessonTitleAr": null,
+   "lessonStartPage": 15
+  },
+  {
+   "file": "p028.png",
+   "sourceId": "bio-s2-student-book",
+   "pdfPage": 28,
+   "rect": [
+    75.5,
+    483.5,
+    576.4,
+    746.5
+   ],
+   "unit": 3,
+   "lesson": 6,
+   "lessonTitleEn": null,
+   "lessonTitleAr": null,
+   "lessonStartPage": 15
+  },
+  {
+   "file": "p030b.png",
+   "sourceId": "bio-s2-student-book",
+   "pdfPage": 30,
+   "rect": [
+    83.1,
+    123.6,
+    410.3,
+    426.7
+   ],
+   "unit": 3,
+   "lesson": 6,
+   "lessonTitleEn": null,
+   "lessonTitleAr": null,
+   "lessonStartPage": 15
+  },
+  {
+   "file": "p032.png",
+   "sourceId": "bio-s2-student-book",
+   "pdfPage": 32,
+   "rect": [
+    48.4,
+    24.3,
+    593.4,
+    263.2
+   ],
+   "unit": 3,
+   "lesson": 7,
+   "lessonTitleEn": null,
+   "lessonTitleAr": null,
+   "lessonStartPage": 31
+  },
+  {
+   "file": "p039.png",
+   "sourceId": "bio-s2-student-book",
+   "pdfPage": 39,
+   "rect": [
+    196.6,
+    423.7,
+    603.1,
+    794.3
+   ],
+   "unit": 3,
+   "lesson": 8,
+   "lessonTitleEn": null,
+   "lessonTitleAr": null,
+   "lessonStartPage": 35
+  },
+  {
+   "file": "p041.png",
+   "sourceId": "bio-s2-student-book",
+   "pdfPage": 41,
+   "rect": [
+    0,
+    181.5,
+    585.6,
+    564.6
+   ],
+   "unit": 3,
+   "lesson": 8,
+   "lessonTitleEn": null,
+   "lessonTitleAr": null,
+   "lessonStartPage": 35
+  },
+  {
+   "file": "p047-v2.png",
+   "sourceId": "bio-s2-student-book",
+   "pdfPage": 47,
+   "rect": [
+    38.0,
+    188.0,
+    215.1,
+    384.8
+   ],
+   "unit": 3,
+   "lesson": 9,
+   "lessonTitleEn": null,
+   "lessonTitleAr": null,
+   "lessonStartPage": 45
+  },
+  {
+   "file": "p047b.png",
+   "sourceId": "bio-s2-student-book",
+   "pdfPage": 47,
+   "rect": [
+    0,
+    431.4,
+    613.8,
+    793.1
+   ],
+   "unit": 3,
+   "lesson": 9,
+   "lessonTitleEn": null,
+   "lessonTitleAr": null,
+   "lessonStartPage": 45
+  },
+  {
+   "file": "p054b.png",
+   "sourceId": "bio-s2-student-book",
+   "pdfPage": 54,
+   "rect": [
+    96.3,
+    142.5,
+    235.5,
+    283.4
+   ],
+   "unit": null,
+   "lesson": null,
+   "lessonTitleEn": null,
+   "lessonTitleAr": null,
+   "lessonStartPage": null
+  },
+  {
+   "file": "p061.png",
+   "sourceId": "bio-s2-student-book",
+   "pdfPage": 61,
+   "rect": [
+    0,
+    69.4,
+    207.9,
+    238.8
+   ],
+   "unit": 4,
+   "lesson": 1,
+   "lessonTitleEn": null,
+   "lessonTitleAr": null,
+   "lessonStartPage": 58
+  },
+  {
+   "file": "p061b-v2.png",
+   "sourceId": "bio-s2-student-book",
+   "pdfPage": 61,
+   "rect": [
+    46.5,
+    452.3,
+    236.2,
+    675.0
+   ],
+   "unit": 4,
+   "lesson": 1,
+   "lessonTitleEn": null,
+   "lessonTitleAr": null,
+   "lessonStartPage": 58
+  },
+  {
+   "file": "p062.png",
+   "sourceId": "bio-s2-student-book",
+   "pdfPage": 62,
+   "rect": [
+    74.4,
+    47.5,
+    414.7,
+    286.8
+   ],
+   "unit": 4,
+   "lesson": 1,
+   "lessonTitleEn": null,
+   "lessonTitleAr": null,
+   "lessonStartPage": 58
+  },
+  {
+   "file": "p066.png",
+   "sourceId": "bio-s2-student-book",
+   "pdfPage": 66,
+   "rect": [
+    291.4,
+    47.2,
+    593.4,
+    757.1
+   ],
+   "unit": 4,
+   "lesson": 2,
+   "lessonTitleEn": null,
+   "lessonTitleAr": null,
+   "lessonStartPage": 65
+  },
+  {
+   "file": "p067-v2.png",
+   "sourceId": "bio-s2-student-book",
+   "pdfPage": 67,
+   "rect": [
+    55.8,
+    55.7,
+    204.3,
+    273.0
+   ],
+   "unit": 4,
+   "lesson": 2,
+   "lessonTitleEn": null,
+   "lessonTitleAr": null,
+   "lessonStartPage": 65
+  },
+  {
+   "file": "p067b.png",
+   "sourceId": "bio-s2-student-book",
+   "pdfPage": 67,
+   "rect": [
+    27.2,
+    343.9,
+    217.2,
+    509.7
+   ],
+   "unit": 4,
+   "lesson": 2,
+   "lessonTitleEn": null,
+   "lessonTitleAr": null,
+   "lessonStartPage": 65
+  },
+  {
+   "file": "p068.png",
+   "sourceId": "bio-s2-student-book",
+   "pdfPage": 68,
+   "rect": [
+    323.3,
+    48.3,
+    576.7,
+    266.9
+   ],
+   "unit": 4,
+   "lesson": 2,
+   "lessonTitleEn": null,
+   "lessonTitleAr": null,
+   "lessonStartPage": 65
+  },
+  {
+   "file": "p070.png",
+   "sourceId": "bio-s2-student-book",
+   "pdfPage": 70,
+   "rect": [
+    264.5,
+    543.3,
+    599.8,
+    785.7
+   ],
+   "unit": 4,
+   "lesson": 3,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "ُّالتعاقبُ البيئي",
+   "lessonStartPage": 70
+  }
+ ]
+}

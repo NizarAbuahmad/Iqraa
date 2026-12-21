@@ -10,8 +10,10 @@
  * grade would silently overwrite the first in every `Map` keyed by unit id.
  *
  * The grade was never missing from the data — every unit reaches one through
- * `book.gradeId`, and the catalog already spans `grade-10` and a `grade-8`
- * science stub. It was missing only from the strings, and only because each of
+ * `book.gradeId`, and the catalog already spanned `grade-10` and a `grade-8`
+ * science stub (since replaced by the real Grade 8 books, `grade-8` and
+ * `grade-9` now being fully catalogued). It was missing only from the strings,
+ * and only because each of
  * the five catalog modules interpolated its own prefix inline:
  * `` `kbu-math-s1-nccd-${jsonUnitId}` ``, five times, with five different
  * objective shapes and the prefix repeated again as a string literal wherever
@@ -33,15 +35,72 @@
  * assumption.
  */
 
+/**
+ * Every subject that can appear inside an id, and what its ids are made of.
+ *
+ * One row per subject, and `keyof typeof` makes the compiler demand it. This
+ * knowledge used to sit in three independent lists — `UNIT_ID_RE`'s
+ * alternation below, `DERIVED_OUTCOME_PREFIXES` in `objectives.ts`, and the tag
+ * vocabulary in `bankTagsForParsedUnit` — so adding a subject meant updating
+ * three things that nothing tied together. Physics, earth science and biology
+ * arrived on 2026-09-03 in none of them: their 15 units failed `isNccdUnitId`,
+ * so grounding resolved no book passages for any of them, and their 141
+ * objectives reported a human `authored` Bloom's level while carrying the
+ * builder's blanket 'Understand'. Both read as "the subject is just quiet".
+ *
+ * `tag` is the bank-tag stem. Grade 10 maths is empty because its tags are bare
+ * (`s1-u2`) — the vocabulary written into the manifest before there was a
+ * second subject to distinguish it from. `unitLevel: false` means the bank
+ * holds nothing narrower than a semester, so the tags stop at `bio-s1`;
+ * emitting `bio-s1-u3` would invent a tag no document carries.
+ */
+const SUBJECTS = {
+  'math': { tag: '', unitLevel: true },
+  'chem': { tag: 'chem-', unitLevel: true },
+  'phys': { tag: 'phys-', unitLevel: false },
+  'earth-science': { tag: 'earth-', unitLevel: false },
+  'biology': { tag: 'bio-', unitLevel: false },
+  'finlit': { tag: 'finlit-', unitLevel: false },
+  'arabic': { tag: 'arabic-', unitLevel: false },
+  'islamic': { tag: 'islamic-', unitLevel: false },
+  'geo': { tag: 'geo-', unitLevel: false },
+  'hist': { tag: 'hist-', unitLevel: false },
+  'civ': { tag: 'civ-', unitLevel: false },
+  // Physical Education. Tagged 'pe', not 'phys', to stay clear of physics.
+  'pe': { tag: 'pe-', unitLevel: false },
+  // General English, distinct from the four vocational ESP tracks below. The
+  // manifest already tags its books `eng-s1` / `eng-s2`, so the stem matches.
+  // `UNIT_ID_RE` sorts these keys longest-first precisely so this shorter slug
+  // never shadows `eng-commerce` and friends.
+  'eng': { tag: 'eng-', unitLevel: false },
+  // المهارات الرقمية. The slug follows the manifest, which already tags these
+  // books `digital-s1` / `digital-s2`, for the same reason `eng` does.
+  'digital': { tag: 'digital-', unitLevel: false },
+  'eng-commerce': { tag: 'eng-commerce-', unitLevel: false },
+  'eng-agri': { tag: 'eng-agri-', unitLevel: false },
+  'eng-hospitality': { tag: 'eng-hospitality-', unitLevel: false },
+  'eng-industry': { tag: 'eng-industry-', unitLevel: false },
+  // Art, Music and Drama Education (creative-arts). Grade 8's book is not
+  // split by semester — see g8CreativeArts.ts for why the scope still
+  // carries semester: 1.
+  'arts': { tag: 'arts-', unitLevel: false },
+  // Vocational Education (التربية المهنية).
+  'voc': { tag: 'voc-', unitLevel: false },
+  // Social Studies (الدراسات الاجتماعية) — Grade 8's combined civics/
+  // history/geography/philosophy book. The 'social' app subjectId
+  // predates any book behind it; this is its first id-namespacing tag.
+  'social': { tag: 'social-', unitLevel: false },
+  // General Science (العلوم) — Grade 8's single book covering biology,
+  // chemistry, physics and earth science together, which Grade 9/10 split
+  // into 'chem'/'phys'/'biology'/'earth-science' above. The 'science' app
+  // subjectId predates any book behind it; this is its first id-namespacing
+  // tag. `unitLevel: false` like every other new subject — the bank holds no
+  // Grade 8 science material, so `g8-science-s1-u2` would name nothing.
+  'science': { tag: 'science-', unitLevel: false },
+} as const;
+
 /** Subject slug as it appears inside an id. Not the app's `subjectId`. */
-export type SubjectSlug =
-  | 'math'
-  | 'chem'
-  | 'finlit'
-  | 'eng-commerce'
-  | 'eng-agri'
-  | 'eng-hospitality'
-  | 'eng-industry';
+export type SubjectSlug = keyof typeof SUBJECTS;
 
 export interface CurriculumIdScope {
   /** Catalog grade id, e.g. `grade-10`. */
@@ -135,7 +194,12 @@ export function objectiveId(
  * `kbContext.ts`. Three copies of a shape that was about to gain a segment is
  * three chances to update two of them.
  */
-const UNIT_ID_RE = /^kbu-(?:g(\d+)-)?(math|chem|finlit|eng-commerce|eng-agri|eng-hospitality|eng-industry)-s([12])-nccd-u(\d+)$/;
+const UNIT_ID_RE = new RegExp(
+  // Longest first, so `eng-commerce` is never shadowed by a shorter sibling.
+  '^kbu-(?:g(\\d+)-)?('
+    + Object.keys(SUBJECTS).sort((a, b) => b.length - a.length).join('|')
+    + ')-s([12])-nccd-u(\\d+)$',
+);
 
 export interface ParsedUnitId {
   gradeId: string;
@@ -183,20 +247,37 @@ export function isNccdUnitId(value: string | null | undefined): boolean {
  * stops being the silent default the moment there is a second grade to be
  * silent about.
  */
-function hasNoUnitLevelBankMaterial(subject: SubjectSlug): boolean {
-  return subject === 'finlit' || subject.startsWith('eng-');
-}
-
 export function bankTagsForParsedUnit(parsed: ParsedUnitId): string[] {
   const { gradeId, subject, semester, unit } = parsed;
+  const { tag, unitLevel } = SUBJECTS[subject];
 
   if (gradeId === IMPLICIT_GRADE_ID) {
-    if (hasNoUnitLevelBankMaterial(subject)) return [`${subject}-s${semester}`];
-    const prefix = subject === 'chem' ? 'chem-s' : 's';
-    return [`${prefix}${semester}-u${unit}`, `${prefix}${semester}`];
+    const scope = `${tag}s${semester}`;
+    return unitLevel ? [`${scope}-u${unit}`, scope] : [scope];
   }
 
+  // Other grades name the subject in full rather than by its Grade 10 tag
+  // stem: `g9-math-s1`, never `g9-s1`. Maths stops being the silent default
+  // the moment there is a second grade to be silent about.
   const scope = `${gradeSlug(gradeId)}-${subject}-s${semester}`;
-  if (hasNoUnitLevelBankMaterial(subject)) return [scope];
-  return [`${scope}-u${unit}`, scope];
+  return unitLevel ? [`${scope}-u${unit}`, scope] : [scope];
 }
+
+/**
+ * Whether an objective id was minted by `objectiveId` — that is, stamped out by
+ * a catalog builder rather than classified by a human.
+ *
+ * Asks `objectiveId` itself rather than keeping a list beside it, because the
+ * list was wrong twice: it missed `o-g9-…` and `o-eng-…`, and then the three
+ * science subjects. Each miss made `objectives.ts` report `authored` for a
+ * Bloom's level nobody chose.
+ */
+export function isDerivedObjectiveId(id: string): boolean {
+  // Every grade but 10 carries an explicit `g{n}` segment, whatever the subject.
+  return /^o-g\d+-/.test(id) || DERIVED_GRADE_10_PREFIXES.some(p => id.startsWith(p));
+}
+
+/** `objectiveId` with an empty lesson id yields `{prefix}-0`; drop the `-0`. */
+const DERIVED_GRADE_10_PREFIXES: string[] = (Object.keys(SUBJECTS) as SubjectSlug[])
+  .flatMap(subject => ([1, 2] as const).map(semester =>
+    objectiveId({ gradeId: IMPLICIT_GRADE_ID, subject, semester }, '', 0).slice(0, -2)));

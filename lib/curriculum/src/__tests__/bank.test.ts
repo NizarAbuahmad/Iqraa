@@ -19,7 +19,11 @@ import {
   itemsForUnitTags,
   questionBanks,
   usePolicy,
+  bankTagsForUnit,
+  type LicenseId,
 } from '../bank.ts';
+import { UNITS } from '../catalog.ts';
+import { hasExtractedText } from '../passages.ts';
 
 const usable = bankItems();
 
@@ -42,6 +46,33 @@ describe('manifest shape', () => {
     }
   });
 
+  it('scopes every book with text to tags a catalog unit actually derives', () => {
+    // The tags are matched against `bankTagsForUnit(unit)`, so a spelling the
+    // catalog never derives makes the book invisible to grounding with no error
+    // anywhere. Grade 10 history, civics and art sat that way (`history-s1`
+    // against the units' `hist-s1`, `civic-s1` against `civ-s1`,
+    // `art-g10-general` against `arts-s1`): their text was extracted and no
+    // prompt ever received a page of it.
+    const reachable = new Set(UNITS.flatMap(u => bankTagsForUnit(u.id)));
+    const UNSCOPED: Record<string, string> = {
+      // Whole-subject reference material, deliberately not tied to a unit.
+      'chem-loss-recovery': 'subject-wide reference',
+      'bio-worksheet-answers': 'subject-wide reference',
+      // Filed as Grade 10 vocational part 2, but the text is a 2015 Grade 9
+      // book (ISBN 978-9957-84-641-1); no Grade 10 S2 vocational unit exists.
+      'vocational-p2-student-book': 'wrong book on file',
+      // An older Ministry guide for a different, art-only course (painting,
+      // portrait, art history, murals, wood burning, theatre) — not the NCCD
+      // art, music and theatre book the catalog follows, so it must not ground
+      // a prompt about it.
+      'art-teacher-guide': 'guide for a different course',
+    };
+    for (const s of G10_SOURCES) {
+      if (s.status !== 'ingested' || !hasExtractedText(s.id) || s.id in UNSCOPED) continue;
+      assert.ok(s.unitTags.some(t => reachable.has(t)), `${s.id} carries ${JSON.stringify(s.unitTags)}, which no catalog unit derives`);
+    }
+  });
+
   it('draws unit tags from one vocabulary', () => {
     for (const s of G10_SOURCES) {
       for (const t of s.unitTags) {
@@ -55,9 +86,56 @@ describe('manifest shape', () => {
     // A maths `s1-u1` on a chemistry pack is how a lesson ends up offered a
     // document from a subject it does not teach.
     const prefixFor: Record<CurriculumSource['subject'], RegExp> = {
-      math: /^(s[12](-u\d+|-matrices)?|g10-math-general)$/,
-      chemistry: /^(chem-s[12](-u\d+)?|chem-g10-general)$/,
-      'financial-literacy': /^finlit-s[12]$/,
+      // Grade 10 keeps its bare `s1-u2` vocabulary; Grade 9 (2026-09-05) is
+      // explicit — `g9-math-s1` — because `subject` here doesn't carry grade
+      // and a bare tag would be ambiguous between the two.
+      //
+      // The Grade 9 half of each pattern below is `g9-${slug}-s${n}`, and the
+      // slug is the SUBJECTS key in `curriculumIds.ts` — NOT this record's key.
+      // They differ for four subjects: english→eng, chemistry→chem,
+      // physics→phys, financial-literacy→finlit, digital-literacy→digital.
+      // `bankTagsForParsedUnit` builds the tag a unit looks up from that slug,
+      // so a source tagged `g9-english-s1` is matched by nothing and grounds
+      // no passages — silently, which is how physics, earth science and
+      // biology sat unreachable for a day on 2026-09-03. Written out here so
+      // the two spellings have to be reconciled by a human, not assumed equal.
+      math: /^(s[12](-u\d+|-matrices)?|g10-math-general|g\d+-math-s[12])$/,
+      chemistry: /^(chem-s[12](-u\d+)?|chem-g10-general|g9-chem-s[12](-u\d+)?)$/,
+      'financial-literacy': /^(finlit-s[12]|g9-finlit-s[12])$/,
+      physics: /^(phys-s[12]|g9-phys-s[12])$/,
+      biology: /^(bio-s[12]|bio-g10-general|g9-biology-s[12])$/,
+      'earth-science': /^(earth-s[12]|g9-earth-science-s[12])$/,
+      // Grade 6 joined 2026-09-15. Only Grade 10 (curriculumIds.ts's implicit
+      // grade) carries the bare `arabic-s1` form; every other grade is explicit.
+      arabic: /^(arabic-s[12]|g\d+-arabic-s[12])$/,
+      islamic: /^(islamic-s[12]|g\d+-islamic-s[12])$/,
+      // Slug is `hist`, not `history` — the units derive `hist-s1`.
+      history: /^(hist-s[12]|g\d+-hist-s[12])$/,
+      // Combined «العلوم», taught as one subject at Grade 8 and below. No bare
+      // form: Grade 10 (the implicit grade) splits science into the four
+      // subjects above, so `science-s1` would name a book that cannot exist.
+      // The slug and this record's key agree here, unlike the five noted above.
+      science: /^g\d+-science-s[12]$/,
+      // Combined «الدراسات الاجتماعية», taught as one subject at Grade 8 and
+      // below. No bare form: Grade 10 splits it into geography/history/civic.
+      social: /^g\d+-social-s[12]$/,
+      // Grade 6 joined 2026-09-15. Slug is `eng`, not this record's `english` key.
+      english: /^(eng-s[12]|g\d+-eng-s[12])$/,
+      geography: /^geo-s[12]$/,
+      // Grade 6 joined 2026-09-15. Slug is `digital`, not this record's
+      // `digital-literacy` key.
+      'digital-literacy': /^(digital-s[12]|g\d+-digital-s[12])$/,
+      // Slug is `civ`, not `civic` — the units derive `civ-s1`.
+      civic: /^(civ-s[12]|g\d+-civ-s[12])$/,
+      // Grade 6 joined 2026-09-15. The id slug is `arts`, not this record's
+      // `art` key — one of the spellings the comment above warns about.
+      // `art-g10-general` only on the old Ministry guide, kept out of grounding.
+      art: /^(arts-s[12]|art-g10-general|g\d+-arts-s[12])$/,
+      // Slug is `voc`, not `vocational`. Grade 10 (the implicit grade) takes
+      // the bare `voc-s1` form since 2026-11-13 (vocational-p1-student-book);
+      // `vocational-s2` is still the Grade 9 Part 2 file filed under Grade 10.
+      vocational: /^(vocational-s[12]|voc-s[12]|g\d+-voc-s[12])$/,
+      'physical-education': /^(pe-s[12]|g\d+-pe-s[12])$/,
     };
     for (const s of G10_SOURCES) {
       for (const t of s.unitTags) {
@@ -115,7 +193,11 @@ describe('manifest shape', () => {
 
   it('has no repeated id or Drive id', () => {
     assert.equal(new Set(G10_SOURCES.map(s => s.id)).size, G10_SOURCES.length);
-    assert.equal(new Set(G10_SOURCES.map(s => s.driveId)).size, G10_SOURCES.length);
+    // Sources handed over as local files carry no Drive id (see `driveId`),
+    // so uniqueness is asserted over the ones that have one — counting
+    // `undefined` as a value made every such source collide with the next.
+    const drive = G10_SOURCES.map(s => s.driveId).filter((d): d is string => !!d);
+    assert.equal(new Set(drive).size, drive.length);
   });
 });
 
@@ -157,6 +239,10 @@ describe('bankItems', () => {
 
 describe('use policy', () => {
   it('makes NCCD quotable and everything else reference-only', () => {
+    // Still true of every row including the Collins-licensed ones, because
+    // `nccd-collins` maps to `quotable` — the licence records which book it is,
+    // not a different permission. If a licence is ever added to a manifest row
+    // that *does* restrict, this fails, and that is the right moment to notice.
     for (const s of G10_SOURCES) {
       assert.equal(usePolicy(s), s.authority === 'nccd' ? 'quotable' : 'reference-only', s.id);
     }
@@ -178,7 +264,10 @@ describe('use policy', () => {
   });
 
   it('lets NCCD material through', () => {
-    const book = bankItems({ authority: 'nccd', kind: 'student-book' })[0];
+    // Unlicensed, because the Collins-prepared books are `nccd` student books
+    // too and are restricted by their licence. Taking `[0]` of all NCCD student
+    // books now picks one of those, and this test is about the other case.
+    const book = bankItems({ authority: 'nccd', kind: 'student-book' }).find(s => !s.license);
     assert.ok(book);
     assert.doesNotThrow(() => assertQuotable(book));
   });
@@ -186,6 +275,83 @@ describe('use policy', () => {
   it('names the author in the refusal, so the reason is legible', () => {
     const paper = examPapers({ authority: 'teacher' })[0]!;
     assert.throws(() => assertQuotable(paper), new RegExp(paper.authorAr!));
+  });
+});
+
+/**
+ * An explicit licence overrides the authority rule, because it is a direct
+ * statement of what the rightsholder permits and `authority` is only a record
+ * of who wrote the thing. Without this, every external source is `third-party`
+ * and therefore reference-only — which is wrong in both directions: a
+ * public-domain VOA transcript may be reprinted outright, and a PhET
+ * simulation may be shown but never copied.
+ */
+describe('use policy — explicit licences', () => {
+  /** Only the two fields `usePolicy` reads; it takes a structural Pick. */
+  const item = (license?: LicenseId) => ({ authority: 'third-party' as const, license });
+
+  it('lets an openly-licensed third-party source be quoted', () => {
+    assert.equal(usePolicy(item('public-domain')), 'quotable');
+    assert.equal(usePolicy(item('CC0-1.0')), 'quotable');
+    assert.equal(usePolicy(item('CC-BY-4.0')), 'quotable');
+    // 2.0 is the generation most of the usable science photography on
+    // Wikimedia Commons was released under. Attribution-only, no share-alike,
+    // commercial use permitted — same substance as 4.0 for our purposes.
+    assert.equal(usePolicy(item('CC-BY-2.0')), 'quotable');
+    assert.equal(usePolicy(item('CC-BY-3.0')), 'quotable');
+  });
+
+  it('keeps embed-only material out of anything that reproduces text', () => {
+    assert.equal(usePolicy(item('embed-terms')), 'embed-only');
+  });
+
+  it('declines share-alike rather than risk licensing our own material', () => {
+    assert.equal(usePolicy(item('CC-BY-SA-4.0')), 'reference-only');
+    assert.equal(usePolicy(item('CC-BY-SA-3.0')), 'reference-only');
+  });
+
+  it('falls closed on a licence string this build does not know', () => {
+    // Reachable: the manifest is JSON, cast on load, so the compiler's
+    // exhaustiveness proves nothing about what is on disk. A typo must cost
+    // access, never grant it.
+    assert.equal(usePolicy(item('CC-BY-9000' as LicenseId)), 'reference-only');
+  });
+
+  it('records the Collins books as ruled on, and quotable', () => {
+    // Until 2026-09-16 nothing in G10_SOURCES carried a licence and this test
+    // asserted so. Now 39 rows do — the maths and science books the NCCD had
+    // HarperCollins prepare, which print «© HarperCollins Publishers Limited»
+    // and a full all-rights-reserved notice on page 2.
+    //
+    // They are quotable: Iqraa holds the right to use them. The licence is not
+    // restricting anything, and that is the point worth pinning — it would be
+    // easy to read `license` as "restricted" and easier still to delete the
+    // field as redundant now that it changes no behaviour. It is not redundant.
+    // It is what `quotableAuthority.test.ts` keys its allowlist off, so removing
+    // it turns all 39 books back into unexplained copyright notices on quotable
+    // rows, which is the exact state that went unnoticed for months.
+    const collins = G10_SOURCES.filter(s => s.license === 'nccd-collins');
+    // A floor, not a count. The same series at grades 4 and 5 is still being
+    // registered on `worktree-grade-5-books` — 18 more confirmed by scan as of
+    // 2026-09-16, with Grade 5 science still extracting — so any exact number
+    // written here is wrong by the time it merges, and would fail that merge
+    // for doing the right thing. Removal is what this guards, and removal is
+    // what `quotableAuthority.test.ts` catches from the other direction, by
+    // reading the copyright page rather than the manifest.
+    assert.ok(collins.length >= 47, `only ${collins.length} Collins rows licensed`);
+    for (const s of collins) {
+      assert.equal(s.authority, 'nccd', s.id);
+      assert.equal(usePolicy(s), 'quotable', s.id);
+      assert.doesNotThrow(() => assertQuotable(s), s.id);
+    }
+  });
+
+  it('names the licence in the refusal, not just the authority', () => {
+    // The message used to print `authority` alone, so a licence-driven refusal
+    // reported a cause it did not have and read as a bug in the gate.
+    const sim = { ...examPapers({ authority: 'teacher' })[0]!, license: 'embed-terms' as LicenseId };
+    assert.throws(() => assertQuotable(sim), /embed-terms/);
+    assert.throws(() => assertQuotable(sim), /embed-only/);
   });
 });
 
@@ -230,5 +396,15 @@ describe('bankStats', () => {
   it('reports subjects in the app\'s namespace', () => {
     assert.ok(bankStats().bySubject.mathematics > 0);
     assert.equal(appSubjectId('math'), 'mathematics');
+  });
+});
+
+describe('a non-commercial licence is link-only', () => {
+  it('maps CC-BY-NC-4.0 to link-only', () => {
+    assert.equal(usePolicy({ authority: 'third-party', license: 'CC-BY-NC-4.0' }), 'link-only');
+  });
+  it('is not quotable, so it can never be reproduced or prompted', () => {
+    const sim = { ...examPapers({ authority: 'teacher' })[0]!, license: 'CC-BY-NC-4.0' as LicenseId };
+    assert.throws(() => assertQuotable(sim), /link-only/);
   });
 });

@@ -21,13 +21,12 @@
  */
 import crypto from "node:crypto";
 import { QUESTION_TYPES } from "./questionTypes.ts";
+import { studentFigure } from "./questionFigure.ts";
+import { studentVisual } from "./questionVisual.ts";
+import { SHARE_CODE_ALPHABET } from "../../lib/shareCodeAlphabet.ts";
 
-/**
- * No I, L, O, 0 or 1. A teacher writes this on a whiteboard and thirty
- * students read it from the back of the room; a code that can be read two ways
- * is a code that produces "not found" and a raised hand.
- */
-const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+// No I, L, O, 0 or 1 — see lib/shareCodeAlphabet.ts.
+const ALPHABET = SHARE_CODE_ALPHABET;
 const CODE_LENGTH = 6;
 
 export function generateShareCode(): string {
@@ -88,13 +87,64 @@ function safeOption(option: unknown): unknown {
   return { id: o["id"], text: o["text"] };
 }
 
-export function sanitizeQuestionForStudent(question: {
-  id: string;
-  orderIndex: number;
-  type: string;
-  marks: unknown;
-  body: Record<string, unknown> | null | undefined;
-}): StudentQuestion {
+/**
+ * The right-hand column of a matching question, reordered for delivery.
+ *
+ * Stored order is written by a generator asked for `pairs` in order, so the
+ * i-th right item is usually the answer to the i-th left one. Handed over
+ * unchanged, the question is answerable straight down the list by a student who
+ * has not read it — which is the whole of what it was meant to measure.
+ *
+ * Keyed on the attempt and the question rather than drawn from `Math.random`,
+ * which settles two things at once:
+ *
+ * - **The attempt**, so the pupil at the next desk is answering a differently
+ *   ordered column. Copying a neighbour's third pick is then just a wrong
+ *   answer, which is the point of shuffling at all.
+ * - **The question**, so one paper is not a single permutation applied to every
+ *   matching question on it — spot the order once and you would have it for the
+ *   rest of the paper.
+ *
+ * Derived rather than stored, and derived from an id the student already holds
+ * an attempt on: the same list is served on claim and again on every resume,
+ * through two routes that sanitise separately, and a column that reorders under
+ * a student mid-exam is its own kind of unfair. That is also why this is a sort
+ * on a keyed hash rather than a Fisher–Yates on a seeded PRNG — same result, no
+ * generator state to carry and nothing to keep in step between the routes.
+ *
+ * Safe against grading by construction: `matching.grade` matches pairs by id,
+ * and ids travel with their items.
+ */
+function shuffleForDelivery(right: readonly unknown[], seed: string): unknown[] {
+  const keyed = right.map((item, i) => {
+    const id = (item as Record<string, unknown>)?.["id"] ?? item;
+    return {
+      item,
+      // The index is in the hash so that two right items sharing an id (or two
+      // identical strings) still get distinct keys rather than a tie broken by
+      // stored order — the order this exists to hide.
+      key: crypto.createHash("sha256").update(`${seed} ${i} ${String(id)}`).digest("hex"),
+    };
+  });
+  keyed.sort((a, b) => (a.key < b.key ? -1 : 1));
+  return keyed.map(k => k.item);
+}
+
+/**
+ * `attemptId` is required rather than optional so that a caller cannot get a
+ * class-wide ordering by forgetting it — and so that `.map(sanitize…)`, which
+ * would quietly hand the array index over as the seed, does not compile.
+ */
+export function sanitizeQuestionForStudent(
+  question: {
+    id: string;
+    orderIndex: number;
+    type: string;
+    marks: unknown;
+    body: Record<string, unknown> | null | undefined;
+  },
+  attemptId: string,
+): StudentQuestion {
   const source = question.body ?? {};
   const typeModule = QUESTION_TYPES[question.type as keyof typeof QUESTION_TYPES];
 
@@ -120,11 +170,71 @@ export function sanitizeQuestionForStudent(question: {
     if (Array.isArray(body[key])) body[key] = (body[key] as unknown[]).map(safeOption);
   }
 
+  // After the allowlist, not before: reordering is about what the layout gives
+  // away, and there is no point hiding the order of fields that should not have
+  // been sent at all.
+  if (question.type === "matching" && Array.isArray(body["right"])) {
+    body["right"] = shuffleForDelivery(
+      body["right"] as unknown[],
+      `${attemptId} ${question.id}`,
+    );
+  }
+
+  // Outside every type's allowlist on purpose: any type may carry one, and
+  // only a book figure the app serves gets through (see questionFigure.ts).
+  const figure = studentFigure(source);
+  if (figure) body["figure"] = figure;
+  // Same door: a drawing the gate accepts, or nothing (see questionVisual.ts).
+  const visual = studentVisual(source);
+  if (visual) body["visual"] = visual;
+
   return {
     id: question.id,
     orderIndex: question.orderIndex,
     type: question.type,
     marks: String(question.marks),
     body,
+  };
+}
+
+/** A result a student may see: level, marks, competency breakdown — never
+ *  the objective-level detail, which is a diagnostic for the teacher. */
+export interface StudentResult {
+  levelKey: string | null;
+  percent: number;
+  earnedMarks: number;
+  totalMarks: number;
+  competencyScores: Record<string, unknown>;
+}
+
+/**
+ * Both gates must be open before a student may see a mark: the teacher opted
+ * the whole exam into student-visible results at publish time
+ * (`releaseResultsToStudent`), and this specific paper has no question left
+ * ungraded (`!isProvisional`). Neither alone is enough — a released exam with
+ * an open-ended question still unmarked would show a score nobody has
+ * confirmed, and a fully marked paper the teacher never opted in should stay
+ * as quiet as "submitted" always has.
+ */
+export function studentResultReady(opts: {
+  released: boolean;
+  result: { isProvisional: boolean } | undefined;
+}): boolean {
+  return opts.released && opts.result !== undefined && !opts.result.isProvisional;
+}
+
+export function sanitizeResultForStudent(result: {
+  levelKey: string | null;
+  percent: unknown;
+  earnedMarks: unknown;
+  totalMarks: unknown;
+  competencyScores: unknown;
+}): StudentResult {
+  return {
+    levelKey: result.levelKey,
+    percent: Number(result.percent),
+    earnedMarks: Number(result.earnedMarks),
+    totalMarks: Number(result.totalMarks),
+    competencyScores: (result.competencyScores as Record<string, unknown>) ?? {},
   };
 }

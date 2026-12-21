@@ -39,9 +39,648 @@ import {
   buildG9MathSem2Catalog,
 } from './curriculumG9MathSem2.ts';
 import {
+  G9_CHEM_S1_BOOK_ID,
+  buildG9ChemSem1Catalog,
+} from './curriculumG9ChemSem1.ts';
+import {
+  G9_CHEM_S2_BOOK_ID,
+  buildG9ChemSem2Catalog,
+} from './curriculumG9ChemSem2.ts';
+import {
+  G9_PHYS_S1_BOOK_ID,
+  buildG9PhysSem1Catalog,
+} from './curriculumG9PhysSem1.ts';
+import {
+  G9_PHYS_S2_BOOK_ID,
+  buildG9PhysSem2Catalog,
+} from './curriculumG9PhysSem2.ts';
+import {
+  G9_BIOLOGY_S1_BOOK_ID,
+  buildG9BiologySem1Catalog,
+} from './curriculumG9BiologySem1.ts';
+import {
+  G9_BIOLOGY_S2_BOOK_ID,
+  buildG9BiologySem2Catalog,
+} from './curriculumG9BiologySem2.ts';
+import {
+  G9_EARTHSCIENCE_S1_BOOK_ID,
+  buildG9EarthScienceSem1Catalog,
+} from './curriculumG9EarthScienceSem1.ts';
+import {
+  G9_EARTHSCIENCE_S2_BOOK_ID,
+  buildG9EarthScienceSem2Catalog,
+} from './curriculumG9EarthScienceSem2.ts';
+import {
+  G9_DIGITAL_S1_BOOK_ID,
+  buildG9DigitalSem1Catalog,
+} from './curriculumG9DigitalSem1.ts';
+import {
+  G9_DIGITAL_S2_BOOK_ID,
+  buildG9DigitalSem2Catalog,
+} from './curriculumG9DigitalSem2.ts';
+import {
+  G9_ENG_S1_BOOK_ID,
+  buildG9EngSem1Catalog,
+} from './curriculumG9EngSem1.ts';
+import {
+  G9_ENG_S2_BOOK_ID,
+  buildG9EngSem2Catalog,
+} from './curriculumG9EngSem2.ts';
+import {
+  G9_ARABIC_S1_BOOK_ID,
+  buildG9ArabicSem1Catalog,
+} from './curriculumG9ArabicSem1.ts';
+import {
+  G9_ARABIC_S2_BOOK_ID,
+  buildG9ArabicSem2Catalog,
+} from './curriculumG9ArabicSem2.ts';
+import {
+  G9_ISLAMIC_S1_BOOK_ID,
+  buildG9IslamicSem1Catalog,
+} from './curriculumG9IslamicSem1.ts';
+import {
+  G9_ISLAMIC_S2_BOOK_ID,
+  buildG9IslamicSem2Catalog,
+} from './curriculumG9IslamicSem2.ts';
+import {
+  G9_FINLIT_S1_BOOK_ID,
+  buildG9FinlitSem1Catalog,
+} from './curriculumG9FinlitSem1.ts';
+import {
+  G9_FINLIT_S2_BOOK_ID,
+  buildG9FinlitSem2Catalog,
+} from './curriculumG9FinlitSem2.ts';
+import {
+  G9_GEO_S1_BOOK_ID,
+  buildG9GeoSem1Catalog,
+} from './curriculumG9GeoSem1.ts';
+import {
+  G9_GEO_S2_BOOK_ID,
+  buildG9GeoSem2Catalog,
+} from './curriculumG9GeoSem2.ts';
+import {
+  GEO_S1_BOOK_ID,
+  buildGeoSem1Catalog,
+} from './curriculumG10GeoSem1.ts';
+import {
+  GEO_S2_BOOK_ID,
+  buildGeoSem2Catalog,
+} from './curriculumG10GeoSem2.ts';
+import {
+  G9_HIST_S1_BOOK_ID,
+  buildG9HistSem1Catalog,
+} from './curriculumG9HistSem1.ts';
+import {
+  G9_HIST_S2_BOOK_ID,
+  buildG9HistSem2Catalog,
+} from './curriculumG9HistSem2.ts';
+import {
+  HIST_S1_BOOK_ID,
+  buildHistSem1Catalog,
+} from './curriculumG10HistSem1.ts';
+import {
+  HIST_S2_BOOK_ID,
+  buildHistSem2Catalog,
+} from './curriculumG10HistSem2.ts';
+import {
+  G8_FINLIT_S1_BOOK_ID,
+  buildG8FinlitSem1Catalog,
+} from './curriculumG8FinlitSem1.ts';
+import {
+  G8_DIGITAL_S1_BOOK_ID,
+  buildG8DigitalSem1Catalog,
+} from './curriculumG8DigitalSem1.ts';
+import {
+  G8_DIGITAL_S2_BOOK_ID,
+  buildG8DigitalSem2Catalog,
+} from './curriculumG8DigitalSem2.ts';
+import {
+  G8_CREATIVE_ARTS_BOOK_ID,
+  buildG8CreativeArtsCatalog,
+} from './curriculumG8CreativeArts.ts';
+import {
+  G10_CREATIVE_ARTS_BOOK_ID,
+  buildG10CreativeArtsCatalog,
+} from './curriculumG10CreativeArts.ts';
+import {
+  G8_VOC_S1_BOOK_ID,
+  buildG8VocSem1Catalog,
+} from './curriculumG8VocationalSem1.ts';
+import {
+  G8_VOC_S2_BOOK_ID,
+  buildG8VocSem2Catalog,
+} from './curriculumG8VocationalSem2.ts';
+import {
+  G9_VOC_S1_BOOK_ID,
+  buildG9VocSem1Catalog,
+} from './curriculumG9VocationalSem1.ts';
+import {
+  G9_VOC_S2_BOOK_ID,
+  buildG9VocSem2Catalog,
+} from './curriculumG9VocationalSem2.ts';
+import {
+  G8_SOCIAL_S1_BOOK_ID,
+  buildG8SocialSem1Catalog,
+} from './curriculumG8SocialSem1.ts';
+import {
+  G8_SOCIAL_S2_BOOK_ID,
+  buildG8SocialSem2Catalog,
+} from './curriculumG8SocialSem2.ts';
+import {
+  G8_MATH_S2_KB_BOOK_ID,
+  buildG8MathSem2Catalog,
+} from './curriculumG8MathSem2.ts';
+import {
+  G8_MATH_S1_KB_BOOK_ID,
+  buildG8MathSem1Catalog,
+} from './curriculumG8MathSem1.ts';
+import {
+  G7_MATH_S2_KB_BOOK_ID,
+  buildG7MathSem2Catalog,
+} from './curriculumG7MathSem2.ts';
+import {
+  G7_MATH_S1_KB_BOOK_ID,
+  buildG7MathSem1Catalog,
+} from './curriculumG7MathSem1.ts';
+import {
+  G7_ISLAMIC_S1_BOOK_ID,
+  buildG7IslamicSem1Catalog,
+} from './curriculumG7IslamicSem1.ts';
+import {
+  G7_ISLAMIC_S2_BOOK_ID,
+  buildG7IslamicSem2Catalog,
+} from './curriculumG7IslamicSem2.ts';
+import {
+  G7_SCIENCE_S1_BOOK_ID,
+  buildG7ScienceSem1Catalog,
+} from './curriculumG7ScienceSem1.ts';
+import {
+  G5_MATH_S1_BOOK_ID,
+  buildG5MathSem1Catalog,
+} from './curriculumG5MathSem1.ts';
+import {
+  G5_MATH_S2_BOOK_ID,
+  buildG5MathSem2Catalog,
+} from './curriculumG5MathSem2.ts';
+import {
+  G5_SCIENCE_S1_BOOK_ID,
+  buildG5ScienceSem1Catalog,
+} from './curriculumG5ScienceSem1.ts';
+import {
+  G5_SCIENCE_S2_BOOK_ID,
+  buildG5ScienceSem2Catalog,
+} from './curriculumG5ScienceSem2.ts';
+import {
+  G5_ISLAMIC_S1_BOOK_ID,
+  buildG5IslamicSem1Catalog,
+} from './curriculumG5IslamicSem1.ts';
+import {
+  G5_ISLAMIC_S2_BOOK_ID,
+  buildG5IslamicSem2Catalog,
+} from './curriculumG5IslamicSem2.ts';
+import {
+  G5_ENGLISH_S1_BOOK_ID,
+  buildG5EnglishSem1Catalog,
+} from './curriculumG5EnglishSem1.ts';
+import {
+  G5_ENGLISH_S2_BOOK_ID,
+  buildG5EnglishSem2Catalog,
+} from './curriculumG5EnglishSem2.ts';
+import {
+  G5_ARABIC_S1_BOOK_ID,
+  buildG5ArabicSem1Catalog,
+} from './curriculumG5ArabicSem1.ts';
+import {
+  G5_ARABIC_S2_BOOK_ID,
+  buildG5ArabicSem2Catalog,
+} from './curriculumG5ArabicSem2.ts';
+import {
+  G5_SOCIAL_S1_BOOK_ID,
+  buildG5SocialSem1Catalog,
+} from './curriculumG5SocialSem1.ts';
+import {
+  G5_SOCIAL_S2_BOOK_ID,
+  buildG5SocialSem2Catalog,
+} from './curriculumG5SocialSem2.ts';
+import {
+  G5_DIGITAL_S1_BOOK_ID,
+  buildG5DigitalSem1Catalog,
+} from './curriculumG5DigitalSem1.ts';
+import {
+  G5_CREATIVE_ARTS_BOOK_ID,
+  buildG5CreativeArtsCatalog,
+} from './curriculumG5CreativeArts.ts';
+import {
+  G9_CREATIVE_ARTS_BOOK_ID,
+  buildG9CreativeArtsCatalog,
+} from './curriculumG9CreativeArts.ts';
+import {
+  G5_VOC_S1_BOOK_ID,
+  buildG5VocSem1Catalog,
+} from './curriculumG5VocationalSem1.ts';
+import {
+  G5_VOC_S2_BOOK_ID,
+  buildG5VocSem2Catalog,
+} from './curriculumG5VocationalSem2.ts';
+import {
+  G4_MATH_S1_BOOK_ID,
+  buildG4MathSem1Catalog,
+} from './curriculumG4MathSem1.ts';
+import {
+  G4_MATH_S2_BOOK_ID,
+  buildG4MathSem2Catalog,
+} from './curriculumG4MathSem2.ts';
+import {
+  G4_SCIENCE_S1_BOOK_ID,
+  buildG4ScienceSem1Catalog,
+} from './curriculumG4ScienceSem1.ts';
+import {
+  G4_SCIENCE_S2_BOOK_ID,
+  buildG4ScienceSem2Catalog,
+} from './curriculumG4ScienceSem2.ts';
+import {
+  G4_DIGITAL_S1_BOOK_ID,
+  buildG4DigitalSem1Catalog,
+} from './curriculumG4DigitalSem1.ts';
+import {
+  G4_DIGITAL_S2_BOOK_ID,
+  buildG4DigitalSem2Catalog,
+} from './curriculumG4DigitalSem2.ts';
+import {
+  G4_ISLAMIC_S1_BOOK_ID,
+  buildG4IslamicSem1Catalog,
+} from './curriculumG4IslamicSem1.ts';
+import {
+  G4_ISLAMIC_S2_BOOK_ID,
+  buildG4IslamicSem2Catalog,
+} from './curriculumG4IslamicSem2.ts';
+import {
+  G4_SOCIAL_S1_BOOK_ID,
+  buildG4SocialSem1Catalog,
+} from './curriculumG4SocialSem1.ts';
+import {
+  G4_SOCIAL_S2_BOOK_ID,
+  buildG4SocialSem2Catalog,
+} from './curriculumG4SocialSem2.ts';
+import {
+  G4_ARABIC_S1_BOOK_ID,
+  buildG4ArabicSem1Catalog,
+} from './curriculumG4ArabicSem1.ts';
+import {
+  G4_ARABIC_S2_BOOK_ID,
+  buildG4ArabicSem2Catalog,
+} from './curriculumG4ArabicSem2.ts';
+import {
+  G4_ENGLISH_S1_BOOK_ID,
+  buildG4EnglishSem1Catalog,
+} from './curriculumG4EnglishSem1.ts';
+import {
+  G4_ENGLISH_S2_BOOK_ID,
+  buildG4EnglishSem2Catalog,
+} from './curriculumG4EnglishSem2.ts';
+import {
+  G4_CREATIVE_ARTS_BOOK_ID,
+  buildG4CreativeArtsCatalog,
+} from './curriculumG4CreativeArts.ts';
+import {
+  G4_VOC_S1_BOOK_ID,
+  buildG4VocSem1Catalog,
+} from './curriculumG4VocationalSem1.ts';
+import {
+  G4_VOC_S2_BOOK_ID,
+  buildG4VocSem2Catalog,
+} from './curriculumG4VocationalSem2.ts';
+import {
+  G3_MATH_S1_BOOK_ID,
+  buildG3MathSem1Catalog,
+} from './curriculumG3MathSem1.ts';
+import {
+  G3_MATH_S2_BOOK_ID,
+  buildG3MathSem2Catalog,
+} from './curriculumG3MathSem2.ts';
+import {
+  G3_SCIENCE_S1_BOOK_ID,
+  buildG3ScienceSem1Catalog,
+} from './curriculumG3ScienceSem1.ts';
+import {
+  G3_SCIENCE_S2_BOOK_ID,
+  buildG3ScienceSem2Catalog,
+} from './curriculumG3ScienceSem2.ts';
+import {
+  G3_ISLAMIC_S1_BOOK_ID,
+  buildG3IslamicSem1Catalog,
+} from './curriculumG3IslamicSem1.ts';
+import {
+  G3_ISLAMIC_S2_BOOK_ID,
+  buildG3IslamicSem2Catalog,
+} from './curriculumG3IslamicSem2.ts';
+import {
+  G3_ARABIC_S1_BOOK_ID,
+  buildG3ArabicSem1Catalog,
+} from './curriculumG3ArabicSem1.ts';
+import {
+  G3_ARABIC_S2_BOOK_ID,
+  buildG3ArabicSem2Catalog,
+} from './curriculumG3ArabicSem2.ts';
+import {
+  G3_SOCIAL_S1_BOOK_ID,
+  buildG3SocialSem1Catalog,
+} from './curriculumG3SocialSem1.ts';
+import {
+  G3_SOCIAL_S2_BOOK_ID,
+  buildG3SocialSem2Catalog,
+} from './curriculumG3SocialSem2.ts';
+import {
+  G3_ENGLISH_S1_BOOK_ID,
+  buildG3EnglishSem1Catalog,
+} from './curriculumG3EnglishSem1.ts';
+import {
+  G3_ENGLISH_S2_BOOK_ID,
+  buildG3EnglishSem2Catalog,
+} from './curriculumG3EnglishSem2.ts';
+import {
+  G3_CREATIVE_ARTS_BOOK_ID,
+  buildG3CreativeArtsCatalog,
+} from './curriculumG3CreativeArts.ts';
+import {
+  G3_PE_S1_BOOK_ID,
+  buildG3PhysicalEducationSem1Catalog,
+} from './curriculumG3PhysicalEducationSem1.ts';
+import {
+  G3_PE_S2_BOOK_ID,
+  buildG3PhysicalEducationSem2Catalog,
+} from './curriculumG3PhysicalEducationSem2.ts';
+import {
+  G1_MATH_S1_BOOK_ID,
+  buildG1MathSem1Catalog,
+} from './curriculumG1MathSem1.ts';
+import {
+  G1_MATH_S2_BOOK_ID,
+  buildG1MathSem2Catalog,
+} from './curriculumG1MathSem2.ts';
+import {
+  G1_SCIENCE_S1_BOOK_ID,
+  buildG1ScienceSem1Catalog,
+} from './curriculumG1ScienceSem1.ts';
+import {
+  G1_SCIENCE_S2_BOOK_ID,
+  buildG1ScienceSem2Catalog,
+} from './curriculumG1ScienceSem2.ts';
+import {
+  G1_ISLAMIC_S1_BOOK_ID,
+  buildG1IslamicSem1Catalog,
+} from './curriculumG1IslamicSem1.ts';
+import {
+  G1_ISLAMIC_S2_BOOK_ID,
+  buildG1IslamicSem2Catalog,
+} from './curriculumG1IslamicSem2.ts';
+import {
+  G1_ENGLISH_S1_BOOK_ID,
+  buildG1EnglishSem1Catalog,
+} from './curriculumG1EnglishSem1.ts';
+import {
+  G1_ENGLISH_S2_BOOK_ID,
+  buildG1EnglishSem2Catalog,
+} from './curriculumG1EnglishSem2.ts';
+import {
+  G1_ARABIC_S1_BOOK_ID,
+  buildG1ArabicSem1Catalog,
+} from './curriculumG1ArabicSem1.ts';
+import {
+  G1_ARABIC_S2_BOOK_ID,
+  buildG1ArabicSem2Catalog,
+} from './curriculumG1ArabicSem2.ts';
+import {
+  G1_SOCIAL_S1_BOOK_ID,
+  buildG1SocialSem1Catalog,
+} from './curriculumG1SocialSem1.ts';
+import {
+  G1_SOCIAL_S2_BOOK_ID,
+  buildG1SocialSem2Catalog,
+} from './curriculumG1SocialSem2.ts';
+import {
+  G1_CREATIVE_ARTS_BOOK_ID,
+  buildG1CreativeArtsCatalog,
+} from './curriculumG1CreativeArts.ts';
+import {
+  G1_PE_S1_BOOK_ID,
+  buildG1PhysicalEducationSem1Catalog,
+} from './curriculumG1PhysicalEducationSem1.ts';
+import {
+  G1_PE_S2_BOOK_ID,
+  buildG1PhysicalEducationSem2Catalog,
+} from './curriculumG1PhysicalEducationSem2.ts';
+import {
+  G6_MATH_S1_BOOK_ID,
+  buildG6MathSem1Catalog,
+} from './curriculumG6MathSem1.ts';
+import {
+  G6_MATH_S2_BOOK_ID,
+  buildG6MathSem2Catalog,
+} from './curriculumG6MathSem2.ts';
+import {
+  G6_ISLAMIC_S1_BOOK_ID,
+  buildG6IslamicSem1Catalog,
+} from './curriculumG6IslamicSem1.ts';
+import {
+  G6_ISLAMIC_S2_BOOK_ID,
+  buildG6IslamicSem2Catalog,
+} from './curriculumG6IslamicSem2.ts';
+import {
+  G6_SOCIAL_S1_BOOK_ID,
+  buildG6SocialSem1Catalog,
+} from './curriculumG6SocialSem1.ts';
+import {
+  G6_SOCIAL_S2_BOOK_ID,
+  buildG6SocialSem2Catalog,
+} from './curriculumG6SocialSem2.ts';
+import {
+  G6_VOCATIONAL_S1_BOOK_ID,
+  buildG6VocationalSem1Catalog,
+} from './curriculumG6VocationalSem1.ts';
+import {
+  G6_VOCATIONAL_S2_BOOK_ID,
+  buildG6VocationalSem2Catalog,
+} from './curriculumG6VocationalSem2.ts';
+import {
+  G6_PE_S1_BOOK_ID,
+  buildG6PhysicalEducationSem1Catalog,
+} from './curriculumG6PhysicalEducationSem1.ts';
+import {
+  G6_ART_S1_BOOK_ID,
+  buildG6ArtSem1Catalog,
+} from './curriculumG6ArtSem1.ts';
+import {
+  G6_ENGLISH_S1_BOOK_ID,
+  buildG6EnglishSem1Catalog,
+} from './curriculumG6EnglishSem1.ts';
+import {
+  G6_ENGLISH_S2_BOOK_ID,
+  buildG6EnglishSem2Catalog,
+} from './curriculumG6EnglishSem2.ts';
+import {
+  G6_DIGITAL_S1_BOOK_ID,
+  buildG6DigitalSem1Catalog,
+} from './curriculumG6DigitalSem1.ts';
+import {
+  G6_ARABIC_S1_BOOK_ID,
+  buildG6ArabicSem1Catalog,
+} from './curriculumG6ArabicSem1.ts';
+import {
+  G6_ARABIC_S2_BOOK_ID,
+  buildG6ArabicSem2Catalog,
+} from './curriculumG6ArabicSem2.ts';
+import {
+  G6_SCIENCE_S1_BOOK_ID,
+  buildG6ScienceSem1Catalog,
+} from './curriculumG6ScienceSem1.ts';
+import {
+  G6_SCIENCE_S2_BOOK_ID,
+  buildG6ScienceSem2Catalog,
+} from './curriculumG6ScienceSem2.ts';
+import {
+  G7_SCIENCE_S2_BOOK_ID,
+  buildG7ScienceSem2Catalog,
+} from './curriculumG7ScienceSem2.ts';
+import {
+  G7_DIGITAL_S1_BOOK_ID,
+  buildG7DigitalSem1Catalog,
+} from './curriculumG7DigitalSem1.ts';
+import {
+  G7_DIGITAL_S2_BOOK_ID,
+  buildG7DigitalSem2Catalog,
+} from './curriculumG7DigitalSem2.ts';
+import {
+  G7_SOCIAL_S1_BOOK_ID,
+  buildG7SocialSem1Catalog,
+} from './curriculumG7SocialSem1.ts';
+import {
+  G7_SOCIAL_S2_BOOK_ID,
+  buildG7SocialSem2Catalog,
+} from './curriculumG7SocialSem2.ts';
+import {
+  G7_FINLIT_S1_BOOK_ID,
+  buildG7FinlitSem1Catalog,
+} from './curriculumG7FinlitSem1.ts';
+import {
+  G7_FINLIT_S2_BOOK_ID,
+  buildG7FinlitSem2Catalog,
+} from './curriculumG7FinlitSem2.ts';
+import {
+  G7_VOC_S1_BOOK_ID,
+  buildG7VocSem1Catalog,
+} from './curriculumG7VocationalSem1.ts';
+import {
+  G7_VOC_S2_BOOK_ID,
+  buildG7VocSem2Catalog,
+} from './curriculumG7VocationalSem2.ts';
+import {
+  G7_CREATIVE_ARTS_BOOK_ID,
+  buildG7CreativeArtsCatalog,
+} from './curriculumG7CreativeArts.ts';
+import {
+  G7_PE_S1_BOOK_ID,
+  buildG7PeSem1Catalog,
+} from './curriculumG7PeSem1.ts';
+import {
+  G7_PE_S2_BOOK_ID,
+  buildG7PeSem2Catalog,
+} from './curriculumG7PeSem2.ts';
+import {
+  G7_ARABIC_S1_BOOK_ID,
+  buildG7ArabicSem1Catalog,
+} from './curriculumG7ArabicSem1.ts';
+import {
+  G7_ARABIC_S2_BOOK_ID,
+  buildG7ArabicSem2Catalog,
+} from './curriculumG7ArabicSem2.ts';
+import {
+  G7_ENG_S1_BOOK_ID,
+  buildG7EngSem1Catalog,
+} from './curriculumG7EngSem1.ts';
+import {
+  G7_ENG_S2_BOOK_ID,
+  buildG7EngSem2Catalog,
+} from './curriculumG7EngSem2.ts';
+import {
+  G8_ARABIC_S1_BOOK_ID,
+  buildG8ArabicSem1Catalog,
+} from './curriculumG8ArabicSem1.ts';
+import {
+  G8_ARABIC_S2_BOOK_ID,
+  buildG8ArabicSem2Catalog,
+} from './curriculumG8ArabicSem2.ts';
+import {
+  G8_ISLAMIC_S1_BOOK_ID,
+  buildG8IslamicSem1Catalog,
+} from './curriculumG8IslamicSem1.ts';
+import {
+  G8_ISLAMIC_S2_BOOK_ID,
+  buildG8IslamicSem2Catalog,
+} from './curriculumG8IslamicSem2.ts';
+import {
+  G8_ENG_S1_BOOK_ID,
+  buildG8EngSem1Catalog,
+} from './curriculumG8EngSem1.ts';
+import {
+  G8_ENG_S2_BOOK_ID,
+  buildG8EngSem2Catalog,
+} from './curriculumG8EngSem2.ts';
+import {
+  G8_SCIENCE_S1_BOOK_ID,
+  buildG8ScienceSem1Catalog,
+} from './curriculumG8ScienceSem1.ts';
+import {
+  G8_SCIENCE_S2_BOOK_ID,
+  buildG8ScienceSem2Catalog,
+} from './curriculumG8ScienceSem2.ts';
+import {
+  G9_CIV_S1_BOOK_ID,
+  buildG9CivSem1Catalog,
+} from './curriculumG9CivSem1.ts';
+import {
+  G9_CIV_S2_BOOK_ID,
+  buildG9CivSem2Catalog,
+} from './curriculumG9CivSem2.ts';
+import {
+  CIV_S1_BOOK_ID,
+  buildCivSem1Catalog,
+} from './curriculumG10CivSem1.ts';
+import {
+  CIV_S2_BOOK_ID,
+  buildCivSem2Catalog,
+} from './curriculumG10CivSem2.ts';
+import {
+  G9_PE_S1_BOOK_ID,
+  buildG9PeSem1Catalog,
+} from './curriculumG9PeSem1.ts';
+import {
+  G9_PE_S2_BOOK_ID,
+  buildG9PeSem2Catalog,
+} from './curriculumG9PeSem2.ts';
+import {
   CHEM_S1_BOOK_ID,
   buildChemSem1Catalog,
 } from './curriculumG10ChemSem1.ts';
+import {
+  PHYS_S1_BOOK_ID,
+  buildPhysSem1Catalog,
+} from './curriculumG10PhysSem1.ts';
+import { buildEngSem1Catalog } from './curriculumG10EnglishSem1.ts';
+import { buildEngSem2Catalog } from './curriculumG10EnglishSem2.ts';
+import {
+  buildPhysSem2Catalog,
+} from './curriculumG10PhysSem2.ts';
+import {
+  buildEarthSem1Catalog,
+} from './curriculumG10EarthSem1.ts';
+import {
+  buildEarthSem2Catalog,
+} from './curriculumG10EarthSem2.ts';
+import { buildBioSem1Catalog } from './curriculumG10BioSem1.ts';
+import { buildDigitalSem1Catalog } from './curriculumG10DigitalSem1.ts';
+import { buildDigitalSem2Catalog } from './curriculumG10DigitalSem2.ts';
+import { buildBioSem2Catalog } from './curriculumG10BioSem2.ts';
 import {
   CHEM_S2_BOOK_ID,
   buildChemSem2Catalog,
@@ -50,6 +689,22 @@ import {
   FINLIT_S1_BOOK_ID,
   buildFinlitSem1Catalog,
 } from './curriculumG10FinlitSem1.ts';
+import {
+  ARABIC_S1_BOOK_ID,
+  buildArabicSem1Catalog,
+} from './curriculumG10ArabicSem1.ts';
+import {
+  ARABIC_S2_BOOK_ID,
+  buildArabicSem2Catalog,
+} from './curriculumG10ArabicSem2.ts';
+import {
+  ISLAMIC_S1_BOOK_ID,
+  buildIslamicSem1Catalog,
+} from './curriculumG10IslamicSem1.ts';
+import {
+  ISLAMIC_S2_BOOK_ID,
+  buildIslamicSem2Catalog,
+} from './curriculumG10IslamicSem2.ts';
 import {
   ENGLISH_COMMERCE_S1_KB_BOOK_ID,
   ENGLISH_AGRICULTURE_S1_KB_BOOK_ID,
@@ -60,6 +715,86 @@ import {
   buildEnglishHospitalityKbCatalog,
   buildEnglishIndustryKbCatalog,
 } from './curriculumG10EnglishVocational.ts';
+import {
+  G2_MATH_S1_BOOK_ID,
+  buildG2MathSem1Catalog,
+} from './curriculumG2MathSem1.ts';
+import {
+  G2_MATH_S2_BOOK_ID,
+  buildG2MathSem2Catalog,
+} from './curriculumG2MathSem2.ts';
+import {
+  G2_SCIENCE_S1_BOOK_ID,
+  buildG2ScienceSem1Catalog,
+} from './curriculumG2ScienceSem1.ts';
+import {
+  G2_SCIENCE_S2_BOOK_ID,
+  buildG2ScienceSem2Catalog,
+} from './curriculumG2ScienceSem2.ts';
+import {
+  G2_ISLAMIC_S1_BOOK_ID,
+  buildG2IslamicSem1Catalog,
+} from './curriculumG2IslamicSem1.ts';
+import {
+  G2_ISLAMIC_S2_BOOK_ID,
+  buildG2IslamicSem2Catalog,
+} from './curriculumG2IslamicSem2.ts';
+import {
+  G2_ENGLISH_S1_BOOK_ID,
+  buildG2EnglishSem1Catalog,
+} from './curriculumG2EnglishSem1.ts';
+import {
+  G2_ENGLISH_S2_BOOK_ID,
+  buildG2EnglishSem2Catalog,
+} from './curriculumG2EnglishSem2.ts';
+import {
+  G2_ARABIC_S1_BOOK_ID,
+  buildG2ArabicSem1Catalog,
+} from './curriculumG2ArabicSem1.ts';
+import {
+  G2_ARABIC_S2_BOOK_ID,
+  buildG2ArabicSem2Catalog,
+} from './curriculumG2ArabicSem2.ts';
+import {
+  G2_SOCIAL_S1_BOOK_ID,
+  buildG2SocialSem1Catalog,
+} from './curriculumG2SocialSem1.ts';
+import {
+  G2_SOCIAL_S2_BOOK_ID,
+  buildG2SocialSem2Catalog,
+} from './curriculumG2SocialSem2.ts';
+import {
+  G2_CREATIVE_ARTS_BOOK_ID,
+  buildG2CreativeArtsCatalog,
+} from './curriculumG2CreativeArts.ts';
+import {
+  G2_PE_S1_BOOK_ID,
+  buildG2PhysicalEducationSem1Catalog,
+} from './curriculumG2PhysicalEducationSem1.ts';
+import {
+  G5_PE_S1_BOOK_ID,
+  buildG5PhysicalEducationSem1Catalog,
+} from './curriculumG5PhysicalEducationSem1.ts';
+import {
+  G5_PE_S2_BOOK_ID,
+  buildG5PhysicalEducationSem2Catalog,
+} from './curriculumG5PhysicalEducationSem2.ts';
+import {
+  G10_PE_S1_BOOK_ID,
+  buildG10PeSem1Catalog,
+} from './curriculumG10PeSem1.ts';
+import {
+  G10_VOC_S1_BOOK_ID,
+  buildG10VocSem1Catalog,
+} from './curriculumG10VocationalSem1.ts';
+import {
+  G4_PE_S1_BOOK_ID,
+  buildG4PhysicalEducationSem1Catalog,
+} from './curriculumG4PhysicalEducationSem1.ts';
+import {
+  G8_PE_S1_BOOK_ID,
+  buildG8PeSem1Catalog,
+} from './curriculumG8PeSem1.ts';
 
 export interface KBBook {
   id: string;
@@ -69,6 +804,15 @@ export interface KBBook {
   titleEn: string;
   semester: 1 | 2;
   source: string;
+  /**
+   * Set on a book that is an alternative track of its subject rather than the
+   * subject's own book — Grade 10's four vocational-English coursebooks, which
+   * share `subjectId: 'english'`, grade 10 and semester 1 with the main book.
+   * A track's units are offered under their own labelled heading and are never
+   * part of a «الفصل كاملًا» / «الكتاب كاملًا» scope or a term's auto-schedule
+   * (`getMainUnitsForSubjectGrade`), which mean the subject's own book.
+   */
+  track?: { titleAr: string; titleEn: string };
 }
 
 export interface KBUnit {
@@ -77,6 +821,8 @@ export interface KBUnit {
   order: number;
   titleAr: string;
   titleEn: string;
+  /** The unit's printed theme, when the book has one — see `NccdKbUnit.generalIdea`. */
+  generalIdea?: string;
 }
 
 export interface KBLesson {
@@ -94,6 +840,13 @@ export interface KBLesson {
   objectives: string[];
   /** Period count from the teacher guide, or null if unknown. */
   periods: number | null;
+  /**
+   * The book's self-assessment statements for this lesson / its unit, where
+   * the book prints those instead of an outcomes list. Never merged into
+   * `objectives`, which the prompt labels as official outcomes.
+   */
+  selfAssessmentAr?: string[];
+  unitSelfAssessmentAr?: string[];
   examplesAr?: string[];
   examplesEn?: string[];
   rulesAr?: string[];
@@ -110,6 +863,96 @@ type HardcodedKBLesson = Omit<KBLesson, 'objectives' | 'periods'> & {
 // BOOKS
 // ─────────────────────────────────────────────────────
 export const KB_BOOKS: KBBook[] = [
+  {
+    id: 'kb-eng-10-s1',
+    gradeId: 'grade-10',
+    subjectId: 'english',
+    titleAr: 'اللغة الإنجليزية – الصف العاشر – الفصل الأول',
+    titleEn: 'English – Grade 10 – Semester 1',
+    semester: 1,
+    source: 'كتاب الطالب لمادة اللغة الإنجليزية الصف العاشر الفصل الأول.pdf',
+  },
+  {
+    id: 'kb-eng-10-s2',
+    gradeId: 'grade-10',
+    subjectId: 'english',
+    titleAr: 'اللغة الإنجليزية – الصف العاشر – الفصل الثاني',
+    titleEn: 'English – Grade 10 – Semester 2',
+    semester: 2,
+    source: 'كتاب الطالب لمادة اللغة الإنجليزية الصف العاشر الفصل الثاني.pdf (نسخة قيد الإعداد والتجهيز)',
+  },
+  {
+    id: 'kb-phys-10-s1',
+    gradeId: 'grade-10',
+    subjectId: 'physics',
+    titleAr: 'الفيزياء – الصف العاشر – الفصل الأول',
+    titleEn: 'Physics – Grade 10 – Semester 1',
+    semester: 1,
+    source: 'كتاب الطالب لمادة الفيزياء للصف العاشر الفصل الأول.pdf',
+  },
+  {
+    id: 'kb-phys-10-s2',
+    gradeId: 'grade-10',
+    subjectId: 'physics',
+    titleAr: 'الفيزياء – الصف العاشر – الفصل الثاني',
+    titleEn: 'Physics – Grade 10 – Semester 2',
+    semester: 2,
+    source: 'كتاب الطالب لمادة الفيزياء للصف العاشر الفصل الثاني.pdf',
+  },
+  {
+    id: 'kb-earth-10-s1',
+    gradeId: 'grade-10',
+    subjectId: 'earth-science',
+    titleAr: 'علوم الأرض والبيئة – الصف العاشر – الفصل الأول',
+    titleEn: 'Earth and Environmental Science – Grade 10 – Semester 1',
+    semester: 1,
+    source: 'كتاب الطالب لمادة علوم الأرض والبيئة الصف العاشر الفصل الأول.pdf',
+  },
+  {
+    id: 'kb-earth-10-s2',
+    gradeId: 'grade-10',
+    subjectId: 'earth-science',
+    titleAr: 'علوم الأرض والبيئة – الصف العاشر – الفصل الثاني',
+    titleEn: 'Earth and Environmental Science – Grade 10 – Semester 2',
+    semester: 2,
+    source: 'كتاب الطالب لمادة علوم الأرض والبيئة الصف العاشر الفصل الثاني.pdf',
+  },
+  {
+    id: 'kb-bio-10-s1',
+    gradeId: 'grade-10',
+    subjectId: 'biology',
+    titleAr: 'العلوم الحياتية – الصف العاشر – الفصل الأول',
+    titleEn: 'Biology – Grade 10 – Semester 1',
+    semester: 1,
+    source: 'كتاب الطالب لمادة العلوم الحياتية للصف العاشر الفصل الأول.pdf',
+  },
+  {
+    id: 'kb-digital-10-s1',
+    gradeId: 'grade-10',
+    subjectId: 'digital-literacy',
+    titleAr: 'المهارات الرقمية – الصف العاشر – الفصل الأول',
+    titleEn: 'Digital Skills – Grade 10 – Semester 1',
+    semester: 1,
+    source: 'كتاب الطالب لمادة المهارات الرقمية الصف العاشر الفصل الأول.pdf',
+  },
+  {
+    id: 'kb-digital-10-s2',
+    gradeId: 'grade-10',
+    subjectId: 'digital-literacy',
+    titleAr: 'المهارات الرقمية – الصف العاشر – الفصل الثاني',
+    titleEn: 'Digital Skills – Grade 10 – Semester 2',
+    semester: 2,
+    source: 'كتاب الطالب لمادة المهارات الرقمية الصف العاشر الفصل الثاني.pdf',
+  },
+  {
+    id: 'kb-bio-10-s2',
+    gradeId: 'grade-10',
+    subjectId: 'biology',
+    titleAr: 'العلوم الحياتية – الصف العاشر – الفصل الثاني',
+    titleEn: 'Biology – Grade 10 – Semester 2',
+    semester: 2,
+    source: 'كتاب الطالب لمادة العلوم الحياتية للصف العاشر الفصل الثاني.pdf',
+  },
   {
     id: 'kb-chem-10-s1',
     gradeId: 'grade-10',
@@ -135,7 +978,43 @@ export const KB_BOOKS: KBBook[] = [
     titleAr: 'الثقافة المالية – الصف العاشر – الفصل الأول',
     titleEn: 'Financial Literacy – Grade 10 – Semester 1',
     semester: 1,
-    source: 'knowledge-base/grade-10-financial-literacy/الثقافة المالية 10 ف1.pdf',
+    source: 'knowledge-base/grade-10-finlit/الثقافة المالية 10 ف1.pdf',
+  },
+  {
+    id: ARABIC_S1_BOOK_ID,
+    gradeId: 'grade-10',
+    subjectId: 'arabic',
+    titleAr: 'اللغة العربية (العربية لغتي) – الصف العاشر – الفصل الأول',
+    titleEn: 'Arabic – Grade 10 – Semester 1',
+    semester: 1,
+    source: 'knowledge-base/grade-10-arabic/support-pdfs/كتاب الطالب لمادة العربية لغتي للصف العاشر الفصل الأول.pdf',
+  },
+  {
+    id: ARABIC_S2_BOOK_ID,
+    gradeId: 'grade-10',
+    subjectId: 'arabic',
+    titleAr: 'اللغة العربية (العربية لغتي) – الصف العاشر – الفصل الثاني',
+    titleEn: 'Arabic – Grade 10 – Semester 2',
+    semester: 2,
+    source: 'knowledge-base/grade-10-arabic/support-pdfs/كتاب الطالب لمادة اللغة العربية للصف العاشر الفصل الثاني.pdf',
+  },
+  {
+    id: ISLAMIC_S1_BOOK_ID,
+    gradeId: 'grade-10',
+    subjectId: 'islamic',
+    titleAr: 'التربية الإسلامية – الصف العاشر – الفصل الأول',
+    titleEn: 'Islamic Education – Grade 10 – Semester 1',
+    semester: 1,
+    source: 'دليل المعلم لمادة التربية الإسلامية الصف العاشر الفصل الأول.pdf',
+  },
+  {
+    id: ISLAMIC_S2_BOOK_ID,
+    gradeId: 'grade-10',
+    subjectId: 'islamic',
+    titleAr: 'التربية الإسلامية – الصف العاشر – الفصل الثاني',
+    titleEn: 'Islamic Education – Grade 10 – Semester 2',
+    semester: 2,
+    source: 'دليل المعلم لمادة التربية الإسلامية الصف العاشر الفصل الثاني.pdf',
   },
   {
     id: ENGLISH_COMMERCE_S1_KB_BOOK_ID,
@@ -145,6 +1024,7 @@ export const KB_BOOKS: KBBook[] = [
     titleEn: 'English – Commerce Track – Grade 10 – Semester 1',
     semester: 1,
     source: "Techer's book commerce english 2.pdf (Vocational English, Level 2)",
+    track: { titleAr: 'القطاع التجاري', titleEn: 'Commerce track' },
   },
   {
     id: ENGLISH_AGRICULTURE_S1_KB_BOOK_ID,
@@ -154,6 +1034,7 @@ export const KB_BOOKS: KBBook[] = [
     titleEn: 'English – Agriculture Track – Grade 10 – Semester 1',
     semester: 1,
     source: "Techer's book agriculture english 2.pdf (Vocational English, Level 2)",
+    track: { titleAr: 'القطاع الزراعي', titleEn: 'Agriculture track' },
   },
   {
     id: ENGLISH_HOSPITALITY_S1_KB_BOOK_ID,
@@ -163,6 +1044,7 @@ export const KB_BOOKS: KBBook[] = [
     titleEn: 'English – Hospitality and Tourism Track – Grade 10 – Semester 1',
     semester: 1,
     source: "Techer's book hospitality english 2.pdf (Vocational English, Level 2)",
+    track: { titleAr: 'قطاع الضيافة والسياحة', titleEn: 'Hospitality and Tourism track' },
   },
   {
     id: ENGLISH_INDUSTRY_S1_KB_BOOK_ID,
@@ -172,6 +1054,7 @@ export const KB_BOOKS: KBBook[] = [
     titleEn: 'English – Industrial/Technical Track – Grade 10 – Semester 1',
     semester: 1,
     source: "Techer's book technical english.pdf (Technical English, Level 1)",
+    track: { titleAr: 'القطاع الصناعي والتقني', titleEn: 'Industrial/Technical track' },
   },
   {
     id: 'kb-math-10-s1',
@@ -208,6 +1091,1608 @@ export const KB_BOOKS: KBBook[] = [
     titleEn: 'Mathematics – Grade 9 – Semester 2',
     semester: 2,
     source: 'iqra_curriculum_g9_math_sem2.json (NCCD)',
+  },
+  {
+    id: G9_CHEM_S1_BOOK_ID,
+    gradeId: 'grade-9',
+    subjectId: 'chemistry',
+    titleAr: 'الكيمياء – الصف التاسع – الفصل الأول',
+    titleEn: 'Chemistry – Grade 9 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g9_chem_sem1.json (NCCD)',
+  },
+  {
+    id: G9_CHEM_S2_BOOK_ID,
+    gradeId: 'grade-9',
+    subjectId: 'chemistry',
+    titleAr: 'الكيمياء – الصف التاسع – الفصل الثاني',
+    titleEn: 'Chemistry – Grade 9 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g9_chem_sem2.json (NCCD)',
+  },
+  {
+    id: G9_PHYS_S1_BOOK_ID,
+    gradeId: 'grade-9',
+    subjectId: 'physics',
+    titleAr: 'الفيزياء – الصف التاسع – الفصل الأول',
+    titleEn: 'Physics – Grade 9 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g9_phys_sem1.json (NCCD)',
+  },
+  {
+    id: G9_PHYS_S2_BOOK_ID,
+    gradeId: 'grade-9',
+    subjectId: 'physics',
+    titleAr: 'الفيزياء – الصف التاسع – الفصل الثاني',
+    titleEn: 'Physics – Grade 9 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g9_phys_sem2.json (NCCD)',
+  },
+  {
+    id: G9_BIOLOGY_S1_BOOK_ID,
+    gradeId: 'grade-9',
+    subjectId: 'biology',
+    titleAr: 'العلوم الحياتية – الصف التاسع – الفصل الأول',
+    titleEn: 'Biology – Grade 9 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g9_biology_sem1.json (NCCD)',
+  },
+  {
+    id: G9_BIOLOGY_S2_BOOK_ID,
+    gradeId: 'grade-9',
+    subjectId: 'biology',
+    titleAr: 'العلوم الحياتية – الصف التاسع – الفصل الثاني',
+    titleEn: 'Biology – Grade 9 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g9_biology_sem2.json (NCCD)',
+  },
+  {
+    id: G9_EARTHSCIENCE_S1_BOOK_ID,
+    gradeId: 'grade-9',
+    subjectId: 'earth-science',
+    titleAr: 'علوم الأرض والبيئة – الصف التاسع – الفصل الأول',
+    titleEn: 'Earth Science – Grade 9 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g9_earth_science_sem1.json (NCCD)',
+  },
+  {
+    id: G9_EARTHSCIENCE_S2_BOOK_ID,
+    gradeId: 'grade-9',
+    subjectId: 'earth-science',
+    titleAr: 'علوم الأرض والبيئة – الصف التاسع – الفصل الثاني',
+    titleEn: 'Earth Science – Grade 9 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g9_earth_science_sem2.json (NCCD)',
+  },
+  {
+    id: G9_DIGITAL_S1_BOOK_ID,
+    gradeId: 'grade-9',
+    subjectId: 'digital-literacy',
+    titleAr: 'المهارات الرقمية – الصف التاسع – الفصل الأول',
+    titleEn: 'Digital Skills – Grade 9 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g9_digital_sem1.json (NCCD)',
+  },
+  {
+    id: G9_DIGITAL_S2_BOOK_ID,
+    gradeId: 'grade-9',
+    subjectId: 'digital-literacy',
+    titleAr: 'المهارات الرقمية – الصف التاسع – الفصل الثاني',
+    titleEn: 'Digital Skills – Grade 9 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g9_digital_sem2.json (NCCD)',
+  },
+  {
+    id: G9_ENG_S1_BOOK_ID,
+    gradeId: 'grade-9',
+    subjectId: 'english',
+    titleAr: 'اللغة الإنجليزية – الصف التاسع – الفصل الأول',
+    titleEn: 'English – Grade 9 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g9_eng_sem1.json (NCCD)',
+  },
+  {
+    id: G9_ENG_S2_BOOK_ID,
+    gradeId: 'grade-9',
+    subjectId: 'english',
+    titleAr: 'اللغة الإنجليزية – الصف التاسع – الفصل الثاني',
+    titleEn: 'English – Grade 9 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g9_eng_sem2.json (NCCD)',
+  },
+  {
+    id: G9_ARABIC_S1_BOOK_ID,
+    gradeId: 'grade-9',
+    subjectId: 'arabic',
+    titleAr: 'اللغة العربية – الصف التاسع – الفصل الأول',
+    titleEn: 'Arabic – Grade 9 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g9_arabic_sem1.json (NCCD)',
+  },
+  {
+    id: G9_ARABIC_S2_BOOK_ID,
+    gradeId: 'grade-9',
+    subjectId: 'arabic',
+    titleAr: 'اللغة العربية – الصف التاسع – الفصل الثاني',
+    titleEn: 'Arabic – Grade 9 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g9_arabic_sem2.json (NCCD)',
+  },
+  {
+    id: G9_ISLAMIC_S1_BOOK_ID,
+    gradeId: 'grade-9',
+    subjectId: 'islamic',
+    titleAr: 'التربية الإسلامية – الصف التاسع – الفصل الأول',
+    titleEn: 'Islamic Education – Grade 9 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g9_islamic_sem1.json (NCCD)',
+  },
+  {
+    id: G9_ISLAMIC_S2_BOOK_ID,
+    gradeId: 'grade-9',
+    subjectId: 'islamic',
+    titleAr: 'التربية الإسلامية – الصف التاسع – الفصل الثاني',
+    titleEn: 'Islamic Education – Grade 9 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g9_islamic_sem2.json (NCCD)',
+  },
+  {
+    id: G9_FINLIT_S1_BOOK_ID,
+    gradeId: 'grade-9',
+    subjectId: 'financial-literacy',
+    titleAr: 'الثقافة المالية – الصف التاسع – الفصل الأول',
+    titleEn: 'Financial Literacy – Grade 9 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g9_financial_literacy_sem1.json (NCCD)',
+  },
+  {
+    id: G9_FINLIT_S2_BOOK_ID,
+    gradeId: 'grade-9',
+    subjectId: 'financial-literacy',
+    titleAr: 'الثقافة المالية – الصف التاسع – الفصل الثاني',
+    titleEn: 'Financial Literacy – Grade 9 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g9_financial_literacy_sem2.json (NCCD)',
+  },
+  {
+    id: G9_GEO_S1_BOOK_ID,
+    gradeId: 'grade-9',
+    subjectId: 'geography',
+    titleAr: 'الجغرافيا – الصف التاسع – الفصل الأول',
+    titleEn: 'Geography – Grade 9 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g9_geography_sem1.json (NCCD)',
+  },
+  {
+    id: G9_GEO_S2_BOOK_ID,
+    gradeId: 'grade-9',
+    subjectId: 'geography',
+    titleAr: 'الجغرافيا – الصف التاسع – الفصل الثاني',
+    titleEn: 'Geography – Grade 9 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g9_geography_sem2.json (NCCD)',
+  },
+  {
+    id: GEO_S1_BOOK_ID,
+    gradeId: 'grade-10',
+    subjectId: 'geography',
+    titleAr: 'الجغرافيا – الصف العاشر – الفصل الأول',
+    titleEn: 'Geography – Grade 10 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g10_geography_sem1.json (NCCD)',
+  },
+  {
+    id: GEO_S2_BOOK_ID,
+    gradeId: 'grade-10',
+    subjectId: 'geography',
+    titleAr: 'الجغرافيا – الصف العاشر – الفصل الثاني',
+    titleEn: 'Geography – Grade 10 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g10_geography_sem2.json (NCCD)',
+  },
+  {
+    id: G9_HIST_S1_BOOK_ID,
+    gradeId: 'grade-9',
+    subjectId: 'history',
+    titleAr: 'التاريخ – الصف التاسع – الفصل الأول',
+    titleEn: 'History – Grade 9 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g9_history_sem1.json (NCCD)',
+  },
+  {
+    id: G9_HIST_S2_BOOK_ID,
+    gradeId: 'grade-9',
+    subjectId: 'history',
+    titleAr: 'التاريخ – الصف التاسع – الفصل الثاني',
+    titleEn: 'History – Grade 9 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g9_history_sem2.json (NCCD)',
+  },
+  {
+    id: HIST_S1_BOOK_ID,
+    gradeId: 'grade-10',
+    subjectId: 'history',
+    titleAr: 'التاريخ – الصف العاشر – الفصل الأول',
+    titleEn: 'History – Grade 10 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g10_history_sem1.json (NCCD)',
+  },
+  {
+    id: HIST_S2_BOOK_ID,
+    gradeId: 'grade-10',
+    subjectId: 'history',
+    titleAr: 'التاريخ – الصف العاشر – الفصل الثاني',
+    titleEn: 'History – Grade 10 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g10_history_sem2.json (NCCD)',
+  },
+  {
+    id: G8_FINLIT_S1_BOOK_ID,
+    gradeId: 'grade-8',
+    subjectId: 'financial-literacy',
+    titleAr: 'الثقافة المالية – الصف الثامن – الفصل الأول',
+    titleEn: 'Financial Literacy – Grade 8 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g8_financial_literacy_sem1.json (NCCD)',
+  },
+  {
+    id: G8_DIGITAL_S1_BOOK_ID,
+    gradeId: 'grade-8',
+    subjectId: 'digital-literacy',
+    titleAr: 'المهارات الرقمية – الصف الثامن – الفصل الأول',
+    titleEn: 'Digital Skills – Grade 8 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g8_digital_sem1.json (NCCD)',
+  },
+  {
+    id: G8_DIGITAL_S2_BOOK_ID,
+    gradeId: 'grade-8',
+    subjectId: 'digital-literacy',
+    titleAr: 'المهارات الرقمية – الصف الثامن – الفصل الثاني',
+    titleEn: 'Digital Skills – Grade 8 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g8_digital_sem2.json (NCCD)',
+  },
+  {
+    id: G8_CREATIVE_ARTS_BOOK_ID,
+    gradeId: 'grade-8',
+    subjectId: 'creative-arts',
+    titleAr: 'التربية الفنّيّة والموسيقيّة والمسرحيّة – الصف الثامن',
+    titleEn: 'Art, Music and Drama Education – Grade 8',
+    // Not actually Semester 1 — this book has no semester split at all.
+    // `semester` is required on KBBook, so 1 is used as the same technical
+    // placeholder the id-namespacing scope uses (see g8CreativeArts.ts).
+    semester: 1,
+    source: 'iqra_curriculum_g8_creative_arts.json (NCCD)',
+  },
+  {
+    id: G10_CREATIVE_ARTS_BOOK_ID,
+    gradeId: 'grade-10',
+    subjectId: 'creative-arts',
+    titleAr: 'التربية الفنّيّة والموسيقيّة والمسرحيّة – الصف العاشر',
+    titleEn: 'Art, Music and Drama Education – Grade 10',
+    // Not actually Semester 1 — this book has no semester split at all.
+    // `semester` is required on KBBook, so 1 is used as the same technical
+    // placeholder the id-namespacing scope uses (see g10CreativeArts.ts).
+    semester: 1,
+    source: 'iqra_curriculum_g10_creative_arts.json (NCCD)',
+  },
+  {
+    id: G8_VOC_S1_BOOK_ID,
+    gradeId: 'grade-8',
+    subjectId: 'vocational-education',
+    titleAr: 'التربية المهنية – الصف الثامن – الفصل الأول',
+    titleEn: 'Vocational Education – Grade 8 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g8_vocational_sem1.json (NCCD)',
+  },
+  {
+    id: G8_VOC_S2_BOOK_ID,
+    gradeId: 'grade-8',
+    subjectId: 'vocational-education',
+    titleAr: 'التربية المهنية – الصف الثامن – الفصل الثاني',
+    titleEn: 'Vocational Education – Grade 8 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g8_vocational_sem2.json (NCCD)',
+  },
+  {
+    id: G9_VOC_S1_BOOK_ID,
+    gradeId: 'grade-9',
+    subjectId: 'vocational-education',
+    titleAr: 'التربية المهنية – الصف التاسع – الفصل الأول',
+    titleEn: 'Vocational Education – Grade 9 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g9_vocational_sem1.json (NCCD)',
+  },
+  {
+    id: G9_VOC_S2_BOOK_ID,
+    gradeId: 'grade-9',
+    subjectId: 'vocational-education',
+    titleAr: 'التربية المهنية – الصف التاسع – الفصل الثاني',
+    titleEn: 'Vocational Education – Grade 9 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g9_vocational_sem2.json (NCCD)',
+  },
+  {
+    id: G8_SOCIAL_S1_BOOK_ID,
+    gradeId: 'grade-8',
+    subjectId: 'social',
+    titleAr: 'الدراسات الاجتماعية – الصف الثامن – الفصل الأول',
+    titleEn: 'Social Studies – Grade 8 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g8_social_sem1.json (NCCD)',
+  },
+  {
+    id: G8_SOCIAL_S2_BOOK_ID,
+    gradeId: 'grade-8',
+    subjectId: 'social',
+    titleAr: 'الدراسات الاجتماعية – الصف الثامن – الفصل الثاني',
+    titleEn: 'Social Studies – Grade 8 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g8_social_sem2.json (NCCD)',
+  },
+  {
+    id: G8_MATH_S2_KB_BOOK_ID,
+    gradeId: 'grade-8',
+    subjectId: 'mathematics',
+    titleAr: 'الرياضيات – الصف الثامن – الفصل الثاني',
+    titleEn: 'Mathematics – Grade 8 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g8_math_sem2.json (NCCD)',
+  },
+  {
+    id: G8_MATH_S1_KB_BOOK_ID,
+    gradeId: 'grade-8',
+    subjectId: 'mathematics',
+    titleAr: 'الرياضيات – الصف الثامن – الفصل الأول',
+    titleEn: 'Mathematics – Grade 8 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g8_math_sem1.json (NCCD)',
+  },
+  {
+    id: G7_MATH_S2_KB_BOOK_ID,
+    gradeId: 'grade-7',
+    subjectId: 'mathematics',
+    titleAr: 'الرياضيات – الصف السابع – الفصل الثاني',
+    titleEn: 'Mathematics – Grade 7 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g7_math_sem2.json (NCCD)',
+  },
+  {
+    id: G7_MATH_S1_KB_BOOK_ID,
+    gradeId: 'grade-7',
+    subjectId: 'mathematics',
+    titleAr: 'الرياضيات – الصف السابع – الفصل الأول',
+    titleEn: 'Mathematics – Grade 7 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g7_math_sem1.json (NCCD)',
+  },
+  {
+    id: G7_ISLAMIC_S1_BOOK_ID,
+    gradeId: 'grade-7',
+    subjectId: 'islamic',
+    titleAr: 'التربية الإسلامية – الصف السابع – الفصل الأول',
+    titleEn: 'Islamic Education – Grade 7 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g7_islamic_sem1.json (NCCD)',
+  },
+  {
+    id: G7_ISLAMIC_S2_BOOK_ID,
+    gradeId: 'grade-7',
+    subjectId: 'islamic',
+    titleAr: 'التربية الإسلامية – الصف السابع – الفصل الثاني',
+    titleEn: 'Islamic Education – Grade 7 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g7_islamic_sem2.json (NCCD)',
+  },
+  {
+    id: G5_MATH_S1_BOOK_ID,
+    gradeId: 'grade-5',
+    subjectId: 'mathematics',
+    titleAr: 'الرياضيات – الصف الخامس – الفصل الأول',
+    titleEn: 'Mathematics – Grade 5 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g5_math_sem1.json (NCCD)',
+  },
+  {
+    id: G5_MATH_S2_BOOK_ID,
+    gradeId: 'grade-5',
+    subjectId: 'mathematics',
+    titleAr: 'الرياضيات – الصف الخامس – الفصل الثاني',
+    titleEn: 'Mathematics – Grade 5 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g5_math_sem2.json (NCCD)',
+  },
+  {
+    id: G5_SCIENCE_S1_BOOK_ID,
+    gradeId: 'grade-5',
+    subjectId: 'science',
+    titleAr: 'العلوم – الصف الخامس – الفصل الأول',
+    titleEn: 'Science – Grade 5 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g5_science_sem1.json (NCCD)',
+  },
+  {
+    id: G5_SCIENCE_S2_BOOK_ID,
+    gradeId: 'grade-5',
+    subjectId: 'science',
+    titleAr: 'العلوم – الصف الخامس – الفصل الثاني',
+    titleEn: 'Science – Grade 5 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g5_science_sem2.json (NCCD)',
+  },
+  {
+    id: G5_ISLAMIC_S1_BOOK_ID,
+    gradeId: 'grade-5',
+    subjectId: 'islamic',
+    titleAr: 'التربية الإسلامية – الصف الخامس – الفصل الأول',
+    titleEn: 'Islamic Education – Grade 5 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g5_islamic_sem1.json (NCCD)',
+  },
+  {
+    id: G5_ISLAMIC_S2_BOOK_ID,
+    gradeId: 'grade-5',
+    subjectId: 'islamic',
+    titleAr: 'التربية الإسلامية – الصف الخامس – الفصل الثاني',
+    titleEn: 'Islamic Education – Grade 5 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g5_islamic_sem2.json (NCCD)',
+  },
+  {
+    id: G5_ENGLISH_S1_BOOK_ID,
+    gradeId: 'grade-5',
+    subjectId: 'english',
+    titleAr: 'اللغة الإنجليزية – الصف الخامس – الفصل الأول',
+    titleEn: 'English – Grade 5 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g5_english_sem1.json (NCCD)',
+  },
+  {
+    id: G5_ENGLISH_S2_BOOK_ID,
+    gradeId: 'grade-5',
+    subjectId: 'english',
+    titleAr: 'اللغة الإنجليزية – الصف الخامس – الفصل الثاني',
+    titleEn: 'English – Grade 5 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g5_english_sem2.json (NCCD)',
+  },
+  {
+    id: G5_ARABIC_S1_BOOK_ID,
+    gradeId: 'grade-5',
+    subjectId: 'arabic',
+    titleAr: 'اللغة العربية – الصف الخامس – الفصل الأول',
+    titleEn: 'Arabic – Grade 5 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g5_arabic_sem1.json (NCCD)',
+  },
+  {
+    id: G5_ARABIC_S2_BOOK_ID,
+    gradeId: 'grade-5',
+    subjectId: 'arabic',
+    titleAr: 'اللغة العربية – الصف الخامس – الفصل الثاني',
+    titleEn: 'Arabic – Grade 5 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g5_arabic_sem2.json (NCCD)',
+  },
+  {
+    id: G5_SOCIAL_S1_BOOK_ID,
+    gradeId: 'grade-5',
+    subjectId: 'social',
+    titleAr: 'الدراسات الاجتماعية – الصف الخامس – الفصل الأول',
+    titleEn: 'Social Studies – Grade 5 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g5_social_sem1.json (NCCD)',
+  },
+  {
+    id: G5_SOCIAL_S2_BOOK_ID,
+    gradeId: 'grade-5',
+    subjectId: 'social',
+    titleAr: 'الدراسات الاجتماعية – الصف الخامس – الفصل الثاني',
+    titleEn: 'Social Studies – Grade 5 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g5_social_sem2.json (NCCD)',
+  },
+  {
+    id: G5_DIGITAL_S1_BOOK_ID,
+    gradeId: 'grade-5',
+    subjectId: 'digital-literacy',
+    titleAr: 'المهارات الرقمية – الصف الخامس – الفصل الأول',
+    titleEn: 'Digital Skills – Grade 5 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g5_digital_sem1.json (NCCD)',
+  },
+  {
+    id: G5_PE_S1_BOOK_ID,
+    gradeId: 'grade-5',
+    subjectId: 'physical-education',
+    titleAr: 'التربية الرياضية – الصف الخامس – الفصل الأول',
+    titleEn: 'Physical Education – Grade 5 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g5_physical_education_sem1.json (NCCD)',
+  },
+  {
+    id: G5_PE_S2_BOOK_ID,
+    gradeId: 'grade-5',
+    subjectId: 'physical-education',
+    titleAr: 'التربية الرياضية – الصف الخامس – الفصل الثاني',
+    titleEn: 'Physical Education – Grade 5 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g5_physical_education_sem2.json (NCCD)',
+  },
+  {
+    id: G10_PE_S1_BOOK_ID,
+    gradeId: 'grade-10',
+    subjectId: 'physical-education',
+    titleAr: 'التربية الرياضية – الصف العاشر – الفصل الأول',
+    titleEn: 'Physical Education – Grade 10 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g10_physical_education_sem1.json (NCCD)',
+  },
+  {
+    id: G10_VOC_S1_BOOK_ID,
+    gradeId: 'grade-10',
+    subjectId: 'vocational-education',
+    titleAr: 'التربية المهنية – الصف العاشر – الفصل الأول',
+    titleEn: 'Vocational Education – Grade 10 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g10_vocational_sem1.json (Ministry of Education, 2016 edition)',
+  },
+  {
+    id: G4_PE_S1_BOOK_ID,
+    gradeId: 'grade-4',
+    subjectId: 'physical-education',
+    titleAr: 'التربية الرياضية – الصف الرابع – الفصل الأول',
+    titleEn: 'Physical Education – Grade 4 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g4_physical_education_sem1.json (NCCD)',
+  },
+  {
+    id: G8_PE_S1_BOOK_ID,
+    gradeId: 'grade-8',
+    subjectId: 'physical-education',
+    titleAr: 'التربية الرياضية – الصف الثامن – الفصل الأول',
+    titleEn: 'Physical Education – Grade 8 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g8_physical_education_sem1.json (NCCD online flipbook, read on screen)',
+  },
+  {
+    id: G5_CREATIVE_ARTS_BOOK_ID,
+    gradeId: 'grade-5',
+    subjectId: 'creative-arts',
+    titleAr: 'التربية الفنّيّة والموسيقيّة والمسرحيّة – الصف الخامس',
+    titleEn: 'Art, Music and Drama Education – Grade 5',
+    // Not actually Semester 1 — this book has no semester split at all.
+    // `semester` is required on KBBook, so 1 is used as the same technical
+    // placeholder the id-namespacing scope uses (see g5CreativeArts.ts).
+    semester: 1,
+    source: 'iqra_curriculum_g5_creative_arts.json (NCCD)',
+  },
+  {
+    id: G9_CREATIVE_ARTS_BOOK_ID,
+    gradeId: 'grade-9',
+    subjectId: 'creative-arts',
+    titleAr: 'التربية الفنّيّة والموسيقيّة والمسرحيّة – الصف التاسع',
+    titleEn: 'Art, Music and Drama Education – Grade 9',
+    // Not a Semester 1 book in print — it has no semester split. `semester` is
+    // required on KBBook, so 1 is the same technical placeholder the
+    // id-namespacing scope uses (see g9CreativeArts.ts).
+    semester: 1,
+    source: 'iqra_curriculum_g9_creative_arts.json (NCCD)',
+  },
+  {
+    id: G5_VOC_S1_BOOK_ID,
+    gradeId: 'grade-5',
+    subjectId: 'vocational-education',
+    titleAr: 'التربية المهنية – الصف الخامس – الفصل الأول',
+    titleEn: 'Vocational Education – Grade 5 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g5_vocational_sem1.json (NCCD)',
+  },
+  {
+    id: G5_VOC_S2_BOOK_ID,
+    gradeId: 'grade-5',
+    subjectId: 'vocational-education',
+    titleAr: 'التربية المهنية – الصف الخامس – الفصل الثاني',
+    titleEn: 'Vocational Education – Grade 5 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g5_vocational_sem2.json (NCCD)',
+  },
+  {
+    id: G4_MATH_S1_BOOK_ID,
+    gradeId: 'grade-4',
+    subjectId: 'mathematics',
+    titleAr: 'الرياضيات – الصف الرابع – الفصل الأول',
+    titleEn: 'Mathematics – Grade 4 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g4_math_sem1.json (NCCD)',
+  },
+  {
+    id: G4_MATH_S2_BOOK_ID,
+    gradeId: 'grade-4',
+    subjectId: 'mathematics',
+    titleAr: 'الرياضيات – الصف الرابع – الفصل الثاني',
+    titleEn: 'Mathematics – Grade 4 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g4_math_sem2.json (NCCD)',
+  },
+  {
+    id: G4_SCIENCE_S1_BOOK_ID,
+    gradeId: 'grade-4',
+    subjectId: 'science',
+    titleAr: 'العلوم – الصف الرابع – الفصل الأول',
+    titleEn: 'Science – Grade 4 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g4_science_sem1.json (NCCD)',
+  },
+  {
+    id: G4_SCIENCE_S2_BOOK_ID,
+    gradeId: 'grade-4',
+    subjectId: 'science',
+    titleAr: 'العلوم – الصف الرابع – الفصل الثاني',
+    titleEn: 'Science – Grade 4 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g4_science_sem2.json (NCCD)',
+  },
+  {
+    id: G4_DIGITAL_S1_BOOK_ID,
+    gradeId: 'grade-4',
+    subjectId: 'digital-literacy',
+    titleAr: 'المهارات الرقمية – الصف الرابع – الفصل الأول',
+    titleEn: 'Digital Skills – Grade 4 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g4_digital_sem1.json (NCCD)',
+  },
+  {
+    id: G4_DIGITAL_S2_BOOK_ID,
+    gradeId: 'grade-4',
+    subjectId: 'digital-literacy',
+    titleAr: 'المهارات الرقمية – الصف الرابع – الفصل الثاني',
+    titleEn: 'Digital Skills – Grade 4 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g4_digital_sem2.json (NCCD)',
+  },
+  {
+    id: G4_ISLAMIC_S1_BOOK_ID,
+    gradeId: 'grade-4',
+    subjectId: 'islamic',
+    titleAr: 'التربية الإسلامية – الصف الرابع – الفصل الأول',
+    titleEn: 'Islamic Education – Grade 4 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g4_islamic_sem1.json (NCCD)',
+  },
+  {
+    id: G4_ISLAMIC_S2_BOOK_ID,
+    gradeId: 'grade-4',
+    subjectId: 'islamic',
+    titleAr: 'التربية الإسلامية – الصف الرابع – الفصل الثاني',
+    titleEn: 'Islamic Education – Grade 4 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g4_islamic_sem2.json (NCCD)',
+  },
+  {
+    id: G4_SOCIAL_S1_BOOK_ID,
+    gradeId: 'grade-4',
+    subjectId: 'social',
+    titleAr: 'الدراسات الاجتماعية – الصف الرابع – الفصل الأول',
+    titleEn: 'Social Studies – Grade 4 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g4_social_sem1.json (NCCD)',
+  },
+  {
+    id: G4_SOCIAL_S2_BOOK_ID,
+    gradeId: 'grade-4',
+    subjectId: 'social',
+    titleAr: 'الدراسات الاجتماعية – الصف الرابع – الفصل الثاني',
+    titleEn: 'Social Studies – Grade 4 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g4_social_sem2.json (NCCD)',
+  },
+  {
+    id: G4_ARABIC_S1_BOOK_ID,
+    gradeId: 'grade-4',
+    subjectId: 'arabic',
+    titleAr: 'اللغة العربية – الصف الرابع – الفصل الأول',
+    titleEn: 'Arabic – Grade 4 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g4_arabic_sem1.json (NCCD)',
+  },
+  {
+    id: G4_ARABIC_S2_BOOK_ID,
+    gradeId: 'grade-4',
+    subjectId: 'arabic',
+    titleAr: 'اللغة العربية – الصف الرابع – الفصل الثاني',
+    titleEn: 'Arabic – Grade 4 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g4_arabic_sem2.json (NCCD)',
+  },
+  {
+    id: G4_ENGLISH_S1_BOOK_ID,
+    gradeId: 'grade-4',
+    subjectId: 'english',
+    titleAr: 'اللغة الإنجليزية – الصف الرابع – الفصل الأول',
+    titleEn: 'English – Grade 4 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g4_english_sem1.json (NCCD)',
+  },
+  {
+    id: G4_ENGLISH_S2_BOOK_ID,
+    gradeId: 'grade-4',
+    subjectId: 'english',
+    titleAr: 'اللغة الإنجليزية – الصف الرابع – الفصل الثاني',
+    titleEn: 'English – Grade 4 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g4_english_sem2.json (NCCD)',
+  },
+  {
+    id: G4_CREATIVE_ARTS_BOOK_ID,
+    gradeId: 'grade-4',
+    subjectId: 'creative-arts',
+    titleAr: 'التربية الفنّيّة والموسيقيّة والمسرحيّة – الصف الرابع',
+    titleEn: 'Art, Music and Drama Education – Grade 4',
+    // Not actually Semester 1 — this book has no semester split at all.
+    // `semester` is required on KBBook, so 1 is used as the same technical
+    // placeholder the id-namespacing scope uses (see g4CreativeArts.ts).
+    semester: 1,
+    source: 'iqra_curriculum_g4_creative_arts.json (NCCD)',
+  },
+  {
+    id: G4_VOC_S1_BOOK_ID,
+    gradeId: 'grade-4',
+    subjectId: 'vocational-education',
+    titleAr: 'التربية المهنية – الصف الرابع – الفصل الأول',
+    titleEn: 'Vocational Education – Grade 4 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g4_vocational_sem1.json (NCCD)',
+  },
+  {
+    id: G4_VOC_S2_BOOK_ID,
+    gradeId: 'grade-4',
+    subjectId: 'vocational-education',
+    titleAr: 'التربية المهنية – الصف الرابع – الفصل الثاني',
+    titleEn: 'Vocational Education – Grade 4 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g4_vocational_sem2.json (NCCD)',
+  },
+  {
+    id: G3_MATH_S1_BOOK_ID,
+    gradeId: 'grade-3',
+    subjectId: 'mathematics',
+    titleAr: 'الرياضيات – الصف الثالث – الفصل الأول',
+    titleEn: 'Mathematics – Grade 3 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g3_math_sem1.json (NCCD)',
+  },
+  {
+    id: G3_MATH_S2_BOOK_ID,
+    gradeId: 'grade-3',
+    subjectId: 'mathematics',
+    titleAr: 'الرياضيات – الصف الثالث – الفصل الثاني',
+    titleEn: 'Mathematics – Grade 3 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g3_math_sem2.json (NCCD)',
+  },
+  {
+    id: G3_SCIENCE_S1_BOOK_ID,
+    gradeId: 'grade-3',
+    subjectId: 'science',
+    titleAr: 'العلوم – الصف الثالث – الفصل الأول',
+    titleEn: 'Science – Grade 3 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g3_science_sem1.json (NCCD)',
+  },
+  {
+    id: G3_SCIENCE_S2_BOOK_ID,
+    gradeId: 'grade-3',
+    subjectId: 'science',
+    titleAr: 'العلوم – الصف الثالث – الفصل الثاني',
+    titleEn: 'Science – Grade 3 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g3_science_sem2.json (NCCD)',
+  },
+  {
+    id: G3_ISLAMIC_S1_BOOK_ID,
+    gradeId: 'grade-3',
+    subjectId: 'islamic',
+    titleAr: 'التربية الإسلامية – الصف الثالث – الفصل الأول',
+    titleEn: 'Islamic Education – Grade 3 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g3_islamic_sem1.json (NCCD)',
+  },
+  {
+    id: G3_ISLAMIC_S2_BOOK_ID,
+    gradeId: 'grade-3',
+    subjectId: 'islamic',
+    titleAr: 'التربية الإسلامية – الصف الثالث – الفصل الثاني',
+    titleEn: 'Islamic Education – Grade 3 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g3_islamic_sem2.json (NCCD)',
+  },
+  {
+    id: G3_ARABIC_S1_BOOK_ID,
+    gradeId: 'grade-3',
+    subjectId: 'arabic',
+    titleAr: 'اللغة العربية – الصف الثالث – الفصل الأول',
+    titleEn: 'Arabic – Grade 3 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g3_arabic_sem1.json (NCCD)',
+  },
+  {
+    id: G3_ARABIC_S2_BOOK_ID,
+    gradeId: 'grade-3',
+    subjectId: 'arabic',
+    titleAr: 'اللغة العربية – الصف الثالث – الفصل الثاني',
+    titleEn: 'Arabic – Grade 3 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g3_arabic_sem2.json (NCCD)',
+  },
+  {
+    id: G3_SOCIAL_S1_BOOK_ID,
+    gradeId: 'grade-3',
+    subjectId: 'social',
+    titleAr: 'الدراسات الاجتماعية – الصف الثالث – الفصل الأول',
+    titleEn: 'Social Studies – Grade 3 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g3_social_sem1.json (NCCD)',
+  },
+  {
+    id: G3_SOCIAL_S2_BOOK_ID,
+    gradeId: 'grade-3',
+    subjectId: 'social',
+    titleAr: 'الدراسات الاجتماعية – الصف الثالث – الفصل الثاني',
+    titleEn: 'Social Studies – Grade 3 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g3_social_sem2.json (NCCD)',
+  },
+  {
+    id: G3_ENGLISH_S1_BOOK_ID,
+    gradeId: 'grade-3',
+    subjectId: 'english',
+    titleAr: 'اللغة الإنجليزية – الصف الثالث – الفصل الأول',
+    titleEn: 'English – Grade 3 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g3_english_sem1.json (NCCD)',
+  },
+  {
+    id: G3_ENGLISH_S2_BOOK_ID,
+    gradeId: 'grade-3',
+    subjectId: 'english',
+    titleAr: 'اللغة الإنجليزية – الصف الثالث – الفصل الثاني',
+    titleEn: 'English – Grade 3 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g3_english_sem2.json (NCCD)',
+  },
+  {
+    id: G3_CREATIVE_ARTS_BOOK_ID,
+    gradeId: 'grade-3',
+    subjectId: 'creative-arts',
+    titleAr: 'التربية الفنّيّة والموسيقيّة والمسرحيّة – الصف الثالث',
+    titleEn: 'Art, Music and Drama Education – Grade 3',
+    // Not actually Semester 1 — this book has no semester split at all.
+    // `semester` is required on KBBook, so 1 is used as the same technical
+    // placeholder the id-namespacing scope uses (see g3CreativeArts.ts).
+    semester: 1,
+    source: 'iqra_curriculum_g3_creative_arts.json (NCCD)',
+  },
+  {
+    id: G3_PE_S1_BOOK_ID,
+    gradeId: 'grade-3',
+    subjectId: 'physical-education',
+    titleAr: 'التربية الرياضية – الصف الثالث – الفصل الأول',
+    titleEn: 'Physical Education – Grade 3 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g3_physical_education_sem1.json (NCCD)',
+  },
+  {
+    id: G3_PE_S2_BOOK_ID,
+    gradeId: 'grade-3',
+    subjectId: 'physical-education',
+    titleAr: 'التربية الرياضية – الصف الثالث – الفصل الثاني',
+    titleEn: 'Physical Education – Grade 3 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g3_physical_education_sem2.json (NCCD)',
+  },
+  {
+    id: G1_MATH_S1_BOOK_ID,
+    gradeId: 'grade-1',
+    subjectId: 'mathematics',
+    titleAr: 'الرياضيات – الصف الأول – الفصل الأول',
+    titleEn: 'Mathematics – Grade 1 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g1_math_sem1.json (NCCD)',
+  },
+  {
+    id: G1_MATH_S2_BOOK_ID,
+    gradeId: 'grade-1',
+    subjectId: 'mathematics',
+    titleAr: 'الرياضيات – الصف الأول – الفصل الثاني',
+    titleEn: 'Mathematics – Grade 1 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g1_math_sem2.json (NCCD)',
+  },
+  {
+    id: G1_SCIENCE_S1_BOOK_ID,
+    gradeId: 'grade-1',
+    subjectId: 'science',
+    titleAr: 'العلوم – الصف الأول – الفصل الأول',
+    titleEn: 'Science – Grade 1 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g1_science_sem1.json (NCCD)',
+  },
+  {
+    id: G1_SCIENCE_S2_BOOK_ID,
+    gradeId: 'grade-1',
+    subjectId: 'science',
+    titleAr: 'العلوم – الصف الأول – الفصل الثاني',
+    titleEn: 'Science – Grade 1 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g1_science_sem2.json (NCCD)',
+  },
+  {
+    id: G1_ISLAMIC_S1_BOOK_ID,
+    gradeId: 'grade-1',
+    subjectId: 'islamic',
+    titleAr: 'التربية الإسلامية – الصف الأول – الفصل الأول',
+    titleEn: 'Islamic Education – Grade 1 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g1_islamic_sem1.json (NCCD)',
+  },
+  {
+    id: G1_ISLAMIC_S2_BOOK_ID,
+    gradeId: 'grade-1',
+    subjectId: 'islamic',
+    titleAr: 'التربية الإسلامية – الصف الأول – الفصل الثاني',
+    titleEn: 'Islamic Education – Grade 1 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g1_islamic_sem2.json (NCCD)',
+  },
+  {
+    id: G1_ENGLISH_S1_BOOK_ID,
+    gradeId: 'grade-1',
+    subjectId: 'english',
+    titleAr: 'اللغة الإنجليزية – الصف الأول – الفصل الأول',
+    titleEn: 'English – Grade 1 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g1_english_sem1.json (NCCD)',
+  },
+  {
+    id: G1_ENGLISH_S2_BOOK_ID,
+    gradeId: 'grade-1',
+    subjectId: 'english',
+    titleAr: 'اللغة الإنجليزية – الصف الأول – الفصل الثاني',
+    titleEn: 'English – Grade 1 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g1_english_sem2.json (NCCD)',
+  },
+  {
+    id: G1_ARABIC_S1_BOOK_ID,
+    gradeId: 'grade-1',
+    subjectId: 'arabic',
+    titleAr: 'اللغة العربية – الصف الأول – الفصل الأول',
+    titleEn: 'Arabic – Grade 1 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g1_arabic_sem1.json (NCCD)',
+  },
+  {
+    id: G1_ARABIC_S2_BOOK_ID,
+    gradeId: 'grade-1',
+    subjectId: 'arabic',
+    titleAr: 'اللغة العربية – الصف الأول – الفصل الثاني',
+    titleEn: 'Arabic – Grade 1 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g1_arabic_sem2.json (NCCD)',
+  },
+  {
+    id: G1_SOCIAL_S1_BOOK_ID,
+    gradeId: 'grade-1',
+    subjectId: 'social',
+    titleAr: 'الدراسات الاجتماعية – الصف الأول – الفصل الأول',
+    titleEn: 'Social Studies – Grade 1 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g1_social_sem1.json (NCCD)',
+  },
+  {
+    id: G1_SOCIAL_S2_BOOK_ID,
+    gradeId: 'grade-1',
+    subjectId: 'social',
+    titleAr: 'الدراسات الاجتماعية – الصف الأول – الفصل الثاني',
+    titleEn: 'Social Studies – Grade 1 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g1_social_sem2.json (NCCD)',
+  },
+  {
+    id: G1_CREATIVE_ARTS_BOOK_ID,
+    gradeId: 'grade-1',
+    subjectId: 'creative-arts',
+    titleAr: 'التربية الفنّيّة والموسيقيّة والمسرحيّة – الصف الأول',
+    titleEn: 'Art, Music and Drama Education – Grade 1',
+    // Not actually Semester 1 — this book has no semester split at all.
+    // `semester` is required on KBBook, so 1 is used as the same technical
+    // placeholder the id-namespacing scope uses (see g1CreativeArts.ts).
+    semester: 1,
+    source: 'iqra_curriculum_g1_creative_arts.json (NCCD)',
+  },
+  {
+    id: G1_PE_S1_BOOK_ID,
+    gradeId: 'grade-1',
+    subjectId: 'physical-education',
+    titleAr: 'التربية الرياضية – الصف الأول – الفصل الأول',
+    titleEn: 'Physical Education – Grade 1 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g1_physical_education_sem1.json (NCCD)',
+  },
+  {
+    id: G1_PE_S2_BOOK_ID,
+    gradeId: 'grade-1',
+    subjectId: 'physical-education',
+    titleAr: 'التربية الرياضية – الصف الأول – الفصل الثاني',
+    titleEn: 'Physical Education – Grade 1 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g1_physical_education_sem2.json (NCCD)',
+  },
+  {
+    id: G2_MATH_S1_BOOK_ID,
+    gradeId: 'grade-2',
+    subjectId: 'mathematics',
+    titleAr: 'الرياضيات – الصف الثاني – الفصل الأول',
+    titleEn: 'Mathematics – Grade 2 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g2_math_sem1.json (NCCD)',
+  },
+  {
+    id: G2_MATH_S2_BOOK_ID,
+    gradeId: 'grade-2',
+    subjectId: 'mathematics',
+    titleAr: 'الرياضيات – الصف الثاني – الفصل الثاني',
+    titleEn: 'Mathematics – Grade 2 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g2_math_sem2.json (NCCD)',
+  },
+  {
+    id: G2_SCIENCE_S1_BOOK_ID,
+    gradeId: 'grade-2',
+    subjectId: 'science',
+    titleAr: 'العلوم – الصف الثاني – الفصل الأول',
+    titleEn: 'Science – Grade 2 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g2_science_sem1.json (NCCD)',
+  },
+  {
+    id: G2_SCIENCE_S2_BOOK_ID,
+    gradeId: 'grade-2',
+    subjectId: 'science',
+    titleAr: 'العلوم – الصف الثاني – الفصل الثاني',
+    titleEn: 'Science – Grade 2 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g2_science_sem2.json (NCCD)',
+  },
+  {
+    id: G2_ISLAMIC_S1_BOOK_ID,
+    gradeId: 'grade-2',
+    subjectId: 'islamic',
+    titleAr: 'التربية الإسلامية – الصف الثاني – الفصل الأول',
+    titleEn: 'Islamic Education – Grade 2 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g2_islamic_sem1.json (NCCD)',
+  },
+  {
+    id: G2_ISLAMIC_S2_BOOK_ID,
+    gradeId: 'grade-2',
+    subjectId: 'islamic',
+    titleAr: 'التربية الإسلامية – الصف الثاني – الفصل الثاني',
+    titleEn: 'Islamic Education – Grade 2 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g2_islamic_sem2.json (NCCD)',
+  },
+  {
+    id: G2_ENGLISH_S1_BOOK_ID,
+    gradeId: 'grade-2',
+    subjectId: 'english',
+    titleAr: 'اللغة الإنجليزية – الصف الثاني – الفصل الأول',
+    titleEn: 'English – Grade 2 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g2_english_sem1.json (NCCD)',
+  },
+  {
+    id: G2_ENGLISH_S2_BOOK_ID,
+    gradeId: 'grade-2',
+    subjectId: 'english',
+    titleAr: 'اللغة الإنجليزية – الصف الثاني – الفصل الثاني',
+    titleEn: 'English – Grade 2 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g2_english_sem2.json (NCCD)',
+  },
+  {
+    id: G2_ARABIC_S1_BOOK_ID,
+    gradeId: 'grade-2',
+    subjectId: 'arabic',
+    titleAr: 'اللغة العربية – الصف الثاني – الفصل الأول',
+    titleEn: 'Arabic – Grade 2 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g2_arabic_sem1.json (NCCD)',
+  },
+  {
+    id: G2_ARABIC_S2_BOOK_ID,
+    gradeId: 'grade-2',
+    subjectId: 'arabic',
+    titleAr: 'اللغة العربية – الصف الثاني – الفصل الثاني',
+    titleEn: 'Arabic – Grade 2 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g2_arabic_sem2.json (NCCD)',
+  },
+  {
+    id: G2_SOCIAL_S1_BOOK_ID,
+    gradeId: 'grade-2',
+    subjectId: 'social',
+    titleAr: 'الدراسات الاجتماعية – الصف الثاني – الفصل الأول',
+    titleEn: 'Social Studies – Grade 2 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g2_social_sem1.json (NCCD)',
+  },
+  {
+    id: G2_SOCIAL_S2_BOOK_ID,
+    gradeId: 'grade-2',
+    subjectId: 'social',
+    titleAr: 'الدراسات الاجتماعية – الصف الثاني – الفصل الثاني',
+    titleEn: 'Social Studies – Grade 2 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g2_social_sem2.json (NCCD)',
+  },
+  {
+    id: G2_CREATIVE_ARTS_BOOK_ID,
+    gradeId: 'grade-2',
+    subjectId: 'creative-arts',
+    titleAr: 'التربية الفنّيّة والموسيقيّة والمسرحيّة – الصف الثاني',
+    titleEn: 'Art, Music and Drama Education – Grade 2',
+    // Not actually Semester 1 — this book has no semester split at all.
+    // `semester` is required on KBBook, so 1 is used as the same technical
+    // placeholder the id-namespacing scope uses (see g2CreativeArts.ts).
+    semester: 1,
+    source: 'iqra_curriculum_g2_creative_arts.json (NCCD)',
+  },
+  {
+    id: G2_PE_S1_BOOK_ID,
+    gradeId: 'grade-2',
+    subjectId: 'physical-education',
+    titleAr: 'التربية الرياضية – الصف الثاني – الفصل الأول',
+    titleEn: 'Physical Education – Grade 2 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g2_physical_education_sem1.json (NCCD)',
+  },
+  {
+    id: G6_MATH_S1_BOOK_ID,
+    gradeId: 'grade-6',
+    subjectId: 'mathematics',
+    titleAr: 'الرياضيات – الصف السادس – الفصل الأول',
+    titleEn: 'Mathematics – Grade 6 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g6_math_sem1.json (NCCD)',
+  },
+  {
+    id: G6_MATH_S2_BOOK_ID,
+    gradeId: 'grade-6',
+    subjectId: 'mathematics',
+    titleAr: 'الرياضيات – الصف السادس – الفصل الثاني',
+    titleEn: 'Mathematics – Grade 6 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g6_math_sem2.json (NCCD)',
+  },
+  {
+    id: G6_ISLAMIC_S1_BOOK_ID,
+    gradeId: 'grade-6',
+    subjectId: 'islamic',
+    titleAr: 'التربية الإسلامية – الصف السادس – الفصل الأول',
+    titleEn: 'Islamic Education – Grade 6 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g6_islamic_sem1.json (NCCD)',
+  },
+  {
+    id: G6_ISLAMIC_S2_BOOK_ID,
+    gradeId: 'grade-6',
+    subjectId: 'islamic',
+    titleAr: 'التربية الإسلامية – الصف السادس – الفصل الثاني',
+    titleEn: 'Islamic Education – Grade 6 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g6_islamic_sem2.json (NCCD)',
+  },
+  {
+    id: G6_SOCIAL_S1_BOOK_ID,
+    gradeId: 'grade-6',
+    subjectId: 'social',
+    titleAr: 'الدراسات الاجتماعية – الصف السادس – الفصل الأول',
+    titleEn: 'Social Studies – Grade 6 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g6_social_sem1.json (NCCD)',
+  },
+  {
+    id: G6_SOCIAL_S2_BOOK_ID,
+    gradeId: 'grade-6',
+    subjectId: 'social',
+    titleAr: 'الدراسات الاجتماعية – الصف السادس – الفصل الثاني',
+    titleEn: 'Social Studies – Grade 6 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g6_social_sem2.json (NCCD)',
+  },
+  {
+    id: G6_VOCATIONAL_S1_BOOK_ID,
+    gradeId: 'grade-6',
+    subjectId: 'vocational-education',
+    titleAr: 'التربية المهنية – الصف السادس – الفصل الأول',
+    titleEn: 'Vocational Education – Grade 6 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g6_vocational_sem1.json (NCCD)',
+  },
+  {
+    id: G6_VOCATIONAL_S2_BOOK_ID,
+    gradeId: 'grade-6',
+    subjectId: 'vocational-education',
+    titleAr: 'التربية المهنية – الصف السادس – الفصل الثاني',
+    titleEn: 'Vocational Education – Grade 6 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g6_vocational_sem2.json (NCCD)',
+  },
+  {
+    id: G6_PE_S1_BOOK_ID,
+    gradeId: 'grade-6',
+    subjectId: 'physical-education',
+    titleAr: 'التربية الرياضية – الصف السادس – الفصل الأول',
+    titleEn: 'Physical Education – Grade 6 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g6_physical_education_sem1.json (NCCD)',
+  },
+  {
+    id: G6_ART_S1_BOOK_ID,
+    gradeId: 'grade-6',
+    subjectId: 'creative-arts',
+    titleAr: 'التربية الفنية – الصف السادس',
+    titleEn: 'Art Education – Grade 6',
+    semester: 1,
+    source: 'iqra_curriculum_g6_art_sem1.json (NCCD)',
+  },
+  {
+    id: G6_ENGLISH_S1_BOOK_ID,
+    gradeId: 'grade-6',
+    subjectId: 'english',
+    titleAr: 'اللغة الإنجليزية – الصف السادس – الفصل الأول',
+    titleEn: 'English – Grade 6 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g6_english_sem1.json (Pearson / York Press, third-party)',
+  },
+  {
+    id: G6_ENGLISH_S2_BOOK_ID,
+    gradeId: 'grade-6',
+    subjectId: 'english',
+    titleAr: 'اللغة الإنجليزية – الصف السادس – الفصل الثاني',
+    titleEn: 'English – Grade 6 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g6_english_sem2.json (Pearson / York Press, third-party)',
+  },
+  {
+    id: G6_DIGITAL_S1_BOOK_ID,
+    gradeId: 'grade-6',
+    subjectId: 'digital-literacy',
+    titleAr: 'المهارات الرقمية – الصف السادس – الفصل الأول',
+    titleEn: 'Digital Skills – Grade 6 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g6_digital_sem1.json (NCCD)',
+  },
+  {
+    id: G6_ARABIC_S1_BOOK_ID,
+    gradeId: 'grade-6',
+    subjectId: 'arabic',
+    titleAr: 'اللغة العربية – الصف السادس – الفصل الأول',
+    titleEn: 'Arabic – Grade 6 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g6_arabic_sem1.json (NCCD)',
+  },
+  {
+    id: G6_ARABIC_S2_BOOK_ID,
+    gradeId: 'grade-6',
+    subjectId: 'arabic',
+    titleAr: 'اللغة العربية – الصف السادس – الفصل الثاني',
+    titleEn: 'Arabic – Grade 6 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g6_arabic_sem2.json (NCCD)',
+  },
+  {
+    id: G6_SCIENCE_S1_BOOK_ID,
+    gradeId: 'grade-6',
+    subjectId: 'science',
+    titleAr: 'العلوم – الصف السادس – الفصل الأول',
+    titleEn: 'Science – Grade 6 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g6_science_sem1.json (NCCD)',
+  },
+  {
+    id: G6_SCIENCE_S2_BOOK_ID,
+    gradeId: 'grade-6',
+    subjectId: 'science',
+    titleAr: 'العلوم – الصف السادس – الفصل الثاني',
+    titleEn: 'Science – Grade 6 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g6_science_sem2.json (NCCD)',
+  },
+  {
+    id: G7_SCIENCE_S1_BOOK_ID,
+    gradeId: 'grade-7',
+    subjectId: 'science',
+    titleAr: 'العلوم – الصف السابع – الفصل الأول',
+    titleEn: 'Science – Grade 7 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g7_science_sem1.json (NCCD)',
+  },
+  {
+    id: G7_SCIENCE_S2_BOOK_ID,
+    gradeId: 'grade-7',
+    subjectId: 'science',
+    titleAr: 'العلوم – الصف السابع – الفصل الثاني',
+    titleEn: 'Science – Grade 7 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g7_science_sem2.json (NCCD)',
+  },
+  {
+    id: G7_DIGITAL_S1_BOOK_ID,
+    gradeId: 'grade-7',
+    subjectId: 'digital-literacy',
+    titleAr: 'المهارات الرقمية – الصف السابع – الفصل الأول',
+    titleEn: 'Digital Skills – Grade 7 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g7_digital_sem1.json (NCCD)',
+  },
+  {
+    id: G7_DIGITAL_S2_BOOK_ID,
+    gradeId: 'grade-7',
+    subjectId: 'digital-literacy',
+    titleAr: 'المهارات الرقمية – الصف السابع – الفصل الثاني',
+    titleEn: 'Digital Skills – Grade 7 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g7_digital_sem2.json (NCCD)',
+  },
+  {
+    id: G7_SOCIAL_S1_BOOK_ID,
+    gradeId: 'grade-7',
+    subjectId: 'social',
+    titleAr: 'الدراسات الاجتماعية – الصف السابع – الفصل الأول',
+    titleEn: 'Social Studies – Grade 7 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g7_social_sem1.json (NCCD)',
+  },
+  {
+    id: G7_SOCIAL_S2_BOOK_ID,
+    gradeId: 'grade-7',
+    subjectId: 'social',
+    titleAr: 'الدراسات الاجتماعية – الصف السابع – الفصل الثاني',
+    titleEn: 'Social Studies – Grade 7 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g7_social_sem2.json (NCCD)',
+  },
+  {
+    id: G7_FINLIT_S1_BOOK_ID,
+    gradeId: 'grade-7',
+    subjectId: 'financial-literacy',
+    titleAr: 'الثقافة المالية – الصف السابع – الفصل الأول',
+    titleEn: 'Financial Literacy – Grade 7 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g7_financial_literacy_sem1.json (NCCD)',
+  },
+  {
+    id: G7_FINLIT_S2_BOOK_ID,
+    gradeId: 'grade-7',
+    subjectId: 'financial-literacy',
+    titleAr: 'الثقافة المالية – الصف السابع – الفصل الثاني',
+    titleEn: 'Financial Literacy – Grade 7 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g7_financial_literacy_sem2.json (NCCD)',
+  },
+  {
+    id: G7_VOC_S1_BOOK_ID,
+    gradeId: 'grade-7',
+    subjectId: 'vocational-education',
+    titleAr: 'التربية المهنية – الصف السابع – الفصل الأول',
+    titleEn: 'Vocational Education – Grade 7 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g7_vocational_sem1.json (NCCD)',
+  },
+  {
+    id: G7_VOC_S2_BOOK_ID,
+    gradeId: 'grade-7',
+    subjectId: 'vocational-education',
+    titleAr: 'التربية المهنية – الصف السابع – الفصل الثاني',
+    titleEn: 'Vocational Education – Grade 7 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g7_vocational_sem2.json (NCCD)',
+  },
+  {
+    id: G7_CREATIVE_ARTS_BOOK_ID,
+    gradeId: 'grade-7',
+    subjectId: 'creative-arts',
+    titleAr: 'التربية الفنّيّة والموسيقيّة والمسرحيّة – الصف السابع',
+    titleEn: 'Art, Music and Drama Education – Grade 7',
+    // Not actually Semester 1 — this book has no semester split at all.
+    // `semester` is required on KBBook, so 1 is used as the same technical
+    // placeholder the id-namespacing scope uses (see g7CreativeArts.ts).
+    semester: 1,
+    source: 'iqra_curriculum_g7_creative_arts.json (NCCD)',
+  },
+  {
+    id: G7_PE_S1_BOOK_ID,
+    gradeId: 'grade-7',
+    subjectId: 'physical-education',
+    titleAr: 'التربية الرياضية – الصف السابع – الفصل الأول',
+    titleEn: 'Physical Education – Grade 7 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g7_physical_education_sem1.json (NCCD)',
+  },
+  {
+    id: G7_PE_S2_BOOK_ID,
+    gradeId: 'grade-7',
+    subjectId: 'physical-education',
+    titleAr: 'التربية الرياضية – الصف السابع – الفصل الثاني',
+    titleEn: 'Physical Education – Grade 7 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g7_physical_education_sem2.json (NCCD)',
+  },
+  {
+    id: G7_ARABIC_S1_BOOK_ID,
+    gradeId: 'grade-7',
+    subjectId: 'arabic',
+    titleAr: 'اللغة العربية – الصف السابع – الفصل الأول',
+    titleEn: 'Arabic – Grade 7 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g7_arabic_sem1.json (NCCD)',
+  },
+  {
+    id: G7_ARABIC_S2_BOOK_ID,
+    gradeId: 'grade-7',
+    subjectId: 'arabic',
+    titleAr: 'اللغة العربية – الصف السابع – الفصل الثاني',
+    titleEn: 'Arabic – Grade 7 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g7_arabic_sem2.json (NCCD)',
+  },
+  {
+    id: G7_ENG_S1_BOOK_ID,
+    gradeId: 'grade-7',
+    subjectId: 'english',
+    titleAr: 'اللغة الإنجليزية – الصف السابع – الفصل الأول',
+    titleEn: 'English – Grade 7 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g7_eng_sem1.json (NCCD)',
+  },
+  {
+    id: G7_ENG_S2_BOOK_ID,
+    gradeId: 'grade-7',
+    subjectId: 'english',
+    titleAr: 'اللغة الإنجليزية – الصف السابع – الفصل الثاني',
+    titleEn: 'English – Grade 7 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g7_eng_sem2.json (NCCD)',
+  },
+  {
+    id: G8_ARABIC_S1_BOOK_ID,
+    gradeId: 'grade-8',
+    subjectId: 'arabic',
+    titleAr: 'اللغة العربية – الصف الثامن – الفصل الأول',
+    titleEn: 'Arabic – Grade 8 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g8_arabic_sem1.json (NCCD)',
+  },
+  {
+    id: G8_ARABIC_S2_BOOK_ID,
+    gradeId: 'grade-8',
+    subjectId: 'arabic',
+    titleAr: 'اللغة العربية – الصف الثامن – الفصل الثاني',
+    titleEn: 'Arabic – Grade 8 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g8_arabic_sem2.json (NCCD)',
+  },
+  {
+    id: G8_ISLAMIC_S1_BOOK_ID,
+    gradeId: 'grade-8',
+    subjectId: 'islamic',
+    titleAr: 'التربية الإسلامية – الصف الثامن – الفصل الأول',
+    titleEn: 'Islamic Education – Grade 8 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g8_islamic_sem1.json (NCCD)',
+  },
+  {
+    id: G8_ISLAMIC_S2_BOOK_ID,
+    gradeId: 'grade-8',
+    subjectId: 'islamic',
+    titleAr: 'التربية الإسلامية – الصف الثامن – الفصل الثاني',
+    titleEn: 'Islamic Education – Grade 8 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g8_islamic_sem2.json (NCCD)',
+  },
+  {
+    id: G8_ENG_S1_BOOK_ID,
+    gradeId: 'grade-8',
+    subjectId: 'english',
+    titleAr: 'اللغة الإنجليزية – الصف الثامن – الفصل الأول',
+    titleEn: 'English – Grade 8 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g8_eng_sem1.json (NCCD)',
+  },
+  {
+    id: G8_ENG_S2_BOOK_ID,
+    gradeId: 'grade-8',
+    subjectId: 'english',
+    titleAr: 'اللغة الإنجليزية – الصف الثامن – الفصل الثاني',
+    titleEn: 'English – Grade 8 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g8_eng_sem2.json (NCCD)',
+  },
+  {
+    id: G8_SCIENCE_S1_BOOK_ID,
+    gradeId: 'grade-8',
+    subjectId: 'science',
+    titleAr: 'العلوم – الصف الثامن – الفصل الأول',
+    titleEn: 'Science – Grade 8 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g8_science_sem1.json (NCCD)',
+  },
+  {
+    id: G8_SCIENCE_S2_BOOK_ID,
+    gradeId: 'grade-8',
+    subjectId: 'science',
+    titleAr: 'العلوم – الصف الثامن – الفصل الثاني',
+    titleEn: 'Science – Grade 8 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g8_science_sem2.json (NCCD)',
+  },
+  {
+    id: G9_CIV_S1_BOOK_ID,
+    gradeId: 'grade-9',
+    subjectId: 'civic-education',
+    titleAr: 'التربية الوطنية والمدنية – الصف التاسع – الفصل الأول',
+    titleEn: 'National and Civic Education – Grade 9 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g9_civic_education_sem1.json (NCCD)',
+  },
+  {
+    id: G9_CIV_S2_BOOK_ID,
+    gradeId: 'grade-9',
+    subjectId: 'civic-education',
+    titleAr: 'التربية الوطنية والمدنية – الصف التاسع – الفصل الثاني',
+    titleEn: 'National and Civic Education – Grade 9 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g9_civic_education_sem2.json (NCCD)',
+  },
+  {
+    id: CIV_S1_BOOK_ID,
+    gradeId: 'grade-10',
+    subjectId: 'civic-education',
+    titleAr: 'التربية الوطنية والمدنية – الصف العاشر – الفصل الأول',
+    titleEn: 'National and Civic Education – Grade 10 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g10_civic_education_sem1.json (NCCD)',
+  },
+  {
+    id: CIV_S2_BOOK_ID,
+    gradeId: 'grade-10',
+    subjectId: 'civic-education',
+    titleAr: 'التربية الوطنية والمدنية – الصف العاشر – الفصل الثاني',
+    titleEn: 'National and Civic Education – Grade 10 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g10_civic_education_sem2.json (NCCD)',
+  },
+  {
+    id: G9_PE_S1_BOOK_ID,
+    gradeId: 'grade-9',
+    subjectId: 'physical-education',
+    titleAr: 'التربية الرياضية – الصف التاسع – الفصل الأول',
+    titleEn: 'Physical Education – Grade 9 – Semester 1',
+    semester: 1,
+    source: 'iqra_curriculum_g9_physical_education_sem1.json (NCCD)',
+  },
+  {
+    id: G9_PE_S2_BOOK_ID,
+    gradeId: 'grade-9',
+    subjectId: 'physical-education',
+    titleAr: 'التربية الرياضية – الصف التاسع – الفصل الثاني',
+    titleEn: 'Physical Education – Grade 9 – Semester 2',
+    semester: 2,
+    source: 'iqra_curriculum_g9_physical_education_sem2.json (NCCD)',
   },
 ];
 
@@ -255,7 +2740,7 @@ const HARDCODED_KB_LESSONS: HardcodedKBLesson[] = [
     summaryAr:
       'اقترح نيلز بور نموذجًا لذرة الهيدروجين يقوم على أن الإلكترونات تتحرك في مدارات محددة حول النواة. كل مدار له طاقة ثابتة. عندما ينتقل الإلكترون من مستوى طاقة أعلى إلى أدنى يُطلق طاقة على شكل فوتون، وعندما يمتص طاقة ينتقل إلى مستوى أعلى. هذا يفسر الطيف الذري لذرة الهيدروجين.',
     summaryEn:
-      "Niels Bohr proposed that electrons orbit the nucleus in fixed energy levels. When an electron jumps from a higher to a lower energy level it emits a photon of light, and when it absorbs energy it jumps to a higher level. This explains the discrete line spectrum of hydrogen. Energy of each orbit: E = −13.6 / n² eV.",
+      "Niels Bohr proposed that electrons orbit the nucleus in fixed energy levels. When an electron jumps from a higher to a lower energy level it emits a photon of light, and when it absorbs energy it jumps to a higher level. This explains the discrete line spectrum of hydrogen. Energy of level n: Eₙ = −R_H / n², with R_H = 2.18 × 10⁻¹⁸ J.",
     keyConceptsAr: [
       'مستويات الطاقة (n = 1, 2, 3, ...)',
       'انتقال الإلكترون بين المستويات',
@@ -276,14 +2761,18 @@ const HARDCODED_KB_LESSONS: HardcodedKBLesson[] = [
       { ar: 'الفوتون', en: 'Photon', definitionAr: 'حزمة من الطاقة الكهرومغناطيسية تُطلق أو تُمتص عند انتقال الإلكترون', definitionEn: 'A quantum of electromagnetic energy emitted or absorbed during electron transitions' },
       { ar: 'الكم', en: 'Quantum', definitionAr: 'مقدار محدد من الطاقة ينبعث من الذرة المثارة نتيجة انتقال الإلكترون', definitionEn: 'A discrete packet of energy emitted when an electron transitions between energy levels' },
     ],
+    // The book (chem S1 pp.16–18) works in joules with Rydberg's constant;
+    // it never uses 13.6 eV, so a key in eV would not match its answers.
     rulesAr: [
-      'طاقة المستوى: E = −13.6 / n² إلكترون فولت',
+      'طاقة المستوى: Eₙ = −R_H / n²، حيث R_H = 2.18 × 10⁻¹⁸ J (ثابت ريدبيرغ)',
+      'فرق الطاقة بين مستويين: |ΔE| = R_H (1/n₁² − 1/n₂²)، ويقاس بالجول',
       'كلما زادت n ابتعد المستوى عن النواة وزادت طاقته',
       'الانتقال إلى مستوى أدنى = انبعاث ضوء',
       'الانتقال إلى مستوى أعلى = امتصاص طاقة',
     ],
     rulesEn: [
-      'Energy of level n: E = −13.6 / n² eV',
+      'Energy of level n: Eₙ = −R_H / n², where R_H = 2.18 × 10⁻¹⁸ J (Rydberg constant)',
+      'Energy difference between two levels: |ΔE| = R_H (1/n₁² − 1/n₂²), in joules',
       'Higher n = farther from nucleus, higher energy',
       'Transition to lower level → photon emission',
       'Transition to higher level → energy absorption',
@@ -295,45 +2784,82 @@ const HARDCODED_KB_LESSONS: HardcodedKBLesson[] = [
     order: 2,
     titleAr: 'النموذج الميكانيكي الموجي للذرة',
     titleEn: 'Wave-Mechanical Model of the Atom',
+    // What chem S1 pp.20–23 teach. Heisenberg and Pauli are not in the book;
+    // Aufbau, Hund and the filling order are the NEXT lesson (pp.30–31) and
+    // live on «التوزيع الإلكتروني للذرات» below.
     summaryAr:
-      'يستند النموذج الميكانيكي الموجي على أن الإلكترون يمتلك طبيعة جسيمية وموجية. لا يمكن تحديد مكان الإلكترون وسرعته معًا (مبدأ هايزنبرغ). تُستخدم الأفلاك (Orbitals) وهي مناطق ثلاثية الأبعاد حول النواة. تُوصف بأربعة أعداد كمية وأنواع: s و p و d و f.',
+      'لم يفسّر نموذج بور أطياف ذرات العناصر غير الهيدروجين، فوضع شرودنغر النموذج الميكانيكي الموجي: أكبر احتمال لوجود الإلكترون في منطقة حول النواة تشبه السحابة تُسمّى الفلك. ونتج من حل معادلته الموجية أعداد الكم: الرئيس والفرعي والمغناطيسي، وأُضيف إليها عدد الكم المغزلي؛ وبها يوصف وجود الإلكترون وطاقته وشكل الفلك واتجاهه.',
     summaryEn:
-      'The wave-mechanical model treats the electron as both a particle and a wave. It is impossible to simultaneously know the exact position and momentum of an electron (Heisenberg Uncertainty Principle). Electrons occupy orbitals — three-dimensional regions of high electron probability, described by four quantum numbers: s, p, d, f types.',
+      "Bohr's model could not explain the spectra of atoms other than hydrogen, so Schrödinger proposed the wave-mechanical model: the electron is most likely found in a cloud-like region around the nucleus called an orbital. Solving his wave equation gives the principal, angular (subsidiary) and magnetic quantum numbers, and a fourth, the spin quantum number, was added; together they describe the electron's location, its energy, and the orbital's shape and orientation.",
     keyConceptsAr: [
-      'مبدأ هايزنبرغ للشك',
-      'الأفلاك: s و p و d و f',
-      'الأعداد الكمية: الرئيسي n، الثانوي l، المغناطيسي ml، الغزلي ms',
-      'مبدأ أوفباو',
-      'قاعدة هوند',
-      'مبدأ باولي للاستبعاد',
+      'النظرية الميكانيكية الموجية (شرودنغر)',
+      'الفلك',
+      'أعداد الكم: الرئيس n، الفرعي l، المغناطيسي ml، المغزلي ms',
+      'أشكال أفلاك المستويين الفرعيين s و p',
+      'عدد الأفلاك في المستوى الرئيس = n²',
+      'السعة القصوى للمستوى الرئيس = 2n²',
     ],
     keyConceptsEn: [
-      "Heisenberg's Uncertainty Principle",
-      'Orbitals: s, p, d, f types',
-      'Quantum numbers: principal n, azimuthal l, magnetic ml, spin ms',
-      'Aufbau principle',
-      "Hund's rule",
-      'Pauli exclusion principle',
+      'Wave-mechanical theory (Schrödinger)',
+      'Orbital',
+      'Quantum numbers: principal n, angular l, magnetic ml, spin ms',
+      'Shapes of s and p orbitals',
+      'Number of orbitals in a main level = n²',
+      'Maximum electrons in a main level = 2n²',
     ],
     keyTerms: [
       { ar: 'الفلك', en: 'Orbital', definitionAr: 'منطقة فراغية حول النواة يكون فيها احتمال وجود الإلكترونات أكبر ما يمكن', definitionEn: 'A region of space around the nucleus where there is the highest probability of finding electrons' },
-      { ar: 'مبدأ أوفباو', en: 'Aufbau Principle', definitionAr: 'امتلاء الأفلاك بالإلكترونات وفقًا لتزايد طاقاتها من الأدنى إلى الأعلى', definitionEn: 'Electrons fill orbitals starting from the lowest energy level then progressively higher levels' },
-      { ar: 'قاعدة هوند', en: "Hund's Rule", definitionAr: 'توزع الإلكترونات بصورة منفردة على أفلاك المستوى الفرعي الواحد قبل الاقتران', definitionEn: 'Electrons occupy orbitals of the same subshell singly before pairing, with parallel spins' },
-      { ar: 'مبدأ باولي', en: 'Pauli Exclusion Principle', definitionAr: 'لا يمكن لإلكترونين في نفس الذرة أن يكون لهما نفس الأعداد الكمية الأربعة', definitionEn: 'No two electrons in an atom can have identical sets of all four quantum numbers' },
+      { ar: 'أعداد الكم', en: 'Quantum Numbers', definitionAr: 'أعداد نتجت من حل معادلة شرودنغر الموجية: الرئيس والفرعي والمغناطيسي، وأُضيف إليها عدد الكم المغزلي', definitionEn: "Numbers from solving Schrödinger's wave equation (principal, angular, magnetic), with the spin quantum number added as a fourth" },
+      { ar: 'النظرية الميكانيكية الموجية', en: 'Wave Mechanical Theory', definitionAr: 'تصوّر شرودنغر لحركة الإلكترون الموجية حول النواة، ويصف الإلكترون بأكبر احتمال لوجوده في الفلك', definitionEn: "Schrödinger's description of the electron's wave motion around the nucleus, locating it by the highest probability of finding it in an orbital" },
     ],
     rulesAr: [
-      'المستوى الفرعي s يتسع لـ 2 إلكترون',
-      'المستوى الفرعي p يتسع لـ 6 إلكترونات',
-      'المستوى الفرعي d يتسع لـ 10 إلكترونات',
-      'المستوى الفرعي f يتسع لـ 14 إلكترونًا',
-      'ترتيب الملء: 1s 2s 2p 3s 3p 4s 3d 4p 5s 4d 5p 6s 4f 5d 6p',
+      'عدد المستويات الفرعية في المستوى الرئيس يساوي n',
+      'المستوى الفرعي s فيه فلك واحد ويتسع لـ 2 إلكترون',
+      'المستوى الفرعي p فيه 3 أفلاك ويتسع لـ 6 إلكترونات',
+      'المستوى الفرعي d فيه 5 أفلاك ويتسع لـ 10 إلكترونات',
+      'المستوى الفرعي f فيه 7 أفلاك ويتسع لـ 14 إلكترونًا',
+      'عدد الأفلاك في المستوى الرئيس = n²، والسعة القصوى = 2n²',
+      'لا يتسع الفلك لأكثر من إلكترونين، يدوران حول نفسيهما باتجاهين متعاكسين',
     ],
     rulesEn: [
-      's subshell holds up to 2 electrons',
-      'p subshell holds up to 6 electrons',
-      'd subshell holds up to 10 electrons',
-      'f subshell holds up to 14 electrons',
-      'Filling order (Aufbau): 1s 2s 2p 3s 3p 4s 3d 4p 5s 4d 5p',
+      'A main level n has n sublevels',
+      's sublevel: 1 orbital, up to 2 electrons',
+      'p sublevel: 3 orbitals, up to 6 electrons',
+      'd sublevel: 5 orbitals, up to 10 electrons',
+      'f sublevel: 7 orbitals, up to 14 electrons',
+      'Orbitals in main level n = n²; maximum electrons = 2n²',
+      'An orbital holds at most two electrons, spinning in opposite directions',
+    ],
+  },
+  {
+    // Enrichment for «التوزيع الإلكتروني للذرات» (chem S1 pp.30–38); the
+    // definitions are the book's glossary (pp.75–76). Its unit is superseded,
+    // so it serves only as content for the NCCD lesson of the same title.
+    id: 'kbl-chem-2-0',
+    unitId: 'kbu-chem-2',
+    order: 0,
+    titleAr: 'التوزيع الإلكتروني للذرات',
+    titleEn: 'Electronic Configuration',
+    summaryAr:
+      'تتوزع الإلكترونات في كل مستوى وفق مبادئ تحقق الاستقرار للذرات: مبدأ أوفباو يملأ المستويات الأدنى طاقة أولًا، وقاعدة هوند توزع الإلكترونات منفردة على أفلاك المستوى الفرعي الواحد قبل اقترانها. ويحدد التوزيع الإلكتروني موقع العنصر في الجدول الدوري وصفاته العامة.',
+    summaryEn:
+      "Electrons fill each level by principles that keep the atom stable: the Aufbau principle fills the lowest-energy levels first, and Hund's rule spreads electrons singly over the orbitals of one sublevel before they pair. The configuration fixes an element's place in the periodic table and its general properties.",
+    keyConceptsAr: ['مبدأ أوفباو', 'قاعدة هوند', 'ترتيب ملء المستويات الفرعية', 'العناصر الممثلة', 'العناصر الانتقالية', 'طاقة التأين'],
+    keyConceptsEn: ['Aufbau principle', "Hund's rule", 'Sublevel filling order', 'Representative elements', 'Transition elements', 'Ionization energy'],
+    keyTerms: [
+      { ar: 'مبدأ أوفباو', en: 'Aufbau Principle', definitionAr: 'توزع الإلكترونات في أدنى مستوى للطاقة أولًا، ثم تملأ المستويات العليا للطاقة', definitionEn: 'Electrons occupy the lowest energy level first, then fill the higher levels' },
+      { ar: 'قاعدة هوند', en: "Hund's Rule", definitionAr: 'توزع الإلكترونات بصورة منفردة على أفلاك المستوى الفرعي الواحد في اتجاه الغزل نفسه، ثم إضافة ما تبقى من إلكترونات إلى الأفلاك في اتجاه مغزلي معاكس', definitionEn: 'Electrons occupy the orbitals of one sublevel singly with the same spin before the rest are added with opposite spin' },
+      { ar: 'العناصر الممثلة', en: 'The Representative Elements', definitionAr: 'عناصر المجموعات ذوات الأرقام (1، 2، 13–18) في الجدول الدوري، وينتهي توزيعها الإلكتروني بالمستوى الفرعي s أو p', definitionEn: 'Elements of groups 1, 2 and 13–18, whose configuration ends in an s or p sublevel' },
+      { ar: 'العناصر الانتقالية', en: 'Transition Elements', definitionAr: 'عناصر تقع في وسط الجدول الدوري، ويضاف الإلكترون الأخير في توزيعها الإلكتروني إلى المستوى الفرعي d أو f', definitionEn: 'Elements in the middle of the periodic table whose last electron enters a d or f sublevel' },
+      { ar: 'طاقة التأين', en: 'Ionization Energy', definitionAr: 'الحد الأدنى من الطاقة اللازمة لنزع الإلكترون الأبعد عن النواة في الحالة الغازية للذرة أو الأيون', definitionEn: 'The minimum energy needed to remove the outermost electron from a gaseous atom or ion' },
+    ],
+    rulesAr: [
+      'ترتيب ملء المستويات الفرعية: 1s، 2s، 2p، 3s، 3p، 4s، 3d، 4p، 5s، 4d، 5p',
+      'تُملأ أفلاك المستوى الفرعي الواحد بإلكترون واحد لكل فلك قبل الاقتران (قاعدة هوند)',
+    ],
+    rulesEn: [
+      'Sublevel filling order: 1s, 2s, 2p, 3s, 3p, 4s, 3d, 4p, 5s, 4d, 5p',
+      "Orbitals of one sublevel take one electron each before any pair (Hund's rule)",
     ],
   },
 
@@ -458,8 +2984,9 @@ const HARDCODED_KB_LESSONS: HardcodedKBLesson[] = [
       'تتناول الوحدة الخامسة التفاعلات الكيميائية: أنواعها، تمثيلها بمعادلات، وربطها بالحسابات والتطبيقات الصفية. يمكن دعم الحصة بورقة عمل التفاعلات وملخص الوحدة الخامسة.',
     summaryEn:
       'Unit 5 covers chemical reactions: types, equation representation, and classroom applications. Support lessons with the reactions worksheet and Unit 5 summary.',
-    keyConceptsAr: ['أنواع التفاعلات', 'المعادلة الكيميائية', 'حفظ الكتلة', 'تطبيقات حياتية'],
-    keyConceptsEn: ['Reaction types', 'Chemical equations', 'Conservation of mass', 'Real-life applications'],
+    // The lesson's own terms (chem S2 p.10), not generic headings.
+    keyConceptsAr: ['التغير الكيميائي', 'المعادلة الكيميائية الموزونة', 'قانون حفظ الكتلة', 'تفاعل الاحتراق', 'تفاعل الاتحاد', 'تفاعل التحلل (التفكك)', 'تفاعل الإحلال الأحادي'],
+    keyConceptsEn: ['Chemical change', 'Balanced chemical equation', 'Law of conservation of mass', 'Combustion reaction', 'Combination reaction', 'Decomposition reaction', 'Single displacement reaction'],
     keyTerms: [
       { ar: 'التفاعل الكيميائي', en: 'Chemical Reaction', definitionAr: 'تغيّر ينتج مواد جديدة بخواص مختلفة عن المواد المتفاعلة', definitionEn: 'A change that produces new substances with different properties from the reactants' },
     ],
@@ -508,24 +3035,48 @@ const HARDCODED_KB_LESSONS: HardcodedKBLesson[] = [
     examplesAr: ['f(x) = 1/(x − 2): مجاله ℝ \\ {2}، مقاربة رأسية x = 2', 'f(x) = (x + 1)/(x² − 4): مجاله ℝ \\ {2, −2}'],
     examplesEn: ['f(x) = 1/(x − 2): domain ℝ \\ {2}, vertical asymptote x = 2', 'f(x) = (x + 1)/(x² − 4): domain ℝ \\ {2, −2}'],
   },
+  // The book (math S2) teaches composition (L3, p.25) and the inverse with
+  // the radical function (L4, pp.32–41) as two lessons; this used to be one
+  // merged row that, by prefix match, gave «تركيب الاقترانات» the inverse
+  // content and left «الاقتران العكسي» with none.
   {
     id: 'kbl-math-1-3',
     unitId: 'kbu-math-1',
     order: 3,
-    titleAr: 'تركيب الاقترانات والاقتران العكسي والاقتران الجذري',
-    titleEn: 'Function Composition, Inverse, and Radical Functions',
+    titleAr: 'تركيب الاقترانات',
+    titleEn: 'Composition of Functions',
     summaryAr:
-      'تركيب الاقترانات: (f∘g)(x) = f(g(x))، نطبق g أولًا ثم f. الاقتران العكسي f⁻¹ يعكس العلاقة: إذا كان f(a) = b فإن f⁻¹(b) = a، وشرطه أن يكون الاقتران تقابلًا. الاقتران الجذري: f(x) = √x له مجال x ≥ 0.',
+      'الاقتران المركب (f∘g)(x) = f(g(x)): نطبق g أولًا ثم نطبق f على الناتج، ويُسمّى f و g مركبتيه. يُوجد للتركيب شرط: أن تقع قيم g(x) في مجال f، فمجال f∘g هو قيم x من مجال g التي تكون g(x) عندها في مجال f. ونجد قيمة الاقتران المركب لعدد معطى، أو قاعدته إذا علمت قاعدتا مركبتيه. والتركيب ليس تبديليًا: f∘g لا يساوي g∘f عمومًا.',
     summaryEn:
-      "Function composition: (f∘g)(x) = f(g(x)) — apply g first, then f. The inverse function f⁻¹ reverses the mapping: if f(a) = b then f⁻¹(b) = a. An inverse exists only when f is bijective. Radical function: f(x) = √x has domain x ≥ 0. The graph of f⁻¹ is the reflection of f's graph across y = x.",
-    keyConceptsAr: ['تركيب الاقترانات f∘g', 'الاقتران العكسي f⁻¹', 'شرط وجود الاقتران العكسي', 'الاقتران الجذري √x', 'انعكاس الرسم البياني حول y = x'],
-    keyConceptsEn: ['Function composition (f∘g)', 'Inverse function f⁻¹', 'Conditions for inverse to exist', 'Radical function √x', 'Graph reflection across y = x'],
+      'The composite function (f∘g)(x) = f(g(x)): apply g first, then apply f to the result; f and g are its components. Composition needs g(x) to lie in the domain of f, so the domain of f∘g is the x in the domain of g whose g(x) is in the domain of f. We evaluate a composite at a given number or find its rule from the rules of its components. Composition is not commutative: f∘g generally differs from g∘f.',
+    keyConceptsAr: ['الاقتران المركب f∘g', 'المركبتان', 'شرط تركيب اقترانين', 'مجال الاقتران المركب', 'إيجاد قيمة الاقتران المركب وقاعدته', 'التركيب ليس تبديليًا'],
+    keyConceptsEn: ['Composite function f∘g', 'Components', 'Condition for composing two functions', 'Domain of a composite', 'Evaluating a composite and finding its rule', 'Composition is not commutative'],
     keyTerms: [
-      { ar: 'تركيب الاقترانات', en: 'Function Composition', definitionAr: '(f∘g)(x) = f(g(x)): تطبيق g أولًا ثم f على النتيجة', definitionEn: '(f∘g)(x) = f(g(x)): apply g first, then apply f to the result' },
-      { ar: 'الاقتران العكسي', en: 'Inverse Function', definitionAr: 'f⁻¹ هو الاقتران الذي يعكس تأثير f: f(f⁻¹(x)) = x', definitionEn: 'f⁻¹ reverses the effect of f: f(f⁻¹(x)) = x for all x in the domain' },
+      { ar: 'تركيب الاقترانات', en: 'Composition of Functions', definitionAr: '(f∘g)(x) = f(g(x)): تطبيق g أولًا ثم f على الناتج', definitionEn: '(f∘g)(x) = f(g(x)): apply g first, then apply f to the result' },
+      { ar: 'الاقتران المركب', en: 'Composite Function', definitionAr: 'الاقتران الناتج من تركيب اقترانين، ومجاله قيم x من مجال g التي تقع g(x) عندها في مجال f', definitionEn: 'The function made by composing two functions; its domain is the x in the domain of g with g(x) in the domain of f' },
     ],
-    examplesAr: ['إذا f(x) = x + 3 و g(x) = 2x، فإن (f∘g)(x) = 2x + 3', 'عكس f(x) = 2x − 4 هو f⁻¹(x) = (x + 4)/2'],
-    examplesEn: ['If f(x) = x + 3 and g(x) = 2x, then (f∘g)(x) = 2x + 3', 'Inverse of f(x) = 2x − 4 is f⁻¹(x) = (x + 4)/2'],
+    examplesAr: ['إذا f(x) = 3x + 5 و g(x) = 2x² − 6، فإن (f∘g)(x) = 6x² − 13، و (f∘g)(−2) = 11', '(g∘f)(x) = 18x² + 60x + 44 ≠ (f∘g)(x)'],
+    examplesEn: ['If f(x) = 3x + 5 and g(x) = 2x² − 6, then (f∘g)(x) = 6x² − 13 and (f∘g)(−2) = 11', '(g∘f)(x) = 18x² + 60x + 44 ≠ (f∘g)(x)'],
+  },
+  {
+    id: 'kbl-math-1-4',
+    unitId: 'kbu-math-1',
+    order: 4,
+    titleAr: 'الاقتران العكسي',
+    titleEn: 'Inverse Function',
+    summaryAr:
+      'الاقتران العكسي f⁻¹ يعكس عمل f: إذا كان f(a) = b فإن f⁻¹(b) = a، فمجال f⁻¹ هو مدى f ومداه مجال f. يكون للاقتران اقتران عكسي إذا كان اقتران واحد لواحد، ونتحقق من ذلك باختبار الخط الأفقي. لإيجاد f⁻¹ نكتب y = f(x) ونجعل x موضوع القانون ثم نبدل المتغيرين. التمثيل البياني لـ f⁻¹ انعكاس لتمثيل f حول المستقيم y = x، ويكون f و g عكسيين إذا كان (f∘g)(x) = (g∘f)(x) = x (الاقتران المحايد). وقد ينتج من إيجاد الاقتران العكسي اقتران جذري، أي اقتران يحوي جذرًا لمقدار جبري.',
+    summaryEn:
+      'The inverse f⁻¹ undoes f: if f(a) = b then f⁻¹(b) = a, so the domain of f⁻¹ is the range of f and its range is the domain of f. A function has an inverse when it is one-to-one, checked with the horizontal-line test. To find f⁻¹, write y = f(x), make x the subject, then swap the variables. The graph of f⁻¹ is the reflection of f in the line y = x, and f and g are inverses when (f∘g)(x) = (g∘f)(x) = x (the identity function). Finding an inverse can give a radical function: one that contains a root of an algebraic expression.',
+    keyConceptsAr: ['العلاقة العكسية', 'الاقتران العكسي f⁻¹', 'اقتران واحد لواحد', 'اختبار الخط الأفقي', 'الاقتران المحايد', 'الانعكاس حول المستقيم y = x', 'الاقتران الجذري'],
+    keyConceptsEn: ['Inverse relation', 'Inverse function f⁻¹', 'One-to-one function', 'Horizontal-line test', 'Identity function', 'Reflection in the line y = x', 'Radical function'],
+    keyTerms: [
+      { ar: 'الاقتران العكسي', en: 'Inverse Function', definitionAr: 'f⁻¹ الاقتران الذي يعكس عمل f، فيكون (f∘f⁻¹)(x) = (f⁻¹∘f)(x) = x', definitionEn: 'f⁻¹ undoes f, so (f∘f⁻¹)(x) = (f⁻¹∘f)(x) = x' },
+      { ar: 'اقتران واحد لواحد', en: 'One-to-One Function', definitionAr: 'اقتران لا يرتبط فيه عنصران مختلفان من المجال بالعنصر نفسه من المدى؛ ولا يقطع أي خط أفقي تمثيله البياني في أكثر من نقطة', definitionEn: 'A function where no two domain elements share an image; no horizontal line meets its graph more than once' },
+      { ar: 'الاقتران الجذري', en: 'Radical Function', definitionAr: 'اقتران يحوي جذرًا لمقدار جبري؛ مجال الجذر التربيعي القيم التي تجعل ما تحت الجذر ≥ 0، ومجال الجذر ذي الدليل الفردي جميع الأعداد الحقيقية', definitionEn: 'A function containing a root of an algebraic expression; a square root needs the radicand ≥ 0, an odd-index root is defined for all reals' },
+    ],
+    examplesAr: ['عكس f(x) = 4x − 20 هو f⁻¹(x) = (x + 20)/4', 'f(x) = 3x² − 4, x ≥ 0 واحد لواحد، وعكسه f⁻¹(x) = √((x + 4)/3)'],
+    examplesEn: ['The inverse of f(x) = 4x − 20 is f⁻¹(x) = (x + 20)/4', 'f(x) = 3x² − 4, x ≥ 0 is one-to-one, with inverse f⁻¹(x) = √((x + 4)/3)'],
   },
   {
     id: 'kbl-math-1-5',
@@ -566,13 +3117,15 @@ const HARDCODED_KB_LESSONS: HardcodedKBLesson[] = [
     titleAr: 'تقدير ميل المنحنى',
     titleEn: 'Estimating the Slope of a Curve',
     summaryAr:
-      'يُعرَّف ميل المنحنى عند نقطة ما بأنه ميل المماس (المستقيم الذي يلمس المنحنى في تلك النقطة فقط). لتقدير الميل: نرسم المماس بيانيًا ونختار نقطتين عليه ثم نحسب الميل. تطبيق: السرعة اللحظية لجسم متحرك تساوي ميل منحنى الموقع-الزمن عند تلك اللحظة.',
+      // «touches the curve at that point only» is false in general — the
+      // book's own figure (math S2 p.57) shows a tangent crossing the cubic.
+      'ميل المنحنى عند نقطة واقعة عليه يساوي ميل المماس عند تلك النقطة، لذا يختلف ميل المنحنى من نقطة إلى أخرى. لتقدير الميل: نرسم المماس عند النقطة، ونختار نقطتين عليه ثم نحسب ميله. تطبيق: السرعة المتجهة اللحظية تساوي ميل منحنى (الموقع-الزمن) عند تلك اللحظة، والتسارع اللحظي يساوي ميل منحنى (السرعة-الزمن).',
     summaryEn:
       'The slope of a curve at a point is defined as the slope of the tangent line at that point. To estimate it: draw the tangent graphically, pick two points on it, and calculate m = (y₂−y₁)/(x₂−x₁). Application: instantaneous velocity equals the slope of the position-time curve at that moment.',
-    keyConceptsAr: ['المماس: خط يلمس المنحنى في نقطة واحدة', 'ميل المنحنى عند نقطة = ميل المماس', 'تقدير الميل بيانيًا', 'السرعة اللحظية', 'القاطع يصبح مماسًا عند تقليص الفترة الزمنية'],
-    keyConceptsEn: ['Tangent: a line touching the curve at one point', 'Slope of curve at a point = slope of tangent', 'Graphical estimation of slope', 'Instantaneous velocity', 'Secant line approaches tangent as interval shrinks'],
+    keyConceptsAr: ['المماس عند نقطة: المستقيم الذي ميله يساوي ميل المنحنى عند تلك النقطة', 'ميل المنحنى عند نقطة = ميل المماس', 'تقدير الميل بيانيًا', 'السرعة المتجهة اللحظية', 'التسارع اللحظي', 'القاطع يصبح مماسًا عند تقليص الفترة الزمنية'],
+    keyConceptsEn: ['Tangent at a point: the line whose slope equals the curve’s slope there', 'Slope of curve at a point = slope of tangent', 'Graphical estimation of slope', 'Instantaneous velocity', 'Instantaneous acceleration', 'Secant line approaches tangent as interval shrinks'],
     keyTerms: [
-      { ar: 'المماس', en: 'Tangent Line', definitionAr: 'مستقيم يلمس المنحنى في نقطة واحدة فقط ويمثل ميله عند تلك النقطة', definitionEn: 'A line that touches the curve at exactly one point and represents its slope there' },
+      { ar: 'المماس', en: 'Tangent Line', definitionAr: 'المستقيم الذي ميله يساوي ميل المنحنى عند نقطة التماس؛ وقد يقطع المنحنى في نقطة أخرى', definitionEn: "The line whose slope equals the curve's slope at the point of tangency; it may cross the curve elsewhere" },
       { ar: 'القاطع', en: 'Secant Line', definitionAr: 'مستقيم يمر بنقطتين على المنحنى، ويُستخدم لتقريب المماس', definitionEn: 'A line passing through two points on a curve, used to approximate the tangent' },
       { ar: 'السرعة اللحظية', en: 'Instantaneous Velocity', definitionAr: 'السرعة عند لحظة زمنية محددة، تساوي ميل مماس منحنى الموقع-الزمن', definitionEn: 'Speed at a specific instant, equal to the slope of the position-time curve at that moment' },
     ],
@@ -633,15 +3186,17 @@ const HARDCODED_KB_LESSONS: HardcodedKBLesson[] = [
     titleAr: 'المتجهات في المستوى الإحداثي',
     titleEn: 'Vectors in the Coordinate Plane',
     summaryAr:
-      'المتجه كمية تمتلك مقدارًا واتجاهًا. يُمثَّل بقطعة مستقيمة موجَّهة من نقطة البداية إلى نقطة النهاية. الصورة الإحداثية: v = ⟨v₁, v₂⟩. مقدار المتجه: |v| = √(v₁² + v₂²). المتجهان متساويان إذا كانا متطابقَي المقدار والاتجاه.',
+      // Math S2 p.80 terms. Unit vectors are not in the book, and equal
+      // vectors are the next lesson (p.88).
+      'المتجه كمية تمتلك مقدارًا واتجاهًا، ويُمثَّل بقطعة مستقيمة موجَّهة من نقطة البداية إلى نقطة النهاية. الصورة الإحداثية للمتجه v = ⟨v₁, v₂⟩ حيث v₁ المركبة الأفقية و v₂ المركبة الرأسية، ويكون المتجه في الوضع القياسي إذا بدأ من نقطة الأصل (متجه الموقع). مقدار المتجه: |v| = √(v₁² + v₂²)، ويُحدَّد اتجاهه بالزاوية التي يصنعها مع الأفقي. ومن تطبيقاته السرعة المتجهة.',
     summaryEn:
-      'A vector has both magnitude and direction. It is represented by a directed line segment from initial to terminal point. Component form: v = ⟨v₁, v₂⟩. Magnitude: |v| = √(v₁² + v₂²). Two vectors are equal if they have the same magnitude and direction.',
-    keyConceptsAr: ['المقدار والاتجاه', 'الصورة الإحداثية ⟨v₁, v₂⟩', 'مقدار المتجه |v|', 'المتجه الوحدة', 'المتجهات المتساوية'],
-    keyConceptsEn: ['Magnitude and direction', 'Component form ⟨v₁, v₂⟩', 'Magnitude |v|', 'Unit vector', 'Equal vectors'],
+      'A vector has both magnitude and direction and is drawn as a directed segment from initial to terminal point. Component form v = ⟨v₁, v₂⟩, with v₁ the horizontal and v₂ the vertical component; a vector starting at the origin is in standard position (a position vector). Magnitude: |v| = √(v₁² + v₂²); its direction is the angle it makes with the horizontal. Velocity is one application.',
+    keyConceptsAr: ['المقدار والاتجاه', 'المركبة الأفقية والمركبة الرأسية', 'الصورة الإحداثية ⟨v₁, v₂⟩', 'الوضع القياسي ومتجه الموقع', 'مقدار المتجه |v|', 'الاتجاه (الزاوية مع الأفقي)', 'السرعة المتجهة'],
+    keyConceptsEn: ['Magnitude and direction', 'Horizontal and vertical components', 'Component form ⟨v₁, v₂⟩', 'Standard position and position vector', 'Magnitude |v|', 'Direction (angle with the horizontal)', 'Velocity'],
     keyTerms: [
       { ar: 'المتجه', en: 'Vector', definitionAr: 'كمية لها مقدار واتجاه، تُمثَّل بسهم من نقطة البداية إلى نقطة النهاية', definitionEn: 'A quantity with both magnitude and direction, represented by an arrow from initial to terminal point' },
       { ar: 'مقدار المتجه', en: 'Magnitude', definitionAr: 'طول المتجه: |v| = √(v₁² + v₂²)', definitionEn: 'The length of a vector: |v| = √(v₁² + v₂²)' },
-      { ar: 'المتجه الوحدة', en: 'Unit Vector', definitionAr: 'متجه مقداره 1، يُستخدم لتحديد الاتجاه فقط', definitionEn: 'A vector with magnitude 1, used to indicate direction only' },
+      { ar: 'متجه الموقع', en: 'Position Vector', definitionAr: 'متجه في الوضع القياسي، نقطة بدايته نقطة الأصل', definitionEn: 'A vector in standard position, starting at the origin' },
     ],
     rulesAr: ['إذا كانت نقطة البداية P₁(x₁,y₁) ونهاية P₂(x₂,y₂) فإن v = ⟨x₂−x₁, y₂−y₁⟩', '|v| = √(v₁² + v₂²)'],
     rulesEn: ['If initial point P₁(x₁,y₁) and terminal point P₂(x₂,y₂) then v = ⟨x₂−x₁, y₂−y₁⟩', '|v| = √(v₁² + v₂²)'],
@@ -707,7 +3262,7 @@ const HARDCODED_KB_LESSONS: HardcodedKBLesson[] = [
       { ar: 'المستقيم الأفضل مطابقة', en: 'Line of Best Fit', definitionAr: 'مستقيم يمر بأقرب مسافة ممكنة من جميع نقاط شكل الانتشار', definitionEn: 'A line that passes as close as possible to all points in a scatter plot' },
       { ar: 'الارتباط', en: 'Correlation', definitionAr: 'العلاقة بين المتغيرَين: موجب (تزامن الارتفاع) أو سالب (تعاكس) أو منعدم', definitionEn: 'The relationship between variables: positive (both rise), negative (opposite), or no correlation' },
     ],
-    examplesAr: ['درجات الطلاب في الرياضيات والعلوم: ارتباط موجب → نقاط تتجه للأعلى يمينًا'],
+    examplesAr: ['درجات الطلبة في الرياضيات والعلوم: ارتباط موجب → نقاط تتجه للأعلى يمينًا'],
     examplesEn: ['Student scores in Maths and Science: positive correlation → points trend up to the right'],
   },
   {
@@ -737,17 +3292,19 @@ const HARDCODED_KB_LESSONS: HardcodedKBLesson[] = [
     titleAr: 'مقاييس التشتت للجداول التكرارية ذات الفئات',
     titleEn: 'Measures of Dispersion for Grouped Data',
     summaryAr:
-      'مقاييس التشتت تقيس مدى تباعد البيانات. المدى = أكبر قيمة − أصغر قيمة. لحساب الانحراف المعياري للبيانات المبوبة: نستخدم منتصف كل فئة كممثل لها، ونحسب الانحراف عن الوسط الحسابي.',
+      // Math S2 pp.124–125: the lesson estimates variance and standard
+      // deviation from a grouped frequency table, using class centres.
+      'نقدّر التباين والانحراف المعياري لبيانات منظمة في جدول تكراري ذي فئات بالنظر إلى جميع القيم في الفئة على أنها ممثلة بمركز الفئة x. الوسط الحسابي μ = Σ(x × f) / Σf، والتباين σ² = Σ((x − μ)² × f) / Σf، والانحراف المعياري هو الجذر التربيعي للتباين.',
     summaryEn:
-      'Measures of dispersion quantify the spread of data. Range = maximum − minimum. For grouped data: use class midpoints as representatives, compute deviations from the mean. Standard deviation measures how spread out values are from the mean.',
-    keyConceptsAr: ['المدى = الحد الأعلى − الحد الأدنى', 'منتصف الفئة كممثل', 'الانحراف عن الوسط الحسابي', 'الانحراف المعياري للبيانات المبوبة', 'التباين'],
-    keyConceptsEn: ['Range = max − min', 'Class midpoint as representative', 'Deviation from the mean', 'Standard deviation for grouped data', 'Variance'],
+      'We estimate the variance and standard deviation of data in a grouped frequency table by treating every value in a class as its class centre x. Mean μ = Σ(x × f) / Σf, variance σ² = Σ((x − μ)² × f) / Σf, and the standard deviation is the square root of the variance.',
+    keyConceptsAr: ['مركز الفئة ممثلًا لقيمها', 'الوسط الحسابي للجدول التكراري ذي الفئات', 'التباين للجدول التكراري ذي الفئات', 'الانحراف المعياري = الجذر التربيعي للتباين', 'مجموع الانحرافات عن الوسط الحسابي = صفر'],
+    keyConceptsEn: ['Class centre representing its values', 'Mean of a grouped frequency table', 'Variance of a grouped frequency table', 'Standard deviation = square root of variance', 'Deviations from the mean sum to zero'],
     keyTerms: [
-      { ar: 'المدى', en: 'Range', definitionAr: 'الفرق بين أكبر قيمة وأصغر قيمة في مجموعة البيانات', definitionEn: 'The difference between the maximum and minimum values in a dataset' },
-      { ar: 'الانحراف المعياري', en: 'Standard Deviation', definitionAr: 'مقياس لمتوسط انحراف القيم عن الوسط الحسابي', definitionEn: 'A measure of the average deviation of values from the mean' },
+      { ar: 'التباين', en: 'Variance', definitionAr: 'الوسط الحسابي لمربعات انحرافات القيم عن وسطها الحسابي', definitionEn: 'The mean of the squared deviations of the values from their mean' },
+      { ar: 'الانحراف المعياري', en: 'Standard Deviation', definitionAr: 'الجذر التربيعي للتباين', definitionEn: 'The square root of the variance' },
     ],
-    rulesAr: ['المدى = أكبر قيمة − أصغر قيمة', 'الوسط الحسابي للمبوبة = Σ(fₓ · xᵢ) / Σfₓ حيث xᵢ منتصف الفئة'],
-    rulesEn: ['Range = max value − min value', 'Mean for grouped data = Σ(fᵢ · xᵢ) / Σfᵢ where xᵢ is the class midpoint'],
+    rulesAr: ['μ = Σ(x × f) / Σf حيث x مركز الفئة و f تكرارها', 'σ² = Σ((x − μ)² × f) / Σf', 'σ = √σ²'],
+    rulesEn: ['μ = Σ(x × f) / Σf where x is the class centre and f its frequency', 'σ² = Σ((x − μ)² × f) / Σf', 'σ = √σ²'],
   },
   {
     id: 'kbl-math-8-1',
@@ -834,8 +3391,10 @@ const HARDCODED_KB_LESSONS: HardcodedKBLesson[] = [
     ],
     rulesAr: ['لحل x³ + 4x² − 5x = 0: أخرج x مشتركًا: x(x²+4x−5)=0 → x=0 أو حل x²+4x−5=0', 'لحل x⁶−3x³−40=0: ضع u=x³ → u²−3u−40=0 → حل u ثم x'],
     rulesEn: ['To solve x³+4x²−5x=0: factor x: x(x²+4x−5)=0 → x=0 or solve x²+4x−5=0', 'To solve x⁶−3x³−40=0: let u=x³ → u²−3u−40=0 → solve for u then x'],
-    examplesAr: ['x³−2x²+9x−18=0: حلول x=2 و x=±3i', 'x⁶−3x³−40=0: u=x³ → (u−8)(u+5)=0 → x=2 أو x=∛(−5)'],
-    examplesEn: ['x³−2x²+9x−18=0: solutions x=2 and x=±3i', 'x⁶−3x³−40=0: u=x³ → (u−8)(u+5)=0 → x=2 or x=∛(−5)'],
+    // Real roots only, as the book works it (math S1 p.9): x² + 9 = 0 has no real
+    // solution, so the equation has the one root 2. Grade 10 has no complex numbers.
+    examplesAr: ['x³−2x²+9x−18=0: بتجميع الحدود x²(x−2)+9(x−2)=0 → (x−2)(x²+9)=0 → x=2، ولا يوجد حل حقيقي للمعادلة x²+9=0، فللمعادلة جذر واحد هو 2', 'x⁶−3x³−40=0: u=x³ → (u−8)(u+5)=0 → x=2 أو x=∛(−5)'],
+    examplesEn: ['x³−2x²+9x−18=0: grouping gives x²(x−2)+9(x−2)=0 → (x−2)(x²+9)=0 → x=2; x²+9=0 has no real solution, so the equation has the one root 2', 'x⁶−3x³−40=0: u=x³ → (u−8)(u+5)=0 → x=2 or x=∛(−5)'],
   },
   {
     id: 'kbl-math-s2-1-2',
@@ -903,18 +3462,19 @@ const HARDCODED_KB_LESSONS: HardcodedKBLesson[] = [
     titleAr: 'الأقواس والقطاعات الدائرية',
     titleEn: 'Arcs and Sectors of a Circle',
     summaryAr:
-      'القوس جزء من محيط الدائرة. القطاع الدائري المنطقة المحصورة بين قوسَين ونصفَي قطر. طول القوس = (θ/360) × 2πr حيث θ بالدرجات. مساحة القطاع = (θ/360) × πr². بالراديان: طول القوس = rθ، مساحة القطاع = ½r²θ.',
+      // Math S1 p.41: a sector is bounded by ONE arc and the two radii to its
+      // ends. The book works in degrees only — no radians in this lesson.
+      'القوس جزء من الدائرة محدد بنقطتين عليها. والقطاع الدائري هو الجزء المحصور بين قوس منها ونصفي القطرين اللذين يمران بطرفي القوس، ويعد القطاع كسرًا من الدائرة قيمته θ/360° حيث θ قياس زاوية القطاع. طول القوس = (θ/360°) × 2πr، ومساحة القطاع = (θ/360°) × πr².',
     summaryEn:
-      'An arc is part of the circle circumference. A sector is the region between two radii and an arc. Arc length = (θ/360) × 2πr where θ is in degrees. Sector area = (θ/360) × πr². In radians: arc length = rθ, sector area = ½r²θ.',
-    keyConceptsAr: ['القوس: جزء من محيط الدائرة', 'القطاع الدائري', 'طول القوس = (θ/360) × 2πr', 'مساحة القطاع = (θ/360) × πr²', 'الراديان كوحدة قياس الزاوية'],
-    keyConceptsEn: ['Arc: part of circumference', 'Circular sector', 'Arc length = (θ/360) × 2πr', 'Sector area = (θ/360) × πr²', 'Radian as angle unit'],
+      'An arc is part of a circle between two points on it. A sector is the region bounded by an arc and the two radii through its endpoints; it is the fraction θ/360° of the circle, where θ is the sector angle. Arc length = (θ/360°) × 2πr and sector area = (θ/360°) × πr².',
+    keyConceptsAr: ['القوس: جزء من الدائرة محدد بنقطتين عليها', 'القطاع الدائري: محصور بين قوس ونصفي قطرين', 'القطاع كسر من الدائرة = θ/360°', 'طول القوس = (θ/360°) × 2πr', 'مساحة القطاع = (θ/360°) × πr²'],
+    keyConceptsEn: ['Arc: part of a circle between two points', 'Sector: bounded by an arc and two radii', 'A sector is the fraction θ/360° of the circle', 'Arc length = (θ/360°) × 2πr', 'Sector area = (θ/360°) × πr²'],
     keyTerms: [
-      { ar: 'القوس', en: 'Arc', definitionAr: 'جزء من محيط الدائرة محدود بنقطتين عليها', definitionEn: 'A portion of the circle circumference between two points' },
-      { ar: 'القطاع الدائري', en: 'Sector', definitionAr: 'المنطقة المحصورة بين قوس الدائرة ونصفَي القطر المحددَين له', definitionEn: 'The region bounded by an arc and the two radii connecting its endpoints to the center' },
-      { ar: 'الراديان', en: 'Radian', definitionAr: 'وحدة قياس الزاوية: 1 راديان = الزاوية التي قوسها يساوي نصف القطر. π راديان = 180°', definitionEn: 'Unit of angle: 1 radian is the angle whose arc equals the radius. π radians = 180°' },
+      { ar: 'القوس', en: 'Arc', definitionAr: 'جزء من الدائرة محدد بنقطتين عليها', definitionEn: 'A part of a circle between two points on it' },
+      { ar: 'القطاع الدائري', en: 'Sector', definitionAr: 'الجزء المحصور بين قوس من الدائرة ونصفي القطرين اللذين يمران بطرفي القوس', definitionEn: 'The region bounded by an arc and the two radii through its endpoints' },
     ],
-    rulesAr: ['طول القوس = (θ/360) × 2πr', 'مساحة القطاع = (θ/360) × πr²', 'بالراديان: l = rθ ، A = ½r²θ'],
-    rulesEn: ['Arc length = (θ/360) × 2πr', 'Sector area = (θ/360) × πr²', 'In radians: l = rθ, A = ½r²θ'],
+    rulesAr: ['طول القوس = (θ/360°) × 2πr', 'مساحة القطاع = (θ/360°) × πr²'],
+    rulesEn: ['Arc length = (θ/360°) × 2πr', 'Sector area = (θ/360°) × πr²'],
     examplesAr: ['دائرة نصف قطرها 6 cm وزاوية مركزية 60°: طول القوس = (60/360)×2π×6 = 2π cm'],
     examplesEn: ['Circle radius 6 cm, central angle 60°: arc length = (60/360)×2π×6 = 2π cm'],
   },
@@ -928,7 +3488,7 @@ const HARDCODED_KB_LESSONS: HardcodedKBLesson[] = [
       'الزاوية المركزية رأسها مركز الدائرة وتساوي القوس الذي تحصره. الزاوية المحيطية رأسها على الدائرة وتساوي نصف الزاوية المركزية المقابلة لنفس القوس. الزاوية في نصف دائرة = 90°. الزوايا المحيطية المبنية على نفس القوس متساوية.',
     summaryEn:
       'A central angle has its vertex at the center and equals the intercepted arc. An inscribed angle has its vertex on the circle and equals half the central angle subtending the same arc. Angle in a semicircle = 90°. Inscribed angles subtending the same arc are equal.',
-    keyConceptsAr: ['الزاوية المركزية = القوس الذي تحصره', 'الزاوية المحيطية = نصف الزاوية المركزية', 'الزاوية في نصف دائرة = 90°', 'زوايا محيطية على نفس القوس متساوية', 'الزوايا المقابلة في رباعي منتظم على الدائرة تكملان 180°'],
+    keyConceptsAr: ['الزاوية المركزية = القوس الذي تحصره', 'الزاوية المحيطية = نصف الزاوية المركزية', 'الزاوية في نصف دائرة = 90°', 'زوايا محيطية على نفس القوس متساوية', 'مجموع الزوايا المتقابلة في الرباعي الدائري = 180°'],
     keyConceptsEn: ['Central angle = intercepted arc', 'Inscribed angle = half the central angle', 'Angle in semicircle = 90°', 'Inscribed angles on same arc are equal', 'Opposite angles in cyclic quadrilateral sum to 180°'],
     keyTerms: [
       { ar: 'الزاوية المركزية', en: 'Central Angle', definitionAr: 'زاوية رأسها مركز الدائرة وضلعاها نصفا قطر', definitionEn: 'An angle with its vertex at the center of the circle and sides as radii' },
@@ -967,21 +3527,23 @@ const HARDCODED_KB_LESSONS: HardcodedKBLesson[] = [
     order: 1,
     titleAr: 'النسب المثلثية',
     titleEn: 'Trigonometric Ratios',
+    // Math S1 p.66: the Grade 10 lesson is angles in standard position and the
+    // unit circle — right-triangle ratios were taught earlier.
     summaryAr:
-      'في مثلث قائم الزاوية: جيب الزاوية (sin) = المقابل/الوتر، جيب التمام (cos) = المجاور/الوتر، الظل (tan) = المقابل/المجاور. العلاقة الأساسية: sin²A + cos²A = 1. القيم الخاصة: sin 30° = ½، cos 60° = ½، sin 45° = cos 45° = √2/2.',
+      'الزاوية في الوضع القياسي رأسها نقطة الأصل وضلع ابتدائها على محور x الموجب، وقياسها موجب إذا دار ضلع الانتهاء عكس اتجاه حركة عقارب الساعة وسالب إذا دار معه. إذا قطع ضلع انتهاء الزاوية θ دائرة الوحدة في النقطة P(x, y) فإن cos θ = x و sin θ = y و tan θ = y/x، ومنها النسب المثلثية للزوايا الربعية 0° و90° و180° و270°، والعلاقة sin²θ + cos²θ = 1 لإيجاد نسبة من أخرى.',
     summaryEn:
-      'In a right triangle: sin A = opposite/hypotenuse, cos A = adjacent/hypotenuse, tan A = opposite/adjacent. Fundamental identity: sin²A + cos²A = 1. Special values: sin 30° = ½, cos 60° = ½, sin 45° = cos 45° = √2/2.',
-    keyConceptsAr: ['sin A = مقابل/وتر', 'cos A = مجاور/وتر', 'tan A = مقابل/مجاور', 'sin²A + cos²A = 1', 'قيم الزوايا الخاصة: 30°، 45°، 60°'],
-    keyConceptsEn: ['sin A = opposite/hypotenuse', 'cos A = adjacent/hypotenuse', 'tan A = opposite/adjacent', 'sin²A + cos²A = 1', 'Special angles: 30°, 45°, 60°'],
+      'An angle in standard position has its vertex at the origin and its initial side on the positive x-axis; its measure is positive when the terminal side turns anticlockwise and negative when it turns clockwise. If the terminal side of θ meets the unit circle at P(x, y), then cos θ = x, sin θ = y and tan θ = y/x. This gives the ratios of the quadrantal angles 0°, 90°, 180° and 270°, and sin²θ + cos²θ = 1 finds one ratio from another.',
+    keyConceptsAr: ['الزاوية في الوضع القياسي', 'ضلع الابتداء وضلع الانتهاء', 'القياس الموجب والسالب للزاوية', 'دائرة الوحدة: P = (cos θ, sin θ)', 'الزوايا الربعية', 'sin²θ + cos²θ = 1'],
+    keyConceptsEn: ['Angle in standard position', 'Initial side and terminal side', 'Positive and negative angle measure', 'Unit circle: P = (cos θ, sin θ)', 'Quadrantal angles', 'sin²θ + cos²θ = 1'],
     keyTerms: [
-      { ar: 'جيب الزاوية (sin)', en: 'Sine', definitionAr: 'نسبة الضلع المقابل للزاوية إلى الوتر في المثلث القائم', definitionEn: 'Ratio of the opposite side to the hypotenuse in a right triangle' },
-      { ar: 'جيب التمام (cos)', en: 'Cosine', definitionAr: 'نسبة الضلع المجاور للزاوية إلى الوتر في المثلث القائم', definitionEn: 'Ratio of the adjacent side to the hypotenuse in a right triangle' },
-      { ar: 'الظل (tan)', en: 'Tangent', definitionAr: 'نسبة الضلع المقابل للزاوية إلى الضلع المجاور: tan A = sin A / cos A', definitionEn: 'Ratio of opposite to adjacent: tan A = sin A / cos A' },
+      { ar: 'الوضع القياسي', en: 'Standard Position', definitionAr: 'تكون الزاوية في الوضع القياسي إذا كان رأسها عند نقطة الأصل (0, 0) وضلع ابتدائها منطبقًا على محور x الموجب', definitionEn: 'An angle is in standard position when its vertex is at the origin and its initial side lies on the positive x-axis' },
+      { ar: 'دائرة الوحدة', en: 'Unit Circle', definitionAr: 'دائرة مركزها نقطة الأصل ونصف قطرها وحدة واحدة؛ إحداثيا نقطة تقاطعها مع ضلع انتهاء الزاوية θ هما (cos θ, sin θ)', definitionEn: 'The circle of radius 1 centred at the origin; the terminal side of θ meets it at (cos θ, sin θ)' },
+      { ar: 'الزاوية الربعية', en: 'Quadrantal Angle', definitionAr: 'زاوية في الوضع القياسي ينطبق ضلع انتهائها على أحد المحورين، مثل 0° و90° و180° و270°', definitionEn: 'An angle in standard position whose terminal side lies on an axis, such as 0°, 90°, 180°, 270°' },
     ],
-    rulesAr: ['sin²A + cos²A = 1', 'tan A = sin A / cos A', 'sin 30°=½, cos 30°=√3/2, tan 30°=√3/3', 'sin 45°=cos 45°=√2/2, tan 45°=1', 'sin 60°=√3/2, cos 60°=½, tan 60°=√3'],
-    rulesEn: ['sin²A + cos²A = 1', 'tan A = sin A / cos A', 'sin 30°=½, cos 30°=√3/2, tan 30°=√3/3', 'sin 45°=cos 45°=√2/2, tan 45°=1', 'sin 60°=√3/2, cos 60°=½, tan 60°=√3'],
-    examplesAr: ['مثلث قائم: الوتر=10، مقابل زاوية A = 6: sin A = 6/10 = 0.6 → A = 37°'],
-    examplesEn: ['Right triangle: hypotenuse=10, opposite of angle A=6: sin A = 6/10 = 0.6 → A = 37°'],
+    rulesAr: ['cos θ = x ، sin θ = y ، tan θ = y/x لنقطة P(x, y) على دائرة الوحدة', 'sin²θ + cos²θ = 1', 'sin 90° = 1 ، cos 180° = −1 ، sin 270° = −1 ، cos 0° = 1'],
+    rulesEn: ['cos θ = x, sin θ = y, tan θ = y/x for P(x, y) on the unit circle', 'sin²θ + cos²θ = 1', 'sin 90° = 1, cos 180° = −1, sin 270° = −1, cos 0° = 1'],
+    examplesAr: ['إذا كان sin θ = 0.6 وكانت θ في الربع الأول، فإن cos θ = √(1 − 0.36) = 0.8'],
+    examplesEn: ['If sin θ = 0.6 with θ in the first quadrant, then cos θ = √(1 − 0.36) = 0.8'],
   },
   {
     id: 'kbl-math-s2-3-2',
@@ -1009,20 +3571,21 @@ const HARDCODED_KB_LESSONS: HardcodedKBLesson[] = [
     order: 3,
     titleAr: 'تمثيل الاقترانات المثلثية',
     titleEn: 'Graphing Trigonometric Functions',
+    // Math S1 pp.82–87: graphing sin, cos and tan on [0°, 360°] from a table
+    // of values. Amplitude, period changes and shifts are not in this book.
     summaryAr:
-      'اقتران الجيب y = sin x: دوري بفترة 360°، سعة 1، يمر بالأصل. اقتران الجيب التمام y = cos x: دوري بفترة 360°، سعة 1، يبدأ من (0,1). للاقتران y = a·sin(bx + c) + d: السعة = |a|، الفترة = 360°/|b|، الإزاحة الأفقية = −c/b، الإزاحة الرأسية = d.',
+      'نمثل الاقترانات y = sin x و y = cos x و y = tan x بيانيًا في الفترة [0°, 360°]: نكوّن جدولًا لزوايا شائعة (الزوايا الربعية والزوايا التي زاويتها المرجعية 30° أو 60°)، ثم نعيّن الأزواج المرتبة ونصل بينها بمنحنى أملس. أكبر قيمة لـ sin x و cos x هي 1 وأصغر قيمة −1؛ و sin x موجب عندما 0° < x < 180° وسالب عندما 180° < x < 360°؛ و tan x غير معرّف عند 90° و270°، فيُرسم منحناه أجزاءً لا تتصل عند هاتين الزاويتين. ويستعمل التمثيل البياني لتقدير حلول معادلات مثل sin x = k.',
     summaryEn:
-      'y = sin x: periodic with period 360°, amplitude 1, passes through origin. y = cos x: periodic with period 360°, amplitude 1, starts at (0,1). For y = a·sin(bx + c) + d: amplitude = |a|, period = 360°/|b|, horizontal shift = −c/b, vertical shift = d.',
-    keyConceptsAr: ['الدورة (الفترة) = 360° لـ sin وcos', 'السعة = |a|', 'الفترة = 360°/|b|', 'الإزاحة الأفقية والرأسية', 'القيم العظمى والصغرى للاقتران المثلثي'],
-    keyConceptsEn: ['Period = 360° for sin and cos', 'Amplitude = |a|', 'Period = 360°/|b|', 'Horizontal and vertical shift', 'Maximum and minimum of trig function'],
+      'We graph y = sin x, y = cos x and y = tan x on [0°, 360°]: tabulate common angles (quadrantal angles and those with reference angle 30° or 60°), plot the ordered pairs and join them with a smooth curve. sin x and cos x have maximum 1 and minimum −1; sin x is positive for 0° < x < 180° and negative for 180° < x < 360°; tan x is undefined at 90° and 270°, so its graph is drawn in pieces that do not join there. A graph is used to estimate solutions of equations such as sin x = k.',
+    keyConceptsAr: ['تمثيل sin x و cos x و tan x في الفترة [0°, 360°]', 'جدول قيم للزوايا الشائعة', 'القيمة العظمى 1 والصغرى −1 لـ sin x و cos x', 'إشارة الاقتران على الفترة', 'tan x غير معرّف عند 90° و270°', 'قراءة حلول sin x = k من التمثيل البياني'],
+    keyConceptsEn: ['Graphing sin x, cos x and tan x on [0°, 360°]', 'Table of values for common angles', 'Maximum 1 and minimum −1 for sin x and cos x', 'Sign of the function on the interval', 'tan x is undefined at 90° and 270°', 'Reading solutions of sin x = k from the graph'],
     keyTerms: [
-      { ar: 'السعة', en: 'Amplitude', definitionAr: 'نصف الفرق بين القيمة العظمى والصغرى للاقتران المثلثي', definitionEn: 'Half the difference between the maximum and minimum values of a trig function' },
-      { ar: 'الفترة (الدورة)', en: 'Period', definitionAr: 'أصغر قيمة موجبة T حيث f(x+T) = f(x)، أي طول دورة كاملة', definitionEn: 'The smallest positive T where f(x+T)=f(x), the length of one complete cycle' },
+      { ar: 'التمثيل البياني للاقتران المثلثي', en: 'Graph of a Trigonometric Function', definitionAr: 'منحنى أملس يصل الأزواج المرتبة (x, f(x)) لزوايا الفترة [0°, 360°]', definitionEn: 'A smooth curve through the ordered pairs (x, f(x)) for angles in [0°, 360°]' },
     ],
-    rulesAr: ['y = a·sin(bx) + d: السعة |a|، الفترة 360°/|b|، المحور الوسطي y=d', 'y = sin x: قيمة عظمى 1 عند 90°، صفر عند 0° و180°، قيمة صغرى −1 عند 270°'],
-    rulesEn: ['y = a·sin(bx)+d: amplitude |a|, period 360°/|b|, midline y=d', 'y = sin x: max 1 at 90°, zero at 0° and 180°, min −1 at 270°'],
-    examplesAr: ['y = 3·sin(2x): سعة=3، فترة=360°/2=180°', 'y = cos(x)+2: نفس شكل cos لكن مرفوع 2 وحدات'],
-    examplesEn: ['y = 3·sin(2x): amplitude=3, period=360°/2=180°', 'y = cos(x)+2: same shape as cos but shifted up 2 units'],
+    rulesAr: ['y = sin x: صفر عند 0° و180° و360°، قيمة عظمى 1 عند 90°، قيمة صغرى −1 عند 270°', 'y = cos x: قيمة عظمى 1 عند 0° و360°، صفر عند 90° و270°، قيمة صغرى −1 عند 180°', 'y = tan x: صفر عند 0° و180° و360°، وغير معرّف عند 90° و270°'],
+    rulesEn: ['y = sin x: zero at 0°, 180°, 360°; max 1 at 90°; min −1 at 270°', 'y = cos x: max 1 at 0° and 360°; zero at 90° and 270°; min −1 at 180°', 'y = tan x: zero at 0°, 180°, 360°; undefined at 90° and 270°'],
+    examplesAr: ['من منحنى y = sin x: للمعادلة sin x = 0.5 حلان في الفترة [0°, 360°] هما 30° و150°'],
+    examplesEn: ['From the graph of y = sin x: sin x = 0.5 has two solutions in [0°, 360°], 30° and 150°'],
   },
   {
     id: 'kbl-math-s2-3-4',
@@ -1034,8 +3597,10 @@ const HARDCODED_KB_LESSONS: HardcodedKBLesson[] = [
       'لحل معادلة مثلثية مثل sin x = k: أجد الحل الأساسي باستخدام arcsin، ثم أجد جميع الحلول في الفترة المطلوبة [0°, 360°] بمراعاة ربع الزاوية وإشارة النسبة. لـ cos x = k: حلان في الدورة. لـ tan x = k: حل واحد في [0°, 180°].',
     summaryEn:
       'To solve sin x = k: find the principal solution using arcsin, then find all solutions in [0°, 360°] using the quadrant and sign. For cos x = k: two solutions per cycle. For tan x = k: one solution in [0°, 180°].',
-    keyConceptsAr: ['arcsin و arccos و arctan (النسب العكسية)', 'الحلول في الفترة [0°, 360°]', 'للـ sin: ربعان (1 و2)، للـ cos: ربعان (1 و4)، للـ tan: ربعان (1 و3)', 'الحلول الكاملة: +360°n'],
-    keyConceptsEn: ['arcsin, arccos, arctan (inverse trig)', 'Solutions in [0°, 360°]', 'For sin: quadrants 1&2; cos: 1&4; tan: 1&3', 'General solutions: +360°n'],
+    // The book solves within one rotation only (0° ≤ x ≤ 360°, p.88); which
+    // two quadrants hold the solutions depends on the sign of k.
+    keyConceptsAr: ['arcsin و arccos و arctan (النسب العكسية)', 'الحلول في الفترة [0°, 360°]', 'تحديد ربعي الحلين حسب إشارة k', 'الزاوية المرجعية لإيجاد الحل الثاني'],
+    keyConceptsEn: ['arcsin, arccos, arctan (inverse trig)', 'Solutions in [0°, 360°]', 'The two quadrants of the solutions follow the sign of k', 'Using the reference angle to find the second solution'],
     keyTerms: [
       { ar: 'الدالة العكسية للنسبة المثلثية', en: 'Inverse Trig Function', definitionAr: 'arcsin(k) تعطي الزاوية التي جيبها k، مجالها [−90°, 90°]', definitionEn: 'arcsin(k) gives the angle whose sine is k, range [−90°, 90°]' },
     ],
@@ -1071,18 +3636,20 @@ const HARDCODED_KB_LESSONS: HardcodedKBLesson[] = [
     titleAr: 'قانون الجيوب',
     titleEn: 'The Law of Sines',
     summaryAr:
-      'في أي مثلث: a/sin A = b/sin B = c/sin C حيث a,b,c أطوال الأضلاع والزوايا A,B,C المقابلة لها. يُستخدم عندما نعرف: زاوية وضلعًا مقابلًا لها وزاوية أخرى (ZZض)، أو زاويتين وضلعًا (ZضZ). يُستخدم أيضًا لإيجاد زوايا مجهولة.',
+      // Math S1 p.107: two cases, ASA/SAA and SSA; the book does not treat
+      // the ambiguous case.
+      'في أي مثلث: a/sin A = b/sin B = c/sin C حيث a و b و c أطوال الأضلاع، و A و B و C قياسات الزوايا المقابلة لها. يُستعمل قانون الجيوب لحل المثلث الذي علمت ثلاثة من قياساته في حالتين: ضلع واحد وزاويتان (ASA أو SAA)، أو ضلعان وزاوية مقابلة لأحدهما (SSA). ويُستعمل لإيجاد ضلع مجهول أو زاوية مجهولة.',
     summaryEn:
-      'In any triangle: a/sin A = b/sin B = c/sin C where a,b,c are side lengths and A,B,C are the opposite angles. Use when: angle-side-angle (ASA), angle-angle-side (AAS), or when two sides and a non-included angle are known (SSA — ambiguous case).',
-    keyConceptsAr: ['a/sin A = b/sin B = c/sin C', 'يُستخدم عند معرفة زاوية وضلعها المقابل', 'حالة الغموض (ضضز): قد يوجد مثلثان', 'مثلثات حادة وقائمة ومنفرجة'],
-    keyConceptsEn: ['a/sin A = b/sin B = c/sin C', 'Use when an angle and its opposite side are known', 'Ambiguous case (SSA): may give two triangles', 'Acute, right, and obtuse triangles'],
+      'In any triangle: a/sin A = b/sin B = c/sin C, where a, b, c are side lengths and A, B, C the opposite angles. The law of sines solves a triangle with three known measures in two cases: one side and two angles (ASA or SAA), or two sides and an angle opposite one of them (SSA). It finds an unknown side or angle.',
+    keyConceptsAr: ['a/sin A = b/sin B = c/sin C', 'الحالة الأولى: ضلع وزاويتان (ASA أو SAA)', 'الحالة الثانية: ضلعان وزاوية مقابلة لأحدهما (SSA)', 'إيجاد ضلع مجهول أو زاوية مجهولة'],
+    keyConceptsEn: ['a/sin A = b/sin B = c/sin C', 'Case 1: one side and two angles (ASA or SAA)', 'Case 2: two sides and an angle opposite one of them (SSA)', 'Finding an unknown side or angle'],
     keyTerms: [
       { ar: 'قانون الجيوب', en: 'Law of Sines', definitionAr: 'في أي مثلث: a/sin A = b/sin B = c/sin C', definitionEn: 'In any triangle: a/sin A = b/sin B = c/sin C' },
     ],
     rulesAr: ['a/sin A = b/sin B = c/sin C', 'يُستخدم عند توفر (زاوية + ضلعها المقابل + زاوية أو ضلع آخر)'],
     rulesEn: ['a/sin A = b/sin B = c/sin C', 'Use when you know one angle-side pair and one other element'],
-    examplesAr: ['مثلث: A=40°، B=75°، a=8.3 → C=65°، b=8.3×sin75°/sin40°≈12.2'],
-    examplesEn: ['Triangle: A=40°, B=75°, a=8.3 → C=65°, b=8.3×sin75°/sin40°≈12.2'],
+    examplesAr: ['مثلث: A=40°، B=75°، a=8.3 → C=65°، b=8.3×sin75°/sin40°≈12.5'],
+    examplesEn: ['Triangle: A=40°, B=75°, a=8.3 → C=65°, b=8.3×sin75°/sin40°≈12.5'],
   },
   {
     id: 'kbl-math-s2-4-3',
@@ -1152,14 +3719,206 @@ const HARDCODED_KB_LESSONS: HardcodedKBLesson[] = [
 const _nccdSem1 = buildNccdSem1Catalog();
 const _nccdSem2 = buildNccdSem2Catalog();
 const _chemSem1 = buildChemSem1Catalog();
+const _physSem1 = buildPhysSem1Catalog();
+const _physSem2 = buildPhysSem2Catalog();
+const _earthSem1 = buildEarthSem1Catalog();
+const _earthSem2 = buildEarthSem2Catalog();
+const _bioSem1 = buildBioSem1Catalog();
+const _bioSem2 = buildBioSem2Catalog();
+const _digitalSem1 = buildDigitalSem1Catalog();
+const _digitalSem2 = buildDigitalSem2Catalog();
 const _chemSem2 = buildChemSem2Catalog();
 const _finlitSem1 = buildFinlitSem1Catalog();
+const _arabicSem1 = buildArabicSem1Catalog();
+const _arabicSem2 = buildArabicSem2Catalog();
+const _islamicSem1 = buildIslamicSem1Catalog();
+const _islamicSem2 = buildIslamicSem2Catalog();
 const _g9MathSem1 = buildG9MathSem1Catalog();
+const _g9ChemSem1 = buildG9ChemSem1Catalog();
+const _g9ChemSem2 = buildG9ChemSem2Catalog();
+const _g9PhysSem1 = buildG9PhysSem1Catalog();
+const _g9PhysSem2 = buildG9PhysSem2Catalog();
+const _g9BiologySem1 = buildG9BiologySem1Catalog();
+const _g9BiologySem2 = buildG9BiologySem2Catalog();
+const _g9EarthScienceSem1 = buildG9EarthScienceSem1Catalog();
+const _g9EarthScienceSem2 = buildG9EarthScienceSem2Catalog();
+const _g9DigitalSem1 = buildG9DigitalSem1Catalog();
+const _g9DigitalSem2 = buildG9DigitalSem2Catalog();
+const _g9EngSem1 = buildG9EngSem1Catalog();
+const _g9EngSem2 = buildG9EngSem2Catalog();
+const _g9ArabicSem1 = buildG9ArabicSem1Catalog();
+const _g9ArabicSem2 = buildG9ArabicSem2Catalog();
+const _g9IslamicSem1 = buildG9IslamicSem1Catalog();
+const _g9IslamicSem2 = buildG9IslamicSem2Catalog();
+const _g9FinlitSem1 = buildG9FinlitSem1Catalog();
+const _g9FinlitSem2 = buildG9FinlitSem2Catalog();
+const _g9GeoSem1 = buildG9GeoSem1Catalog();
+const _g9GeoSem2 = buildG9GeoSem2Catalog();
+const _geoSem1 = buildGeoSem1Catalog();
+const _geoSem2 = buildGeoSem2Catalog();
+const _g9HistSem1 = buildG9HistSem1Catalog();
+const _g9HistSem2 = buildG9HistSem2Catalog();
+const _histSem1 = buildHistSem1Catalog();
+const _histSem2 = buildHistSem2Catalog();
+const _g8FinlitSem1 = buildG8FinlitSem1Catalog();
+const _g8DigitalSem1 = buildG8DigitalSem1Catalog();
+const _g8DigitalSem2 = buildG8DigitalSem2Catalog();
+const _g8CreativeArts = buildG8CreativeArtsCatalog();
+const _g10CreativeArts = buildG10CreativeArtsCatalog();
+const _g4CreativeArts = buildG4CreativeArtsCatalog();
+const _g4VocSem1 = buildG4VocSem1Catalog();
+const _g4VocSem2 = buildG4VocSem2Catalog();
+const _g3MathSem1 = buildG3MathSem1Catalog();
+const _g3MathSem2 = buildG3MathSem2Catalog();
+const _g3ScienceSem1 = buildG3ScienceSem1Catalog();
+const _g3ScienceSem2 = buildG3ScienceSem2Catalog();
+const _g3IslamicSem1 = buildG3IslamicSem1Catalog();
+const _g3IslamicSem2 = buildG3IslamicSem2Catalog();
+const _g3ArabicSem1 = buildG3ArabicSem1Catalog();
+const _g3ArabicSem2 = buildG3ArabicSem2Catalog();
+const _g3SocialSem1 = buildG3SocialSem1Catalog();
+const _g3SocialSem2 = buildG3SocialSem2Catalog();
+const _g3EnglishSem1 = buildG3EnglishSem1Catalog();
+const _g3EnglishSem2 = buildG3EnglishSem2Catalog();
+const _g3CreativeArts = buildG3CreativeArtsCatalog();
+const _g3PhysicalEducationSem1 = buildG3PhysicalEducationSem1Catalog();
+const _g3PhysicalEducationSem2 = buildG3PhysicalEducationSem2Catalog();
+const _g1MathSem1 = buildG1MathSem1Catalog();
+const _g1MathSem2 = buildG1MathSem2Catalog();
+const _g1ScienceSem1 = buildG1ScienceSem1Catalog();
+const _g1ScienceSem2 = buildG1ScienceSem2Catalog();
+const _g1IslamicSem1 = buildG1IslamicSem1Catalog();
+const _g1IslamicSem2 = buildG1IslamicSem2Catalog();
+const _g1EnglishSem1 = buildG1EnglishSem1Catalog();
+const _g1EnglishSem2 = buildG1EnglishSem2Catalog();
+const _g1ArabicSem1 = buildG1ArabicSem1Catalog();
+const _g1ArabicSem2 = buildG1ArabicSem2Catalog();
+const _g1SocialSem1 = buildG1SocialSem1Catalog();
+const _g1SocialSem2 = buildG1SocialSem2Catalog();
+const _g1CreativeArts = buildG1CreativeArtsCatalog();
+const _g1PhysicalEducationSem1 = buildG1PhysicalEducationSem1Catalog();
+const _g1PhysicalEducationSem2 = buildG1PhysicalEducationSem2Catalog();
+const _g2MathSem1 = buildG2MathSem1Catalog();
+const _g2MathSem2 = buildG2MathSem2Catalog();
+const _g2ScienceSem1 = buildG2ScienceSem1Catalog();
+const _g2ScienceSem2 = buildG2ScienceSem2Catalog();
+const _g2IslamicSem1 = buildG2IslamicSem1Catalog();
+const _g2IslamicSem2 = buildG2IslamicSem2Catalog();
+const _g2EnglishSem1 = buildG2EnglishSem1Catalog();
+const _g2EnglishSem2 = buildG2EnglishSem2Catalog();
+const _g2ArabicSem1 = buildG2ArabicSem1Catalog();
+const _g2ArabicSem2 = buildG2ArabicSem2Catalog();
+const _g2SocialSem1 = buildG2SocialSem1Catalog();
+const _g2SocialSem2 = buildG2SocialSem2Catalog();
+const _g2CreativeArts = buildG2CreativeArtsCatalog();
+const _g2PhysicalEducationSem1 = buildG2PhysicalEducationSem1Catalog();
+const _g8VocSem1 = buildG8VocSem1Catalog();
+const _g8VocSem2 = buildG8VocSem2Catalog();
+const _g9VocSem1 = buildG9VocSem1Catalog();
+const _g9VocSem2 = buildG9VocSem2Catalog();
+const _g8SocialSem1 = buildG8SocialSem1Catalog();
+const _g8SocialSem2 = buildG8SocialSem2Catalog();
+const _g8MathSem2 = buildG8MathSem2Catalog();
+const _g8MathSem1 = buildG8MathSem1Catalog();
+const _g7MathSem2 = buildG7MathSem2Catalog();
+const _g7MathSem1 = buildG7MathSem1Catalog();
+const _g7IslamicSem1 = buildG7IslamicSem1Catalog();
+const _g7IslamicSem2 = buildG7IslamicSem2Catalog();
+const _g7ScienceSem1 = buildG7ScienceSem1Catalog();
+const _g5MathSem1 = buildG5MathSem1Catalog();
+const _g5MathSem2 = buildG5MathSem2Catalog();
+const _g5ScienceSem1 = buildG5ScienceSem1Catalog();
+const _g5ScienceSem2 = buildG5ScienceSem2Catalog();
+const _g5IslamicSem1 = buildG5IslamicSem1Catalog();
+const _g5IslamicSem2 = buildG5IslamicSem2Catalog();
+const _g5EnglishSem1 = buildG5EnglishSem1Catalog();
+const _g5EnglishSem2 = buildG5EnglishSem2Catalog();
+const _g5ArabicSem1 = buildG5ArabicSem1Catalog();
+const _g5ArabicSem2 = buildG5ArabicSem2Catalog();
+const _g5SocialSem1 = buildG5SocialSem1Catalog();
+const _g5SocialSem2 = buildG5SocialSem2Catalog();
+const _g5DigitalSem1 = buildG5DigitalSem1Catalog();
+const _g5CreativeArts = buildG5CreativeArtsCatalog();
+const _g9CreativeArts = buildG9CreativeArtsCatalog();
+const _g5VocSem1 = buildG5VocSem1Catalog();
+const _g5VocSem2 = buildG5VocSem2Catalog();
+const _g4MathSem1 = buildG4MathSem1Catalog();
+const _g4MathSem2 = buildG4MathSem2Catalog();
+const _g4ScienceSem1 = buildG4ScienceSem1Catalog();
+const _g4ScienceSem2 = buildG4ScienceSem2Catalog();
+const _g4DigitalSem1 = buildG4DigitalSem1Catalog();
+const _g4DigitalSem2 = buildG4DigitalSem2Catalog();
+const _g4IslamicSem1 = buildG4IslamicSem1Catalog();
+const _g4IslamicSem2 = buildG4IslamicSem2Catalog();
+const _g4SocialSem1 = buildG4SocialSem1Catalog();
+const _g4SocialSem2 = buildG4SocialSem2Catalog();
+const _g4ArabicSem1 = buildG4ArabicSem1Catalog();
+const _g4ArabicSem2 = buildG4ArabicSem2Catalog();
+const _g4EnglishSem1 = buildG4EnglishSem1Catalog();
+const _g4EnglishSem2 = buildG4EnglishSem2Catalog();
+const _g6MathSem1 = buildG6MathSem1Catalog();
+const _g6MathSem2 = buildG6MathSem2Catalog();
+const _g6ScienceSem1 = buildG6ScienceSem1Catalog();
+const _g6ArabicSem1 = buildG6ArabicSem1Catalog();
+const _g6DigitalSem1 = buildG6DigitalSem1Catalog();
+const _g6VocationalSem1 = buildG6VocationalSem1Catalog();
+const _g6VocationalSem2 = buildG6VocationalSem2Catalog();
+const _g6PhysicalEducationSem1 = buildG6PhysicalEducationSem1Catalog();
+const _g6ArtSem1 = buildG6ArtSem1Catalog();
+const _g6EnglishSem1 = buildG6EnglishSem1Catalog();
+const _g6EnglishSem2 = buildG6EnglishSem2Catalog();
+const _g6IslamicSem1 = buildG6IslamicSem1Catalog();
+const _g6IslamicSem2 = buildG6IslamicSem2Catalog();
+const _g6SocialSem1 = buildG6SocialSem1Catalog();
+const _g6SocialSem2 = buildG6SocialSem2Catalog();
+const _g6ArabicSem2 = buildG6ArabicSem2Catalog();
+const _g6ScienceSem2 = buildG6ScienceSem2Catalog();
+const _g7ScienceSem2 = buildG7ScienceSem2Catalog();
+const _g7DigitalSem1 = buildG7DigitalSem1Catalog();
+const _g7DigitalSem2 = buildG7DigitalSem2Catalog();
+const _g7SocialSem1 = buildG7SocialSem1Catalog();
+const _g7SocialSem2 = buildG7SocialSem2Catalog();
+const _g7FinlitSem1 = buildG7FinlitSem1Catalog();
+const _g7FinlitSem2 = buildG7FinlitSem2Catalog();
+const _g7VocSem1 = buildG7VocSem1Catalog();
+const _g7VocSem2 = buildG7VocSem2Catalog();
+const _g7CreativeArts = buildG7CreativeArtsCatalog();
+const _g7PeSem1 = buildG7PeSem1Catalog();
+const _g7PeSem2 = buildG7PeSem2Catalog();
+const _g7ArabicSem1 = buildG7ArabicSem1Catalog();
+const _g7ArabicSem2 = buildG7ArabicSem2Catalog();
+const _g7EngSem1 = buildG7EngSem1Catalog();
+const _g7EngSem2 = buildG7EngSem2Catalog();
+const _g8ArabicSem1 = buildG8ArabicSem1Catalog();
+const _g8ArabicSem2 = buildG8ArabicSem2Catalog();
+const _g8IslamicSem1 = buildG8IslamicSem1Catalog();
+const _g8IslamicSem2 = buildG8IslamicSem2Catalog();
+const _g8EngSem1 = buildG8EngSem1Catalog();
+const _g8EngSem2 = buildG8EngSem2Catalog();
+const _g8ScienceSem1 = buildG8ScienceSem1Catalog();
+const _g8ScienceSem2 = buildG8ScienceSem2Catalog();
+const _g9CivSem1 = buildG9CivSem1Catalog();
+const _g9CivSem2 = buildG9CivSem2Catalog();
+const _civSem1 = buildCivSem1Catalog();
+const _civSem2 = buildCivSem2Catalog();
+const _g9PeSem1 = buildG9PeSem1Catalog();
+const _g9PeSem2 = buildG9PeSem2Catalog();
 const _g9MathSem2 = buildG9MathSem2Catalog();
+// General English — the two books that had a catalog row and no lessons
+// under it until 2026-09-05. Distinct from the four vocational ESP tracks
+// below, which are separate books with their own subject slugs.
+const _engSem1 = buildEngSem1Catalog();
+const _engSem2 = buildEngSem2Catalog();
 const _engCommerce = buildEnglishCommerceKbCatalog();
 const _engAgriculture = buildEnglishAgricultureKbCatalog();
 const _engHospitality = buildEnglishHospitalityKbCatalog();
 const _engIndustry = buildEnglishIndustryKbCatalog();
+const _g5PhysicalEducationSem1 = buildG5PhysicalEducationSem1Catalog();
+const _g5PhysicalEducationSem2 = buildG5PhysicalEducationSem2Catalog();
+const _g10PeSem1 = buildG10PeSem1Catalog();
+const _g10VocSem1 = buildG10VocSem1Catalog();
+const _g4PhysicalEducationSem1 = buildG4PhysicalEducationSem1Catalog();
+const _g8PeSem1 = buildG8PeSem1Catalog();
 const _legacyS1UnitIds = new Set(
   HARDCODED_KB_UNITS.filter(u => u.bookId === NCCD_S1_BOOK_ID).map(u => u.id),
 );
@@ -1209,10 +3968,20 @@ function normalizeHardcodedLesson(lesson: HardcodedKBLesson): KBLesson {
 // carries as a placeholder (summary = objectives re-joined, concepts = the
 // vocabulary list verbatim, terms with empty definitions, titleEn = titleAr).
 
+/**
+ * U+064B–U+065F harakat/tanween/shadda/sukun, U+0670 dagger alef,
+ * U+0640 tatweel.
+ *
+ * One definition because there were three and they disagreed: `titleKey` had
+ * all of it, `normalizeAr` was missing the dagger alef and the tatweel, and
+ * `normalizeTokens` — the one deciding whether a lesson is a candidate at
+ * all — stripped nothing.
+ */
+const TASHKEEL = /[\u064B-\u065F\u0670\u0640]/g;
+
 /** Diacritics-insensitive Arabic title key — «مكوَّن» and «مكون» must match. */
 function titleKey(s: string): string {
-  // U+064B–U+065F harakat/tanween/shadda/sukun, U+0670 dagger alef, U+0640 tatweel.
-  return s.replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/\s+/g, ' ').trim();
+  return s.replace(TASHKEEL, '').replace(/\s+/g, ' ').trim();
 }
 
 const _enrichmentByTitle: Map<string, HardcodedKBLesson> = (() => {
@@ -1278,16 +4047,205 @@ export const KB_UNITS: KBUnit[] = [
       && u.bookId !== CHEM_S2_BOOK_ID,
   ),
   ..._chemSem1.units,
+  ..._engSem1.units,
+  ..._engSem2.units,
+  ..._physSem1.units,
+  ..._physSem2.units,
+  ..._earthSem1.units,
+  ..._earthSem2.units,
+  ..._bioSem1.units,
+  ..._digitalSem1.units,
+  ..._digitalSem2.units,
+  ..._bioSem2.units,
   ..._chemSem2.units,
   ..._finlitSem1.units,
+  ..._arabicSem1.units,
+  ..._arabicSem2.units,
+  ..._islamicSem1.units,
+  ..._islamicSem2.units,
   ..._nccdSem1.units,
   ..._nccdSem2.units,
   ..._g9MathSem1.units,
+  ..._g9ChemSem1.units,
+  ..._g9ChemSem2.units,
+  ..._g9PhysSem1.units,
+  ..._g9PhysSem2.units,
+  ..._g9BiologySem1.units,
+  ..._g9BiologySem2.units,
+  ..._g9EarthScienceSem1.units,
+  ..._g9EarthScienceSem2.units,
+  ..._g9DigitalSem1.units,
+  ..._g9DigitalSem2.units,
+  ..._g9EngSem1.units,
+  ..._g9EngSem2.units,
+  ..._g9ArabicSem1.units,
+  ..._g9ArabicSem2.units,
+  ..._g9IslamicSem1.units,
+  ..._g9IslamicSem2.units,
+  ..._g9FinlitSem1.units,
+  ..._g9FinlitSem2.units,
+  ..._g9GeoSem1.units,
+  ..._g9GeoSem2.units,
+  ..._geoSem1.units,
+  ..._geoSem2.units,
+  ..._g9HistSem1.units,
+  ..._g9HistSem2.units,
+  ..._histSem1.units,
+  ..._histSem2.units,
+  ..._g8FinlitSem1.units,
+  ..._g8DigitalSem1.units,
+  ..._g8DigitalSem2.units,
+  ..._g8CreativeArts.units,
+  ..._g10CreativeArts.units,
+  ..._g4CreativeArts.units,
+  ..._g4VocSem1.units,
+  ..._g4VocSem2.units,
+  ..._g3MathSem1.units,
+  ..._g3MathSem2.units,
+  ..._g3ScienceSem1.units,
+  ..._g3ScienceSem2.units,
+  ..._g3IslamicSem1.units,
+  ..._g3IslamicSem2.units,
+  ..._g3ArabicSem1.units,
+  ..._g3ArabicSem2.units,
+  ..._g3SocialSem1.units,
+  ..._g3SocialSem2.units,
+  ..._g3EnglishSem1.units,
+  ..._g3EnglishSem2.units,
+  ..._g3CreativeArts.units,
+  ..._g3PhysicalEducationSem1.units,
+  ..._g3PhysicalEducationSem2.units,
+  ..._g1MathSem1.units,
+  ..._g1MathSem2.units,
+  ..._g1ScienceSem1.units,
+  ..._g1ScienceSem2.units,
+  ..._g1IslamicSem1.units,
+  ..._g1IslamicSem2.units,
+  ..._g1EnglishSem1.units,
+  ..._g1EnglishSem2.units,
+  ..._g1ArabicSem1.units,
+  ..._g1ArabicSem2.units,
+  ..._g1SocialSem1.units,
+  ..._g1SocialSem2.units,
+  ..._g1CreativeArts.units,
+  ..._g1PhysicalEducationSem1.units,
+  ..._g1PhysicalEducationSem2.units,
+  ..._g2MathSem1.units,
+  ..._g2MathSem2.units,
+  ..._g2ScienceSem1.units,
+  ..._g2ScienceSem2.units,
+  ..._g2IslamicSem1.units,
+  ..._g2IslamicSem2.units,
+  ..._g2EnglishSem1.units,
+  ..._g2EnglishSem2.units,
+  ..._g2ArabicSem1.units,
+  ..._g2ArabicSem2.units,
+  ..._g2SocialSem1.units,
+  ..._g2SocialSem2.units,
+  ..._g2CreativeArts.units,
+  ..._g2PhysicalEducationSem1.units,
+  ..._g8VocSem1.units,
+  ..._g8VocSem2.units,
+  ..._g9VocSem1.units,
+  ..._g9VocSem2.units,
+  ..._g8SocialSem1.units,
+  ..._g8SocialSem2.units,
+  ..._g8MathSem2.units,
+  ..._g8MathSem1.units,
+  ..._g8ArabicSem1.units,
+  ..._g8ArabicSem2.units,
+  ..._g8IslamicSem1.units,
+  ..._g8IslamicSem2.units,
+  ..._g8EngSem1.units,
+  ..._g8EngSem2.units,
+  ..._g8ScienceSem1.units,
+  ..._g8ScienceSem2.units,
+  ..._g9CivSem1.units,
+  ..._g9CivSem2.units,
+  ..._civSem1.units,
+  ..._civSem2.units,
+  ..._g9PeSem1.units,
+  ..._g9PeSem2.units,
   ..._g9MathSem2.units,
   ..._engCommerce.units,
   ..._engAgriculture.units,
   ..._engHospitality.units,
   ..._engIndustry.units,
+  ..._g7MathSem1.units,
+  ..._g7MathSem2.units,
+  ..._g7IslamicSem1.units,
+  ..._g7IslamicSem2.units,
+  ..._g7ScienceSem1.units,
+  ..._g5MathSem1.units,
+  ..._g5MathSem2.units,
+  ..._g5DigitalSem1.units,
+  ..._g5CreativeArts.units,
+  ..._g9CreativeArts.units,
+  ..._g5VocSem1.units,
+  ..._g5VocSem2.units,
+  ..._g4MathSem1.units,
+  ..._g4MathSem2.units,
+  ..._g4ScienceSem1.units,
+  ..._g4ScienceSem2.units,
+  ..._g4DigitalSem1.units,
+  ..._g4DigitalSem2.units,
+  ..._g4IslamicSem1.units,
+  ..._g4IslamicSem2.units,
+  ..._g4SocialSem1.units,
+  ..._g4SocialSem2.units,
+  ..._g4ArabicSem1.units,
+  ..._g4ArabicSem2.units,
+  ..._g4EnglishSem1.units,
+  ..._g4EnglishSem2.units,
+  ..._g5ScienceSem1.units,
+  ..._g5ScienceSem2.units,
+  ..._g5IslamicSem1.units,
+  ..._g5IslamicSem2.units,
+  ..._g5EnglishSem1.units,
+  ..._g5EnglishSem2.units,
+  ..._g5ArabicSem1.units,
+  ..._g5ArabicSem2.units,
+  ..._g5SocialSem1.units,
+  ..._g5SocialSem2.units,
+  ..._g6MathSem1.units,
+  ..._g6MathSem2.units,
+  ..._g6ScienceSem1.units,
+  ..._g6ArabicSem1.units,
+  ..._g6DigitalSem1.units,
+  ..._g6VocationalSem1.units,
+  ..._g6VocationalSem2.units,
+  ..._g6PhysicalEducationSem1.units,
+  ..._g6ArtSem1.units,
+  ..._g6EnglishSem1.units,
+  ..._g6EnglishSem2.units,
+  ..._g6IslamicSem1.units,
+  ..._g6IslamicSem2.units,
+  ..._g6SocialSem1.units,
+  ..._g6SocialSem2.units,
+  ..._g6ArabicSem2.units,
+  ..._g6ScienceSem2.units,
+  ..._g7ScienceSem2.units,
+  ..._g7DigitalSem1.units,
+  ..._g7DigitalSem2.units,
+  ..._g7SocialSem1.units,
+  ..._g7SocialSem2.units,
+  ..._g7FinlitSem1.units,
+  ..._g7FinlitSem2.units,
+  ..._g7VocSem1.units,
+  ..._g7VocSem2.units,
+  ..._g7CreativeArts.units,
+  ..._g7PeSem1.units,
+  ..._g7PeSem2.units,
+  ..._g7ArabicSem1.units,
+  ..._g7ArabicSem2.units,
+  ..._g7EngSem1.units,
+  ..._g7EngSem2.units,
+  ..._g5PhysicalEducationSem1.units,
+  ..._g5PhysicalEducationSem2.units,
+  ..._g10PeSem1.units,
+  ..._g10VocSem1.units,
+  ..._g4PhysicalEducationSem1.units,
+  ..._g8PeSem1.units,
 ];
 
 /** Active lessons: NCCD Chem S1/S2 + NCCD Math S1/S2 (G10 + G9) + NCCD FinLit S1 + English vocational tracks. */
@@ -1298,11 +4256,127 @@ export const KB_LESSONS: KBLesson[] = [
   ..._chemSem1.lessons.map(enrichLesson),
   ..._chemSem2.lessons.map(enrichLesson),
   ..._finlitSem1.lessons.map(enrichLesson),
+  ..._arabicSem1.lessons.map(enrichLesson),
+  ..._arabicSem2.lessons.map(enrichLesson),
+  ..._islamicSem1.lessons.map(enrichLesson),
+  ..._islamicSem2.lessons.map(enrichLesson),
   ..._nccdSem1.lessons.map(enrichLesson),
   ..._nccdSem2.lessons.map(enrichLesson),
   // No hand-authored G9 rows exist to enrich from — these carry only what
   // the NCCD JSON has (title-only lessons keep an empty summary/objectives).
+  // Physics has no hand-authored rows to enrich from either — it arrived
+  // with the 2026-09-03 intake and never had a hardcoded predecessor.
+  ..._engSem1.lessons,
+  ..._engSem2.lessons,
+  ..._physSem1.lessons,
+  ..._physSem2.lessons,
+  ..._earthSem1.lessons,
+  ..._earthSem2.lessons,
+  ..._bioSem1.lessons,
+  ..._digitalSem1.lessons,
+  ..._digitalSem2.lessons,
+  ..._bioSem2.lessons,
   ..._g9MathSem1.lessons,
+  ..._g9ChemSem1.lessons,
+  ..._g9ChemSem2.lessons,
+  ..._g9PhysSem1.lessons,
+  ..._g9PhysSem2.lessons,
+  ..._g9BiologySem1.lessons,
+  ..._g9BiologySem2.lessons,
+  ..._g9EarthScienceSem1.lessons,
+  ..._g9EarthScienceSem2.lessons,
+  ..._g9DigitalSem1.lessons,
+  ..._g9DigitalSem2.lessons,
+  ..._g9EngSem1.lessons,
+  ..._g9EngSem2.lessons,
+  ..._g9ArabicSem1.lessons,
+  ..._g9ArabicSem2.lessons,
+  ..._g9IslamicSem1.lessons,
+  ..._g9IslamicSem2.lessons,
+  ..._g9FinlitSem1.lessons,
+  ..._g9FinlitSem2.lessons,
+  ..._g9GeoSem1.lessons,
+  ..._g9GeoSem2.lessons,
+  ..._geoSem1.lessons,
+  ..._geoSem2.lessons,
+  ..._g9HistSem1.lessons,
+  ..._g9HistSem2.lessons,
+  ..._histSem1.lessons,
+  ..._histSem2.lessons,
+  ..._g8FinlitSem1.lessons,
+  ..._g8DigitalSem1.lessons,
+  ..._g8DigitalSem2.lessons,
+  ..._g8CreativeArts.lessons,
+  ..._g10CreativeArts.lessons,
+  ..._g4CreativeArts.lessons,
+  ..._g4VocSem1.lessons,
+  ..._g4VocSem2.lessons,
+  ..._g3MathSem1.lessons,
+  ..._g3MathSem2.lessons,
+  ..._g3ScienceSem1.lessons,
+  ..._g3ScienceSem2.lessons,
+  ..._g3IslamicSem1.lessons,
+  ..._g3IslamicSem2.lessons,
+  ..._g3ArabicSem1.lessons,
+  ..._g3ArabicSem2.lessons,
+  ..._g3SocialSem1.lessons,
+  ..._g3SocialSem2.lessons,
+  ..._g3EnglishSem1.lessons,
+  ..._g3EnglishSem2.lessons,
+  ..._g3CreativeArts.lessons,
+  ..._g3PhysicalEducationSem1.lessons,
+  ..._g3PhysicalEducationSem2.lessons,
+  ..._g1MathSem1.lessons,
+  ..._g1MathSem2.lessons,
+  ..._g1ScienceSem1.lessons,
+  ..._g1ScienceSem2.lessons,
+  ..._g1IslamicSem1.lessons,
+  ..._g1IslamicSem2.lessons,
+  ..._g1EnglishSem1.lessons,
+  ..._g1EnglishSem2.lessons,
+  ..._g1ArabicSem1.lessons,
+  ..._g1ArabicSem2.lessons,
+  ..._g1SocialSem1.lessons,
+  ..._g1SocialSem2.lessons,
+  ..._g1CreativeArts.lessons,
+  ..._g1PhysicalEducationSem1.lessons,
+  ..._g1PhysicalEducationSem2.lessons,
+  ..._g2MathSem1.lessons,
+  ..._g2MathSem2.lessons,
+  ..._g2ScienceSem1.lessons,
+  ..._g2ScienceSem2.lessons,
+  ..._g2IslamicSem1.lessons,
+  ..._g2IslamicSem2.lessons,
+  ..._g2EnglishSem1.lessons,
+  ..._g2EnglishSem2.lessons,
+  ..._g2ArabicSem1.lessons,
+  ..._g2ArabicSem2.lessons,
+  ..._g2SocialSem1.lessons,
+  ..._g2SocialSem2.lessons,
+  ..._g2CreativeArts.lessons,
+  ..._g2PhysicalEducationSem1.lessons,
+  ..._g8VocSem1.lessons,
+  ..._g8VocSem2.lessons,
+  ..._g9VocSem1.lessons,
+  ..._g9VocSem2.lessons,
+  ..._g8SocialSem1.lessons,
+  ..._g8SocialSem2.lessons,
+  ..._g8MathSem2.lessons,
+  ..._g8MathSem1.lessons,
+  ..._g8ArabicSem1.lessons,
+  ..._g8ArabicSem2.lessons,
+  ..._g8IslamicSem1.lessons,
+  ..._g8IslamicSem2.lessons,
+  ..._g8EngSem1.lessons,
+  ..._g8EngSem2.lessons,
+  ..._g8ScienceSem1.lessons,
+  ..._g8ScienceSem2.lessons,
+  ..._g9CivSem1.lessons,
+  ..._g9CivSem2.lessons,
+  ..._civSem1.lessons,
+  ..._civSem2.lessons,
+  ..._g9PeSem1.lessons,
+  ..._g9PeSem2.lessons,
   ..._g9MathSem2.lessons,
   // No hand-authored rows exist for English either — these carry only what
   // g10EnglishVocational.ts's browser catalog already assembled.
@@ -1310,6 +4384,81 @@ export const KB_LESSONS: KBLesson[] = [
   ..._engAgriculture.lessons,
   ..._engHospitality.lessons,
   ..._engIndustry.lessons,
+  ..._g7MathSem1.lessons,
+  ..._g7MathSem2.lessons,
+  ..._g7IslamicSem1.lessons,
+  ..._g7IslamicSem2.lessons,
+  ..._g7ScienceSem1.lessons,
+  ..._g5MathSem1.lessons,
+  ..._g5MathSem2.lessons,
+  ..._g5DigitalSem1.lessons,
+  ..._g5CreativeArts.lessons,
+  ..._g9CreativeArts.lessons,
+  ..._g5VocSem1.lessons,
+  ..._g5VocSem2.lessons,
+  ..._g4MathSem1.lessons,
+  ..._g4MathSem2.lessons,
+  ..._g4ScienceSem1.lessons,
+  ..._g4ScienceSem2.lessons,
+  ..._g4DigitalSem1.lessons,
+  ..._g4DigitalSem2.lessons,
+  ..._g4IslamicSem1.lessons,
+  ..._g4IslamicSem2.lessons,
+  ..._g4SocialSem1.lessons,
+  ..._g4SocialSem2.lessons,
+  ..._g4ArabicSem1.lessons,
+  ..._g4ArabicSem2.lessons,
+  ..._g4EnglishSem1.lessons,
+  ..._g4EnglishSem2.lessons,
+  ..._g5ScienceSem1.lessons,
+  ..._g5ScienceSem2.lessons,
+  ..._g5IslamicSem1.lessons,
+  ..._g5IslamicSem2.lessons,
+  ..._g5EnglishSem1.lessons,
+  ..._g5EnglishSem2.lessons,
+  ..._g5ArabicSem1.lessons,
+  ..._g5ArabicSem2.lessons,
+  ..._g5SocialSem1.lessons,
+  ..._g5SocialSem2.lessons,
+  ..._g6MathSem1.lessons,
+  ..._g6MathSem2.lessons,
+  ..._g6ScienceSem1.lessons,
+  ..._g6ArabicSem1.lessons,
+  ..._g6DigitalSem1.lessons,
+  ..._g6VocationalSem1.lessons,
+  ..._g6VocationalSem2.lessons,
+  ..._g6PhysicalEducationSem1.lessons,
+  ..._g6ArtSem1.lessons,
+  ..._g6EnglishSem1.lessons,
+  ..._g6EnglishSem2.lessons,
+  ..._g6IslamicSem1.lessons,
+  ..._g6IslamicSem2.lessons,
+  ..._g6SocialSem1.lessons,
+  ..._g6SocialSem2.lessons,
+  ..._g6ArabicSem2.lessons,
+  ..._g6ScienceSem2.lessons,
+  ..._g7ScienceSem2.lessons,
+  ..._g7DigitalSem1.lessons,
+  ..._g7DigitalSem2.lessons,
+  ..._g7SocialSem1.lessons,
+  ..._g7SocialSem2.lessons,
+  ..._g7FinlitSem1.lessons,
+  ..._g7FinlitSem2.lessons,
+  ..._g7VocSem1.lessons,
+  ..._g7VocSem2.lessons,
+  ..._g7CreativeArts.lessons,
+  ..._g7PeSem1.lessons,
+  ..._g7PeSem2.lessons,
+  ..._g7ArabicSem1.lessons,
+  ..._g7ArabicSem2.lessons,
+  ..._g7EngSem1.lessons,
+  ..._g7EngSem2.lessons,
+  ..._g5PhysicalEducationSem1.lessons,
+  ..._g5PhysicalEducationSem2.lessons,
+  ..._g10PeSem1.lessons,
+  ..._g10VocSem1.lessons,
+  ..._g4PhysicalEducationSem1.lessons,
+  ..._g8PeSem1.lessons,
 ];
 
 // ─────────────────────────────────────────────────────
@@ -1355,7 +4504,7 @@ const SCORE_STOPWORDS = new Set([
  * Token exact match = full weight; token substring (≥3 chars each) = half weight.
  * Stopwords and single/double-char tokens are skipped to avoid false positives.
  */
-function scoreField(query: string, field: string, weight: number): number {
+function scoreFieldRaw(query: string, field: string, weight: number): number {
   const fieldLower = field.toLowerCase();
   const queryLower = query.toLowerCase();
 
@@ -1385,21 +4534,149 @@ function scoreField(query: string, field: string, weight: number): number {
 }
 
 /**
+ * The words of a title or query that can tell two lessons apart: harakat gone,
+ * the prefix (ال، بال…) and a plural/feminine ending (ات، ة…) stripped, so
+ * «المعادلة» and «المعادلات» meet. Used only to ask "does the query contain the
+ * whole title", never to score a single word.
+ */
+function coverageStem(word: string): string {
+  let w = stripArabicPrefix(word);
+  for (const suffix of ['ات', 'ين', 'ون', 'ة', 'ه']) {
+    if (w.length > suffix.length + 2 && w.endsWith(suffix)) { w = w.slice(0, -suffix.length); break; }
+  }
+  return w;
+}
+const coverageTokenCache = new Map<string, string[]>();
+/**
+ * `foldTashkeel` follows the scorer: harakat are folded only inside a
+ * grade-scoped search. Across all grades a vowelled early-grade title («التفاعلاتُ
+ * الكيميائيّةُ», grade 8 science) must NOT start matching a plain query and
+ * outrank grade 10 chemistry's — see groundingTashkeel.test.ts.
+ */
+function coverageTokens(text: string, foldTashkeel: boolean): string[] {
+  const key = (foldTashkeel ? '1' : '0') + text;
+  const hit = coverageTokenCache.get(key);
+  if (hit) return hit;
+  const tokens = (foldTashkeel ? text.replace(TASHKEEL, '') : text)
+    .toLowerCase()
+    .split(/[\s،,.。]+/)
+    .filter(w => w.length >= 3 && !SCORE_STOPWORDS.has(w))
+    .map(coverageStem);
+  if (coverageTokenCache.size > 6000) coverageTokenCache.clear();
+  coverageTokenCache.set(key, tokens);
+  return tokens;
+}
+
+/**
+ * Added when every significant word of a lesson's title is in the query.
+ *
+ * `scoreField` sums over ~10 fields, so one common word that many of a lesson's
+ * concepts and terms contain («تحليل» in the data-analysis lesson: 65) outweighs
+ * a lesson whose title matches every word the teacher typed («حل المعادلات
+ * التربيعية بالتحليل»: 26), and «جهّز ورقة عمل عن حل المعادلة التربيعية
+ * بالتحليل» was asked "which subject?" with Digital Skills on the menu. A title
+ * the query contains whole is the strongest signal there is. Two words at least:
+ * one-word titles already win by the exact-substring rule, and a single shared
+ * word proves nothing.
+ */
+const TITLE_COVERED_BONUS = 45;
+function titleCoveredByQuery(titleTokens: string[], queryTokens: string[]): boolean {
+  if (titleTokens.length < 2 || queryTokens.length < 2) return false;
+  return titleTokens.every(ft =>
+    queryTokens.some(qt => qt === ft
+      || (qt.length >= 4 && ft.length >= 4 && (qt.includes(ft) || ft.includes(qt)))));
+}
+
+/**
  * Search the knowledge base for relevant lessons matching a query.
  * Handles Arabic prefix variation and partial word matches.
  * Returns ranked results (most relevant first).
  */
-export type KBScoredLesson = { lesson: KBLesson; score: number };
+export type KBScoredLesson = {
+  lesson: KBLesson;
+  score: number;
+  /** The query contains every significant word of this lesson's title (see `titleCoveredByQuery`). */
+  titleCovered?: boolean;
+};
 
 /** Ranked KB hits with scores — used for confidence gating in chat. */
-export function searchKBRanked(query: string, lang: 'ar' | 'en' = 'ar'): KBScoredLesson[] {
+/**
+ * `gradeId` searches one grade only, and ignores harakat while it does.
+ * Early-grade books are fully vowelled («الْجَمْعُ») and teachers type bare
+ * («الجمع»), so without it a grade 1–3 lesson never matched a typed word. It
+ * is scoped to the grade-filtered search on purpose: across all grades the
+ * same change surfaces same-named lessons in other subjects (grade 8 science
+ * «التفاعلاتُ الكيميائيّةُ» outranks grade 10 chemistry's) and re-grounds the
+ * generators — see chemPractice.test.ts before widening it.
+ */
+/**
+ * Ranked results, remembered per (query, lang, grade).
+ *
+ * One scan tokenises ~10 fields of every one of 3,200+ lessons — 100–200 ms
+ * on a desktop V8, several times that on a phone — and the generator screens
+ * call it 4 (worksheet) to 8 (slides) times for the same topic on one tap,
+ * synchronously, before the request leaves. Nothing re-rendered until they
+ * all finished, so the tap looked dead. The KB is static bundled data, so the
+ * result for a query never changes within a session.
+ */
+const rankedCache = new Map<string, KBScoredLesson[]>();
+const RANKED_CACHE_MAX = 64;
+
+export function searchKBRanked(
+  query: string,
+  lang: 'ar' | 'en' = 'ar',
+  opts: { gradeId?: string } = {},
+): KBScoredLesson[] {
   const q = query.trim();
   if (!q) return [];
+  const cacheKey = `${lang}\u0000${opts.gradeId ?? ''}\u0000${q}`;
+  const hit = rankedCache.get(cacheKey);
+  if (hit) return hit;
+  const ranked = searchKBRankedUncached(q, lang, opts);
+  // ponytail: FIFO eviction; a teacher types a handful of topics per session.
+  if (rankedCache.size >= RANKED_CACHE_MAX) rankedCache.delete(rankedCache.keys().next().value!);
+  rankedCache.set(cacheKey, ranked);
+  return ranked;
+}
 
-  const scored = KB_LESSONS.map(lesson => {
+// Static bundled data, so the visible set never changes within a session.
+let visibleIdsCache: Set<string> | null = null;
+function visibleLessonIds(): Set<string> {
+  return (visibleIdsCache ??= new Set(filterVisibleLessons(KB_LESSONS).map(l => l.id)));
+}
+
+function searchKBRankedUncached(
+  q: string,
+  lang: 'ar' | 'en',
+  opts: { gradeId?: string },
+): KBScoredLesson[] {
+  const { gradeId } = opts;
+  const scoreField = gradeId
+    ? (qq: string, f: string, w: number) => scoreFieldRaw(qq.replace(TASHKEEL, ''), f.replace(TASHKEEL, ''), w)
+    : scoreFieldRaw;
+  // Invisible lessons were scored and then dropped; skip them up front.
+  const visibleIds = visibleLessonIds();
+  const pool = KB_LESSONS.filter(l =>
+    visibleIds.has(l.id) && (!gradeId || getBookForLesson(l)?.gradeId === gradeId));
+  const queryTokens = coverageTokens(q, Boolean(gradeId));
+
+  const foldedQueryTokens = gradeId ? queryTokens : coverageTokens(q, true);
+  let maxCovered = 0;
+  const scored = pool.map(lesson => {
     let score = 0;
+    let coveredSize = 0;
 
     const title    = lang === 'ar' ? lesson.titleAr    : lesson.titleEn;
+    const titleTokens = coverageTokens(title, Boolean(gradeId));
+    const titleCovered = titleCoveredByQuery(titleTokens, queryTokens);
+    coveredSize = titleCovered ? titleTokens.length : 0;
+    // Specificity ignores harakat even where the bonus does not: a vowelled
+    // lesson the query names whole earns no bonus (see `gradeId` above), but it
+    // is still a longer title than the plain one inside it, which must not win.
+    const foldedTokens = gradeId ? titleTokens : coverageTokens(title, true);
+    if (titleCoveredByQuery(foldedTokens, foldedQueryTokens)) {
+      maxCovered = Math.max(maxCovered, foldedTokens.length);
+    }
     const summary  = lang === 'ar' ? lesson.summaryAr  : lesson.summaryEn;
     const concepts = lang === 'ar' ? lesson.keyConceptsAr : lesson.keyConceptsEn;
     const terms    = lesson.keyTerms.map(t => lang === 'ar' ? t.ar : t.en);
@@ -1424,12 +4701,19 @@ export function searchKBRanked(query: string, lang: 'ar' | 'en' = 'ar'): KBScore
       score += scoreField(q, t.definitionEn, 1);
     });
 
-    return { lesson, score };
+    return { lesson, score, titleCovered, coveredSize };
   });
 
-  const visibleIds = new Set(filterVisibleLessons(KB_LESSONS).map(l => l.id));
+  // Only the most specific title the query contains counts. A query that is the
+  // whole title «حوار الفريق: توقع وظيفة أليكس المستقبلية» also contains the
+  // shorter «حوار الفريق», and four lessons by that name outranked the lesson
+  // actually named (rank 1 → 5; an Arabic debate lesson 1 → 40).
   return scored
-    .filter(s => s.score > 0 && visibleIds.has(s.lesson.id))
+    .map(({ lesson, score, titleCovered, coveredSize }) => {
+      const decisive = titleCovered && coveredSize === maxCovered;
+      return { lesson, score: decisive ? score + TITLE_COVERED_BONUS : score, titleCovered: decisive };
+    })
+    .filter(s => s.score > 0)
     .sort((a, b) => b.score - a.score);
 }
 
@@ -1444,6 +4728,7 @@ export function searchKB(query: string, lang: 'ar' | 'en' = 'ar'): KBLesson[] {
  */
 export {
   isConfidentKbHit,
+  titleDecides,
   KB_CONFIDENT_SCORE,
   KB_SUGGEST_SCORE,
   resolveKbCandidates,
@@ -1460,7 +4745,7 @@ function normalizeAr(s: string): string {
     .replace(/[أإآ]/g, 'ا')
     .replace(/ى/g, 'ي')
     .replace(/ة/g, 'ه')
-    .replace(/[\u064B-\u065F]/g, ''); // strip tashkeel
+    .replace(TASHKEEL, '');
 }
 
 function normalizeTitleKey(s: string): string {
@@ -1507,26 +4792,122 @@ function strongTitleAffinity(query: string, title: string): boolean {
 }
 
 /**
+ * Last resort when `searchKBRanked` scored nothing at all.
+ *
+ * Scoring compares tokens WITHOUT folding tashkeel, and the catalogs store
+ * titles fully vowelled — so «تكاثر الكائنات الحية ودورات حياتها» scored 0
+ * against its own lesson «تَكاثُرُ الْكائِناتِ الْحَيَّةِ...», was filtered out, and
+ * the whole grounding chain went quiet: no lesson meant
+ * `groundedSubjectConflict` had nothing to compare, and a science topic
+ * generated a maths paper under a science title.
+ *
+ * Deliberately NOT fixed by folding tashkeel inside the scorer. That re-ranks
+ * results that already worked: grade-8 science «التفاعلاتُ الكيميائيّةُ» and
+ * grade-10 chemistry «التفاعلات الكيميائية» are different lessons with the
+ * same name, and folding promoted the science one over the chemistry one for
+ * a chemistry topic. This runs only where the answer was previously `null`,
+ * so it can add a resolution but never change one.
+ *
+ * Two lessons can share a title across subjects, so an ambiguous match stays
+ * `null`: ungrounded is recoverable, silently grounding to the wrong subject
+ * is what this whole path exists to prevent.
+ */
+function titleOnlyFallback(query: string, lang: 'ar' | 'en', scope?: KbScope): KBLesson | null {
+  const key = normalizeTitleKey(query);
+  if (!key) return null;
+
+  const hits: KBLesson[] = [];
+  for (const lesson of KB_LESSONS) {
+    const title = lang === 'ar' ? lesson.titleAr : lesson.titleEn;
+    if (normalizeTitleKey(title) === key) hits.push(lesson);
+  }
+  if (hits.length <= 1) return hits[0] ?? null;
+  // Ambiguous across the KB — but the caller's picked grade/subject can
+  // settle it where the title alone cannot.
+  return lessonsInKbScope(hits, scope)[0] ?? null;
+}
+
+/**
+ * The grade/subject a caller already knows the lesson belongs to — the
+ * generator screens' pickers, or a saved material's scope.
+ *
+ * A title does not identify a lesson (CLAUDE.md): 107 Arabic titles are
+ * shared across books, so «النسب المثلثية» is both Grade 10 S1 and Grade 9
+ * S2 maths, and «جمع المتجهات وطرحها» is both Grade 10 maths and physics.
+ * Resolving on the title alone took whichever ranked first, so a Grade 10
+ * quiz was built from Grade 9 objectives and sent with the Grade 9 lesson id,
+ * and a maths topic was refused as "belongs to physics". The scope is a
+ * tie-break only: it never promotes a lesson whose title does not match.
+ */
+export type KbScope = { gradeId?: string; subjectId?: string };
+
+function lessonsInKbScope(lessons: readonly KBLesson[], scope: KbScope | undefined): KBLesson[] {
+  if (!scope || (!scope.gradeId && !scope.subjectId)) return [];
+  return lessons.filter(lesson => {
+    const book = getBookForLesson(lesson);
+    if (!book) return false;
+    if (scope.gradeId && book.gradeId !== scope.gradeId) return false;
+    if (scope.subjectId && book.subjectId !== scope.subjectId) return false;
+    return true;
+  });
+}
+
+/** The first candidate inside the scope, else the first candidate. */
+function preferInScope(lessons: readonly KBLesson[], scope: KbScope | undefined): KBLesson {
+  return (lessonsInKbScope(lessons, scope)[0] ?? lessons[0])!;
+}
+
+/**
  * Resolve a curriculum-grounded lesson for AI generation.
  * Returns null when there is no exact / high-confidence title-aligned match.
  * Callers must treat null as ungrounded — never substitute a weak fuzzy hit.
  */
+// Static bundled data, like rankedCache: one answer per (query, lang) a session.
+// Generators resolve the same topic 4+ times per tap (conflict check, unit id,
+// lesson id, figure count) and each resolve re-ran the title fallbacks.
+const groundedCache = new Map<string, KBLesson | null>();
+
 export function resolveGroundedKbLesson(
   query: string,
   lang: 'ar' | 'en' = 'ar',
+  scope?: KbScope,
+): KBLesson | null {
+  const key = `${lang} ${scope?.gradeId ?? ''} ${scope?.subjectId ?? ''} ${query.trim()}`;
+  if (groundedCache.has(key)) return groundedCache.get(key)!;
+  const lesson = resolveGroundedKbLessonUncached(query, lang, scope);
+  // ponytail: FIFO eviction, same ceiling as rankedCache.
+  if (groundedCache.size >= RANKED_CACHE_MAX) groundedCache.delete(groundedCache.keys().next().value!);
+  groundedCache.set(key, lesson);
+  return lesson;
+}
+
+function resolveGroundedKbLessonUncached(
+  query: string,
+  lang: 'ar' | 'en',
+  scope?: KbScope,
 ): KBLesson | null {
   const q = query.trim();
   if (!q) return null;
 
   const ranked = searchKBRanked(q, lang);
+
+  const qKey = normalizeTitleKey(q);
+  const exact = ranked
+    .filter(r => normalizeTitleKey(lang === 'ar' ? r.lesson.titleAr : r.lesson.titleEn) === qKey)
+    .map(r => r.lesson);
+  // Several books can share the title; the caller's scope picks among them.
+  if (exact.length > 0) return preferInScope(exact, scope);
+
+  // The scorer does not fold tashkeel, so a lesson whose title IS the query
+  // can score 0 and never appear in `ranked` at all — the check above then
+  // searches a list the right answer was already filtered out of. Ask the
+  // whole KB before falling through to the fuzzy heuristics: an exact title
+  // is a stronger signal than an affinity guess, and this is the only way
+  // the unvowelled form of a vowelled title is ever reachable.
+  const byTitle = titleOnlyFallback(q, lang, scope);
+  if (byTitle) return byTitle;
+
   if (ranked.length === 0) return null;
-
-  const exact = ranked.find(r => {
-    const title = lang === 'ar' ? r.lesson.titleAr : r.lesson.titleEn;
-    return normalizeTitleKey(title) === normalizeTitleKey(q);
-  });
-  if (exact) return exact.lesson;
-
   if (!isConfidentKbHit(ranked)) return null;
 
   const top = ranked[0]!;
@@ -1632,6 +5013,14 @@ export function getUnitForLesson(lesson: KBLesson): KBUnit | undefined {
   return KB_UNITS.find(u => u.id === lesson.unitId);
 }
 
+/** Every visible lesson of one grade's subject, in book order. */
+export function getLessonsInScope(gradeId: string, subjectId: string): KBLesson[] {
+  return filterVisibleLessons(KB_LESSONS).filter(l => {
+    const book = getBookForLesson(l);
+    return book?.gradeId === gradeId && book.subjectId === subjectId;
+  });
+}
+
 export function getLessonsForBook(bookId: string): KBLesson[] {
   const unitIds = KB_UNITS.filter(u => u.bookId === bookId).map(u => u.id);
   return KB_LESSONS.filter(l => unitIds.includes(l.unitId));
@@ -1671,6 +5060,27 @@ export function getUnitsForSubjectGrade(subjectId: string, gradeId: string): KBU
     );
   }
   return units;
+}
+
+/** The track a unit's book belongs to (`KBBook.track`), or undefined for a subject's own book. */
+export function trackOfUnit(unit: Pick<KBUnit, 'bookId'>): KBBook['track'] {
+  return KB_BOOKS.find(b => b.id === unit.bookId)?.track;
+}
+
+/**
+ * `getUnitsForSubjectGrade` without track books: the subject's own book(s).
+ * What a whole-semester / whole-book scope and a term's auto-schedule mean —
+ * Grade 10 English is its 10 units, not those plus four vocational tracks'.
+ */
+export function getMainUnitsForSubjectGrade(subjectId: string, gradeId: string): KBUnit[] {
+  return getUnitsForSubjectGrade(subjectId, gradeId).filter(u => !trackOfUnit(u));
+}
+
+/** A unit's title, led by its track when it belongs to one: «القطاع التجاري · Ways of working». */
+export function unitTitleWithTrack(unit: KBUnit, lang: 'ar' | 'en'): string {
+  const title = lang === 'ar' ? unit.titleAr : unit.titleEn;
+  const track = trackOfUnit(unit);
+  return track ? `${lang === 'ar' ? track.titleAr : track.titleEn} · ${title}` : title;
 }
 
 /** All KB lessons inside a single unit, ordered by their `order` field. */

@@ -45,10 +45,31 @@ export type VisualBlock =
       categories: string[];
       values: number[];
       caption?: string;
+    }
+  | {
+      /**
+       * A built-in drawing from `@workspace/figure` (a number line, counters, a hundred chart, a fact triangle),
+       * already gated: build one only through `usableSlideVisual`. A figure has one view, whatever the slide's
+       * reveal state is, so a slide that asks must carry one whose blank stays blank (the gate's question role);
+       * there is no answer view yet.
+       */
+      kind: 'figure';
+      figure: Figure;
     };
 
 /** Kinds this build can draw. Renderers check this before drawing. */
-export const KNOWN_VISUAL_KINDS = ['plot', 'chart'] as const;
+export const KNOWN_VISUAL_KINDS = ['plot', 'chart', 'figure'] as const;
+
+/**
+ * A slide's `visual` as a figure block, or null. `asks` is a question or challenge slide (and the worked
+ * example), which may leave something for the class to find; any other slide teaches and takes only a complete
+ * drawing. The server gates the same way before it stores anything; this is the app's own check of what arrived,
+ * from a pool, a saved deck or a model, and it accepts a bare figure or an already wrapped block.
+ */
+export function usableSlideVisual(raw: unknown, asks: boolean): Extract<VisualBlock, { kind: 'figure' }> | null {
+  const figure = slideFigure(raw, asks ? 'question' : 'teaching');
+  return figure ? { kind: 'figure', figure } : null;
+}
 
 export function isRenderableVisual(v: VisualBlock | undefined): v is VisualBlock {
   return !!v && (KNOWN_VISUAL_KINDS as readonly string[]).includes(v.kind);
@@ -56,143 +77,47 @@ export function isRenderableVisual(v: VisualBlock | undefined): v is VisualBlock
 
 // ─── Expression sampling ─────────────────────────────────────────────────────
 
-/**
- * Evaluate a small arithmetic subset at a point.
- *
- * Deliberately tiny: `+ - * / ^`, parentheses, unary minus, and the implicit
- * multiplication school notation uses (`3x`, `2(x+1)`). It exists to plot the
- * polynomials the Grade 10 books are full of, not to be a computer algebra
- * system — SymPy already plays that role, server-side.
- *
- * Fails closed. Anything it cannot parse returns null and the caller omits the
- * plot, matching how the verifier declines to claim what it cannot prove. A
- * wrong curve on a classroom wall is worse than no curve.
- */
-function tokenize(src: string): string[] | null {
-  const out: string[] = [];
-  let i = 0;
-  while (i < src.length) {
-    const c = src[i]!;
-    if (c === ' ') { i++; continue; }
-    if (/[0-9.]/.test(c)) {
-      let n = '';
-      while (i < src.length && /[0-9.]/.test(src[i]!)) n += src[i++]!;
-      if ((n.match(/\./g) ?? []).length > 1) return null;
-      out.push(n);
-      continue;
-    }
-    if (/[a-zA-Z]/.test(c)) { out.push(c); i++; continue; }
-    if ('+-*/^()'.includes(c)) { out.push(c); i++; continue; }
-    return null; // anything else — give up rather than guess
-  }
-  return out;
-}
-
-/** Insert the multiplication school notation leaves implicit: 3x → 3*x. */
-function withImplicitMultiplication(tokens: string[]): string[] {
-  const out: string[] = [];
-  for (let i = 0; i < tokens.length; i++) {
-    const t = tokens[i]!;
-    const next = tokens[i + 1];
-    out.push(t);
-    if (next === undefined) continue;
-    const endsValue = /^[0-9.]+$/.test(t) || /^[a-zA-Z]$/.test(t) || t === ')';
-    const startsValue = /^[0-9.]+$/.test(next) || /^[a-zA-Z]$/.test(next) || next === '(';
-    if (endsValue && startsValue) out.push('*');
-  }
-  return out;
-}
-
-const PRECEDENCE: Record<string, number> = { '+': 1, '-': 1, '*': 2, '/': 2, '^': 3 };
-
-/** Shunting-yard to RPN. `^` is right-associative, as in maths. */
-function toRpn(tokens: string[]): string[] | null {
-  const out: string[] = [];
-  const ops: string[] = [];
-  for (const t of tokens) {
-    if (/^[0-9.]+$/.test(t) || /^[a-zA-Z]$/.test(t)) { out.push(t); continue; }
-    if (t === '(') { ops.push(t); continue; }
-    if (t === ')') {
-      while (ops.length && ops[ops.length - 1] !== '(') out.push(ops.pop()!);
-      if (!ops.length) return null; // unbalanced
-      ops.pop();
-      continue;
-    }
-    const p = PRECEDENCE[t];
-    if (p === undefined) return null;
-    while (ops.length) {
-      const top = ops[ops.length - 1]!;
-      const tp = PRECEDENCE[top];
-      if (tp === undefined) break;
-      if (tp > p || (tp === p && t !== '^')) out.push(ops.pop()!);
-      else break;
-    }
-    ops.push(t);
-  }
-  while (ops.length) {
-    const op = ops.pop()!;
-    if (op === '(') return null; // unbalanced
-    out.push(op);
-  }
-  return out;
-}
-
-function evalRpn(rpn: string[], variable: string, x: number): number | null {
-  const st: number[] = [];
-  for (const t of rpn) {
-    if (/^[0-9.]+$/.test(t)) { st.push(Number(t)); continue; }
-    if (/^[a-zA-Z]$/.test(t)) {
-      if (t !== variable) return null; // an unknown symbol is not something to guess at
-      st.push(x);
-      continue;
-    }
-    const b = st.pop();
-    const a = st.pop();
-    if (a === undefined || b === undefined) return null;
-    switch (t) {
-      case '+': st.push(a + b); break;
-      case '-': st.push(a - b); break;
-      case '*': st.push(a * b); break;
-      case '/': st.push(b === 0 ? NaN : a / b); break;
-      case '^': st.push(Math.pow(a, b)); break;
-      default: return null;
-    }
-  }
-  return st.length === 1 ? st[0]! : null;
-}
-
-/** Unary minus is rewritten as `0-…` so the RPN stage only sees binary ops. */
-function normaliseUnaryMinus(tokens: string[]): string[] {
-  const out: string[] = [];
-  for (let i = 0; i < tokens.length; i++) {
-    const t = tokens[i]!;
-    const prev = out[out.length - 1];
-    const isUnary = t === '-' && (prev === undefined || prev === '(' || PRECEDENCE[prev] !== undefined);
-    if (isUnary) { out.push('0', '-'); continue; }
-    out.push(t);
-  }
-  return out;
-}
-
-export type CompiledExpression = (x: number) => number | null;
-
-/** Compile once, evaluate many — sampling calls this hundreds of times. */
-export function compileExpression(src: string, variable = 'x'): CompiledExpression | null {
-  const tokens = tokenize(src);
-  if (!tokens || tokens.length === 0) return null;
-  const rpn = toRpn(withImplicitMultiplication(normaliseUnaryMinus(tokens)));
-  if (!rpn) return null;
-  // Reject up front rather than at render time: an expression that cannot be
-  // evaluated at a sample point is not plottable at all.
-  if (evalRpn(rpn, variable, 1) === null) return null;
-  return (x: number) => evalRpn(rpn, variable, x);
-}
+import { compileExpression, figureSvg, slideFigure, type CompiledExpression, type Figure } from '@workspace/figure';
+export { compileExpression, type CompiledExpression };
 
 export type SampleOptions = {
   from?: number;
   to?: number;
   steps?: number;
+  /**
+   * Drop points further than this from the axis.
+   *
+   * `tan` does not return Infinity near π/2 — it returns something like 1e15,
+   * which is finite, so the existing filter keeps it. One such point sets the
+   * y-range for the whole slide and flattens every other curve on it into a
+   * horizontal line. Dropping the point leaves a gap at the asymptote, which
+   * is the same thing this sampler already does for a hyperbola and is what
+   * the mathematics actually looks like.
+   */
+  maxAbsY?: number;
 };
+
+/** Two full cycles: enough to read the period off the wall, few enough to see. */
+const TRIG_SPAN = 2 * Math.PI;
+
+/**
+ * Sampling window for a command, widened for trig.
+ *
+ * The default −5..5 is right for the polynomials the books are full of, and
+ * wrong for a wave: it cuts `sin` mid-cycle and makes `tan` look like noise.
+ * Exported so the choice is testable rather than buried in a caller.
+ */
+export function sampleOptionsFor(command: string): SampleOptions {
+  if (!/\b(sin|cos|tan)\s*\(/i.test(command)) return {};
+  return {
+    from: -TRIG_SPAN,
+    to: TRIG_SPAN,
+    // ~3° per step. At 80 the wave visibly corners at its peaks on a projector.
+    steps: 240,
+    // Past ±10 a tan branch is off the top of the slide anyway.
+    maxAbsY: 10,
+  };
+}
 
 /**
  * Sample an expression into points, dropping anything not finite.
@@ -203,7 +128,7 @@ export type SampleOptions = {
  */
 export function samplePlot(
   expression: string,
-  { from = -5, to = 5, steps = 80 }: SampleOptions = {},
+  { from = -5, to = 5, steps = 80, maxAbsY }: SampleOptions = {},
 ): { x: number; y: number }[] | null {
   const f = compileExpression(expression);
   if (!f || steps < 2 || !(to > from)) return null;
@@ -212,7 +137,9 @@ export function samplePlot(
   for (let i = 0; i < steps; i++) {
     const x = from + i * dx;
     const y = f(x);
-    if (y !== null && Number.isFinite(y)) points.push({ x, y });
+    if (y === null || !Number.isFinite(y)) continue;
+    if (maxAbsY !== undefined && Math.abs(y) > maxAbsY) continue;
+    points.push({ x, y });
   }
   // Two points is a line segment, not a curve — below that there is nothing
   // worth projecting.
@@ -312,7 +239,7 @@ export function curveFromCommand(command: string): CompiledExpression | null {
 /** `samplePlot`, for a curve already compiled rather than named by a string. */
 export function sampleCurve(
   f: CompiledExpression,
-  { from = -5, to = 5, steps = 80 }: SampleOptions = {},
+  { from = -5, to = 5, steps = 80, maxAbsY }: SampleOptions = {},
 ): { x: number; y: number }[] | null {
   if (steps < 2 || !(to > from)) return null;
   const points: { x: number; y: number }[] = [];
@@ -320,7 +247,9 @@ export function sampleCurve(
   for (let i = 0; i < steps; i++) {
     const x = from + i * dx;
     const y = f(x);
-    if (y !== null && Number.isFinite(y)) points.push({ x, y });
+    if (y === null || !Number.isFinite(y)) continue;
+    if (maxAbsY !== undefined && Math.abs(y) > maxAbsY) continue;
+    points.push({ x, y });
   }
   return points.length >= 2 ? points : null;
 }
@@ -415,51 +344,119 @@ function num(n: number): string {
   return Number.isFinite(n) ? n.toFixed(2) : '0';
 }
 
+/** The colour of the i-th series or category — shared by every renderer. */
+export function seriesColor(i: number): string {
+  return SERIES_COLORS[i % SERIES_COLORS.length]!;
+}
+
+/** A chart laid out in pixel space, ready to become SVG or react-native-svg. */
+export type ChartGeometry =
+  | {
+      kind: 'pie';
+      slices: { d: string; fill: string; label: string }[];
+      /** One row per slice, beside the pie: a pie with no legend is coloured wedges and a guess. */
+      legend: { label: string; fill: string; x: number; y: number }[];
+    }
+  | {
+      kind: 'bars';
+      bars: {
+        x: number; y: number; w: number; h: number; fill: string;
+        label: string; labelX: number; labelY: number;
+        /** The bar's own number, above it: 12 and 120 draw the same height. */
+        value: string; valueY: number;
+      }[];
+    };
+
 /**
- * A chart's bars/slices as SVG. Categorical data has no shared geometry with a
- * plot, so it is laid out here rather than through plotGeometry.
+ * Where a chart's bars or slices go. Categorical data has no shared geometry
+ * with a plot, so it is laid out here rather than through plotGeometry — and
+ * laid out ONCE: the presenter used to carry its own bar loop, which drew a pie
+ * as unlabeled bars and labelled nothing, so a finance lesson's budget split
+ * projected as four anonymous rectangles while the PDF of the same deck showed
+ * a pie. Returns null when there is nothing honest to draw.
  */
-function chartSvg(block: Extract<VisualBlock, { kind: 'chart' }>, width: number, height: number): string {
+export function chartGeometry(
+  block: Extract<VisualBlock, { kind: 'chart' }>,
+  width: number,
+  height: number,
+): ChartGeometry | null {
   const { categories, values } = block;
-  if (!categories.length || categories.length !== values.length) return '';
+  if (!categories.length || categories.length !== values.length) return null;
   const pad = 30;
   const w = width - pad * 2;
   const h = height - pad * 2;
 
   if (block.chartType === 'pie') {
     const total = values.reduce((s, v) => s + Math.max(0, v), 0);
-    if (total <= 0) return '';
-    const r = Math.min(w, h) / 2;
-    const cx = width / 2;
+    if (total <= 0) return null;
+    // The pie takes the first ~60% of the width and the legend the rest.
+    const r = Math.min(w * 0.6, h) / 2;
+    const cx = pad + w * 0.3;
     const cy = height / 2;
     let angle = -Math.PI / 2;
     const slices = values.map((v, i) => {
       const sweep = (Math.max(0, v) / total) * Math.PI * 2;
+      const fill = seriesColor(i);
+      // A single category is the whole circle, and an arc whose end meets its
+      // start collapses to nothing — draw it as two half-circles instead.
+      if (sweep >= Math.PI * 2 - 1e-9) {
+        const d = `M ${num(cx - r)} ${num(cy)} A ${num(r)} ${num(r)} 0 1 1 ${num(cx + r)} ${num(cy)} A ${num(r)} ${num(r)} 0 1 1 ${num(cx - r)} ${num(cy)} Z`;
+        return { d, fill, label: categories[i]! };
+      }
       const x1 = cx + r * Math.cos(angle);
       const y1 = cy + r * Math.sin(angle);
       angle += sweep;
       const x2 = cx + r * Math.cos(angle);
       const y2 = cy + r * Math.sin(angle);
       const large = sweep > Math.PI ? 1 : 0;
-      const fill = SERIES_COLORS[i % SERIES_COLORS.length]!;
-      return `<path d="M ${num(cx)} ${num(cy)} L ${num(x1)} ${num(y1)} A ${num(r)} ${num(r)} 0 ${large} 1 ${num(x2)} ${num(y2)} Z" fill="${fill}" opacity="0.9"/>`;
+      const d = `M ${num(cx)} ${num(cy)} L ${num(x1)} ${num(y1)} A ${num(r)} ${num(r)} 0 ${large} 1 ${num(x2)} ${num(y2)} Z`;
+      return { d, fill, label: categories[i]! };
     });
-    return slices.join('');
+    const legend = categories.map((label, i) => ({
+      // Figure first: the legend is pinned left-to-right (see `chartSvg`), and a
+      // trailing «%» beside Arabic has two plausible reading orders. This has one.
+      label: `${Math.round((Math.max(0, values[i]!) / total) * 100)}% ${label}`,
+      fill: seriesColor(i),
+      x: pad + w * 0.66,
+      y: pad + 14 + i * 28,
+    }));
+    return { kind: 'pie', slices, legend };
   }
 
   const max = Math.max(...values, 0);
-  if (max <= 0) return '';
+  if (max <= 0) return null;
   const slot = w / categories.length;
   const barW = slot * 0.6;
-  return values
-    .map((v, i) => {
-      const bh = (Math.max(0, v) / max) * h;
-      const x = pad + i * slot + (slot - barW) / 2;
-      const y = pad + h - bh;
-      const fill = SERIES_COLORS[i % SERIES_COLORS.length]!;
-      return `<rect x="${num(x)}" y="${num(y)}" width="${num(barW)}" height="${num(bh)}" fill="${fill}" rx="3"/>`
-        + `<text x="${num(x + barW / 2)}" y="${num(height - 10)}" font-size="11" text-anchor="middle" fill="#6B7280">${esc(categories[i]!)}</text>`;
-    })
+  const bars = values.map((v, i) => {
+    const bh = (Math.max(0, v) / max) * h;
+    const x = pad + i * slot + (slot - barW) / 2;
+    return {
+      x, y: pad + h - bh, w: barW, h: bh, fill: seriesColor(i),
+      label: categories[i]!, labelX: x + barW / 2, labelY: height - 10,
+      value: String(Math.round(v * 100) / 100), valueY: pad + h - bh - 6,
+    };
+  });
+  return { kind: 'bars', bars };
+}
+
+/** A chart's bars/slices as SVG, from the same geometry the presenter draws. */
+function chartSvg(block: Extract<VisualBlock, { kind: 'chart' }>, width: number, height: number): string {
+  const g = chartGeometry(block, width, height);
+  if (!g) return '';
+  if (g.kind === 'pie') {
+    return g.slices.map(s => `<path d="${s.d}" fill="${s.fill}" opacity="0.9"/>`).join('')
+      + g.legend.map(l =>
+        `<rect x="${num(l.x)}" y="${num(l.y - 13)}" width="15" height="15" rx="3" fill="${l.fill}"/>`
+        // direction="ltr": in a right-to-left page SVG flips what `start` means, and
+        // the label ran leftwards across its own swatch. The label's Arabic still
+        // shapes right-to-left inside it; only where it begins is pinned.
+        + `<text x="${num(l.x + 22)}" y="${num(l.y)}" font-size="17" direction="ltr" text-anchor="start" fill="#374151">${esc(l.label)}</text>`).join('');
+  }
+  return g.bars
+    .map(b =>
+      `<rect x="${num(b.x)}" y="${num(b.y)}" width="${num(b.w)}" height="${num(b.h)}" fill="${b.fill}" rx="3"/>`
+      + `<text x="${num(b.labelX)}" y="${num(b.labelY)}" font-size="15" text-anchor="middle" fill="#4B5563">${esc(b.label)}</text>`
+      + `<text x="${num(b.labelX)}" y="${num(b.valueY)}" font-size="15" font-weight="bold" text-anchor="middle" fill="#374151">${esc(b.value)}</text>`)
     .join('');
 }
 
@@ -470,8 +467,9 @@ function chartSvg(block: Extract<VisualBlock, { kind: 'chart' }>, width: number,
  * silently omits a future block rather than throwing on a deck it did not
  * expect. That degradation is the contract that keeps the union open.
  */
-export function visualToSvg(block: VisualBlock, width = 640, height = 340): string {
+export function visualToSvg(block: VisualBlock, width = 640, height = 340, lang: 'ar' | 'en' = 'ar'): string {
   if (!isRenderableVisual(block)) return '';
+  if (block.kind === 'figure') return figureSvg(block.figure, { lang, width, height });
   const open = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="100%" role="img">`;
 
   if (block.kind === 'chart') {
@@ -493,7 +491,7 @@ export function visualToSvg(block: VisualBlock, width = 640, height = 340): stri
 
   const curves = g.series
     .map((s, i) => {
-      const color = SERIES_COLORS[i % SERIES_COLORS.length]!;
+      const color = seriesColor(i);
       const d = s.points.map(p => `${num(p.x)},${num(p.y)}`).join(' ');
       return `<polyline points="${d}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
     })
@@ -502,7 +500,7 @@ export function visualToSvg(block: VisualBlock, width = 640, height = 340): stri
   const legend = g.series.length > 1
     ? g.series
         .map((s, i) => {
-          const color = SERIES_COLORS[i % SERIES_COLORS.length]!;
+          const color = seriesColor(i);
           return `<text x="12" y="${18 + i * 16}" font-size="12" fill="${color}">${esc(s.label)}</text>`;
         })
         .join('')
@@ -518,7 +516,24 @@ export type VisualSource = {
   type?: string;
   graphCommands?: string[] | undefined;
   visual?: VisualBlock | undefined;
+  /** The visual is the answer: draw it only after the reveal. */
+  visualOnReveal?: boolean | undefined;
 };
+
+/**
+ * The visual an export (PDF slides, PowerPoint) draws for a slide. A
+ * `visualOnReveal` visual — ارسم's curve, which IS the answer — is drawn only
+ * on a page that prints its answer too: a challenge slide with an answer, on
+ * its answer page (`showAnswer`; see `exportPages` in deckReveal.ts). Anywhere
+ * else it would hand the class the answer on the question face.
+ */
+export function visualForExport(
+  slide: VisualSource & { answer?: string | undefined },
+  showAnswer = true,
+): VisualBlock | null {
+  if (slide.visualOnReveal && !(showAnswer && slide.type === 'challenge' && slide.answer)) return null;
+  return visualForSlide(slide);
+}
 
 /**
  * The visual a slide should draw, if any.
@@ -533,19 +548,82 @@ export type VisualSource = {
  * rather than a wrong one.
  */
 export function visualForSlide(slide: VisualSource): VisualBlock | null {
+  // A figure is re-gated here, with the role its slide plays: a saved or pooled deck is not trusted to hold one
+  // the gate would still accept, and a layout function must never see data it was not built for.
+  if (slide.visual?.kind === 'figure') return usableSlideVisual(slide.visual, slide.type === 'question' || slide.type === 'challenge');
   if (isRenderableVisual(slide.visual)) return slide.visual;
 
   const commands = slide.graphCommands ?? [];
   if (!commands.length) return null;
 
   const series: PlotSeries[] = [];
+  // One window for the whole slide, not one per curve: every series is drawn
+  // against the same axes, so a line sampled −5..5 beside a wave sampled
+  // −2π..2π would stop short of the edge and read as a rendering bug.
+  const options = sampleOptionsFor(commands.join(' '));
   for (const command of commands) {
     const curve = curveFromCommand(command);
     if (!curve) continue;
-    const points = sampleCurve(curve);
+    const points = sampleCurve(curve, options);
     if (points) series.push({ label: command, points });
   }
   return series.length ? { kind: 'plot', series } : null;
+}
+
+// ─── Chart written by the model ──────────────────────────────────────────────
+
+/**
+ * A chart the model put on a slide, or null when it is not one this build can
+ * draw honestly.
+ *
+ * The model is asked for a `visual` only when the teacher's description or
+ * pasted source contains real figures — it must never invent them — so what
+ * arrives here is untrusted: a ragged pair of arrays, a string where a number
+ * should be, a negative bar, a pie of shares that add to nothing. Each of those
+ * drew a broken or misleading picture on a wall in front of a class, so this
+ * refuses all of them and returns a clean copy of the rest. Same fail-closed
+ * posture as `extractChartData`: no chart beats a wrong one.
+ *
+ * Only bar and pie: `line` is in the type for the future but every renderer
+ * draws it as bars today, which would misstate a trend.
+ */
+export function usableChartVisual(raw: unknown): VisualBlock | null {
+  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const v = raw as Record<string, unknown>;
+  if (v.kind !== 'chart') return null;
+  if (v.chartType !== 'bar' && v.chartType !== 'pie') return null;
+  if (!Array.isArray(v.categories) || !Array.isArray(v.values)) return null;
+  if (v.categories.length !== v.values.length) return null;
+  if (v.categories.length < 2 || v.categories.length > MAX_CATEGORIES) return null;
+
+  const categories = v.categories.map(c => (typeof c === 'string' ? c.trim() : ''));
+  if (categories.some(c => !c || c.length > 40)) return null;
+  // «٢٥» arrives from a model as often as 25 — read both, nothing else.
+  const values = v.values.map(n => {
+    if (typeof n === 'number') return n;
+    if (typeof n === 'string' && /^\s*[0-9٠-٩]+(?:[.,٫][0-9٠-٩]+)?\s*$/.test(n)) {
+      const latin = n.replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[,٫]/, '.');
+      return Number(latin);
+    }
+    return NaN;
+  });
+  if (values.some(n => !Number.isFinite(n) || n < 0)) return null;
+  if (!values.some(n => n > 0)) return null;
+  if (new Set(categories).size !== categories.length) return null;
+
+  // A pie redraws its values as shares of their own total, so «45%, 30%» came
+  // out as 60/40 beside text saying 45 and 30. Only a whole stays a pie; bars
+  // never misstate a number.
+  const total = values.reduce((a, b) => a + b, 0);
+  const chartType = v.chartType === 'pie' && Math.abs(total - 100) > 5 ? 'bar' : v.chartType;
+  const caption = typeof v.caption === 'string' ? v.caption.trim() : '';
+  return {
+    kind: 'chart',
+    chartType,
+    categories,
+    values,
+    ...(caption ? { caption } : {}),
+  };
 }
 
 // ─── Chart extraction ────────────────────────────────────────────────────────

@@ -29,12 +29,14 @@ describe('multiple choice uses the item\'s own wording', () => {
 
   it('asks a derivative question as a teacher would write it', () => {
     // The draw is random within the family now, so accept any of the bank's
-    // own teacher phrasings («أوجد f′(x)…», «ما ميل مماس…») — the assertion
+    // own teacher phrasings («أوجد f′(x)…», «ما ميل مماس…», «عند أي قيمة لـ x يكون المماس أفقيًا؟») — the assertion
     // is "reads like a teacher wrote it", not "is item d-m1".
     const q = takeConcreteMath('multiple_choice', 'الاشتقاق', null, 'medium', 'ar', 0)!;
     assert.ok(q, 'the bank has a derivative item');
     assert.doesNotMatch(q.text, RETIRED_STEM);
-    assert.match(q.text, /أوجد|ما ميل/);
+    // Since 2026-11-14 «الاشتقاق» has its own generator, which also asks the book's velocity,
+    // acceleration and tangent-line questions.
+    assert.match(q.text, /أوجد|ما ميل|عند أيّ? قيمة|ما سرعة|ما تسارع|ما معادلة مماس/);
     assert.ok(Array.isArray(q.options) && q.options.length >= 2);
   });
 
@@ -170,7 +172,7 @@ describe('word problems are not invented', () => {
     // sentence in front of it, not a word problem.
     let sawFallback = false;
     for (let i = 0; i < 8; i++) {
-      const q = takeConcreteMath('word_problem', 'معادلات', null, 'easy', 'ar', 0);
+      const q = takeConcreteMath('word_problem', 'المعادلات الأسية', null, 'easy', 'ar', 0);
       if (!q) break;
       assert.doesNotMatch(q.text, /يحتاج طالب إلى حل/);
       if (/اكتب الحل موضّحًا الخطوات/.test(q.text)) sawFallback = true;
@@ -239,7 +241,27 @@ describe('a family stays on-topic when a lesson needs more items than it has', (
     for (let i = 0; i < 8; i++) {
       const q = takeConcreteMath('short_answer', 'تركيب الاقترانات', null, 'medium', 'ar', 0);
       assert.ok(q, `draw ${i + 1} returned nothing`);
-      assert.match(q!.text, /f\(x\)|g\(x\)|a_n/, `draw ${i + 1} left the functions family: ${q!.text}`);
+      // Its own generator since 2026-11-14; the book's cost example writes C(q(t)).
+      assert.match(q!.text, /f\(x\)|g\(x\)|a_n|C∘q/, `draw ${i + 1} left the lesson: ${q!.text}`);
     }
+  });
+
+  it('the worksheet path (allowRepeat=false) hands the slot back instead of repeating once the family is spent', () => {
+    // Through the worksheet generator's mode, `allowRepeat: false`: a used-up family returns null on
+    // the next draw — the slot goes to the caller's own topic-templated question — instead of
+    // reprinting an item under a different question type. This is what stopped a 10-question
+    // worksheet asking «find (f∘g)(2)» twice. «تركيب الاقترانات» has its own generator since
+    // 2026-11-14 and never runs out, so this uses the systems lab, whose `system_graph` family
+    // still holds eight items.
+    const lab = 'معمل برمجية جيوجبرا: حل أنظمة المعادلات بيانياً';
+    const seen = new Set<string>();
+    for (let i = 0; i < 8; i++) {
+      const q = takeConcreteMath('short_answer', lab, null, 'medium', 'ar', 0, undefined, false);
+      assert.ok(q, `draw ${i + 1} of 8 returned nothing`);
+      assert.ok(!seen.has(q!.text), `draw ${i + 1} repeated: ${q!.text}`);
+      seen.add(q!.text);
+    }
+    const ninth = takeConcreteMath('short_answer', lab, null, 'medium', 'ar', 0, undefined, false);
+    assert.equal(ninth, null, 'the family is spent — this must come back null, not a repeat');
   });
 });

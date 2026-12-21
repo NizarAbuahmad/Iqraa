@@ -1,0 +1,389 @@
+{
+  "sourceId": "g9-chemistry-s2-student-book",
+  "figures": [
+    {
+      "file": "p011-v2.png",
+      "sourceId": "g9-chemistry-s2-student-book",
+      "pdfPage": 11,
+      "rect": [
+        87.0,
+        51.0,
+        623.6,
+        235.0
+      ],
+      "unit": 3,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 10
+    },
+    {
+      "file": "p015.png",
+      "sourceId": "g9-chemistry-s2-student-book",
+      "pdfPage": 15,
+      "rect": [
+        62.3,
+        126.6,
+        221.6,
+        290.4
+      ],
+      "unit": 3,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 10
+    },
+    {
+      "file": "p018-v2.png",
+      "sourceId": "g9-chemistry-s2-student-book",
+      "pdfPage": 18,
+      "rect": [
+        409.3,
+        611.0,
+        554.5,
+        736.0
+      ],
+      "unit": 3,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 10
+    },
+    {
+      "file": "p019-v2.png",
+      "sourceId": "g9-chemistry-s2-student-book",
+      "pdfPage": 19,
+      "rect": [
+        165.7,
+        596.6,
+        284.0,
+        708.0
+      ],
+      "unit": 3,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 10
+    },
+    {
+      "file": "p019b-v2.png",
+      "sourceId": "g9-chemistry-s2-student-book",
+      "pdfPage": 19,
+      "rect": [
+        70.5,
+        610.0,
+        164.0,
+        709.1
+      ],
+      "unit": 3,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 10
+    },
+    {
+      "file": "p025-v2.png",
+      "sourceId": "g9-chemistry-s2-student-book",
+      "pdfPage": 25,
+      "rect": [
+        70.0,
+        236.1,
+        212.1,
+        362.0
+      ],
+      "unit": 3,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 21
+    },
+    {
+      "file": "p026-v2.png",
+      "sourceId": "g9-chemistry-s2-student-book",
+      "pdfPage": 26,
+      "rect": [
+        412.0,
+        612.1,
+        552.8,
+        732.0
+      ],
+      "unit": 3,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 21
+    },
+    {
+      "file": "p047-v2.png",
+      "sourceId": "g9-chemistry-s2-student-book",
+      "pdfPage": 47,
+      "rect": [
+        248.0,
+        56.0,
+        472.0,
+        222.0
+      ],
+      "unit": 4,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 40
+    },
+    {
+      "file": "p048-v2.png",
+      "sourceId": "g9-chemistry-s2-student-book",
+      "pdfPage": 48,
+      "rect": [
+        404.5,
+        61.0,
+        579.6,
+        329.6
+      ],
+      "unit": 4,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 40
+    },
+    {
+      "file": "p049-v2.png",
+      "sourceId": "g9-chemistry-s2-student-book",
+      "pdfPage": 49,
+      "rect": [
+        49.5,
+        299.0,
+        207.5,
+        462.5
+      ],
+      "unit": 4,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 40
+    },
+    {
+      "file": "p050.png",
+      "sourceId": "g9-chemistry-s2-student-book",
+      "pdfPage": 50,
+      "rect": [
+        65.2,
+        86.8,
+        254.3,
+        259.4
+      ],
+      "unit": 4,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 40
+    },
+    {
+      "file": "p051.png",
+      "sourceId": "g9-chemistry-s2-student-book",
+      "pdfPage": 51,
+      "rect": [
+        61.0,
+        603.7,
+        222.7,
+        739.9
+      ],
+      "unit": 4,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 40
+    },
+    {
+      "file": "p052.png",
+      "sourceId": "g9-chemistry-s2-student-book",
+      "pdfPage": 52,
+      "rect": [
+        387.4,
+        503.4,
+        549.2,
+        717.3
+      ],
+      "unit": 4,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 40
+    },
+    {
+      "file": "p053-v2.png",
+      "sourceId": "g9-chemistry-s2-student-book",
+      "pdfPage": 53,
+      "rect": [
+        67.7,
+        205.2,
+        200.4,
+        409.7
+      ],
+      "unit": 4,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 40
+    },
+    {
+      "file": "p054-v2.png",
+      "sourceId": "g9-chemistry-s2-student-book",
+      "pdfPage": 54,
+      "rect": [
+        242.0,
+        578.0,
+        442.7,
+        739.8
+      ],
+      "unit": 4,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 40
+    },
+    {
+      "file": "p055.png",
+      "sourceId": "g9-chemistry-s2-student-book",
+      "pdfPage": 55,
+      "rect": [
+        74.1,
+        520.6,
+        265.0,
+        696.9
+      ],
+      "unit": 4,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 40
+    },
+    {
+      "file": "p056.png",
+      "sourceId": "g9-chemistry-s2-student-book",
+      "pdfPage": 56,
+      "rect": [
+        408.1,
+        647.6,
+        555.7,
+        747.2
+      ],
+      "unit": 4,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 40
+    },
+    {
+      "file": "p059b.png",
+      "sourceId": "g9-chemistry-s2-student-book",
+      "pdfPage": 59,
+      "rect": [
+        66.6,
+        505.4,
+        368.1,
+        632.5
+      ],
+      "unit": 4,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 59
+    },
+    {
+      "file": "p060.png",
+      "sourceId": "g9-chemistry-s2-student-book",
+      "pdfPage": 60,
+      "rect": [
+        390.5,
+        333.5,
+        559.8,
+        503.5
+      ],
+      "unit": 4,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 59
+    },
+    {
+      "file": "p060b.png",
+      "sourceId": "g9-chemistry-s2-student-book",
+      "pdfPage": 60,
+      "rect": [
+        400.0,
+        567.9,
+        559.3,
+        746.5
+      ],
+      "unit": 4,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 59
+    },
+    {
+      "file": "p062-v2.png",
+      "sourceId": "g9-chemistry-s2-student-book",
+      "pdfPage": 62,
+      "rect": [
+        66.0,
+        369.9,
+        250.0,
+        572.4
+      ],
+      "unit": 4,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 59
+    },
+    {
+      "file": "p065.png",
+      "sourceId": "g9-chemistry-s2-student-book",
+      "pdfPage": 65,
+      "rect": [
+        394.6,
+        614.1,
+        551.8,
+        726.4
+      ],
+      "unit": 4,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 59
+    },
+    {
+      "file": "p066-v2.png",
+      "sourceId": "g9-chemistry-s2-student-book",
+      "pdfPage": 66,
+      "rect": [
+        101.2,
+        529.0,
+        411.8,
+        739.8
+      ],
+      "unit": 4,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 59
+    },
+    {
+      "file": "p067-v2.png",
+      "sourceId": "g9-chemistry-s2-student-book",
+      "pdfPage": 67,
+      "rect": [
+        61.7,
+        477.7,
+        223.7,
+        739.8
+      ],
+      "unit": 4,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 59
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "sourceId": "g8-finlit-s1-student-book",
+  "figures": [
+    {
+      "file": "p020-v2.png",
+      "sourceId": "g8-finlit-s1-student-book",
+      "pdfPage": 20,
+      "rect": [
+        118.0,
+        163.0,
+        212.0,
+        289.0
+      ],
+      "unit": 1,
+      "lesson": 4,
+      "lessonTitleEn": null,
+      "lessonTitleAr": "ِقراراتي الماليُةُ وترشيُدُ االستهالِك",
+      "lessonStartPage": 20
+    },
+    {
+      "file": "p020b-v2.png",
+      "sourceId": "g8-finlit-s1-student-book",
+      "pdfPage": 20,
+      "rect": [
+        356.0,
+        159.0,
+        491.0,
+        289.0
+      ],
+      "unit": 1,
+      "lesson": 4,
+      "lessonTitleEn": null,
+      "lessonTitleAr": "ِقراراتي الماليُةُ وترشيُدُ االستهالِك",
+      "lessonStartPage": 20
+    },
+    {
+      "file": "p024-v2.png",
+      "sourceId": "g8-finlit-s1-student-book",
+      "pdfPage": 24,
+      "rect": [
+        51.0,
+        111.0,
+        545.0,
+        314.4
+      ],
+      "unit": 1,
+      "lesson": 5,
+      "lessonTitleEn": null,
+      "lessonTitleAr": "ِأثُرُ اإلعالناِتِ يف اِّتِخاِذِ القراراِتِ الماليِة",
+      "lessonStartPage": 24
+    },
+    {
+      "file": "p036-v2.png",
+      "sourceId": "g8-finlit-s1-student-book",
+      "pdfPage": 36,
+      "rect": [
+        479.0,
+        676.0,
+        584.0,
+        743.0
+      ],
+      "unit": 2,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": "العمُلُ والدخُل",
+      "lessonStartPage": 34
+    },
+    {
+      "file": "p036b-v2.png",
+      "sourceId": "g8-finlit-s1-student-book",
+      "pdfPage": 36,
+      "rect": [
+        375.0,
+        678.0,
+        484.0,
+        759.0
+      ],
+      "unit": 2,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": "العمُلُ والدخُل",
+      "lessonStartPage": 34
+    }
+  ]
+}

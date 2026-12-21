@@ -3,6 +3,8 @@
  * Presentation-only; does not add product features.
  */
 import type { SavedMaterial } from '@/services/workspace';
+import { AR_LATIN } from './dateLabels.ts';
+import { CONCEPTS } from '../constants/icons.ts';
 
 export type ContinueMaterialKind =
   | 'lesson'
@@ -19,7 +21,7 @@ export const DEMO_CONTINUE = {
   unitNumber: 5,
   lessonNumber: 3,
   lessonTitleAr: 'تركيب الاقترانات',
-  lessonTitleEn: 'تركيب الاقترانات',
+  lessonTitleEn: 'Composition of Functions',
   unitTopicAr: 'الاقترانات',
   unitTopicEn: 'Functions',
   materialKind: 'lesson' as ContinueMaterialKind,
@@ -80,7 +82,7 @@ export function relativeEditWhen(
       if (diffH < 24) return `منذ ${diffH} ساعة`;
       if (diffD === 2) return 'منذ يومين';
       if (diffD < 7) return `منذ ${diffD} أيام`;
-      return new Date(iso).toLocaleDateString('ar-JO', { day: 'numeric', month: 'short' });
+      return new Date(iso).toLocaleDateString(AR_LATIN, { day: 'numeric', month: 'short' });
     }
     if (diffH < 24) return `${diffH}h ago`;
     if (diffD < 7) return `${diffD}d ago`;
@@ -151,18 +153,14 @@ export function buildDemoContinueCard(lang: 'ar' | 'en', t: Translate): Continue
   };
 }
 
+/** The kind's concept colour (constants/icons.ts), as everywhere else; the old table coloured the quiz amber. */
 export function typeColor(kind: ContinueMaterialKind): string {
   switch (kind) {
-    case 'worksheet':
-    case 'homework':
-      return '#0E8F86';
-    case 'quiz':
-      return '#C9860A';
-    case 'activity':
-      return '#1B6B62';
-    case 'flow':
-      return '#081B3A';
-    default:
-      return '#00A99D';
+    case 'worksheet': return CONCEPTS.worksheet.color;
+    case 'homework': return CONCEPTS.homework.color;
+    case 'quiz': return CONCEPTS.quiz.color;
+    case 'activity': return CONCEPTS.activity.color;
+    case 'flow': return CONCEPTS['lesson-flow'].color;
+    default: return CONCEPTS['lesson-plan'].color;
   }
 }

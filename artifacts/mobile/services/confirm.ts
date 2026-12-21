@@ -15,18 +15,42 @@ import { Alert, Platform } from 'react-native';
 export type ConfirmOptions = {
   title: string;
   message?: string;
+  /** Text the user is about to commit to (a letter, say), shown in its own scrollable box under `message`. */
+  preview?: string;
   /** Label for the action that goes ahead. */
   confirmLabel: string;
   cancelLabel: string;
   destructive?: boolean;
 };
 
+/**
+ * The dialog is drawn in-app by `ConfirmHost` (components/ui/ConfirmDialog) on
+ * every target, not by the system. The browser's `window.confirm` cannot be
+ * styled, always prints the site name ("app.iqrra.com says"), ignores our RTL
+ * layout and font, and shows a bare OK/Cancel instead of the action's own
+ * label. Android's `Alert` has the same problem on a phone: a stock grey box
+ * in the system font, with the buttons pushed to the far edge. The host
+ * registers itself here.
+ */
+type ConfirmHandler = (options: ConfirmOptions) => Promise<boolean>;
+let handler: ConfirmHandler | null = null;
+
+export function registerConfirmHandler(next: ConfirmHandler | null) {
+  handler = next;
+}
+
 /** Resolves true when the user confirms, false on cancel or dismissal. */
 export function confirm(options: ConfirmOptions): Promise<boolean> {
-  const { title, message, confirmLabel, cancelLabel, destructive } = options;
+  const { title, confirmLabel, cancelLabel, destructive } = options;
+  const message = [options.message, options.preview].filter(Boolean).join('\n\n') || undefined;
 
+  if (handler) return handler(options);
+
+  // Host not mounted yet (very early boot) — the system prompt still works.
   if (Platform.OS === 'web') {
-    const text = message ? `${title}\n\n${message}` : title;
+    const text = message ? `${title}
+
+${message}` : title;
     const ok = typeof window !== 'undefined' && window.confirm(text);
     return Promise.resolve(!!ok);
   }

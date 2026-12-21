@@ -1,0 +1,261 @@
+{
+  "sourceId": "g9-geography-s1-student-book",
+  "figures": [
+    {
+      "file": "p009-v2.png",
+      "sourceId": "g9-geography-s1-student-book",
+      "pdfPage": 9,
+      "rect": [
+        58.0,
+        254.5,
+        538.0,
+        500.2
+      ],
+      "unit": 1,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": "ُمُكِّوِناُتُ الغالِفِ الصخرِّيِ وأهميُتُُه ِ وأهميُتُُه ُمُكِّوِناُتُ الغالِفِ الصخرِّي",
+      "lessonStartPage": 8
+    },
+    {
+      "file": "p010.png",
+      "sourceId": "g9-geography-s1-student-book",
+      "pdfPage": 10,
+      "rect": [
+        122.9,
+        219.2,
+        467.7,
+        540.3
+      ],
+      "unit": 1,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": "ُمُكِّوِناُتُ الغالِفِ الصخرِّيِ وأهميُتُُه ِ وأهميُتُُه ُمُكِّوِناُتُ الغالِفِ الصخرِّي",
+      "lessonStartPage": 8
+    },
+    {
+      "file": "p012-v2.png",
+      "sourceId": "g9-geography-s1-student-book",
+      "pdfPage": 12,
+      "rect": [
+        56.0,
+        72.0,
+        545.0,
+        281.5
+      ],
+      "unit": 1,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": "ُمُكِّوِناُتُ الغالِفِ الصخرِّيِ وأهميُتُُه ِ وأهميُتُُه ُمُكِّوِناُتُ الغالِفِ الصخرِّي",
+      "lessonStartPage": 8
+    },
+    {
+      "file": "p012b-v2.png",
+      "sourceId": "g9-geography-s1-student-book",
+      "pdfPage": 12,
+      "rect": [
+        57.0,
+        355.4,
+        543.4,
+        643.4
+      ],
+      "unit": 1,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": "ُمُكِّوِناُتُ الغالِفِ الصخرِّيِ وأهميُتُُه ِ وأهميُتُُه ُمُكِّوِناُتُ الغالِفِ الصخرِّي",
+      "lessonStartPage": 8
+    },
+    {
+      "file": "p024.png",
+      "sourceId": "g9-geography-s1-student-book",
+      "pdfPage": 24,
+      "rect": [
+        25.1,
+        280.4,
+        564.5,
+        703.1
+      ],
+      "unit": 1,
+      "lesson": 3,
+      "lessonTitleEn": null,
+      "lessonTitleAr": "ُالصخوُرُ والتربُة",
+      "lessonStartPage": 20
+    },
+    {
+      "file": "p026-v2.png",
+      "sourceId": "g9-geography-s1-student-book",
+      "pdfPage": 26,
+      "rect": [
+        71.0,
+        397.4,
+        544.6,
+        663.9
+      ],
+      "unit": 1,
+      "lesson": 3,
+      "lessonTitleEn": null,
+      "lessonTitleAr": "ُالصخوُرُ والتربُة",
+      "lessonStartPage": 20
+    },
+    {
+      "file": "p030.png",
+      "sourceId": "g9-geography-s1-student-book",
+      "pdfPage": 30,
+      "rect": [
+        43.2,
+        373.7,
+        305.2,
+        635.7
+      ],
+      "unit": 2,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": "ُمُكِّوِناُتُ الغالِفِ المائِّي",
+      "lessonStartPage": 32
+    },
+    {
+      "file": "p032-v2.png",
+      "sourceId": "g9-geography-s1-student-book",
+      "pdfPage": 32,
+      "rect": [
+        89.0,
+        291.0,
+        372.1,
+        638.2
+      ],
+      "unit": 2,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": "ُمُكِّوِناُتُ الغالِفِ المائِّي",
+      "lessonStartPage": 32
+    },
+    {
+      "file": "p045.png",
+      "sourceId": "g9-geography-s1-student-book",
+      "pdfPage": 45,
+      "rect": [
+        55.3,
+        83.1,
+        541.3,
+        402.7
+      ],
+      "unit": 2,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": "ِحركُةُ المياِهِ في البحاِرِ والمحيطاِت",
+      "lessonStartPage": 40
+    },
+    {
+      "file": "p050.png",
+      "sourceId": "g9-geography-s1-student-book",
+      "pdfPage": 50,
+      "rect": [
+        45.8,
+        35.6,
+        324.4,
+        345.7
+      ],
+      "unit": 2,
+      "lesson": 3,
+      "lessonTitleEn": null,
+      "lessonTitleAr": "ِ إدارُةُ الموارِدِ المائيِة",
+      "lessonStartPage": 47
+    },
+    {
+      "file": "p056-v2.png",
+      "sourceId": "g9-geography-s1-student-book",
+      "pdfPage": 56,
+      "rect": [
+        62.0,
+        612.9,
+        188.2,
+        714.3
+      ],
+      "unit": 3,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": "المالمُحُ الطبيعيُةُ للوطِنِ العربِّي",
+      "lessonStartPage": 56
+    },
+    {
+      "file": "p057-v2.png",
+      "sourceId": "g9-geography-s1-student-book",
+      "pdfPage": 57,
+      "rect": [
+        50.0,
+        240.1,
+        546.0,
+        647.7
+      ],
+      "unit": 3,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": "المالمُحُ الطبيعيُةُ للوطِنِ العربِّي",
+      "lessonStartPage": 56
+    },
+    {
+      "file": "p060-v2.png",
+      "sourceId": "g9-geography-s1-student-book",
+      "pdfPage": 60,
+      "rect": [
+        51.0,
+        36.0,
+        544.0,
+        428.0
+      ],
+      "unit": 3,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": "المالمُحُ الطبيعيُةُ للوطِنِ العربِّي",
+      "lessonStartPage": 56
+    },
+    {
+      "file": "p061.png",
+      "sourceId": "g9-geography-s1-student-book",
+      "pdfPage": 61,
+      "rect": [
+        49.3,
+        332.2,
+        547.4,
+        626.6
+      ],
+      "unit": 3,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": "المالمُحُ الطبيعيُةُ للوطِنِ العربِّي",
+      "lessonStartPage": 56
+    },
+    {
+      "file": "p067.png",
+      "sourceId": "g9-geography-s1-student-book",
+      "pdfPage": 67,
+      "rect": [
+        45.9,
+        405.3,
+        338.4,
+        616.2
+      ],
+      "unit": 3,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": "المالمُحُ البشريُةُ للوطِنِ العربِّي",
+      "lessonStartPage": 65
+    },
+    {
+      "file": "p068.png",
+      "sourceId": "g9-geography-s1-student-book",
+      "pdfPage": 68,
+      "rect": [
+        55.7,
+        162.3,
+        545.0,
+        499.0
+      ],
+      "unit": 3,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": "المالمُحُ البشريُةُ للوطِنِ العربِّي",
+      "lessonStartPage": 65
+    }
+  ]
+}

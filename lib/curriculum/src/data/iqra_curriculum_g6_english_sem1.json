@@ -1,0 +1,551 @@
+{
+  "meta": {
+    "grade": "الصف السادس",
+    "grade_en": "Grade 6",
+    "subject": "اللغة الإنجليزية",
+    "subject_en": "English",
+    "curriculum_authority": "المركز الوطني لتطوير المناهج والتقويم (NCCD) - وزارة التربية والتعليم الأردنية",
+    "semester_covered": 1,
+    "schema_version": "1.0",
+    "source_books": [
+      "كتاب الطالب لمادة اللغة الإنجليزية للصف السادس الفصل الأول (g6-eng-s1-student-book)"
+    ],
+    "provenance_note": "نُقلت الوحداتُ الأربعُ من قائمةِ محتوياتِ كتابِ الطالبِ (Jordan Team Together, Grade 6, Semester 1) في 2026-09-15، وتسلسلُ الدروسِ التسعةِ من «Unit walkthrough» في دليلِ المعلِّمِ. لم تُدرَجِ الأقسامُ غيرُ المرقَّمةِ (Welcome، وLara's Learning Club، وThink like a scientist!، وFestivals، وصفحاتُ المراجعِ) لأنَّها لا تحملُ رقمَ وحدةٍ.",
+    "known_gaps": [
+      "هذا الملفُّ عناوينُ فقط (title-only)، وهوَ هنا قرارٌ يتعلَّقُ بالحقوقِ لا بالجهدِ. الكتابُ وكتابُ الأنشطةِ ودليلُ المعلِّمِ كلُّها © Pearson Education Limited و York Press، وكلُّها مُسجَّلةٌ authority = third-party، فلا يُقتبَسُ منها نصٌّ. ما نُقِلَ هنا بِنيةٌ مَحضٌ: أسماءُ الوحداتِ كما تطبعُها قائمةُ المحتوياتِ، وتسلسلُ الدروسِ الاثني عشرَ كما يعدُّها دليلُ المعلِّمِ (ص 9). objectives و vocabulary فارغتانِ عمدًا: دليلُ المعلِّمِ يطبعُ في «Scope and sequence» نتاجاتِ كلِّ وحدةٍ ومفرداتِها وقواعدَها، وهيَ مادَّةٌ محفوظةُ الحقوقِ لا تُنقَلُ.",
+      "~~الدروسُ التسعةُ في كلِّ وحدةٍ…~~ **صُحِّحَ 2026-11-13: الوحدةُ اثنا عشرَ درسًا لا تسعةٌ.** الصفحةُ 9 من دليلِ المعلِّمِ تقولُ نصًّا «There are 12 lessons in each main unit» وتعدُّها: 10 Literacy (كتابُ الطالبِ وكتابُ الأنشطةِ)، 11 Writing (كتابُ الطالبِ)، 12 Writing (كتابُ الأنشطةِ، مرافقٌ للدرسِ 11)، وصفحةُ الدليلِ 12 تعرضُ «Lessons 10–12». قراءةُ الصفحتينِ 8-9 وحدَهما أسقطَتِ الثلاثةَ الأخيرةَ من كلِّ وحدةٍ (24 درسًا في الفصلينِ)، فأُلحِقَتْ في آخرِ كلِّ وحدةٍ (u*_l10..l12) دونَ تغييرِ معرِّفٍ قائمٍ. واسمُ الدرسِ 2 «Team Talk» كما يطبعُهُ كتابُ الطالبِ والدليلُ، لا «Fun Talk». الدرسانِ 4 و7 و12 هي دروسُ كتابِ الأنشطةِ المرافقةُ للدروسِ 3 و6 و11.",
+      "periods و total_periods فارغتانِ: عددُ الحصصِ غيرُ مطبوعٍ.",
+      "الدروسُ غيرُ مؤسَّسةٍ (not groundable): المقاطعُ المقتبَسَةُ تقتصرُ على مصادرِ nccd، وهذهِ كلُّها third-party. فالوحداتُ والدروسُ صالحةٌ للتصفُّحِ والاختيارِ، لا لتوليدِ محتوًى مُستنِدٍ إلى نصِّ الكتابِ."
+    ]
+  },
+  "units": [
+    {
+      "id": "u1",
+      "number": 1,
+      "title_ar": "متعة وقت الفراغ",
+      "title_en": "Free-time fun",
+      "general_idea_ar": "",
+      "total_periods": null,
+      "data_tier": "title-only (pupil's book contents + teacher's book unit walkthrough)",
+      "prior_knowledge": [],
+      "lessons": [
+        {
+          "id": "u1_l1",
+          "order": 1,
+          "title_ar": "الدرس 1: مجلة «World of Wonder!» والمفردات",
+          "title_en": "Lesson 1: World of Wonder! Magazine and Vocabulary",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        },
+        {
+          "id": "u1_l2",
+          "order": 2,
+          "title_ar": "الدرس 2: «Team Talk»",
+          "title_en": "Lesson 2: Team Talk",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        },
+        {
+          "id": "u1_l3",
+          "order": 3,
+          "title_ar": "الدرس 3: القواعد",
+          "title_en": "Lesson 3: Grammar",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        },
+        {
+          "id": "u1_l4",
+          "order": 4,
+          "title_ar": "الدرس 4: كتاب الأنشطة (مرافق للدرس 3)",
+          "title_en": "Lesson 4: Activity Book (accompanying Lesson 3)",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        },
+        {
+          "id": "u1_l5",
+          "order": 5,
+          "title_ar": "الدرس 5: نادي الكتاب",
+          "title_en": "Lesson 5: Book Club",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        },
+        {
+          "id": "u1_l6",
+          "order": 6,
+          "title_ar": "الدرس 6: المفردات والقواعد",
+          "title_en": "Lesson 6: Vocabulary and Grammar",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        },
+        {
+          "id": "u1_l7",
+          "order": 7,
+          "title_ar": "الدرس 7: كتاب الأنشطة (مرافق للدرس 6)",
+          "title_en": "Lesson 7: Activity Book (accompanying Lesson 6)",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        },
+        {
+          "id": "u1_l8",
+          "order": 8,
+          "title_ar": "الدرس 8: الثقافة والمشروع",
+          "title_en": "Lesson 8: Culture and Project",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        },
+        {
+          "id": "u1_l9",
+          "order": 9,
+          "title_ar": "الدرس 9: الإنجليزية في التطبيق",
+          "title_en": "Lesson 9: English in action",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        },
+        {
+          "id": "u1_l10",
+          "order": 10,
+          "title_ar": "الدرس 10: القراءة والكتابة (Literacy)",
+          "title_en": "Lesson 10: Literacy",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        },
+        {
+          "id": "u1_l11",
+          "order": 11,
+          "title_ar": "الدرس 11: الكتابة",
+          "title_en": "Lesson 11: Writing",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        },
+        {
+          "id": "u1_l12",
+          "order": 12,
+          "title_ar": "الدرس 12: كتاب الأنشطة (مرافق للدرس 11)",
+          "title_en": "Lesson 12: Activity Book (accompanying Lesson 11)",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        }
+      ]
+    },
+    {
+      "id": "u2",
+      "number": 2,
+      "title_ar": "التكنولوجيا",
+      "title_en": "Technology",
+      "general_idea_ar": "",
+      "total_periods": null,
+      "data_tier": "title-only (pupil's book contents + teacher's book unit walkthrough)",
+      "prior_knowledge": [],
+      "lessons": [
+        {
+          "id": "u2_l1",
+          "order": 1,
+          "title_ar": "الدرس 1: مجلة «World of Wonder!» والمفردات",
+          "title_en": "Lesson 1: World of Wonder! Magazine and Vocabulary",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        },
+        {
+          "id": "u2_l2",
+          "order": 2,
+          "title_ar": "الدرس 2: «Team Talk»",
+          "title_en": "Lesson 2: Team Talk",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        },
+        {
+          "id": "u2_l3",
+          "order": 3,
+          "title_ar": "الدرس 3: القواعد",
+          "title_en": "Lesson 3: Grammar",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        },
+        {
+          "id": "u2_l4",
+          "order": 4,
+          "title_ar": "الدرس 4: كتاب الأنشطة (مرافق للدرس 3)",
+          "title_en": "Lesson 4: Activity Book (accompanying Lesson 3)",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        },
+        {
+          "id": "u2_l5",
+          "order": 5,
+          "title_ar": "الدرس 5: نادي الكتاب",
+          "title_en": "Lesson 5: Book Club",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        },
+        {
+          "id": "u2_l6",
+          "order": 6,
+          "title_ar": "الدرس 6: المفردات والقواعد",
+          "title_en": "Lesson 6: Vocabulary and Grammar",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        },
+        {
+          "id": "u2_l7",
+          "order": 7,
+          "title_ar": "الدرس 7: كتاب الأنشطة (مرافق للدرس 6)",
+          "title_en": "Lesson 7: Activity Book (accompanying Lesson 6)",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        },
+        {
+          "id": "u2_l8",
+          "order": 8,
+          "title_ar": "الدرس 8: الثقافة والمشروع",
+          "title_en": "Lesson 8: Culture and Project",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        },
+        {
+          "id": "u2_l9",
+          "order": 9,
+          "title_ar": "الدرس 9: الإنجليزية في التطبيق",
+          "title_en": "Lesson 9: English in action",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        },
+        {
+          "id": "u2_l10",
+          "order": 10,
+          "title_ar": "الدرس 10: القراءة والكتابة (Literacy)",
+          "title_en": "Lesson 10: Literacy",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        },
+        {
+          "id": "u2_l11",
+          "order": 11,
+          "title_ar": "الدرس 11: الكتابة",
+          "title_en": "Lesson 11: Writing",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        },
+        {
+          "id": "u2_l12",
+          "order": 12,
+          "title_ar": "الدرس 12: كتاب الأنشطة (مرافق للدرس 11)",
+          "title_en": "Lesson 12: Activity Book (accompanying Lesson 11)",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        }
+      ]
+    },
+    {
+      "id": "u3",
+      "number": 3,
+      "title_ar": "الأماكن",
+      "title_en": "Places",
+      "general_idea_ar": "",
+      "total_periods": null,
+      "data_tier": "title-only (pupil's book contents + teacher's book unit walkthrough)",
+      "prior_knowledge": [],
+      "lessons": [
+        {
+          "id": "u3_l1",
+          "order": 1,
+          "title_ar": "الدرس 1: مجلة «World of Wonder!» والمفردات",
+          "title_en": "Lesson 1: World of Wonder! Magazine and Vocabulary",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        },
+        {
+          "id": "u3_l2",
+          "order": 2,
+          "title_ar": "الدرس 2: «Team Talk»",
+          "title_en": "Lesson 2: Team Talk",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        },
+        {
+          "id": "u3_l3",
+          "order": 3,
+          "title_ar": "الدرس 3: القواعد",
+          "title_en": "Lesson 3: Grammar",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        },
+        {
+          "id": "u3_l4",
+          "order": 4,
+          "title_ar": "الدرس 4: كتاب الأنشطة (مرافق للدرس 3)",
+          "title_en": "Lesson 4: Activity Book (accompanying Lesson 3)",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        },
+        {
+          "id": "u3_l5",
+          "order": 5,
+          "title_ar": "الدرس 5: نادي الكتاب",
+          "title_en": "Lesson 5: Book Club",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        },
+        {
+          "id": "u3_l6",
+          "order": 6,
+          "title_ar": "الدرس 6: المفردات والقواعد",
+          "title_en": "Lesson 6: Vocabulary and Grammar",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        },
+        {
+          "id": "u3_l7",
+          "order": 7,
+          "title_ar": "الدرس 7: كتاب الأنشطة (مرافق للدرس 6)",
+          "title_en": "Lesson 7: Activity Book (accompanying Lesson 6)",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        },
+        {
+          "id": "u3_l8",
+          "order": 8,
+          "title_ar": "الدرس 8: الثقافة والمشروع",
+          "title_en": "Lesson 8: Culture and Project",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        },
+        {
+          "id": "u3_l9",
+          "order": 9,
+          "title_ar": "الدرس 9: الإنجليزية في التطبيق",
+          "title_en": "Lesson 9: English in action",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        },
+        {
+          "id": "u3_l10",
+          "order": 10,
+          "title_ar": "الدرس 10: القراءة والكتابة (Literacy)",
+          "title_en": "Lesson 10: Literacy",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        },
+        {
+          "id": "u3_l11",
+          "order": 11,
+          "title_ar": "الدرس 11: الكتابة",
+          "title_en": "Lesson 11: Writing",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        },
+        {
+          "id": "u3_l12",
+          "order": 12,
+          "title_ar": "الدرس 12: كتاب الأنشطة (مرافق للدرس 11)",
+          "title_en": "Lesson 12: Activity Book (accompanying Lesson 11)",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        }
+      ]
+    },
+    {
+      "id": "u4",
+      "number": 4,
+      "title_ar": "بيوت سعيدة",
+      "title_en": "Happy homes",
+      "general_idea_ar": "",
+      "total_periods": null,
+      "data_tier": "title-only (pupil's book contents + teacher's book unit walkthrough)",
+      "prior_knowledge": [],
+      "lessons": [
+        {
+          "id": "u4_l1",
+          "order": 1,
+          "title_ar": "الدرس 1: مجلة «World of Wonder!» والمفردات",
+          "title_en": "Lesson 1: World of Wonder! Magazine and Vocabulary",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        },
+        {
+          "id": "u4_l2",
+          "order": 2,
+          "title_ar": "الدرس 2: «Team Talk»",
+          "title_en": "Lesson 2: Team Talk",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        },
+        {
+          "id": "u4_l3",
+          "order": 3,
+          "title_ar": "الدرس 3: القواعد",
+          "title_en": "Lesson 3: Grammar",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        },
+        {
+          "id": "u4_l4",
+          "order": 4,
+          "title_ar": "الدرس 4: كتاب الأنشطة (مرافق للدرس 3)",
+          "title_en": "Lesson 4: Activity Book (accompanying Lesson 3)",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        },
+        {
+          "id": "u4_l5",
+          "order": 5,
+          "title_ar": "الدرس 5: نادي الكتاب",
+          "title_en": "Lesson 5: Book Club",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        },
+        {
+          "id": "u4_l6",
+          "order": 6,
+          "title_ar": "الدرس 6: المفردات والقواعد",
+          "title_en": "Lesson 6: Vocabulary and Grammar",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        },
+        {
+          "id": "u4_l7",
+          "order": 7,
+          "title_ar": "الدرس 7: كتاب الأنشطة (مرافق للدرس 6)",
+          "title_en": "Lesson 7: Activity Book (accompanying Lesson 6)",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        },
+        {
+          "id": "u4_l8",
+          "order": 8,
+          "title_ar": "الدرس 8: الثقافة والمشروع",
+          "title_en": "Lesson 8: Culture and Project",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        },
+        {
+          "id": "u4_l9",
+          "order": 9,
+          "title_ar": "الدرس 9: الإنجليزية في التطبيق",
+          "title_en": "Lesson 9: English in action",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        },
+        {
+          "id": "u4_l10",
+          "order": 10,
+          "title_ar": "الدرس 10: القراءة والكتابة (Literacy)",
+          "title_en": "Lesson 10: Literacy",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        },
+        {
+          "id": "u4_l11",
+          "order": 11,
+          "title_ar": "الدرس 11: الكتابة",
+          "title_en": "Lesson 11: Writing",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        },
+        {
+          "id": "u4_l12",
+          "order": 12,
+          "title_ar": "الدرس 12: كتاب الأنشطة (مرافق للدرس 11)",
+          "title_en": "Lesson 12: Activity Book (accompanying Lesson 11)",
+          "main_idea_ar": "",
+          "periods": null,
+          "objectives": [],
+          "vocabulary": []
+        }
+      ]
+    }
+  ]
+}

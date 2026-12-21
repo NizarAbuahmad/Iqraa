@@ -8,12 +8,16 @@
  * inline, the tools tab navigates); this file only says what the tools are.
  */
 import type { Ionicons } from '@expo/vector-icons';
+import { conceptOf, type ConceptId } from '../constants/icons.ts';
+import type { GlyphId } from '../constants/glyphs.ts';
 
 export interface ToolDef {
   id: string;
   titleKey: string;
   descKey: string;
   icon: keyof typeof Ionicons.glyphMap;
+  /** Iqraa's own drawing, when the concept has one; drawn by `ConceptIcon`. */
+  glyph?: GlyphId;
   color: string;
   route?: string;
   routeParams?: Record<string, string>;
@@ -34,12 +38,37 @@ export interface ToolDef {
    * leave those still pointing teachers at parked tools.
    */
   hidden?: boolean;
+  /**
+   * Not its own card on the Tools tab (2026-10-18): it is reached through
+   * another tool's card. Every other surface (chat "+" menu, home, command
+   * palette, help) still lists it, so this is narrower than `hidden`.
+   */
+  tabHidden?: boolean;
+  /** What the Tools-tab card says when it differs from the tool's own name. */
+  tabTitleKey?: string;
+  tabDescKey?: string;
+  /**
+   * On the chat "+" menu although chat cannot run it inline (2026-12-06): the
+   * tool opens its own screen carrying the lesson on the card. An explicit
+   * opt-in, because the menu otherwise lists only what the chat answers itself.
+   */
+  chatMenu?: boolean;
 }
 
 export type WorkflowSection = {
   id: string;
   titleKey: string;
   tools: ToolDef[];
+};
+
+/**
+ * A tool's icon and colour are its concept's (`constants/icons.ts`), the same
+ * pair the prep board draws, so the quiz is one icon in one colour wherever a
+ * teacher meets it. `iconSystem.test.ts` fails a literal colour in this file.
+ */
+const look = (concept: ConceptId): Pick<ToolDef, 'icon' | 'color' | 'glyph'> => {
+  const c = conceptOf(concept);
+  return { icon: c.icon, color: c.color, ...(c.glyph ? { glyph: c.glyph } : {}) };
 };
 
 /** Core teaching jobs — ordered by when teachers use them. */
@@ -52,27 +81,32 @@ const BEFORE_CLASS_ALL: ToolDef[] = [
     id: 'slides',
     titleKey: 'toolSlidesTitle',
     descKey: 'toolSlidesDesc',
-    icon: 'tv-outline',
-    color: '#0EA5E9',
+    ...look('slides'),
     route: '/ai-tools/slides',
+  },
+  // Folded into Lesson slides as a link (2026-09-24): two cards, one output.
+  {
+    id: 'prompt-slides',
+    hidden: true,
+    titleKey: 'toolPromptSlidesTitle',
+    descKey: 'toolPromptSlidesDesc',
+    ...look('prompt-slides'),
+    route: '/ai-tools/prompt-slides',
   },
   {
     id: 'lesson-plan',
     titleKey: 'toolLessonPlanTitle',
     descKey: 'toolLessonPlanDesc',
-    icon: 'document-text-outline',
-    color: '#1B6B62',
+    ...look('lesson-plan'),
     route: '/ai-tools/lesson-plan',
   },
   {
-    id: 'simplify',
-    hidden: true,
-    titleKey: 'simplifyExplanationTitle',
-    descKey: 'simplifyExplanationSubtitle',
-    icon: 'bulb-outline',
-    color: '#00A99D',
-    route: '/ai-tools/lesson-plan',
-    routeParams: { simplify: '1' },
+    id: 'teaching-methods',
+    titleKey: 'toolTeachingMethodsTitle',
+    descKey: 'toolTeachingMethodsDesc',
+    ...look('teaching-methods'),
+    route: '/ai-tools/teaching-methods',
+    chatMenu: true,
   },
   // Generates the whole lesson journey in one pass, so it belongs with prep
   // rather than in a drawer of leftovers.
@@ -81,8 +115,7 @@ const BEFORE_CLASS_ALL: ToolDef[] = [
     hidden: true,
     titleKey: 'toolLessonFlowTitle',
     descKey: 'toolLessonFlowSub',
-    icon: 'git-branch-outline',
-    color: '#0EA5E9',
+    ...look('lesson-flow'),
     route: '/ai-tools/lesson-flow',
   },
 ];
@@ -96,9 +129,20 @@ const CLASSROOM_HUB: ToolDef = {
   id: 'classroom',
   titleKey: 'toolClassroomTitle',
   descKey: 'toolClassroomDesc',
-  icon: 'grid-outline',
-  color: '#4F46E5',
+  ...look('classroom'),
   route: '/ai-tools/classroom',
+};
+
+// The board used to open only from inside a running presentation or from a saved
+// board in «ملفاتي», so a teacher who wanted to write had to build slides first.
+// Second in the section on purpose: Today's quick tools are the first four
+// catalog tools with no prep-board row, which puts the board there too.
+const WHITEBOARD: ToolDef = {
+  id: 'whiteboard',
+  titleKey: 'whiteboardTool',
+  descKey: 'toolWhiteboardDesc',
+  ...look('whiteboard'),
+  route: '/ai-tools/whiteboard',
 };
 
 const DURING_CLASS_ALL: ToolDef[] = [
@@ -106,51 +150,44 @@ const DURING_CLASS_ALL: ToolDef[] = [
     id: 'worksheet',
     titleKey: 'toolWorksheetTitle',
     descKey: 'toolWorksheetDesc',
-    icon: 'list-outline',
-    color: '#0E8F86',
+    ...look('worksheet'),
     route: '/ai-tools/worksheet',
   },
+  WHITEBOARD,
   CLASSROOM_HUB,
   {
     id: 'game',
     titleKey: 'toolGameTitle',
     descKey: 'toolGameDesc',
-    icon: 'trophy-outline',
-    color: '#F59E0B',
+    ...look('challenge'),
     route: '/ai-tools/game',
   },
   {
     id: 'activity',
     titleKey: 'toolActivityTitle',
     descKey: 'toolActivityDesc',
-    icon: 'people-outline',
-    color: '#E67E22',
+    ...look('activity'),
     route: '/ai-tools/activity',
+  },
+  // The public, no-login games hub (app/play) — a share-with-students link,
+  // not a generator. Linked here so a signed-in teacher can find it without
+  // already knowing the URL; the page itself still works for anyone.
+  {
+    id: 'games',
+    titleKey: 'toolGamesTitle',
+    descKey: 'toolGamesDesc',
+    ...look('games'),
+    route: '/play',
   },
   {
     id: 'geogebra',
     hidden: true,
     titleKey: 'toolGeogebraTitle',
     descKey: 'toolGeogebraDesc',
-    icon: 'analytics-outline',
-    color: '#990000',
+    ...look('geogebra'),
     badgeKey: 'toolGeogebraBadge',
     externalAction: 'geogebra-graphing',
     mathOnly: true,
-  },
-  // The retired home screen, now named for the only two things it still
-  // uniquely does: attaching media to the current lesson (which becomes deck
-  // slides in Class Mode) and Smart Templates. It used to hide behind a card
-  // labelled "أدوات إضافية / useful when you need them", which told a teacher
-  // nothing and quietly dropped them onto an old screen.
-  {
-    id: 'lesson-media',
-    hidden: true,
-    titleKey: 'toolLessonMediaTitle',
-    descKey: 'toolLessonMediaDesc',
-    icon: 'images-outline',
-    color: '#6366F1',
-    route: '/home',
   },
 ];
 
@@ -159,17 +196,20 @@ const AFTER_CLASS_ALL: ToolDef[] = [
     id: 'quiz',
     titleKey: 'toolQuizTitle',
     descKey: 'toolQuizDesc',
-    icon: 'checkmark-circle-outline',
-    color: '#F59E0B',
+    ...look('quiz'),
     route: '/ai-tools/quiz',
+    // One card for «ورقة للطباعة» and «تقييم يُرصد»: the quiz screen opens on
+    // the paper and carries a switch to the evaluations list (see
+    // `ExamKindSwitch`). Chat keeps the plain name — it only ever makes the paper.
+    tabTitleKey: 'toolExamsTitle',
+    tabDescKey: 'toolExamsDesc',
   },
   {
     id: 'homework',
     hidden: true,
     titleKey: 'toolHomeworkTitle',
     descKey: 'toolHomeworkDesc',
-    icon: 'home-outline',
-    color: '#1B6B62',
+    ...look('homework'),
     route: '/ai-tools/worksheet',
     routeParams: { isHomework: '1' },
   },
@@ -180,18 +220,26 @@ const AFTER_CLASS_ALL: ToolDef[] = [
     id: 'evaluations',
     titleKey: 'evaluations',
     descKey: 'evaluationsSubtitle',
-    icon: 'clipboard-outline',
-    color: '#64748B',
+    ...look('evaluations'),
     route: '/evaluations',
+    tabHidden: true,
   },
   {
     id: 'parent-msg',
-    hidden: true,
     titleKey: 'toolParentMsgTitle',
     descKey: 'toolParentMsgDesc',
-    icon: 'mail-outline',
-    color: '#8B5CF6',
+    ...look('parent-msg'),
     route: '/ai-tools/parent-message',
+  },
+  // Not a generator: a library of how to teach (services/teachingStrategies.ts).
+  // Last on purpose — Today's quick tools are the first four non-prep tools, and
+  // a reading library should not push a classroom tool off that row.
+  {
+    id: 'teaching-strategies',
+    titleKey: 'toolStrategiesTitle',
+    descKey: 'toolStrategiesDesc',
+    ...look('teaching-strategies'),
+    route: '/teaching-strategies',
   },
 ];
 
@@ -225,3 +273,31 @@ export const ALL_TOOLS: ToolDef[] = [
   ...DURING_CLASS,
   ...AFTER_CLASS,
 ];
+
+/** The cards the Tools tab draws: `ALL_TOOLS` less the ones folded into another card. */
+export const TAB_TOOLS: ToolDef[] = ALL_TOOLS.filter(t => !t.tabHidden);
+
+/**
+ * The tools the chat can carry out itself: tapping one sends a prompt and the
+ * answer lands in the thread. Value is the artifact type chat generates.
+ * `homework` is generable but parked in the catalog, so it never reaches the
+ * menu — see `CHAT_MENU_TOOLS`.
+ */
+export const CHAT_NATIVE_TOOLS: Record<
+  string,
+  'lesson-plan' | 'worksheet' | 'quiz' | 'homework' | 'activity'
+> = {
+  'lesson-plan': 'lesson-plan',
+  worksheet: 'worksheet',
+  quiz: 'quiz',
+  activity: 'activity',
+  homework: 'homework',
+};
+
+/**
+ * The chat composer's "+" menu. A "+" reads as "add something to this
+ * message", so it lists only what the conversation answers itself. Everything
+ * that opens another screen (slides, the class hub, the library, evaluations…)
+ * lives on the Tools tab and the lesson card instead.
+ */
+export const CHAT_MENU_TOOLS: ToolDef[] = ALL_TOOLS.filter(t => CHAT_NATIVE_TOOLS[t.id] || t.chatMenu);

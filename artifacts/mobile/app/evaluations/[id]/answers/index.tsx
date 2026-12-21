@@ -14,10 +14,18 @@ import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
 import { RosterError, getClass, listClasses, type ClassGroup, type RosterStudent } from '@/services/roster';
-import { listAttempts, type AttemptListRow, type AttemptStatus } from '@/services/evaluations';
+import { getEvaluation, listAttempts, type AttemptListRow, type AttemptStatus } from '@/services/evaluations';
+import { markBookReachable } from '@/services/paperMarks';
 import type { TranslationKey } from '@/services/i18n';
+import { goBack } from '@/services/navigation';
+import { filterToAudience } from '@/services/supportGroups';
+import { palette } from '@/constants/colors';
+import { SPACE, TYPE } from '@/constants/theme';
+import { BackButton } from '@/components/ui/BackButton';
 
-const ACCENT = '#1B6B62';
+const ACCENT = palette.primary;
+/** Solid fills carry white text: `hero` stays deep enough for that in dark mode. */
+const ACCENT_FILL = palette.hero;
 
 const STATUS_KEY: Record<AttemptStatus, TranslationKey> = {
   not_started: 'attemptStatusNotStarted',
@@ -29,13 +37,13 @@ const STATUS_KEY: Record<AttemptStatus, TranslationKey> = {
   abandoned: 'attemptStatusAbandoned',
 };
 const STATUS_COLOR: Record<AttemptStatus, string> = {
-  not_started: '#9CA3AF',
-  in_progress: '#F59E0B',
-  submitted: '#3B82F6',
-  grading: '#3B82F6',
-  graded: '#10B981',
-  needs_review: '#EF4444',
-  abandoned: '#9CA3AF',
+  not_started: '#6B7280',
+  in_progress: palette.warning,
+  submitted: palette.info,
+  grading: palette.info,
+  graded: palette.success,
+  needs_review: palette.destructive,
+  abandoned: '#6B7280',
 };
 
 export default function PickStudentScreen() {
@@ -49,6 +57,8 @@ export default function PickStudentScreen() {
   const [classId, setClassId] = useState<string | null>(null);
   const [students, setStudents] = useState<RosterStudent[]>([]);
   const [attempts, setAttempts] = useState<AttemptListRow[]>([]);
+  const [audience, setAudience] = useState<string[] | null>(null);
+  const [quickPaper, setQuickPaper] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -56,6 +66,13 @@ export default function PickStudentScreen() {
     useCallback(() => {
       if (!id) return;
       listAttempts(id).then(setAttempts).catch(() => {});
+      getEvaluation(id)
+        .then(d => {
+          setAudience(d.audience ?? null);
+          // Only the quick paper exam has a one-box-per-student mark book.
+          setQuickPaper(markBookReachable(d.evaluation.status, d.questions));
+        })
+        .catch(() => {});
     }, [id]),
   );
 
@@ -64,7 +81,7 @@ export default function PickStudentScreen() {
     try {
       setClasses(await listClasses());
     } catch (err) {
-      setError(err instanceof RosterError ? err.message : t('rosterLoadFailed'));
+      setError(t('rosterLoadFailed'));
     } finally {
       setLoading(false);
     }
@@ -84,7 +101,7 @@ export default function PickStudentScreen() {
       setStudents(roster);
       setClassId(id_);
     } catch (err) {
-      setError(err instanceof RosterError ? err.message : t('rosterLoadFailed'));
+      setError(t('rosterLoadFailed'));
     } finally {
       setLoading(false);
     }
@@ -102,26 +119,33 @@ export default function PickStudentScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <View style={[styles.hero, { backgroundColor: ACCENT, paddingTop: insets.top + 12 }]}>
-        <Pressable
-          onPress={() => (classId ? setClassId(null) : router.back())}
-          hitSlop={12}
-          style={{ alignSelf: isRTL ? 'flex-end' : 'flex-start' }}
-        >
-          <Ionicons name={isRTL ? 'arrow-forward' : 'arrow-back'} size={22} color="#fff" />
-        </Pressable>
-        <Text style={[styles.heroTitle, { fontFamily: 'Cairo_700Bold', textAlign: align }]}>
+      <View style={[styles.hero, { backgroundColor: ACCENT_FILL, paddingTop: insets.top + 12 }]}>
+        <View style={styles.heroNav}>
+          <BackButton color="#fff" onPress={() => (classId ? setClassId(null) : goBack())} />
+        </View>
+        <Text style={[styles.heroTitle, { fontFamily: 'ReadexPro_700Bold', textAlign: align }]}>
           {classId ? t('pickStudentTitle') : t('pickClassFirst')}
         </Text>
       </View>
 
       {error ? (
         <View style={[styles.errorBox, { borderColor: colors.destructive, margin: 20 }]}>
-          <Ionicons name="alert-circle-outline" size={18} color={colors.destructive} />
+          <Ionicons name="alert-circle" size={20} color={colors.destructive} />
           <Text style={{ color: colors.destructive, fontFamily: 'Almarai_400Regular', flex: 1, textAlign: align }}>
             {error}
           </Text>
         </View>
+      ) : null}
+
+      {quickPaper ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push({ pathname: '/evaluations/[id]/marks', params: { id: id as string } } as never)}
+          style={[styles.card, { backgroundColor: colors.card, borderColor: ACCENT, marginHorizontal: SPACE.xl, marginTop: SPACE.lg, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+        >
+          <Ionicons name="grid-outline" size={20} color={ACCENT} />
+          <Text style={{ flex: 1, color: ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body, textAlign: align }}>{t('marksGridTableBtn')}</Text>
+        </Pressable>
       ) : null}
 
       {!classId ? (
@@ -134,7 +158,7 @@ export default function PickStudentScreen() {
               onPress={() => openClass(item.id)}
               style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}
             >
-              <Text style={[{ flex: 1, color: colors.foreground, fontFamily: 'Cairo_600SemiBold', fontSize: 16, textAlign: align }]}>
+              <Text style={[{ flex: 1, color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 16, textAlign: align }]}>
                 {lang === 'ar' && item.nameAr ? item.nameAr : item.name}
               </Text>
               <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={20} color={colors.mutedForeground} />
@@ -143,7 +167,7 @@ export default function PickStudentScreen() {
         />
       ) : (
         <FlatList
-          data={students}
+          data={filterToAudience(students, audience)}
           keyExtractor={s => s.id}
           contentContainerStyle={{ padding: 20, gap: 12 }}
           renderItem={({ item }) => {
@@ -151,21 +175,21 @@ export default function PickStudentScreen() {
             const status = attempt?.status ?? 'not_started';
             return (
               <Pressable
-                onPress={() => router.push({ pathname: '/evaluations/[id]/answers/[studentId]', params: { id: id as string, studentId: item.id } })}
+                onPress={() => router.push({ pathname: '/evaluations/[id]/answers/[studentId]', params: { id: id as string, studentId: item.id, classId: classId ?? '' } })}
                 style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}
               >
                 <View style={{ flex: 1 }}>
-                  <Text style={[{ color: colors.foreground, fontFamily: 'Cairo_600SemiBold', fontSize: 15, textAlign: align }]}>
+                  <Text style={[{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body, textAlign: align }]}>
                     {item.displayName}
                   </Text>
                   {attempt?.result && (
-                    <Text style={[{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 12, marginTop: 2, textAlign: align }]}>
+                    <Text style={[{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 13, lineHeight: 21, marginTop: 2, textAlign: align }]}>
                       {t('resultPercentLabel', attempt.result.percent)}
                     </Text>
                   )}
                 </View>
                 <View style={[styles.statusPill, { backgroundColor: STATUS_COLOR[status] + '20' }]}>
-                  <Text style={{ color: STATUS_COLOR[status], fontFamily: 'Cairo_600SemiBold', fontSize: 11 }}>
+                  <Text style={{ color: STATUS_COLOR[status], fontFamily: 'ReadexPro_600SemiBold', fontSize: 11 }}>
                     {t(STATUS_KEY[status])}
                   </Text>
                 </View>
@@ -180,7 +204,8 @@ export default function PickStudentScreen() {
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  hero: { paddingHorizontal: 20, paddingBottom: 20, gap: 12 },
+  hero: { paddingHorizontal: 20, paddingBottom: 14, gap: 8 },
+  heroNav: { flexDirection: 'row', alignItems: 'center' },
   heroTitle: { fontSize: 22, color: '#fff' },
   card: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 14, borderWidth: 1 },
   statusPill: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 20 },

@@ -12,6 +12,7 @@
  * list, opposite behaviour on empty — sharing it would mean a prop that flips
  * the component's whole point.
  */
+import { TYPE } from '@/constants/theme';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -19,8 +20,9 @@ import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
 import { getClass, listClasses, type ClassGroup, type RosterStudent } from '@/services/roster';
 import { countStudents } from '@/services/i18n';
+import { palette } from '@/constants/colors';
 
-const ACCENT = '#8B5CF6';
+const ACCENT = palette.primary;
 
 export function StudentPickerSheet({
   visible,
@@ -29,8 +31,8 @@ export function StudentPickerSheet({
 }: {
   visible: boolean;
   onClose: () => void;
-  /** The chosen student, carrying whatever note the teacher has written. */
-  onPick: (student: RosterStudent) => void;
+  /** The chosen student, carrying whatever note the teacher has written, and the class it was picked from. */
+  onPick: (student: RosterStudent, fromClass: ClassGroup) => void;
 }) {
   const colors = useColors();
   const { t, isRTL, lang } = useLanguage();
@@ -118,7 +120,7 @@ export function StudentPickerSheet({
                 styles.title,
                 {
                   color: colors.foreground,
-                  fontFamily: 'Cairo_600SemiBold',
+                  fontFamily: 'ReadexPro_600SemiBold',
                   flex: 1,
                   textAlign: align,
                 },
@@ -147,12 +149,12 @@ export function StudentPickerSheet({
                     { borderColor: colors.border, flexDirection: isRTL ? 'row-reverse' : 'row' },
                   ]}
                 >
-                  <Ionicons name="people-outline" size={18} color={ACCENT} />
+                  <Ionicons name="people-outline" size={20} color={ACCENT} />
                   <View style={{ flex: 1 }}>
                     <Text
                       style={{
                         color: colors.foreground,
-                        fontFamily: 'Cairo_500Medium',
+                        fontFamily: 'ReadexPro_500Medium',
                         textAlign: align,
                       }}
                       numberOfLines={1}
@@ -163,7 +165,7 @@ export function StudentPickerSheet({
                       style={{
                         color: colors.mutedForeground,
                         fontFamily: 'Almarai_400Regular',
-                        fontSize: 12,
+                        fontSize: 13, lineHeight: 21,
                         textAlign: align,
                       }}
                     >
@@ -182,18 +184,18 @@ export function StudentPickerSheet({
               ListEmptyComponent={emptyLine(t('noStudentsYet'))}
               renderItem={({ item }) => (
                 <Pressable
-                  onPress={() => onPick(item)}
+                  onPress={() => { if (openClass) onPick(item, openClass); }}
                   style={[
                     styles.row,
                     { borderColor: colors.border, flexDirection: isRTL ? 'row-reverse' : 'row' },
                   ]}
                 >
-                  <Ionicons name="person-outline" size={18} color={ACCENT} />
+                  <Ionicons name="person-outline" size={20} color={ACCENT} />
                   <View style={{ flex: 1 }}>
                     <Text
                       style={{
                         color: colors.foreground,
-                        fontFamily: 'Cairo_500Medium',
+                        fontFamily: 'ReadexPro_500Medium',
                         textAlign: align,
                       }}
                       numberOfLines={1}
@@ -205,7 +207,7 @@ export function StudentPickerSheet({
                         style={{
                           color: colors.mutedForeground,
                           fontFamily: 'Almarai_400Regular',
-                          fontSize: 12,
+                          fontSize: 13, lineHeight: 21,
                           textAlign: align,
                         }}
                         numberOfLines={1}
@@ -221,7 +223,7 @@ export function StudentPickerSheet({
 
           <View style={styles.actions}>
             <Pressable onPress={onClose} style={styles.btn}>
-              <Text style={{ color: colors.mutedForeground, fontFamily: 'Cairo_600SemiBold' }}>
+              <Text style={{ color: colors.mutedForeground, fontFamily: 'ReadexPro_600SemiBold' }}>
                 {t('cancel')}
               </Text>
             </Pressable>
@@ -243,7 +245,7 @@ const styles = StyleSheet.create({
   card: { width: '100%', maxWidth: 440, borderRadius: 16, padding: 20, gap: 12 },
   head: { alignItems: 'center', gap: 10 },
   title: { fontSize: 18 },
-  hint: { fontSize: 13 },
+  hint: { fontSize: TYPE.body, lineHeight: 24 },
   row: {
     alignItems: 'center',
     gap: 10,

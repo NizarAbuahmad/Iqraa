@@ -52,12 +52,33 @@ Thumbs.db
 # Math verifier local artifacts
 artifacts/math-verifier/.venv/
 artifacts/math-verifier/prove_slice_report.json
-artifacts/math-verifier/__pycache__/
-artifacts/math-verifier/**/__pycache__/
+# Python bytecode, anywhere. Scoping this to math-verifier was fine while that
+# was the only place python ran; `scripts/` now has importers too, and a rule
+# has to be as wide as the places python actually runs.
+__pycache__/
+**/__pycache__/
+*.py[cod]
+# Intermediate output of lib/curriculum/scripts/glossary (the PDF extraction)
+lib/curriculum/scripts/glossary/.work/
 
 # Large teacher PDF support packs (catalog JSON is committed; binaries stay local)
 knowledge-base/**/support-pdfs/
 knowledge-base/**/*.pdf
+
+# Figure contact sheets. `extract_book_figures.py` / `extract_book_photos.py`
+# write one `_review.png` per book for the human pass that decides which crops
+# to keep, and nothing reads them afterwards — not `index.json`, not
+# `gen_book_figure_assets.mjs`, not the app. Thirty of them were committed and
+# came to 30 MB, all of it bundled into the app. Re-run the extractor when you
+# need one again.
+knowledge-base/**/figures/**/_review.png
+
+# Crops the flat-panel test rejected, set aside by `extract_book_figures.py`
+# instead of deleted so the human pass can see what was taken and put a real
+# figure back. Working material for a review, like `_review.png` above, and
+# bulkier — about one candidate in six lands here. A figure kept from this pile
+# is moved up into the book's own directory, which is what gets committed.
+knowledge-base/**/figures/**/_dropped/
 
 # Replit
 .cache/
@@ -67,8 +88,61 @@ knowledge-base/**/*.pdf
 # Provider-evaluation output (generated content + raw model responses)
 eval-out/
 
-# Claude Code local state
-.claude/
+# `english-audio-check`: the transcripts it paid for and its report (default names; it
+# writes them to the folder it is run from, which pnpm makes lib/curriculum)
+# (the trailing * also covers the .tmp and .bak files beside the cache)
+english-audio-check.cache.json*
+english-audio-check.report.*
 
-# Byte-compiled helpers for scripts/ — regenerated on every run.
-scripts/__pycache__/
+# Claude Code — local state is ignored, checked-in shared config is not.
+# `.claude/skills/` holds the vendored Superpowers skills and
+# `.claude/hooks/` + `.claude/settings.json` wire them up; see
+# `.claude/SUPERPOWERS.md`. Everything else under `.claude/` is per-machine —
+# `worktrees/` and `plugins/` included, which is why this is `.claude/*` plus
+# negations rather than an un-ignore of the whole directory.
+.claude/*
+!.claude/settings.json
+!.claude/skills/
+!.claude/agents/
+!.claude/hooks/
+!.claude/scripts/
+!.claude/SUPERPOWERS.md
+!.claude/LICENSE-superpowers
+.claude/settings.local.json
+# Personal Claude Code instructions, and the Playwright MCP server's output
+# folder (screenshots, snapshots) — both are per-machine.
+CLAUDE.local.md
+.playwright-mcp/
+
+# A local agent tool's session state (throttle timestamps); one file reached main
+# with #1105.
+.omc/
+
+# Firebase service-account private keys. The FCM V1 key is uploaded to EAS and
+# lives nowhere in this repo — it can send push as us and read Firebase
+# resources, so a commit of one is a rotate-immediately incident.
+# NOTE: google-services.json is NOT secret and IS committed — it ships inside
+# the APK and only identifies the Firebase project to the client.
+*firebase-adminsdk*.json
+*-service-account*.json
+# Source curriculum PDFs live in the iqraa-media R2 bucket as <sourceId>.pdf
+# (docs/adding-a-book.md); extract-text.ts fetches any LOCAL_FILES entry that
+# is missing on disk. Untracked 2026-09-16: 174 MB that every clone paid for.
+attached_assets/**/*.pdf
+!attached_assets/Iqra_logo_1785192418025.pdf
+
+# Rendered video/image output from the marketing build scripts (source
+# scripts stay tracked). Untracked 2026-09-19: 136 MB that every clone
+# would have paid for.
+marketing/reel/frames/
+marketing/reel/out/
+marketing/tutorial/captions/
+marketing/tutorial/cards/
+marketing/tutorial/out/
+marketing/tutorial/segments/
+
+# Output of scripts/pregenerate.ts (lesson explanations awaiting review)
+artifacts/mobile/pregen-review*.json
+
+# local agent scratch (review pages, plans)
+.superpowers/

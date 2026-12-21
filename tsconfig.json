@@ -21,5 +21,23 @@
     {
       "path": "./lib/math-verify"
     },
+    {
+      "path": "./lib/math-practice"
+    },
+    {
+      "path": "./lib/exam-paper"
+    },
+    {
+      "path": "./lib/lesson-style"
+    },
+    {
+      "path": "./lib/student-report"
+    },
+    {
+      "path": "./lib/figure"
+    },
+    {
+      "path": "./lib/arabic-spelling"
+    }
   ]
 }

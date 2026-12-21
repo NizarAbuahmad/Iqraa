@@ -155,7 +155,7 @@ export function DocumentAttachmentBar({
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={[styles.chipRow, { flexDirection: rtl ? 'row-reverse' : 'row' }]}
+          contentContainerStyle={[styles.chipRow, { flexDirection: rtl ? 'row-reverse' : 'row' }, rtl && { minWidth: '100%' }]}
         >
           {docs.map(d => (
             <View
@@ -180,13 +180,13 @@ export function DocumentAttachmentBar({
               <View style={{ maxWidth: 140 }}>
                 <Text
                   numberOfLines={1}
-                  style={{ color: colors.foreground, fontFamily: 'Cairo_500Medium', fontSize: 12 }}
+                  style={{ color: colors.foreground, fontFamily: 'ReadexPro_500Medium', fontSize: 12 }}
                 >
                   {d.name}
                 </Text>
                 <Text
                   numberOfLines={1}
-                  style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 10 }}
+                  style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 10, lineHeight: 16 }}
                 >
                   {statusLabel(d)}
                   {d.status !== 'ready' && d.status !== 'error'
@@ -212,7 +212,7 @@ export function DocumentAttachmentBar({
           style={{
             color: colors.mutedForeground,
             fontFamily: 'Almarai_400Regular',
-            fontSize: 11,
+            fontSize: 11, lineHeight: 18,
             textAlign: rtl ? 'right' : 'left',
             paddingHorizontal: 4,
             marginBottom: 4,
@@ -233,7 +233,7 @@ export function DocumentAttachmentBar({
             ]}
             accessibilityLabel={t('docUpload')}
           >
-            <Ionicons name="attach-outline" size={18} color={colors.primary} />
+            <Ionicons name="attach-outline" size={20} color={colors.primary} />
           </Pressable>
           <Pressable
             onPress={handlePickImages}
@@ -244,7 +244,7 @@ export function DocumentAttachmentBar({
             ]}
             accessibilityLabel={t('docUploadImage')}
           >
-            <Ionicons name="image-outline" size={18} color={colors.primary} />
+            <Ionicons name="image-outline" size={20} color={colors.primary} />
           </Pressable>
         </View>
       ) : null}

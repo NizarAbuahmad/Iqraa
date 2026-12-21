@@ -3,13 +3,16 @@
  * Collapses after the teacher scrolls the conversation.
  */
 import React from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { JordanFlag } from '@/components/ui/JordanFlag';
 import type { CurrentLessonView } from '@/services/lessonCopilot';
 
-/** Carried over from the home screen's Start Class button. */
-const START_CLASS_COLOR = '#B45309';
+// Start Class itself now uses colors.primary, matching the rest of the app's
+// brand teal instead of standing out as an unrelated amber. This stays amber
+// for the *failed*-start message below, which needs to read as a warning
+// regardless of what color the button next to it uses.
+const ERROR_ACCENT = '#B45309';
 
 type Colors = {
   card: string;
@@ -44,9 +47,46 @@ type Props = {
    * nothing to report.
    */
   startClassError?: string;
+  /** The message is a state (allowance spent), not a fault: a neutral notice, not the amber alert. */
+  startClassNote?: boolean;
   uploadedLabel: (n: number) => string;
   onChangeLesson: () => void;
   onToggleCollapse: () => void;
+  /**
+   * Chrome for the card's outer box, applied collapsed and expanded alike.
+   * Desktop web passes a rounded border so the card sits over the thread;
+   * on a phone it is a full-bleed band and this stays undefined.
+   */
+  containerStyle?: ViewStyle;
+  /** Remove the current lesson (un-pin). */
+  onClear?: () => void;
+  /** Accessibility label of that control, e.g. «إلغاء تثبيت الدرس». */
+  clearLabel?: string;
+  /**
+   * Drop the «٣/٥» pill.
+   *
+   * It counts what *this chat session* has generated, which resets with the
+   * app. The empty state below it now shows the readiness board, which counts
+   * saved materials and so survives — two counters, both labelled out of five,
+   * disagreeing by design. The card keeps the lesson and Start Class; the
+   * board keeps the count.
+   */
+  hideCount?: boolean;
+  /**
+   * Says what the «٠/٥» counts («٠ من ٥ جاهزة»). A bare fraction next to a
+   * lesson title left a teacher to guess five of what. It is always the pill's
+   * accessible name; `readyInline` also prints it in place of the fraction,
+   * which only fits where the strip has room (desktop).
+   */
+  readyLabel?: (done: number, total: number) => string;
+  readyInline?: boolean;
+  /**
+   * The lesson's subject colour, drawn as a thin bar on the card's start edge.
+   * The caller makes it readable on `colors.card` (`subjectChipColor`): it is a
+   * mark, not text, but a raw catalog colour still sinks on the dark card.
+   * Omitted, the card is as it was.
+   */
+  accent?: string;
 };
 
 export function CurrentLessonCard({
@@ -60,15 +100,31 @@ export function CurrentLessonCard({
   onStartClass,
   startClassBusy = false,
   startClassError = '',
+  startClassNote = false,
   uploadedLabel,
   onChangeLesson,
   onToggleCollapse,
+  containerStyle,
+  onClear,
+  clearLabel,
+  hideCount = false,
+  readyLabel,
+  readyInline = false,
+  accent,
 }: Props) {
   const align = isRTL ? 'right' : 'left' as const;
   const rowDir = isRTL ? 'row-reverse' : 'row' as const;
+  // Physical edge, from the same flag as the row direction: `start` follows
+  // I18nManager, which this app does not use to lay out Arabic.
+  const accentBar = accent ? (
+    <View
+      pointerEvents="none"
+      style={[styles.accentBar, isRTL ? { right: 0 } : { left: 0 }, { backgroundColor: accent }]}
+    />
+  ) : null;
 
   const doneCount = lesson.resources.filter(r => r.done).length;
-  const totalCount = lesson.resources.length;
+  const totalCount = hideCount ? 0 : lesson.resources.length;
 
   /*
     A failed Start Class used to render nothing at all, on the reasoning that a
@@ -81,12 +137,24 @@ export function CurrentLessonCard({
   */
   const errorStrip = startClassError ? (
     <View
-      style={[styles.errorRow, { flexDirection: rowDir, backgroundColor: START_CLASS_COLOR + '14' }]}
-      accessibilityRole="alert"
+      style={[
+        styles.errorRow,
+        { flexDirection: rowDir, backgroundColor: startClassNote ? colors.muted : ERROR_ACCENT + '14' },
+      ]}
+      accessibilityRole={startClassNote ? undefined : 'alert'}
       accessibilityLiveRegion="polite"
     >
-      <Ionicons name="alert-circle-outline" size={14} color={START_CLASS_COLOR} />
-      <Text style={[styles.errorText, { color: START_CLASS_COLOR, textAlign: align, flex: 1 }]}>
+      <Ionicons
+        name={startClassNote ? 'information-circle' : 'alert-circle'}
+        size={14}
+        color={startClassNote ? colors.mutedForeground : ERROR_ACCENT}
+      />
+      <Text
+        style={[
+          styles.errorText,
+          { color: startClassNote ? colors.mutedForeground : ERROR_ACCENT, textAlign: align, flex: 1 },
+        ]}
+      >
         {startClassError}
       </Text>
     </View>
@@ -113,19 +181,19 @@ export function CurrentLessonCard({
         style={({ pressed }) => [
           styles.startCompact,
           {
-            backgroundColor: START_CLASS_COLOR,
+            backgroundColor: colors.primary,
             opacity: startClassBusy ? 0.6 : pressed ? 0.88 : 1,
             flexDirection: rowDir,
           },
         ]}
         accessibilityRole="button"
-        accessibilityState={{ disabled: startClassBusy, busy: startClassBusy }}
+        aria-disabled={startClassBusy} aria-busy={startClassBusy}
         accessibilityLabel={startClassLabel}
       >
         {startClassBusy ? (
           <ActivityIndicator size="small" color={colors.primaryForeground || '#fff'} />
         ) : (
-          <Ionicons name="tv-outline" size={13} color={colors.primaryForeground || '#fff'} />
+          <Ionicons name="tv-outline" size={14} color={colors.primaryForeground || '#fff'} />
         )}
         <Text
           numberOfLines={1}
@@ -145,7 +213,7 @@ export function CurrentLessonCard({
         accessibilityRole="button"
         accessibilityLabel={changeLabel}
       >
-        <Ionicons name="swap-horizontal" size={13} color={colors.primaryForeground || '#fff'} />
+        <Ionicons name="swap-horizontal" size={14} color={colors.primaryForeground || '#fff'} />
       </Pressable>
     );
 
@@ -154,15 +222,17 @@ export function CurrentLessonCard({
         style={[
           styles.collapsed,
           { backgroundColor: colors.card, borderBottomColor: colors.border },
+          containerStyle,
         ]}
       >
+        {accentBar}
         <View style={[styles.inner, styles.collapsedInner, { flexDirection: rowDir }]}>
           {lead}
           <Pressable
             onPress={onToggleCollapse}
             style={[styles.collapsedMain, { flexDirection: rowDir, flex: 1 }]}
             accessibilityRole="button"
-            accessibilityState={{ expanded: false }}
+            aria-expanded={false}
             accessibilityLabel={lesson.unitLesson}
           >
             <JordanFlag width={17} />
@@ -175,6 +245,8 @@ export function CurrentLessonCard({
             {/* Says there is more under the fold, and how much of it is done. */}
             {totalCount > 0 ? (
               <View
+                accessible={!!readyLabel}
+                accessibilityLabel={readyLabel?.(doneCount, totalCount)}
                 style={[
                   styles.countPill,
                   {
@@ -183,17 +255,42 @@ export function CurrentLessonCard({
                 ]}
               >
                 <Text
+                  numberOfLines={1}
                   style={[
                     styles.countPillText,
                     { color: doneCount > 0 ? colors.primary : colors.mutedForeground },
                   ]}
                 >
-                  {doneCount}/{totalCount}
+                  {readyInline && readyLabel
+                    ? readyLabel(doneCount, totalCount)
+                    : `${doneCount}/${totalCount}`}
                 </Text>
               </View>
             ) : null}
             <Ionicons name="chevron-down" size={16} color={colors.mutedForeground} />
           </Pressable>
+          {/*
+            The × un-pins the lesson, and it used to sit 8px from the chevron
+            that opens the picker — same grey, same size, no text on either. A
+            thumb aiming for "show me more" could drop the lesson, and with it
+            the readiness board under it. A hairline and a gap on each side of
+            it make it a separate control, and its own hit area no longer
+            overlaps the chevron's.
+          */}
+          {onClear ? (
+            <View style={[styles.clearGroup, { flexDirection: rowDir }]}>
+              <View style={[styles.clearDivider, { backgroundColor: colors.border }]} />
+              <Pressable
+                onPress={onClear}
+                hitSlop={4}
+                style={({ pressed }) => [styles.clearBtn, { backgroundColor: pressed ? colors.muted : 'transparent' }]}
+                accessibilityRole="button"
+                accessibilityLabel={clearLabel}
+              >
+                <Ionicons name="close" size={14} color={colors.mutedForeground} />
+              </Pressable>
+            </View>
+          ) : null}
         </View>
         {errorStrip}
       </View>
@@ -201,7 +298,8 @@ export function CurrentLessonCard({
   }
 
   return (
-    <View style={[styles.wrap, { backgroundColor: colors.card, borderBottomColor: colors.border }]}>
+    <View style={[styles.wrap, { backgroundColor: colors.card, borderBottomColor: colors.border }, containerStyle]}>
+     {accentBar}
      <View style={styles.inner}>
       <View style={[styles.headerText, { alignItems: isRTL ? 'flex-end' : 'flex-start' }]}>
         <Pressable onPress={onToggleCollapse} style={[styles.headerRow, { flexDirection: rowDir, width: '100%' }]}>
@@ -232,17 +330,14 @@ export function CurrentLessonCard({
               style={({ pressed }) => [
                 styles.changeBtn,
                 {
-                  // Same amber the home screen used, so the action a teacher
-                  // already knows by colour does not change identity on the way
-                  // over from that screen.
-                  backgroundColor: START_CLASS_COLOR,
+                  backgroundColor: colors.primary,
                   opacity: startClassBusy ? 0.6 : pressed ? 0.88 : 1,
                   flexDirection: rowDir,
                   flex: 1,
                 },
               ]}
               accessibilityRole="button"
-              accessibilityState={{ disabled: startClassBusy, busy: startClassBusy }}
+              aria-disabled={startClassBusy} aria-busy={startClassBusy}
               accessibilityLabel={startClassLabel}
             >
               {startClassBusy ? (
@@ -264,7 +359,10 @@ export function CurrentLessonCard({
             style={({ pressed }) => [
               styles.changeBtn,
               {
-                backgroundColor: colors.primary,
+                // Secondary only when it shares the row with Start Class —
+                // both solid teal would erase the lead that button needs.
+                // Sole action (no Start Class), it carries full primary weight.
+                backgroundColor: onStartClass && startClassLabel ? colors.secondary : colors.primary,
                 opacity: pressed ? 0.88 : 1,
                 flexDirection: rowDir,
                 // Sized to its label, not stretched: sharing the row equally
@@ -275,14 +373,33 @@ export function CurrentLessonCard({
             accessibilityRole="button"
             accessibilityLabel={changeLabel}
           >
-            <Ionicons name="swap-horizontal" size={14} color={colors.primaryForeground || '#fff'} />
+            <Ionicons
+              name="swap-horizontal"
+              size={14}
+              color={onStartClass && startClassLabel ? colors.primary : (colors.primaryForeground || '#fff')}
+            />
             <Text
-              style={[styles.changeBtnText, { color: colors.primaryForeground || '#fff' }]}
+              style={[
+                styles.changeBtnText,
+                { color: onStartClass && startClassLabel ? colors.primary : (colors.primaryForeground || '#fff') },
+              ]}
               numberOfLines={1}
             >
               {changeLabel}
             </Text>
           </Pressable>
+
+          {onClear ? (
+            <Pressable
+              onPress={onClear}
+              hitSlop={8}
+              style={({ pressed }) => [styles.clearBtnExpanded, { opacity: pressed ? 0.7 : 1 }]}
+              accessibilityRole="button"
+              accessibilityLabel={clearLabel}
+            >
+              <Ionicons name="close" size={14} color={colors.mutedForeground} />
+            </Pressable>
+          ) : null}
         </View>
 
         {errorStrip}
@@ -346,7 +463,7 @@ const styles = StyleSheet.create({
     maxWidth: 132,
   },
   startCompactText: {
-    fontFamily: 'Cairo_600SemiBold',
+    fontFamily: 'ReadexPro_600SemiBold',
     fontSize: 12,
   },
   countPill: {
@@ -356,11 +473,11 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   countPillText: {
-    fontFamily: 'Cairo_600SemiBold',
+    fontFamily: 'ReadexPro_600SemiBold',
     fontSize: 11,
   },
   collapsedTitle: {
-    fontFamily: 'Cairo_600SemiBold',
+    fontFamily: 'ReadexPro_600SemiBold',
     fontSize: 13,
   },
   errorRow: {
@@ -380,7 +497,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   errorText: {
-    fontFamily: 'Cairo_500Medium',
+    fontFamily: 'ReadexPro_500Medium',
     fontSize: 12,
     lineHeight: 18,
   },
@@ -393,20 +510,20 @@ const styles = StyleSheet.create({
   },
   curriculum: {
     fontFamily: 'Almarai_400Regular',
-    fontSize: 11,
+    fontSize: 11, lineHeight: 18,
   },
   subject: {
-    fontFamily: 'Cairo_500Medium',
+    fontFamily: 'ReadexPro_500Medium',
     fontSize: 12,
   },
   unit: {
-    fontFamily: 'Cairo_700Bold',
+    fontFamily: 'ReadexPro_700Bold',
     fontSize: 14,
     lineHeight: 20,
   },
   meta: {
     fontFamily: 'Almarai_400Regular',
-    fontSize: 11,
+    fontSize: 11, lineHeight: 18,
   },
   actionRow: {
     alignItems: 'center',
@@ -430,7 +547,26 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   changeBtnText: {
-    fontFamily: 'Cairo_600SemiBold',
+    fontFamily: 'ReadexPro_600SemiBold',
     fontSize: 12,
+  },
+  accentBar: { position: 'absolute', top: 0, bottom: 0, width: 4 },
+  clearGroup: { alignItems: 'center', gap: 10, flexShrink: 0 },
+  clearDivider: { width: StyleSheet.hairlineWidth, height: 18 },
+  clearBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  clearBtnExpanded: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
   },
 });

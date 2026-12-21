@@ -33,13 +33,18 @@ forgotten, because nothing on screen depends on it visibly.
 
 ```powershell
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-$api = "https://iqraa-api-dfxu.onrender.com/api"
+$api = "https://iqraa-api-613126375862.europe-west1.run.app/api"
 
-Invoke-RestMethod "$api/healthz"            # wakes the API — may take 60s
+Invoke-RestMethod "$api/healthz"            # wakes the API — a few seconds
 Invoke-RestMethod "$api/healthz/verifier"   # wakes the verifier via the API
 ```
 
 Expect `status : ok` from the first. The second is step 2.
+
+Both services moved to Cloud Run on 2026-09-05, so this is far less urgent
+than it was on Render: cold start is 4.59s for the verifier and 5.97s for
+the API, against 31-51s before. Warming is now a courtesy to the first
+click, not the difference between a working demo and a silent one.
 
 ## 2. Confirm the verifier is actually there
 
@@ -120,11 +125,23 @@ one line of output, and it runs locally with no deployment required.
 
 ## Before a real class uses a student link
 
-- [ ] **Move `iqraa-api` and `iqraa-verifier` off Render's free tier.** Free
-      instances sleep after ~15 minutes and take 30–60s to wake. Thirty
-      students opening a link at the start of a lesson would each wait on a
-      blank screen. Fine for testing, fatal in a classroom.
-- [ ] Set `AI_USER_BUDGET_USD` — the AI budget is otherwise one shared total,
-      and the teacher who generates on the 20th is refused with no way to tell
-      it from a bug.
+- [x] ~~Move `iqraa-api` and `iqraa-verifier` off Render's free tier.~~ Both
+      run on Cloud Run since 2026-09-05, and the API keeps `--min-instances 1`
+      since 2026-09-26 (`deploy.yml`), so nothing sleeps.
+- [x] ~~Set `AI_USER_BUDGET_USD`.~~ Set in `deploy.yml` since #632 (2026-09-25),
+      $1 per teacher and $0.20 per student a month; present on the service
+      (checked by name 2026-10-01).
 - [ ] Load-test 30 concurrent submits, and re-check Neon's connection headroom.
+      Partial (2026-10-01): 30 concurrent database-backed requests
+      (`GET /auth/join/:code`) against production all answered, p95 0.65 s,
+      max 0.79 s. Not a submit test — that needs 30 student sessions. The pool
+      is `pg`'s default of 10 per instance against Cloud Run concurrency 80, so
+      requests queue inside an instance before Neon's pooler ever sees them.
+      **Update 2026-10-19:** `e2e/loadtest/` now drives the real student flow
+      (claim, answer, submit, result) and a sign-up/sign-in rush. Against a
+      *local* API and Postgres, 300 students across 5 classes all handed in
+      with p95 under 70 ms per call and every submit stored — that is a floor,
+      since it has no Cloud Run → Neon hop. Still to do: run it against a staging
+      service on a Neon branch (`--allow-remote`), and re-check Neon's
+      connection limit against `DB_POOL_MAX × max instances`. The sign-up and
+      sign-in rush fails — see STATUS.md «Load test, 2026-10-19».

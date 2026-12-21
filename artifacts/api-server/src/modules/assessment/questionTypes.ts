@@ -17,6 +17,16 @@
  */
 import type { GradingMode, QuestionType } from "@workspace/db";
 import { matchesAny, normalizeArabic } from "./normalize.ts";
+import { MAX_WORDS, normalizeForReading, scoreReading } from "./readAloud.ts";
+import {
+  dictationDetail,
+  dictationWords,
+  normalizeForDictation,
+  scoreDictation,
+} from "./dictation.ts";
+
+/** Below this a single mispronounced word moves the score too far to mean anything. */
+const MIN_PASSAGE_WORDS = 10;
 
 export interface QuestionDraft {
   type: QuestionType;
@@ -85,6 +95,13 @@ const multipleChoice: TypeModule = {
     if (texts.some(t => !t)) errors.push("An option has no text");
     if (new Set(texts).size !== texts.length) errors.push("Duplicate options");
 
+    // Grading and the student's answer both go by option id. Two options
+    // sharing an id mean a student who picks the wrong one is marked as if they
+    // had picked the right one; a blank id can never be picked at all.
+    const optionIds = options.map(o => str((o as Record<string, unknown>)?.["id"]));
+    if (optionIds.some(id => !id)) errors.push("An option has no id");
+    if (new Set(optionIds).size !== optionIds.length) errors.push("Duplicate option ids");
+
     const correct = Array.isArray(q.expectedAnswer["optionIds"])
       ? (q.expectedAnswer["optionIds"] as unknown[])
       : [];
@@ -94,6 +111,7 @@ const multipleChoice: TypeModule = {
       errors.push("Single-answer question marks more than one option correct");
     }
     if (correct.some(id => !ids.has(str(id)))) errors.push("Correct option is not in the list");
+    if (new Set(correct.map(str)).size !== correct.length) errors.push("Correct option is listed twice");
     return errors;
   },
   sanitizeForStudent(q) {
@@ -162,11 +180,38 @@ const matching: TypeModule = {
     if (left.length < 2) errors.push("Matching needs at least 2 items on the left");
     if (right.length < 2) errors.push("Matching needs at least 2 items on the right");
     if (pairs.length !== left.length) errors.push("Every left item needs a matching pair");
+
+    // A pair is graded by id, so every id has to exist, be unique, and be used
+    // once. Written as {"left":"1"} against items whose ids are "l1", a pair
+    // matches nothing and every correct student answer scores zero.
+    const idsOf = (items: unknown[]) => items.map(i => str((i as Record<string, unknown>)?.["id"]));
+    const leftIds = idsOf(left);
+    const rightIds = idsOf(right);
+    if (leftIds.some(id => !id) || rightIds.some(id => !id)) errors.push("A matching item has no id");
+    if (new Set(leftIds).size !== leftIds.length || new Set(rightIds).size !== rightIds.length) {
+      errors.push("Duplicate matching item ids");
+    }
+    const pairLeft = pairs.map(p => str((p as Record<string, unknown>)?.["left"]));
+    const pairRight = pairs.map(p => str((p as Record<string, unknown>)?.["right"]));
+    if (pairLeft.some(id => !leftIds.includes(id)) || pairRight.some(id => !rightIds.includes(id))) {
+      errors.push("A pair refers to an item that is not in the question");
+    }
+    if (new Set(pairLeft).size !== pairLeft.length || new Set(pairRight).size !== pairRight.length) {
+      errors.push("An item appears in more than one pair");
+    }
     return errors;
   },
   sanitizeForStudent(q) {
-    // Right-hand items are shuffled for delivery; order here is the stored one.
-    return { left: q.body["left"], right: q.body["right"] };
+    // Order here is the stored one. `shuffleForDelivery` in `studentView.ts`
+    // reorders the right-hand column on the way out — it needs the question id
+    // to keep that order stable across a resume, and a draft has no id.
+    //
+    // `stem` is optional and only a worksheet's «صِل» / «رتّب» carries one: it
+    // is the instruction and the problem, which the two columns are
+    // meaningless without (an order question is the steps of a solution to a
+    // problem only the stem states). The take screen already reads `stem`.
+    const stem = str(q.body["stem"]);
+    return { ...(stem ? { stem } : {}), left: q.body["left"], right: q.body["right"] };
   },
   grade(q, response) {
     const given = asList(response["pairs"]);
@@ -181,11 +226,16 @@ const matching: TypeModule = {
 
     // Per-pair credit: getting four of five links right is not the same as
     // getting none, and an all-or-nothing mark would report it as none.
-    let hits = 0;
+    // One answer per left item (the last, as the exam screen supersedes): a
+    // response listing every left→right combination must not score them all.
+    const answer = new Map<string, string>();
     for (const p of given) {
       const pair = p as Record<string, unknown>;
-      const expected = key.get(str(pair["left"]));
-      if (expected !== undefined && expected === str(pair["right"])) hits++;
+      answer.set(str(pair["left"]), str(pair["right"]));
+    }
+    let hits = 0;
+    for (const [left, right] of answer) {
+      if (key.get(left) === right) hits++;
     }
     return scored(hits / key.size, true);
   },
@@ -294,6 +344,227 @@ const practicalTask: TypeModule = {
   },
 };
 
+/**
+ * Read a passage aloud.
+ *
+ * The odd one out in two ways, both deliberate.
+ *
+ * **The reference text lives in `body`, and `expectedAnswer` stays empty.**
+ * Every other type hides its key from the student; here the student must read
+ * the passage off the screen, so the "answer" is the prompt. Putting it in
+ * `body` means `sanitizeForStudent` can hand it over without a special case,
+ * and — more usefully — there is no key left to leak. `studentView.test.ts`
+ * blacklists any field whose name contains "answer" precisely so a future
+ * refactor cannot quietly reintroduce one here.
+ *
+ * **It grades deterministically.** The passage is known, so word accuracy is a
+ * measurement, not a judgement. A model asked to rate the reading would be
+ * inferring fluency from a transcript that has already discarded the
+ * pronunciation, and would return a confident number for it.
+ *
+ * `grade` stays synchronous like the rest of the registry: transcription
+ * happens at upload time in `studentAttempt.ts`, which writes the transcript
+ * into the stored response. Making one type async would turn `gradeAttempt`
+ * and both its callers async for the other eight.
+ */
+const readAloud: TypeModule = {
+  defaultGradingMode: "deterministic",
+  // A mock generator would have to invent English prose at a controlled
+  // reading level, which is exactly the "invent subject content" line the
+  // other types decline to cross. Passages come from the curated manifest.
+  mockable: false,
+  validate(q) {
+    const errors: string[] = [];
+    const passage = str(q.body["passage"]);
+    if (!passage) {
+      errors.push("Passage is empty");
+    } else {
+      const words = normalizeForReading(passage).length;
+      // Too short and one mispronounced word swings the score wildly; too long
+      // and the student is reciting, not reading, well past the point the score
+      // says anything new.
+      if (words < MIN_PASSAGE_WORDS) errors.push(`Passage is ${words} words, minimum ${MIN_PASSAGE_WORDS}`);
+      if (words > MAX_WORDS) errors.push(`Passage is ${words} words, maximum ${MAX_WORDS}`);
+    }
+    if (Object.keys(q.expectedAnswer).length > 0) {
+      // Not pedantry: the passage is the reference, so anything parked in
+      // `expectedAnswer` is either duplicated (and will drift out of sync with
+      // what the student was shown) or is a key that does not belong here.
+      errors.push("Read-aloud grades against body.passage; expectedAnswer must be empty");
+    }
+    return errors;
+  },
+  sanitizeForStudent(q) {
+    return {
+      passage: q.body["passage"],
+      maxSeconds: q.body["maxSeconds"],
+    };
+  },
+  grade(q, response) {
+    const transcript = str(response["transcript"]);
+    const attempted = Boolean(str(response["audioKey"]));
+    // No recording at all is unanswered. A recording that transcribed to
+    // nothing is an attempt that earned nothing — a different diagnosis, and
+    // one a teacher should see, because it usually means a microphone problem
+    // rather than a student who cannot read.
+    if (!attempted) return UNANSWERED;
+
+    const score = scoreReading(str(q.body["passage"]), transcript);
+    const pct = Math.round(score.accuracy * 100);
+    return scored(
+      score.accuracy,
+      true,
+      `${pct}% of ${score.referenceWords} words matched (${score.errors} error${score.errors === 1 ? "" : "s"})`,
+    );
+  },
+};
+
+/**
+ * Dictation (إملاء).
+ *
+ * Two response modes behind one type, because a teacher picks a *grade*, not a
+ * response modality — the mode is a consequence of it. Grades 1–2 tap the
+ * correctly spelled word among near misses (they cannot yet type); grades 3 and
+ * up write what they heard.
+ *
+ * `mode` is read explicitly and never inferred from whether `options` is
+ * present. Inferring would make a dropped array silently become write mode,
+ * which is a six-year-old facing an Arabic keyboard. Fail loud instead.
+ *
+ * **Not folded into `fill_blank` with an audio field**, which looks like the
+ * smaller change and is not: `fillBlank.grade` routes through `matchesAny` →
+ * `normalizeArabic`, which marks «مدرسه» correct for «مدرسة». Reusing it would
+ * mean a comparator-switching flag in jsonb, putting every fill-blank question
+ * in the system one boolean away from marking differently. `short_answer` has
+ * no deterministic grader at all, so a ten-word list would become ten
+ * hand-marked questions.
+ *
+ * `audioUrl` is optional on purpose. Absent means the teacher reads the word
+ * aloud, which covers demo mode, a spent AI budget, an unconfigured bucket, a
+ * native device that cannot play audio, and a classroom with one screen — all
+ * without a second code path.
+ */
+const dictation: TypeModule = {
+  defaultGradingMode: "deterministic",
+  // The key IS a spelling. A model that misspells it ships a wrong answer to a
+  // whole class, and unlike maths there is no verifier to catch it — the words
+  // come from the curriculum bank or from the teacher. Same line `read_aloud`
+  // draws, for the same reason.
+  mockable: false,
+  validate(q) {
+    const errors: string[] = [];
+    const mode = str(q.body["mode"]);
+    if (mode !== "write" && mode !== "choice") {
+      errors.push('Dictation mode must be "write" or "choice"');
+    }
+
+    const audioUrl = str(q.body["audioUrl"]);
+    if (audioUrl) {
+      // This becomes an <audio src> on a student's device, so an unchecked
+      // value is a fetch to any origin a generator or a paste can name. The
+      // bucket-host pin lives on the route that mints these, which knows its
+      // own bucket — validation must not depend on env or it would reject in
+      // a test what it accepts in production.
+      let parsed: URL | null = null;
+      try {
+        parsed = new URL(audioUrl);
+      } catch {
+        parsed = null;
+      }
+      if (!parsed || parsed.protocol !== "https:") errors.push("Audio URL must be https");
+    }
+
+    const playLimit = q.body["playLimit"];
+    if (playLimit !== undefined) {
+      if (typeof playLimit !== "number" || !Number.isInteger(playLimit) || playLimit < 1 || playLimit > 10) {
+        errors.push("Play limit must be a whole number between 1 and 10");
+      }
+    }
+
+    if (mode === "choice") {
+      const options = asList(q.body["options"]);
+      const texts = options.map(o => str((o as Record<string, unknown>)?.["text"]));
+      const ids = options.map(o => str((o as Record<string, unknown>)?.["id"]));
+      if (options.length < 3) errors.push("Dictation choice needs at least 3 spellings");
+      if (options.length > 5) errors.push("Dictation choice takes at most 5 spellings");
+      if (texts.some(t => !t)) errors.push("A spelling option has no text");
+      if (new Set(texts).size !== texts.length) errors.push("Duplicate spellings");
+      if (ids.some(id => !id) || new Set(ids).size !== ids.length) {
+        errors.push("Every spelling option needs a unique id");
+      }
+
+      const correct = asList(q.expectedAnswer["optionIds"]).map(str).filter(Boolean);
+      if (correct.length !== 1) errors.push("Exactly one spelling is correct");
+      if (correct.some(id => !ids.includes(id))) errors.push("Correct spelling is not in the list");
+      // The correct spelling already lives in `body.options`. A second copy in
+      // the key would drift from what the student was shown — the same
+      // reasoning read_aloud gives for keeping its passage in `body`.
+      if (str(q.expectedAnswer["text"])) {
+        errors.push("Choice dictation grades by option id; expectedAnswer.text must be empty");
+      }
+    }
+
+    if (mode === "write") {
+      const text = q.expectedAnswer["text"];
+      if (!normalizeForDictation(text)) errors.push("Dictation text is empty");
+      if (asList(q.body["options"]).length > 0) {
+        errors.push("Write dictation has no options to choose from");
+      }
+      const wordCount = q.body["wordCount"];
+      if (wordCount !== undefined) {
+        const actual = dictationWords(text).length;
+        if (wordCount !== actual) errors.push(`wordCount says ${String(wordCount)} but the text has ${actual}`);
+      }
+    }
+    return errors;
+  },
+  sanitizeForStudent(q) {
+    const common = {
+      mode: q.body["mode"],
+      audioUrl: q.body["audioUrl"],
+      playLimit: q.body["playLimit"],
+    };
+    if (str(q.body["mode"]) === "choice") {
+      return {
+        ...common,
+        options: asList(q.body["options"]).map(o => ({
+          id: (o as Record<string, unknown>)["id"],
+          text: (o as Record<string, unknown>)["text"],
+        })),
+      };
+    }
+    // `wordCount` so the student screen can size its input without ever
+    // holding the spelling it is sizing for.
+    return { ...common, wordCount: q.body["wordCount"] };
+  },
+  grade(q, response) {
+    if (str(q.body["mode"]) === "choice") {
+      const picked = asList(response["optionIds"]).map(str).filter(Boolean);
+      if (picked.length === 0) return UNANSWERED;
+      const correct = asList(q.expectedAnswer["optionIds"]).map(str);
+      const right = picked.length === 1 && correct.includes(picked[0]!);
+      if (right) return scored(1, true);
+      const chosen = asList(q.body["options"])
+        .map(o => o as Record<string, unknown>)
+        .find(o => str(o["id"]) === picked[0]);
+      const answer = asList(q.body["options"])
+        .map(o => o as Record<string, unknown>)
+        .find(o => correct.includes(str(o["id"])));
+      return scored(0, true, `اختار «${str(chosen?.["text"])}» والصواب «${str(answer?.["text"])}»`);
+    }
+
+    const written = response["text"];
+    // An empty box is unanswered. Anything typed is an attempt that earned
+    // what it earned — a different diagnosis, and one a teacher should see.
+    if (!normalizeForDictation(written)) return UNANSWERED;
+
+    const expected = str(q.expectedAnswer["text"]);
+    const requireTashkeel = q.body["requireTashkeel"] === true;
+    const score = scoreDictation(expected, written, { requireTashkeel });
+    return scored(score.accuracy, true, dictationDetail(expected, written, score));
+  },
+};
+
 export const QUESTION_TYPES: Record<QuestionType, TypeModule> = {
   multiple_choice: multipleChoice,
   true_false: trueFalse,
@@ -303,6 +574,8 @@ export const QUESTION_TYPES: Record<QuestionType, TypeModule> = {
   open_ended: openResponse("ai_rubric", [], true),
   problem_solving: openResponse("ai_rubric", ["scenario"], true),
   practical_task: practicalTask,
+  read_aloud: readAloud,
+  dictation,
 };
 
 export function moduleFor(type: QuestionType): TypeModule | undefined {

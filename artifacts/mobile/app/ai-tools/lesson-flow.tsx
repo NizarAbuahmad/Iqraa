@@ -4,6 +4,7 @@
  * Objectives → Warm-up → Activity → Guided Practice → Worksheet → Exit Ticket
  */
 
+import { TYPE } from '@/constants/theme';
 import React, { useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -12,8 +13,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  View,
-} from 'react-native';
+  View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -21,38 +21,55 @@ import * as Haptics from 'expo-haptics';
 
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
+import { getT } from '@/services/i18n';
+import { contentLang, topicInLang } from '@/services/contentLanguage';
 import { remoteAIService as aiService } from '@/services/ai/RemoteAIService';
-import { buildGeneratorContext, generatorUnitId } from '@/services/kbContext';
+import { groundingRequestFields, resolveGeneratorGrounding } from '@/services/kbContext';
+import { isolateForeignRuns } from '@/services/mathRender';
 import {
   ActivityOutput,
+  AIRequest,
   LessonFlowOutput,
   LessonPlanOutput,
   QuizOutput,
-  WorksheetOutput,
-} from '@/services/ai/AIService';
+  WorksheetOutput } from '@/services/ai/AIService';
 import {
   runLessonFlowFrom,
   LessonFlowStepError,
   type LessonFlowPrior,
-  type StepKey,
-} from '@/services/ai/lessonFlowRunner';
-import {
-  getPickerGrades, getPickerSubjects, resolvePickerIndex,
-} from '@/services/curriculumData';
-import { groundedSubjectConflict, topicPickerParams } from '@/services/lessonPrep';
+  type StepKey } from '@/services/ai/lessonFlowRunner';
+import { getPickerGrades, getPickerSubjects } from '@/services/curriculumData';
+import { groundedSubjectConflict, scopeWithoutCurriculum, scopeFromParams, topicForScope, subjectPickerLabels } from '@/services/lessonPrep';
+import { useTeacherScope } from '@/hooks/useTeacherScope';
 import { TopicSelector } from '@/components/ui/TopicSelector';
+import { StrandedSelectionNote } from '@/components/ui/StrandedSelectionNote';
 import { Button } from '@/components/ui/Button';
+import { IconTile } from '@/components/ui/IconTile';
+import { conceptOf } from '@/constants/icons';
+import { FLOW_STEP, flowStepColor } from '@/constants/lessonFlowSteps';
+import { readableOn } from '@/services/readableColor';
 import { saveItem, updateItem } from '@/services/workspace';
 import { MaterialClassField } from '@/components/ui/MaterialClassField';
 import { Toast } from '@/components/ui/Toast';
 import { AiSourceBadge } from '@/components/ui/AiSourceBadge';
 import { FeedbackWidget } from '@/components/ui/FeedbackWidget';
 import { buildLessonFlowHTML, exportAsPDF } from '@/services/share';
+import { failedStepHint, lessonFlowFailure } from '@/services/lessonFlowError';
+import { bookFigureRefsForLesson } from '@/services/bookFigureUri';
+import { goBack } from '@/services/navigation';
+import { palette } from '@/constants/colors';
+import { useWideScope } from '@/hooks/useWideScope';
+import { usePickedLesson } from '@/hooks/usePickedLesson';
+import { carriedLessonTopic } from '@/services/pickedLesson';
+import { scopeLabel, type ScopeSelection } from '@/services/scopeSelection';
+import { buildScopeRequest, scopeFormState, type ScopeRequest } from '@/services/wideScopeRequest';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const ACCENT = '#00A99D';
-const NAVY = '#081B3A';
+const ACCENT = palette.primary;
+/** Solid fills carry white text: `hero` stays deep enough for that in dark mode. */
+const ACCENT_FILL = palette.hero;
+const NAVY = '#1E1B5E';
 const DURATION_VALUES = [45, 60, 90];
 
 type Phase = 'form' | 'building' | 'done';
@@ -82,38 +99,72 @@ const INITIAL_STEP_STATE: StepState = {
 export default function LessonFlowScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { t, isRTL, lang } = useLanguage();
+  const { t, isRTL, lang: uiLang } = useLanguage();
   const scrollRef = useRef<ScrollView>(null);
   const params = useLocalSearchParams<{
     topic?: string; gradeIdx?: string; subjectIdx?: string;
+    // A saved wide flow's scope (`scopeFormState`), restored by «تعديل».
+    scope?: string;
+    // The lesson itself (a lesson page, the lesson bar, a saved flow) — `usePickedLesson`.
+    lessonId?: string;
   }>();
 
   const grades = getPickerGrades();
   const subjects = getPickerSubjects();
 
   // Form state
-  const [topic, setTopic] = useState(params.topic ?? '');
-  // These were pinned to `undefined` — index 0, Grade 10 Mathematics — so this
-  // screen was the one generator a caller could not aim at a subject, however
-  // much it knew. Every sibling screen already reads them.
-  // A bare `topic` param (old bookmarks, callers without picker params) says
-  // which grade and subject it belongs to better than picker index 0 does —
-  // ground it instead of opening a math lesson under whatever subject sits
-  // first in the list.
-  const [inferredScope] = useState(() =>
-    params.gradeIdx == null && params.subjectIdx == null
-      ? topicPickerParams(params.topic, lang as 'ar' | 'en')
-      : null,
-  );
-  const [gradeIdx, setGradeIdx] = useState(() => resolvePickerIndex(params.gradeIdx ?? inferredScope?.gradeIdx, grades.length));
-  const [subjectIdx, setSubjectIdx] = useState(() => resolvePickerIndex(params.subjectIdx ?? inferredScope?.subjectIdx, subjects.length));
+  // An index the picker list cannot honour is NOT index 0 — see
+  // `scopeFromParams`. Grounding the topic is what recovers the right scope.
+  // Only the grades/subjects this teacher picked on /setup-subjects are offered.
+  const teacherScope = useTeacherScope();
+  const [initialScope] = useState(() => scopeFromParams(params, uiLang, teacherScope.defaultScope, teacherScope));
+  const [gradeIdx, setGradeIdx] = useState(initialScope.gradeIdx);
+  // Index-aligned flags rather than a pre-filtered `subjects`: these positions
+  // are persisted as subjectIdx, so entries are dropped at render time only.
+  const subjectHidden = teacherScope.subjectHiddenFor(grades[gradeIdx].id);
+  // Labels are per-grade too: Grade 6's creative-arts book has no music
+  // in it, so it must not be offered under the combined name. Same
+  // index alignment as the mask above.
+  const subjectNames = subjectPickerLabels(grades[gradeIdx].id, uiLang);
+  const [subjectIdx, setSubjectIdx] = useState(initialScope.subjectIdx);
+  // The picked subject's material language — English is taught in English.
+  // The form is gone once building starts, so this cannot move under a flow.
+  const lang = contentLang(subjects[subjectIdx].id, uiLang);
+  const wideScope = useWideScope(params, { gradeId: grades[gradeIdx]?.id ?? '', subjectId: subjects[subjectIdx]?.id ?? '' });
+  const [topic, setTopic] = useState(() => {
+    const routed = topicForScope(params, uiLang, teacherScope.defaultScope, teacherScope);
+    // A reopened wide flow's topic is its scope's label, saved in the material's
+    // own language: restating it would look it up as a lesson title.
+    if (wideScope.isWide) return routed;
+    const initialLang = contentLang(subjects[initialScope.subjectIdx].id, uiLang);
+    return (routed.trim() && carriedLessonTopic(params.lessonId, initialLang)) || topicInLang(
+      routed, uiLang, initialLang,
+      { gradeId: grades[initialScope.gradeIdx].id, subjectId: subjects[initialScope.subjectIdx].id },
+    );
+  });
+  const kbScope = { gradeId: grades[gradeIdx]?.id ?? '', subjectId: subjects[subjectIdx]?.id ?? '' };
+  const pickedLesson = usePickedLesson(params.lessonId, topic, kbScope);
+  /** Grounded once on the picked lesson when there is one — every request field and the figures come from it. */
+  const groundTopic = (text: string) =>
+    resolveGeneratorGrounding(text, lang === 'ar' ? 'ar' : 'en', { scope: kbScope, lessonId: pickedLesson.lessonId });
   const [durationIdx, setDurationIdx] = useState(0);
+  /** The unit / semester / book the flow on screen was built for; null for a lesson flow. Save records it. */
+  const [wideFrozen, setWideFrozen] = useState<ScopeSelection | null>(null);
+  /**
+   * The wide fields every step is built from, and the scope's label in the material's
+   * language, held for a Retry (state would be stale inside `executeFlow`). The label is
+   * derived from the scope, not read from the saved topic: a flow reopened after the
+   * interface language changed would otherwise print the other language's label.
+   */
+  const wideRef = useRef<{ request: ScopeRequest; label: string } | null>(null);
 
   // Generation state
   const [phase, setPhase] = useState<Phase>('form');
   const [stepStatus, setStepStatus] = useState<StepState>(INITIAL_STEP_STATE);
   const [error, setError] = useState('');
   const [failedStep, setFailedStep] = useState<StepKey | null>(null);
+  /** False when a second try cannot help (no question bank for the subject): the banner then offers no Retry. */
+  const [retryable, setRetryable] = useState(true);
 
   // Holds the raw LessonPlanOutput across steps so guided-practice can reuse it on retry
   const planRef = React.useRef<LessonPlanOutput | null>(null);
@@ -143,8 +194,8 @@ export default function LessonFlowScreen() {
   const [toastMsg, setToastMsg] = useState('');
   const [toastVisible, setToastVisible] = useState(false);
 
-  const gradeNames = grades.map(g => lang === 'ar' ? g.nameAr : g.name);
-  const subjectNames = subjects.map(s => lang === 'ar' ? s.nameAr : s.name);
+  const gradeNames = grades.map(g => uiLang === 'ar' ? g.nameAr : g.name);
+  const contentT = getT(lang);
   const durationLabels = DURATION_VALUES.map(d => `${d} ${t('min')}`);
 
   const showToast = (msg: string) => { setToastMsg(msg); setToastVisible(true); };
@@ -159,12 +210,28 @@ export default function LessonFlowScreen() {
     // A topic that grounds to another subject's lesson cannot make an honest
     // flow — the KB serves that lesson's own content while the header claims
     // the picked subject. Refuse and name the real subject instead.
-    const conflict = groundedSubjectConflict(topic.trim(), lang as 'ar' | 'en', subjects[subjectIdx].id);
-    if (conflict) { setError(t('subjectTopicMismatch', lang === 'ar' ? conflict.nameAr : conflict.name)); return; }
+    const scope = scopeWithoutCurriculum(grades[gradeIdx].id, subjects[subjectIdx].id, uiLang);
+    if (scope) { setError(t('scopeNoCurriculum', scope.grade, scope.subject)); return; }
+    // A wide scope's topic is a label («الفصل الأول كاملًا»), not a lesson: the
+    // subject-conflict check reads a lesson, so it applies to a single lesson
+    // only. A wide scope that cannot be grounded is refused, never built mislabeled.
+    const wideSel = wideScope.isWide ? wideScope.scopeSel! : null;
+    const wide = wideSel ? buildScopeRequest(wideSel, lang) : null;
+    if (wideSel && !wide) { setError(t('wideScopeUngrounded')); return; }
+    if (!wide) {
+      const conflict = groundedSubjectConflict(topic.trim(), lang, subjects[subjectIdx].id, grades[gradeIdx].id);
+      if (conflict) { setError(t('subjectTopicMismatch', uiLang === 'ar' ? conflict.nameAr : conflict.name)); return; }
+    }
+    // Frozen for the whole flow: a Retry runs from the same request.
+    wideRef.current = wide && wideSel ? { request: wide, label: scopeLabel(wideSel, lang) } : null;
+    setWideFrozen(wideSel);
+    // The form is gone from here on; Save and the PDF read `topic`.
+    if (wideSel) setTopic(scopeLabel(wideSel, lang));
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setPhase('building');
     setError('');
     setFailedStep(null);
+    setRetryable(true);
     setStepStatus(INITIAL_STEP_STATE);
     setObjectives(null); setWarmup(null); setActivity(null);
     setGuidedPractice(null); setWorksheet(null); setExitTicket(null);
@@ -178,6 +245,7 @@ export default function LessonFlowScreen() {
     setError('');
     setStep(failedStep, 'pending');
     setFailedStep(null);
+    setRetryable(true);
     const prior: LessonFlowPrior = {
       plan: planRef.current ?? undefined,
       objectives: objectives ?? undefined,
@@ -197,9 +265,23 @@ export default function LessonFlowScreen() {
     const duration = DURATION_VALUES[durationIdx];
 
     try {
-      const kbCtx = await buildGeneratorContext(topic, lang === 'ar' ? 'ar' : 'en');
-      const unitId = generatorUnitId(topic, lang === 'ar' ? 'ar' : 'en');
-      const req = { grade, subject, topic, language, duration, additionalContext: kbCtx, unitId };
+      const wide = wideRef.current;
+      let req: AIRequest;
+      if (wide) {
+        // A unit / semester / book flow is built from the scope's ids. Its topic
+        // is a label and the lookups below are unscoped: a unit title grounds to
+        // some lesson, possibly another grade's. The runner keeps the two
+        // question steps off any slot plan (`questionStepFields`).
+        req = { grade, subject, topic: wide.label, language, duration, ...wide.request.fields };
+      } else {
+        req = {
+          grade, subject, topic, language, duration,
+          ...groundingRequestFields(groundTopic(topic)),
+          // Every step of the flow is built from the lesson alone, so each one
+          // can be served from — and fill — the shared pool.
+          contextSource: 'curriculum' as const,
+        };
+      }
 
       await runLessonFlowFrom(startKey, req, aiService, prior, {
         onStepStart: (key) => setStep(key, 'loading'),
@@ -225,7 +307,9 @@ export default function LessonFlowScreen() {
         setStep(err.stepKey, 'error');
         setFailedStep(err.stepKey);
       }
-      setError(err instanceof Error ? err.message : 'Generation failed');
+      const failure = lessonFlowFailure(err, t);
+      setError(failure.message);
+      setRetryable(failure.retryable);
       // Stay on 'building' phase — completed steps remain visible
     }
   };
@@ -253,9 +337,12 @@ export default function LessonFlowScreen() {
       exitTicket,
     };
 
-    const title = lang === 'ar'
-      ? `مسار درس: ${topic}`
-      : `Lesson Flow: ${topic}`;
+    // A wide flow is a revision session, not one lesson's path.
+    const title = wideFrozen
+      ? (lang === 'ar' ? `مسار مراجعة: ${topic}` : `Revision Flow: ${topic}`)
+      : lang === 'ar'
+        ? `مسار درس: ${topic}`
+        : `Lesson Flow: ${topic}`;
 
     if (savedId) {
       // TODO: updateItem is imported from workspace when needed
@@ -270,7 +357,18 @@ export default function LessonFlowScreen() {
         topic,
         language: lang === 'ar' ? 'ar' : 'en',
         content: JSON.stringify(flow),
-        formState: { grade, subject, topic, language: lang === 'ar' ? 'arabic' : 'english', duration },
+        formState: {
+          grade, subject, topic, language: lang === 'ar' ? 'arabic' : 'english', duration,
+          // A wide flow reopens on its scope. Its label grounds to no lesson (or to
+          // another grade's), so «تعديل» could not recover the pickers from it:
+          // their positions are saved with the scope. A lesson flow saves what it
+          // always did, plus the lesson it was built from, so the save is filed under
+          // that lesson and not whichever its title finds. With `scope` present,
+          // `withLessonId` stamps no lesson id.
+          ...(wideFrozen
+            ? { gradeIdx, subjectIdx, ...scopeFormState(wideFrozen, 'balanced') }
+            : pickedLesson.lessonId ? { lessonId: pickedLesson.lessonId } : {}),
+        },
       });
       setSavedId(newMat.id);
       setSaveLabel('saved');
@@ -293,7 +391,19 @@ export default function LessonFlowScreen() {
         topic, grade, subject, duration,
         objectives, warmup, activity, guidedPractice, worksheet, exitTicket,
       };
-      const html = buildLessonFlowHTML(flow, lang === 'ar');
+      const html = buildLessonFlowHTML(
+        flow,
+        lang === 'ar',
+        // A wide flow has no single lesson, so no figure appendix: its label
+        // would ground (unscoped) to some lesson, possibly another grade's.
+        wideFrozen
+          ? []
+          : bookFigureRefsForLesson(
+            groundTopic(topic.trim()).lesson?.id,
+            lang === 'ar',
+          ),
+        { revision: wideFrozen !== null },
+      );
       await exportAsPDF(html, `lesson-flow-${topic}`);
     } catch {
       showToast(t('generationFailed'));
@@ -318,15 +428,16 @@ export default function LessonFlowScreen() {
 
   // ── Rendering ───────────────────────────────────────────────────────────────
 
-  const topPad = insets.top + (insets.top === 0 ? 67 : 0);
+  const topPad = insets.top + (insets.top === 0 ? 16 : 0);
 
+  // Icon and colour per step come from constants/lessonFlowSteps.ts (the viewer in workspace/view.tsx reads the same table).
   const STEPS: Array<{ key: StepKey; labelKey: string; icon: keyof typeof Ionicons.glyphMap; color: string }> = [
-    { key: 'objectives', labelKey: 'lessonFlowStepObjectives', icon: 'flag-outline', color: NAVY },
-    { key: 'warmup',     labelKey: 'lessonFlowStepWarmup',     icon: 'flame-outline', color: '#E67E22' },
-    { key: 'activity',   labelKey: 'lessonFlowStepActivity',   icon: 'flash-outline', color: '#4F46E5' },
-    { key: 'guided',     labelKey: 'lessonFlowStepGuided',     icon: 'pencil-outline', color: ACCENT },
-    { key: 'worksheet',  labelKey: 'lessonFlowStepWorksheet',  icon: 'document-text-outline', color: '#8B5CF6' },
-    { key: 'exitTicket', labelKey: 'lessonFlowStepExitTicket', icon: 'ticket-outline', color: '#F59E0B' },
+    { key: 'objectives', labelKey: 'lessonFlowStepObjectives', icon: FLOW_STEP.objectives.icon, color: flowStepColor('objectives', palette.foreground) },
+    { key: 'warmup',     labelKey: 'lessonFlowStepWarmup',     icon: FLOW_STEP.warmup.icon,     color: flowStepColor('warmup', palette.foreground) },
+    { key: 'activity',   labelKey: 'lessonFlowStepActivity',   icon: FLOW_STEP.activity.icon,   color: flowStepColor('activity', palette.foreground) },
+    { key: 'guided',     labelKey: 'lessonFlowStepGuided',     icon: FLOW_STEP.guided.icon,     color: flowStepColor('guided', palette.foreground) },
+    { key: 'worksheet',  labelKey: 'lessonFlowStepWorksheet',  icon: FLOW_STEP.worksheet.icon,  color: flowStepColor('worksheet', palette.foreground) },
+    { key: 'exitTicket', labelKey: 'lessonFlowStepExitTicket', icon: FLOW_STEP.exitTicket.icon, color: flowStepColor('exitTicket', palette.foreground) },
   ];
 
   const isDone = phase === 'done';
@@ -347,22 +458,25 @@ export default function LessonFlowScreen() {
         <View style={[styles.header, { paddingTop: topPad + 8, backgroundColor: NAVY, borderBottomColor: NAVY }]}>
           <View style={[styles.headerRow, isRTL && { flexDirection: 'row-reverse' }]}>
             <Pressable
-              onPress={() => router.back()}
+              accessibilityRole="button"
+              accessibilityLabel={t('back')}
+              onPress={() => goBack()}
               style={({ pressed }) => [styles.backBtn, { opacity: pressed ? 0.6 : 1 }]}
               hitSlop={12}
             >
-              <Ionicons name={isRTL ? 'chevron-forward' : 'chevron-back'} size={22} color="#fff" />
+              <Ionicons name={isRTL ? 'chevron-forward' : 'chevron-back'} size={24} color="#fff" />
             </Pressable>
+            <IconTile icon={conceptOf('lesson-flow').icon} glyph={conceptOf('lesson-flow').glyph} color={conceptOf('lesson-flow').color} size={36} tone="onBand" />
             <View style={{ flex: 1 }}>
               <View style={[{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8 }]}>
-                <Text style={[styles.headerTitle, { color: '#fff', fontFamily: 'Cairo_700Bold', textAlign: isRTL ? 'right' : 'left' }]}>
+                <Text style={[styles.headerTitle, { color: '#fff', fontFamily: 'ReadexPro_700Bold', textAlign: isRTL ? 'right' : 'left' }]}>
                   {t('toolLessonFlowTitle')}
                 </Text>
-                <View style={{ backgroundColor: ACCENT, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2 }}>
-                  <Text style={{ color: '#fff', fontFamily: 'Cairo_700Bold', fontSize: 9 }}>NEW</Text>
+                <View style={{ backgroundColor: ACCENT_FILL, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2 }}>
+                  <Text style={{ color: '#fff', fontFamily: 'ReadexPro_700Bold', fontSize: 9 }}>NEW</Text>
                 </View>
               </View>
-              <Text style={[styles.headerSub, { color: '#94A3B8', fontFamily: 'Almarai_400Regular', textAlign: isRTL ? 'right' : 'left' }]}>
+              <Text style={[styles.headerSub, { color: 'rgba(255,255,255,0.8)', fontFamily: 'Almarai_400Regular', textAlign: isRTL ? 'right' : 'left' }]}>
                 {t('toolLessonFlowSub')}
               </Text>
               <AiSourceBadge onDark isRTL={isRTL} />
@@ -375,14 +489,17 @@ export default function LessonFlowScreen() {
               <View style={[styles.progressBg, { backgroundColor: '#1E3A5F' }]}>
                 <View style={[styles.progressFill, {
                   width: `${(completedCount / 6) * 100}%`,
-                  backgroundColor: ACCENT,
+                  backgroundColor: ACCENT_FILL,
                 }]} />
               </View>
-              <Text style={{ color: '#94A3B8', fontFamily: 'Almarai_400Regular', fontSize: 11, marginTop: 6, textAlign: isRTL ? 'right' : 'left' }}>
-                {isDone
-                  ? (lang === 'ar' ? '✓ جاهز' : '✓ Ready')
-                  : `${lang === 'ar' ? 'خطوة' : 'Step'} ${completedCount + 1} ${lang === 'ar' ? 'من' : 'of'} 6`}
-              </Text>
+              <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 4, marginTop: 6 }}>
+                {isDone ? <Ionicons name="checkmark-circle" size={14} color="rgba(255,255,255,0.8)" /> : null}
+                <Text style={{ color: 'rgba(255,255,255,0.8)', fontFamily: 'Almarai_400Regular', fontSize: 11, lineHeight: 18, textAlign: isRTL ? 'right' : 'left' }}>
+                  {isDone
+                    ? (uiLang === 'ar' ? 'جاهز' : 'Ready')
+                    : `${uiLang === 'ar' ? 'خطوة' : 'Step'} ${completedCount + 1} ${uiLang === 'ar' ? 'من' : 'of'} 6`}
+                </Text>
+              </View>
             </View>
           )}
         </View>
@@ -391,15 +508,19 @@ export default function LessonFlowScreen() {
         {phase === 'form' && (
           <View style={styles.formSection}>
             {/* Topic */}
-            <Text style={[styles.label, { color: colors.foreground, fontFamily: 'Cairo_600SemiBold', textAlign: isRTL ? 'right' : 'left' }]}>
-              {lang === 'ar' ? 'موضوع الدرس' : 'Lesson Topic'}
+            <Text style={[styles.label, { color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', textAlign: isRTL ? 'right' : 'left' }]}>
+              {uiLang === 'ar' ? 'موضوع الدرس' : 'Lesson Topic'}
             </Text>
             <TopicSelector
               gradeId={grades[gradeIdx]?.id ?? ''}
               subjectId={subjects[subjectIdx]?.id ?? ''}
               value={topic}
               onChange={setTopic}
-              lang={lang as 'ar' | 'en'}
+              onSelectionDetail={pickedLesson.onSelectionDetail}
+              allowedKinds={['lesson', 'unit', 'semester', 'book']}
+              onScopeChange={wideScope.setScopeSel}
+              offlineWideScope
+              lang={lang}
               isRTL={isRTL}
               colors={colors}
               accent={ACCENT}
@@ -407,46 +528,56 @@ export default function LessonFlowScreen() {
             />
 
             {/* Grade */}
-            <Text style={[styles.label, { color: colors.foreground, fontFamily: 'Cairo_600SemiBold', marginTop: 16, textAlign: isRTL ? 'right' : 'left' }]}>
-              {lang === 'ar' ? 'الصف' : 'Grade'}
+            <Text style={[styles.label, { color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', marginTop: 16, textAlign: isRTL ? 'right' : 'left' }]}>
+              {t('grade')}
             </Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: 'row', gap: 8 }}>
-              {gradeNames.map((g, i) => (
+              {gradeNames.map((g, i) => teacherScope.gradeHidden[i] ? null : (
                 <Pressable key={i} onPress={() => setGradeIdx(i)}
-                  style={[styles.chip, { flexShrink: 0, backgroundColor: gradeIdx === i ? colors.primary : colors.muted, borderColor: gradeIdx === i ? colors.primary : colors.border }]}>
-                  <Text style={[styles.chipText, { color: gradeIdx === i ? colors.primaryForeground : colors.foreground, fontFamily: 'Cairo_500Medium' }]}>{g}</Text>
+                  style={[styles.chip, { flexShrink: 0, backgroundColor: gradeIdx === i ? colors.primary : colors.muted, borderColor: gradeIdx === i ? colors.primary : colors.controlBorder }]}>
+                  <Text style={[styles.chipText, { color: gradeIdx === i ? colors.primaryForeground : colors.foreground, fontFamily: 'ReadexPro_500Medium' }]}>{g}</Text>
                 </Pressable>
               ))}
             </ScrollView>
+            <StrandedSelectionNote hidden={subjectHidden} index={subjectIdx} message={t(teacherScope.strandedNoteKey(grades[gradeIdx].id, subjectIdx))} isRTL={isRTL} colors={colors} />
 
             {/* Subject */}
-            <Text style={[styles.label, { color: colors.foreground, fontFamily: 'Cairo_600SemiBold', marginTop: 16, textAlign: isRTL ? 'right' : 'left' }]}>
-              {lang === 'ar' ? 'المادة' : 'Subject'}
+            <Text style={[styles.label, { color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', marginTop: 16, textAlign: isRTL ? 'right' : 'left' }]}>
+              {t('subject')}
             </Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: 'row', gap: 8 }}>
-              {subjectNames.map((s, i) => (
-                <Pressable key={i} onPress={() => setSubjectIdx(i)}
-                  style={[styles.chip, { flexShrink: 0, backgroundColor: subjectIdx === i ? colors.primary : colors.muted, borderColor: subjectIdx === i ? colors.primary : colors.border }]}>
-                  <Text style={[styles.chipText, { color: subjectIdx === i ? colors.primaryForeground : colors.foreground, fontFamily: 'Cairo_500Medium' }]}>{s}</Text>
-                </Pressable>
-              ))}
+              {/* `i` survives the filter on purpose — it is the index stored as
+                  subjectIdx, not the chip's position in the visible row. */}
+              {subjectNames
+                .map((s, i) => ({ s, i }))
+                .filter(({ i }) => !subjectHidden[i])
+                .map(({ s, i }) => {
+                  const active = subjectIdx === i;
+                  return (
+                    <Pressable key={i} aria-selected={active}
+                      onPress={() => setSubjectIdx(i)}
+                      style={[styles.chip, { flexShrink: 0, backgroundColor: active ? colors.primary : colors.muted, borderColor: active ? colors.primary : colors.controlBorder }]}>
+                      <Text style={[styles.chipText, { color: active ? colors.primaryForeground : colors.foreground, fontFamily: 'ReadexPro_500Medium' }]}>{s}</Text>
+                    </Pressable>
+                  );
+                })}
             </ScrollView>
 
             {/* Duration */}
-            <Text style={[styles.label, { color: colors.foreground, fontFamily: 'Cairo_600SemiBold', marginTop: 16, textAlign: isRTL ? 'right' : 'left' }]}>
+            <Text style={[styles.label, { color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', marginTop: 16, textAlign: isRTL ? 'right' : 'left' }]}>
               {t('lessonFlowDurationLabel')}
             </Text>
             <View style={[{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: 8 }]}>
               {durationLabels.map((d, i) => (
                 <Pressable key={i} onPress={() => setDurationIdx(i)}
-                  style={[styles.chip, { flex: 1, justifyContent: 'center', backgroundColor: durationIdx === i ? ACCENT + '22' : colors.muted, borderColor: durationIdx === i ? ACCENT : colors.border }]}>
-                  <Text style={[styles.chipText, { color: durationIdx === i ? ACCENT : colors.foreground, fontFamily: durationIdx === i ? 'Cairo_700Bold' : 'Cairo_500Medium', textAlign: 'center' }]}>{d}</Text>
+                  style={[styles.chip, { flex: 1, justifyContent: 'center', backgroundColor: durationIdx === i ? palette.selected : colors.muted, borderColor: durationIdx === i ? ACCENT : colors.controlBorder }]}>
+                  <Text style={[styles.chipText, { color: durationIdx === i ? ACCENT : colors.foreground, fontFamily: durationIdx === i ? 'ReadexPro_700Bold' : 'ReadexPro_500Medium', textAlign: 'center' }]}>{d}</Text>
                 </Pressable>
               ))}
             </View>
 
             {error ? (
-              <Text style={{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: 13, marginTop: 12, textAlign: isRTL ? 'right' : 'left' }}>{error}</Text>
+              <Text style={{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, marginTop: 12, textAlign: isRTL ? 'right' : 'left' }}>{error}</Text>
             ) : null}
 
             <View style={{ marginTop: 24 }}>
@@ -454,14 +585,13 @@ export default function LessonFlowScreen() {
                 label={t('lessonFlowBuildBtn')}
                 onPress={handleBuild}
                 disabled={!topic.trim()}
-                style={{ backgroundColor: NAVY }}
               />
               {/*
                 A greyed-out primary button with nothing next to it reads as a
                 broken product rather than an unmet precondition. It says which.
               */}
               {!topic.trim() ? (
-                <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 12, marginTop: 6, textAlign: isRTL ? 'right' : 'left' }}>
+                <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 13, lineHeight: 21, marginTop: 6, textAlign: isRTL ? 'right' : 'left' }}>
                   {t('needTopicHint')}
                 </Text>
               ) : null}
@@ -478,15 +608,17 @@ export default function LessonFlowScreen() {
                 <StepCard
                   key={step.key}
                   stepNum={idx + 1}
-                  label={t(step.labelKey as any)}
+                  // «غلق الدرس» claims one lesson; a wide flow closes the session.
+                  label={contentT((wideFrozen && step.key === 'exitTicket' ? 'lessonFlowStepExitTicketRevision' : step.labelKey) as any)}
                   icon={step.icon}
                   color={step.color}
                   status={status}
-                  isRTL={isRTL}
-                  lang={lang}
+                  isRTL={lang === 'ar'}
+                  lang={uiLang}
                   colors={colors}
                   collapsed={collapsed[step.key]}
                   onToggleCollapse={() => setCollapsed(prev => ({ ...prev, [step.key]: !prev[step.key] }))}
+                  retryable={retryable}
                 >
                   {status === 'done' && (
                     <StepContent
@@ -497,7 +629,7 @@ export default function LessonFlowScreen() {
                       guidedPractice={guidedPractice}
                       worksheet={worksheet}
                       exitTicket={exitTicket}
-                      isRTL={isRTL}
+                      isRTL={lang === 'ar'}
                       colors={colors}
                       lang={lang}
                     />
@@ -511,34 +643,40 @@ export default function LessonFlowScreen() {
         {/* ── Error banner with Retry ── */}
         {isBuilding && error && failedStep && (
           <View style={[styles.errorBanner, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-            <Ionicons name="alert-circle-outline" size={16} color="#EF4444" style={{ marginTop: 1 }} />
-            <Text style={{ flex: 1, color: '#EF4444', fontFamily: 'Almarai_400Regular', fontSize: 13, lineHeight: 18, textAlign: isRTL ? 'right' : 'left' }}>
+            <Ionicons name="alert-circle" size={16} color="#D92D20" style={{ marginTop: 1 }} />
+            <Text style={{ flex: 1, color: palette.destructive, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: isRTL ? 'right' : 'left' }}>
               {error}
             </Text>
-            <Pressable
-              onPress={handleRetry}
-              style={({ pressed }) => ({ backgroundColor: '#EF4444', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8, opacity: pressed ? 0.8 : 1 })}
-            >
-              <Text style={{ color: '#fff', fontFamily: 'Cairo_600SemiBold', fontSize: 13 }}>
-                {lang === 'ar' ? 'أعد المحاولة' : 'Retry'}
-              </Text>
-            </Pressable>
+            {retryable ? (
+              <Pressable
+                onPress={handleRetry}
+                style={({ pressed }) => ({ backgroundColor: '#D92D20', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8, opacity: pressed ? 0.8 : 1 })}
+              >
+                <Text style={{ color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: 13 }}>
+                  {uiLang === 'ar' ? 'أعد المحاولة' : 'Retry'}
+                </Text>
+              </Pressable>
+            ) : null}
           </View>
         )}
 
         {/* ── Done: action buttons ── */}
         {isDone && (
           <View style={[styles.actionBar, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-            {/* Launch Classroom */}
-            <Pressable
-              onPress={handleLaunchClassroom}
-              style={({ pressed }) => [styles.actionBtn, { backgroundColor: '#4F46E5', opacity: pressed ? 0.85 : 1, flex: 1 }]}
-            >
-              <Ionicons name="tv-outline" size={16} color="#fff" />
-              <Text style={[styles.actionBtnText, { fontFamily: 'Cairo_600SemiBold' }]} numberOfLines={1}>
-                {t('lessonFlowLaunchClassroom')}
-              </Text>
-            </Pressable>
+            {/* Launch Classroom. Not for a wide flow: it hands the topic to the
+                classroom builder as a bare label, which that screen would ground
+                to one lesson (possibly another grade's). */}
+            {!wideFrozen && (
+              <Pressable
+                onPress={handleLaunchClassroom}
+                style={({ pressed }) => [styles.actionBtn, { backgroundColor: '#4F46E5', opacity: pressed ? 0.85 : 1, flex: 1 }]}
+              >
+                <Ionicons name="tv-outline" size={16} color="#fff" />
+                <Text style={[styles.actionBtnText, { fontFamily: 'ReadexPro_600SemiBold' }]} numberOfLines={1}>
+                  {t('lessonFlowLaunchClassroom')}
+                </Text>
+              </Pressable>
+            )}
 
             {/* Export PDF */}
             <Pressable
@@ -549,7 +687,7 @@ export default function LessonFlowScreen() {
               {loadingPDF
                 ? <ActivityIndicator size="small" color="#fff" />
                 : <Ionicons name="document-outline" size={16} color="#fff" />}
-              <Text style={[styles.actionBtnText, { fontFamily: 'Cairo_600SemiBold' }]} numberOfLines={1}>
+              <Text style={[styles.actionBtnText, { fontFamily: 'ReadexPro_600SemiBold' }]} numberOfLines={1}>
                 {t('lessonFlowExportAll')}
               </Text>
             </Pressable>
@@ -561,7 +699,7 @@ export default function LessonFlowScreen() {
             >
               <Ionicons
                 name={saveLabel === 'save' ? 'bookmark-outline' : 'bookmark'}
-                size={18}
+                size={20}
                 color={ACCENT}
               />
             </Pressable>
@@ -600,10 +738,12 @@ interface StepCardProps {
   colors: ReturnType<typeof import('@/hooks/useColors').useColors>;
   collapsed: boolean;
   onToggleCollapse: () => void;
+  /** False when the banner offers no Retry, so the card must not tell the teacher to tap it. */
+  retryable: boolean;
   children?: React.ReactNode;
 }
 
-function StepCard({ stepNum, label, icon, color, status, isRTL, lang, colors, collapsed, onToggleCollapse, children }: StepCardProps) {
+function StepCard({ stepNum, label, icon, color, status, isRTL, lang, colors, collapsed, onToggleCollapse, retryable, children }: StepCardProps) {
   const borderColor =
     status === 'done' ? color + '40' :
     status === 'error' ? '#EF444450' :
@@ -623,31 +763,31 @@ function StepCard({ stepNum, label, icon, color, status, isRTL, lang, colors, co
       >
         <View style={[styles.stepBadge, { backgroundColor: badgeBg }]}>
           {status === 'loading' ? (
-            <ActivityIndicator size="small" color={color} />
+            <ActivityIndicator size="small" color={readableOn(color, colors.card, 3)} />
           ) : status === 'done' ? (
-            <Ionicons name={icon} size={18} color={color} />
+            <Ionicons name={icon} size={20} color={readableOn(color, colors.card, 3)} />
           ) : status === 'error' ? (
-            <Ionicons name="warning-outline" size={18} color="#EF4444" />
+            <Ionicons name="warning" size={20} color="#D92D20" />
           ) : (
-            <Text style={{ color: colors.mutedForeground, fontFamily: 'Cairo_500Medium', fontSize: 13 }}>{stepNum}</Text>
+            <Text style={{ color: colors.mutedForeground, fontFamily: 'ReadexPro_500Medium', fontSize: 13 }}>{stepNum}</Text>
           )}
         </View>
         <View style={{ flex: 1 }}>
           <Text style={[styles.stepLabel, {
-            color: status === 'done' ? colors.foreground : status === 'error' ? '#EF4444' : colors.mutedForeground,
-            fontFamily: 'Cairo_600SemiBold',
+            color: status === 'done' ? colors.foreground : status === 'error' ? palette.destructive : colors.mutedForeground,
+            fontFamily: 'ReadexPro_600SemiBold',
             textAlign: isRTL ? 'right' : 'left',
           }]}>
             {label}
           </Text>
           {status === 'loading' && (
-            <Text style={{ color: color, fontFamily: 'Almarai_400Regular', fontSize: 11.5, marginTop: 2, textAlign: isRTL ? 'right' : 'left' }}>
+            <Text style={{ color: readableOn(color, colors.card), fontFamily: 'Almarai_400Regular', fontSize: 13, lineHeight: 20, marginTop: 2, textAlign: isRTL ? 'right' : 'left' }}>
               Generating…
             </Text>
           )}
           {status === 'error' && (
-            <Text style={{ color: '#EF4444', fontFamily: 'Almarai_400Regular', fontSize: 11.5, marginTop: 2, textAlign: isRTL ? 'right' : 'left' }}>
-              {lang === 'ar' ? 'تعذّر إكمال الخطوة — أعد المحاولة' : 'Failed — tap Retry below'}
+            <Text style={{ color: palette.destructive, fontFamily: 'Almarai_400Regular', fontSize: 13, lineHeight: 20, marginTop: 2, textAlign: isRTL ? 'right' : 'left' }}>
+              {failedStepHint(lang, retryable)}
             </Text>
           )}
         </View>
@@ -690,8 +830,8 @@ function StepContent({ stepKey, objectives, warmup, activity, guidedPractice, wo
         <View style={{ paddingHorizontal: 14, paddingBottom: 8, gap: 5 }}>
           {(objectives ?? []).map((obj, i) => (
             <View key={i} style={[{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: 8, alignItems: 'flex-start' }]}>
-              <View style={[styles.bullet, { backgroundColor: NAVY }]} />
-              <Text style={{ flex: 1, color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 13, lineHeight: 20, textAlign: isRTL ? 'right' : 'left' }}>{obj}</Text>
+              <View style={[styles.bullet, { backgroundColor: palette.foreground }]} />
+              <Text style={{ flex: 1, color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 23, textAlign: isRTL ? 'right' : 'left', writingDirection: isRTL ? 'rtl' : 'ltr' }}>{isolateForeignRuns(obj)}</Text>
             </View>
           ))}
         </View>
@@ -703,15 +843,15 @@ function StepContent({ stepKey, objectives, warmup, activity, guidedPractice, wo
       if (!act) return null;
       return (
         <View style={{ paddingHorizontal: 14, paddingBottom: 8 }}>
-          <Text style={[{ color: colors.primary, fontFamily: 'Cairo_600SemiBold', fontSize: 13, marginBottom: 8, textAlign: isRTL ? 'right' : 'left' }]}>{act.title}</Text>
+          <Text style={[{ color: colors.primary, fontFamily: 'ReadexPro_600SemiBold', fontSize: 13, marginBottom: 8, textAlign: isRTL ? 'right' : 'left', writingDirection: isRTL ? 'rtl' : 'ltr' }]}>{isolateForeignRuns(act.title)}</Text>
           {act.steps.map((step, i) => (
             <View key={i} style={[styles.activityStep, { backgroundColor: colors.muted }]}>
-              <View style={[styles.stepNum, { backgroundColor: stepKey === 'warmup' ? '#E67E22' : '#4F46E5' }]}>
-                <Text style={{ color: '#fff', fontFamily: 'Cairo_700Bold', fontSize: 10 }}>{i + 1}</Text>
+              <View style={[styles.stepNum, { backgroundColor: stepKey === 'warmup' ? flowStepColor('warmup', palette.foreground) : flowStepColor('activity', palette.foreground) }]}>
+                <Text style={{ color: '#fff', fontFamily: 'ReadexPro_700Bold', fontSize: 10 }}>{i + 1}</Text>
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={{ color: colors.foreground, fontFamily: 'Cairo_600SemiBold', fontSize: 12.5, textAlign: isRTL ? 'right' : 'left' }}>{step.title}</Text>
-                <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 12, marginTop: 2, lineHeight: 17, textAlign: isRTL ? 'right' : 'left' }}>{step.description}</Text>
+                <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 13, textAlign: isRTL ? 'right' : 'left', writingDirection: isRTL ? 'rtl' : 'ltr' }}>{isolateForeignRuns(step.title)}</Text>
+                <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 13, marginTop: 2, lineHeight: 21, textAlign: isRTL ? 'right' : 'left', writingDirection: isRTL ? 'rtl' : 'ltr' }}>{isolateForeignRuns(step.description)}</Text>
               </View>
             </View>
           ))}
@@ -722,8 +862,8 @@ function StepContent({ stepKey, objectives, warmup, activity, guidedPractice, wo
     case 'guided':
       return (
         <View style={{ paddingHorizontal: 14, paddingBottom: 8 }}>
-          <View style={[styles.guidedBox, { backgroundColor: ACCENT + '10', borderColor: ACCENT + '30' }]}>
-            <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 13, lineHeight: 21, textAlign: isRTL ? 'right' : 'left' }}>
+          <View style={[styles.guidedBox, { backgroundColor: flowStepColor('guided', palette.foreground) + '10', borderColor: flowStepColor('guided', palette.foreground) + '30' }]}>
+            <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: isRTL ? 'right' : 'left' }}>
               {guidedPractice}
             </Text>
           </View>
@@ -737,11 +877,11 @@ function StepContent({ stepKey, objectives, warmup, activity, guidedPractice, wo
         <View style={{ paddingHorizontal: 14, paddingBottom: 8, gap: 6 }}>
           {allQs.slice(0, 5).map((q, i) => (
             <View key={i} style={[styles.qBlock, { backgroundColor: colors.muted }]}>
-              <View style={[styles.qNum, { backgroundColor: '#8B5CF6' }]}>
-                <Text style={{ color: '#fff', fontFamily: 'Cairo_700Bold', fontSize: 10 }}>{i + 1}</Text>
+              <View style={[styles.qNum, { backgroundColor: flowStepColor('worksheet', palette.foreground) }]}>
+                <Text style={{ color: '#fff', fontFamily: 'ReadexPro_700Bold', fontSize: 10 }}>{i + 1}</Text>
               </View>
-              <Text style={{ flex: 1, color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 12.5, lineHeight: 18, textAlign: isRTL ? 'right' : 'left' }}>{q.text}</Text>
-              <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 11 }}>{q.points}pt</Text>
+              <Text style={{ flex: 1, color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 23, textAlign: isRTL ? 'right' : 'left', writingDirection: isRTL ? 'rtl' : 'ltr' }}>{isolateForeignRuns(q.text)}</Text>
+              <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 11, lineHeight: 18 }}>{q.points}pt</Text>
             </View>
           ))}
         </View>
@@ -755,11 +895,11 @@ function StepContent({ stepKey, objectives, warmup, activity, guidedPractice, wo
         <View style={{ paddingHorizontal: 14, paddingBottom: 8, gap: 6 }}>
           {allQs.slice(0, 3).map((q, i) => (
             <View key={i} style={[styles.qBlock, { backgroundColor: colors.muted }]}>
-              <View style={[styles.qNum, { backgroundColor: '#F59E0B' }]}>
-                <Text style={{ color: '#fff', fontFamily: 'Cairo_700Bold', fontSize: 10 }}>{i + 1}</Text>
+              <View style={[styles.qNum, { backgroundColor: flowStepColor('exitTicket', palette.foreground) }]}>
+                <Text style={{ color: '#fff', fontFamily: 'ReadexPro_700Bold', fontSize: 10 }}>{i + 1}</Text>
               </View>
-              <Text style={{ flex: 1, color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 12.5, lineHeight: 18, textAlign: isRTL ? 'right' : 'left' }}>{q.text}</Text>
-              <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 11 }}>{q.points}pt</Text>
+              <Text style={{ flex: 1, color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 23, textAlign: isRTL ? 'right' : 'left', writingDirection: isRTL ? 'rtl' : 'ltr' }}>{isolateForeignRuns(q.text)}</Text>
+              <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 11, lineHeight: 18 }}>{q.points}pt</Text>
             </View>
           ))}
         </View>
@@ -787,10 +927,10 @@ const styles = StyleSheet.create({
     padding: 4,
   },
   headerTitle: {
-    fontSize: 17,
+    fontSize: TYPE.bodyLg,
   },
   headerSub: {
-    fontSize: 11.5,
+    fontSize: 13, lineHeight: 20,
     marginTop: 2,
   },
   progressContainer: {
@@ -809,7 +949,7 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   label: {
-    fontSize: 13.5,
+    fontSize: 14,
     marginBottom: 8,
   },
   chip: {

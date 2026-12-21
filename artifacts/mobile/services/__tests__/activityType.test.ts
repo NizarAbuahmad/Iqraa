@@ -41,7 +41,7 @@ describe('activityTypeLabel', () => {
   it('shows what the generator said when it invents a type', () => {
     // Live AI is not bound to the form's five ids. Echoing the value beats a
     // placeholder, and beats silently calling it something it is not.
-    assert.equal(activityTypeLabel('jigsaw', getT('en')), 'jigsaw');
+    assert.equal(activityTypeLabel('treasure-hunt', getT('en')), 'treasure-hunt');
   });
 
   it('gives an empty string for nothing, so a caller can skip the row', () => {

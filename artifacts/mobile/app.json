@@ -1,36 +1,64 @@
 {
   "expo": {
-    "name": "IQRA | اقرأ",
+    "name": "Iqrra | إقرأ",
     "slug": "mobile",
-    "version": "1.0.0",
+    "version": "1.7.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "mobile",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
+    "updates": {
+      "url": "https://u.expo.dev/83fc6522-3051-4916-a830-35e0d88f9dd2",
+      "fallbackToCacheTimeout": 0,
+      "assetPatternsToBeBundled": [
+        "assets/images/**/*.png"
+      ],
+      "requestHeaders": {
+        "expo-channel-name": "preview"
+      }
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
     "splash": {
       "image": "./assets/images/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#081B3A"
+      "backgroundColor": "#00A99D"
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.iqra.teachingassistant"
+      "bundleIdentifier": "com.iqra.teachingassistant",
+      "infoPlist": {
+        "NSAppTransportSecurity": {
+          "NSAllowsArbitraryLoads": false,
+          "NSAllowsLocalNetworking": true,
+          "NSExceptionDomains": {
+            "localhost": {
+              "NSExceptionAllowsInsecureHTTPLoads": true
+            }
+          }
+        }
+      }
     },
     "android": {
       "package": "com.iqra.teachingassistant",
+      "googleServicesFile": "./google-services.json",
+      "blockedPermissions": [
+        "com.google.android.gms.permission.AD_ID"
+      ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
-        "backgroundColor": "#081B3A",
+        "backgroundColor": "#00A99D",
         "monochromeImage": "./assets/images/adaptive-icon.png"
       }
     },
     "web": {
       "favicon": "./assets/images/favicon.png",
-      "backgroundColor": "#081B3A",
-      "name": "IQRA | اقرأ",
-      "shortName": "IQRA",
-      "themeColor": "#081B3A"
+      "backgroundColor": "#1E1B5E",
+      "name": "Iqrra | إقرأ",
+      "shortName": "Iqrra",
+      "themeColor": "#1E1B5E"
     },
     "plugins": [
       [
@@ -41,7 +69,28 @@
       ],
       "expo-font",
       "expo-web-browser",
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-notifications",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Iqrra needs access to your photos so you can attach an image to a message or to a lesson's materials.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      "@react-native-google-signin/google-signin",
+      "@react-native-firebase/app",
+      "@react-native-firebase/crashlytics",
+      "./plugins/withAndroidReleaseSigning.js",
+      "./plugins/withAndroidGradleMemory.js",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Allow Iqrra to hear you practice speaking English.",
+          "recordAudioAndroid": true
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

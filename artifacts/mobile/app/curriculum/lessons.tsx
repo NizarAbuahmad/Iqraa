@@ -1,3 +1,4 @@
+import { TYPE } from '@/constants/theme';
 import React, { useEffect } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -14,6 +15,9 @@ import {
   isBrowserUnitTitleOnly,
   isCurriculumBookVisible,
 } from '@/services/curriculumData';
+import { readableOn } from '@/services/readableColor';
+import { unitNames } from '@/services/contentLanguage';
+import { BackButton } from '@/components/ui/BackButton';
 
 /** Unit picker for a selected semester (book). */
 export default function LessonsScreen() {
@@ -34,12 +38,15 @@ export default function LessonsScreen() {
     semesterLabel?: string;
   }>();
 
-  const color = subjectColor ?? colors.primary;
+  // Subject colours are picked for hue; `colorFill` carries white header text,
+  // `color` is text and tints on cards — each adjusted to stay legible.
+  const colorFill = readableOn(subjectColor ?? colors.hero, '#FFFFFF');
+  const color = readableOn(subjectColor ?? colors.primary, colors.card);
   const bookAllowed = isCurriculumBookVisible(bookId ?? '');
   const book = getBookById(bookId ?? '');
 
   useEffect(() => {
-    if (!bookAllowed) router.replace('/(tabs)/curriculum');
+    if (!bookAllowed) router.replace('/curriculum/browse' as never);
   }, [bookAllowed]);
 
   if (!bookAllowed) {
@@ -54,17 +61,15 @@ export default function LessonsScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <View style={[styles.header, { backgroundColor: color, paddingTop: insets.top + 12 }]}>
-        <Pressable onPress={() => router.back()} style={[styles.backBtn, { alignSelf: isRTL ? 'flex-end' : 'flex-start' }]}>
-          <Ionicons name={isRTL ? 'arrow-forward' : 'arrow-back'} size={22} color="#fff" />
-        </Pressable>
-        <Text style={[styles.eyebrow, { color: 'rgba(255,255,255,0.75)', fontFamily: 'Almarai_400Regular', textAlign: isRTL ? 'right' : 'left' }]}>
+      <View style={[styles.header, { backgroundColor: colorFill, paddingTop: insets.top + 12 }]}>
+        <BackButton color="#fff" style={[styles.backBtn, { alignSelf: isRTL ? 'flex-end' : 'flex-start' }]} />
+        <Text style={[styles.eyebrow, { color: 'rgba(255,255,255,0.95)', fontFamily: 'Almarai_400Regular', textAlign: isRTL ? 'right' : 'left' }]}>
           {semesterLabel}
         </Text>
-        <Text style={[styles.title, { color: '#fff', fontFamily: 'Cairo_700Bold', textAlign: isRTL ? 'right' : 'left' }]}>
+        <Text style={[styles.title, { color: '#fff', fontFamily: 'ReadexPro_700Bold', textAlign: isRTL ? 'right' : 'left' }]}>
           {t('selectUnit')}
         </Text>
-        <Text style={[styles.sub, { color: 'rgba(255,255,255,0.8)', fontFamily: 'Almarai_400Regular', textAlign: isRTL ? 'right' : 'left' }]}>
+        <Text style={[styles.sub, { color: 'rgba(255,255,255,0.95)', fontFamily: 'Almarai_400Regular', textAlign: isRTL ? 'right' : 'left' }]}>
           {t('unitsAvailable', units.length)}
         </Text>
       </View>
@@ -83,7 +88,7 @@ export default function LessonsScreen() {
           </View>
         }
         renderItem={({ item: unit }) => {
-          const unitName = lang === 'ar' ? (unit.nameAr || unit.name) : unit.name;
+          const { title: unitName, gloss: unitGloss } = unitNames(unit, book?.subjectId, lang);
           const unitDesc = lang === 'ar' ? (unit.descriptionAr || unit.description) : unit.description;
           const lessonCount = getLessonsForUnit(unit.id).length;
 
@@ -113,23 +118,28 @@ export default function LessonsScreen() {
               ]}
             >
               <View style={[styles.unitBadge, { backgroundColor: color + '1A' }]}>
-                <Text style={[styles.unitNum, { color, fontFamily: 'Cairo_700Bold' }]}>
+                <Text style={[styles.unitNum, { color, fontFamily: 'ReadexPro_700Bold' }]}>
                   {unit.order}
                 </Text>
               </View>
               <View style={{ flex: 1 }}>
                 <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                  <Text style={[styles.unitName, { color: colors.foreground, fontFamily: 'Cairo_600SemiBold', textAlign: isRTL ? 'right' : 'left', flex: 1, marginBottom: 0 }]}>
+                  <Text style={[styles.unitName, { color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', textAlign: isRTL ? 'right' : 'left', flex: 1, marginBottom: 0 }]}>
                     {unitName}
                   </Text>
                   {isBrowserUnitTitleOnly(unit.id) ? (
                     <View style={[styles.prepBadge, { backgroundColor: colors.muted, borderColor: colors.border }]}>
-                      <Text style={[styles.prepBadgeText, { color: colors.mutedForeground, fontFamily: 'Cairo_500Medium' }]}>
+                      <Text style={[styles.prepBadgeText, { color: colors.mutedForeground, fontFamily: 'ReadexPro_500Medium' }]}>
                         {t('curriculumTitleOnlyBadge')}
                       </Text>
                     </View>
                   ) : null}
                 </View>
+                {unitGloss ? (
+                  <Text style={[styles.unitMeta, { color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', textAlign: isRTL ? 'right' : 'left' }]} numberOfLines={1}>
+                    {unitGloss}
+                  </Text>
+                ) : null}
                 <Text
                   style={[styles.unitDesc, { color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', textAlign: isRTL ? 'right' : 'left' }]}
                   numberOfLines={2}
@@ -140,7 +150,7 @@ export default function LessonsScreen() {
                   {t('lessonsCount', lessonCount)}
                 </Text>
               </View>
-              <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={18} color={colors.mutedForeground} />
+              <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={20} color={colors.mutedForeground} />
             </Pressable>
           );
         }}
@@ -150,11 +160,11 @@ export default function LessonsScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { paddingHorizontal: 20, paddingBottom: 24 },
-  backBtn: { marginBottom: 12, width: 40, height: 40, justifyContent: 'center' },
-  eyebrow: { fontSize: 13, marginBottom: 4 },
+  header: { paddingHorizontal: 20, paddingBottom: 14 },
+  backBtn: { width: 40, height: 40, justifyContent: 'center' },
+  eyebrow: { fontSize: TYPE.body, lineHeight: 24, marginBottom: 4 },
   title: { fontSize: 22, marginBottom: 4 },
-  sub: { fontSize: 13 },
+  sub: { fontSize: TYPE.body, lineHeight: 24 },
   unitCard: { alignItems: 'center', padding: 16, borderWidth: 1, gap: 14 },
   unitBadge: {
     width: 44,
@@ -166,10 +176,10 @@ const styles = StyleSheet.create({
   },
   unitNum: { fontSize: 16 },
   unitName: { fontSize: 16, marginBottom: 4 },
-  unitDesc: { fontSize: 12, marginBottom: 6, lineHeight: 18 },
-  unitMeta: { fontSize: 12 },
+  unitDesc: { fontSize: 13, marginBottom: 6, lineHeight: 20 },
+  unitMeta: { fontSize: 13, lineHeight: 21 },
   prepBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, borderWidth: 1, flexShrink: 0 },
   prepBadgeText: { fontSize: 11 },
   empty: { alignItems: 'center', paddingTop: 80, gap: 10 },
-  emptyText: { fontSize: 14 },
+  emptyText: { fontSize: TYPE.body, lineHeight: 24 },
 });

@@ -1,0 +1,55 @@
+{
+  "project_info": {
+    "project_number": "784063967007",
+    "project_id": "iqraa-95dd1",
+    "storage_bucket": "iqraa-95dd1.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:784063967007:android:9fb4266691822617950a2a",
+        "android_client_info": {
+          "package_name": "com.iqra.teachingassistant"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "784063967007-g1m2s0q6othh65oq1ab7ar074u61pgbu.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.iqra.teachingassistant",
+            "certificate_hash": "b1a46cca7dd267fd46af9e1ba578b2f7a6595ed2"
+          }
+        },
+        {
+          "client_id": "784063967007-odvcl8ube4uhahs07f9lclotf6etv3ta.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.iqra.teachingassistant",
+            "certificate_hash": "189f84825da31c7b5d812c0253204f13e04e7950"
+          }
+        },
+        {
+          "client_id": "784063967007-86omgnji0cg28iaav1o1celb8cm9je26.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD27GwkJth7BZg6-ctM3Rc7Q_qsOufFm6s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "784063967007-86omgnji0cg28iaav1o1celb8cm9je26.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

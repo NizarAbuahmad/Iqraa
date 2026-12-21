@@ -1,0 +1,330 @@
+{
+  "meta": {
+    "grade": "الصف الرابع",
+    "grade_en": "Grade 4",
+    "subject": "اللغة الإنجليزية",
+    "subject_en": "English",
+    "curriculum_authority": "المركز الوطني لتطوير المناهج والتقويم (NCCD) - وزارة التربية والتعليم الأردنية",
+    "semester_covered": 1,
+    "schema_version": "1.0",
+    "source_books": [
+      "كتاب الطالب لمادة اللغة الإنجليزية للصف الرابع الفصل الأول (g4-english-s1-pupils-book, Jordan Team Together series, Pearson/York Press)"
+    ],
+    "provenance_note": "Read directly from the PDF via PyMuPDF on 2026-09-17 — extraction is clean (this book is in English). Unit titles, page numbers, vocabulary, grammar structures (with the book's own example sentences), and skill descriptors were taken from the book's own two-page 'Scope and sequence' table (pp. 4-5), the same source and treatment as g5EnglishSem1.ts. Individual page-by-page lesson numbering inside each unit was not reconstructed; each unit here is split into exactly two lessons — Vocabulary & Grammar, and Listening & Speaking — reflecting the two content halves the scope-and-sequence table itself separates.",
+    "known_gaps": [
+      "2026-09-19 verification: this file's unit-level content (unit titles/order, vocabulary lists, grammar rules with the book's own example sentences, and 'Listening' skill descriptors) was checked page by page against the book's own Scope and sequence table (pp. 4-5) and against the unit body pages themselves (Welcome pp. 6-9; Unit 1 'New school' pp. 8-19 in full; spot checks of Units 2-4's vocabulary/grammar pages) — every item matches the book verbatim, and nothing is invented or missing at this level.",
+      "That same page-by-page check confirms this file's lesson-level granularity is still coarser than the book's own page layout. Inside each unit the book prints its own numbered running heads: the Welcome unit has 'Lesson 1'-'Lesson 3' ('Countries and nationalities', 'Hobbies', 'Numbers'), and every other unit has 8 lessons, numbered 1, 2, 3, 5, 7, 8, 9, 10 (headers Vocabulary / Story / Grammar / Vocabulary and Grammar / Culture / English in Action (Pronunciation) / Reading / Writing) — consistently skipping 4 and 6, most likely Activity-Book-only sessions not printed in this student book. This confirms, with concrete numbers, the odd/even pattern g5EnglishSem1.ts's known_gaps flagged as 'not reliably reconstructable' — deliberately left unreconstructed here too: splitting each unit into its true ~8 lessons would be a rebuild (new lesson ids, and per-lesson vocabulary/grammar/skill content read off ~40 more pages per semester), and it would break this file's consistency with every sibling grade's English catalog in this series, which all use the same two-lesson simplification. No code in this repo hardcodes today's u*_l1/u*_l2 ids (checked via repo-wide grep), so nothing here is blocked on that count — the reconstruction itself is simply out of scope for this verification pass and is left for a dedicated follow-up.",
+      "The scope-and-sequence table's 'Listening' column is the only skill descriptor captured in each unit's second ('Listening & Speaking') lesson; the table's Speaking / Reading / Writing / Phonics / Project / Viewing-and-presenting / Functions columns (book p. 5) are not represented anywhere in this file. 'Listening & Speaking' is this catalog's own umbrella label for that lesson — the book itself never prints a combined 'Listening & Speaking' heading.",
+      "Following the g5EnglishSem1.ts precedent for English-subject books, `main_idea_ar` and `objectives` hold literal English text (this book's own language), not Arabic; `title_ar` carries a plain Arabic gloss of the English title for search/display.",
+      "'Hello from Hamed!' style Welcome unit for this semester is 'New neighbours', included as Unit 1 because it carries its own vocabulary and grammar row in the scope-and-sequence table like every other unit.",
+      "Excluded as supplementary, non-core material (no dedicated row in the scope-and-sequence table): the 'Bo's Learning Club: Language booster 1' spread, the 'Science: Can plants grow in water?' page, the 'Festivals' pages (World Environment Day, World Friendship Day, Flag Day), 'Solve it', and the 'Grammar reference' appendix."
+    ]
+  },
+  "units": [
+    {
+      "id": "u1",
+      "number": 1,
+      "title_ar": "الجيران الجدد",
+      "title_en": "New Neighbours",
+      "general_idea_ar": "Talking about hobbies, where people are from and their nationality, and learning the numbers 1-100.",
+      "total_periods": null,
+      "data_tier": "unit-level (student book's own scope and sequence table)",
+      "prior_knowledge": [],
+      "lessons": [
+        {
+          "id": "u1_l1",
+          "order": 1,
+          "title_ar": "المفردات والقواعد",
+          "title_en": "Vocabulary & Grammar",
+          "main_idea_ar": "Revision of to be and like. Example: I like/He likes swimming. Where are you from? I'm from (Jordan). I'm (Jordanian).",
+          "periods": null,
+          "objectives": [
+            "Revision of to be and like — e.g. I like/He likes swimming. Where are you from? I'm from (Jordan). I'm (Jordanian)."
+          ],
+          "vocabulary": [
+            { "ar": "مصر", "en": "Egypt" },
+            { "ar": "الأردن", "en": "Jordan" },
+            { "ar": "قطر", "en": "Qatar" },
+            { "ar": "إسبانيا", "en": "Spain" },
+            { "ar": "المملكة المتحدة", "en": "the United Kingdom" },
+            { "ar": "الإمارات العربية المتحدة", "en": "the United Arab Emirates" },
+            { "ar": "بريطاني", "en": "British" },
+            { "ar": "مصري", "en": "Egyptian" },
+            { "ar": "إماراتي", "en": "Emirati" },
+            { "ar": "أردني", "en": "Jordanian" },
+            { "ar": "قطري", "en": "Qatari" },
+            { "ar": "إسباني", "en": "Spanish" },
+            { "ar": "التجديف بالكانو", "en": "canoeing" },
+            { "ar": "التسوّق", "en": "going shopping" },
+            { "ar": "لعب كرة السلة", "en": "playing basketball" },
+            { "ar": "لعب كرة القدم", "en": "playing football" },
+            { "ar": "لعب تنس الطاولة", "en": "playing table tennis" },
+            { "ar": "لعب التنس", "en": "playing tennis" },
+            { "ar": "القراءة", "en": "reading" },
+            { "ar": "السباحة", "en": "swimming" },
+            { "ar": "الأعداد من 1 إلى 100", "en": "numbers 1-100" }
+          ]
+        },
+        {
+          "id": "u1_l2",
+          "order": 2,
+          "title_ar": "الاستماع والتحدث",
+          "title_en": "Listening & Speaking",
+          "main_idea_ar": "Understanding key information when people introduce themselves (e.g. name, age and origin).",
+          "periods": null,
+          "objectives": [
+            "Understanding key information when people introduce themselves (e.g. name, age and origin)."
+          ],
+          "vocabulary": []
+        }
+      ]
+    },
+    {
+      "id": "u2",
+      "number": 2,
+      "title_ar": "المدرسة الجديدة",
+      "title_en": "New School",
+      "general_idea_ar": "Talking about school subjects, people and places in a school.",
+      "total_periods": null,
+      "data_tier": "unit-level (student book's own scope and sequence table)",
+      "prior_knowledge": [],
+      "lessons": [
+        {
+          "id": "u2_l1",
+          "order": 1,
+          "title_ar": "المفردات والقواعد",
+          "title_en": "Vocabulary & Grammar",
+          "main_idea_ar": "Present simple with dates and times. Example: We have Maths on Tuesdays at 11 o'clock. Present simple with adverbs of frequency. Example: He plays tennis twice a week.",
+          "periods": null,
+          "objectives": [
+            "Present simple with dates and times — e.g. We have Maths on Tuesdays at 11 o'clock.",
+            "Present simple with adverbs of frequency — e.g. He plays tennis twice a week."
+          ],
+          "vocabulary": [
+            { "ar": "اللغة العربية", "en": "Arabic" },
+            { "ar": "الفن", "en": "Art" },
+            { "ar": "المهارات الرقمية", "en": "Digital Skills" },
+            { "ar": "اللغة الإنجليزية", "en": "English" },
+            { "ar": "التربية الإسلامية", "en": "Islamic Studies" },
+            { "ar": "الرياضيات", "en": "Maths" },
+            { "ar": "التربية الرياضية", "en": "PE" },
+            { "ar": "العلوم", "en": "Science" },
+            { "ar": "الدراسات الاجتماعية", "en": "Social Studies" },
+            { "ar": "مدير المدرسة", "en": "headteacher" },
+            { "ar": "ممرّض المدرسة", "en": "school nurse" },
+            { "ar": "مختبر العلوم", "en": "science lab" },
+            { "ar": "دائمًا", "en": "always" },
+            { "ar": "أبدًا", "en": "never" },
+            { "ar": "غالبًا", "en": "often" },
+            { "ar": "أحيانًا", "en": "sometimes" },
+            { "ar": "في عطلة نهاية الأسبوع", "en": "at the weekend" },
+            { "ar": "كل يوم", "en": "every day" },
+            { "ar": "مرة في الأسبوع", "en": "once a week" },
+            { "ar": "مرتين في الأسبوع", "en": "twice a week" },
+            { "ar": "ثلاث مرات في الأسبوع", "en": "three times a week" }
+          ]
+        },
+        {
+          "id": "u2_l2",
+          "order": 2,
+          "title_ar": "الاستماع والتحدث",
+          "title_en": "Listening & Speaking",
+          "main_idea_ar": "Recognising basic time words (e.g. days, months) in simple phrases or sentences; recognising familiar words and phrases in short, simple songs or chants; identifying specific information in short, simple dialogues.",
+          "periods": null,
+          "objectives": [
+            "Recognising basic time words (e.g. days, months) in simple phrases or sentences.",
+            "Recognising familiar words and phrases in short, simple songs or chants.",
+            "Identifying specific information in short, simple dialogues."
+          ],
+          "vocabulary": []
+        }
+      ]
+    },
+    {
+      "id": "u3",
+      "number": 3,
+      "title_ar": "وقت النزهة!",
+      "title_en": "Picnic Time!",
+      "general_idea_ar": "Talking about food.",
+      "total_periods": null,
+      "data_tier": "unit-level (student book's own scope and sequence table)",
+      "prior_knowledge": [],
+      "lessons": [
+        {
+          "id": "u3_l1",
+          "order": 1,
+          "title_ar": "المفردات والقواعد",
+          "title_en": "Vocabulary & Grammar",
+          "main_idea_ar": "There is/There are with countable and uncountable nouns. Example: There's a lot of salad and a little lemonade. There aren't any cupcakes. Are there any apples? Yes, there are. / No, there aren't.",
+          "periods": null,
+          "objectives": [
+            "There is/There are with countable and uncountable nouns — e.g. There's a lot of salad and a little lemonade. There aren't any cupcakes. Are there any apples? Yes, there are. / No, there aren't."
+          ],
+          "vocabulary": [
+            { "ar": "رقائق الحبوب", "en": "cereal" },
+            { "ar": "كعك صغير", "en": "cupcakes" },
+            { "ar": "فاكهة", "en": "fruit" },
+            { "ar": "نودلز", "en": "noodles" },
+            { "ar": "زيتون", "en": "olives" },
+            { "ar": "سلطة", "en": "salad" },
+            { "ar": "شطائر", "en": "sandwiches" },
+            { "ar": "خضار", "en": "vegetables" },
+            { "ar": "قهوة", "en": "coffee" },
+            { "ar": "ليموناضة", "en": "lemonade" },
+            { "ar": "ميلك شيك", "en": "milkshake" },
+            { "ar": "شاي", "en": "tea" },
+            { "ar": "كيس من", "en": "a bag of" },
+            { "ar": "زجاجة من", "en": "a bottle of" },
+            { "ar": "وعاء من", "en": "a bowl of" },
+            { "ar": "علبة من", "en": "a box of" },
+            { "ar": "علبة معدنية من", "en": "a can of" },
+            { "ar": "فنجان من", "en": "a cup of" },
+            { "ar": "كأس من", "en": "a glass of" },
+            { "ar": "صحن من", "en": "a plate of" }
+          ]
+        },
+        {
+          "id": "u3_l2",
+          "order": 2,
+          "title_ar": "الاستماع والتحدث",
+          "title_en": "Listening & Speaking",
+          "main_idea_ar": "Recognising and understanding topic words and phrases; identifying objects from spoken descriptions; understanding details in conversations; understanding simple expressions about likes and dislikes.",
+          "periods": null,
+          "objectives": [
+            "Recognising and understanding topic words and phrases.",
+            "Identifying objects from spoken descriptions.",
+            "Understanding details in conversations.",
+            "Understanding simple expressions about likes and dislikes."
+          ],
+          "vocabulary": []
+        }
+      ]
+    },
+    {
+      "id": "u4",
+      "number": 4,
+      "title_ar": "على ضفة النهر",
+      "title_en": "Along the River",
+      "general_idea_ar": "Talking about landscapes.",
+      "total_periods": null,
+      "data_tier": "unit-level (student book's own scope and sequence table)",
+      "prior_knowledge": [],
+      "lessons": [
+        {
+          "id": "u4_l1",
+          "order": 1,
+          "title_ar": "المفردات والقواعد",
+          "title_en": "Vocabulary & Grammar",
+          "main_idea_ar": "Comparatives and superlatives: short adjectives. Example: A mountain is higher than a hill. This is the deepest lake in Jordan. Comparatives and superlatives: long adjectives. Example: Swimming is more exciting than walking. Amman is the most exciting city in the world.",
+          "periods": null,
+          "objectives": [
+            "Comparatives and superlatives: short adjectives — e.g. A mountain is higher than a hill. This is the deepest lake in Jordan.",
+            "Comparatives and superlatives: long adjectives — e.g. Swimming is more exciting than walking. Amman is the most exciting city in the world."
+          ],
+          "vocabulary": [
+            { "ar": "مدينة", "en": "city" },
+            { "ar": "غابة", "en": "forest" },
+            { "ar": "تلّ", "en": "hill" },
+            { "ar": "جزيرة", "en": "island" },
+            { "ar": "بحيرة", "en": "lake" },
+            { "ar": "جبل", "en": "mountain" },
+            { "ar": "نهر", "en": "river" },
+            { "ar": "بلدة", "en": "town" },
+            { "ar": "شلّال", "en": "waterfall" },
+            { "ar": "جميل", "en": "beautiful" },
+            { "ar": "مملّ", "en": "boring" },
+            { "ar": "ملوّن", "en": "colourful" },
+            { "ar": "خطير", "en": "dangerous" },
+            { "ar": "عميق", "en": "deep" },
+            { "ar": "لذيذ", "en": "delicious" },
+            { "ar": "صعب", "en": "difficult" },
+            { "ar": "مثير", "en": "exciting" },
+            { "ar": "مرتفع", "en": "high" },
+            { "ar": "ممتع", "en": "interesting" },
+            { "ar": "واسع", "en": "wide" }
+          ]
+        },
+        {
+          "id": "u4_l2",
+          "order": 2,
+          "title_ar": "الاستماع والتحدث",
+          "title_en": "Listening & Speaking",
+          "main_idea_ar": "Understanding descriptions; following the sequence of events; understanding comparisons; recognising nouns and adjectives, words and phrases; understanding simple directions; following the sequence of events in a simple story.",
+          "periods": null,
+          "objectives": [
+            "Understanding descriptions.",
+            "Following the sequence of events.",
+            "Understanding comparisons.",
+            "Recognising nouns and adjectives, words and phrases.",
+            "Understanding simple directions.",
+            "Following the sequence of events in a simple story."
+          ],
+          "vocabulary": []
+        }
+      ]
+    },
+    {
+      "id": "u5",
+      "number": 5,
+      "title_ar": "كل شيء عن الوظائف",
+      "title_en": "All About Jobs",
+      "general_idea_ar": "Talking about jobs and rules.",
+      "total_periods": null,
+      "data_tier": "unit-level (student book's own scope and sequence table)",
+      "prior_knowledge": [],
+      "lessons": [
+        {
+          "id": "u5_l1",
+          "order": 1,
+          "title_ar": "المفردات والقواعد",
+          "title_en": "Vocabulary & Grammar",
+          "main_idea_ar": "Present continuous. Example: I'm watching (Hamed's house). / They aren't playing a game. Are you wearing a green jacket? must/mustn't. Example: You mustn't break the rules at school. You must be quiet in class.",
+          "periods": null,
+          "objectives": [
+            "Present continuous — e.g. I'm watching (Hamed's house). / They aren't playing a game. Are you wearing a green jacket?",
+            "must/mustn't — e.g. You mustn't break the rules at school. You must be quiet in class."
+          ],
+          "vocabulary": [
+            { "ar": "سائق حافلة", "en": "bus driver" },
+            { "ar": "نجّار", "en": "carpenter" },
+            { "ar": "طاهٍ", "en": "chef" },
+            { "ar": "طبيب", "en": "doctor" },
+            { "ar": "مزارع", "en": "farmer" },
+            { "ar": "رجل إطفاء", "en": "firefighter" },
+            { "ar": "ميكانيكي", "en": "mechanic" },
+            { "ar": "شرطي", "en": "police officer" },
+            { "ar": "عالِم", "en": "scientist" },
+            { "ar": "معلّم", "en": "teacher" },
+            { "ar": "طبيب بيطري", "en": "vet" },
+            { "ar": "نادل / نادلة", "en": "waiter/waitress" },
+            { "ar": "يصل في الموعد", "en": "arrive on time" },
+            { "ar": "يتأخّر", "en": "be late" },
+            { "ar": "يلتزم الهدوء في الصف", "en": "be quiet in class" },
+            { "ar": "يخالف القواعد", "en": "break the rules" },
+            { "ar": "يرمي النفايات على الأرض", "en": "drop litter" },
+            { "ar": "يتّبع القواعد", "en": "follow the rules" },
+            { "ar": "يضع النفايات في السلة", "en": "put litter in the bin" },
+            { "ar": "يصرخ في الصف", "en": "shout in class" }
+          ]
+        },
+        {
+          "id": "u5_l2",
+          "order": 2,
+          "title_ar": "الاستماع والتحدث",
+          "title_en": "Listening & Speaking",
+          "main_idea_ar": "Recognising words; identifying people; recognising words and phrases in songs or chants; identifying a caller's name and phone number; understanding information about jobs; identifying key information in dialogues.",
+          "periods": null,
+          "objectives": [
+            "Recognising words.",
+            "Identifying people.",
+            "Recognising words and phrases in songs or chants.",
+            "Identifying a caller's name and phone number.",
+            "Understanding information about jobs.",
+            "Identifying key information in dialogues."
+          ],
+          "vocabulary": []
+        }
+      ]
+    }
+  ]
+}

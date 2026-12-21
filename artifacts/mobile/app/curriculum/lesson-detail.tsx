@@ -1,3 +1,4 @@
+import { TYPE } from '@/constants/theme';
 import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -6,34 +7,62 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
+import { isStudentRole, isTeacherRole, useAuth } from '@/context/AuthContext';
 import {
   getLessonById,
+  getLessonsForUnit,
   isBrowserLessonTitleOnly,
 } from '@/services/curriculumData';
+import { lockState } from '@/services/lessonLock';
+import { hasLessonGames } from '@/services/lessonGames';
+import { useMasteryProgress } from '@/hooks/useMasteryProgress';
 import { LessonPrepPanel } from '@/components/ui/LessonPrepPanel';
+import { LessonMediaPanel } from '@/components/ui/LessonMediaPanel';
+import { ReadAloudPracticePanel } from '@/components/ui/ReadAloudPracticePanel';
 import { LessonShelfPanel } from '@/components/ui/LessonShelfPanel';
+import { LessonExplanationButton } from '@/components/ui/LessonExplanationButton';
+import { LessonSummaryButton } from '@/components/ui/LessonSummaryButton';
+import { LessonLockedView } from '@/components/ui/LessonLockedView';
+import { VirtualLabCard } from '@/components/ui/VirtualLabCard';
+import { askAboutLessonHandoff } from '@/services/lessonShelf';
+import { BookFiguresPanel } from '@/components/ui/BookFiguresPanel';
+import { bookPagesForLesson } from '@/services/bookFigures';
+import { VocabularyPracticePanel } from '@/components/ui/VocabularyPracticePanel';
+import { hubLessonVisible } from '@workspace/curriculum/englishGrammar';
+import { bookFigureRefsForLesson } from '@/services/bookFigureUri';
+import { readableOn } from '@/services/readableColor';
+import { palette } from '@/constants/colors';
+import { BackButton } from '@/components/ui/BackButton';
+import { SourceCredit } from '@/components/ui/SourceCredit';
+import { IQRA_CHAT_ENABLED } from '@/services/features';
 
 const BLOOMS_COLORS: Record<string, string> = {
   Remember: '#6366F1',
-  Understand: '#3B82F6',
-  Apply: '#10B981',
-  Analyze: '#F59E0B',
+  Understand: palette.info,
+  Apply: palette.success,
+  Analyze: palette.warning,
   Evaluate: '#F97316',
-  Create: '#EF4444',
+  Create: palette.destructive,
 };
 
 export default function LessonDetailScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { t, isRTL, lang } = useLanguage();
+  const { user } = useAuth();
+  const isTeacher = isTeacherRole(user?.role);
   const { lessonId, subjectColor, openLessonPlan } = useLocalSearchParams<{
     lessonId: string;
     subjectColor: string;
     openLessonPlan?: string;
   }>();
   const lesson = getLessonById(lessonId);
-  const color = subjectColor ?? colors.primary;
+  // Subject colours are picked for hue; `colorFill` carries white header text,
+  // `color` is text and tints on cards — each adjusted to stay legible.
+  const colorFill = readableOn(subjectColor ?? colors.hero, '#FFFFFF');
+  const color = readableOn(subjectColor ?? colors.primary, colors.card);
   const showTitleOnly = lesson ? isBrowserLessonTitleOnly(lesson.id) : false;
+  const hasBookPages = lesson ? bookPagesForLesson(lesson.id) !== null : false;
   /**
    * Preparation happens on this page. Opening it is one tap and it generates
    * straight away — the teacher has already told us the lesson by getting here.
@@ -51,6 +80,12 @@ export default function LessonDetailScreen() {
     if (openLessonPlan === '1' && lesson) setPrepOpen(true);
   }, [openLessonPlan, lesson]);
 
+  // A locked lesson can also be reached by a deep link or the back stack, so
+  // the lock is enforced here as well as on the unit list.
+  const masteryProgress = useMasteryProgress();
+  const lock = lesson ? lockState(getLessonsForUnit(lesson.unitId).map(l => l.id), masteryProgress) : null;
+  const lessonLocked = lesson ? lock!.locked.has(lesson.id) : false;
+
   if (!lesson) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' }}>
@@ -58,6 +93,8 @@ export default function LessonDetailScreen() {
       </View>
     );
   }
+
+  if (lessonLocked) return <LessonLockedView awaiting={lock?.awaiting ?? false} />;
 
   const objectivesArr = lang === 'ar' ? (lesson.objectivesAr || lesson.objectives) : lesson.objectives;
   const keywordsArr = lang === 'ar' ? (lesson.keywordsAr || lesson.keywords) : lesson.keywords;
@@ -70,29 +107,27 @@ export default function LessonDetailScreen() {
       showsVerticalScrollIndicator={false}
     >
       {/* Hero */}
-      <View style={[styles.hero, { backgroundColor: color, paddingTop: insets.top + 12 }]}>
-        <Pressable onPress={() => router.back()} style={[styles.backBtn, { alignSelf: isRTL ? 'flex-end' : 'flex-start' }]}>
-          <Ionicons name={isRTL ? 'arrow-forward' : 'arrow-back'} size={22} color="#fff" />
-        </Pressable>
-        <Text style={[styles.heroTitle, { color: '#fff', fontFamily: 'Cairo_700Bold', textAlign: isRTL ? 'right' : 'left' }]}>
+      <View style={[styles.hero, { backgroundColor: colorFill, paddingTop: insets.top + 12 }]}>
+        <BackButton color="#fff" style={[styles.backBtn, { alignSelf: isRTL ? 'flex-end' : 'flex-start' }]} />
+        <Text style={[styles.heroTitle, { color: '#fff', fontFamily: 'ReadexPro_700Bold', textAlign: isRTL ? 'right' : 'left' }]}>
           {lessonTitle}
         </Text>
         <View style={[styles.heroMeta, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
           {showTitleOnly ? (
             <View style={[styles.heroPill, { backgroundColor: 'rgba(255,255,255,0.25)' }]}>
-              <Text style={[styles.heroPillText, { color: '#fff', fontFamily: 'Cairo_500Medium' }]}>
+              <Text style={[styles.heroPillText, { color: '#fff', fontFamily: 'ReadexPro_500Medium' }]}>
                 {t('curriculumTitleOnlyBadge')}
               </Text>
             </View>
           ) : null}
           <View style={[styles.heroPill, { backgroundColor: 'rgba(255,255,255,0.2)' }]}>
-            <Ionicons name="time-outline" size={12} color="#fff" />
+            <Ionicons name="time-outline" size={14} color="#fff" />
             <Text style={[styles.heroPillText, { color: '#fff', fontFamily: 'Almarai_400Regular' }]}>
               {lesson.estimatedDuration} {t('min')}
             </Text>
           </View>
           <View style={[styles.heroPill, { backgroundColor: 'rgba(255,255,255,0.2)' }]}>
-            <Ionicons name="school-outline" size={12} color="#fff" />
+            <Ionicons name="school-outline" size={14} color="#fff" />
             <Text style={[styles.heroPillText, { color: '#fff', fontFamily: 'Almarai_400Regular' }]}>
               {lesson.outcomes.length} {t('outcomes')}
             </Text>
@@ -101,53 +136,178 @@ export default function LessonDetailScreen() {
       </View>
 
       <View style={styles.body}>
-        {/* Action buttons row */}
+        {/* Students only. Teachers have the preparation buttons below; a student
+            gets the stored, admin-approved explanation, which costs nothing to
+            serve and cannot start a generation. */}
+        {isStudentRole(user?.role) ? (
+          <>
+            <LessonExplanationButton lessonId={lesson.id} accent={color} fill={colorFill} />
+            <LessonSummaryButton lessonId={lesson.id} accent={color} />
+          </>
+        ) : null}
+
+        {/*
+          Teacher-only, and not merely cosmetically.
+
+          A student can reach this page — `/curriculum` is on the non-teacher
+          allowlist — and both buttons were shown to every role. «حضّر» runs
+          generation, which the server refuses without a teacher role; but
+          `RemoteAIService` falls back to `MockAIService` on failure, and its own
+          header says mock output "is indistinguishable from a real answer by
+          inspection: it is a well-formed Arabic lesson plan either way". So a
+          student did not get a 403 — they got a fabricated lesson plan. "Ask
+          iQra" pushes `/(tabs)/iqra`, which the route guard bounces.
+
+          Gated here rather than in `routeGating`: allowlisting the iQra tab
+          would hand students the teacher chat, which is the opposite of the fix.
+        */}
+        {isTeacher ? (
         <View style={[styles.actionRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
           <Pressable
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
               setPrepOpen(open => !open);
             }}
-            style={[styles.aiBtn, { backgroundColor: color, borderRadius: colors.radius, flex: 1, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+            style={[styles.aiBtn, { backgroundColor: colorFill, borderRadius: colors.radius, flex: 1, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
           >
-            <Ionicons name={prepOpen ? 'chevron-up' : 'sparkles'} size={18} color="#fff" />
-            <Text style={[styles.aiBtnText, { color: '#fff', fontFamily: 'Cairo_600SemiBold' }]}>
+            <Ionicons name={prepOpen ? 'chevron-up' : 'sparkles'} size={20} color="#fff" />
+            <Text style={[styles.aiBtnText, { color: '#fff', fontFamily: 'ReadexPro_600SemiBold' }]}>
               {prepOpen ? t('prepInlineHide') : t('generateAILesson')}
             </Text>
           </Pressable>
+          {IQRA_CHAT_ENABLED ? (
           <Pressable
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-              const msgText = lang === 'ar'
-                ? `ما الذي يجب أن أعرفه قبل تدريس: ${lessonTitle}؟`
-                : `What should I know before teaching: ${lessonTitle}?`;
               router.push({
                 pathname: '/(tabs)/iqra',
-                params: { initialMessage: msgText, lessonId: lessonId, subjectColor: color },
+                params: {
+                  // `lesson.id`, not the route param: the shelf below pins on the
+                  // resolved lesson and both must name the same one.
+                  ...askAboutLessonHandoff(lesson.id, lessonTitle, lang as 'ar' | 'en'),
+                  subjectColor: color,
+                  askId: String(Date.now()),
+                },
               } as any);
             }}
             style={[styles.askIqraBtn, { backgroundColor: colors.card, borderColor: color, borderRadius: colors.radius, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
           >
             <Ionicons name="chatbubble-ellipses-outline" size={16} color={color} />
-            <Text style={[styles.askIqraBtnText, { color, fontFamily: 'Cairo_600SemiBold' }]}>
+            <Text style={[styles.askIqraBtnText, { color, fontFamily: 'ReadexPro_600SemiBold' }]}>
               {t('askIqra')}
             </Text>
           </Pressable>
+          ) : null}
+          {/* The lesson's pages of the student book, to project with the pen. */}
+          {hasBookPages ? (
+            <Pressable
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                router.push({ pathname: '/ai-tools/classroom/book-page', params: { lessonId: lesson.id } } as never);
+              }}
+              accessibilityRole="button"
+              style={[styles.askIqraBtn, { backgroundColor: colors.card, borderColor: color, borderRadius: colors.radius, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+            >
+              <Ionicons name="book-outline" size={16} color={color} />
+              <Text style={[styles.askIqraBtnText, { color, fontFamily: 'ReadexPro_600SemiBold' }]}>
+                {t('bookPageButton')}
+              </Text>
+            </Pressable>
+          ) : null}
         </View>
+        ) : null}
 
-        {/* Preparation — in place, on the lesson it belongs to */}
-        {prepOpen ? <LessonPrepPanel lessonId={lesson.id} accent={color} /> : null}
+        {/* Preparation — in place, on the lesson it belongs to. Teacher-only
+            for the same reason as the button that opens it. */}
+        {isTeacher && prepOpen ? <LessonPrepPanel lessonId={lesson.id} accent={color} /> : null}
 
         {/* What the library actually holds for this lesson. Above the
             curriculum sections because a teacher preparing tomorrow wants the
             worksheets before they want the Bloom's levels. */}
         <LessonShelfPanel lessonId={lesson.id} accent={color} />
 
+        {/* The PhET simulation for a lab lesson, with its predict–observe–explain
+            sheet. Renders nothing on a lesson with no released lab. */}
+        <VirtualLabCard lessonId={lesson.id} accent={color} />
+
+        {/* Curated video and images, played and shown in place rather than
+            linked. Below the shelf, which lists everything including these:
+            the shelf answers "what is there", this answers "show me". Renders
+            nothing when the lesson has no curated media, which is most of
+            them until the library is curated. */}
+        <LessonMediaPanel lessonId={lesson.id} accent={color} />
+
+        {/* The book's own diagrams for this lesson.
+
+            These were already bundled and already resolved — `BookFiguresPanel`
+            has been rendering them on six teacher screens and inside the exam a
+            student sits since `bookFigureAssets.ts` landed. They were never on
+            the page a student reads while studying, which is the one place a
+            diagram from their own book is most obviously wanted. 249 lessons
+            have them; the panel returns null for the rest.
+
+            Its own note key is exam-worded («الدروس التي يغطّيها هذا الاختبار»),
+            so this passes a lesson-page one instead of reusing a sentence that
+            would name an exam that does not exist here. */}
+        <View style={{ paddingHorizontal: 20 }}>
+          <BookFiguresPanel
+            figures={bookFigureRefsForLesson(lesson.id, lang === 'ar')}
+            isRTL={isRTL}
+            colors={colors}
+            labels={{ title: t('bookFiguresTitle'), note: t('bookFiguresLessonNote') }}
+          />
+        </View>
+
+        {/* The one thing on this page built for a student rather than a
+            teacher. Renders nothing when the lesson has no curated passage,
+            which is most of them until the library is filled. */}
+        <ReadAloudPracticePanel lessonId={lesson.id} accent={color} />
+
+        {/* The lesson's own vocabulary, drilled. Unlike read-aloud above — which
+            needs a curated passage and so reaches six lessons — this comes from
+            the book's printed Word List and reaches 72, on every platform,
+            with no server call to make. Renders nothing elsewhere. */}
+        <VocabularyPracticePanel lessonId={lesson.id} accent={color} />
+
+        {/* Grades 1–4 and 9–10 English: the same words, voiced and played with. */}
+        {hubLessonVisible(lesson.id) ? (
+          <Pressable
+            onPress={() => router.push({ pathname: '/curriculum/english/[lessonId]', params: { lessonId: lesson.id } } as never)}
+            style={({ pressed }) => [
+              styles.hubLink,
+              { backgroundColor: colorFill, borderRadius: colors.radius, flexDirection: isRTL ? 'row-reverse' : 'row', opacity: pressed ? 0.9 : 1 },
+            ]}
+          >
+            <Ionicons name="headset-outline" size={24} color="#fff" />
+            <Text style={{ flex: 1, color: '#fff', fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.body, textAlign: isRTL ? 'right' : 'left' }}>
+              {t('hubOpenFromLesson')}
+            </Text>
+            <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={20} color="#fff" />
+          </Pressable>
+        ) : null}
+
+        {/* Games from the lesson's own key terms — only where it has enough. */}
+        {hasLessonGames(lesson) ? (
+          <Pressable
+            onPress={() => router.push({ pathname: '/play/lesson/[lessonId]', params: { lessonId: lesson.id } } as never)}
+            style={({ pressed }) => [
+              styles.hubLink,
+              { backgroundColor: colorFill, borderRadius: colors.radius, flexDirection: isRTL ? 'row-reverse' : 'row', opacity: pressed ? 0.9 : 1 },
+            ]}
+          >
+            <Ionicons name="game-controller-outline" size={24} color="#fff" />
+            <Text style={{ flex: 1, color: '#fff', fontFamily: 'ReadexPro_700Bold', fontSize: TYPE.body, textAlign: isRTL ? 'right' : 'left' }}>
+              {t('lessonGamesOpen')}
+            </Text>
+            <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={20} color="#fff" />
+          </Pressable>
+        ) : null}
+
         {/* Objectives */}
         <Section title={t('learningObjectives')} icon="checkmark-circle-outline" color={color} isRTL={isRTL}>
           {objectivesArr.map((obj, i) => (
             <View key={i} style={[styles.bullet, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-              <View style={[styles.bulletDot, { backgroundColor: color }]} />
+              <View style={[styles.bulletDot, { backgroundColor: colorFill }]} />
               <Text style={[styles.bulletText, { color: colors.foreground, fontFamily: 'Almarai_400Regular', textAlign: isRTL ? 'right' : 'left' }]}>
                 {obj}
               </Text>
@@ -155,23 +315,30 @@ export default function LessonDetailScreen() {
           ))}
         </Section>
 
-        {/* Keywords */}
+        {/* Keywords — the NCCD books don't all print a per-lesson term list
+            (Arabic prints none at all), and an empty card under a heading
+            reads as a loading failure rather than "the book says nothing". */}
+        {keywordsArr.length > 0 && (
         <Section title={t('keyTerms')} icon="pricetag-outline" color={color} isRTL={isRTL}>
           <View style={[styles.keywords, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
             {keywordsArr.map(k => (
               <View key={k} style={[styles.keyword, { backgroundColor: color + '15', borderColor: color + '30', borderRadius: 8 }]}>
-                <Text style={[styles.keywordText, { color, fontFamily: 'Cairo_500Medium' }]}>{k}</Text>
+                <Text style={[styles.keywordText, { color, fontFamily: 'ReadexPro_500Medium' }]}>{k}</Text>
               </View>
             ))}
           </View>
         </Section>
+        )}
 
-        {/* Teacher Notes */}
+        {/* Teacher Notes — addressed to the teacher («دع الطلاب يتدربون…»),
+            and this is the student's study page too. */}
+        {isTeacher && !!noteText && (
         <Section title={t('teacherNotes')} icon="clipboard-outline" color={color} isRTL={isRTL}>
           <Text style={[styles.noteText, { color: colors.foreground, fontFamily: 'Almarai_400Regular', textAlign: isRTL ? 'right' : 'left' }]}>
             {noteText}
           </Text>
         </Section>
+        )}
 
         {/* Learning Outcomes */}
         <Section title={t('learningOutcomes')} icon="trophy-outline" color={color} isRTL={isRTL}>
@@ -182,7 +349,7 @@ export default function LessonDetailScreen() {
               <View key={o.id} style={[styles.outcomeCard, { backgroundColor: colors.muted, borderRadius: colors.radius }]}>
                 <View style={[styles.outcomeTop, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
                   <View style={[styles.bloomsBadge, { backgroundColor: bloomColor + '20' }]}>
-                    <Text style={[styles.bloomsText, { color: bloomColor, fontFamily: 'Cairo_600SemiBold' }]}>{o.bloomsLevel}</Text>
+                    <Text style={[styles.bloomsText, { color: bloomColor, fontFamily: 'ReadexPro_600SemiBold' }]}>{o.bloomsLevel}</Text>
                   </View>
                 </View>
                 <Text style={[styles.outcomeDesc, { color: colors.foreground, fontFamily: 'Almarai_400Regular', textAlign: isRTL ? 'right' : 'left' }]}>
@@ -199,6 +366,8 @@ export default function LessonDetailScreen() {
             );
           })}
         </Section>
+
+        <SourceCredit />
       </View>
     </ScrollView>
   );
@@ -210,7 +379,7 @@ function Section({ title, icon, color, isRTL, children }: { title: string; icon:
     <View style={styles.section}>
       <View style={[styles.sectionHeader, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
         <Ionicons name={icon} size={16} color={color} />
-        <Text style={[styles.sectionTitle, { color: colors.foreground, fontFamily: 'Cairo_600SemiBold', textAlign: isRTL ? 'right' : 'left' }]}>
+        <Text style={[styles.sectionTitle, { color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', textAlign: isRTL ? 'right' : 'left' }]}>
           {title}
         </Text>
       </View>
@@ -222,8 +391,9 @@ function Section({ title, icon, color, isRTL, children }: { title: string; icon:
 }
 
 const styles = StyleSheet.create({
-  hero: { paddingHorizontal: 20, paddingBottom: 28 },
-  backBtn: { width: 40, height: 40, justifyContent: 'center', marginBottom: 10 },
+  hubLink: { alignItems: 'center', gap: 12, padding: 14, marginTop: 12 },
+  hero: { paddingHorizontal: 20, paddingBottom: 14 },
+  backBtn: { width: 40, height: 40, justifyContent: 'center' },
   heroTitle: { fontSize: 22, lineHeight: 30, marginBottom: 12 },
   heroMeta: { gap: 8 },
   heroPill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20 },
@@ -236,21 +406,21 @@ const styles = StyleSheet.create({
   askIqraBtnText: { fontSize: 13 },
   section: { marginBottom: 20 },
   sectionHeader: { alignItems: 'center', gap: 6, marginBottom: 10 },
-  sectionTitle: { fontSize: 15 },
+  sectionTitle: { fontSize: TYPE.body },
   sectionBody: { padding: 16, borderWidth: 1 },
   bullet: { gap: 10, marginBottom: 8, alignItems: 'flex-start' },
   bulletDot: { width: 6, height: 6, borderRadius: 3, marginTop: 7, flexShrink: 0 },
-  bulletText: { flex: 1, fontSize: 14, lineHeight: 21 },
+  bulletText: { flex: 1, fontSize: TYPE.body, lineHeight: 23 },
   keywords: { flexWrap: 'wrap', gap: 8 },
   keyword: { paddingHorizontal: 10, paddingVertical: 5, borderWidth: 1 },
   keywordText: { fontSize: 12 },
-  noteText: { fontSize: 14, lineHeight: 21 },
+  noteText: { fontSize: TYPE.body, lineHeight: 23 },
   outcomeCard: { padding: 14, marginBottom: 10 },
   outcomeTop: { marginBottom: 8 },
   bloomsBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, alignSelf: 'flex-start' },
   bloomsText: { fontSize: 11 },
-  outcomeDesc: { fontSize: 14, lineHeight: 20, marginBottom: 10 },
+  outcomeDesc: { fontSize: TYPE.body, lineHeight: 24, marginBottom: 10 },
   skills: { flexWrap: 'wrap', gap: 6 },
   skillPill: { paddingHorizontal: 8, paddingVertical: 3, borderWidth: 1 },
-  skillText: { fontSize: 11 },
+  skillText: { fontSize: 11, lineHeight: 18 },
 });

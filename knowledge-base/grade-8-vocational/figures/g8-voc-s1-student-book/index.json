@@ -1,0 +1,357 @@
+{
+  "sourceId": "g8-voc-s1-student-book",
+  "figures": [
+    {
+      "file": "p010-v2.png",
+      "sourceId": "g8-voc-s1-student-book",
+      "pdfPage": 10,
+      "rect": [
+        65.0,
+        67.0,
+        557.0,
+        404.0
+      ],
+      "unit": 1,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 6
+    },
+    {
+      "file": "p012b-v2.png",
+      "sourceId": "g8-voc-s1-student-book",
+      "pdfPage": 12,
+      "rect": [
+        77.0,
+        471.0,
+        547.2,
+        650.1
+      ],
+      "unit": 1,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 6
+    },
+    {
+      "file": "p027b-v2.png",
+      "sourceId": "g8-voc-s1-student-book",
+      "pdfPage": 27,
+      "rect": [
+        23.0,
+        536.8,
+        339.5,
+        709.0
+      ],
+      "unit": 2,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 27
+    },
+    {
+      "file": "p028b.png",
+      "sourceId": "g8-voc-s1-student-book",
+      "pdfPage": 28,
+      "rect": [
+        414.3,
+        302.3,
+        559.3,
+        447.3
+      ],
+      "unit": 2,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 27
+    },
+    {
+      "file": "p028d.png",
+      "sourceId": "g8-voc-s1-student-book",
+      "pdfPage": 28,
+      "rect": [
+        414.3,
+        440.4,
+        559.3,
+        585.4
+      ],
+      "unit": 2,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 27
+    },
+    {
+      "file": "p036-v2.png",
+      "sourceId": "g8-voc-s1-student-book",
+      "pdfPage": 36,
+      "rect": [
+        0.0,
+        459.6,
+        252.7,
+        601.5
+      ],
+      "unit": 3,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 34
+    },
+    {
+      "file": "p040.png",
+      "sourceId": "g8-voc-s1-student-book",
+      "pdfPage": 40,
+      "rect": [
+        60.9,
+        247.1,
+        234.4,
+        369.5
+      ],
+      "unit": 3,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 34
+    },
+    {
+      "file": "p040b-v2.png",
+      "sourceId": "g8-voc-s1-student-book",
+      "pdfPage": 40,
+      "rect": [
+        64.0,
+        409.0,
+        231.0,
+        636.0
+      ],
+      "unit": 3,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 34
+    },
+    {
+      "file": "p042b-v2.png",
+      "sourceId": "g8-voc-s1-student-book",
+      "pdfPage": 42,
+      "rect": [
+        0.0,
+        600.0,
+        595.3,
+        793.7
+      ],
+      "unit": 3,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 34
+    },
+    {
+      "file": "p043-v2.png",
+      "sourceId": "g8-voc-s1-student-book",
+      "pdfPage": 43,
+      "rect": [
+        0.0,
+        0.0,
+        595.3,
+        365.4
+      ],
+      "unit": 3,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 34
+    },
+    {
+      "file": "p051-v2.png",
+      "sourceId": "g8-voc-s1-student-book",
+      "pdfPage": 51,
+      "rect": [
+        0.0,
+        0.0,
+        595.3,
+        215.7
+      ],
+      "unit": 3,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 47
+    },
+    {
+      "file": "p064-v2.png",
+      "sourceId": "g8-voc-s1-student-book",
+      "pdfPage": 64,
+      "rect": [
+        0.0,
+        0.0,
+        558.0,
+        291.1
+      ],
+      "unit": 4,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 63
+    },
+    {
+      "file": "p066-v2.png",
+      "sourceId": "g8-voc-s1-student-book",
+      "pdfPage": 66,
+      "rect": [
+        70.0,
+        405.0,
+        176.0,
+        594.2
+      ],
+      "unit": 4,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 63
+    },
+    {
+      "file": "p075-v2.png",
+      "sourceId": "g8-voc-s1-student-book",
+      "pdfPage": 75,
+      "rect": [
+        290.0,
+        423.0,
+        531.0,
+        558.0
+      ],
+      "unit": 5,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 72
+    },
+    {
+      "file": "p080.png",
+      "sourceId": "g8-voc-s1-student-book",
+      "pdfPage": 80,
+      "rect": [
+        0.0,
+        0.0,
+        595.3,
+        235.6
+      ],
+      "unit": 5,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 72
+    },
+    {
+      "file": "p080b.png",
+      "sourceId": "g8-voc-s1-student-book",
+      "pdfPage": 80,
+      "rect": [
+        0.0,
+        302.2,
+        595.3,
+        793.7
+      ],
+      "unit": 5,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 72
+    },
+    {
+      "file": "p087-v2.png",
+      "sourceId": "g8-voc-s1-student-book",
+      "pdfPage": 87,
+      "rect": [
+        29.0,
+        80.0,
+        272.0,
+        548.0
+      ],
+      "unit": 6,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 84
+    },
+    {
+      "file": "p088-v2.png",
+      "sourceId": "g8-voc-s1-student-book",
+      "pdfPage": 88,
+      "rect": [
+        66.0,
+        0.0,
+        559.0,
+        280.6
+      ],
+      "unit": 6,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 84
+    },
+    {
+      "file": "p092-v2.png",
+      "sourceId": "g8-voc-s1-student-book",
+      "pdfPage": 92,
+      "rect": [
+        0.0,
+        117.3,
+        595.3,
+        397.0
+      ],
+      "unit": 6,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 91
+    },
+    {
+      "file": "p096b.png",
+      "sourceId": "g8-voc-s1-student-book",
+      "pdfPage": 96,
+      "rect": [
+        344.7,
+        310.2,
+        542.9,
+        457.9
+      ],
+      "unit": 6,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 91
+    },
+    {
+      "file": "p096c.png",
+      "sourceId": "g8-voc-s1-student-book",
+      "pdfPage": 96,
+      "rect": [
+        344.8,
+        505.7,
+        542.9,
+        653.4
+      ],
+      "unit": 6,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 91
+    },
+    {
+      "file": "p106-v2.png",
+      "sourceId": "g8-voc-s1-student-book",
+      "pdfPage": 106,
+      "rect": [
+        98.0,
+        128.0,
+        524.0,
+        459.5
+      ],
+      "unit": 7,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 100
+    }
+  ]
+}

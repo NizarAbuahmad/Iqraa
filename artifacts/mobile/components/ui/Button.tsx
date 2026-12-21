@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, ViewStyle } from 'react-native';
 import * as Haptics from 'expo-haptics';
+import { RADIUS } from '@/constants/theme';
 import { useColors } from '@/hooks/useColors';
+import { textOn } from '@/services/readableColor';
 
 interface ButtonProps {
   label: string;
@@ -12,29 +14,43 @@ interface ButtonProps {
   loading?: boolean;
   style?: ViewStyle;
   fullWidth?: boolean;
+  /** A colour of its own (a game's accent) in place of the variant's fill; the
+   *  label follows it (`textOn`). Setting the fill through `style` instead left
+   *  the variant's label on it — navy on every game accent in dark mode. */
+  fill?: string;
 }
 
-export function Button({ label, onPress, variant = 'primary', size = 'md', disabled, loading, style, fullWidth }: ButtonProps) {
+export function Button({ label, onPress, variant = 'primary', size = 'md', disabled, loading, style, fullWidth, fill }: ButtonProps) {
   const colors = useColors();
+  const [hovered, setHovered] = useState(false);
 
   const handlePress = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     onPress();
   };
 
-  const bgColor = {
-    primary: colors.primary,
-    secondary: colors.secondary,
-    ghost: 'transparent',
-    destructive: colors.destructive,
-  }[variant];
+  // A disabled button is drawn in the tint, not faded: `opacity: 0.5` left
+  // white text on a half-teal fill at ~2.3:1 on the login screen, which reads
+  // as broken rather than "not yet". The tints below are all ≥ 4.5:1.
+  const inactive = !!disabled && !loading;
 
-  const textColor = {
-    primary: colors.primaryForeground,
-    secondary: colors.secondaryForeground,
-    ghost: colors.foreground,
-    destructive: colors.destructiveForeground,
-  }[variant];
+  const bgColor = inactive
+    ? (variant === 'ghost' ? 'transparent' : variant === 'primary' ? colors.secondary : colors.muted)
+    : fill ?? {
+      primary: colors.cta,
+      secondary: colors.secondary,
+      ghost: 'transparent',
+      destructive: colors.destructive,
+    }[variant];
+
+  const textColor = inactive
+    ? (variant === 'primary' ? colors.secondaryForeground : colors.mutedForeground)
+    : fill ? textOn(fill) : {
+      primary: colors.ctaForeground,
+      secondary: colors.secondaryForeground,
+      ghost: colors.foreground,
+      destructive: colors.destructiveForeground,
+    }[variant];
 
   const borderColor = {
     primary: 'transparent',
@@ -50,7 +66,11 @@ export function Button({ label, onPress, variant = 'primary', size = 'md', disab
   return (
     <Pressable
       onPress={handlePress}
+      onHoverIn={() => setHovered(true)}
+      onHoverOut={() => setHovered(false)}
       disabled={disabled || loading}
+      accessibilityRole="button"
+      aria-disabled={disabled || loading} aria-busy={loading}
       style={({ pressed }) => [
         styles.base,
         {
@@ -59,8 +79,8 @@ export function Button({ label, onPress, variant = 'primary', size = 'md', disab
           borderWidth: variant === 'secondary' ? 1 : 0,
           paddingHorizontal: paddingH,
           paddingVertical: paddingV,
-          borderRadius: colors.radius,
-          opacity: pressed ? 0.75 : disabled || loading ? 0.5 : 1,
+          borderRadius: RADIUS.pill,
+          opacity: pressed ? 0.75 : loading ? 0.5 : hovered && !inactive ? 0.9 : 1,
           ...(fullWidth ? { width: '100%' } : {}),
         },
         style,
@@ -69,7 +89,7 @@ export function Button({ label, onPress, variant = 'primary', size = 'md', disab
       {loading ? (
         <ActivityIndicator size="small" color={textColor} />
       ) : (
-        <Text style={[styles.label, { color: textColor, fontSize, fontFamily: 'Cairo_600SemiBold' }]}>
+        <Text style={[styles.label, { color: textColor, fontSize, fontFamily: 'ReadexPro_600SemiBold' }]}>
           {label}
         </Text>
       )}
@@ -85,6 +105,5 @@ const styles = StyleSheet.create({
     minHeight: 44,
   },
   label: {
-    letterSpacing: 0.1,
   },
 });

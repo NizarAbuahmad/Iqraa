@@ -1,0 +1,389 @@
+{
+  "sourceId": "earth-s2-student-book",
+  "figures": [
+    {
+      "file": "p010-v2.png",
+      "sourceId": "earth-s2-student-book",
+      "pdfPage": 10,
+      "rect": [
+        40.0,
+        32.3,
+        575.5,
+        267.9
+      ],
+      "unit": 3,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 8
+    },
+    {
+      "file": "p016-v2.png",
+      "sourceId": "earth-s2-student-book",
+      "pdfPage": 16,
+      "rect": [
+        60.0,
+        559.6,
+        456.2,
+        779.0
+      ],
+      "unit": 3,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 16
+    },
+    {
+      "file": "p018-v2.png",
+      "sourceId": "earth-s2-student-book",
+      "pdfPage": 18,
+      "rect": [
+        66.0,
+        50.0,
+        562.0,
+        291.3
+      ],
+      "unit": 3,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 16
+    },
+    {
+      "file": "p018b-v2.png",
+      "sourceId": "earth-s2-student-book",
+      "pdfPage": 18,
+      "rect": [
+        408.0,
+        311.8,
+        581.9,
+        535.5
+      ],
+      "unit": 3,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 16
+    },
+    {
+      "file": "p018c-v2.png",
+      "sourceId": "earth-s2-student-book",
+      "pdfPage": 18,
+      "rect": [
+        403.0,
+        487.2,
+        581.9,
+        705.0
+      ],
+      "unit": 3,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 16
+    },
+    {
+      "file": "p019-v2.png",
+      "sourceId": "earth-s2-student-book",
+      "pdfPage": 19,
+      "rect": [
+        66.0,
+        50.0,
+        343.0,
+        500.5
+      ],
+      "unit": 3,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 16
+    },
+    {
+      "file": "p019b.png",
+      "sourceId": "earth-s2-student-book",
+      "pdfPage": 19,
+      "rect": [
+        60.0,
+        400.2,
+        212.8,
+        552.8
+      ],
+      "unit": 3,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 16
+    },
+    {
+      "file": "p019c-v2.png",
+      "sourceId": "earth-s2-student-book",
+      "pdfPage": 19,
+      "rect": [
+        62.8,
+        547.3,
+        218.6,
+        749.5
+      ],
+      "unit": 3,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 16
+    },
+    {
+      "file": "p020.png",
+      "sourceId": "earth-s2-student-book",
+      "pdfPage": 20,
+      "rect": [
+        75.5,
+        57.3,
+        402.1,
+        223.1
+      ],
+      "unit": 3,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 16
+    },
+    {
+      "file": "p020b.png",
+      "sourceId": "earth-s2-student-book",
+      "pdfPage": 20,
+      "rect": [
+        3.8,
+        494.0,
+        623.6,
+        822.0
+      ],
+      "unit": 3,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 16
+    },
+    {
+      "file": "p021.png",
+      "sourceId": "earth-s2-student-book",
+      "pdfPage": 21,
+      "rect": [
+        82.2,
+        394.2,
+        292.0,
+        613.4
+      ],
+      "unit": 3,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 16
+    },
+    {
+      "file": "p024b.png",
+      "sourceId": "earth-s2-student-book",
+      "pdfPage": 24,
+      "rect": [
+        42.8,
+        157.5,
+        307.9,
+        341.0
+      ],
+      "unit": null,
+      "lesson": null,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": null
+    },
+    {
+      "file": "p031-v2.png",
+      "sourceId": "earth-s2-student-book",
+      "pdfPage": 31,
+      "rect": [
+        66.3,
+        168.0,
+        362.0,
+        364.3
+      ],
+      "unit": 4,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 28
+    },
+    {
+      "file": "p033-v2.png",
+      "sourceId": "earth-s2-student-book",
+      "pdfPage": 33,
+      "rect": [
+        97.2,
+        63.7,
+        505.8,
+        301.1
+      ],
+      "unit": 4,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 28
+    },
+    {
+      "file": "p038-v2.png",
+      "sourceId": "earth-s2-student-book",
+      "pdfPage": 38,
+      "rect": [
+        66.0,
+        68.5,
+        543.0,
+        294.3
+      ],
+      "unit": 4,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 35
+    },
+    {
+      "file": "p039.png",
+      "sourceId": "earth-s2-student-book",
+      "pdfPage": 39,
+      "rect": [
+        60.9,
+        46.7,
+        563.4,
+        294.5
+      ],
+      "unit": 4,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 35
+    },
+    {
+      "file": "p041b.png",
+      "sourceId": "earth-s2-student-book",
+      "pdfPage": 41,
+      "rect": [
+        91.6,
+        368.0,
+        524.8,
+        503.3
+      ],
+      "unit": 4,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 35
+    },
+    {
+      "file": "p048-v2.png",
+      "sourceId": "earth-s2-student-book",
+      "pdfPage": 48,
+      "rect": [
+        65.0,
+        435.3,
+        562.0,
+        739.8
+      ],
+      "unit": 4,
+      "lesson": 3,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 42
+    },
+    {
+      "file": "p051.png",
+      "sourceId": "earth-s2-student-book",
+      "pdfPage": 51,
+      "rect": [
+        222.9,
+        482.3,
+        562.3,
+        727.1
+      ],
+      "unit": 4,
+      "lesson": 3,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 42
+    },
+    {
+      "file": "p055.png",
+      "sourceId": "earth-s2-student-book",
+      "pdfPage": 55,
+      "rect": [
+        0.0,
+        0.0,
+        309.7,
+        466.6
+      ],
+      "unit": null,
+      "lesson": null,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": null
+    },
+    {
+      "file": "p062-v2.png",
+      "sourceId": "earth-s2-student-book",
+      "pdfPage": 62,
+      "rect": [
+        71.0,
+        528.0,
+        453.7,
+        728.0
+      ],
+      "unit": 5,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 60
+    },
+    {
+      "file": "p070-v2.png",
+      "sourceId": "earth-s2-student-book",
+      "pdfPage": 70,
+      "rect": [
+        409.1,
+        75.1,
+        553.0,
+        278.0
+      ],
+      "unit": 5,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 65
+    },
+    {
+      "file": "p070d.png",
+      "sourceId": "earth-s2-student-book",
+      "pdfPage": 70,
+      "rect": [
+        418.7,
+        556.5,
+        526.5,
+        682.6
+      ],
+      "unit": 5,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 65
+    },
+    {
+      "file": "p073-v2.png",
+      "sourceId": "earth-s2-student-book",
+      "pdfPage": 73,
+      "rect": [
+        352.0,
+        376.0,
+        617.0,
+        659.5
+      ],
+      "unit": 5,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 65
+    }
+  ]
+}

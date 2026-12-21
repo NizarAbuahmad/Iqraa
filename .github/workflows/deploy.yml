@@ -1,0 +1,548 @@
+# Deploy everything that ships from `main`, in the order that keeps them
+# consistent with each other.
+#
+# Why this replaced web-deploy.yml: from the 2026-09-05 Cloud Run cutover until
+# now, a merge deployed the web app and nothing else. The API and verifier were
+# deployed by hand, so the two halves of a contract change shipped at different
+# times — or the server half never shipped at all. On 2026-09-10 that put a web
+# bundle live against an API without the matching route and broke production
+# signups. `docs/deploying.md` had to warn that a stale API is
+# indistinguishable from a current one without probing /api/healthz/version.
+#
+# The ordering rule: SERVER BEFORE CLIENT. A new API with an old bundle in
+# front of it is harmless — the bundle simply does not call the new route. The
+# reverse is an outage. So `web` waits on `api` and `verifier`, and is skipped
+# if either fails.
+#
+# Auth is keyless (Workload Identity Federation). This repo is PUBLIC, so a
+# long-lived service-account JSON key in repository secrets is the wrong risk.
+# The provider is bound by attribute condition to this repository alone and
+# mints a short-lived token per run; nothing durable is stored in GitHub.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  # Deploy one surface without a junk commit — for re-running a failed deploy,
+  # or pushing the API alone after a hand-fix. Same reasoning as the manual
+  # trigger on mobile-update.yml.
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Which surface to deploy
+        type: choice
+        options: [all, api, verifier, web]
+        default: all
+
+# id-token is what lets google-github-actions/auth exchange this run's OIDC
+# token for GCP credentials. Without it the auth step fails with a bare 403
+# that does not mention the missing permission.
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  # Which surfaces does this push actually touch?
+  #
+  # A denylist for the web app rather than an allowlist, for the reason
+  # render.yaml gave and web-deploy.yml kept: an allowlist fails by NOT
+  # deploying something that mattered, which is the failure that cost a day on
+  # 2026-09-12. A denylist fails by deploying too often, which now costs
+  # nothing — Actions is free on a public repo.
+  #
+  # The API list includes lib/** because the API bundles those packages. A
+  # change to lib/db or lib/curriculum reaches the server even though nothing
+  # under artifacts/api-server/ was touched.
+  #
+  # The API and verifier lists include this file too: their flags and env vars
+  # (`--update-env-vars`) live in it, so an edit here IS a change to them. On
+  # 2026-10-16 #1104 set AI_MODEL_CHAT=gpt-5.4-mini here alone; its run skipped
+  # the API, and production kept gpt-5.4-nano until an unrelated lib/ change
+  # deployed it an hour later. The web list already lets this file through.
+  changes:
+    name: what changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      api: ${{ steps.filter.outputs.api }}
+      verifier: ${{ steps.filter.outputs.verifier }}
+      web: ${{ steps.filter.outputs.web }}
+    steps:
+      # This job lists file NAMES (`git diff --name-only BEFORE AFTER`) and checks
+      # that BEFORE is a commit it has, so it needs the commits and not their file
+      # contents. A full `fetch-depth: 0` pulls every blob of every branch (~1.2 GB):
+      # on 2026-11-04 it outgrew the old 5-minute limit and this job was cancelled
+      # inside `git fetch`, which skipped every deploy job behind it (nothing shipped
+      # that time only because the merge needed no deploy). `blob:none` keeps the
+      # history and leaves the contents to be fetched on demand: ~5 MB. Checked
+      # against a full clone: the same file list for ranges of 1 to 120 commits,
+      # and an unknown BEFORE still fails fast, so the "deploy everything" fallback
+      # below still fires.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      - id: filter
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+          EVENT: ${{ github.event_name }}
+          TARGET: ${{ inputs.target }}
+        run: |
+          set -euo pipefail
+
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            t="${TARGET:-all}"
+            for k in api verifier web; do
+              if [ "$t" = "all" ] || [ "$t" = "$k" ]; then
+                echo "$k=true" >> "$GITHUB_OUTPUT"
+              else
+                echo "$k=false" >> "$GITHUB_OUTPUT"
+              fi
+            done
+            echo "Manual dispatch, target=$t"
+            exit 0
+          fi
+
+          # A force-push or a first push gives an all-zero or unreachable
+          # BEFORE. Deploy everything rather than silently deploying nothing —
+          # failing toward too many deploys is the cheap direction.
+          if [ -z "$BEFORE" ] \
+            || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] \
+            || ! git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+            printf 'api=true\nverifier=true\nweb=true\n' >> "$GITHUB_OUTPUT"
+            echo "No usable base commit; deploying everything."
+            exit 0
+          fi
+
+          FILES=$(git diff --name-only "$BEFORE" "$AFTER")
+          echo "Changed files:"
+          printf '%s\n' "$FILES" | sed 's/^/  /'
+
+          if printf '%s\n' "$FILES" | grep -qE '^(artifacts/api-server/|lib/|Dockerfile$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.github/workflows/deploy\.yml$)'; then
+            echo "api=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "api=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          if printf '%s\n' "$FILES" | grep -qE '^(artifacts/math-verifier/|\.github/workflows/deploy\.yml$)'; then
+            echo "verifier=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "verifier=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          # Everything not provably unable to reach the web bundle.
+          #
+          # `knowledge-base/` is deliberately NOT in this list, though it was
+          # in web-deploy.yml's. The bundle imports the figure indexes and
+          # `figure-lesson-map.json` directly, so a commit touching only those
+          # IS a web change — and a figure placement correction, which is
+          # exactly the shape of the two shipped bugs in that area (38 Grade 10
+          # English photos stamped on lesson 1; five Grade 8 vocational unit
+          # openers filed on the previous unit), touches nothing else. Excluded,
+          # such a fix merges green and never deploys. Adding figures was only
+          # ever safe by accident, because new crops regenerate
+          # `bookFigureAssets.ts`.
+          if printf '%s\n' "$FILES" \
+            | grep -vE '^(artifacts/api-server/|artifacts/math-verifier/|attached_assets/|cqv-reports/|docs/|main\.py$|pyproject\.toml$|uv\.lock$)' \
+            | grep -qvE '\.md$'; then
+            echo "web=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "web=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  # Apply this commit's migrations to production before its API ships.
+  #
+  # The schema used to be pushed by hand, so a merge could ship code ahead of
+  # its DDL — 2026-08-19, 2026-09-16, 2026-09-26 and 2026-10-05 (PR #815: class
+  # creation, teaching plans and the timetable answered 503). Migrations are
+  # reviewed SQL, checked against an empty database in ci.yml, and applied here
+  # in one transaction; if one fails nothing is applied and the old revision
+  # keeps serving. Additive-first ordering is enforced in ci.yml, since the old
+  # revision serves against the new schema until `api` finishes.
+  #
+  # Same condition as `api`, since lib/db is under lib/** and the API is the
+  # only thing that reads the database. Never cancelled mid-run, like `api`.
+  migrate:
+    name: production migrations
+    needs: changes
+    if: needs.changes.outputs.api == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: deploy-migrate
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.15.0
+
+      - name: Enable pnpm
+        run: |
+          corepack enable
+          corepack prepare pnpm@11.18.0 --activate
+
+      - name: Install
+        run: pnpm install --frozen-lockfile --filter @workspace/db...
+
+      - name: Migrate
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: pnpm --filter @workspace/db run migrate -- --from-env
+
+  # Then confirm production has every table and column this commit's code
+  # selects — the backstop for anything a migration did not cover (a table
+  # dropped by hand, a restored backup).
+  schema:
+    name: production schema
+    needs: [changes, migrate]
+    if: needs.changes.outputs.api == 'true'
+    uses: ./.github/workflows/schema-check.yml
+    secrets: inherit
+
+  api:
+    name: iqraa-api
+    needs: [changes, schema]
+    if: needs.changes.outputs.api == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Never cancel a Cloud Run deploy in flight — a half-applied revision is
+    # worse than a queued one. The web job cancels; this one deliberately does
+    # not.
+    concurrency:
+      group: deploy-api
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: google-github-actions/auth@v2
+        with:
+          project_id: iqraa-auth-507315
+          workload_identity_provider: projects/613126375862/locations/global/workloadIdentityPools/github/providers/github-oidc
+          service_account: github-deploy@iqraa-auth-507315.iam.gserviceaccount.com
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      # These resource flags are the settings the service ALREADY had on
+      # 2026-09-15, written down rather than changed. They lived only in the
+      # GCP console until now, so nobody could tell from the repo what the
+      # service was running on — and `--source` deploys inherit whatever is
+      # there, which means a console edit could silently become permanent.
+      #
+      # Stating them here means a review can see them and a deliberate change
+      # becomes a diff instead of a click. If you want the API on 1Gi — there
+      # is a good argument, since express.json holds a 12MB body and its
+      # decoded buffer at once, and lib/curriculum caches parsed corpus JSON in
+      # an unbounded module-level Map — change it here, in its own commit, so a
+      # regression has exactly one suspect.
+      # Per-user monthly AI allowances (USD, reset on the 1st, UTC). Unset means
+      # no per-user cap at all (aiBudget.getUserBudgetLimitUsd), which on a free
+      # plan lets one account spend everyone's month. They live here rather than
+      # in the console so a deploy can't silently drop them; change them here.
+      # A teacher's allowance also covers their students' exam recordings.
+      #
+      # `--min-instances 1` (added 2026-09-26): with the default of 0, the
+      # service scales to zero on idle and the first request after that pays a
+      # measured 5.97s cold start (STATUS.md, "Cost at ~500 teachers" table) —
+      # and `_layout.tsx` holds the splash screen up on exactly that request
+      # (`/auth/me`) on every cold app open. Keeping one instance warm trades
+      # the free-tier "likely $0" cost for a small always-on charge (a fraction
+      # of a vCPU/memory-second, billed continuously) to remove that stall.
+      # Revert this line if the cost isn't worth it — nothing else depends on it.
+      #
+      # `--cpu 2` and PASSWORD_HASH_WORKERS=2 (added 2026-10-19): password hashing
+      # runs in worker threads (lib/passwordHash.ts) and one vCPU does ~3 hashes
+      # a second, so a sign-up rush took ~38 s per 100 accounts. Measured with
+      # e2e/loadtest on a local API pinned to two cores: 100 accounts in ~19 s,
+      # a database-free /healthz still p95 7 ms, 0 errors, peak RSS 258 MiB (of
+      # the 512Mi above). Keep the two numbers together: workers = vCPU leaves the
+      # request thread to share a core with a worker once both are busy, which the
+      # run above shows is fine; more workers than vCPU only adds contention.
+      # Cost: the always-on instance (--min-instances 1) now bills two vCPUs.
+      #
+      # `--cpu 1` and PASSWORD_HASH_WORKERS=1 (2026-11-02, cost): the 2 vCPU
+      # always-on instance billed ~$0.43 a day idle on its own (the Billing
+      # report's top SKU, "Min Instance CPU", ~$0.63 a day with the verifier),
+      # taking the monthly bill from ~$1-2 (Sept) to ~$22 (Oct). Back on one
+      # vCPU the cost is the sign-up rush above: ~100 accounts in ~38 s instead
+      # of ~19 s. A single sign-in is unchanged, and chat/generation wait on the
+      # model and the database, not the CPU. Revert both numbers together if a
+      # class-sized sign-up burst starts to hurt.
+      #
+      # `--max-instances 10` (2026-11-03, cost): Cloud Run's default ceiling is
+      # far higher, so a traffic spike, a bot or a retry loop could scale out and
+      # bill every instance, and each extra instance opens its own pool of
+      # database connections (STATUS.md, Neon: 218 direct connections at the
+      # 0.5 CU maximum). Ten instances at `--concurrency 80` is 800 requests in
+      # flight, well above a class sitting an exam together, so ordinary use
+      # never reaches it; past it, requests queue instead of costing more.
+      # Raise it here if the run's "Container instances" graph ever sits at 10.
+      #
+      # SITE_BOT_BUDGET_USD_DAILY=0.3 (2026-11-03, cost): the iqrra.com assistant
+      # was set by hand to 1 a day, up to ~$30 a month of anonymous visitor
+      # questions. The three starter questions are answered from fixed text and
+      # cost nothing; only the rest reach the model. 0.3 is ~$9 a month at most,
+      # still counted in AI_BUDGET_USD. When it is spent the AI path refuses and
+      # the fixed answers keep working. Set it to 0 to switch the AI path off.
+      #
+      # AI_MODEL_CHAT (added 2026-10-16): had been set by hand to gpt-5.4-nano,
+      # which no eval had measured for chat (STATUS.md, "Decided 2026-08-22"),
+      # and teachers found the answers weak. gpt-5.4-mini is what generation
+      # runs; it costs ~3.7x nano per turn. Set here so a console edit can't
+      # silently drift it again.
+      #
+      # `--memory 1Gi` (2026-11-27): Error Reporting (since 2026-10-24) showed
+      # "Memory limit of 512 MiB exceeded" killing the instance: 10 times in the
+      # 8 days to 2026-11-01, one to four a day across eight revisions, not tied
+      # to a deploy. The requests running around each kill were ordinary reads
+      # (the largest response was 0.2 MB), so it is not a request spike; the
+      # shape fits a slow climb on the one always-on instance. That is a
+      # guess, not a diagnosis: the Cloud Run memory graph over a few days
+      # would show it. 1Gi stops the kills; it does not find the cause. Cost:
+      # the verifier's comment prices an always-on 512Mi at ~$0.11 a day, so this
+      # adds about that (~$3 a month). Put it back to 512Mi if the graph stays
+      # well under it.
+      - name: Deploy to Cloud Run
+        run: |
+          gcloud run deploy iqraa-api \
+            --source . \
+            --region europe-west1 \
+            --allow-unauthenticated \
+            --port 8080 \
+            --memory 1Gi \
+            --cpu 1 \
+            --concurrency 80 \
+            --timeout 300 \
+            --min-instances 1 \
+            --max-instances 10 \
+            --update-env-vars "GIT_SHA=${GITHUB_SHA::7},AI_USER_BUDGET_USD=1,AI_STUDENT_BUDGET_USD=0.20,AI_MODEL_CHAT=gpt-5.4-mini,PASSWORD_HASH_WORKERS=1,SITE_BOT_BUDGET_USD_DAILY=0.3"
+
+      # gcloud reporting success is not evidence the new code is serving. It
+      # has printed a success line while traffic stayed pinned to an older
+      # revision (2026-09-07). Probe the route body instead of trusting it.
+      - name: Verify the deployed commit
+        run: |
+          set -euo pipefail
+          sleep 10
+          BODY=$(curl -fsS --max-time 30 https://iqraa-api-613126375862.europe-west1.run.app/api/healthz/version)
+          echo "$BODY"
+          echo "$BODY" | grep -q "\"commit\":\"${GITHUB_SHA::7}\"" \
+            || { echo "::error::Serving commit is not ${GITHUB_SHA::7} — traffic may be pinned to an older revision."; exit 1; }
+
+  verifier:
+    name: iqraa-verifier
+    needs: changes
+    if: needs.changes.outputs.verifier == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: deploy-verifier
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: google-github-actions/auth@v2
+        with:
+          project_id: iqraa-auth-507315
+          workload_identity_provider: projects/613126375862/locations/global/workloadIdentityPools/github/providers/github-oidc
+          service_account: github-deploy@iqraa-auth-507315.iam.gserviceaccount.com
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      # Current settings, written down — same reasoning as the API above.
+      #
+      # `--concurrency 80` looks wrong next to app.py, which runs
+      # `uvicorn --workers 1` behind a ProcessPoolExecutor(max_workers=1) and
+      # therefore serialises. It is left alone on purpose: dropping it to 1
+      # makes Cloud Run start an instance per concurrent request, and a cold
+      # verifier takes ~4.6s against a client timeout of 8s (VERIFY_TIMEOUT_MS
+      # in mathVerifierClient.ts). Whether that trade is worth making needs a
+      # measurement, not a guess.
+      #
+      # `--min-instances 1` (added 2026-09-28, same reasoning as iqraa-api's
+      # in the job above): the verifier scaling to zero was the other half of
+      # the worst-case ~10.5s stall fetchWithTimeout.ts describes — app to API
+      # to verifier, two cold starts back to back. Same tradeoff: a small
+      # continuous charge instead of scale-to-zero $0.
+      #
+      # `--min-instances 0` (2026-11-02, cost): that charge (~$0.22 a day of
+      # CPU, ~$0.11 of memory) was a third of the bill. The API stays warm, so
+      # the "two cold starts back to back" stall cannot recur: a cold verifier
+      # adds ~4.6s to one request, inside the 8s client timeout, and a timeout
+      # fails closed (no «تم التحقق» badge), never to a wrong key. A Cloud
+      # Scheduler ping keeps it warm in practice — docs/deploying.md, "Keeping
+      # the verifier warm". The job is created by hand, once; nothing here
+      # depends on it, and without it a cold start is the only difference.
+      #
+      # `--max-instances 3` (2026-11-03, cost): same reasoning as the API's cap.
+      # Each instance runs one worker process and serialises its checks (see
+      # `--concurrency` above), so more than three would only add cost; only the
+      # API calls it, and the API itself is capped at 10.
+      - name: Deploy to Cloud Run
+        run: |
+          gcloud run deploy iqraa-verifier \
+            --source artifacts/math-verifier \
+            --region europe-west1 \
+            --allow-unauthenticated \
+            --port 8080 \
+            --memory 512Mi \
+            --cpu 1 \
+            --concurrency 80 \
+            --timeout 300 \
+            --min-instances 0 \
+            --max-instances 3
+
+      - name: Verify it answers
+        run: |
+          set -euo pipefail
+          sleep 10
+          curl -fsS --max-time 30 https://iqraa-api-613126375862.europe-west1.run.app/api/healthz/verifier
+
+  web:
+    name: iqraa-web
+    needs: [changes, migrate, schema, api, verifier]
+    # `always()` is load-bearing, not decorative: without it a skipped `api`
+    # job would skip `web` too, and most merges do not touch the API. The
+    # explicit result checks are what actually enforce server-before-client — a
+    # skipped dependency is fine, a failed one is not.
+    #
+    # `migrate` and `schema` are checked separately because either failing
+    # leaves everything after it SKIPPED, not failed — and a skipped api passes
+    # the check below, which would ship the new bundle against the old API. A
+    # failed `migrate` did exactly that on 2026-10-08 before this line existed.
+    if: |
+      always()
+      && needs.changes.result == 'success'
+      && needs.changes.outputs.web == 'true'
+      && needs.migrate.result != 'failure' && needs.migrate.result != 'cancelled'
+      && needs.schema.result != 'failure' && needs.schema.result != 'cancelled'
+      && needs.api.result != 'failure' && needs.api.result != 'cancelled'
+      && needs.verifier.result != 'failure' && needs.verifier.result != 'cancelled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # A newer merge supersedes one still building — devices should land on
+    # whichever was merged last, not whichever finished last.
+    concurrency:
+      group: deploy-web
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+
+      # Same Node and pnpm as ci.yml, so a green CI means this build has
+      # already been exercised on these versions.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.15.0
+
+      # scripts/preinstall.mjs hard-fails any non-pnpm agent, so corepack has
+      # to activate pnpm before install.
+      - name: Enable pnpm
+        run: |
+          corepack enable
+          corepack prepare pnpm@11.18.0 --activate
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build web bundle
+        working-directory: artifacts/mobile
+        env:
+          # Every EXPO_PUBLIC_* is inlined into the JS bundle by Metro at
+          # EXPORT time, so these are public the moment the site ships and are
+          # plain values here on purpose — the same call mobile-update.yml
+          # makes, for the same reason. Treating them as secrets would hide
+          # them from the repo and not from the browser.
+          EXPO_PUBLIC_API_BASE_URL: https://iqraa-api-613126375862.europe-west1.run.app/api
+          EXPO_PUBLIC_GOOGLE_CLIENT_ID: 784063967007-86omgnji0cg28iaav1o1celb8cm9je26.apps.googleusercontent.com
+          # The PostHog project is on the EU cloud: the key only works against the
+          # EU host, so they change together (posthogProject.test.ts pins it).
+          EXPO_PUBLIC_POSTHOG_API_KEY: phc_scZFQcyzEpr2R7nQ7euVgtqQGwhZAh2fB8jvCBGAxjvv
+          EXPO_PUBLIC_POSTHOG_HOST: https://eu.i.posthog.com
+          # Contentsquare (Hotjar's successor) heatmaps and recordings
+          # (services/contentsquare.ts). A repository variable, not a value in
+          # the repo, so recording is switched on in GitHub (Settings > Secrets
+          # and variables > Actions > Variables) once a recording of the live
+          # site is seen to be masked (the code sets data-cs-mask on <body>),
+          # without a PR. Unset, it is '' and the tag stays off. Web
+          # only: the tag is a browser script, so eas.json and mobile-update.yml
+          # deliberately omit it.
+          EXPO_PUBLIC_CONTENTSQUARE_TAG_ID: ${{ vars.CONTENTSQUARE_TAG_ID }}
+          # Read by scripts/inject-pwa.mjs for <meta name="build-commit">, and
+          # the only way to tell which commit a served bundle came from.
+          BUILD_COMMIT: ${{ github.sha }}
+          # Live AI on the web, decided 2026-10-16: teachers use the web app,
+          # and with this unset (demoMode.ts defaults to true) its chat was the
+          # offline keyword assistant and every generator was mocked. Same
+          # value as eas.json and mobile-update.yml, so web and Android now
+          # behave alike. Spend is capped server-side (AI_BUDGET_USD and the
+          # per-user AI_USER_BUDGET_USD in the API deploy above), not by this flag.
+          EXPO_PUBLIC_DEMO_MODE: "false"
+        run: pnpm run build:web
+
+      # Pages rejects any file over 25 MiB («Pages only supports files up to 25
+      # MiB in size», runs 1068 and 1069). Say so here, once, before the upload
+      # below tries five times; the same check runs on every PR in e2e.yml.
+      - name: Web bundle fits Cloudflare Pages
+        working-directory: artifacts/mobile
+        run: node scripts/check-web-bundle-size.mjs dist 23
+
+      # Direct Upload: Cloudflare receives artifacts/mobile/dist as-is and runs
+      # no build of its own, which keeps its build quota out of the picture.
+      #
+      # Invoked through `pnpm dlx` rather than cloudflare/wrangler-action@v3.
+      # That action installs its own copy with `pnpm add wrangler@3.90.0`,
+      # which pnpm refuses at a workspace root without `-w`
+      # (ERR_PNPM_ADDING_TO_ROOT). It killed the first real deploy — run
+      # 34765478605, the #418 merge — before the credentials were ever read, so
+      # the failure looked like an auth problem and was not.
+      - name: Publish to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          # Cloudflare's API is the one thing here we do not control, and it
+          # answers 503 «no healthy upstream» now and then. On 2026-11-13 it did
+          # that to two merges in a row (runs #949 and #950): the bundle built,
+          # the publish died in 4 s on its first request, and the live site
+          # stayed on the previous commit until a later merge shipped it (28 and
+          # 17 minutes). So a failed publish is tried again, waiting 30, 60, 120
+          # and 240 s between the five attempts (7.5 min at most; the job has 20).
+          #
+          # Any failure is retried, not only a 5xx: telling them apart would mean
+          # parsing wrangler's output, and the price of retrying a real failure
+          # (a bad token) is 7.5 minutes before the same red X. Trying again is
+          # harmless: every attempt deploys the same files, and a failed one
+          # published nothing. A newer push cancels this job (cancel-in-progress
+          # above), which is what we want: it builds and publishes the newer
+          # commit anyway.
+          delay=30
+          for attempt in 1 2 3 4 5; do
+            if pnpm dlx wrangler@3.90.0 pages deploy artifacts/mobile/dist --project-name=iqraa-web --branch=main; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 5 ]; then
+              echo "::warning::wrangler pages deploy failed (attempt $attempt of 5); trying again in ${delay}s"
+              sleep "$delay"
+              delay=$((delay * 2))
+            fi
+          done
+          echo "::error::wrangler pages deploy failed 5 times in a row; the live site is still on the previous commit."
+          exit 1
+
+      - name: Verify the deployed bundle
+        run: |
+          set -euo pipefail
+          # Pages' edge can lag the upload by more than one 15 s sleep (a green
+          # deploy once failed here and was serving the right SHA a minute later),
+          # so retry for ~2 min before calling it a failure.
+          for attempt in 1 2 3 4 5 6 7 8; do
+            sleep 15
+            SERVED=$(curl -fsS --max-time 30 https://app.iqrra.com/ | grep -o 'content="[a-f0-9]\{40\}"' | head -1 | sed 's/content="//;s/"//' || true)
+            echo "attempt=$attempt served=$SERVED wanted=$GITHUB_SHA"
+            [ "$SERVED" = "$GITHUB_SHA" ] && exit 0
+          done
+          echo "::error::app.iqrra.com is serving $SERVED, not $GITHUB_SHA."
+          exit 1

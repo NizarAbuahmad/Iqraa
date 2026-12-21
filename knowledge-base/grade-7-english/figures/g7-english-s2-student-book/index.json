@@ -1,0 +1,53 @@
+{
+  "sourceId": "g7-english-s2-student-book",
+  "figures": [
+    {
+      "file": "p027.png",
+      "sourceId": "g7-english-s2-student-book",
+      "pdfPage": 27,
+      "rect": [
+        6.5,
+        18.0,
+        321.6,
+        262.8
+      ],
+      "unit": 2,
+      "lesson": 9,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": null
+    },
+    {
+      "file": "p041-v2.png",
+      "sourceId": "g7-english-s2-student-book",
+      "pdfPage": 41,
+      "rect": [
+        0.0,
+        0.0,
+        319.0,
+        243.5
+      ],
+      "unit": 3,
+      "lesson": 9,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": null
+    },
+    {
+      "file": "p043.png",
+      "sourceId": "g7-english-s2-student-book",
+      "pdfPage": 43,
+      "rect": [
+        347.3,
+        257.5,
+        628.3,
+        475.9
+      ],
+      "unit": 3,
+      "lesson": 11,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": null
+    }
+  ]
+}

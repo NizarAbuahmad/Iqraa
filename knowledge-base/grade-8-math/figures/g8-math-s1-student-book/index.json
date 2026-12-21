@@ -1,0 +1,709 @@
+{
+ "sourceId": "g8-math-s1-student-book",
+ "figures": [
+  {
+   "file": "p021b.png",
+   "sourceId": "g8-math-s1-student-book",
+   "pdfPage": 21,
+   "rect": [
+    98.3,
+    229.6,
+    209.2,
+    352.0
+   ],
+   "unit": 1,
+   "lesson": 3,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "نظريةُ فيثاغورس الدرس",
+   "lessonStartPage": 22
+  },
+  {
+   "file": "p026-v2.png",
+   "sourceId": "g8-math-s1-student-book",
+   "pdfPage": 26,
+   "rect": [
+    52.0,
+    85.0,
+    232.0,
+    229.0
+   ],
+   "unit": 1,
+   "lesson": 3,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "نظريةُ فيثاغورس الدرس",
+   "lessonStartPage": 22
+  },
+  {
+   "file": "p027-v2.png",
+   "sourceId": "g8-math-s1-student-book",
+   "pdfPage": 27,
+   "rect": [
+    118.0,
+    462.6,
+    330.0,
+    598.7
+   ],
+   "unit": 1,
+   "lesson": 3,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "نظريةُ فيثاغورس الدرس",
+   "lessonStartPage": 22
+  },
+  {
+   "file": "p028-v2.png",
+   "sourceId": "g8-math-s1-student-book",
+   "pdfPage": 28,
+   "rect": [
+    155.4,
+    401.0,
+    324.8,
+    524.0
+   ],
+   "unit": 1,
+   "lesson": 3,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "نظريةُ فيثاغورس الدرس",
+   "lessonStartPage": 22
+  },
+  {
+   "file": "p028c.png",
+   "sourceId": "g8-math-s1-student-book",
+   "pdfPage": 28,
+   "rect": [
+    48.0,
+    531.6,
+    176.9,
+    660.2
+   ],
+   "unit": 1,
+   "lesson": 3,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "نظريةُ فيثاغورس الدرس",
+   "lessonStartPage": 22
+  },
+  {
+   "file": "p029-v2.png",
+   "sourceId": "g8-math-s1-student-book",
+   "pdfPage": 29,
+   "rect": [
+    55.0,
+    588.9,
+    293.0,
+    730.0
+   ],
+   "unit": 1,
+   "lesson": 4,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "الدرس األعدادُ الحقيقية",
+   "lessonStartPage": 29
+  },
+  {
+   "file": "p031.png",
+   "sourceId": "g8-math-s1-student-book",
+   "pdfPage": 31,
+   "rect": [
+    34.7,
+    321.0,
+    366.2,
+    437.1
+   ],
+   "unit": 1,
+   "lesson": 4,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "الدرس األعدادُ الحقيقية",
+   "lessonStartPage": 29
+  },
+  {
+   "file": "p035-v2.png",
+   "sourceId": "g8-math-s1-student-book",
+   "pdfPage": 35,
+   "rect": [
+    33.6,
+    527.8,
+    137.7,
+    634.3
+   ],
+   "unit": 1,
+   "lesson": 4,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "الدرس األعدادُ الحقيقية",
+   "lessonStartPage": 29
+  },
+  {
+   "file": "p036b-v2.png",
+   "sourceId": "g8-math-s1-student-book",
+   "pdfPage": 36,
+   "rect": [
+    75.0,
+    226.0,
+    167.0,
+    351.6
+   ],
+   "unit": 1,
+   "lesson": 4,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "الدرس األعدادُ الحقيقية",
+   "lessonStartPage": 29
+  },
+  {
+   "file": "p037.png",
+   "sourceId": "g8-math-s1-student-book",
+   "pdfPage": 37,
+   "rect": [
+    35.2,
+    445.6,
+    191.0,
+    538.6
+   ],
+   "unit": 1,
+   "lesson": 5,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "الدرسُالنسبةُ المئوية",
+   "lessonStartPage": 37
+  },
+  {
+   "file": "p047b.png",
+   "sourceId": "g8-math-s1-student-book",
+   "pdfPage": 47,
+   "rect": [
+    90.7,
+    286.9,
+    218.2,
+    388.8
+   ],
+   "unit": 2,
+   "lesson": 1,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "التحليلُ بإخراجِ العاملِ المشتركِ األكبرِ الدرس",
+   "lessonStartPage": 49
+  },
+  {
+   "file": "p048-v2.png",
+   "sourceId": "g8-math-s1-student-book",
+   "pdfPage": 48,
+   "rect": [
+    111.4,
+    304.3,
+    254.0,
+    385.0
+   ],
+   "unit": 2,
+   "lesson": 1,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "التحليلُ بإخراجِ العاملِ المشتركِ األكبرِ الدرس",
+   "lessonStartPage": 49
+  },
+  {
+   "file": "p048b-v2.png",
+   "sourceId": "g8-math-s1-student-book",
+   "pdfPage": 48,
+   "rect": [
+    92.8,
+    525.2,
+    308.9,
+    672.0
+   ],
+   "unit": 2,
+   "lesson": 1,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "التحليلُ بإخراجِ العاملِ المشتركِ األكبرِ الدرس",
+   "lessonStartPage": 49
+  },
+  {
+   "file": "p054.png",
+   "sourceId": "g8-math-s1-student-book",
+   "pdfPage": 54,
+   "rect": [
+    51.5,
+    228.2,
+    162.2,
+    338.9
+   ],
+   "unit": 2,
+   "lesson": 1,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "التحليلُ بإخراجِ العاملِ المشتركِ األكبرِ الدرس",
+   "lessonStartPage": 49
+  },
+  {
+   "file": "p055.png",
+   "sourceId": "g8-math-s1-student-book",
+   "pdfPage": 55,
+   "rect": [
+    38.5,
+    88.8,
+    141.4,
+    201.2
+   ],
+   "unit": 2,
+   "lesson": 1,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "التحليلُ بإخراجِ العاملِ المشتركِ األكبرِ الدرس",
+   "lessonStartPage": 49
+  },
+  {
+   "file": "p061-v2.png",
+   "sourceId": "g8-math-s1-student-book",
+   "pdfPage": 61,
+   "rect": [
+    88.0,
+    93.0,
+    167.0,
+    232.0
+   ],
+   "unit": 2,
+   "lesson": 2,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "ِتحليلُ ثالثياتِ الحدود الدرس",
+   "lessonStartPage": 57
+  },
+  {
+   "file": "p063.png",
+   "sourceId": "g8-math-s1-student-book",
+   "pdfPage": 63,
+   "rect": [
+    33.0,
+    296.3,
+    153.3,
+    399.6
+   ],
+   "unit": 2,
+   "lesson": 2,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "ِتحليلُ ثالثياتِ الحدود الدرس",
+   "lessonStartPage": 57
+  },
+  {
+   "file": "p084-v2.png",
+   "sourceId": "g8-math-s1-student-book",
+   "pdfPage": 84,
+   "rect": [
+    53.0,
+    506.6,
+    214.0,
+    662.0
+   ],
+   "unit": 3,
+   "lesson": 1,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "الدرس المعادلةُ الخطيّةُ بالصورةِ القياسيّة",
+   "lessonStartPage": 82
+  },
+  {
+   "file": "p085.png",
+   "sourceId": "g8-math-s1-student-book",
+   "pdfPage": 85,
+   "rect": [
+    39.7,
+    92.4,
+    193.9,
+    229.7
+   ],
+   "unit": 3,
+   "lesson": 1,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "الدرس المعادلةُ الخطيّةُ بالصورةِ القياسيّة",
+   "lessonStartPage": 82
+  },
+  {
+   "file": "p087.png",
+   "sourceId": "g8-math-s1-student-book",
+   "pdfPage": 87,
+   "rect": [
+    50.1,
+    98.2,
+    225.6,
+    288.7
+   ],
+   "unit": 3,
+   "lesson": 1,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "الدرس المعادلةُ الخطيّةُ بالصورةِ القياسيّة",
+   "lessonStartPage": 82
+  },
+  {
+   "file": "p088-v2.png",
+   "sourceId": "g8-math-s1-student-book",
+   "pdfPage": 88,
+   "rect": [
+    84.3,
+    288.6,
+    176.0,
+    388.0
+   ],
+   "unit": 3,
+   "lesson": 1,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "الدرس المعادلةُ الخطيّةُ بالصورةِ القياسيّة",
+   "lessonStartPage": 82
+  },
+  {
+   "file": "p089-v2.png",
+   "sourceId": "g8-math-s1-student-book",
+   "pdfPage": 89,
+   "rect": [
+    47.0,
+    157.7,
+    208.0,
+    298.1
+   ],
+   "unit": 3,
+   "lesson": 1,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "الدرس المعادلةُ الخطيّةُ بالصورةِ القياسيّة",
+   "lessonStartPage": 82
+  },
+  {
+   "file": "p091.png",
+   "sourceId": "g8-math-s1-student-book",
+   "pdfPage": 91,
+   "rect": [
+    419.3,
+    171.0,
+    548.6,
+    378.9
+   ],
+   "unit": 3,
+   "lesson": 2,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "ميلُ المستقيم الدرس",
+   "lessonStartPage": 90
+  },
+  {
+   "file": "p091b-v2.png",
+   "sourceId": "g8-math-s1-student-book",
+   "pdfPage": 91,
+   "rect": [
+    45.0,
+    165.2,
+    153.0,
+    294.0
+   ],
+   "unit": 3,
+   "lesson": 2,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "ميلُ المستقيم الدرس",
+   "lessonStartPage": 90
+  },
+  {
+   "file": "p091c-v2.png",
+   "sourceId": "g8-math-s1-student-book",
+   "pdfPage": 91,
+   "rect": [
+    174.0,
+    165.2,
+    282.0,
+    294.0
+   ],
+   "unit": 3,
+   "lesson": 2,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "ميلُ المستقيم الدرس",
+   "lessonStartPage": 90
+  },
+  {
+   "file": "p094-v2.png",
+   "sourceId": "g8-math-s1-student-book",
+   "pdfPage": 94,
+   "rect": [
+    73.0,
+    411.7,
+    193.0,
+    557.2
+   ],
+   "unit": 3,
+   "lesson": 2,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "ميلُ المستقيم الدرس",
+   "lessonStartPage": 90
+  },
+  {
+   "file": "p095-v2.png",
+   "sourceId": "g8-math-s1-student-book",
+   "pdfPage": 95,
+   "rect": [
+    67.0,
+    229.2,
+    150.0,
+    314.0
+   ],
+   "unit": 3,
+   "lesson": 2,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "ميلُ المستقيم الدرس",
+   "lessonStartPage": 90
+  },
+  {
+   "file": "p095b.png",
+   "sourceId": "g8-math-s1-student-book",
+   "pdfPage": 95,
+   "rect": [
+    47.1,
+    328.6,
+    206.9,
+    467.8
+   ],
+   "unit": 3,
+   "lesson": 2,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "ميلُ المستقيم الدرس",
+   "lessonStartPage": 90
+  },
+  {
+   "file": "p095c.png",
+   "sourceId": "g8-math-s1-student-book",
+   "pdfPage": 95,
+   "rect": [
+    32.8,
+    483.9,
+    206.9,
+    602.3
+   ],
+   "unit": 3,
+   "lesson": 2,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "ميلُ المستقيم الدرس",
+   "lessonStartPage": 90
+  },
+  {
+   "file": "p101-v2.png",
+   "sourceId": "g8-math-s1-student-book",
+   "pdfPage": 101,
+   "rect": [
+    42.9,
+    162.2,
+    187.0,
+    301.0
+   ],
+   "unit": 3,
+   "lesson": 3,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "ِمعادلةُ المستقيمِ بصيغةِ المَيلِ والمقطع الدرس",
+   "lessonStartPage": 97
+  },
+  {
+   "file": "p104-v2.png",
+   "sourceId": "g8-math-s1-student-book",
+   "pdfPage": 104,
+   "rect": [
+    55.0,
+    289.4,
+    160.0,
+    385.0
+   ],
+   "unit": 3,
+   "lesson": 3,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "ِمعادلةُ المستقيمِ بصيغةِ المَيلِ والمقطع الدرس",
+   "lessonStartPage": 97
+  },
+  {
+   "file": "p108-v2.png",
+   "sourceId": "g8-math-s1-student-book",
+   "pdfPage": 108,
+   "rect": [
+    50.0,
+    314.2,
+    216.7,
+    452.6
+   ],
+   "unit": 3,
+   "lesson": 4,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "ٍمعادلةُ المستقيمِ بصيغةِ الميلِ ونقطة الدرس",
+   "lessonStartPage": 106
+  },
+  {
+   "file": "p111-v2.png",
+   "sourceId": "g8-math-s1-student-book",
+   "pdfPage": 111,
+   "rect": [
+    55.4,
+    444.3,
+    257.0,
+    574.8
+   ],
+   "unit": 3,
+   "lesson": 4,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "ٍمعادلةُ المستقيمِ بصيغةِ الميلِ ونقطة الدرس",
+   "lessonStartPage": 106
+  },
+  {
+   "file": "p116.png",
+   "sourceId": "g8-math-s1-student-book",
+   "pdfPage": 116,
+   "rect": [
+    47.6,
+    585.7,
+    191.9,
+    735.7
+   ],
+   "unit": 3,
+   "lesson": 5,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "الدرس المستقيماتُ المتوازيةُ والمتعامدة",
+   "lessonStartPage": 113
+  },
+  {
+   "file": "p117-v2.png",
+   "sourceId": "g8-math-s1-student-book",
+   "pdfPage": 117,
+   "rect": [
+    35.8,
+    81.6,
+    281.4,
+    269.7
+   ],
+   "unit": 3,
+   "lesson": 5,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "الدرس المستقيماتُ المتوازيةُ والمتعامدة",
+   "lessonStartPage": 113
+  },
+  {
+   "file": "p118.png",
+   "sourceId": "g8-math-s1-student-book",
+   "pdfPage": 118,
+   "rect": [
+    42.4,
+    587.0,
+    210.5,
+    732.1
+   ],
+   "unit": 3,
+   "lesson": 5,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "الدرس المستقيماتُ المتوازيةُ والمتعامدة",
+   "lessonStartPage": 113
+  },
+  {
+   "file": "p119.png",
+   "sourceId": "g8-math-s1-student-book",
+   "pdfPage": 119,
+   "rect": [
+    36.1,
+    109.1,
+    226.3,
+    251.8
+   ],
+   "unit": 3,
+   "lesson": 5,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "الدرس المستقيماتُ المتوازيةُ والمتعامدة",
+   "lessonStartPage": 113
+  },
+  {
+   "file": "p131.png",
+   "sourceId": "g8-math-s1-student-book",
+   "pdfPage": 131,
+   "rect": [
+    33.0,
+    378.7,
+    164.0,
+    545.9
+   ],
+   "unit": 4,
+   "lesson": 1,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "الدرس ِتطابقُ المثلثات",
+   "lessonStartPage": 124
+  },
+  {
+   "file": "p131b.png",
+   "sourceId": "g8-math-s1-student-book",
+   "pdfPage": 131,
+   "rect": [
+    33.0,
+    533.3,
+    123.7,
+    616.6
+   ],
+   "unit": 4,
+   "lesson": 1,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "الدرس ِتطابقُ المثلثات",
+   "lessonStartPage": 124
+  },
+  {
+   "file": "p135-v2.png",
+   "sourceId": "g8-math-s1-student-book",
+   "pdfPage": 135,
+   "rect": [
+    39.0,
+    91.8,
+    305.0,
+    170.5
+   ],
+   "unit": 4,
+   "lesson": 2,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "ِتطابقُ المثلثات الدرس",
+   "lessonStartPage": 132
+  },
+  {
+   "file": "p136-v2.png",
+   "sourceId": "g8-math-s1-student-book",
+   "pdfPage": 136,
+   "rect": [
+    270.0,
+    600.0,
+    389.0,
+    706.1
+   ],
+   "unit": 4,
+   "lesson": 2,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "ِتطابقُ المثلثات الدرس",
+   "lessonStartPage": 132
+  },
+  {
+   "file": "p138.png",
+   "sourceId": "g8-math-s1-student-book",
+   "pdfPage": 138,
+   "rect": [
+    63.1,
+    534.4,
+    163.6,
+    672.7
+   ],
+   "unit": 4,
+   "lesson": 3,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "الدرس",
+   "lessonStartPage": 138
+  },
+  {
+   "file": "p143-v2.png",
+   "sourceId": "g8-math-s1-student-book",
+   "pdfPage": 143,
+   "rect": [
+    41.9,
+    446.0,
+    202.8,
+    562.0
+   ],
+   "unit": 4,
+   "lesson": 3,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "الدرس",
+   "lessonStartPage": 138
+  },
+  {
+   "file": "p144-v2.png",
+   "sourceId": "g8-math-s1-student-book",
+   "pdfPage": 144,
+   "rect": [
+    82.8,
+    563.0,
+    193.9,
+    624.0
+   ],
+   "unit": 4,
+   "lesson": 3,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "الدرس",
+   "lessonStartPage": 138
+  }
+ ]
+}

@@ -1,0 +1,303 @@
+{
+  "meta": {
+    "grade": "الصف الثاني",
+    "grade_en": "Grade 2",
+    "subject": "اللغة الإنجليزية",
+    "subject_en": "English",
+    "curriculum_authority": "المركز الوطني لتطوير المناهج والتقويم (NCCD) - وزارة التربية والتعليم الأردنية",
+    "semester_covered": 1,
+    "schema_version": "1.0",
+    "source_books": [
+      "كتاب الطالب لمادة اللغة الإنجليزية الصف الثاني الفصل الأول (g2-english-s1-pupils-book, Jordan Team Together series, Pearson/York Press)"
+    ],
+    "provenance_note": "Read directly from the PDF via PyMuPDF on 2026-09-19 — extraction is clean (this book is in English). Same treatment as iqra_curriculum_g1_english_sem1.json: unit titles, page numbers, vocabulary, grammar phrases, and listening skill descriptors taken from the book's own two-page 'Scope and sequence' table (pp. 4-5); the Speaking/Reading/Writing/Project/Viewing columns on page 5 were not used. Each numbered unit is split into two lessons — Vocabulary & Grammar, and Listening & Speaking. Unlike g1EnglishSem1.json's Welcome unit, this Grade's Welcome unit DOES carry a full Grammar and Listening entry in the table, so it uses the same two-lesson shape as every numbered unit.",
+    "known_gaps": [
+      "This is real content (vocabulary lists, grammar phrases, listening skill descriptors), not title-only — but it is unit-level, not lesson-level: each unit's actual internal lesson count and exact per-page lesson titles were not verified page by page.",
+      "Following the established English-subject precedent, `main_idea_ar` and `objectives` hold literal English text (this book's own language), not Arabic; `title_ar` carries a plain Arabic gloss of the English title for search/display.",
+      "Phonics letter/word-family lists printed inside the table's Vocabulary column are excluded from `vocabulary` — they are letter-sound drill items, not thematic vocabulary, and this schema has no separate field for them.",
+      "Unit 1's 'Unit objectives' table cell did not extract (the table jumps directly from the page number to the Vocabulary column for this one row only, unlike every other unit) — `general_idea_ar` is left empty for u1 rather than invented; every other unit's objectives cell extracted cleanly."
+    ]
+  },
+  "units": [
+    {
+      "id": "u0",
+      "number": 0,
+      "title_ar": "أهلاً وسهلاً (Hello!)",
+      "title_en": "Welcome: Hello!",
+      "general_idea_ar": "Introducing the characters; using polite interactions; counting and recognising numbers to 10; identifying colours",
+      "total_periods": null,
+      "data_tier": "unit-level (student book's own scope and sequence table)",
+      "prior_knowledge": [],
+      "lessons": [
+        {
+          "id": "u0_l1",
+          "order": 1,
+          "title_ar": "المفردات والقواعد",
+          "title_en": "Vocabulary & Grammar",
+          "main_idea_ar": "What's your name? My name's …, I'm … How old are you? I'm … How many …? What colour is it?",
+          "periods": null,
+          "objectives": [
+            "What's your name? My name's …, I'm …",
+            "How old are you? I'm …",
+            "How many …?",
+            "What colour is it?"
+          ],
+          "vocabulary": [
+            { "ar": "واحد", "en": "one" },
+            { "ar": "اثنان", "en": "two" },
+            { "ar": "ثلاثة", "en": "three" },
+            { "ar": "أربعة", "en": "four" },
+            { "ar": "خمسة", "en": "five" },
+            { "ar": "ستة", "en": "six" },
+            { "ar": "سبعة", "en": "seven" },
+            { "ar": "ثمانية", "en": "eight" },
+            { "ar": "تسعة", "en": "nine" },
+            { "ar": "عشرة", "en": "ten" },
+            { "ar": "أسود", "en": "black" },
+            { "ar": "أزرق", "en": "blue" },
+            { "ar": "بنّي", "en": "brown" },
+            { "ar": "أخضر", "en": "green" },
+            { "ar": "برتقالي", "en": "orange" },
+            { "ar": "زهري", "en": "pink" },
+            { "ar": "بنفسجي", "en": "purple" },
+            { "ar": "أحمر", "en": "red" },
+            { "ar": "أبيض", "en": "white" },
+            { "ar": "أصفر", "en": "yellow" }
+          ]
+        },
+        {
+          "id": "u0_l2",
+          "order": 2,
+          "title_ar": "الاستماع والتحدث",
+          "title_en": "Listening & Speaking",
+          "main_idea_ar": "Recognising familiar words and basic phrases; understanding the main information when people introduce themselves; recognising cardinal numbers up to ten; recognising a few familiar everyday nouns and adjectives; recognising familiar words and phrases in short, simple songs or chants.",
+          "periods": null,
+          "objectives": [
+            "Recognising familiar words and basic phrases; understanding the main information when people introduce themselves; recognising cardinal numbers up to ten; recognising a few familiar everyday nouns and adjectives; recognising familiar words and phrases in short, simple songs or chants."
+          ],
+          "vocabulary": []
+        }
+      ]
+    },
+    {
+      "id": "u1",
+      "number": 1,
+      "title_ar": "انظر إلى ألعابي!",
+      "title_en": "Look at My Toys!",
+      "general_idea_ar": "",
+      "total_periods": null,
+      "data_tier": "unit-level (student book's own scope and sequence table)",
+      "prior_knowledge": [],
+      "lessons": [
+        {
+          "id": "u1_l1",
+          "order": 1,
+          "title_ar": "المفردات والقواعد",
+          "title_en": "Vocabulary & Grammar",
+          "main_idea_ar": "What's this? It's a (car). It's an (action figure). Is it a (swing)? Yes, it is. No, it isn't. Can I play with (it), please?",
+          "periods": null,
+          "objectives": [
+            "What's this? It's a (car). It's an (action figure).",
+            "Is it a (swing)? Yes, it is. No, it isn't.",
+            "Can I play with (it), please?"
+          ],
+          "vocabulary": [
+            { "ar": "دمية بطل", "en": "action figure" },
+            { "ar": "مكعبات بناء", "en": "building set" },
+            { "ar": "سيارة", "en": "car" },
+            { "ar": "ديناصور", "en": "dinosaur" },
+            { "ar": "دمية", "en": "doll" },
+            { "ar": "طائرة", "en": "plane" },
+            { "ar": "أحجية تركيب", "en": "puzzle" },
+            { "ar": "رجل آلي", "en": "robot" },
+            { "ar": "دبدوب", "en": "teddy" },
+            { "ar": "يويو", "en": "yoyo" },
+            { "ar": "كرة", "en": "ball" },
+            { "ar": "دراجة هوائية", "en": "bike" },
+            { "ar": "طائرة ورقية", "en": "kite" },
+            { "ar": "سكوتر", "en": "scooter" },
+            { "ar": "زحليقة", "en": "slide" },
+            { "ar": "أرجوحة", "en": "swing" }
+          ]
+        },
+        {
+          "id": "u1_l2",
+          "order": 2,
+          "title_ar": "الاستماع والتحدث",
+          "title_en": "Listening & Speaking",
+          "main_idea_ar": "Recognising a few familiar everyday nouns and adjectives; recognising familiar words and basic phrases; understanding simple questions; recognising familiar words and phrases; recognising isolated words related to familiar topics; understanding basic phrases; recognising the letters of the alphabet by their sounds.",
+          "periods": null,
+          "objectives": [
+            "Recognising a few familiar everyday nouns and adjectives; recognising familiar words and basic phrases; understanding simple questions; recognising familiar words and phrases; recognising isolated words related to familiar topics; understanding basic phrases; recognising the letters of the alphabet by their sounds."
+          ],
+          "vocabulary": []
+        }
+      ]
+    },
+    {
+      "id": "u2",
+      "number": 2,
+      "title_ar": "أين قلمي؟",
+      "title_en": "Where's My Pen?",
+      "general_idea_ar": "Naming classroom objects; talking about classroom objects and saying where they are",
+      "total_periods": null,
+      "data_tier": "unit-level (student book's own scope and sequence table)",
+      "prior_knowledge": [],
+      "lessons": [
+        {
+          "id": "u2_l1",
+          "order": 1,
+          "title_ar": "المفردات والقواعد",
+          "title_en": "Vocabulary & Grammar",
+          "main_idea_ar": "This is (my pencil case). These are (my books). Where's (the pencil)? It's in/on/under (the desk). Can I borrow (it), please? Yes. Here you are.",
+          "periods": null,
+          "objectives": [
+            "This is (my pencil case). These are (my books).",
+            "Where's (the pencil)? It's in/on/under (the desk).",
+            "Can I borrow (it), please? Yes. Here you are."
+          ],
+          "vocabulary": [
+            { "ar": "حقيبة", "en": "bag" },
+            { "ar": "كتاب", "en": "book" },
+            { "ar": "كرسي", "en": "chair" },
+            { "ar": "حاسوب", "en": "computer" },
+            { "ar": "قلم تلوين", "en": "crayon" },
+            { "ar": "خزانة", "en": "cupboard" },
+            { "ar": "مقعد الدراسة", "en": "desk" },
+            { "ar": "ممحاة", "en": "eraser" },
+            { "ar": "قلم حبر", "en": "pen" },
+            { "ar": "قلم رصاص", "en": "pencil" },
+            { "ar": "مقلمة", "en": "pencil case" },
+            { "ar": "مبراة", "en": "pencil sharpener" },
+            { "ar": "مسطرة", "en": "ruler" },
+            { "ar": "مقص", "en": "scissors" },
+            { "ar": "رف", "en": "shelf" },
+            { "ar": "طاولة", "en": "table" }
+          ]
+        },
+        {
+          "id": "u2_l2",
+          "order": 2,
+          "title_ar": "الاستماع والتحدث",
+          "title_en": "Listening & Speaking",
+          "main_idea_ar": "Recognising a few familiar everyday nouns and adjectives; recognising familiar words and phrases; recognising familiar words and basic phrases; understanding basic statements; understanding some basic words and phrases to show politeness; recognising the letters of the alphabet by their sounds.",
+          "periods": null,
+          "objectives": [
+            "Recognising a few familiar everyday nouns and adjectives; recognising familiar words and phrases; recognising familiar words and basic phrases; understanding basic statements; understanding some basic words and phrases to show politeness; recognising the letters of the alphabet by their sounds."
+          ],
+          "vocabulary": []
+        }
+      ]
+    },
+    {
+      "id": "u3",
+      "number": 3,
+      "title_ar": "حرِّك جسمك!",
+      "title_en": "Move Your Body!",
+      "general_idea_ar": "Naming body parts; talking about movement",
+      "total_periods": null,
+      "data_tier": "unit-level (student book's own scope and sequence table)",
+      "prior_knowledge": [],
+      "lessons": [
+        {
+          "id": "u3_l1",
+          "order": 1,
+          "title_ar": "المفردات والقواعد",
+          "title_en": "Vocabulary & Grammar",
+          "main_idea_ar": "I've got (one face). I've got (ten toes). Move (your body)! Touch (your head)! What a cool (dinosaur)!",
+          "periods": null,
+          "objectives": [
+            "I've got (one face).",
+            "I've got (ten toes).",
+            "Move (your body)! Touch (your head)!",
+            "What a cool (dinosaur)!"
+          ],
+          "vocabulary": [
+            { "ar": "ذراعان", "en": "arms" },
+            { "ar": "وجه", "en": "face" },
+            { "ar": "قدمان", "en": "feet" },
+            { "ar": "أصابع", "en": "fingers" },
+            { "ar": "يدان", "en": "hands" },
+            { "ar": "رأس", "en": "head" },
+            { "ar": "ركبتان", "en": "knees" },
+            { "ar": "ساقان", "en": "legs" },
+            { "ar": "أصابع القدم", "en": "toes" },
+            { "ar": "بطن", "en": "tummy" },
+            { "ar": "انحنِ", "en": "bend" },
+            { "ar": "صفّق", "en": "clap" },
+            { "ar": "تحرّك", "en": "move" },
+            { "ar": "اضرب بقدمك", "en": "stamp" },
+            { "ar": "تمدّد", "en": "stretch" },
+            { "ar": "المس", "en": "touch" }
+          ]
+        },
+        {
+          "id": "u3_l2",
+          "order": 2,
+          "title_ar": "الاستماع والتحدث",
+          "title_en": "Listening & Speaking",
+          "main_idea_ar": "Recognising familiar words and phrases in short, simple songs or chants; recognising a few familiar everyday nouns and adjectives; recognising familiar words and basic phrases; understanding basic action words; following basic instructions to colour, draw or make something; understanding basic phrases in short, simple texts; recognising the letters of the alphabet by their sounds.",
+          "periods": null,
+          "objectives": [
+            "Recognising familiar words and phrases in short, simple songs or chants; recognising a few familiar everyday nouns and adjectives; recognising familiar words and basic phrases; understanding basic action words; following basic instructions to colour, draw or make something; understanding basic phrases in short, simple texts; recognising the letters of the alphabet by their sounds."
+          ],
+          "vocabulary": []
+        }
+      ]
+    },
+    {
+      "id": "u4",
+      "number": 4,
+      "title_ar": "تعرَّف على عائلتي",
+      "title_en": "Meet My Family",
+      "general_idea_ar": "Naming family members; describing family members using parts of the face",
+      "total_periods": null,
+      "data_tier": "unit-level (student book's own scope and sequence table)",
+      "prior_knowledge": [],
+      "lessons": [
+        {
+          "id": "u4_l1",
+          "order": 1,
+          "title_ar": "المفردات والقواعد",
+          "title_en": "Vocabulary & Grammar",
+          "main_idea_ar": "Who's this? It's (my uncle). He's got (blue eyes). She's got (green eyes). His name's … Her name's …",
+          "periods": null,
+          "objectives": [
+            "Who's this? It's (my uncle).",
+            "He's got (blue eyes). She's got (green eyes).",
+            "His name's … Her name's …"
+          ],
+          "vocabulary": [
+            { "ar": "عمّة / خالة", "en": "aunt" },
+            { "ar": "أخ", "en": "brother" },
+            { "ar": "ابن العم / ابن الخال", "en": "cousin" },
+            { "ar": "أبي", "en": "dad" },
+            { "ar": "جدّ", "en": "grandad" },
+            { "ar": "جدّة", "en": "granny" },
+            { "ar": "أنا", "en": "me" },
+            { "ar": "أمي", "en": "mum" },
+            { "ar": "أخت", "en": "sister" },
+            { "ar": "عمّ / خال", "en": "uncle" },
+            { "ar": "أذنان", "en": "ears" },
+            { "ar": "عينان", "en": "eyes" },
+            { "ar": "شعر أشقر / بنّي / أحمر / أسود", "en": "fair/brown/red/black hair" },
+            { "ar": "فم", "en": "mouth" },
+            { "ar": "أنف", "en": "nose" }
+          ]
+        },
+        {
+          "id": "u4_l2",
+          "order": 2,
+          "title_ar": "الاستماع والتحدث",
+          "title_en": "Listening & Speaking",
+          "main_idea_ar": "Recognising isolated words related to familiar topics; recognising familiar words and phrases in short, simple songs or chants; recognising familiar words and basic phrases; identifying people in their immediate surroundings or in pictures from a short, simple description; understanding basic phrases in short, simple texts; understanding the main information when people introduce themselves; recognising the letters of the alphabet by their sounds.",
+          "periods": null,
+          "objectives": [
+            "Recognising isolated words related to familiar topics; recognising familiar words and phrases in short, simple songs or chants; recognising familiar words and basic phrases; identifying people in their immediate surroundings or in pictures from a short, simple description; understanding basic phrases in short, simple texts; understanding the main information when people introduce themselves; recognising the letters of the alphabet by their sounds."
+          ],
+          "vocabulary": []
+        }
+      ]
+    }
+  ]
+}

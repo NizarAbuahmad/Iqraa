@@ -3,6 +3,7 @@
  * Demo Mode: fully local KB grounding. No OpenAI / network.
  */
 
+import { artifactFromAsk, isTeachMeAsk } from './askVocabulary.ts';
 import type { KBLesson } from '../knowledgeBase.ts';
 import { getBookForLesson, getUnitForLesson } from '../knowledgeBase.ts';
 import { GRADES, SUBJECTS } from '../curriculumData.ts';
@@ -107,6 +108,27 @@ export type ChatSessionMemory = {
   prepCompleted: PrepStepId[];
   /** Most recently completed step — drives the next recommendation. */
   lastCompletedPrepStep: PrepStepId | null;
+  /**
+   * The topic the last material was built on when no lesson grounded it
+   * («لو كنت وزير التربية ليوم واحد»), so «اجعله أقصر» changes that material and
+   * not the lesson on the card. Cleared when a lesson is pinned (`pinLesson`).
+   */
+  freeTopic?: string | null;
+  /**
+   * The lesson the conversation is on when it is not the selected one above
+   * (`chatLessonFocus.ts`). `activeLessonId` is the lesson the teacher picked
+   * (the card, the top bar); a question about another lesson moves this, never
+   * that. Absent / null: the conversation is on the selected lesson.
+   * `{ lessonId: null }`: the conversation left it («خلينا نتكلم عن…», or a
+   * question on a topic no lesson grounded). `record`: what the conversation
+   * made while it was away, kept off the selected lesson's card.
+   */
+  conversation?: {
+    lessonId: string | null;
+    record?: Pick<ChatSessionMemory,
+      | 'generatedResources' | 'discussedArtifacts' | 'lastGeneratedResource'
+      | 'prepLessonId' | 'prepCompleted' | 'lastCompletedPrepStep'>;
+  } | null;
 };
 
 export type TeachingAssistantInput = {
@@ -125,6 +147,12 @@ export type TeachingAssistantInput = {
   documentContext?: string | null;
   /** Display names of ready uploaded files. */
   documentNames?: string[];
+  /**
+   * A library document the teacher opened from مكتبة الدرس. Listed first in the
+   * support pack instead of having to win a keyword race against the ~34 other
+   * files on the same shelf. Its title only — the PDFs are not shipped.
+   */
+  pinnedResourceId?: string | null;
 };
 
 export type ClarificationOption = {
@@ -139,6 +167,11 @@ export type TeachingAssistantResult = {
   needsClarification: boolean;
   clarificationOptions?: ClarificationOption[];
   clarificationQuery?: string;
+  /**
+   * The explanation assumed a first-time framing the teacher did not state;
+   * the screen offers the review framing as a follow-up (`reviewFollowUp`).
+   */
+  offerReview?: boolean;
   activeLesson: KBLesson | null;
   memoryPatch: Partial<ChatSessionMemory>;
 };
@@ -219,7 +252,7 @@ function prepStepLabel(step: PrepStepId, isAr: boolean): string {
     worksheet: 'ورقة عمل',
     quiz: 'اختبار قصير',
     activity: 'نشاط صفي',
-    homework: 'واجب منزلي',
+    homework: 'واجب بيتي',
   };
   const en: Record<PrepStepId, string> = {
     explanation: 'Explain the idea',
@@ -232,42 +265,55 @@ function prepStepLabel(step: PrepStepId, isAr: boolean): string {
   return isAr ? ar[step] : en[step];
 }
 
+// A logical teaching sequence after each completed step.
+const PREFER_AFTER: Record<PrepStepId, PrepStepId[]> = {
+  explanation: ['lesson-plan', 'worksheet', 'activity'],
+  'lesson-plan': ['worksheet', 'activity', 'quiz'],
+  worksheet: ['quiz', 'homework', 'activity'],
+  quiz: ['homework', 'activity', 'worksheet'],
+  activity: ['worksheet', 'quiz', 'homework'],
+  homework: ['quiz', 'activity', 'lesson-plan'],
+};
+
+/**
+ * The step to suggest next, or null when none is left. Shared by the progress
+ * card's sentence and the composer chips, so the two never disagree about
+ * what comes next. `among` limits the candidates (the chips cannot make an
+ * explanation, and leave out steps the teacher marked not needed).
+ */
+export function nextPrepStep(
+  completed: readonly PrepStepId[],
+  lastStep: PrepStepId | null,
+  among: readonly PrepStepId[] = PREP_ALL_STEPS,
+): PrepStepId | null {
+  const remaining = among.filter(s => !completed.includes(s));
+  if (remaining.length === 0) return null;
+  if (!lastStep) return remaining[0]!;
+  return PREFER_AFTER[lastStep].find(s => remaining.includes(s)) ?? remaining[0]!;
+}
+
 /** Next suggested action after the latest completed prep step. */
 export function nextPrepRecommendation(
   completed: PrepStepId[],
   lastStep: PrepStepId | null,
   isAr: boolean,
 ): string | null {
-  const remaining = PREP_ALL_STEPS.filter(s => !completed.includes(s));
-  if (remaining.length === 0) {
+  const next = nextPrepStep(completed, lastStep);
+  if (next === null) {
     return isAr
       ? 'اكتملت مواد الدرس — يمكنك تصديرها جميعاً إلى PDF.'
       : 'You can now export all materials to PDF.';
   }
   if (!lastStep) {
-    const next = remaining[0]!;
     return isAr
       ? `أقترح الآن: ${prepStepLabel(next, true)}.`
       : `I suggest next: ${prepStepLabel(next, false)}.`;
   }
 
-  // Prefer a logical teaching sequence after the last completion
-  const preferAfter: Record<PrepStepId, PrepStepId[]> = {
-    explanation: ['lesson-plan', 'worksheet', 'activity'],
-    'lesson-plan': ['worksheet', 'activity', 'quiz'],
-    worksheet: ['quiz', 'homework', 'activity'],
-    quiz: ['homework', 'activity', 'worksheet'],
-    activity: ['worksheet', 'quiz', 'homework'],
-    homework: ['quiz', 'activity', 'lesson-plan'],
-  };
-
-  const preferred = preferAfter[lastStep].find(s => remaining.includes(s));
-  const next = preferred ?? remaining[0]!;
-
   if (isAr) {
     if (next === 'worksheet') return 'لنجهّز الآن ورقة عمل.';
     if (next === 'quiz') return 'أنصح باختبار قصير قبل أن نغلق تحضير الدرس.';
-    if (next === 'lesson-plan') return 'أقترح الآن: حضّر خطة الدرس.';
+    if (next === 'lesson-plan') return 'أقترح الآن: جهّز خطة الدرس.';
     if (next === 'activity') return 'لنصمّم نشاطاً صفياً قصيراً.';
     if (next === 'homework') return 'أضف واجباً منزلياً خفيفاً لتثبيت الفكرة.';
     return `أقترح الآن: ${prepStepLabel(next, true)}.`;
@@ -311,6 +357,12 @@ export function markPrepStep(
 export function buildPrepProgressView(
   memory: ChatSessionMemory,
   lang: 'ar' | 'en',
+  /**
+   * Material types موادي already holds for the lesson (`savedPrepArtifacts`),
+   * so the card agrees with the lesson card's count and the chips — it used
+   * to list a plan saved yesterday as remaining and recommend making it.
+   */
+  saved: readonly string[] = [],
 ): PrepProgressView | null {
   if (!memory.prepLessonId && !memory.activeLessonId) return null;
   if (memory.prepCompleted.length === 0 && !memory.activeLessonId) return null;
@@ -323,12 +375,16 @@ export function buildPrepProgressView(
   // Show progress once preparation has started (explanation or any artifact)
   if (memory.prepCompleted.length === 0) return null;
 
-  const done = memory.prepCompleted.map(id => ({
+  const completed: PrepStepId[] = [
+    ...memory.prepCompleted,
+    ...PREP_ARTIFACT_STEPS.filter(s => saved.includes(s) && !memory.prepCompleted.includes(s)),
+  ];
+  const done = completed.map(id => ({
     id,
     label: prepStepLabel(id, isAr),
   }));
   const remaining = PREP_ALL_STEPS
-    .filter(s => !memory.prepCompleted.includes(s))
+    .filter(s => !completed.includes(s))
     .map(id => ({ id, label: prepStepLabel(id, isAr) }));
 
   const allReady = remaining.length === 0;
@@ -336,7 +392,7 @@ export function buildPrepProgressView(
     ? (isAr
         ? 'اكتملت مواد الدرس — يمكنك تصديرها جميعاً إلى PDF.'
         : 'You can now export all materials to PDF.')
-    : nextPrepRecommendation(memory.prepCompleted, memory.lastCompletedPrepStep, isAr);
+    : nextPrepRecommendation(completed, memory.lastCompletedPrepStep, isAr);
 
   return {
     lessonTitle,
@@ -395,18 +451,18 @@ export function detectIntent(query: string): Intent {
   if (/مختصر|باختصار|فقط\s*الإجابة|short\s*answer|briefly|just\s*the\s*answer|اختصره|اجعله\s*أبسط|أجعله\s*أبسط|simplify|shorten/i.test(q)) {
     return 'short';
   }
-  // Bare "خطة" / "إعداد خطة" must map to lesson_plan (chip + short typed shortcuts)
-  if (/^(إعداد\s*)?خطة(\s*درس)?$/i.test(q) || /خطة\s*درس|lesson\s*plan|(^|[\s،,])خطة([\s،,]|$)/i.test(q)) {
-    return 'lesson_plan';
-  }
-  if (/واجب|homework/i.test(q)) return 'homework';
-  if (/ورقة(\s*عمل)?|worksheet/i.test(q)) return 'worksheet';
-  if (/اختبار|تقويم|quiz|assessment/i.test(q)) return 'quiz';
-  if (/نشاط|activity|تعاوني|جماعي|لعبة/i.test(q)) return 'activity';
+  // The material words live in one place, shared with the intent router.
+  const asked = artifactFromAsk(q);
+  if (asked === 'lesson-plan') return 'lesson_plan';
+  if (asked) return asked;
+  if (/ورقة|تعاوني|جماعي/i.test(q)) return /ورقة/.test(q) ? 'worksheet' : 'activity';
   if (/مثال|example|تمارين?\s*محلول|أضف\s*مثالاً?|اضف\s*مثال|add\s*an?\s*example/i.test(q)) {
     return 'example';
   }
-  if (/كيف\s*أشرح|شرح|explain|simplify|بسّ?ط|سهلة|بطريقة|للطلاب\s*الضعفاء|للطلاب\s*المتفوقين/i.test(q)) {
+  if (
+    /كيف\s*أشرح|شرح|explain|simplify|بسّ?ط|سهلة|بطريقة|للطلبة\s*الضعفاء|للطلبة\s*المتفوقين/i.test(q)
+    || isTeachMeAsk(q)
+  ) {
     return 'explain';
   }
   if (isReferentialQuery(q)) return 'follow_up';
@@ -438,7 +494,7 @@ function hashPick<T>(items: T[], seed: string): T {
 function pickAck(isAr: boolean, intent: Intent, seed: string): string {
   const ar: Record<string, string[]> = {
     explain: [
-      'لنبسّطها لطلابك خطوة بخطوة.',
+      'لنبسّطها لطلبتك خطوة بخطوة.',
       'فكرة ممتازة — الشرح الواضح يوفّر وقت الحصة.',
       'حاضر، نبدأ من زاوية تناسب الصف العاشر.',
     ],
@@ -452,7 +508,7 @@ function pickAck(isAr: boolean, intent: Intent, seed: string): string {
     ],
     quiz: [
       'حسناً، نجهّز تقويماً سريعاً يقيس الفهم.',
-      'تمام، اختبار قصير يساعدنا على معرفة أين وصل الطلاب.',
+      'تمام، اختبار قصير يساعدنا على معرفة أين وصل الطلبة.',
     ],
     homework: [
       'حاضر، واجب قصير ومركّز خير من واجب طويل.',
@@ -531,7 +587,7 @@ function actionMenu(isAr: boolean, omitted?: TeachingActionType): string {
         '• خطة درس',
         '• ورقة عمل',
         '• اختبار قصير',
-        '• واجب منزلي',
+        '• واجب بيتي',
         '• نشاط صفي تعاوني',
       ]
     : [
@@ -555,11 +611,14 @@ function actionMenu(isAr: boolean, omitted?: TeachingActionType): string {
 
 export function defaultTeachingActions(): TeachingAction[] {
   return [
-    { type: 'lesson-plan', labelAr: 'خطة درس', labelEn: 'Create lesson plan', emoji: '📄' },
-    { type: 'worksheet', labelAr: 'ورقة عمل', labelEn: 'Create worksheet', emoji: '📝' },
-    { type: 'quiz', labelAr: 'اختبار قصير', labelEn: 'Create quiz', emoji: '❓' },
-    { type: 'homework', labelAr: 'واجب منزلي', labelEn: 'Create homework', emoji: '🏠' },
-    { type: 'activity', labelAr: 'نشاط صفي', labelEn: 'Classroom activity', emoji: '🎯' },
+    // «جهّز …» / "Create …" like the chips under the composer. These were bare
+    // nouns in Arabic and «Classroom activity» in English, so the same five asks
+    // read as an action in one place and a label in another.
+    { type: 'lesson-plan', labelAr: 'جهّز خطة درس', labelEn: 'Create lesson plan', emoji: '📄' },
+    { type: 'worksheet', labelAr: 'جهّز ورقة عمل', labelEn: 'Create worksheet', emoji: '📝' },
+    { type: 'quiz', labelAr: 'جهّز اختباراً قصيراً', labelEn: 'Create quiz', emoji: '❓' },
+    { type: 'homework', labelAr: 'جهّز واجباً منزلياً', labelEn: 'Create homework', emoji: '🏠' },
+    { type: 'activity', labelAr: 'جهّز نشاطاً صفياً', labelEn: 'Create classroom activity', emoji: '🎯' },
   ];
 }
 
@@ -709,7 +768,19 @@ function shortReply(isAr: boolean, lesson: KBLesson, ctx: CurriculumContext): st
   return lines.join('\n');
 }
 
-function shouldAskPedagogicalClarify(
+const FIRST_TIME_FRAMING = /لأول\s*مرة|first_time|first-time|First-time/i;
+const REVIEW_FRAMING = /مراجعة|قبل\s*الاختبار|review/i;
+
+/**
+ * An explanation ask that did not say whether it is a first-time introduction
+ * or a pre-test review — answered as first-time, with review offered after.
+ *
+ * This used to stop and ask «هل هذا شرح للمفهوم لأول مرة، أم مراجعة قبل
+ * الاختبار؟» before explaining anything, and the two answers differed by one
+ * framing sentence: a whole turn spent on a line. Once per lesson, as the
+ * question was — a second explanation of the same lesson is not re-framed.
+ */
+function framingUnstated(
   query: string,
   intent: Intent,
   lessonId: string,
@@ -717,45 +788,16 @@ function shouldAskPedagogicalClarify(
 ): boolean {
   if (intent !== 'explain') return false;
   if (memory.clarifiedLessonIds.includes(lessonId)) return false;
-  if (/لأول\s*مرة|مراجعة|قبل\s*الاختبار|first\s*time|review|revision|introduc/i.test(query)) {
-    return false;
-  }
-  return true;
+  return !FIRST_TIME_FRAMING.test(query) && !REVIEW_FRAMING.test(query);
 }
 
-function buildClarification(
-  query: string,
-  ctx: CurriculumContext,
-  isAr: boolean,
-): TeachingAssistantResult {
-  const text = isAr
-    ? `${contextLine(ctx, true)}\n\nقبل أن أبدأ: هل هذا شرح للمفهوم لأول مرة، أم مراجعة قبل الاختبار؟`
-    : `${contextLine(ctx, false)}\n\nQuick check so I help precisely: is this a first-time introduction, or a review before the test?`;
-
+/** The follow-up chip that re-asks an explanation as a pre-test review. */
+export function reviewFollowUp(query: string, lang: 'ar' | 'en'): { label: string; prompt: string } {
+  const tag = lang === 'ar' ? 'مراجعة قبل الاختبار' : 'review before the test';
+  const q = query.trim();
   return {
-    text,
-    actions: [],
-    needsClarification: true,
-    clarificationOptions: [
-      {
-        id: 'first_time',
-        labelAr: 'شرح لأول مرة',
-        labelEn: 'First-time explanation',
-      },
-      {
-        id: 'review',
-        labelAr: 'مراجعة قبل الاختبار',
-        labelEn: 'Review before the test',
-      },
-    ],
-    clarificationQuery: query,
-    activeLesson: null,
-    memoryPatch: {
-      activeLessonId: ctx.lessonId,
-      activeTopicAr: ctx.lessonTitleAr,
-      activeTopicEn: ctx.lessonTitleEn,
-      clarifiedLessonIds: [ctx.lessonId],
-    },
+    label: lang === 'ar' ? `🔁 ${tag}` : `🔁 Review before the test`,
+    prompt: q ? `${q} — ${tag}` : tag,
   };
 }
 
@@ -802,7 +844,7 @@ function buildDocumentGroundedReply(
       ? `${lead}\n\n**ورقة عمل صفية**\nأ) تمهيد سهل · ب) تدريب متوسط · ج) سؤال أصعب.\nكلها مبنية على مفاهيم الملفات — بدون ملاحظات معلم في ورقة الطالب.\n\nهل تريد نسخة أصعب أو أبسط؟`
       : `${lead}\n\n**In-class worksheet**\nA) Easy warm-up · B) Medium practice · C) Stretch item.\nAll grounded in the uploaded concepts — student sheet only.\n\nWant a harder or simpler version?`,
     homework: isAr
-      ? `${lead}\n\n**واجب منزلي مستقل** (~25 دقيقة)\n1) تدريب مستقل · 2) سؤال تحدٍّ · 3) تأمل قصير.\nمصمم للإنجاز في المنزل اعتمادًا على ${files}.`
+      ? `${lead}\n\n**واجب بيتي مستقل** (~25 دقيقة)\n1) تدريب مستقل · 2) سؤال تحدٍّ · 3) تأمل قصير.\nمصمم للإنجاز في المنزل اعتمادًا على ${files}.`
       : `${lead}\n\n**Independent homework** (~25 min)\n1) Independent practice · 2) Challenge · 3) Short reflection.\nDesigned for home completion using ${files}.`,
     quiz: isAr
       ? `${lead}\n\n**اختبار قصير**\n• اختيار من متعدد · صح/خطأ · سؤال قصير.\nمبني على الأهداف والمفاهيم المستخرجة من الملفات.\nهل أضيف أسئلة بلوم أعلى؟`
@@ -843,6 +885,7 @@ export function buildTeachingAssistantReply(
     routeIntent,
     documentContext,
     documentNames = [],
+    pinnedResourceId,
   } = input;
   const isAr = lang === 'ar';
   let intent = detectIntent(query);
@@ -922,17 +965,7 @@ export function buildTeachingAssistantReply(
 
   const ctx = resolveCurriculumContext(lesson);
 
-  if (mode === 'teacher' && shouldAskPedagogicalClarify(query, intent, lesson.id, memory)) {
-    const clarify = buildClarification(query, ctx, isAr);
-    clarify.activeLesson = lesson;
-    clarify.memoryPatch = {
-      ...clarify.memoryPatch,
-      recentQueries: [...memory.recentQueries, query].slice(-8),
-      lastIntent: intent,
-      clarifiedLessonIds: [...new Set([...memory.clarifiedLessonIds, lesson.id])],
-    };
-    return clarify;
-  }
+  const assumeFirstTime = mode === 'teacher' && framingUnstated(query, intent, lesson.id, memory);
 
   if (intent === 'short') {
     const prepAfter = mode === 'teacher'
@@ -999,13 +1032,13 @@ export function buildTeachingAssistantReply(
   }
 
   // Pedagogical angle if clarified via chip text in query
-  if (/لأول\s*مرة|first_time|first-time|First-time/i.test(query)) {
+  if (assumeFirstTime || FIRST_TIME_FRAMING.test(query)) {
     parts.push(
       isAr
         ? 'سأعامل هذا كشرح تأسيسي لأول مرة: أمثلة بسيطة ثم القاعدة.'
         : 'Treating this as a first-time introduction: simple examples, then the rule.',
     );
-  } else if (/مراجعة|قبل\s*الاختبار|review/i.test(query)) {
+  } else if (REVIEW_FRAMING.test(query)) {
     parts.push(
       isAr
         ? 'سأعامل هذا كمراجعة قبل الاختبار: تركيز على الأخطاء الشائعة وتمارين سريعة.'
@@ -1070,6 +1103,7 @@ export function buildTeachingAssistantReply(
       query,
       lesson,
       limit: 3,
+      pinnedResourceId: pinnedResourceId ?? undefined,
       // A quiz intent now reaches the real test papers. Under the old
       // vocabulary `quiz` covered practice sheets and past papers alike, so
       // asking for quiz material could not prefer either.
@@ -1079,7 +1113,7 @@ export function buildTeachingAssistantReply(
             : intent === 'lesson_plan' ? (['summary', 'worksheet', 'question-bank'] as const)
               : undefined,
     });
-    const packBlock = formatSupportResourcesBlock(pack, isAr ? 'ar' : 'en');
+    const packBlock = formatSupportResourcesBlock(pack, isAr ? 'ar' : 'en', pinnedResourceId ?? undefined);
     if (packBlock) {
       parts.push('');
       parts.push(packBlock);
@@ -1124,6 +1158,7 @@ export function buildTeachingAssistantReply(
     text: parts.join('\n').trim(),
     actions: mode === 'teacher' ? prioritizeActions(intent) : [],
     needsClarification: false,
+    offerReview: assumeFirstTime,
     activeLesson: lesson,
     memoryPatch: {
       activeLessonId: lesson.id,
@@ -1133,7 +1168,9 @@ export function buildTeachingAssistantReply(
       recentQueries: [...memory.recentQueries, query].slice(-8),
       discussedArtifacts: discussed,
       lastIntent: intent,
-      clarifiedLessonIds: memory.clarifiedLessonIds,
+      clarifiedLessonIds: assumeFirstTime
+        ? [...new Set([...memory.clarifiedLessonIds, lesson.id])]
+        : memory.clarifiedLessonIds,
       prepLessonId: prepAfter.prepLessonId,
       prepCompleted: prepAfter.prepCompleted,
       lastCompletedPrepStep: prepAfter.lastCompletedPrepStep,

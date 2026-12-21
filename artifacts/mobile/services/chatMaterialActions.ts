@@ -15,9 +15,29 @@
 import type { ClassroomActivity } from './ai/AIService.ts';
 import type { ChatArtifactData } from './ai/chatArtifacts.ts';
 import type { KBLesson } from './knowledgeBase.ts';
+import type { BookFigure } from './bookFigures.ts';
 import type { MaterialType } from './workspace.ts';
 import { buildDeckFromQuiz, buildDeckFromWorksheet } from './classDeck.ts';
 import { buildLessonDeck } from './lessonSlides.ts';
+import {
+  formatActivityText,
+  formatLessonPlanText,
+  formatQuizText,
+  formatWorksheetText,
+} from './exportText.ts';
+import { formatInfographicText } from './ai/infographic.ts';
+
+/**
+ * Kinds the workspace can store. An infographic is not one yet:
+ * `app/workspace/view.tsx` has no renderer for it, and filing it under another
+ * type would open it in the wrong viewer — the trap described below for
+ * activities. The bubble hides save / add-to-class for it instead.
+ */
+export type SavableKind = Exclude<ChatArtifactData['kind'], 'infographic'>;
+
+export function canSaveArtifact(data: ChatArtifactData): data is Extract<ChatArtifactData, { kind: SavableKind }> {
+  return data.kind !== 'infographic';
+}
 
 /**
  * Workspace type for a chat artifact.
@@ -29,7 +49,7 @@ import { buildLessonDeck } from './lessonSlides.ts';
  * `lesson` and the type sat dead in `MaterialType`. The viewer renders them
  * now, and the type says what the material is.
  */
-export function materialTypeFor(kind: ChatArtifactData['kind']): MaterialType {
+export function materialTypeFor(kind: SavableKind): MaterialType {
   switch (kind) {
     case 'worksheet':
       return 'worksheet';
@@ -53,6 +73,8 @@ export function materialContentFor(data: ChatArtifactData): unknown {
       return data.quiz;
     case 'activity':
       return data.activity;
+    case 'infographic':
+      return data.infographic;
   }
 }
 
@@ -65,7 +87,17 @@ export function materialContentFor(data: ChatArtifactData): unknown {
  * Storing nothing would open the generator blank, which reads as the material
  * having been lost.
  */
-export function materialFormStateFor(topic: string): Record<string, string> {
+export function materialFormStateFor(
+  topic: string,
+  data?: ChatArtifactData,
+  lessonId?: string,
+): Record<string, string> {
+  // A virtual-lab sheet stores the same identity «احفظ في موادي» on the lesson
+  // card does (`virtualLabSavePayload`), so it files and reopens the same way
+  // whichever door it was saved from.
+  if (data?.kind === 'worksheet' && data.worksheet.lab && lessonId) {
+    return { topic, lessonId, materialKind: 'virtual-lab' };
+  }
   return { topic };
 }
 
@@ -78,7 +110,8 @@ export function materialFormStateFor(topic: string): Record<string, string> {
  * nothing would be worse than not offering it — this is the "if applicable".
  */
 export function canPresentArtifact(data: ChatArtifactData): boolean {
-  return data.kind !== 'activity';
+  // An infographic is one page, not a deck.
+  return data.kind !== 'activity' && data.kind !== 'infographic';
 }
 
 export type ArtifactDeckOptions = {
@@ -89,6 +122,16 @@ export type ArtifactDeckOptions = {
   lesson?: KBLesson | null;
   subject?: string;
   grade?: string;
+  /**
+   * Resolves a book figure to a loadable URI — `bookFigureUri` from the
+   * screen. Injected rather than imported to keep this module free of
+   * `react-native`, per the note at the top of the file.
+   *
+   * Without it a deck built from chat carried no book figure at all, while
+   * the same lesson opened from the Slides screen did. Chat was the only
+   * `buildLessonDeck` caller that never passed one.
+   */
+  figureUri?: (figure: BookFigure) => string | null;
 };
 
 /**
@@ -103,7 +146,7 @@ export function deckForArtifact(
   data: ChatArtifactData,
   opts: ArtifactDeckOptions,
 ): ClassroomActivity | null {
-  const { topic, isAr, lesson = null } = opts;
+  const { topic, isAr, lesson = null, figureUri } = opts;
   switch (data.kind) {
     case 'lesson-plan':
       return buildLessonDeck(topic, isAr, {
@@ -111,12 +154,51 @@ export function deckForArtifact(
         plan: data.plan,
         subject: opts.subject,
         grade: opts.grade,
+        figureUri,
       });
     case 'worksheet':
-      return buildDeckFromWorksheet(data.worksheet, topic, isAr, { lesson });
+      return buildDeckFromWorksheet(data.worksheet, topic, isAr, { lesson, figureUri, grade: opts.grade, subject: opts.subject });
     case 'quiz':
-      return buildDeckFromQuiz(data.quiz, topic, isAr, { lesson });
+      return buildDeckFromQuiz(data.quiz, topic, isAr, { lesson, figureUri, grade: opts.grade, subject: opts.subject });
     case 'activity':
+    case 'infographic':
       return null;
+  }
+}
+
+/** The heading and context a chat material was generated with. */
+export type ChatDocumentMeta = { title: string; subject: string; grade: string; duration?: number; lang?: 'ar' | 'en' };
+
+/**
+ * A chat material as text, re-serialised from its structured data so an edited
+ * document copies as edited. `includeAnswers` decides the quiz's and the
+ * worksheet's key: the bubble's «نسخ» asks for the student copy, like every
+ * export menu's default, and the canvas and export keep the teacher text.
+ * Without data or meta there is nothing to re-serialise, so the message text
+ * stands — chat only keeps meta for the kinds it can rebuild.
+ */
+export function chatDocumentText(
+  data: ChatArtifactData | undefined,
+  meta: ChatDocumentMeta | undefined,
+  fallback: string,
+  lang: 'ar' | 'en',
+  opts: { includeAnswers: boolean },
+): string {
+  if (!data || !meta) return fallback;
+  const isAr = (meta.lang ?? lang) === 'ar';
+  const m = { subject: meta.subject, grade: meta.grade, duration: meta.duration };
+  switch (data.kind) {
+    case 'lesson-plan':
+      return formatLessonPlanText(data.plan, meta.title, m, isAr);
+    case 'worksheet':
+      return formatWorksheetText(data.worksheet, meta.title, m, isAr, opts.includeAnswers);
+    case 'quiz':
+      return formatQuizText(data.quiz, meta.title, m, isAr, opts.includeAnswers);
+    case 'activity':
+      return formatActivityText(data.activity, meta.title, m, isAr);
+    case 'infographic':
+      return formatInfographicText(data.infographic, isAr);
+    default:
+      return fallback;
   }
 }

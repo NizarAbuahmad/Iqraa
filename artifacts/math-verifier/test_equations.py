@@ -14,6 +14,8 @@ from __future__ import annotations
 import sys
 
 from verify_core import (
+    UnsafeExpressionError,
+    assert_safe_expr_text,
     parse_solution_set,
     relate_answer_key,
     solve_equation,
@@ -91,6 +93,27 @@ CASES: list[tuple[str, str, str, bool, str]] = [
 # parse must surface as 'indeterminate'/'error'/'unsupported_topic', because
 # the caller deletes a teacher's question on 'distinct' alone.
 KEY_CASES: list[tuple[str, str, str, str, str]] = [
+    # ── a list of one equation's solutions, written with a comma ──
+    # A model writes "x = 1, 3" far more often than "x = 1 or x = 3". It used to
+    # come back 'error: multi-variable answer' and the key was never verified.
+    ("equation_quadratic", "x^2 - 4x + 3 = 0", "x = 1, 3", "equivalent", "comma list, labelled"),
+    ("equation_quadratic", "x^2 - 4x + 3 = 0", "x = 3, 1", "equivalent", "comma list, order is free"),
+    ("equation_quadratic", "x^2 - 4x + 3 = 0", "1, 3", "equivalent", "comma list, bare values"),
+    # The Arabic comma is Arabic script, so the Arabic gate refuses the answer
+    # before it is parsed: «answer_not_latin» means "cannot judge", never "wrong".
+    ("equation_quadratic", "x^2 - 4x + 3 = 0", "x = 1 ، 3", "error", "Arabic comma is refused by the Arabic gate"),
+    ("equation_quadratic", "x^2 - 4x + 3 = 0", "x = 1, x = 3", "equivalent", "comma list, repeated label"),
+    ("equation_quadratic", "x^2 - 4x + 3 = 0", "x = 1, 3 or 3", "distinct", "comma list mixed with 'or' still compared"),
+    ("equation_quadratic", "x^2 - 4x + 3 = 0", "x = 1, 4", "distinct", "comma list with a wrong value"),
+    ("equation_quadratic", "x^2 - 4x + 3 = 0", "x = 1", "distinct", "comma list missing a root"),
+    ("equation_quadratic", "x^2 - 5x + 6 = 2x - 3", "x = (7 + sqrt(13))/2, (7 - sqrt(13))/2", "equivalent", "comma list of surds"),
+    # …and everything that is NOT clearly a list of one equation's solutions
+    # stays refused rather than guessed at.
+    ("equation_quadratic", "x^2 - 4x + 3 = 0", "x = 1, y = 3", "error", "two variables is a system"),
+    ("equation_quadratic", "x^2 - 4x + 3 = 0", "(1, 3)", "error", "a point is not a solution list"),
+    ("equation_quadratic", "x^2 - 4x + 3 = 0", "x = 1,3", "error", "no space after the comma is ambiguous"),
+    ("equation_linear", "x + 1 = 1001", "x = 1,000", "error", "a thousands separator is not a list"),
+    ("equation_linear", "2x = 5", "x = 2,5", "error", "a decimal comma is not a list"),
     # ── the key is right, in several spellings a model actually writes ──
     ("derivative_polynomial", "x**3 - 4x", "3x^2 - 4", "equivalent", "derivative key, caret form"),
     ("derivative_polynomial", "x**3 - 4x", "3*x**2 - 4", "equivalent", "derivative key, python form"),
@@ -116,6 +139,62 @@ KEY_CASES: list[tuple[str, str, str, str, str]] = [
     ("equation_quadratic", "x^2 - 5x + 6 = 0", "x = 2 أو x = 3", "equivalent", "set spelled with أو"),
     ("equation_linear", "2x + 5 = 13", "x = 4 فقط", "equivalent", "set spelled with فقط"),
     ("trigonometry_identity", "sin(x)", "cos(x)", "unsupported_topic", "topic with no solver"),
+    # ── `evaluate`: a closed expression, compared to the number the lesson shows.
+    # Every wrong key below is one the 2026-11-01 review of 50 generated lesson
+    # explanations actually found (5 cm for 10/√3, a mean of 4.8 for 5.2, a Q2 of
+    # 20 for 20.9); a pass here means the check would have caught it.
+    ("evaluate", "10*sin(30°)/sin(60°)", "5.77", "equivalent", "law of sines, rounded to 2 dp"),
+    ("evaluate", "10*sin(30°)/sin(60°)", "5.7735", "equivalent", "law of sines, 4 dp"),
+    ("evaluate", "10*sin(30 deg)/sin(60 deg)", "5.8", "equivalent", "law of sines, rounded to 1 dp"),
+    ("evaluate", "10*sin(30°)/sin(60°)", "5.7", "equivalent", "a truncated value is still that value"),
+    ("evaluate", "10*sin(30°)/sin(60°)", "6", "equivalent", "rounded to a whole number"),
+    ("evaluate", "10*sin(30°)/sin(60°)", "5", "distinct", "5 cm was keyed for 5.77 cm"),
+    ("evaluate", "10*sin(30°)/sin(60°)", "5.2", "distinct", "wrong at the first decimal"),
+    ("evaluate", "10*sin(30°)/sin(60°)", "10*sqrt(3)/3", "equivalent", "exact surd form"),
+    ("evaluate", "10*sin(30°)/sin(60°)", "10*sqrt(3)/2", "distinct", "wrong surd"),
+    ("evaluate", "(1*1 + 4*4 + 5*7)/10", "5.2", "equivalent", "grouped mean"),
+    ("evaluate", "(1*1 + 4*4 + 5*7)/10", "4.8", "distinct", "the grouped mean keyed as 4.8"),
+    ("evaluate", "19.5 + (10 - 8)/7*5", "20.9", "equivalent", "ogive median, 1 dp"),
+    ("evaluate", "19.5 + (10 - 8)/7*5", "20", "distinct", "the median keyed as the class limit"),
+    ("evaluate", "2*86", "172", "equivalent", "an integer key"),
+    ("evaluate", "10/3", "3.33", "equivalent", "repeating decimal"),
+    ("evaluate", "10/3", "3.34", "distinct", "off in the last place by rounding the wrong way"),
+    ("evaluate", "-7/2", "-3.5", "equivalent", "negative"),
+    ("evaluate", "1/2*12*7*sin(45°)", "21*sqrt(2)", "equivalent", "triangle area, exact"),
+    ("evaluate", "1/2*12*7*sin(45°)", "29.7", "equivalent", "triangle area, 1 dp"),
+    ("evaluate", "x + 1", "2", "error", "an unknown is not a value to compare"),
+    ("evaluate", "(1*1", "3", "error", "unparseable question"),
+    ("evaluate", "10/3", "الإجابة ثلاثة", "error", "prose key"),
+    ("evaluate", "10/3", "3.3 cm", "error", "a unit left on the key is not judged"),
+    # ── `system_solutions`: simultaneous equations in x and y, solutions as points.
+    ("system_solutions", "y = x^2 + 6x; y = -x^2 + 24x", "(0, 0), (9, 135)", "equivalent", "two parabolas"),
+    ("system_solutions", "y = x^2 + 6x; y = -x^2 + 24x", "(9, 135), (0, 0)", "equivalent", "order does not matter"),
+    ("system_solutions", "y = x^2 + 6x; y = -x^2 + 24x", "(0, 0) و (9, 135)", "equivalent", "Arabic 'and' between points"),
+    ("system_solutions", "y = x^2 + 6x; y = -x^2 + 24x", "(0, 0), (9, 63)", "distinct", "(9, 63) was keyed for (9, 135)"),
+    ("system_solutions", "y = x^2 + 6x; y = -x^2 + 24x", "(0, 0)", "distinct", "a missing solution"),
+    ("system_solutions", "y = x - 1; y = x^2 - 3x + 1", "(2 + sqrt(2), 1 + sqrt(2)), (2 - sqrt(2), 1 - sqrt(2))", "equivalent", "surd solutions"),
+    ("system_solutions", "y = x - 1; y = x^2 - 3x + 1", "(1, 0), (3, 2)", "distinct", "points that satisfy neither equation"),
+    ("system_solutions", "x + y = 5; x - y = 1", "(3, 2)", "equivalent", "a linear system"),
+    ("system_solutions", "y = x^2; y = x^2 + 1", "(0, 0)", "error", "no real solution: nothing to compare with"),
+    ("system_solutions", "y = x", "(1, 1)", "error", "one equation is not a system"),
+    ("system_solutions", "y = x^2 + 6x; y = -x^2 + 24x", "الحل نقطتا التقاطع", "error", "prose key"),
+    ("system_solutions", "((", "(1, 1)", "error", "unparseable question"),
+]
+
+
+# Resource guards (verify_core._assert_cheap). These pass the character and name
+# gate and are plainly maths, but each runs until the service's 2 s timeout
+# kills its single worker. They must be refused before SymPy computes them...
+EXHAUSTING = [
+    "9**9**9**9", "9^9^9^9", "10**10**8", "9** 9 **9", "9**(9**9)", "x^y^z",
+    "(10**9)**(10**9)", "9**99999", "2^123456", "factorial(999999999)",
+    "factorial(factorial(9))", "factorial(3+4)",
+]
+# ...while every shape a Grade-10 key actually uses must still get through.
+ORDINARY = [
+    "x^2 - 5x + 6", "x**2*y**2", "x^2y^2", "x^2 y^2", "(x+1)^2 + (x-1)^2",
+    "2^10", "10^6", "(x^2)^3", "(2x)^3", "x**-1", "2^n", "sqrt(2)^2",
+    "factorial(5)", "factorial(n)", "x^(1/2)", "3x^2 + 2x - 1", "12500",
 ]
 
 
@@ -231,7 +310,39 @@ def main() -> int:
         failures += 1
         print(f"FAIL  an unparseable key was reported as a wrong key: {unparseable}")
 
-    total = len(CASES) + len(KEY_CASES) + 10
+    # `parse_expr` is eval-based. Before the input gate, this string ran
+    # `os.getpid()` on the service and came back `verified: True`. It must
+    # now be refused before SymPy sees it — and refused as a parse failure,
+    # never executed and never reported as a *wrong* key.
+    injected = "__import__('os').getpid()"
+    executed = verify_item("derivative_polynomial", injected, "0")
+    if executed["verified"] or "verify_error" not in (executed["error"] or ""):
+        failures += 1
+        print(f"FAIL  injected code was not refused: {executed}")
+    injected_key = relate_answer_key("derivative_polynomial", "x**2", injected)
+    if injected_key["relation"] != "error":
+        failures += 1
+        print(f"FAIL  injected key was not refused as an error: {injected_key}")
+    attribute = verify_item("equation_linear", "x.real = 3", "x = 3")
+    if attribute["verified"]:
+        failures += 1
+        print(f"FAIL  attribute access reached the parser: {attribute}")
+
+    for text in EXHAUSTING:
+        try:
+            assert_safe_expr_text(text)
+        except UnsafeExpressionError:
+            continue
+        failures += 1
+        print(f"FAIL  an exhausting expression passed the gate: {text}")
+    for text in ORDINARY:
+        try:
+            assert_safe_expr_text(text)
+        except UnsafeExpressionError as exc:
+            failures += 1
+            print(f"FAIL  an ordinary expression was refused ({exc}): {text}")
+
+    total = len(CASES) + len(KEY_CASES) + 13 + len(EXHAUSTING) + len(ORDINARY)
     print(f"{total - failures}/{total} checks passed")
     return 1 if failures else 0
 

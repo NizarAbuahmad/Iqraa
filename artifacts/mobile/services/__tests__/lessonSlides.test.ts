@@ -23,11 +23,12 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  BOOK_FIGURE_MAX, bookFigureCaption, buildLessonDeck, splitChecks, splitExample,
-  splitWarmup, withoutSlide,
+  BOOK_FIGURE_MAX, BOOK_PAGE_SLIDE_MAX, MAX_TEACHING_PHOTOS, bookFigureCaption, bookPageSlides, buildLessonDeck, numberedBookTitles, splitChecks, splitExample,
+  splitWarmup, teachingPhotoTargets, usableTeaching, withoutSlide,
 } from '../lessonSlides.ts';
 import { figuresForLesson } from '../bookFigures.ts';
-import { getLessonsForUnit, getUnitsForSubjectGrade } from '../knowledgeBase.ts';
+import { KB_LESSONS } from '../knowledgeBase.ts';
+import pageLinks from '../../../../knowledge-base/book-page-links.json' with { type: 'json' };
 import type { ActivitySlide, LessonPlanOutput } from '../ai/AIService.ts';
 import type { KBLesson } from '../knowledgeBase.ts';
 
@@ -64,7 +65,7 @@ const PLAN: LessonPlanOutput = {
   guidedPractice: 'حل تمرينين معًا.',
   independentPractice: 'حل ٤ تمارين فرديًا.',
   closure: 'لخّص الخطوات الثلاث.',
-  assessment: 'بطاقة خروج.',
+  assessment: 'غلق الدرس.',
   differentiation: 'أعطِ المتقدمين معادلة بمعاملات كسرية.',
   homework: 'تمارين ١-٦ صفحة ٧٢.',
 };
@@ -144,6 +145,87 @@ describe('worked examples', () => {
   });
 });
 
+describe('practice slides', () => {
+  // guidedPractice/independentPractice are the teacher's facilitation notes
+  // (LESSON_STYLE_RULES_AR/EN in prompts.ts write them as pedagogy, never as
+  // a line meant for a student to read off the screen). Projecting that
+  // narration used to be exactly what this deck did.
+  it('never projects the teacher narration onto the class-facing content', () => {
+    const deck = buildLessonDeck('x', true, { lesson: LESSON, plan: PLAN });
+    const guided = deck.slides.find(s => s.title.includes('تدريب موجّه'));
+    const independent = deck.slides.find(s => s.title.includes('تدريب مستقل'));
+    assert.ok(guided);
+    assert.ok(independent);
+    assert.equal(guided!.content.includes(PLAN.guidedPractice), false);
+    assert.equal(independent!.content.includes(PLAN.independentPractice), false);
+  });
+
+  it('keeps the full narration available to the teacher panel', () => {
+    const deck = buildLessonDeck('x', true, { lesson: LESSON, plan: PLAN });
+    const guided = deck.slides.find(s => s.title.includes('تدريب موجّه'));
+    const independent = deck.slides.find(s => s.title.includes('تدريب مستقل'));
+    assert.equal(guided!.teacher?.teachingTips, PLAN.guidedPractice);
+    assert.equal(independent!.teacher?.teachingTips, PLAN.independentPractice);
+  });
+
+  // The split above leaves these two slides with a single projected line, so
+  // they look broken on a wall. `teacherLed` is what lets the presenter say
+  // the substance is one tap away, and it has to stay ON exactly these two:
+  // the warm-up and example slides share the type AND the teacher panel but
+  // carry real content, so a cue on them would be noise.
+  it('marks the practice slides as teacher-led, and only those', () => {
+    const deck = buildLessonDeck('x', true, { lesson: LESSON, plan: PLAN });
+    const guided = deck.slides.find(s => s.title.includes('تدريب موجّه'));
+    const independent = deck.slides.find(s => s.title.includes('تدريب مستقل'));
+    assert.equal(guided!.teacherLed, true);
+    assert.equal(independent!.teacherLed, true);
+
+    const flagged = deck.slides.filter(s => s.teacherLed).map(s => s.title);
+    assert.equal(flagged.length, 2, `unexpected teacher-led slides: ${flagged.join(' | ')}`);
+
+    // A cue that points at an empty panel is worse than no cue.
+    for (const s of deck.slides.filter(x => x.teacherLed)) {
+      assert.ok(s.teacher?.teachingTips, `${s.title} is teacher-led with no teachingTips`);
+    }
+  });
+});
+
+describe('hook / introduction', () => {
+  // PLAN.introduction ('ابدأ بسؤال عن مساحة حديقة.') has no quoted or
+  // colon-introduced question, so splitWarmup falls through — the same
+  // "narration, not a class-facing line" case as guidedPractice above.
+  // It used to project «لنبدأ بسؤال يهيّئنا لموضوع اليوم.» here: a slide
+  // announcing a question and then asking none.
+  it('drops the warm-up slide when there is no question to lift', () => {
+    const deck = buildLessonDeck('x', true, { lesson: LESSON, plan: PLAN });
+    assert.equal(deck.slides.some(s => s.title.includes('تمهيد')), false);
+    assert.equal(deck.slides.some(s => s.content.includes(PLAN.introduction)), false);
+  });
+
+  it('still projects a lifted question directly, unchanged', () => {
+    const quoted: LessonPlanOutput = { ...PLAN, introduction: 'اسأل الطلبة: "كم يساوي محيط المربع؟" ثم استمع لإجاباتهم.' };
+    const deck = buildLessonDeck('x', true, { lesson: LESSON, plan: quoted });
+    const warmup = deck.slides.find(s => s.title.includes('تمهيد'));
+    assert.equal(warmup!.content, 'كم يساوي محيط المربع؟');
+  });
+});
+
+describe('closure', () => {
+  it('projects the synthesized summary, not the teacher narration', () => {
+    const deck = buildLessonDeck('x', true, { lesson: LESSON, plan: PLAN });
+    const summary = deck.slides.find(s => s.type === 'summary');
+    assert.ok(summary);
+    assert.equal(summary!.content.includes(PLAN.closure), false);
+    assert.equal(summary!.teacher?.teachingTips, PLAN.closure);
+  });
+
+  it('needs no teacher panel when the plan has no closure text', () => {
+    const deck = buildLessonDeck('x', true, { lesson: LESSON, plan: { ...PLAN, closure: '' } });
+    const summary = deck.slides.find(s => s.type === 'summary');
+    assert.equal(summary!.teacher, undefined);
+  });
+});
+
 describe('missing sections', () => {
   it('omits rather than pads when there is no plan', () => {
     const deck = buildLessonDeck('x', true, { lesson: LESSON, plan: null });
@@ -169,7 +251,7 @@ describe('missing sections', () => {
 describe('language', () => {
   it('reads the English fields when building an English deck', () => {
     const deck = buildLessonDeck('Solving Quadratic Equations', false, { lesson: LESSON, plan: PLAN });
-    const concepts = deck.slides.filter(s => s.title.startsWith('Idea'));
+    const concepts = deck.slides.filter(s => s.title.includes('Key Ideas'));
     assert.ok(concepts.length > 0);
     assert.ok(concepts[0].content.includes('Standard form'));
     assert.equal(concepts.some(s => s.content.includes('الصيغة')), false);
@@ -177,8 +259,68 @@ describe('language', () => {
 
   it('reads the Arabic fields when building an Arabic deck', () => {
     const deck = buildLessonDeck('حل المعادلات التربيعية', true, { lesson: LESSON });
-    const concepts = deck.slides.filter(s => s.title.startsWith('الفكرة'));
+    const concepts = deck.slides.filter(s => s.title.includes('أفكار الدرس'));
     assert.ok(concepts[0].content.includes('الصيغة العامة'));
+  });
+});
+
+describe('concept slides', () => {
+  const withConcepts = (keyConceptsAr: string[], extra: Partial<KBLesson> = {}) =>
+    buildLessonDeck('معادلة الدائرة', true, { lesson: { ...LESSON, keyConceptsAr, ...extra } });
+
+  it('never titles a slide «الفكرة n»', () => {
+    const deck = withConcepts(['المركز (h, k) ونصف القطر r', 'إكمال المربع لإيجاد المركز']);
+    assert.equal(deck.slides.some(s => s.title.startsWith('الفكرة')), false);
+  });
+
+  it('groups bare one-line concepts onto one bulleted slide', () => {
+    const deck = withConcepts(['المركز (h, k) ونصف القطر r', 'إكمال المربع لإيجاد المركز']);
+    const ideas = deck.slides.filter(s => s.title.includes('أفكار الدرس'));
+    assert.equal(ideas.length, 1);
+    assert.equal(ideas[0]!.content, '• المركز (h, k) ونصف القطر r\n• إكمال المربع لإيجاد المركز');
+  });
+
+  it('keeps bare concepts together when a titled one falls between them', () => {
+    const deck = withConcepts(['المركز (h, k) ونصف القطر r', 'الصورة العامة: x²+y²+Dx+Ey+F=0', 'إكمال المربع لإيجاد المركز']);
+    const titles = deck.slides.map(s => s.title);
+    assert.equal(titles.filter(t => t.includes('أفكار الدرس')).length, 1);
+    assert.ok(titles.indexOf('💡 أفكار الدرس') < titles.indexOf('الصورة العامة'));
+  });
+
+  it('titles a labelled concept by its own label', () => {
+    const deck = withConcepts(['الصورة العامة: x²+y²+Dx+Ey+F=0']);
+    const slide = deck.slides.find(s => s.title === 'الصورة العامة');
+    assert.ok(slide);
+    assert.equal(slide!.content, 'x²+y²+Dx+Ey+F=0');
+  });
+
+  it('drops a concept the rule slide already states', () => {
+    const deck = withConcepts(['معادلة الدائرة: (x−h)²+(y−k)²=r²', 'إكمال المربع لإيجاد المركز'], {
+      rulesAr: ['معادلة الدائرة: (x−h)² + (y−k)² = r²'],
+    });
+    const formulaSlides = deck.slides.filter(s => s.content.replace(/\s+/g, '').includes('(x−h)²+(y−k)²=r²'));
+    assert.equal(formulaSlides.length, 1, formulaSlides.map(s => s.title).join(' | '));
+  });
+});
+
+describe('cover and summary', () => {
+  const twoSentences = { ...LESSON, summaryAr: 'المعادلة التربيعية لها جذران على الأكثر. نحلّها بالتحليل إلى عاملين.' };
+
+  it('keeps the book summary off the cover', () => {
+    const deck = buildLessonDeck('x', true, { lesson: twoSentences, subject: 'الرياضيات', grade: 'الصف العاشر' });
+    assert.equal(deck.slides[0]!.content, 'الرياضيات · الصف العاشر');
+  });
+
+  it('closes on the book summary as takeaways', () => {
+    const deck = buildLessonDeck('x', true, { lesson: twoSentences });
+    const summary = deck.slides.find(s => s.type === 'summary')!;
+    assert.equal(summary.content, '• المعادلة التربيعية لها جذران على الأكثر\n• نحلّها بالتحليل إلى عاملين');
+  });
+
+  it('falls back to the outcomes when the summary is a single sentence', () => {
+    const deck = buildLessonDeck('x', true, { lesson: LESSON });
+    const summary = deck.slides.find(s => s.type === 'summary')!;
+    assert.ok(summary.content.includes('حل المعادلة التربيعية بالتحليل'));
   });
 });
 
@@ -240,6 +382,40 @@ describe('splitExample', () => {
     assert.equal(problem, 'x + 1 = 5');
     assert.equal(answer, '');
   });
+
+  // The book's own examples, as stored. The colon form used to be projected
+  // whole — answer included — and an arrow chain left its working on the wall.
+  it('hides the answer of a «givens: solution» example behind the reveal', () => {
+    assert.deepEqual(
+      splitExample('دائرة مركزها (2,−3) ونصف قطرها 5: (x−2)²+(y+3)²=25'),
+      ['دائرة مركزها (2,−3) ونصف قطرها 5', '(x−2)²+(y+3)²=25'],
+    );
+    assert.deepEqual(
+      splitExample('v = ⟨3, 4⟩: |v| = √(9+16) = √25 = 5'),
+      ['v = ⟨3, 4⟩', '|v| = √(9+16) = √25 = 5'],
+    );
+  });
+
+  it('keeps the working with the answer, not with the question', () => {
+    const [problem, answer] = splitExample("f(x) = −x² + 4x: f'(x) = −2x + 4 = 0 → x = 2، قيمة عظمى = f(2) = 4");
+    assert.equal(problem, 'f(x) = −x² + 4x');
+    assert.ok(answer.startsWith("f'(x)") && answer.includes('→ x = 2'));
+  });
+
+  it('splits at the last colon when the givens themselves contain one', () => {
+    const [problem, answer] = splitExample('مثلث قائم: الوتر=10، مقابل زاوية A = 6: sin A = 6/10 = 0.6 → A = 37°');
+    assert.equal(problem, 'مثلث قائم: الوتر=10، مقابل زاوية A = 6');
+    assert.equal(answer, 'sin A = 6/10 = 0.6 → A = 37°');
+  });
+
+  it('never hides a definition that has no working in it', () => {
+    assert.deepEqual(splitExample('الفاعل: اسم مرفوع يأتي بعد الفعل'), ['الفاعل: اسم مرفوع يأتي بعد الفعل', '']);
+    assert.deepEqual(splitExample('النسبة 3:4 بين العددين'), ['النسبة 3:4 بين العددين', '']);
+  });
+
+  it('lets an explicit label win over a colon in the answer', () => {
+    assert.deepEqual(splitExample('احسب المساحة الجواب: A = 5 × 4 = 20'), ['احسب المساحة', 'A = 5 × 4 = 20']);
+  });
 });
 
 // ── Formative checks ─────────────────────────────────────────────────────────
@@ -275,7 +451,7 @@ describe('formative checks in the lesson deck', () => {
       checks: [mcq(1), mcq(2), mcq(3), mcq(4), mcq(5)],
     });
     assert.equal(checkTitles(deck.slides, 'تحقّق سريع').length, 2);
-    assert.equal(checkTitles(deck.slides, 'تذكرة الخروج ').length, 3);
+    assert.equal(checkTitles(deck.slides, 'غلق الدرس ').length, 3);
   });
 
   it('puts one mid-lesson check before the worked examples and one after', () => {
@@ -300,8 +476,8 @@ describe('formative checks in the lesson deck', () => {
       checks: [mcq(1), mcq(2), mcq(3), mcq(4), mcq(5)],
     });
     const summary = deck.slides.findIndex(s => s.type === 'summary');
-    const divider = deck.slides.findIndex(s => s.type === 'divider' && s.content.includes('تذكرة الخروج'));
-    const firstTicket = deck.slides.findIndex(s => s.title.includes('تذكرة الخروج '));
+    const divider = deck.slides.findIndex(s => s.type === 'divider' && s.title.includes('غلق الدرس'));
+    const firstTicket = deck.slides.findIndex(s => s.title.includes('غلق الدرس '));
     assert.ok(summary >= 0 && divider > summary, 'divider follows the summary');
     assert.equal(firstTicket, divider + 1);
   });
@@ -336,7 +512,7 @@ describe('formative checks in the lesson deck', () => {
     // Three is one short of an exit ticket worth the name, so all three stay
     // mid-lesson — nothing is dropped and no one-question section appears.
     assert.equal(checkTitles(deck.slides, 'تحقّق سريع').length, 3);
-    assert.equal(checkTitles(deck.slides, 'تذكرة الخروج').length, 0);
+    assert.equal(checkTitles(deck.slides, 'غلق الدرس').length, 0);
   });
 
   it('refuses a question slide with no usable options', () => {
@@ -389,14 +565,11 @@ describe('formative checks in the lesson deck', () => {
       checks: [mcq(1), mcq(2), mcq(3), mcq(4), mcq(5)],
     });
     // The book example still numbers as an example; a check is keyed by its
-    // section title, because "تذكرة الخروج 1" is the first exit-ticket
+    // section title, because "غلق الدرس 1" is the first exit-ticket
     // question and not the first question in the deck.
     assert.ok(deck.answerKey.some(k => k.startsWith('مثال 1:')));
-    // Titles are bilingual now ("✋ تحقّق سريع 1 · Quick Check 1") since the
-    // check's own question/options can come back in either language — match
-    // on the Arabic half plus the answer rather than the whole prefix.
     assert.ok(deck.answerKey.some(k => k.includes('✋ تحقّق سريع 1') && k.endsWith(': ب1')));
-    assert.ok(deck.answerKey.some(k => k.includes('🎫 تذكرة الخروج 1') && k.endsWith(': ب3')));
+    assert.ok(deck.answerKey.some(k => k.includes('🎫 غلق الدرس 1') && k.endsWith(': ب3')));
   });
 
   it('leaves open checks out of the answer key rather than printing a blank row', () => {
@@ -529,7 +702,7 @@ describe('checks that point at a figure', () => {
 
 describe('splitWarmup', () => {
   it('projects only the question and keeps the stage directions for the teacher', () => {
-    const intro = `ابدأ بطرح السؤال: “أين نلتقي بالأقواس في حياتنا؟” سجّل إجابات الطلاب على السبورة.`;
+    const intro = `ابدأ بطرح السؤال: “أين نلتقي بالأقواس في حياتنا؟” سجّل إجابات الطلبة على السبورة.`;
     const { projected, notes } = splitWarmup(intro);
     assert.equal(projected, 'أين نلتقي بالأقواس في حياتنا؟');
     assert.equal(notes, intro);
@@ -545,7 +718,7 @@ describe('splitWarmup', () => {
   });
 
   it('projects the text unchanged when there is no quoted or colon-introduced question', () => {
-    const intro = 'لعبة ما أعرفه: يكتب الطلاب ما يعرفونه عن الدرس.';
+    const intro = 'لعبة ما أعرفه: يكتب الطلبة ما يعرفونه عن الدرس.';
     assert.deepEqual(splitWarmup(intro), { projected: intro, notes: '' });
   });
 });
@@ -577,15 +750,53 @@ describe('book figures on the deck', () => {
   const uri = (f: { file: string }) => `asset://${f.file}`;
   const figureSlides = (deck: { slides: ActivitySlide[] }) =>
     deck.slides.filter(s => s.type === 'media' && s.mediaUrl?.startsWith('asset://'));
+  /**
+   * A figure attached BESIDE a slide's text rather than given its own slide.
+   *
+   * The rule slide takes the first figure this way, so counting only
+   * standalone `media` slides now under-counts what a lesson actually shows —
+   * which is the whole point of the change and the reason these assertions
+   * moved rather than being deleted.
+   */
+  const sideFigures = (deck: { slides: ActivitySlide[] }) =>
+    deck.slides.filter(s => s.sideImageUrl?.startsWith('asset://'));
+  const allFigures = (deck: { slides: ActivitySlide[] }) =>
+    [...sideFigures(deck).map(s => s.sideImageUrl), ...figureSlides(deck).map(s => s.mediaUrl)];
 
   it('shows the lesson\'s own figures, captioned with the page', () => {
     const deck = buildLessonDeck('نظام معادلات', true, { lesson: WITH_FIGURES, figureUri: uri });
-    const shown = figureSlides(deck);
+    const shown = allFigures(deck);
     assert.ok(shown.length > 0, 'the lesson has figures and they reached the deck');
     const expected = figuresForLesson(WITH_FIGURES.id).slice(0, BOOK_FIGURE_MAX);
-    assert.deepEqual(shown.map(s => s.mediaUrl), expected.map(uri));
-    // The page number is what lets a teacher check the slide against the book.
-    for (const s of shown) assert.match(s.mediaCaption ?? '', /صفحة/);
+    assert.deepEqual(shown, expected.map(uri));
+    // The page number is what lets a teacher check the slide against the book,
+    // whether it is beside the text or on a slide of its own.
+    for (const s of figureSlides(deck)) assert.match(s.mediaCaption ?? '', /صفحة/);
+    for (const s of sideFigures(deck)) assert.match(s.sideImageCaption ?? '', /صفحة/);
+  });
+
+  it('puts the first one BESIDE the rule it illustrates, not on the next slide', () => {
+    // The deck was a single column throughout, so «العمود النازل من المركز
+    // ينصّف الوتر» and the book's drawing of exactly that were a click apart.
+    const deck = buildLessonDeck('نظام معادلات', true, { lesson: WITH_FIGURES, figureUri: uri });
+    const rule = deck.slides.find(s => s.title.includes('القاعدة'));
+    assert.ok(rule, 'the fixture lesson states a rule');
+    assert.ok(rule!.sideImageUrl?.startsWith('asset://'), 'the rule slide carries the figure');
+    assert.match(rule!.sideImageCaption ?? '', /صفحة/);
+    // And it is not ALSO a slide of its own.
+    assert.ok(
+      !figureSlides(deck).some(s => s.mediaUrl === rule!.sideImageUrl),
+      'the same figure must not appear twice',
+    );
+  });
+
+  it('leaves every figure standalone when the lesson states no rule', () => {
+    // Nothing to sit beside, so nothing is attached and the deck is exactly
+    // what it was before the split layout existed.
+    const noRule: KBLesson = { ...WITH_FIGURES, rulesAr: [], rulesEn: [] };
+    const deck = buildLessonDeck('نظام معادلات', true, { lesson: noRule, figureUri: uri });
+    assert.equal(sideFigures(deck).length, 0);
+    assert.equal(figureSlides(deck).length, BOOK_FIGURE_MAX);
   });
 
   it('caps them, so a six-figure lesson is not six slides of looking', () => {
@@ -594,24 +805,30 @@ describe('book figures on the deck', () => {
     const deck = buildLessonDeck('اقترانات نسبية', true, {
       lesson: { ...LESSON, id: 'kbl-math-s2-nccd-u5_l2' }, figureUri: uri,
     });
-    assert.equal(figureSlides(deck).length, BOOK_FIGURE_MAX);
+    // The cap is on figures shown, not on slides spent — one of them may now
+    // be riding along beside the rule instead of occupying a slide.
+    assert.equal(allFigures(deck).length, BOOK_FIGURE_MAX);
   });
 
   it('adds nothing when no resolver is passed — the pre-figures deck', () => {
     const before = buildLessonDeck('نظام معادلات', true, { lesson: WITH_FIGURES });
-    assert.equal(figureSlides(before).length, 0);
+    assert.equal(allFigures(before).length, 0);
   });
 
   it('drops a figure the bundler never got, rather than rendering it broken', () => {
     const deck = buildLessonDeck('نظام معادلات', true, {
       lesson: WITH_FIGURES, figureUri: () => null,
     });
-    assert.equal(figureSlides(deck).length, 0);
+    assert.equal(allFigures(deck).length, 0);
+    // And the rule slide stays a plain single column rather than reserving
+    // half its width for a picture that never arrives.
+    const rule = deck.slides.find(s => s.title.includes('القاعدة'));
+    assert.equal(rule?.sideImageUrl, undefined);
   });
 
   it('adds nothing for a lesson with no figures at all', () => {
     const deck = buildLessonDeck('درس بلا أشكال', true, { lesson: LESSON, figureUri: uri });
-    assert.equal(figureSlides(deck).length, 0);
+    assert.equal(allFigures(deck).length, 0);
   });
 
   it('keeps slide numbers consecutive with figures inserted', () => {
@@ -640,47 +857,27 @@ describe('bookFigureCaption', () => {
   });
 });
 
-describe('bilingual chrome titles for the English subject', () => {
-  // Reported from the running app: a Grade 10 English-track deck's "مفردات
-  // الدرس" (Key Vocabulary) heading was Arabic-only even though the lesson
-  // itself teaches English — a teacher or student who does not read the
-  // Arabic label has no idea what the slide is. `opts.subject` is localised
-  // (the caller passes "English" or «اللغة الإنجليزية» depending on the app's
-  // UI language), so both spellings must trigger it.
-  const ENGLISH_PLAN: LessonPlanOutput = { ...PLAN, subject: 'English' };
-
-  it('shows every section heading in both languages when subject is English', () => {
-    const deck = buildLessonDeck('Farm Equipment', true, {
-      plan: ENGLISH_PLAN, subject: 'English',
+describe('one language per deck', () => {
+  // English-subject decks used to carry bilingual headings («مفردات الدرس ·
+  // Key Vocabulary») over an Arabic-UI deck. They are now built in English
+  // (`contentLang`), so the headings are English and nothing else.
+  it('builds an English-subject deck with English-only headings', () => {
+    // A real English-track KB lesson, named rather than taken as `[0]` of its
+    // unit list — general English arrived in front of the vocational tracks on
+    // 2026-09-05 and a positional pick silently became a lesson with no key
+    // terms, so the vocabulary slide asserted on stopped existing.
+    const englishLesson = KB_LESSONS.find(l => l.id === 'kbl-eng-agri-s1-nccd-u1_l1')!;
+    assert.ok(englishLesson, 'the agriculture-track lesson still exists');
+    const deck = buildLessonDeck(englishLesson.titleEn, false, {
+      lesson: englishLesson, subject: 'English',
+      checks: [mcq(1), mcq(2), mcq(3), mcq(4), mcq(5)],
     });
-    const summary = deck.slides.find(s => s.type === 'summary')!;
-    assert.match(summary.title, /ملخص الدرس/);
-    assert.match(summary.title, /Lesson Summary/);
-  });
-
-  it('recognises the Arabic subject label too', () => {
-    const deck = buildLessonDeck('معدات المزرعة', true, {
-      plan: ENGLISH_PLAN, subject: 'اللغة الإنجليزية',
-    });
-    const summary = deck.slides.find(s => s.type === 'summary')!;
-    assert.match(summary.title, /Lesson Summary/);
-  });
-
-  it('trusts the lesson\'s own book over the subject string when both are present', () => {
-    // A real English-track KB lesson (Grade 10 Agriculture, Unit 1) rather
-    // than a fabricated unitId — getBookForLesson resolves through the real
-    // KB_UNITS/KB_BOOKS tables, so a made-up id would just resolve to nothing.
-    const unit = getUnitsForSubjectGrade('english', 'grade-10')[0]!;
-    const englishLesson = getLessonsForUnit(unit.id)[0]!;
-    const deck = buildLessonDeck(englishLesson.titleAr, true, {
-      lesson: englishLesson, plan: ENGLISH_PLAN,
-      // Deliberately wrong subject string — a mismatched caller must not
-      // suppress the bilingual heading the book itself calls for.
-      subject: 'الرياضيات',
-    });
-    const vocab = deck.slides.find(s => s.title.includes('مفردات الدرس'));
+    const vocab = deck.slides.find(s => s.title.includes('Key Vocabulary'));
     assert.ok(vocab, 'the lesson has key terms, so a vocabulary slide exists');
-    assert.match(vocab!.title, /Key Vocabulary/);
+    assert.equal(vocab!.title, '📖 Key Vocabulary');
+    assert.ok(deck.slides.some(s => s.title === 'Quick Check 1'));
+    assert.ok(deck.slides.some(s => s.title === 'Exit Ticket 1'));
+    for (const s of deck.slides) assert.doesNotMatch(s.title, /[؀-ۿ]/, s.title);
   });
 
   it('leaves a non-English deck single-language, exactly as before', () => {
@@ -689,11 +886,508 @@ describe('bilingual chrome titles for the English subject', () => {
     assert.equal(summary.title, '🎉 ملخص الدرس');
   });
 
-  it('still bilinguals the numbered check titles regardless of subject', () => {
+  it('leaves the numbered check titles single-language outside the English subject', () => {
     const deck = buildLessonDeck('حل المعادلات التربيعية', true, {
       lesson: LESSON, plan: PLAN, checks: [mcq(1), mcq(2), mcq(3), mcq(4), mcq(5)],
     });
     const check = deck.slides.find(s => s.title.includes('تحقّق سريع 1'))!;
-    assert.match(check.title, /Quick Check 1/);
+    assert.equal(check.title, '✋ تحقّق سريع 1');
+    const exit = deck.slides.find(s => s.title.includes('غلق الدرس 1'))!;
+    assert.equal(exit.title, '🎫 غلق الدرس 1');
+  });
+});
+
+// ─── The generated explanation section (/generate/lesson-teaching) ──────────
+// For 14 of 17 G10 chemistry lessons the book data carries no concept, rule
+// or example, so the deck taught nothing. These pin how the generated section
+// fills that without displacing anything the book does supply.
+const TEACHING = {
+  hook: { question: 'لماذا نقيس الذرّات بالمول لا بالعدد؟', teacherNote: 'دع الطلبة يخمّنون' },
+  concepts: [
+    { title: 'المول يربط عدد الجسيمات بكتلة المادة', points: ['المول 6.02×10²³ جسيمًا', 'مول الكربون كتلته 12 g'], teacherNote: 'أكّد على الوحدة', misconception: 'المول وحدة كتلة' },
+    { title: 'الكتلة المولية كتلة مول واحد', points: ['• تُقاس بـ g/mol'] },
+  ],
+  workedExample: { problem: 'كم مولًا في 36 g من الماء؟ (الكتلة المولية 18 g/mol)', steps: ['n = m ÷ M', 'n = 36 ÷ 18'], answer: '2 mol' },
+  practice: { problem: 'كم مولًا في 88 g من CO₂؟ (44 g/mol)', hint: 'اقسم الكتلة على الكتلة المولية', answer: '2 mol' },
+};
+const BARE: KBLesson = { ...LESSON, keyConceptsAr: [], rulesAr: [], examplesAr: [] };
+
+describe('usableTeaching', () => {
+  it('keeps a well-formed section and strips a bullet the model added itself', () => {
+    const t = usableTeaching(TEACHING);
+    assert.equal(t.concepts.length, 2);
+    assert.deepEqual(t.concepts[1]!.points, ['تُقاس بـ g/mol']);
+    assert.ok(t.hook && t.workedExample && t.practice);
+  });
+
+  it('treats a placeholder answer as no answer (pregen review, 2026-11-01)', () => {
+    const t = usableTeaching({ ...TEACHING, workedExample: { ...TEACHING.workedExample, answer: '—' }, practice: { ...TEACHING.practice, answer: '…' } });
+    assert.equal(t.workedExample, null);
+    assert.equal(t.practice?.answer, '');
+  });
+
+  it('drops a concept with no title or no points', () => {
+    const t = usableTeaching({ concepts: [{ title: '', points: ['x'] }, { title: 'فكرة', points: [' '] }] });
+    assert.deepEqual(t.concepts, []);
+  });
+
+  it('drops a worked example whose problem already shows its answer', () => {
+    const t = usableTeaching({ workedExample: { problem: 'مركزها (2,−3) ونصف قطرها 5: (x−2)²+(y+3)²=25', steps: ['عوّض'], answer: '(x−2)² + (y+3)² = 25' } });
+    assert.equal(t.workedExample, null);
+  });
+
+  it('drops a worked example whose problem already contains a short answer like x = 4', () => {
+    const t = usableTeaching({ workedExample: { problem: 'إذا كان x = 4 فما قيمة 2x + 1؟', steps: ['عوّض'], answer: 'x = 4' } });
+    assert.equal(t.workedExample, null);
+  });
+
+  it('keeps a worked example whose short answer merely appears as a number', () => {
+    const t = usableTeaching({ workedExample: { problem: 'حل x² − 16 = 0 حيث x > 0', steps: ['x² = 16'], answer: '4' } });
+    assert.ok(t.workedExample);
+  });
+
+  it('caps the explanation at five slides', () => {
+    const many = Array.from({ length: 8 }, (_, i) => ({ title: `فكرة ${i}`, points: ['سطر'] }));
+    assert.equal(usableTeaching({ concepts: many }).concepts.length, 5);
+  });
+
+  it('treats garbage as nothing', () => {
+    const t = usableTeaching(null);
+    assert.deepEqual(t, { hook: null, concepts: [], workedExample: null, practice: null, mistake: null });
+    assert.deepEqual(usableTeaching({ concepts: 'x' as never }).concepts, []);
+  });
+});
+
+describe('generated explanation in the deck', () => {
+  it('teaches a lesson whose book data has no concepts, rule or examples', () => {
+    const deck = buildLessonDeck('المول', true, { lesson: BARE, plan: PLAN, teaching: TEACHING });
+    const titles = deck.slides.map(s => s.title);
+    assert.ok(titles.includes('المول يربط عدد الجسيمات بكتلة المادة'));
+    assert.ok(deck.slides.some(s => s.type === 'divider'), 'the explanation gets its section break');
+    const example = deck.slides.find(s => s.type === 'challenge')!;
+    assert.equal(example.content, TEACHING.workedExample.problem);
+    assert.equal(example.answer, '2 mol');
+    assert.equal(example.teacher?.expectedAnswer, '1. n = m ÷ M\n2. n = 36 ÷ 18');
+  });
+
+  it('puts the misconception and note in the teacher panel, bullets on screen', () => {
+    const deck = buildLessonDeck('المول', true, { lesson: BARE, teaching: TEACHING });
+    const c = deck.slides.find(s => s.title === 'المول يربط عدد الجسيمات بكتلة المادة')!;
+    assert.equal(c.content, '• المول 6.02×10²³ جسيمًا\n• مول الكربون كتلته 12 g');
+    assert.equal(c.teacher?.commonMisconceptions, 'المول وحدة كتلة');
+    assert.equal(c.teacher?.teachingTips, 'أكّد على الوحدة');
+  });
+
+  it('replaces the book concept lines but keeps the book rule verbatim', () => {
+    const deck = buildLessonDeck('x', true, { lesson: LESSON, teaching: TEACHING });
+    assert.equal(deck.slides.some(s => s.title.includes('أفكار الدرس')), false);
+    const rule = deck.slides.find(s => s.title.includes('القاعدة'))!;
+    assert.ok(rule.content.includes(LESSON.rulesAr![0]!));
+  });
+
+  it('drops a generated point that restates the book rule, and a concept left with none', () => {
+    const rule = LESSON.rulesAr![0]!;
+    const deck = buildLessonDeck('x', true, {
+      lesson: LESSON,
+      teaching: { ...TEACHING, concepts: [
+        { title: 'فكرة تكرّر القاعدة', points: [`${rule}.`] },
+        { title: 'فكرة مختلطة', points: [`  ${rule} `, 'سطر جديد'] },
+      ] },
+    });
+    assert.equal(deck.slides.some(s => s.title === 'فكرة تكرّر القاعدة'), false);
+    assert.equal(deck.slides.find(s => s.title === 'فكرة مختلطة')!.content, '• سطر جديد');
+    assert.ok(deck.slides.find(s => s.title.includes('القاعدة'))!.content.includes(rule));
+  });
+
+  it('keeps a short point that is only a fragment of the rule', () => {
+    const rule = LESSON.rulesAr![0]!;
+    const fragment = rule.slice(0, Math.ceil(rule.length / 3));
+    const deck = buildLessonDeck('x', true, {
+      lesson: LESSON, teaching: { ...TEACHING, concepts: [{ title: 'جزء', points: [fragment] }] },
+    });
+    assert.equal(deck.slides.find(s => s.title === 'جزء')?.content, `• ${fragment}`);
+  });
+
+  it('falls back to the book when every generated point restated the rule', () => {
+    const rule = LESSON.rulesAr![0]!;
+    const withBook = buildLessonDeck('x', true, { lesson: LESSON });
+    const allDropped = buildLessonDeck('x', true, {
+      lesson: LESSON, teaching: { ...TEACHING, concepts: [{ title: 'تكرار', points: [rule] }] },
+    });
+    const bookTitles = (d: typeof withBook) => d.slides.filter(s => !s.aiWritten && s.type !== 'challenge').map(s => s.title);
+    for (const t of bookTitles(withBook)) assert.ok(allDropped.slides.some(s => s.title === t), `book slide «${t}» lost`);
+  });
+
+  it("never replaces the book's own worked examples", () => {
+    const deck = buildLessonDeck('x', true, { lesson: LESSON, teaching: TEACHING });
+    const examples = deck.slides.filter(s => s.type === 'challenge');
+    assert.equal(examples.length, 1);
+    assert.equal(examples[0]!.answer, 'x = 2 أو x = 3');
+  });
+
+  it("uses the generated hook only when the plan's warm-up has no question", () => {
+    const narrated = buildLessonDeck('x', true, { lesson: BARE, plan: PLAN, teaching: TEACHING });
+    assert.equal(narrated.slides.find(s => s.title.includes('تمهيد'))!.content, TEACHING.hook.question);
+
+    const quoted: LessonPlanOutput = { ...PLAN, introduction: 'اسأل الطلبة: "كم يساوي محيط المربع؟" ثم استمع.' };
+    const planWins = buildLessonDeck('x', true, { lesson: BARE, plan: quoted, teaching: TEACHING });
+    assert.equal(planWins.slides.find(s => s.title.includes('تمهيد'))!.content, 'كم يساوي محيط المربع؟');
+  });
+
+  it('projects the practice problem, with the answer only in the teacher panel', () => {
+    const deck = buildLessonDeck('x', true, { lesson: BARE, plan: PLAN, teaching: TEACHING });
+    const guided = deck.slides.find(s => s.title.includes('تدريب موجّه'))!;
+    assert.equal(guided.content, TEACHING.practice.problem);
+    assert.equal(guided.teacherLed, undefined);
+    assert.equal(guided.teacher?.expectedAnswer, '2 mol');
+    assert.ok(guided.teacher?.teachingTips?.includes(PLAN.guidedPractice));
+    assert.equal(guided.content.includes('2 mol'), false);
+  });
+
+  it('keeps the practice problem out of the answer key numbering', () => {
+    const deck = buildLessonDeck('x', true, { lesson: BARE, plan: PLAN, teaching: TEACHING });
+    assert.deepEqual(deck.answerKey, ['مثال 1: 2 mol']);
+  });
+
+  describe('spot the mistake', () => {
+    const MISTAKE = {
+      claim: 'قالت سلمى: كتلة 2 mol من الماء = 2 ÷ 18 = 0.11 g',
+      hint: 'انظري إلى العملية التي استعملتها',
+      answer: 'قسمت بدل أن تضرب: m = n × M = 2 × 18 = 36 g',
+    };
+    const withMistake = { ...TEACHING, mistake: MISTAKE };
+
+    it('projects the wrong solution as an attempt, with the correction behind the reveal', () => {
+      const deck = buildLessonDeck('x', true, { lesson: BARE, plan: PLAN, teaching: withMistake });
+      const slide = deck.slides.find(s => s.title.includes('اكتشف الخطأ'))!;
+      assert.equal(slide.type, 'challenge');
+      assert.equal(slide.content, MISTAKE.claim);
+      assert.equal(slide.hint, MISTAKE.hint);
+      assert.equal(slide.answer, MISTAKE.answer);
+      assert.equal(slide.aiWritten, true);
+      assert.ok(slide.durationSeconds > 0);
+      assert.equal(slide.teacher?.expectedAnswer, MISTAKE.answer);
+    });
+
+    it('comes after the worked example the class has just watched', () => {
+      const deck = buildLessonDeck('x', true, { lesson: BARE, plan: PLAN, teaching: withMistake });
+      const at = (t: string) => deck.slides.findIndex(s => s.title.includes(t));
+      assert.ok(at('مثال 1') < at('اكتشف الخطأ'));
+    });
+
+    it('is keyed by its own name in the answer key, not numbered as an example', () => {
+      const deck = buildLessonDeck('x', true, { lesson: BARE, plan: PLAN, teaching: withMistake });
+      assert.deepEqual(deck.answerKey, ['مثال 1: 2 mol', `🔍 اكتشف الخطأ: ${MISTAKE.answer}`]);
+    });
+
+    it('is left out when the teacher unticked examples, or the claim or answer is missing', () => {
+      const off = buildLessonDeck('x', true, { lesson: BARE, plan: PLAN, teaching: withMistake, includeExamples: false });
+      assert.equal(off.slides.some(s => s.title.includes('اكتشف الخطأ')), false);
+      for (const mistake of [{ ...MISTAKE, claim: ' ' }, { ...MISTAKE, answer: '' }]) {
+        const deck = buildLessonDeck('x', true, { lesson: BARE, plan: PLAN, teaching: { ...TEACHING, mistake } });
+        assert.equal(deck.slides.some(s => s.title.includes('اكتشف الخطأ')), false);
+      }
+    });
+
+    it('is drawn in English for an English deck', () => {
+      const deck = buildLessonDeck('x', false, { teaching: withMistake });
+      assert.ok(deck.slides.some(s => s.title === '🔍 Spot the Mistake'));
+    });
+  });
+
+  describe('concept extras', () => {
+    const cycleShape = { layout: 'cycle', cycle: { stages: [{ label: 'تبخر' }, { label: 'تكاثف' }, { label: 'هطول' }] } };
+    const withExtras = (extra: Record<string, unknown>) => ({
+      ...TEACHING,
+      concepts: [{ ...TEACHING.concepts[0]!, ...extra }, TEACHING.concepts[1]!],
+    });
+    const first = (deck: ReturnType<typeof buildLessonDeck>) => deck.slides.find(s => s.title === TEACHING.concepts[0]!.title)!;
+
+    it('draws a concept in its shape, keeping its points as the fallback', () => {
+      const s = first(buildLessonDeck('x', true, { lesson: BARE, plan: PLAN, teaching: withExtras({ shape: cycleShape, icon: 'drop' }) }));
+      assert.equal(s.layout, 'cycle');
+      assert.deepEqual(s.cycle, cycleShape.cycle);
+      assert.equal(s.icon, 'drop');
+      assert.match(s.content, /^• /);
+    });
+    it('drops a shape the gate refuses, an unknown icon, or a shape it does not allow', () => {
+      const bad = first(buildLessonDeck('x', true, { lesson: BARE, plan: PLAN, teaching: withExtras({
+        shape: { layout: 'cycle', cycle: { stages: [{ label: 'a' }] } }, icon: 'rocket',
+      }) }));
+      assert.equal(bad.layout, undefined);
+      assert.equal(bad.icon, undefined);
+      const photo = first(buildLessonDeck('x', true, { lesson: BARE, plan: PLAN, teaching: withExtras({ shape: { layout: 'photo' } }) }));
+      assert.equal(photo.layout, undefined);
+    });
+    it('keeps the shape and drops the chart when a concept carries both, each valid', () => {
+      const chart = { kind: 'chart', chartType: 'bar', categories: ['أ', 'ب'], values: [3, 5] };
+      const both = first(buildLessonDeck('x', true, { lesson: BARE, plan: PLAN, teaching: withExtras({ shape: cycleShape, chart }) }));
+      assert.equal(both.layout, 'cycle');
+      assert.deepEqual(both.cycle, cycleShape.cycle);
+      assert.equal(both.visual, undefined);
+      assert.equal(both.visualOnReveal, undefined);
+    });
+    it('keeps a real chart only when there is no shape, and a photo only when there is neither', () => {
+      const chart = { kind: 'chart', chartType: 'bar', categories: ['أ', 'ب'], values: [3, 5] };
+      const c = first(buildLessonDeck('x', true, { lesson: BARE, plan: PLAN, teaching: withExtras({ chart, photo: 'salt crystals' }) }));
+      assert.equal(c.visual?.kind, 'chart');
+      assert.equal(c.mediaPrompt, undefined);
+      const p = first(buildLessonDeck('x', true, { lesson: BARE, plan: PLAN, teaching: withExtras({ photo: 'salt crystals' }) }));
+      assert.equal(p.mediaPrompt, 'salt crystals');
+      const ar = first(buildLessonDeck('x', true, { lesson: BARE, plan: PLAN, teaching: withExtras({ photo: 'بلورات الملح' }) }));
+      assert.equal(ar.mediaPrompt, undefined);
+    });
+  });
+
+  it('flags every generated slide, and no book slide, as aiWritten', () => {
+    const deck = buildLessonDeck('المول', true, { lesson: BARE, plan: PLAN, teaching: TEACHING });
+    const flagged = deck.slides.filter(s => s.aiWritten).map(s => s.title);
+    assert.deepEqual(flagged, [
+      '✨ تمهيد',
+      'المول يربط عدد الجسيمات بكتلة المادة',
+      'الكتلة المولية كتلة مول واحد',
+      'مثال 1',
+      '🤝 تدريب موجّه',
+    ]);
+    const book = buildLessonDeck('x', true, { lesson: LESSON, plan: PLAN });
+    assert.equal(book.slides.some(s => s.aiWritten), false);
+  });
+
+  it('tells the teacher which slides the AI wrote', () => {
+    const deck = buildLessonDeck('x', true, { lesson: LESSON, teaching: TEACHING });
+    assert.match(deck.teacherPreparation, /الذكاء الاصطناعي/);
+    const plain = buildLessonDeck('x', true, { lesson: LESSON });
+    assert.doesNotMatch(plain.teacherPreparation, /الذكاء الاصطناعي/);
+  });
+
+  it('builds exactly the old deck when the section is missing or unusable', () => {
+    const before = buildLessonDeck('x', true, { lesson: LESSON, plan: PLAN });
+    for (const teaching of [undefined, null, { concepts: [] }]) {
+      const after = buildLessonDeck('x', true, { lesson: LESSON, plan: PLAN, teaching });
+      assert.deepEqual(after, before);
+    }
+  });
+});
+
+describe('opening order', () => {
+  const two: KBLesson = {
+    ...LESSON,
+    keyTerms: [
+      { ar: 'الجذر', en: 'Root', definitionAr: 'قيمة تحقق المعادلة', definitionEn: 'A value satisfying the equation' },
+      { ar: 'المميّز', en: 'Discriminant', definitionAr: 'b² − 4ac', definitionEn: 'b² − 4ac' },
+    ],
+  };
+  const build = (lesson: KBLesson, extra: Record<string, unknown> = {}) =>
+    buildLessonDeck('حل المعادلات التربيعية', true, { lesson, plan: PLAN, ...extra });
+  const at = (deck: { slides: ActivitySlide[] }, pick: (s: ActivitySlide) => boolean) => deck.slides.findIndex(pick);
+
+  it('runs title, outcomes, warm-up, section break, vocabulary, explanation', () => {
+    const deck = build(two, { teaching: TEACHING });
+    const outcomes = at(deck, s => s.title.includes('نتاجات'));
+    const warmup = at(deck, s => s.title.includes('تمهيد'));
+    const divider = at(deck, s => s.type === 'divider');
+    const vocab = at(deck, s => s.title.includes('مفردات'));
+    assert.equal(outcomes, 1, 'the outcomes slide teachers must show comes straight after the cover');
+    assert.ok(warmup > outcomes, 'the warm-up follows the outcomes');
+    assert.ok(divider > warmup, 'the section break follows the warm-up');
+    assert.equal(vocab, divider + 1, 'vocabulary is the first slide after the break');
+    assert.ok(at(deck, s => s.title === TEACHING.concepts[0]!.title) > vocab, 'then the explanation');
+  });
+
+  it('puts the section name on the divider and the lesson under it', () => {
+    const deck = build(two, { teaching: TEACHING });
+    const divider = deck.slides[at(deck, s => s.type === 'divider')]!;
+    assert.equal(divider.title, 'لنبدأ الشرح');
+    assert.equal(divider.content, 'حل المعادلات التربيعية');
+  });
+
+  it('gives the exit-ticket divider the same shape', () => {
+    const deck = build(two, { checks: [mcq(1), mcq(2), mcq(3), mcq(4), mcq(5)] });
+    const exit = deck.slides.filter(s => s.type === 'divider').pop()!;
+    assert.equal(exit.title, 'غلق الدرس');
+    assert.equal(exit.content, 'حل المعادلات التربيعية');
+  });
+
+  it('keeps a vocabulary list of two or more terms as one slide', () => {
+    const vocab = build(two).slides.find(s => s.title.includes('مفردات'))!;
+    assert.match(vocab.content, /الجذر — قيمة تحقق المعادلة/);
+    assert.match(vocab.content, /المميّز/);
+  });
+
+  it('draws a lone defined term as a titled slide, not a one-item list', () => {
+    const deck = build(LESSON);   // one key term, «الجذر», with a definition
+    assert.equal(at(deck, s => s.title.includes('مفردات')), -1);
+    const term = deck.slides.find(s => s.title === 'الجذر')!;
+    assert.ok(term, 'the term still reaches the deck');
+    assert.equal(term.content, 'قيمة تحقق المعادلة');
+  });
+
+  it('does not draw a lone term twice when the explanation already has it as a concept', () => {
+    const lesson: KBLesson = { ...LESSON, keyConceptsAr: ['الجذر', 'التحليل إلى عاملين'] };
+    assert.equal(build(lesson).slides.filter(s => s.title === 'الجذر').length, 1);
+  });
+
+  it('adds nothing for a lone term that has no definition', () => {
+    const lesson = { ...LESSON, keyTerms: [{ ar: 'الجذر', en: 'Root' }] } as unknown as KBLesson;
+    const deck = build(lesson);
+    assert.equal(at(deck, s => s.title === 'الجذر'), -1);
+    assert.equal(at(deck, s => s.title.includes('مفردات')), -1);
+  });
+
+  it('puts vocabulary straight after the warm-up when there is no explanation to break to', () => {
+    const lesson: KBLesson = { ...two, keyConceptsAr: [], keyConceptsEn: [] };
+    const deck = build(lesson, { teaching: { ...TEACHING, concepts: [] } });
+    assert.equal(at(deck, s => s.type === 'divider'), -1, 'no explanation, no break');
+    assert.equal(at(deck, s => s.title.includes('مفردات')), at(deck, s => s.title.includes('تمهيد')) + 1);
+  });
+});
+
+describe('buildLessonDeck — a rule written as a one-line procedure', () => {
+  const procedure = 'الخطوات: 1) عزل y من المعادلة الخطية 2) تعويضه في التربيعية 3) حل المعادلة الناتجة';
+  const withProcedure: KBLesson = { ...LESSON, rulesAr: [procedure] };
+
+  it('is drawn as numbered steps, one per line', () => {
+    const rule = buildLessonDeck('نظام معادلات', true, { lesson: withProcedure })
+      .slides.find(s => s.title.includes('القاعدة'))!;
+    assert.equal(rule.layout, 'steps');
+    assert.equal(rule.content, '• عزل y من المعادلة الخطية\n• تعويضه في التربيعية\n• حل المعادلة الناتجة');
+  });
+
+  it('keeps an ordinary rule exactly as before', () => {
+    const plain: KBLesson = { ...LESSON, rulesAr: ['حل النظام يكون بالتعويض', 'يمكن التحقق بيانيًا'] };
+    const rule = buildLessonDeck('نظام معادلات', true, { lesson: plain })
+      .slides.find(s => s.title.includes('القاعدة'))!;
+    assert.equal(rule.layout, undefined);
+    assert.equal(rule.content, '• حل النظام يكون بالتعويض\n• يمكن التحقق بيانيًا');
+  });
+
+  it('does not take the layout when the rule has a figure beside it', () => {
+    const figured: KBLesson = { ...withProcedure, id: 'kbl-math-s1-nccd-u1_l1' };
+    const rule = buildLessonDeck('نظام معادلات', true, {
+      lesson: figured, figureUri: (f: { file: string }) => `asset://${f.file}`,
+    }).slides.find(s => s.title.includes('القاعدة'))!;
+    assert.ok(rule.sideImageUrl, 'the fixture lesson has figures');
+    assert.equal(rule.layout, undefined);
+    assert.match(rule.content, /الخطوات: 1\)/);
+  });
+});
+
+import { resolveSlideLayout } from '../slideLayout.ts';
+
+describe('a short figure with a name', () => {
+  const lesson = (concepts: string[]): KBLesson => ({
+    ...LESSON, keyConceptsAr: concepts, keyConceptsEn: concepts, keyTerms: [], rulesAr: [], rulesEn: [],
+  });
+  const slideTitled = (concepts: string[], title: string) =>
+    buildLessonDeck('درس', true, { lesson: lesson(concepts), plan: PLAN }).slides.find(s => s.title === title);
+
+  it('is drawn as a stat — the figure large, its name beneath', () => {
+    const s = slideTitled(['الحلول الممكنة: 0 أو 1 أو 2', 'فكرة ثانية: شرح طويل لا يصلح أن يكون رقمًا'], 'الحلول الممكنة')!;
+    assert.equal(s.layout, 'stat');
+    assert.deepEqual(s.stat, { value: '0 أو 1 أو 2', label: 'الحلول الممكنة' });
+    assert.equal(resolveSlideLayout(s)?.kind, 'stat', 'every renderer can draw it');
+  });
+
+  it('also takes a short formula', () => {
+    const s = slideTitled(['معادلة الدائرة: x²+y²=r²', 'فكرة ثانية: شرح طويل لا يصلح أن يكون رقمًا'], 'معادلة الدائرة')!;
+    assert.equal(s.layout, 'stat');
+  });
+
+  it('leaves a short plain word alone — display type would be a heading with nothing to say', () => {
+    const s = slideTitled(['النوع: متغير', 'فكرة ثانية: شرح طويل لا يصلح أن يكون رقمًا'], 'النوع')!;
+    assert.equal(s.layout, undefined);
+    assert.equal(s.content, 'متغير');
+  });
+
+  it('leaves a long value alone even when it holds digits', () => {
+    const s = slideTitled(['الشرط: يجب أن يكون المميز أكبر من 0 حتى يوجد حلان', 'فكرة ثانية: شرح طويل لا يصلح أن يكون رقمًا'], 'الشرط')!;
+    assert.equal(s.layout, undefined);
+  });
+});
+
+describe('a lesson with no figure shows its own book pages', () => {
+  // A lesson whose pages are on file but that the figure index knows nothing of —
+  // the Arabic / Islamic / PE / digital / civic books, whose pages were found by title.
+  const pageOnly = Object.entries((pageLinks as { lessons: Record<string, { sourceId: string; startPage: number }> }).lessons)
+    .find(([id]) => figuresForLesson(id).length === 0);
+
+  it('the data has such a lesson', () => {
+    assert.ok(pageOnly, 'no lesson with book pages and no figures — the page-only subjects are missing from book-page-links.json');
+  });
+
+  it('bookPageSlides: the first pages, in order, captioned with the page', () => {
+    const [id, entry] = pageOnly!;
+    const slides = bookPageSlides(id, true);
+    assert.ok(slides.length >= 1 && slides.length <= BOOK_PAGE_SLIDE_MAX);
+    assert.ok(slides.every(s => s.type === 'media' && s.mediaKind === 'image' && s.title.startsWith('من كتاب الطالب — صفحة ')));
+    assert.equal(new Set(slides.map(s => s.title)).size, slides.length, 'each page names itself');
+    assert.match(slides[0]!.mediaUrl!, new RegExp(`/${id}/1\.jpg$`));
+    assert.match(slides[0]!.mediaCaption!, /صفحة/);
+    assert.equal(bookPageSlides(id, false)[0]!.mediaCaption, `Student Book · page ${entry.startPage}`);
+    assert.deepEqual(bookPageSlides('kbl-does-not-exist', true), []);
+    assert.deepEqual(bookPageSlides(undefined, true), []);
+    assert.equal(bookPageSlides(id, true, 1).length, 1);
+  });
+
+  it('a lesson deck shows them only when asked, and only for a lesson with no figure to show', () => {
+    const [id] = pageOnly!;
+    const lesson: KBLesson = { ...LESSON, id };
+    const plain = buildLessonDeck('درس', true, { lesson });
+    assert.equal(plain.slides.some(s => s.type === 'media'), false, 'opt-in: a deck built without the flag is as it was');
+    const withPages = buildLessonDeck('درس', true, { lesson, bookPages: true });
+    const media = withPages.slides.filter(s => s.type === 'media');
+    assert.ok(media.length >= 1 && media.length <= BOOK_PAGE_SLIDE_MAX);
+    assert.ok(media.every(s => /\/book-pages\//.test(s.mediaUrl ?? '')));
+    // a lesson that has figures keeps its figures and gains no pages
+    const withFigures = buildLessonDeck('نظام معادلات', true, {
+      lesson: { ...LESSON, id: 'kbl-math-s1-nccd-u1_l1' }, figureUri: f => `https://fig/${f.file}`, bookPages: true,
+    });
+    assert.equal(withFigures.slides.some(s => /\/book-pages\//.test(s.mediaUrl ?? '')), false);
+  });
+});
+
+describe('book pictures never make a run of slides with one title', () => {
+  // The report: a whole deck read as the same slide repeated once book images came in.
+  // Measured before the fix: 1,213 of the 3,318 lesson decks carried a run of «من كتاب الطالب».
+  it('no lesson deck repeats a book-picture title, however many figures or pages the lesson has', () => {
+    const repeats: string[] = [];
+    let withPictures = 0;
+    for (const lesson of KB_LESSONS) {
+      const deck = buildLessonDeck(lesson.titleAr, true, {
+        lesson, subject: 's', grade: 'g', bookPages: true,
+        figureUri: f => `https://figs.example/${f.sourceId}/${f.file}`,
+      });
+      const media = deck.slides.filter(s => s.type === 'media' && s.title.startsWith('من كتاب الطالب'));
+      if (media.length > 0) withPictures++;
+      if (new Set(media.map(s => s.title)).size !== media.length) repeats.push(lesson.id);
+    }
+    assert.ok(withPictures > 1000, `probe: expected most lessons to carry pictures, got ${withPictures}`);
+    assert.deepEqual(repeats.slice(0, 5), []);
+  });
+
+  it('numbers several figures and leaves a lone one bare', () => {
+    const mk = (title: string) => ({ title });
+    assert.deepEqual(numberedBookTitles([mk('من كتاب الطالب')], true).map(s => s.title), ['من كتاب الطالب']);
+    assert.deepEqual(numberedBookTitles([mk('A'), mk('A'), mk('A')], true).map(s => s.title), ['A (١)', 'A (٢)', 'A (٣)']);
+    assert.deepEqual(numberedBookTitles([mk('A'), mk('A')], false).map(s => s.title), ['A (1)', 'A (2)']);
+  });
+});
+
+describe('teachingPhotoTargets', () => {
+  const s = (over: Partial<ActivitySlide>): ActivitySlide => ({ slideNumber: 3, type: 'intro', title: 't', content: '• a', durationSeconds: 0, aiWritten: true, ...over });
+  it('takes AI-written slides that asked for a photo, two at most, no repeats', () => {
+    const out = teachingPhotoTargets([
+      s({ title: 'a', mediaPrompt: 'salt' }), s({ title: 'b', mediaPrompt: 'salt' }),
+      s({ title: 'c', mediaPrompt: 'river' }), s({ title: 'd', mediaPrompt: 'desert' }),
+    ]);
+    assert.equal(MAX_TEACHING_PHOTOS, 2);
+    assert.deepEqual(out, [{ title: 'a', query: 'salt' }, { title: 'c', query: 'river' }]);
+  });
+  it('skips a slide with a book figure, a layout, or no AI hand in it', () => {
+    assert.deepEqual(teachingPhotoTargets([
+      s({ title: 'a', mediaPrompt: 'x', sideImageUrl: 'book.png' }),
+      s({ title: 'b', mediaPrompt: 'y', layout: 'cycle' }),
+      s({ title: 'c', mediaPrompt: 'z', aiWritten: undefined }),
+    ]), []);
   });
 });

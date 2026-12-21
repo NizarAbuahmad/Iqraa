@@ -8,6 +8,34 @@
 import type { VisualBlock } from './deckVisuals.ts';
 import { curveFromCommand } from './deckVisuals.ts';
 import type { ActivitySlide } from './ai/AIService.ts';
+import type { PhotoCredit } from './photoCredit.ts';
+import { photoQueryForTopic } from './deckIcons.ts';
+
+/**
+ * The section breaks of a deck that name a topic the app can search a picture
+ * for, with the English query to search — one per DISTINCT query, so two units
+ * that both read as «physics» do not show the same photo twice, and at most
+ * `cap` of them because every one is a call on a shared photo quota.
+ *
+ * Matched back by title (not index) by the caller: the photos arrive seconds
+ * after the deck, and a teacher may have moved or deleted a slide since.
+ */
+export function unitPhotoTargets(
+  slides: readonly ActivitySlide[],
+  cap = 4,
+): { title: string; query: string }[] {
+  const seen = new Set<string>();
+  const out: { title: string; query: string }[] = [];
+  for (const s of slides) {
+    if (out.length >= cap) break;
+    if (s.type !== 'divider' || s.mediaUrl) continue;
+    const query = photoQueryForTopic(s.title);
+    if (!query || seen.has(query)) continue;
+    seen.add(query);
+    out.push({ title: s.title, query });
+  }
+  return out;
+}
 
 /** Blank GeoGebra Graphing app — used when there is nothing to plot. */
 export const GEOGEBRA_GRAPHING_URL = 'https://www.geogebra.org/graphing';
@@ -136,18 +164,51 @@ export function applyMediaEdit(
   edit: { url: string; caption: string },
 ): MediaEditResult {
   const url = edit.url.trim();
-  const kind = classifyMediaUrl(url);
+  const urlChanged = url !== (slide.mediaUrl ?? '').trim();
+  // A NEW link must be something the app can embed. An UNCHANGED link is
+  // already on the slide, so its kind is the slide's own: an interactive lab
+  // item is a `document` slide whose share link is neither an image nor a
+  // YouTube URL, and refusing it blocked saving even a title edit.
+  const kind = classifyMediaUrl(url) ?? (urlChanged ? null : (slide.mediaKind ?? null));
   if (!kind) return { ok: false, reason: 'unsupported-url' };
 
-  const urlChanged = url !== (slide.mediaUrl ?? '').trim();
   const caption = edit.caption.trim();
   // "Untouched" means still byte-identical to what generation put there.
   const captionIsStale = urlChanged && caption === (slide.mediaCaption ?? '').trim();
 
   const next: ActivitySlide = { ...slide, type: 'media', mediaKind: kind, mediaUrl: url };
-  if (captionIsStale || !caption) delete next.mediaCaption;
-  else next.mediaCaption = caption;
+  if (captionIsStale || (!caption && urlChanged)) {
+    // The media was swapped, so the old caption credits something else.
+    delete next.mediaCaption;
+  } else if (caption) {
+    next.mediaCaption = caption;
+  }
+  // else: the media is unchanged and the field was left blank. The caption is
+  // the credit the PDF and PPTX print (a licence's attribution, a video's
+  // channel), so a blank field keeps it rather than quietly deleting it.
   return { ok: true, slide: next };
+}
+
+/**
+ * The slide body after a media edit.
+ *
+ * Slides built from a caption (lab items, teacher attachments) repeat it in
+ * `content`, which is where the presenter shows the credit. `applyMediaEdit`
+ * drops a caption that no longer describes the media, but the editor writes
+ * the form's body text back over the slide, so the old credit stayed on screen
+ * under a different picture. When the media was swapped and the body is still
+ * just the old caption, it follows the caption: the new one, or nothing.
+ * Body text the teacher wrote is left alone.
+ */
+export function contentAfterMediaEdit(
+  before: ActivitySlide,
+  after: ActivitySlide,
+  formContent: string,
+): string {
+  const swapped = (after.mediaUrl ?? '').trim() !== (before.mediaUrl ?? '').trim();
+  const oldCaption = (before.mediaCaption ?? '').trim();
+  if (swapped && oldCaption && formContent.trim() === oldCaption) return after.mediaCaption ?? '';
+  return formContent;
 }
 
 export function buildGraphSlide(
@@ -161,7 +222,7 @@ export function buildGraphSlide(
     type: 'graph',
     title: isAr ? '📈 الرسم البياني' : '📈 Graph',
     content: isAr
-      ? `${titleAr}\n\nجرّب مع الطلاب: غيّر المعامل وشاهد أثره على المنحنى قبل أن تشرح السبب.`
+      ? `${titleAr}\n\nجرّب مع الطلبة: غيّر المعامل وشاهد أثره على المنحنى قبل أن تشرح السبب.`
       : `${titleAr}\n\nTry with the class: change a coefficient and watch the curve move before explaining why.`,
     graphCommands: commands,
     durationSeconds: 0,
@@ -188,20 +249,28 @@ export function buildChartSlide(
     type: 'intro',
     title: isAr ? '📊 البيانات' : '📊 The data',
     content: isAr
-      ? `${titleAr}\n\nاقرأ الرسم مع الطلاب قبل الشرح: أيّ بند الأكبر؟ ولماذا؟`
+      ? `${titleAr}\n\nاقرأ الرسم مع الطلبة قبل الشرح: أيّ بند الأكبر؟ ولماذا؟`
       : `${titleAr}\n\nRead the chart with the class first: which item is largest, and why?`,
     visual,
     durationSeconds: 0,
   };
 }
 
+const MEDIA_SLIDE_TITLE: Record<'image' | 'video' | 'audio' | 'document', [ar: string, en: string]> = {
+  video: ['فيديو', 'Video'],
+  audio: ['تسجيل صوتي', 'Audio'],
+  image: ['صورة', 'Image'],
+  document: ['مستند', 'Document'],
+};
+
 export function buildMediaSlide(
-  kind: 'image' | 'video',
+  kind: 'image' | 'video' | 'audio' | 'document',
   url: string,
   caption: string,
   isAr: boolean,
   slideNumber: number,
 ): ActivitySlide {
+  const [titleAr, titleEn] = MEDIA_SLIDE_TITLE[kind];
   return {
     slideNumber,
     type: 'media',
@@ -209,9 +278,7 @@ export function buildMediaSlide(
     // (presentation.tsx's badge, deckSlidesHtml's header, the PPTX header
     // bar) prepends its own type emoji, so carrying one here printed it
     // twice — "🎬  🎬 فيديو".
-    title: kind === 'video'
-      ? (isAr ? 'فيديو' : 'Video')
-      : (isAr ? 'صورة' : 'Image'),
+    title: isAr ? titleAr : titleEn,
     content: caption,
     mediaKind: kind,
     mediaUrl: url,
@@ -232,9 +299,14 @@ export function attachBackgroundImage(
   index: number,
   url: string,
   caption: string,
+  credit?: PhotoCredit,
 ): ActivitySlide[] {
   if (index < 0 || index >= slides.length) return [...slides];
-  return slides.map((s, i) => (i === index ? { ...s, mediaUrl: url, mediaCaption: caption } : s));
+  return slides.map((s, i) => {
+    if (i !== index) return s;
+    const { mediaCredit: _old, ...rest } = s;
+    return { ...rest, mediaUrl: url, mediaCaption: caption, ...(credit ? { mediaCredit: credit } : {}) };
+  });
 }
 
 /**
@@ -276,8 +348,20 @@ export function insertVideoSlide(
   return next.map((s, i) => ({ ...s, slideNumber: i + 1 }));
 }
 
+/**
+ * Where hand-added slides (teacher attachments, lab items) go: after the
+ * teaching, before the worked examples, else before the summary, else at the
+ * end — and never at index 0, which every export draws as the title slide.
+ */
+function slotForResources(slides: readonly ActivitySlide[]): number {
+  const beforeExamples = slides.findIndex(s => s.type === 'challenge');
+  const beforeSummary = slides.findIndex(s => s.type === 'summary');
+  const at = beforeExamples >= 0 ? beforeExamples : beforeSummary >= 0 ? beforeSummary : slides.length;
+  return Math.max(at, Math.min(1, slides.length));
+}
+
 /** What a teacher pinned to a lesson — the shape `lessonMedia` stores. */
-export type AttachedResource = { kind: 'image' | 'video'; url: string; caption: string };
+export type AttachedResource = { kind: 'image' | 'video' | 'audio' | 'document'; url: string; caption: string };
 
 /**
  * Put the teacher's own resources into a generated deck.
@@ -294,12 +378,24 @@ export function insertLessonResources(
   isAr: boolean,
 ): ActivitySlide[] {
   if (items.length === 0) return [...slides];
-  const beforeExamples = slides.findIndex(s => s.type === 'challenge');
-  const beforeSummary = slides.findIndex(s => s.type === 'summary');
-  const at = beforeExamples >= 0 ? beforeExamples : beforeSummary >= 0 ? beforeSummary : slides.length;
+  const at = slotForResources(slides);
   const built = items.map(m => buildMediaSlide(m.kind, m.url, m.caption, isAr, 0));
   return [...slides.slice(0, at), ...built, ...slides.slice(at)]
     .map((s, i) => ({ ...s, slideNumber: i + 1 }));
+}
+
+/**
+ * Put already-built lab slides into a deck, as one batch in the order given,
+ * at the same slot `insertLessonResources` uses. Called after it, so the
+ * teacher's own attachments sit ahead of the lab slides.
+ */
+export function insertLabSlides(
+  slides: readonly ActivitySlide[],
+  labSlides: readonly ActivitySlide[],
+): ActivitySlide[] {
+  if (labSlides.length === 0) return [...slides];
+  const at = slotForResources(slides);
+  return [...slides.slice(0, at), ...labSlides, ...slides.slice(at)].map((s, i) => ({ ...s, slideNumber: i + 1 }));
 }
 
 /**
@@ -362,8 +458,9 @@ export function scanGraphCommands(
   // two of them. Without this `y = -x + 3` matched nothing at all — an
   // ordinary line with a negative slope, so a two-line system was projected
   // with one line missing and no error anywhere.
+  // The name must start a word: «energy = 2x + 5» is not «y = 2x + 5».
   const re = new RegExp(
-    `([fghy])\\s*(\\([a-z]\\))?\\s*=\\s*(-?\\s*${term}(?:\\s*[+\\-*/]\\s*${term})*)`,
+    `(?<![a-z0-9_])([fghy])\\s*(\\([a-z]\\))?\\s*=\\s*(-?\\s*${term}(?:\\s*[+\\-*/]\\s*${term})*)`,
     'gi',
   );
   let m: RegExpExecArray | null;

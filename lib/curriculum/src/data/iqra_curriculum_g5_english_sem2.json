@@ -1,0 +1,737 @@
+{
+  "meta": {
+    "grade": "الصف الخامس",
+    "grade_en": "Grade 5",
+    "subject": "اللغة الإنجليزية",
+    "subject_en": "English",
+    "curriculum_authority": "المركز الوطني لتطوير المناهج والتقويم (NCCD) - وزارة التربية والتعليم الأردنية",
+    "semester_covered": 2,
+    "schema_version": "1.0",
+    "source_books": [
+      "كتاب الطالب لمادة اللغة الإنجليزية للصف الخامس الفصل الثاني (g5-english-s2-pupils-book, Jordan Team Together series, Pearson/York Press)"
+    ],
+    "provenance_note": "Read directly from the PDF via PyMuPDF on 2026-09-16 — clean extraction, same as Semester 1 (iqra_curriculum_g5_english_sem1.json). Unit titles, page numbers, vocabulary, grammar structures and skill descriptors were taken from the book's own 'Scope and sequence' table (pp. 4-5).",
+    "known_gaps": [
+      "Same shape as Semester 1: unit-level real content (not title-only), but each unit's internal page-by-page lesson count was not verified, so every unit here is split into exactly two lessons — Vocabulary & Grammar, and Listening & Speaking.",
+      "Units are numbered 6-10, continuing Semester 1's 1-5, matching the book's own cover and contents page.",
+      "Excluded as supplementary, non-core material: the 'Bo's Learning Club' boosters, 'Festivals' pages (Youth Service Day, World Heritage Day), 'Solve it', and the 'Grammar reference' appendix."
+    ]
+  },
+  "units": [
+    {
+      "id": "u6",
+      "number": 6,
+      "title_ar": "مُرَحَّبًا بِعَوْدَتِكُمْ",
+      "title_en": "Welcome Back",
+      "general_idea_ar": "Talking about hobbies and technology.",
+      "total_periods": null,
+      "data_tier": "unit-level (student book's own scope and sequence table)",
+      "prior_knowledge": [],
+      "lessons": [
+        {
+          "id": "u6_l1",
+          "order": 1,
+          "title_ar": "المفردات والقواعد",
+          "title_en": "Vocabulary & Grammar",
+          "main_idea_ar": "Past simple. Example: I learnt how to cook. What did you do, Katy?",
+          "periods": null,
+          "objectives": [
+            "Past simple — e.g. I learnt how to cook. What did you do, Katy?"
+          ],
+          "vocabulary": [
+            {
+              "ar": "يخبز كعكة",
+              "en": "bake a cake"
+            },
+            {
+              "ar": "يُجري تجارب",
+              "en": "do experiments"
+            },
+            {
+              "ar": "يصلح الألعاب",
+              "en": "fix toys"
+            },
+            {
+              "ar": "يلعب بالكرات (جغلة)",
+              "en": "juggle"
+            },
+            {
+              "ar": "يُعدّ بيتزا",
+              "en": "make a pizza"
+            },
+            {
+              "ar": "يرمي كرة",
+              "en": "throw a ball"
+            },
+            {
+              "ar": "يتّصل",
+              "en": "call"
+            },
+            {
+              "ar": "حاسوب",
+              "en": "computer"
+            },
+            {
+              "ar": "بريد إلكتروني",
+              "en": "email"
+            },
+            {
+              "ar": "لوحة مفاتيح",
+              "en": "keyboard"
+            },
+            {
+              "ar": "رسالة",
+              "en": "letter"
+            },
+            {
+              "ar": "هاتف محمول",
+              "en": "mobile phone"
+            },
+            {
+              "ar": "ساعة ذكية",
+              "en": "smartwatch"
+            },
+            {
+              "ar": "يدرس",
+              "en": "study"
+            },
+            {
+              "ar": "جهاز لوحي",
+              "en": "tablet"
+            },
+            {
+              "ar": "هاتف",
+              "en": "telephone"
+            }
+          ]
+        },
+        {
+          "id": "u6_l2",
+          "order": 2,
+          "title_ar": "الاستماع والتحدث",
+          "title_en": "Listening & Speaking",
+          "main_idea_ar": "Following the sequence of events in a simple story or narrative; extracting factual information from short, simple dialogues or stories about past events; identifying the context of short, simple dialogues related to familiar everyday situations.",
+          "periods": null,
+          "objectives": [
+            "Following the sequence of events in a simple story or narrative.",
+            "Extracting factual information from short, simple dialogues or stories about past events.",
+            "Identifying the context of short, simple dialogues related to familiar everyday situations."
+          ],
+          "vocabulary": []
+        }
+      ]
+    },
+    {
+      "id": "u7",
+      "number": 7,
+      "title_ar": "حَيَواناتٌ مُهَدَّدَةٌ بِالْخَطَرِ",
+      "title_en": "Animals in Danger",
+      "general_idea_ar": "Talking about sea animals and land animals.",
+      "total_periods": null,
+      "data_tier": "unit-level (student book's own scope and sequence table)",
+      "prior_knowledge": [],
+      "lessons": [
+        {
+          "id": "u7_l1",
+          "order": 1,
+          "title_ar": "المفردات والقواعد",
+          "title_en": "Vocabulary & Grammar",
+          "main_idea_ar": "Past continuous; past continuous vs past simple. Examples: The shark was looking for small sea animals. I was watching the koalas when the lion escaped.",
+          "periods": null,
+          "objectives": [
+            "Past continuous — e.g. The shark was looking for small sea animals.",
+            "Past continuous vs past simple — e.g. I was watching the koalas when the lion escaped."
+          ],
+          "vocabulary": [
+            {
+              "ar": "دلفين",
+              "en": "dolphin"
+            },
+            {
+              "ar": "قنديل البحر",
+              "en": "jellyfish"
+            },
+            {
+              "ar": "جراد البحر",
+              "en": "lobster"
+            },
+            {
+              "ar": "أخطبوط",
+              "en": "octopus"
+            },
+            {
+              "ar": "محار",
+              "en": "oyster"
+            },
+            {
+              "ar": "سمكة الراي",
+              "en": "ray"
+            },
+            {
+              "ar": "فرس البحر",
+              "en": "seahorse"
+            },
+            {
+              "ar": "فقمة",
+              "en": "seal"
+            },
+            {
+              "ar": "قرش",
+              "en": "shark"
+            },
+            {
+              "ar": "حبّار",
+              "en": "squid"
+            },
+            {
+              "ar": "سلحفاة",
+              "en": "turtle"
+            },
+            {
+              "ar": "حوت",
+              "en": "whale"
+            },
+            {
+              "ar": "جمل",
+              "en": "camel"
+            },
+            {
+              "ar": "غوريلا",
+              "en": "gorilla"
+            },
+            {
+              "ar": "كوالا",
+              "en": "koala"
+            },
+            {
+              "ar": "أسد",
+              "en": "lion"
+            },
+            {
+              "ar": "باندا",
+              "en": "panda"
+            },
+            {
+              "ar": "ببغاء",
+              "en": "parrot"
+            },
+            {
+              "ar": "دب قطبي",
+              "en": "polar bear"
+            },
+            {
+              "ar": "وحيد القرن",
+              "en": "rhino"
+            },
+            {
+              "ar": "يظهر",
+              "en": "appear"
+            },
+            {
+              "ar": "يختفي",
+              "en": "disappear"
+            },
+            {
+              "ar": "يحب",
+              "en": "like"
+            },
+            {
+              "ar": "لا يحب",
+              "en": "dislike"
+            },
+            {
+              "ar": "يوافق",
+              "en": "agree"
+            },
+            {
+              "ar": "لا يوافق",
+              "en": "disagree"
+            },
+            {
+              "ar": "يوصل",
+              "en": "connect"
+            },
+            {
+              "ar": "يفصل",
+              "en": "disconnect"
+            }
+          ]
+        },
+        {
+          "id": "u7_l2",
+          "order": 2,
+          "title_ar": "الاستماع والتحدث",
+          "title_en": "Listening & Speaking",
+          "main_idea_ar": "Following the sequence of events in a simple story or narrative, if told slowly and clearly; identifying basic factual information in short, simple dialogues or stories on familiar everyday topics, if spoken slowly and clearly; identifying specific information in short, simple dialogues, if there is some repetition and rephrasing; understanding some details in longer dialogues on familiar everyday topics, if guided by questions or prompts.",
+          "periods": null,
+          "objectives": [
+            "Following the sequence of events in a simple story or narrative, if told slowly and clearly.",
+            "Identifying basic factual information in short, simple dialogues or stories on familiar everyday topics.",
+            "Identifying specific information in short, simple dialogues, if there is some repetition and rephrasing.",
+            "Understanding some details in longer dialogues on familiar everyday topics, if guided by questions or prompts."
+          ],
+          "vocabulary": []
+        }
+      ]
+    },
+    {
+      "id": "u8",
+      "number": 8,
+      "title_ar": "الْمُحافَظَةُ عَلَى الصِّحَّةِ",
+      "title_en": "Staying Healthy",
+      "general_idea_ar": "Talking about illnesses and healthy lifestyles.",
+      "total_periods": null,
+      "data_tier": "unit-level (student book's own scope and sequence table)",
+      "prior_knowledge": [],
+      "lessons": [
+        {
+          "id": "u8_l1",
+          "order": 1,
+          "title_ar": "المفردات والقواعد",
+          "title_en": "Vocabulary & Grammar",
+          "main_idea_ar": "should/shouldn't; infinitive of purpose. Examples: You should go to the doctor's! You shouldn't go to school. He went to the supermarket to buy fruit.",
+          "periods": null,
+          "objectives": [
+            "should/shouldn't — e.g. You should go to the doctor's! You shouldn't go to school.",
+            "Infinitive of purpose — e.g. He went to the supermarket to buy fruit."
+          ],
+          "vocabulary": [
+            {
+              "ar": "زكام",
+              "en": "a cold"
+            },
+            {
+              "ar": "سعال",
+              "en": "a cough"
+            },
+            {
+              "ar": "صداع",
+              "en": "a headache"
+            },
+            {
+              "ar": "ارتفاع في الحرارة",
+              "en": "a high temperature"
+            },
+            {
+              "ar": "طفح جلدي",
+              "en": "a rash"
+            },
+            {
+              "ar": "سيلان في الأنف",
+              "en": "a runny nose"
+            },
+            {
+              "ar": "التهاب في الحلق",
+              "en": "a sore throat"
+            },
+            {
+              "ar": "ألم في المعدة",
+              "en": "a stomach ache"
+            },
+            {
+              "ar": "ألم في الأسنان",
+              "en": "a toothache"
+            },
+            {
+              "ar": "ألم في الأذن",
+              "en": "an earache"
+            },
+            {
+              "ar": "يشعر بالدوار",
+              "en": "dizzy"
+            },
+            {
+              "ar": "مريض",
+              "en": "sick"
+            },
+            {
+              "ar": "يمارس الرياضة",
+              "en": "do exercise"
+            },
+            {
+              "ar": "يتناول غذاءً متوازنًا",
+              "en": "eat a balanced diet"
+            },
+            {
+              "ar": "يأكل وجبات سريعة",
+              "en": "eat junk food"
+            },
+            {
+              "ar": "لائق بدنيًا",
+              "en": "fit"
+            },
+            {
+              "ar": "صحي",
+              "en": "healthy"
+            },
+            {
+              "ar": "يسترخي",
+              "en": "relax"
+            },
+            {
+              "ar": "غير لائق بدنيًا",
+              "en": "unfit"
+            },
+            {
+              "ar": "غير صحي",
+              "en": "unhealthy"
+            },
+            {
+              "ar": "متوازن",
+              "en": "balanced"
+            },
+            {
+              "ar": "غير متوازن",
+              "en": "unbalanced"
+            },
+            {
+              "ar": "لائق بدنيًا",
+              "en": "fit"
+            },
+            {
+              "ar": "غير لائق بدنيًا",
+              "en": "unfit"
+            },
+            {
+              "ar": "منتظم",
+              "en": "regular"
+            },
+            {
+              "ar": "غير منتظم",
+              "en": "irregular"
+            },
+            {
+              "ar": "يمكن مقاومته",
+              "en": "resistible"
+            },
+            {
+              "ar": "لا يُقاوَم",
+              "en": "irresistible"
+            },
+            {
+              "ar": "مسؤول",
+              "en": "responsible"
+            },
+            {
+              "ar": "غير مسؤول",
+              "en": "irresponsible"
+            }
+          ]
+        },
+        {
+          "id": "u8_l2",
+          "order": 2,
+          "title_ar": "الاستماع والتحدث",
+          "title_en": "Listening & Speaking",
+          "main_idea_ar": "Following the sequence of events in a simple story or narrative, if told slowly and clearly; identifying basic factual information in short, simple dialogues or stories on familiar everyday topics; identifying specific information in short, simple dialogues, if there is some repetition and rephrasing.",
+          "periods": null,
+          "objectives": [
+            "Following the sequence of events in a simple story or narrative, if told slowly and clearly.",
+            "Identifying basic factual information in short, simple dialogues or stories on familiar everyday topics.",
+            "Identifying specific information in short, simple dialogues, if there is some repetition and rephrasing."
+          ],
+          "vocabulary": []
+        }
+      ]
+    },
+    {
+      "id": "u9",
+      "number": 9,
+      "title_ar": "السِّتارُ يَرْتَفِعُ!",
+      "title_en": "Curtain Up!",
+      "general_idea_ar": "Talking about the theatre and entertainment.",
+      "total_periods": null,
+      "data_tier": "unit-level (student book's own scope and sequence table)",
+      "prior_knowledge": [],
+      "lessons": [
+        {
+          "id": "u9_l1",
+          "order": 1,
+          "title_ar": "المفردات والقواعد",
+          "title_en": "Vocabulary & Grammar",
+          "main_idea_ar": "Present perfect. Examples: I've read Alice's Adventures in Wonderland. I haven't seen the film. He's seen Alice's costume somewhere, but he hasn't found it.",
+          "periods": null,
+          "objectives": [
+            "Present perfect — e.g. I've read Alice's Adventures in Wonderland. I haven't seen the film."
+          ],
+          "vocabulary": [
+            {
+              "ar": "يمثّل",
+              "en": "act"
+            },
+            {
+              "ar": "الجمهور",
+              "en": "audience"
+            },
+            {
+              "ar": "خلف الكواليس",
+              "en": "backstage"
+            },
+            {
+              "ar": "طاقم الممثلين",
+              "en": "cast"
+            },
+            {
+              "ar": "يهتف",
+              "en": "cheer"
+            },
+            {
+              "ar": "أزياء مسرحية",
+              "en": "costumes"
+            },
+            {
+              "ar": "الستارة",
+              "en": "curtain"
+            },
+            {
+              "ar": "المخرج",
+              "en": "director"
+            },
+            {
+              "ar": "الإضاءة",
+              "en": "lighting"
+            },
+            {
+              "ar": "الأدوات المسرحية",
+              "en": "props"
+            },
+            {
+              "ar": "الديكور",
+              "en": "scenery"
+            },
+            {
+              "ar": "المسرح",
+              "en": "stage"
+            },
+            {
+              "ar": "موسيقى كلاسيكية",
+              "en": "classical music"
+            },
+            {
+              "ar": "قصة مصوّرة",
+              "en": "comic"
+            },
+            {
+              "ar": "حفلة موسيقية",
+              "en": "concert"
+            },
+            {
+              "ar": "موسيقى الريف",
+              "en": "country music"
+            },
+            {
+              "ar": "مهرجان",
+              "en": "festival"
+            },
+            {
+              "ar": "مسرحية غنائية",
+              "en": "musical"
+            },
+            {
+              "ar": "قصيدة",
+              "en": "poem"
+            },
+            {
+              "ar": "عرض دمى",
+              "en": "puppet show"
+            },
+            {
+              "ar": "مبتهج",
+              "en": "cheerful"
+            },
+            {
+              "ar": "ممتنّ",
+              "en": "thankful"
+            },
+            {
+              "ar": "يحب اللعب",
+              "en": "playful"
+            },
+            {
+              "ar": "خائف",
+              "en": "fearful"
+            },
+            {
+              "ar": "مسالم",
+              "en": "peaceful"
+            },
+            {
+              "ar": "كثير النسيان",
+              "en": "forgetful"
+            },
+            {
+              "ar": "حذر",
+              "en": "careful"
+            },
+            {
+              "ar": "مفعم بالأمل",
+              "en": "hopeful"
+            }
+          ]
+        },
+        {
+          "id": "u9_l2",
+          "order": 2,
+          "title_ar": "الاستماع والتحدث",
+          "title_en": "Listening & Speaking",
+          "main_idea_ar": "Following the sequence of events in a simple story or narrative, if told slowly and clearly; identifying basic factual information in short, simple dialogues or stories on familiar everyday topics; identifying specific information in short, simple dialogues, if there is some repetition and rephrasing.",
+          "periods": null,
+          "objectives": [
+            "Following the sequence of events in a simple story or narrative, if told slowly and clearly.",
+            "Identifying basic factual information in short, simple dialogues or stories on familiar everyday topics.",
+            "Identifying specific information in short, simple dialogues, if there is some repetition and rephrasing."
+          ],
+          "vocabulary": []
+        }
+      ]
+    },
+    {
+      "id": "u10",
+      "number": 10,
+      "title_ar": "هَيَّا نُبْدِعُ!",
+      "title_en": "Let's Get Creative!",
+      "general_idea_ar": "Talking about machines and materials.",
+      "total_periods": null,
+      "data_tier": "unit-level (student book's own scope and sequence table)",
+      "prior_knowledge": [],
+      "lessons": [
+        {
+          "id": "u10_l1",
+          "order": 1,
+          "title_ar": "المفردات والقواعد",
+          "title_en": "Vocabulary & Grammar",
+          "main_idea_ar": "Present perfect with ever/never; is/are made of. Examples: Have you ever made chocolates? Yes, I have./No, I haven't. She's never used the oven before. What is it made of? It's made of plastic.",
+          "periods": null,
+          "objectives": [
+            "Present perfect with ever/never — e.g. Have you ever made chocolates? Yes, I have./No, I haven't.",
+            "is/are made of — e.g. What is it made of? It's made of plastic. What are they made of? They're made of gold!"
+          ],
+          "vocabulary": [
+            {
+              "ar": "آلة القهوة",
+              "en": "coffee machine"
+            },
+            {
+              "ar": "موقد الطبخ",
+              "en": "cooker"
+            },
+            {
+              "ar": "غسّالة الصحون",
+              "en": "dishwasher"
+            },
+            {
+              "ar": "المجمّد",
+              "en": "freezer"
+            },
+            {
+              "ar": "الثلّاجة",
+              "en": "fridge"
+            },
+            {
+              "ar": "غلّاية",
+              "en": "kettle"
+            },
+            {
+              "ar": "ميكروويف",
+              "en": "microwave"
+            },
+            {
+              "ar": "فرن",
+              "en": "oven"
+            },
+            {
+              "ar": "ماكينة خياطة",
+              "en": "sewing machine"
+            },
+            {
+              "ar": "محمّصة الخبز",
+              "en": "toaster"
+            },
+            {
+              "ar": "مكنسة كهربائية",
+              "en": "vacuum cleaner"
+            },
+            {
+              "ar": "غسّالة الملابس",
+              "en": "washing machine"
+            },
+            {
+              "ar": "قطن",
+              "en": "cotton"
+            },
+            {
+              "ar": "ذهب",
+              "en": "gold"
+            },
+            {
+              "ar": "جلد",
+              "en": "leather"
+            },
+            {
+              "ar": "معدن",
+              "en": "metal"
+            },
+            {
+              "ar": "ورق",
+              "en": "paper"
+            },
+            {
+              "ar": "بلاستيك",
+              "en": "plastic"
+            },
+            {
+              "ar": "مطّاط",
+              "en": "rubber"
+            },
+            {
+              "ar": "فضّة",
+              "en": "silver"
+            },
+            {
+              "ar": "يبدأ",
+              "en": "begin"
+            },
+            {
+              "ar": "يحتوي على",
+              "en": "contain"
+            },
+            {
+              "ar": "يقرّر",
+              "en": "decide"
+            },
+            {
+              "ar": "يستمتع",
+              "en": "enjoy"
+            },
+            {
+              "ar": "ينصح بـ",
+              "en": "recommend"
+            },
+            {
+              "ar": "يفهم",
+              "en": "understand"
+            },
+            {
+              "ar": "يسلّي",
+              "en": "entertain"
+            }
+          ]
+        },
+        {
+          "id": "u10_l2",
+          "order": 2,
+          "title_ar": "الاستماع والتحدث",
+          "title_en": "Listening & Speaking",
+          "main_idea_ar": "Following the sequence of events in a simple story or narrative, if told slowly and clearly; identifying basic factual information in short, simple dialogues or stories on familiar everyday topics; identifying people in their immediate surroundings or in pictures from a short, simple description of where they are and what they are doing.",
+          "periods": null,
+          "objectives": [
+            "Following the sequence of events in a simple story or narrative, if told slowly and clearly.",
+            "Identifying basic factual information in short, simple dialogues or stories on familiar everyday topics.",
+            "Identifying people in their immediate surroundings or in pictures from a short, simple description of where they are and what they are doing."
+          ],
+          "vocabulary": []
+        }
+      ]
+    }
+  ]
+}

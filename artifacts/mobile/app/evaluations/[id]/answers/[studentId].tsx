@@ -17,6 +17,7 @@
  * A mark the teacher types wins over the machine's, and re-submitting does not
  * wipe it — see the note on the submit route.
  */
+import { TYPE } from '@/constants/theme';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
@@ -25,18 +26,17 @@ import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
 import { copyToClipboard, formatAttemptResultText, shareAsText } from '@/services/share';
+import { shareToastKey } from '@/services/shareText';
 import { scopePickerParams } from '@/services/lessonPrep';
 import { pickMarkSheetPhoto } from '@/services/documents/pick';
 import { Toast } from '@/components/ui/Toast';
 import {
   EvaluationError,
-  countBlanks,
   getAttempt,
   saveAnswer,
   scanMarks,
   setQuestionGrade,
   setTeacherComment,
-  showBlanks,
   startAttempt,
   submitAttempt,
   type AttemptEvaluationSummary,
@@ -49,9 +49,27 @@ import {
   type Recommendation,
   type RecommendationKind,
 } from '@/services/evaluations';
+import { isolateForeignRuns } from '@/services/mathRender';
+import { FillBlankInput, MatchingInput } from '@/components/QuestionInputs';
 import type { TranslationKey } from '@/services/i18n';
+import { palette } from '@/constants/colors';
+import { CHAT_MAX_WIDTH } from '@/constants/layout';
+import { toLatinDigits } from '@/services/latinDigits';
+import { getClass } from '@/services/roster';
+import { playUri } from '@/services/englishAudio';
+import { isPaperQuestion } from '@/services/paperQuestion';
+import { BackButton } from '@/components/ui/BackButton';
 
-const ACCENT = '#1B6B62';
+const ACCENT = palette.primary;
+
+/** «12.50» and «12.5» are the same score; one card should not print both. */
+function tidyPercent(p: string | number | null): string {
+  if (p == null) return '—';
+  const n = Number(p);
+  return Number.isFinite(n) ? String(n) : String(p);
+}
+/** Solid fills carry white text: `hero` stays deep enough for that in dark mode. */
+const ACCENT_FILL = palette.hero;
 
 const LEVEL_KEY: Record<LevelKey, TranslationKey> = {
   beginner: 'levelBeginner',
@@ -60,10 +78,10 @@ const LEVEL_KEY: Record<LevelKey, TranslationKey> = {
   advanced: 'levelAdvanced',
 };
 const LEVEL_COLOR: Record<LevelKey, string> = {
-  beginner: '#EF4444',
-  developing: '#F59E0B',
-  proficient: '#10B981',
-  advanced: '#059669',
+  beginner: palette.destructive,
+  developing: palette.warning,
+  proficient: palette.success,
+  advanced: palette.success,
 };
 const COMPETENCY_ORDER: CompetencyKey[] = ['knowledge', 'understanding', 'application', 'critical_thinking'];
 const COMPETENCY_KEY: Record<CompetencyKey, TranslationKey> = {
@@ -75,14 +93,6 @@ const COMPETENCY_KEY: Record<CompetencyKey, TranslationKey> = {
 
 type Response = Record<string, unknown>;
 
-/**
- * A question from an exam the app never wrote: no prompt, nothing to
- * transcribe. Tested on the body rather than on `gradingMode`, so a manually
- * graded question that *does* carry its own text still renders it.
- */
-function isPaperQuestion(question: EvaluationQuestion): boolean {
-  return !((question.body?.['prompt'] as string) ?? '').trim();
-}
 
 /**
  * The mark and comment as they sit in the boxes, before they're saved.
@@ -97,6 +107,16 @@ type GradeDraft = { marks: string; note: string; saved: string; grader?: Grader 
  * that in the teacher's box would make them the author of a line they never
  * wrote the moment they saved anything else on that question.
  */
+/**
+ * A mark sitting in its box that the server has not accepted: a scan
+ * proposal, or a typed mark whose box never lost focus. Compared as numbers
+ * so «٥» against a saved "5" is not dirty.
+ */
+function isUnsavedMark(d: GradeDraft | undefined): boolean {
+  if (!d || d.marks.trim() === '') return false;
+  return d.saved === '' || Number(toLatinDigits(d.marks.trim())) !== Number(d.saved);
+}
+
 function gradeDrafts(rows: AttemptQuestionGrade[]): Record<string, GradeDraft> {
   return Object.fromEntries(
     rows.map(g => [
@@ -116,13 +136,28 @@ export default function AnswerEntryScreen() {
   const insets = useSafeAreaInsets();
   const { t, isRTL, lang } = useLanguage();
   const align = isRTL ? 'right' : 'left';
-  const { id, studentId } = useLocalSearchParams<{ id: string; studentId: string }>();
+  const { id, studentId, classId } = useLocalSearchParams<{ id: string; studentId: string; classId?: string }>();
+  // The next name on the roster this teacher came from. Marking thirty papers
+  // used to mean back to the list after every one.
+  const [nextStudent, setNextStudent] = useState<{ id: string; displayName: string } | null>(null);
+  useEffect(() => {
+    setNextStudent(null);
+    if (!classId || !studentId) return;
+    getClass(classId)
+      .then(({ students }) => {
+        const i = students.findIndex(s => s.id === studentId);
+        const next = i >= 0 ? students[i + 1] : undefined;
+        setNextStudent(next ? { id: next.id, displayName: next.displayName } : null);
+      })
+      .catch(() => {});
+  }, [classId, studentId]);
 
   const [attemptId, setAttemptId] = useState<string | null>(null);
   const [questions, setQuestions] = useState<EvaluationQuestion[]>([]);
   const [studentName, setStudentName] = useState('');
   const [evaluationTitle, setEvaluationTitle] = useState('');
   const [answers, setAnswers] = useState<Record<string, Response>>({});
+  const [recordings, setRecordings] = useState<Record<string, string>>({});
   const [grades, setGrades] = useState<Record<string, GradeDraft>>({});
   const [comment, setComment] = useState('');
   const [result, setResult] = useState<AttemptResult | null>(null);
@@ -150,11 +185,12 @@ export default function AnswerEntryScreen() {
         setScope(data.evaluation);
         setNextSteps(data.recommendations ?? []);
         setAnswers(Object.fromEntries(data.answers.map(a => [a.questionId, a.response])));
+        setRecordings(Object.fromEntries(data.answers.flatMap(a => (a.audioUrl ? [[a.questionId, a.audioUrl]] : []))));
         setGrades(gradeDrafts(data.grades));
         setComment(data.attempt.teacherComment ?? '');
         setResult(data.result);
       } catch (err) {
-        setError(err instanceof EvaluationError ? err.message : t('attemptLoadFailed'));
+        setError(t('attemptLoadFailed'));
       } finally {
         setLoading(false);
       }
@@ -185,10 +221,10 @@ export default function AnswerEntryScreen() {
    */
   const commitGrade = useCallback(
     async (question: EvaluationQuestion, marks: string, note: string) => {
-      if (!attemptId) return;
-      if (marks.trim() === '') return;
+      if (!attemptId) return false;
+      if (marks.trim() === '') return true;
       const max = Number(question.marks);
-      const value = Number(marks.trim());
+      const value = Number(toLatinDigits(marks.trim()));
       if (!Number.isFinite(value) || value < 0 || value > max) {
         showToast(t('markOutOfRange', String(max)));
         // Put the accepted mark back in the box. Leaving the refused one on
@@ -197,15 +233,17 @@ export default function AnswerEntryScreen() {
           const current = prev[question.id];
           return current ? { ...prev, [question.id]: { ...current, marks: current.saved } } : prev;
         });
-        return;
+        return false;
       }
       try {
         const res = await setQuestionGrade(attemptId, question.id, { awardedMarks: value, note });
         setGradeField(question.id, { grader: 'teacher', saved: String(value) });
         setResult(res.result);
         setNextSteps(res.recommendations ?? []);
+        return true;
       } catch {
         showToast(t('markSaveFailed'));
+        return false;
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -283,11 +321,34 @@ export default function AnswerEntryScreen() {
     [attemptId],
   );
 
+  /**
+   * Save every mark still only in its box — every scan proposal, or a box
+   * that never lost focus. Submit re-reads marks from the server and «next»
+   * leaves the screen, so either would drop them. False if one was refused.
+   */
+  const saveUnsavedMarks = async () => {
+    for (const q of questions) {
+      const d = grades[q.id];
+      if (isUnsavedMark(d) && !(await commitGrade(q, d!.marks, d!.note))) return false;
+    }
+    return true;
+  };
+
+  const goToNextStudent = async () => {
+    if (!nextStudent || submitting) return;
+    if (!(await saveUnsavedMarks())) return;
+    router.replace({
+      pathname: '/evaluations/[id]/answers/[studentId]',
+      params: { id: id as string, studentId: nextStudent.id, classId: classId ?? '' },
+    });
+  };
+
   const onSubmit = async () => {
     if (!attemptId || submitting) return;
     setSubmitting(true);
     setError('');
     try {
+      if (!(await saveUnsavedMarks())) return;
       await submitAttempt(attemptId);
       // Re-read rather than patching state from the response: submit returns
       // only the marks it produced, and the machine may have just replaced a
@@ -303,7 +364,7 @@ export default function AnswerEntryScreen() {
       showToast(t('attemptGradedToast'));
       scrollRef.current?.scrollTo({ y: 0, animated: true });
     } catch (err) {
-      setError(err instanceof EvaluationError ? err.message : t('attemptSubmitFailed'));
+      setError(t('attemptSubmitFailed'));
     } finally {
       setSubmitting(false);
     }
@@ -320,7 +381,8 @@ export default function AnswerEntryScreen() {
   };
   const onShare = async () => {
     const outcome = await shareAsText(resultText, evaluationTitle || t('resultTitle'));
-    if (outcome === 'copied') showToast(t('copiedToClipboard'));
+    const key = shareToastKey(outcome);
+    if (key) showToast(t(key));
   };
 
   if (loading) {
@@ -334,19 +396,21 @@ export default function AnswerEntryScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <ScrollView ref={scrollRef} style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-        <View style={[styles.header, { backgroundColor: ACCENT, paddingTop: insets.top + 12 }]}>
-          <Pressable onPress={() => router.back()} style={{ alignSelf: isRTL ? 'flex-end' : 'flex-start' }}>
-            <Ionicons name={isRTL ? 'arrow-forward' : 'arrow-back'} size={22} color="#fff" />
-          </Pressable>
-          <Text style={[styles.headerTitle, { fontFamily: 'Cairo_700Bold', textAlign: align }]}>{studentName}</Text>
-          <Text style={[styles.headerSub, { fontFamily: 'Almarai_400Regular', textAlign: align, color: 'rgba(255,255,255,0.85)' }]} numberOfLines={1}>
+        <View style={[styles.header, { backgroundColor: ACCENT_FILL, paddingTop: insets.top + 12 }]}>
+          <BackButton color="#fff" style={{ alignSelf: isRTL ? 'flex-end' : 'flex-start' }} />
+          <Text style={[styles.headerTitle, { fontFamily: 'ReadexPro_700Bold', textAlign: align }]}>{studentName}</Text>
+          <Text style={[styles.headerSub, { fontFamily: 'Almarai_400Regular', textAlign: align, color: 'rgba(255,255,255,0.95)' }]} numberOfLines={1}>
             {evaluationTitle}
           </Text>
         </View>
 
+        {/* The teal header spans the window; the cards under it do not. Uncapped,
+            a 1920px browser put each competency's name and its score 1,700px
+            apart. */}
+        <View style={{ width: '100%', maxWidth: CHAT_MAX_WIDTH, alignSelf: 'center' }}>
         {error ? (
           <View style={[styles.errorBox, { borderColor: colors.destructive, margin: 20, marginBottom: 0 }]}>
-            <Ionicons name="alert-circle-outline" size={18} color={colors.destructive} />
+            <Ionicons name="alert-circle" size={20} color={colors.destructive} />
             <Text style={{ color: colors.destructive, fontFamily: 'Almarai_400Regular', flex: 1, textAlign: align }}>
               {error}
             </Text>
@@ -386,13 +450,13 @@ export default function AnswerEntryScreen() {
             {scanning ? (
               <ActivityIndicator size="small" color={ACCENT} />
             ) : (
-              <Ionicons name="camera-outline" size={18} color={ACCENT} />
+              <Ionicons name="camera-outline" size={20} color={ACCENT} />
             )}
-            <Text style={{ color: ACCENT, fontFamily: 'Cairo_600SemiBold', fontSize: 14 }}>
+            <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: 14 }}>
               {scanning ? t('scanReading') : t('scanMarksBtn')}
             </Text>
           </Pressable>
-          <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 11, marginTop: 6, textAlign: align }}>
+          <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 11, lineHeight: 18, marginTop: 6, textAlign: align }}>
             {t('scanMarksHint')}
           </Text>
         </View>
@@ -404,6 +468,7 @@ export default function AnswerEntryScreen() {
               index={i}
               question={q}
               response={answers[q.id] ?? {}}
+              recordingUrl={recordings[q.id]}
               onChange={r => setAnswer(q.id, r)}
               onCommit={r => persist(q.id, r)}
               grade={grades[q.id]}
@@ -418,7 +483,7 @@ export default function AnswerEntryScreen() {
         </View>
 
         <View style={{ paddingHorizontal: 20, paddingBottom: 16 }}>
-          <Text style={{ color: colors.foreground, fontFamily: 'Cairo_600SemiBold', fontSize: 14, textAlign: align, marginBottom: 8 }}>
+          <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 14, textAlign: align, marginBottom: 8 }}>
             {t('performanceCommentLabel')}
           </Text>
           <TextInput
@@ -436,16 +501,33 @@ export default function AnswerEntryScreen() {
           <Pressable
             onPress={onSubmit}
             disabled={submitting || questions.length === 0}
-            style={[styles.submitBtn, { backgroundColor: ACCENT, opacity: submitting ? 0.7 : 1 }]}
+            style={[styles.submitBtn, { backgroundColor: ACCENT_FILL, opacity: submitting ? 0.7 : 1 }]}
           >
             {submitting ? (
               <ActivityIndicator color="#fff" size="small" />
             ) : (
-              <Text style={{ color: '#fff', fontFamily: 'Cairo_600SemiBold', fontSize: 15 }}>
+              <Text style={{ color: '#fff', fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
                 {t('submitAndGradeBtn')}
               </Text>
             )}
           </Pressable>
+          {nextStudent ? (
+            <Pressable
+              onPress={() => { void goToNextStudent(); }}
+              disabled={submitting}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                styles.submitBtn,
+                { marginTop: 10, backgroundColor: 'transparent', borderWidth: 1, borderColor: ACCENT, opacity: pressed ? 0.7 : 1, flexDirection: isRTL ? 'row-reverse' : 'row', gap: 6 },
+              ]}
+            >
+              <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
+                {t('nextStudentBtn', nextStudent.displayName)}
+              </Text>
+              <Ionicons name={isRTL ? 'arrow-back' : 'arrow-forward'} size={16} color={ACCENT} />
+            </Pressable>
+          ) : null}
+        </View>
         </View>
       </ScrollView>
       <Toast visible={toastVisible} message={toastMsg} onHide={() => setToastVisible(false)} />
@@ -469,23 +551,23 @@ function ResultCard({
     <View style={{ paddingHorizontal: 20, paddingTop: 16 }}>
       <View style={[styles.resultCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
         <View style={[styles.resultTop, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-          <Text style={[{ color: colors.foreground, fontFamily: 'Cairo_700Bold', fontSize: 16 }]}>
+          <Text style={[{ color: colors.foreground, fontFamily: 'ReadexPro_700Bold', fontSize: 16 }]}>
             {t('resultTitle')}
           </Text>
           <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: 14, marginLeft: isRTL ? 0 : 'auto', marginRight: isRTL ? 'auto' : 0 }}>
             <Pressable onPress={onCopy} hitSlop={8} style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 4 }}>
               <Ionicons name="copy-outline" size={16} color={ACCENT} />
-              <Text style={{ color: ACCENT, fontFamily: 'Cairo_500Medium', fontSize: 13 }}>{t('iqraCopyMessage')}</Text>
+              <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_500Medium', fontSize: 13 }}>{t('iqraCopyMessage')}</Text>
             </Pressable>
             <Pressable onPress={onShare} hitSlop={8} style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 4 }}>
               <Ionicons name="share-outline" size={16} color={ACCENT} />
-              <Text style={{ color: ACCENT, fontFamily: 'Cairo_500Medium', fontSize: 13 }}>{t('exportShare')}</Text>
+              <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_500Medium', fontSize: 13 }}>{t('exportShareText')}</Text>
             </Pressable>
           </View>
         </View>
 
         {noMarks ? (
-          <Text style={[{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 13, marginTop: 10, textAlign: align }]}>
+          <Text style={[{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, marginTop: 10, textAlign: align }]}>
             {t('noGradedQuestionsYet')}
           </Text>
         ) : (
@@ -493,34 +575,47 @@ function ResultCard({
             <View style={[styles.levelRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
               {result.levelKey && (
                 <View style={[styles.levelPill, { backgroundColor: LEVEL_COLOR[result.levelKey] + '20' }]}>
-                  <Text style={{ color: LEVEL_COLOR[result.levelKey], fontFamily: 'Cairo_700Bold', fontSize: 14 }}>
+                  <Text style={{ color: LEVEL_COLOR[result.levelKey], fontFamily: 'ReadexPro_700Bold', fontSize: 14 }}>
                     {t(LEVEL_KEY[result.levelKey])}
                   </Text>
                 </View>
               )}
-              <Text style={{ color: colors.foreground, fontFamily: 'Cairo_600SemiBold', fontSize: 15 }}>
-                {t('resultPercentLabel', result.percent)}
+              <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body }}>
+                {t('resultPercentLabel', tidyPercent(result.percent))}
               </Text>
-              <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 13 }}>
+              <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24 }}>
                 {result.earnedMarks} / {result.totalMarks}
               </Text>
             </View>
             {result.isProvisional && (
-              <Text style={[{ color: '#F59E0B', fontFamily: 'Almarai_400Regular', fontSize: 12, marginTop: 8, textAlign: align }]}>
+              <Text style={[{ color: palette.warning, fontFamily: 'Almarai_400Regular', fontSize: 13, lineHeight: 21, marginTop: 8, textAlign: align }]}>
                 {t('provisionalResultNote')}
               </Text>
             )}
             <View style={{ marginTop: 12, gap: 6 }}>
               {COMPETENCY_ORDER.map(key => {
                 const c = result.competencyScores[key];
+                const scored = !!c?.sufficient;
+                const fill = Math.max(0, Math.min(100, Number(c?.percent) || 0));
                 return (
                   <View key={key} style={[styles.competencyRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-                    <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 13, flex: 1, textAlign: align }}>
+                    <Text style={{ color: scored ? colors.foreground : colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, width: 130, textAlign: align }}>
                       {t(COMPETENCY_KEY[key])}
                     </Text>
-                    <Text style={{ color: c?.sufficient ? colors.foreground : colors.mutedForeground, fontFamily: 'Cairo_500Medium', fontSize: 13 }}>
-                      {c?.sufficient ? `${c.percent}%` : t('insufficientEvidence')}
-                    </Text>
+                    {scored ? (
+                      <>
+                        <View style={[styles.competencyTrack, { backgroundColor: colors.border }]}>
+                          <View style={[styles.competencyFill, { width: `${fill}%`, backgroundColor: ACCENT }]} />
+                        </View>
+                        <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_500Medium', fontSize: 13, minWidth: 48, textAlign: isRTL ? 'left' : 'right' }}>
+                          {t('resultPercentLabel', tidyPercent(c.percent))}
+                        </Text>
+                      </>
+                    ) : (
+                      <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 13, lineHeight: 21, flex: 1, textAlign: align }}>
+                        {t('insufficientEvidence')}
+                      </Text>
+                    )}
                   </View>
                 );
               })}
@@ -581,10 +676,10 @@ function NextStepsCard({
   return (
     <View style={{ paddingHorizontal: 20, paddingTop: 16 }}>
       <View style={[styles.resultCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-        <Text style={{ color: colors.foreground, fontFamily: 'Cairo_700Bold', fontSize: 16, textAlign: align }}>
+        <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_700Bold', fontSize: 16, textAlign: align }}>
           {t('nextStepsTitle')}
         </Text>
-        <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 12, marginTop: 4, textAlign: align }}>
+        <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 13, lineHeight: 21, marginTop: 4, textAlign: align }}>
           {t('nextStepsSubtitle')}
         </Text>
 
@@ -597,24 +692,24 @@ function NextStepsCard({
             return (
               <View key={rec.id} style={{ gap: 6 }}>
                 <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 6 }}>
-                  <Ionicons name={KIND_ICON[rec.kind]} size={15} color={ACCENT} />
-                  <Text style={{ color: ACCENT, fontFamily: 'Cairo_600SemiBold', fontSize: 13 }}>
+                  <Ionicons name={KIND_ICON[rec.kind]} size={16} color={ACCENT} />
+                  <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: 13 }}>
                     {t(KIND_LABEL[rec.kind])}
                   </Text>
-                  <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 12 }}>
+                  <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 13, lineHeight: 21 }}>
                     {t('recEvidence', String(rec.payload.percent), String(rec.payload.marksLost))}
                   </Text>
                 </View>
-                <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 13, textAlign: align }}>
+                <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 24, textAlign: align }}>
                   {title}
                 </Text>
                 {canGenerate && rec.kind !== 'reassess' && title ? (
                   <Pressable
                     onPress={() => openWorksheet(title)}
-                    style={[styles.recBtn, { borderColor: ACCENT, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+                    style={[styles.recBtn, { borderColor: ACCENT, flexDirection: isRTL ? 'row-reverse' : 'row', alignSelf: isRTL ? 'flex-end' : 'flex-start' }]}
                   >
                     <Ionicons name="document-text-outline" size={14} color={ACCENT} />
-                    <Text style={{ color: ACCENT, fontFamily: 'Cairo_500Medium', fontSize: 12 }}>
+                    <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_500Medium', fontSize: 12 }}>
                       {t('recBuildWorksheet')}
                     </Text>
                   </Pressable>
@@ -629,11 +724,12 @@ function NextStepsCard({
 }
 
 function QuestionInput({
-  index, question, response, onChange, onCommit, grade, onGradeChange, onGradeCommit, colors, isRTL, align, t,
+  index, question, response, recordingUrl, onChange, onCommit, grade, onGradeChange, onGradeCommit, colors, isRTL, align, t,
 }: {
   index: number;
   question: EvaluationQuestion;
   response: Response;
+  recordingUrl?: string;
   onChange: (r: Response) => void;
   onCommit: (r: Response) => void;
   grade: GradeDraft | undefined;
@@ -649,10 +745,10 @@ function QuestionInput({
   return (
     <View style={[styles.qCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
       <View style={[styles.qTop, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-        <View style={[styles.qNum, { backgroundColor: ACCENT }]}>
-          <Text style={{ color: '#fff', fontFamily: 'Cairo_700Bold', fontSize: 12 }}>{index + 1}</Text>
+        <View style={[styles.qNum, { backgroundColor: ACCENT_FILL }]}>
+          <Text style={{ color: '#fff', fontFamily: 'ReadexPro_700Bold', fontSize: 12 }}>{index + 1}</Text>
         </View>
-        <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 12 }}>
+        <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 13, lineHeight: 21 }}>
           {t('marksAbbrev', question.marks)}
         </Text>
       </View>
@@ -667,7 +763,21 @@ function QuestionInput({
         <MatchingInput body={body} response={response} onChange={r => { onChange(r); onCommit(r); }} colors={colors} isRTL={isRTL} align={align} t={t} />
       )}
       {question.type === 'fill_blank' && (
-        <FillBlankInput body={body} response={response} onChange={onChange} onCommit={onCommit} colors={colors} isRTL={isRTL} align={align} t={t} />
+        <FillBlankInput body={body} response={response} onChange={onChange} onCommit={onCommit} colors={colors} align={align} t={t} />
+      )}
+      {/* A dictation transcribed off paper. Both modes reuse the inputs already
+          here, because #602 chose the response shapes ({optionIds} and {text})
+          to be the ones these two already produce — the choice column is the
+          spellings the child was shown, and write mode is a word to type in. */}
+      {question.type === 'dictation' && (
+        body['mode'] === 'choice' ? (
+          <MultipleChoiceInput body={body} response={response} onChange={r => { onChange(r); onCommit(r); }} colors={colors} isRTL={isRTL} align={align} />
+        ) : (
+          <OpenTextInput body={body} response={response} onChange={onChange} onCommit={onCommit} colors={colors} align={align} t={t} />
+        )
+      )}
+      {question.type === 'read_aloud' && (
+        <ReadAloudReview body={body} response={response} recordingUrl={recordingUrl} colors={colors} isRTL={isRTL} align={align} t={t} />
       )}
       {isPaperQuestion(question) ? (
         // A paper exam holds no question text and no answer to transcribe —
@@ -718,11 +828,12 @@ function GradeRow({
   const marks = grade?.marks ?? '';
   const note = grade?.note ?? '';
   const byTeacher = grade?.grader === 'teacher';
+  const unsaved = isUnsavedMark(grade);
 
   return (
     <View style={[styles.gradeRow, { borderTopColor: colors.border }]}>
       <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8 }}>
-        <Text style={{ color: colors.foreground, fontFamily: 'Cairo_600SemiBold', fontSize: 13 }}>
+        <Text style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 13 }}>
           {t('markLabel')}
         </Text>
         <TextInput
@@ -730,13 +841,13 @@ function GradeRow({
           onChangeText={v => onChange({ marks: v })}
           onBlur={() => onCommit(marks, note)}
           keyboardType="decimal-pad"
-          style={[styles.markInput, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.background }]}
+          style={[styles.markInput, { color: colors.foreground, borderColor: unsaved ? colors.warning : colors.border, borderWidth: unsaved ? 2 : 1, backgroundColor: colors.background }]}
         />
-        <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 12 }}>
+        <Text style={{ color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 13, lineHeight: 21 }}>
           {t('markOutOf', question.marks)}
         </Text>
         {grade?.grader ? (
-          <Text style={{ color: byTeacher ? ACCENT : colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 11, marginLeft: isRTL ? 0 : 'auto', marginRight: isRTL ? 'auto' : 0 }}>
+          <Text style={{ color: byTeacher ? ACCENT : colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 11, lineHeight: 18, marginLeft: isRTL ? 0 : 'auto', marginRight: isRTL ? 'auto' : 0 }}>
             {t(byTeacher ? 'markedByTeacher' : 'markedAutomatically')}
           </Text>
         ) : null}
@@ -777,7 +888,16 @@ function MultipleChoiceInput({
 
   return (
     <View>
-      <Text style={[styles.qText, { color: colors.foreground, fontFamily: 'Almarai_400Regular', textAlign: align, marginBottom: 10 }]}>{stem}</Text>
+      <Text style={[
+          styles.qText,
+          {
+            color: colors.foreground,
+            fontFamily: 'Almarai_400Regular',
+            textAlign: align,
+            writingDirection: align === 'right' ? 'rtl' : 'ltr',
+            marginBottom: 10,
+          },
+        ]}>{isolateForeignRuns(stem)}</Text>
       <View style={{ gap: 8 }}>
         {options.map(o => {
           const selected = picked.has(o.id);
@@ -785,10 +905,21 @@ function MultipleChoiceInput({
             <Pressable
               key={o.id}
               onPress={() => toggle(o.id)}
-              style={[styles.optRow, { borderColor: selected ? ACCENT : colors.border, backgroundColor: selected ? ACCENT + '12' : 'transparent', flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+              style={[styles.optRow, { borderColor: selected ? ACCENT : colors.controlBorder, backgroundColor: selected ? palette.selected : 'transparent', flexDirection: isRTL ? 'row-reverse' : 'row' }]}
             >
-              <Ionicons name={selected ? (multi ? 'checkbox' : 'radio-button-on') : (multi ? 'square-outline' : 'radio-button-off')} size={18} color={selected ? ACCENT : colors.mutedForeground} />
-              <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 14, flex: 1, textAlign: align }}>{o.text}</Text>
+              <Ionicons name={selected ? (multi ? 'checkbox' : 'radio-button-on') : (multi ? 'square-outline' : 'radio-button-off')} size={20} color={selected ? ACCENT : colors.mutedForeground} />
+              <Text
+                style={{
+                  color: colors.foreground,
+                  fontFamily: 'Almarai_400Regular',
+                  fontSize: TYPE.body, lineHeight: 24,
+                  flex: 1,
+                  textAlign: align,
+                  writingDirection: align === 'right' ? 'rtl' : 'ltr',
+                }}
+              >
+                {isolateForeignRuns(o.text)}
+              </Text>
             </Pressable>
           );
         })}
@@ -808,7 +939,16 @@ function TrueFalseInput({
 
   return (
     <View>
-      <Text style={[styles.qText, { color: colors.foreground, fontFamily: 'Almarai_400Regular', textAlign: align, marginBottom: 10 }]}>{statement}</Text>
+      <Text style={[
+          styles.qText,
+          {
+            color: colors.foreground,
+            fontFamily: 'Almarai_400Regular',
+            textAlign: align,
+            writingDirection: align === 'right' ? 'rtl' : 'ltr',
+            marginBottom: 10,
+          },
+        ]}>{isolateForeignRuns(statement)}</Text>
       <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: 10 }}>
         {[{ v: true, key: 'trueLabel' as TranslationKey }, { v: false, key: 'falseLabel' as TranslationKey }].map(opt => {
           const selected = value === opt.v;
@@ -816,9 +956,9 @@ function TrueFalseInput({
             <Pressable
               key={String(opt.v)}
               onPress={() => onChange({ value: opt.v })}
-              style={[styles.tfBtn, { borderColor: selected ? ACCENT : colors.border, backgroundColor: selected ? ACCENT : 'transparent' }]}
+              style={[styles.tfBtn, { borderColor: selected ? ACCENT : colors.controlBorder, backgroundColor: selected ? ACCENT : 'transparent' }]}
             >
-              <Text style={{ color: selected ? '#fff' : colors.foreground, fontFamily: 'Cairo_500Medium', fontSize: 14 }}>{t(opt.key)}</Text>
+              <Text style={{ color: selected ? palette.primaryForeground : colors.foreground, fontFamily: 'ReadexPro_500Medium', fontSize: 14 }}>{t(opt.key)}</Text>
             </Pressable>
           );
         })}
@@ -827,96 +967,47 @@ function TrueFalseInput({
   );
 }
 
-function MatchingInput({
-  body, response, onChange, colors, isRTL, align, t,
+/**
+ * A read-aloud answer, for marking. The automatic mark is how many of the
+ * passage's words the transcriber heard, so the teacher gets the passage,
+ * what was heard, and the child's own voice to check it against. Read-only:
+ * the recording is the answer, and only the student can make one.
+ */
+function ReadAloudReview({
+  body, response, recordingUrl, colors, isRTL, align, t,
 }: {
-  body: Record<string, unknown>; response: Response; onChange: (r: Response) => void;
+  body: Record<string, unknown>; response: Response; recordingUrl?: string;
   colors: ReturnType<typeof useColors>; isRTL: boolean; align: 'left' | 'right'; t: (key: TranslationKey) => string;
 }) {
-  const left = Array.isArray(body['left']) ? (body['left'] as { id: string; text?: string }[]) : [];
-  const right = Array.isArray(body['right']) ? (body['right'] as { id: string; text?: string }[]) : [];
-  const pairs = Array.isArray(response['pairs']) ? (response['pairs'] as { left: string; right: string }[]) : [];
-  const [openFor, setOpenFor] = useState<string | null>(null);
-
-  const rightFor = (leftId: string) => pairs.find(p => p.left === leftId)?.right;
-  const setPair = (leftId: string, rightId: string) => {
-    const next = [...pairs.filter(p => p.left !== leftId), { left: leftId, right: rightId }];
-    onChange({ pairs: next });
-    setOpenFor(null);
-  };
+  const passage = typeof body['passage'] === 'string' ? body['passage'] : '';
+  const transcript = typeof response['transcript'] === 'string' ? response['transcript'].trim() : '';
+  const recorded = typeof response['audioKey'] === 'string' && response['audioKey'].length > 0;
+  const textStyle = { fontFamily: 'Almarai_400Regular', textAlign: align, writingDirection: align === 'right' ? 'rtl' : 'ltr' } as const;
 
   return (
     <View style={{ gap: 8 }}>
-      {left.map(l => {
-        const chosen = rightFor(l.id);
-        const chosenText = right.find(r => r.id === chosen)?.text ?? chosen;
-        return (
-          <View key={l.id}>
-            <View style={[styles.matchRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-              <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 13, flex: 1, textAlign: align }}>
-                {l.text ?? l.id}
-              </Text>
-              <Pressable
-                onPress={() => setOpenFor(openFor === l.id ? null : l.id)}
-                style={[styles.matchPicker, { borderColor: chosen ? ACCENT : colors.border, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
-              >
-                <Text style={{ color: chosen ? ACCENT : colors.mutedForeground, fontFamily: 'Almarai_400Regular', fontSize: 12 }}>
-                  {chosenText ?? t('matchingPickPlaceholder')}
-                </Text>
-                <Ionicons name={openFor === l.id ? 'chevron-up' : 'chevron-down'} size={14} color={colors.mutedForeground} />
-              </Pressable>
-            </View>
-            {openFor === l.id && (
-              <View style={[styles.matchOptions, { borderColor: colors.border, backgroundColor: colors.card }]}>
-                {right.map(r => (
-                  <Pressable key={r.id} onPress={() => setPair(l.id, r.id)} style={{ paddingVertical: 8, paddingHorizontal: 10 }}>
-                    <Text style={{ color: colors.foreground, fontFamily: 'Almarai_400Regular', fontSize: 13, textAlign: align }}>{r.text ?? r.id}</Text>
-                  </Pressable>
-                ))}
-              </View>
-            )}
-          </View>
-        );
-      })}
-    </View>
-  );
-}
-
-function FillBlankInput({
-  body, response, onChange, onCommit, colors, align, t,
-}: {
-  body: Record<string, unknown>; response: Response; onChange: (r: Response) => void; onCommit: (r: Response) => void;
-  colors: ReturnType<typeof useColors>; isRTL: boolean; align: 'left' | 'right'; t: (key: TranslationKey, ...args: any[]) => string;
-}) {
-  const template = (body['template'] as string) ?? '';
-  const count = countBlanks(template);
-  const blanks = Array.isArray(response['blanks']) ? (response['blanks'] as string[]) : [];
-
-  const setBlank = (i: number, value: string) => {
-    const next = [...blanks];
-    while (next.length < count) next.push('');
-    next[i] = value;
-    onChange({ blanks: next });
-  };
-
-  return (
-    <View>
-      <Text style={[styles.qText, { color: colors.foreground, fontFamily: 'Almarai_400Regular', textAlign: align, marginBottom: 10 }]}>
-        {showBlanks(template)}
-      </Text>
-      <View style={{ gap: 8 }}>
-        {Array.from({ length: count }, (_, i) => (
-          <TextInput
-            key={i}
-            value={blanks[i] ?? ''}
-            onChangeText={v => setBlank(i, v)}
-            onBlur={() => onCommit({ blanks: blanks.length ? blanks : Array.from({ length: count }, (_, j) => (j === i ? blanks[i] ?? '' : '')) })}
-            placeholder={t('fillBlankLabel', i + 1)}
-            placeholderTextColor={colors.mutedForeground}
-            style={[styles.textInput, { color: colors.foreground, borderColor: colors.border, textAlign: align }]}
-          />
-        ))}
-      </View>
+      <Text style={[styles.qText, textStyle, { color: colors.foreground }]}>{isolateForeignRuns(passage)}</Text>
+      {!recorded ? (
+        <Text style={[textStyle, { color: colors.mutedForeground, fontSize: 13 }]}>{t('readAloudNoRecording')}</Text>
+      ) : (
+        <>
+          <Text style={[textStyle, { color: colors.mutedForeground, fontSize: 13 }]}>
+            {t('readAloudHeard')} {transcript ? isolateForeignRuns(transcript) : '—'}
+          </Text>
+          {recordingUrl ? (
+            <Pressable
+              onPress={() => { void playUri(recordingUrl); }}
+              accessibilityRole="button"
+              style={[styles.scanBtn, { paddingHorizontal: 16, borderColor: ACCENT, flexDirection: isRTL ? 'row-reverse' : 'row', alignSelf: isRTL ? 'flex-end' : 'flex-start' }]}
+            >
+              <Ionicons name="play-circle-outline" size={20} color={ACCENT} />
+              <Text style={{ color: ACCENT, fontFamily: 'ReadexPro_600SemiBold', fontSize: 14 }}>{t('readAloudListen')}</Text>
+            </Pressable>
+          ) : (
+            <Text style={[textStyle, { color: colors.mutedForeground, fontSize: 12 }]}>{t('readAloudRecordingUnavailable')}</Text>
+          )}
+        </>
+      )}
     </View>
   );
 }
@@ -932,7 +1023,16 @@ function OpenTextInput({
 
   return (
     <View>
-      <Text style={[styles.qText, { color: colors.foreground, fontFamily: 'Almarai_400Regular', textAlign: align, marginBottom: 10 }]}>{prompt}</Text>
+      <Text style={[
+          styles.qText,
+          {
+            color: colors.foreground,
+            fontFamily: 'Almarai_400Regular',
+            textAlign: align,
+            writingDirection: align === 'right' ? 'rtl' : 'ltr',
+            marginBottom: 10,
+          },
+        ]}>{isolateForeignRuns(prompt)}</Text>
       <TextInput
         value={text}
         onChangeText={v => onChange({ text: v })}
@@ -948,25 +1048,27 @@ function OpenTextInput({
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  header: { paddingHorizontal: 20, paddingBottom: 20, gap: 8 },
+  header: { paddingHorizontal: 20, paddingBottom: 14, gap: 8 },
   headerTitle: { fontSize: 22, color: '#fff' },
-  headerSub: { fontSize: 13 },
+  headerSub: { fontSize: TYPE.body, lineHeight: 24 },
   errorBox: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 12, borderWidth: 1 },
   resultCard: { borderWidth: 1, borderRadius: 14, padding: 16 },
   resultTop: { alignItems: 'center' },
   levelRow: { alignItems: 'center', gap: 12, marginTop: 12 },
   levelPill: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20 },
-  competencyRow: { alignItems: 'center' },
+  competencyRow: { alignItems: 'center', gap: 10 },
+  competencyTrack: { flex: 1, height: 8, borderRadius: 4, overflow: 'hidden' },
+  competencyFill: { height: 8, borderRadius: 4 },
   qCard: { borderWidth: 1, borderRadius: 12, padding: 14 },
   qTop: { alignItems: 'center', gap: 8, marginBottom: 10 },
   scanBtn: { alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderRadius: 10, paddingVertical: 12 },
   recBtn: { alignSelf: 'flex-start', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6 },
   gradeRow: { borderTopWidth: 1, marginTop: 12, paddingTop: 10, gap: 8 },
   markInput: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6, minWidth: 64, textAlign: 'center', fontSize: 14 },
-  noteInput: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8, minHeight: 44, fontSize: 13 },
-  commentBox: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, minHeight: 76, fontSize: 14 },
+  noteInput: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8, minHeight: 44, fontSize: TYPE.body },
+  commentBox: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, minHeight: 76, fontSize: TYPE.body },
   qNum: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
-  qText: { fontSize: 14, lineHeight: 20 },
+  qText: { fontSize: TYPE.body, lineHeight: 24 },
   optRow: { alignItems: 'center', gap: 10, borderWidth: 1.5, borderRadius: 10, padding: 12 },
   tfBtn: { flex: 1, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderRadius: 10, paddingVertical: 12 },
   matchRow: { alignItems: 'center', gap: 8 },

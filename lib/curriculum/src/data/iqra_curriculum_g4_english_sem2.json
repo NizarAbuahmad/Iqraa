@@ -1,0 +1,294 @@
+{
+  "meta": {
+    "grade": "الصف الرابع",
+    "grade_en": "Grade 4",
+    "subject": "اللغة الإنجليزية",
+    "subject_en": "English",
+    "curriculum_authority": "المركز الوطني لتطوير المناهج والتقويم (NCCD) - وزارة التربية والتعليم الأردنية",
+    "semester_covered": 2,
+    "schema_version": "1.0",
+    "source_books": [
+      "كتاب الطالب لمادة اللغة الإنجليزية للصف الرابع الفصل الثاني (g4-english-s2-pupils-book, Jordan Team Together series, Pearson/York Press)"
+    ],
+    "provenance_note": "Read directly from the PDF via PyMuPDF on 2026-09-17 — same source and treatment as iqra_curriculum_g4_english_sem1.json. Units are numbered 6-10, continuing Semester 1's 1-5, matching the book's own contents page (Welcome 'Hello from Hamed!' plus units printed '5 Hobbies' through '8 Let's celebrate!').",
+    "known_gaps": [
+      "2026-09-19 verification: this file's unit-level content (unit titles/order, vocabulary lists, grammar rules with the book's own example sentences, and 'Listening' skill descriptors) was checked page by page against the book's own Scope and sequence table (pp. 4-5) and against the unit body pages themselves ('Hello from Hamed!' pp. 6-9 in full; spot checks of Units 7-10's vocabulary/grammar pages) — every item matches the book verbatim, and nothing is invented or missing at this level.",
+      "That same check confirms this file's lesson-level granularity is coarser than the book's own page layout, in exactly the same pattern as iqra_curriculum_g4_english_sem1.json (see its known_gaps for the full rationale): 'Hello from Hamed!' has 'Lesson 1'-'Lesson 3' printed inside it, and every other unit has 8 lessons numbered 1, 2, 3, 5, 7, 8, 9, 10 (Vocabulary / Story / Grammar / Vocabulary and Grammar / Culture / English in Action / Reading / Writing), skipping 4 and 6. Deliberately left unreconstructed here too, for the same reasons (rebuild-scale, breaks consistency with sibling grades' English catalogs, no hardcoded id dependents found in this repo).",
+      "The scope-and-sequence table's 'Listening' column is the only skill descriptor captured in each unit's second ('Listening & Speaking') lesson; the table also carries Speaking / Reading / Writing / Phonics / Project / Viewing-and-presenting / Functions columns (book pp. 4-5) that are not represented anywhere in this file. 'Listening & Speaking' is this catalog's own umbrella label — the book itself never prints that combined heading.",
+      "'Hello from Hamed!' (the review unit opening this semester) is a revision unit: the scope-and-sequence table gives no itemized vocabulary list for it (just 'Revision of vocabulary from Grade 4 Semester 1'), so its Vocabulary & Grammar lesson's vocabulary array is empty.",
+      "Excluded as supplementary, non-core material (no dedicated row in the scope-and-sequence table): the 'Bo's Learning Club: Language booster 2' spread, the 'Social Studies: What was transport like 100 years ago?' page, the 'Festivals' pages (World Wildlife Day, Eid al-Adha, International Literacy Day), 'Solve it', and the 'Grammar reference' appendix."
+    ]
+  },
+  "units": [
+    {
+      "id": "u6",
+      "number": 6,
+      "title_ar": "مرحبًا من حامد!",
+      "title_en": "Hello from Hamed!",
+      "general_idea_ar": "Revising vocabulary and grammar from Grade 4 Semester 1.",
+      "total_periods": null,
+      "data_tier": "unit-level (student book's own scope and sequence table)",
+      "prior_knowledge": [],
+      "lessons": [
+        {
+          "id": "u6_l1",
+          "order": 1,
+          "title_ar": "المفردات والقواعد",
+          "title_en": "Vocabulary & Grammar",
+          "main_idea_ar": "Revision of vocabulary from Grade 4 Semester 1. Revision of grammar from Grade 4 Semester 1.",
+          "periods": null,
+          "objectives": [
+            "Revision of vocabulary from Grade 4 Semester 1.",
+            "Revision of grammar from Grade 4 Semester 1."
+          ],
+          "vocabulary": []
+        },
+        {
+          "id": "u6_l2",
+          "order": 2,
+          "title_ar": "الاستماع والتحدث",
+          "title_en": "Listening & Speaking",
+          "main_idea_ar": "Understanding main information when people talk about their school day; understanding simple expressions about likes and dislikes in short stories or dialogues.",
+          "periods": null,
+          "objectives": [
+            "Understanding main information when people talk about their school day.",
+            "Understanding simple expressions about likes and dislikes in short stories or dialogues."
+          ],
+          "vocabulary": []
+        }
+      ]
+    },
+    {
+      "id": "u7",
+      "number": 7,
+      "title_ar": "الهوايات",
+      "title_en": "Hobbies",
+      "general_idea_ar": "Talking about freetime activities, and adverbs of manner.",
+      "total_periods": null,
+      "data_tier": "unit-level (student book's own scope and sequence table)",
+      "prior_knowledge": [],
+      "lessons": [
+        {
+          "id": "u7_l1",
+          "order": 1,
+          "title_ar": "المفردات والقواعد",
+          "title_en": "Vocabulary & Grammar",
+          "main_idea_ar": "can/can't. Example: I can go sailing. / I can't play board games. / Can you sew? Yes, I can. / No, I can't. Adverbs of manner. Example: She can sew well.",
+          "periods": null,
+          "objectives": [
+            "can/can't — e.g. I can go sailing. / I can't play board games. / Can you sew? Yes, I can. / No, I can't.",
+            "Adverbs of manner — e.g. She can sew well."
+          ],
+          "vocabulary": [
+            { "ar": "يبني روبوتًا", "en": "build a robot" },
+            { "ar": "يتنكّر", "en": "dress up" },
+            { "ar": "يذهب لصيد السمك", "en": "go fishing" },
+            { "ar": "يذهب للإبحار", "en": "go sailing" },
+            { "ar": "يمارس ركوب الأمواج الشراعي", "en": "go windsurfing" },
+            { "ar": "يركل", "en": "kick" },
+            { "ar": "يحيك", "en": "knit" },
+            { "ar": "يلعب ألعاب الطاولة", "en": "play board games" },
+            { "ar": "يلعب الشطرنج", "en": "play chess" },
+            { "ar": "يلعب ألعاب الحاسوب", "en": "play computer games" },
+            { "ar": "يخيط", "en": "sew" },
+            { "ar": "يقفز بالحبل", "en": "skip" },
+            { "ar": "بشكل سيئ", "en": "badly" },
+            { "ar": "بحذر", "en": "carefully" },
+            { "ar": "بسهولة", "en": "easily" },
+            { "ar": "بصوت عالٍ", "en": "loudly" },
+            { "ar": "بسرعة", "en": "quickly" },
+            { "ar": "بهدوء", "en": "quietly" },
+            { "ar": "ببطء", "en": "slowly" },
+            { "ar": "جيدًا", "en": "well" }
+          ]
+        },
+        {
+          "id": "u7_l2",
+          "order": 2,
+          "title_ar": "الاستماع والتحدث",
+          "title_en": "Listening & Speaking",
+          "main_idea_ar": "Identifying specific information about where people are from their surroundings, or from pictures with a short, simple description of where they are and what they are doing; recognising familiar words and phrases in short, simple songs or chants.",
+          "periods": null,
+          "objectives": [
+            "Identifying specific information about where people are from their surroundings, or from pictures with a short, simple description of where they are and what they are doing.",
+            "Recognising familiar words and phrases in short, simple songs or chants."
+          ],
+          "vocabulary": []
+        }
+      ]
+    },
+    {
+      "id": "u8",
+      "number": 8,
+      "title_ar": "مدينتنا",
+      "title_en": "Our Town",
+      "general_idea_ar": "Talking about places in a local area.",
+      "total_periods": null,
+      "data_tier": "unit-level (student book's own scope and sequence table)",
+      "prior_knowledge": [],
+      "lessons": [
+        {
+          "id": "u8_l1",
+          "order": 1,
+          "title_ar": "المفردات والقواعد",
+          "title_en": "Vocabulary & Grammar",
+          "main_idea_ar": "Past simple of to be. Example: She was at the zoo last week. Where were you yesterday morning? There was/There were. Example: There was an expensive shop. Was there a restaurant? Yes, there was. / No, there wasn't.",
+          "periods": null,
+          "objectives": [
+            "Past simple of to be — e.g. She was at the zoo last week. Where were you yesterday morning?",
+            "There was/There were — e.g. There was an expensive shop. Was there a restaurant? Yes, there was. / No, there wasn't."
+          ],
+          "vocabulary": [
+            { "ar": "جسر", "en": "bridge" },
+            { "ar": "موقف الحافلات", "en": "bus stop" },
+            { "ar": "موقف السيارات", "en": "car park" },
+            { "ar": "متجر ملابس", "en": "clothes shop" },
+            { "ar": "فندق", "en": "hotel" },
+            { "ar": "سوق", "en": "market" },
+            { "ar": "متحف", "en": "museum" },
+            { "ar": "مطعم", "en": "restaurant" },
+            { "ar": "مركز تسوّق", "en": "shopping centre" },
+            { "ar": "ساحة", "en": "square" },
+            { "ar": "محطة القطار", "en": "train station" },
+            { "ar": "حديقة الحيوان", "en": "zoo" },
+            { "ar": "قديم جدًا", "en": "ancient" },
+            { "ar": "مزدحم", "en": "busy" },
+            { "ar": "رخيص", "en": "cheap" },
+            { "ar": "غالٍ", "en": "expensive" },
+            { "ar": "حديث", "en": "modern" },
+            { "ar": "صاخب", "en": "noisy" },
+            { "ar": "هادئ", "en": "quiet" },
+            { "ar": "آمن", "en": "safe" }
+          ]
+        },
+        {
+          "id": "u8_l2",
+          "order": 2,
+          "title_ar": "الاستماع والتحدث",
+          "title_en": "Listening & Speaking",
+          "main_idea_ar": "Understanding short, simple dialogues or stories about past events; recognising familiar words and phrases in short, simple songs or chants; understanding simple phrases related to familiar topics.",
+          "periods": null,
+          "objectives": [
+            "Understanding short, simple dialogues or stories about past events.",
+            "Recognising familiar words and phrases in short, simple songs or chants.",
+            "Understanding simple phrases related to familiar topics."
+          ],
+          "vocabulary": []
+        }
+      ]
+    },
+    {
+      "id": "u9",
+      "number": 9,
+      "title_ar": "تاريخنا",
+      "title_en": "Our History",
+      "general_idea_ar": "Talking about historical finds.",
+      "total_periods": null,
+      "data_tier": "unit-level (student book's own scope and sequence table)",
+      "prior_knowledge": [],
+      "lessons": [
+        {
+          "id": "u9_l1",
+          "order": 1,
+          "title_ar": "المفردات والقواعد",
+          "title_en": "Vocabulary & Grammar",
+          "main_idea_ar": "Past simple regular verbs. Example: People in the past used clay to build things. / They didn't use plastic. Did you visit the museum? Yes, I did. / No, I didn't.",
+          "periods": null,
+          "objectives": [
+            "Past simple regular verbs — e.g. People in the past used clay to build things. / They didn't use plastic. Did you visit the museum? Yes, I did. / No, I didn't."
+          ],
+          "vocabulary": [
+            { "ar": "طين", "en": "clay" },
+            { "ar": "عملات معدنية", "en": "coins" },
+            { "ar": "خوذة", "en": "helmet" },
+            { "ar": "حديد", "en": "iron" },
+            { "ar": "مجوهرات", "en": "jewellery" },
+            { "ar": "إبريق", "en": "jug" },
+            { "ar": "فسيفساء", "en": "mosaic" },
+            { "ar": "قلادة", "en": "necklace" },
+            { "ar": "خاتم", "en": "ring" },
+            { "ar": "درع", "en": "shield" },
+            { "ar": "حجر", "en": "stone" },
+            { "ar": "جدار", "en": "wall" },
+            { "ar": "يصل", "en": "arrive" },
+            { "ar": "يعيش", "en": "live" },
+            { "ar": "يحتاج", "en": "need" },
+            { "ar": "يبدأ", "en": "start" },
+            { "ar": "يتوقّف", "en": "stop" },
+            { "ar": "يستخدم", "en": "use" },
+            { "ar": "يزور", "en": "visit" },
+            { "ar": "يعمل", "en": "work" }
+          ]
+        },
+        {
+          "id": "u9_l2",
+          "order": 2,
+          "title_ar": "الاستماع والتحدث",
+          "title_en": "Listening & Speaking",
+          "main_idea_ar": "Asking a range of questions in guessing games; following short, simple dialogues or stories about past events; extracting factual information from short, simple dialogues or stories about past events.",
+          "periods": null,
+          "objectives": [
+            "Asking a range of questions in guessing games.",
+            "Following short, simple dialogues or stories about past events.",
+            "Extracting factual information from short, simple dialogues or stories about past events."
+          ],
+          "vocabulary": []
+        }
+      ]
+    },
+    {
+      "id": "u10",
+      "number": 10,
+      "title_ar": "لنحتفل!",
+      "title_en": "Let's Celebrate!",
+      "general_idea_ar": "Talking about celebrations.",
+      "total_periods": null,
+      "data_tier": "unit-level (student book's own scope and sequence table)",
+      "prior_knowledge": [],
+      "lessons": [
+        {
+          "id": "u10_l1",
+          "order": 1,
+          "title_ar": "المفردات والقواعد",
+          "title_en": "Vocabulary & Grammar",
+          "main_idea_ar": "Past simple irregular verbs. Example: I wore this dress at our wedding. We didn't see the ring again. Did you get any presents? Yes, I did. / No, I didn't.",
+          "periods": null,
+          "objectives": [
+            "Past simple irregular verbs — e.g. I wore this dress at our wedding. We didn't see the ring again. Did you get any presents? Yes, I did. / No, I didn't.",
+            "Ordinal numbers: first–thirty-first."
+          ],
+          "vocabulary": [
+            { "ar": "دولاب الهواء", "en": "big wheel" },
+            { "ar": "عروس", "en": "bride" },
+            { "ar": "شمعة", "en": "candle" },
+            { "ar": "زيّ تنكّري", "en": "costume" },
+            { "ar": "اجتماع عائلي", "en": "family gathering" },
+            { "ar": "مدينة ملاهٍ", "en": "funfair" },
+            { "ar": "عريس", "en": "groom" },
+            { "ar": "دعوة", "en": "invitation" },
+            { "ar": "هدية", "en": "present" },
+            { "ar": "ألعاب", "en": "games" },
+            { "ar": "قطار الملاهي", "en": "rollercoaster" },
+            { "ar": "حفل زفاف", "en": "wedding" },
+            { "ar": "الأعداد الترتيبية: الأول حتى الحادي والثلاثين", "en": "ordinal numbers: first-thirty-first" }
+          ]
+        },
+        {
+          "id": "u10_l2",
+          "order": 2,
+          "title_ar": "الاستماع والتحدث",
+          "title_en": "Listening & Speaking",
+          "main_idea_ar": "Recognising ordinal numbers up to 50; recognising familiar words and phrases in short, simple songs; understanding most of the concrete details in informal conversations; understanding short, simple dialogues or stories about past events.",
+          "periods": null,
+          "objectives": [
+            "Recognising ordinal numbers up to 50.",
+            "Recognising familiar words and phrases in short, simple songs.",
+            "Understanding most of the concrete details in informal conversations.",
+            "Understanding short, simple dialogues or stories about past events."
+          ],
+          "vocabulary": []
+        }
+      ]
+    }
+  ]
+}

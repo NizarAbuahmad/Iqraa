@@ -10,7 +10,9 @@
  *  2. The topic is the localised title — an Arabic UI searches the KB in Arabic,
  *     which is what makes a curriculum lesson resolve as grounded at all.
  *  3. Objectives from the lesson are passed through.
- *  4. Ungrounded lessons carry the explicit "do not claim textbook grounding" note.
+ *  4. Every browsable lesson grounds — the catalog carries no placeholder rows
+ *     any more — and the "do not claim textbook grounding" note still fires for
+ *     the free-text topics that are now its only route in.
  *  5. Picker indices point at the lesson's own grade/subject for the handoff to
  *     the full tool.
  *  6. `lessonPickerParams` turns those indices into route params, and returns
@@ -21,15 +23,18 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  buildGapWarmupRequest,
   buildLessonPrepRequest,
   groundedSubjectConflict,
   lessonPickerParams,
   lessonPrepPickerIndices,
+  remedialWorksheetParams,
   resolveLessonPrepContext,
   scopePickerParams,
   topicPickerParams,
 } from '../lessonPrep.ts';
-import { getPickerGrades, getPickerSubjects, getLessonById } from '../curriculumData.ts';
+import { getObjectivesForLesson, getPickerGrades, getPickerSubjects, getLessonById, LESSONS } from '../curriculumData.ts';
+import { buildGeneratorContext, resolveGeneratorGrounding } from '../kbContext.ts';
 
 /**
  * Chemistry G10 S1 — has distinct Arabic and English titles, and is in the KB.
@@ -40,6 +45,8 @@ import { getPickerGrades, getPickerSubjects, getLessonById } from '../curriculum
 const CHEM_LESSON_ID = 'kbl-chem-s1-nccd-u1_l1';
 /** Math G10 S1 NCCD — the main demo path. */
 const MATH_LESSON_ID = 'kbl-math-s1-nccd-u1_l1';
+/** Physics G10 S1 — its book prints no «تعلمت سابقًا» box. */
+const PHYS_LESSON_ID = 'kbl-phys-s1-nccd-u1_lab';
 
 describe('resolveLessonPrepContext', () => {
   it('takes grade, subject and duration from the lesson book', () => {
@@ -103,14 +110,63 @@ describe('buildLessonPrepRequest', () => {
     assert.ok(!built.request.objectives?.includes('صعوبات في القراءة'));
   });
 
-  it('labels an ungrounded lesson honestly instead of claiming the textbook', () => {
-    // Find a browsable lesson whose title does not resolve in the KB.
-    const ungrounded = ['lesson-chem-3', 'lesson-sci-1']
-      .map(id => buildLessonPrepRequest({ lessonId: id, lang: 'ar' }))
-      .find(b => b && !b.grounded);
-    assert.ok(ungrounded, 'expected at least one non-KB lesson fixture');
-    assert.equal(ungrounded.groundedLessonTitle, null);
-    assert.match(ungrounded.request.additionalContext ?? '', /غير موجود في المنهج/);
+  it('has no browsable lesson left that fails to ground', () => {
+    // This used to be "labels an ungrounded lesson honestly instead of
+    // claiming the textbook", picking whichever of `lesson-chem-3` /
+    // `lesson-sci-1` still resolved. Both are gone: they were hand-written
+    // placeholder rows, and the last of them went with the `book-science-8`
+    // placeholder on 2026-09-10, when Grade 8 Science got a real book. Every
+    // row in LESSONS is now an NCCD `kbl-` lesson whose Arabic title resolves,
+    // so the ungrounded branch is no longer reachable from the catalog.
+    //
+    // Checked structurally over the whole catalog, not on a sample: what makes
+    // a row ungroundable is being a hand-written placeholder rather than an
+    // NCCD row, and that is exactly what an id without the `kbl-` prefix is.
+    // Grounding all 1006 rows for real is O(n²) — every call searches the KB —
+    // so the two spot checks below carry the end-to-end assertion and this
+    // carries the breadth.
+    const placeholders = LESSONS.map(l => l.id).filter(id => !id.startsWith('kbl-'));
+    assert.deepEqual(placeholders, [], `non-NCCD placeholder rows are browsable again: ${placeholders.join(', ')}`);
+
+    for (const id of [MATH_LESSON_ID, CHEM_LESSON_ID]) {
+      const built = buildLessonPrepRequest({ lessonId: id, lang: 'ar' })!;
+      assert.ok(built.grounded, `${id} did not ground`);
+      assert.ok(built.groundedLessonTitle, `${id} grounded with no lesson title`);
+    }
+  });
+
+  it('still labels a free-text topic honestly instead of claiming the textbook', () => {
+    // The ungrounded branch survived the placeholder removal above — it is now
+    // reached only by free-text topics, which is the path a teacher takes when
+    // they type their own subject instead of picking a lesson. Asserted here
+    // directly on `resolveGeneratorGrounding` because no catalog row can reach
+    // it any more. `lessonPickFidelity.test.ts` also sends an off-curriculum
+    // topic, but what it asserts is question content falling back to the
+    // caller's subject — not this notice.
+    const grounding = resolveGeneratorGrounding('موضوع حر غير موجود في المنهاج', 'ar');
+    assert.equal(grounding.grounded, false);
+    assert.equal(grounding.lesson, null);
+    assert.match(grounding.ungroundedNote, /غير موجود في المنهاج/);
+    // The note, not an empty string, is what must reach the prompt — see
+    // buildGeneratorContext's comment on the seven callers that dropped it.
+    assert.match(buildGeneratorContext('موضوع حر غير موجود في المنهاج', 'ar'), /غير موجود في المنهاج/);
+  });
+
+  it('keeps the lesson it was given when other books share its title', () => {
+    // A title does not identify a lesson: G10 maths «النسب المثلثية» used to
+    // ground to G9's, and the request carried G9's id into the shared pool.
+    const byTitle = new Map<string, string[]>();
+    for (const l of LESSONS) {
+      const title = l.titleAr || l.title;
+      byTitle.set(title, [...(byTitle.get(title) ?? []), l.id]);
+    }
+    const repeated = [...byTitle.values()].filter(ids => ids.length > 1).flat().slice(0, 40);
+    assert.ok(repeated.length > 1, 'no repeated titles left to test with');
+    for (const id of repeated) {
+      const built = buildLessonPrepRequest({ lessonId: id, lang: 'ar' });
+      if (!built) continue;
+      assert.equal(built.request.lessonId, id);
+    }
   });
 
   it('returns null for an unknown lesson', () => {
@@ -159,10 +215,22 @@ describe('buildLessonPrepRequest', () => {
     assert.equal(unticked.request.includePriorReview, undefined);
     assert.equal(unticked.request.priorKnowledge, undefined);
 
-    // Chemistry lessons are outside the two catalogs getUnitPriorKnowledge
-    // reads — ticking the box must not fabricate concepts for them.
-    const noData = buildLessonPrepRequest({
+    // Chemistry prints «تعلمت سابقًا» too. getUnitPriorKnowledge used to read
+    // the two Grade 10 maths catalogs only, so this list never arrived.
+    const chem = buildLessonPrepRequest({
       lessonId: CHEM_LESSON_ID,
+      lang: 'ar',
+      includePriorReview: true,
+    })!;
+    assert.equal(chem.request.includePriorReview, true);
+    assert.ok(
+      chem.request.priorKnowledge?.some(c => c.includes('الذرّة')),
+      'expected the chemistry unit\'s own prior-knowledge list',
+    );
+
+    // Physics prints none — ticking the box must not fabricate concepts.
+    const noData = buildLessonPrepRequest({
+      lessonId: PHYS_LESSON_ID,
       lang: 'ar',
       includePriorReview: true,
     })!;
@@ -242,7 +310,13 @@ describe('scopePickerParams', () => {
   });
 
   it('returns null rather than a fabricated index for an unknown scope', () => {
-    assert.equal(scopePickerParams('grade-3', 'mathematics'), null);
+    // scopePickerParams only checks picker-list membership, not whether a
+    // book actually exists for the combination — so the "unknown grade"
+    // example must be a grade outside MVP_GRADE_IDS entirely. Grades 1-10
+    // are all in MVP_GRADE_IDS now (grade-2 joined 2026-09-19 with
+    // g2MathSem1.ts/g2MathSem2.ts, which is why this used to read
+    // grade-2/mathematics); grade-11 exists in GRADES but was never added.
+    assert.equal(scopePickerParams('grade-11', 'mathematics'), null);
     assert.equal(scopePickerParams('grade-10', 'no-such-subject'), null);
     assert.equal(scopePickerParams(null, 'mathematics'), null);
     assert.equal(scopePickerParams('grade-10', undefined), null);
@@ -314,5 +388,51 @@ describe('groundedSubjectConflict', () => {
   it('is silent for an ungrounded topic — nothing to contradict', () => {
     assert.equal(groundedSubjectConflict('موضوع حر لا يطابق أي درس', 'ar', 'english'), null);
     assert.equal(groundedSubjectConflict('', 'ar', 'english'), null);
+  });
+});
+
+describe('buildGapWarmupRequest', () => {
+  // The results dashboard's "teach the gap" button. It must land on the weak
+  // objective's OWN lesson (carrying the KB id, not a title), as a warm-up,
+  // with the objective text as the stated aim — and stay shareable, since
+  // nothing in it was typed by the teacher.
+  it('builds an 8-minute warm-up on the objective\'s own lesson', () => {
+    const objective = getObjectivesForLesson(MATH_LESSON_ID)[0];
+    assert.ok(objective, 'the demo math lesson should have objectives');
+    const built = buildGapWarmupRequest(objective.id, 'ar');
+    assert.ok(built, 'a known objective should resolve');
+    assert.equal(built.context.lessonId, MATH_LESSON_ID);
+    assert.equal(built.request.topic, getLessonById(MATH_LESSON_ID)!.titleAr);
+    assert.equal(built.request.subject, 'Mathematics');
+    assert.equal(built.request.activityVariant, 'warmup');
+    assert.equal(built.request.duration, 8);
+    assert.equal(built.request.contextSource, 'curriculum');
+    assert.equal(built.request.objectives, objective.descriptionAr);
+    assert.equal(built.objectiveText, objective.descriptionAr);
+    assert.ok(built.request.lessonId, 'the request should carry the grounded lesson id');
+  });
+
+  it('returns null for an unknown objective, so the button stays hidden', () => {
+    assert.equal(buildGapWarmupRequest('o-no-such-objective', 'ar'), null);
+  });
+});
+
+describe('remedialWorksheetParams', () => {
+  const objective = getObjectivesForLesson(MATH_LESSON_ID)[0]!;
+
+  it('opens the objective\'s own lesson, by id, with the facts as one param', () => {
+    assert.ok(objective, 'the demo math lesson should have objectives');
+    const items = [{ stem: 'س', wrongChoice: 'ص' }];
+    const p = remedialWorksheetParams(objective.id, items, 'ar');
+    assert.ok(p);
+    assert.equal(p.lessonId, objective.lessonId);
+    assert.equal(p.gradeIdx, lessonPickerParams(objective.lessonId, 'ar')!.gradeIdx);
+    assert.equal(p.subjectIdx, lessonPickerParams(objective.lessonId, 'ar')!.subjectIdx);
+    assert.deepEqual(JSON.parse(p.remedial!), items);
+  });
+
+  it('is null for no facts or an unknown objective', () => {
+    assert.equal(remedialWorksheetParams(objective.id, [], 'ar'), null);
+    assert.equal(remedialWorksheetParams('o-no-such-objective', [{ stem: 'س' }], 'ar'), null);
   });
 });

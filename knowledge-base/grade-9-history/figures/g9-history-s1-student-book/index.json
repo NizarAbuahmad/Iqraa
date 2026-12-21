@@ -1,0 +1,181 @@
+{
+  "sourceId": "g9-history-s1-student-book",
+  "figures": [
+    {
+      "file": "p008-v2.png",
+      "sourceId": "g9-history-s1-student-book",
+      "pdfPage": 8,
+      "rect": [
+        64.0,
+        385.4,
+        360.0,
+        669.8
+      ],
+      "unit": 1,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 8
+    },
+    {
+      "file": "p009-v2.png",
+      "sourceId": "g9-history-s1-student-book",
+      "pdfPage": 9,
+      "rect": [
+        50.0,
+        103.4,
+        551.0,
+        316.9
+      ],
+      "unit": 1,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 8
+    },
+    {
+      "file": "p010.png",
+      "sourceId": "g9-history-s1-student-book",
+      "pdfPage": 10,
+      "rect": [
+        55.9,
+        413.2,
+        531.5,
+        708.4
+      ],
+      "unit": 1,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 8
+    },
+    {
+      "file": "p018-v2.png",
+      "sourceId": "g9-history-s1-student-book",
+      "pdfPage": 18,
+      "rect": [
+        53.0,
+        371.0,
+        368.0,
+        680.2
+      ],
+      "unit": 1,
+      "lesson": 3,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 18
+    },
+    {
+      "file": "p028.png",
+      "sourceId": "g9-history-s1-student-book",
+      "pdfPage": 28,
+      "rect": [
+        291.7,
+        101.1,
+        551.2,
+        476.7
+      ],
+      "unit": 1,
+      "lesson": 4,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 22
+    },
+    {
+      "file": "p036.png",
+      "sourceId": "g9-history-s1-student-book",
+      "pdfPage": 36,
+      "rect": [
+        52.1,
+        396.2,
+        367.6,
+        746.2
+      ],
+      "unit": 2,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 36
+    },
+    {
+      "file": "p039-v2.png",
+      "sourceId": "g9-history-s1-student-book",
+      "pdfPage": 39,
+      "rect": [
+        37.0,
+        604.6,
+        337.0,
+        750.0
+      ],
+      "unit": 2,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 39
+    },
+    {
+      "file": "p047.png",
+      "sourceId": "g9-history-s1-student-book",
+      "pdfPage": 47,
+      "rect": [
+        44.0,
+        482.4,
+        372.1,
+        724.0
+      ],
+      "unit": 2,
+      "lesson": 3,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 47
+    },
+    {
+      "file": "p048.png",
+      "sourceId": "g9-history-s1-student-book",
+      "pdfPage": 48,
+      "rect": [
+        47.9,
+        177.4,
+        342.0,
+        584.9
+      ],
+      "unit": 2,
+      "lesson": 3,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 47
+    },
+    {
+      "file": "p064b-v2.png",
+      "sourceId": "g9-history-s1-student-book",
+      "pdfPage": 64,
+      "rect": [
+        99.0,
+        398.3,
+        358.4,
+        731.7
+      ],
+      "unit": 3,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 64
+    },
+    {
+      "file": "p071-v2.png",
+      "sourceId": "g9-history-s1-student-book",
+      "pdfPage": 71,
+      "rect": [
+        105.0,
+        106.4,
+        546.0,
+        408.9
+      ],
+      "unit": 3,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 70
+    }
+  ]
+}

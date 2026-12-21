@@ -15,41 +15,58 @@ import {
   Pressable, ScrollView, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { NationalBookBanner } from '@/components/ui/NationalBookBanner';
 import {
-  KB_BOOKS,
-  getLessonsForUnit, getUnitsForSubjectGrade, hasKBContent,
+  getLessonsForUnit, getUnitsForSubjectGrade, hasKBContent, trackOfUnit,
   type KBUnit,
 } from '@/services/knowledgeBase';
+import { DEMO_MODE } from '@/services/ai/demoMode';
+import { TYPE } from '@/constants/theme';
+import {
+  availableKinds, groupUnitsForPicker, scopeLabel, semestersAvailable,
+  type ScopeKind, type ScopeSelection, type Semester,
+} from '@/services/scopeSelection';
 
 const ENTIRE_BOOK = '__entire_book__';
 const ENTIRE_UNIT = '__entire_unit__';
+/** Pseudo unit ids for «الفصل كاملًا»; they never reach getLessonsForUnit. */
+const entireSemesterId = (s: Semester) => `__entire_sem_${s}__`;
+const semesterFromId = (id: string | null): Semester | null =>
+  id === entireSemesterId(1) ? 1 : id === entireSemesterId(2) ? 2 : null;
+/** Pseudo unit ids for «المسار كاملًا» — one per track book (`KBBook.track`). */
+const TRACK_PREFIX = '__entire_track_';
+const entireTrackId = (bookId: string) => `${TRACK_PREFIX}${bookId}__`;
+const trackFromId = (id: string | null): string | null =>
+  id?.startsWith(TRACK_PREFIX) && id.endsWith('__') ? id.slice(TRACK_PREFIX.length, -2) : null;
 
 type UnitSemesterGroup = {
-  semester: 1 | 2;
+  key: string;
   label: string;
   units: KBUnit[];
+  /** A track's group: its book, for «المسار كاملًا». */
+  trackBookId?: string;
 };
 
-/** Group units under non-selectable semester headers (S1 then S2). */
+/**
+ * Group units under non-selectable headers: each semester of the subject's own
+ * book, then each track book (`KBBook.track`, Grade 10's vocational English)
+ * under «الفصل الأول · القطاع التجاري» — see `groupUnitsForPicker`.
+ */
 function groupUnitsBySemester(
   units: KBUnit[],
   t: (key: any) => string,
+  lang: 'ar' | 'en',
 ): UnitSemesterGroup[] {
-  const bookById = new Map(KB_BOOKS.map(b => [b.id, b]));
-  const bySem = new Map<1 | 2, KBUnit[]>();
-  for (const unit of units) {
-    const sem = (bookById.get(unit.bookId)?.semester ?? 1) as 1 | 2;
-    const list = bySem.get(sem) ?? [];
-    list.push(unit);
-    bySem.set(sem, list);
-  }
-  return ([1, 2] as const)
-    .filter(sem => (bySem.get(sem)?.length ?? 0) > 0)
-    .map(sem => ({
-      semester: sem,
-      label: sem === 1 ? t('semester1Short') : t('semester2Short'),
-      units: bySem.get(sem)!,
-    }));
+  return groupUnitsForPicker(units).map(g => {
+    const sem = g.semester === 1 ? t('semester1Short') : t('semester2Short');
+    const track = g.track ? (lang === 'ar' ? g.track.titleAr : g.track.titleEn) : null;
+    return {
+      key: track ? `sem-${g.semester}-${g.units[0]!.bookId}` : `sem-${g.semester}`,
+      label: track ? `${sem} · ${track}` : sem,
+      units: g.units,
+      trackBookId: track ? g.units[0]!.bookId : undefined,
+    };
+  });
 }
 
 export type TopicSelectionDetail = {
@@ -79,6 +96,21 @@ interface Props {
   onChange: (topic: string) => void;
   /** Optional structured selection info alongside the topic string. */
   onSelectionDetail?: (detail: TopicSelectionDetail) => void;
+  /**
+   * Which scopes to offer. Absent = what the picker has always offered (lesson,
+   * entire unit, entire book). `'semester'` is opt-in, and is dropped when
+   * there is only one semester or DEMO_MODE is on — see `availableKinds`.
+   */
+  allowedKinds?: readonly ScopeKind[];
+  /** The structured selection (ids, not a title); null when nothing complete is picked. */
+  onScopeChange?: (selection: ScopeSelection | null) => void;
+  /**
+   * The screen's offline generators can honour a unit / semester / book scope,
+   * so `availableKinds` need not drop `semester` under DEMO_MODE (the offline
+   * path is exactly what DEMO_MODE runs). Quiz, worksheet, homework and game
+   * pass it; every other screen keeps today's behaviour until piece 3.
+   */
+  offlineWideScope?: boolean;
   lang: 'ar' | 'en';
   isRTL: boolean;
   colors: any;
@@ -89,11 +121,14 @@ interface Props {
 
 export function TopicSelector({
   subjectId, gradeId, value, onChange, onSelectionDetail,
+  allowedKinds, onScopeChange, offlineWideScope,
   lang, isRTL, colors, accent, hasError, t,
 }: Props) {
   const units = getUnitsForSubjectGrade(subjectId, gradeId);
   const kbAvailable = hasKBContent(subjectId, gradeId);
-  const unitGroups = useMemo(() => groupUnitsBySemester(units, t), [units, t]);
+  const unitGroups = useMemo(() => groupUnitsBySemester(units, t, lang), [units, t, lang]);
+  const kinds = availableKinds(gradeId, subjectId, allowedKinds, DEMO_MODE && !offlineWideScope);
+  const semesters = kinds.includes('semester') ? semestersAvailable(gradeId, subjectId) : [];
 
   // Whether the teacher has picked anything in *this* component yet. On mount
   // nothing is selected, which is not the same as a selection being cleared —
@@ -104,9 +139,11 @@ export function TopicSelector({
   const [unitOpen, setUnitOpen] = useState(false);
   const [lessonOpen, setLessonOpen] = useState(false);
 
-  const lessons = selectedUnitId && selectedUnitId !== ENTIRE_BOOK
-    ? getLessonsForUnit(selectedUnitId)
-    : [];
+  const pickedSemester = semesterFromId(selectedUnitId);
+  const pickedTrack = trackFromId(selectedUnitId);
+  // «الكتاب كاملًا», «الفصل كاملًا» and «المسار كاملًا» pick no single unit, so no lesson picker follows.
+  const isWide = selectedUnitId === ENTIRE_BOOK || pickedSemester !== null || pickedTrack !== null;
+  const lessons = selectedUnitId && !isWide ? getLessonsForUnit(selectedUnitId) : [];
 
   // Reset selections when subject/grade changes.
   //
@@ -130,6 +167,7 @@ export function TopicSelector({
     setSelectedUnitId(null);
     setSelectedLessonId(null);
     onChange('');
+    onScopeChange?.(null);
   }, [subjectId, gradeId]);
 
   // Derive the topic string whenever selections change.
@@ -137,6 +175,7 @@ export function TopicSelector({
   // unit-only selection used to set the unit title (e.g. wrong "المعادلات").
   useEffect(() => {
     const noDetail: TopicSelectionDetail = { unitOrder: null, unitTitle: null, lessonTitle: null, lessonId: null };
+    const base = { gradeId, subjectId };
     if (!kbAvailable) return;
     if (!selectedUnitId) {
       // Mount with a topic already passed in: leave it alone. Only a selection
@@ -144,12 +183,36 @@ export function TopicSelector({
       if (!touched.current) return;
       onChange('');
       onSelectionDetail?.(noDetail);
+      onScopeChange?.(null);
       return;
     }
 
     if (selectedUnitId === ENTIRE_BOOK) {
-      onChange(t('entireBook'));
+      // The topic is in the subject's language (`lang`), like the semester's and
+      // the unit's; `t` is the interface language, which an English-subject
+      // teacher on an Arabic interface does not share («Activity: الكتاب كاملًا»).
+      const sel: ScopeSelection = { kind: 'book', ...base };
+      onChange(scopeLabel(sel, lang));
       onSelectionDetail?.(noDetail);
+      onScopeChange?.(sel);
+      return;
+    }
+
+    const trackBookId = trackFromId(selectedUnitId);
+    if (trackBookId) {
+      const sel: ScopeSelection = { kind: 'book', ...base, bookId: trackBookId };
+      onChange(scopeLabel(sel, lang));
+      onSelectionDetail?.(noDetail);
+      onScopeChange?.(sel);
+      return;
+    }
+
+    const semester = semesterFromId(selectedUnitId);
+    if (semester) {
+      const sel: ScopeSelection = { kind: 'semester', ...base, semester };
+      onChange(scopeLabel(sel, lang));
+      onSelectionDetail?.(noDetail);
+      onScopeChange?.(sel);
       return;
     }
 
@@ -161,12 +224,14 @@ export function TopicSelector({
     if (!selectedLessonId) {
       onChange('');
       onSelectionDetail?.({ unitOrder: unit.order, unitTitle, lessonTitle: null, lessonId: null });
+      onScopeChange?.(null);
       return;
     }
 
     if (selectedLessonId === ENTIRE_UNIT) {
       onChange(unitTitle);
       onSelectionDetail?.({ unitOrder: unit.order, unitTitle, lessonTitle: unitTitle, lessonId: null });
+      onScopeChange?.({ kind: 'unit', ...base, unitId: unit.id });
       return;
     }
 
@@ -176,6 +241,7 @@ export function TopicSelector({
       const lessonTitle = lang === 'ar' ? lesson.titleAr : lesson.titleEn;
       onChange(lessonTitle);
       onSelectionDetail?.({ unitOrder: unit.order, unitTitle, lessonTitle, lessonId: lesson.id });
+      onScopeChange?.({ kind: 'lesson', ...base, lessonId: lesson.id });
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedUnitId, selectedLessonId, lang]);
@@ -191,7 +257,7 @@ export function TopicSelector({
   if (!kbAvailable) {
     return (
       <View style={{ marginBottom: 16 }}>
-        <Text style={[s.label, { color: colors.foreground, fontFamily: 'Cairo_500Medium', textAlign: isRTL ? 'right' : 'left' }]}>
+        <Text style={[s.label, { color: colors.foreground, fontFamily: 'ReadexPro_500Medium', textAlign: isRTL ? 'right' : 'left' }]}>
           {t('topicLabel')}
         </Text>
         <View style={[s.inputBox, {
@@ -213,26 +279,38 @@ export function TopicSelector({
   }
 
   // ── KB cascade ────────────────────────────────────────────────────────────
-  const selectedUnit = selectedUnitId && selectedUnitId !== ENTIRE_BOOK
+  const selectedUnit = selectedUnitId && !isWide
     ? units.find(u => u.id === selectedUnitId)
     : undefined;
   const selectedSemesterLabel = selectedUnit
     ? unitGroups.find(g => g.units.some(u => u.id === selectedUnit.id))?.label
     : null;
 
+  // English books print English titles only; `titleAr` there is our gloss.
+  // Display-only: the topic string sent via onChange above stays as it was,
+  // since grounding matches on it.
+  const shownTitle = (x: { titleAr: string; titleEn: string }) =>
+    (subjectId === 'english' || lang !== 'ar') ? (x.titleEn || x.titleAr) : x.titleAr;
+
+  // A track's unit (Grade 10 vocational English) says which track it is from.
+  const selectedTrack = selectedUnit ? trackOfUnit(selectedUnit) : undefined;
   const unitTitle = selectedUnit
-    ? (lang === 'ar' ? selectedUnit.titleAr : selectedUnit.titleEn)
+    ? (selectedTrack ? `${lang === 'ar' ? selectedTrack.titleAr : selectedTrack.titleEn} · ` : '') + shownTitle(selectedUnit)
     : '';
   const unitDisplayValue = selectedUnitId === ENTIRE_BOOK
     ? t('entireBook')
-    : selectedUnit
-      ? (selectedSemesterLabel ? `${selectedSemesterLabel} · ${unitTitle}` : unitTitle)
-      : '';
+    : pickedSemester
+      ? scopeLabel({ kind: 'semester', gradeId, subjectId, semester: pickedSemester }, lang)
+      : pickedTrack
+        ? scopeLabel({ kind: 'book', gradeId, subjectId, bookId: pickedTrack }, lang)
+      : selectedUnit
+        ? (selectedSemesterLabel ? `${selectedSemesterLabel} · ${unitTitle}` : unitTitle)
+        : '';
 
   const lessonDisplayValue = selectedLessonId === ENTIRE_UNIT
     ? t('entireUnit')
     : selectedLessonId
-      ? (lessons.find(l => l.id === selectedLessonId)?.[lang === 'ar' ? 'titleAr' : 'titleEn'] ?? '')
+      ? (() => { const l = lessons.find(x => x.id === selectedLessonId); return l ? shownTitle(l) : ''; })()
       : '';
 
   const unitBorderColor = hasError && !selectedUnitId
@@ -241,8 +319,17 @@ export function TopicSelector({
 
   return (
     <View style={{ marginBottom: 8 }}>
+      {/* English is the Ministry's national book — say so as soon as it is picked. */}
+      <View style={{ marginBottom: 10 }}>
+        <NationalBookBanner
+          subjectId={subjectId}
+          color={accent}
+          background={colors.card}
+          borderColor={accent}
+        />
+      </View>
       {/* ── Unit picker ─────────────────────────── */}
-      <Text style={[s.label, { color: colors.foreground, fontFamily: 'Cairo_500Medium', textAlign: isRTL ? 'right' : 'left' }]}>
+      <Text style={[s.label, { color: colors.foreground, fontFamily: 'ReadexPro_500Medium', textAlign: isRTL ? 'right' : 'left' }]}>
         {t('topicLabel')}
       </Text>
       <Pressable
@@ -267,23 +354,45 @@ export function TopicSelector({
       {unitOpen && (
         <View style={[s.dropdown, { backgroundColor: colors.card, borderColor: colors.border, borderRadius: colors.radius }]}>
           <ScrollView nestedScrollEnabled style={{ maxHeight: 280 }}>
-            <DropdownItem
-              label={`📚  ${t('entireBook')}`}
-              selected={selectedUnitId === ENTIRE_BOOK}
-              onPress={() => handleUnitSelect(ENTIRE_BOOK)}
-              accent={accent} colors={colors} isRTL={isRTL}
-            />
+            {kinds.includes('book') && (
+              <DropdownItem
+                label={t('entireBook')}
+                icon="library-outline"
+                selected={selectedUnitId === ENTIRE_BOOK}
+                onPress={() => handleUnitSelect(ENTIRE_BOOK)}
+                accent={accent} colors={colors} isRTL={isRTL}
+              />
+            )}
+            {semesters.map(semester => (
+              <DropdownItem
+                key={`entire-sem-${semester}`}
+                label={scopeLabel({ kind: 'semester', gradeId, subjectId, semester }, lang)}
+                icon="calendar-outline"
+                selected={selectedUnitId === entireSemesterId(semester)}
+                onPress={() => handleUnitSelect(entireSemesterId(semester))}
+                accent={accent} colors={colors} isRTL={isRTL}
+              />
+            ))}
             {unitGroups.map(group => (
-              <View key={`sem-${group.semester}`}>
+              <View key={group.key}>
                 <SemesterSectionHeader
                   label={group.label}
                   colors={colors}
                   isRTL={isRTL}
                 />
+                {group.trackBookId && kinds.includes('book') && (
+                  <DropdownItem
+                    label={scopeLabel({ kind: 'book', gradeId, subjectId, bookId: group.trackBookId }, lang)}
+                    icon="library-outline"
+                    selected={selectedUnitId === entireTrackId(group.trackBookId)}
+                    onPress={() => handleUnitSelect(entireTrackId(group.trackBookId!))}
+                    accent={accent} colors={colors} isRTL={isRTL}
+                  />
+                )}
                 {group.units.map(unit => (
                   <DropdownItem
                     key={unit.id}
-                    label={lang === 'ar' ? unit.titleAr : unit.titleEn}
+                    label={shownTitle(unit)}
                     selected={selectedUnitId === unit.id}
                     onPress={() => handleUnitSelect(unit.id)}
                     accent={accent} colors={colors} isRTL={isRTL}
@@ -296,16 +405,16 @@ export function TopicSelector({
       )}
 
       {/* ── Lesson picker (only when a specific unit is chosen) ─────────── */}
-      {selectedUnitId && selectedUnitId !== ENTIRE_BOOK && (
+      {selectedUnitId && !isWide && (
         <View style={{ marginTop: 4, marginBottom: 8 }}>
-          <Text style={[s.label, { color: colors.foreground, fontFamily: 'Cairo_500Medium', textAlign: isRTL ? 'right' : 'left' }]}>
+          <Text style={[s.label, { color: colors.foreground, fontFamily: 'ReadexPro_500Medium', textAlign: isRTL ? 'right' : 'left' }]}>
             {t('selectLesson')}
           </Text>
           <Pressable
             onPress={() => { setLessonOpen(o => !o); setUnitOpen(false); }}
             style={[s.pickerBtn, {
               backgroundColor: colors.card,
-              borderColor: lessonOpen ? accent : colors.border,
+              borderColor: lessonOpen ? accent : colors.controlBorder,
               borderRadius: colors.radius,
               flexDirection: isRTL ? 'row-reverse' : 'row',
             }]}
@@ -323,16 +432,19 @@ export function TopicSelector({
           {lessonOpen && (
             <View style={[s.dropdown, { backgroundColor: colors.card, borderColor: colors.border, borderRadius: colors.radius }]}>
               <ScrollView nestedScrollEnabled style={{ maxHeight: 230 }}>
-                <DropdownItem
-                  label={`📖  ${t('entireUnit')}`}
-                  selected={selectedLessonId === ENTIRE_UNIT}
-                  onPress={() => { setSelectedLessonId(ENTIRE_UNIT); setLessonOpen(false); }}
-                  accent={accent} colors={colors} isRTL={isRTL}
-                />
+                {kinds.includes('unit') && (
+                  <DropdownItem
+                    label={t('entireUnit')}
+                    icon="book-outline"
+                    selected={selectedLessonId === ENTIRE_UNIT}
+                    onPress={() => { setSelectedLessonId(ENTIRE_UNIT); setLessonOpen(false); }}
+                    accent={accent} colors={colors} isRTL={isRTL}
+                  />
+                )}
                 {lessons.map(lesson => (
                   <DropdownItem
                     key={lesson.id}
-                    label={lang === 'ar' ? lesson.titleAr : lesson.titleEn}
+                    label={shownTitle(lesson)}
                     selected={selectedLessonId === lesson.id}
                     onPress={() => { setSelectedLessonId(lesson.id); setLessonOpen(false); }}
                     accent={accent} colors={colors} isRTL={isRTL}
@@ -366,8 +478,8 @@ function SemesterSectionHeader({ label, colors, isRTL }: {
     >
       <Text style={{
         color: colors.mutedForeground,
-        fontFamily: 'Cairo_600SemiBold',
-        fontSize: 12,
+        fontFamily: 'ReadexPro_600SemiBold',
+        fontSize: TYPE.caption,
         textAlign: isRTL ? 'right' : 'left',
       }}>
         {label}
@@ -376,8 +488,8 @@ function SemesterSectionHeader({ label, colors, isRTL }: {
   );
 }
 
-function DropdownItem({ label, selected, onPress, accent, colors, isRTL }: {
-  label: string; selected: boolean; onPress: () => void;
+function DropdownItem({ label, icon, selected, onPress, accent, colors, isRTL }: {
+  label: string; icon?: keyof typeof Ionicons.glyphMap; selected: boolean; onPress: () => void;
   accent: string; colors: any; isRTL: boolean;
 }) {
   return (
@@ -391,10 +503,11 @@ function DropdownItem({ label, selected, onPress, accent, colors, isRTL }: {
         alignItems: 'center', justifyContent: 'space-between',
       }]}
     >
+      {icon ? <Ionicons name={icon} size={16} color={selected ? accent : colors.mutedForeground} style={{ marginHorizontal: 8 }} /> : null}
       <Text style={[{
         flex: 1,
         color: selected ? accent : colors.foreground,
-        fontFamily: selected ? 'Cairo_500Medium' : 'Almarai_400Regular',
+        fontFamily: selected ? 'ReadexPro_500Medium' : 'Almarai_400Regular',
         fontSize: 14,
         textAlign: isRTL ? 'right' : 'left',
       }]}>
@@ -406,10 +519,10 @@ function DropdownItem({ label, selected, onPress, accent, colors, isRTL }: {
 }
 
 const s = StyleSheet.create({
-  label:      { fontSize: 13, marginBottom: 6 },
+  label:      { fontSize: TYPE.caption, marginBottom: 6 },
   inputBox:   { borderWidth: 1.5, padding: 14, marginBottom: 16 },
-  textInput:  { fontSize: 15, padding: 0, minHeight: 44 },
+  textInput:  { fontSize: TYPE.body, padding: 0, minHeight: 44 },
   pickerBtn:  { alignItems: 'center', borderWidth: 1.5, paddingHorizontal: 14, paddingVertical: 13, marginBottom: 8 },
-  pickerText: { flex: 1, fontSize: 15 },
+  pickerText: { flex: 1, fontSize: TYPE.body },
   dropdown:   { borderWidth: 1, marginBottom: 12, overflow: 'hidden' },
 });

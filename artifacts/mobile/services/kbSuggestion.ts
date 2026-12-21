@@ -51,10 +51,52 @@ export const KB_SUGGEST_SCORE = 5;
  */
 const CONFIDENT_MARGIN = 1.2;
 
+/**
+ * The teacher named the lesson: the top hit's whole title is in the query and
+ * no other lesson's title is. Then a rival's score is a shared word, not a
+ * competing reading («تحليل» in the data-analysis lesson, 65, against «حل
+ * المعادلات التربيعية بالتحليل», 71 once its title counts) — so the margin and
+ * the other-subject checks, which exist for the case where nobody named
+ * anything, do not apply. Two lessons with the same title (the book repeats 107
+ * across grades) are both covered and stay contested.
+ */
+export function titleDecides(ranked: KBScoredLesson[]): boolean {
+  const top = ranked[0];
+  if (!top?.titleCovered || top.score < KB_CONFIDENT_SCORE) return false;
+  return !ranked.slice(1).some(r => r.titleCovered);
+}
+
+/**
+ * The teacher's picked grade narrows a search, but not past a lesson they named
+ * in another SUBJECT. «ورقة عمل عن حل المعادلة التربيعية بالتحليل» with grade 10
+ * picked searched grade 10 alone, found «تحليل البيانات» (Digital Skills, a
+ * shared word), and made a Digital Skills worksheet; the lesson named whole is
+ * Maths, grade 9. So when the whole-KB search is decided by a title no other
+ * lesson shares, and the grade's own best hit is in a different subject (or
+ * there is none), the named lesson wins.
+ *
+ * It does NOT move a request to another grade of the same subject: «واجب عن
+ * محيط الدائرة» with grade 10 picked stays grade 10 maths, not the grade 7
+ * lesson of that name. The picked grade is the teacher's class; only a subject
+ * the grade cannot answer in is overruled. The same title in the picked grade
+ * makes the whole-KB search contested, so the grade keeps it.
+ */
+export function namedLessonBeatsGrade(
+  inGrade: KBScoredLesson[],
+  all: KBScoredLesson[],
+  subjectOf: (lesson: KBLesson) => string | undefined,
+): boolean {
+  if (!titleDecides(all)) return false;
+  if (inGrade.length === 0) return true;
+  if (titleDecides(inGrade)) return false;
+  return subjectOf(inGrade[0]!.lesson) !== subjectOf(all[0]!.lesson);
+}
+
 /** True when the top ranked hit clears the confidence bar vs the runner-up. */
 export function isConfidentKbHit(ranked: KBScoredLesson[]): boolean {
   const top = ranked[0];
   if (!top || top.score < KB_CONFIDENT_SCORE) return false;
+  if (titleDecides(ranked)) return true;
   const second = ranked[1];
   if (!second) return true;
   return top.score >= second.score * CONFIDENT_MARGIN;
@@ -141,4 +183,175 @@ export function shouldAskWhichLesson(opts: {
   return guess.kind === 'ambiguous'
     ? { ask: true, candidates: guess.candidates, reason: guess.reason }
     : { ask: false };
+}
+
+/**
+ * Should an artifact ask with no lesson behind it go to the live model?
+ *
+ * The «which subject?» / «which lesson?» / «اكتب اسم الدرس» stops in chat exist
+ * for the offline assistant, which can only answer from a lesson. A teaching
+ * question already skips them in front of a model (`liveTeaching` in
+ * `iqra.tsx`); an artifact ask never did. So «نشاط صفي 15 دقيقة للصف السادس:
+ * لو كنت وزير التربية ليوم واحد» (2026-11-20) — «نشاط» makes it an artifact,
+ * and no lesson is about that — got wrong-subject and wrong-grade chips that
+ * led back to the same question, and the model was never called.
+ *
+ * Only when the search is not confident, nothing pins the context (a lesson,
+ * a named subject, a teaching context), there are no uploaded documents, it
+ * is not a bare shortcut riding the soft-pinned lesson, and the ask carries a
+ * topic of its own (`topic` is `topicFromQuery`, the material words removed).
+ * A confident lesson match still goes to the generators, which ground it.
+ */
+export function freeTopicArtifactGoesLive(opts: {
+  demoMode: boolean;
+  intent: string;
+  hasHardContext: boolean;
+  hasDocuments: boolean;
+  isSoftBareArtifact: boolean;
+  confidentHit: boolean;
+  topic: string;
+}): boolean {
+  if (opts.demoMode || opts.intent !== 'artifact') return false;
+  if (opts.hasHardContext || opts.hasDocuments || opts.isSoftBareArtifact || opts.confidentHit) return false;
+  return opts.topic.trim().length >= 6;
+}
+
+/**
+ * `ranked` kept to the grade and subject the teacher named.
+ *
+ * The «which lesson?» chips were built from the whole-KB ranking while the
+ * results beside them had already been cut to the named grade, so a grade 6
+ * ask offered grade 10 and grade 4 lessons — and a chip re-sent the ask pinned
+ * to a lesson the grade filter then dropped again. `scopeOf` is injected
+ * (`getBookForLesson` in the app) so this module stays free of curriculum data.
+ */
+export function rankedInScope(
+  ranked: KBScoredLesson[],
+  scopeOf: (lesson: KBLesson) => { gradeId?: string; subjectId?: string } | undefined,
+  scope: { gradeId?: string | null; subjectId?: string | null },
+): KBScoredLesson[] {
+  if (!scope.gradeId && !scope.subjectId) return ranked;
+  return ranked.filter(({ lesson }) => {
+    const s = scopeOf(lesson);
+    if (!s) return false;
+    if (scope.gradeId && s.gradeId !== scope.gradeId) return false;
+    if (scope.subjectId && s.subjectId !== scope.subjectId) return false;
+    return true;
+  });
+}
+
+/**
+ * The grade and subject a chat ask is about, for deciding which lessons it may
+ * be offered. Either part may be unknown; an unknown part does not narrow.
+ */
+export type AskScope = { gradeId?: string | null; subjectId?: string | null };
+
+type BookOf = (lesson: KBLesson) => { gradeId: string; subjectId: string } | undefined;
+
+/** Whether `lesson` is in `scope`. A lesson with no book is never in a scope that names anything. */
+export function inAskScope(lesson: KBLesson, scope: AskScope, bookOf: BookOf): boolean {
+  if (!scope.gradeId && !scope.subjectId) return true;
+  const book = bookOf(lesson);
+  if (!book) return false;
+  if (scope.gradeId && book.gradeId !== scope.gradeId) return false;
+  if (scope.subjectId && book.subjectId !== scope.subjectId) return false;
+  return true;
+}
+
+/**
+ * The lessons a chat ask may put on a chip: in its grade and subject, and taught
+ * by this teacher (`teaches` is true for everything before set-up).
+ *
+ * «نشاط صفي 15 دقيقة للصف السادس: لو كنت وزير التربية ليوم واحد» filtered its
+ * results to grade 6 and found nothing, while «which lesson?» read the
+ * unfiltered search and offered grade 10 English «يوم في الفندق» on the word
+ * «يوم». A chip outside the scope the answer is built in is a chip the next
+ * step throws away. Unlike `lessonsTheTeacherTeaches`, nothing taught means
+ * nothing to offer, not everything.
+ */
+export function lessonsInAskScope(
+  lessons: KBLesson[],
+  scope: AskScope,
+  bookOf: BookOf,
+  teaches: (subjectId: string, gradeId: string) => boolean,
+): KBLesson[] {
+  return lessons.filter(lesson => {
+    if (!inAskScope(lesson, scope, bookOf)) return false;
+    const book = bookOf(lesson);
+    return !book || teaches(book.subjectId, book.gradeId);
+  });
+}
+
+/** `lessonsInAskScope` for a ranked list, scores kept. */
+export function rankedInAskScope(
+  ranked: KBScoredLesson[],
+  scope: AskScope,
+  bookOf: BookOf,
+  teaches: (subjectId: string, gradeId: string) => boolean,
+): KBScoredLesson[] {
+  const keep = new Set(lessonsInAskScope(ranked.map(r => r.lesson), scope, bookOf, teaches).map(l => l.id));
+  return ranked.filter(r => keep.has(r.lesson.id));
+}
+
+/**
+ * A strong top hit that is not confident still names the topic when every
+ * lesson near it is in its unit: «ورقة عمل عن الدائرة» ties the circle lessons,
+ * and any of them is the circle unit.
+ *
+ * Score alone used to be enough (`>= KB_CONFIDENT_SCORE`), and in one grade a
+ * sentence with no lesson in it clears that on common words: «لو كنت وزير
+ * التربية ليوم واحد» scored 13 on three grade 8 art lessons from different units
+ * (every «التربية الفنية» lesson matches «التربية») and 12 on grade 6 social
+ * studies, and the chat would have built the activity on one of them, silently.
+ */
+export function topHitHoldsTopic(
+  ranked: KBScoredLesson[],
+  unitOf: (lesson: KBLesson) => string | undefined,
+): boolean {
+  const top = ranked[0];
+  if (!top || top.score < KB_CONFIDENT_SCORE) return false;
+  const unit = unitOf(top.lesson);
+  if (!unit) return false;
+  return ranked
+    .slice(1)
+    .filter(r => r.score * CONFIDENT_MARGIN > top.score)
+    .every(r => unitOf(r.lesson) === unit);
+}
+
+/**
+ * The lesson a chat-made material is built on, or `null` for none (the typed
+ * topic, labelled as not from the book).
+ *
+ *  1. a lesson tapped this turn — a chip or the sheet — always;
+ *  2. none, when the teacher chose «على موضوعي كما كتبته»;
+ *  3. the topic search's top hit, when it holds the topic (`strong`);
+ *  4. else a search result for the whole message — in scope, and, when the
+ *     teacher typed a topic, one the topic search also finds. «اختبار عن الخلية»
+ *     with a grade 10 lesson picked kept grade 10 maths «الاقتران العكسي» from
+ *     the whole-message search (it matched «اختبار») and made a maths quiz
+ *     titled «الخلية»;
+ *  5. else the card's lesson for a bare ask («خطة»).
+ *
+ * Uploads without a hard pin build on the files, not a lesson.
+ */
+export function chooseArtifactLesson(opts: {
+  pinned: KBLesson | null;
+  asTyped: boolean;
+  topicRanked: KBScoredLesson[];
+  strong: boolean;
+  results: KBLesson[];
+  inScope: (lesson: KBLesson) => boolean;
+  /** The topic the teacher typed, '' when none (a bare ask, a refinement). */
+  typedTopic: string;
+  documentsFirst: boolean;
+  softLesson: KBLesson | null;
+}): KBLesson | null {
+  if (opts.pinned) return opts.pinned;
+  if (opts.asTyped) return null;
+  if (opts.strong && opts.topicRanked[0]) return opts.topicRanked[0].lesson;
+  if (opts.documentsFirst) return null;
+  const supported = (lesson: KBLesson) =>
+    !opts.typedTopic
+    || opts.topicRanked.some(r => r.lesson.id === lesson.id && r.score >= KB_SUGGEST_SCORE);
+  return opts.results.find(l => opts.inScope(l) && supported(l)) ?? opts.softLesson ?? null;
 }

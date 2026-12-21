@@ -39,6 +39,7 @@
  * The first stays put and the rest become copies, which is why the toast says
  * copies rather than implying one shared material.
  */
+import { TYPE } from '@/constants/theme';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -47,8 +48,9 @@ import { useLanguage } from '@/context/LanguageContext';
 import { listClasses, type ClassGroup } from '@/services/roster';
 import { className } from '@/services/materialClass';
 import { countStudents } from '@/services/i18n';
+import { palette } from '@/constants/colors';
 
-const ACCENT = '#1B6B62';
+const ACCENT = palette.primary;
 
 /** One chosen class, with its name already resolved for the active language. */
 export type ClassPick = { id: string; name: string };
@@ -132,7 +134,7 @@ export function ClassPickerSheet({
           <Text
             style={[
               styles.title,
-              { color: colors.foreground, fontFamily: 'Cairo_600SemiBold', textAlign: align },
+              { color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', textAlign: align },
             ]}
           >
             {selectedClassId ? t('changeClassTitle') : t('saveToClassTitle')}
@@ -157,6 +159,8 @@ export function ClassPickerSheet({
               renderItem={({ item }) => {
                 const current = item.id === selectedClassId;
                 const on = selected.includes(item.id);
+                // The row wears the selected fill in either mode; text on that fill is never muted.
+                const filled = multiple ? on : current;
                 return (
                 <Pressable
                   onPress={() => {
@@ -174,24 +178,25 @@ export function ClassPickerSheet({
                   style={[
                     styles.row,
                     {
-                      borderColor: (multiple ? on : current) ? ACCENT : colors.border,
-                      backgroundColor: (multiple ? on : current) ? ACCENT + '12' : 'transparent',
+                      borderColor: (multiple ? on : current) ? ACCENT : colors.controlBorder,
+                      backgroundColor: (multiple ? on : current) ? palette.selected : 'transparent',
                       flexDirection: isRTL ? 'row-reverse' : 'row',
                     },
                   ]}
                   accessibilityRole={multiple ? 'checkbox' : 'button'}
-                  accessibilityState={multiple ? { checked: on } : { selected: current }}
+                  aria-checked={multiple ? on : undefined}
+                  aria-selected={multiple ? undefined : current}
                 >
                   <Ionicons
                     name={multiple ? (on ? 'checkbox' : 'square-outline') : (current ? 'checkmark-circle' : 'people-outline')}
-                    size={multiple ? 20 : 18}
+                    size={20}
                     color={!multiple || on ? ACCENT : colors.mutedForeground}
                   />
                   <View style={{ flex: 1 }}>
                     <Text
                       style={{
                         color: colors.foreground,
-                        fontFamily: 'Cairo_500Medium',
+                        fontFamily: 'ReadexPro_500Medium',
                         textAlign: align,
                       }}
                       numberOfLines={1}
@@ -200,9 +205,9 @@ export function ClassPickerSheet({
                     </Text>
                     <Text
                       style={{
-                        color: current ? ACCENT : colors.mutedForeground,
+                        color: current ? ACCENT : filled ? colors.foreground : colors.mutedForeground,
                         fontFamily: 'Almarai_400Regular',
-                        fontSize: 12,
+                        fontSize: 13, lineHeight: 21,
                         textAlign: align,
                       }}
                     >
@@ -227,11 +232,11 @@ export function ClassPickerSheet({
               ]}
               accessibilityRole="button"
             >
-              <Ionicons name="close-circle-outline" size={18} color={colors.mutedForeground} />
+              <Ionicons name="close-circle-outline" size={20} color={colors.mutedForeground} />
               <Text
                 style={{
                   color: colors.mutedForeground,
-                  fontFamily: 'Cairo_500Medium',
+                  fontFamily: 'ReadexPro_500Medium',
                   flex: 1,
                   textAlign: align,
                 }}
@@ -243,7 +248,7 @@ export function ClassPickerSheet({
 
           <View style={[styles.actions, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
             <Pressable onPress={onClose} style={styles.btn}>
-              <Text style={{ color: colors.mutedForeground, fontFamily: 'Cairo_600SemiBold' }}>
+              <Text style={{ color: colors.mutedForeground, fontFamily: 'ReadexPro_600SemiBold' }}>
                 {t('notNow')}
               </Text>
             </Pressable>
@@ -258,7 +263,7 @@ export function ClassPickerSheet({
                 if (picks.length > 0) onPick(picks);
               }}
               disabled={selected.length === 0}
-              accessibilityState={{ disabled: selected.length === 0 }}
+              aria-disabled={selected.length === 0}
               style={[
                 styles.btn,
                 styles.confirm,
@@ -268,7 +273,7 @@ export function ClassPickerSheet({
               <Text
                 style={{
                   color: selected.length === 0 ? colors.mutedForeground : '#fff',
-                  fontFamily: 'Cairo_600SemiBold',
+                  fontFamily: 'ReadexPro_600SemiBold',
                 }}
               >
                 {t('saveToClassesConfirm')}
@@ -292,7 +297,7 @@ const styles = StyleSheet.create({
   },
   card: { width: '100%', maxWidth: 440, borderRadius: 16, padding: 20, gap: 12 },
   title: { fontSize: 18 },
-  hint: { fontSize: 13 },
+  hint: { fontSize: TYPE.body, lineHeight: 24 },
   row: {
     alignItems: 'center',
     gap: 10,

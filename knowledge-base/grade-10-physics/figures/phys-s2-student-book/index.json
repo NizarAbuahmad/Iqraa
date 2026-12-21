@@ -1,0 +1,1045 @@
+{
+  "sourceId": "phys-s2-student-book",
+  "figures": [
+    {
+      "file": "p009b.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 9,
+      "rect": [
+        56.8,
+        231.7,
+        127.2,
+        492.6
+      ],
+      "unit": null,
+      "lesson": null,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": null
+    },
+    {
+      "file": "p011b-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 11,
+      "rect": [
+        54.6,
+        30.0,
+        193.9,
+        434.9
+      ],
+      "unit": 4,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 10
+    },
+    {
+      "file": "p012.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 12,
+      "rect": [
+        388.3,
+        67.4,
+        537.8,
+        216.9
+      ],
+      "unit": 4,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 10
+    },
+    {
+      "file": "p015.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 15,
+      "rect": [
+        49.2,
+        373.4,
+        204.5,
+        528.7
+      ],
+      "unit": 4,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 10
+    },
+    {
+      "file": "p018-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 18,
+      "rect": [
+        80.0,
+        473.0,
+        189.0,
+        757.1
+      ],
+      "unit": 4,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": "تطبيقاتٌ على القوى",
+      "lessonStartPage": 18
+    },
+    {
+      "file": "p020-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 20,
+      "rect": [
+        254.0,
+        50.0,
+        404.0,
+        228.6
+      ],
+      "unit": 4,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": "تطبيقاتٌ على القوى",
+      "lessonStartPage": 18
+    },
+    {
+      "file": "p020c-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 20,
+      "rect": [
+        101.0,
+        50.0,
+        252.0,
+        228.6
+      ],
+      "unit": 4,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": "تطبيقاتٌ على القوى",
+      "lessonStartPage": 18
+    },
+    {
+      "file": "p022-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 22,
+      "rect": [
+        419.0,
+        165.1,
+        574.4,
+        388.1
+      ],
+      "unit": 4,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": "تطبيقاتٌ على القوى",
+      "lessonStartPage": 18
+    },
+    {
+      "file": "p022b-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 22,
+      "rect": [
+        420.0,
+        326.6,
+        574.4,
+        565.0
+      ],
+      "unit": 4,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": "تطبيقاتٌ على القوى",
+      "lessonStartPage": 18
+    },
+    {
+      "file": "p023-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 23,
+      "rect": [
+        11.0,
+        173.9,
+        530.4,
+        279.7
+      ],
+      "unit": 4,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": "تطبيقاتٌ على القوى",
+      "lessonStartPage": 18
+    },
+    {
+      "file": "p027.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 27,
+      "rect": [
+        212.1,
+        77.8,
+        510.6,
+        215.0
+      ],
+      "unit": 4,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": "تطبيقاتٌ على القوى",
+      "lessonStartPage": 18
+    },
+    {
+      "file": "p027b-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 27,
+      "rect": [
+        56.0,
+        387.2,
+        187.0,
+        589.1
+      ],
+      "unit": 4,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": "تطبيقاتٌ على القوى",
+      "lessonStartPage": 18
+    },
+    {
+      "file": "p028-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 28,
+      "rect": [
+        97.0,
+        63.8,
+        343.8,
+        238.3
+      ],
+      "unit": 4,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": "تطبيقاتٌ على القوى",
+      "lessonStartPage": 18
+    },
+    {
+      "file": "p029-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 29,
+      "rect": [
+        50.0,
+        176.0,
+        259.0,
+        254.0
+      ],
+      "unit": 4,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": "تطبيقاتٌ على القوى",
+      "lessonStartPage": 18
+    },
+    {
+      "file": "p030-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 30,
+      "rect": [
+        422.3,
+        426.0,
+        573.0,
+        615.8
+      ],
+      "unit": 4,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": "تطبيقاتٌ على القوى",
+      "lessonStartPage": 18
+    },
+    {
+      "file": "p031-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 31,
+      "rect": [
+        48.5,
+        527.0,
+        204.3,
+        693.3
+      ],
+      "unit": 4,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": "تطبيقاتٌ على القوى",
+      "lessonStartPage": 18
+    },
+    {
+      "file": "p034-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 34,
+      "rect": [
+        87.7,
+        272.0,
+        269.0,
+        441.3
+      ],
+      "unit": 4,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": "تطبيقاتٌ على القوى",
+      "lessonStartPage": 18
+    },
+    {
+      "file": "p034b-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 34,
+      "rect": [
+        85.9,
+        489.0,
+        193.6,
+        739.8
+      ],
+      "unit": 4,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": "تطبيقاتٌ على القوى",
+      "lessonStartPage": 18
+    },
+    {
+      "file": "p037.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 37,
+      "rect": [
+        17.1,
+        630.5,
+        330.7,
+        702.2
+      ],
+      "unit": 4,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": "تطبيقاتٌ على القوى",
+      "lessonStartPage": 18
+    },
+    {
+      "file": "p039-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 39,
+      "rect": [
+        80.0,
+        59.6,
+        197.2,
+        148.0
+      ],
+      "unit": 4,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": "تطبيقاتٌ على القوى",
+      "lessonStartPage": 18
+    },
+    {
+      "file": "p039b-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 39,
+      "rect": [
+        48.7,
+        251.0,
+        204.3,
+        523.9
+      ],
+      "unit": 4,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": "تطبيقاتٌ على القوى",
+      "lessonStartPage": 18
+    },
+    {
+      "file": "p039c-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 39,
+      "rect": [
+        334.7,
+        581.0,
+        548.0,
+        752.3
+      ],
+      "unit": 4,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": "تطبيقاتٌ على القوى",
+      "lessonStartPage": 18
+    },
+    {
+      "file": "p043-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 43,
+      "rect": [
+        224.8,
+        50.0,
+        623.6,
+        238.0
+      ],
+      "unit": 4,
+      "lesson": 3,
+      "lessonTitleEn": null,
+      "lessonTitleAr": "ُالقوةُ املركزية",
+      "lessonStartPage": 42
+    },
+    {
+      "file": "p047-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 47,
+      "rect": [
+        50.0,
+        51.0,
+        179.6,
+        288.2
+      ],
+      "unit": 4,
+      "lesson": 3,
+      "lessonTitleEn": null,
+      "lessonTitleAr": "ُالقوةُ املركزية",
+      "lessonStartPage": 42
+    },
+    {
+      "file": "p059-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 59,
+      "rect": [
+        52.0,
+        79.0,
+        200.0,
+        276.0
+      ],
+      "unit": 5,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 58
+    },
+    {
+      "file": "p060-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 60,
+      "rect": [
+        419.0,
+        424.4,
+        572.8,
+        693.7
+      ],
+      "unit": 5,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 58
+    },
+    {
+      "file": "p061b.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 61,
+      "rect": [
+        62.3,
+        652.0,
+        192.9,
+        741.1
+      ],
+      "unit": 5,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 58
+    },
+    {
+      "file": "p062-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 62,
+      "rect": [
+        98.0,
+        91.0,
+        259.0,
+        298.0
+      ],
+      "unit": 5,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 58
+    },
+    {
+      "file": "p063-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 63,
+      "rect": [
+        50.0,
+        79.0,
+        215.1,
+        329.0
+      ],
+      "unit": 5,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 58
+    },
+    {
+      "file": "p063b-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 63,
+      "rect": [
+        45.0,
+        387.5,
+        208.2,
+        661.8
+      ],
+      "unit": 5,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 58
+    },
+    {
+      "file": "p065-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 65,
+      "rect": [
+        36.9,
+        128.0,
+        325.0,
+        309.6
+      ],
+      "unit": 5,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 58
+    },
+    {
+      "file": "p067-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 67,
+      "rect": [
+        149.0,
+        181.0,
+        235.0,
+        323.9
+      ],
+      "unit": 5,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 58
+    },
+    {
+      "file": "p067b-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 67,
+      "rect": [
+        207.9,
+        186.0,
+        424.3,
+        353.4
+      ],
+      "unit": 5,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 58
+    },
+    {
+      "file": "p067c-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 67,
+      "rect": [
+        351.0,
+        148.8,
+        530.4,
+        323.9
+      ],
+      "unit": 5,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 58
+    },
+    {
+      "file": "p069-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 69,
+      "rect": [
+        50.0,
+        51.0,
+        204.0,
+        262.5
+      ],
+      "unit": 5,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 58
+    },
+    {
+      "file": "p073-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 73,
+      "rect": [
+        48.8,
+        272.0,
+        205.0,
+        570.1
+      ],
+      "unit": 5,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 72
+    },
+    {
+      "file": "p073b.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 73,
+      "rect": [
+        246.4,
+        613.2,
+        498.3,
+        737.2
+      ],
+      "unit": 5,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 72
+    },
+    {
+      "file": "p076.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 76,
+      "rect": [
+        79.3,
+        95.9,
+        289.8,
+        275.4
+      ],
+      "unit": 5,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 72
+    },
+    {
+      "file": "p077.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 77,
+      "rect": [
+        188.4,
+        573.7,
+        529.1,
+        728.0
+      ],
+      "unit": 5,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 72
+    },
+    {
+      "file": "p080.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 80,
+      "rect": [
+        81.4,
+        393.0,
+        267.1,
+        536.5
+      ],
+      "unit": 5,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 72
+    },
+    {
+      "file": "p081-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 81,
+      "rect": [
+        228.9,
+        499.0,
+        474.6,
+        729.0
+      ],
+      "unit": 5,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 72
+    },
+    {
+      "file": "p082.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 82,
+      "rect": [
+        119.4,
+        581.2,
+        419.2,
+        738.3
+      ],
+      "unit": 5,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 72
+    },
+    {
+      "file": "p084-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 84,
+      "rect": [
+        77.0,
+        96.0,
+        240.6,
+        265.1
+      ],
+      "unit": 5,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 72
+    },
+    {
+      "file": "p085-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 85,
+      "rect": [
+        51.2,
+        182.7,
+        203.8,
+        353.2
+      ],
+      "unit": 5,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 72
+    },
+    {
+      "file": "p085b-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 85,
+      "rect": [
+        49.0,
+        473.0,
+        215.0,
+        636.1
+      ],
+      "unit": 5,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 72
+    },
+    {
+      "file": "p086.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 86,
+      "rect": [
+        123.5,
+        388.3,
+        366.9,
+        561.5
+      ],
+      "unit": 5,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 72
+    },
+    {
+      "file": "p086b-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 86,
+      "rect": [
+        124.0,
+        583.0,
+        370.0,
+        712.0
+      ],
+      "unit": 5,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 72
+    },
+    {
+      "file": "p087-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 87,
+      "rect": [
+        65.7,
+        247.4,
+        164.7,
+        391.0
+      ],
+      "unit": 5,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 72
+    },
+    {
+      "file": "p097-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 97,
+      "rect": [
+        237.8,
+        70.5,
+        498.5,
+        229.0
+      ],
+      "unit": 6,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 94
+    },
+    {
+      "file": "p101-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 101,
+      "rect": [
+        212.3,
+        52.8,
+        524.6,
+        212.4
+      ],
+      "unit": 6,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 94
+    },
+    {
+      "file": "p101b-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 101,
+      "rect": [
+        214.4,
+        581.3,
+        496.6,
+        739.8
+      ],
+      "unit": 6,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 94
+    },
+    {
+      "file": "p102-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 102,
+      "rect": [
+        85.4,
+        477.1,
+        292.2,
+        639.6
+      ],
+      "unit": 6,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 94
+    },
+    {
+      "file": "p103-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 103,
+      "rect": [
+        51.8,
+        153.2,
+        268.8,
+        339.2
+      ],
+      "unit": 6,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 94
+    },
+    {
+      "file": "p110-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 110,
+      "rect": [
+        88.6,
+        624.7,
+        261.3,
+        732.0
+      ],
+      "unit": 6,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 94
+    },
+    {
+      "file": "p112-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 112,
+      "rect": [
+        108.0,
+        116.0,
+        276.0,
+        316.0
+      ],
+      "unit": 6,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 111
+    },
+    {
+      "file": "p116-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 116,
+      "rect": [
+        98.0,
+        113.0,
+        260.0,
+        313.0
+      ],
+      "unit": 6,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 111
+    },
+    {
+      "file": "p117.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 117,
+      "rect": [
+        57.4,
+        246.5,
+        195.2,
+        377.7
+      ],
+      "unit": 6,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 111
+    },
+    {
+      "file": "p117b-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 117,
+      "rect": [
+        59.0,
+        378.3,
+        197.0,
+        617.9
+      ],
+      "unit": 6,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 111
+    },
+    {
+      "file": "p119-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 119,
+      "rect": [
+        39.1,
+        58.0,
+        243.0,
+        213.1
+      ],
+      "unit": 6,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 111
+    },
+    {
+      "file": "p120.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 120,
+      "rect": [
+        409.1,
+        393.5,
+        582.9,
+        752.9
+      ],
+      "unit": 6,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 111
+    },
+    {
+      "file": "p121-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 121,
+      "rect": [
+        19.0,
+        550.4,
+        309.1,
+        781.3
+      ],
+      "unit": 6,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 111
+    },
+    {
+      "file": "p122-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 122,
+      "rect": [
+        91.0,
+        543.8,
+        426.6,
+        724.2
+      ],
+      "unit": 6,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 111
+    },
+    {
+      "file": "p122b-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 122,
+      "rect": [
+        329.0,
+        558.0,
+        558.0,
+        712.9
+      ],
+      "unit": 6,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 111
+    },
+    {
+      "file": "p124-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 124,
+      "rect": [
+        85.0,
+        275.0,
+        277.0,
+        398.0
+      ],
+      "unit": 6,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 111
+    },
+    {
+      "file": "p124b-v2.png",
+      "sourceId": "phys-s2-student-book",
+      "pdfPage": 124,
+      "rect": [
+        100.0,
+        575.7,
+        262.0,
+        739.4
+      ],
+      "unit": 6,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 111
+    }
+  ]
+}

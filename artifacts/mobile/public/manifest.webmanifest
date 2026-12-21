@@ -1,14 +1,14 @@
 {
-  "name": "اقرأ — مساعد التدريس",
-  "short_name": "اقرأ",
+  "name": "إقرأ — مساعد التدريس",
+  "short_name": "إقرأ",
   "description": "مساعد عربي لتحضير الدروس وفق المنهاج الأردني.",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#F5F7FA",
-  "theme_color": "#FFFFFF",
+  "background_color": "#FAF8F5",
+  "theme_color": "#1E1B5E",
   "icons": [
     {
       "src": "/icons/icon-192.png",

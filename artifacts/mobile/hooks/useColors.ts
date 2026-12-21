@@ -1,23 +1,25 @@
-import { useColorScheme } from 'react-native';
-import colors from '@/constants/colors';
+import colors, { palette, scheme } from '@/constants/colors';
+import { useCorner } from '@/context/CornerTheme';
+import type { CornerTokens } from '@/constants/corners';
+import type { Palette } from '@/constants/colors';
+
+// `CornerTokens` is spelled out in constants/corners.ts (it cannot import
+// constants/colors.ts, which `node --test` cannot load). This fails the
+// typecheck if a palette key it overrides is ever renamed, instead of the
+// corner silently spreading a stray key.
+const _cornerKeysArePaletteKeys: Pick<Palette, keyof CornerTokens> = {} as CornerTokens;
+void _cornerKeysArePaletteKeys;
 
 /**
- * Returns the design tokens for the current color scheme.
+ * The design tokens for this session's colour scheme, plus scheme-independent
+ * values like `radius`. The scheme is fixed at startup — see `scheme` in
+ * constants/colors.ts for why it is not live.
  *
- * The returned object contains all color tokens for the active palette
- * plus scheme-independent values like `radius`.
- *
- * Falls back to the light palette when no dark key is defined in
- * constants/colors.ts (the scaffold ships light-only by default).
- * When a sibling web artifact's dark tokens are synced into a `dark`
- * key, this hook will automatically switch palettes based on the
- * device's appearance setting.
+ * Inside a corner (context/CornerTheme.tsx) the corner's own hero, primary,
+ * secondary and selected replace the teal ones, so a button or chip rendered
+ * there takes the corner's hue without knowing it is in one.
  */
 export function useColors() {
-  const scheme = useColorScheme();
-  const palette =
-    scheme === 'dark' && 'dark' in colors
-      ? (colors as unknown as Record<string, typeof colors.light>).dark
-      : colors.light;
-  return { ...palette, radius: colors.radius };
+  const corner = useCorner();
+  return { ...palette, ...(corner ? corner[scheme] : {}), radius: colors.radius };
 }

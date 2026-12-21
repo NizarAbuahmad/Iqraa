@@ -9,6 +9,9 @@
  * stopped being true once the Arabic side needed 4 more of them.
  */
 
+import { revisionClauseAr, revisionClauseEn } from './revision.ts';
+import { firstGradeClauseAr, firstGradeClauseEn } from './firstGrade.ts';
+
 /**
  * The 7 activity-type ids the classroom hub can send. Kept in sync with the
  * mobile side's `ACTIVITY_CARDS` (services/classroomRouting.ts) by a test on
@@ -43,11 +46,28 @@ export function classroomSetupClause(b: any, isAr: boolean): string {
   if (isAr) {
     return board
       ? '\n\nمهم: لا يوجد جهاز عرض في هذه الحصة. صمّم النشاط ليُدار على السبورة وبأوراق مطبوعة، واذكر في materials أدوات السبورة والمطبوعات التي يحتاجها المعلّم فعلًا.'
-      : '\n\nمهم: الشرائح ستُعرض على شاشة/جهاز عرض. لا تطلب طباعة ما تعرضه الشرائح نفسها؛ اذكر في materials جهاز العرض وما يحتاجه الطلاب فقط (دفتر، قلم، ورقة عمل إن لزمت).';
+      : '\n\nمهم: الشرائح ستُعرض على شاشة/جهاز عرض. لا تطلب طباعة ما تعرضه الشرائح نفسها؛ اذكر في materials جهاز العرض وما يحتاجه الطلبة فقط (دفتر، قلم، ورقة عمل إن لزمت).';
   }
   return board
     ? '\n\nImportant: there is no projector in this room. Design the activity to run on the board with printed handouts, and list in materials only the board tools and printouts the teacher genuinely needs.'
     : '\n\nImportant: the slides are shown on a projector. Do not ask the teacher to print what the slides themselves display; list in materials the projector plus only what students need (notebook, pen, worksheet if truly required).';
+}
+
+/**
+ * The whole user prompt for `/generate/classroom-activity`: the activity
+ * type's own template, then — for a unit / semester / book revision deck only —
+ * the revision clause, then the room's setup line.
+ *
+ * The one place the clause is appended, so the 14 per-type templates (7 types
+ * × 2 languages) stay untouched; their `"lesson"` / `"activityName"` read
+ * `b.topic`, which for a wide deck is the scope label — acceptable there as a
+ * display name. Without `scope` this is exactly what the route built before.
+ */
+export function classroomActivityPrompt(b: any, isAr: boolean): string {
+  return (isAr ? classroomPromptAr(b) : classroomPromptEn(b))
+    + (isAr ? revisionClauseAr(b, 'classroom') : revisionClauseEn(b, 'classroom'))
+    + classroomSetupClause(b, isAr)
+    + (isAr ? firstGradeClauseAr(b, 'classroom') : firstGradeClauseEn(b, 'classroom'));
 }
 
 /**
@@ -68,7 +88,7 @@ function quickCheckPromptAr(b: any): string {
 المدة: ${b.duration} دقيقة | الصعوبة: ${b.difficulty} | الهدف: ${b.teachingGoal}
 ${b.additionalContext ? `\nمحتوى الكتاب المدرسي:\n${b.additionalContext}` : ''}
 
-هذا نشاط تشخيصي جماعي: يظهر السؤال على الشاشة، يفكر كل الطلاب بصمت، ثم يرفع الجميع أيديهم للإجابة معًا (لا فردي، ولا تنافس بين فرق).
+هذا نشاط تشخيصي جماعي: يظهر السؤال على الشاشة، يفكر كل الطلبة بصمت، ثم يرفع الجميع أيديهم للإجابة معًا (لا فردي، ولا تنافس بين فرق).
 
 أعد JSON بالشكل الآتي (بالعربية الكاملة):
 {
@@ -95,7 +115,7 @@ ${b.additionalContext ? `\nمحتوى الكتاب المدرسي:\n${b.addition
       "durationSeconds": 45,
       "teacher": {
         "expectedAnswer": "الإجابة الصحيحة بالتفصيل",
-        "commonMisconceptions": "لماذا يختار الطلاب كل خيار خاطئ",
+        "commonMisconceptions": "لماذا يختار الطلبة كل خيار خاطئ",
         "teachingTips": "الكل يجيب معًا: اقرأ توزيع الأيدي قبل الكشف."
       }
     }
@@ -287,11 +307,11 @@ ${b.additionalContext ? `\nمحتوى الكتاب المدرسي:\n${b.addition
     { "slideNumber": 1, "type": "intro", "title": "🔍 المحقق الرياضي", "content": "شرح آلية النشاط", "durationSeconds": 0 },
     {
       "slideNumber": 2, "type": "challenge", "title": "🕵️ القضية 1 – اعثر على الخطأ",
-      "content": "اعرض حلًّا مكتوبًا يحتوي على خطأ واحد متعمّد ليكتشفه الطلاب",
+      "content": "اعرض حلًّا مكتوبًا يحتوي على خطأ واحد متعمّد ليكتشفه الطلبة",
       "hint": "تلميح يوجّه نحو نوع الخطأ",
       "answer": "الخطأ المحدد والحل الصحيح",
       "durationSeconds": ${Math.round((b.duration * 60) / 4)},
-      "teacher": { "expectedAnswer": "الحل الصحيح كاملًا", "commonMisconceptions": "لماذا يقع الطلاب في هذا الخطأ", "teachingTips": "كيف تناقش الخطأ بشكل بنّاء" }
+      "teacher": { "expectedAnswer": "الحل الصحيح كاملًا", "commonMisconceptions": "لماذا يقع الطلبة في هذا الخطأ", "teachingTips": "كيف تناقش الخطأ بشكل بنّاء" }
     },
     { "slideNumber": 3, "type": "reveal", "title": "✅ الحل الصحيح", "content": "الحل الصحيح كاملًا مع الشرح", "durationSeconds": 0 }
   ],
@@ -322,7 +342,7 @@ ${b.additionalContext ? `\nمحتوى الكتاب المدرسي:\n${b.addition
     { "slideNumber": 1, "type": "intro", "title": "🖼️ جولة المعارض", "content": "شرح قواعد التنقّل والوقت المخصص لكل محطة", "durationSeconds": 0 },
     {
       "slideNumber": 2, "type": "challenge", "title": "📌 المحطة 1 – الأساسيات",
-      "content": "مسألة أساسية يحلّها الطلاب ويكتبونها على الملصق",
+      "content": "مسألة أساسية يحلّها الطلبة ويكتبونها على الملصق",
       "hint": "تلميح موجّه",
       "answer": "انظر الملصق عند هذه المحطة",
       "durationSeconds": ${Math.round((b.duration * 60) / 6)},
@@ -339,21 +359,21 @@ ${b.additionalContext ? `\nمحتوى الكتاب المدرسي:\n${b.addition
   }
 
   if (actType === 'exit-ticket') {
-    return `أنت مصمم أنشطة صفية تفاعلية. أنشئ نشاط "بطاقة الخروج" لمادة ${b.subject}، الصف ${b.grade}، موضوع "${b.topic}".
+    return `أنت مصمم أنشطة صفية تفاعلية. أنشئ نشاط "غلق الدرس" لمادة ${b.subject}، الصف ${b.grade}، موضوع "${b.topic}".
 المدة: ${b.duration} دقيقة | الصعوبة: ${diffs[b.difficulty] ?? b.difficulty} | التجميع: ${groups[b.groupType] ?? b.groupType} | الهدف: ${goals[b.teachingGoal] ?? b.teachingGoal}
 ${b.additionalContext ? `\nمحتوى الكتاب المدرسي:\n${b.additionalContext}` : ''}
 
 أعد JSON بالشكل الآتي (بالعربية الكاملة):
 {
-  "activityName": "بطاقة الخروج – ${b.topic}",
+  "activityName": "غلق الدرس – ${b.topic}",
   "activityType": "exit-ticket",
   "grade": "${b.grade}", "subject": "${b.subject}", "lesson": "${b.topic}",
   "duration": ${b.duration}, "difficulty": "${b.difficulty}", "groupType": "${b.groupType}",
   "learningObjective": "التحقق من فهم ${b.topic} في نهاية الحصة",
-  "materials": ["بطاقة خروج مطبوعة (لكل طالب)","قلم"],
+  "materials": ["ورقة غلق الدرس مطبوعة (لكل طالب)","قلم"],
   "teacherPreparation": "اطبع البطاقات؛ خصّص آخر ${b.duration} دقائق من الحصة",
   "slides": [
-    { "slideNumber": 1, "type": "intro", "title": "🎫 بطاقة الخروج", "content": "التعليمات: عمل فردي، تُسلَّم عند الباب", "durationSeconds": 0 },
+    { "slideNumber": 1, "type": "intro", "title": "🎫 غلق الدرس", "content": "التعليمات: عمل فردي، تُسلَّم عند الباب", "durationSeconds": 0 },
     {
       "slideNumber": 2, "type": "challenge", "title": "❓ السؤال 1 – استرجاع",
       "content": "عرّف المفهوم الأساسي لموضوع ${b.topic} بأسلوبك",
@@ -365,7 +385,7 @@ ${b.additionalContext ? `\nمحتوى الكتاب المدرسي:\n${b.addition
   ],
   "teacherNotes": ["اجمع البطاقات عند الباب","صنّفها إلى: فهم كامل / جزئي / يحتاج دعمًا"],
   "answerKey": ["س1: التعريف","س2: التطبيق","س3: تفكير ناقد"],
-  "printables": ["بطاقة الخروج (لكل طالب)"],
+  "printables": ["ورقة غلق الدرس (لكل طالب)"],
   "assessment": "صنّف البطاقات إلى ثلاث فئات حسب مستوى الفهم",
   "extensionChallenge": "استخدم النتائج لتصميم تمهيد مركّز للحصة القادمة"
 }

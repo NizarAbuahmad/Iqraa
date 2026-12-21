@@ -30,13 +30,20 @@ export type AiSource = 'live' | 'mock' | 'none';
  *                should be: an abort is the one failure that must never reach
  *                the mock fallback, or pressing Cancel would hand back a
  *                fabricated lesson plan indistinguishable from a real one.
+ *  'saved-copy' — the API answered, but with an artifact from the shared pool
+ *                because a spending cap refused a fresh generation. Real
+ *                content, really generated, just not now and not for this
+ *                request — which is exactly the distinction a teacher who
+ *                pressed "regenerate" needs, and the one nothing on screen
+ *                would otherwise make.
  */
-export type AiSourceReason = 'demo-mode' | 'live' | 'fallback' | 'failed' | 'cancelled';
+export type AiSourceReason =
+  | 'demo-mode' | 'live' | 'fallback' | 'failed' | 'cancelled' | 'saved-copy';
 
 /** Which generator ran — matches the API path segment, e.g. 'lesson-plan'. */
 export type AiGenerationKind =
   | 'lesson-plan' | 'worksheet' | 'quiz' | 'activity' | 'homework'
-  | 'classroom-activity' | 'chat';
+  | 'classroom-activity' | 'prompt-slides' | 'lesson-teaching' | 'infographic' | 'chat' | 'solve';
 
 export interface AiGenerationRecord {
   kind: AiGenerationKind;
@@ -114,6 +121,131 @@ export function isAbortError(e: unknown): boolean {
 }
 
 /**
+ * Re-raise a cancellation that a `.catch` further down has already absorbed.
+ *
+ * A screen that joins several requests and tolerates each one failing on its
+ * own (a missing check, a missing explanation) swallows the abort with them,
+ * and then answers "stop" with a finished result. Call this after the join:
+ * it throws the same shape `fetch` would have, so the screen's existing
+ * `isAbortError` branch reports a stop rather than a success.
+ */
+export function throwIfAborted(signal: AbortSignal): void {
+  if (!signal.aborted) return;
+  const err = new Error('The operation was aborted.');
+  err.name = 'AbortError';
+  throw err;
+}
+
+/**
+ * The server refused because a spending cap is reached, not because anything
+ * broke.
+ *
+ * Read off `code` rather than `instanceof ApiError`, for the same reason
+ * `isAbortError` reads a name: `apiClient` reaches react-native, and this module
+ * is deliberately loadable by bare `node --test` so the fallback policy can be
+ * tested. Duck-typing the field keeps that true.
+ *
+ * `live_mode_off` belongs here too. It is the switch that says this API makes no
+ * claim about AI content at all, so answering it with mock content is the one
+ * substitution that most directly contradicts the switch.
+ */
+// `generation_in_flight`: the server refuses a third simultaneous call from one
+// account. Mock content would hide that as a «generated» paper; «try again» is honest.
+const CAP_CODES = new Set(['user_quota_exceeded', 'budget_exceeded', 'live_mode_off', 'generation_in_flight']);
+
+export function isCapError(e: unknown): boolean {
+  if (!e || typeof e !== 'object') return false;
+  const code = (e as { code?: unknown }).code;
+  return typeof code === 'string' && CAP_CODES.has(code);
+}
+
+/**
+ * Which message a failed generation should show the teacher.
+ *
+ * One mapping, shared by the eight generator screens, rather than the same
+ * four-branch ternary copied into each — the reason `scanBudgetSpent` reached
+ * only the mark-scanning screen is that the mapping lived inside it. A screen
+ * added later gets the quota wording by default instead of having to remember.
+ *
+ * Returns an i18n key rather than a string: this module is deliberately free of
+ * react-native imports so it stays testable, and `t()` is not.
+ */
+/**
+ * Did the API serve this from the pool because a cap said no?
+ *
+ * Duck-typed for the same reason as the rest of this module: the generator
+ * output types live in AIService, which reaches react-native.
+ */
+export function servedReasonOf(out: unknown): 'quota' | 'budget' | null {
+  if (!out || typeof out !== 'object') return null;
+  const reason = (out as { servedReason?: unknown }).servedReason;
+  return reason === 'quota' || reason === 'budget' ? reason : null;
+}
+
+export function aiErrorMessageKey(
+  e: unknown,
+): 'aiQuotaSpent' | 'aiUnavailable' | 'noQuestionBank' | 'noQuestionBankLiveFailed' | 'generationFailed' {
+  if (!e || typeof e !== 'object') return 'generationFailed';
+  const code = (e as { code?: unknown }).code;
+  if (code === 'user_quota_exceeded' || code === 'budget_exceeded') return 'aiQuotaSpent';
+  if (code === 'live_mode_off') return 'aiUnavailable';
+  // Thrown by the offline generator for a subject with no question bank — see
+  // `NoQuestionBankError`. Not «try again»: it will say the same thing.
+  if (code === 'no_question_bank') {
+    // Reached the offline generator only because a live call failed: the demo
+    // sentence («في النسخة التجريبية») would be false, and the live failure is
+    // the thing the teacher can actually fix.
+    return liveFailureOf(e) ? 'noQuestionBankLiveFailed' : 'noQuestionBank';
+  }
+  return 'generationFailed';
+}
+
+/**
+ * What «ابدأ الحصة الآن» tells the teacher when building the deck threw.
+ *
+ * A spent allowance or a switched-off service is a state, not a fault: «try
+ * again» will not help and a red «could not build the slides» reads as a broken
+ * button. Those two get their own sentence and `note: true`, so the screen shows
+ * a notice instead of an alert. Everything else keeps the retry message.
+ */
+export function startClassFailure(
+  e: unknown,
+): { key: 'aiQuotaSpent' | 'aiUnavailable' | 'startClassFailed'; note: boolean } {
+  const key = aiErrorMessageKey(e);
+  return key === 'aiQuotaSpent' || key === 'aiUnavailable'
+    ? { key, note: true }
+    : { key: 'startClassFailed', note: false };
+}
+
+/**
+ * Why the live call failed, when the offline fallback that followed it then
+ * refused for want of a question bank. `generateWithProvenance` attaches it as
+ * `liveError`; null for every other error.
+ */
+export function liveFailureOf(e: unknown): string | null {
+  if (!e || typeof e !== 'object') return null;
+  const live = (e as { liveError?: unknown }).liveError;
+  return typeof live === 'string' && live.trim() ? live : null;
+}
+
+/**
+ * The sentence a screen shows for a failed generation.
+ *
+ * Normally just the message for `aiErrorMessageKey`: raw error text such as
+ * "HTTP 500" is not something a teacher reads, and the badge records it. The
+ * one exception is a live failure that the offline path could not cover. There
+ * the teacher has nothing else to act on, so the real reason is appended.
+ */
+export function aiErrorText(
+  e: unknown,
+  t: (key: ReturnType<typeof aiErrorMessageKey> | 'aiErrorReason') => string,
+): string {
+  const message = t(aiErrorMessageKey(e));
+  const reason = liveFailureOf(e);
+  return reason ? `${message}\n${t('aiErrorReason')} ${reason}` : message;
+}
+
+/**
  * Run a generator and record which of the two paths produced the answer.
  *
  * Lives here rather than in `RemoteAIService` so the fallback policy can be
@@ -137,7 +269,17 @@ export async function generateWithProvenance<T>(
 
   try {
     const out = await live();
-    recordGeneration({ kind, source: 'live', reason: 'live', at: now() });
+    // The API says when a cap turned a fresh generation into a pooled repeat.
+    // Recorded here rather than handled per screen: the badge that reads this
+    // log already renders on every generator screen, for the neighbouring
+    // problem of mock content being indistinguishable from real content. A
+    // month-old variant presented as newly generated is the same problem.
+    recordGeneration({
+      kind,
+      source: 'live',
+      reason: servedReasonOf(out) ? 'saved-copy' : 'live',
+      at: now(),
+    });
     return out;
   } catch (e) {
     const error = describeAiError(e);
@@ -148,6 +290,20 @@ export async function generateWithProvenance<T>(
       recordGeneration({ kind, source: 'none', reason: 'cancelled', at: now() });
       throw e;
     }
+    // A cap is not a failure to paper over either, and the argument is the one
+    // directly above: answering "you have used this month's allowance" with a
+    // full, plausible, entirely fabricated worksheet is the exact substitution
+    // this module exists to make visible. It is worse than the cancel case,
+    // because the teacher did not ask for it to stop and has no reason to
+    // suspect the content in front of them was never generated.
+    //
+    // Note the server already tries the shared pool before refusing, so getting
+    // here means there was no real artifact to serve either — falling back
+    // would be inventing one where none exists.
+    if (isCapError(e)) {
+      recordGeneration({ kind, source: 'none', reason: 'failed', error, at: now() });
+      throw e;
+    }
     if (strict) {
       // Refusing to substitute is the loudest possible disclosure: the screen
       // shows its error state rather than content nothing generated.
@@ -156,14 +312,46 @@ export async function generateWithProvenance<T>(
     }
     console.warn(`[RemoteAIService] ${kind} fallback:`, e);
     recordGeneration({ kind, source: 'mock', reason: 'fallback', error, at: now() });
-    return mock();
+    try {
+      return await mock();
+    } catch (mockError) {
+      // The offline generator has no bank for this lesson. Saying so alone
+      // blames the demo; keep the real reason the live call failed.
+      if (mockError && typeof mockError === 'object' && (mockError as { code?: unknown }).code === 'no_question_bank') {
+        (mockError as { liveError?: string }).liveError = error;
+      }
+      throw mockError;
+    }
   }
+}
+
+/**
+ * Whether the result a generator screen shows is the offline sample, said on
+ * the result itself rather than only in the header badge.
+ *
+ * The badge alone was not enough (2026-11-20): a teacher got a full, plausible
+ * discussion activity that ignored the question she had typed, and the only
+ * sign was a small «تعذّر الاتصال · محتوى تجريبي» pill above the form. Only
+ * `fallback` qualifies: `failed` showed no content, `saved-copy` is a real
+ * artifact, and demo mode is sample content everywhere and says so already.
+ * `kinds` are the generation kinds the screen makes (the worksheet screen
+ * makes worksheets and homework), so another screen's fallback is not this
+ * result's.
+ */
+export function resultFallbackNotice(
+  demoMode: boolean,
+  last: AiGenerationRecord | null,
+  kinds: readonly AiGenerationKind[],
+): { error?: string } | null {
+  if (demoMode || !last) return null;
+  if (last.reason !== 'fallback' || !kinds.includes(last.kind)) return null;
+  return { error: last.error };
 }
 
 /** What the badge should say — the i18n key, and how loud to be about it. */
 export interface AiSourceBadgeState {
-  labelKey: 'demoModeBadge' | 'aiLiveBadge' | 'aiFallbackBadge';
-  icon: 'flask-outline' | 'sparkles-outline' | 'warning-outline';
+  labelKey: 'demoModeBadge' | 'aiLiveBadge' | 'aiFallbackBadge' | 'aiSavedCopyBadge';
+  icon: 'flask-outline' | 'sparkles-outline' | 'warning-outline' | 'bookmark-outline';
   /** 'warn' is the only state that breaks out of the quiet header styling. */
   tone: 'quiet' | 'warn';
   /** The failure text, for the accessibility label. Never in the visible label. */
@@ -193,6 +381,12 @@ export function aiSourceBadgeState(
       labelKey: 'aiFallbackBadge', icon: 'warning-outline', tone: 'warn',
       detail: last.error,
     };
+  }
+  // Real content, but not generated for this request. Quiet rather than warn:
+  // nothing has gone wrong and the artifact is genuine — it is the claim of
+  // freshness that would be false, and this is what withdraws it.
+  if (last.reason === 'saved-copy') {
+    return { labelKey: 'aiSavedCopyBadge', icon: 'bookmark-outline', tone: 'quiet' };
   }
   return { labelKey: 'aiLiveBadge', icon: 'sparkles-outline', tone: 'quiet' };
 }

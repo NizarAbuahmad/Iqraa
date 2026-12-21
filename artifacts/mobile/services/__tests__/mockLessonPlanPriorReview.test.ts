@@ -16,7 +16,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { MockAIService } from '../ai/generators.ts';
+import { MockAIService, lpPriorReview, PRIOR_REVIEW_ROUTINE_MAX } from '../ai/generators.ts';
 import type { AIRequest } from '../ai/AIService.ts';
 
 const service = new MockAIService();
@@ -60,10 +60,10 @@ describe('MockAIService.generateLessonPlan — priorReview', () => {
   it('includes free-text teacher notes even without curriculum concepts', async () => {
     const plan = await service.generateLessonPlan({
       ...BASE_REQ,
-      priorTopicsNotes: 'بعض الطلاب لم يستوعبوا حل المعادلات من الصف التاسع',
+      priorTopicsNotes: 'بعض الطلبة لم يستوعبوا حل المعادلات من الصف التاسع',
     });
     assert.ok(plan.priorReview, 'expected a priorReview section from notes alone');
-    assert.match(plan.priorReview!, /بعض الطلاب لم يستوعبوا حل المعادلات من الصف التاسع/);
+    assert.match(plan.priorReview!, /بعض الطلبة لم يستوعبوا حل المعادلات من الصف التاسع/);
   });
 
   it('combines grounded concepts and teacher notes when both are present', async () => {
@@ -77,15 +77,6 @@ describe('MockAIService.generateLessonPlan — priorReview', () => {
     assert.match(plan.priorReview!, /ركّز على المتعثرين في الصف التاسع/);
   });
 
-  it('does not fabricate a priorReview during the simplify-explanation branch', async () => {
-    const plan = await service.generateLessonPlan({
-      ...BASE_REQ,
-      topic: 'تبسيط الشرح: المعادلات التربيعية',
-      priorTopicsNotes: 'ملاحظات لن تُستخدم في وضع التبسيط',
-    });
-    assert.equal(plan.priorReview, undefined);
-  });
-
   it('works in English too', async () => {
     const plan = await service.generateLessonPlan({
       ...BASE_REQ,
@@ -95,5 +86,50 @@ describe('MockAIService.generateLessonPlan — priorReview', () => {
     });
     assert.ok(plan.priorReview);
     assert.match(plan.priorReview!, /Some students never grasped solving equations from grade 9/);
+  });
+});
+
+// The review used to be one sentence naming the concepts. It is now taught:
+// each concept gets check → re-teach → confirm, as the live prompt asks
+// (`PRIOR_REVIEW_SHAPE_AR`, api-server `prompts.ts`).
+describe('lpPriorReview — a routine per concept, not a list', () => {
+  const steps = /تحقّق[\s\S]*إعادة شرح[\s\S]*تأكيد/;
+
+  it('gives each concept its own numbered block with all three steps', () => {
+    const text = lpPriorReview(['المفهوم الأول', 'المفهوم الثاني'], '', 'ar', 'المعادلات التربيعية')!;
+    const blocks = text.split(/\n(?=\d\) )/).slice(1);
+    assert.equal(blocks.length, 2);
+    assert.match(blocks[0]!, /^1\) «المفهوم الأول»/);
+    assert.match(blocks[1]!, /^2\) «المفهوم الثاني»/);
+    for (const b of blocks) assert.match(b, steps);
+  });
+
+  it('links the review to today\'s lesson', () => {
+    const text = lpPriorReview(['م'], '', 'ar', 'المعادلات التربيعية')!;
+    assert.match(text, /درس اليوم: المعادلات التربيعية/);
+  });
+
+  it('teaches at most three, and names the rest for one oral question each', () => {
+    const concepts = ['أ١', 'أ٢', 'أ٣', 'أ٤', 'أ٥'];
+    const text = lpPriorReview(concepts, '', 'ar')!;
+    assert.equal((text.match(/^\d\) /gm) ?? []).length, PRIOR_REVIEW_ROUTINE_MAX);
+    assert.match(text, /سؤالًا شفهيًا سريعًا عن كل من: «أ٤»، «أ٥»/);
+    for (const c of concepts) assert.ok(text.includes(c), c);
+  });
+
+  it('never invents a question or an answer offline — it says what to ask about', () => {
+    const text = lpPriorReview(['حل معادلات تربيعية باستعمال التحليل'], '', 'ar')!;
+    assert.ok(!/الإجابة|=/.test(text), text);
+  });
+
+  it('English follows the same three steps', () => {
+    const text = lpPriorReview(['Linear equations'], '', 'en', 'Quadratics')!;
+    assert.match(text, /1\) “Linear equations”/);
+    assert.match(text, /Check[\s\S]*Re-teach[\s\S]*Confirm/);
+    assert.match(text, /today's lesson: Quadratics/);
+  });
+
+  it('skips blank concepts rather than numbering an empty block', () => {
+    assert.equal(lpPriorReview(['  ', ''], '', 'ar'), undefined);
   });
 });

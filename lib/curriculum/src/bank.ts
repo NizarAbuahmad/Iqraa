@@ -42,24 +42,164 @@ import {
 /**
  * What a caller may do with a document's content.
  *
- * Deliberately two values, not a score. "How much do we trust this" invites a
- * threshold nobody can defend; "may this text be reproduced" has an answer.
+ * Still not a score. "How much do we trust this" invites a threshold nobody
+ * can defend; each value below answers "may this text be reproduced", which
+ * has an answer.
+ *
+ * The third value arrived with externally-sourced material. It is not a
+ * softening of the two-value rule — it names a permission the original pair
+ * could not express, because they were derived from `authority` alone and
+ * every non-NCCD source collapsed to `reference-only`. That is wrong in both
+ * directions for open content: a public-domain VOA transcript may be reprinted
+ * outright, while a PhET simulation may be shown to a class and never copied.
+ * "Not ours to reprint" turned out to cover two different permissions.
  */
 export type BankUsePolicy =
-  /** NCCD-published. May be quoted as curriculum, with attribution. */
+  /** NCCD-published, or openly licensed for reuse. May be quoted, with attribution. */
   | 'quotable'
   /**
    * Someone else's work. May be read to inform generation — its difficulty,
    * its phrasing conventions, which objectives it emphasises — and must never
    * be emitted verbatim into anything a teacher exports.
    */
-  | 'reference-only';
+  | 'reference-only'
+  /**
+   * May be pointed at, never copied. The licence permits an embed or a link
+   * and grants no redistribution right, so the bytes stay on the origin's
+   * servers: YouTube videos. Never reaches a model prompt —
+   * there is no text of ours to ground on.
+   */
+  | 'embed-only'
+  /**
+   * May be pointed at — a link the teacher or student follows — and nothing
+   * else: never framed in an iframe, never copied, never sent to a model.
+   * For non-commercial licences (PhET since 2026-03-29): classroom use of the
+   * origin site is the user's own, free use; reproducing or framing it inside
+   * a commercial product is not ours to do. Stricter than `embed-only`.
+   */
+  | 'link-only';
+
+/**
+ * Licences this project has actually read, and what each one permits.
+ *
+ * A licence is a different axis from `authority`, which answers "who made
+ * this". Recording only the latter is what made every third-party source
+ * reference-only regardless of how freely it was published.
+ *
+ * Kept as a closed set rather than a free-text SPDX string so that adding a
+ * licence is a deliberate act with a policy decision attached, and so the
+ * `Record` below fails to compile until someone makes that decision.
+ */
+export type LicenseId =
+  /** US federal government work or otherwise out of copyright. Reprintable. */
+  | 'public-domain'
+  /** Explicit dedication to the public domain. Reprintable. */
+  | 'CC0-1.0'
+  /** Reprintable, commercial use included, provided the credit is rendered. */
+  | 'CC-BY-4.0'
+  /**
+   * The 2.0 generation of the same attribution-only licence, and by far the
+   * most common one on Wikimedia Commons — most of the usable geology and
+   * science photography there predates 4.0. Same substance for our purposes:
+   * commercial use permitted, no share-alike clause, credit required.
+   * Listed separately rather than folded into `CC-BY-4.0` because a credit
+   * line has to name the version the file was actually released under.
+   */
+  | 'CC-BY-2.0'
+  /**
+   * And the 3.0 generation, for the same reason: attribution-only, commercial
+   * use permitted, no share-alike. Most of Commons' diagram work — periodic
+   * tables, physics figures — sits on 2.0 or 3.0 rather than 4.0.
+   */
+  | 'CC-BY-3.0'
+  /** Reprintable in principle, but see the policy map — we decline it. */
+  | 'CC-BY-SA-4.0'
+  /**
+   * The 3.0 generation of share-alike, and the licence most Arabic-labelled
+   * diagrams on Commons carry. Same policy as 4.0: pointed at, never copied.
+   */
+  | 'CC-BY-SA-3.0'
+  /** No redistribution right; the terms permit an embed or a link only. */
+  | 'embed-terms'
+  /**
+   * Attribution-NonCommercial. PhET's whole library since 2026-03-29. Free for
+   * a teacher or student to use; a commercial product may only link to it.
+   */
+  | 'CC-BY-NC-4.0'
+  /**
+   * The NCCD's Collins-prepared series — maths and science at grades 4, 6, 9
+   * and 10. «© HarperCollins Publishers Limited», prepared originally in
+   * English *for* the NCCD, then translated, adapted, customised and published
+   * by the NCCD, and mandated by the Ministry in every school in the Kingdom.
+   *
+   * It exists because neither existing value describes it. `authority` answers
+   * "who stands behind this", and for these books the answer is `nccd` — it is
+   * the publisher of the Arabic edition and the only body named on the spine.
+   * What `authority` cannot express is that the copyright line names a British
+   * trade publisher, under a full all-rights-reserved notice.
+   *
+   * **Quotable** — see the map below. Iqraa holds the right to use these books;
+   * that was confirmed on 2026-09-16 after the notice surfaced. The licence is
+   * not a restriction, it is a record: it says *why these books look alarming
+   * when you read page 2*, so the next person to find «© HarperCollins» does not
+   * re-run the same investigation, and so the copyright-notice test can tell a
+   * book that has been ruled on from one nobody has looked at yet.
+   */
+  | 'nccd-collins';
+
+const POLICY_BY_LICENSE: Record<LicenseId, BankUsePolicy> = {
+  'public-domain': 'quotable',
+  'CC0-1.0': 'quotable',
+  'CC-BY-4.0': 'quotable',
+  'CC-BY-2.0': 'quotable',
+  'CC-BY-3.0': 'quotable',
+  // Share-alike obliges a derivative to carry the same licence. A worksheet
+  // quoting the passage is plausibly a derivative, and the cost of being wrong
+  // is having licensed our own material to the world. Treated as read-only
+  // until someone with authority to make that call decides otherwise — the
+  // conservative direction, and reversible.
+  'CC-BY-SA-4.0': 'reference-only',
+  'CC-BY-SA-3.0': 'reference-only',
+  'embed-terms': 'embed-only',
+  'CC-BY-NC-4.0': 'link-only',
+  // Quotable by Nizar's decision, 2026-09-16: Iqraa holds the right to use
+  // these books. He was given the notice verbatim, the reading that the
+  // copyright sits with HarperCollins, and the measured cost of restricting
+  // them (grounded units 100 -> 65 of 446), and confirmed the right exists.
+  //
+  // This entry stayed `reference-only` for the few hours between the finding and
+  // that answer, which is why the licence exists at all — and it is why it stays
+  // now that the answer is yes. The row still records that the book is
+  // Collins-prepared, `quotableAuthority.test.ts` keys its allowlist off this
+  // exact id rather than going blind to the name HarperCollins, and if the
+  // rights position ever changes it is this line that changes, not 49 rows.
+  'nccd-collins': 'quotable',
+};
 
 /** The `subject` values the manifest uses, mapped to the app's `subjectId`. */
 export const BANK_SUBJECT_IDS: Record<CurriculumSource['subject'], string> = {
   math: 'mathematics',
   chemistry: 'chemistry',
   'financial-literacy': 'financial-literacy',
+  physics: 'physics',
+  biology: 'biology',
+  'earth-science': 'earth-science',
+  arabic: 'arabic',
+  islamic: 'islamic',
+  history: 'history',
+  english: 'english',
+  geography: 'geography',
+  'digital-literacy': 'digital-literacy',
+  civic: 'civic',
+  art: 'art',
+  vocational: 'vocational',
+  'physical-education': 'physical-education',
+  // The combined «العلوم» book, at Grades 6, 7 and 8 — the grades NCCD teaches
+  // science as one subject. Grade 9/10 split it into the four subjects above.
+  science: 'science',
+  // Grade 6 and 8 teach «الدراسات الاجتماعية» as one combined subject;
+  // grade-9 up splits it into geography/history/civic, each already mapped.
+  social: 'social',
 };
 
 export function appSubjectId(subject: CurriculumSource['subject']): string {
@@ -127,11 +267,26 @@ export function itemsForUnit(unitId: string, filter: BankFilter = {}): Curriculu
 /**
  * Whether this document's content may be reproduced.
  *
- * `third-party` is grouped with `teacher` rather than given a third value:
- * both are "not ours to reprint", and the provenance difference between them
- * is already recorded in `authority` for anyone who needs it.
+ * An explicit licence wins when the item carries one, because it is a direct
+ * statement of what the rightsholder permits. Everything in `G10_SOURCES`
+ * predates the field and carries none, so all of them keep the original rule
+ * unchanged: NCCD is quotable, and `third-party` stays grouped with `teacher`
+ * — both "not ours to reprint", with the provenance difference already
+ * recorded in `authority` for anyone who needs it.
+ *
+ * Structural `Pick`, so this stays the single policy function for both
+ * `CurriculumSource` and the external-resource records, which share no type.
  */
-export function usePolicy(item: Pick<CurriculumSource, 'authority'>): BankUsePolicy {
+export function usePolicy(
+  item: Pick<CurriculumSource, 'authority'> & { license?: LicenseId },
+): BankUsePolicy {
+  if (item.license) {
+    // The manifest is JSON, cast on load, so a licence string this build does
+    // not know is reachable at runtime however exhaustive the Record is.
+    // Falling to the most restrictive value makes a typo a visible loss of
+    // access rather than a silent grant of one.
+    return POLICY_BY_LICENSE[item.license] ?? 'reference-only';
+  }
   return item.authority === 'nccd' ? 'quotable' : 'reference-only';
 }
 
@@ -143,10 +298,16 @@ export function usePolicy(item: Pick<CurriculumSource, 'authority'>): BankUsePol
  * named teacher's paper should be impossible to do by forgetting, in the same
  * way that `verified` is not settable from a fallback.
  */
-export function assertQuotable(item: CurriculumSource): void {
-  if (usePolicy(item) === 'quotable') return;
+export function assertQuotable(item: CurriculumSource & { license?: LicenseId }): void {
+  const policy = usePolicy(item);
+  if (policy === 'quotable') return;
   throw new Error(
-    `Bank item ${item.id} is reference-only (authority: ${item.authority})`
+    // Naming the licence as well as the authority: once a licence can decide
+    // the policy, a message reporting only `authority: nccd` describes a
+    // refusal it did not cause, and reads as a bug in the gate.
+    `Bank item ${item.id} is ${policy} (authority: ${item.authority}`
+      + (item.license ? `, licence: ${item.license}` : '')
+      + ')'
       + (item.authorAr ? ` — written by ${item.authorAr}` : '')
       + '. It may inform generation but must not be reproduced verbatim.',
   );
@@ -245,7 +406,7 @@ export function bankStats(): {
   const usable = bankItems();
   const byKind: Record<string, number> = {};
   const bySubject: Record<string, number> = {};
-  const byPolicy: Record<BankUsePolicy, number> = { quotable: 0, 'reference-only': 0 };
+  const byPolicy: Record<BankUsePolicy, number> = { quotable: 0, 'reference-only': 0, 'embed-only': 0, 'link-only': 0 };
   for (const s of usable) {
     byKind[s.kind] = (byKind[s.kind] ?? 0) + 1;
     const id = appSubjectId(s.subject);
@@ -310,12 +471,42 @@ const SUBJECT_LABEL_AR: Record<CurriculumSource['subject'], string> = {
   math: 'الرياضيات',
   chemistry: 'الكيمياء',
   'financial-literacy': 'الثقافة المالية',
+  physics: 'الفيزياء',
+  biology: 'العلوم الحياتية',
+  'earth-science': 'علوم الأرض والبيئة',
+  arabic: 'اللغة العربية',
+  islamic: 'التربية الإسلامية',
+  history: 'التاريخ',
+  english: 'اللغة الإنجليزية',
+  geography: 'الجغرافيا',
+  'digital-literacy': 'المهارات الرقمية',
+  civic: 'التربية الوطنية والمدنية',
+  art: 'التربية الفنية',
+  vocational: 'التربية المهنية',
+  'physical-education': 'التربية الرياضية',
+  science: 'العلوم',
+  social: 'الدراسات الاجتماعية',
 };
 
 const SUBJECT_LABEL_EN: Record<CurriculumSource['subject'], string> = {
   math: 'Mathematics',
   chemistry: 'Chemistry',
   'financial-literacy': 'Financial literacy',
+  physics: 'Physics',
+  biology: 'Biology',
+  'earth-science': 'Earth and environmental science',
+  arabic: 'Arabic',
+  islamic: 'Islamic Studies',
+  history: 'History',
+  english: 'English',
+  geography: 'Geography',
+  'digital-literacy': 'Digital Literacy',
+  civic: 'National and Civic Education',
+  art: 'Art Education',
+  vocational: 'Vocational Education',
+  'physical-education': 'Physical Education',
+  science: 'Science',
+  social: 'Social Studies',
 };
 
 /**

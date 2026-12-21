@@ -1,0 +1,229 @@
+{
+ "sourceId": "chem-s2-student-book",
+ "figures": [
+  {
+   "file": "p010b.png",
+   "sourceId": "chem-s2-student-book",
+   "pdfPage": 10,
+   "rect": [
+    60.6,
+    503.3,
+    222.3,
+    665.0
+   ],
+   "unit": 4,
+   "lesson": 1,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "ُالتفاعاتُ الكيميائية",
+   "lessonStartPage": 10
+  },
+  {
+   "file": "p010c.png",
+   "sourceId": "chem-s2-student-book",
+   "pdfPage": 10,
+   "rect": [
+    216.8,
+    503.3,
+    378.5,
+    665.0
+   ],
+   "unit": 4,
+   "lesson": 1,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "ُالتفاعاتُ الكيميائية",
+   "lessonStartPage": 10
+  },
+  {
+   "file": "p011-v2.png",
+   "sourceId": "chem-s2-student-book",
+   "pdfPage": 11,
+   "rect": [
+    66.0,
+    50.0,
+    562.0,
+    201.5
+   ],
+   "unit": 4,
+   "lesson": 1,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "ُالتفاعاتُ الكيميائية",
+   "lessonStartPage": 10
+  },
+  {
+   "file": "p011b.png",
+   "sourceId": "chem-s2-student-book",
+   "pdfPage": 11,
+   "rect": [
+    61.4,
+    214.4,
+    220.7,
+    347.7
+   ],
+   "unit": 4,
+   "lesson": 1,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "ُالتفاعاتُ الكيميائية",
+   "lessonStartPage": 10
+  },
+  {
+   "file": "p013b-v2.png",
+   "sourceId": "chem-s2-student-book",
+   "pdfPage": 13,
+   "rect": [
+    309.0,
+    648.0,
+    384.0,
+    739.8
+   ],
+   "unit": 4,
+   "lesson": 1,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "ُالتفاعاتُ الكيميائية",
+   "lessonStartPage": 10
+  },
+  {
+   "file": "p018-v2.png",
+   "sourceId": "chem-s2-student-book",
+   "pdfPage": 18,
+   "rect": [
+    411.6,
+    55.0,
+    556.0,
+    253.1
+   ],
+   "unit": 4,
+   "lesson": 1,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "ُالتفاعاتُ الكيميائية",
+   "lessonStartPage": 10
+  },
+  {
+   "file": "p045-v2.png",
+   "sourceId": "chem-s2-student-book",
+   "pdfPage": 45,
+   "rect": [
+    76.6,
+    52.0,
+    623.6,
+    207.0
+   ],
+   "unit": 5,
+   "lesson": 1,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "ِتغراتُ الطاقةِ يف التفاعاتِ الكيميائية",
+   "lessonStartPage": 44
+  },
+  {
+   "file": "p046-v2.png",
+   "sourceId": "chem-s2-student-book",
+   "pdfPage": 46,
+   "rect": [
+    149.4,
+    36.0,
+    329.0,
+    210.0
+   ],
+   "unit": 5,
+   "lesson": 1,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "ِتغراتُ الطاقةِ يف التفاعاتِ الكيميائية",
+   "lessonStartPage": 44
+  },
+  {
+   "file": "p046b.png",
+   "sourceId": "chem-s2-student-book",
+   "pdfPage": 46,
+   "rect": [
+    401.5,
+    209.3,
+    562.3,
+    527.7
+   ],
+   "unit": 5,
+   "lesson": 1,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "ِتغراتُ الطاقةِ يف التفاعاتِ الكيميائية",
+   "lessonStartPage": 44
+  },
+  {
+   "file": "p047-v2.png",
+   "sourceId": "chem-s2-student-book",
+   "pdfPage": 47,
+   "rect": [
+    219.9,
+    57.0,
+    526.0,
+    279.0
+   ],
+   "unit": 5,
+   "lesson": 1,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "ِتغراتُ الطاقةِ يف التفاعاتِ الكيميائية",
+   "lessonStartPage": 44
+  },
+  {
+   "file": "p048-v2.png",
+   "sourceId": "chem-s2-student-book",
+   "pdfPage": 48,
+   "rect": [
+    70.5,
+    115.8,
+    342.3,
+    283.8
+   ],
+   "unit": 5,
+   "lesson": 1,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "ِتغراتُ الطاقةِ يف التفاعاتِ الكيميائية",
+   "lessonStartPage": 44
+  },
+  {
+   "file": "p051-v2.png",
+   "sourceId": "chem-s2-student-book",
+   "pdfPage": 51,
+   "rect": [
+    75.0,
+    123.0,
+    209.0,
+    419.6
+   ],
+   "unit": 5,
+   "lesson": 1,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "ِتغراتُ الطاقةِ يف التفاعاتِ الكيميائية",
+   "lessonStartPage": 44
+  },
+  {
+   "file": "p052.png",
+   "sourceId": "chem-s2-student-book",
+   "pdfPage": 52,
+   "rect": [
+    399.2,
+    126.6,
+    623.6,
+    302.8
+   ],
+   "unit": 5,
+   "lesson": 1,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "ِتغراتُ الطاقةِ يف التفاعاتِ الكيميائية",
+   "lessonStartPage": 44
+  },
+  {
+   "file": "p067-v2.png",
+   "sourceId": "chem-s2-student-book",
+   "pdfPage": 67,
+   "rect": [
+    64.0,
+    51.0,
+    227.0,
+    322.0
+   ],
+   "unit": 5,
+   "lesson": 3,
+   "lessonTitleEn": null,
+   "lessonTitleAr": "ِحساباتُ الطاقةِ يف التفاعاتِ الكيميائية",
+   "lessonStartPage": 62
+  }
+ ]
+}

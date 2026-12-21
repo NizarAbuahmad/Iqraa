@@ -6,6 +6,7 @@ import {
 } from "../lib/derivativeVerified";
 import { verifyDerivative } from "../lib/mathVerifierClient";
 import { logger } from "../lib/logger";
+import type { AuthenticatedRequest } from "../middlewares/auth.ts";
 
 const verifiedMathRouter = Router();
 
@@ -20,9 +21,9 @@ verifiedMathRouter.post("/generate/verified-derivative/template", async (_req, r
 });
 
 /** Single AI item — only returned if SymPy verifies answer + distractors. */
-verifiedMathRouter.post("/generate/verified-derivative/ai", async (_req, res) => {
+verifiedMathRouter.post("/generate/verified-derivative/ai", async (req: AuthenticatedRequest, res) => {
   try {
-    const { item, attempts } = await generateAiVerifiedItem();
+    const { item, attempts } = await generateAiVerifiedItem(undefined, req.user?.id);
     res.json({ ...item, attempts: attempts.length, attempt_log: attempts });
   } catch (err) {
     logger.error({ err }, "ai verified derivative error");
@@ -35,14 +36,24 @@ verifiedMathRouter.post("/generate/verified-derivative/ai", async (_req, res) =>
 
 /**
  * Done-criterion helper: generate template + AI items.
- * Query: ?template=10&ai=10
+ * Query: ?template=20&ai=5
+ *
+ * `ai` is capped at 5, not 20. Every AI item costs up to MAX_REGEN live
+ * completions, so the old ceiling meant one request could be worth 100 of them.
+ * Template items are free — SymPy, no model — so that half keeps its 20.
  */
-verifiedMathRouter.post("/generate/verified-derivative/batch", async (req, res) => {
+verifiedMathRouter.post("/generate/verified-derivative/batch", async (req: AuthenticatedRequest, res) => {
   try {
-    const template = Math.min(20, Math.max(0, Number(req.query.template ?? 10)));
-    const ai = Math.min(20, Math.max(0, Number(req.query.ai ?? 10)));
+    // `Number("x")` is NaN, which Math.max lets through: both loops then ran
+    // zero times and the route answered `pass: true` over nothing.
+    const countOf = (raw: unknown, fallback: number, cap: number) => {
+      const n = Math.floor(Number(raw ?? fallback));
+      return Number.isFinite(n) ? Math.min(cap, Math.max(0, n)) : Math.min(cap, fallback);
+    };
+    const template = countOf(req.query.template, 10, 20);
+    const ai = countOf(req.query.ai, 10, 5);
     const { items, wrong, unverified, attempts_per_ai_item, avg_ai_attempts } =
-      await generateBatch({ template, ai });
+      await generateBatch({ template, ai, userId: req.user?.id });
     res.json({
       total: items.length,
       wrong,
@@ -69,6 +80,13 @@ verifiedMathRouter.post("/verify/derivative", async (req, res) => {
     const { question, answer, topic, distractors } = req.body ?? {};
     if (!question || !answer) {
       res.status(400).json({ error: "question and answer required" });
+      return;
+    }
+    // The verifier caps its fields at 400 characters (app.py); refusing here
+    // keeps an oversized string from costing a 2s worker timeout and a pool
+    // respawn over there.
+    if (String(question).length > 400 || String(answer).length > 400) {
+      res.status(400).json({ error: "question and answer must be at most 400 characters" });
       return;
     }
     const result = await verifyDerivative(

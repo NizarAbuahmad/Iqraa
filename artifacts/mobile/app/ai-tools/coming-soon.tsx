@@ -1,11 +1,14 @@
+import { TYPE } from '@/constants/theme';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
 import { TranslationKey } from '@/services/i18n';
+import { goBack } from '@/services/navigation';
+import { BackButton } from '@/components/ui/BackButton';
 
 const TOOL_TITLE_KEYS: Record<string, TranslationKey> = {
   homework: 'toolHomeworkTitle',
@@ -21,16 +24,14 @@ export default function ComingSoonScreen() {
   const toolTitleKey = tool ? TOOL_TITLE_KEYS[tool] : undefined;
   const toolTitle = toolTitleKey ? t(toolTitleKey) : t('aiTools');
 
-  const topPad = insets.top + (insets.top === 0 ? 67 : 0);
+  const topPad = insets.top + (insets.top === 0 ? 16 : 0);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       {/* Header */}
       <View style={[styles.header, { paddingTop: topPad + 12, backgroundColor: colors.card, borderBottomColor: colors.border }]}>
-        <Pressable onPress={() => router.back()} style={[styles.backBtn, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-          <Ionicons name={isRTL ? 'arrow-forward' : 'arrow-back'} size={22} color={colors.foreground} />
-        </Pressable>
-        <Text style={[styles.title, { color: colors.foreground, fontFamily: 'Cairo_700Bold', textAlign: isRTL ? 'right' : 'left' }]}>
+        <BackButton color={colors.foreground} style={[styles.backBtn, { flexDirection: isRTL ? 'row-reverse' : 'row' }]} />
+        <Text style={[styles.title, { color: colors.foreground, fontFamily: 'ReadexPro_700Bold', textAlign: isRTL ? 'right' : 'left' }]}>
           {toolTitle}
         </Text>
       </View>
@@ -38,10 +39,10 @@ export default function ComingSoonScreen() {
       {/* Body */}
       <View style={styles.body}>
         <View style={[styles.iconWrap, { backgroundColor: colors.primary + '15', borderRadius: 40 }]}>
-          <Ionicons name="construct-outline" size={56} color={colors.primary} />
+          <Ionicons name="construct-outline" size={64} color={colors.primary} />
         </View>
 
-        <Text style={[styles.heading, { color: colors.foreground, fontFamily: 'Cairo_700Bold', textAlign: 'center' }]}>
+        <Text style={[styles.heading, { color: colors.foreground, fontFamily: 'ReadexPro_700Bold', textAlign: 'center' }]}>
           {t('comingSoon')}
         </Text>
 
@@ -50,10 +51,11 @@ export default function ComingSoonScreen() {
         </Text>
 
         <Pressable
-          onPress={() => router.back()}
+          accessibilityRole="button"
+          onPress={() => goBack()} hitSlop={10}
           style={[styles.backBtnLarge, { backgroundColor: colors.primary, borderRadius: colors.radius }]}
         >
-          <Text style={[styles.backBtnText, { color: colors.primaryForeground, fontFamily: 'Cairo_600SemiBold' }]}>
+          <Text style={[styles.backBtnText, { color: colors.primaryForeground, fontFamily: 'ReadexPro_600SemiBold' }]}>
             {t('comingSoonBack')}
           </Text>
         </Pressable>
@@ -69,7 +71,7 @@ const styles = StyleSheet.create({
   body: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40, gap: 16 },
   iconWrap: { width: 96, height: 96, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
   heading: { fontSize: 28 },
-  desc: { fontSize: 15, lineHeight: 23, maxWidth: 280 },
+  desc: { fontSize: TYPE.body, lineHeight: 23, maxWidth: 280 },
   backBtnLarge: { marginTop: 16, paddingHorizontal: 28, paddingVertical: 14 },
-  backBtnText: { fontSize: 15 },
+  backBtnText: { fontSize: TYPE.body },
 });

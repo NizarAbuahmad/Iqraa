@@ -21,12 +21,15 @@
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { pickDraw } from '@workspace/math-practice';
 
 import {
   assembleDeckSlides,
   buildDeckFromQuiz,
   buildDeckFromWorksheet,
   buildGameDeckFromQuiz,
+  buildGameDeckFromSlides,
+  canPlayAsGame,
   objectivesSlide,
 } from '../classDeck.ts';
 import type { ActivitySlide, QuizOutput, WorksheetOutput } from '../ai/AIService.ts';
@@ -270,6 +273,23 @@ describe('assembleDeckSlides', () => {
     assert.deepEqual(deck.map(s => s.title), ['i', 'obj', 'graph', 'q1']);
   });
 
+  it('puts book figures after the objectives and before the graph', () => {
+    // "Here is the lesson, here is how your book draws it, now watch it move"
+    // — the same order buildLessonDeck uses. And the teacher's own pinned
+    // media stays after the questions: the two media slots are not one.
+    const deck = assembleDeckSlides({
+      activitySlides: [slide('intro', 'i'), slide('question', 'q1')],
+      objectives: slide('intro', 'obj'),
+      figures: [slide('media', 'fig1'), slide('media', 'fig2')],
+      graph: slide('graph', 'graph'),
+      media: [slide('media', 'pinned')],
+    });
+    assert.deepEqual(
+      deck.map(s => s.title),
+      ['i', 'obj', 'fig1', 'fig2', 'graph', 'q1', 'pinned'],
+    );
+  });
+
   it('keeps a trailing summary last when media is appended', () => {
     // Media appended naively lands after "Well done!", which ends the lesson
     // twice. The summary is moved, not duplicated.
@@ -388,5 +408,199 @@ describe('buildGameDeckFromQuiz', () => {
     assert.equal(deck.game?.teamCount, 6);
     assert.match(deck.slides[0]!.content, /مقسوم إلى 6 فرق/);
     assert.doesNotMatch(deck.slides[0]!.content, /مقسوم إلى 99 فرق/);
+  });
+});
+
+/**
+ * Book figures on the question decks.
+ *
+ * These builders had no figure slot at all: a worksheet or quiz projected
+ * through Class Mode showed none of the book's diagrams, while the *same*
+ * worksheet printed from the same screen carried them in its appendix. Chat
+ * decks were the third caller and got nothing either.
+ *
+ * `figureUri` is injected for the reason `bookFigureSlides` documents — the
+ * real resolver reaches into `react-native`, which this suite cannot load.
+ * That makes it also the switch under test: absent means no figures, which is
+ * what every caller got before and what a caller that forgets still gets.
+ */
+describe('book figures on quiz and worksheet decks', () => {
+  // A lesson that genuinely has crops in the checked-in index.
+  const WITH_FIGURES = { id: 'kbl-math-s1-nccd-u1_l1', objectives: [] } as unknown as KBLesson;
+  const uri = (f: { file: string }) => `asset://${f.file}`;
+  const figs = (d: { slides: ActivitySlide[] }) =>
+    d.slides.filter(s => s.type === 'media' && s.mediaUrl?.startsWith('asset://'));
+
+  it('shows none unless a resolver is passed — the old behaviour, unchanged', () => {
+    assert.equal(figs(buildDeckFromQuiz(QUIZ, 'الدوائر', true, { lesson: WITH_FIGURES })).length, 0);
+    assert.equal(
+      figs(buildDeckFromWorksheet(WORKSHEET, 'الدوائر', true, { lesson: WITH_FIGURES })).length,
+      0,
+    );
+  });
+
+  it("shows the lesson's figures on every deck kind once one is", () => {
+    for (const deck of [
+      buildDeckFromQuiz(QUIZ, 'الدوائر', true, { lesson: WITH_FIGURES, figureUri: uri }),
+      buildDeckFromWorksheet(WORKSHEET, 'الدوائر', true, { lesson: WITH_FIGURES, figureUri: uri }),
+      buildGameDeckFromQuiz(QUIZ, 'الدوائر', true, {
+        teamCount: 3, lesson: WITH_FIGURES, figureUri: uri,
+      }),
+    ]) {
+      const shown = figs(deck);
+      assert.ok(shown.length > 0, 'figures reached the deck');
+      // The page citation is the whole point: it is what lets a teacher hold
+      // the projected figure against the printed book.
+      for (const s of shown) assert.match(s.mediaCaption ?? '', /صفحة/);
+    }
+  });
+
+  it('titles each figure slide differently when the lesson has several', () => {
+    const shown = figs(buildDeckFromQuiz(QUIZ, 'الدوائر', true, { lesson: WITH_FIGURES, figureUri: uri }));
+    assert.ok(shown.length > 1, 'probe: the lesson holds several figures');
+    assert.equal(new Set(shown.map(s => s.title)).size, shown.length);
+  });
+
+  it('places them before the first question, not after the answers', () => {
+    const deck = buildDeckFromQuiz(QUIZ, 'الدوائر', true, { lesson: WITH_FIGURES, figureUri: uri });
+    const firstFigure = deck.slides.findIndex(s => s.mediaUrl?.startsWith('asset://'));
+    const firstQuestion = deck.slides.findIndex(s => s.type === 'question' || s.type === 'challenge');
+    assert.ok(firstFigure > 0 && firstQuestion > 0);
+    assert.ok(firstFigure < firstQuestion, "the class sees the book's diagram before being asked");
+  });
+
+  it('keeps slideNumbers consecutive — the progress dots depend on it', () => {
+    const deck = buildDeckFromWorksheet(WORKSHEET, 'الدوائر', true, {
+      lesson: WITH_FIGURES, figureUri: uri,
+    });
+    assert.deepEqual(
+      deck.slides.map(s => s.slideNumber),
+      deck.slides.map((_, i) => i + 1),
+    );
+  });
+
+  it('drops a figure the bundler never shipped rather than rendering it broken', () => {
+    const deck = buildDeckFromQuiz(QUIZ, 'الدوائر', true, {
+      lesson: WITH_FIGURES, figureUri: () => null,
+    });
+    assert.equal(deck.slides.filter(s => s.type === 'media').length, 0);
+  });
+});
+
+describe('deck header grade and subject', () => {
+  it('carries the caller\'s grade and subject instead of a hardcoded Grade 10', () => {
+    const deck = buildDeckFromQuiz(QUIZ, 'درس', true, { grade: 'الصف الأول', subject: 'العلوم' });
+    assert.equal(deck.grade, 'الصف الأول');
+    assert.equal(deck.subject, 'العلوم');
+    assert.equal(buildDeckFromQuiz(QUIZ, 'درس', true).grade, '');
+  });
+});
+
+describe('buildGameDeckFromSlides', () => {
+  const q = (n: number, extra: Partial<ActivitySlide> = {}): ActivitySlide => ({
+    slideNumber: n, type: 'question', title: `Q${n}`, content: `stem ${n}`,
+    options: ['a', 'b', 'c'], correctIndex: 1, durationSeconds: 60, ...extra,
+  });
+  const deck = {
+    ...buildDeckFromQuiz(QUIZ, 'درس', true),
+    lesson: 'الكسور',
+    slides: [
+      { slideNumber: 1, type: 'intro' as const, title: 'i', content: 'c', durationSeconds: 0 },
+      q(2, { verified: true, verifiedBy: 'bank' as const, layout: 'stat' as const, stat: { value: '5', label: 'x' } }),
+      { slideNumber: 3, type: 'challenge' as const, title: 'open', content: 'write it', durationSeconds: 0 },
+      q(4), q(5, { correctIndex: 7 }), q(6), q(7),
+      { slideNumber: 8, type: 'summary' as const, title: 's', content: 's', durationSeconds: 0 },
+    ],
+  };
+
+  it('keeps only choice questions with an in-range key, in order, and scores them', () => {
+    const game = buildGameDeckFromSlides(deck, 4, true);
+    const questions = game.slides.filter(s => s.type === 'question');
+    assert.deepEqual(questions.map(s => s.content), ['stem 2', 'stem 4', 'stem 6', 'stem 7']);
+    assert.deepEqual(questions.map(s => s.questionIndex), [0, 1, 2, 3]);
+    assert.deepEqual(game.game, { teamCount: 4, questionCount: 4, isAr: true });
+    assert.equal(game.slides.at(-1)!.type, 'podium');
+    assert.equal(game.slides.filter(s => s.type === 'scoreboard').length, 1);
+    assert.deepEqual(game.slides.map(s => s.slideNumber), game.slides.map((_, i) => i + 1));
+  });
+
+  it("carries a question slide's own badge and key, and clamps the team count", () => {
+    const game = buildGameDeckFromSlides(deck, 9, true);
+    const first = game.slides.find(s => s.type === 'question')!;
+    assert.equal(first.verifiedBy, 'bank');
+    assert.equal(first.layout, undefined, 'a layout would draw over the question stem');
+    assert.equal(first.teacher?.expectedAnswer, 'b');
+    assert.equal(game.game?.teamCount, 6);
+    assert.deepEqual(game.printables, []);
+  });
+
+  it('is offered only for a non-game deck with enough scoreable questions', () => {
+    assert.equal(canPlayAsGame(deck), true);
+    assert.equal(canPlayAsGame(buildGameDeckFromSlides(deck, 4, true)), false);
+    assert.equal(canPlayAsGame({ ...deck, slides: deck.slides.slice(0, 4) }), false);
+    assert.equal(canPlayAsGame(null), false);
+  });
+});
+
+describe('buildDeckFromWorksheet — a draw question', () => {
+  // `ZQ` only the finished figure has: no slide may carry it, the reveal speaks the key's text.
+  const FINISHED = {
+    kind: 'angles' as const, vertex: 'O',
+    rays: [{ deg: 0, label: 'A' }, { deg: 70, label: 'B' }, { deg: 180, label: 'ZQ' }],
+    arcs: [{ from: 0, to: 1, given: 70 }, { from: 1, to: 2, given: 110 }],
+  };
+  const STEM = 'ارسم الزاوية AOB التي قياسها 70°.';
+  const DRAWING = {
+    title: 'ورقة', instructions: '',
+    sections: [{
+      type: 'graph', title: 'ارسم',
+      questions: [{
+        text: STEM, points: 3, fromBank: true,
+        format: { kind: 'draw' as const, stem: STEM, blank: { kind: 'angles' as const, vertex: 'O', rays: [{ deg: 0, label: 'A' }], arcs: [] }, finished: FINISHED },
+      }],
+    }],
+    answerKey: [{ num: 1, answer: 'OB يصنع 70° مع OA' }],
+  } as unknown as Parameters<typeof buildDeckFromWorksheet>[0];
+
+  it('is the stem on a question slide, the key text as its reveal answer, and no slide holds the finished figure', () => {
+    const deck = buildDeckFromWorksheet(DRAWING, 'العلاقات بين الزوايا', true);
+    const q = deck.slides.find(s => s.title === 'سؤال 1');
+    assert.ok(q, 'a question slide');
+    assert.equal(q!.content, STEM);
+    assert.equal(q!.answer, 'OB يصنع 70° مع OA');
+    assert.equal(q!.visual, undefined, 'the drawing is not a slide visual');
+    // A deck's reveal is the slide's `answer`, shown by the presenter only on reveal; it speaks the key's text.
+    assert.equal(q!.type, 'challenge');
+    assert.equal(q!.teacher?.expectedAnswer, 'OB يصنع 70° مع OA');
+    assert.equal(JSON.stringify(deck).includes('ZQ'), false, 'the finished figure never reaches a slide');
+    assert.equal(JSON.stringify(deck).includes('finished'), false);
+  });
+});
+
+describe('buildDeckFromWorksheet — a vertical draw question', () => {
+  // The slide is the bare stem, so the stem itself must hold the given angle: the figure is on paper only.
+  it('its question slide holds the angle θ, in either language', () => {
+    for (const lang of ['ar', 'en'] as const) {
+      let found = 0;
+      for (let seed = 1; seed <= 200 && found < 3; seed++) {
+        // mulberry32: a seeded, well-mixed stream (a bare LCG's first draws are all small, and pick() reads them)
+        let a = seed * 2654435761;
+        const rng = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+        const p = pickDraw('العلاقات بين الزوايا', null, lang, new Set(), rng);
+        if (!p || p.draw !== 'vertical') continue;
+        found++;
+        const theta = p.blank.arcs[0]!.given!;
+        const ws = {
+          title: 'ورقة', instructions: '',
+          sections: [{ type: 'graph', title: 'ارسم', questions: [{ text: p.problem, points: 3, fromBank: true, format: { kind: 'draw', stem: p.problem, blank: p.blank, finished: p.finished } }] }],
+          answerKey: [{ num: 1, answer: p.answer }],
+        } as unknown as Parameters<typeof buildDeckFromWorksheet>[0];
+        const deck = buildDeckFromWorksheet(ws, 'العلاقات بين الزوايا', lang === 'ar');
+        const q = deck.slides.find(sl => sl.type === 'challenge');
+        assert.ok(q, 'a question slide');
+        assert.ok(String(q!.content).includes(`${theta}°`), `slide text holds ${theta}°: ${q!.content}`);
+      }
+      assert.ok(found >= 1, `a vertical draw was found (${lang})`);
+    }
   });
 });

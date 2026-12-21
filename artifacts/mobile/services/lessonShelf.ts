@@ -24,9 +24,16 @@
  * Pure TypeScript, no React: the screen renders it, this decides it, and the
  * tests can run it. Same split as `lessonPrep.ts`.
  */
-import { isUnitScopedTag, type SourceKind } from '@workspace/curriculum';
+import {
+  externalResourcesForLesson,
+  isUnitScopedTag,
+  usePolicy,
+  type ExternalResource,
+  type SourceKind,
+} from '@workspace/curriculum';
 import { getBookForLesson, getLessonById as getKbLesson } from './knowledgeBase.ts';
 import {
+  displayTitle,
   listAllSupportResources,
   unitTagsForLesson,
   type SupportResource,
@@ -52,7 +59,20 @@ export type LessonShelf = {
   unitTags: string[];
   unit: ShelfGroup[];
   semester: ShelfGroup[];
-  /** Every document on the shelf, both scopes. */
+  /**
+   * Openly-licensed third-party material curated onto this specific lesson —
+   * a public-domain listening passage, a NASA photograph, a video. Never a
+   * simulation: those belong to the virtual lab card, behind its release gate.
+   *
+   * A separate list rather than a third `ShelfGroup`, because these are not
+   * bank documents and must not be counted as if they were. They attach to a
+   * lesson id rather than a unit tag, they carry a licence rather than an
+   * authority, and every one of them requires its credit to be shown — which
+   * is why `attribution` travels with the item to the row that renders it,
+   * instead of being summarised into a count the way `referenceOnly` is.
+   */
+  external: ExternalResource[];
+  /** Every document on the shelf, both scopes. Excludes `external`. */
   total: number;
   /**
    * How many may not be reproduced. Surfaced as a count so the teacher is told
@@ -150,9 +170,24 @@ export function buildLessonShelf(lessonId: string, lang: 'ar' | 'en' = 'ar'): Le
     unitTags,
     unit: group(unitItems),
     semester: group(semesterItems),
+    // A simulation never shows here. `VirtualLabCard` is the one place a sim
+    // link appears, and it is gated by `releasedVirtualLab`; listing it on the
+    // shelf as well bypassed that gate in production and doubled it in dev.
+    external: externalResourcesForLesson(lessonId).filter(r => r.kind !== 'simulation'),
     total: all.length,
     referenceOnly: all.filter(r => r.usePolicy === 'reference-only').length,
   };
+}
+
+/**
+ * Whether this resource's text may be reproduced, or only pointed at.
+ *
+ * Re-exported through the shelf so a screen rendering a row does not have to
+ * reach into `@workspace/curriculum` for the policy rule and risk applying a
+ * different one. There is exactly one definition of this, in `bank.ts`.
+ */
+export function externalUsePolicy(r: ExternalResource) {
+  return usePolicy(r);
 }
 
 /**
@@ -163,13 +198,66 @@ export function buildLessonShelf(lessonId: string, lang: 'ar' | 'en' = 'ar'): Le
  * titles. The shelf names the file, and this is the way through to using it —
  * which matters because the app cannot hand over the PDF itself — the binaries
  * are gitignored, as the README in each `knowledge-base` subject folder says.
+ *
+ * Uses `displayTitle`, not `titleAr`. `titleAr` is the filename verbatim, so
+ * the teacher's own message read «بالاستفادة من «… أ. أحمد المصري.pdf»» — a
+ * file path quoted back at them, and not the title the row they tapped showed.
  */
 export function askAboutResourceMessage(
   resource: SupportResource,
   topic: string,
   lang: 'ar' | 'en',
 ): string {
+  const title = displayTitle(resource);
   return lang === 'ar'
-    ? `بالاستفادة من «${resource.titleAr}»، ساعدني في التحضير لدرس: ${topic}`
-    : `Using "${resource.titleAr}", help me prepare the lesson: ${topic}`;
+    ? `بالاستفادة من «${title}»، ساعدني في التحضير لدرس: ${topic}`
+    : `Using "${title}", help me prepare the lesson: ${topic}`;
+}
+
+/**
+ * Everything a jump into chat needs to answer about the right thing.
+ *
+ * The two entry points on the lesson page — the «اسأل إقرأ» button and every
+ * shelf row — used to assemble these params inline, and both omitted anything
+ * the chat screen could pin retrieval to. The lesson id was passed but only
+ * ever used to draw an "open lesson" chip, so a reply came back about whatever
+ * lesson chat had already selected. Building the hand-off in one place, in a
+ * file `node --test` can load, is what lets a test hold that shut.
+ *
+ * `resourceId` is the identity the free-text message could not carry: the title
+ * inside the sentence has to win a keyword race against ~34 siblings on the
+ * same shelf, and losing it is silent.
+ */
+export type ChatHandoff = {
+  initialMessage: string;
+  lessonId: string;
+  /** The document the teacher tapped, when they tapped one. */
+  resourceId?: string;
+};
+
+/** Hand-off for one document on the shelf. */
+export function askAboutResourceHandoff(
+  resource: SupportResource,
+  shelf: LessonShelf,
+  lang: 'ar' | 'en',
+): ChatHandoff {
+  return {
+    initialMessage: askAboutResourceMessage(resource, shelf.topic, lang),
+    lessonId: shelf.lessonId,
+    resourceId: resource.id,
+  };
+}
+
+/** Hand-off for the lesson itself — no document, so nothing to pin but the lesson. */
+export function askAboutLessonHandoff(
+  lessonId: string,
+  topic: string,
+  lang: 'ar' | 'en',
+): ChatHandoff {
+  return {
+    initialMessage: lang === 'ar'
+      ? `ما الذي يجب أن أعرفه قبل تدريس «${topic}»؟`
+      : `What should I know before teaching: ${topic}?`,
+    lessonId,
+  };
 }

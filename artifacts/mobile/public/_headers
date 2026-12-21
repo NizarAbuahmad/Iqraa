@@ -1,0 +1,147 @@
+# Keep the app out of search results.
+#
+# app.iqrra.com is a signed-in tool, not an audience page. It has nothing to
+# rank for, and it cannot rank well anyway: every route serves the same empty
+# Expo shell — same <title>, no description, no content until the bundle boots.
+#
+# It was worse than useless before this file. The SPA catch-all in _redirects
+# answers 200 to EVERY path, existing or not, so /anything-at-all returned a
+# page instead of a 404 — an unbounded set of identical thin URLs, all of them
+# crawlable, all reachable from the three followed links on iqrra.com. Google's
+# quality assessment is site-wide, so that sprawl is a drag on the one page
+# that is actually trying to rank.
+#
+# A header, not robots.txt, and the difference matters: Disallow stops the
+# crawl, and a crawler that never fetches the page never reads the noindex —
+# so disallowed URLs linked from elsewhere stay in the index, listed with no
+# title. To REMOVE pages you must let Googlebot in and hand it this header.
+# public/robots.txt therefore allows everything on purpose.
+#
+# Cloudflare Pages reads _headers from the root of what it serves;
+# `expo export --platform web` copies public/ verbatim into dist/, which is
+# why this sits beside _redirects rather than in some build config.
+
+# Clickjacking, for the single rule below: app.iqrra.com is a signed-in
+# tool and nothing frames it, so the strict answer is the correct one, and
+# nobody can overlay an invisible copy of a teacher's session to harvest clicks
+# on whatever sits under the cursor, «حذف الحساب» included. (The app does frame
+# OTHER pages — a YouTube embed in the lesson media panel and the presentation
+# view — but that is the app embedding, not being embedded, and
+# frame-ancestors says nothing about it.)
+#
+# Script policy (since 2026-12-12): script-src names every place the app is
+# allowed to run script FROM, and has no 'unsafe-inline' and no 'unsafe-eval'.
+# This is the control that matters for the web build's one real exposure: the
+# session tokens live in localStorage (react-native-web has no httpOnly store),
+# so a single cross-site-scripting bug anywhere in the app could read and send
+# them. With this policy an injected <script>, an inline `onerror=` handler or a
+# `javascript:` link does not run, and a script from another host does not load.
+# Audited before it went in, against a real `expo export --platform web`:
+#   - index.html has one <script src>, the entry bundle, same origin, no inline
+#     script anywhere in it or in any HTML the app generates (exports, print);
+#   - no bundle calls eval()/new Function() on a path that runs in a browser:
+#     the hits are Metro's dev-only chunk loader and library fallbacks
+#     (function-bind, setImmediate) behind feature tests;
+#   - the only scripts the app adds at run time are Google Sign-In
+#     (components/ui/GoogleSignInButton.tsx) and the Contentsquare tag
+#     (services/contentsquare.ts, which loads more from its own hosts).
+# `style-src` is NOT restricted: react-native-web and Expo write inline styles
+# and the exported pages carry <style>. Style injection is not script execution,
+# and a policy that breaks rendering is worse than none. default-src is not set
+# either, so images, fonts, media, frames and fetch() are unchanged — teachers'
+# content comes from many hosts (Unsplash, R2, YouTube) and narrowing those is a
+# separate, much riskier change for far less protection.
+#
+# A script the app starts to load that is not listed here is BLOCKED, not
+# warned about — `cspPolicy.test.ts` reads the source for it and fails first.
+# To add one: put its host in script-src below AND in the test.
+#   accounts.google.com/gsi/client   Google Sign-In (Google's documented CSP)
+#   *.contentsquare.net / .com       the usage-analytics tag and what it loads
+#   static.cloudflareinsights.com    Cloudflare's own beacon, injected at the
+#                                    edge when Web Analytics is switched on
+# object-src 'none': no plugin content. base-uri 'self': an injected <base> tag
+# cannot redirect every relative URL (the bundle, /assets) to another host.
+# worker-src: workers from the app or a blob: (a recording tag may start one).
+#
+# Both spellings, because they are not the same coverage: frame-ancestors is
+# the modern one, X-Frame-Options is what older browsers still honour.
+#
+# The four below are the rest of the baseline, and they are here for the same
+# reason frame-ancestors is: none of them can break a React Native Web bundle,
+# so the only thing that kept them out was nobody adding them.
+#
+# nosniff: the app serves its own JSON and fonts, and a browser that
+# second-guesses a declared type is a browser that can be talked into treating
+# one as script.
+#
+# HSTS: app.iqrra.com is HTTPS-only already. This closes the first plaintext
+# request, the one that happens before a redirect can say otherwise. No
+# includeSubDomains — iqrra.com's other names live in a different repo (see
+# the landing site) and this file has no authority over them.
+#
+# Referrer-Policy: URLs here carry class and evaluation ids. strict-origin-
+# when-cross-origin still sends the full path to our own API, and only the
+# bare origin to anyone else.
+#
+# Permissions-Policy: this app asks for a microphone (read-aloud practice) and
+# nothing else. Denying the rest costs nothing and means an embedded third
+# party cannot ask on the app's behalf.
+/*
+  X-Robots-Tag: noindex, nofollow
+  X-Frame-Options: DENY
+  Content-Security-Policy: script-src 'self' https://accounts.google.com/gsi/client https://t.contentsquare.net https://*.contentsquare.net https://*.contentsquare.com https://static.cloudflareinsights.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Strict-Transport-Security: max-age=31536000
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), geolocation=(), payment=(), usb=(), microphone=(self)
+
+# Lesson films: self-contained pages in public/lessons/, framed by the app itself.
+#
+# The /* block above forbids being framed and allows script only from 'self'.
+# Both are right for the app and wrong for a film the lesson screen embeds, so
+# this block detaches the two and states its own. The script policy stays as
+# strict as the app's (own origin only, no inline script: the film's code is
+# app.js and its Three.js is vendored as three.min.js, not loaded from a CDN),
+# and only the app's own origin may frame it. noindex from /* still applies.
+/lessons/*
+  ! X-Frame-Options
+  ! Content-Security-Policy
+  X-Frame-Options: SAMEORIGIN
+  Content-Security-Policy: script-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'
+
+# Cache the content-hashed assets forever.
+#
+# Cloudflare Pages defaults everything it serves to
+# `public, max-age=0, must-revalidate`. That is right for index.html, whose
+# name stays the same while its bytes change, and wrong for every path below,
+# whose filename contains a hash of its own contents. Those cannot go stale: a
+# changed byte produces a changed filename, so a cached copy is either correct
+# or unreferenced.
+#
+# Measured on 2026-09-15, before this: each asset cost a revalidation round
+# trip on every page load — 304, empty body, ~0.19s. ETags were doing their
+# job and the bytes were not re-sent; the latency was pure waste, paid once
+# per asset per load, on connections where latency is the expensive part.
+#
+# These add only Cache-Control. The /* block above sets none, so nothing here
+# overrides it — the noindex and frame-ancestors headers still apply to these
+# paths too.
+#
+# DO NOT add a rule for / or /index.html. Its name is stable across deploys,
+# so caching it immutably would pin browsers to whichever bundle they first
+# loaded and no deploy would ever reach them — its must-revalidate default is
+# exactly what makes a deploy visible. Same for /manifest.webmanifest,
+# /favicon.ico, /robots.txt and /icons/*: stable names, deliberately absent.
+
+# Metro's JS, CSS and fonts, e.g.
+#   /_expo/static/js/web/entry-33d3af18603401295f8697900dc673d1.js
+/_expo/static/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Bundled assets, including the ~1,500 book figures under
+# assets/__knowledge-base/, e.g.
+#   /assets/__knowledge-base/.../p066.39cdc03c3c6288c8bd8a9b090880e085.png
+# The heaviest files the app serves — one figure measured 2.85MB — so a saved
+# round trip matters most here.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

@@ -1,11 +1,20 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
 import { savedMaterials } from "@workspace/db";
-import { eq, and, desc } from "drizzle-orm";
-import { authMiddleware, type AuthenticatedRequest } from "../middlewares/auth.js";
+import { eq, and, desc, isNull } from "drizzle-orm";
+import {
+  authMiddleware,
+  requireRole,
+  TEACHER_ROLES,
+  type AuthenticatedRequest,
+} from "../middlewares/auth.js";
 import { logger } from "../lib/logger.js";
 import { isSchemaMissing } from "../lib/schemaMissing.js";
 import { pickDefined } from "../lib/pickDefined.js";
+import { resolveClassGroupId } from "../lib/classOwnership.js";
+import { generateMaterialShareCode } from "../lib/materialShare.ts";
+import { isUniqueViolation } from "../lib/pgErrors.ts";
+import { isUuid } from "../modules/homework/rules.ts";
 
 const router = Router();
 
@@ -36,8 +45,9 @@ function failWorkspace(
   res.status(500).json({ error: message });
 }
 
-// All workspace routes require auth
-router.use(authMiddleware);
+// All workspace routes require auth, and — since a workspace item belongs to
+// a teacher's own class — must be a teacher, not just any authenticated user.
+router.use(authMiddleware, requireRole(...TEACHER_ROLES));
 
 // GET /workspace/items
 router.get("/items", async (req: AuthenticatedRequest, res) => {
@@ -146,6 +156,18 @@ router.post("/items", async (req: AuthenticatedRequest, res) => {
       return;
     }
 
+    // Verified against this teacher's live classes, as schedule and teaching
+    // plans already do: an unknown id used to hit the FK and answer 500, and
+    // another teacher's id was accepted as-is.
+    let verifiedClassGroupId: string | null | undefined;
+    try {
+      verifiedClassGroupId = await resolveClassGroupId(classGroupId, req.user!.id);
+    } catch (msg) {
+      if (typeof msg !== "string") throw msg;
+      res.status(400).json({ error: msg });
+      return;
+    }
+
     const [item] = await db
       .insert(savedMaterials)
       .values({
@@ -159,7 +181,7 @@ router.post("/items", async (req: AuthenticatedRequest, res) => {
         content: content ?? {},
         formState: formState ?? {},
         isFavorite: false,
-        classGroupId: classGroupId ?? null,
+        classGroupId: verifiedClassGroupId ?? null,
       })
       .returning();
 
@@ -189,6 +211,16 @@ router.patch("/items/:id", async (req: AuthenticatedRequest, res) => {
     // whole to `.set()` would let a client write `userId` and hand its
     // materials to another teacher. `classGroupId` is nullable, and `null` is
     // the detach — see pickDefined for why that is not a truthiness check.
+    if (updates.classGroupId !== undefined) {
+      try {
+        updates.classGroupId = await resolveClassGroupId(updates.classGroupId, req.user!.id);
+      } catch (msg) {
+        if (typeof msg !== "string") throw msg;
+        res.status(400).json({ error: msg });
+        return;
+      }
+    }
+
     const allowedFields: Record<string, unknown> = {
       ...pickDefined(updates, [
         "title",
@@ -297,7 +329,85 @@ router.post("/items/:id/duplicate", async (req: AuthenticatedRequest, res) => {
   }
 });
 
-function toClientItem(item: typeof savedMaterials.$inferSelect) {
+/**
+ * POST /workspace/items/:id/share — the material's share link code, made on the
+ * first call and the same on every call after (spec
+ * docs/superpowers/specs/2026-11-20-material-share-link-design.md). Owner only;
+ * a device-only id (`ws_…`) or another teacher's id is a 404.
+ */
+router.post("/items/:id/share", async (req: AuthenticatedRequest, res) => {
+  const itemId = req.params["id"];
+  if (!isUuid(itemId)) {
+    res.status(404).json({ error: "Item not found" });
+    return;
+  }
+  const mine = and(eq(savedMaterials.id, itemId), eq(savedMaterials.userId, req.user!.id));
+  try {
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const [item] = await db
+        .select({ shareCode: savedMaterials.shareCode })
+        .from(savedMaterials)
+        .where(mine)
+        .limit(1);
+      if (!item) {
+        res.status(404).json({ error: "Item not found" });
+        return;
+      }
+      if (item.shareCode) {
+        res.json({ shareCode: item.shareCode });
+        return;
+      }
+      try {
+        // `share_code IS NULL` in the WHERE: two taps at once must not each set
+        // a different code, the second overwriting the link the first sent.
+        // The loser updates nothing and reads the winner's code next time round.
+        const [set] = await db
+          .update(savedMaterials)
+          .set({ shareCode: generateMaterialShareCode(), sharedAt: new Date() })
+          .where(and(mine, isNull(savedMaterials.shareCode)))
+          .returning({ shareCode: savedMaterials.shareCode });
+        if (set?.shareCode) {
+          res.json({ shareCode: set.shareCode });
+          return;
+        }
+      } catch (err) {
+        // Another material already holds this code: draw again.
+        if (!isUniqueViolation(err)) throw err;
+      }
+    }
+    res.status(500).json({ error: "Could not make a share link" });
+  } catch (err) {
+    failWorkspace(res, err, "share workspace item", "Could not make a share link");
+  }
+});
+
+/**
+ * DELETE /workspace/items/:id/share — stops the link. The code is cleared, so a
+ * later share draws a new one and a forwarded old link stays dead.
+ */
+router.delete("/items/:id/share", async (req: AuthenticatedRequest, res) => {
+  const itemId = req.params["id"];
+  if (!isUuid(itemId)) {
+    res.status(404).json({ error: "Item not found" });
+    return;
+  }
+  try {
+    const [item] = await db
+      .update(savedMaterials)
+      .set({ shareCode: null, sharedAt: null })
+      .where(and(eq(savedMaterials.id, itemId), eq(savedMaterials.userId, req.user!.id)))
+      .returning({ id: savedMaterials.id });
+    if (!item) {
+      res.status(404).json({ error: "Item not found" });
+      return;
+    }
+    res.json({ ok: true });
+  } catch (err) {
+    failWorkspace(res, err, "stop sharing workspace item", "Could not stop sharing");
+  }
+});
+
+export function toClientItem(item: typeof savedMaterials.$inferSelect) {
   return {
     id: item.id,
     type: item.type,
@@ -310,6 +420,7 @@ function toClientItem(item: typeof savedMaterials.$inferSelect) {
     formState: typeof item.formState === "object" ? item.formState : {},
     isFavorite: item.isFavorite,
     classGroupId: item.classGroupId,
+    shareCode: item.shareCode,
     savedAt: item.updatedAt.toISOString(),
     createdAt: item.createdAt.toISOString(),
   };

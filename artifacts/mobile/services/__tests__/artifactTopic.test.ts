@@ -17,7 +17,8 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { resolveArtifactTopic } from '../ai/artifactTopic.ts';
+import { resolveArtifactTopic, topicFromQuery } from '../ai/artifactTopic.ts';
+import { isBareArtifactShortcut } from '../lessonCopilot.ts';
 
 const base = {
   lesson: null,
@@ -136,5 +137,116 @@ describe('resolveArtifactTopic — sources, in order', () => {
       }),
       'الاقترانات',
     );
+  });
+});
+
+// An ask that names nothing is about the picked lesson. "make me a quiz" used
+// to resolve to the topic «me a», which beat the lesson the teacher picked.
+describe('an ask with no topic of its own carries the picked lesson', () => {
+  const bare = [
+    'make me a quiz', 'can you make a quiz please', 'give me a worksheet',
+    'I need a lesson plan', 'quiz for my class', 'make a quiz for grade 7',
+    'اعمل لي اختبار', 'أريد ورقة عمل', 'بدي اختبار قصير من فضلك', 'ممكن خطة درس؟',
+    'اختبار للصف السابع',
+  ];
+  for (const q of bare) {
+    it(JSON.stringify(q), () => {
+      assert.equal(topicFromQuery(q), '');
+      assert.equal(isBareArtifactShortcut(q), true);
+    });
+  }
+
+  // A question word is never a topic: "how to generate worksheet" was titled «how».
+  const howTo = [
+    'how to generate worksheet', 'how do I make a quiz', 'How can I create a lesson plan?',
+    'كيف أعمل ورقة عمل', 'كيف أجهّز ورقة عمل؟', 'طريقة عمل ورقة عمل', 'كيف اسوي اختبار',
+  ];
+  for (const q of howTo) {
+    it(`how-to ${JSON.stringify(q)} names no topic`, () => assert.equal(topicFromQuery(q), ''));
+  }
+
+  it('a how-to that names a topic keeps only the topic', () => {
+    assert.equal(topicFromQuery('how can I build a quiz on fractions'), 'fractions');
+    assert.equal(topicFromQuery('كيف أجهز ورقة عمل عن الكسور'), 'الكسور');
+    // A topic that only contains a question word keeps it.
+    assert.equal(topicFromQuery('worksheet on how plants grow'), 'how plants grow');
+  });
+
+  it('a named topic still wins, and keeps its own words', () => {
+    assert.equal(topicFromQuery('make a quiz on fractions'), 'fractions');
+    assert.equal(topicFromQuery('make a quiz on Vitamin A'), 'Vitamin A');
+    assert.equal(topicFromQuery('worksheet on Class Management'), 'Class Management');
+    assert.equal(topicFromQuery('اعمل لي اختبار عن الكسور'), 'الكسور');
+    assert.equal(isBareArtifactShortcut('make a quiz on fractions'), false);
+  });
+});
+
+// «عن هذا الدرس» is the most natural way to say "the lesson I already picked",
+// and it was read as the NAME of a lesson: the chat titled the saved material
+// «هذا الدرس» (and, on the live path, grounded on a search for that string)
+// instead of using the lesson on the card. The placeholder under the composer
+// now teaches a teacher to write exactly this.
+describe('a reference to the picked lesson names no topic', () => {
+  const refs = [
+    'اختبار قصير عن هذا الدرس', 'ورقة عمل لهذا الدرس', 'خطة درس للدرس الحالي',
+    'اعمل لي اختبار عن الدرس', 'نشاط صفي لدرس اليوم', 'واجب لنفس الدرس',
+    'أنشئ ورقة عمل عن هذا الدرس.', 'جهّز اختبارًا قصيرًا عن هذا الدرس',
+    'make a quiz on this lesson', 'quiz about the current lesson',
+    'a worksheet for today’s lesson', 'homework for the same lesson',
+  ];
+  for (const q of refs) {
+    it(JSON.stringify(q), () => {
+      assert.equal(topicFromQuery(q), '');
+      assert.equal(isBareArtifactShortcut(q), true);
+    });
+  }
+
+  it('resolves to the lesson that is picked', () => {
+    const lesson = { titleAr: 'تركيب الاقترانات', titleEn: 'Composition of Functions' } as never;
+    assert.equal(
+      resolveArtifactTopic({ ...base, lesson, lang: 'ar', query: 'اختبار قصير عن هذا الدرس' }),
+      'تركيب الاقترانات',
+    );
+    assert.equal(
+      resolveArtifactTopic({ ...base, lesson, lang: 'en', query: 'make a quiz on this lesson' }),
+      'Composition of Functions',
+    );
+  });
+
+  it('a topic that only contains the words keeps them', () => {
+    assert.equal(topicFromQuery('اختبار عن الدرس الأول في الوحدة'), 'الدرس الأول في الوحدة');
+    assert.equal(topicFromQuery('worksheet on lesson planning'), 'lesson planning');
+    assert.equal(topicFromQuery('quiz on this lesson of Newton'), 'this lesson of Newton');
+  });
+});
+
+// «ورقة عمل عليه», «أعطني أمثلة عليه», «مثال آخر» point back at what the chat is
+// talking about. Left as a topic, «عليه» titled a worksheet and was built as a
+// free topic, and the search matched it to «موسى عليه السلام» (Islamic
+// education, 12), which read as another subject and dropped the conversation's
+// lesson (2026-11-21, «Chat answers the topic asked about…» in the log).
+describe('a pointer back at the conversation names no topic', () => {
+  for (const q of [
+    'ورقة عمل عليه', 'اختبار عليه', 'أعطني أمثلة عليه', 'اعطني تمارين عليها',
+    'حل مثال عليه', 'مثال آخر', 'أمثلة أكثر', 'أسئلة إضافية عنه', 'give me more examples on it',
+  ]) {
+    it(`«${q}»`, () => assert.equal(topicFromQuery(q), ''));
+  }
+
+  it('a named topic with the same words keeps its name', () => {
+    assert.equal(topicFromQuery('اشرح المتجهات أكثر').includes('المتجهات'), true);
+    assert.equal(topicFromQuery('ورقة عمل عن المتجهات'), 'المتجهات');
+    assert.equal(topicFromQuery('اشرح المتجهات وأضف أمثلة عليها').includes('المتجهات'), true);
+  });
+
+  it('the generic nouns alone, with no pointer, are left as they were', () => {
+    assert.equal(topicFromQuery('أمثلة'), 'أمثلة');
+  });
+});
+
+describe('«IT» is a subject, not a pointer', () => {
+  it('keeps "IT" as the topic', () => {
+    assert.equal(topicFromQuery('quiz on IT'), 'IT');
+    assert.equal(topicFromQuery('اختبار في IT').includes('IT'), true);
   });
 });

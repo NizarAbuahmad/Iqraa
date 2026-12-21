@@ -9,7 +9,9 @@
 import React from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { ConceptIcon } from '@/components/ui/Glyph';
 import type { ToolDef } from '@/services/toolCatalog';
+import { readableOn } from '@/services/readableColor';
 
 type Colors = {
   card: string;
@@ -117,7 +119,7 @@ export function ComposerToolsMenu({
                     accessibilityRole="button"
                   >
                     <View style={[styles.iconWrap, { backgroundColor: colors.secondary }]}>
-                      <Ionicons name={action.icon} size={17} color={colors.primary} />
+                      <Ionicons name={action.icon} size={20} color={colors.primary} />
                     </View>
                     <Text style={[styles.rowTitle, { color: colors.foreground, textAlign: align, flex: 1 }]}>
                       {action.label}
@@ -129,11 +131,14 @@ export function ComposerToolsMenu({
 
             {sections.map(section => (
               <View key={section.id} style={styles.group}>
-                <Text
-                  style={[styles.sectionTitle, { color: colors.mutedForeground, textAlign: align }]}
-                >
-                  {section.title}
-                </Text>
+                {/* An empty title means an unheaded list — chat passes one flat section. */}
+                {section.title ? (
+                  <Text
+                    style={[styles.sectionTitle, { color: colors.mutedForeground, textAlign: align }]}
+                  >
+                    {section.title}
+                  </Text>
+                ) : null}
                 {section.tools.map(tool => {
                   const badge = badgeFor(tool);
                   return (
@@ -148,7 +153,7 @@ export function ComposerToolsMenu({
                       accessibilityLabel={labelFor(tool)}
                     >
                       <View style={[styles.iconWrap, { backgroundColor: tool.color + '18' }]}>
-                        <Ionicons name={tool.icon} size={17} color={tool.color} />
+                        <ConceptIcon icon={tool.icon} glyph={tool.glyph} size={20} color={readableOn(tool.color, colors.card, 3)} />
                       </View>
                       <View style={{ flex: 1, gap: 1 }}>
                         <View style={[styles.titleRow, { flexDirection: rowDir }]}>
@@ -175,7 +180,7 @@ export function ComposerToolsMenu({
                       </View>
                       <Ionicons
                         name={tool.externalAction ? 'open-outline' : (isRTL ? 'chevron-back' : 'chevron-forward')}
-                        size={15}
+                        size={16}
                         color={colors.mutedForeground}
                       />
                     </Pressable>
@@ -203,12 +208,12 @@ const styles = StyleSheet.create({
   },
   grabber: { width: 40, height: 4, borderRadius: 2, alignSelf: 'center', marginBottom: 10 },
   headerRow: { alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingBottom: 6 },
-  title: { fontFamily: 'Cairo_700Bold', fontSize: 16 },
-  context: { fontFamily: 'Almarai_400Regular', fontSize: 11.5, marginTop: 1 },
+  title: { fontFamily: 'ReadexPro_700Bold', fontSize: 16 },
+  context: { fontFamily: 'Almarai_400Regular', fontSize: 13, lineHeight: 20, marginTop: 1 },
   body: { paddingHorizontal: 10, paddingBottom: 4 },
   group: { paddingTop: 6 },
   sectionTitle: {
-    fontFamily: 'Cairo_600SemiBold',
+    fontFamily: 'ReadexPro_600SemiBold',
     fontSize: 11,
     paddingHorizontal: 10,
     paddingTop: 8,
@@ -217,8 +222,8 @@ const styles = StyleSheet.create({
   row: { alignItems: 'center', gap: 12, paddingHorizontal: 10, paddingVertical: 9, borderRadius: 14 },
   iconWrap: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   titleRow: { alignItems: 'center', gap: 6 },
-  rowTitle: { fontFamily: 'Cairo_600SemiBold', fontSize: 13.5 },
-  rowDesc: { fontFamily: 'Almarai_400Regular', fontSize: 11.5 },
+  rowTitle: { fontFamily: 'ReadexPro_600SemiBold', fontSize: 14 },
+  rowDesc: { fontFamily: 'Almarai_400Regular', fontSize: 13, lineHeight: 20 },
   badge: { paddingHorizontal: 6, paddingVertical: 1, borderRadius: 7 },
-  badgeText: { fontFamily: 'Cairo_500Medium', fontSize: 9.5 },
+  badgeText: { fontFamily: 'ReadexPro_500Medium', fontSize: 10 },
 });

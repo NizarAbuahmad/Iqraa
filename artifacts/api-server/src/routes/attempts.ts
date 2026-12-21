@@ -7,34 +7,42 @@
  * proven by joining back to the evaluation that owns it.
  */
 import { Router } from "express";
+import { createRateLimiter } from "../lib/rateLimit";
 import { db } from "@workspace/db";
 import {
   attemptAnswers,
   attemptQuestionGrades,
   attemptResults,
   attempts,
+  classMemberships,
   evaluations,
-  gradeOverrides,
   recommendations,
   students,
 } from "@workspace/db";
-import type { Attempt, EvaluationQuestion } from "@workspace/db";
-import { and, eq, ne } from "drizzle-orm";
-import { authMiddleware, type AuthenticatedRequest } from "../middlewares/auth.js";
-import { logger } from "../lib/logger";
+import type { EvaluationQuestion } from "@workspace/db";
+import { and, eq, isNull, ne } from "drizzle-orm";
 import {
-  gradeAttempt,
-  scorePersistedGrades,
-  type AttemptQuestionInput,
-} from "../modules/assessment/gradeAttempt";
-import type { AttemptScore } from "../modules/assessment/scoring";
+  authMiddleware,
+  requireRole,
+  TEACHER_ROLES,
+  type AuthenticatedRequest,
+} from "../middlewares/auth.js";
+import { logger } from "../lib/logger";
+import { inAudience } from "../modules/assessment/audience.ts";
+import { evaluationAudience } from "../lib/evaluationAudience.ts";
+import { audioKeysForAttempt, deleteAttemptAudio, withRecordingUrls } from "../lib/attemptAudio.ts";
+import { presignedGetUrl } from "../lib/r2.js";
 import {
   deriveVerdict,
   isVerdict,
   normalizeManualMarks,
 } from "../modules/assessment/manualGrade";
-import { recommendationsFor } from "../modules/assessment/recommend";
-import type { LevelBandInput } from "../modules/assessment/scoring";
+import {
+  gradeSubmission,
+  recomputeResult,
+  snapshotBands,
+  snapshotQuestions,
+} from "../modules/assessment/attemptGrading.ts";
 import {
   buildScanPrompt,
   parseScanResponse,
@@ -50,15 +58,28 @@ import {
   getGenerationModel,
   recordUsage,
 } from "../lib/aiBudget.ts";
+import { writeTeacherMark } from "../lib/teacherEntry.ts";
 import { extractJSON } from "../lib/generationShape.ts";
-import { openai } from "@workspace/integrations-openai-ai-server";
-import { resolveObjectiveIds } from "@workspace/curriculum";
+import { completeAi } from "../lib/aiComplete.ts";
 
 const router = Router();
 // Path-scoped — see the note in roster.ts and evaluations.ts. This router
 // owns only /attempts; it must not re-declare a guard for /evaluations, which
 // evaluations.ts already covers, or every request there would run auth twice.
-router.use("/attempts", authMiddleware);
+// requireRole closes the gap where any authenticated user, not just a
+// teacher, could review or grade attempts.
+router.use("/attempts", authMiddleware, requireRole(...TEACHER_ROLES));
+
+// Burst ceiling on the one model-backed route here. /chat and /generate get
+// theirs in routes/index.ts; this one was missed, so a loop could call the
+// model as fast as it answered. Mounted after authMiddleware so it keys per
+// user, not per school NAT address.
+const aiLimiter = createRateLimiter({
+  windowMs: 60_000,
+  max: 20,
+  name: "ai-scan-marks",
+  key: (req) => (req as AuthenticatedRequest).user?.id ?? req.ip ?? "unknown",
+});
 
 async function ownedAttempt(attemptId: string, teacherId: string) {
   const [row] = await db
@@ -81,142 +102,6 @@ async function ownedStudent(id: string, teacherId: string) {
   return row;
 }
 
-/** The snapshot, in the shape the scoring modules take. */
-function snapshotQuestions(attempt: Attempt): AttemptQuestionInput[] {
-  const snapshot = (attempt.questionSnapshot as EvaluationQuestion[]) ?? [];
-  return snapshot.map(q => ({
-    questionId: q.id,
-    type: q.type,
-    body: q.body,
-    expectedAnswer: q.expectedAnswer,
-    competencyKey: q.competencyKey,
-    objectiveId: q.objectiveId,
-    marks: Number(q.marks),
-    difficulty: q.difficulty,
-  }));
-}
-
-function snapshotBands(attempt: Attempt): LevelBandInput[] {
-  const scale = attempt.levelScaleSnapshot as { scaleId?: string | null; bands?: LevelBandInput[] } | null;
-  return scale?.bands ?? [];
-}
-
-/**
- * Rebuild the stored result from every grade currently on record, and move the
- * attempt's status to match.
- *
- * Both submitting and marking a single question by hand end here, so there is
- * one place that decides what a result says. The status follows from the same
- * count: while any question is unmarked the result is provisional and the
- * attempt `needs_review`; marking the last one flips both — which is the whole
- * point of teacher marking existing.
- */
-async function recomputeResult(attempt: Attempt) {
-  const questions = snapshotQuestions(attempt);
-  const bands = snapshotBands(attempt);
-  const gradeRows = await db
-    .select()
-    .from(attemptQuestionGrades)
-    .where(eq(attemptQuestionGrades.attemptId, attempt.id));
-
-  const { score, ungradedQuestionIds } = scorePersistedGrades(
-    questions,
-    gradeRows.map(g => ({
-      questionId: g.questionId,
-      awardedMarks: Number(g.awardedMarks),
-      maxMarks: Number(g.maxMarks),
-      verdict: g.verdict,
-    })),
-    bands,
-  );
-
-  const isProvisional = ungradedQuestionIds.length > 0;
-  const scaleId = (attempt.levelScaleSnapshot as { scaleId?: string | null } | null)?.scaleId ?? null;
-  const resultValues = {
-    attemptId: attempt.id,
-    earnedMarks: score.earnedMarks.toFixed(2),
-    totalMarks: score.totalMarks.toFixed(2),
-    percent: score.percent.toFixed(2),
-    competencyScores: score.competencyScores,
-    objectiveScores: score.objectiveScores,
-    levelKey: score.levelKey,
-    levelScaleId: scaleId,
-    isProvisional,
-    computedAt: new Date(),
-  };
-  await db
-    .insert(attemptResults)
-    .values(resultValues)
-    .onConflictDoUpdate({ target: attemptResults.attemptId, set: resultValues });
-
-  const [updatedAttempt] = await db
-    .update(attempts)
-    .set({
-      status: isProvisional ? "needs_review" : "graded",
-      gradedAt: new Date(),
-      updatedAt: new Date(),
-    })
-    .where(eq(attempts.id, attempt.id))
-    .returning();
-
-  const nextSteps = await refreshRecommendations(attempt.id, score);
-
-  return {
-    attempt: updatedAttempt!,
-    ungradedQuestionIds,
-    recommendations: nextSteps,
-    result: { ...resultValues, computedAt: resultValues.computedAt.toISOString() },
-  };
-}
-
-/**
- * Rewrite this attempt's next steps from the marks as they now stand.
- *
- * Replaced rather than appended on every recompute, because a recommendation
- * is a statement about the current marks — leaving yesterday's "reteach this"
- * beside a mark the teacher has since corrected would be advice about a result
- * that no longer exists.
- *
- * Only rule-based rows are cleared. AI enrichment does not exist yet, but when
- * it does it must not lose its work every time a teacher edits one mark.
- */
-async function refreshRecommendations(attemptId: string, score: AttemptScore) {
-  const objectiveIds = score.objectiveScores.map(o => o.objectiveId);
-  const { found } = resolveObjectiveIds(objectiveIds);
-  const byId = new Map(found.map(o => [o.id, o]));
-  const drafts = recommendationsFor(score, id => {
-    const objective = byId.get(id);
-    if (!objective) return undefined;
-    return {
-      title: objective.description ?? "",
-      titleAr: objective.descriptionAr || objective.description || "",
-    };
-  });
-
-  await db
-    .delete(recommendations)
-    .where(
-      and(eq(recommendations.attemptId, attemptId), eq(recommendations.generatedBy, "rule")),
-    );
-  if (drafts.length === 0) return [];
-
-  return db
-    .insert(recommendations)
-    .values(
-      drafts.map(d => ({
-        attemptId,
-        kind: d.kind,
-        objectiveId: d.objectiveId,
-        payload: d.payload,
-        generatedBy: "rule" as const,
-        // Arithmetic over the teacher's own marks is not a guess. A confidence
-        // number here would imply it might be wrong the way an AI call can be.
-        confidence: null,
-      })),
-    )
-    .returning();
-}
-
 router.get("/attempts/:id", async (req: AuthenticatedRequest, res) => {
   try {
     const owned = await ownedAttempt(req.params["id"] as string, req.user!.id);
@@ -230,10 +115,12 @@ router.get("/attempts/:id", async (req: AuthenticatedRequest, res) => {
       .from(students)
       .where(eq(students.id, owned.attempt.studentId))
       .limit(1);
-    const answers = await db
-      .select()
-      .from(attemptAnswers)
-      .where(eq(attemptAnswers.attemptId, owned.attempt.id));
+    // A read-aloud answer carries a signed link to the child's recording, so
+    // the teacher can hear what the transcript-based mark was given for.
+    const answers = await withRecordingUrls(
+      await db.select().from(attemptAnswers).where(eq(attemptAnswers.attemptId, owned.attempt.id)),
+      key => presignedGetUrl(key),
+    );
     const grades = await db
       .select()
       .from(attemptQuestionGrades)
@@ -343,68 +230,12 @@ router.post("/attempts/:id/submit", async (req: AuthenticatedRequest, res) => {
       return;
     }
 
-    const questions = snapshotQuestions(owned.attempt);
-    if (questions.length === 0) {
-      res.status(409).json({ error: "This attempt has no questions" });
+    const graded = await gradeSubmission(owned.attempt);
+    if (!graded.ok) {
+      res.status(409).json({ error: graded.error });
       return;
     }
-
-    const bands = snapshotBands(owned.attempt);
-    if (bands.length === 0) {
-      res.status(409).json({ error: "No level scale was captured for this attempt" });
-      return;
-    }
-
-    const answerRows = await db
-      .select()
-      .from(attemptAnswers)
-      .where(eq(attemptAnswers.attemptId, owned.attempt.id));
-    const answerMap = new Map(answerRows.map(a => [a.questionId, a.response]));
-
-    const existingGrades = await db
-      .select({ questionId: attemptQuestionGrades.questionId })
-      .from(attemptQuestionGrades)
-      .where(
-        and(
-          eq(attemptQuestionGrades.attemptId, owned.attempt.id),
-          eq(attemptQuestionGrades.grader, "teacher"),
-        ),
-      );
-    const handMarked = new Set(existingGrades.map(g => g.questionId));
-
-    const outcome = gradeAttempt(questions, answerMap, bands);
-    const machineGrades = outcome.graded.filter(g => !handMarked.has(g.questionId));
-
-    await db
-      .delete(attemptQuestionGrades)
-      .where(
-        and(
-          eq(attemptQuestionGrades.attemptId, owned.attempt.id),
-          ne(attemptQuestionGrades.grader, "teacher"),
-        ),
-      );
-    if (machineGrades.length > 0) {
-      await db.insert(attemptQuestionGrades).values(
-        machineGrades.map(g => ({
-          attemptId: owned.attempt.id,
-          questionId: g.questionId,
-          awardedMarks: g.awardedMarks.toFixed(2),
-          maxMarks: g.maxMarks.toFixed(2),
-          verdict: g.verdict,
-          grader: "deterministic" as const,
-          needsReview: false,
-          rationaleAr: g.rationaleAr,
-        })),
-      );
-    }
-
-    const now = new Date();
-    await db
-      .update(attempts)
-      .set({ submittedAt: owned.attempt.submittedAt ?? now, updatedAt: now })
-      .where(eq(attempts.id, owned.attempt.id));
-
-    const recomputed = await recomputeResult(owned.attempt);
+    const { machineGrades, recomputed } = graded;
 
     res.json({
       attempt: recomputed.attempt,
@@ -464,54 +295,15 @@ router.put("/attempts/:id/grades/:questionId", async (req: AuthenticatedRequest,
       : deriveVerdict(awardedMarks, maxMarks);
     const note = typeof req.body?.note === "string" ? req.body.note.trim().slice(0, 2000) : "";
 
-    const [previous] = await db
-      .select()
-      .from(attemptQuestionGrades)
-      .where(
-        and(
-          eq(attemptQuestionGrades.attemptId, owned.attempt.id),
-          eq(attemptQuestionGrades.questionId, questionId),
-        ),
-      )
-      .limit(1);
-
-    const values = {
+    const { grade } = await writeTeacherMark({
       attemptId: owned.attempt.id,
       questionId,
-      awardedMarks: awardedMarks.toFixed(2),
-      maxMarks: maxMarks.toFixed(2),
+      awardedMarks,
+      maxMarks,
       verdict,
-      grader: "teacher" as const,
-      // A teacher's mark is not a guess, so it carries no confidence and never
-      // queues for review — it *is* the review.
-      confidence: null,
-      needsReview: false,
-      // The teacher's comment on this answer replaces the machine's rationale,
-      // because the machine's verdict no longer stands.
-      rationaleAr: note,
-      gradedAt: new Date(),
-    };
-    const [grade] = await db
-      .insert(attemptQuestionGrades)
-      .values(values)
-      .onConflictDoUpdate({
-        target: [attemptQuestionGrades.attemptId, attemptQuestionGrades.questionId],
-        set: values,
-      })
-      .returning();
-
-    if (previous) {
-      await db.insert(gradeOverrides).values({
-        attemptId: owned.attempt.id,
-        questionId,
-        teacherId: req.user!.id,
-        oldMarks: previous.awardedMarks,
-        newMarks: values.awardedMarks,
-        oldVerdict: previous.verdict,
-        newVerdict: verdict,
-        note,
-      });
-    }
+      note,
+      teacherId: req.user!.id,
+    });
 
     const recomputed = await recomputeResult(owned.attempt);
     res.json({
@@ -543,7 +335,7 @@ router.put("/attempts/:id/grades/:questionId", async (req: AuthenticatedRequest,
  * to minors is a decision that deserves its own conversation rather than
  * arriving as a side effect of a convenience feature.
  */
-router.post("/attempts/:id/scan-marks", async (req: AuthenticatedRequest, res) => {
+router.post("/attempts/:id/scan-marks", aiLimiter, async (req: AuthenticatedRequest, res) => {
   try {
     const owned = await ownedAttempt(req.params["id"] as string, req.user!.id);
     if (!owned) {
@@ -585,10 +377,9 @@ router.post("/attempts/:id/scan-marks", async (req: AuthenticatedRequest, res) =
     }));
 
     const prompt = buildScanPrompt(questions);
-    const model = getGenerationModel();
-    const completion = await openai.chat.completions.create({
-      model,
-      max_completion_tokens: 1500,
+    const completion = await completeAi({
+      model: getGenerationModel(),
+      maxTokens: 1500,
       messages: [
         { role: "system", content: prompt.system },
         {
@@ -600,6 +391,8 @@ router.post("/attempts/:id/scan-marks", async (req: AuthenticatedRequest, res) =
         },
       ],
     });
+    // The model that answered: after a dead key on the first provider this is the other one.
+    const model = completion.model;
     recordUsage(completion.usage, model, {
       kind: "quiz",
       promptVersion: "scan-marks-1",
@@ -607,7 +400,7 @@ router.post("/attempts/:id/scan-marks", async (req: AuthenticatedRequest, res) =
     });
 
     const parsed = parseScanResponse(
-      extractJSON(completion.choices[0]?.message?.content ?? "{}"),
+      extractJSON(completion.text ?? "{}"),
       questions,
     );
 
@@ -670,6 +463,42 @@ router.patch("/attempts/:id", async (req: AuthenticatedRequest, res) => {
         res.status(404).json({ error: "Student not found" });
         return;
       }
+      // The sitting must land on a current member of the exam's own class:
+      // ownership alone let a paper be moved onto an archived student, or
+      // one in a different class, where no roster would ever show it. An
+      // evaluation whose class was deleted (`classGroupId` set null) keeps
+      // the ownership rule only.
+      const classId = owned.evaluation.classGroupId;
+      const eligibleQuery = classId
+        ? db
+            .select({ id: students.id })
+            .from(students)
+            .innerJoin(classMemberships, eq(classMemberships.studentId, students.id))
+            .where(
+              and(
+                eq(students.id, studentId),
+                isNull(students.archivedAt),
+                eq(classMemberships.classGroupId, classId),
+              ),
+            )
+        : db
+            .select({ id: students.id })
+            .from(students)
+            .where(and(eq(students.id, studentId), isNull(students.archivedAt)));
+      const [eligible] = await eligibleQuery.limit(1);
+      if (!eligible) {
+        res.status(404).json({ error: "Student not found" });
+        return;
+      }
+      // A group check is for its group: a paper cannot be moved onto a
+      // classmate outside it.
+      if (!inAudience(await evaluationAudience(owned.attempt.evaluationId), studentId)) {
+        res.status(403).json({
+          error: "This check is for a group; this student is not in it",
+          code: "not_in_group",
+        });
+        return;
+      }
       // One sitting per student per exam. Moving onto a student who already
       // has one would leave two papers for the same child and no way to say
       // which is theirs.
@@ -729,7 +558,12 @@ router.delete("/attempts/:id", async (req: AuthenticatedRequest, res) => {
       res.status(404).json({ error: "Attempt not found" });
       return;
     }
+    // Read the recording keys before the cascade removes the rows that hold
+    // them; delete the objects after, so a storage outage cannot block the
+    // release the teacher asked for. See lib/attemptAudio.ts.
+    const audioKeys = await audioKeysForAttempt(owned.attempt.id);
     await db.delete(attempts).where(eq(attempts.id, owned.attempt.id));
+    await deleteAttemptAudio(audioKeys, { attemptId: owned.attempt.id, reason: "attempt released" });
     res.json({ deleted: true });
   } catch (err) {
     logger.error({ err }, "delete attempt failed");

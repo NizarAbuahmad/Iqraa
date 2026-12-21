@@ -1,3 +1,4 @@
+import { TYPE } from '@/constants/theme';
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -9,23 +10,25 @@ interface InputProps extends TextInputProps {
   leftIcon?: keyof typeof Ionicons.glyphMap;
   rightIcon?: keyof typeof Ionicons.glyphMap;
   onRightIconPress?: () => void;
+  /** Screen-reader name for the right icon button, e.g. «إظهار كلمة المرور». */
+  rightIconLabel?: string;
   hint?: string;
   isRTL?: boolean;
 }
 
 export function Input({
-  label, error, leftIcon, rightIcon, onRightIconPress,
-  hint, style, isRTL = false, ...props
+  label, error, leftIcon, rightIcon, onRightIconPress, rightIconLabel,
+  hint, style, isRTL = false, onBlur, ...props
 }: InputProps) {
   const colors = useColors();
   const [focused, setFocused] = useState(false);
 
-  const borderColor = error ? colors.destructive : focused ? colors.primary : colors.border;
+  const borderColor = error ? colors.destructive : focused ? colors.primary : colors.controlBorder;
 
   return (
     <View style={styles.container}>
       {label && (
-        <Text style={[styles.label, { color: colors.foreground, fontFamily: 'Cairo_500Medium', textAlign: isRTL ? 'right' : 'left' }]}>
+        <Text style={[styles.label, { color: colors.foreground, fontFamily: 'ReadexPro_500Medium', textAlign: isRTL ? 'right' : 'left' }]}>
           {label}
         </Text>
       )}
@@ -43,7 +46,7 @@ export function Input({
         {leftIcon && (
           <Ionicons
             name={leftIcon}
-            size={18}
+            size={20}
             color={colors.mutedForeground}
             style={isRTL ? styles.rightIcon : styles.leftIcon}
           />
@@ -62,12 +65,22 @@ export function Input({
           placeholderTextColor={colors.mutedForeground}
 
           onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
+          // A caller's onBlur runs after the field's own, which it must not replace (the focus ring).
+          onBlur={e => { setFocused(false); onBlur?.(e); }}
+          // The visible label is a sibling Text, which a screen reader does not
+          // tie to the field; name the field with it unless the caller did.
+          accessibilityLabel={label}
           {...props}
         />
         {rightIcon && (
-          <Pressable onPress={onRightIconPress} style={isRTL ? styles.leftIconBtn : styles.rightIconBtn}>
-            <Ionicons name={rightIcon} size={18} color={colors.mutedForeground} />
+          <Pressable
+            onPress={onRightIconPress}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel={rightIconLabel}
+            style={isRTL ? styles.leftIconBtn : styles.rightIconBtn}
+          >
+            <Ionicons name={rightIcon} size={20} color={colors.mutedForeground} />
           </Pressable>
         )}
       </View>
@@ -87,18 +100,18 @@ export function Input({
 
 const styles = StyleSheet.create({
   container: { marginBottom: 16 },
-  label: { fontSize: 14, marginBottom: 7, letterSpacing: 0.2, fontWeight: '500' },
+  label: { fontSize: 14, marginBottom: 7, fontWeight: '500' },
   inputRow: {
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1.5,
     minHeight: 50,
   },
-  input: { fontSize: 15, paddingHorizontal: 14, paddingVertical: 12 },
+  input: { fontSize: TYPE.body, paddingHorizontal: 14, paddingVertical: 12 },
   leftIcon: { marginLeft: 12 },
   rightIcon: { marginRight: 12 },
   rightIconBtn: { paddingRight: 12, padding: 4 },
   leftIconBtn: { paddingLeft: 12, padding: 4 },
-  error: { fontSize: 12, marginTop: 4 },
-  hint: { fontSize: 12, marginTop: 4 },
+  error: { fontSize: 13, lineHeight: 21, marginTop: 4 },
+  hint: { fontSize: 13, lineHeight: 21, marginTop: 4 },
 });

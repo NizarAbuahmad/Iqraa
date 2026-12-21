@@ -13,9 +13,13 @@
  * instead of only reaching a teacher after they export.
  */
 import React from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
+import { TapToEnlarge } from '@/components/ui/ImageViewer';
+import { SourceCredit } from '@/components/ui/SourceCredit';
 import type { BookFigureRef } from '@/services/exportHtml';
 import { EXPORT_FIGURE_MAX } from '@/services/exportHtml';
+import { TYPE } from '@/constants/theme';
 
 type Props = {
   figures: readonly BookFigureRef[];
@@ -42,7 +46,7 @@ export function BookFiguresPanel({ figures, isRTL, colors, labels }: Props) {
       <Text
         style={[
           styles.title,
-          { color: colors.foreground, textAlign: align, fontFamily: 'Cairo_600SemiBold' },
+          { color: colors.foreground, textAlign: align, fontFamily: 'ReadexPro_600SemiBold' },
         ]}
       >
         {labels.title}
@@ -61,7 +65,9 @@ export function BookFiguresPanel({ figures, isRTL, colors, labels }: Props) {
             key={f.uri}
             style={[styles.card, { borderColor: colors.border, backgroundColor: colors.muted }]}
           >
-            <Image source={{ uri: f.uri }} style={styles.image} resizeMode="contain" />
+            <TapToEnlarge url={f.uri} caption={f.caption} whiteGround style={styles.tap}>
+              <Image source={{ uri: f.uri }} style={styles.image} resizeMode="contain" />
+            </TapToEnlarge>
             <Text
               style={[styles.caption, { color: colors.mutedForeground, fontFamily: 'Almarai_400Regular' }]}
             >
@@ -70,14 +76,15 @@ export function BookFiguresPanel({ figures, isRTL, colors, labels }: Props) {
           </View>
         ))}
       </View>
+      <SourceCredit />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: { marginTop: 4, marginBottom: 12 },
-  title: { fontSize: 12.5, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.4, marginBottom: 2 },
-  note: { fontSize: 11, fontStyle: 'italic', marginBottom: 8, lineHeight: 16 },
+  title: { fontSize: TYPE.caption, fontWeight: '600', textTransform: 'uppercase', marginBottom: 2 },
+  note: { fontSize: TYPE.caption, fontStyle: 'italic', marginBottom: 8, lineHeight: 20 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   card: {
     width: '47%',
@@ -86,6 +93,7 @@ const styles = StyleSheet.create({
     padding: 8,
     alignItems: 'center',
   },
+  tap: { width: '100%' },
   image: { width: '100%', height: 130, marginBottom: 6 },
-  caption: { fontSize: 10.5, textAlign: 'center', lineHeight: 15 },
+  caption: { fontSize: TYPE.caption, textAlign: 'center', lineHeight: 20 },
 });

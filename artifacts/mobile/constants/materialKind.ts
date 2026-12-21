@@ -6,29 +6,17 @@
  * قصير". Two screens now show materials, and a colour/icon/label that drifts
  * between them is worse than the duplication that caused it. One map.
  */
-import type { Ionicons } from '@expo/vector-icons';
 import type { MaterialType } from '@/services/workspace';
 import type { TranslationKey } from '@/services/i18n';
+import { scheme } from './colors';
+import { MATERIAL_FILL, MATERIAL_ICON, MATERIAL_ON_DARK } from './materialKindData';
 
-export const MATERIAL_COLOR: Record<MaterialType, string> = {
-  lesson: '#1B6B62',
-  worksheet: '#8B5CF6',
-  quiz: '#F59E0B',
-  flow: '#00A99D',
-  activity: '#EC4899',
-  // Matches the Slides Maker screen's accent, so a saved deck is the same
-  // colour in the workspace as the tool that produced it.
-  slides: '#0EA5E9',
-};
+// The colours and icons are pure data in `materialKindData.ts` (so a test can
+// load them); a kind that is a teaching concept takes both from `CONCEPTS`.
+export { MATERIAL_FILL, MATERIAL_ICON };
 
-export const MATERIAL_ICON: Record<MaterialType, keyof typeof Ionicons.glyphMap> = {
-  lesson: 'document-text-outline',
-  worksheet: 'list-outline',
-  quiz: 'help-circle-outline',
-  flow: 'git-branch-outline',
-  activity: 'game-controller-outline',
-  slides: 'tv-outline',
-};
+/** Icon and text colour on a card. Fills that carry white text use MATERIAL_FILL. */
+export const MATERIAL_COLOR = scheme === 'dark' ? MATERIAL_ON_DARK : MATERIAL_FILL;
 
 export const MATERIAL_LABEL_KEY: Record<MaterialType, TranslationKey> = {
   lesson: 'lessonType',
@@ -37,13 +25,19 @@ export const MATERIAL_LABEL_KEY: Record<MaterialType, TranslationKey> = {
   flow: 'flowType',
   activity: 'activityType',
   slides: 'slidesType',
+  'prompt-slides': 'promptSlidesType',
+  board: 'boardType',
 };
 
 /**
  * Which generator screen reopens this kind for editing.
  *
- * `slides` has no form-driven editor — the deck is built from a saved lesson —
- * so it is absent rather than pointed at a screen that cannot rebuild it.
+ * Both deck kinds reopen their saved deck, not just a form: `savedId` makes
+ * the screen load the stored slides (`services/savedDeck.ts`), and the spread
+ * `formState` restores what each was built from — gradeIdx/subjectIdx/topic
+ * for `slides`, prompt/mode/slide count for `prompt-slides`. Neither screen can
+ * take the other's item: their form states are different shapes.
+ * A board reopens in the whiteboard: `savedId` makes the screen load the stored pages.
  */
 export const MATERIAL_EDIT_ROUTE: Partial<Record<MaterialType, string>> = {
   lesson: '/ai-tools/lesson-plan',
@@ -51,4 +45,7 @@ export const MATERIAL_EDIT_ROUTE: Partial<Record<MaterialType, string>> = {
   quiz: '/ai-tools/quiz',
   flow: '/ai-tools/lesson-flow',
   activity: '/ai-tools/activity',
+  slides: '/ai-tools/slides',
+  'prompt-slides': '/ai-tools/prompt-slides',
+  board: '/ai-tools/whiteboard',
 };

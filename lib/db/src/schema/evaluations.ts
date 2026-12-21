@@ -35,7 +35,33 @@ export type QuestionType =
   | "short_answer"
   | "open_ended"
   | "problem_solving"
-  | "practical_task";
+  | "practical_task"
+  /**
+   * Read a printed passage aloud; the recording is transcribed and compared to
+   * the passage. The one type whose prompt IS the answer key, which is why it
+   * keeps its reference text in `body` and leaves `expectedAnswer` empty —
+   * see `questionTypes.ts`.
+   *
+   * The column is `text()`, not a pg enum, so adding this needs no schema push.
+   */
+  | "read_aloud"
+  /**
+   * Dictation (إملاء). The prompt is spoken, not printed: the student hears a
+   * word or sentence and writes it (`body.mode` = "write", grades 3 and up), or
+   * taps the correctly spelled one among near-miss spellings (`mode` =
+   * "choice", grades 1–2, who cannot yet type).
+   *
+   * Audio is optional. Without it the question means "the teacher reads it
+   * aloud", which is how إملاء has always been taught and is the only mode that
+   * works on a native device or in a room with one screen.
+   *
+   * Graded by a strict Arabic comparator that deliberately does not use
+   * `normalizeArabic` — see `modules/assessment/dictation.ts`, which folds none
+   * of the letters a spelling test is about.
+   *
+   * The column is `text()`, not a pg enum, so adding this needs no schema push.
+   */
+  | "dictation";
 
 /**
  * How a question's marks are decided.
@@ -71,6 +97,30 @@ export const evaluations = pgTable(
     shareCode: text("share_code").unique(),
 
     /**
+     * When the link stops opening. Refreshed on every publish.
+     *
+     * `GET /take/:code` returns the class roster — every student's display
+     * name — to anyone holding the code, with no login. That is the accepted
+     * price of a link a teacher can write on a board for thirty students. What
+     * was not accepted, and was simply never decided, is that the price ran
+     * forever: the only check was `status === "published"`, so one photograph
+     * of a whiteboard exposed a list of minors for as long as the exam existed.
+     * `classGroups.joinCode` has had an expiry since it was written; this is
+     * the same idea arriving late.
+     *
+     * Nullable, and null means no expiry — so every exam published before this
+     * column existed keeps working exactly as it did. Closing those is a
+     * backfill, which is a decision about live classrooms rather than a
+     * migration, and it is written down in the PR that added this.
+     *
+     * Re-publishing extends it rather than issuing a new code: the code itself
+     * is deliberately stable across re-publishes (see the publish route), so a
+     * teacher who edits a paper the day before a sitting should not find the
+     * link they already handed out has a week less life than they expect.
+     */
+    shareCodeExpiresAt: timestamp("share_code_expires_at", { withTimezone: true }),
+
+    /**
      * The class this exam belongs to, chosen by the teacher after the fact —
      * never at authoring time. Same shape and same reasoning as
      * `saved_materials.class_group_id`: `SET NULL` because archiving a class
@@ -95,6 +145,13 @@ export const evaluations = pgTable(
 
     difficulty: text("difficulty").$type<Difficulty>().notNull().default("standard"),
     targetQuestionCount: integer("target_question_count").notNull().default(10),
+    /**
+     * The total the teacher wants the paper out of (20, 40, 100…), or null to
+     * keep what the generated questions add up to. Generation scales the
+     * generated questions' marks to it (`marksTotal.ts`); a later edit to one
+     * question's marks changes `totalMarks` and not this.
+     */
+    targetTotalMarks: integer("target_total_marks"),
     assessmentTypes: jsonb("assessment_types").$type<QuestionType[]>().notNull().default([]),
     language: text("language").notNull().default("ar"),
 
@@ -108,25 +165,73 @@ export const evaluations = pgTable(
 
     levelScaleId: uuid("level_scale_id").references(() => levelScales.id),
     timeLimitMin: integer("time_limit_min"),
+
+    /**
+     * When the sitting is planned — "YYYY-MM-DD" and an optional "HH:MM", plain
+     * text like the schedule and plan tables so a day compares equal to the
+     * calendar's local-date keys. Both null for the many exams that were never
+     * given a day.
+     *
+     * Planning data, not access control: it does not open or close the student
+     * link (`status` and `shareCodeExpiresAt` do that). It exists so teachers at
+     * one school can see each other's dates and avoid putting a grade through
+     * two exams on the same day — see `lib/examClashes.ts`. A time never exists
+     * without a date (`lib/examDate.ts`).
+     */
+    examDate: text("exam_date"),
+    examTime: text("exam_time"),
     shuffleQuestions: boolean("shuffle_questions").notNull().default(false),
     releaseResultsToStudent: boolean("release_results_to_student").notNull().default(false),
+    /**
+     * The teacher let students review this exam's answers: each question with
+     * their answer, the correct one and, where prepared, `workedSteps`. Only on
+     * a closed exam (`solutionsDecision`), cleared when it is re-published, and
+     * read together with `releaseResultsToStudent` (`studentReviewReady`).
+     */
+    showSolutionsToStudent: boolean("show_solutions_to_student").notNull().default(false),
+    /**
+     * «تغذية راجعة فورية»: a student sees, as soon as they hand in, which
+     * questions they got right and wrong — their own answer and the marks, never
+     * the correct answer or the steps, which still wait for a closed exam and
+     * `showSolutionsToStudent` (`modules/assessment/answerReview.ts`,
+     * `feedbackReady`). A per-question mark is a mark, so it also needs the
+     * results released: turning this on releases them (and publishing an exam
+     * with it on does too), and hiding the results hides the feedback.
+     */
+    instantFeedback: boolean("instant_feedback").notNull().default(false),
 
     /** Denormalized sum of question marks; recomputed on every question write. */
     totalMarks: numeric("total_marks", { precision: 6, scale: 2 }).notNull().default("0"),
 
     /** Exact request handed to the generator — makes a result reproducible. */
     generationParams: jsonb("generation_params").$type<Record<string, unknown>>().notNull().default({}),
-    generator: text("generator").$type<"mock" | "llm">().notNull().default("mock"),
+    generator: text("generator").$type<"mock" | "llm" | "worksheet" | "quiz">().notNull().default("mock"),
     modelId: text("model_id"),
 
     publishedAt: timestamp("published_at", { withTimezone: true }),
     closedAt: timestamp("closed_at", { withTimezone: true }),
+    /**
+     * Soft delete from the teacher's lists. Only a draft or a closed exam can be
+     * archived (`canArchiveEvaluation`), so the student link is already dead; the
+     * attempts, results and what students and parents see are untouched.
+     */
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    /**
+     * Set while a question-generation request for this exam is running, cleared
+     * when it answers (`POST /evaluations/:id/generate`). A second request that
+     * finds it set — the app gives up after 45 s and the teacher taps again while
+     * the model is still writing — is refused instead of starting a second model
+     * call. A claim older than the route's `GENERATION_CLAIM_MS` is treated as
+     * dead, so a crashed instance cannot lock an exam for good.
+     */
+    generatingSince: timestamp("generating_since", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },
   t => [
     index("evaluations_teacher_idx").on(t.teacherId),
     index("evaluations_status_idx").on(t.status),
+    index("evaluations_exam_date_idx").on(t.examDate),
   ],
 );
 
@@ -168,6 +273,12 @@ export const evaluationQuestions = pgTable(
      * contradicts is dropped before a teacher ever sees the question.
      */
     verification: jsonb("verification").$type<Record<string, unknown> | null>(),
+    /**
+     * How to reach the key, step by step, for the students' review — written by
+     * the model on the teacher's request (`POST /evaluations/:id/worked-steps`),
+     * ending at the key it was given. Unchecked: the teacher reads it first.
+     */
+    workedSteps: jsonb("worked_steps").$type<string[] | null>(),
 
     /** Soft delete: a published evaluation's questions may be referenced by attempts. */
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
@@ -186,6 +297,7 @@ export const insertEvaluationSchema = createInsertSchema(evaluations).omit({
   updatedAt: true,
   publishedAt: true,
   closedAt: true,
+  archivedAt: true,
 });
 
 export const insertEvaluationQuestionSchema = createInsertSchema(evaluationQuestions).omit({

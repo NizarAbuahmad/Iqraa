@@ -3,20 +3,28 @@
  *
  * Strategy:
  *  - When authenticated (token in SecureStore): use the /workspace/items API.
- *    Falls back to AsyncStorage on network failure and syncs pending changes on reconnect.
+ *    A save that fails there lands in AsyncStorage instead, and the list
+ *    shows those device-only items beside the server's — there is no sync
+ *    back to the server (the header once claimed one; nothing implemented it).
  *  - When unauthenticated: use AsyncStorage only (legacy behavior preserved).
+ *
+ * Local storage is scoped PER USER, like lessonContext.ts and lessonMedia.ts:
+ * AuthContext calls `setActiveWorkspaceUser` on every auth change. Before
+ * that, one key served every account on the device, so teacher B's موادي
+ * showed teacher A's device-saved materials whenever one list request failed.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { apiFetch, getAccessToken } from './apiClient';
 import { trackEvent } from './analytics';
 import { attachAcrossClasses } from './classAttach';
+import { withLessonId } from './materialLessonId';
 
 // 'activity' is a first-class kind: it is stage 3 of the lesson flow, a CQV
 // artifact type ('classroom-activity'), and already has a `materialActivity`
 // label and a ContinueMaterialKind member. It was missing here, which made the
 // `item.type === 'activity'` branch in continueTeaching.ts provably dead — so a
 // saved activity arriving without formState was silently labelled a lesson.
-export type MaterialType = 'lesson' | 'worksheet' | 'quiz' | 'flow' | 'activity' | 'slides';
+export type MaterialType = 'lesson' | 'worksheet' | 'quiz' | 'flow' | 'activity' | 'slides' | 'prompt-slides' | 'board';
 
 export interface SavedMaterial {
   id: string;
@@ -34,13 +42,28 @@ export interface SavedMaterial {
   formState: Record<string, any>;
   /**
    * The class this material is attached to, or null/undefined for none.
-   * Set from the class screen, not at save time — see `app/classes/[id].tsx`.
+   * Set from the class screen, not at save time — see `app/classes/[id]/index.tsx`.
    */
   classGroupId?: string | null;
+  /**
+   * The share link's code while the owner shares it (`/m/CODE`), else null or
+   * absent (absent on a device-only save). See services/materialShareApi.ts.
+   */
+  shareCode?: string | null;
 }
 
 const LOCAL_KEY = '@iqra_workspace_v1';
-const PENDING_SYNC_KEY = '@iqra_workspace_pending_sync_v1';
+
+let activeUserId: string | null = null;
+
+export function setActiveWorkspaceUser(userId: string | null): void {
+  activeUserId = userId;
+}
+
+/** Signed out keeps the legacy unscoped key, so pre-login saves still open. */
+function localKey(): string {
+  return activeUserId ? `${LOCAL_KEY}:${activeUserId}` : LOCAL_KEY;
+}
 
 // ─── Auth helpers ──────────────────────────────────────────────────────────────
 
@@ -53,7 +76,7 @@ async function isAuthenticated(): Promise<boolean> {
 
 async function readLocal(): Promise<SavedMaterial[]> {
   try {
-    const raw = await AsyncStorage.getItem(LOCAL_KEY);
+    const raw = await AsyncStorage.getItem(localKey());
     if (!raw) return [];
     return JSON.parse(raw) as SavedMaterial[];
   } catch {
@@ -62,7 +85,16 @@ async function readLocal(): Promise<SavedMaterial[]> {
 }
 
 async function writeLocal(items: SavedMaterial[]): Promise<void> {
-  await AsyncStorage.setItem(LOCAL_KEY, JSON.stringify(items));
+  await AsyncStorage.setItem(localKey(), JSON.stringify(items));
+}
+
+function matchesQuery(item: SavedMaterial, query: string): boolean {
+  const q = query.trim().toLowerCase();
+  return (
+    item.title.toLowerCase().includes(q) ||
+    item.subject.toLowerCase().includes(q) ||
+    item.topic.toLowerCase().includes(q)
+  );
 }
 
 function makeLocalId(): string {
@@ -83,6 +115,7 @@ type ApiItem = {
   formState: Record<string, any>;
   isFavorite: boolean;
   classGroupId?: string | null;
+  shareCode?: string | null;
   savedAt: string;
 };
 
@@ -90,6 +123,7 @@ function apiToLocal(item: ApiItem): SavedMaterial {
   return {
     id: item.id,
     classGroupId: item.classGroupId ?? null,
+    shareCode: item.shareCode ?? null,
     type: item.type as MaterialType,
     title: item.title,
     subject: item.subject,
@@ -117,8 +151,9 @@ async function apiGet<T>(path: string): Promise<T | null> {
 
 /** Save a new material. Returns the saved item. */
 export async function saveItem(
-  payload: Omit<SavedMaterial, 'id' | 'savedAt' | 'isFavorite'>,
+  raw: Omit<SavedMaterial, 'id' | 'savedAt' | 'isFavorite'>,
 ): Promise<SavedMaterial> {
+  const payload = { ...raw, formState: withLessonId(raw.formState ?? {}, raw.topic, raw.language) ?? {} };
   // Fired on the attempt, not gated on which storage path succeeds — the
   // teacher choosing to keep this material is the signal, not where it landed.
   trackEvent('material_saved', { type: payload.type });
@@ -173,8 +208,13 @@ export async function saveItem(
  */
 export async function updateItem(
   id: string,
-  updates: Partial<Omit<SavedMaterial, 'id'>>,
+  raw: Partial<Omit<SavedMaterial, 'id'>>,
 ): Promise<boolean> {
+  // Only when the caller sends both: a partial update (a favourite toggle)
+  // must not touch formState.
+  const updates = raw.formState && raw.topic
+    ? { ...raw, formState: withLessonId(raw.formState, raw.topic, raw.language) }
+    : raw;
   if (await isAuthenticated()) {
     try {
       const res = await apiFetch(`/workspace/items/${id}`, {
@@ -329,7 +369,17 @@ export async function getItems(opts: {
   /** Only materials attached to this class. */
   classId?: string;
 }): Promise<SavedMaterial[]> {
-  if (await isAuthenticated()) {
+  return (await readItems(opts)).items;
+}
+
+async function readItems(opts: {
+  type?: MaterialType;
+  query?: string;
+  favoritesFirst?: boolean;
+  classId?: string;
+}): Promise<{ items: SavedMaterial[]; fromServer: boolean }> {
+  const signedIn = await isAuthenticated();
+  if (signedIn) {
     const params = new URLSearchParams();
     if (opts.type) params.set('type', opts.type);
     if (opts.query?.trim()) params.set('query', opts.query.trim());
@@ -338,7 +388,15 @@ export async function getItems(opts: {
 
     const data = await apiGet<ApiItem[]>(`/workspace/items?${params.toString()}`);
     if (data !== null) {
-      return data.map(apiToLocal);
+      // Plus this user's device-only saves: a save made while the API was
+      // unreachable landed below, toasted «حُفظت», and then never appeared
+      // here again once the list came from the server.
+      const local = (await readLocal()).filter(i =>
+        (!opts.type || i.type === opts.type)
+        && (!opts.classId || i.classGroupId === opts.classId)
+        && (!opts.query?.trim() || matchesQuery(i, opts.query)),
+      );
+      return { items: [...data.map(apiToLocal), ...local], fromServer: true };
     }
     // Network failed — fall through to local
   }
@@ -347,13 +405,7 @@ export async function getItems(opts: {
   if (opts.type) items = items.filter((i) => i.type === opts.type);
   if (opts.classId) items = items.filter((i) => i.classGroupId === opts.classId);
   if (opts.query?.trim()) {
-    const q = opts.query.trim().toLowerCase();
-    items = items.filter(
-      (i) =>
-        i.title.toLowerCase().includes(q) ||
-        i.subject.toLowerCase().includes(q) ||
-        i.topic.toLowerCase().includes(q),
-    );
+    items = items.filter((i) => matchesQuery(i, opts.query!));
   }
   if (opts.favoritesFirst) {
     items = [
@@ -361,7 +413,8 @@ export async function getItems(opts: {
       ...items.filter((i) => !i.isFavorite),
     ];
   }
-  return items;
+  // Signed out: the device list is all there is, so it is authoritative.
+  return { items, fromServer: !signedIn };
 }
 
 /** Seed the workspace with demo content for onboarding / investor demos. */

@@ -1,14 +1,17 @@
 /**
  * Generates `artifacts/mobile/services/bookFigureAssets.ts`.
  *
- * Metro resolves assets at build time from *static string literals*, so a
- * lookup like `require(figurePath(f))` cannot work — the bundler has no way to
- * know which files to include. The map therefore has to be written out, one
- * literal `require()` per figure.
+ * It used to emit one literal `require()` per figure, because Metro resolves
+ * assets from static string literals and cannot follow a computed path. That
+ * worked and cost 250 MB: every reachable PNG went into the binary, and the
+ * store build reached 267 MB and was killed on the first launches. The figures
+ * are served from R2 now, so this emits only the *keys* — which figures exist
+ * — and `lib/curriculum/scripts/upload-figures-r2.ts` puts exactly those keys in
+ * the bucket.
  *
  * Only figures a lesson actually asks for are emitted. Chemistry's four are
- * skipped along with every unmapped maths figure, because bundling a picture
- * nothing can reach is pure download weight — 63 files on disk, 54 reachable.
+ * skipped along with every unmapped maths figure, because a picture nothing
+ * can reach is dead weight in the bucket too — 63 files on disk, 54 reachable.
  *
  * Run:  node scripts/gen_book_figure_assets.mjs
  * Check: artifacts/mobile/services/__tests__/bookFigureAssets.test.ts fails if
@@ -32,6 +35,77 @@ const indexes = [
   'knowledge-base/grade-10-math/figures/math-s1-student-book/index.json',
   'knowledge-base/grade-10-math/figures/math-s2-student-book/index.json',
   'knowledge-base/grade-10-chemistry/figures/chem-s1-student-book/index.json',
+  'knowledge-base/grade-10-chemistry/figures/chem-s2-student-book/index.json',
+  'knowledge-base/grade-10-finlit/figures/finlit-s1-student-book/index.json',
+  'knowledge-base/grade-9-math/figures/g9-math-s1-student-book/index.json',
+  'knowledge-base/grade-9-math/figures/g9-math-s2-student-book/index.json',
+  'knowledge-base/grade-10-physics/figures/phys-s1-student-book/index.json',
+  'knowledge-base/grade-10-physics/figures/phys-s2-student-book/index.json',
+  'knowledge-base/grade-10-biology/figures/bio-s1-student-book/index.json',
+  'knowledge-base/grade-10-biology/figures/bio-s2-student-book/index.json',
+  'knowledge-base/grade-10-earth-science/figures/earth-s1-student-book/index.json',
+  'knowledge-base/grade-10-earth-science/figures/earth-s2-student-book/index.json',
+  'knowledge-base/grade-10-english/figures/eng-s1-student-book/index.json',
+  'knowledge-base/grade-10-english/figures/eng-s2-student-book/index.json',
+  'knowledge-base/grade-9-physics/figures/g9-physics-s1-student-book/index.json',
+  'knowledge-base/grade-9-physics/figures/g9-physics-s2-student-book/index.json',
+  'knowledge-base/grade-9-chemistry/figures/g9-chemistry-s1-student-book/index.json',
+  'knowledge-base/grade-9-chemistry/figures/g9-chemistry-s2-student-book/index.json',
+  'knowledge-base/grade-9-biology/figures/g9-biology-s1-student-book/index.json',
+  'knowledge-base/grade-9-biology/figures/g9-biology-s2-student-book/index.json',
+  'knowledge-base/grade-9-earth-science/figures/g9-earth-science-s1-student-book/index.json',
+  'knowledge-base/grade-9-earth-science/figures/g9-earth-science-s2-student-book/index.json',
+  'knowledge-base/grade-10-history/figures/history-s1-student-book/index.json',
+  'knowledge-base/grade-10-geography/figures/geo-s1-student-book/index.json',
+  'knowledge-base/grade-9-history/figures/g9-history-s1-student-book/index.json',
+  'knowledge-base/grade-9-geography/figures/g9-geography-s1-student-book/index.json',
+  'knowledge-base/grade-10-history/figures/history-s2-student-book/index.json',
+  'knowledge-base/grade-10-geography/figures/geo-s2-student-book/index.json',
+  'knowledge-base/grade-9-geography/figures/g9-geography-s2-student-book/index.json',
+  'knowledge-base/grade-8-science/figures/g8-science-s1-student-book/index.json',
+  'knowledge-base/grade-8-math/figures/g8-math-s1-student-book/index.json',
+  'knowledge-base/grade-8-math/figures/g8-math-s2-student-book/index.json',
+  'knowledge-base/grade-9-english/figures/g9-english-s1-student-book/index.json',
+  'knowledge-base/grade-9-english/figures/g9-english-s2-student-book/index.json',
+  'knowledge-base/grade-8-english/figures/g8-english-s1-student-book/index.json',
+  'knowledge-base/grade-8-english/figures/g8-english-s2-student-book/index.json',
+  'knowledge-base/grade-7-english/figures/g7-english-s1-student-book/index.json',
+  'knowledge-base/grade-7-english/figures/g7-english-s2-student-book/index.json',
+  'knowledge-base/grade-6-science/figures/g6-science-s1-student-book/index.json',
+  'knowledge-base/grade-6-science/figures/g6-science-s2-student-book/index.json',
+  'knowledge-base/grade-8-finlit/figures/g8-finlit-s1-student-book/index.json',
+  'knowledge-base/grade-8-social/figures/g8-social-s1-student-book/index.json',
+  'knowledge-base/grade-8-social/figures/g8-social-s2-student-book/index.json',
+  'knowledge-base/grade-8-vocational/figures/g8-voc-s1-student-book/index.json',
+  'knowledge-base/grade-3-science/figures/g3-science-s1-student-book/index.json',
+  'knowledge-base/grade-3-science/figures/g3-science-s2-student-book/index.json',
+  'knowledge-base/grade-3-social/figures/g3-social-s2-student-book/index.json',
+  'knowledge-base/grade-4-art/figures/g4-arts-s1-student-book/index.json',
+  'knowledge-base/grade-4-math/figures/g4-math-s1-student-book/index.json',
+  'knowledge-base/grade-4-math/figures/g4-math-s2-student-book/index.json',
+  'knowledge-base/grade-4-arabic/figures/g4-arabic-s1-student-book/index.json',
+  'knowledge-base/grade-4-arabic/figures/g4-arabic-s2-student-book/index.json',
+  'knowledge-base/grade-4-islamic/figures/g4-islamic-s1-student-book/index.json',
+  'knowledge-base/grade-4-islamic/figures/g4-islamic-s2-student-book/index.json',
+  'knowledge-base/grade-4-science/figures/g4-science-s1-student-book/index.json',
+  'knowledge-base/grade-4-science/figures/g4-science-s2-student-book/index.json',
+  'knowledge-base/grade-4-social/figures/g4-social-s1-student-book/index.json',
+  'knowledge-base/grade-4-social/figures/g4-social-s2-student-book/index.json',
+  'knowledge-base/grade-4-vocational/figures/g4-voc-s1-student-book/index.json',
+  'knowledge-base/grade-4-vocational/figures/g4-voc-s2-student-book/index.json',
+  'knowledge-base/grade-4-pe/figures/g4-pe-s1-student-book/index.json',
+  'knowledge-base/grade-5-science/figures/g5-science-s1-student-book/index.json',
+  'knowledge-base/grade-5-science/figures/g5-science-s2-student-book/index.json',
+  'knowledge-base/grade-8-vocational/figures/g8-voc-s2-student-book/index.json',
+  'knowledge-base/grade-8-science/figures/g8-science-s2-student-book/index.json',
+  'knowledge-base/grade-6-vocational/figures/g6-voc-s1-student-book/index.json',
+  'knowledge-base/grade-7-vocational/figures/g7-voc-s1-student-book/index.json',
+  'knowledge-base/grade-7-finlit/figures/g7-finlit-s1-student-book/index.json',
+  'knowledge-base/grade-7-finlit/figures/g7-finlit-s2-student-book/index.json',
+  'knowledge-base/grade-7-science/figures/g7-science-s1-student-book/index.json',
+  'knowledge-base/grade-7-science/figures/g7-science-s2-student-book/index.json',
+  'knowledge-base/grade-7-social/figures/g7-social-s1-student-book/index.json',
+  'knowledge-base/grade-7-social/figures/g7-social-s2-student-book/index.json',
 ];
 
 const rows = [];
@@ -45,37 +119,36 @@ for (const rel of indexes) {
     // `require()` for a file that is gone breaks the bundle, which made "look
     // at the contact sheet and delete the bad ones" advice that did not work.
     if (!existsSync(path.join(ROOT, dir, f.file))) continue;
-    rows.push({ key: `${f.sourceId}/${f.file}`, from: `../../../${dir}/${f.file}` });
+    rows.push({ key: `${f.sourceId}/${f.file}` });
   }
 }
 rows.sort((a, b) => a.key.localeCompare(b.key));
 
-const body = rows.map(r => `  '${r.key}': require('${r.from}'),`).join('\n');
+const body = rows.map(r => `  '${r.key}',`).join('\n');
 
 writeFileSync(OUT, `/**
  * GENERATED by scripts/gen_book_figure_assets.mjs — do not edit by hand.
  *
- * One static \`require()\` per reachable book figure, because Metro resolves
- * assets from string literals at build time and cannot follow a computed path.
+ * The \`sourceId/file\` key of every book figure a lesson can reach. Keys only:
+ * the PNGs are served from R2 (see \`bookFigureUri\`), not bundled, so nothing
+ * here is a \`require()\` and none of these files enter the binary.
  * Regenerate after extracting figures or editing figure-lesson-map.json.
  */
-/* eslint-disable @typescript-eslint/no-require-imports */
 
 /**
- * \`sourceId/file\` → the bundler's handle for that PNG.
+ * Why a generated list at all, when the URL is derivable from the figure.
  *
- * The two shapes are not interchangeable and both really occur: Metro's web
- * output makes each asset a module exporting \`{uri, width, height}\`, while
- * native \`require()\` yields an opaque numeric id to look up in the asset
- * registry. \`bookFigureUri\` is where that fork is handled.
+ * \`bookFigureUri\` must be able to answer "no such figure" without a network
+ * round trip — a figure extracted after the last upload would otherwise render
+ * as a broken image on a slide instead of being dropped. This list is what it
+ * checks against, and \`upload-figures-r2.ts\` uploads exactly these
+ * keys, so the two cannot disagree about what exists.
  */
-export type BookFigureAsset = number | { uri: string; width?: number; height?: number };
-
-export const BOOK_FIGURE_ASSETS: Record<string, BookFigureAsset> = {
+export const BOOK_FIGURE_KEYS: ReadonlySet<string> = new Set([
 ${body}
-};
+]);
 
-/** How many figures ship with the app. Asserted by the drift test. */
+/** How many figures the app can reach. Asserted by the drift test. */
 export const BOOK_FIGURE_COUNT = ${rows.length};
 `);
 

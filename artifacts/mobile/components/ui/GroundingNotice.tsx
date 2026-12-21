@@ -26,6 +26,7 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { sourceCitationLine } from '@/services/kbContext';
+import { TYPE } from '@/constants/theme';
 
 type GroundedSource = {
   titleAr: string;
@@ -71,17 +72,18 @@ export function GroundingNotice({ grounded, lessonTitle, sources, isRTL, colors,
       accessibilityRole="text"
     >
       <Ionicons
-        name={grounded ? 'school' : 'information-circle-outline'}
-        size={15}
+        name={grounded ? 'school' : 'information-circle'}
+        size={16}
         color={grounded ? colors.primary : colors.mutedForeground}
+        style={{ marginTop: 2 }}
       />
-      <View style={{ flex: 1, gap: 2 }}>
+      <View style={{ flex: 1, gap: 4 }}>
         <Text
           style={[
             styles.title,
             {
               color: grounded ? colors.primary : colors.foreground,
-              fontFamily: 'Cairo_600SemiBold',
+              fontFamily: 'ReadexPro_600SemiBold',
               textAlign: align,
             },
           ]}
@@ -124,13 +126,13 @@ export function GroundingNotice({ grounded, lessonTitle, sources, isRTL, colors,
 const styles = StyleSheet.create({
   wrap: {
     alignItems: 'flex-start',
-    gap: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    borderRadius: 10,
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 12,
     borderWidth: StyleSheet.hairlineWidth,
     marginBottom: 12,
   },
-  title: { fontSize: 12.5, lineHeight: 19 },
-  hint: { fontSize: 11.5, lineHeight: 18 },
+  title: { fontSize: TYPE.caption, lineHeight: 20 },
+  hint: { fontSize: TYPE.caption, lineHeight: 20 },
 });

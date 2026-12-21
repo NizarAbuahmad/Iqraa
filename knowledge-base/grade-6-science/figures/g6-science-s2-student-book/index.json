@@ -1,0 +1,197 @@
+{
+  "sourceId": "g6-science-s2-student-book",
+  "figures": [
+    {
+      "file": "p012.png",
+      "sourceId": "g6-science-s2-student-book",
+      "pdfPage": 12,
+      "rect": [
+        68.5,
+        188.8,
+        428.1,
+        488.8
+      ],
+      "unit": 1,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 10
+    },
+    {
+      "file": "p018b.png",
+      "sourceId": "g6-science-s2-student-book",
+      "pdfPage": 18,
+      "rect": [
+        75.0,
+        131.6,
+        318.9,
+        417.5
+      ],
+      "unit": 1,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 17
+    },
+    {
+      "file": "p039-v2.png",
+      "sourceId": "g6-science-s2-student-book",
+      "pdfPage": 39,
+      "rect": [
+        0.0,
+        0.0,
+        601.0,
+        289.7
+      ],
+      "unit": 2,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 38
+    },
+    {
+      "file": "p045-v2.png",
+      "sourceId": "g6-science-s2-student-book",
+      "pdfPage": 45,
+      "rect": [
+        50.0,
+        407.4,
+        525.0,
+        746.9
+      ],
+      "unit": 2,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 38
+    },
+    {
+      "file": "p061c.png",
+      "sourceId": "g6-science-s2-student-book",
+      "pdfPage": 61,
+      "rect": [
+        176.2,
+        661.8,
+        431.7,
+        749.6
+      ],
+      "unit": 3,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 56
+    },
+    {
+      "file": "p069-v2.png",
+      "sourceId": "g6-science-s2-student-book",
+      "pdfPage": 69,
+      "rect": [
+        50.0,
+        63.0,
+        291.0,
+        264.5
+      ],
+      "unit": 3,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 64
+    },
+    {
+      "file": "p079b-v2.png",
+      "sourceId": "g6-science-s2-student-book",
+      "pdfPage": 79,
+      "rect": [
+        46.0,
+        353.0,
+        280.0,
+        653.8
+      ],
+      "unit": 4,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 78
+    },
+    {
+      "file": "p082.png",
+      "sourceId": "g6-science-s2-student-book",
+      "pdfPage": 82,
+      "rect": [
+        281.2,
+        392.6,
+        576.4,
+        748.4
+      ],
+      "unit": 4,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 78
+    },
+    {
+      "file": "p083-v2.png",
+      "sourceId": "g6-science-s2-student-book",
+      "pdfPage": 83,
+      "rect": [
+        52.0,
+        499.0,
+        546.0,
+        739.8
+      ],
+      "unit": 4,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 78
+    },
+    {
+      "file": "p085-v2.png",
+      "sourceId": "g6-science-s2-student-book",
+      "pdfPage": 85,
+      "rect": [
+        0.0,
+        388.1,
+        352.0,
+        822.0
+      ],
+      "unit": 4,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 78
+    },
+    {
+      "file": "p094b-v2.png",
+      "sourceId": "g6-science-s2-student-book",
+      "pdfPage": 94,
+      "rect": [
+        194.0,
+        521.0,
+        465.8,
+        718.0
+      ],
+      "unit": 4,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 78
+    },
+    {
+      "file": "p110-v2.png",
+      "sourceId": "g6-science-s2-student-book",
+      "pdfPage": 110,
+      "rect": [
+        385.0,
+        161.0,
+        564.0,
+        581.0
+      ],
+      "unit": 5,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 108
+    }
+  ]
+}

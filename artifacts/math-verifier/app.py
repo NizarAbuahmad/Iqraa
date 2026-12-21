@@ -20,11 +20,13 @@ Uses ProcessPoolExecutor so a 2s timeout can terminate the worker.
 """
 from __future__ import annotations
 
+import hmac
 import multiprocessing as mp
+import os
 from concurrent.futures import ProcessPoolExecutor, TimeoutError as FuturesTimeout
 from typing import Any
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from verify_core import compute_derivative as compute_sync
@@ -34,14 +36,48 @@ from verify_core import verify_item as verify_item_sync
 VERIFY_TIMEOUT_SEC = 2.0
 DEFAULT_TOPIC = "derivative_polynomial"
 
+
+
+def require_verifier_key(x_verifier_key: str | None = Header(default=None)) -> None:
+    """
+    Shared-secret gate for the /verify and /compute routes.
+
+    The service is deployed reachable from the internet (`--allow-unauthenticated`)
+    and every request costs a SymPy worker, so without this anyone can occupy it.
+    When MATH_VERIFIER_API_KEY is set the caller must send the same value in
+    `X-Verifier-Key` (the API does, from the same variable). When it is UNSET the
+    service stays open, exactly as before: a deploy that references a key before
+    it exists must not take verification down (see CLAUDE.md, "A secret ref in
+    deploy.yml before the secret exists"). The comparison is constant-time and
+    answers 404, not 401, so the routes' existence is not a signal.
+    """
+    expected = os.environ.get("MATH_VERIFIER_API_KEY", "")
+    if not expected:
+        return
+    supplied = x_verifier_key or ""
+    if not hmac.compare_digest(supplied.encode(), expected.encode()):
+        raise HTTPException(status_code=404, detail="Not found")
+
+
 app = FastAPI(title="Iqraa Math Verifier", version="0.2.0")
 
+# A handful of distractors per item is the product's shape; an unbounded list
+# is pickled to the worker, and each entry is parsed.
+MAX_DISTRACTORS = 12
 
+
+# Caps match MAX_EXPR_LENGTH in verify_core: an unbounded string is pickled
+# to the worker, times out, and tears the whole pool down — a free DoS from
+# any signed-in account before the input gate ever ran.
 class VerifyRequest(BaseModel):
-    question: str = Field(..., min_length=1)
-    answer: str = Field(..., min_length=1)
-    topic: str | None = None
-    distractors: list[dict[str, Any]] | None = None
+    question: str = Field(..., min_length=1, max_length=400)
+    answer: str = Field(..., min_length=1, max_length=400)
+    topic: str | None = Field(default=None, max_length=64)
+    distractors: list[dict[str, Any]] | None = Field(default=None, max_length=MAX_DISTRACTORS)
+
+
+class ComputeRequest(BaseModel):
+    question: str = Field(default="", max_length=400)
 
 
 class VerifyResponse(BaseModel):
@@ -52,9 +88,9 @@ class VerifyResponse(BaseModel):
 
 
 class KeyRequest(BaseModel):
-    topic: str = Field(..., min_length=1)
-    question: str = Field(..., min_length=1)
-    answer: str = Field(..., min_length=1)
+    topic: str = Field(..., min_length=1, max_length=64)
+    question: str = Field(..., min_length=1, max_length=400)
+    answer: str = Field(..., min_length=1, max_length=400)
 
 
 class KeyResponse(BaseModel):
@@ -133,17 +169,20 @@ def _shutdown() -> None:
 
 @app.get("/healthz")
 def healthz() -> dict[str, Any]:
-    from verify_core import EQUATION_TOPICS, SOLVERS
+    from verify_core import EQUATION_TOPICS, EVALUATE_TOPICS, SOLVERS, SYSTEM_TOPICS
 
-    # Equation topics are handled by set comparison, not the SOLVERS registry,
-    # so they must be listed explicitly or the capability looks missing.
+    # Equation, evaluate and system topics are handled by their own comparison,
+    # not the SOLVERS registry, so they must be listed explicitly or the
+    # capability looks missing.
     return {
         "status": "ok",
-        "topics": sorted(set(SOLVERS.keys()) | set(EQUATION_TOPICS)),
+        "topics": sorted(
+            set(SOLVERS.keys()) | set(EQUATION_TOPICS) | set(EVALUATE_TOPICS) | set(SYSTEM_TOPICS)
+        ),
     }
 
 
-@app.post("/verify/derivative", response_model=VerifyResponse)
+@app.post("/verify/derivative", response_model=VerifyResponse, dependencies=[Depends(require_verifier_key)])
 def verify_derivative(body: VerifyRequest) -> VerifyResponse:
     topic = body.topic or DEFAULT_TOPIC
     fut = get_executor().submit(
@@ -170,7 +209,7 @@ def verify_derivative(body: VerifyRequest) -> VerifyResponse:
     )
 
 
-@app.post("/verify/answer-key", response_model=KeyResponse)
+@app.post("/verify/answer-key", response_model=KeyResponse, dependencies=[Depends(require_verifier_key)])
 def verify_answer_key(body: KeyRequest) -> KeyResponse:
     """
     Is this proposed answer KEY consistent with what SymPy derives?
@@ -198,9 +237,9 @@ def verify_answer_key(body: KeyRequest) -> KeyResponse:
     )
 
 
-@app.post("/compute/derivative")
-def compute_derivative(body: dict[str, str]) -> dict[str, Any]:
-    question = body.get("question", "").strip()
+@app.post("/compute/derivative", dependencies=[Depends(require_verifier_key)])
+def compute_derivative(body: ComputeRequest) -> dict[str, Any]:
+    question = body.question.strip()
     if not question:
         return {"ok": False, "error": "missing_question"}
     fut = get_executor().submit(_compute_worker, question)

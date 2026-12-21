@@ -11,6 +11,18 @@ on:
   pull_request:
   push:
     branches: [main]
+  # The merge queue tests each entry on its own temporary branch; a workflow
+  # that does not listen for this never reports, and the queue waits forever.
+  merge_group:
+
+# Without this block a workflow inherits the repository default, which can be
+# write-all — so every job here would run holding a token able to push to main,
+# publish a release or open an issue, to check out a branch and run tests.
+# deploy.yml already declares its own (it needs `id-token: write` for the
+# Google OIDC exchange); this is the same statement for the workflows that need
+# nothing but the source.
+permissions:
+  contents: read
 
 # A new push supersedes the run in flight for the same ref.
 concurrency:
@@ -22,6 +34,17 @@ jobs:
     name: typecheck + tests
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # DB-backed API tests (src/test-support) create their own iqraa_test_*
+    # databases on this server; they only use the `postgres` database as the
+    # admin connection for CREATE/DROP DATABASE and never store data in it.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
 
@@ -43,6 +66,29 @@ jobs:
       - name: Typecheck
         run: pnpm run typecheck
 
+      # The brand is «إقرأ» (hamzat qatʿ) — Nizar, 2026-10-07, site first, then
+      # the app. The verb «اقرأ» (read) is legitimate copy — reading activities,
+      # lab steps, slide steps, prompt guidance — so this is not a blanket ban:
+      # it checks the files that carry the product's name (none of them uses the
+      # verb) and the quoted form «اقرأ» anywhere copy ships from. i18n copy is
+      # also covered by i18nTerminology.test.ts. Book text under lib/curriculum
+      # quotes ministry PDFs verbatim, and the marketing renders keep the text
+      # they were produced with; both are out of scope.
+      - name: Brand is «إقرأ», never «اقرأ»
+        run: |
+          named=(artifacts/api-server/src/lib/email.ts artifacts/api-server/src/lib/chatPrompts.ts
+                 artifacts/mobile/app.json artifacts/mobile/public/manifest.webmanifest artifacts/mobile/scripts/inject-pwa.mjs
+                 artifacts/mobile/services/i18n.ts artifacts/mobile/services/locales/ar.ts artifacts/mobile/services/locales/en.ts
+                 artifacts/mobile/services/ai/intentRouter.ts
+                 artifacts/mobile/services/exportHtml.ts artifacts/mobile/services/exportText.ts artifacts/mobile/services/deckSlidesHtml.ts
+                 artifacts/mobile/services/commandPalette.ts artifacts/mobile/services/claimCodeMessage.ts artifacts/mobile/services/mathSupportResources.ts
+                 artifacts/mobile/components/RosterConsentGate.tsx artifacts/mobile/components/ui/IqraaMark.tsx)
+          paths=(artifacts/*/src artifacts/mobile/app artifacts/mobile/components artifacts/mobile/services ':!*i18nTerminology.test.ts')
+          if git grep -nI 'اقرأ' -- "${named[@]}" || git grep -nI '«اقرأ»' -- "${paths[@]}"; then
+            echo "::error::«اقرأ» is the old spelling — the brand is «إقرأ» (hamzat qatʿ). The verb «read» is fine, but not in a file that names the product, and never in guillemets."
+            exit 1
+          fi
+
       # MUST run before the api-server tests. Its mount-order suite boots
       # dist/index.mjs rather than the source, and `pnpm test` does not build.
       # Without this step the suite either skips (no bundle) or — worse —
@@ -51,8 +97,18 @@ jobs:
       - name: Build api-server
         run: pnpm --filter @workspace/api-server run build
 
+      # REQUIRE_DB_TESTS makes a missing database a FAILURE, not a skip: a
+      # pipeline that loses its Postgres service must not quietly stop testing
+      # cross-family access.
       - name: Test api-server
         run: pnpm --filter @workspace/api-server run test
+        env:
+          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+          REQUIRE_DB_TESTS: 'true'
+
+      # The row-level-security suites skip here (no database); the identity tests run.
+      - name: Test db
+        run: pnpm --filter @workspace/db run test
 
       - name: Test mobile
         run: pnpm --filter @workspace/mobile run test
@@ -60,87 +116,158 @@ jobs:
       - name: Test curriculum
         run: pnpm --filter @workspace/curriculum run test
 
+      # The package has declared a `test` script since it was split out, and
+      # nothing ever ran it — the maths bank's invariants were unguarded in CI
+      # for the same reason the chemistry bank's would have been.
+      - name: Test practice banks
+        run: pnpm --filter @workspace/math-practice run test
+
+      - name: Test exam-paper core
+        run: pnpm --filter @workspace/exam-paper run test
+
+      - name: Test lesson-style core
+        run: pnpm --filter @workspace/lesson-style run test
+
+      - name: Test student-report core
+        run: pnpm --filter @workspace/student-report run test
+
+      - name: Test figure core
+        run: pnpm --filter @workspace/figure run test
+
+      # The client-side half of the answer-key gate, and the one package with
+      # real tests that CI was not running. lib/math-verify refuses to
+      # transliterate «ق(س)» into `f(x)` before anything reaches SymPy —
+      # CLAUDE.md names this a safety rail, because SymPy does not reject
+      # Arabic, it multiplies it, and returns `answer_mismatch` that is
+      # indistinguishable from a genuinely wrong key. The suite was typechecked
+      # by the step above and never executed, so a regression to that gate
+      # would have shipped silently.
+      - name: Test math-verify
+        run: pnpm --filter @workspace/math-verify run test
+
+      # The spelling bank behind the Arabic إملاء worksheets. Same story as
+      # math-verify above: it declared a `test` script from the day it was
+      # written and nothing ran it, so eight rules sat below the suite's
+      # own eight-word floor until 2026-10-02.
+      - name: Test arabic-spelling
+        run: pnpm --filter @workspace/arabic-spelling run test
+
       # Structural errors in curriculum data fail the build; content gaps are
       # printed and do not. Phase one is grades 1-10, so this table is the only
       # thing that will keep saying how much of it is actually grounded.
       - name: Verify curriculum data
         run: pnpm --filter @workspace/curriculum run verify
 
-  # A schema change is the one edit in this repo that does not deploy itself.
-  #
-  # `render.yaml` says so at the top and explains why: `drizzle-kit push`
-  # resolves drift by dropping columns, so it is deliberately kept out of the
-  # build. The cost is that adding a table and forgetting the push ships
-  # endpoints that answer 503 — on 2026-08-19 that went unnoticed until 14 of
-  # 24 tables were absent from production, the entire evaluations subsystem
-  # among them. Nobody was lying; nothing asked the question.
-  #
-  # This job asks it at the only moment someone can still act on it cheaply:
-  # while the change is still a pull request. It does not run the push, and it
-  # cannot tell whether you ran it — it makes the decision explicit instead of
-  # implicit, which is the whole difference between that outage and a chore.
-  schema-push:
-    name: schema push acknowledged
-    if: github.event_name == 'pull_request'
+  # The schema deploys itself: deploy.yml runs `migrate` against production
+  # before the API ships. That makes the migration files the contract, so this
+  # job proves, while the change is still a PR, that they are complete and that
+  # they apply. It replaced a job that only asked the author to write
+  # `schema-push: done` in the PR body — PR #815 cleared it with a wrong answer.
+  # This workflow must not read the PR body: it runs on the default
+  # pull_request events, so a body edit would never reach it (see
+  # destructive-migration-ack.yml).
+  migrations:
+    name: migrations match schema
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      # No history needed: this job installs, runs `generate` and asks `git status`
+      # whether a file changed — a working-tree question. The destructive-SQL check,
+      # which did read history, lived in this job until 2026-10-11 (see
+      # destructive-migration-ack.yml); nothing left here does. A full
+      # `fetch-depth: 0` pulls every branch's history, and on 2026-11-03 this job hit
+      # its 10 minutes inside `git fetch` twice on one PR. The default, the one
+      # commit, is what it needs (run on a depth-1 clone: `generate` reports no
+      # change, and a schema edit with no migration still leaves files in
+      # lib/db/migrations, so the check still fails when it should).
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.15.0
+
+      - name: Enable pnpm
+        run: |
+          corepack enable
+          corepack prepare pnpm@11.18.0 --activate
+
+      - name: Install
+        run: pnpm install --frozen-lockfile --filter @workspace/db...
+
+      # generate never connects; it diffs src/schema against migrations/meta.
+      # Any output means a schema edit landed without its migration.
+      - name: Every schema change has a migration
+        run: |
+          set -euo pipefail
+          pnpm --filter @workspace/db run generate
+          if [ -n "$(git status --porcelain lib/db/migrations)" ]; then
+            git status --porcelain lib/db/migrations
+            echo "::error::lib/db/src/schema changed without a migration. Run \`pnpm --filter @workspace/db run generate\` and commit lib/db/migrations."
+            exit 1
+          fi
+
+      - name: Migrations apply to an empty database
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+        run: |
+          pnpm --filter @workspace/db run migrate -- --from-env
+          pnpm --filter @workspace/db run verify-schema -- --from-env
+
+      # The destructive-SQL acknowledgement (`destructive-migration: ok` in the
+      # PR body) is its own workflow, destructive-migration-ack.yml, so that
+      # editing the body re-checks it. This workflow never sees `edited`.
+
+  # Row-level security needs a real Postgres and the built API: the matrix proves each
+  # policy, the coverage test stops a new table being forgotten, and the differential
+  # test boots the API with enforcement off and on and diffs what users see and cause
+  # (see docs/superpowers/specs/2026-10-13-row-level-security-design.md).
+  rls:
+    name: row-level security
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
         with:
-          fetch-depth: 0
+          node-version: 24.15.0
 
-      - name: Did this PR change the schema?
-        id: changed
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      - name: Enable pnpm
         run: |
-          set -euo pipefail
-          # `git diff base...head` compares against the merge base, so commits
-          # that landed on main since this branch started are not counted as
-          # this PR's changes.
-          FILES=$(git diff --name-only "$BASE_SHA...$HEAD_SHA" -- lib/db/src/schema || true)
-          if [ -n "$FILES" ]; then
-            echo "touched=true" >> "$GITHUB_OUTPUT"
-            echo "Schema files changed:"
-            echo "$FILES"
-          else
-            echo "touched=false" >> "$GITHUB_OUTPUT"
-            echo "No schema files changed."
-          fi
+          corepack enable
+          corepack prepare pnpm@11.18.0 --activate
 
-      - name: Require an explicit answer about the push
-        if: steps.changed.outputs.touched == 'true'
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build api-server
+        run: pnpm --filter @workspace/api-server run build
+
+      - name: Migrate an empty database
         env:
-          # Body text is untrusted input from whoever opened the PR, so it goes
-          # through the environment rather than being interpolated into the
-          # script, where a backtick would run.
-          PR_BODY: ${{ github.event.pull_request.body }}
-        run: |
-          set -euo pipefail
-          if printf '%s' "$PR_BODY" | grep -qiE '^[[:space:]]*schema-push:[[:space:]]*(done|n/a|not-needed)'; then
-            echo "Acknowledged in the PR body."
-            exit 0
-          fi
-          cat <<'MSG'
-          This PR changes lib/db/src/schema, and the schema does not deploy itself.
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+        run: pnpm --filter @workspace/db run migrate -- --from-env
 
-          Run the push against the production DATABASE_URL:
-
-              pnpm --filter @workspace/db run push
-
-          then confirm it with `pnpm --filter @workspace/db run verify-schema`.
-
-          Add ONE of these lines to the PR description to clear this check:
-
-              schema-push: done        (pushed — production has the new tables)
-              schema-push: n/a         (types or comments only; no new table or column)
-
-          Not a formality: on 2026-08-19 a skipped push left 14 of 24 tables
-          missing from production and the evaluations subsystem could not work
-          there at all.
-          MSG
-          exit 1
+      - name: Row-level security suites
+        env:
+          RLS_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+        run: pnpm --filter @workspace/db run test
 
   verifier:
     name: math verifier
@@ -164,3 +291,30 @@ jobs:
         env:
           PYTHONIOENCODING: utf-8
         run: python -X utf8 test_equations.py
+
+      # The book-item tests and the committed JSON contain sympy's printed
+      # forms, whose term order can change between releases. Pinned so a PyPI
+      # release cannot turn CI red with no commit behind it. To bump: change
+      # the version here, re-run scripts/extract_book_items.py, commit the JSON.
+      - name: Pin sympy for book items
+        run: pip install "sympy==1.14.0"
+
+      # Real book items: the extractor's normalisation and trust rules, then a
+      # check that the committed JSON is exactly what the script emits. A
+      # hand-edited item, or a rule change without a re-run, fails here.
+      - name: Book item extractor tests
+        working-directory: artifacts/math-verifier
+        env:
+          PYTHONIOENCODING: utf-8
+        run: python -X utf8 ../../scripts/test_extract_book_items.py
+
+      - name: Committed book items match the extractor
+        env:
+          PYTHONIOENCODING: utf-8
+        run: |
+          python -X utf8 scripts/extract_book_items.py
+          if [ -n "$(git status --porcelain -- lib/curriculum/src/data/book-items)" ]; then
+            git status --porcelain -- lib/curriculum/src/data/book-items
+            git diff -- lib/curriculum/src/data/book-items
+            exit 1
+          fi

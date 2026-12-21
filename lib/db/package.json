@@ -8,10 +8,14 @@
     "./schema": "./src/schema/index.ts"
   },
   "scripts": {
+    "generate": "drizzle-kit generate",
+    "test": "node --experimental-strip-types --test --test-concurrency=1 \"src/**/__tests__/**/*.test.ts\"",
+    "migrate": "node ./scripts/migrate.mjs",
     "push": "node ./scripts/push.mjs",
     "verify-schema": "node ./scripts/verify-schema.mjs",
     "push-force": "node ./scripts/push.mjs --force",
-    "seed:assessment": "node ./scripts/seed-assessment.mjs"
+    "seed:assessment": "node ./scripts/seed-assessment.mjs",
+    "bench:rls": "node --experimental-strip-types ./scripts/bench-rls.ts"
   },
   "dependencies": {
     "drizzle-orm": "catalog:",

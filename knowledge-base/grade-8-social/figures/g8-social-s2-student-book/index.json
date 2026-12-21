@@ -1,0 +1,533 @@
+{
+  "sourceId": "g8-social-s2-student-book",
+  "figures": [
+    {
+      "file": "p011b.png",
+      "sourceId": "g8-social-s2-student-book",
+      "pdfPage": 11,
+      "rect": [
+        22.2,
+        494.3,
+        453.6,
+        679.9
+      ],
+      "unit": 1,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 11
+    },
+    {
+      "file": "p028b.png",
+      "sourceId": "g8-social-s2-student-book",
+      "pdfPage": 28,
+      "rect": [
+        61.7,
+        266.5,
+        285.4,
+        717.3
+      ],
+      "unit": 2,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 28
+    },
+    {
+      "file": "p032.png",
+      "sourceId": "g8-social-s2-student-book",
+      "pdfPage": 32,
+      "rect": [
+        60.7,
+        62.0,
+        247.7,
+        255.5
+      ],
+      "unit": 2,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 28
+    },
+    {
+      "file": "p035.png",
+      "sourceId": "g8-social-s2-student-book",
+      "pdfPage": 35,
+      "rect": [
+        32.7,
+        133.5,
+        534.8,
+        394.6
+      ],
+      "unit": 2,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 34
+    },
+    {
+      "file": "p041.png",
+      "sourceId": "g8-social-s2-student-book",
+      "pdfPage": 41,
+      "rect": [
+        0.0,
+        0.0,
+        595.3,
+        301.5
+      ],
+      "unit": 2,
+      "lesson": 3,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 39
+    },
+    {
+      "file": "p053-v2.png",
+      "sourceId": "g8-social-s2-student-book",
+      "pdfPage": 53,
+      "rect": [
+        38.0,
+        68.6,
+        531.0,
+        641.1
+      ],
+      "unit": 3,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 52
+    },
+    {
+      "file": "p054.png",
+      "sourceId": "g8-social-s2-student-book",
+      "pdfPage": 54,
+      "rect": [
+        58.4,
+        85.2,
+        565.8,
+        375.9
+      ],
+      "unit": 3,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 52
+    },
+    {
+      "file": "p055-v2.png",
+      "sourceId": "g8-social-s2-student-book",
+      "pdfPage": 55,
+      "rect": [
+        40.0,
+        282.5,
+        530.4,
+        664.2
+      ],
+      "unit": 3,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 52
+    },
+    {
+      "file": "p056-v2.png",
+      "sourceId": "g8-social-s2-student-book",
+      "pdfPage": 56,
+      "rect": [
+        109.0,
+        171.7,
+        544.1,
+        732.7
+      ],
+      "unit": 3,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 52
+    },
+    {
+      "file": "p057-v2.png",
+      "sourceId": "g8-social-s2-student-book",
+      "pdfPage": 57,
+      "rect": [
+        29.0,
+        97.0,
+        536.0,
+        514.8
+      ],
+      "unit": 3,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 52
+    },
+    {
+      "file": "p058-v2.png",
+      "sourceId": "g8-social-s2-student-book",
+      "pdfPage": 58,
+      "rect": [
+        67.0,
+        165.2,
+        559.0,
+        584.6
+      ],
+      "unit": 3,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 52
+    },
+    {
+      "file": "p059-v2.png",
+      "sourceId": "g8-social-s2-student-book",
+      "pdfPage": 59,
+      "rect": [
+        34.0,
+        211.4,
+        530.0,
+        609.7
+      ],
+      "unit": 3,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 52
+    },
+    {
+      "file": "p060-v2.png",
+      "sourceId": "g8-social-s2-student-book",
+      "pdfPage": 60,
+      "rect": [
+        146.0,
+        93.7,
+        559.3,
+        627.1
+      ],
+      "unit": 3,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 52
+    },
+    {
+      "file": "p061.png",
+      "sourceId": "g8-social-s2-student-book",
+      "pdfPage": 61,
+      "rect": [
+        36.5,
+        33.5,
+        321.3,
+        349.0
+      ],
+      "unit": 3,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 52
+    },
+    {
+      "file": "p066-v2.png",
+      "sourceId": "g8-social-s2-student-book",
+      "pdfPage": 66,
+      "rect": [
+        73.0,
+        247.0,
+        389.1,
+        437.2
+      ],
+      "unit": 3,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 63
+    },
+    {
+      "file": "p066b-v2.png",
+      "sourceId": "g8-social-s2-student-book",
+      "pdfPage": 66,
+      "rect": [
+        187.8,
+        247.0,
+        517.0,
+        437.2
+      ],
+      "unit": 3,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 63
+    },
+    {
+      "file": "p067.png",
+      "sourceId": "g8-social-s2-student-book",
+      "pdfPage": 67,
+      "rect": [
+        36.0,
+        211.7,
+        332.7,
+        600.7
+      ],
+      "unit": 3,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 63
+    },
+    {
+      "file": "p073-v2.png",
+      "sourceId": "g8-social-s2-student-book",
+      "pdfPage": 73,
+      "rect": [
+        35.8,
+        442.0,
+        557.0,
+        793.7
+      ],
+      "unit": 3,
+      "lesson": 3,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 70
+    },
+    {
+      "file": "p087.png",
+      "sourceId": "g8-social-s2-student-book",
+      "pdfPage": 87,
+      "rect": [
+        143.5,
+        168.0,
+        411.4,
+        431.7
+      ],
+      "unit": 4,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 86
+    },
+    {
+      "file": "p090b-v2.png",
+      "sourceId": "g8-social-s2-student-book",
+      "pdfPage": 90,
+      "rect": [
+        65.0,
+        461.4,
+        437.0,
+        714.3
+      ],
+      "unit": 4,
+      "lesson": 3,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 90
+    },
+    {
+      "file": "p098c.png",
+      "sourceId": "g8-social-s2-student-book",
+      "pdfPage": 98,
+      "rect": [
+        88.7,
+        366.9,
+        410.4,
+        722.5
+      ],
+      "unit": 4,
+      "lesson": 4,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 98
+    },
+    {
+      "file": "p100.png",
+      "sourceId": "g8-social-s2-student-book",
+      "pdfPage": 100,
+      "rect": [
+        52.1,
+        80.4,
+        269.3,
+        297.6
+      ],
+      "unit": 4,
+      "lesson": 4,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 98
+    },
+    {
+      "file": "p109.png",
+      "sourceId": "g8-social-s2-student-book",
+      "pdfPage": 109,
+      "rect": [
+        38.7,
+        323.9,
+        231.3,
+        529.3
+      ],
+      "unit": 5,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 106
+    },
+    {
+      "file": "p112.png",
+      "sourceId": "g8-social-s2-student-book",
+      "pdfPage": 112,
+      "rect": [
+        60.7,
+        12.2,
+        293.7,
+        253.2
+      ],
+      "unit": 5,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 111
+    },
+    {
+      "file": "p112b.png",
+      "sourceId": "g8-social-s2-student-book",
+      "pdfPage": 112,
+      "rect": [
+        61.6,
+        314.9,
+        315.6,
+        568.9
+      ],
+      "unit": 5,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 111
+    },
+    {
+      "file": "p116-v2.png",
+      "sourceId": "g8-social-s2-student-book",
+      "pdfPage": 116,
+      "rect": [
+        82.0,
+        226.0,
+        546.0,
+        513.6
+      ],
+      "unit": 5,
+      "lesson": 3,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 115
+    },
+    {
+      "file": "p118b.png",
+      "sourceId": "g8-social-s2-student-book",
+      "pdfPage": 118,
+      "rect": [
+        64.7,
+        379.9,
+        441.9,
+        715.2
+      ],
+      "unit": 5,
+      "lesson": 4,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 118
+    },
+    {
+      "file": "p120.png",
+      "sourceId": "g8-social-s2-student-book",
+      "pdfPage": 120,
+      "rect": [
+        60.2,
+        449.0,
+        260.2,
+        649.0
+      ],
+      "unit": 5,
+      "lesson": 4,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 118
+    },
+    {
+      "file": "p126c.png",
+      "sourceId": "g8-social-s2-student-book",
+      "pdfPage": 126,
+      "rect": [
+        98.9,
+        415.5,
+        388.9,
+        723.7
+      ],
+      "unit": 6,
+      "lesson": 1,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 126
+    },
+    {
+      "file": "p133b.png",
+      "sourceId": "g8-social-s2-student-book",
+      "pdfPage": 133,
+      "rect": [
+        70.8,
+        413.0,
+        366.0,
+        724.8
+      ],
+      "unit": 6,
+      "lesson": 2,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 133
+    },
+    {
+      "file": "p139b.png",
+      "sourceId": "g8-social-s2-student-book",
+      "pdfPage": 139,
+      "rect": [
+        34.7,
+        464.6,
+        305.7,
+        735.0
+      ],
+      "unit": 6,
+      "lesson": 3,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 139
+    },
+    {
+      "file": "p143.png",
+      "sourceId": "g8-social-s2-student-book",
+      "pdfPage": 143,
+      "rect": [
+        30.7,
+        32.5,
+        266.7,
+        268.5
+      ],
+      "unit": 6,
+      "lesson": 3,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 139
+    },
+    {
+      "file": "p144.png",
+      "sourceId": "g8-social-s2-student-book",
+      "pdfPage": 144,
+      "rect": [
+        60.7,
+        172.3,
+        314.7,
+        438.8
+      ],
+      "unit": 6,
+      "lesson": 3,
+      "lessonTitleEn": null,
+      "lessonTitleAr": null,
+      "lessonStartPage": 139
+    }
+  ]
+}

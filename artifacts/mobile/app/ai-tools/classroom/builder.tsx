@@ -1,25 +1,44 @@
+import { TYPE } from '@/constants/theme';
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
+import { getT } from '@/services/i18n';
+import { contentLang } from '@/services/contentLanguage';
+import { CONTENT_MAX_WIDTH } from '@/constants/layout';
 import { TopicSelector } from '@/components/ui/TopicSelector';
 import { PillSelector } from '@/components/ui/PillSelector';
+import { StrandedSelectionNote } from '@/components/ui/StrandedSelectionNote';
 import { Button } from '@/components/ui/Button';
 import {
-  getPickerGrades, getPickerSubjects, resolvePickerIndex,
+  getPickerGrades, getPickerSubjects,
 } from '@/services/curriculumData';
 import { remoteAIService as aiService } from '@/services/ai/RemoteAIService';
 import { ClassroomActivity } from '@/services/ai/AIService';
-import { buildGeneratorContext, generatorUnitId } from '@/services/kbContext';
-import { groundedSubjectConflict } from '@/services/lessonPrep';
+import { isolateForeignRuns } from '@/services/mathRender';
+import { regenerationFields } from '@/services/ai/regeneration';
+import { groundingRequestFields, resolveGeneratorGrounding } from '@/services/kbContext';
+import { usePickedLesson } from '@/hooks/usePickedLesson';
+import { groundedSubjectConflict, scopeWithoutCurriculum, subjectPickerLabels } from '@/services/lessonPrep';
+import { useTeacherScope } from '@/hooks/useTeacherScope';
+import { aiErrorText, isAbortError } from '@/services/ai/aiProvenance';
+import { GenerationStatus } from '@/components/ui/GenerationStatus';
+import { useAbortOnUnmount } from '@/hooks/useAbortOnUnmount';
 import { setPendingClassroomActivity } from '@/services/classroomStore';
-import { ACTIVITY_CARDS, ClassroomSetup, resolveActivityType } from '@/services/classroomRouting';
+import { ACTIVITY_CARDS, cardMetaLabel, ClassroomSetup, resolveActivityType } from '@/services/classroomRouting';
+import { useWideScope } from '@/hooks/useWideScope';
+import { buildScopeRequest } from '@/services/wideScopeRequest';
+import { ToolHeader } from '@/components/ui/ToolHeader';
+import { palette } from '@/constants/colors';
+import { trackClassroomActivityStarted } from '@/services/classUsage';
 
-const ACCENT = '#4F46E5';
+const ACCENT = palette.primary;
+/** Solid fills carry white text: `hero` stays deep enough for that in dark mode. */
+const ACCENT_FILL = palette.hero;
 
 type Difficulty = 'easy' | 'standard' | 'advanced';
 type GroupType = 'individual' | 'pairs' | 'groups' | 'whole-class';
@@ -30,19 +49,39 @@ const DURATIONS = [10, 20, 30];
 export default function ClassroomBuilderScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { t, isRTL, lang } = useLanguage();
+  const { t, isRTL, lang: uiLang } = useLanguage();
   const params = useLocalSearchParams<{ activityType?: string }>();
   // Header reflects the card the teacher picked (falls back to escape-challenge).
   const selectedCard = ACTIVITY_CARDS.find(c => c.id === resolveActivityType(params));
   const scrollRef = useRef<ScrollView>(null);
-  const topPad = insets.top + (insets.top === 0 ? 67 : 0);
+  const topPad = insets.top + (insets.top === 0 ? 16 : 0);
 
   const grades = getPickerGrades();
   const subjects = getPickerSubjects();
 
-  const [gradeIdx, setGradeIdx] = useState(() => resolvePickerIndex(undefined, grades.length));
-  const [subjectIdx, setSubjectIdx] = useState(() => resolvePickerIndex(undefined, subjects.length));
+  // Only the grades/subjects this teacher picked on /setup-subjects are offered.
+  const teacherScope = useTeacherScope();
+  const [gradeIdx, setGradeIdx] = useState(teacherScope.defaultScope.gradeIdx);
+  // Index-aligned flags rather than a pre-filtered `subjects`: these positions
+  // are persisted as subjectIdx, so entries are dropped at render time only.
+  const subjectHidden = teacherScope.subjectHiddenFor(grades[gradeIdx].id);
+  // Labels are per-grade too: Grade 6's creative-arts book has no music in
+  // it, so it must not be offered under the combined name. Same index
+  // alignment as the mask above.
+  const subjectNames = subjectPickerLabels(grades[gradeIdx].id, uiLang);
+  const [subjectIdx, setSubjectIdx] = useState(teacherScope.defaultScope.subjectIdx);
+  // The picked subject's material language — English is taught in English.
+  const lang = contentLang(subjects[subjectIdx].id, uiLang);
   const [topic, setTopic] = useState('');
+  // The lesson tapped in the picker, by id — a title cannot tell one unit's
+  // "Vocabulary & Grammar" from the next (see `usePickedLesson`). Nothing routes
+  // here with a lesson, so there is no id to carry in.
+  const kbScope = { gradeId: grades[gradeIdx].id, subjectId: subjects[subjectIdx].id };
+  const pickedLesson = usePickedLesson(undefined, topic, kbScope);
+  // The structured scope the topic picker reports. This screen opens from the
+  // activity cards with no saved scope, so it starts empty; the pickers are
+  // passed so a scope left over from another grade or subject reads as not wide.
+  const wideScope = useWideScope({}, { gradeId: grades[gradeIdx].id, subjectId: subjects[subjectIdx].id });
   const [durationIdx, setDurationIdx] = useState(1); // 20 min default
   const [difficulty, setDifficulty] = useState<Difficulty>('standard');
   const [groupType, setGroupType] = useState<GroupType>('groups');
@@ -51,7 +90,22 @@ export default function ClassroomBuilderScreen() {
   // a board-only room is the choice that changes what gets printed.
   const [classroomSetup, setClassroomSetup] = useState<ClassroomSetup>('screen');
   const [loading, setLoading] = useState(false);
+  /**
+   * Held across renders so Cancel can reach the in-flight request. This
+   * screen had no Cancel and passed no signal, so a teacher who picked the
+   * wrong lesson could only wait the generation out — and leaving the screen
+   * did not stop it either, still billing against AI_BUDGET_USD for a deck
+   * nobody would open. Same pattern as quiz.tsx and slides.tsx.
+   */
+  const abortRef = useRef<AbortController | null>(null);
+  useAbortOnUnmount(abortRef);
+  const [cancelled, setCancelled] = useState(false);
   const [result, setResult] = useState<ClassroomActivity | null>(null);
+  // The activity on screen keeps the language it was generated in, even after
+  // the pickers move on.
+  const [outLang, setOutLang] = useState(lang);
+  const outT = getT(outLang);
+  const outRTL = outLang === 'ar';
   const [error, setError] = useState('');
 
   const prevGradeRef = useRef(gradeIdx);
@@ -64,17 +118,40 @@ export default function ClassroomBuilderScreen() {
     }
   }, [gradeIdx, subjectIdx]);
 
-  const generate = async () => {
+  /** `regenerate` is the teacher asking for a replacement, not another copy —
+   *  see the matching comment in quiz.tsx. */
+  const generate = async (opts?: { regenerate?: boolean }) => {
+    // Read before any setState clears it — this is what the teacher is
+    // looking at, and what a regeneration must not hand back.
+    const previous = result;
     if (!topic.trim()) { setError(t('topicRequired')); return; }
     // A topic that grounds to another subject's lesson cannot make an honest
     // activity — the KB serves that lesson's own content while the header
     // claims the picked subject. Refuse and name the real subject instead.
-    const conflict = groundedSubjectConflict(topic.trim(), lang as 'ar' | 'en', subjects[subjectIdx].id);
-    if (conflict) { setError(t('subjectTopicMismatch', lang === 'ar' ? conflict.nameAr : conflict.name)); return; }
-    setError(''); setLoading(true); setResult(null);
+    const scope = scopeWithoutCurriculum(grades[gradeIdx].id, subjects[subjectIdx].id, uiLang);
+    if (scope) { setError(t('scopeNoCurriculum', scope.grade, scope.subject)); return; }
+    // A unit, a semester or the whole book is a revision. Its topic is a label
+    // («الفصل الأول كاملًا»), not a lesson, and a unit title would ground to some
+    // lesson, possibly another grade's. A wide scope skips the grounding and
+    // merges the scope's fields last. One that cannot be grounded is refused
+    // here, never generated mislabeled.
+    const wide = wideScope.isWide ? buildScopeRequest(wideScope.scopeSel!, lang, { contextSource: 'curriculum' }) : null;
+    if (wideScope.isWide && !wide) { setError(t('wideScopeUngrounded')); return; }
+    if (!wide) {
+      const conflict = groundedSubjectConflict(topic.trim(), lang, subjects[subjectIdx].id, grades[gradeIdx].id);
+      if (conflict) { setError(t('subjectTopicMismatch', uiLang === 'ar' ? conflict.nameAr : conflict.name)); return; }
+    }
+    setError(''); setCancelled(false);
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setLoading(true); setResult(null);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     try {
-      const additionalContext = buildGeneratorContext(topic.trim(), lang as 'ar' | 'en');
+      // Grounded once — in the picked scope, on the picked lesson when there is
+      // one — and every field read off it (`groundingRequestFields`).
+      const lessonFields = wide
+        ? undefined
+        : groundingRequestFields(resolveGeneratorGrounding(topic.trim(), lang, { scope: kbScope, lessonId: pickedLesson.lessonId }));
       const out = await aiService.generateClassroomActivity({
         grade: grades[gradeIdx].name,
         subject: subjects[subjectIdx].name,
@@ -86,40 +163,74 @@ export default function ClassroomBuilderScreen() {
         teachingGoal,
         classroomSetup,
         language: lang === 'ar' ? 'arabic' : 'english',
-        additionalContext,
-        unitId: generatorUnitId(topic.trim(), lang as 'ar' | 'en'),
-      });
+        additionalContext: lessonFields?.additionalContext,
+        unitId: lessonFields?.unitId,
+        lessonId: lessonFields?.lessonId,
+        bookFigureCount: lessonFields ? lessonFields.bookFigureCount : 0,
+        contextSource: 'curriculum',
+        ...regenerationFields(opts?.regenerate === true, previous),
+        // Last: the scope's digest, its lesson table and the explicit-undefined
+        // lesson ids replace the single-lesson fields.
+        ...(wide ? wide.fields : {}),
+      }, { signal: controller.signal });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setOutLang(lang);
       setResult(out);
       setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 200);
-    } catch {
-      setError(t('generationFailed'));
+    } catch (e) {
+      // A cancel is the teacher's own doing, so it is reported as a stop, not
+      // as a failure to diagnose or retry out of.
+      if (isAbortError(e)) setCancelled(true);
+      else setError(aiErrorText(e, t));
     } finally {
+      abortRef.current = null;
       setLoading(false);
     }
   };
 
+  /** Stop the in-flight request and hand the teacher their form back. */
+  const cancelGenerate = () => {
+    abortRef.current?.abort();
+  };
+
   const handleStartPresentation = () => {
     if (!result) return;
+    // The activity's own duration and grouping: the form may have moved since it was generated.
+    trackClassroomActivityStarted({
+      format: resolveActivityType(params),
+      duration: result.duration,
+      group: result.groupType,
+      setup: classroomSetup,
+    });
     setPendingClassroomActivity(result);
     router.push('/ai-tools/classroom/presentation' as any);
   };
 
   const difficultyOpts: { value: Difficulty; label: string }[] = [
     { value: 'easy', label: t('difficultyEasy') },
-    { value: 'standard', label: lang === 'ar' ? 'متوسط' : 'Standard' },
-    { value: 'advanced', label: lang === 'ar' ? 'متقدم' : 'Advanced' },
+    { value: 'standard', label: uiLang === 'ar' ? 'متوسط' : 'Standard' },
+    { value: 'advanced', label: uiLang === 'ar' ? 'متقدم' : 'Advanced' },
   ];
   const groupOpts: { value: GroupType; label: string }[] = [
     { value: 'individual', label: t('activityTypeIndividual') },
-    { value: 'pairs', label: lang === 'ar' ? 'ثنائي' : 'Pairs' },
-    { value: 'groups', label: lang === 'ar' ? 'مجموعات' : 'Groups' },
-    { value: 'whole-class', label: lang === 'ar' ? 'الصف' : 'Whole Class' },
+    { value: 'pairs', label: uiLang === 'ar' ? 'ثنائي' : 'Pairs' },
+    { value: 'groups', label: uiLang === 'ar' ? 'مجموعات' : 'Groups' },
+    { value: 'whole-class', label: uiLang === 'ar' ? 'كل الصف' : 'Whole class' },
   ];
   const setupOpts: { value: ClassroomSetup; label: string }[] = [
-    { value: 'screen', label: lang === 'ar' ? 'شاشة عرض' : 'Projector' },
-    { value: 'board', label: lang === 'ar' ? 'سبورة فقط' : 'Board only' },
+    { value: 'screen', label: uiLang === 'ar' ? 'شاشة عرض' : 'Projector' },
+    { value: 'board', label: uiLang === 'ar' ? 'سبورة فقط' : 'Board only' },
   ];
+  // Says what the choice changes, because it does not change the questions.
+  // Without this the row looked decorative: both options produce the same
+  // slides, and the difference lands in «المواد اللازمة» and «تحضير المعلّم».
+  const setupHint = classroomSetup === 'screen'
+    ? (uiLang === 'ar'
+      ? 'الأسئلة تُعرض من الشرائح، فلا يُطلب منك طباعة ما تعرضه الشاشة. تتغيّر المواد اللازمة وتحضير المعلّم — لا الأسئلة نفسها.'
+      : 'Questions come off the slides, so you are not asked to print what the screen shows. Changes the materials and teacher prep — not the questions themselves.')
+    : (uiLang === 'ar'
+      ? 'يُبنى النشاط للسبورة والأوراق المطبوعة، ولا يُذكر جهاز العرض ضمن المواد. تتغيّر المواد اللازمة وتحضير المعلّم — لا الأسئلة نفسها.'
+      : 'The activity is built for the board and printed handouts, and no projector is listed. Changes the materials and teacher prep — not the questions themselves.');
   const goalOpts: { value: TeachingGoal; label: string }[] = [
     { value: 'warm-up', label: t('teachingGoalWarmup') },
     { value: 'practice', label: t('teachingGoalPractice') },
@@ -132,43 +243,31 @@ export default function ClassroomBuilderScreen() {
     <View style={{ flex: 1, backgroundColor: colors.background }}>
     <ScrollView
       ref={scrollRef}
-      contentContainerStyle={{ paddingBottom: 60 }}
+      contentContainerStyle={{ paddingBottom: 60, width: '100%', maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' }}
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
     >
       {/* Header */}
-      <View style={[styles.header, { paddingTop: topPad + 12, backgroundColor: ACCENT }]}>
-        <Pressable onPress={() => router.back()} style={[styles.backBtn, { alignSelf: isRTL ? 'flex-end' : 'flex-start' }]}>
-          <Ionicons name={isRTL ? 'arrow-forward' : 'arrow-back'} size={22} color="#fff" />
-        </Pressable>
-        <View style={[{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8, marginBottom: 6 }]}>
-          <Text style={{ fontSize: 22 }}>{selectedCard?.emoji ?? '🔐'}</Text>
-          <Text style={[{ color: '#fff', fontFamily: 'Cairo_700Bold', fontSize: 20, textAlign: isRTL ? 'right' : 'left' }]}>
-            {selectedCard ? t(selectedCard.titleKey as any) : t('classroomBuilderSubtitle')}
-          </Text>
-        </View>
-        <Text style={[{ color: 'rgba(255,255,255,0.8)', fontFamily: 'Almarai_400Regular', fontSize: 13, textAlign: isRTL ? 'right' : 'left' }]}>
-          {t('classroomBuilderTitle')}
-        </Text>
-      </View>
+      <ToolHeader topPad={topPad} isRTL={isRTL} title={selectedCard ? t(selectedCard.titleKey as any) : t('classroomBuilderSubtitle')} subtitle={t('classroomBuilderTitle')} leading={selectedCard?.emoji} concept={selectedCard ? undefined : 'classroom'} sourceBadge={false} />
 
       {/* Form */}
       <View style={styles.form}>
         {/* Grade */}
         <PillSelector
           label={t('grade')}
-          options={grades.map((g, idx) => ({ value: idx, label: lang === 'ar' ? g.nameAr : g.name }))}
+          options={grades.map((g, idx) => ({ value: idx, label: uiLang === 'ar' ? g.nameAr : g.name })).filter(o => !teacherScope.gradeHidden[o.value])}
           value={gradeIdx}
           onChange={setGradeIdx}
           colors={colors}
           isRTL={isRTL}
           accent={ACCENT}
         />
+        <StrandedSelectionNote hidden={subjectHidden} index={subjectIdx} message={t(teacherScope.strandedNoteKey(grades[gradeIdx].id, subjectIdx))} isRTL={isRTL} colors={colors} />
 
         {/* Subject */}
         <PillSelector
           label={t('subjects')}
-          options={subjects.map((s, i) => ({ value: i, label: lang === 'ar' ? s.nameAr : s.name }))}
+          options={subjects.map((s, i) => ({ value: i, label: subjectNames[i] })).filter(o => !subjectHidden[o.value])}
           value={subjectIdx}
           onChange={setSubjectIdx}
           colors={colors}
@@ -182,7 +281,11 @@ export default function ClassroomBuilderScreen() {
           gradeId={grades[gradeIdx].id}
           value={topic}
           onChange={v => { setTopic(v); setError(''); }}
-          lang={lang as 'ar' | 'en'}
+          onSelectionDetail={pickedLesson.onSelectionDetail}
+          allowedKinds={['lesson', 'unit', 'semester', 'book']}
+          onScopeChange={wideScope.setScopeSel}
+          offlineWideScope
+          lang={lang}
           isRTL={isRTL}
           colors={colors}
           accent={ACCENT}
@@ -202,92 +305,133 @@ export default function ClassroomBuilderScreen() {
         />
 
         <PillSelector label={t('difficultyLabel')} options={difficultyOpts} value={difficulty} onChange={setDifficulty} colors={colors} isRTL={isRTL} accent={ACCENT} />
-        <PillSelector label={lang === 'ar' ? 'نوع المجموعة' : 'Class type'} options={groupOpts} value={groupType} onChange={setGroupType} colors={colors} isRTL={isRTL} accent={ACCENT} />
+        <PillSelector label={uiLang === 'ar' ? 'نوع المجموعة' : 'Group type'} options={groupOpts} value={groupType} onChange={setGroupType} colors={colors} isRTL={isRTL} accent={ACCENT} />
         <PillSelector label={t('teachingGoalLabel')} options={goalOpts} value={teachingGoal} onChange={setTeachingGoal} colors={colors} isRTL={isRTL} accent={ACCENT} />
         <PillSelector
-          label={lang === 'ar' ? 'تجهيزات الصف' : 'Classroom setup'}
+          label={uiLang === 'ar' ? 'تجهيزات الصف' : 'Classroom setup'}
           options={setupOpts}
           value={classroomSetup}
           onChange={setClassroomSetup}
+          hint={setupHint}
           colors={colors}
           isRTL={isRTL}
           accent={ACCENT}
         />
 
-        {error ? <Text style={[{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: 13, marginBottom: 8, textAlign: isRTL ? 'right' : 'left' }]}>{error}</Text> : null}
+        {error ? <Text style={[{ color: colors.destructive, fontFamily: 'Almarai_400Regular', fontSize: 13, lineHeight: 21, marginBottom: 8, textAlign: isRTL ? 'right' : 'left' }]}>{error}</Text> : null}
 
         <Button
           label={loading ? t('generatingClassroom') : t('generateClassroomBtn')}
-          onPress={generate}
+          onPress={() => generate()}
           loading={loading}
           fullWidth
         />
       </View>
 
-      {/* Loading */}
-      {loading && (
-        <View style={[styles.loadingBox, { backgroundColor: colors.card, borderColor: colors.border, borderRadius: colors.radius, marginHorizontal: 20, flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-          <ActivityIndicator color={ACCENT} />
-          <Text style={[styles.loadingText, { color: colors.mutedForeground, fontFamily: 'Almarai_400Regular' }]}>
-            {t('generatingClassroom')}
-          </Text>
-        </View>
-      )}
+      {/* Running / stopped. Failures keep rendering beside the form's button,
+          as they did before Cancel existed, so `error` is not passed here and
+          no state shows the same message twice. */}
+      <GenerationStatus
+        phase={loading ? 'loading' : cancelled ? 'cancelled' : 'idle'}
+        loadingLabel={t('generatingClassroom')}
+        onCancel={cancelGenerate}
+        onRetry={() => generate()}
+        colors={colors}
+        isRTL={isRTL}
+        lang={uiLang}
+        accent={ACCENT}
+        t={t}
+      />
 
       {/* Preview */}
       {result && !loading && (
         <View style={{ marginHorizontal: 20, marginBottom: 20 }}>
           {/* Ready banner */}
-          <View style={[styles.readyBanner, { backgroundColor: ACCENT + '12', borderColor: ACCENT + '30', borderRadius: colors.radius, flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+          <View style={[styles.readyBanner, { backgroundColor: ACCENT + '12', borderColor: ACCENT + '30', borderRadius: colors.radius, flexDirection: outRTL ? 'row-reverse' : 'row' }]}>
             <Ionicons name="checkmark-circle" size={20} color={ACCENT} />
-            <Text style={[styles.readyText, { color: ACCENT, fontFamily: 'Cairo_600SemiBold' }]}>{t('classroomReady')}</Text>
+            <Text style={[styles.readyText, { color: ACCENT, fontFamily: 'ReadexPro_600SemiBold' }]}>{outT('classroomReady')}</Text>
           </View>
 
           {/* Activity overview */}
           <View style={[styles.previewCard, { backgroundColor: colors.card, borderColor: colors.border, borderRadius: colors.radius }]}>
-            <Text style={[styles.previewTitle, { color: colors.foreground, fontFamily: 'Cairo_700Bold', textAlign: isRTL ? 'right' : 'left' }]}>
-              {result.activityName}
+            <Text
+              style={[
+                styles.previewTitle,
+                {
+                  color: colors.foreground,
+                  fontFamily: 'ReadexPro_700Bold',
+                  textAlign: outRTL ? 'right' : 'left',
+                  writingDirection: outRTL ? 'rtl' : 'ltr',
+                },
+              ]}
+            >
+              {isolateForeignRuns(result.activityName)}
             </Text>
-            <Text style={[styles.previewObj, { color: colors.mutedForeground, fontFamily: 'Almarai_400Regular', textAlign: isRTL ? 'right' : 'left' }]}>
-              {result.learningObjective}
+            <Text
+              style={[
+                styles.previewObj,
+                {
+                  color: colors.mutedForeground,
+                  fontFamily: 'Almarai_400Regular',
+                  textAlign: outRTL ? 'right' : 'left',
+                  writingDirection: outRTL ? 'rtl' : 'ltr',
+                },
+              ]}
+            >
+              {isolateForeignRuns(result.learningObjective)}
             </Text>
 
             {/* Stats row */}
-            <View style={[styles.statsRow, { flexDirection: isRTL ? 'row-reverse' : 'row', borderTopColor: colors.border }]}>
-              <StatItem icon="layers-outline" label={t('slideCount', result.slides.length)} accent={ACCENT} />
-              <StatItem icon="time-outline" label={`${result.duration} ${t('min')}`} accent={ACCENT} />
-              <StatItem icon="people-outline" label={result.groupType} accent={ACCENT} />
+            <View style={[styles.statsRow, { flexDirection: outRTL ? 'row-reverse' : 'row', borderTopColor: colors.border }]}>
+              <StatItem icon="layers-outline" label={outT('slideCount', result.slides.length)} accent={ACCENT} />
+              <StatItem icon="time-outline" label={`${result.duration} ${outT('min')}`} accent={ACCENT} />
+              <StatItem icon="people-outline" label={cardMetaLabel(result.groupType, outLang)} accent={ACCENT} />
             </View>
           </View>
 
           {/* Materials */}
           <View style={[styles.sectionCard, { backgroundColor: colors.card, borderColor: colors.border, borderRadius: colors.radius }]}>
-            <Text style={[styles.sectionLabel, { color: ACCENT, fontFamily: 'Cairo_600SemiBold', textAlign: isRTL ? 'right' : 'left' }]}>
-              {lang === 'ar' ? 'المواد اللازمة' : 'Materials'}
+            <Text style={[styles.sectionLabel, { color: ACCENT, fontFamily: 'ReadexPro_600SemiBold', textAlign: outRTL ? 'right' : 'left' }]}>
+              {outLang === 'ar' ? 'المواد اللازمة' : 'Materials'}
             </Text>
             {result.materials.map((m, i) => (
-              <View key={i} style={[styles.bullet, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-                <View style={[styles.dot, { backgroundColor: ACCENT }]} />
-                <Text style={[styles.bulletText, { color: colors.foreground, fontFamily: 'Almarai_400Regular', textAlign: isRTL ? 'right' : 'left' }]}>{m}</Text>
+              <View key={i} style={[styles.bullet, { flexDirection: outRTL ? 'row-reverse' : 'row' }]}>
+                <View style={[styles.dot, { backgroundColor: ACCENT_FILL }]} />
+                <Text style={[styles.bulletText, { color: colors.foreground, fontFamily: 'Almarai_400Regular', textAlign: outRTL ? 'right' : 'left' }]}>{m}</Text>
               </View>
             ))}
           </View>
 
+          {/* Teacher prep — the other half of what «تجهيزات الصف» rewrites.
+              Generated all along and rendered nowhere, so a teacher who
+              switched between projector and board saw one bullet move and
+              concluded the setting did nothing. */}
+          {result.teacherPreparation ? (
+            <View style={[styles.sectionCard, { backgroundColor: colors.card, borderColor: colors.border, borderRadius: colors.radius }]}>
+              <Text style={[styles.sectionLabel, { color: ACCENT, fontFamily: 'ReadexPro_600SemiBold', textAlign: outRTL ? 'right' : 'left' }]}>
+                {outLang === 'ar' ? 'تحضير المعلّم' : 'Teacher prep'}
+              </Text>
+              <Text style={[styles.prepText, { color: colors.foreground, fontFamily: 'Almarai_400Regular', textAlign: outRTL ? 'right' : 'left' }]}>
+                {result.teacherPreparation}
+              </Text>
+            </View>
+          ) : null}
+
           {/* CTA */}
           <Pressable
             onPress={handleStartPresentation}
-            style={({ pressed }) => [styles.ctaBtn, { backgroundColor: ACCENT, borderRadius: colors.radius, flexDirection: isRTL ? 'row-reverse' : 'row', opacity: pressed ? 0.88 : 1 }]}
+            style={({ pressed }) => [styles.ctaBtn, { backgroundColor: ACCENT_FILL, borderRadius: colors.radius, flexDirection: isRTL ? 'row-reverse' : 'row', opacity: pressed ? 0.88 : 1 }]}
           >
-            <Ionicons name="play-circle" size={22} color="#fff" />
-            <Text style={[styles.ctaText, { fontFamily: 'Cairo_700Bold' }]}>{t('startPresentation')}</Text>
+            <Ionicons name="play-circle" size={24} color="#fff" />
+            <Text style={[styles.ctaText, { fontFamily: 'ReadexPro_700Bold' }]}>{t('startPresentation')}</Text>
           </Pressable>
 
           <Pressable
-            onPress={generate}
+            onPress={() => generate({ regenerate: true })}
             style={[styles.regenBtn, { borderColor: ACCENT, borderRadius: colors.radius, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
           >
             <Ionicons name="refresh-outline" size={16} color={ACCENT} />
-            <Text style={[styles.regenText, { color: ACCENT, fontFamily: 'Cairo_600SemiBold' }]}>{t('regenerateBtn')}</Text>
+            <Text style={[styles.regenText, { color: ACCENT, fontFamily: 'ReadexPro_600SemiBold' }]}>{t('regenerateBtn')}</Text>
           </Pressable>
         </View>
       )}
@@ -299,29 +443,28 @@ export default function ClassroomBuilderScreen() {
 function StatItem({ icon, label, accent }: { icon: keyof typeof Ionicons.glyphMap; label: string; accent: string }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-      <Ionicons name={icon} size={13} color={accent} />
-      <Text style={{ fontSize: 12, color: accent, fontFamily: 'Cairo_500Medium' }}>{label}</Text>
+      <Ionicons name={icon} size={14} color={accent} />
+      <Text style={{ fontSize: 12, color: accent, fontFamily: 'ReadexPro_500Medium' }}>{label}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { paddingHorizontal: 20, paddingBottom: 24 },
-  backBtn: { width: 40, height: 40, justifyContent: 'center', marginBottom: 8 },
   form: { padding: 20 },
-  loadingBox: { alignItems: 'center', gap: 12, padding: 20, borderWidth: 1, marginBottom: 16 },
-  loadingText: { fontSize: 14 },
   readyBanner: { alignItems: 'center', gap: 8, padding: 14, borderWidth: 1, marginBottom: 14 },
   readyText: { fontSize: 14 },
   previewCard: { borderWidth: 1, padding: 16, marginBottom: 12 },
-  previewTitle: { fontSize: 17, marginBottom: 6 },
+  previewTitle: { fontSize: TYPE.bodyLg, marginBottom: 6 },
   previewObj: { fontSize: 13, lineHeight: 20, marginBottom: 14 },
   statsRow: { borderTopWidth: 1, paddingTop: 12, flexDirection: 'row', gap: 16 },
   sectionCard: { borderWidth: 1, padding: 14, marginBottom: 12 },
-  sectionLabel: { fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 8 },
+  sectionLabel: { fontSize: 12, textTransform: 'uppercase', marginBottom: 8 },
   bullet: { gap: 8, marginBottom: 5, alignItems: 'flex-start' },
   dot: { width: 5, height: 5, borderRadius: 3, marginTop: 8, flexShrink: 0 },
   bulletText: { flex: 1, fontSize: 13, lineHeight: 20 },
+  // No `flex: 1`: this one is a paragraph in a column, not a bullet's second
+  // child in a row, and flexing it there collapses its height.
+  prepText: { fontSize: 13, lineHeight: 20 },
   ctaBtn: { alignItems: 'center', justifyContent: 'center', gap: 10, padding: 16, marginBottom: 10 },
   ctaText: { color: '#fff', fontSize: 16 },
   regenBtn: { alignItems: 'center', gap: 8, padding: 14, borderWidth: 1.5 },
