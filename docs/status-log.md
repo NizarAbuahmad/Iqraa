@@ -71,6 +71,24 @@ recall but its digit makes it application. The maths bank's own fallbacks (to a 
 are unchanged; only chemistry was measured drifting. The template questions («ما المفاهيم الأساسية التي يقوم عليها…»)
 are as before. The live path is untouched.
 
+## Specific-heat lab (مختبر الحرارة النوعية) added to Grade 10 Chemistry S2 (u5_l2) — 2026-12-20
+
+**What.** A static Arabic RTL canvas + WebAudio lab at `artifacts/mobile/public/lessons/grade-10/chemistry/u5_l2-heat/`
+(served at `/lessons/grade-10/chemistry/u5_l2-heat/`) for lesson «الطاقة الممتصة والطاقة المنبعثة من المادة»: the same energy
+given to a chosen substance and to water (two thermometers, two tones), `q = s × m × Δt` with the book's three worked
+examples as presets, the calorimeter experiment that measures copper's specific heat (with a heat-loss slider), and a
+six-question quiz (four generated with fresh numbers). Same engine as the other labs. No new dependency, no `_headers` change.
+
+**Verified.** Headless Chrome, desktop 1100×900 and phone 390×844: no script errors (only the sandbox's blocked Google Fonts
+request and a favicon 404); the three presets give 418, 337.5 and −19 J, as printed on pp.55-56 of the book; with no loss the
+calorimeter returns exactly 0.38 J/g·°C and with 10 % loss 0.342; the audio context runs; quiz answered from its own state
+scores 6/6 on both viewports. Screenshots of every stage were read, and two overlaps found on the phone were fixed.
+
+**Not verified.** Sound, music and speech by ear (headless has no output or Arabic voice); a real phone. The specific heats,
+the formula and the examples are from student book S2 pp.54-61; the masses, energies, the ball's mass and the heat-loss
+percentage are illustrative and the screen says so. The book's «أتحقق» question 1 (150 g aluminium) was not used because its
+start temperature is missing from the extracted text.
+
 ## Energy lab (مختبر طاقة التفاعلات) added to Grade 10 Chemistry S2 (u5_l1) — 2026-12-20
 
 **What.** A static Arabic RTL canvas + WebAudio lab at `artifacts/mobile/public/lessons/grade-10/chemistry/u5_l1-energy/`
