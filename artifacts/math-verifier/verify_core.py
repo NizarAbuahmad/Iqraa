@@ -51,6 +51,44 @@ class UnsafeExpressionError(ValueError):
     """The text is not maths this service is willing to hand to `parse_expr`."""
 
 
+# ── Resource guards ──────────────────────────────────────────────────────────
+# The character and name checks above stop code execution; they do not stop an
+# expression that is plainly maths and takes forever. `parse_expr(..., evaluate=
+# True)` computes as it parses, so `9**9**9**9`, `10**10**8` or
+# `factorial(999999999)` pass every check above and then run until the 2 s
+# timeout in app.py kills the (single) worker — which must re-import SymPy
+# before the next request is served. Anyone able to POST here could therefore
+# keep verification down with a request a second. These three rules refuse the
+# shapes that do it, before SymPy runs. A Grade-10 key has none of them.
+#
+# A power tower: two power operators with nothing but operands between them
+# (`a**b**c`, `a^b^c`). `x**2*y**2` and `(x+1)**2 + (x-1)**2` have an operator
+# of another kind between their powers and are not matched.
+_POW = r"(?:\*\*|\^)"
+# One whole operand: a number or a name — not `2y`, which is `2*y` (so `x^2y^2`
+# is x²·y², not a tower). Opening parentheses are allowed before it, to catch
+# `9**(9**9)` as well as `9**9**9`.
+_ATOM = r"(?:\d+(?:\.\d+)?|[A-Za-z_]\w*)"
+_POWER_TOWER = re.compile(rf"{_POW}\s*\(*\s*{_ATOM}\s*{_POW}")
+# An exponent written as a long integer: `9**99999`, `2^123456`.
+_BIG_EXPONENT = re.compile(rf"{_POW}\s*\(?\s*\d{{5,}}")
+# `factorial(` followed by whatever precedes the next parenthesis.
+_FACTORIAL_CALL = re.compile(r"\bfactorial\s*\(\s*([^()]*)")
+_FACTORIAL_OK = re.compile(r"\s*(?:\d{1,3}|[A-Za-z])\s*")
+
+
+def _assert_cheap(text: str) -> None:
+    if _POWER_TOWER.search(text):
+        raise UnsafeExpressionError("stacked powers are not supported")
+    if _BIG_EXPONENT.search(text):
+        raise UnsafeExpressionError("exponent too large")
+    for arg in _FACTORIAL_CALL.findall(text):
+        # A short integer or a single variable. `factorial(factorial(9))`
+        # leaves the word `factorial` here, which fails this match.
+        if not _FACTORIAL_OK.fullmatch(arg):
+            raise UnsafeExpressionError("factorial argument must be a small integer")
+
+
 def assert_safe_expr_text(text: str) -> None:
     if len(text) > MAX_EXPR_LENGTH:
         raise UnsafeExpressionError("expression too long")
@@ -58,6 +96,7 @@ def assert_safe_expr_text(text: str) -> None:
         raise UnsafeExpressionError("unsupported characters")
     if "__" in text or _ATTRIBUTE.search(text):
         raise UnsafeExpressionError("attribute access is not an expression")
+    _assert_cheap(text)
     for ident in _IDENT.findall(text):
         if ident in _ALLOWED_NAMES:
             continue

@@ -40,6 +40,532 @@ const ALL_ROLES: readonly TourRole[] = ['teacher', 'student', 'parent'];
 /** Newest first. Append above the top entry; never edit an `id` that has shipped. */
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: 'question-figures-charts-classes',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-20',
+    roles: ['teacher'],
+    titleKey: 'whatsNewFiguresChartsClassesTitle',
+    bodyKey: 'whatsNewFiguresChartsClassesBody',
+    route: '/ai-tools/worksheet',
+  },
+  {
+    id: 'slides-export-answer-reveal',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-19',
+    roles: ['teacher'],
+    titleKey: 'whatsNewExportRevealTitle',
+    bodyKey: 'whatsNewExportRevealBody',
+    route: '/ai-tools/slides',
+  },
+  {
+    id: 'live-team-mode',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-18',
+    roles: ['teacher'],
+    titleKey: 'whatsNewLiveTeamsTitle',
+    bodyKey: 'whatsNewLiveTeamsBody',
+    // No `route`: a live game starts from a deck's presenter, there is no screen to jump to.
+  },
+  {
+    id: 'arabic-corner-audio',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-18',
+    roles: ['teacher', 'student'],
+    titleKey: 'whatsNewArabicAudioTitle',
+    bodyKey: 'whatsNewArabicAudioBody',
+    route: '/curriculum/arabic',
+  },
+  {
+    id: 'say-it-back-activity',
+    date: '2026-12-18',
+    roles: ['teacher'],
+    titleKey: 'whatsNewSayItBackTitle',
+    bodyKey: 'whatsNewSayItBackBody',
+    route: '/ai-tools/activity',
+
+  },
+  {
+    id: 'solution-chain-activity',
+    date: '2026-12-17',
+    roles: ['teacher'],
+    titleKey: 'whatsNewSolutionChainTitle',
+    bodyKey: 'whatsNewSolutionChainBody',
+    route: '/ai-tools/activity',
+  },
+  {
+    id: 'class-goal',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-16',
+    roles: ['teacher', 'student'],
+    titleKey: 'whatsNewClassGoalTitle',
+    bodyKey: 'whatsNewClassGoalBody',
+    // No `route`: the only screen both roles may open is `/school`, which a teacher's tab bar hides, and
+    // the teacher's card lives on a class's «الواجبات» tab. The dialog just tells them; the card is where they look.
+
+  },
+  {
+    id: 'teaching-strategies',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-13',
+    roles: ['teacher'],
+    titleKey: 'whatsNewTeachingStrategiesTitle',
+    bodyKey: 'whatsNewTeachingStrategiesBody',
+    route: '/teaching-strategies',
+    toolId: 'teaching-strategies',
+  },
+  {
+    id: 'rescue-mistakes',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-12',
+    roles: ['student'],
+    titleKey: 'whatsNewRescueTitle',
+    bodyKey: 'whatsNewRescueBody',
+    route: '/my-exams',
+  },
+  {
+    id: 'arabic-corner-letters',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-12',
+    roles: ['teacher', 'student'],
+    titleKey: 'whatsNewArabicTitle',
+    bodyKey: 'whatsNewArabicBody',
+    route: '/curriculum/arabic',
+  },
+  {
+    // No `route`: the dialog opens on the student's home, and the tile is in the library.
+    id: 'lesson-summary',
+    // The day it merges — a later day stays hidden until it comes; re-date it if the merge is another day.
+    date: '2026-12-11',
+    roles: ['student'],
+    titleKey: 'whatsNewLessonSummaryTitle',
+    bodyKey: 'whatsNewLessonSummaryBody',
+  },
+  {
+    id: 'music-room-staff',
+    // The day it merges: re-date it if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-11',
+    roles: ['teacher', 'student'],
+    titleKey: 'whatsNewMusicStaffTitle',
+    bodyKey: 'whatsNewMusicStaffBody',
+    route: '/curriculum/arts',
+  },
+  {
+    // No `route`: a live game starts from a deck's presenter, there is no screen to jump to.
+    id: 'live-game-debrief',
+    // The day it merges — a later day stays hidden until it comes; re-date it if the merge is another day.
+    date: '2026-12-11',
+    roles: ['teacher'],
+    titleKey: 'whatsNewLiveDebriefTitle',
+    bodyKey: 'whatsNewLiveDebriefBody',
+  },
+  {
+    id: 'teaching-methods',
+    date: '2026-12-10',
+    roles: ['teacher'],
+    titleKey: 'whatsNewTeachingMethodsTitle',
+    bodyKey: 'whatsNewTeachingMethodsBody',
+    route: '/ai-tools/teaching-methods',
+    toolId: 'teaching-methods',
+  },
+  {
+    // No `route`: the dialog opens on «المدرسة», where the card is.
+    id: 'student-path',
+    // The day it merges — a later day stays hidden until it comes; re-date it if the merge is another day.
+    date: '2026-12-10',
+    roles: ['student'],
+    titleKey: 'whatsNewStudentPathTitle',
+    bodyKey: 'whatsNewStudentPathBody',
+  },
+  {
+    // No `route`: the dialog opens on Create, where the checklist is. The body says "if you have no result yet",
+    // because a teacher with marked results never sees the checklist.
+    id: 'first-run-checklist',
+    // The day it merges — a later day stays hidden until it comes; re-date it if the merge is another day.
+    date: '2026-12-10',
+    roles: ['teacher'],
+    titleKey: 'whatsNewFirstRunTitle',
+    bodyKey: 'whatsNewFirstRunBody',
+  },
+  {
+    // No `route`: the dialog opens on Create, where the card is.
+    id: 'class-result-card',
+    date: '2026-12-10',
+    roles: ['teacher'],
+    titleKey: 'whatsNewClassResultTitle',
+    bodyKey: 'whatsNewClassResultBody',
+  },
+  {
+    id: 'remedial-worksheet',
+    // The day it merges — a later day stays hidden until it comes; re-date it if the merge is another day.
+    date: '2026-12-10',
+    roles: ['teacher'],
+    titleKey: 'whatsNewRemedialWorksheetTitle',
+    bodyKey: 'whatsNewRemedialWorksheetBody',
+    route: '/evaluations',
+  },
+  {
+    id: 'music-room',
+    // The day it merges: change this if the PR lands on a later day (a future date stays hidden until it comes).
+    date: '2026-12-09',
+    roles: ['teacher', 'student'],
+    titleKey: 'whatsNewMusicTitle',
+    bodyKey: 'whatsNewMusicBody',
+    route: '/curriculum/arts',
+  },
+  {
+    id: 'inside-outside-activity',
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewInsideOutsideTitle',
+    bodyKey: 'whatsNewInsideOutsideBody',
+    route: '/ai-tools/activity',
+  },
+  {
+    id: 'quiz-to-class',
+    // The day it merges — a later day stays hidden until it comes; re-date it if the merge is another day.
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewQuizToClassTitle',
+    bodyKey: 'whatsNewQuizToClassBody',
+    route: '/ai-tools/quiz',
+  },
+  {
+    id: 'jigsaw-activity',
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewJigsawTitle',
+    bodyKey: 'whatsNewJigsawBody',
+    route: '/ai-tools/activity',
+  },
+  {
+    // No `route`: the dialog opens on this very screen, so «جرّبها» would lead nowhere.
+    id: 'simpler-create',
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewSimplerCreateTitle',
+    bodyKey: 'whatsNewSimplerCreateBody',
+  },
+  {
+    id: 'question-figures-slides',
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewFiguresSlidesTitle',
+    bodyKey: 'whatsNewFiguresSlidesBody',
+    route: '/ai-tools/slides',
+  },
+  {
+    id: 'question-figures-triangle',
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewFiguresTriangleTitle',
+    bodyKey: 'whatsNewFiguresTriangleBody',
+    route: '/ai-tools/worksheet',
+  },
+  {
+    id: 'question-figures-hundred',
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewFiguresHundredTitle',
+    bodyKey: 'whatsNewFiguresHundredBody',
+    route: '/ai-tools/worksheet',
+  },
+  {
+    id: 'whiteboard-instruments',
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewBoardInstrumentsTitle',
+    bodyKey: 'whatsNewBoardInstrumentsBody',
+    route: '/ai-tools/whiteboard',
+  },
+  {
+    id: 'four-tab-bar',
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewNewNavTitle',
+    bodyKey: 'whatsNewNewNavBody',
+    route: '/my-classes',
+  },
+  {
+    id: 'question-figures-charts-more',
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewFiguresChartsMoreTitle',
+    bodyKey: 'whatsNewFiguresChartsMoreBody',
+    route: '/ai-tools/worksheet',
+  },
+  {
+    id: 'question-figures-charts',
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewFiguresChartsTitle',
+    bodyKey: 'whatsNewFiguresChartsBody',
+    route: '/ai-tools/worksheet',
+  },
+  {
+    id: 'question-figures-early',
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewFiguresEarlyTitle',
+    bodyKey: 'whatsNewFiguresEarlyBody',
+    route: '/ai-tools/worksheet',
+  },
+  {
+    id: 'question-figures-shapes',
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewFiguresShapesTitle',
+    bodyKey: 'whatsNewFiguresShapesBody',
+    route: '/ai-tools/worksheet',
+  },
+  {
+    id: 'draw-on-paper',
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewDrawOnPaperTitle',
+    bodyKey: 'whatsNewDrawOnPaperBody',
+    route: '/ai-tools/worksheet',
+  },
+  {
+    id: 'question-figures-angles',
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewFiguresAnglesTitle',
+    bodyKey: 'whatsNewFiguresAnglesBody',
+    route: '/ai-tools/worksheet',
+  },
+  {
+    id: 'whiteboard-tidy',
+    date: '2026-12-09',
+    roles: ['teacher'],
+    titleKey: 'whatsNewBoardTidyTitle',
+    bodyKey: 'whatsNewBoardTidyBody',
+    route: '/ai-tools/whiteboard',
+  },
+  {
+    id: 'readiness-check',
+    date: '2026-12-08',
+    roles: ['teacher'],
+    titleKey: 'whatsNewReadinessTitle',
+    bodyKey: 'whatsNewReadinessBody',
+    route: '/ai-tools/lesson-plan',
+  },
+  {
+    id: 'prior-review-routine',
+    date: '2026-12-08',
+    roles: ['teacher'],
+    titleKey: 'whatsNewPriorReviewTitle',
+    bodyKey: 'whatsNewPriorReviewBody',
+    route: '/ai-tools/lesson-plan',
+  },
+  {
+    id: 'whiteboard-arabic-graph',
+    date: '2026-12-08',
+    roles: ['teacher'],
+    titleKey: 'whatsNewBoardArabicTitle',
+    bodyKey: 'whatsNewBoardArabicBody',
+    route: '/ai-tools/whiteboard',
+  },
+  {
+    id: 'reciprocal-activity',
+    date: '2026-12-08',
+    roles: ['teacher'],
+    titleKey: 'whatsNewReciprocalTitle',
+    bodyKey: 'whatsNewReciprocalBody',
+    route: '/ai-tools/activity',
+  },
+  {
+    id: 'iqrra-new-look',
+    date: '2026-12-08',
+    roles: ['teacher', 'student', 'parent'],
+    titleKey: 'whatsNewNewLookTitle',
+    bodyKey: 'whatsNewNewLookBody',
+  },
+  {
+    id: 'whiteboard-select-texts',
+    date: '2026-12-08',
+    roles: ['teacher'],
+    titleKey: 'whatsNewBoardTextsTitle',
+    bodyKey: 'whatsNewBoardTextsBody',
+    route: '/ai-tools/whiteboard',
+  },
+  {
+    id: 'whiteboard-multi-select',
+    date: '2026-12-08',
+    roles: ['teacher'],
+    titleKey: 'whatsNewBoardMultiTitle',
+    bodyKey: 'whatsNewBoardMultiBody',
+    route: '/ai-tools/whiteboard',
+  },
+  {
+    id: 'whiteboard-edit-pages',
+    date: '2026-12-07',
+    roles: ['teacher'],
+    titleKey: 'whatsNewBoardEditTitle',
+    bodyKey: 'whatsNewBoardEditBody',
+    route: '/ai-tools/whiteboard',
+  },
+  {
+    id: 'numbered-heads-activity',
+    date: '2026-12-07',
+    roles: ['teacher'],
+    titleKey: 'whatsNewNumberedHeadsTitle',
+    bodyKey: 'whatsNewNumberedHeadsBody',
+    route: '/ai-tools/activity',
+  },
+  {
+    id: 'school-review',
+    date: '2026-12-06',
+    roles: ['teacher'],
+    titleKey: 'whatsNewSchoolReviewTitle',
+    bodyKey: 'whatsNewSchoolReviewBody',
+    route: '/my-school',
+  },
+  {
+    id: 'answer-diagnosis',
+    date: '2026-12-06',
+    roles: ['teacher'],
+    titleKey: 'whatsNewDiagnoseTitle',
+    bodyKey: 'whatsNewDiagnoseBody',
+    route: '/evaluations',
+  },
+  {
+    id: 'fishbowl-activity',
+    date: '2026-12-06',
+    roles: ['teacher'],
+    titleKey: 'whatsNewFishbowlTitle',
+    bodyKey: 'whatsNewFishbowlBody',
+    route: '/ai-tools/activity',
+  },
+  {
+    id: 'whiteboard-graph',
+    date: '2026-12-06',
+    roles: ['teacher'],
+    titleKey: 'whatsNewBoardGraphTitle',
+    bodyKey: 'whatsNewBoardGraphBody',
+    route: '/ai-tools/whiteboard',
+  },
+  {
+    id: 'whiteboard-select',
+    date: '2026-12-06',
+    roles: ['teacher'],
+    titleKey: 'whatsNewBoardSelectTitle',
+    bodyKey: 'whatsNewBoardSelectBody',
+    route: '/ai-tools/whiteboard',
+  },
+  {
+    id: 'gallery-walk-activity',
+    date: '2026-12-06',
+    roles: ['teacher'],
+    titleKey: 'whatsNewGalleryWalkTitle',
+    bodyKey: 'whatsNewGalleryWalkBody',
+    route: '/ai-tools/activity',
+  },
+  {
+    id: 'press-conference-activity',
+    date: '2026-12-05',
+    roles: ['teacher'],
+    titleKey: 'whatsNewPressConferenceTitle',
+    bodyKey: 'whatsNewPressConferenceBody',
+    route: '/ai-tools/activity',
+  },
+  {
+    id: 'skills-corner',
+    date: '2026-12-05',
+    roles: ['teacher'],
+    titleKey: 'whatsNewSkillsTitle',
+    bodyKey: 'whatsNewSkillsBody',
+    route: '/curriculum/skills',
+  },
+  {
+    id: 'blended-teaching-styles',
+    // The Amman day this merges. Edit it if the merge is on another day; a later day stays hidden until it comes.
+    date: '2026-12-05',
+    roles: ['teacher'],
+    titleKey: 'whatsNewBlendedStylesTitle',
+    bodyKey: 'whatsNewBlendedStylesBody',
+    route: '/ai-tools/lesson-plan',
+  },
+  {
+    id: 'think-pair-share-activity',
+    date: '2026-12-04',
+    roles: ['teacher'],
+    titleKey: 'whatsNewThinkPairShareTitle',
+    bodyKey: 'whatsNewThinkPairShareBody',
+    route: '/ai-tools/activity',
+  },
+  {
+    id: 'peer-teaching-activity',
+    date: '2026-12-04',
+    roles: ['teacher'],
+    titleKey: 'whatsNewPeerTeachingTitle',
+    bodyKey: 'whatsNewPeerTeachingBody',
+    route: '/ai-tools/activity',
+  },
+  {
+    id: 'student-report',
+    date: '2026-12-04',
+    roles: ['teacher'],
+    titleKey: 'whatsNewStudentReportTitle',
+    bodyKey: 'whatsNewStudentReportBody',
+    route: '/classes',
+  },
+  {
+    id: 'homework-instant-feedback',
+    date: '2026-12-04',
+    roles: ['teacher'],
+    titleKey: 'whatsNewHomeworkFeedbackTitle',
+    bodyKey: 'whatsNewHomeworkFeedbackBody',
+    route: '/classes',
+  },
+  {
+    id: 'speaking-activities',
+    date: '2026-12-04',
+    roles: ['teacher'],
+    titleKey: 'whatsNewSpeakingActivitiesTitle',
+    bodyKey: 'whatsNewSpeakingActivitiesBody',
+    route: '/ai-tools/activity',
+  },
+  {
+    id: 'lesson-library-after-generate',
+    date: '2026-12-04',
+    roles: ['teacher'],
+    titleKey: 'whatsNewLessonLibraryTitle',
+    bodyKey: 'whatsNewLessonLibraryBody',
+    route: '/ai-tools/worksheet',
+  },
+  {
+    id: 'lab-grades-and-media',
+    date: '2026-12-04',
+    roles: ['teacher', 'student'],
+    titleKey: 'whatsNewLabGradesTitle',
+    bodyKey: 'whatsNewLabGradesBody',
+    route: '/curriculum/lab',
+  },
+  {
+    id: 'academy',
+    date: '2026-12-03',
+    roles: ['teacher'],
+    titleKey: 'whatsNewAcademyTitle',
+    bodyKey: 'whatsNewAcademyBody',
+    route: '/academy',
+  },
+  {
+    id: 'whiteboard-shapes',
+    date: '2026-11-27',
+    roles: ['teacher'],
+    titleKey: 'whatsNewBoardShapesTitle',
+    bodyKey: 'whatsNewBoardShapesBody',
+    route: '/ai-tools/whiteboard',
+  },
+  {
+    id: 'exam-total-marks',
+    date: '2026-11-27',
+    roles: ['teacher'],
+    titleKey: 'whatsNewExamTotalTitle',
+    bodyKey: 'whatsNewExamTotalBody',
+    route: '/evaluations',
+  },
+  {
     id: 'instant-feedback-teacher',
     date: '2026-11-26',
     roles: ['teacher'],
@@ -272,6 +798,26 @@ export function entriesFor(role: TourRole, now: number, entries: readonly WhatsN
   return entries
     .filter(e => e.roles.includes(role) && entryTime(e.date) <= now)
     .sort((a, b) => entryTime(b.date) - entryTime(a.date));
+}
+
+/**
+ * What Profile → «ما الجديد» lists for an account. A teacher, student or parent gets
+ * their own role's entries and can open each one. An admin has no tour role, so the
+ * list used to be empty; they read the teacher entries (the product's main surface)
+ * as plain notes, with no «جرّبها» link, because the routes are teacher screens an
+ * admin account may not be allowed to open. The dialog never shows for an admin.
+ */
+export function profileWhatsNewFor(
+  userRole: string | null | undefined,
+  now: number,
+  entries: readonly WhatsNewEntry[] = offeredWhatsNew(),
+): { entries: WhatsNewEntry[]; canTry: boolean } {
+  const role = tourRoleOf(userRole);
+  if (role) return { entries: entriesFor(role, now, entries), canTry: true };
+  if (userRole === 'school_admin' || userRole === 'system_admin') {
+    return { entries: entriesFor('teacher', now, entries), canTry: false };
+  }
+  return { entries: [], canTry: false };
 }
 
 /**

@@ -57,7 +57,7 @@ export function Stepper({ label, options, index, onChange, accent }: StepperProp
         onPress={() => step(kind === 'less' ? index - 1 : index + 1)}
         style={[
           styles.button,
-          { backgroundColor: colors.muted, borderColor: colors.border, opacity: disabled ? 0.4 : 1 },
+          { backgroundColor: colors.muted, borderColor: colors.controlBorder, opacity: disabled ? 0.4 : 1 },
         ]}
       >
         <Ionicons name={kind === 'less' ? 'remove' : 'add'} size={ICON.lg} color={ink} />

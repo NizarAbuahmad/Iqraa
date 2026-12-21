@@ -12,6 +12,7 @@
  * list, opposite behaviour on empty — sharing it would mean a prop that flips
  * the component's whole point.
  */
+import { TYPE } from '@/constants/theme';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -244,7 +245,7 @@ const styles = StyleSheet.create({
   card: { width: '100%', maxWidth: 440, borderRadius: 16, padding: 20, gap: 12 },
   head: { alignItems: 'center', gap: 10 },
   title: { fontSize: 18 },
-  hint: { fontSize: 15, lineHeight: 24 },
+  hint: { fontSize: TYPE.body, lineHeight: 24 },
   row: {
     alignItems: 'center',
     gap: 10,

@@ -96,6 +96,8 @@ export interface AudioCacheOptions {
   now?: () => number;
   capBytes?: number;
   version?: number;
+  /** The folder under the app's cache directory. Another corner's cache passes its own, so the two never sweep each other. */
+  root?: string;
   failures?: FailureMemory;
 }
 
@@ -105,7 +107,8 @@ export function createAudioCache(opts: AudioCacheOptions): AudioCache {
   const capBytes = opts.capBytes ?? AUDIO_CACHE_CAP_BYTES;
   const version = opts.version ?? AUDIO_CACHE_VERSION;
   const failures = opts.failures ?? createFailureMemory(now);
-  const dir: FsPath = [AUDIO_CACHE_ROOT, audioCacheFolder(version)];
+  const root = opts.root ?? AUDIO_CACHE_ROOT;
+  const dir: FsPath = [root, audioCacheFolder(version)];
   const at = (name: string): FsPath => [...dir, name];
 
   /** slug → what is on disk. Null until the folder has been read (once per session). */
@@ -131,8 +134,8 @@ export function createAudioCache(opts: AudioCacheOptions): AudioCache {
   /** Reads the folder once: drops other versions, half-downloads and too-small files, then trims to the cap. */
   function load(): Map<string, { size: number; lastUsed: number }> {
     if (index) return index;
-    for (const name of staleVersionEntries(fs.listDir([AUDIO_CACHE_ROOT]).map(e => e.name), version)) {
-      tryRemove([AUDIO_CACHE_ROOT, name]);
+    for (const name of staleVersionEntries(fs.listDir([root]).map(e => e.name), version)) {
+      tryRemove([root, name]);
     }
     fs.ensureDir(dir);
     const found = new Map<string, { size: number; lastUsed: number }>();

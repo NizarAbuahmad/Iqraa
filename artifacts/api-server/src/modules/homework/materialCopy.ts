@@ -17,6 +17,8 @@ const ANSWER_FIELDS = new Set([
   "explanation", "solution", "unlockCode", "teacherNotes", "teacherTips",
   // WorksheetQuestionFormat: match → pairs, spot_error → wrongStep/fix/why.
   "pairs", "wrongStep", "fix", "why",
+  // WorksheetQuestionFormat draw → the finished figure (the `blank` is the student's paper and stays).
+  "finished",
 ]);
 
 function isRecord(v: unknown): v is Record<string, unknown> {

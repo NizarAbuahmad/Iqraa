@@ -232,6 +232,48 @@
       "when": 1795635594032,
       "tag": "0032_steep_sheva_callister",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1795792381168,
+      "tag": "0033_complex_ulik",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796408627103,
+      "tag": "0034_bent_hellcat",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1796419692284,
+      "tag": "0035_zippy_unus",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1796545871687,
+      "tag": "0036_sleepy_surge",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797186249900,
+      "tag": "0037_colossal_scorpion",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797576039181,
+      "tag": "0038_dear_george_stacy",
+      "breakpoints": true
     }
   ]
 }

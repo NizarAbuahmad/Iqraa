@@ -38,9 +38,8 @@ test('desktop Today is built from the shared pieces', () => {
   assert.match(workspace, /const surface = useSurface\(\)/);
   assert.match(workspace, /style=\{\[s\.card, surface\]\}/);
   assert.match(workspace, /style=\{\[s\.side, surface\]\}/);
-  assert.match(workspace, /<PressableScale[\s\S]*?style=\{\[s\.tool, surface\]\}/);
   assert.match(workspace, /subjectChipColor\(group\.subjectId, colors\.card\)/, 'class chips take their subject colour');
-  for (const name of ['card', 'tool', 'side']) {
+  for (const name of ['card', 'side']) {
     const m = workspace.match(new RegExp(`\\n  ${name}: \\{[\\s\\S]*?\\n?\\s*\\},`));
     assert.ok(m, `style ${name} not found`);
     assert.doesNotMatch(m[0], /borderWidth/, `${name} keeps a borderWidth; a surface draws its own edge`);

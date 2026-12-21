@@ -10,6 +10,7 @@
  * HTML: React logs a hydration error, and a click on the inner one can reach the
  * outer one's handler — which here would switch accounts instead of removing one.
  */
+import { TYPE } from '@/constants/theme';
 import React from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -47,7 +48,7 @@ export function AccountRow({
       </View>
 
       <View style={{ flex: 1, gap: 2 }}>
-        <Text numberOfLines={1} style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: 15, textAlign: align }}>
+        <Text numberOfLines={1} style={{ color: colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body, textAlign: align }}>
           {name}
         </Text>
         {email ? (

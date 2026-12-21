@@ -27,8 +27,10 @@ import { diagramGeometry, isDiagram } from './diagramGeometry.ts';
 import { drawPptxDiagram } from './pptxDiagram.ts';
 import { slideTeacherNotesText } from './deckNotes.ts';
 import { textDefaults, withTextDefaults } from './pptxText.ts';
+import { exportPages } from './deckReveal.ts';
 import { saveBlob } from './webSave.ts';
 import { creditSegments, type PhotoCredit } from './photoCredit.ts';
+import { splitFigureCaption } from './figureCaption.ts';
 import type { ActivitySlide, ClassroomActivity } from '@/services/ai/AIService';
 import { mathLineToUnicode, prettifySymPy } from '@/services/mathRender';
 import { trackEvent } from '@/services/analytics';
@@ -85,6 +87,7 @@ async function addSideImage(
   x: number,
   w: number,
   mutedHex: string,
+  textHex: string,
 ): Promise<void> {
   const dataUrl = await fetchAsDataUrl(slide.sideImageUrl!);
   if (!dataUrl) return;
@@ -92,9 +95,13 @@ async function addSideImage(
   const y = 1.35;
   s.addImage({ data: dataUrl, x, y, w, h, sizing: { type: 'contain', w, h } });
   if (slide.sideImageCaption) {
-    s.addText(captionRuns(slide.sideImageCaption, slide.sideImageCredit), {
-      x, y: y + h + 0.1, w, h: 0.35,
-      align: 'center', fontSize: 10, color: mutedHex,
+    // Tall enough for a figure note above its book citation (bookFigureNotes.ts):
+    // the side column is under 3 inches wide, so a 140-character note at 12 pt
+    // wraps to four or five lines before the citation. Top-aligned, so a
+    // one-line caption still sits right under the picture.
+    s.addText(figureCaptionRuns(slide.sideImageCaption, slide.sideImageCredit, 12, textHex), {
+      x, y: y + h + 0.1, w, h: 1.15,
+      align: 'center', valign: 'top', fit: 'shrink', fontSize: 10, color: mutedHex,
     });
   }
 }
@@ -140,6 +147,27 @@ function captionRuns(caption: string, credit?: PhotoCredit): Parameters<PptxSlid
 }
 
 /**
+ * A figure's caption as PowerPoint runs: an approved note (`splitFigureCaption`)
+ * at `noteSize` in the slide's text colour, then the citation on its own line
+ * at the box's small caption size. A caption with no note is `captionRuns`
+ * exactly, so photo credits and bare citations are unchanged.
+ */
+function figureCaptionRuns(
+  caption: string,
+  credit: PhotoCredit | undefined,
+  noteSize: number,
+  noteHex: string,
+): Parameters<PptxSlide['addText']>[0] {
+  const { note, citation } = splitFigureCaption(caption);
+  if (!note) return captionRuns(caption, credit);
+  const cite = captionRuns(citation, credit);
+  return [
+    { text: note, options: { fontSize: noteSize, color: noteHex, breakLine: true } },
+    ...(typeof cite === 'string' ? [{ text: cite }] : cite),
+  ];
+}
+
+/**
  * The scrim under a hero photo — its own constant, NOT `DECK_BG`. It was
  * `DECK_BG` while the deck was near-black, and when the palette went cream the
  * scrim went with it: a 75%-opaque cream wash with white text on top, which is
@@ -172,7 +200,7 @@ function addBlobs(s: PptxSlide, blobHex: string): void {
  */
 function addPlotChart(
   s: PptxSlide,
-  plot: VisualBlock,
+  plot: Exclude<VisualBlock, { kind: 'figure' }>,
   box: { x: number; y: number; w: number; h: number },
 ): void {
   // A check may carry a data chart rather than a curve («according to the
@@ -266,7 +294,9 @@ export async function exportDeckAsPptx(
   // itself now (see its comment) — forEach can't be awaited, so the fetch
   // would still be in flight when pptx.write() below runs and the image
   // would silently never make it into the file.
-  for (const [i, slide] of deck.slides.entries()) {
+  // A check becomes two slides, ask then answer (`exportPages`), so a teacher
+  // presenting the file reveals the answer with a click, as in the app.
+  for (const { slide, index: i, showAnswer } of exportPages(deck.slides)) {
     const s = pptx.addSlide();
     s.background = { color: P.bg };
     // The teacher's notes go in the speaker-notes pane, where PowerPoint's
@@ -656,8 +686,8 @@ export async function exportDeckAsPptx(
     // a content slide reached neither export until this existed — the drawing
     // was only ever wired into the graph branch above.
     // `visualForExport`: ارسم's curve (`visualOnReveal`) is its answer, so it
-    // is drawn only on a challenge slide that prints the answer beside it.
-    const slideVisual = visualForExport(slide);
+    // is drawn only on a challenge's answer slide.
+    const slideVisual = visualForExport(slide, showAnswer);
     // A plotted curve on a question or challenge slide: a check whose stem
     // says «في الرسم البياني الظاهر…» carries the commands for that figure
     // (see lessonSlides.ts), and those branches lay themselves out around it
@@ -699,8 +729,10 @@ export async function exportDeckAsPptx(
         });
       }
       if (slide.mediaCaption) {
-        s.addText(slide.mediaCaption, {
-          x: 0.8, y: 4.75, w: 8.4, h: 0.4, align: 'center', fontSize: 10, color: P.muted,
+        // Room for a figure note (14 pt, up to two lines) above its citation;
+        // see addSideImage. Top-aligned so a one-line caption keeps its place.
+        s.addText(figureCaptionRuns(slide.mediaCaption, undefined, 14, P.text), {
+          x: 0.8, y: 4.66, w: 8.4, h: 0.88, align: 'center', valign: 'top', fit: 'shrink', fontSize: 10, color: P.muted,
         });
       }
       continue;
@@ -794,7 +826,8 @@ export async function exportDeckAsPptx(
       });
       if (slidePlot) addPlotChart(s, slidePlot, { x: 2.4, y: 1.85, w: 5.2, h: 1.7 });
       const answerTop = slidePlot ? 3.65 : 2.4;
-      if (slide.answer) {
+      // The ask slide stops at the stem; the answer card is on the next one.
+      if (slide.answer && showAnswer) {
         // The book's working-then-result chain, one numbered line per step
         // with the result beneath — see `workingSteps`. Not under a plot: the
         // card has no height to give once the curve has taken its share.
@@ -842,8 +875,9 @@ export async function exportDeckAsPptx(
      * and printed its stem with no options, so the deck asked the class to
      * answer by letter and then showed no letters to answer with.
      *
-     * The correct option is marked, matching the challenge branch above —
-     * the exported file is the teacher's copy.
+     * The correct option is marked only on the answer slide that follows
+     * (`showAnswer`): the file is presented to the class, and it used to give
+     * every answer away.
      */
     if (slide.type === 'question') {
       const options = slide.options ?? [];
@@ -860,7 +894,7 @@ export async function exportDeckAsPptx(
       const rowGap = slidePlot ? 0.07 : 0.12;
       const top = slidePlot ? 3.3 : 2.15;
       options.forEach((opt, i) => {
-        const correct = i === slide.correctIndex;
+        const correct = showAnswer && i === slide.correctIndex;
         const y = top + i * (rowH + rowGap);
         s.addShape('roundRect', {
           x: 2.0, y, w: 6.0, h: rowH,
@@ -879,7 +913,7 @@ export async function exportDeckAsPptx(
           fontSize: 13, color: correct ? 'FFFFFF' : P.text, bold: correct,
         });
       });
-      if (slide.verified) {
+      if (slide.verified && showAnswer) {
         const verifiedColor = slide.verifiedBy === 'symbolic' ? '22C55E' : P.muted;
         s.addText(
           slide.verifiedBy === 'symbolic'
@@ -950,7 +984,7 @@ export async function exportDeckAsPptx(
         })),
         { x: textX0, y: 1.15, w: 8.4 * COL, h: 4.0, align: rtlAlign, valign: 'top' },
       );
-      if (hasSide) await addSideImage(s, slide, sideX, sideW, P.muted);
+      if (hasSide) await addSideImage(s, slide, sideX, sideW, P.muted, P.text);
       continue;
     }
 
@@ -993,7 +1027,7 @@ export async function exportDeckAsPptx(
       }
       y += h + GAP;
     }
-    if (hasSide) await addSideImage(s, slide, sideX, sideW, P.muted);
+    if (hasSide) await addSideImage(s, slide, sideX, sideW, P.muted, P.text);
   }
 
   const outFilename = `${filename}.pptx`;

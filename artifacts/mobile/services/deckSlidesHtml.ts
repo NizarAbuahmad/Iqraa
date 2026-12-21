@@ -21,8 +21,10 @@ import { isBulletLine, looksLikeEquation, splitEmoji, stripBullet, workingSteps 
 import { asPhotoHero, resolveSlideLayout } from './slideLayout.ts';
 import { deckIconSvg, iconForGlyph, isSectionIconName, type DeckIconName } from './deckIcons.ts';
 import { slideTeacherNotes } from './deckNotes.ts';
+import { exportPages } from './deckReveal.ts';
 import type { ActivitySlide, ClassroomActivity } from './ai/AIService.ts';
 import { creditSegments, type PhotoCredit } from './photoCredit.ts';
+import { splitFigureCaption } from './figureCaption.ts';
 import { hasArabicLetter, hasRenderableMath, isolateForeignRuns, mathLineToHtml, MATH_HTML_STYLES, prettifySymPy } from './mathRender.ts';
 
 import { diagramTint, resolveDeckTheme, slideTypeAccent as deckSlideAccent } from './deckTheme.ts';
@@ -125,6 +127,17 @@ function captionHtml(caption: string, credit?: PhotoCredit): string {
   return segs
     .map(s => (s.url ? `<a href="${escAttr(s.url)}" style="color:inherit;text-decoration:underline">${esc(s.text)}</a>` : esc(s.text)))
     .join('');
+}
+
+/**
+ * A figure's caption: an approved note at reading size, then the citation as an
+ * ordinary small caption (`splitFigureCaption`). A caption with no note is
+ * `captionHtml` exactly, so photo credits and bare citations are unchanged.
+ */
+function figureCaptionHtml(caption: string, credit?: PhotoCredit): string {
+  const { note, citation } = splitFigureCaption(caption);
+  if (!note) return captionHtml(caption, credit);
+  return `<span class="deck-fig-note">${esc(note)}</span>${captionHtml(citation, credit)}`;
 }
 
 /**
@@ -291,7 +304,7 @@ export function buildDeckSlidesHTML(deck: ClassroomActivity, isAr: boolean): str
   const slidePlot = (slide: ActivitySlide, answerShown = false) => {
     if (slide.visualOnReveal && !answerShown) return '';
     const visual = visualForSlide(slide);
-    const svg = visual ? visualToSvg(visual, 640, 320) : '';
+    const svg = visual ? visualToSvg(visual, 640, 320, isAr ? 'ar' : 'en') : '';
     return svg ? `<div class="deck-plot">${svg}</div>` : '';
   };
 
@@ -307,7 +320,7 @@ export function buildDeckSlidesHTML(deck: ClassroomActivity, isAr: boolean): str
     // fetch and race.
     const svg = (() => {
       const visual = visualForSlide(slide);
-      return visual ? visualToSvg(visual, 640, 320) : '';
+      return visual ? visualToSvg(visual, 640, 320, isAr ? 'ar' : 'en') : '';
     })();
     return `<div class="deck-slide">
       ${deckHeader(slide.title, accent, slide.icon)}
@@ -325,7 +338,9 @@ export function buildDeckSlidesHTML(deck: ClassroomActivity, isAr: boolean): str
       ${footer(num)}</div>`;
   };
 
-  const challengeSlide = (slide: ActivitySlide, num: number) => {
+  // `showAnswer` false is the ask page of `exportPages`: the stem alone, the
+  // answer card on the page after it.
+  const challengeSlide = (slide: ActivitySlide, num: number, showAnswer: boolean) => {
     const accent = deckSlideAccent('challenge', T);
     const verifiedBadge = slide.verified ? `
       <div class="deck-verified" style="color:${slide.verifiedBy === 'symbolic' ? '#22C55E' : T.muted}">
@@ -338,7 +353,7 @@ export function buildDeckSlidesHTML(deck: ClassroomActivity, isAr: boolean): str
       <div class="deck-body deck-body-center">
         ${deckStem(slide.content)}
         ${slidePlot(slide)}
-        ${slide.answer ? `
+        ${slide.answer && showAnswer ? `
           <div class="deck-answer" style="border-color:${accent}44">
             <div class="deck-answer-label" style="color:${accent}">${L('الإجابة', 'Answer')}</div>
             ${deckAnswerBody(slide.answer, accent)}
@@ -355,7 +370,7 @@ export function buildDeckSlidesHTML(deck: ClassroomActivity, isAr: boolean): str
       ${deckHeader(slide.title, accent, slide.icon)}
       <div class="deck-body deck-body-center deck-body-media">
         <img class="deck-media-img" src="${escAttr(slide.mediaUrl ?? '')}" alt="${esc(slide.mediaCaption ?? '')}" />
-        ${slide.mediaCaption ? `<div class="deck-media-caption">${captionHtml(slide.mediaCaption, slide.mediaCredit)}</div>` : ''}
+        ${slide.mediaCaption ? `<div class="deck-media-caption">${figureCaptionHtml(slide.mediaCaption, slide.mediaCredit)}</div>` : ''}
       </div>
       ${footer(num)}</div>`;
   };
@@ -422,11 +437,11 @@ export function buildDeckSlidesHTML(deck: ClassroomActivity, isAr: boolean): str
    * a bare stem: the projected deck asked the class to answer by letter and
    * the PDF showed no letters to answer with.
    *
-   * The correct option is marked, matching what `challengeSlide` already does
-   * with worked-example answers — the exported file is the teacher's copy,
-   * and the live presenter is where the reveal is held back.
+   * The correct option is marked only on the answer page `exportPages` adds
+   * after it (`showAnswer`), as the live presenter marks it only on reveal: the
+   * PDF is projected to the class, and it used to give every answer away.
    */
-  const questionSlide = (slide: ActivitySlide, num: number) => {
+  const questionSlide = (slide: ActivitySlide, num: number, showAnswer: boolean) => {
     const accent = deckSlideAccent('question', T);
     const options = slide.options ?? [];
     const letters = isAr ? ['أ', 'ب', 'ج', 'د', 'هـ'] : ['A', 'B', 'C', 'D', 'E'];
@@ -442,7 +457,7 @@ export function buildDeckSlidesHTML(deck: ClassroomActivity, isAr: boolean): str
         ${slidePlot(slide)}
         <div class="deck-options">
           ${options.map((opt, i) => {
-            const correct = i === slide.correctIndex;
+            const correct = showAnswer && i === slide.correctIndex;
             return `<div class="deck-option${correct ? ' deck-option-correct' : ''}"${correct ? ` style="border-color:${accent}"` : ''}>
               <span class="deck-option-letter" style="color:${accent}">${letters[i] ?? String(i + 1)}</span>
               <span class="deck-option-text">${deckOptionText(opt)}</span>
@@ -450,7 +465,7 @@ export function buildDeckSlidesHTML(deck: ClassroomActivity, isAr: boolean): str
             </div>`;
           }).join('')}
         </div>
-        ${verifiedBadge}
+        ${showAnswer ? verifiedBadge : ''}
       </div>
       ${footer(num)}</div>`;
   };
@@ -624,7 +639,7 @@ export function buildDeckSlidesHTML(deck: ClassroomActivity, isAr: boolean): str
         <div class="split-text">${body}</div>
         <figure class="split-fig">
           <img src="${escAttr(slide.sideImageUrl)}" alt="${esc(slide.sideImageCaption ?? '')}"/>
-          ${slide.sideImageCaption ? `<figcaption>${captionHtml(slide.sideImageCaption, slide.sideImageCredit)}</figcaption>` : ''}
+          ${slide.sideImageCaption ? `<figcaption>${figureCaptionHtml(slide.sideImageCaption, slide.sideImageCredit)}</figcaption>` : ''}
         </figure>
       </div>
       ${footer(num)}</div>`;
@@ -642,7 +657,9 @@ export function buildDeckSlidesHTML(deck: ClassroomActivity, isAr: boolean): str
       ${footer(num)}</div>`;
   };
 
-  const slidesHtml = deck.slides.map((slide, i) => {
+  // A check is printed twice, ask then answer (`exportPages`); the answer page
+  // keeps the slide's number.
+  const slidesHtml = exportPages(deck.slides).map(({ slide, index: i, showAnswer }) => {
     const num = i + 1;
     if (i === 0) return titleSlide(slide, num);
     // Above the type branches, because a layout is a request about drawing and
@@ -653,8 +670,8 @@ export function buildDeckSlidesHTML(deck: ClassroomActivity, isAr: boolean): str
     const shaped = layoutSlide(slide, num);
     if (shaped) return shaped;
     if (slide.type === 'graph') return graphSlide(slide, num);
-    if (slide.type === 'challenge') return challengeSlide(slide, num);
-    if (slide.type === 'question') return questionSlide(slide, num);
+    if (slide.type === 'challenge') return challengeSlide(slide, num, showAnswer);
+    if (slide.type === 'question') return questionSlide(slide, num, showAnswer);
     if (slide.type === 'media' && slide.mediaKind === 'image') return mediaSlide(slide, num);
     if (slide.type === 'media' && slide.mediaKind === 'video') return videoSlide(slide, num);
     if (slide.type === 'media' && slide.mediaKind === 'audio') return audioSlide(slide, num);
@@ -824,7 +841,7 @@ html[dir="rtl"] .deck-flow-arrow svg { transform:scaleX(-1); }
 .split-text { flex:1 1 55%; min-width:0; display:flex; flex-direction:column; gap:10px; }
 .split-fig { flex:0 1 42%; margin:0; display:flex; flex-direction:column; align-items:center; gap:8px; }
 .split-fig img { max-width:100%; max-height:120mm; object-fit:contain; border-radius:10px; }
-.split-fig figcaption { font-size:12px; color:#6b7280; text-align:center; }
+.split-fig figcaption { font-size:12px; color:#6b7280; text-align:center; white-space:pre-line; }
 .deck-body-center { align-items:center; justify-content:center; text-align:center; }
 /* A text-only slide with room to spare: --fit is set inline by fitBodyPx and the
    block is centred in the body instead of hugging the header. */
@@ -852,6 +869,7 @@ html[dir="rtl"] .deck-flow-arrow svg { transform:scaleX(-1); }
    side margins, which stop a flex item stretching, so on a content slide it used
    to shrink to the SVG's own intrinsic size — a pie the size of a thumbnail. */
 .deck-plot { width:100%; margin:14px auto 0; max-width:660px; }
+.deck-plot svg { width:100%; height:auto; }
 .deck-verified { margin-top:12px; font-size:11px; font-weight:600; display:flex; flex-direction:column; align-items:center; gap:4px; }
 .deck-evidence { font-size:10px; color:${T.muted}; font-weight:400; }
 .deck-options { display:flex; flex-direction:column; gap:10px; margin-top:22px; min-width:560px; }
@@ -865,7 +883,9 @@ html[dir="rtl"] .deck-flow-arrow svg { transform:scaleX(-1); }
 .deck-graph-note { font-size:11px; color:${T.muted}; max-width:420px; line-height:1.7; }
 .deck-body-media { gap:16px; }
 .deck-media-img { max-width:80%; max-height:130mm; object-fit:cover; border-radius:12px; box-shadow:0 8px 24px rgba(34,48,60,0.18); }
-.deck-media-caption { font-size:11px; color:${T.muted}; }
+.deck-media-caption { font-size:11px; color:${T.muted}; white-space:pre-line; }
+.deck-fig-note { display:block; font-size:20px; line-height:1.55; color:${T.text}; margin:0 auto 6px; max-width:900px; }
+.split-fig .deck-fig-note { font-size:17px; }
 .deck-video-title { font-size:15px; color:${T.text}; max-width:520px; line-height:1.6; margin-bottom:20px; }
 .deck-video-link { display:inline-block; border:1.5px solid; border-radius:10px; padding:10px 22px; font-size:15px; font-weight:700; text-decoration:none; }
 .deck-video-url { font-size:10px; color:${T.muted}; margin-top:14px; word-break:break-all; max-width:420px; }

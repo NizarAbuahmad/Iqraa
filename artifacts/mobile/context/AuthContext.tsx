@@ -35,6 +35,7 @@ import {
 } from '@/services/savedAccounts';
 import { warmUpVerifier } from '@/services/ai/verifyMath';
 import { clearPendingLoginCode, savePendingLoginCode } from '@/services/pendingLoginCode';
+import { clearPending as clearPendingDestination } from '@/services/pendingDestinationStore';
 import { normalizeLoginCodeInput } from '@/services/loginCode';
 import { registerNotificationTapHandler, registerPushToken, unregisterPushToken } from '@/services/pushTokens';
 // Same package GoogleSignInButton uses — safe to import on web too, it ships
@@ -799,6 +800,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Ignore — device may never have used Google sign-in.
     }
+    // A "try it" destination left by one visitor must not open for the next person to sign in here.
+    await clearPendingDestination();
     await clearTokens();
     queryClient.clear();
     setUser(null);

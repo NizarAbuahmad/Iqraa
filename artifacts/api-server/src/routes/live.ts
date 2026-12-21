@@ -32,15 +32,19 @@ import { guardianApprovalEnabled } from "../lib/features.js";
 import { needsLinkLookup, pendingGuardian } from "../lib/guardianGate.ts";
 import { hasLiveRosterLink } from "../lib/rosterLinkState.ts";
 import { createRateLimiter } from "../lib/rateLimit";
+import { LIVE_JOIN_HOURLY } from "../lib/codeLookupLimits.ts";
 import { hashAccessToken, issueAccessToken, normalizeShareCode } from "../modules/assessment/studentView";
 import { hasRoom, isEnded, isExpired, normalizeName, playerView, scoreAnswer } from "../modules/live/rules.ts";
 import { loadScoreboard } from "../modules/live/store.ts";
+import { smallestTeam, teamSizes } from "../modules/live/teams.ts";
 import { isUniqueViolation } from "../lib/pgErrors.ts";
 
 const router = Router();
 
 // 240/min per IP, as /take: a whole school joins through one address.
 const joinLimiter = createRateLimiter({ windowMs: 60_000, max: 240, name: "live-join" });
+// An hourly ceiling too: 240/min alone is 14,400 code guesses an hour from one address.
+const joinHourlyLimiter = createRateLimiter(LIVE_JOIN_HOURLY);
 /**
  * Charged only when a request is REJECTED for an unknown code or token (see
  * `resolvePlayer`). There is deliberately no per-IP bucket on valid polls: three
@@ -108,7 +112,7 @@ async function studentUserId(req: Request): Promise<string | null> {
   }
 }
 
-router.post("/live/:code/join", joinLimiter, async (req, res) => {
+router.post("/live/:code/join", joinLimiter, joinHourlyLimiter, async (req, res) => {
   try {
     const game = await gameByCode(req.params["code"]);
     if (!game || isEnded(game, new Date())) return void gone(res);
@@ -126,17 +130,29 @@ router.post("/live/:code/join", joinLimiter, async (req, res) => {
        * The cap is counted under a lock on the game row, so two joins at 99
        * players cannot both get in: the second waits for the first to commit,
        * then counts again in a fresh statement. A kicked player frees a seat.
+       * The team count is read under the same lock, so a join and a deal
+       * cannot interleave.
        */
       const player = await db.transaction(async tx => {
         await tx.execute(sql`SELECT 1 FROM live_games WHERE id = ${game.id} FOR UPDATE`);
-        const [{ n } = { n: 0 }] = await tx
-          .select({ n: sql<number>`count(*)::int` })
+        // Read under the lock: the host may have dealt teams since `gameByCode`.
+        const [locked] = await tx
+          .select({ teamCount: liveGames.teamCount })
+          .from(liveGames)
+          .where(eq(liveGames.id, game.id))
+          .limit(1);
+        const members = await tx
+          .select({ teamIndex: livePlayers.teamIndex })
           .from(livePlayers)
           .where(and(eq(livePlayers.gameId, game.id), isNull(livePlayers.kickedAt)));
-        if (!hasRoom(Number(n))) return null;
+        if (!hasRoom(members.length)) return null;
+        // A game in team mode puts a late joiner in the smallest team; a game without teams leaves it null.
+        const teamCount = locked?.teamCount ?? null;
+        const teamIndex =
+          teamCount === null ? null : smallestTeam(teamSizes(members.map(m => m.teamIndex), teamCount));
         const [created] = await tx
           .insert(livePlayers)
-          .values({ gameId: game.id, name: name.name, nameKey: name.key, userId, tokenHash: hash })
+          .values({ gameId: game.id, name: name.name, nameKey: name.key, userId, tokenHash: hash, teamIndex })
           .returning({ id: livePlayers.id });
         return created ?? null;
       });

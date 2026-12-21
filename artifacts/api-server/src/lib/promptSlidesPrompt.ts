@@ -28,6 +28,9 @@
  */
 
 import { firstGradeClauseAr, firstGradeClauseEn } from "./firstGrade.ts";
+import { MAX_SLIDE_FIGURES, slideFigureBlockAr, slideFigureBlockEn, slideFigureKindsFor } from "./figurePrompt.ts";
+import { isSlideVisual, keepSlideFigure, slideKey, slideRole } from "./slideFigures.ts";
+import type { SlideFigureKind } from "@workspace/figure";
 
 /** Hard ceiling on slide count — also enforced server-side after parsing. */
 export const MAX_PROMPT_SLIDES = 20;
@@ -108,11 +111,12 @@ function cleanChart(raw: unknown): Record<string, unknown> | null {
  * More than three charts is cut to the first three — the prompt asks for two,
  * and a deck of charts is not the deck that was asked for.
  */
-export function sanitizeDeckStructure(activity: unknown): unknown {
+export function sanitizeDeckStructure(activity: unknown, opts: { slideFigures?: readonly SlideFigureKind[] } = {}): unknown {
   if (activity === null || typeof activity !== "object" || Array.isArray(activity)) return activity;
   const deck = activity as Record<string, unknown>;
   if (!Array.isArray(deck.slides)) return activity;
   let charts = 0;
+  let figures = 0;
   const slides = deck.slides.map(raw => {
     if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return raw;
     const slide = { ...(raw as Record<string, unknown>) };
@@ -129,7 +133,23 @@ export function sanitizeDeckStructure(activity: unknown): unknown {
       delete slide.layout;
     }
     if (slide.icon !== undefined && !(DECK_ICON_NAMES as readonly string[]).includes(slide.icon as string)) delete slide.icon;
-    if (slide.visual !== undefined) {
+    if (slide.visual !== undefined && isSlideVisual(slide.visual)) {
+      // A built-in drawing: kept only if this request was offered its kind, whole and through the shared gate,
+      // not under a layout that fills the screen, and (on a slide that asks) with a key that fits it. The app
+      // draws a slide figure as `{ kind: 'figure', figure }` and drops a bare one, so the server wraps it.
+      // `visualOnReveal` is for a curve that IS the answer; no figure has an answer view yet, so it never hides one.
+      const role = slideRole(slide.type);
+      const figure = !slide.layout && figures < MAX_SLIDE_FIGURES
+        ? keepSlideFigure(slide.visual, role, opts.slideFigures ?? [], role === "question" ? slideKey(slide) : undefined)
+        : null;
+      delete slide.visualOnReveal;
+      if (figure) {
+        slide.visual = { kind: "figure", figure };
+        figures += 1;
+      } else {
+        delete slide.visual;
+      }
+    } else if (slide.visual !== undefined) {
       const chart = slide.layout ? null : cleanChart(slide.visual);
       if (chart && charts < MAX_CHARTS_KEPT) {
         slide.visual = chart;
@@ -358,7 +378,7 @@ ${slideCountLine(b, true)}
 - لا تستعمل LaTeX ولا شرطة مائلة عكسية (\\frac، \\theta، \\times) في أي حقل؛ اكتب x^2 و3/4 و×.
 - اكتب المعادلات بالحرفين اللاتينيين x و y حتى داخل النص العربي، فالتطبيق يرسم المنحنى من المعادلة الواردة في النص.
 - "durationSeconds": صفر لشرائح الشرح، و45-60 لشرائح السؤال.
-- لا تُضِف حقل "verified" أو "verifiedBy" إطلاقًا.${firstGradeClauseAr(b, "visual", { ifLesson: true })}`;
+- لا تُضِف حقل "verified" أو "verifiedBy" إطلاقًا.${firstGradeClauseAr(b, "visual", { ifLesson: true })}${slideFigureBlockAr(slideFigureKindsFor("prompt-slides", b), "prompt-slides")}`;
 }
 
 export function promptSlidesPromptEn(b: any): string {
@@ -513,7 +533,7 @@ Mandatory rules:
 - Never write LaTeX or a backslash (\\frac, \\theta, \\times) in any field: write x^2, 3/4 and ×.
 - Write equations with latin x and y even inside other prose — the app plots the curve from the equation stated in the text.
 - "durationSeconds": zero for teaching slides, 45-60 for question slides.
-- Never add a "verified" or "verifiedBy" field.${firstGradeClauseEn(b, "visual", { ifLesson: true })}`;
+- Never add a "verified" or "verifiedBy" field.${firstGradeClauseEn(b, "visual", { ifLesson: true })}${slideFigureBlockEn(slideFigureKindsFor("prompt-slides", b), "prompt-slides")}`;
 }
 
 /** Fields that only mean something when a verifier actually ran. */

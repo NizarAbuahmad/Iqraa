@@ -14,6 +14,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CONCEPTS, ICON, ICON_DISPLAY, type ConceptId } from '../../constants/icons.ts';
+import { IQRRA_ROLES } from '../../constants/iqrraTokens.ts';
 import { ALL_TOOLS, TAB_TOOLS } from '../toolCatalog.ts';
 import { PREP_ROWS } from '../lessonBoard.ts';
 import { contrast, readableOn } from '../readableColor.ts';
@@ -128,7 +129,7 @@ test('CIEDE2000 matches the published reference pairs', () => {
 
 // The Tools tab's own concepts: the ones a teacher sees side by side as a grid of tiles.
 const TAB_CONCEPTS = [...new Set(TAB_TOOLS.map(t => CONCEPT_OF_TOOL[t.id] ?? t.id))] as ConceptId[];
-const DARK_CARD = '#111F36'; // palette.card in dark mode
+const DARK_CARD = IQRRA_ROLES.dark.surfaceLow; // palette.card in dark mode (iqrraPalette maps card ← surfaceLow)
 
 // ΔE2000 ≥ 8 on the light card and again after `readableOn` has lifted each colour for the dark card. 10 would be
 // the target, but the prep board's own hues (lesson-plan #4338CA, quiz #7C3AED) are 9.4 apart (8.5 on dark) and
@@ -255,11 +256,10 @@ test('every allow-listed emoji file still holds one (so the list cannot rot)', (
 // ---------------------------------------------------------------- glyphs on the card
 
 // A concept colour is picked to carry white text, which is the opposite surface from the dark card: a raw `#4338CA`
-// glyph is 2.0:1 on `#111F36`. Every screen that draws a tool's glyph lifts it with readableOn(…, colors.card, 3).
+// glyph is about 2:1 on the dark card. Every screen that draws a tool's glyph lifts it with readableOn(…, colors.card, 3).
 const TOOL_GLYPH_FILES = [
-  'app/(tabs)/ai-tools.tsx',
-  'app/(tabs)/index.tsx',
-  'components/today/PhoneToday.tsx',
+  // Today (both layouts) no longer draws a glyph of its own: Create renders ToolsGrid under the board.
+  'components/tools/ToolsGrid.tsx',
   'components/ui/ComposerToolsMenu.tsx',
 ];
 
@@ -275,12 +275,25 @@ test('a tool glyph on a card goes through readableOn', () => {
 // ---------------------------------------------------------------- strings that sit beside an icon
 
 test('relatedResourcesDone has no leading emoji: its panel draws a checkmark-circle', () => {
-  const i18n = readFileSync(join(root, 'services', 'i18n.ts'), 'utf8');
+  const i18n = ['ar.ts', 'en.ts'].map(f => readFileSync(join(root, 'services', 'locales', f), 'utf8')).join('\n');
   const found = [...i18n.matchAll(/relatedResourcesDone:\s*'([^']*)'/g)].map(m => m[1]!);
   assert.equal(found.length, 2, 'one string in Arabic and one in English');
   for (const text of found) assert.doesNotMatch(text, /^\s*[✅✓✔\p{Extended_Pictographic}]/u, `«${text}» starts with an emoji`);
   const panel = readFileSync(join(root, 'components', 'ui', 'RelatedResourcesPanel.tsx'), 'utf8');
   assert.match(panel, /name="checkmark-circle"/, 'the panel no longer draws the tick this test assumes');
+});
+
+// The tool tables (`homeAiTools.ts`, `lessonBoard.ts`) carry an `emoji` per tool, and the quiz's is ✅. The scan above
+// only reads literals in .tsx, so a chip that printed `{tool.emoji} {label}` put a done-tick before «اختبار قصير» in the
+// related-resources panel and the chat's follow-up chips. A tool chip draws its CONCEPTS drawing instead.
+test('a tool chip draws its concept, never the tool table\'s emoji', () => {
+  const hits = files
+    .flatMap(f => f.src.split('\n').map((line, i) => ({ rel: f.rel, line, n: i + 1 })))
+    .filter(({ line }) => /\b(?:tool|action)\.emoji\b/.test(line.replace(/\/\/.*$/, '')))
+    .map(({ rel, line, n }) => `${rel}:${n}: ${line.trim().slice(0, 90)}`);
+  assert.deepEqual(hits, [], 'draw <ConceptIcon> from CONCEPTS[id] beside the label; the emoji is for chat text');
+  const panel = readFileSync(join(root, 'components', 'ui', 'RelatedResourcesPanel.tsx'), 'utf8');
+  assert.match(panel, /<ConceptIcon\b/, 'the related-resources chips no longer draw the tool\'s concept');
 });
 
 // ---------------------------------------------------------------- the tables that used to keep their own
@@ -342,10 +355,11 @@ test('a material that is a teaching concept takes icon and colour from CONCEPTS'
   assert.equal(MATERIAL_ICON.activity, CONCEPTS.activity.icon);
 });
 
-test('the material tables hold no colour literal but the dark card', () => {
-  assert.deepEqual(hexLiterals(read('constants/materialKindData.ts')).sort(), ['#111F36']);
+test('the material tables hold no colour literal; the dark card is read from the tokens', () => {
+  assert.deepEqual(hexLiterals(read('constants/materialKindData.ts')), [], 'the dark card used to be typed here and went stale when the palette moved');
   assert.deepEqual(hexLiterals(read('constants/materialKind.ts')), [], 'materialKind.ts re-exports the data; it holds no colour');
-  assert.match(read('constants/colors.ts'), /card:\s*'#111F36'/, 'palette.card in dark mode moved: update DARK_CARD in materialKindData.ts');
+  // colors.ts must build the dark palette from the tokens, or DARK_CARD (the tokens' surface-low) is not palette.card.
+  assert.match(read('constants/colors.ts'), /dark:\s*iqrraPalette\('dark'/, 'palette.card in dark mode no longer comes from iqrraPalette');
   assert.equal(MATERIAL_DARK_CARD, DARK_CARD);
 });
 

@@ -20,11 +20,13 @@ import {
   refreshTokens,
   savedMaterials,
   schools,
+  schoolStaff,
   siteSignups,
   students,
   users,
 } from "@workspace/db";
 import { and, asc, desc, eq, getTableColumns, gte, ilike, inArray, isNotNull, isNull, lt, or, sql, type SQL } from "drizzle-orm";
+import { ensureJoinCode, lockSchool, setTeacherSchool } from "../lib/schoolMembership.js";
 import { getBudgetStatus, getUserBudgetLimitUsd, parseUserBudgetOverride } from "../lib/aiBudget.js";
 import { currentPeriodStart } from "../lib/aiUsageLog.js";
 import { RATE_LIMITS } from "../lib/rateLimit.js";
@@ -527,7 +529,12 @@ router.get("/admin/schools", authMiddleware, requireRole(...SCHOOL_ADMIN_ROLES),
       })
       .from(schools)
       .orderBy(asc(schools.name));
-    res.json({ items });
+    const staff = await db
+      .select({ schoolId: schoolStaff.schoolId, id: users.id, firstName: users.firstName, lastName: users.lastName })
+      .from(schoolStaff)
+      .innerJoin(users, eq(users.id, schoolStaff.userId));
+    const managersOf = (id: string) => staff.filter(s => s.schoolId === id).map(({ schoolId: _s, ...m }) => m);
+    res.json({ items: items.map(sc => ({ ...sc, managers: managersOf(sc.id) })) });
   } catch (err) {
     logger.error({ err }, "admin schools list failed");
     res.status(500).json({ error: "Failed to list schools" });
@@ -583,7 +590,7 @@ router.put(
       return;
     }
     try {
-      const [target] = await db.select({ role: users.role }).from(users).where(eq(users.id, targetId)).limit(1);
+      const [target] = await db.select({ role: users.role, schoolId: users.schoolId }).from(users).where(eq(users.id, targetId)).limit(1);
       if (!target) {
         res.status(404).json({ error: "User not found" });
         return;
@@ -599,13 +606,83 @@ router.put(
           return;
         }
       }
-      await db.update(users).set({ schoolId }).where(eq(users.id, targetId));
+      const leaving = target.schoolId && target.schoolId !== schoolId ? target.schoolId : null;
+      await db.transaction(async tx => {
+        // Lock the school being left, as the manager routes do, so a manager's
+        // departure cannot race another change to that school's managers.
+        if (leaving) await lockSchool(tx, leaving);
+        await setTeacherSchool(tx, targetId, schoolId);
+      });
       // ponytail: the log line is the audit trail, as for set-password above.
       logger.info({ actorId: req.user!.id, targetId, schoolId }, "admin set user school");
       res.json({ ok: true, schoolId });
     } catch (err) {
       logger.error({ err }, "admin set school failed");
       res.status(500).json({ error: "Failed to update the school" });
+    }
+  },
+);
+
+/**
+ * PUT /admin/schools/:schoolId/managers/:userId — name a school's manager
+ * (spec 2026-12-04-school-manager-design.md). The teacher must already be in the
+ * school (v1: a manager is a member). Naming one makes the school's join code.
+ */
+router.put(
+  "/admin/schools/:schoolId/managers/:userId",
+  authMiddleware,
+  requireRole(...SCHOOL_ADMIN_ROLES),
+  async (req: AuthenticatedRequest, res) => {
+    const schoolId = req.params["schoolId"] as string;
+    const userId = req.params["userId"] as string;
+    if (!UUID.test(schoolId) || !UUID.test(userId)) {
+      res.status(404).json({ error: "Not found" });
+      return;
+    }
+    try {
+      const code = await db.transaction(async tx => {
+        await lockSchool(tx, schoolId);
+        // Read after the lock: a move out of the school waits on the same lock.
+        const [t] = await tx.select({ schoolId: users.schoolId, role: users.role }).from(users).where(eq(users.id, userId)).limit(1);
+        if (!t || t.role !== "teacher" || t.schoolId !== schoolId) return null;
+        await tx.insert(schoolStaff).values({ schoolId, userId, role: "manager", grantedBy: req.user!.id }).onConflictDoNothing();
+        return ensureJoinCode(tx, schoolId);
+      });
+      if (code === null) {
+        res.status(400).json({ error: "Put the teacher in this school first" });
+        return;
+      }
+      logger.info({ actorId: req.user!.id, schoolId, userId }, "admin named school manager");
+      res.json({ ok: true, code });
+    } catch (err) {
+      logger.error({ err }, "admin name manager failed");
+      res.status(500).json({ error: "Failed to name the manager" });
+    }
+  },
+);
+
+/** DELETE /admin/schools/:schoolId/managers/:userId — the admin may remove even the last one. */
+router.delete(
+  "/admin/schools/:schoolId/managers/:userId",
+  authMiddleware,
+  requireRole(...SCHOOL_ADMIN_ROLES),
+  async (req: AuthenticatedRequest, res) => {
+    const schoolId = req.params["schoolId"] as string;
+    const userId = req.params["userId"] as string;
+    if (!UUID.test(schoolId) || !UUID.test(userId)) {
+      res.status(404).json({ error: "Not found" });
+      return;
+    }
+    try {
+      await db.transaction(async tx => {
+        await lockSchool(tx, schoolId);
+        await tx.delete(schoolStaff).where(and(eq(schoolStaff.schoolId, schoolId), eq(schoolStaff.userId, userId)));
+      });
+      logger.info({ actorId: req.user!.id, schoolId, userId }, "admin removed school manager");
+      res.json({ ok: true });
+    } catch (err) {
+      logger.error({ err }, "admin remove manager failed");
+      res.status(500).json({ error: "Failed to remove the manager" });
     }
   },
 );

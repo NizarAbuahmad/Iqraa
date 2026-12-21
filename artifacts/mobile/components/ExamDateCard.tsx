@@ -119,7 +119,7 @@ export function ExamDateCard({
     borderWidth: 1.5,
     color: colors.foreground,
     fontFamily: 'Almarai_400Regular',
-    fontSize: 15,
+    fontSize: TYPE.body,
     textAlign: align,
     // A text field's own minimum width is its intrinsic one (~242px on the web
     // build), which `flex` alone cannot shrink below: two of them overflowed a

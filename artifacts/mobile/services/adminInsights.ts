@@ -125,6 +125,7 @@ const AREA_NAMES: Record<UsageArea, [string, string]> = {
   'admin': ['لوحة الإدارة', 'Admin'],
   'other': ['أخرى', 'Other'],
   'whiteboard': ['السبورة', 'Whiteboard'],
+  'academy': ['أكاديمية إقرأ', 'Iqrra Academy'],
 };
 
 /** A usage area's name; an area this build does not know is shown as is. */

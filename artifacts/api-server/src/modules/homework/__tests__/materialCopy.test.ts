@@ -55,4 +55,20 @@ describe("studentCopy — a saved material without its answers", () => {
     const plan = { ministryRoles: [{ teacher: "سأعرض", learner: "يحل" }], meta: { order: 2 } };
     assert.deepEqual(studentCopy(plan), plan);
   });
+
+  it("keeps a draw question's stem and blank but drops the finished figure and the key", () => {
+    const blank = { kind: "angles", vertex: "O", rays: [{ deg: 0, label: "A" }], arcs: [] };
+    const finished = { kind: "angles", vertex: "O", rays: [{ deg: 0, label: "A" }, { deg: 70, label: "ZQ" }], arcs: [{ from: 0, to: 1, given: 70 }] };
+    const out = studentCopy({
+      sections: [{ questions: [{ text: "ارسم", points: 3, format: { kind: "draw", stem: "s", blank, finished } }] }],
+      answerKey: [{ num: 1, answer: "OB يصنع 70°" }],
+    }) as Record<string, any>;
+    const fmt = out.sections[0].questions[0].format;
+    assert.equal(fmt.kind, "draw");
+    assert.equal(fmt.stem, "s");
+    assert.deepEqual(fmt.blank, blank, "the blank is what the student draws on");
+    assert.equal("finished" in fmt, false);
+    assert.equal(JSON.stringify(out).includes("ZQ"), false);
+    assert.deepEqual(out.answerKey, []);
+  });
 });

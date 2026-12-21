@@ -74,6 +74,10 @@ describe('text direction', () => {
     assert.equal(textIsRtl('Solve it'), false);
     assert.equal(textIsRtl('12 + 3 = 15 ثم'), true);
     assert.equal(textIsRtl('(x) س'), false);
+    // Arabic-Indic digits and the Arabic comma are not letters: «(-٢، ٠)» reads left to right.
+    assert.equal(textIsRtl('(-٢، ٠)'), false);
+    assert.equal(textIsRtl('٣٫٥'), false);
+    assert.equal(textIsRtl('٣ تفاحات'), true);
     assert.equal(textIsRtl('123'), false);
     assert.equal(textIsRtl(''), false);
   });

@@ -14,6 +14,8 @@ from __future__ import annotations
 import sys
 
 from verify_core import (
+    UnsafeExpressionError,
+    assert_safe_expr_text,
     parse_solution_set,
     relate_answer_key,
     solve_equation,
@@ -180,6 +182,22 @@ KEY_CASES: list[tuple[str, str, str, str, str]] = [
 ]
 
 
+# Resource guards (verify_core._assert_cheap). These pass the character and name
+# gate and are plainly maths, but each runs until the service's 2 s timeout
+# kills its single worker. They must be refused before SymPy computes them...
+EXHAUSTING = [
+    "9**9**9**9", "9^9^9^9", "10**10**8", "9** 9 **9", "9**(9**9)", "x^y^z",
+    "(10**9)**(10**9)", "9**99999", "2^123456", "factorial(999999999)",
+    "factorial(factorial(9))", "factorial(3+4)",
+]
+# ...while every shape a Grade-10 key actually uses must still get through.
+ORDINARY = [
+    "x^2 - 5x + 6", "x**2*y**2", "x^2y^2", "x^2 y^2", "(x+1)^2 + (x-1)^2",
+    "2^10", "10^6", "(x^2)^3", "(2x)^3", "x**-1", "2^n", "sqrt(2)^2",
+    "factorial(5)", "factorial(n)", "x^(1/2)", "3x^2 + 2x - 1", "12500",
+]
+
+
 def main() -> int:
     failures = 0
 
@@ -310,7 +328,21 @@ def main() -> int:
         failures += 1
         print(f"FAIL  attribute access reached the parser: {attribute}")
 
-    total = len(CASES) + len(KEY_CASES) + 13
+    for text in EXHAUSTING:
+        try:
+            assert_safe_expr_text(text)
+        except UnsafeExpressionError:
+            continue
+        failures += 1
+        print(f"FAIL  an exhausting expression passed the gate: {text}")
+    for text in ORDINARY:
+        try:
+            assert_safe_expr_text(text)
+        except UnsafeExpressionError as exc:
+            failures += 1
+            print(f"FAIL  an ordinary expression was refused ({exc}): {text}")
+
+    total = len(CASES) + len(KEY_CASES) + 13 + len(EXHAUSTING) + len(ORDINARY)
     print(f"{total - failures}/{total} checks passed")
     return 1 if failures else 0
 

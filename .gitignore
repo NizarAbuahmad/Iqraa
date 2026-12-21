@@ -143,3 +143,6 @@ marketing/tutorial/segments/
 
 # Output of scripts/pregenerate.ts (lesson explanations awaiting review)
 artifacts/mobile/pregen-review*.json
+
+# local agent scratch (review pages, plans)
+.superpowers/

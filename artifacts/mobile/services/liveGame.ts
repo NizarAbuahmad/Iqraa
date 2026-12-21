@@ -44,13 +44,61 @@ export interface LiveQuestion {
 export interface HostPlayer {
   id: string;
   name: string;
-  score: number;
+  /** Absent in a team game: the server sends no individual score there. */
+  score?: number;
+  /** Set in a team game: the child's team (0-based). */
+  teamIndex?: number | null;
   answeredCurrent: boolean;
   signedIn: boolean;
 }
 
+/** One team in the race. Teams are only an index; their look is in services/liveTeams.ts. */
+export interface TeamStanding {
+  index: number;
+  score: number;
+  rank: number;
+  size: number;
+}
+
 /** A time the server sent: epoch ms, or an ISO string. Either is read. */
 export type ServerTime = number | string | null | undefined;
+
+/** One question the class mostly got wrong (the API's `DebriefQuestion`). Counts, never names. */
+export interface DebriefQuestion {
+  index: number;
+  content: string;
+  options: string[];
+  correctIndex: number;
+  /** How many chose each option. */
+  counts: number[];
+  /** Players who answered this question, not players in the game. */
+  answered: number;
+  correct: number;
+  /** The wrong option most chosen, or null when nobody chose a wrong one. */
+  topWrong: number | null;
+}
+
+/** What the class got wrong, sent once a game has ended. */
+export interface LiveDebrief {
+  hardest: DebriefQuestion[];
+  /** Questions with enough answers to judge. 0 means "too few to say", not "all fine". */
+  judged: number;
+  /** Whether the server can make a replay game from this one. Absent from an older API: no button. */
+  canReplay?: boolean;
+}
+
+export type DebriefMode = 'gaps' | 'good' | 'few';
+
+/**
+ * What the debrief card says. `null` draws nothing: the server sent none (an
+ * older API, or a game that is not over). A game nobody answered is `few`, never
+ * `good` — "the class did well" needs answers to stand on.
+ */
+export function debriefMode(d: LiveDebrief | null | undefined): DebriefMode | null {
+  if (!d) return null;
+  if (d.hardest.length > 0) return 'gaps';
+  return d.judged > 0 ? 'good' : 'few';
+}
 
 export interface HostGame {
   id: string;
@@ -66,7 +114,13 @@ export interface HostGame {
   current: LiveQuestion | null;
   answerCounts: number[];
   answeredCount: number;
+  /** Only once the game has ended; absent from an older API. */
+  debrief?: LiveDebrief | null;
   players: HostPlayer[];
+  /** Present only in a game with teams (2 to 6); absent from an older API. */
+  teamCount?: number;
+  /** The race, best first. Present only in a game with teams. */
+  teams?: TeamStanding[];
 }
 
 export interface PlayerReveal {
@@ -88,10 +142,14 @@ export interface PlayerState {
   question: { content: string; options: string[] } | null;
   answered: boolean;
   reveal: PlayerReveal | null;
-  me: { name: string; score: number; rank: number };
+  /** `score` and `rank` are absent in a team game: a child sees their team's rank, never their own. */
+  me: { name: string; score?: number; rank?: number };
   top: Array<{ name: string; score: number }>;
   /** Not in the contract today; shown as «من N» when the server sends it. */
   playerCount?: number;
+  /** Present only in a game with teams. `index` is null only if the server could not place the child. */
+  team?: { index: number | null };
+  teams?: TeamStanding[];
 }
 
 // ─── Deck → questions ───────────────────────────────────────────────────────

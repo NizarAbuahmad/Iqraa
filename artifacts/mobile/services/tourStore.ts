@@ -14,7 +14,9 @@ import {
   startTour,
   stepBack,
   stepForward,
+  managerStepsFor,
   stepsFor,
+  type TourKind,
   type TourLayout,
   type TourRole,
   type TourState,
@@ -89,6 +91,7 @@ export function isReplayPending(): boolean {
  * and a tour with nothing left to point at is not started.
  */
 export function beginTour(opts: {
+  kind?: TourKind;
   role: TourRole;
   layout: TourLayout;
   source: 'auto' | 'replay';
@@ -96,14 +99,18 @@ export function beginTour(opts: {
 }): void {
   clearReplayRequest();
   if (current) return;
-  const all = stepsFor(opts.role, opts.layout);
+  const all = opts.kind === 'manager' ? managerStepsFor() : stepsFor(opts.role, opts.layout);
   const { isAvailable } = opts;
   const steps = isAvailable ? all.filter(s => s.targetId === null || isAvailable(s.targetId)) : all;
   if (isAvailable && !steps.some(s => s.targetId !== null)) return;
-  const state = startTour(steps);
+  const state = startTour(steps, opts.kind ?? 'home');
   if (!state) return;
   lastShown = null;
-  track(opts.source === 'auto' ? 'tour_started' : 'tour_replayed', { role: opts.role, layout: opts.layout });
+  track(opts.source === 'auto' ? 'tour_started' : 'tour_replayed', {
+    role: opts.role,
+    layout: opts.layout,
+    ...(opts.kind === 'manager' ? { kind: 'manager' } : {}),
+  });
   set(state);
 }
 
@@ -117,12 +124,13 @@ export function reportStepShown(): void {
   const { id } = current.steps[current.index];
   if (lastShown === id) return;
   lastShown = id;
-  track('tour_step', { step: id, index: current.index });
+  track('tour_step', { step: id, index: current.index, ...(current.kind === 'manager' ? { kind: 'manager' } : {}) });
 }
 
 function finish(kind: 'completed' | 'skipped', from: TourState): void {
-  if (kind === 'completed') track('tour_completed', { steps: from.steps.length });
-  else track('tour_skipped', { atStep: from.steps[from.index].id, index: from.index });
+  const tag: Record<string, string> = from.kind === 'manager' ? { kind: 'manager' } : {};
+  if (kind === 'completed') track('tour_completed', { steps: from.steps.length, ...tag });
+  else track('tour_skipped', { atStep: from.steps[from.index].id, index: from.index, ...tag });
   lastShown = null;
   set(null);
 }

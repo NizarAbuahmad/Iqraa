@@ -2,16 +2,24 @@
  * Statistics, data and probability generators (Grades 1–10). Same contract as
  * the other topic modules: the lesson title picks the generator, every answer
  * is computed from the data printed in the stem. Data is always written out as
- * a list or a small table — there is no chart to look at — so every stem is
- * self-contained.
+ * a list or a small table, so every stem is self-contained — except when the
+ * caller can show a drawing (`Ctx.figures`): the Grade 1–4 picture, bar and dot
+ * lessons and Grade 7's stem-and-leaf lesson then sometimes ask about a chart
+ * (`chartFigure.ts`), and so does Grade 2's tally comparison (`chartFigureMore.ts`). Each hook is the first statement of its template, or, in
+ * the multi-kind `readData`, comes after the kind is chosen and draws nothing
+ * unless figures are on, so a draw without figures is untouched
+ * (`chartGolden.test.ts`).
  *
  * Three-way answers (certain / possible / impossible; mean / median / mode)
  * have two wrong options, yes / no one, the rest three.
  */
 import { gcd, int, numWrongs, pick, sfrac, signed, tamyiz, tier, wrongsFrom, type Draft, type Rng, type Topic } from './topicKit.ts';
+import { CHART_FIGURE_P, chartFigureDraft, readDataChartFamilies } from './chartFigure.ts';
+import { chartMoreDraft, readDataMoreFamilies } from './chartFigureMore.ts';
+import { classChartDraft, groupedClassFamilies, OGIVE_FAMILIES } from './chartFigureClasses.ts';
 
 type D = 'easy' | 'medium' | 'hard';
-type Gen = (c: { rng: Rng; diff: D; grade: number }) => Draft;
+type Gen = (c: { rng: Rng; diff: D; grade: number; figures?: boolean }) => Draft;
 const T = (id: string, match: RegExp, grades: [number, number], make: Gen): Topic => ({ id, match, grades, make });
 const span = (diff: D, a: number, b: number, c: number) => (diff === 'easy' ? a : diff === 'medium' ? b : c);
 
@@ -443,7 +451,8 @@ const medianModeT = (id: string, match: RegExp, grades: [number, number], kinds:
 });
 
 /** Reading the plot — and since 2026-10-16 building one and testing a claim against it. */
-const stemLeaf = T('stem_leaf', /^التمثيل بالساق والورقه$/, [7, 7], ({ rng, diff }) => {
+const stemLeaf = T('stem_leaf', /^التمثيل بالساق والورقه$/, [7, 7], ({ rng, diff, figures }) => {
+  if (figures && rng() < CHART_FIGURE_P) return chartFigureDraft(rng, diff, pick(rng, ['stem_count', 'stem_total', 'stem_extreme', 'stem_mode', 'stem_median'] as const));
   const n = int(rng, 9, span(diff, 11, 13, 16));
   const xs = Array.from({ length: n }, () => int(rng, 10, 59));
   const stems = [...new Set(xs.map(x => Math.floor(x / 10)))].sort((a, b) => a - b);
@@ -485,7 +494,7 @@ const CATS: Array<[string, string]> = [['التفاح', 'apples'], ['الموز'
  * table a picture graph: Grade 2's four data lessons are two about pictures and two about tallies («جمع البيانات
  * وتنظيمها في جدول الإشارات»), and until 2026-11-15 all four drew from one pool.
  */
-const readData = (id: string, match: RegExp, grades: [number, number], pool?: number[], pics = false) => T(id, match, grades, ({ rng, diff, grade }) => {
+const readData = (id: string, match: RegExp, grades: [number, number], pool?: number[], pics = false) => T(id, match, grades, ({ rng, diff, grade, figures }) => {
   const m = grade <= 1 ? 6 : grade === 2 ? 9 : span(diff, 12, 20, 30);
   const k = grade <= 2 ? 3 : 4;
   const cats = shuffle(rng, CATS).slice(0, k);
@@ -498,6 +507,15 @@ const readData = (id: string, match: RegExp, grades: [number, number], pool?: nu
   const tab = cats.map((c, i) => `${c[0]}: ${counts[i]}`).join('، ');
   const tabEn = cats.map((c, i) => `${c[1]}: ${counts[i]}`).join(', ');
   const q = pick(rng, pool ?? (grade === 1 ? [0, 1, 3, 4, 5] : grade === 2 ? [0, 1, 3, 4, 5, 6, 7] : [0, 1, 2, 3, 8, 9]));
+  // The kind is only known now, after the factory has already drawn, so the chart hook sits here: the picture kinds
+  // (Grade 2) and the bar kinds 8 and 9 (Grades 3–4) may become a drawing. `readDataChartFamilies` is a pure lookup and
+  // `figures &&` short-circuits first, so a draw without figures consumes exactly the random numbers it always did.
+  const fams = figures ? readDataChartFamilies(grade, q) : [];
+  if (fams.length > 0 && rng() < CHART_FIGURE_P) return chartFigureDraft(rng, diff, pick(rng, fams), { grade });
+  // Slice 4b: the Grade 2 tally comparison (kind 11) may become a drawing of the tally. The two lookups name disjoint
+  // kinds, so at most one of them is ever non-empty and a draw without figures still consumes nothing here.
+  const tally = figures ? readDataMoreFamilies(grade, q) : [];
+  if (tally.length > 0 && rng() < CHART_FIGURE_P) return chartMoreDraft(rng, diff, pick(rng, tally), { grade });
   if (q === 10) { // organise into a tally: how many full bundles of five a count takes
     let v = 0;
     do v = int(rng, 7, 24); while (v % 5 === 0);
@@ -567,7 +585,8 @@ const DOT_DATA: Array<{ ar: string; en: string; say: (v: number) => string; unit
  * drawing it: how many dots go over a value of a raw list. It used to share the
  * bar-graph generator, which drew a dot plot one question in seven.
  */
-const dotPlot = T('dot_plot_g4', /^تمثيل البيانات بالنقاط$/, [4, 4], ({ rng, diff }) => {
+const dotPlot = T('dot_plot_g4', /^تمثيل البيانات بالنقاط$/, [4, 4], ({ rng, diff, figures }) => {
+  if (figures && rng() < CHART_FIGURE_P) return chartFigureDraft(rng, diff, pick(rng, ['dot_count', 'dot_mode', 'dot_total'] as const));
   const d = pick(rng, DOT_DATA);
   const en = (v: number) => `${v} ${d.unitEn}${v === 1 ? '' : 's'}`;
   const k = pick(rng, [0, 1, 2, 3, 4, 5, 6]);
@@ -739,9 +758,14 @@ const classOf = (w: number, lo: number, v: number) => { const a = lo + Math.floo
  * histogram (the total, the tallest bar) and — Grade 9 — a class midpoint and
  * the mean estimated from midpoints.
  */
-const grouped = (id: string, match: RegExp, grades: [number, number]) => T(id, match, grades, ({ rng, diff, grade }) => {
+const grouped = (id: string, match: RegExp, grades: [number, number]) => T(id, match, grades, ({ rng, diff, grade, figures }) => {
   const w = pick(rng, [5, 10]), lo = 0;
   const kind = pick(rng, grade >= 9 ? [0, 0, 1, 2, 3, 4] : [0, 0, 1, 2]);
+  // Grade 6 only (slice 4c, R-N): kinds 1 (from / below a mark) and 2 (a histogram's total, its tallest bar) may become a histogram
+  // drawing. `figures &&` and `grade === 6` short-circuit first, so a draw without figures, and EVERY Grade 9 draw, consume exactly the
+  // random numbers they always did (`chartClassesGolden.ts` pins `grouped_g6` and `grouped_g9`).
+  const g6 = figures && grade === 6 ? groupedClassFamilies(kind) : [];
+  if (g6.length > 0 && rng() < CHART_FIGURE_P) return classChartDraft(rng, diff, pick(rng, g6));
   if (kind > 0) {
     const s0 = w * int(rng, 0, 3), size = span(diff, 4, 5, 5);
     const starts = Array.from({ length: size }, (_, i) => s0 + i * w);
@@ -909,8 +933,11 @@ const scatter = T('scatter', /^اشكال الانتشار$/, [10, 10], ({ rng }
  * lesson: the position of a quartile, the interquartile range, and a percentile
  * rank read off the curve.
  */
-const cumulative = T('cumulative', /^المنحني التكراري التراكمي$/, [10, 10], ({ rng, diff }) => {
+const cumulative = T('cumulative', /^المنحني التكراري التراكمي$/, [10, 10], ({ rng, diff, figures }) => {
   const k = pick(rng, [0, 1, 2, 3, 4]);
+  // Kind 0 (a cumulative frequency at a class's end) may become the curve itself (slice 4c, R-O). The median class, a quartile's
+  // position, the IQR and the percentile rank stay words: read off the curve they are estimates no gate can judge.
+  if (k === 0 && figures && rng() < CHART_FIGURE_P) return classChartDraft(rng, diff, pick(rng, OGIVE_FAMILIES));
   if (k === 3) {
     const q1 = int(rng, 20, 55), q3 = q1 + int(rng, 8, 30), d = q3 - q1;
     return { eq: `${q1}, ${q3}`, answer: String(d), wrongs: countOpts(d, [q1 + q3, q3, q1, Math.round((q1 + q3) / 2)]), ar: `من المنحنى التكراري التراكمي لعلامات طلبة صف: الربيع الأول Q1 = ${q1} والربيع الثالث Q3 = ${q3}. ما المدى الربيعي؟`, en: `From the cumulative frequency curve of a class's marks, Q1 = ${q1} and Q3 = ${q3}. What is the interquartile range?` };

@@ -6,6 +6,7 @@
  * share the code-lookup-and-picker flow via `useJoinCodeLookup` and
  * `RosterCodeClaimForm`.
  */
+import { TYPE } from '@/constants/theme';
 import React, { useState } from 'react';
 import {
   
@@ -209,9 +210,9 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: 20, paddingBottom: 16, borderBottomWidth: StyleSheet.hairlineWidth },
   backBtn: { padding: 4, marginBottom: 8 },
   title: { fontSize: 22 },
-  desc: { fontSize: 15, lineHeight: 24, marginBottom: 20 },
+  desc: { fontSize: TYPE.body, lineHeight: 24, marginBottom: 20 },
   errorBanner: { alignItems: 'center', gap: 8, padding: 12, borderWidth: 1, marginTop: 16 },
-  errorText: { flex: 1, fontSize: 15, lineHeight: 24 },
+  errorText: { flex: 1, fontSize: TYPE.body, lineHeight: 24 },
   successWrap: { flex: 1, alignItems: 'center', paddingHorizontal: 32 },
   successIcon: { width: 88, height: 88, borderRadius: 44, alignItems: 'center', justifyContent: 'center', marginBottom: 20 },
   successTitle: { fontSize: 19, lineHeight: 27 },

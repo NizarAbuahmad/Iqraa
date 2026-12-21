@@ -23,7 +23,7 @@ import { useColors } from '@/hooks/useColors';
 import { useLanguage } from '@/context/LanguageContext';
 import { isStudentRole, isTeacherRole, useAuth } from '@/context/AuthContext';
 import {
-  buildExerciseSet, exerciseGradeOf, exerciseLessonPath, resolveExerciseLesson, EXERCISES_ROUTE, type Exercise, type ExerciseScore,
+  buildExerciseSet, exerciseGradeOf, exerciseLessonPath, exerciseStartMode, resolveExerciseLesson, EXERCISES_ROUTE, type Exercise, type ExerciseScore,
 } from '@/services/mathExercises';
 import { postGameResult } from '@/services/homeworkApi';
 import { SendStatus, type SendState } from '@/components/ui/SendStatus';
@@ -39,7 +39,7 @@ import { RADIUS, SPACE, TYPE } from '@/constants/theme';
 type Mode = 'learn' | 'test';
 
 export default function MathExerciseLessonScreen() {
-  const { lessonId, hw } = useLocalSearchParams<{ lessonId: string; hw?: string }>();
+  const { lessonId, hw, mode: modeParam } = useLocalSearchParams<{ lessonId: string; hw?: string; mode?: string }>();
   const colors = useColors();
   const surface = useSurface();
   const { t, isRTL, lang } = useLanguage();
@@ -50,7 +50,7 @@ export default function MathExerciseLessonScreen() {
   // to «اختبر نفسك», and each finished set is posted back to the homework.
   const reporting = !!hw && isStudentRole(user?.role);
 
-  const [mode, setMode] = useState<Mode>(reporting ? 'test' : 'learn');
+  const [mode, setMode] = useState<Mode>(exerciseStartMode(reporting, modeParam));
   const [sent, setSent] = useState<SendState>('sending');
   const lastSet = useRef<ExerciseScore | null>(null);
   // A reply for an earlier set must not set the status of a later one.
@@ -149,7 +149,7 @@ export default function MathExerciseLessonScreen() {
               onPress={() => switchMode(m)}
               accessibilityRole="button"
               aria-selected={on}
-              style={[styles.chip, { borderColor: on ? colors.primary : colors.border, backgroundColor: on ? colors.primary : colors.card }]}
+              style={[styles.chip, { borderColor: on ? colors.primary : colors.controlBorder, backgroundColor: on ? colors.primary : colors.card }]}
             >
               <Text style={{ color: on ? colors.primaryForeground : colors.foreground, fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.caption }}>
                 {t(m === 'learn' ? 'mathExLearn' : 'mathExTest')}

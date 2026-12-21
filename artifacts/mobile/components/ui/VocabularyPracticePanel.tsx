@@ -13,6 +13,7 @@
  * Renders nothing when the lesson has fewer than four words, so it is inert on
  * every non-English lesson in the catalog rather than empty.
  */
+import { TYPE } from '@/constants/theme';
 import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -61,7 +62,7 @@ function DrillCard({ drill, accent }: { drill: VocabularyDrill; accent: string }
               disabled={picked !== null}
               style={[styles.option, { borderColor: border, backgroundColor: colors.background }]}
             >
-              <Text style={{ color: colors.foreground, fontSize: 15, flex: 1, textAlign: 'left' }}>
+              <Text style={{ color: colors.foreground, fontSize: TYPE.body, flex: 1, textAlign: 'left' }}>
                 {option}
               </Text>
               {picked !== null && isAnswer ? (
@@ -159,7 +160,7 @@ export function VocabularyPracticePanel({ lessonId, accent }: { lessonId: string
 const styles = StyleSheet.create({
   section: { marginTop: 18, gap: 8 },
   header: { alignItems: 'center', gap: 8, paddingHorizontal: 20 },
-  title: { fontSize: 15 },
+  title: { fontSize: TYPE.body },
   countPill: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10 },
   countText: { fontSize: 12 },
   intro: { fontSize: 13, lineHeight: 22, paddingHorizontal: 20, fontFamily: 'Almarai_400Regular' },

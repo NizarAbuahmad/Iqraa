@@ -12,7 +12,8 @@ import { useColors } from '@/hooks/useColors';
 import { RADIUS, SPACE, TYPE } from '@/constants/theme';
 import { MathText } from '@/components/classroom/MathText';
 import { bindOperators, hasRenderableMath, isolateForeignRuns } from '@/services/mathRender';
-import { liveOptionLook, liveNum, type LiveLang } from '@/services/liveGame';
+import { liveOptionLook, liveNum, type LiveLang, type TeamStanding } from '@/services/liveGame';
+import { liveTeamLook } from '@/services/liveTeams';
 
 /** Question or option text: stacked fractions and exponents where there is maths, plain bidi-safe text otherwise. */
 export function LiveText({
@@ -150,13 +151,13 @@ export function RankRow({
         {
           flexDirection: lang === 'ar' ? 'row-reverse' : 'row',
           backgroundColor: me ? colors.selected : colors.card,
-          borderColor: me ? colors.primary : colors.border,
+          borderColor: me ? colors.primary : colors.controlBorder,
           paddingVertical: Math.round(SPACE.sm * scale),
           paddingHorizontal: Math.round(SPACE.md * scale),
         },
       ]}
     >
-      <Text style={{ width: Math.round(36 * scale), textAlign: 'center', color: colors.mutedForeground, fontSize: size, fontFamily: 'ReadexPro_700Bold' }}>
+      <Text style={{ width: Math.round(36 * scale), textAlign: 'center', color: me ? colors.foreground : colors.mutedForeground, fontSize: size, fontFamily: 'ReadexPro_700Bold' }}>
         {liveNum(rank, lang)}
       </Text>
       <Text
@@ -167,6 +168,53 @@ export function RankRow({
       </Text>
       {trailing}
       <Text style={{ color: colors.primary, fontSize: size, fontFamily: 'ReadexPro_700Bold' }}>{liveNum(score, lang)}</Text>
+    </View>
+  );
+}
+
+/**
+ * A team's line in the race: rank, its shape and name, and the average. The fill
+ * is the team's own colour with the label colour chosen for contrast; `me` rings
+ * the player's own team in the foreground colour, so it is not colour alone.
+ */
+export function TeamRow({
+  team, lang, scale = 1, me,
+}: {
+  team: TeamStanding;
+  lang: LiveLang;
+  scale?: number;
+  me?: boolean;
+}) {
+  const colors = useColors();
+  const look = liveTeamLook(team.index, lang);
+  const size = Math.round(TYPE.bodyLg * scale);
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${liveNum(team.rank, lang)}. ${look.name}. ${liveNum(team.score, lang)}`}
+      style={[
+        styles.rankRow,
+        {
+          flexDirection: lang === 'ar' ? 'row-reverse' : 'row',
+          backgroundColor: look.fill,
+          borderColor: me ? colors.foreground : 'transparent',
+          borderWidth: me ? 3 : 1,
+          paddingVertical: Math.round(SPACE.sm * scale),
+          paddingHorizontal: Math.round(SPACE.md * scale),
+        },
+      ]}
+    >
+      <Text style={{ width: Math.round(36 * scale), textAlign: 'center', color: look.fg, fontSize: size, fontFamily: 'ReadexPro_700Bold' }}>
+        {liveNum(team.rank, lang)}
+      </Text>
+      <Text style={{ color: look.fg, fontSize: size }}>{look.shape}</Text>
+      <Text
+        numberOfLines={1}
+        style={{ flex: 1, color: look.fg, fontSize: size, fontFamily: 'ReadexPro_600SemiBold', textAlign: lang === 'ar' ? 'right' : 'left' }}
+      >
+        {look.name}
+      </Text>
+      <Text style={{ color: look.fg, fontSize: size, fontFamily: 'ReadexPro_700Bold' }}>{liveNum(team.score, lang)}</Text>
     </View>
   );
 }

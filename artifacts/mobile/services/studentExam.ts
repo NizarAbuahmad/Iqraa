@@ -257,6 +257,12 @@ export interface ExamReview {
    */
   mode?: 'full' | 'feedback';
   items: ExamReviewItem[];
+  /**
+   * «أنقذ أخطاءك»: the lessons behind the questions the student missed, a lesson id
+   * and a count each, most missed first. Absent from an older server.
+   * `services/examRescue.ts` keeps the ones the Math Corner has exercises for.
+   */
+  rescue?: { lessonId: string; missed: number }[];
 }
 
 export async function getExamReview(evaluationId: string): Promise<ExamReview> {
