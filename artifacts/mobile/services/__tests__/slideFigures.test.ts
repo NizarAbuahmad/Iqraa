@@ -164,8 +164,10 @@ describe('the printed deck', () => {
     ];
     const ar = markup(buildDeckSlidesHTML(deckOf(slides), true));
     const en = markup(buildDeckSlidesHTML(deckOf(slides), false));
-    assert.equal(ar.split('class="deck-plot"').length - 1, 2);
-    assert.equal(en.split('class="deck-plot"').length - 1, 2);
+    // Three: the question is printed twice, its ask page and its answer page
+    // (`exportPages`), and the figure is part of the question on both.
+    assert.equal(ar.split('class="deck-plot"').length - 1, 3);
+    assert.equal(en.split('class="deck-plot"').length - 1, 3);
     assert.notEqual(ar, en);
   });
 });

@@ -113,6 +113,435 @@ and 10; **no app screen, server, schema or migration change**: no app file other
 - **How it was built:** subagent-driven, one reviewer per task. Task 1 and Task 2 each took two fix rounds (Task 1:
   adverb-before-be and `a milk` twins; Task 2: adverb outside the answer, Continuous twins on a temporary reading); Task 3 was
   approved with no findings.
+## Grade 5 review: seven maths lessons asked about their own objective — 2026-11-20
+
+The same per-lesson read as «Grade 2 review: fifteen maths lessons…» and «Grade 3 review: six maths lessons…»: ten sample
+questions from each of Grade 5's 52 maths lessons, read against the lesson's NCCD objective. Where a question looked wrong
+for its lesson, the Grade 5 student book's extracted text (`g5-math-s1/s2-student-book`) was the check. «Grade 5 audit…»,
+«Grade 5 maths…» and «Grade 5 review: the last three maths lessons…» had read pages, figures, contents and every key; none
+asked whether a question was about its lesson. Fixed (`lib/math-practice`):
+
+- **«مقارنة الأعداد وترتيبها» (S1 u1_l2, «ضمن الملايين»)** compared 4–6-digit numbers; the book compares 3456210 with
+  3759120. Grade 5 now draws 7 digits (8 from medium); the greatest/least number is made from seven digits.
+- **«قسمة الأعداد» (u2_l5)** asked «؟ ÷ 7 = 4» and «12 ÷ ؟ = 2», times-table facts. Every Grade 5 quotient is now at least
+  11, so the easiest question is a two-digit number by a one-digit one (the book's 85 ÷ 5). The remainder question stays.
+- **«الأعداد السالبة» (u1_l4, «أتعرف العدد السالب، وأعينه على خط الأعداد»)** asked «10 ___ 9» with no negative number, and
+  a third of it added integers («−12° ثم انخفضت 15°», Grade 6 work). `int_intro` now asks the book's things: a depth below
+  sea level or a temperature below zero as a number, the number some units left of zero, the number the same distance
+  from zero on the other side, which of four numbers is negative, and comparisons that always hold a negative number.
+- **«مقارنة الكسور والأعداد الكسرية»**, **«جمع الكسور»** and **«طرح الكسور»** (u4_l2–l4) never showed a mixed number,
+  though both objectives name them and the book adds «2 1/2 + 3 1/6 = 5 2/3» (S1 p. 87). A third of each paper is now
+  mixed numbers (`mixedAddSub`, `mixedCompare` in `elementary.ts`): sums and differences answered in simplest form,
+  subtraction with regrouping, the book's two gold rings and the trip there and back, a rope cut; comparing two with the
+  same whole, a mixed number against an improper fraction, ordering three.
+- **«أجزاء الألف» (S2 u6_l1)** and **«التحويل بين الكسور والأعداد العشرية» (u6_l2)** drew one pool (`frac_dec`), mostly
+  hundredths, so each asked the other's questions. «أجزاء الألف» has its own `thousandths_g5` (`topics.ts`): every number has
+  three decimal places — a digit's place value, the digit in a named place, expanded ↔ standard form, «65 جزءًا من ألف».
+  Grade 5's `frac_dec` now only converts, in four kinds: fraction → decimal, decimal → fraction, and two from the book
+  (S2 p. 11) so the lesson keeps three kinds or more (`mathLessonKinds.test.ts`): the numerator of the equivalent fraction
+  over 10, 100 or 1000, and a mixed number ↔ decimal («2 3/4» ↔ «2.75»). Grade 4's tenths and hundredths lessons are
+  unchanged.
+- **«ضرب الأعداد العشرية وقسمتها» (u6_l7)** is «في 10, 100, 1000 … على 10, 100, 1000» (S2 p. 29); it asked «9.1 × 0.6» and
+  «9.6 ÷ 0.8», Grade 6's. This branch first fixed it itself; `dec_pow10_g5` (`lessonFits.ts`) landed on `main` with the
+  same fix while the PR waited, so the branch's own version was dropped. Grade 5 now multiplies and divides by 10, 100
+  and 1000 only: the product or quotient, the missing power of ten, a pen's price times 10, a ribbon cut into 10 pieces.
+  `grade5Objectives.test.ts` keeps guarding it.
+- **«الزمن» (u9_l3, vocabulary «توقيت 24 ساعة»)** drew only Grade 4's minutes within a morning. The book converts
+  «11:51 a.m.» and «21:50», times «10:20 p.m. حتى 12:07 a.m.» and writes «142 h» as days and hours (pp. 108–113). Grade 5
+  now asks those (`time24`, `geometry.ts`) for 60% of its questions; Grade 4's «الزمن» is unchanged.
+
+**Verified.** `grade5Objectives.test.ts` (10, written first and seen failing 9 of 10) routes each title and recomputes
+every key from its printed stem by code that shares nothing with the generators: digits sorted, quotients multiplied
+back, mixed numbers read and added, places counted, clocks converted, days times 24. It also checks the bounds (no number
+below a million, no quotient under 11, a negative in every negative-numbers question, no conversion in «أجزاء الألف», only
+10/100/1000) and the counted nouns («907 دنانير», «85 ساعةً», «3 أيام و 13 ساعةً»). Eight planted bugs, one per fix, each
+failed it. `elementary.test.ts`, `routing.test.ts` and `geometry.test.ts` now read mixed numbers and the new stems; the
+older suite caught a «3 1/1» option and a six-place decimal on the way, both fixed. Ten sample questions from each of the
+ten changed lessons read by hand, keys right. math-practice 1434 pass; monorepo typecheck; the PR body has the rest of the
+CI set.
+
+**Not done.** Live AI was not run. Everything the audit left for the PDFs. No «ما الجديد» entry: this changes which
+questions an offline paper draws, not what a teacher can do.
+
+## Specific-heat lab (مختبر الحرارة النوعية) added to Grade 10 Chemistry S2 (u5_l2) — 2026-12-20
+
+**What.** A static Arabic RTL canvas + WebAudio lab at `artifacts/mobile/public/lessons/grade-10/chemistry/u5_l2-heat/`
+(served at `/lessons/grade-10/chemistry/u5_l2-heat/`) for lesson «الطاقة الممتصة والطاقة المنبعثة من المادة»: the same energy
+given to a chosen substance and to water (two thermometers, two tones), `q = s × m × Δt` with the book's three worked
+examples as presets, the calorimeter experiment that measures copper's specific heat (with a heat-loss slider), and a
+six-question quiz (four generated with fresh numbers). Same engine as the other labs. No new dependency, no `_headers` change.
+
+**Verified.** Headless Chrome, desktop 1100×900 and phone 390×844: no script errors (only the sandbox's blocked Google Fonts
+request and a favicon 404); the three presets give 418, 337.5 and −19 J, as printed on pp.55-56 of the book; with no loss the
+calorimeter returns exactly 0.38 J/g·°C and with 10 % loss 0.342; the audio context runs; quiz answered from its own state
+scores 6/6 on both viewports. Screenshots of every stage were read, and two overlaps found on the phone were fixed.
+
+**Not verified.** Sound, music and speech by ear (headless has no output or Arabic voice); a real phone. The specific heats,
+the formula and the examples are from student book S2 pp.54-61; the masses, energies, the ball's mass and the heat-loss
+percentage are illustrative and the screen says so. The book's «أتحقق» question 1 (150 g aluminium) was not used because its
+start temperature is missing from the extracted text.
+
+## Energy lab (مختبر طاقة التفاعلات) added to Grade 10 Chemistry S2 (u5_l1) — 2026-12-20
+
+**What.** A static Arabic RTL canvas + WebAudio lab at `artifacts/mobile/public/lessons/grade-10/chemistry/u5_l1-energy/`
+(served at `/lessons/grade-10/chemistry/u5_l1-energy/`) for lesson «تغيرات الطاقة في التفاعلات الكيميائية»: four mixing
+experiments with a thermometer (the book's NH4Cl, Mg + HCl, HCl + NaOH, NaHCO3 + HCl), an enthalpy diagram for exothermic vs
+endothermic with the sign of ΔH, water's changes of state with the book's molar energies, and a six-question quiz. Music,
+effects and browser Arabic narration as in the wave lab. No new dependency, no `_headers` change.
+
+**Verified.** Headless Chrome, desktop 1100×900 and phone 390×844: no script errors; each of the four experiments ends
+warm or cold in the direction the book shows; stage 2 and 3 readouts follow the controls (e.g. 3 × −40.7 = −122.1 kJ);
+quiz answered from its own state scores 6/6 and the printed working matches the key. Screenshots of every stage were read.
+
+**Not verified.** Sound, music and speech by ear (headless has no output or Arabic voice). The temperatures drawn are
+illustrative, only their direction is from the book (pp.47-48); water's +6.01/+40.7 kJ are from the figure on p.51.
+Not tried on a real phone.
+
+## Wave lab (مختبر الموجات) added to Grade 10 Physics S2 (u6_l1) — 2026-12-20
+
+**What.** A static, Arabic RTL, canvas + WebAudio lab at `artifacts/mobile/public/lessons/grade-10/physics/u6_l1-waves/`
+(served at `/lessons/grade-10/physics/u6_l1-waves/`), for lesson «الموجات وصفاتها». Five stages: energy not matter
+(cork and boat in a tank), wave properties with `T = 1/f`, `λ = v/f` and two graphs, transverse vs longitudinal,
+sound (air / water / vacuum, with a real tone), and a six-question quiz. It has generative music, effects that follow the
+controls, and Arabic narration by the browser's speech voice. No new dependency; no change to `_headers` (the
+`/lessons/*` block from #1746 already allows a same-origin script and framing).
+
+**Verified.** Headless Chrome, desktop 1100×900 and phone 390×844: no script errors; every stage renders; the readouts
+satisfy `λ × f = v`; the stage-4 oscillator runs at the slider frequency and its gain is 0 in vacuum; answering the
+quiz correctly (read from the page's own state) scores 6/6 and the printed working matches the key for the three numeric
+questions. Screenshots of every stage were read.
+
+**Not verified.** How it sounds: nothing was listened to (headless has no output device), so levels and the music mix are
+untested by ear. Arabic speech depends on the device having an Arabic voice; the headless browser had none, so narration
+was never heard here (the page shows a note and the text instead). A real phone and GPU were not tried. The values 340 m/s
+(air) and 1500 m/s (water) and the cork-moves-only-vertically simplification have not been checked against the NCCD book.
+An ElevenLabs voice was tried for narration, but the sandbox cannot download its audio files, so none are shipped.
+
+## Mu'tah interactive film added to Grade 10 Islamic (u4_l5) — 2026-12-20
+
+**What.** A six-minute Arabic RTL Three.js film about the battle of Mu'tah, as a static page at
+`artifacts/mobile/public/lessons/grade-10/islamic/u4_l5-mutah/` (served at
+`/lessons/grade-10/islamic/u4_l5-mutah/`). Filed under Grade 10 Islamic S1 unit 4 lesson 5, the Khalid ibn al-Walid
+lesson, because that is where the book names Mu'tah for Grade 10. Three.js r128 is vendored and the film's code is
+`app.js`, since the app's CSP is `script-src 'self'` with no inline script. `public/_headers` gets a `/lessons/*`
+block that detaches the app's `X-Frame-Options: DENY` and CSP and states its own (same-origin framing, own-origin
+script only).
+
+**Verified.** `cspPolicy.test.ts` passes (6 of 6). Served the folder over HTTP and loaded it in headless Chrome (software GL): Three.js reports 128, no
+script errors, loader reaches the start button. Earlier renders of every scene in landscape and portrait, and a full
+auto-advance run through all nine scenes, had no errors.
+
+**Not verified.** Not wired into any screen (no iframe or link yet). The `/lessons/*` headers rule has not been
+deployed or tried on Cloudflare Pages; No real GPU or phone, no audio output. Which
+Grade 10 lesson the book ties Mu'tah to was not checked against the PDF, and the enemy-size and "returning group"
+details are hedged in the film, not confirmed.
+
+## Prior-knowledge review: a title that names two cases, checked on production — 2026-12-18
+
+**What.** One live Arabic lesson plan generated on production after #1724 deployed (API served `6ae7009`), to see
+whether the re-teach clause of «a title that names two cases has each worked» (2026-12-17) shows in a real reply.
+Same lesson as the earlier checks (نظرية بور لذرة الهيدروجين, Grade 10 chemistry), Arabic interface, review option
+on, demo account, no readiness results. A fresh variant (`bdd07845-…`), so the pool restart worked. Docs only.
+
+**Read and found.**
+- **Both cases worked: yes.** The third concept («الجدول الدوري وميل العناصر إلى فقد الإلكترونات أو اكتسابها»)
+  re-teaches sodium (11) losing its one outer electron to become Na⁺ and chlorine (17), `3s² 3p⁵`, gaining one to
+  become Cl⁻. The 2026-12-12 plan worked losing only.
+- **Answer keys, all checked by hand and correct:** H one proton and one electron, Li 3 and 3, Na 11 electrons;
+  C `1s² 2s² 2p²`, N `1s² 2s² 2p³`, O `1s² 2s² 2p⁴` (sums to 8); `3s¹` loses, F (9) gains.
+- **The earlier fixes hold:** quick oral questions sit under «أسئلة شفهية سريعة:», each named for its own concept;
+  no «سطر أخير».
+- A rough edge left: the second oral question, «ما الذي تضيفه كل نظرية جديدة عن الذرة إلى سابقتها؟», is vague (its
+  answer is correct and it stays with its concept). Not changed.
+
+**Not verified.** One plan, one lesson, one language: it shows the fix works, not that it always does. The English
+interface was not re-checked.
+
+**Cleanup.** Demo account logged out and its saved session deleted. The only thing created on production is the
+generated plan.
+## Question figures: the «ما الجديد» entries for the flag-on release — 2026-12-17
+
+**What this is.** The mobile half of turning `QUESTION_FIGURES_LIVE` on: it adds the entry `question-figures-charts-classes` (histograms, frequency density, the cumulative frequency curve; copy from commit `0920d4aa`) and removes, from the seven figure entries softened on 2026-12-12 (`question-figures-triangle`, `-hundred`, `-charts`, `-charts-more`, `-early`, `-shapes`, `-angles`), the sentence saying the drawings appear only from the question bank, in Arabic and English. No id, date, role, route or other key of a shipped entry changes.
+
+**Order matters.** The flag itself is an environment variable on Cloud Run (`docs/deploying.md`), not part of this change. **Merge this only after the flag is on and the real-model read in `docs/question-figures-live-checklist.md` has been done**: merged earlier, the entries say the model's papers carry drawings when they do not. The entry's date is the day this was written; re-date it to the merge day. On 2026-12-19 the flag was reported on in production (by the owner, not checked from here); that the real-model read in the checklist was done was not confirmed.
+
+**Verified / not.** `whatsNew.test.ts`, the locale tests and typecheck pass. Not done: the real-model read, a native Arabic read of the slice-4c copy, the flag itself, a device check.
+
+## The Arabic corner, slice 3: clips saved on the phone (لغتي) — 2026-12-19
+
+**What.** A phone now keeps the Arabic clips it plays. `playArabicClip` plays the saved copy when there is one; otherwise it streams as before and saves a copy in the background. The lesson screen fetches that lesson's reviewed clips ahead (`prefetchArabicLesson`), so the activities play without the network and a second play is instant. It reuses the English cache's machinery (`createAudioCache`: size cap, truncated-download rejection, two download slots) with its own folder: `createAudioCache` takes a new optional `root`, and the Arabic cache uses `arabic-audio`. Before, every cache swept "other versions" inside one fixed `english-audio` folder, so a second cache sharing it would have deleted the other's clips. English behaves exactly as before. No native change: `expo-audio` and `expo-file-system` were already in the binary, so no `app.json` version bump.
+
+**Where.** `services/audioCache.ts` (`root`), `services/audioCacheStore.ts` (`arabicAudioCache`), `services/arabicAudio.ts`, `app/curriculum/arabic/[lessonId].tsx`.
+
+**Verified.** `audioCache.test.ts` gains a root-isolation test (English and Arabic saves land in their own folders, and sweeping one root leaves the other); `arabicAudioGate.test.ts` checks every lesson prefetches only reviewed clips, the one gap being مَعْطَفٌ; typecheck shows only the three older typed-route errors.
+
+**Not verified.** Anything on a real phone: that a clip is saved and played from the file, that a lesson is fetched ahead, that it plays offline, and what a full cache or a failed download looks like. The file system and the player cannot run under `node --test`. No «ما الجديد» entry: nothing visible changes except clips starting faster.
+
+**Known limits.** On web nothing is saved (the browser has its own cache). مَعْطَفٌ still has no clip.
+
+## Slides exports keep each answer for the next slide (2026-12-19)
+
+The open item from «Slides PPTX and PDF exports: answer options in reading order…» below. Both exports printed every
+answer on the slide that asks: a multiple-choice slide arrived with its correct option ticked, and a challenge (a
+worked example, an «ارسم», a spot-the-mistake) with its answer card open. The code called the file "the teacher's
+copy", but a teacher presents the PowerPoint, its Google Slides import and the PDF to the class. The in-app presenter
+holds the same answers back until «إظهار الإجابة».
+
+**Fix:** each such slide is exported twice, in the order a presenter clicks through it. The first copy is the ask, with
+nothing marked. The second is the same slide with its answer and keeps the same slide number.
+- `services/deckReveal.ts`: `hasAnswerReveal` / `exportPages`, the one rule both exports loop over. A challenge with an
+  answer and a question with a valid `correctIndex` get two pages. The title slide, other types and slides drawn in a
+  layout keep one, since none of them ever printed an answer.
+- The ask page also drops the verified line and the verifier's own computed value (it states the answer), and an
+  «ارسم» curve (`visualOnReveal`, which is the answer): `visualForExport` takes `showAnswer`.
+- Speaker notes (PPTX) and the teacher-notes pages (PDF) are unchanged; the notes are on both copies.
+- A «ما الجديد» entry (`slides-export-answer-reveal`, teachers, to `/ai-tools/slides`) tells teachers where the answer
+  went.
+
+**Verified:**
+- New `deckReveal.test.ts` and reveal cases in `deckSlidesHtml.test.ts`. `slideFigures.test.ts` now counts three
+  drawings, because the question's figure is on both of its pages.
+- Mobile suite and root typecheck pass.
+- A 5-slide Arabic deck (question, worked example, «ارسم», summary) exported through the real `exportDeckAsPptx` gives
+  8 slides. LibreOffice shows the ask slides with nothing marked, and the «ارسم» chart only on its answer slide
+  (checked in the XML). The PDF's HTML in Chromium shows the same 8 pages.
+
+**Not verified / known limits:**
+- Not opened in desktop PowerPoint, Keynote or Google Slides this time. Nothing new is asked of them: the file is
+  simply longer.
+- A teacher who prints the PDF as a handout now gets every check twice. Nobody has asked for a handout version.
+- Other slide types that carry an `answer` (a relay problem, say) never printed it in either export, and still don't.
+- Unchanged from the reading-order entry (2026-11-27): a coordinate inside an Arabic sentence can still read reversed in the PowerPoint
+  file. The «ارسم» answer «رأسه (0, -4)» shows it.
+
+
+
+## Live game: team mode — the class plays as teams, only teams are ranked — 2026-12-18
+
+Design: `docs/superpowers/specs/2026-12-17-live-team-mode-design.md`; plan: `docs/superpowers/plans/2026-12-17-live-team-mode.md`.
+
+**What:** a teacher hosting a live game («العب مباشرة على الأجهزة») can turn on teams. Three decisions, taken with the owner on
+2026-12-17: the **server deals** the joined players into 2 to 6 teams at random (the lobby has «وزّع الفرق», «أعد التوزيع» and
+«بلا فرق»; students join as before, with a code and a name); a team's score is the **average of its members' points**, not the
+sum; and **only teams are ranked**: no personal rank, no individual list, on the projector or on a student's phone. The questions,
+the timer, the key and each child's points per question are untouched. In the lobby the teacher picks a number of teams (the
+stepper runs from 2 to `floor(players ÷ 2)`, at most 6, and the card says four players are needed until there are four), presses
+«وزّع الفرق», sees the children's chips take their team's colour and shape, and the players grouped under each team; the Start
+button stays disabled, with the reason, until every team has two. A child's waiting screen turns the team's colour with its shape and
+«أنت في الفريق الأحمر». The reveal and the end show the team standings; the child's own team is ringed. The replay button
+(«العب الأسئلة الصعبة مرة أخرى») makes a game without teams.
+
+**Server:**
+- `lib/db`: migration `0038_dear_george_stacy` — `live_games.team_count` and `live_players.team_index`, both nullable integers, plus
+  `CHECK (team_count IS NULL OR team_count BETWEEN 2 AND 6)`. Additive (no `DROP`, `RENAME`, `SET NOT NULL` or type change), so no
+  `destructive-migration: ok`. A game is in team mode exactly when `team_count` is not null, and a team mode game has always been dealt.
+- `modules/live/teams.ts` (pure): `dealTeams` (a balanced permutation: sizes differ by at most one), `teamScore`
+  (`floor((2 × sum + size) / (2 × size))`, so half rounds up and a member who never answers counts as 0), `teamStandings` (rank = 1 + the
+  number of strictly better teams, so ties share a rank; a team with no live member is left out), `maxTeamsFor`, `teamsReady`, `smallestTeam`.
+- Route `POST /live-host/games/:id/teams`, body `{ "count": 2..6 }` or `{ "count": null }` (off). Host only (another teacher gets the
+  same 404), lobby only (409 `bad_transition`), at least two players per team (409 `too_few_players`), 30 a minute per teacher. It runs
+  in one transaction under the join route's row lock (`SELECT … FOR UPDATE` on the game), resets every `team_index`, and deals the non-kicked
+  players again from scratch, so pressing it twice is the reshuffle. It answers the host view.
+- Start gate: `advance` with `start` in a team game needs two non-kicked members in every team, else 409 `teams_not_ready`. It is checked
+  on its own, not under the lock.
+- Placement: a join after the deal, under the lock the join route already takes, goes to the smallest team (the lowest index on a tie).
+  The 100-player cap is unchanged.
+- Views (`modules/live/rules.ts`; the server leaves the fields out, the screen never hides them): the player view of a team game has
+  `team: { index }` and `teams: [{ index, score, rank, size }]`, `me` is `{ name }` only, `top` is empty, and `reveal.myPoints` stays; a game
+  without teams has no team key and has the same fields and values as before (only the JSON key order of `me` and `top` changed). The host view has `teamCount` and `teams`, and its `players` carry `teamIndex`
+  and **no score**, and are in **name order** (a list sorted by score would rank the children anyway). `debrief` is unchanged.
+
+**App:** `services/liveTeams.ts` (the six looks: names «الفريق الأحمر / الأزرق / الأخضر / البنفسجي / الأصفر / البرتقالي», fills, glyphs
+♥ ♣ ♠ ☾ ☀ ☂, none of them an answer option's ▲ ◆ ● ■ ★ ✚; label colour from `textOn`; `maxTeamsFor`, `teamsReadyFor`, `playerTeam`),
+`dealTeams` in `liveGameApi.ts`, `TeamsLobbyCard` and `TeamRow` (`components/live/`), the team branches of the host screen
+(`app/ai-tools/classroom/live-host.tsx`: lobby, reveal, team podium on the end screen with the debrief card and replay button kept) and of the
+player screen (`app/live/[code].tsx`: team-coloured waiting screen, a thin strip under the question, standings with the own team ringed, own points
+kept, team end screen). The new player screen tolerates a missing team or team index (`playerTeam`, pinned by a test) and, in a game without teams, a missing `me.rank` or `me.score` (it falls back to `?? 0`).
+The `game_started` and `game_finished` events carry `teams` (0 when off). «ما الجديد» entry `live-team-mode` (teachers, no route, dated
+2026-12-18: re-date it if the PR merges on a later day), two sentences in the chat help's live-game answers, and the locale keys in `ar.ts` and `en.ts`.
+
+**Verified:**
+- Unit and database suites (from the task reports, each run on the commit named there): `lib/db` 16 tests pass (the RLS matrix skips
+  without `RLS_TEST_DATABASE_URL`); `teams.test.ts` 13/13; `rules.test.ts` with `teams.test.ts` 69/69; `live.db.test.ts` +
+  `mountOrder.test.ts` + `rules.test.ts` 164/164 against a real Postgres, and `live.db.test.ts` alone with `LIVE_TEST_RLS=on`
+  35/35 (this includes the 100-player cap and the join/deal race). The migration applies to an empty Postgres (39 migrations applied
+  on the browser run's database).
+- Re-run on the final commit of this PR: mobile `pnpm test` 11171 tests, 11161 pass, 0 fail, 10 skipped (after merging main; the two new source-pin tests are in it); api-server
+  `pnpm build` then `pnpm test` with `TEST_DATABASE_URL` set, 4531 tests, 4531 pass, 0 fail; `live.db.test.ts` with `LIVE_TEST_RLS=on` 35/35; root
+  `pnpm run typecheck` 0 errors. `lib/curriculum` `test` and `verify` and the math verifier's `test_equations.py` were not re-run: nothing in this PR touches them.
+- **A real browser run** (Chromium through Playwright, the built API with `AI_LIVE_MODE=false` and a throwaway Postgres, the web bundle built as
+  `e2e.yml` builds it and served by `e2e/serve.mjs`): a teacher, a game made with `POST /live-host/games`, the host screen at
+  `/ai-tools/classroom/live-host?id=…`, one browser context per player at 390 px at `/live/<code>`. Full games of 3 questions with 6 players
+  and a late joiner were played in Arabic at 1280 px light, Arabic at 390 px, Arabic dark at 1280 px, English at 1280 px and English dark at 390 px;
+  a 12-player, 6-team game in Arabic light and in English dark; and a game without teams in both languages. The Arabic 1280 px light game was run again on the final build, after the two fixes below. Seen:
+  - Lobby: with 1, 2 and 3 players the team card says four are needed and offers no deal; with 6 the stepper stops at 3; «وزّع الفرق» colours
+    the chips and groups the names under the team's colour; «أعد التوزيع» gave a different grouping on the first press every time; «بلا فرق» cleared
+    `team_count` and every `team_index`; after a kick left a team of one, the lobby showed «يلزم لاعبان على الأقل في كل فريق…», Start was disabled
+    (`aria-disabled`), a forced click did not start the game (state stayed `lobby`), and a re-deal fixed it.
+  - A child's waiting screen is the team's colour with the shape and «أنت في الفريق …» (checked for all six teams). A join after the deal went to
+    the one team with a single member (sizes `[2,2,1]` → `[2,2,2]` up to the team's index, in every run). A kicked child's page says «أخرجك المعلم من اللعبة».
+  - All six glyphs ♥ ♣ ♠ ☾ ☀ ☂ rendered as symbols, on the host (lobby, reveal, podium, rows) and on the phones, and a canvas test found none of them
+    is the missing-glyph box. The yellow team's label is dark on yellow and readable, in light and dark; orange and the other fills carry their `textOn` label.
+  - Reveal: standings on the host and on the 390 px phone, the own team ringed, «+٨٦٣ نقطة» kept for the question and «فريقك في المركز ١ من ٣»,
+    with no personal rank or total. End: team podium on the host with the debrief card and, when a question was missed by most, the replay
+    button; team end screen on the phone. Arabic digits next to «+» read in order.
+  - **No individual score, rank or other child's name** appeared on any player page or on the host screen during the reveal and end states
+    of any team game: in the six 3-question, 6-player runs the page text of the host and of every phone was searched after every reveal and at the end for each child's running
+    total (no hit except a child's own first-question points, which equal their running total and are their own to see) and for the other children's names (none). A team's average was never a child's total in these runs.
+  - A game without teams: host reveal shows the top five with scores, the end shows the individual podium and «كل اللاعبين», a phone shows «المركز ٢ من ٦»
+    and «مجموع نقاطك»; as before.
+  - Two real defects were found by this run and fixed in `7212053`: the lobby's players card collapsed to its padding on the web (the chips overflowed it and the
+    teams card covered them, so a child could not be seen or removed), and on the end screen the debrief card sat between the podium and teams 4 to 6.
+    `liveTeams.test.ts` pins both by reading the screen's source.
+  - Web fonts and CDN assets are not reachable from this environment; the page used the bundled fonts. No page errors were logged.
+
+**Not verified:** a real classroom of about 30 devices (the biggest game here was 12 players, from one machine); a QR code scanned by a camera;
+Android and iOS devices — only Chromium on the web was driven, so **the status bar over the team-coloured waiting screen is unchecked** (the player screen paints the team's
+colour behind the status bar; it now asks for light icons when the label on that fill is white, red, blue, green and purple, but that was not seen on a phone, and on the yellow team in a dark theme the icons stay light on yellow, which the hook cannot change); the dark-mode ring on the yellow
+team was seen but not measured; no real student device with a tab open across a deploy; the full-page flows were driven with answers sent by API calls, not by tapping the
+option buttons on every phone.
+
+**Known limits:**
+- A late joiner dilutes their team's average (they count from zero); the price of never refusing a child.
+- The teacher sees no individual scores in a team game: that is the decision. Nothing is lost from a record, a live game never touches marks.
+- A kick mid-game can leave a team of one: the start gate checks only at the start (and unlocked).
+- A random deal does not balance ability or keep friends apart; the reshuffle button is the answer.
+- A student tab opened before the deploy runs the old bundle, which reads `me.rank` and `me.score`, and a team game no longer sends them: at the reveal and at the end it shows «المركز undefined من …» and «مجموع نقاطك: undefined» ("Rank undefined of …", "Your score: undefined") until the page is reloaded. It does not crash. Only a teacher who has the new bundle can start a team game, but a child's tab can be older.
+- The replay game has no teams in this version; a game started before the deploy has `team_count` null and stays individual.
+- The «يلزم لاعبان على الأقل في كل فريق…» reason shows twice in the lobby (in the card and above Start).
+
+## Play Console: new feature graphic sent for review in both languages — 2026-12-18
+
+**What.** The Play listing's feature graphic was still the old teal «IQRA» image while the screenshots under it were already in
+the Indigo and coral palette. A new 1024×500 graphic was designed and saved in both the Arabic (default) and English (en-US)
+listings, replacing the old one in each. Ink-indigo background, two phones showing the real app (lesson plan in front, intro
+behind), the white «إقرأ» wordmark with its teal marks (lifted from the old graphic, background made transparent), the headline
+«حضّر حصتك في دقائق», the line «درس · اختبار · ورقة عمل · شرائح» and a coral chip «وفق المنهاج الأردني». Font IBM Plex Sans Arabic,
+the app's own. No «download» style call to action, which Play's graphic rules do not allow.
+
+**State.** Saved in the Console, reloaded, and both languages kept the new file (`feature-graphic-1024x500.png`, 1024×500).
+Publishing overview then listed the two changes; Submission activity shows **submission 25, 2026-12-18 9:45 am, «Store Listing»,
+In review**. Nothing was clicked to send it: the Console sent it itself once its quick checks passed.
+
+**Not verified.** Whether review has finished or the public store page shows the new graphic (last read: In review). How Play
+crops the graphic on a phone. The promo video link and the app icon are untouched, and the video still shows the old look. The
+listing's «AI asset declaration» was left as it was («Label assets as created or edited using AI»); the graphic itself is a
+composition of real screenshots and the existing logo, not generated art. The old file in `marketing/play-store/` is unchanged,
+and the new design is not in the repo (a copy is in the owner's Documents folder with the screenshots).
+
+**STATUS.md.** The «Latest production build» line in Mobile now mentions it, and no longer says a saved Console change goes out
+with no sending step: submission 25 went out the same way, but only after Play's quick checks.
+
+## Teaching-methods advisor: worked examples, retrieval practice and a 15-minute session — 2026-12-13
+
+Restores two of the three methods cut on 2026-12-04 and the 15-minute length. Mobile only; no API, schema or model call.
+
+- **Sources checked on Crossref (2026-12-13):** worked examples = Sweller & Cooper (1985), *Cognition and Instruction*
+  2(1), 59-89, DOI 10.1207/s1532690xci0201_3; retrieval practice = Roediger & Karpicke (2006), *Psychological Science*
+  17(3), 249-255, DOI 10.1111/j.1467-9280.2006.01693.x. The earlier plan cited Dunlosky et al. (2013) for retrieval
+  practice; that was not checked, so it is not used.
+- **Library** (`services/teachingMethods.ts`): `worked-examples` (opens the lesson plan in the direct style, 15 min)
+  and `retrieval-practice` (opens an individual activity, 10 min), appended after the original three. Fit scores are our
+  judgement. `SESSION_MINUTES` is now `[15, 25, 45]`; the screen still opens on 45.
+- **Not restored:** think-pair-share (Lyman, 1981). Crossref has only 2021/2023 chapters by Lyman, not the original.
+- **Library articles:** the new `teachingStrategies.test.ts` (from #1582) requires every method to point at a library article, so
+  `worked-examples` and `retrieval-practice` each got an article in `teachingStrategiesContent.ts` with the same checked source.
+  Their minutes, group size and example are classroom practice, as the page says.
+- **Verified:** `teachingMethods`, screen, tool catalog, library, what's-new and app-help tests (1612/1612 on the files I ran), and the monorepo typecheck. The first push failed CI on exactly that library test; the full mobile suite had not been run before it.
+- **Not verified:** the screen in a browser; the Arabic step text has not been read by a teacher. At 15 minutes only
+  two methods fit, so most goals show one method there.
+
+
+## The Arabic corner, slice 2: spoken clips (لغتي) — 2026-12-18
+
+**What.** The Grade 1, semester 1 lessons of «لغتي» now speak: 140 recorded clips (letter names, syllables, words, a calm teacher's voice, one take per clip, the English corner's processing rules reused, then slowed 15% with ffmpeg `atempo`). Clips are static files in `artifacts/mobile/public/arabic-audio/` (about 0.9 MB, `_manifest.json` with voice, speech seconds, bytes and sha256 per clip) and are fetched from `https://app.iqrra.com/arabic-audio/`. Approval is by ear: the review page is `pnpm --filter @workspace/curriculum run arabic-audio-review`, and `arabic-audio-apply` writes the approved slugs into `ARABIC_AUDIO_REVIEWED` (`services/arabic/audioGate.ts`). An approval is bound to the clip's sha256, so a re-voiced clip cannot ride on an old approval. The hub's «silent» note hides once the set is non-empty. A «ما الجديد» entry (`arabic-corner-audio`) announces it.
+
+**Where.** `lib/curriculum/src/arabic/audioWork.ts`, `audioReviewHtml.ts`, `gateSource.ts`, `cliArgs.ts`; scripts `arabic-audio-worklist|process|review|apply` and `backfill-arabic-hashes`; design `docs/superpowers/specs/2026-12-16-arabic-corner-slice-2-audio-design.md`, plan beside it.
+
+**Verified.** lib/curriculum tests 1052 pass, `verify` 0 errors; mobile guard tests (`whatsNew`, `arabicAudioGate`, i18n) pass after merging main; every reviewed slug has an mp3, a manifest entry and a plan entry, and every file's hash matches its manifest entry. The product owner listened to all 140 slowed clips and approved them ("all good").
+
+**Not verified.** That the web build copies `public/arabic-audio` into `dist` and Cloudflare Pages serves `.mp3` as audio ahead of the SPA catch-all (inferred, not fetched); playback on a phone and first-play latency; that the example words and vowel marks match the printed book (a teacher's job; lessons u1_l3–u1_l5 were flagged in slice 1).
+
+**Known limits.** One word, مَعْطَفٌ, has no clip: it failed the speech-loss rule twice and stays silent (140 of the plan's 141). The slowdown was applied by `atempo`, not by re-voicing. Six clips (الصاد, الياء, الحاء, فَ, مَرِيضٌ, ظَبْيٌ) were encoded twice. The 140 manifest entries lack `rawSpeechSeconds`. No on-device cache: every play is a network fetch (slice 3). Deferred minors: the apply comment for a non-plan gate slug, the unreviewed count includes non-plan slugs, `process --gate` is read even on a dry run.
+
+## Fourteenth activity format: say it back «أعِد ما سمعت» (2026-12-18)
+
+**What.** A new type in the Activity tool, `say-it-back`, and the first one that trains listening. Pairs of speaker and listener: the speaker says aloud how they understand and would solve a card; the listener may not add, ask or disagree until they have said it back («سمعتك تقول…») and the speaker has said «صحيح» (or «لا، قلت…» and the listener tries again). Then the roles swap on the second card, nothing is written, each pair tells where a restatement was not accepted the first time, and the teacher fixes the answers. It differs from think-pair-share (no silent round, no sharing in place of the restatement), peer teaching (no fresh-item test), inside-outside (the partner stays) and the solution chain (one pair, a whole explanation).
+
+**Where.** Offline blueprint and registry (`activityBlueprints.ts`), Grades 1–3 «أقولها بعدك» (`activityFirstGrade.ts`), live clauses `ACTIVITY_FORMAT_RULES_AR/_EN`, `typeLabel` and `SPEAKING_AR/_EN` (api-server), `ACTIVITY_TYPE_IDS` (appended), the `activityType` union, i18n (`locales/`), a «ما الجديد» entry and the tests that pin formats apart.
+
+**Verified.** Typecheck, mobile suite, api-server build and suite (see the PR).
+
+**Not verified.** A live-model run of the new prompt clauses, the printed answer keys against the bank, a browser look.
+
+
+## Academy videos: Arabic voiceover for all 16 lessons (2026-12-18)
+
+**What.** Each «أكاديمية إقرأ» lesson video now carries an Arabic narration of its burned-in captions (the captions stay, for sound-off viewing). One ElevenLabs generation per lesson (`eleven_v4`, voice «Mahmoud - Arabic Teacher», a male MSA voice) is committed under `e2e/academy/voice/<id>.mp3`, with `<id>.json` holding the scene `cuts` (`[start, end]` seconds, read by hand from the per-word timings). The recorder holds each scene for max(`hold`, narration length + 600 ms), and `assemble.mjs` cuts each scene's slice, delays it to the scene's start and encodes AAC mono 56 kbps. A lesson without a voice file stays silent.
+
+**Spoken form differs from the caption only where reading aloud needs it**: «PDF» is «بي دي إف», «PPTX» «بوربوينت», «⋯» «النقاط الثلاث», «الخطوة 4» «الخطوة الرابعة».
+
+**Where.** `e2e/academy/voice.mjs` (new, `loadVoice` checks the cut count equals the scene count), `recorder.mjs`, `assemble.mjs`, `record.mjs`, `voice/`. Published to Site_Iqra by `publish.mjs` as before; the site rebuild is Site_Iqra#60. Recorder tooling only: nothing in the app changes, so no «ما الجديد» entry.
+
+**Verified.** All 16 lessons recorded and passed `check.mjs` (≤ 3 MB, 780x2024); every video has an audio stream; every scene lasts at least its narration plus 0.6 s; typecheck and CI green.
+
+**Not verified.** The Arabic pronunciation and tone were judged by the product owner by ear on five lessons (quiz, evaluation, games, parents, whiteboard), not all sixteen. Playback with sound in a browser was not tested. Known blemishes that ship as they are: the results card shows 94.5% on a pending paper, and one caption line is clipped on the check-before-class closing frame. Re-narrating a lesson spends ElevenLabs credits, so edit `voice/<id>.*` only on purpose.
+
+## Prior-knowledge review: a title that names two cases has each worked — 2026-12-17
+
+**What.** The one rough edge left by «the re-teach / oral-question fix, checked on production» (2026-12-12): a
+concept titled «… ميلها إلى فقد الإلكترونات أو اكتسابها» got a worked example of losing only. The re-teach clause
+(`PRIOR_REVIEW_SHAPE_AR`/`_EN`, `prompts.ts`) now adds: if the title names two or more cases, the example, or a
+short second one, works each. Live prompt only; the offline `lpPriorReview` writes no worked example, so it needed
+nothing. `PRIOR_REVIEW_CLAUSE_VERSION` bumped to `2026-12-17`, so only the pools of plans that ask for a review
+restart.
+
+**Verified.** The new assertion (AR and EN, with and without readiness results) failed before the edit and passes
+after. API `pnpm build` then `pnpm test`: 3,747 pass, 0 fail, 0 skipped; `pnpm run typecheck` clean.
+
+**Not verified.** No live plan read yet: whether a model now works both cases is unchecked on production. Not run
+locally: mobile suite, curriculum, math-verifier (none touched).
+
+## Thirteenth activity format: solution chain «سلسلة الحل» (2026-12-17)
+
+**What.** A new type in the Activity tool, `solution-chain`. Groups of four share one speaking baton (a pen). The holder says ONE step of the solution in the form «الخطوة… لأن…» and passes it on; any student may say «قف» and ask «لماذا؟», and the speaker must justify the step or change it. Nobody writes until the chain reaches the answer; then one student writes it as it was said and the others check. The second card starts the chain from another student; each group tells where someone said «قف»; the teacher fixes the answers. It differs from reciprocal teaching (the roles speak before calculating, not during it), numbered heads (no draw) and inside-outside (the group stays together).
+
+**Where.** Offline blueprint and registry (`activityBlueprints.ts`), Grades 1–3 «نكمل معًا» (`activityFirstGrade.ts`), live clauses `ACTIVITY_FORMAT_RULES_AR/_EN`, `typeLabel` and `SPEAKING_AR/_EN` (api-server), `ACTIVITY_TYPE_IDS` (appended), the `activityType` union, i18n, a «ما الجديد» entry and the tests that pin formats apart.
+
+**Verified.** Typecheck, mobile suite, api-server build and suite (see the PR).
+
+**Not verified.** A live-model run of the new prompt clauses, the printed answer keys against the bank, a browser look.
+
+
+## «ما الجديد» for admin accounts — 2026-12-18
+
+**What:** Profile → «ما الجديد» now shows for `school_admin` and `system_admin`. Before, the row was gated on a
+tour role (`canReplay`), which an admin does not have, and `/whats-new` listed nothing for them. An admin now reads
+the **teacher** entries as plain notes (`profileWhatsNewFor` in `services/whatsNew.ts`): no «جرّبها» link, because
+those routes are teacher screens an admin may not open, and nothing is marked seen (the dialog never shows for an admin).
+Which entries an admin should see was not decided with the product owner; teacher entries is the stand-in.
+
+**Verified:** `whatsNew.test.ts` (33 pass) incl. a new test of who gets which list. **Not verified:** the screen in a
+browser as an admin; the mobile typecheck on this checkout reports typed-route errors only in `teaching-strategies` /
+`teaching-methods` files this change does not touch (stale generated route types), CI decides.
+
+## Lesson plans: labelled cards («بطاقة 1: …») get a line each too — 2026-12-17
+
+**What:** `breakInlineSteps` (`artifacts/mobile/services/ai/activityText.ts`, #1713) put a live plan's «1) … 2) …»
+steps on their own lines, but a run of labelled cards written as one paragraph («بطاقة 1: … بطاقة 2: …») stayed on one
+line. It now breaks those too: one word, a number and a colon («بطاقة 1:», «البطاقة ٢:», «Card 3:»), the same label
+(«البطاقة» and «بطاقة» count as one) counting up from 1, at least two of them. A single label, two different labels,
+a run that does not start at 1 and a reference with no colon («الصفحة 1 ثم الصفحة 2») are left alone, and a label
+that already starts a line is not touched, so it stays idempotent. It runs through `plainLessonPlan` like the steps,
+so live, offline and reopened plans all get it.
+
+**Verified:** four new tests in `lessonPlanPlainText.test.ts`, which fail without the change. Offline plans of all five
+styles in both languages, three topics each, were scanned: their only labels are the English «Card N:» lines, already
+one per line, so they come out unchanged. The full mobile suite and the monorepo typecheck pass.
+
+**Not verified:** not checked against a new live plan. A two-item list the model writes as «السؤال 1: … السؤال 2: …»
+inside a sentence is now split too, which is intended. No «ما الجديد»: a line break in plan text is not a feature.
+
 ## Lesson plans: the live prompt asks for a «جادّ» question too — 2026-12-17
 
 **What:** the copy review on 2026-12-08 (#1642) changed the offline collaborative step's «سؤالًا واحدًا حقيقيًا»
@@ -1448,14 +1877,14 @@ class knew.
 recur. Plan A may have been served from the pool rather than generated for this request; it follows the new routine, so
 it was written by the new prompt either way.
 
-## Book items: the semester-2 student book's unit 6 (derivatives, max/min, the test's multiple choice, graphs, word problems, lesson 6.1's slopes, the lessons' word problems) unit 5's sequences, compositions, polynomials, inverses, rational functions and end-of-unit test, and unit 7's lesson 7.1 (vectors) — 2026-11-21
+## Book items: the semester-2 student book's unit 6 (derivatives, max/min, the test's multiple choice, graphs, word problems, lesson 6.1's slopes, the lessons' word problems) unit 5's sequences, compositions, polynomials, inverses, rational functions and end-of-unit test, and unit 7's lessons 7.1 (vectors) and 7.2 (adding and scaling vectors) — 2026-11-21
 
 `scripts/extract_book_items.py` now reads the NCCD Grade 10 maths **student book**, semester 2
 (`math-s2-student-book`), not only the exercise books and the s1 guide. **Unit 5, lesson 5.5 (sequences):
 24 items, all `verified`; lesson 5.3 (composition): 9 `verified`, 8 `computed`; lesson 5.1 (polynomial
 functions): 6 `verified`, 10 `computed`; lesson 5.4 (inverse functions): 5 `verified`, 13 `computed`; lesson 5.2 (division and rational functions): 12 `verified`,
 3 `computed`; the unit-5 test (p.50–51): 7 `verified`, 13 `computed`, each in its lesson; unit 7, lesson 7.1
-(vectors): 8 `verified`, 12 `computed`** (below). Unit 6: **41 `verified`
+(vectors): 8 `verified`, 12 `computed`; lesson 7.2 (adding and scaling vectors): 11 `computed`** (below). Unit 6: **41 `verified`
 (13 derivatives, 3 of the unit test's 4 open max/min questions, 5 of its 9 word problems, 7 of lesson 6.1's
 11 slope exercises, 13 of the lessons' own 18 word problems); 33 `computed` (lesson 6.3's 9 max/min exercises,
 the test's other max/min question, its 6 multiple choice, 4 graph questions that carry a drawing, its other 4
@@ -1841,6 +2270,45 @@ family (`solve_vector`, `pair_vector`).
 - No existing item changed. The TS suite re-derives every key in JavaScript (B − A and Pythagoras, the midpoint,
   r(cos θ, sin θ) to two places, the legs, 29's and 30's equations) with its own reader of the printed forms
   (`vectorOf`), and is fed seven corruptions; five mutations of `pair_vector`'s guards each fail the Python tests.
+
+**Unit 7, lesson 7.2: adding, subtracting and scaling vectors (student p.94–95), 11 computed, none verified.** Served to
+`kbl-math-s2-nccd-u7_l2` as `exercise`, from two more kinds of the `vector` family (`ops`, `vector_equation`) and
+`legs` with a distance. The guide's copy of the pages is p.139–140.
+
+| Item | Key | Guide prints | State |
+| --- | --- | --- | --- |
+| 12–15 | `a + c = 〈43, -87〉`, `b - a = 〈-99, 103〉`, `3c + b = 〈-38, 14〉`, `a + b - 2c = 〈-49, -67〉` | the four vectors, bare | computed |
+| 20 | `x = 1, y = -4` / `x = 2, y = -1` | «y = 4, x = 1», «y = -1, x = 2» | computed |
+| 21–23, 25 | `e + f = 〈-1, 2〉`, `3f = 〈6, 12〉`, `e - f = 〈-5, -6〉`, `4e = 〈-12, -8〉` | nothing (an answer appendix with no text) | computed |
+| 27 | `\|1/3 e\| = √185/3` / `\|4d - 3e\| = √3769` | nothing (the appendix) | computed |
+| 33 | `〈70, -40〉 km` / `\|v\| = 10√65 km` | nothing (the appendix) | computed |
+
+- **Nothing here verifies, and the report says why for each.** 12–15 are the guide's bare vectors, which never count
+  (rule A of 7.1). 21–27 and 33 are sent to an answer appendix the source has no text for. **Item 20's printed pair
+  disagrees with the system:** 3x − y = 7 and y − x² = −5 give (1, −4) and (2, −1); the guide prints «y = 4, x = 1» (one
+  sign short, possibly lost by the text layer) and «y = -1, x = 2». It stays computed and the note says so.
+- **A stem keeps only the vectors its expression uses** (`solve_vector` refuses an unused or undefined one), so
+  12–15 and 21–25 do not all carry the same givens: with all three vectors in each, 12–15 would have scored 1.0
+  against each other.
+- **Restated:** 21–26 ask the student to draw the result on the plane; we ask for the vector in coordinates.
+  27's `|1/3 e|` is the book's stacked fraction. **33 is read, not seen:** the text layer scrambles the order of the two
+  legs, and the PDF we were given is a different printing (its item 33 is a car on bearings 040° and 050°, and its
+  12–15 are numbered 7–10, 20 is 14, 21–26 are 15–20). The data of 12–15, 20 and 21–26 match that printing; the boat is
+  read as 40 km south, then 70 km east, so the vector is 〈70, -40〉 (its length, 10√65, is the same either way).
+- **Checked in Chromium** through `isolateForeignRuns` in a right-to-left block: every stem and key reads in order.
+  Not checked in the app itself.
+- Left out: 1–11, 16–19, 28–32 (a figure or a drawing), 34–47 (grid positions, ratios, proofs), and **24 and 26 as
+  near-duplicates** (24 is 23 with its operands swapped, 1.00; 26 scores 0.92 against 21). The kept pairs peak at
+  0.846 (21/23). The p.93 «أتحقق من فهمي» items have no number and are left to their own slice; the guide prints
+  their answers with names, so they would verify (its d), `4a + 3c = 〈12, -1〉`, is a digit short of the correct
+  〈12, -11〉, and would stay computed).
+- The TS suite re-derives every `ops` key in JavaScript (by splitting the expression at its signs, not with the
+  extractor's reader), 20's pairs against both equations and against the roots of x² − 3x + 2, and 33's vector and
+  length, and is fed six corruptions.
+- **Run locally (the last two suites after `main` was merged in):** extractor 208 tests OK; curriculum 1034 pass, `verify`
+  exit 0; monorepo typecheck clean; math verifier 153/153; api-server 3748 pass; mobile 11147 pass, 10 skipped, 0 fail.
+  **Not verified:** the app itself (the Chromium check covered the stems and keys through `isolateForeignRuns`, not a screen),
+  and the boat item 33 is read from the extractor's text, not seen on the uploaded PDF, which is another printing.
 
 **Unit 5's end-of-unit test (student p.50–51): 7 verified, 13 computed.** Answers on the guide's copies of the two
 pages (p.65–66). Each item is served to its own lesson as `unit-test` / `unit-test-mcq`, with a `t` in its id

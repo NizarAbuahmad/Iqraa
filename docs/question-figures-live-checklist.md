@@ -122,13 +122,13 @@ nobody read.
   stop being served (their key says `figures`), they are not deleted. A bad paper that
   was already served is retired the usual way: «بلّغ عن مشكلة», approved by an admin.
 - **After turning it on:** generate one paper per kind in production and read it. The
-  «ما الجديد» entries for the figures say the drawings exist; they are true only when the
-  app falls back to the offline bank, because production worksheets and quizzes go through
-  `/generate/*` and the live model's drawings need `QUESTION_FIGURES_LIVE`; they become
-  true for live papers from this moment. Since 2026-12-12 seven of them (`question-figures-`
-  `triangle`, `hundred`, `charts`, `charts-more`, `early`, `shapes`, `angles`) end with a
-  sentence saying exactly that — **the PR that turns the flag on must remove that sentence
-  from all seven, in both languages**, or it will say the opposite of what is true.
+  «ما الجديد» entries for the figures say the drawings exist; before the flag they were true
+  only when the app fell back to the offline bank, because production worksheets and quizzes
+  go through `/generate/*` and the live model's drawings need `QUESTION_FIGURES_LIVE`. From
+  this moment they are true for live papers too. (The entries `question-figures-` `triangle`,
+  `hundred`, `charts`, `charts-more`, `early`, `shapes`, `angles` carried a closing sentence
+  saying so between 2026-12-12 and the PR that turned the flag on; that PR removed it, in
+  both languages, and added the slice-4c entry.) **Merge that PR only after the flag is on.**
 - **Watch for answer keys written in words (flag on).** The live guard judges a bare number,
   a class label, and (final fix round of slice 4c, for the histogram, the frequency-density
   histogram and the cumulative curve) a class range or an approximate or unit-carrying number
@@ -136,16 +136,10 @@ nobody read.
   words BEFORE its number** («الإجابة 35», "total 35") on any mode, nor a words key with a
   number in it on the earlier modes: such a key keeps the drawing. While reading the first live papers, check the answer key of every figured
   question against its drawing, not only the stem.
-- **The slice-4c «ما الجديد» entry is not shipped yet.** The PR that turns
-  `QUESTION_FIGURES_LIVE` on adds the entry `question-figures-charts-classes` (the
-  class-interval histogram, the cumulative frequency curve and the frequency-density
-  histogram), dated the day that PR merges. Its Arabic and English copy was written in
-  commit `0920d4aa` and removed again in `c1638f16` (it over-promised while live papers
-  have no drawings): recover it with
-  `git show 0920d4aa -- artifacts/mobile/services/whatsNew.ts artifacts/mobile/services/locales`,
-  re-read it against what the flag then does, and keep it the newest entry in
-  `WHATS_NEW` (`whatsNew.test.ts` checks the order). The earlier slices' entries use the
-  same unconditional wording as that copy did; they were not changed.
+- **The slice-4c «ما الجديد» entry** `question-figures-charts-classes` (the class-interval
+  histogram, the cumulative frequency curve and the frequency-density histogram) is added by
+  the PR that turns the flag on, dated the day it merges; its copy comes from commit
+  `0920d4aa`. A native Arabic read of it is still owed.
 
 ## Sign-off
 
