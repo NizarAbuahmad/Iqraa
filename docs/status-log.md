@@ -10,6 +10,15 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+
+## Voice-over removed from the three Grade 10 labs — 2026-12-21
+
+The user found the narration poor, so `speechSynthesis` narration is switched off in the waves (`u6_l1`), energy
+(`u5_l1`) and heat (`u5_l2`) labs: `voice` starts false, the «المعلّق» toggle and «أعد الشرح» button are gone, and the
+page copy says «مع صوت وموسيقى». Music and effects are unchanged, and each stage's text is still shown. The Mu'tah film
+never used speech. Checked in headless Chrome: no page errors, no `speechSynthesis.speak` calls through all stages.
+Not checked: a real phone. «ما الجديد»: none, nothing links to a changed screen.
+
 ## Offline worksheets: the lesson's own worked example, a real «مسألة حياتية», one equation once — 2026-11-13
 
 A read of offline worksheets as a teacher would see them (exponential equations, law of sines, ionic bonds,

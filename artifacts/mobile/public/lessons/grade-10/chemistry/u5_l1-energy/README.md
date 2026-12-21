@@ -15,8 +15,8 @@ Served at `/lessons/grade-10/chemistry/u5_l1-energy/`. Files: `index.html`, `app
 
 ## Sound
 Same engine as the wave lab: generative music, effects (fizz for bubbling reactions, a tone whose pitch follows the
-thermometer, rising/falling sweeps), correct/wrong tones, and the browser's Arabic speech voice for narration.
-Toggles: «الموسيقى», «المؤثرات», «المعلّق». Audio starts only after «ابدأ».
+thermometer, rising/falling sweeps), correct/wrong tones, with no voice-over (removed 2026-12-21; the stage text is written only).
+Toggles: «الموسيقى», «المؤثرات». Audio starts only after «ابدأ».
 
 ## Content to confirm before students see it
 - **Directions** of temperature change come from the book (pp.47-48). The **temperatures drawn** (25 -> 17, 39, 34, 19 C)
