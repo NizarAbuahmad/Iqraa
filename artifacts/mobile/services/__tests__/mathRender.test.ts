@@ -288,8 +288,8 @@ describe('isolateForeignRuns', () => {
     assert.equal(isolateForeignRuns('أ ج = د و = 5 سم'), 'أ ج = د و = 5 سم');
   });
 
-  it('keeps a negative sign glued to its number, en dash and minus sign included', () => {
-    assert.equal(isolateForeignRuns('العدد -2 و –8 و −3'), 'العدد ⁦-2⁩ و ⁦–8⁩ و ⁦−3⁩');
+  it('keeps a negative sign glued to its number', () => {
+    assert.equal(isolateForeignRuns('العدد -2 و −3'), 'العدد ⁦-2⁩ و ⁦−3⁩');
   });
 
   it('never pulls variable letters out of Arabic words', () => {
