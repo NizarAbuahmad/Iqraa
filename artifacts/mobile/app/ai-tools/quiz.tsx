@@ -48,6 +48,7 @@ import { GroundingNotice } from '@/components/ui/GroundingNotice';
 import { BookFiguresPanel } from '@/components/ui/BookFiguresPanel';
 import { EditableText } from '@/components/ui/Editable';
 import { DrawnFigure } from '@/components/ui/QuestionVisual';
+import { canTogglePlane, toggleSolvePlane, withSolvePlane } from '@/services/graphSolveFigure';
 import { confirm } from '@/services/confirm';
 import {
   applyOptionEdit,
@@ -497,7 +498,7 @@ export default function QuizScreen() {
       // Models routinely bake their own "أ)" into the option text as well, and
       // leaving it there prints "أ. أ) الوقت" on the paper — so it is dropped
       // on the way in, before this ever reaches the editor or the exporter.
-      const normalized = { ...out, questions: out.questions.map(normalizeQuestionOptions) };
+      const normalized = { ...out, questions: out.questions.map(normalizeQuestionOptions).map(withSolvePlane) };
       setResult(normalized);
       setGenerated(captureGenerationScope({ gradeIdx, subjectIdx, topic }, grounding));
       setWideFrozen(wide ? { sel: wideScope.scopeSel!, distribution: wideScope.distribution } : null);
@@ -976,6 +977,19 @@ export default function QuizScreen() {
 
                 {/* With «show answers» on, a hundred chart's blanks and a fact triangle's corner are written in; every other drawing is unchanged. */}
                 {q.visual ? <DrawnFigure figure={q.visual} lang={outLang === 'en' ? 'en' : 'ar'} side={showAnswers ? 'answer' : 'question'} /> : null}
+                {/* A «solve graphically» stem gets its plane on its own; this is the teacher's switch for it. */}
+                {canTogglePlane(q) ? (
+                  <Pressable
+                    onPress={() => setResult(prev => (prev ? { ...prev, questions: prev.questions.map((x, xi) => (xi === i ? toggleSolvePlane(x) : x)) } : prev))}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    style={{ alignSelf: outRTL ? 'flex-end' : 'flex-start', minHeight: 44, justifyContent: 'center' }}
+                  >
+                    <Text style={{ color: colors.primary, fontFamily: 'Almarai_400Regular', fontSize: TYPE.caption }}>
+                      {q.visual ? t('hidePlane') : t('showPlane')}
+                    </Text>
+                  </Pressable>
+                ) : null}
 
                 {q.options?.map((opt, oi) => {
                   const marker = optionMarkerState(showAnswers, opt, q.correctAnswer);

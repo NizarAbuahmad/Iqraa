@@ -10,6 +10,7 @@
  * Kept free of React so it can be tested directly.
  */
 import type { QuizOutput, QuizQuestion } from './ai/AIService.ts';
+import { withSolvePlane } from './graphSolveFigure.ts';
 
 /**
  * Marks must stay a positive whole number. Returns null when they wouldn't.
@@ -33,7 +34,8 @@ export function totalPointsOf(questions: readonly QuizQuestion[]): number {
 }
 
 /**
- * The same question without its drawing: a drawing made for one wording, one set of options and one
+ * The same question without its drawing, except the coordinate plane of a «حل بيانيًا» stem, which is
+ * derived from the (edited) text itself and so is rebuilt, never stale. A drawing made for one wording, one set of options and one
  * key may not fit an edited one (it would show «ما قياس BOC؟» over a figure whose key just changed).
  */
 const withoutVisual = ({ visual: _visual, ...rest }: QuizQuestion): QuizQuestion => rest;
@@ -50,7 +52,7 @@ export function applyOptionEdit(
   const options = (question.options ?? []).map((o, i) => (i === optionIndex ? next : o));
   const wasCorrect = (question.options ?? [])[optionIndex] === question.correctAnswer;
   return {
-    ...withoutVisual(question),
+    ...withSolvePlane(withoutVisual(question)),
     options,
     correctAnswer: wasCorrect ? next : question.correctAnswer,
   };
@@ -66,7 +68,11 @@ export function applyQuestionEdit(
   patch: Partial<QuizQuestion>,
 ): QuizOutput {
   const changesQuestion = 'text' in patch || 'options' in patch || 'correctAnswer' in patch;
-  const questions = quiz.questions.map((q, i) => (i === index ? { ...(changesQuestion ? withoutVisual(q) : q), ...patch } : q));
+  const questions = quiz.questions.map((q, i) => {
+    if (i !== index) return q;
+    const next = { ...(changesQuestion ? withoutVisual(q) : q), ...patch };
+    return changesQuestion ? withSolvePlane(next) : next;
+  });
   return { ...quiz, questions, totalPoints: totalPointsOf(questions) };
 }
 

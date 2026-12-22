@@ -415,6 +415,8 @@ export interface QuizQuestion {
   lesson?: string;
   /** See `WorksheetQuestion.visual`. */
   visual?: Figure;
+  /** The teacher hid the coordinate plane a «solve graphically» stem would get (`graphSolveFigure.ts`). */
+  planeOff?: true;
 }
 
 export interface ActivityStep {
