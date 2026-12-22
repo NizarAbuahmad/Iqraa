@@ -130,7 +130,7 @@ Checked 2026-10-22:
 - 2026-11-13 — Grade 9 checked against its books and corrected; what is left needs the PDFs (nccd.gov.jo does not answer from cloud sessions): figures for 16 books, book pages for art / vocational / history S2, two missing download links, and a page check of the 11 books with no extracted text («Grade 9 checked against its books, and corrected» in the log)
 - 2026-11-13 — Grade 10 audit: book pages and figures corrected against the page images; maths unit 1 follows an older edition than the book served (owner's call); still to render from the PDFs: history S2, geography S2 (7), biology S1 u1_l1, four opening labs, arts («Grade 10 audit…» in the log)
 - 2026-11-13 — Grade 9 audit: book pages and figures corrected against the page images; still to render from the PDFs: Arabic S2 u8_l5/u9_l1/u10_l5, three English S2 lessons' first pages, PE S2 u7_l4, history S2 units 4–5 («Grade 9 audit…» in the log)
-- 2026-11-13 — Grade 5 audit: book pages and science figures corrected against the page images; most of maths S2, science and social still need pages rendered from the PDFs («Grade 5 audit…» in the log). Since 2026-11-14 social S2 has u7_l4 «دول المغرب العربي» and all 52 maths lessons have offline questions («Grade 5 review…»)
+- 2026-11-13 — Grade 5 audit: book pages and science figures corrected against the page images; most of maths S2, science and social still need pages rendered from the PDFs («Grade 5 audit…» in the log). Since 2026-11-14 social S2 has u7_l4 «دول المغرب العربي» and all 52 maths lessons have offline questions («Grade 5 review…»); since 2026-11-20 seven of them ask about their own objective (millions, mixed numbers, thousandths, ×÷ 10/100/1000, the 24-hour clock — «Grade 5 review: seven maths lessons…»)
 - 2026-11-13 — Grade 8 audit: no quotable extracted text, so live generation is ungrounded for all 358 lessons (needs the PDFs); 49 lessons still lack book pages (PE, maths S2, Arabic S2, social) («Grade 8 audit…» in the log). Its four maths lessons with no offline questions were served the same day («Grade 8 maths…»)
 - 2026-11-13 — Grade 7 audit: Grade 7 has no extracted book text, so live generation is ungrounded for all 397 lessons (needs the PDFs); 24 creative-arts and social lessons still lack book pages; the English S2 figures p027/p043 wait for an upload and remap («Grade 7 audit…» in the log)
 - 2026-11-13 — Grade 6 audit: 49 lessons have no book pages until their right pages are re-rendered from the PDFs (`knowledge-base/g6-book-pages-to-render.json`, command in the log; NCCD and the private bucket were unreachable from the sandbox), and social, vocational and Arabic grounding text is reversed or scrambled and needs `extract-text --force --ocr` («Grade 6 audit: every lesson's book pages…» in the log)
@@ -282,6 +282,8 @@ From session notes **(notes)**:
 
 The 30 newest dated entries, titles only; the text of each is in the [log](./docs/status-log.md).
 
+- 2026-12-21 — «غلق الدرس» is a card in Create → Tools
+- 2026-11-27 — Grade 8 grammar (Semester 1) in the English corner — built, shown to nobody yet
 - 2026-11-01 — «جديد» on a new tool's card, from its «ما الجديد» entry
 - 2026-11-01 — «ما الجديد»: existing users are told about new features, once, in the app
 - 2026-11-01 — Grammar sheets stop mentioning pictures in the grades that have none
@@ -309,11 +311,10 @@ The 30 newest dated entries, titles only; the text of each is in the [log](./doc
 - 2026-10-24 — English audio: voice register fixed, clips trimmed and levelled, and an audit that needs no keys
 - 2026-10-24 — Tests for the code-only account routes
 - 2026-10-24 — Printed grammar forms fit the page, sign-off no longer covers rows, and True or false says right or wrong without pictures
-- 2026-10-24 — Grade 10 grammar (Semester 1) in the English corner — built, shown to nobody yet
 
 ## Finding older detail, and recording new work
 
-- The log has 422 sections. Anything cited elsewhere as
+- The log has 423 sections. Anything cited elsewhere as
   «see STATUS.md «X»» means the entry titled X in [`docs/status-log.md`](./docs/status-log.md).
 - **A PR adds its write-up to the top of the log** and edits **this page only when a line above
   stops being true** (a flag flips, a service moves, an open item closes). Re-verify a line
