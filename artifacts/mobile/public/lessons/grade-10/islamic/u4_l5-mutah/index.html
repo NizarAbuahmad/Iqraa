@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>معركة مؤتة</title>
+<meta name="claude:search" content="معركة مؤتة فيلم تفاعلي قصير بمدة ست دقائق تقريبًا مع الصوت، يحكي كيف واجه جيش من ثلاثة آلاف مسلم جيش الروم وحلفائهم في مؤتة بالأردن عام ٨ هـ. تتنقل بين المشاهد، وتتابع انتقال الراية بين القادة الخمسة، وتحرّك شريطًا لترى كيف أعاد خالد بن الوليد ترتيب الجيش. مشهد ثلاثي الأبعاد داكن وسينمائي مع خريطة وتعليقات مكتوبة بالعربية. مناسب لطلبة الصف العاشر في الأردن.">
+<meta name="description" content="فيلم تفاعلي قصير عن معركة مؤتة سنة ٨ هـ في جنوب الأردن: الراية بين القادة الخمسة، وخطة خالد بن الوليد.">
+<link rel="artifact-thumbnail" href="thumb.jpg">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
+<style>
+/* Layout: one full-bleed 3D frame; the date pinned top-right, the caption set low and right like a film subtitle. */
+:root{
+  --ink:#060504;--bone:#efe5d0;--bone-dim:#bcae95;--brass:#d2a55a;--moss:#8fc49a;
+  --rule:rgba(239,229,208,.22);
+  --display:"Amiri","Noto Naskh Arabic","Traditional Arabic","Times New Roman",serif;
+  --sans:"IBM Plex Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;padding:0;background:var(--ink);color:var(--bone);overflow:hidden;overscroll-behavior:none}
+body{font-family:var(--sans);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:none}
+img{max-width:100%}
+[hidden]{display:none!important}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;background:var(--ink);touch-action:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:1px solid var(--brass);outline-offset:4px}
+
+#hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity 1.6s ease}
+#hud.on{opacity:1;transition-delay:.7s}
+#hud::after{content:"";position:absolute;inset:auto 0 0 0;height:78%;background:linear-gradient(to top,rgba(4,4,3,.94),rgba(4,4,3,.72) 38%,rgba(4,4,3,.3) 70%,rgba(4,4,3,0));z-index:-1}
+#hud::before{content:"";position:absolute;inset:0 0 auto 0;height:22%;background:linear-gradient(to bottom,rgba(4,4,3,.5),rgba(4,4,3,0));z-index:-1}
+
+#clock{position:absolute;top:calc(env(safe-area-inset-top,0px) + 16px);right:max(20px,env(safe-area-inset-right,0px));text-align:right;transition:opacity 1.5s}
+#time{font-family:var(--display);font-weight:400;font-size:clamp(1.8rem,7vw,2.5rem);line-height:1.1;text-shadow:0 0 18px rgba(0,0,0,.6);color:var(--brass)}
+#era{margin-top:2px;font-size:.82rem;color:var(--bone-dim);text-shadow:0 0 12px rgba(0,0,0,.8);min-height:1.2em;transition:opacity .6s}
+#loc{margin-top:10px;font-size:.8rem;font-weight:500;color:var(--bone);opacity:.85;min-height:1.2em;transition:opacity .6s;text-shadow:0 0 12px rgba(0,0,0,.8)}
+#loc::before{content:"";display:block;width:18px;height:1px;background:var(--brass);margin-bottom:8px;opacity:.8}
+#legend{margin-top:8px;font-size:.74rem;color:var(--bone-dim);opacity:0;transition:opacity 1s;max-width:15em;line-height:1.5;text-shadow:0 0 10px rgba(0,0,0,.9)}
+#legend.on{opacity:.95}
+
+#mute{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:max(10px,env(safe-area-inset-left,0px));width:44px;height:44px;pointer-events:auto;display:grid;place-items:center;opacity:.6}
+#mute:hover{opacity:1}
+#mute i{display:flex;gap:3px;align-items:center;height:14px}
+#mute i b{display:block;width:1.5px;background:var(--bone);height:100%;transform-origin:center;animation:bar 1.3s ease-in-out infinite}
+#mute i b:nth-child(2){animation-delay:-.4s}#mute i b:nth-child(3){animation-delay:-.8s}#mute i b:nth-child(4){animation-delay:-.2s}
+#mute.off i b{animation:none;transform:scaleY(.15)}
+@keyframes bar{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+
+#cap{position:absolute;left:0;right:0;bottom:0;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px));padding-bottom:calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;flex-direction:column;gap:12px}
+#line{margin:0;font-family:var(--display);font-weight:400;font-size:clamp(1.5rem,5.8vw,2.7rem);line-height:1.5;max-width:20em;text-wrap:balance;text-shadow:0 1px 22px rgba(0,0,0,.7),0 0 3px rgba(0,0,0,.5);min-height:1.4em}
+#line .w{display:inline-block;opacity:0;transform:translateY(.3em);filter:blur(6px);transition:opacity .8s ease,transform .9s cubic-bezier(.2,.7,.2,1),filter .8s ease;white-space:pre}
+#line .w.on{opacity:1;transform:none;filter:none}
+#line .w.ghost{opacity:.18;transform:none;filter:none}
+#line .w.ghost.on{opacity:1;color:var(--brass)}
+#line.out .w,#small.out{opacity:0!important;transition-duration:.45s!important;transition-delay:0s!important}
+#small{margin:0;font-size:clamp(.98rem,3.8vw,1.14rem);line-height:1.95;color:var(--bone);max-width:36em;opacity:0;transition:opacity .9s ease;text-shadow:0 0 14px rgba(0,0,0,.9),0 0 3px rgba(0,0,0,.6);min-height:1.6em;text-wrap:pretty}
+#small.on{opacity:.93}
+#more{display:flex;align-items:center;gap:14px;min-height:14px}
+#pips{display:flex;gap:7px;height:5px;align-items:center}
+#cue{font-size:.8rem;font-weight:500;color:var(--brass);opacity:0;transition:opacity 1.2s}
+#cue.on{opacity:1;animation:cue 2.6s ease-in-out infinite}
+@keyframes cue{50%{opacity:.45}}
+#pips i{width:5px;height:5px;border-radius:50%;background:var(--bone);opacity:.28;transition:opacity .5s,background .5s}
+#pips i.on{opacity:1;background:var(--brass)}
+
+.ctl{pointer-events:auto;display:none;align-items:center;gap:12px;max-width:30rem;height:44px;direction:rtl}
+.ctl.on{display:flex}
+.ctl span{font-size:.8rem;font-weight:500;color:var(--bone-dim);white-space:nowrap;transition:color .4s}
+.ctl span.hot{color:var(--brass)}
+.rng{flex:1;min-width:0;appearance:none;-webkit-appearance:none;background:transparent;height:44px;margin:0;touch-action:none;cursor:ew-resize;direction:rtl}
+.rng::-webkit-slider-runnable-track{height:1px;background:var(--rule)}
+.rng::-moz-range-track{height:1px;background:var(--rule)}
+.rng::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-13px;border-radius:50%;background:radial-gradient(circle,var(--brass) 0 4px,rgba(210,165,90,.16) 5px 100%);border:1px solid var(--brass)}
+.rng::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:radial-gradient(circle,var(--brass) 0 4px,rgba(210,165,90,.16) 5px 100%);border:1px solid var(--brass)}
+#stepN{min-width:3.4em;text-align:left;font-variant-numeric:tabular-nums}
+
+#nav{display:flex;align-items:center;gap:10px;pointer-events:auto;height:32px;margin-right:-12px}
+#back{width:44px;height:44px;font-size:1.5rem;color:var(--bone-dim);opacity:.75;transition:opacity .4s}
+#back:disabled{opacity:.15;cursor:default}
+#ticks{display:flex;gap:5px;align-items:center}
+#ticks button{width:14px;height:28px;position:relative}
+#ticks button::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:var(--bone);opacity:.25;transition:opacity .5s,background .5s,height .3s}
+#ticks button.done::after{opacity:.6}
+#ticks button.cur::after{background:var(--brass);opacity:1;height:2px}
+#hint{margin-inline-start:auto;white-space:nowrap;font-size:.78rem;color:var(--bone-dim);opacity:0;transition:opacity 1s;padding-left:2px}
+#hint.on{opacity:.9}
+
+#labels{position:absolute;inset:0;overflow:hidden;direction:rtl}
+.wl{position:absolute;left:0;top:0;font-size:.82rem;font-weight:600;white-space:nowrap;color:var(--bone);opacity:0;transition:opacity .9s;will-change:transform;text-shadow:0 0 10px rgba(0,0,0,.95),0 0 3px rgba(0,0,0,.9)}
+.wl b{font-family:var(--display);font-weight:700;font-size:1.15em;color:var(--brass);margin-inline-end:.5em}
+.wl.ink{color:#2a1c10;text-shadow:0 0 8px rgba(255,236,200,.55)}
+.wl.ink b{color:#7a2a18}
+.wl.big{font-family:var(--display);font-size:1.35rem;font-weight:700}
+.wl.ink.red{color:#6b1d10}
+.wl.ink.grn{color:#16402a}
+.wl.ink.water{color:#2a4a58;font-style:italic;font-weight:400;font-family:var(--display);font-size:1.05rem}
+.wl.code{font-family:var(--display);font-size:1.45rem;font-weight:700;color:var(--bone)}
+.wl.pt::before,.wl.pt.l::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#2a1c10;vertical-align:.02em}
+.wl.pt::before{margin-inline-end:7px}
+.wl.pt.l::before{display:none}
+.wl.pt.l::after{margin-inline-start:7px}
+.wl.pt.red::before,.wl.pt.red.l::after{background:#8c1d10}
+
+#loader{position:fixed;inset:0;background:linear-gradient(to top,rgba(4,4,3,.95),rgba(4,4,3,.84) 30%,rgba(4,4,3,.46) 62%,rgba(4,4,3,.1)),linear-gradient(to bottom,rgba(4,4,3,.62),rgba(4,4,3,0) 22%);display:flex;flex-direction:column;justify-content:flex-end;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px));padding-bottom:calc(env(safe-area-inset-bottom,0px) + 40px);padding-top:calc(env(safe-area-inset-top,0px) + 28px);transition:opacity 1.2s ease;z-index:5}
+#loader.gone{opacity:0;pointer-events:none}
+#loader .date{font-size:.9rem;color:var(--bone-dim);margin-bottom:auto;text-shadow:0 0 12px rgba(0,0,0,.9)}
+#loader h1{font-family:var(--display);font-weight:700;font-size:clamp(3rem,15vw,7rem);line-height:1.1;margin:0 0 .25em;text-shadow:0 2px 30px rgba(0,0,0,.7),0 0 4px rgba(0,0,0,.5)}
+#loader h1 em{font-style:normal;color:var(--brass)}
+#loader .sub{font-size:clamp(1rem,4vw,1.2rem);line-height:1.9;color:var(--bone);opacity:.88;max-width:26em;margin:0 0 2.2rem;text-shadow:0 0 14px rgba(0,0,0,.85),0 0 3px rgba(0,0,0,.6)}
+#prog{height:1px;background:var(--rule);max-width:26rem;position:relative}
+#bar{position:absolute;right:0;top:0;bottom:0;width:0;background:var(--brass);transition:width .35s ease}
+#step{display:flex;justify-content:space-between;max-width:26rem;font-size:.82rem;color:var(--bone-dim);margin-top:10px;min-height:1.4em;font-variant-numeric:tabular-nums}
+#begin{margin-top:26px;align-self:flex-start;min-height:52px;padding:0 26px 0 30px;border:1px solid var(--brass);background:rgba(4,4,3,.45);font-size:1.1rem;font-weight:600;color:var(--bone);opacity:.25;transition:opacity .8s,background .3s,color .3s;display:flex;align-items:center;gap:14px}
+#begin:disabled{cursor:default}
+#begin:not(:disabled){opacity:1}
+#begin:not(:disabled):hover{background:var(--brass);color:var(--ink)}
+#begin::after{content:"";width:22px;height:1px;background:currentColor}
+#note{margin-top:14px;font-size:.84rem;color:var(--bone-dim);opacity:.85;min-height:1.2em;line-height:1.7;max-width:30em}
+@media (min-width:800px){#cap{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 26px);padding-left:max(44px,env(safe-area-inset-left,0px));padding-right:max(44px,env(safe-area-inset-right,0px))}#clock{right:max(44px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 30px)}#loader{padding-left:max(44px,env(safe-area-inset-left,0px));padding-right:max(44px,env(safe-area-inset-right,0px));padding-bottom:64px}}
+@media (min-aspect-ratio:1/1){#loader{background:linear-gradient(to left,rgba(4,4,3,.9),rgba(4,4,3,.62) 34%,rgba(4,4,3,.12) 68%,rgba(4,4,3,0)),linear-gradient(to top,rgba(4,4,3,.7),rgba(4,4,3,0) 46%),linear-gradient(to bottom,rgba(4,4,3,.5),rgba(4,4,3,0) 22%)}}
+@media (max-width:520px){#ticks{gap:3px}#ticks button{width:9px}}
+@media (max-height:480px){#line{font-size:1.5rem}#hud::after{height:72%}}
+@media (prefers-reduced-motion:reduce){#line .w{transition-duration:.01s}#mute i b,#cue.on{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="gl" aria-label="معركة مؤتة، فيلم تفاعلي"></canvas>
+
+<div id="hud">
+  <div id="clock"><div id="time">٨ هـ</div><div id="era">٦٢٩ م</div><div id="loc"></div><div id="legend"></div></div>
+  <button id="mute" type="button" aria-label="تشغيل الصوت أو إيقافه"><i><b></b><b></b><b></b><b></b></i></button>
+  <div id="labels"></div>
+  <div id="cap">
+    <p id="line" aria-live="polite"></p>
+    <p id="small"></p>
+    <div id="more"><div id="pips" aria-hidden="true"></div><span id="cue"></span></div>
+    <div id="ctl" class="ctl"><span id="ctlA" class="hot">ترتيب اليوم الأول</span><input id="plan" class="rng" type="range" min="0" max="1000" value="0" aria-label="حرّك الشريط لترى كيف أعاد خالد ترتيب الجيش"><span id="ctlB">ترتيب خالد</span></div>
+    <div id="sigctl" class="ctl"><span>الراية</span><input id="hoist" class="rng" type="range" min="0" max="4" step="1" value="0" aria-label="تنقّل بين حاملي الراية"><span id="stepN">١ / ٥</span></div>
+    <div id="nav"><button id="back" type="button" aria-label="المشهد السابق" disabled>&#8250;</button><div id="ticks"></div><span id="hint"></span></div>
+  </div>
+</div>
+
+<div id="loader">
+  <div class="date">مؤتة · جمادى الأولى · السنة الثامنة للهجرة</div>
+  <h1>معركة <em>مؤتة</em></h1>
+  <p class="sub">ثلاثة آلاف مسلم في مواجهة جيش الروم وحلفائهم على أرض الأردن. فيلم تفاعلي قصير، نحو ست دقائق، يُفضَّل مع الصوت.</p>
+  <div id="prog"><div id="bar"></div></div>
+  <div id="step"><span id="stepName">جارٍ فحص الجهاز</span><span id="stepPct">٠٪</span></div>
+  <button id="begin" type="button" disabled>ابدأ</button>
+  <div id="note">المس الشاشة أو اضغط المسافة للمتابعة. اسحب إلى اليمين للتقدّم وإلى اليسار للرجوع.</div>
+</div>
+
+<script src="three.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
