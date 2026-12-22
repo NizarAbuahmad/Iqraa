@@ -99,7 +99,9 @@ const RESULT_OF = (earned, provisional = false) => {
   };
 };
 // 8 sittings: six marked (one at 100, one under 50), one provisional, one not started.
-const EARNED = [44.5, 50, 31.5, 38.75, 22, 47.25, 41, null];
+// The provisional one (index 5) still has the 15-mark written question unmarked, so its machine-marked score can be at most
+// 35 of 50: it used to read 47.25 (94.5%), a score no paper with that question open could hold.
+const EARNED = [44.5, 50, 31.5, 38.75, 22, 29.5, 41, null];
 const STATUS_OF = ['graded', 'graded', 'graded', 'graded', 'graded', 'needs_review', 'graded', 'not_started'];
 const ATTEMPTS = STUDENTS.map((s, i) => ({
   id: `at-${s.id}`, studentId: s.id, studentName: s.displayName, status: STATUS_OF[i],

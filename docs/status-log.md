@@ -10,6 +10,16 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Academy videos: two recording blemishes fixed (2026-12-20)
+
+**What.** Two things the voiceover release shipped with. (1) The results lesson's pending paper showed «94.5% متقدّم» next to «بانتظار المراجعة»: the fixture gave that sitting 47.25 of 50 while its 15-mark written question was still unmarked, a score no such paper can hold. It is now 29.5 (59%, «نامٍ»), inside what the machine-marked questions can reach. (2) check-before-class ended on a frame where the bottom dock cut a line of the paper in half; the last scene now places the worksheet card so the dock falls in the gap between two cards.
+
+**Where.** `e2e/fixtures/demoApi.mjs` (`EARNED[5]`), `e2e/academy/lessons/check-before-class.mjs`. The captions and the narration are unchanged, so no `voice/` file moved and no ElevenLabs credit was spent. Re-recorded: results, check-before-class, and evaluation and mistakes, which read the same fixture. Recorder tooling only; nothing in the app changes, so no «ما الجديد» entry.
+
+**Verified.** The four lessons recorded, passed `check.mjs` and carry an audio stream; the new results frame reads 59%, and the new closing frame shows no half line under the dock (looked at both). Site_Iqra's pages rebuilt and its 59 tests pass.
+
+**Not verified.** Playback with sound in a browser. The page subtitle («الصف العاشر · الرياضيات») is cut at the top edge of the check-before-class closing frame, which is ordinary scroll cropping.
+
 ## Offline exams: a question is labelled for what it asks, and chemistry keeps to its lesson — 2026-12-18
 
 The two offline-generator problems left over from the 2026-11-13 exam review (see «Exams: the live prompt states the
