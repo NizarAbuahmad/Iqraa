@@ -79,6 +79,9 @@ const LARGE = `
     .q-pts { font-size: 13px; }
     .worked-label, .section-title { font-size: 16px; }
     .answer-row { font-size: 15px; }
+    /* the assessment sheet's instrument; the quiz's own marks table keeps its size */
+    .am-table { font-size: 15px; }
+    .am-answer { font-size: 14.5px; }
     .q-fig img { max-height: 80mm; max-width: 90%; }
     .q-fig figcaption { font-size: 13px; }
     /* structured worksheet formats */

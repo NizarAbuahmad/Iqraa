@@ -4,11 +4,17 @@ import { METHODS, parseAssessmentRequest, validateSheet } from '@workspace/asses
 import { buildAssessmentMethodRequest, type AssessmentMethodForm } from '../generatorRequests.ts';
 import { resolveGeneratorGrounding } from '../kbContext.ts';
 import { aiService } from '../ai/generators.ts';
+import { buildOfflineAssessmentSheet } from '../ai/assessmentOffline.ts';
 
 const form: AssessmentMethodForm = {
   methodId: 'oral', gradeName: 'الصف العاشر', subjectName: 'الرياضيات', topic: 'قانون الجيوب',
   objectives: ['يحلّ مثلثًا باستخدام قانون الجيوب'], lang: 'arabic',
 };
+/** The sheet on screen when «ولّد من جديد» is pressed. */
+const held = () => buildOfflineAssessmentSheet({
+  methodId: 'oral', subject: form.subjectName, grade: form.gradeName, topic: form.topic,
+  objectives: form.objectives, language: 'arabic', contextSource: 'teacher',
+});
 const grounded = () => resolveGeneratorGrounding(form.topic, 'ar');
 const free = () => resolveGeneratorGrounding('لو كنت وزير التربية ليوم واحد', 'ar', { scope: { gradeId: 'grade-6' } });
 
@@ -30,9 +36,25 @@ describe('buildAssessmentMethodRequest', () => {
   it('adds gradeLevel and regenerate only when set', () => {
     const plain = buildAssessmentMethodRequest(form, grounded());
     assert.ok(!('gradeLevel' in plain) && !('regenerate' in plain));
-    const set = buildAssessmentMethodRequest({ ...form, gradeLevel: 'الصف الأول', regenerate: true }, grounded());
+    const set = buildAssessmentMethodRequest({ ...form, gradeLevel: 'الصف الأول', regenerate: true, previous: held() }, grounded());
     assert.equal(set.gradeLevel, 'الصف الأول');
     assert.equal(set.regenerate, true);
+  });
+  it('a regenerate says what is on screen, so the server can steer off it', () => {
+    const previous = held();
+    const req = buildAssessmentMethodRequest({ ...form, regenerate: true, previous }, grounded());
+    assert.ok(req.avoid!.includes(previous.task.items[1]!.text));
+    assert.ok(!('excludeVariantIds' in req), 'nothing from this tool is pooled, so there is no id to exclude');
+    const pooled = buildAssessmentMethodRequest({ ...form, regenerate: true, previous: { ...previous, variantId: 'v1' } }, grounded());
+    assert.deepEqual(pooled.excludeVariantIds, ['v1']);
+    const parsed = parseAssessmentRequest(JSON.parse(JSON.stringify(pooled)));
+    assert.ok(parsed.ok);
+    assert.deepEqual(parsed.value.avoid, pooled.avoid);
+    assert.deepEqual(parsed.value.excludeVariantIds, ['v1']);
+  });
+  it('a first generation sends none of it, whatever is on screen', () => {
+    const req = buildAssessmentMethodRequest({ ...form, previous: held() }, grounded());
+    assert.ok(!('regenerate' in req) && !('avoid' in req) && !('excludeVariantIds' in req));
   });
   it('an ungrounded topic says so', () => {
     assert.equal(buildAssessmentMethodRequest(form, free()).grounding, 'none');
@@ -55,7 +77,7 @@ describe('mock service', () => {
   it('regenerate changes the sheet', async () => {
     const f = { ...form, methodId: 'performance' as const };
     const first = await aiService.generateAssessmentMethod(buildAssessmentMethodRequest(f, grounded()));
-    const again = await aiService.generateAssessmentMethod(buildAssessmentMethodRequest({ ...f, regenerate: true }, grounded()));
+    const again = await aiService.generateAssessmentMethod(buildAssessmentMethodRequest({ ...f, regenerate: true, previous: first }, grounded()));
     assert.notDeepEqual(first, again);
   });
 });

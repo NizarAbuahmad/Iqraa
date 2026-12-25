@@ -1,5 +1,5 @@
 /**
- * Plain text for an activity and a lesson plan.
+ * Plain text for an activity, a lesson plan and an assessment sheet.
  *
  * Nothing on either path renders markdown — the screen, the PDF and
  * slide exports, Word and the plain-text export all print a string as it
@@ -10,7 +10,7 @@
  *
  * Free of react-native so `node --test` can load it.
  */
-import type { ActivityOutput, LessonPlanOutput } from './AIService.ts';
+import type { ActivityOutput, AssessmentSheet, LessonPlanOutput } from './AIService.ts';
 
 /**
  * `**word**` → `word`. Only a closed pair on one line counts as emphasis: a
@@ -32,6 +32,11 @@ function plain<T>(value: T): T {
 /** The activity with markdown emphasis removed from every string it holds. */
 export function plainActivity(activity: ActivityOutput): ActivityOutput {
   return plain(activity);
+}
+
+/** The assessment sheet with markdown emphasis removed from every string it holds. */
+export function plainAssessmentSheet(sheet: AssessmentSheet): AssessmentSheet {
+  return plain(sheet);
 }
 
 /**

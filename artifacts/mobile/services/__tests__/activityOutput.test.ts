@@ -17,7 +17,8 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { aiService } from '@/services/ai/generators.ts';
-import { plainActivity, stripInlineMarkdown } from '@/services/ai/activityText.ts';
+import type { AssessmentSheet } from '@workspace/assessment-methods';
+import { plainActivity, plainAssessmentSheet, stripInlineMarkdown } from '@/services/ai/activityText.ts';
 import { buildActivityHTML, buildActivitySlidesHTML } from '../exportHtml.ts';
 import { pickPrefillParams, scopePickerParams, lessonPickerParams } from '../lessonPrep.ts';
 import type { ActivityOutput, AIRequest } from '@/services/ai/AIService.ts';
@@ -82,6 +83,19 @@ describe('no activity shows literal markdown', () => {
     assert.equal(out.totalDuration, 20);
     assert.deepEqual(out.materials, ['a']);
     assert.deepEqual(plainActivity(out), out); // idempotent
+  });
+
+  it('plainAssessmentSheet cleans every text of a live assessment sheet', () => {
+    const live: AssessmentSheet = {
+      methodId: 'oral',
+      task: { title: '**ت**', teacherNote: 'م **ن**', items: [{ text: '**س** 2 * 3', modelAnswer: '**ج**' }] },
+      instrument: { kind: 'rating-scale', criteria: [{ text: '**ع**', levels: ['**أ**', 'ب', 'ج', 'د'] }], reteach: '**ر**' },
+    };
+    assert.deepEqual(plainAssessmentSheet(live), {
+      methodId: 'oral',
+      task: { title: 'ت', teacherNote: 'م ن', items: [{ text: 'س 2 * 3', modelAnswer: 'ج' }] },
+      instrument: { kind: 'rating-scale', criteria: [{ text: 'ع', levels: ['أ', 'ب', 'ج', 'د'] }], reteach: 'ر' },
+    });
   });
 });
 

@@ -71,3 +71,67 @@ describe('offline assessment sheets', () => {
     }
   });
 });
+
+/** Every string of a sheet, one by one, so a clash inside one field is not hidden by JSON quotes. */
+const strings = (v: unknown): string[] =>
+  typeof v === 'string' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(strings) : [];
+
+describe('a book objective, which nearly always ends in a full stop', () => {
+  // Printed in the books as they stand: a first-person verb, a masdar, English, and two with other endings.
+  const REAL = [
+    'أستنتج أن الحركة الدائرية لجسم تتطلب تأثير قوة فيه باستمرار، نحو مركز المسار الدائري.',
+    'حفظ الآيات الكريمة غيبًا.',
+    'I can write a blog post.',
+    'Reciting a simple rhyme; talking about furniture and rooms using simple language.',
+  ];
+  const CLASH = /\.\.|\.؟|\.،|؟؟|\.\?|\?\?|\.;| {2}/;
+  const cases = [...REAL.map((o) => [o]), [REAL[0]!, REAL[1]!], [REAL[2]!, REAL[3]!], ['ما القوة؟ '], ['يقارن  بين كسرين…']];
+
+  for (const m of METHODS) for (const language of ['arabic', 'english'] as const) {
+    it(`${m.id} / ${language}: no doubled punctuation, at every variant and wording level`, () => {
+      for (const objectives of cases) for (const grade of ['الصف العاشر', 'الصف الأول']) for (const variant of [0, 1, 2, 3]) {
+        const sheet = buildOfflineAssessmentSheet(req(m.id, language, { objectives, grade }), variant);
+        for (const text of strings(sheet)) assert.doesNotMatch(text, CLASH, `v${variant}: ${text}`);
+      }
+    });
+    it(`${m.id} / ${language}: a sentence names the objective only last, after its label`, () => {
+      const o = 'حفظ الآيات الكريمة غيبًا';
+      for (const grade of ['الصف العاشر', 'الصف الأول']) for (const variant of [0, 1, 2, 3]) {
+        const s = buildOfflineAssessmentSheet(req(m.id, language, { objectives: [`${o}.`], grade }), variant);
+        assert.ok(s.task.title.endsWith(o));
+        const body = [...s.task.items.map((i) => i.text), s.instrument.reteach ?? ''].filter((t) => t.includes(o));
+        for (const t of body) assert.ok(t.endsWith(`${language === 'arabic' ? 'الهدف' : 'Objective'}: ${o}.`), t);
+      }
+    });
+  }
+  it('an objective that is only punctuation is kept rather than printed as nothing', () => {
+    assert.ok(buildOfflineAssessmentSheet(req('oral', 'arabic', { objectives: ['؟'] })).task.title.endsWith('؟'));
+  });
+});
+
+describe('level descriptors', () => {
+  const cells = (language: 'arabic' | 'english', id: AssessmentMethodRequest['methodId']) =>
+    [0, 1, 2, 3].flatMap((v) => buildOfflineAssessmentSheet(req(id, language), v).instrument.criteria);
+
+  it('no cell repeats its own criterion', () => {
+    for (const m of METHODS) for (const language of ['arabic', 'english'] as const) {
+      for (const c of cells(language, m.id)) for (const l of c.levels ?? []) assert.ok(!l.includes(c.text), l);
+    }
+  });
+  it('the self and peer card speaks as the student; the teacher\'s scales do not', () => {
+    const first = { arabic: /^(أ|لم أ)/, english: /^I / };
+    for (const language of ['arabic', 'english'] as const) {
+      for (const c of cells(language, 'self-peer')) for (const l of c.levels!) assert.match(l, first[language]);
+      for (const id of ['oral', 'performance'] as const) {
+        for (const c of cells(language, id)) for (const l of c.levels!) assert.doesNotMatch(l, first[language]);
+      }
+    }
+  });
+  it('«الطالب/ة» is never followed by a masculine-only word', () => {
+    for (const m of METHODS) for (const v of [0, 1, 2, 3]) {
+      for (const text of strings(buildOfflineAssessmentSheet(req(m.id, 'arabic'), v))) {
+        assert.doesNotMatch(text, /الطالب\/ة.*(بنفسه|يسأل)/);
+      }
+    }
+  });
+});

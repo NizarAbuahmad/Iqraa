@@ -50,15 +50,16 @@ export function buildAssessmentDocx(
   // Alignment is left at the default (start): RIGHT lands left in a bidi paragraph.
   const para = (
     s: string,
-    opts: { bold?: boolean; size?: number; color?: string; center?: boolean; after?: number; before?: number; indent?: number } = {},
+    opts: { bold?: boolean; size?: number; color?: string; center?: boolean; after?: number; before?: number; indent?: number; pageBreak?: boolean } = {},
   ) => new Paragraph({
     bidirectional: isAr,
     alignment: opts.center ? AlignmentType.CENTER : undefined,
     spacing: { after: opts.after ?? 80, before: opts.before ?? 0 },
     indent: opts.indent ? { start: opts.indent } : undefined,
+    pageBreakBefore: opts.pageBreak,
     children: [run(s, opts)],
   });
-  const heading = (s: string) => para(s, { bold: true, size: 26, before: 240, after: 100 });
+  const heading = (s: string, pageBreak?: boolean) => para(s, { bold: true, size: 26, before: 240, after: 100, pageBreak });
 
   const head = [
     para(text(title), { bold: true, size: 32, center: true, after: 60 }),
@@ -84,7 +85,8 @@ export function buildAssessmentDocx(
   ];
 
   // ── Instrument ────────────────────────────────────────────────────────────
-  const instrumentHeading = heading(isAr ? row?.instrumentHeadingAr ?? '' : row?.instrumentHeadingEn ?? '');
+  // An exit ticket is handed out: its answers start a new page, so the student's page prints without them.
+  const instrumentHeading = heading(isAr ? row?.instrumentHeadingAr ?? '' : row?.instrumentHeadingEn ?? '', kind === 'answer-key');
   let instrument: (Docx.Paragraph | Docx.Table)[];
   if (kind === 'answer-key') {
     instrument = [

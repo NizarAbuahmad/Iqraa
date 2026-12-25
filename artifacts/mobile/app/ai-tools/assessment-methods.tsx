@@ -33,7 +33,7 @@ import { captureGenerationScope, materialScope, type GenerationScope } from '@/s
 import { buildAssessmentMethodRequest } from '@/services/generatorRequests';
 import {
   assessmentExportTitle, assessmentPreviewRows, assessmentPreviewShape, assessmentSummary, chosenObjectives,
-  objectiveChipLabel, withSheetCriterion, withSheetItem,
+  objectiveChipLabel, withSheetCriterion, withSheetItem, withSheetNote, withSheetReteach,
 } from '@/services/assessmentSheetView';
 import { buildAssessmentDocx, buildAssessmentHTML, formatAssessmentText } from '@/services/share';
 import { readIndexParam } from '@/services/materialParams';
@@ -206,6 +206,7 @@ export default function AssessmentMethodsScreen() {
           lang: lang === 'ar' ? 'arabic' : 'english',
           gradeLevel: levelIdx > 0 ? gradeIn(levelIdx - 1) : undefined,
           regenerate: opts?.regenerate === true,
+          previous: held,
         }, grounding),
         { signal: controller.signal },
       );
@@ -540,9 +541,14 @@ function AssessmentSheetView({ sheet, onChange, isAr, wide }: {
     <>
       <View style={[surface, styles.card]}>
         {heading(isAr ? method?.taskHeadingAr : method?.taskHeadingEn)}
-        <View>
+        <View style={styles.answer}>
           <Text style={[styles.smallLabel, align, { color: colors.mutedForeground }]}>{t('assessmentTaskNote')}</Text>
-          <Text style={[styles.text, align, { color: colors.foreground }]}>{sheet.task.teacherNote}</Text>
+          <EditableText
+            value={sheet.task.teacherNote}
+            onChange={note => onChange(withSheetNote(sheet, note))}
+            label={t('assessmentNoteEdit')}
+            isAr={isAr}
+          />
         </View>
         {sheet.task.items.map((item, i) => (
           <View key={i} style={[styles.item, row]}>
@@ -571,8 +577,16 @@ function AssessmentSheetView({ sheet, onChange, isAr, wide }: {
                 <View style={styles.itemBody}>{answer(i)}</View>
               </View>
             ))}
-            {reteach ? (
-              <Text style={[styles.text, styles.reteach, align, { color: colors.foreground, backgroundColor: colors.muted }]}>{reteach}</Text>
+            {/* Present, not non-empty: a line cleared to be rewritten keeps its box. */}
+            {reteach !== undefined ? (
+              <View style={[styles.reteach, { backgroundColor: colors.muted }]}>
+                <EditableText
+                  value={reteach}
+                  onChange={line => onChange(withSheetReteach(sheet, line))}
+                  label={t('assessmentReteachEdit')}
+                  isAr={isAr}
+                />
+              </View>
             ) : null}
           </>
         ) : !usesLevels(kind) ? (
@@ -664,7 +678,6 @@ const styles = StyleSheet.create({
   card: { padding: SPACE.lg, gap: SPACE.md },
   heading: { fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.bodyLg },
   smallLabel: { fontFamily: 'ReadexPro_500Medium', fontSize: TYPE.caption },
-  text: { fontFamily: 'Almarai_400Regular', fontSize: TYPE.body, lineHeight: 26 },
   item: { gap: SPACE.sm, alignItems: 'flex-start' },
   itemNumber: { minWidth: 20, textAlign: 'center', fontFamily: 'ReadexPro_600SemiBold', fontSize: TYPE.body, lineHeight: 44 },
   itemBody: { flex: 1, minWidth: 0, gap: SPACE.sm },

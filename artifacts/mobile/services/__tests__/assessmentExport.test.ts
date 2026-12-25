@@ -6,6 +6,7 @@ import { CHECK_LABELS, LEVELS, METHODS, methodRow, usesLevels, type AssessmentSh
 import { buildOfflineAssessmentSheet } from '../ai/assessmentOffline.ts';
 import { formatAssessmentText, buildAssessmentHTML } from '../assessmentExport.ts';
 import { buildAssessmentDocx } from '../assessmentDocx.ts';
+import { withSheetNote, withSheetReteach } from '../assessmentSheetView.ts';
 import { esc } from '../htmlEscape.ts';
 import { printStyleCss } from '../printStyle.ts';
 import { documentXmlOf } from './docxXml.ts';
@@ -87,6 +88,39 @@ describe('buildAssessmentHTML', () => {
     const h = buildAssessmentHTML(sheetFor('exit-ticket', true), 'T', meta, true);
     assert.ok(h.includes('الإجابة النموذجية'));
   });
+  it('an exit ticket\'s key and reteach line start a page of their own; no other sheet breaks', () => {
+    for (const row of METHODS) for (const ar of LANGS) {
+      const s = sheetFor(row.id, ar);
+      const h = buildAssessmentHTML(s, 'T', ar ? meta : metaEn, ar);
+      const at = h.indexOf('<div class="key-page">');
+      if (row.instrument !== 'answer-key') { assert.equal(at, -1, row.id); continue; }
+      assert.ok(at > -1);
+      const student = h.slice(h.indexOf('<body'), at);
+      for (const item of s.task.items) {
+        assert.ok(student.includes(esc(item.text)));
+        assert.ok(!student.includes(esc(item.modelAnswer!)));
+      }
+      assert.ok(!student.includes(esc(s.instrument.reteach!)));
+      assert.ok(h.indexOf(esc(s.instrument.reteach!)) > at);
+    }
+  });
+  it('large print enlarges the instrument and the model answers, not the quiz\'s marks table', () => {
+    const large = printStyleCss('large');
+    assert.match(large, /\.am-table \{ font-size: 15px; \}/);
+    assert.match(large, /\.am-answer \{ font-size: 14\.5px; \}/);
+    assert.doesNotMatch(large, /\.marks-table/);
+    const h = buildAssessmentHTML(sheetFor('oral', true), 'T', meta, true, 'large');
+    // Same specificity as the base rules, so it has to come after them.
+    assert.ok(h.lastIndexOf('.am-table {') > h.indexOf('.marks-table {'));
+    assert.ok(h.lastIndexOf('.am-answer {') > h.indexOf('.am-answer {'));
+  });
+  it('a changed teacher note and reteach line reach every export', async () => {
+    const s = withSheetReteach(withSheetNote(sheetFor('exit-ticket', true), 'ملاحظتي'), 'سطري');
+    const xml = documentXmlOf(await docx.Packer.toBuffer(buildAssessmentDocx(s, 'T', meta, true, docx)));
+    for (const out of [buildAssessmentHTML(s, 'T', meta, true), formatAssessmentText(s, 'T', meta, true), xml]) {
+      assert.ok(out.includes('ملاحظتي') && out.includes('سطري'));
+    }
+  });
 });
 
 describe('buildAssessmentDocx', () => {
@@ -104,7 +138,13 @@ describe('buildAssessmentDocx', () => {
       const xml = documentXmlOf(buf);
       const x = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
       for (const it of s.task.items) assert.ok(xml.includes(x(it.text)) || xml.includes(it.text));
+      // The teacher's half of an exit ticket starts a new page, at its heading; nothing else breaks.
+      const breaks = xml.split('<w:pageBreakBefore/>');
+      assert.equal(breaks.length - 1, row.instrument === 'answer-key' ? 1 : 0);
       if (row.instrument === 'answer-key') {
+        const firstAnswer = s.task.items[0]!.modelAnswer!;
+        assert.ok(!breaks[0]!.includes(x(firstAnswer)) && breaks[1]!.includes(x(firstAnswer)));
+        assert.ok(breaks[1]!.includes(ar ? row.instrumentHeadingAr : row.instrumentHeadingEn));
         assert.equal(tables.length, 0);
         assert.ok(xml.includes(x(s.instrument.reteach!)) || xml.includes(s.instrument.reteach!));
       } else {

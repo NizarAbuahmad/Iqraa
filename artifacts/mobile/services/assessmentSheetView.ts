@@ -74,6 +74,16 @@ export function withSheetCriterion(sheet: AssessmentSheet, index: number, patch:
   return { ...sheet, instrument: { ...sheet.instrument, criteria } };
 }
 
+/** The sheet with the note to the teacher changed. */
+export function withSheetNote(sheet: AssessmentSheet, teacherNote: string): AssessmentSheet {
+  return { ...sheet, task: { ...sheet.task, teacherNote } };
+}
+
+/** The sheet with the exit ticket's «ما الذي أعيد تدريسه» line changed. */
+export function withSheetReteach(sheet: AssessmentSheet, reteach: string): AssessmentSheet {
+  return { ...sheet, instrument: { ...sheet.instrument, reteach } };
+}
+
 /** Cut at a word, so an Arabic word never loses its last letters or marks. */
 function cutAtWord(text: string, max: number): string {
   if (text.length <= max) return text;

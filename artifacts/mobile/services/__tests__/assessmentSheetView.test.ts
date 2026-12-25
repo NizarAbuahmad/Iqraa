@@ -5,7 +5,7 @@ import { METHODS, validateSheet } from '@workspace/assessment-methods';
 import { buildOfflineAssessmentSheet } from '../ai/assessmentOffline.ts';
 import {
   assessmentExportTitle, assessmentPreviewRows, assessmentPreviewShape, assessmentSummary, chosenObjectives,
-  objectiveChipLabel, withSheetCriterion, withSheetItem,
+  objectiveChipLabel, withSheetCriterion, withSheetItem, withSheetNote, withSheetReteach,
 } from '../assessmentSheetView.ts';
 
 const sheet = (id: string, ar: boolean) => buildOfflineAssessmentSheet({
@@ -91,6 +91,18 @@ describe('editing a sheet', () => {
     assert.equal(crit.instrument.criteria[0]!.text, 'معياري');
     assert.deepEqual(crit.instrument.criteria[0]!.levels, before.instrument.criteria[0]!.levels);
     assert.deepEqual(validateSheet(crit), []);
+    assert.deepEqual(before, copy);
+  });
+  it('changes the teacher note and the reteach line, and nothing else', () => {
+    const before = sheet('exit-ticket', true);
+    const copy = structuredClone(before);
+    const after = withSheetReteach(withSheetNote(before, 'ملاحظتي'), 'سطري');
+    assert.deepEqual(after, {
+      ...copy,
+      task: { ...copy.task, teacherNote: 'ملاحظتي' },
+      instrument: { ...copy.instrument, reteach: 'سطري' },
+    });
+    assert.deepEqual(validateSheet(after), []);
     assert.deepEqual(before, copy);
   });
 });

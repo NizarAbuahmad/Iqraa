@@ -328,6 +328,8 @@ export interface AssessmentMethodForm {
   /** Wording level, a grade label; omitted = the lesson's own grade. */
   gradeLevel?: string;
   regenerate?: boolean;
+  /** The sheet on screen, which a regenerate asks the server not to repeat. */
+  previous?: unknown;
 }
 
 /**
@@ -346,6 +348,6 @@ export function buildAssessmentMethodRequest(form: AssessmentMethodForm, groundi
     ...(form.gradeLevel ? { gradeLevel: form.gradeLevel } : {}),
     ...groundingRequestFields(grounding),
     contextSource: 'teacher',
-    ...(form.regenerate ? { regenerate: true } : {}),
+    ...regenerationFields(form.regenerate === true, form.previous),
   };
 }

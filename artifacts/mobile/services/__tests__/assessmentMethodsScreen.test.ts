@@ -85,9 +85,31 @@ test('export carries the print style and what is on screen; the fallback notice 
   assert.match(code, /<AiFallbackNotice kinds=\{\['assessment-method'\]\}/);
 });
 
+test('a regenerate hands the builder the sheet on screen', () => {
+  assert.match(code, /const held = result;/);
+  assert.match(code, /regenerate: opts\?\.regenerate === true,\s*previous: held,/);
+});
+
+test('a live sheet loses its markdown before it is checked', () => {
+  const service = readFileSync(join(ROOT, 'services', 'ai', 'RemoteAIService.ts'), 'utf8');
+  assert.match(service, /const sheet = plainAssessmentSheet\(await postJSON<AssessmentSheet>\([\s\S]*?\);\s*const problems = validateSheet\(sheet\);/);
+});
+
+test('the tool says its sheet is a draft to review, and never that it was checked', () => {
+  assert.match(getT('ar')('toolAssessmentMethodsDesc'), /مسودة تراجعها قبل الاستخدام/);
+  assert.match(getT('en')('toolAssessmentMethodsDesc'), /draft for you to review/);
+  for (const lang of ['ar', 'en'] as Lang[]) {
+    assert.doesNotMatch(getT(lang)('toolAssessmentMethodsDesc'), /تم التحقق|جاهزة للطباعة|verified|print-ready/i);
+  }
+});
+
 test('edits stay on the open sheet and every box is named and tappable', () => {
   assert.match(code, /withSheetItem\(/);
   assert.match(code, /withSheetCriterion\(/);
+  // The draft note says a boxed text can be changed: that holds for the teacher note and the reteach line too.
+  assert.match(code, /<EditableText\s+value=\{sheet\.task\.teacherNote\}\s+onChange=\{note => onChange\(withSheetNote\(sheet, note\)\)\}/);
+  assert.match(code, /<EditableText\s+value=\{reteach\}\s+onChange=\{line => onChange\(withSheetReteach\(sheet, line\)\)\}/);
+  assert.match(code, /reteach !== undefined \?/, 'an emptied line keeps its box');
   const inputs = code.match(/<TextInput\b[\s\S]*?\/>/g) ?? [];
   assert.ok(inputs.length >= 2);
   for (const input of inputs) assert.match(input, /accessibilityLabel=/);

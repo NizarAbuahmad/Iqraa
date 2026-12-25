@@ -11,7 +11,7 @@
  * Arabic lesson plan either way. A `console.warn` is not a disclosure to a
  * teacher holding the result.
  */
-import { plainActivity, plainLessonPlan } from './activityText';
+import { plainActivity, plainAssessmentSheet, plainLessonPlan } from './activityText';
 import { validateSheet } from '@workspace/assessment-methods';
 import {
   ActivityOutput, AIRequest, AIService, AssessmentMethodRequest, AssessmentSheet,
@@ -178,9 +178,10 @@ export class RemoteAIService extends AIService {
     return generateWithProvenance(
       'assessment-method',
       // A live reply is checked here too: a malformed sheet falls back to the
-      // offline one rather than reaching the screen.
+      // offline one rather than reaching the screen. Markdown goes first, as on
+      // an activity: nothing that draws or prints the sheet reads it.
       async () => {
-        const sheet = await postJSON<AssessmentSheet>('/generate/assessment-method', req, opts, DOCUMENT_TIMEOUT_MS);
+        const sheet = plainAssessmentSheet(await postJSON<AssessmentSheet>('/generate/assessment-method', req, opts, DOCUMENT_TIMEOUT_MS));
         const problems = validateSheet(sheet);
         if (problems.length) throw new Error(`assessment sheet invalid: ${problems[0]}`);
         return sheet;

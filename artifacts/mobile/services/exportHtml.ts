@@ -884,6 +884,9 @@ export function buildActivityHTML(
  * The instrument is a `marks-table`, so the `ink` style already borders it.
  * Level columns are told apart by their written names, never by colour, and a
  * model answer by its label and a rule — both survive a black-and-white copier.
+ *
+ * An exit ticket is handed to students, so its answers and reteach line start a
+ * page of their own (`key-page`), as a quiz's key does.
  */
 export function buildAssessmentHTML(
   sheet: AssessmentSheet,
@@ -926,11 +929,12 @@ export function buildAssessmentHTML(
       + `${heads.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>`;
   }
 
+  const instrumentSection = section(isAr ? row?.instrumentHeadingAr ?? '' : row?.instrumentHeadingEn ?? '', '📋', instrument);
   const content = `
     <div class="doc-title">${esc(title)}</div>
     <div class="doc-meta">${esc(meta.subject)} • ${esc(meta.grade)}</div>
     ${section(isAr ? row?.taskHeadingAr ?? sheet.task.title : row?.taskHeadingEn ?? sheet.task.title, '📝', task)}
-    ${section(isAr ? row?.instrumentHeadingAr ?? '' : row?.instrumentHeadingEn ?? '', '📋', instrument)}
+    ${kind === 'answer-key' ? `<div class="key-page">${instrumentSection}</div>` : instrumentSection}
   `;
   return htmlBase(content, isAr, title, 'assessment-methods', style);
 }
