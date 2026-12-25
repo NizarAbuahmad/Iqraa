@@ -901,13 +901,17 @@ export function buildAssessmentHTML(
   const A = DOC_ACCENT['assessment-methods'];
   const section = (label: string, icon: string, body: string) =>
     `<div class="section">${sectionBand(label, icon, A, isAr)}${body}</div>`;
+  // The task alone may cross a page: `.section` keeps a block whole, and a long task moved to page 2 as one, leaving
+  // page 1 with a title. Each card still stays whole, and the band and the note stay with the first one.
+  const taskSection = (label: string, body: string) =>
+    `<div class="section" style="break-inside:auto"><div style="break-after:avoid">${sectionBand(label, '📝', A, isAr)}</div>${body}</div>`;
 
   // The quiz's numbered cards. A bare <ol> has no padding here, so in print its numbers were cut at the page edge.
   const items = sheet.task.items.map((it, i) =>
     `<div class="q-card"><div class="q-head"><span class="q-num">${i + 1}</span><span class="q-text">${esc(it.text)}</span></div>${it.modelAnswer && kind !== 'answer-key'
       ? `<div class="am-answer"><b>${L('الإجابة النموذجية', 'Model answer')}:</b> ${esc(it.modelAnswer)}</div>`
       : ''}</div>`).join('');
-  const task = `<div class="doc-meta">${esc(sheet.task.teacherNote)}</div>${items}`;
+  const task = `<div class="doc-meta" style="break-after:avoid">${esc(sheet.task.teacherNote)}</div>${items}`;
 
   let instrument: string;
   if (kind === 'answer-key') {
@@ -934,7 +938,7 @@ export function buildAssessmentHTML(
   const content = `
     <div class="doc-title">${esc(title)}</div>
     <div class="doc-meta">${esc(meta.subject)} • ${esc(meta.grade)}</div>
-    ${section(isAr ? row?.taskHeadingAr ?? sheet.task.title : row?.taskHeadingEn ?? sheet.task.title, '📝', task)}
+    ${taskSection(isAr ? row?.taskHeadingAr ?? sheet.task.title : row?.taskHeadingEn ?? sheet.task.title, task)}
     ${kind === 'answer-key' ? `<div class="key-page">${instrumentSection}</div>` : instrumentSection}
   `;
   return htmlBase(content, isAr, title, 'assessment-methods', style);

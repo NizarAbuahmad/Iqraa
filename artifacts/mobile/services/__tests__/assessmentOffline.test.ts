@@ -77,6 +77,26 @@ describe('offline assessment sheets', () => {
       }
     }
   });
+  it('every method: a regenerate picks other items but never puts a later step before an earlier one', () => {
+    for (const m of METHODS) for (const language of ['arabic', 'english'] as const) for (const grade of ['الصف العاشر', 'الصف الأول']) {
+      const at = (v: number) => buildOfflineAssessmentSheet(req(m.id, language, { grade }), v).task.items.map((i) => i.text);
+      // The longest sheet of the first round holds the most items, in the order the templates are written.
+      const { min, max } = m.items;
+      const order = at(max - min);
+      assert.equal(order.length, max);
+      for (let v = 0; v <= 6; v++) {
+        const places = at(v).map((text) => order.indexOf(text));
+        assert.ok(!places.includes(-1), `${m.id} v${v}`);
+        assert.deepEqual(places, [...places].sort((a, b) => a - b), `${m.id}/${language}/${grade} v${v}`);
+      }
+      // `order` came from the code under test, so pin it to a fact: a performance task ends with the review.
+      if (m.id === 'performance') assert.match(order[max - 1]!, /راجع عملك|Review your work/);
+    }
+  });
+  it('the observation\'s first item watches the objective, not whether students are ready', () => {
+    assert.match(buildOfflineAssessmentSheet(req('observation', 'arabic')).task.items[0]!.text, /^ما الأخطاء المتكررة/);
+    assert.match(buildOfflineAssessmentSheet(req('observation', 'english')).task.items[0]!.text, /^Which mistakes/);
+  });
   it('banned wording never appears', () => {
     for (const m of METHODS) for (const language of ['arabic', 'english'] as const) {
       const text = JSON.stringify(buildOfflineAssessmentSheet(req(m.id, language)));

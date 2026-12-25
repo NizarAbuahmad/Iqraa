@@ -80,6 +80,19 @@ describe('buildAssessmentHTML', () => {
       });
     }
   });
+  it('only the task section may run onto a second page, and its band and note stay with the first card', () => {
+    for (const row of METHODS) for (const ar of LANGS) {
+      const h = buildAssessmentHTML(sheetFor(row.id, ar), 'T', ar ? meta : metaEn, ar);
+      assert.equal((h.match(/<div class="section" style="break-inside:auto">/g) ?? []).length, 1, row.id);
+      const task = h.slice(h.indexOf('<div class="section" style="break-inside:auto">'), h.indexOf('<div class="q-card">'));
+      assert.match(task, /<div style="break-after:avoid"><div class="sec-band"/);
+      assert.match(task, /<div class="doc-meta" style="break-after:avoid">/);
+      // The scoring tool keeps the shared rule, and so do the cards.
+      assert.equal((h.match(/<div class="section">/g) ?? []).length, 1, row.id);
+      assert.match(h, /\.section \{[^}]*break-inside: avoid/);
+      assert.match(h, /\.q-card \{[^}]*break-inside: avoid/);
+    }
+  });
   it('checklist has the two labels and empty tick cells under them', () => {
     const h = buildAssessmentHTML(sheetFor('observation', true), 'T', meta, true);
     assert.ok(h.includes('ظهر') && h.includes('لم يظهر'));

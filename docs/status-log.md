@@ -24,7 +24,8 @@ scale, verbal rubric, criteria grid, or answer key with a reteach line).
   fails), the screen, exports (text, PDF in the three print styles, Word), the tool card, the «ما الجديد» entry and the help
   entry. The exit ticket's key starts on its own page. `useGeneratorExport` now works for a tool with no Save, and the
   shared `ChipGroup` has 8px of vertical padding, for objectives that wrap.
-- **There is no flag:** merging ships the tool to every teacher.
+- **There is no flag.** A merge ships it on the web app, the API and the `preview` over-the-air channel. Android's
+  `production` channel gets it only when someone runs `mobile-update.yml` by hand.
 
 **Offline wording, fixed while reading the sheets.** The self and peer card answered «طلبت المساعدة عند الحاجة» with «أفعل
 ذلك وحدي دائمًا»: its criteria are now in the present and its levels are frequencies. The teacher's Arabic descriptors no
@@ -32,8 +33,8 @@ longer take a gender from the criterion, and a model answer asks for an example 
 
 **Verified.**
 - Suites: root typecheck clean; `lib/assessment-methods` 31 of 31; api-server build, then 3806 of 3806 (66 database-backed
-  suites skipped, no `TEST_DATABASE_URL`); mobile 11338 tests, 11328 pass, 0 fail, 10 skipped. The lib and API suites ran
-  before the last two fixes below, which touch only the app.
+  suites skipped, no `TEST_DATABASE_URL`); mobile 11341 tests, 11331 pass, 0 fail, 10 skipped. The lib and API suites ran
+  before the fixes under «Found in this check», which touch only the app.
 - Offline sheets for all five methods were read in Arabic, at Grade 10 and Grade 1 wording.
 - Browser (Expo web in demo mode, local API, throwaway teacher, headless Chrome). Arabic at 390×844: oral and self/peer in
   light, observation and exit ticket in dark. Arabic desktop dark: performance task. English light: exit ticket on a phone,
@@ -52,21 +53,29 @@ cancel, the fallback notice, the «ما الجديد» dialog. The Arabic was re
 
 **Found in this check and fixed.** An offline regenerate could drop the task and its objective, because every item rotated:
 the item that names the objective now stays first for all five methods. In print, the Arabic sheet's item numbers were cut at
-the page edge: items are now the quiz's numbered cards. Both have tests, and the print was looked at again in Chrome's print
-engine (Arabic in all three styles, English in colour), rendered from the builders. The app's own screens and its PDF
-download were not run again after these two fixes.
+the page edge: items are now the quiz's numbered cards. Those cards are taller, so a long task no longer fitted under the
+header and moved whole to page 2, leaving page 1 with only a title: the task section may now cross a page, card by card.
+Eight Arabic oral questions in large print, and the same with long questions in colour and in black and white, went from 3
+pages to 2 with page 1 filled. A regenerated performance task could ask for «اختر طريقة للحل…» after «راجع عملك…»: the steps
+now keep their written order. The observation sheet's fixed first item now watches for repeated mistakes on the objective,
+not for readiness. All have tests, and the print was looked at in Chrome's print engine, rendered from the builders. The
+app's own screens and its PDF download, which cuts pages with its own code, were not run again after these fixes.
 
 **Known limits.**
 - The first PDF in a fresh browser came out in a fallback font with uneven gaps; the second was right. The quiz does the
   same: it is the known shared fault in `pdfCapture.web.ts`.
-- Offline, the steps after the first still rotate, so a regenerated performance task can ask for «اختر طريقة للحل…» after
-  «راجع عملك…».
+- For Grades 1–3 the live prompt reuses the first-grade clause written for a paper, which sits awkwardly with observation,
+  the performance task and self/peer assessment.
 - The scoring tool is kept whole, so a sheet with many items prints it on a second page.
 - No Save, no pool, no «بلّغ عن مشكلة» button. Sheets are drafts, not aligned with or approved by the Ministry.
 - Many Grade 1–6 lessons have no objectives in the catalog; typing one is the way there. An objective over 400 characters
   is cut with no mark.
-- Offline templates are generic: they know no fact of the lesson. They rotate, so they come round again after about six
-  regenerates.
+- Offline templates are generic: they know no fact of the lesson. They rotate, so sheets
+  repeat. The exit ticket has only two versions: the second regenerate returns the first sheet. An earlier sheet first comes
+  back at regenerate 8 for self/peer, 15 for the performance task, 24 for observation and 63 for oral. The whole cycle is 12
+  for self/peer and 24 for observation, longer for the other two.
+- Some offline level descriptors read loosely against their criterion, and the banned-wording test reads only the first
+  version of each sheet.
 - In Word only the scoring tool is a table; the exit ticket has none. Its student page still prints the teacher's note.
 - With a wording level chosen (`gradeLevel`), the live and offline paths decide the early-grade rules from different grades.
 - Regenerate discards the teacher's edits; a failed or cancelled run brings them back.

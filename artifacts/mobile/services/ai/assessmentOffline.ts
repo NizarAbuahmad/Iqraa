@@ -60,8 +60,8 @@ const AR: Record<AssessmentMethodId, MethodCopy> = {
     title: (l, o) => `${l} — ${o}`,
     note: 'سأراقب الطلبة أثناء العمل دون مقاطعتهم، وأضع علامة في القائمة كلما ظهر السلوك أمامي.',
     items: [
-      q((o) => `هل يبدأ الطلبة العمل دون تذكير؟ الهدف: ${o}.`),
       q((o) => `ما الأخطاء المتكررة أثناء العمل؟ الهدف: ${o}.`),
+      q(() => 'هل يبدأ الطلبة العمل دون تذكير؟'),
       q(() => 'كيف يتعامل الطلبة مع الصعوبة حين تظهر؟ هل يحاولون قبل طلب المساعدة؟'),
       q(() => 'هل يشارك الطلبة في النقاش، أم يقتصر الحديث على قلة منهم؟'),
       q(() => 'هل يستخدم الطلبة أدوات الدرس ومصطلحاته بشكل صحيح؟'),
@@ -84,7 +84,7 @@ const AR: Record<AssessmentMethodId, MethodCopy> = {
       q((o) => `اشرح بكلماتك ما تعلمته. الهدف: ${o}.`, GOOD_AR),
       q(() => 'ما أهم فكرة تعلمتها في هذا الدرس، ولماذا هي مهمة؟', 'إجابة جيدة تذكر الفكرة الأساسية وتعلّل أهميتها.'),
       q(() => 'أعطِ مثالًا من عندك يوضّح الفكرة.', 'إجابة جيدة تقدّم مثالًا مناسبًا للدرس وتربطه بالفكرة الأساسية.'),
-      q(() => 'ما الخطوة التي وجدتها أصعب، وكيف تغلبت عليها؟', 'إجابة جيدة تحدد الخطوة بوضوح وتصف طريقة التعامل معها.'),
+      q(() => 'ما أصعب خطوة واجهتك، وكيف تغلبت عليها؟', 'إجابة جيدة تحدد الخطوة بوضوح وتصف طريقة التعامل معها.'),
       q(() => 'كيف تتأكد من أن إجابتك صحيحة؟', 'إجابة جيدة تذكر طريقة للتحقق أو المراجعة، مثل إعادة الحل أو المقارنة.'),
       q(() => 'ماذا يحدث لو غيّرنا معطى واحدًا في المسألة أو الفكرة؟', 'إجابة جيدة تتوقع أثر التغيير وتعلّله.'),
       q(() => 'اشرح الفكرة لزميل لم يحضر الحصة.', GOOD_AR),
@@ -164,8 +164,8 @@ const EN: Record<AssessmentMethodId, MethodCopy> = {
     title: (l, o) => `${l}: ${o}`,
     note: 'I will watch the class while they work without interrupting, and tick the checklist whenever I see the behaviour.',
     items: [
-      q((o) => `Do students start working without a reminder? Objective: ${o}.`),
-      q((o) => `Which mistakes keep coming back while they work? Objective: ${o}.`),
+      q((o) => `Which mistakes keep coming back while students work? Objective: ${o}.`),
+      q(() => 'Do students start working without a reminder?'),
       q(() => 'How do students handle a difficulty? Do they try on their own before asking?'),
       q(() => 'Does the whole class join the discussion, or only a few students?'),
       q(() => 'Do students use the lesson tools and terms correctly?'),
@@ -301,9 +301,10 @@ export function buildOfflineAssessmentSheet(req: AssessmentMethodRequest, varian
   const itemCount = row.items.min + (variant % itemSpan);
   const templates = early && copy.earlyItems ? copy.earlyItems : copy.items;
   // The first item names the objective: it is the task the later steps work on, and the question an exit ticket's
-  // reteach line points at. It stays first, and only the rest rotate.
-  const chosen = [templates[0]!, ...rotate(templates.slice(1), itemCount - 1, variant)];
-  const items = chosen.map((t) => t(o));
+  // reteach line points at. It stays first and the rest rotate, then go back into the order they are written in, so a
+  // performance task never asks for a method after the review.
+  const later = rotate(templates.map((_, i) => i).slice(1), itemCount - 1, variant).sort((a, b) => a - b);
+  const items = [0, ...later].map((i) => templates[i]!(o));
 
   const critSpan = row.criteria.max - row.criteria.min + 1;
   const critCount = row.criteria.min + (variant % critSpan);
