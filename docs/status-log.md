@@ -43,6 +43,27 @@ stubbed API: the card opens the builder on «الفصل الثاني · الاق
 **No «ما الجديد» entry:** it finishes the «غلق الدرس» entry of 2026-12-21, whose note already
 says to open the tool and pick the lesson; the lesson is now picked for the teacher.
 
+## Art room polish: a check on the right choice, the sort mirrored in Arabic (2026-12-25)
+
+**What.** Two follow-ups from the art room's review, in `artifacts/mobile/components/art/` only. (1) `SolvedMark` is a
+check-circle badge on the corner of the choice that was right, drawn by `PickFigureView` and `ColourMixView` once an
+activity is solved; the choice also carries `aria-selected`, so the answer is no longer shown by the border colour alone.
+(2) `SortView`'s two group buttons follow the reading direction: under Arabic the first group («دافئ», «أساسي») sits on the
+right. No schema, API, native module or string changed; a «ما الجديد» entry is not needed for a polish like this.
+
+**Verified.** Root typecheck clean; `designScale`, `cornerTheme`, `iconSystem`, `typeFloor` and `artRouteKinds` pass (69).
+In a real browser (390×844, deviceScaleFactor 2) the lessons Grade 1 lesson 2 (pick), Grade 2 lesson 4 (colour-mix and a
+primary/secondary sort) and Grade 3 lesson 5 (warm/cool sort) were played, wrong choice first, in light-English,
+dark-Arabic, dark-English and light-Arabic, and the screenshots were looked at: the badge sits on the right choice only,
+is not clipped, and reads on both the light and the dark card; the sort's buttons are mirrored in Arabic and not in
+English, and a wrong touch still keeps the item. 0 console errors.
+
+**Not verified / known limits.** The badge sits on the physical top-right corner in both directions (it is not mirrored
+under Arabic). Desktop width was not looked at for these changes. Still open from the art room's review, because they need
+edits to the shared hub (`app/curriculum/arts/index.tsx`) that the music work is also changing: switching rooms resets the
+picked grade, and «back» after a deep-linked art lesson lands on the music room. Also open: the art header still draws
+the music staff, and two React prop warnings on `/curriculum/resources` that were never checked on `main`.
+
 ## The Arabic corner, slice 4: semester 2 letters and shadda (لغتي) — 2026-12-21
 
 **What.** Eight new Grade 1 lessons in the Arabic corner: the seven new letters of unit 6 (خ ذ غ ث هـ ظ ء) and the shadda lesson of unit 7 (`u7_l3`), six activities each (216 activities, 36 lessons in all). The shadda has its own activity, `shadda-pick` (`ShaddaView`): pick the word that has a shadda. 44 spoken clips were voiced with the slice 2 voice, slowed 15% and processed. Semester 1 questions no longer draw semester 2 words (`semesterOf` in `build.ts`), and `arabic.test.ts` pins the 168 semester 1 activities by hash.
