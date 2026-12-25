@@ -5,6 +5,8 @@ export * from './gate.ts';
 export * from './angles.ts';
 export * from './shape.ts';
 export * from './shapeLayout.ts';
+export * from './triangles.ts';
+export * from './trianglesLayout.ts';
 export * from './numberLine.ts';
 export * from './numberLineLayout.ts';
 export * from './counters.ts';

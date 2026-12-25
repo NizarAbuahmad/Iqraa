@@ -51,6 +51,8 @@ const SEQUENCE_CLASSES = new Set(['خطية', 'تربيعية', 'تكعيبية'
 const POLY_LABELS = new Set(['الصورة القياسية:', 'المعامل الرئيس:', 'الدرجة:', 'الحد الثابت:', 'ليس كثير حدود']);
 /** Lesson 5.2's labels (`DIVISION_LABELS`, `DOMAIN_ALL_AR` in scripts/extract_book_items.py), each a whole key line. */
 const RATIONAL_LABELS = new Set(['ناتج القسمة:', 'الباقي:', 'جميع الأعداد الحقيقية']);
+/** Lesson 7.3's verdict (`PERP_LABELS` in scripts/extract_book_items.py): item 10's two whole-line labels. */
+const PERP_LABELS = new Set(['متعامدان', 'غير متعامدين']);
 
 /**
  * The extractor's `flat` (scripts/extract_book_items.py): the fraction bar becomes a gap and
@@ -436,8 +438,32 @@ const vectorOf = (s: string): string | null => {
   }
   return null;
 };
+/**
+ * Lesson 7.3's answers as one signature, written apart from the extractor: a dot product with its
+ * verdict (the guide's one line «… غير متعامدين … a . e = 1», the key's `a • e = 1` over its label), a
+ * value the line ends in (`-b = 8 , b = -8`, the key's `b = -8`), or an angle (the guide's worked
+ * `θ = cos -1 (46 / 408000) ≈ 89.9935°`, read only where its arithmetic holds to the digits it prints;
+ * the key's `θ ≈ 89.9935°`). Null for anything else.
+ */
+const dotOf = (s: string): string | null => {
+  const t = s.normalize('NFKC').replace(/[ً-ْٰـ]/g, '').replace(/[–−]/g, '-').replace(/÷/g, '/').trim();
+  const verdict = /([a-z]) [.•] ([a-z]) = (-?\d+)\s*$/m.exec(t);
+  if (verdict && t.includes('متعامد')) return `verdict:${verdict[1]},${verdict[2]}:${verdict[3]}:${t.includes('غير متعامد') ? 'no' : 'yes'}`;
+  const key = /^θ ≈ (\d+\.\d+)°$/.exec(t);
+  if (key) return `angle:${key[1]}`;
+  const worked = /^θ = cos -1 \(\s*(\d+) \/ (\d+)\s*\) ≈ (\d+\.(\d+))°$/.exec(t);
+  if (worked) {
+    const [n, d] = [Number(worked[1]), Number(worked[2])];
+    return n <= d && ((Math.acos(n / d) * 180) / Math.PI).toFixed(worked[4]!.length) === worked[3] ? `angle:${worked[3]}` : null;
+  }
+  const value = /(?:^|,)\s*([a-z]) = (-?\d+)\s*$/.exec(t);
+  return value ? `value:${value[1]}:${value[2]}` : null;
+};
 const sameValue = (printed: string, computed: string) => {
   if (flat(printed) === flat(computed)) return true;
+  const dp = dotOf(printed);
+  const dc = dotOf(computed);
+  if (dp && dc) return dp === dc;
   const vp = vectorOf(printed);
   const vc = vectorOf(computed);
   if (vp && vc) return vp === vc;
@@ -574,7 +600,7 @@ describe('book items — the committed data', () => {
         // The only other Arabic a key may hold: the max/min family's labels, each a whole line,
         // never sharing a line with maths (bidi scrambles a mixed line on web).
         for (const line of i.computedAnswer.split('\n')) {
-          assert.ok(EXTREMA_PHRASES.has(line) || SEQUENCE_CLASSES.has(line) || POLY_LABELS.has(line) || RATIONAL_LABELS.has(line) || !ARABIC.test(line),
+          assert.ok(EXTREMA_PHRASES.has(line) || SEQUENCE_CLASSES.has(line) || POLY_LABELS.has(line) || RATIONAL_LABELS.has(line) || PERP_LABELS.has(line) || !ARABIC.test(line),
             `${i.id}: «${line}»`);
         }
       }
@@ -654,6 +680,8 @@ describe('book items — the committed data', () => {
       ...[14, 15, 16, 17, 18, 19, 22, 24, 25, 26, 27, 28].map(n => `bi-math-s2-student-book-u7l1-${n}`),
       // lesson 7.2: bare in the guide, or in an answer appendix the source has no text for
       ...[12, 13, 14, 15, 20, 21, 22, 23, 25, 27, 33].map(n => `bi-math-s2-student-book-u7l2-${n}`),
+      // lesson 7.3: bare numbers in the guide (1-9), 16's slip («≈ 740»), an answer appendix with no text (22, 23)
+      ...[1, 16, 2, 22, 23, 3, 4, 5, 6, 7, 8, 9].map(n => `bi-math-s2-student-book-u7l3-${n}`),
     ]);
     for (const [id, note] of Object.entries(report.notes)) {
       assert.equal(items.find(i => i.id === id)?.status, 'computed', id);
@@ -1510,6 +1538,114 @@ describe('book items — the reader', () => {
     assert.equal(bookCitation(t(12), 'ar'), 'كتاب الطالب ص ٩٤، س ١٢');
     assert.equal(bookCitation(t(33), 'ar'), 'كتاب الطالب ص ٩٥، س ٣٣');
     assert.deepEqual(verifiedDisagreements([...lesson]), []);
+  });
+
+  it('re-derives lesson 7.3’s dot products, angles, verdict, unknowns, work and triangle from their stems, and catches corruption', () => {
+    const lesson = bookItemsForLesson('kbl-math-s2-nccd-u7_l3');
+    const t = (n: number) => lesson.find(i => i.source.number === n)!;
+    assert.deepEqual(lesson.map(i => i.source.number).sort((a, b) => a - b),
+      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 16, 22, 23]);
+    // verified only where the guide names or works out the value: 10, 11 and 12
+    assert.deepEqual(lesson.filter(i => i.status === 'verified').map(i => i.source.number).sort((a, b) => a - b), [10, 11, 12]);
+    for (const i of lesson) {
+      assert.deepEqual([i.kind, i.check], ['exercise', null], i.id);
+      assert.equal(ARABIC.test(i.stem), false, i.id);
+    }
+    const near = (a: number, b: number, what: string, tol = 1e-9) => assert.ok(Math.abs(a - b) < tol, `${what}: ${a} ≠ ${b}`);
+    const deg = (r: number) => (r * 180) / Math.PI;
+    const dot = (u: readonly number[], v: readonly number[]) => u[0]! * v[0]! + u[1]! * v[1]!;
+    const norm = (u: readonly number[]) => Math.hypot(u[0]!, u[1]!);
+    const angle = (u: readonly number[], v: readonly number[]) => deg(Math.acos(dot(u, v) / (norm(u) * norm(v))));
+    /** `a = 〈x, y〉` lines of a stem as numbers. */
+    const defs = (stem: string) => {
+      const out: Record<string, readonly [number, number]> = {};
+      for (const m of stem.matchAll(/^([a-z]) = 〈(-?[\d.]+), (-?[\d.]+)〉$/gm)) out[m[1]!] = [Number(m[2]), Number(m[3])];
+      return out;
+    };
+    const tenth = (x: number) => (Math.round(x * 10) / 10).toFixed(1);
+
+    // 1-4: a • b of the two written vectors, each recomputed from its stem
+    for (const n of [1, 2, 3, 4]) {
+      const d = defs(t(n).stem);
+      const [p, q] = Object.keys(d);
+      assert.equal(t(n).stem.split('\n')[2], `${p} • ${q}`, String(n));
+      assert.equal(t(n).computedAnswer, `${p} • ${q} = ${dot(d[p!]!, d[q!]!)}`, String(n));
+    }
+    assert.deepEqual([1, 2, 3, 4].map(n => Number(t(n).computedAnswer.split(' = ')[1])), [0, 71, 338, 359]);
+    // 5, 6: |a||b|cos θ
+    for (const [n, ra, rb, th] of [[5, 9, 6, 42], [6, 34, 76, 120]] as const) {
+      assert.equal(t(n).stem, `|a| = ${ra}\n|b| = ${rb}\nθ = ${th}°`);
+      const v = ra * rb * Math.cos((th * Math.PI) / 180);
+      const tail = t(n).computedAnswer.split(' ').slice(-1)[0]!;
+      near(Number(tail), Math.round(v * 100) / 100, `${n}: a • b`, 1e-9);
+    }
+    assert.equal(t(6).computedAnswer, 'a • b = 34 × 76 × cos 120° = -1292');      // cos 120° = -1/2: an exact value
+    // 7, 8, 9: the angle between the written vectors, to a tenth (9 and 8 are exactly perpendicular)
+    {
+      const d = defs(t(7).stem);
+      assert.equal(t(7).computedAnswer, `θ ≈ ${tenth(angle(d.a!, d.b!))}°`);
+    }
+    for (const n of [8, 9]) {
+      const d = defs(t(n).stem);
+      const [p, q] = Object.keys(d);
+      assert.equal(dot(d[p!]!, d[q!]!), 0, `${n} is perpendicular`);
+      assert.equal(t(n).computedAnswer, `${p} • ${q} = 0\nθ = 90°`);
+    }
+    // 10: a • e = 1, not zero, so not perpendicular: one of two whole-line labels
+    {
+      const d = defs(t(10).stem);
+      assert.equal(dot(d.a!, d.e!), 1);
+      assert.equal(t(10).computedAnswer, 'a • e = 1\nغير متعامدين');
+      assert.equal(t(10).printedAnswer?.includes('a . e = 1'), true);
+    }
+    // 11: r ⊥ s, 3b - 4(b + 2) = 0, so b = -8, and then r • s really is 0
+    assert.equal(t(11).stem, 'r = 〈3, -4〉\ns = 〈b, b + 2〉\nr ⊥ s');
+    assert.equal(t(11).computedAnswer, 'b = -8');
+    near(dot([3, -4], [-8, -8 + 2]), 0, '11: r • s at b = -8');
+    // 12: cos θ = W / (|F||d|) with the distance in metres, and the guide's own worked line holds
+    assert.equal(t(12).stem, '|F| = 34 N\n|d| = 12 km\nW = 46 J');
+    near(46 / (34 * 12000), 46 / 408000, '12: cos θ');
+    assert.equal(t(12).computedAnswer, `θ ≈ ${deg(Math.acos(46 / 408000)).toFixed(4)}°`);
+    assert.equal(t(12).computedAnswer, 'θ ≈ 89.9935°');
+    // 16: W = 70 × 18 × cos 54° = 740.6 J, and the guide's printed «≈ 740» is not it, so it is not verified
+    near(70 * 18 * Math.cos((54 * Math.PI) / 180), 740.6, '16: W', 0.05);
+    assert.equal(t(16).computedAnswer, 'W = 70 × 18 × cos 54° ≈ 740.6 J');
+    assert.equal(t(16).status, 'computed');
+    // 22: two equal sides and every angle, from the vertices (the three angles add up to 180°)
+    {
+      const P = { A: [6, -2], B: [1, 5], C: [-4, -2] } as const;
+      const e = (p: readonly number[], q: readonly number[]) => [q[0]! - p[0]!, q[1]! - p[1]!] as const;
+      near(norm(e(P.A, P.B)), Math.sqrt(74), '22: |AB|');
+      near(norm(e(P.B, P.C)), Math.sqrt(74), '22: |BC|');
+      near(norm(e(P.A, P.C)), 10, '22: |AC|');
+      const A = angle(e(P.A, P.B), e(P.A, P.C));
+      const B = angle(e(P.B, P.A), e(P.B, P.C));
+      const C = angle(e(P.C, P.A), e(P.C, P.B));
+      near(A + B + C, 180, '22: angle sum');
+      assert.equal(t(22).computedAnswer, `|AB| = √74\n|BC| = √74\n|AC| = 10\nA ≈ ${tenth(A)}°\nB ≈ ${tenth(B)}°\nC ≈ ${tenth(C)}°`);
+    }
+    // 23: a ∥ b, -1 · -3 - r · 2 = 0, so r = 3/2
+    assert.equal(t(23).computedAnswer, 'r = 3/2');
+    near(-1 * -3 - 1.5 * 2, 0, '23: cross product');
+    // each corruption is caught by the same recomputation
+    assert.notEqual(`a • b = ${dot([6, 8], [4, 3])}`, t(1).computedAnswer);                    // a sign dropped
+    assert.notEqual(`θ ≈ ${tenth(180 - angle([7, 10], [4, -10]))}°`, t(7).computedAnswer);   // the supplement
+    assert.notEqual('b = 8', t(11).computedAnswer);                                              // the sign of b
+    assert.notEqual(`θ ≈ ${deg(Math.acos(46 / 408)).toFixed(4)}°`, t(12).computedAnswer);       // km read as m
+    assert.notEqual(dot([11, -8], [3, 4]), 0);                                                   // 10 is not perpendicular
+    assert.equal(bookCitation(t(10), 'ar'), 'كتاب الطالب ص ١٠٠، س ١٠');
+    assert.equal(bookCitation(t(12), 'ar'), 'كتاب الطالب ص ١٠١، س ١٢');
+    assert.deepEqual(verifiedDisagreements([...lesson]), []);
+    // the comparison of the three verified items by value: each corruption of the key or the printed line is caught
+    const edit = (n: number, over: Partial<BookItem>) => [{ ...t(n), ...over }];
+    assert.deepEqual(verifiedDisagreements(edit(10, { computedAnswer: 'a • e = 1\nمتعامدان' })), [t(10).id]);
+    assert.deepEqual(verifiedDisagreements(edit(10, { computedAnswer: 'a • e = 2\nغير متعامدين' })), [t(10).id]);
+    assert.deepEqual(verifiedDisagreements(edit(10, { computedAnswer: 'e • a = 1\nغير متعامدين' })), [t(10).id]);
+    assert.deepEqual(verifiedDisagreements(edit(11, { computedAnswer: 'b = 8' })), [t(11).id]);
+    assert.deepEqual(verifiedDisagreements(edit(11, { computedAnswer: 'r = -8' })), [t(11).id]);
+    assert.deepEqual(verifiedDisagreements(edit(12, { computedAnswer: 'θ ≈ 89.9936°' })), [t(12).id]);
+    assert.deepEqual(verifiedDisagreements(edit(12, { printedAnswer: 'θ = cos -1 (46 / 408000) ≈ 89.9936°' })), [t(12).id]);
+    assert.deepEqual(verifiedDisagreements(edit(12, { printedAnswer: 'θ = cos -1 (47 / 408000) ≈ 89.9935°' })), [t(12).id]);
   });
 
   it('draws only the graph questions whose curve the question fixes, and never verifies them', () => {

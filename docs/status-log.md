@@ -10,6 +10,99 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Science Lab: physics formula cards for Grades 9 and 10 — 2026-12-25
+
+PR 2 of `docs/superpowers/specs/2026-11-13-lab-expansion-design.md`.
+
+**What changed.**
+- Nine `law` cards: Grade 9 — work (`WF = F d`), power (`P = WF ÷ Δt`), the lever (`F1 d1 = F2 d2 ,  MA = d2 ÷ d1`),
+  fluid pressure (`P = P0 + ρ h g`), refractive index (`n = c ÷ v`), the law of refraction (`n1 sin θ1 = n2 sin θ2`),
+  the critical angle (`sin θc = n2 ÷ n1`); Grade 10 — buoyant force (`FB = ρf Vf g`) and horizontal range
+  (`R = T × v0 cos θ`). Each formula is in the book's notation (PDF pages listed in spec §3); each card's Arabic is the
+  lesson's own vocabulary, checked by `lab.test.ts`, and each renders as a deck slide (`labSlides.test.ts`).
+- Grade 9 joins the Lab: its grade chip appears, and a Grade 9 teacher opens on it.
+- Type chips follow the grade and subject (`labKindIds`), so Grade 9 and Grade 5 no longer offer types they have none of.
+- Spec correction: `g` is whatever the tool's own book uses in that lesson (Grade 10 projectile: 9.8 m/s²), not
+  10 m/s² everywhere.
+- A «ما الجديد» entry, `lab-physics-laws`, dated 2026-12-25, at the top.
+- The item screen draws each equation of a multi-equation card on its own line (`lawEquations` in `lib/curriculum/src/lab.ts`,
+  which also feeds the deck's `lawFormulaLines`), so the lever no longer wraps mid-equation; this also fixes
+  `law-vector-resultant`, whose three equations were joined the same way.
+
+**Verified.** Root typecheck clean; curriculum `test` 938 tests, 937 pass, 1 fail — `r2.test.ts` «R2 helpers are inert,
+not broken, when unconfigured», which fails only because R2 is configured in this container (green in CI) — and
+`verify` 0 errors; mobile `pnpm test` 9822 tests, 9812 pass, 0 fail, 10 skipped (`whatsNew.test.ts` 32/32); api-server
+build + test 3137 tests, all pass; math-verifier not run: sympy missing in this container. Browser, on the
+built web bundle (because the dev bundle crashes at load with a `gcd` TDZ in `lib/math-practice`, untouched by this
+change; the teacher's two grades were set directly in the database, since the setup screen saved only Grade 9): a
+Grade 9+10 teacher opens on Grade 10; Grade 9 shows 7 formula cards with only «قانون» offered; picking «قانون» under
+Grade 10 then tapping Grade 5 resets the type; `law-snell` and `law-lever` read correctly (LTR formula, units, Arabic
+terms, book figures). That first pass showed the lever's formula wrapping mid-equation on a phone; after the
+`lawEquations` fix its two equations sit on separate lines, re-checked in the browser on a 390 px dark viewport, as does
+`law-vector-resultant` (three lines).
+
+**Not done.** The six physics tools and the virtual-lab review screen (PRs 3–5). The refractive-index card writes
+the speed as `v`; the Grade 9 text layer shows `ν` — to be confirmed against the printed page by a physics teacher.
+Grade 5 images are still links until ingested. In the Arabic UI the quantity names on a card's item screen are
+English (`nameEn` only); an Arabic name field would be a later change.
+
+## Teaching-methods advisor: the generator says which method sent you — 2026-12-25
+
+**What.** A teacher who taps «ابنِ الحصة بهذه الطريقة» landed on the activity or lesson-plan generator with the
+type or style preset and no sign of which method they had picked (reported from the live app, 2026-12-25). The
+advisor now sends the method id (`method`) and the goal and length it listed for (`mGoal`, `mMin`) as route params,
+and both generators draw `MethodHandoffCard` above the lesson card: the method's name, its steps, when it does not fit,
+its source, a note that the preset is the closest format and not a script the generated text follows, and the advisor's
+other picks for the same goal and length as «بدّل إلى هذه الطريقة» buttons (`router.replace` to the right generator for
+that method, which may be the other tool).
+
+**Rules.** `methodHandoff` (`services/teachingMethods.ts`) returns the card only while the screen is still set to the
+method's preset: a method meant for the other generator, an unknown id, a changed activity type / lesson style, or two
+styles blended all give null, so the card never describes a method the screen is no longer set to. Alternatives need a
+valid goal and length; without them the card shows the method alone. Display only: nothing the generator builds changed.
+
+**Verified.** `teachingMethods.test.ts` (the id travels; the alternatives equal `suggestMethods` minus the method; null
+cases; both screens import and draw the card; the new strings exist in both languages), typecheck, and the full mobile suite.
+
+**Not verified.** The card was not looked at in a browser or on a device. The wording of the new Arabic and English
+lines has not been read by a teacher. Nothing yet makes the generated activity or plan follow the method's steps: the
+preset only chooses the closest activity type or lesson style (retrieval practice opens the *individual* activity,
+which is an approximation).
+
+## Skills Corner: boards the class can use (2026-12-25)
+
+The owner opened «ركن المهارات» and could not tell what it was for. It was twelve look-alike cards under two rows of
+filters, a routine opened on teacher notes, and the only thing to tap was «أظهر الإجابة». Design:
+`docs/superpowers/specs/2026-12-25-skills-corner-boards-design.md`.
+
+**Built.** The shelf leads with «اكتشف خطأ الذكاء الاصطناعي», playable on the shelf itself, then two headings in place
+of the filters. A routine opens on the board, with the notes behind «دليل المعلم», a countdown, full screen on wide web
+windows, and a subject choice over its examples. Every example now has something to do: tap the wrong step, tally a
+show of hands, sort items into boxes, pick one and defend it, or reveal a model answer a part at a time
+(`ExampleBoard` in `lib/curriculum/src/skills.ts`, `components/skills/Boards.tsx`, rules in `services/skillsBoard.ts`).
+Ten examples were added, two each to the vote, sort and odd-one-out routines, so those have four, and each vote
+routine has both answers among them. The old subject chips never removed a card (every routine has both subjects),
+so `filterSkillRoutines` is gone,
+and with it the captions added over the two filter rows (#1745).
+
+**Verified.** Typecheck, the curriculum and mobile suites, and the built web app driven by Playwright with a stubbed
+API: each kind of board, the guide, the timer, the subject choice and an unknown id, in Arabic at phone and desktop
+widths, plus one board in English and dark. Reading the screens found Arabic lines whose maths came out scrambled
+(«10 م × 20 م», `⟨-6, -8⟩`, a colon before an equation); those sentences were reworded.
+
+**Not verified.** No real phone or projector, no screen reader, and full screen was not pressed. The ten new examples
+were written and checked by hand here and have not been read by a teacher.
+
+**Limits.** Nothing a class does is saved, and students do not answer on their own devices.
+
+## Skills Corner: captions over the two filter rows — 2026-12-20
+
+**What.** On the Skills Corner shelf the skill chips and the subject chips each start with an «كل» chip, with nothing to say which row filters what; a teacher's first device check read them as one filter. Each row now has a small caption over it: «المهارة» and «المادة» (English: Skill, Subject). Two new keys, `skillsFilterSkill` and `skillsFilterSubject`, in `locales/ar.ts` and `locales/en.ts`; a `FilterLabel` in `app/curriculum/skills/index.tsx`. No change to filtering, state or routes.
+
+**Verified.** Mobile typecheck is clean; the mobile suite passes (11176 pass, 0 fail, 10 skipped).
+
+**Not verified.** How it looks: the shelf sits behind sign-in and I had no test account, so I never saw the captions rendered, on a phone or in a browser. On the owner's phone the two «كل» chips read as just «كل» although `skillsAllSkills` / `skillsAllSubjects` are «كل المهارات» / «كل المواد» in the source; I did not find why (a build older than the source, or clipped text), and the captions do not depend on it. The first chip row also wraps to three lines on a narrow phone; not changed. No «ما الجديد» entry: a caption on an existing screen, nothing a teacher would be told about.
+
 ## The art room, slice 1: Grades 1–3 design elements — 2026-12-20
 
 **What.** The arts corner («الموسيقى والفن») now has a second room, the art room («غرفة الفن»), beside the music room. A
@@ -2331,14 +2424,14 @@ class knew.
 recur. Plan A may have been served from the pool rather than generated for this request; it follows the new routine, so
 it was written by the new prompt either way.
 
-## Book items: the semester-2 student book's unit 6 (derivatives, max/min, the test's multiple choice, graphs, word problems, lesson 6.1's slopes, the lessons' word problems) unit 5's sequences, compositions, polynomials, inverses, rational functions and end-of-unit test, and unit 7's lessons 7.1 (vectors) and 7.2 (adding and scaling vectors) — 2026-11-21
+## Book items: the semester-2 student book's unit 6 (derivatives, max/min, the test's multiple choice, graphs, word problems, lesson 6.1's slopes, the lessons' word problems) unit 5's sequences, compositions, polynomials, inverses, rational functions and end-of-unit test, and unit 7's lessons 7.1 (vectors), 7.2 (adding and scaling vectors) and 7.3 (the scalar product) — 2026-11-21
 
 `scripts/extract_book_items.py` now reads the NCCD Grade 10 maths **student book**, semester 2
 (`math-s2-student-book`), not only the exercise books and the s1 guide. **Unit 5, lesson 5.5 (sequences):
 24 items, all `verified`; lesson 5.3 (composition): 9 `verified`, 8 `computed`; lesson 5.1 (polynomial
 functions): 6 `verified`, 10 `computed`; lesson 5.4 (inverse functions): 5 `verified`, 13 `computed`; lesson 5.2 (division and rational functions): 12 `verified`,
 3 `computed`; the unit-5 test (p.50–51): 7 `verified`, 13 `computed`, each in its lesson; unit 7, lesson 7.1
-(vectors): 8 `verified`, 12 `computed`; lesson 7.2 (adding and scaling vectors): 11 `computed`** (below). Unit 6: **41 `verified`
+(vectors): 8 `verified`, 12 `computed`; lesson 7.2 (adding and scaling vectors): 11 `computed`; lesson 7.3 (the scalar product): 3 `verified`, 12 `computed`** (below). Unit 6: **41 `verified`
 (13 derivatives, 3 of the unit test's 4 open max/min questions, 5 of its 9 word problems, 7 of lesson 6.1's
 11 slope exercises, 13 of the lessons' own 18 word problems); 33 `computed` (lesson 6.3's 9 max/min exercises,
 the test's other max/min question, its 6 multiple choice, 4 graph questions that carry a drawing, its other 4
@@ -2724,6 +2817,44 @@ family (`solve_vector`, `pair_vector`).
 - No existing item changed. The TS suite re-derives every key in JavaScript (B − A and Pythagoras, the midpoint,
   r(cos θ, sin θ) to two places, the legs, 29's and 30's equations) with its own reader of the printed forms
   (`vectorOf`), and is fed seven corruptions; five mutations of `pair_vector`'s guards each fail the Python tests.
+
+**Unit 7, lesson 7.3: the scalar (dot) product (student p.100–101), 3 verified, 12 computed.** Served to
+`kbl-math-s2-nccd-u7_l3` as `exercise`, from new kinds of the `vector` family (`dot`, `angle`, `dot_angle`,
+`perpendicular`, `dot_mag`, `dot_param`, `work`, `work_angle`, `triangle`). The guide's copy of the pages is p.146–147.
+
+| Item | Key | Guide prints | State |
+| --- | --- | --- | --- |
+| 1–4 | `a • b = 0`, `u • v = 71`, `c • v = 338`, `d • e = 359` | «0 71 338 359», bare | computed |
+| 5, 6 | `a • b = 9 × 6 × cos 42° ≈ 40.13`, `a • b = 34 × 76 × cos 120° = -1292` | «40.13», «-1292», bare | computed |
+| 7 | `θ ≈ 123.2°` | «123.2°», bare | computed |
+| 8, 9 | `c • d = 0` / `θ = 90°`, `a • k = 0` / `θ = 90°` | «0, 90°» twice, bare | computed |
+| 10 | `a • e = 1` / «غير متعامدين» | `a . e = 1` with «المتجهان غير متعامدين» on one line | **verified** |
+| 11 | `b = -8` | `3b - 4(b+2) = 0 … b = -8` | **verified** |
+| 12 | `θ ≈ 89.9935°` | `θ = cos -1 (46 ÷ 408000) ≈ 89.9935°` | **verified** |
+| 16 | `W = 70 × 18 × cos 54° ≈ 740.6 J` | `W = 70 × 18 × cos 54° ≈ 740 J` | computed |
+| 22 | `\|AB\| = √74`, `\|BC\| = √74`, `\|AC\| = 10`, A ≈ 54.5°, B ≈ 71.1°, C ≈ 54.5° | nothing (an answer appendix with no text) | computed |
+| 23 | `r = 3/2` | nothing (the appendix) | computed |
+
+- **Verified only where the guide names or works out the value** (`dot_entries`, `pair_dot`). Item 10 needs both the
+  dot product and the verdict on one line; its key's second line is one of two whole-line labels (`PERP_LABELS`,
+  mirrored in `bookItems.test.ts`). Item 12's worked line is an entry only when its own arithmetic holds to the digits
+  it prints (acos(46/408000) = 89.9935°); the guide splits it over two lines and the reader joins them. A bare number or
+  angle is never an entry, so 1–9 stay computed and the report says «bare».
+- **Item 16's printed «≈ 740 J» is not the value:** 1260 cos 54° = 740.6, so the guide truncated and the item stays
+  `computed`, with a note saying so. It is the lesson's opening problem (student p.96), cited as p.101 no. 16.
+- **Restated:** 12's `|d| = 12 km` is converted to metres (cos θ = 46 / (34 × 12000)). 22's vertices are named
+  A, B, C in the order the book lists them (the book names none). Angles are to a tenth, as the book asks for 7; 5 and
+  6 follow the guide's two decimals, 12 its four.
+- **Checked in Chromium** through `isolateForeignRuns` in a right-to-left block: every stem and key reads in order,
+  `•`, `⊥`, `∥` and the verdict label included. Not checked in the app itself. Near-duplicates peak at 0.74 (5/6).
+- Left out: 13–15 (a figure), 17–19 (proofs), 20–21 (open-ended, no single key), the lesson's examples and
+  «أتحقق من فهمي» practice items (the same cut as 7.2).
+- The TS suite re-derives every key in JavaScript from its stem, with the verdict, value and angle compared by
+  `dotOf` (written apart from the extractor) and eight corruptions of the verified three caught.
+- **Run locally:** extractor 215 tests OK; curriculum 1113 pass, `verify` exit 0; monorepo typecheck clean; math verifier
+  153/153; api-server 3775 pass; mobile 11211 pass, 10 skipped, 0 fail. **Not verified:** the app itself (the Chromium
+  check covered the stems and keys through `isolateForeignRuns`, not a screen), and the uploaded PDF is gone from this
+  session, so the pages were read from the repo's extracted text only.
 
 **Unit 7, lesson 7.2: adding, subtracting and scaling vectors (student p.94–95), 11 computed, none verified.** Served to
 `kbl-math-s2-nccd-u7_l2` as `exercise`, from two more kinds of the `vector` family (`ops`, `vector_equation`) and
@@ -5687,7 +5818,6 @@ maths, and `scopeFromParams` moves a subject the teacher's selection hides onto 
 
 **Verified:** the mobile suite and the root typecheck; the Academy re-screenshotted on a local web build. No
 «ما الجديد» entry: a font fix adds nothing to announce.
-
 
 ## Science Lab: grade chips and the licensed media it was missing — 2026-11-13
 

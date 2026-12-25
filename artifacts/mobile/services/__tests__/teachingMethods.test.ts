@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  LESSON_STYLE_IDS, METHOD_GOALS, SESSION_MINUTES, TEACHING_METHODS, lessonIdFor, openTarget, suggestMethods, whyLine,
+  LESSON_STYLE_IDS, METHOD_GOALS, SESSION_MINUTES, TEACHING_METHODS, lessonIdFor, methodHandoff, openTarget, suggestMethods, whyLine,
 } from '../teachingMethods.ts';
 import { ACTIVITY_TYPE_IDS } from '../../constants/activityType.ts';
 import { KB_LESSONS } from '../knowledgeBase.ts';
@@ -137,4 +137,68 @@ test('lessonIdFor: a carried id wins, a stored pick is used only for the same to
   assert.equal(lessonIdFor(undefined, pick, undefined), undefined);
   assert.equal(lessonIdFor(undefined, null, 'درس أ'), undefined);
   assert.equal(lessonIdFor(undefined, { topic: 'درس أ', lessonId: null }, 'درس أ'), undefined);
+});
+
+// ---- The generator says which method sent the teacher (added 2026-12-25) ----
+
+test('openTarget carries the method id, and the goal and length when given', () => {
+  const jigsaw = TEACHING_METHODS.find(m => m.id === 'jigsaw')!;
+  const plain = openTarget(jigsaw, { topic: 'x' });
+  assert.equal(plain.params.method, 'jigsaw');
+  assert.equal(plain.params.mGoal, undefined);
+  const full = openTarget(jigsaw, { topic: 'x' }, { goal: 'apply', minutes: 45 });
+  assert.equal(full.params.mGoal, 'apply');
+  assert.equal(full.params.mMin, '45');
+  assert.equal(full.params.topic, 'x');
+});
+
+test('methodHandoff shows the chosen method with the advisor\'s other picks', () => {
+  const h = methodHandoff({ method: 'jigsaw', mGoal: 'apply', mMin: '45' }, { tool: 'activity', activityType: 'group' });
+  assert.equal(h?.method.id, 'jigsaw');
+  const expected = suggestMethods('apply', 45).map(m => m.id).filter(id => id !== 'jigsaw');
+  assert.deepEqual(h?.others.map(m => m.id), expected);
+  assert.ok(h!.others.length >= 1, 'at 45 minutes for «تطبيق» there is more than one pick');
+});
+
+test('methodHandoff has no alternatives without a valid goal and length, and never lists the method itself', () => {
+  const cur = { tool: 'activity', activityType: 'group' } as const;
+  assert.deepEqual(methodHandoff({ method: 'jigsaw' }, cur)?.others, []);
+  assert.deepEqual(methodHandoff({ method: 'jigsaw', mGoal: 'nope', mMin: '45' }, cur)?.others, []);
+  assert.deepEqual(methodHandoff({ method: 'jigsaw', mGoal: 'apply', mMin: '7' }, cur)?.others, []);
+  for (const g of METHOD_GOALS) for (const m of SESSION_MINUTES) {
+    const h = methodHandoff({ method: 'jigsaw', mGoal: g, mMin: String(m) }, cur);
+    assert.ok(!h!.others.some(o => o.id === 'jigsaw'));
+  }
+});
+
+test('methodHandoff is null for an unknown id, the other tool, or once the preset was changed', () => {
+  assert.equal(methodHandoff({}, { tool: 'activity', activityType: 'group' }), null);
+  assert.equal(methodHandoff({ method: 'made-up' }, { tool: 'activity', activityType: 'group' }), null);
+  // jigsaw opens the activity generator, not the lesson plan
+  assert.equal(methodHandoff({ method: 'jigsaw' }, { tool: 'lesson-plan', style: 'collaborative', blended: false }), null);
+  // the teacher moved the activity type away from the method's preset
+  assert.equal(methodHandoff({ method: 'jigsaw' }, { tool: 'activity', activityType: 'individual' }), null);
+  // a lesson-plan method: other style, or two styles blended
+  assert.ok(methodHandoff({ method: 'direct-instruction' }, { tool: 'lesson-plan', style: 'direct', blended: false }));
+  assert.equal(methodHandoff({ method: 'direct-instruction' }, { tool: 'lesson-plan', style: 'inquiry', blended: false }), null);
+  assert.equal(methodHandoff({ method: 'direct-instruction' }, { tool: 'lesson-plan', style: 'direct', blended: true }), null);
+});
+
+test('both generators render the method card and the advisor sends goal and length', () => {
+  for (const file of ['app/ai-tools/activity.tsx', 'app/ai-tools/lesson-plan.tsx']) {
+    const src = readFileSync(join(root, file), 'utf8');
+    assert.match(src, /methodHandoff\(params,/, `${file}: reads the hand-off`);
+    assert.match(src, /<MethodHandoffCard /, `${file}: draws the card`);
+  }
+  const advisor = readFileSync(join(root, 'app/ai-tools/teaching-methods.tsx'), 'utf8');
+  assert.match(advisor, /openTarget\(method, base, shownFor/, 'advisor passes the goal and length it listed for');
+});
+
+test('the hand-off card text exists in both languages', () => {
+  for (const lang of LANGS) {
+    const t = getT(lang);
+    for (const k of ['tmHandoffTitle', 'tmHandoffNoteActivity', 'tmHandoffNoteLesson', 'tmHandoffOthers', 'tmHandoffSwitch'] as const) {
+      assert.ok(t(k).trim().length > 5, `${lang}:${k}`);
+    }
+  }
 });

@@ -172,10 +172,48 @@ export function whyLine(lessonId: string | undefined, lang: 'ar' | 'en'): string
 export function openTarget(
   method: TeachingMethod,
   base: Record<string, string>,
+  advisor?: { goal: MethodGoal; minutes: number },
 ): { pathname: string; params: Record<string, string> } {
   const o = method.opens;
+  // The generator is told which method sent the teacher (and for which goal and length) so it can say so and
+  // offer the advisor's other picks. Display only: it changes nothing the generator builds.
+  const from: Record<string, string> = { method: method.id };
+  if (advisor) { from.mGoal = advisor.goal; from.mMin = String(advisor.minutes); }
   if (o.tool === 'lesson-plan') {
-    return { pathname: '/ai-tools/lesson-plan', params: { ...base, styleIdx: String(LESSON_STYLE_IDS.indexOf(o.style)) } };
+    return { pathname: '/ai-tools/lesson-plan', params: { ...base, ...from, styleIdx: String(LESSON_STYLE_IDS.indexOf(o.style)) } };
   }
-  return { pathname: '/ai-tools/activity', params: { ...base, activityTypeIdx: String(ACTIVITY_TYPE_IDS.indexOf(o.activityType)) } };
+  return { pathname: '/ai-tools/activity', params: { ...base, ...from, activityTypeIdx: String(ACTIVITY_TYPE_IDS.indexOf(o.activityType)) } };
+}
+
+/** What a generator screen is set to right now, to compare with the method's own preset. */
+export type GeneratorSetting =
+  | { tool: 'activity'; activityType: ActivityTypeId }
+  | { tool: 'lesson-plan'; style: LessonStyleId; blended: boolean };
+
+export interface MethodHandoff {
+  method: TeachingMethod;
+  /** The advisor's other picks for the same goal and length, so the teacher can switch. */
+  others: TeachingMethod[];
+}
+
+/**
+ * The method card a generator shows when the teacher arrived from the advisor, or null. Null for an id that
+ * is not in the library, a method meant for the other generator, and — deliberately — once the teacher has
+ * changed the activity type or lesson style away from the method's preset: the card would then describe a
+ * method the screen is no longer set to.
+ */
+export function methodHandoff(
+  params: { method?: string; mGoal?: string; mMin?: string },
+  current: GeneratorSetting,
+): MethodHandoff | null {
+  const method = TEACHING_METHODS.find(m => m.id === params.method);
+  if (!method) return null;
+  const o = method.opens;
+  if (o.tool !== current.tool) return null;
+  if (o.tool === 'activity' && current.tool === 'activity' && o.activityType !== current.activityType) return null;
+  if (o.tool === 'lesson-plan' && current.tool === 'lesson-plan' && (o.style !== current.style || current.blended)) return null;
+  const goal = (METHOD_GOALS as readonly string[]).includes(params.mGoal ?? '') ? (params.mGoal as MethodGoal) : null;
+  const minutes = (SESSION_MINUTES as readonly number[]).includes(Number(params.mMin)) ? Number(params.mMin) : null;
+  const others = goal && minutes ? suggestMethods(goal, minutes).filter(m => m.id !== method.id) : [];
+  return { method, others };
 }
