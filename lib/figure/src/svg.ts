@@ -13,6 +13,7 @@ import { layoutFigure, type Pt } from './geometry.ts';
 import { layoutHundredChart } from './hundredChartLayout.ts';
 import { layoutNumberLine } from './numberLineLayout.ts';
 import { layoutShape } from './shapeLayout.ts';
+import { layoutTriangles } from './trianglesLayout.ts';
 import type { Figure } from './types.ts';
 import { gridTicks, toPx } from './viewport.ts';
 
@@ -29,6 +30,8 @@ export function figureSvg(figure: Figure, opts: { lang?: 'ar' | 'en'; width?: nu
   const side = opts.side ?? 'question';
   if (figure.kind === 'angles') return drawingSvg(layoutAngles(figure, { w, h }, lang), figureAltText(figure, lang));
   if (figure.kind === 'shape') return drawingSvg(layoutShape(figure, { w, h }, lang), figureAltText(figure, lang));
+  // Left to right in Arabic too: the letters are Latin and the marks are placed around each corner.
+  if (figure.kind === 'triangles') return drawingSvg(layoutTriangles(figure, { w, h }, lang), figureAltText(figure, lang), true);
   if (figure.kind === 'number-line') return drawingSvg(layoutNumberLine(figure, { w, h }, lang), figureAltText(figure, lang));
   if (figure.kind === 'counters') return drawingSvg(layoutCounters(figure, { w, h }, lang), figureAltText(figure, lang));
   if (figure.kind === 'chart') return drawingSvg(layoutChart(figure, { w, h }, lang), figureAltText(figure, lang), true);
