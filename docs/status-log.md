@@ -31,8 +31,9 @@ scale, verbal rubric, criteria grid, or answer key with a reteach line).
 longer take a gender from the criterion, and a model answer asks for an example only where its question does.
 
 **Verified.**
-- Suites on the final code: root typecheck clean; `lib/assessment-methods` 31 of 31; api-server build, then 3806 of 3806
-  (66 database-backed suites skipped, no `TEST_DATABASE_URL`); mobile 11336 tests, 11326 pass, 0 fail, 10 skipped.
+- Suites: root typecheck clean; `lib/assessment-methods` 31 of 31; api-server build, then 3806 of 3806 (66 database-backed
+  suites skipped, no `TEST_DATABASE_URL`); mobile 11338 tests, 11328 pass, 0 fail, 10 skipped. The lib and API suites ran
+  before the last two fixes below, which touch only the app.
 - Offline sheets for all five methods were read in Arabic, at Grade 10 and Grade 1 wording.
 - Browser (Expo web in demo mode, local API, throwaway teacher, headless Chrome). Arabic at 390×844: oral and self/peer in
   light, observation and exit ticket in dark. Arabic desktop dark: performance task. English light: exit ticket on a phone,
@@ -49,17 +50,18 @@ longer take a gender from the criterion, and a model answer asks for an example 
 or on Android. Not exercised in the browser: colour and large-print PDFs of every method (one colour PDF was looked at),
 cancel, the fallback notice, the «ما الجديد» dialog. The Arabic was read by the model that wrote it, not by a teacher.
 
-**Defects found in this check and left open.**
-- **Offline regenerate can drop the task.** Items rotate, so the first regenerate of a performance task starts at «اختر
-  طريقة للحل…» with no task and no objective, and the second puts the task last. Oral and self/peer sheets can lose the
-  one item that names the objective the same way; the exit ticket keeps its first item in place.
-- **Item numbers are cut at the right edge when the Arabic sheet's HTML is printed** (Chrome's print engine): the bare
-  `<ol>` in `buildAssessmentHTML` has no inline padding. The web app's own PDF download is not affected. Android prints the
-  same HTML, so it may show there; not tried.
-- **The first PDF in a fresh browser came out in a fallback font** with uneven gaps; the second was right. The quiz does the
-  same. It is the known shared fault in `pdfCapture.web.ts`, not this tool's.
+**Found in this check and fixed.** An offline regenerate could drop the task and its objective, because every item rotated:
+the item that names the objective now stays first for all five methods. In print, the Arabic sheet's item numbers were cut at
+the page edge: items are now the quiz's numbered cards. Both have tests, and the print was looked at again in Chrome's print
+engine (Arabic in all three styles, English in colour), rendered from the builders. The app's own screens and its PDF
+download were not run again after these two fixes.
 
 **Known limits.**
+- The first PDF in a fresh browser came out in a fallback font with uneven gaps; the second was right. The quiz does the
+  same: it is the known shared fault in `pdfCapture.web.ts`.
+- Offline, the steps after the first still rotate, so a regenerated performance task can ask for «اختر طريقة للحل…» after
+  «راجع عملك…».
+- The scoring tool is kept whole, so a sheet with many items prints it on a second page.
 - No Save, no pool, no «بلّغ عن مشكلة» button. Sheets are drafts, not aligned with or approved by the Ministry.
 - Many Grade 1–6 lessons have no objectives in the catalog; typing one is the way there. An objective over 400 characters
   is cut with no mark.
