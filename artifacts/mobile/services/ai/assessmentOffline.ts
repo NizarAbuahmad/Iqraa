@@ -288,7 +288,12 @@ export function buildOfflineAssessmentSheet(req: AssessmentMethodRequest, varian
   const itemSpan = row.items.max - row.items.min + 1;
   const itemCount = row.items.min + (variant % itemSpan);
   const templates = early && copy.earlyItems ? copy.earlyItems : copy.items;
-  const items = rotate(templates, itemCount, variant).map((t) => t(o));
+  // The reteach line points at «the first question», so where there is one the
+  // first item stays the checkable summary question and only the rest rotate.
+  const chosen = row.needsReteach
+    ? [templates[0]!, ...rotate(templates.slice(1), itemCount - 1, variant)]
+    : rotate(templates, itemCount, variant);
+  const items = chosen.map((t) => t(o));
 
   const critSpan = row.criteria.max - row.criteria.min + 1;
   const critCount = row.criteria.min + (variant % critSpan);

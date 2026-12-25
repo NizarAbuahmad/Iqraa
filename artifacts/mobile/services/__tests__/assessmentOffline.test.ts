@@ -49,6 +49,21 @@ describe('offline assessment sheets', () => {
     const normal = buildOfflineAssessmentSheet(req('oral', 'arabic'));
     assert.ok(plain.task.items[0]!.text.length < normal.task.items[0]!.text.length);
   });
+  it('exit ticket: the first item always has a checkable answer, at every variant', () => {
+    const cases = [
+      req('exit-ticket', 'arabic'),
+      req('exit-ticket', 'english'),
+      req('exit-ticket', 'arabic', { grade: 'الصف الأول' }),
+      req('exit-ticket', 'english', { grade: 'Grade 1' }),
+    ];
+    for (const r of cases) for (let variant = 0; variant <= 6; variant++) {
+      const s = buildOfflineAssessmentSheet(r, variant);
+      const first = s.task.items[0]!;
+      assert.ok(first.modelAnswer && first.modelAnswer.trim().length > 0, `${r.language}/${r.grade} v${variant}`);
+      assert.ok(!/لا إجابة واحدة|no single right answer/i.test(first.modelAnswer!), `${r.language}/${r.grade} v${variant}`);
+      assert.ok(/السؤال الأول|first question/.test(s.instrument.reteach ?? ''));
+    }
+  });
   it('banned wording never appears', () => {
     for (const m of METHODS) for (const language of ['arabic', 'english'] as const) {
       const text = JSON.stringify(buildOfflineAssessmentSheet(req(m.id, language)));
