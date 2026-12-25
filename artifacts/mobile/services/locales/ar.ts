@@ -314,11 +314,12 @@ export const ar = {
   musicEmpty: 'لا توجد أنشطة لهذا الدرس بعد.',
   musicActivityN: (n: number, total: number) => `النشاط ${n} من ${total}`,
   // The noun agrees with the total after «من»: 3-10 plural, 11+ singular («من 12 نجمة»).
-  musicLessonStars: (earned: number, possible: number) => `${earned} من ${possible} ${possible >= 11 ? 'نجمة' : 'نجوم'}`,
+  // كلّ نشاط يستحقّ حتى 3 نجوم، فعدد الأنشطة هو possible / 3.
+  musicLessonStars: (earned: number, possible: number) => `${Math.round(possible / 3) === 1 ? 'نشاط واحد' : arCountPhrase(Math.round(possible / 3), 'نشاط', 'نشاطان', 'أنشطة')} · ${earned} من ${possible} ${possible >= 11 ? 'نجمة' : 'نجوم'}`,
   artTitle: 'غرفة الفن',
   artIntro: 'تأمّل واختر لتتعلّم عناصر الرسم مع دروس كتاب التربية الفنية والموسيقية والمسرحية',
   artGradesNote: 'الدروس المتاحة الآن للصفوف الأول والثاني والثالث، وستُضاف بقية الصفوف تباعًا.',
-  artLessonStars: (earned: number, possible: number) => `${earned} من ${possible} ${possible >= 11 ? 'نجمة' : 'نجوم'}`,
+  artLessonStars: (earned: number, possible: number) => `${Math.round(possible / 3) === 1 ? 'نشاط واحد' : arCountPhrase(Math.round(possible / 3), 'نشاط', 'نشاطان', 'أنشطة')} · ${earned} من ${possible} ${possible >= 11 ? 'نجمة' : 'نجوم'}`,
   artsTitle: 'الموسيقى والفن',
   artsEntryHint: 'غرفتان للتدرّب: الإيقاع والمدرّج الموسيقي، والخطوط والألوان والأشكال',
   artsRoomMusic: 'الموسيقى',
