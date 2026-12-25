@@ -10,6 +10,25 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## The vector lab prints its resultant's magnitude and angle apart — 2026-12-25
+
+**What was wrong.** `/curriculum/lab/lab-vector-addition` wrote the resultant as one line, «٥ @ ٥٣٫١°». In Arabic on
+web the browser laid the two Arabic-Indic numbers out right to left: 53.1 came first and its degree sign sat beside
+the 5. Reproduced on a web build of the old code; English was never affected.
+
+**What changed.** The resultant card has two labelled rows, «المقدار» and «الزاوية (°)», the same labels as the
+steppers above it, with one number in each `Text`, so there is no order for the browser to get wrong and no override
+character is needed. The degree sign is in the label only. English gets the same two rows.
+`labVectorResultant.test.ts` fails if two numbers share a `Text` in this component again.
+
+**Verified.** Built web bundle in Chromium, 390 px, light mode, Arabic and English, reading the painted position of each
+character: A=3 at 0° and B=4 at 90° shows 5 and 53.1; B turned to 180° shows 1 and 180. The signed-in teacher was a
+stubbed `/auth/me` (the screen calls no API of its own). Root typecheck, the api-server build and suite, the `lib`
+suites, curriculum `verify` and math-verifier 153/153 pass; mobile
+11267 tests, 11257 pass, 0 fail, 10 skipped. api-server ran without a test database, so its DB suites are left to CI.
+
+**Not checked.** Android and iOS, dark mode. No «ما الجديد» entry: a display fix, not a feature.
+
 ## Science Lab: physics formula cards for Grades 9 and 10 — 2026-12-25
 
 PR 2 of `docs/superpowers/specs/2026-11-13-lab-expansion-design.md`.
