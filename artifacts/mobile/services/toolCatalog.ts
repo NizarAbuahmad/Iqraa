@@ -204,6 +204,7 @@ const AFTER_CLASS_ALL: ToolDef[] = [
     tabTitleKey: 'toolExamsTitle',
     tabDescKey: 'toolExamsDesc',
   },
+  { id: 'assessment-methods', titleKey: 'toolAssessmentMethodsTitle', descKey: 'toolAssessmentMethodsDesc', ...look('assessment-methods'), route: '/ai-tools/assessment-methods' },
   {
     id: 'homework',
     hidden: true,

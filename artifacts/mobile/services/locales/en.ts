@@ -4419,5 +4419,9 @@ export const en = {
   toolTeachingMethodsTitle: 'Suggest a teaching method',
   toolTeachingMethodsDesc: 'Pick the session goal and length, and Iqrra suggests one to three methods, each with its steps and source.',
   whatsNewTeachingMethodsTitle: 'Suggest a teaching method',
+  toolAssessmentMethodsTitle: 'Assessment methods',
+  toolAssessmentMethodsDesc: 'Pick an assessment method that fits your lesson (observation, oral questions, performance task, self-assessment, exit ticket) and get a print-ready sheet with its scoring tool.',
+  whatsNewAssessmentMethodsTitle: 'Assessment methods: a ready sheet for each one',
+  whatsNewAssessmentMethodsBody: 'Pick the lesson and the assessment method, and we prepare the task and its scoring tool (a checklist or a rubric). Export it as PDF or Word and edit it as you like.',
   whatsNewTeachingMethodsBody: 'Pick the session goal and length and Iqrra shows one to three methods with the steps and the source, plus a button that builds the lesson with the one you choose.',
 } as const;

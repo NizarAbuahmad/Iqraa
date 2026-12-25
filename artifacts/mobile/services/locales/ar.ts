@@ -4577,5 +4577,9 @@ export const ar = {
   toolTeachingMethodsTitle: 'اقترح طريقة تدريس',
   toolTeachingMethodsDesc: 'اختر هدف الحصة ومدتها، فتقترح عليك إقرأ طريقة إلى ثلاث طرق، لكل منها خطواتها ومصدرها.',
   whatsNewTeachingMethodsTitle: 'اقترح طريقة تدريس',
+  toolAssessmentMethodsTitle: 'طرق التقويم',
+  toolAssessmentMethodsDesc: 'اختر طريقة تقويم تناسب درسك (ملاحظة، أسئلة شفهية، مهمة أدائية، تقويم ذاتي، بطاقة خروج) واحصل على ورقة جاهزة للطباعة مع أداة التقدير.',
+  whatsNewAssessmentMethodsTitle: 'طرق التقويم: ورقة جاهزة لكل طريقة',
+  whatsNewAssessmentMethodsBody: 'اختر الدرس وطريقة التقويم، وسنجهّز لك المهمة وأداة التقدير (قائمة رصد أو سلم تقدير)، وتصدّرها PDF أو Word وتعدّلها كما تشاء.',
   whatsNewTeachingMethodsBody: 'اختر هدف الحصة ومدتها فتعرض لك إقرأ طريقة إلى ثلاث طرق مع الخطوات والمصدر، وزرّ يبني الحصة بالطريقة التي اخترتها.',
 } as const;

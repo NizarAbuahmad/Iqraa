@@ -2815,3 +2815,13 @@ describe('«اقترح طريقة تدريس» is found by what a teacher calls 
     assert.equal(top('where is the lesson plan'), 'tool:lesson-plan');
   });
 });
+
+describe('«طرق التقويم» is found by what a teacher calls it (2026-12-25)', () => {
+  it('a rubric ask lands on the assessment-methods tool', () => {
+    assert.equal(top('كيف أعمل سلم تقدير'), 'tool:assessment-methods');
+  });
+  it('its words do not steal the quiz or the exams', () => {
+    assert.equal(top('اختبار قصير'), 'tool:quiz');
+    assert.equal(top('تقييمات'), 'tool:evaluations');
+  });
+});

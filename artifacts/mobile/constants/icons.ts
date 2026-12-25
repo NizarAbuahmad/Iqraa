@@ -60,6 +60,8 @@ export const CONCEPTS = {
   'lesson-flow': { icon: 'git-branch-outline', color: '#4D7C0F' },
   /** «اقترح طريقة تدريس»: a method suggested for a lesson. */
   'teaching-methods': { icon: 'bulb-outline', color: '#312E81' },
+  /** «طرق التقويم»: a method-matched assessment sheet. No drawn glyph, like teaching-methods. */
+  'assessment-methods': { icon: 'clipboard-outline', color: '#7C2D12' },
   'prompt-slides': { icon: 'sparkles-outline', color: '#1D4ED8' },
   geogebra: { icon: 'analytics-outline', color: '#990000' },
   /**

@@ -46,6 +46,7 @@ const TOOL_KEYWORDS: Record<string, string[]> = {
   // «طريقة تدريس» is how a teacher says it; «استراتيجية» is the word the Ministry uses. The plural
   // «استراتيجيات التدريس» is the library's own name («دليل استراتيجيات التدريس»), so it goes there.
   'teaching-methods': ['طريقه تدريس', 'طرق تدريس', 'طرق التدريس', 'طريقه التدريس', 'استراتيجيه تدريس', 'استراتيجيه التدريس', 'اقترح طريقه', 'teaching method', 'teaching methods', 'teaching strategy'],
+  'assessment-methods': ['طريقه تقويم', 'طرق التقويم', 'اساليب التقويم', 'اداه تقدير', 'سلم تقدير', 'قائمه رصد', 'بطاقه خروج', 'assessment method', 'assessment methods', 'rubric', 'checklist', 'exit ticket'],
   'teaching-strategies': ['دليل استراتيجيات التدريس', 'استراتيجيات التدريس', 'استراتيجيات تدريس', 'دليل التدريس', 'تطوير التدريس', 'teaching strategies', 'strategies guide'],
   worksheet: ['ورقه عمل', 'اوراق عمل', 'worksheet'],
   classroom: ['تحدي', 'تحديات', 'غرفه الهروب', 'بنغو', 'الحصه التفاعليه', 'escape', 'bingo', 'interactive class'],
