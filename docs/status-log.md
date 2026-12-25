@@ -10,6 +10,40 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Skills Corner: boards the class can use (2026-12-25)
+
+The owner opened «ركن المهارات» and could not tell what it was for. It was twelve look-alike cards under two rows of
+filters, a routine opened on teacher notes, and the only thing to tap was «أظهر الإجابة». Design:
+`docs/superpowers/specs/2026-12-25-skills-corner-boards-design.md`.
+
+**Built.** The shelf leads with «اكتشف خطأ الذكاء الاصطناعي», playable on the shelf itself, then two headings in place
+of the filters. A routine opens on the board, with the notes behind «دليل المعلم», a countdown, full screen on wide web
+windows, and a subject choice over its examples. Every example now has something to do: tap the wrong step, tally a
+show of hands, sort items into boxes, pick one and defend it, or reveal a model answer a part at a time
+(`ExampleBoard` in `lib/curriculum/src/skills.ts`, `components/skills/Boards.tsx`, rules in `services/skillsBoard.ts`).
+Ten examples were added, two each to the vote, sort and odd-one-out routines, so those have four, and each vote
+routine has both answers among them. The old subject chips never removed a card (every routine has both subjects),
+so `filterSkillRoutines` is gone,
+and with it the captions added over the two filter rows (#1745).
+
+**Verified.** Typecheck, the curriculum and mobile suites, and the built web app driven by Playwright with a stubbed
+API: each kind of board, the guide, the timer, the subject choice and an unknown id, in Arabic at phone and desktop
+widths, plus one board in English and dark. Reading the screens found Arabic lines whose maths came out scrambled
+(«10 م × 20 م», `⟨-6, -8⟩`, a colon before an equation); those sentences were reworded.
+
+**Not verified.** No real phone or projector, no screen reader, and full screen was not pressed. The ten new examples
+were written and checked by hand here and have not been read by a teacher.
+
+**Limits.** Nothing a class does is saved, and students do not answer on their own devices.
+
+## Skills Corner: captions over the two filter rows — 2026-12-20
+
+**What.** On the Skills Corner shelf the skill chips and the subject chips each start with an «كل» chip, with nothing to say which row filters what; a teacher's first device check read them as one filter. Each row now has a small caption over it: «المهارة» and «المادة» (English: Skill, Subject). Two new keys, `skillsFilterSkill` and `skillsFilterSubject`, in `locales/ar.ts` and `locales/en.ts`; a `FilterLabel` in `app/curriculum/skills/index.tsx`. No change to filtering, state or routes.
+
+**Verified.** Mobile typecheck is clean; the mobile suite passes (11176 pass, 0 fail, 10 skipped).
+
+**Not verified.** How it looks: the shelf sits behind sign-in and I had no test account, so I never saw the captions rendered, on a phone or in a browser. On the owner's phone the two «كل» chips read as just «كل» although `skillsAllSkills` / `skillsAllSubjects` are «كل المهارات» / «كل المواد» in the source; I did not find why (a build older than the source, or clipped text), and the captions do not depend on it. The first chip row also wraps to three lines on a narrow phone; not changed. No «ما الجديد» entry: a caption on an existing screen, nothing a teacher would be told about.
+
 ## The art room, slice 1: Grades 1–3 design elements — 2026-12-20
 
 **What.** The arts corner («الموسيقى والفن») now has a second room, the art room («غرفة الفن»), beside the music room. A
