@@ -10,6 +10,70 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## Assessment methods (2026-12-25)
+
+**What.** A new teacher tool, «طرق التقويم», at `/ai-tools/assessment-methods`. The teacher picks a lesson, one of five
+methods (observation, oral communication, performance task, self and peer assessment, exit ticket) and one or two
+objectives (the lesson's own, or typed), and gets one editable sheet: the task, then its scoring tool (a checklist, rating
+scale, verbal rubric, criteria grid, or answer key with a reteach line).
+- **Shared package** `lib/assessment-methods`: the method table, the sheet types, the request parser, and the validator that
+  both the API and the app run.
+- **API** `POST /generate/assessment-method`: the prompt, a normaliser that trims harmless extras, the validator, and a
+  private key: a sheet is never pooled or served to another teacher.
+- **App:** the offline generator (`services/ai/assessmentOffline.ts`; demo mode, and the fallback when the live route
+  fails), the screen, exports (text, PDF in the three print styles, Word), the tool card, the «ما الجديد» entry and the help
+  entry. The exit ticket's key starts on its own page. `useGeneratorExport` now works for a tool with no Save, and the
+  shared `ChipGroup` has 8px of vertical padding, for objectives that wrap.
+- **There is no flag:** merging ships the tool to every teacher.
+
+**Offline wording, fixed while reading the sheets.** The self and peer card answered «طلبت المساعدة عند الحاجة» with «أفعل
+ذلك وحدي دائمًا»: its criteria are now in the present and its levels are frequencies. The teacher's Arabic descriptors no
+longer take a gender from the criterion, and a model answer asks for an example only where its question does.
+
+**Verified.**
+- Suites on the final code: root typecheck clean; `lib/assessment-methods` 31 of 31; api-server build, then 3806 of 3806
+  (66 database-backed suites skipped, no `TEST_DATABASE_URL`); mobile 11336 tests, 11326 pass, 0 fail, 10 skipped.
+- Offline sheets for all five methods were read in Arabic, at Grade 10 and Grade 1 wording.
+- Browser (Expo web in demo mode, local API, throwaway teacher, headless Chrome). Arabic at 390×844: oral and self/peer in
+  light, observation and exit ticket in dark. Arabic desktop dark: performance task. English light: exit ticket on a phone,
+  self/peer on desktop. Observation used a lesson with no objectives and a typed one. Generate is disabled until there is an
+  objective. No clipped box, no sideways scroll.
+- Tools tab, Arabic phone and English desktop: the card opens the tool. «جديد» shows on an account older than the entry (the
+  test account was backdated in the throwaway database) and not on a new one, as designed.
+- Exports from those seven sheets, black-and-white PDF and Word: the Word XML holds one table for the four table methods and
+  none for the exit ticket, whose key starts a new page in both formats. An edited teacher note and reteach line reached the
+  PDF; the reteach edit was also found in the Word XML.
+- Quiz and worksheet at 390 wide, both languages: chips are still 44 high and look right.
+
+**Not verified.** No live model was called: the live path is tested only with stubs. Not opened in Word itself, on a phone,
+or on Android. Not exercised in the browser: colour and large-print PDFs of every method (one colour PDF was looked at),
+cancel, the fallback notice, the «ما الجديد» dialog. The Arabic was read by the model that wrote it, not by a teacher.
+
+**Defects found in this check and left open.**
+- **Offline regenerate can drop the task.** Items rotate, so the first regenerate of a performance task starts at «اختر
+  طريقة للحل…» with no task and no objective, and the second puts the task last. Oral and self/peer sheets can lose the
+  one item that names the objective the same way; the exit ticket keeps its first item in place.
+- **Item numbers are cut at the right edge when the Arabic sheet's HTML is printed** (Chrome's print engine): the bare
+  `<ol>` in `buildAssessmentHTML` has no inline padding. The web app's own PDF download is not affected. Android prints the
+  same HTML, so it may show there; not tried.
+- **The first PDF in a fresh browser came out in a fallback font** with uneven gaps; the second was right. The quiz does the
+  same. It is the known shared fault in `pdfCapture.web.ts`, not this tool's.
+
+**Known limits.**
+- No Save, no pool, no «بلّغ عن مشكلة» button. Sheets are drafts, not aligned with or approved by the Ministry.
+- Many Grade 1–6 lessons have no objectives in the catalog; typing one is the way there. An objective over 400 characters
+  is cut with no mark.
+- Offline templates are generic: they know no fact of the lesson. They rotate, so they come round again after about six
+  regenerates.
+- In Word only the scoring tool is a table; the exit ticket has none. Its student page still prints the teacher's note.
+- With a wording level chosen (`gradeLevel`), the live and offline paths decide the early-grade rules from different grades.
+- Regenerate discards the teacher's edits; a failed or cancelled run brings them back.
+- Switching the interface language after generating changes the sheet's headings and exports, not its text, as on the other
+  generators. With an English interface, maths objectives stay Arabic because the catalog has them so.
+- Cleaning markdown from a live reply also turns `x**2 + y**2` into `x2 + y2`.
+- The «ما الجديد» title says «ورقة جاهزة» while the tool's description says draft.
+- An edited box may not shrink again on web (seen on the reteach line). The screen file is 699 lines and could be split.
+
 ## Specific-heat lab (مختبر الحرارة النوعية) added to Grade 10 Chemistry S2 (u5_l2) — 2026-12-20
 
 **What.** A static Arabic RTL canvas + WebAudio lab at `artifacts/mobile/public/lessons/grade-10/chemistry/u5_l2-heat/`
