@@ -18,9 +18,9 @@ Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
 **Verified.** Curriculum `pnpm test` 1059 pass, `pnpm run verify` 0 errors; mobile suite 11187 tests, 11177 pass, 0 fail; root typecheck clean. Clips: 51 needed, 6 first takes rejected by the speech-loss rule and re-voiced once, all 44 kept. A mocked-API browser check showed units 6 and 7 in the hub and the shadda prompt working.
 
-**Not verified.** Anything on a real phone. The example words against the printed book (a teacher's job). Dark mode and RTL of the new screen. The ear review of the 44 clips: none is on the reviewed list yet.
+**Not verified.** Anything on a real phone. The example words against the printed book (a teacher's job). Dark mode and RTL of the new screen. Playback on a real device. The owner listened to all 44 clips and approved them (`arabic-audio-apply`, 184 reviewed, 1 plan clip unvoiced).
 
-**Known limits.** The new lessons are silent until the review is applied (`arabic-audio-apply`). مَعْطَفٌ still has no clip. Units 6–10's listening, speaking, fluency, writing and grammar lessons and Grades 2–3 are not built.
+**Known limits.** The new lessons speak: the 44 clips are on the reviewed list. مَعْطَفٌ still has no clip. Units 6–10's listening, speaking, fluency, writing and grammar lessons and Grades 2–3 are not built.
 ## The art room, slice 1: Grades 1–3 design elements — 2026-12-20
 
 **What.** The arts corner («الموسيقى والفن») now has a second room, the art room («غرفة الفن»), beside the music room. A
