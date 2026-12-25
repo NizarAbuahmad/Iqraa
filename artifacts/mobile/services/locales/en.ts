@@ -404,6 +404,8 @@ export const en = {
   skillsIntro: 'Short routines to run in class that build the skills students need in the age of AI.',
   skillsAllSkills: 'All skills',
   skillsAllSubjects: 'All subjects',
+  skillsFilterSkill: 'Skill',
+  skillsFilterSubject: 'Subject',
   skillCheckAi: 'Check the AI',
   skillAskWell: 'Ask well',
   skillHonestAi: 'Use AI honestly',
