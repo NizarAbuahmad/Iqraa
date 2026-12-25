@@ -1,5 +1,5 @@
 import type { FigureSide } from './answerView.ts';
-import type { ChartFigure, CountersFigure, Figure, Len, NumberLineFigure, ShapeFigure } from './types.ts';
+import type { ChartFigure, CountersFigure, Figure, Len, NumberLineFigure, ShapeFigure, TrianglesFigure } from './types.ts';
 
 /** Maths is Latin `x` everywhere; «س» appears only when it is shown in Arabic. */
 const show = (expr: string, lang: 'ar' | 'en'): string =>
@@ -39,6 +39,49 @@ function shapeAlt(f: ShapeFigure, lang: 'ar' | 'en'): string {
   const body = parts.filter((p): p is string => p !== null);
   if (body.length === 0) return title;
   return ar ? `${title}: ${body.join('، ')}` : `${title}: ${body.join(', ')}`;
+}
+
+/**
+ * A triangles figure's alt: each triangle by its vertices, what is printed at its corners and sides, and which sides and
+ * corners are marked equal. An unknown angle is said to be unknown and named by its letter; its measure is never said.
+ */
+function trianglesAlt(f: TrianglesFigure, lang: 'ar' | 'en'): string {
+  const ar = lang === 'ar';
+  const unit = UNIT_WORD[lang][f.unit ?? 'cm'];
+  const each = f.triangles.map(t => {
+    const [a, b, c] = t.vertices;
+    const v = [a, b, c];
+    const parts: string[] = [];
+    (['a', 'b', 'c'] as const).forEach((k, i) => {
+      const m = t.angles?.[k];
+      if (!m) return;
+      if (m.right) parts.push(ar ? `الزاوية ${v[i]} قائمة` : `angle ${v[i]} is a right angle`);
+      else if (m.given !== undefined) parts.push(ar ? `الزاوية ${v[i]} قياسها ${num(m.given, lang)}°` : `angle ${v[i]} measures ${m.given}°`);
+      else if (m.unknown !== undefined) {
+        const u = m.unknown === '?' ? (ar ? '؟' : '?') : show(m.unknown, lang);
+        parts.push(ar ? `الزاوية ${v[i]} مجهولة ويُرمز لها بـ ${u}` : `angle ${v[i]} is unknown and marked ${u}`);
+      }
+    });
+    const ends: Record<'ab' | 'bc' | 'ca', string> = { ab: `${a}${b}`, bc: `${b}${c}`, ca: `${c}${a}` };
+    (['ab', 'bc', 'ca'] as const).forEach(k => {
+      const m = t.sides?.[k];
+      if (m?.given !== undefined) parts.push(ar ? `الضلع ${ends[k]} طوله ${num(m.given, lang)} ${unit}` : `side ${ends[k]} is ${m.given} ${unit}`);
+    });
+    // Equal marks, grouped by count.
+    const eq = (label: (k: string) => string, marks: [string, number | undefined][]) => {
+      const byCount = new Map<number, string[]>();
+      for (const [k, n] of marks) if (n !== undefined) byCount.set(n, [...(byCount.get(n) ?? []), label(k)]);
+      for (const names of byCount.values()) {
+        if (names.length > 1) parts.push(ar ? `${names.join(' و')} متساوية` : `${names.join(' and ')} are marked equal`);
+      }
+    };
+    eq(k => (ar ? `الضلع ${ends[k as 'ab']}` : `side ${ends[k as 'ab']}`), (['ab', 'bc', 'ca'] as const).map(k => [k, t.sides?.[k]?.ticks]));
+    eq(k => (ar ? `الزاوية ${v['abc'.indexOf(k)]}` : `angle ${v['abc'.indexOf(k)]}`), (['a', 'b', 'c'] as const).map(k => [k, t.angles?.[k]?.arcs]));
+    const name = `${a}${b}${c}`;
+    const head = ar ? `المثلث ${name}` : `triangle ${name}`;
+    return parts.length > 0 ? `${head}: ${parts.join(ar ? '، ' : ', ')}` : head;
+  });
+  return ar ? `رسم ${f.triangles.length === 1 ? 'مثلث' : 'مثلثين'}: ${each.join('؛ ')}` : `Drawing of ${f.triangles.length === 1 ? 'a triangle' : 'two triangles'}: ${each.join('; ')}`;
 }
 
 const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
@@ -207,6 +250,7 @@ export function figureAltText(figure: Figure, lang: 'ar' | 'en', side: FigureSid
   if (side === 'answer' && figure.kind === 'hundred-chart' && figure.hidden.length > 0) return hundredChartAnswerAlt(figure, lang);
   if (side === 'answer' && figure.kind === 'fact-triangle') return factTriangleAnswerAlt(figure, lang);
   if (figure.kind === 'shape') return shapeAlt(figure, lang);
+  if (figure.kind === 'triangles') return trianglesAlt(figure, lang);
   if (figure.kind === 'number-line') return numberLineAlt(figure, lang);
   if (figure.kind === 'counters') return countersAlt(figure, lang);
   if (figure.kind === 'chart') return chartAlt(figure, lang);
