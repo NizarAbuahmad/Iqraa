@@ -1,6 +1,6 @@
 # Science Lab expansion — more grades, the media we already have, and six physics tools
 
-Status: written 2026-11-13. PR 1 (grade filter, media) built; PRs 2–5 not started.
+Status: written 2026-11-13. PR 1 (grade filter, media) and PR 2 (formula cards, type chips) built; PRs 3–5 not started.
 
 Builds on `2026-10-06-science-lab-design.md` (the Lab itself),
 `2026-10-06-virtual-lab-design.md` (the predict–observe–explain sheets) and
@@ -67,6 +67,7 @@ After PR 1 that is Grades 10 and 5; Grade 9 joins with PR 2's law cards.
 - Subject chips show only subjects that have items **in the selected grade**.
   If a grade change leaves the picked subject with nothing, the subject resets
   to «الكل».
+- Type chips (`labKindIds`) show only types that have items in the selected grade and subject, and reset the same way when a grade or subject change leaves the picked type with nothing. (Added in PR 2: Grade 9 has only formula cards.)
 - With «كل الصفوف» selected, each row's meta line adds the grade name
   («الصف التاسع · قانون · انكسار الضوء»); with one grade selected it does not.
 - `filterLabItems` already takes `gradeId`; no library change is needed for the
@@ -118,17 +119,17 @@ page before copying, because the text layer garbles Arabic around it.
 
 | Lesson (kbl id) | `titleAr` (a vocabulary term) | Formula | Source |
 | --- | --- | --- | --- |
-| `kbl-g9-phys-s1-nccd-u3_l1` | الشغلُ | `W = F d` | g9-physics-s1 p.12 |
-| `kbl-g9-phys-s1-nccd-u3_l1` | القُدرةُ | `P = W / Δt` | g9-physics-s1 p.69 |
-| `kbl-g9-phys-s1-nccd-u3_l2` | الرافعةُ | `MA = load / force = d2 / d1` | g9-physics-s1 p.80 |
+| `kbl-g9-phys-s1-nccd-u3_l1` | الشغلُ | `WF = F d` | g9-physics-s1 p.66 |
+| `kbl-g9-phys-s1-nccd-u3_l1` | القُدرةُ | `P = WF ÷ Δt` | g9-physics-s1 p.69 |
+| `kbl-g9-phys-s1-nccd-u3_l2` | الرافعةُ | `F1 d1 = F2 d2 ,  MA = d2 ÷ d1` | g9-physics-s1 p.80 |
 | `kbl-g9-phys-s2-nccd-u4_l1` | ضغطُ المائعِ | `P = P0 + ρ h g` | g9-physics-s2 p.14 |
-| `kbl-g9-phys-s2-nccd-u5_l1` | معاملُ الانكسارِ | `n = c / v` | g9-physics-s2 p.37 |
+| `kbl-g9-phys-s2-nccd-u5_l1` | معاملُ الانكسارِ | `n = c ÷ v` | g9-physics-s2 p.37 |
 | `kbl-g9-phys-s2-nccd-u5_l1` | الانكسارُ | `n1 sin θ1 = n2 sin θ2` | g9-physics-s2 p.41 |
-| `kbl-g9-phys-s2-nccd-u5_l2` | زاويةٌ حَرجةٌ | `sin θc = n2 / n1` | g9-physics-s2 p.46 |
+| `kbl-g9-phys-s2-nccd-u5_l2` | زاويةٌ حَرجةٌ | `sin θc = n2 ÷ n1` | g9-physics-s2 p.46 |
 | `kbl-phys-s2-nccd-u5_l1` | قوة الطفو | `FB = ρf Vf g` | phys-s2 p.63 |
 | `kbl-phys-s1-nccd-u2_l2` | المدى الأفقي | `R = T × v0 cos θ` | phys-s1 p.60 |
 
-Symbols follow the book: `g = 10 m/s²`, `P0` for atmospheric pressure, `ρf`/`Vf`
+Symbols follow the book: `P0` for atmospheric pressure, `WF` for work, `ρf`/`Vf`
 for the displaced fluid, and the lever's `d1`/`d2` exactly as p.80–81 assign
 them (its worked example: 25 kg at 20 cm balanced by 10 kg at 50 cm, MA 2.5).
 A unit with a slash is written as a negative power (`kg·m⁻³`), per the deck
@@ -141,7 +142,7 @@ steppers (big targets for a projector, no drag), a results card, and **all
 numbers from a pure module in `artifacts/mobile/services/`** with a test in
 `services/__tests__/`, so what is drawn is what was tested. Values are
 computed in Latin and formatted with `formatLabNumber` (Arabic digits) only at
-display. `g = 10 m/s²` everywhere, as the books use. New ids are **appended** to
+display. `g` is the value the tool's own book uses in that lesson's worked examples — the Grade 9 book uses 10 m/s²; the Grade 10 projectile example (phys-s1 p.60) uses 9.8 m/s² and the Grade 10 fluids examples (phys-s2 p.64–65) use 10 m/s². Each pure module takes `g` from its lesson, and its tests pin the book's worked example with that value. New ids are **appended** to
 `LAB_INTERACTIVE_IDS`; each needs its entry in `LabInteractive.tsx`'s `Record`,
 which fails to compile without it. Colours come from `useColors()` (the corner
 provider), never `palette`.

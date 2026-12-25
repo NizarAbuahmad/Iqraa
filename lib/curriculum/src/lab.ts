@@ -60,6 +60,19 @@ export interface LabLawItem extends LabItemBase {
   termsAr: string[];
 }
 
+/**
+ * The equations of a law card, one per entry. A card with several equations
+ * stores them in one `formula` string joined with " ,  " (space, comma, two
+ * spaces) — this is the one place that join is defined. Entries are trimmed
+ * as authored; no symbol mapping happens here.
+ */
+export function lawEquations(formula: string): string[] {
+  return formula
+    .split(/\s+,\s+/)
+    .map(part => part.trim())
+    .filter(Boolean);
+}
+
 export interface LabExternalItem extends LabItemBase {
   kind: 'external';
   /** An `ExternalResource.id` in `external_resources.json`. */
