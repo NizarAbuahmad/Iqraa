@@ -98,8 +98,8 @@ describe("figureKindsFor: one predicate, per kind", () => {
       assert.deepEqual(figureKindsFor({ subject: "الرياضيات", topic: "محيط الدائرة", figures: true }), ["shape"]);
       assert.deepEqual(figureKindsFor({ subject: "الرياضيات", topic: "العلاقات بين الزوايا", figures: true }), ["angles"]);
       assert.deepEqual(figureKindsFor({ subject: "Mathematics", topic: "Angle relations", figures: true }), ["angles"]);
-      assert.deepEqual(figureKindsFor({ subject: "الرياضيات", topic: "زوايا المثلث", figures: true }), ["angles", "shape"]);
-      assert.deepEqual(figureKindsFor({ subject: "Mathematics", topic: "Angles of a triangle", figures: true }), ["angles", "shape"]);
+      assert.deepEqual(figureKindsFor({ subject: "الرياضيات", topic: "زوايا المثلث", figures: true }), ["angles", "shape", "triangles"]);
+      assert.deepEqual(figureKindsFor({ subject: "Mathematics", topic: "Angles of a triangle", figures: true }), ["angles", "shape", "triangles"]);
       assert.equal(wantsFigures({ subject: "الرياضيات", topic: "مساحة المثلث", figures: true }), true);
     });
   });

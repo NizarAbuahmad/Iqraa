@@ -305,17 +305,31 @@ describe('Grade 4 second pass (review, 2026-11-21): each lesson asks its own ski
   it('«قياس الزوايا ورسمها» reads and draws with a protractor', () => {
     const items = draws('angle_measure');
     let protractor = 0;
+    const types = new Set<string>();
+    let misread = 0;
     for (const item of items) {
       const s = p(item);
       let m: RegExpMatchArray | null;
       if ((m = s.match(/^وُضعت المنقلة على زاوية بحيث ينطبق أحد ضلعيها على العدد 0، ويمرّ الضلع الآخر بالعدد (\d+) على التدريج نفسه\. ما قياس الزاوية؟$/))) assert.equal(item.answer, `${m[1]}°`, s);
       else if ((m = s.match(/^ينطبق ضلعا زاوية على المنقلة عند العددين (\d+) و (\d+) على التدريج نفسه\. ما قياس الزاوية؟$/))) assert.equal(item.answer, `${Math.abs(+m[1]! - +m[2]!)}°`, s);
       else if ((m = s.match(/^قرأ طالب قياس زاوية حادة على المنقلة فكانت القراءتان على التدريجين (\d+)° و (\d+)°\. ما قياس الزاوية؟$/))) { assert.equal(+m[1]! + +m[2]!, 180, s); assert.equal(item.answer, `${Math.min(+m[1]!, +m[2]!)}°`, s); }
+      else if ((m = s.match(/^قاس طالب زاوية بالمنقلة فوجد أن قياسها (\d+)°\. ما نوع هذه الزاوية؟$/))) {
+        const x = +m[1]!, type = x < 90 ? 'حادة' : x === 90 ? 'قائمة' : x < 180 ? 'منفرجة' : 'مستقيمة';
+        assert.ok(x > 0 && x <= 180, s); assert.equal(item.answer, type, s); types.add(type);
+      }
+      else if ((m = s.match(/^قاس معتز زاوية منفرجة بالمنقلة فقال إن قياسها (\d+)°، لكنه قرأ العدد على التدريج الآخر\. ما القياس الصحيح للزاوية؟$/))) {
+        const x = +m[1]!;
+        assert.ok(x > 0 && x < 90, s); assert.equal(item.answer, `${180 - x}°`, s); misread += 1;
+      }
       else if ((m = s.match(/^لرسم زاوية قياسها (\d+)° بالمنقلة بعد وضع مركزها على رأس الزاوية وقاعدتها على أحد الضلعين، عند أي عدد على التدريج الذي يبدأ من الصفر نعلّم النقطة؟$/))) assert.equal(item.answer, `${m[1]}°`, s);
       else continue;
       protractor += 1;
       distinct3(item);
     }
     assert.ok(protractor >= items.length * 0.3, `only ${protractor} protractor items`);
+    // measure, then name the type (p.93), in place of Grade 5's angles on a line (2026-12-17)
+    assert.deepEqual([...types].sort(), ['حادة', 'قائمة', 'مستقيمة', 'منفرجة'].sort());
+    // an obtuse angle read on the wrong scale (p.93 Q6), in place of the angle that makes up a right angle (2026-12-18)
+    assert.ok(misread >= items.length * 0.05, `only ${misread} misread items`);
   });
 });

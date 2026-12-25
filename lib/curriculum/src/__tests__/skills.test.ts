@@ -15,9 +15,13 @@ import {
   FIND_AI_MISTAKE_ID,
   SKILL_IDS,
   SKILL_ROUTINES,
-  filterSkillRoutines,
+  SKILL_FAMILIES,
+  examplesFor,
+  familyRoutines,
   getSkillRoutine,
+  routineAction,
   validateSkillRoutines,
+  type ExampleBoard,
   type SkillRoutine,
 } from '../skills.ts';
 import { lessonKbId } from '../curriculumIds.ts';
@@ -45,12 +49,16 @@ function lessonSubjects(): Map<string, string> {
   return out;
 }
 
+const T = (s: string) => ({ ar: s, en: s });
+const vote: ExampleBoard = { kind: 'vote', options: [T('a'), T('b')], answer: 1 };
+
 /** A valid routine to mutate in the validator tests. */
 function good(over: Partial<SkillRoutine> = {}): SkillRoutine {
   return {
     id: 'odd-one-out',
     skill: 'critical',
     minutes: 8,
+    timerSeconds: 60,
     group: 'pairs',
     titleAr: 'عنوان', titleEn: 'Title',
     purposeAr: 'هدف', purposeEn: 'Purpose',
@@ -59,8 +67,8 @@ function good(over: Partial<SkillRoutine> = {}): SkillRoutine {
     sayAr: ['قل'], sayEn: ['Say'],
     levelsAr: ['١', '٢', '٣'], levelsEn: ['1', '2', '3'],
     examples: [
-      { lessonId: 'kbl-math-s2-nccd-u5_l1', subjectId: 'mathematics', promptAr: 'س', promptEn: 'q', answerAr: 'ج', answerEn: 'a' },
-      { lessonId: 'kbl-chem-s1-nccd-u3_l1', subjectId: 'chemistry', promptAr: 'س', promptEn: 'q', answerAr: 'ج', answerEn: 'a' },
+      { lessonId: 'kbl-math-s2-nccd-u5_l1', subjectId: 'mathematics', promptAr: 'س', promptEn: 'q', answerAr: 'ج', answerEn: 'a', board: vote },
+      { lessonId: 'kbl-chem-s1-nccd-u3_l1', subjectId: 'chemistry', promptAr: 'س', promptEn: 'q', answerAr: 'ج', answerEn: 'a', board: vote },
     ],
     ...over,
   };
@@ -116,7 +124,7 @@ describe('validateSkillRoutines', () => {
 
   it('puts aiSolution on find-ai-mistake examples only, with one in-range wrong step and a real fix', () => {
     const r = good();
-    const withSol = (wrongStep: number, fixAr = 'تصحيح') => r.examples.map(e => ({ ...e, aiSolution: { ...solution, wrongStep, fixAr } }));
+    const withSol = (wrongStep: number, fixAr = 'تصحيح') => r.examples.map(({ board: _, ...e }) => ({ ...e, aiSolution: { ...solution, wrongStep, fixAr } }));
     assert.deepEqual(validateSkillRoutines([good({ id: FIND_AI_MISTAKE_ID, skill: 'check-ai', examples: withSol(1) })]), []);
     const errs = validateSkillRoutines([
       good({ id: FIND_AI_MISTAKE_ID, skill: 'check-ai' }),                   // missing
@@ -129,6 +137,28 @@ describe('validateSkillRoutines', () => {
     assert.ok(sameAsWrong.some(e => e.includes('fix repeats the wrong step')));
     const outOfRange = validateSkillRoutines([good({ id: FIND_AI_MISTAKE_ID, skill: 'check-ai', examples: withSol(3) })]);
     assert.ok(outOfRange.some(e => e.includes('wrongStep')));
+  });
+
+  it('needs something for the class to do on every example, well formed and of one kind', () => {
+    const [a, b] = good().examples as [SkillRoutine['examples'][0], SkillRoutine['examples'][0]];
+    const errsFor = (board: ExampleBoard | undefined) => validateSkillRoutines([good({ examples: [{ ...a, board }, { ...b, board }] })]);
+    const has = (board: ExampleBoard | undefined, text: string) =>
+      assert.ok(errsFor(board).some(e => e.includes(text)), `${text}: ${errsFor(board).join('; ')}`);
+
+    has(undefined, 'exactly one of board and aiSolution');
+    has({ kind: 'vote', options: [T('a'), T('b')], answer: 2 }, 'out of range');
+    const item = (bin: number) => ({ ...T('i'), bin, whyAr: 'w', whyEn: 'w' });
+    has({ kind: 'sort', bins: [T('a'), T('b')], items: [item(0), item(2)] }, 'does not exist');
+    has({ kind: 'sort', bins: [T('a'), T('b')], items: [item(0), item(0)] }, 'bin empty');
+    const why = { ...T('o'), whyAr: 'w', whyEn: 'w' };
+    has({ kind: 'pick', options: [why, T('b'), T('c')] }, 'can be defended');
+    has({ kind: 'pick', options: [why, why, { ...T('c'), whyAr: 'w' }] }, 'one language');
+    has({ kind: 'ideas', parts: [T('a')] }, 'two parts');
+    assert.deepEqual(errsFor({ kind: 'pick', options: [why, why, T('c')] }), []);
+
+    const mixed = validateSkillRoutines([good({ examples: [a, { ...b, board: { kind: 'ideas', parts: [T('a'), T('b')] } }] })]);
+    assert.ok(mixed.some(e => e.includes('one kind of board')));
+    assert.ok(validateSkillRoutines([good({ timerSeconds: 5 })]).some(e => e.includes('timerSeconds')));
   });
 
   it('refuses any claim of verification', () => {
@@ -163,6 +193,20 @@ describe('the shipped routines', () => {
     assert.equal(getSkillRoutine(FIND_AI_MISTAKE_ID)?.examples.length, 4);
   });
 
+  it('give the tap, vote and sort boards at least four examples, two in each subject', () => {
+    for (const r of SKILL_ROUTINES.filter(x => routineAction(x) !== 'ideas')) {
+      assert.ok(r.examples.length >= 4, `${r.id} has ${r.examples.length}`);
+      for (const s of ['mathematics', 'chemistry']) assert.ok(examplesFor(r, s).length >= 2, `${r.id} ${s}`);
+    }
+  });
+
+  it('do not teach the class that the answer is always "no"', () => {
+    for (const r of SKILL_ROUTINES.filter(x => routineAction(x) === 'vote')) {
+      const answers = new Set(r.examples.map(e => (e.board?.kind === 'vote' ? e.board.answer : -1)));
+      assert.equal(answers.size, 2, `${r.id} has the same answer every time`);
+    }
+  });
+
   it('ship exactly these ids, in shelf order (an id is a URL: never rename one)', () => {
     assert.deepEqual(SKILL_ROUTINES.map(r => r.id), [
       'find-ai-mistake', 'does-it-make-sense',
@@ -188,11 +232,18 @@ describe('lookups', () => {
     assert.equal(getSkillRoutine(''), undefined);
   });
 
-  it('filters by skill and by subject', () => {
-    const routines = [good({ id: 'a' }), good({ id: 'b', skill: 'creative', examples: [good().examples[0]!] })];
-    assert.deepEqual(filterSkillRoutines({ skill: 'creative' }, routines).map(r => r.id), ['b']);
-    assert.deepEqual(filterSkillRoutines({ subjectId: 'chemistry' }, routines).map(r => r.id), ['a']);
-    assert.deepEqual(filterSkillRoutines({}, routines).map(r => r.id), ['a', 'b']);
+  it('splits every routine between the two shelf headings, none twice', () => {
+    assert.deepEqual(SKILL_FAMILIES.flatMap(f => [...f.skills]).sort(), [...SKILL_IDS].sort());
+    const shelved = SKILL_FAMILIES.flatMap(f => familyRoutines(f.id).map(r => r.id));
+    assert.deepEqual(shelved.sort(), SKILL_ROUTINES.map(r => r.id).sort());
+  });
+
+  it('narrows a routine to one subject, and names what its board asks for', () => {
+    const r = getSkillRoutine('odd-one-out')!;
+    assert.equal(examplesFor(r, null), r.examples);
+    assert.ok(examplesFor(r, 'chemistry').every(e => e.subjectId === 'chemistry'));
+    assert.equal(routineAction(r), 'pick');
+    assert.equal(routineAction(getSkillRoutine(FIND_AI_MISTAKE_ID)!), 'find');
   });
 
   it('knows six skills', () => {

@@ -142,6 +142,8 @@ const PLACE_DIGITS: Record<number, number> = { 1: 2, 2: 3, 3: 4, 4: 6, 5: 8, 6: 
 const TIER_SCALE: Record<DiffTier, number> = { easy: 0.1, medium: 0.5, hard: 1 };
 /** Grade 1 compares and orders two-digit numbers: 10 up to this, by tier. */
 const G1_COMPARE_MAX: Record<DiffTier, number> = { easy: 30, medium: 60, hard: 99 };
+/** Grade 5 «مقارنة الأعداد وترتيبها» is «ضمن الملايين»: 7 digits, 8 from medium. */
+const G5_COMPARE: Record<DiffTier, [number, number]> = { easy: [1_000_000, 9_999_999], medium: [1_000_000, 99_999_999], hard: [10_000_000, 99_999_999] };
 
 /** Three distinct plausible wrong answers around a numeric answer. */
 function numericWrongs(answer: number, rng: Rng, spread: number[]): string[] {
@@ -672,6 +674,8 @@ function compareRange(grade: number, diff: DiffTier, max: number): [number, numb
   if (grade === 3) return [1000, 9999];
   // Grade 4 compares and orders «ضمن مئات الألوف» (u1_l2): it drew 0–99999 and showed 91 and 3206 (2026-11-21).
   if (grade === 4) return [10000, diff === 'easy' ? 99999 : 999999];
+  // Grade 5 compares and orders «ضمن الملايين» (the book: 3456210 and 3759120): it drew 4–6 digits (2026-11-20).
+  if (grade === 5) return G5_COMPARE[diff];
   return [0, max];
 }
 
@@ -874,6 +878,139 @@ function fracSubKinds(base: Base, grade: number, rng: Rng): ConcreteItem {
         `بكم يزيد الكسر ${a}/${d1} على الكسر ${b}/${d2}؟`,
         `How much greater is ${a}/${d1} than ${b}/${d2}?`);
   }
+}
+
+// ─── Grade 5 mixed numbers (review, 2026-11-20) ─────────────────────────────
+//
+// «جمع الكسور» («أجمع أعدادًا كسرية غير متشابهة»), «طرح الكسور» («أطرح الكسور
+// والأعداد الكسرية») and «مقارنة الكسور والأعداد الكسرية» never showed a mixed
+// number. The book adds «2 1/2 + 3 1/6 = 5 2/3» (S1 p. 87) and writes the result
+// as a mixed number in simplest form.
+
+/** «5 2/3» in lowest terms from n/d ≥ 0; «4» or «2/3» when there is no whole or no fraction part. */
+const mixedOf = (n: number, d: number) => {
+  const g = gcd(n, d), nn = n / g, dd = d / g, w = Math.floor(nn / dd), r = nn % dd;
+  return r === 0 ? String(w) : w === 0 ? `${r}/${dd}` : `${w} ${r}/${dd}`;
+};
+type MixedNum = { w: number; r: number; d: number };
+const MIXED_DENS = [2, 3, 4, 5, 6, 8, 10, 12];
+function mixedNum(rng: Rng, diff: DiffTier, d?: number): MixedNum {
+  const dd = d ?? choose(rng, diff === 'easy' ? [2, 4, 8] : MIXED_DENS);
+  let r = int(rng, 1, dd - 1);
+  while (gcd(r, dd) !== 1) r = int(rng, 1, dd - 1);
+  return { w: int(rng, 1, diff === 'hard' ? 9 : diff === 'medium' ? 6 : 4), r, d: dd };
+}
+const showM = (x: MixedNum) => `${x.w} ${x.r}/${x.d}`;
+/** Value of an answer string — «2 1/3», «5/6», «4» — for de-duplicating wrong options. */
+const mixedValue = (s: string) => {
+  const m = s.match(/^(\d+) (\d+)\/(\d+)$/);
+  return m ? Number(m[1]) + Number(m[2]) / Number(m[3]) : fracValue(s);
+};
+function distinctMixed(answer: string, candidates: string[], fallback: (k: number) => string): string[] {
+  const seen = [mixedValue(answer)];
+  const out: string[] = [];
+  const take = (w: string) => {
+    const v = mixedValue(w);
+    if (!Number.isFinite(v) || v <= 0 || seen.some(x => Math.abs(x - v) < 1e-9)) return;
+    seen.push(v);
+    out.push(w);
+  };
+  candidates.forEach(take);
+  for (let k = 1; out.length < 3 && k < 50; k++) take(fallback(k));
+  return out.slice(0, 3);
+}
+
+/** Two mixed numbers added or subtracted, the result a mixed number in simplest form. */
+function mixedAddSub(base: Base, op: '+' | '−', diff: DiffTier, rng: Rng): ConcreteItem {
+  let A = mixedNum(rng, diff), B = mixedNum(rng, diff, rng() < 0.3 ? undefined : choose(rng, MIXED_DENS));
+  let an = A.w * A.d + A.r, bn = B.w * B.d + B.r;
+  if (op === '−' && an * B.d <= bn * A.d) {
+    if (an * B.d === bn * A.d) return mixedAddSub(base, op, diff, rng);
+    [A, B, an, bn] = [B, A, bn, an];
+  }
+  const D = A.d * B.d;
+  const n = op === '+' ? an * B.d + bn * A.d : an * B.d - bn * A.d;
+  const answer = mixedOf(n, D);
+  // the slips: the parts added or subtracted straight across, the fraction parts taken the other way round,
+  // a whole one lost or gained in the regrouping
+  const dd = Math.abs(A.d - B.d) || A.d, rr = Math.abs(A.r - B.r);
+  const across = op === '+' ? `${A.w + B.w} ${A.r + B.r}/${A.d + B.d}`
+    : A.w > B.w && rr > 0 && rr < dd ? `${A.w - B.w} ${rr}/${dd}` : '';
+  const flipped = op === '−' ? mixedOf(Math.abs(A.r * B.d - B.r * A.d) + (A.w - B.w) * D, D) : mixedOf(n + D, D);
+  const wrongs = distinctMixed(answer, [across, flipped, mixedOf(n + D, D), mixedOf(Math.max(1, n - D), D)], k => mixedOf(n + k * D, D));
+  const eq = `${showM(A)} ${op} ${showM(B)}`;
+  const k = int(rng, 0, 2);
+  if (k === 0) {
+    return ask(base, eq, answer, wrongs, `أوجد ناتج ${eq}، واكتبه في أبسط صورة.`, `Work out ${eq} and write it in simplest form.`);
+  }
+  if (op === '+') {
+    if (k === 1) {
+      return ask(base, `word:${eq}`, answer, wrongs,
+        `اشترت سيدة خاتمين من الذهب، كتلة الأول ${showM(A)} غ وكتلة الثاني ${showM(B)} غ. ما كتلة الخاتمين معًا بالغرام؟`,
+        `A woman buys two gold rings of ${showM(A)} g and ${showM(B)} g. What is their total mass in grams?`, true);
+    }
+    return ask(base, `word:${eq}`, answer, wrongs,
+      `مشى طلبة في رحلة علمية ${showM(A)} كم ذهابًا، و${showM(B)} كم في طريق العودة. كم كيلومترًا مشوا في الرحلة؟`,
+      `On a field trip pupils walked ${showM(A)} km out and ${showM(B)} km back. How many kilometres did they walk?`, true);
+  }
+  if (k === 1) {
+    return ask(base, `word:${eq}`, answer, wrongs,
+      `حبل طوله ${showM(A)} م، قُصّ منه ${showM(B)} م. كم مترًا بقي من الحبل؟`,
+      `A rope is ${showM(A)} m long and ${showM(B)} m is cut off. How many metres are left?`, true);
+  }
+  return ask(base, `more:${eq}`, answer, wrongs,
+    `بكم يزيد العدد الكسري ${showM(A)} على العدد الكسري ${showM(B)}؟`,
+    `How much greater is ${showM(A)} than ${showM(B)}?`);
+}
+
+/** Comparing and ordering mixed numbers, and a mixed number against an improper fraction. */
+function mixedCompare(base: Base, diff: DiffTier, rng: Rng): ConcreteItem {
+  const k = int(rng, 0, 2);
+  if (k === 0) {
+    // the same whole, so the fraction parts decide; or a mixed number against an improper fraction
+    const A = mixedNum(rng, diff);
+    let left = showM(A), lv = A.w + A.r / A.d, right: string, rv: number;
+    if (rng() < 0.5) {
+      const B = mixedNum(rng, diff);
+      B.w = A.w;
+      right = showM(B); rv = B.w + B.r / B.d;
+    } else {
+      const d = choose(rng, [2, 3, 4, 5, 6, 8]);
+      const n = (A.w + (rng() < 0.5 ? 0 : 1)) * d + int(rng, 1, d - 1);
+      right = `${n}/${d}`; rv = n / d;
+      if (rng() < 0.5) [left, lv, right, rv] = [right, rv, left, lv];
+    }
+    const sign = lv > rv + 1e-9 ? '>' : lv < rv - 1e-9 ? '<' : '=';
+    return {
+      ...base, eq: `${left} ___ ${right}`, answer: sign, wrongs: ['>', '<', '='].filter(s => s !== sign),
+      promptAr: `ضع الإشارة المناسبة (> أو < أو =):\n${left} ___ ${right}`,
+      promptEn: `Write the correct sign (>, < or =):\n${left} ___ ${right}`,
+    };
+  }
+  // three mixed numbers, two of them with the same whole, all of different value
+  const xs: MixedNum[] = [];
+  while (xs.length < 3) {
+    const x = mixedNum(rng, diff);
+    if (xs.length === 1) x.w = xs[0]!.w;
+    if (!xs.some(y => Math.abs(y.w + y.r / y.d - (x.w + x.r / x.d)) < 1e-9)) xs.push(x);
+  }
+  const shown = xs.map(showM);
+  const val = (s: string) => mixedValue(s);
+  if (k === 1) {
+    const asc = rng() < 0.5;
+    const sorted = [...shown].sort((a, b) => (asc ? val(a) - val(b) : val(b) - val(a)));
+    const answer = sorted.join('، ');
+    const wrongs = wrongStrs(answer, [[...sorted].reverse().join('، '), shown.join('، '), [sorted[1], sorted[0], sorted[2]].join('، '), [sorted[0], sorted[2], sorted[1]].join('، ')]);
+    return ask(base, `order:${shown.join(',')}`, answer, wrongs,
+      `رتّب الأعداد الكسرية الآتية ${asc ? 'تصاعديًّا' : 'تنازليًّا'}: ${shown.join('، ')}`,
+      `Order these mixed numbers from ${asc ? 'least to greatest' : 'greatest to least'}: ${shown.join(', ')}`);
+  }
+  const big = rng() < 0.5;
+  const answer = [...shown].sort((a, b) => (big ? val(b) - val(a) : val(a) - val(b)))[0]!;
+  const top = Math.max(...xs.map(x => x.w));
+  return ask(base, `extreme:${shown.join(',')}`, answer, distinctMixed(answer, shown.filter(s => s !== answer), j => `${top + j} ${xs[0]!.r}/${xs[0]!.d}`),
+    `ما العدد ${big ? 'الأكبر' : 'الأصغر'} بين الأعداد الكسرية الآتية: ${shown.join('، ')}؟`,
+    `Which is the ${big ? 'greatest' : 'least'} of these mixed numbers: ${shown.join(', ')}?`);
 }
 
 function fracMulKinds(base: Base, rng: Rng): ConcreteItem {
@@ -1168,7 +1305,9 @@ function build(op: ElementaryOp, grade: number, diff: DiffTier, rng: Rng, id: st
       const twoDigit = g5 && (diff === 'hard' || (diff === 'medium' && rng() < 0.5));
       const b = table ?? (twoDigit ? int(rng, 11, diff === 'hard' ? 49 : 25) : int(rng, 2, g5 ? 9 : tableMax));
       const q = table ? int(rng, 1, 10)
-        : g5 ? (twoDigit ? int(rng, 2, Math.floor(999 / b)) : diff === 'easy' ? int(rng, 2, 10) : int(rng, 11, Math.floor(999 / b)))
+        // past the times tables at every tier: an easy paper asked «؟ ÷ 7 = 4» and «12 ÷ ؟ = 2»;
+        // the book's easiest is a two-digit number by a one-digit one, 85 ÷ 5 (review, 2026-11-20)
+        : g5 ? (twoDigit ? int(rng, 11, Math.floor(999 / b)) : diff === 'easy' ? int(rng, 11, Math.max(11, Math.floor(99 / b))) : int(rng, 11, Math.floor(999 / b)))
         : grade >= 4 && diff !== 'easy' ? int(rng, 11, diff === 'hard' ? 250 : 60) : int(rng, 1, 10);
       if (int(rng, 0, 5) > 0) return divKinds(base, b, q, grade, diff, rng);
       const a = b * q;
@@ -1184,7 +1323,7 @@ function build(op: ElementaryOp, grade: number, diff: DiffTier, rng: Rng, id: st
       // (0–10 at easy and medium) never showed a two-digit number (review, 2026-11-15).
       // Grade 2 compares and orders numbers «ضمن 3 منازل»: an easy paper asked about «10، 6، 22، 20».
       const [lo, hi] = compareRange(grade, diff, max);
-      if (int(rng, 0, 3) > 0) return compareKinds(base, hi, rng, lo, grade === 4 ? 6 : 4);
+      if (int(rng, 0, 3) > 0) return compareKinds(base, hi, rng, lo, grade === 5 ? 7 : grade === 4 ? 6 : 4);
       const a = int(rng, lo, hi);
       const b = rng() < 0.15 ? a : int(rng, lo, hi);
       const sign = a > b ? '>' : a < b ? '<' : '=';
@@ -1240,6 +1379,7 @@ function build(op: ElementaryOp, grade: number, diff: DiffTier, rng: Rng, id: st
       };
     }
     case 'frac': {
+      if (grade === 5 && int(rng, 0, 2) === 0) return mixedAddSub(base, '+', diff, rng);
       if (grade >= 4 && int(rng, 0, 3) > 0) return fracAddKinds(base, grade, rng);
       if (grade <= 3) {
         // Unit fractions: the larger denominator is the smaller part.
@@ -1270,6 +1410,7 @@ function build(op: ElementaryOp, grade: number, diff: DiffTier, rng: Rng, id: st
       ]);
     }
     case 'frac_sub': {
+      if (grade === 5 && int(rng, 0, 2) === 0) return mixedAddSub(base, '−', diff, rng);
       if (int(rng, 0, 3) > 0) return fracSubKinds(base, grade, rng);
       if (grade >= 5) {
         let [a, d1, b, d2] = unlikePair(rng);
@@ -1356,6 +1497,7 @@ function build(op: ElementaryOp, grade: number, diff: DiffTier, rng: Rng, id: st
       };
     }
     case 'frac_compare': {
+      if (grade === 5 && int(rng, 0, 2) === 0) return mixedCompare(base, diff, rng);
       if (int(rng, 0, 2) > 0) return fracCompareKinds(base, grade, rng);
       // Different denominators, compared by cross-multiplying — from Grade 4. Grade 3 compares
       // «باستعمال النماذج وخط الأعداد»: one denominator, or one numerator (it asked 6/7 against 5/8).
