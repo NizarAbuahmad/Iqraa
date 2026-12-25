@@ -366,3 +366,67 @@ describe('visibleActivityCards — the hero card is dropped only while the hero 
     assert.deepEqual(none, []);
   });
 });
+
+// «غلق الدرس» on the Create tools grid opens the builder with today's lesson
+// (topic, gradeIdx, subjectIdx, lessonId). The builder used to ignore all four
+// and open on an empty lesson field. Its code is a screen (React Native at module
+// scope), so its wiring is read as text; the helpers it calls are run for real.
+describe('the builder opens on the lesson its route carries', () => {
+  const LESSON = 'kbl-math-s2-nccd-u5_l3'; // Grade 10 maths, «تركيب الاقترانات»
+
+  it('the exit-ticket card hands the builder the lesson and its activity', async () => {
+    const { toolLaunchParams } = await import('../toolLaunch.ts');
+    const { ALL_TOOLS } = await import('../toolCatalog.ts');
+    const tool = ALL_TOOLS.find(t => t.id === 'exit-ticket')!;
+    const lessonParams = { topic: 'تركيب الاقترانات', gradeIdx: '0', subjectIdx: '0', lessonId: LESSON };
+    const params = toolLaunchParams({ routeParams: tool.routeParams, forClass: null, lessonParams, pickParams: {} });
+    assert.equal(params.activityType, 'exit-ticket');
+    assert.equal(params.lessonId, LESSON);
+    assert.equal(params.topic, 'تركيب الاقترانات');
+  });
+
+  it('those params resolve to the lesson\'s own grade, subject and title', async () => {
+    const { scopeFromParams, topicForScope } = await import('../lessonPrep.ts');
+    const { carriedLessonTopic } = await import('../pickedLesson.ts');
+    const { getPickerGrades, getPickerSubjects } = await import('@workspace/curriculum');
+    const params = { topic: 'تركيب الاقترانات', gradeIdx: '0', subjectIdx: '0', lessonId: LESSON };
+    const scope = scopeFromParams(params, 'ar');
+    assert.equal(getPickerGrades()[scope.gradeIdx].id, 'grade-10');
+    assert.equal(getPickerSubjects()[scope.subjectIdx].id, 'mathematics');
+    assert.equal(topicForScope(params, 'ar', scope), 'تركيب الاقترانات');
+    assert.equal(carriedLessonTopic(LESSON, 'ar'), 'تركيب الاقترانات');
+  });
+
+  it('builder.tsx seeds its pickers, topic and lesson id from the route', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const src = readFileSync(join(import.meta.dirname, '..', '..', 'app', 'ai-tools', 'classroom', 'builder.tsx'), 'utf8');
+    assert.match(src, /lessonId\?: string/, 'the route params include lessonId');
+    assert.match(src, /scopeFromParams\(params,/, 'grade and subject start from the route');
+    assert.match(src, /carriedLessonTopic\(params\.lessonId,/, 'the topic starts as the carried lesson');
+    assert.match(src, /usePickedLesson\(params\.lessonId,/, 'the lesson id is held, not re-derived from the title');
+    assert.doesNotMatch(src, /useState\(''\);\s*\/\/ The lesson tapped/, 'the topic no longer starts empty');
+    assert.match(src, /initialLessonId=\{params\.lessonId\}/, 'the unit and lesson pickers open on the carried lesson');
+  });
+
+  it('the topic pickers open on a carried lesson only where they would offer it', async () => {
+    const { initialTopicSelection } = await import('../pickedLesson.ts');
+    const { getLessonById } = await import('../knowledgeBase.ts');
+    const seed = initialTopicSelection(LESSON, 'grade-10', 'mathematics');
+    assert.deepEqual(seed, { unitId: getLessonById(LESSON)!.unitId, lessonId: LESSON });
+    // Another subject or grade does not list this lesson: the pickers open empty.
+    assert.equal(initialTopicSelection(LESSON, 'grade-10', 'chemistry'), null);
+    assert.equal(initialTopicSelection(LESSON, 'grade-9', 'mathematics'), null);
+    assert.equal(initialTopicSelection(undefined, 'grade-10', 'mathematics'), null);
+    assert.equal(initialTopicSelection('kbl-no-such-lesson', 'grade-10', 'mathematics'), null);
+  });
+
+  it('TopicSelector seeds its pickers from initialLessonId, and only when a topic arrived with it', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const src = readFileSync(join(import.meta.dirname, '..', '..', 'components', 'ui', 'TopicSelector.tsx'), 'utf8');
+    assert.match(src, /value\.trim\(\) \? initialTopicSelection\(initialLessonId, gradeId, subjectId\) : null/);
+    assert.match(src, /useState<string \| null>\(seed\?\.unitId \?\? null\)/);
+    assert.match(src, /useState<string \| null>\(seed\?\.lessonId \?\? null\)/);
+  });
+});

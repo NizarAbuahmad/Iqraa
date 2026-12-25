@@ -21,6 +21,7 @@ import {
   type KBUnit,
 } from '@/services/knowledgeBase';
 import { DEMO_MODE } from '@/services/ai/demoMode';
+import { initialTopicSelection } from '@/services/pickedLesson';
 import { TYPE } from '@/constants/theme';
 import {
   availableKinds, groupUnitsForPicker, scopeLabel, semestersAvailable,
@@ -111,6 +112,12 @@ interface Props {
    * pass it; every other screen keeps today's behaviour until piece 3.
    */
   offlineWideScope?: boolean;
+  /**
+   * The lesson the screen was opened with, by id (a tool card carrying today's
+   * lesson). Read once, on mount, and only while `value` holds a topic: the unit
+   * and lesson pickers then open on it rather than on their placeholders.
+   */
+  initialLessonId?: string;
   lang: 'ar' | 'en';
   isRTL: boolean;
   colors: any;
@@ -121,7 +128,7 @@ interface Props {
 
 export function TopicSelector({
   subjectId, gradeId, value, onChange, onSelectionDetail,
-  allowedKinds, onScopeChange, offlineWideScope,
+  allowedKinds, onScopeChange, offlineWideScope, initialLessonId,
   lang, isRTL, colors, accent, hasError, t,
 }: Props) {
   const units = getUnitsForSubjectGrade(subjectId, gradeId);
@@ -134,8 +141,11 @@ export function TopicSelector({
   // nothing is selected, which is not the same as a selection being cleared —
   // and only the second should reach back and clear the parent's topic.
   const touched = React.useRef(false);
-  const [selectedUnitId, setSelectedUnitId] = useState<string | null>(null);
-  const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null);
+  // A carried lesson opens the pickers on itself. The derive effect below then
+  // reports that lesson's own title and id, which is what the screen holds already.
+  const [seed] = useState(() => (value.trim() ? initialTopicSelection(initialLessonId, gradeId, subjectId) : null));
+  const [selectedUnitId, setSelectedUnitId] = useState<string | null>(seed?.unitId ?? null);
+  const [selectedLessonId, setSelectedLessonId] = useState<string | null>(seed?.lessonId ?? null);
   const [unitOpen, setUnitOpen] = useState(false);
   const [lessonOpen, setLessonOpen] = useState(false);
 
@@ -153,10 +163,10 @@ export function TopicSelector({
   // لهذا الدرس» from a curriculum lesson, the Smart Templates — so a tool
   // opened with a topic always came up empty. Only an actual change resets.
   //
-  // ponytail: the pickers still show their placeholder when a topic arrives
-  // as a prop; resolving one back to unit + lesson needs a by-title KB lookup,
-  // and the derive effect below would then rewrite the topic into its own
-  // format. Worth doing when a teacher asks why the dropdowns look empty.
+  // The pickers still show their placeholder when a topic arrives as a bare
+  // title; resolving one back to unit + lesson needs a by-title KB lookup, which
+  // is exactly what drifts. A screen that holds the lesson's id passes
+  // `initialLessonId` instead, and the pickers open on it.
   const prevSubjectId = React.useRef(subjectId);
   const prevGradeId = React.useRef(gradeId);
   useEffect(() => {

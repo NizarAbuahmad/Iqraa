@@ -10,6 +10,39 @@ still resolves: search the title in this file.
 header — one section per PR: what changed, what was verified, what was **not**.
 Edit [`STATUS.md`](../STATUS.md) only when a line there stops being true.
 
+## The classroom builder opens on today's lesson — 2026-12-25
+
+«غلق الدرس» on Create's tools grid sends today's lesson with it (`topic`, `gradeIdx`,
+`subjectIdx`, `lessonId`, as every tool card does), but `app/ai-tools/classroom/builder.tsx`
+read only `activityType`: the teacher landed on «اختر الوحدة» and had to pick the lesson
+they had just been looking at. The builder now reads those four the way `activity.tsx`
+does: `scopeFromParams` for the grade and subject, the carried lesson's own title for the
+topic (`carriedLessonTopic`, else `topicForScope` / `topicInLang`), and
+`usePickedLesson(params.lessonId, …)`, so the lesson is held by id and never re-derived from
+its title. With no lesson in the route (the classroom hub's cards) nothing changes: the
+teacher's default scope and an empty topic, as before.
+
+Holding the topic was not enough to be seen: `TopicSelector` showed «اختر الوحدة» over any
+topic it had not picked itself (the old «ponytail» note in it). It now takes an optional
+`initialLessonId` and, on mount and only while a topic arrived with it, opens its unit and
+lesson pickers on that lesson (`initialTopicSelection` in `services/pickedLesson.ts`: the
+lesson's own unit, only if this grade and subject's pickers list it). The builder passes it;
+the five ported generator screens hide the pickers inside a closed `LessonCard` and do not.
+A bare title still opens the pickers empty, since a by-title lookup is what drifts.
+
+**Verified:** six tests in `classroomRouting.test.ts` (the card's launch params carry the
+lesson; those params resolve to Grade 10 maths and «تركيب الاقترانات»; the builder's source
+seeds its pickers, topic and lesson id from the route, and fails on the old builder;
+`initialTopicSelection` returns the lesson's unit, and null for another subject or grade, no
+id or an unknown id; `TopicSelector` seeds from it only with a topic); the full mobile suite;
+`pnpm run typecheck`; a demo-mode web build driven in Chromium with a fake teacher and
+stubbed API: the card opens the builder on «الفصل الثاني · الاقترانات» → «تركيب الاقترانات»,
+«جهّز النشاط» makes «غلق الدرس – تركيب الاقترانات» with no page errors, and the bare
+`?activityType=exit-ticket` route still opens on «اختر الوحدة».
+**Not verified:** on a phone; a live generation from the prefilled lesson.
+**No «ما الجديد» entry:** it finishes the «غلق الدرس» entry of 2026-12-21, whose note already
+says to open the tool and pick the lesson; the lesson is now picked for the teacher.
+
 ## Science Lab: physics formula cards for Grades 9 and 10 — 2026-12-25
 
 PR 2 of `docs/superpowers/specs/2026-11-13-lab-expansion-design.md`.
